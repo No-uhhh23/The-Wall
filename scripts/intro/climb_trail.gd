@@ -98,6 +98,8 @@ var _vd_nx: int
 var _vd_ny: int
 const VD_STEP := 4.0
 const LANDING_DEPTH := 8.0
+## How far out from cliff_z the middle of the Warden stands.
+const NICHE_FOOT := 12.0
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 ## Builds over several frames while a loading screen is up (see load_pace.gd).
@@ -507,13 +509,18 @@ func _rock_info(x: float, y: float) -> Vector2:
 	if cave < 5.0:
 		d = minf(d, lerpf(vista_d(x, y) - 2.0, d, smoothstep(2.5, 5.0, cave)))
 		shelter = maxf(shelter, smoothstep(5.0, 2.0, cave))
-	# The warden's niche: an arched recess the statue stands in.
-	var nx := absf(x - statue_x)
-	var arch_top := statue_base + 46.0 + sqrt(maxf(0.0, 144.0 - nx * nx)) * 0.9
-	if nx < 14.0 and y > statue_base - 2.0 and y < arch_top:
-		var kn := smoothstep(14.0, 11.5, nx) * smoothstep(arch_top, arch_top - 2.0, y)
-		d = lerpf(d, minf(d, vista_d(x, y) - 1.0), kn)
-		shelter = maxf(shelter, kn * 0.7)
+	# The Warden's niche, cut into a buttress: the rock stands out round it to
+	# where the carved arch sits, and its back wall is upright.
+	var nx := x - statue_x
+	var ny := y - statue_base
+	if nx > -30.0 and nx < 31.0 and ny > -32.0 and ny < 74.0:
+		var w := smoothstep(-30.0, -18.0, nx) * smoothstep(31.0, 28.0, nx) * smoothstep(-32.0, -8.0, ny) * smoothstep(74.0, 62.0, ny)
+		d = lerpf(d, maxf(NICHE_FOOT + 7.6 - 0.068 * maxf(ny, 0.0) + rock_detail(x, y) * 0.35, vista_d(x, y) + 1.0), w)
+		var arch_top := 45.5 + sqrt(maxf(0.0, 169.0 - nx * nx))
+		if ny > -3.0 and ny < arch_top + 2.0 and absf(nx) < 15.0:
+			var kn := smoothstep(14.6, 13.0, absf(nx)) * smoothstep(arch_top + 1.0, arch_top - 0.6, ny) * smoothstep(-3.0, -2.0, ny)
+			d = lerpf(d, maxf(vista_d(x, y) + 0.8, NICHE_FOOT - 3.6), kn)
+			shelter = maxf(shelter, kn * 0.75)
 	return Vector2(d, shelter)
 
 

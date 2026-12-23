@@ -10,9 +10,11 @@ import glob, os, re
 import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
+from scipy.ndimage import uniform_filter1d
 from engine import SR, hz
 
 ROOT = os.environ.get("WALL_SAMPLES", os.path.expanduser("~/wall_samples"))
+CACHE = os.path.expanduser("~/.cache/wall_music")
 NAMES = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 NOTE = re.compile(r"(?:^|_)([A-G]#?)(-?\d)(?=[_.])")
 LEVEL = re.compile(r"_(pp|mp|p|mf|ff|f|soft|med|medium|loud|vl?\d+)(?=[_.\d])", re.I)
@@ -63,6 +65,16 @@ def _pitch(x, cls):
     return best[1]
 
 
+def _pitches(key, zones):
+    """Measured once per machine: listening to every take is most of a render's time."""
+    os.makedirs(CACHE, exist_ok=True)
+    f = os.path.join(CACHE, re.sub(r"\W+", "_", key) + "_%d.npy" % len(zones))
+    if os.path.exists(f): return list(np.load(f))
+    raw = [_pitch(z[2], z[0] % 12) for z in zones]
+    np.save(f[:-4] + ".%d.npy" % os.getpid(), raw); os.replace(f[:-4] + ".%d.npy" % os.getpid(), f)
+    return raw
+
+
 class Bank:
     """The takes of one instrument: (midi, softness, audio), loaded on first use."""
     def __init__(s, folder, pick=""):
@@ -86,7 +98,7 @@ class Bank:
         if any(z[0] is not None for z in zones): zones = [z for z in zones if z[0] is not None]
         if not zones: raise FileNotFoundError("no samples in " + s.folder)
         if zones[0][0] is not None:
-            raw = [_pitch(z[2], z[0] % 12) for z in zones]
+            raw = _pitches(s.folder + s.pick, zones)
             # one octave convention per folder: the commonest wins over a misheard take
             off = [round((r - z[0]) / 12) for r, z in zip(raw, zones)]
             o = max(set(off), key=off.count)
@@ -148,11 +160,11 @@ def bowed(folder, pick="", a=.02, r=.25, legato=.07, tune=0, width=1.0, swell=.2
         y = _shift(_even(z[2]), ratio, int(len(z[2]) / ratio)).copy()
         # Recorded long notes take a while to speak. Come in nearer the bloom when
         # the note is short or slurred, or quick tunes sound late and faint.
-        k = np.convolve(np.abs(y[:SR]).max(1), np.ones(441) / 441, "same")
+        k = uniform_filter1d(np.abs(y[:SR]).max(1), 441, mode="constant")
         full = np.percentile(k, 80)
         gate = .7 if dur < .3 else (.5 if prev or dur < .7 else .2)
         y = y[max(0, int(np.argmax(k > full * gate)) - int(.008 * SR)):]
-        e = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(2205) / 2205, "same"))
+        e = np.sqrt(uniform_filter1d((y ** 2).mean(1), 2205, mode="constant").clip(0))
         steady = np.nonzero(e > np.percentile(e, 75) * .5)[0]
         end = int(steady[-1]) if len(steady) else len(y)
         if n > end:   # not long enough: overlap the middle of the note onto itself

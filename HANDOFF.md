@@ -563,7 +563,7 @@ Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only
 
 (The Dec 20 interior, `apothecary_whimsy.gd` and `lily_finish.gd`, is gone.) Renders of the house in the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
-**Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
+**Lily's garden (Dec 20; its flowers and the fountain since Dec 23: see "Lily's garden: the fountain court"):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
 **Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50 (leaning forward is minus). The bare skull is drawn in under the painted scalp (blue vertex colour, `skull_tuck`), but never on a bald man unless he wears a helm: that was Old Garrick's "concave head" (Dec 22). The fringe's shape is in `vrm_bald.gdshaderinc`, shared by the hair and its ink line.
 **Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
@@ -2059,13 +2059,19 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   1 min headless; also checks you can't get up without jumping). Pictures:
   `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
   `--only=4.1.play` films a player crossing).
+- Every pillar has a stake with a red rag (`ClimbCourse._stake`), because the tops lie
+  below the rim. In sculpts, a `Loft` that runs exactly sideways has no thickness
+  direction and grows a flat slab: give its rows a little slope.
 - Traps: a crossing right after a hairpin has the leg below beside it: no
   pillars there. Collision ends of a deck must follow the road (`at()` past the
   ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a
-  48 m hooded statue in a niche past the bottom camp, `statue_x`), prayer
+  46 m colossus in a niche past the bottom camp, `statue_x`: sculpts `warden`,
+  `warden_head`, `warden_arch` in `tools/sculpt/monuments.py`, bake with
+  `bake_monuments.sh warden warden_head warden_arch`; keep the rock between him
+  and the camp low, `_rock_info`; pictures `--only=warden`), prayer
   flags on the hairpins, circling birds, a cloud sea below. Renders:
   `tests/climb_shots.gd -- <prefix>` (xvfb + lavapipe in the cloud, ~5 min).
 - `intro_director.gd`: climb (thought lines per leg, fall = back to the last
@@ -2564,6 +2570,45 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `station:mending_draught` brews one at the bench).
 - Not seen: from inside, the other floor is hidden except round the stair; past
   38 m the whole inside is, and the town's lit panes stand in the windows.
+
+## Lily's garden: the fountain court and living flowers (Dec 23)
+
+Noah: "Extend the garden to include a stunning fountain at the end where you have the option to
+sit and look at it [...] carved from high quality material and be intricate. The water should look
+sooooo good. The garden should be impossibly beautiful. Currently the plants dont even react".
+All of it is in the home's own space (`ApothecaryHome`, +Z out of the front door): world x = -14.5 + z,
+world z = -66 - x. In every game, not only hers.
+
+- **Where**: a walled round behind the old end wall, `fountain_court.gd` (MIDDLE, RING, BENCHES, LAMPS). The
+  ground under it is levelled by `TownBuilder.COURT_AT/COURT_R/COURT_NECK`; move both together. `at(angle, r)`.
+- **Stone** is sculpted in Python (numpy, no Blender): `tools/garden/carve.py` (the library), `fountain.py` (about
+  a minute to /tmp/gf), `court.py` (gate, bench, lamp, slabs), `paving.py` (an eighth of the pebble floor). Each writes raw
+  meshes and one sheet (normal, and mask r = shade in the hollows, g = gilding, b = height). `tools/garden/bake.gd` packs them
+  into `models/garden/*.res` with LODs (none on pieces under 800 triangles: they lose their shape). `fountain.json`
+  holds the places the water needs (lips of the petals, bills, rims).
+- **Water**: `fountain.gd` builds the streams from those marks; `fountain_pool` (rings from each stream, bent view
+  of the mosaic, a short mirror through the depth picture), `fountain_fall`, `fountain_floor`, `fountain_spray`. All by
+  `plant_wind.w`, no scripts. Anything see-through over the pool needs render_priority 1 or more.
+- **Flowers**: `tools/garden/flora.py` sculpts 17 kinds (3 plants of each, 3 grades of detail), `bake_flora.gd` packs them into
+  `models/garden/flora/`. `flora.gd`: `add(kind, xf, tint)`, `plant(...)` (drifts, low in front), `fill(...)`, `commit()`,
+  `resize(where, size)`. Colours are in KINDS. Squares of 5.6 m; shadows are separate, in double squares with
+  the plain grade, only for kinds over 50 cm: they were 308 draws before that, 44 after.
+- **Plants spring back** (`scripts/plants/plant_wake.gd`, shader include `plant_wake`): a 64x64 texture that repeats every
+  16 m keeps which way and when each 25 cm were trodden on; plants lean, stay while touched, then sway out.
+  `PlantWake.join(material)` and `wake_lean` / `wake_bend` in the shader. The town's herbs (`herbs.gdshader`) use it too.
+- **Sitting**: `fountain_seat.gd`, three benches. SHOTS is the camera's way round, measured from the bench. Mouse looks about,
+  held jump lets the hours pass (`WorldTime.advance`), walking or E stands up. Test: `tests/fountain_seat_test.gd`.
+- **Life**: `garden_life.gd`: butterflies, fireflies, koi, blossom are one MultiMesh each, moved in their shaders. Only the
+  rustling (`audio/garden/rustle_*`, cut by `tools/garden/rustle.py`) is a script, eleven times a second, near you.
+- **Seen from afar**: from outside a bed (`flora.beds`) each kind is one draw, which hides its squares through
+  `visibility_parent` (`Flora._from_afar`). `resize` finds every copy of a plant by itself. The garden wall is drawn in four parts.
+- **Marble in shade**: Forward+ skips `light()` where the sun's shadow is full, so anything a shader adds there for the shady
+  side is lost; `garden_marble` adds a little EMISSION by `night_amount` instead. Judge it with `--rendering-driver vulkan`.
+- **Sitting in a cloak**: `ClothDriver.seat_back` (metres behind the hips) and `seat_y` (world) keep tails and cloaks on a
+  bench; set them for any other seat too, and seat_back = 0 when they get up.
+- **Pictures**: `tests/garden_studio.gd` builds the garden without the town in about 40 s (views, `--hours`, `--cost=1`,
+  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces;
+  `tests/garden_film.gd` films Lily walking through and sitting down (24 s, about 12 minutes in the cloud).
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 
@@ -3509,6 +3554,32 @@ Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws 
 
 `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
 `audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
+
+**Beyond the Wall has its own two playlists** (Dec 23, `scripts/essentials/beyond_songs.gd`): ROAD, six pieces that take
+turns with each region's own theme (theme, 10-24 s of quiet, a road piece, 50-95 s of quiet, theme again; castles, ruins,
+caves and vaults keep only their own), and FIGHTS, six pieces for battle. Bosses have one piece in three stages. **B**
+beyond the Wall opens that book (hearts and switches as in town, kept in the same settings; a click on a fight lets you
+hear it at full heat until you close the book). Picture: `tests/songbook_shots.gd -- --wild`.
+How a fight sounds (`music_director.gd`, "Fights"):
+- *Read ahead*: the next ordinary and the next dire fight are always chosen and read on worker threads, so nothing loads at
+  a blow. Dire (`dire_straits()`): a human after your pack, an elite, four hunters, under 40% health, or a pack worth 1500.
+- *Hunted*: mood danger plays `<id>_hunt.ogg`, the coming fight's pulse in its own tempo and key. The first blow waits for
+  that pulse's next beat (at most 0.57 s) and the fight comes in on a bar that opens with a hit (`enter`). `<id>_blow.ogg`,
+  one hit in its key, is laid over every entrance but the strong first bars. If the first blow makes it dire (a human steps
+  in while wolves hunt you), the dire piece takes over there and then.
+- *Heat* (`heat()`, 0 to 1 and more: health lost, how many hunt you, elite or human, a rich pack, how long it has gone on):
+  over 0.5 the second layer (`<id>_2.ogg`: more drums, trumpets, and guitars only in the two dire pieces) joins on the next
+  barline; it leaves under 0.3 or after 8 s below 0.5. Boss stages change on barlines too.
+- *Over*: at the next barline a closing chord (`<id>_end.ogg`, shifted to the key the piece had reached: `up`), then 12-22 s
+  of nothing. Only when the last foe is down (`_foe_down`) or a duel is won: none if you ran, died, or it took under 14 s.
+  People count as hunters too (`_hunters`: the brain's target), so a rival who circles keeps the music going. A fight that flares up within 45 s goes on where it stopped; after that
+  the next one is never the same piece.
+- Rows in BeyondSongs hold the count of bars and beats, entrances and key changes: **re-check them if a score changes length.**
+Scores: `tools/music/beyond.py`, band and mixing desk `band.py`, `render_beyond.py [--draft | --both] names`. Extra samples: the
+karoryfer.* libraries from github.com/sfzinstruments beside the other two (see the top of band.py). Their .gitattributes
+turns line endings inside audio files and **breaks the guitars**: put `* -text` in `.git/info/attributes` and check out again.
+Quality: `docs/MUSIC_BAR.md`, `critic.py` (loudness, colour, harmony), `critic_tune.py stand NAME FILE` (can the tune be heard).
+Claude can't hear: all of this was measured and read, Noah's ears decide. Test: `tests/beyond_music_test.gd`.
 
 **The outpost plays a ten-song playlist the player shapes** (`scripts/essentials/songbook.gd`). It moves on by
 itself at the end of a time through, after about two minutes (`MusicDirector._next_song`, SONG_TIME). Per song: click to

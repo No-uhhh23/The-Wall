@@ -157,6 +157,7 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		Chronicle.attach(scene, player, beyond)   # homecoming tally, ledger, deeds
 	if beyond:
 		_beyond_tips(scene)
+		_setup_songbook(scene, true)
 	else:
 		_setup_stash(scene)
 		_setup_songbook(scene)
@@ -209,12 +210,16 @@ func _setup_stash(scene: Node) -> void:
 
 # --- The town's music ----------------------------------------------------------
 
-## The songbook (B) and the stand on the plaza where the players play.
-func _setup_songbook(scene: Node) -> void:
+## The songbook (B) and the stand on the plaza where the players play. Beyond the Wall
+## the same key opens the other book (BeyondSongs).
+func _setup_songbook(scene: Node, beyond := false) -> void:
 	songbook = SongbookMenu.new()
+	songbook.wild = beyond
 	songbook.music = music
 	songbook.hosts = scene.get_node_or_null("OutpostHosts")
 	scene.add_child(songbook)
+	if beyond:
+		return
 	var stand := PlayersStand.new()
 	stand.menu = songbook
 	scene.add_child(stand)

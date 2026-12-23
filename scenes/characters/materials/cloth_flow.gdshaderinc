@@ -10,6 +10,8 @@
 //   cloth_body  xyz which way is up along the hips; w height of the floor
 //   cloth_hip/knee/ankle_l/r  leg joints. hip_l.w 1 = keep clear of the body,
 //               hip_r.w > 0 = astride a mount with flanks this far out (metres)
+//               knee_l.w > 0 = on a bench: its back is this far behind the hips,
+//               knee_r.w the height of its seat (world)
 //   cloth_strap_a/b  a weapon on the back, from a to b: a.w half its width,
 //               b.w gap to keep. Cloaks pass under it. b.w < 0: the weapon is
 //               at the hip; cloth passes between it and the body.
@@ -231,6 +233,13 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 			float aside = length(q - sd * dot(q, sd));
 			over -= max(aside - cloth_strap_a.w, 0.0) * 1.3;
 			v -= sd * max(over, 0.0) * gate;
+		}
+		// On a bench: what hangs behind the hips lies on the seat, before its back.
+		if (cloth_knee_l.w > 0.0) {
+			float aft = dot(v - pc, back);
+			float sunk = cloth_knee_r.w + 0.010 + gap * 0.3 - (model * vec4(v, 1.0)).y;
+			v += vec3(model[0].y, model[1].y, model[2].y) * max(sunk, 0.0) * smoothstep(-0.10, 0.02, aft);
+			v -= back * max(aft - cloth_knee_l.w + gap * 0.3, 0.0);
 		}
 		// On the ground it piles up instead of sinking in.
 		float high = (model * vec4(v, 1.0)).y - cloth_body.w - 0.015 - gap * 0.3;

@@ -21,6 +21,8 @@ const VAR_NAMES := ["plant_viewer", "plant_wind", "plant_push0", "plant_push1", 
 	"plant_push3", "plant_push4", "plant_push5", "plant_hit0", "plant_hit1", "plant_hit2",
 	"plant_hit3", "plant_bend_a", "plant_bend_b"]
 
+const PlantWake := preload("res://scripts/plants/plant_wake.gd")
+
 static var _me: Node = null
 static var _globals_ready := false
 ## Every live PlantField (they add and remove themselves).
@@ -42,6 +44,7 @@ var _hit_names: Array[StringName] = []
 var _push_names: Array[StringName] = []
 var _spring_awake := false
 var _bumped := {}                # mover id -> trunk last bumped
+var _wake := PlantWake.new()     # soft plants spring back behind people
 var _leaves: Array[GPUParticles3D] = []
 var _next_leaves := 0
 
@@ -141,6 +144,7 @@ func _process(delta: float) -> void:
 		if v != _push[i]:
 			_push[i] = v
 			RenderingServer.global_shader_parameter_set(_push_names[i], v)
+	_wake.step(_movers, _time)
 	if _spring_awake:
 		_step_springs(delta)
 

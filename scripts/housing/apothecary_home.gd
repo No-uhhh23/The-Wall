@@ -15,6 +15,8 @@ const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const Garden := preload("res://scripts/housing/apothecary_garden.gd")
+const Flora := preload("res://scripts/housing/garden/flora.gd")
+const FountainCourt := preload("res://scripts/housing/garden/fountain_court.gd")
 const LilyRooms := preload("res://scripts/housing/lily/lily_rooms.gd")
 const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const DoorMesh := preload("res://scripts/outpost/town/doors/door_mesh.gd")
@@ -24,6 +26,7 @@ const GATE := Vector2(-8.4, -4.0)
 const GATE_HALF := 0.75
 const PATH_HALF := 0.95
 const ROW := 1.3
+const SOIL_UP := 0.05
 const SHOP := {"w": 9.5, "d": 8.0}
 
 var arrival := Vector3.ZERO       # where Lily stands when the game loads
@@ -45,6 +48,7 @@ const MORTAR_RADIUS := 0.075
 var cauldron_radius := CAULDRON_RADIUS
 var mortar_radius := MORTAR_RADIUS
 var tools: Node3D                 # holds Pestle, Spoon and Bellows (with BellowsTop), free to move
+var court: FountainCourt          # the fountain at the garden's end
 var rooms: Node3D                 # LilyRooms: everything indoors
 var brew_color := Color(0.35, 0.95, 0.6)
 var brew_bubbling := 0.35
@@ -53,9 +57,8 @@ const SIGN := Vector3(6.75, 0, 5.3)      # where the big carved sign stands
 
 signal brew_changed(color: Color, bubbling: float, glow: float)
 signal brew_flashed(color: Color)
-var herb_spots: Array = []        # [herb id, Vector3, MultiMesh key, index in it]
-var _plants := {}                 # MultiMesh key -> MultiMesh
-var _rest_xf := {}                # plant index -> its own Transform3D
+var herb_spots: Array = []        # [herb id, Vector3, its place in flora]
+var flora: Flora                  # every flower in the garden and the court
 var _g: TownGround
 var _lanes: Array = []            # where customers turn up, on the street
 
@@ -82,17 +85,21 @@ func build(town: Node3D) -> void:
 	var x1 := YARD.end.x
 	var z0 := YARD.position.y
 	var z1 := YARD.end.y
-	wall.run(tm, Vector2(x1, z1 - 0.1), Vector2(x1, z0))
-	wall.run(tm, Vector2(x1, z0), Vector2(x0, z0))
+	court = FountainCourt.new()
+	court.setup(self, town)
+	add_child(court)
+	var runs := [[Vector2(x1, z1 - 0.1), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(FountainCourt.GATE.x + FountainCourt.GATE_HALF, z0)],
+		[Vector2(FountainCourt.GATE.x - FountainCourt.GATE_HALF, z0), Vector2(x0, z0)], [Vector2(x0, z0), Vector2(x0, z1)],
+		[Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1)], [Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1)]]
+	for r: Array in runs:
+		wall.run(tm, r[0], r[1])
+		await Pace.rest("apothecary: wall")
+	court.walls(tm, wall)
 	await Pace.rest("apothecary: wall")
-	wall.run(tm, Vector2(x0, z0), Vector2(x0, z1))
-	wall.run(tm, Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1))
-	wall.run(tm, Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1))
 	wall.gate(tm, GATE, GATE_HALF)
 	var drng := RandomNumberGenerator.new()
 	drng.seed = 4410
-	for run: Array in [[Vector2(x1, z1 - 0.1), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x0, z0)], [Vector2(x0, z0), Vector2(x0, z1)],
-			[Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1)], [Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1)]]:
+	for run: Array in runs:
 		var a: Vector2 = run[0]
 		var b: Vector2 = run[1]
 		var across := Vector2(-(b - a).y, (b - a).x)
@@ -106,7 +113,9 @@ func build(town: Node3D) -> void:
 		var at := Vector3(Garden.path_x(step), _gy(Garden.path_x(step), step), step)
 		TownMesh.Underfoot.patch(self, Transform3D(Basis(), at), Vector2(PATH_HALF, 0.6), "gravel")
 		step += 1.2
-	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
+	var half := YARD.position.y + YARD.size.y * 0.5
+	wall.commit(self, [Rect2(-40.0, half, 80.0, 40.0), Rect2(-40.0, YARD.position.y - 0.3, 80.0, half - YARD.position.y + 0.3),
+			Rect2(FountainCourt.MIDDLE.x, -60.0, 40.0, 60.0), Rect2(FountainCourt.MIDDLE.x - 40.0, -60.0, 40.0, 60.0)], 15.0)
 	await Pace.rest("apothecary: wall stones")
 	_sign(tm, SIGN, 14.0)
 	tm.commit(self, "Mesh")
@@ -124,6 +133,8 @@ func build(town: Node3D) -> void:
 	for p: Vector2 in [Vector2(2, -50), Vector2(0, -82)]:
 		_lanes.append(Vector3(p.x, _g.height(p.x, p.y) + 0.3, p.y))
 	await Pace.rest("apothecary: flowers")
+	await court.build()
+	await flora.commit()
 	if not lives_here():
 		return
 	var mk := Marker3D.new()
@@ -435,7 +446,7 @@ func _soil() -> void:
 		for ix in nx + 1:
 			var x := FIELD.position.x + FIELD.size.x * ix / nx
 			var z := FIELD.position.y + (FIELD.size.y + 1.2) * iz / nz
-			var off := absf(x - Garden.path_x(z))
+			var off := Garden.path_off(x, z)
 			var bed := smoothstep(PATH_HALF - 0.15, PATH_HALF + 0.35, off) * smoothstep(FIELD.end.y + 0.3, FIELD.end.y - 0.4, z)
 			var rim := minf(minf(x - FIELD.position.x, FIELD.end.x - x), z - FIELD.position.y)
 			if off > PATH_HALF:
@@ -464,57 +475,44 @@ func _row_wave(x: float) -> float:
 	return 0.2 * sin(x * 0.37 + 1.3) + 0.08 * sin(x * 1.3)
 
 
-## About a thousand plants in rows, the kinds and colours in loose drifts.
+## About a thousand flowers and herbs in drifts, low by the path and tall along the walls.
+## What Lily can pick stands in herb_spots; the rest is there to be beautiful.
 func _plant(rng: RandomNumberGenerator) -> void:
-	var h := Herbs.new()
-	var drift := FastNoiseLite.new()
-	drift.seed = 91
-	drift.frequency = 0.11
-	var rows := int(FIELD.size.y / ROW)
+	flora = Flora.new()
+	flora.name = "Flowers"
+	flora.beds = [YARD, Rect2(FountainCourt.MIDDLE - Vector2(9, 9), Vector2(18, 18))]
+	add_child(flora)
 	var dug: Array = []
-	for r in rows:
-		var z := FIELD.position.y + (r + 0.5) * ROW
-		var x := FIELD.position.x + 0.6
-		while x < FIELD.end.x - 0.5:
-			x += rng.randf_range(0.13, 0.22)
-			var pz := z + _row_wave(x) + rng.randf_range(-0.12, 0.12)
-			if absf(x - Garden.path_x(pz)) < PATH_HALF + 0.3 or rng.randf() < 0.06:
-				continue
-			var v := drift.get_noise_2d(x, pz * 1.6) + rng.randf_range(-0.07, 0.07)
-			var kind := "spikes" if v > 0.14 else ("bush" if v < -0.36 else "flowers")
-			var tint: Color = Herbs.PETALS[3] if kind == "spikes" else \
-				Herbs.PETALS[int(absf(drift.get_noise_2d(x + 300.0, pz * 2.0)) * 14.0 + rng.randf() * 0.8) % Herbs.PETALS.size()]
-			var s := rng.randf_range(0.5, 0.7) if kind == "bush" else rng.randf_range(0.95, 1.5)
-			var at := _on(x, pz) + Vector3(0, 0.07, 0)
-			dug.append(_on(x, pz) + Vector3(0, 0.035, 0))
-			h.add(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), at), tint)
-			var key := "%s %d" % [kind, absi(hash(at.snapped(Vector3.ONE * 0.01))) % Herbs.VARIANTS]   # as Herbs.add files it
-			var herb: String = "lavender" if kind == "spikes" else ("sage" if kind == "bush" else AlchemyItems.BY_PETAL[Herbs.PETALS.find(tint)])
-			herb_spots.append([herb, to_global(at), key, h._list[key].size() - 1])
+	var inside := FIELD.grow(-0.35)
+	var at := func(x: float, z: float) -> Variant:
+		if Garden.path_off(x, z) < PATH_HALF + 0.14 or not inside.has_point(Vector2(x, z)):
+			return null
+		return _on(x, z) + Vector3(0, SOIL_UP, 0)
+	var depth := func(x: float, z: float) -> float:
+		var wall := minf(minf(x - inside.position.x, inside.end.x - x), z - inside.position.y)
+		var off := Garden.path_off(x, z) - PATH_HALF
+		return clampf(off / maxf(off + wall, 0.1), 0.0, 1.0) if off < 4.0 else clampf(1.0 - wall / 3.2, 0.35, 1.0)
+	var placed := func(kind: String, where: Array, spot: Vector3) -> void:
+		dug.append(spot)
+		if AlchemyItems.HERBS.has(kind):
+			herb_spots.append([kind, to_global(spot), where])
+	flora.plant(inside, [[0.0, ["thyme", "violet", "flax", "thyme"]], [0.13, ["lavender", "poppy", "flax", "sunpetal", "sage", "violet", "lavender"]],
+		[0.42, ["sunpetal", "moonbell", "poppy", "lavender", "allium", "sage", "rosebell"]], [0.74, ["rosebell", "delphinium", "rose", "moonbell", "hydrangea", "rosebell"]]], at, depth, rng, placed)
+	flora.fill(inside, ["thyme", "violet", "thyme", "fern", "thyme"], at, rng, placed)
 	Garden.mounds(self, dug)
 	# a loose border outside the garden wall, either side of the gate
-	for k in 26:
+	for k in 30:
 		var x := rng.randf_range(YARD.position.x + 0.2, -SHOP.w * 0.5 - 0.4)
 		if absf(x - GATE.x) < GATE_HALF + 0.5:
 			continue
-		var s := rng.randf_range(0.8, 1.2)
-		h.add("spikes" if k % 5 == 0 else "flowers", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s),
-			_on(x, YARD.end.y + rng.randf_range(0.4, 0.8))), Herbs.petal(rng))
-	var keys: Array = h._list.keys()
-	h.commit(self)
-	var beds := get_child(get_child_count() - 1)
-	for i in keys.size():
-		_plants[keys[i]] = (beds.get_child(i) as MultiMeshInstance3D).multimesh
+		var kind: String = ["lavender", "poppy", "thyme", "flax", "rosebell", "thyme", "sunpetal"][k % 7]
+		flora.add(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.1)),
+			_on(x, YARD.end.y + rng.randf_range(0.4, 0.8))), Flora.tint(kind, k, rng))
 
 
 ## Grows plant i of herb_spots to `size` of itself (0 = picked).
 func show_plant(i: int, size: float) -> void:
-	var spot: Array = herb_spots[i]
-	var mm: MultiMesh = _plants[spot[2]]
-	if not _rest_xf.has(i):
-		_rest_xf[i] = mm.get_instance_transform(spot[3])
-	var xf: Transform3D = _rest_xf[i]
-	mm.set_instance_transform(spot[3], Transform3D(xf.basis.scaled(Vector3.ONE * maxf(size, 0.001)), xf.origin))
+	flora.resize(herb_spots[i][2], size)
 
 
 # ------------------------------------------------------- where customers walk
