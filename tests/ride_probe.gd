@@ -15,6 +15,7 @@ var _known := {}
 var _sum := {}        # name -> [usec, calls, worst usec]
 var _frame := {}      # name -> usec this frame
 var _new: Array[Node] = []
+var _tick_from := 0
 var _came: Array = []        # what was added this frame
 
 
@@ -27,6 +28,16 @@ class Driver extends Node:
 		probe.drive(d, false)
 	func _physics_process(d: float) -> void:
 		probe.drive(d, true)
+
+
+## First in every physics tick: from here to Driver the engine's own nodes run
+## (sounds, skeletons, timers), which no script's time shows.
+class Early extends Node:
+	var probe
+	func _ready() -> void:
+		process_physics_priority = -10000
+	func _physics_process(_d: float) -> void:
+		probe._tick_from = Time.get_ticks_usec()
 
 
 func _initialize() -> void:
@@ -44,7 +55,11 @@ func _initialize() -> void:
 
 
 func _take(n: Node) -> void:
-	if n.get_script() == null or n is Driver or _known.has(n.get_instance_id()):
+	# FrameLog takes the time from its first node to its last. Called from here, in our
+	# order, it booked every whole frame as physics (the "physics stops" of Dec 23).
+	if n is FrameLog or n is FrameLog.Start:
+		return
+	if n.get_script() == null or n is Driver or n is Early or _known.has(n.get_instance_id()):
 		return
 	_known[n.get_instance_id()] = true
 	if n.has_method("_process"):
@@ -60,6 +75,8 @@ func _name(n: Node) -> String:
 
 
 func drive(d: float, physics: bool) -> void:
+	if physics and _tick_from > 0:
+		_note("(engine, physics)", Time.get_ticks_usec() - _tick_from)
 	for n in _new:
 		if is_instance_valid(n):
 			_take(n)
@@ -148,6 +165,9 @@ func _run() -> void:
 	var driver := Driver.new()
 	driver.probe = self
 	root.add_child(driver)
+	var early := Early.new()
+	early.probe = self
+	root.add_child(early)
 	Pace.record = true
 	var way := (to - from).normalized()
 	var times: Array = []
