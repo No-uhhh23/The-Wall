@@ -19,6 +19,8 @@ func _run() -> void:
 	var kinds := [Birds.new(Birds.CRANE), Birds.new(Birds.VULTURE)]
 	for ink in kinds:
 		bg.add_child(ink)
+		while not ink._ready_to_draw:      # the game sets its birds anew every frame, here it is done once
+			await process_frame
 		ink.begin(Color(0.1, 0.1, 0.17), Color(0.66, 0.7, 0.82))
 	for r in 6:
 		for c in 9:

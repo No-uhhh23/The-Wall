@@ -118,7 +118,7 @@ func _look() -> void:
 func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if cam == null or g.get_viewport() != cam.get_viewport():
 		return false
-	if (g.global_transform * g.get_aabb()).size.length() > LARGE or _in_sight(g, cam):
+	if _in_sight(g, cam) or (g.global_transform * g.get_aabb()).size.length() > LARGE:
 		return false
 	if g.material_override is ShaderMaterial and g.material_override.shader and "/fx_" in g.material_override.shader.resource_path:
 		return false                 # a spell or a warning on the ground must never come late
@@ -133,6 +133,8 @@ func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 ## So near that it must be there, whether its programs are ready or not. Asked again every
 ## frame while it waits: a fast mount or a jump must not meet a hole.
 static func _in_sight(g: GeometryInstance3D, cam: Camera3D) -> bool:
+	if g is MultiMeshInstance3D and (g.multimesh == null or g.multimesh.mesh == null):
+		return true                  # its owner emptied it while it waited: nothing left to wait for
 	var box := g.global_transform * g.get_aabb()
 	var mid := box.get_center()
 	var away := mid.distance_to(cam.global_position) - box.size.length() * 0.5
