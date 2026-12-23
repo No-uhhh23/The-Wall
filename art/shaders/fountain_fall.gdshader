@@ -39,9 +39,9 @@ void fragment() {
 	float c = sn_noise(vec2(x * 34.0 + id * 2.0, y * 26.0));
 	float body = a * 0.5 + b * 0.32 + c * 0.18;
 	float edge = pow(abs(x * 2.0 - 1.0), 3.0);
-	float rope = smoothstep(0.46, 0.80, body + edge * 0.22);
+	float rope = smoothstep(0.42, 0.74, body + edge * 0.10);
 	// torn open further down, first the thin places
-	float torn = smoothstep(-0.10, 0.16, body + edge * 0.06 - (fell * 0.62 - 0.06));
+	float torn = smoothstep(-0.10, 0.16, body + edge * 0.03 - (fell * 0.52 - 0.04));
 	float beads = smoothstep(0.50, 0.68, sn_noise(vec2(x * 9.0 + id, y * 34.0)) * 0.7 + c * 0.45);
 	float whole = mix(torn, torn * mix(1.0, beads, 0.8), smoothstep(0.55, 1.0, fell));
 	vec3 n = normalize(FRONT_FACING ? NORMAL : -NORMAL);
@@ -56,7 +56,7 @@ void fragment() {
 	EMISSION = glow_color * glow * (0.10 + 0.35 * rope) * (1.0 - 0.6 * fell);
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.5;
-	ALPHA = clamp((0.10 + rope * 0.42 + fres * 0.34 + edge * 0.10) * whole * COLOR.g, 0.0, 0.92);
+	ALPHA = clamp((0.17 + rope * 0.50 + fres * 0.34 + edge * 0.05) * whole * COLOR.g, 0.0, 0.92);
 }
 
 // Lit through more than lit on: brightest against the sun, with sharp glints.

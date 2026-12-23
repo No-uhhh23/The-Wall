@@ -498,4 +498,5 @@ def main():
     print(marks, 'done', round(time.time() - t0, 1))
 
 
-main()
+if __name__ == "__main__":
+    main()

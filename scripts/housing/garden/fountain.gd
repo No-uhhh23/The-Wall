@@ -204,9 +204,10 @@ func _landing(lip: Array, y: float) -> Vector3:
 
 ## A crane's jet, 0 at the bill .. 1 on the water.
 func _jet(k: int, part: float) -> Vector3:
-	var from := _v(marks["bill%d" % k])
 	var way := _v(marks["way%d" % k])
-	way = Vector3(way.x, 0, way.z).normalized() * 0.78 + Vector3(0, 1.75, 0)
+	way = Vector3(way.x, 0, way.z).normalized()
+	var from := _v(marks["bill%d" % k]) - way * 0.066      # (just inside the bill)
+	way = way * 0.80 + Vector3(0, 1.75, 0)
 	var t := (way.y + sqrt(way.y * way.y + 2.0 * G * (from.y - float(marks.pool)))) / G * part
 	return from + way * t + Vector3(0, -0.5 * G * t * t, 0)
 
@@ -251,9 +252,9 @@ func _falls() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	for lip: Array in marks.lip1:
-		_film(s, lip, float(marks.pool), rng.randf_range(0.17, 0.22), 0.085, rng.randf())
+		_film(s, lip, float(marks.pool), rng.randf_range(0.20, 0.25), 0.12, rng.randf())
 	for lip: Array in marks.lip2:
-		_film(s, lip, float(marks.bowl1), rng.randf_range(0.10, 0.13), 0.05, rng.randf())
+		_film(s, lip, float(marks.bowl1), rng.randf_range(0.12, 0.15), 0.07, rng.randf())
 	_bell(s)
 	for k in 3:
 		_spout(s, k, rng.randf())
@@ -302,7 +303,7 @@ func _film(s: Sheets, lip: Array, y: float, wide: float, thin: float, id: float)
 			up = -up
 		var on := float(i) / (over - 1)
 		var down := clampf(float(i - over + 1) / DROP, 0.0, 1.0)
-		var half := (wide * smoothstep(-0.25, 0.45, on) * (1.0 - 0.52 * smoothstep(0.6, 1.0, on)) if i < over else lerpf(wide * 0.48, thin, sqrt(down)) + 0.05 * down * down) * 0.5
+		var half := (wide * smoothstep(-0.25, 0.45, on) * (1.0 - 0.38 * smoothstep(0.6, 1.0, on)) if i < over else lerpf(wide * 0.62, thin, sqrt(down)) + 0.05 * down * down) * 0.5
 		for k in COLS:
 			var x := float(k) / (COLS - 1)
 			var b := x * 2.0 - 1.0
@@ -343,20 +344,17 @@ func _spout(s: Sheets, k: int, id: float) -> void:
 	var out := _jet(k, 1.0) - _jet(k, 0.0)
 	out = Vector3(out.x, 0, out.z).normalized()
 	var side := Vector3(-out.z, 0, out.x)
-	var far := _jet(k, 1.0).y
 	for i in ROWS + 1:
 		var part := float(i) / ROWS
 		var p := _jet(k, part)
 		var along := (_jet(k, part + 0.02) - _jet(k, part - 0.02)).normalized()
 		var up := side.cross(along).normalized()
-		var r := lerpf(0.010, 0.021, part)
+		var r := lerpf(0.009, 0.026, part)
 		for c in COLS:
 			var a := TAU * c / (COLS - 1)
 			var d := side * cos(a) + up * sin(a)
 			s.point(p + d * r, d, along.cross(d), absf(float(c) / (COLS - 1) * 2.0 - 1.0), 0.65 * part, smoothstep(0.3, 1.0, part) * 0.95, 1.0, id)
 	s.weave(from, ROWS + 1, COLS)
-	if far < 0.0:
-		return
 
 
 func _spray() -> void:

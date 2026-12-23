@@ -10,7 +10,6 @@ float garden_caustics(vec2 p, float t) {
 	for (int n = 0; n < 4; n++) {
 		float s = t * 0.8 * (1.0 - 3.0 / float(n + 2));
 		i = q + vec2(cos(s - i.x) + sin(s + i.y), sin(s - i.y) + cos(s + i.x));
-		c += 1.0 / length(vec2(q.x / (sin(i.x + s) * 220.0 + 1e-3), q.y / (cos(i.y + s) * 220.0 + 1e-3)) + 1e-5) * 0.0;
 		c += 0.012 / (abs(sin(i.x + s) * cos(i.y - s)) + 0.045);
 	}
 	return clamp(pow(max(c - 1.16, 0.0) * 1.9, 1.7), 0.0, 3.0);

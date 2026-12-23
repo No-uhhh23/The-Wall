@@ -15,7 +15,7 @@ uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mask_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 stone : source_color = vec4(0.82, 0.795, 0.75, 1.0);
 uniform vec4 cloud : source_color = vec4(0.65, 0.65, 0.66, 1.0);
-uniform vec4 vein : source_color = vec4(0.52, 0.47, 0.42, 1.0);
+uniform vec4 vein : source_color = vec4(0.50, 0.49, 0.50, 1.0);
 uniform vec4 vein_gold : source_color = vec4(0.78, 0.60, 0.34, 1.0);
 uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.32, 1.0);
 uniform vec4 soot : source_color = vec4(0.40, 0.36, 0.30, 1.0);
@@ -62,19 +62,20 @@ void fragment() {
 	float a = n3(q * vec3(2.1, 1.3, 2.1) + 7.0);
 	float fine = n3(q * 6.3 + 29.0);
 	float w = 0.35 + 0.9 * n3(p * 3.0 + 11.0);
-	float big = 1.0 - smoothstep(0.0, 0.035 * w, abs(a - 0.5));
-	float small = (1.0 - smoothstep(0.0, 0.05 * w, abs(fine - 0.5))) * smoothstep(0.35, 0.62, n3(p * 1.1 + 50.0));
-	float haze = smoothstep(0.38, 0.78, a + (fine - 0.5) * 0.35) * 0.55 + (1.0 - smoothstep(0.0, 0.16, abs(a - 0.5))) * 0.35;
+	float in_cloud = 1.0 - smoothstep(0.0, 0.17, abs(a - 0.5));
+	float big = (1.0 - smoothstep(0.0, 0.022 * w, abs(a - 0.5))) * smoothstep(0.30, 0.62, n3(p * 2.3 + 90.0));
+	float small = (1.0 - smoothstep(0.0, 0.05 * w, abs(fine - 0.5))) * (0.25 + in_cloud);
+	float haze = smoothstep(0.38, 0.78, a + (fine - 0.5) * 0.35) * 0.55 + in_cloud * 0.42;
 	vec3 c = mix(stone.rgb, cloud.rgb, haze * 0.75);
-	c = mix(c, vein.rgb, clamp(big * 0.55 + small * 0.28, 0.0, 1.0));
-	c = mix(c, vein_gold.rgb, big * smoothstep(0.45, 0.7, n3(p * 1.9 + 71.0)) * 0.55);
+	c = mix(c, vein.rgb, clamp(big * 0.42 + small * 0.22, 0.0, 1.0));
+	c = mix(c, vein_gold.rgb, big * smoothstep(0.45, 0.7, n3(p * 1.9 + 71.0)) * 0.38);
 	// years of weather: dust in the cuts, moss low down where it never dries
 	float cut = 1.0 - smoothstep(0.15, 0.62, m.r);
 	float grain = sn_noise(p.xz * 31.0 + p.y * 23.0);
 	c = mix(c, c * soot.rgb * 1.6, cut * (0.55 + 0.3 * grain));
 	float low = 1.0 - smoothstep(0.0, 0.38, p.y - ground_y);
 	float green = low * smoothstep(0.42, 0.75, n3(p * 4.3 + 5.0) + (1.0 - m.r) * 0.55 - 0.1 + (grain - 0.5) * 0.3) * step(ground_y, p.y);
-	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.8);
+	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.6);
 
 	// Wet: darker and shining, a thin film creeping down it.
 	float line = (1.0 - smoothstep(-0.02, 0.09 + 0.05 * a, p.y - water_y)) * step(water_y - 3.0, p.y);
@@ -114,7 +115,7 @@ void light() {
 	float amount = ramp * shadow;
 	vec3 lc = LIGHT_COLOR / PI;
 	float bleed = lit * (1.0 - lit) * 4.0;
-	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.30, 0.32, 0.52) * 0.24 * fade * (1.0 - amount) * v_open
+	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.36, 0.38, 0.52) * 0.34 * fade * (1.0 - amount) * v_open
 			+ vec3(0.55, 0.26, 0.10) * bleed * 0.22 * shadow);
 	float through = clamp(-ndl, 0.0, 1.0) * v_thin;
 	DIFFUSE_LIGHT += lc * vec3(1.0, 0.80, 0.55) * through * 0.55 * mix(shadow, fade, 0.35);

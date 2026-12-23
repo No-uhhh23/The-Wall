@@ -16,6 +16,15 @@ const VIEWS := {
 	"crane2": [Vector3(-2.6, 1.6, 2.9), Vector3(-1.0, 0.95, 0.9)],
 	"crane3": [Vector3(-0.6, 1.5, -3.6), Vector3(-0.2, 0.95, -1.3)],
 	"down": [Vector3(1.8, 5.0, 2.6), Vector3(0, 0.6, 0)],
+	# --sheet=court: the gate, a bench, a lamp and the stepping stones
+	"gate": [Vector3(0.9, 1.7, -2.2), Vector3(0, 1.35, -6)],
+	"gate_near": [Vector3(-0.3, 1.8, -4.6), Vector3(-0.75, 2.45, -6)],
+	"foot": [Vector3(-0.4, 1.2, -4.7), Vector3(-1.4, 0.5, -6)],
+	"bench": [Vector3(2.2, 1.6, 0.9), Vector3(4.2, 0.55, 0)],
+	"bench_near": [Vector3(3.2, 1.35, 1.0), Vector3(4.4, 0.6, 0.5)],
+	"bench_back": [Vector3(6.4, 1.4, 1.4), Vector3(4.3, 0.55, 0)],
+	"lamp": [Vector3(1.1, 1.5, 1.3), Vector3(0, 0.95, 0)],
+	"stones": [Vector3(0.0, 1.5, 4.4), Vector3(0, 0.0, 3)],
 }
 
 
@@ -24,7 +33,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var args := {"out": "/tmp/f", "from": "", "hours": "10", "size": "1280x720", "fov": "50"}
+	var args := {"out": "/tmp/f", "from": "", "hours": "10", "size": "1280x720", "fov": "50", "sheet": "fountain"}
 	var names: Array[String] = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--"):
@@ -53,7 +62,7 @@ func _run() -> void:
 	ground.material_override = ArtStyle.toon(Color(0.42, 0.44, 0.30))
 	world.add_child(ground)
 	if args.from != "":
-		_raw(world, args.from)
+		_raw(world, args.from, args.sheet)
 	else:
 		preload("res://scripts/plants/plant_motion.gd").ensure(world)      # the garden's clock
 		var f: Node3D = load("res://scripts/housing/garden/fountain.gd").new()
@@ -69,7 +78,10 @@ func _run() -> void:
 	for i in 3:
 		await process_frame
 	for cl in root.find_children("*", "CanvasLayer", true, false):
-		cl.visible = false
+		if cl is ClockHud:
+			cl.free()
+		else:
+			cl.visible = false
 	for h: String in args.hours.split(","):
 		WorldTime.set_time(2, float(h))
 		if world.has_node("Fountain"):
@@ -87,12 +99,12 @@ func _run() -> void:
 	OS.kill(OS.get_process_id())
 
 
-func _raw(world: Node3D, from: String) -> void:
-	var got: Dictionary = load("res://tools/garden/bake.gd").read(from + "/fountain.bin")
+func _raw(world: Node3D, from: String, sheet: String) -> void:
+	var got: Dictionary = load("res://tools/garden/bake.gd").read("%s/%s.bin" % [from, sheet])
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://art/shaders/garden_marble.gdshader")
 	for part: String in ["normal", "mask"]:
-		var im := Image.load_from_file("%s/fountain_%s.webp" % [from, part])
+		var im := Image.load_from_file("%s/%s_%s.webp" % [from, sheet, part])
 		im.generate_mipmaps()
 		mat.set_shader_parameter(part + "_tex", ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("water_y", 0.44)
@@ -102,8 +114,11 @@ func _raw(world: Node3D, from: String) -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = got[n]
 			mi.rotation.y = -k * PI / 2.0
+			mi.position = {"gate": Vector3(0, 0, -6), "slab0": Vector3(-1.3, 0, 3), "slab1": Vector3(0, 0, 3), "slab2": Vector3(1.3, 0, 3)}.get(n, Vector3.ZERO)
 			mi.material_override = mat
 			world.add_child(mi)
+	if sheet != "fountain":
+		return
 	var water := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = 2.62

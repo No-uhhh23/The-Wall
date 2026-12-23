@@ -36,7 +36,7 @@ vec3 design(vec2 p) {
 	c = mix(c, AQUA, step(0.5, fract(r * 3.2 + 0.18 * sin(a * 16.0))) * 0.22);
 	for (int i = 0; i < 3; i++) {
 		float f = float(i);
-		float n = 16.0 - f * 0.0;
+		const float n = 16.0;
 		float d = petal(a + f * 0.19635, r, n, 0.25, 2.22 - f * 0.48, 0.24 - f * 0.055);
 		vec3 in_c = mix(mix(AQUA, TEAL, 0.45), PALE, (f + 0.4) / 3.0 * (0.55 + 0.45 * smoothstep(0.3, 1.9, r)));
 		c = mix(c, in_c, step(0.0, d));
@@ -52,7 +52,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = v_world.xz - centre.xz;
-	const float S = 0.026;
+	const float S = 0.043;
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	float ring = floor(r / S);

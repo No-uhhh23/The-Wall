@@ -61,7 +61,7 @@ void fragment() {
 	vec3 n1 = garden_noise_d(p * 3.1 + vec2(t * 0.34, t * 0.21));
 	vec3 n2 = garden_noise_d(p * 7.7 - vec2(t * 0.52, -t * 0.43) + 9.0);
 	vec3 n3 = garden_noise_d(p * 17.0 + vec2(-t * 0.9, t * 0.7) + 31.0);
-	slope += (n1.yz * 0.045 + n2.yz * 0.030 + n3.yz * 0.016 * (1.0 + froth * 3.0)) * ripple;
+	slope += (n1.yz * 0.045 + n2.yz * 0.030 + n3.yz * 0.012 * (1.0 + froth * 3.0)) * ripple;
 	vec3 touched = touch_at(v_world.xz, dist);
 	slope += touched.xy;
 	slope *= mix(1.0, 0.45, smoothstep(5.0, 30.0, dist));
@@ -71,7 +71,7 @@ void fragment() {
 	// how deep, straight and then along the bent ray
 	float bed = scene_z(SCREEN_UV, INV_PROJECTION_MATRIX);
 	float deep = max(VERTEX.z - bed, 0.0);
-	vec2 off = (NORMAL.xy - (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy) * 0.16 * clamp(deep * 2.2, 0.0, 1.0) / max(-VERTEX.z * 0.35, 1.0);
+	vec2 off = (normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(-slope.x + n3.y * 0.012, 1.0, -slope.y + n3.z * 0.012, 0.0)).xyz).xy - (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy) * 0.105 * clamp(deep * 2.2, 0.0, 1.0) / max(-VERTEX.z * 0.35, 1.0);
 	vec2 uv = SCREEN_UV + off;
 	float bed2 = scene_z(uv, INV_PROJECTION_MATRIX);
 	if (bed2 > VERTEX.z) {
