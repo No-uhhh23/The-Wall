@@ -9,7 +9,7 @@ cd "$W/vkp" || exit 2
 git fetch -q https://github.com/No-uhhh23/The-Wall.git "${KEEP_AT:-82997985}" 2>/dev/null || git fetch -q https://github.com/No-uhhh23/The-Wall.git claude/keep-beyond-proto-1797997454
 git checkout -qf --detach "${KEEP_AT:-82997985}" || exit 2
 echo "keep $(git log -1 --format=%h), vulkan"
-for run in kept_1 off_1 kept_2 off_2 kept_3 off_3; do
+for run in ${RUNS:-kept_1 off_1 kept_2 off_2 kept_3 off_3}; do
 	for i in $(seq 30); do tasklist 2>/dev/null | grep -qi "^godot" || break; echo "(other Godot running, waiting)"; sleep 20; done
 	rm -rf "$R/ud"; cp -r "$WARM" "$R/ud"
 	if [ "${run%_*}" = kept ]; then export KEEP_BEYOND=1; else unset KEEP_BEYOND; fi
