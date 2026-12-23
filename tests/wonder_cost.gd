@@ -36,7 +36,13 @@ func _run() -> void:
 	load("res://scripts/beyond/beyond_travel.gd").enter(self, &"verdant_gate")
 	while current_scene == null or not current_scene.get("ready_to_play") or not current_scene.get("north_ready"):
 		await process_frame
-	await create_timer(4.0).timeout
+	# gates and hidden places still go up after the curtain: only then is a frame ours alone
+	var quiet := 0
+	var limit := Time.get_ticks_msec() + 60000
+	while quiet < 90 and Time.get_ticks_msec() < limit:
+		quiet = quiet + 1 if Pace.waiting == 0 and Pace.jobs == 0 and not Pace.active else 0
+		await process_frame
+	print("WONDER COST begins, land quiet: %s" % (quiet >= 90))
 	OS.low_processor_usage_mode_sleep_usec = 0
 	Engine.max_fps = 60
 	var w: Node = current_scene.wonders
