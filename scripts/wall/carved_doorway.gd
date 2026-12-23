@@ -16,6 +16,7 @@ const SPRING := 3.7      ## where the round head starts
 const FRAME := 1.5       ## width of the carved surround
 const DEPTH := 11.0      ## passage length
 const BACK := 3.0        ## how far the surround sinks into the rock
+const PALEST := 0.58     ## brightest stone in here (see _aged)
 
 var region := "verdant"
 var height := SPRING + HW
@@ -25,9 +26,9 @@ func build(p_region: String, p_seed: int, _title: String, _under: String) -> voi
 	region = p_region
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed
-	var carved := ShaftGate.region_material(region, "g_carved")
-	var ashlar := ShaftGate.region_material(region, "g_ashlar")
-	var frieze := ShaftGate.region_material(region, "g_frieze")
+	var carved := _aged(ShaftGate.region_material(region, "g_carved"))
+	var ashlar := _aged(ShaftGate.region_material(region, "g_ashlar"))
+	var frieze := _aged(ShaftGate.region_material(region, "g_frieze"))
 	var inner := _outline(HW, SPRING, 40)
 	var outer := _outline(HW + FRAME, SPRING, 40)
 	var band_out := _outline(HW + FRAME + 0.55, SPRING, 40)
@@ -88,6 +89,21 @@ func build(p_region: String, p_seed: int, _title: String, _under: String) -> voi
 		cs.position = Vector3((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, -DEPTH * 0.5)
 		body.add_child(cs)
 	add_child(body)
+
+
+## The region's stone, dulled by ages underground. The gates out in the sun use
+## the same stone, but the pale kinds (shimmer, frost) shone like lamps between
+## the cave's dark rock, which takes only baked light.
+func _aged(of: Material) -> Material:
+	var m := of.duplicate() as ShaderMaterial
+	for key: String in ["base_color", "cover_color"]:
+		var c: Color = m.get_shader_parameter(key)
+		var bright := c.get_luminance()
+		if bright > PALEST:
+			c *= PALEST / bright
+			c.a = 1.0
+			m.set_shader_parameter(key, c)
+	return m
 
 
 ## Round-headed outline from the left foot, over the head, to the right foot.
