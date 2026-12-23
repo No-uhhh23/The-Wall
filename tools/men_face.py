@@ -43,17 +43,26 @@ def main(src, dst):
     p = pos.astype(float).copy()
     x, y, z = p[:, 0].copy(), p[:, 1] - hy, p[:, 2].copy()
     side = np.sign(x) * np.clip(np.abs(x) / 0.03, 0, 1)
-    # jaw corners out, chin square, deeper and a touch forward
-    p[:, 0] += side * (0.0085 * bump(y, -0.030, 0.034) + 0.0065 * bump(y, -0.050, 0.022))
-    chin = np.clip((-0.034 - y) / 0.020, 0, 1)
-    p[:, 1] -= 0.0075 * chin
-    p[:, 2] += 0.0035 * chin * np.clip(z / 0.03, 0, 1)
-    # eyes a little narrower (every eye part and lid moves together)
+    # a longer, leaner face: cheeks in, a clear jaw corner, a fine chin
+    low = np.clip((0.040 - y) / 0.075, 0, 1)
+    p[:, 0] *= 1 - 0.060 * low
+    p[:, 0] += side * 0.0030 * bump(y, -0.022, 0.020)
+    p[:, 0] -= side * 0.0020 * bump(y, 0.004, 0.022)
+    # ears closer to the head
+    ear = np.clip((np.abs(x) - 0.070) / 0.012, 0, 1) * bump(y, 0.035, 0.050)
+    p[:, 0] -= side * (np.abs(x) - 0.070) * 0.45 * ear
+    chin = np.clip((-0.020 - y) / 0.034, 0, 1)
+    p[:, 1] -= 0.0125 * chin
+    p[:, 2] += 0.0045 * chin * np.clip(z / 0.03, 0, 1)
+    # eyes narrower and calmer, the outer corners a touch up
     eye = bump(np.abs(x), 0.034, 0.040) * bump(y, 0.042, 0.034) * np.clip(z / 0.02, 0, 1)
-    p[:, 1] -= (y - 0.040) * 0.16 * eye
-    # nose: fuller bridge and tip
-    nose = bump(x, 0, 0.013) * bump(y, 0.014, 0.034) * np.clip((z - 0.05) / 0.01, 0, 1)
-    p[:, 2] += 0.0035 * nose
+    p[:, 1] -= (y - 0.040) * 0.26 * eye
+    p[:, 1] += (np.abs(x) - 0.030) * 0.10 * eye
+    # nose: longer, a straight bridge
+    nose = bump(x, 0, 0.013) * bump(y, 0.018, 0.036) * np.clip((z - 0.05) / 0.01, 0, 1)
+    p[:, 2] += 0.0040 * nose
+    # mouth and nose tip a little lower: more face between eyes and chin
+    p[:, 1] -= 0.0045 * bump(y, -0.012, 0.030) * np.clip((z - 0.03) / 0.02, 0, 1)
     # brow ridge
     p[:, 2] += 0.0025 * bump(y, 0.066, 0.016) * np.clip((z - 0.03) / 0.02, 0, 1) * np.clip((0.07 - np.abs(x)) / 0.02, 0, 1)
     for pr in face['primitives']:
@@ -61,7 +70,7 @@ def main(src, dst):
             a = j['accessors'][pr['indices']]
             idx = np.unique(view(pr['indices'], {5123: '<u2', 5125: '<u4'}[a['componentType']]))
             mid = p[idx, 1].mean()
-            p[idx, 1] = mid - 0.0035 + (p[idx, 1] - mid) * 1.7
+            p[idx, 1] = mid - 0.0050 + (p[idx, 1] - mid) * 1.35
             p[idx, 2] += 0.0012
     a = j['accessors'][face['primitives'][0]['attributes']['POSITION']]
     bv = j['bufferViews'][a['bufferView']]

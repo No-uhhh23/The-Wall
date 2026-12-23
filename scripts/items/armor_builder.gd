@@ -27,7 +27,7 @@ const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "li
 ## The helms were cut for the sculpted heads (CharacterLook.SCULPT_HEAD). helm_fit
 ## stretches them round the skull of the model that wears them (VrmBody.head_box;
 ## hair is put away, VrmBody.hatted), with this much room to spare.
-const HELM_ROOM := {"male": Vector3(1.18, 1.08, 1.08), "female": Vector3(1.10, 1.12, 1.06)}
+const HELM_ROOM := {"male": Vector3(1.302, 1.063, 1.08), "female": Vector3(1.10, 1.12, 1.06)}
 
 
 static func helm_fit(look: CharacterLook) -> Transform3D:
