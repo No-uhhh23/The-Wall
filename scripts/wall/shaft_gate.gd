@@ -658,6 +658,8 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 		if absf(x_out) > absf(x_in):
 			tm.quad(Vector3(x_in, spring, zf + 0.05), Vector3(x_out, spring, zf + 0.05), Vector3(x_out, ft, zf + 0.05), Vector3(x_in, ft, zf + 0.05), "g_ashlar",
 				[], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	# rock from the facade back into the hill, or one looks down behind it from the top
+	tm.box(Vector3(0, ft + 0.5, -1.0), Vector3(fw * 2, 1.4, 2.8), "g_rough", Vector3.ZERO, false)
 	# Frieze band and cornice across the top.
 	_stone(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
 	_stone(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
