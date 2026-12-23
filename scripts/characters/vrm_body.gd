@@ -450,6 +450,15 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 ## class clothes, cloak and armour are worn over it.
 ## `hair_only` = a hair model worn beside a base body (named VrmHair).
 static func wear(the_look: CharacterLook, path: String, own := true, hair_only := false) -> Node3D:
+	var b := copy(the_look, path, own, hair_only)
+	if b:
+		b.put_on()
+	return b
+
+
+## The model for this person, not yet on them: put_on() does that. Two steps, so
+## CharacterLook.build_in_steps can take a frame for each.
+static func copy(the_look: CharacterLook, path: String, own := true, hair_only := false) -> Node3D:
 	var got: Array = load(SELF)._load(path)
 	if got.is_empty():
 		return null
@@ -466,9 +475,17 @@ static func wear(the_look: CharacterLook, path: String, own := true, hair_only :
 		_fit(got[0], got[1], the_look)
 	var model := (got[0] as Node3D).duplicate()
 	b.add_child(model)
-	the_look.add_child(b)
-	b._setup(model, got[1], got[2], got[3])
+	b._parts = [model, got[1], got[2], got[3]]
 	return b
+
+
+var _parts := []
+
+
+func put_on() -> void:
+	look.add_child(self)
+	_setup.callv(_parts)
+	_parts = []
 
 
 ## The skull (face skin and painted scalp, no hair) round the head pivot at rest,
@@ -739,7 +756,9 @@ var _head_i := -1
 var _stubble_col := Color(0.25, 0.2, 0.17)
 
 
-func vary(seed: int, class_id: String) -> void:
+## Draws this person and returns what is left to do about it, piece by piece
+## (hair, beard, colours): CharacterLook calls them in order.
+func vary(seed: int, class_id: String) -> Array[Callable]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	look.scale = Vector3.ONE * rng.randf_range(0.95, 1.04) * float(look._d.get("size", 1.0))
@@ -793,37 +812,42 @@ func vary(seed: int, class_id: String) -> void:
 		for mi: MeshInstance3D in model_meshes():
 			if mi.name.contains("Hair"):
 				mi.visible = false
-	var shaved := false
-	if path.ends_with(".res"):
-		if ResourceLoader.exists(path):
-			for mi: MeshInstance3D in model_meshes():
-				if mi.name.contains("Hair"):
-					mi.visible = false
-			_wear_hair("Hair", path, hair)
-			shaved = path.get_file().get_basename() in SHAVED
-	elif path != "" and FileAccess.file_exists(path):
-		var other := wear(look, path, false, true)
-		if other:
-			for mi: MeshInstance3D in model_meshes():
-				if mi.name.contains("Hair"):
-					mi.visible = false
-			other._grey = _grey
-			other._tint(hair, eyes, skin, class_id)
-	if beard > 0 and ResourceLoader.exists(BEARDS[beard]):
-		_cheeks = beard < 4      # a goatee leaves them bare
-		_stubble = maxf(_stubble, 0.85)   # the skin shows dark between the locks
-		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.8
-		_wear_hair("Beard", BEARDS[beard], Color(hair.r * 0.86, hair.g * 0.84, hair.b * 0.84))
-	_tint(hair, eyes, skin, class_id)
-	if shaved:   # skin shows through the clipped sides
-		for mi: MeshInstance3D in model_meshes():
-			for i in mi.get_surface_override_material_count():
-				var m := mi.get_surface_override_material(i) as ShaderMaterial
-				if m and m.resource_name.contains("HairBack"):
-					var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.62) * 0.62
-					m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
-	_dyed = true
-	hatted(look._covered.has("head"))
+	var grown := path.ends_with(".res") and ResourceLoader.exists(path)
+	var shaved := grown and path.get_file().get_basename() in SHAVED
+	return [
+		func() -> void:
+			if grown:
+				_hide_own_hair()
+				_wear_hair("Hair", path, hair)
+			elif not path.ends_with(".res") and path != "" and FileAccess.file_exists(path):
+				var other := wear(look, path, false, true)
+				if other:
+					_hide_own_hair()
+					other._grey = _grey
+					other._tint(hair, eyes, skin, class_id),
+		func() -> void:
+			if beard > 0 and ResourceLoader.exists(BEARDS[beard]):
+				_cheeks = beard < 4      # a goatee leaves them bare
+				_stubble = maxf(_stubble, 0.85)   # the skin shows dark between the locks
+				_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.8
+				_wear_hair("Beard", BEARDS[beard], Color(hair.r * 0.86, hair.g * 0.84, hair.b * 0.84)),
+		func() -> void:
+			_tint(hair, eyes, skin, class_id)
+			if shaved:   # skin shows through the clipped sides
+				for mi: MeshInstance3D in model_meshes():
+					for i in mi.get_surface_override_material_count():
+						var m := mi.get_surface_override_material(i) as ShaderMaterial
+						if m and m.resource_name.contains("HairBack"):
+							var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.62) * 0.62
+							m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
+			_dyed = true
+			hatted(look._covered.has("head"))]
+
+
+func _hide_own_hair() -> void:
+	for mi: MeshInstance3D in model_meshes():
+		if mi.name.contains("Hair"):
+			mi.visible = false
 
 
 ## Puts a grown hairstyle or beard (a plain mesh, in the model's space less its
