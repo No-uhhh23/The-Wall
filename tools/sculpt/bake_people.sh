@@ -15,4 +15,5 @@ run() { "$G" --headless --audio-driver Dummy --path . --script "res://tools/scul
 if [ $# = 0 ] || [ "$1" = patterns ]; then python tools/sculpt/patterns.py "$T"; run bake_patterns.gd; [ "$1" = patterns ] && { rm -f "$T"; exit 0; }; fi
 python tools/sculpt/people.py "$T" "$@"
 run bake_people.gd
+run trim_gloves.gd    # hands: only cuffs and plates stay, the glove is painted on the fingers
 rm -f "$T"
