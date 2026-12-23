@@ -320,7 +320,7 @@ func _keep_that_day(delta: float) -> void:
 ## [z of the mouth, z where the hall begins].
 const LOOKS := [Vector2(SOUTH, HALL.z + HALL_RADIUS), Vector2(NORTH, HALL.z - HALL_RADIUS)]
 const TALL := 40.0           # no part of the road is higher than this
-const LAND := ["Scatter", "Trails", "Water", "Secrets", "Landmarks", "Structures", "Wonders", "Places", "WallBack"]
+const LAND := ["Scatter", "Rim", "Trails", "Water", "Secrets", "Landmarks", "Structures", "Wonders", "Places", "WallBack"]
 
 ## Can someone at `p` (local) look along the road, through the opening nearer
 ## to them and out at the other one?

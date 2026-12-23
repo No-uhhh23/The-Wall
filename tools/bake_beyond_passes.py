@@ -82,7 +82,19 @@ def carve(h, lines):
     f = lev[hit] / wsum[hit]
     out = h.astype(np.float64).copy()
     out[hit] = np.clip(out[hit], f - bank, f + bank)
-    return out
+    return as_drawn(out)
+
+
+def as_drawn(h):
+    """Outside the two squares the game keeps a height every 8 m only, and draws straight between them."""
+    up = np.empty_like(h)
+    up[::2, ::2] = h[::2, ::2]
+    up[::2, 1::2] = (h[::2, :-1:2] + h[::2, 2::2]) / 2
+    up[1::2] = (up[:-1:2] + up[2::2]) / 2
+    i, j = int((-HALF - WX) / SPACING), int((-NORTH - WZ) / SPACING)
+    s = np.s_[j:j + int((NORTH + HALF) / SPACING) + 1, i:i + int(HALF * 2 / SPACING) + 1]
+    up[s] = h[s]
+    return up
 
 
 def faces(h):

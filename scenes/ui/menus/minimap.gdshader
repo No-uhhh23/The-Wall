@@ -7,6 +7,10 @@ shader_type canvas_item;
 uniform sampler2D chart : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D heights : filter_linear, repeat_disable;
 uniform sampler2D trails : filter_linear, repeat_disable;
+uniform sampler2D rim_chart : source_color, filter_linear, repeat_disable;   // a: 128 + metres inside the rim
+uniform sampler2D rim_heights : filter_linear, repeat_disable;
+uniform vec2 rim_pos = vec2(0.0);
+uniform vec2 rim_size = vec2(1.0);
 uniform bool land = false;          // false: photograph, true: height grid
 uniform vec2 rect_pos = vec2(0.0);  // the chart's corner in the world (x, z)
 uniform vec2 rect_size = vec2(1.0);
@@ -21,6 +25,10 @@ const vec3 INK = vec3(0.22, 0.15, 0.11);
 
 float h_at(vec2 w) {
 	// Height samples sit on the grid's corners, texels on their middles.
+	vec2 in_it = step(rect_pos, w) * step(w, rect_pos + rect_size);
+	if (in_it.x * in_it.y < 0.5) {
+		return texture(rim_heights, ((w - rim_pos) / 8.0 + 0.5) / vec2(textureSize(rim_heights, 0))).r;
+	}
 	vec2 n = vec2(textureSize(heights, 0));
 	return texture(heights, ((w - rect_pos) / grid + 0.5) / n).r;
 }
@@ -38,16 +46,21 @@ vec3 paint_land(vec2 w, vec2 uv) {
 	vec3 n = normalize(vec3(h_at(w - vec2(e, 0.0)) - h_at(w + vec2(e, 0.0)), 2.0 * e,
 			h_at(w - vec2(0.0, e)) - h_at(w + vec2(0.0, e))));
 	float shade = clamp(dot(n, normalize(vec3(-0.6, 0.75, -0.5))), 0.0, 1.0);
-	vec3 c = texture(chart, uv).rgb;
+	vec4 round_it = texture(rim_chart, (w - rim_pos) / rim_size);
+	vec2 in_it = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+	vec3 c = mix(round_it.rgb, texture(chart, uv).rgb, in_it.x * in_it.y);
 	c = mix(c, c * 0.6, clamp((1.0 - n.y) * 2.0, 0.0, 1.0));
 	c = mix(c, PAPER * (0.45 + 0.7 * dot(c, vec3(0.299, 0.587, 0.114))), 0.3);
 	c *= 0.5 + 0.8 * shade;
 	c = mix(c, INK, 0.28 * line_at(h, 10.0, 0.5));
 	c = mix(c, INK, 0.35 * line_at(h, 50.0, 0.9));
-	float t = texture(trails, uv).r;
+	float t = texture(trails, uv).r * in_it.x * in_it.y;
 	c = mix(c, vec3(0.93, 0.83, 0.62), smoothstep(0.25, 0.6, t) * 0.8);
 	vec3 water = mix(vec3(0.36, 0.56, 0.6), vec3(0.14, 0.28, 0.38), clamp(-h / 25.0, 0.0, 1.0));
-	return mix(water, c, smoothstep(-0.3, 0.3, h));
+	float past = 128.0 - round_it.a * 255.0;       // metres past the rim: cliffs that sink into cloud
+	c = mix(mix(water, c, smoothstep(-0.3, 0.3, h)), c, step(0.0, past));
+	c = mix(c, INK, 0.7 * (1.0 - smoothstep(1.0, 3.5, abs(past))));
+	return mix(c, vec3(0.86, 0.85, 0.82), smoothstep(8.0, 90.0, past));
 }
 
 vec3 paint_photo(vec2 uv) {
@@ -69,7 +82,7 @@ void fragment() {
 	vec2 w = centre + vec2(q.x * k + q.y * s, -q.x * s + q.y * k) * radius;
 	vec2 uv = (w - rect_pos) / rect_size;
 	vec3 c = land ? paint_land(w, uv) : paint_photo(uv);
-	vec2 off = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+	vec2 off = land ? vec2(1.0) : step(vec2(0.0), uv) * step(uv, vec2(1.0));
 	c = mix(vec3(0.07, 0.06, 0.09), c, off.x * off.y);
 	c *= 1.0 - 0.45 * smoothstep(0.7, 1.0, r);
 	float aa = fwidth(r);

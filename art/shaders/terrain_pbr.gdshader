@@ -42,6 +42,7 @@ group_uniforms land;
 // Set by BeyondTerrain: normals of the whole height grid, one texel per 4 m.
 uniform sampler2D land_normal : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool has_land_normal = false;
+uniform float land_texel = 4.0;            // metres from one to the next (8 round the squares: BeyondRimLand)
 uniform float land_normal_start = 170.0;   // must end before LOD 1 starts (300 m)
 uniform float land_normal_full = 280.0;
 group_uniforms look;
@@ -164,7 +165,7 @@ void fragment() {
 		if (lk > 0.0) {
 			// Texel i holds the slope from sample i to i + 1, so its centre
 			// already sits half way between them. 4 m per texel, plus one sample.
-			vec2 s = 1.0 / (world_size + 4.0);
+			vec2 s = 1.0 / (world_size + land_texel);
 			vec3 ln = textureGrad(land_normal, (p.xz - world_min) * s, dpx.xz * s, dpy.xz * s).rgb * 2.0 - 1.0;
 			wn = normalize(mix(wn, normalize(vec3(ln.x, ln.z, -ln.y)), lk));
 		}
@@ -196,7 +197,7 @@ void fragment() {
 	// along the landform instead of breaking into triangle-shaped smudges.
 	float up = wn.y;
 	if (has_land_normal && is_land) {
-		vec2 s = 1.0 / (world_size + 4.0);
+		vec2 s = 1.0 / (world_size + land_texel);
 		// Steepness from the two slope channels only: the third has 8 bits for
 		// a value that hardly leaves 1, so its steps cut the ground into squares.
 		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
@@ -395,7 +396,7 @@ void fragment() {
 	if (snow > 0.001) {
 		vec3 soft_n = wn;      // the lie of the land without its ledges
 		if (has_land_normal && is_land) {
-			vec2 ls = textureLod(land_normal, (p.xz - world_min) / (world_size + 4.0), 2.6).rg * 2.0 - 1.0;
+			vec2 ls = textureLod(land_normal, (p.xz - world_min) / (world_size + land_texel), 2.6).rg * 2.0 - 1.0;
 			soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
 		}
 		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, soft_n, kg, kf, detail, far);

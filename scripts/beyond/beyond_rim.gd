@@ -24,6 +24,8 @@ var rows := 0
 var heights := PackedFloat32Array()  # 8 m grid over the whole window
 var lips := PackedFloat32Array()     # rivers over the rim: x, z, direction x, z
 
+var height_map: ImageTexture          # `heights` for shaders (grass, minimap); made by BeyondRimLand
+
 var _low := PackedByteArray()        # 16 m height (u16), rim distance (u16), share (u8), biome (u8)
 var _n := 0
 var _fine := PackedFloat32Array()    # the shape every 4 m, only while the world is made
@@ -83,6 +85,33 @@ func height_at(x: float, z: float) -> float:
 	return lerpf(lerpf(heights[i], heights[i + 1], tx), lerpf(heights[i + width], heights[i + width + 1], tx), fz - int(fz))
 
 
+## Lands round the squares with names of their own: [name, middle, reach]. For the
+## zone name on the screen and the map.
+const LANDS := [
+	["The Pale Reach", Vector2(-3250, -330), 1050.0], ["Hushback Cape", Vector2(-3300, -2250), 1000.0],
+	["The Black Headlands", Vector2(-2900, -4080), 850.0], ["The Red Dunes", Vector2(2900, -4450), 950.0],
+	["The East Cape", Vector2(3300, -2280), 1000.0], ["The Cinder Horn", Vector2(3250, 320), 1000.0],
+]
+const LAKES := [
+	["Wreckers' Lake", Vector2(0, -6250)], ["Hushed Lake", Vector2(-3350, -3250)], ["Pale Lake", Vector2(-3000, -1480)],
+	["Lake Shimmer", Vector2(-3050, 560)], ["Moon Lake", Vector2(3000, -3000)], ["Lake of Reeds", Vector2(2900, -1330)],
+]
+
+
+## The name of the land there, or "" inside the squares and where none has one.
+static func land_name(x: float, z: float) -> String:
+	if BeyondWorldGen.inside(x, z):
+		return ""
+	var name := ""
+	var best := 1.0
+	for l: Array in LANDS:
+		var d := Vector2(x, z).distance_to(l[1]) / float(l[2])
+		if d < best:
+			best = d
+			name = l[0]
+	return name
+
+
 # --- Making it ---------------------------------------------------------------
 
 ## Enlarges the drawn shape to 4 m, on curves (native code). Before any shape_at().
@@ -112,7 +141,10 @@ func _index(x: float, z: float) -> int:
 
 
 ## How far this shape counts at a spot in the squares (0..1), on their own 4 m grid.
+## 0 once the shape is folded away: then sample() tells of the squares' own ground only.
 func share_at(x: float, z: float) -> float:
+	if _share.is_empty():
+		return 0.0
 	var s := _share[_index(x, z)]
 	return 1.0 if s > 0.995 else maxf(s, 0.0)
 

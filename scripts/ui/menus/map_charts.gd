@@ -8,7 +8,7 @@ extends RefCounted
 ## The Outpost: a straight-down photograph of the live outpost, taken once
 ## with an orthographic camera, then inked by the map shader.
 
-const BEYOND_RES := 512              # pixels from west to east; as many again for every 4 km north
+const BEYOND_RES := 1100             # pixels from west to east: about 10 m each
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
@@ -26,8 +26,13 @@ static func beyond_rect() -> Rect2:
 	return Rect2(-h, -BeyondWorldGen.NORTH, h * 2.0, BeyondWorldGen.NORTH + h)
 
 
+## The whole round world: the sheet the Map tab draws.
+static func world_rect() -> Rect2:
+	return Rect2(-5632, -7680, 11264, 10240)      # BeyondRim.rect(), which has to be read from its file first
+
+
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r5.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r6.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -74,7 +79,7 @@ static func _ink_trails(img: Image) -> Image:
 		return img
 	img.resize(img.get_width() * TRAIL_SCALE, img.get_height() * TRAIL_SCALE, Image.INTERPOLATE_CUBIC)
 	var n := img.get_width()
-	var px := n / (BeyondWorldGen.HALF * 2.0)
+	var px := n / world_rect().size.x
 	var ink := Color(0.27, 0.14, 0.08)
 	var halo := Color(0.93, 0.85, 0.68)
 	for pass_i in 2:
@@ -90,7 +95,7 @@ static func _ink_trails(img: Image) -> Image:
 					var on := fmod(s + len * t, 30.0 if road else 26.0) < (19.0 if road else 7.0)
 					if not on:
 						continue
-					var p := (pts[k].lerp(pts[k + 1], t) + Vector2(BeyondWorldGen.HALF, BeyondWorldGen.NORTH)) * px
+					var p := (pts[k].lerp(pts[k + 1], t) - world_rect().position) * px
 					if pass_i == 0:
 						_dab(img, p, 2.1, halo, 0.12)
 					else:
@@ -112,28 +117,37 @@ static func _draw_beyond() -> void:
 	var gen := BeyondWorldGen.new()
 	var use_cache := gen.load_cache()
 	var n := BEYOND_RES
-	var half := BeyondWorldGen.HALF
-	var step := half * 2.0 / n
-	var north := BeyondWorldGen.NORTH
-	var rows := int((north + half) / step)
+	if not use_cache:
+		gen.rim.unfold()
+	var sheet := world_rect()
+	var step := sheet.size.x / n
+	var rows := roundi(sheet.size.y / step)
+	var from_rim := PackedFloat32Array()      # metres inside the rim, negative outside it
+	from_rim.resize(rows * n)
 	var heights := PackedFloat32Array()
 	heights.resize(rows * n)
 	var colors := PackedColorArray()
 	colors.resize(rows * n)
 	# Coarse count of each biome (a cell is an eighth of a kilometre), to put each region's name where that
 	# region is thickest rather than at a centroid that may fall elsewhere.
-	const G := 32
+	const G := 88
 	var counts := PackedInt32Array()
 	var gz := G * rows / n
 	counts.resize(gz * G * BeyondWorldGen.BIOMES)
 	for zi in rows:
-		var z := -north + (zi + 0.5) * step
+		var z := sheet.position.y + (zi + 0.5) * step
 		for xi in n:
-			var x := -half + (xi + 0.5) * step
+			var x := sheet.position.x + (xi + 0.5) * step
+			var own := BeyondWorldGen.inside(x, z)
+			from_rim[zi * n + xi] = gen.rim.inside_by(x, z)
 			var h: float
 			var b: int
 			var gc: Color
-			if use_cache:
+			if not own:
+				h = gen.rim.height_at(x, z) if use_cache else gen.against_wall(gen.rim.shape_at(gen, x, z), x, z)
+				b = gen.rim.biome_at(x, z)
+				gc = BeyondRim.colours(b, h, 0.0)[0]
+			elif use_cache:
 				h = gen.height_at(x, z)
 				b = gen.biome_at(x, z)
 				var gi := BeyondWorldGen.index_at(x, z) * 3
@@ -145,7 +159,7 @@ static func _draw_beyond() -> void:
 				gc = s[2]
 			heights[zi * n + xi] = h
 			colors[zi * n + xi] = gc
-			if h > 2.0 and h < 300.0:
+			if own and h > 2.0 and h < 300.0:
 				counts[((zi * G / n) * G + (xi * G / n)) * BeyondWorldGen.BIOMES + b] += 1
 	var img := Image.create(n, rows, false, Image.FORMAT_RGB8)
 	var light := Vector3(-0.6, 0.75, -0.5).normalized()
@@ -162,7 +176,9 @@ static func _draw_beyond() -> void:
 			var nrm := Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
 			var shade := clampf(nrm.dot(light), 0.0, 1.0)
 			var c: Color = colors[i]
-			if h < BeyondWorldGen.SEA_LEVEL:
+			var edge := from_rim[i]
+			var wet := h < BeyondWorldGen.SEA_LEVEL and edge > 0.0
+			if wet:
 				var depth := clampf(-h / 30.0, 0.0, 1.0)
 				c = Color(0.42, 0.62, 0.64).lerp(Color(0.18, 0.32, 0.42), depth)
 				shade = 0.85
@@ -173,17 +189,30 @@ static func _draw_beyond() -> void:
 			var l := c.get_luminance()
 			c = c.lerp(Color(l, l, l), 0.25).lerp(paper * (0.55 + 0.6 * l), 0.3)
 			# Contour lines every 40 m, stronger every 200 m.
-			if h > BeyondWorldGen.SEA_LEVEL:
+			if h > BeyondWorldGen.SEA_LEVEL and edge > 0.0:
 				var band := floorf(h / 40.0)
 				if floorf(hl / 40.0) != band or floorf(hu / 40.0) != band:
 					var major := int(band) % 5 == 0
 					c = c.lerp(ink, 0.35 if major else 0.16)
 			# Shore line.
-			if (h < 0.0) != (hr < 0.0) or (h < 0.0) != (hd < 0.0):
+			if edge > 6.0 and ((h < 0.0) != (hr < 0.0) or (h < 0.0) != (hd < 0.0)):
 				c = c.lerp(ink, 0.5)
+			var z := sheet.position.y + (zi + 0.5) * step
+			var x := sheet.position.x + (xi + 0.5) * step
+			var past := maxf(-edge, z - BeyondWorldGen.HALF)
+			if past > 0.0:
+				# Off the mountain: hatched cliffs that sink into cloud.
+				var turn := atan2(z + BeyondWorldGen.HALF, x) * 260.0
+				var hatch := smoothstep(0.1, 0.8, sin(turn + sin(turn * 0.23) * 2.0)) * smoothstep(150.0, 20.0, past)
+				c = c.lerp(ink, hatch * 0.45)
+				var puff := gen._n_hills.get_noise_2d(x * 0.5, z * 1.1)
+				var cloud := Color(0.90, 0.86, 0.77).darkened(clampf(puff * 0.22, -0.05, 0.14))
+				c = c.lerp(cloud, smoothstep(10.0, 210.0, past + puff * 60.0))
+				if past < step * 1.3:
+					c = c.lerp(ink, 0.6)
 			img.set_pixel(xi, zi, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
 	var regions: Array = []
-	var cell := half * 2.0 / G
+	var cell := sheet.size.x / G
 	for b in BeyondWorldGen.BIOMES:
 		var best := -1
 		var best_at := Vector2i.ZERO
@@ -198,7 +227,11 @@ static func _draw_beyond() -> void:
 					best_at = Vector2i(cx, cz)
 		if best > 40:
 			regions.append({"name": BeyondWorldGen.BIOME_NAMES[b],
-					"xz": Vector2(-half + (best_at.x + 0.5) * cell, -north + (best_at.y + 0.5) * cell)})
+					"xz": Vector2(sheet.position.x + (best_at.x + 0.5) * cell, sheet.position.y + (best_at.y + 0.5) * cell)})
+	for l: Array in BeyondRim.LANDS:
+		regions.append({"name": l[0], "xz": l[1]})
+	for l: Array in BeyondRim.LAKES:
+		regions.append({"name": l[0], "xz": l[1]})
 	# The map tab reads beyond_regions every frame: replacing it from this
 	# worker could free the array under it. beyond() swaps it in instead.
 	_beyond_regions_new = regions
