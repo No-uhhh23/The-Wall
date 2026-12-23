@@ -48,6 +48,9 @@ func _ready() -> void:
 
 func _start_climb(arrive: Vector3) -> void:
 	hosts.set_black(1.0)
+	var gate := ClimbGate.of(get_tree())
+	if gate:
+		gate.open_now()
 	if "fall_limit" in main:
 		main.fall_limit = -10000.0
 	if _zone_label:
@@ -172,6 +175,9 @@ func _arrive() -> void:
 	hosts.set_intro_objective("Talk to the stranger waiting at the top")
 	hosts.show_center("THE OUTPOST", 2.0, 60)
 	hosts.toast("Last safe ground before the Wall")
+	var gate := ClimbGate.of(get_tree())
+	if gate:
+		gate.shut_behind([player, hosts.guide])
 	var g := hosts.brain_of(hosts.guide)
 	g.watch = player
 	# The guide walks over to meet you.

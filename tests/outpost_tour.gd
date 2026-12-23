@@ -7,7 +7,7 @@ extends SceneTree
 ##   what:  at x,y,z to x,y,z     (y above the ground there)
 ##          house <Name> front|left|right|back|door|in|in2|in3   (a building of the town)
 ##          house <Name> spot x,y,z to x,y,z     (in the building's own frame)
-##          sign <number> [distance]      (a carved sign, straight on; a negative distance: from behind)
+##          sign <number> [distance] [turn]     (a carved sign, straight on; a negative distance: from behind; turn: degrees to the side)
 ##          near x,z [distance] [bearing] [eye height] [look height]   (something standing at x,z)
 ## --quick: several times faster: short sun shadows, and rooms drawn without the town behind their walls.
 ## --serve: waits for the next views.txt (removes each one it has read); a file "quit" ends it.
@@ -129,7 +129,8 @@ func _place(what: String) -> Array:
 			var s: Node3D = all[int(w[1])]
 			print("sign ", w[1], " of ", all.size(), ": ", str(s.get_meta("text")).replace("\n", " / "), " at ", s.global_position)
 			var away := float(w[2]) if w.size() > 2 else 2.4      # negative: from behind
-			return [s.global_position + s.global_basis.z.normalized() * away + Vector3(0, 0.1, 0), s.global_position]
+			var way := s.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(float(w[3])) if w.size() > 3 else 0.0)
+			return [s.global_position + way * away + Vector3(0, 0.1, 0), s.global_position]
 		"near":
 			var c := w[1].split_floats(",")
 			var far := float(w[2]) if w.size() > 2 else 6.0
