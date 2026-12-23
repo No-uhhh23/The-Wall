@@ -377,8 +377,9 @@ func _mind(by: float) -> void:
 			_get_up()
 		else:
 			_come()
-	elif _step == 1 and _angry >= waits[1]:
+	elif _step == 1 and _angry >= waits[1] and (_there() or _angry >= waits[1] + 6.0):
 		_step = 2
+		_angry = waits[1]
 		say("up2" if not night() else "night")
 		if _in_bed:
 			_get_up()
@@ -387,6 +388,11 @@ func _mind(by: float) -> void:
 	elif _step == 2 and _angry >= waits[2]:
 		_step = 3
 		_show_out()
+
+
+## Stands before you, so the second word is not shouted up the stairs.
+func _there() -> bool:
+	return not is_instance_valid(owner_) or owner_.global_position.distance_to(player.global_position) < 3.0
 
 
 func say(what: String) -> void:
@@ -510,26 +516,48 @@ func _come() -> void:
 			_lamp.omni_range = 6.0
 	var h := here
 	var a := owner_
-	var from := floor_at(h, a.global_position)
 	var to := floor_at(h, player.global_position)
-	if from < 0 or to < 0:
+	if to < 0:
 		return
 	var goal := player.global_position
+	var way := await _to_floor(h, a, to)
+	way.append_array(await _across(h, to, way[-1] if not way.is_empty() else a.global_position, goal))
+	if is_instance_valid(a) and a == owner_:
+		_walk(way)
+
+
+## From where they stand, also halfway up a stair, to the head or foot of the stair on that floor.
+func _to_floor(h: Dictionary, a: Adventurer, to: int) -> PackedVector3Array:
+	var node: Node3D = h.node
 	var way := PackedVector3Array()
+	var from := maxi(floor_at(h, a.global_position), 0)
+	var at := node.to_local(a.global_position)
+	for f: int in h.facts.ways.size():
+		if at.y < float(h.facts.floors[f]) + 0.3 or at.y > float(h.facts.floors[f + 1]) - 0.12:
+			continue
+		var stair: Array = h.facts.ways[f]
+		var near := 0
+		for k in stair.size():
+			if (stair[k] as Vector3).distance_to(at) < (stair[near] as Vector3).distance_to(at):
+				near = k
+		if (stair[near] as Vector3).distance_to(at) > 1.0:
+			continue      # not on it
+		var up := to > f
+		from = f + 1 if up else f
+		for p: Vector3 in (stair.slice(near) if up else stair.slice(0, near + 1)):
+			way.append(node.to_global(p))
+		if not up:
+			way.reverse()
 	while from != to:
 		var up := to > from
 		var stair: Array = (h.facts.ways[from if up else from - 1] as Array).duplicate()
 		if not up:
 			stair.reverse()
-		var there: Vector3 = (h.node as Node3D).to_global(stair[0])
-		way.append_array(await _across(h, from, way[-1] if not way.is_empty() else a.global_position, there))
+		way.append_array(await _across(h, from, way[-1] if not way.is_empty() else a.global_position, node.to_global(stair[0])))
 		for p: Vector3 in stair:
-			way.append((h.node as Node3D).to_global(p))
+			way.append(node.to_global(p))
 		from += 1 if up else -1
-	way.append_array(await _across(h, to, way[-1] if not way.is_empty() else a.global_position, goal))
-	if not is_instance_valid(a) or a != owner_:
-		return
-	_walk(way)
+	return way
 
 
 func _go_back() -> void:
@@ -539,15 +567,7 @@ func _go_back() -> void:
 		_lamp.get_parent().queue_free()
 	var h := here
 	var a := owner_
-	var from := floor_at(h, a.global_position)
-	var way := PackedVector3Array()
-	while from > 0:
-		var stair: Array = (h.facts.ways[from - 1] as Array).duplicate()
-		stair.reverse()
-		way.append_array(await _across(h, from, way[-1] if not way.is_empty() else a.global_position, (h.node as Node3D).to_global(stair[0])))
-		for p: Vector3 in stair:
-			way.append((h.node as Node3D).to_global(p))
-		from -= 1
+	var way := await _to_floor(h, a, 0)
 	if is_instance_valid(a) and a == owner_ and _step == 0:
 		_walk(way)
 
@@ -565,7 +585,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(owner_) or _in_bed or not owner_.visible or not is_instance_valid(player) or here.is_empty():
 		return
 	var a := owner_
-	NightWatch.hang_straight(_lamp, a)
+	if is_instance_valid(_lamp):
+		NightWatch.hang_straight(_lamp, a)
 	var me := player.global_position
 	var to_me := Vector2(me.x - a.global_position.x, me.z - a.global_position.z)
 	var close := to_me.length() < 1.5 and absf(me.y - a.global_position.y) < 0.8

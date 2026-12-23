@@ -180,11 +180,12 @@ static func lantern_in_hand(look: CharacterLook) -> OmniLight3D:
 
 ## Gravity holds the lantern upright whatever the arm does.
 func _physics_process(_delta: float) -> void:
-	hang_straight(_light, watch)
+	if is_instance_valid(_light) and is_instance_valid(watch):
+		hang_straight(_light, watch)
 
 
 static func hang_straight(light: OmniLight3D, who: Node3D) -> void:
-	if is_instance_valid(light) and light.is_inside_tree():
+	if light.is_inside_tree():
 		var root := light.get_parent() as Node3D
 		var sway := sin(Time.get_ticks_msec() * 0.0034) * 0.09
 		root.global_basis = Basis(Vector3.UP, who.rotation.y) * Basis(Vector3.RIGHT, sway)

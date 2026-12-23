@@ -92,7 +92,7 @@ func _house(house: Dictionary, d: int) -> void:
 		await _put(up)
 		await _until(func() -> bool: return h.last_said == "up", 3.0)
 		_check(h.last_said == "up", nm + ": asked down from upstairs")
-		await _until(func() -> bool: return h.last_said == "up2", 14.0)
+		await _until(func() -> bool: return h.last_said == "up2", 20.0)
 		if is_instance_valid(h.owner_):
 			var far: float = h.owner_.global_position.distance_to(p.global_position)
 			_check(far < (3.2 if nm != "Windmill" else 5.0), nm + ": came up after you (%.1f m away)" % far)
@@ -101,7 +101,7 @@ func _house(house: Dictionary, d: int) -> void:
 		await _wait(1.0)
 		_check(h._step == 0 and h.shown_out == out and h.last_said == "left", nm + ": fine once you go down")
 		await _put(up)
-		await _until(func() -> bool: return h.shown_out > out, 20.0)
+		await _until(func() -> bool: return h.shown_out > out, 26.0)
 		_check(h.shown_out == out + 1, nm + ": shown out for staying")
 		await _wait(1.5)
 		_check(not h.private_at(house, p.global_position), nm + ": and not left standing in the room")
@@ -119,7 +119,7 @@ func _house(house: Dictionary, d: int) -> void:
 			await _shot(nm + "_asleep", h.owner_)
 		await _until(func() -> bool: return h.last_said == "woken", 8.0)
 		_check(h.last_said == "woken", nm + ": woken by somebody downstairs")
-		await _until(func() -> bool: return h.last_said == "night", 12.0)
+		await _until(func() -> bool: return h.last_said == "night", 18.0)
 		if is_instance_valid(h.owner_):
 			var far: float = h.owner_.global_position.distance_to(p.global_position)
 			print("OWNERS       %s is %.1f m away, on floor %d" % [says.who, far, h.floor_at(house, h.owner_.global_position)])
@@ -132,7 +132,7 @@ func _house(house: Dictionary, d: int) -> void:
 		_check(h.last_said == "night", nm + ": angry upstairs at night")
 		if is_instance_valid(h.owner_):
 			await _shot(nm + "_night", h.owner_)
-	await _until(func() -> bool: return h.shown_out > out, 14.0)
+	await _until(func() -> bool: return h.shown_out > out, 20.0)
 	_check(h.shown_out == out + 1, nm + ": shown out at night")
 	await _wait(1.5)
 	if kind == "home":
