@@ -106,18 +106,21 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 	for i in todo.size():
 		var now: Array = ahead
 		ahead = _shape_aside(todo[i + 1]) if i + 1 < todo.size() else []
-		while not WorkerThreadPool.is_task_completed(now[1]):
-			await get_tree().process_frame
-		WorkerThreadPool.wait_for_task_completion(now[1])
-		if not is_inside_tree():   # you left while these were going up
+		var tree := get_tree()
+		while is_inside_tree() and not WorkerThreadPool.is_task_completed(now[1]):
+			await tree.process_frame
+		if not is_inside_tree():   # you left while these were going up: let both jobs end
+			WorkerThreadPool.wait_for_task_completion(now[1])
 			if not ahead.is_empty():
 				WorkerThreadPool.wait_for_task_completion(ahead[1])
 			return
+		WorkerThreadPool.wait_for_task_completion(now[1])
 		await _stand(todo[i][0], now[0])
 		await Pace.rest("structure: %s" % todo[i][2])
-	var _pp := ""
-	for c in get_children(): _pp += "%s %s %d;" % [c.name, c.position.snapped(Vector3.ONE * 0.01), c.get_child_count()]
-	print("POIHASH ", hash(_pp), " ", get_child_count())
+		if not is_inside_tree():
+			if not ahead.is_empty():
+				WorkerThreadPool.wait_for_task_completion(ahead[1])
+			return
 	# The far north: only marked out now (the trails, the map and the monsters
 	# need to know), built when you come near.
 	rng.seed = BeyondWorldGen.SEED + 1900
