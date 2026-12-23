@@ -10,6 +10,8 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const Ways := preload("res://scripts/world/ways.gd")
+const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways.res covers
+const TOWN_REACH := 58.0
 const FALL_LIMIT := -150.0
 const SEA_EDGE := 90.0          # metres from the edge of the world
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -109,6 +111,11 @@ func _exit_tree() -> void:
 func _finish_loading() -> void:
 	await terrain.setup(gen)
 	Ways.set_land(gen.height_at, BeyondWorldGen.SPACING, terrain._body.get_rid())
+	for c: String in BeyondWorldGen.CASTLES:
+		Ways.add_place(c, BeyondWorldGen.CASTLES[c][0], CASTLE_REACH)
+	for t: String in BeyondTowns.TOWNS:
+		var middle := BeyondTowns.frame(t).origin
+		Ways.add_place(t, Vector2(middle.x, middle.z), TOWN_REACH)
 	# The Wall's back face (scripts/wall/): a worker sculpts it while the rest goes up.
 	var wall := TheWall.attach_back(self, gen)
 	await Pace.rest("beyond: wall back")
