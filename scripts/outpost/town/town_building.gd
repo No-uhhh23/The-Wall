@@ -804,8 +804,9 @@ func _roof(gable_mat: String) -> void:
 	var dip := 0.35 * (s0 - s0 * s0) * (deep + 0.6) * pitch + sag * s0
 	markers["_dip"] = dip
 	for sx: float in [-1.0, 1.0]:
-		var at := Vector3(sx * (wide - 0.15), top_y + dip / 2, 0)
-		var size := Vector3(0.3, dip + 0.02, deep * 2 - 0.5)
+		var lift := maxf(sx * wide * tan(deg_to_rad(lean)), 0.0)      # the end a leaning roof rides high at
+		var at := Vector3(sx * (wide - 0.15), top_y + (dip + lift) / 2, 0)
+		var size := Vector3(0.3, dip + lift + 0.02, deep * 2 - 0.5)
 		if not along_x:
 			at = Vector3(0, at.y, at.x)
 			size = Vector3(size.z, size.y, size.x)
@@ -1401,10 +1402,11 @@ func _interior() -> void:
 	if spec.get("round", false) and String(spec.get("wall", "")).begins_with("shingle"):
 		# shingles are for the weather side: indoors the wall is laid stone, tarred beams above
 		var segs := 18
-		for i in range(1, segs - 1):
+		for i in segs:
 			var a := TAU * (i + 0.5) / segs
 			var seg_w := TAU * (hw - T) / segs + 0.03
-			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, h1 + 1.2, 0), Vector3(seg_w, h1 * 2.0 + 2.4, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
+			var foot := DH if i == 0 or i == segs - 1 else 0.0      # over the door
+			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, (foot + top_y) * 0.5, 0), Vector3(seg_w, top_y - foot, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
 	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
@@ -1500,8 +1502,14 @@ func _shop(room: Rect2, goods: String) -> void:
 	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, cz - 0.9)
 	await Pace.rest("house: furnishing")
-	var x := room.position.x + 0.9
-	while x < room.end.x - 0.9:
+	var from := room.position.x
+	var to := room.end.x
+	if not flights.is_empty():
+		var tall := Stairs.tall_end(self, 1.95)
+		from = maxf(from, tall.x)
+		to = minf(to, tall.y)
+	var x := from + 0.9
+	while x < to - 0.8:
 		TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, goods, rng)
 		x += 1.75
 	TownFurniture.bottles(tm, Vector3(room.get_center().x - 0.8, y + 1.1, cz), rng, 3)
@@ -1608,7 +1616,7 @@ func _inn_upstairs() -> void:
 		# a night table, a little lower than the others
 		J.stamp(tm, "table/0.60/0.50/%d" % (i % 3), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x0 + 0.38, y - 0.07, rz1 - 1.6)), i * 7, TownFurniture._draw_table.bind(Vector2(0.6, 0.5), i % 3))
 		TownWares.candle(tm, Vector3(x0 + 0.35, y + 0.73, rz1 - 1.6), 0.14)
-		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5, UpperRooms.LAMP_RANGE])
+		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5, 5.5])
 		if first:
 			markers["FirstNightRoomDoor"] = Vector3(dxc, y, wall_z - 0.6)
 			markers["FirstNightBed"] = bed_pos + Vector3(-0.9, 0, 0)
@@ -1943,8 +1951,7 @@ func _bakery(room: Rect2) -> void:
 	for k in 5:
 		await Pace.rest("house: furnishing")
 		TownWares.loaf(tm, Vector3(room.get_center().x - 0.45 + k * 0.27, y + 1.12, room.get_center().y + 0.03 * sin(k * 2.0)), k * 13 % 25 - 10, 1.05)
-	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
-	await Pace.rest("house: furnishing")
+	# (the jar shelf hangs where TownDressing finds a wall)
 	# a bread rack: three wicker trays of round loaves
 	var rp := Vector3(room.end.x - 0.6, y, room.end.y - 1.0)
 	for sx: float in [-1.0, 1.0]:

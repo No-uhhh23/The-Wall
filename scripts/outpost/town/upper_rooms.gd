@@ -82,6 +82,8 @@ func _start(b_, k: int) -> void:
 		var up: Dictionary = b.flights[k - 1]
 		solid.append((up.hole as Rect2).grow(0.06))
 		soft.append(Stairs.head(b, up))
+		var hole: Rect2 = up.hole      # and the way on from there, along the front of the stairwell
+		soft.append(Rect2(hole.position.x - 1.3, hole.end.y, hole.size.x + 2.6, 1.0))
 		if up.form == "corner" and b.jetty > 0.2:      # the ledge behind the stairwell
 			solid.append(Rect2(up.hole.position.x, area.position.y, up.hole.size.x, 0.6))
 
@@ -97,6 +99,8 @@ func _shell() -> void:
 		var r := Stairs.rect(b, b.flights[f])
 		solid.append(Rect2(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0))
 		soft.append(Stairs.foot(b, b.flights[f]))
+	else:
+		_under_the_roof()
 	for e: Array in b._railings.get(f, []):
 		Fittings.railing(tm, e[0], e[1])
 	var up: Dictionary = b.flights[f - 1]
@@ -104,6 +108,42 @@ func _shell() -> void:
 		_ledge(up.hole)
 	_windows()
 	await Pace.rest("house: windows inside")
+
+
+## The top room is open to the roof boards: its walls go on up into the gables.
+## Where the roof has windows of its own (the inn) there are boards overhead.
+func _under_the_roof() -> void:
+	if b.spec.get("kind", "") == "inn":
+		tm.box(Vector3(0, y + high + 0.012, 0), Vector3(area.size.x, 0.02, area.size.y), "wood_dark", Vector3.ZERO, false)
+		Fittings.ceiling(b, y + high, area.size.x * 0.5, area.size.y * 0.5, Rect2())
+		return
+	if not (b.spec.get("roof_form", "gable") == "gable") or not b.markers.has("_ridge"):
+		return
+	var bend: Vector3 = b.markers._sag      # sag, lean, and 1 when the ridge runs front to back
+	var turned := bend.z > 0.5
+	var wide: float = (area.size.y if turned else area.size.x) * 0.5
+	var deep: float = b.top_hw if turned else b.top_hd
+	var ridge: float = (b.markers._ridge as Vector3).y
+	var base: float = b.top_y + float(b.markers._dip)
+	var pitch: float = (ridge - base) / deep
+	var wash := Fittings.wash(b)
+	if wash == "":
+		return
+	tm.push_at(Vector3.ZERO, 90.0 if turned else 0.0)
+	for sx: float in [-1.0, 1.0]:
+		var sway := maxf(sx * ridge * sin(deg_to_rad(bend.y)) - 0.045, 0.0)      # the gable of a leaning roof leans in
+		var x := sx * (wide - Fittings.LINING - sway)
+		var lift := x * tan(deg_to_rad(bend.y)) - 0.12
+		var n := Vector3(-sx, 0, 0)
+		for sz: float in [-1.0, 1.0]:
+			var last := Vector3.INF
+			for k in 6:
+				var s := lerpf(0.75 / (deep + 0.6), 1.0, k / 5.0)
+				var p := Vector3(x, maxf(lerpf(base - 0.6 * pitch, ridge, s * s * 0.35 + s * 0.65) + lift, b.top_y), sz * (deep + 0.6) * (1.0 - s))
+				if last != Vector3.INF:
+					tm.quad(Vector3(x, b.top_y - 0.02, last.z), Vector3(x, b.top_y - 0.02, p.z), p, last, wash, [], [n, n, n, n])
+				last = p
+	tm.pop()
 
 
 ## Behind the stairwell the jetty leaves a strip nobody can reach: boxed in, waist high, with a top to put things on.
@@ -369,6 +409,11 @@ func rug(mat: String, size := Vector2(2.4, 1.7)) -> void:
 	F.rug(tm, Vector3(c.x + 0.2, y, lerpf(hole.end.y if f > 0 and not b.spec.get("round", false) else c.y, area.end.y, 0.5)), size, mat, rng.randf_range(-7, 7))
 
 
+## A hide laid on the floor, following it.
+func _hide(at: Vector3, yaw: float, mat: String, s: float) -> void:
+	W._market().hide(tm, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, -PI / 2), at + Vector3(0, 0.006, 0)), s, mat, rng)
+
+
 func lamp(at: Vector3, energy := 1.0, reach := 6.5) -> void:
 	b.lights.append([at, WARM, energy, reach, LAMP_RANGE])
 
@@ -526,7 +571,7 @@ func _up_armourer() -> void:
 
 ## A long table for private parties and cards; behind a door, Dunstan's own bed.
 func _up_tavern() -> void:
-	var px := area.end.x - 3.5      # the wall between
+	var px := maxf(area.end.x - 3.5, (b.flights[0].hole as Rect2).end.x + 1.4)      # the wall between, leaving a landing
 	var door_z := area.position.y + 1.15
 	_partition_x(px, door_z, "DunstanDoor", "room_2")
 	var whole := area
@@ -660,7 +705,7 @@ func _up_woodcutter() -> void:
 	pegs(["cloth_moss", "hat"])
 	washstand()
 	var c := area.get_center()
-	W.pelt(tm, Vector3(c.x, y + 0.01, area.end.y - 1.8), 24, "fur_dark", 1.6, rng)
+	_hide(Vector3(c.x, y + 0.01, area.end.y - 1.8), 24, "fur_dark", 1.6)
 
 
 func _up_beekeeper() -> void:
@@ -798,7 +843,7 @@ func _up_adventurer() -> void:
 		W.rope_coil(tm, Vector3(0.1, 0, 0.5), 0.17))
 	corner(0.45, 0.9, func() -> void: Trade.armour_stand(tm, Vector3(0, 0, 0.5), 8, 3, "cloth_crimson"), {"walk": 0.6})
 	wardrobe()
-	W.pelt(tm, Vector3(area.get_center().x, y + 0.01, 1.2), 70, "fur", 1.7, rng)
+	_hide(Vector3(area.get_center().x, y, 1.2), 70, "fur", 1.7)
 
 
 func _keepsake(k: int) -> void:
@@ -1099,7 +1144,7 @@ func ring(deg: float, off: float, draw: Callable) -> void:
 
 
 func _tower_room() -> void:
-	# free wall: from where one steps off the stair (280) round past the door side to where the next one starts (410)
+	# free wall: from where one steps off the stair (280, clear to 305) round past the door side to where the next one starts (410, clear from 382)
 	lamp(Vector3(0, y + 2.3, 0), 1.2, 5.5)
 	var mill: bool = b.spec.get("trade_look", "") == "miller"
 	var hook := Vector3(0.0, 0, 0.75) if mill else Vector3.ZERO      # the shaft stands in the middle
@@ -1134,45 +1179,45 @@ func _tower_bed(deg: float, blanket: String) -> void:
 ## Sacks up here so that gravity does the carrying.
 func _grain_floor() -> void:
 	for k in 7:
-		var a := 298.0 + k * 17.0
+		var a := 311.0 + k * 9.5
 		ring(a, 0.36 + 0.1 * (k % 2), func() -> void: W.sack(tm, Vector3.ZERO, k * 63.0, "sackcloth", 1.0 + 0.1 * (k % 3), k == 3))
-	ring(330.0, 0.95, func() -> void: W.sack(tm, Vector3.ZERO, 30, "sackcloth", 0.9))
-	ring(398.0, 0.4, func() -> void: W.bucket(tm, Vector3.ZERO, false))
+	ring(336.0, 1.0, func() -> void: W.sack(tm, Vector3.ZERO, 30, "sackcloth", 0.9))
+	ring(380.0, 0.4, func() -> void: W.bucket(tm, Vector3.ZERO, false))
 
 
 func _mill_bed() -> void:
-	_tower_bed(335.0, "rug_red")
-	ring(388.0, 0.42, func() -> void:
+	_tower_bed(345.0, "rug_red")
+	ring(373.0, 0.42, func() -> void:
 		F.stool(tm, Vector3.ZERO)
 		W.candle(tm, Vector3(0, 0.5, 0), 0.16))
-	ring(292.0, 0.36, func() -> void: F.chest(tm, Vector3.ZERO, 0))
-	ring(300.0, 0.05, func() -> void: W.cloak_on_peg(tm, Vector3(0, 1.75, 0), 0, "cloth_oat"))
-	ring(386.0, 0.05, func() -> void: W.hat_on_peg(tm, Vector3(0, 1.8, 0), 0))
+	ring(313.0, 0.36, func() -> void: F.chest(tm, Vector3.ZERO, 0))
+	ring(311.0, 0.05, func() -> void: W.cloak_on_peg(tm, Vector3(0, 1.75, 0), 0, "cloth_oat"))
+	ring(374.0, 0.05, func() -> void: W.hat_on_peg(tm, Vector3(0, 1.8, 0), 0))
 	Things.mill_gears(tm, Vector3(0, b.top_y - 0.72, 0))
 
 
 func _archive() -> void:
-	for a: float in [303.0, 345.0, 387.0]:
+	for a: float in [317.0, 342.0, 367.0]:
 		ring(a, 0.34, func() -> void: Things.scroll_rack(tm, 1.15, int(a)))
-	ring(324.0, 0.95, func() -> void: W.basket(tm, Vector3(0, 0, 0), "scrolls", rng, 1.2))
-	ring(366.0, 0.9, func() -> void: W.book_stack(tm, Vector3.ZERO, rng, 7))
+	ring(328.0, 1.0, func() -> void: W.basket(tm, Vector3(0, 0, 0), "scrolls", rng, 1.2))
+	ring(356.0, 0.9, func() -> void: W.book_stack(tm, Vector3.ZERO, rng, 7))
 	b.markers["PublicSpot"] = Vector3(0, y, 0)
 
 
 func _ilse() -> void:
-	_tower_bed(338.0, "rug_blue")
-	ring(388.0, 0.45, func() -> void:
+	_tower_bed(345.0, "rug_blue")
+	ring(373.0, 0.45, func() -> void:
 		F.stool(tm, Vector3.ZERO)
 		W.candle(tm, Vector3(0.05, 0.5, 0), 0.18))
-	ring(293.0, 0.36, func() -> void: F.chest(tm, Vector3.ZERO, 0, false))
-	ring(303.0, 0.05, func() -> void: W.cloak_on_peg(tm, Vector3(0, 1.75, 0), 0, "cloth_crimson"))
-	ring(372.0, 0.03, func() -> void: W.wall_sheet(tm, Vector3(0, 1.65, 0), 0, Vector2(0.6, 0.5), "parchment", true, rng))
+	ring(313.0, 0.36, func() -> void: F.chest(tm, Vector3.ZERO, 0, false))
+	ring(311.0, 0.05, func() -> void: W.cloak_on_peg(tm, Vector3(0, 1.75, 0), 0, "cloth_crimson"))
+	ring(370.0, 0.03, func() -> void: W.wall_sheet(tm, Vector3(0, 1.65, 0), 0, Vector2(0.6, 0.5), "parchment", true, rng))
 	F.rug(tm, Vector3(0, y, 0.1), Vector2(1.7, 1.3), "rug_blue", 8)
 
 
 ## The top room: the sky by night, the whole town by day.
 func _observatory() -> void:
-	ring(300.0, 0.5, func() -> void: Trade.globe(tm, Vector3.ZERO))
+	ring(316.0, 0.5, func() -> void: Trade.globe(tm, Vector3.ZERO))
 	ring(340.0, 0.52, func() -> void:
 		F.table(tm, Vector3.ZERO, 0, Vector2(1.2, 0.68))
 		tm.push_at(Vector3(0, 0.79, 0))
@@ -1181,7 +1226,7 @@ func _observatory() -> void:
 		W.candle(tm, Vector3(0.45, 0, -0.1), 0.16)
 		tm.pop())
 	ring(340.0, 1.18, func() -> void: F.stool(tm, Vector3.ZERO))
-	for a: float in [312.0, 378.0]:
+	for a: float in [310.0, 370.0]:
 		ring(a, 0.06, func() -> void:
 			tm.push_at(Vector3(0, 1.75, 0))
 			Things.star_chart(tm, 0.36, int(a))

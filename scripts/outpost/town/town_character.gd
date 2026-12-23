@@ -165,12 +165,13 @@ static func _dormer(b: TownBuilding, x: float, t: float, back := false, width :=
 	tm.push_at(Vector3.ZERO, 180.0 if back else 0.0)
 	var z := deep * (1.0 - t) + 0.35
 	var foot := b.top_y + rise * t * 0.8 - 0.35
+	var low := maxf(foot, b.top_y + 0.03)      # not down through the ceiling
 	var h := 1.75
 	var long := deep * 0.75
 	var wall: String = b.spec.get("upper", b.spec.get("wall", "plaster"))
-	tm.box(Vector3(x, foot + h / 2, z - long / 2), Vector3(width, h, long), wall, Vector3.ZERO, false)
+	tm.box(Vector3(x, (low + foot + h) / 2, z - long / 2), Vector3(width, foot + h - low, long), wall, Vector3.ZERO, false)
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(x + sx * (width / 2 - 0.05), foot + h / 2, z + 0.02), Vector3(0.14, h, 0.1), "timber", Vector3.ZERO, false)
+		tm.box(Vector3(x + sx * (width / 2 - 0.05), (low + foot + h) / 2, z + 0.02), Vector3(0.14, foot + h - low, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + h - 0.05, z + 0.02), Vector3(width + 0.1, 0.14, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + 0.55, z + 0.05), Vector3(width, 0.09, 0.2), "timber", Vector3.ZERO, false)
 	b.light_window(false)
@@ -258,10 +259,14 @@ static func _baker(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_yard(b, tm)
 	_yard(b, p)
 	var x := _along(b, -0.15)
-	tm.lathe(Vector3(x, 0, 0.75), [Vector2(1.75, 0), Vector2(1.75, 1.0), Vector2(1.85, 1.02), Vector2(1.85, 1.14), Vector2(1.6, 1.16), Vector2(1.55, 1.7), Vector2(1.3, 2.25), Vector2(0.8, 2.65), Vector2(0.4, 2.8), Vector2(0.4, 3.0), Vector2(0, 3.0)], 18, "brick", Vector3.ZERO, true)
-	tm.cyl(Vector3(x, 2.7, 0.75), 0.36, 2.6, "brick", 9, 0.28)
-	tm.cyl(Vector3(x, 5.3, 0.75), 0.4, 0.14, "stone_dark", 9)
-	b.smoke_points.append(tm.xf * Vector3(x, 5.6, 0.75))
+	# (its back stays inside the wall: a stair goes up on the other side of it)
+	const S := 0.82
+	const Z := 1.22
+	tm.lathe(Vector3(x, 0, Z), [Vector2(1.75, 0), Vector2(1.75, 1.0), Vector2(1.85, 1.02), Vector2(1.85, 1.14), Vector2(1.6, 1.16), Vector2(1.55, 1.7), Vector2(1.3, 2.25), Vector2(0.8, 2.65), Vector2(0.4, 2.8), Vector2(0.4, 3.0), Vector2(0, 3.0)].map(func(q: Vector2) -> Vector2: return Vector2(q.x * S, q.y * S)), 18, "brick", Vector3.ZERO, true)
+	tm.cyl(Vector3(x, 2.2, Z), 0.33, 3.1, "brick", 9, 0.26)
+	tm.cyl(Vector3(x, 5.3, Z), 0.37, 0.14, "stone_dark", 9)
+	b.smoke_points.append(tm.xf * Vector3(x, 5.6, Z))
+	p.push(Transform3D(Basis.from_scale(Vector3(S, S, S)), Vector3(x * (1.0 - S), 0, Z - 0.75 * S)))
 	# its mouth, a stone arch with the fire showing
 	p.push_at(Vector3(x, 1.15, 2.3))
 	for k in 7:
@@ -275,6 +280,7 @@ static func _baker(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	p.pop()
 	p.tube([Vector3(x + 1.5, 0.0, 2.35), Vector3(x + 1.75, 2.5, 1.1)], [0.025, 0.025], "wood", 5)   # the peel
 	p.box(Vector3(x + 1.77, 2.65, 1.03), Vector3(0.36, 0.5, 0.03), "wood", Vector3(-27, 0, 0), false)
+	p.pop()
 	tm.pop()
 	p.pop()
 	# the pretzel, standing on the porch roof

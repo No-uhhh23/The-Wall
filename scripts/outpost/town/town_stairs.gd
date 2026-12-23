@@ -21,7 +21,7 @@ const LEAD := 0.78       # how far the three steps reach into the room
 const HEAD := 2.2        # room for a head
 const SPIRAL_FROM := 50.0      # degrees from the door
 const SPIRAL_SWEEP := 230.0
-const SPIRAL_WIDE := 0.95
+const SPIRAL_WIDE := 1.12      # a body is 0.8 wide, and the rail and the wall take some
 
 
 static func plan(b) -> Array:
@@ -34,7 +34,7 @@ static func plan(b) -> Array:
 		if round_:
 			var from := maxf((fl.rise - 0.25 - HEAD) / fl.rise, 0.1)
 			var r1: float = b.hw - b.T
-			fl.merge({"form": "spiral", "r1": r1, "r0": r1 - (SPIRAL_WIDE if r1 > 2.3 else 0.8), "a0": SPIRAL_FROM, "a1": SPIRAL_FROM + SPIRAL_SWEEP, "cut": SPIRAL_FROM + SPIRAL_SWEEP * from}, true)
+			fl.merge({"form": "spiral", "r1": r1, "r0": r1 - SPIRAL_WIDE, "a0": SPIRAL_FROM, "a1": SPIRAL_FROM + SPIRAL_SWEEP, "cut": SPIRAL_FROM + SPIRAL_SWEEP * from}, true)
 		elif straight_fits(b):
 			var x0: float = -b.hw + b.T + 1.6
 			var z0: float = -b.hd + b.T
@@ -67,6 +67,17 @@ static func rect(b, fl: Dictionary) -> Dictionary:
 	return {"x0": fl.x0, "x1": fl.x0 + fl.run, "z0": fl.z - 0.75, "z1": fl.z + 0.75, "run": fl.run}
 
 
+## From where to where (x) something h high can stand before the first flight
+## without hiding the way up: its tall end only.
+static func tall_end(b, h: float) -> Vector2:
+	var fl: Dictionary = b.flights[0]
+	var low: float = LOW if fl.form == "corner" else 0.0
+	var t := clampf((h - 0.25 - low) / (fl.rise - low), 0.0, 1.0)
+	var way: float = -fl.side if fl.form == "corner" else 1.0
+	var x: float = fl.x0 + way * fl.run * t
+	return Vector2(x, b.hw - b.T) if way > 0.0 else Vector2(-b.hw + b.T, x)
+
+
 ## The floor in front of the first step, which nothing may stand on.
 static func foot(b, fl: Dictionary) -> Rect2:
 	if fl.form == "corner":
@@ -94,10 +105,12 @@ static func path(b, fl: Dictionary) -> Array:
 			return [Vector3(fl.x0 - 0.8, y0, fl.z), Vector3(fl.x0 + fl.run + 0.7, y1, fl.z)]
 	var out := []
 	var r: float = (fl.r0 + fl.r1) * 0.5
-	out.append(_dir(fl.a0 - 16.0) * r + Vector3(0, y0, 0))
+	out.append(_dir(fl.a0 - 20.0) * float(fl.r0) * 0.8 + Vector3(0, y0, 0))
+	out.append(_dir(fl.a0 - 14.0) * r + Vector3(0, y0, 0))
 	for k in 13:
 		out.append(_dir(lerpf(fl.a0, fl.a1, k / 12.0)) * r + Vector3(0, fl.y0 + fl.rise * k / 12.0, 0))
-	out.append(_dir(fl.a1 + 18.0) * r + Vector3(0, y1, 0))
+	out.append(_dir(fl.a1 + 13.0) * r + Vector3(0, y1, 0))
+	out.append(_dir(fl.a1 + 18.0) * float(fl.r0) * 0.7 + Vector3(0, y1, 0))
 	return out
 
 
