@@ -148,7 +148,9 @@ void fragment() {
 	vec3 fn = vnoise_d(p.xz * 1.8 + vec2(t * 0.3, -t * 0.2));
 	vec3 fn2 = vnoise_d(p.xz * 5.0 - vec2(t * 0.4, t * 0.25));
 	float reach = foam_width * (0.18 + 0.22 * lap);
-	float foam_line = smoothstep(0.0, 0.05, down) * (1.0 - smoothstep(0.03, reach, down));
+	// (reach drops under 3 cm in small pools: edges the wrong way round would turn
+	// the shore into the whole pool)
+	float foam_line = smoothstep(0.0, 0.05, down) * (1.0 - smoothstep(min(0.03, reach * 0.5), reach, down));
 	// Bubbles gather in strings: thin where two noises cross, not in patches.
 	vec3 fn3 = vnoise_d(p.xz * 11.0 + fn.yz * 0.8 + vec2(-t * 0.2, t * 0.15));
 	float lace = 1.0 - smoothstep(0.0, 0.3, abs(fn2.x * 0.6 + fn3.x * 0.4 - 0.5) * 2.0);
@@ -157,9 +159,11 @@ void fragment() {
 
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	vec3 transmitted = below * trans;
+	// The Moonwell's light drifts up in slow veils instead of filling it evenly.
+	float veil = smoothstep(0.25, 0.8, fn.x * 0.65 + fn2.x * 0.35);
 	// Lit body colour (sun + sky hit this), plus the refracted bed (already lit).
 	ALBEDO = mix(body * (scatter + crest * 0.25) * (1.0 - trans.g * 0.6), foam_color.rgb, foam);
-	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.45 + crest * 0.6)) * (1.0 - foam);
+	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.25 + crest * 0.4 + veil * 0.9)) * (1.0 - foam);
 	// The small waves lost with distance blur the reflection instead.
 	ROUGHNESS = mix(roughness + 0.14 * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;

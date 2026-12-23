@@ -147,7 +147,11 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 - Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
   A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
 - Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
-- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n> [distance] [turn]`.
+- Every board must hang from something (Noah, Dec 23, on the Bunkhouse: "that board is not attached haha"). Look at a new
+  sign from the side: `sign <n> 3 62`. The Bunkhouses' beam lies on the two porch posts beside the door: `_sign_post()` carries
+  the posts of `TownCharacter._bunk_laundry` / `_bunk_sod` on up to it, so move them together (x 1.9 / 1.7, z hd + 1.75 / 1.8).
+  A round tower's sign arm runs back into its wall. In the three towns `TownBody._sign()` adds the iron clasps.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
@@ -1106,6 +1110,10 @@ the ring road. The header comment in `town_builder.gd` has the map.
   `nearest_road(p)` and `road_point(name, s)` are handy for placing things.
 - The stream runs from the Moonwell spring (68, -178) south-east and falls
   off the cliff at x = 140. Bridges are placed automatically where roads cross it.
+  `TownBuilder._plan_bridges()` centres each on the crossing before the ground is
+  stamped, and `TownGround.stamp_abutments()` fills the bank in again under both
+  ends, so a road may cross at a slant without a corner hanging over the water
+  (`tests/bridge_test.gd`, 7 s). Ground with stream in it uses the 1 m grid.
 - Buildings: `TownBuilding.build(parent, spec)` makes one enterable building
   from a spec (see the header of `town_building.gd` for keys). Real doorway
   on local +Z (no collider in it), furnished interior per `kind` (home, shop,
@@ -1252,6 +1260,16 @@ looks in a row), `tests/character_closeup.gd -- <class> <sex>`,
 
 Not done yet: real skeletal rigs (limbs are pivots, fine for now), combat
 poses in the Expedition 33 style, armour meshes, saving the choice.
+
+## Sunken places in the town (the Sunken Court)
+
+- `TownLevels.PITS` digs them. The far land's mountain top runs on under the whole town, so it is kept
+  `CliffVista.UNDER_TOWN` lower there; it used to lie 2 m down and covered the court's floor. After digging deeper,
+  or changing that mesh (bump `TERRAIN_VERSION`), run `tests/under_town_test.gd`.
+- `TownBuilder.route` leads in and out of a pit by its stairs (`tests/sunken_court_test.gd`). Anybody who walks in
+  town must use it, not a straight line.
+- Name tags are solid (`ALPHA_CUT_DISCARD`) under FSR 2 and grow instead of fading: FSR 2 smears see-through text
+  into two copies when the camera moves. Other `Label3D`s in the world still have that fault.
 
 ## The view off the cliff (`scenes/vista/`, `scripts/vista/cliff_vista.gd`)
 
@@ -3371,9 +3389,15 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
+- Small pools (Dec 23): `spring` is the Moonwell's own magic glow, nothing else may use it; ordinary pools are `water`
+  (steaming ones too). Water falling from a pipe is `spill` + `splash` (see `TownCharacter._pour`, both drawn after the pool:
+  `render_priority` 1, or the pool covers them). In `water_pbr` the shore foam's reach shrinks with `foam_width`; below 3 cm it
+  used to flip and cover the whole pool in torn strips. Pictures: `tests/town_water_shots.gd` (Vulkan, about a minute a pool).
 
 ## Outpost: terraces, ruins, strangers (2026-12-18)
 - Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).
+- Dec 23: one stair taken out by Noah's wish. To take out another: `GONE_STAIRS` in `town_terraces.gd` (nothing else in town moves). `STEPPED_ENDS`: a wall that
+  runs out in a bank ends in level, broken steps there. The side walls of every stair go down to the ground (`_lowest`).
 - People walk streets: `TownBuilder.route(a, b)` is used by `NpcBrain.town` and `GuideBrain.town`; `street_point(rng)` gives a random spot.
 - `scripts/characters/wardrobe.gd` dresses everyone: `stranger` (crowd: pilgrims, Gravewatch, Listeners, corpse-finders, mercenaries), `regular` (named people, always the same), `fighter` (rivals). One piece per frame; NPC armour capped at 0.22; their armour casts no shadow and fades out at 35/80 m. `town_whispers.gd` holds the lines and stone prompts. Strangers stop, stare at old stones, and turn to look when you come close.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
@@ -4151,6 +4175,12 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - They stay on you when you die, and don't count as loot in the homecoming tally.
 - Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
 - Test: `tests/arrows_test.gd` (headless, 20 s).
+
+## Posts keep clear of porches (Dec 23)
+- Footprints stop at the house wall and doorstep, so a lamp post stood through a bunkhouse hammock. `TownBuilder.FRONT_DEEP`
+  says how far porches, washing lines and awnings reach out; lamps and string poles ask `_on_porch()`. A new house look with
+  something out in front needs its line there.
+- `tests/posts_clear_test.gd` (headless, 1 min) builds the town and checks lamps, strings, stall posts and trees against every mesh.
 
 ## Cloth on tables (Dec 23, thread "Fix cloth sinking through stall tables")
 - The boards of a stall's counter bowed up to 1.5 cm, the cloth lay less than 1 cm over them: wood showed through it.
