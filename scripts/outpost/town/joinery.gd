@@ -58,7 +58,7 @@ static func dice(n: int) -> RandomNumberGenerator:
 ## Options: arris (how much of the edge is gone), rough (wander, metres),
 ## taper (size at b compared with a), parts (lengths it is made of),
 ## bow (Vector3: how far its middle is off the straight line).
-static func beam(tm: TownMesh, a: Vector3, b: Vector3, wide: float, thick: float, mat: String, seed_value: int, o := {}) -> void:
+static func beam(tm: TownMesh, a: Vector3, b: Vector3, wide: float, thick: float, mat: String, seed_value: int, o := {}) -> Array:
 	var length := a.distance_to(b)
 	var parts: int = o.get("parts", clampi(roundi(length / 0.55), 1, 7))
 	var bow: Vector3 = o.get("bow", Vector3.ZERO)
@@ -68,12 +68,14 @@ static func beam(tm: TownMesh, a: Vector3, b: Vector3, wide: float, thick: float
 	for k in parts + 1:
 		var t := float(k) / parts
 		pts.append(a.lerp(b, t) + bow * (4.0 * t * (1.0 - t)))
-	sweep(tm, pts, wide, thick, mat, seed_value, o)
+	return sweep(tm, pts, wide, thick, mat, seed_value, o)
 
 
-## beam() along any path.
-static func sweep(tm: TownMesh, pts: PackedVector3Array, wide: float, thick: float, mat: String, seed_value: int, o := {}) -> void:
+## beam() along any path. Returns its rings (8 corners each), so that whatever is
+## tied round it can follow the wood (girdle, wind, collar, skin).
+static func sweep(tm: TownMesh, pts: PackedVector3Array, wide: float, thick: float, mat: String, seed_value: int, o := {}) -> Array:
 	var r := dice(seed_value)
+	var rings := []
 	var small := minf(wide, thick)
 	var arris: float = o.get("arris", clampf(small * 0.16, 0.003, 0.022))
 	var rough: float = o.get("rough", clampf(small * 0.05, 0.0008, 0.007))
@@ -121,8 +123,103 @@ static func sweep(tm: TownMesh, pts: PackedVector3Array, wide: float, thick: flo
 				v += span
 		if k == 0 or k == count - 1:
 			_end_grain(tm, ring, dir if k > 0 else -dir, mat, side, top, pts[k], v0)
+		rings.append(ring)
 		last = ring
 		last_n = nrm
+	return rings
+
+
+# ---------------------------------------------------------------- round a post
+
+## The 8 corners of an upright beam at height y (rings: what beam() returned).
+static func girdle(rings: Array, y: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 8:
+		var k := 1
+		while k < rings.size() - 1 and (rings[k][i] as Vector3).y < y:
+			k += 1
+		var a: Vector3 = rings[k - 1][i]
+		var b: Vector3 = rings[k][i]
+		out.append(a.lerp(b, (y - a.y) / (b.y - a.y)))
+	return out
+
+
+static func _middle(sec: PackedVector3Array) -> Vector3:
+	var c := Vector3.ZERO
+	for p in sec:
+		c += p / sec.size()
+	return c
+
+
+## Which way corner i of a girdle looks, as long as it takes to stand 1 off both faces.
+static func _corner(sec: PackedVector3Array, i: int) -> Vector3:
+	var p := sec[i]
+	var n0 := (p - sec[(i + 7) % 8]).cross(Vector3.UP).normalized()
+	var n1 := (sec[(i + 1) % 8] - p).cross(Vector3.UP).normalized()
+	var n := (n0 + n1).normalized()
+	n /= maxf(n.dot(n0), 0.6)
+	return n if n.dot(p - _middle(sec)) > 0.0 else -n
+
+
+## Where the wood's face is at height y, looking out along `way` from its heart.
+static func skin(rings: Array, y: float, way: Vector3) -> Vector3:
+	var sec := girdle(rings, y)
+	var c := _middle(sec)
+	var d := Vector2(way.x, way.z).normalized()
+	for i in 8:
+		var a := Vector2(sec[i].x - c.x, sec[i].z - c.z)
+		var b := Vector2(sec[(i + 1) % 8].x - c.x, sec[(i + 1) % 8].z - c.z)
+		var e := b - a
+		var den := d.cross(e)
+		if absf(den) < 1e-6:
+			continue
+		var s := a.cross(e) / den
+		var q := a.cross(d) / den
+		if s > 0.0 and q >= -0.001 and q <= 1.001:
+			return Vector3(c.x + d.x * s, y, c.z + d.y * s)
+	return c
+
+
+## Rope drawn tight round an upright beam from y0 up, both ends tucked under.
+static func wind(tm: TownMesh, rings: Array, y0: float, turns: int, thick: float, mat := "rope", sides := 5) -> void:
+	var pts := []
+	var rad := []
+	var n := turns * 8
+	for k in n + 1:
+		var y := y0 + k * thick * 0.25      # a turn lies against the one before
+		var sec := girdle(rings, y)
+		pts.append(sec[k % 8] + _corner(sec, k % 8) * thick * (0.85 if k > 0 and k < n else -1.0))
+		rad.append(thick)
+	tm.tube(pts, rad, mat, sides)
+
+
+## A band that fits an upright beam. profile: [how far off the wood, height from y], bottom to top.
+static func collar(tm: TownMesh, rings: Array, y: float, profile: Array, mat: String) -> void:
+	var rows := []
+	for q: Vector2 in profile:
+		var sec := girdle(rings, y + q.y)
+		var row := []
+		for i in 9:
+			var out := _corner(sec, i % 8)
+			row.append([sec[i % 8] + out * q.x, out.normalized()])
+		rows.append(row)
+	var u0 := SOLID if TownMats.is_grain(mat) else 0.0
+	var v := 0.0
+	for k in rows.size() - 1:
+		var d: Vector2 = profile[k + 1] - profile[k]
+		var slope := Vector2(d.y, -d.x).normalized()
+		var u := u0
+		for i in 8:
+			var a: Array = rows[k][i]
+			var b: Array = rows[k][i + 1]
+			var c: Array = rows[k + 1][i + 1]
+			var e: Array = rows[k + 1][i]
+			var na: Vector3 = (a[1] as Vector3) * slope.x + Vector3(0, slope.y, 0)
+			var nb: Vector3 = (b[1] as Vector3) * slope.x + Vector3(0, slope.y, 0)
+			var w: float = (a[0] as Vector3).distance_to(b[0])
+			tm.quad(a[0], b[0], c[0], e[0], mat, [Vector2(u, v), Vector2(u + w, v), Vector2(u + w, v + d.length()), Vector2(u, v + d.length())], [na, nb, nb, na])
+			u += w
+		v += d.length()
 
 
 static func _end_grain(tm: TownMesh, ring: Array, n: Vector3, mat: String, side: Vector3, top: Vector3, c: Vector3, v0: float) -> void:

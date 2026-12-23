@@ -23,6 +23,8 @@ const LOCK_RANGE := 26.0
 ## Shortest time between two target switches, so one spin of the wheel (many
 ## notches at once on some mice) doesn't race past everybody.
 const SWITCH_GAP_MS := 140
+## Shortest time between two reminders that weapons stay sheathed here.
+const SHEATHED_GAP_MS := 20000
 const DEV_ARSENAL := ["sword", "greatsword", "hammer", "spear", "crossbow", "bow", "staff", "wand", "dagger", "fists"]
 
 var body: CharacterBody3D
@@ -36,6 +38,7 @@ var _press_t := -1.0
 var _heavy_sent := false
 var _switch_ready_at := 0
 var _stick_flicked := false
+var _sheathed_said_at := -SHEATHED_GAP_MS
 var _shake := 0.0
 var _punch := Vector3.ZERO      # camera offset right, up, and how much closer
 var _punch_v := Vector3.ZERO
@@ -173,8 +176,13 @@ func _physics_process(delta: float) -> void:
 	if combatant == null:
 		return
 	var captured := _captured() and not combatant.is_dead()
+	var away := combatant.arms_away()
+	if away:
+		if captured and Input.is_action_just_pressed("attack"):
+			_say_sheathed()
+		_press_t = -1.0
 	# Attack button: tap = light, hold past HEAVY_HOLD = heavy. Bows draw while held.
-	var held := captured and Input.is_action_pressed("attack")
+	var held := captured and not away and Input.is_action_pressed("attack")
 	var w := combatant.weapon
 	if w and w.kind == "bow":
 		combatant.hold_attack = held
@@ -196,7 +204,7 @@ func _physics_process(delta: float) -> void:
 			if not _heavy_sent:
 				combatant.want_light = true
 			_press_t = -1.0
-	combatant.want_block = captured and Input.is_action_pressed("block")
+	combatant.want_block = captured and not away and Input.is_action_pressed("block")
 	combatant.aim_point = _screen_aim_point()
 	_stick_switch(captured)
 	_steer_camera(delta)
@@ -205,6 +213,14 @@ func _physics_process(delta: float) -> void:
 		if _dead_t > 4.0:
 			_dead_t = -1.0
 			_respawn()
+
+
+## Attack pressed in the outpost: nothing happens, and now and then we say why.
+func _say_sheathed() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _sheathed_said_at >= SHEATHED_GAP_MS:
+		_sheathed_said_at = now
+		hud.notice("Weapons stay sheathed here. Press G to offer a duel.")
 
 
 func _process(delta: float) -> void:
@@ -519,7 +535,7 @@ func _on_hit_landed(attacker: Node, target: Node, amount: float, info: Dictionar
 		if attacker == body and target is Node3D and not info.get("refused", false):
 			hud.show_target(target)
 		if attacker == body and info.get("refused", false) and Combat.in_safe_zone(body):
-			hud.notice("No fighting in the outpost. Press G to offer a duel.")
+			hud.notice("No fighting here. Press G to offer a duel.")
 
 
 func _on_challenge_offered(challenger: Node, target: Node, reclaim: bool) -> void:

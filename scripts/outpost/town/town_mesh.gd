@@ -53,6 +53,43 @@ var one_shadow := false
 var plants = null
 
 
+var _poles: Array = []    # the last poles set: [points, radii], where they stand in the end
+
+
+## A crooked pole has been set here: rope tied to it later asks on_pole() where it really is.
+func note_pole(points: Array, radii: Array) -> void:
+	_poles.append([points.map(func(p: Vector3) -> Vector3: return xf * p), radii])
+	if _poles.size() > 64:
+		_poles.pop_front()
+
+
+## The one pole running along `axis` within `reach` of p, in the frame of now: [its heart there,
+## which way it runs, its radius]. Empty when there is none, or several (a bundle is tied as one).
+func on_pole(p: Vector3, axis: Vector3, reach := 0.13) -> Array:
+	var c := xf * p
+	var d := (xf.basis * axis).normalized()
+	var found := []
+	for pole: Array in _poles:
+		var pts: Array = pole[0]
+		for k in pts.size() - 1:
+			var a: Vector3 = pts[k]
+			var run: Vector3 = (pts[k + 1] as Vector3) - a
+			var along := run.dot(d)
+			if absf(along) < run.length() * 0.9:
+				continue
+			var t := (c - a).dot(d) / along
+			if t < 0.0 or t > 1.0 or c.distance_to(a + run * t) > reach:
+				continue
+			if not found.is_empty():
+				return []
+			found = [a + run * t, run.normalized() * signf(along), lerpf(pole[1][k], pole[1][k + 1], t)]
+			break
+	if found.is_empty():
+		return []
+	var back := xf.affine_inverse()
+	return [back * (found[0] as Vector3), (back.basis * (found[1] as Vector3)).normalized(), found[2]]
+
+
 func push(t: Transform3D) -> void:
 	_stack.append(xf)
 	xf = xf * t

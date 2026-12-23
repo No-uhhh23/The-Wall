@@ -319,7 +319,10 @@ func pole(a: Vector3, b: Vector3, r0: float, r1 := -1.0, mat := "pole_grey", int
 	var l := a.distance_to(b)
 	var side := _aim(b - a)
 	var off := (side.x * rng.randfn() + side.z * rng.randfn()) * l * crook * 0.5
-	m.tube([a, a.lerp(b, 0.33) + off, a.lerp(b, 0.7) + off * 0.6, b], [r0 * rng.randf_range(0.98, 1.08), lerpf(r0, r1, 0.33) * rng.randf_range(0.94, 1.04), lerpf(r0, r1, 0.7) * rng.randf_range(0.96, 1.05), r1], mat, sides)
+	var pts := [a, a.lerp(b, 0.33) + off, a.lerp(b, 0.7) + off * 0.6, b]
+	var rad := [r0 * rng.randf_range(0.98, 1.08), lerpf(r0, r1, 0.33) * rng.randf_range(0.94, 1.04), lerpf(r0, r1, 0.7) * rng.randf_range(0.96, 1.05), r1]
+	m.tube(pts, rad, mat, sides)
+	fine.note_pole(pts, rad)      # the ropes are drawn in there
 	for e: Array in [[a, r0, -1.0], [b, r1, 1.0]]:
 		_sawn(m, e[0], (b - a) * float(e[2]), float(e[1]), sides)
 
@@ -486,8 +489,13 @@ static func under_roof(z: float, d: float, eave: float, rise: float, over: float
 	return lerpf(eave - rise * over / (d * 0.5), eave + rise, s * 0.75 + s * s * 0.25) - 0.12
 
 
-## Rope lashed round where two poles meet.
+## Rope lashed round where two poles meet, tight on the pole that runs along axis.
 func lashing(p: Vector3, axis: Vector3, r: float) -> void:
+	var on := fine.on_pole(p, axis)
+	if not on.is_empty():
+		p = on[0]
+		axis = on[1]
+		r = minf(r, float(on[2]) + 0.012)
 	fine.push(Transform3D(_aim(axis), p))
 	for k in 4:
 		var pts := []

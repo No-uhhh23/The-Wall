@@ -191,7 +191,7 @@ func equip(w: WeaponData) -> void:
 ## whatever was under way is dropped, and the arm pulls it from the hip, or from
 ## over the shoulder when it takes two hands, into the guard.
 func on_weapon_swap() -> void:
-	if weapon == null or weapon.kind == "fists" or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
+	if weapon == null or weapon.kind == "fists" or arms_away() or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
 		return
 	draw_amount = 0.0
 	_combo = 0
@@ -311,6 +311,11 @@ func in_duel() -> bool:
 	return not _duel.is_empty()
 
 
+## Weapons sheathed (safe ground, no duel): no blow, shot, spell or guard.
+func arms_away() -> bool:
+	return Combat.arms_away(body)
+
+
 func uses_aim() -> bool:
 	return weapon != null and (weapon.is_ranged() or weapon.is_magic())
 
@@ -339,6 +344,8 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	_regen(delta)
 	_take_intents()
+	if arms_away():
+		_keep_peace()
 	if lock_target and (not is_instance_valid(lock_target) or Combat.is_dead(lock_target)):
 		lock_target = null
 
@@ -371,7 +378,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 		State.DEAD:
 			_lie(delta)
-	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE:
+	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and not arms_away():
 		_start_reload()
 	_write_body_hooks(delta)
 
@@ -392,6 +399,25 @@ func _take_intents() -> void:
 	_buffer_t -= get_physics_process_delta_time()
 	if _buffer_t <= 0.0:
 		_buffer = ""
+
+
+## Rolling is all that's left, and whatever was under way is let go of: a drawn
+## bow, a raised guard, a blow or spell that hasn't struck yet.
+func _keep_peace() -> void:
+	if _buffer != "dodge":
+		_buffer = ""
+	want_block = false
+	hold_attack = false
+	if state in [State.DRAW, State.RELOAD, State.BLOCK] or (state in [State.ATTACK, State.CAST] and _phase == 0):
+		draw_amount = 0.0
+		_move = {}
+		_combo = 0
+		_set_state(State.IDLE)
+		_last_action_msec = -100000      # and no guard pose lingers
+		_pose_target = {}
+		var d := _driver()
+		if d:
+			d.clear()
 
 
 func _regen(delta: float) -> void:
@@ -1204,7 +1230,7 @@ func _process(_delta: float) -> void:
 	if state == State.IDLE:
 		if Combat.now_msec() < _pulling_until:
 			pass
-		elif in_combat() and weapon:
+		elif in_combat() and weapon and not arms_away():
 			if _pose_target.is_empty() or _pose_target.get("_guard", "") != weapon.kind:
 				var g := CombatMoves.pose(CombatMoves.guard_pose(weapon))
 				g["_guard"] = weapon.kind
