@@ -21,7 +21,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 14
+const VERSION := 15
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -85,13 +85,13 @@ const BIOME_CENTERS := [
 	Vector2(0.5, 0.75), Vector2(0.85, 0.2), Vector2(-0.4, -0.85), Vector2(-0.5, 0.45),
 ]
 const GROUND_COLORS := [
-	Color(0.45, 0.62, 0.27), Color(0.20, 0.38, 0.18), Color(0.55, 0.60, 0.60), Color(0.82, 0.54, 0.30),
-	Color(0.30, 0.36, 0.20), Color(0.21, 0.19, 0.19), Color(0.50, 0.57, 0.60), Color(0.50, 0.56, 0.37),
-	Color(0.58, 0.38, 0.16), Color(0.64, 0.61, 0.58), Color(0.13, 0.15, 0.24), Color(0.36, 0.40, 0.33),
+	Color(0.43, 0.54, 0.28), Color(0.22, 0.35, 0.18), Color(0.55, 0.60, 0.60), Color(0.74, 0.57, 0.41),
+	Color(0.30, 0.36, 0.20), Color(0.21, 0.20, 0.19), Color(0.50, 0.57, 0.55), Color(0.50, 0.56, 0.37),
+	Color(0.50, 0.41, 0.24), Color(0.64, 0.61, 0.58), Color(0.13, 0.15, 0.24), Color(0.36, 0.40, 0.33),
 ]
 const ROCK_COLORS := [
-	Color(0.53, 0.50, 0.45), Color(0.34, 0.35, 0.31), Color(0.44, 0.47, 0.53), Color(0.72, 0.38, 0.22),
-	Color(0.30, 0.30, 0.24), Color(0.13, 0.11, 0.11), Color(0.50, 0.48, 0.62), Color(0.50, 0.47, 0.43),
+	Color(0.53, 0.50, 0.45), Color(0.34, 0.35, 0.31), Color(0.44, 0.47, 0.53), Color(0.65, 0.43, 0.31),
+	Color(0.30, 0.30, 0.24), Color(0.13, 0.11, 0.11), Color(0.50, 0.51, 0.55), Color(0.50, 0.47, 0.43),
 	Color(0.47, 0.40, 0.34), Color(0.74, 0.70, 0.68), Color(0.17, 0.18, 0.27), Color(0.19, 0.19, 0.21),
 ]
 const SNOW := Color(0.93, 0.95, 1.0)

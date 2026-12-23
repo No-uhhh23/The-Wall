@@ -58,15 +58,30 @@ void fragment() {
 	} else {      // the floor, a sun laid in the middle of it
 		bed = tiles(at.xz, blur, vec3(0.30, 0.60, 0.57), vec3(0.42, 0.70, 0.64));
 		vec2 m = floor(at.xz / 0.0575) * 0.0575 + 0.029;
+		// two carp chasing each other round a lotus, laid by a patient hand
 		float c = length(m);
-		float a = atan(m.y, m.x) / 6.2832;
-		float ray = 0.62 + 0.62 * (1.0 - abs(fract(a * 12.0) - 0.5) * 2.0) ;
-		float jit = 0.8 + 0.4 * sn_hash(m * 17.0);
-		if (c < 1.42) bed = vec3(0.06, 0.18, 0.36) * jit;
-		if (c < ray) bed = vec3(0.90, 0.62, 0.22) * jit;
-		if (c < 0.55) bed = vec3(0.80, 0.30, 0.14) * jit;
-		if (c < 0.42) bed = vec3(0.95, 0.78, 0.40) * jit;
-		if (abs(c - 1.52) < 0.045) bed = vec3(0.86, 0.80, 0.62) * jit;
+		float jit = 0.78 + 0.44 * sn_hash(m * 17.0);
+		vec3 deep_ = vec3(0.13, 0.27, 0.33);
+		if (c < 1.50) bed = mix(deep_, vec3(0.19, 0.36, 0.40), step(0.62, sn_noise(m * 3.0 + 5.0))) * jit;
+		float a = atan(m.y, m.x);
+		for (int k = 0; k < 2; k++) {
+			float s = fract((a / 6.2832) + 0.5 * float(k));         // along the fish, tail to nose
+			float body = 0.17 * sqrt(max(sin(clamp((s - 0.10) / 0.36, 0.0, 1.0) * 3.1416), 0.0)) * (0.65 + 0.35 * smoothstep(0.1, 0.36, s));
+			float off = c - 1.02 - 0.09 * sin(s * 17.0);
+			vec3 fish = k == 0 ? vec3(0.72, 0.36, 0.20) : vec3(0.74, 0.66, 0.50);
+			if (s > 0.02 && s < 0.12 && abs(off) < 0.20 * (0.13 - s) / 0.11 && abs(off) > 0.05 * (0.10 - s) / 0.08) bed = fish * 0.85 * jit;
+			if (abs(off) < body) {
+				bed = mix(fish, vec3(0.80, 0.73, 0.58), step(0.60, sn_noise(m * 9.0 + float(k) * 7.0))) * jit;
+				if (fract(s * 38.0 + abs(off) * 5.0) < 0.28 && s < 0.36) bed *= 0.72;
+			}
+			if (abs(off - 0.05) < 0.032 && abs(s - 0.415) < 0.007) bed = vec3(0.05);
+			if (off > body && off < body + 0.09 * smoothstep(0.2, 0.27, s) * smoothstep(0.36, 0.30, s)) bed = fish * 0.7 * jit;
+		}
+		float petal = 0.30 + 0.17 * abs(cos(a * 4.0));
+		if (c < petal) bed = mix(vec3(0.72, 0.52, 0.47), vec3(0.80, 0.74, 0.64), smoothstep(0.12, 0.42, c)) * jit;
+		if (c < 0.12) bed = vec3(0.70, 0.52, 0.24) * jit;
+		if (abs(c - 1.52) < 0.045) bed = vec3(0.74, 0.68, 0.54) * jit;
+		if (abs(c - 1.65) < 0.05 && fract(a * 9.0) < 0.5) bed = vec3(0.55, 0.32, 0.22) * jit;
 		vec2 rim = half_pool - abs(at.xz);
 		if (abs(min(rim.x, rim.y) - 0.34) < 0.06) bed = vec3(0.06, 0.18, 0.36);
 	}

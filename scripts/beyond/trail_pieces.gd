@@ -6,10 +6,11 @@ extends "res://scripts/beyond/place_kit.gd"
 
 const RuinStones := preload("res://scripts/outpost/town/ruin_stones.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
+const Street := preload("res://scripts/outpost/town/street_art.gd")
 const B := BeyondWorldGen.Biome
 const GREEN := [B.VALE, B.DEEPWOOD, B.MIREFEN, B.HIGHLANDS, B.EVERFALL, B.SHORE]
 ## Dyes for a strip of cloth somebody tied on.
-const DYES := ["old_cloth_red", "old_cloth_blue", "old_cloth_gold", "old_cloth_green", "old_cloth_cream", "old_cloth_purple"]
+const DYES := ["old_cloth_rust", "old_cloth_slate", "old_cloth_oat", "old_cloth_moss", "old_cloth_cream", "old_cloth_wine", "old_cloth_brown"]
 
 var finds: Array = []      # as in small_places.gd: camps and carts are worth a look
 var words: Array = []      # signpost lettering, cut by the caller: [transform, text, size]
@@ -170,8 +171,11 @@ func _milestone() -> void:
 	var p := _at(0, 0)
 	var h := rng.randf_range(1.0, 1.65)
 	var seed_at := rng.randi() % 9999
-	tm.push(Transform3D(Basis.from_euler(Vector3(rng.randfn(0, 0.11), rng.randfn(0, 0.2) + (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5), rng.randfn(0, 0.1))), p))
-	var front := RuinStones.slab(tm, h, rng.randf_range(0.5, 0.66), rng.randf_range(0.26, 0.36), 1 if rng.randf() < 0.6 else 0, seed_at, Stones.cut_key(look[0]))
+	var stands := Transform3D(Basis.from_euler(Vector3(rng.randfn(0, 0.11), rng.randfn(0, 0.2) + (PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5), rng.randfn(0, 0.1))), p)
+	var wide := rng.randf_range(0.5, 0.66)
+	var deep := rng.randf_range(0.26, 0.36)
+	tm.push(stands)
+	var front := RuinStones.slab(tm, h, wide, deep, 1 if rng.randf() < 0.6 else 0, seed_at, Stones.cut_key(look[0]))
 	RuinStones.cut(tm, front, RuinStones.sign_of(SecretShapes.SIGNS.get(["vale", "deepwood", "frost", "badlands", "mire", "ashen", "shimmer", "highlands"][biome % 8], 9), Vector2(0, h * 0.66), 0.25), 0.026)
 	var notches := []
 	var n := rng.randi_range(2, 9)
@@ -187,7 +191,40 @@ func _milestone() -> void:
 	if rng.randf() < 0.3:      # somebody still leaves something here
 		TownWares.candle(fine, _at(0.3, 0.45), rng.randf_range(0.07, 0.15), false)
 		TownWares.candle(fine, _at(0.42, 0.36), rng.randf_range(0.05, 0.1), false)
+	# no two are kept the same way: a small beast on watch, a rope of rags, a hat of moss, or coins in a hollow
+	match rng.randi() % 4:
+		0:
+			tm.push(stands * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, h * 0.93, 0)))
+			_little_hound(0.6)
+			tm.pop()
+		1:
+			var ring := []
+			for k in 13:
+				var a := TAU * k / 12.0
+				ring.append(stands * Vector3(cos(a) * (wide * 0.5 + 0.012), h * 0.44 - 0.03 * sin(a * 2.0), sin(a) * (deep * 0.66 + 0.012)))
+			fine.tube(ring, [0.022, 0.026, 0.022, 0.026, 0.022, 0.026, 0.022, 0.026, 0.022, 0.026, 0.022, 0.026, 0.022], "rope", 5)
+			for k in 4:
+				var q: Vector3 = ring[(k * 3 + 1) % 12]
+				var d := ((q - stands * Vector3(0, h * 0.44, 0)) * Vector3(1, 0, 1)).normalized()
+				var s := Vector3(-d.z, 0, d.x) * 0.045
+				rag(q + d * 0.02 - s, q + d * 0.02 + s, rng.randf_range(0.2, 0.42), DYES[rng.randi() % DYES.size()], 0.12)
+		2:
+			if biome in [0, 1, 4, 7, 8, 11]:
+				for k in 3:
+					tm.herb("ivy", p + Vector3(rng.randfn(0, 0.12), h * (0.25 + 0.3 * k), rng.randfn(0, 0.12)), 0.5, rng.randf() * TAU)
 	_grow(p, 0.7, 4)
+
+
+## A dog lying with its chin on its paws, cut from the top of the stone.
+func _little_hound(s: float) -> void:
+	var m := Stones.cut_key(look[0])
+	tm.tube([Vector3(0, 0.12, -0.42) * s, Vector3(0, 0.17, -0.25) * s, Vector3(0, 0.19, 0.0) * s, Vector3(0, 0.22, 0.2) * s, Vector3(0, 0.27, 0.33) * s], [0.08 * s, 0.17 * s, 0.15 * s, 0.15 * s, 0.09 * s], m, 9)
+	tm.tube([Vector3(0, 0.29, 0.3) * s, Vector3(0, 0.27, 0.46) * s, Vector3(0, 0.2, 0.62) * s], [0.12 * s, 0.11 * s, 0.05 * s], m, 8)
+	for sx: float in [-1.0, 1.0]:
+		tm.tube([Vector3(sx * 0.11, 0.1, 0.16) * s, Vector3(sx * 0.12, 0.05, 0.4) * s, Vector3(sx * 0.1, 0.05, 0.66) * s], [0.08 * s, 0.055 * s, 0.05 * s], m, 6)
+		tm.tube([Vector3(sx * 0.13, 0.12, -0.3) * s, Vector3(sx * 0.19, 0.07, -0.16) * s, Vector3(sx * 0.18, 0.05, -0.02) * s], [0.1 * s, 0.08 * s, 0.05 * s], m, 6)
+		tm.tube([Vector3(sx * 0.08, 0.38, 0.33) * s, Vector3(sx * 0.15, 0.32, 0.36) * s, Vector3(sx * 0.16, 0.2, 0.4) * s], [0.03 * s, 0.05 * s, 0.015 * s], m, 5)
+	tm.tube([Vector3(0, 0.1, -0.42) * s, Vector3(0.18, 0.05, -0.44) * s, Vector3(0.28, 0.04, -0.24) * s], [0.05 * s, 0.045 * s, 0.02 * s], m, 5)
 
 
 # --- Wheels -------------------------------------------------------------------------
@@ -324,6 +361,13 @@ func _broken_cart() -> void:
 # --- Wood and cloth -----------------------------------------------------------------
 
 ## A pole with a crosspiece, a beast's skull and strips of cloth, wedged in stones.
+static func _all(n: int, r: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(n)
+	out.fill(r)
+	return out
+
+
 func _way_pole() -> void:
 	var p := _at(0, 0)
 	var top := p + Vector3(rng.randfn(0, 0.15), rng.randf_range(2.8, 3.4), rng.randfn(0, 0.15))
@@ -334,7 +378,31 @@ func _way_pole() -> void:
 	var d := Vector3(cos(a), rng.randfn(0, 0.07), sin(a))
 	pole(c - d * 0.55, c + d * rng.randf_range(0.5, 0.7), 0.042, 0.032, "pole_grey", null, 7, 0.06)
 	lashing(c, Vector3.UP, 0.085)
-	TownWares.skull(tm, top - Vector3(0, 0.08, 0), rad_to_deg(a) + 90.0, 1.35)
+	match rng.randi() % 4:
+		0:
+			TownWares.skull(tm, top - Vector3(0, 0.08, 0), rad_to_deg(a) + 90.0, 1.35)
+		1:      # a sun plaited from hazel and straw
+			var out := Vector3(-d.z, 0, d.x).normalized()
+			var hub := top + Vector3(0, 0.36, 0)
+			for ring: Array in [[0.32, 0.024, "pole_grey"], [0.29, 0.018, "straw"], [0.13, 0.016, "straw"]]:
+				var pts := []
+				for k in 15:
+					var b := TAU * k / 14.0
+					pts.append(hub + (d * cos(b) + Vector3.UP * sin(b)) * float(ring[0]) * (1.0 + 0.03 * sin(b * 5.0)) + out * 0.012 * sin(b * 7.0))
+				fine.tube(pts, _all(15, ring[1]), ring[2], 5)
+			for k in 9:
+				var b := TAU * k / 9.0 + rng.randfn(0, 0.06)
+				var ray := d * cos(b) + Vector3.UP * sin(b)
+				fine.tube([hub + ray * 0.1, hub + ray * 0.3, hub + ray * rng.randf_range(0.38, 0.5)], [0.011, 0.013, 0.004], "straw", 4)
+		2:      # antlers
+			for sx: float in [-1.0, 1.0]:
+				var beam := [top - Vector3(0, 0.05, 0), top + d * sx * 0.22 + Vector3(0, 0.16, 0), top + d * sx * 0.38 + Vector3(0, 0.42, 0), top + d * sx * 0.30 + Vector3(0, 0.74, 0)]
+				tm.tube(beam, [0.035, 0.030, 0.022, 0.005], "bone", 6)
+				for k in 3:
+					var q: Vector3 = (beam[k] as Vector3).lerp(beam[k + 1], 0.75)
+					tm.tube([q, q + Vector3(-d.z, 0.5, d.x) * 0.12, q + Vector3(-d.z * 0.12, 0.24, d.x * 0.12) + d * sx * 0.05], [0.018, 0.014, 0.003], "bone", 5)
+		_:      # whoever cut the pole gave it a head
+			Street._beast_head(tm, Transform3D(Basis(Vector3.UP, a), top - Vector3(0, 0.05, 0)), 0.52, "timber_old", rng.randi() % 2)
 	var dye: String = "old_" + String(look[1])
 	for k in 3:
 		var q := c + d * lerpf(-0.48, 0.5, k / 2.0)
@@ -413,6 +481,13 @@ func _signpost(p: Dictionary) -> void:
 	var top := _at(0, 0, 2.85) + lean
 	pole(_at(0, 0, -0.6), top, 0.115, 0.08, "timber_old", null, 10, 0.02)
 	pole_shape(_at(0, 0), top, 0.14)
+	# a head for the post, and sometimes a light for whoever comes late
+	match rng.randi() % 4:
+		0: Street._owl(tm, top - Vector3(0, 0.06, 0), 0.42)
+		1: Street._beast_head(tm, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), top - Vector3(0, 0.02, 0)), 0.42, "timber_old", rng.randi() % 2)
+		2: Street._bud(tm, top - Vector3(0, 0.05, 0), 0.3)
+		_: TownWares.skull(tm, top - Vector3(0, 0.05, 0), rng.randf() * 360.0, 1.0)
+	fine.tube(_coil(top.lerp(_at(0, 0), 0.53), 0.105, 4), _all(33, 0.013), "rope", 4)
 	var y := 2.5
 	var arms: Array = p.arms
 	var fallen := rng.randi() % maxi(arms.size(), 1) if rng.randf() < 0.5 else -1
@@ -441,6 +516,15 @@ func _signpost(p: Dictionary) -> void:
 		var a := k * TAU / 6.0
 		loose(_at(cos(a) * 0.26, sin(a) * 0.26, 0.04), Vector3.ONE * rng.randf_range(0.13, 0.22), 1, BeyondRocks.Cut.WORN)
 	_grow(_at(0, 0), 0.6, 4)
+
+
+## A few turns of cord round a post.
+static func _coil(c: Vector3, r: float, turns: int) -> Array:
+	var out := []
+	for k in turns * 8 + 1:
+		var a := k * TAU / 8.0
+		out.append(c + Vector3(cos(a) * r, k * 0.0035, sin(a) * r))
+	return out
 
 
 ## The slab: x from -0.12 to its point, edges waney, faces flat for the letters.

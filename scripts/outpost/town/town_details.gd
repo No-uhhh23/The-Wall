@@ -14,6 +14,7 @@ extends RefCounted
 ## Clutter keeps off the front door path, the porch, the chimney and the
 ## turret, and stays inside the flat pad around the building.
 
+const Art := preload("res://scripts/outpost/town/street_art.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Wares := preload("res://scripts/outpost/town/town_wares.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
@@ -30,41 +31,25 @@ static func rng_for(spec: Dictionary) -> RandomNumberGenerator:
 ## Capping tiles along the ridge and a finial at each end. Call inside the
 ## roof's frame (ridge along local X), after TownMesh.gable_roof.
 static func ridge(tm: TownMesh, half_len: float, ridge_y: float, sag: float, mat: String, rng: RandomNumberGenerator) -> void:
-	var n := maxi(4, int(half_len * 2.0 / 0.42))
-	for i in n:
-		var tx := (i + 0.5) / n
-		var x := -half_len + 2.0 * half_len * tx
-		var y := ridge_y - sag * sin(PI * tx) + 0.03
-		tm.box(Vector3(x, y, 0), Vector3(2.0 * half_len / n + 0.03, 0.2, 0.2), mat, Vector3(45, 0, 0), false)
-	var style := rng.randi() % 3
-	for sx in [-1.0, 1.0]:
-		var p := Vector3(sx * (half_len - 0.05), ridge_y + 0.06, 0)
-		match style:
-			0:
-				# crossed gable horns, like carved bargeboards meeting at the apex
-				for sz in [-1.0, 1.0]:
-					tm.box(p + Vector3(0, 0.28, sz * 0.12), Vector3(0.09, 0.75, 0.11), "wood_dark", Vector3(sz * 38.0, 0, 0), false)
-			1:
-				# turned post with a brass knob
-				tm.cyl(p, 0.07, 0.5, "wood_dark", 6, 0.05)
-				tm.blob(p + Vector3(0, 0.58, 0), Vector3(0.1, 0.12, 0.1), "brass", 6, 4)
-			_:
-				# little stone pinnacle
-				tm.lathe(p, [Vector2(0, 0), Vector2(0.14, 0), Vector2(0.12, 0.18), Vector2(0.05, 0.5), Vector2(0, 0.6)], 6, "stone_big")
+	var thatch := mat in ["thatch", "sod"]
+	Art.crest(tm, half_len, func(x: float) -> float: return ridge_y - sag * sin(PI * clampf((x + half_len) / (2.0 * half_len), 0.0, 1.0)), mat, rng)
+	var style := rng.randi() % 4
+	for sx: float in [-1.0, 1.0]:
+		Art.crest_end(tm, Vector3(sx * (half_len - 0.05), ridge_y + 0.04, 0), sx, style, thatch, rng)
 
 
-## A brass weathervane on a ridge (a running fox or a bird, with N/S/E/W arms).
+## A copper weathervane on a ridge, long gone green (a running fox or a bird, with N/S/E/W arms).
 static func weathervane(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator) -> void:
 	tm.push_at(base, rng.randf_range(0, 360))
-	tm.cyl(Vector3.ZERO, 0.03, 1.6, "iron", 5, 0.02)
-	tm.blob(Vector3(0, 0.15, 0), Vector3(0.09, 0.09, 0.09), "brass", 6, 4)
+	tm.cyl(Vector3.ZERO, 0.03, 1.6, "iron_rust", 5, 0.02)
+	tm.blob(Vector3(0, 0.15, 0), Vector3(0.09, 0.09, 0.09), "verdigris", 6, 4)
 	# compass arms, a bead at each end
 	for d: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		tm.tube([Vector3(0, 0.95, 0) - d * 0.46, Vector3(0, 0.95, 0) + d * 0.46], [0.013, 0.013], "iron", 5)
+		tm.tube([Vector3(0, 0.95, 0) - d * 0.46, Vector3(0, 0.95, 0) + d * 0.46], [0.013, 0.013], "iron_rust", 5)
 		for e: float in [-0.47, 0.47]:
-			tm.blob(Vector3(0, 0.95, 0) + d * e, Vector3(0.035, 0.035, 0.035), "brass", 7, 5)
+			tm.blob(Vector3(0, 0.95, 0) + d * e, Vector3(0.035, 0.035, 0.035), "verdigris", 7, 5)
 	# the vane: an arrow with a fox or a bird on it, cut from sheet brass
-	tm.tube([Vector3(-0.56, 1.45, 0), Vector3(0.56, 1.45, 0)], [0.017, 0.017], "brass", 6)
+	tm.tube([Vector3(-0.56, 1.45, 0), Vector3(0.56, 1.45, 0)], [0.017, 0.017], "verdigris", 6)
 	_plate(tm, [Vector2(0.52, 1.37), Vector2(0.72, 1.45), Vector2(0.52, 1.53), Vector2(0.56, 1.45)])
 	_plate(tm, [Vector2(-0.42, 1.45), Vector2(-0.52, 1.34), Vector2(-0.7, 1.34), Vector2(-0.6, 1.45), Vector2(-0.7, 1.56), Vector2(-0.52, 1.56)])
 	if rng.randf() < 0.5:
@@ -77,38 +62,28 @@ static func weathervane(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator)
 
 
 ## A shape cut from sheet metal, standing in the x-y plane, seen from both sides.
-static func _plate(tm: TownMesh, outline: Array) -> void:
+static func _plate(tm: TownMesh, outline: Array, mat := "verdigris") -> void:
 	var o := PackedVector2Array(outline)
 	var t := Geometry2D.triangulate_polygon(o)
 	for z: float in [0.008, -0.008]:
 		var n := Vector3(0, 0, signf(z))
 		for k in range(0, t.size(), 3):
 			var c := [t[k], t[k + 1], t[k + 2]].map(func(i: int) -> Vector3: return Vector3(o[i].x, o[i].y, z))
-			tm.tri(c[0], c[1], c[2], "brass", [], [n, n, n])
+			tm.tri(c[0], c[1], c[2], mat, [], [n, n, n])
 	for k in o.size():
 		var a := o[k]
 		var b := o[(k + 1) % o.size()]
 		var side := Vector3(b.y - a.y, a.x - b.x, 0).normalized()
 		if Geometry2D.is_polygon_clockwise(o):
 			side = -side
-		tm.quad(Vector3(a.x, a.y, 0.008), Vector3(b.x, b.y, 0.008), Vector3(b.x, b.y, -0.008), Vector3(a.x, a.y, -0.008), "brass", [], [side, side, side, side])
+		tm.quad(Vector3(a.x, a.y, 0.008), Vector3(b.x, b.y, 0.008), Vector3(b.x, b.y, -0.008), Vector3(a.x, a.y, -0.008), mat, [], [side, side, side, side])
 
 
-## Iron drainpipe down a corner into a rain barrel. corner: local (x, z) of the wall corner.
+## The rain led off the roof and down a chain of cups into a barrel. corner: local (x, z) of the wall corner.
 static func downspout(tm: TownMesh, corner: Vector2, top: float, side: Vector2) -> void:
-	var p := Vector3(corner.x + side.x * 0.12, 0, corner.y + side.y * 0.12)
-	# hopper head under the eave
-	tm.box(p + Vector3(0, top - 0.15, 0), Vector3(0.22, 0.24, 0.22), "iron", Vector3.ZERO, false)
-	tm.cyl(p + Vector3(0, 1.15, 0), 0.055, top - 1.3, "iron", 6, -1.0, false, false)
-	# brackets holding it to the wall
-	var y := 1.6
-	while y < top - 0.4:
-		tm.box(p + Vector3(-side.x * 0.08, y, -side.y * 0.08), Vector3(0.2, 0.05, 0.2), "iron", Vector3.ZERO, false)
-		y += 1.4
-	# shoe kicking out over the barrel
-	var b := p + Vector3(side.x * 0.45, 0, side.y * 0.45)
-	tm.box((p + b) / 2.0 + Vector3(0, 1.12, 0), Vector3(0.1, 0.08, 0.1) + Vector3(absf(side.x), 0, absf(side.y)) * 0.45, "iron", Vector3.ZERO, false)
-	rain_barrel(tm, b)
+	var way := Vector3(side.x, 0, side.y)
+	Art.rain_chain(tm, Vector3(corner.x, 0, corner.y), top + 0.1, way)
+	rain_barrel(tm, Vector3(corner.x, 0, corner.y) + way * 0.57)
 
 
 static func rain_barrel(tm: TownMesh, pos: Vector3) -> void:
@@ -154,20 +129,8 @@ static func hanging_basket(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator)
 
 ## A cloth banner hanging flat on a wall from an iron rod. top: centre of the rod.
 static func banner(tm: TownMesh, top: Vector3, w: float, h: float, cloth: String) -> void:
-	tm.box(top, Vector3(w + 0.25, 0.05, 0.05), "iron", Vector3.ZERO, false)
-	for sx in [-1.0, 1.0]:
-		tm.blob(top + Vector3(sx * (w / 2 + 0.14), 0, 0), Vector3(0.05, 0.05, 0.05), "brass", 5, 3)
-	var z := top.z + 0.03
-	var x0 := top.x - w / 2
-	var x1 := top.x + w / 2
-	var yb := top.y - h * 0.8
-	var n := Vector3(0, 0, 1)
-	tm.quad(Vector3(x0, top.y, z), Vector3(x1, top.y, z), Vector3(x1, yb, z), Vector3(x0, yb, z), cloth,
-		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.8), Vector2(0, 0.8)], [n, n, n, n])
-	# swallow-tail
-	var mid := Vector3(top.x, yb, z)
-	tm.tri(Vector3(x0, yb, z), mid, Vector3(x0, top.y - h, z), cloth, [Vector2(0, 0.8), Vector2(0.5, 0.8), Vector2(0, 1)], [n, n, n])
-	tm.tri(mid, Vector3(x1, yb, z), Vector3(x1, top.y - h, z), cloth, [Vector2(0.5, 0.8), Vector2(1, 0.8), Vector2(1, 1)], [n, n, n])
+	J.beam(tm, top - Vector3(w * 0.5 + 0.13, 0, 0), top + Vector3(w * 0.5 + 0.13, 0, 0), 0.055, 0.055, "timber", int(h * 10.0), {"arris": 0.015, "rough": 0.006})
+	Art.gonfalon(tm, top + Vector3(0, -0.03, 0.05), Vector3.RIGHT, w, h, Art.DYES[absi(hash(cloth)) % Art.DYES.size()], int(top.x * 10.0))
 
 
 ## A clump of foundation plants: leafy mound with a few flowers.

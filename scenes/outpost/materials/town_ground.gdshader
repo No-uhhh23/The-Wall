@@ -167,6 +167,24 @@ void fragment() {
 	c = mix(c, mix(earth, fcl, far), flag);
 	hgt = mix(hgt, mix(n2, fh, far), flag);
 
+	// Where the plateau is broken off: turf hanging over, roots and brown earth
+	// under it, then the rock the town stands on, in tilted beds.
+	vec3 face = cross(dFdx(v_world_pos), dFdy(v_world_pos));
+	if (abs(face.y) < 0.35 * length(face)) {
+		vec2 q = vec2(v_world_pos.x + v_world_pos.z, v_world_pos.y);
+		float down = -q.y + 0.22 * sn_fbm(vec2(q.x * 0.7, 3.0)) + 0.10 * sn_noise(vec2(q.x * 5.0, 9.0));
+		float grit = sn_fbm(q * vec2(3.1, 5.2));
+		vec3 soil = mix(vec3(0.115, 0.075, 0.045), vec3(0.235, 0.165, 0.10), grit) * (0.8 + 0.4 * sn_noise(q * 17.0));
+		float bed_y = q.y * 2.3 + 0.18 * q.x + 1.3 * sn_fbm(q * 0.35);
+		float bed = fract(bed_y);
+		float crack = smoothstep(0.0, 0.10, bed) * smoothstep(1.0, 0.93, bed);
+		vec3 rock = mix(vec3(0.27, 0.245, 0.21), vec3(0.43, 0.395, 0.335), sn_noise(vec2(q.x * 0.4, floor(bed_y) * 3.7)) * 0.6 + 0.4 * grit) * mix(0.45, 1.0, crack);
+		rock = mix(rock, vec3(0.20, 0.23, 0.12), smoothstep(0.55, 0.75, sn_fbm(q * 0.9 + 40.0)) * 0.7);
+		c = mix(c * 0.8, soil, smoothstep(0.16, 0.30, down));
+		c = mix(c, rock, smoothstep(0.75, 1.0, down + 0.3 * grit));
+		hgt = mix(grit, crack * 0.8 + 0.2 * grit, smoothstep(0.75, 1.0, down));
+	}
+
 	float n = sn_noise(xz * 0.12);
 	v_paint = n;
 	ALBEDO = clamp(c, 0.0, 1.0);

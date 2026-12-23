@@ -161,7 +161,7 @@ func _raise_door(at: Vector3) -> void:
 		tm.box(Vector3(0, y, -0.27), Vector3(2.8, 0.2, 0.1), "trim_" + theme, Vector3.ZERO, false)
 	for i in 3:
 		var c := _sun_at(i)
-		_sun(tm, c, "metal_" + theme, 0.0)
+		_sun(tm, c, "trim_" + theme, 0.0)
 		var lit := TownMesh.new()
 		_sun(lit, c, "flame_teal", 0.02)
 		var n := Node3D.new()

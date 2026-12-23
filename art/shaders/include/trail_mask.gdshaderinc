@@ -55,7 +55,12 @@ Surf trail_blend(Surf s, Surf d, vec4 trail, vec3 p, float detail, float far) {
 	float dl = dot(d.albedo, vec3(0.299, 0.587, 0.114));
 	float own = max(smoothstep(0.35, 0.6, lum), smoothstep(0.08, 0.22, s.albedo.r - s.albedo.g));
 	vec3 land = mix(vec3(lum), s.albedo, mix(0.6, 0.95, own)) * mix((0.55 + dl) * 0.95, 0.72 + dl * 0.4, own);
-	d.albedo = mix(d.albedo * trail_tint, land, mix(0.4, 0.88, own));
+	// Black sand and cinder are trodden paler, salt and snow are trodden grey:
+	// never a strip of somebody else's earth laid across them.
+	float black = smoothstep(0.30, 0.19, lum);
+	land = mix(land, s.albedo * (1.25 + dl) + vec3(0.012, 0.011, 0.010), black);
+	land = mix(land, s.albedo * vec3(0.74, 0.73, 0.72) * (0.8 + dl * 0.4), smoothstep(0.5, 0.75, lum));
+	d.albedo = mix(d.albedo * trail_tint, land, max(mix(0.45, 0.92, own), black * 0.86));
 
 	// Two shallow wheel ruts, soft and uneven, each fading in and out by itself;
 	// on footpaths one hollow. Stone comes through in places and carries no rut.

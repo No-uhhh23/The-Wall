@@ -8,6 +8,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const CRYSTAL := preload("res://art/shaders/crystal.gdshader")
 const SPILL := preload("res://art/shaders/spill.gdshader")
+const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const WATER_Y := 0.62
 const BOWL_Y := 3.02
 
@@ -18,7 +19,7 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	root.position = fc
 	parent.add_child(root)
 	var stone := _stone(0.35, WATER_Y)
-	var gem := crystal_material()
+	var gem := _quartz(0.32)
 
 	var m := Masonry.new(11)
 	# footing, two courses with broken joints, and a broad worn coping
@@ -70,9 +71,9 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		rocks.rock(at + Vector3(-0.45, 0.0, 0.55).rotated(Vector3.UP, a * 2.0), Vector3(0.3, 0.2, 0.26))
 		gems.cluster(at + Vector3(0, 0.36, 0), [1.75, 1.3, 1.55, 1.15][i])
 		gems.cluster(at + Vector3(0.6, 0.16, 0.3).rotated(Vector3.UP, a), 0.6)
-		TownFx.light(root, at + Vector3(0, 1.1, 0), Color(0.45, 0.82, 1.0), 0.7, 4.5)
+		TownFx.light(root, at + Vector3(0, 1.1, 0), Color(0.72, 0.84, 0.86), 0.35, 4.0)
 		await Pace.rest("shrine: druse")
-	rocks.commit(root, "Boulders", _stone(0.45, WATER_Y, Color(0.42, 0.42, 0.42), Color(0.34, 0.37, 0.41)))
+	rocks.commit(root, "Boulders", _stone(0.45, WATER_Y, Color(0.43, 0.41, 0.365), Color(0.36, 0.35, 0.315)))
 	gems.commit(root, "Druses", gem)
 	await Pace.rest("shrine: druses")
 
@@ -118,7 +119,7 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		var tilt := Basis(Vector3(sin(a), 0, -cos(a)), g.rng.randf_range(0.15, 0.4))
 		var l := g.rng.randf_range(0.5, 1.0)
 		g.crystal(Transform3D(tilt, Vector3(cos(a) * 1.2, g.rng.randf_range(-1.0, 0.5), sin(a) * 1.2)), l * 0.17, l, 6, true)
-	g.commit(heart, "Gem", crystal_material(1.15))
+	g.commit(heart, "Gem", _quartz(0.5))
 	anim.bob(heart, 0.35, 0.9, 0.0, 0.25)
 	for k in 2:
 		var wheel := Node3D.new()
@@ -128,8 +129,8 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		parent.add_child(wheel)
 		_rune_stones(wheel, 2.1 + k * 0.7, 10 + k * 3, 31 + k)
 		anim.spin(wheel, Vector3(0, 0.5 if k == 0 else -0.35, 0))
-	TownFx.light(parent, fc + Vector3(0, 6.5, 0), Color(0.5, 0.85, 1.0), 3.0, 22.0)
-	parent.add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.6, 0.9, 1.0), 30))
+	TownFx.light(parent, fc + Vector3(0, 6.5, 0), Color(0.76, 0.86, 0.88), 1.5, 18.0)
+	parent.add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.86, 0.9, 0.82), 18))
 
 
 ## The Moonwell's cut basin and the seven weathered stones that stand round it.
@@ -142,18 +143,23 @@ static func moonwell(parent: Node3D, at: Vector3) -> void:
 	m.ring(-0.6, -0.08, 3.86, 4.42, 22)
 	m.ring(-0.07, 0.3, 3.84, 4.46, 22, 0.018, 0.5)
 	m.ring(0.31, 0.47, 3.74, 4.62, 17, 0.022, 0.2, 0.045, 0.0, 0.014)
-	var cool := _stone(0.4, 0.22, Color(0.50, 0.54, 0.60), Color(0.40, 0.45, 0.53))
+	var cool := _stone(0.4, 0.22, Color(0.51, 0.49, 0.43), Color(0.42, 0.41, 0.37))
 	m.commit(root, "Basin", cool)
 	await Pace.rest("shrine: basin")
-	var s := Masonry.new(43)
-	for k in 7:
-		var a := TAU * k / 7.0
-		s.rock(Vector3(cos(a) * 6.2, 1.0, sin(a) * 6.2), Vector3(0.75, s.rng.randf_range(2.2, 2.9), 0.62))
-		for j in 2:   # packing stones at the foot
-			var b := a + s.rng.randf_range(-0.16, 0.16)
-			s.rock(Vector3(cos(b) * (5.5 + j * 1.4), 0.02, sin(b) * (5.5 + j * 1.4)), Vector3(0.3, 0.2, 0.26) * s.rng.randf_range(0.7, 1.2))
-		await Pace.rest("moonwell: stone")
-	s.commit(root, "Standing", _stone(0.55, -100.0, Color(0.48, 0.50, 0.52), Color(0.38, 0.42, 0.47)))
+	var tm := TownMesh.new()
+	StreetArt.standing_stones(tm, Vector3.ZERO, 6.2)
+	await Pace.rest("moonwell: stones")
+	tm.commit(root, "Standing")
+
+
+## Rock crystal as it comes out of the mountain: smoke in the foot, clear at the
+## tip, no more light in it than the day puts there.
+static func _quartz(glow: float) -> ShaderMaterial:
+	var m := crystal_material(glow)
+	m.set_shader_parameter("deep", Color(0.17, 0.19, 0.19))
+	m.set_shader_parameter("body", Color(0.47, 0.55, 0.55))
+	m.set_shader_parameter("bright", Color(0.90, 0.92, 0.86))
+	return m
 
 
 static func crystal_material(glow := 0.9, faceted := true) -> ShaderMaterial:
@@ -164,7 +170,7 @@ static func crystal_material(glow := 0.9, faceted := true) -> ShaderMaterial:
 	return mat
 
 
-static func _stone(moss: float, wet: float, a := Color(0.66, 0.63, 0.57), b := Color(0.52, 0.53, 0.55)) -> ShaderMaterial:
+static func _stone(moss: float, wet: float, a := Color(0.60, 0.565, 0.485), b := Color(0.50, 0.475, 0.415)) -> ShaderMaterial:
 	var mat := Masonry.stone()
 	mat.set_shader_parameter("moss", moss)
 	mat.set_shader_parameter("wet_y", wet)
@@ -228,7 +234,7 @@ static func _rune_stones(wheel: Node3D, radius: float, count: int, seed_value: i
 			var d: Vector2 = s[1] - s[0]
 			for face: float in [-1.0, 1.0]:
 				cut.push(at * Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), Vector3(mid.x, mid.y, 0.062 * face)))
-				cut.box(Vector3.ZERO, Vector3(d.length() + 0.016, 0.02, 0.012), "rune", Vector3.ZERO, false)
+				cut.box(Vector3.ZERO, Vector3(d.length() + 0.016, 0.02, 0.012), "rune_old", Vector3.ZERO, false)
 				cut.pop()
-	m.commit(wheel, "Stones", _stone(0.0, -100.0, Color(0.50, 0.52, 0.58), Color(0.40, 0.43, 0.52)), false)
+	m.commit(wheel, "Stones", _stone(0.0, -100.0, Color(0.50, 0.475, 0.42), Color(0.41, 0.40, 0.37)), false)
 	cut.commit(wheel, "Runes", false)

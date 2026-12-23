@@ -45,8 +45,27 @@ func build(town: Node3D, tm: TownMesh, height: Callable) -> void:
 	await _pots(tm, height)
 	await Pace.rest("cliff wall: lookout")
 	_arrival(tm)
+	_lip()
 	root.set_meta("fallen", fallen)
 	await _commit()
+
+
+## The edge itself: great bed stones the turf has let go of, jutting out over
+## nothing, so the plateau ends in rock and not in a straight cut.
+func _lip() -> void:
+	for row in 3:
+		var x := -268.0 + row * 0.9
+		while x < 268.0:
+			var long := rng.randf_range(1.3, 3.4)
+			var mx := x + long * 0.5
+			x += long * rng.randf_range(0.82, 1.0) + (rng.randf_range(1.0, 5.0) if rng.randf() < 0.13 + row * 0.12 else 0.0)
+			if absf(mx - 140.0) < 5.5 or absf(mx - ARRIVAL) < 2.8:      # the falls, the climb
+				continue
+			var tall := rng.randf_range(0.55, 1.05)
+			var out := 0.35 * _noise.get_noise_2d(mx * 2.0, 140.0 + row * 20.0)
+			_stone("field" if rng.randf() < 0.75 else "flat", Vector3(mx, -0.24 - tall * 0.5 - row * 0.92 + rng.randf_range(-0.12, 0.08), 39.85 + out + row * 0.12),
+				Vector3(long * 1.1, tall * 1.15, rng.randf_range(1.1, 2.2)), Vector3(rng.randfn(4.0, 5.0), rng.randfn(0, 9.0), rng.randfn(-3.0, 4.0)),
+				clampf(0.72 - row * 0.2 + rng.randf_range(-0.2, 0.2), 0.0, 1.0), 0.5, 0.25)
 
 
 # ---------------------------------------------------------------- the wall

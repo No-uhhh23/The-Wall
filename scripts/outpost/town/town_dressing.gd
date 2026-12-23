@@ -11,6 +11,7 @@ extends RefCounted
 ## The pieces themselves are in TownWares.
 
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 
@@ -349,7 +350,7 @@ func _last_hearth() -> void:
 		var top := mid + Vector3(cos(a) * 0.27 * sqrt(k) * 1.25, float(b.h1) - 0.2, sin(a) * 0.27 * sqrt(k))
 		var drop := own.randf_range(0.25, 0.95)
 		tm.tube([top, top - Vector3(0, drop, 0)], [0.006, 0.006], "rope", 4)
-		TownFurniture.lantern(tm, top - Vector3(0, drop, 0), ["lantern", "lantern", "lantern_rose", "lantern_blue"][own.randi() % 4], own.randf_range(0.5, 0.72))
+		TownFurniture.lantern(tm, top - Vector3(0, drop, 0), ["lantern", "lantern", "lantern", "lantern"][own.randi() % 4], own.randf_range(0.5, 0.72))
 	# the snug: two settles round a low table
 	var snug := Vector3(-4.75, y, 2.55)
 	TownFurniture.rug(tm, snug, Vector2(2.3, 2.1), "rug_green", -4.0)
@@ -451,20 +452,11 @@ func _flat_head() -> void:
 
 func _notice_board(p: Vector3, yaw: float) -> void:
 	tm.push_at(p, yaw)
-	# upright boards, each a little proud or shy of the next
-	for k in 4:
-		tm.box(Vector3(-0.41 + k * 0.275, rng.randf_range(-0.01, 0.01), 0.03 + rng.randf_range(-0.004, 0.004)), Vector3(0.262, 0.8, 0.04), "wood", Vector3(0, 0, rng.randf_range(-0.6, 0.6)), false)
-	# a frame of battens, a little sloped hood, two pegs below
-	for sy in [-1.0, 1.0]:
-		tm.box(Vector3(0, sy * 0.42, 0.06), Vector3(1.24, 0.07, 0.07), "wood_dark", Vector3(0, 0, rng.randf_range(-1.0, 1.0)), false)
-		tm.box(Vector3(sy * 0.6, 0, 0.06), Vector3(0.07, 0.9, 0.07), "wood_dark", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.5, 0.1), Vector3(1.34, 0.04, 0.2), "wood_dark", Vector3(-18, 0, 0), false)
-	for sx in [-1.0, 1.0]:
-		tm.cyl(Vector3(sx * 0.3, -0.5, 0.06), 0.022, 0.08, "wood_dark", 6)
+	Pieces.J.stamp(tm, "notice_board", Transform3D.IDENTITY, 0, Pieces.notice_board)
 	tm.pop()
 	for k in 4:
 		var off := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.32 + (k % 2) * 0.62 + rng.randf_range(-0.06, 0.06), 0.15 - (k / 2) * 0.34, 0.04)
-		W.wall_sheet(tm, p + off, yaw + rng.randf_range(-4, 4), Vector2(0.32, 0.26), "parchment", true, rng)
+		W.wall_sheet(tm, p + off + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, 0.032), yaw + rng.randf_range(-4, 4), Vector2(0.32, 0.26), "parchment", true, rng)
 
 
 ## The one room above a home with stairs: somebody sleeps, reads and mends here.
