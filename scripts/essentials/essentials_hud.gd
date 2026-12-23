@@ -194,6 +194,23 @@ static func bearing(from: Vector3, to: Vector3) -> float:
 	return fposmod(rad_to_deg(atan2(d.x, -d.z)), 360.0)
 
 
+var _door: Node3D
+var _door_scene: Node
+var _door_msec := -100000
+
+
+## The Stash House door, searched for once per scene (a search of the whole scene took
+## several ms every half second, beyond the Wall where there is no such door), then
+## again only every 10 s while missing.
+func _stash_door(scene: Node) -> Node3D:
+	if scene == _door_scene and (is_instance_valid(_door) or Time.get_ticks_msec() - _door_msec < 10000):
+		return _door if is_instance_valid(_door) and _door.is_inside_tree() else null
+	_door_scene = scene
+	_door_msec = Time.get_ticks_msec()
+	_door = scene.find_child("StashHouse_Door", true, false) as Node3D
+	return _door
+
+
 func _scan() -> void:
 	_markers.clear()
 	var scene := get_tree().current_scene
@@ -214,7 +231,7 @@ func _scan() -> void:
 		var sw = story.get("_waypoint")
 		if sw is Node3D and is_instance_valid(sw) and sw.visible and sw.has_meta("target"):
 			_markers.append({"kind": "quest", "pos": sw.get_meta("target"), "label": String(sw.get_meta("label", ""))})
-	var stash_door := scene.find_child("StashHouse_Door", true, false) as Node3D
+	var stash_door := _stash_door(scene)
 	if stash_door:
 		_markers.append({"kind": "stash", "pos": stash_door.global_position, "label": "Stash"})
 	# Anything else that wants a marker (your land: scripts/housing/).

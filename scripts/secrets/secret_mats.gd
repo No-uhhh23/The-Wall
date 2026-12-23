@@ -97,6 +97,63 @@ static func _underground(clean: ShaderMaterial) -> ShaderMaterial:
 
 ## Turns a TownMesh into one MeshInstance3D (+ one StaticBody3D for its
 ## shapes) under `parent`, resolving keys here first.
+## commit() with the arrays packed on a worker and the shapes added a few a frame.
+## Await it, and look whether `parent` is still there afterwards.
+static func commit_beside(tm: TownMesh, parent: Node, node_name: String) -> void:
+	if not tm._surfaces.is_empty():
+		var mats := {}
+		for key: String in tm._surfaces:
+			mats[key] = get_mat(key)
+		if TownMesh._shade == null:
+			TownMesh._shade = StandardMaterial3D.new()
+		var mi := MeshInstance3D.new()
+		mi.name = node_name
+		await Pace.on_worker(func() -> void:
+			var am := ArrayMesh.new()
+			for key: String in tm._surfaces:
+				var s: Dictionary = tm._surfaces[key]
+				var arr := []
+				arr.resize(Mesh.ARRAY_MAX)
+				arr[Mesh.ARRAY_VERTEX] = s.v
+				arr[Mesh.ARRAY_NORMAL] = s.n
+				arr[Mesh.ARRAY_TEX_UV] = s.uv
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				am.surface_set_material(am.get_surface_count() - 1, mats[key])
+				am.surface_set_name(am.get_surface_count() - 1, key)
+			mi.mesh = am
+			if tm.one_shadow:
+				TownMesh.cast_as_one(mi, tm._surfaces), "secret: stone surfaces")
+		if not is_instance_valid(parent):
+			mi.free()
+			return
+		parent.add_child(mi)
+		tm._surfaces.clear()
+		await Pace.rest("secret: stone placed")
+		if not is_instance_valid(parent):
+			return
+	if not tm._shapes.is_empty():
+		var body := StaticBody3D.new()
+		body.name = node_name + "Body"
+		parent.add_child(body)
+		var n := 0
+		for sh in tm._shapes:
+			var cs := CollisionShape3D.new()
+			cs.shape = sh[0]
+			cs.transform = sh[1]
+			TownMesh.Underfoot.tag(cs, sh[2])
+			body.add_child(cs)
+			n += 1
+			if n % 8 == 0:
+				await Pace.rest("secret: stone shapes")
+				if not is_instance_valid(parent):
+					return
+		tm._shapes.clear()
+	tm.commit_rugs(parent)
+
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
 	var mi: MeshInstance3D = null
 	if not tm._surfaces.is_empty():
