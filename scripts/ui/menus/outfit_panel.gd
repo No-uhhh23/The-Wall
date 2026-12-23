@@ -8,8 +8,9 @@ const ForgePanel := preload("res://scripts/ui/menus/forge_panel.gd")
 
 
 ## Everything under the heading. on_buy: what the button does; leave it out where
-## nothing can be bought, and the page says where to go instead.
-static func fill(box: VBoxContainer, kind: String, index: int, on_buy := Callable()) -> void:
+## nothing can be bought, and the page says where to go instead. The button goes
+## into foot, which the caller keeps in sight while the page scrolls.
+static func fill(box: VBoxContainer, kind: String, index: int, on_buy := Callable(), foot: VBoxContainer = null) -> void:
 	var step: Dictionary = Outfitting.STEPS[kind][index]
 	var owned := Outfitting.level(kind)
 	box.add_child(ForgePanel._coloured(Outfitting.gives(kind, index), "", UiTheme.C.good.lerp(UiTheme.C.ivory, 0.25)))
@@ -35,10 +36,10 @@ static func fill(box: VBoxContainer, kind: String, index: int, on_buy := Callabl
 		var why := Outfitting.blocker(kind)
 		b.disabled = why != ""
 		b.pressed.connect(on_buy)
-		box.add_child(UiTheme.spacer(4))
-		box.add_child(b)
+		foot = foot if foot else box
+		foot.add_child(b)
 		if why != "":
-			box.add_child(ForgePanel._coloured(why, "Caption", UiTheme.C.bad))
+			foot.add_child(ForgePanel._coloured(why, "Caption", UiTheme.C.bad))
 		return
 	var price := UiTheme.hbox(8)
 	var nm := UiTheme.label("Price", "Caption")

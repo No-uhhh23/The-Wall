@@ -39,6 +39,7 @@ var _gold_box: HBoxContainer
 var _wares: VBoxContainer
 var _pack: VBoxContainer
 var _detail: VBoxContainer
+var _detail_foot: VBoxContainer      # stays in sight under the detail, however long that is
 var _note: Label
 var _pack_caption: Label
 var _group := ButtonGroup.new()
@@ -542,6 +543,7 @@ func _focus_first() -> void:
 
 func _show_detail() -> void:
 	_clear(_detail)
+	_clear(_detail_foot)
 	if _sel.is_empty():
 		_detail.add_child(UiTheme.spacer(80))
 		var hint := UiTheme.label("Pick something from either side to see it up close.", "Italic", true)
@@ -575,7 +577,7 @@ func _show_detail() -> void:
 	_detail.add_child(head)
 	_detail.add_child(UiTheme.divider())
 	if _sel.side == "outfit":
-		OutfitPanel.fill(_detail, shop.outfits, _sel.index, func(): _act(false))
+		OutfitPanel.fill(_detail, shop.outfits, _sel.index, func(): _act(false), _detail_foot)
 		return
 	if _sel.side == "forge":
 		ForgePanel.fill(_detail, _sel.id, func(): _act(false))
@@ -817,7 +819,12 @@ func _build() -> void:
 	mid.custom_minimum_size.x = 380
 	var mid_scroll := ScrollContainer.new()
 	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	mid.add_child(mid_scroll)
+	mid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var mid_col := UiTheme.vbox(8)
+	mid.add_child(mid_col)
+	mid_col.add_child(mid_scroll)
+	_detail_foot = UiTheme.vbox(6)
+	mid_col.add_child(_detail_foot)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var clear_of_bar := MarginContainer.new()

@@ -1,12 +1,13 @@
 class_name WeaponStrip
 extends Control
 ## The weapons you can switch to, in a row over your health bar: the one in
-## hand is large and gold-edged, the others small and dim, each with its number.
-## Hidden while there is only one weapon slot. WeaponSwap adds it to CombatHud.
+## hand is large and gold-edged, the others smaller, each with its number.
+## Empty slots are left out, and the row is hidden with fewer than two weapons.
+## WeaponSwap adds it to CombatHud.
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
-const BIG := 46.0
-const SMALL := 34.0
+const BIG := 50.0
+const SMALL := 40.0
 const GAP := 7.0
 
 var _glyphs: Array[ItemGlyph] = []
@@ -27,7 +28,10 @@ func _init() -> void:
 
 func refresh() -> void:
 	var n := PlayerData.weapon_sets.size()
-	visible = n > 1
+	var filled := 0
+	for i in n:
+		filled += int(not PlayerData.hands_of(i).is_empty())
+	visible = filled > 1
 	if not visible:
 		return
 	while _glyphs.size() < n:
@@ -36,8 +40,8 @@ func refresh() -> void:
 		_glyphs.append(g)
 		_sizes.append(SMALL)
 	for i in _glyphs.size():
-		_glyphs[i].visible = i < n
-		if i < n:
+		_glyphs[i].visible = i < n and not PlayerData.hands_of(i).is_empty()
+		if _glyphs[i].visible:
 			var hands := PlayerData.hands_of(i)
 			var id: String = str(hands.get("main_hand", hands.get("off_hand", "")))
 			_glyphs[i].item = PlayerData.item(StringName(id)) if id != "" else {}
@@ -61,10 +65,12 @@ func point_at(index: int) -> void:
 func _lay_out() -> void:
 	var x := 0.0
 	for i in _glyphs.size():
+		if not _glyphs[i].visible:
+			continue
 		var s := _sizes[i]
-		_glyphs[i].position = Vector2(x + s * 0.12, BIG - s + s * 0.12)
-		_glyphs[i].size = Vector2.ONE * s * 0.76
-		_glyphs[i].modulate = Color(1, 1, 1, lerpf(0.55, 1.0, (s - SMALL) / (BIG - SMALL)))
+		_glyphs[i].position = Vector2(x + s * 0.07, BIG - s + s * 0.07)
+		_glyphs[i].size = Vector2.ONE * s * 0.86
+		_glyphs[i].modulate = Color(1.7, 1.7, 1.7)      # the pictures are dark steel and wood
 		x += s + GAP
 	queue_redraw()
 
@@ -78,8 +84,8 @@ func _draw() -> void:
 		var s := _sizes[i]
 		var k := (s - SMALL) / (BIG - SMALL)
 		var r := Rect2(x, BIG - s, s, s)
-		draw_style_box(UiTheme.box(Color(0.03, 0.025, 0.05, lerpf(0.42, 0.66, k)), UiTheme.C.gold.lerp(Color(1, 1, 1, 0.14), 1.0 - k), 1, 3), r)
+		draw_style_box(UiTheme.box(Color(0.13, 0.12, 0.17, 0.9), UiTheme.C.gold.lerp(Color(UiTheme.C.gold, 0.35), 1.0 - k), 1, 3), r)
 		var at := r.position + Vector2(4, 11)
 		draw_string_outline(f, at, Outfitting.NUMERALS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0, 0, 0, 0.8))
-		draw_string(f, at, Outfitting.NUMERALS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.C.gold_bright if k > 0.5 else UiTheme.C.dim)
+		draw_string(f, at, Outfitting.NUMERALS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.C.gold_bright if k > 0.5 else UiTheme.C.ivory)
 		x += s + GAP
