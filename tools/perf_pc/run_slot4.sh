@@ -8,6 +8,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="$(cygpath -u "$TEMP")/wall-perf"; R="$W/results/slot4"; mkdir -p "$R"
 T0=$SECONDS; stamp() { echo "#### $1 ($((SECONDS - T0)) s)"; }
 quiet() {  # waits up to 5 min while another Godot (not started by this script) runs
+	local n i
 	for i in $(seq 1 30); do
 		n=$(tasklist //FI "IMAGENAME eq Godot*" 2>/dev/null | grep -ci godot)
 		[ "$n" = 0 ] && return 0
