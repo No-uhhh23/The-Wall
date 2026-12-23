@@ -296,7 +296,7 @@ class Song(Track):
     """A Track written in note names, whose stems belong to layers of heat."""
     def __init__(t, bpm, bpb, nbars, tonic, mode, seed, **k):
         super().__init__(bpm, bpb, nbars, tonic, mode, seed, **k)
-        t.arc = None
+        t.arc, t.lines, t.later = None, [], []
 
     def stem(t, name, inst, lvl=0, rev=.25, dly=0., lo=40, hi=17000, pan=0., hum=.007, heat=1, fx=None, arc=None):
         s = super().stem(name, inst, lvl, rev, dly, lo, hi, pan, hum)
@@ -324,7 +324,19 @@ class Song(Track):
 
     def tune(t, s, beat, text, tr=0, vel=.8, **k):
         """Plays a line written in note names; tr = semitones up. Returns the beat it ends on."""
-        return s.mel(beat, t.degrees(text), 0, vel, tr=tr, **k)
+        text, b = t.degrees(text), beat
+        for st, acc, d, _ in synth.parse(text):
+            if st is not None and d >= .75: t.lines.append((b, b + d, t.deg(st[0], st[1]) + acc + tr))
+            b += d
+        return s.mel(beat, text, 0, vel, tr=tr, **k)
+
+    def finish(t):
+        """Held chords go in last: a chord note that would sit a semitone from the tune stays out."""
+        for s, beat, m, d, vel in t.later:
+            rub = sum(max(0, min(b, beat + d) - max(a, beat)) for a, b, q in t.lines if (q - m) % 12 in (1, 11))
+            if rub < .7: s.at(beat, m, d, vel)
+        t.later = []
+        return t
 
     def layers(t):
         """Mixes each heat apart (one room, one balance), softest first."""

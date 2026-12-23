@@ -41,6 +41,7 @@ func _ready() -> void:
 	player = beyond.player
 	gen = beyond.gen
 	hud = Hud.new()
+	hud.scene = beyond
 	add_child(hud)
 	add_child(hud.marker)
 	dialogue = DialogueBox.new()
