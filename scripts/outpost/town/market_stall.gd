@@ -546,6 +546,8 @@ class Sheet:
 					srf.c.append(Color(c.r, c.g, c.b, clampf(float(grid[a][b][2]) / 0.3, 0.0, 1.0)))
 
 
+## Added to a weave: the cloth lies on a table, the wind leaves it there (market_cloth.gdshader).
+const LAID := 8
 ## Where the cloth lies on the counter: clear of the boards, which come up to 1.083.
 const CLOTH_Y := 1.093
 
@@ -582,7 +584,7 @@ static func runner(tm: TownMesh, half: float, dye: Color, style: int, x := 0.0, 
 		for q: Array in col:
 			q.append(minf(side, minf(q[1], run - q[1])))
 		grid.append(col)
-	Sheet.sew(tm, grid, rnd * 7.0, dye, style, half * 2.0)
+	Sheet.sew(tm, grid, rnd * 7.0, dye, style + LAID, half * 2.0)
 
 
 ## Cloth hung along the side rail, gathered to the front post with a rope.

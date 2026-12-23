@@ -376,6 +376,7 @@ static func painted_head(t: TownMesh, w: float, y0: float, tall: float, z: float
 const RUNNER_LIFT := 0.008
 
 ## A woven runner down the middle of a table, its fringe over both ends.
+## (weave + 8: laid on a table, see market_cloth.gdshader)
 static func runner(t: TownMesh, hx: float, y: float, wide: float, stuff: String, weave: int) -> void:
 	var drop := 0.21
 	var l := hx + drop
@@ -384,7 +385,7 @@ static func runner(t: TownMesh, hx: float, y: float, wide: float, stuff: String,
 	var fall := 3
 	var flat := ceili(2.0 * bend * fall / (l - bend))
 	var n := flat + 2 * fall
-	J.cloth(t, n, 5, stuff, weave, Vector2(l * 2.0, wide), func(u: float, v: float) -> Vector3:
+	J.cloth(t, n, 5, stuff, weave + 8, Vector2(l * 2.0, wide), func(u: float, v: float) -> Vector3:
 		var k := (u - 0.5) * n
 		var out := absf(k) - flat * 0.5
 		var s := k / (flat * 0.5) * bend if out <= 0.001 else signf(k) * (bend + out / fall * (l - bend))

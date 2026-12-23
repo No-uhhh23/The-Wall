@@ -5,6 +5,7 @@ extends SceneTree
 
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const CELL := 0.02
+const SWAY := 0.027       # how far market_cloth.gdshader moves a free edge (flutter * 1.5)
 const LEAST := 0.004      # metres of air between the wood and the cloth over it
 
 
@@ -26,6 +27,7 @@ func _initialize() -> void:
 			var w: float = TownProps.MarketStall.PLANS[kind].w
 			var c: Array = TownWares.COUNTER_CLOTHS[kind]
 			TownProps.MarketStall.runner(over, w * 0.5 * float(c[2]), c[0], c[1], w * 0.5 * float(c[3]), w)
+			_blow(over)
 			for front: bool in [false, true]:
 				# the top seen from above, the hanging end seen from the street
 				var box := AABB(Vector3(-3, 0.7, 1.40), Vector3(6, 0.36, 0.2)) if front else AABB(Vector3(-3, 1.0, 0.45), Vector3(6, 0.12, 0.98))
@@ -44,6 +46,7 @@ func _initialize() -> void:
 			TownFurniture._draw_table(tm, size, style)
 			var over := TownMesh.new()
 			TownFurniture.Pieces.runner(over, size.x * 0.5, 0.8, 0.34, "cloth_red", 1)
+			_blow(over)
 			var box := AABB(Vector3(-3, 0.75, -1), Vector3(6, 0.1, 2))
 			var wood := _heights(tm, tm._surfaces.keys(), box, false, true)
 			var cloth := _heights(over, ["canvas"], box, false, false)
@@ -56,6 +59,18 @@ func _initialize() -> void:
 			print("%s table %s/%d least gap %.1f mm" % ["ok  " if ok else "FAIL", size, style, least * 1000.0])
 	print("STALL CLOTH %s" % ("ok" if bad == 0 else "%d FAILED" % bad))
 	quit(int(bad > 0))
+
+
+## Moves the cloth as far toward the wood as the wind in its shader can.
+func _blow(tm: TownMesh) -> void:
+	var srf: Dictionary = tm._surfaces.canvas
+	for i in srf.v.size():
+		var n: Vector3 = srf.n[i]
+		if n.y < 0.0 or (n.y < 0.3 and n.z < 0.0):
+			n = -n
+		assert(srf.uv[i].y >= 512.0)      # marked as laid on a table
+		var loose := pow(1.0 - (srf.c[i] as Color).a, 2.0) * (1.0 - smoothstep(0.05, 0.2, absf(n.y)))
+		srf.v[i] -= n * SWAY * loose
 
 
 ## The highest (or lowest) point of the triangles inside box over each cell of the ground,

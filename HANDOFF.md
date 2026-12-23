@@ -4133,4 +4133,6 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - `MarketStall.plank()` takes `max_bow`; counter tops use 1 mm. The cloth lies at `MarketStall.CLOTH_Y`. Goods are written at the height
   of the bare boards; `TownWares._zoom()` and `on_cloth()` raise what stands on the cloth. New goods on a counter: go through one of them.
 - Runners on tables indoors (`RoomPieces.runner`) had the same fault, and cut through the ends of the boards: they now fold just past them.
+- The wind in `market_cloth.gdshader` pushed free edges up to 2.7 cm along their normal, so into the table. Cloth laid on something has
+  weave + 8 (`MarketStall.LAID`): only the part hanging straight down stirs. Any other cloth lying level is left still too.
 - Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.
