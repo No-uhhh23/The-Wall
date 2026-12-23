@@ -389,7 +389,7 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		brook(m)
-	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map"]:
+	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill"]:
 		var gm := ShaderMaterial.new()
 		gm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = gm

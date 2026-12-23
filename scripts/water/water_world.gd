@@ -249,8 +249,8 @@ func _variant(kind: String) -> ShaderMaterial:
 	if kind == "spring":
 		m.set_shader_parameter("shallow_color", Color(0.3, 0.85, 0.78))
 		m.set_shader_parameter("deep_color", Color(0.05, 0.4, 0.42))
-		m.set_shader_parameter("glow_color", Color(0.35, 0.95, 0.85))
-		m.set_shader_parameter("glow_energy", 1.1)
+		m.set_shader_parameter("glow_color", Color(0.12, 0.62, 0.62))
+		m.set_shader_parameter("glow_energy", 0.55)
 	_mats.append(m)
 	return m
 
