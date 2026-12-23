@@ -186,6 +186,23 @@ func equip(w: WeaponData) -> void:
 	weapon_changed.emit(weapon)
 
 
+## Another weapon has come into the hand (weapon slots, drawing for a fight):
+## whatever was under way is dropped, and the arm pulls it from the hip, or from
+## over the shoulder when it takes two hands, into the guard.
+func on_weapon_swap() -> void:
+	if weapon == null or weapon.kind == "fists" or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
+		return
+	draw_amount = 0.0
+	_combo = 0
+	if state != State.IDLE:
+		_set_state(State.IDLE)
+	_pulling_until = Combat.now_msec() + 130
+	_set_pose(CombatMoves.pose("pull_back" if weapon.two_handed or weapon.kind == "bow" else "pull_hip"), 34.0)
+
+
+var _pulling_until := 0
+
+
 func unequip_offhand() -> void:
 	offhand = null
 	_clear_mount("left")
@@ -273,14 +290,15 @@ func is_busy() -> bool:
 
 ## True during the windup of an attack: what NPCs watch to decide to block.
 func is_winding_up() -> bool:
-	return (state == State.ATTACK or state == State.CAST) and _phase == 0
+	return (state == State.ATTACK or state == State.CAST) and (_phase == 0 or (_phase == 1 and not _landed))
 
 
 ## Seconds until the current windup strikes (INF when not winding up).
 func time_to_strike() -> float:
 	if not is_winding_up() or _move.is_empty():
 		return INF
-	return maxf(float(_move.windup) - _t, 0.0) / _speed()
+	var land := float(_move.get("contact", 0.0))
+	return maxf((float(_move.windup) + land if _phase == 0 else land) - _t, 0.0) / _speed()
 
 
 func in_combat() -> bool:
@@ -472,8 +490,15 @@ func _begin_move(move: Dictionary, s: int) -> void:
 	_phase = 0
 	_t = 0.0
 	_face_target_now()
+	_landed = false
 	_set_state(s)
-	_set_pose(CombatMoves.pose(move.wind, move.legs), 22.0)
+	if move.has("swing"):
+		_pose_target = {"_name": "swing"}
+		var d := _driver()
+		if d:
+			d.swing(move.swing, float(move.windup) / _speed(), float(move.cut) / _speed())
+	else:
+		_set_pose(CombatMoves.pose(move.wind, move.legs), 22.0)
 
 
 func _speed() -> float:
@@ -498,9 +523,15 @@ func _tick_move(delta: float) -> void:
 			if _t >= m.windup:
 				_phase = 1
 				_t = 0.0
-				_set_pose(CombatMoves.pose(m.strike, m.legs), 40.0)
+				if not m.has("swing"):
+					_set_pose(CombatMoves.pose(m.strike, m.legs), 40.0)
 				_on_strike(m)
 		1:
+			# A blow lands when the blade gets there, not when the arm sets off.
+			if not _landed and _t >= float(m.get("contact", 0.0)):
+				_land_blow(m)
+				if _move != m or state not in [State.ATTACK, State.CAST]:
+					return      # parried: thrown off balance
 			if _t >= m.active:
 				_phase = 2
 				_t = 0.0
@@ -559,6 +590,19 @@ func _on_strike(m: Dictionary) -> void:
 		_slash_fx(m, reach)
 	CombatSounds.play("swing_heavy" if m.heavy or weapon.weight > 5.0 else "swing_light",
 			tip_position(), {"weight": weapon.weight})
+	if float(m.get("contact", 0.0)) <= 0.0:
+		_land_blow(m)
+
+
+var _landed := false
+
+
+## The blade reaches what is in front of it.
+func _land_blow(m: Dictionary) -> void:
+	_landed = true
+	if state == State.CAST:
+		return
+	var reach: float = weapon.reach + float(m.reach)
 	var base := weapon.damage * float(m.mult)
 	var hit_set := {}
 	for n in get_tree().get_nodes_in_group("damageable"):
@@ -640,6 +684,8 @@ func _start_trail(m: Dictionary) -> bool:
 	var t := WeaponTrail.ensure(_weapon_model())
 	if t:
 		t.start(CombatFX.ink_color(weapon.damage_type), bool(m.heavy))
+		if CombatMoves.Swings.LINES.has(m.get("swing", "")):
+			t.width_scale = 0.3      # a thrust leaves a thin streak
 	return t != null
 
 
@@ -1084,11 +1130,13 @@ func _process(_delta: float) -> void:
 	# Idle: guard pose while fighting, nothing while exploring (soft BotW body).
 	var want_w := 1.0
 	if state == State.IDLE:
-		if in_combat() and weapon:
+		if Combat.now_msec() < _pulling_until:
+			pass
+		elif in_combat() and weapon:
 			if _pose_target.is_empty() or _pose_target.get("_guard", "") != weapon.kind:
 				var g := CombatMoves.pose(CombatMoves.guard_pose(weapon))
 				g["_guard"] = weapon.kind
-				_set_pose(g, 8.0)
+				_set_pose(g, 14.0 if Combat.now_msec() < _pulling_until + 400 else 8.0)
 			var spd := Vector2(body.velocity.x, body.velocity.z).length()
 			want_w = clampf(1.0 - spd / 12.0, 0.55, 0.9)
 		else:

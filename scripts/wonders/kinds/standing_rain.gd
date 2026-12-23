@@ -32,6 +32,8 @@ func build() -> void:
 	mm.mesh = bead
 	mm.instance_count = COUNT
 	for i in COUNT:
+		if i % 64 == 0:
+			await breathe()
 		var a := rng.randf() * TAU
 		var r := RADIUS * sqrt(rng.randf()) * (1.0 + 0.10 * sin(a * 3.0))
 		var x := cos(a) * r
@@ -50,6 +52,7 @@ func build() -> void:
 	await breathe()
 	# Where the first of it landed: little crowns of water, standing.
 	for i in 90:
+		await breathe()
 		var a := rng.randf() * TAU
 		var r := RADIUS * sqrt(rng.randf()) * 0.95
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
@@ -62,7 +65,8 @@ func build() -> void:
 	commit("Crowns", null, 45.0, false).material_override = look("rain_crown", "wonder_rain_crown")
 	await breathe()
 	_cloud()
-	boulders([[1.5, 0.9, 0.45], [-9.4, 4.0, 0.9], [8.2, -6.6, 0.7]])
+	await breathe()
+	await boulders([[1.5, 0.9, 0.45], [-9.4, 4.0, 0.9], [8.2, -6.6, 0.7]])
 	_cup = Node3D.new()
 	add_child(_cup)
 	# Somebody brought a stool out, and the cup, and went in again.

@@ -367,9 +367,10 @@ static func _carry_basis(type: String, fwd: Vector3, ready := 0.0) -> Basis:
 			return _point(Vector3.UP + fwd * lerpf(0.1, 0.28, ready), fwd)
 		"wand":
 			return _point(fwd * 0.9 + Vector3.UP * lerpf(-0.35, 0.7, ready), Vector3.DOWN + fwd * 0.3)
-		"bow":      # held level at the side; on guard the limbs come up
-			var along := (fwd + Vector3.UP * lerpf(0.12, 1.6, ready)).normalized()
-			var shot := (fwd * ready + Vector3.DOWN * (1.0 - ready)).normalized()
+		"bow":      # slanting past the leg, the lower limb out to the side, clear of skirt and cloak; on guard it comes up
+			var right := fwd.cross(Vector3.UP)
+			var along := (fwd + Vector3.UP * lerpf(0.95, 1.6, ready) + right * lerpf(0.42, 0.0, ready)).normalized()
+			var shot := (fwd * lerpf(0.5, 1.0, ready) + (Vector3.DOWN * 0.4 - right * 0.75) * (1.0 - ready)).normalized()
 			shot = (shot - along * shot.dot(along)).normalized()
 			return Basis(along.cross(-shot).normalized(), along, -shot)
 		"crossbow":
@@ -421,9 +422,14 @@ func _set_drawn(value: bool) -> void:
 	for slot in ["main_hand", "off_hand"]:
 		if _weapon_nodes.has(slot):
 			_place_weapon(slot)
+	if not _ready_ids.is_empty():
+		_hang_ready()
 	if not _weapon_nodes.is_empty() and get_parent() is Node3D and is_inside_tree():
 		CombatSounds.play("draw" if _drawn else "sheathe", (get_parent() as Node3D).global_position + Vector3(0, 1.0, 0),
 				{"weapon_type": get_item("main_hand").get("weapon_type", "")})
+		var c := get_parent().get_node_or_null("Combatant")
+		if _drawn and c:
+			c.on_weapon_swap()
 	drawn_changed.emit(_drawn)
 
 
@@ -481,6 +487,12 @@ func _rebuild_all() -> void:
 		_free_visual(slot)
 		_build(slot)
 	_update_cloak()
+	for place: String in _stowed:      # they hung on the old body
+		for n: Variant in _stowed[place].nodes:
+			if is_instance_valid(n):
+				(n as Node).queue_free()
+	_stowed.clear()
+	_hang_ready()
 
 
 func _clear(slot: String) -> void:
@@ -529,6 +541,8 @@ func _after_change(slot: String) -> void:
 		for w: String in _weapon_nodes:
 			_place_weapon(w)
 	_update_cloak()
+	if not _ready_ids.is_empty():
+		_hang_ready()
 	_notify_combat(slot)
 	equipment_changed.emit(slot, _items.get(slot, ""))
 
@@ -550,7 +564,7 @@ const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0
 const STOCK_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0.695, -0.719), Vector3(0, 0.719, 0.695))
 ## How a haft lies across a closed fist, in the hand's frame: out at the thumb
 ## and a little toward the fingertips, from the heel of the hand to the forefinger.
-const HAFT := Vector3(0.0, -0.2588, -0.9659)
+const HAFT := Vector3(0.0, -0.4695, -0.8829)
 ## Blades made to thrust lie more along the arm.
 const HAFT_POINT := Vector3(0.0, -0.6, -0.8)
 const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
@@ -609,41 +623,11 @@ func _place_weapon(slot: String) -> void:
 				bone_name = "hand_" + s
 				xf = Transform3D(_aim(HAFT_POINT if type in ["dagger", "rapier"] else HAFT, Vector3(0, -1, 0)), HandGrip.seat(s, thick.x, knuckle))
 	else:
-		var back := 0.19
-		# Without a cloak in between, a slung weapon lies close to the back, its
-		# head end a little out over the coat's flare.
-		var bare := _items.has("chest")
-		var slung := _aim(Vector3(-0.55, -0.83, 0.1 if bare else 0.0), Vector3(0.83, -0.55, 0.0))
-		match type:
-			"shield":
-				bone_name = "back"
-				xf = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.04, back + 0.05))
-			"dagger", "shortsword", "longsword", "saber", "rapier", "falchion":
-				bone_name = "hip"
-				xf = hip_carry(slot == "off_hand", _look.full_skirt())
-				if is_instance_valid(_scabbards.get(slot)):
-					_scabbards[slot].transform = xf
-			"axe", "hammer", "mace":
-				# Slung flat across the back, haft over the right shoulder: on the
-				# hip the head swung through the leg.
-				bone_name = "back"
-				xf = Transform3D(slung, Vector3(0.17, 0.3, back + (-0.055 if bare else 0.0)))
-			"wand":
-				bone_name = "hip"
-				xf = Transform3D(_aim(Vector3(-0.1, -0.95, 0.2), Vector3(0, 0, -1)), Vector3(0.225, 0.02, 0.03))
-			"greatsword", "greatblade", "greataxe", "maul":
-				bone_name = "back"
-				xf = Transform3D(slung, Vector3(0.16, 0.32, back + (-0.03 if bare else 0.03)))
-			"crossbow":
-				bone_name = "back"
-				# Flat on the back: stock up by the shoulder, prod down at the waist.
-				xf = Transform3D(Basis(Vector3.BACK, 0.35) * Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.02, 0.0, back + 0.07))
-			"bow":
-				bone_name = "back"
-				xf = Transform3D(_aim(Vector3(0.6, 0.8, 0.0), Vector3(0, 0, 1)), Vector3(0, 0.05, back + 0.02))
-			_:  # spears, halberds, staves
-				bone_name = "back"
-				xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back + (0.0 if bare else 0.03)))
+		var rest := _rest_place(it, slot == "off_hand")
+		bone_name = rest[0]
+		xf = rest[1]
+		if is_instance_valid(_scabbards.get(slot)):
+			_scabbards[slot].transform = xf
 	var bone := _look.get_slot(bone_name)
 	if bone == null:
 		return
@@ -653,6 +637,104 @@ func _place_weapon(slot: String) -> void:
 		bone.add_child(model)
 	model.transform = xf
 	_grip_xf[slot] = xf
+
+
+## Where a weapon hangs while it is not in hand: [bone, transform on it].
+func _rest_place(it: Dictionary, off := false) -> Array:
+	var type: String = it.get("weapon_type", "")
+	var bone_name := ""
+	var xf := Transform3D.IDENTITY
+	var back := 0.19
+	# Without a cloak in between, a slung weapon lies close to the back, its
+	# head end a little out over the coat's flare.
+	var bare := _items.has("chest")
+	var slung := _aim(Vector3(-0.55, -0.83, 0.1 if bare else 0.0), Vector3(0.83, -0.55, 0.0))
+	match type:
+		"shield":
+			bone_name = "back"
+			xf = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.04, back + 0.05))
+		"dagger", "shortsword", "longsword", "saber", "rapier", "falchion":
+			bone_name = "hip"
+			xf = hip_carry(off, _look.full_skirt())
+		"axe", "hammer", "mace":
+			# Slung flat across the back, haft over the right shoulder: on the
+			# hip the head swung through the leg.
+			bone_name = "back"
+			xf = Transform3D(slung, Vector3(0.17, 0.3, back + (-0.055 if bare else 0.0)))
+		"wand":
+			bone_name = "hip"
+			xf = Transform3D(_aim(Vector3(-0.1, -0.95, 0.2), Vector3(0, 0, -1)), Vector3(0.225, 0.02, 0.03))
+		"greatsword", "greatblade", "greataxe", "maul":
+			bone_name = "back"
+			xf = Transform3D(slung, Vector3(0.16, 0.32, back + (-0.03 if bare else 0.03)))
+		"crossbow":
+			bone_name = "back"
+			# Flat on the back: stock up by the shoulder, prod down at the waist.
+			xf = Transform3D(Basis(Vector3.BACK, 0.35) * Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.02, 0.0, back + 0.07))
+		"bow":
+			bone_name = "back"
+			xf = Transform3D(_aim(Vector3(0.6, 0.8, 0.0), Vector3(0, 0, 1)), Vector3(0, 0.05, back + 0.02))
+		_:  # spears, halberds, staves
+			bone_name = "back"
+			xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back + (0.0 if bare else 0.03)))
+	return [bone_name, xf]
+
+
+# --- weapons kept ready ------------------------------------------------------------------
+
+var _ready_ids: Array = []        # what waits in the other weapon slots, next one first
+var _stowed: Dictionary = {}      # "back" / "hip" -> {"id", "nodes"}
+
+
+## Hangs the weapons of the other weapon slots (PlayerData.weapon_sets) where
+## there is room for them: one on the back, one on the hip, and none where the
+## weapon or shield in use hangs itself.
+func set_ready_weapons(ids: Array) -> void:
+	_ready_ids = ids.duplicate()
+	_hang_ready()
+
+
+func _hang_ready() -> void:
+	var want := {}
+	if _look and is_instance_valid(_look):
+		var taken := {}
+		for slot: String in ["main_hand", "off_hand"]:
+			var it := get_item(slot)
+			if it.is_empty():
+				continue
+			var place: String = _rest_place(it, slot == "off_hand")[0]
+			# In the hand it leaves the back free; a blade's scabbard stays on the hip.
+			if not _drawn or (place == "hip" and slot == "main_hand"):
+				taken[place] = true
+		for id: String in _ready_ids:
+			var it := ItemCatalog.get_item(id)
+			if it.is_empty():
+				continue
+			var rest := _rest_place(it)
+			if rest[0] != "" and not taken.has(rest[0]):
+				taken[rest[0]] = true
+				want[rest[0]] = [id, rest[1]]
+	for place: String in _stowed.keys():
+		if not want.has(place) or want[place][0] != _stowed[place].id or not is_instance_valid(_stowed[place].nodes[0]):
+			for n: Variant in _stowed[place].nodes:
+				if is_instance_valid(n):
+					(n as Node).queue_free()
+			_stowed.erase(place)
+	for place: String in want:
+		if not _stowed.has(place):
+			var bone := _look.get_slot(place)
+			if bone == null:
+				continue
+			var it := ItemCatalog.get_item(want[place][0])
+			var nodes: Array = [WeaponBuilder.build(it)]
+			if it.get("weapon_type", "") in HIP_BLADES:
+				nodes.append(WeaponBuilder.scabbard(it))
+			for n: Node3D in nodes:
+				n.name = "Ready_%s_%d" % [place, nodes.find(n)]
+				bone.add_child(n)
+			_stowed[place] = {"id": want[place][0], "nodes": nodes}
+		for n: Node3D in _stowed[place].nodes:
+			n.transform = want[place][1]
 
 
 ## A basis whose +Y points along y_dir. hint says where +X (the edge, or

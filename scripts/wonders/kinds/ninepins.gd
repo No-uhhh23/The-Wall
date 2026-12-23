@@ -54,7 +54,7 @@ func build() -> void:
 			if rng.randf() < 0.8:
 				rail.append([side * rng.randf_range(4.2, 5.0), -8.0 + i * 2.8, rng.randf_range(0.35, 0.8)])
 	rail.append_array([[-1.8, 11.4, 1.1], [0.4, 11.9, 1.4], [2.4, 11.2, 1.0]])
-	boulders(rail)
+	await boulders(rail)
 	chest(Vector3(4.6, g(4.6, 10.4), 10.4), 3, -0.5)
 
 

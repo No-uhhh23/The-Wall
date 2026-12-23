@@ -59,6 +59,7 @@ func build() -> void:
 		mi.transform = Transform3D(Basis(Vector3.BACK, half[3]) * Basis.from_scale(k), Vector3(half[0], -0.75, half[1]) - size.get_center() * k)
 		mi.visibility_range_end = 500.0
 		add_child(mi)
+		await breathe()
 		var s := mi.mesh.create_trimesh_shape()
 		body_of(s, mi.transform)
 	var iron := stone("staple", Color(0.105, 0.098, 0.092), Color(0.19, 0.095, 0.05), Color(0.12, 0.10, 0.08), 0.0, 0.1)
@@ -67,14 +68,14 @@ func build() -> void:
 	solid("staple", Transform3D())
 	await breathe()
 	var ground: Array = [[4.9, 3.6, 1.3], [-5.2, 2.6, 1.0], [5.6, -2.2, 0.7], [-4.2, -4.0, 0.8], [1.2, 5.6, 0.7]]
-	boulders(ground)
+	await boulders(ground)
 	await breathe()
 	# Dragged ground: broken stones thrown out along the way it pulls.
 	var far: Array = []
 	for i in 9:
 		var a := rng.randf() * TAU
 		far.append([cos(a) * rng.randf_range(6.0, 11.0), sin(a) * rng.randf_range(6.0, 11.0), rng.randf_range(0.18, 0.5)])
-	boulders(far)
+	await boulders(far)
 	# Behind the biggest stone, out of sight of the road.
 	chest(Vector3(3.4, g(3.4, 6.2), 6.2), 2, 0.6)
 	for i in 2:

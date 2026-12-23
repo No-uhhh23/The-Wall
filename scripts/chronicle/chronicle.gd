@@ -209,6 +209,9 @@ static func holdings() -> Dictionary:
 		var id = PlayerData.equipment[s]
 		if id != null and String(id) != "":
 			h[id] = int(h.get(id, 0)) + 1
+	for worn: Dictionary in PlayerData.weapon_sets:
+		for id in worn.values():
+			h[id] = int(h.get(id, 0)) + 1
 	return h
 
 

@@ -99,17 +99,19 @@ func build() -> void:
 		bones.decked = false
 		await _ship("Ribs", bones, _lie(r[0], r[1], r[2], 1.5), 0)
 	_boat(Vector3(17, 0.0, -33), 24.0)
+	await breathe()
 	_boat(Vector3(-13, 0.0, -31), -130.0)
 	await breathe()
-	_litter()
+	await _litter()
 	await breathe()
-	_tide()
+	await _tide()
+	await breathe()
 	put("Litter", 260.0)
 	await breathe()
 	_pools()
 	await breathe()
 	_bell_frame()
-	boulders([[24, -47, 1.1], [27, -44, 0.6], [-52, 22, 1.4], [-49, 25, 0.7], [55, 8, 1.2], [57, 12, 0.5], [-22, 57, 1.0]])
+	await boulders([[24, -47, 1.1], [27, -44, 0.6], [-52, 22, 1.4], [-49, 25, 0.7], [55, 8, 1.2], [57, 12, 0.5], [-22, 57, 1.0]])
 	for c: Array in [[Vector3(-14.5, 0, 14.5), 4, 0.6], [Vector3(-37, 0, -7.5), 3, 2.3], [Vector3(29, 0, 23), 3, -0.6]]:
 		var at: Vector3 = c[0]
 		at.y = g(at.x, at.z)
@@ -133,6 +135,7 @@ func _ship(what: String, h: Hull, lie: Transform3D, masts: int) -> void:
 	var steps := roundi(h.L * (h.to - h.from) / 0.95)
 	for sd: float in [-1.0, 1.0]:
 		for p in h.planks:
+			await breathe()
 			var s0 := float(p) / h.planks
 			var s1 := float(p + 1) / h.planks + 0.022
 			var i := 0
@@ -153,6 +156,7 @@ func _ship(what: String, h: Hull, lie: Transform3D, masts: int) -> void:
 		var t := lerpf(h.from, h.to, float(i) / ribs)
 		if t > 0.965 or t < 0.02:
 			continue
+		await breathe()
 		for sd: float in [-1.0, 1.0]:
 			var top := rng.randf_range(0.93, 1.05) if rng.randf() < 0.72 else rng.randf_range(0.45, 0.85)
 			var pts: Array = []
@@ -192,12 +196,14 @@ func _ship(what: String, h: Hull, lie: Transform3D, masts: int) -> void:
 		_deck(h, faces)
 		await breathe()
 	for m in masts:
+		await breathe()
 		_mast(h, 0.60 if h.from > 0.3 else 0.46)
 	if not faces.is_empty():
 		var hull_shape := ConcavePolygonShape3D.new()
 		hull_shape.backface_collision = true
 		hull_shape.set_faces(faces)
 		tm.add_shape(hull_shape, Transform3D(), "wood")
+	await breathe()
 	if h.decked:
 		_hang_lamp(lie, h)
 	tm.pop()
@@ -363,6 +369,7 @@ func _boat(at: Vector3, yaw: float) -> void:
 func _litter() -> void:
 	for spot: Array in [[Vector2(-20, 8), 7.0, 9], [Vector2(-36, -22), 6.0, 8], [Vector2(26, 26), 6.0, 7], [Vector2(8, 38), 8.0, 7], [Vector2(30, -13), 5.0, 6], [Vector2(-4, 6), 5.0, 4]]:
 		for k in int(spot[2]):
+			await breathe()
 			var a := rng.randf() * TAU
 			var r: float = sqrt(rng.randf()) * float(spot[1])
 			var x: float = spot[0].x + cos(a) * r
@@ -390,6 +397,7 @@ func _tide() -> void:
 	for l: Array in lines:
 		var long: float = l[0].distance_to(l[1]) + l[1].distance_to(l[2])
 		for i in int(long * 2.6):
+			await breathe()
 			var f := rng.randf()
 			var p: Vector2 = l[0].lerp(l[1], f).lerp(l[1].lerp(l[2], f), f) + Vector2(rng.randfn(0.0, 0.7), rng.randfn(0.0, 0.7)) + Vector2(sin(f * 19.0), cos(f * 14.0)) * 1.1
 			if rng.randf() < 0.80:
@@ -398,6 +406,7 @@ func _tide() -> void:
 				tm.blob(Vector3(p.x, g(p.x, p.y) + 0.01, p.y), Vector3(0.09, 0.05, 0.12) * rng.randf_range(0.6, 1.6), "kelp", 7, 5)
 		# half-sunk frames and boards on the way
 		for i in 4:
+			await breathe()
 			var f := (i + rng.randf_range(0.2, 0.8)) / 4.0
 			var p: Vector2 = l[0].lerp(l[1], f).lerp(l[1].lerp(l[2], f), f) + Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-2.0, 2.0))
 			var at := Vector3(p.x, g(p.x, p.y), p.y)

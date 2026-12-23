@@ -3,7 +3,6 @@ extends BeyondPlace
 ## blanket. In the crook of its arm lies what people brought so that it would
 ## go on sleeping. Walk, and it sleeps. Run, and it hears you.
 
-const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const S := 8.4
 const HEAD := Vector3(-19.0, 4.0, -4.5)
 const LAP := Vector3(-5.2, 0, -12.2)         # between the arm and the knees
@@ -36,6 +35,8 @@ func build() -> void:
 		return
 	var space: PackedVector3Array = read[0]
 	for i in 4200:
+		if i % 64 == 0:
+			await breathe()
 		var k := (rng.randi() % (space.size() / 3)) * 3
 		var a := space[k]
 		var n := (space[k + 2] - a).cross(space[k + 1] - a).normalized()
@@ -49,8 +50,10 @@ func build() -> void:
 		var r := rng.randf_range(24.0, 36.0)
 		var p := Vector3(sin(a) * r, 0, -cos(a) * r * 0.8)
 		p.y = g(p.x, p.z)
+		await breathe()
 		TownProps.mushroom(tm, p, rng.randf_range(0.3, 1.0), rng, true)
-	_offerings()
+	await _offerings()
+	await breathe()
 	put("Offerings", 200.0)
 	await breathe()
 	_breath = CPUParticles3D.new()
@@ -92,6 +95,7 @@ func build() -> void:
 ## Bowls, bells and candles, and a ring of stones nobody steps over loudly.
 func _offerings() -> void:
 	for i in 22:
+		await breathe()
 		var a := rng.randf_range(-0.9, 0.9)
 		var p := Vector3(-6.0 + sin(a) * rng.randf_range(3.0, 11.0), 0, -13.6 - cos(a) * rng.randf_range(0.5, 4.5))
 		p.y = g(p.x, p.z)

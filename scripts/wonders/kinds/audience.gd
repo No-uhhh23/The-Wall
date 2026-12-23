@@ -49,7 +49,7 @@ func build() -> void:
 	use_spot(_seat + Vector3(0, 0.5, 0), 1.7, func() -> String: return "Take your seat" if _show < 0.0 else "", func() -> void:
 		_show = 0.0
 		sound("hush", _seat, -5.0, 1.0, 30.0))
-	boulders([[-6.4, 6.0, 0.9], [6.9, 4.2, 0.7]])
+	await boulders([[-6.4, 6.0, 0.9], [6.9, 4.2, 0.7]])
 	chest(Vector3(-6.0, g(-6.0, 7.4), 7.4), 3, 0.4)
 
 

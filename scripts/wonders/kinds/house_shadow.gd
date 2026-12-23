@@ -44,7 +44,7 @@ func build() -> void:
 	use_spot(Vector3(0, g(0, -5.0) + 0.3, -5.0), 2.0, func() -> String: return "Knock on the shadow of the door" if _open < 0.0 else "", func() -> void:
 		_open = 0.0
 		sound("door_knock", Vector3(0, 0, -5.0), 0.0, 1.0, 30.0))
-	boulders([[-WIDE * 0.42, -4.0, 0.5], [WIDE * 0.40, 9.0, 0.7]])
+	await boulders([[-WIDE * 0.42, -4.0, 0.5], [WIDE * 0.40, 9.0, 0.7]])
 	chest(Vector3(6.4, g(6.4, 13.0), 13.0), 2, -0.6)        # in the shadow of the garden
 
 

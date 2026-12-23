@@ -58,7 +58,7 @@ func build() -> void:
 		_held = false
 		_t = 0.0
 		sound("swing_child", Vector3(AT.x, foot + 1.2, AT.z), -2.0, 1.0, 40.0))
-	boulders([[-3.4, 1.6, 0.7], [-3.0, 2.6, 0.4]])
+	await boulders([[-3.4, 1.6, 0.7], [-3.0, 2.6, 0.4]])
 	chest(Vector3(-2.2, g(-2.2, 2.6), 2.6), 2, 0.7)
 
 

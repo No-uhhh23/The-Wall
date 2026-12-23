@@ -19,7 +19,7 @@ func build() -> void:
 	for i in 8:
 		var a := TAU * i / 8.0 + rng.randf_range(-0.15, 0.15)
 		ring.append([cos(a) * 0.50, sin(a) * 0.50, rng.randf_range(0.12, 0.17)])
-	boulders(ring)
+	await boulders(ring)
 	await breathe()
 	for i in 6:
 		var a := TAU * i / 6.0 + 0.2
@@ -31,11 +31,13 @@ func build() -> void:
 		tm.tube([on(cos(a) * 0.78, sin(a) * 0.78, -0.08), top.lerp(on(cos(a) * 0.78, sin(a) * 0.78), 0.45) + Vector3(0.015 * i, 0, -0.02), top + Vector3(-cos(a) * 0.11, 0.16, -sin(a) * 0.11)], [0.026, 0.024, 0.017], "log", 9)
 	for k in 3:
 		tm.tube([top + Vector3(0.036, -0.02 + 0.026 * k, 0.03), top + Vector3(-0.04, 0.0 + 0.026 * k, 0.02), top + Vector3(0, 0.0 + 0.026 * k, -0.045), top + Vector3(0.036, -0.02 + 0.026 * k, 0.03)], [0.009, 0.009, 0.009, 0.009], "log", 6)
+	await breathe()
 	var log_at := on(-1.35, 0.35, 0.15)
 	sculpt("seat_log", ware("bark", BARK.merged({"grain": Vector3(15.0, 15.0, 2.0)}, true)), Transform3D(Basis(Vector3.UP, -0.32), on(-1.35, 0.35, -0.02)), null, 200.0)
 	commit("Poles", null, 140.0).material_override = ware("poles", POLE)
 	tm.tube([top, Vector3(0.0, y + 0.80, 0)], [0.006, 0.006], "log", 5)
 	commit("Chain", null, 60.0, false).material_override = ware("iron_plain", IRON.merged({"baked": 0.0}, true))
+	await breathe()
 	sculpt("kettle", ware("iron", IRON), Transform3D(Basis(Vector3.UP, 2.4), Vector3(0, y + 0.50, 0)), null, 110.0)
 	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.034, 0.0), Vector2(0.040, 0.012), Vector2(0.044, 0.05), Vector2(0.046, 0.082), Vector2(0.041, 0.084), Vector2(0.038, 0.07), Vector2(0.0, 0.066)], 18, "cloth_cream")
 	var cup := commit("Cup", null, 45.0)
