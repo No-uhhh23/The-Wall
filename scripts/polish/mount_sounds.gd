@@ -9,7 +9,6 @@ const Foley := preload("res://scripts/polish/foley.gd")
 const Gait := preload("res://scripts/mounts/mount_gait.gd")
 const LEGS := ["fl", "fr", "hl", "hr"]
 const VOICE := {"kirin": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
-const HOOVED := MountRig.HOOVED
 const HARD := ["stone", "cobble", "rock", "wood", "bridge", "metal", "ice"]
 ## Hard ground with a voice of its own under the foot. Stone has none: a shoe on
 ## stone laid under a hoof is a knock too many.
@@ -64,7 +63,7 @@ func _process(delta: float) -> void:
 	if up != _ridden:
 		_ridden = up
 		if up:
-			_say(_voice() if not rig.kind in HOOVED else "snort", "call" if not rig.kind in HOOVED else "idle", -6.0)
+			_say(_voice() if not rig.hooved else "snort", "call" if not rig.hooved else "idle", -6.0)
 	var fast := rig._gallop > 0.6 and rig._speed > 5.0
 	if fast and not _fast and randf() < 0.5:
 		_say(_voice(), "call", -5.0)
@@ -73,7 +72,7 @@ func _process(delta: float) -> void:
 	if _idle <= 0.0:
 		_idle = randf_range(12.0, 34.0)
 		if rig.fly < 0.5:
-			_say("snort" if rig.kind in HOOVED else _voice(), "idle", -10.0)
+			_say("snort" if rig.hooved else _voice(), "idle", -10.0)
 	if rig.fly > 0.5:
 		_wings(rig)
 	elif rig._speed > 0.6 and not rig.airborne:
@@ -81,7 +80,7 @@ func _process(delta: float) -> void:
 
 
 func _voice() -> String:
-	return VOICE.get(_mount.rig.kind, "beast")
+	return _mount.rig.look.get("voice", VOICE.get(_mount.rig.kind, "beast"))
 
 
 ## Every leg, as its foot comes down: the foot itself, and the ground answering
@@ -90,7 +89,7 @@ func _steps(rig: MountRig, delta: float) -> void:
 	for leg in 4:
 		var at: float
 		if rig._gait:
-			at = rig._phase + Gait.offset(LEGS[leg], rig.kind in HOOVED, rig._trot, rig._gallop)
+			at = rig._phase + Gait.offset(LEGS[leg], rig.hooved, rig._trot, rig._gallop)
 		else:                                # a lizard's diagonal pairs land as one
 			at = rig._phase + (0.0 if leg in [0, 3] else 0.5) - 0.25
 		var down: bool = floori(at) > floori(_was[leg]) and at - _was[leg] < 0.5
@@ -116,7 +115,7 @@ func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
 	var pitch: float = randf_range(0.94, 1.06) * float(DEEP.get(rig.kind, 1.0)) / maxf(sqrt(rig.size), 0.7)
 	if not fore:
 		db -= 1.5
-	if rig.kind in HOOVED:
+	if rig.hooved:
 		_foot(Foley.step("hoof_hard" if hard else "hoof"), db - (2.0 if hard else 0.0), pitch)
 	else:
 		_foot(Foley.step("paw"), db - 1.0, pitch)

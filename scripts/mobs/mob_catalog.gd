@@ -1299,7 +1299,7 @@ const MOBS := {
 	# --- The hidden mounts (scripts/mounts/hidden_mounts.gd) ----------------
 	# "yields": beaten, it kneels instead of dying, and you may ride it.
 	&"aldervane": {
-		"name": "Aldervane, the Autumn Wyrm", "plan": "quadruped", "biomes": [8], "size": 3.3, "boss": true, "yields": true,
+		"name": "Aldervane, the Autumn Wyrm", "plan": "quadruped", "biomes": [8], "size": 3.0, "boss": true, "yields": true,
 		"health": 3400.0, "walk": 2.2, "run": 8.0, "aggro": 26.0, "leash": 90.0,
 		"temperament": "territorial", "poise": 480.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.30, 0.17, 0.11), "belly": Color(0.62, 0.44, 0.24),
@@ -1323,7 +1323,7 @@ const MOBS := {
 		"loot": [["drake_scale", 1.0], ["cinder_heart", 0.4]],
 	},
 	&"azkar": {
-		"name": "Azkar, the Red Mane", "plan": "quadruped", "biomes": [3], "size": 2.3, "boss": true, "yields": true,
+		"name": "Azkar, the Red Mane", "plan": "quadruped", "biomes": [3], "size": 2.1, "boss": true, "yields": true,
 		"health": 2500.0, "walk": 2.0, "run": 9.0, "aggro": 28.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 340.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.55, 0.30, 0.17), "belly": Color(0.78, 0.60, 0.40),
@@ -1346,7 +1346,7 @@ const MOBS := {
 		"loot": [["sandscale_hide", 1.0], ["drake_scale", 0.4]],
 	},
 	&"hoarking": {
-		"name": "The Hoarking, Lord of First Snow", "plan": "quadruped", "biomes": [2], "size": 2.3, "boss": true, "yields": true,
+		"name": "The Hoarking, Lord of First Snow", "plan": "quadruped", "biomes": [2], "size": 2.0, "boss": true, "yields": true,
 		"death_fx": "frost",
 		"health": 2300.0, "walk": 2.0, "run": 9.5, "aggro": 20.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 360.0, "pack": [1, 1], "weight": 0.0,
@@ -1358,8 +1358,8 @@ const MOBS := {
 		"attacks": [
 			{"id": "gore", "anim": "gore", "damage": 32.0, "range": 5.0, "lunge": 4.0,
 				"windup": 0.6, "strike": 0.12, "hold": 0.25, "cooldown": 2.2, "type": &"pierce", "knockback": 10.0},
-			{"id": "charge", "anim": "gore", "kind": "slam", "damage": 38.0, "range": 26.0, "min_range": 8.0, "lunge": 14.0,
-				"windup": 0.8, "strike": 0.9, "hold": 0.3, "recover": 0.8, "cooldown": 7.0, "type": &"blunt", "knockback": 14.0,
+			{"id": "charge", "anim": "gore", "damage": 38.0, "range": 15.0, "min_range": 6.0, "arc": 55.0, "lunge": 13.0,
+				"windup": 0.85, "strike": 0.34, "hold": 0.3, "recover": 0.8, "cooldown": 7.0, "type": &"blunt", "knockback": 14.0,
 				"stagger": true},
 			{"id": "stomp", "anim": "tail", "kind": "slam", "damage": 26.0, "radius": 6.5,
 				"offset": 1.5, "range": 5.5, "windup": 0.75, "strike": 0.15, "hold": 0.25,
@@ -1368,7 +1368,7 @@ const MOBS := {
 		"loot": [["glacial_heart", 1.0], ["rime_pelt", 0.8]],
 	},
 	&"umbrel": {
-		"name": "Umbrel, the Night Between Stars", "plan": "quadruped", "biomes": [10], "size": 2.0, "boss": true, "yields": true,
+		"name": "Umbrel, the Night Between Stars", "plan": "quadruped", "biomes": [10], "size": 1.9, "boss": true, "yields": true,
 		"death_fx": "spirit",
 		"health": 2200.0, "walk": 1.9, "run": 10.5, "aggro": 24.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 300.0, "pack": [1, 1], "weight": 0.0,

@@ -370,10 +370,9 @@ func _update_bosses(p: Vector3) -> void:
 	for id in _lairs:
 		var lair: Vector3 = _lairs[id]
 		var near := Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) < BOSS_RADIUS
-		var b: Mob = _bosses.get(id)
-		if b != null and not is_instance_valid(b):
+		if _bosses.has(id) and not is_instance_valid(_bosses[id]):   # gone some other way (a mount taken)
 			_bosses.erase(id)
-			b = null
+		var b: Mob = _bosses.get(id)
 		var kept: bool = HiddenMounts.LAIRS.has(id)
 		if kept and b == null and not HiddenMounts.at_home(id):
 			continue
@@ -580,8 +579,10 @@ func _update_boss_bar() -> void:
 	if player and is_instance_valid(player):
 		var best := BOSS_BAR_RANGE
 		for id in _bosses:
+			if not is_instance_valid(_bosses[id]):
+				continue
 			var b: Mob = _bosses[id]
-			if b == null or not is_instance_valid(b) or not b.is_inside_tree() or b.is_dead() or b.fight != null:   # fights draw their own bar
+			if not b.is_inside_tree() or b.is_dead() or b.fight != null:   # fights draw their own bar
 				continue
 			if b.state in [Mob.State.ALERT, Mob.State.CHASE, Mob.State.ATTACK, Mob.State.STAGGER]:
 				var d := b.global_position.distance_to(player.global_position)
