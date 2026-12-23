@@ -18,6 +18,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Gloves** are painted on the real fingers (`VrmBody.gloved`, UV2 of the body skin, `glove` / `finger_plates` in
   vrm_toon.gdshaderinc). The `*_hands_*.res` meshes keep only cuffs and hand plates plus metas "glove"/"plates":
   `tools/sculpt/trim_gloves.gd`, run by `bake_people.sh`. A new base body file needs the standard VRM finger bones, nothing else.
+- **Swings are paths, not poses.** `scripts/characters/anim/swings.gd` holds every blow: `CUTS` (a plane: 0 = level from the right,
+  90 = down, 180 = level from the left, -90 = up; fist angle from/to, body turn, step, hop, spin) and `LINES` (thrusts, punches).
+  `CombatMoves._s()` puts them in the move tables; `PoseDriver.swing()` plays them ("blows" section: planted feet that step, hips that
+  sink, elbows and wrists searched for the wanted blade). A blow HURTS at `contact`, when the blade arrives (`Combatant._land_blow`), not
+  when it sets off; `time_to_strike()` counts to that moment. `Swings.push_of()` = the way a blow shoves.
+- `Combatant.on_weapon_swap()`: pulls the new weapon from the hip or over the shoulder.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
