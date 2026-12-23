@@ -16,6 +16,8 @@ uniform float tuck = 0.0;
 uniform float skull_tuck = 0.0;
 // The skin behind the ears and jaw (low alpha) drawn in under a helm.
 uniform float helm_tuck = 0.0;
+// Gloves are whole hands: with them on, the bare hand (red .25) isn't drawn, or its palm and forefinger come through.
+uniform bool gloved = false;
 // Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
 uniform float puff = 0.0;
 // Below this height (model space, about the brows) and on faces toward the front, no puff,
@@ -43,6 +45,7 @@ uniform float hat_y = 0.0;
 uniform float hat_z = -100.0;   // middle of the head: behind it the brim dips, so a tail of hair comes out below it
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying float v_suit;
+varying float v_bare_hand;
 varying vec3 v_model;
 #define TOON_SELF_SHADE
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -51,6 +54,7 @@ varying vec3 v_model;
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
+	v_bare_hand = step(0.15, COLOR.r) * step(COLOR.r, 0.35);
 	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b + helm_tuck * (1.0 - COLOR.a));
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
 	if (hat_y > 0.0 && hat_z - v_model.z > 0.10) {
@@ -101,6 +105,7 @@ float age_mask(vec2 uv) {
 
 void fragment() {
 	v_paint = 0.5;
+	if (gloved && v_bare_hand > 0.5) discard;
 	vec4 c = texture(tex, UV) * tint;
 	if (bald_y > 0.0 && bald_over(v_model, bald_y, bald_z) > bald_locks(v_model, bald_z)) discard;
 	if (hat_y > 0.0 && v_model.y > hat_y - smoothstep(0.05, 0.10, hat_z - v_model.z) * HAT_DIP) discard;
