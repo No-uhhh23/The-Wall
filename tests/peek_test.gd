@@ -63,8 +63,8 @@ func _run() -> void:
 		world.add_child(box)
 		if i % 2 == 0:
 			await process_frame
-	await process_frame
-	await process_frame
+	if peek:
+		await peek.last_look()
 	await Pace.shaders_compiled()
 	var hidden := _surfaces() - before
 	root.disable_3d = false

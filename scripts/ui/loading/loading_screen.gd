@@ -381,9 +381,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_progress = 0.95
 	Pace.mark("curtain: whole")
 	_phase("built")
-	if _peek:   # it still has to see the last pieces
-		await tree.process_frame
-		await tree.process_frame
+	if _peek:
+		await _peek.last_look()
 	await Pace.shaders_compiled()   # the first 3D frame would wait for them, frozen
 	tree.root.disable_3d = false
 	if _peek:

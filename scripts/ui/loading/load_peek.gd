@@ -16,6 +16,11 @@ extends SubViewport
 
 const Peek := preload("res://scripts/ui/loading/load_peek.gd")
 const WARM_FRAMES := 12   # a reflection probe draws one side a frame
+## Milliseconds between two pictures during a load. Each costs a few ms, and the
+## builders wait from frame to frame: one in every frame made the load 2 s longer.
+const EVERY := 100
+
+var _next := 0
 
 
 static func make(with_probe := false) -> SubViewport:
@@ -32,6 +37,8 @@ static func warm_up(under: Node) -> void:
 	p.name = "PeekWarm"
 	under.add_child(p)
 	p.start()
+	p.set_process(false)
+	p.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	for i in WARM_FRAMES:
 		await under.get_tree().process_frame
 		if not is_instance_valid(p):   # the game is closing
@@ -44,6 +51,7 @@ func _init(with_probe := false) -> void:
 	size = Vector2i(64, 64)
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	set_process(false)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -71,14 +79,30 @@ func _init(with_probe := false) -> void:
 	add_child(probe)
 
 
-## Draws every frame, the way the player's screen is set up right now.
+## Draws now and then until stop(), the way the player's screen is set up right now.
 func start() -> void:
 	var root := get_tree().root
 	scaling_3d_mode = root.scaling_3d_mode
 	scaling_3d_scale = root.scaling_3d_scale
 	use_taa = root.use_taa
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_next = 0
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if Time.get_ticks_msec() >= _next:
+		render_target_update_mode = SubViewport.UPDATE_ONCE
+		_next = Time.get_ticks_msec() + EVERY
+
+
+## One more picture, so that the pieces put up last are in it too.
+func last_look() -> void:
+	for i in 2:   # Godot sees what is new in one frame and gets it ready in the next
+		_next = 0
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
 
 
 func stop() -> void:
+	set_process(false)
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
