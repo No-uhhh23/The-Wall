@@ -56,9 +56,9 @@ const CUTS := {
 	# fists
 	"hook_left": {"plane": 4.0, "from": -88.0, "to": 48.0, "yaw": [0.6, -0.75], "step": "in", "hand": "l", "mid": Vector3(0.1, 1.42, 0),
 		"reach": [0.36, 0.44, 0.36], "drop": [0.08, 0.1, 0.1]},
-	"uppercut": {"plane": -80.0, "from": -62.0, "to": 78.0, "yaw": [-0.7, 0.75], "lean": [0.34, 0.0, -0.18], "step": "pass", "mid": Vector3(0.08, 1.22, 0),
+	"uppercut": {"bare": true, "plane": -80.0, "from": -62.0, "to": 78.0, "yaw": [-0.7, 0.75], "lean": [0.34, 0.0, -0.18], "step": "pass", "mid": Vector3(0.08, 1.22, 0),
 		"reach": [0.4, 0.42, 0.46], "drop": [0.28, 0.06, 0.0]},
-	"leap_uppercut": {"plane": -80.0, "from": -66.0, "to": 86.0, "yaw": [-0.9, 0.85], "lean": [0.42, 0.0, -0.26], "step": "pass", "hop": 0.34, "mid": Vector3(0.08, 1.22, 0),
+	"leap_uppercut": {"bare": true, "plane": -80.0, "from": -66.0, "to": 86.0, "yaw": [-0.9, 0.85], "lean": [0.42, 0.0, -0.26], "step": "pass", "hop": 0.34, "mid": Vector3(0.08, 1.22, 0),
 		"reach": [0.42, 0.42, 0.48], "drop": [0.36, 0.02, 0.0]},
 }
 const LINES := {
@@ -68,8 +68,8 @@ const LINES := {
 	"pole_stab": {"a": Vector3(0.24, 1.08, 0.12), "b": Vector3(0.06, 1.24, -0.44), "yaw": [-1.0, 0.35], "step": "in", "drop": [0.08, 0.22, 0.2]},
 	"pole_stab_high": {"a": Vector3(0.26, 1.34, 0.14), "b": Vector3(0.05, 1.38, -0.44), "yaw": [-1.05, 0.4], "step": "pass", "drop": [0.04, 0.16, 0.16], "point": Vector3(0, -0.1, -1)},
 	"pole_charge": {"a": Vector3(0.26, 1.08, 0.2), "b": Vector3(0.05, 1.22, -0.5), "yaw": [-1.25, 0.5], "lean": [-0.05, 0.34, 0.34], "step": "pass", "drop": [0.16, 0.34, 0.32]},
-	"jab_left": {"a": Vector3(-0.16, 1.4, -0.24), "b": Vector3(-0.02, 1.44, -0.66), "yaw": [0.05, -0.55], "hand": "l", "step": "in", "drop": [0.06, 0.1, 0.1]},
-	"cross_right": {"a": Vector3(0.24, 1.38, -0.1), "b": Vector3(0.0, 1.45, -0.68), "yaw": [-0.55, 0.8], "step": "in", "drop": [0.08, 0.14, 0.12]},
+	"jab_left": {"a": Vector3(-0.16, 1.4, -0.24), "b": Vector3(-0.02, 1.4, -0.9), "yaw": [0.05, -0.55], "hand": "l", "step": "in", "drop": [0.06, 0.1, 0.1]},
+	"cross_right": {"a": Vector3(0.24, 1.38, -0.1), "b": Vector3(0.0, 1.4, -0.94), "yaw": [-0.55, 0.8], "step": "in", "drop": [0.08, 0.14, 0.12], "bare": true},
 }
 
 const REACH := [0.4, 0.62, 0.5]
@@ -184,6 +184,8 @@ static func sample(name: String, s: float, shield: bool) -> Dictionary:
 	# the free arm: a shield stays up, an empty hand balances
 	if left:
 		out["rh_free"] = Vector3(0.2, 1.4, -0.26)
+	elif m.get("bare", false):                             # boxing: the other fist guards the chin
+		out["rh_free"] = Vector3(-0.17, 1.42, -0.26)
 	elif shield:
 		out["shoulder_l"] = Vector3(0.75, -0.2 - y * 0.25, -0.25)
 		out["elbow_l"] = Vector3(1.35, 0, 0)

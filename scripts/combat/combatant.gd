@@ -186,6 +186,23 @@ func equip(w: WeaponData) -> void:
 	weapon_changed.emit(weapon)
 
 
+## Another weapon has come into the hand (weapon slots, drawing for a fight):
+## whatever was under way is dropped, and the arm pulls it from the hip, or from
+## over the shoulder when it takes two hands, into the guard.
+func on_weapon_swap() -> void:
+	if weapon == null or weapon.kind == "fists" or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
+		return
+	draw_amount = 0.0
+	_combo = 0
+	if state != State.IDLE:
+		_set_state(State.IDLE)
+	_pulling_until = Combat.now_msec() + 130
+	_set_pose(CombatMoves.pose("pull_back" if weapon.two_handed or weapon.kind == "bow" else "pull_hip"), 34.0)
+
+
+var _pulling_until := 0
+
+
 func unequip_offhand() -> void:
 	offhand = null
 	_clear_mount("left")
@@ -667,6 +684,8 @@ func _start_trail(m: Dictionary) -> bool:
 	var t := WeaponTrail.ensure(_weapon_model())
 	if t:
 		t.start(CombatFX.ink_color(weapon.damage_type), bool(m.heavy))
+		if CombatMoves.Swings.LINES.has(m.get("swing", "")):
+			t.width_scale = 0.3      # a thrust leaves a thin streak
 	return t != null
 
 
@@ -1111,11 +1130,13 @@ func _process(_delta: float) -> void:
 	# Idle: guard pose while fighting, nothing while exploring (soft BotW body).
 	var want_w := 1.0
 	if state == State.IDLE:
-		if in_combat() and weapon:
+		if Combat.now_msec() < _pulling_until:
+			pass
+		elif in_combat() and weapon:
 			if _pose_target.is_empty() or _pose_target.get("_guard", "") != weapon.kind:
 				var g := CombatMoves.pose(CombatMoves.guard_pose(weapon))
 				g["_guard"] = weapon.kind
-				_set_pose(g, 8.0)
+				_set_pose(g, 14.0 if Combat.now_msec() < _pulling_until + 400 else 8.0)
 			var spd := Vector2(body.velocity.x, body.velocity.z).length()
 			want_w = clampf(1.0 - spd / 12.0, 0.55, 0.9)
 		else:

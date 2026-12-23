@@ -424,6 +424,9 @@ func _set_drawn(value: bool) -> void:
 	if not _weapon_nodes.is_empty() and get_parent() is Node3D and is_inside_tree():
 		CombatSounds.play("draw" if _drawn else "sheathe", (get_parent() as Node3D).global_position + Vector3(0, 1.0, 0),
 				{"weapon_type": get_item("main_hand").get("weapon_type", "")})
+		var c := get_parent().get_node_or_null("Combatant")
+		if _drawn and c:
+			c.on_weapon_swap()
 	drawn_changed.emit(_drawn)
 
 
