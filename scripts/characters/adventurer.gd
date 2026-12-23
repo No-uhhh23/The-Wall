@@ -6,6 +6,7 @@ extends CharacterBody3D
 ## separate from movement is what will let online players drop in later.
 
 const NameTags := preload("res://scripts/characters/name_tags.gd")
+const Ways := preload("res://scripts/world/ways.gd")
 
 @export var display_name: String = "Adventurer"
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
@@ -56,6 +57,9 @@ var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the w
 var nav_goal: Vector3 = Vector3.INF
 ## Never climbs a ledge and is never moved to get unstuck: whoever drives it finds the way (GuideBrain.mannered).
 var composed := false
+## Where they are going just now when nav_goal does not say (a fight, the one they follow). Set it again every tick.
+var way_goal := Vector3.INF
+var ways: Ways            # finds a way round slopes and rocks beyond the Wall
 var _stuck_check_pos: Vector3
 var _stuck_check_t: float = 0.0
 var _stuck_time: float = 0.0
@@ -261,6 +265,12 @@ func set_foot_speeds(walk: float, sprint: float) -> void:
 ## Cheap stuck detection: if we try to walk but barely move, raycast for a free
 ## side and walk that way for a moment; after ~3 s teleport to nav_goal.
 func _unstick(delta: float) -> void:
+	if _on_my_way(delta):
+		_detour_t = 0.0
+		_stuck_time = 0.0
+		_stuck_check_t = 0.0
+		_stuck_check_pos = global_position
+		return
 	if _detour_t > 0.0:
 		_detour_t -= delta
 		move_intent = _detour
@@ -283,7 +293,7 @@ func _unstick(delta: float) -> void:
 	_stuck_time += 0.5
 	var spot := nav_goal if nav_goal.is_finite() else global_position + Vector3(move_intent.x, 0, move_intent.z).normalized() * 3.0
 	# Moved on only when nobody sees them go or arrive; until then they keep looking for a way.
-	if _stuck_time >= 3.0 and not in_view(self, global_position) and not in_view(self, spot):
+	if _stuck_time >= (12.0 if Ways.has_land() else 3.0) and not in_view(self, global_position) and not in_view(self, spot):
 		spot = _free_ground(spot)
 	else:
 		spot = Vector3.INF
@@ -310,6 +320,43 @@ func _unstick(delta: float) -> void:
 	_detour = best if best != Vector3.ZERO else -fwd
 	_detour_t = 0.6 + minf(_stuck_time, 3.0) * 0.3
 	step_up(fwd)
+
+
+## Beyond the Wall: true while they follow a way found for them (Ways), which then has set move_intent.
+func _on_my_way(delta: float) -> bool:
+	var goal := way_goal if way_goal.is_finite() else nav_goal
+	way_goal = Vector3.INF
+	if not Ways.has_land() or composed:
+		return false
+	if move_intent.length_squared() <= 0.01 or move_scale <= 0.0 or push_weight > 0.0 or mount != null:
+		if ways and ways.is_busy() and move_scale > 0.0 and push_weight <= 0.0:
+			ways.forget()
+		return false
+	if ways == null:
+		ways = Ways.new(self)
+	var wish := Vector3(move_intent.x, 0, move_intent.z)
+	# Whoever sends them on without saying where to: well ahead, that way.
+	if not goal.is_finite() or (not ways.is_busy() and wish.dot(goal - global_position) < 0.0):
+		if _ahead == Vector3.INF or wish.normalized().dot((_ahead - global_position).normalized()) < 0.8 or global_position.distance_to(_ahead) < 4.0:
+			_ahead = global_position + wish.normalized() * 24.0
+		goal = _ahead
+	var go := ways.steer(goal, wish, (sprint_speed if wants_sprint else walk_speed), delta)
+	if not ways.is_walking():
+		return false
+	move_intent = go
+	return true
+
+
+var _ahead := Vector3.INF
+
+
+## Climbing a slope too steep to walk.
+func is_scrambling() -> bool:
+	return ways != null and ways.is_scrambling()
+
+
+func is_finding_way() -> bool:
+	return ways != null and ways.is_busy()
 
 
 ## Ground near p with room to stand. Two people moved to the same spot would be

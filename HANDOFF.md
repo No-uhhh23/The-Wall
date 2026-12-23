@@ -267,6 +267,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
+  (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
+  walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
+  Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
+  Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
+  moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
