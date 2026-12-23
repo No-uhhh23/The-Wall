@@ -231,7 +231,7 @@ const THEFT := [
 	"The lock on your chest is scratched bright. {what} is missing. Down the hall, {thief} is whistling.",
 	"{What} is gone. On the floor, one of {thief}'s calling cards. They wanted you to know.",
 ]
-const THEFT_HINT := "By outpost law you may challenge {thief} to a duel (G) to win it back."
+const THEFT_HINT := "By outpost law you may challenge {thief} to a duel ({duel_challenge}) to win it back."
 
 const TIER_UP := {
 	"friendly": "{name} has warmed to you.",

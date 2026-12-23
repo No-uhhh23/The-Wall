@@ -43,9 +43,6 @@ func _run() -> void:
 	var card: CanvasLayer = load("res://scripts/chronicle/homecoming_card.gd").new()
 	card.set("trip", Chronicle.pending_card)
 	root.add_child(card)
-	var toast: Node = load("res://scripts/chronicle/chronicle_toast.gd").new()
-	root.add_child(toast)
-	Chronicle._toast = toast
 	await create_timer(2.6).timeout
 	Chronicle.award("walk_10k")
 	await create_timer(1.0).timeout

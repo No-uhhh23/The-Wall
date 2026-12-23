@@ -81,6 +81,7 @@ func _init() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name = "GameMenu"
+	add_to_group("game_menu")
 
 
 func _enter_tree() -> void:
@@ -517,7 +518,8 @@ func _build_top_bar() -> Control:
 	tabs_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tabs_row.position.y = 18
 	tabs_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var q := UiTheme.label("Q", "KeyCap")
+	var q := UiTheme.label("", "KeyCap")
+	Controls.say(q, "{page_back}")
 	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tabs_row.add_child(q)
 	tabs_row.add_child(UiTheme.spacer(0, 6))
@@ -533,7 +535,8 @@ func _build_top_bar() -> Control:
 		tabs_row.add_child(b)
 		_tab_buttons[t.id] = b
 	tabs_row.add_child(UiTheme.spacer(0, 6))
-	var e := UiTheme.label("E", "KeyCap")
+	var e := UiTheme.label("", "KeyCap")
+	Controls.say(e, "{page_on}")
 	e.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tabs_row.add_child(e)
 	bar.add_child(tabs_row)
@@ -593,8 +596,8 @@ func _build_bottom_bar() -> Control:
 ## "I / Tab / 1" style key list for a tab's tooltip.
 func _keys_for(t: Dictionary, number: int) -> String:
 	var names: Array = []
-	for k in KEYS.get(t.action, []) if t.action != "" else []:
-		names.append(OS.get_keycode_string(k))
+	if t.action != "":
+		names.append(Controls.binding_text(t.action))
 	if t.id == "settings":
 		names.append("Esc")
 	names.append(str(number))
@@ -682,8 +685,8 @@ func _refresh_hints() -> void:
 	var list: Array = []
 	if _tabs.has(current):
 		list = _tabs[current].hints()
-	list.append(["Q / E", "Page"])
-	list.append(["Esc", "Close"])
+	list.append(["{pages}", "Page"])
+	list.append(["{close}", "Close"])
 	for h in list:
 		_hint_box.add_child(UiTheme.key_hint(h[0], h[1]))
 

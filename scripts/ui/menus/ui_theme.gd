@@ -371,7 +371,8 @@ static func divider(centered := true, width := 0.0) -> Control:
 ## A keyboard key drawn as a small cap, followed by its meaning.
 static func key_hint(key: String, meaning: String) -> HBoxContainer:
 	var h := hbox(6)
-	var k := label(key, "KeyCap")
+	var k := label("", "KeyCap")
+	Controls.say(k, key)      # "{action}" shows whatever key that is bound to
 	k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(k)
 	var m := label(meaning, "Caption")

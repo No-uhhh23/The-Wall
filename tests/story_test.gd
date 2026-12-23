@@ -168,7 +168,7 @@ func _run() -> void:
 	_check(wt != null, "waypoint shows")
 	hosts.player.global_position = story.npc_position("maren") + Vector3(1.4, 0.4, 0)
 	await _wait(0.5)
-	_check(hosts._prompt.visible and "Maren" in hosts._prompt.text, "E prompt at Maren: '%s'" % hosts._prompt.text)
+	_check("Maren" in Notices.asking(), "E prompt at Maren: '%s'" % Notices.asking())
 	var n := await _talk(story, "maren")
 	_check(_step() == "mq1_dimming_shard/ask_hask", "talked to Maren (%d lines)" % n)
 	n = await _talk(story, "hask")

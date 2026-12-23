@@ -124,7 +124,7 @@ func use_skill(id: StringName) -> bool:
 	var have := combatant.mana if res == "mana" else combatant.stamina
 	if have < cost:
 		bar.deny(id, "Not enough " + res)
-		Combat.events.notice.emit("Not enough %s." % res)
+		Notices.quick("Not enough %s." % res)
 		return false
 	var boost := 1.0
 	var free := false

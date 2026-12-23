@@ -16,9 +16,8 @@ func _run() -> void:
 	SaveGame.loaded = true
 	OS.low_processor_usage_mode_sleep_usec = 0
 	var spy: GDScript = load("res://scripts/outpost/spyglass.gd")
-	var off := OS.get_cmdline_user_args().has("--as-shipped")      # as players get it
-	if not off:
-		spy.usable = true
+	var off := OS.get_cmdline_user_args().has("--off")      # with the switch off
+	spy.usable = not off
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main

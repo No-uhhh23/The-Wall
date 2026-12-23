@@ -30,8 +30,8 @@ const CLIMB := [
 	[["", "One long bridge left. Whoever hung it had more rope than sense."]],
 	[["", "And above all of it, something so tall it blots out half the sky."]],
 ]
-const CLIMB_HINT := "WASD to walk   Shift to run   Mouse to look"
-const CLIMB_HINT_JUMP := "Space to jump   A run carries you further"
+const CLIMB_HINT := "{move} to walk   {sprint} to run   {look} to look"
+const CLIMB_HINT_JUMP := "{jump} to jump   A run carries you further"
 const SLIPPED := ["Careful. Again.", "Got hold of a rope. Barely.", "That was too close.", "Breathe. Once more."]
 
 # --- Arrival.
