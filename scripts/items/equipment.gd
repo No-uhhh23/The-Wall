@@ -247,20 +247,36 @@ func _process(delta: float) -> void:
 	_draw_string(c)
 
 
-## Two layers on top of whatever the arm pose did, grip always in the hand:
-##  - carry: out of combat the weapon rests at a natural angle (blades down
-##    and forward, spears and staves upright, bow upright, crossbow lowered)
+## How the weapon wants to point when no blow is turning it, in the world:
+##  - carry: out of combat it rests (blades low at the side, great weapons on the
+##    shoulder, spears and staves upright, crossbow lowered)
 ##  - aim: bows, crossbows, wands and staves point where the shot goes while
 ##    aiming, casting or firing.
+## The PoseDriver turns the hand and forearm to it, never the weapon in the fist.
 var _aim_w := 0.0
 var _carry_w := 0.0
+var _rest_basis := Basis.IDENTITY
+var _aim_dir_now := Vector3.FORWARD
 var _grip_xf: Dictionary = {}   # slot -> plain grip/sheath transform on its bone
 
 
-## 0..1: how much the out-of-combat carry angle is applied now. The pose
-## driver can fade two-hand IK out by (1 - carry_weight()).
+## 0..1: how much the out-of-combat rest is applied now.
 func carry_weight() -> float:
-	return _carry_w
+	return smoothstep(0.0, 1.0, _carry_w)
+
+
+## 0..1: how much a bow, crossbow, wand or staff is pointed at its target now.
+func aim_weight() -> float:
+	return smoothstep(0.0, 1.0, _aim_w)
+
+
+func resting_basis() -> Basis:
+	return _rest_basis
+
+
+## Radians the aim points above the horizon.
+func aim_pitch() -> float:
+	return asin(clampf(_aim_dir_now.y, -0.95, 0.95)) * smoothstep(0.0, 1.0, _aim_w)
 
 
 func _aim_weapon(c: Node, delta: float) -> void:
@@ -270,59 +286,28 @@ func _aim_weapon(c: Node, delta: float) -> void:
 		_carry_w = 0.0
 		return
 	var type: String = get_item("main_hand").get("weapon_type", "")
-	# The animation thread's PoseDriver turns the wrist itself for melee poses
-	# and reads the weapon relative to the hand: then leave the plain grip alone.
-	var drv: Object = _look.call("get_driver") if _look and _look.has_method("get_driver") else null
-	# Start every frame from the plain grip so the layers never pile up.
-	if _grip_xf.has("main_hand"):
-		model.transform = _grip_xf["main_hand"]
-	if drv and drv.has_method("is_orienting_weapon") and drv.call("is_orienting_weapon"):
-		_aim_w = 0.0
-		_carry_w = 0.0
-		return
-	var want_aim := 0.0
-	var want_carry := 0.0
-	var thrust := false
-	if c != null:
-		if type in ["bow", "crossbow", "wand", "staff"] and _is_aiming(c, type):
-			want_aim = 1.0
-		elif _is_thrusting(c, type):
-			# Spears, daggers and rapiers drive the point straight at the target.
-			want_aim = 1.0
-			thrust = true
-		elif int(c.get("state")) == 0 and not (c.has_method("in_combat") and c.in_combat()):
-			want_carry = 1.0
-	else:
-		want_carry = 1.0
+	var aimed := type in ["bow", "crossbow", "wand", "staff"]
+	var want_aim := 1.0 if c != null and aimed and _is_aiming(c, type) else 0.0
+	var want_carry := 1.0 if c == null or (int(c.get("state")) == 0 and want_aim == 0.0 and not (c.has_method("in_combat") and c.in_combat())) else 0.0
 	_aim_w = move_toward(_aim_w, want_aim, delta * (9.0 if want_aim > _aim_w else 5.0))
-	_carry_w = move_toward(_carry_w, want_carry, delta * (2.5 if want_carry > _carry_w else 6.0))
-	if _aim_w <= 0.001 and _carry_w <= 0.001:
+	_carry_w = move_toward(_carry_w, want_carry, delta * (2.5 if want_carry > _carry_w else 7.0))
+	if not aimed and _carry_w <= 0.001:
 		return
 	var p := get_parent() as Node3D
 	var fwd := -p.global_basis.z if p else Vector3.FORWARD
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
-	var scale := model.global_basis.get_scale()
-	var b := model.global_basis.orthonormalized()
-	if _carry_w > 0.001:
-		b = b.slerp(_carry_basis(type, fwd), smoothstep(0.0, 1.0, _carry_w))
+	_rest_basis = _carry_basis(type, fwd, 1.0 - carry_weight())
 	if _aim_w > 0.001:
 		var dir: Vector3 = c.call("_aim_dir", model.global_position) if c.has_method("_aim_dir") else fwd
-		if thrust:
-			var lt: Node3D = c.get("lock_target")
-			dir = (lt.global_position + Vector3(0, 1.1, 0) - model.global_position) if is_instance_valid(lt) else fwd + Vector3.DOWN * 0.08
 		if dir.length_squared() > 0.001:
-			dir = dir.normalized()
-			var aim := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.BACK)
-			if type not in ["bow", "crossbow"]:
-				aim = aim * Basis(Vector3.RIGHT, -PI * 0.5)   # tip (+Y) toward the target
-			var k := smoothstep(0.0, 1.0, _aim_w)
-			if type == "staff" and not thrust:
-				# A staff leads with its head but stays half upright: a caster, not a lancer.
-				var upright := _carry_basis("staff", fwd)
-				aim = upright.slerp(aim, 0.6)
-			b = b.slerp(aim, k)
-	model.global_basis = b.scaled(scale)
+			_aim_dir_now = dir.normalized()
+			var aim := Basis.looking_at(_aim_dir_now, Vector3.UP if absf(_aim_dir_now.y) < 0.98 else Vector3.BACK)
+			if type in ["wand", "staff"]:
+				aim = _point(_aim_dir_now, Vector3.DOWN)     # tip toward the target
+			if type == "staff":      # leads with its head but stays half upright: a caster, not a lancer
+				aim = _rest_basis.slerp(aim, 0.6)
+			_rest_basis = _rest_basis.slerp(aim, smoothstep(0.0, 1.0, _aim_w)).orthonormalized()
 
 
 ## Hands the bow's string to the drawing hand while an arrow is drawn.
@@ -374,39 +359,34 @@ func _face_shield(c: Node, delta: float) -> void:
 	model.global_transform = Transform3D(b.scaled(size), model.global_position.lerp(at, k))
 
 
-## The resting angle for a weapon type, in world space. fwd is the body's facing.
-static func _carry_basis(type: String, fwd: Vector3) -> Basis:
-	var right := fwd.cross(Vector3.UP).normalized()
-	var y: Vector3
+## The resting angle for a weapon type, in world space. fwd is the body's facing,
+## ready 0..1 how far it is from strolling to being on guard.
+static func _carry_basis(type: String, fwd: Vector3, ready := 0.0) -> Basis:
 	match type:
 		"spear", "halberd", "staff":
-			y = (Vector3.UP + fwd * 0.22).normalized()
-		"bow":
-			y = (Vector3.UP + fwd * 0.12).normalized()
-			# Limbs up, shot direction forward.
-			var z := -fwd
-			z = (z - y * z.dot(y)).normalized()
-			return Basis(y.cross(z).normalized(), y, z)
+			return _point(Vector3.UP + fwd * lerpf(0.1, 0.28, ready), fwd)
+		"wand":
+			return _point(fwd * 0.9 + Vector3.UP * lerpf(-0.35, 0.7, ready), Vector3.DOWN + fwd * 0.3)
+		"bow":      # held level at the side; on guard the limbs come up
+			var along := (fwd + Vector3.UP * lerpf(0.12, 1.6, ready)).normalized()
+			var shot := (fwd * ready + Vector3.DOWN * (1.0 - ready)).normalized()
+			shot = (shot - along * shot.dot(along)).normalized()
+			return Basis(along.cross(-shot).normalized(), along, -shot)
 		"crossbow":
-			var shot := (fwd * 0.55 + Vector3.DOWN * 0.84).normalized()
-			return Basis.looking_at(shot, Vector3.UP)
-		"greatsword", "greatblade", "greataxe", "maul":
-			# Long and heavy: lower, but the head stays off the ground.
-			y = (fwd * 0.88 + Vector3.DOWN * 0.42).normalized()
-		_:
-			y = (fwd * 0.78 + Vector3.DOWN * 0.62).normalized()
-	# Edge (+X) faces down-forward for blades, flats sideways.
-	var x := right.cross(y).normalized()
-	if x.dot(Vector3.DOWN + fwd) < 0.0:
-		x = -x
-	return Basis(x, y, x.cross(y).normalized())
+			return Basis.looking_at(fwd * 0.8 + Vector3.DOWN * lerpf(0.5, 0.15, ready), Vector3.UP)
+		"greatsword", "greatblade", "greataxe", "maul":      # laid back over the shoulder
+			return _point(Vector3.UP * 0.52 - fwd * 0.85, Vector3.UP + fwd)
+	return _point(fwd * 0.8 + Vector3.DOWN * 0.6, Vector3.DOWN + fwd)
 
 
-static func _is_thrusting(c: Node, type: String) -> bool:
-	if int(c.get("state")) != 1 or type in ["bow", "crossbow", "shield", ""]:
-		return false
-	var m: Dictionary = c.get("_move")
-	return str(m.get("strike", "")).begins_with("thrust") and int(c.get("_phase")) <= 2
+## Blade (+Y) along `way`, edge (+X) leaning toward `edge`.
+static func _point(way: Vector3, edge: Vector3) -> Basis:
+	var y := way.normalized()
+	var x := edge - y * edge.dot(y)
+	if x.length_squared() < 1e-5:
+		x = Vector3.UP.cross(y)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
 
 
 static func _is_aiming(c: Node, type: String) -> bool:
@@ -575,6 +555,22 @@ func _update_cloak() -> void:
 ## fist (hand -Z, the thumb side), model -Z (the shot) along the forearm
 ## (hand -Y). Melee weapons follow the CombatMoves rule: blade along hand -Z.
 const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
+## A crossbow's stock runs halfway between the fingers and the thumb, its right side
+## in the palm.
+const STOCK_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0.695, -0.719), Vector3(0, 0.719, 0.695))
+## How a haft lies across a closed fist, in the hand's frame: out at the thumb
+## and a little toward the fingertips, from the heel of the hand to the forefinger.
+const HAFT := Vector3(0.0, -0.2588, -0.9659)
+## Blades made to thrust lie more along the arm.
+const HAFT_POINT := Vector3(0.0, -0.6, -0.8)
+const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
+const GRIPS := preload("res://scripts/items/weapons/grip_table.gd")
+
+
+## Half the thickness of the handle at the main and the second hand, in metres.
+static func thickness(it: Dictionary) -> Vector2:
+	var type := str(it.get("weapon_type", ""))
+	return GRIPS.R.get(WeaponBuilder.design_id(str(it.get("base_id", it.get("id", ""))), type), Vector2(0.017, 0.017))
 
 const HIP_BLADES := ["dagger", "shortsword", "longsword", "saber", "rapier", "falchion"]
 
@@ -599,34 +595,29 @@ func _place_weapon(slot: String) -> void:
 	var bone_name := ""
 	var xf := Transform3D.IDENTITY
 	if _drawn:
-		var hp := Vector3(0, -0.065, 0)
+		# In the fist: the haft lies in the palm, not through the hand, and the edge
+		# is on the knuckles' side.
+		var thick := thickness(it)
+		var knuckle: float = _look.hand_grip().knuckle if _look.hand_grip() else 0.075
+		if slot == "main_hand":
+			_look.set_meta(&"grip_r", thick)
 		match type:
 			"shield":
 				bone_name = "hand_l"
 				# Strapped to the forearm's outer side, clear of hip and thigh.
 				var big: float = clampf(float(it.get("weight", 4.0)) / 8.0, 0.0, 1.0)
-				xf = Transform3D(Basis(), hp + Vector3(-0.07 - 0.11 * big, 0.0, -0.12 * big))
+				xf = Transform3D(Basis(), Vector3(-0.07 - 0.11 * big, -0.065, -0.12 * big))
 			"bow":
 				bone_name = "hand_l"
-				# Grip in the fist: limbs across the fist (hand -Z), the shot
-				# runs along the forearm (hand -Y). Aiming is lined up in _aim_weapon.
-				xf = Transform3D(FOREARM_LINE, hp)
+				# Limbs across the fist (hand -Z), the shot along the forearm (hand -Y).
+				xf = Transform3D(FOREARM_LINE, HandGrip.seat("l", thick.x, knuckle))
 			"crossbow":
 				bone_name = "hand_r"
-				xf = Transform3D(FOREARM_LINE, hp + Vector3(0, 0.0, 0.01))
-			"staff":
-				bone_name = "hand_r"
-				xf = Transform3D(_aim(Vector3(0, 0.3, -1.0), Vector3(0, 1, 0)), hp)
-			"spear", "halberd":
-				bone_name = "hand_r"
-				xf = Transform3D(_aim(Vector3(0, 0.3, -1.0), Vector3(0, 1, 0)), hp)
-			"wand":
-				bone_name = "hand_r"
-				xf = Transform3D(_aim(Vector3(0, 0.25, -0.97), Vector3(0, 1, 0)), hp)
+				xf = Transform3D(STOCK_LINE, HandGrip.seat("r", thick.x, knuckle))
 			_:
-				bone_name = "hand_r" if slot == "main_hand" else "hand_l"
-				var up := 0.55 if it.get("two_handed", false) else 0.35
-				xf = Transform3D(_aim(Vector3(0, up, -1.0), Vector3(0, 1, 0)), hp)
+				var s := "r" if slot == "main_hand" else "l"
+				bone_name = "hand_" + s
+				xf = Transform3D(_aim(HAFT_POINT if type in ["dagger", "rapier"] else HAFT, Vector3(0, -1, 0)), HandGrip.seat(s, thick.x, knuckle))
 	else:
 		var rest := _rest_place(it, slot == "off_hand")
 		bone_name = rest[0]
