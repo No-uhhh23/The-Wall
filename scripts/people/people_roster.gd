@@ -50,7 +50,7 @@ const REGULARS := {
 	},
 	"ottoline": {
 		"name": "Sister Ottoline", "short": "Ottoline", "cls": "life", "sex": "female", "age": 58,
-		"role": "a battlefield healer who keeps the Chapel",
+		"role": "a battlefield healer who keeps the Cathedral",
 		"traits": {"courage": 0.6, "greed": 0.1, "honor": 0.9, "warmth": 0.85, "temper": 0.35, "humor": 0.35},
 		"voice": {"f0": 185.0, "formant": 1.12, "speed": 4.6, "breath": 0.35, "growl": 0.0, "tts_pitch": 1.08, "tts_rate": 0.9},
 		"kit": "staff", "shield": false, "level": 11,
@@ -61,7 +61,7 @@ const REGULARS := {
 		"likes": ["mercy", "generous", "faith", "brave"], "dislikes": ["ruthless", "grave_robbing", "robbed_friend"],
 	},
 	"dorran": {
-		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male", "age": 63,
+		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male", "age": 61,
 		"role": "a retired watch captain who still keeps the peace",
 		"traits": {"courage": 0.8, "greed": 0.2, "honor": 0.95, "warmth": 0.4, "temper": 0.5, "humor": 0.15},
 		"voice": {"f0": 112.0, "formant": 1.0, "speed": 4.4, "breath": 0.05, "growl": 0.15, "tts_pitch": 0.85, "tts_rate": 0.95},
@@ -81,7 +81,7 @@ const REGULARS := {
 		"haunts": ["RelicVault", "LootExchange", "Bathhouse"],
 		"start": 0,
 		"friends": {"kes": 45, "quillon": 40},
-		"rivals": {"ottoline": "The good Sister calls me a grave robber. Her chapel roof was paid for with my relic money. She knows. She prays about it."},
+		"rivals": {"ottoline": "The good Sister calls me a grave robber. What roof her cathedral still has was paid for with my relic money. She knows. She prays about it."},
 		"likes": ["coin", "clever", "grave_robbing", "ruthless"], "dislikes": ["preachy", "faith", "stingy"],
 	},
 	"pell": {

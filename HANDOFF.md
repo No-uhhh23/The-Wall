@@ -20,6 +20,18 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `tools/sculpt/trim_gloves.gd`, run by `bake_people.sh`. A new base body file needs the standard VRM finger bones, nothing else.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
+## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
+Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
+- **Gates:** sixteen doors in one cave behind the crack in the Wall; only Glasswind Steppe's, the first, is open at first. Never "any shaft".
+  `SideQuests.hint()` adds "still sealed, go in by X" by itself, and the outpost marker leads to the nearest open gate.
+- **Death:** you wake in the Moonwell, not at the Shrine. **Church:** the Cathedral. **No tailor** in the outpost. **Emberforge:** east side.
+- **Places:** Ashen Reach and Deepwood (never "Ember Wastes", "Thornwood"). Highcrag Pass lies under the northern mountains, the land goes on past them.
+- **Names:** the lost crossers are Tamsa, Callum and Wick (Callum was "Jory", like Old Jory). The stablemaster is Bess Hale (was Maren).
+- **Kindled:** people look like people, so nobody says you look like a river. Lily is of the Crown of Thorn (`MainQuest.class_id`); running stories keep theirs.
+- **Quarrels end:** scenes take `need.rivals` (only while those two are at odds) and `need.before` (only until that quest is done).
+- After changing a line: dump, render and pack as under "Voices", or nobody says it. In the cloud `HF_HUB_DISABLE_XET=1` gets the
+  Qwen model, and `sig_bak_ovr.onnx` comes in the pip package `speechmos`.
+
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
 
 Noah disliked the flat polygon paving ("fake cobblestone") and the painted hatch lines on stone. Never bring either back:
@@ -52,7 +64,7 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
-  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+  `Chapel`, so quests, people and saves find it. People call it "the Cathedral" (the Chapel of Names is Candlewake's own).
 - `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
   (a window's number gives its size; + 100 is the same glass from the street, lit at night).
 - Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
@@ -2786,7 +2798,7 @@ get rich; other systems call it instead of keeping their own formulas.
 
 You buy a mount in town, and it waits for you beside the arch you come out of in the land beyond.
 - `mount_catalog.gd` (`MountCatalog`): sells the Hill Pony (120 gold), the Wallrunner Courser (380) and the Stonehorn Ram (900, jumps high). It stores which ones you own and which one is active in `SaveGame.extra["mounts"] = {owned, active}`. Each entry holds the riding speeds and a MobRig quadruped def (`rig`) for the animal's body.
-- `mount_stable.gd` (`MountStable`): the stablemaster Maren Hale and a pony at a hitching rail by the `Stables_Door` marker (town north quarter). You buy a mount or switch your active one through the `OutpostHosts` prompt and dialogue. `GameMenu._add_merchants` adds the stable next to `OutpostMerchants`.
+- `mount_stable.gd` (`MountStable`): the stablemaster Bess Hale and a pony at a hitching rail by the `Stables_Door` marker (town north quarter). You buy a mount or switch your active one through the `OutpostHosts` prompt and dialogue. `GameMenu._add_merchants` adds the stable next to `OutpostMerchants`.
 - `mount.gd` (`Mount`): `Mount.attach(self)` in `beyond.gd` `_finish_loading`. The mount is placed from the spawn marker, not from the arch geometry. `WAIT_SPOTS` (marker space, arch behind at z≈+7) are tried in order until one is clear of solid shapes. Controls: E to ride or dismount, Shift to gallop, H (`call_mount`) to whistle it over. Pass `-- --no-mount` to skip it.
 - How riding works: the player's `Adventurer` stays the physics body, so combat, the camera and the network split are unchanged. Riding swaps in the mount's walk, sprint and jump speeds and sets `CharacterLook.seat_height` and `seated`. Those two raise the drawn body onto the saddle and pose the legs astride, with hands on the reins. The animal follows the rider's interpolated look.
 - Test: `godot --headless --path . --script res://tests/mount_test.gd -- --no-mobs --no-loot` (21 checks). After adding class_name scripts, run `--headless --path . --import` once.

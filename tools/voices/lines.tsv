@@ -44,7 +44,7 @@ kes	b2f05c541a8b41a0	If anyone in this town picks your pocket, it'll be me, and 
 kes	4299ddfcd07b174c	Probably.
 ottoline	779c16b6403291b4	I pray for you.
 ottoline	d96d494da8243452	I'm told it's what we do for the lost.
-ottoline	cdf3e1dfa661136f	The Chapel's door is open to everyone.
+ottoline	8db373b543030094	The Cathedral's door is open to everyone.
 ottoline	c61943f3cae6221e	Mine isn't.
 ottoline	8adcd9534d47b87f	I've heard what you've been doing out there.
 ottoline	51bdd36ba545c1ac	I'm still deciding what to make of it.
@@ -9205,7 +9205,7 @@ ardan	0b975b18202fbb8b	If you do, I'm in your debt.
 ardan	827c6875e693ebb0	And I pay my debts.
 ardan	ba6277a8862555b0	ardan_sword_promise
 ardan	cfc750abffa76227	The Ashmaw's den.
-ardan	92ff84939e4cb8d8	Ember Wastes.
+ardan	a1a16975b3cc4848	The Ashen Reach.
 ardan	30becc88543d46be	That's where Corwen fell.
 ardan	74a4fd4495cac43b	I've never gone back.
 ardan	02d7557ad7b5a0ac	Forty crossings, and I've walked round that ridge every time.
@@ -9258,7 +9258,7 @@ kes	63542c647b8adeab	If he arrests me, I'm haunting you.
 kes	e8e3dfceda42f844	kes_talk_dorran
 kes	a9c3429be9582cec	Course.
 kes	e0028d7fdd799dfc	Silly me.
-ottoline	208b06fde2db9e28	The chapel's out of moonmoss.
+ottoline	89123c279166f536	The Cathedral's out of moonmoss.
 ottoline	e88e2489cb9dbbf8	Without it, the next poor soul who comes back half-dead stays that way.
 ottoline	024550f0d7adfcd3	Mordecai has a sack.
 ottoline	d41516c9a7deaeca	He wants twenty gold for it.
@@ -9328,7 +9328,7 @@ mordecai	42aabc9203067519	How expensive for you.
 mordecai	ea1ab02bceb9e814	I keep a ledger.
 mordecai	56b1e68319983b3b	Who sold me what, and where they found it.
 mordecai	039d1bff24bfed1f	Some of the names in it would surprise you.
-mordecai	66ce5e9d514cb177	Some of them pray very loudly at the chapel.
+mordecai	be1e5c62e77ef03a	Some of them pray very loudly in the Cathedral.
 mordecai	0c2c07167cbd707a	A copy could be yours.
 mordecai	2d45f4ea4f66ac9a	Leverage is the only currency that never loses value.
 mordecai	78f5ca0580784c2e	Interested?
@@ -9384,8 +9384,9 @@ wren	25335c4700c21e63	Here, I numbered the pages.
 wren	66538ef1330be7ad	Please don't get blood on page four.
 wren	4bb3cc0362a9d60b	I have twelve gold?
 wren	381d7367a6da9f5d	And a nice pencil?
-wren	9b2351aa80648402	I've never been beyond.
-wren	2648a794f6685857	Everything I draw is from other people's stories.
+wren	1f5e4bd55922d3fd	I've been beyond once.
+wren	f3a49fd168d6a52a	For about a minute.
+wren	a641d68c6a3b6ee5	Everything else I draw is from other people's stories.
 wren	21ccd1eed1a01ecc	Jory says I'll die in a day.
 wren	d5de7588d95d81dc	He's probably right.
 wren	791acda76cf70462	But I want to see one thing with my own eyes.
@@ -9420,7 +9421,7 @@ grenn	1a0ba1fdde514ab0	Will you?
 grenn	19f15a09a345d14e	Vey's getting old.
 grenn	12f607506db3bec2	Slow.
 grenn	8715ed8bcccdedac	He goes out alone every third day.
-grenn	92ff84939e4cb8d8	Ember Wastes.
+grenn	4e1522e4201a885a	Up in the Ashen Reach.
 grenn	3c63f742f0f347df	One day he won't come back, and somebody'll find a nice greatsword.
 grenn	4061d8f09c00a631	Why not us?
 grenn	32321ae0f01941f5	You lead him to the ridge.
@@ -9447,12 +9448,12 @@ seraphine	43e7612d0b3054d4	I shouldn't.
 seraphine	171225a59daa7c66	I do.
 seraphine	c87843b1ba7a5243	Then you'll never be good.
 seraphine	045ecf6e696ff1de	Only alive.
-seraphine	69b1aeb7d560bc7c	The real Duval blade wasn't sold.
-seraphine	4976dd9c08e13fa3	It was lost.
-seraphine	580d232b55ec7bf2	My grandmother's last duel was beyond the Wall, at Sunscar Bastion.
+seraphine	153f8a834676a8e0	My grandmother always told us how she lost the real Duval blade.
+seraphine	c77826da69b4c8f9	Her last duel, beyond the Wall, at Sunscar Bastion.
 seraphine	f7a2424bce5135c0	I let people think Madge cheated me because the truth is worse.
-seraphine	31109fa840edd588	I lost the fake on purpose.
-seraphine	f7582d59f571ff71	I couldn't bear carrying it.
+seraphine	6a49e561ee91731c	I knew it was tin the moment I lifted it.
+seraphine	93b72c235d6cd85f	I paid anyway.
+seraphine	ea61858f2f548bc8	I wanted it to be hers.
 seraphine	1f41639ef3406919	Help me find the real one?
 seraphine	b00d855fd4f6d532	And don't tell Madge I said she might be...
 seraphine	b5ad178c4cbf1002	less wrong than I claimed.
@@ -9908,7 +9909,7 @@ ottoline	d00a9a2378832d96	Their bones, if the price is right.
 dorran	c4931000f7c0d296	Kestrel Marrow is a thief with a warrant and a smile.
 dorran	872c90aa7348c442	The smile is the dangerous part.
 mordecai	2662d4d2102ad36f	The good Sister calls me a grave robber.
-mordecai	b9ee3c624ab865df	Her chapel roof was paid for with my relic money.
+mordecai	2ef10b43605d9210	What roof her cathedral still has was paid for with my relic money.
 mordecai	effb9fffd3bab2f1	She knows.
 mordecai	80c00fd858447878	She prays about it.
 pell	16293ae30a667d4b	Old Jory thinks I killed his dog.
@@ -10605,8 +10606,10 @@ odric	01b1653cfbee6eb1	Gold is what keeps a roof over your head up here.
 odric	75417b1a17339622	You'll want to remember that sooner than you'd like.
 odric	13821f28819b5798	And there it is.
 odric	221692b7ca9a9555	The Wall.
-odric	ad303a50b77c5bba	Sixteen shafts run through it, all hidden in the Wallwood.
+odric	e7ba405f9850d0a6	Sixteen shafts run through it, all from one great cave at the far end of the Wallwood.
 odric	a8b931f4f0043fb4	Each one comes out somewhere different on the other side.
+odric	e1e74768c8600e19	Only the first door is open to you.
+odric	f6ddce5e9167591f	The rest are sealed, and the seals only break from over there.
 odric	0fcff84df1b9c073	Past this gate, the Accord means nothing.
 odric	badf100af6cb3364	Anything can kill you over there, and anyone.
 odric	7d84039f8358447e	Go in, find what you can, come back alive.
@@ -10629,8 +10632,8 @@ odric	8e60faf81a227f3d	Go through the Wall, bring something back, sell it at the
 ilsabet	cf81b5db45696f6c	Your room's up the stairs, first door.
 ilsabet	405caafa43d86727	Sleep while you can.
 odric	6fd37da67b012d5e	Don't die out there; I hate learning new names.
-odric	596f82bec2bbe11c	The shafts are north, through the Wallwood.
-odric	cd6fc2689d975e37	Pick one, any one.
+odric	c907d05281d08926	The way through is north, past the Wallwood.
+odric	dcffea4e1992e45a	Find the great crack in the Wall and take the first door inside.
 odric	3b46ce5fa56c5f07	Bring back something worth selling.
 odric	151f51047968b17e	Watch for other crossers over there.
 odric	bcef899655f89ea3	A friendly wave is how most ambushes start.
@@ -10664,9 +10667,9 @@ maren	d69f3495bc20ff26	It's dimming.
 maren	803e3f01708d7d5e	It has been for weeks.
 maren	81430bdb1bdb8e0b	Everyone who sleeps a night in the outpost is known to the shard.
 maren	0c5e5589c6db6f26	Die over there and it calls you home.
-maren	5a378f3164aec4c1	You wake by this fountain, cold and poor, but alive.
+maren	0d7c8404ead6b812	You wake in the Moonwell, cold and poor, but alive.
 maren	80e7b0a70b49bc2e	Last week three crossers died beyond the Wall.
-maren	624c4ebe25bc15e0	Tamsa, Jory, and a boy called Wick.
+maren	d8f12fcda362e923	Tamsa, Callum, and a boy called Wick.
 maren	6b5304a24e0363b6	None of them woke up here.
 maren	9ba35d06786bf390	That hasn't happened in a hundred years.
 maren	f1b2e8b7035c9225	Not once.
@@ -10683,23 +10686,24 @@ maren	4a2ed5e46e28a05e	The Warden Lodge, north, by the ring road.
 hask	58667028e32e34c4	Ledger's not for browsing.
 hask	c6d7553b6ecef43f	Shaft Wardens' business.
 hask	7e0c9643e1d64c3f	...Of course she sent you.
-hask	af43fff97f49a8cf	Tamsa, Jory, Wick.
+hask	7c1295783f157380	Tamsa, Callum, Wick.
 hask	915dc90d4af2d048	All three went through Old Lantern on the same morning.
 hask	eac3a9f1582475c0	Comes out on the Glasswind Steppe.
 hask	58b77135bc76ced6	They were following someone.
-hask	2791f31007b550dc	Jory asked me if I'd seen 'the lamp lady'.
+hask	d441b73e83381fb5	Callum asked me if I'd seen 'the lamp lady'.
 hask	e5e159fef5de4b83	I hadn't.
 hask	0a91a87cbbcabdc6	I don't see much, these days, past the bottom of a cup.
 hask	2af171dc387aeb3b	We used to guard these shafts, you know.
 hask	0400d882e916c751	Real Wardens, with oaths.
 hask	461af52e19178516	Now I sell directions and mop up after people.
 hask	d32d7bfc680bd0dd	Old Lantern.
-hask	d6e8e81d0cb43712	North past the ring road, through the wood to the Wall.
-hask	22d6fed075beb436	Their camp can't be far from the shaft mouth.
-hask	0a30de8ab0b71e9f	Through the wood, to the Wall.
+hask	a9e11e5a083b7e44	North past the ring road, through the wood, to the great crack in the Wall.
+hask	03e057a3b6f563ac	It's the first door inside.
+hask	ff8ad35f0987de28	Their camp can't be far from where you come out.
+hask	becb962c104a8436	Through the wood, into the crack in the Wall, first door.
 hask	8d7af7b2bc2435fd	Go on.
 stranger_m2	f3a52710caf6c54f	Day one.
-stranger_m2	ee635df7af95d717	Jory says the lady with the lamp knows where relics grow like mushrooms.
+stranger_m2	b18e47312112aaf4	Callum says the lady with the lamp knows where relics grow like mushrooms.
 stranger_m2	13fdcae129161b6a	Tamsa says that's what lamp ladies always say.
 stranger_m2	77ca421a1751af88	Day three.
 stranger_m2	3d599b93b37c1218	Saw her again at dusk, up on the ridge.
@@ -10712,7 +10716,7 @@ stranger_m2	336cfed1635b7456	She says the land remembers what it used to be.
 stranger_m2	aedaf7f353ad8ee0	Day five.
 stranger_m2	3283dde2d06e72b2	Tamsa's gone.
 stranger_m2	6931cee5412f585d	Her bedroll is still warm.
-stranger_m2	baf5e048116b7fd8	Jory went after the light.
+stranger_m2	5f8f15e87d7ecce2	Callum went after the light.
 stranger_m2	a180c1c1b5848cf9	She said the light would make us whole.
 stranger_m2	883413b4d09b8500	I think I'll go and see.
 maren	ae8764ca7b6be545	That's Wick's hand.
@@ -10738,8 +10742,8 @@ ilse	dacd54e66bf84e1a	Nobody has cut these in three hundred years.
 ilse	a194c4800514801e	Three lines under a circle: 'to the light'.
 ilse	76e75648f8f76b06	And this hook: 'the long way'.
 ilse	e40596d3b10a58ef	Together they point to the Beacon.
-ilse	0c1aa1b5f559fb94	The great crystal in the middle of the land beyond.
-ilse	2faf6d24a6f4831b	You can see it from every shaft mouth.
+ilse	c82b9d0ef0d2a6c2	The great crystal, out on the plains this side of the mountains.
+ilse	d20f7fc6eec19805	On a clear night you can see it from any arch over there.
 ilse	26182af5a57bed0d	Nobody goes close.
 ilse	cd687efcaee6edff	Things gather there.
 ilse	d8fd2f3db4b59834	If someone made this lantern, they made it at the Beacon.
@@ -10776,12 +10780,8 @@ odric	406fc0f90648381e	What did the Beacon see in me?
 odric	b5ba2fee6fd7504b	Your people came from up here, before the Wall.
 odric	5da237971b73fd78	You carry a crown's light, asleep.
 odric	e62146a9c23d2a88	Up here it wakes.
-odric	d0db944f5191aca7	That's why you look like a sliver of night sky.
-odric	7e7dd959c75fef3c	That's why you climbed.
-odric	d509487d75b78be8	That's why you look like a walking orchard.
-odric	8b1981c87077c2ad	That's why you look like a polished oath.
-odric	828892abaa6652ed	That's why you look like a river that decided to stand up.
-odric	db52339de3ba1dc2	That's why you look like a drake that forgot its wings.
+odric	30a22ab1bc228e1c	That's why the shard leaned when you walked by.
+odric	7ace00629f3c4dbe	That's why the Beacon knew you.
 odric	46d86afbf2ce8450	Odric
 odric	303f8c2390b70dc3	Dusk.
 odric	4f515bc3663cce9f	The Voidborn.
@@ -11125,7 +11125,7 @@ vesper	7760a7f573bb6147	Their sparks are in here with the rest.
 vesper	1943eaf64ce97f8d	I can hear them.
 vesper	fe8c38106ff559f8	Can't you?
 odric	1f857e3e2bfc882f	All of you.
-odric	5735b1e580d7264a	When you die out there and wake up at the Shrine, where do you think that comes from?
+odric	b42d6b06669a945b	When you die out there and wake up in the Moonwell, where do you think that comes from?
 odric	4a909f0d3c89957b	The shard is a splinter.
 odric	b92227bc9f5380e8	It hasn't the strength to drag a soul across a mountain.
 odric	c4989e357ebf6dab	The Sleeper does it.
@@ -11194,7 +11194,7 @@ hask	cd6140783ad32668	It's settled.
 hask	e431f165ff07d513	Take this.
 hask	a2792deeeccf549b	It's a Warden's token.
 hask	156fa8f5a2499aa6	Show it to her, so she knows you're asking properly.
-hask	a7d5a99bc244c2ae	Highcrag Pass, far north.
+hask	585d6610191c2629	Highcrag Pass, under the northern mountains.
 hask	8e1613a2ae2bddf5	Show her the token.
 hask	d600a421f9ea2253	And don't yield first.
 vesper	86ab727a35a2a9aa	You came.
@@ -11399,7 +11399,7 @@ seraphine	3fbf958f3fbddfda	Your share, for your trouble.
 seraphine	18db83726ccfaf59	That is not an answer, that is a pillow.
 seraphine	b13388445b6db607	But very well.
 ottoline	e5b37e25d57ecf55	Forgive me, I haven't time to be polite.
-ottoline	be25d372b04d9c6f	There's a little girl in the Chapel with stone-fever.
+ottoline	b24137027760991f	There's a little girl in the Cathedral with stone-fever.
 ottoline	067faf4aef8ace40	Frostbells will break it.
 ottoline	fb68ea12d6b4b896	They grow on Frostpeak Ledge, close by the arch.
 ottoline	ea898f5659da88eb	From the moment you pick the first, you have about seven minutes before they're only petals.
@@ -11616,7 +11616,7 @@ ottoline	2fd40c5d5678008f	ottoline
 ottoline	da21c799be0f8694	I'll read his name.
 ottoline	58a2c39d6f84be9a	I had to look it up.
 ottoline	9278365390f944e6	It was Osric, and he liked pears.
-ottoline	32b91c131ef96fc0	Take this, from the Chapel box.
+ottoline	aa8fcb9314c68183	Take this, from the Cathedral box.
 ottoline	089167da02192cbe	It was given by someone who'd want you to have it.
 ottoline	e92ad01f3ab60bdf	Then think.
 ottoline	71bd3224e35b543b	He's waited this long.
@@ -11958,7 +11958,7 @@ stranger_f1	3f84052e950e6188	That's the end of that, then.
 stranger_f1	7bd0f4939606aeeb	I've taken your poster down.
 stranger_f1	ca35b1102f17e67d	I kept the frame.
 stranger_f1	cf97df110a2abe54	small barrels
-stranger_m1	4d87c64023dae6e6	candle crates
+stranger_f1	4d87c64023dae6e6	candle crates
 stranger_f1	bdff52222dec9647	coal sacks
 pell	39f0b042be2f3b18	The Ledge has been quiet for days.
 pell	435509f49cd15137	Nobody had the heart to tell him he sang flat, and now nobody would mind.
@@ -12033,7 +12033,7 @@ stranger_f0	9d45a87439d76e5d	Travel to the Titan's Ribs in the Ashen Reach
 stranger_f2	125206a9112388c7	Listen to what the bones remember
 stranger_m1	86569675f2566e22	Tell Odric what the bones said
 stranger_m0	67db2be232fb33bb	Ask Warden Hask how a Claim is invoked
-stranger_m0	8d0cb213405e6aa1	Climb to Highcrag Pass in the far north
+stranger_m0	10c2ddcc2e454580	Climb to Highcrag Pass, under the northern mountains
 stranger_m2	2132d093ec39c654	Win the Claim against Vesper
 stranger_f1	db1ceb671a1c2ee6	Say goodbye to Maren at the Shrine
 stranger_m1	9f1430eae99a68e3	Decide what to do with the light

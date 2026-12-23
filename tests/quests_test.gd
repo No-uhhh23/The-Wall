@@ -85,6 +85,17 @@ func _data() -> void:
 	var P: Script = load("res://scripts/quests/quest_props.gd")
 	var empty := props.keys().filter(func(p): var n: Node = P.make(p); var e := n.get_child_count() < 3; n.free(); return e)
 	ok(empty.is_empty(), "every prop has a shape %s" % [empty])
+	# A hint must not send you to a gate that is still sealed.
+	var kept_gates = SaveGame.extra.get("gates", {})
+	SaveGame.extra["gates"] = {}
+	_reset()
+	SQ.accept(&"sq_fever")
+	SQ.accept(&"sq_riddle_stone")
+	ok("still sealed" in SQ.hint(&"sq_fever"), "a sealed gate's hint says so: %s" % SQ.hint(&"sq_fever"))
+	ok(not "still sealed" in SQ.hint(&"sq_riddle_stone"), "the open gate's hint doesn't")
+	GateLocks.mark(&"frostpeak_ledge", "open")
+	ok(not "still sealed" in SQ.hint(&"sq_fever"), "nor once that gate is open")
+	SaveGame.extra["gates"] = kept_gates
 	# Play each quest down every branch, on paper.
 	var runs := 0
 	var stuck: Array = []

@@ -165,7 +165,7 @@ func _build() -> void:
 	var x := UiTheme.button("Close  (Esc)", "GhostButton")
 	x.pressed.connect(close)
 	head.add_child(x)
-	outer.add_child(UiTheme.label("Maren Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))
+	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))
 	outer.add_child(UiTheme.divider())
 
 	var row := UiTheme.hbox(16)

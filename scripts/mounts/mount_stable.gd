@@ -8,7 +8,7 @@ extends Node3D
 ## GameMenu adds one to any scene with a town. It uses OutpostHosts for the
 ## prompt and the dialogue box, like the merchants (OutpostMerchants).
 
-const KEEPER := "Maren Hale"
+const KEEPER := "Bess Hale"
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
 
 var keeper: Adventurer

@@ -75,6 +75,12 @@ func _run() -> void:
 	_check(P.affinity("seraphine") < before.seraphine, "Grenn's friend Seraphine cools (%d -> %d)" % [before.seraphine, P.affinity("seraphine")])
 	_check(P.opinion("ardan", "grenn") < -55.0, "the feud deepened (%.0f)" % P.opinion("ardan", "grenn"))
 	_check(not P.disputes_for("ardan").has("ardan_grenn"), "a settled quarrel stays settled")
+	P.reset()
+	P.talks["ardan"] = 1
+	P.talks["grenn"] = 1
+	_check(P.scenes_for("ardan").has("ardan_1"), "Ardan talks of his brother's sword while the feud lasts")
+	P.shift_opinion("ardan", "grenn", 130.0)   # what the quest "sq_corwen" does when the truth is told
+	_check(not P.disputes_for("ardan").has("ardan_grenn") and not P.scenes_for("ardan").has("ardan_1"), "nobody quarrels on after they have made it up")
 
 	# ------------------------------------------------ every scene and quarrel resolves
 	var bad := []

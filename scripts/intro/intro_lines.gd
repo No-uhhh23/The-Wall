@@ -70,7 +70,8 @@ const TOUR := {
 	],
 	"TourWallGate": [
 		[GUIDE, "And there it is. The Wall."],
-		[GUIDE, "Sixteen shafts run through it, all hidden in the Wallwood. Each one comes out somewhere different on the other side."],
+		[GUIDE, "Sixteen shafts run through it, all from one great cave at the far end of the Wallwood. Each one comes out somewhere different on the other side."],
+		[GUIDE, "Only the first door is open to you. The rest are sealed, and the seals only break from over there."],
 		[GUIDE, "Past this gate, the Accord means nothing. Anything can kill you over there, and anyone."],
 		[GUIDE, "Go in, find what you can, come back alive. That's the whole job. But not tonight. Nobody crosses on their first night."],
 	],
@@ -101,7 +102,7 @@ const MORNING := [["", "One free night, spent. Today I need gold."]]
 
 # --- After the intro.
 const GUIDE_HINTS := [
-	[GUIDE, "The shafts are north, through the Wallwood. Pick one, any one. Bring back something worth selling."],
+	[GUIDE, "The way through is north, past the Wallwood. Find the great crack in the Wall and take the first door inside. Bring back something worth selling."],
 	[GUIDE, "Watch for other crossers over there. A friendly wave is how most ambushes start."],
 ]
 const INNKEEPER_NO_ROOM := "Your night's not paid for, love. %d gold."
