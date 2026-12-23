@@ -178,7 +178,7 @@ static func quest(key: String) -> Dictionary:
 	if r.is_empty():
 		return {}
 	var full := "%s, %s" % [r.name, r.epithet]
-	var shaft := "Take the shaft to %s. %s" % [r.place, "They walk a loop out there; the marker follows their trail." if r.has("route") else "The camp smoke shows from the arch."]
+	var shaft := "Start at the arch at %s. %s" % [r.place, "They walk a loop out there; the marker follows their trail." if r.has("route") else "The camp smoke shows from the arch."]
 	var you: bool = r.get("you", false)
 	return {
 		"title": "Wanted: You" if you else "Wanted: " + r.name, "giver": "finch", "place": r.place, "category": "bounty", "rogue": key,

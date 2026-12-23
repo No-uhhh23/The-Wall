@@ -114,6 +114,10 @@ func _test_every_mob() -> void:
 		_check(died[0] and m.is_dead(), "%s: dies" % id)
 		_check(m.roll_loot() is Array, "%s: loot rolls" % id)
 		await _frames(int((0.2 + 2.8) * 60.0))
+		if MobCatalog.MOBS[id].get("yields", false):      # a hidden mount gives in and waits for you
+			_check(is_instance_valid(m) and m.poses.lie > 0.9, "%s: lies down, stays" % id)
+			m.free()
+			continue
 		_check(not is_instance_valid(m), "%s: corpse removed" % id)
 	print("  every mob: built, attacked, hit, died")
 

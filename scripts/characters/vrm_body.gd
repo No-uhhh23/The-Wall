@@ -31,8 +31,8 @@ const NEXT := {"shoulder": "elbow", "elbow": "hand", "thigh": "knee", "knee": "a
 ## CharacterLook.DIMS "girth" lets out by more. Limb lengths are fitted by _fit.
 const GIRTH := {
 	"male": {
-		"spine": Vector3(1.1, 1, 0.92), "chest": Vector3(1.12, 1, 0.98), "upperChest": Vector3(1.12, 0.96, 0.88),
-		"neck": Vector3(1.28, 1, 1.22), "Shoulder": Vector3(1, 0.68, 0.75), "UpperArm": Vector3(1, 1.18, 1.18), "LowerArm": Vector3(1, 1.06, 1.06),
+		"spine": Vector3(0.9, 1, 0.8), "chest": Vector3(0.98, 1, 0.88), "upperChest": Vector3(1.02, 0.94, 0.82),
+		"neck": Vector3(1.1, 1, 1.08), "Shoulder": Vector3(1, 0.62, 0.7), "UpperArm": Vector3(1, 0.95, 0.95), "LowerArm": Vector3(1, 0.92, 0.92),
 		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78),
 		"Foot": Vector3(0.8, 0.85, 0.62), "Toes": Vector3(0.75, 0.6, 0.5),   # its own heeled shoe, kept inside the boot
 	},
@@ -41,7 +41,7 @@ const GIRTH := {
 		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78), "Bust": Vector3(0.9, 0.9, 0.5),
 	},
 }
-const MEN_HANDS := 1.1
+const MEN_HANDS := 1.0
 ## How far the body under the clothes is drawn in (metres), so it never shows through them.
 const TUCK := 0.026
 ## How far below the neck joint the skin still shows, in metres.
@@ -421,6 +421,8 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 		var face := String(spec.get("name", "")).contains("_FACE") or String(spec.get("name", "")).contains("_EYE") \
 				or String(spec.get("name", "")).contains("Face_00_SKIN")
 		m.set_shader_parameter("band_offset", 0.9 if face else 0.1)
+		m.set_shader_parameter("face", 1.0 if face else 0.0)
+		m.set_shader_parameter("cast_shadow_softness", 0.4)   # the edge of a shadow stays soft instead of breaking into dots
 		m.set_shader_parameter("rim_strength", 0.0 if face else 0.15)
 		m.render_priority = clampi(int(mt.get("renderQueueOffsetNumber", 0)), -9, 9)
 		if String(mt.get("outlineWidthMode", "none")) != "none" and mode != "BLEND":
@@ -696,19 +698,24 @@ static func limit_skin(c: Color) -> Color:
 const HAIR_STYLES := {
 	"female": ["", "res://models/people/hair_female_2.vrm", "res://models/people/hair_female_3.vrm",
 		"res://models/people/hair_female_4.vrm", "res://models/people/hair_female_5.vrm"],
-	# men: the .res ones are grown by tools/sculpt/men_hair.gd and sit on the head
+	# men: the .res ones are grown by tools/sculpt/men_hair.gd (the first seven) or cut from
+	# the VRoid hair by tools/sculpt/men_hair_warp.gd (the rest) and sit on the head
 	# pivot (_wear_hair): no skeleton, no springs, so they are also the cheap ones
 	"male": ["", "res://models/people/hair_male_2.vrm", "res://models/people/hair_male_3.vrm",
 		"res://models/people/hair_male_4.vrm", "res://models/people/hair_men_swept.res",
 		"res://models/people/hair_men_undercut.res", "res://models/people/hair_men_topknot.res",
 		"res://models/people/hair_men_mane.res", "res://models/people/hair_men_crest.res",
-		"res://models/people/hair_men_tail.res", "res://models/people/hair_men_spikes.res"],
+		"res://models/people/hair_men_tail.res", "res://models/people/hair_men_spikes.res",
+		"res://models/people/hair_men_parted.res", "res://models/people/hair_men_low_tail.res",
+		"res://models/people/hair_men_high_tail.res", "res://models/people/hair_men_windswept.res", "res://models/people/hair_men_ruffled.res"],
 }
 ## Names for menus, in the same order.
 const HAIR_NAMES := {
 	"female": ["Bob", "High ponytail", "Ponytail", "Long", "Parted ponytail"],
-	"male": ["Tousled", "Long fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked"],
+	"male": ["Tousled", "Long fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked", "Parted", "Tail", "High tail", "Windswept", "Ruffled"],
 }
+## The men's cuts townsfolk mostly wear.
+const SOFT_HAIR := [0, 2, 3, 11, 12, 13, 14, 15, 11, 14, 15]
 ## Styles worn over clipped sides.
 const SHAVED := ["hair_men_undercut", "hair_men_topknot", "hair_men_crest"]
 ## Beards (men), grown by the same tool. "" = clean shaven or stubble.
@@ -744,7 +751,8 @@ func vary(seed: int, class_id: String) -> void:
 	var more := RandomNumberGenerator.new()   # its own draw, so the rest of the person stays the same
 	more.seed = seed + 7919
 	if look.sex == "male":
-		style = more.randi_range(4, styles.size() - 1) if more.randf() < 0.75 else [0, 2, 3][more.randi() % 3]   # 1 hides the eyes: only by choice
+		# mostly the soft layered cuts; 1 hides the eyes, 8 and 10 are blades of hair: only by choice
+		style = SOFT_HAIR[more.randi() % SOFT_HAIR.size()] if more.randf() < 0.8 else [4, 5, 6, 7, 9][more.randi() % 5]
 	if look.features.has("hair_style"):
 		style = clampi(int(look.features.hair_style), 0, styles.size() - 1)
 	var path: String = styles[style]
@@ -912,7 +920,7 @@ const HOOD_HAIR := "res://models/people/hair_men_undercut.res"
 
 
 ## The skull tools/sculpt/men_hair.gd grew its hair and beards on (base_male.vrm, model units).
-const HAIR_HEAD := AABB(Vector3(-0.0958, -0.05565, -0.10598), Vector3(0.1916, 0.25117, 0.21847))
+const HAIR_HEAD := AABB(Vector3(-0.08684, -0.05964, -0.10598), Vector3(0.17368, 0.25517, 0.21847))
 ## From the head bone to the point each was grown from. The beard grew off this very
 ## face; the hairstyles were judged by eye a little further back and lower.
 const BEARD_ROOT := Vector3(0, 0.0091, 0.0290)

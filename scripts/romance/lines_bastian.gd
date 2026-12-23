@@ -29,7 +29,7 @@ const SCENES := [
 	"do": [
 		["", "Six clean bottles stand in a row on the garden wall. Bastian is standing next to them in much the same way."],
 		["bastian", "All six used. All six walked home. One of them carried the other for a bit, and then they swapped."],
-		["bastian", "I heard you brought word of those three. Tamsa, and Jory, and the lad. Wick."],
+		["bastian", "I heard you brought word of those three. Tamsa, and Callum, and the lad. Wick."],
 		["bastian", "They'd asked me to walk them out. It was my morning to go. I'd come in late, and I sat down on the bed to take my boots off, and I woke at noon.", "sorrow"],
 		{"ask": ["bastian", "I'd only sat down."], "picks": [
 			["You were tired. That's not a crime.", {"f": 4}, [["bastian", "No. It's just a thing that happened, and there's three people in it.", "sorrow"]]],
@@ -78,7 +78,7 @@ const SCENES := [
 	"note": "Miss Lily. I have found a thing and I do not know how to look after it. You will. I will be in your garden. Bastian.",
 	"do": [
 		["", "Bastian is kneeling in your garden with his hat in front of him. The hat is full of earth. In the earth, very upright, stands one small blue flower."],
-		["bastian", "I was out past the Thornwood. After you'd been. It's all gone quiet there, and there was this. Right where the big fellow fell."],
+		["bastian", "I was out in the Deepwood, by Old Root Grove. After you'd been. It's all gone quiet there, and there was this. Right where the big fellow fell."],
 		["bastian", "I've walked by a lot of flowers. I don't pick them, it seems hard on the flower. But I thought, she'd know what this is. So I dug it up. With the roots on."],
 		["", "Nine miles, with his hat held out in front of him like a bowl of soup."],
 		{"ask": ["bastian", "I talked to it a bit. I don't know if you're meant to."], "picks": [

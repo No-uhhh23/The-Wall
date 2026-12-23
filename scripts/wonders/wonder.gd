@@ -9,6 +9,7 @@ extends Node3D
 ##   tick(delta, d)   every frame while the player is within def.wake metres
 ##   rest()           the player has gone out of reach (put things back)
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SLICE_USEC := 3000         # of a frame's time for building while you play
 const M := preload("res://scripts/beyond/beyond_monuments.gd")
 const STONE := preload("res://art/shaders/monument.gdshader")
@@ -230,13 +231,30 @@ static func look(key: String, shader: String, params := {}) -> ShaderMaterial:
 	return _looks[key]
 
 
+## The convex shape round a mesh, worked out on a worker: some 50 ms each.
+## (static, so that no thread is ever inside a wonder that is being freed)
+static func hull(mesh: Mesh) -> ConvexPolygonShape3D:
+	var out: Array = []
+	await Pace.on_worker(func() -> void: out.append(mesh.create_convex_shape(true, true)), "wonder: hull", true)
+	return out[0]
+
+
+## The same for a hollow or open shape: every triangle of the mesh.
+static func shell_of(mesh: Mesh) -> ConcavePolygonShape3D:
+	var out: Array = []
+	await Pace.on_worker(func() -> void: out.append(mesh.create_trimesh_shape()), "wonder: shell", true)
+	return out[0]
+
+
 ## Boulders of the region's own rock: [local x, z, size].
+## Await it: each stone may have to be cut first.
 func boulders(all: Array) -> void:
 	var mat := BeyondRocks.material("boulder")
 	var b := int(BeyondWorldGen.KIN[biome])
 	var cut: int = BeyondRocks.CUTS[b][absi(hash(id)) % BeyondRocks.CUTS[b].size()]      # one kind of rock to a place
 	for i in all.size():
 		var r: Array = all[i]
+		await breathe()
 		var mi := MeshInstance3D.new()
 		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, cut, mat)
 		mi.position = Vector3(r[0], g(r[0], r[1]) - 0.1 * float(r[2]), r[1])

@@ -119,7 +119,7 @@ const SCENES := [
 	"do": [
 		["", "Juno comes in backward, pushing the door with her shoulder. Her left hand is wrapped in what used to be a sleeve."],
 		["juno", "Before you say anything, the other fellow looks worse. He looks like a man with a bottle in his hat.", "fun"],
-		["juno", "They came up Forge Lane, the night the Shrine went out. I had sixty good bottles and a strong arm. I've got no bottles now."],
+		["juno", "They came round the back of the forge, the night the Shrine went out. I had sixty good bottles and a strong arm. I've got no bottles now."],
 		["", "You sit her down and unwrap it. It's deep, but it's clean. She watches you work and says nothing, which is how you know it hurts."],
 		{"ask": ["juno", "You've gone quiet again."], "picks": [
 			["Hold still.", {"f": 3}, [["juno", "I'm holding. I'm extremely still. I'm a vase.", "fun"]]],

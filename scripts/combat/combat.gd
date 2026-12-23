@@ -279,15 +279,20 @@ static func _feedback(attacker: Node, target: Node, dealt: float, info: Dictiona
 		CombatFX.on_hit(target as Node3D, attacker, dealt, info)
 	if not info.get("dot", false) and target is Node3D:
 		var ev := CombatSounds.hit_event(info, dealt)
+		var over := CombatSounds.met_event(info, dealt)
 		if ev != "":
 			if involves_player:
 				# Your own blows and arrows (and blows on you) are heard up close
 				# at any range: the hit has to land in your ears, not 40 m away.
 				CombatSounds.play_2d(ev)
+				if over != "":
+					CombatSounds.play_2d(over)
 				if info.get("killed", false) and is_local_player(attacker):
 					CombatSounds.play_2d("kill_confirm")
 			else:
 				CombatSounds.play(ev, (target as Node3D).global_position + Vector3(0, 1.2, 0))
+				if over != "":
+					CombatSounds.play(over, info.get("at", (target as Node3D).global_position))
 	if involves_player and dealt > 0.0 and not info.get("dot", false):
 		var hs: float = info.get("hitstop", HITSTOP_HEAVY if info.get("heavy", false) or info.get("crit", false) else HITSTOP_LIGHT)
 		hitstop(hs, (target if target is Node else attacker).get_tree())

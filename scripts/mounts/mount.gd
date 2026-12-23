@@ -60,6 +60,7 @@ var _climb_w := 0.0
 var _climb_grace := 0.0
 var _takeoff_hold := 0.0
 var _land_t := 0.0
+var _off_floor := 0.0
 var _hud: CanvasLayer
 var _prompt: Label
 var _toast: Label
@@ -86,8 +87,36 @@ static func attach(beyond: Node) -> Mount:
 		m.wait_at_arch(marker)
 	elif m.player:
 		m.call_to(m.player.global_position)
-	m.toast("Your %s is waiting by the arch.   E  ride   ·   H  whistle" % m.info.name, 6.0)
+	m.toast("%s is waiting by the arch.   E  ride   ·   H  whistle" % MountCatalog.called(m.info), 6.0)
 	return m
+
+
+## A hidden mount just given in (HiddenMounts.take): saddled, still lying where
+## the fight ended (`where`: the monster's transform). It takes the place of the
+## one you came with.
+static func tamed(beyond: Node, id: String, where: Transform3D) -> Mount:
+	var old := beyond.get_node_or_null("Mount") as Mount
+	if old:
+		if old.is_ridden():
+			old.dismount()
+		beyond.remove_child(old)
+		old.queue_free()
+	var m := Mount.new()
+	m.name = "Mount"
+	m.info = MountCatalog.get_mount(id)
+	m.player = beyond.get("player")
+	m.gen = beyond.get("gen")
+	beyond.add_child(m)
+	m.rotation.y = where.basis.get_euler().y
+	var p := where.origin - m.basis.z * m.rig.middle
+	m.global_position = Vector3(p.x, m.ground_y(p.x, p.z), p.z)
+	m.rig.lie(1.0, true)
+	return m
+
+
+func get_up() -> void:
+	rig.lie(0.0)
+	toast("E  ride   ·   H  whistle it over, wherever you are", 7.0)
 
 
 func _ready() -> void:
@@ -134,7 +163,7 @@ func _is_clear() -> bool:
 	var box := BoxShape3D.new()
 	box.size = Vector3(_half.x * 2.0, maxf(_half.y * 2.0 - 0.6, 0.4), _half.z * 2.0)
 	q.shape = box
-	q.transform = Transform3D(global_basis, global_position + Vector3(0, _half.y + 0.3, 0))
+	q.transform = Transform3D(global_basis, global_position + global_basis * Vector3(0, _half.y + 0.3, rig.middle))
 	var skip: Array[RID] = [_body.get_rid()]
 	if player:
 		skip.append(player.get_rid())
@@ -180,12 +209,17 @@ func ground_y(x: float, z: float) -> float:
 
 # ------------------------------------------------------------------ riding
 
+## How much further back the camera stands than on foot: 1 for all but the great ones.
+func camera_room() -> float:
+	return 1.0 + clampf((_half.z - 1.15) * 0.45, 0.0, 0.7) if rig.kind == "beast" else 1.0
+
+
 func is_ridden() -> bool:
 	return rider != null
 
 
 func can_ride() -> bool:
-	return rider == null and player != null and is_instance_valid(player) and not player.is_dead() \
+	return rider == null and rig.lying() < 0.1 and player != null and is_instance_valid(player) and not player.is_dead() \
 		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x
 
 
@@ -241,6 +275,8 @@ func dismount(step_off := true) -> void:
 			who.look.run_speed = who.sprint_speed
 			who.look.seat_height = 0.0
 			who.look.seat_pitch = 0.0
+			who.look.seat_roll = 0.0
+			who.look.seat_shift = Vector3.ZERO
 			who.look.seated = false
 			rig.held_by(null)
 		if step_off:
@@ -256,6 +292,7 @@ func dismount(step_off := true) -> void:
 	rig.move_speed = 0.0
 	rig.fly = 0.0
 	rig.vert_speed = 0.0
+	rig.airborne = false
 	_body.collision_layer = 1
 	_body.collision_mask = 1
 	_hint.visible = false
@@ -441,6 +478,9 @@ func _follow_rider(delta: float) -> void:
 	_climb_w = move_toward(_climb_w, 1.0 if climbing else 0.0, delta * 4.0)
 	rig.move_speed = hs if not climbing else maxf(absf(rider.velocity.y), hs)
 	rig.vert_speed = rider.velocity.y
+	# A jump, not a bump in the road.
+	_off_floor = 0.0 if rider.is_on_floor() or climbing else _off_floor + delta
+	rig.airborne = _off_floor > 0.12 and not flying
 	rig.fly = _fly_w
 	rig.turn_rate = wrapf(yaw - _yaw_prev, -PI, PI) / maxf(delta, 0.001)
 	_yaw_prev = yaw
@@ -449,10 +489,17 @@ func _follow_rider(delta: float) -> void:
 	var climb_pitch := _climb_w * 1.25
 	var s := Vector3(0, _seat_y, 0)
 	var R := Basis(Vector3.RIGHT, climb_pitch)
-	rig.basis = R
+	rig.basis = R.scaled_local(rig.scale)        # turning it must not undo its size
 	rig.position = s - R * s
 	if look and is_instance_valid(look):
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
+		if rig.kind == "beast":          # a big back moves: the rider goes with the saddle
+			var on := rig.seat_now()
+			var lean := on.basis.get_euler()
+			look.seat_height = _seat_height_for(rider) + on.origin.y
+			look.seat_shift = Vector3(on.origin.x, 0.0, on.origin.z)
+			look.seat_pitch = climb_pitch * 0.85 + lean.x * 0.8
+			look.seat_roll = lean.z * 0.85
 
 
 ## The nearest pack you could take without getting down (freed ones count
@@ -502,9 +549,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):
 		if player.global_position.distance_to(global_position) > CALL_DISTANCE:
 			call_to(player.global_position)
-			toast("Your %s %s." % [info.name, "swoops down to you" if ability() == "fly" else "comes at a run"])
+			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
 		else:
-			toast("Your %s is right here." % info.name)
+			toast("%s is right here." % MountCatalog.called(info))
 		get_viewport().set_input_as_handled()
 
 
@@ -524,7 +571,7 @@ func _build() -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(_half.x * 2.0, _half.y * 2.0, _half.z * 2.0)
 	cs.shape = box
-	cs.position = Vector3(0, _half.y, 0)
+	cs.position = Vector3(0, _half.y, rig.middle)
 	_body.add_child(cs)
 	add_child(_body)
 

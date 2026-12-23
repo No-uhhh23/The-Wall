@@ -62,7 +62,7 @@ const DESTINATIONS := {
 const TIPS := [
 	"Inside the outpost no blood is spilled, except in a duel both fighters accepted.",
 	"Killed and looted beyond the Wall? Challenge your killer to a duel. Win, and your things come home.",
-	"Every arrival point beyond the Wall has a glowing shaft mouth that leads straight back to the outpost.",
+	"The arch you arrive by always leads straight back to the outpost. Other arches stay sealed until you beat their wardens.",
 	"Loot only counts once you carry it home alive.",
 	"Press R for a quick heal. A full pack of tonics is worth more than a sharper sword.",
 	"Press T to mark a spot on your compass, so you can find your way back to it.",
@@ -70,7 +70,7 @@ const TIPS := [
 	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",
 	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
 	"Tab opens your pack. J for quests, K for skills, M for the map, O for friends.",
-	"Sixteen shafts cut through the Wall, and each one opens on a different part of the land beyond.",
+	"Sixteen doors stand in the cave in the Wall, each to a different part of the land beyond. All but the first must be unlocked from the far side.",
 	"Night beyond the Wall is darker and more dangerous. Lanterns help; company helps more.",
 	"Heavy weapons hit hard but leave you open. Know when to roll away.",
 	"Relics fetch the best prices in the outpost, and draw the most attention on the way home.",

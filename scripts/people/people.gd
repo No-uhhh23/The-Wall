@@ -369,16 +369,21 @@ func scenes_for(key: String) -> Array:
 			continue
 		if need.has("after") and not scenes_done.has(need.after):
 			continue
+		if need.has("rivals") and not are_rivals(need.rivals[0], need.rivals[1]):
+			continue   # they have made it up since
+		if need.has("before") and SideQuests.state(need.before).get("state", "") == "done":
+			continue
 		out.append(id)
 	return out
 
 
-## Quarrels that involve `key` and can be settled now (both have met you).
+## Quarrels that involve `key` and can be settled now (both have met you, and
+## they haven't made it up since, as some side quests let them).
 func disputes_for(key: String) -> Array:
 	var out: Array = []
 	for id in PeopleLines.DISPUTES:
 		var d: Dictionary = PeopleLines.DISPUTES[id]
-		if scenes_done.has(id) or not (d.a == key or d.b == key):
+		if scenes_done.has(id) or not (d.a == key or d.b == key) or not are_rivals(d.a, d.b):
 			continue
 		if int(talks.get(d.a, 0)) >= 1 and int(talks.get(d.b, 0)) >= 1:
 			out.append(id)
