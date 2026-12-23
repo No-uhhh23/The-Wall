@@ -67,7 +67,7 @@ static func build(parent: Node3D, base: Vector3) -> Node3D:
 			mm.instance_count = at.size()
 			for i in at.size():
 				mm.set_instance_transform(i, at[i])
-				mm.set_instance_custom_data(i, Color(num[i], 0.1 + num[i] * 0.2, 0.0, 0.0))
+				mm.set_instance_custom_data(i, Color(num[i], 0.40 + num[i] * 0.3, 1.0, 0.0))
 			var m := MultiMeshInstance3D.new()
 			m.multimesh = mm
 			m.material_override = TownMats.get_mat("drystone")

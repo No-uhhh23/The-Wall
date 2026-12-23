@@ -131,7 +131,36 @@ static func create(id: StringName, lvl: int = 1) -> Mob:
 	return m
 
 
-func _ready() -> void:
+## Building one takes some milliseconds, so it comes in pieces: MobSpawner does
+## one a frame before the monster stands anywhere, _ready() whatever is left.
+## Needs nothing from the scene. True once all is done.
+func build_next() -> bool:
+	_built += 1
+	match _built:
+		1:
+			_become()
+		2:
+			rig = MobRig.new()
+			rig.name = "Rig"
+			rig.setup(def)
+		3:
+			MobDetail.dress(rig)
+		4:
+			if not is_boss:   # bosses keep separate parts: their layers break off by stage
+				MeshMerge.merge_children(rig)   # 60-90 parts -> a few per pivot (draw calls)
+	return _built >= 4
+
+
+var _built := 0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(rig) and rig.get_parent() == null:
+		rig.free()      # given up while it was still being built
+
+
+## Who it is: its kind, size, strength, colours.
+func _become() -> void:
 	if not MobCatalog.has(mob_id):
 		push_warning("Unknown mob '%s'" % mob_id)
 		mob_id = MobCatalog.ids()[0]
@@ -141,11 +170,6 @@ func _ready() -> void:
 	is_boss = def.get("boss", false)
 	flying = def.get("flying", false)
 	name = "%s_%d" % [String(mob_id), get_instance_id()]
-	# Standing on a player or another body must never carry the mob along: a
-	# turning player acted like a spinning platform and flung big monsters
-	# (Rimecoil surfacing on its target) tens of metres away.
-	platform_on_leave = PLATFORM_ON_LEAVE_DO_NOTHING
-	platform_floor_layers = 0
 	_vary()
 	var lvl_mult := EconomyBalance.mob_hp_mult(level)
 	max_health = float(def.get("health", 50.0)) * lvl_mult
@@ -157,6 +181,16 @@ func _ready() -> void:
 		display_name = title
 	health = max_health
 	_poise = def.get("poise", 20.0)
+
+
+func _ready() -> void:
+	while _built < 4:
+		build_next()
+	# Standing on a player or another body must never carry the mob along: a
+	# turning player acted like a spinning platform and flung big monsters
+	# (Rimecoil surfacing on its target) tens of metres away.
+	platform_on_leave = PLATFORM_ON_LEAVE_DO_NOTHING
+	platform_floor_layers = 0
 	add_to_group("mobs")
 	add_to_group("damageable")
 	if is_boss:
@@ -165,12 +199,6 @@ func _ready() -> void:
 	if home == Vector3.ZERO:
 		home = global_position
 
-	rig = MobRig.new()
-	rig.name = "Rig"
-	rig.setup(def)
-	MobDetail.dress(rig)
-	if not is_boss:   # bosses keep separate parts: their layers break off by stage
-		MeshMerge.merge_children(rig)   # 60-90 parts -> a few per pivot (draw calls)
 	add_child(rig)
 	if elite != "" and ELITES.has(elite) and not is_boss:
 		_build_elite_look()
@@ -624,7 +652,7 @@ func _physics_step(delta: float) -> void:
 ## Nobody stands inside its head: whoever does is pushed out ahead of it. (Its
 ## collision is a capsule round its middle; long bodies reach far past that.)
 func _shoulder_out(delta: float) -> void:
-	if _burrowed or not target is CharacterBody3D or not _valid_target(target):
+	if _burrowed or not _valid_target(target) or not target is CharacterBody3D:
 		return
 	var fwd := -global_transform.basis.z
 	var to := _flat(target.global_position - global_position)
@@ -1123,11 +1151,18 @@ static func _combat() -> Script:
 	return _combat_script
 
 
+## Asked several times a tick by everything that is after somebody, and going
+## through the list takes a quarter of a millisecond: so once is enough.
 static func _has_static(s: Script, method: String) -> bool:
-	for m in s.get_script_method_list():
-		if m.name == method:
-			return true
-	return false
+	if not _known.has(s):
+		var names := {}
+		for m in s.get_script_method_list():
+			names[m.name] = true
+		_known[s] = names
+	return _known[s].has(method)
+
+
+static var _known := {}      # Script -> {method name: true}
 
 
 # --- Variety, elites, enrage -------------------------------------------------
@@ -1307,11 +1342,10 @@ func _must_wait(dist: float) -> bool:
 		return false
 	var busy := 0
 	for m in get_tree().get_nodes_in_group("mobs"):
-		if m == self or not (m is Mob):
-			continue
-		var o := m as Mob
-		if o.engaged and o.target == target and o.state != State.DEAD:
+		if m is Mob and m.engaged and m != self and m.target == target and m.state != State.DEAD:
 			busy += 1
+			if busy > MAX_ENGAGED:
+				break
 	if busy < MAX_ENGAGED:
 		_circle_t = 0.0
 		return false

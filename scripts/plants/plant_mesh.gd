@@ -227,13 +227,26 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 			var out := Vector3(cos(a), 0, sin(a))
 			var dir := (out + Vector3.DOWN * (float(sp.droop) - f * 0.55 + rng.randf_range(-0.08, 0.08))).normalized()
 			var r := reach * rng.randf_range(0.85, 1.12)
-			var base := Vector3(0, y, 0) + lean * f + out * 0.05
+			# boughs leave the trunk where they like, never in rings; a few were lost to snow and wind
+			var gap := h * (0.95 - float(sp.low)) / whorls * step
+			var up := y + gap * rng.randf_range(-0.55, 0.55) * (1.0 - f)
+			var base := Vector3(0, up, 0) + lean * f + out * 0.05
+			if f < 0.7 and rng.randf() < 0.07:
+				r *= 0.5
 			var wide := r * (0.95 if level == 0 else 1.25)
 			var roll := rng.randf_range(-0.35, 0.35)
 			_card(leaf, base, dir, r * 1.12, wide, roll, centre, phase + k * 0.13, 0.55, 0.35, sp, level, sp.layer, true)
 			if level == 0 and r > 0.8:
 				# a smaller frond hanging under it gives the bough some body
 				_card(leaf, base + dir * r * 0.2 + Vector3(0, -0.12, 0), (dir + Vector3(0, -0.3, 0)).normalized(), r * 0.8, wide * 0.7, roll + 0.9, centre, phase + k * 0.13, 0.55, 0.35, sp, level, sp.layer, true)
+	if level == 0:
+		# dead snags under the green
+		for k in 6:
+			var a := k * 2.4 + rng.randf()
+			var out := Vector3(cos(a), rng.randf_range(-0.35, 0.05), sin(a))
+			var foot := Vector3(0, h * float(sp.low) * rng.randf_range(0.45, 1.0), 0)
+			var long := rng.randf_range(0.35, 1.0)
+			_tube(bark, PackedVector3Array([foot, foot + out * long * 0.6, foot + out * long + Vector3(0, -0.12, 0)]), PackedFloat32Array([0.05, 0.03, 0.008]), 4, 0.0, 0.0, 0.0, 1, false)
 	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, 0.0, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
 	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, PI * 0.5, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
 

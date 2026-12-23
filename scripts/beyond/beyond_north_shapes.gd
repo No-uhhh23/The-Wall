@@ -25,8 +25,8 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 	var h := rng.randf_range(5.0, 8.5) * size
 	var r := h * rng.randf_range(0.055, 0.075)
 	var lean := Vector2.from_angle(rng.randf() * TAU) * h * rng.randf_range(0.04, 0.16)
-	var pale := Color(0.62, 0.66, 0.74)
-	var dark := Color(0.24, 0.25, 0.38)
+	var pale := Color(0.66, 0.62, 0.54)
+	var dark := Color(0.27, 0.23, 0.21)
 	var stem := []
 	for i in 7:
 		var t := i / 6.0
@@ -41,8 +41,8 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 			8, seed_value + 3, 0.5, 0, 0.0, false, 0.3, false), foot, skin])
 	# The cap: rim lowest, a little nipple on top, sagging unevenly.
 	var cap := h * rng.randf_range(0.34, 0.46)
-	var deep := Color(0.13, 0.12, 0.3).lerp(Color(0.32, 0.14, 0.34), rng.randf())
-	var bright := Color(0.3, 0.46, 0.66).lerp(Color(0.6, 0.34, 0.66), rng.randf())
+	var deep := Color(0.20, 0.16, 0.15).lerp(Color(0.33, 0.17, 0.15), rng.randf())
+	var bright := Color(0.52, 0.47, 0.38).lerp(Color(0.60, 0.40, 0.33), rng.randf())
 	var top := h - 0.3
 	var rings := []
 	for i in 6:
@@ -54,7 +54,7 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 	var gills := []
 	for i in 3:
 		var t := i / 2.0
-		gills.append([top - cap * 0.19 + cap * 0.3 * sin(t * PI * 0.5), lerpf(cap * 0.985, r * 1.2, t), Color.WHITE, lean])
+		gills.append([top - cap * 0.19 + cap * 0.3 * sin(t * PI * 0.5), lerpf(cap * 0.985, r * 1.2, t), Color(0.16, 0.16, 0.17).lerp(Color.WHITE, t * t), lean])
 	parts.append([_flip(BeyondShapes.lathe(gills, 32, seed_value + 11, 0.13, 16, 0.035, false, 0.0, false)), foot, glow])
 	# Warts.
 	for k in 6:
@@ -67,7 +67,7 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 		bump.height = s * 1.1
 		bump.radial_segments = 5
 		bump.rings = 2
-		parts.append([_painted(bump, Color(0.75, 0.82, 0.9)), at, skin])
+		parts.append([_painted(bump, Color(0.76, 0.72, 0.62)), at, skin])
 
 
 ## A salt chimney: a fluted white column left standing by brine, bands of rose

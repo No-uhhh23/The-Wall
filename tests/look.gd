@@ -18,6 +18,8 @@ extends SceneTree
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
 ##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
+##   --serve=DIR   stays open: waits for DIR/views.txt with more --at, --view, --site (one a line, without the
+##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"), writes DIR/done after each, DIR/quit ends it
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -95,7 +97,38 @@ func _run() -> void:
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
+	if args.has("serve"):
+		_player().process_mode = Node.PROCESS_MODE_DISABLED   # left alone it drowns or is eaten, and wakes in the outpost
+		await _serve(args.serve)
 	OS.kill(OS.get_process_id())   # a normal quit hangs for minutes in the cloud
+
+
+func _serve(dir: String) -> void:
+	var f := dir + "/views.txt"
+	while not FileAccess.file_exists(dir + "/quit"):
+		await create_timer(0.3).timeout
+		if not FileAccess.file_exists(f):
+			continue
+		var lines := FileAccess.get_file_as_string(f).split("\n", false)
+		DirAccess.remove_absolute(f)
+		for line in lines:
+			var what := line.get_slice("|", 0).strip_edges()
+			var hour: String = line.get_slice("|", 1).strip_edges() if "|" in line else String(args.hours).get_slice(",", 0)
+			ats.clear()
+			views.clear()
+			sites.clear()
+			shots.clear()
+			match what.get_slice("=", 0):
+				"at": ats.append(what.get_slice("=", 1))
+				"view": views.append(what.get_slice("=", 1))
+				"site": sites.append(what.get_slice("=", 1))
+			var spare: String = args.get("random", "0")
+			args["random"] = "0"
+			_collect()
+			args["random"] = spare
+			for s in shots:
+				await _shoot(s[0], s[1], s[2], float(hour))
+		FileAccess.open(dir + "/done", FileAccess.WRITE).store_string("ok")
 
 
 ## Has the town up and its people about, then its views.

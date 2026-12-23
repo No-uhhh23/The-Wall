@@ -8,13 +8,15 @@ extends RefCounted
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Great := preload("res://scripts/outpost/town/great_rooms.gd")
+const Art := preload("res://scripts/outpost/town/room_art.gd")
+const Colour := preload("res://scripts/outpost/town/room_colour.gd")
 const LIME := ["limewash", "limewash", "limewash_ochre", "limewash_rose", "limewash_sage", "limewash_sky"]
 ## Rooms whose bare stone or boards say what they are.
 const BARE := ["smithy", "armory", "stash", "chapel", "runesmith", "stable", "bunkhouse", "cartographer", "bath"]
 const PANELLED := ["tavern", "inn", "exchange", "tailor"]
 const OWN := {"vault": "vault_stone", "exchange": "limewash_ochre", "warden": "limewash"}
 const STONE := ["vault", "chapel", "bath"]      # no wood on these walls
-const CURTAINS := ["cloth_red", "cloth_green", "cloth_blue", "cloth_gold", "cloth_rose", "cloth_cream", "cloth_teal"]
+const DADO := ["limewash_dado_clay", "limewash_dado_sage", "limewash_dado_slate", "limewash_dado_ochre"]
 const LINING := 0.008      # how far the limewash stands off the wall behind it
 
 
@@ -37,6 +39,7 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 	var mat := wash(b)
 	var kind: String = b.spec.get("kind", "home")
 	var panel := kind in PANELLED
+	var paint: String = Colour.PAINTED.get(kind, "wood")
 	var stone := kind in STONE
 	for f: Array in [[Vector3(0, 0, hd), 180.0, hw], [Vector3(0, 0, -hd), 0.0, hw], [Vector3(hw, 0, 0), -90.0, hd], [Vector3(-hw, 0, 0), 90.0, hd]]:
 		var half: float = f[2]
@@ -71,22 +74,32 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 				var count := roundi((r.y - r.x) / 0.19)
 				var bw := (r.y - r.x) / count
 				for k in count:
-					J.stamp(tm, "wainscot/%.2f/%d" % [bw, k % 5], Transform3D(Basis(), Vector3(r.x + (k + 0.5) * bw, 0, 0)), n + k * 5, _draw_wainscot.bind(snappedf(bw, 0.01), k % 5))
+					J.stamp(tm, "wainscot/%s/%.2f/%d" % [paint, bw, k % 5], Transform3D(Basis(), Vector3(r.x + (k + 0.5) * bw, 0, 0)), n + k * 5, _draw_wainscot.bind(snappedf(bw, 0.01), k % 5, paint))
 				J.plank(tm, Vector3(mid, 0.99, 0.03), Vector3(r.y - r.x, 0.05, 0.062), "wood_dark", n)
 			J.plank(tm, Vector3(mid, 0.075, 0.024), Vector3(r.y - r.x, 0.15, 0.036), "wood_dark", n + 1, {"arris": 0.01})
 			if mat != "" or panel:
 				J.plank(tm, Vector3(mid, h - 0.07, 0.03), Vector3(r.y - r.x, 0.15, 0.09), "wood_dark", n + 2, {"arris": 0.016})
+			if mat != "" and not panel and ground:      # a darker wash as high as chairs and hands reach
+				var low := 0.92
+				tm.quad(Vector3(r.x, 0, LINING + 0.002), Vector3(r.y, 0, LINING + 0.002), Vector3(r.y, low, LINING + 0.002), Vector3(r.x, low, LINING + 0.002), DADO[n % DADO.size()], [], up)
+				var line := []
+				var steps := maxi(3, int((r.y - r.x) / 0.4))
+				for i in steps + 1:
+					line.append(Vector2(lerpf(r.x, r.y, float(i) / steps), low + 0.007 * sin(i * 1.9 + n)))
+				Art.stroke(tm, line, Vector3(0.018, 0.024, 0.018), ["fresco_black", "fresco_red", "fresco_ochre"][n % 3])
 		if gap != Vector2.ZERO:      # boards round the doorway
 			for sx: float in [gap.x - 0.06, gap.y + 0.06]:
 				J.plank(tm, Vector3(sx, b.DH * 0.5, 0.012), Vector3(0.12, b.DH, 0.035), "wood_dark", n + 3 + int(sx))
 			J.plank(tm, Vector3((gap.x + gap.y) * 0.5, b.DH + 0.08, 0.02), Vector3(b.DW + 0.36, 0.16, 0.06), "wood_dark", n + 6)
+		if mat != "" and not stone and h > 2.5:
+			Art.frieze(tm, -half + 0.12, half - 0.12, h - 0.34, b.spec, n + int(f[1] / 90.0))
 		if mat != "" and not stone:
 			J.plank(tm, Vector3(-half + 0.055, h * 0.5, 0.055), Vector3(0.13, h, 0.13), "wood_dark", n + 7 + int(f[1] / 90.0), {"arris": 0.022, "rough": 0.009})
 		tm.pop()
 
 
-static func _draw_wainscot(t: TownMesh, w: float, k: int) -> void:
-	J.plank(t, Vector3(0, 0.55, 0.018), Vector3(w - 0.004, 0.86, 0.02), "wood", 60 + k * 3, {"arris": 0.006, "parts": 2})
+static func _draw_wainscot(t: TownMesh, w: float, k: int, paint: String) -> void:
+	J.plank(t, Vector3(0, 0.55, 0.018), Vector3(w - 0.004, 0.86, 0.02), paint, 60 + k * 3, {"arris": 0.006, "parts": 2})
 
 
 ## Joists under the floor above (y: its underside) and one great beam across
@@ -97,10 +110,10 @@ static func ceiling(b, y: float, hw: float, hd: float, hole: Rect2) -> void:
 	var round_: bool = b.spec.get("round", false)
 	var count := roundi(hw * 2.0 / 0.82)
 	for k in count:
-		var x := -hw + (k + 0.5) * hw * 2.0 / count
+		var x := -hw + (k + 0.5) * hw * 2.0 / count + 0.13 * sin(k * 2.7 + n)
 		var reach := sqrt(maxf(hw * hw - x * x, 0.01)) if round_ else hd
 		for run: Vector2 in _around(-reach, reach, hole.position.y, hole.end.y, x > hole.position.x - 0.08 and x < hole.end.x + 0.08):
-			J.beam(tm, Vector3(x, y - 0.065, run.x), Vector3(x, y - 0.065, run.y), 0.12, 0.14, "wood_dark", n + k, {"arris": 0.02, "rough": 0.01})
+			J.beam(tm, Vector3(x, y - 0.065, run.x), Vector3(x, y - 0.065, run.y), 0.12, 0.14, "wood_dark", n + k, {"arris": 0.02, "rough": 0.01}) if (n + k * 3) % 5 else tm.tube([Vector3(x, y - 0.07, run.x), Vector3(x + 0.03, y - 0.075, (run.x + run.y) * 0.5), Vector3(x, y - 0.065, run.y)], [0.078, 0.07, 0.066], "bark", 9)
 	for run: Vector2 in _around(-hw, hw, hole.position.x, hole.end.x, hole.position.y < 0.12 and hole.end.y > -0.12):
 		J.beam(tm, Vector3(run.x, y - 0.21, 0), Vector3(run.y, y - 0.21, 0), 0.24, 0.2, "wood_dark", n + 30, {"arris": 0.035, "rough": 0.014})
 	if hole.size.x > 0.0:      # the trimmer round the stairwell
@@ -131,7 +144,6 @@ static func windows(b) -> void:
 	var kind: String = b.spec.get("kind", "home")
 	var r := J.dice(hash(String(b.spec.name) + "sills"))
 	var soft: bool = kind in ["home", "inn", "tailor", "tavern", "shop", "bakery"]
-	var cloth: String = CURTAINS[r.randi() % CURTAINS.size()]
 	var drawn := soft and (kind != "home" or r.randf() < 0.75)
 	var back := tm.xf
 	for e: Array in b.inner_windows:
@@ -163,7 +175,7 @@ static func windows(b) -> void:
 		tm.box(Vector3(0, 0, 0.014), Vector3(ww, wh, 0.02), "pane_cool", Vector3.ZERO, false)
 		J.stamp(tm, "window/%.2f/%d" % [wh, n % 2], Transform3D.IDENTITY, n, _draw_window.bind(ww, wh, n % 2))
 		if drawn:
-			_curtains(tm, ww, wh, cloth, n)
+			Art.curtains(tm, ww, wh, absi(hash(String(b.spec.name) + "stuff")), n)
 		var sill := -wh * 0.5 + 0.004
 		match n % 5:
 			0: W.candle(tm, Vector3(r.randf_range(-0.25, 0.25), sill, 0.2), 0.13)
@@ -183,29 +195,6 @@ static func _draw_window(t: TownMesh, ww: float, wh: float, style: int) -> void:
 	J.plank(t, Vector3(0, 0.1, 0.035), Vector3(ww, 0.04, 0.032), "wood_dark", 9)
 	J.plank(t, Vector3(0, -wh * 0.5 - 0.025, 0.14), Vector3(ww + 0.36, 0.055, 0.3), "wood", 10 + style, {"arris": 0.016})
 	J.plank(t, Vector3(0, -wh * 0.5 - 0.11, 0.03), Vector3(ww + 0.2, 0.12, 0.04), "wood_dark", 12)
-
-
-## A pair on a pole, tied back.
-static func _curtains(tm: TownMesh, ww: float, wh: float, cloth: String, n: int) -> void:
-	J.stamp(tm, "curtains/%s/%.2f" % [cloth, wh], Transform3D.IDENTITY, n, func(t: TownMesh) -> void:
-		var top := wh * 0.5 + 0.22
-		var reach := ww * 0.5 + 0.3
-		t.tube([Vector3(-reach, top, 0.19), Vector3(reach, top, 0.19)], [0.015, 0.015], "wood_dark", 8)
-		for sx: float in [-1.0, 1.0]:
-			t.blob(Vector3(sx * reach, top, 0.19), Vector3(0.03, 0.03, 0.03), "wood_dark", 8, 5)
-			t.tube([Vector3(sx * (reach - 0.08), top, 0.0), Vector3(sx * (reach - 0.08), top, 0.19)], [0.012, 0.012], "wood_dark", 6)
-			var foot := -wh * 0.5 - 0.3
-			J.sheet(t, 30, 14, cloth, Vector3.BACK, Vector2(1.0, 0.93), func(u: float, v: float) -> Vector3:
-				var y := lerpf(top + 0.012, foot, v)
-				# full on the pole, gathered in by the tie, loose again below it
-				var tie := exp(-pow((v - 0.62) / 0.16, 2.0))
-				var wide := lerpf(0.4 + 0.02 * v, 0.13, tie)
-				var outer := reach - 0.05
-				var x := outer - u * wide
-				var deep := lerpf(0.02 + 0.016 * v, 0.03, tie)
-				return Vector3(sx * x, y - 0.03 * u * smoothstep(0.1, 0.5, v) * (1.0 - tie), 0.19 + deep * sin(u * 25.0 + sin(v * 3.0) * 0.7) + 0.012 * sin(u * 9.0)))
-			var ty := lerpf(top, foot, 0.62)
-			t.tube([Vector3(sx * (reach - 0.06), ty + 0.03, 0.02), Vector3(sx * (reach - 0.045), ty + 0.012, 0.2), Vector3(sx * (reach - 0.12), ty, 0.24), Vector3(sx * (reach - 0.19), ty + 0.012, 0.2)], [0.014, 0.016, 0.016, 0.012], "rope", 6))
 
 
 ## A closed flight of steps: thick treads worn hollow, strings, boards below,
@@ -233,6 +222,7 @@ static func stairs(tm: TownMesh, run: float, rise: float, wide: float, floor_y: 
 		x += 0.19
 		k += 1
 	J.plank(tm, Vector3(run + 0.02, (floor_y + rise) * 0.5 - 0.1, open * (half + 0.01)), Vector3(0.12, rise - floor_y - 0.2, 0.12), "wood_dark", 90)
+	load("res://scripts/outpost/town/room_pieces.gd").stair_vine(tm, run, rise, open * (half + 0.012), open)
 	# the back of the flight, where it stands free of the wall
 	for q in 7:
 		J.plank(tm, Vector3(run - 0.02, (floor_y + rise) * 0.5 - 0.08, -half + (q + 0.5) * wide / 7.0), Vector3(0.024, rise - floor_y - 0.16, wide / 7.0 - 0.004), "wood", 92 + q, {"arris": 0.006, "parts": 2})

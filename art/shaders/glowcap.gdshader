@@ -4,8 +4,8 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
-uniform vec3 glow : source_color = vec3(0.30, 0.95, 0.78);
-uniform vec3 skin : source_color = vec3(0.16, 0.42, 0.42);
+uniform vec3 glow : source_color = vec3(0.46, 0.66, 0.55);
+uniform vec3 skin : source_color = vec3(0.30, 0.32, 0.26);
 varying vec3 v_w;
 varying vec3 v_wn;
 

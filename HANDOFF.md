@@ -6,6 +6,27 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Two hundred tacky things refurbished (Dec 23, thread "Refurbish 200 tacky-looking things")
+The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things to refurbish" (link in project memory).
+- **Shared pieces to reuse before inventing new ones:** `scripts/outpost/town/street_art.gd` (`Street.gonfalon` woven banners,
+  `string_over` lines of rags, pennants or charms, `_beast_head`, `_owl`, `_bud` carved tops), `room_art.gd` (painted friezes, curtains, counters),
+  `room_pieces.gd` (four hearths), `town_character.gd` (what makes each house its own).
+- **Dyes:** cloth is rust, moss, slate, oat, wine, brown (`cloth_*`; `old_cloth_*` is the same after years outside). Bright red, blue, purple and
+  orange are gone from the land beyond (LOOK tables in `beyond_structures.gd`, `beyond_trail_props.gd`; DYES in `trail_pieces.gd`).
+- **Rooms:** each workroom has one strong colour of its own (`room_colour.gd`: hangings with the trade's sign, painted wainscot, rugs, bunk curtains). Indoors use the
+  `fresh_*` dyes, outdoors the aged `cloth_*` ones. A new kind of room gets a line in ROOMS.
+- **Glow:** magic glows softly or not at all (`rune_old`, `mushroom_glow`, crystals at 0.6). Fire, candles and windows carry the light.
+  The Runesmith's and the Relic Vault's stones are the exception, lit from inside (`gem_lit`, `gem_lit_violet`, `rune_lit`).
+- **Speed:** `Herbs.commit` cuts plants spread over the whole town into squares (their shadows used to be drawn everywhere), a market stall's goods are their
+  own mesh, gone 60 m off, rooms are gone 48 m off. The outpost weighs what it did before (within 3 %).
+- **`BeyondMats` lost vertex colours** when it wrote its meshes, so every cloth beyond came out white. Fixed in `commit_paced` / `_fill`: keep passing `s.c`.
+- **Ground:** trails take the colour of black sand, ash, salt and snow (`trail_blend`), the crystal land's turf is silver sage, autumn's old leaves are brown,
+  stone at a border takes the dust of the ground it stands in. `BeyondScatter.PLAN_VERSION` and `TownBuilder.CACHE_VERSION` must go up when shapes change.
+- **Cheap small things:** `TownMesh.sides_for(radius, sides)` caps the corners of anything thin. Do not raise it: a room holds hundreds of coins, rings and candles.
+- **Castles:** each theme has its own arches, braziers, courtyard order and beasts (`beyond_castles.gd`: `_panel`, `_beast`, `_brazier`, `_banner`).
+- Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
+- Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
+
 ## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
 - What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
@@ -359,6 +380,8 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
   `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
 - Many of one small thing (the Black Orchard's 1,236 apples) go in a MultiMesh per 20 m square, never a node each: 2,493 -> 53 pieces. Headless runs don't keep MultiMesh transforms; check them in a rendered run.
+- **Chests, stashes, hidden places, far gates**: `ChestModels.make_beside` works a chest's shape out on a worker (13-46 ms of it was the top cause of long frames on the PC, Dec 23); `SecretMats.commit_beside` does the same for a place's stone. `Secrets` builds between `Pace.build_in_play/built_in_play`, so it stays sliced after the loading screen stops counting (60 s).
+- **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
@@ -4005,6 +4028,8 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
+- **Monsters after you were the dearest thing beyond** (`tests/mob_chase_cost.gd`): `Mob._valid_target` went through Combat's whole method list each time it was asked, several times a tick for everything in CHASE. `_has_static` now remembers. Forty of them: 44 ms a tick became 2. Don't call `get_script_method_list` or `get_property_list` in anything that runs per tick. A monster is also built in pieces before it enters the scene (`Mob.build_next`, one a frame by `MobSpawner`; `_ready` does whatever is left).
+- **People out of the picture rest** (`CharacterLook.rest`, `could_be_seen`; `tests/crowd_rest_test.gd`): further than 30 m from the camera and outside the picture (with a wide margin), a calm person's body, clothes, hair, face and gear stop working altogether and their legs move every 4th to 6th tick. The look checks five ticks apart whether to wake. Fighters, riders, swimmers and the dead never rest. In the picture, people who stand still are posed every 2nd frame from 9 m on and every 3rd past 20 m, walkers every 2nd from 15 m. `Health` only runs while there is something to heal (monsters too). `tests/crowd_cost.gd` measures the outpost's crowd (`--kinds`, `--gather`); switch scripts off to compare, not `process_mode`: taking bodies out of physics costs more than they do. Cloud, on a street: 3.0 ms a frame became 1.2.
 - **Rivals beyond the Wall appear without a stop** (`tests/rival_cost.gd`; `-- --steps` shows the parts): right after the last one `RivalSpawner._get_ready` decides who comes next, reads their clothes, hair, armour and weapon on a worker thread, cuts the cloak there too (`CloakBuilder.warm`), then puts the person together out of sight, one piece a frame (`Adventurer.built_in_steps`, `CharacterLook.build_in_steps`), switched off and in no group. `spawn_one` only places them. Anybody else who has to appear during play can use the same two. In the cloud the longest frame went from 13-34 ms to 2-16, mostly about 5.
 - **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
   - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.

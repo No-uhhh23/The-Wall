@@ -207,6 +207,7 @@ func _next_song() -> void:
 ## Something about the choice of music changed: look again now.
 func recheck() -> void:
 	_check_t = 0.0
+	_cache_at = Vector3.INF
 
 
 func in_outpost() -> bool:
@@ -273,8 +274,32 @@ func pick_track(m: String) -> String:
 	return t if _file_for(t) != "" else ""
 
 
+var _cache_at := Vector3.INF
+var _cache_msec := 0
+var _cache_region := -1
+var _cache_theme := ""
+
+
+## Region and place theme only change when you move: worked out again after 4 m or 2 s,
+## not three times every half second (the land lookup is costly on a busy frame).
+func _refresh_cache() -> void:
+	var p := _local_player()
+	var at := p.global_position if p else Vector3.ZERO
+	if _cache_at != Vector3.INF and at.distance_squared_to(_cache_at) < 16.0 and Time.get_ticks_msec() - _cache_msec < 2000:
+		return
+	_cache_at = at
+	_cache_msec = Time.get_ticks_msec()
+	_cache_region = _region_now()
+	_cache_theme = _place_theme_now()
+
+
 ## The region you stand in (BeyondWorldGen.Biome), -1 inside the Wall.
 func region() -> int:
+	_refresh_cache()
+	return _cache_region
+
+
+func _region_now() -> int:
 	var scene := get_tree().current_scene
 	var gen: Variant = scene.get("gen") if scene else null
 	var p := _local_player()
@@ -284,6 +309,11 @@ func region() -> int:
 
 
 func _place_theme() -> String:
+	_refresh_cache()
+	return _cache_theme
+
+
+func _place_theme_now() -> String:
 	var p := _local_player()
 	if p == null:
 		return ""
@@ -386,12 +416,23 @@ func _involves_player(n: Variant) -> bool:
 	return n is Node and is_instance_valid(n) and (n as Node).has_node("PlayerController")
 
 
+var _player: Node3D
+var _player_scene: Node
+
+
+## Searching the whole scene (20,000-50,000 nodes) for the player took ~0.5 ms in the
+## cloud and up to ~16 ms on Noah's PC, several times every half second: found once
+## per scene now.
 func _local_player() -> Node3D:
 	var scene := get_tree().current_scene
 	if scene == null:
 		return null
+	if scene == _player_scene and is_instance_valid(_player) and _player.is_inside_tree():
+		return _player
 	var ctl := scene.find_child("PlayerController", true, false)
-	return ctl.get_parent() as Node3D if ctl else null
+	_player = ctl.get_parent() as Node3D if ctl else null
+	_player_scene = scene if _player else null
+	return _player
 
 
 ## A little hall reverb on the music bus so the synth's plucks bloom. The

@@ -45,6 +45,8 @@ const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
 const Cathedral := preload("res://scripts/outpost/town/cathedral.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
+const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
+const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
 ## These hang something big on the wall over the door (TownCharacter), so no window there.
 const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", "stargazer", "cider", "adventurer", "carver", "hunter", "clocks"]
@@ -91,7 +93,7 @@ var window_spots: Array = []
 var inner_windows: Array = []      # [frame, x, middle height, width, height] of those with a room behind (Fittings.windows)
 
 
-const INSIDE_RANGE := 70.0
+const INSIDE_RANGE := 48.0
 const ROOMS_LAYER := 1 << 14   # the walls round an "open" house's rooms, and everything in them
 const ROOMS_RANGE := 34.0      # nearer than this you look in through an "open" house's windows
 
@@ -545,7 +547,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 		[Vector3(ohw, 0, 0), 90.0, ohd * 2, false],
 		[Vector3(-ohw, 0, 0), -90.0, ohd * 2, false],
 	]
-	var shutter_mat: String = spec.get("shutters", ["boards_blue", "boards_red", "boards", "wood_dark"][rng.randi() % 4])
+	var shutter_mat: String = spec.get("shutters", ["shutter_slate", "shutter_clay", "shutter_bare", "shutter_moss"][rng.randi() % 4])
+	var hole := absi(hash(spec.get("name", ""))) % 4      # what the joiner cut through them: one mark per house
 	var wall_mat: String = spec.get("wall", "plaster") if ground else spec.get("upper", spec.get("wall", "plaster"))
 	var stone_wall := wall_mat.begins_with("stone") or wall_mat == "brick"
 	var barred: bool = ground and spec.get("kind", "") in ["vault", "stash"]
@@ -615,7 +618,7 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					if wh > 2.0:
 						continue      # nobody shutters a church window
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
-					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
+					StreetArt.shutter(tm, 0.52, wh + 0.05, sx, shutter_mat, hole, i + int(f[1]))
 					tm.pop()
 			if spec.get("flowers", true) and (spec.get("flowers_all", false) or rng.randf() < 0.5):
 				_flower_box(Vector3(x, wy - wh / 2 - 0.2, 0.22), ww + 0.2)
@@ -1352,6 +1355,7 @@ func _interior() -> void:
 		iz0 = -hw * 0.6
 		iz1 = hw * 0.55
 	var kind: String = spec.get("kind", "home")
+	tm.set_meta("trade", preload("res://scripts/outpost/town/room_art.gd").trade(spec))
 	if _open:      # furnished by LilyRooms: only what one stands on is here
 		var rise := h1 + 0.15
 		var ramp := BoxShape3D.new()
@@ -1381,6 +1385,13 @@ func _interior() -> void:
 			ix1 -= 1.0
 		else:
 			ix0 += 1.0
+	if spec.get("round", false) and String(spec.get("wall", "")).begins_with("shingle"):
+		# shingles are for the weather side: indoors the wall is laid stone, tarred beams above
+		var segs := 18
+		for i in range(1, segs - 1):
+			var a := TAU * (i + 0.5) / segs
+			var seg_w := TAU * (hw - T) / segs + 0.03
+			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, h1 + 1.2, 0), Vector3(seg_w, h1 * 2.0 + 2.4, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
 	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
@@ -1422,6 +1433,7 @@ func _fit_rooms() -> void:
 		var r := hw - T
 		tm.cyl(Vector3(0, h1 + 0.2, 0), r, 0.12, "floor_dark", 18)
 		Fittings.ceiling(self, h1 + 0.2, r - 0.02, r - 0.02, Rect2())
+		Fittings.Colour.dress(self)
 		return
 	var hole := Rect2()
 	if up:
@@ -1440,6 +1452,7 @@ func _fit_rooms() -> void:
 			Fittings.railing(tm, e[0], e[1])
 	await Pace.rest("house: ceiling")
 	Fittings.windows(self)
+	Fittings.Colour.dress(self)
 	await Pace.rest("house: windows inside")
 
 
@@ -1652,19 +1665,21 @@ func _armory(room: Rect2) -> void:
 func _runesmith(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var c := room.get_center()
-	# rune circle on the floor, an anvil of dark stone, crystals
-	tm.cyl(Vector3(c.x, y + 0.0, c.y), 1.62, 0.03, "slab_stone", 40)
+	# a great round stone let into the floor, two rings of brass and the signs
+	# between them; what glows in them glows like embers do, from underneath
+	var mid := Vector3(c.x, 0, c.y)
+	tm.push(Transform3D(Basis(), mid))
+	J.slab(tm, J.disc(1.66, 44, 0.02, 3), y, y + 0.032, "slab_stone", 5, 0.02)
+	for ring: float in [1.52, 1.12, 0.52]:
+		tm.lathe(Vector3(0, y + 0.03, 0), [Vector2(ring, 0.0), Vector2(ring - 0.004, 0.006), Vector2(ring - 0.026, 0.006), Vector2(ring - 0.03, 0.0)], 48, "brass")
 	await Pace.rest("house: furnishing")
-	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.5, 0.0), Vector2(1.5, 0.006), Vector2(1.47, 0.006), Vector2(1.47, 0.0)], 48, "rune")
-	await Pace.rest("house: furnishing")
-	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.13, 0.0), Vector2(1.13, 0.006), Vector2(1.11, 0.006), Vector2(1.11, 0.0)], 40, "rune")
-	await Pace.rest("house: furnishing")
-	for k in 14:      # signs cut between the two rings, the light standing in them
-		tm.push_at(Vector3(c.x, y + 0.036, c.y), k * 360.0 / 14.0)
-		tm.box(Vector3(0, 0, 1.3), Vector3(0.022, 0.008, 0.24), "rune", Vector3.ZERO, false)
-		for q in 1 + k % 3:
-			tm.box(Vector3([0.04, -0.04, 0.03][q], 0, 1.22 + 0.08 * q), Vector3(0.1, 0.008, 0.02), "rune", Vector3(0, [35, -40, 0][(q + k) % 3], 0), false)
+	for k in 12:
+		tm.push_at(Vector3(0, y + 0.046, 0), k * 30.0 + 4.0 * sin(k * 2.0))
+		_sign_cut(k, 1.31, 0.13)
 		tm.pop()
+		var d := Vector3.BACK.rotated(Vector3.UP, TAU * (k + 0.5) / 12.0)
+		tm.tube([d * 0.56 + Vector3(0, y + 0.032, 0), d * 1.08 + Vector3(0, y + 0.032, 0)], [0.009, 0.004], "brass", 4)
+	tm.pop()
 	TownFurniture.anvil(tm, Vector3(c.x, y, c.y), 0)
 	await Pace.rest("house: furnishing")
 	for k in 5:
@@ -1672,7 +1687,7 @@ func _runesmith(room: Rect2) -> void:
 		var a := TAU * k / 5.0
 		var p := Vector3(c.x + cos(a) * 1.9, y, c.y + sin(a) * 1.9)
 		Trade.crystal_post(tm, p, a)
-	lights.append([Vector3(c.x, y + 1.0, c.y), Color(0.45, 0.75, 1.0), 1.8, 6.0])
+	lights.append([Vector3(c.x, y + 1.0, c.y), Color(0.72, 0.84, 1.0), 0.9, 5.0])
 	await Pace.rest("house: furnishing")
 	TownFurniture.shelf(tm, Vector3(room.position.x + 1.0, y, room.position.y), 0, 1.6, "books", rng)
 	await Pace.rest("house: furnishing")
@@ -1682,12 +1697,37 @@ func _runesmith(room: Rect2) -> void:
 	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.end.x - 1.6, y, room.end.y - 2.8)
 	await Pace.rest("house: furnishing")
-	for k in 6:
+	# proof tablets on the left wall, each with the sign its smith was working on
+	for k in 5:
 		await Pace.rest("house: furnishing")
-		var a := rng.randf() * TAU
-		var p := Vector3(room.position.x + 0.03, y + 1.5 + rng.randf(), room.get_center().y + rng.randf_range(-1.5, 1.5))
-		tm.box(p, Vector3(0.02, 0.3, 0.035), "rune", Vector3(0, 0, rad_to_deg(a) * 0.1), false)
-		tm.box(p + Vector3(0, 0.05, 0.05), Vector3(0.02, 0.035, 0.13), "rune", Vector3(38, 0, 0), false)
+		var p := Vector3(room.position.x + 0.05, y + 1.62 + 0.10 * sin(k * 2.4), c.y - 1.35 + k * 0.62)
+		tm.push(Transform3D(Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, 0.05 * sin(k * 3.1)), p))
+		J.plank(tm, Vector3(0, 0, 0), Vector3(0.36, 0.50 - 0.05 * (k % 3), 0.07), ["slab_stone", "slab_stone", "stone_dark"][k % 3], 30 + k, {"arris": 0.03, "rough": 0.02})
+		tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, 0.054)))
+		_sign_cut(k * 5 + 2, 0.0, 0.15)
+		tm.pop()
+		tm.tube([Vector3(-0.1, 0.22, 0.02), Vector3(0, 0.36, -0.02), Vector3(0.1, 0.22, 0.02)], [0.008, 0.008, 0.008], "leather_dark", 5)
+		tm.pop()
+
+
+## A rune as a smith cuts one: a stave and two or three twigs, wider where the
+## chisel went in. Lies flat, its middle `out` along +Z, r tall each way.
+func _sign_cut(k: int, out: float, r: float) -> void:
+	var cut := func(a: Vector2, b: Vector2) -> void:
+		var q := (b - a).normalized()
+		var s := Vector2(-q.y, q.x) * r * 0.115
+		var p := func(v: Vector2) -> Vector3: return Vector3(v.x, 0.0, out - v.y)
+		var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
+		var m := a.lerp(b, 0.4)
+		tm.quad(p.call(a), p.call(m + s), p.call(b), p.call(m - s), "rune_lit", [], up)
+		tm.quad(p.call(m - s), p.call(b), p.call(m + s), p.call(a), "rune_lit", [], up)
+	cut.call(Vector2(0, -r), Vector2(0, r))
+	var h := absi(hash(k * 7 + 3))
+	for q in 2 + h % 2:
+		var y0 := r * (0.75 - 0.55 * q)
+		var side := 1.0 if (h >> (q + 2)) % 2 else -1.0
+		cut.call(Vector2(0, y0), Vector2(side * r * 0.55, y0 + r * (0.38 if (h >> (q + 6)) % 2 else -0.38)))
+
 
 func _apothecary(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1722,8 +1762,14 @@ func _bunkhouse(room: Rect2) -> void:
 	var k := 0
 	while x < room.end.x - 0.6:
 		TownFurniture.bunk(tm, Vector3(x, y, room.position.y + 1.1), 0, cols[k % 3])
+		tm.push_at(Vector3(x, y, room.position.y + 1.1), 0)
+		Fittings.Colour.bunk_curtain(tm, k)
+		tm.pop()
 		if room.size.y > 6.5:
 			TownFurniture.bunk(tm, Vector3(x, y, room.end.y - 1.1), 180, cols[(k + 1) % 3])
+			tm.push_at(Vector3(x, y, room.end.y - 1.1), 180)
+			Fittings.Colour.bunk_curtain(tm, k + 3)
+			tm.pop()
 		TownFurniture.chest(tm, Vector3(x, y, room.position.y + 2.6), 0)
 		x += 1.6
 		k += 1
@@ -1896,7 +1942,7 @@ func _bakery(room: Rect2) -> void:
 	await Pace.rest("house: furnishing")
 	for k in 5:
 		await Pace.rest("house: furnishing")
-		TownWares.loaf(tm, Vector3(room.get_center().x - 0.4 + k * 0.24, y + 1.12, room.get_center().y), 90 + k * 13 % 25, 1.1)
+		TownWares.loaf(tm, Vector3(room.get_center().x - 0.45 + k * 0.27, y + 1.12, room.get_center().y + 0.03 * sin(k * 2.0)), k * 13 % 25 - 10, 1.05)
 	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
 	await Pace.rest("house: furnishing")
 	# a bread rack: three wicker trays of round loaves
@@ -1933,7 +1979,37 @@ func _tailor(room: Rect2) -> void:
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 1.0)
 
 
+## The windmill's ground floor.
+func _mill(room: Rect2) -> void:
+	var y := FLOOR_TOP
+	# boards as high as a sack is dragged, all the way round but for the door
+	for k in 30:
+		var a := TAU * (k + 0.5) / 30.0
+		if absf(angle_difference(a, 0.0)) < 0.36:
+			continue
+		var r := hw - T - 0.05
+		tm.push(Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * r, y, cos(a) * r)))
+		J.plank(tm, Vector3(0, 0.62 + 0.04 * sin(k * 2.7), 0), Vector3(TAU * r / 30.0 + 0.01, 1.24 + 0.08 * sin(k * 2.7), 0.04), "wood", 40 + k)
+		tm.pop()
+	await Pace.rest("house: furnishing")
+	var c := Vector3(0, y, -0.35)
+	J.stamp(tm, "mill", Transform3D(Basis(), c), 0, Pieces.mill)
+	var s := CylinderShape3D.new()
+	s.radius = 0.8
+	s.height = 1.4
+	tm.add_shape(s, Transform3D(Basis(), c + Vector3(0, 0.7, 0)), "wood")
+	await Pace.rest("house: furnishing")
+	TownWares.sack(tm, c + Vector3(0.02, 0, 1.0), 20, "sackcloth", 1.0, true)
+	for k in 6:
+		var a := [1.25, 1.62, 2.0, 4.3, 4.68, 5.02][k] as float
+		TownWares.sack(tm, Vector3(sin(a) * (hw - T - 0.42), y, cos(a) * (hw - T - 0.42)), k * 71.0, "sackcloth", 1.0 + 0.12 * (k % 3))
+	TownFurniture.barrel(tm, Vector3(sin(2.5) * (hw - T - 0.5), y, cos(2.5) * (hw - T - 0.5)))
+
+
 func _stable(room: Rect2) -> void:
+	if spec.get("name", "") == "Windmill":
+		await _mill(room)
+		return
 	var y := FLOOR_TOP
 	var x := room.position.x + 1.4
 	while x < room.end.x - 1.0:
@@ -1943,6 +2019,9 @@ func _stable(room: Rect2) -> void:
 			J.plank(tm, Vector3(x, y + 0.17 + k * 0.215, pz), Vector3(0.045, 0.205, 2.3), "wood", 5 + k + int(x * 3.0), {"arris": 0.012})
 		J.plank(tm, Vector3(x, y + 1.42, pz), Vector3(0.12, 0.08, 2.4), "wood_dark", 12, {"arris": 0.024})
 		Fittings.newel(tm, Vector3(x, y, pz + 1.2), 1.55)
+		tm.push_at(Vector3(x, y + 1.465, pz + 0.35), 0)
+		Fittings.Colour.blanket(tm, roundi(x * 2.0) + 40)
+		tm.pop()
 		J.plank(tm, Vector3(x, y + 0.75, pz - 1.17), Vector3(0.1, 1.5, 0.1), "wood_dark", 14)
 		var s := BoxShape3D.new()
 		s.size = Vector3(0.12, 1.4, 2.4)

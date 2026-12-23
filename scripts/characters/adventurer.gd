@@ -152,7 +152,21 @@ func _physics_interval() -> int:
 	if cam == null:
 		return 1
 	var d2 := cam.global_position.distance_squared_to(global_position)
+	if look and look.resting:
+		return 4 if d2 < 3600.0 else 6
 	return 1 if d2 < 1600.0 else (2 if d2 < 6400.0 else 4)
+
+
+## Not fighting, falling, swimming, riding or dead.
+func is_calm() -> bool:
+	if push_weight > 0.0 or swimming or mount != null or velocity.y < -8.0:
+		return false
+	if _fighter == null:
+		_fighter = get_node_or_null("Combatant")
+	return _fighter == null or _fighter._nothing_doing()
+
+
+var _fighter: Combatant
 
 
 func _physics_process(delta: float) -> void:
