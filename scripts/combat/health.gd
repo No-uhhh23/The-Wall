@@ -10,7 +10,10 @@ signal healed(amount: float)
 signal died(killer: Node)
 signal revived
 
-@export var max_health: float = 100.0
+@export var max_health: float = 100.0:
+	set(v):
+		max_health = v
+		_mending()
 ## "player" (players and their NPC stand-ins), "monster", or "neutral".
 @export var faction: StringName = &"player"
 ## Flat damage reduction from worn armour, 0..0.8. Set by the Equipment node.
@@ -24,11 +27,20 @@ var resistances: Dictionary = {}
 var trait_armor: float = 0.0
 var trait_resistances: Dictionary = {}
 ## Health per second, only after `regen_delay` seconds without being hit.
-@export var regen_per_second: float = 1.5
+@export var regen_per_second: float = 1.5:
+	set(v):
+		regen_per_second = v
+		_mending()
 @export var regen_delay: float = 6.0
 
-var health: float = 100.0
-var dead: bool = false
+var health: float = 100.0:
+	set(v):
+		health = v
+		_mending()
+var dead: bool = false:
+	set(v):
+		dead = v
+		_mending()
 ## While true nothing hurts (cutscenes, the intro, invulnerable NPCs).
 var invulnerable: bool = false
 ## Who hit us last and when (Combat.now_msec()). Used for kill credit.
@@ -38,11 +50,15 @@ var last_hit_msec: int = -100000
 
 func _ready() -> void:
 	health = max_health
+	_mending()
+
+
+## Only the hurt have anything to do each frame.
+func _mending() -> void:
+	set_process(not dead and health < max_health and regen_per_second > 0.0)
 
 
 func _process(delta: float) -> void:
-	if dead or health >= max_health or regen_per_second <= 0.0:
-		return
 	if Combat.now_msec() - last_hit_msec > int(regen_delay * 1000.0):
 		heal(regen_per_second * delta, false)
 
