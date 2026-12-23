@@ -135,9 +135,7 @@ func build() -> void:
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var r := sh.build_arrays(130.0, ct)
 		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
-			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r[part])
-			r[part] = m
+			r[part] = r[part].map(_pack)
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
@@ -367,6 +365,32 @@ func sync_with_scene() -> void:
 		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.75 if scene_fog else 0.00035, 0.9 if scene_fog else 0.6, air)
 
 
+## One piece of the face as a mesh, with coarser versions for far away. They
+## wait until a quarter of their own grid is smaller than a pixel, because the
+## colours are painted on the corners. Runs on the worker.
+static func _pack(arr: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	var full: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	if full == 0:
+		return m
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+	im.generate_lods(60.0, 25.0, [])
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var size := uv[uv.size() - 1] - uv[0]
+	var cell := sqrt(absf(size.x * size.y) / (full / 6.0))
+	var lods := {}
+	var last := 0.0
+	for i in im.get_surface_lod_count(0):
+		var idx := im.get_surface_lod_indices(0, i)
+		if idx.is_empty():
+			continue
+		last = maxf(maxf(im.get_surface_lod_size(0, i), 0.25 * cell * sqrt(float(full) / idx.size())), last + 0.001)
+		lods[last] = idx
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
+	return m
+
+
 func _add_face() -> void:
 	if _result.is_empty():
 		return
@@ -374,16 +398,17 @@ func _add_face() -> void:
 	g.name = "Face"
 	add_child(g)
 	for part in ["lower", "upper"]:
-		var m: ArrayMesh = _result[part]
-		if m.get_surface_count() > 0:
+		for m: ArrayMesh in _result[part]:
+			if m.get_surface_count() == 0:
+				continue
 			m.surface_set_material(0, _rock_mat)
-		var mi := MeshInstance3D.new()
-		mi.name = part.capitalize()
-		mi.mesh = m
-		# Only the bottom band casts shadows: a sun-blocking 1 km wall would
-		# leave the whole town in darkness.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.add_child(mi)
+			var mi := MeshInstance3D.new()
+			mi.name = part.capitalize()
+			mi.mesh = m
+			# Only the bottom band casts shadows: a sun-blocking 1 km wall would
+			# leave the whole town in darkness.
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.add_child(mi, true)
 	var body := StaticBody3D.new()
 	body.name = "Collision"
 	g.add_child(body)
