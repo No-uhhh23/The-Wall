@@ -92,7 +92,7 @@ func build(world: BeyondWorldGen) -> void:
 				await BeyondCastles.build(root, gen, CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], BeyondWorldGen.SEED + site_seed * 7919)
 			"arch": await Monuments.new(root, gen).arch()
 			"ribs": await Monuments.new(root, gen).ribs()
-			"circle": await Monuments.new(root, gen).circle(_rng)
+			"circle": await Monuments.new(root, gen).circle(_rng, site_name == "The Watchers")
 			_:
 				await BeyondSites.build(root, gen, kind, BeyondWorldGen.SEED + site_seed * 7919)
 		await Pace.rest("landmark: " + site_name)

@@ -73,15 +73,15 @@ void fragment() {
 		float r = length(vec2(v_m.x / 0.83, (z + 0.13) / 0.97));
 		float y = v_m.y - 0.06 * cos(atan(v_m.x, z + 0.13)) - 0.74;
 		float gold = smoothstep(0.945, 0.965, r) * smoothstep(-0.055, -0.035, y);
-		float left = gold * smoothstep(0.25, 0.55, cav + (mid - 0.5) * 1.1);   // gilding rubbed off in places
-		c = mix(c, vec3(0.62, 0.40, 0.14) * (0.7 + 0.5 * mid), left);
-		shine = mix(shine, 0.85, left);
+		float left = gold * smoothstep(0.42, 0.70, cav + (mid - 0.5) * 1.2) * 0.8;   // gilding rubbed off in places
+		c = mix(c, vec3(0.46, 0.34, 0.17) * (0.7 + 0.5 * mid), left);
+		shine = mix(shine, 0.6, left);
 		rough = mix(rough, 0.40 + 0.25 * fine, left);
 		float gem = 1.0 - smoothstep(0.112, 0.122, length(vec3(v_m.x, (y - 0.17) / 1.3, z - 0.93)));
-		c = mix(c, vec3(0.16, 0.05, 0.30), gem);
+		c = mix(c, vec3(0.10, 0.13, 0.17), gem);
 		shine *= 1.0 - gem;
 		rough = mix(rough, 0.12, gem);
-		EMISSION = vec3(0.50, 0.22, 1.0) * gem * (0.35 + 1.2 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0));
+		EMISSION = vec3(0.36, 0.44, 0.52) * gem * (0.06 + 0.5 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0));
 	}
 
 	if (lichen > 0.0) {

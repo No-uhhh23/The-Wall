@@ -26,6 +26,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
 const Hewn := preload("res://scripts/beyond/hewn.gd")                  # sculpted masonry
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
 const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
@@ -134,57 +135,112 @@ func _elder_tree() -> void:
 		end.y = _ground(end.x, end.z) - 1.0
 		var mid := d * far * 0.5 + Vector3(0, rng.randf_range(2.5, 4.5), 0)
 		tm.tube([d * r * 0.6 + Vector3(0, 6.0, 0), d * r * 1.1 + Vector3(0, 3.5, 0), mid, end], [2.2, 1.8, 1.1, 0.5], "bark", 8)
+	# The trunk is many trunks grown into one: sinews that climb out of the roots,
+	# wind a quarter round and sink into the wood again, burls where a limb was lost.
+	for k in 11:
+		await Pace.rest("site: elder_tree")
+		var a := TAU * k / 11.0 + rng.randf_range(-0.2, 0.2)
+		var climb := rng.randf_range(0.42, 0.95)
+		var twist := rng.randf_range(0.5, 1.3)
+		var rope := []
+		var thick := []
+		for q in 8:
+			var t := q / 7.0
+			var y := t * climb * h
+			var f := clampf((y + 2.0) / h, 0.0, 1.0)
+			var c := Vector3(0, y, 0) + lean * f * f + Vector3(sin(f * 5.0), 0, cos(f * 4.0)) * 0.8
+			var girth := r * (1.0 - f * 0.62) * (1.0 + 0.35 * pow(1.0 - minf(f * 7.0, 1.0), 2.0))
+			var b := a + twist * t + 0.12 * sin(t * 9.0 + k)
+			rope.append(c + Vector3(cos(b), 0, sin(b)) * girth * lerpf(1.02, 0.86, t))
+			thick.append(lerpf(1.55, 0.35, t) * (1.0 + 0.16 * sin(t * 11.0 + k * 2.0)))
+		tm.tube(rope, thick, "bark", 8)
+	for k in 6:
+		var y := rng.randf_range(5.0, 26.0)
+		var a := rng.randf() * TAU
+		var f := (y + 2.0) / h
+		var at := Vector3(0, y, 0) + lean * f * f + Vector3(sin(f * 5.0), 0, cos(f * 4.0)) * 0.8 + Vector3(cos(a), 0, sin(a)) * r * (1.0 - f * 0.62) * 0.96
+		tm.blob(at, Vector3(1.1, 1.4, 1.1) * rng.randf_range(0.7, 1.3), "bark", 9, 6)
+		# shelves of bracket fungus round the old wounds
+		for j in 4:
+			var b := a + rng.randf_range(-0.5, 0.5)
+			var d := Vector3(cos(b), 0, sin(b))
+			tm.blob(at + d * 0.9 + Vector3(0, j * 0.65 - 1.6, 0), Vector3(0.75, 0.13, 0.75) * rng.randf_range(0.5, 1.1), "mushroom_cap" if TownMats.SURFACES.has("mushroom_cap") else "wood_pale", 9, 4)
+	# moss and ivy climb the shaded side, and creepers hang from the boughs
+	for k in 26:
+		var a := rng.randf_range(0.4, 2.6)
+		var y := pow(rng.randf(), 1.5) * 16.0 + 0.4
+		var f := (y + 2.0) / h
+		tm.herb("ivy", Vector3(cos(a), 0, sin(a)) * r * (1.12 - f * 0.62) + Vector3(0, y, 0), rng.randf_range(1.6, 3.0), PI * 0.5 - a)
 	# Branches and the canopy: sprays of real leaves (the Heart Tree's
 	# "crown" plant, grown huge), clustered at the branch tips and domed over
 	# the top, open underneath so light falls between them.
 	var crown := pts[7] as Vector3
 	var leaves := []
 	var tints := [Color(0.3, 0.42, 0.2), Color(0.36, 0.48, 0.22), Color(0.26, 0.38, 0.2), Color(0.46, 0.52, 0.24)]
-	for k in 7:
+	# Three storeys of limbs, each reaching out under its own flat cloud, so the
+	# sky shows between them: low ones long and heavy, the leader leaning away.
+	for k in 12:
 		await Pace.rest("site: elder_tree")
-		var a := TAU * k / 7.0 + rng.randf() * 0.4
+		var storey: int = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2][k]
+		var a: float = [0.2, 1.5, 2.6, 4.1, 5.3, 0.9, 2.2, 3.5, 5.0, 0.4, 2.5, 4.6][k] + rng.randfn(0.0, 0.12)
 		var d := Vector3(cos(a), 0, sin(a))
-		var start := crown + Vector3(0, -rng.randf_range(4.0, 14.0), 0)
-		var tip := start + d * rng.randf_range(16.0, 26.0) + Vector3(0, rng.randf_range(4.0, 10.0), 0)
-		var bend := start.lerp(tip, 0.5) + Vector3(0, 3.0, 0)
-		tm.tube([start, bend, tip], [1.6, 1.0, 0.5], "bark", 7)
-		# side boughs, each ending in leaves
-		for j in 2:
-			var from := start.lerp(bend, 0.6 + j * 0.3)
-			var side := d.rotated(Vector3.UP, (0.9 if j == 0 else -0.9)) * rng.randf_range(7.0, 10.0)
-			var end := from + side + Vector3(0, rng.randf_range(2.0, 5.0), 0)
-			tm.tube([from, from.lerp(end, 0.5) + Vector3(0, 1.0, 0), end], [0.7, 0.45, 0.2], "bark", 6)
-			leaves.append([end + Vector3(0, -1.0, 0), rng.randf_range(2.6, 3.4)])
-		for j in 4:
-			var off := Vector3(rng.randf_range(-4, 4), rng.randf_range(-1.5, 2.5), rng.randf_range(-4, 4))
-			leaves.append([tip + off + d * 2.0 - Vector3(0, 2.0, 0), rng.randf_range(3.2, 4.4)])
-	for k in 34:
-		var y := 1.0 - 1.2 * (k + 0.5) / 34.0
+		var reach: float = [27.0, 19.0, 11.0][storey] * rng.randf_range(0.82, 1.22) * (1.25 if k in [0, 6] else 1.0)
+		var start := crown + Vector3(0, [-17.0, -8.0, -1.5][storey] + rng.randf_range(-2.0, 1.5), 0)
+		var tip := start + d * reach + Vector3(0, [3.0, 6.0, 9.0][storey] + rng.randf_range(-1.5, 2.5), 0)
+		var knee := start.lerp(tip, 0.38) + Vector3(0, -1.2 if storey == 0 else 1.5, 0) + d.cross(Vector3.UP) * rng.randf_range(-2.5, 2.5)
+		var over := start.lerp(tip, 0.75) + Vector3(0, 1.8, 0)
+		var thick: float = [1.9, 1.35, 1.0][storey]
+		tm.tube([start - d * 1.2, knee, over, tip], [thick, thick * 0.72, thick * 0.42, thick * 0.16], "bark", 8)
+		if k == 3:      # lightning had this one: bare, broken off, claws at the end
+			for j in 4:
+				var q := over.lerp(tip, 0.3 * j)
+				tm.tube([q, q + d.rotated(Vector3.UP, 1.1 if j % 2 else -1.0) * 2.5 + Vector3(0, 1.2, 0), q + d.rotated(Vector3.UP, 0.7 if j % 2 else -0.6) * 5.0 + Vector3(0, 0.6 + j, 0)], [0.32, 0.18, 0.04], "bark", 5)
+			continue
+		for j in 2:      # side boughs, each under leaves of its own
+			var from := knee.lerp(over, 0.35 + j * 0.55)
+			var end := from + d.rotated(Vector3.UP, 0.95 if j == 0 else -0.9) * reach * rng.randf_range(0.28, 0.42) + Vector3(0, rng.randf_range(1.0, 3.5), 0)
+			tm.tube([from, from.lerp(end, 0.5) + Vector3(0, 0.9, 0), end], [thick * 0.42, thick * 0.26, 0.12], "bark", 6)
+			leaves.append([end + Vector3(0, -0.4, 0), rng.randf_range(2.6, 3.5)])
+		for j in 4:      # the cloud: wide, flat underneath, thickest over the tip
+			var spread := d.rotated(Vector3.UP, j * 1.7 + 0.4) * rng.randf_range(2.5, 5.0) * (1.2 if storey == 0 else 0.9)
+			leaves.append([tip + spread * (0.0 if j == 0 else 1.0) + Vector3(0, 0.6 if j == 0 else -0.8, 0), rng.randf_range(3.4, 4.6) * (1.12 if j == 0 else 0.85)])
+	var away := Vector3(4.5, 0, -3.0)
+	for k in 9:
 		var a := k * 2.39996
-		var rr := sqrt(maxf(0.0, 1.0 - y * y))
-		leaves.append([crown + Vector3(cos(a) * rr * 18.0, 1.0 + y * 10.0, sin(a) * rr * 18.0), rng.randf_range(3.6, 4.8)])
+		leaves.append([crown + away + Vector3(cos(a), 0, sin(a)) * 2.1 * sqrt(k) + Vector3(0, 7.5 - 0.7 * k + rng.randf_range(-0.6, 0.6), 0), rng.randf_range(3.0, 4.2)])
 	var field := []
 	for i in leaves.size():
 		var l: Array = leaves[i]
-		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(l[1])), l[0]), tints[i % tints.size()]])
+		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.68, 1.0) * float(l[1])), l[0]), tints[i % tints.size()]])
 	await TownProps.grow(root, field)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
 		await Pace.rest("site: elder_tree")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(8.0, 24.0)
+		if k % 4:      # in troops, not dotted about
+			a = (k / 4) * 1.05 + rng.randfn(0.0, 0.07)
+			d = 10.5 + 1.7 * (k / 4) + rng.randfn(0.0, 0.8)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		p.y = _ground(p.x, p.z)
-		var s := rng.randf_range(0.4, 1.6)
-		TownProps.mushroom(tm, p, s * 1.3, rng, true)
+		var s := 0.22 + 1.0 * pow(rng.randf(), 2.6)
+		TownProps.mushroom(tm, p, s * (1.0 if k % 5 else 1.5), rng, k % 6 == 0)
 	# A small shrine in the hollow between two roots.
 	var sp := Vector3(0, 0, r + 3.5)
 	sp.y = _ground(sp.x, sp.z)
 	tm.hewn(sp + Vector3(0, 0.4, 0), Vector3(2.6, 0.8, 1.8), "stone", Vector3(0, 4, 0), true)
 	tm.hewn(sp + Vector3(0, 1.6, 0.5), Vector3(1.6, 1.6, 0.5), "stone", Vector3(0, 4, -2), true, 0.3)
-	tm.blob(sp + Vector3(0, 1.3, -0.2), Vector3(0.35, 0.35, 0.35), "spirit", 8, 4)
-	_lights.append([sp + Vector3(0, 2.0, -0.8), Color(0.55, 1.0, 0.75), 14.0])
-	_lights.append([Vector3(0, 3.0, -14.0), Color(0.45, 0.95, 0.8), 18.0])
+	tm.push_at(sp + Vector3(0, 1.65, 0.2), 180.0)      # somebody's old face, and the lights people still bring it
+	Carved.face(tm, 0.62, 0.5, 31, 0.5)
+	tm.pop()
+	for k in 7:
+		var q := sp + Vector3(rng.randf_range(-1.1, 1.1), 0.8, rng.randf_range(-0.75, -0.2))
+		var tall := rng.randf_range(0.12, 0.34)
+		tm.lathe(q, [Vector2(0.11, 0), Vector2(0.075, 0.03), Vector2(0.06, tall), Vector2(0, tall)], 7, "wax")
+		if k % 3 != 2:
+			tm.flame(q + Vector3(0, tall, 0), 0.07, 0.2)
+	_lights.append([sp + Vector3(0, 2.0, -0.8), Color(1.0, 0.74, 0.44), 9.0])
+	_lights.append([Vector3(0, 3.0, -14.0), Color(0.74, 0.86, 0.66), 14.0])
 
 
 # --- The Drowned Temple ----------------------------------------------------
@@ -196,6 +252,16 @@ func _drowned_temple() -> void:
 	# A black-green mere round the temple: the marsh has taken the lower tiers.
 	tm.cyl(Vector3(0, g + 0.3, 0), 38.0, 0.05, "water", 32)
 	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
+	# where the land falls away, a bank of silt and roots holds the water in
+	var bank := []
+	for k in 30:
+		var a := TAU * k / 30.0
+		var at := Vector3(cos(a), 0, sin(a)) * 39.0
+		var short := g + 0.35 - _ground(at.x, at.z)
+		if short > -0.1:
+			bank.append([at, Vector3(7.5, short + 0.55 + 0.25 * sin(k * 2.3), 7.5)])
+	if not bank.is_empty():
+		_mon.heaps(bank)
 	# Three stepped tiers, a little tilted as they sink: a core, faced with
 	# laid stones (ragged where courses have fallen into the mere).
 	var mire := Hewn.stone("mire", {"style": 3, "base_color": Color(0.42, 0.44, 0.37), "groove_color": Color(0.16, 0.17, 0.13), "pigment_amount": 0.0,
@@ -270,8 +336,50 @@ func _drowned_temple() -> void:
 	await Hewn.lay(root, faced, Hewn.WALL, mire)
 	await Hewn.lay(root, drums, Hewn.ROUND, mire)
 	tm.cyl(Vector3(0, top, 0), 6.0, 0.4, "marble", 24)
-	tm.cyl(Vector3(0, top + 0.05, 0), 4.8, 0.45, "bog_glow", 24)
-	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
+	# the font is still full, black and quiet; a few lights float on it
+	tm.lathe(Vector3(0, top + 0.2, 0), [Vector2(6.1, -0.2), Vector2(6.1, 0.28), Vector2(5.8, 0.5), Vector2(5.1, 0.5), Vector2(4.8, 0.2)], 28, "stone_mire")
+	tm.cyl(Vector3(0, top + 0.12, 0), 4.9, 0.45, "still_water", 28)
+	for k in 9:
+		var a := k * 2.4
+		var q := Vector3(cos(a), 0, sin(a)) * sqrt(k + 0.6) * 1.35 + Vector3(0, top + 0.36, 0)
+		tm.lathe(q, [Vector2(0.0, 0.0), Vector2(0.2, 0.01), Vector2(0.3, 0.09), Vector2(0.25, 0.08), Vector2(0, 0.04)], 9, "clay")
+		tm.flame(q + Vector3(0, 0.05, 0), 0.09, 0.26, "flame_mire")
+	_lights.append([Vector3(0, top + 2.4, 0), Color(0.86, 0.84, 0.5), 18.0])
+	# a strangler fig has the whole west corner in its grip: roots poured down over the tiers
+	var fig := Vector3(-11.5, top + 0.2, 9.0)
+	tm.tube([fig + Vector3(0, -0.6, 0), fig + Vector3(0.3, 3.0, 0.2), fig + Vector3(-0.4, 6.5, 0.5), fig + Vector3(0.6, 10.0, -0.2)], [2.0, 1.3, 1.0, 0.6], "bark", 11)
+	for k in 13:
+		await Pace.rest("site: drowned_temple")
+		var a := lerpf(1.7, 4.4, k / 12.0) + rng.randf_range(-0.1, 0.1)
+		var d := Vector3(cos(a), 0, sin(a))
+		var q := fig + Vector3(0, 0.9, 0)
+		var path := [q]
+		var thick := [rng.randf_range(0.5, 0.8)]
+		for s in 9:
+			q += d.rotated(Vector3.UP, 0.35 * sin(s * 1.7 + k)) * rng.randf_range(1.3, 2.3)
+			# lies on whichever tier it has reached, spills over the edge to the next
+			var out := maxf(absf(q.x), absf(q.z))
+			q.y = (top if out < 9.9 else top - 3.0 if out < 15.4 else top - 6.0 if out < 20.9 else g - 0.4) + 0.15
+			path.append(q)
+			thick.append(lerpf(thick[0], 0.08, (s + 1) / 9.0))
+		tm.tube(path, thick, "bark", 6)
+	var fig_leaves := []
+	for k in 9:
+		var a := k * 2.4
+		var tip := fig + Vector3(cos(a) * (2.5 + k * 0.45), 9.5 + 2.0 * sin(k * 1.7), sin(a) * (2.5 + k * 0.45))
+		tm.tube([fig + Vector3(0.1, 7.0 + k * 0.3, 0.1), fig.lerp(tip, 0.55) + Vector3(0, 4.4, 0), tip], [0.42, 0.26, 0.08], "bark", 5)
+		fig_leaves.append(["crown", Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * rng.randf_range(1.5, 2.3)), tip - Vector3(0, 1.2, 0)), Color(0.27, 0.36, 0.19).lerp(Color(0.40, 0.42, 0.2), rng.randf())])
+	await TownProps.grow(root, fig_leaves)
+	# ivy and fern in the joints
+	for k in 34:
+		var w := [20.4, 14.9, 9.4][k % 3] as float
+		var y := g - 1.2 + (k % 3) * 3.0 + rng.randf_range(0.2, 1.7)
+		var u := rng.randf_range(-w, w)
+		var side: int = rng.randi() % 4
+		var at := [Vector3(u, y, -w - 0.25), Vector3(w + 0.25, y, u), Vector3(u, y, w + 0.25), Vector3(-w - 0.25, y, u)][side] as Vector3
+		if side == 0 and absf(u) < 5.5:
+			continue
+		tm.herb("ivy", at, rng.randf_range(1.0, 2.2), [PI, PI * 0.5, 0.0, -PI * 0.5][side])
 	# Idol heads half sunk at the front corners: sculpted sleeping faces in
 	# circlets (the outpost's own ruined faces), a bog-light under the lids.
 	for sx: float in [-1.0, 1.0]:
@@ -279,7 +387,7 @@ func _drowned_temple() -> void:
 		var p := Vector3(sx * 17.0, g + 0.4, -18.0)
 		var size := 3.0
 		tm.push_at(p, 180.0 + sx * 14.0, Vector3(-16, 0, sx * 7.0))
-		Carved.face(tm, size, 0.8, 7 + int(sx))
+		Carved.face(tm, size, 0.8, 7 + int(sx), 0.75)
 		for ex: float in [-1.0, 1.0]:
 			tm.blob(Vector3(ex * 0.27, 0.05, 0.79) * size, Vector3(0.3, 0.07, 0.12), "bog_glow", 12, 5)
 		tm.pop()
@@ -333,17 +441,24 @@ func _geode() -> void:
 			_mon._piece(["stone3", "stone1"][k % 4 / 2], Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled_local(Vector3(4.0, 1.0, 4.0) * rng.randf_range(1.6, 2.6)), q), shell)
 		var inward := (-p.normalized() * 0.5 + Vector3(0, 1.0, 0)).normalized()
 		inward.x += rng.randf_range(-0.2, 0.2)
-		_crystal(p + Vector3(0, 1.8, 0) - p.normalized() * 1.5, inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
+		_crystal(p + Vector3(0, 1.8, 0) - p.normalized() * 1.5, inward, 1.0 + 1.9 * pow(rng.randf(), 1.6), 5.0 + 24.0 * pow(rng.randf(), 1.5), "prism" if sin(a * 2.0) > -0.35 else "prism_teal")
 	# Glassy floor in the bowl and a crown of crystal spires at the middle.
 	_broken_floor(18.5)
 	for k in 7:
 		await Pace.rest("site: geode")
 		var a := TAU * k / 7.0
 		var dir := Vector3(cos(a) * 0.35, 1.0, sin(a) * 0.35)
-		_crystal(Vector3(cos(a) * 2.0, _ground(0, 0), sin(a) * 2.0), dir, 1.6, rng.randf_range(16.0, 30.0), "prism")
-	_crystal(Vector3(0, _ground(0, 0), 0), Vector3.UP, 2.4, 40.0, "prism_teal")
-	_lights.append([Vector3(0, 6.0, 0), Color(0.7, 0.55, 1.0), 30.0])
-	_lights.append([Vector3(0, 20.0, 0), Color(0.4, 0.95, 0.9), 30.0])
+		dir += Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))
+		var tall: float = [27.0, 11.0, 19.0, 7.0, 23.0, 14.0, 9.0][k]
+		_crystal(Vector3(cos(a) * 2.0, _ground(0, 0), sin(a) * 2.0), dir, 0.55 + tall * 0.05, tall, "prism")
+	_crystal(Vector3(0, _ground(0, 0), 0), Vector3(0.05, 1, 0.03), 2.4, 40.0, "prism")
+	# one of the great ones came down across the floor and broke in three
+	for q: Array in [[Vector3(-14.0, 0, 6.5), 1.5, 10.0], [Vector3(-3.6, 0, 9.8), 1.35, 7.0], [Vector3(4.6, 0, 12.6), 1.1, 6.5]]:
+		var at: Vector3 = q[0]
+		at.y = _ground(at.x, at.z) + float(q[1]) * 0.55
+		_crystal(at, Vector3(1.0, rng.randf_range(-0.04, 0.10), 0.32), q[1], q[2], "prism_teal")
+	_lights.append([Vector3(0, 6.0, 0), Color(0.84, 0.76, 0.92), 22.0])
+	_lights.append([Vector3(0, 20.0, 0), Color(0.72, 0.86, 0.86), 22.0])
 
 
 ## Flagstones in rings, whole in the middle. Toward the rim they part, tilt and
@@ -410,6 +525,40 @@ func _forge() -> void:
 	grip.radius = 0.6
 	grip.height = 13.0
 	tm.add_shape(grip, hammer * Transform3D(Basis(), Vector3(0, 7.0, 0)))
+	# The chain it hung its work from: links as thick as a man, run off the anvil and let fall.
+	var hang := [ap + Vector3(4.6, 7.4, 0.4), ap + Vector3(6.8, 4.6, 1.2), ap + Vector3(8.4, 1.4, 2.6), ap + Vector3(8.0, 0.0, 5.6), ap + Vector3(4.6, 0.0, 8.0), ap + Vector3(0.6, 0.0, 7.4), ap + Vector3(-3.4, 0.0, 9.0), ap + Vector3(-7.6, 0.0, 8.0)]
+	var run := Curve3D.new()
+	for k in hang.size():
+		var q: Vector3 = hang[k]
+		if k > 2:
+			q.y = _ground(q.x, q.z) + 0.35
+		run.add_point(q)
+	var links := int(run.get_baked_length() / 1.35)
+	for k in links:
+		var s0 := run.sample_baked(1.35 * k)
+		var s1 := run.sample_baked(1.35 * k + 1.5)
+		var fwd := (s1 - s0).normalized()
+		var across := fwd.cross(Vector3.UP).normalized()
+		if k % 2:
+			across = across.rotated(fwd, 1.25)
+		var ringed := []
+		for q in 13:
+			var a := TAU * q / 12.0
+			ringed.append((s0 + s1) * 0.5 + fwd * cos(a) * 0.98 + across * sin(a) * 0.52)
+		tm.tube(ringed, PackedFloat32Array([0.17, 0.17, 0.15, 0.14, 0.15, 0.17, 0.18, 0.17, 0.15, 0.14, 0.15, 0.17, 0.17]), "iron_rust", 7)
+	# what it was making when it stopped: a blade half drawn, and spoiled ones thrown in the ash
+	for q: Array in [[Vector3(-19.0, 0, -7.0), 0.6, 6.5], [Vector3(-21.5, 0, -4.5), 0.95, 5.0], [Vector3(-17.5, 0, -10.0), 0.25, 4.2]]:
+		var at: Vector3 = q[0]
+		at.y = _ground(at.x, at.z)
+		tm.push(Transform3D(Basis(Vector3.UP, q[1]) * Basis(Vector3.RIGHT, 0.12) * Basis(Vector3.BACK, 0.3), at))
+		var long: float = q[2]
+		for s: float in [1.0, -1.0]:
+			tm.tri(Vector3(-0.45, 0.25, 0), Vector3(0, 0.25 + 0.14 * s, long * 0.4), Vector3(0.45, 0.25, 0), "iron_rust")
+			tm.quad(Vector3(-0.45, 0.25, 0), Vector3(-0.34, 0.25, long * 0.8), Vector3(0, 0.25 + 0.12 * s, long * 0.8), Vector3(0, 0.25 + 0.14 * s, 0), "iron_rust")
+			tm.quad(Vector3(0, 0.25 + 0.14 * s, 0), Vector3(0, 0.25 + 0.12 * s, long * 0.8), Vector3(0.34, 0.25, long * 0.8), Vector3(0.45, 0.25, 0), "iron_rust")
+			tm.quad(Vector3(-0.34, 0.25, long * 0.8), Vector3(0.1, 0.25, long), Vector3(0.1, 0.25, long), Vector3(0.34, 0.25, long * 0.8), "iron_rust")
+		tm.tube([Vector3(0, 0.25, 0), Vector3(0, 0.25, -1.3)], [0.13, 0.08], "iron_rust", 6)
+		tm.pop()
 	# Ruined forge hall with a chimney.
 	var hp := Vector3(0, g, 18.0)
 	var black := Hewn.stone("forge", {"style": 3, "base_color": Color(0.25, 0.23, 0.24), "groove_color": Color(0.08, 0.07, 0.07), "pigment_amount": 0.0,
@@ -475,13 +624,25 @@ func _colossus() -> void:
 	# A stone king, buried to the beard: crown, broken hair, half shut eyes.
 	var hp := Vector3(0, g + 4.0, 0)
 	await Pace.rest("site: colossus")
-	_mon._piece("giant_head", Transform3D(Basis.from_euler(Vector3(0.12, 0.3, 0.2)).scaled(Vector3.ONE * 11.0), hp + Vector3(0, 3.6, 0)), Monuments.stone_material(true))
+	_mon._piece("giant_head", Transform3D(Basis.from_euler(Vector3(0.12, 0.3, 0.2)).scaled(Vector3.ONE * 11.0), hp + Vector3(0, 1.9, 0)), Monuments.stone_material(true))
 	# A great hand reaching out of the sand, one finger lost.
 	await Pace.rest("site: colossus")
 	_mon._piece("giant_hand", Transform3D(Basis.from_euler(Vector3(-0.16, -0.5, 0.12)).scaled(Vector3.ONE * 6.2), Vector3(22.0, _ground(22.0, -6.0) + 4.4, -6.0)), Monuments.stone_material())
 	# His sword, driven into a dune to half its length.
 	await Pace.rest("site: colossus")
-	_mon._piece("giant_sword", Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)).scaled_local(Vector3(7.5, 7.5, 9.0)), Vector3(-20.0, _ground(-20.0, 8.0) - 3.5, 8.0)), Monuments.iron_material(Color(0.74, 0.54, 0.35)))
+	_mon._piece("giant_sword", Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)).scaled_local(Vector3(7.5, 7.5, 9.0)), Vector3(-20.0, _ground(-20.0, 8.0) - 3.5, 8.0)), Monuments.iron_material(Color(0.72, 0.60, 0.46)))
+	# travellers have tied their colours to it, year on year, and left what they could spare
+	for k in 9:
+		var a := k * 0.7
+		var tie := Vector3(-20.0, _ground(-20.0, 8.0) + 1.2 + (k % 3) * 0.55, 8.0) + Vector3(cos(a), 0, sin(a)) * 0.8
+		var long := rng.randf_range(1.0, 2.4)
+		J.cloth(tm, 2, 6, ["cloth_rust", "cloth_oat", "cloth_blue", "cloth_wine"][k % 4], 0, Vector2(0.28, long), func(u: float, v: float) -> Vector3:
+			return tie + Vector3((u - 0.5) * 0.28 + v * long * 0.55, -v * long * (0.55 + 0.2 * v), 0.16 * sin(v * 5.0 + k)))
+	for k in 14:
+		var a := rng.randf() * TAU
+		var q := Vector3(-20.0, 0, 8.0) + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.6, 4.6)
+		q.y = _ground(q.x, q.z) + 1.0
+		_rock(q, Vector3(0.24, 0.16, 0.2) * rng.randf_range(0.6, 1.5), "sandstone_smooth")
 	# Dunes heaped against everything.
 	var dunes := [[Vector3(-1, 0, -7.5), Vector3(13.0, 2.4, 8.0)], [Vector3(7.5, 0, 3.0), Vector3(9.0, 2.8, 12.0)], [Vector3(-8.0, 0, 4.0), Vector3(8.0, 2.2, 11.0)],
 		[Vector3(22.0, 0, -5.0), Vector3(8.0, 1.8, 6.5)], [Vector3(-20.0, 0, 8.0), Vector3(7.5, 2.0, 6.0)]]
@@ -492,7 +653,7 @@ func _colossus() -> void:
 		dunes.append([Vector3(cos(a) * d, 0, sin(a) * d), Vector3(rng.randf_range(6.0, 11.0), rng.randf_range(0.8, 1.9), rng.randf_range(5.0, 9.0))])
 	await Pace.rest("site: colossus")
 	_mon.heaps(dunes)
-	_lights.append([hp + Vector3(0, 18.0, -10.0), Color(0.75, 0.5, 1.0), 14.0])
+	_lights.append([hp + Vector3(0, 18.0, -10.0), Color(1.0, 0.80, 0.56), 12.0])
 	_boss_spot = Vector3(0, g + 0.3, -28.0)
 
 
@@ -526,14 +687,19 @@ func _frozen_falls() -> void:
 		var d := rng.randf_range(10.0, 26.0)
 		var p := Vector3(sin(a) * d, 0, cos(a) * d - 4.0)
 		p.y = _ground(p.x, p.z) - 0.5
-		_crystal(p, Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.3, 0.3)), rng.randf_range(0.6, 1.6), rng.randf_range(4.0, 12.0), "ice_block")
+		_crystal(p, Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.3, 0.3)), rng.randf_range(0.5, 1.1), rng.randf_range(2.5, 8.0), "ice_block")
+		for j in 3:      # never one alone: smaller ones crowd its foot
+			var b := rng.randf() * TAU
+			var side := Vector3(cos(b), 0, sin(b))
+			var l := rng.randf_range(0.8, 3.0)
+			_crystal(p + side * rng.randf_range(0.7, 1.5), Vector3.UP + side * rng.randf_range(0.2, 0.8), l * 0.13, l, "ice_block")
 	var sp := Vector3(0, g, 6.0)
 	tm.cyl(sp, 4.0, 0.6, "floor_frost", 16)
-	var ice := {"base_color": Color(0.66, 0.71, 0.79), "groove_color": Color(0.18, 0.22, 0.32), "pigment_color": Color(0.25, 0.4, 0.75), "pigment_amount": 0.3,
+	var ice := {"base_color": Color(0.66, 0.68, 0.71), "groove_color": Color(0.18, 0.22, 0.32), "pigment_color": Color(0.25, 0.4, 0.75), "pigment_amount": 0.3,
 			"moss_amount": 0.0, "lichen_amount": 0.15, "cover_amount": 0.8, "cover_color": Color(0.93, 0.96, 1.0), "crack_amount": 0.5, "wear": 0.4}
 	var rime := Hewn.stone("rime", ice.merged({"style": 3}))
 	var rune := Hewn.stone("rune", ice.merged({"style": 1, "panel_size": Vector2(1.5, 2.1), "border": 0.13, "motifs": Vector3i(6, 3, 0), "plain_panels": 0.0,
-			"glow_color": Color(0.55, 0.85, 1.0), "glow_energy": 2.4}))
+			"glow_color": Color(0.66, 0.84, 0.92), "glow_energy": 0.8}))
 	for k in 4:
 		await Pace.rest("site: frozen_falls")
 		var a := TAU * k / 4.0 + PI * 0.25
@@ -543,7 +709,7 @@ func _frozen_falls() -> void:
 		var ps := BoxShape3D.new()
 		ps.size = Vector3(1.2, 4.6, 1.2)
 		tm.add_shape(ps, Transform3D(tilt, p + Vector3(0, 2.6, 0)))
-	_lights.append([sp + Vector3(0, 3.0, 0), Color(0.5, 0.85, 1.0), 18.0])
+	_lights.append([sp + Vector3(0, 3.0, 0), Color(0.74, 0.88, 0.96), 14.0])
 
 
 # --- The Giant's Stair -----------------------------------------------------
@@ -591,6 +757,20 @@ func _giants_stair() -> void:
 		stair.name = "Columns"
 		stair.mesh = c.commit(BeyondRocks.material("basalt"), true)
 		root.add_child(stair)
+	# earth has blown into the steps: fern, heather and a few bent trees hold on up there
+	var green := []
+	for k in 40:
+		var ix := rng.randi_range(-7, 7)
+		var iz := rng.randi_range(-4, 7)
+		var p := Vector3(ix * 3.4 + (iz % 2) * 1.7, 0, iz * 2.95)
+		if p.length() > 19.0 or Vector2(p.x, p.z - 16.0).length() < 7.5:
+			continue
+		p.y = g + (iz + 5) * 1.6 - 0.15
+		if k % 7 == 0:
+			green.append(["pine", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.42, 0.30, 0.42)), p), Color(0.22, 0.30, 0.19)])
+		else:
+			green.append(["fern" if k % 3 else "flower_shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.0)), p), Color(0.33, 0.40, 0.20)])
+	await TownProps.grow(root, green)
 	# A lone watchtower on the summit, its crown fallen in. You can step inside.
 	var tp := Vector3(0, summit - 0.35, 16.0)
 	var stones: Array = []

@@ -18,12 +18,12 @@ const CAMP_EVERY := 430.0
 const B := BeyondWorldGen.Biome
 ## Region look: [stone, cloth]
 const LOOK := {
-	B.VALE: ["stone", "cloth_red"], B.DEEPWOOD: ["stone_moss", "cloth_green"],
-	B.FROSTPEAKS: ["stone_frost", "cloth_blue"], B.BADLANDS: ["stone_sand", "cloth_orange"],
-	B.MIREFEN: ["stone_mire", "cloth_teal"], B.ASHEN: ["stone_black", "cloth_crimson"],
-	B.SHIMMER: ["stone_lilac", "cloth_purple"], B.HIGHLANDS: ["stone_dark", "cloth_cream"],
-	B.EVERFALL: ["stone_moss", "cloth_orange"], B.SALTMIRROR: ["stone_frost", "cloth_cream"],
-	B.NIGHTFOLD: ["stone_black", "cloth_purple"], B.SHORE: ["stone_dark", "cloth_teal"],
+	B.VALE: ["stone", "cloth_wine"], B.DEEPWOOD: ["stone_moss", "cloth_moss"],
+	B.FROSTPEAKS: ["stone_frost", "cloth_slate"], B.BADLANDS: ["stone_sand", "cloth_rust"],
+	B.MIREFEN: ["stone_mire", "cloth_slate"], B.ASHEN: ["stone_black", "cloth_wine"],
+	B.SHIMMER: ["stone_lilac", "cloth_oat"], B.HIGHLANDS: ["stone_dark", "cloth_cream"],
+	B.EVERFALL: ["stone_moss", "cloth_rust"], B.SALTMIRROR: ["stone_frost", "cloth_cream"],
+	B.NIGHTFOLD: ["stone_black", "cloth_oat"], B.SHORE: ["stone_dark", "cloth_slate"],
 }
 
 ## [{kind, xz, yaw, seed, ...}]; yaw turns local -Z along the trail.

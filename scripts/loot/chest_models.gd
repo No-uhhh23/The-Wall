@@ -358,7 +358,7 @@ static func _claw_foot(t: TownMesh, p: Vector3, mat: String, ball := "brass") ->
 
 
 ## A faceted crystal pointing along dir.
-static func _crystal(t: TownMesh, base: Vector3, dir: Vector3, length: float, r: float, mat := "crystal") -> void:
+static func _crystal(t: TownMesh, base: Vector3, dir: Vector3, length: float, r: float, mat := "gem_clear") -> void:
 	var up := dir.normalized()
 	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.FORWARD).normalized()
 	t.push(Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), base))
@@ -638,7 +638,7 @@ static func _frostbound(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, in
 	for x in [-0.3, 0.3]:
 		b.box(Vector3(x * w, h * 0.5, d * 0.5 + 0.008), Vector3(0.06, h, 0.014), "steel", Vector3.ZERO, false)
 	_lock_plate(b, h - 0.12, d * 0.5 + 0.004, "steel", Vector2(0.15, 0.19), true)
-	_gem(b, Vector3(0, h - 0.2, d * 0.5 + 0.02), 0.025, "rune", Vector3.BACK)
+	_gem(b, Vector3(0, h - 0.2, d * 0.5 + 0.02), 0.025, "rune_old", Vector3.BACK)
 	# crystal clusters growing from the ground at two corners and one side
 	for spot in [Vector3(-w * 0.55, 0, d * 0.45), Vector3(w * 0.56, 0, -d * 0.2), Vector3(w * 0.3, 0, d * 0.58)]:
 		for k in rng.randi_range(3, 5):
@@ -734,24 +734,24 @@ static func _royal(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	var d := 0.65
 	var y0 := 0.06
 	var paint := "boards_red" if rng.randf() < 0.6 else "wood_dark"
-	_planked(b, w, h, d, 0.04, paint, rng, 2, y0, "cloth_crimson" if paint == "boards_red" else "cloth_teal")
-	b.box(Vector3(0, y0 * 0.5, 0), Vector3(w + 0.06, y0, d + 0.06), "gold", Vector3.ZERO, false)
-	b.box(Vector3(0, y0 + 0.02, 0), Vector3(w + 0.03, 0.04, d + 0.03), "gold", Vector3.ZERO, false)
-	b.box(Vector3(0, y0 + h - 0.02, 0), Vector3(w + 0.03, 0.04, d + 0.03), "gold", Vector3.ZERO, false, 12)
+	_planked(b, w, h, d, 0.04, paint, rng, 2, y0, "cloth_wine" if paint == "boards_red" else "cloth_teal")
+	b.box(Vector3(0, y0 * 0.5, 0), Vector3(w + 0.06, y0, d + 0.06), "brass", Vector3.ZERO, false)
+	b.box(Vector3(0, y0 + 0.02, 0), Vector3(w + 0.03, 0.04, d + 0.03), "brass", Vector3.ZERO, false)
+	b.box(Vector3(0, y0 + h - 0.02, 0), Vector3(w + 0.03, 0.04, d + 0.03), "brass", Vector3.ZERO, false, 12)
 	for x in [-0.36, 0.36]:
 		for sz in [-1.0, 1.0]:
-			b.box(Vector3(x * w, y0 + h * 0.5, sz * (d * 0.5 + 0.01)), Vector3(0.05, h, 0.014), "gold", Vector3.ZERO, false)
-	_corners(b, w, h, d, "gold", y0, 0.08, false)
+			b.box(Vector3(x * w, y0 + h * 0.5, sz * (d * 0.5 + 0.01)), Vector3(0.05, h, 0.014), "brass", Vector3.ZERO, false)
+	_corners(b, w, h, d, "brass", y0, 0.08, false)
 	# the crest: a gold medallion with a big gem, wings of filigree
 	var fz := d * 0.5 + 0.02
 	b.push(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, y0 + h * 0.48, fz)))
-	b.cyl(Vector3(0, -0.01, 0), 0.11, 0.02, "gold", 14)
+	b.cyl(Vector3(0, -0.01, 0), 0.11, 0.02, "brass", 14)
 	b.pop()
 	_gem(b, Vector3(0, y0 + h * 0.48, fz + 0.012), 0.045, "gem_red" if paint == "boards_red" else "gem_green", Vector3.BACK)
 	for sx in [-1.0, 1.0]:
 		_scroll(b, Vector3(sx * 0.2, y0 + h * 0.5, fz), Vector3(sx, 0, 0), Vector3.UP, 0.08, 1.7, "gold", 0.006, sx)
 		_scroll(b, Vector3(sx * 0.2, y0 + h * 0.5, fz), Vector3(sx, 0, 0), Vector3.DOWN, 0.06, 1.3, "gold", 0.005, -sx)
-		_side_handle(b, sx * (w * 0.5 + 0.015), y0 + h * 0.65, "gold", 0.07)
+		_side_handle(b, sx * (w * 0.5 + 0.015), y0 + h * 0.65, "brass", 0.07)
 	_lock_plate(b, y0 + h - 0.07, fz, "gold", Vector2(0.12, 0.1))
 	# gold ball feet
 	for sx in [-1.0, 1.0]:
@@ -760,13 +760,13 @@ static func _royal(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	_treasure(b, w, d, y0 + 0.1, rng, 1.2)
 	_lid_begin(l, info, Vector3(0, y0 + h, -d * 0.5), Vector3(w + 0.06, y0 + h + 0.34, d + 0.06))
 	l.box(Vector3(0, 0.03, d * 0.5), Vector3(w + 0.03, 0.06, d + 0.03), paint, Vector3.ZERO, false, 4)
-	l.box(Vector3(0, 0.005, d * 0.5), Vector3(w + 0.04, 0.012, d + 0.04), "gold", Vector3.ZERO, false)
+	l.box(Vector3(0, 0.005, d * 0.5), Vector3(w + 0.04, 0.012, d + 0.04), "brass", Vector3.ZERO, false)
 	var arc := _dome(l, w, d, 0.24, 0.06, 9, paint, rng, 0.035, paint)
 	for x in [-0.36, 0.36]:
-		_dome_band(l, arc, x * w, 0.05, "gold", 0.012, 0)
-	_dome_band(l, arc, 0.0, 0.12, "gold", 0.014, 0)
+		_dome_band(l, arc, x * w, 0.05, "brass", 0.012, 0)
+	_dome_band(l, arc, 0.0, 0.12, "brass", 0.014, 0)
 	for sx in [-1.0, 1.0]:
-		_dome_band(l, arc, sx * (w * 0.5 - 0.02), 0.04, "gold", 0.016, 0)
+		_dome_band(l, arc, sx * (w * 0.5 - 0.02), 0.04, "brass", 0.016, 0)
 	var gems := ["gem_red", "gem_blue", "gem_green", "gem_violet"]
 	for k in range(1, arc.size() - 1, 2):
 		_gem(l, (arc[k][0] as Vector3) + (arc[k][1] as Vector3) * 0.018, 0.028, gems[(k / 2) % 4], arc[k][1])
@@ -790,12 +790,12 @@ static func _reliquary(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, inf
 	var h := 0.55
 	var d := 0.6
 	var y0 := 0.12
-	var glow := "relic" if rng.randf() < 0.6 else "rune"
+	var glow := "lantern_paper"      # panes of thin alabaster with a candle behind
 	var stone := "ancient_dark"
 	# stepped base
-	b.box(Vector3(0, 0.03, 0), Vector3(w + 0.14, 0.06, d + 0.14), "gold", Vector3.ZERO, false)
+	b.box(Vector3(0, 0.03, 0), Vector3(w + 0.14, 0.06, d + 0.14), "brass", Vector3.ZERO, false)
 	b.box(Vector3(0, 0.09, 0), Vector3(w + 0.08, 0.06, d + 0.08), "wood_dark", Vector3.ZERO, false)
-	_planked(b, w, h, d, 0.04, "wood_dark", rng, 1, y0, "cloth_purple")
+	_planked(b, w, h, d, 0.04, "wood_dark", rng, 1, y0, "cloth_wine")
 	# arcade of arched windows on each long face
 	for sz in [-1.0, 1.0]:
 		var fz: float = sz * (d * 0.5 + 0.004)
@@ -810,19 +810,19 @@ static func _reliquary(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, inf
 			arch.append(Vector3(x + 0.09, y0 + h * 0.42 - 0.14, fz + sz * 0.008))
 			_tb(b, arch, [0.012], "gold", 5)
 			# a tracery cross bar
-			b.box(Vector3(x, y0 + h * 0.42 + 0.04, fz + sz * 0.006), Vector3(0.16, 0.012, 0.01), "gold", Vector3.ZERO, false)
-			b.box(Vector3(x, y0 + h * 0.42, fz + sz * 0.006), Vector3(0.012, 0.26, 0.01), "gold", Vector3.ZERO, false)
+			b.box(Vector3(x, y0 + h * 0.42 + 0.04, fz + sz * 0.006), Vector3(0.16, 0.012, 0.01), "brass", Vector3.ZERO, false)
+			b.box(Vector3(x, y0 + h * 0.42, fz + sz * 0.006), Vector3(0.012, 0.26, 0.01), "brass", Vector3.ZERO, false)
 	for sx in [-1.0, 1.0]:
 		b.box(Vector3(sx * (w * 0.5 + 0.004), y0 + h * 0.45, 0), Vector3(0.004, 0.24, 0.3), glow, Vector3.ZERO, false)
-		b.box(Vector3(sx * (w * 0.5 + 0.01), y0 + h * 0.45, 0), Vector3(0.012, 0.012, 0.32), "gold", Vector3.ZERO, false)
-		b.box(Vector3(sx * (w * 0.5 + 0.01), y0 + h * 0.45, 0), Vector3(0.012, 0.26, 0.012), "gold", Vector3.ZERO, false)
+		b.box(Vector3(sx * (w * 0.5 + 0.01), y0 + h * 0.45, 0), Vector3(0.012, 0.012, 0.32), "brass", Vector3.ZERO, false)
+		b.box(Vector3(sx * (w * 0.5 + 0.01), y0 + h * 0.45, 0), Vector3(0.012, 0.26, 0.012), "brass", Vector3.ZERO, false)
 	# corner pillars with capitals and bases
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var p := Vector3(sx * (w * 0.5 + 0.02), y0, sz * (d * 0.5 + 0.02))
 			b.lathe(p, [Vector2(0, 0), Vector2(0.05, 0), Vector2(0.05, 0.03), Vector2(0.034, 0.05), Vector2(0.03, h - 0.06),
 				Vector2(0.05, h - 0.02), Vector2(0.05, h), Vector2(0, h)], 8, "gold")
-	b.box(Vector3(0, y0 + h - 0.015, 0), Vector3(w + 0.05, 0.03, d + 0.05), "gold", Vector3.ZERO, false, 12)
+	b.box(Vector3(0, y0 + h - 0.015, 0), Vector3(w + 0.05, 0.03, d + 0.05), "brass", Vector3.ZERO, false, 12)
 	b.box(Vector3(0, y0 + 0.02, 0), Vector3(w + 0.03, 0.04, d + 0.03), stone, Vector3.ZERO, false)
 	_treasure(b, w, d, y0 + 0.1, rng, 0.6)
 	b.blob(Vector3(0, y0 + 0.16, 0), Vector3(0.08, 0.08, 0.08), glow, 8, 5)
@@ -852,8 +852,8 @@ static func _reliquary(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, inf
 		# gold ribs over the tiles
 		for k in 5:
 			var x := (-0.4 + 0.2 * k) * w
-			l.box(mid + Vector3(x, 0.0, 0) + up * 0.02, Vector3(0.02, 0.025, run.length()), "gold", rot, false)
-	l.box(Vector3(0, r.y + 0.01, r.z), Vector3(wl + 0.02, 0.04, 0.04), "gold", Vector3.ZERO, false)
+			l.box(mid + Vector3(x, 0.0, 0) + up * 0.02, Vector3(0.02, 0.025, run.length()), "brass", rot, false)
+	l.box(Vector3(0, r.y + 0.01, r.z), Vector3(wl + 0.02, 0.04, 0.04), "brass", Vector3.ZERO, false)
 	# crockets along the ridge and a crystal finial
 	for k in 7:
 		var x := (-0.45 + 0.15 * k) * w
@@ -861,12 +861,12 @@ static func _reliquary(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, inf
 	for sx in [-1.0, 1.0]:
 		l.lathe(Vector3(sx * (wl * 0.5), r.y + 0.02, r.z), [Vector2(0.03, 0), Vector2(0.02, 0.05), Vector2(0.035, 0.07), Vector2(0, 0.14)], 6, "gold")
 	l.lathe(Vector3(0, r.y + 0.03, r.z), [Vector2(0.04, 0), Vector2(0.025, 0.04), Vector2(0.05, 0.06), Vector2(0, 0.07)], 8, "gold")
-	_crystal(l, Vector3(0, r.y + 0.09, r.z), Vector3.UP, 0.18, 0.04, "crystal" if glow == "rune" else "gem_violet")
+	_crystal(l, Vector3(0, r.y + 0.09, r.z), Vector3.UP, 0.18, 0.04, "gem_violet" if rng.randf() < 0.5 else "gem_clear")
 	# a band of glow under the eaves
 	l.box(Vector3(0, 0.015, d + ov - 0.01), Vector3(w * 0.8, 0.012, 0.01), glow, Vector3.ZERO, false)
 	l.pop()
 	info.open = -1.6
-	info.light = Color(0.75, 0.5, 1.0) if glow == "relic" else Color(0.5, 0.8, 1.0)
+	info.light = Color(1.0, 0.78, 0.5)
 	info.gold = true
 
 
@@ -883,7 +883,7 @@ static func _casket(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: 
 	info.grown_lid = [["chest_casket_lid", Transform3D()], ["chest_moss", Transform3D(Basis(Vector3.UP, rng.randf_range(2.6, 3.6)).scaled(Vector3(0.9, 0.5, 0.9)), Vector3(w * 0.3, 0.135, d * 0.72))]]
 	_lid_begin(l, info, Vector3(0, 0.12 + h, -d * 0.5), Vector3(w + 0.16, 0.12 + h + 0.24, d + 0.16))
 	# the glowing seam
-	_seam(l, w + 0.06, d + 0.06, d * 0.5, 0.003, "rune")
+	_seam(l, w + 0.06, d + 0.06, d * 0.5, 0.003, "rune_old")
 	l.pop()
 	info.open = -0.32
 	info.slide = Vector3(0, 0.04, -0.35)
@@ -929,7 +929,7 @@ static func _vault(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	b.pop()
 	for k in 8:
 		var a := TAU * k / 8.0
-		b.box(Vector3(cos(a) * 0.135, h * 0.5 + sin(a) * 0.135, fz + 0.004), Vector3(0.022, 0.03, 0.006), "rune", Vector3(0, 0, rad_to_deg(a)), false)
+		b.box(Vector3(cos(a) * 0.135, h * 0.5 + sin(a) * 0.135, fz + 0.004), Vector3(0.022, 0.03, 0.006), "rune_old", Vector3(0, 0, rad_to_deg(a)), false)
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.4
 		b.box(Vector3(cos(a) * 0.06, h * 0.5 + sin(a) * 0.06, fz + 0.026), Vector3(0.09, 0.016, 0.012), "iron", Vector3(0, 0, rad_to_deg(a)), false)
@@ -945,13 +945,13 @@ static func _vault(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	for x in [-0.42, -0.14, 0.14, 0.42]:
 		l.box(Vector3(x * w, 0.105, d * 0.5), Vector3(0.05, 0.012, d + 0.06), "iron", Vector3.ZERO, false)
 	# glowing rune seam and a sigil on top
-	_seam(l, w + 0.035, d + 0.035, d * 0.5, 0.004, "rune")
+	_seam(l, w + 0.035, d + 0.035, d * 0.5, 0.004, "rune_old")
 	l.push(Transform3D(Basis(), Vector3(0, 0.172, d * 0.5)))
-	l.cyl(Vector3.ZERO, 0.09, 0.006, "rune", 12)
+	l.cyl(Vector3.ZERO, 0.09, 0.006, "rune_old", 12)
 	l.cyl(Vector3.ZERO, 0.07, 0.01, "iron", 12)
 	l.pop()
-	l.box(Vector3(0, 0.18, d * 0.5), Vector3(0.1, 0.01, 0.016), "rune", Vector3(0, 45, 0), false)
-	l.box(Vector3(0, 0.18, d * 0.5), Vector3(0.1, 0.01, 0.016), "rune", Vector3(0, -45, 0), false)
+	l.box(Vector3(0, 0.18, d * 0.5), Vector3(0.1, 0.01, 0.016), "rune_old", Vector3(0, 45, 0), false)
+	l.box(Vector3(0, 0.18, d * 0.5), Vector3(0.1, 0.01, 0.016), "rune_old", Vector3(0, -45, 0), false)
 	l.pop()
 	info.open = -1.45
 	info.light = Color(0.5, 0.85, 1.0)
@@ -964,14 +964,14 @@ static func _hoard(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	var h := 0.56
 	var d := 0.7
 	var y0 := 0.06
-	_planked(b, w, h, d, 0.045, "boards_red", rng, 2, y0, "cloth_crimson")
-	b.box(Vector3(0, y0 * 0.5, 0), Vector3(w + 0.08, y0, d + 0.08), "gold", Vector3.ZERO, false)
-	b.box(Vector3(0, y0 + h - 0.025, 0), Vector3(w + 0.04, 0.05, d + 0.04), "gold", Vector3.ZERO, false, 12)
+	_planked(b, w, h, d, 0.045, "boards_red", rng, 2, y0, "cloth_wine")
+	b.box(Vector3(0, y0 * 0.5, 0), Vector3(w + 0.08, y0, d + 0.08), "brass", Vector3.ZERO, false)
+	b.box(Vector3(0, y0 + h - 0.025, 0), Vector3(w + 0.04, 0.05, d + 0.04), "brass", Vector3.ZERO, false, 12)
 	# gold bands and corner plates
 	for x in [-0.3, 0.3]:
 		for sz in [-1.0, 1.0]:
-			b.box(Vector3(x * w, y0 + h * 0.5, sz * (d * 0.5 + 0.01)), Vector3(0.07, h, 0.016), "gold", Vector3.ZERO, false)
-	_corners(b, w, h, d, "gold", y0, 0.1, false)
+			b.box(Vector3(x * w, y0 + h * 0.5, sz * (d * 0.5 + 0.01)), Vector3(0.07, h, 0.016), "brass", Vector3.ZERO, false)
+	_corners(b, w, h, d, "brass", y0, 0.1, false)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			_scroll(b, Vector3(sx * w * 0.42, y0 + h * 0.5, sz * (d * 0.5 + 0.018)), Vector3(-sx, 0, 0), Vector3.UP, 0.08, 1.6, "gold", 0.007, sx * sz)
@@ -990,7 +990,7 @@ static func _hoard(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	b.blob(Vector3(0, hy, fz), Vector3(0.09, 0.08, 0.06), "gold", 8, 5)
 	b.blob(Vector3(0, hy - 0.04, fz + 0.06), Vector3(0.05, 0.035, 0.06), "gold", 7, 4)
 	for sx in [-1.0, 1.0]:
-		b.blob(Vector3(sx * 0.04, hy + 0.025, fz + 0.045), Vector3(0.016, 0.012, 0.01), "fire", 5, 2)
+		b.blob(Vector3(sx * 0.04, hy + 0.025, fz + 0.045), Vector3(0.016, 0.012, 0.01), "gem_red", 5, 2)
 		_tb(b, [Vector3(sx * 0.05, hy + 0.05, fz), Vector3(sx * 0.09, hy + 0.09, fz - 0.03), Vector3(sx * 0.1, hy + 0.13, fz - 0.07)], [0.016, 0.01, 0.003], "bone", 5)
 	var ring: Array = []
 	for k in 13:
@@ -1002,8 +1002,8 @@ static func _hoard(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 	for k in 5:
 		b.cyl(Vector3(rng.randf_range(-0.7, 0.7), 0.0, d * 0.5 + rng.randf_range(0.1, 0.35)), 0.025, 0.006, "gold", 7)
 	_lid_begin(l, info, Vector3(0, y0 + h, -d * 0.5), Vector3(w + 0.3, y0 + h + 0.5, d + 0.1))
-	l.box(Vector3(0, 0.03, d * 0.5), Vector3(w + 0.04, 0.06, d + 0.04), "gold", Vector3.ZERO, false, 4)
-	var arc := _dome(l, w, d, 0.24, 0.06, 9, "boards_red", rng, 0.035, "gold")
+	l.box(Vector3(0, 0.03, d * 0.5), Vector3(w + 0.04, 0.06, d + 0.04), "brass", Vector3.ZERO, false, 4)
+	var arc := _dome(l, w, d, 0.24, 0.06, 9, "boards_red", rng, 0.035, "brass")
 	# overlapping scales over the whole dome
 	for k in range(1, arc.size()):
 		var p: Vector3 = arc[k][0]
@@ -1013,7 +1013,7 @@ static func _hoard(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: D
 			if x > w * 0.47:
 				continue
 			l.push(Transform3D(Basis(Vector3.RIGHT, atan2(n.z, n.y)), Vector3(x, 0, 0) + p + n * 0.006))
-			l.blob(Vector3.ZERO, Vector3(0.052, 0.014, 0.05), "gold" if (i + k) % 6 else "brass", 6, 3)
+			l.blob(Vector3.ZERO, Vector3(0.068, 0.015, 0.075) * rng.randf_range(0.92, 1.08), ["brass", "copper", "brass", "gold", "brass", "copper", "brass"][(i * 3 + k * 5) % 7], 7, 3)
 			l.pop()
 	# a ridge of spines and two great horns
 	for k in range(1, arc.size() - 1):

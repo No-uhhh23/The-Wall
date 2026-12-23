@@ -51,18 +51,18 @@ const ROUGH := {B.VALE: 3.0, B.DEEPWOOD: 4.5, B.FROSTPEAKS: 7.0, B.BADLANDS: 6.0
 
 ## Region look: [masonry, rough rock, roof, cloth, glow]
 const LOOK := {
-	B.VALE: ["stone_warm", "stone", "thatch", "cloth_red", "rune"],
-	B.DEEPWOOD: ["stone_moss", "stone_moss", "shingle_moss", "cloth_green", "spirit"],
-	B.FROSTPEAKS: ["stone_frost", "rock_frost", "roof_ice", "cloth_blue", "frost_rune"],
-	B.BADLANDS: ["sandstone_red", "stone_sand", "roof_rust", "cloth_orange", "ember_seam"],
-	B.MIREFEN: ["stone_mire", "stone_mire", "thatch", "cloth_green", "bog_glow"],
-	B.ASHEN: ["stone_black", "obsidian", "slate", "cloth_crimson", "ember_seam"],
-	B.SHIMMER: ["stone_lilac", "rock_lilac", "shingle_plum", "cloth_purple", "prism"],
-	B.HIGHLANDS: ["stone_big", "stone_dark", "slate", "cloth_blue", "rune"],
-	B.EVERFALL: ["stone_warm", "stone_moss", "shingle_plum", "cloth_orange", "ember_seam"],
-	B.SALTMIRROR: ["stone_frost", "rock_frost", "slate", "cloth_blue", "prism"],
-	B.NIGHTFOLD: ["stone_black", "obsidian", "shingle_plum", "cloth_purple", "spirit"],
-	B.SHORE: ["stone_dark", "stone_mire", "slate", "cloth_crimson", "frost_rune"],
+	B.VALE: ["stone_warm", "stone", "thatch", "cloth_wine", "rune"],
+	B.DEEPWOOD: ["stone_moss", "stone_moss", "shingle_moss", "cloth_moss", "spirit"],
+	B.FROSTPEAKS: ["stone_frost", "rock_frost", "roof_ice", "cloth_slate", "frost_rune"],
+	B.BADLANDS: ["sandstone_red", "stone_sand", "roof_rust", "cloth_rust", "ember_seam"],
+	B.MIREFEN: ["stone_mire", "stone_mire", "thatch", "cloth_moss", "bog_glow"],
+	B.ASHEN: ["stone_black", "obsidian", "slate", "cloth_wine", "ember_seam"],
+	B.SHIMMER: ["stone_lilac", "rock_lilac", "shingle_plum", "cloth_oat", "prism"],
+	B.HIGHLANDS: ["stone_big", "stone_dark", "slate", "cloth_slate", "rune"],
+	B.EVERFALL: ["stone_warm", "stone_moss", "shingle_plum", "cloth_rust", "ember_seam"],
+	B.SALTMIRROR: ["stone_frost", "rock_frost", "slate", "cloth_slate", "prism"],
+	B.NIGHTFOLD: ["stone_black", "obsidian", "shingle_plum", "cloth_oat", "spirit"],
+	B.SHORE: ["stone_dark", "stone_mire", "slate", "cloth_wine", "frost_rune"],
 }
 
 const TARGET := 48           # places to try to make

@@ -209,26 +209,27 @@ func _for_sale(tm: TownMesh, info: Dictionary, a: Vector2, b: Vector2, rng: Rand
 	for k in 4:
 		var p: Vector2 = corners[k]
 		var base := Vector3(p.x, gy(p.x, p.y), p.y)
-		tm.box(base + Vector3(0, 0.45, 0), Vector3(0.1, 1.0, 0.1), "wood", Vector3(rng.randf_range(-5, 5), rng.randf() * 90, 0), true)
-		tm.box(base + Vector3(0.12, 0.82, 0), Vector3(0.22, 0.14, 0.02), "cloth_red", Vector3(0, rng.randf() * 180, 8), false)
-		# Rope to the next stake, sagging a little, in short pieces on the ground line.
+		TownProps.MarketStall.pole(tm, base + Vector3(0, -0.2, 0), base + Vector3(rng.randf_range(-0.06, 0.06), 0.98, rng.randf_range(-0.06, 0.06)), 0.06, 0.045, rng, "timber_old", 1.4)
+		TownProps.MarketStall.lash(tm, base + Vector3(0, 0.7, 0), Vector3.UP, 0.056, rng, 4)
+		for w in 4:      # stones wedged round its foot
+			var out := Vector3(cos(w * 1.6), 0, sin(w * 1.6)) * 0.15
+			tm.hewn(base + out, Vector3(0.18, 0.16, 0.14), "ancient", Vector3(rng.randf_range(-15, 15), rng.randf() * 90, 0), false)
+		# A hemp line to the next stake, held up by hazel sticks on the way.
 		var q: Vector2 = corners[(k + 1) % 4]
-		var n := maxi(2, int(p.distance_to(q) / 2.0))
-		for s in n:
-			var u0 := p.lerp(q, float(s) / n)
-			var u1 := p.lerp(q, float(s + 1) / n)
-			var sag0 := 0.12 * sin(PI * float(s) / n)
-			var sag1 := 0.12 * sin(PI * float(s + 1) / n)
-			var A := Vector3(u0.x, gy(u0.x, u0.y) + 0.7 - sag0, u0.y)
-			var B := Vector3(u1.x, gy(u1.x, u1.y) + 0.7 - sag1, u1.y)
-			var d := B - A
-			tm.box((A + B) * 0.5, Vector3(0.025, 0.025, d.length()), "cloth_cream",
-				Vector3(-rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), rad_to_deg(atan2(d.x, d.z)), 0), false)
+		var n := maxi(2, int(p.distance_to(q) / 3.6))
+		var last := base + Vector3(0, 0.7, 0)
+		for s in range(1, n + 1):
+			var u := p.lerp(q, float(s) / n)
+			var next := Vector3(u.x, gy(u.x, u.y) + (0.7 if s == n else rng.randf_range(0.5, 0.62)), u.y)
+			TownProps.MarketStall.line(tm, last, next, rng.randf_range(0.08, 0.2), 0.011)
+			if s < n:
+				TownProps.MarketStall.pole(tm, next - Vector3(0, 0.7, 0), next + Vector3(rng.randf_range(-0.05, 0.05), 0.12, 0), 0.022, 0.016, rng, "bark", 1.6)
+			last = next
 	# The board: two posts and a plank, facing the Cliff Walk.
 	var c := Vector3(info.at.x, gy(info.at.x, b.y), b.y)
 	for sx in [-0.7, 0.7]:
-		tm.box(c + Vector3(sx, 0.9, 0), Vector3(0.12, 1.8, 0.12), "wood_dark", Vector3.ZERO, true)
-	tm.box(c + Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "wood", Vector3.ZERO, false)
+		TownProps.MarketStall.pole(tm, c + Vector3(sx, -0.3, 0), c + Vector3(sx * 1.04, 1.95, 0), 0.075, 0.06, rng, "timber_old", 1.2)
+	tm.box(c + Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "sign_slab", Vector3.ZERO, false)
 	var taken := Homestead.owns()
 	var text := "%s\n%s" % [info.name, "plot for sale" if taken else "FOR SALE\n%d gold" % int(info.price)]
 	await _carve(root, c + Vector3(0, 1.45, 0), text, Vector2(1.6, 0.68), 0.042)

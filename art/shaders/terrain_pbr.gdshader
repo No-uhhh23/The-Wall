@@ -189,7 +189,7 @@ void fragment() {
 	// On cliffs it wanders far more, in one wide sweep: seen from the front it
 	// would otherwise run straight up a wall hundreds of metres high.
 	vec2 stray = (nb.rg - 0.5) * 260.0 * smoothstep(0.85, 0.5, wn.y);
-	biome_weights(p.xz, bw * 60.0 + (nm.rg - 0.5) * 5.0 + stray, wa, wb, wc);
+	biome_weights(p.xz, bw * 72.0 + (nm.rg - 0.5) * 26.0 + tear * 0.8 + stray, wa, wb, wc);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
@@ -221,7 +221,10 @@ void fragment() {
 		if (w < 0.03 || rockiness > 0.999) continue;
 		Surf s = ground_layer(GROUND_OF[i], p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
-		g.albedo += s.albedo * tint * w;
+		vec3 land = s.albedo * tint;
+		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
+		if (i == 6) land = shimmer_turf(land, dryness);
+		g.albedo += land * w;
 		g.height += s.height * w;
 		g.n += s.n * w;
 		g.rough += s.rough * w;
@@ -242,7 +245,7 @@ void fragment() {
 	// Kept few and faded with distance: from afar the warped noise draws pale
 	// curls across the grass that read as painted on, not worn into it.
 	float worn = smoothstep(0.62, 0.80, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.24 + (nf.b - 0.5) * 0.14) * 0.5;
-	worn *= 1.0 - smoothstep(45.0, 140.0, dist);
+	worn *= 1.0 - smoothstep(14.0, 55.0, dist);
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
@@ -253,13 +256,16 @@ void fragment() {
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
 		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
-		vec3 drift = mix(vec3(0.97, 0.82, 0.70), vec3(1.0, 1.04, 0.82), hue);
+		vec3 drift = mix(vec3(0.98, 0.84, 0.74), vec3(1.0, 1.02, 0.86), hue);
 		// Bare brown earth and moss between the drifts.
 		float bare = smoothstep(0.50, 0.66, nm.b * 0.5 + nb.g * 0.5 + (nf.g - 0.5) * 0.3);
 		drift = mix(drift, mix(vec3(0.62, 0.62, 0.62), vec3(0.62, 0.95, 0.62), smoothstep(0.4, 0.6, nm.g)), bare);
 		float speck = texture(noise_tex, p.xz / 2.1).a;
-		drift *= mix(vec3(1.0), mix(vec3(1.20, 0.80, 0.56), vec3(1.22, 1.16, 0.64), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
+		drift *= mix(vec3(1.0), mix(vec3(1.16, 0.84, 0.66), vec3(1.18, 1.10, 0.74), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
+		// Last week's leaves are brown already; only the fresh ones burn.
+		float old_leaf = 0.30 + 0.34 * smoothstep(0.40, 0.62, nb.g * 0.6 + nm.b * 0.4);
+		g.albedo = mix(g.albedo, dot(g.albedo, vec3(0.299, 0.587, 0.114)) * vec3(1.16, 0.98, 0.72), wc.x * old_leaf);
 	}
 	// Saltmirror: a crust of polygons with raised white rims, and broad
 	// shallows where a finger of water makes the whole pan a mirror.
@@ -371,6 +377,9 @@ void fragment() {
 			r.height *= mix(1.0, 0.5 + big.height, cr * 0.6);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
+		// Between two regions the stone takes the dust of the ground it stands in:
+		// no pale slab of the next land's cliff lying in the sand.
+		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * 0.65);
 		result = hblend(g, r, rockiness, edge);
 	}
 

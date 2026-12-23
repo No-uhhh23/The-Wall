@@ -35,7 +35,7 @@ const int L_PALEROCK = 14;
 // BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS, EVERFALL, SALTMIRROR,
 // NIGHTFOLD, SHORE).
 const int BIOMES = 12;
-const int GROUND_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND,
+const int GROUND_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_HIGHLAND, L_HIGHLAND,
 	L_FOREST, L_SNOW, L_MUD, L_HIGHLAND);
 const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSSROCK, L_BASALT, L_PALEROCK, L_ROCK,
 	L_ROCK, L_PALEROCK, L_BASALT, L_BASALT);
@@ -44,18 +44,24 @@ const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSS
 const int ROCK_ALT[12] = int[12](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK,
 	L_MOSSROCK, L_PALEROCK, L_ROCK, L_ROCK);
 const vec3 GROUND_TINT[12] = vec3[12](
-	vec3(0.92, 0.97, 0.80), vec3(0.78, 0.86, 0.70), vec3(1.0, 1.0, 1.0), vec3(1.12, 0.86, 0.66),
-	vec3(0.86, 0.90, 0.78), vec3(0.85, 0.82, 0.84), vec3(0.98, 0.88, 1.18), vec3(0.98, 1.02, 0.92),
-	vec3(0.80, 0.68, 0.48), vec3(0.90, 0.87, 0.85), vec3(0.42, 0.50, 0.86), vec3(0.62, 0.74, 0.70));
+	vec3(0.90, 0.92, 0.80), vec3(0.78, 0.84, 0.70), vec3(1.0, 0.99, 0.97), vec3(0.90, 0.90, 0.88),
+	vec3(0.70, 0.74, 0.60), vec3(0.68, 0.74, 0.76), vec3(0.98, 1.02, 1.0), vec3(0.98, 1.02, 0.92),
+	vec3(0.74, 0.69, 0.55), vec3(0.90, 0.87, 0.85), vec3(0.80, 0.88, 0.96), vec3(0.62, 0.74, 0.70));
 // A drier / sun-bleached version of each ground, blended in broad patches.
 const vec3 GROUND_DRY[12] = vec3[12](
-	vec3(1.10, 1.00, 0.66), vec3(0.95, 0.85, 0.62), vec3(0.96, 0.98, 1.04), vec3(1.18, 0.95, 0.75),
-	vec3(0.95, 0.92, 0.70), vec3(0.95, 0.92, 0.92), vec3(1.05, 0.95, 1.20), vec3(1.08, 1.0, 0.74),
-	vec3(1.12, 0.80, 0.60), vec3(1.04, 0.95, 0.93), vec3(1.05, 0.85, 1.15), vec3(1.12, 0.92, 0.72));
+	vec3(1.10, 1.00, 0.70), vec3(0.95, 0.85, 0.62), vec3(0.98, 0.98, 1.01), vec3(1.12, 1.04, 0.92),
+	vec3(0.95, 0.92, 0.70), vec3(1.12, 1.02, 0.92), vec3(1.10, 1.02, 0.98), vec3(1.08, 1.0, 0.74),
+	vec3(1.12, 0.92, 0.72), vec3(1.04, 0.95, 0.93), vec3(1.05, 0.85, 1.15), vec3(1.12, 0.92, 0.72));
+
+// Shimmerglass: silver grass on grey soil, cool violet where it is lush, paler where it is dry.
+vec3 shimmer_turf(vec3 land, float dry) {
+	float l = dot(land, vec3(0.3, 0.6, 0.1));
+	return mix(land, l * mix(vec3(1.31, 1.30, 1.42), vec3(1.45, 1.41, 1.43), dry), 0.92);
+}
 const vec3 ROCK_TINT[12] = vec3[12](
 	vec3(0.98, 0.97, 0.96), vec3(0.88, 0.94, 0.88), vec3(0.86, 0.92, 1.02), vec3(1.0, 0.95, 0.92),
-	vec3(0.82, 0.88, 0.80), vec3(1.35, 1.28, 1.30), vec3(0.96, 0.86, 1.16), vec3(0.95, 0.95, 0.93),
-	vec3(1.06, 0.92, 0.80), vec3(1.30, 1.22, 1.18), vec3(0.95, 1.05, 1.65), vec3(1.05, 1.08, 1.15));
+	vec3(0.82, 0.88, 0.80), vec3(1.34, 1.29, 1.26), vec3(0.93, 0.94, 0.99), vec3(0.95, 0.95, 0.93),
+	vec3(1.06, 0.92, 0.80), vec3(1.30, 1.22, 1.18), vec3(1.05, 1.12, 1.42), vec3(1.05, 1.08, 1.15));
 
 struct Surf { vec3 albedo; float height; vec3 n; float rough; };
 
