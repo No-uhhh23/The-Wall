@@ -371,31 +371,32 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_progress = 0.95
 	Pace.mark("curtain: whole")
 	_phase("built")
+	await Pace.shaders_compiled()   # the first 3D frame would wait for them, frozen
 	tree.root.disable_3d = false
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
-	# A frame is calm when it was quick and no worker job is out. Builders that
-	# go on after the place is whole (far gates, hidden places) don't hold the
-	# curtain: they carry on in thin slices beside the game. (Pace.waiting is
-	# not asked: a builder freed while it waited never says it stopped.)
-	# Leftover builders already get only the share they will have once the
-	# curtain is gone, so a calm frame here is what the player will see; worker
-	# jobs still out don't hold it (they don't hold the frame either). Waiting
-	# for them always ran into SETTLE_MAX: 2.5 s more on every trip.
-	Pace.budget = Pace.PLAY_BUDGET_USEC
+	# A frame is calm when it was quick and no builder put a piece up in it.
+	# (Pace.waiting is not asked: a builder freed while it waited never says
+	# it stopped.) After SETTLE_MAX what is left goes on in thin slices. Worker jobs still out don't hold it (they don't hold the frame either).
+	# Waiting for them always ran into SETTLE_MAX: 2.5 s more on every trip.
 	# A screen at 30 Hz (or a frame limit) shows a frame every 33 ms or more:
 	# calm there is a little over one refresh, or no frame would ever count.
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if Engine.max_fps > 0:
 		hz = minf(hz, Engine.max_fps) if hz > 0.0 else float(Engine.max_fps)
 	var smooth_ms := maxf(SMOOTH_MS, 1300.0 / hz) if hz > 0.0 else SMOOTH_MS
+	# Builders still putting things up on the main thread (people, the shelves of
+	# a hidden room) do hold it, at the full budget: they would land in the
+	# player's first seconds otherwise.
 	var smooth := 0
 	var waited := Time.get_ticks_msec()
 	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
 		var t := Time.get_ticks_usec()
+		var p0 := Pace.pieces
 		await tree.process_frame
-		var calm := Time.get_ticks_usec() - t < smooth_ms * 1000.0
+		var calm := Time.get_ticks_usec() - t < smooth_ms * 1000.0 and Pace.pieces == p0
 		smooth = smooth + 1 if calm else 0
+	Pace.budget = Pace.PLAY_BUDGET_USEC
 	_phase("settled")
 	while Time.get_ticks_msec() - started < (MIN_SHOW - FADE_OUT) * 1000.0:
 		await tree.process_frame

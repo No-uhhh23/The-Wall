@@ -943,11 +943,23 @@ func _cairns() -> void:
 		var b: Vector3 = heads[line + 1]
 		# rags, woven pennants or charms of straw and feather: each line by another hand
 		Street.string_over(fine, a, b, line + rng.randi() % 3, rng.randf_range(0.8, 1.3))
-	# and from the third pole one long prayer cloth, let go at the end
+	# and from the third pole three long strips of thin cloth, each frayed its own way by the wind
 	var last: Vector3 = heads[2]
 	var blow := Vector3(cos(turn + 2.2), 0, sin(turn + 2.2))
-	J.cloth(tm, 3, 12, "cloth_wine", 0, Vector2(0.42, 3.2), func(u: float, v: float) -> Vector3:
-		return last + Vector3(-blow.z, 0, blow.x) * (u - 0.5) * 0.4 + blow * (2.3 * v * v + 0.2 * v) - Vector3(0, 2.5 * v * (1.0 - 0.25 * v), 0) + Vector3(-blow.z, 0, blow.x) * 0.22 * sin(v * 7.0) * v)
+	for k in 3:
+		var gust := blow.rotated(Vector3.UP, [0.0, 0.75, -0.6][k])
+		var wide := Vector3(-gust.z, 0, gust.x)
+		var long: float = [2.7, 1.9, 1.35][k]
+		var ph := rng.randf() * TAU
+		var tear := []
+		for i in 9:
+			tear.append(rng.randf_range(0.62, 0.86) if i % 2 else rng.randf_range(0.88, 1.0))
+		var from: Vector3 = last - Vector3(0, 0.42 * k, 0) + gust * 0.05
+		J.cloth(tm, 8, 11, ["cloth_cream", "cloth_rust", "cloth_oat"][k], 0, Vector2(0.34, long), func(u: float, v: float) -> Vector3:
+			var t: float = v * lerpf(1.0, tear[roundi(u * 8.0)], smoothstep(0.6, 1.0, v))      # torn at the end
+			var across := (u - 0.5) * lerpf(0.10, 0.36, smoothstep(0.0, 0.3, t))      # gathered where it is tied
+			var fold := 0.035 * sin(u * 15.0 + ph + t * 2.5) + 0.09 * t * sin(t * 6.5 + ph)
+			return from + gust * long * (0.62 * t * t + 0.16 * t + fold * 0.5) + wide * (across + fold) - Vector3(0, long * 0.78 * t * (1.0 - 0.22 * t), 0) + Vector3(0, 0.05 * sin(u * 9.0 + ph) * t, 0))
 	_grow(Vector3.ZERO, 8.0, 8)
 
 

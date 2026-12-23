@@ -14,6 +14,9 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - **Dyes:** cloth is rust, moss, slate, oat, wine, brown (`cloth_*`; `old_cloth_*` is the same after years outside). Bright red, blue, purple and
   orange are gone from the land beyond (LOOK tables in `beyond_structures.gd`, `beyond_trail_props.gd`; DYES in `trail_pieces.gd`).
 - **Glow:** magic glows softly or not at all (`rune_old`, `mushroom_glow`, crystals at 0.6). Fire, candles and windows carry the light.
+  The Runesmith's and the Relic Vault's stones are the exception, lit from inside (`gem_lit`, `gem_lit_violet`, `rune_lit`).
+- **Speed:** `Herbs.commit` cuts plants spread over the whole town into squares (their shadows used to be drawn everywhere), a market stall's goods are their
+  own mesh, gone 60 m off, rooms are gone 48 m off. The outpost weighs what it did before (within 3 %).
 - **`BeyondMats` lost vertex colours** when it wrote its meshes, so every cloth beyond came out white. Fixed in `commit_paced` / `_fill`: keep passing `s.c`.
 - **Ground:** trails take the colour of black sand, ash, salt and snow (`trail_blend`), the crystal land's turf is silver sage, autumn's old leaves are brown,
   stone at a border takes the dust of the ground it stands in. `BeyondScatter.PLAN_VERSION` and `TownBuilder.CACHE_VERSION` must go up when shapes change.
@@ -21,6 +24,23 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - **Castles:** each theme has its own arches, braziers, courtyard order and beasts (`beyond_castles.gd`: `_panel`, `_beast`, `_brazier`, `_banner`).
 - Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
 - Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
+
+## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
+- What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
+  330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
+  main thread draws or ends its frame, and Godot prepares graphics pipelines in the same lane. Something new comes into view: the main thread waits
+  for its pipeline, the pipeline for a place in the lane, the lane for the main thread.
+- Now `TownBuilder.StoredParts` reads them one after another on up to 3 workers of the fast lane (`Pace.on_worker`). Load time is the same
+  (9.2 to 10.1 s before and after, headless).
+- Rules for new code: never queue many scenes with `load_threaded_request()` at once (one or two in flight are fine, sounds are fine). On the main
+  thread never stand still for a job (`wait_for_task_completion()`, a plain `load()` of a file a worker is reading) that may still need the renderer
+  or the end of a frame: poll it frame by frame, as `Pace.on_worker` does. `load_threaded_get()` is safe, it keeps answering the renderer.
+- Never give a group job every worker (`add_group_task(..., -1, true)`): Godot sorts out what is in view on the workers too, so the picture stands
+  still until the job is done. Pass `Pace.crew()` instead (all but two behind the curtain, a third in play). `tests/crew_test.gd`: 1016 ms against 20.
+- Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
+- OPEN: closing the game in the middle of a load still hangs now and then (1 of 6; before the change 1 of 3).
+- `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
+  drawn for the first time.
 
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 

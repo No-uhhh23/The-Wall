@@ -263,6 +263,7 @@ const GLOWS := {
 	"relic": [Color(0.7, 0.4, 1.0), 2.6],
 	"portal": [Color(0.55, 0.38, 1.0), 3.0],
 	"rune_old": [Color(0.42, 0.66, 0.92), 1.25],
+	"rune_lit": [Color(0.38, 0.70, 0.95), 2.0],
 	"spring_old": [Color(0.16, 0.3, 0.55), 0.7],
 	"spring": [Color(0.35, 0.95, 0.85), 2.2],
 	"mushroom_glow": [Color(0.62, 0.80, 0.66), 0.9],
@@ -422,6 +423,15 @@ static func get_mat(key: String) -> Material:
 			bm.set_shader_parameter("plate_a", Color(0.60, 0.57, 0.52))
 			bm.set_shader_parameter("plate_b", Color(0.70, 0.67, 0.61))
 		m = bm
+	elif key in ["gem_lit", "gem_lit_violet"]:
+		# a magic stone: dark at the edges, its light held deep inside
+		m = load("res://scripts/outpost/town/shrine.gd").crystal_material(1.5 if key == "gem_lit" else 2.1, false)
+		m.set_shader_parameter("level", 0.6)
+		m.set_shader_parameter("inner_scale", 3.2 if key == "gem_lit" else 1.6)
+		var hues: Array = {"gem_lit": [Color(0.05, 0.17, 0.33), Color(0.20, 0.49, 0.66), Color(0.68, 0.88, 0.92)],
+			"gem_lit_violet": [Color(0.15, 0.07, 0.29), Color(0.42, 0.27, 0.62), Color(0.84, 0.72, 0.93)]}[key]
+		for i in 3:
+			m.set_shader_parameter(["deep", "body", "bright"][i], hues[i])
 	elif key == "crystal":
 		m = load("res://scripts/outpost/town/shrine.gd").crystal_material(0.8, false)
 	elif key == "void":

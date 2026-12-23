@@ -106,8 +106,8 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 			p.y = (1.0 - t * t) * r * 0.06 + n.get_noise_2d(p.x * 0.08, p.z * 0.08) * r * 0.025 - t * t * t * r * 0.02
 			row.append(p)
 		top_grid.append(row)
-	var grass := Color(0.42, 0.6, 0.32) if not bare else Color(0.48, 0.44, 0.54)
-	var grass2 := Color(0.58, 0.68, 0.4) if not bare else Color(0.52, 0.48, 0.6)
+	var grass := Color(0.42, 0.6, 0.32) if not bare else Color(0.44, 0.43, 0.49)
+	var grass2 := Color(0.58, 0.68, 0.4) if not bare else Color(0.52, 0.51, 0.56)
 	for k in rings:
 		await Pace.rest("isle: build_one")
 		for i in sides:
@@ -229,10 +229,10 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color
 static func _strata(y: float, r: float, n: FastNoiseLite, p: Vector3) -> Color:
 	var d := clampf(-y / (r * 2.0), 0.0, 1.0)
 	var band := 0.5 + 0.5 * sin(y * 0.55 + n.get_noise_2d(p.x * 0.05, p.z * 0.05) * 4.0)
-	var c := Color(0.5, 0.43, 0.4).lerp(Color(0.42, 0.38, 0.5), band * 0.6)
-	c = c.lerp(Color(0.26, 0.25, 0.36), d * 0.85)
+	var c := Color(0.5, 0.43, 0.4).lerp(Color(0.42, 0.40, 0.46), band * 0.6)
+	c = c.lerp(Color(0.27, 0.27, 0.32), d * 0.85)
 	if band > 0.86:
-		c = c.lerp(Color(0.66, 0.56, 0.82), 0.45)  # a glassy vein
+		c = c.lerp(Color(0.60, 0.60, 0.68), 0.4)  # a glassy vein
 	return c
 
 

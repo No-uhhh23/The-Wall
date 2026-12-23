@@ -11,6 +11,7 @@ uniform vec4 bright : source_color = vec4(0.80, 0.97, 1.0, 1.0);
 uniform float glow = 0.9;
 uniform bool faceted = true;      // UV laid out by masonry.gd (edges, root to tip)
 uniform float inner_scale = 2.2;
+uniform float level = -1.0;       // 0 to 1: a stone merged into a room's mesh, which can't tell root from tip
 uniform float tall = 0.0;   // a colossal crystal: the metres its glow takes to rise. Its foot, edges and veils then keep a walker's scale
 
 varying vec3 v_o;
@@ -37,6 +38,7 @@ void fragment() {
 	vec3 nn = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	if (dot(nn, VIEW) < 0.0) { nn = -nn; }
 	float h = faceted ? UV.y : clamp(v_o.y * 0.5 + 0.5, 0.0, 1.0);
+	if (level >= 0.0) { h = level; }
 	vec3 dir = normalize(v_o - v_cam);
 	vec3 p = v_o * inner_scale + v_id * 1.7;
 	float v1 = veil(p + dir * 0.10);

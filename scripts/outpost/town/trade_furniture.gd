@@ -439,9 +439,9 @@ static func crystal_post(tm: TownMesh, p: Vector3, yaw: float) -> void:
 		for k in 4:
 			var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 4.0)
 			t.tube([d * 0.06 + Vector3(0, 0.77, 0), d * 0.13 + Vector3(0, 0.85, 0), d * 0.12 + Vector3(0, 0.95, 0), d * 0.08 + Vector3(0, 1.0, 0)], [0.018, 0.016, 0.012, 0.005], "iron", 6)
-		t.lathe(Vector3(0, 0.79, 0), [Vector2(0, 0), Vector2(0.085, 0.10), Vector2(0.074, 0.33), Vector2(0.02, 0.46), Vector2(0, 0.465)], 6, "gem_blue")
+		t.lathe(Vector3(0, 0.79, 0), [Vector2(0, 0), Vector2(0.085, 0.10), Vector2(0.074, 0.33), Vector2(0.02, 0.46), Vector2(0, 0.465)], 6, "gem_lit")
 		t.push_at(Vector3(0.05, 0.78, 0.04), 0.0, Vector3(20, 0, -26))
-		t.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.04, 0.05), Vector2(0.035, 0.13), Vector2(0, 0.2)], 5, "gem_clear")
+		t.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.04, 0.05), Vector2(0.035, 0.13), Vector2(0, 0.2)], 5, "gem_lit")
 		t.pop())
 
 
