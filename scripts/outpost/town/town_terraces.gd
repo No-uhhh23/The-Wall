@@ -40,6 +40,7 @@ var _close := {}
 var _faces := {}
 var _left_out := false       # what is being built is not wanted: see _wall_line
 var _waste := TownMesh.new()
+var _kerb := 0.0            # a second row of slabs behind the wall, this wide, over the seam in the turf
 
 
 func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
@@ -127,11 +128,13 @@ func _edge(i: int, offset: float, _unused: bool) -> void:
 ## Round sunken place: the wall faces inward, two stairs lead down.
 func _pit(p: Dictionary) -> void:
 	var pts: Array = []
-	var n := int(TAU * float(p.r) / 1.6)
+	var n := Levels.pit_pieces(p)
 	for k in n:
 		var a := TAU * k / n
 		pts.append(p.c + Vector2(cos(a), sin(a)) * float(p.r))
-	await _wall_line(pts, -1.0, [int(n * 0.16), int(n * 0.66)])
+	_kerb = 0.95
+	await _wall_line(pts, -1.0, p.stairs.map(func(turn: float) -> int: return int(n * turn)))
+	_kerb = 0.0
 
 
 ## A closed line of wall. side = +1: low ground is on the outside of the loop.
@@ -284,6 +287,15 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var i1 := b - ob * HALF_T + Vector3(0, tb - BED, 0)
 	_paving(close, i0, i1, c2 - ob * 0.43, c3 - oa * 0.43)
 	tm.quad(c3, c2, i1, i0, "ancient_slab", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	if _kerb > 0.0:
+		# let into the ground, falling a little outward
+		var k0 := i0 - oa * _kerb - Vector3(0, 0.03, 0)
+		var k1 := i1 - ob * _kerb - Vector3(0, 0.03, 0)
+		_paving(close, k0, k1, i1, i0)
+		tm.quad(i0, i1, k1, k0, "ancient_slab", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		_solid(a, [i0, i1, k1, k0])
+		i0 = k0
+		i1 = k1
 	# little back face down into the turf
 	tm.quad(i0, i1, i1 - Vector3(0, 0.5, 0), i0 - Vector3(0, 0.5, 0), "ancient", [], [-oa, -ob, -ob, -oa])
 	var top := Vector3(0, BED, 0)

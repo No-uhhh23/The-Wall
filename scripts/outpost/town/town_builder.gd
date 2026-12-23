@@ -2025,6 +2025,52 @@ func building_named(n: String) -> Dictionary:
 ## who should not walk into a retaining wall. Short hops on open ground go
 ## straight. Built the first time someone asks.
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	# in and out of a sunken place by its stairs, never over its wall
+	var from := Levels.pit_at(Vector2(a.x, a.z), 1.0)
+	if not from.is_empty() and a.y > _gy(from.c.x, from.c.y) + float(from.depth) - 0.4:
+		from = {}      # still up on the rim
+	var to := Levels.pit_at(Vector2(b.x, b.z), -0.5)
+	if from == to:
+		return _streets(a, b) if from.is_empty() else PackedVector3Array([b])
+	var out := PackedVector3Array()
+	if not from.is_empty():
+		var up := _pit_way(from, a, b)
+		up.reverse()
+		var at := Vector2(a.x, a.z) - (from.c as Vector2)
+		var dir := (Vector2(up[-1].x, up[-1].z) - (from.c as Vector2)).normalized()
+		while absf(at.cross(dir)) < 1.7 and at.dot(dir) > dir.dot(Vector2(up[0].x, up[0].z) - (from.c as Vector2)):
+			up.remove_at(0)      # on the stairs already
+		out.append_array(up)
+		a = up[-1]
+	if to.is_empty():
+		out.append_array(_streets(a, b))
+		return out
+	var down := _pit_way(to, b, a)
+	out.append_array(_streets(a, down[0]))
+	out.append_array(down.slice(1))
+	out.append(b)
+	return out
+
+
+## Down the stairs of pit p that suit somebody going between `inside` and `outside` best:
+## before them, their lip, halfway, their foot.
+func _pit_way(p: Dictionary, inside: Vector3, outside: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var least := INF
+	for turn: float in p.stairs:
+		var dir := Levels.pit_stair(p, turn)
+		var way := PackedVector3Array()
+		for r: float in [p.r + 4.0, p.r + 1.0, p.r - 3.6, p.r - 7.4]:
+			var at: Vector2 = p.c + dir * r
+			way.append(Vector3(at.x, _gy(at.x, at.y), at.y))
+		var far := way[-1].distance_to(inside) + way[0].distance_to(outside)
+		if far < least:
+			least = far
+			best = way
+	return best
+
+
+func _streets(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var flat_d := Vector2(a.x - b.x, a.z - b.z).length()
 	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
 		return PackedVector3Array([b])
