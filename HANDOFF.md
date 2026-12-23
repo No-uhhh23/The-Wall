@@ -52,7 +52,7 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
 - **Monsters keep their distance too** (`mob.gd`: `_ahead`, `_stand_range`, `_blow_step`, `_shoulder_out`). `MobReach.AHEAD` holds how far ahead
   of its middle each body reaches, at rest and in each blow. **After a new monster, blow, body or size run**
   `tests/mob_distance.gd --bake` (25 s, headless), then the same without `--bake` (2 min): it prints which blows end inside the other's body.
-  Measured before: 32 of 73, now 12 of 79 (left: Sandmaw and Rimecoil when they surface close by, a few boss swords, which swing through).
+  Measured before: 32 of 73, now 15 of 88 (left: bosses, mostly Sandmaw and Rimecoil when they surface close by, a few boss swords, which swing through).
   They draw back in the wind-up, stop where the teeth meet the skin, and push out whoever stands inside their head.
 - `Combat.gap_to()` / `Mob.nearest_part()`: distance to the nearest part, so the head of a long monster can be hit.
 - The blade's trail covers only its outer third and lasts 0.09 s: wider, it hid the pose at the hit.
