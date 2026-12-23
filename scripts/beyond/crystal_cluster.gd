@@ -175,14 +175,14 @@ static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, si
 				# beside an edge a deep patch starts further in, or two of them would
 				# meet behind the edge and turn it inside out
 				if side == 1 or side == cols.size() - 2:
-					var off_edge := minf(float(back[c[1]][r[1]]) / maxf(p0.distance_to(p1), 0.001) / 1.2, 0.3)
+					var off_edge := minf(float(back[c[1]][r[1]]) / maxf(p0.distance_to(p1), 0.001) / 0.7, 0.42)
 					u = maxf(u, off_edge) if side == 1 else minf(u, 1.0 - off_edge)
 				# strips end on a slant, never on one level line
 				var slant := (0.0 if r == rows[0] or r == rows[-1] else sin(u * 5.0 + float(r[1]) * 2.3 + float(k)) * 0.035)
 				var y := lerpf(h0, h1, u) * (v + slant)
 				var p := p0.lerp(p1, u) * lerpf(0.84, 1.0, v + slant)      # (by its height, so two faces share their edge)
 				if int(c[1]) >= 0:
-					p += inward * float(back[c[1]][r[1]])
+					p += inward * minf(float(back[c[1]][r[1]]), p0.distance_to(p1) * 0.29)
 				p.y = y
 				line.append([xf * p, Vector2(u, y / length)])
 			grid.append(line)
