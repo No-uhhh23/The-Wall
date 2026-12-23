@@ -62,9 +62,6 @@ var _takeoff_hold := 0.0
 var _land_t := 0.0
 var _off_floor := 0.0
 var _hud: CanvasLayer
-var _prompt: Label
-var _toast: Label
-var _toast_t := 0.0
 var _hint: Label
 
 
@@ -87,7 +84,7 @@ static func attach(beyond: Node) -> Mount:
 		m.wait_at_arch(marker)
 	elif m.player:
 		m.call_to(m.player.global_position)
-	m.toast("%s is waiting by the arch.   E  ride   ·   H  whistle" % MountCatalog.called(m.info), 6.0)
+	m.toast(Controls.fill("%s is waiting by the arch.   {interact}  ride   ·   {call_mount}  whistle") % MountCatalog.called(m.info), 6.0)
 	return m
 
 
@@ -116,7 +113,7 @@ static func tamed(beyond: Node, id: String, where: Transform3D) -> Mount:
 
 func get_up() -> void:
 	rig.lie(0.0)
-	toast("E  ride   ·   H  whistle it over, wherever you are", 7.0)
+	toast(Controls.fill("{interact}  ride   ·   {call_mount}  whistle it over, wherever you are"), 7.0)
 
 
 func _ready() -> void:
@@ -248,7 +245,7 @@ func ride(who: Adventurer = player) -> void:
 	_yaw_prev = rotation.y
 	flying = false
 	climbing = false
-	_prompt.visible = false
+	Notices.ask(self, "", "")
 	_show_hint()
 
 
@@ -452,12 +449,7 @@ func _process(delta: float) -> void:
 		rig.move_speed = 0.0
 		rig.turn_rate = 0.0
 		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
-		_prompt.visible = can_ride()
-		if _prompt.visible:
-			_prompt.text = "E   Ride %s" % info.name
-	if _toast_t > 0.0:
-		_toast_t -= delta
-		_toast.modulate.a = clampf(_toast_t / 0.8, 0.0, 1.0)
+		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
 
 
 func _follow_rider(delta: float) -> void:
@@ -520,11 +512,10 @@ func _look_for_loot() -> void:
 	var bag := _bag_in_reach()
 	var secrets := get_node_or_null("/root/Secrets")
 	if bag and not bag.is_queued_for_deletion():
-		_within_reach = "E   Take %s" % (bag.title.to_lower() if bag.title == "A pack" else bag.title)
+		_within_reach = "Take %s" % (bag.title.to_lower() if bag.title == "A pack" else bag.title)
 	elif secrets and is_instance_valid(secrets.get("_spot")):
 		_within_reach = " "          # Secrets shows its own words
-	_prompt.text = _within_reach
-	_prompt.visible = _within_reach.length() > 1
+	Notices.ask(self, "loot_pickup", _within_reach.strip_edges())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -580,14 +571,6 @@ func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
 	add_child(_hud)
-	_prompt = _label(24)
-	_prompt.anchor_top = 0.7
-	_prompt.anchor_bottom = 0.7
-	_prompt.visible = false
-	_toast = _label(22)
-	_toast.anchor_top = 0.26   # under the region's name
-	_toast.anchor_bottom = 0.26
-	_toast.modulate.a = 0.0
 	_hint = _label(17)
 	_hint.anchor_top = 1.0      # over the skill slots, their XP bar and "Carrying ..."
 	_hint.anchor_bottom = 1.0
@@ -598,15 +581,15 @@ func _build_hud() -> void:
 
 
 func _show_hint() -> void:
-	var t := "E  get down    ·    Shift  gallop"
+	var t := "{interact}  get down    ·    {sprint}  gallop"
 	match ability():
 		"fly":
-			t = "E  get down    ·    Shift  gallop    ·    hold Space in the air  fly    ·    Space up  ·  Ctrl down  ·  the camera steers"
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    hold {jump} in the air  fly    ·    {jump} up  ·  {dodge} down  ·  the camera steers"
 		"climb":
-			t = "E  get down    ·    Shift  gallop    ·    run into a cliff to climb it, let go to drop"
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    run into a cliff to climb it, let go to drop"
 		"surefoot":
-			t = "E  get down    ·    Shift  gallop    ·    sure-footed: takes steep slopes"
-	_hint.text = t
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    sure-footed: takes steep slopes"
+	Controls.say(_hint, t)
 	_hint.visible = true
 
 
@@ -625,9 +608,7 @@ func _label(size: int) -> Label:
 
 
 func toast(text: String, hold := 3.5) -> void:
-	_toast.text = text
-	_toast_t = hold
-	_toast.modulate.a = 1.0
+	Notices.tell(text, hold)
 
 
 ## H whistles the mount over (rebindable like the rest in Controls).

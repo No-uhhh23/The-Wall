@@ -16,6 +16,8 @@ var _sum := {}        # name -> [usec, calls, worst usec]
 var _frame := {}      # name -> usec this frame
 var _new: Array[Node] = []
 var _tick_from := 0
+var _draw_from := 0
+var _draw_us := 0             # the last picture, from asking for it to having it
 var _came: Array = []        # what was added this frame
 
 
@@ -187,6 +189,9 @@ func _run() -> void:
 	var draws := 0
 	var tris := 0
 	var frames := 0
+	var frames_log := root.find_child("FrameLog", true, false)
+	RenderingServer.frame_pre_draw.connect(func() -> void: _draw_from = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _draw_us = Time.get_ticks_usec() - _draw_from)
 	var card := _card()
 	var before := card           # the frame before counts too: work begun there can hold up this one
 	while (last - t0) / 1e6 < seconds:
@@ -209,7 +214,12 @@ func _run() -> void:
 		var made := []
 		for i in 3:
 			made.append("%d+%d" % [card[i] - before[i], now_card[i] - card[i]])
-		var graphics := "pipelines %s, textures %+.1f MB, buffers %+.1f MB, held back %d>%d" % ["/".join(made), now_card[3] - before[3], now_card[4] - before[4], before[5], now_card[5]]
+		# Which part of the frame: FrameLog's cut runs from drawing to drawing, so its last whole frame ends
+		# inside this one; the drawing after it is what is left. "sort" is the engine's own time to set the picture up.
+		var vp := root.get_viewport_rid()
+		var graphics := "%s, draw %.0f, sort %.0f+%.0f, card %.0f ms, " % [
+			Array(frames_log.parts).map(func(v: float) -> String: return "%.0f" % v) if frames_log else "", _draw_us / 1000.0, RenderingServer.get_frame_setup_time_cpu(),
+			RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp)] + "pipelines %s, textures %+.1f MB, buffers %+.1f MB, held back %d>%d" % ["/".join(made), now_card[3] - before[3], now_card[4] - before[4], before[5], now_card[5]]
 		before = card
 		card = now_card
 		if ms > 25.0:
@@ -218,7 +228,7 @@ func _run() -> void:
 			top.sort_custom(func(a: String, b: String) -> bool: return f[a] > f[b])
 			var parts: Array = top.slice(0, 4).map(func(k: String) -> String: return "%s %.1f" % [k, f[k] / 1000.0])
 			var built: Array = Pace.log.slice(0, 6).map(func(e: Array) -> String: return e[1])
-			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: %s   CARD %s   CAME %s   BUILT %s" % [ms, at.x, at.y, get_node_count() - nodes, ", ".join(parts), graphics, ", ".join(_came.slice(0, 3)), ", ".join(built)]])
+			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: %s   PARTS(builders,scripts,physics,late,rest) %s   CAME %s   BUILT %s" % [ms, at.x, at.y, get_node_count() - nodes, ", ".join(parts), graphics, ", ".join(_came.slice(0, 8)), ", ".join(built)]])
 	times.sort()
 	print("RIDE %d frames, median %.1f, 95%% %.1f, 99%% %.1f, worst %.1f ms; over 25 ms: %d" % [frames, times[frames / 2], times[int(frames * 0.95)], times[int(frames * 0.99)], times[-1], long.size()])
 	if drawn:

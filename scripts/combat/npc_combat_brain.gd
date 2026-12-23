@@ -497,7 +497,7 @@ func _start_mercy() -> void:
 	combatant.want_block = false
 	combatant.kneel(true)
 	CombatDepth.bark(body, "beg", true)
-	Combat.events.notice.emit("%s begs for mercy.  [Y] spare them   or strike them down" % Combat.display_name_of(body))
+	Combat.events.notice.emit("%s begs for mercy.  [%s] spare them   or strike them down" % [Combat.display_name_of(body), Controls.key("duel_accept")])
 
 
 func is_begging() -> bool:

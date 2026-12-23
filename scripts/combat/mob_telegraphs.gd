@@ -27,7 +27,9 @@ static var enabled := true
 
 var player: Node3D
 var _live := {}            # mob instance id -> {mob, fill: Decal, rim: Decal, attack: Dictionary}
-static var _tex_cache := {}
+static var _tex_cache := {}          # key -> ImageTexture; its picture is in the texture's "img" meta
+static var _lock := Mutex.new()      # a worker paints most of them ahead (_paint_ahead)
+static var _painting := false
 
 
 func _ready() -> void:
@@ -37,6 +39,47 @@ func _ready() -> void:
 			p = p.get_parent()
 		player = p as Node3D
 	process_priority = 60
+	if not _painting:
+		_painting = true             # once a game; nobody waits for it, a missing one is painted on the spot
+		WorkerThreadPool.add_task(_paint_ahead, false, "telegraphs: paint")
+
+
+## Every shape and colour a monster in the catalogue can ask for, but those cut to the size of
+## one boss's blow. Painted on the spot each cost 8 to 10 ms in the middle of a fight.
+static func _paint_ahead() -> void:
+	_disc_tex()
+	_lane_tex()
+	for id: StringName in MobCatalog.ids():
+		var def := MobCatalog.get_def(id)
+		for a: Dictionary in def.attacks:
+			var tex: Texture2D
+			match String(a.get("kind", "melee")):
+				"slam", "leap", "ring":
+					tex = _disc_tex()
+				"line", "projectile", "volley":
+					tex = _lane_tex()
+				"summon", "blink", "burrow", "rain", "halo", "spokes":
+					continue
+				"beam", "breath", _:
+					tex = _wedge_tex(float(a.get("arc", 90.0)))
+			_glow_tex(tex, _kind_color(a))
+
+
+static func _have(key: String) -> Texture2D:
+	_lock.lock()
+	var tex: Texture2D = _tex_cache.get(key)
+	_lock.unlock()
+	return tex
+
+
+## Two may have painted the same at once: the first one counts.
+static func _keep(key: String, img: Image) -> Texture2D:
+	var tex := ImageTexture.create_from_image(img)
+	tex.set_meta("img", img)
+	_lock.lock()
+	tex = _tex_cache.get_or_add(key, tex)
+	_lock.unlock()
+	return tex
 
 
 func _physics_process(_delta: float) -> void:
@@ -81,7 +124,7 @@ func live_count() -> int:
 	return _live.size()
 
 
-func _kind_color(a: Dictionary) -> Color:
+static func _kind_color(a: Dictionary) -> Color:
 	if a.get("unblockable", false):
 		return COL_PERIL
 	if a.get("stagger", false) or float(a.get("knockback", 3.0)) >= 7.0 or String(a.get("kind", "melee")) in ["slam", "breath", "leap", "line", "spokes", "halo", "beam"]:
@@ -301,8 +344,10 @@ static func glow(d: Decal) -> void:
 
 static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
 	var key := "%d %s" % [shape.get_instance_id(), col.to_html(false)]
-	if not _tex_cache.has(key):
-		var img := shape.get_image().duplicate() as Image
+	var tex := _have(key)
+	if tex == null:
+		# not shape.get_image(): that asks the graphics card for it, and waits
+		var img := (shape.get_meta("img") as Image).duplicate() as Image
 		for y in img.get_height():
 			for x in img.get_width():
 				var p := img.get_pixel(x, y)
@@ -312,8 +357,8 @@ static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
 				var thread := smoothstep(0.42, 0.62, p.a) * (1.0 - smoothstep(0.72, 0.95, p.a)) * p.r
 				c = c.lerp(Color(1.0, 0.9, 0.78), 0.85 * thread)
 				img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
-		_tex_cache[key] = ImageTexture.create_from_image(img)
-	return _tex_cache[key]
+		tex = _keep(key, img)
+	return tex
 
 
 # --- textures (made once, white; the decal's modulate colours them) ----------
@@ -321,8 +366,9 @@ static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
 static func _wedge_tex(arc_deg: float) -> Texture2D:
 	var arc := clampf(roundf(arc_deg / 10.0) * 10.0, 10.0, 360.0)
 	var key := "wedge_%d" % int(arc)
-	if _tex_cache.has(key):
-		return _tex_cache[key]
+	var tex := _have(key)
+	if tex:
+		return tex
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	var half := deg_to_rad(arc) * 0.5
@@ -341,14 +387,13 @@ static func _wedge_tex(arc_deg: float) -> Texture2D:
 				a *= smoothstep(0.0, 0.12, r)                     # clear under the monster's feet
 			var ink := 1.0 - smoothstep(0.955, 0.965, r)      # a black edge outside the bright line
 			img.set_pixel(x, y, Color(ink, ink, ink, a))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache[key] = tex
-	return tex
+	return _keep(key, img)
 
 
 static func _disc_tex() -> Texture2D:
-	if _tex_cache.has("disc"):
-		return _tex_cache["disc"]
+	var tex := _have("disc")
+	if tex:
+		return tex
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
@@ -362,9 +407,7 @@ static func _disc_tex() -> Texture2D:
 				a = maxf(a, 0.55 * (1.0 - smoothstep(0.0, 0.03, absf(r - 0.5))))
 			var ink := 1.0 - smoothstep(0.955, 0.965, r)
 			img.set_pixel(x, y, Color(ink, ink, ink, a))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache["disc"] = tex
-	return tex
+	return _keep("disc", img)
 
 
 ## A ring with a clear middle: the safe spot is inside it.
@@ -391,19 +434,21 @@ static func _spokes_tex(n: int, half: float) -> Texture2D:
 
 ## 128 px texture from a function of the point (-1..1, up = forward) -> alpha.
 static func _plot(key: String, f: Callable) -> Texture2D:
-	if not _tex_cache.has(key):
+	var tex := _have(key)
+	if tex == null:
 		var n := 128
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 		for y in n:
 			for x in n:
 				img.set_pixel(x, y, Color(1, 1, 1, float(f.call(Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE))))
-		_tex_cache[key] = ImageTexture.create_from_image(img)
-	return _tex_cache[key]
+		tex = _keep(key, img)
+	return tex
 
 
 static func _lane_tex() -> Texture2D:
-	if _tex_cache.has("lane"):
-		return _tex_cache["lane"]
+	var tex := _have("lane")
+	if tex:
+		return tex
 	var w := 32
 	var h := 128
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -418,6 +463,4 @@ static func _lane_tex() -> Texture2D:
 			a = maxf(a, 0.5 * (1.0 - smoothstep(0.0, 0.12, absf(chev - 0.5))) * (1.0 - u))
 			a *= smoothstep(0.0, 0.04, v) * (1.0 - smoothstep(0.96, 1.0, v))
 			img.set_pixel(x, y, Color(1, 1, 1, a))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache["lane"] = tex
-	return tex
+	return _keep("lane", img)

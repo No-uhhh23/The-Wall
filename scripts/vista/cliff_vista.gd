@@ -26,6 +26,10 @@ signal built
 const Front := preload("res://scripts/vista/vista_front.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
+## false = the far scenery as it was before Dec 21: flat clouds, no finer land in
+## front, no photo ground. One line to change if the new one gives trouble.
+static var fine := true
+
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
 const TERRAIN_VERSION := 5
@@ -375,11 +379,12 @@ func _finish_terrain(mesh: ArrayMesh) -> void:
 	await Pace.rest("vista: birds")
 	if not is_inside_tree():
 		return
-	front = Front.new()
-	front.name = "Front"
-	add_child(front)
-	front.start(self, _terrain.material_override.duplicate(), _detail_tex)
-	_materials.append(front.material)
+	if fine:
+		front = Front.new()
+		front.name = "Front"
+		add_child(front)
+		front.start(self, _terrain.material_override.duplicate(), _detail_tex)
+		_materials.append(front.material)
 	_sync_with_scene()
 	built.emit()
 
@@ -441,6 +446,10 @@ static func _noise_tex(s: int, freq: float, octaves: int) -> Texture2D:
 
 
 func _material(shader: Shader, params := {}) -> ShaderMaterial:
+	if not fine:
+		var plain := shader.resource_path.replace("/materials/", "/materials/plain/")
+		if ResourceLoader.exists(plain):
+			shader = load(plain)
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.set_shader_parameter("cloud_noise", _cloud_tex)
@@ -476,6 +485,13 @@ func _big_plane(node_name: String, y: float, size: float, mat: Material, subdiv 
 func _build_air() -> void:
 	_big_plane("Water", water_level, radius * 2.0,
 		_material(WATER_SHADER, {"detail_noise": _detail_tex}))
+	if not fine:
+		_big_plane("CloudSea", cloud_height, radius * 2.4,
+			_material(CLOUD_SHADER, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.95}))
+		_big_plane("ValleyMist", mist_height, radius * 2.0,
+			_material(CLOUD_SHADER, {"layer_coverage": 0.32, "layer_scale": 3500.0, "opacity": 0.55,
+				"shade_color": Color(0.7, 0.76, 0.86)}))
+		return
 	for l: Array in [["CloudSea", cloud_height, 420.0, radius * 2.4, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.97, "steps": 14}],
 			["ValleyMist", mist_height, 130.0, radius * 2.0, {"layer_coverage": 0.32, "layer_scale": 3500.0, "opacity": 0.55, "steps": 5,
 				"shade_color": Color(0.7, 0.76, 0.86)}]]:

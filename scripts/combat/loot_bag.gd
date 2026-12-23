@@ -191,7 +191,6 @@ func take(taker: Node3D) -> bool:
 			Combat.events.notice.emit("Your pack is full (%d of %d spaces). Drop something, or have %s sew you a bigger one." % [
 					PlayerData.bag.size(), PlayerData.bag_capacity, PlayerData.Outfitting.keeper_text("pack")])
 			return false
-	var got := summary()
 	if dropped_by_local_player and Combat.is_local_player(taker):
 		PlayerData.already_earned(gold)   # your own purse back is not new income
 	Combat.give_loot(taker, items, gold)
@@ -200,7 +199,9 @@ func take(taker: Node3D) -> bool:
 		Combat.add_grudge(taker_name, items.duplicate(), gold)
 		Combat.events.notice.emit("%s took your pack. Find them at the outpost and challenge them to win it back." % taker_name)
 	elif Combat.is_local_player(taker):
-		Combat.events.notice.emit("You took %s (%s)." % [title.to_lower(), got] if owner_name != Combat.display_name_of(taker) else "You recovered your pack (%s)." % got)
+		LootFeed.took(items, gold)
+		if owner_name == Combat.display_name_of(taker):
+			Combat.events.notice.emit("You have your pack back.")
 	Combat.events.loot_taken.emit(self, taker)
 	items = left
 	gold = 0

@@ -298,7 +298,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
   Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
   moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
-  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`, `--castles`, `--towns`).
+  Inside castles and the three towns beyond they follow a baked map of every floor, door and stair (`scripts/world/castle_ways.res`,
+  about 8-12,000 spots each, unpacked on a worker when first needed). AFTER CHANGING A CASTLE OR SUCH A TOWN run `tests/bake_castle_ways.gd -- --no-mobs` (headless, 1-2 min) or they walk by the old
+  one. A companion drops a foe there is no way to (behind a wall) for 20 s and comes back.
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -404,6 +407,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
+
+## Made ahead, not on the spot (Dec 23)
+- Attack markers (`mob_telegraphs.gd`): all shapes and colours are painted on a worker when the player arrives. Never call
+  `get_image()` on a texture in play, it waits for the graphics card; the picture is in the texture's "img" meta.
+- Trees and low plants near you (`plant_mesh.gd` `prepare`): modelled one after the other on a worker once a field stands.
+- Wonders: use `await cut_rock(...)`, `await shell_of(mesh)` and `solid(...)`; collision goes in parts of 3,000 triangles.
+- `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
+  card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
@@ -2304,6 +2315,28 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## One place for passing words, real keys, loot at the side (Dec 23)
+
+- **`Notices`** (`scripts/ui/notices.gd`, made by Essentials) is the only thing that shows passing words. Three rows low in the middle: short notices, spoken lines, the key prompt. Don't add a label of your own; call
+  - `Notices.tell(text, seconds, title, sound)`: news, one at a time, in turn (deeds and companions' news come here too),
+  - `Notices.quick(text)`: the answer to a key press ("Not enough mana."), now or never,
+  - `Notices.say(who, text)`: story lines, never dropped; `Notices.shout(who, text)`: what people call out, waits for the story, forgotten after 5 s,
+  - `Notices.ask(self, "interact", "Sit with Tam", rank)`: the prompt; `""` takes it back. The highest rank shows.
+  - The old doors still work and lead there: `Combat.events.notice`, `CombatHud.notice/prompt`, `hosts.toast/subtitle`, `StoryBeyond.toast/thought`, `Secrets.notice`, `PeopleHud.notice/bubble`, `QuestHud.note`, `Mount.toast`.
+  - They wait behind menus, shops and the loading screen. Big titles (`show_center`, banners) are still their own. Tip cards wait until nothing is being said; "The outpost is safe" also waits until the Accord holds.
+- **Keys in text**: never write "E". `Controls.key("interact")` is the key the player bound, or the controller's button while they use one. `Controls.fill("Press {quick_heal}")` for sentences, `Controls.say(label, "{interact}  continue")` for a label that stays up. `call_mount` (H) can be rebound now.
+- **`LootFeed.took(items, gold)`** (`scripts/ui/loot_feed.gd`): icons and names slide in at the right, best first. Used by packs and satchels.
+- **New dot**: `PlayerData.is_new(id)` until `look_at(id)`. By kind of thing, so a second Wraith Ash is no news. Saved as `looked`.
+- **Sell all loot** in shops: `ShopCatalog.loot_for/sell_loot`. Uses `Journey.sellable()`, so maps and the parts of your next upgrade stay. Says so when Quillon pays more. Buy back holds 40 kinds.
+- Tests: `notices_test`, `key_words_test`, `bag_news_test` (headless, seconds), `raid_zone_test` (window).
+
+## Favourites, the green arrow, bars that may fade (Dec 23)
+
+- **Favourites**: F (Y on a controller) in the bag, a shop's "yours" list or the storehouse puts a star on a thing. `PlayerData.is_favorite/toggle_favorite`, by kind of thing, an upgraded weapon stays one, saved as `favorites`. Shops, "Sell all loot", the storehouse, "Store all loot" and DROP leave favourites alone. New ways to sell or store must ask `PlayerData.favorite_error(id)`. Dying, quests, crafting costs and gifts you pick yourself still take them.
+- **Green arrow**: `GearCompare.beats_worn(id)`. Weapons against the best of the same family in any weapon slot (`WeaponBalance` power, 5% better or more), armour by its armour value, anything for an empty place. `ItemGlyph.mark(id)` draws both marks: bag, shop rows, storehouse, picked-up loot.
+- **Fading bars**: setting "Fade health and ability bars when nothing is happening" (`bars_fade`, off at first). `CalmFade`: gone 4 s after you are whole, rested and out of a fight, back at once.
+- Test: `bag_care_test` (headless, seconds).
+
 ## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
 
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
@@ -4012,9 +4045,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
   `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
   `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
   E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
-  SWITCHED OFF (Dec 22): `Spyglass.usable` is false, so there is no E prompt. cliff_edge_shots.gd hung on Noah's RTX 3060 Ti
-  about where the lens opens (4K, FSR 2; not reproduced in the cloud). Turn it on once that test runs through there.
+  `Spyglass.usable = false` switches them off. They were off Dec 22-23: a test stopped for good on Noah's PC as the lens opened. The
+  lens needs new pipelines, and the town's reading then filled the lane they are made in ("The game must never wait for itself").
+  It stays dark until the first pictures are drawn, then opens like an eye; turning has weight (`_lead`), sliding tubes blur and click.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `CliffVista.fine = false` (cliff_vista.gd) brings back the far scenery from before Dec 21 (old shaders kept in
+  `scenes/vista/materials/plain/`, no VistaFront). Look at it with `vista_zoom_shots.gd -- --plain`.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
   The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
@@ -4023,9 +4059,14 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
-  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360.
+  Noah's PC, Dec 23 (3060 Ti, Vulkan, 4K, FSR 2 from half scale): 101 fps bare-eyed over the edge (old land 108, +2.6 ms GPU),
+  90-105 through the lens, 78-80 at the two in town; the lens opens in 0.3 s (2.4 s on a first start).
 - `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
   It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- The two in town turn to the longest open view at the first look (`_open_way`) and leave out what is nearer than half the way
+  to the first solid thing (`near` in `_place`), so grass at the lens never fills the picture.
+- `vista_front` folds each square along its ridge (`_bump`) and evens heights a little (`_soften`): one fixed diagonal made saw teeth.
 - Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
   out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
   power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.

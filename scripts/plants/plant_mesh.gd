@@ -59,6 +59,8 @@ const ROOTS := {
 
 static var _meshes := {}
 static var _mats := {}
+static var _ahead: Array = []     # still to be modelled by prepare()
+static var _busy := false
 static var _cards: Texture2DArray
 
 
@@ -110,24 +112,61 @@ static func crown_height(species: String) -> float:
 static func lod(species: String, variant: int, level: int, toon: bool) -> ArrayMesh:
 	var key := "%s/%d/%d/%s" % [species, variant, level, toon]
 	if not _meshes.has(key):
-		var sp: Dictionary = SPECIES[species]
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(species) + variant * 7919
-		var bark := Buf.new()
-		var leaf := Buf.new()
-		if sp.get("low_plant", false):
-			_low_plant(leaf, sp, rng, level)
-		elif sp.get("crown", false):
-			_crown(leaf, sp, rng, level)
-		elif sp.get("conifer", false):
-			_conifer(bark, leaf, sp, rng, level)
-		else:
-			_broadleaf(bark, leaf, sp, rng, level)
-		var m := ArrayMesh.new()
-		bark.add_to(m, bark_mat(str(sp.get("bark", "oak")), float(sp.flex), level, toon))
-		leaf.add_to(m, leaf_mat(species, level, toon))
-		_meshes[key] = m
+		_meshes[key] = _dress(_shaped(species, variant, level), species, level, toon)
 	return _meshes[key]
+
+
+## The triangles alone: safe on any thread.
+static func _shaped(species: String, variant: int, level: int) -> Array:
+	var sp: Dictionary = SPECIES[species]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(species) + variant * 7919
+	var bark := Buf.new()
+	var leaf := Buf.new()
+	if sp.get("low_plant", false):
+		_low_plant(leaf, sp, rng, level)
+	elif sp.get("crown", false):
+		_crown(leaf, sp, rng, level)
+	elif sp.get("conifer", false):
+		_conifer(bark, leaf, sp, rng, level)
+	else:
+		_broadleaf(bark, leaf, sp, rng, level)
+	return [bark, leaf]
+
+
+static func _dress(bufs: Array, species: String, level: int, toon: bool) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	(bufs[0] as Buf).add_to(m, bark_mat(str(SPECIES[species].get("bark", "oak")), float(SPECIES[species].flex), level, toon))
+	(bufs[1] as Buf).add_to(m, leaf_mat(species, level, toon))
+	return m
+
+
+## Models what will be wanted near you before you are there, one after the other on a worker:
+## on the spot a kind cost 7 to 12 ms as it came near. Nobody has to wait for it.
+static func prepare(kinds: Array, toon: bool) -> void:      # [[species, variant], ...]
+	for k: Array in kinds:
+		for level in 2:
+			var job := [k[0], k[1], level, toon]
+			if not _ahead.has(job):
+				_ahead.append(job)
+	if _busy:
+		return
+	_busy = true
+	var tree := Engine.get_main_loop() as SceneTree
+	while not _ahead.is_empty():
+		var j: Array = _ahead.pop_front()
+		var key := "%s/%d/%d/%s" % j
+		if _meshes.has(key):
+			continue
+		var got := []
+		var id := WorkerThreadPool.add_task(func() -> void: got.append(_shaped(j[0], j[1], j[2])), false, "plants: near shape")
+		while not WorkerThreadPool.is_task_completed(id):
+			await tree.process_frame
+		WorkerThreadPool.wait_for_task_completion(id)
+		if not _meshes.has(key):
+			_meshes[key] = _dress(got[0], j[0], j[2], j[3])
+		await tree.process_frame
+	_busy = false
 
 
 # ---------------------------------------------------------------- shapes

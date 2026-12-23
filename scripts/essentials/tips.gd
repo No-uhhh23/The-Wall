@@ -63,16 +63,7 @@ static func title(id: String) -> String:
 static func text(id: String) -> String:
 	if not TIPS.has(id):
 		return ""
-	var s: String = TIPS[id][1]
-	var pad := Input.get_connected_joypads().size() > 0
-	for a in Controls.ACTIONS:
-		var key := "{%s}" % a[0]
-		if s.contains(key):
-			var shown := Controls.binding_text(a[0]).split(" / ")[0]
-			if pad and Controls.pad_text(a[0]) != "":
-				shown += " (%s)" % Controls.pad_text(a[0]).split(" / ")[0]
-			s = s.replace(key, shown)
-	return s
+	return Controls.fill(TIPS[id][1])
 
 
 static func _store() -> Dictionary:

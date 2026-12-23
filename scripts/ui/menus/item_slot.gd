@@ -28,7 +28,15 @@ var locked := false:
 			_glyph.visible = not v
 			queue_redraw()
 
+## Not looked at yet: a small dot, until the mouse or the selection rests on it.
+var is_new := false:
+	set(v):
+		if v != is_new:
+			is_new = v
+			_dot.visible = v
+
 var _glyph: ItemGlyph
+var _dot: Control
 var _hover := false
 var _drop_ok := false
 
@@ -44,13 +52,37 @@ func _init() -> void:
 	_glyph.offset_right = -8
 	_glyph.offset_bottom = -8
 	add_child(_glyph)
+	_dot = Control.new()          # above the icon, which is a child too
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dot.visible = false
+	_dot.draw.connect(func():
+		_dot.draw_circle(Vector2(9, 9), 6.0, Color(UiTheme.C.gold_bright, 0.22), true, -1.0, true)
+		_dot.draw_circle(Vector2(9, 9), 4.4, Color(0.03, 0.025, 0.05, 0.9), true, -1.0, true)
+		_dot.draw_circle(Vector2(9, 9), 3.2, UiTheme.C.gold_bright, true, -1.0, true))
+	add_child(_dot)
 	mouse_entered.connect(func():
 		_hover = not item.is_empty() or locked
 		if _hover:
 			UiSfx.play("hover")
+			look()
 		queue_redraw())
 	mouse_exited.connect(func(): _hover = false; _drop_ok = false; queue_redraw())
-	focus_entered.connect(func(): selected.emit(self))
+	focus_entered.connect(func():
+		look()
+		selected.emit(self))
+
+
+## The player has seen it now.
+func look() -> void:
+	if is_new:
+		is_new = false
+		PlayerData.look_at(item.id)
+
+
+## The star and the arrow on the icon.
+func mark(worn := false) -> void:
+	_glyph.starred = not item.is_empty() and PlayerData.is_favorite(item.id)
+	_glyph.better = not worn and not item.is_empty() and GearCompare.beats_worn(item.id)
 
 
 func set_item(it: Dictionary, n := 1) -> void:

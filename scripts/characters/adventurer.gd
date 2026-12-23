@@ -344,12 +344,14 @@ func _on_my_way(delta: float) -> bool:
 	# Whoever sends them on without saying where to: well ahead, that way.
 	if not goal.is_finite() or (not ways.is_busy() and wish.dot(goal - global_position) < 0.0):
 		if _ahead == Vector3.INF or wish.normalized().dot((_ahead - global_position).normalized()) < 0.8 or global_position.distance_to(_ahead) < 4.0:
-			_ahead = global_position + wish.normalized() * 24.0
+			_ahead = Ways.on_land(global_position, wish.normalized() * 24.0)
 		goal = _ahead
 	var go := ways.steer(goal, wish, (sprint_speed if wants_sprint else walk_speed), delta)
 	if not ways.is_walking():
 		return false
 	move_intent = go
+	if ways.is_indoors() and is_on_wall() and is_on_floor():
+		step_up(go.normalized())      # a bench, a broken step: the map has them as walkable
 	return true
 
 

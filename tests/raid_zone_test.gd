@@ -81,6 +81,8 @@ func _run() -> void:
 	ok(label.modulate.r > label.modulate.g, "in red")
 	await _until(func() -> bool: return map._danger, 10.0)
 	ok(map._danger, "the rim is red")
+	var essentials: Node = main.get_node("EssentialsHud")
+	ok(not (essentials._tip.modulate.a > 0.0 and essentials._tip_title.text == Tips.title("outpost").to_upper()), "no card calls the outpost safe tonight")
 	await _shot("raid")
 	var fell := 0
 	var t0 := Time.get_ticks_msec()

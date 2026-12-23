@@ -261,7 +261,7 @@ static func _veilstep(sc: SkillCaster) -> bool:
 static func _hollow_mark(sc: SkillCaster) -> bool:
 	var t := target_in_front(sc, 20.0)
 	if t == null:
-		Combat.events.notice.emit("Nothing to mark.")
+		Notices.quick("Nothing to mark.")
 		return false
 	var deep := has(&"shadow_deep_mark")
 	var secs := 12.0 if deep else 8.0
@@ -497,7 +497,7 @@ static func colossus_shock(sc: SkillCaster) -> void:
 static func _undertow(sc: SkillCaster) -> bool:
 	var t := target_in_front(sc, 20.0)
 	if t == null:
-		Combat.events.notice.emit("Nothing in reach.")
+		Notices.quick("Nothing in reach.")
 		return false
 	var body := sc.body
 	var grip := has(&"water_riptide_grip")
