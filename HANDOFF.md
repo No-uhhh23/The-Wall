@@ -28,7 +28,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `info.met` (flesh, stone, ice, crystal, wood, bone, slime, plate, spirit). `CombatFX.on_hit` throws blood, splinters or sparks along `push`,
   `PoseDriver` and `MobRig.shove` throw the body that way, `PoseDriver.meet()` lets the weapon bite or bounce off a guard,
   `PlayerCombatInput._punch_camera` moves the camera with it (setting "Camera shake on hits"). New monster kinds: check `Impact._made_of`.
-- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up.
+- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up. Best is `fighting_distance()`:
+  a body and most of the weapon.
+- **Monsters keep their distance too** (`mob.gd`: `_ahead`, `_stand_range`, `_blow_step`, `_shoulder_out`). `MobReach.AHEAD` holds how far ahead
+  of its middle each body reaches, at rest and in each blow. **After a new monster, blow, body or size run**
+  `tests/mob_distance.gd --bake` (25 s, headless), then the same without `--bake` (2 min): it prints which blows end inside the other's body.
+  Measured before: 32 of 73, now 12 of 79 (left: Sandmaw and Rimecoil when they surface close by, a few boss swords, which swing through).
+  They draw back in the wind-up, stop where the teeth meet the skin, and push out whoever stands inside their head.
+- `Combat.gap_to()` / `Mob.nearest_part()`: distance to the nearest part, so the head of a long monster can be hit.
+- The blade's trail covers only its outer third and lasts 0.09 s: wider, it hid the pose at the hit.
 - **Sounds in layers:** `CombatSounds.met_event` (what was hit) over `hit_event`; `swing_great`, `swing_thrust`, `stomp`, `breath()`. Built by
   `tools/sfx/impacts.py`. Nobody has listened to them yet: only levels and pitch were measured.
 - **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),

@@ -65,6 +65,9 @@ static func mark(info: Dictionary, body: Node3D, target: Node3D, swing: String, 
 	var h := span.y - span.x
 	var y := clampf(tip.y, target.global_position.y + span.x + h * 0.3, target.global_position.y + span.x + h * 0.82)
 	var at := target.global_position - to * Combat.hit_radius_of(target, 0.3) * 0.8
+	if target.has_method("nearest_part"):       # a monster's head may be nearer than its flank
+		var part: Vector2 = target.call("nearest_part", body.global_position)
+		at = body.global_position + Vector3(sin(part.y), 0, cos(part.y)) * maxf(part.x + 0.1, 0.4)
 	info["at"] = Vector3(at.x, y, at.z)
 	info["met"] = met(target)
 
