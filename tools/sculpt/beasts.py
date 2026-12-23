@@ -1,6 +1,4 @@
-"""The other mounts, each one closed skin: wolf, ram, griffin, drake, lizard.
-
-    python tools/sculpt/beasts.py wolf out.bin     (or `bash tools/sculpt/bake.sh wolf 16000`)
+"""Anatomy of the ram, the wolf and the lizard you can ride. steeds.py paints and saddles them.
 
 They share one set of limb muscles, hung on each animal's own joints, so the
 haunch runs into the croup and the shoulder into the chest. Rows are
@@ -115,8 +113,9 @@ def ears(a, H, rows, bone="ear_*"):
     a.add(bone, L([H.r(t + .022, u + .012, w * .55, h * .8, h * .8, x + .012) for t, u, x, w, h in rows[1:-1]]), .012, cut=True)
 
 
-def make(kind, out):
-    a = Animal(kind); add = a.add; piv = a.pivot; hair, horn = [], []; M = dict(gait="paw", saddle=.0)
+def build(a, kind):
+    """Bones, muscles and head of one kind, into the sculpt `a`. Hair and horn come back as rows for whoever paints them."""
+    add = a.add; piv = a.pivot; hair, horn = [], []; M = dict(gait="paw", saddle=.0)
     def both(lst, rows, bones, shade, **kw): lst.append((rows, bones, shade, kw)); lst.append((flipx(rows), bones, shade, kw))
 
     # ---------------------------------------------------------------- each animal
@@ -308,45 +307,4 @@ def make(kind, out):
         for k in range(26):
             a_ = rng.uniform(0, 6.28); side = A([np.cos(a_), np.sin(a_), 0]); ln = rng.uniform(.18, .27); hair.append(([tuple(p - d * .05 + side * .012) + (.013,), tuple(p + d * ln * .4 + side * .045) + (.022,), tuple(p + d * ln + side * .02 + A([0, -.05, 0])) + (.001,)], {"tail3": 1}, rng.uniform(.35, .5), dict(sides=5, n=7)))
 
-    # ---------------------------------------------------------------- skin and masks
-    allp = A([p[1].tolist() for p in a.pivots.values()]); hi = (max(.45, allp[:, 0].max() + .2), 2.75 if kind == "drake" else H(0, .3)[1], H(.6, 0)[2] + .08)
-    P, N, I, cav = a.build(h=.0125 if kind == "drake" else .010, lo=(-.02, -.04, T[4][2] - .12), hi=hi); B, W = a.weights(P)
-    x, y, f = np.abs(P[:, 0]), P[:, 1], P[:, 2]; keys = list(a.pivots); dom = np.array(keys)[B[:, 0]]
-    isin = lambda *p: np.array([k.startswith(p) for k in dom]); leg = isin("fl", "fr", "hl", "hr"); fleg = isin("fl", "fr"); head = isin("head", "jaw", "ear"); neck = isin("neck"); tail = isin("tail"); body = isin("body")
-    ht, hu = (P - H.P) @ H.fd / H.k, (P - H.P) @ H.up / H.k
-    ax = spline([t[1:3] for t in T[::-1]] + [t[1:3] for t in trunk[1:-2]] + [t[1:3] for t in nk[1:]], 160)
-    di = np.concatenate([((q[:, None, 1:] - ax[None]) ** 2).sum(2).argmin(1) for q in np.array_split(P, 40)])
-    tn = np.gradient(ax, axis=0); tn /= np.linalg.norm(tn, axis=1)[:, None]; al = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ax, axis=0), axis=1))])
-    ns = (y - ax[di, 0]) * tn[di, 1] - (f - ax[di, 1]) * tn[di, 0]; lat = ns / (np.hypot(ns, x) + 1e-6)      # 1 = along the back, -1 = underneath
-    belly = np.where(~leg & ~head, ss(-.45, -.80, lat), 0); belly = np.maximum(belly, np.where(leg, ss(.10, .03, x) , 0))
-    if kind == "lizard": belly = np.maximum(belly, np.where(leg, ss(-.2, -.6, N[:, 1]) * .8, 0))
-    knee = HL[2][1]; legs = np.where(leg | body, ss(knee * 1.45, knee * .8, y), 0); muz = 0 * y; hoof = 0 * y; sc = 0 * y
-    eye = np.linalg.norm(np.abs(P) * [1, 0, 0] + P * [0, 1, 1] - A(a.eyes[0][0]), axis=1); rim = ss(a.eyes[0][1] * 2., a.eyes[0][1] * 1.35, eye)
-    if kind == "wolf":
-        belly = np.maximum(belly, np.where(head, np.maximum(ss(-.01, -.045, hu) , ss(.20, .30, ht) * ss(.012, -.012, hu)), 0)); belly = np.maximum(belly, legs * ss(.0, 1., legs) * .8); legs = 0 * y
-        hoof = np.maximum(np.where(isin("head"), ss(.434, .444, ht) * ss(-.050, -.040, hu), 0), rim); sc = np.where(body | tail, ss(.35, .85, lat), 0) + np.where(neck, ss(.3, .8, lat), 0) + np.where(head, ss(.04, .07, hu) * ss(.14, .04, ht) * .8, 0) + np.where(isin("tail3"), ss(T[3][1], T[4][1], y), 0)
-        ruff = np.where(neck | (body & (f > .36) & (y > .84)), 1., 0); belly *= 1 - ruff; sc = np.maximum(sc, ruff * .8)      # dark skin under the ruff
-    elif kind == "ram":
-        belly *= .5; muz = np.maximum(np.where(isin("head", "jaw"), ss(-.02, .05, ht + rng.normal(0, .003, len(y))), 0), isin("ear") * 1.); hoof = np.where(isin("fl_hoof", "fr_hoof", "hl_hoof", "hr_hoof"), ss(.088, .074, y), 0); legs = np.where(leg, ss(knee * 1.35, knee * 1.15, y), 0)
-    elif kind == "griffin":
-        legs = np.where(fleg, ss(.68, .58, y), 0); muz = np.where(head, 1., 0); muz = np.maximum(muz, np.where(neck, ss(1.55, 1.8, y), 0)); hoof = np.where(isin("head", "jaw"), ss(.185, .20, ht + np.abs(hu) * .15), 0)
-    else:
-        sc = np.where(leg, ss(.30, .55, y) if kind == "lizard" else ss(.55, .85, y), np.where(head, ss(-.02, .03, hu), 1 - belly)); belly = np.maximum(belly, np.where(head, ss(-.06, -.085, hu), 0)); legs *= .9
-    U = np.where(head, al[-1] + ht * H.k, np.where(leg, y * .9, al[di])); V = np.where(head, hu * 1.2 + x * .4, np.where(leg, f + x * .4, np.arctan2(x, ns) * (.16 if kind != "lizard" else .19)))
-    hide = dict(P=P, N=N, I=I, C=np.stack([np.clip(belly, 0, 1), np.clip(legs, 0, 1), np.clip(muz, 0, 1), cav], 1), UV=np.stack([U, V], 1), UV2=np.stack([np.clip(sc, 0, 1), np.clip(hoof, 0, 1)], 1), B=B, W=W)
-
-    # ---------------------------------------------------------------- fit the saddle to the finished body
-    LL = trunk[-1][2] - trunk[0][2]; m = body & (np.abs(f - M["saddle"]) < .07); H_, lowy = y[m].max(), y[m].min(); g = body & (np.abs(f - M["saddle"] + .08 * LL) < .05)
-    D = (H_ - lowy) / 2; W_ = x[m].max(); a.pivots["body"] = ("", A([0, H_ - D, 0]))
-    nb, bb = {"wolf": ((.29, -.045, .060, .062), (.03, 0, .112, .115)), "ram": ((.31, -.012, .060, .080), (.055, 0, .096, .105)), "griffin": ((.17, -.01, .070, .076), (.03, 0, .115, .118)),
-              "drake": ((.33, -.040, .070, .070), (.03, 0, .112, .104)), "lizard": ((.29, -.030, .098, .066), (-.03, 0, .165, .108))}[kind]
-    band = lambda b: [list(A(H(b[0], b[1])) * [1, 1, -1]), b[2] * H.k, b[3] * H.k]
-    a.meta = {"eyes": [[e[0][0], e[0][1], -e[0][2], e[1] * H.k] for e in a.eyes], "eye_out": [.90, .15, -.40], "saddle_z": -M["saddle"], "hdir": [0, H.fd[1], -H.fd[2]], "noseband": band(nb), "browband": band(bb),
-              "plan": {"H": H_, "L": LL, "W": W_, "D": D, "belly": H_ - D - y[g].min()}, "sprawl": kind == "lizard"}
-    print({k: round(float(v), 3) for k, v in a.meta["plan"].items()})
-    S = {"hide": hide}
-    if hair: S["hair"] = strands(a, hair)
-    S["horn"] = strands(a, horn); save(out, a, S)
-
-
-if __name__ == "__main__": make(sys.argv[1], sys.argv[2])
+    return dict(H=H, T=T, trunk=trunk, nk=nk, hair=hair, horn=horn, FL=FL, HL=HL, tr=tr)
