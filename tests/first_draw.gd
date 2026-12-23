@@ -5,10 +5,13 @@ extends SceneTree
 ## Every shader gets a number of its own each run, so neither Godot's store nor the
 ## graphics card's can know it. One half is shown at once, the other half hidden
 ## first; both halves take turns, and swap shaders in the second round.
+## -- --holds=0,1500,3000,6000 compares those waiting times (ms) instead, each kind with each of
+## them in turn, and tells the first four frames after showing.
 ## Only a real card answers this: the cloud's lavapipe compiles once more when it draws.
 
 const KINDS := ["wonder_ware", "wonder_grave", "wonder_sitter", "wonder_puff", "wonder_rain", "wonder_page", "wonder_halo", "wonder_cloth"]
-const HIDDEN_MS := 1500
+
+var _holds := [0, 1500]
 
 var _w := Node3D.new()
 
@@ -24,11 +27,11 @@ func _made() -> Array:
 
 
 ## The longest frame in the next `ms` milliseconds (and at least 12 frames).
-func _longest(ms: int) -> float:
+func _longest(ms: int, frames := 12) -> float:
 	var worst := 0.0
 	var from := Time.get_ticks_msec()
 	var n := 0
-	while n < 12 or Time.get_ticks_msec() - from < ms:
+	while n < frames or Time.get_ticks_msec() - from < ms:
 		var t := Time.get_ticks_usec()
 		await process_frame
 		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
@@ -38,6 +41,9 @@ func _longest(ms: int) -> float:
 
 func _run() -> void:
 	OS.low_processor_usage_mode_sleep_usec = 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--holds="):
+			_holds = Array(a.get_slice("=", 1).split(",")).map(func(h: String) -> int: return int(h))
 	root.add_child(_w)
 	var cam := Camera3D.new()
 	_w.add_child(cam)
@@ -53,11 +59,12 @@ func _run() -> void:
 	ground.material_override = StandardMaterial3D.new()
 	_w.add_child(ground)
 	await _longest(12000)        # the title's own work, off this scene's clock
-	var got := {"at once": [], "hidden first": []}
+	var got := {}
 	var rng := RandomNumberGenerator.new()
-	for turn in KINDS.size() * 2:
+	for turn in KINDS.size() * _holds.size():
 		var kind: String = KINDS[turn % KINDS.size()]
-		var how := "at once" if (turn + turn / KINDS.size()) % 2 == 0 else "hidden first"
+		var hold: int = _holds[(turn % KINDS.size() + turn / KINDS.size()) % _holds.size()]
+		var how := "at once" if hold == 0 else "hidden %d ms" % hold
 		var sh := Shader.new()
 		var code := (load("res://art/shaders/%s.gdshader" % kind) as Shader).code
 		var own := code.replace("void fragment() {", "void fragment() {\n\tif (FRAGCOORD.x < -%d.0) { discard; }\n" % rng.randi_range(1000, 9999999))
@@ -72,21 +79,24 @@ func _run() -> void:
 		mi.mesh = load("res://models/beyond/wonder_ship.res")
 		mi.material_override = mat
 		var before := _made()
-		mi.visible = how == "at once"
+		mi.visible = hold == 0
 		var waiting := 0.0
 		_w.add_child(mi)
-		if how != "at once":
-			waiting = await _longest(HIDDEN_MS)
+		if hold > 0:
+			waiting = await _longest(hold)
 			before = _made()
 			mi.visible = true
-		var shown := await _longest(400)
-		got[how].append(maxf(waiting, shown))
+		var firsts := []
+		for i in 4:
+			firsts.append(roundi(await _longest(0, 1)))
+		var shown := maxf(firsts.max(), await _longest(1200))
+		got.get_or_add(how, []).append(maxf(waiting, shown))
 		var after := _made()
-		print("FIRST DRAW %-14s %-13s shown: longest frame %6.1f ms, while hidden %6.1f ms, made when shown (surface/draw/special) %d/%d/%d" % [
-			kind, how, shown, waiting, after[0] - before[0], after[1] - before[1], after[2] - before[2]])
+		print("FIRST DRAW %-14s %-14s shown: longest frame %6.1f ms, while hidden %6.1f ms, made when shown (surface/draw/special) %d/%d/%d, first frames %s" % [
+			kind, how, shown, waiting, after[0] - before[0], after[1] - before[1], after[2] - before[2], firsts])
 		mi.queue_free()
 	for how: String in got:
 		var a: Array = got[how]
 		a.sort()
-		print("FIRST DRAW RESULT %-13s median %.1f ms, worst %.1f ms, %d kinds" % [how, a[a.size() / 2], a[-1], a.size()])
+		print("FIRST DRAW RESULT %-14s median %.1f ms, worst %.1f ms, %d kinds" % [how, a[a.size() / 2], a[-1], a.size()])
 	OS.kill(OS.get_process_id())
