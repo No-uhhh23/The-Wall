@@ -1,0 +1,80 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[stall] 289 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 280.2, scripts 0.4, physics 0.0, late 3.1, rest (drawing, graphics card, OS) 5.0 ms, objects 5907, memory 458 MB
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+   at: _multimesh_re_create_aabb (servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:1861)
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+[stall] 308 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 3.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 304.6 ms, objects 5933, memory 478 MB
+[stall] 333 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 3.9, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 328.6 ms, objects 5940, memory 482 MB
+[stall] 345 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 3.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 341.3 ms, objects 5959, memory 473 MB
+[stall] 288 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 6.3, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 281.7 ms, objects 5967, memory 478 MB
+[stall] 294 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.4, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 293.3 ms, objects 5987, memory 482 MB
+[stall] 399 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.4, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 399.0 ms, objects 6023, memory 486 MB
+[stall] 397 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 3.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 393.6 ms, objects 6082, memory 507 MB
+[stall] 290 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 2.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 287.4 ms, objects 6099, memory 522 MB
+[stall] 335 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.4, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 330.1 ms, objects 6133, memory 499 MB
+[stall] 346 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.4, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 341.5 ms, objects 6146, memory 500 MB
+[stall] 448 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 443.2 ms, objects 6166, memory 507 MB
+[stall] 351 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 346.4 ms, objects 6188, memory 502 MB
+[stall] 378 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 374.1 ms, objects 6214, memory 507 MB
+[stall] 1663 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 5.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 1658.2 ms, objects 7425, memory 537 MB
+[stall] 251 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 6.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 244.6 ms, objects 7452, memory 540 MB
+[stall] 305 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 2.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 302.0 ms, objects 7455, memory 540 MB
+[stall] 202 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 197.0 ms, objects 7458, memory 540 MB
+[stall] 311 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 3.9, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 307.1 ms, objects 7461, memory 537 MB
+[stall] 320 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 8.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 311.6 ms, objects 7464, memory 542 MB
+[stall] 335 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 6.3, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 328.2 ms, objects 7467, memory 543 MB
+[stall] 324 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 4.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 318.8 ms, objects 7471, memory 543 MB
+[stall] 330 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 326.3 ms, objects 7474, memory 537 MB
+[stall] 269 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 2.9, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 266.5 ms, objects 7493, memory 538 MB
+[stall] 749 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 6.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 742.4 ms, objects 7515, memory 548 MB
+[stall] 336 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 7.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 328.5 ms, objects 7519, memory 549 MB
+[stall] 340 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 8.2, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 332.1 ms, objects 7523, memory 550 MB
+[stall] 318 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.4, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 317.1 ms, objects 7527, memory 543 MB
+[stall] 201 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.6, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 196.0 ms, objects 7545, memory 552 MB
+[stall] 277 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 5.0, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 272.3 ms, objects 7554, memory 553 MB
+[stall] 333 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 10.7, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 322.5 ms, objects 7561, memory 554 MB
+[stall] 591 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 4.5, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 586.4 ms, objects 7564, memory 554 MB
+[stall] 276 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.9, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 271.3 ms, objects 7570, memory 556 MB
+[stall] 300 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 4.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 294.8 ms, objects 7573, memory 556 MB
+[stall] 282 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 5.5, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 276.3 ms, objects 7576, memory 552 MB
+[stall] 275 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 11.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 264.1 ms, objects 7579, memory 558 MB
+[stall] 389 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 11.8, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 376.8 ms, objects 7582, memory 559 MB
+[stall] 323 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.3, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 322.5 ms, objects 7585, memory 552 MB
+[stall] 330 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 0.5, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 329.1 ms, objects 7603, memory 553 MB
+[stall] 469 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 0.6, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 468.0 ms, objects 7649, memory 555 MB
+[stall] 242 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.5, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 241.9 ms, objects 7670, memory 555 MB
+[stall] 438 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 8.1, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 430.1 ms, objects 7707, memory 563 MB
+[stall] 445 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 8.3, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 436.3 ms, objects 7711, memory 564 MB
+[stall] 392 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.0, scripts 0.4, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 391.1 ms, objects 7714, memory 557 MB
+[stall] 444 ms in @Node3D@266 at (0.0, 0.0, 3.0) | builders 0.1, scripts 0.6, physics 0.0, late 0.1, rest (drawing, graphics card, OS) 443.1 ms, objects 7726, memory 559 MB
+WAITED 20 s: 134 specks laid, longest frame meanwhile 1690 ms, pipelines ahead 281
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:641)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/first_sight_test.gd:74)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:641)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/first_sight_test.gd:74)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:641)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/first_sight_test.gd:74)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:641)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/first_sight_test.gd:74)
+ERROR: Condition "!is_inside_tree()" is true. Returning: Transform3D()
+   at: get_global_transform (scene/3d/node_3d.cpp:641)
+   GDScript backtrace (most recent call first):
+       [0] _run (res://tests/first_sight_test.gd:74)
+SHOWN with: 134 kinds, longest frame 32 ms, median 17 ms, all together 2.2 s; pipelines made on the spot 0, waited for 0
+   32 ms fx_ground.gdshader mesh
+   32 ms fx_ribbon.gdshader mesh
+   18 ms lily_picture.gdshader mesh
+   18 ms masonry.gdshader mesh
+   18 ms lily_house.gdshader mesh
+   18 ms town_beyond_solid.gdshader mesh

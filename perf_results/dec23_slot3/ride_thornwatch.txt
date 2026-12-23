@@ -1,0 +1,909 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 60, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+[stall] 394 ms in Beyond at - (loading screen up) | builders 383.0, scripts 0.4, physics 0.0, late 4.2, rest (drawing, graphics card, OS) 6.8 ms, last piece "menu: merchants", objects 6482, memory 539 MB
+[stall] 252 ms in Beyond at - (loading screen up) | builders 237.1, scripts 0.9, physics 0.0, late 5.7, rest (drawing, graphics card, OS) 8.7 ms, last piece "menu page: inventory", objects 6572, memory 487 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 413 ms in Beyond at (-342.0, 17.0, -156.0) (loading screen up) | builders 104.4, scripts 16.8, physics 2.9, late 9.0, rest (drawing, graphics card, OS) 280.3 ms, last piece "wall: collision strip", objects 33524, memory 806 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 347 ms in Beyond at (-343.0, 17.0, -157.0) | builders 13.1, scripts 3.3, physics 3.7, late 2.0, rest (drawing, graphics card, OS) 324.8 ms, last piece "way back: build_crag", objects 35636, memory 756 MB
+[stall] 404 ms in Beyond at (-343.0, 17.0, -157.0) | builders 4.9, scripts 14.0, physics 3.5, late 2.1, rest (drawing, graphics card, OS) 379.6 ms, objects 35654, memory 758 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[frames] Beyond at (-343.0, 17.0, -157.0): 38 fps, 1% low 10 fps, worst 413 ms, 121 frames over 50 ms, gpu 6.7 ms, 1637 draws, 823 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 235 ms in Beyond at (-343.0, 17.0, -157.0) | builders 10.4, scripts 4.1, physics 10.2, late 2.6, rest (drawing, graphics card, OS) 208.1 ms, last piece "secret: seal", objects 40415, memory 815 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      22 ms
+    worker job place: rocks                              4 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              4 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+[stall] 372 ms in Beyond at (818.0, 30.0, 1320.0) | builders 25.0, scripts -0.0, physics 362.4, late 15.5, rest (drawing, graphics card, OS) 0.0 ms, objects 51004, memory 906 MB
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                      56 ms
+    worker job place: rocks                              3 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                      84 ms
+    worker job place: rocks                              2 ms
+[stall] 624 ms in Beyond at (818.0, 35.0, 1175.0) | builders 9.8, scripts -0.0, physics 647.7, late 4.7, rest (drawing, graphics card, OS) 0.0 ms, objects 51216, memory 919 MB
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+   at: Mob._shoulder_out (res://scripts/mobs/mob.gd:627)
+   GDScript backtrace (most recent call first):
+       [0] _shoulder_out (res://scripts/mobs/mob.gd:627)
+       [1] _physics_step (res://scripts/mobs/mob.gd:620)
+       [2] _physics_process (res://scripts/mobs/mob.gd:490)
+       [3] drive (res://tests/ride_probe.gd:81)
+       [4] _physics_process (res://tests/ride_probe.gd:29)
+[stall] 327 ms in Beyond at (818.0, 3.0, 1026.0) | builders 23.1, scripts -0.0, physics 81.8, late 260.1, rest (drawing, graphics card, OS) 0.0 ms, objects 50912, memory 918 MB
+[frames] Beyond at (818.0, 11.0, 986.0): 31 fps, 1% low 9 fps, worst 624 ms, 302 frames over 50 ms, gpu 13.7 ms, 2349 draws, 917 MB
+RIDE 953 frames, median 30.0, 95% 93.8, 99% 122.5, worst 647.8 ms; over 25 ms: 651
+RIDE draws 2671, triangles 4.42M
+RIDE  mob.gd (physics)                       16.019 ms a frame, 105 calls a frame, worst 1.8 ms
+RIDE  mob_rig.gd                             1.417 ms a frame, 44 calls a frame, worst 0.8 ms
+RIDE  beyond_groundcover.gd                  0.859 ms a frame, 0 calls a frame, worst 4.2 ms
+RIDE  music_director.gd                      0.695 ms a frame, 0 calls a frame, worst 16.1 ms
+RIDE  essentials_hud.gd                      0.550 ms a frame, 0 calls a frame, worst 8.0 ms
+RIDE  pose_driver.gd                         0.356 ms a frame, 3 calls a frame, worst 1.0 ms
+RIDE  beyond_terrain.gd                      0.311 ms a frame, 0 calls a frame, worst 6.3 ms
+RIDE  vrm_body.gd                            0.253 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  secret_place.gd                        0.248 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.241 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  character_look.gd                      0.236 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  plant_motion.gd                        0.167 ms a frame, 0 calls a frame, worst 9.4 ms
+RIDE  cloth_driver.gd                        0.165 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  boss_fight.gd (physics)                0.141 ms a frame, 2 calls a frame, worst 2.4 ms
+RIDE  mob_telegraphs.gd (physics)            0.135 ms a frame, 2 calls a frame, worst 21.0 ms
+RIDE  player_assist.gd                       0.135 ms a frame, 0 calls a frame, worst 3.9 ms
+RIDE  day_night.gd                           0.131 ms a frame, 0 calls a frame, worst 2.2 ms
+RIDE  beyond_atmosphere.gd                   0.129 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  player_combat_input.gd (physics)       0.119 ms a frame, 2 calls a frame, worst 0.1 ms
+RIDE  wildlife.gd                            0.108 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  water_world.gd (physics)               0.095 ms a frame, 2 calls a frame, worst 0.8 ms
+RIDE  shaft_gate.gd                          0.086 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE LONG 647.8 ms at 816,1174 nodes +10: mob.gd (physics) 103.2, beyond_groundcover.gd 2.1, mob_rig.gd 1.9, beyond_terrain.gd 1.5   CAME Skeleton/@Node3D@13652, Armor_feet/@MeshInstance3D@13653, OwnGrave30/@MeshInstance3D@13654   BUILT 
+RIDE LONG 378.3 ms at 816,1019 nodes +-48: mob.gd (physics) 75.7, plant_motion.gd 3.1, mob_squads.gd (physics) 2.2, beyond_groundcover.gd 1.7   CAME TheShipThatCameOverland/@Node3D@14094, @Node3D@14094/@MeshInstance3D@14095, TheShipThatCameOverland/@StaticBody3D@14097   BUILT 
+RIDE LONG 362.3 ms at 816,1318 nodes +1: mob.gd (physics) 49.8, essentials_hud.gd 8.0, mob_projectile.gd (physics) 2.2, mob_rig.gd 2.0   CAME TheStandingRain/Crowns   BUILT 
+RIDE LONG 139.1 ms at 816,1017 nodes +26: mob.gd (physics) 73.0, beyond_terrain.gd 3.0, beyond_groundcover.gd 2.6, mob_rig.gd 1.1   CAME @Node3D@14094/@Node3D@14102, @Node3D@14102/@MeshInstance3D@14103, @Node3D@14102/Lanyard   BUILT 
+RIDE LONG 138.7 ms at 816,1170 nodes +9: mob.gd (physics) 87.0, music_director.gd 13.5, essentials_hud.gd 5.9, beyond_terrain.gd 2.1   CAME GC_34_46/@MultiMeshInstance3D@13661, GC_34_46/@MultiMeshInstance3D@13662, GC_34_46/@MultiMeshInstance3D@13663   BUILT 
+RIDE LONG 129.9 ms at 816,1316 nodes +-23: mob.gd (physics) 54.0, beyond_terrain.gd 6.3, beyond_groundcover.gd 3.4, mob_projectile.gd (physics) 2.4   CAME TheStandingRain/@MultiMeshInstance3D@13178, TheStandingRain/@MeshInstance3D@13179, GroundCover/GC_34_51   BUILT 
+RIDE LONG 128.7 ms at 816,1253 nodes +-1: mob.gd (physics) 76.8, mob_rig.gd 2.1, beyond_groundcover.gd 2.0, boss_fight.gd (physics) 2.0   CAME    BUILT 
+RIDE LONG 126.0 ms at 816,1012 nodes +-164: mob.gd (physics) 51.7, music_director.gd 15.6, essentials_hud.gd 6.3, beyond_terrain.gd 2.9   CAME TheShipThatCameOverland/@MeshInstance3D@14125, GC_36_40/@MultiMeshInstance3D@14126, GC_36_40/@MultiMeshInstance3D@14127   BUILT finds: looked for a chest, finds: nooks, finds: one find, finds: one find
+RIDE LONG 123.9 ms at 816,1198 nodes +33: mob.gd (physics) 79.6, beyond_terrain.gd 5.3, beyond_groundcover.gd 2.0, mob_projectile.gd (physics) 1.9   CAME Look/VrmHair, VrmHair/hair_female_4, Skeleton3D/@PhysicalBoneSimulator3D@13583   BUILT 
+RIDE LONG 122.5 ms at 816,1172 nodes +-112: mob.gd (physics) 84.1, beyond_groundcover.gd 1.4, mob_rig.gd 1.4, mob_squads.gd (physics) 0.9   CAME    BUILT 
+RIDE LONG 121.7 ms at 816,1194 nodes +6: mob.gd (physics) 82.1, mob_projectile.gd (physics) 3.4, beyond_groundcover.gd 2.6, boss_fight.gd (physics) 1.7   CAME GC_31_48/@MultiMeshInstance3D@13612, GC_31_48/@MultiMeshInstance3D@13613, GC_31_48/@MultiMeshInstance3D@13614   BUILT 
+RIDE LONG 121.5 ms at 816,1203 nodes +-1: mob.gd (physics) 79.7, beyond_terrain.gd 5.1, boss_fight.gd (physics) 1.8, mob_rig.gd 1.7   CAME GroundCover/GC_36_48   BUILT 
+RIDE LONG 118.7 ms at 816,1196 nodes +0: mob.gd (physics) 73.4, essentials_hud.gd 5.9, music_director.gd 4.1, mob_projectile.gd (physics) 2.6   CAME    BUILT 
+RIDE LONG 118.4 ms at 816,1193 nodes +1: mob.gd (physics) 79.7, beyond_terrain.gd 5.7, boss_fight.gd (physics) 1.7, beyond_groundcover.gd 1.3   CAME GroundCover/GC_35_47   BUILT person: body, person: rebuilt

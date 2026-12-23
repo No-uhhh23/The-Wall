@@ -1,0 +1,14 @@
+19:43:46 my ride running, other Godot running
+19:44:59 my ride running, quiet
+19:45:20 my ride running, other Godot running
+19:47:25 my ride running, quiet
+19:48:02 my ride running, other Godot running
+19:51:10 no ride, other Godot running
+19:56:02 no ride, quiet
+19:57:03 my ride running, quiet
+19:58:25 my ride running, other Godot running
+19:59:49 no ride, other Godot running
+19:59:59 no ride, quiet
+20:01:01 my ride running, quiet
+20:02:03 my ride running, other Godot running
+20:03:27 no ride, other Godot running

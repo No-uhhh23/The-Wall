@@ -1,0 +1,13 @@
+== fresh_without (exit 0)
+WAITED 10 s: 0 specks laid, longest frame meanwhile 271 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 4857 ms, median 164 ms, all together 69.9 s; pipelines made on the spot 252, waited for 0
+== fresh_with (exit 0)
+WAITED 35 s: 134 specks laid, longest frame meanwhile 2491 ms, pipelines ahead 281
+SHOWN with: 134 kinds, longest frame 33 ms, median 17 ms, all together 2.3 s; pipelines made on the spot 0, waited for 0
+== again_with (exit 0)
+WAITED 20 s: 134 specks laid, longest frame meanwhile 1690 ms, pipelines ahead 281
+SHOWN with: 134 kinds, longest frame 32 ms, median 17 ms, all together 2.2 s; pipelines made on the spot 0, waited for 0
+== again_without (exit 0)
+WAITED 10 s: 0 specks laid, longest frame meanwhile 276 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 1506 ms, median 59 ms, all together 21.4 s; pipelines made on the spot 252, waited for 0
+logs: /tmp/wall-perf/results/slot3/first_sight
