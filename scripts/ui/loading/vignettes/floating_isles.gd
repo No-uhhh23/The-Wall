@@ -1,6 +1,6 @@
 extends LoadingVignette
 ## Floating isles above a sea of cloud: grassy tops, hanging roots and a
-## waterfall pouring into nothing. The view tilts with the cursor. Click to
+## waterfall pouring into nothing; the clouds drift on their own. Click to
 ## send a flock of cranes across.
 
 const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
@@ -20,7 +20,7 @@ func _init() -> void:
 		"The waterfalls never reach the ground. The water simply becomes cloud on the way down.",
 		"Rope-bridges between the isles are rebuilt every spring, by whom no one is sure.",
 	])
-	hint = "Look around with the cursor. Click to send birds"
+	hint = "Click to send birds across"
 	tags = [&"stonehorn", &"verdant", &"shimmer", &"any"]
 
 
