@@ -102,10 +102,22 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 			tr.append(tone.call(u, v) if tone is Callable else float(tone))
 		p.append(row)
 		t.append(tr)
-	# The room inside a wrapped surface says which way is out, for the whole of it
-	# at once: the inside of a cup looks into the cup, a flat rim up.
+	# Which way is out, for the whole of it at once. A sheet is seen from the front:
+	# most of it says which side that is, so an edge that curls over keeps its own two
+	# sides. Round things go by the room inside: a cup's inside looks into the cup.
 	var way := 1.0
-	if wrap:
+	var closed: bool = wrap
+	if not wrap and o.get("front", true):
+		var seen := 0.0
+		var area := 0.0
+		for i in nu:
+			for j in nv:
+				var q: Vector3 = (p[i + 1][j + 1] - p[i][j]).cross(p[i + 1][j] - p[i][j + 1])
+				seen += q.z
+				area += q.length()
+		way = -1.0 if seen < 0.0 else 1.0
+		closed = absf(seen) < area * 0.15
+	if closed:
 		var room := 0.0
 		var o0: Vector3 = p[nu / 2][0]
 		for i in nu:
@@ -127,10 +139,7 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 		for j in nv:
 			var a: Vector3 = p[i][j]
 			var nr: Vector3 = (p[i + 1][j + 1] - a).cross(p[i + 1][j] - p[i][j + 1])
-			if wrap:
-				nr *= way
-			elif not wrap and nr.z < 0.0 and o.get("front", true):
-				nr = -nr
+			nr *= way
 			if o.get("flip", false):
 				nr = -nr
 			row.append(nr.normalized())
@@ -152,9 +161,9 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 	var bb := b(key)
 	# The far side of a two-sided skin lies a little behind the near one, or the
 	# two shade and outline each other in black specks. They meet at the rim.
-	var closed: bool = p[nu][0].distance_to(p[nu][nv]) < 0.01 or wrap
+	var tube: bool = p[nu][0].distance_to(p[nu][nv]) < 0.01 or wrap
 	var back := func(i: int, j: int, n: Vector3) -> Vector3:
-		var rim := i == nu or (i == 0 and not closed) or (not closed and (j == 0 or j == nv))
+		var rim := i == nu or (i == 0 and not tube) or (not tube and (j == 0 or j == nv))
 		return p[i][j] if rim else p[i][j] - n * 0.28
 	for i in nu:
 		for j in nv:

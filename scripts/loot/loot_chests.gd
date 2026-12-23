@@ -113,6 +113,7 @@ func chest_satchel_flap() -> void:
 			func(u: float, v: float) -> float:
 				return 0.5 if under else (0.92 + 0.3 * ns(Vector3(v * 4.0, u * 6.0, 1.0)) + 0.12 * sin(PI * u)) * (0.8 if absf(v * 2.0 - 1.0) > 0.93 else 1.0),
 			{"front": false, "flip": not under, "two": false})
+	tb(K(HIDE_DARK), [top.call(-22.6, 0.0), top.call(0.0, 0.0), top.call(22.6, 0.0)], 0.75, {"sides": 6})      # along the hinge
 	# bound edge
 	var hem := []
 	for i in 33:
@@ -285,7 +286,7 @@ func chest_hamper() -> void:
 	surf(K(Color("#e6dcc6"), "fur"), 8, 18, func(u: float, v: float) -> Vector3:
 		var c := _round(v, 32.5, 20.0) * (1.0 - u)
 		return Vector3(c.x, 36.0 + 5.0 * (1.0 - pow(1.0 - u, 2.0)) + ns(Vector3(c.x * 0.12, c.y * 0.12, 8)) * 5.0, c.y),
-		func(u: float, v: float) -> float: return 0.75 + 0.25 * u + 0.4 * ns(Vector3(v * 20.0, u * 4.0, 1)), {"wrap": true, "cap": true})
+		func(u: float, v: float) -> float: return 0.75 + 0.25 * u + 0.4 * ns(Vector3(v * 20.0, u * 4.0, 1)), {"wrap": true})
 	surf(K(Color("#8c6a5c")), 14, 22, func(u: float, v: float) -> Vector3:
 		# a napkin caught under the lid, its corner hanging
 		var fall := maxf(u - 0.25, 0.0) / 0.75

@@ -281,10 +281,11 @@ static func _dome_band(l: TownMesh, arc: Array, x: float, width: float, mat: Str
 static func _side_handle(t: TownMesh, x: float, y: float, mat: String, r := 0.07, rope := false) -> void:
 	var sx := signf(x)
 	t.box(Vector3(x + sx * 0.006, y, 0), Vector3(0.012, 0.1, 0.16), mat if not rope else "iron", Vector3.ZERO, false)
-	var pts: Array = []
+	var pts: Array = [Vector3(x, y, -r)]      # both ends go into the plate
 	for k in 9:
 		var a := PI * k / 8.0
 		pts.append(Vector3(x + sx * (0.025 + sin(a) * 0.03), y - sin(a) * r * 0.9, -cos(a) * r))
+	pts.append(Vector3(x, y, r))
 	_tb(t, pts, [0.012 if not rope else 0.016], "rope" if rope else mat, 6)
 
 
