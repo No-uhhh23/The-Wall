@@ -263,8 +263,11 @@ func road(i: int, s: float) -> Vector3:
 	if c.is_empty():
 		return Vector3(lane_x(i, s), lane_y(i, s), cliff_z + lane_mid_d(i, s))
 	var t: float = (s - c["s0"]) / (c["s1"] - c["s0"])
-	var a := Vector3(lane_x(i, c["s0"]), lane_y(i, c["s0"]), cliff_z + lane_mid_d(i, c["s0"]))
-	var b := Vector3(lane_x(i, c["s1"]), lane_y(i, c["s1"]), cliff_z + lane_mid_d(i, c["s1"]))
+	if not c.has("a"):      # asked for thousands of times while the rock is shaped
+		c["a"] = Vector3(lane_x(i, c["s0"]), lane_y(i, c["s0"]), cliff_z + lane_mid_d(i, c["s0"]))
+		c["b"] = Vector3(lane_x(i, c["s1"]), lane_y(i, c["s1"]), cliff_z + lane_mid_d(i, c["s1"]))
+	var a: Vector3 = c["a"]
+	var b: Vector3 = c["b"]
 	return a.lerp(b, t) + Vector3(0, -sag_of(c) * 4.0 * t * (1.0 - t), 0)
 
 
@@ -349,6 +352,10 @@ func _build_vista_grid() -> void:
 func _rock_off(x: float, y: float) -> float:
 	var n := _noise.get_noise_2d(x * 0.55, y * 1.6) * 0.5 + 0.5
 	var c := _noise2.get_noise_2d(x, y * 1.3) * 0.5 + 0.5
+	# steadier where the ledges run, or its bulges hide what comes next
+	var steady := 0.65 * smoothstep(_x_lo - 26.0, _x_lo - 8.0, x) * smoothstep(_x_hi + 26.0, _x_hi + 8.0, x)
+	n = lerpf(n, 0.5, steady)
+	c = lerpf(c, 0.5, steady)
 	var off := 1.6 + 3.4 * n + 0.9 * c
 	var edge := rock_half_span - absf(x)
 	var taper := smoothstep(0.0, 25.0, edge) * smoothstep(_y0 - 68.0, _y0 - 40.0, y)
@@ -375,15 +382,19 @@ func _rib_there(k: int, y: float) -> float:
 
 
 func _ribs(x: float, y: float) -> float:
-	if x < _x_lo - 26.0 or x > _x_hi + 26.0:
+	if x < _x_lo - 36.0 or x > _x_hi + 36.0:
 		return 0.0
 	var m := 0.0
 	for k in 4:
 		var off := x - _rib_x(k, y)
 		var w := 6.5
+		var fade := 4.0
 		if k == 0 or k == 3:      # the hairpins stand on these
-			w = 17.0 if (off < 0.0) == (k == 0) else 9.5
-		m = maxf(m, smoothstep(w + 4.0, w, absf(off)) * _rib_there(k, y))
+			w = 9.5
+			if (off < 0.0) == (k == 0):
+				w = 17.0 + 2.5 * _noise.get_noise_2d(y * 1.3, k * 50.0)
+				fade = 14.0
+		m = maxf(m, smoothstep(w + fade, w, absf(off)) * _rib_there(k, y))
 	return m * RIB_OUT * smoothstep(_y0 - 68.0, _y0 - 30.0, y) * (1.0 - smoothstep(-20.0, -3.0, y - arrival.y))
 
 
@@ -689,8 +700,8 @@ func _edge(side: SurfaceTool, a_in: Vector3, b_in: Vector3, b_out: Vector3, a_ou
 	var da := Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(a_out.x * 9.0, a_out.y))
 	var db := Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(b_out.x * 9.0, b_out.y))
 	_quad(side, a_out, b_out, b_out + db, a_out + da, Vector3.BACK)
-	var ea := Vector3(0, -1.9, -0.7)
-	var eb := Vector3(0, -1.9, -0.7)
+	var ea := Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(a_out.x * 4.0, a_out.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(a_out.x * 8.0, a_out.y)))
+	var eb := Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(b_out.x * 4.0, b_out.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(b_out.x * 8.0, b_out.y)))
 	_quad(side, a_out + da, b_out + db, b_out + eb, a_out + ea, Vector3.BACK)
 	_quad(side, a_in + Vector3.DOWN * 1.9, b_in + Vector3.DOWN * 1.9, b_out + eb, a_out + ea, Vector3.DOWN)
 

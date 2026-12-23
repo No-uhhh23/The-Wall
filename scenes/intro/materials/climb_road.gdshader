@@ -9,6 +9,7 @@ uniform vec4 earth_dark : source_color = vec4(0.33, 0.25, 0.19, 1.0);
 uniform vec4 stone : source_color = vec4(0.63, 0.52, 0.41, 1.0);
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_wp;
@@ -49,9 +50,11 @@ void fragment() {
 	c *= 0.80 + fine * 0.4;
 	float near = 1.0 - smoothstep(0.012, 0.05, length(fwidth(v_wp)));
 	float hgt = mid * 0.05 + fine * 0.02;
-	vec2 slab = pebbles(p / 0.85 + 7.0);
-	float bedded = smoothstep(0.05, 0.45, slab.x) * step(0.62, slab.y);
-	c = mix(c, stone.rgb * (0.72 + 0.4 * fine) * (0.8 + slab.y * 0.25), bedded * 0.9);
+	// bedded stones: broken outlines, half under the dirt
+	vec2 warp = vec2(nz(p / 1.3), nz(p.yx / 1.3 + 0.4)) - 0.5;
+	vec2 slab = pebbles(p / 0.62 + 7.0 + warp * 1.5);
+	float bedded = smoothstep(0.02, 0.16, slab.x - 0.45 * nz(p / 0.45 + 0.7)) * step(0.55, slab.y);
+	c = mix(c, stone.rgb * (0.50 + 0.6 * fine) * (0.75 + slab.y * 0.25), bedded * 0.7);
 	hgt += bedded * 0.035;
 	if (near > 0.0) {
 		vec2 gravel = pebbles(p / 0.13);

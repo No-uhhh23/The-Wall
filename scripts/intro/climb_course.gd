@@ -83,6 +83,15 @@ func build(trail: ClimbTrail) -> void:
 			_way(end + Vector3(d * 2.2, 0, 1.0), false, i, "hairpin")
 			_way(Vector3(end.x + d * 2.2, end.y, t.road(i + 1, 0.0).z), false, i, "hairpin")
 	_way(t.top_point, false, t.legs - 1, "top")
+	# where a ledge passes close over the leg below, blocks break up its underside
+	for i in range(1, t.legs):
+		var part: Array = t.ledges[i][1]
+		for k in 9:
+			var s: float = lerpf(part[0], part[1], (k + rng.randf()) / 9.0)
+			var r := rng.randf_range(0.7, 1.15)
+			var d := lerpf(t.lane_inner_d(i, s) + 0.4, t.lane_outer_d(i, s) - 0.7, rng.randf())
+			_rubble[k % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.BACK, rng.randf_range(-0.4, 0.4)).scaled(Vector3(r * 1.3, r * 0.7, r)),
+				Vector3(t.lane_x(i, s), t.lane_y(i, s) - 1.15 - r * 0.3, t.cliff_z + d)))
 	for v in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -376,26 +385,32 @@ func _stones(i: int, c: Dictionary) -> void:
 
 ## A pillar the road broke away from: flat worn top, leaning back into the cliff.
 func _stone(top: Vector3, r: float, _leg: int) -> void:
-	var rings := 12
-	var seg := 18
-	var deep := 12.0
-	var foot_d := t.cliff_z + t._rock_d(top.x, top.y - deep) - 0.6
+	var rings := 20
+	var seg := 20
+	var deep := 17.0
 	var drift := rng.randf_range(-0.8, 0.8)
+	# its foot goes well into the cliff, also where a gully runs beside it
+	var foot_d := INF
+	for dx: float in [-3.0, 0.0, 3.0]:
+		foot_d = minf(foot_d, t.cliff_z + t._rock_d(top.x + drift + dx, top.y - deep) - 2.2)
 	var ph := rng.randf() * TAU
 	var noise: FastNoiseLite = t._noise2
 	var rows: Array = []
 	for k in rings:
 		var f := float(k) / (rings - 1)
 		var y := -deep * pow(f, 1.35)
-		var c := Vector3(top.x + drift * f, top.y + y, lerpf(top.z, foot_d, pow(f, 1.5)))
-		var rad := r * (1.0 + 0.10 * smoothstep(0.0, 0.05, f)) + 1.3 * pow(f, 1.2)
+		var c := Vector3(top.x + drift * f, top.y + y, lerpf(top.z, foot_d, pow(f, 2.3)))
+		var rad := r * (1.0 + 0.10 * smoothstep(0.0, 0.05, f)) + 2.4 * pow(f, 1.3)
+		# beds of harder and softer stone, some standing proud
+		rad += 0.0 if k == 0 else 0.22 * noise.get_noise_2d(y * 9.0, ph * 40.0) + (0.12 if (k * 7 + int(ph * 5.0)) % 5 < 2 else 0.0)
+		rad *= lerpf(1.0, 0.45, smoothstep(0.72, 1.0, f))
 		var row := PackedVector3Array()
 		for j in seg:
 			var an := TAU * j / seg
 			var dir := Vector3(cos(an), 0, sin(an))
 			# the outline is a broken one, never a circle, but never less than r
 			var k1 := 1.0 + 0.07 * sin(an * 3.0 + ph) + 0.05 * sin(an * 5.0 - ph * 2.0) + 0.06
-			var rough := 0.0 if k == 0 else noise.get_noise_3d(c.x * 2.0 + dir.x * 9.0, y * 6.0, dir.z * 9.0 + ph * 20.0) * 0.55
+			var rough := 0.0 if k == 0 else noise.get_noise_3d(c.x * 2.0 + dir.x * 9.0, y * 6.0, dir.z * 9.0 + ph * 20.0) * 0.7
 			row.append(c + dir * (rad * k1 + rough) + Vector3(0, 0.0 if k == 0 else rough * 0.3, 0))
 		rows.append(row)
 	var st := SurfaceTool.new()
@@ -440,7 +455,7 @@ func _log(i: int, c: Dictionary) -> void:
 	var length := a.distance_to(b)
 	var bag := TimberBag.new()
 	bag.rng.seed = rng.randi()
-	var bark := Color(0.44, 0.33, 0.24, 0.8)
+	var bark := Color(0.34, 0.25, 0.18, 0.8)
 	var pts := PackedVector3Array()
 	var n := 12
 	for k in n + 1:

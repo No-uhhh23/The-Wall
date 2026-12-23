@@ -23,6 +23,7 @@ uniform float streaks : hint_range(0.0, 1.0) = 0.5;
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM   // the bumps would catch it as hard white flecks
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_wp;
@@ -51,10 +52,10 @@ vec4 nz(vec2 uv) {
 vec3 hewn(vec2 q, vec4 broad) {
 	float wob = nz(q / 13.0).g;
 	// beds step out and in, joints run down through a few beds at a time
-	float by = q.y / 1.35 + wob * 2.2 + broad.r * 3.0;
+	float by = q.y / 1.35 + wob * 1.1 + broad.r * 2.0;
 	float bf = fract(by);
 	float ledge = smoothstep(0.0, 0.22, bf) * (1.0 - smoothstep(0.80, 1.0, bf));
-	float jx = q.x / 1.9 + wob * 1.7 + floor(by) * 0.37;
+	float jx = q.x / 1.9 + wob * 0.5 + floor(by) * 0.37;
 	float jf = abs(fract(jx) - 0.5) * 2.0;
 	float joint = smoothstep(0.90, 0.985, jf + (nz(q / 3.1).g - 0.5) * 0.10) * smoothstep(0.35, 0.6, nz(vec2(floor(jx) * 0.31, q.y / 19.0)).g);
 	float grit = nz(q / 3.3 + 0.21).g * 0.40 + nz(q.yx / 1.1).g * 0.32 + nz(q / 0.37 + 0.6).g * 0.28;
@@ -84,10 +85,10 @@ void fragment() {
 	float n_paint = nz(vec2(0.74 * q.x + 0.67 * q.y, -0.67 * q.x + 0.74 * q.y) / 17.3 + broad.gr * 0.5).g;
 	// Moss and grass on anything facing up.
 	float up = v_wn.y + (n_paint - 0.5) * 0.5;
-	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * 0.7) / 89.0).g);
+	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * vec2(0.3, -0.7)) / 89.0).g);
 	float moss = smoothstep(0.38, 0.62, up) * moss_amount * (0.35 + 0.65 * patchy);
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
-	mc *= (0.62 + 0.62 * nz((p.xz + p.y * 0.4) / 1.3).g) * vec3(0.92, 0.86, 0.86);   // tufts, not paint
+	mc *= (0.62 + 0.62 * nz((p.xz + p.y * vec2(0.3, -0.7)) / 1.3).g) * vec3(0.92, 0.86, 0.86);   // tufts, not paint
 	c = mix(c, mc, moss);
 	// Moss creeping down into sheltered cracks.
 	c = mix(c, moss_color.rgb * 0.85, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.5, 0.75, n_paint) * 0.6 * moss_amount);
@@ -117,7 +118,7 @@ void fragment() {
 		vec3 r1 = cross(dpdy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpdx);
 		float det = dot(dpdx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * near * keep * 0.55, det));
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * near * keep * 0.42, det));
 	}
 	// Painterly breakup.
 	c *= 0.92 + n_paint * 0.16;

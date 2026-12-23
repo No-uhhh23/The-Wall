@@ -18,11 +18,11 @@ func _initialize() -> void:
 
 
 func _shot(name: String, from: Vector3, to: Vector3, fov := 70.0) -> void:
-	for k in 3:
-		await process_frame
 	cam.global_position = from
 	cam.look_at(to)
 	cam.fov = fov
+	for k in 3:
+		await process_frame
 	for k in 2:
 		RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name], 0.88)
@@ -65,7 +65,6 @@ func _run() -> void:
 	RenderingServer.force_draw(false)
 	for what: String in args.only.split(","):
 		if what == "far":
-			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50))
 			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
 			await _shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
 			continue
