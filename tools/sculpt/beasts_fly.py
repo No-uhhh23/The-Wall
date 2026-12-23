@@ -212,7 +212,7 @@ def cinder_wraith(d):
         for k in range(n_):
             a_ = 6.283 * (k + .5 * (lay % 2)) / n_ + .2
             if lay == 2 and abs(np.sin(a_)) > .95: continue
-            o = V3(np.sin(a_), 0, np.cos(a_) * .80); ln = r.uniform(l0, l1); wd = 3.6 * lerp(R0, R1, .5) / n_; tt = V3(np.cos(a_), 0, -np.sin(a_) * .80); G, C = [], []; bite = r.uniform(0, .5, 5); ph = r.uniform(0, 6)
+            o = V3(np.sin(a_), 0, np.cos(a_) * 1.12); ln = r.uniform(l0, l1); wd = 3.6 * lerp(R0, R1, .5) / n_; tt = V3(np.cos(a_), 0, -np.sin(a_) * 1.12); G, C = [], []; bite = r.uniform(0, .5, 5); ph = r.uniform(0, 6)
             for u in np.linspace(0, 1, 9):
                 for q, v in enumerate(np.linspace(-1, 1, 5)): uu = min(u, 1 - bite[q] * ss(.5, 1, u) * .5); c0 = V3(0, top - ln * uu, -.03 - .16 * uu * uu) + o * (lerp(R0, R1, uu ** .7) + .018 * np.sin(v * 3 + uu * 5 + ph)); G.append(c0 + tt * wd * v * (1.1 - .45 * uu ** 2)); C.append(burnt(.9, u) * r.uniform(.82, 1.15))
             B = lambda i, ln=ln, top=top: (lambda y: {"body": max(0., 1 - y * 4)} | ({"tail0": min(y * 4, 1) * max(0, min(1, 2 - y * 4))} if y < .5 else {}) | ({"tail1": max(0, 1 - abs(y - .55) * 4)}) | ({"tail2": max(0, min(1, (y - .5) * 4))}))(max((i // 5) / 8 * ln - top + .10, 0))

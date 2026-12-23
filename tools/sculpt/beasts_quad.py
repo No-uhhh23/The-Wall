@@ -275,7 +275,7 @@ def thornback_boar(d):
     s.add("head", L([R(-.8 * hz, .05 * hy, .80 * hx, .85 * hy, .75 * hy), R(-.1 * hz, .08 * hy, .90 * hx, .80 * hy, .72 * hy), R(.5 * hz, -.05 * hy, .62 * hx, .52 * hy, .46 * hy), R(.65 * hz + .5 * sn, -.16 * hy, .44 * hx, .36 * hy, .32 * hy), R(.65 * hz + .95 * sn, -.20 * hy, .40 * hx, .34 * hy, .30 * hy)]), .03)
     s.add("head", Ball(s.H(.02, -.25 * hy, .60 * hx), (.34 * hx, .44 * hy, .46 * hz), s.ang), .03)
     s.add("jaw", L([R(-.05 * hz, -.66 * hy, .52 * hx, .25 * hy, .24 * hy), R(.5 * hz, -.72 * hy, .44 * hx, .18 * hy, .20 * hy), R(.65 * hz + .75 * sn, -.70 * hy, .32 * hx, .14 * hy, .15 * hy)]), .016); s.mouth(.35 * hz, .65 * hz + 1.4 * sn, -.53 * hy, 1.3 * hx, .012, .05 * hy)
-    pink = V3(.20, .135, .12); s.use(pink, SKIN, 0); s.add("head", L([R(.65 * hz + .92 * sn, -.17 * hy, .42 * hx, .37 * hy, .33 * hy), R(.65 * hz + 1.12 * sn, -.16 * hy, .44 * hx, .39 * hy, .33 * hy)]), .008)
+    pink = V3(.33, .185, .155); s.use(pink, SLIME, 0); s.add("head", L([R(.65 * hz + .92 * sn, -.17 * hy, .42 * hx, .37 * hy, .33 * hy), R(.65 * hz + 1.12 * sn, -.16 * hy, .44 * hx, .39 * hy, .33 * hy)]), .008)
     s.use(NOSE, SKIN); s.add("head", Ball(s.H(.65 * hz + 1.36 * sn, -.13 * hy, .19 * hx), (.085 * hx, .14 * hy, .13 * hx), s.ang), .006, cut=True); s.use(s.c["skin"], FUR)
     s.eye_at(.46 * hz, .36 * hy, .50 * hx, .150 * hx, (.55, .25, .80), .8); s.ears(-.35 * hz, .66 * hy, .62 * hx, hy * .95, hx * .30, .6, .15); iv = s.c["detail"]; t = .62 * hz + .62 * sn
     q = lambda *a: s.H(*a)
@@ -311,13 +311,13 @@ def bramble_bear(d):
     s.shade((.22, .27, .12), s.isin("body", "neck") * ss(.55, .95, N[:, 1] + (s.noise(5.) - .5) * .5) * .8); s.tufts(260, lambda P, N, b: s.isin("body", "neck") * ss(.5, .95, N[:, 1]), .085, .024, dark(g, .2), light(g, .15), lift=.7, flat=.2, kind=SKIN, jitter=.7)
     for k in range(15):                                                       # the thicket: long canes that arch and root again
         x0, x1 = r.uniform(-.85, .85, 2) * s.bx; z0 = s.bz * r.uniform(-.75, .85); z1 = np.clip(z0 + r.uniform(-.5, .5), -.85 * s.bz, .9 * s.bz); x1 = np.sign(x0) * s.bx * r.uniform(.9, 1.15); a_ = top(x0 * .6, z0); b_ = P[np.argmin(np.linalg.norm(P - V3(x1, s.y0 - r.uniform(-.1, .75) * s.by, z1), axis=1) + 9 * ~s.isin("body", "neck"))]
-        out = V3(np.sign(x0) * .07, 0, 0); m_ = (a_ + b_) / 2 + V3(np.sign(x0) * .16, r.uniform(.10, .20), 0); Q = spline([tuple(a_ - V3(0, .02, 0)), tuple(a_ * .7 + m_ * .3 + V3(0, .10, 0)), tuple(m_), tuple(b_ + out), tuple(b_ + out * .8 + V3(0, -r.uniform(.05, .16), r.normal() * .05))], 13); w_ = r.uniform(.011, .016); cc = V3(.30, .19, .16) if k % 3 else V3(.34, .28, .15)      # each arches out of the hump and trails down the flank
+        out = V3(np.sign(x0) * .07, 0, 0); m_ = (a_ + b_) / 2 + V3(np.sign(x0) * .16, r.uniform(.16, .30), 0); Q = spline([tuple(a_ - V3(0, .02, 0)), tuple(a_ * .7 + m_ * .3 + V3(0, .10, 0)), tuple(m_), tuple(b_ + out), tuple(b_ + out * .8 + V3(0, -r.uniform(.14, .34), r.normal() * .05))], 13); w_ = r.uniform(.011, .016); cc = V3(.30, .19, .16) if k % 3 else V3(.34, .28, .15)      # each arches out of the hump and trails down the flank
         s.tube([tuple(q) + (w_ * (1 - .75 * i / 12),) for i, q in enumerate(Q)], "body", dark(cc, .2), light(cc, .1), BARK, sides=5, n=13)
         for j in range(8): i = r.integers(1, 12); dv = unit(r.normal(size=3)); s.spike(Q[i] + dv * w_ * .5, dv, w_ * .5, w_ * 2.8, "body", light(cc, .2), light(cc, .5), sides=3, n=3, kind=BARK)
         for j in range(9): i = r.integers(2, 13); dv = unit(r.normal(size=3) + V3(np.sign(x0) * .5, .1, 0)); s.leaf(Q[i], dv, (np.sign(x0) * .5, 1, .2), r.uniform(.07, .10), .055, "body", mix((.24, .32, .13), (.55, .24, .12), r.random() ** 2.5))
-        if k % 2 == 0:                                                        # heavy with fruit
+        if k % 3 < 2:                                                        # heavy with fruit
             c_ = Q[10] + out * .5
-            for j in range(9): s.ball(c_ + r.normal(size=3) * .024 - V3(0, .02, 0), .0165, "body", mix((.055, .025, .085), (.40, .07, .12), float(r.random() < .3)), SLIME, seg=6, rings=4)
+            for j in range(9): s.ball(c_ + r.normal(size=3) * .030 - V3(0, .03, 0), .023, "body", mix((.055, .025, .085), (.40, .07, .12), float(r.random() < .3)), SLIME, seg=6, rings=4)
     return s
 
 
@@ -358,7 +358,7 @@ def shardhorn_stag(d):
 
 def stonehorn_ram(d):
     """A cliff that eats grass: a fleece to its knees, lichen on horns as old as the pass."""
-    s = Quad("stonehorn_ram", d, hoof=True, et=.46, er=.165, nod=-.55, neck_y=.45, stance=.55); f, s.c["skin"], wool = s.c["belly"], s.c["belly"], s.c["skin"]; s.trunk(hump=.16, tuck=.0, chest=1.12, rump=1.06); s.neckline(1.3, 1.2, 1.2); s.limbs(1.2, low=dark(f, .3), claw=(.15, .13, .12)); s.use(f, FUR); grazer(s); s.ears(-.1 * s.hz, .25 * s.hy, .80 * s.hx, s.hy * .8, s.hx * .28, 1., .1, .4)
+    s = Quad("stonehorn_ram", d, hoof=True, et=.46, er=.215, nod=-.55, neck_y=.45, stance=.55); f, s.c["skin"], wool = s.c["belly"], s.c["belly"], s.c["skin"]; s.trunk(hump=.16, tuck=.0, chest=1.12, rump=1.06); s.neckline(1.3, 1.2, 1.2); s.limbs(1.2, low=dark(f, .3), claw=(.15, .13, .12)); s.use(f, FUR); grazer(s); s.ears(-.1 * s.hz, .25 * s.hy, .80 * s.hx, s.hy * .8, s.hx * .28, 1., .1, .4)
     s.use(wool, FUR, 0, 0); r = s.rng
     for k in range(46):                                                       # the fleece hangs in felted ropes, not in balls
         a, z = r.uniform(.05, 2.0), r.uniform(-.98, .86); w = np.sqrt(max(1 - z * z * .66, .1)); q = lambda b, g: V3(np.sin(b) * s.bx * g * w, s.y0 + np.cos(b) * s.by * .98 * w, z * s.bz - (b - a) * .05); e = r.uniform(.038, .058); s.add("body", L([tuple(q(a, 1.) * [1, 1, 1]) + (e, e, e), tuple(q(a + .35, 1.07)) + (e * 1.1,) * 3, tuple(q(a + .75, 1.06) - V3(0, .03, 0)) + (e * .6,) * 3]), .014)
