@@ -38,7 +38,7 @@ static func dress(b) -> void:
 	var hd: float = b.hd - b.T
 	var top: float = b.FLOOR_TOP + b.h1 - b.FLOOR_TOP - (0.62 if kind in ["tavern", "warden", "exchange"] else 0.42)
 	if b.spec.get("round", false):
-		for a: float in [225.0, 315.0]:      # between the shelves, on the curve of the wall
+		for a: float in [225.0, 315.0] if b.flights.is_empty() else [330.0]:      # between the shelves, on the curve of the wall
 			var d := Vector3(cos(deg_to_rad(a)), 0, sin(deg_to_rad(a)))
 			tm.push_at(d * (hw - 0.13) + Vector3(0, top, 0), rad_to_deg(atan2(-d.x, -d.z)))
 			hanging(tm, plan, n + int(a))

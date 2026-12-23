@@ -696,7 +696,7 @@ func _building_specs() -> Array:
 		"wall": "stone", "upper": "stone", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
 		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
-	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 5.0, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
+	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 6.4, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
 		"wall": "shingle_wood", "roof": "thatch", "trade_look": "miller"})
 	# --- east
 	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
@@ -708,7 +708,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Bathhouse", "stone_floor": true, "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
 		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true, "trade_look": "baths", "yard": 3.6, "roof_form": "terrace", "chimney": false, "flowers": false, "hood": false})
 	# --- north quarter
-	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 5.5, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
+	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 6.6, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
 		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue", "trade_look": "cartographer", "roof_form": "open"})
 	B.append({"name": "RelicVault", "floor_mat": "vault_floor", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
 		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
@@ -733,7 +733,7 @@ func _building_specs() -> Array:
 		B.append({"name": "Cottage%02d" % k, "title": "", "at": p, "w": r.randf_range(6.5, 9.0), "d": r.randf_range(6.0, 7.5),
 			"floors": floors, "kind": "home", "wall": walls[r.randi() % walls.size()], "upper": walls[r.randi() % 6],
 			"roof": roofs[r.randi() % roofs.size()], "turret": (0 if r.randf() < 0.75 else (1 if r.randf() < 0.5 else -1)),
-			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
+			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() >= 0.0})
 		(B[-1] as Dictionary).merge(FOLK[k], true)      # who lives there
 		k += 1
 	for s in B:
@@ -1514,7 +1514,7 @@ func _build_districts() -> void:
 			var mill: Node3D = b.node
 			var sails := Node3D.new()
 			sails.name = "Sails"
-			sails.position = Vector3(0, 9.6, 3.6)      # clear of the gallery
+			sails.position = Vector3(0, 9.6, 4.3)      # clear of the gallery
 			mill.add_child(sails)
 			var stm := TownMesh.new()
 			stm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))

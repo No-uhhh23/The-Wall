@@ -200,7 +200,9 @@ static func _draw_window(t: TownMesh, ww: float, wh: float, style: int) -> void:
 ## A closed flight of steps: thick treads worn hollow, strings, boards below,
 ## a turned newel and balusters. In a frame where it climbs along +X from the
 ## origin and is open to the room on the side `open` (+1 or -1 along Z).
-static func stairs(tm: TownMesh, run: float, rise: float, wide: float, floor_y: float, open: float) -> void:
+## floor_y: where the floor beside it is; below the origin when it starts from a
+## landing. hung: nothing under it but the boards nailed to its strings.
+static func stairs(tm: TownMesh, run: float, rise: float, wide: float, floor_y: float, open: float, hung := false) -> void:
 	var n := int(rise / 0.22)
 	var step := run / n
 	var lift := rise / n
@@ -212,23 +214,31 @@ static func stairs(tm: TownMesh, run: float, rise: float, wide: float, floor_y: 
 		J.beam(tm, Vector3(k * step + 0.012, y - lift * 0.5 - 0.024, -half), Vector3(k * step + 0.012, y - lift * 0.5 - 0.024, half), 0.02, lift, "wood_dark", 12 + k * 3, {"arris": 0.003, "parts": 1, "up": Vector3.UP})
 	for side: float in [open]:
 		var z := side * (half + 0.02)
-		J.beam(tm, Vector3(-0.12, floor_y + 0.02, z) + Vector3(0, 0.02, 0), Vector3(run, rise - 0.06, z), 0.05, 0.36, "wood_dark", 5, {"arris": 0.012, "parts": 8, "up": Vector3(-slope.y, slope.x, 0)})
+		J.beam(tm, Vector3(-0.12, maxf(floor_y, 0.0) + 0.02, z) + Vector3(0, 0.02, 0), Vector3(run, rise - 0.06, z), 0.05, 0.36, "wood_dark", 5, {"arris": 0.012, "parts": 8, "up": Vector3(-slope.y, slope.x, 0)})
 	# boards closing the space below
-	var x := 0.75
+	var x := 0.75 if floor_y > -0.1 else 0.1
 	var k := 0
+	if hung:
+		var lie := Basis(Vector3.BACK, atan2(rise, run))
+		for q in 6:
+			tm.push(Transform3D(lie, Vector3(run * 0.5, rise * 0.5 - 0.2, -half + (q + 0.5) * wide / 6.0)))
+			J.plank(tm, Vector3.ZERO, Vector3(Vector2(run, rise).length(), 0.024, wide / 6.0 - 0.003), "wood", 70 + q, {"arris": 0.006, "parts": 4})
+			tm.pop()
+		x = run
 	while x < run:
 		var top := x / run * rise - 0.1
 		J.plank(tm, Vector3(x, (floor_y + top) * 0.5, open * (half - 0.02)), Vector3(0.185, top - floor_y, 0.024), "wood", 70 + k * 2, {"arris": 0.006, "parts": 2})
 		x += 0.19
 		k += 1
-	J.plank(tm, Vector3(run + 0.02, (floor_y + rise) * 0.5 - 0.1, open * (half + 0.01)), Vector3(0.12, rise - floor_y - 0.2, 0.12), "wood_dark", 90)
-	load("res://scripts/outpost/town/room_pieces.gd").stair_vine(tm, run, rise, open * (half + 0.012), open)
+	if not hung:
+		J.plank(tm, Vector3(run + 0.02, (floor_y + rise) * 0.5 - 0.1, open * (half + 0.01)), Vector3(0.12, rise - floor_y - 0.2, 0.12), "wood_dark", 90)
+		load("res://scripts/outpost/town/room_pieces.gd").stair_vine(tm, run, rise, open * (half + 0.012), open)
 	# the back of the flight, where it stands free of the wall
-	for q in 7:
+	for q in 0 if hung else 7:
 		J.plank(tm, Vector3(run - 0.02, (floor_y + rise) * 0.5 - 0.08, -half + (q + 0.5) * wide / 7.0), Vector3(0.024, rise - floor_y - 0.16, wide / 7.0 - 0.004), "wood", 92 + q, {"arris": 0.006, "parts": 2})
 	# rail and balusters
 	var rail_z := open * (half + 0.02)
-	newel(tm, Vector3(-0.06, floor_y, rail_z), 1.2)
+	newel(tm, Vector3(-0.06, floor_y, rail_z), 1.2 + maxf(-floor_y, 0.0))
 	var a := Vector3(-0.06, lift * 0.6 + 0.94, rail_z)
 	var c := Vector3(run - 0.05, rise + 0.94, rail_z)
 	J.beam(tm, a, c, 0.062, 0.05, "wood", 8, {"arris": 0.016, "up": Vector3(-slope.y, slope.x, 0)})
