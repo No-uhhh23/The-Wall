@@ -368,9 +368,9 @@ func _path_greenery() -> void:
 			var x: float = t.lane_x(i, s)
 			var y: float = t.lane_y(i, s)
 			var z: float = t.cliff_z + t.lane_inner_d(i, s) + rng.randf_range(0.15, 0.7)
-			if t.lane_extra(i, s) > 0.8:
+			if (i > 0 and s < 12.0) or not t.crossing_at(i, s).is_empty() or not t.crossing_at(i, s - 0.8).is_empty() or not t.crossing_at(i, s + 0.8).is_empty():
 				continue
-			var sc := rng.randf_range(0.7, 1.5)
+			var sc := rng.randf_range(0.45, 0.95)
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(x, y, z)))
 			tuft_col.append(Color(0.45, 0.6, 0.28).lerp(Color(0.7, 0.72, 0.35), rng.randf()))
 			if rng.randf() < 0.3:
@@ -378,7 +378,7 @@ func _path_greenery() -> void:
 				flower_col.append(petals[rng.randi() % petals.size()])
 			# The odd tuft at the outer edge too, by the posts.
 			if rng.randf() < 0.25:
-				var zo: float = t.cliff_z + t.lane_inner_d(i, s) + t.lane_width + rng.randf_range(-0.2, 0.1)
+				var zo: float = t.cliff_z + t.lane_outer_d(i, s) - rng.randf_range(0.15, 0.4)
 				tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * 0.8), Vector3(x, y, zo)))
 				tuft_col.append(Color(0.5, 0.62, 0.3))
 	# Shelves on the cliff: grass and flower meadows in miniature.

@@ -8,7 +8,7 @@ extends RefCounted
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const ROPE := Color(0.66, 0.53, 0.35, 0.0)
-const PALE := Color(0.80, 0.68, 0.50)        # rotten boards: bleached, easy to tell
+const PALE := Color(0.88, 0.78, 0.60)        # rotten boards: bleached, easy to tell
 const DECK := 0.95            # half a rope bridge's width
 const WALK := 1.15            # half a plank walk's
 const STONE_GAP := 3.2
@@ -29,7 +29,7 @@ var _rubble: Array = [[], [], []]
 
 
 static func wood(r: RandomNumberGenerator, dark := 1.0) -> Color:
-	var k := r.randf_range(0.78, 1.08) * dark
+	var k := r.randf_range(0.66, 0.96) * dark
 	return Color(0.56 * k, 0.42 * k * r.randf_range(0.95, 1.03), 0.29 * k * r.randf_range(0.9, 1.08))
 
 
@@ -405,7 +405,7 @@ func _stone(top: Vector3, r: float, _leg: int) -> void:
 	for k in rings - 1:
 		for j in seg:
 			var j1 := (j + 1) % seg
-			for v: Array in [[k, j], [k, j1], [k + 1, j], [k, j1], [k + 1, j1], [k + 1, j]]:
+			for v: Array in [[k, j], [k + 1, j], [k, j1], [k, j1], [k + 1, j], [k + 1, j1]]:
 				st.set_color(Color(0.15 + 0.3 * float(v[0]) / rings, tint, 0))
 				st.add_vertex(rows[v[0]][v[1]])
 	# the top: a little uneven to look at, flat to stand on
@@ -414,7 +414,7 @@ func _stone(top: Vector3, r: float, _leg: int) -> void:
 	for j in seg:
 		var p: Vector3 = rows[0][j]
 		var q: Vector3 = rows[0][(j + 1) % seg]
-		for v: Vector3 in [mid, q, p]:
+		for v: Vector3 in [mid, p, q]:
 			st.set_color(Color(0.05, tint, 0))
 			st.add_vertex(v)
 		_rock.append_array([top, q, p])
@@ -440,7 +440,7 @@ func _log(i: int, c: Dictionary) -> void:
 	var length := a.distance_to(b)
 	var bag := TimberBag.new()
 	bag.rng.seed = rng.randi()
-	var bark := Color(0.40, 0.31, 0.23)
+	var bark := Color(0.44, 0.33, 0.24, 0.8)
 	var pts := PackedVector3Array()
 	var n := 12
 	for k in n + 1:

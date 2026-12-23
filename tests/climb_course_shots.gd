@@ -18,6 +18,8 @@ func _initialize() -> void:
 
 
 func _shot(name: String, from: Vector3, to: Vector3, fov := 70.0) -> void:
+	for k in 3:
+		await process_frame
 	cam.global_position = from
 	cam.look_at(to)
 	cam.fov = fov
@@ -60,10 +62,12 @@ func _run() -> void:
 	cam.current = true
 	for k in 20:
 		await process_frame
+	RenderingServer.force_draw(false)
 	for what: String in args.only.split(","):
 		if what == "far":
-			_shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
-			_shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
+			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50))
+			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
+			await _shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
 			continue
 		var bits := what.split(".")
 		var i := int(bits[0])
@@ -74,11 +78,11 @@ func _run() -> void:
 		var way := ((b - a) * Vector3(1, 0, 1)).normalized()
 		match bits[2] if bits.size() > 2 else "":
 			"side":
-				_shot(what, mid + Vector3(-way.x * 7.0, 3.5, 17.0), mid + Vector3(0, -1.0, 0))
+				await _shot(what, mid + Vector3(-way.x * 7.0, 3.5, 17.0), mid + Vector3(0, -1.0, 0))
 			"down":
-				_shot(what, mid - way * 3.0 + Vector3(0.0, 2.6, -0.4), mid + way * 3.5 + Vector3(0, -5.0, 2.0))
+				await _shot(what, mid - way * 3.0 + Vector3(0.0, 2.6, -0.4), mid + way * 3.5 + Vector3(0, -5.0, 2.0))
 			"back":
-				_shot(what, b + way * 4.0 + Vector3(0, 2.3, 0), a + Vector3(0, 0.5, 0))
+				await _shot(what, b + way * 4.0 + Vector3(0, 2.3, 0), a + Vector3(0, 0.5, 0))
 			_:
-				_shot(what, trail.road(i, maxf(c["s0"] - 4.5, 0.0)) + Vector3(0, 2.1, 0.3), mid + Vector3(0, 0.6, 0))
+				await _shot(what, trail.road(i, maxf(c["s0"] - 4.5, 0.0)) + Vector3(0, 2.1, 0.3), mid + Vector3(0, 0.6, 0))
 	OS.kill(OS.get_process_id())

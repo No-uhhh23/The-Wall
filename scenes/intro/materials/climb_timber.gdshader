@@ -1,6 +1,6 @@
 shader_type spatial;
 // The climb's rope bridges, walkways and railings, all in one mesh per piece.
-// COLOR.rgb = tint, COLOR.a = 1 wood (grain along UV.x), 0 rope (twisted
+// COLOR.rgb = tint, COLOR.a = 1 wood (grain along UV.x), 0.8 bark, 0 rope (twisted
 // strands round UV.x). UV2 = (how far this point may swing in metres, phase).
 render_mode cull_back, depth_draw_opaque;
 
@@ -34,7 +34,7 @@ void fragment() {
 		c *= 1.0 - split * 0.55;
 		// silvered by the weather in patches
 		float grey = smoothstep(0.42, 0.7, n);
-		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.12, 1.1, 1.05), grey * 0.6);
+		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.12, 1.1, 1.05), grey * smoothstep(0.7, 1.0, COLOR.a) * 0.5);
 		hgt = grain * 0.010 + fine * 0.004 - split * 0.012;
 	} else {
 		float strand = abs(sin((UV.x * 26.0 + UV.y * 14.0)));

@@ -17,6 +17,7 @@ extends Node3D
 
 const Carving := preload("res://scripts/polish/carving.gd")
 const K := preload("res://scripts/outpost/outpost_kit.gd")
+const ROAD_SHADER := preload("res://scenes/intro/materials/climb_road.gdshader")
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 
 @export var legs := 7
@@ -653,17 +654,20 @@ func _build_lanes() -> void:
 	var xe: float = last["x0"] + last["dir"] * (leg_length + 0.3)
 	rails.append([Vector3(xe, arrival.y, cliff_z + 0.3), Vector3(xe, arrival.y, cliff_z + 6), 1.4])
 
-	for pair in [[top, "dirt_path", Color(0.52, 0.42, 0.30)], [side, "rock", Color(0.58, 0.54, 0.48)]]:
-		var st: SurfaceTool = pair[0]
+	for pair: SurfaceTool in [top, side]:
+		var st: SurfaceTool = pair
 		var out: Array = []
 		await Pace.on_worker(func() -> void:
 			st.generate_normals()
 			out.append(st.commit()), "climb: lane mesh")
 		var mi := MeshInstance3D.new()
 		mi.mesh = out[0]
-		mi.material_override = _mat(pair[1], pair[2])
-		if pair[1] == "rock":
-			mi.material_override = ClimbScenery.rock_material(false)
+		mi.material_override = ClimbScenery.rock_material(false)
+		if st == top:
+			var road_mat := ShaderMaterial.new()
+			road_mat.shader = ROAD_SHADER
+			road_mat.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+			mi.material_override = road_mat
 		add_child(mi)
 
 	for r in rails:
