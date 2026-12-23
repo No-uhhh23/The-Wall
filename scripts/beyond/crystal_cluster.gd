@@ -116,17 +116,18 @@ static func grow(m: Masonry, xf: Transform3D, height: float, spread := -1.0) -> 
 		m.crystal(Transform3D(b * lie, at + b * Vector3(cos(a3) * d, sink + h * 0.12, sin(a3) * d)), h * 0.17, h, rng.randi_range(5, 7), true)
 
 
-static func _one(m: Masonry, basis: Basis, at: Vector3, radius: float, length: float) -> void:
+static func _one(m: Masonry, basis: Basis, at: Vector3, radius: float, length: float, snapped := false) -> void:
 	if length < GRAND:
 		m.crystal(Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7))
 	else:
-		_grand(m, Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7))
+		_grand(m, Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7), snapped)
 
 
 ## A crystal big enough to walk up to. Its faces are not planes: each is grown
 ## together from strips that stop at their own heights, so it is ribbed and
 ## stepped, and the tip ends in a chisel edge or a break instead of a point.
-static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, sides: int) -> void:
+## snapped: it lies on the ground, so its foot is a broken face and not open.
+static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, sides: int, snapped := false) -> void:
 	var rng := m.rng
 	m._id += 1.0
 	var id := Vector2(m._id, rng.randf())
@@ -189,6 +190,8 @@ static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, si
 		for i in cols.size() - 1:
 			for j in rows.size() - 1:
 				_face4(m, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1], id)
+			if snapped:
+				_face3(m, grid[i + 1][0], grid[i][0], [xf * (off + Vector3(0, radius * 0.3, 0)), Vector2(0.5, 0.1)], id)
 		# the face above the shoulder runs to whichever end of the ridge is nearer
 		var t: Vector3 = tips[0] if (p0 + p1).dot(ridge) > 0.0 else tips[1]
 		var top := cols.size() - 1
@@ -243,10 +246,10 @@ static func _mesh(m: Masonry) -> ArrayMesh:
 ## Adds one big crystal (with a few small ones at its foot) to a TownMesh,
 ## standing at `at` and pointing along `dir`. Material key "crystal_<palette>"
 ## (BeyondMats resolves it to material(palette)), or `key` if given.
-static func into_town_mesh(tm: TownMesh, at: Vector3, dir: Vector3, radius: float, length: float, palette: String, seed_value: int, key := "") -> void:
+static func into_town_mesh(tm: TownMesh, at: Vector3, dir: Vector3, radius: float, length: float, palette: String, seed_value: int, key := "", snapped := false) -> void:
 	var m := Masonry.new(seed_value)
 	var rng := m.rng
-	_one(m, _lean(rng, 0.0, 0.0), Vector3(0, -length * 0.1, 0), radius, length)
+	_one(m, _lean(rng, 0.0, 0.0), Vector3(0, -length * 0.1, 0), radius, length, snapped)
 	for k in rng.randi_range(2, 5):
 		var a := rng.randf() * TAU
 		var h := length * rng.randf_range(0.12, 0.35)

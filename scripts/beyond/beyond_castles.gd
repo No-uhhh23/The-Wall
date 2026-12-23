@@ -285,7 +285,8 @@ func _arch_wall(m: TownMesh, w: float, y: float, rise: float, top: float, z0: fl
 
 ## A raised moulding that follows an arch and runs down its sides to `foot`.
 ## free: it stands in the open, so it has a back as well.
-func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5, free := false) -> void:
+## back: how far its outer edge runs on behind z, to meet a wall that curves away.
+func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5, free := false, back := 0.0) -> void:
 	var inner := _arch_line(w, y, rise, n)
 	var outer := _arch_line(w + wide, y, rise + wide * 1.25, n)
 	inner.push_front(Vector2(-w, foot))
@@ -309,7 +310,8 @@ func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide:
 		for e: Array in [[a, b, 1.0], [d, c, -1.0]]:
 			var t: Vector2 = ((e[1] as Vector2) - (e[0] as Vector2)).normalized() * float(e[2])
 			var nn: Vector3 = Vector3(t.y, -t.x, 0)
-			m.quad(Vector3(e[0].x, e[0].y, z - proud), Vector3(e[1].x, e[1].y, z - proud), Vector3(e[1].x, e[1].y, z), Vector3(e[0].x, e[0].y, z), mat, [], [nn, nn, nn, nn])
+			var deep := z + (back if e[2] < 0.0 else 0.0)
+			m.quad(Vector3(e[0].x, e[0].y, z - proud), Vector3(e[1].x, e[1].y, z - proud), Vector3(e[1].x, e[1].y, deep), Vector3(e[0].x, e[0].y, deep), mat, [], [nn, nn, nn, nn])
 
 
 ## A tall window in a wall facing -Z at depth z: coloured glass, a stone frame,
@@ -328,7 +330,7 @@ func _lancet(c: Vector3, w: float, h: float, rich := false) -> void:
 		var b: Vector2 = l[(i + 1) % l.size()]
 		tm.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), pane, [], f)
 	fd.push_at(Vector3(c.x, 0, 0))
-	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4)
+	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4, false, 0.3)
 	fd.box(Vector3(0, c.y - 0.12, c.z - 0.2), Vector3(w + 0.7, 0.24, 0.42), trim, Vector3.ZERO, false)
 	if rich:
 		var bar := 0.07 + w * 0.02
@@ -998,13 +1000,15 @@ func _colonnades() -> void:
 				continue
 			var gone: bool = not th.lived and (k * 3 + (1 if sx > 0.0 else 4) + theme.length()) % 7 == 2 and k > 0 and k < n
 			if gone:      # snapped off: a stump, a wooden prop somebody set in its place, drums on the paving
-				_column(tm, Vector3(x, 0, z), 0.34, 1.05)
+				_column(tm, Vector3(x, 0, z), 0.34, 1.05, true)
 				fd.tube([Vector3(x + 0.5, 0, z + 0.2), Vector3(x + 0.38, 1.6, z + 0.14), Vector3(x + 0.2, 3.2, z)], [0.13, 0.12, 0.11], "timber_old", 7)
 				_broken(Vector3(x - 0.9, 0.3, z - 0.9), Vector3(1.3, 0.62, 0.64), trim, Vector3(4, 33, 8))
 				_broken(Vector3(x + 0.7, 0.28, z - 1.5), Vector3(0.9, 0.56, 0.6), trim, Vector3(-6, -50, 5))
 			else:
 				_column(tm, Vector3(x, 0, z), 0.34, 3.1)
 			_solid_round(Vector3(x, 0, z), 0.4, 0.0, 3.2)
+			# the wall between two arches
+			tm.box(Vector3(x, 4.05, z), Vector3(0.56, 1.9, 0.6), trim, Vector3.ZERO, false)
 			# pilaster and carved panel on the wall behind
 			tm.box(Vector3(x, 2.4, TERRACE_Z - 0.12), Vector3(0.6, 4.8, 0.3), trim, Vector3.ZERO, false)
 			if k == n or absf(x + sx * step) > 47.0:
@@ -1057,9 +1061,13 @@ func _panel(m: TownMesh, at: Vector3, kind := 0) -> void:
 	m.pop()
 
 
-func _column(m: TownMesh, p: Vector3, r: float, h: float) -> void:
+func _column(m: TownMesh, p: Vector3, r: float, h: float, snapped := false) -> void:
+	if snapped:      # no capital: the shaft ends in a rough break
+		m.lathe(p, [Vector2(r * 1.7, 0), Vector2(r * 1.7, r * 0.6), Vector2(r * 1.35, r * 0.9), Vector2(r * 1.4, r * 1.2), Vector2(r, r * 1.5), Vector2(r * 0.96, h - 0.1),
+			Vector2(r * 0.8, h), Vector2(r * 0.42, h - 0.07), Vector2(0, h + 0.05)], 12, trim)
+		return
 	m.lathe(p, [Vector2(r * 1.7, 0), Vector2(r * 1.7, r * 0.6), Vector2(r * 1.35, r * 0.9), Vector2(r * 1.4, r * 1.2), Vector2(r, r * 1.5), Vector2(r * 0.88, h - r * 1.9),
-		Vector2(r * 1.05, h - r * 1.7), Vector2(r * 0.95, h - r * 1.4), Vector2(r * 1.65, h - r * 0.4), Vector2(r * 1.65, h)], 12, trim)
+		Vector2(r * 1.05, h - r * 1.7), Vector2(r * 0.95, h - r * 1.4), Vector2(r * 1.65, h - r * 0.4), Vector2(r * 1.65, h), Vector2(0, h)], 12, trim)
 
 
 # --- The keep ----------------------------------------------------------------------
@@ -1356,7 +1364,7 @@ func _roof_stair() -> void:
 	_push(Vector3(x1, 0, 23.0), _facing(Vector2(1, 0)))
 	for k in 3:
 		fd.push_at(Vector3(-2.0 + k * 5.6, 0, 0))
-		_arch_trim(fd, 1.5, U + 1.2 + k * 3.0, 2.2, U, 0.35, 0.0, 0.16, trim, 5)
+		_arch_trim(fd, 1.5, U + 1.2 + k * 3.0, 2.2, U, 0.35, 0.0, 0.16, trim, 5, false, 0.3)
 		fd.pop()
 	_pop()
 	# back rail of the landing
@@ -1387,7 +1395,7 @@ func _belvedere() -> void:
 		var a := way_in + TAU * (k + 0.5) / 10
 		var q := p + Vector3(cos(a), 0, sin(a)) * (r + 0.4) + Vector3(0, y, 0)
 		if ruined and k in [1, 2, 7]:
-			_column(tm, q, 0.36, rng.randf_range(1.6, 3.0))
+			_column(tm, q, 0.36, rng.randf_range(1.6, 3.0), true)
 		else:
 			_column(tm, q, 0.36, 5.2)
 		_solid_round(q, 0.42, 0.0, 5.2)

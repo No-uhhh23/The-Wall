@@ -80,8 +80,8 @@ static func _flat2(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
 
 
-func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
-	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
+func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String, snapped := false) -> void:
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0), "", snapped)
 	if radius > 0.8:
 		var c := CylinderShape3D.new()
 		c.radius = radius * 0.9
@@ -133,7 +133,7 @@ func _elder_tree() -> void:
 		var far := rng.randf_range(14.0, 22.0)
 		var end := d * far
 		end.y = _ground(end.x, end.z) - 1.0
-		var mid := d * far * 0.5 + Vector3(0, rng.randf_range(2.5, 4.5), 0)
+		var mid := d * maxf(far * 0.5, r * 1.1 + 2.0) + Vector3(0, rng.randf_range(2.5, 4.5), 0)   # always further out than the shoulder
 		tm.tube([d * r * 0.6 + Vector3(0, 6.0, 0), d * r * 1.1 + Vector3(0, 3.5, 0), mid, end], [2.2, 1.8, 1.1, 0.5], "bark", 8)
 	# The trunk is many trunks grown into one: sinews that climb out of the roots,
 	# wind a quarter round and sink into the wood again, burls where a limb was lost.
@@ -251,7 +251,7 @@ func _drowned_temple() -> void:
 	var base := g - 1.2
 	# A black-green mere round the temple: the marsh has taken the lower tiers.
 	tm.cyl(Vector3(0, g + 0.3, 0), 38.0, 0.05, "water", 32)
-	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
+	tm.lathe(Vector3(0, g - 1.5, 0), [Vector2(38.5, 0), Vector2(38.5, 1.9), Vector2(37.9, 1.9), Vector2(37.9, 0)], 32, "stone_mire")
 	# where the land falls away, a bank of silt and roots holds the water in
 	var bank := []
 	for k in 30:
@@ -456,7 +456,7 @@ func _geode() -> void:
 	for q: Array in [[Vector3(-14.0, 0, 6.5), 1.5, 10.0], [Vector3(-3.6, 0, 9.8), 1.35, 7.0], [Vector3(4.6, 0, 12.6), 1.1, 6.5]]:
 		var at: Vector3 = q[0]
 		at.y = _ground(at.x, at.z) + float(q[1]) * 0.55
-		_crystal(at, Vector3(1.0, rng.randf_range(-0.04, 0.10), 0.32), q[1], q[2], "prism_teal")
+		_crystal(at, Vector3(1.0, rng.randf_range(-0.04, 0.10), 0.32), q[1], q[2], "prism_teal", true)
 	_lights.append([Vector3(0, 6.0, 0), Color(0.84, 0.76, 0.92), 22.0])
 	_lights.append([Vector3(0, 20.0, 0), Color(0.72, 0.86, 0.86), 22.0])
 
