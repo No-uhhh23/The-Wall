@@ -46,7 +46,7 @@ const PERSONS := {
 	# on the wall and in the square
 	"odric": ["folk_greatcoat", Color("45503a"), "odric"], "hask": ["folk_greatcoat", Color("333f4c"), "hask"],
 	"dorran": ["folk_greatcoat", Color("48565c"), "dorran"], "aurel": ["folk_greatcoat", Color("37332f"), "aurel"],
-	"corin": ["folk_greatcoat", Color("6a6d68"), "corin"], "seraphine": ["folk_greatcoat", Color("5a2c33"), "seraphine"],
+	"seraphine": ["folk_greatcoat", Color("5a2c33"), "seraphine"],
 	"ardan": ["folk_brigandine", Color("5c2c26"), "ardan"], "grenn": ["folk_brigandine", Color("63442f"), "grenn"],
 	"isolde": ["folk_brigandine", Color("3a3836"), "isolde"],
 	"kes": ["folk_jacket", Color("4c5544"), "kes"], "tam": ["folk_jacket", Color("80683a"), "tam"], "edda": ["folk_jacket", Color("45483a"), "edda"],
