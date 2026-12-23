@@ -20,15 +20,19 @@ const PROLOGUE := [
 ]
 const PROLOGUE_TITLE := "The Last Stretch"
 
-# --- The climb: thoughts as you pass each leg of the trail.
+# --- The climb: thoughts as you set foot on each leg of the trail.
 const CLIMB := [
-	[["", "Almost there. Keep to the wall side and don't stop."]],
+	[["", "So this is the road. Rope, rotten planks, and somebody's good intentions."]],
 	[["", "The wind up here wants you off the mountain."], ["", "Don't look down. ...Fine. Look down."]],
 	[["", "A cairn, and a blade left on it. Someone didn't make the last stretch."]],
+	[["", "The pale boards are the rotten ones. Don't stand on them. Run."]],
 	[["", "Woodsmoke. Voices. Lamplight above."]],
+	[["", "One long bridge left. Whoever hung it had more rope than sense."]],
 	[["", "And above all of it, something so tall it blots out half the sky."]],
 ]
 const CLIMB_HINT := "WASD to walk   Shift to run   Mouse to look"
+const CLIMB_HINT_JUMP := "Space to jump   A run carries you further"
+const SLIPPED := ["Careful. Again.", "Got hold of a rope. Barely.", "That was too close.", "Breathe. Once more."]
 
 # --- Arrival.
 const GREETING := [
