@@ -36,6 +36,7 @@ const CUTS := {
 const PER_CUT := 3
 
 static var _spheres := {}   # subdivisions -> [directions, triangle indices]
+static var _spheres_lock := Mutex.new()      # stones are cut on workers too
 static var _mats := {}
 
 
@@ -234,8 +235,15 @@ static func _stone(m: Shell, rng: RandomNumberGenerator, detail: int, cut: Cut, 
 
 ## A sphere of near-equal triangles: [directions, indices] (320 at detail 2).
 static func _sphere(detail: int) -> Array:
-	if _spheres.has(detail):
-		return _spheres[detail]
+	_spheres_lock.lock()
+	if not _spheres.has(detail):
+		_spheres[detail] = _split_sphere(detail)
+	var out: Array = _spheres[detail]
+	_spheres_lock.unlock()
+	return out
+
+
+static func _split_sphere(detail: int) -> Array:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var v := PackedVector3Array()
 	for p: Vector3 in [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
@@ -261,8 +269,7 @@ static func _sphere(detail: int) -> Array:
 				e.append(mids[key])
 			next.append_array(PackedInt32Array([c[0], e[0], e[2], e[0], c[1], e[1], e[2], e[1], c[2], e[0], e[1], e[2]]))
 		idx = next
-	_spheres[detail] = [v, idx]
-	return _spheres[detail]
+	return [v, idx]
 
 
 # --- Basalt --------------------------------------------------------------------
