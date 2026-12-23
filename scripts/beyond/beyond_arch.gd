@@ -262,12 +262,18 @@ func _commit_crag(mat: Material) -> void:
 		return
 	var body := StaticBody3D.new()
 	body.name = "CragBody"
-	var cs := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	cs.shape = shape
-	body.add_child(cs)
 	add_child(body)
+	# Added whole, the engine builds all 27,000 triangles in one go (33 ms).
+	var each := 3000 * 3
+	for from in range(0, faces.size(), each):
+		var cs := CollisionShape3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces.slice(from, from + each))
+		cs.shape = shape
+		body.add_child(cs)
+		await Pace.rest("way back: crag shape")
+		if not is_inside_tree():
+			return
 
 
 ## Smooth normals, colours and collision faces of the crag: [normals, colours, faces].

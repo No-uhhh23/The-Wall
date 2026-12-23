@@ -72,14 +72,18 @@ static func _add(root: Node3D, mesh: Mesh, mat: Material, name_: String) -> Mesh
 ## `top` high, and the passage to the mouth. Seen from within only.
 static func cave(root: Node3D, C: Vector3, R: float, top: float, hw: float, mouth_z: float, seed_value: int, theme: String, land: Callable) -> void:
 	var data := []
-	var Pace := preload("res://scripts/ui/loading/load_pace.gd")
-	await Pace.on_worker(func() -> void: data.append(_cave_skin(C, R, top, hw, mouth_z, seed_value)), "secret: cave skin")
+	await Pace.on_worker(func() -> void: data.append(_cave_skin(C, R, top, hw, mouth_z, seed_value).commit(null)), "secret: cave skin")
 	if data.is_empty() or not is_instance_valid(root):
 		return
-	var skin: BeyondRocks.Shell = data[0]
-	_add(root, skin.commit(null), material("wall", theme), "CaveRock")
+	_add(root, data[0], material("wall", theme), "CaveRock")
+	await Pace.rest("secret: cave rock")
+	if not is_instance_valid(root):
+		return
 	var ground := _cave_floor(C, R, hw, mouth_z, seed_value, land)
-	_add(root, ground.commit(null), material("floor", theme), "CaveFloor")
+	await Pace.on_worker(func() -> void: data.append(ground.commit(null)), "secret: cave floor")
+	if not is_instance_valid(root):
+		return
+	_add(root, data[1], material("floor", theme), "CaveFloor")
 
 
 static func _cave_skin(C: Vector3, R: float, top: float, hw: float, mouth_z: float, seed_value: int) -> BeyondRocks.Shell:
@@ -239,8 +243,11 @@ static func earth(root: Node3D, c: Vector3, r: float, h: float, land: Callable, 
 	_add(root, m.commit(null), material("floor", "dug"), "Earth")
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 ## Flat stones let into the ground from a to b, two abreast and out of step,
-## some gone. `ground` gives the height at (x, z).
+## some gone. `ground` gives the height at (x, z). Await it: it is sliced.
 static func flags(tm: TownMesh, a: Vector3, b: Vector3, wide: float, key: String, rng: RandomNumberGenerator, ground: Callable) -> void:
 	var along := (b - a) * Vector3(1, 0, 1)
 	var length := along.length()
@@ -248,6 +255,7 @@ static func flags(tm: TownMesh, a: Vector3, b: Vector3, wide: float, key: String
 	var side := Vector3(-d.z, 0, d.x)
 	var t := 0.3
 	while t < length:
+		await Pace.rest("secret: flags")
 		var step := rng.randf_range(0.62, 0.92)
 		var cut := rng.randf_range(-0.22, 0.22) * wide
 		for s: float in [-1.0, 1.0]:
@@ -436,16 +444,18 @@ static func sign_at(tm: TownMesh, c: Vector3, r: float, which: int, mat: String)
 
 
 ## A tall round-headed tablet at `foot` (looking along +Z): the region's sign
-## in its head, a cut border, lines of old writing, two of them still alight.
+## in its head, a cut border, lines of old writing, two of them still alight. Await it.
 static func tablet(tm: TownMesh, foot: Vector3, w: float, h: float, which: int, key: String, glow: String, seed_value: int) -> void:
 	tm.push(Transform3D(Basis(), foot))
 	var front := RuinStones.slab(tm, h, w, 0.5, 1, seed_value, key)
+	await Pace.rest("secret: tablet")
 	var r := J.dice(seed_value)
 	RuinStones.cut(tm, front, RuinStones.sign_of(which, Vector2(0, h * 0.72), w * 0.4), w * 0.022, glow)
 	var x := w * 0.41
 	RuinStones.cut(tm, front, [[Vector2(-x, h * 0.1), Vector2(-x, h * 0.3), Vector2(-x, h * 0.5), Vector2(-x, h * 0.78)], [Vector2(x, h * 0.1), Vector2(x, h * 0.3), Vector2(x, h * 0.5), Vector2(x, h * 0.78)],
 		[Vector2(-x, h * 0.52), Vector2(-x * 0.3, h * 0.525), Vector2(x * 0.4, h * 0.52), Vector2(x, h * 0.525)]], 0.035)
 	for k in 6:
+		await Pace.rest("secret: tablet")
 		RuinStones.cut(tm, front, RuinStones.writing(r, -x * 0.9, x * (0.9 if k < 5 else 0.2), h * (0.47 - k * 0.062), h * 0.042), 0.02, glow if k in [1, 4] else RuinStones.CUT)
 	tm.pop()
 
