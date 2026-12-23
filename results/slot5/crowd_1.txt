@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CROWD 5 people within 30 m of (0.0, -20.0), on any side
+CROWD 36 people, 12 standing still; in the picture 0 nearer than 12 m, 1 than 25, 2 than 50, 14 farther
+CROWD everything they do  2.47 ms a frame
+CROWD   adventurer.gd              tick  x36    0.72 ms
+CROWD   character_look.gd          frame x23    0.27 ms
+CROWD   pose_driver.gd             frame x23    0.27 ms
+CROWD   character_look.gd          tick  x36    0.23 ms
+CROWD   vrm_body.gd                frame x30    0.19 ms
+CROWD   combatant.gd               tick  x36    0.13 ms
+CROWD   npc_brain.gd               tick  x24    0.12 ms
+CROWD   guide_brain.gd             tick  x12    0.10 ms
+CROWD   npc_combat_brain.gd        tick  x36    0.10 ms
+CROWD   equipment.gd               frame x19    0.07 ms
+CROWD   people_skeleton.gd         frame x23    0.06 ms
+CROWD   cloth_driver.gd            frame x23    0.06 ms
+CROWD   combatant.gd               frame x23   -0.04 ms

@@ -1,0 +1,408 @@
+main 8d2fc8be
+#### 1 Vulkan first start, empty user folder (stop hunt --quick) (0 min) 03:50:38
+== exit 124
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         90 s, 7457 frames, median 1.0 ms, 99% 84.7, worst 14578; over 100 ms: 54, over 500 ms: 6; gpu 1.3 ms; pipelines canvas 11 mesh 0 surface 594 DRAW 80 special 250 ; video 3245 MB
+SUM  town              27 s, 1561 frames, median 14.9 ms, 99% 61.0, worst 381; over 100 ms: 4, over 500 ms: 0; gpu 9.0 ms; pipelines canvas 1 mesh 0 surface 43 DRAW 0 special 149 ; video 3096 MB
+SUM  save               1 s, 156 frames, median 9.8 ms, 99% 17.7, worst 30; over 100 ms: 0, over 500 ms: 0; gpu 8.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3096 MB
+SUM  menus             20 s, 1825 frames, median 11.0 ms, 99% 14.7, worst 19; over 100 ms: 0, over 500 ms: 0; gpu 10.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 3096 MB
+SUM  load beyond       43 s, 3622 frames, median 3.9 ms, 99% 55.8, worst 1279; over 100 ms: 19, over 500 ms: 1; gpu 1.3 ms; pipelines canvas 3 mesh 0 surface 303 DRAW 0 special 75 ; video 2638 MB
+SUM  ride 1             8 s, 363 frames, median 20.1 ms, 99% 55.9, worst 239; over 100 ms: 1, over 500 ms: 0; gpu 8.9 ms; pipelines canvas 0 mesh 0 surface 28 DRAW 0 special 40 ; video 2689 MB
+SUM  ride 2             8 s, 369 frames, median 19.6 ms, 99% 55.3, worst 102; over 100 ms: 1, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 6 DRAW 0 special 23 ; video 2755 MB
+SUM  ride 3             8 s, 374 frames, median 20.9 ms, 99% 42.6, worst 47; over 100 ms: 0, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 2 ; video 2839 MB
+SUM  ride 4             8 s, 325 frames, median 23.2 ms, 99% 41.8, worst 50; over 100 ms: 0, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 5 ; video 2912 MB
+SUM  ride 5             8 s, 318 frames, median 24.6 ms, 99% 49.2, worst 99; over 100 ms: 0, over 500 ms: 0; gpu 9.2 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 4 ; video 2900 MB
+SUM  ride 6             8 s, 572 frames, median 13.0 ms, 99% 30.0, worst 102; over 100 ms: 1, over 500 ms: 0; gpu 7.5 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 2 ; video 2902 MB
+SUM  monsters          41 s, 2786 frames, median 14.2 ms, 99% 30.3, worst 118; over 100 ms: 1, over 500 ms: 0; gpu 8.2 ms; pipelines canvas 0 mesh 0 surface 27 DRAW 1 special 8 ; video 2956 MB
+SUM  weapons           12 s, 773 frames, median 14.9 ms, 99% 20.5, worst 44; over 100 ms: 0, over 500 ms: 0; gpu 8.4 ms; pipelines canvas 2 mesh 0 surface 0 DRAW 0 special 1 ; video 2962 MB
+SUM  spells             1 s, 60 frames, median 13.7 ms, 99% 73.3, worst 73; over 100 ms: 0, over 500 ms: 0; gpu 4.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2157 MB
+SUM  save beyond        2 s, 70 frames, median 19.1 ms, 99% 69.8, worst 70; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2214 MB
+SUM  menus beyond      20 s, 1479 frames, median 16.7 ms, 99% 52.9, worst 285; over 100 ms: 9, over 500 ms: 0; gpu 7.0 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 17 ; video 3349 MB
+SUM  load home          9 s, 339 frames, median 23.3 ms, 99% 123.0, worst 184; over 100 ms: 9, over 500 ms: 0; gpu 3.3 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 3387 MB
+SUM  town again        20 s, 2072 frames, median 9.7 ms, 99% 14.2, worst 30; over 100 ms: 0, over 500 ms: 0; gpu 7.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3349 MB
+SUM  load beyond 2     29 s, 1612 frames, median 19.5 ms, 99% 61.3, worst 185; over 100 ms: 3, over 500 ms: 0; gpu 2.0 ms; pipelines canvas 2 mesh 0 surface 21 DRAW 0 special 4 ; video 2751 MB
+SUM  ride 2 1           8 s, 410 frames, median 18.4 ms, 99% 40.4, worst 56; over 100 ms: 0, over 500 ms: 0; gpu 7.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 2797 MB
+SUM  ride 2 2           8 s, 344 frames, median 22.2 ms, 99% 43.8, worst 54; over 100 ms: 0, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 3 ; video 2880 MB
+STOP  14578 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 14562;  | pipelines surface 455 special 83  | render-cpu 2 gpu 3 | video 2521 MB, memory 1016 MB | new InventoryTab, @HBoxContainer@12301, @VBoxContainer@12340, @VBoxContainer@12304, @Label@12302, @Control@12303 +176
+STOP   3103 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 3067;  | pipelines DRAW 80 special 86  | render-cpu 135 gpu 66 | video 2719 MB, memory 1072 MB | new QuestsTab, @HBoxContainer@12831, @VBoxContainer@12832, @HBoxContainer@12838, @VBoxContainer@12835, @Label@12833 +214
+STOP   1279 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 1262;  | pipelines surface 277 special 59  | render-cpu 16 gpu 2 | video 2626 MB, memory 1201 MB | new @StaticBody3D@22087, @CollisionShape3D@22086, @MeshInstance3D@22088, briar_hound_4634588497478, Rig, root +60
+STOP   1223 ms  load town (curtain)  - | (rest) 1223;  | pipelines canvas 7  | render-cpu 14 gpu 0 | video 559 MB, memory 471 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@272, @Control@273 +46
+STOP    634 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 483; menu page, first fill: inventory 118; weapon model dagger 33;  | pipelines surface 9 special 16  | render-cpu 14639 gpu 97 | video 2525 MB, memory 1052 MB | new @Control@12443, @Control@12442, @Control@12445, @Control@12444, @Control@12447, @Control@12446 +125
+STOP    631 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 551;  | pipelines canvas 1  | render-cpu 5 gpu 0 | video 799 MB, memory 459 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    502 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 425; carving: line 77;  | pipelines surface 6 special 2  | render-cpu 321 gpu 90 | video 2540 MB, memory 1059 MB | new StoryOutpost, EssentialsHud, @Control@12563, @Control@12564, Minimap, @ColorRect@12565 +292
+STOP    484 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 481;  | pipelines surface 124 special 63  | render-cpu 136 gpu 66 | video 3243 MB, memory 1080 MB | new @Control@12944, @Label@12945, Land3
+STOP    482 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 433;  | pipelines surface 11  | render-cpu 286 gpu 73 | video 2627 MB, memory 1206 MB | new @MeshInstance3D@22133, @StaticBody3D@22135, @CollisionShape3D@22134, Candlewake, Shade_10_10_far, @Node3D@22136 +2
+STOP    442 ms  load beyond (curtain)  (0.0, 2.0, 0.0) | (rest) 412;  | pipelines none | render-cpu 373 gpu 2 | video 2467 MB, memory 1173 MB | new 
+STOP    381 ms  town  (-1.0, 2.0, 34.0) | (rest) 332; stables 48;  | pipelines surface 11  | render-cpu 4 gpu 8 | video 3129 MB, memory 1119 MB | new StoneBody, @CollisionShape3D@14830, Chart, @Node3D@14831, StablePony, root +58
+STOP    365 ms  load town (curtain)  (0.0, 3.0, 24.0) | cliff wall: gate 361;  | pipelines none | render-cpu 1 gpu 2 | video 1676 MB, memory 685 MB | new @Node3D@5404, Board, Carving, @MeshInstance3D@5405, @MeshInstance3D@5406, @MeshInstance3D@5407 +22
+#### 2 faces at 18.5 h, Vulkan and D3D12 (10 min) 04:00:39
+== faces vulkan (exit 0), 4 pictures
+== faces d3d12 (exit 0), 4 pictures
+#### 3 renamed exe (13 min) 04:03:42
+main b6e7ec17, exe TheWall_v2_1798023833.exe
+== 6_d3d12_renamed (exit 124)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         70 s, 2389 frames, median 8.5 ms, 99% 42.1, worst 42283; over 100 ms: 9, over 500 ms: 3; gpu 1.6 ms; pipelines canvas 11 mesh 56 surface 408 DRAW 0 special 98 ; video 3884 MB
+SUM  town              42 s, 892 frames, median 26.8 ms, 99% 122.7, worst 8039; over 100 ms: 12, over 500 ms: 4; gpu 11.0 ms; pipelines canvas 1 mesh 0 surface 186 DRAW 99 special 367 ; video 4529 MB
+SUM  save               1 s, 64 frames, median 22.8 ms, 99% 40.8, worst 41; over 100 ms: 0, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 4527 MB
+SUM  menus             20 s, 1023 frames, median 18.4 ms, 99% 28.1, worst 686; over 100 ms: 2, over 500 ms: 1; gpu 8.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4527 MB
+SUM  load beyond       60 s, 1102 frames, median 20.6 ms, 99% 93.5, worst 29674; over 100 ms: 10, over 500 ms: 3; gpu 2.3 ms; pipelines canvas 1 mesh 0 surface 290 DRAW 0 special 67 ; video 3978 MB
+SUM  ride 1             8 s, 285 frames, median 25.6 ms, 99% 75.4, worst 224; over 100 ms: 2, over 500 ms: 0; gpu 10.5 ms; pipelines canvas 0 mesh 0 surface 32 DRAW 0 special 37 ; video 4085 MB
+SUM  ride 2             9 s, 343 frames, median 21.0 ms, 99% 68.6, worst 452; over 100 ms: 2, over 500 ms: 0; gpu 9.4 ms; pipelines canvas 0 mesh 0 surface 9 DRAW 0 special 25 ; video 4174 MB
+SUM  ride 3             8 s, 384 frames, median 18.9 ms, 99% 43.8, worst 185; over 100 ms: 1, over 500 ms: 0; gpu 9.3 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 4 ; video 4354 MB
+SUM  ride 4             8 s, 366 frames, median 21.1 ms, 99% 40.5, worst 44; over 100 ms: 0, over 500 ms: 0; gpu 8.8 ms; pipelines canvas 0 mesh 0 surface 11 DRAW 0 special 12 ; video 4562 MB
+SUM  ride 5             8 s, 311 frames, median 23.1 ms, 99% 39.4, worst 195; over 100 ms: 1, over 500 ms: 0; gpu 9.1 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 5 ; video 4784 MB
+SUM  ride 6             8 s, 370 frames, median 18.1 ms, 99% 50.9, worst 66; over 100 ms: 0, over 500 ms: 0; gpu 9.0 ms; pipelines canvas 0 mesh 0 surface 20 DRAW 0 special 3 ; video 4952 MB
+SUM  monsters          41 s, 2438 frames, median 16.4 ms, 99% 29.8, worst 43; over 100 ms: 0, over 500 ms: 0; gpu 8.9 ms; pipelines canvas 2 mesh 0 surface 24 DRAW 0 special 8 ; video 5146 MB
+SUM  weapons           11 s, 617 frames, median 16.9 ms, 99% 28.7, worst 69; over 100 ms: 0, over 500 ms: 0; gpu 8.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 4008 MB
+SUM  save beyond        2 s, 58 frames, median 24.5 ms, 99% 51.6, worst 52; over 100 ms: 0, over 500 ms: 0; gpu 0.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3098 MB
+SUM  menus beyond      21 s, 528 frames, median 45.1 ms, 99% 168.1, worst 400; over 100 ms: 10, over 500 ms: 0; gpu 28.7 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 15 ; video 4970 MB
+SUM  load home          8 s, 406 frames, median 16.7 ms, 99% 108.5, worst 159; over 100 ms: 6, over 500 ms: 0; gpu 4.9 ms; pipelines canvas 1 mesh 0 surface 23 DRAW 0 special 0 ; video 5005 MB
+SUM  town again        20 s, 1448 frames, median 13.7 ms, 99% 17.1, worst 37; over 100 ms: 0, over 500 ms: 0; gpu 13.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4968 MB
+SUM  load beyond 2     25 s, 987 frames, median 21.6 ms, 99% 73.7, worst 190; over 100 ms: 2, over 500 ms: 0; gpu 3.2 ms; pipelines canvas 2 mesh 0 surface 21 DRAW 0 special 4 ; video 4340 MB
+SUM  ride 2 1           8 s, 431 frames, median 17.7 ms, 99% 28.5, worst 38; over 100 ms: 0, over 500 ms: 0; gpu 7.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 4417 MB
+SUM  ride 2 2           8 s, 386 frames, median 18.8 ms, 99% 44.4, worst 61; over 100 ms: 0, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 3 ; video 4588 MB
+STOP  42283 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 42283;  | pipelines surface 393 special 81  | render-cpu 1 gpu 2 | video 3842 MB, memory 906 MB | new 
+STOP  29674 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 29657;  | pipelines surface 271 special 52  | render-cpu 1 gpu 2 | video 3970 MB, memory 1154 MB | new Knoll, @StaticBody3D@16532, @CollisionShape3D@16531, @MeshInstance3D@16533, Milestone_22, briar_hound_3225788897877 +63
+STOP   8039 ms  town  (-28.0, 4.0, -24.0) | (rest) 7986;  | pipelines surface 26 special 2  | render-cpu 10 gpu 13 | video 4561 MB, memory 1037 MB | new Merchant_apothecary, CollisionShape3D, Body, Visor, NameLabel, PoseDriver +39
+STOP   2815 ms  town  (2.0, 3.0, 38.0) | (rest) 2815;  | pipelines special 83  | render-cpu 9 gpu 11 | video 3984 MB, memory 987 MB | new 
+STOP   2673 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 2599;  | pipelines surface 6 special 2  | render-cpu 8 gpu 85 | video 3860 MB, memory 926 MB | new StoryOutpost, EssentialsHud, @Control@6757, @Control@6758, Minimap, @ColorRect@6759 +291
+STOP   2278 ms  town  (1.0, 2.0, 37.0) | (rest) 2278;  | pipelines surface 131 special 93  | render-cpu 2738 gpu 128 | video 4525 MB, memory 993 MB | new Weapon_main_hand, Part_steel, Part_steel_hilt, Part_bronze, Part_leather_dark, Part_leather +91
+STOP   2267 ms  town  (-29.0, 3.0, -25.0) | (rest) 2267;  | pipelines DRAW 99 special 105  | render-cpu 3292 gpu 139 | video 4749 MB, memory 1026 MB | new @SubViewport@9420, @Camera3D@6761
+STOP   2080 ms  load beyond  (-343.0, 17.0, -157.0) | gate: creeper 2038;  | pipelines none | render-cpu 6 gpu 10 | video 3978 MB, memory 1169 MB | new @MeshInstance3D@16611, @MeshInstance3D@16612, @MeshInstance3D@16613, @MeshInstance3D@16614, @MeshInstance3D@16615, @StaticBody3D@16617 +6
+STOP   1693 ms  death  (-306.0, 21.0, -208.0) | (rest) 1693;  | pipelines none | render-cpu 17 gpu 22 | video 5074 MB, memory 1381 MB | new @MeshInstance3D@55668, @StaticBody3D@55670, @CollisionShape3D@55669
+STOP   1111 ms  load town (curtain)  - | (rest) 1111;  | pipelines canvas 8  | render-cpu 2 gpu 0 | video 631 MB, memory 473 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@265, @Control@266 +53
+STOP    686 ms  menus  (-96.0, 11.0, -159.0) | (rest) 686;  | pipelines none | render-cpu 8 gpu 9 | video 4527 MB, memory 1024 MB | new 
+STOP    556 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 524;  | pipelines special 1  | render-cpu 23 gpu 11 | video 3975 MB, memory 1168 MB | new @MeshInstance3D@16592, @MeshInstance3D@16593, @MeshInstance3D@16594, @StaticBody3D@16596, @CollisionShape3D@16595, 10_10_far +199
+== 7_vulkan_renamed (exit 0)
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         18 s, 5246 frames, median 1.4 ms, 99% 25.9, worst 3133; over 100 ms: 14, over 500 ms: 2; gpu 0.6 ms; pipelines canvas 9 mesh 56 surface 528 DRAW 80 special 250 ; video 3074 MB
+SUM  town              27 s, 1680 frames, median 14.9 ms, 99% 39.5, worst 149; over 100 ms: 1, over 500 ms: 0; gpu 9.2 ms; pipelines canvas 1 mesh 0 surface 40 DRAW 0 special 150 ; video 3099 MB
+SUM  save               2 s, 153 frames, median 10.1 ms, 99% 18.8, worst 20; over 100 ms: 0, over 500 ms: 0; gpu 9.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3100 MB
+SUM  menus             20 s, 1879 frames, median 11.0 ms, 99% 14.4, worst 25; over 100 ms: 0, over 500 ms: 0; gpu 9.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3100 MB
+SUM  load beyond       31 s, 1089 frames, median 22.3 ms, 99% 100.3, worst 822; over 100 ms: 11, over 500 ms: 1; gpu 2.4 ms; pipelines canvas 3 mesh 0 surface 300 DRAW 0 special 72 ; video 2593 MB
+SUM  ride 1             8 s, 428 frames, median 17.7 ms, 99% 33.3, worst 59; over 100 ms: 0, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 25 DRAW 0 special 41 ; video 2631 MB
+SUM  ride 2             8 s, 400 frames, median 18.6 ms, 99% 44.5, worst 53; over 100 ms: 0, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 6 DRAW 0 special 24 ; video 2706 MB
+SUM  ride 3             8 s, 394 frames, median 19.9 ms, 99% 38.0, worst 42; over 100 ms: 0, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 17 DRAW 0 special 3 ; video 2793 MB
+SUM  ride 4             8 s, 326 frames, median 22.8 ms, 99% 42.5, worst 46; over 100 ms: 0, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 6 DRAW 0 special 5 ; video 2866 MB
+SUM  ride 5             8 s, 365 frames, median 20.5 ms, 99% 50.4, worst 63; over 100 ms: 0, over 500 ms: 0; gpu 8.8 ms; pipelines canvas 0 mesh 0 surface 10 DRAW 0 special 4 ; video 2875 MB
+SUM  ride 6             8 s, 580 frames, median 13.0 ms, 99% 29.8, worst 42; over 100 ms: 0, over 500 ms: 0; gpu 7.7 ms; pipelines canvas 0 mesh 0 surface 10 DRAW 0 special 3 ; video 2877 MB
+SUM  monsters          41 s, 2830 frames, median 14.0 ms, 99% 24.9, worst 38; over 100 ms: 0, over 500 ms: 0; gpu 8.7 ms; pipelines canvas 2 mesh 0 surface 21 DRAW 0 special 8 ; video 2931 MB
+SUM  weapons           11 s, 756 frames, median 14.5 ms, 99% 19.9, worst 43; over 100 ms: 0, over 500 ms: 0; gpu 9.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 2936 MB
+SUM  spells             2 s, 126 frames, median 13.0 ms, 99% 32.0, worst 68; over 100 ms: 0, over 500 ms: 0; gpu 7.3 ms; pipelines canvas 2 mesh 0 surface 0 DRAW 0 special 0 ; video 2045 MB
+SUM  save beyond        2 s, 59 frames, median 25.0 ms, 99% 57.6, worst 58; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2179 MB
+SUM  menus beyond      20 s, 914 frames, median 17.8 ms, 99% 90.0, worst 317; over 100 ms: 8, over 500 ms: 0; gpu 10.1 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 17 ; video 3299 MB
+SUM  load home          8 s, 355 frames, median 21.2 ms, 99% 113.1, worst 178; over 100 ms: 6, over 500 ms: 0; gpu 3.7 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 3338 MB
+SUM  town again        20 s, 2078 frames, median 9.7 ms, 99% 14.3, worst 28; over 100 ms: 0, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3300 MB
+SUM  load beyond 2     27 s, 1028 frames, median 21.4 ms, 99% 86.6, worst 251; over 100 ms: 8, over 500 ms: 0; gpu 2.5 ms; pipelines canvas 1 mesh 0 surface 21 DRAW 0 special 4 ; video 2739 MB
+SUM  ride 2 1           8 s, 459 frames, median 16.2 ms, 99% 36.1, worst 42; over 100 ms: 0, over 500 ms: 0; gpu 7.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 2776 MB
+SUM  ride 2 2           8 s, 381 frames, median 19.8 ms, 99% 41.9, worst 67; over 100 ms: 0, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 3 ; video 2861 MB
+STUCK on the way to main.tscn
+SUM  death            241 s, 14128 frames, median 16.0 ms, 99% 30.3, worst 65; over 100 ms: 0, over 500 ms: 0; gpu 9.5 ms; pipelines canvas 1 mesh 0 surface 50 DRAW 0 special 10 ; video 2956 MB
+HUNT DONE
+STOP   3133 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 3133;  | pipelines surface 391 special 81  | render-cpu 2 gpu 0 | video 2541 MB, memory 851 MB | new 
+STOP   1103 ms  load town (curtain)  - | (rest) 1103;  | pipelines canvas 6  | render-cpu 1 gpu 0 | video 559 MB, memory 654 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@265, @Control@266 +53
+STOP    822 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 806;  | pipelines surface 271 special 55  | render-cpu 4 gpu 2 | video 2576 MB, memory 1010 MB | new Knoll, @StaticBody3D@16053, @CollisionShape3D@16052, @MeshInstance3D@16054, NPC, CollisionShape3D +10
+STOP    317 ms  menus beyond (curtain)  (0.0, 3.0, 24.0) | (rest) 309;  | pipelines none | render-cpu 4 gpu 1 | video 2691 MB, memory 1027 MB | new Cottage10, Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@4298 +230
+STOP    311 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 237; carving: line 74;  | pipelines surface 6 special 2  | render-cpu 31 gpu 90 | video 2552 MB, memory 865 MB | new StoryOutpost, EssentialsHud, @Control@6639, @Control@6640, Minimap, @ColorRect@6641 +291
+STOP    277 ms  menus beyond (curtain)  (67.0, 3.0, -182.0) | homestead plot 169; (rest) 69; weapon model dagger 26;  | pipelines special 2  | render-cpu 108 gpu 194 | video 3289 MB, memory 1128 MB | new @Node3D@32165, @MeshInstance3D@32166, @Control@32168, @Control@32167, @Control@32170, @Control@32169 +442
+STOP    254 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 195; (rest) 23;  | pipelines canvas 1  | render-cpu 1 gpu 0 | video 829 MB, memory 642 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    251 ms  load beyond 2 (curtain)  (-342.0, 18.0, -156.0) | (rest) 236;  | pipelines surface 18 special 2  | render-cpu 4 gpu 2 | video 2690 MB, memory 1102 MB | new Knoll, @StaticBody3D@50274, @CollisionShape3D@50273, @MeshInstance3D@50275
+STOP    201 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 175; person: body 12;  | pipelines DRAW 80 special 86  | render-cpu 32 gpu 10 | video 2729 MB, memory 875 MB | new QuestsTab, @HBoxContainer@6907, @VBoxContainer@6908, @HBoxContainer@6913, @VBoxContainer@6911, @Label@6909 +212
+STOP    194 ms  load beyond (curtain)  - | castle: _great_hall 185;  | pipelines none | render-cpu 0 gpu 1 | video 1914 MB, memory 820 MB | new 
+STOP    187 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 185;  | pipelines surface 122 special 66  | render-cpu 33 gpu 10 | video 3252 MB, memory 886 MB | new @Control@7019, @Label@7020
+STOP    178 ms  load home (curtain)  (0.0, 3.0, 24.0) | (rest) 178;  | pipelines none | render-cpu 1 gpu 1 | video 3162 MB, memory 1058 MB | new 
+#### 4 graphics memory over trips (33 min) 04:23:08
+== trip memory vulkan (exit 0)
+MEMORY home 0         1118 MB, process      0 MB, video  3038 MB, objects   40168, resources   3041, nodes  21094, in no tree 78, builders 0, jobs 0, places 0
+MEMORY beyond 1       1321 MB, process      0 MB, video  2620 MB, objects   37669, resources   3245, nodes  16317, in no tree 78, builders 11, jobs 0, places 8
+MEMORY   leaving 1    1358 MB, process      0 MB, video  2825 MB, objects   42592, resources   3245, nodes  19075, in no tree 78, builders 10, jobs 1, places 8
+MEMORY home 1         1348 MB, process      0 MB, video  3256 MB, objects   41404, resources   3134, nodes  20504, in no tree 79, builders -10, jobs -1, places 0
+MEMORY beyond 2       1340 MB, process      0 MB, video  2656 MB, objects   38428, resources   3246, nodes  16657, in no tree 79, builders 11, jobs 0, places 8
+MEMORY   leaving 2    1373 MB, process      0 MB, video  2861 MB, objects   45027, resources   3246, nodes  20426, in no tree 79, builders 10, jobs 1, places 8
+MEMORY home 2         1349 MB, process      0 MB, video  3225 MB, objects   41694, resources   3128, nodes  20785, in no tree 80, builders -9, jobs 0, places 0
+MEMORY beyond 3       1350 MB, process      0 MB, video  2659 MB, objects   38409, resources   3246, nodes  16666, in no tree 80, builders 11, jobs 0, places 8
+MEMORY   leaving 3    1374 MB, process      0 MB, video  2860 MB, objects   44986, resources   3246, nodes  20373, in no tree 80, builders 11, jobs 2, places 9
+MEMORY home 3         1350 MB, process      0 MB, video  3222 MB, objects   41517, resources   3128, nodes  20568, in no tree 81, builders -10, jobs 0, places 0
+MEMORY beyond 4       1352 MB, process      0 MB, video  2659 MB, objects   38521, resources   3246, nodes  16685, in no tree 81, builders 11, jobs 0, places 8
+MEMORY   leaving 4    1376 MB, process      0 MB, video  2861 MB, objects   45133, resources   3246, nodes  20422, in no tree 81, builders 11, jobs 2, places 9
+MEMORY home 4         1351 MB, process      0 MB, video  3260 MB, objects   41774, resources   3134, nodes  20755, in no tree 82, builders -10, jobs -1, places 0
+PASS: 1 MB more per trip, from trip 2 to 4
+== trip memory d3d12 (exit 0)
+MEMORY home 0         1261 MB, process      0 MB, video  4444 MB, objects   40547, resources   3043, nodes  21088, in no tree 128, builders 0, jobs 0, places 0
+MEMORY beyond 1       1447 MB, process      0 MB, video  4160 MB, objects   37579, resources   3247, nodes  16000, in no tree 128, builders 11, jobs 0, places 8
+MEMORY   leaving 1    1488 MB, process      0 MB, video  4527 MB, objects   42283, resources   3247, nodes  18678, in no tree 128, builders 10, jobs 0, places 8
+MEMORY home 1         1474 MB, process      0 MB, video  4848 MB, objects   41709, resources   3136, nodes  20618, in no tree 101, builders -10, jobs -1, places 0
+MEMORY beyond 2       1460 MB, process      0 MB, video  4246 MB, objects   38492, resources   3248, nodes  16603, in no tree 101, builders 11, jobs 0, places 8
+MEMORY   leaving 2    1486 MB, process      0 MB, video  4646 MB, objects   44112, resources   3248, nodes  19807, in no tree 101, builders 10, jobs 0, places 8
+MEMORY home 2         1461 MB, process      0 MB, video  4849 MB, objects   41517, resources   3136, nodes  20579, in no tree 80, builders -10, jobs -1, places 0
+MEMORY beyond 3       1458 MB, process      0 MB, video  4252 MB, objects   38350, resources   3248, nodes  16580, in no tree 80, builders 11, jobs 0, places 8
+MEMORY   leaving 3    1487 MB, process      0 MB, video  4641 MB, objects   43653, resources   3248, nodes  19636, in no tree 80, builders 10, jobs 1, places 8
+MEMORY home 3         1468 MB, process      0 MB, video  4856 MB, objects   41584, resources   3136, nodes  20623, in no tree 81, builders -10, jobs -1, places 0
+MEMORY beyond 4       1464 MB, process      0 MB, video  4255 MB, objects   38332, resources   3248, nodes  16574, in no tree 81, builders 11, jobs 0, places 8
+MEMORY   leaving 4    1488 MB, process      0 MB, video  4650 MB, objects   43838, resources   3248, nodes  19710, in no tree 81, builders 10, jobs 1, places 8
+MEMORY home 4         1469 MB, process      0 MB, video  4823 MB, objects   41632, resources   3130, nodes  20631, in no tree 82, builders -10, jobs 0, places 0
+PASS: 4 MB more per trip, from trip 2 to 4
+#### 5 Thornwatch first look (PR 278) (48 min) 04:38:11
+main (>= 54665957) ba188bcf
+== on (exit 0)
+[stall] 1657 ms in Beyond at - (loading screen up) | builders 1635.6, scripts 0.5, physics 0.0, late 9.6, rest (drawing, graphics card, OS) 11.1 ms, last piece "menu: merchants", objects 7238, memory 522 MB
+[stall] 3962 ms in Beyond at - (loading screen up) | builders 3947.6, scripts 1.0, physics 0.0, late 3.6, rest (drawing, graphics card, OS) 10.0 ms, last piece "menu page: inventory", objects 7511, memory 497 MB
+[stall] 399 ms in Beyond at - (loading screen up) | builders 0.1, scripts 2.6, physics 0.0, late 4.9, rest (drawing, graphics card, OS) 390.9 ms, objects 7791, memory 520 MB
+[stall] 391 ms in Beyond at - (loading screen up) | builders 22.1, scripts 1.1, physics 0.0, late 5.2, rest (drawing, graphics card, OS) 362.6 ms, last piece "monument: beacon foot", objects 9933, memory 560 MB
+[stall] 385 ms in Beyond at - (loading screen up) | builders 25.8, scripts 0.8, physics 0.0, late 2.8, rest (drawing, graphics card, OS) 356.0 ms, objects 9937, memory 554 MB
+[stall] 1000 ms in Beyond at - (loading screen up) | builders 24.2, scripts 2.2, physics 0.0, late 10.5, rest (drawing, graphics card, OS) 962.7 ms, last piece "Castle: mesh", objects 10015, memory 593 MB
+[stall] 353 ms in Beyond at - (loading screen up) | builders 23.5, scripts 1.1, physics 0.0, late 4.0, rest (drawing, graphics card, OS) 324.8 ms, last piece "CastleFine: mesh", objects 10558, memory 584 MB
+[stall] 367 ms in Beyond at - (loading screen up) | builders 53.1, scripts 1.1, physics 0.0, late 5.4, rest (drawing, graphics card, OS) 307.6 ms, last piece "plants: far cell flower_shrub", objects 10726, memory 581 MB
+[stall] 541 ms in Beyond at - (loading screen up) | builders 108.9, scripts 3.3, physics 0.0, late 5.3, rest (drawing, graphics card, OS) 423.6 ms, last piece "landmark: Ruins of Caer Vel", objects 10833, memory 579 MB
+[stall] 332 ms in Beyond at - (loading screen up) | builders 47.0, scripts 2.1, physics 0.0, late 3.5, rest (drawing, graphics card, OS) 279.0 ms, last piece "CastleFine: material", objects 12068, memory 616 MB
+[stall] 3739 ms in Beyond at - (loading screen up) | builders 96.2, scripts 3.4, physics 0.0, late 4.0, rest (drawing, graphics card, OS) 3635.7 ms, last piece "site: drowned_temple", objects 14474, memory 610 MB
+[stall] 383 ms in Beyond at - (loading screen up) | builders 43.4, scripts 3.1, physics 0.1, late 3.4, rest (drawing, graphics card, OS) 333.2 ms, objects 14697, memory 613 MB
+[stall] 385 ms in Beyond at - (loading screen up) | builders 17.7, scripts 1.2, physics 0.0, late 5.0, rest (drawing, graphics card, OS) 361.0 ms, objects 14810, memory 613 MB
+[stall] 528 ms in Beyond at - (loading screen up) | builders 123.4, scripts 1.3, physics 0.7, late 11.0, rest (drawing, graphics card, OS) 391.4 ms, last piece "site: hamlet", objects 15492, memory 631 MB
+[stall] 368 ms in Beyond at - (loading screen up) | builders 15.2, scripts 0.8, physics 0.1, late 3.0, rest (drawing, graphics card, OS) 349.1 ms, objects 15981, memory 636 MB
+[stall] 575 ms in Beyond at - (loading screen up) | builders 71.5, scripts 1.5, physics 0.1, late 5.2, rest (drawing, graphics card, OS) 496.5 ms, last piece "gate: figure", objects 16508, memory 640 MB
+[stall] 255 ms in Beyond at - (loading screen up) | builders 16.9, scripts 3.7, physics 0.1, late 4.1, rest (drawing, graphics card, OS) 230.5 ms, last piece "place: small goods", objects 17014, memory 650 MB
+[stall] 266 ms in Beyond at - (loading screen up) | builders 24.0, scripts 1.0, physics 0.1, late 3.1, rest (drawing, graphics card, OS) 238.3 ms, objects 20529, memory 716 MB
+[stall] 307 ms in Beyond at - (loading screen up) | builders 20.9, scripts 1.0, physics 0.1, late 3.3, rest (drawing, graphics card, OS) 282.0 ms, objects 20580, memory 717 MB
+[stall] 363 ms in Beyond at - (loading screen up) | builders 21.2, scripts 0.8, physics 0.1, late 2.8, rest (drawing, graphics card, OS) 338.2 ms, objects 20591, memory 718 MB
+[stall] 316 ms in Beyond at - (loading screen up) | builders 34.2, scripts 1.2, physics 0.1, late 9.9, rest (drawing, graphics card, OS) 270.9 ms, objects 20598, memory 719 MB
+[stall] 363 ms in Beyond at - (loading screen up) | builders 16.1, scripts 1.4, physics 0.1, late 5.7, rest (drawing, graphics card, OS) 339.7 ms, objects 20628, memory 727 MB
+[stall] 363 ms in Beyond at - (loading screen up) | builders 15.1, scripts 1.3, physics 0.1, late 5.1, rest (drawing, graphics card, OS) 341.1 ms, objects 20631, memory 726 MB
+[stall] 480 ms in Beyond at - (loading screen up) | builders 20.5, scripts 8.7, physics 0.1, late 3.9, rest (drawing, graphics card, OS) 446.4 ms, last piece "plants: far cell spreading", objects 24629, memory 753 MB
+[stall] 555 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 24.5, scripts 2.5, physics 0.5, late 239.6, rest (drawing, graphics card, OS) 287.6 ms, objects 30139, memory 787 MB
+[stall] 664 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 650.3, scripts 2.3, physics 1.6, late 7.2, rest (drawing, graphics card, OS) 2.1 ms, last piece "beyond: atmosphere", objects 30306, memory 798 MB
+[stall] 741 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 30.3, scripts 1.8, physics 0.2, late 4.9, rest (drawing, graphics card, OS) 704.1 ms, last piece "ground cover land height", objects 30383, memory 800 MB
+[stall] 267 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 18.6, scripts 5.9, physics 0.4, late 5.9, rest (drawing, graphics card, OS) 235.8 ms, objects 30395, memory 793 MB
+[stall] 219 ms in Beyond at (-345.0, 17.0, -158.0) (loading screen up) | builders 15.8, scripts 5.5, physics 3.0, late 63.9, rest (drawing, graphics card, OS) 131.3 ms, last piece "secret: grotto", objects 33409, memory 823 MB
+[stall] 656 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 71.2, scripts 6.2, physics 3.5, late 568.5, rest (drawing, graphics card, OS) 6.5 ms, objects 34418, memory 850 MB
+[stall] 6174 ms in Beyond at (-342.0, 17.0, -157.0) (loading screen up) | builders 106.9, scripts 16.5, physics 3.3, late 11.6, rest (drawing, graphics card, OS) 6036.1 ms, objects 34903, memory 863 MB
+[stall] 728 ms in Beyond at (-343.0, 17.0, -157.0) (loading screen up) | builders 23.3, scripts 8.5, physics 3.7, late 8.0, rest (drawing, graphics card, OS) 684.6 ms, objects 35006, memory 866 MB
+[stall] 478 ms in Beyond at (-343.0, 17.0, -157.0) | builders 14.8, scripts 5.0, physics 3.4, late 1.9, rest (drawing, graphics card, OS) 452.6 ms, objects 35152, memory 868 MB
+[stall] 346 ms in Beyond at (-343.0, 17.0, -157.0) | builders 9.1, scripts 3.5, physics 4.0, late 2.2, rest (drawing, graphics card, OS) 326.8 ms, last piece "gate: extras", objects 37425, memory 815 MB
+[stall] 355 ms in Beyond at (-343.0, 17.0, -157.0) | builders 10.7, scripts 3.1, physics 5.6, late 1.7, rest (drawing, graphics card, OS) 333.8 ms, last piece "way back: build_crag", objects 37516, memory 816 MB
+[stall] 274 ms in Beyond at (818.0, 30.0, 1340.0) | builders 9.2, scripts 8.7, physics 3.0, late 244.0, rest (drawing, graphics card, OS) 9.5 ms, objects 51756, memory 940 MB
+[stall] 289 ms in Beyond at (818.0, 30.0, 1329.0) | builders 2.0, scripts 11.8, physics 10.6, late 4.3, rest (drawing, graphics card, OS) 260.4 ms, last piece "chest: shape", objects 51747, memory 941 MB
+[stall] 354 ms in Beyond at (818.0, 36.0, 1184.0) | builders 0.3, scripts 6.3, physics 11.8, late 2.4, rest (drawing, graphics card, OS) 332.8 ms, objects 51383, memory 947 MB
+[stall] 281 ms in Beyond at (818.0, 3.0, 1027.0) | builders 9.8, scripts 13.0, physics 12.6, late 7.5, rest (drawing, graphics card, OS) 238.4 ms, objects 51167, memory 946 MB
+[stall] 302 ms in Beyond at (818.0, 12.0, 985.0) | builders 0.5, scripts 4.6, physics 13.0, late 2.6, rest (drawing, graphics card, OS) 281.0 ms, objects 51149, memory 947 MB
+[stall] 340 ms in Beyond at (818.0, 12.0, 977.0) | builders 0.6, scripts 7.7, physics 12.7, late 2.8, rest (drawing, graphics card, OS) 315.9 ms, objects 51154, memory 948 MB
+RIDE 2022 frames, median 17.7, 95% 25.8, 99% 38.8, worst 372.3 ms; over 25 ms: 118
+RIDE draws 2626, triangles 4.32M
+RIDE  mob.gd (physics)                       1.410 ms a frame, 45 calls a frame, worst 2.8 ms
+RIDE  mob_rig.gd                             1.012 ms a frame, 38 calls a frame, worst 0.8 ms
+RIDE  beyond_groundcover.gd                  0.333 ms a frame, 0 calls a frame, worst 3.4 ms
+RIDE  pose_driver.gd                         0.291 ms a frame, 3 calls a frame, worst 0.7 ms
+RIDE  vrm_body.gd                            0.231 ms a frame, 3 calls a frame, worst 0.7 ms
+RIDE  secret_place.gd                        0.222 ms a frame, 32 calls a frame, worst 0.1 ms
+RIDE  character_look.gd                      0.215 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  secrets.gd                             0.198 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  cloth_driver.gd                        0.148 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  beyond_terrain.gd                      0.117 ms a frame, 0 calls a frame, worst 5.4 ms
+RIDE  plant_motion.gd                        0.113 ms a frame, 0 calls a frame, worst 9.8 ms
+RIDE  beyond_atmosphere.gd                   0.111 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  day_night.gd                           0.100 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  wildlife.gd                            0.093 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  equipment.gd                           0.080 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  shaft_gate.gd                          0.072 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  (engine, physics)                      0.070 ms a frame, 1 calls a frame, worst 1.0 ms
+RIDE  quest_beyond.gd                        0.069 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  player_combat_input.gd (physics)       0.059 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  essentials_hud.gd                      0.056 ms a frame, 0 calls a frame, worst 6.5 ms
+RIDE  player_assist.gd                       0.053 ms a frame, 0 calls a frame, worst 4.1 ms
+RIDE  mob_telegraphs.gd (physics)            0.050 ms a frame, 1 calls a frame, worst 10.4 ms
+RIDE LONG 372.3 ms at 816,1183 nodes +8: mob.gd (physics) 9.3, mob_rig.gd 1.7, beyond_groundcover.gd 1.7, plant_motion.gd 0.6   CAME SatDown28/@MeshInstance3D@13807, SatDown28/@MeshInstance3D@13808, SatDown28/@MeshInstance3D@13809   BUILT 
+RIDE LONG 352.9 ms at 816,976 nodes +3: mob.gd (physics) 9.4, beyond_groundcover.gd 1.9, mob_rig.gd 1.8, pose_driver.gd 0.8   CAME Chest/Cloak, Cloak/Sheet, Cloak/Petals   BUILT 
+RIDE LONG 311.5 ms at 816,983 nodes +22: mob.gd (physics) 9.5, mob_rig.gd 1.2, pose_driver.gd 0.7, character_look.gd 0.5   CAME Look/Rig, Rig/Hips, Hips/Spine   BUILT 
+RIDE LONG 306.0 ms at 816,1328 nodes +16: mob.gd (physics) 7.6, beyond_groundcover.gd 3.0, mob_rig.gd 2.7, secrets.gd 0.5   CAME TheStandingRain/@MeshInstance3D@13341, TheStandingRain/@StaticBody3D@13343, @StaticBody3D@13343/@CollisionShape3D@13342   BUILT finds: looked for a chest, finds: nooks, finds: one find, finds: one find, finds: TheStandingRain
+RIDE LONG 292.8 ms at 816,1334 nodes +3: mob.gd (physics) 10.2, beyond_groundcover.gd 2.0, mob_rig.gd 1.6, mob_telegraphs.gd (physics) 0.9   CAME TheStandingRain/Crowns, GroundCover/GC_33_52, Mobs/@Decal@13334   BUILT 
+RIDE LONG 274.0 ms at 816,1026 nodes +21: mob.gd (physics) 10.2, beyond_groundcover.gd 3.1, mob_rig.gd 1.1, pose_driver.gd 0.5   CAME TheShipThatCameOverland/@Node3D@14180, @Node3D@14180/@MeshInstance3D@14181, TheShipThatCameOverland/@StaticBody3D@14183   BUILT 
+RIDE LONG 89.7 ms at 816,1357 nodes +21: mob.gd (physics) 4.8, mob_rig.gd 1.3, mob_spawner.gd 1.1, pose_driver.gd 0.4   CAME TheStandingRain/@MultiMeshInstance3D@13315, Mobs/prism_wisp_4795062594585, prism_wisp_4795062594585/Rig   BUILT 
+RIDE LONG 65.1 ms at 816,1321 nodes +1: mob_projectile.gd (physics) 1.7, mob_rig.gd 1.6, mob.gd (physics) 1.0, secret_place.gd 0.2   CAME Beyond/@CPUParticles3D@13402, Beyond/@CPUParticles3D@13403, Beyond/@Label3D@13404   BUILT 
+RIDE LONG 60.9 ms at 816,1333 nodes +-22: mob.gd (physics) 6.1, beyond_terrain.gd 3.4, mob_rig.gd 1.9, beyond_groundcover.gd 1.3   CAME TheStandingRain/@MultiMeshInstance3D@13336, TheStandingRain/@MeshInstance3D@13337   BUILT 
+RIDE LONG 59.0 ms at 816,1362 nodes +11: beyond_groundcover.gd 3.4, mob.gd (physics) 2.9, mob_rig.gd 1.8, vrm_body.gd 0.4   CAME GC_36_54/@MultiMeshInstance3D@13296, GC_36_54/@MultiMeshInstance3D@13297, GC_36_54/@MultiMeshInstance3D@13298   BUILT 
+RIDE LONG 54.5 ms at 816,1025 nodes +-14: mob.gd (physics) 5.5, beyond_terrain.gd 4.2, beyond_groundcover.gd 2.3, mob_rig.gd 1.1   CAME @Node3D@14180/@Node3D@14201, @Node3D@14201/@MeshInstance3D@14202, @Node3D@14201/Lanyard   BUILT 
+RIDE LONG 46.6 ms at 816,1274 nodes +0: mob.gd (physics) 2.3, mob_rig.gd 1.6, mob_voices.gd 0.8, pose_driver.gd 0.5   CAME    BUILT 
+RIDE LONG 45.1 ms at 816,1470 nodes +2: mob_rig.gd 2.4, beyond_terrain.gd 2.4, mob.gd (physics) 1.5, vrm_body.gd 0.3   CAME Cairn_227/Fine, Cairn_227/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 45.1 ms at 816,1470 nodes +0: mob.gd (physics) 2.2, mob_rig.gd 1.1, plant_motion.gd 0.4, wonders.gd 0.4   CAME    BUILT 
+== off (exit 0)
+[stall] 1638 ms in Beyond at - (loading screen up) | builders 1621.1, scripts 0.6, physics 0.0, late 3.4, rest (drawing, graphics card, OS) 12.4 ms, last piece "menu: merchants", objects 7116, memory 521 MB
+[stall] 4113 ms in Beyond at - (loading screen up) | builders 4092.2, scripts 1.2, physics 0.0, late 1.3, rest (drawing, graphics card, OS) 18.4 ms, last piece "menu page: inventory", objects 7511, memory 496 MB
+[stall] 407 ms in Beyond at - (loading screen up) | builders 0.1, scripts 1.2, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 404.9 ms, objects 7787, memory 518 MB
+[stall] 361 ms in Beyond at - (loading screen up) | builders 20.6, scripts 1.4, physics 0.0, late 1.5, rest (drawing, graphics card, OS) 337.4 ms, last piece "monument: beacon foot", objects 9927, memory 560 MB
+[stall] 367 ms in Beyond at - (loading screen up) | builders 31.9, scripts 1.1, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 333.0 ms, objects 9933, memory 553 MB
+[stall] 810 ms in Beyond at - (loading screen up) | builders 16.5, scripts 1.2, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 791.6 ms, objects 10011, memory 593 MB
+[stall] 374 ms in Beyond at - (loading screen up) | builders 23.6, scripts 1.1, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 348.6 ms, last piece "CastleFine: mesh", objects 10554, memory 584 MB
+[stall] 368 ms in Beyond at - (loading screen up) | builders 72.6, scripts 3.8, physics 0.0, late 1.8, rest (drawing, graphics card, OS) 290.2 ms, last piece "plants: far cell flower_shrub", objects 10725, memory 580 MB
+[stall] 528 ms in Beyond at - (loading screen up) | builders 109.5, scripts 1.2, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 416.6 ms, last piece "landmark: Ruins of Caer Vel", objects 10829, memory 578 MB
+[stall] 323 ms in Beyond at - (loading screen up) | builders 47.8, scripts 1.1, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 272.6 ms, last piece "CastleFine: material", objects 12047, memory 641 MB
+[stall] 3479 ms in Beyond at - (loading screen up) | builders 73.9, scripts 2.8, physics 0.2, late 0.7, rest (drawing, graphics card, OS) 3401.7 ms, last piece "site: drowned_temple", objects 14466, memory 609 MB
+[stall] 342 ms in Beyond at - (loading screen up) | builders 19.0, scripts 1.0, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 320.9 ms, objects 14671, memory 612 MB
+[stall] 339 ms in Beyond at - (loading screen up) | builders 22.1, scripts 1.0, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 314.9 ms, objects 14802, memory 613 MB
+[stall] 403 ms in Beyond at - (loading screen up) | builders 104.8, scripts 0.9, physics 1.1, late 0.8, rest (drawing, graphics card, OS) 295.8 ms, last piece "site: hamlet", objects 15484, memory 630 MB
+[stall] 275 ms in Beyond at - (loading screen up) | builders 15.1, scripts 1.1, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 258.1 ms, objects 15981, memory 636 MB
+[stall] 509 ms in Beyond at - (loading screen up) | builders 45.6, scripts 1.0, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 461.6 ms, last piece "gate: figure", objects 16500, memory 639 MB
+[stall] 247 ms in Beyond at - (loading screen up) | builders 16.7, scripts 1.3, physics 0.1, late 1.1, rest (drawing, graphics card, OS) 227.3 ms, last piece "place: small goods", objects 17004, memory 649 MB
+[stall] 240 ms in Beyond at - (loading screen up) | builders 22.9, scripts 1.0, physics 0.1, late 0.9, rest (drawing, graphics card, OS) 214.7 ms, objects 20521, memory 715 MB
+[stall] 268 ms in Beyond at - (loading screen up) | builders 20.1, scripts 1.1, physics 0.1, late 0.9, rest (drawing, graphics card, OS) 245.6 ms, objects 20573, memory 716 MB
+[stall] 330 ms in Beyond at - (loading screen up) | builders 19.6, scripts 0.9, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 309.0 ms, objects 20583, memory 717 MB
+[stall] 282 ms in Beyond at - (loading screen up) | builders 33.1, scripts 1.0, physics 0.1, late 0.8, rest (drawing, graphics card, OS) 247.2 ms, objects 20590, memory 718 MB
+[stall] 366 ms in Beyond at - (loading screen up) | builders 16.1, scripts 10.6, physics 0.1, late 1.8, rest (drawing, graphics card, OS) 336.9 ms, objects 20621, memory 726 MB
+[stall] 349 ms in Beyond at - (loading screen up) | builders 15.3, scripts 1.5, physics 0.1, late 1.4, rest (drawing, graphics card, OS) 330.6 ms, objects 20627, memory 725 MB
+[stall] 447 ms in Beyond at - (loading screen up) | builders 15.1, scripts 5.5, physics 0.1, late 0.9, rest (drawing, graphics card, OS) 425.2 ms, last piece "plants: far cell fern", objects 24659, memory 749 MB
+[stall] 332 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 116.1, scripts 2.0, physics 0.2, late 1.7, rest (drawing, graphics card, OS) 212.2 ms, last piece "Mesh: mesh", objects 30173, memory 796 MB
+[stall] 791 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 611.2, scripts 2.9, physics 1.7, late 140.1, rest (drawing, graphics card, OS) 34.7 ms, last piece "beyond: atmosphere", objects 30244, memory 788 MB
+[stall] 802 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 65.0, scripts 23.7, physics 0.1, late 711.1, rest (drawing, graphics card, OS) 1.9 ms, last piece "ground cover meshes", objects 30327, memory 790 MB
+[stall] 300 ms in Beyond at (0.0, 2.0, 0.0) (loading screen up) | builders 15.5, scripts 5.5, physics 0.6, late 2.4, rest (drawing, graphics card, OS) 276.1 ms, objects 30356, memory 791 MB
+[stall] 238 ms in Beyond at (-345.0, 17.0, -158.0) (loading screen up) | builders 16.8, scripts 10.3, physics 1.8, late 79.0, rest (drawing, graphics card, OS) 130.0 ms, last piece "wall: collision strip", objects 33395, memory 820 MB
+[stall] 564 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 41.3, scripts 6.0, physics 2.9, late 4.1, rest (drawing, graphics card, OS) 510.1 ms, objects 34417, memory 833 MB
+[stall] 356 ms in Beyond at (-342.0, 17.0, -157.0) (loading screen up) | builders 108.8, scripts 7.3, physics 3.1, late 3.0, rest (drawing, graphics card, OS) 233.5 ms, objects 34725, memory 855 MB
+[stall] 431 ms in Beyond at (-343.0, 17.0, -157.0) (loading screen up) | builders 28.8, scripts 7.7, physics 3.0, late 3.2, rest (drawing, graphics card, OS) 388.3 ms, objects 34830, memory 867 MB
+[stall] 328 ms in Beyond at (-343.0, 17.0, -157.0) (loading screen up) | builders 32.2, scripts 6.3, physics 3.0, late 2.6, rest (drawing, graphics card, OS) 283.8 ms, objects 34955, memory 862 MB
+[stall] 425 ms in Beyond at (-343.0, 17.0, -157.0) (loading screen up) | builders 44.9, scripts 4.6, physics 3.6, late 34.4, rest (drawing, graphics card, OS) 337.7 ms, last piece "place: small goods", objects 35177, memory 872 MB
+[stall] 324 ms in Beyond at (-343.0, 17.0, -157.0) (loading screen up) | builders 75.3, scripts 3.2, physics 2.8, late 2.2, rest (drawing, graphics card, OS) 240.4 ms, last piece "town beyond: sign", objects 34869, memory 789 MB
+[stall] 256 ms in Beyond at (-343.0, 17.0, -157.0) | builders 7.2, scripts 3.4, physics 3.5, late 2.1, rest (drawing, graphics card, OS) 240.0 ms, last piece "way back: crag shape", objects 37684, memory 820 MB
+[stall] 346 ms in Beyond at (-343.0, 17.0, -157.0) | builders 8.7, scripts 3.0, physics 3.0, late 1.8, rest (drawing, graphics card, OS) 329.8 ms, last piece "gate: figure", objects 37765, memory 822 MB
+[stall] 339 ms in Beyond at (818.0, 30.0, 1336.0) | builders 5.1, scripts 10.2, physics 10.9, late 11.0, rest (drawing, graphics card, OS) 302.1 ms, objects 51520, memory 931 MB
+[stall] 357 ms in Beyond at (818.0, 30.0, 1334.0) | builders 16.6, scripts 9.4, physics 3.5, late 318.4, rest (drawing, graphics card, OS) 9.0 ms, objects 51345, memory 931 MB
+[stall] 404 ms in Beyond at (818.0, 36.0, 1183.0) | builders 0.3, scripts 9.3, physics 13.5, late 4.2, rest (drawing, graphics card, OS) 377.0 ms, objects 51191, memory 938 MB
+[stall] 314 ms in Beyond at (818.0, 4.0, 1025.0) | builders 11.7, scripts 12.6, physics 17.7, late 8.0, rest (drawing, graphics card, OS) 264.2 ms, objects 50966, memory 937 MB
+RIDE 1863 frames, median 19.7, 95% 27.7, 99% 37.4, worst 417.1 ms; over 25 ms: 177
+RIDE draws 2611, triangles 4.34M
+RIDE  mob.gd (physics)                       1.760 ms a frame, 49 calls a frame, worst 2.7 ms
+RIDE  mob_rig.gd                             1.109 ms a frame, 38 calls a frame, worst 0.8 ms
+RIDE  beyond_groundcover.gd                  0.401 ms a frame, 0 calls a frame, worst 4.0 ms
+RIDE  pose_driver.gd                         0.296 ms a frame, 3 calls a frame, worst 0.8 ms
+RIDE  vrm_body.gd                            0.246 ms a frame, 3 calls a frame, worst 1.8 ms
+RIDE  secret_place.gd                        0.239 ms a frame, 32 calls a frame, worst 0.3 ms
+RIDE  secrets.gd                             0.223 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  character_look.gd                      0.217 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  cloth_driver.gd                        0.153 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  beyond_terrain.gd                      0.149 ms a frame, 0 calls a frame, worst 5.8 ms
+RIDE  plant_motion.gd                        0.126 ms a frame, 0 calls a frame, worst 10.7 ms
+RIDE  beyond_atmosphere.gd                   0.117 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  day_night.gd                           0.110 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  wildlife.gd                            0.100 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  shaft_gate.gd                          0.079 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  (engine, physics)                      0.078 ms a frame, 1 calls a frame, worst 0.6 ms
+RIDE  equipment.gd                           0.077 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.073 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  player_combat_input.gd (physics)       0.065 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.063 ms a frame, 0 calls a frame, worst 3.8 ms
+RIDE  essentials_hud.gd                      0.059 ms a frame, 0 calls a frame, worst 7.2 ms
+RIDE  mob_telegraphs.gd (physics)            0.055 ms a frame, 1 calls a frame, worst 12.3 ms
+RIDE LONG 417.1 ms at 816,1181 nodes +8: mob.gd (physics) 10.8, mob_rig.gd 1.3, beyond_trail_props.gd 0.4, pose_driver.gd 0.4   CAME SatDown28/@MeshInstance3D@13824, SatDown28/@MeshInstance3D@13825, SatDown28/@MeshInstance3D@13826   BUILT 
+RIDE LONG 371.9 ms at 816,1327 nodes +14: mob.gd (physics) 8.2, beyond_groundcover.gd 2.4, mob_rig.gd 1.6, mob_telegraphs.gd (physics) 0.5   CAME TheStandingRain/@MeshInstance3D@13338, TheStandingRain/@StaticBody3D@13340, @StaticBody3D@13340/@CollisionShape3D@13339   BUILT finds: looked for a chest, finds: nooks, finds: one find, finds: one find, finds: TheStandingRain
+RIDE LONG 339.2 ms at 816,1335 nodes +3: mob.gd (physics) 6.8, mob_rig.gd 1.6, beyond_groundcover.gd 1.4, pose_driver.gd 1.0   CAME TheStandingRain/Crowns, Mobs/@Decal@13331, Mobs/@Decal@13332   BUILT 
+RIDE LONG 305.7 ms at 816,1024 nodes +-92: mob.gd (physics) 13.6, beyond_groundcover.gd 2.4, mob_rig.gd 1.9, pose_driver.gd 0.5   CAME TheShipThatCameOverland/@Node3D@14246, @Node3D@14246/@MeshInstance3D@14247, TheShipThatCameOverland/@StaticBody3D@14249   BUILT 
+RIDE LONG 81.1 ms at 816,1318 nodes +1: mob.gd (physics) 2.5, mob_projectile.gd (physics) 2.4, mob_rig.gd 0.9, secret_place.gd 0.2   CAME Beyond/@CPUParticles3D@13399, Beyond/@CPUParticles3D@13400, Beyond/@Label3D@13401   BUILT 
+RIDE LONG 77.1 ms at 816,1357 nodes +21: mob.gd (physics) 3.4, player_assist.gd 2.4, mob_rig.gd 1.4, mob_spawner.gd 0.8   CAME TheStandingRain/@MultiMeshInstance3D@13312, Mobs/prism_wisp_4751089518928, prism_wisp_4751089518928/Rig   BUILT 
+RIDE LONG 70.1 ms at 816,1361 nodes +2: mob.gd (physics) 5.1, mob_telegraphs.gd (physics) 4.9, mob_rig.gd 1.6, beyond_terrain.gd 1.4   CAME Mobs/TelegraphRim, Mobs/TelegraphFill   BUILT person: body, person: rebuilt
+RIDE LONG 68.9 ms at 816,1274 nodes +-126: mob.gd (physics) 3.6, mob_rig.gd 2.1, beyond_terrain.gd 1.5, mob_voices.gd 0.8   CAME Cairn_229/Fine, Cairn_229/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 63.1 ms at 816,1023 nodes +-54: mob.gd (physics) 7.7, beyond_terrain.gd 4.3, beyond_groundcover.gd 1.8, mob_rig.gd 0.8   CAME @Node3D@14246/@Node3D@14254, @Node3D@14254/@MeshInstance3D@14255, @Node3D@14254/Lanyard   BUILT 
+RIDE LONG 54.3 ms at 816,1334 nodes +-147: mob.gd (physics) 4.2, mob_rig.gd 2.6, beyond_groundcover.gd 1.2, mob_voices.gd 0.6   CAME TheStandingRain/@MultiMeshInstance3D@13333, TheStandingRain/@MeshInstance3D@13334   BUILT 
+RIDE LONG 44.9 ms at 816,1360 nodes +11: mob.gd (physics) 3.4, mob_rig.gd 2.2, mob_spawner.gd 0.5, pose_driver.gd 0.4   CAME NPC/Equipment, Hips/Weapon_main_hand, Weapon_main_hand/Part_bone   BUILT weapon model wand
+RIDE LONG 43.9 ms at 816,1264 nodes +10: mob.gd (physics) 3.1, beyond_groundcover.gd 2.3, mob_rig.gd 1.2, secret_place.gd 0.4   CAME Milestone_230/Rocks, GC_31_50/@MultiMeshInstance3D@13576, GC_31_50/@MultiMeshInstance3D@13577   BUILT place: rocks, place: nodes
+RIDE LONG 41.5 ms at 816,1345 nodes +1: plant_motion.gd 7.6, beyond_terrain.gd 3.1, mob_rig.gd 2.4, mob.gd (physics) 2.0   CAME Plants/Near_blossom_1_0   BUILT 
+RIDE LONG 40.8 ms at 816,1273 nodes +0: mob.gd (physics) 3.3, mob_rig.gd 1.3, pose_driver.gd 0.5, vrm_body.gd 0.3   CAME    BUILT 
+#### 6 keep the land (PR 273) (58 min) 04:48:21
+keep proto 8874d6c3
+== kept (exit 0)
+LOAD keep trip 1 to beyond: 35.6 s, 1628 frames, over 33 ms: 139, over 50 ms: 42, worst 4445 ms
+KEEP beyond, trip 1: video mem 3388 MB (textures 953, buffers 851)
+KEEP beyond, trip 1: static mem 1031 MB, nodes 15434, objects 36061, resources 2640, chests 69, mobs 19, children 47, doubled ["@Node3D"]
+KEEP settled after 30.1 s more: true
+KEEP beyond, trip 1, settled: video mem 4136 MB (textures 945, buffers 1113)
+KEEP beyond, trip 1, settled: static mem 1168 MB, nodes 22811, objects 49562, resources 3006, chests 159, mobs 19, children 70, doubled ["@Node3D"]
+LOAD keep trip 1 home: 62.4 s, 2106 frames, over 33 ms: 361, over 50 ms: 134, worst 662 ms
+KEEP home after trip 1: land kept true
+KEEP outpost, after trip 1: video mem 6522 MB (textures 1486, buffers 2258)
+KEEP outpost, after trip 1: static mem 1708 MB, nodes 20859, objects 74636, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 823 frames, mean 12.2 ms, 95% 15.6 ms, worst 31.5 ms, GPU 11.0 ms
+LOAD keep trip 2 to beyond: 3.8 s, 153 frames, over 33 ms: 24, over 50 ms: 13, worst 314 ms
+KEEP beyond, trip 2: video mem 4874 MB (textures 1477, buffers 1204)
+KEEP beyond, trip 2: static mem 1544 MB, nodes 22729, objects 49601, resources 3260, chests 159, mobs 19, children 71, doubled ["@Node3D"]
+KEEP fast travel to verdant_gate: true
+KEEP north place after 15 s nearby: 12 children, still waiting false
+KEEP settled after 0.0 s more: true
+KEEP beyond, trip 2, settled: video mem 5751 MB (textures 1504, buffers 1715)
+KEEP beyond, trip 2, settled: static mem 1584 MB, nodes 7210, objects 55070, resources 3224, chests 0, mobs 0, children 0, doubled []
+LOAD keep trip 2 home: 6.7 s, 385 frames, over 33 ms: 38, over 50 ms: 21, worst 293 ms
+KEEP home after trip 2: land kept true
+KEEP outpost, after trip 2: video mem 6776 MB (textures 1496, buffers 2342)
+KEEP outpost, after trip 2: static mem 1736 MB, nodes 20812, objects 76843, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 468 frames, mean 21.4 ms, 95% 24.1 ms, worst 29.1 ms, GPU 21.2 ms
+LOAD keep trip 3 to beyond: 4.9 s, 139 frames, over 33 ms: 24, over 50 ms: 13, worst 457 ms
+KEEP beyond, trip 3: video mem 4840 MB (textures 1484, buffers 1134)
+KEEP beyond, trip 3: static mem 1568 MB, nodes 22593, objects 49591, resources 3072, chests 158, mobs 15, children 72, doubled ["@Node3D"]
+KEEP settled after 0.0 s more: true
+KEEP beyond, trip 3, settled: video mem 4844 MB (textures 1484, buffers 1136)
+KEEP beyond, trip 3, settled: static mem 1568 MB, nodes 22732, objects 49748, resources 3072, chests 158, mobs 15, children 73, doubled ["@Node3D"]
+LOAD keep trip 3, death home: 15.6 s, 1099 frames, over 33 ms: 49, over 50 ms: 16, worst 272 ms
+KEEP home after trip 3: land kept true
+KEEP outpost, after trip 3: video mem 6784 MB (textures 1496, buffers 2344)
+KEEP outpost, after trip 3: static mem 1738 MB, nodes 20657, objects 76759, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 3: 479 frames, mean 20.9 ms, 95% 23.3 ms, worst 27.1 ms, GPU 20.1 ms
+LOAD keep, another save to beyond: 32.5 s, 1285 frames, over 33 ms: 177, over 50 ms: 59, worst 571 ms
+KEEP beyond, another save: video mem 4101 MB (textures 1525, buffers 885)
+KEEP beyond, another save: static mem 1512 MB, nodes 15111, objects 36099, resources 3072, chests 65, mobs 15, children 49, doubled ["@Node3D"]
+LOAD keep, to the title: 1.8 s, 126 frames, over 33 ms: 5, over 50 ms: 1, worst 109 ms
+KEEP at the title: land kept false
+KEEP title: video mem 2757 MB (textures 1462, buffers 345)
+KEEP title: static mem 1324 MB, nodes 356, objects 8586, resources 3030, chests 0, mobs 0, children 2, doubled []
+== today (exit 127)
+LOAD keep trip 1 to beyond: 35.5 s, 1932 frames, over 33 ms: 157, over 50 ms: 50, worst 595 ms
+KEEP beyond, trip 1: video mem 3412 MB (textures 953, buffers 872)
+KEEP beyond, trip 1: static mem 1129 MB, nodes 15738, objects 37119, resources 2640, chests 69, mobs 19, children 48, doubled ["@Node3D"]
+KEEP settled after 28.8 s more: true
+KEEP beyond, trip 1, settled: video mem 4111 MB (textures 943, buffers 1113)
+KEEP beyond, trip 1, settled: static mem 1256 MB, nodes 22731, objects 50210, resources 3006, chests 159, mobs 19, children 68, doubled ["@Node3D"]
+LOAD keep trip 1 home: 9.9 s, 486 frames, over 33 ms: 60, over 50 ms: 22, worst 478 ms
+KEEP home after trip 1: land kept false
+KEEP outpost, after trip 1: video mem 4736 MB (textures 1464, buffers 1547)
+KEEP outpost, after trip 1: static mem 1263 MB, nodes 20926, objects 41689, resources 3140, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 920 frames, mean 10.9 ms, 95% 12.8 ms, worst 21.6 ms, GPU 5.8 ms
+LOAD keep trip 2 to beyond: 27.2 s, 1338 frames, over 33 ms: 116, over 50 ms: 29, worst 258 ms
+KEEP beyond, trip 2: video mem 4181 MB (textures 1515, buffers 946)
+KEEP beyond, trip 2: static mem 1248 MB, nodes 16033, objects 37447, resources 3258, chests 69, mobs 19, children 48, doubled ["@Node3D"]
+KEEP fast travel to verdant_gate: true
+#### 7 crowd cost (78 min) 05:08:47
+== crowd 1 (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CROWD 5 people within 30 m of (0.0, -20.0), on any side
+CROWD 36 people, 12 standing still; in the picture 0 nearer than 12 m, 1 than 25, 2 than 50, 14 farther
+CROWD everything they do  2.47 ms a frame
+CROWD   adventurer.gd              tick  x36    0.72 ms
+CROWD   character_look.gd          frame x23    0.27 ms
+CROWD   pose_driver.gd             frame x23    0.27 ms
+CROWD   character_look.gd          tick  x36    0.23 ms
+CROWD   vrm_body.gd                frame x30    0.19 ms
+CROWD   combatant.gd               tick  x36    0.13 ms
+CROWD   npc_brain.gd               tick  x24    0.12 ms
+CROWD   guide_brain.gd             tick  x12    0.10 ms
+CROWD   npc_combat_brain.gd        tick  x36    0.10 ms
+CROWD   equipment.gd               frame x19    0.07 ms
+CROWD   people_skeleton.gd         frame x23    0.06 ms
+CROWD   cloth_driver.gd            frame x23    0.06 ms
+CROWD   combatant.gd               frame x23   -0.04 ms
+== crowd 2 (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CROWD 5 people within 30 m of (0.0, -20.0), on any side
+CROWD 36 people, 13 standing still; in the picture 0 nearer than 12 m, 2 than 25, 1 than 50, 13 farther
+CROWD everything they do  2.18 ms a frame
+CROWD   adventurer.gd              tick  x36    1.12 ms
+CROWD   character_look.gd          frame x22    0.59 ms
+CROWD   combatant.gd               tick  x36    0.23 ms
+CROWD   vrm_body.gd                frame x29    0.22 ms
+CROWD   pose_driver.gd             frame x22    0.21 ms
+CROWD   people_skeleton.gd         frame x22    0.14 ms
+CROWD   cloth_driver.gd            frame x22    0.14 ms
+CROWD   combatant.gd               frame x22    0.13 ms
+CROWD   npc_brain.gd               tick  x24   -0.00 ms
+CROWD   npc_combat_brain.gd        tick  x36   -0.09 ms
+CROWD   character_look.gd          tick  x36   -0.13 ms
+CROWD   guide_brain.gd             tick  x12   -0.21 ms
+CROWD   equipment.gd               frame x17   -0.25 ms
+#### done (84 min) 05:14:42

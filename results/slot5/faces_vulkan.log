@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -30.9, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 1421 ms in Main at (-150.0, -107.0, 60.0) | builders 26.7, scripts 7.1, physics 18.4, late 4.8, rest (drawing, graphics card, OS) 1363.8 ms, last piece "wall: collision strip", objects 36931, memory 1105 MB
+[stall] 1049 ms in Main at (-150.0, -108.0, 60.0) | builders 981.8, scripts 21.0, physics 10.6, late 3.9, rest (drawing, graphics card, OS) 32.0 ms, objects 38371, memory 1139 MB
+[stall] 473 ms in Main at (-149.0, -108.0, 60.0) | builders 70.3, scripts 5.9, physics 10.9, late 2.4, rest (drawing, graphics card, OS) 383.3 ms, objects 39313, memory 1159 MB
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+   at: _multimesh_re_create_aabb (servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:1861)
+   GDScript backtrace (most recent call first):
+       [0] _in_sight (res://scripts/essentials/first_look.gd:136)
+       [1] _look (res://scripts/essentials/first_look.gd:80)
+       [2] _before_draw (res://scripts/essentials/first_look.gd:61)
+LOOK ready after 79 s
+[stall] 229 ms in Main at (0.0, 3.0, -19.0) | builders 0.2, scripts 169.1, physics 14.2, late 11.6, rest (drawing, graphics card, OS) 33.5 ms, last piece "person: rebuilt", objects 41599, memory 1224 MB
+LOOK face_18.5h eye 0,2.5,-19  3767 draws  12.2M tris  t=80 s
+LOOK face2_18.5h eye 1,2.1,-18  3157 draws  11.1M tris  t=82 s
+LOOK face_12h eye 0,2.5,-19  3208 draws  10.7M tris  t=84 s
+LOOK face2_12h eye 1,2.1,-18  3042 draws  11.2M tris  t=85 s
