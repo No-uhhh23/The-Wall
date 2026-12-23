@@ -1153,7 +1153,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
 
 Markers for the intro and NPCs (Marker3D under "Outpost/Town/Markers"):
 - `OutpostArrival` (x = -70, on the cliff lip where the climb tops out, facing
-  into town; the cliff wall has a gap there).
+  into town; ClimbGate closes the cliff wall there, see "The cliff edge is guarded").
 - group `inn_markers`: InnDoor, InnkeeperSpot, FirstNightBed,
   FirstNightRoomDoor (Room 1 upstairs in The Last Hearth; doorway open, no
   collider). Also InnStairsFoot and InnUpstairs for walking there.
@@ -4190,3 +4190,15 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - The wind in `market_cloth.gdshader` pushed free edges up to 2.7 cm along their normal, so into the table. Cloth laid on something has
   weave + 8 (`MarketStall.LAID`): only the part hanging straight down stirs. Any other cloth lying level is left still too.
 - Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.
+
+## The cliff edge is guarded (Dec 23, thread "Make the cliff edge look safe")
+- Noah: the gap in the cliff wall under the "welcome, climber" sign looked like an invitation to jump. Rule: nothing along the edge may look
+  like a way off it. New openings in the wall need something across them.
+- `town/cliff_guard.gd` (called by `cliff_wall.gd`, dice of its own, so the wall stays stone for stone): gateway where the climb comes up,
+  hurdles lashed over every collapsed stretch, a water gate across the stream's fall, rails in the Lookout's broken parapet (below the spyglass).
+- `town/climb_gate.gd` (`ClimbGate`): always shut and barred. Only the intro opens it: `open_now()` in `IntroDirector._start_climb`,
+  `shut_behind([player, guide])` in `_arrive`. The sign says "The Outpost, welcome, climber" to climbers, "Cliff Edge, keep the gate barred" to the town.
+- The box along the wall is 1.4 m, which a jump clears. The player still may; townspeople and companions meet a higher one on physics layer 21
+  (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
+- Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
+- `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
