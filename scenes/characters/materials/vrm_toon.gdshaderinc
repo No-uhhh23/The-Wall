@@ -44,6 +44,7 @@ uniform float hat_z = -100.0;   // middle of the head: behind it the brim dips, 
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying float v_suit;
 varying vec3 v_model;
+#define TOON_SELF_SHADE
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 #include "res://scenes/characters/materials/vrm_bald.gdshaderinc"
 
