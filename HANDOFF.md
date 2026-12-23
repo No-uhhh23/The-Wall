@@ -285,6 +285,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
+  (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
+  walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
+  Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
+  Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
+  moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -2020,18 +2027,31 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   are `SaveGame`'s (gold is mirrored into `SaveGame.gold`). Night cost is
   `SaveGame.NIGHT_COST` (10).
 - `climb_trail.gd` (`ClimbTrail`): the last stretch of the mountain road, built
-  at runtime on the cliff below the plateau. Five switchback ledges (22 m up
-  each) with hairpin landings, rope rails, timber struts, lamps, a cold camp at
-  the bottom and a cairn. It sculpts a rock face over the whole cliff under the
-  plateau (x = -282..282) in front of the vista's cliff, carved back where the
-  ledges run. The top leg ends level with the plateau at the `OutpostArrival`
-  marker. If a cliff railing bar blocks the top, it swaps that bar's collider
-  for two shorter ones (visuals untouched).
-  Railings are separate runs (outer edge, landing loops, inner rail only on
-  timber overhangs); posts, handrail and sagging rope only join posts of the
-  same run, so nothing crosses the path. The rock face uses
-  `scenes/intro/materials/climb_rock.gdshader` (strata, streaks, moss on
-  shelves) with relief from `rock_detail()`, kept off the trail by `_trail_near()`.
+  at runtime on the cliff below the plateau (Dec 23: Noah found the old five
+  ramps too easy; asked for about two minutes of rope bridges, missing planks
+  and rock-to-rock jumps). Seven legs of 84 m, 15.7 m up each. Four ribs of
+  rock stand out of the face and carry the ledges (`_ribs`, `ledges`); what lies
+  between them is the table `COURSE` (kind, holes, rotten boards, missing rope).
+  A place on the road is (leg, s): `road()`, `locate()`, `safe_spot()`.
+  The rock is shaped round it in `_rock_info`: air behind crossings, a shoulder
+  under ledges. The top leg ends level with the plateau at `OutpostArrival`.
+- `climb_course.gd` (`ClimbCourse`) builds the crossings (bridges, plank walks,
+  pillars, the fallen tree) and writes down `route`, the way a player goes.
+  `timber_bag.gd` makes planks, poles, rope and lashings for one mesh per
+  crossing (`climb_timber.gdshader`: grain, and the sway; collision stands
+  still, so the sway is sideways and small). `climb_hazards.gd` moves what
+  gives way: pale boards hold 0.75 s, gusts, creaks, pebbles.
+- Falling: `IntroDirector` remembers where you last stood on the road; 9 m of
+  fall, a landing 4 m lower or a second off the road, and you are back on the
+  ledge before it after a 0.25 s fade, boards mended. Nothing is lost or loaded.
+- After ANY change to COURSE, the ribs or the player's speed or jump run
+  `tests/climb_course_test.gd` (walks and runs the whole way with the real body,
+  1 min headless; also checks you can't get up without jumping). Pictures:
+  `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
+  `--only=4.1.play` films a player crossing).
+- Traps: a crossing right after a hairpin has the leg below beside it: no
+  pillars there. Collision ends of a deck must follow the road (`at()` past the
+  ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a
@@ -2275,7 +2295,11 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
 "OUTSIDE THE SAFE ZONE" in red for 8 s, then it fades (alpha only: the clock and
 the intro use `visible`). While you are outside, the minimap's rim stays red.
-Test: `tests/zone_name_test.gd [OUTDIR]` (xvfb).
+Main asks `Combat.in_safe_zone(player)` every tick, like the rim, so the two
+always agree. The safe ground ends 20 m into the cave: coming home through a gate
+you start outside it, and it says so.
+Test: `tests/zone_name_test.gd [OUTDIR]`, `tests/hud_agree_test.gd [OUTDIR]`,
+`tests/raid_zone_test.gd [OUTDIR]` (the night the Accord fails) (xvfb).
 
 ## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
 
@@ -4216,3 +4240,15 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
   (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
 - Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
 - `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
+
+## The 150: characters, creatures and armor (Dec 23, thread "Refurbish 150 characters, creatures and armor")
+Noah asked for 150 tacky or bad looking monsters, people, mounts, armor sets and player looks to be listed and remade,
+with a second thread as critic. The list with what was wrong and what each becomes: `docs/quality/refurbish_150.md`.
+Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts, 4 armor and the player, 5 people.
+- Monsters are Python sculpts: `tools/sculpt/beasts_*.py`, baked to `models/mobs/<id>.res` with `python3 tools/sculpt/monsters.py`
+  through `tools/sculpt/bake.sh`. Colours and sizes come from `mob_catalog.gd` at bake time, so re-bake after editing them.
+- New helpers in `beast.py`: `box` (bricks, planks), `wrap` (linen, cord), `sheet(holes=)`, `leaf`, `frond`, `cane`, `bracket`,
+  `mottle`, `frost`, `heat`. In `beasts_biped.py`: `chain`, `surcoat`, `tower`, `dead` (any armoured corpse), `rocky`.
+- Cloth on monsters: `mob_body.gd` gives bipeds and defs with `"rags": true` a dark, hardly see-through cloth. Real wings keep the light through them.
+- After any change of body or size: `godot --headless --path . --fixed-fps 60 --script res://tests/mob_distance.gd -- --bake`.
+- Judge colours only in Vulkan (`tests/cast_shots.gd --who=id,mount:x,set:x:female,garb:x:male`), opengl3 lies about them.

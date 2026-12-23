@@ -12,6 +12,7 @@ const SIZE := 150.0
 const MARGIN := 20.0
 const GAP := 14.0
 const GROUP := "under_minimap"
+const VEILED := "right_side_text"      # other text on the right that makes way with those panels
 const SHADER := preload("res://scenes/ui/menus/minimap.gdshader")
 const RADIUS_TOWN := 65.0
 const RADIUS_CAVE := 48.0
@@ -42,8 +43,13 @@ static func sit_below(panel: Control) -> void:
 
 ## Fades those panels away while something else needs the corner, and back.
 static func veil(tree: SceneTree, on: bool) -> void:
-	for p in tree.get_nodes_in_group(GROUP):
+	for p in tree.get_nodes_in_group(GROUP) + tree.get_nodes_in_group(VEILED):
 		(p as Control).create_tween().tween_property(p, "modulate:a", 0.0 if on else 1.0, 0.5)
+
+
+## Where the free space under the minimap starts.
+static func bottom(width: float) -> float:
+	return MARGIN + _shift(width)
 
 
 static func _shift(width: float) -> float:

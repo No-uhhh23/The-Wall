@@ -388,6 +388,7 @@ func toast(text: String) -> void:
 	tw.tween_property(_toast, "modulate:a", 1.0, 0.25)
 	tw.tween_interval(2.6)
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.6)
+	await tw.finished
 
 
 ## Point the waypoint at a node or a position; null hides it. `asked` is for

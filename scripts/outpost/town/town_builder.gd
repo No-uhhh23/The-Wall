@@ -80,6 +80,8 @@ const OPEN_FRONTS: Array[Rect2] = [Rect2(-10.9, -75.0, 8.6, 16.6)]
 var cache_status := ""
 
 var ground: TownGround
+var _land := RID()
+const Ways := preload("res://scripts/world/ways.gd")
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
 var stream_pts := PackedVector2Array()
@@ -362,6 +364,7 @@ var _stored: StoredParts
 
 
 func _exit_tree() -> void:
+	Ways.clear_land(_land)
 	if _stored:
 		_stored.stop()
 
@@ -913,6 +916,8 @@ func _build_ground() -> void:
 	for cs in ground.build_shapes():
 		body.add_child(cs)
 	g.add_child(body)
+	_land = body.get_rid()
+	Ways.set_land(ground.height, 2.0, _land)
 
 
 # ---------------------------------------------------------------- places
