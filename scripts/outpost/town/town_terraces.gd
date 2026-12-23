@@ -429,6 +429,16 @@ func _pick_stairs(info: Array, forced: Array) -> void:
 		last = k
 
 
+## The lowest ground under a strip of a stair's side (x +- half, z0..z1 in the stair's frame), in that frame.
+func _lowest(frame: Transform3D, x: float, half: float, z0: float, z1: float) -> float:
+	var y := INF
+	for side: float in [-half, half]:
+		for k in 5:
+			var p := frame * Vector3(x + side, 0, lerpf(z0, z1, k / 4.0))
+			y = minf(y, ground.height(p.x, p.z) - frame.origin.y)
+	return y
+
+
 func _stair(A: Dictionary) -> void:
 	var yaw := atan2(A.out.x, A.out.y)
 	var o := _out3(A)
@@ -470,9 +480,11 @@ func _stair(A: Dictionary) -> void:
 		for s in m:
 			var z0: float = start + dist * s / m
 			var y0 := -dist * STAIR_SLOPE * s / m
-			tm.hewn(Vector3(sx * (hw + 0.28), y0 - 0.55, z0 + dist / m * 0.5), Vector3(0.5, 2.1, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
+			var foot := minf(y0 - 1.6, _lowest(tm.xf, sx * (hw + 0.28), 0.25, z0, z0 + dist / m) - 0.3)
+			tm.hewn(Vector3(sx * (hw + 0.28), (y0 + 0.5 + foot) * 0.5, z0 + dist / m * 0.5), Vector3(0.5, y0 + 0.5 - foot, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
 		var post := Vector3(sx * (hw + 0.28), low, start + dist + 0.3)
-		tm.hewn(post + Vector3(0, 0.45, 0), Vector3(0.85, 1.7, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
+		var under := minf(-0.4, _lowest(tm.xf, post.x, 0.43, post.z - 0.43, post.z + 0.43) - low - 0.2)
+		tm.hewn(post + Vector3(0, (1.3 + under) * 0.5, 0), Vector3(0.85, 1.3 - under, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
 		if rng.randf() < 0.65:
 			tm.blob(post + Vector3(0, 1.62, 0), Vector3(0.36, 0.36, 0.36), "ancient_smooth", 10, 6)
 	tm.pop()
