@@ -1,0 +1,487 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 60, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood 'calm', playing true | Master 0.0dB peak -53.0, Music -3.1dB peak -53.0, Voice -4.0dB peak -200.0
+[stall] 350 ms in Beyond at - (loading screen up) | builders 335.7, scripts 0.6, physics 0.0, late 10.2, rest (drawing, graphics card, OS) 3.1 ms, last piece "menu: merchants", objects 6276, memory 532 MB
+[stall] 240 ms in Beyond at - (loading screen up) | builders 184.4, scripts 2.8, physics 0.0, late 13.5, rest (drawing, graphics card, OS) 39.9 ms, last piece "menu page: inventory", objects 6275, memory 481 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 424 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 117.4, scripts 14.4, physics 3.1, late 14.3, rest (drawing, graphics card, OS) 275.0 ms, objects 33103, memory 801 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 376 ms in Beyond at (-343.0, 17.0, -157.0) | builders 42.9, scripts 13.1, physics 4.4, late 2.8, rest (drawing, graphics card, OS) 312.8 ms, last piece "secret: puzzle piece", objects 36112, memory 841 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[frames] Beyond at (-343.0, 17.0, -157.0): 43 fps, 1% low 11 fps, worst 424 ms, 120 frames over 50 ms, gpu 3.4 ms, 1688 draws, 875 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             76 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             58 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job Mesh: surfaces                           21 ms
+    worker job place: rocks                             12 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             75 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             41 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             17 ms
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             15 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job place: rocks                             22 ms
+    worker job stash: shape                             41 ms
+    worker job Mesh: surfaces                           34 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             18 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             35 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             27 ms
+    worker job Mesh: surfaces                           23 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             38 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job place: rocks                             17 ms
+    worker job stash: shape                             47 ms
+    worker job Mesh: slivers                            35 ms
+    worker job Mesh: surfaces                           36 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                      17 ms
+    worker job place: rocks                             17 ms
+    worker job place: rocks                             23 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             40 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             15 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             35 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           17 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           22 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             41 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             15 ms
+    worker job stash: shape                             38 ms
+    worker job Mesh: slivers                            24 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             38 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             15 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             55 ms
+    worker job Mesh: surfaces                           29 ms
+    worker job Mesh: surfaces                           77 ms
+    worker job place: rocks                             20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             62 ms
+    worker job Mesh: surfaces                           49 ms
+    worker job Mesh: surfaces                           18 ms
+    worker job place: rocks                             24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             56 ms
+    worker job Mesh: slivers                            31 ms
+    worker job Mesh: surfaces                           21 ms
+    worker job Mesh: surfaces                           18 ms
+    worker job town mesh: surfaces                      28 ms
+    worker job Mesh: surfaces                           29 ms
+    worker job place: rocks                             17 ms
+    worker job Mesh: surfaces                           17 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             45 ms
+    worker job town mesh: surfaces                      45 ms
+    worker job Mesh: surfaces                           28 ms
+    worker job place: rocks                             29 ms
+    worker job Mesh: surfaces                           32 ms
+    worker job place: rocks                             28 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             59 ms
+    worker job Mesh: surfaces                           39 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job carving: hand-cut line                  119 ms
+    worker job place: rocks                             21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             84 ms
+    worker job Mesh: surfaces                           22 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             50 ms
+    worker job Mesh: slivers                            26 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job place: rocks                             13 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             45 ms
+    worker job Mesh: surfaces                           33 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             27 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             18 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             15 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             46 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             34 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           21 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             25 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           34 ms
+    worker job Mesh: surfaces                           34 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             16 ms
+    worker job place: rocks                             25 ms
+    worker job stash: shape                             47 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           17 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             34 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             61 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           18 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             34 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             14 ms
+    worker job stash: shape                             28 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             35 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             23 ms
+    worker job stash: shape                             45 ms
+    worker job Mesh: surfaces                           22 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                           29 ms
+    worker job Mesh: surfaces                           30 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job place: rocks                             15 ms
+    worker job place: rocks                             25 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             17 ms
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             38 ms
+    worker job Mesh: slivers                            27 ms
+    worker job Mesh: surfaces                           22 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job place: rocks                             22 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                           30 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job place: rocks                             16 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           18 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             14 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             16 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job place: rocks                             14 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job town mesh: surfaces                      23 ms
+    worker job place: rocks                             26 ms
+    worker job Mesh: surfaces                           21 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job place: rocks                             16 ms
+    worker job Mesh: surfaces                           21 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job place: rocks                             13 ms
+    worker job Mesh: surfaces                           17 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             16 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             12 ms
+RIDE 2279 frames, median 15.3, 95% 30.6, 99% 39.3, worst 78.7 ms; over 25 ms: 279
+RIDE draws 2006, triangles 4.34M
+RIDE  mob_rig.gd                             0.598 ms a frame, 20 calls a frame, worst 0.5 ms
+RIDE  mob.gd (physics)                       0.316 ms a frame, 21 calls a frame, worst 0.3 ms
+RIDE  music_director.gd                      0.263 ms a frame, 0 calls a frame, worst 16.2 ms
+RIDE  beyond_groundcover.gd                  0.262 ms a frame, 0 calls a frame, worst 2.3 ms
+RIDE  essentials_hud.gd                      0.239 ms a frame, 0 calls a frame, worst 6.3 ms
+RIDE  vrm_body.gd                            0.221 ms a frame, 4 calls a frame, worst 1.7 ms
+RIDE  secret_place.gd                        0.217 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  character_look.gd                      0.197 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.196 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  cloth_driver.gd                        0.128 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  beyond_atmosphere.gd                   0.108 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  beyond_terrain.gd                      0.101 ms a frame, 0 calls a frame, worst 5.5 ms
+RIDE  plant_motion.gd                        0.097 ms a frame, 0 calls a frame, worst 10.4 ms
+RIDE  day_night.gd                           0.094 ms a frame, 0 calls a frame, worst 2.2 ms
+RIDE  pose_driver.gd                         0.084 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.083 ms a frame, 0 calls a frame, worst 3.3 ms
+RIDE  equipment.gd                           0.081 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  wildlife.gd                            0.072 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  shaft_gate.gd                          0.070 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.058 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  mob_spawner.gd                         0.054 ms a frame, 0 calls a frame, worst 12.6 ms
+RIDE  player_combat_input.gd (physics)       0.051 ms a frame, 1 calls a frame, worst 0.1 ms
+RIDE LONG 78.7 ms at -8,1465 nodes +134: rival_spawner.gd (physics) 59.0, beyond_groundcover.gd 0.8, mob.gd (physics) 0.5, mob_rig.gd 0.5   CAME GroundCover/GC_-3_58, Beyond/NPC, NPC/CollisionShape3D   BUILT , person: body, person: rebuilt, weapon model shortsword, Mesh: surfaces, place: small goods
+RIDE LONG 62.7 ms at -8,1463 nodes +17: essentials_hud.gd 6.0, player_assist.gd 2.1, beyond_groundcover.gd 1.1, mob.gd (physics) 0.9   CAME Skeleton/@Node3D@12014, Armor_legs/@MeshInstance3D@12015, LootCache/ChestBody   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 59.0 ms at -10,1456 nodes +4: mob.gd (physics) 1.3, mob_rig.gd 0.4, secrets.gd 0.3, vrm_body.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT carving: line, stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 56.1 ms at -9,1461 nodes +5: beyond_groundcover.gd 1.3, mob.gd (physics) 0.9, vrm_body.gd 0.4, character_look.gd 0.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 55.5 ms at -7,1466 nodes +4: mob.gd (physics) 0.7, mob_rig.gd 0.2, secret_place.gd 0.2, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 50.9 ms at -11,1452 nodes +4: mob_rig.gd 1.3, mob.gd (physics) 0.6, character_look.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.4 ms at -8,1463 nodes +-11: music_director.gd 16.2, beyond_groundcover.gd 1.0, mob.gd (physics) 0.7, mob_rig.gd 0.5   CAME Skeleton/@Node3D@12027, Armor_feet/@MeshInstance3D@12028, GroundCover/GC_-1_57   BUILT Mesh: surfaces, Mesh: mesh
+RIDE LONG 47.9 ms at -5,1479 nodes +5: mob_rig.gd 1.2, mob.gd (physics) 0.7, beyond_groundcover.gd 0.5, secrets.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 47.7 ms at -10,1454 nodes +11: mob.gd (physics) 0.5, mob_rig.gd 0.4, secret_place.gd 0.2, vrm_body.gd 0.2   CAME Signpost_511/@Node3D@12131, @Node3D@12131/@MeshInstance3D@12132, @Node3D@12131/@MeshInstance3D@12133   BUILT trail prop: a word
+RIDE LONG 47.3 ms at -14,1439 nodes +-11: music_director.gd 6.6, beyond_groundcover.gd 0.8, mob.gd (physics) 0.6, mob_rig.gd 0.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material
+RIDE LONG 46.9 ms at -13,1443 nodes +-3: beyond_groundcover.gd 0.6, mob.gd (physics) 0.5, mob_rig.gd 0.4, character_look.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 45.8 ms at -17,1423 nodes +5: beyond_groundcover.gd 0.8, mob.gd (physics) 0.6, mob_rig.gd 0.4, vrm_body.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 45.7 ms at -12,1448 nodes +4: mob.gd (physics) 0.5, mob_rig.gd 0.4, character_look.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 45.3 ms at -9,1458 nodes +9: beyond_groundcover.gd 1.1, mob.gd (physics) 0.6, mob_rig.gd 0.6, vrm_body.gd 0.4   CAME Signpost_511/MeshBody, MeshBody/@CollisionShape3D@12087, LootCache/ChestBody   BUILT Mesh: surfaces, stash: shape, Mesh: material, Mesh: material

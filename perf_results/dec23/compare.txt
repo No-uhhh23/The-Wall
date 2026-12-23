@@ -1,0 +1,106 @@
+== import v112 (873bcd6)
+== import vmain (029412a)
+setup took 33 s
+== v112 town (exit 0, 194 s)
+SHOT town  17.8 ms  5322 draws  21.1M tris
+FX all on: gpu 12.26 ms
+FX ssao                   saves 1.82 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.64 ms
+FX fog                    saves 0.41 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.39 ms
+FX painterly post         saves 0.52 ms
+FX grass + ground cover   saves 1.19 ms
+FX omni lights            saves 0.50 ms
+errors: 0
+== v112 beyond (exit 0, 326 s)
+SHOT player  16.1 ms  3072 draws  5.6M tris
+WHERE normal               frame 17.9 | process 124.3 physics 102.1 render-cpu 5.2 gpu 7.4 ms
+WHERE npcs stopped         frame 12.6 | process 56.4 physics 64.7 render-cpu 4.6 gpu 7.5 ms
+WHERE all scripts stopped  frame 8.3 | process 19.2 physics 1.8 render-cpu 3.6 gpu 8.0 ms
+FX all on: gpu 8.03 ms
+FX ssao                   saves 1.57 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.28 ms
+FX fog                    saves 0.06 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.93 ms
+FX painterly post         (not used here)
+FX grass + ground cover   saves 0.92 ms
+FX omni lights            saves 0.42 ms
+errors: 0
+== v112 fight (exit 0, 351 s)
+SHOT gallery  6.9 ms  29 draws  0.1M tris
+WHERE normal               frame 6.8 | process 38.1 physics 2.8 render-cpu 0.9 gpu 2.7 ms
+WHERE npcs stopped         frame 5.9 | process 38.1 physics 2.8 render-cpu 0.8 gpu 2.7 ms
+WHERE all scripts stopped  frame 2.9 | process 8.1 physics 2.3 render-cpu 0.3 gpu 2.8 ms
+FX all on: gpu 2.72 ms
+FX ssao                   saves 0.16 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.28 ms
+FX fog                    saves 0.04 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.45 ms
+FX painterly post         saves 0.32 ms
+FX grass + ground cover   (not used here)
+FX omni lights            saves 0.04 ms
+errors: 0
+== vmain town (exit 0, 544 s)
+SHOT town  15.4 ms  3223 draws  9.5M tris
+FX all on: gpu 10.82 ms
+FX ssao                   saves 2.12 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.35 ms
+FX fog                    saves 0.20 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.16 ms
+FX painterly post         saves 0.33 ms
+FX grass + ground cover   saves 0.87 ms
+FX omni lights            saves 0.31 ms
+errors: 0
+== vmain beyond (exit 0, 710 s)
+SHOT player  30.3 ms  2125 draws  6.7M tris
+WHERE normal               frame 13.4 | process 150.7 physics 9.2 render-cpu 4.1 gpu 9.6 ms
+WHERE npcs stopped         frame 12.2 | process 115.2 physics 8.8 render-cpu 3.9 gpu 9.5 ms
+WHERE all scripts stopped  frame 9.9 | process 16.6 physics 2.3 render-cpu 3.1 gpu 9.5 ms
+FX all on: gpu 9.53 ms
+FX ssao                   saves 1.68 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.29 ms
+FX fog                    saves -0.01 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 1.00 ms
+FX painterly post         (not used here)
+FX grass + ground cover   saves 0.56 ms
+FX omni lights            saves 0.15 ms
+errors: 0
+== vmain fight (exit 0, 738 s)
+SHOT gallery  3.8 ms  29 draws  0.1M tris
+WHERE normal               frame 4.5 | process 70.5 physics 2.6 render-cpu 0.7 gpu 2.6 ms
+WHERE npcs stopped         frame 4.2 | process 70.5 physics 2.6 render-cpu 0.7 gpu 2.6 ms
+WHERE all scripts stopped  frame 2.9 | process 67.6 physics 2.6 render-cpu 0.4 gpu 2.7 ms
+FX all on: gpu 2.71 ms
+FX ssao                   saves 0.16 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.30 ms
+FX fog                    saves 0.04 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.45 ms
+FX painterly post         saves 0.32 ms
+FX grass + ground cover   (not used here)
+FX omni lights            saves 0.02 ms
+errors: 0
+total 739 s; logs and pictures in C:\Users\user\AppData\Local\Temp\wall-perf\results

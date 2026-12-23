@@ -1,0 +1,564 @@
+#### 1 graphics card: PR 112 vs main (town, beyond, fight, effect costs) (0 s)
+== import v112 (873bcd6)
+== import vmain (029412a)
+setup took 33 s
+== v112 town (exit 0, 194 s)
+SHOT town  17.8 ms  5322 draws  21.1M tris
+FX all on: gpu 12.26 ms
+FX ssao                   saves 1.82 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.64 ms
+FX fog                    saves 0.41 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.39 ms
+FX painterly post         saves 0.52 ms
+FX grass + ground cover   saves 1.19 ms
+FX omni lights            saves 0.50 ms
+errors: 0
+== v112 beyond (exit 0, 326 s)
+SHOT player  16.1 ms  3072 draws  5.6M tris
+WHERE normal               frame 17.9 | process 124.3 physics 102.1 render-cpu 5.2 gpu 7.4 ms
+WHERE npcs stopped         frame 12.6 | process 56.4 physics 64.7 render-cpu 4.6 gpu 7.5 ms
+WHERE all scripts stopped  frame 8.3 | process 19.2 physics 1.8 render-cpu 3.6 gpu 8.0 ms
+FX all on: gpu 8.03 ms
+FX ssao                   saves 1.57 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.28 ms
+FX fog                    saves 0.06 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.93 ms
+FX painterly post         (not used here)
+FX grass + ground cover   saves 0.92 ms
+FX omni lights            saves 0.42 ms
+errors: 0
+== v112 fight (exit 0, 351 s)
+SHOT gallery  6.9 ms  29 draws  0.1M tris
+WHERE normal               frame 6.8 | process 38.1 physics 2.8 render-cpu 0.9 gpu 2.7 ms
+WHERE npcs stopped         frame 5.9 | process 38.1 physics 2.8 render-cpu 0.8 gpu 2.7 ms
+WHERE all scripts stopped  frame 2.9 | process 8.1 physics 2.3 render-cpu 0.3 gpu 2.8 ms
+FX all on: gpu 2.72 ms
+FX ssao                   saves 0.16 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.28 ms
+FX fog                    saves 0.04 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.45 ms
+FX painterly post         saves 0.32 ms
+FX grass + ground cover   (not used here)
+FX omni lights            saves 0.04 ms
+errors: 0
+== vmain town (exit 0, 544 s)
+SHOT town  15.4 ms  3223 draws  9.5M tris
+FX all on: gpu 10.82 ms
+FX ssao                   saves 2.12 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.35 ms
+FX fog                    saves 0.20 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.16 ms
+FX painterly post         saves 0.33 ms
+FX grass + ground cover   saves 0.87 ms
+FX omni lights            saves 0.31 ms
+errors: 0
+== vmain beyond (exit 0, 710 s)
+SHOT player  30.3 ms  2125 draws  6.7M tris
+WHERE normal               frame 13.4 | process 150.7 physics 9.2 render-cpu 4.1 gpu 9.6 ms
+WHERE npcs stopped         frame 12.2 | process 115.2 physics 8.8 render-cpu 3.9 gpu 9.5 ms
+WHERE all scripts stopped  frame 9.9 | process 16.6 physics 2.3 render-cpu 3.1 gpu 9.5 ms
+FX all on: gpu 9.53 ms
+FX ssao                   saves 1.68 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.29 ms
+FX fog                    saves -0.01 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 1.00 ms
+FX painterly post         (not used here)
+FX grass + ground cover   saves 0.56 ms
+FX omni lights            saves 0.15 ms
+errors: 0
+== vmain fight (exit 0, 738 s)
+SHOT gallery  3.8 ms  29 draws  0.1M tris
+WHERE normal               frame 4.5 | process 70.5 physics 2.6 render-cpu 0.7 gpu 2.6 ms
+WHERE npcs stopped         frame 4.2 | process 70.5 physics 2.6 render-cpu 0.7 gpu 2.6 ms
+WHERE all scripts stopped  frame 2.9 | process 67.6 physics 2.6 render-cpu 0.4 gpu 2.7 ms
+FX all on: gpu 2.71 ms
+FX ssao                   saves 0.16 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves 0.30 ms
+FX fog                    saves 0.04 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves 0.45 ms
+FX painterly post         saves 0.32 ms
+FX grass + ground cover   (not used here)
+FX omni lights            saves 0.02 ms
+errors: 0
+total 739 s; logs and pictures in C:\Users\user\AppData\Local\Temp\wall-perf\results
+#### 2 loading: continue + beyond, cold then warm (loading thread) (740 s)
+== load cold (exit 0, 909 s)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -5.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          187 ms
+  LOAD PHASE scene file read, scripts warm      2299 ms
+[stall] 230 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 224.8, scripts 2.2, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 1.9 ms, last piece "person: rebuilt", objects 6091, memory 462 MB
+    worker job vista: terrain read                     226 ms
+    worker job outpost: ridge rock mesh                 10 ms
+    worker job outpost: ridge crag mesh                  9 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                  6 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 18 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job cavern: model                           207 ms
+    worker job wallwood trail: tangents                  2 ms
+    worker job cobbles: band (cached)                   53 ms
+    worker job cobbles: stones                         154 ms
+    worker job cobbles: stones                          33 ms
+    worker job town: street graph                       99 ms
+  LOAD PHASE built                              6047 ms
+[stall] 899 ms in Main at (-1.0, 3.0, 32.0) (loading screen up) | builders 22.4, scripts 8.0, physics 7.8, late 15.4, rest (drawing, graphics card, OS) 845.2 ms, last piece "person: rebuilt", objects 33506, memory 893 MB
+[stall] 241 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 194.8, scripts 14.2, physics 5.9, late 2.2, rest (drawing, graphics card, OS) 24.2 ms, last piece "carving: line", objects 34767, memory 912 MB
+    worker job carving: hand-cut line                  240 ms
+[stall] 231 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 19.4, scripts 4.1, physics 7.9, late 3.1, rest (drawing, graphics card, OS) 196.5 ms, last piece "carving: line", objects 35370, memory 944 MB
+    worker job carving: hand-cut line                   57 ms
+    worker job minimap: chart                          153 ms
+    worker job carving: hand-cut line                   72 ms
+    worker job carving: hand-cut line                   78 ms
+    worker job carving: hand-cut line                   92 ms
+    worker job carving: hand-cut line                   93 ms
+    worker job carving: hand-cut line                  132 ms
+    worker job carving: hand-cut line                   88 ms
+    worker job carving: hand-cut line                   98 ms
+  LOAD PHASE settled                            2507 ms
+    worker job secret: stones                          271 ms
+  LOAD PHASE curtain down                        586 ms
+    TOTAL    10726 ms  (rest of the frame)
+    TOTAL      854 ms  secrets: place
+    TOTAL      651 ms  person: body
+    TOTAL      489 ms  wallwood: undergrowth
+    TOTAL      332 ms  town cache:
+    TOTAL      297 ms  cavern: solid
+    TOTAL      153 ms  apothecary: soil
+    TOTAL      125 ms  (between)
+    TOTAL      114 ms  vista: island
+    TOTAL      105 ms  cobbles: lay
+    TOTAL       93 ms  outpost: rise
+    TOTAL       83 ms  apothecary: rooms
+    TOTAL       72 ms  cavern: lights
+    TOTAL       64 ms  menu page,
+    TOTAL       56 ms  vista: terrain
+    TOTAL       56 ms  wallwood trail:
+    TOTAL       55 ms  carving: line
+    TOTAL       55 ms  cobbles: band
+    TOTAL       54 ms  plants: far
+== load warm (exit 124, 1809 s)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -5.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          178 ms
+  LOAD PHASE scene file read, scripts warm      2762 ms
+[stall] 223 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 215.5, scripts 2.0, physics 0.0, late 3.0, rest (drawing, graphics card, OS) 2.4 ms, last piece "person: rebuilt", objects 6074, memory 463 MB
+    worker job vista: terrain read                     217 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                  9 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 17 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 17 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 18 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 21 ms
+    worker job outpost: ridge crag mesh                  5 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                  5 ms
+    worker job outpost: ridge rock mesh                 18 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 10 ms
+    worker job outpost: ridge crag mesh                  7 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                  6 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 19 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 12 ms
+    worker job outpost: ridge crag mesh                  7 ms
+    worker job cavern: model                           214 ms
+    worker job wallwood trail: tangents                  5 ms
+ERROR: BUG: Unreferenced static string to 0: use_dynamic_gi
+ERROR: BUG: Unreferenced static string to 0: use_in_baked_light
+ERROR: BUG: Unreferenced static string to 0: _request_gizmo_for_id
+ERROR: BUG: Unreferenced static string to 0: Physics2DConstraintSolveIslands
+ERROR: BUG: Unreferenced static string to 0: Physics2DConstraintSetup
+ERROR: BUG: Unreferenced static string to 0: servers
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore_restore
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore_start
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore
+ERROR: BUG: Unreferenced static string to 0: @export_category
+ERROR: BUG: Unreferenced static string to 0: @export_flags
+ERROR: BUG: Unreferenced static string to 0: @export_node_path
+ERROR: BUG: Unreferenced static string to 0: @export_placeholder
+ERROR: BUG: Unreferenced static string to 0: @export_multiline
+ERROR: BUG: Unreferenced static string to 0: @abstract
+ERROR: BUG: Unreferenced static string to 0: @icon
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
+#### 3 rides beyond (land thread) (1809 s)
+== ride gate1 (exit 0, 1949 s)
+    worker job Mesh: surfaces                           17 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job place: rocks                             16 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             12 ms
+RIDE 2279 frames, median 15.3, 95% 30.6, 99% 39.3, worst 78.7 ms; over 25 ms: 279
+RIDE draws 2006, triangles 4.34M
+RIDE  mob_rig.gd                             0.598 ms a frame, 20 calls a frame, worst 0.5 ms
+RIDE  mob.gd (physics)                       0.316 ms a frame, 21 calls a frame, worst 0.3 ms
+RIDE  music_director.gd                      0.263 ms a frame, 0 calls a frame, worst 16.2 ms
+RIDE  beyond_groundcover.gd                  0.262 ms a frame, 0 calls a frame, worst 2.3 ms
+RIDE  essentials_hud.gd                      0.239 ms a frame, 0 calls a frame, worst 6.3 ms
+RIDE  vrm_body.gd                            0.221 ms a frame, 4 calls a frame, worst 1.7 ms
+RIDE  secret_place.gd                        0.217 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  character_look.gd                      0.197 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.196 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  cloth_driver.gd                        0.128 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  beyond_atmosphere.gd                   0.108 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  beyond_terrain.gd                      0.101 ms a frame, 0 calls a frame, worst 5.5 ms
+RIDE  plant_motion.gd                        0.097 ms a frame, 0 calls a frame, worst 10.4 ms
+RIDE  day_night.gd                           0.094 ms a frame, 0 calls a frame, worst 2.2 ms
+RIDE  pose_driver.gd                         0.084 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.083 ms a frame, 0 calls a frame, worst 3.3 ms
+RIDE  equipment.gd                           0.081 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  wildlife.gd                            0.072 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  shaft_gate.gd                          0.070 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.058 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  mob_spawner.gd                         0.054 ms a frame, 0 calls a frame, worst 12.6 ms
+RIDE  player_combat_input.gd (physics)       0.051 ms a frame, 1 calls a frame, worst 0.1 ms
+RIDE LONG 78.7 ms at -8,1465 nodes +134: rival_spawner.gd (physics) 59.0, beyond_groundcover.gd 0.8, mob.gd (physics) 0.5, mob_rig.gd 0.5   CAME GroundCover/GC_-3_58, Beyond/NPC, NPC/CollisionShape3D   BUILT , person: body, person: rebuilt, weapon model shortsword, Mesh: surfaces, place: small goods
+RIDE LONG 62.7 ms at -8,1463 nodes +17: essentials_hud.gd 6.0, player_assist.gd 2.1, beyond_groundcover.gd 1.1, mob.gd (physics) 0.9   CAME Skeleton/@Node3D@12014, Armor_legs/@MeshInstance3D@12015, LootCache/ChestBody   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: materi
+RIDE LONG 59.0 ms at -10,1456 nodes +4: mob.gd (physics) 1.3, mob_rig.gd 0.4, secrets.gd 0.3, vrm_body.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT carving: line, stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 56.1 ms at -9,1461 nodes +5: beyond_groundcover.gd 1.3, mob.gd (physics) 0.9, vrm_body.gd 0.4, character_look.gd 0.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 55.5 ms at -7,1466 nodes +4: mob.gd (physics) 0.7, mob_rig.gd 0.2, secret_place.gd 0.2, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 50.9 ms at -11,1452 nodes +4: mob_rig.gd 1.3, mob.gd (physics) 0.6, character_look.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.4 ms at -8,1463 nodes +-11: music_director.gd 16.2, beyond_groundcover.gd 1.0, mob.gd (physics) 0.7, mob_rig.gd 0.5   CAME Skeleton/@Node3D@12027, Armor_feet/@MeshInstance3D@12028, GroundCover/GC_-1_57   BUILT Mesh: surfaces, Mesh: mesh
+RIDE LONG 47.9 ms at -5,1479 nodes +5: mob_rig.gd 1.2, mob.gd (physics) 0.7, beyond_groundcover.gd 0.5, secrets.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 47.7 ms at -10,1454 nodes +11: mob.gd (physics) 0.5, mob_rig.gd 0.4, secret_place.gd 0.2, vrm_body.gd 0.2   CAME Signpost_511/@Node3D@12131, @Node3D@12131/@MeshInstance3D@12132, @Node3D@12131/@MeshInstance3D@12133   BUILT trail prop: a word
+RIDE LONG 47.3 ms at -14,1439 nodes +-11: music_director.gd 6.6, beyond_groundcover.gd 0.8, mob.gd (physics) 0.6, mob_rig.gd 0.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material
+RIDE LONG 46.9 ms at -13,1443 nodes +-3: beyond_groundcover.gd 0.6, mob.gd (physics) 0.5, mob_rig.gd 0.4, character_look.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 45.8 ms at -17,1423 nodes +5: beyond_groundcover.gd 0.8, mob.gd (physics) 0.6, mob_rig.gd 0.4, vrm_body.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 45.7 ms at -12,1448 nodes +4: mob.gd (physics) 0.5, mob_rig.gd 0.4, character_look.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 45.3 ms at -9,1458 nodes +9: beyond_groundcover.gd 1.1, mob.gd (physics) 0.6, mob_rig.gd 0.6, vrm_body.gd 0.4   CAME Signpost_511/MeshBody, MeshBody/@CollisionShape3D@12087, LootCache/ChestBody   BUILT Mesh: surfaces, stash: shape, Mesh: material, Mesh: material
+== ride thornwatch (exit 0, 2073 s)
+    worker job town mesh: surfaces                      17 ms
+    worker job place: rocks                             25 ms
+    worker job Mesh: surfaces                           20 ms
+    worker job Mesh: surfaces                           18 ms
+    worker job town mesh: surfaces                      16 ms
+    worker job place: rocks                             16 ms
+[stall] 375 ms in Beyond at (818.0, 36.0, 1189.0) | builders 9.1, scripts -0.0, physics 378.5, late 3.6, rest (drawing, graphics card, OS) 0.0 ms, objects 49512, memory 891 MB
+RIDE 1964 frames, median 18.0, 95% 33.8, 99% 46.4, worst 378.4 ms; over 25 ms: 225
+RIDE draws 2501, triangles 6.37M
+RIDE  mob.gd (physics)                       2.616 ms a frame, 47 calls a frame, worst 2.4 ms
+RIDE  mob_rig.gd                             0.962 ms a frame, 38 calls a frame, worst 0.8 ms
+RIDE  beyond_groundcover.gd                  0.323 ms a frame, 0 calls a frame, worst 3.5 ms
+RIDE  music_director.gd                      0.275 ms a frame, 0 calls a frame, worst 15.0 ms
+RIDE  essentials_hud.gd                      0.268 ms a frame, 0 calls a frame, worst 6.7 ms
+RIDE  vrm_body.gd                            0.221 ms a frame, 4 calls a frame, worst 1.8 ms
+RIDE  secret_place.gd                        0.217 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  character_look.gd                      0.198 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.193 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  pose_driver.gd                         0.160 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  cloth_driver.gd                        0.134 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  beyond_terrain.gd                      0.120 ms a frame, 0 calls a frame, worst 6.3 ms
+RIDE  beyond_atmosphere.gd                   0.109 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  wildlife.gd                            0.096 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  plant_motion.gd                        0.095 ms a frame, 0 calls a frame, worst 7.4 ms
+RIDE  day_night.gd                           0.093 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  equipment.gd                           0.087 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.069 ms a frame, 0 calls a frame, worst 3.5 ms
+RIDE  shaft_gate.gd                          0.068 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.059 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  player_combat_input.gd (physics)       0.052 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  mob_telegraphs.gd (physics)            0.049 ms a frame, 1 calls a frame, worst 10.9 ms
+RIDE LONG 378.4 ms at 816,1188 nodes +7: mob.gd (physics) 22.9, mob_rig.gd 1.3, player_combat_input.gd (physics) 0.4, secrets.gd 0.3   CAME OwnGrave30/@MeshInstance3D@13498, OwnGrave30/@MeshInstance3D@13499, OwnGrave30/@Label3D@13500   BUILT 
+RIDE LONG 180.7 ms at 816,1358 nodes +9: mob.gd (physics) 6.2, beyond_groundcover.gd 2.5, mob_rig.gd 1.1, mob_spawner.gd (physics) 0.5   CAME TheStandingRain/@MultiMeshInstance3D@13006, TheStandingRain/Crowns, GC_31_54/@MultiMeshInstance3D@13007   BUILT 
+RIDE LONG 85.9 ms at 816,1454 nodes +122: rival_spawner.gd (physics) 54.3, mob_rig.gd 1.4, mob.gd (physics) 1.1, beyond_groundcover.gd 1.0   CAME Beyond/NPC, NPC/CollisionShape3D, NPC/Body   BUILT , person: body, person: rebuilt, weapon model wand, Mesh: surfaces, Mesh: mesh
+RIDE LONG 81.1 ms at 816,1022 nodes +0: mob.gd (physics) 14.8, music_director.gd 12.7, essentials_hud.gd 6.5, player_assist.gd 3.5   CAME    BUILT 
+RIDE LONG 71.1 ms at 816,1024 nodes +25: mob.gd (physics) 9.8, mob_rig.gd 0.6, beyond_groundcover.gd 0.5, secret_place.gd 0.3   CAME @Node3D@13977/@Node3D@13985, @Node3D@13985/@MeshInstance3D@13986, @Node3D@13985/Lanyard   BUILT finds: looked for a chest, finds: nooks, finds: one find
+RIDE LONG 64.6 ms at 816,1462 nodes +4: mob.gd (physics) 1.4, mob_rig.gd 1.1, secret_place.gd 0.3, vrm_body.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 63.2 ms at 816,1460 nodes +4: mob.gd (physics) 1.5, mob_rig.gd 0.7, secret_place.gd 0.2, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 54.4 ms at 816,1186 nodes +-17: mob.gd (physics) 13.8, music_director.gd 8.9, essentials_hud.gd 6.6, beyond_groundcover.gd 2.1   CAME GroundCover/GC_35_46   BUILT 
+RIDE LONG 54.3 ms at 816,1448 nodes +4: mob_rig.gd 1.6, mob.gd (physics) 0.9, secret_place.gd 0.2, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 53.9 ms at 816,1484 nodes +4: music_director.gd 6.0, essentials_hud.gd 5.6, player_assist.gd 2.0, mob.gd (physics) 1.6   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material
+RIDE LONG 53.0 ms at 816,1458 nodes +5: beyond_groundcover.gd 3.5, mob.gd (physics) 1.2, mob_rig.gd 1.0, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 52.8 ms at 816,1459 nodes +3: music_director.gd 10.1, essentials_hud.gd 5.8, beyond_terrain.gd 2.5, beyond_groundcover.gd 2.0   CAME GroundCover/GC_34_57, Stash_roots_935_-1311/Mesh, Mesh/Shadow   BUILT Mesh: surfaces, Mesh: mesh
+RIDE LONG 52.8 ms at 816,1357 nodes +22: mob.gd (physics) 3.7, mob_rig.gd 1.7, beyond_groundcover.gd 1.1, beyond_terrain.gd 0.8   CAME TheStandingRain/@MultiMeshInstance3D@13014, TheStandingRain/@MeshInstance3D@13015, TheStandingRain/@MeshInstance3D@13016   BUILT finds: looked for a chest, finds: no
+RIDE LONG 51.1 ms at 816,1473 nodes +21: beyond_terrain.gd 5.2, mob.gd (physics) 1.7, mob_rig.gd 1.0, day_night.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+== ride lake (exit 0, 2188 s)
+    worker job town mesh: surfaces                      12 ms
+    worker job place: rocks                             16 ms
+    worker job Mesh: slivers                            14 ms
+    worker job Mesh: surfaces                           17 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job place: rocks                             15 ms
+RIDE 2268 frames, median 15.8, 95% 30.6, 99% 42.7, worst 75.1 ms; over 25 ms: 336
+RIDE draws 1254, triangles 2.75M
+RIDE  mob_rig.gd                             0.741 ms a frame, 27 calls a frame, worst 0.4 ms
+RIDE  mob.gd (physics)                       0.437 ms a frame, 29 calls a frame, worst 0.3 ms
+RIDE  beyond_groundcover.gd                  0.260 ms a frame, 0 calls a frame, worst 2.6 ms
+RIDE  music_director.gd                      0.259 ms a frame, 0 calls a frame, worst 13.2 ms
+RIDE  essentials_hud.gd                      0.232 ms a frame, 0 calls a frame, worst 6.7 ms
+RIDE  secret_place.gd                        0.216 ms a frame, 32 calls a frame, worst 0.3 ms
+RIDE  vrm_body.gd                            0.209 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  character_look.gd                      0.191 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  secrets.gd                             0.188 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  cloth_driver.gd                        0.124 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  beyond_atmosphere.gd                   0.107 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  beyond_terrain.gd                      0.094 ms a frame, 0 calls a frame, worst 4.8 ms
+RIDE  day_night.gd                           0.093 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  plant_motion.gd                        0.086 ms a frame, 0 calls a frame, worst 7.1 ms
+RIDE  player_assist.gd                       0.082 ms a frame, 0 calls a frame, worst 3.5 ms
+RIDE  pose_driver.gd                         0.081 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  wildlife.gd                            0.078 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  equipment.gd                           0.077 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  shaft_gate.gd                          0.069 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.058 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  wonders.gd                             0.052 ms a frame, 0 calls a frame, worst 46.5 ms
+RIDE  player_combat_input.gd (physics)       0.049 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE LONG 75.1 ms at -712,300 nodes +29: wonders.gd 46.5, mob.gd (physics) 1.4, mob_rig.gd 1.0, beyond_trail_props.gd 0.3   CAME Wonders/Restack28, Restack28/@Node3D@12220, @Node3D@12220/@MeshInstance3D@12221   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 70.0 ms at -744,300 nodes +4: beyond_terrain.gd 2.1, mob_rig.gd 1.6, mob.gd (physics) 1.5, vrm_body.gd 0.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 64.9 ms at -746,300 nodes +4: mob_rig.gd 1.5, mob.gd (physics) 1.1, vrm_body.gd 0.3, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT 
+RIDE LONG 57.1 ms at -752,300 nodes +5: beyond_terrain.gd 1.7, mob.gd (physics) 1.6, mob_rig.gd 1.1, secret_place.gd 0.3   CAME Cairn_2/Rocks, LootCache/ChestBody, LootCache/LidPivot   BUILT place: rocks, place: nodes
+RIDE LONG 55.9 ms at -740,300 nodes +15: essentials_hud.gd 6.7, player_assist.gd 3.5, beyond_groundcover.gd 2.1, mob_rig.gd 1.4   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 55.4 ms at -757,300 nodes +4: beyond_terrain.gd 1.7, mob.gd (physics) 1.3, mob_rig.gd 0.5, day_night.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 54.3 ms at -738,300 nodes +4: music_director.gd 12.4, mob_rig.gd 1.4, mob.gd (physics) 0.8, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 51.2 ms at -748,300 nodes +5: beyond_groundcover.gd 2.1, mob.gd (physics) 1.1, mob_rig.gd 0.7, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 50.8 ms at -761,300 nodes +4: mob.gd (physics) 1.2, mob_rig.gd 0.8, vrm_body.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 50.4 ms at -713,300 nodes +6: music_director.gd 12.7, beyond_groundcover.gd 1.4, mob_rig.gd 1.3, mob.gd (physics) 1.3   CAME LootCache/ChestBody, LootCache/ChestRoots, LootCache/LidPivot   BUILT stash: shape
+RIDE LONG 50.0 ms at -707,300 nodes +122: rival_spawner.gd (physics) 21.3, mob_rig.gd 1.3, mob.gd (physics) 1.1, secret_place.gd 0.2   CAME Beyond/NPC, NPC/CollisionShape3D, NPC/Body   BUILT , person: body, person: rebuilt, weapon model crossbow, stash: shape, Mesh: material
+RIDE LONG 49.8 ms at -793,300 nodes +4: mob.gd (physics) 0.9, mob_rig.gd 0.7, vrm_body.gd 0.3, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.8 ms at -766,300 nodes +17: beyond_groundcover.gd 1.3, mob.gd (physics) 1.0, mob_rig.gd 0.8, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.2 ms at -730,300 nodes +4: mob.gd (physics) 0.9, mob_rig.gd 0.8, secrets.gd 0.2, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+== ride gate2 (exit 0, 2304 s)
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job town mesh: surfaces                      13 ms
+    worker job place: rocks                             13 ms
+    worker job Mesh: surfaces                           19 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job place: rocks                             14 ms
+RIDE 2281 frames, median 15.3, 95% 30.7, 99% 38.4, worst 71.5 ms; over 25 ms: 278
+RIDE draws 2000, triangles 4.33M
+RIDE  mob_rig.gd                             0.602 ms a frame, 20 calls a frame, worst 0.6 ms
+RIDE  mob.gd (physics)                       0.316 ms a frame, 21 calls a frame, worst 0.3 ms
+RIDE  beyond_groundcover.gd                  0.263 ms a frame, 0 calls a frame, worst 3.2 ms
+RIDE  music_director.gd                      0.250 ms a frame, 0 calls a frame, worst 15.6 ms
+RIDE  essentials_hud.gd                      0.233 ms a frame, 0 calls a frame, worst 6.6 ms
+RIDE  vrm_body.gd                            0.218 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  secret_place.gd                        0.217 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  character_look.gd                      0.193 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.188 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  cloth_driver.gd                        0.128 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  beyond_atmosphere.gd                   0.109 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  beyond_terrain.gd                      0.102 ms a frame, 0 calls a frame, worst 5.5 ms
+RIDE  plant_motion.gd                        0.098 ms a frame, 0 calls a frame, worst 7.4 ms
+RIDE  day_night.gd                           0.093 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  wildlife.gd                            0.085 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  player_assist.gd                       0.084 ms a frame, 0 calls a frame, worst 3.8 ms
+RIDE  pose_driver.gd                         0.081 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  equipment.gd                           0.080 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  shaft_gate.gd                          0.069 ms a frame, 15 calls a frame, worst 0.1 ms
+RIDE  quest_beyond.gd                        0.058 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  mob_spawner.gd                         0.056 ms a frame, 0 calls a frame, worst 13.0 ms
+RIDE  player_combat_input.gd (physics)       0.051 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE LONG 71.5 ms at -8,1465 nodes +15: beyond_groundcover.gd 1.3, mob.gd (physics) 0.8, mob_rig.gd 0.7, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 70.3 ms at -113,991 nodes +119: rival_spawner.gd (physics) 51.8, beyond_groundcover.gd 0.9, mob_rig.gd 0.4, secret_place.gd 0.4   CAME Beyond/NPC, NPC/CollisionShape3D, NPC/Body   BUILT , person: body, person: rebuilt, weapon model maul
+RIDE LONG 62.0 ms at -8,1462 nodes +9: mob.gd (physics) 0.6, mob_rig.gd 0.6, vrm_body.gd 0.2, secret_place.gd 0.2   CAME Signpost_511/@Node3D@12002, @Node3D@12002/@MeshInstance3D@12003, @Node3D@12002/@MeshInstance3D@12004   BUILT trail prop: a word, stash: shape, Mesh: material, Mesh: material, Mesh
+RIDE LONG 51.0 ms at -18,1418 nodes +4: mob_rig.gd 0.8, mob.gd (physics) 0.7, vrm_body.gd 0.3, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.9 ms at -5,1478 nodes +5: mob.gd (physics) 0.8, mob_rig.gd 0.6, secrets.gd 0.3, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 49.5 ms at -11,1449 nodes +4: beyond_terrain.gd 1.3, mob.gd (physics) 0.7, mob_rig.gd 0.4, day_night.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 48.3 ms at -10,1453 nodes +4: mob_rig.gd 0.6, mob.gd (physics) 0.6, vrm_body.gd 0.2, secret_place.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 46.4 ms at -12,1445 nodes +5: beyond_groundcover.gd 0.6, mob_rig.gd 0.4, mob.gd (physics) 0.4, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape
+RIDE LONG 45.9 ms at -10,1457 nodes +11: beyond_groundcover.gd 0.8, mob_rig.gd 0.5, mob.gd (physics) 0.4, vrm_body.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT 
+RIDE LONG 45.4 ms at -18,1420 nodes +6: mob_rig.gd 0.9, mob.gd (physics) 0.4, secret_place.gd 0.3, vrm_body.gd 0.3   CAME Milestone_193/MeshBody, MeshBody/@CollisionShape3D@12417, LootCache/ChestBody   BUILT Mesh: surfaces, place: small goods, stash: shape, Mesh: material, Mesh: material
+RIDE LONG 44.0 ms at -17,1425 nodes +23: beyond_groundcover.gd 0.9, mob_rig.gd 0.7, mob.gd (physics) 0.4, character_look.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 42.9 ms at -6,1471 nodes +4: music_director.gd 8.0, mob.gd (physics) 0.4, mob_rig.gd 0.4, secrets.gd 0.2   CAME LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid   BUILT stash: shape, Mesh: material
+RIDE LONG 42.9 ms at -10,1455 nodes +6: mob_rig.gd 0.9, mob.gd (physics) 0.6, vrm_body.gd 0.3, secret_place.gd 0.3   CAME LootCache/ChestBody, LootCache/ChestRoots, LootCache/LidPivot   BUILT 
+RIDE LONG 42.7 ms at -8,1464 nodes +-10: essentials_hud.gd 6.4, player_assist.gd 3.4, day_night.gd 2.1, mob_rig.gd 0.8   CAME Stash_log_-1007_-1380/Mesh, Mesh/Shadow   BUILT Mesh: surfaces, Mesh: mesh
+#### 4 stop hunt: D3D12 vs Vulkan shader store (freeze thread) (2304 s)
+== 1_d3d12_first (exit 124)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town        185 s, 3372 frames, median 17.5 ms, 99% 269.2, worst 89432; over 100 ms: 65, over 500 ms: 19; gpu 2.2 ms; pipelines canvas 9 mesh 0 surface 572 DRAW 82 special 247 ; video 4190 MB
+SUM  town              67 s, 2793 frames, median 21.0 ms, 99% 46.6, worst 2712; over 100 ms: 6, over 500 ms: 3; gpu 12.5 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 165 ; video 4345 MB
+SUM  save               2 s, 92 frames, median 16.3 ms, 99% 21.4, worst 21; over 100 ms: 0, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4345 MB
+SUM  menus             20 s, 1189 frames, median 16.6 ms, 99% 21.0, worst 35; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4343 MB
+SUM  load beyond       73 s, 2616 frames, median 16.7 ms, 99% 103.3, worst 2305; over 100 ms: 27, over 500 ms: 17; gpu 2.5 ms; pipelines canvas 3 mesh 0 surface 278 DRAW 0 special 71 ; video 4002 MB
+SUM  ride 1            25 s, 676 frames, median 24.3 ms, 99% 130.7, worst 2049; over 100 ms: 11, over 500 ms: 3; gpu 12.9 ms; pipelines canvas 0 mesh 0 surface 74 DRAW 0 special 60 ; video 4522 MB
+SUM  ride 2            20 s, 890 frames, median 16.8 ms, 99% 58.4, worst 99; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4851 MB
+SUM  ride 3            19 s, 1139 frames, median 16.6 ms, 99% 30.1, worst 137; over 100 ms: 1, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 6 DRAW 1 special 7 ; video 4889 MB
+SUM  save beyond        1 s, 82 frames, median 17.8 ms, 99% 39.2, worst 39; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 2 mesh 0 surface 0 DRAW 0 special 0 ; video 2911 MB
+SUM  menus beyond      21 s, 530 frames, median 47.9 ms, 99% 86.6, worst 244; over 100 ms: 5, over 500 ms: 0; gpu 30.6 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 8 ; video 4712 MB
+SUM  load home          8 s, 343 frames, median 17.5 ms, 99% 126.6, worst 204; over 100 ms: 4, over 500 ms: 0; gpu 5.5 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4746 MB
+SUM  town again        20 s, 1199 frames, median 16.6 ms, 99% 20.9, worst 39; over 100 ms: 0, over 500 ms: 0; gpu 14.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4709 MB
+SUM  load beyond 2     38 s, 1513 frames, median 16.8 ms, 99% 73.9, worst 1854; over 100 ms: 6, over 500 ms: 1; gpu 2.8 ms; pipelines canvas 2 mesh 0 surface 24 DRAW 0 special 3 ; video 4186 MB
+SUM  ride 2 1          20 s, 805 frames, median 21.6 ms, 99% 72.1, worst 353; over 100 ms: 3, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 13 ; video 4635 MB
+SUM  ride 2 2          21 s, 954 frames, median 16.7 ms, 99% 57.6, worst 977; over 100 ms: 3, over 500 ms: 2; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 16 DRAW 0 special 5 ; video 4864 MB
+STOP  89432 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 89308;  | pipelines canvas 2 surface 444 special 67  | scripts 509 physics 1 render-cpu 2 gpu 2 | video 3636 MB, memory 1095 MB | new GameMenu, MenuRoot, @ColorRect@11884, @Control@11885, @VBoxContainer@11886, @Control@11909 +329
+STOP   3920 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 3895;  | pipelines none | scripts 3920 physics 0 render-cpu 3893 gpu 2 | video 1579 MB, memory 557 MB | new Door01, Surround, Band, Passage, @MeshInstance3D@710, @OmniLight3D@711 +5
+STOP   2895 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 2383; (rest) 372;  | pipelines canvas 1  | scripts 17 physics 0 render-cpu 364 gpu 2 | video 1458 MB, memory 469 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +134
+STOP   2712 ms  town  (-1.0, 2.0, 34.0) | (rest) 2657;  | pipelines surface 11  | scripts 94 physics 3 render-cpu 3 gpu 9 | video 4317 MB, memory 1171 MB | new StablePony, root, @PhysicalBoneSimulator3D@14306, @Skeleton3D@14305, body, neck +54
+STOP   2459 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 2442;  | pipelines none | scripts 21 physics 0 render-cpu 1 gpu 5 | video 1597 MB, memory 566 MB | new Land0, @CollisionShape3D@2147
+STOP   2305 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 2240;  | pipelines surface 11 special 1  | scripts 1600 physics 3 render-cpu 1834 gpu 42 | video 3985 MB, memory 1318 MB | new Stone, Shadow, StoneBody, @CollisionShape3D@22040, @CollisionShape3D@22041, @CollisionShape3D@22042 +56
+STOP   2049 ms  ride 1  (-659.0, 186.0, -21.0) | (rest) 2047;  | pipelines surface 11  | scripts 2032 physics 2 render-cpu 1556 gpu 13 | video 4465 MB, memory 1434 MB | new @MeshInstance3D@25812, Fine, Fine, @MeshInstance3D@25813, @StaticBody3D@25815, @CollisionShape3D@25814 +9
+STOP   1984 ms  load beyond (curtain)  - | (rest) 1965;  | pipelines none | scripts 39 physics 84 render-cpu 1955 gpu 1 | video 3384 MB, memory 1240 MB | new Far_-4_-4_fir_1
+STOP   1941 ms  town  (-1.0, 2.0, 34.0) | (rest) 1921;  | pipelines surface 7  | scripts 2695 physics 4 render-cpu 1899 gpu 43 | video 4315 MB, memory 1176 MB | new Stones, @OmniLight3D@14329, Sigil, @Node3D@14330, @Node3D@14331, @CPUParticles3D@14332
+STOP   1854 ms  load beyond 2 (curtain)  (-343.0, 17.0, -157.0) | (rest) 1848;  | pipelines surface 6  | scripts 106 physics 4 render-cpu 1404 gpu 13 | video 4169 MB, memory 1395 MB | new Fine, Fine, FineBody, @CollisionShape3D@54398, FinePots, FinePotsFar +17
+STOP   1846 ms  load beyond (curtain)  - | (rest) 1777;  | pipelines none | scripts 1092 physics 0 render-cpu 1766 gpu 2 | video 3288 MB, memory 1210 MB | new 
+STOP   1752 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 1713;  | pipelines surface 3 special 1  | scripts 89392 physics 29 render-cpu 1188 gpu 10 | video 3645 MB, memory 1104 MB | new @Control@12177, @Control@12176, @Control@12179, @Control@12178, @Control@12181, @Control@12180 +110
+== 2_d3d12_second (exit 0)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         15 s, 524 frames, median 16.7 ms, 99% 215.9, worst 2647; over 100 ms: 7, over 500 ms: 2; gpu 3.0 ms; pipelines canvas 9 mesh 53 surface 519 DRAW 82 special 248 ; video 4278 MB
+SUM  town              63 s, 3186 frames, median 18.7 ms, 99% 34.1, worst 167; over 100 ms: 1, over 500 ms: 0; gpu 12.4 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 166 ; video 4435 MB
+SUM  save               2 s, 92 frames, median 16.5 ms, 99% 40.5, worst 41; over 100 ms: 0, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4434 MB
+SUM  menus             20 s, 1191 frames, median 16.6 ms, 99% 20.1, worst 44; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4435 MB
+SUM  load beyond       41 s, 1643 frames, median 17.2 ms, 99% 93.4, worst 322; over 100 ms: 12, over 500 ms: 0; gpu 2.6 ms; pipelines canvas 2 mesh 0 surface 318 DRAW 0 special 72 ; video 4035 MB
+SUM  ride 1            20 s, 655 frames, median 25.7 ms, 99% 86.2, worst 367; over 100 ms: 5, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 46 DRAW 0 special 59 ; video 4488 MB
+SUM  ride 2            20 s, 874 frames, median 16.9 ms, 99% 65.9, worst 79; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4806 MB
+SUM  ride 3            19 s, 1148 frames, median 16.6 ms, 99% 27.3, worst 64; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 1 mesh 0 surface 6 DRAW 1 special 6 ; video 4840 MB
+SUM  save beyond        1 s, 82 frames, median 18.1 ms, 99% 32.7, worst 33; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2854 MB
+SUM  menus beyond      21 s, 515 frames, median 48.2 ms, 99% 118.5, worst 250; over 100 ms: 7, over 500 ms: 0; gpu 30.1 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 8 ; video 4656 MB
+SUM  load home         10 s, 306 frames, median 27.4 ms, 99% 152.4, worst 225; over 100 ms: 5, over 500 ms: 0; gpu 6.4 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4757 MB
+SUM  town again        20 s, 1194 frames, median 16.7 ms, 99% 21.9, worst 26; over 100 ms: 0, over 500 ms: 0; gpu 14.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4654 MB
+SUM  load beyond 2     35 s, 1529 frames, median 17.1 ms, 99% 79.2, worst 289; over 100 ms: 7, over 500 ms: 0; gpu 2.8 ms; pipelines canvas 3 mesh 0 surface 18 DRAW 0 special 3 ; video 4121 MB
+SUM  ride 2 1          20 s, 747 frames, median 23.3 ms, 99% 72.2, worst 360; over 100 ms: 3, over 500 ms: 0; gpu 12.7 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 12 ; video 4593 MB
+SUM  ride 2 2          20 s, 909 frames, median 16.8 ms, 99% 65.6, worst 86; over 100 ms: 0, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 5 ; video 4821 MB
+STUCK on the way to main.tscn
+SUM  death            241 s, 14431 frames, median 16.5 ms, 99% 23.8, worst 190; over 100 ms: 2, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 2 mesh 0 surface 6 DRAW 0 special 2 ; video 4828 MB
+HUNT DONE
+STOP   2647 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 2571;  | pipelines canvas 2 surface 391 special 67  | scripts 213 physics 6 render-cpu 3 gpu 2 | video 3722 MB, memory 891 MB | new @Node3D@6182, @MeshInstance3D@6183, @Node3D@6184, @MeshInstance3D@6185, GameMenu, MenuRoot +333
+STOP   1073 ms  load town (curtain)  - | (rest) 1073;  | pipelines canvas 5  | scripts 1075 physics 5 render-cpu 3 gpu 0 | video 620 MB, memory 455 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +54
+STOP    367 ms  ride 1  (-424.0, 26.0, -125.0) | (rest) 367;  | pipelines none | scripts 38 physics 11 render-cpu 5 gpu 13 | video 4113 MB, memory 1175 MB | new @MeshInstance3D@18289, PlantsNorth
+STOP    360 ms  ride 2 1  (-391.0, 34.0, -218.0) | (rest) 359;  | pipelines none | scripts 47 physics 10 render-cpu 4 gpu 13 | video 4200 MB, memory 1248 MB | new @MeshInstance3D@50071, PlantsNorth, GC_-20_-11
+STOP    322 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 277; secret: knoll 21; secret: knoll 18;  | pipelines surface 256 special 56  | scripts 27 physics 1 render-cpu 2 gpu 2 | video 3914 MB, memory 1127 MB | new CaveRock, CaveFloor, Knoll, @Node3D@16155, @MultiMeshInstance3D@16156, @MultiMeshInstance3D@16157 +20
+STOP    298 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 258; carving: line 40;  | pipelines surface 6 DRAW 82 special 90  | scripts 287 physics 2 render-cpu 5 gpu 9 | video 3924 MB, memory 922 MB | new StoryOutpost, EssentialsHud, @Control@6591, @Control@6592, Minimap, @ColorRect@6593 +293
+STOP    289 ms  load beyond 2 (curtain)  (-341.0, 18.0, -156.0) | (rest) 289;  | pipelines surface 15 special 2  | scripts 17 physics 2 render-cpu 2 gpu 1 | video 4004 MB, memory 1204 MB | new EssentialsHud, @Control@47919, @Control@47920, Minimap, @ColorRect@47921, @Control@47922 +106
+STOP    286 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 262;  | pipelines surface 119 special 65  | scripts 287 physics 2 render-cpu 4 gpu 9 | video 4456 MB, memory 937 MB | new QuestsTab, @HBoxContainer@6860, @VBoxContainer@6861, @HBoxContainer@6866, @VBoxContainer@6864, @Label@6862 +210
+STOP    272 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 211; (rest) 24; scene: add 15;  | pipelines canvas 1  | scripts 20 physics 0 render-cpu 1 gpu 1 | video 968 MB, memory 447 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    250 ms  menus beyond (curtain)  (67.0, 3.0, -183.0) | secrets: place 177; secret: shelf 16;  | pipelines surface 20 special 4  | scripts 41 physics 1 render-cpu 2 gpu 1 | video 4555 MB, memory 1235 MB | new @Node3D@29978, @MeshInstance3D@29979, InventoryTab, @HBoxContainer@29980, @VBoxContainer@30019, @VBoxContainer@29983 +489
+STOP    238 ms  menus beyond (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 230;  | pipelines none | scripts 41 physics 1 render-cpu 1 gpu 1 | video 4425 MB, memory 1201 MB | new YardGrass, Soil
+STOP    225 ms  load home (curtain)  (-1.0, 3.0, 32.0) | secrets: place 155; secret: shelf 15;  | pipelines surface 20  | scripts 149 physics 6 render-cpu 3 gpu 3 | video 4623 MB, memory 1227 MB | new @Node3D@38403, @MeshInstance3D@38404, @Node3D@38405, @MeshInstance3D@38406, InventoryTab, @HBoxContainer@38407 +444
+== 3_vulkan_first (exit 124)
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town        154 s, 15251 frames, median 1.5 ms, 99% 43.9, worst 79613; over 100 ms: 51, over 500 ms: 5; gpu 0.6 ms; pipelines canvas 9 mesh 0 surface 572 DRAW 82 special 248 ; video 2925 MB
+SUM  town              69 s, 2277 frames, median 25.5 ms, 99% 51.4, worst 2370; over 100 ms: 10, over 500 ms: 5; gpu 10.2 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 165 ; video 2969 MB
+SUM  save               2 s, 71 frames, median 20.9 ms, 99% 30.5, worst 31; over 100 ms: 0, over 500 ms: 0; gpu 10.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2969 MB
+SUM  menus             20 s, 1218 frames, median 15.1 ms, 99% 25.9, worst 73; over 100 ms: 0, over 500 ms: 0; gpu 10.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2969 MB
+SUM  load beyond       96 s, 6857 frames, median 4.0 ms, 99% 49.9, worst 47991; over 100 ms: 19, over 500 ms: 1; gpu 0.9 ms; pipelines canvas 3 mesh 0 surface 275 DRAW 0 special 70 ; video 2591 MB
+SUM  ride 1            22 s, 544 frames, median 30.9 ms, 99% 160.8, worst 1027; over 100 ms: 12, over 500 ms: 2; gpu 10.5 ms; pipelines canvas 0 mesh 0 surface 40 DRAW 0 special 54 ; video 2705 MB
+SUM  ride 2            22 s, 634 frames, median 26.5 ms, 99% 143.9, worst 1261; over 100 ms: 8, over 500 ms: 2; gpu 10.1 ms; pipelines canvas 0 mesh 0 surface 29 DRAW 0 special 19 ; video 2872 MB
+SUM  ride 3            23 s, 1331 frames, median 12.0 ms, 99% 52.4, worst 4026; over 100 ms: 2, over 500 ms: 1; gpu 9.0 ms; pipelines canvas 1 mesh 0 surface 3 DRAW 1 special 5 ; video 2897 MB
+SUM  save beyond        1 s, 182 frames, median 2.7 ms, 99% 66.2, worst 69; over 100 ms: 0, over 500 ms: 0; gpu 0.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2185 MB
+SUM  menus beyond      20 s, 1152 frames, median 18.7 ms, 99% 69.8, worst 199; over 100 ms: 8, over 500 ms: 0; gpu 9.7 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 9 ; video 3177 MB
+SUM  load home          7 s, 754 frames, median 2.7 ms, 99% 77.4, worst 172; over 100 ms: 3, over 500 ms: 0; gpu 1.9 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 3210 MB
+SUM  town again        20 s, 1635 frames, median 12.1 ms, 99% 17.5, worst 32; over 100 ms: 0, over 500 ms: 0; gpu 9.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3172 MB
+SUM  load beyond 2     31 s, 5732 frames, median 2.1 ms, 99% 51.7, worst 333; over 100 ms: 6, over 500 ms: 0; gpu 0.7 ms; pipelines canvas 1 mesh 0 surface 38 DRAW 0 special 4 ; video 2683 MB
+SUM  ride 2 1          21 s, 767 frames, median 22.8 ms, 99% 89.1, worst 336; over 100 ms: 5, over 500 ms: 0; gpu 8.3 ms; pipelines canvas 0 mesh 0 surface 9 DRAW 0 special 12 ; video 2859 MB
+SUM  ride 2 2          20 s, 985 frames, median 15.9 ms, 99% 67.3, worst 199; over 100 ms: 2, over 500 ms: 0; gpu 8.4 ms; pipelines canvas 0 mesh 0 surface 10 DRAW 0 special 5 ; video 2901 MB
+STOP  79613 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 79529;  | pipelines canvas 2 surface 444 special 67  | scripts 167 physics 2 render-cpu 1 gpu 1 | video 2389 MB, memory 912 MB | new GameMenu, MenuRoot, @ColorRect@11858, @Control@11859, @VBoxContainer@11860, @Control@11883 +329
+STOP  47991 ms  load beyond (curtain)  (-341.0, 18.0, -156.0) | (rest) 47990;  | pipelines surface 256 special 56  | scripts 28 physics 1 render-cpu 49 gpu 1 | video 2564 MB, memory 1157 MB | new EssentialsHud, @Control@21643, @Control@21644, Minimap, @ColorRect@21645, @Control@21646 +113
+STOP   4026 ms  ride 3  (-709.0, 75.0, 496.0) | (rest) 4026;  | pipelines DRAW 1 special 1  | scripts 51 physics 5 render-cpu 4 gpu 9 | video 2853 MB, memory 1360 MB | new GC_-33_22
+STOP   3322 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 3273;  | pipelines surface 6 DRAW 82 special 90  | scripts 3309 physics 3 render-cpu 142 gpu 77 | video 2578 MB, memory 929 MB | new StoryOutpost, EssentialsHud, @Control@12257, @Control@12258, Minimap, @ColorRect@12259 +293
+STOP   2370 ms  town  (2.0, 2.0, 37.0) | (rest) 2370;  | pipelines special 76  | scripts 2352 physics 5 render-cpu 707 gpu 73 | video 2970 MB, memory 1009 MB | new 
+STOP   2334 ms  town  (-49.0, 3.0, -8.0) | (rest) 2334;  | pipelines surface 9 special 3  | scripts 25 physics 3 render-cpu 209 gpu 10 | video 2941 MB, memory 1017 MB | new 
+STOP   1261 ms  ride 2  (-676.0, 121.0, 226.0) | (rest) 1199;  | pipelines none | scripts 1255 physics 2 render-cpu 135 gpu 9 | video 2806 MB, memory 1328 MB | new Stones, Outcrops, Dripstone, @OmniLight3D@26395, @OmniLight3D@26396, @OmniLight3D@26397 +42
+STOP   1180 ms  town  (-1.0, 2.0, 34.0) | (rest) 1109;  | pipelines none | scripts 709 physics 5 render-cpu 138 gpu 12 | video 2967 MB, memory 972 MB | new MoonwellSecret, Stones, Stone, StoneBody, @CollisionShape3D@14305, Chart +482
+STOP   1148 ms  load town (curtain)  - | (rest) 1148;  | pipelines canvas 6  | scripts 1150 physics 5 render-cpu 10 gpu 0 | video 555 MB, memory 458 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +45
+STOP   1027 ms  ride 1  (-365.0, 17.0, -151.0) | (rest) 1016;  | pipelines none | scripts 1022 physics 12 render-cpu 951 gpu 30 | video 2582 MB, memory 1159 MB | new @MeshInstance3D@22290, ShepherdsTithe, Earth, @MeshInstance3D@22291, Find_bowl, @MeshInstance3D@22292 +2
+STOP   1023 ms  ride 1  (-363.0, 16.0, -152.0) | (rest) 976;  | pipelines none | scripts 72 physics 2 render-cpu 164 gpu 13 | video 2585 MB, memory 1159 MB | new @MeshInstance3D@22262, Cache, ChestBody, LidPivot, Lid, ChestLid +24
+STOP    918 ms  town  (-1.0, 2.0, 34.0) | (rest) 918;  | pipelines surface 11  | scripts 1147 physics 6 render-cpu 1057 gpu 51 | video 2969 MB, memory 973 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@14559, @Skeleton3D@14558, body, neck +66
+== 4_vulkan_second (exit 124)
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+STOP   1079 ms  load town (curtain)  - | (rest) 1079;  | pipelines canvas 5  | scripts 1081 physics 5 render-cpu 1 gpu 0 | video 548 MB, memory 647 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +53
+STOP    245 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 188; (rest) 23; scene: add 13;  | pipelines canvas 1  | scripts 5 physics 0 render-cpu 1 gpu 0 | video 822 MB, memory 625 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    128 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 125;  | pipelines none | scripts 245 physics 0 render-cpu 0 gpu 0 | video 934 MB, memory 661 MB | new Island6, Birds, Front, Ridges, @MeshInstance3D@370, @StaticBody3D@372 +2
+STOP    112 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 97; (rest) 9;  | pipelines none | scripts 127 physics 0 render-cpu 4 gpu 1 | video 1039 MB, memory 677 MB | new Face, Lower, Upper, Collision, @CollisionShape3D@2141
+== 5_d3d12_beside_another_godot (exit 0)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         16 s, 538 frames, median 16.7 ms, 99% 204.3, worst 2786; over 100 ms: 9, over 500 ms: 3; gpu 2.8 ms; pipelines canvas 9 mesh 53 surface 519 DRAW 82 special 248 ; video 4268 MB
+SUM  town              63 s, 2934 frames, median 20.1 ms, 99% 38.8, worst 177; over 100 ms: 1, over 500 ms: 0; gpu 15.4 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 163 ; video 4443 MB
+SUM  save               2 s, 58 frames, median 25.1 ms, 99% 55.9, worst 56; over 100 ms: 0, over 500 ms: 0; gpu 24.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4444 MB
+SUM  menus             20 s, 779 frames, median 25.1 ms, 99% 35.0, worst 53; over 100 ms: 0, over 500 ms: 0; gpu 24.7 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4444 MB
+SUM  load beyond       41 s, 1700 frames, median 16.9 ms, 99% 90.2, worst 360; over 100 ms: 10, over 500 ms: 0; gpu 2.9 ms; pipelines canvas 3 mesh 0 surface 321 DRAW 0 special 73 ; video 4059 MB
+SUM  ride 1            20 s, 645 frames, median 26.2 ms, 99% 77.6, worst 372; over 100 ms: 6, over 500 ms: 0; gpu 13.6 ms; pipelines canvas 0 mesh 0 surface 46 DRAW 0 special 58 ; video 4528 MB
+SUM  ride 2            20 s, 753 frames, median 20.4 ms, 99% 68.7, worst 83; over 100 ms: 0, over 500 ms: 0; gpu 15.7 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4852 MB
+SUM  ride 3            19 s, 1119 frames, median 16.6 ms, 99% 33.3, worst 77; over 100 ms: 0, over 500 ms: 0; gpu 13.4 ms; pipelines canvas 2 mesh 0 surface 6 DRAW 1 special 7 ; video 4936 MB
+SUM  save beyond        1 s, 65 frames, median 17.7 ms, 99% 48.3, worst 48; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2959 MB
+SUM  menus beyond      20 s, 669 frames, median 27.1 ms, 99% 112.3, worst 331; over 100 ms: 9, over 500 ms: 0; gpu 16.9 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 11 ; video 4695 MB
+SUM  load home         17 s, 800 frames, median 16.6 ms, 99% 121.5, worst 550; over 100 ms: 8, over 500 ms: 1; gpu 5.2 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4733 MB
+SUM  town again        20 s, 1199 frames, median 16.6 ms, 99% 18.5, worst 22; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4696 MB
+SUM  load beyond 2     40 s, 1550 frames, median 16.8 ms, 99% 93.1, worst 508; over 100 ms: 13, over 500 ms: 1; gpu 4.5 ms; pipelines canvas 2 mesh 0 surface 18 DRAW 0 special 3 ; video 4160 MB
+SUM  ride 2 1          20 s, 718 frames, median 24.4 ms, 99% 75.5, worst 347; over 100 ms: 5, over 500 ms: 0; gpu 13.0 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 12 ; video 4567 MB
+SUM  ride 2 2          20 s, 810 frames, median 19.0 ms, 99% 69.9, worst 107; over 100 ms: 1, over 500 ms: 0; gpu 15.1 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 5 ; video 4834 MB
+STUCK on the way to main.tscn
+SUM  death            241 s, 12395 frames, median 18.4 ms, 99% 32.6, worst 53; over 100 ms: 0, over 500 ms: 0; gpu 17.4 ms; pipelines canvas 2 mesh 0 surface 3 DRAW 0 special 1 ; video 4834 MB
+HUNT DONE
+STOP   2786 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 2705;  | pipelines canvas 2 surface 385 special 67  | scripts 201 physics 5 render-cpu 3 gpu 1 | video 3710 MB, memory 890 MB | new @Node3D@6194, @MeshInstance3D@6195, @Node3D@6196, @MeshInstance3D@6197, GameMenu, MenuRoot +333
+STOP   1210 ms  load town (curtain)  - | (rest) 1210;  | pipelines canvas 5  | scripts 1212 physics 5 render-cpu 3 gpu 0 | video 604 MB, memory 455 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +54
+STOP    630 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 601;  | pipelines surface 119 special 65  | scripts 2749 physics 18 render-cpu 11 gpu 46 | video 4447 MB, memory 937 MB | new QuestsTab, @HBoxContainer@6868, @VBoxContainer@6869, @HBoxContainer@6874, @VBoxContainer@6872, @Label@6870 +210
+STOP    550 ms  load home (curtain)  - | (rest) 535;  | pipelines none | scripts 553 physics 3 render-cpu 0 gpu 1 | video 3716 MB, memory 1179 MB | new 
+STOP    508 ms  load beyond 2 (curtain)  - | (rest) 493;  | pipelines none | scripts 511 physics 3 render-cpu 0 gpu 1 | video 3700 MB, memory 1176 MB | new 
+STOP    372 ms  ride 1  (-425.0, 26.0, -125.0) | (rest) 371;  | pipelines none | scripts 134 physics 11 render-cpu 5 gpu 13 | video 4155 MB, memory 1175 MB | new @MeshInstance3D@18323, PlantsNorth
+STOP    360 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 228; secret: grotto 49; wall: collision strip 48; secret: knoll 19;  | pipelines surface 259 special 56  | scripts 20 physics 1 render-cpu 2 gpu 1 | video 3935 MB, memory 1129 MB | new CaveRock, CaveFloor, Knoll, @Node3D@16181, @MultiMeshInstance3D@16182, @MultiMeshInstance3D@16183 +49
+STOP    347 ms  ride 2 1  (-384.0, 31.0, -210.0) | (rest) 346;  | pipelines none | scripts 119 physics 11 render-cpu 6 gpu 16 | video 4196 MB, memory 1237 MB | new @MeshInstance3D@50094, PlantsNorth, GC_-20_-9
+STOP    331 ms  menus beyond (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 312; (rest) 18;  | pipelines none | scripts 59 physics 6 render-cpu 1 gpu 1 | video 4529 MB, memory 1202 MB | new YardGrass, Soil
+STOP    303 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 262; carving: line 41;  | pipelines surface 6 DRAW 82 special 90  | scripts 2749 physics 18 render-cpu 13 gpu 46 | video 3911 MB, memory 921 MB | new StoryOutpost, EssentialsHud, @Control@6599, @Control@6600, Minimap, @ColorRect@6601 +293
+STOP    271 ms  load beyond 2 (curtain)  - | (rest) 256;  | pipelines none | scripts 511 physics 3 render-cpu 1 gpu 1 | video 3237 MB, memory 1131 MB | new 
+STOP    265 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 194; (rest) 40;  | pipelines canvas 1  | scripts 264 physics 0 render-cpu 1 gpu 2 | video 905 MB, memory 458 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+logs: /tmp/wall-perf/results/stop_hunt
+#### done; everything is in C:\Users\user\AppData\Local\Temp\wall-perf\results (5307 s)

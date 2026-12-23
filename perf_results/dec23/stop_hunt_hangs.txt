@@ -1,0 +1,40 @@
+﻿12/22/2026 18:20:55 C:\Godot\Godot_v4.8-stable_win64.exe --path . --rendering-driver vulkan --audio-driver Dummy --windowed --resolution 1920x1080 --position 12000,12000 --script res://tests/stop_hunt.gd -- --leg=20 CPU 35.421875
+
+   Id ThreadState     WaitReason TotalProcessorTime
+   -- -----------     ---------- ------------------
+  400        Wait        Unknown 00:00:19.4687500  
+10204        Wait   EventPairLow 00:00:00          
+20860        Wait    UserRequest 00:00:00          
+ 7832        Wait        Unknown 00:00:00          
+29348        Wait        Unknown 00:00:00.4687500  
+10704        Wait        Unknown 00:00:00.3125000  
+22440        Wait        Unknown 00:00:00.3906250  
+18400        Wait        Unknown 00:00:00.5000000  
+32808        Wait        Unknown 00:00:00.4531250  
+34316        Wait        Unknown 00:00:01.0937500  
+24652        Wait        Unknown 00:00:01.0156250  
+26316        Wait        Unknown 00:00:00.9687500  
+31136        Wait        Unknown 00:00:00.3906250  
+23916        Wait        Unknown 00:00:00.3125000  
+ 2992        Wait        Unknown 00:00:01.3593750  
+21740        Wait        Unknown 00:00:00.4687500  
+18616        Wait    UserRequest 00:00:00          
+17024        Wait   EventPairLow 00:00:00          
+14020        Wait   EventPairLow 00:00:00          
+20180        Wait    UserRequest 00:00:00          
+20436        Wait    UserRequest 00:00:00          
+27128        Wait    UserRequest 00:00:00.0625000  
+32668        Wait    UserRequest 00:00:00          
+10356        Wait    UserRequest 00:00:00          
+29100        Wait    UserRequest 00:00:00.0468750  
+ 8696        Wait    UserRequest 00:00:00.0937500  
+16212        Wait    UserRequest 00:00:00          
+25684        Wait    UserRequest 00:00:00          
+ 4088        Wait ExecutionDelay 00:00:00.1718750  
+15728        Wait    UserRequest 00:00:00.0156250  
+28972        Wait   EventPairLow 00:00:00          
+16080        Wait    UserRequest 00:00:00          
+  200        Wait   EventPairLow 00:00:00          
+32604        Wait ExecutionDelay 00:00:00.7187500  
+
+

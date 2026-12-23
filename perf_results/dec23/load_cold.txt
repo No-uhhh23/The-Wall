@@ -1,0 +1,2620 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -5.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+   at: _multimesh_re_create_aabb (servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:1861)
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          187 ms
+  LOAD PHASE scene file read, scripts warm      2299 ms
+[stall] 230 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 224.8, scripts 2.2, physics 0.0, late 1.1, rest (drawing, graphics card, OS) 1.9 ms, last piece "person: rebuilt", objects 6091, memory 462 MB
+    worker job vista: terrain read                     226 ms
+    worker job outpost: ridge rock mesh                 10 ms
+    worker job outpost: ridge crag mesh                  9 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                  6 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 18 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job cavern: model                           207 ms
+    worker job wallwood trail: tangents                  2 ms
+    worker job cobbles: band (cached)                   53 ms
+    worker job cobbles: stones                         154 ms
+    worker job cobbles: stones                          33 ms
+    worker job town: street graph                       99 ms
+  LOAD PHASE built                              6047 ms
+[stall] 899 ms in Main at (-1.0, 3.0, 32.0) (loading screen up) | builders 22.4, scripts 8.0, physics 7.8, late 15.4, rest (drawing, graphics card, OS) 845.2 ms, last piece "person: rebuilt", objects 33506, memory 893 MB
+[stall] 241 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 194.8, scripts 14.2, physics 5.9, late 2.2, rest (drawing, graphics card, OS) 24.2 ms, last piece "carving: line", objects 34767, memory 912 MB
+    worker job carving: hand-cut line                  240 ms
+[stall] 231 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 19.4, scripts 4.1, physics 7.9, late 3.1, rest (drawing, graphics card, OS) 196.5 ms, last piece "carving: line", objects 35370, memory 944 MB
+    worker job carving: hand-cut line                   57 ms
+    worker job minimap: chart                          153 ms
+    worker job carving: hand-cut line                   72 ms
+    worker job carving: hand-cut line                   78 ms
+    worker job carving: hand-cut line                   92 ms
+    worker job carving: hand-cut line                   93 ms
+    worker job carving: hand-cut line                  132 ms
+    worker job carving: hand-cut line                   88 ms
+    worker job carving: hand-cut line                   98 ms
+  LOAD PHASE settled                            2507 ms
+    worker job secret: stones                          271 ms
+  LOAD PHASE curtain down                        586 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    TOTAL    10726 ms  (rest of the frame)
+    TOTAL      854 ms  secrets: place
+    TOTAL      651 ms  person: body
+    TOTAL      489 ms  wallwood: undergrowth
+    TOTAL      332 ms  town cache:
+    TOTAL      297 ms  cavern: solid
+    TOTAL      153 ms  apothecary: soil
+    TOTAL      125 ms  (between)
+    TOTAL      114 ms  vista: island
+    TOTAL      105 ms  cobbles: lay
+    TOTAL       93 ms  outpost: rise
+    TOTAL       83 ms  apothecary: rooms
+    TOTAL       72 ms  cavern: lights
+    TOTAL       64 ms  menu page,
+    TOTAL       56 ms  vista: terrain
+    TOTAL       56 ms  wallwood trail:
+    TOTAL       55 ms  carving: line
+    TOTAL       55 ms  cobbles: band
+    TOTAL       54 ms  plants: far
+    TOTAL       54 ms  forest floor:
+    TOTAL       52 ms  cavern: dressing
+    TOTAL       52 ms  stables
+    TOTAL       51 ms  apothecary: wall
+    TOTAL       50 ms  wallwood: trees
+    TOTAL       45 ms  cavern: doorway
+    TOTAL       43 ms  wallwood: lamp
+    TOTAL       42 ms  menu page:
+    TOTAL       41 ms  homestead plot
+    TOTAL       40 ms  cavern: model
+    TOTAL       40 ms  outpost: ridge
+LOAD continue a save, cold town: 11.7 s, 680 frames, over 33 ms: 58, over 50 ms: 37, worst 941 ms
+         941 ms at   8.5 s: secrets: place 850; menu: gear 19; secret: shelf 16; canvas pipelines 2; surface pipelines 391; special pipelines 67; 
+         298 ms at   9.6 s: (rest of the frame) 256; carving: line 43; surface pipelines 6; DRAW pipelines 82; special pipelines 90; 
+         268 ms at   9.9 s: (rest of the frame) 216; person: ardan 10; person: body 9; surface pipelines 119; special pipelines 66; 
+         234 ms at   2.5 s: person: body 176; (rest of the frame) 17; scene: add 13; canvas pipelines 1; 
+         170 ms at  11.5 s: (rest of the frame) 170; surface pipelines 7; 
+         158 ms at   7.8 s: apothecary: soil 153; (rest of the frame) 6; 
+         129 ms at   5.7 s: (rest of the frame) 129; mesh pipelines 1; 
+         111 ms at   5.8 s: (rest of the frame) 111; mesh pipelines 12; 
+LOAD   first 4 s in play, 309 frames, over 33 ms: 2, over 50 ms: 1, worst 76 ms
+          76 ms at  11.7 s: (rest of the frame) 28; person: body 9; person: body 8; 
+          35 ms at  12.7 s: (rest of the frame) 35; surface pipelines 3; 
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          250 ms
+  LOAD PHASE scene file read, scripts warm        15 ms
+    worker job terrain: biome map                      678 ms
+    worker job terrain: slopes                          56 ms
+    worker job terrain: collision heights               32 ms
+    worker job terrain: far land                        61 ms
+    worker job landmarks: find sites (cached)            3 ms
+    worker job monument: beacon crystal                 18 ms
+    worker job monument: rubble lods                    94 ms
+    worker job monument: young crystal lods            176 ms
+    worker job Castle: slivers                           3 ms
+    worker job Castle: surfaces                         10 ms
+    worker job Castle: surfaces                         11 ms
+    worker job CastleFine: surfaces                     14 ms
+    worker job CastleFine: surfaces                     10 ms
+    worker job CastleRooms: surfaces                    15 ms
+    worker job CastleRooms: surfaces                     4 ms
+    worker job Castle: slivers                           4 ms
+    worker job Castle: surfaces                         11 ms
+    worker job Castle: surfaces                         11 ms
+    worker job CastleFine: surfaces                     14 ms
+    worker job CastleFine: surfaces                      4 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     4 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                          6 ms
+    worker job Castle: surfaces                          7 ms
+    worker job CastleFine: surfaces                     10 ms
+    worker job CastleFine: surfaces                      5 ms
+    worker job CastleRooms: surfaces                    22 ms
+    worker job CastleRooms: surfaces                     4 ms
+    worker job Castle: slivers                           3 ms
+    worker job Castle: surfaces                         10 ms
+    worker job Castle: surfaces                         15 ms
+    worker job CastleFine: surfaces                     28 ms
+    worker job CastleFine: surfaces                      6 ms
+    worker job CastleRooms: surfaces                    22 ms
+    worker job CastleRooms: surfaces                     5 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                         12 ms
+    worker job Castle: surfaces                          7 ms
+    worker job CastleFine: surfaces                     25 ms
+    worker job CastleFine: surfaces                      5 ms
+    worker job CastleRooms: surfaces                    16 ms
+    worker job CastleRooms: surfaces                     6 ms
+    worker job Castle: slivers                           7 ms
+    worker job Castle: surfaces                         15 ms
+    worker job Castle: surfaces                         13 ms
+    worker job CastleFine: surfaces                     11 ms
+    worker job CastleFine: surfaces                      8 ms
+    worker job CastleRooms: surfaces                    15 ms
+    worker job CastleRooms: surfaces                     5 ms
+    worker job Site: surfaces                            3 ms
+    worker job Site: surfaces                            6 ms
+    worker job site: hewn stone                          4 ms
+    worker job site: hewn stone                          7 ms
+    worker job site: hewn stone                          4 ms
+    worker job site: hewn stone                         10 ms
+    worker job Site: slivers                             3 ms
+    worker job Site: surfaces                            5 ms
+    worker job Site: surfaces                           14 ms
+    worker job Site: surfaces                           15 ms
+    worker job Site: surfaces                           12 ms
+    worker job site: hewn stone                          4 ms
+    worker job site: hewn stone                          4 ms
+    worker job site: hewn stone                          3 ms
+    worker job site: hewn stone                          9 ms
+    worker job site: hewn stone                          4 ms
+    worker job Site: surfaces                            9 ms
+    worker job Site: surfaces                            3 ms
+    worker job Site: surfaces                            5 ms
+    worker job Site: surfaces                            3 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                             10 ms
+    worker job site: pillar                             13 ms
+    worker job site: pillar                              4 ms
+    worker job site: pillar                             12 ms
+    worker job site: pillar                              3 ms
+    worker job site: pillar                             13 ms
+    worker job site: pillar                              4 ms
+    worker job site: pillar                             12 ms
+    worker job site: pillar                              3 ms
+    worker job site: pillar                             12 ms
+    worker job site: pillar                              3 ms
+    worker job Site: surfaces                           11 ms
+    worker job Site: surfaces                            3 ms
+    worker job site: hewn stone                          4 ms
+    worker job Site: surfaces                            4 ms
+    worker job Site: surfaces                            3 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job Site: slivers                             5 ms
+    worker job Site: surfaces                           16 ms
+    worker job Site: surfaces                           15 ms
+    worker job gate: court stones                       62 ms
+    worker job gate: sculpted block                     10 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                      4 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                      4 ms
+    worker job gate: sculpted block                     13 ms
+    worker job gate: sculpted block                      4 ms
+    worker job gate: sculpted block                     12 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                      7 ms
+    worker job gate: sculpted block                      7 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                      3 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                      3 ms
+    worker job gate: sculpted block                     12 ms
+    worker job gate: sculpted block                     15 ms
+    worker job beyond: secret clearings                463 ms
+    worker job structures: choose spots                 71 ms
+    worker job structure: farmstead                    266 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job Mesh: slivers                             5 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job structure: shrine                        49 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job place: rocks                             13 ms
+    worker job structure: cairns                        53 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job place: rocks                             28 ms
+    worker job structure: watchtower                   165 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              5 ms
+    worker job structure: shrine                        45 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                             16 ms
+    worker job site: pillar                              4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                             17 ms
+    worker job structure: watchtower                   112 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              5 ms
+    worker job structure: camp                         116 ms
+    worker job Mesh: slivers                            11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job place: rocks                              9 ms
+    worker job structure: fort_ruin                    196 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              5 ms
+    worker job structure: camp                          99 ms
+    worker job Mesh: slivers                            12 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job place: rocks                             10 ms
+    worker job structure: farmstead                    249 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job structure: fort_ruin                    180 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              5 ms
+    worker job structure: farmstead                    211 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job structure: cairns                        50 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job place: rocks                             27 ms
+    worker job structure: shrine                        32 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job place: rocks                             14 ms
+    worker job structure: dig_site                     133 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             16 ms
+    worker job structure: shrine                        49 ms
+    worker job site: pillar                              4 ms
+    worker job site: pillar                             12 ms
+    worker job site: pillar                              4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job place: rocks                             13 ms
+    worker job structure: lumber_camp                  149 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             16 ms
+    worker job structure: cairns                        49 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job place: rocks                             27 ms
+    worker job structure: watchtower                    82 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              5 ms
+    worker job structure: shrine                        46 ms
+    worker job site: pillar                              9 ms
+    worker job site: pillar                             16 ms
+    worker job site: pillar                              4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             13 ms
+    worker job structure: stilt_hut                     99 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job structure: camp                         114 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              4 ms
+    worker job structure: shrine                        31 ms
+    worker job site: pillar                             12 ms
+    worker job site: pillar                             16 ms
+    worker job site: pillar                              4 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job place: rocks                             13 ms
+    worker job structure: watchtower                    82 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              4 ms
+    worker job structure: watchtower                    74 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job place: rocks                              4 ms
+    worker job structure: camp                         107 ms
+    worker job Mesh: slivers                             5 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                              4 ms
+    worker job structure: fort_ruin                    148 ms
+    worker job Mesh: slivers                            12 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              5 ms
+    worker job structure: fort_ruin                    143 ms
+    worker job Mesh: slivers                             3 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              5 ms
+    worker job structure: camp                         128 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              4 ms
+    worker job structure: lumber_camp                  111 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             16 ms
+    worker job structure: cairns                        49 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job place: rocks                             28 ms
+    worker job structure: shrine                        37 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                             16 ms
+    worker job site: pillar                              4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job place: rocks                             12 ms
+    worker job structure: dig_site                     104 ms
+    worker job Mesh: slivers                            11 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job place: rocks                             10 ms
+    worker job structure: watchtower                    82 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              4 ms
+    worker job structure: camp                         107 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              4 ms
+    worker job structure: dig_site                     112 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             16 ms
+    worker job structure: watchtower                    69 ms
+    worker job Mesh: slivers                            12 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              7 ms
+    worker job structure: dig_site                     108 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job place: rocks                             17 ms
+    worker job structure: camp                         112 ms
+    worker job Mesh: slivers                             4 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              3 ms
+    worker job structures: choose north spots           33 ms
+    worker job trails: solve                          4364 ms
+    worker job trails: mask picture                     13 ms
+    worker job wonders: find places                    883 ms
+    worker job wonders: small things                  1148 ms
+    worker job scatter: crystals                       254 ms
+    worker job scatter: plan                           516 ms
+    worker job Mesh: surfaces                           32 ms
+    worker job Mesh: surfaces                           33 ms
+    worker job Mesh: surfaces                           33 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           26 ms
+    worker job Mesh: surfaces                           27 ms
+    worker job place: rocks                             27 ms
+    worker job place: rocks                             26 ms
+    worker job town mesh: surfaces                      26 ms
+    worker job place: rocks                             25 ms
+  LOAD PHASE built                             35856 ms
+    worker job secret: cave skin                        59 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job minimap: land                           395 ms
+[stall] 310 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 86.1, scripts 4.7, physics 4.2, late 2.8, rest (drawing, graphics card, OS) 212.4 ms, last piece "wall: collision strip", objects 31944, memory 1097 MB
+    worker job Mesh: surfaces                           35 ms
+    worker job Mesh: surfaces                           39 ms
+    worker job Mesh: surfaces                           40 ms
+    worker job town mesh: surfaces                      38 ms
+    worker job Mesh: surfaces                           37 ms
+    worker job place: rocks                             51 ms
+    worker job town mesh: surfaces                      51 ms
+    worker job Mesh: surfaces                           51 ms
+    worker job place: rocks                             39 ms
+    worker job Mesh: surfaces                           45 ms
+    worker job town mesh: surfaces                      51 ms
+    worker job Mesh: slivers                            54 ms
+    worker job secret: stones                          328 ms
+    worker job carving: hand-cut line                  163 ms
+    worker job place: rocks                            113 ms
+    worker job Mesh: surfaces                          104 ms
+    worker job Mesh: surfaces                          105 ms
+    worker job Mesh: surfaces                           55 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job Mesh: surfaces                           37 ms
+    worker job secret: stones                           63 ms
+    worker job Mesh: surfaces                           48 ms
+    worker job Mesh: surfaces                           49 ms
+    worker job Mesh: surfaces                           49 ms
+    worker job place: rocks                             48 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job carving: hand-cut line                  100 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        32 ms
+    worker job carving: hand-cut line                  120 ms
+    worker job town mesh: surfaces                      20 ms
+    worker job place: rocks                             27 ms
+    worker job Mesh: surfaces                           28 ms
+    worker job place: rocks                             37 ms
+    worker job secret: stones                          343 ms
+  LOAD PHASE settled                            2524 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: court stones                       24 ms
+    worker job secret: cave skin                        51 ms
+    worker job terrain: collision heights               62 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     70 ms
+    worker job gate: sculpted block                     34 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     42 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     31 ms
+    worker job gate: sculpted block                     41 ms
+    worker job gate: sculpted block                     48 ms
+    worker job gate: sculpted block                     42 ms
+  LOAD PHASE curtain down                        633 ms
+    worker job gate: sculpted block                     56 ms
+    worker job terrain: far land                        56 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     52 ms
+    worker job gate: sculpted block                     64 ms
+    worker job secret: stones                          339 ms
+    worker job gate: sculpted block                     26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     29 ms
+    worker job secret: cave skin                        29 ms
+    worker job gate: sculpted block                     34 ms
+    worker job gate: sculpted block                     54 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     40 ms
+    worker job secret: stones                          278 ms
+    worker job gate: court stones                       20 ms
+    worker job gate: sculpted block                     25 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     49 ms
+    worker job secret: stones                           49 ms
+    worker job gate: sculpted block                     41 ms
+    worker job gate: sculpted block                     38 ms
+    worker job gate: sculpted block                     39 ms
+    worker job gate: sculpted block                     40 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     51 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     31 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     33 ms
+    worker job gate: sculpted block                     30 ms
+    worker job secret: stones                          155 ms
+    worker job gate: sculpted block                     26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     28 ms
+    worker job secret: stones                           35 ms
+    worker job gate: court stones                       23 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                    117 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     20 ms
+    worker job secret: stones                           44 ms
+    worker job gate: sculpted block                     20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     19 ms
+    worker job secret: stones                           16 ms
+    worker job gate: sculpted block                     26 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     18 ms
+    worker job secret: cave skin                        27 ms
+    worker job gate: court stones                       23 ms
+[frames] Beyond at (-343.0, 17.0, -157.0): 69 fps, 1% low 13 fps, worst 899 ms, 114 frames over 50 ms, gpu 2.4 ms, 1731 draws, 1148 MB
+    worker job gate: sculpted block                     12 ms
+    worker job gate: sculpted block                     40 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                    361 ms
+    worker job secret: stones                          404 ms
+[stall] 400 ms in Beyond at (-343.0, 17.0, -157.0) | builders 46.8, scripts 8.2, physics 4.5, late 3.3, rest (drawing, graphics card, OS) 337.8 ms, last piece "secret: chest", objects 36110, memory 1154 MB
+    worker job gate: sculpted block                     68 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     18 ms
+    worker job scatter: plan                           563 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     16 ms
+    worker job secret: stones                           14 ms
+    worker job gate: sculpted block                     18 ms
+    TOTAL    24715 ms  (rest of the frame)
+    TOTAL     1315 ms  castle: corner
+    TOTAL     1235 ms  castle: keep
+    TOTAL      664 ms  castle: ward
+    TOTAL      653 ms  castle: curtain
+    TOTAL      595 ms  isle: decorate
+    TOTAL      500 ms  castle: great
+    TOTAL      486 ms  house: furnishing
+    TOTAL      420 ms  site: geode
+    TOTAL      382 ms  castle: _terrace
+    TOTAL      380 ms  scatter: kind
+    TOTAL      369 ms  scatter: rocks
+    TOTAL      360 ms  castle: gate
+    TOTAL      316 ms  monument: beacon
+    TOTAL      307 ms  old scene:
+    TOTAL      297 ms  castle: _chapel
+    TOTAL      293 ms  way back:
+    TOTAL      278 ms  secret: grotto
+    TOTAL      276 ms  castle: _great_hall
+    TOTAL      276 ms  secret: ring
+    TOTAL      271 ms  site: forge
+    TOTAL      248 ms  terrain: near
+    TOTAL      243 ms  secret: puzzle
+    TOTAL      239 ms  wall: collision
+    TOTAL      218 ms  site: drowned_temple
+    TOTAL      207 ms  site: hamlet
+    TOTAL      203 ms  scatter: meshes
+    TOTAL      200 ms  secret: chamber_dressing
+    TOTAL      200 ms  castle: _gatehouse
+    TOTAL      199 ms  castle: _colonnades
+LOAD through a shaft, outpost to beyond: 39.3 s, 2844 frames, over 33 ms: 210, over 50 ms: 70, worst 293 ms
+         293 ms at  36.1 s: (rest of the frame) 252; secret: knoll 19; secret: knoll 16; surface pipelines 256; special pipelines 66; 
+         146 ms at  36.6 s: town beyond: instantiate 39; secret: chamber_dressing 37; finds: looked for a chest 35; surface pipelines 8; 
+         141 ms at   5.4 s: castle: _region 137; (rest of the frame) 4; 
+         139 ms at   3.6 s: castle: _great_hall 130; (rest of the frame) 5; castle: great hall 4; 
+         128 ms at  36.4 s: secret: grotto 46; wall: collision strip 44; (rest of the frame) 37; special pipelines 16; 
+         121 ms at  38.0 s: secret: grotto 76; (rest of the frame) 15; secret: knoll 14; 
+         113 ms at  33.0 s: beyond: the unfallen 89; (rest of the frame) 10; menu page: friends 2; 
+         103 ms at  12.2 s: site: drowned_temple 97; (rest of the frame) 4; 
+LOAD   first 4 s in play, 154 frames, over 33 ms: 23, over 50 ms: 7, worst 362 ms
+         362 ms at  42.7 s: (rest of the frame) 361; 
+         118 ms at  41.4 s: secret: shaped 97; (rest of the frame) 17; secrets beyond: set up bellwater_chapel 3; 
+          68 ms at  43.1 s: secret: chest 44; (rest of the frame) 22; 
+  LOAD PHASE painting ready                        0 ms
+    worker job gate: sculpted block                     51 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     74 ms
+  LOAD PHASE curtain up                          265 ms
+  LOAD PHASE scene file read, scripts warm        18 ms
+    worker job secret: stones                          163 ms
+    worker job vista: terrain read                      34 ms
+    worker job outpost: ridge rock mesh                 50 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 21 ms
+    worker job outpost: ridge crag mesh                  5 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                  8 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                  7 ms
+    worker job outpost: ridge rock mesh                 21 ms
+    worker job outpost: ridge crag mesh                  5 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job cavern: model                           184 ms
+    worker job wallwood trail: tangents                  4 ms
+    worker job cobbles: band (cached)                   46 ms
+    worker job cobbles: stones                           2 ms
+    worker job cobbles: stones                           3 ms
+    worker job town: street graph                       95 ms
+  LOAD PHASE built                              5375 ms
+[stall] 202 ms in Main at (-12.0, 12.0, -337.0) (loading screen up) | builders 160.2, scripts 13.8, physics 4.8, late 3.7, rest (drawing, graphics card, OS) 19.3 ms, last piece "weapon model dagger", objects 36092, memory 1155 MB
+    worker job secret: stones                          217 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+  LOAD PHASE settled                            1769 ms
+  LOAD PHASE curtain down                        610 ms
+    TOTAL     8353 ms  (rest of the frame)
+    TOTAL      375 ms  wallwood: undergrowth
+    TOTAL      350 ms  town cache:
+    TOTAL      296 ms  person: body
+    TOTAL      288 ms  cavern: solid
+    TOTAL      272 ms  old scene:
+    TOTAL      175 ms  secrets: place
+    TOTAL      151 ms  homestead plot
+    TOTAL      118 ms  apothecary: soil
+    TOTAL      102 ms  cobbles: lay
+    TOTAL       98 ms  outpost: rise
+    TOTAL       89 ms  vista: island
+    TOTAL       76 ms  secret: spire
+    TOTAL       71 ms  stables
+    TOTAL       67 ms  way back:
+    TOTAL       65 ms  (between)
+    TOTAL       60 ms  wallwood trail:
+    TOTAL       59 ms  cavern: lights
+    TOTAL       52 ms  wallwood: trees
+    TOTAL       49 ms  menu page,
+    TOTAL       48 ms  cobbles: band
+    TOTAL       41 ms  cavern: dressing
+    TOTAL       38 ms  apothecary: rooms
+    TOTAL       36 ms  menu page:
+    TOTAL       35 ms  secret: shelf
+    TOTAL       34 ms  forest floor:
+    TOTAL       34 ms  wallwood: lamp
+    TOTAL       32 ms  town: plan
+    TOTAL       32 ms  weapon model dagger
+    TOTAL       27 ms  cavern: doorway
+LOAD beyond to outpost: 8.1 s, 487 frames, over 33 ms: 41, over 50 ms: 16, worst 251 ms
+         251 ms at   5.6 s: secrets: place 171; secret: shelf 16; (rest of the frame) 10; surface pipelines 20; special pipelines 33; 
+         206 ms at   5.9 s: homestead plot 109; (rest of the frame) 62; weapon model dagger 29; 
+         159 ms at   7.2 s: (rest of the frame) 159; 
+         124 ms at   5.0 s: apothecary: soil 118; (rest of the frame) 6; 
+          77 ms at   6.8 s: (rest of the frame) 75; 
+          76 ms at   1.8 s: cavern: lights 59; (rest of the frame) 5; cavern: solid rock 4; 
+          75 ms at   0.1 s: secret: spire 58; (rest of the frame) 12; secret: spire 2; 
+          74 ms at   7.0 s: (rest of the frame) 25; menu page: settings 20; secrets: smugglers_shelf 10; 
+LOAD   first 4 s in play, 321 frames, over 33 ms: 0, over 50 ms: 0, worst 28 ms
+          28 ms at   9.4 s: (rest of the frame) 28; 
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          284 ms
+  LOAD PHASE scene file read, scripts warm         5 ms
+    worker job terrain: biome map                      465 ms
+    worker job terrain: slopes                          45 ms
+    worker job terrain: collision heights               32 ms
+    worker job terrain: far land                        74 ms
+    worker job landmarks: find sites (cached)            4 ms
+    worker job monument: beacon crystal                 14 ms
+    worker job monument: rubble lods                    95 ms
+    worker job monument: young crystal lods            169 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                         11 ms
+    worker job Castle: surfaces                         10 ms
+    worker job CastleFine: surfaces                     17 ms
+    worker job CastleFine: surfaces                      7 ms
+    worker job CastleRooms: surfaces                    13 ms
+    worker job CastleRooms: surfaces                     7 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                          9 ms
+    worker job Castle: surfaces                         10 ms
+    worker job CastleFine: surfaces                     15 ms
+    worker job CastleFine: surfaces                      6 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     8 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                         11 ms
+    worker job Castle: surfaces                         12 ms
+    worker job CastleFine: surfaces                     15 ms
+    worker job CastleFine: surfaces                      7 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     7 ms
+    worker job Castle: slivers                           8 ms
+    worker job Castle: surfaces                          8 ms
+    worker job Castle: surfaces                         17 ms
+    worker job CastleFine: surfaces                     23 ms
+    worker job CastleFine: surfaces                      8 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     8 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                          9 ms
+    worker job Castle: surfaces                          9 ms
+    worker job CastleFine: surfaces                     17 ms
+    worker job CastleFine: surfaces                     11 ms
+    worker job CastleRooms: surfaces                    15 ms
+    worker job CastleRooms: surfaces                     8 ms
+    worker job Castle: slivers                           5 ms
+    worker job Castle: surfaces                         14 ms
+    worker job Castle: surfaces                         13 ms
+    worker job CastleFine: surfaces                     14 ms
+    worker job CastleFine: surfaces                      8 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     5 ms
+    worker job Site: surfaces                            6 ms
+    worker job Site: surfaces                            5 ms
+    worker job site: hewn stone                          6 ms
+    worker job site: hewn stone                          6 ms
+    worker job site: hewn stone                          6 ms
+    worker job site: hewn stone                          8 ms
+    worker job Site: slivers                             5 ms
+    worker job Site: surfaces                            5 ms
+    worker job Site: surfaces                           10 ms
+    worker job Site: surfaces                           13 ms
+    worker job Site: surfaces                            6 ms
+    worker job site: hewn stone                          6 ms
+    worker job site: hewn stone                          6 ms
+    worker job site: hewn stone                          5 ms
+    worker job site: hewn stone                         10 ms
+    worker job site: hewn stone                          7 ms
+    worker job Site: surfaces                           14 ms
+    worker job Site: surfaces                            6 ms
+    worker job Site: surfaces                            4 ms
+    worker job Site: surfaces                            5 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                             13 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                             10 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                              9 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                             11 ms
+    worker job Site: surfaces                            7 ms
+    worker job Site: surfaces                            6 ms
+    worker job site: hewn stone                          6 ms
+    worker job Site: surfaces                            5 ms
+    worker job Site: surfaces                            7 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job Site: slivers                             5 ms
+    worker job Site: surfaces                           15 ms
+    worker job Site: surfaces                            8 ms
+    worker job gate: court stones                        5 ms
+    worker job gate: sculpted block                      5 ms
+    worker job gate: sculpted block                      5 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     10 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     10 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                      7 ms
+    worker job gate: sculpted block                      9 ms
+    worker job gate: sculpted block                      6 ms
+    worker job gate: sculpted block                     10 ms
+    worker job beyond: secret clearings                505 ms
+    worker job structures: choose spots                 83 ms
+    worker job structure: farmstead                    182 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job structure: shrine                        34 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                             15 ms
+    worker job structure: cairns                        52 ms
+    worker job Mesh: slivers                             5 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job place: rocks                             32 ms
+    worker job structure: watchtower                    43 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: shrine                        35 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                              9 ms
+    worker job site: pillar                              6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                             14 ms
+    worker job structure: watchtower                    48 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              6 ms
+    worker job structure: camp                         138 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              7 ms
+    worker job structure: fort_ruin                     75 ms
+    worker job Mesh: slivers                             7 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              7 ms
+    worker job structure: camp                         109 ms
+    worker job Mesh: slivers                             5 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                           11 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: farmstead                    205 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           15 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job structure: fort_ruin                     77 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: farmstead                    158 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job Mesh: slivers                             7 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job structure: cairns                        54 ms
+    worker job Mesh: slivers                             9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job place: rocks                             35 ms
+    worker job structure: shrine                        31 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                             14 ms
+    worker job structure: dig_site                     133 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              6 ms
+    worker job structure: shrine                        41 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                              6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job place: rocks                             12 ms
+    worker job structure: lumber_camp                  127 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                             16 ms
+    worker job structure: cairns                        55 ms
+    worker job Mesh: slivers                            10 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job place: rocks                             32 ms
+    worker job structure: watchtower                    57 ms
+    worker job Mesh: slivers                             8 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              7 ms
+    worker job structure: shrine                        35 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                              9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                             22 ms
+    worker job structure: stilt_hut                     99 ms
+    worker job Mesh: slivers                             9 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job structure: camp                         114 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              6 ms
+    worker job structure: shrine                        32 ms
+    worker job site: pillar                             11 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                              8 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                             15 ms
+    worker job structure: watchtower                    48 ms
+    worker job Mesh: slivers                             8 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: watchtower                    47 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: camp                         121 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              7 ms
+    worker job structure: fort_ruin                     66 ms
+    worker job Mesh: slivers                             8 ms
+    worker job Mesh: surfaces                           17 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: fort_ruin                     67 ms
+    worker job Mesh: slivers                             8 ms
+    worker job Mesh: surfaces                           16 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              7 ms
+    worker job structure: camp                         125 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           14 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structure: lumber_camp                  138 ms
+    worker job Mesh: slivers                             7 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                             16 ms
+    worker job structure: cairns                        56 ms
+    worker job Mesh: slivers                            10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job place: rocks                             32 ms
+    worker job structure: shrine                        38 ms
+    worker job site: pillar                             10 ms
+    worker job site: pillar                              6 ms
+    worker job site: pillar                              9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                             21 ms
+    worker job structure: dig_site                     132 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job place: rocks                              9 ms
+    worker job structure: watchtower                    57 ms
+    worker job Mesh: slivers                             6 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              7 ms
+    worker job structure: camp                         110 ms
+    worker job Mesh: slivers                            10 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              8 ms
+    worker job structure: dig_site                     133 ms
+    worker job Mesh: slivers                             7 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              6 ms
+    worker job structure: watchtower                    59 ms
+    worker job Mesh: slivers                             7 ms
+    worker job Mesh: surfaces                            9 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              7 ms
+    worker job structure: dig_site                     139 ms
+    worker job Mesh: slivers                             5 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job town mesh: surfaces                       8 ms
+    worker job place: rocks                              8 ms
+    worker job structure: camp                         130 ms
+    worker job Mesh: slivers                            10 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                           12 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              6 ms
+    worker job structures: choose north spots           39 ms
+    worker job trails: mask picture                     15 ms
+    worker job wonders: find places                    894 ms
+    worker job wonders: small things                  1158 ms
+    worker job scatter: crystals                       287 ms
+    worker job scatter: plan                           507 ms
+    worker job Mesh: surfaces                           30 ms
+    worker job Mesh: surfaces                           31 ms
+    worker job Mesh: surfaces                           31 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job Mesh: surfaces                           25 ms
+    worker job place: rocks                             28 ms
+    worker job place: rocks                             27 ms
+    worker job town mesh: surfaces                      27 ms
+    worker job place: rocks                             23 ms
+  LOAD PHASE built                             30058 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                       229 ms
+[stall] 239 ms in Beyond at (-341.0, 18.0, -156.0) (loading screen up) | builders 42.9, scripts 2.7, physics 3.3, late 3.8, rest (drawing, graphics card, OS) 186.3 ms, objects 32181, memory 1134 MB
+    worker job Mesh: surfaces                           34 ms
+    worker job Mesh: surfaces                           35 ms
+    worker job Mesh: surfaces                           35 ms
+    worker job town mesh: surfaces                      36 ms
+    worker job Mesh: surfaces                           36 ms
+    worker job place: rocks                             22 ms
+    worker job town mesh: surfaces                      23 ms
+    worker job Mesh: surfaces                           23 ms
+    worker job place: rocks                             40 ms
+    worker job Mesh: surfaces                           55 ms
+    worker job town mesh: surfaces                      59 ms
+    worker job Mesh: slivers                            58 ms
+    worker job secret: stones                          284 ms
+    worker job place: rocks                             82 ms
+    worker job Mesh: surfaces                           81 ms
+    worker job Mesh: surfaces                           84 ms
+    worker job Mesh: surfaces                           46 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job Mesh: surfaces                           25 ms
+    worker job secret: stones                           36 ms
+    worker job Mesh: surfaces                           54 ms
+    worker job Mesh: surfaces                           54 ms
+    worker job Mesh: surfaces                           55 ms
+    worker job place: rocks                             54 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job town mesh: surfaces                     104 ms
+    worker job place: rocks                            108 ms
+    worker job Mesh: surfaces                          108 ms
+    worker job place: rocks                             16 ms
+    worker job secret: stones                          311 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        31 ms
+  LOAD PHASE settled                            2505 ms
+    worker job gate: court stones                       24 ms
+    worker job terrain: collision heights               47 ms
+    worker job secret: stones                          313 ms
+    worker job gate: sculpted block                     28 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     39 ms
+    worker job secret: cave skin                        38 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     40 ms
+    worker job gate: sculpted block                     32 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     33 ms
+    worker job gate: sculpted block                     51 ms
+    worker job gate: sculpted block                     41 ms
+  LOAD PHASE curtain down                        649 ms
+    worker job gate: sculpted block                     66 ms
+    worker job terrain: far land                        67 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     49 ms
+    worker job gate: sculpted block                     61 ms
+    worker job secret: stones                          305 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     36 ms
+    worker job secret: stones                           64 ms
+    worker job gate: sculpted block                     38 ms
+    worker job gate: sculpted block                     38 ms
+    worker job gate: sculpted block                     43 ms
+    worker job gate: sculpted block                     38 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     21 ms
+    worker job gate: court stones                       15 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     42 ms
+    worker job gate: sculpted block                     61 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     30 ms
+    worker job secret: stones                          149 ms
+    worker job gate: sculpted block                     25 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     30 ms
+    worker job secret: stones                           29 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                    122 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     33 ms
+    worker job secret: stones                           33 ms
+    worker job gate: sculpted block                     24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: court stones                       27 ms
+    worker job secret: stones                           46 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     18 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     18 ms
+    worker job secret: cave skin                        34 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     36 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     34 ms
+    worker job gate: sculpted block                    353 ms
+    worker job secret: stones                          449 ms
+[stall] 383 ms in Beyond at (-343.0, 17.0, -157.0) | builders 32.2, scripts 7.6, physics 4.3, late 1.5, rest (drawing, graphics card, OS) 337.7 ms, last piece "secret: chest", objects 35991, memory 1165 MB
+    worker job gate: sculpted block                     51 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     17 ms
+    worker job scatter: plan                           536 ms
+    worker job gate: court stones                       22 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     16 ms
+    worker job secret: stones                           15 ms
+    worker job gate: sculpted block                     20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     81 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     21 ms
+    worker job secret: stones                          138 ms
+    worker job gate: sculpted block                     24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     19 ms
+    worker job secret: stones                           38 ms
+    worker job gate: sculpted block                     28 ms
+    TOTAL    20605 ms  (rest of the frame)
+    TOTAL     1366 ms  castle: corner
+    TOTAL     1155 ms  castle: keep
+    TOTAL      650 ms  castle: ward
+    TOTAL      610 ms  castle: curtain
+    TOTAL      601 ms  isle: decorate
+    TOTAL      442 ms  castle: great
+    TOTAL      434 ms  scatter: kind
+    TOTAL      382 ms  monument: beacon
+    TOTAL      375 ms  castle: _terrace
+    TOTAL      374 ms  scatter: rocks
+    TOTAL      367 ms  site: geode
+    TOTAL      359 ms  castle: gate
+    TOTAL      290 ms  house: furnishing
+    TOTAL      283 ms  old scene:
+    TOTAL      269 ms  way back:
+    TOTAL      260 ms  secret: puzzle
+    TOTAL      259 ms  site: forge
+    TOTAL      250 ms  terrain: near
+    TOTAL      241 ms  secret: ring
+    TOTAL      235 ms  castle: _chapel
+    TOTAL      215 ms  site: drowned_temple
+    TOTAL      211 ms  gate: creeper
+    TOTAL      192 ms  terrain: collision
+    TOTAL      191 ms  castle: _great_hall
+    TOTAL      190 ms  castle: _gatehouse
+    TOTAL      187 ms  scatter: meshes
+    TOTAL      185 ms  castle: _colonnades
+    TOTAL      183 ms  secret: shaped
+    TOTAL      181 ms  CastleFine: material
+LOAD again to beyond: 33.5 s, 2161 frames, over 33 ms: 211, over 50 ms: 61, worst 231 ms
+         231 ms at  30.4 s: (rest of the frame) 230; surface pipelines 15; special pipelines 2; 
+         115 ms at  31.8 s: secret: grotto 67; (rest of the frame) 25; secret: knoll 10; 
+         103 ms at  12.1 s: site: drowned_temple 95; (rest of the frame) 6; 
+         102 ms at  12.2 s: site: drowned_temple 96; (rest of the frame) 6; 
+          94 ms at   5.2 s: castle: _region 88; (rest of the frame) 6; 
+          92 ms at  27.3 s: beyond: the unfallen 70; (rest of the frame) 8; 
+          92 ms at  27.5 s: ground cover meshes 56; menu page: settings 19; (rest of the frame) 11; 
+          90 ms at  30.7 s: town beyond: instantiate 35; finds: looked for a chest 25; secret: chamber_dressing 20; 
+LOAD   first 4 s in play, 158 frames, over 33 ms: 20, over 50 ms: 6, worst 354 ms
+         354 ms at  36.0 s: (rest of the frame) 353; 
+         123 ms at  34.8 s: secret: shaped 105; (rest of the frame) 14; secrets beyond: set up bellwater_chapel 3; 
+          81 ms at  37.2 s: secret: spire 63; (rest of the frame) 18; 
+    worker job gate: sculpted block                     62 ms
+    worker job gate: sculpted block                     50 ms
+    worker job gate: court stones                       32 ms
+    worker job gate: sculpted block                     11 ms
+    worker job gate: sculpted block                     26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     23 ms
+    worker job secret: cave skin                        23 ms
+    worker job gate: sculpted block                     36 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     26 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     32 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     29 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     27 ms
+    worker job secret: stones                          271 ms
+    worker job gate: sculpted block                     51 ms
+    worker job gate: sculpted block                     26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     23 ms
+    worker job secret: cave skin                        22 ms
+    worker job gate: sculpted block                     39 ms
+    worker job gate: sculpted block                     59 ms
+    worker job gate: sculpted block                     35 ms
+    worker job gate: court stones                       16 ms
+    worker job gate: sculpted block                     14 ms
+    worker job gate: sculpted block                     39 ms
+    worker job gate: sculpted block                     54 ms
+    worker job gate: sculpted block                     63 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     41 ms
+    worker job gate: sculpted block                     42 ms
+    worker job gate: sculpted block                     40 ms
+    worker job gate: sculpted block                     40 ms
+    worker job gate: sculpted block                     31 ms
+    worker job gate: sculpted block                     33 ms
+    worker job gate: sculpted block                     20 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     31 ms
+    worker job gate: sculpted block                     25 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     22 ms
+    worker job gate: sculpted block                     20 ms
+    worker job secret: stones                          273 ms
+    worker job gate: court stones                       24 ms
+    worker job gate: sculpted block                     26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     26 ms
+    worker job secret: cave skin                        25 ms
+    worker job gate: sculpted block                     32 ms
+    worker job gate: sculpted block                     17 ms
+    worker job gate: sculpted block                     34 ms
+    worker job gate: sculpted block                     15 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     16 ms
+    worker job gate: sculpted block                     35 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     26 ms
+    worker job gate: sculpted block                     27 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     18 ms
+    worker job gate: sculpted block                     19 ms
+    worker job gate: sculpted block                     26 ms
+    worker job gate: sculpted block                     21 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     45 ms
+    worker job gate: sculpted block                     28 ms
+    worker job gate: sculpted block                     39 ms
+    worker job gate: sculpted block                     29 ms
+    worker job secret: stones                          356 ms
+    worker job gate: sculpted block                     29 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job gate: sculpted block                     27 ms
+    worker job secret: cave skin                        27 ms
+    worker job gate: sculpted block                     38 ms
+    worker job gate: sculpted block                     35 ms
+    worker job gate: court stones                       33 ms
+  LOAD PHASE painting ready                        0 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     23 ms
+    worker job gate: sculpted block                     33 ms
+    worker job gate: sculpted block                     24 ms
+    worker job gate: sculpted block                     29 ms
+  LOAD PHASE curtain up                          352 ms
+    worker job gate: sculpted block                     43 ms
+  LOAD PHASE scene file read, scripts warm        26 ms
+    worker job gate: sculpted block                     95 ms
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+ERROR: Parameter "body" is null.
+   at: body_add_shape (modules/jolt_physics/jolt_physics_server_3d.cpp:580)
+   GDScript backtrace (most recent call first):
+       [0] _add_shape (res://scripts/beyond/beyond_scatter.gd:537)
+       [1] _build_cell (res://scripts/beyond/beyond_scatter.gd:200)
+       [2] rest (res://scripts/ui/loading/load_pace.gd:112)
+    worker job gate: sculpted block                    154 ms
+    worker job gate: sculpted block                     30 ms
+    worker job gate: sculpted block                     32 ms
+    worker job gate: sculpted block                     37 ms
+    worker job gate: sculpted block                     34 ms
+    worker job secret: stones                          387 ms
+    worker job gate: sculpted block                     32 ms
+    worker job gate: sculpted block                     34 ms
+    worker job gate: sculpted block                     33 ms
+    worker job gate: sculpted block                     32 ms
+    worker job vista: terrain read                      54 ms
+    worker job outpost: ridge rock mesh                 70 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 14 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 17 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 14 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 16 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 15 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 14 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job cavern: model                           187 ms
+    worker job wallwood trail: tangents                 11 ms
+[frames] ? at (0.0, 3.0, 24.0): 59 fps, 1% low 14 fps, worst 400 ms, 97 frames over 50 ms, gpu 2.5 ms, 360 draws, 1121 MB (loading screen up)
+    worker job cobbles: band (cached)                   43 ms
+    worker job cobbles: stones                          11 ms
+    worker job cobbles: stones                          11 ms
+    worker job town: street graph                       95 ms
+  LOAD PHASE built                              6582 ms
+[stall] 220 ms in Main at (67.0, 3.0, -183.0) (loading screen up) | builders 27.3, scripts 6.1, physics 8.9, late 19.3, rest (drawing, graphics card, OS) 158.5 ms, last piece "person: rebuilt", objects 35254, memory 1186 MB
+[stall] 260 ms in Main at (67.0, 3.0, -182.0) (loading screen up) | builders 78.5, scripts 15.7, physics 11.0, late 9.3, rest (drawing, graphics card, OS) 145.2 ms, last piece "weapon model dagger", objects 36179, memory 1191 MB
+  LOAD PHASE settled                            2509 ms
+    worker job secret: stones                          332 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+  LOAD PHASE curtain down                        453 ms
+    TOTAL    12059 ms  (rest of the frame)
+    TOTAL      367 ms  wallwood: undergrowth
+    TOTAL      360 ms  scatter: kind
+    TOTAL      349 ms  town cache:
+    TOTAL      318 ms  person: body
+    TOTAL      273 ms  cavern: solid
+    TOTAL      268 ms  old scene:
+    TOTAL      265 ms  way back:
+    TOTAL      239 ms  secret: vault
+    TOTAL      233 ms  secrets: place
+    TOTAL      187 ms  scatter: shapes
+    TOTAL      160 ms  gate: creeper
+    TOTAL      146 ms  apothecary: soil
+    TOTAL      122 ms  secret: chamber_dressing
+    TOTAL      105 ms  stables
+    TOTAL      102 ms  cobbles: lay
+    TOTAL      101 ms  gate: sculpted
+    TOTAL       99 ms  outpost: rise
+    TOTAL       97 ms  secret: knoll
+    TOTAL       92 ms  beyond: way
+    TOTAL       87 ms  secret: fine
+    TOTAL       86 ms  vista: island
+    TOTAL       82 ms  homestead plot
+    TOTAL       79 ms  secret: grotto
+    TOTAL       73 ms  (between)
+    TOTAL       59 ms  gate: guardian
+    TOTAL       58 ms  cavern: dressing
+    TOTAL       57 ms  gate: figure
+    TOTAL       53 ms  menu page,
+    TOTAL       53 ms  cobbles: band
+LOAD death, home again: 13.9 s, 475 frames, over 33 ms: 119, over 50 ms: 46, worst 288 ms
+         288 ms at  10.9 s: secrets: place 228; (rest of the frame) 9; secret: shelf 8; surface pipelines 20; special pipelines 36; 
+         209 ms at  11.2 s: (rest of the frame) 182; person: body 9; person: body 8; special pipelines 8; 
+         198 ms at  13.3 s: (rest of the frame) 198; special pipelines 7; 
+         159 ms at  10.1 s: apothecary: soil 146; (rest of the frame) 14; 
+         155 ms at   4.4 s: scatter: kind 139; (rest of the frame) 15; 
+         144 ms at  12.9 s: (rest of the frame) 66; stables 66; person: body 9; 
+         132 ms at  11.4 s: (rest of the frame) 57; weapon model dagger 33; homestead plot 32; 
+          95 ms at   4.4 s: old scene: leave 56; scatter: shapes 21; (rest of the frame) 18; 
+LOAD   first 4 s in play, 175 frames, over 33 ms: 1, over 50 ms: 0, worst 49 ms
+          49 ms at  13.9 s: (rest of the frame) 49; 
+          33 ms at  14.0 s: (rest of the frame) 33; 
+          32 ms at  16.8 s: (rest of the frame) 32; 
+load_stall_test: PASS
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation22RenderForwardClustered32GeometryInstanceSurfaceDataCacheE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: Pages in use exist at exit in PagedAllocator: N33RendererSceneRenderImplementation22RenderForwardClustered32GeometryInstanceForwardClusteredE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 9 shaders of type SceneForwardClusteredShaderRD were never freed
+   at: ~ShaderRD (servers/rendering/renderer_rd/shader_rd.cpp:1252)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug -ERROR: 2 RID allocations of type 'N10RendererRD11MeshStorage12MeshInstanceE' were leaked at exit.
+ERROR: 13 RID allocations of type 'N10RendererRD11MeshStorage4MeshE' were leaked at exit.
+ERROR: 67 RID allocations of type 'N10RendererRD15MaterialStorage8MaterialE' were leaked at exit.
+ERROR: 9 RID allocations of type 'N10RendererRD15MaterialStorage6ShaderE' were leaked at exit.
+ERROR: 59 RID allocations of type 'N10RendererRD14TextureStorage7TextureE' were leaked at exit.
+ERROR: 16 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+ did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+   at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: 17 RIDs of type "StorageBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8958)
+WARNING: 67 RIDs of type "UniformBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8958)
+WARNING: 172 RIDs of type "IndexArray" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8958)
+WARNING: 172 RIDs of type "IndexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8958)
+WARNING: 102 RIDs of type "VertexBuffer" were leaked.
+   at: _free_rids (servers/rendering/rendering_device.cpp:8958)
+WARNING: 118 RIDs of type "Texture" were leaked.
+   at: finalize (servers/rendering/rendering_device.cpp:9172)
+WARNING: 602 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: Pages in use exist at exit in PagedAllocator: N12VariantPools11BucketLargeE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

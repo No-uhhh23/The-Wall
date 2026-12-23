@@ -1,0 +1,129 @@
+== 1_d3d12_first (exit 124)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town        185 s, 3372 frames, median 17.5 ms, 99% 269.2, worst 89432; over 100 ms: 65, over 500 ms: 19; gpu 2.2 ms; pipelines canvas 9 mesh 0 surface 572 DRAW 82 special 247 ; video 4190 MB
+SUM  town              67 s, 2793 frames, median 21.0 ms, 99% 46.6, worst 2712; over 100 ms: 6, over 500 ms: 3; gpu 12.5 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 165 ; video 4345 MB
+SUM  save               2 s, 92 frames, median 16.3 ms, 99% 21.4, worst 21; over 100 ms: 0, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4345 MB
+SUM  menus             20 s, 1189 frames, median 16.6 ms, 99% 21.0, worst 35; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4343 MB
+SUM  load beyond       73 s, 2616 frames, median 16.7 ms, 99% 103.3, worst 2305; over 100 ms: 27, over 500 ms: 17; gpu 2.5 ms; pipelines canvas 3 mesh 0 surface 278 DRAW 0 special 71 ; video 4002 MB
+SUM  ride 1            25 s, 676 frames, median 24.3 ms, 99% 130.7, worst 2049; over 100 ms: 11, over 500 ms: 3; gpu 12.9 ms; pipelines canvas 0 mesh 0 surface 74 DRAW 0 special 60 ; video 4522 MB
+SUM  ride 2            20 s, 890 frames, median 16.8 ms, 99% 58.4, worst 99; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4851 MB
+SUM  ride 3            19 s, 1139 frames, median 16.6 ms, 99% 30.1, worst 137; over 100 ms: 1, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 6 DRAW 1 special 7 ; video 4889 MB
+SUM  save beyond        1 s, 82 frames, median 17.8 ms, 99% 39.2, worst 39; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 2 mesh 0 surface 0 DRAW 0 special 0 ; video 2911 MB
+SUM  menus beyond      21 s, 530 frames, median 47.9 ms, 99% 86.6, worst 244; over 100 ms: 5, over 500 ms: 0; gpu 30.6 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 8 ; video 4712 MB
+SUM  load home          8 s, 343 frames, median 17.5 ms, 99% 126.6, worst 204; over 100 ms: 4, over 500 ms: 0; gpu 5.5 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4746 MB
+SUM  town again        20 s, 1199 frames, median 16.6 ms, 99% 20.9, worst 39; over 100 ms: 0, over 500 ms: 0; gpu 14.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4709 MB
+SUM  load beyond 2     38 s, 1513 frames, median 16.8 ms, 99% 73.9, worst 1854; over 100 ms: 6, over 500 ms: 1; gpu 2.8 ms; pipelines canvas 2 mesh 0 surface 24 DRAW 0 special 3 ; video 4186 MB
+SUM  ride 2 1          20 s, 805 frames, median 21.6 ms, 99% 72.1, worst 353; over 100 ms: 3, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 13 ; video 4635 MB
+SUM  ride 2 2          21 s, 954 frames, median 16.7 ms, 99% 57.6, worst 977; over 100 ms: 3, over 500 ms: 2; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 16 DRAW 0 special 5 ; video 4864 MB
+STOP  89432 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 89308;  | pipelines canvas 2 surface 444 special 67  | scripts 509 physics 1 render-cpu 2 gpu 2 | video 3636 MB, memory 1095 MB | new GameMenu, MenuRoot, @ColorRect@11884, @Control@11885, @VBoxContainer@11886, @Control@11909 +329
+STOP   3920 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 3895;  | pipelines none | scripts 3920 physics 0 render-cpu 3893 gpu 2 | video 1579 MB, memory 557 MB | new Door01, Surround, Band, Passage, @MeshInstance3D@710, @OmniLight3D@711 +5
+STOP   2895 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 2383; (rest) 372;  | pipelines canvas 1  | scripts 17 physics 0 render-cpu 364 gpu 2 | video 1458 MB, memory 469 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +134
+STOP   2712 ms  town  (-1.0, 2.0, 34.0) | (rest) 2657;  | pipelines surface 11  | scripts 94 physics 3 render-cpu 3 gpu 9 | video 4317 MB, memory 1171 MB | new StablePony, root, @PhysicalBoneSimulator3D@14306, @Skeleton3D@14305, body, neck +54
+STOP   2459 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 2442;  | pipelines none | scripts 21 physics 0 render-cpu 1 gpu 5 | video 1597 MB, memory 566 MB | new Land0, @CollisionShape3D@2147
+STOP   2305 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 2240;  | pipelines surface 11 special 1  | scripts 1600 physics 3 render-cpu 1834 gpu 42 | video 3985 MB, memory 1318 MB | new Stone, Shadow, StoneBody, @CollisionShape3D@22040, @CollisionShape3D@22041, @CollisionShape3D@22042 +56
+STOP   2049 ms  ride 1  (-659.0, 186.0, -21.0) | (rest) 2047;  | pipelines surface 11  | scripts 2032 physics 2 render-cpu 1556 gpu 13 | video 4465 MB, memory 1434 MB | new @MeshInstance3D@25812, Fine, Fine, @MeshInstance3D@25813, @StaticBody3D@25815, @CollisionShape3D@25814 +9
+STOP   1984 ms  load beyond (curtain)  - | (rest) 1965;  | pipelines none | scripts 39 physics 84 render-cpu 1955 gpu 1 | video 3384 MB, memory 1240 MB | new Far_-4_-4_fir_1
+STOP   1941 ms  town  (-1.0, 2.0, 34.0) | (rest) 1921;  | pipelines surface 7  | scripts 2695 physics 4 render-cpu 1899 gpu 43 | video 4315 MB, memory 1176 MB | new Stones, @OmniLight3D@14329, Sigil, @Node3D@14330, @Node3D@14331, @CPUParticles3D@14332
+STOP   1854 ms  load beyond 2 (curtain)  (-343.0, 17.0, -157.0) | (rest) 1848;  | pipelines surface 6  | scripts 106 physics 4 render-cpu 1404 gpu 13 | video 4169 MB, memory 1395 MB | new Fine, Fine, FineBody, @CollisionShape3D@54398, FinePots, FinePotsFar +17
+STOP   1846 ms  load beyond (curtain)  - | (rest) 1777;  | pipelines none | scripts 1092 physics 0 render-cpu 1766 gpu 2 | video 3288 MB, memory 1210 MB | new 
+STOP   1752 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 1713;  | pipelines surface 3 special 1  | scripts 89392 physics 29 render-cpu 1188 gpu 10 | video 3645 MB, memory 1104 MB | new @Control@12177, @Control@12176, @Control@12179, @Control@12178, @Control@12181, @Control@12180 +110
+== 2_d3d12_second (exit 0)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         15 s, 524 frames, median 16.7 ms, 99% 215.9, worst 2647; over 100 ms: 7, over 500 ms: 2; gpu 3.0 ms; pipelines canvas 9 mesh 53 surface 519 DRAW 82 special 248 ; video 4278 MB
+SUM  town              63 s, 3186 frames, median 18.7 ms, 99% 34.1, worst 167; over 100 ms: 1, over 500 ms: 0; gpu 12.4 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 166 ; video 4435 MB
+SUM  save               2 s, 92 frames, median 16.5 ms, 99% 40.5, worst 41; over 100 ms: 0, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4434 MB
+SUM  menus             20 s, 1191 frames, median 16.6 ms, 99% 20.1, worst 44; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4435 MB
+SUM  load beyond       41 s, 1643 frames, median 17.2 ms, 99% 93.4, worst 322; over 100 ms: 12, over 500 ms: 0; gpu 2.6 ms; pipelines canvas 2 mesh 0 surface 318 DRAW 0 special 72 ; video 4035 MB
+SUM  ride 1            20 s, 655 frames, median 25.7 ms, 99% 86.2, worst 367; over 100 ms: 5, over 500 ms: 0; gpu 12.8 ms; pipelines canvas 0 mesh 0 surface 46 DRAW 0 special 59 ; video 4488 MB
+SUM  ride 2            20 s, 874 frames, median 16.9 ms, 99% 65.9, worst 79; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4806 MB
+SUM  ride 3            19 s, 1148 frames, median 16.6 ms, 99% 27.3, worst 64; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 1 mesh 0 surface 6 DRAW 1 special 6 ; video 4840 MB
+SUM  save beyond        1 s, 82 frames, median 18.1 ms, 99% 32.7, worst 33; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2854 MB
+SUM  menus beyond      21 s, 515 frames, median 48.2 ms, 99% 118.5, worst 250; over 100 ms: 7, over 500 ms: 0; gpu 30.1 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 8 ; video 4656 MB
+SUM  load home         10 s, 306 frames, median 27.4 ms, 99% 152.4, worst 225; over 100 ms: 5, over 500 ms: 0; gpu 6.4 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4757 MB
+SUM  town again        20 s, 1194 frames, median 16.7 ms, 99% 21.9, worst 26; over 100 ms: 0, over 500 ms: 0; gpu 14.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4654 MB
+SUM  load beyond 2     35 s, 1529 frames, median 17.1 ms, 99% 79.2, worst 289; over 100 ms: 7, over 500 ms: 0; gpu 2.8 ms; pipelines canvas 3 mesh 0 surface 18 DRAW 0 special 3 ; video 4121 MB
+SUM  ride 2 1          20 s, 747 frames, median 23.3 ms, 99% 72.2, worst 360; over 100 ms: 3, over 500 ms: 0; gpu 12.7 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 12 ; video 4593 MB
+SUM  ride 2 2          20 s, 909 frames, median 16.8 ms, 99% 65.6, worst 86; over 100 ms: 0, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 5 ; video 4821 MB
+STUCK on the way to main.tscn
+SUM  death            241 s, 14431 frames, median 16.5 ms, 99% 23.8, worst 190; over 100 ms: 2, over 500 ms: 0; gpu 12.5 ms; pipelines canvas 2 mesh 0 surface 6 DRAW 0 special 2 ; video 4828 MB
+HUNT DONE
+STOP   2647 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 2571;  | pipelines canvas 2 surface 391 special 67  | scripts 213 physics 6 render-cpu 3 gpu 2 | video 3722 MB, memory 891 MB | new @Node3D@6182, @MeshInstance3D@6183, @Node3D@6184, @MeshInstance3D@6185, GameMenu, MenuRoot +333
+STOP   1073 ms  load town (curtain)  - | (rest) 1073;  | pipelines canvas 5  | scripts 1075 physics 5 render-cpu 3 gpu 0 | video 620 MB, memory 455 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +54
+STOP    367 ms  ride 1  (-424.0, 26.0, -125.0) | (rest) 367;  | pipelines none | scripts 38 physics 11 render-cpu 5 gpu 13 | video 4113 MB, memory 1175 MB | new @MeshInstance3D@18289, PlantsNorth
+STOP    360 ms  ride 2 1  (-391.0, 34.0, -218.0) | (rest) 359;  | pipelines none | scripts 47 physics 10 render-cpu 4 gpu 13 | video 4200 MB, memory 1248 MB | new @MeshInstance3D@50071, PlantsNorth, GC_-20_-11
+STOP    322 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 277; secret: knoll 21; secret: knoll 18;  | pipelines surface 256 special 56  | scripts 27 physics 1 render-cpu 2 gpu 2 | video 3914 MB, memory 1127 MB | new CaveRock, CaveFloor, Knoll, @Node3D@16155, @MultiMeshInstance3D@16156, @MultiMeshInstance3D@16157 +20
+STOP    298 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 258; carving: line 40;  | pipelines surface 6 DRAW 82 special 90  | scripts 287 physics 2 render-cpu 5 gpu 9 | video 3924 MB, memory 922 MB | new StoryOutpost, EssentialsHud, @Control@6591, @Control@6592, Minimap, @ColorRect@6593 +293
+STOP    289 ms  load beyond 2 (curtain)  (-341.0, 18.0, -156.0) | (rest) 289;  | pipelines surface 15 special 2  | scripts 17 physics 2 render-cpu 2 gpu 1 | video 4004 MB, memory 1204 MB | new EssentialsHud, @Control@47919, @Control@47920, Minimap, @ColorRect@47921, @Control@47922 +106
+STOP    286 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 262;  | pipelines surface 119 special 65  | scripts 287 physics 2 render-cpu 4 gpu 9 | video 4456 MB, memory 937 MB | new QuestsTab, @HBoxContainer@6860, @VBoxContainer@6861, @HBoxContainer@6866, @VBoxContainer@6864, @Label@6862 +210
+STOP    272 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 211; (rest) 24; scene: add 15;  | pipelines canvas 1  | scripts 20 physics 0 render-cpu 1 gpu 1 | video 968 MB, memory 447 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    250 ms  menus beyond (curtain)  (67.0, 3.0, -183.0) | secrets: place 177; secret: shelf 16;  | pipelines surface 20 special 4  | scripts 41 physics 1 render-cpu 2 gpu 1 | video 4555 MB, memory 1235 MB | new @Node3D@29978, @MeshInstance3D@29979, InventoryTab, @HBoxContainer@29980, @VBoxContainer@30019, @VBoxContainer@29983 +489
+STOP    238 ms  menus beyond (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 230;  | pipelines none | scripts 41 physics 1 render-cpu 1 gpu 1 | video 4425 MB, memory 1201 MB | new YardGrass, Soil
+STOP    225 ms  load home (curtain)  (-1.0, 3.0, 32.0) | secrets: place 155; secret: shelf 15;  | pipelines surface 20  | scripts 149 physics 6 render-cpu 3 gpu 3 | video 4623 MB, memory 1227 MB | new @Node3D@38403, @MeshInstance3D@38404, @Node3D@38405, @MeshInstance3D@38406, InventoryTab, @HBoxContainer@38407 +444
+== 3_vulkan_first (exit 124)
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town        154 s, 15251 frames, median 1.5 ms, 99% 43.9, worst 79613; over 100 ms: 51, over 500 ms: 5; gpu 0.6 ms; pipelines canvas 9 mesh 0 surface 572 DRAW 82 special 248 ; video 2925 MB
+SUM  town              69 s, 2277 frames, median 25.5 ms, 99% 51.4, worst 2370; over 100 ms: 10, over 500 ms: 5; gpu 10.2 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 165 ; video 2969 MB
+SUM  save               2 s, 71 frames, median 20.9 ms, 99% 30.5, worst 31; over 100 ms: 0, over 500 ms: 0; gpu 10.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2969 MB
+SUM  menus             20 s, 1218 frames, median 15.1 ms, 99% 25.9, worst 73; over 100 ms: 0, over 500 ms: 0; gpu 10.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2969 MB
+SUM  load beyond       96 s, 6857 frames, median 4.0 ms, 99% 49.9, worst 47991; over 100 ms: 19, over 500 ms: 1; gpu 0.9 ms; pipelines canvas 3 mesh 0 surface 275 DRAW 0 special 70 ; video 2591 MB
+SUM  ride 1            22 s, 544 frames, median 30.9 ms, 99% 160.8, worst 1027; over 100 ms: 12, over 500 ms: 2; gpu 10.5 ms; pipelines canvas 0 mesh 0 surface 40 DRAW 0 special 54 ; video 2705 MB
+SUM  ride 2            22 s, 634 frames, median 26.5 ms, 99% 143.9, worst 1261; over 100 ms: 8, over 500 ms: 2; gpu 10.1 ms; pipelines canvas 0 mesh 0 surface 29 DRAW 0 special 19 ; video 2872 MB
+SUM  ride 3            23 s, 1331 frames, median 12.0 ms, 99% 52.4, worst 4026; over 100 ms: 2, over 500 ms: 1; gpu 9.0 ms; pipelines canvas 1 mesh 0 surface 3 DRAW 1 special 5 ; video 2897 MB
+SUM  save beyond        1 s, 182 frames, median 2.7 ms, 99% 66.2, worst 69; over 100 ms: 0, over 500 ms: 0; gpu 0.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2185 MB
+SUM  menus beyond      20 s, 1152 frames, median 18.7 ms, 99% 69.8, worst 199; over 100 ms: 8, over 500 ms: 0; gpu 9.7 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 9 ; video 3177 MB
+SUM  load home          7 s, 754 frames, median 2.7 ms, 99% 77.4, worst 172; over 100 ms: 3, over 500 ms: 0; gpu 1.9 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 3210 MB
+SUM  town again        20 s, 1635 frames, median 12.1 ms, 99% 17.5, worst 32; over 100 ms: 0, over 500 ms: 0; gpu 9.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3172 MB
+SUM  load beyond 2     31 s, 5732 frames, median 2.1 ms, 99% 51.7, worst 333; over 100 ms: 6, over 500 ms: 0; gpu 0.7 ms; pipelines canvas 1 mesh 0 surface 38 DRAW 0 special 4 ; video 2683 MB
+SUM  ride 2 1          21 s, 767 frames, median 22.8 ms, 99% 89.1, worst 336; over 100 ms: 5, over 500 ms: 0; gpu 8.3 ms; pipelines canvas 0 mesh 0 surface 9 DRAW 0 special 12 ; video 2859 MB
+SUM  ride 2 2          20 s, 985 frames, median 15.9 ms, 99% 67.3, worst 199; over 100 ms: 2, over 500 ms: 0; gpu 8.4 ms; pipelines canvas 0 mesh 0 surface 10 DRAW 0 special 5 ; video 2901 MB
+STOP  79613 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 79529;  | pipelines canvas 2 surface 444 special 67  | scripts 167 physics 2 render-cpu 1 gpu 1 | video 2389 MB, memory 912 MB | new GameMenu, MenuRoot, @ColorRect@11858, @Control@11859, @VBoxContainer@11860, @Control@11883 +329
+STOP  47991 ms  load beyond (curtain)  (-341.0, 18.0, -156.0) | (rest) 47990;  | pipelines surface 256 special 56  | scripts 28 physics 1 render-cpu 49 gpu 1 | video 2564 MB, memory 1157 MB | new EssentialsHud, @Control@21643, @Control@21644, Minimap, @ColorRect@21645, @Control@21646 +113
+STOP   4026 ms  ride 3  (-709.0, 75.0, 496.0) | (rest) 4026;  | pipelines DRAW 1 special 1  | scripts 51 physics 5 render-cpu 4 gpu 9 | video 2853 MB, memory 1360 MB | new GC_-33_22
+STOP   3322 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 3273;  | pipelines surface 6 DRAW 82 special 90  | scripts 3309 physics 3 render-cpu 142 gpu 77 | video 2578 MB, memory 929 MB | new StoryOutpost, EssentialsHud, @Control@12257, @Control@12258, Minimap, @ColorRect@12259 +293
+STOP   2370 ms  town  (2.0, 2.0, 37.0) | (rest) 2370;  | pipelines special 76  | scripts 2352 physics 5 render-cpu 707 gpu 73 | video 2970 MB, memory 1009 MB | new 
+STOP   2334 ms  town  (-49.0, 3.0, -8.0) | (rest) 2334;  | pipelines surface 9 special 3  | scripts 25 physics 3 render-cpu 209 gpu 10 | video 2941 MB, memory 1017 MB | new 
+STOP   1261 ms  ride 2  (-676.0, 121.0, 226.0) | (rest) 1199;  | pipelines none | scripts 1255 physics 2 render-cpu 135 gpu 9 | video 2806 MB, memory 1328 MB | new Stones, Outcrops, Dripstone, @OmniLight3D@26395, @OmniLight3D@26396, @OmniLight3D@26397 +42
+STOP   1180 ms  town  (-1.0, 2.0, 34.0) | (rest) 1109;  | pipelines none | scripts 709 physics 5 render-cpu 138 gpu 12 | video 2967 MB, memory 972 MB | new MoonwellSecret, Stones, Stone, StoneBody, @CollisionShape3D@14305, Chart +482
+STOP   1148 ms  load town (curtain)  - | (rest) 1148;  | pipelines canvas 6  | scripts 1150 physics 5 render-cpu 10 gpu 0 | video 555 MB, memory 458 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +45
+STOP   1027 ms  ride 1  (-365.0, 17.0, -151.0) | (rest) 1016;  | pipelines none | scripts 1022 physics 12 render-cpu 951 gpu 30 | video 2582 MB, memory 1159 MB | new @MeshInstance3D@22290, ShepherdsTithe, Earth, @MeshInstance3D@22291, Find_bowl, @MeshInstance3D@22292 +2
+STOP   1023 ms  ride 1  (-363.0, 16.0, -152.0) | (rest) 976;  | pipelines none | scripts 72 physics 2 render-cpu 164 gpu 13 | video 2585 MB, memory 1159 MB | new @MeshInstance3D@22262, Cache, ChestBody, LidPivot, Lid, ChestLid +24
+STOP    918 ms  town  (-1.0, 2.0, 34.0) | (rest) 918;  | pipelines surface 11  | scripts 1147 physics 6 render-cpu 1057 gpu 51 | video 2969 MB, memory 973 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@14559, @Skeleton3D@14558, body, neck +66
+== 4_vulkan_second (exit 124)
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+STOP   1079 ms  load town (curtain)  - | (rest) 1079;  | pipelines canvas 5  | scripts 1081 physics 5 render-cpu 1 gpu 0 | video 548 MB, memory 647 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +53
+STOP    245 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 188; (rest) 23; scene: add 13;  | pipelines canvas 1  | scripts 5 physics 0 render-cpu 1 gpu 0 | video 822 MB, memory 625 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    128 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 125;  | pipelines none | scripts 245 physics 0 render-cpu 0 gpu 0 | video 934 MB, memory 661 MB | new Island6, Birds, Front, Ridges, @MeshInstance3D@370, @StaticBody3D@372 +2
+STOP    112 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 97; (rest) 9;  | pipelines none | scripts 127 physics 0 render-cpu 4 gpu 1 | video 1039 MB, memory 677 MB | new Face, Lower, Upper, Collision, @CollisionShape3D@2141
+== 5_d3d12_beside_another_godot (exit 0)
+HUNT d3d12, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+SUM  load town         16 s, 538 frames, median 16.7 ms, 99% 204.3, worst 2786; over 100 ms: 9, over 500 ms: 3; gpu 2.8 ms; pipelines canvas 9 mesh 53 surface 519 DRAW 82 special 248 ; video 4268 MB
+SUM  town              63 s, 2934 frames, median 20.1 ms, 99% 38.8, worst 177; over 100 ms: 1, over 500 ms: 0; gpu 15.4 ms; pipelines canvas 1 mesh 0 surface 49 DRAW 0 special 163 ; video 4443 MB
+SUM  save               2 s, 58 frames, median 25.1 ms, 99% 55.9, worst 56; over 100 ms: 0, over 500 ms: 0; gpu 24.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4444 MB
+SUM  menus             20 s, 779 frames, median 25.1 ms, 99% 35.0, worst 53; over 100 ms: 0, over 500 ms: 0; gpu 24.7 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4444 MB
+SUM  load beyond       41 s, 1700 frames, median 16.9 ms, 99% 90.2, worst 360; over 100 ms: 10, over 500 ms: 0; gpu 2.9 ms; pipelines canvas 3 mesh 0 surface 321 DRAW 0 special 73 ; video 4059 MB
+SUM  ride 1            20 s, 645 frames, median 26.2 ms, 99% 77.6, worst 372; over 100 ms: 6, over 500 ms: 0; gpu 13.6 ms; pipelines canvas 0 mesh 0 surface 46 DRAW 0 special 58 ; video 4528 MB
+SUM  ride 2            20 s, 753 frames, median 20.4 ms, 99% 68.7, worst 83; over 100 ms: 0, over 500 ms: 0; gpu 15.7 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 18 ; video 4852 MB
+SUM  ride 3            19 s, 1119 frames, median 16.6 ms, 99% 33.3, worst 77; over 100 ms: 0, over 500 ms: 0; gpu 13.4 ms; pipelines canvas 2 mesh 0 surface 6 DRAW 1 special 7 ; video 4936 MB
+SUM  save beyond        1 s, 65 frames, median 17.7 ms, 99% 48.3, worst 48; over 100 ms: 0, over 500 ms: 0; gpu 0.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 2959 MB
+SUM  menus beyond      20 s, 669 frames, median 27.1 ms, 99% 112.3, worst 331; over 100 ms: 9, over 500 ms: 0; gpu 16.9 ms; pipelines canvas 0 mesh 0 surface 23 DRAW 0 special 11 ; video 4695 MB
+SUM  load home         17 s, 800 frames, median 16.6 ms, 99% 121.5, worst 550; over 100 ms: 8, over 500 ms: 1; gpu 5.2 ms; pipelines canvas 2 mesh 0 surface 23 DRAW 0 special 0 ; video 4733 MB
+SUM  town again        20 s, 1199 frames, median 16.6 ms, 99% 18.5, worst 22; over 100 ms: 0, over 500 ms: 0; gpu 12.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 4696 MB
+SUM  load beyond 2     40 s, 1550 frames, median 16.8 ms, 99% 93.1, worst 508; over 100 ms: 13, over 500 ms: 1; gpu 4.5 ms; pipelines canvas 2 mesh 0 surface 18 DRAW 0 special 3 ; video 4160 MB
+SUM  ride 2 1          20 s, 718 frames, median 24.4 ms, 99% 75.5, worst 347; over 100 ms: 5, over 500 ms: 0; gpu 13.0 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 12 ; video 4567 MB
+SUM  ride 2 2          20 s, 810 frames, median 19.0 ms, 99% 69.9, worst 107; over 100 ms: 1, over 500 ms: 0; gpu 15.1 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 5 ; video 4834 MB
+STUCK on the way to main.tscn
+SUM  death            241 s, 12395 frames, median 18.4 ms, 99% 32.6, worst 53; over 100 ms: 0, over 500 ms: 0; gpu 17.4 ms; pipelines canvas 2 mesh 0 surface 3 DRAW 0 special 1 ; video 4834 MB
+HUNT DONE
+STOP   2786 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 2705;  | pipelines canvas 2 surface 385 special 67  | scripts 201 physics 5 render-cpu 3 gpu 1 | video 3710 MB, memory 890 MB | new @Node3D@6194, @MeshInstance3D@6195, @Node3D@6196, @MeshInstance3D@6197, GameMenu, MenuRoot +333
+STOP   1210 ms  load town (curtain)  - | (rest) 1210;  | pipelines canvas 5  | scripts 1212 physics 5 render-cpu 3 gpu 0 | video 604 MB, memory 455 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +54
+STOP    630 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 601;  | pipelines surface 119 special 65  | scripts 2749 physics 18 render-cpu 11 gpu 46 | video 4447 MB, memory 937 MB | new QuestsTab, @HBoxContainer@6868, @VBoxContainer@6869, @HBoxContainer@6874, @VBoxContainer@6872, @Label@6870 +210
+STOP    550 ms  load home (curtain)  - | (rest) 535;  | pipelines none | scripts 553 physics 3 render-cpu 0 gpu 1 | video 3716 MB, memory 1179 MB | new 
+STOP    508 ms  load beyond 2 (curtain)  - | (rest) 493;  | pipelines none | scripts 511 physics 3 render-cpu 0 gpu 1 | video 3700 MB, memory 1176 MB | new 
+STOP    372 ms  ride 1  (-425.0, 26.0, -125.0) | (rest) 371;  | pipelines none | scripts 134 physics 11 render-cpu 5 gpu 13 | video 4155 MB, memory 1175 MB | new @MeshInstance3D@18323, PlantsNorth
+STOP    360 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 228; secret: grotto 49; wall: collision strip 48; secret: knoll 19;  | pipelines surface 259 special 56  | scripts 20 physics 1 render-cpu 2 gpu 1 | video 3935 MB, memory 1129 MB | new CaveRock, CaveFloor, Knoll, @Node3D@16181, @MultiMeshInstance3D@16182, @MultiMeshInstance3D@16183 +49
+STOP    347 ms  ride 2 1  (-384.0, 31.0, -210.0) | (rest) 346;  | pipelines none | scripts 119 physics 11 render-cpu 6 gpu 16 | video 4196 MB, memory 1237 MB | new @MeshInstance3D@50094, PlantsNorth, GC_-20_-9
+STOP    331 ms  menus beyond (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 312; (rest) 18;  | pipelines none | scripts 59 physics 6 render-cpu 1 gpu 1 | video 4529 MB, memory 1202 MB | new YardGrass, Soil
+STOP    303 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 262; carving: line 41;  | pipelines surface 6 DRAW 82 special 90  | scripts 2749 physics 18 render-cpu 13 gpu 46 | video 3911 MB, memory 921 MB | new StoryOutpost, EssentialsHud, @Control@6599, @Control@6600, Minimap, @ColorRect@6601 +293
+STOP    271 ms  load beyond 2 (curtain)  - | (rest) 256;  | pipelines none | scripts 511 physics 3 render-cpu 1 gpu 1 | video 3237 MB, memory 1131 MB | new 
+STOP    265 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 194; (rest) 40;  | pipelines canvas 1  | scripts 264 physics 0 render-cpu 1 gpu 2 | video 905 MB, memory 458 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+logs: /tmp/wall-perf/results/stop_hunt

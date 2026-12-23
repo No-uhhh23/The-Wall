@@ -1,0 +1,86 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+  LOAD PHASE painting ready                        0 ms
+STOP   1079 ms  load town (curtain)  - | (rest) 1079;  | pipelines canvas 5  | scripts 1081 physics 5 render-cpu 1 gpu 0 | video 548 MB, memory 647 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@245, @Control@246 +53
+  LOAD PHASE curtain up                          205 ms
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -1.4dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+  LOAD PHASE scene file read, scripts warm      5030 ms
+[stall] 243 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 232.9, scripts 3.5, physics 0.0, late 4.3, rest (drawing, graphics card, OS) 1.9 ms, last piece "scene: add", objects 6132, memory 625 MB
+STOP    245 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 188; (rest) 23; scene: add 13;  | pipelines canvas 1  | scripts 5 physics 0 render-cpu 1 gpu 0 | video 822 MB, memory 625 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+    worker job vista: terrain read                     236 ms
+STOP    128 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 125;  | pipelines none | scripts 245 physics 0 render-cpu 0 gpu 0 | video 934 MB, memory 661 MB | new Island6, Birds, Front, Ridges, @MeshInstance3D@370, @StaticBody3D@372 +2
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 42 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                 10 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                  9 ms
+    worker job outpost: ridge crag mesh                 10 ms
+    worker job outpost: ridge rock mesh                 12 ms
+    worker job outpost: ridge crag mesh                  6 ms
+    worker job outpost: ridge rock mesh                 23 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 21 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 20 ms
+    worker job outpost: ridge crag mesh                  7 ms
+    worker job outpost: ridge rock mesh                  9 ms
+    worker job outpost: ridge crag mesh                  6 ms
+    worker job outpost: ridge rock mesh                  9 ms
+    worker job outpost: ridge crag mesh                  3 ms
+    worker job outpost: ridge rock mesh                  9 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 13 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 12 ms
+    worker job outpost: ridge crag mesh                  4 ms
+    worker job outpost: ridge rock mesh                 11 ms
+    worker job outpost: ridge crag mesh                  5 ms
+    worker job cavern: model                           168 ms
+STOP    112 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 97; (rest) 9;  | pipelines none | scripts 127 physics 0 render-cpu 4 gpu 1 | video 1039 MB, memory 677 MB | new Face, Lower, Upper, Collision, @CollisionShape3D@2141
+    worker job wallwood trail: tangents                  5 ms
+ERROR: BUG: Unreferenced static string to 0: use_dynamic_gi
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: use_in_baked_light
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: _request_gizmo_for_id
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: Physics2DConstraintSolveIslands
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: Physics2DConstraintSetup
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: servers
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: ShaderCompilation
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore_restore
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore_start
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @warning_ignore
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @export_category
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @export_flags
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @export_node_path
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @export_placeholder
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @export_multiline
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @abstract
+   at: unref (core/string/string_name.cpp:135)
+ERROR: BUG: Unreferenced static string to 0: @icon
+   at: unref (core/string/string_name.cpp:135)
+WARNING: A Thread object is being destroyed without its completion having been realized.
+Please call wait_to_finish() on it to ensure correct cleanup.
+   at: ~Thread (core/os/thread.cpp:116)
+ERROR: 7 RID allocations of type '23NavMeshGeometryParser2D' were leaked at exit.
+ERROR: 6 RID allocations of type '23NavMeshGeometryParser3D' were leaked at exit.
