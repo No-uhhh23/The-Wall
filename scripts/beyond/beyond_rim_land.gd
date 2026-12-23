@@ -373,7 +373,7 @@ func _make_lava() -> void:
 	for k in 16:
 		var p := LAVA + Vector2.from_angle(TAU * k / 16.0) * 62.0
 		y = maxf(y, gen.height_at(p.x, p.y))
-	y = minf(y, low + 16.0)
+	y = minf(y, low + 11.0)
 	var pool := MeshInstance3D.new()
 	pool.name = "Lava"
 	var disc := PlaneMesh.new()
@@ -388,7 +388,7 @@ func _make_lava() -> void:
 	add_child(pool)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.42, 0.12)
-	light.light_energy = 22.0
+	light.light_energy = 60.0
 	light.omni_range = 230.0
 	light.omni_attenuation = 0.7
 	light.position = pool.position + Vector3.UP * 30.0
