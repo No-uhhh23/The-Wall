@@ -17,7 +17,7 @@ func build() -> void:
 		var n := Node3D.new()
 		add_child(n)
 		var mi := MeshInstance3D.new()
-		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], mat)
+		mi.mesh = await cut_rock(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], mat)
 		var box := mi.mesh.get_aabb()
 		var thick := r * rng.randf_range(0.62, 0.8)
 		mi.scale = Vector3(2.0 * r / box.size.x, thick / box.size.y, 2.0 * r * rng.randf_range(0.8, 1.0) / box.size.z)
