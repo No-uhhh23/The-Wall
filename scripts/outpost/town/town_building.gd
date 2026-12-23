@@ -93,7 +93,7 @@ var window_spots: Array = []
 var inner_windows: Array = []      # [frame, x, middle height, width, height] of those with a room behind (Fittings.windows)
 
 
-const INSIDE_RANGE := 70.0
+const INSIDE_RANGE := 48.0
 const ROOMS_LAYER := 1 << 14   # the walls round an "open" house's rooms, and everything in them
 const ROOMS_RANGE := 34.0      # nearer than this you look in through an "open" house's windows
 
@@ -1385,6 +1385,13 @@ func _interior() -> void:
 			ix1 -= 1.0
 		else:
 			ix0 += 1.0
+	if spec.get("round", false) and String(spec.get("wall", "")).begins_with("shingle"):
+		# shingles are for the weather side: indoors the wall is laid stone, tarred beams above
+		var segs := 18
+		for i in range(1, segs - 1):
+			var a := TAU * (i + 0.5) / segs
+			var seg_w := TAU * (hw - T) / segs + 0.03
+			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, h1 + 1.2, 0), Vector3(seg_w, h1 * 2.0 + 2.4, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
 	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
@@ -1706,12 +1713,12 @@ func _runesmith(room: Rect2) -> void:
 func _sign_cut(k: int, out: float, r: float) -> void:
 	var cut := func(a: Vector2, b: Vector2) -> void:
 		var q := (b - a).normalized()
-		var s := Vector2(-q.y, q.x) * r * 0.085
+		var s := Vector2(-q.y, q.x) * r * 0.115
 		var p := func(v: Vector2) -> Vector3: return Vector3(v.x, 0.0, out - v.y)
 		var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
 		var m := a.lerp(b, 0.4)
-		tm.quad(p.call(a), p.call(m + s), p.call(b), p.call(m - s), "rune_old", [], up)
-		tm.quad(p.call(m - s), p.call(b), p.call(m + s), p.call(a), "rune_old", [], up)
+		tm.quad(p.call(a), p.call(m + s), p.call(b), p.call(m - s), "rune_lit", [], up)
+		tm.quad(p.call(m - s), p.call(b), p.call(m + s), p.call(a), "rune_lit", [], up)
 	cut.call(Vector2(0, -r), Vector2(0, r))
 	var h := absi(hash(k * 7 + 3))
 	for q in 2 + h % 2:

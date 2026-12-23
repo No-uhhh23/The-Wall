@@ -237,8 +237,8 @@ static func fence(tm: TownMesh, pts: Array, ground: TownGround, rng: RandomNumbe
 
 
 ## Market stall facing local +Z, with the wares of its trade (MarketStall).
-static func stall(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: RandomNumberGenerator) -> void:
-	MarketStall.build(tm, pos, yaw, wares, rng)
+static func stall(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: RandomNumberGenerator, things: TownMesh = null) -> void:
+	MarketStall.build(tm, pos, yaw, wares, rng, things)
 
 
 ## The town well. It stands on a footing dug into the street: a ring of flags

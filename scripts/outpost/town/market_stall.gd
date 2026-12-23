@@ -61,8 +61,9 @@ const ROOFS := {
 }
 
 
-## Builds one stall into tm. Returns its width.
-static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: RandomNumberGenerator) -> float:
+## Builds one stall into tm. Returns its width. What lies on it and round it (wares, stock, the keeper's own
+## things) goes into `things` if there is one, so that it need not be drawn from the other end of town.
+static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: RandomNumberGenerator, things: TownMesh = null) -> float:
 	var plan: Dictionary = PLANS[wares]
 	var w: float = plan.w
 	tm.push_at(pos, yaw)
@@ -73,13 +74,20 @@ static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: Ra
 	_back(tm, plan, rng)
 	_counter(tm, plan, rng)
 	_sign_slab(tm, wares, rng)
-	var wrng := RandomNumberGenerator.new()
-	wrng.seed = hash(wares)
-	TownWares.stall_wares(tm, wares, w, wrng)
-	TownWares.stall_stock(tm, wares, w, wrng)
-	_lived_in(tm, wares, plan, rng)
 	tm.fine = was
 	tm.pop()
+	if things == null:
+		things = tm
+	things.push_at(pos, yaw)
+	was = things.fine
+	things.fine = 1.6
+	var wrng := RandomNumberGenerator.new()
+	wrng.seed = hash(wares)
+	TownWares.stall_wares(things, wares, w, wrng)
+	TownWares.stall_stock(things, wares, w, wrng)
+	_lived_in(things, wares, plan, rng)
+	things.fine = was
+	things.pop()
 	return w
 
 

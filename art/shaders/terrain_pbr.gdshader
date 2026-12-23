@@ -222,8 +222,8 @@ void fragment() {
 		Surf s = ground_layer(GROUND_OF[i], p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
 		vec3 land = s.albedo * tint;
-		// Shimmerglass: the green has gone out of the turf, sage and silver are left.
-		if (i == 6) land = mix(land, dot(land, vec3(0.3, 0.6, 0.1)) * mix(vec3(1.22, 1.30, 1.24), vec3(1.34, 1.26, 1.20), dryness), 0.66);
+		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
+		if (i == 6) land = shimmer_turf(land, dryness);
 		g.albedo += land * w;
 		g.height += s.height * w;
 		g.n += s.n * w;

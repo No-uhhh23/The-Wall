@@ -87,7 +87,7 @@ static func vault(b, room: Rect2) -> void:
 	for k in 3:
 		tm.lathe(rp + Vector3(0, k * 0.17, 0), [Vector2(1.02 - k * 0.22, 0), Vector2(1.0 - k * 0.22, 0.17), Vector2(0, 0.17)], 8, "stone_dark", Vector3.ZERO, false, 1.0, PI / 8)
 	var heart := rp + Vector3(0, 2.02, 0)
-	tm.lathe(heart, [Vector2(0, -1.02), Vector2(0.3, -0.42), Vector2(0.4, 0.12), Vector2(0.27, 0.62), Vector2(0, 1.05)], 6, "gem_violet", Vector3.ZERO, false, 1.0, 0.3)
+	tm.lathe(heart, [Vector2(0, -1.02), Vector2(0.3, -0.42), Vector2(0.4, 0.12), Vector2(0.27, 0.62), Vector2(0, 1.05)], 6, "gem_lit_violet", Vector3.ZERO, false, 1.0, 0.3)
 	for h: float in [-0.36, 0.4]:
 		var wide := 0.35 if h < 0.0 else 0.37
 		tm.lathe(heart + Vector3(0, h, 0), [Vector2(wide, -0.05), Vector2(wide + 0.045, -0.04), Vector2(wide + 0.045, 0.04), Vector2(wide, 0.05)], 6, "iron", Vector3.ZERO, false, 1.0, 0.3)

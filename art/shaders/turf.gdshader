@@ -72,13 +72,19 @@ void vertex() {
 	float dry = smoothstep(0.42, 0.68, nb.g) * 0.55;
 	vec3 ground = vec3(0.0);
 	float earth = 0.0;
+	float silver = 0.0;
 	float sum = 0.0;
 	for (int i = 0; i < BIOMES; i++) {
 		float w = bw_at(wa, wb, wc, i);
 		earth += EARTH_OF[i] * w;
 		if (w < 0.08) continue;
 		vec3 a = textureLod(albedo_height, vec3(root.xz / ground_tile, float(GROUND_OF[i])), 5.0).rgb;
-		ground += a * mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dry) * w;
+		vec3 land = a * mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dry);
+		if (i == 6) {
+			land = shimmer_turf(land, dry);
+			silver = w;
+		}
+		ground += land * w;
 		sum += w;
 	}
 	ground /= max(sum, 0.01);
@@ -104,8 +110,9 @@ void vertex() {
 	vec3 face = normalize(cross(b.side, up));
 	v_out = normalize(up + face * 0.28 * (CUSTOM0.w > 0.5 ? 1.0 : -1.0) * (1.0 - away));
 	v_col = mix(ground, COLOR.rgb, 0.3) * b.light;
-	v_col *= mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
-	v_col *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
+	vec3 warm = mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
+	warm *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
+	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass
 }
 
 void fragment() {

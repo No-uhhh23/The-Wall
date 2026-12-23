@@ -35,6 +35,25 @@ func add(kind: String, xf: Transform3D, tint := Color(0.95, 0.62, 0.72)) -> void
 	_list[key].append([xf, tint])
 
 
+## What grows all over the town goes into squares, or every leaf of it is drawn (and throws its shadow)
+## wherever you stand. A house's own plants are close together and stay as they are.
+func _split() -> void:
+	const CELL := 46.0
+	for key: String in _list.keys():
+		var box := AABB((_list[key][0][0] as Transform3D).origin, Vector3.ZERO)
+		for e: Array in _list[key]:
+			box = box.expand((e[0] as Transform3D).origin)
+		if maxf(box.size.x, box.size.z) < CELL * 1.5:
+			continue
+		for e: Array in _list[key]:
+			var at: Vector3 = (e[0] as Transform3D).origin
+			var sq := "%s %d %d" % [key, floori(at.x / CELL), floori(at.z / CELL)]
+			if not _list.has(sq):
+				_list[sq] = []
+			_list[sq].append(e)
+		_list.erase(key)
+
+
 func is_empty() -> bool:
 	return _list.is_empty()
 
@@ -42,6 +61,7 @@ func is_empty() -> bool:
 func commit(parent: Node) -> void:
 	if _list.is_empty():
 		return
+	_split()
 	var root := Node3D.new()
 	root.name = "Herbs"
 	parent.add_child(root)

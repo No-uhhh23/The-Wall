@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 14
+const CACHE_VERSION := 16
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -912,6 +912,7 @@ func _plan_stalls() -> void:
 func _build_market() -> void:
 	# three stretches of street, so what is behind you or far off isn't drawn
 	var parts: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var things: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
 	var shades: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
 	var zs := _stalls.map(func(st: Dictionary) -> float: return st.at.y)
 	zs.sort()
@@ -927,7 +928,7 @@ func _build_market() -> void:
 		# half a second of work each: off the main thread, or the loading screen stutters
 		var dice := RandomNumberGenerator.new()
 		dice.seed = hash(st.wares)
-		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice), "town: stall")
+		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice, things[part]), "town: stall")
 		TownProps.MarketStall.shade(shades[part], Vector3(p.x, sy, p.y), yaw, st.wares)
 		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
@@ -942,6 +943,10 @@ func _build_market() -> void:
 		await parts[i].pottery.flush(self, "Market%d" % i)
 		# the small wares: gone by 65 m from the middle of their stretch
 		parts[i].commit(self, "Market%d" % i, false, 65.0)
+		# the wares themselves, and all that stands about: a speck from further off than this
+		var lying := things[i].commit(self, "MarketThings%d" % i, false, 65.0)
+		if lying:
+			lying.visibility_range_end = 60.0
 		shades[i].commit(self, "MarketShade%d" % i).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		await Pace.rest("town: market stretch")
 	tm = TownMesh.new()
