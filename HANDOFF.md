@@ -261,11 +261,12 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
-- Townspeople hopping on the spot at night (fixed Dec 22): `Adventurer._unstick` made
-  everyone jump whenever something blocked them. Now `hop_up(dir)` jumps only at a ledge
-  0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
-  corner only out of view and onto free ground (`_free_ground`); before, two of them could land
-  inside each other. Fights and companions still jump at walls in their own code.
+- Nobody but the player jumps (Noah, Dec 23: "make it smoother not just leaping"). `Adventurer.step_up(dir, highest)`
+  replaced `hop_up`: a high step onto a ledge with ground behind it, 1.8 m/s up, posed in CharacterLook (`_step*`: one foot up,
+  hands on the edge when it is high). Ledges up to 0.55 m are taken in stride (`_kerb`), up to 1.1 m when a brain asks,
+  1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
+  to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
+  20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.

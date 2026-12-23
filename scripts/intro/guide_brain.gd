@@ -187,12 +187,16 @@ func _physics_process(delta: float) -> void:
 		_best_t = 0.0
 	else:
 		_best_t += delta
-		if _best_t > 7.0 and _may_be_moved():
+		if _best_t > 7.0 and _may_be_moved(_best_t):
 			place(_final)
 			stop()
 			arrived.emit()
 			return
 	var dir := _steer(to.normalized(), minf(to.length(), 2.6))
+	if not mannered and fmod(_best_t, 4.0) > 2.0:      # no way round: is it a terrace to step up on?
+		dir = to.normalized()
+		if body.is_on_wall():
+			body.step_up(dir)
 	if mannered:
 		dir = _round_her(dir, delta)
 		# round on the heel first, then off
@@ -207,8 +211,8 @@ func _physics_process(delta: float) -> void:
 		_last_pos = body.global_position
 		_check_t = 0.0
 		if _stuck_time > 1.0 and body.is_on_floor() and not mannered:
-			body.hop_up(dir)
-		if _stuck_time > 4.0 and _may_be_moved():
+			body.step_up(dir)
+		if _stuck_time > 4.0 and _may_be_moved(_best_t):
 			# Something is in the way (a building moved since this was written):
 			# step around it by popping to the target.
 			place(_final)
@@ -270,8 +274,12 @@ func _pace() -> float:
 	return minf(stroll, body.walk_speed)
 
 
-func _may_be_moved() -> bool:
-	return not mannered or not is_instance_valid(watch) or watch.global_position.distance_to(body.global_position) > UNSEEN
+## Not while the player could see them go or arrive. Somebody whose errand others
+## wait for is moved in the end all the same.
+func _may_be_moved(lost_for: float) -> bool:
+	if not mannered:
+		return lost_for > 20.0 or not (Adventurer.in_view(body, body.global_position) or Adventurer.in_view(body, _final))
+	return not is_instance_valid(watch) or watch.global_position.distance_to(body.global_position) > UNSEEN
 
 
 ## The player is in the way: pass her on the side with more room. In a doorway

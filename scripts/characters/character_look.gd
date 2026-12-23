@@ -726,6 +726,17 @@ func _process(delta: float) -> void:
 		if _off_floor < 0.15 and vel.y < 1.0:
 			on_floor = true
 			vel.y = 0.0
+	var stepping := p is Adventurer and (p as Adventurer).is_stepping()
+	if stepping:      # one foot up on the ledge, the other pushing off
+		if _step <= 0.0:
+			_step_foot = -1.0 if sin(_phase) > 0.0 else 1.0
+			_step_high = smoothstep(0.45, 0.9, (p as Adventurer).step_left())
+		_step_up = (p as Adventurer).step_left() / tall
+		on_floor = true
+		vel.y = 0.0
+		if Vector2(vel.x, vel.z).length() < 1.3:
+			vel = -global_basis.z.normalized() * 1.3
+	_step = move_toward(_step, 1.0 if stepping else 0.0, delta * (7.0 if stepping else 4.0))
 	var in_water: bool = p != null and "swimming" in p and p.swimming
 	if in_water:   # _pose_swim does the moving, no fall pose
 		on_floor = true
@@ -856,6 +867,12 @@ func _process(delta: float) -> void:
 		thigh = lerpf(thigh, air_thigh, _air)
 		knee = lerpf(knee, air_knee, _air)
 		ankle = lerpf(ankle, lerpf(-0.35, 0.15, falling), _air)
+		if _step > 0.0:
+			var w := smoothstep(0.0, 1.0, _step)
+			var up := clampf(_step_up / 0.55, 0.0, 1.0) if side == _step_foot else 0.0
+			thigh = lerpf(thigh, lerpf(0.05, 1.75, up) if side == _step_foot else -0.12, w)
+			knee = lerpf(knee, lerpf(-0.12, -1.85, up) if side == _step_foot else -0.18, w)
+			ankle = lerpf(ankle, 0.1 * up if side == _step_foot else -0.3, w)
 		# Landing: both knees absorb.
 		thigh += _land * 0.55
 		knee -= _land * 1.0
@@ -888,7 +905,7 @@ func _process(delta: float) -> void:
 
 	# Hips and torso ----------------------------------------------------------------
 	var hips: Node3D = _bones["hips"]
-	var drop := lerpf(deficit, run_drop, r) * g
+	var drop := lerpf(deficit, run_drop, r) * g * (1.0 - _step)
 	# Round off the bob: a softer rise and fall around the running average
 	# (people level their head with their knees), and no corners.
 	_drop_avg = lerpf(_drop_avg, drop, 1.0 - exp(-2.0 * delta))
@@ -904,6 +921,7 @@ func _process(delta: float) -> void:
 	lean += float(bear.spine) * (1.0 - r)
 	lean += _air * (0.06 - clampf(-_vy / 8.0, 0.0, 1.0) * 0.12) - _land * 0.35 + _takeoff * 0.15
 	lean -= bow
+	lean -= _step * (0.12 + 0.3 * _step_high) * clampf(_step_up / 0.4, 0.0, 1.0)
 	var sway_z := sin(_t * 0.7) * 0.012 * sway * still
 	_pose_bone("spine", Vector3(lean, -_hip_yaw * 0.6 + sin(_phase) * 0.1 * amp, sway_z + bank * 0.3 - _shift * 0.03 * still))
 	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * 0.18 * amp
@@ -935,6 +953,12 @@ func _process(delta: float) -> void:
 		sx = lerpf(sx, 0.15 + rising * 0.35 - 0.2 * lead_arm(side), _air)
 		sz = lerpf(sz, (0.75 + 0.25 * rising) * side, _air)
 		ex = lerpf(ex, 0.35 + 0.3 * rising, _air)
+		if _step_high > 0.0 and _step > 0.0:      # hands on the edge, pushing down
+			var w := _step * _step_high
+			var reach := clampf(_step_up / 0.7, 0.0, 1.0)
+			sx = lerpf(sx, lerpf(0.15, 1.05, reach), w)
+			sz = lerpf(sz, 0.16 * side, w)
+			ex = lerpf(ex, lerpf(0.15, 0.55, reach), w)
 		sx += _land * 0.3
 		sz += _land * 0.25 * side
 		if side > 0 and armed > 0.0:
@@ -975,6 +999,10 @@ func duck_under(height: float) -> void:
 	_duck_msec = Time.get_ticks_msec() + 350
 
 
+var _step := 0.0         # how much of the pose is stepping up a ledge
+var _step_up := 0.0      # how far it still is above the feet, in the body's own metres
+var _step_high := 0.0    # 1: high enough to use the hands
+var _step_foot := 1.0
 var _swim := 0.0         # how much of the pose is swimming
 var _stroke := 0.0       # 0..1 through one breaststroke
 ## The breaststroke at four moments: reaching, arms swept wide, hands and heels
