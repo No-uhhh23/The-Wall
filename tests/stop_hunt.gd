@@ -2,11 +2,12 @@ extends SceneTree
 ## Plays the game by itself and names every long stop: town, gate, a long ride
 ## through several regions (with monsters), menus, saving, home, out again, death.
 ## Must run with a renderer; headless hides what the graphics card causes.
-##   godot --path . --audio-driver Dummy --script res://tests/stop_hunt.gd -- [--ms=100] [--only=town,beyond,fight,again,death] [--speed=20] [--leg=25]
+##   godot --path . --audio-driver Dummy --script res://tests/stop_hunt.gd -- [--ms=100] [--only=cliff,town,beyond,fight,again,death] [--speed=20] [--leg=25] [--no-peek]
 ## Compare drivers on Windows with --rendering-driver d3d12 / vulkan before "--".
 ## Lines: STOP <ms> <act> <where> | what it built | pipelines made | memory.  SUM <act> once per act.
 ## NEW <act>: kinds of drawing (shader + mesh layout) first met there. Each makes the graphics card
 ## prepare something new, so what is NEW in the middle of a ride can stop the game. Works headless too.
+## --no-peek: without scripts/ui/loading/load_peek.gd, to see what that saves.
 ## Pipelines: "draw" ones are made while the frame waits, the others ahead of time or aside.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -232,11 +233,25 @@ func _ride(points: Array, y_at: Callable, speed: float, most := 1e9) -> void:
 		p.set_physics_process(true)
 
 
+func _look_out() -> void:
+	var p := _player()
+	var was := p.global_position
+	var ctl := p.get_node_or_null("PlayerController")
+	p.set_physics_process(false)
+	p.global_position = Vector3(3.0, was.y, 40.5)
+	for turn: float in [0.0, 1.0, -1.0]:   # straight out, then to both sides
+		if ctl and "_yaw" in ctl:
+			ctl._yaw = PI + turn
+		await _secs(1.5)
+	p.global_position = was
+	p.set_physics_process(true)
+
+
 func _run() -> void:
 	_limit = float(_opt("ms", "100"))
 	_speed = float(_opt("speed", "20"))
 	_leg = float(_opt("leg", "25"))
-	var only := _opt("only", "town,beyond,fight,again,death").split(",")
+	var only := _opt("only", "cliff,town,beyond,fight,again,death").split(",")
 	GameSettings.load_and_apply()
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	Pace.record = true
@@ -248,6 +263,10 @@ func _run() -> void:
 	print("HUNT ", RenderingServer.get_current_rendering_driver_name(), ", ", RenderingServer.get_video_adapter_name(), ", screen ", DisplayServer.screen_get_refresh_rate(), " Hz, window ", root.size)
 	await process_frame
 	_loading = root.get_node("Loading")
+	if "--no-peek" in OS.get_cmdline_user_args() and _loading.get("_peek"):
+		_loading._peek.free()
+		_loading._peek = null
+	print("PEEK ", _loading.get("_peek") != null)
 	var flow: Script = load("res://scripts/ui/game_flow.gd")
 	change_scene_to_file("res://scenes/ui/title_menu.tscn")
 	await _secs(6.0)
@@ -259,6 +278,9 @@ func _run() -> void:
 	flow.continue_game(self)
 	if not await _arrive("main.tscn"):
 		return _end()
+	if "cliff" in only:
+		_begin("cliff")   # the first look over the edge, out over the far land
+		await _look_out()
 	if "town" in only:
 		_begin("town")
 		await _secs(3.0)
