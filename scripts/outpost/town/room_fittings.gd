@@ -9,6 +9,7 @@ const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Great := preload("res://scripts/outpost/town/great_rooms.gd")
 const Art := preload("res://scripts/outpost/town/room_art.gd")
+const Colour := preload("res://scripts/outpost/town/room_colour.gd")
 const LIME := ["limewash", "limewash", "limewash_ochre", "limewash_rose", "limewash_sage", "limewash_sky"]
 ## Rooms whose bare stone or boards say what they are.
 const BARE := ["smithy", "armory", "stash", "chapel", "runesmith", "stable", "bunkhouse", "cartographer", "bath"]
@@ -38,6 +39,7 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 	var mat := wash(b)
 	var kind: String = b.spec.get("kind", "home")
 	var panel := kind in PANELLED
+	var paint: String = Colour.PAINTED.get(kind, "wood")
 	var stone := kind in STONE
 	for f: Array in [[Vector3(0, 0, hd), 180.0, hw], [Vector3(0, 0, -hd), 0.0, hw], [Vector3(hw, 0, 0), -90.0, hd], [Vector3(-hw, 0, 0), 90.0, hd]]:
 		var half: float = f[2]
@@ -72,7 +74,7 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 				var count := roundi((r.y - r.x) / 0.19)
 				var bw := (r.y - r.x) / count
 				for k in count:
-					J.stamp(tm, "wainscot/%.2f/%d" % [bw, k % 5], Transform3D(Basis(), Vector3(r.x + (k + 0.5) * bw, 0, 0)), n + k * 5, _draw_wainscot.bind(snappedf(bw, 0.01), k % 5))
+					J.stamp(tm, "wainscot/%s/%.2f/%d" % [paint, bw, k % 5], Transform3D(Basis(), Vector3(r.x + (k + 0.5) * bw, 0, 0)), n + k * 5, _draw_wainscot.bind(snappedf(bw, 0.01), k % 5, paint))
 				J.plank(tm, Vector3(mid, 0.99, 0.03), Vector3(r.y - r.x, 0.05, 0.062), "wood_dark", n)
 			J.plank(tm, Vector3(mid, 0.075, 0.024), Vector3(r.y - r.x, 0.15, 0.036), "wood_dark", n + 1, {"arris": 0.01})
 			if mat != "" or panel:
@@ -96,8 +98,8 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 		tm.pop()
 
 
-static func _draw_wainscot(t: TownMesh, w: float, k: int) -> void:
-	J.plank(t, Vector3(0, 0.55, 0.018), Vector3(w - 0.004, 0.86, 0.02), "wood", 60 + k * 3, {"arris": 0.006, "parts": 2})
+static func _draw_wainscot(t: TownMesh, w: float, k: int, paint: String) -> void:
+	J.plank(t, Vector3(0, 0.55, 0.018), Vector3(w - 0.004, 0.86, 0.02), paint, 60 + k * 3, {"arris": 0.006, "parts": 2})
 
 
 ## Joists under the floor above (y: its underside) and one great beam across

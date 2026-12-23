@@ -81,6 +81,7 @@ const SURFACES := {
 	"boards": [P.PLANKS, Color(0.52, 0.405, 0.29), Color(0.2, 0.13, 0.09), Vector2(2.4, 0.24), {"alt_color": Color(0.66, 0.6, 0.5), "alt_amount": 0.3}],
 	"boards_grey": [P.PLANKS, Color(0.55, 0.5, 0.44), Color(0.22, 0.2, 0.18), Vector2(2.6, 0.22), {}],
 	"boards_blue": [P.PLANKS, Color(0.36, 0.5, 0.6), Color(0.15, 0.18, 0.22), Vector2(2.6, 0.22), {"alt_color": Color(0.55, 0.6, 0.62), "alt_amount": 0.4}],
+	"boards_green": [P.PLANKS, Color(0.25, 0.37, 0.25), Color(0.10, 0.13, 0.09), Vector2(2.6, 0.22), {"alt_color": Color(0.43, 0.42, 0.30), "alt_amount": 0.35}],
 	"boards_red": [P.PLANKS, Color(0.6, 0.27, 0.2), Color(0.2, 0.1, 0.08), Vector2(2.6, 0.22), {"alt_color": Color(0.62, 0.45, 0.38), "alt_amount": 0.35}],
 	# shutters: paint that has seen thirty summers, bare grey wood under it
 	"shutter_slate": [P.PLANKS, Color(0.36, 0.42, 0.44), Color(0.17, 0.17, 0.17), Vector2(2.6, 0.22), {"alt_color": Color(0.5, 0.47, 0.42), "alt_amount": 0.45}],
@@ -462,6 +463,9 @@ static func dye(key: String) -> Color:
 	var c := Color(0.56, 0.465, 0.33)
 	if CLOTHS.has(key):
 		c = old_dye(CLOTHS[key][0]).lightened(0.13)      # (a room at noon still shows what colour the curtains were)
+	elif key.begins_with("fresh_") and CLOTHS.has(key.replace("fresh_", "cloth_")):      # kept indoors, still as the dyer left it
+		c = CLOTHS[key.replace("fresh_", "cloth_")][0]
+		c = c.lerp(Color(c.get_luminance(), c.get_luminance(), c.get_luminance()), 0.10).lightened(0.04)
 	elif SURFACES.has(key):
 		c = SURFACES[key][1]
 	c = c.srgb_to_linear()

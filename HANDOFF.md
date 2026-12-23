@@ -13,6 +13,8 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   `room_pieces.gd` (four hearths), `town_character.gd` (what makes each house its own).
 - **Dyes:** cloth is rust, moss, slate, oat, wine, brown (`cloth_*`; `old_cloth_*` is the same after years outside). Bright red, blue, purple and
   orange are gone from the land beyond (LOOK tables in `beyond_structures.gd`, `beyond_trail_props.gd`; DYES in `trail_pieces.gd`).
+- **Rooms:** each workroom has one strong colour of its own (`room_colour.gd`: hangings with the trade's sign, painted wainscot, rugs, bunk curtains). Indoors use the
+  `fresh_*` dyes, outdoors the aged `cloth_*` ones. A new kind of room gets a line in ROOMS.
 - **Glow:** magic glows softly or not at all (`rune_old`, `mushroom_glow`, crystals at 0.6). Fire, candles and windows carry the light.
   The Runesmith's and the Relic Vault's stones are the exception, lit from inside (`gem_lit`, `gem_lit_violet`, `rune_lit`).
 - **Speed:** `Herbs.commit` cuts plants spread over the whole town into squares (their shadows used to be drawn everywhere), a market stall's goods are their
