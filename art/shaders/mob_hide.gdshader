@@ -11,7 +11,7 @@ shader_type spatial;
 //   UV2        x openness (0 = deep crease), y 0 body .. 1 limb (hair falls
 //              back on a body, down a limb); on horn, metres along it
 //   CUSTOM0    where the point sits in the rest pose
-render_mode cull_back, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque;      // thin leaves, scales and plates are seen from behind too
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/dark_floor.gdshaderinc"

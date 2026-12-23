@@ -210,7 +210,7 @@ def save(path, animal, surfaces):
         I = s['I']; P = s['P'] * flip; N = s['N'] * flip
         a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]     # Godot: clockwise is the front
         g = np.einsum('ij,ij->i', np.cross(b - a, c - a), N[I[:, 0]] + N[I[:, 1]] + N[I[:, 2]])
-        I = np.where((g > 0)[:, None], I[:, ::-1], I)
+        I = I if s.get('faced') else np.where((g > 0)[:, None], I[:, ::-1], I)      # 'faced': wound right already
         arr = [P, N, s['C'], s['UV'], s['UV2'], s['W']]
         head["surfaces"].append([n, len(P), len(I)])
         for x in arr: blob += np.asarray(x, '<f4').tobytes()

@@ -71,7 +71,7 @@ Monsters, bosses, mounts, armor, the player and the people. Written Dec 23 after
 | 58 | Sandmaw | Yellow gloves for hands | The digger that swallowed a colossus: shovel claws of grey horn, sand-worn bands, stone rubble in its gullet |
 | 59 | The Bog Mother | A toy shrine on her back | Mother of the marsh: hair of reeds and roots, drowned lanterns, toads and eggs in her folds |
 | 60 | Kharzul | A box for a hammer, anvils for shoulders | Forge giant: iron apron, bellows chest that glows as it breathes, a hammer with a face |
-| 61 | Rimecoil | Neon blue all over | White deep-winter dragon: pearl belly, blue only in the cracks of the ice crest |
+| 61 | Rimecoil | Neon blue all over | Deep-winter wyrm: slate-dark scales, antlers of clear ice, blue only along the frozen crest |
 | 62 | The Sun-Scorned Warlord | Toy sun disc on his back | Burnt golden lord: a cracked, half-lost halo, scorched silk, sun-blind mask |
 
 ## Mounts

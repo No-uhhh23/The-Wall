@@ -4388,6 +4388,8 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - Pictures of anybody: `cast_shots -- --who=who:kes,who:Edda_Marsh,who:stall_gems,folk:folk_coat:male:5f6d49`. A name nobody has hangs the script.
 - `tests/cloth_test.gd` covers the everyday outfits too; always run it with `--fixed-fps 60`. `tests/hole_check.gd -- --scene=cast` looks for see-through places in all of them.
 - Icons of clothes are taken in Vulkan (`tests/items_icons.gd` lights them for it).
+- Soles and bellies cut off at the ground are closed at bake time (`close_` in `beast.py`), hard parts and locks are wound outwards before their normals are bent, and
+  `mob_hide.gdshader` draws both sides, so a leaf or scale is there from behind. `moon_fill` (`dark_floor.gdshaderinc`) lights only dark coats at night: pale ones glowed white.
 
 ## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
 - Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.
