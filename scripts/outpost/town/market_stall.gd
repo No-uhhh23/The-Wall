@@ -80,7 +80,6 @@ static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: Ra
 	_lived_in(tm, wares, plan, rng)
 	tm.fine = was
 	tm.pop()
-	tm.mottle_goods()
 	return w
 
 

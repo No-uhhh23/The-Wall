@@ -33,6 +33,10 @@ static func stamp(tm: TownMesh, key: String, at: Transform3D, turn: int, draw: C
 			to.uv.append_array(shift * (from.uv as PackedVector2Array))
 		else:
 			to.uv.append_array(from.uv)
+		if from.has("c"):
+			if not to.has("c"):
+				to.c = PackedColorArray()
+			to.c.append_array(from.c)
 
 
 ## A number of its own for whatever stands at p (building space).
@@ -240,6 +244,42 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 				for e: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
 					uv.append(Vector2(e.x / nu, e.y / nv) * uv_size)
 				tm.quad(p[q[0]], p[q[1]], p[q[2]], p[q[3]], mat, uv, [norm[q[0]] * turn, norm[q[1]] * turn, norm[q[2]] * turn, norm[q[3]] * turn])
+
+
+## Loomed cloth (market_cloth.gdshader): at.call(u, v) with v running down it.
+## size: metres across and down. style: its weave (see the shader: 0 plain,
+## 1 stripes, 2 pairs, 4 checks, 5 a band above the hem). free: which edges are
+## hems (l, r, t, b); the others run on under something.
+static func cloth(tm: TownMesh, nu: int, nv: int, key: String, style: int, size: Vector2, at: Callable, free := "lrb") -> void:
+	var srf := tm._surf("canvas")
+	if not srf.has("c"):
+		srf.c = PackedColorArray()
+	var dye := TownMats.dye(key)
+	var p := PackedVector3Array()
+	for j in nv + 1:
+		for i in nu + 1:
+			p.append(tm.xf * (at.call(float(i) / nu, float(j) / nv) as Vector3))
+	var row := nu + 1
+	var n := PackedVector3Array()
+	for j in nv + 1:
+		for i in nu + 1:
+			var a := p[j * row + mini(i + 1, nu)] - p[j * row + maxi(i - 1, 0)]
+			var b := p[mini(j + 1, nv) * row + i] - p[maxi(j - 1, 0) * row + i]
+			n.append(b.cross(a).normalized())
+	for j in nv:
+		for i in nu:
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var e := Vector2(i + q.x, j + q.y) / Vector2(nu, nv) * size
+				var edge := 1.0
+				if "l" in free: edge = minf(edge, e.x / 0.3)
+				if "r" in free: edge = minf(edge, (size.x - e.x) / 0.3)
+				if "t" in free: edge = minf(edge, e.y / 0.3)
+				if "b" in free: edge = minf(edge, (size.y - e.y) / 0.3)
+				var k := (j + q.y) * row + i + q.x
+				srf.v.append(p[k])
+				srf.n.append(n[k])
+				srf.uv.append(Vector2(e.x, minf(e.y, 63.0) + style * 64.0))
+				srf.c.append(Color(dye.r, dye.g, dye.b, edge))
 
 
 ## Something stuffed: a pillow, a mattress, a tick of straw. puff: 1 is a ball,
