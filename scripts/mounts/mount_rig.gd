@@ -47,6 +47,7 @@ const HOOVED := ["kirin", "ram"]
 
 var _p := {}         # pivot name -> Node3D
 var _gait: RefCounted       # sculpted animals only
+var _sprawl: RefCounted     # the same for legs that stick out sideways
 var _skel: Skeleton3D
 var _girth: Array = []
 var _bones: Array = []      # the pivot each bone follows
@@ -57,7 +58,6 @@ var _ray: Node3D             # kind "ray": the whole body
 var _reins: MeshInstance3D   # MountReins
 var _beast: Node3D           # kind "beast": the same
 var hooved := false
-var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
 var _t := 0.0
 var _trot := 0.0      # between a walk and a gallop, sculpted animals only
@@ -326,7 +326,8 @@ func _build() -> void:
 	seat_y = (saddle_point.y + 0.1) * size
 	half_size = Vector3(P.W * 1.1, P.H * 0.5, P.L * 0.7) * size
 	if shape.get("sprawl", false):
-		_legs = [["fl", -1.0, true], ["fr", 1.0, true], ["hl", -1.0, false], ["hr", 1.0, false]]
+		_sprawl = preload("res://scripts/mounts/mount_sprawl.gd").new()
+		_sprawl.setup(_p, _p.body)
 	else:
 		_gait = preload("res://scripts/mounts/mount_gait.gd").new()
 		_gait.setup(_p, body)
@@ -361,7 +362,8 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 			home[e[0]] = Vector3(e[2][0], e[2][1], e[2][2])
 		_add_reins(shape.reins, _p, func(k: String) -> Vector3: return home[k], size)
 	if shape.get("sprawl", false):
-		_legs = [["fl", -1.0, true], ["fr", 1.0, true], ["hl", -1.0, false], ["hr", 1.0, false]]
+		_sprawl = preload("res://scripts/mounts/mount_sprawl.gd").new()
+		_sprawl.setup(_p, _p.body)
 	else:
 		_gait = preload("res://scripts/mounts/mount_gait.gd").new()
 		_gait.setup(_p, _p.body)
@@ -465,6 +467,8 @@ func _process(delta: float) -> void:
 	_trot = smoothstep(2.5, 5.0, _speed) if _gait else 0.0
 	# Longer strides as it speeds up, not legs that whirl.
 	var stride := L * 1.25 * size * lerpf(lerpf(1.0, clampf(_speed * 0.25, 1.2, 2.1), _trot), 2.1 if _gait == null else clampf(_speed * 0.2, 2.4, 4.4), _gallop)
+	if _sprawl:
+		stride = _sprawl.stride(_speed, _gallop) * size
 	_phase = fmod(_phase + delta * _speed / maxf(stride, 0.1), 1000.0)
 	var moving := clampf(_speed / 1.0, 0.0, 1.0)
 	var fw := clampf(fly, 0.0, 1.0)
@@ -498,6 +502,9 @@ func _process(delta: float) -> void:
 	var body: Node3D = _p.body
 	body.position.y = float(P.H - P.D) + bob - 0.03 * _gallop * moving + fw * 0.0
 	body.rotation = Vector3(rock, 0, sin(_phase * TAU) * 0.025 * (1.0 - _gallop) * moving)
+	if _sprawl:      # low and swinging at a walk; at a run the whole back arches and stretches
+		body.position.y += (0.09 * sin(_phase * TAU - 1.9) - 0.02) * _gallop * moving - bob * (1.0 - _gallop)
+		body.rotation = Vector3(sin(_phase * TAU + 0.5) * 0.15 * _gallop, sin(_phase * TAU + 0.8) * 0.13 * (1.0 - _gallop), sin(_phase * TAU) * 0.03 * (1.0 - _gallop)) * moving
 	body.scale = Vector3(1.0 + breath * 0.008, 1.0 + breath * 0.012, 1.0)
 
 	# Neck and head: counter the rock, nod in the walk, look about at rest.
@@ -515,11 +522,16 @@ func _process(delta: float) -> void:
 	if _p.has("neck1"):
 		_pose("neck1", Vector3(-rock * 0.5 + nod * 0.5, _look_yaw * 0.35, 0))
 
+	if _sprawl:
+		var swing := sin(_phase * TAU + 0.8) * (1.0 - _gallop) * moving
+		_pose("neck", Vector3(-body.rotation.x * 0.8 + 0.05, -swing * 0.12 + _look_yaw * 0.6, 0))
+		_pose("head", Vector3(-body.rotation.x * 0.3 + breath * 0.02, -swing * 0.08 + _look_yaw * 0.4, 0))
+
 	# Legs.
 	if _gait:
 		_gait.animate(body, _phase, _trot, _gallop, kind in HOOVED, _speed, stride / size, airborne or fly > 0.35, delta)
 	else:
-		_sprawl()
+		_sprawl.animate(body, _phase, _gallop, _speed, airborne or fly > 0.35, delta)
 
 	# Tail.
 	var sway := sin(_t * 1.4) * 0.15 + sin(_swish * PI) * 0.6 * (1.0 if int(_t * 0.5) % 2 == 0 else -1.0)
@@ -563,7 +575,17 @@ func _drive_beast(delta: float) -> void:
 ## Where the saddle is now against where it is at rest: metres, and its tilt.
 ## Only a beast's back moves enough for its rider to notice.
 func seat_now() -> Transform3D:
-	return _beast.seat_now() if _beast else Transform3D(Basis(Vector3.RIGHT, _pitch))
+	if _beast:
+		return _beast.seat_now()
+	if _sprawl:
+		var body: Node3D = _p.body
+		return Transform3D(Basis(Vector3.RIGHT, _pitch) * body.basis.orthonormalized(), Vector3(0, body.position.y - float(P.H - P.D), 0) * size)
+	return Transform3D(Basis(Vector3.RIGHT, _pitch))
+
+
+## Whether its back moves enough that the rider has to go with it.
+func carries() -> bool:
+	return _beast != null or _sprawl != null
 
 
 ## Lying down (1) or on its feet (0). `at_once` skips the way there.
@@ -576,21 +598,6 @@ func lie(goal: float, at_once := false) -> void:
 
 func lying() -> float:
 	return _beast.poses.lie if _beast else 0.0
-
-
-## A lizard's walk: diagonal pairs swing forward and back from the shoulder,
-## each foot lifting as it comes forward, while the spine bends along.
-func _sprawl() -> void:
-	var amp := clampf(_speed / 2.5, 0.0, 1.0) * lerpf(0.42, 0.62, _gallop)
-	for leg: Array in _legs:
-		var key: String = leg[0]
-		var side: float = leg[1]
-		var ph := (_phase + (0.0 if key in ["fl", "hr"] else 0.5)) * TAU
-		var swing := sin(ph) * amp
-		var lift := maxf(0.0, cos(ph)) * amp
-		_pose(key + "0", Vector3(0, swing * side, side * lift * 0.55))
-		_pose(key + "1", Vector3(swing * 0.35, 0, -side * lift * 0.35))
-		_pose(key + "_foot", Vector3(-swing * 0.35 - lift * 0.8, 0, -side * lift * 0.2))
 
 
 ## Seconds-long detail: hair and bones.

@@ -188,7 +188,9 @@ void fragment() {
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 
-	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.085);
+	// Paint as black as this is a pupil or the inside of a mouth: it stays black.
+	float pupil = 1.0 - smoothstep(0.0013, 0.0022, max(COLOR.r, max(COLOR.g, COLOR.b)));
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, mix(0.085, 0.006, pupil));
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
 	c *= mix(0.42, 1.0, v_face.x);
