@@ -352,7 +352,7 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 	# all one way round: decided in the middle, where the cloth is plainest
 	var mid: Vector3 = norm[(nv / 2) * (nu + 1) + nu / 2]
 	var sign_ := 1.0 if mid.dot(face) >= 0.0 else -1.0
-	if absf(mid.dot(face)) < 0.2:      # that says too little: a round thing goes by the room inside it
+	if absf(mid.dot(face)) < 0.5:      # that says too little: a round thing goes by the room inside it
 		var room := 0.0
 		var c: Vector3 = p[0]
 		for j in nv:

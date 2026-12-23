@@ -277,7 +277,8 @@ func _arch_wall(m: TownMesh, w: float, y: float, rise: float, top: float, z0: fl
 
 
 ## A raised moulding that follows an arch and runs down its sides to `foot`.
-func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5) -> void:
+## free: it stands in the open, so it has a back as well.
+func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5, free := false) -> void:
 	var inner := _arch_line(w, y, rise, n)
 	var outer := _arch_line(w + wide, y, rise + wide * 1.25, n)
 	inner.push_front(Vector2(-w, foot))
@@ -294,6 +295,9 @@ func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide:
 		var len := c.distance_to(d)
 		m.quad(Vector3(a.x, a.y, z - proud), Vector3(b.x, b.y, z - proud), Vector3(c.x, c.y, z - proud), Vector3(d.x, d.y, z - proud), mat,
 			[Vector2(along, 0), Vector2(along + len, 0), Vector2(along + len, wide), Vector2(along, wide)], [f, f, f, f])
+		if free:
+			m.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(c.x, c.y, z), Vector3(d.x, d.y, z), mat,
+				[Vector2(along, 0), Vector2(along + len, 0), Vector2(along + len, wide), Vector2(along, wide)], [-f, -f, -f, -f])
 		along += len
 		for e: Array in [[a, b, 1.0], [d, c, -1.0]]:
 			var t: Vector2 = ((e[1] as Vector2) - (e[0] as Vector2)).normalized() * float(e[2])
@@ -1481,7 +1485,7 @@ func _chapel() -> void:
 		for k in 5:
 			_push(Vector3(x, y, z0 + 2.4 + k * 4.6))
 			if k != 2:
-				_arch_trim(tm, hw - 0.9, h - 0.2, 7.4, h - 1.0, 0.5, 0.0, 0.5, trim, 6)
+				_arch_trim(tm, hw - 0.9, h - 0.2, 7.4, h - 1.0, 0.5, 0.0, 0.5, trim, 6, true)
 			_pop()
 		_rubble(Vector3(x + 1.6, y, zc + 2.0), 4.0)
 	# inside

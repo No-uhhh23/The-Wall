@@ -148,6 +148,9 @@ func _scene_beyond() -> void:
 	await create_timer(10.0).timeout
 	print("HOLES ready after %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	paused = true
+	_still(scene)      # messages and weather that came meanwhile
+	for p in scene.find_children("*", "GPUParticles3D", true, false):
+		p.visible = false
 	_camera(scene)
 	var seen := {}
 	for area: Node in scene.get_children():
@@ -379,7 +382,7 @@ func _all_round(c: Vector3, size: float, pitches := [28.0, 62.0], sides := 8) ->
 			var from := Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = size * 1.05
-			await _take(c + from * (130.0 if size >= TILE else maxf(size * 1.5, 1.5 if args.has("at") else 6.0)), c)      # far enough off that no roof is cut open
+			await _take(c + from * (maxf(size * 1.5, 1.5) if args.has("at") or args.scene == "items" else maxf(130.0, size * 1.5)), c)      # far enough off that no roof is cut open
 
 
 func _look(_name: String, from: Vector3, to: Vector3, fov: float) -> void:

@@ -4205,3 +4205,21 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
   (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
 - Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
 - `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
+
+## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
+- Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.
+- **The rule for `TownMesh.tri()` / `quad()`:** with normals, the face looks along them. Without, it looks along `cross(b - a, c - a)`.
+  Points at `(cos a, y, sin a)` run clockwise seen from above, so a fan round them without normals looks DOWN. Give normals.
+- `TownMesh.lathe()` / `Joinery.turned()`: the profile runs with the outside on its right (from the bottom outside, up, over the rim, then down
+  inside). A vessel needs the inside too, and a profile that starts or ends off the axis leaves a hole there.
+- `TownMesh.tube()` closes ends thicker than 1.5 cm by itself; `open = true` leaves them (the Warden's horn, which has a throat).
+- `Joinery.sheet()`: the side seen is the one toward `face`, judged in the middle of the sheet; where that says too little and the sheet closes on
+  itself, the room inside it decides. `both = true` for a cloth or plate seen from two sides.
+- `LootKit.surf()` picks one outward side for the whole surface (round things by the room inside, sheets toward +Z). After changing anything in
+  `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
+- `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
+- **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
+  round (`--scene=outpost|inside|items|beyond`, two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
+  `python3 tools/holes_report.py <out> --sheet=<picture>` names the surface, how big the hole is and where. Close looks (`--at`) can cut
+  through what stands before the camera: a flat pink area with a straight edge there is not a hole.
+- Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.
