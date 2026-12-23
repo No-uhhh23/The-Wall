@@ -5,6 +5,7 @@ extends Node3D
 ##   yours        split-rail fence with a gate and your sign, a path, and
 ##                stage 0 a strongbox, stage 1 a storage shed, stage 2 a
 ##                two-storey storehouse with your relics glowing on the counter
+##   beaten bosses look down from the wall with the door (trophies.gd)
 ##   building     scaffolding, timber and stone where the next stage goes up
 ##
 ## Housing adds this to the outpost and calls setup(town, hosts). It registers
@@ -26,6 +27,7 @@ const SHED := {"w": 6.5, "d": 6.0, "floors": 1, "h1": 3.4, "wall": "stone_warm",
 const HOUSE := {"w": 9.0, "d": 7.5, "floors": 2, "h1": 3.8, "hu": 3.0, "wall": "stone", "upper": "plaster_ochre",
 	"timber": true, "roof": "shingle_red", "kind": "stash", "chimney": true, "porch": true, "ivy": true, "flowers": true}
 ## Relic gem colours by rarity (bright enough to read as glowing).
+const Trophies := preload("res://scripts/housing/trophies.gd")
 const RELIC_GLOW := {"common": Color(0.85, 0.85, 0.8), "uncommon": Color(0.45, 1.0, 0.55),
 	"rare": Color(0.45, 0.7, 1.0), "epic": Color(0.85, 0.5, 1.0), "legendary": Color(1.0, 0.75, 0.3)}
 
@@ -86,7 +88,8 @@ func _state_key(i: int) -> String:
 	if Homestead.stage() >= 2:
 		for r in Stash.relics(Stash.HOME).slice(0, 5):
 			relic_ids.append(r.id)
-	return "own:%d:%d:%s" % [Homestead.stage(), Homestead.building(), ",".join(relic_ids)]
+	var heads := Trophies.won(PlayerData.bosses_slain).size() if Homestead.stage() >= 1 else 0
+	return "own:%d:%d:%s:%d" % [Homestead.stage(), Homestead.building(), ",".join(relic_ids), heads]
 
 
 func _process(delta: float) -> void:
@@ -180,6 +183,9 @@ func _build_plot(i: int, root: Node3D) -> void:
 		_steps(tm, Vector3(c.x, base, front), base)
 		if stage >= 2:
 			_relic_shelf(root, counter_spot + Vector3(0, 0, 0.8))
+		await Trophies.hang(root, PlayerData.bosses_slain, Vector3(c.x, base, c.y), spec.w, spec.d, stage >= 2)
+		if not is_instance_valid(root):
+			return
 	else:
 		# Stage 0: a strongbox under a little lean-to roof.
 		# Off to the side, clear of where the shed will go up.

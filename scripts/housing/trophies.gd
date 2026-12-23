@@ -8,12 +8,16 @@ const DIR := "res://models/trophies/"
 const BossLook := preload("res://scripts/bosses/boss_look.gd")
 
 ## In the order they hang: the middle first. "neck": how much comes along with the
-## head (m, in the body's own space); "size": how large it hangs; "turn": tilt.
+## head (m, in the body's own space); "size": how large it hangs; "up": how high (m);
+## "turn": tilt.
 const HEADS := {
-	"old_gnasher": {}, "rootwarden": {}, "ashmaw": {}, "hrimgar": {}, "hollow_king": {}, "varkhul": {},
-	"glasswarden": {}, "sandmaw": {}, "bog_mother": {}, "kharzul": {}, "rimecoil": {}, "sun_scorned": {},
+	"old_gnasher": {"size": 1.05}, "rootwarden": {"size": 1.25, "up": 0.10}, "ashmaw": {"size": 1.3}, "hrimgar": {"size": 1.3, "up": 0.06},
+	"hollow_king": {"size": 0.9, "up": 0.08}, "varkhul": {"up": 0.04}, "glasswarden": {}, "sandmaw": {"size": 1.1},
+	"bog_mother": {"size": 1.05}, "kharzul": {"up": 0.03}, "rimecoil": {"size": 1.3}, "sun_scorned": {"size": 0.95, "up": 0.04},
 }
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const SEEN := 13.0               # metres: about the size of the house
 const WIDE := 0.6                # metres: a head hangs about this wide, whatever it wore it on
 
 static var _shield: Mesh
@@ -24,15 +28,66 @@ static func won(slain: Array) -> Array:
 	return HEADS.keys().filter(func(id: String) -> bool: return slain.has(id) or slain.has(StringName(id)))
 
 
-## One trophy: its back against the wall at the origin, looking along +Z.
+## Where they hang in a house `w` by `d`: high on the wall with the door, seen from
+## the room, then round the corners. [place on the wall, yaw]
+static func hooks(w: float, d: float, big: bool) -> Array:
+	var x := w * 0.5 - TownBuilding.T - 0.02
+	var z := d * 0.5 - TownBuilding.T - 0.02
+	var out := []
+	if big:
+		for k in 4:
+			for s: float in [-1.0, 1.0]:
+				out.append([Vector3(s * (1.32 + 0.72 * k), 2.98, z), PI])
+		for at: float in [z - 0.95, z - 1.95]:
+			for s: float in [-1.0, 1.0]:
+				out.append([Vector3(s * x, 2.98, at), -s * PI * 0.5])
+	else:
+		for y: float in [2.42, 1.5]:
+			for k in 3:
+				for s: float in [-1.0, 1.0]:
+					out.append([Vector3(s * (1.28 + 0.66 * k), y, z), PI])
+	return out
+
+
+## Hangs them all in the house at `at`. Await it; `on` may be gone by the time the
+## heads have been read.
+static func hang(on: Node3D, slain: Array, at: Vector3, w: float, d: float, big: bool) -> void:
+	var ids := won(slain)
+	if ids.is_empty():
+		return
+	var heads := {}
+	await Pace.on_worker(func() -> void:
+		for id: String in ids:
+			heads[id] = load(DIR + id + ".res"), "home: trophies")
+	if not is_instance_valid(on):
+		return
+	var places := hooks(w, d, big)
+	var boards := MultiMeshInstance3D.new()
+	boards.name = "TrophyShields"
+	boards.multimesh = MultiMesh.new()
+	boards.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	boards.multimesh.mesh = shield()
+	boards.multimesh.instance_count = ids.size()
+	boards.position = at
+	boards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	boards.visibility_range_end = SEEN
+	on.add_child(boards)
+	for i in ids.size():
+		var where := Transform3D(Basis(Vector3.UP, places[i][1]), places[i][0])
+		boards.multimesh.set_instance_transform(i, where)
+		var t := make(ids[i], heads[ids[i]])
+		t.transform = where.translated(at)
+		on.add_child(t)
+		await Pace.rest("home: one trophy")
+		if not is_instance_valid(on):
+			return
+
+
+## One head: the wall behind the origin, looking along +Z.
 static func make(id: String, head: ArrayMesh) -> Node3D:
 	var how: Dictionary = HEADS[id]
 	var out := Node3D.new()
 	out.name = "Trophy_" + id
-	var board := MeshInstance3D.new()
-	board.name = "Shield"
-	board.mesh = shield()
-	out.add_child(board)
 	var h := MeshInstance3D.new()
 	h.name = "Head"
 	h.mesh = head
@@ -46,6 +101,7 @@ static func make(id: String, head: ArrayMesh) -> Node3D:
 	var mats := _skins(id, head)
 	for i in mats.size():
 		h.set_surface_override_material(i, mats[i])
+	h.visibility_range_end = SEEN
 	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	out.add_child(h)
 	return out
