@@ -47,7 +47,7 @@ func build() -> void:
 		b.rotation.y = atan2(-home.x, -home.z) + PI + rng.randf_range(-0.7, 0.7)     # to begin with, looking outward
 		_all.append({"node": b, "home": home, "yaw": b.rotation.y})
 		await breathe()
-	boulders([[18.0, 9.5, 0.8], [19.4, 8.6, 0.4], [-18.0, -7.0, 0.9], [-3.0, 18.2, 0.6]])
+	await boulders([[18.0, 9.5, 0.8], [19.4, 8.6, 0.4], [-18.0, -7.0, 0.9], [-3.0, 18.2, 0.6]])
 
 
 static var _void: SphereMesh

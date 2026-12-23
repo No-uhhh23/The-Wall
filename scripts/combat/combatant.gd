@@ -14,6 +14,7 @@ signal struck(move: Dictionary)   # the strike frame of any attack or spell
 
 enum State { IDLE, ATTACK, CAST, DRAW, RELOAD, BLOCK, DODGE, STAGGER, YIELD, DEAD }
 
+const Impact := preload("res://scripts/combat/impact.gd")
 const PARRY_WINDOW_MSEC := 170
 ## The roll: untouchable from the press (DODGE_IFRAMES), then a short tail where
 ## you can be hit. Goes where you push the stick; no input = a hop back.
@@ -186,6 +187,23 @@ func equip(w: WeaponData) -> void:
 	weapon_changed.emit(weapon)
 
 
+## Another weapon has come into the hand (weapon slots, drawing for a fight):
+## whatever was under way is dropped, and the arm pulls it from the hip, or from
+## over the shoulder when it takes two hands, into the guard.
+func on_weapon_swap() -> void:
+	if weapon == null or weapon.kind == "fists" or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
+		return
+	draw_amount = 0.0
+	_combo = 0
+	if state != State.IDLE:
+		_set_state(State.IDLE)
+	_pulling_until = Combat.now_msec() + 130
+	_set_pose(CombatMoves.pose("pull_back" if weapon.two_handed or weapon.kind == "bow" else "pull_hip"), 34.0)
+
+
+var _pulling_until := 0
+
+
 func unequip_offhand() -> void:
 	offhand = null
 	_clear_mount("left")
@@ -273,14 +291,15 @@ func is_busy() -> bool:
 
 ## True during the windup of an attack: what NPCs watch to decide to block.
 func is_winding_up() -> bool:
-	return (state == State.ATTACK or state == State.CAST) and _phase == 0
+	return (state == State.ATTACK or state == State.CAST) and (_phase == 0 or (_phase == 1 and not _landed))
 
 
 ## Seconds until the current windup strikes (INF when not winding up).
 func time_to_strike() -> float:
 	if not is_winding_up() or _move.is_empty():
 		return INF
-	return maxf(float(_move.windup) - _t, 0.0) / _speed()
+	var land := float(_move.get("contact", 0.0))
+	return maxf((float(_move.windup) + land if _phase == 0 else land) - _t, 0.0) / _speed()
 
 
 func in_combat() -> bool:
@@ -472,8 +491,26 @@ func _begin_move(move: Dictionary, s: int) -> void:
 	_phase = 0
 	_t = 0.0
 	_face_target_now()
+	_foe = _find_foe()
+	_landed = false
 	_set_state(s)
-	_set_pose(CombatMoves.pose(move.wind, move.legs), 22.0)
+	if move.has("swing"):
+		_pose_target = {"_name": "swing"}
+		var d := _driver()
+		if d:
+			if not d.stepped.is_connected(_on_stepped):
+				d.stepped.connect(_on_stepped)
+			d.swing(move.swing, float(move.windup) / _speed(), float(move.cut) / _speed())
+	else:
+		_set_pose(CombatMoves.pose(move.wind, move.legs), 22.0)
+
+
+## A foot stamps down in a blow: out of a leap, or under a heavy weapon, the earth feels it.
+func _on_stepped(at: Vector3, leapt: bool) -> void:
+	if not leapt and weapon.weight < 5.0 or not body.get_parent() is Node3D:
+		return
+	MobFx.dust(body.get_parent(), at + Vector3(0, 0.08, 0), Color(0.62, 0.56, 0.47), 0.42 if leapt else 0.26, 9 if leapt else 5)
+	CombatSounds.play("stomp", at, {"volume_db": -3.0 if leapt else -10.0})
 
 
 func _speed() -> float:
@@ -498,9 +535,15 @@ func _tick_move(delta: float) -> void:
 			if _t >= m.windup:
 				_phase = 1
 				_t = 0.0
-				_set_pose(CombatMoves.pose(m.strike, m.legs), 40.0)
+				if not m.has("swing"):
+					_set_pose(CombatMoves.pose(m.strike, m.legs), 40.0)
 				_on_strike(m)
 		1:
+			# A blow lands when the blade gets there, not when the arm sets off.
+			if not _landed and _t >= float(m.get("contact", 0.0)):
+				_land_blow(m)
+				if _move != m or state not in [State.ATTACK, State.CAST]:
+					return      # parried: thrown off balance
 			if _t >= m.active:
 				_phase = 2
 				_t = 0.0
@@ -557,8 +600,28 @@ func _on_strike(m: Dictionary) -> void:
 	var reach: float = weapon.reach + float(m.reach)
 	if not _start_trail(m):      # the blade itself draws the stroke; the painted arc is for weapons without a point
 		_slash_fx(m, reach)
-	CombatSounds.play("swing_heavy" if m.heavy or weapon.weight > 5.0 else "swing_light",
-			tip_position(), {"weight": weapon.weight})
+	var great: bool = m.heavy or weapon.weight > 5.0
+	CombatSounds.play("swing_heavy" if great else "swing_light", tip_position(), {"weight": weapon.weight})
+	if CombatMoves.Swings.LINES.has(m.get("swing", "")):
+		if weapon.kind != "fists":
+			CombatSounds.play("swing_thrust", tip_position(), {"weight": weapon.weight})
+	elif great:
+		CombatSounds.play("swing_great", tip_position(), {"weight": weapon.weight})
+	if m.heavy or (_combo == 0 and randf() < 0.5):      # the last blow of a string
+		CombatSounds.breath(body, "effort")
+	if float(m.get("contact", 0.0)) <= 0.0:
+		_land_blow(m)
+
+
+var _landed := false
+
+
+## The blade reaches what is in front of it.
+func _land_blow(m: Dictionary) -> void:
+	_landed = true
+	if state == State.CAST:
+		return
+	var reach: float = weapon.reach + float(m.reach)
 	var base := weapon.damage * float(m.mult)
 	var hit_set := {}
 	for n in get_tree().get_nodes_in_group("damageable"):
@@ -573,11 +636,14 @@ func _on_strike(m: Dictionary) -> void:
 		if dy + span.y < -1.2 or dy + span.x > 2.4 + float(m.reach) * 0.5:
 			continue
 		var d := to.length()
-		if d > reach + r + 0.15:
+		if Combat.gap_to(n, body.global_position) > reach + 0.15:
 			continue
-		if d > 0.35:
-			var ang := rad_to_deg(forward().angle_to(to / d))
-			if ang > float(m.arc) * 0.5 + rad_to_deg(atan2(r, d)):
+		if d > 0.35 and not _in_arc(to / d, float(m.arc), atan2(r, d)):
+			# Its middle is out of the way of this blow; the head it bites with may not be.
+			if not n.has_method("nearest_part"):
+				continue
+			var part: Vector2 = n.call("nearest_part", body.global_position)
+			if part.x > reach + 0.15 or not _in_arc(Vector3(sin(part.y), 0, cos(part.y)), float(m.arc), 0.2):
 				continue
 		if not _clear_line(n as Node3D):
 			continue
@@ -595,6 +661,10 @@ func _on_strike(m: Dictionary) -> void:
 			if flat2 < float(m.shockwave) and to2.y + sp2.x < 1.5 and to2.y + sp2.y > -1.0 and _clear_line(n as Node3D):
 				hit_set[n] = true
 				_hit(n, base * 0.55, m, Vector3(to2.x, 0, to2.z).normalized())
+
+
+func _in_arc(dir: Vector3, arc: float, wide: float) -> bool:
+	return forward().angle_to(dir) <= deg_to_rad(arc) * 0.5 + wide
 
 
 ## False when a wall, rock or the Wall itself stands between us and the target
@@ -640,6 +710,8 @@ func _start_trail(m: Dictionary) -> bool:
 	var t := WeaponTrail.ensure(_weapon_model())
 	if t:
 		t.start(CombatFX.ink_color(weapon.damage_type), bool(m.heavy))
+		if CombatMoves.Swings.LINES.has(m.get("swing", "")):
+			t.width_scale = 0.3      # a thrust leaves a thin streak
 	return t != null
 
 
@@ -662,11 +734,16 @@ func _hit(n: Node, base: float, m: Dictionary, dir: Vector3) -> bool:
 		"crit": crit,
 		"weapon": weapon.id,
 	}
+	if n is Node3D:
+		Impact.mark(info, body, n as Node3D, str(m.get("swing", "")), tip_position())
 	WeaponEffects.before_hit(weapon, info)
 	var dealt := Combat.deal_damage(body, n, base * (1.6 if crit else 1.0), info)
 	if dealt > 0.0:
 		_last_action_msec = Combat.now_msec()
 		WeaponEffects.after_hit(body, n, weapon, dealt, info)
+	var d := _driver()
+	if d and not info.get("dodged", false) and not info.get("refused", false):
+		d.meet(dealt <= 0.0 or info.get("blocked", false), m.heavy)
 	return dealt > 0.0
 
 
@@ -892,6 +969,8 @@ func on_hit(dealt: float, _attacker: Node, info: Dictionary) -> void:
 	_last_action_msec = Combat.now_msec()
 	if state == State.DEAD:
 		return
+	if not info.get("dot", false) and not info.get("blocked", false) and (info.get("heavy", false) or info.get("crit", false) or randf() < 0.45):
+		CombatSounds.breath(body, "hurt")
 	var kb: Vector3 = info.get("knockback", Vector3.ZERO)
 	var poise_before := poise
 	poise -= float(info.get("poise", dealt))
@@ -1004,6 +1083,41 @@ func _face_target_now() -> void:
 		body.rotation.y = atan2(-dir.x, -dir.z)
 
 
+var _foe: Node3D      # who this blow is meant for
+
+
+## Metres left before the weapon's best distance from the foe (less than 0: too
+## close). A thrust or a cut that ends inside the other body looks like nothing.
+func _room() -> float:
+	if _foe == null or not is_instance_valid(_foe) or not weapon.is_melee():
+		return 10.0
+	return Combat.gap_to(_foe, body.global_position) + 0.45 - fighting_distance()
+
+
+## From the middle of one fighter to the middle of the other: a body and most
+## of the weapon.
+func fighting_distance() -> float:
+	return maxf(weapon.reach * 0.7 + 0.25, 1.05)
+
+
+## The one being fought: the locked target, or whoever stands nearest ahead.
+func _find_foe() -> Node3D:
+	if lock_target and is_instance_valid(lock_target):
+		return lock_target
+	var best: Node3D = null
+	var near := 5.0
+	for n in get_tree().get_nodes_in_group("damageable"):
+		if n == body or not n is Node3D or Combat.is_dead(n) or not Combat.can_harm(body, n):
+			continue
+		var to: Vector3 = (n as Node3D).global_position - body.global_position
+		to.y = 0.0
+		var d := Combat.gap_to(n, body.global_position)
+		if d < near and to.normalized().dot(forward()) > 0.5:
+			near = d
+			best = n
+	return best
+
+
 func _write_body_hooks(delta: float) -> void:
 	if not ("move_scale" in body):
 		return
@@ -1016,9 +1130,13 @@ func _write_body_hooks(delta: float) -> void:
 			scale = 0.12
 			face = forward()
 			var lunge: float = _move.get("lunge", 0.0)
-			if _phase == 1 and lunge != 0.0:
-				push = forward() * lunge * 2.2
+			var room := _room()
+			if _phase == 1 and lunge != 0.0 and room > 0.0:
+				push = forward() * minf(lunge * 2.2, room / maxf(delta, 0.01))
 				push_w = 1.0
+			elif _phase == 0 and room < -0.15 and state == State.ATTACK:      # chest to chest nobody can swing: a step back
+				push = forward() * maxf(room * 6.0, -2.6)
+				push_w = 0.9
 			elif _phase >= 2:
 				scale = 0.0 if _phase == 2 else 0.35
 		State.DRAW, State.RELOAD:
@@ -1084,11 +1202,13 @@ func _process(_delta: float) -> void:
 	# Idle: guard pose while fighting, nothing while exploring (soft BotW body).
 	var want_w := 1.0
 	if state == State.IDLE:
-		if in_combat() and weapon:
+		if Combat.now_msec() < _pulling_until:
+			pass
+		elif in_combat() and weapon:
 			if _pose_target.is_empty() or _pose_target.get("_guard", "") != weapon.kind:
 				var g := CombatMoves.pose(CombatMoves.guard_pose(weapon))
 				g["_guard"] = weapon.kind
-				_set_pose(g, 8.0)
+				_set_pose(g, 14.0 if Combat.now_msec() < _pulling_until + 400 else 8.0)
 			var spd := Vector2(body.velocity.x, body.velocity.z).length()
 			want_w = clampf(1.0 - spd / 12.0, 0.55, 0.9)
 		else:

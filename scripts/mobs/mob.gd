@@ -104,6 +104,8 @@ var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
 ## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
 var fight: Node
+## Hidden mounts only: how it lies, wakes and flies (MobPoses).
+var poses: MobPoses
 
 const MAX_ENGAGED := 2
 const ENRAGE_AT := 0.4
@@ -191,6 +193,12 @@ func _ready() -> void:
 	_build_nameplate(cs)
 	_set_state(State.IDLE)
 	_state_t = _rng.randf_range(0.5, 3.0)
+	poses = rig.motion.poses if rig.motion else null
+	if poses:
+		stay_put = true
+		poses.lie = 1.0
+		poses.lie_goal = 1.0
+		poses.asleep = true
 	_last_yaw = rotation.y
 
 
@@ -205,6 +213,19 @@ func _fx_root() -> Node3D:
 
 func collision_size() -> Vector2:
 	return rig.collision_size()
+
+
+## The part of it nearest to someone standing at `from`: x how far off, on the
+## ground, y in which direction (rad). Long bodies carry their heads far ahead
+## of their middle, and whoever stands before the jaws can hit them.
+func nearest_part(from: Vector3) -> Vector2:
+	var to := _flat(global_position - from)
+	var best := Vector2(to.length() - collision_size().x, atan2(to.x, to.z))
+	if rig and rig.mouth and not _burrowed:
+		var head := _flat(rig.mouth.global_position - from)
+		if head.length() - 0.15 * rig.size < best.x:
+			best = Vector2(head.length() - 0.15 * rig.size, atan2(head.x, head.z))
+	return best
 
 
 # --- Damage interface ------------------------------------------------------
@@ -239,7 +260,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
-		rig.shove(global_position - (source as Node3D).global_position, hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
+		rig.shove(info.get("push", global_position - (source as Node3D).global_position), hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
 	damaged.emit(amount, source)
 	_show_plate()
 	if health <= 0.0:
@@ -276,6 +297,9 @@ func stagger(seconds: float) -> void:
 		return
 	rig.stop_action()
 	rig.hit(0.8)
+	var on := velocity.dot(-global_transform.basis.z)
+	if on > 0.0 and not _attack.is_empty():      # stopped in mid-lunge, not sliding on through
+		velocity += global_transform.basis.z * on
 	_attack = {}
 	_set_state(State.STAGGER)
 	_state_t = seconds
@@ -288,6 +312,10 @@ func stagger(seconds: float) -> void:
 func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> void:
 	_set_state(State.DEAD)
 	_state_t = 0.0
+	if poses:
+		_give_in()
+		died.emit(self)
+		return
 	var side := 0.0
 	var from_front := true
 	var heavy: bool = info.get("crit", false) or info.get("heavy", false) or info.get("stagger", false) \
@@ -322,6 +350,40 @@ func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> vo
 	if _ward_mesh:
 		_ward_mesh.visible = false
 	died.emit(self)
+
+
+## The hidden mounts don't die: beaten, they lie down before you and wait
+## (HiddenMounts puts the rest of that moment on `died`).
+func _give_in() -> void:
+	velocity = Vector3.ZERO
+	remove_from_group("damageable")
+	rig.stop_action()
+	poses.asleep = false
+	poses.lie_speed = 0.55
+	poses.lie_goal = 1.0
+	rig._eye_energy = 1.4
+	if _plate:
+		_plate.visible = false
+	if is_instance_valid(_aura):
+		_aura.emitting = false
+
+
+## Already beaten the last time you were here: down from the start.
+func lie_beaten() -> void:
+	_set_state(State.DEAD)
+	set_meta("loot_dropped", true)
+	_give_in()
+	poses.lie = 1.0
+
+
+## A hidden mount sleeps until somebody comes too near.
+func _rest_or_wake() -> void:
+	var calm := state == State.IDLE
+	if calm and poses.lie_goal == 0.0 and _state_t > 0.0 and _hurt_t < 90.0:
+		return                       # home again: it stands a moment first
+	poses.lie_goal = 1.0 if calm else 0.0
+	poses.asleep = calm
+	poses.lie_speed = 0.35 if calm else 1.1
 
 
 func _on_death_beat(kind: StringName, strength: float) -> void:
@@ -450,6 +512,8 @@ func _physics_step(delta: float) -> void:
 	if state == State.DEAD:
 		_physics_dead(delta)
 		return
+	if poses:
+		_rest_or_wake()
 
 	_think_t -= delta
 	if _think_t <= 0.0 and ai_enabled:
@@ -525,9 +589,12 @@ func _physics_step(delta: float) -> void:
 						else:
 							desired = _tangent(to) * speed_walk * 1.2
 					else:
-						var stop: float = _closest_range() * 0.75
+						var stop := _stand_range()
 						if dist > stop:
 							desired = to.normalized() * speed_run
+						elif dist < _ahead("rest") + CHEST:
+							# Its head is in the other's chest: give ground.
+							desired = (_tangent(to) * 0.5 - to.normalized()).normalized() * speed_walk * 1.3
 						elif dist < stop * 0.5:
 							desired = _tangent(to) * speed_walk
 					face = target.global_position
@@ -549,7 +616,29 @@ func _physics_step(delta: float) -> void:
 				desired = to.normalized() * speed_run * 0.8
 
 	_move(desired, face, delta)
+	if state in [State.CHASE, State.ATTACK, State.STAGGER] and not flying:
+		_shoulder_out(delta)
 	_update_plate(delta)
+
+
+## Nobody stands inside its head: whoever does is pushed out ahead of it. (Its
+## collision is a capsule round its middle; long bodies reach far past that.)
+func _shoulder_out(delta: float) -> void:
+	if _burrowed or not target is CharacterBody3D or not _valid_target(target):
+		return
+	var fwd := -global_transform.basis.z
+	var to := _flat(target.global_position - global_position)
+	var along := to.dot(fwd)
+	var inside := _ahead("rest") + CHEST - along
+	if along <= 0.0 or inside < 0.05 or absf(target.global_position.y - global_position.y) > collision_size().y:
+		return
+	var wide := 0.25 * rig.size + CHEST
+	if to.length_squared() - along * along > wide * wide:
+		return
+	var c := Combat.combatant_of(target)
+	if c and c.state == Combatant.State.DODGE:
+		return
+	(target as CharacterBody3D).move_and_collide(fwd * minf(inside * 6.0, 3.5) * delta)
 
 
 ## Led past its leash. A monster that is still being hurt keeps after the one
@@ -590,7 +679,11 @@ func _think() -> void:
 			target = best
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
-			rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
+				_state_t = 2.9
+				rig.play(&"alert", 1.25, 0.08, 1.0, 0.4)
+			else:
+				rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
 
 
 func _hostiles() -> Array:
@@ -676,10 +769,68 @@ func _standoff_range() -> float:
 	return r if r < INF else 0.0
 
 
+const CHEST := 0.22       # from the middle of a person to the skin
+const BITE := 0.12        # how deep teeth and claws go in
+
+## How far ahead of its middle this body reaches: at "rest", or at the height
+## of a blow (MobReach, measured from the skins).
+func _ahead(what: String) -> float:
+	var row: Dictionary = MobReach.AHEAD.get(mob_id, {})
+	return maxf(float(row.get(what, 0.0)) * rig.size, collision_size().x + 0.15)
+
+
+## Where it stops to fight: near enough for its shortest blow, with its head
+## clear of the other.
+func _stand_range() -> float:
+	var close := _closest_range()
+	for a: Dictionary in def.attacks:
+		if float(a.min_range) <= 0.01 and float(a.range) <= close:
+			close = maxf(close, _farthest(a) - 0.1)
+	return maxf(_closest_range() * 0.75, minf(_ahead("rest") + CHEST + 0.45, close))
+
+
+## From how far a blow is worth starting. Never nearer than its own teeth.
+func _farthest(a: Dictionary) -> float:
+	var far := float(a.range) + collision_size().x * 0.5
+	return maxf(far, _ahead(String(a.id)) + CHEST) if a.kind == "melee" else far
+
+
+## Metres between the tip of a blow and the skin of the target (less than 0:
+## it would end inside). INF when the target isn't in the way: it stepped aside.
+func _room_for(a: Dictionary) -> float:
+	if not _valid_target(target):
+		return INF
+	var to := _flat(target.global_position - global_position)
+	var ahead := to.dot(-global_transform.basis.z)
+	if ahead <= 0.0 or to.length_squared() - ahead * ahead > 0.8:
+		return INF
+	return ahead - CHEST - _ahead(String(a.id)) + BITE
+
+
+## The feet of a blow made with the body. Winding up it draws back when it
+## stands too close, so there is a way to go; striking, it goes as far as its
+## teeth or claws need and stops there, not in the middle of the other.
+func _blow_step(a: Dictionary, fwd: Vector3, delta: float) -> Vector3:
+	var w := float(a.windup)
+	var left := w + float(a.strike) - _attack_t
+	var room := _room_for(a)
+	if _attack_t < w:
+		var want := minf(float(a.lunge) * 0.5, 0.7)
+		if room >= want or _attack_t < w * 0.12 or _attack_t > w * 0.85:
+			return Vector3.ZERO
+		return -fwd * minf((want - room) * 6.0, 2.2 + rig.size)
+	if left <= 0.0:
+		return Vector3.ZERO
+	var far := float(a.lunge) / float(a.strike)
+	if room == INF:
+		return fwd * far
+	# A blow with no lunge of its own still takes the last half step.
+	return fwd * clampf(room / maxf(left, delta), 0.0, maxf(far, 0.6 * rig.size / float(a.strike)))
+
+
 func _choose_attack(dist: float) -> Dictionary:
 	var ready: Array = []
 	var total := 0.0
-	var reach_bonus := collision_size().x
 	for a: Dictionary in def.attacks:
 		if float(_cooldowns.get(a.id, 0.0)) > 0.0:
 			continue
@@ -691,7 +842,7 @@ func _choose_attack(dist: float) -> Dictionary:
 			continue
 		if a.kind == "summon" and _live_summons() >= int(a.get("max", 4)):
 			continue
-		if dist > float(a.range) + reach_bonus * 0.5 or dist < float(a.min_range):
+		if dist > _farthest(a) or dist < float(a.min_range):
 			continue
 		ready.append(a)
 		total += _weight_of(a)
@@ -729,7 +880,9 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 			var d := 0.0
 			if _valid_target(target):
 				d = _flat(target.global_position - global_position).length()
-			d = clampf(d, float(a.min_range), float(a.range))
+				# It comes down in front of its prey, not on the same spot.
+				d -= minf(_ahead("rest") + CHEST, float(a.radius) * 0.6)
+			d = clampf(d, float(a.min_range) * 0.5, float(a.range))
 			a["offset"] = d
 			a["lunge"] = d
 		"line":
@@ -774,7 +927,11 @@ func _update_attack(delta: float) -> Vector3:
 			# Up and over: the arc lands at the end of the strike.
 			velocity.y = get_gravity().length() * s * 0.5
 	# The lunge happens during the strike.
-	if _attack_t >= w and _attack_t < w + s and float(a.lunge) > 0.0:
+	if a.kind == "melee" and not flying:
+		vel = _blow_step(a, fwd, delta)
+		# Straight to its speed, and dead still where it bites.
+		_lunging = _attack_t >= w and (vel != Vector3.ZERO or (_attack_t < w + s + 0.06 and _room_for(a) < 0.3))
+	elif _attack_t >= w and _attack_t < w + s and float(a.lunge) > 0.0:
 		vel = fwd * float(a.lunge) / s
 		if flying and a.anim == "dive" and _valid_target(target):
 			# Aim the dive at the target: end just past it, at chest height.
@@ -897,7 +1054,7 @@ func _lead(t: Node3D, from: Vector3, speed: float, lead: float) -> Vector3:
 
 func _melee_check() -> void:
 	var a := _attack
-	var reach := float(a.range) + collision_size().x * 0.6
+	var reach := maxf(float(a.range) + collision_size().x * 0.6, _ahead(String(a.id)))
 	var half := deg_to_rad(float(a.arc)) * 0.5
 	var fwd := _flat(-global_transform.basis.z).normalized()
 	for t in _hostiles():
@@ -1475,6 +1632,9 @@ func _face(point: Vector3, delta: float, rate: float) -> void:
 
 
 func _physics_dead(delta: float) -> void:
+	if poses:
+		_move(Vector3.ZERO, null, delta)
+		return
 	velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 	# Everything falls: it may have been flying, or skid off over a drop.

@@ -115,7 +115,7 @@ func _process(_delta: float) -> void:
 			_satchels.remove_at(i)
 			if _satchels.is_empty():
 				await get_tree().create_timer(3.2).timeout
-				_flash("That should cover a night. Find the way back shaft and get home alive.")
+				_flash("That should cover a night. Go back through the arch and get home alive.")
 
 
 func _flash(text: String) -> void:

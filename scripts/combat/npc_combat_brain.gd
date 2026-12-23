@@ -224,13 +224,16 @@ func _scan(delta: float) -> void:
 
 func _range() -> float:
 	var w := combatant.weapon
-	var extra := Combat.hit_radius_of(target, 0.0) if target else 0.0
+	var extra := 0.0       # from its middle to its nearest part: a wide body, a long neck
+	if target:
+		var to := target.global_position - body.global_position
+		extra = maxf(Vector2(to.x, to.z).length() - Combat.gap_to(target, body.global_position), 0.0)
 	if w.is_ranged():
 		return 13.0 + extra
 	if w.is_magic():
 		return 9.0 + extra
 	# Melee: stand at reach from the target's body (big monsters are wide).
-	return maxf(w.reach * 0.8, 1.1) + maxf(extra - 0.45, 0.0)
+	return maxf(w.reach * 0.8, combatant.fighting_distance()) + extra - 0.45
 
 
 func _tick_fight(delta: float) -> void:
@@ -284,7 +287,7 @@ func _tick_fight(delta: float) -> void:
 	if dist > want + 0.6:
 		move = dir + side * 0.2
 		body.wants_sprint = dist > 9.0
-	elif dist < want - (2.5 if combatant.uses_aim() else 0.5):
+	elif dist < want - (2.5 if combatant.uses_aim() else 0.35):
 		move = -dir * 0.8 + side * 0.4
 		body.wants_sprint = false
 	else:

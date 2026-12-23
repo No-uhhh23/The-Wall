@@ -36,6 +36,7 @@ var _lid: Node3D
 var _glow: OmniLight3D
 var _t := 0.0
 var _open_rot := -1.9
+var _made := false     # the model is there (made at once behind a loading screen, else at the end of the frame)
 var _slide := Vector3.ZERO
 var _lid_rest := Vector3.ZERO
 
@@ -50,6 +51,8 @@ static func spawn(parent: Node, pos: Vector3, cache_theme: String, cache_tier: i
 	parent.add_child(c)
 	c.global_position = pos
 	c.rotation.y = yaw
+	if Pace.screen and not no_model:
+		c._build()      # now, so the builder's share of the frame counts it
 	return c
 
 
@@ -88,7 +91,9 @@ static func attach(beyond: Node) -> void:
 ## on a slow machine), so they come one a frame: thirty in one frame held
 ## the loading screen still for a third of a second. False once the scene is gone.
 static func _one_at_a_time(scene: Node) -> bool:
-	if Pace.active:
+	if Pace.screen:
+		await Pace.rest("chest: one chest")   # spawn() made the model already
+	elif Pace.active:
 		await Pace.next("chest: one chest")
 	else:
 		await (Engine.get_main_loop() as SceneTree).process_frame
@@ -275,8 +280,9 @@ func title() -> String:
 ## Builds the chest (ChestModels: plain trunks to dragon hoards, picked by
 ## tier, theme and spot). Deferred so global_position is already set.
 func _build() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or _made:
 		return
+	_made = true
 	var seed_value := ChestModels.seed_at(global_position)
 	if kind == "":
 		kind = ChestModels.pick(tier, theme, seed_value)

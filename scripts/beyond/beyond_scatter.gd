@@ -103,7 +103,7 @@ func _plant(title: String, first: int, last: int) -> void:
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
 	var plan: Array = await Pace.cached("beyond_scatter" + ("_north" if first < 0 else ""),
-			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
+			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, _plain(keep), sizes, hash(TRAILS._mask)],
 			func() -> Array: return _plan_all(cells, first, last), "scatter: plan")
 	for cell: Dictionary in plan:
 		if not is_inside_tree():      # you left while the far half was still being planted
@@ -118,6 +118,15 @@ func _plant(title: String, first: int, last: int) -> void:
 	await plants.finish()
 	await Pace.rest("scatter: plants")
 	instance_count += plants.count
+
+
+## The clearings without the nodes some of them carry: a node is a new object
+## on every trip, and would make the stored plan look stale every time.
+static func _plain(keep: Array) -> Array:
+	var out: Array = []
+	for c in keep:
+		out.append((c as Array).filter(func(v) -> bool: return not v is Object) if c is Array else c)
+	return out
 
 
 func _exit_tree() -> void:
@@ -142,7 +151,7 @@ func _plan_all(cells: int, first: int, last: int) -> Array:
 		lock.lock()
 		out[idx] = cell
 		lock.unlock()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "scatter plan"))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), Pace.crew(), true, "scatter plan"))
 	return out
 
 

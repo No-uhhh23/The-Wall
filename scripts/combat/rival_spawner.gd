@@ -20,8 +20,8 @@ const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear",
 var player: Node3D
 var rivals: Array = []
 var _t := 6.0
-var _next := {}          # who comes next: {class_id, sex, kit, wears}
-var _read := false       # everything they need has been read
+var _next := {}          # who comes next (_choose)
+var _waits: Adventurer   # and that person, whole, out of sight
 var _files := {}         # path -> Resource, kept so the next one finds it there
 
 
@@ -40,17 +40,55 @@ func _physics_process(delta: float) -> void:
 	if _next.is_empty():
 		_get_ready()
 	_t -= delta
-	if _t <= 0.0 and _read:
+	if _t <= 0.0 and is_instance_valid(_waits):
 		_t = spawn_every * randf_range(0.7, 1.3)
 		if rivals.size() < (1 if EconomyBalance.is_green() else max_rivals):
 			spawn_one()
 
 
-## Decides who comes next and reads what they wear, one file after another on a
-## worker thread. Read on the spot it stopped the game for 50 to 240 ms.
+## Decides who comes next, reads what they wear on a worker thread, and puts them
+## together out of sight, one piece a frame. On the spot it stopped the game for
+## 50 to 240 ms, and still for 20 to 60 on Noah's PC with everything read.
 func _get_ready() -> void:
-	_read = false
 	_next = _choose()
+	await _read_files()
+	if not is_inside_tree():
+		return
+	for id: String in _arms(_next):
+		var it := ItemCatalog.get_item(id)
+		var type := str(it.get("weapon_type", ""))
+		WeaponBuilder.design(id, type)
+		await get_tree().process_frame
+		if type in Equipment.HIP_BLADES:
+			WeaponBuilder.scabbard_design(id, type)
+			await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	var npc := _new_person(_next)
+	npc.built_in_steps = true
+	npc.visible = false
+	npc.process_mode = Node.PROCESS_MODE_DISABLED
+	npc.position = Vector3(0, -2000, 0)
+	get_parent().add_child(npc)
+	var groups := npc.get_groups()
+	for g in groups:      # nobody looks for them yet
+		npc.remove_from_group(g)
+	await get_tree().process_frame
+	if not is_instance_valid(npc) or not npc.is_inside_tree():
+		return
+	await npc.look.build_in_steps()
+	_arm(npc, _next)
+	Wardrobe.dress(npc, _next.wears)
+	for i in _next.wears.size() + 3:      # one piece each frame
+		if is_inside_tree():
+			await get_tree().process_frame
+	if not is_inside_tree() or not is_instance_valid(npc) or not npc.is_inside_tree():
+		return
+	npc.set_meta("groups", groups)
+	_waits = npc
+
+
+func _read_files() -> void:
 	var sex: String = _next.sex
 	var people := CharacterLook.PEOPLE
 	var need := [NPC_SCENE, people + "body_%s.res" % sex, people + "head_%s.res" % sex]
@@ -58,6 +96,9 @@ func _get_ready() -> void:
 		need.append(people + "garb_%s_%s_%s.res" % [_next.class_id, slot, sex])
 	for piece: String in _next.wears:
 		need.append(people + "%s_%s.res" % [piece, sex])
+	for id: String in _arms(_next):
+		need.append(WeaponBuilder.BAKED + id + ".res")
+		need.append(WeaponBuilder.BAKED + id + "_scabbard.res")
 	need.append(VrmBody.HOOD_HAIR)
 	if sex == "male":   # which hair and beard they draw shows only once they stand there
 		need.append_array(VrmBody.HAIR_STYLES.male.filter(func(p: String) -> bool: return p.ends_with(".res")))
@@ -74,45 +115,73 @@ func _get_ready() -> void:
 				return
 		_files[path] = ResourceLoader.load_threaded_get(path)
 	await CloakBuilder.warm(_next.class_id, sex)
-	_read = true
 
 
 func _choose() -> Dictionary:
-	return {"class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
-		"kit": KITS.pick_random(), "wears": Wardrobe.fighter_kit(3)}
+	var kit: String = KITS.pick_random()
+	return {"name": NameTags.unused(NpcBrain.NAMES), "class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
+		"kit": kit, "shield": kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4, "wears": Wardrobe.fighter_kit(3)}
+
+
+## The designs of what they carry.
+static func _arms(who: Dictionary) -> Array:
+	var out := [Equipment.carried(who.kit, who.name)]
+	if who.shield:
+		out.append(Equipment.carried("shield", who.name))
+	return out
+
+
+static func _new_person(who: Dictionary) -> Adventurer:
+	var npc: Adventurer = load(NPC_SCENE).instantiate()
+	npc.display_name = who.name
+	npc.class_id = who.class_id
+	npc.sex = who.sex
+	return npc
+
+
+static func _arm(npc: Adventurer, who: Dictionary) -> void:
+	var c := Combat.combatant_of(npc)
+	if c:
+		c.equip(WeaponData.make(who.kit))
+		if who.shield:
+			c.equip(WeaponData.make("shield"))
 
 
 func spawn_one() -> Node3D:
 	var pos := _find_ground()
 	if pos == Vector3.INF:
 		return null
-	var who := _next if _read else _choose()
-	if _read:
+	var npc: Adventurer
+	if is_instance_valid(_waits):
+		npc = _waits
+		_waits = null
 		_next = {}
-		_read = false
-	var npc: CharacterBody3D = load(NPC_SCENE).instantiate()
-	npc.class_id = who.class_id
-	npc.sex = who.sex
-	npc.display_name = NameTags.unused(NpcBrain.NAMES)
-	get_parent().add_child(npc)
+		for g: StringName in npc.get_meta("groups"):
+			npc.add_to_group(g)
+	else:      # called before the next one was ready: all at once
+		var who := _choose()
+		npc = _new_person(who)
+		get_parent().add_child(npc)
+		_arm(npc, who)
+		Wardrobe.dress(npc, who.wears)
 	npc.global_position = pos + Vector3(0, 0.6, 0)
+	npc.visible = true
+	npc.process_mode = Node.PROCESS_MODE_INHERIT
 	var brain := npc.get_node_or_null("NpcBrain")
 	if brain:
 		brain.area_min = Vector2(pos.x - 40, pos.z - 40)
 		brain.area_max = Vector2(pos.x + 40, pos.z + 40)
 		brain.shaft_point = pos
+		brain._pick_target()
 	var c := Combat.combatant_of(npc)
 	if c:
-		var kit: String = who.kit
-		c.equip(WeaponData.make(kit))
-		if kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4:
-			c.equip(WeaponData.make("shield"))
 		for i in randi_range(1, 3):
 			c.pack.items.append(Combat.random_loot())
 		c.pack.gold = EconomyBalance.rival_gold()
-	Wardrobe.dress(npc, who.wears)
 	var cb := npc.get_node_or_null("NpcCombatBrain")
 	if cb:
+		cb.style = ""      # they had bare fists when it was picked
+		cb._pick_style()
 		# Nobody hunts a green player: they defend themselves, no more.
 		cb.aggression = 0.0 if EconomyBalance.is_green() else randf_range(0.25, 0.7)
 	rivals.append(npc)

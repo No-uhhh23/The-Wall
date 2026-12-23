@@ -24,7 +24,7 @@ const GREET := {
 		"friend": ["You know what I like about you? You've never once asked me to give anything back.", "If anyone in this town picks your pocket, it'll be me, and I'll put it back. Probably."],
 	},
 	"ottoline": {
-		"foe": ["I pray for you. I'm told it's what we do for the lost.", "The Chapel's door is open to everyone. Mine isn't."],
+		"foe": ["I pray for you. I'm told it's what we do for the lost.", "The Cathedral's door is open to everyone. Mine isn't."],
 		"wary": ["I've heard what you've been doing out there. I'm still deciding what to make of it.", "Peace be on you. Try to keep it."],
 		"neutral": ["Sister Ottoline. If you come back bleeding, you come to me first, not the bottle.", "Welcome, Kindled. Mind your step. The cobbles are older than the prayers."],
 		"friendly": ["You look well. Truly. It's rare enough up here that I notice.", "Ah, my favourite patient. Meaning you've stopped needing me."],
@@ -268,12 +268,13 @@ const SNIPE := [
 
 # ---------------------------------------------------------------- scenes
 ## Personal scenes, two per regular. need: talks (times you've chatted),
-## min (affinity at least), flag (a Journey/People flag), after (scene done).
+## min (affinity at least), after (scene done), rivals (these two still at odds),
+## before (side quest that settles the matter, not finished yet).
 ## options: text, reply (lines), fx (affinity changes by key; "@" = them),
 ## tags (reputation: everyone reacts by their traits), gold (+/-), item, flag.
 
 const SCENES := {
-	"ardan_1": {"who": "ardan", "need": {"talks": 1},
+	"ardan_1": {"who": "ardan", "need": {"talks": 1, "rivals": ["ardan", "grenn"]},
 		"title": "Ask about the sword on Grenn's hip",
 		"lines": [["@", "You saw it. Everyone sees it. Silver guard, wolf on the pommel."], ["@", "My brother Corwen's. Grenn says he found it. He found it on Corwen, before Corwen was cold."]],
 		"ask": "I'm not asking you to do anything. I'm asking what you'd do.",
@@ -284,7 +285,7 @@ const SCENES := {
 		]},
 	"ardan_2": {"who": "ardan", "need": {"min": 35, "after": "ardan_1"},
 		"title": "Ardan wants to go back for Corwen",
-		"lines": [["@", "The Ashmaw's den. Ember Wastes. That's where Corwen fell."], ["@", "I've never gone back. Forty crossings, and I've walked round that ridge every time."]],
+		"lines": [["@", "The Ashmaw's den. The Ashen Reach. That's where Corwen fell."], ["@", "I've never gone back. Forty crossings, and I've walked round that ridge every time."]],
 		"ask": "Will you come with me? Not for loot. To bury him.",
 		"options": [
 			{"text": "I'll walk with you. Whatever's in that den.", "reply": [["@", "Then I'll take the front. It's my brother. You take my back."], ["@", "Thank you. I don't say that much. Hm."]], "fx": {"@": 20, "dorran": 5, "tam": 5}, "tags": ["brave"], "flag": "ardan_den_oath"},
@@ -310,7 +311,7 @@ const SCENES := {
 		]},
 	"ottoline_1": {"who": "ottoline", "need": {"talks": 1},
 		"title": "Sister Ottoline needs moonmoss",
-		"lines": [["@", "The chapel's out of moonmoss. Without it, the next poor soul who comes back half-dead stays that way."], ["@", "Mordecai has a sack. He wants twenty gold for it. Twenty. For moss."]],
+		"lines": [["@", "The Cathedral's out of moonmoss. Without it, the next poor soul who comes back half-dead stays that way."], ["@", "Mordecai has a sack. He wants twenty gold for it. Twenty. For moss."]],
 		"ask": "Would you buy it from him? I'll pay you back when I can. Which is... eventually.",
 		"options": [
 			{"text": "Here's twenty gold. Don't worry about paying it back.", "need_gold": 20, "reply": [["@", "Bless you. Truly. Someone will live because of this, and they'll never know your name."]], "fx": {"@": 16, "tam": 5, "mordecai": 4}, "tags": ["generous", "mercy"], "gold": -20},
@@ -352,7 +353,7 @@ const SCENES := {
 		]},
 	"mordecai_2": {"who": "mordecai", "need": {"min": 35, "after": "mordecai_1"},
 		"title": "Mordecai's ledger",
-		"lines": [["@", "I keep a ledger. Who sold me what, and where they found it."], ["@", "Some of the names in it would surprise you. Some of them pray very loudly at the chapel."]],
+		"lines": [["@", "I keep a ledger. Who sold me what, and where they found it."], ["@", "Some of the names in it would surprise you. Some of them pray very loudly in the Cathedral."]],
 		"ask": "A copy could be yours. Leverage is the only currency that never loses value. Interested?",
 		"options": [
 			{"text": "I'll take it. Knowledge is power.", "reply": [["@", "Now you understand this town."]], "fx": {"@": 15, "ottoline": -6}, "tags": ["clever"], "flag": "has_ledger"},
@@ -367,7 +368,7 @@ const SCENES := {
 			{"text": "Stop drinking and you'll stop owing.", "reply": [["@", "...That's fair. That's horribly fair."]], "fx": {"@": -6, "jory": 5, "ottoline": 4}, "tags": ["preachy"]},
 			{"text": "Let's drink to your luck instead.", "reply": [["", "It's a long night. Pell sings. You sing. Somebody throws a boot. It is, by any measure, a good night."]], "fx": {"@": 12, "madge": -4, "jory": -6}, "tags": ["fun"], "gold": -5},
 		]},
-	"pell_2": {"who": "pell", "need": {"min": 35, "after": "pell_1"},
+	"pell_2": {"who": "pell", "need": {"min": 35, "after": "pell_1", "rivals": ["jory", "pell"]},
 		"title": "Pell wants to make it right with Jory",
 		"lines": [["@", "Jory's dog. Bramble. I think about her a lot, you know. More than he'd believe."], ["@", "I found a pup on the Steppe. Grey, one ear up. Looks a lot like her."]],
 		"ask": "Would you give it to him? He won't take anything from me.",
@@ -385,7 +386,7 @@ const SCENES := {
 		]},
 	"wren_2": {"who": "wren", "need": {"min": 35, "after": "wren_1"},
 		"title": "Wren wants to cross the Wall",
-		"lines": [["@", "I've never been beyond. Everything I draw is from other people's stories."], ["@", "Jory says I'll die in a day. He's probably right. But I want to see one thing with my own eyes. The Frozen Falls."]],
+		"lines": [["@", "I've been beyond once. For about a minute. Everything else I draw is from other people's stories."], ["@", "Jory says I'll die in a day. He's probably right. But I want to see one thing with my own eyes. The Frozen Falls."]],
 		"ask": "Would you take me? I'll stay behind you. Very, very behind you.",
 		"options": [
 			{"text": "Stay close. I'll keep you safe.", "reply": [["@", "Really? Oh. Oh no. I have to pack. I've never packed for a monster."]], "fx": {"@": 20, "jory": -4}, "tags": ["brave"], "flag": "wren_brave"},
@@ -400,9 +401,9 @@ const SCENES := {
 			{"text": "I don't rob people.", "reply": [["@", "Then you'll be robbed. Your choice."]], "fx": {"@": -8, "ardan": 4}, "tags": ["mercy"]},
 			{"text": "Touch anyone I know and I'll put you down.", "reply": [["@", "...Big words. I'll remember them. Will you?"]], "fx": {"@": -18, "ardan": 10, "wren": 8, "tam": 6}, "tags": ["brave"]},
 		]},
-	"grenn_2": {"who": "grenn", "need": {"min": 35, "after": "grenn_1"},
+	"grenn_2": {"who": "grenn", "need": {"min": 35, "after": "grenn_1", "rivals": ["ardan", "grenn"]},
 		"title": "Grenn has a job for a friend",
-		"lines": [["@", "Vey's getting old. Slow. He goes out alone every third day. Ember Wastes."], ["@", "One day he won't come back, and somebody'll find a nice greatsword. Why not us?"]],
+		"lines": [["@", "Vey's getting old. Slow. He goes out alone every third day. Up in the Ashen Reach."], ["@", "One day he won't come back, and somebody'll find a nice greatsword. Why not us?"]],
 		"ask": "You lead him to the ridge. I'll do the rest. Half the take.",
 		"options": [
 			{"text": "Deal.", "reply": [["@", "Ha! Now you're one of mine."]], "fx": {"@": 25, "ardan": -40, "dorran": -15, "tam": -15}, "tags": ["ruthless"], "flag": "betrayed_ardan"},
@@ -417,9 +418,9 @@ const SCENES := {
 			{"text": "Your footwork's 'acceptable' too.", "reply": [["@", "...Ha! Oh, I like you. I shouldn't. I do."]], "fx": {"@": 12}, "tags": ["flattery"]},
 			{"text": "I don't fight for show.", "reply": [["@", "Then you'll never be good. Only alive."]], "fx": {"@": -6, "jory": 4}, "tags": []},
 		]},
-	"seraphine_2": {"who": "seraphine", "need": {"min": 35, "after": "seraphine_1"},
+	"seraphine_2": {"who": "seraphine", "need": {"min": 35, "after": "seraphine_1", "before": &"sq_tin_sword"},
 		"title": "The Duval blade",
-		"lines": [["@", "The real Duval blade wasn't sold. It was lost. My grandmother's last duel was beyond the Wall, at Sunscar Bastion."], ["@", "I let people think Madge cheated me because the truth is worse. I lost the fake on purpose. I couldn't bear carrying it."]],
+		"lines": [["@", "My grandmother always told us how she lost the real Duval blade. Her last duel, beyond the Wall, at Sunscar Bastion."], ["@", "I let people think Madge cheated me because the truth is worse. I knew it was tin the moment I lifted it. I paid anyway. I wanted it to be hers."]],
 		"ask": "Help me find the real one? And don't tell Madge I said she might be... less wrong than I claimed.",
 		"options": [
 			{"text": "Your secret's safe. We'll find it.", "reply": [["@", "Thank you. I've never said that out loud before. Any of it."]], "fx": {"@": 20}, "tags": ["honor_duel"], "flag": "sera_blade_hunt"},
@@ -450,7 +451,7 @@ const SCENES := {
 			{"text": "Done. I'll carry it.", "reply": [["@", "Lovely. Don't drop it, don't drink it, don't die with it."]], "fx": {"@": 12}, "tags": ["coin"], "gold": 25},
 			{"text": "I'm not your pack mule.", "reply": [["@", "Suit yourself, love. The mule gets paid, though."]], "fx": {"@": -5}, "tags": []},
 		]},
-	"madge_2": {"who": "madge", "need": {"min": 35, "after": "madge_1"},
+	"madge_2": {"who": "madge", "need": {"min": 35, "after": "madge_1", "before": &"sq_tin_sword"},
 		"title": "Madge and the Duval sword",
 		"lines": [["@", "That sword I sold Duval. I'll be honest with you, since you've been honest with me."], ["@", "I didn't know it was tin. I found out after. I've been too proud to say so."]],
 		"ask": "Should I give her the money back? It'll hurt. Business-wise. Soul-wise it'll be lovely.",
@@ -492,7 +493,7 @@ const DISPUTES := {
 		"options": [
 			{"text": "Side with Ottoline: the dead deserve their rest.", "side": "a"},
 			{"text": "Side with Mordecai: the dead don't need gold.", "side": "b"},
-			{"text": "Give a share to the Chapel and call it even.", "side": "peace"},
+			{"text": "Give a share to the Cathedral and call it even.", "side": "peace"},
 		]},
 	"dorran_kes": {"a": "dorran", "b": "kes",
 		"title": "Step in between Captain Ashby and Kes",

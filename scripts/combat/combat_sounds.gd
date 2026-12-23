@@ -18,6 +18,11 @@ extends RefCounted
 ##   perilous, exposed, riposte     unblockable warning, stance broken, riposte hit
 ##   perfect_dodge, feint
 ##   arrow_whiz                     an arrow or bolt flying close past your head
+##   met_stone, met_ice, met_wood, met_bone, met_plate   laid over a hit: what the blow met
+##   clash                          two blades meet (over block and parry)
+##   swing_great, swing_thrust      the deep air of a great weapon; the short hiss of a thrust
+##   stomp                          a foot stamping down in a blow
+##   effort_m/f, hurt_m/f           a fighter's breath (breath())
 ##   kill_confirm                   (2D) a heavy final thud under the hit when your blow kills
 ## Hits that involve the local player go through play_2d() so they land in your
 ## ears at any range (an arrow hit at 40 m still sounds like a hit).
@@ -193,6 +198,18 @@ static func _default_db(event: String) -> float:
 			return -8.0
 		"swing_light":
 			return -5.0
+		"met_stone", "met_wood", "met_plate":
+			return -3.0
+		"met_ice", "met_bone", "clash":
+			return -5.0
+		"swing_great":
+			return -4.0
+		"swing_thrust":
+			return -11.0
+		"effort_m", "effort_f":
+			return -11.0
+		"hurt_m", "hurt_f":
+			return -8.0
 	return -2.0
 
 
@@ -219,6 +236,36 @@ static func streams(event: String) -> Array:
 				out.append(s)
 	_cache[event] = out
 	return out
+
+
+## What is heard over the hit itself: the thing it met, or steel on steel.
+static func met_event(info: Dictionary, dealt: float) -> String:
+	if not info.has("met"):
+		return ""
+	if info.get("parried", false) or info.get("blocked", false):
+		return "clash"
+	if dealt <= 0.0:
+		return ""
+	match str(info.met):
+		"stone", "wood", "bone", "plate":
+			return "met_" + str(info.met)
+		"ice", "crystal":
+			return "met_ice"
+	return ""
+
+
+## A fighter's breath: "effort" behind a heavy blow, "hurt" when one lands.
+## Everyone has their own pitch, and nobody grunts twice in a second and a half.
+static func breath(body: Node3D, what: String) -> void:
+	var look = body.get("look")
+	if look == null or not is_instance_valid(look) or not "sex" in look:
+		return
+	var now := Combat.now_msec()
+	if now < int(body.get_meta(&"breath_at", 0)):
+		return
+	body.set_meta(&"breath_at", now + (1500 if what == "effort" else 700))
+	play(what + ("_f" if str(look.sex) == "female" else "_m"), body.global_position + Vector3(0, 1.6, 0),
+			{"pitch": 0.94 + 0.12 * (absi(hash(str(body.name))) % 100) / 100.0})
 
 
 ## The hit sound for a landed blow.

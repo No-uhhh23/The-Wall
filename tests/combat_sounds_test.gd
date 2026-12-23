@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless: every combat sound event loads real recorded takes from audio/combat/.
 
-const EVENTS := ["swing_light", "swing_heavy", "hit_slash", "hit_pierce", "hit_blunt", "hit_magic",
+const EVENTS := ["met_stone", "met_ice", "met_wood", "met_bone", "met_plate", "clash", "swing_great", "swing_thrust", "stomp",
+	"effort_m", "effort_f", "hurt_m", "hurt_f", "swing_light", "swing_heavy", "hit_slash", "hit_pierce", "hit_blunt", "hit_magic",
 	"hit_crit", "block_metal", "block_wood", "parry", "guard_break", "bow_draw", "bow_release",
 	"crossbow_fire", "crossbow_reload", "cast", "cast_heavy", "spell_hit", "nova", "arrow_stick",
 	"draw", "sheathe", "exposed", "riposte", "perfect_dodge", "feint", "arrow_whiz", "kill_confirm"]

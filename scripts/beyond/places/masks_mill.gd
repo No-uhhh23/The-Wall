@@ -60,7 +60,7 @@ func build() -> void:
 	var c := Vector3(5.8, 0, 3.2)
 	c.y = g(c.x, c.z)
 	chest(c, 4, 1.2)
-	boulders([[-16, 13, 0.8], [-18, 11, 0.5], [21, 16, 1.0], [-27, -12, 0.7]])
+	await boulders([[-16, 13, 0.8], [-18, 11, 0.5], [21, 16, 1.0], [-27, -12, 0.7]])
 	use_spot(Vector3(0, 1.3 + g(0, -10.5), -10.5), 2.6, func() -> String:
 		return "Put on a mask" if _worn < 0.0 and _again <= 0.0 else "", _wear)
 

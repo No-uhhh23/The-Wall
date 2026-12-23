@@ -185,13 +185,18 @@ const CARRIED := {
 }
 var _show_only := false
 
-func carry(kind: String) -> void:
+## Which one of its kind this person has.
+static func carried(kind: String, who: String) -> String:
 	var some: Array = CARRIED.get(kind, [])
-	if some.is_empty():
+	return some[posmod((who + kind).hash(), some.size())] if not some.is_empty() else ""
+
+
+func carry(kind: String) -> void:
+	var id := carried(kind, str(get_parent().get("display_name")) if get_parent() else "")
+	if id == "":
 		return
-	var who := str(get_parent().get("display_name")) if get_parent() else ""
 	_show_only = true
-	equip(some[posmod((who + kind).hash(), some.size())])
+	equip(id)
 	_show_only = false
 
 
@@ -367,9 +372,10 @@ static func _carry_basis(type: String, fwd: Vector3, ready := 0.0) -> Basis:
 			return _point(Vector3.UP + fwd * lerpf(0.1, 0.28, ready), fwd)
 		"wand":
 			return _point(fwd * 0.9 + Vector3.UP * lerpf(-0.35, 0.7, ready), Vector3.DOWN + fwd * 0.3)
-		"bow":      # held level at the side; on guard the limbs come up
-			var along := (fwd + Vector3.UP * lerpf(0.12, 1.6, ready)).normalized()
-			var shot := (fwd * ready + Vector3.DOWN * (1.0 - ready)).normalized()
+		"bow":      # slanting past the leg, the lower limb out to the side, clear of skirt and cloak; on guard it comes up
+			var right := fwd.cross(Vector3.UP)
+			var along := (fwd + Vector3.UP * lerpf(0.95, 1.6, ready) + right * lerpf(0.42, 0.0, ready)).normalized()
+			var shot := (fwd * lerpf(0.5, 1.0, ready) + (Vector3.DOWN * 0.4 - right * 0.75) * (1.0 - ready)).normalized()
 			shot = (shot - along * shot.dot(along)).normalized()
 			return Basis(along.cross(-shot).normalized(), along, -shot)
 		"crossbow":
@@ -426,6 +432,9 @@ func _set_drawn(value: bool) -> void:
 	if not _weapon_nodes.is_empty() and get_parent() is Node3D and is_inside_tree():
 		CombatSounds.play("draw" if _drawn else "sheathe", (get_parent() as Node3D).global_position + Vector3(0, 1.0, 0),
 				{"weapon_type": get_item("main_hand").get("weapon_type", "")})
+		var c := get_parent().get_node_or_null("Combatant")
+		if _drawn and c:
+			c.on_weapon_swap()
 	drawn_changed.emit(_drawn)
 
 
@@ -560,7 +569,7 @@ const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0
 const STOCK_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0.695, -0.719), Vector3(0, 0.719, 0.695))
 ## How a haft lies across a closed fist, in the hand's frame: out at the thumb
 ## and a little toward the fingertips, from the heel of the hand to the forefinger.
-const HAFT := Vector3(0.0, -0.2588, -0.9659)
+const HAFT := Vector3(0.0, -0.4695, -0.8829)
 ## Blades made to thrust lie more along the arm.
 const HAFT_POINT := Vector3(0.0, -0.6, -0.8)
 const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")

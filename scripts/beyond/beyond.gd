@@ -142,6 +142,7 @@ func _finish_loading() -> void:
 	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
 	await wonders.choose(self, clear + lying)
 	clear.append_array(wonders.clearings())
+	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
 	await scatter.build(gen, clear + lying)
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
@@ -176,6 +177,7 @@ func _finish_loading() -> void:
 	GateWardens.attach(self)  # sealed gates and the bands that keep them (gate_locks.gd)
 	BeyondAtmosphere.attach(self)  # region fog, sky tint, sun, drifting particles
 	await Pace.rest("beyond: atmosphere")
+	HiddenMounts.attach(self)  # great animals asleep, to beat and ride
 	BeyondPlaceKeeper.attach(self)  # hand-placed wonders of the north (beyond_places.gd)
 	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
 	await Pace.rest("beyond: ground cover")

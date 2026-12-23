@@ -97,7 +97,7 @@ const DEFS := {
 		"chapter": "Act I, Chapter 2",
 		"giver": "Ilse Vane, Cartographer",
 		"location": "The Beacon of Aster",
-		"summary": "Old Warden marks on Wick's lantern point to the Beacon, the great crystal at the heart of {beyond}. Whoever made the lantern made it there.",
+		"summary": "Old Warden marks on Wick's lantern point to the Beacon, the great crystal on the plains beyond {wall}. Whoever made the lantern made it there.",
 		"steps": [
 			["show_ilse", "Show the lantern to Ilse Vane at the Cartographer's tower"],
 			["reach_beacon", "Go to the Beacon of Aster"],
@@ -222,7 +222,7 @@ const DEFS := {
 		"summary": "Vesper waits on Highcrag Pass with the Frost spark. Under the Wardens' law of the Claim, two willing people may settle a right with steel, and the loser yields.",
 		"steps": [
 			["ask_hask", "Ask Warden Hask how a Claim is invoked"],
-			["reach_pass", "Climb to Highcrag Pass in the far north"],
+			["reach_pass", "Climb to Highcrag Pass, under the northern mountains"],
 			["win_claim", "Win the Claim against Vesper"],
 			["tell_odric", "Return to Odric"],
 		],
@@ -332,7 +332,10 @@ static func def(id: StringName) -> Dictionary:
 static func class_id() -> String:
 	var c := String(Journey.flags.get("story_class", ""))
 	if c == "":
-		c = PlayerChoice.class_id if PlayerChoice.class_id in StoryLines.CROWNS else "shadow"
+		# Lily grew up in town and works with plants: she comes of the gardeners, the Crown of Thorn.
+		c = "life" if PlayerChoice.class_id == "apothecary" else PlayerChoice.class_id
+		if not c in StoryLines.CROWNS:
+			c = "shadow"
 	return c
 
 
@@ -446,7 +449,7 @@ static func site_landmark(site: String) -> String:
 static func tokens() -> Dictionary:
 	var c := crown()
 	return {
-		"crown": c["crown"], "castle": c["castle"], "sigil": c["sigil"], "look": c["look"],
+		"crown": c["crown"], "castle": c["castle"], "sigil": c["sigil"],
 		"crown_line": c["line"],
 		"shaft": shaft_for(CAMP_SPAWN),
 	}

@@ -50,6 +50,8 @@ var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
+var seat_roll: float = 0.0
+var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
 
 ## Body proportions, in metres. The bodies themselves are sculpted
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
@@ -63,21 +65,21 @@ var seat_pitch: float = 0.0
 ## the sculpt's joints, so sleeves and arms simply move out with the pivots.
 const DIMS := {
 	"male": {
-		"hip_y": 1.0, "spine_y": 0.05, "chest_y": 0.19,
-		"size": 1.07, "head_tall": 0.345,
+		"hip_y": 1.03, "spine_y": 0.05, "chest_y": 0.176,
+		"size": 1.1, "head_tall": 0.268,
 		"girth": {
-			"hips": Vector3(1.04, 1, 1.08), "spine": Vector3(1.17, 1, 1.16), "chest": Vector3(1.15, 1, 1.1), "neck": Vector3(1.12, 1, 1.12),
-			"shoulder_l": Vector3(1.16, 1, 1.16), "shoulder_r": Vector3(1.16, 1, 1.16),
-			"elbow_l": Vector3(1.13, 1, 1.13), "elbow_r": Vector3(1.13, 1, 1.13),
-			"hand_l": Vector3(1.1, 1.08, 1.1), "hand_r": Vector3(1.1, 1.08, 1.1),
-			"thigh_l": Vector3(1.08, 1, 1.1), "thigh_r": Vector3(1.08, 1, 1.1),
-			"knee_l": Vector3(1.07, 1, 1.07), "knee_r": Vector3(1.07, 1, 1.07),
+			"hips": Vector3(0.95, 1, 0.98), "spine": Vector3(0.95, 0.926, 0.98), "chest": Vector3(1.07, 0.95, 1.0), "neck": Vector3(0.98, 1, 0.98),
+			"shoulder_l": Vector3(0.93, 1, 0.95), "shoulder_r": Vector3(0.93, 1, 0.95),
+			"elbow_l": Vector3(0.96, 1, 0.96), "elbow_r": Vector3(0.96, 1, 0.96),
+			"hand_l": Vector3(1.0, 1.0, 1.0), "hand_r": Vector3(1.0, 1.0, 1.0),
+			"thigh_l": Vector3(1.0, 1.033, 1.02), "thigh_r": Vector3(1.0, 1.033, 1.02),
+			"knee_l": Vector3(1.0, 1.034, 1.0), "knee_r": Vector3(1.0, 1.034, 1.0),
 		},
-		"shoulder": Vector3(0.196, 0.175, 0.0), "neck_y": 0.235,
-		"neck": [0.075, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
+		"shoulder": Vector3(0.171, 0.156, 0.0), "neck_y": 0.223,
+		"neck": [0.08, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
 		"upper_arm": [0.285, 0.046, 0.036], "forearm": [0.255, 0.038, 0.025],
 		"hand": Vector3(0.036, 0.07, 0.03),
-		"leg_x": 0.086, "thigh": [0.45, 0.075, 0.045], "shin": [0.44, 0.048, 0.03],
+		"leg_x": 0.08, "thigh": [0.465, 0.075, 0.045], "shin": [0.455, 0.048, 0.03],
 		"foot": Vector3(0.037, 0.035, 0.105),
 	},
 	"female": {
@@ -140,9 +142,14 @@ var _was_on_floor := true
 var _t := 0.0
 
 
+var in_steps := false        # set before adding: nothing is built until build_in_steps()
+var _pieces: Array[Callable] = []   # what is left to build, in order
+
+
 func _ready() -> void:
 	_t = randf() * 10.0
-	rebuild()
+	if not in_steps:
+		rebuild()
 
 
 func _queue_rebuild() -> void:
@@ -155,7 +162,46 @@ func _queue_rebuild() -> void:
 ## Tears down and rebuilds the whole look from class_id and sex.
 func rebuild() -> void:
 	Pace.mark("")
+	_plan()
+	while not _pieces.is_empty():
+		(_pieces.pop_front() as Callable).call()
+
+
+## The same, one piece a frame, for somebody who appears while the game is being
+## played: all at once stops the picture. Keep them out of sight and their
+## processing off until `rebuilt` (RivalSpawner does).
+func build_in_steps() -> void:
+	_plan()
+	while is_inside_tree() and not _pieces.is_empty():
+		var t := Time.get_ticks_usec()
+		(_pieces.pop_front() as Callable).call()
+		longest_step = maxf(longest_step, (Time.get_ticks_usec() - t) / 1000.0)
+		await get_tree().process_frame
+
+
+var longest_step := 0.0      # ms, of the last build_in_steps (tests/rival_cost.gd)
+
+
+func _plan() -> void:
 	_dirty = false
+	_pieces.clear()
+	_pieces.append(_clear_away)
+	_pieces.append(_build_body)
+	for slot: String in GARB_SLOTS:
+		_pieces.append(_build_garb.bind(slot))
+	_pieces.append(func() -> void:
+		_cloak = CloakBuilder.build(self, class_id, sex)
+		_cloak.visible = show_cloak
+		tall = 1.0)
+	_pieces.append(_plan_model)
+	_pieces.append(func() -> void:
+		_built = true
+		Pace.mark("person: body")
+		rebuilt.emit()
+		Pace.mark("person: rebuilt"))
+
+
+func _clear_away() -> void:
 	for c in get_children():
 		if c.has_meta("look_part"):
 			remove_child(c)
@@ -171,25 +217,29 @@ func rebuild() -> void:
 	if class_id == "apothecary" and not is_lily:
 		class_id = ClassCatalog.NPC_IDS[absi(String(get_parent().name if get_parent() else name).hash()) % ClassCatalog.NPC_IDS.size()]   # Lily's look is hers alone
 	_d = DIMS.get(sex, DIMS["male"])
-	_build_body()
-	_build_garb()
-	_cloak = CloakBuilder.build(self, class_id, sex)
-	_cloak.visible = show_cloak
-	# a ready-made model rides on the pivots: the class's own (Lily, who wears
-	# her own outfit) or the shared base body for this sex, under class clothes
+
+
+## A ready-made model rides on the pivots: the class's own (Lily, who wears her
+## own outfit) or the shared base body for this sex, under class clothes.
+func _plan_model() -> void:
+	var models: GDScript = load("res://scripts/characters/vrm_body.gd")
 	var vrm: String = ClassCatalog.get_info(class_id).get("vrm", "")
 	var own := vrm != ""
 	if not own:
 		vrm = base_body()
-	tall = 1.0
-	if vrm != "" and FileAccess.file_exists(vrm):
-		var vb = preload("res://scripts/characters/vrm_body.gd").wear(self, vrm, own)
-		if vb and not own:
-			vb.vary(variant if variant >= 0 else absi(String(get_parent().name if get_parent() else name).hash()), class_id)
-	_built = true
-	Pace.mark("person: body")
-	rebuilt.emit()
-	Pace.mark("person: rebuilt")
+	if vrm == "" or not FileAccess.file_exists(vrm):
+		return
+	var made := [null]
+	var next: Array[Callable] = [
+		func() -> void: made[0] = models.copy(self, vrm, own),
+		func() -> void:
+			if made[0]:
+				made[0].put_on(),
+		func() -> void:
+			if made[0] and not own:
+				var more: Array[Callable] = made[0].vary(variant if variant >= 0 else absi(String(get_parent().name if get_parent() else name).hash()), class_id)
+				_pieces = more + _pieces]
+	_pieces = next + _pieces
 
 
 ## The base body this person wears. "body" in features picks one by number
@@ -361,32 +411,32 @@ func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
 			_hanging.erase(g)
 		old.queue_free()
 	_garb.clear()
-	_build_garb()
+	for slot: String in GARB_SLOTS:
+		_build_garb(slot)
+	if has_node("VrmBody"):
+		get_node("VrmBody").gloved()
 
 
 ## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
-func _build_garb() -> void:
-	for slot: String in GARB_SLOTS:
-		var path := PEOPLE + "garb_%s_%s_%s.res" % [class_id, slot, sex]
-		if garb != "":
-			path = PEOPLE + "%s_%s_%s.res" % [garb, slot, sex]
-			if slot in ["legs", "feet"]:      # everybody's trousers and work boots
-				path = PEOPLE + "folk_%s_%s.res" % [slot, sex]
-		if not ResourceLoader.exists(path) or (slot == "head" and has_node("VrmBody")):
-			continue      # a ready-made body has its own hair
-		var holder := slot_holder(slot)
-		holder.name = "Garb_" + slot
-		var mi := wear(load(path), holder)
-		mi.name = "Garb"
-		mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
-		if garb != "":
-			mi.set_instance_shader_parameter(&"dye", garb_dye)
-		if slot in ["chest", "head"]:
-			add_hanging(mi)
-		_garb[slot] = holder
-		holder.visible = not _covered.has(slot)
-	if has_node("VrmBody"):
-		get_node("VrmBody").gloved()
+func _build_garb(slot: String) -> void:
+	var path := PEOPLE + "garb_%s_%s_%s.res" % [class_id, slot, sex]
+	if garb != "":
+		path = PEOPLE + "%s_%s_%s.res" % [garb, slot, sex]
+		if slot in ["legs", "feet"]:      # everybody's trousers and work boots
+			path = PEOPLE + "folk_%s_%s.res" % [slot, sex]
+	if not ResourceLoader.exists(path) or (slot == "head" and has_node("VrmBody")):
+		return      # a ready-made body has its own hair
+	var holder := slot_holder(slot)
+	holder.name = "Garb_" + slot
+	var mi := wear(load(path), holder)
+	mi.name = "Garb"
+	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
+	if garb != "":
+		mi.set_instance_shader_parameter(&"dye", garb_dye)
+	if slot in ["chest", "head"]:
+		add_hanging(mi)
+	_garb[slot] = holder
+	holder.visible = not _covered.has(slot)
 
 
 ## What is worn on the hands right now (its metas "glove" and "plates" colour the
@@ -516,11 +566,13 @@ func _follow_smoothly() -> void:
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
 	position.y += seat_height
-	if seat_pitch != 0.0:
+	if seat_shift != Vector3.ZERO:
+		position += transform.basis.orthonormalized() * seat_shift
+	if seat_pitch != 0.0 or seat_roll != 0.0:
 		# Lean about the hips, so the rider stays on the saddle.
 		var piv := Vector3(0, float(_d.get("hip_y", 0.95)), 0)
 		var B := transform.basis
-		var R := Basis(Vector3.RIGHT, seat_pitch)
+		var R := Basis.from_euler(Vector3(seat_pitch, 0.0, seat_roll))
 		transform = Transform3D(B * R, transform.origin + B * piv - B * R * piv)
 
 

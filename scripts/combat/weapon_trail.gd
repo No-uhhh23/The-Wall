@@ -1,7 +1,7 @@
 class_name WeaponTrail
 extends MeshInstance3D
 ## A ribbon that follows the real blade during a swing: each frame it samples
-## two points on the weapon (near the hand and the tip) in world space and
+## two points on the weapon (the outer third) in world space and
 ## draws a fading strip through the last few samples. The strip moves along with
 ## the swinger: left behind in the world, a lunge bent the arc into a hook.
 ##
@@ -10,7 +10,7 @@ extends MeshInstance3D
 ##   t.stop()                                    # after the hold; it fades out
 
 const MAX_SAMPLES := 32
-const LIFE := 0.16          # seconds a sample stays visible (a heavy blow: longer)
+const LIFE := 0.09          # seconds a sample stays visible (a heavy blow: longer)
 const SUBDIV := 7           # points between samples
 
 var base_node: Node3D
@@ -28,7 +28,8 @@ var _stood := Vector3.ZERO     # where they stood at the last sample
 
 
 ## The trail for a weapon model (built by WeaponBuilder or a placeholder):
-## needs a "Tip" child; the base sits 25% of the way from grip to tip.
+## needs a "Tip" child; the base sits two thirds of the way from grip to
+## tip: a wider band hid the fighter at the moment of the hit.
 static func ensure(model: Node3D) -> WeaponTrail:
 	if model == null:
 		return null
@@ -41,7 +42,7 @@ static func ensure(model: Node3D) -> WeaponTrail:
 	var base := Node3D.new()
 	base.name = "TrailBase"
 	model.add_child(base)
-	base.position = tip.position * (0.3 if tip.position.length() > 0.6 else 0.15)
+	base.position = tip.position * (0.66 if tip.position.length() > 0.6 else 0.45)
 	var t := WeaponTrail.new()
 	t.name = "WeaponTrail"
 	t.base_node = base
@@ -100,8 +101,8 @@ func _before_draw() -> void:
 
 func start(col: Color, heavy := false) -> void:
 	color = col
-	width_scale = 1.25 if heavy else 1.0
-	life = LIFE * (1.7 if heavy else 1.2)
+	width_scale = 1.2 if heavy else 1.0
+	life = LIFE * (1.5 if heavy else 1.0)
 	_active = true
 	_samples.clear()
 	var n := get_parent()
@@ -198,7 +199,7 @@ func _rebuild() -> void:
 static func _round_off(p: PackedVector3Array) -> PackedVector3Array:
 	var out := p.duplicate()
 	for i in p.size():
-		var r := mini(mini(i, p.size() - 1 - i), SUBDIV + 2)
+		var r := mini(mini(i, p.size() - 1 - i), SUBDIV * 2)
 		var sum := Vector3.ZERO
 		for k in range(i - r, i + r + 1):
 			sum += p[k]
