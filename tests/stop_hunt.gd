@@ -4,9 +4,8 @@ extends SceneTree
 ## Must run with a renderer; headless hides what the graphics card causes.
 ##   godot --path . --audio-driver Dummy --script res://tests/stop_hunt.gd -- [--ms=100] [--only=town,beyond,fight,again,death] [--speed=20] [--leg=25]
 ## Compare drivers on Windows with --rendering-driver d3d12 / vulkan before "--".
-## --bake writes what it met to scripts/essentials/first_sight.json (see first_sight.gd).
 ## Lines: STOP <ms> <act> <where> | what it built | pipelines made | memory.  SUM <act> once per act.
-## NEW <act>: kinds of drawing (shader + mesh layout) first met there and not in first_sight.json. Each makes the graphics card
+## NEW <act>: kinds of drawing (shader + mesh layout) first met there. Each makes the graphics card
 ## prepare something new, so what is NEW in the middle of a ride can stop the game. Works headless too.
 ## Pipelines: "draw" ones are made while the frame waits, the others ahead of time or aside.
 
@@ -25,10 +24,8 @@ var _act_made: Array = [0, 0, 0, 0, 0]
 var _came: Array = []
 var _loading: Node
 var _look_at: Array = []      # drawn nodes that just came in, looked at a frame later (materials are set by then)
-var _in_play := {}           # the kinds of _seen that no loading screen hides
-var _seen := {}               # kinds of drawing met so far
-var _ready_made := {}         # those FirstSight prepares on the title
-var _new := {}                # this act's: kind -> node
+var _seen := {}               # kind of drawing -> act it was first met in
+var _new := {}                # this act's: kind -> [node, how many frames after the act began]
 
 
 func _opt(name: String, def: String) -> String:
@@ -89,14 +86,56 @@ func _tick() -> void:
 
 
 func _kinds(n: GeometryInstance3D) -> void:
-	for k: Dictionary in FirstSight.of(n):
-		var kind := JSON.stringify(k, "", true)
-		if not _seen.has(kind):
-			_seen[kind] = k
-			if not act.begins_with("load"):
-				_in_play[kind] = true
-			if not _ready_made.has(kind):
+	var mesh: Mesh
+	var own: Callable = func(_i: int) -> Material: return null
+	var how := ""
+	if n is MeshInstance3D:
+		mesh = n.mesh
+		own = func(i: int) -> Material: return n.get_surface_override_material(i)
+	elif n is MultiMeshInstance3D:
+		if n.multimesh:
+			mesh = n.multimesh.mesh
+			how = "multi%d%d " % [int(n.multimesh.use_colors), int(n.multimesh.use_custom_data)]
+	elif n is GPUParticles3D:
+		mesh = n.draw_pass_1
+		how = "particles "
+	elif n is CPUParticles3D:
+		mesh = n.mesh
+		how = "particles "
+	if mesh == null:
+		return
+	if n.visibility_range_fade_mode != GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED or n.transparency > 0.0:
+		how += "fades "
+	for i in mesh.get_surface_count():
+		var m: Material = n.material_override if n.material_override else own.call(i)
+		if m == null:
+			m = mesh.surface_get_material(i)
+		var form := "plain"
+		if mesh is ArrayMesh:
+			form = "%x" % (mesh.surface_get_format(i) & 0x3FFFFFFF)
+			if mesh.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+				form += "p%d" % mesh.surface_get_primitive_type(i)
+		for mat: Material in [m, n.material_overlay, m.next_pass if m else null]:
+			if mat == null:
+				continue
+			var kind := "%s%s %s" % [how, form, _shader_of(mat)]
+			if not _seen.has(kind):
+				_seen[kind] = act
 				_new[kind] = "%s/%s" % [n.get_parent().name, n.name]
+
+
+func _shader_of(m: Material) -> String:
+	if m is ShaderMaterial:
+		return "none" if m.shader == null else m.shader.resource_path.get_file() if m.shader.resource_path else "made in code #%d" % m.shader.code.hash()
+	if m is BaseMaterial3D:   # Godot writes one shader per set of switches
+		var bits := []
+		for p in m.get_property_list():
+			if p.usage & PROPERTY_USAGE_STORAGE and (p.type == TYPE_BOOL or (p.type == TYPE_INT and p.hint == PROPERTY_HINT_ENUM)):
+				bits.append(int(m.get(p.name)))
+			elif p.type == TYPE_OBJECT and String(p.name).ends_with("_texture"):
+				bits.append(1 if m.get(p.name) else 0)
+		return "standard #%x" % str(bits).hash()
+	return m.get_class()
 
 
 func _begin(name: String) -> void:
@@ -189,6 +228,8 @@ func _ride(points: Array, y_at: Callable, speed: float, most := 1e9) -> void:
 			if h:   # nothing on the way may end the ride
 				h.max_health = 1.0e9
 				h.health = 1.0e9
+	if is_instance_valid(p):
+		p.set_physics_process(true)
 
 
 func _run() -> void:
@@ -199,8 +240,6 @@ func _run() -> void:
 	GameSettings.load_and_apply()
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	Pace.record = true
-	for k: Dictionary in FirstSight.kinds():
-		_ready_made[_as_kind(k)] = true
 	node_added.connect(func(n: Node) -> void:
 		_came.append(String(n.name))
 		if n is GeometryInstance3D:
@@ -344,36 +383,7 @@ func _menus() -> void:
 			await _secs(0.2)
 
 
-## JSON turns whole numbers into floats: back again, so the texts compare equal.
-func _as_kind(k: Dictionary) -> String:
-	k.form = int(k.form)
-	k.prim = int(k.prim)
-	for p: String in k.get("standard", {}):
-		if k.standard[p] is float:
-			k.standard[p] = int(k.standard[p])
-	return JSON.stringify(k, "", true)
-
-
 func _end() -> void:
 	_sum()
-	if "--bake" in OS.get_cmdline_user_args():
-		# The kinds that come up in the middle of play go first: nothing hides their stop.
-		# What this run happened not to meet stays where it was.
-		var old := FirstSight.lists()
-		for part: String in old:
-			for k: Dictionary in old[part]:
-				var kind := _as_kind(k)
-				if not _seen.has(kind):
-					_seen[kind] = k
-					if part == "play":
-						_in_play[kind] = true
-		var play := _in_play.keys()
-		var load_ := _seen.keys().filter(func(k: String) -> bool: return not _in_play.has(k))
-		play.sort()
-		load_.sort()
-		var f := FileAccess.open(FirstSight.LIST, FileAccess.WRITE)
-		f.store_string("{\"play\": [\n" + ",\n".join(play) + "\n],\n\"load\": [\n" + ",\n".join(load_) + "\n]}\n")
-		f.close()
-		print("BAKED ", _seen.size(), " kinds, ", play.size(), " of them first met in play")
 	print("HUNT DONE")
 	OS.kill(OS.get_process_id())

@@ -20,9 +20,6 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   still until the job is done. Pass `Pace.crew()` instead (all but two behind the curtain, a third in play). `tests/crew_test.gd`: 1016 ms against 20.
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - OPEN: closing the game in the middle of a load still hangs now and then (1 of 6; before the change 1 of 3).
-- `scripts/essentials/first_sight.gd`: while the title or character select is up, one never-drawn speck of every kind of drawing (shader + mesh layout,
-  267 in `first_sight.json`, those first met in play in front) is laid far under the world, so its pipelines are ready before it is first seen. After
-  new shaders or new kinds of meshes run `stop_hunt.gd -- --bake --only=town,beyond,fight` (headless, ~8 min). Test: `tests/first_sight_test.gd`.
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 

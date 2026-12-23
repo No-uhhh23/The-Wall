@@ -46,7 +46,6 @@ func _ready() -> void:
 	var frames := FrameLog.new()   # real frame times and stalls into the game's log
 	frames.name = "FrameLog"
 	add_child(frames)
-	add_child(FirstSight.new())   # the graphics card gets ready for everything while the title is up
 	_build_filter()
 	EssentialsSettings.changed().connect(_on_setting)
 	for k in ["ui_scale", "colorblind"]:
