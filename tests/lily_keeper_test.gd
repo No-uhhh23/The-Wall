@@ -33,6 +33,8 @@ func _run() -> void:
 		main.player.global_position = home.arrival   # the arrival scene would move them
 		await process_frame
 		lily = main.get_node_or_null("Merchant_apothecary")
+		if lily and not lily.visible:      # still being built, out of sight
+			lily = null
 	ok(lily != null and lily.display_name == "Lily" and lily.class_id == "apothecary" and lily.sex == "female", "Lily keeps the shop")
 	if lily:
 		ok(absf(home.to_local(lily.global_position).x) < 4.5 and absf(home.to_local(lily.global_position).z) < 4.0, "behind her own counter")

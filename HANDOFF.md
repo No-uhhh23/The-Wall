@@ -53,6 +53,13 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   each: 7.5 s of stops in play against 12.7; one frame of 21 s on the first trip beyond did not come back in a second run. Under a renamed exe D3D12
   starts from nothing again (frames of 42 and 30 s), Vulkan doesn't. Video memory stays level over trips on both. The pictures match. To go back,
   set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
+- Godot 4.8 only gets new surfaces ready (pipelines) while something 3D is drawn, and does ALL of them again when a feature is drawn for the first
+  time (ambient occlusion, FSR 2, a reflection probe). The loading screen turns 3D off, so everything fell on the first town frame: 2 to 3 s on every
+  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 64 pixel 3D picture ten times a second during the load, so pieces get ready as
+  they go up. `tests/peek_test.gd` (needs real drawing; `-- --old` shows the stop): longest frame 11 s to 0.5 s in the cloud. Full game on the PC:
+  `tools/perf_pc/run_peek.sh`. A test that sets `disable_3d` while it builds a place sees the same stop at its first picture: not a fault of that view.
+- Shopkeepers are built out of sight, a piece a frame, when the player comes near (`OutpostMerchants._put_up`): at once they held the picture for 60 to
+  430 ms at 21 of 24 shops. `tests/merchant_cost.gd` walks up to all of them (headless, 2 min, limit 60 ms). Until `visible` they are not in "merchants".
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 

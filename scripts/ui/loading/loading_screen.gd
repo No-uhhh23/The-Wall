@@ -24,6 +24,7 @@ extends CanvasLayer
 signal finished
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Peek := preload("res://scripts/ui/loading/load_peek.gd")
 
 const VIGNETTE_DIR := "res://scripts/ui/loading/vignettes/"
 const VIGNETTES := [
@@ -114,6 +115,7 @@ var _prepared := ""        # the vignette picked ahead for the next trip; its pa
 var _prepared_tex: Texture2D
 var _preparing := false
 var _warm_vp: SubViewport  # the curtain drawn once off screen on the title, so its first real frame is not its first ever
+var _peek: SubViewport     # keeps Godot getting new surfaces ready while nothing 3D is on the screen
 const PAINT_WAIT := 1.5    # seconds the old scene keeps going while the painting is read, at the most
 
 
@@ -140,6 +142,10 @@ func _ready() -> void:
 	_start_warm()
 	_prepare_next()
 	_warm_curtain()
+	_peek = Peek.make()
+	if _peek:
+		add_child(_peek)
+		Peek.warm_up(self)
 	_warm_shaders()
 
 
@@ -315,6 +321,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# Nobody sees the world behind the curtain: not drawing it while it is built
 	# leaves the frame to the toy and to the builders.
 	tree.root.disable_3d = OS.get_environment("LOAD_DRAW") == ""
+	if _peek and tree.root.disable_3d:
+		_peek.start()
 
 	_phase("curtain up")
 	# 2. load on a thread, now that the toy is up and moving
@@ -373,8 +381,12 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_progress = 0.95
 	Pace.mark("curtain: whole")
 	_phase("built")
+	if _peek:
+		await _peek.last_look()
 	await Pace.shaders_compiled()   # the first 3D frame would wait for them, frozen
 	tree.root.disable_3d = false
+	if _peek:
+		_peek.stop()
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
 	# A frame is calm when it was quick and no builder put a piece up in it.
