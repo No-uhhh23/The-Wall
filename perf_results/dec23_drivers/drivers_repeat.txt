@@ -1,0 +1,14 @@
+main b28d81a7
+== vulkan beyond2_repeat (exit 0)
+SHOT player  12.4 ms  2307 draws  4.5M tris
+WHERE normal               frame 12.4 | process 46.9 physics 8.2 render-cpu 4.0 gpu 8.4 ms
+WHERE npcs stopped         frame 12.4 | process 22.5 physics 8.1 render-cpu 4.3 gpu 8.2 ms
+WHERE all scripts stopped  frame 8.5 | process 21.0 physics 4.5 render-cpu 2.9 gpu 8.3 ms
+== d3d12 town3_repeat (exit 0)
+SHOT town  16.9 ms  3241 draws  9.4M tris
+SHOT overlook  17.1 ms  3425 draws  7.3M tris
+== d3d12 beyond3_repeat (exit 0)
+SHOT player  12.0 ms  2323 draws  4.5M tris
+WHERE normal               frame 13.4 | process 48.9 physics 8.9 render-cpu 4.3 gpu 8.8 ms
+WHERE npcs stopped         frame 12.6 | process 18.8 physics 6.1 render-cpu 4.1 gpu 8.1 ms
+WHERE all scripts stopped  frame 8.4 | process 20.2 physics 3.4 render-cpu 3.2 gpu 8.1 ms

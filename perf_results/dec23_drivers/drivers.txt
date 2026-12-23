@@ -1,0 +1,53 @@
+main b28d81a7
+== d3d12 warm_town (exit 0)
+SHOT town  15.7 ms  3224 draws  9.5M tris
+== vulkan warm_town (exit 0)
+SHOT town  17.4 ms  3176 draws  9.3M tris
+== d3d12 town1 (exit 0)
+SHOT town  16.2 ms  3196 draws  9.4M tris
+SHOT overlook  17.0 ms  3433 draws  7.3M tris
+== d3d12 beyond1 (exit 0)
+SHOT player  27.2 ms  2316 draws  4.5M tris
+WHERE normal               frame 13.5 | process 362.2 physics 8.3 render-cpu 4.3 gpu 8.8 ms
+WHERE npcs stopped         frame 14.6 | process 120.1 physics 9.0 render-cpu 6.0 gpu 8.2 ms
+WHERE all scripts stopped  frame 8.8 | process 41.7 physics 4.7 render-cpu 3.4 gpu 8.5 ms
+== vulkan town1 (exit 0)
+SHOT town  16.2 ms  3294 draws  9.4M tris
+SHOT overlook  16.6 ms  3481 draws  7.3M tris
+== vulkan beyond1 (exit 0)
+SHOT player  17.1 ms  2325 draws  4.5M tris
+WHERE normal               frame 11.5 | process 82.3 physics 9.9 render-cpu 3.9 gpu 8.2 ms
+WHERE npcs stopped         frame 13.3 | process 42.6 physics 18.7 render-cpu 4.4 gpu 8.3 ms
+WHERE all scripts stopped  frame 8.8 | process 26.9 physics 15.4 render-cpu 3.1 gpu 8.5 ms
+== d3d12 town2 (exit 0)
+SHOT town  17.2 ms  3236 draws  9.4M tris
+SHOT overlook  17.5 ms  3530 draws  7.3M tris
+== d3d12 beyond2 (exit 0)
+SHOT player  11.9 ms  2331 draws  4.5M tris
+WHERE normal               frame 13.4 | process 49.6 physics 8.4 render-cpu 4.4 gpu 8.8 ms
+WHERE npcs stopped         frame 12.8 | process 17.6 physics 2.5 render-cpu 4.3 gpu 8.4 ms
+WHERE all scripts stopped  frame 9.0 | process 18.2 physics 2.9 render-cpu 3.4 gpu 8.6 ms
+== vulkan town2 (exit 0)
+SHOT town  16.5 ms  3304 draws  9.4M tris
+SHOT overlook  16.8 ms  3520 draws  7.3M tris
+== vulkan beyond2 (exit 0)
+SHOT player  14.3 ms  2309 draws  4.5M tris
+WHERE normal               frame 16.7 | process 39.9 physics 10.8 render-cpu 5.0 gpu 8.4 ms
+WHERE npcs stopped         frame 18.2 | process 28.3 physics 4.7 render-cpu 5.9 gpu 8.1 ms
+WHERE all scripts stopped  frame 9.0 | process 47.4 physics 4.8 render-cpu 4.1 gpu 8.1 ms
+== d3d12 town3 (exit 0)
+SHOT town  18.6 ms  3260 draws  9.4M tris
+SHOT overlook  19.1 ms  3457 draws  7.3M tris
+== d3d12 beyond3 (exit 0)
+SHOT player  12.0 ms  2303 draws  4.5M tris
+WHERE normal               frame 13.5 | process 50.4 physics 8.7 render-cpu 4.3 gpu 8.8 ms
+WHERE npcs stopped         frame 12.7 | process 23.9 physics 3.6 render-cpu 4.3 gpu 8.0 ms
+WHERE all scripts stopped  frame 8.4 | process 19.2 physics 6.4 render-cpu 3.2 gpu 8.0 ms
+== vulkan town3 (exit 0)
+SHOT town  16.7 ms  3205 draws  9.4M tris
+SHOT overlook  17.1 ms  3391 draws  7.3M tris
+== vulkan beyond3 (exit 0)
+SHOT player  12.5 ms  2319 draws  4.5M tris
+WHERE normal               frame 12.8 | process 48.7 physics 8.3 render-cpu 4.1 gpu 8.3 ms
+WHERE npcs stopped         frame 12.5 | process 19.6 physics 7.8 render-cpu 4.2 gpu 8.1 ms
+WHERE all scripts stopped  frame 8.7 | process 20.2 physics 4.1 render-cpu 3.6 gpu 8.3 ms
