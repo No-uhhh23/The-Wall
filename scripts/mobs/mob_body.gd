@@ -120,7 +120,7 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	add_child(sh)
 	sh.skeleton = NodePath("..")
 	rig._flash_mats = []
-	rig._eye_energy *= 0.55      # the pupils and the colour must still read
+	rig._eye_energy *= 0.42      # the pupils and the colour must still read
 	for i in mesh.get_surface_count():
 		mi.set_surface_override_material(i, _material(mesh.surface_get_name(i)))
 	_view = VisibleOnScreenNotifier3D.new()
@@ -156,14 +156,15 @@ func _material(part: String) -> Material:
 		"glow":
 			return rig.mat_glow
 		"crystal":
-			var g := ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "emission_color": c.get("detail", glow), "emission_energy": 0.32,
-				"specular_strength": 1.3, "specular_glossiness": 90.0, "rim_color": c.get("detail", glow), "rim_strength": 0.8, "rim_sun_bias": 0.2, "paint_strength": 0.05})
+			var g := ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "emission_color": c.get("detail", glow), "emission_energy": 0.13,
+				"specular_strength": 1.3, "specular_glossiness": 90.0, "rim_color": c.get("detail", glow), "rim_strength": 0.45, "rim_sun_bias": 0.5, "paint_strength": 0.22})
 			rig._flash_mats.append(g)
-			g.set_meta("rim", 0.8)
+			g.set_meta("rim", 0.45)
 			return g
 		"wing":
 			var w := ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.9, 0.9, 0.94),
-				"translucency": 0.7, "translucency_color": Color(1.0, 0.72, 0.5)})
+				"darkest": 0.07,      # dark cloth stays dark: the usual floor turned it pink and blue
+				"translucency": 0.12 if rig.plan == "biped" or rig.def.get("rags", false) else 0.7, "translucency_color": Color(1.0, 0.72, 0.5)})
 			rig._flash_mats.append(w)
 			w.set_meta("rim", 0.35)
 			return w
