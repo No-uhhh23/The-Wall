@@ -1,0 +1,191 @@
+class_name BeyondRim
+extends RefCounted
+## The land round the two squares of BeyondWorldGen: lakes, capes and the rim.
+##
+## The whole world stands on the tip of one huge mountain (Noah, Dec 23): a rough
+## circle that ends in cliffs, with cloud below. Its shape is drawn by
+## tools/rim/bake_rim.py and kept in beyond_rim.bin, 16 m a sample; here it gets
+## its fine relief. BeyondWorldGen blends it into its own edges and hands over
+## whatever lies outside them, so gen.height_at() and biome_at() work everywhere.
+## BeyondRimLand draws it. The file says how big its window is: a later, bigger
+## world only needs another bake.
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const FILE := "res://scripts/beyond/beyond_rim.bin"
+const SPACING := 8.0                 # metres between the samples of `heights`
+const CLOUDS := -330.0               # where the cloud below the rim lies
+const DEEPEST := -470.0
+
+var origin := Vector2.ZERO           # north-west corner of the window
+var size := Vector2i.ZERO            # samples of 16 m
+var step := 16.0
+var width := 0                       # samples of `heights`, west to east
+var rows := 0
+var heights := PackedFloat32Array()  # 8 m grid over the whole window
+var lips := PackedFloat32Array()     # rivers over the rim: x, z, direction x, z
+
+var _low := PackedByteArray()        # 16 m height (u16), rim distance (u16), share (u8), biome (u8)
+var _n := 0
+var _fine := PackedFloat32Array()    # the shape every 4 m, only while the world is made
+var _share := PackedFloat32Array()   # how much of it counts inside the squares, every 4 m there
+var _fine_w := 0
+var _lock := Mutex.new()
+
+
+func _init() -> void:
+	var f := FileAccess.open(FILE, FileAccess.READ)
+	if f == null:
+		push_error("Beyond: %s is missing, the world has no rim" % FILE)
+		return
+	origin = Vector2(f.get_32() - 0x100000000 * 1.0, f.get_32() - 0x100000000 * 1.0)   # both are negative
+	size = Vector2i(f.get_32(), f.get_32())
+	step = f.get_32()
+	var raw := f.get_32()
+	for i in f.get_32() * 4:
+		lips.append(f.get_float())
+	_low = f.get_buffer(f.get_length() - f.get_position()).decompress(raw, FileAccess.COMPRESSION_DEFLATE)
+	_n = size.x * size.y
+	width = int(size.x * step / SPACING) + 1
+	rows = int(size.y * step / SPACING) + 1
+
+
+func rect() -> Rect2:
+	return Rect2(origin, Vector2(size) * step)
+
+
+## Metres inside the rim: 0 at the edge of the cliffs, less than that beyond it.
+func inside_by(x: float, z: float) -> float:
+	var fx := clampf((x - origin.x - 6.0) / step, 0.0, size.x - 1.001)
+	var fz := clampf((z - origin.y - 6.0) / step, 0.0, size.y - 1.001)
+	var i := int(fz) * size.x + int(fx)
+	var o := _n * 2
+	var a := lerpf(_low.decode_u16(o + i * 2), _low.decode_u16(o + i * 2 + 2), fx - int(fx))
+	var b := lerpf(_low.decode_u16(o + (i + size.x) * 2), _low.decode_u16(o + (i + size.x) * 2 + 2), fx - int(fx))
+	return (lerpf(a, b, fz - int(fz)) - 32768.0) * 0.25
+
+
+func biome_at(x: float, z: float) -> int:
+	var xi := clampi(int((x - origin.x) / step), 0, size.x - 1)
+	var zi := clampi(int((z - origin.y) / step), 0, size.y - 1)
+	return _low[_n * 5 + zi * size.x + xi]
+
+
+func biomes() -> PackedByteArray:
+	return _low.slice(_n * 5)
+
+
+## Bilinear, like BeyondWorldGen.height_at.
+func height_at(x: float, z: float) -> float:
+	var fx := clampf((x - origin.x) / SPACING, 0.0, width - 1.001)
+	var fz := clampf((z - origin.y) / SPACING, 0.0, rows - 1.001)
+	var i := int(fz) * width + int(fx)
+	var tx := fx - int(fx)
+	return lerpf(lerpf(heights[i], heights[i + 1], tx), lerpf(heights[i + width], heights[i + width + 1], tx), fz - int(fz))
+
+
+# --- Making it ---------------------------------------------------------------
+
+## Enlarges the drawn shape to 4 m, on curves (native code). Before any shape_at().
+func unfold() -> void:
+	_fine_w = size.x * 4
+	_fine = _enlarged(0, Rect2i(Vector2i.ZERO, size), 1.0 / 24.0, -1500.0)
+	_share = _enlarged(4, Rect2i(Vector2i.ZERO, size), 1.0 / 255.0, 0.0)
+
+
+func fold() -> void:
+	_fine = PackedFloat32Array()
+	_share = PackedFloat32Array()
+
+
+func _enlarged(plane: int, part: Rect2i, times: float, plus: float) -> PackedFloat32Array:
+	var data := PackedFloat32Array()
+	data.resize(_n)
+	for i in _n:
+		data[i] = (_low.decode_u16(i * 2) if plane == 0 else _low[_n * plane + i]) * times + plus
+	var img := Image.create_from_data(size.x, size.y, false, Image.FORMAT_RF, data.to_byte_array())
+	img.resize(size.x * 4, size.y * 4, Image.INTERPOLATE_CUBIC)
+	return img.get_data().to_float32_array()
+
+
+func _index(x: float, z: float) -> int:
+	return clampi(roundi((z - origin.y) * 0.25), 0, size.y * 4 - 1) * _fine_w + clampi(roundi((x - origin.x) * 0.25), 0, _fine_w - 1)
+
+
+## How far this shape counts at a spot in the squares (0..1), on their own 4 m grid.
+func share_at(x: float, z: float) -> float:
+	var s := _share[_index(x, z)]
+	return 1.0 if s > 0.995 else maxf(s, 0.0)
+
+
+## The drawn shape with its fine relief, on the 4 m grid.
+func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
+	var h := _fine[_index(x, z)]
+	if h < -9.0 and h > -30.0:
+		return h                      # deep in a lake
+	var d := gen._n_detail.get_noise_2d(x, z)
+	var up := absf(h)
+	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
+	if up > 40.0:     # ribs down the high faces
+		h += (0.32 - absf(gen._n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.3) * 22.0 * smoothstep(40.0, 150.0, up)
+	return h
+
+
+## [ground colour, rock colour] there.
+static func colours(b: int, h: float, wobble: float) -> Array:
+	var snow := smoothstep(215.0, 262.0, h + wobble * 12.0)
+	if b == BeyondWorldGen.Biome.ASHEN:
+		snow = 0.0
+	elif b == BeyondWorldGen.Biome.FROSTPEAKS:
+		snow = maxf(snow, smoothstep(1.5, 7.0, h + wobble * 3.0))
+	var gc := (BeyondWorldGen.GROUND_COLORS[b] as Color).lerp(BeyondWorldGen.SNOW, snow)
+	var rc := (BeyondWorldGen.ROCK_COLORS[b] as Color).lerp(BeyondWorldGen.SNOW, snow * 0.35)
+	if b != BeyondWorldGen.Biome.SHORE:
+		gc = gc.lerp(BeyondWorldGen.SAND, smoothstep(3.0, 0.5, h) * (1.0 - snow) * 0.6)
+	return [gc, rc]
+
+
+## Fills `heights` once the squares are finished: their own ground inside them
+## and along their edges, so both meet to the millimetre.
+func build(gen: BeyondWorldGen, passes := true) -> void:
+	heights = _by_rows(_shape_row.bind(gen), PackedFloat32Array())
+	if passes:
+		heights = BeyondWorldGen.carved(heights, width, rows, origin, SPACING)
+	heights = _by_rows(_join_row.bind(gen), heights)
+
+
+func _by_rows(job: Callable, src: PackedFloat32Array) -> PackedFloat32Array:
+	var made: Array = []
+	made.resize(rows)
+	var run := func(zi: int) -> void:
+		var row: PackedFloat32Array = job.call(zi, src)
+		_lock.lock()
+		made[zi] = row
+		_lock.unlock()
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(run, rows, Pace.crew(), true, "beyond rim"))
+	var out := PackedFloat32Array()
+	for r: PackedFloat32Array in made:
+		out.append_array(r)
+	return out
+
+
+func _shape_row(zi: int, _src: PackedFloat32Array, gen: BeyondWorldGen) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(width)
+	var z := origin.y + zi * SPACING
+	var own := z >= -BeyondWorldGen.NORTH and z <= BeyondWorldGen.HALF
+	for xi in width:
+		var x := origin.x + xi * SPACING
+		if not own or absf(x) > BeyondWorldGen.HALF:
+			out[xi] = maxf(gen.against_wall(shape_at(gen, x, z), x, z), DEEPEST)
+	return out
+
+
+func _join_row(zi: int, src: PackedFloat32Array, gen: BeyondWorldGen) -> PackedFloat32Array:
+	var out := src.slice(zi * width, (zi + 1) * width)
+	var z := origin.y + zi * SPACING
+	if z >= -BeyondWorldGen.NORTH and z <= BeyondWorldGen.HALF:
+		var from := int((-BeyondWorldGen.HALF - origin.x) / SPACING)
+		var at := BeyondWorldGen.index_at(-BeyondWorldGen.HALF, z)
+		for k in (BeyondWorldGen.SIZE - 1) / 2 + 1:
+			out[from + k] = gen.heights[at + k * 2]
+	return out
