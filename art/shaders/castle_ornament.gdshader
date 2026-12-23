@@ -89,7 +89,7 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		float boss = 1.0 - smoothstep(0.20, 0.26 + w * 2.0, length(vec2((fract(p.x) - 0.5) * 2.0 * unit.x / unit.y, y)));
 		h = mix(1.0, max(strand * 0.85, boss), edge);
 		c = mix(col_b.rgb, col_a.rgb, h);
-		c = mix(c, col_c.rgb, boss * edge * 0.85);
+		c = mix(c, col_c.rgb, boss * edge * 0.30 * step(0.3, sn_hash(vec2(floor(p.x), 5.0))));      // gilding, where it has lasted
 	} else if (pattern == 1) {
 		vec2 q = uv / unit.x;
 		vec2 g = floor(q);
@@ -105,6 +105,10 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		float grout = min(min(abs(s), abs(cr)), min(0.5 - abs(f.x), 0.5 - abs(f.y)));
 		h = smoothstep(0.008, 0.035 + w, grout);
 		c = mix(col_b.rgb, c, h);
+		// no two fired alike, the glaze gone dull or lost altogether on some
+		c *= 0.80 + 0.36 * sn_hash(g + 71.0);
+		float lost = smoothstep(0.62, 0.70, sn_noise(uv * 1.7 + 4.0) * 0.6 + sn_hash(g + 13.0) * 0.4);
+		c = mix(c, mix(col_b.rgb, vec3(0.50, 0.44, 0.36), 0.6) * (0.8 + 0.4 * sn_noise(uv * 23.0)), lost);
 	} else if (pattern == 2) {
 		vec2 q = uv / unit;
 		vec3 v = cells(q);
@@ -132,6 +136,9 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		c *= 0.88 + 0.2 * smoothstep(0.0, 0.10, vein);
 		h = smoothstep(0.004, 0.012 + w, min(min(0.5 - abs(f.x), 0.5 - abs(f.y)), abs(s)));
 		c *= 0.7 + 0.3 * h;
+		// a floor walked on for five hundred years: the colour holds only in the lee of things
+		float trod = smoothstep(0.30, 0.62, sn_fbm(uv * 0.21 + 3.0) + 0.25 * (sn_noise(uv * 1.9) - 0.5));
+		c = mix(c, col_a.rgb * (0.74 + 0.3 * sn_noise(uv * 0.9 + g * 7.0)), 0.40 + 0.48 * trod);
 	} else if (pattern == 4) {
 		vec2 q = uv / unit;
 		float w = aa / unit.y;
@@ -150,8 +157,9 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		float m = abs(mod(u, 12.0) - 6.0) + abs(mod(rr * 0.5, 12.0) - 6.0);
 		float dm = abs(m - 6.0);
 		c = mix(col_a.rgb, col_b.rgb, id * 0.55);
-		c = mix(c, col_c.rgb, (1.0 - step(0.8, dm)) * 0.9);
-		c = mix(c, col_d.rgb, 1.0 - step(1.3, m));
+		c = mix(c, col_c.rgb, (1.0 - step(0.8, dm)) * 0.28);
+		c = mix(c, col_d.rgb, (1.0 - step(1.3, m)) * 0.35);
+		c = mix(c, vec3(0.34, 0.35, 0.24), smoothstep(0.52, 0.72, sn_fbm(uv * 0.35 + 8.0)) * 0.45);      // lichen
 		h = clamp(0.45 + 0.55 * smoothstep(0.0, 0.16 + w, round_) , 0.0, 1.0) * (0.75 + 0.25 * smoothstep(0.0, 1.2, f.y));
 		c *= 0.55 + 0.5 * smoothstep(-0.02, 0.14 + w, round_);
 	} else if (pattern == 5) {
@@ -173,6 +181,7 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		float z = abs(fract(q.x + abs(fract(q.y) - 0.5) * 1.0) - 0.5) * 2.0;
 		h = smoothstep(0.15, 0.45, z);
 		c = mix(col_b.rgb, col_a.rgb, h);
+		c = mix(c, vec3(0.34, 0.45, 0.39), smoothstep(0.42, 0.62, sn_fbm(uv * 1.9 + 2.0)) * 0.75);      // gone green
 	} else {
 		vec2 q = uv / unit;
 		float w = aa / unit.x;
@@ -184,7 +193,7 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		float bead = 1.0 - smoothstep(0.06, 0.08 + w, length(vec2(fract(q.x) - 0.5, (f.y - 0.55) * unit.y / unit.x)) );
 		h = 1.0 - in_ * 0.45 - inner * 0.5 + bead * inner * 0.7;
 		c = mix(col_b.rgb, col_a.rgb, clamp(h, 0.0, 1.0));
-		c = mix(c, col_c.rgb, bead * inner * 0.8);
+		c = mix(c, col_c.rgb, bead * inner * 0.2);
 	}
 	return vec4(c, h);
 }
@@ -193,8 +202,8 @@ vec3 average() {
 	if (pattern == 0) return mix(col_b.rgb, col_a.rgb, 0.62);
 	if (pattern == 1) return col_a.rgb * 0.62 + col_c.rgb * 0.16 + col_d.rgb * 0.18 + 0.03;
 	if (pattern == 2) return (col_a.rgb + col_c.rgb + col_d.rgb) * 0.27;
-	if (pattern == 3) return col_a.rgb * 0.6 + col_b.rgb * 0.15 + col_d.rgb * 0.17 + col_c.rgb * 0.06;
-	if (pattern == 4) return (col_a.rgb * 0.62 + col_b.rgb * 0.23 + col_c.rgb * 0.13) * 0.9;
+	if (pattern == 3) return (col_a.rgb * 0.88 + col_d.rgb * 0.07 + col_c.rgb * 0.03) * 0.88;
+	if (pattern == 4) return (col_a.rgb * 0.70 + col_b.rgb * 0.26 + col_c.rgb * 0.04) * 0.9;
 	if (pattern == 5) return mix(col_a.rgb, col_b.rgb, 0.07) * 0.97;
 	if (pattern == 6) return mix(col_b.rgb, col_a.rgb, 0.7);
 	return mix(col_b.rgb, col_a.rgb, 0.6);

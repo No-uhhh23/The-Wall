@@ -70,6 +70,8 @@ func pop() -> void:
 ## The hours of the window being built (town_hours.gd), kept in the vertex
 ## colours of "pane". White = lit all night.
 var glass := Color.WHITE
+var _dyed := ""          # the cloth drawn last, and its dye
+var _dye := Color.WHITE
 
 
 func _surf(mat: String) -> Dictionary:
@@ -117,17 +119,19 @@ func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], norma
 	var order := [0, 1, 2]
 	if (B - A).cross(C - A).dot(fn) > 0.0:
 		order = [0, 2, 1]
-	if fine > 1.0 and (mat.begins_with("cloth_") or mat == "sackcloth"):
+	if mat.begins_with("cloth_") or fine > 1.0 and mat == "sackcloth":
 		if not _surf("canvas").has("c"):
 			_surf("canvas").c = PackedColorArray()
-		var base := floorf(minf(tuv[0].y, minf(tuv[1].y, tuv[2].y)))    # UV.y carries the weave
-		tuv = tuv.map(func(q: Vector2) -> Vector2: return Vector2(q.x, q.y - base))
-		var dye := Color(0.33, 0.25, 0.155)
-		if TownMats.CLOTHS.has(mat):
-			dye = TownMats.old_dye(TownMats.CLOTHS[mat][0]).srgb_to_linear()
-		dye.a = 1.0
+		# (UV.y also carries the weave: 64 m for each)
+		var low := minf(tuv[0].y, minf(tuv[1].y, tuv[2].y))
+		var base := floorf(low) if low < 0.0 or low > 8.0 and low < 64.0 else 0.0
+		if base != 0.0:
+			tuv = tuv.map(func(q: Vector2) -> Vector2: return Vector2(q.x, q.y - base))
+		if mat != _dyed:
+			_dyed = mat
+			_dye = TownMats.dye(mat)
 		for k in 3:
-			_surf("canvas").c.append(dye)
+			_surf("canvas").c.append(_dye)
 		mat = "canvas"
 	var s := _surf(mat)
 	for k in order:
@@ -196,6 +200,20 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 		_shapes.append([s, xf * Transform3D(b, c), mat])
 
 
+## As many sides as something this thin can show: nobody counts the corners of
+## a coin or a curtain ring, and a room holds hundreds of them.
+static func sides_for(r: float, sides: int) -> int:
+	if r < 0.006:
+		return mini(sides, 4)
+	if r < 0.013:
+		return mini(sides, 5)
+	if r < 0.03:
+		return mini(sides, 8)
+	if r < 0.06:
+		return mini(sides, 11)
+	return sides
+
+
 ## Surface of revolution around local Y, starting at base.
 ## profile: Array of Vector2(radius, height). bend: sideways offset applied
 ## at the top, growing with (height fraction)^2 (droopy hats, crooked chimneys).
@@ -205,6 +223,10 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 		sides = ceili(sides * fine)
 		if rounded and profile.size() > 3:
 			profile = _round_off(profile)
+	var widest := 0.0
+	for q: Vector2 in profile:
+		widest = maxf(widest, q.x)
+	sides = sides_for(widest, sides)
 	var top_h: float = (profile[profile.size() - 1] as Vector2).y
 	var bottom_h: float = (profile[0] as Vector2).y
 	var span := maxf(top_h - bottom_h, 0.001)
@@ -298,6 +320,8 @@ func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 
 	var prof := []
 	if fine > 1.0:
 		rings = ceili(rings * fine)
+	if maxf(radii.x, radii.y) < 0.03:
+		rings = mini(rings, 4)
 	for k in rings + 1:
 		var a := -PI / 2 + PI * float(k) / rings
 		prof.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
@@ -415,6 +439,7 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 	var grain := TownMats.is_grain(mat) or mat.begins_with("boards")
 	if fine > 1.0:
 		sides = ceili(sides * fine)
+	sides = sides_for((radii.max() as float), sides)
 	var n := points.size()
 	var prev_ring: Array = []
 	var prev_v := 0.0
@@ -541,37 +566,6 @@ func _add_surface(am: ArrayMesh, key: String, s: Dictionary, colors := PackedCol
 	am.surface_set_name(am.get_surface_count() - 1, key)
 
 
-static var _speckle: FastNoiseLite
-
-## Colour that wanders over a thing: worn paler where it is rubbed, darker below;
-## bread and pies brown on top and stay pale at the foot.
-## Call it after drawing plain-coloured goods (TownMats.GOODS), so they don't
-## come out one flat colour.
-func mottle_goods() -> void:
-	for key: String in _surfaces:
-		if key in TownMats.GOODS:
-			_mottle(_surfaces[key], (TownMats.SURFACES[key][1] as Color).srgb_to_linear(), key)
-
-
-static func _mottle(s: Dictionary, flat: Color, key: String) -> void:
-	if _speckle == null:
-		_speckle = FastNoiseLite.new()
-		_speckle.frequency = 9.0
-		_speckle.fractal_octaves = 3
-	var baked := key in ["bread", "crust"]
-	if not s.has("c"):
-		s.c = PackedColorArray()
-	for i in range(s.c.size(), s.v.size()):
-		var n: float = _speckle.get_noise_3dv(s.v[i])
-		var up: float = (s.n[i] as Vector3).y
-		var k := 1.0 + n * 0.55 + up * 0.14
-		var q := flat * k
-		if baked:
-			q = q.lerp(Color(0.24, 0.085, 0.02), clampf(up * 0.55 + n * 0.7, 0.0, 0.75))
-		q.a = 1.0
-		s.c.append(q)
-
-
 func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 	var all := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
 	var colors := PackedColorArray()
@@ -582,12 +576,7 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 				all[part].append_array(s[part])
 			var c := PackedColorArray()
 			c.resize(s.v.size())
-			var flat := (TownMats.SURFACES[key][1] as Color).srgb_to_linear()
-			c.fill(flat)
-			if s.has("c"):       # mottle_goods() has been over it
-				var done: PackedColorArray = s.c
-				done.append_array(c.slice(done.size()))
-				c = done
+			c.fill(TownMats.ware_color(key))
 			colors.append_array(c)
 	if not colors.is_empty():
 		_add_surface(am, name, all, colors)
@@ -617,7 +606,7 @@ func commit_stones(parent: Node, node_name: String, see_to: float) -> void:
 
 
 ## Shaders whose surfaces can share one shadow: opaque, one-sided, standing still.
-const SOLID := ["town_surface", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass",
+const SOLID := ["town_surface", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
 	"great_bark", "heart_bark", "rock_prop_pbr", "cave_rock"]
 
 static func _is_solid(m: Material) -> bool:
@@ -633,8 +622,8 @@ static func cast_as_one(mi: MeshInstance3D, surfaces: Dictionary) -> void:
 	var own: Array[int] = []            # those that must cast as they are (cloth, leaves)
 	for i in from.get_surface_count():
 		var key := from.surface_get_name(i)
-		if key == "goods" or key == "goods_glass":
-			for k: String in (TownMats.GOODS if key == "goods" else TownMats.GOODS_GLASS):
+		if key == "goods":
+			for k: String in TownMats.GOODS:
 				if surfaces.has(k):
 					all.append_array(surfaces[k].v)
 			joined += 1
@@ -733,8 +722,7 @@ func commit_paced(parent: Node, node_name: String, cast_shadows: bool = true, go
 		# materials are looked up here: TownMats fills its table as it goes
 		for key: String in _surfaces:
 			_mats_ready[key] = TownMats.get_mat(key)
-		for key: String in ["goods", "goods_glass"]:
-			_mats_ready[key] = TownMats.get_mat(key)
+		_mats_ready["goods"] = TownMats.get_mat("goods")
 		var out: Array = [[]]
 		await Pace.on_worker(func() -> void: out[0] = _meshes(goods_range), "town mesh: surfaces")
 		made = out[0]
@@ -755,10 +743,9 @@ func _meshes(goods_range: float) -> Array:
 	var am := ArrayMesh.new()
 	var small := ArrayMesh.new() if goods_range > 0.0 else am
 	for key: String in _surfaces:
-		if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
+		if not (key in TownMats.GOODS):
 			_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
 	_add_merged(small, "goods", TownMats.GOODS)
-	_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
 	return [am, small]
 
 

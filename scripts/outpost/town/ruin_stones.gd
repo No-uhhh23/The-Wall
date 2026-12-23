@@ -250,7 +250,7 @@ static func leg(tm: TownMesh, at: Vector3, h: float, girth: float, seed_value: i
 
 ## A calm, closed-eyed face, size = half its height. Faces +Z. chipped: how much
 ## has broken away (cheek and brow on one side).
-static func face(tm: TownMesh, size: float, chipped: float, seed_value: int) -> void:
+static func face(tm: TownMesh, size: float, chipped: float, seed_value: int, detail := 1.0) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = seed_value
 	noise.frequency = 1.1
@@ -290,7 +290,7 @@ static func face(tm: TownMesh, size: float, chipped: float, seed_value: int) -> 
 		var lost := smoothstep(0.1, 0.16, u * 0.55 + v * 0.3 - 0.32 + noise.get_noise_2d(v * 2.0, 3.0) * 0.35) * smoothstep(1.9, 1.5, u)
 		var n := noise.get_noise_3d(p.x * 4.0, p.y * 4.0, p.z * 4.0)
 		return p * (1.0 - chipped * lost * (0.075 + 0.05 * n) + n * 0.012) * size
-	J.sheet(tm, 88, 64, SKIN, Vector3.BACK, Vector2(4.6, 3.2) * size * 0.7, func(u: float, v: float) -> Vector3:
+	J.sheet(tm, int(88 * detail), int(64 * detail), SKIN, Vector3.BACK, Vector2(4.6, 3.2) * size * 0.7, func(u: float, v: float) -> Vector3:
 		# more of the grid where the features are
 		var a := (u * 2.0 - 1.0)
 		return shape.call(PI * (0.45 * a + 0.55 * a * a * a), lerpf(-PI * 0.5, PI * 0.5, v) if v == 0.0 or v == 1.0 else lerpf(-1.45, 1.5, v)))

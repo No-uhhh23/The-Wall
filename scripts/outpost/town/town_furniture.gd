@@ -11,6 +11,8 @@ extends RefCounted
 
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
+const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
+const RoomArt := preload("res://scripts/outpost/town/room_art.gd")
 ## Stands a slab (Joinery.slab) up on its edge: outline x runs along +Z, y up.
 const ON_EDGE := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))
 
@@ -38,6 +40,9 @@ static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = 
 		tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
 	else:
 		J.stamp(tm, "table/%.2f/%.2f/%d" % [size.x, size.y, n % 3], Transform3D(Basis(Vector3.UP, PI * (n % 2)), Vector3.ZERO), n, _draw_table.bind(size, n % 3))
+		if n % 5 < 2 and size.y >= 0.7:
+			var stuff: String = RoomArt.STUFFS[n % RoomArt.STUFFS.size()]
+			J.stamp(tm, "runner/%.2f/%s" % [size.x, stuff], Transform3D(Basis(), Vector3(0, 0, 0.03 * sin(n))), n, Pieces.runner.bind(size.x * 0.5, 0.8, 0.34, stuff, [1, 4, 5][n % 3]))
 		var s := BoxShape3D.new()
 		s.size = Vector3(size.x, 0.8, size.y)
 		tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
@@ -206,7 +211,7 @@ static func _draw_chair(t: TownMesh, style: int) -> void:
 static func bed(tm: TownMesh, pos: Vector3, yaw: float, blanket: String = "rug_red", wide: bool = false) -> void:
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
-	J.stamp(tm, "bed/%s/%s/%d" % [blanket, wide, n % 3], Transform3D.IDENTITY, n, _draw_bed.bind(1.5 if wide else 1.0, blanket, n % 3))
+	J.stamp(tm, "bed/%s/%d" % [wide, n % 5], Transform3D.IDENTITY, n, _draw_bed.bind(1.5 if wide else 1.0, blanket, n % 5))
 	var s := BoxShape3D.new()
 	s.size = Vector3(1.5 if wide else 1.0, 0.4, 2.1)
 	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.25, 0)), "wood")
@@ -214,10 +219,10 @@ static func bed(tm: TownMesh, pos: Vector3, yaw: float, blanket: String = "rug_r
 
 
 ## Head at -Z. style: how the head board is made (0 boards under a bowed rail,
-## 1 turned posts and spindles, 2 a tall panelled one).
+## 1 turned posts and spindles, 2 a tall panelled one, 3 and 4 one painted board).
 static func _draw_bed(t: TownMesh, w: float, blanket: String, style: int) -> void:
 	var hw := w * 0.5
-	var head := 1.12 if style != 2 else 1.32
+	var head: float = [1.12, 1.12, 1.32, 0.98, 1.05][style]
 	for end: float in [-1.0, 1.0]:
 		var tall := head if end < 0.0 else 0.66
 		var z := end * 1.03
@@ -229,6 +234,9 @@ static func _draw_bed(t: TownMesh, w: float, blanket: String, style: int) -> voi
 			else:
 				J.beam(t, Vector3(x, 0, z), Vector3(x, tall, z), 0.08, 0.08, "wood_dark", 3 + int(sx * 2.0 + end), {"up": Vector3.BACK, "arris": 0.014})
 				J.turned(t, Vector3(x, tall - 0.005, z), [Vector2(0.034, 0), Vector2(0.046, 0.012), Vector2(0.034, 0.028), Vector2(0.02, 0.034), Vector2(0.03, 0.055), Vector2(0.0, 0.075)], 8, "wood_dark")
+		if style > 2:
+			Pieces.painted_head(t, w - 0.02, 0.3, tall + 0.12, z, "paint_green" if style == 3 else "paint_blue")
+			continue
 		var rail := tall - 0.08
 		J.beam(t, Vector3(-hw, rail, z), Vector3(hw, rail, z), 0.045, 0.11, "wood_dark", 8 + int(end), {"bow": Vector3(0, 0.07 if style == 0 else 0.0, 0)})
 		J.beam(t, Vector3(-hw, 0.3, z), Vector3(hw, 0.3, z), 0.04, 0.1, "wood_dark", 9 + int(end))
@@ -248,29 +256,30 @@ static func _draw_bed(t: TownMesh, w: float, blanket: String, style: int) -> voi
 		t.push(Transform3D(Basis.from_euler(Vector3(0.16, 0.06 - k * 0.14, 0)), Vector3(x, 0.605, -0.72)))
 		J.cushion(t, Vector3.ZERO, Vector3(0.6, 0.17, 0.4), "cloth_bed", 7 + k, 0.42, 18, 8)
 		t.pop()
-	# the blanket: over the rails and down both sides in soft folds, the sheet
-	# turned back over it, a stripe woven in near the foot
-	_cover(t, w, -0.42, 0.985, 0.0, 0.27, blanket, 14)
-	_cover(t, w, -0.5, -0.27, 0.014, 0.2, "cloth_bed", 4)
-	for z: float in [0.62, 0.72]:
-		_cover(t, w, z, z + 0.035, 0.005, 0.262, "cloth_bed", 1)
+	# a quilt over the rails and down both sides, the sheet turned back over it
+	var across := (w * 0.5 + 0.03 + 0.27) * 2.0
+	Pieces.quilt(t, across, 1.4, style * 3 + int(w * 2.0), func(u: float, v: float) -> Vector3: return _lie(w, (u - 0.5) * across, lerpf(-0.42, 0.985, v), 0.0, 0.27))
+	_cover(t, w, -0.5, -0.27, 0.022, 0.2, "cloth_bed", 4)
 
 
 ## Cloth laid across a bed between z0 and z1, hanging `drop` down each side.
 static func _cover(t: TownMesh, w: float, z0: float, z1: float, lift: float, drop: float, mat: String, rows: int) -> void:
 	var hw := w * 0.5 + 0.03 + lift
 	var across := hw + drop
-	J.sheet(t, 26, rows, mat, Vector3.UP, Vector2(across * 2.0, z1 - z0), func(u: float, v: float) -> Vector3:
-		var s := (u * 2.0 - 1.0) * across
-		var z := lerpf(z0, z1, v)
-		var over := maxf(absf(s) - hw + 0.05, 0.0)
-		var y := 0.545 + lift + 0.014 * sin(z * 3.1 + s * 2.0) + 0.02 * cos(s * PI / hw * 0.5)
-		if over <= 0.0:
-			return Vector3(s, y + 0.006 * sin(z * 9.0 + s * 7.0), z)
-		var turn := minf(over / 0.08, 1.0)
-		var hang := maxf(over - 0.05, 0.0)
-		var wave := sin(z * 17.0 + signf(s) * 1.3) * 0.013 + sin(z * 7.3) * 0.01
-		return Vector3(signf(s) * (hw - 0.05 + 0.05 * sin(turn * PI * 0.5) + wave * hang / drop), y - 0.05 * (1.0 - cos(turn * PI * 0.5)) - hang * (1.0 + 0.09 * sin(z * 5.0)), z))
+	J.sheet(t, 26, rows, mat, Vector3.UP, Vector2(across * 2.0, z1 - z0), func(u: float, v: float) -> Vector3: return _lie(w, (u * 2.0 - 1.0) * across, lerpf(z0, z1, v), lift, drop))
+
+
+## Where cloth lies on a bed w wide: s metres from its middle line, at z.
+static func _lie(w: float, s: float, z: float, lift: float, drop: float) -> Vector3:
+	var hw := w * 0.5 + 0.03 + lift
+	var over := maxf(absf(s) - hw + 0.05, 0.0)
+	var y := 0.545 + lift + 0.014 * sin(z * 3.1 + s * 2.0) + 0.02 * cos(s * PI / hw * 0.5)
+	if over <= 0.0:
+		return Vector3(s, y + 0.006 * sin(z * 9.0 + s * 7.0), z)
+	var turn := minf(over / 0.08, 1.0)
+	var hang := maxf(over - 0.05, 0.0)
+	var wave := sin(z * 17.0 + signf(s) * 1.3) * 0.013 + sin(z * 7.3) * 0.01
+	return Vector3(signf(s) * (hw - 0.05 + 0.05 * sin(turn * PI * 0.5) + wave * hang / drop), y - 0.05 * (1.0 - cos(turn * PI * 0.5)) - hang * (1.0 + 0.09 * sin(z * 5.0)), z)
 
 
 static func bunk(tm: TownMesh, pos: Vector3, yaw: float, blanket: String) -> void:
@@ -298,7 +307,7 @@ static func _draw_bunk(t: TownMesh, blanket: String) -> void:
 		t.push(Transform3D(Basis(), Vector3(0, y - 0.02, 0)))
 		J.cushion(t, Vector3(0, 0.4, 0), Vector3(0.9, 0.22, 1.86), "cloth_bed", 4 + int(y), 0.18, 18, 7)
 		J.cushion(t, Vector3(0, 0.56, -0.68), Vector3(0.52, 0.14, 0.34), "cloth_bed", 6 + int(y), 0.42, 14, 7)
-		_cover(t, 0.86, -0.4, 0.9, -0.015, 0.07, blanket, 10)
+		Pieces.quilt(t, 0.96, 1.3, 5 + int(y), func(u: float, v: float) -> Vector3: return _lie(0.86, (u - 0.5) * 0.96, lerpf(-0.4, 0.9, v), -0.015, 0.05))
 		t.pop()
 	J.plank(t, Vector3(0.48, 1.78, -0.25), Vector3(0.03, 0.09, 1.4), "wood", 30)      # so nobody rolls out
 	# the ladder
@@ -430,23 +439,27 @@ static func _shelf_book(tm: TownMesh, p: Vector3, size: Vector3, mat: String, le
 			t.quad(Vector3(x, 0, -0.5), Vector3(x, 0, 0.42), Vector3(x, h, 0.42), Vector3(x, h, -0.5), mat, [], [Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0)])
 		t.quad(Vector3(-0.5, h, -0.5), Vector3(0.5, h, -0.5), Vector3(0.5, h, 0.42), Vector3(-0.5, h, 0.42), mat, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		t.quad(Vector3(-0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, 0.4), Vector3(-0.38, h + 0.004, 0.4), "parchment", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-		var ys := [0.0, 0.16, 0.18, 0.21, 0.23, 0.76, 0.78, 0.81, 0.83, 1.0] if n % 2 else [0.0, 0.3, 0.32, 0.35, 0.37, 1.0]
+		var ys := [0.0, 0.17, 0.20, 0.23, 0.77, 0.80, 0.83, 1.0] if n % 2 else [0.0, 0.31, 0.34, 0.37, 1.0]
 		for k in ys.size() - 1:
-			var proud0 := 0.05 if (k % 4) in [2, 3] else 0.0
-			var proud1 := 0.05 if ((k + 1) % 4) in [2, 3] else 0.0
-			for q in 4:
-				var a0 := PI * q / 4.0
-				var a1 := PI * (q + 1) / 4.0
+			var proud0 := 0.05 if k % 3 == 2 else 0.0
+			var proud1 := 0.05 if (k + 1) % 3 == 2 else 0.0
+			for q in 3:
+				var a0 := PI * q / 3.0
+				var a1 := PI * (q + 1) / 3.0
 				var d0 := Vector3(-cos(a0), 0, sin(a0))
 				var d1 := Vector3(-cos(a1), 0, sin(a1))
 				var c := func(d: Vector3, y: float, proud: float) -> Vector3: return Vector3(d.x * (0.5 + proud * 0.6), y, 0.42 + d.z * (0.08 + proud * 0.5))
 				t.quad(c.call(d0, ys[k], proud0), c.call(d1, ys[k], proud0), c.call(d1, ys[k + 1], proud1), c.call(d0, ys[k + 1], proud1), mat, [], [d0, d1, d1, d0]))
 
 
+## Every trade has its own (RoomArt.COUNTERS); the top is at 1.12 m.
 static func counter(tm: TownMesh, pos: Vector3, yaw: float, length: float, top: String = "wood") -> void:
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
-	J.stamp(tm, "counter/%.2f/%s/%d" % [length, top, n % 2], Transform3D.IDENTITY, n, _draw_counter.bind(length, top == "wood", n % 2))
+	var style: int = RoomArt.COUNTERS.get(tm.get_meta("trade", "shop"), 5)
+	J.stamp(tm, "counter/%.2f/%d" % [length, style], Transform3D.IDENTITY, n, RoomArt.counter.bind(length, style))
+	if top == "wood":
+		RoomArt.counter_top(tm, length, n % 97)
 	if top != "wood":      # one long slab
 		var h := Vector2(length * 0.5 + 0.06, 0.42)
 		J.slab(tm, PackedVector2Array([Vector2(-h.x, -h.y + 0.03), Vector2(-h.x + 0.05, -h.y), Vector2(h.x - 0.02, -h.y + 0.01), Vector2(h.x, -h.y + 0.05), Vector2(h.x - 0.01, h.y - 0.02), Vector2(h.x - 0.05, h.y), Vector2(-h.x + 0.03, h.y - 0.01), Vector2(-h.x + 0.01, h.y - 0.06)]), 1.03, 1.12, "slab_stone", n, 0.02)
@@ -456,56 +469,25 @@ static func counter(tm: TownMesh, pos: Vector3, yaw: float, length: float, top: 
 	tm.pop()
 
 
-## Posts and rails with boards between them; the keeper's side has a shelf.
-## The top is at 1.12 m.
-static func _draw_counter(t: TownMesh, length: float, wooden_top: bool, style: int) -> void:
-	var hl := length * 0.5
-	var bays := maxi(1, roundi(length / 1.1))
-	for k in bays + 1:
-		var x := -hl + 0.05 + (length - 0.1) * k / bays
-		for sz: float in [-1.0, 1.0]:
-			J.plank(t, Vector3(x, 0.52, sz * 0.32), Vector3(0.1, 1.04, 0.09), "wood_dark", 3 + k * 2 + int(sz) + style)
-	for sz: float in [-1.0, 1.0]:
-		J.plank(t, Vector3(0, 0.07, sz * 0.33), Vector3(length + 0.03, 0.14, 0.07), "wood_dark", 15 + int(sz))
-		J.plank(t, Vector3(0, 0.98, sz * 0.32), Vector3(length, 0.11, 0.07), "wood_dark", 17 + int(sz))
-	# in front: boards upright, or lying with a rail across
-	if style == 0:
-		var boards := roundi(length / 0.17)
-		for k in boards:
-			J.plank(t, Vector3(-hl + (k + 0.5) * length / boards, 0.53, 0.312), Vector3(length / boards - 0.005, 0.86, 0.026), "wood", 20 + k, {"arris": 0.006, "parts": 2})
-	else:
-		for k in 4:
-			J.plank(t, Vector3(0, 0.235 + k * 0.196, 0.312), Vector3(length - 0.06, 0.19, 0.026), "wood", 20 + k, {"arris": 0.007})
-		for k in bays:
-			var x := -hl + (k + 0.5) * length / bays
-			J.beam(t, Vector3(x - length / bays * 0.36, 0.2, 0.332), Vector3(x + length / bays * 0.36, 0.88, 0.332), 0.02, 0.07, "wood_dark", 26 + k)
-	for sx: float in [-1.0, 1.0]:
-		for k in 4:
-			J.plank(t, Vector3(sx * (hl - 0.03), 0.53, -0.22 + k * 0.147), Vector3(0.026, 0.86, 0.142), "wood", 40 + k, {"arris": 0.006, "parts": 1})
-	J.plank(t, Vector3(0, 0.5, -0.02), Vector3(length - 0.1, 0.035, 0.6), "wood", 46)
-	J.plank(t, Vector3(0, 0.12, -0.02), Vector3(length - 0.1, 0.035, 0.6), "wood_dark", 47)
-	if wooden_top:
-		for k in 3:
-			J.plank(t, Vector3(0, 1.079, -0.4 + (k + 0.5) * 0.28), Vector3(length + 0.12 + 0.02 * (k % 2), 0.082, 0.276), "wood", 50 + k + style * 3, {"arris": 0.014})
-
-
 static func barrel(tm: TownMesh, pos: Vector3, upright: bool = true) -> void:
 	var n := J.seed_at(tm, pos)
 	var turn := Basis(Vector3.UP, (n % 63) * 0.1)
 	if upright:
-		J.stamp(tm, "barrel", Transform3D(turn, pos), n, _draw_barrel)
+		J.stamp(tm, "barrel/%d" % (n % 4), Transform3D(turn, pos), n, _draw_barrel.bind(n % 4))
 		var s := CylinderShape3D.new()
 		s.radius = 0.43
 		s.height = 1.0
 		tm.add_shape(s, Transform3D(Basis(), pos + Vector3(0, 0.5, 0)), "wood")
 	else:
-		J.stamp(tm, "barrel", Transform3D(Basis(Vector3.FORWARD, PI / 2) * turn, pos + Vector3(0.5, 0.42, 0)), n, _draw_barrel)
+		J.stamp(tm, "barrel/%d" % (n % 4), Transform3D(Basis(Vector3.FORWARD, PI / 2) * turn, pos + Vector3(0.5, 0.42, 0)), n, _draw_barrel.bind(n % 4))
 
 
 ## Fifteen staves, four hoops, and heads let into each end.
-static func _draw_barrel(t: TownMesh) -> void:
-	var staves := 15
-	var r := J.dice(5)
+## style 0: four iron hoops, 1: hoops of split willow, bound in bundles,
+## 2: a cider cask, its middle painted, 3: iron at the ends, rope at the waist.
+static func _draw_barrel(t: TownMesh, style := 0) -> void:
+	var staves: int = [15, 13, 17, 14][style]
+	var r := J.dice(5 + style)
 	var hoop := func(y: float) -> float: return 0.36 + 0.07 * (1.0 - pow(absf(y - 0.5) * 2.0, 2.0))
 	for k in staves:
 		var a0 := TAU * k / staves + 0.004
@@ -513,12 +495,12 @@ static func _draw_barrel(t: TownMesh) -> void:
 		var am := (a0 + a1) * 0.5
 		var proud := r.randf_range(-0.004, 0.004)
 		var last := []
-		for j in 7:
-			var y := j / 6.0
+		for j in 5:
+			var y := j / 4.0
 			var rad: float = hoop.call(y) + proud
 			var row := []
 			for a: float in [a0, am, a1]:
-				row.append(Vector3(cos(a) * rad, y + (proud if j in [0, 6] else 0.0), sin(a) * rad))
+				row.append(Vector3(cos(a) * rad, y + (proud if j in [0, 4] else 0.0), sin(a) * rad))
 			if j > 0:
 				for q in 2:
 					var n0 := Vector3(cos([a0, am, a1][q]), 0, sin([a0, am, a1][q]))
@@ -526,14 +508,42 @@ static func _draw_barrel(t: TownMesh) -> void:
 					# a stave is a board of its own: its edges fall away a little
 					var m0 := (n0 + Vector3(-sin(am), 0, cos(am)) * (-0.3 if q == 0 else 0.0)).normalized()
 					var m1 := (n1 + Vector3(-sin(am), 0, cos(am)) * (0.3 if q == 1 else 0.0)).normalized()
-					var u0 := J.SOLID + k * 2.6 + (j - 1) / 6.0
+					var u0 := J.SOLID + k * 2.6 + (j - 1) / 4.0
 					var v := k * 0.31 + q * 0.09
-					t.quad(last[q], last[q + 1], row[q + 1], row[q], "wood", [Vector2(u0, v), Vector2(u0, v + 0.09), Vector2(u0 + 1.0 / 6.0, v + 0.09), Vector2(u0 + 1.0 / 6.0, v)], [m0, m1, m1, m0])
+					t.quad(last[q], last[q + 1], row[q + 1], row[q], "wood", [Vector2(u0, v), Vector2(u0, v + 0.09), Vector2(u0 + 1.0 / 4.0, v + 0.09), Vector2(u0 + 1.0 / 4.0, v)], [m0, m1, m1, m0])
 			last = row
-	for y: float in [0.05, 0.24, 0.72, 0.91]:
+	var bands: Array = [[0.05, 0.24, 0.72, 0.91], [], [0.03, 0.10, 0.86, 0.925], [0.05, 0.90]][style]
+	for y: float in bands:
 		var lo: float = hoop.call(y)
 		var hi: float = hoop.call(y + 0.045)
 		t.lathe(Vector3.ZERO, [Vector2(lo, y), Vector2(lo + 0.009, y), Vector2(hi + 0.009, y + 0.045), Vector2(hi, y + 0.045)], 18, "iron")
+	var cords: Array = [[], [0.06, 0.09, 0.12, 0.25, 0.28, 0.70, 0.73, 0.88, 0.91, 0.94], [], [0.44, 0.475, 0.51, 0.545]][style]
+	for y: float in cords:
+		var ring := []
+		for k in 19:
+			var a := TAU * k / 18.0 + y * 30.0
+			ring.append(Vector3(cos(a), 0, sin(a)) * (hoop.call(y) + 0.008) + Vector3(0, y + 0.004 * sin(a * 2.0), 0))
+		var thick := []
+		thick.resize(19)
+		thick.fill(0.0155)
+		t.tube(ring, thick, "bark" if style == 1 else "rope", 6)
+	if style == 2:
+		for band: Array in [[0.30, 0.70, "paint_red", 0.004], [0.27, 0.30, "paint_ochre", 0.005], [0.70, 0.73, "paint_ochre", 0.005]]:
+			var prof := []
+			for k in 5:
+				var y := lerpf(band[0], band[1], k / 4.0)
+				prof.append(Vector2(hoop.call(y) + band[3], y))
+			J.turned(t, Vector3.ZERO, prof, 24, band[2])
+		for k in 6:
+			var a := TAU * k / 6.0
+			for q in 6:
+				var b := TAU * q / 6.0
+				var tip := Vector2(cos(b), sin(b)) * 0.095
+				var d := func(v: Vector2) -> Vector3: return Vector3(cos(a + v.x / 0.42), 0, sin(a + v.x / 0.42)) * (hoop.call(0.5 + v.y) + 0.007) + Vector3(0, 0.5 + v.y, 0)
+				var w := Vector2(-tip.y, tip.x) * 0.22
+				var o := Vector3(cos(a), 0, sin(a))
+				t.quad(d.call(Vector2.ZERO), d.call(tip * 0.55 - w), d.call(tip), d.call(tip * 0.55 + w), "paint_cream", [], [o, o, o, o])
+				t.quad(d.call(tip * 0.55 + w), d.call(tip), d.call(tip * 0.55 - w), d.call(Vector2.ZERO), "paint_cream", [], [o, o, o, o])
 	# chimes and heads
 	J.turned(t, Vector3.ZERO, [Vector2(0.36, 1.0), Vector2(0.335, 1.0), Vector2(0.335, 0.955)], 18, "wood_dark")
 	J.turned(t, Vector3.ZERO, [Vector2(0.335, 0.045), Vector2(0.335, 0.0), Vector2(0.36, 0.0)], 18, "wood_dark")
@@ -596,25 +606,11 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
 	var open_w := width * 0.54
-	var jamb := (width - open_w) * 0.5
-	var open_h := 0.98
-	# two piers, a long lintel stone, the chimney breast stepping back above
-	for sx: float in [-1.0, 1.0]:
-		tm.hewn(Vector3(sx * (open_w + jamb) * 0.5, open_h * 0.5, 0.31), Vector3(jamb, open_h, 0.62), "stone", Vector3.ZERO, false)
-	tm.hewn(Vector3(0, open_h + 0.2, 0.32), Vector3(minf(width + 0.04, 1.25), 0.4, 0.66), "stone", Vector3.ZERO, false)
-	if width > 1.25:
-		for sx: float in [-1.0, 1.0]:
-			var side := (width + 0.04 - 1.25) * 0.5
-			tm.hewn(Vector3(sx * (0.625 + side * 0.5), open_h + 0.2, 0.31), Vector3(side - 0.01, 0.4, 0.63), "stone", Vector3.ZERO, false)
-	tm.hewn(Vector3(0, 1.93, 0.25), Vector3(width * 0.84, 0.62, 0.5), "stone", Vector3.ZERO, false)
-	tm.hewn(Vector3(0, 3.02, 0.2), Vector3(width * 0.68, 1.62, 0.4), "stone", Vector3.ZERO, false)
-	# the throat: sooty back and roof
-	tm.box(Vector3(0, open_h * 0.5, 0.05), Vector3(open_w + 0.1, open_h + 0.1, 0.06), "stone_dark", Vector3.ZERO, false)
-	tm.box(Vector3(0, open_h - 0.02, 0.28), Vector3(open_w + 0.1, 0.04, 0.5), "void", Vector3.ZERO, false)
 	# a hearth of flat stones, their edge worn by boots
 	tm.hewn(Vector3(-open_w * 0.24, 0.0, 0.5), Vector3(open_w * 0.76, 0.1, 0.96), "flagstone", Vector3.ZERO, false)
 	tm.hewn(Vector3(open_w * 0.43, -0.004, 0.49), Vector3(open_w * 0.55, 0.1, 0.92), "flagstone", Vector3.ZERO, false)
-	J.stamp(tm, "hearth/%.2f/%d" % [width, n % 2], Transform3D.IDENTITY, n, _draw_hearth.bind(width, n % 2))
+	var style: int = {"tavern": 2, "inn": 0, "bakery": 3, "scribe": 1, "fletcher": 0, "exchange": 1, "warden": 1, "smithy": 2, "armory": 2}.get(tm.get_meta("trade", "home"), n % 4)
+	J.stamp(tm, "hearth/%.2f/%d" % [width, style], Transform3D.IDENTITY, n, Pieces.hearth.bind(width, style))
 	tm.flame(Vector3(0, 0.2, 0.34), 0.78, 0.8)
 	tm.flame(Vector3(-0.17, 0.17, 0.4), 0.42, 0.5)
 	tm.flame(Vector3(0.19, 0.17, 0.37), 0.46, 0.55)
@@ -631,37 +627,6 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 	var fire := tm.xf * Vector3(0, 0.6, 0.8)
 	tm.pop()
 	return fire
-
-
-## Mantel beam on two brackets, fire dogs, logs burnt through in the middle.
-static func _draw_hearth(t: TownMesh, width: float, style: int) -> void:
-	J.beam(t, Vector3(-width * 0.5 - 0.14, 1.505, 0.38), Vector3(width * 0.5 + 0.14, 1.505, 0.38), 0.54, 0.17, "wood_dark", 5 + style, {"arris": 0.03, "rough": 0.012, "parts": 7})
-	for sx: float in [-1.0, 1.0]:
-		J.sweep(t, PackedVector3Array([Vector3(sx * width * 0.42, 1.12, 0.6), Vector3(sx * width * 0.42, 1.22, 0.65), Vector3(sx * width * 0.42, 1.34, 0.68), Vector3(sx * width * 0.42, 1.43, 0.6)]), 0.11, 0.1, "wood_dark", 8 + int(sx), {"up": Vector3.BACK, "arris": 0.02})
-		var x := sx * 0.27
-		t.tube([Vector3(x, 0.06, 0.12), Vector3(x, 0.15, 0.2), Vector3(x, 0.15, 0.6), Vector3(x, 0.17, 0.66)], [0.014, 0.014, 0.014, 0.014], "iron", 5)
-		t.tube([Vector3(x - 0.07, 0.05, 0.67), Vector3(x, 0.16, 0.66), Vector3(x + 0.07, 0.05, 0.67)], [0.013, 0.015, 0.013], "iron", 5)
-		t.tube([Vector3(x, 0.15, 0.66), Vector3(x, 0.4, 0.66)], [0.014, 0.012], "iron", 5)
-		t.blob(Vector3(x, 0.43, 0.66), Vector3(0.027, 0.032, 0.027), "iron", 8, 5)
-	var r := J.dice(4 + style)
-	for k in 5:
-		var y := 0.215 + (0.1 if k > 2 else 0.0)
-		var z := 0.26 + (k % 3) * 0.13 + (0.06 if k > 2 else 0.0)
-		var lean := r.randf_range(-0.06, 0.06)
-		var rad := r.randf_range(0.042, 0.06)
-		t.tube([Vector3(-0.38 + r.randf_range(0, 0.06), y + lean * 0.4, z - lean), Vector3(-0.1, y, z), Vector3(0.12, y + 0.01, z), Vector3(0.37 - r.randf_range(0, 0.06), y - lean * 0.4, z + lean)], [rad, rad * 0.95, rad * 0.88, rad], "wood_dark", 8)
-		for sx: float in [-1.0, 1.0]:
-			t.push(Transform3D(Basis(Vector3.FORWARD, sx * PI / 2), Vector3(sx * 0.345, y, z + lean * sx)))
-			t.cyl(Vector3(0, -0.01, 0), rad * 0.96, 0.012, "log", 8)
-			t.pop()
-	# embers under them, ash round about
-	for k in 9:
-		var q := Vector3(r.randf_range(-0.26, 0.26), 0.07, r.randf_range(0.2, 0.52))
-		t.blob(q, Vector3(0.055, 0.035, 0.05) * r.randf_range(0.8, 1.3), "fire" if k % 3 else "coal", 6, 3)
-	t.blob(Vector3(0, 0.045, 0.38), Vector3(0.42, 0.03, 0.27), "stone_dark", 12, 3)
-	# poker and shovel against the pier
-	t.tube([Vector3(width * 0.44, 0.03, 0.82), Vector3(width * 0.45, 0.8, 0.66)], [0.009, 0.009], "iron", 5)
-	t.tube([Vector3(width * 0.45, 0.8, 0.66), Vector3(width * 0.47, 0.86, 0.66), Vector3(width * 0.45, 0.91, 0.65), Vector3(width * 0.43, 0.86, 0.65)], [0.009, 0.009, 0.009, 0.008], "iron", 5)
 
 
 static func rug(tm: TownMesh, pos: Vector3, size: Vector2, mat: String, yaw: float = 0.0) -> void:
@@ -783,7 +748,8 @@ static func _draw_rack(t: TownMesh) -> void:
 static func candle_ring(tm: TownMesh, pos: Vector3, radius: float = 0.6) -> void:
 	## Hanging chandelier: a cart wheel on three chains, candles in iron cups.
 	var n := J.seed_at(tm, pos)
-	J.stamp(tm, "candle_ring/%.2f" % radius, Transform3D(Basis(Vector3.UP, (n % 9) * 0.23), pos), n, _draw_candle_ring.bind(radius))
+	var style: int = {"tavern": 1, "warden": 1, "fletcher": 1, "inn": 0, "exchange": 3, "scribe": 3, "chapel": 3, "smithy": 0, "bakery": 2}.get(tm.get_meta("trade", "home"), n % 4)
+	J.stamp(tm, "candle_ring/%.2f/%d" % [radius, style], Transform3D(Basis(Vector3.UP, (n % 9) * 0.23), pos), n, _draw_candle_ring.bind(radius) if style == 0 else Pieces.chandelier.bind(radius, style, _chain))
 
 
 static func _draw_candle_ring(t: TownMesh, radius: float) -> void:
@@ -845,15 +811,7 @@ static func map_table(tm: TownMesh, pos: Vector3, yaw: float, shrink := 1.0) -> 
 	var s := BoxShape3D.new()
 	s.size = Vector3(2.4, 0.9, 1.4)
 	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.45, 0)), "wood")
-	# the Wall in stone along the back of the map, with the gap in its middle
-	var r := J.dice(12)
-	var x := -0.95
-	while x < 0.95:
-		var w := r.randf_range(0.14, 0.24)
-		if absf(x + w * 0.5) > 0.05:
-			var h := r.randf_range(0.17, 0.3)
-			tm.hewn(Vector3(x + w * 0.5, 0.915 + h * 0.5, -0.47 + r.randf_range(-0.015, 0.015)), Vector3(w - 0.008, h, r.randf_range(0.1, 0.15)), "stone_dark", Vector3(0, r.randf_range(-5, 5), 0), false)
-		x += w
+	J.stamp(tm, "map_wall", Transform3D.IDENTITY, 0, Pieces.carved_wall)
 	tm.pop()
 
 

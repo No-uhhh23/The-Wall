@@ -99,8 +99,8 @@ void fragment() {
 	// Field stones from different places: warm grey, brown, blue-grey, pale.
 	vec3 c = mix(vec3(0.50, 0.47, 0.42), vec3(0.60, 0.56, 0.49), v_h.z);
 	c = mix(c, vec3(0.50, 0.43, 0.35), step(0.80, v_h.y) * 0.65);
-	c = mix(c, vec3(0.42, 0.43, 0.44), step(v_h.y, 0.22) * 0.8);
-	c = mix(c, vec3(0.70, 0.66, 0.58), step(0.90, v_h.w) * 0.7);
+	c = mix(c, vec3(0.44, 0.415, 0.375), step(v_h.y, 0.22) * 0.8);
+	c = mix(c, vec3(0.63, 0.585, 0.50), step(0.90, v_h.w) * 0.7);
 	c = pow(c, vec3(2.1));   // the picks above are screen colours
 	// its own piece of the carved sheet: dents, pores, stains
 	float turn = v_h.x * 6.2832;

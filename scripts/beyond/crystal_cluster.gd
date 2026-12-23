@@ -16,12 +16,12 @@ const SHADER := preload("res://art/shaders/crystal.gdshader")
 
 ## deep (in the core), body, bright (edges, veils, tips)
 const PALETTES := {
-	"violet": [Color(0.12, 0.05, 0.32), Color(0.56, 0.4, 0.96), Color(0.93, 0.86, 1.0)],
-	"teal": [Color(0.02, 0.2, 0.24), Color(0.22, 0.78, 0.8), Color(0.84, 1.0, 0.97)],
-	"blue": [Color(0.05, 0.16, 0.42), Color(0.3, 0.56, 0.98), Color(0.82, 0.92, 1.0)],
-	"rose": [Color(0.3, 0.06, 0.24), Color(0.9, 0.48, 0.86), Color(1.0, 0.88, 0.97)],
-	"ice": [Color(0.08, 0.2, 0.34), Color(0.55, 0.78, 0.95), Color(0.92, 0.98, 1.0)],
-	"ember": [Color(0.3, 0.05, 0.02), Color(1.0, 0.42, 0.12), Color(1.0, 0.85, 0.55)],
+	"violet": [Color(0.10, 0.06, 0.16), Color(0.55, 0.45, 0.70), Color(0.93, 0.88, 0.95)],
+	"teal": [Color(0.05, 0.13, 0.14), Color(0.38, 0.62, 0.60), Color(0.88, 0.97, 0.92)],
+	"blue": [Color(0.08, 0.13, 0.22), Color(0.40, 0.49, 0.62), Color(0.85, 0.89, 0.92)],
+	"rose": [Color(0.18, 0.08, 0.13), Color(0.64, 0.48, 0.53), Color(0.93, 0.87, 0.87)],
+	"ice": [Color(0.25, 0.38, 0.46), Color(0.66, 0.78, 0.85), Color(0.95, 0.98, 0.99)],
+	"ember": [Color(0.22, 0.05, 0.02), Color(0.74, 0.35, 0.15), Color(0.95, 0.80, 0.55)],
 	"obsidian": [Color(0.01, 0.01, 0.015), Color(0.07, 0.055, 0.09), Color(0.52, 0.46, 0.6)],   # use with glow 0.35
 }
 
@@ -30,7 +30,7 @@ const GRAND := 2.4   # metres: longer crystals get grown, stepped faces
 static var _mats := {}
 
 
-static func material(palette := "violet", glow := 0.9) -> ShaderMaterial:
+static func material(palette := "violet", glow := 0.6) -> ShaderMaterial:
 	var key := "%s:%s" % [palette, glow]
 	if _mats.has(key):
 		return _mats[key]
@@ -56,7 +56,7 @@ static func build(seed_value: int, height: float, spread := -1.0) -> ArrayMesh:
 
 
 ## Builds a cluster into a MeshInstance3D under parent at xf.
-static func place(parent: Node, xf: Transform3D, height: float, palette := "violet", seed_value := 0, spread := -1.0, glow := 0.9) -> MeshInstance3D:
+static func place(parent: Node, xf: Transform3D, height: float, palette := "violet", seed_value := 0, spread := -1.0, glow := 0.6) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Crystals"
 	mi.mesh = build(seed_value, height, spread)

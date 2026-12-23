@@ -38,7 +38,6 @@ static func build(tm: TownMesh, pos: Vector3) -> void:
 	_lived_in(tm, rng)
 	tm.fine = was
 	tm.pop()
-	tm.mottle_goods()
 
 
 ## What throws the stage's shadow (see MarketStall.shade).

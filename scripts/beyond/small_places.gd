@@ -8,6 +8,8 @@ extends "res://scripts/beyond/place_kit.gd"
 ## from the seed it is given. `finds` is where something may be found: spots
 ## [position, yaw, "main" or "small" or "hidden"], filled by place_finds.gd.
 
+const Street := preload("res://scripts/outpost/town/street_art.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
 const B := BeyondWorldGen.Biome
 const Hewn := preload("res://scripts/beyond/hewn.gd")
 const GREEN := [B.VALE, B.DEEPWOOD, B.MIREFEN, B.HIGHLANDS, B.EVERFALL, B.SHORE]
@@ -142,7 +144,25 @@ func _watchtower() -> void:
 				_corbel(way.call(u, high - 0.75))
 	_tower_inside(foot, sill, hw - T * 0.5, minf(c[1], c[3]))
 	_tower_fall(hw + 0.6)
+	_overgrow(hw + 0.5, foot + sill, high * 0.55)
 	_flag(Vector3(hw - 0.3, foot + high - 0.3, hw - 0.3))
+
+
+## Ivy up the shaded walls, jackdaws' sticks in a gap high up.
+func _overgrow(r: float, foot: float, high: float) -> void:
+	if biome in GREEN:
+		for k in 22:
+			var y := pow(rng.randf(), 1.6) * high
+			var u := rng.randf_range(-r, r) * (1.0 - 0.5 * y / high)
+			if k % 3:
+				tm.herb("ivy", Vector3(r, foot + y, u), rng.randf_range(0.8, 1.7), PI * 0.5)
+			else:
+				tm.herb("ivy", Vector3(u, foot + y, r), rng.randf_range(0.8, 1.7), 0.0)
+	var nest := Vector3(-r * 0.6, foot + high * 1.05, -r)
+	for k in 14:
+		var a := rng.randf() * TAU
+		var d := Vector3(cos(a), rng.randf_range(-0.2, 0.2), sin(a)) * 0.42
+		fine.tube([nest - d + Vector3(0, 0.1 * (k % 3), 0), nest + d], [0.014, 0.008], "pole_grey", 3)
 
 
 func _corbel(xf: Transform3D) -> void:
@@ -449,9 +469,17 @@ func _camp() -> void:
 		var p := _at(cos(a) * 6.8, sin(a) * 6.8)
 		var o := Vector3(cos(a), 0, sin(a))
 		tm.push(Transform3D(_lie(p, 0.8), p))
-		TownProps.tent(tm, Vector3.ZERO, rad_to_deg(atan2(-o.x, -o.z)) + rng.randfn(0, 8.0), "old_" + String(look[3]) if k % 2 == 0 else "old_cloth_cream", rng)
+		TownProps.tent(tm, Vector3.ZERO, rad_to_deg(atan2(-o.x, -o.z)) + rng.randfn(0, 8.0), ["old_" + String(look[3]), "old_cloth_oat", "old_cloth_brown", "old_cloth_cream"][k % 4], rng)
 		_box_shape(o * 0.9 + Vector3(0, 0.9, 0), Vector3(1.4, 1.8, 1.4), "cloth_cream")
 		tm.pop()
+		# a shield, a spear or a trophy before each: whose tent it is
+		var mark := _at(o.x * 5.0 - o.z * 1.3, o.z * 5.0 + o.x * 1.3)
+		var up := mark + Vector3(rng.randfn(0, 0.1), rng.randf_range(1.9, 2.5), rng.randfn(0, 0.1))
+		pole(mark - Vector3(0, 0.3, 0), up, 0.05, 0.035, "pole_grey", null, 6)
+		match k % 3:
+			0: TownWares.skull(tm, up - Vector3(0, 0.06, 0), rad_to_deg(atan2(-o.x, -o.z)), 1.4)
+			1: Street._beast_head(tm, Transform3D(Basis.looking_at(o), up - Vector3(0, 0.05, 0)), 0.45, "timber_old", 0)
+			_: rag(up - o * 0.02 - Vector3(-o.z, 0, o.x) * 0.02, up - Vector3(-o.z, 0, o.x) * 0.5, 0.9, "old_cloth_wine", 0.3)
 		if k == 1:
 			finds.append([_at(o.x * 9.6, o.z * 9.6), rad_to_deg(atan2(o.x, o.z)), "hidden"])      # behind a tent
 	# stores
@@ -644,7 +672,12 @@ func _barn(p: Vector3, yaw: float) -> void:
 			board(Vector3(0, y, 0.05), Vector3(s * 1.3, y, 0.05), 0.17, 0.05, Vector3(0, 0, 1), "timber_old")
 		board(Vector3(0, 0.45, 0.05), Vector3(s * 1.3, 2.2, 0.05), 0.15, 0.045, Vector3(0, 0, 1), "timber_old")
 		tm.pop()
-	roof(W, D, H, RISE, 0.55, look[2] if look[2] != "thatch" else "shingle_wood")
+	roof(W, D, H, RISE, 0.55, look[2])
+	for sx: float in [-1.0, 1.0]:      # the carpenter's beasts on the gables, one lost its horns
+		Street._beast_head(tm, Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (hw + 0.45), H + RISE + 0.12, 0)), 0.75, "timber_old", 0 if sx > 0.0 else 1)
+	if biome in GREEN:
+		for k in 7:
+			tm.herb("ivy", Vector3(-hw - 0.16, rng.randf_range(0.0, 2.4), rng.randf_range(-hd, hd * 0.4)), rng.randf_range(0.8, 1.5), -PI * 0.5)
 	# inside: straw, a stall, tools
 	tm.box(Vector3(0, -0.02, 0), Vector3(W - 0.3, 0.12, D - 0.3), "straw", Vector3.ZERO, true)
 	TownDetails.hay(tm, Vector3(-3.0, 0.05, -1.6), Vector3(1, 0, 0), rng)
@@ -905,43 +938,29 @@ func _cairns() -> void:
 			var b := q * TAU / 6.0
 			loose(p + Vector3(cos(b) * 0.3, 0.06, sin(b) * 0.3), Vector3.ONE * rng.randf_range(0.18, 0.28), 1, BeyondRocks.Cut.WORN)
 		heads.append(top - Vector3(0, 0.12, 0))
-	var cloths := ["old_cloth_red", "old_cloth_blue", "old_cloth_gold", "old_cloth_green", "old_cloth_cream"]
 	for line in 2:
 		var a: Vector3 = heads[line]
 		var b: Vector3 = heads[line + 1]
-		var pts := []
-		var rad := []
-		for k in 13:
-			pts.append(a.lerp(b, k / 12.0) + Vector3(0, -sin(k / 12.0 * PI) * 0.95, 0))
-			rad.append(0.014)
-		tm.tube(pts, rad, "rope", 4)
-		var d := (b - a).normalized() * 0.2
-		for k in 11:
-			if rng.randf() < 0.9:
-				_flaglet(pts[k + 1] - d, pts[k + 1] + d, rng.randf_range(0.42, 0.6), cloths[(k + line) % 5])
+		# rags, woven pennants or charms of straw and feather: each line by another hand
+		Street.string_over(fine, a, b, line + rng.randi() % 3, rng.randf_range(0.8, 1.3))
+	# and from the third pole three long strips of thin cloth, each frayed its own way by the wind
+	var last: Vector3 = heads[2]
+	var blow := Vector3(cos(turn + 2.2), 0, sin(turn + 2.2))
+	for k in 3:
+		var gust := blow.rotated(Vector3.UP, [0.0, 0.75, -0.6][k])
+		var wide := Vector3(-gust.z, 0, gust.x)
+		var long: float = [2.7, 1.9, 1.35][k]
+		var ph := rng.randf() * TAU
+		var tear := []
+		for i in 9:
+			tear.append(rng.randf_range(0.62, 0.86) if i % 2 else rng.randf_range(0.88, 1.0))
+		var from: Vector3 = last - Vector3(0, 0.42 * k, 0) + gust * 0.05
+		J.cloth(tm, 8, 11, ["cloth_cream", "cloth_rust", "cloth_oat"][k], 0, Vector2(0.34, long), func(u: float, v: float) -> Vector3:
+			var t: float = v * lerpf(1.0, tear[roundi(u * 8.0)], smoothstep(0.6, 1.0, v))      # torn at the end
+			var across := (u - 0.5) * lerpf(0.10, 0.36, smoothstep(0.0, 0.3, t))      # gathered where it is tied
+			var fold := 0.035 * sin(u * 15.0 + ph + t * 2.5) + 0.09 * t * sin(t * 6.5 + ph)
+			return from + gust * long * (0.62 * t * t + 0.16 * t + fold * 0.5) + wide * (across + fold) - Vector3(0, long * 0.78 * t * (1.0 - 0.22 * t), 0) + Vector3(0, 0.05 * sin(u * 9.0 + ph) * t, 0))
 	_grow(Vector3.ZERO, 8.0, 8)
-
-
-## One small flag, worn thin and blown sideways.
-func _flaglet(a: Vector3, b: Vector3, drop: float, mat: String) -> void:
-	var side := (b - a).cross(Vector3.UP).normalized()
-	var ph := rng.randf() * TAU
-	var blow := rng.randf_range(0.3, 0.9)
-	var grid := []
-	for j in 4:
-		var t := j / 3.0
-		var row := []
-		for i in 4:
-			var u := i / 3.0
-			row.append(a.lerp(b, u) + Vector3.DOWN * drop * t * (1.0 - blow * 0.35) + side * (blow * drop * t * t * 0.8 + 0.035 * sin(ph + u * 5.0 + t * 3.0)) + (b - a) * 0.12 * t * sin(ph))
-		grid.append(row)
-	for j in 3:
-		for i in 3:
-			var q := [grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]
-			var n: Vector3 = ((q[1] as Vector3) - q[0]).cross((q[3] as Vector3) - q[0]).normalized()
-			var uv := [Vector2(i, j) / 3.0, Vector2(i + 1, j) / 3.0, Vector2(i + 1, j + 1) / 3.0, Vector2(i, j + 1) / 3.0]
-			tm.quad(q[0], q[1], q[2], q[3], mat, uv, [n, n, n, n])
-			tm.quad(q[0], q[1], q[2], q[3], mat, uv, [-n, -n, -n, -n])
 
 
 # --- Dig site ---------------------------------------------------------------------
@@ -1142,6 +1161,8 @@ func _shed(p: Vector3, yaw: float) -> void:
 	for sx: float in [-1.3, 1.3]:
 		pole(Vector3(sx, deep, -0.85), Vector3(sx, 0.83, -0.85), 0.06, 0.06)
 	TownWares.hammer(fine, Vector3(-0.6, 0.93, -0.9), 30.0, Vector3(90, 0, 0))
+	Street._beast_head(tm, Transform3D(Basis(), Vector3(-1.7, 2.62, 1.3)), 0.4, "timber_old", 1)
+	TownWares.skull(tm, Vector3(1.7, 2.72, 1.28), 0.0, 0.9)
 	TownWares.pickaxe(fine, Vector3(1.0, 0.05, -0.4), 90.0, Vector3(-14, 0, 0))
 	TownWares.candle(fine, Vector3(0.4, 0.9, -1.0), 0.12, true)
 	TownWares.hanging_coil(fine, Vector3(-1.1, 1.6, -1.2), 0.2)

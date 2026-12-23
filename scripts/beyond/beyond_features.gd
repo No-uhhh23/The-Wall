@@ -29,9 +29,9 @@ static func material(kind: String) -> Material:
 				m.set_shader_parameter("normal_rough", load(NatureMats.TERRAIN_NRM))
 			"glass_bark":
 				m = CrystalCluster.material("ice", 0.5).duplicate()
-				m.set_shader_parameter("deep", Color(0.10, 0.07, 0.26))
-				m.set_shader_parameter("body", Color(0.46, 0.45, 0.70))
-				m.set_shader_parameter("bright", Color(1.0, 0.97, 1.0))
+				m.set_shader_parameter("deep", Color(0.16, 0.14, 0.17))
+				m.set_shader_parameter("body", Color(0.56, 0.54, 0.57))
+				m.set_shader_parameter("bright", Color(0.95, 0.93, 0.91))
 				m.set_shader_parameter("faceted", false)
 				m.set_shader_parameter("inner_scale", 2.6)
 			"smoke":
@@ -121,7 +121,7 @@ class Coat extends BeyondRocks.Shell:
 
 # --- Sunscar Badlands ----------------------------------------------------------
 
-const SAND := [Color(0.90, 0.68, 0.50), Color(1.0, 0.88, 0.72), Color(0.84, 0.56, 0.42), Color(0.95, 0.78, 0.60), Color(0.78, 0.48, 0.38), Color(1.0, 0.94, 0.84)]
+const SAND := [Color(0.82, 0.68, 0.55), Color(0.90, 0.82, 0.71), Color(0.76, 0.57, 0.46), Color(0.86, 0.75, 0.61), Color(0.69, 0.49, 0.41), Color(0.90, 0.87, 0.80)]
 const CAPSTONE := Color(0.62, 0.47, 0.42)
 
 
@@ -216,8 +216,8 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var m := Coat.new()
-	var green := Color(0.30, 0.38, 0.22)
-	var pale := Color(0.47, 0.52, 0.31)
+	var green := Color(0.33, 0.37, 0.24)
+	var pale := Color(0.47, 0.50, 0.34)
 	match kind:
 		0:
 			var h := rng.randf_range(3.6, 5.4)
@@ -244,7 +244,7 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 				var ribs := 13 + b % 3
 				m.limb(pts, radii, ribs * 3, green, pale, ribs, 0.17)
 				_spines(m, rng, pts, radii, ribs, 0.11, Color(0.86, 0.62, 0.42))
-				_bloom(m, rng, at + Vector3.UP * (r * 1.62), r * 0.42, Color(0.96, 0.38, 0.46) if b % 2 else Color(0.98, 0.72, 0.25))
+				_bloom(m, rng, at + Vector3.UP * (r * 1.62), r * 0.42, Color(0.74, 0.38, 0.36) if b % 2 else Color(0.82, 0.66, 0.36))
 		2:
 			var leaves := rng.randi_range(22, 30)
 			for l in leaves:
@@ -253,7 +253,7 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 				var d := Vector3(cos(a), 0, sin(a))
 				var length := lerpf(1.25, 0.75, t) * rng.randf_range(0.88, 1.1)
 				var rise := lerpf(0.25, 1.35, t)
-				_blade(m, d, Vector3.UP * 0.06, length, rise, lerpf(0.16, 0.10, t), Color(0.36, 0.46, 0.40), Color(0.52, 0.60, 0.50))
+				_blade(m, d, Vector3.UP * 0.06, length, rise, lerpf(0.16, 0.10, t), (Color(0.37, 0.43, 0.35) if t > 0.25 else Color(0.46, 0.39, 0.26)), (Color(0.52, 0.56, 0.44) if t > 0.25 else Color(0.55, 0.47, 0.32)))
 			if seed_value % 2 == 0:            # gone to flower: a tall stalk
 				var tip := Vector3(0.12, 3.1, 0.05)
 				m.limb([Vector3.ZERO, tip * 0.5, tip], [0.06, 0.045, 0.02], 6, Color(0.42, 0.42, 0.24), Color(0.55, 0.42, 0.24))
@@ -287,7 +287,10 @@ static func _saguaro(m: Coat, rng: RandomNumberGenerator, path: Array, r: float,
 		pts.append(curve.sample_baked(total * t, true))
 		var tip := clampf((1.0 - t) * total / (r * 1.3), 0.0, 1.0)
 		radii.append(r * sqrt(1.0 - pow(1.0 - tip, 2.0)) * (1.0 + 0.05 * sin(t * 9.0 + r * 40.0)) + 0.012)
-	m.limb(pts, radii, 36, c0, c1, 12, 0.24)
+	# corky and brown where it is old, waisted by the dry years
+	for i in n:
+		radii[i] *= 1.0 - 0.13 * maxf(0.0, sin(i * 1.9 + path[path.size() - 1].y * 7.0))
+	m.limb(pts, radii, 36, c0.lerp(Color(0.40, 0.33, 0.24), 0.55), c1, 12, 0.24)
 	_spines(m, rng, pts, radii, 12, 0.10, Color(0.82, 0.74, 0.58))
 	if rng.randf() < 0.75:
 		_bloom(m, rng, pts[n - 1], r * 0.45, Color(0.98, 0.93, 0.86))
@@ -379,7 +382,7 @@ static func _pads(m: Coat, rng: RandomNumberGenerator, xf: Transform3D, r: float
 			spots.append([xf * Vector3(p.x, p.y + r * 1.05, s * 0.07), xf.basis.z * s])
 	_prick(m, rng, spots)
 	if more <= 0 or rng.randf() < 0.2:
-		_bloom(m, rng, xf * Vector3(0, r * 2.15, 0), 0.11, Color(0.93, 0.25, 0.42) if rng.randf() < 0.6 else Color(0.98, 0.78, 0.22))
+		_bloom(m, rng, xf * Vector3(0, r * 2.15, 0), 0.11, Color(0.70, 0.30, 0.32) if rng.randf() < 0.6 else Color(0.98, 0.78, 0.22))
 		return
 	for k in rng.randi_range(1, 2):
 		var a := rng.randf_range(0.25, 0.75) * (1.0 if k == 0 else -1.0)

@@ -9,12 +9,14 @@ extends SceneTree
 ##          house <Name> spot x,y,z to x,y,z     (in the building's own frame)
 ##          sign <number> [distance]      (a carved sign, straight on; a negative distance: from behind)
 ##          near x,z [distance] [bearing] [eye height] [look height]   (something standing at x,z)
+## --quick: several times faster: short sun shadows, and rooms drawn without the town behind their walls.
 ## --serve: waits for the next views.txt (removes each one it has read); a file "quit" ends it.
 
 var world: Node3D
 var town: TownBuilder
 var cam: Camera3D
 var hour := -1.0
+var quick := OS.get_cmdline_user_args().has("--quick")
 
 
 func _initialize() -> void:
@@ -55,6 +57,10 @@ func _initialize() -> void:
 	town = world.find_child("Town", true, false) as TownBuilder
 	WorldTime.frozen = true
 	print("ready, town ", town.cache_status)
+	if quick:
+		for l: DirectionalLight3D in world.find_children("*", "DirectionalLight3D", true, false):
+			l.directional_shadow_max_distance = 45.0
+			l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	Engine.max_fps = 30
 	while true:
 		var f := dir + "/views.txt"
@@ -86,11 +92,14 @@ func _shoot(dir: String, line: String) -> void:
 		await create_timer(1.6).timeout
 	cam.global_position = spot[0]
 	cam.look_at(spot[1])
+	if quick:
+		cam.far = 26.0 if part[1].begins_with("house") and (part[1].contains(" in") or part[1].contains(" spot ")) else 900.0
 	await create_timer(0.5).timeout
 	for i in 3:
 		await process_frame
 	RenderingServer.force_draw(false)
-	RenderingServer.force_draw(false)
+	if not quick:
+		RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, part[0]], 0.9)
 	print("saved ", part[0], "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"  triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

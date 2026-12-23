@@ -7,6 +7,8 @@ extends RefCounted
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 
+const Art := preload("res://scripts/outpost/town/street_art.gd")
+
 const LAMP_KINDS := 6
 
 
@@ -22,6 +24,10 @@ static func lamp_post(tm: TownMesh, base: Vector3, yaw: float, height: float, le
 	var at := Transform3D(Basis.from_euler(Vector3(lean.x, 0, lean.y)) * Basis.from_scale(Vector3(1, height / 3.8, 1)), Vector3.ZERO)
 	J.stamp(tm, "lamp_post/%d" % kind, at, n, _draw_post.bind(kind))
 	J.stamp(tm, "lamp_foot/%d" % (n % 4), Transform3D(Basis(Vector3.UP, n % 6), Vector3.ZERO), n, _draw_foot.bind(n % 4))
+	if kind == 2:      # what grows up the one with the vine (plants can't be stamped)
+		for k in 6:
+			var a := k * 2.1
+			tm.herb("ivy", at * Vector3(cos(a) * 0.14, 0.15 + k * 0.38, sin(a) * 0.14), 0.46 - 0.04 * k, -a)
 	var hook := at * Vector3(-0.66 if kind % 2 else -0.62, 3.4 if kind % 2 else 3.36, 0)
 	J.stamp(tm, "lamp_glass/" + glow, Transform3D(Basis(Vector3.UP, n % 5), hook), 0, func(t: TownMesh) -> void: TownFurniture.lantern(t, Vector3.ZERO, glow, 1.35))
 	var world := tm.xf * (hook + Vector3(0, -0.45, 0))
@@ -46,11 +52,8 @@ static func _draw_foot(t: TownMesh, kind: int) -> void:
 static func _draw_post(t: TownMesh, kind: int) -> void:
 	var r := J.dice(400 + kind)
 	J.beam(t, Vector3(0, -0.35, 0), Vector3(0, 3.8, 0), 0.19, 0.18, "timber", kind,
-		{"taper": 0.74, "arris": 0.019, "rough": 0.008, "bow": Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(-0.05, 0.05)), "up": Vector3.BACK})
-	# a cap of lead dressed over the end grain
-	t.push(Transform3D(Basis(Vector3.UP, PI / 4), Vector3(0, 3.79, 0)))
-	J.turned(t, Vector3.ZERO, [Vector2(0.108, -0.05), Vector2(0.118, -0.03), Vector2(0.112, 0.01), Vector2(0.05, 0.075), Vector2(0, 0.1)], 4, "iron")
-	t.pop()
+		{"taper": 0.74, "arris": 0.03, "rough": 0.014, "bow": Vector3(r.randf_range(-0.09, 0.09), 0, r.randf_range(-0.09, 0.09)), "up": Vector3.BACK})
+	Art.lamp_dress(t, kind)
 	if kind % 2:      # timber arm, tenoned through the post and pegged, on a grown brace
 		J.beam(t, Vector3(0.17, 3.52, 0), Vector3(-0.8, 3.55 + r.randf_range(-0.02, 0.03), 0), 0.1, 0.11, "timber", kind + 9, {"taper": 0.8, "arris": 0.019})
 		var pts := PackedVector3Array()
@@ -435,10 +438,16 @@ static func straw_man(tm: TownMesh, p: Vector3, yaw: float, kind: int) -> void:
 	for sx: float in [-1.0, 1.0]:
 		for turn: float in [-45.0, 45.0]:
 			tm.box(Vector3(sx * 0.06, 1.86, 0.17), Vector3(0.05, 0.009, 0.012), "ink", Vector3(0, sx * 18.0, turn), false)
-	J.sheet(tm, 12, 3, "cloth_crimson", Vector3.BACK, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 12, 3, "paint_red", Vector3.BACK, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var q := Vector2(cos(a), sin(a)) * v * 0.085
 		return Vector3(-0.07 + q.x, 1.29 + q.y, 0.222 - 0.5 * (q.x - 0.07) * (q.x - 0.07) - 0.3 * q.y * q.y))
+	# an old tunic on him, belted, its hem in rags
+	var ph := float(kind) * 1.7
+	J.cloth(tm, 20, 6, ["cloth_rust", "cloth_moss", "cloth_brown", "cloth_slate"][kind % 4], [0, 5, 1, 0][kind % 4], Vector2(1.7, 0.62), func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var wide := 0.30 + 0.09 * v + 0.022 * sin(a * 7.0 + ph) * v
+		return Vector3(sin(a) * wide, 1.02 - (0.44 + 0.1 * sin(a * 3.0 + ph)) * v, cos(a) * wide * 0.8), "b")
 	if kind % 4 == 1:
 		W.round_shield(tm, Vector3(-0.56, 1.42, 0.12), 0.0, "cloth_blue", 0.34)
 	if kind % 4 == 2:
@@ -504,7 +513,7 @@ static func archery_butt(tm: TownMesh, p: Vector3, yaw: float, seed_value: int) 
 	tm.lathe(Vector3.ZERO, prof, 30, "straw")
 	tm.pop()
 	# the cloth: rings painted by eye, edges not quite round
-	for ring: Array in [[0.56, "cloth_cream", 0.112], [0.44, "cloth_blue", 0.1145], [0.315, "cloth_cream", 0.117], [0.2, "cloth_crimson", 0.1195], [0.075, "cloth_gold", 0.122]]:
+	for ring: Array in [[0.56, "cloth_oat", 0.112], [0.43, "paint_blue", 0.1145], [0.33, "cloth_oat", 0.117], [0.2, "paint_red", 0.1195], [0.075, "paint_ochre", 0.122]]:
 		var rad: float = ring[0]
 		var wob := r.randf() * TAU
 		J.sheet(tm, 28, 1, ring[1], Vector3.BACK, Vector2(rad * 4.0, rad), func(u: float, v: float) -> Vector3:
@@ -529,26 +538,6 @@ static func archery_butt(tm: TownMesh, p: Vector3, yaw: float, seed_value: int) 
 
 ## Pennants sewn to a cord: each cut a little differently, each hanging its own way.
 static func bunting(tm: TownMesh, a: Vector3, b: Vector3, off: int, sag: float) -> void:
-	var cols := ["cloth_red", "cloth_gold", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_rose", "cloth_teal"]
-	var n := int(a.distance_to(b) / 0.55)
-	var r := J.dice(off)
-	var pts := []
-	var rad := []
-	for k in n + 1:
-		var t := float(k) / n
-		pts.append(a.lerp(b, t) + Vector3(0, -sag * 4.0 * t * (1.0 - t), 0))
-		rad.append(0.011)
-	tm.tube(pts, rad, "rope", 4)
-	var across := (b - a).cross(Vector3.UP).normalized()
-	for k in range(1, n - 1):
-		var p: Vector3 = (pts[k] as Vector3).lerp(pts[k + 1], 0.09)
-		var q: Vector3 = (pts[k] as Vector3).lerp(pts[k + 1], 0.91)
-		var drop := r.randf_range(0.36, 0.46)
-		var swing := r.randf_range(-0.11, 0.13)
-		var wave := r.randf() * TAU
-		var tail := k % 3 == 0       # some are cut swallow-tailed
-		J.sheet(tm, 4, 4, cols[(k + off) % cols.size()], across, Vector2(0.45, 0.45), func(u: float, v: float) -> Vector3:
-			var narrow := 1.0 - v * (0.45 if tail else 0.94)
-			var x := 0.5 + (u - 0.5) * narrow
-			var y := drop * v * (1.0 - (0.35 * (1.0 - absf(u - 0.5) * 2.0) if tail else 0.0))
-			return p.lerp(q, x) + Vector3(0, -y - 0.006, 0) + across * (swing * v * v + 0.03 * v * sin(u * 5.0 + wave)), true)
+	Art.string_over(tm, a, b, off, sag)
+
+

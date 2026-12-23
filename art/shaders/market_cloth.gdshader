@@ -91,7 +91,7 @@ void fragment() {
 	} else if (style == 5.0) {
 		cream = smoothstep(0.075, 0.08, edge) * (1.0 - smoothstep(0.125, 0.13, edge)) + smoothstep(0.145, 0.15, edge) * (1.0 - smoothstep(0.16, 0.165, edge));
 	}
-	c = mix(c, undyed.rgb * (0.88 + 0.2 * bleach), clamp(cream, 0.0, 1.0) * 0.9);
+	c = mix(c, undyed.rgb * (0.88 + 0.2 * bleach), clamp(cream, 0.0, 1.0) * mix(0.30, 0.50, bleach));     // stripes woven in, half gone
 
 	// years of sun: whole patches gone pale and dusty
 	float grey = dot(c, vec3(0.3, 0.55, 0.15));
