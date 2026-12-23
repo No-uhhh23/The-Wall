@@ -698,7 +698,7 @@ func _building_specs() -> Array:
 		B.append({"name": "Cottage%02d" % k, "title": "", "at": p, "w": r.randf_range(6.5, 9.0), "d": r.randf_range(6.0, 7.5),
 			"floors": floors, "kind": "home", "wall": walls[r.randi() % walls.size()], "upper": walls[r.randi() % 6],
 			"roof": roofs[r.randi() % roofs.size()], "turret": (0 if r.randf() < 0.75 else (1 if r.randf() < 0.5 else -1)),
-			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
+			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() >= 0.0})
 		(B[-1] as Dictionary).merge(FOLK[k], true)      # who lives there
 		k += 1
 	for s in B:
