@@ -7,6 +7,7 @@ segment (f0..2 ahead of mid, b0.. behind), and MobRig bends them.
 from beast import *
 
 L = Loft
+lerp = lambda a, b, t: a * (1 - t) + b * t
 MOUTH, TOOTH, NOSE = V3(.13, .035, .04), V3(.90, .86, .74), V3(.07, .055, .06)
 
 
@@ -35,10 +36,12 @@ class Blob(Beast):
             for sg in (1, -1):
                 x = np.clip(-1 + 2 * (k + .5 + sg * .22 + s.rng.uniform(-.15, .15)) / n, -.93, .93); l = ln * s.rng.uniform(.55, 1.5) * R; s.spike(pt(x * .92, sg * gap * (1.35 - .6 * x * x), -.055), (s.rng.normal() * .15, -sg, .05), l * .19, l, "mouth", tooth, light(tooth, .2), bend=(0, 0, -l * .15))
 
-    def peepers(s, x, y, r, pupil="slit", heavy=1., front=.86, ball=1.):
+    def peepers(s, x, y, r, pupil="slit", heavy=1., front=.86, ball=1., shy=False):
         """Eyes sunk under a heavy fold of the body."""
         R = s.R; o = s.q(x, y, front); s.use(dark(s.c["skin"], .72), SKIN); s.add("face", Ball(o + s.q(0, 0, .03), (r * 1.7 * R, r * 1.15 * R, r * 1.5 * R)), .03 * R, cut=True); s.use(dark(s.c["skin"], .12), s.surf)
-        s.add("face", Chain([s.row(x - r * 2.2, y - r * .1, front + .10, r * .55)[:4], s.row(x - r * .4, y + r * .85, front + .13, r * .80 * heavy)[:4], s.row(x + r * 1.5, y + r * 1.55, front + .03, r * .70)[:4], s.row(x + r * 2.8, y + r * 1.2, front - .18, r * .35)[:4]]), .06 * R); s.eye(o - s.q(0, 0, .02), r * R * ball, (.2, .0, 1), "face", pupil=pupil)
+        if shy: s.add("face", Chain([s.row(x - r * 2.0, y + r * 1.75, front + .08, r * .55)[:4], s.row(x - r * .3, y + r * 1.25, front + .13, r * .85)[:4], s.row(x + r * 1.4, y + r * .55, front + .06, r * .80)[:4], s.row(x + r * 2.4, y - r * .5, front - .12, r * .45)[:4]]), .05 * R)          # worried, not cross
+        else: s.add("face", Chain([s.row(x - r * 2.2, y - r * .1, front + .10, r * .55)[:4], s.row(x - r * .4, y + r * .85, front + .13, r * .80 * heavy)[:4], s.row(x + r * 1.5, y + r * 1.55, front + .03, r * .70)[:4], s.row(x + r * 2.8, y + r * 1.2, front - .18, r * .35)[:4]]), .06 * R)
+        s.eye(o - s.q(0, 0, .02), r * R * ball, (.2, .0, 1), "face", pupil=pupil)
 
     def go(s, h=.022, tris=5000):
         R = s.R; s.sculpt(h * R, (-.05 * R, -.06 * R, -1.65 * R), (1.65 * R, 2.3 * R, 1.65 * R)); s.tris = tris; s.shade(dark(s.c["skin"], .45), ss(-.1, -.8, s.N[:, 1]) * .6 + ss(.4, .1, s.P[:, 1] / R) * .35); return s
@@ -49,57 +52,69 @@ class Blob(Beast):
 
 
 def mossling(d):
+    """A boulder that has been asleep long enough to grow a garden, and is shy about being noticed."""
     from beasts_quad import flower
-    s = Blob("mossling", d, FUR); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; R = s.R; r = s.rng; s.heap(.98, .92, 7, (.18, .28)); s.feet(4, .17, .72, (.34, .26, .18)); s.maw(.40, .66, 6, .12, .045, .87, (.70, .62, .42)); s.peepers(.33, .98, .115, None, 1.1, .84, .8); s.go(.021, 5000)
-    s.tufts(900, lambda P, N, bb: s.isin("body", "face") * (1 - ss(.55, .8, P[:, 2] / R) * (P[:, 1] < 1.18 * R) * (np.abs(P[:, 0]) < .55 * R)) * ss(-.6, .1, N[:, 1]), .115, .017, None, light(c, .35), lift=.8, jitter=.7, flow=lambda p, n: (n[0], -.6, n[2]), kind=SKIN, flat=.35)
-    for i in r.choice(len(s.P), 60, p=(lambda w: w / w.sum())(ss(.1, .6, s.N[:, 1]) * s.isin("body"))):
-        if r.random() < .22: flower(s, s.P[i] + s.N[i] * .07, s.N[i], .055, "body", k if r.random() < .7 else V3(.95, .85, .55))
-        elif r.random() < .4: l = r.uniform(.06, .12); p = s.P[i]; u = unit(s.N[i] + V3(0, .8, 0)); s.tube([tuple(p) + (.010,), tuple(p + u * l) + (.008,)], "body", (.86, .80, .66), None, SKIN, sides=5, n=3); s.ball(p + u * l, (.036, .022, .036), "body", (.72, .32, .24), SKIN, seg=8, rings=5)
-    top = s.P[s.P[:, 1].argmax()]; s.pivot("sprout", "body", top - V3(0, .03, 0)); e = top + V3(.02, .34, .02); s.tube([tuple(top - V3(0, .04, 0)) + (.026,), tuple(top + V3(.035, .17, 0)) + (.018,), tuple(e) + (.012,)], "sprout", dark(b, .3), b, SKIN, sides=7, n=8)
-    for a, l in ((.3, .30), (2.5, .26), (4.4, .22)):                                                    # broad cupped leaves with a pale rib
-        u = V3(np.sin(a), 0, np.cos(a)); x = np.cross(u, [0, 1, 0]); G = [[e + u * l * t + V3(0, .16 * np.sin(t * 2.6) * l / .3, 0) + x * v * .085 * np.sin(np.pi * min(t * .92 + .06, 1)) - V3(0, .03 * (1 - v * v), 0) for v in np.linspace(-1, 1, 5)] for t in np.linspace(0, 1, 7)]
-        g = V3(.42, .62, .24); C = np.array([light(g, .28) if j == 2 else g * (1 - .1 * (j % 2)) for i in range(7) for j in range(5)]); s.sheet(G, "sprout", g, cols=C)
-    for i in range(6): a = r.uniform(0, 6.28); o = s.q(np.sin(a) * .72, .10, np.cos(a) * .72); s.tube([tuple(o + V3(0, .06, 0)) + (.022,), tuple(o * [1.35, .5, 1.35]) + (.016,), tuple(o * [1.7, .1, 1.7]) + (.003,)], "body", (.34, .25, .17), (.45, .34, .24), BARK, sides=5, n=6)
+    s = Blob("mossling", d, STONE); c, m, k = s.c["skin"], s.c["belly"], s.c["detail"]; R = s.R; r = s.rng; s.use(c, STONE); s.heap(1.0, .94, 5, (.22, .34)); s.feet(4, .20, .74, dark(c, .2)); s.maw(.20, .64, 0, .1, .045, .95, droop=.06); s.peepers(.31, .98, .135, "round", 1.6, .82, 1., shy=True); s.go(.021, 5000); P, N = s.P, s.N
+    s.mottle((.30, .29, .27), 4., .5, .66, .7); s.mottle((.58, .56, .47), 9., .60, .70, .6, 1., 3); face = ss(.45, .75, P[:, 2] / R) * (P[:, 1] < 1.20 * R) * (np.abs(P[:, 0]) < .62 * R); s.shade(dark(m, .35), ss(-.15, .35, N[:, 1] + (s.noise(7.) - .5)) * (1 - face) * .95)
+    s.tufts(720, lambda P, N, bb: s.isin("body", "face") * (1 - face) * ss(-.25, .35, N[:, 1] + (s.noise(7.) - .5) * .9), .062, .016, dark(m, .15), mix(m, (.60, .64, .28), .55), lift=1.2, jitter=1., flow=lambda p, n: (n[0], -.3, n[2]), kind=SKIN, flat=.5)
+    top = P[P[:, 1].argmax()]; s.pivot("sprout", "body", top - V3(0, .03, 0)); fern = V3(.25, .38, .13)
+    for i in range(9): a = 6.283 * i / 9 + r.normal() * .15; s.frond(top + V3(np.sin(a), 0, np.cos(a)) * .03 - V3(0, .02, 0), (np.sin(a) * .7, 1, np.cos(a) * .7), r.uniform(.30, .44) * R / .55, "sprout", mix(fern, (.42, .48, .16), r.random() * .7), n=8, droop=.55, wd=.30)
+    for i in range(3): a = r.uniform(0, 6.28); o = top + V3(np.sin(a), 0, np.cos(a)) * .05; q = [o + V3(0, .20, 0) + V3(np.sin(a) * (np.cos(b) * .035 * (1 - b / 12)), np.sin(b) * .035 * (1 - b / 12), np.cos(a) * np.cos(b) * .035 * (1 - b / 12)) for b in np.linspace(3.1, 10., 8)]; s.tube([tuple(o) + (.010,), tuple(o + V3(0, .10, 0)) + (.009,)] + [tuple(v) + (.008 - .0006 * j,) for j, v in enumerate(q)], "sprout", dark(fern, .2), (.50, .50, .22), SKIN, sides=5, n=24)          # and three still curled
+    for i in range(7): x = -.55 + 1.1 * i / 6; p = s.q(x, 1.30 - .20 * x * x, .80 - .30 * x * x); s.frond(p, (x * .5, .35, 1), r.uniform(.20, .28) * R / .55 * (1.15 if abs(x) > .3 else .8), "face", mix(fern, (.42, .48, .16), r.random() * .6), n=6, droop=1.0, wd=.30)          # a fringe to look out from under
+    for i in r.choice(len(P), 22, p=(lambda w: w / w.sum())(ss(.1, .6, N[:, 1]) * s.isin("body") * (1 - face))): flower(s, P[i] + N[i] * .045, N[i] + V3(0, .3, 0), r.uniform(.026, .042), "body", k if r.random() < .75 else V3(.62, .60, .80))
+    q = s.q(-.62, 1.02, .52); i = np.linalg.norm(P - q, axis=1).argmin(); n = N[i]; q = P[i]; f = unit(np.cross(n, [1, .4, 0])); x = np.cross(f, n); sh = V3(.52, .33, .19)          # a snail, going home
+    s.tube([tuple(q - f * .055 + n * .004) + (.004,), tuple(q + n * .010) + (.017,), tuple(q + f * .055 + n * .014) + (.014,), tuple(q + f * .080 + n * .034) + (.011,)], "body", (.55, .50, .38), (.64, .58, .45), SLIME, sides=7, n=10); s.tube([tuple(q + n * .048 - f * .006 + (f * np.cos(b) + n * np.sin(b)) * .036 * (1 - b / 15) + x * .0012 * b) + (.022 * (1 - b / 16),) for b in np.linspace(0, 13.5, 26)], "body", sh, light(sh, .35), HORN, sides=7, n=44, ridge=.05); [s.tube([tuple(q + f * .080 + n * .040) + (.003,), tuple(q + f * .10 + n * .066 + x * sg * .014) + (.004,)], "body", (.64, .58, .45), (.12, .10, .08), SKIN, sides=4, n=3) for sg in (-1, 1)]
     return s
 
 
 def bog_lurker(d):
-    s = Blob("bog_lurker", d, SLIME); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; R = s.R; r = s.rng; s.heap(1.28, .88, 12, (.18, .36)); s.use(dark(c, .12), SLIME)
-    for i in range(11): a = r.uniform(0, 6.28); s.add("body", L([s.row(np.sin(a) * .80, 1.15, np.cos(a) * .80, .09), s.row(np.sin(a) * 1.02, .65, np.cos(a) * 1.02, .11), s.row(np.sin(a) * 1.18, .22, np.cos(a) * 1.18, .15)]), .10 * R, mirror=False)               # mud sliding down
-    s.maw(.66, .70, 10, .24, .085, .94, (.72, .68, .46)); s.peepers(.36, 1.20, .12, "bar", 1.1, .80); s.go(.021, 6000)
-    w = s.isin("body") * ss(-.1, .5, s.N[:, 1]) * (s.P[:, 1] > .8 * R)
-    for i in r.choice(len(s.P), 6, replace=False, p=w / w.sum()):                                        # stalks, each with its own eye
-        p, n = s.P[i], unit(s.N[i] + V3(0, 1.2, .2)); l = r.uniform(.22, .48) * R; e = p + n * l + V3(0, .03, .04); q = r.uniform(.055, .095) * R; s.tube([tuple(p - n * .03) + (q * 1.0,), tuple(p + n * l * .5 + r.normal(size=3) * .02) + (q * .55,), tuple(e) + (q * .7,)], "body", dark(c, .15), mix(c, b, .5), SLIME, sides=7, n=7); s.ball(e, q * 1.18, "body", dark(c, .25), SLIME, seg=9, rings=6); s.eye(e + unit(V3(n[0], .15, max(n[2], .2) + .5)) * q * .45, q * .85, (n[0], .1, 1), "body", pupil="round", mirror=False)
-    s.bubbles(20, (.05, .14), light(b, .1)); s.shade(b, ss(.2, .9, np.sin(s.P[:, 0] * 11 + 2 * np.sin(s.P[:, 1] * 9)) * np.sin(s.P[:, 2] * 12)) * .5)
-    for i in range(16):                                                                             # reeds and a drowned branch on its back
-        a = r.uniform(1.5, 4.8); p = s.q(np.sin(a) * r.uniform(.2, .65), 1.35, np.cos(a) * .55); l = r.uniform(.45, .95) * R; dd = V3(np.sin(a) * .3, 1, np.cos(a) * .3); s.tube([tuple(p) + (.011,), tuple(p + dd * l * .6) + (.009,), tuple(p + dd * l + V3(np.sin(a), -.2, np.cos(a)) * l * .3) + (.001,)], "body", (.32, .36, .16), (.58, .58, .28), SKIN, sides=4, n=6, flat=.4)
-        if i % 4 == 0: s.tube([tuple(p + dd * l * .85) + (.004,), tuple(p + dd * l * .9) + (.024,), tuple(p + dd * l * 1.1) + (.024,), tuple(p + dd * l * 1.14) + (.004,)], "body", (.32, .20, .11), None, FUR, sides=7, n=7)
-    s.tufts(70, lambda P, N, bb: s.isin("body", "mouth") * ss(.1, -.4, N[:, 1]) * (P[:, 1] > .4 * R), .24, .012, dark(k, .3), k, lift=.05, flow=lambda p, n: (0, -1, 0), kind=SKIN, seg=4)
-    for o in ((.75, .95, -.55), (-.85, .7, -.2)): p = s.q(*o); s.tube([tuple(p - s.q(o[0], .2, o[2]) * .25) + (.03,), tuple(p + s.q(o[0] * .3, .2, o[2] * .3)) + (.022,), tuple(p + s.q(o[0] * .5, .55, o[2] * .4)) + (.004,)], "body", (.26, .20, .14), None, BARK, sides=6, n=7)
+    """The bog itself, risen: peat and root and what it has swallowed, with one mouth as wide as it is."""
+    s = Blob("bog_lurker", d, FUR); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; R = s.R; r = s.rng; s.heap(1.34, .92, 14, (.16, .38)); s.use(dark(c, .1), FUR)
+    for i in range(13): a = r.uniform(.7, 5.6); s.add("body", L([s.row(np.sin(a) * .78, 1.15, np.cos(a) * .78, .10), s.row(np.sin(a) * 1.02, .65, np.cos(a) * 1.02, .13), s.row(np.sin(a) * 1.22, .20, np.cos(a) * 1.22, .17)]), .10 * R, mirror=False)
+    s.maw(.86, .68, 11, .13, .060, .98, (.42, .33, .20), (.055, .035, .03), .16)
+    for x, y, q in ((.40, 1.12, .150), (-.33, 1.20, .095), (-.60, 1.02, .060)):   # three eyes, no two alike
+        o = s.q(x, y, .84 - .25 * x * x); s.use(dark(c, .6), SKIN); s.add("face", Ball(o + s.q(0, 0, .04), (q * 1.6 * R, q * 1.1 * R, q * 1.5 * R)), .03 * R, cut=True, mirror=False); s.use(dark(c, .1), FUR); s.add("face", Chain([s.row(x - q * 2.2, y + q * .3, .90, q * .5)[:4], s.row(x, y + q * 1.35, .97 - .25 * x * x, q * .85)[:4], s.row(x + q * 2.2, y + q * .2, .88, q * .5)[:4]]), .05 * R, mirror=False); s.add("face", Chain([s.row(x - q * 1.5, y - q * .9, .92 - .2 * x * x, q * .4)[:4], s.row(x + q * 1.5, y - q * .9, .92 - .2 * x * x, q * .4)[:4]]), .05 * R, mirror=False); s.eye(o, q * R, (x * .4, .0, 1), "face", pupil="bar", mirror=False)
+    s.go(.021, 6500); P, N = s.P, s.N; s.mottle((.095, .075, .06), 4., .48, .64, .8); s.mottle((.34, .25, .15), 7., .60, .70, .5, 1., 2); s.shade(b, ss(.25, .8, N[:, 1] + (s.noise(5.) - .5) * .8) * .85 * ~s.isin("mouth")); s.shade((.05, .05, .045), ss(.30, .05, P[:, 1] / R) * .7)
+    s.tufts(420, lambda P, N, bb: s.isin("body") * ss(.3, .9, N[:, 1]), .10, .012, dark(k, .3), mix(k, (.55, .50, .22), .4), lift=1.1, jitter=.7, kind=SKIN)
+    s.tufts(150, lambda P, N, bb: s.isin("body", "mouth", "face") * ss(.35, -.2, N[:, 1]) * (P[:, 1] > .45 * R) * ss(.0, .5, P[:, 2] / R + .5), .30, .013, dark(k, .35), mix(k, c, .4), lift=.06, flow=lambda p, n: (0, -1, 0), kind=SLIME, seg=5, flat=.4)          # weed, hanging off its lip
+    for i in range(12):                                                       # roots through it, in at one side and out at the other
+        j = s.spot(s.isin("body") * ss(-.4, .3, N[:, 1]) * ((P[:, 2] < .5 * R) | (P[:, 1] < .5 * R))); q, n = P[j], N[j]; t = unit(np.cross(n, r.normal(size=3))); l = r.uniform(.14, .34) * R; w = r.uniform(.022, .045) * R; s.tube([tuple(q - t * l - n * w * 2) + (w,), tuple(q - t * l * .3 + n * w * 1.6) + (w * 1.1,), tuple(q + t * l * .5 + n * w * 1.2) + (w * .8,), tuple(q + t * l * 1.1 - n * w * 2) + (w * .5,)], "body", (.20, .145, .10), (.32, .245, .17), BARK, sides=6, n=11)
+    wood = V3(.25, .205, .155); keel0, keel1 = s.q(.62, 1.10, -.98), s.q(-.52, 1.46, -.42); u = unit(keel1 - keel0); x = unit(np.cross(u, [0, 1, 0])); y = np.cross(x, u); y = y if y[1] > 0 else -y          # half a rowing boat, ribs up
+    s.tube([tuple(keel0 - u * .10) + (.034,), tuple(lerp(keel0, keel1, .5) - y * .05) + (.036,), tuple(keel1) + (.030,), tuple(keel1 + u * .10 + y * .20) + (.022,), tuple(keel1 + u * .13 + y * .30) + (.030,)], "body", dark(wood, .2), wood, BARK, sides=6, n=18)
+    for i in range(5):
+        q = lerp(keel0, keel1, .1 + .2 * i); w = .20 + .06 * np.sin(i / 4 * 3.14)
+        for sg in (-1, 1): h = r.uniform(.6, 1.) if i % 2 else r.uniform(.9, 1.15); s.tube([tuple(q) + (.022,), tuple(q + x * sg * w * .75 + y * .07 * h) + (.021,), tuple(q + x * sg * w * 1.05 + y * .24 * h) + (.018,), tuple(q + x * sg * w * .98 + y * .36 * h) + (.010,)], "body", dark(wood, .25), wood, BARK, sides=5, n=10)
+    for i in range(2): q = lerp(keel0, keel1, .45) + x * (.215 + .012 * i) + y * (.10 + .085 * i); s.box(q, (.24, .038, .010), "body", mix(wood, (.30, .34, .33), .4 * i), BARK, A([u, y, x]), chip=.12)
+    for i in range(14):                                                       # reeds and a mace or two
+        a = r.uniform(1.7, 4.6); p = s.q(np.sin(a) * r.uniform(.3, .75), 1.25, np.cos(a) * .6); l = r.uniform(.40, .85) * R; dd = V3(np.sin(a) * .3, 1, np.cos(a) * .3); s.tube([tuple(p) + (.010,), tuple(p + dd * l * .6) + (.008,), tuple(p + dd * l + V3(np.sin(a), -.2, np.cos(a)) * l * (.3 if i % 5 else 0)) + (.001,)], "body", (.25, .27, .13), (.50, .46, .24), SKIN, sides=4, n=6, flat=.4)
+        if i % 5 == 0: s.tube([tuple(p + dd * l * .85) + (.004,), tuple(p + dd * l * .9) + (.024,), tuple(p + dd * l * 1.1) + (.024,), tuple(p + dd * l * 1.14) + (.004,)], "body", (.27, .165, .09), None, FUR, sides=7, n=7)
     return s
 
 
 def ooze(name, d, plates, big):
-    s = Blob(name, d, SLIME); c, b = s.c["skin"], s.c["belly"]; R = s.R; r = s.rng; hot = mix(b, (.75, .16, .03), .45); s.c["skin"] = hot * .80; s.heap(1.18, .90, 8, (.18, .32), .35); s.maw(.56, .70, 7, .20, .075, .92, dark(c, .55), (1., .62, .16)); s.peepers(.34, 1.10, .11, None, 1.3, .80); s.go(.021, 5000); s.C = s.C * (.55 + .6 * ss(.2, 1.1, s.P[:, 1] / R))[:, None]; s.shade((1., .72, .22), ss(.45, .1, s.open) * .8)
-    w = s.isin("body", "face") * (np.linalg.norm((np.abs(s.P) - s.q(.34, 1.10, .9)) * [1, 1, .6], axis=1) > .24 * R) * ss(-.35, .4, s.N[:, 1]) * (1 - ss(.6, .75, s.P[:, 2] / R) * (s.P[:, 1] < 1.3 * R)); taken = []                               # cooled crust, broken into drifting plates
-    for i in r.choice(len(s.P), 1500, replace=False, p=w / w.sum()):
+    """Lava under its own cold skin: black rafts of crust sliding over a slow fire, a split for a mouth."""
+    s = Blob(name, d, SLIME); c, b = s.c["skin"], s.c["belly"]; R = s.R; r = s.rng; hot = V3(.62, .13, .03); s.c["skin"] = hot; s.heap(1.18, .90, 8, (.18, .32), .55); s.maw(.50 if big else .34, .70, 0, .20, .050 if big else .040, .93, dark(c, .55), (1., .66, .18), .02); s.peepers(.32 if big else .30, 1.08, .085 if big else .13, None, .8, .82); s.go(.021, 5000); P, N = s.P, s.N; s.C = s.C * (.70 + .5 * ss(.1, 1.0, P[:, 1] / R))[:, None]; s.shade((1., .70, .20), ss(.45, .1, s.open) * .85); s.mottle((.95, .38, .07), 6. / R * .6, .5, .66, .6); s.shade((.33, .07, .025), s.isin("mouth") * ss(.18, .42, s.open) * .9); s.shade(dark(c, .1), ss(.34, .12, P[:, 1] / R + (s.noise(8.) - .5) * .25) * .95)
+    ex = .32 if big else .30; w = s.isin("body", "face", "mouth") * (np.linalg.norm((np.abs(P) - s.q(ex, 1.08, .9)) * [1, 1, .6], axis=1) > (.27 if big else .30) * R) * ss(-.55, .2, N[:, 1]) * ~((P[:, 2] > .55 * R) & (np.abs(P[:, 1] - .80 * R) < .30 * R) & (np.abs(P[:, 0]) < (.62 if big else .46) * R)); taken = []
+    for i in r.choice(len(P), min(2600, int((w > 0).sum())), replace=False, p=w / w.sum()):
         if len(taken) >= plates: break
-        if all(np.linalg.norm(s.P[i] - t) > .19 * R for t in taken): taken.append(s.P[i])
-    for p in taken:
-        i = np.linalg.norm(s.P - p, axis=1).argmin(); n = s.N[i]; x = unit(np.cross(n, r.normal(size=3))); y = np.cross(n, x); m = r.integers(5, 8); q = r.uniform(.12, .17) * R; ring = [(x * np.cos(6.283 * j / m) + y * np.sin(6.283 * j / m)) * q * r.uniform(.8, 1.15) for j in range(m)]; P, N, I, C = [], [], [], []; cc = dark(c, r.uniform(.25, .55)); curve = lambda v: -n * (v @ v) / (R * 1.9)
-        def face(v, col, nn): k = len(P); P.extend(v); N.extend([nn] * len(v)); C.extend([col] * len(v)); I.extend([k, k + j, k + j + 1] if np.cross(v[1] - v[0], v[2] - v[0]) @ nn > 0 else [k, k + j + 1, k + j] for j in range(1, len(v) - 1))
+        q = r.uniform(.12, .27) * R * (1 - .4 * (len(taken) > plates * .6))
+        if all(np.linalg.norm(P[i] - t) > (q + v) * .80 for t, v in taken): taken.append((P[i], q))
+    lids = [(s.q(sg * ex, 1.08 + (.155 if big else .20), .955), (.19 if big else .22) * R) for sg in (-1, 1)]
+    for li, (p, q) in enumerate(lids + taken):
+        i = np.linalg.norm(P - p, axis=1).argmin(); n = N[i] if li > 1 else unit(V3(np.sign(p[0]) * .15, .75, 1)); x = unit(np.cross(n, r.normal(size=3) if li > 1 else [0, 1, 0])); y = np.cross(n, x); m = r.integers(6, 10); bone = s.dom[i] if li > 1 else "face"; bone = "body" if bone == "mouth" else bone; an = np.sort((np.arange(m) + r.uniform(-.28, .28, m)) / m * 6.283); ring = [(x * np.cos(a) + y * np.sin(a) * (1 if li > 1 else .55)) * q * r.uniform(.86, 1.14) for a in an]; Pp, Nn, I, C = [], [], [], []; cc = c * r.uniform(.75, 1.35); tilt = r.normal(size=2) * .10; curve = lambda v: -n * (v @ v) / (R * 1.9) + n * (v @ x * tilt[0] + v @ y * tilt[1])
+        def face(v, col, nn): k = len(Pp); Pp.extend(v); Nn.extend([nn] * len(v)); C.extend([col] * len(v)); I.extend([k, k + j, k + j + 1] if np.cross(v[1] - v[0], v[2] - v[0]) @ nn > 0 else [k, k + j + 1, k + j] for j in range(1, len(v) - 1))
+        th = r.uniform(.045, .085)
         for j in range(m):
-            a, e = ring[j], ring[(j + 1) % m]; f = lambda v, h, z: p + v * z + curve(v * z) + n * h * R; face([f(a, .0, 1.), f(e, .0, 1.), f(e, .045, .92), f(a, .045, .92)], mix(cc, (.75, .20, .04), .45), unit(a + e)); face([f(a, .045, .92), f(e, .045, .92), p + n * .062 * R], np.clip(cc * r.uniform(.9, 1.3), 0, 1), unit(n + (a + e) * .3 / R))
-        s.mesh(P, N, I, "body", cc, STONE, cols=C)
-    s.bubbles(12 if big else 6, (.05, .12), (1., .55, .14)); top = ss(.55, .9, s.N[:, 1]) * s.isin("body")
-    for i in r.choice(len(s.P), 7 if big else 3, p=top / top.sum()): s.ball(s.P[i], r.uniform(.05, .09) * R, "body", (1, 1, 1), surf="glow", seg=8, rings=5)
+            a, e = ring[j], ring[(j + 1) % m]; f = lambda v, h, z: p + v * z + curve(v * z) + n * h * R; face([f(a, -.02, 1.), f(e, -.02, 1.), f(e, th * .8, .93), f(a, th * .8, .93)], mix(cc, (.60, .13, .03), .55), unit(a + e)); face([f(a, th * .8, .93), f(e, th * .8, .93), f(e, th, .55), f(a, th, .55)], np.clip(cc * r.uniform(.8, 1.3), 0, 1), unit(n + (a + e) * .22 / R)); face([f(a, th, .55), f(e, th, .55), p + n * th * .92 * R], np.clip(cc * r.uniform(.9, 1.5), 0, 1), unit(n + (a + e) * .06 / R))
+        s.mesh(Pp, Nn, I, bone, cc, STONE, cols=C)
+    s.bubbles(7 if big else 3, (.04, .09), (1., .52, .12))
     if big:
-        for i in range(5): a = 1.8 + i * .7; p = s.q(np.sin(a) * .55, 1.42, np.cos(a) * .55); u = unit(V3(np.sin(a) * .5, 1, np.cos(a) * .5)); s.tube([tuple(p - u * .1) + (.10 * R,), tuple(p + u * .12) + (.075 * R,), tuple(p + u * .22) + (.055 * R,)], "body", dark(c, .4), dark(c, .1), STONE, sides=6, n=5, ridge=.1); s.ball(p + u * .215, (.045 * R, .02 * R, .045 * R), "body", (1, 1, 1), surf="glow", seg=8, rings=4)
+        for i in range(3): a = 2.1 + i * 1.0; p = s.q(np.sin(a) * .50, 1.46, np.cos(a) * .50); u = unit(V3(np.sin(a) * .5, 1, np.cos(a) * .5)); s.tube([tuple(p - u * .14) + (.17 * R,), tuple(p + u * .03) + (.12 * R,), tuple(p + u * .13) + (.085 * R,), tuple(p + u * .15) + (.060 * R,)], "body", dark(c, .2), light(c, .06), STONE, sides=9, n=7, ridge=.14); s.ball(p + u * .150, (.058 * R, .02 * R, .058 * R), "body", (1, 1, 1), surf="glow", seg=9, rings=4)          # small vents, not horns
     return s
 
 
-def magma_ooze(d): return ooze("magma_ooze", d, 80, True)
-def ooze_droplet(d): return ooze("ooze_droplet", d, 46, False)
+def magma_ooze(d): return ooze("magma_ooze", d, 135, True)
+def ooze_droplet(d): return ooze("ooze_droplet", d, 70, False)
 
 
 # ---------------------------------------------------------------- long bodies
@@ -225,7 +240,7 @@ def dunecarver(d):
     s.use(c, SCALE); s.jawed((-.2, -.58, .84, .28, .30), (.8, -.66, .66, .22, .24), (1.6, -.50, .34, .16, .18)); s.gape(.0, 2.6, -.32, 1.5, .06); s.look(.88, .36, .74, .13, 1.2); s.go(.0150, 8000); s.ventral(); s.mottle(mix(c, k, .6), 4., .48, .64, .7, ss(-.2, .4, s.N[:, 1])); s.shade((.90, .80, .60), s.isin('head', 'jaw') * ss(.75, 1., s.open) * .6); s.shade((.40, .16, .11), s.isin('head', 'jaw', 'f2') * ss(-.2, -.7, s.N[:, 1]) * .55)
     for row, (n, ln, w0, rad_) in enumerate(((14, .34, .62, 1.), (12, .28, .50, .7))):                               # rings of teeth in the gullet
         for i in range(n // 2 + 1): a = np.pi * i / (n // 2); up = np.cos(a) > 0; p = s.H(1.35 - row * .45, -.32 + np.cos(a) * .10, np.sin(a) * w0); s.spike(p, (-np.sin(a) * .5, -np.sign(np.cos(a) + 1e-6), .25), .05 * R, ln * R, "head" if up else "jaw", TOOTH, bend=(0, 0, -.06 * R), mirror=True)
-    for u, l, x in ((-.25, 1.45, 1.05), (-.62, .95, .75)): s.tube([tuple(s.H(.7, u, x * .85)) + (.24 * R,), tuple(s.H(1.6, u - .06, x * 1.45)) + (.21 * R,), tuple(s.H(1.4 + l * .75, u - .08, x * 1.1)) + (.12 * R,), tuple(s.H(1.55 + l, u - .05, x * .30)) + (.003,)], "head" if u > -.5 else "jaw", dark(k, .2), (.72, .60, .42), HORN, sides=8, n=18, ridge=.16, mirror=True)
+    for u, l, x in ((-.25, 1.45, 1.05), (-.62, .95, .75)): s.tube([tuple(s.H(.7, u, x * .85)) + (.17 * R,), tuple(s.H(1.6, u - .06, x * 1.65)) + (.135 * R,), tuple(s.H(1.4 + l * .75, u - .08, x * 1.35)) + (.075 * R,), tuple(s.H(1.55 + l, u - .02, x * .62)) + (.003,)], "head" if u > -.5 else "jaw", dark(k, .2), (.72, .60, .42), HORN, sides=8, n=18, ridge=.16, mirror=True)
     for i in range(26):                                                                       # feelers round the mouth: it hunts by the tremble of the sand
         a = 6.283 * i / 26; at = s.H(1.05 + .25 * abs(np.sin(a)), -.25 + np.cos(a) * .52, np.sin(a) * .86); dv = unit(V3(np.sin(a) * .9, np.cos(a) * .7, .9)); l = r.uniform(.55, 1.05) * R; s.tube([tuple(at) + (.050 * R,), tuple(at + dv * l * .5 + V3(0, .05 * R, 0)) + (.036 * R,), tuple(at + dv * l + V3(0, -.22 * R, .1 * R)) + (.004,)], "head" if np.cos(a) > -.2 else "jaw", mix(c, k, .4), (.74, .36, .22), SKIN, sides=5, n=7)
     s.fan((-.35, .2, .85), 1.9, -.8, 1.1, (.52, .24, .14), light(c, .35), 7, 1.0, .72, .45)

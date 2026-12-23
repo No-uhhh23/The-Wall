@@ -186,11 +186,13 @@ class Beast(Animal):
             Q = P[I]; F *= np.sign(np.einsum('ij,ij->i', F, Q.mean(1) - A(at)))[:, None]; P, N, I = Q.reshape(-1, 3), np.repeat(F, 3, 0), np.arange(len(Q) * 3).reshape(-1, 3)
         s.mesh(P, N, I, bones, col, kind, **kw)
 
-    def sheet(s, grid, bones, col, edge=None, surf="wing", **kw):
-        """A two-sided membrane from rows of points; v runs 0..1 toward the free edge (UV2.y)."""
+    def sheet(s, grid, bones, col, edge=None, surf="wing", holes=None, **kw):
+        """A two-sided membrane from rows of points; v runs 0..1 toward the free edge (UV2.y). holes: cells (row, column) left out."""
         G = A(grid); R, K = G.shape[:2]; P = G.reshape(-1, 3); I = []
         for i in range(R - 1):
-            for j in range(K - 1): q = i * K + j; I += [[q, q + 1, q + K], [q + 1, q + K + 1, q + K]]
+            for j in range(K - 1):
+                if holes is not None and holes[i, j]: continue
+                q = i * K + j; I += [[q, q + 1, q + K], [q + 1, q + K + 1, q + K]]
         I = np.array(I); fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.zeros_like(P)
         for j in range(3): np.add.at(N, I[:, j], fn)
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; v = np.repeat(np.linspace(0, 1, R), K)
