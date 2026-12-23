@@ -51,7 +51,7 @@ func build() -> void:
 		figure("stack%d" % (rng.randi() % 3), rock, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(q[2])), p))
 		await breathe()
 	_box()
-	boulders([[-24, -3, 0.9], [-26, -5, 0.5], [20, 15, 0.8], [9, 22, 0.6], [-11, 20, 1.0], [14, -19, 0.7], [27, 8, 1.1]])
+	await boulders([[-24, -3, 0.9], [-26, -5, 0.5], [20, 15, 0.8], [9, 22, 0.6], [-11, 20, 1.0], [14, -19, 0.7], [27, 8, 1.1]])
 
 
 ## The sixth stone: a low drum with a lid that has never moved.

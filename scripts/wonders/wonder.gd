@@ -239,6 +239,13 @@ static func hull(mesh: Mesh) -> ConvexPolygonShape3D:
 	return out[0]
 
 
+## The same for a hollow or open shape: every triangle of the mesh.
+static func shell_of(mesh: Mesh) -> ConcavePolygonShape3D:
+	var out: Array = []
+	await Pace.on_worker(func() -> void: out.append(mesh.create_trimesh_shape()), "wonder: shell", true)
+	return out[0]
+
+
 ## Boulders of the region's own rock: [local x, z, size].
 ## Await it: each stone may have to be cut first.
 func boulders(all: Array) -> void:

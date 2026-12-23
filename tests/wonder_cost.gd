@@ -1,7 +1,8 @@
 extends SceneTree
-## Builds every wonder and small thing beyond the Wall one after another, as a
+## Builds every wonder, small thing and hand-made place beyond the Wall one after another, as a
 ## ride would, and prints the ones that hold up a frame. Headless, 2 to 3 minutes:
-##   godot --headless --path . --script res://tests/wonder_cost.gd -- [--over=20] [--only=standing_rain]
+##   godot --headless --path . --script res://tests/wonder_cost.gd -- [--over=20] [--only=standing_rain] [--places]
+## --places: only the hand-made places in the north.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var over := 20.0
@@ -42,15 +43,22 @@ func _run() -> void:
 	w.set_process(false)
 	current_scene.player.process_mode = Node.PROCESS_MODE_DISABLED
 	var kinds := {}
-	for id: String in w.spots.keys() + w.small.keys():
+	var keeper: Node = current_scene.find_child("Places", true, false)
+	keeper.set_process(false)
+	var places: Array = BeyondPlaces.PLACES.keys().map(func(k: StringName) -> String: return "place:" + k)
+	for id: String in places if "--places" in OS.get_cmdline_user_args() else places + w.spots.keys() + w.small.keys():
 		var kind := id.get_slice("#", 0)
-		if kinds.has(kind) or w.made.has(id) or (only != "" and not id.contains(only)):
+		var place := StringName(id.trim_prefix("place:")) if id.begins_with("place:") else &""
+		if kinds.has(kind) or w.made.has(id) or keeper._roots.has(place) or (only != "" and not id.contains(only)):
 			continue
 		kinds[kind] = true
 		var done := [false]
 		frames.clear()
 		(func() -> void:
-			await w._make(id)
+			if place:
+				await keeper.raise(place)
+			else:
+				await w._make(id)
 			done[0] = true).call()
 		frames.append((Time.get_ticks_usec() - clock.since) / 1000.0)      # what the call did at once
 		while not done[0]:
@@ -59,5 +67,5 @@ func _run() -> void:
 		var worst: float = frames.max()
 		if worst > over:
 			print("WONDER COST %-26s worst %6.1f ms, in frame %d of %d" % [id, worst, frames.find(worst), frames.size()])
-	print("WONDER COST done, %d kinds" % kinds.size())
+	print("WONDER COST done, %d of them" % kinds.size())
 	OS.kill(OS.get_process_id())
