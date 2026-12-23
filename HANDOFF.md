@@ -1261,6 +1261,16 @@ looks in a row), `tests/character_closeup.gd -- <class> <sex>`,
 Not done yet: real skeletal rigs (limbs are pivots, fine for now), combat
 poses in the Expedition 33 style, armour meshes, saving the choice.
 
+## Sunken places in the town (the Sunken Court)
+
+- `TownLevels.PITS` digs them. The far land's mountain top runs on under the whole town, so it is kept
+  `CliffVista.UNDER_TOWN` lower there; it used to lie 2 m down and covered the court's floor. After digging deeper,
+  or changing that mesh (bump `TERRAIN_VERSION`), run `tests/under_town_test.gd`.
+- `TownBuilder.route` leads in and out of a pit by its stairs (`tests/sunken_court_test.gd`). Anybody who walks in
+  town must use it, not a straight line.
+- Name tags are solid (`ALPHA_CUT_DISCARD`) under FSR 2 and grow instead of fading: FSR 2 smears see-through text
+  into two copies when the camera moves. Other `Label3D`s in the world still have that fault.
+
 ## The view off the cliff (`scenes/vista/`, `scripts/vista/cliff_vista.gd`)
 
 Pure backdrop: the land far below the cliff that nobody can ever reach. No
