@@ -1,0 +1,184 @@
+#### 1 homestead 06:34:59
+keep 82997985, vulkan
+== kept_1 (exit 0) 06:39:09
+KEEP outpost, after trip 1: video mem 3915 MB (textures 1486, buffers 2259)
+KEEP outpost, after trip 1: static mem 1554 MB, nodes 20736, objects 74919, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1127 frames, mean 8.9 ms, 95% 10.1 ms, worst 11.8 ms, GPU 7.6 ms
+KEEP outpost, after trip 1: drawn 1924 objects, 1172 draw calls, 4792239 primitives, video mem 3915 MB
+LOAD keep trip 2 to beyond: 3.4 s, 170 frames, over 33 ms: 19, over 50 ms: 9, worst 201 ms
+LOAD keep trip 2 home: 7.3 s, 533 frames, over 33 ms: 52, over 50 ms: 17, worst 197 ms
+KEEP outpost, after trip 2: video mem 4019 MB (textures 1498, buffers 2346)
+KEEP outpost, after trip 2: static mem 1666 MB, nodes 21169, objects 77288, resources 3228, chests 0, mobs 0, children 61, doubled []
+KEEP outpost, after trip 2: 850 frames, mean 11.8 ms, 95% 13.8 ms, worst 30.5 ms, GPU 11.5 ms
+KEEP outpost, after trip 2: drawn 1775 objects, 1496 draw calls, 7336254 primitives, video mem 4019 MB
+== off_1 (exit 0) 06:44:13
+KEEP outpost, after trip 1: static mem 1342 MB, nodes 20635, objects 41075, resources 3140, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1109 frames, mean 9.0 ms, 95% 10.6 ms, worst 14.9 ms, GPU 7.2 ms
+KEEP outpost, after trip 1: drawn 1927 objects, 1173 draw calls, 4735651 primitives, video mem 3143 MB
+LOAD keep trip 2 to beyond: 25.5 s, 1450 frames, over 33 ms: 113, over 50 ms: 24, worst 211 ms
+LOAD keep trip 2 home: 1.6 s, 48 frames, over 33 ms: 14, over 50 ms: 5, worst 133 ms
+KEEP outpost, after trip 2: video mem 3236 MB (textures 1471, buffers 1589)
+KEEP outpost, after trip 2: static mem 1448 MB, nodes 20785, objects 42040, resources 3196, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 388 frames, mean 25.8 ms, 95% 32.3 ms, worst 39.3 ms, GPU 22.4 ms
+KEEP outpost, after trip 2: drawn 4382 objects, 4037 draw calls, 11428777 primitives, video mem 3237 MB
+== kept_2 (exit 0) 06:48:41
+KEEP outpost, after trip 1: video mem 3915 MB (textures 1486, buffers 2259)
+KEEP outpost, after trip 1: static mem 1540 MB, nodes 20893, objects 74672, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1082 frames, mean 9.2 ms, 95% 10.7 ms, worst 24.0 ms, GPU 7.1 ms
+LOAD keep trip 2 to beyond: 3.6 s, 144 frames, over 33 ms: 25, over 50 ms: 11, worst 271 ms
+LOAD keep trip 2 home: 1.6 s, 32 frames, over 33 ms: 31, over 50 ms: 5, worst 152 ms
+KEEP outpost, after trip 2: video mem 4017 MB (textures 1497, buffers 2345)
+KEEP outpost, after trip 2: static mem 1665 MB, nodes 20815, objects 76866, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 230 frames, mean 43.5 ms, 95% 45.8 ms, worst 61.9 ms, GPU 43.1 ms
+KEEP outpost, after trip 2: drawn 4463 objects, 4110 draw calls, 11552493 primitives, video mem 4017 MB
+== off_2 (exit 0) 06:53:48
+KEEP outpost, after trip 1: static mem 1326 MB, nodes 20704, objects 40733, resources 3140, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1081 frames, mean 9.3 ms, 95% 10.8 ms, worst 28.5 ms, GPU 7.0 ms
+KEEP outpost, after trip 1: drawn 1935 objects, 1198 draw calls, 4802858 primitives, video mem 3130 MB
+LOAD keep trip 2 to beyond: 26.2 s, 1421 frames, over 33 ms: 121, over 50 ms: 28, worst 226 ms
+LOAD keep trip 2 home: 0.1 s, 4 frames, over 33 ms: 0, over 50 ms: 0, worst 29 ms
+KEEP outpost, after trip 2: video mem 3223 MB (textures 1472, buffers 1592)
+KEEP outpost, after trip 2: static mem 1448 MB, nodes 20831, objects 42093, resources 3196, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 407 frames, mean 24.6 ms, 95% 27.9 ms, worst 43.8 ms, GPU 23.5 ms
+KEEP outpost, after trip 2: drawn 4316 objects, 3988 draw calls, 11496906 primitives, video mem 3224 MB
+== kept_3 (exit 0) 06:58:07
+KEEP outpost, after trip 1: video mem 3916 MB (textures 1489, buffers 2258)
+KEEP outpost, after trip 1: static mem 1541 MB, nodes 20686, objects 74443, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: drawn 1928 objects, 1176 draw calls, 4774969 primitives, video mem 3916 MB
+LOAD keep trip 2 to beyond: 3.7 s, 148 frames, over 33 ms: 27, over 50 ms: 12, worst 236 ms
+LOAD keep trip 2 home: 2.7 s, 50 frames, over 33 ms: 49, over 50 ms: 17, worst 157 ms
+KEEP outpost, after trip 2: video mem 4019 MB (textures 1499, buffers 2345)
+KEEP outpost, after trip 2: static mem 1668 MB, nodes 20842, objects 76871, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 231 frames, mean 43.4 ms, 95% 45.8 ms, worst 58.4 ms, GPU 43.1 ms
+KEEP outpost, after trip 2: drawn 4508 objects, 4165 draw calls, 11658907 primitives, video mem 4020 MB
+== off_3 (exit 0) 07:03:09
+KEEP outpost, after trip 1: static mem 1328 MB, nodes 20911, objects 40942, resources 3139, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1084 frames, mean 9.2 ms, 95% 10.8 ms, worst 26.6 ms, GPU 7.0 ms
+KEEP outpost, after trip 1: drawn 2029 objects, 1170 draw calls, 4743946 primitives, video mem 3130 MB
+LOAD keep trip 2 to beyond: 24.8 s, 1883 frames, over 33 ms: 103, over 50 ms: 25, worst 217 ms
+LOAD keep trip 2 home: 1.0 s, 36 frames, over 33 ms: 2, over 50 ms: 2, worst 134 ms
+KEEP outpost, after trip 2: video mem 3220 MB (textures 1472, buffers 1589)
+KEEP outpost, after trip 2: static mem 1449 MB, nodes 20850, objects 42104, resources 3196, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 414 frames, mean 24.2 ms, 95% 31.4 ms, worst 43.0 ms, GPU 22.5 ms
+KEEP outpost, after trip 2: drawn 4471 objects, 4021 draw calls, 11427326 primitives, video mem 3220 MB
+#### 2 Thornwatch PR 322 07:03:11
+at a83067f2, vulkan
+== cold (exit 0)
+[stall] 770 ms in Beyond at - (loading screen up) | builders 754.6, scripts 0.6, physics 0.0, late 5.1, rest (drawing, graphics card, OS) 10.2 ms, last piece "menu: merchants", objects 6750, memory 509 MB
+[stall] 1800 ms in Beyond at - (loading screen up) | builders 1790.4, scripts 1.1, physics 0.0, late 3.4, rest (drawing, graphics card, OS) 5.3 ms, last piece "menu page: inventory", objects 7541, memory 462 MB
+[stall] 476 ms in Beyond at - (loading screen up) | builders 0.1, scripts 9.0, physics 0.0, late 3.5, rest (drawing, graphics card, OS) 463.6 ms, objects 7836, memory 471 MB
+[stall] 327 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 198.1, scripts 5.2, physics 3.9, late 31.4, rest (drawing, graphics card, OS) 88.6 ms, last piece "wonder: rock", objects 34988, memory 814 MB
+[stall] 4385 ms in Beyond at (-342.0, 17.0, -156.0) (loading screen up) | builders 30.9, scripts 17.7, physics 3.0, late 10.4, rest (drawing, graphics card, OS) 4322.5 ms, last piece "wall: collision strip", objects 35187, memory 881 MB
+RIDE 2299 frames, median 16.7, 95% 20.8, 99% 28.1, worst 119.4 ms; over 25 ms: 38
+RIDE draws 2590, triangles 4.38M
+RIDE  mob.gd (physics)                       1.287 ms a frame, 43 calls a frame, worst 2.6 ms
+RIDE  mob_rig.gd                             1.033 ms a frame, 41 calls a frame, worst 0.6 ms
+RIDE  beyond_groundcover.gd                  0.262 ms a frame, 0 calls a frame, worst 2.8 ms
+RIDE  pose_driver.gd                         0.251 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  vrm_body.gd                            0.213 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  secret_place.gd                        0.208 ms a frame, 32 calls a frame, worst 0.1 ms
+RIDE  secrets.gd                             0.195 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  plant_motion.gd                        0.194 ms a frame, 0 calls a frame, worst 0.9 ms
+RIDE  character_look.gd                      0.193 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  cloth_driver.gd                        0.132 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  beyond_atmosphere.gd                   0.104 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  beyond_terrain.gd                      0.093 ms a frame, 0 calls a frame, worst 4.8 ms
+RIDE  day_night.gd                           0.093 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  wildlife.gd                            0.084 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  equipment.gd                           0.077 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  shaft_gate.gd                          0.068 ms a frame, 15 calls a frame, worst 0.1 ms
+RIDE  quest_beyond.gd                        0.063 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  (engine, physics)                      0.060 ms a frame, 1 calls a frame, worst 0.9 ms
+RIDE  essentials_hud.gd                      0.050 ms a frame, 0 calls a frame, worst 7.4 ms
+RIDE  player_combat_input.gd (physics)       0.050 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.046 ms a frame, 0 calls a frame, worst 2.6 ms
+RIDE  unfallen.gd                            0.040 ms a frame, 0 calls a frame, worst 0.1 ms
+RIDE LONG 119.4 ms at 816,1183 nodes +8: mob.gd (physics) 9.5, mob_rig.gd 2.1, pose_driver.gd 0.3, secrets.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["11", "8", "4", "3", "16"], draw 82, sort 63+9, card 7 ms, pipelines 0+7/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>2   CAME SatDown28/@MeshInstance3D@13881, SatDown28/@MeshInstance3D@13882, SatDown28/@MeshInstance3D@13883, SatDown28/@MeshInstance3D@13884, SatDown28/@Node3D@13885, SatDown28/Find_bottles, Find_bottles/@MeshInstance3D@13886, Find_bottles/@MeshInstance3D@13887   BUILT wonder: rock
+RIDE LONG 100.7 ms at 816,1027 nodes +8: mob.gd (physics) 7.7, mob_rig.gd 1.8, pose_driver.gd 0.3, secret_place.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["10", "7", "2", "3", "7"], draw 68, sort 51+4, card 7 ms, pipelines 0+5/0+0/0+2, textures +0.0 MB, buffers +1.9 MB, held back 0>1   CAME TheShipThatCameOverland/@Node3D@14234, @Node3D@14234/@MeshInstance3D@14235, TheShipThatCameOverland/@StaticBody3D@14237, @StaticBody3D@14237/@CollisionShape3D@14236, TheShipThatCameOverland/@StaticBody3D@14239, @StaticBody3D@14239/@CollisionShape3D@14238, TheShipThatCameOverland/@MeshInstance3D@14240, TheShipThatCameOverland/@MeshInstance3D@14241   BUILT wonder: solid
+RIDE LONG 93.4 ms at 816,1343 nodes +15: mob.gd (physics) 5.0, mob_rig.gd 1.8, secret_place.gd 0.4, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["11", "8", "3", "5", "8"], draw 57, sort 42+4, card 7 ms, pipelines 0+4/0+0/0+0, textures +0.1 MB, buffers +0.1 MB, held back 3>5   CAME TheStandingRain/@MeshInstance3D@13393, TheStandingRain/@StaticBody3D@13395, @StaticBody3D@13395/@CollisionShape3D@13394, TheStandingRain/@Node3D@13396, TheStandingRain/Stool, @Node3D@13396/@MeshInstance3D@13397, TheStandingRain/@Node3D@13398, TheStandingRain/LootCache   BUILT wonder: rock, finds: looked for a chest, finds: nooks, finds: one find, finds: one find, finds: TheStandingRain
+RIDE LONG 81.9 ms at 816,919 nodes +1: mob.gd (physics) 5.7, mob_rig.gd 1.1, beyond_terrain.gd 0.8, plant_motion.gd 0.7   PARTS(builders,scripts,physics,late,rest) ["0", "6", "2", "2", "7"], draw 64, sort 1+4, card 7 ms, pipelines 0+0/0+1/0+1, textures +0.0 MB, buffers +0.0 MB, held back 0>0   CAME Plants/Near_aspen_0_1   BUILT 
+RIDE LONG 75.6 ms at 816,1346 nodes +1: mob.gd (physics) 4.5, mob_rig.gd 1.8, secret_place.gd 0.3, secrets.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["7", "7", "2", "3", "8"], draw 49, sort 39+4, card 8 ms, pipelines 0+1/0+0/0+0, textures +0.0 MB, buffers +1.8 MB, held back 1>2   CAME TheStandingRain/Crowns   BUILT 
+RIDE LONG 59.9 ms at 816,1345 nodes +2: mob.gd (physics) 3.3, mob_rig.gd 1.6, pose_driver.gd 0.3, day_night.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["28", "6", "7", "2", "51"], draw 18, sort 2+7, card 8 ms, pipelines 1+1/0+0/0+0, textures +0.0 MB, buffers +1.8 MB, held back 1>3   CAME TheStandingRain/@MultiMeshInstance3D@13388, TheStandingRain/@MeshInstance3D@13389   BUILT wonder: rock
+RIDE LONG 56.9 ms at 816,1359 nodes +0: mob.gd (physics) 2.9, mob_rig.gd 2.0, secrets.gd 0.3, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["5", "7", "4", "26", "14"], draw 12, sort 2+8, card 8 ms, pipelines 1+0/0+0/0+0, textures +0.3 MB, buffers +0.1 MB, held back 0>1   CAME    BUILT 
+RIDE LONG 52.4 ms at 816,1176 nodes +0: mob.gd (physics) 3.5, mob_rig.gd 1.2, pose_driver.gd 0.4, secret_place.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["0", "5", "3", "33", "10"], draw 9, sort 1+5, card 7 ms, pipelines 0+0/0+0/3+0, textures +0.0 MB, buffers +0.0 MB, held back 2>2   CAME    BUILT 
+RIDE LONG 48.1 ms at 816,1352 nodes +0: mob_rig.gd 2.2, mob.gd (physics) 2.0, vrm_body.gd 0.3, pose_driver.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["28", "6", "3", "2", "11"], draw 7, sort 1+6, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.0 MB, held back 1>1   CAME    BUILT Mesh: slivers, Mesh: material
+RIDE LONG 45.2 ms at 816,1327 nodes +1: mob_rig.gd 1.5, mob_projectile.gd (physics) 1.4, mob.gd (physics) 1.3, plant_motion.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["0", "5", "2", "2", "10"], draw 7, sort 0+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers -0.0 MB, held back 5>5   CAME Beyond/@CPUParticles3D@13456, Beyond/@CPUParticles3D@13457, Beyond/@Label3D@13458, CombatSfx/@AudioStreamPlayer@13459, Mobs/@CPUParticles3D@13460, Mobs/@OmniLight3D@13461, Mobs/@CPUParticles3D@13462   BUILT 
+RIDE LONG 44.4 ms at 816,1362 nodes +0: mob_rig.gd 2.5, mob.gd (physics) 2.0, beyond_terrain.gd 1.2, day_night.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["10", "10", "2", "4", "10"], draw 16, sort 2+5, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.5 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 38.7 ms at 816,1025 nodes +-21: mob.gd (physics) 4.0, beyond_terrain.gd 2.0, beyond_groundcover.gd 1.1, mob_rig.gd 0.9   PARTS(builders,scripts,physics,late,rest) ["6", "8", "5", "5", "14"], draw 13, sort 0+10, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.2 MB, held back 1>1   CAME TheShipThatCameOverland/@MeshInstance3D@14251, TheShipThatCameOverland/@StaticBody3D@14253, @StaticBody3D@14253/@CollisionShape3D@14252, LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid, Lid/ChestLid   BUILT wonder: rock, chest: shape
+RIDE LONG 36.4 ms at 816,1274 nodes +0: mob.gd (physics) 3.4, mob_rig.gd 1.1, pose_driver.gd 0.5, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["0", "7", "5", "3", "7"], draw 21, sort 10+4, card 7 ms, pipelines 0+1/0+0/0+0, textures +0.0 MB, buffers -0.1 MB, held back 1>0   CAME    BUILT 
+RIDE LONG 36.1 ms at 816,918 nodes +0: essentials_hud.gd 7.4, mob.gd (physics) 5.7, mob_rig.gd 0.8, pose_driver.gd 0.5   PARTS(builders,scripts,physics,late,rest) ["1", "14", "8", "4", "65"], draw 9, sort 1+61, card 7 ms, pipelines 0+0/1+0/1+0, textures +0.0 MB, buffers +0.0 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 34.6 ms at 816,1358 nodes +-17: mob_spawner.gd 3.6, mob.gd (physics) 2.4, beyond_groundcover.gd 1.6, mob_rig.gd 1.2   PARTS(builders,scripts,physics,late,rest) ["5", "11", "5", "4", "13"], draw 10, sort 0+6, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.3 MB, buffers +0.1 MB, held back 1>1   CAME GroundCover/GC_35_53   BUILT 
+RIDE LONG 34.3 ms at 816,1026 nodes +13: mob.gd (physics) 4.0, beyond_groundcover.gd 1.4, mob_rig.gd 0.7, pose_driver.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["7", "6", "10", "2", "70"], draw 13, sort 1+12, card 7 ms, pipelines 5+0/0+0/2+0, textures +0.0 MB, buffers +0.1 MB, held back 0>1   CAME TheShipThatCameOverland/@StaticBody3D@14243, @StaticBody3D@14243/@CollisionShape3D@14242, @Node3D@14234/@Node3D@14244, @Node3D@14244/@MeshInstance3D@14245, @Node3D@14244/Lanyard, TheShipThatCameOverland/@Node3D@14246, @Node3D@14234/@Node3D@14247, @Node3D@14247/@MeshInstance3D@14248   BUILT wonder: solid
+RIDE LONG 32.2 ms at 816,1345 nodes +-1: mob.gd (physics) 1.6, mob_rig.gd 0.8, plant_motion.gd 0.8, pose_driver.gd 0.7   PARTS(builders,scripts,physics,late,rest) ["5", "6", "5", "6", "19"], draw 13, sort 0+13, card 7 ms, pipelines 1+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 2>3   CAME Plants/Near_blossom_1_0   BUILT 
+RIDE LONG 30.9 ms at 816,1185 nodes +3: mob.gd (physics) 2.9, mob_rig.gd 0.5, pose_driver.gd 0.2, secret_place.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["5", "4", "2", "2", "14"], draw 15, sort 3+10, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME SatDown28/@MeshInstance3D@13878, SatDown28/@StaticBody3D@13880, @StaticBody3D@13880/@CollisionShape3D@13879   BUILT wonder: rock
+RIDE LONG 30.7 ms at 816,1358 nodes +0: mob_rig.gd 2.4, mob.gd (physics) 1.9, beyond_groundcover.gd 0.9, beyond_terrain.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["4", "8", "4", "3", "11"], draw 12, sort 1+7, card 7 ms, pipelines 0+0/0+0/0+0, textures -0.0 MB, buffers +0.1 MB, held back 1>1   CAME    BUILT 
+RIDE LONG 30.1 ms at 816,1469 nodes +2: mob_rig.gd 1.4, mob.gd (physics) 0.6, pose_driver.gd 0.5, character_look.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["5", "5", "2", "2", "14"], draw 16, sort 3+10, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME Cairn_203/MeshBody, MeshBody/@CollisionShape3D@13155   BUILT Mesh: surfaces, Mesh: surfaces, place: small goods
+== later (exit 0)
+[stall] 396 ms in Beyond at - (loading screen up) | builders 380.9, scripts 0.6, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 13.6 ms, last piece "menu: merchants", objects 6614, memory 621 MB
+[stall] 212 ms in Beyond at - (loading screen up) | builders 206.3, scripts 0.7, physics 0.0, late 1.0, rest (drawing, graphics card, OS) 4.3 ms, last piece "menu page: inventory", objects 6681, memory 562 MB
+[stall] 368 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 35.8, scripts 2.9, physics 3.3, late 2.3, rest (drawing, graphics card, OS) 323.6 ms, last piece "wonder: shell", objects 35076, memory 884 MB
+RIDE 2348 frames, median 16.6, 95% 20.0, 99% 24.2, worst 140.4 ms; over 25 ms: 19
+RIDE draws 2586, triangles 4.40M
+RIDE  mob.gd (physics)                       1.217 ms a frame, 39 calls a frame, worst 2.1 ms
+RIDE  mob_rig.gd                             0.959 ms a frame, 38 calls a frame, worst 0.7 ms
+RIDE  beyond_groundcover.gd                  0.261 ms a frame, 0 calls a frame, worst 2.7 ms
+RIDE  pose_driver.gd                         0.255 ms a frame, 3 calls a frame, worst 0.9 ms
+RIDE  vrm_body.gd                            0.210 ms a frame, 3 calls a frame, worst 0.9 ms
+RIDE  secret_place.gd                        0.205 ms a frame, 32 calls a frame, worst 0.2 ms
+RIDE  secrets.gd                             0.193 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  character_look.gd                      0.187 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  plant_motion.gd                        0.176 ms a frame, 0 calls a frame, worst 0.8 ms
+RIDE  cloth_driver.gd                        0.130 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  beyond_atmosphere.gd                   0.102 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  day_night.gd                           0.093 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  beyond_terrain.gd                      0.091 ms a frame, 0 calls a frame, worst 5.3 ms
+RIDE  wildlife.gd                            0.090 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  equipment.gd                           0.069 ms a frame, 3 calls a frame, worst 0.2 ms
+RIDE  shaft_gate.gd                          0.068 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  quest_beyond.gd                        0.064 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  (engine, physics)                      0.059 ms a frame, 1 calls a frame, worst 1.3 ms
+RIDE  player_combat_input.gd (physics)       0.049 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  essentials_hud.gd                      0.048 ms a frame, 0 calls a frame, worst 6.1 ms
+RIDE  player_assist.gd                       0.047 ms a frame, 0 calls a frame, worst 3.1 ms
+RIDE  unfallen.gd                            0.041 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE LONG 140.4 ms at 816,1190 nodes +-17: mob.gd (physics) 10.6, mob_rig.gd 1.6, npc_combat_brain.gd (physics) 0.7, pose_driver.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["14", "7", "2", "86", "7"], draw 15, sort 0+4, card 7 ms, pipelines 0+4/0+0/0+0, textures +2.0 MB, buffers +0.2 MB, held back 0>3   CAME OwnGrave30/@MeshInstance3D@13906, OwnGrave30/@MeshInstance3D@13907, OwnGrave30/@Label3D@13908, OwnGrave30/@StaticBody3D@13910, @StaticBody3D@13910/@CollisionShape3D@13909, OwnGrave30/@MeshInstance3D@13911, OwnGrave30/@Node3D@13912   BUILT 
+RIDE LONG 35.6 ms at 816,1024 nodes +12: mob.gd (physics) 2.8, mob_rig.gd 1.2, secrets.gd 0.3, pose_driver.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["6", "5", "2", "2", "11"], draw 17, sort 1+6, card 7 ms, pipelines 5+0/0+0/2+0, textures +0.0 MB, buffers +0.1 MB, held back 0>1   CAME TheShipThatCameOverland/@StaticBody3D@14335, @StaticBody3D@14335/@CollisionShape3D@14334, @Node3D@14326/@Node3D@14336, @Node3D@14336/@MeshInstance3D@14337, @Node3D@14336/Lanyard, TheShipThatCameOverland/@Node3D@14338, @Node3D@14326/@Node3D@14339, @Node3D@14339/@MeshInstance3D@14340   BUILT wonder: solid
+RIDE LONG 33.7 ms at 816,1350 nodes +25: mob.gd (physics) 2.4, mob_rig.gd 1.4, secret_place.gd 0.2, secrets.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["11", "5", "1", "2", "8"], draw 9, sort 1+5, card 7 ms, pipelines 0+4/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 3>5   CAME TheStandingRain/@MeshInstance3D@13315, TheStandingRain/@StaticBody3D@13317, @StaticBody3D@13317/@CollisionShape3D@13316, TheStandingRain/@Node3D@13318, TheStandingRain/Stool, @Node3D@13318/@MeshInstance3D@13319, TheStandingRain/@Node3D@13320, TheStandingRain/LootCache   BUILT wonder: rock, chest: shape, finds: looked for a chest, finds: nooks, finds: one find, finds: one find
+RIDE LONG 33.6 ms at 816,1351 nodes +4: mob.gd (physics) 2.0, mob_rig.gd 1.2, plant_motion.gd 0.7, vrm_body.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["5", "5", "2", "2", "14"], draw 17, sort 3+10, card 7 ms, pipelines 1+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 2>3   CAME TheStandingRain/@MeshInstance3D@13311, Plants/Near_blossom_0_0, Plants/Near_flower_shrub_0_0, Plants/Near_flower_shrub_1_0   BUILT wonder: rock
+RIDE LONG 32.9 ms at 816,1023 nodes +-21: mob.gd (physics) 2.4, mob_rig.gd 0.9, secret_place.gd 0.3, pose_driver.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["6", "5", "4", "6", "18"], draw 12, sort 0+14, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.2 MB, held back 1>1   CAME TheShipThatCameOverland/@MeshInstance3D@14343, TheShipThatCameOverland/@StaticBody3D@14345, @StaticBody3D@14345/@CollisionShape3D@14344, LootCache/ChestBody, LootCache/LidPivot, LidPivot/Lid, Lid/ChestLid   BUILT wonder: rock, chest: shape
+RIDE LONG 32.2 ms at 816,1025 nodes +8: beyond_terrain.gd 2.4, mob.gd (physics) 1.3, mob_rig.gd 1.0, day_night.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["10", "8", "2", "2", "8"], draw 10, sort 1+4, card 7 ms, pipelines 0+5/0+0/0+2, textures +0.0 MB, buffers +1.9 MB, held back 0>1   CAME TheShipThatCameOverland/@Node3D@14326, @Node3D@14326/@MeshInstance3D@14327, TheShipThatCameOverland/@StaticBody3D@14329, @StaticBody3D@14329/@CollisionShape3D@14328, TheShipThatCameOverland/@StaticBody3D@14331, @StaticBody3D@14331/@CollisionShape3D@14330, TheShipThatCameOverland/@MeshInstance3D@14332, TheShipThatCameOverland/@MeshInstance3D@14333   BUILT wonder: solid
+RIDE LONG 30.9 ms at 816,1357 nodes +2: essentials_hud.gd 6.1, player_assist.gd 2.2, mob.gd (physics) 1.7, mob_rig.gd 0.9   PARTS(builders,scripts,physics,late,rest) ["4", "13", "1", "2", "8"], draw 8, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 1>1   CAME GC_32_53/@MultiMeshInstance3D@13308, GC_32_53/@MultiMeshInstance3D@13309   BUILT 
+RIDE LONG 30.3 ms at 816,1351 nodes +1: mob_rig.gd 1.6, mob.gd (physics) 0.9, secret_place.gd 0.3, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["5", "7", "3", "3", "10"], draw 14, sort 1+6, card 7 ms, pipelines 1+1/0+0/0+0, textures +0.0 MB, buffers +1.8 MB, held back 1>3   CAME TheStandingRain/@MultiMeshInstance3D@13310   BUILT 
+RIDE LONG 29.0 ms at 816,1352 nodes +1: mob_rig.gd 1.7, mob.gd (physics) 1.7, secret_place.gd 0.3, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["8", "6", "2", "3", "8"], draw 9, sort 1+4, card 7 ms, pipelines 0+1/0+0/0+0, textures +0.0 MB, buffers +1.7 MB, held back 1>2   CAME TheStandingRain/Crowns   BUILT 
+RIDE LONG 28.2 ms at 816,1276 nodes +1: mob.gd (physics) 2.1, mob_rig.gd 0.6, pose_driver.gd 0.3, vrm_body.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["5", "4", "2", "2", "8"], draw 14, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME Cairn_229/Rocks   BUILT place: rocks, place: nodes
+RIDE LONG 27.5 ms at 816,1302 nodes +3: beyond_terrain.gd 4.5, mob_rig.gd 2.0, mob.gd (physics) 2.0, pose_driver.gd 0.4   PARTS(builders,scripts,physics,late,rest) ["1", "12", "2", "3", "8"], draw 8, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 3>3   CAME Chest/Cloak, Cloak/Sheet, Cloak/Embers   BUILT 
+RIDE LONG 27.0 ms at 816,1364 nodes +0: beyond_groundcover.gd 1.6, mob_rig.gd 1.1, mob.gd (physics) 1.1, secret_place.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["9", "7", "1", "2", "8"], draw 7, sort 1+4, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.4 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 26.4 ms at 816,1266 nodes +2: mob.gd (physics) 1.3, mob_rig.gd 0.5, pose_driver.gd 0.3, vrm_body.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["3", "4", "3", "2", "8"], draw 15, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.2 MB, held back 0>0   CAME Milestone_230/Fine, Milestone_230/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 26.2 ms at 816,1463 nodes +1: mob.gd (physics) 0.8, mob_rig.gd 0.6, secret_place.gd 0.2, pose_driver.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["5", "4", "1", "2", "8"], draw 14, sort 1+4, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME Cairn_203/Rocks   BUILT place: rocks, place: nodes
+RIDE LONG 26.1 ms at 816,1275 nodes +0: mob.gd (physics) 1.3, mob_rig.gd 1.0, pose_driver.gd 0.6, character_look.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["1", "5", "3", "2", "14"], draw 16, sort 3+10, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 26.0 ms at 816,1473 nodes +2: mob_rig.gd 0.9, mob.gd (physics) 0.4, secret_place.gd 0.2, vrm_body.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["5", "4", "1", "2", "8"], draw 13, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME Cairn_227/Fine, Cairn_227/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 25.5 ms at 816,1462 nodes +0: mob_rig.gd 1.2, mob.gd (physics) 1.0, vrm_body.gd 0.3, pose_driver.gd 0.2   PARTS(builders,scripts,physics,late,rest) ["1", "5", "1", "2", "14"], draw 16, sort 3+10, card 8 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.1 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 25.4 ms at 816,1266 nodes +0: mob.gd (physics) 1.3, mob_rig.gd 0.9, pose_driver.gd 0.4, vrm_body.gd 0.3   PARTS(builders,scripts,physics,late,rest) ["0", "5", "2", "2", "15"], draw 15, sort 3+11, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +0.0 MB, held back 0>0   CAME    BUILT 
+RIDE LONG 25.3 ms at 816,1259 nodes +9: mob_spawner.gd 4.5, mob.gd (physics) 2.6, beyond_groundcover.gd 1.5, mob_rig.gd 0.9   PARTS(builders,scripts,physics,late,rest) ["0", "11", "2", "2", "7"], draw 8, sort 1+4, card 7 ms, pipelines 0+0/0+0/0+0, textures +0.0 MB, buffers +1.6 MB, held back 0>0   CAME GC_32_49/@MultiMeshInstance3D@13683, GC_32_49/@MultiMeshInstance3D@13684, GC_32_49/@MultiMeshInstance3D@13685, GC_32_49/@MultiMeshInstance3D@13686, GC_32_49/@MultiMeshInstance3D@13687, GC_32_49/@MultiMeshInstance3D@13688, GC_32_49/@MultiMeshInstance3D@13689, GC_32_49/@MultiMeshInstance3D@13690   BUILT 
+#### 3 first draw --crowd=3000 07:08:16
+== first draw crowd (exit 0)
+FIRST DRAW nothing new, 3000 boxes: longest frames ["2", "2", "2", "1", "2", "1"]
+FIRST DRAW wonder_ware    at once        shown: longest frame 1343.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1343, 2, 1, 1]
+FIRST DRAW wonder_grave   hidden 1500 ms shown: longest frame  441.0 ms, while hidden    2.6 ms, made when shown (surface/draw/special) 0/0/3, first frames [441, 2, 1, 1]
+FIRST DRAW wonder_sitter  at once        shown: longest frame 1148.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1148, 3, 1, 1]
+FIRST DRAW wonder_puff    hidden 1500 ms shown: longest frame    1.6 ms, while hidden    2.8 ms, made when shown (surface/draw/special) 0/0/1, first frames [1, 1, 1, 1]
+FIRST DRAW wonder_rain    at once        shown: longest frame 1163.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [1163, 2, 1, 1]
+FIRST DRAW wonder_page    hidden 1500 ms shown: longest frame  150.0 ms, while hidden    2.7 ms, made when shown (surface/draw/special) 0/0/3, first frames [150, 1, 1, 1]
+FIRST DRAW wonder_halo    at once        shown: longest frame   49.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [49, 1, 1, 1]
+FIRST DRAW wonder_cloth   hidden 1500 ms shown: longest frame  226.0 ms, while hidden    3.0 ms, made when shown (surface/draw/special) 0/0/3, first frames [226, 2, 2, 2]
+FIRST DRAW wonder_ware    hidden 1500 ms shown: longest frame  568.0 ms, while hidden    2.7 ms, made when shown (surface/draw/special) 0/0/3, first frames [568, 3, 1, 1]
+FIRST DRAW wonder_grave   at once        shown: longest frame 1219.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1219, 3, 2, 1]
+FIRST DRAW wonder_sitter  hidden 1500 ms shown: longest frame  115.0 ms, while hidden    2.6 ms, made when shown (surface/draw/special) 0/0/3, first frames [115, 1, 1, 1]
+FIRST DRAW wonder_puff    at once        shown: longest frame  128.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [128, 1, 1, 1]
+FIRST DRAW wonder_rain    hidden 1500 ms shown: longest frame  560.0 ms, while hidden    3.1 ms, made when shown (surface/draw/special) 0/0/1, first frames [560, 2, 1, 1]
+FIRST DRAW wonder_page    at once        shown: longest frame 1058.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1058, 2, 1, 1]
+FIRST DRAW wonder_halo    hidden 1500 ms shown: longest frame    1.4 ms, while hidden    2.4 ms, made when shown (surface/draw/special) 0/0/1, first frames [1, 1, 1, 1]
+FIRST DRAW wonder_cloth   at once        shown: longest frame 1089.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1089, 2, 1, 1]
+FIRST DRAW RESULT at once        median 1148.0 ms, worst 1343.0 ms, 8 kinds
+FIRST DRAW RESULT hidden 1500 ms median 226.0 ms, worst 568.0 ms, 8 kinds
+#### done 07:09:51

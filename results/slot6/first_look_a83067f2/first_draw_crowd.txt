@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+[stall] 278 ms in ? at (0.0, 3.0, 14.0) | builders 272.2, scripts 0.2, physics 0.0, late 1.2, rest (drawing, graphics card, OS) 4.7 ms, objects 8911, memory 473 MB
+FIRST DRAW nothing new, 3000 boxes: longest frames ["2", "2", "2", "1", "2", "1"]
+[stall] 1343 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1342.7 ms, objects 10309, memory 523 MB
+FIRST DRAW wonder_ware    at once        shown: longest frame 1343.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1343, 2, 1, 1]
+[stall] 441 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 440.8 ms, objects 10309, memory 523 MB
+FIRST DRAW wonder_grave   hidden 1500 ms shown: longest frame  441.0 ms, while hidden    2.6 ms, made when shown (surface/draw/special) 0/0/3, first frames [441, 2, 1, 1]
+[stall] 1148 ms in ? at (0.0, 3.0, 14.0) | builders 0.1, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1148.0 ms, objects 10310, memory 526 MB
+FIRST DRAW wonder_sitter  at once        shown: longest frame 1148.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1148, 3, 1, 1]
+FIRST DRAW wonder_puff    hidden 1500 ms shown: longest frame    1.6 ms, while hidden    2.8 ms, made when shown (surface/draw/special) 0/0/1, first frames [1, 1, 1, 1]
+[stall] 1163 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1162.5 ms, objects 10309, memory 526 MB
+FIRST DRAW wonder_rain    at once        shown: longest frame 1163.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [1163, 2, 1, 1]
+FIRST DRAW wonder_page    hidden 1500 ms shown: longest frame  150.0 ms, while hidden    2.7 ms, made when shown (surface/draw/special) 0/0/3, first frames [150, 1, 1, 1]
+FIRST DRAW wonder_halo    at once        shown: longest frame   49.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [49, 1, 1, 1]
+[stall] 226 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 226.3 ms, objects 10309, memory 526 MB
+FIRST DRAW wonder_cloth   hidden 1500 ms shown: longest frame  226.0 ms, while hidden    3.0 ms, made when shown (surface/draw/special) 0/0/3, first frames [226, 2, 2, 2]
+[stall] 568 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 568.2 ms, objects 10309, memory 526 MB
+FIRST DRAW wonder_ware    hidden 1500 ms shown: longest frame  568.0 ms, while hidden    2.7 ms, made when shown (surface/draw/special) 0/0/3, first frames [568, 3, 1, 1]
+[stall] 1219 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1218.9 ms, objects 10310, memory 529 MB
+FIRST DRAW wonder_grave   at once        shown: longest frame 1219.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1219, 3, 2, 1]
+[frames] ? at (0.0, 3.0, 14.0): 807 fps, 1% low 452 fps, worst 1343 ms, 13 frames over 50 ms, gpu 0.4 ms, 19 draws, 530 MB
+FIRST DRAW wonder_sitter  hidden 1500 ms shown: longest frame  115.0 ms, while hidden    2.6 ms, made when shown (surface/draw/special) 0/0/3, first frames [115, 1, 1, 1]
+FIRST DRAW wonder_puff    at once        shown: longest frame  128.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1, first frames [128, 1, 1, 1]
+[stall] 560 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 559.5 ms, objects 10309, memory 529 MB
+FIRST DRAW wonder_rain    hidden 1500 ms shown: longest frame  560.0 ms, while hidden    3.1 ms, made when shown (surface/draw/special) 0/0/1, first frames [560, 2, 1, 1]
+[stall] 1058 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1057.9 ms, objects 10309, memory 529 MB
+FIRST DRAW wonder_page    at once        shown: longest frame 1058.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1058, 2, 1, 1]
+FIRST DRAW wonder_halo    hidden 1500 ms shown: longest frame    1.4 ms, while hidden    2.4 ms, made when shown (surface/draw/special) 0/0/1, first frames [1, 1, 1, 1]
+[stall] 1089 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1088.5 ms, objects 10309, memory 529 MB
+FIRST DRAW wonder_cloth   at once        shown: longest frame 1089.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3, first frames [1089, 2, 1, 1]
+FIRST DRAW RESULT at once        median 1148.0 ms, worst 1343.0 ms, 8 kinds
+FIRST DRAW RESULT hidden 1500 ms median 226.0 ms, worst 568.0 ms, 8 kinds
