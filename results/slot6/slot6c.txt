@@ -1,0 +1,38 @@
+#### keep 0bb73376 07:53:34
+keep 0bb73376, vulkan
+== kept_4 (exit 0) 07:57:42
+KEEP outpost, after trip 1: video mem 3897 MB (textures 1486, buffers 2255)
+KEEP outpost, after trip 1: static mem 1546 MB, nodes 20599, objects 74579, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1091 frames, mean 9.2 ms, 95% 11.5 ms, worst 14.5 ms, GPU 7.7 ms
+LOAD keep trip 2 to beyond: 3.6 s, 149 frames, over 33 ms: 25, over 50 ms: 15, worst 224 ms
+LOAD keep trip 2 home: 2.3 s, 46 frames, over 33 ms: 45, over 50 ms: 10, worst 146 ms
+KEEP outpost, after trip 2: video mem 4005 MB (textures 1498, buffers 2345)
+KEEP outpost, after trip 2: static mem 1676 MB, nodes 20797, objects 77082, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 227 frames, mean 44.2 ms, 95% 46.7 ms, worst 60.0 ms, GPU 44.2 ms
+KEEP outpost, after trip 2: drawn 4498 objects, 4138 draw calls, 11585019 primitives, video mem 4005 MB
+(other Godot running, waiting)
+(other Godot running, waiting)
+== kept_5 (exit 0) 08:02:43
+KEEP outpost, after trip 1: video mem 3912 MB (textures 1489, buffers 2254)
+KEEP outpost, after trip 1: static mem 1550 MB, nodes 20604, objects 74542, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1092 frames, mean 9.2 ms, 95% 10.6 ms, worst 14.2 ms, GPU 6.9 ms
+KEEP outpost, after trip 1: drawn 1931 objects, 1199 draw calls, 4778674 primitives, video mem 3912 MB
+LOAD keep trip 2 to beyond: 3.7 s, 148 frames, over 33 ms: 26, over 50 ms: 14, worst 281 ms
+LOAD keep trip 2 home: 1.4 s, 28 frames, over 33 ms: 27, over 50 ms: 3, worst 162 ms
+KEEP outpost, after trip 2: video mem 4021 MB (textures 1499, buffers 2346)
+KEEP outpost, after trip 2: static mem 1666 MB, nodes 20975, objects 77017, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 229 frames, mean 43.7 ms, 95% 46.3 ms, worst 57.0 ms, GPU 43.3 ms
+KEEP outpost, after trip 2: drawn 4442 objects, 4119 draw calls, 11734953 primitives, video mem 4021 MB
+== kept_6 (exit 0) 08:07:07
+KEEP outpost, after trip 1: video mem 3932 MB (textures 1486, buffers 2260)
+KEEP outpost, after trip 1: static mem 1541 MB, nodes 20882, objects 74676, resources 3175, chests 0, mobs 0, children 57, doubled []
+KEEP outpost, after trip 1: 1093 frames, mean 9.2 ms, 95% 10.4 ms, worst 26.5 ms, GPU 7.0 ms
+KEEP outpost, after trip 1: drawn 1925 objects, 1173 draw calls, 4749433 primitives, video mem 3932 MB
+LOAD keep trip 2 to beyond: 3.6 s, 146 frames, over 33 ms: 25, over 50 ms: 13, worst 264 ms
+LOAD keep trip 2 home: 1.0 s, 22 frames, over 33 ms: 22, over 50 ms: 1, worst 62 ms
+KEEP outpost, after trip 2: video mem 4035 MB (textures 1497, buffers 2346)
+KEEP outpost, after trip 2: static mem 1667 MB, nodes 20920, objects 76955, resources 3229, chests 0, mobs 0, children 56, doubled []
+KEEP outpost, after trip 2: 230 frames, mean 43.5 ms, 95% 46.4 ms, worst 57.4 ms, GPU 43.2 ms
+KEEP outpost, after trip 2: drawn 4355 objects, 4012 draw calls, 11557977 primitives, video mem 4035 MB
+#### keep done 08:07:07
+#### peek round 2 skipped, no time, 15:07 UTC

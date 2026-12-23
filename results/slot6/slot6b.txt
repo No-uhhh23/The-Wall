@@ -1,1 +1,438 @@
 #### peek setup 07:10:11
+at cef87cac
+== import (exit 0) 07:12:19
+== 1_old_first, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK false
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          171 ms
+  LOAD PHASE scene file read, scripts warm      4318 ms
+  LOAD PHASE built                             64677 ms
+  LOAD PHASE settled                           15276 ms
+  LOAD PHASE curtain down                       1352 ms
+SUM  load town         86 s, 4629 frames, median 17.9 ms, 99% 110.0, worst 15179; over 100 ms: 59, over 500 ms: 3; gpu 1.4 ms; pipelines canvas 11 mesh 0 surface 666 DRAW 78 special 244 ; video 3564 MB
+SUM  cliff              4 s, 143 frames, median 13.6 ms, 99% 405.7, worst 456; over 100 ms: 5, over 500 ms: 0; gpu 9.4 ms; pipelines canvas 1 mesh 0 surface 51 DRAW 0 special 51 ; video 3416 MB
+SUM  town              48 s, 2773 frames, median 16.0 ms, 99% 29.6, worst 105; over 100 ms: 1, over 500 ms: 0; gpu 9.3 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 142 ; video 3433 MB
+SUM  save               2 s, 86 frames, median 17.3 ms, 99% 23.3, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 11.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3433 MB
+SUM  menus             20 s, 1169 frames, median 16.8 ms, 99% 19.8, worst 33; over 100 ms: 0, over 500 ms: 0; gpu 11.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3433 MB
+HUNT DONE
+longest with the loading screen up:
+STOP  15179 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 15179;  | pipelines surface 508 special 83  | render-cpu 2 gpu 2 | video 2839 MB, memory 1070 MB | new 
+STOP    964 ms  load town (curtain)  - | (rest) 964;  | pipelines canvas 8  | render-cpu 1 gpu 0 | video 558 MB, memory 468 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@28
+STOP    572 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 508;  | pipelines canvas 1  | render-cpu 4 gpu 0 | video 870 MB, memory 474 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, P
+longest of all:
+STOP  15179 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 15179;  | pipelines surface 508 special 83  | render-cpu 2 gpu 2 | video 2839 MB, memory 1070 MB | new 
+STOP    964 ms  load town (curtain)  - | (rest) 964;  | pipelines canvas 8  | render-cpu 1 gpu 0 | video 558 MB, memory 468 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +45
+STOP    572 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 508;  | pipelines canvas 1  | render-cpu 4 gpu 0 | video 870 MB, memory 474 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    456 ms  cliff  (0.0, 2.0, 40.0) | (rest) 456;  | pipelines surface 22  | render-cpu 90 gpu 7 | video 3452 MB, memory 1183 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@16285, @Skeleton3D@16284, body, neck +66
+STOP    406 ms  cliff  (0.0, 2.0, 40.0) | (rest) 373; stables 32;  | pipelines surface 11  | render-cpu 236 gpu 7 | video 3450 MB, memory 1181 MB | new StoneBody, @CollisionShape3D@16278, Chart, @Node3D@16279, StablePony, root +36
+STOP    395 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 394;  | pipelines surface 137 special 61  | render-cpu 10 gpu 84 | video 3562 MB, memory 1138 MB | new @Control@14392, @Label@14393, Land3
+== 2_new_first, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK true
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          302 ms
+  LOAD PHASE scene file read, scripts warm      6419 ms
+  LOAD PHASE built                             83445 ms
+  LOAD PHASE settled                            3148 ms
+  LOAD PHASE curtain down                       1302 ms
+SUM  load town         95 s, 6548 frames, median 1.6 ms, 99% 129.4, worst 2406; over 100 ms: 92, over 500 ms: 9; gpu 1.5 ms; pipelines canvas 12 mesh 0 surface 773 DRAW 80 special 267 ; video 3968 MB
+SUM  cliff              4 s, 312 frames, median 12.2 ms, 99% 20.8, worst 76; over 100 ms: 0, over 500 ms: 0; gpu 6.9 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 38 ; video 3944 MB
+SUM  town              48 s, 2595 frames, median 16.7 ms, 99% 36.4, worst 92; over 100 ms: 0, over 500 ms: 0; gpu 9.3 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 158 ; video 3957 MB
+SUM  save               1 s, 89 frames, median 16.6 ms, 99% 27.3, worst 27; over 100 ms: 0, over 500 ms: 0; gpu 9.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3957 MB
+SUM  menus             20 s, 1587 frames, median 12.5 ms, 99% 17.5, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 10.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3957 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   2406 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 2061; (rest) 293;  | pipelines canvas 1 surface 88  | render-cpu 10 gpu 0 | video 1480 MB, memory 499 MB | new Main, WorldEnvironme
+STOP   1177 ms  load town (curtain)  - | (rest) 1177;  | pipelines surface 5 special 1  | render-cpu 4 gpu 6 | video 1199 MB, memory 504 MB | new 
+STOP   1167 ms  load town (curtain)  - | (rest) 1167;  | pipelines canvas 7 surface 25 special 4  | render-cpu 14 gpu 0 | video 607 MB, memory 483 MB | new TitleMenu, Backdrop, Painting, Motes, @Canva
+longest of all:
+STOP   2406 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 2061; (rest) 293;  | pipelines canvas 1 surface 88  | render-cpu 10 gpu 0 | video 1480 MB, memory 499 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP   1177 ms  load town (curtain)  - | (rest) 1177;  | pipelines surface 5 special 1  | render-cpu 4 gpu 6 | video 1199 MB, memory 504 MB | new 
+STOP   1167 ms  load town (curtain)  - | (rest) 1167;  | pipelines canvas 7 surface 25 special 4  | render-cpu 14 gpu 0 | video 607 MB, memory 483 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +46
+STOP    642 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: dressing 530; (rest) 109;  | pipelines surface 21  | render-cpu 35 gpu 2 | video 1584 MB, memory 550 MB | new Dressing, @ReflectionProbe@726, @ReflectionProbe@727, Entrance, Veil0, Veil1 +21
+STOP    621 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 359; (rest) 182; (between) 73;  | pipelines surface 21  | render-cpu 0 gpu 2 | video 3010 MB, memory 1125 MB | new @MultiMeshInstance3D@11948, @MultiMeshInstance3D@11949, @MultiMeshInstance3D
+STOP    580 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 395; house: commit character 178;  | pipelines surface 33  | render-cpu 287 gpu 2 | video 1643 MB, memory 630 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@2600, @CollisionShape3D@2
+== 3_old_second, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK false
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          197 ms
+  LOAD PHASE scene file read, scripts warm      6459 ms
+  LOAD PHASE built                              7273 ms
+  LOAD PHASE settled                            2754 ms
+  LOAD PHASE curtain down                        909 ms
+SUM  load town         18 s, 7967 frames, median 0.9 ms, 99% 22.9, worst 2652; over 100 ms: 15, over 500 ms: 2; gpu 0.6 ms; pipelines canvas 10 mesh 58 surface 608 DRAW 80 special 255 ; video 3427 MB
+SUM  cliff              4 s, 275 frames, median 12.1 ms, 99% 87.7, worst 178; over 100 ms: 1, over 500 ms: 0; gpu 8.7 ms; pipelines canvas 1 mesh 0 surface 54 DRAW 0 special 45 ; video 3451 MB
+SUM  town              48 s, 2743 frames, median 16.9 ms, 99% 28.1, worst 108; over 100 ms: 1, over 500 ms: 0; gpu 9.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 156 ; video 3470 MB
+SUM  save               2 s, 125 frames, median 12.1 ms, 99% 16.1, worst 18; over 100 ms: 0, over 500 ms: 0; gpu 9.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3470 MB
+SUM  menus             20 s, 1548 frames, median 12.9 ms, 99% 16.9, worst 35; over 100 ms: 0, over 500 ms: 0; gpu 10.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3475 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   2652 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 2652;  | pipelines surface 462 special 85  | render-cpu 2 gpu 1 | video 2890 MB, memory 845 MB | new 
+STOP   1089 ms  load town (curtain)  - | (rest) 1089;  | pipelines canvas 5  | render-cpu 0 gpu 0 | video 561 MB, memory 606 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@2
+STOP    320 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 319;  | pipelines surface 137 special 66  | render-cpu 6 gpu 67 | video 3605 MB, memory 881 MB | new @Control@7956, @Label@7957
+longest of all:
+STOP   2652 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 2652;  | pipelines surface 462 special 85  | render-cpu 2 gpu 1 | video 2890 MB, memory 845 MB | new 
+STOP   1089 ms  load town (curtain)  - | (rest) 1089;  | pipelines canvas 5  | render-cpu 0 gpu 0 | video 561 MB, memory 606 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +53
+STOP    320 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 319;  | pipelines surface 137 special 66  | render-cpu 6 gpu 67 | video 3605 MB, memory 881 MB | new @Control@7956, @Label@7957
+STOP    257 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 196; carving: line 61;  | pipelines surface 6 special 2  | render-cpu 15 gpu 81 | video 2905 MB, memory 863 MB | new StoryOutpost, EssentialsHud, @Control@7575, @Control@7576, Minimap, @ColorRect@
+STOP    245 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 191; (rest) 17; outpost: ground 13;  | pipelines canvas 1  | render-cpu 1 gpu 0 | video 825 MB, memory 592 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    237 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 213;  | pipelines DRAW 80 special 86  | render-cpu 5 gpu 67 | video 3082 MB, memory 873 MB | new QuestsTab, @HBoxContainer@7843, @VBoxContainer@7844, @HBoxContainer@7850, @VBoxContainer@7847, @Lab
+== 4_new_second, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK true
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          257 ms
+  LOAD PHASE scene file read, scripts warm      5822 ms
+  LOAD PHASE built                              9907 ms
+  LOAD PHASE settled                            3119 ms
+  LOAD PHASE curtain down                        458 ms
+SUM  load town         20 s, 1315 frames, median 6.3 ms, 99% 176.1, worst 1055; over 100 ms: 19, over 500 ms: 1; gpu 2.2 ms; pipelines canvas 11 mesh 95 surface 685 DRAW 80 special 272 ; video 4006 MB
+SUM  cliff              5 s, 417 frames, median 10.6 ms, 99% 16.0, worst 21; over 100 ms: 0, over 500 ms: 0; gpu 7.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 39 ; video 3970 MB
+SUM  town              48 s, 2889 frames, median 15.7 ms, 99% 26.9, worst 34; over 100 ms: 0, over 500 ms: 0; gpu 9.1 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 137 ; video 3977 MB
+SUM  save               1 s, 84 frames, median 17.3 ms, 99% 24.5, worst 25; over 100 ms: 0, over 500 ms: 0; gpu 10.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3977 MB
+SUM  menus             20 s, 1188 frames, median 16.5 ms, 99% 22.0, worst 39; over 100 ms: 0, over 500 ms: 0; gpu 12.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3977 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   1055 ms  load town (curtain)  - | (rest) 1055;  | pipelines canvas 7 surface 25 special 4  | render-cpu 1 gpu 0 | video 611 MB, memory 621 MB | new TitleMenu, Backdrop, Painting, Motes, @Canvas
+STOP    495 ms  load town (curtain)  - | (rest) 495;  | pipelines surface 5 special 1  | render-cpu 1 gpu 6 | video 1122 MB, memory 625 MB | new 
+STOP    369 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 278; (rest) 47;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1393 MB, memory 619 MB | new Main, WorldEnvironment,
+longest of all:
+STOP   1055 ms  load town (curtain)  - | (rest) 1055;  | pipelines canvas 7 surface 25 special 4  | render-cpu 1 gpu 0 | video 611 MB, memory 621 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +53
+STOP    495 ms  load town (curtain)  - | (rest) 495;  | pipelines surface 5 special 1  | render-cpu 1 gpu 6 | video 1122 MB, memory 625 MB | new 
+STOP    369 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 278; (rest) 47;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1393 MB, memory 619 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    315 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 314;  | pipelines special 65  | render-cpu 19 gpu 95 | video 4116 MB, memory 884 MB | new @Control@8003, @Label@8004
+STOP    299 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 238; carving: line 61;  | pipelines surface 10 special 86  | render-cpu 3 gpu 2 | video 3423 MB, memory 864 MB | new StoryOutpost, EssentialsHud, @Control@7619, @Control@7620, Minimap, @ColorRect@
+STOP    269 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 243;  | pipelines DRAW 80 special 102  | render-cpu 19 gpu 95 | video 3600 MB, memory 875 MB | new QuestsTab, @HBoxContainer@7890, @VBoxContainer@7891, @HBoxContainer@7897, @VBoxContainer@7894, @L
+== 5_old_third, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK false
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          209 ms
+  LOAD PHASE scene file read, scripts warm      6480 ms
+  LOAD PHASE built                              7383 ms
+  LOAD PHASE settled                            4245 ms
+  LOAD PHASE curtain down                        818 ms
+SUM  load town         20 s, 8747 frames, median 0.8 ms, 99% 22.1, worst 4123; over 100 ms: 17, over 500 ms: 2; gpu 0.6 ms; pipelines canvas 9 mesh 58 surface 608 DRAW 80 special 255 ; video 3602 MB
+SUM  cliff              4 s, 214 frames, median 12.1 ms, 99% 135.8, worst 289; over 100 ms: 4, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 1 mesh 0 surface 54 DRAW 0 special 45 ; video 3448 MB
+SUM  town              48 s, 2765 frames, median 16.2 ms, 99% 30.3, worst 90; over 100 ms: 0, over 500 ms: 0; gpu 9.3 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 149 ; video 3465 MB
+SUM  save               2 s, 111 frames, median 13.7 ms, 99% 19.7, worst 21; over 100 ms: 0, over 500 ms: 0; gpu 10.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3465 MB
+SUM  menus             20 s, 1384 frames, median 14.4 ms, 99% 17.6, worst 34; over 100 ms: 0, over 500 ms: 0; gpu 11.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 3465 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   4123 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 4123;  | pipelines surface 462 special 85  | render-cpu 2 gpu 1 | video 2887 MB, memory 790 MB | new 
+STOP   1098 ms  load town (curtain)  - | (rest) 1098;  | pipelines canvas 5  | render-cpu 1 gpu 0 | video 558 MB, memory 472 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@2
+STOP    355 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 285; carving: line 70;  | pipelines surface 6 special 2  | render-cpu 24 gpu 77 | video 2903 MB, memory 840 MB | new StoryOutpost, Essen
+longest of all:
+STOP   4123 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 4123;  | pipelines surface 462 special 85  | render-cpu 2 gpu 1 | video 2887 MB, memory 790 MB | new 
+STOP   1098 ms  load town (curtain)  - | (rest) 1098;  | pipelines canvas 5  | render-cpu 1 gpu 0 | video 558 MB, memory 472 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +54
+STOP    355 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 285; carving: line 70;  | pipelines surface 6 special 2  | render-cpu 24 gpu 77 | video 2903 MB, memory 840 MB | new StoryOutpost, EssentialsHud, @Control@7505, @Control@7506, Minimap, @ColorRect@
+STOP    289 ms  cliff  (0.0, 2.0, 40.0) | (between) 181; (rest) 64;  | pipelines surface 22  | render-cpu 19 gpu 7 | video 3486 MB, memory 944 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@9528, @Skeleton3D@9527, body, neck +547
+STOP    246 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 246;  | pipelines DRAW 80 special 86  | render-cpu 5 gpu 88 | video 3081 MB, memory 842 MB | new @Control@7885, @Label@7886, @SubViewport@7887, @Camera3D@7509
+STOP    238 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 184; (rest) 20;  | pipelines canvas 1  | render-cpu 1 gpu 0 | video 823 MB, memory 455 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+== 6_new_third, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK true
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          227 ms
+  LOAD PHASE scene file read, scripts warm      6130 ms
+  LOAD PHASE built                              9277 ms
+  LOAD PHASE settled                            2962 ms
+  LOAD PHASE curtain down                        458 ms
+SUM  load town         20 s, 2544 frames, median 2.8 ms, 99% 85.2, worst 1085; over 100 ms: 19, over 500 ms: 1; gpu 1.2 ms; pipelines canvas 11 mesh 95 surface 685 DRAW 80 special 272 ; video 4001 MB
+SUM  cliff              4 s, 432 frames, median 10.2 ms, 99% 15.6, worst 20; over 100 ms: 0, over 500 ms: 0; gpu 7.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 39 ; video 3966 MB
+SUM  town              49 s, 2714 frames, median 16.9 ms, 99% 33.2, worst 658; over 100 ms: 2, over 500 ms: 1; gpu 9.5 ms; pipelines canvas 0 mesh 0 surface 26 DRAW 0 special 173 ; video 3983 MB
+SUM  save               1 s, 101 frames, median 14.7 ms, 99% 18.1, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 10.8 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3983 MB
+SUM  menus             20 s, 1302 frames, median 15.1 ms, 99% 18.9, worst 33; over 100 ms: 0, over 500 ms: 0; gpu 10.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3983 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   1085 ms  load town (curtain)  - | (rest) 1085;  | pipelines canvas 6 surface 25 special 4  | render-cpu 2 gpu 0 | video 605 MB, memory 614 MB | new TitleMenu, Backdrop, Painting, Motes, @Canvas
+STOP    477 ms  load town (curtain)  - | (rest) 477;  | pipelines surface 5 special 1  | render-cpu 0 gpu 6 | video 1116 MB, memory 623 MB | new 
+STOP    353 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 269; (rest) 42;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1361 MB, memory 618 MB | new Main, WorldEnvironment,
+longest of all:
+STOP   1085 ms  load town (curtain)  - | (rest) 1085;  | pipelines canvas 6 surface 25 special 4  | render-cpu 2 gpu 0 | video 605 MB, memory 614 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +53
+STOP    658 ms  town  (-28.0, 16.0, -24.0) | (rest) 612; person: body 40;  | pipelines surface 26 special 1  | render-cpu 4 gpu 11 | video 3978 MB, memory 928 MB | new Merchant_apothecary, CollisionShape3D, Body, Visor, NameLabel, PoseDriver +39
+STOP    477 ms  load town (curtain)  - | (rest) 477;  | pipelines surface 5 special 1  | render-cpu 0 gpu 6 | video 1116 MB, memory 623 MB | new 
+STOP    353 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 269; (rest) 42;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1361 MB, memory 618 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    313 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 312;  | pipelines special 65  | render-cpu 16 gpu 94 | video 4112 MB, memory 877 MB | new @Control@8035, @Label@8036
+STOP    278 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 220; carving: line 58;  | pipelines surface 7 special 86  | render-cpu 2 gpu 2 | video 3420 MB, memory 855 MB | new StoryOutpost, EssentialsHud, @Control@7654, @Control@7655, Minimap, @ColorRect@7
+== 7_old_beyond, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK false
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          201 ms
+  LOAD PHASE scene file read, scripts warm      6265 ms
+  LOAD PHASE built                              7218 ms
+  LOAD PHASE settled                            2781 ms
+  LOAD PHASE curtain down                        755 ms
+SUM  load town         18 s, 6769 frames, median 1.0 ms, 99% 24.8, worst 2675; over 100 ms: 15, over 500 ms: 2; gpu 0.7 ms; pipelines canvas 11 mesh 58 surface 608 DRAW 80 special 255 ; video 3461 MB
+  LOAD PHASE painting ready                      128 ms
+  LOAD PHASE curtain up                          273 ms
+  LOAD PHASE scene file read, scripts warm        15 ms
+  LOAD PHASE built                             42317 ms
+  LOAD PHASE settled                            2930 ms
+  LOAD PHASE curtain down                        498 ms
+SUM  load beyond       46 s, 3807 frames, median 3.8 ms, 99% 65.9, worst 1185; over 100 ms: 18, over 500 ms: 1; gpu 1.4 ms; pipelines canvas 4 mesh 0 surface 321 DRAW 0 special 101 ; video 2814 MB
+SUM  ride 1            15 s, 655 frames, median 20.5 ms, 99% 80.2, worst 252; over 100 ms: 4, over 500 ms: 0; gpu 8.3 ms; pipelines canvas 0 mesh 0 surface 31 DRAW 0 special 70 ; video 2902 MB
+SUM  ride 2            15 s, 661 frames, median 21.4 ms, 99% 45.7, worst 104; over 100 ms: 1, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 22 ; video 3047 MB
+SUM  ride 3            15 s, 687 frames, median 20.8 ms, 99% 50.7, worst 101; over 100 ms: 1, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 24 DRAW 1 special 6 ; video 3077 MB
+SUM  ride 4            15 s, 1216 frames, median 12.1 ms, 99% 17.8, worst 24; over 100 ms: 0, over 500 ms: 0; gpu 7.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3069 MB
+SUM  ride 5            15 s, 1116 frames, median 12.6 ms, 99% 27.3, worst 116; over 100 ms: 2, over 500 ms: 0; gpu 7.8 ms; pipelines canvas 0 mesh 0 surface 14 DRAW 0 special 5 ; video 3070 MB
+SUM  ride 6            15 s, 1160 frames, median 12.3 ms, 99% 24.5, worst 206; over 100 ms: 2, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 13 DRAW 1 special 9 ; video 3085 MB
+SUM  save beyond        2 s, 103 frames, median 14.4 ms, 99% 22.2, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 7.8 ms; pipelines canvas 0 mesh 0 surface 4 DRAW 0 special 0 ; video 3085 MB
+SUM  menus beyond      20 s, 1692 frames, median 11.6 ms, 99% 15.5, worst 19; over 100 ms: 0, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3085 MB
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          305 ms
+  LOAD PHASE scene file read, scripts warm         8 ms
+  LOAD PHASE built                              6385 ms
+  LOAD PHASE settled                            2138 ms
+  LOAD PHASE curtain down                        604 ms
+SUM  load home          9 s, 558 frames, median 12.4 ms, 99% 139.2, worst 275; over 100 ms: 10, over 500 ms: 0; gpu 2.4 ms; pipelines canvas 1 mesh 0 surface 59 DRAW 0 special 72 ; video 3662 MB
+SUM  town again        20 s, 1985 frames, median 10.0 ms, 99% 15.1, worst 156; over 100 ms: 1, over 500 ms: 0; gpu 7.0 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 1 ; video 3625 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   2675 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 2675;  | pipelines surface 456 special 85  | render-cpu 2 gpu 1 | video 2924 MB, memory 841 MB | new 
+STOP   1185 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 1169;  | pipelines surface 292 special 75  | render-cpu 3 gpu 2 | video 2803 MB, memory 1072 MB | new @StaticBody3D@15655, @Colli
+STOP   1071 ms  load town (curtain)  - | (rest) 1071;  | pipelines canvas 7  | render-cpu 1 gpu 0 | video 566 MB, memory 614 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@2
+longest of all:
+STOP   2675 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 2675;  | pipelines surface 456 special 85  | render-cpu 2 gpu 1 | video 2924 MB, memory 841 MB | new 
+STOP   1185 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 1169;  | pipelines surface 292 special 75  | render-cpu 3 gpu 2 | video 2803 MB, memory 1072 MB | new @StaticBody3D@15655, @CollisionShape3D@15654, @MeshInstance3D@15656
+STOP   1071 ms  load town (curtain)  - | (rest) 1071;  | pipelines canvas 7  | render-cpu 1 gpu 0 | video 566 MB, memory 614 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +54
+STOP    428 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 369;  | pipelines surface 11 special 2  | render-cpu 217 gpu 89 | video 2805 MB, memory 1077 MB | new @MeshInstance3D@15662, @StaticBody3D@15664, @CollisionShape3D@15663, Candlewake, Shade_
+STOP    357 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 335;  | pipelines none | render-cpu 242 gpu 2 | video 2776 MB, memory 1005 MB | new CaveRock, CaveFloor, EssentialsHud, @Control@15389, @Control@15390, Minimap +278
+STOP    275 ms  load home (curtain)  (0.0, 3.0, 24.0) | (rest) 271;  | pipelines none | render-cpu 1 gpu 1 | video 2886 MB, memory 1061 MB | new Cottage01, Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@4298 +82
+== 8_new_beyond, exit 0
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+PEEK true
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          278 ms
+  LOAD PHASE scene file read, scripts warm      6226 ms
+  LOAD PHASE built                             11734 ms
+  LOAD PHASE settled                            2925 ms
+  LOAD PHASE curtain down                        759 ms
+SUM  load town         23 s, 1640 frames, median 4.9 ms, 99% 152.5, worst 1148; over 100 ms: 30, over 500 ms: 3; gpu 1.5 ms; pipelines canvas 9 mesh 95 surface 685 DRAW 80 special 272 ; video 4001 MB
+  LOAD PHASE painting ready                       81 ms
+  LOAD PHASE curtain up                          289 ms
+  LOAD PHASE scene file read, scripts warm        29 ms
+  LOAD PHASE built                             44224 ms
+  LOAD PHASE settled                            3027 ms
+  LOAD PHASE curtain down                        601 ms
+SUM  load beyond       48 s, 3428 frames, median 5.5 ms, 99% 79.0, worst 422; over 100 ms: 23, over 500 ms: 0; gpu 1.4 ms; pipelines canvas 3 mesh 0 surface 271 DRAW 0 special 88 ; video 3307 MB
+SUM  ride 1            15 s, 689 frames, median 19.7 ms, 99% 57.9, worst 249; over 100 ms: 4, over 500 ms: 0; gpu 8.2 ms; pipelines canvas 0 mesh 0 surface 28 DRAW 2 special 72 ; video 3411 MB
+SUM  ride 2            15 s, 644 frames, median 21.9 ms, 99% 42.5, worst 102; over 100 ms: 1, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 24 ; video 3550 MB
+SUM  ride 3            15 s, 830 frames, median 13.5 ms, 99% 41.5, worst 101; over 100 ms: 1, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 12 DRAW 1 special 5 ; video 3550 MB
+SUM  ride 4            15 s, 1223 frames, median 11.8 ms, 99% 18.6, worst 22; over 100 ms: 0, over 500 ms: 0; gpu 7.4 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3543 MB
+SUM  ride 5            15 s, 1106 frames, median 12.8 ms, 99% 26.6, worst 107; over 100 ms: 1, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 17 DRAW 0 special 4 ; video 3548 MB
+SUM  ride 6            15 s, 1130 frames, median 12.4 ms, 99% 23.4, worst 203; over 100 ms: 2, over 500 ms: 0; gpu 8.3 ms; pipelines canvas 0 mesh 0 surface 15 DRAW 0 special 9 ; video 3560 MB
+SUM  save beyond        2 s, 132 frames, median 11.2 ms, 99% 16.0, worst 19; over 100 ms: 0, over 500 ms: 0; gpu 7.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3560 MB
+SUM  menus beyond      20 s, 1621 frames, median 11.7 ms, 99% 17.6, worst 21; over 100 ms: 0, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 2 ; video 3562 MB
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          283 ms
+  LOAD PHASE scene file read, scripts warm         7 ms
+  LOAD PHASE built                              6542 ms
+  LOAD PHASE settled                            1985 ms
+  LOAD PHASE curtain down                        607 ms
+SUM  load home          9 s, 771 frames, median 2.3 ms, 99% 109.6, worst 161; over 100 ms: 9, over 500 ms: 0; gpu 2.0 ms; pipelines canvas 2 mesh 0 surface 30 DRAW 0 special 71 ; video 4142 MB
+SUM  town again        20 s, 2057 frames, median 9.7 ms, 99% 13.5, worst 31; over 100 ms: 0, over 500 ms: 0; gpu 6.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 1 ; video 4104 MB
+HUNT DONE
+longest with the loading screen up:
+STOP   1148 ms  load town (curtain)  - | (rest) 1148;  | pipelines canvas 5 surface 25 special 4  | render-cpu 1 gpu 0 | video 608 MB, memory 472 MB | new TitleMenu, Backdrop, Painting, Motes, @Canvas
+STOP    593 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 297; (rest) 250;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1400 MB, memory 490 MB | new Main, WorldEnvironment
+STOP    524 ms  load town (curtain)  - | (rest) 524;  | pipelines surface 5 special 1  | render-cpu 0 gpu 5 | video 1119 MB, memory 487 MB | new 
+longest of all:
+STOP   1148 ms  load town (curtain)  - | (rest) 1148;  | pipelines canvas 5 surface 25 special 4  | render-cpu 1 gpu 0 | video 608 MB, memory 472 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +53
+STOP    593 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 297; (rest) 250;  | pipelines canvas 1 surface 88  | render-cpu 1 gpu 0 | video 1400 MB, memory 490 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+STOP    524 ms  load town (curtain)  - | (rest) 524;  | pipelines surface 5 special 1  | render-cpu 0 gpu 5 | video 1119 MB, memory 487 MB | new 
+STOP    422 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 363;  | pipelines surface 11 special 69  | render-cpu 197 gpu 2 | video 3281 MB, memory 1037 MB | new @MeshInstance3D@17156, @StaticBody3D@17158, @CollisionShape3D@17157, Candlewake, Shade_
+STOP    377 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 359;  | pipelines surface 13  | render-cpu 247 gpu 2 | video 3255 MB, memory 1044 MB | new CaveRock, CaveFloor, EssentialsHud, @Control@16876, @Control@16877, Minimap +290
+STOP    345 ms  load beyond (curtain)  - | (rest) 328;  | pipelines surface 20  | render-cpu 221 gpu 2 | video 3065 MB, memory 967 MB | new Far_-4_-4_fir_1
+#### peek done 07:33:01
+#### homestead view setup 07:33:01
+main 5ac48168
+== import main (exit 0) 07:33:42
+== exit 0
+DRAW at (67.0, -182.0, 0.0): seen 626 draws, 2937k triangles; shadows 895 draws, 3460k; 629 objects; GPU 7.68 ms
+DRAW top Outpost                  seen   610 draws   2725k tris   shadow   893 draws   3452k tris   objects 613   GPU 5.73 ms
+DRAW top Secrets                  seen     6 draws      7k tris   shadow     2 draws      7k tris   objects 5   GPU -0.16 ms
+DRAW top Vista                    seen     5 draws    202k tris   shadow     0 draws      0k tris   objects 5   GPU -0.01 ms
+DRAW Outpost Wallwood                 seen   288 draws    916k tris   shadow   690 draws   2499k tris   objects 288   GPU 1.47 ms
+DRAW Outpost Cavern                   seen   188 draws    884k tris   shadow    27 draws    178k tris   objects 188   GPU 0.29 ms
+DRAW Outpost Town                     seen    90 draws    706k tris   shadow   121 draws    569k tris   objects 92   GPU 2.37 ms
+DRAW Outpost Ridges                   seen     5 draws     22k tris   shadow    20 draws     80k tris   objects 5   GPU -0.20 ms
+DRAW Outpost Wall                     seen    13 draws    112k tris   shadow    11 draws    104k tris   objects 13   GPU 0.06 ms
+DRAW Outpost Ground                   seen     4 draws      1k tris   shadow    13 draws      2k tris   objects 4   GPU -0.16 ms
+DRAW Outpost Trails                   seen     6 draws     12k tris   shadow     9 draws     18k tris   objects 5   GPU -0.19 ms
+DRAW Outpost ForestGrass              seen    14 draws     73k tris   shadow    -3 draws     -3k tris   objects 14   GPU -0.09 ms
+DRAW Wallwood Plants                   seen   175 draws    502k tris   shadow   430 draws   1559k tris   objects 174   GPU 0.90 ms
+DRAW Wallwood Set11_0_-6               seen     3 draws      2k tris   shadow     6 draws      4k tris   objects 3   GPU -0.89 ms
+DRAW Wallwood Set11_0_-5               seen     0 draws      0k tris   shadow     9 draws      6k tris   objects 0   GPU -0.62 ms
+DRAW Wallwood Set10_0_-6               seen     3 draws      2k tris   shadow     6 draws      4k tris   objects 3   GPU -0.57 ms
+DRAW Wallwood Set08_1_-6               seen     2 draws     13k tris   shadow     4 draws     25k tris   objects 2   GPU -0.70 ms
+DRAW Wallwood Set08_3_-7               seen     2 draws     22k tris   shadow     4 draws     43k tris   objects 2   GPU -0.66 ms
+DRAW Wallwood Set08_-1_-7              seen     2 draws     11k tris   shadow     4 draws     22k tris   objects 2   GPU -0.81 ms
+DRAW Wallwood Set08_2_-7               seen     2 draws     20k tris   shadow     4 draws     40k tris   objects 2   GPU -0.82 ms
+DRAW Wallwood Set12_-1_-6              seen     0 draws      0k tris   shadow     6 draws      4k tris   objects 0   GPU -0.76 ms
+DRAW Wallwood Set01_1_-5               seen     1 draws      6k tris   shadow     3 draws     18k tris   objects 1   GPU -0.45 ms
+DRAW Wallwood Set08_-1_-6              seen     0 draws      7k tris   shadow     4 draws     14k tris   objects -1   GPU -0.60 ms
+DRAW at (67.0, -182.0, 90.0): seen 1000 draws, 3340k triangles; shadows 1650 draws, 6499k; 1012 objects; GPU 9.10 ms
+DRAW top Outpost                  seen   861 draws   2377k tris   shadow  1446 draws   5871k tris   objects 873   GPU 6.52 ms
+DRAW top NPCs                     seen    81 draws     72k tris   shadow   107 draws    171k tris   objects 81   GPU 0.41 ms
+DRAW top MountStable              seen    46 draws    110k tris   shadow    96 draws    214k tris   objects 46   GPU 0.19 ms
+DRAW top ClimbTrail               seen    38 draws    324k tris   shadow    73 draws    290k tris   objects 38   GPU 0.24 ms
+DRAW top Stablemaster             seen    37 draws     54k tris   shadow    69 draws    145k tris   objects 37   GPU 0.32 ms
+DRAW top Secrets                  seen    28 draws     42k tris   shadow    75 draws    133k tris   objects 28   GPU 0.22 ms
+DRAW top Regular_tam              seen    30 draws     44k tris   shadow    69 draws    140k tris   objects 30   GPU 0.37 ms
+DRAW top Regular_dorran           seen    24 draws     38k tris   shadow    70 draws    141k tris   objects 24   GPU 0.42 ms
+DRAW top PlayersStand             seen    31 draws     41k tris   shadow    63 draws    131k tris   objects 31   GPU 0.32 ms
+DRAW top Regular_mordecai         seen    19 draws     35k tris   shadow    70 draws    141k tris   objects 19   GPU 0.04 ms
+DRAW top Regular_ottoline         seen    24 draws     38k tris   shadow    64 draws    132k tris   objects 24   GPU 0.03 ms
+DRAW top Regular_kes              seen    23 draws     38k tris   shadow    64 draws    132k tris   objects 24   GPU 0.11 ms
+DRAW top Wildlife                 seen    29 draws     41k tris   shadow    56 draws    123k tris   objects 29   GPU -0.34 ms
+DRAW top Maren                    seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.07 ms
+DRAW top Warden Hask              seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.10 ms
+DRAW top Finch                    seen    25 draws     41k tris   shadow    59 draws    125k tris   objects 25   GPU 0.27 ms
+DRAW top @Label3D@14043           seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.31 ms
+DRAW top Regular_grenn            seen    16 draws     36k tris   shadow    66 draws    139k tris   objects 16   GPU 0.17 ms
+DRAW Outpost Town                     seen   659 draws   1546k tris   shadow   796 draws   3210k tris   objects 671   GPU 4.72 ms
+DRAW Outpost Wallwood                 seen   249 draws    717k tris   shadow   684 draws   2597k tris   objects 249   GPU 1.16 ms
+DRAW Outpost Cavern                   seen    43 draws     44k tris   shadow   100 draws    444k tris   objects 43   GPU 0.10 ms
+DRAW Outpost Ridges                   seen    57 draws     91k tris   shadow    82 draws    215k tris   objects 57   GPU 0.40 ms
+DRAW Outpost Ground                   seen    47 draws     47k tris   shadow    79 draws    134k tris   objects 47   GPU 0.28 ms
+DRAW Outpost Wall                     seen    56 draws    138k tris   shadow    69 draws    198k tris   objects 55   GPU 0.45 ms
+DRAW Outpost ForestGrass              seen    60 draws     89k tris   shadow    62 draws    129k tris   objects 60   GPU 0.32 ms
+DRAW Outpost Trails                   seen    53 draws     53k tris   shadow    65 draws    135k tris   objects 53   GPU 0.23 ms
+DRAW Outpost SafeZone                 seen    51 draws     48k tris   shadow    63 draws    123k tris   objects 51   GPU 0.08 ms
+DRAW Outpost TunnelRock               seen    43 draws     45k tris   shadow    62 draws    132k tris   objects 43   GPU 0.04 ms
+DRAW Wallwood Plants                   seen   196 draws    492k tris   shadow   457 draws   1750k tris   objects 196   GPU 1.00 ms
+DRAW Wallwood Set01_2_-5               seen    82 draws     76k tris   shadow    80 draws    140k tris   objects 82   GPU 0.16 ms
+DRAW Wallwood Set01_-1_-5              seen    81 draws     72k tris   shadow    77 draws    129k tris   objects 81   GPU 0.10 ms
+DRAW Wallwood Set01_-6_-5              seen    81 draws     72k tris   shadow    77 draws    130k tris   objects 81   GPU 0.11 ms
+DRAW Wallwood Set02_0_-6               seen    70 draws     66k tris   shadow    85 draws    156k tris   objects 70   GPU 0.07 ms
+DRAW Wallwood Set01_1_-5               seen    82 draws     78k tris   shadow    73 draws    143k tris   objects 82   GPU 0.06 ms
+DRAW Wallwood Set01_-4_-5              seen    81 draws     72k tris   shadow    73 draws    121k tris   objects 81   GPU 0.01 ms
+DRAW Wallwood Set01_-3_-5              seen    81 draws     72k tris   shadow    73 draws    121k tris   objects 81   GPU -0.22 ms
+DRAW Wallwood Set01_4_-5               seen    72 draws     71k tris   shadow    81 draws    138k tris   objects 72   GPU 0.26 ms
+DRAW Wallwood Set02_2_-6               seen    71 draws     66k tris   shadow    82 draws    150k tris   objects 71   GPU -0.12 ms
+DRAW Wallwood Set02_1_-6               seen    69 draws     65k tris   shadow    84 draws    153k tris   objects 69   GPU 0.22 ms
+DRAW Wallwood Set02_-3_-6              seen    70 draws     66k tris   shadow    83 draws    152k tris   objects 70   GPU 0.13 ms
+DRAW Wallwood Set02_3_-6               seen    71 draws     66k tris   shadow    81 draws    150k tris   objects 71   GPU -0.27 ms
+DRAW Wallwood Set01_-2_-5              seen    71 draws     68k tris   shadow    80 draws    135k tris   objects 71   GPU 0.13 ms
+DRAW Wallwood Set01_0_-5               seen    70 draws     66k tris   shadow    81 draws    141k tris   objects 70   GPU -0.02 ms
+DRAW Wallwood Set02_-1_-6              seen    70 draws     66k tris   shadow    80 draws    149k tris   objects 70   GPU -0.06 ms
+DRAW Wallwood Set02_-5_-6              seen    70 draws     66k tris   shadow    80 draws    149k tris   objects 70   GPU -0.08 ms
+DRAW Wallwood Set00_3_-7               seen    82 draws     73k tris   shadow    68 draws    111k tris   objects 82   GPU -0.01 ms
+DRAW at (67.0, -182.0, 180.0): seen 2131 draws, 5261k triangles; shadows 973 draws, 3715k; 2192 objects; GPU 10.04 ms
+DRAW top Outpost                  seen  1491 draws   3467k tris   shadow   795 draws   3463k tris   objects 1551   GPU 6.74 ms
+DRAW top ClimbTrail               seen   198 draws    534k tris   shadow   -32 draws    -32k tris   objects 198   GPU 0.43 ms
+DRAW top NPCs                     seen   123 draws     67k tris   shadow    33 draws     31k tris   objects 123   GPU -0.06 ms
+DRAW top CliffsideRow             seen    62 draws     35k tris   shadow    -3 draws    -15k tris   objects 62   GPU 0.09 ms
+DRAW top ApothecaryHome           seen    29 draws     72k tris   shadow     6 draws     11k tris   objects 30   GPU 0.45 ms
+DRAW top MountStable              seen    19 draws     64k tris   shadow     2 draws     66k tris   objects 19   GPU -0.10 ms
+DRAW top Vista                    seen    23 draws    920k tris   shadow    -3 draws     -1k tris   objects 23   GPU 0.34 ms
+DRAW top Stablemaster             seen    49 draws     29k tris   shadow   -33 draws    -58k tris   objects 49   GPU 0.19 ms
+DRAW top Finch                    seen    41 draws     13k tris   shadow   -26 draws    -47k tris   objects 41   GPU -0.16 ms
+DRAW top Ilsabet                  seen    12 draws     10k tris   shadow     0 draws     11k tris   objects 12   GPU 0.29 ms
+DRAW top Wildlife                 seen    45 draws     19k tris   shadow   -38 draws    -55k tris   objects 45   GPU 0.00 ms
+DRAW top Quillon                  seen    13 draws     10k tris   shadow    -6 draws      9k tris   objects 12   GPU -0.36 ms
+DRAW top Regular_madge            seen    23 draws      9k tris   shadow   -16 draws    -20k tris   objects 23   GPU 0.21 ms
+DRAW Outpost Town                     seen  1502 draws   3470k tris   shadow   756 draws   3415k tris   objects 1562   GPU 7.15 ms
+DRAW Outpost Ridges                   seen    30 draws     23k tris   shadow   -12 draws     39k tris   objects 30   GPU 0.42 ms
+DRAW Wallwood Set01_-5_-5              seen    51 draws     37k tris   shadow    10 draws     23k tris   objects 51   GPU -0.04 ms
+DRAW Wallwood Set01_5_-5               seen    42 draws     33k tris   shadow    19 draws     26k tris   objects 42   GPU -0.02 ms
+DRAW Wallwood Set01_1_-5               seen    50 draws     36k tris   shadow     8 draws     22k tris   objects 50   GPU -0.06 ms
+DRAW Wallwood Set00_0_-7               seen    48 draws     32k tris   shadow     8 draws     16k tris   objects 48   GPU 0.15 ms
+DRAW Wallwood Set01_-3_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.09 ms
+DRAW Wallwood Set01_-1_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.19 ms
+DRAW Wallwood Set01_2_-5               seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.03 ms
+DRAW Wallwood Set01_-6_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.04 ms
+DRAW Wallwood Set00_5_-7               seen    57 draws     38k tris   shadow    -3 draws     10k tris   objects 57   GPU 0.03 ms
+DRAW Wallwood Set01_4_-5               seen    42 draws     33k tris   shadow    11 draws     15k tris   objects 42   GPU 0.15 ms
+DRAW Wallwood Set01_-2_-5              seen    42 draws     33k tris   shadow    11 draws     15k tris   objects 42   GPU 0.01 ms
+DRAW Wallwood Set01_-4_-5              seen    42 draws     33k tris   shadow    10 draws     23k tris   objects 42   GPU -0.09 ms
+DRAW Wallwood Set01_0_-5               seen    41 draws     29k tris   shadow     9 draws      7k tris   objects 41   GPU -0.19 ms
+DRAW Wallwood Set00_-4_-7              seen    48 draws     32k tris   shadow     2 draws     13k tris   objects 48   GPU 0.03 ms
+DRAW Wallwood Set00_-6_-7              seen    57 draws     38k tris   shadow   -11 draws      7k tris   objects 57   GPU 0.22 ms
+DRAW Wallwood Set01_-2_-6              seen    32 draws     27k tris   shadow    13 draws      7k tris   objects 32   GPU -0.09 ms
+DRAW Wallwood Set01_5_-6               seen    32 draws     27k tris   shadow    12 draws      6k tris   objects 32   GPU 0.32 ms
+DRAW Wallwood Set00_-2_-7              seen    57 draws     38k tris   shadow   -14 draws     12k tris   objects 57   GPU 0.21 ms
+DRAW at (67.0, -182.0, 270.0): seen 1705 draws, 4587k triangles; shadows 1534 draws, 5806k; 1717 objects; GPU 9.96 ms
+DRAW top Outpost                  seen  1359 draws   3362k tris   shadow  1296 draws   5280k tris   objects 1371   GPU 7.18 ms
+DRAW top NPCs                     seen   104 draws     60k tris   shadow    59 draws     60k tris   objects 104   GPU 0.28 ms
+DRAW top ClimbTrail               seen    92 draws    472k tris   shadow    64 draws    340k tris   objects 92   GPU 0.23 ms
+DRAW top ApothecaryHome           seen    17 draws     65k tris   shadow    28 draws     21k tris   objects 17   GPU 0.30 ms
+DRAW top Vista                    seen    11 draws    549k tris   shadow     0 draws     -1k tris   objects 11   GPU 0.05 ms
+DRAW top Regular_ardan            seen     7 draws     -3k tris   shadow    -1 draws     -2k tris   objects 7   GPU 0.08 ms
+DRAW Outpost Town                     seen  1032 draws   2439k tris   shadow   657 draws   3009k tris   objects 1044   GPU 5.31 ms
+DRAW Outpost Wallwood                 seen   243 draws    646k tris   shadow   560 draws   2001k tris   objects 243   GPU 0.90 ms
+DRAW Outpost Trails                   seen    -3 draws      3k tris   shadow     8 draws     17k tris   objects -3   GPU -0.09 ms
+DRAW Outpost Ridges                   seen   -14 draws     33k tris   shadow    15 draws     96k tris   objects -14   GPU 0.31 ms
+DRAW Outpost ForestGrass              seen    -3 draws     26k tris   shadow    -1 draws     -1k tris   objects -3   GPU -0.01 ms
+DRAW Outpost Cavern                   seen   -16 draws     30k tris   shadow     8 draws     81k tris   objects -16   GPU 0.35 ms
+DRAW Outpost Wall                     seen   -13 draws     94k tris   shadow    -2 draws     63k tris   objects -13   GPU 0.58 ms
+DRAW Wallwood Plants                   seen   160 draws    433k tris   shadow   393 draws   1495k tris   objects 160   GPU 0.88 ms
+DRAW Wallwood Set09_0_-6               seen    32 draws     21k tris   shadow    48 draws     45k tris   objects 32   GPU -0.02 ms
+DRAW Wallwood Set09_0_-5               seen    31 draws     18k tris   shadow    48 draws     45k tris   objects 31   GPU -0.19 ms
+DRAW Wallwood Set09_-1_-5              seen    31 draws     19k tris   shadow    48 draws     46k tris   objects 31   GPU -0.29 ms
+DRAW Wallwood Set08_3_-7               seen    33 draws     22k tris   shadow    45 draws     41k tris   objects 33   GPU -0.19 ms
+DRAW Wallwood Set08_4_-7               seen    33 draws     23k tris   shadow    45 draws     41k tris   objects 33   GPU 0.16 ms
+DRAW Wallwood Set08_-5_-7              seen    32 draws     22k tris   shadow    45 draws     41k tris   objects 32   GPU 0.29 ms
+DRAW Wallwood Set08_1_-7               seen    29 draws     17k tris   shadow    45 draws     42k tris   objects 29   GPU -0.02 ms
+DRAW Wallwood Set08_0_-7               seen    29 draws     17k tris   shadow    45 draws     42k tris   objects 29   GPU 0.02 ms
+DRAW Wallwood Set08_-2_-7              seen    31 draws     22k tris   shadow    43 draws     40k tris   objects 31   GPU -0.18 ms
+DRAW Wallwood Set08_-1_-6              seen    34 draws     22k tris   shadow    38 draws     41k tris   objects 34   GPU 0.05 ms
+DRAW Wallwood Set08_-2_-6              seen    34 draws     22k tris   shadow    37 draws     34k tris   objects 34   GPU -0.21 ms
+DRAW Wallwood Set08_5_-6               seen    34 draws     22k tris   shadow    37 draws     34k tris   objects 34   GPU 0.19 ms
+DRAW Wallwood Set08_-4_-7              seen    33 draws     22k tris   shadow    37 draws     34k tris   objects 33   GPU 0.20 ms
+DRAW Wallwood Set08_-3_-7              seen    33 draws     22k tris   shadow    37 draws     35k tris   objects 33   GPU -0.00 ms
+DRAW Wallwood Set08_-4_-6              seen    32 draws     17k tris   shadow    37 draws     34k tris   objects 32   GPU 0.15 ms
+DRAW Wallwood Set08_-1_-7              seen    27 draws     25k tris   shadow    41 draws     60k tris   objects 27   GPU -0.23 ms
+DRAW Wallwood Set08_5_-7               seen    23 draws     16k tris   shadow    45 draws     42k tris   objects 23   GPU 0.18 ms
+DRAW at (0.0, -20.0, 0.0): seen 2088 draws, 5926k triangles; shadows 1191 draws, 4053k; 2136 objects; GPU 10.97 ms
+DRAW top Outpost                  seen  1552 draws   4267k tris   shadow   871 draws   3532k tris   objects 1599   GPU 7.66 ms
+DRAW top ApothecaryHome           seen   180 draws   1053k tris   shadow   133 draws    102k tris   objects 180   GPU 0.54 ms
+DRAW top NPCs                     seen   203 draws     90k tris   shadow    78 draws     23k tris   objects 202   GPU 0.10 ms
+DRAW top Regular_jory             seen    74 draws     51k tris   shadow    96 draws     50k tris   objects 74   GPU 0.23 ms
+DRAW top Merchant_fletcher        seen    56 draws     35k tris   shadow    80 draws     49k tris   objects 55   GPU 0.23 ms
+DRAW top Merchant_stall_charms    seen    59 draws     25k tris   shadow    71 draws     10k tris   objects 58   GPU 0.15 ms
+DRAW top Merchant_stall_bolts     seen    57 draws     29k tris   shadow    69 draws      8k tris   objects 56   GPU 0.23 ms
+DRAW top Merchant_stall_furs      seen    51 draws     33k tris   shadow    75 draws     67k tris   objects 50   GPU 0.18 ms
+DRAW top WaterWorld               seen    81 draws     16k tris   shadow    38 draws    -31k tris   objects 80   GPU 0.14 ms
+DRAW top MountStable              seen    56 draws     47k tris   shadow    63 draws     36k tris   objects 56   GPU 0.25 ms
+DRAW top PlayerSpawn              seen    71 draws    -12k tris   shadow    44 draws    -49k tris   objects 70   GPU 0.30 ms
+DRAW top Quillon                  seen    84 draws     12k tris   shadow    30 draws    -53k tris   objects 83   GPU 0.28 ms
+DRAW top Merchant_stall_shields   seen    49 draws      9k tris   shadow    64 draws     -2k tris   objects 48   GPU 0.23 ms
+DRAW top Merchant_stall_plate     seen    52 draws     15k tris   shadow    58 draws      2k tris   objects 50   GPU 0.28 ms
+DRAW top Merchant_scribe          seen    52 draws     15k tris   shadow    58 draws      3k tris   objects 50   GPU 0.34 ms
+DRAW top Finch                    seen    47 draws     21k tris   shadow    58 draws     16k tris   objects 46   GPU 0.07 ms
+DRAW top Merchant_stall_blades    seen    50 draws     13k tris   shadow    55 draws     -2k tris   objects 49   GPU 0.26 ms
+DRAW top Maren                    seen    50 draws     25k tris   shadow    55 draws     25k tris   objects 49   GPU 0.26 ms
+DRAW Outpost Town                     seen  1235 draws   3682k tris   shadow   813 draws   3480k tris   objects 1282   GPU 6.94 ms
+DRAW Outpost Wallwood                 seen   275 draws    152k tris   shadow   132 draws     63k tris   objects 274   GPU 0.49 ms
+DRAW Outpost Cavern                   seen   207 draws    270k tris   shadow    72 draws     19k tris   objects 206   GPU 0.16 ms
+DRAW Outpost Trails                   seen   102 draws     51k tris   shadow    75 draws     24k tris   objects 102   GPU 0.08 ms
+DRAW Outpost TunnelRock               seen    95 draws     39k tris   shadow    72 draws     20k tris   objects 94   GPU -0.00 ms
+DRAW Outpost ForestGrass              seen    95 draws     38k tris   shadow    72 draws     19k tris   objects 94   GPU 0.20 ms
+DRAW Outpost SafeZone                 seen    95 draws     39k tris   shadow    72 draws     19k tris   objects 95   GPU 0.31 ms
+DRAW Outpost Wall                     seen    58 draws    193k tris   shadow   -18 draws    -49k tris   objects 56   GPU 0.55 ms
+DRAW Outpost Ground                   seen    40 draws    -11k tris   shadow   -11 draws    -39k tris   objects 39   GPU 0.26 ms
+DRAW Outpost Ridges                   seen    52 draws     53k tris   shadow   -43 draws     -9k tris   objects 51   GPU 0.32 ms
+DRAW Wallwood Plants                   seen   269 draws    131k tris   shadow   124 draws     49k tris   objects 269   GPU 0.30 ms
+DRAW Wallwood Set01_4_-6               seen   140 draws     64k tris   shadow    72 draws     21k tris   objects 139   GPU 0.33 ms
+DRAW Wallwood Set01_1_-6               seen   140 draws     64k tris   shadow    72 draws     21k tris   objects 139   GPU 0.19 ms
+DRAW Wallwood Set01_2_-5               seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU -0.25 ms
+DRAW Wallwood Set01_-6_-5              seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU -0.02 ms
+DRAW Wallwood Set01_5_-5               seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU 0.41 ms
+DRAW Wallwood Set08_4_-7               seen   125 draws     58k tris   shadow    78 draws     23k tris   objects 124   GPU -0.16 ms
+DRAW Wallwood Set08_-5_-7              seen   125 draws     57k tris   shadow    78 draws     23k tris   objects 125   GPU 0.40 ms
+DRAW Wallwood Set08_-2_-7              seen   125 draws     57k tris   shadow    78 draws     23k tris   objects 125   GPU 0.33 ms
+DRAW Wallwood Set01_0_-5               seen   139 draws     59k tris   shadow    64 draws     10k tris   objects 139   GPU 0.23 ms
+DRAW Wallwood Set02_-4_-5              seen   131 draws     59k tris   shadow    72 draws     21k tris   objects 130   GPU 0.30 ms
+DRAW Wallwood Set01_4_-5               seen   138 draws     59k tris   shadow    64 draws     10k tris   objects 137   GPU 0.16 ms
+DRAW Wallwood Set08_3_-7               seen   124 draws     58k tris   shadow    78 draws     23k tris   objects 122   GPU 0.47 ms
+DRAW Wallwood Set02_1_-6               seen   132 draws     59k tris   shadow    70 draws     20k tris   objects 131   GPU 0.25 ms
+DRAW Wallwood Set01_-2_-5              seen   138 draws     59k tris   shadow    64 draws     10k tris   objects 137   GPU 0.27 ms
+DRAW Wallwood Set01_5_-6               seen   138 draws     56k tris   shadow    64 draws      6k tris   objects 137   GPU 0.04 ms
+DRAW Wallwood Set02_0_-5               seen   131 draws     59k tris   shadow    70 draws     20k tris   objects 129   GPU -0.27 ms
+DRAW Wallwood Set02_5_-6               seen   131 draws     59k tris   shadow    70 draws     20k tris   objects 129   GPU 0.33 ms
+#### all done 07:53:27

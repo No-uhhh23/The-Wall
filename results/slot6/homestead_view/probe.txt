@@ -1,0 +1,213 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -31.1, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+[stall] 1508 ms in ? at (-164.0, -107.0, 68.0) | builders 22.1, scripts 4.7, physics 18.2, late 4.6, rest (drawing, graphics card, OS) 1458.8 ms, last piece "wall: collision strip", objects 40523, memory 1207 MB
+[stall] 850 ms in ? at (-164.0, -108.0, 68.0) | builders 760.8, scripts 14.9, physics 9.0, late 5.5, rest (drawing, graphics card, OS) 60.0 ms, objects 41480, memory 1242 MB
+[stall] 1179 ms in ? at (-163.0, -108.0, 68.0) | builders 29.6, scripts 3.3, physics 6.5, late 1088.6, rest (drawing, graphics card, OS) 50.7 ms, objects 43802, memory 1275 MB
+DRAW at (67.0, -182.0, 0.0): seen 626 draws, 2937k triangles; shadows 895 draws, 3460k; 629 objects; GPU 7.68 ms
+DRAW top Outpost                  seen   610 draws   2725k tris   shadow   893 draws   3452k tris   objects 613   GPU 5.73 ms
+DRAW top Secrets                  seen     6 draws      7k tris   shadow     2 draws      7k tris   objects 5   GPU -0.16 ms
+DRAW top Vista                    seen     5 draws    202k tris   shadow     0 draws      0k tris   objects 5   GPU -0.01 ms
+DRAW Outpost Wallwood                 seen   288 draws    916k tris   shadow   690 draws   2499k tris   objects 288   GPU 1.47 ms
+DRAW Outpost Cavern                   seen   188 draws    884k tris   shadow    27 draws    178k tris   objects 188   GPU 0.29 ms
+DRAW Outpost Town                     seen    90 draws    706k tris   shadow   121 draws    569k tris   objects 92   GPU 2.37 ms
+DRAW Outpost Ridges                   seen     5 draws     22k tris   shadow    20 draws     80k tris   objects 5   GPU -0.20 ms
+DRAW Outpost Wall                     seen    13 draws    112k tris   shadow    11 draws    104k tris   objects 13   GPU 0.06 ms
+DRAW Outpost Ground                   seen     4 draws      1k tris   shadow    13 draws      2k tris   objects 4   GPU -0.16 ms
+DRAW Outpost Trails                   seen     6 draws     12k tris   shadow     9 draws     18k tris   objects 5   GPU -0.19 ms
+DRAW Outpost ForestGrass              seen    14 draws     73k tris   shadow    -3 draws     -3k tris   objects 14   GPU -0.09 ms
+[frames] ? at (67.0, 2.0, -182.0): 100 fps, 1% low 32 fps, worst 1508 ms, 22 frames over 50 ms, gpu 7.0 ms, 1613 draws, 1305 MB
+[frames] ? at (67.0, 2.0, -182.0): 113 fps, 1% low 77 fps, worst 26 ms, 0 frames over 50 ms, gpu 8.3 ms, 1636 draws, 1305 MB
+DRAW Wallwood Plants                   seen   175 draws    502k tris   shadow   430 draws   1559k tris   objects 174   GPU 0.90 ms
+DRAW Wallwood Set11_0_-6               seen     3 draws      2k tris   shadow     6 draws      4k tris   objects 3   GPU -0.89 ms
+DRAW Wallwood Set11_0_-5               seen     0 draws      0k tris   shadow     9 draws      6k tris   objects 0   GPU -0.62 ms
+DRAW Wallwood Set10_0_-6               seen     3 draws      2k tris   shadow     6 draws      4k tris   objects 3   GPU -0.57 ms
+DRAW Wallwood Set08_1_-6               seen     2 draws     13k tris   shadow     4 draws     25k tris   objects 2   GPU -0.70 ms
+DRAW Wallwood Set08_3_-7               seen     2 draws     22k tris   shadow     4 draws     43k tris   objects 2   GPU -0.66 ms
+DRAW Wallwood Set08_-1_-7              seen     2 draws     11k tris   shadow     4 draws     22k tris   objects 2   GPU -0.81 ms
+DRAW Wallwood Set08_2_-7               seen     2 draws     20k tris   shadow     4 draws     40k tris   objects 2   GPU -0.82 ms
+DRAW Wallwood Set12_-1_-6              seen     0 draws      0k tris   shadow     6 draws      4k tris   objects 0   GPU -0.76 ms
+DRAW Wallwood Set01_1_-5               seen     1 draws      6k tris   shadow     3 draws     18k tris   objects 1   GPU -0.45 ms
+DRAW Wallwood Set08_-1_-6              seen     0 draws      7k tris   shadow     4 draws     14k tris   objects -1   GPU -0.60 ms
+DRAW at (67.0, -182.0, 90.0): seen 1000 draws, 3340k triangles; shadows 1650 draws, 6499k; 1012 objects; GPU 9.10 ms
+[frames] ? at (67.0, 2.0, -182.0): 111 fps, 1% low 75 fps, worst 31 ms, 0 frames over 50 ms, gpu 8.3 ms, 2694 draws, 1306 MB
+DRAW top Outpost                  seen   861 draws   2377k tris   shadow  1446 draws   5871k tris   objects 873   GPU 6.52 ms
+DRAW top NPCs                     seen    81 draws     72k tris   shadow   107 draws    171k tris   objects 81   GPU 0.41 ms
+DRAW top MountStable              seen    46 draws    110k tris   shadow    96 draws    214k tris   objects 46   GPU 0.19 ms
+DRAW top ClimbTrail               seen    38 draws    324k tris   shadow    73 draws    290k tris   objects 38   GPU 0.24 ms
+DRAW top Stablemaster             seen    37 draws     54k tris   shadow    69 draws    145k tris   objects 37   GPU 0.32 ms
+DRAW top Secrets                  seen    28 draws     42k tris   shadow    75 draws    133k tris   objects 28   GPU 0.22 ms
+DRAW top Regular_tam              seen    30 draws     44k tris   shadow    69 draws    140k tris   objects 30   GPU 0.37 ms
+DRAW top Regular_dorran           seen    24 draws     38k tris   shadow    70 draws    141k tris   objects 24   GPU 0.42 ms
+DRAW top PlayersStand             seen    31 draws     41k tris   shadow    63 draws    131k tris   objects 31   GPU 0.32 ms
+DRAW top Regular_mordecai         seen    19 draws     35k tris   shadow    70 draws    141k tris   objects 19   GPU 0.04 ms
+DRAW top Regular_ottoline         seen    24 draws     38k tris   shadow    64 draws    132k tris   objects 24   GPU 0.03 ms
+DRAW top Regular_kes              seen    23 draws     38k tris   shadow    64 draws    132k tris   objects 24   GPU 0.11 ms
+DRAW top Wildlife                 seen    29 draws     41k tris   shadow    56 draws    123k tris   objects 29   GPU -0.34 ms
+DRAW top Maren                    seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.07 ms
+DRAW top Warden Hask              seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.10 ms
+DRAW top Finch                    seen    25 draws     41k tris   shadow    59 draws    125k tris   objects 25   GPU 0.27 ms
+DRAW top @Label3D@14043           seen    25 draws     41k tris   shadow    59 draws    123k tris   objects 25   GPU 0.31 ms
+DRAW top Regular_grenn            seen    16 draws     36k tris   shadow    66 draws    139k tris   objects 16   GPU 0.17 ms
+DRAW Outpost Town                     seen   659 draws   1546k tris   shadow   796 draws   3210k tris   objects 671   GPU 4.72 ms
+DRAW Outpost Wallwood                 seen   249 draws    717k tris   shadow   684 draws   2597k tris   objects 249   GPU 1.16 ms
+DRAW Outpost Cavern                   seen    43 draws     44k tris   shadow   100 draws    444k tris   objects 43   GPU 0.10 ms
+DRAW Outpost Ridges                   seen    57 draws     91k tris   shadow    82 draws    215k tris   objects 57   GPU 0.40 ms
+DRAW Outpost Ground                   seen    47 draws     47k tris   shadow    79 draws    134k tris   objects 47   GPU 0.28 ms
+DRAW Outpost Wall                     seen    56 draws    138k tris   shadow    69 draws    198k tris   objects 55   GPU 0.45 ms
+DRAW Outpost ForestGrass              seen    60 draws     89k tris   shadow    62 draws    129k tris   objects 60   GPU 0.32 ms
+DRAW Outpost Trails                   seen    53 draws     53k tris   shadow    65 draws    135k tris   objects 53   GPU 0.23 ms
+DRAW Outpost SafeZone                 seen    51 draws     48k tris   shadow    63 draws    123k tris   objects 51   GPU 0.08 ms
+DRAW Outpost TunnelRock               seen    43 draws     45k tris   shadow    62 draws    132k tris   objects 43   GPU 0.04 ms
+[frames] ? at (67.0, 2.0, -182.0): 93 fps, 1% low 69 fps, worst 28 ms, 0 frames over 50 ms, gpu 8.9 ms, 2601 draws, 1306 MB
+[frames] ? at (67.0, 2.0, -182.0): 95 fps, 1% low 72 fps, worst 28 ms, 0 frames over 50 ms, gpu 9.1 ms, 2682 draws, 1306 MB
+DRAW Wallwood Plants                   seen   196 draws    492k tris   shadow   457 draws   1750k tris   objects 196   GPU 1.00 ms
+DRAW Wallwood Set01_2_-5               seen    82 draws     76k tris   shadow    80 draws    140k tris   objects 82   GPU 0.16 ms
+DRAW Wallwood Set01_-1_-5              seen    81 draws     72k tris   shadow    77 draws    129k tris   objects 81   GPU 0.10 ms
+DRAW Wallwood Set01_-6_-5              seen    81 draws     72k tris   shadow    77 draws    130k tris   objects 81   GPU 0.11 ms
+DRAW Wallwood Set02_0_-6               seen    70 draws     66k tris   shadow    85 draws    156k tris   objects 70   GPU 0.07 ms
+DRAW Wallwood Set01_1_-5               seen    82 draws     78k tris   shadow    73 draws    143k tris   objects 82   GPU 0.06 ms
+DRAW Wallwood Set01_-4_-5              seen    81 draws     72k tris   shadow    73 draws    121k tris   objects 81   GPU 0.01 ms
+DRAW Wallwood Set01_-3_-5              seen    81 draws     72k tris   shadow    73 draws    121k tris   objects 81   GPU -0.22 ms
+DRAW Wallwood Set01_4_-5               seen    72 draws     71k tris   shadow    81 draws    138k tris   objects 72   GPU 0.26 ms
+DRAW Wallwood Set02_2_-6               seen    71 draws     66k tris   shadow    82 draws    150k tris   objects 71   GPU -0.12 ms
+DRAW Wallwood Set02_1_-6               seen    69 draws     65k tris   shadow    84 draws    153k tris   objects 69   GPU 0.22 ms
+DRAW Wallwood Set02_-3_-6              seen    70 draws     66k tris   shadow    83 draws    152k tris   objects 70   GPU 0.13 ms
+DRAW Wallwood Set02_3_-6               seen    71 draws     66k tris   shadow    81 draws    150k tris   objects 71   GPU -0.27 ms
+DRAW Wallwood Set01_-2_-5              seen    71 draws     68k tris   shadow    80 draws    135k tris   objects 71   GPU 0.13 ms
+DRAW Wallwood Set01_0_-5               seen    70 draws     66k tris   shadow    81 draws    141k tris   objects 70   GPU -0.02 ms
+DRAW Wallwood Set02_-1_-6              seen    70 draws     66k tris   shadow    80 draws    149k tris   objects 70   GPU -0.06 ms
+DRAW Wallwood Set02_-5_-6              seen    70 draws     66k tris   shadow    80 draws    149k tris   objects 70   GPU -0.08 ms
+DRAW Wallwood Set00_3_-7               seen    82 draws     73k tris   shadow    68 draws    111k tris   objects 82   GPU -0.01 ms
+DRAW at (67.0, -182.0, 180.0): seen 2131 draws, 5261k triangles; shadows 973 draws, 3715k; 2192 objects; GPU 10.04 ms
+[frames] ? at (67.0, 2.0, -182.0): 90 fps, 1% low 63 fps, worst 56 ms, 1 frames over 50 ms, gpu 8.9 ms, 3210 draws, 1309 MB
+DRAW top Outpost                  seen  1491 draws   3467k tris   shadow   795 draws   3463k tris   objects 1551   GPU 6.74 ms
+DRAW top ClimbTrail               seen   198 draws    534k tris   shadow   -32 draws    -32k tris   objects 198   GPU 0.43 ms
+DRAW top NPCs                     seen   123 draws     67k tris   shadow    33 draws     31k tris   objects 123   GPU -0.06 ms
+DRAW top CliffsideRow             seen    62 draws     35k tris   shadow    -3 draws    -15k tris   objects 62   GPU 0.09 ms
+DRAW top ApothecaryHome           seen    29 draws     72k tris   shadow     6 draws     11k tris   objects 30   GPU 0.45 ms
+DRAW top MountStable              seen    19 draws     64k tris   shadow     2 draws     66k tris   objects 19   GPU -0.10 ms
+DRAW top Vista                    seen    23 draws    920k tris   shadow    -3 draws     -1k tris   objects 23   GPU 0.34 ms
+DRAW top Stablemaster             seen    49 draws     29k tris   shadow   -33 draws    -58k tris   objects 49   GPU 0.19 ms
+DRAW top Finch                    seen    41 draws     13k tris   shadow   -26 draws    -47k tris   objects 41   GPU -0.16 ms
+DRAW top Ilsabet                  seen    12 draws     10k tris   shadow     0 draws     11k tris   objects 12   GPU 0.29 ms
+DRAW top Wildlife                 seen    45 draws     19k tris   shadow   -38 draws    -55k tris   objects 45   GPU 0.00 ms
+DRAW top Quillon                  seen    13 draws     10k tris   shadow    -6 draws      9k tris   objects 12   GPU -0.36 ms
+DRAW top Regular_madge            seen    23 draws      9k tris   shadow   -16 draws    -20k tris   objects 23   GPU 0.21 ms
+DRAW Outpost Town                     seen  1502 draws   3470k tris   shadow   756 draws   3415k tris   objects 1562   GPU 7.15 ms
+DRAW Outpost Ridges                   seen    30 draws     23k tris   shadow   -12 draws     39k tris   objects 30   GPU 0.42 ms
+[frames] ? at (67.0, 2.0, -182.0): 71 fps, 1% low 57 fps, worst 32 ms, 0 frames over 50 ms, gpu 9.8 ms, 3137 draws, 1309 MB
+[frames] ? at (67.0, 2.0, -182.0): 72 fps, 1% low 57 fps, worst 32 ms, 0 frames over 50 ms, gpu 10.0 ms, 3195 draws, 1309 MB
+[frames] ? at (67.0, 2.0, -182.0): 71 fps, 1% low 58 fps, worst 31 ms, 0 frames over 50 ms, gpu 10.0 ms, 3221 draws, 1309 MB
+DRAW Wallwood Set01_-5_-5              seen    51 draws     37k tris   shadow    10 draws     23k tris   objects 51   GPU -0.04 ms
+DRAW Wallwood Set01_5_-5               seen    42 draws     33k tris   shadow    19 draws     26k tris   objects 42   GPU -0.02 ms
+DRAW Wallwood Set01_1_-5               seen    50 draws     36k tris   shadow     8 draws     22k tris   objects 50   GPU -0.06 ms
+DRAW Wallwood Set00_0_-7               seen    48 draws     32k tris   shadow     8 draws     16k tris   objects 48   GPU 0.15 ms
+DRAW Wallwood Set01_-3_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.09 ms
+DRAW Wallwood Set01_-1_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.19 ms
+DRAW Wallwood Set01_2_-5               seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.03 ms
+DRAW Wallwood Set01_-6_-5              seen    42 draws     33k tris   shadow    13 draws     24k tris   objects 42   GPU 0.04 ms
+DRAW Wallwood Set00_5_-7               seen    57 draws     38k tris   shadow    -3 draws     10k tris   objects 57   GPU 0.03 ms
+DRAW Wallwood Set01_4_-5               seen    42 draws     33k tris   shadow    11 draws     15k tris   objects 42   GPU 0.15 ms
+DRAW Wallwood Set01_-2_-5              seen    42 draws     33k tris   shadow    11 draws     15k tris   objects 42   GPU 0.01 ms
+DRAW Wallwood Set01_-4_-5              seen    42 draws     33k tris   shadow    10 draws     23k tris   objects 42   GPU -0.09 ms
+DRAW Wallwood Set01_0_-5               seen    41 draws     29k tris   shadow     9 draws      7k tris   objects 41   GPU -0.19 ms
+DRAW Wallwood Set00_-4_-7              seen    48 draws     32k tris   shadow     2 draws     13k tris   objects 48   GPU 0.03 ms
+DRAW Wallwood Set00_-6_-7              seen    57 draws     38k tris   shadow   -11 draws      7k tris   objects 57   GPU 0.22 ms
+DRAW Wallwood Set01_-2_-6              seen    32 draws     27k tris   shadow    13 draws      7k tris   objects 32   GPU -0.09 ms
+DRAW Wallwood Set01_5_-6               seen    32 draws     27k tris   shadow    12 draws      6k tris   objects 32   GPU 0.32 ms
+DRAW Wallwood Set00_-2_-7              seen    57 draws     38k tris   shadow   -14 draws     12k tris   objects 57   GPU 0.21 ms
+DRAW at (67.0, -182.0, 270.0): seen 1705 draws, 4587k triangles; shadows 1534 draws, 5806k; 1717 objects; GPU 9.96 ms
+[frames] ? at (67.0, 2.0, -182.0): 70 fps, 1% low 56 fps, worst 32 ms, 0 frames over 50 ms, gpu 9.8 ms, 3356 draws, 1310 MB
+DRAW top Outpost                  seen  1359 draws   3362k tris   shadow  1296 draws   5280k tris   objects 1371   GPU 7.18 ms
+DRAW top NPCs                     seen   104 draws     60k tris   shadow    59 draws     60k tris   objects 104   GPU 0.28 ms
+DRAW top ClimbTrail               seen    92 draws    472k tris   shadow    64 draws    340k tris   objects 92   GPU 0.23 ms
+DRAW top ApothecaryHome           seen    17 draws     65k tris   shadow    28 draws     21k tris   objects 17   GPU 0.30 ms
+DRAW top Vista                    seen    11 draws    549k tris   shadow     0 draws     -1k tris   objects 11   GPU 0.05 ms
+DRAW top Regular_ardan            seen     7 draws     -3k tris   shadow    -1 draws     -2k tris   objects 7   GPU 0.08 ms
+DRAW Outpost Town                     seen  1032 draws   2439k tris   shadow   657 draws   3009k tris   objects 1044   GPU 5.31 ms
+DRAW Outpost Wallwood                 seen   243 draws    646k tris   shadow   560 draws   2001k tris   objects 243   GPU 0.90 ms
+DRAW Outpost Trails                   seen    -3 draws      3k tris   shadow     8 draws     17k tris   objects -3   GPU -0.09 ms
+DRAW Outpost Ridges                   seen   -14 draws     33k tris   shadow    15 draws     96k tris   objects -14   GPU 0.31 ms
+DRAW Outpost ForestGrass              seen    -3 draws     26k tris   shadow    -1 draws     -1k tris   objects -3   GPU -0.01 ms
+DRAW Outpost Cavern                   seen   -16 draws     30k tris   shadow     8 draws     81k tris   objects -16   GPU 0.35 ms
+DRAW Outpost Wall                     seen   -13 draws     94k tris   shadow    -2 draws     63k tris   objects -13   GPU 0.58 ms
+[frames] ? at (67.0, 2.0, -182.0): 73 fps, 1% low 58 fps, worst 31 ms, 0 frames over 50 ms, gpu 9.8 ms, 3311 draws, 1310 MB
+[frames] ? at (67.0, 2.0, -182.0): 75 fps, 1% low 60 fps, worst 30 ms, 0 frames over 50 ms, gpu 10.0 ms, 3315 draws, 1310 MB
+[frames] ? at (67.0, 2.0, -182.0): 75 fps, 1% low 59 fps, worst 31 ms, 0 frames over 50 ms, gpu 10.0 ms, 3285 draws, 1310 MB
+DRAW Wallwood Plants                   seen   160 draws    433k tris   shadow   393 draws   1495k tris   objects 160   GPU 0.88 ms
+DRAW Wallwood Set09_0_-6               seen    32 draws     21k tris   shadow    48 draws     45k tris   objects 32   GPU -0.02 ms
+DRAW Wallwood Set09_0_-5               seen    31 draws     18k tris   shadow    48 draws     45k tris   objects 31   GPU -0.19 ms
+DRAW Wallwood Set09_-1_-5              seen    31 draws     19k tris   shadow    48 draws     46k tris   objects 31   GPU -0.29 ms
+DRAW Wallwood Set08_3_-7               seen    33 draws     22k tris   shadow    45 draws     41k tris   objects 33   GPU -0.19 ms
+DRAW Wallwood Set08_4_-7               seen    33 draws     23k tris   shadow    45 draws     41k tris   objects 33   GPU 0.16 ms
+DRAW Wallwood Set08_-5_-7              seen    32 draws     22k tris   shadow    45 draws     41k tris   objects 32   GPU 0.29 ms
+DRAW Wallwood Set08_1_-7               seen    29 draws     17k tris   shadow    45 draws     42k tris   objects 29   GPU -0.02 ms
+DRAW Wallwood Set08_0_-7               seen    29 draws     17k tris   shadow    45 draws     42k tris   objects 29   GPU 0.02 ms
+DRAW Wallwood Set08_-2_-7              seen    31 draws     22k tris   shadow    43 draws     40k tris   objects 31   GPU -0.18 ms
+DRAW Wallwood Set08_-1_-6              seen    34 draws     22k tris   shadow    38 draws     41k tris   objects 34   GPU 0.05 ms
+DRAW Wallwood Set08_-2_-6              seen    34 draws     22k tris   shadow    37 draws     34k tris   objects 34   GPU -0.21 ms
+DRAW Wallwood Set08_5_-6               seen    34 draws     22k tris   shadow    37 draws     34k tris   objects 34   GPU 0.19 ms
+DRAW Wallwood Set08_-4_-7              seen    33 draws     22k tris   shadow    37 draws     34k tris   objects 33   GPU 0.20 ms
+DRAW Wallwood Set08_-3_-7              seen    33 draws     22k tris   shadow    37 draws     35k tris   objects 33   GPU -0.00 ms
+DRAW Wallwood Set08_-4_-6              seen    32 draws     17k tris   shadow    37 draws     34k tris   objects 32   GPU 0.15 ms
+DRAW Wallwood Set08_-1_-7              seen    27 draws     25k tris   shadow    41 draws     60k tris   objects 27   GPU -0.23 ms
+DRAW Wallwood Set08_5_-7               seen    23 draws     16k tris   shadow    45 draws     42k tris   objects 23   GPU 0.18 ms
+DRAW at (0.0, -20.0, 0.0): seen 2088 draws, 5926k triangles; shadows 1191 draws, 4053k; 2136 objects; GPU 10.97 ms
+[frames] ? at (0.0, 2.0, -20.0): 70 fps, 1% low 50 fps, worst 100 ms, 1 frames over 50 ms, gpu 10.1 ms, 3260 draws, 1311 MB
+DRAW top Outpost                  seen  1552 draws   4267k tris   shadow   871 draws   3532k tris   objects 1599   GPU 7.66 ms
+DRAW top ApothecaryHome           seen   180 draws   1053k tris   shadow   133 draws    102k tris   objects 180   GPU 0.54 ms
+DRAW top NPCs                     seen   203 draws     90k tris   shadow    78 draws     23k tris   objects 202   GPU 0.10 ms
+DRAW top Regular_jory             seen    74 draws     51k tris   shadow    96 draws     50k tris   objects 74   GPU 0.23 ms
+DRAW top Merchant_fletcher        seen    56 draws     35k tris   shadow    80 draws     49k tris   objects 55   GPU 0.23 ms
+DRAW top Merchant_stall_charms    seen    59 draws     25k tris   shadow    71 draws     10k tris   objects 58   GPU 0.15 ms
+DRAW top Merchant_stall_bolts     seen    57 draws     29k tris   shadow    69 draws      8k tris   objects 56   GPU 0.23 ms
+DRAW top Merchant_stall_furs      seen    51 draws     33k tris   shadow    75 draws     67k tris   objects 50   GPU 0.18 ms
+DRAW top WaterWorld               seen    81 draws     16k tris   shadow    38 draws    -31k tris   objects 80   GPU 0.14 ms
+DRAW top MountStable              seen    56 draws     47k tris   shadow    63 draws     36k tris   objects 56   GPU 0.25 ms
+DRAW top PlayerSpawn              seen    71 draws    -12k tris   shadow    44 draws    -49k tris   objects 70   GPU 0.30 ms
+DRAW top Quillon                  seen    84 draws     12k tris   shadow    30 draws    -53k tris   objects 83   GPU 0.28 ms
+DRAW top Merchant_stall_shields   seen    49 draws      9k tris   shadow    64 draws     -2k tris   objects 48   GPU 0.23 ms
+DRAW top Merchant_stall_plate     seen    52 draws     15k tris   shadow    58 draws      2k tris   objects 50   GPU 0.28 ms
+DRAW top Merchant_scribe          seen    52 draws     15k tris   shadow    58 draws      3k tris   objects 50   GPU 0.34 ms
+DRAW top Finch                    seen    47 draws     21k tris   shadow    58 draws     16k tris   objects 46   GPU 0.07 ms
+DRAW top Merchant_stall_blades    seen    50 draws     13k tris   shadow    55 draws     -2k tris   objects 49   GPU 0.26 ms
+DRAW top Maren                    seen    50 draws     25k tris   shadow    55 draws     25k tris   objects 49   GPU 0.26 ms
+DRAW Outpost Town                     seen  1235 draws   3682k tris   shadow   813 draws   3480k tris   objects 1282   GPU 6.94 ms
+DRAW Outpost Wallwood                 seen   275 draws    152k tris   shadow   132 draws     63k tris   objects 274   GPU 0.49 ms
+DRAW Outpost Cavern                   seen   207 draws    270k tris   shadow    72 draws     19k tris   objects 206   GPU 0.16 ms
+DRAW Outpost Trails                   seen   102 draws     51k tris   shadow    75 draws     24k tris   objects 102   GPU 0.08 ms
+DRAW Outpost TunnelRock               seen    95 draws     39k tris   shadow    72 draws     20k tris   objects 94   GPU -0.00 ms
+DRAW Outpost ForestGrass              seen    95 draws     38k tris   shadow    72 draws     19k tris   objects 94   GPU 0.20 ms
+DRAW Outpost SafeZone                 seen    95 draws     39k tris   shadow    72 draws     19k tris   objects 95   GPU 0.31 ms
+DRAW Outpost Wall                     seen    58 draws    193k tris   shadow   -18 draws    -49k tris   objects 56   GPU 0.55 ms
+DRAW Outpost Ground                   seen    40 draws    -11k tris   shadow   -11 draws    -39k tris   objects 39   GPU 0.26 ms
+DRAW Outpost Ridges                   seen    52 draws     53k tris   shadow   -43 draws     -9k tris   objects 51   GPU 0.32 ms
+[frames] ? at (0.0, 2.0, -20.0): 60 fps, 1% low 50 fps, worst 35 ms, 0 frames over 50 ms, gpu 10.7 ms, 3212 draws, 1311 MB
+[frames] ? at (0.0, 2.0, -20.0): 59 fps, 1% low 42 fps, worst 40 ms, 0 frames over 50 ms, gpu 10.8 ms, 3179 draws, 1311 MB
+[frames] ? at (0.0, 2.0, -20.0): 59 fps, 1% low 49 fps, worst 34 ms, 0 frames over 50 ms, gpu 10.8 ms, 3189 draws, 1311 MB
+[frames] ? at (0.0, 2.0, -20.0): 59 fps, 1% low 42 fps, worst 35 ms, 0 frames over 50 ms, gpu 10.8 ms, 3174 draws, 1311 MB
+DRAW Wallwood Plants                   seen   269 draws    131k tris   shadow   124 draws     49k tris   objects 269   GPU 0.30 ms
+DRAW Wallwood Set01_4_-6               seen   140 draws     64k tris   shadow    72 draws     21k tris   objects 139   GPU 0.33 ms
+DRAW Wallwood Set01_1_-6               seen   140 draws     64k tris   shadow    72 draws     21k tris   objects 139   GPU 0.19 ms
+DRAW Wallwood Set01_2_-5               seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU -0.25 ms
+DRAW Wallwood Set01_-6_-5              seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU -0.02 ms
+DRAW Wallwood Set01_5_-5               seen   139 draws     60k tris   shadow    64 draws     11k tris   objects 137   GPU 0.41 ms
+DRAW Wallwood Set08_4_-7               seen   125 draws     58k tris   shadow    78 draws     23k tris   objects 124   GPU -0.16 ms
+DRAW Wallwood Set08_-5_-7              seen   125 draws     57k tris   shadow    78 draws     23k tris   objects 125   GPU 0.40 ms
+DRAW Wallwood Set08_-2_-7              seen   125 draws     57k tris   shadow    78 draws     23k tris   objects 125   GPU 0.33 ms
+DRAW Wallwood Set01_0_-5               seen   139 draws     59k tris   shadow    64 draws     10k tris   objects 139   GPU 0.23 ms
+DRAW Wallwood Set02_-4_-5              seen   131 draws     59k tris   shadow    72 draws     21k tris   objects 130   GPU 0.30 ms
+DRAW Wallwood Set01_4_-5               seen   138 draws     59k tris   shadow    64 draws     10k tris   objects 137   GPU 0.16 ms
+DRAW Wallwood Set08_3_-7               seen   124 draws     58k tris   shadow    78 draws     23k tris   objects 122   GPU 0.47 ms
+DRAW Wallwood Set02_1_-6               seen   132 draws     59k tris   shadow    70 draws     20k tris   objects 131   GPU 0.25 ms
+DRAW Wallwood Set01_-2_-5              seen   138 draws     59k tris   shadow    64 draws     10k tris   objects 137   GPU 0.27 ms
+DRAW Wallwood Set01_5_-6               seen   138 draws     56k tris   shadow    64 draws      6k tris   objects 137   GPU 0.04 ms
+DRAW Wallwood Set02_0_-5               seen   131 draws     59k tris   shadow    70 draws     20k tris   objects 129   GPU -0.27 ms
+DRAW Wallwood Set02_5_-6               seen   131 draws     59k tris   shadow    70 draws     20k tris   objects 129   GPU 0.33 ms
