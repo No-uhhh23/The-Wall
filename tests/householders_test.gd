@@ -5,6 +5,17 @@ extends SceneTree
 
 const Lines := preload("res://scripts/outpost/householders_lines.gd")
 var _bad := 0
+var _ears := Ears.new()
+
+
+## Hears script errors, which would otherwise pass by unnoticed.
+class Ears extends Logger:
+	var heard := {}
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _notify: bool, error_type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			heard["%s:%d %s" % [file, line, rationale if rationale != "" else code]] = true
+
+
 var h: Node
 var p: Adventurer
 var shots := ""
@@ -24,6 +35,7 @@ func _run() -> void:
 			DirAccess.make_dir_recursive_absolute(shots)
 		elif not a.begins_with("--"):
 			only.append_array(a.split(","))
+	OS.add_logger(_ears)
 	RenderingServer.render_loop_enabled = false   # drawn only for a picture
 	await process_frame
 	SaveGame.intro_done = true
@@ -47,6 +59,7 @@ func _run() -> void:
 		if only.is_empty() or house.name in only:
 			d += 1
 			await _house(house, d)
+	_check(_ears.heard.is_empty(), "no script errors %s" % [_ears.heard.keys()])
 	print("OWNERS %s" % ("all good" if _bad == 0 else "%d FAILED" % _bad))
 	OS.kill(OS.get_process_id())
 
