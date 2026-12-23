@@ -219,6 +219,10 @@ func _set_down_in_places() -> void:
 							some.append(l.global_transform * p)
 				spots[l.get_meta("landmark_name")] = some
 	else:
+		var life: BeyondTownLife = scene.get_node("Towns")      # they only go up when you come near
+		life.set_process(false)
+		for t: String in BeyondTowns.TOWNS:
+			await life.raise(t)
 		for t: String in ["candlewake", "stillreed", "nevertide"]:
 			var walks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/beyond/towns/town_walks.json"))[t]
 			var some := []

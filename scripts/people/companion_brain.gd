@@ -82,11 +82,11 @@ func _follow() -> void:
 func _catch_up(lp: Vector3, back: Vector3, whatever: bool) -> bool:
 	if not whatever and Adventurer.in_view(body, body.global_position):
 		return false
-	for behind: float in [8.0, 14.0, 4.0]:
+	for behind: float in [8.0, 14.0, 4.0, 2.0]:
 		var spot: Vector3 = lp + back * behind
 		if whatever or not Adventurer.in_view(body, spot):
 			spot = body._free_ground(spot)
-			if spot.is_finite():
+			if spot.is_finite() and (whatever or body.ways == null or body.ways.is_joined(spot, lp)):
 				body.global_position = spot
 				body.velocity = Vector3.ZERO
 				if body.ways:

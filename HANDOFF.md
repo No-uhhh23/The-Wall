@@ -299,8 +299,8 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
   moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
   get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`, `--castles`, `--towns`).
-  Inside castles they follow a baked map of every floor and stair (`scripts/world/castle_ways.res`, about 8,000 spots each, unpacked
-  on a worker when first needed). AFTER CHANGING A CASTLE run `tests/bake_castle_ways.gd -- --no-mobs` (headless, 1-2 min) or they walk by the old
+  Inside castles and the three towns beyond they follow a baked map of every floor, door and stair (`scripts/world/castle_ways.res`,
+  about 8-12,000 spots each, unpacked on a worker when first needed). AFTER CHANGING A CASTLE OR SUCH A TOWN run `tests/bake_castle_ways.gd -- --no-mobs` (headless, 1-2 min) or they walk by the old
   one. A companion drops a foe there is no way to (behind a wall) for 20 s and comes back.
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:

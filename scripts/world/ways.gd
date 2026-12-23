@@ -7,7 +7,7 @@ extends RefCounted
 ## window round the walker). Steep ground costs more instead of being shut, so there is a
 ## way out of nearly every hole: gentle ground first, a short scramble where there is none.
 ## Things standing on the land are found by feeling along the way and remembered for all.
-## On the floors and stairs of a castle that map is no use: there they follow one baked for it
+## On the floors and stairs of a castle or a town beyond that map is no use: there they follow one baked for it
 ## (castle_ways.res, tests/bake_castle_ways.gd: every metre one can stand on, and which join).
 ## Everybody together gets BUDGET a tick; a search takes some ticks and nobody waits for it.
 
@@ -446,9 +446,9 @@ static func _unpack(name: String, place: Dictionary) -> void:
 	var cells: PackedInt32Array = (load(MAPS) as Resource).get_meta(name.to_snake_case(), PackedInt32Array())
 	var columns := {}
 	map.reserve_space(maxi(cells.size() / 5, 1))
-	for i in range(0, cells.size(), 5):      # x, y (cm), z, then the cells it leads to: two in each number
-		map.add_point(i / 5, Vector3(cells[i] * STEP, cells[i + 1] / 100.0, cells[i + 2] * STEP))
-		var column := Vector2i(cells[i], cells[i + 2])
+	for i in range(0, cells.size(), 5):      # x, y, z in cm, then the cells it leads to: two in each number
+		map.add_point(i / 5, Vector3(cells[i], cells[i + 1], cells[i + 2]) / 100.0)
+		var column := Vector2i(roundi(cells[i] / 100.0), roundi(cells[i + 2] / 100.0))
 		if not columns.has(column):
 			columns[column] = PackedInt32Array()
 		columns[column].append(i / 5)
@@ -460,8 +460,8 @@ static func _unpack(name: String, place: Dictionary) -> void:
 	place["made"] = map
 
 
-## The spot of the map one would step on from p: the nearest with no wall between.
-func _spot_by(place: Dictionary, p: Vector3) -> int:
+## The spot of the map one would step on from p: the nearest with no wall between (else `or_any`, the nearest).
+func _spot_by(place: Dictionary, p: Vector3, or_any := true) -> int:
 	var map: AStar3D = place.map
 	var c := Vector2i(roundi(p.x / STEP), roundi(p.z / STEP))
 	var near: Array[Vector2] = []      # distance, spot
@@ -469,16 +469,34 @@ func _spot_by(place: Dictionary, p: Vector3) -> int:
 		for z in range(-2, 3):
 			for i: int in place.columns.get(c + Vector2i(x, z), PackedInt32Array()):
 				var at := map.get_point_position(i)
-				if absf(at.y - p.y) < 1.3:
-					near.append(Vector2(at.distance_squared_to(p), i))
+				var above := absf(at.y - p.y)
+				if above < 1.3:
+					near.append(Vector2(at.distance_squared_to(p) + above * 6.0, i))      # the floor they are on before the stair beside it
 	near.sort()
 	var space := _body.get_world_3d().direct_space_state
+	var skip := _lost if p == _body.global_position else 0      # the last ways failed: start another way round
+	var good := -1
 	for n in near:
 		if not _meets(space, p, map.get_point_position(int(n.y))):
-			return int(n.y)
+			good = int(n.y)
+			if skip <= 0:
+				return good
+			skip -= 1
+	if good >= 0 or not or_any:
+		return good
 	if not near.is_empty():
 		return int(near[0].y)
 	return map.get_closest_point(p)
+
+
+## Whether they could walk from a to b in a castle or town: put nobody down in a shut room. True on open land.
+func is_joined(a: Vector3, b: Vector3) -> bool:
+	var place := _place_at(b)
+	if place.is_empty() or place != _place_at(a):
+		return true
+	var i := _spot_by(place, a, false)
+	var j := _spot_by(place, b, false)
+	return j < 0 or (i >= 0 and place.map.get_id_path(i, j).size() in range(1, 30))
 
 
 func _ask_map(place: Dictionary, goal: Vector3) -> void:
