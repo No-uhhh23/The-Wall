@@ -28,6 +28,13 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
 
 ## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
+
+**Paused Dec 23 16:30 UTC on Noah's word.** Open here: PR 333 (test tools only, waits for the
+critic). The critic once saw frames of 300 to 480 ms near shops with no keeper being built; 10 runs
+here and 2 there did not show them again (longest 104 ms, last mark "person: rebuilt"), so the cause
+is unknown. To name one: `FRAME_LOG=1 godot --headless --path . --audio-driver Dummy --script
+res://tests/merchant_cost.gd`. The stepwise shopkeepers (PR 324) have not run on the PC yet.
+
 - What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
   main thread draws or ends its frame, and Godot prepares graphics pipelines in the same lane. Something new comes into view: the main thread waits
