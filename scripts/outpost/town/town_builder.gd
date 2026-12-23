@@ -174,7 +174,11 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
+	_stairs_gone.clear()
 	for st in await terraces.build(self, ground, _hits_footprint):
+		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
+			_stairs_gone.append(footprints.size())
+			_stairs_gone.append(footprints.size() + 1)
 		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
@@ -1675,6 +1679,8 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 			t.quad(pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1), "lantern_paper")
 
 
+var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are
+
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
 ## whatever they put where the house stands now goes to `spare`, unused.
@@ -1802,6 +1808,9 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	footprints = now
+	for i in range(_stairs_gone.size() - 1, -1, -1):      # so grass grows here
+		footprints.remove_at(_stairs_gone[i])
+	_stairs_gone.clear()
 	await Pace.rest("town: flower beds")
 	for s in _building_specs():
 		if s.name in GONE:
