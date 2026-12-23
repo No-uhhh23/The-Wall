@@ -113,7 +113,9 @@ func build(town: Node3D) -> void:
 		var at := Vector3(Garden.path_x(step), _gy(Garden.path_x(step), step), step)
 		TownMesh.Underfoot.patch(self, Transform3D(Basis(), at), Vector2(PATH_HALF, 0.6), "gravel")
 		step += 1.2
-	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
+	var half := YARD.position.y + YARD.size.y * 0.5
+	wall.commit(self, [Rect2(-40.0, half, 80.0, 40.0), Rect2(-40.0, YARD.position.y - 0.3, 80.0, half - YARD.position.y + 0.3),
+			Rect2(FountainCourt.MIDDLE.x, -60.0, 40.0, 60.0), Rect2(FountainCourt.MIDDLE.x - 40.0, -60.0, 40.0, 60.0)], 15.0)
 	await Pace.rest("apothecary: wall stones")
 	_sign(tm, SIGN, 14.0)
 	tm.commit(self, "Mesh")

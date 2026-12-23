@@ -130,20 +130,46 @@ func _stone(kind: String, along: float, y: float, side: float, size: Vector3, ro
 	_list[kind].append([Transform3D(b, at), Color(rng.randf(), clampf(moss, 0.0, 1.0), deep, 0.0)])
 
 
-func commit(parent: Node3D, mid: Vector3) -> void:
+## parts: rectangles (x, z) the stones are sorted into, each drawn on its own from its
+## own middle; what lies in none of them goes to the last. `near`: every stone's true shape
+## out to here from a part's middle.
+func commit(parent: Node3D, parts: Array[Rect2], near := NEAR) -> void:
 	var root := Node3D.new()
 	root.name = "GardenWall"
 	parent.add_child(root)
+	for p in parts.size():
+		var here := {}
+		for kind: String in _list:
+			here[kind] = []
+		for kind: String in _list:
+			for e: Array in _list[kind]:
+				var o := (e[0] as Transform3D).origin
+				var home := parts.size() - 1
+				for q in parts.size():
+					if parts[q].has_point(Vector2(o.x, o.z)):
+						home = q
+						break
+				if home == p:
+					here[kind].append(e)
+		var box := AABB()
+		for kind: String in here:
+			for e: Array in here[kind]:
+				var o := (e[0] as Transform3D).origin
+				box = box.expand(o) if box != AABB() else AABB(o, Vector3.ONE * 0.01)
+		_part(root, here, box.get_center(), near)
+
+
+func _part(root: Node3D, stones: Dictionary, mid: Vector3, near: float) -> void:
 	var all := []
-	for kind: String in _list:
-		var list: Array = _list[kind]
+	for kind: String in stones:
+		var list: Array = stones[kind]
 		var n: int = SHAPES[kind]
 		for i in n:
 			var part := []
 			for k in range(i, list.size(), n):
 				part.append(list[k])
-			_draw(root, part, Stones.mesh(kind, i, 0), mid, 0.0, NEAR)
-		_draw(root, list, Stones.mesh(kind, 0, 1), mid, NEAR, MID)
+			_draw(root, part, Stones.mesh(kind, i, 0), mid, 0.0, near)
+		_draw(root, list, Stones.mesh(kind, 0, 1), mid, near, MID)
 		var fit := Basis.from_scale((Stones.KINDS[kind][0] as Vector3) / (Stones.KINDS["field"][0] as Vector3))
 		for e: Array in list:
 			all.append([Transform3D((e[0] as Transform3D).basis * fit, (e[0] as Transform3D).origin), e[1]])
@@ -169,7 +195,7 @@ func _draw(root: Node3D, list: Array, mesh: Mesh, mid: Vector3, from: float, to:
 	mi.material_override = TownMats.get_mat("drystone")
 	mi.visibility_range_begin = from
 	mi.visibility_range_end = to
-	if from >= NEAR:      # (its soil and the near stones cast it up close)
+	if from > 0.0:      # (its soil and the near stones cast it up close)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 
