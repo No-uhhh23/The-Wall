@@ -241,9 +241,17 @@ func _run() -> void:
 				var waiting: Array = st.get("_waiting") if st else []
 				if not waiting.is_empty():   # a small place of the north must still go up as you come near
 					var spot: Node3D = waiting[0][0]
-					current_scene.player.global_position = spot.global_position + Vector3(20, 3, 0)
+					var at := spot.global_position + Vector3(20, 0, 0)
+					at.y = float(current_scene.gen.height_at(at.x, at.z)) + 1.5   # on the ground, not into a fall
+					current_scene.player.global_position = at
 					await create_timer(15.0).timeout
-					print("KEEP north place after 15 s nearby: %d children, still waiting %s" % [spot.get_child_count(), waiting.has(waiting[0]) and waiting[0][0] == spot])
+					if is_instance_valid(spot):
+						print("KEEP north place after 15 s nearby: %d children, still waiting %s" % [spot.get_child_count(), not waiting.is_empty() and waiting[0][0] == spot])
+					else:
+						print("KEEP north place: the land was left meanwhile (the player died?)")
+			if not current_scene.scene_file_path.contains("beyond.tscn"):
+				print("KEEP trip %d: already home" % (trip + 1))
+				continue
 			await _wait_settled()
 			await create_timer(8.0).timeout   # the plug-ins and hidden places that come after the curtain
 			_census("beyond, trip %d, settled" % (trip + 1))
@@ -281,6 +289,11 @@ func _frames(tag: String, secs: float) -> void:
 	var mean: float = ms.reduce(func(a, b): return a + b, 0.0) / maxf(ms.size(), 1)
 	print("KEEP %s: %d frames, mean %.1f ms, 95%% %.1f ms, worst %.1f ms, GPU %.1f ms" % [tag, ms.size(), mean,
 			ms[int(ms.size() * 0.95)], ms[-1], RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())])
+	print("KEEP %s: drawn %d objects, %d draw calls, %d primitives, video mem %.0f MB" % [tag,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
 
 
 func _wait_settled() -> void:
