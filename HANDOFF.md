@@ -3374,6 +3374,8 @@ This replaces the MobRig bodies described in the Mounts section above.
 
 ## Outpost: terraces, ruins, strangers (2026-12-18)
 - Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).
+- Dec 23: one stair taken out by Noah's wish. To take out another: `GONE_STAIRS` in `town_terraces.gd` (nothing else in town moves). `STEPPED_ENDS`: a wall that
+  runs out in a bank ends in level, broken steps there. Known: the upper cheek walls of the other stairs do not reach the ground (`_stair`, the boxes are 2.1 m tall).
 - People walk streets: `TownBuilder.route(a, b)` is used by `NpcBrain.town` and `GuideBrain.town`; `street_point(rng)` gives a random spot.
 - `scripts/characters/wardrobe.gd` dresses everyone: `stranger` (crowd: pilgrims, Gravewatch, Listeners, corpse-finders, mercenaries), `regular` (named people, always the same), `fighter` (rivals). One piece per frame; NPC armour capped at 0.22; their armour casts no shadow and fades out at 35/80 m. `town_whispers.gd` holds the lines and stone prompts. Strangers stop, stare at old stones, and turn to look when you come close.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.

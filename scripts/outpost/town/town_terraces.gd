@@ -21,6 +21,10 @@ const NEAR := 42.0
 const NEAR_CHUNK := 20.0
 const SCRAP := 4            # fewer corners than this between two openings: no wall
 const BED := 0.06           # the paving on a wall is this much thicker than the wall behind it shows from afar
+## Stairs taken out (where they met the wall, world XZ): the wall runs on there.
+const GONE_STAIRS: Array[Vector2] = [Vector2(172.0, -28.1)]     # led nowhere (Noah, Dec 23)
+## Corners where a wall runs out in a bank: it ends in level, broken steps before them, not in a slanting piece.
+const STEPPED_ENDS: Array[Vector2] = [Vector2(177.1, -24.9)]
 const JOINT := 0.07         # how deep the joints between the facing stones are
 
 var ground: TownGround
@@ -151,6 +155,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		var B: Dictionary = info[(k + 1) % n]
 		# no scrap of old wall before a shop front, through a market stall or across a street (still made, but thrown away, so the dice fall the same for all the rest)
 		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open
+		var stepped := _listed(STEPPED_ENDS, A.p)
+		_left_out = _left_out or stepped
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -165,6 +171,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			if info[(k + 2) % n].open:
 				_end_pier(B)
 			rng.state = dice
+		if stepped:
+			_step_down(B, A)
 		run += len2
 		# loose dressing
 		if k % 9 == 0:
@@ -185,11 +193,17 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		if ha >= MIN_WALL and (hb < MIN_WALL or info[(k - 1 + n) % n].hi - info[(k - 1 + n) % n].lo < MIN_WALL):
 			_end_pier(A)
 	_left_out = false
-	_waste = TownMesh.new()
 	for k in n:
 		if info[k].stair and not info[k].open:
+			_left_out = _listed(GONE_STAIRS, info[k].p)      # (made, but thrown away: the dice again)
 			_stair(info[k])
+			_left_out = false
 			await Pace.rest("terraces: stair")
+	_waste = TownMesh.new()
+
+
+static func _listed(spots: Array[Vector2], p: Vector2) -> bool:
+	return spots.any(func(q: Vector2) -> bool: return q.distance_to(p) < 0.5)
 
 
 ## No wall here: a stall or a house stands here, or people walk here.
@@ -359,6 +373,20 @@ func _end_pier(A: Dictionary) -> void:
 	tm.pop()
 
 
+## The last stretch of a wall, from A down to B: three broken piers, each lower than the one before, all level.
+func _step_down(A: Dictionary, B: Dictionary) -> void:
+	var dice := rng.state
+	var stones := _stones.state
+	var out := _left_out
+	_left_out = false
+	for t: float in [0.0, 0.5, 1.0]:
+		_end_pier({"p": (A.p as Vector2).lerp(B.p, t), "out": (A.out as Vector2).slerp(B.out, t),
+			"hi": lerpf(A.hi, B.hi, t), "lo": lerpf(A.lo, B.lo, t)})
+	_left_out = out
+	rng.state = dice
+	_stones.state = stones
+
+
 func _rubble(at: Vector3, count: int) -> void:
 	var tm := _tm(at)
 	for q in count:
@@ -448,4 +476,4 @@ func _stair(A: Dictionary) -> void:
 		if rng.randf() < 0.65:
 			tm.blob(post + Vector3(0, 1.62, 0), Vector3(0.36, 0.36, 0.36), "ancient_smooth", 10, 6)
 	tm.pop()
-	stairs.append({"top": _v3(A.p - A.out * 1.5, top_y), "foot": _v3(A.p, low + top_y) + o * (start + dist + 1.2)})
+	stairs.append({"top": _v3(A.p - A.out * 1.5, top_y), "foot": _v3(A.p, low + top_y) + o * (start + dist + 1.2), "gone": _left_out})
