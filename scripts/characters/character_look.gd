@@ -737,6 +737,7 @@ func _process(delta: float) -> void:
 		if Vector2(vel.x, vel.z).length() < 1.3:
 			vel = -global_basis.z.normalized() * 1.3
 	_step = move_toward(_step, 1.0 if stepping else 0.0, delta * (7.0 if stepping else 4.0))
+	_climb = move_toward(_climb, 1.0 if p is Adventurer and (p as Adventurer).is_scrambling() else 0.0, delta * 3.0)
 	var in_water: bool = p != null and "swimming" in p and p.swimming
 	if in_water:   # _pose_swim does the moving, no fall pose
 		on_floor = true
@@ -873,6 +874,8 @@ func _process(delta: float) -> void:
 			thigh = lerpf(thigh, lerpf(0.05, 1.75, up) if side == _step_foot else -0.12, w)
 			knee = lerpf(knee, lerpf(-0.12, -1.85, up) if side == _step_foot else -0.18, w)
 			ankle = lerpf(ankle, 0.1 * up if side == _step_foot else -0.3, w)
+		thigh += _climb * 0.45
+		knee -= _climb * 0.5
 		# Landing: both knees absorb.
 		thigh += _land * 0.55
 		knee -= _land * 1.0
@@ -920,7 +923,7 @@ func _process(delta: float) -> void:
 	var lean := -0.04 * moving - 0.2 * r * moving - clampf(_accel * 0.012, -0.15, 0.2) * g
 	lean += float(bear.spine) * (1.0 - r)
 	lean += _air * (0.06 - clampf(-_vy / 8.0, 0.0, 1.0) * 0.12) - _land * 0.35 + _takeoff * 0.15
-	lean -= bow
+	lean -= bow + _climb * 0.5
 	lean -= _step * (0.12 + 0.3 * _step_high) * clampf(_step_up / 0.4, 0.0, 1.0)
 	var sway_z := sin(_t * 0.7) * 0.012 * sway * still
 	_pose_bone("spine", Vector3(lean, -_hip_yaw * 0.6 + sin(_phase) * 0.1 * amp, sway_z + bank * 0.3 - _shift * 0.03 * still))
@@ -959,6 +962,10 @@ func _process(delta: float) -> void:
 			sx = lerpf(sx, lerpf(0.15, 1.05, reach), w)
 			sz = lerpf(sz, 0.16 * side, w)
 			ex = lerpf(ex, lerpf(0.15, 0.55, reach), w)
+		if _climb > 0.0:      # hands to the slope in turn
+			sx = lerpf(sx, 1.35 + sn * 0.35, _climb)
+			sz = lerpf(sz, 0.2 * side, _climb)
+			ex = lerpf(ex, 0.55 - sn * 0.3, _climb)
 		sx += _land * 0.3
 		sz += _land * 0.25 * side
 		if side > 0 and armed > 0.0:
@@ -999,6 +1006,7 @@ func duck_under(height: float) -> void:
 	_duck_msec = Time.get_ticks_msec() + 350
 
 
+var _climb := 0.0        # how much of the pose is going up a steep slope
 var _step := 0.0         # how much of the pose is stepping up a ledge
 var _step_up := 0.0      # how far it still is above the feet, in the body's own metres
 var _step_high := 0.0    # 1: high enough to use the hands

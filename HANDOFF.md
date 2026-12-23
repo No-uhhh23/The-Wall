@@ -48,6 +48,11 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - Closing the game: a worker job of ours that is still in a `load()` when the game closes crashes it (the next loading picture did, every time the
   game was closed right after a loading screen). Ask the engine with `load_threaded_request()` and look once a frame, it clears up its own loads.
+- Windows draws with Vulkan instead of Direct3D 12 (`rendering_device/driver.windows`): Godot 4.8 keeps the graphics pipelines it has made on disk
+  only with Vulkan. On Noah's PC, second starts: town 9.4 ms of graphics work against 12.3, 1.2 to 2.2 GB less video memory. First starts, one run
+  each: 7.5 s of stops in play against 12.7; one frame of 21 s on the first trip beyond did not come back in a second run. Under a renamed exe D3D12
+  starts from nothing again (frames of 42 and 30 s), Vulkan doesn't. Video memory stays level over trips on both. The pictures match. To go back,
+  set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 
@@ -106,6 +111,22 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
 - **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),
   its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
+
+## Upper floors and whose house it is (Dec 23, thread "Build real upper floors in outpost")
+Noah: buildings of two or three stories must have those stories inside, all of it walkable, and owners get upset in private rooms, above all at night.
+- **Stairs:** `town/town_stairs.gd` `plan()` gives one flight per upper floor: straight (inn, tavern, armoury), corner (three steps, a landing, then
+  along the back wall; stands in the corner away from the chimney) or spiral (round towers, needs `w` of 6.4 or more: a body is 0.8 wide).
+  Every building with `floors` > 1 gets them; spec `"stairs": false` leaves the upper floors shut. `path()` is the way up, for tests and people.
+- **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
+  `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
+  Every room has something of its own in the middle (`centre()`, `tea()`), some a curtained bed (`bed(..., {"curtains": cloth})`) or a `screen()`.
+  The inn's landings: `inn_landing()`. Carved signs can't hold a 3 (the font's glyph breaks), so that room is called Corner.
+  Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
+- **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
+  upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
+  until 6 (`TownDoor.bar()`). Shops: only private rooms; the night bell still works. They read the building node's meta `house`.
+- **Checks:** `tests/stairs_walk_test.gd` (every stair up and down, every floor reachable, 20 s; `--map` prints a floor),
+  `tests/householders_test.gd` (all 21 households, takes names), `tests/upper_floors_shots.gd` (pictures and cost of every floor).
 
 ## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
 Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
@@ -271,6 +292,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
+  (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
+  walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
+  Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
+  Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
+  moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -2006,18 +2034,31 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   are `SaveGame`'s (gold is mirrored into `SaveGame.gold`). Night cost is
   `SaveGame.NIGHT_COST` (10).
 - `climb_trail.gd` (`ClimbTrail`): the last stretch of the mountain road, built
-  at runtime on the cliff below the plateau. Five switchback ledges (22 m up
-  each) with hairpin landings, rope rails, timber struts, lamps, a cold camp at
-  the bottom and a cairn. It sculpts a rock face over the whole cliff under the
-  plateau (x = -282..282) in front of the vista's cliff, carved back where the
-  ledges run. The top leg ends level with the plateau at the `OutpostArrival`
-  marker. If a cliff railing bar blocks the top, it swaps that bar's collider
-  for two shorter ones (visuals untouched).
-  Railings are separate runs (outer edge, landing loops, inner rail only on
-  timber overhangs); posts, handrail and sagging rope only join posts of the
-  same run, so nothing crosses the path. The rock face uses
-  `scenes/intro/materials/climb_rock.gdshader` (strata, streaks, moss on
-  shelves) with relief from `rock_detail()`, kept off the trail by `_trail_near()`.
+  at runtime on the cliff below the plateau (Dec 23: Noah found the old five
+  ramps too easy; asked for about two minutes of rope bridges, missing planks
+  and rock-to-rock jumps). Seven legs of 84 m, 15.7 m up each. Four ribs of
+  rock stand out of the face and carry the ledges (`_ribs`, `ledges`); what lies
+  between them is the table `COURSE` (kind, holes, rotten boards, missing rope).
+  A place on the road is (leg, s): `road()`, `locate()`, `safe_spot()`.
+  The rock is shaped round it in `_rock_info`: air behind crossings, a shoulder
+  under ledges. The top leg ends level with the plateau at `OutpostArrival`.
+- `climb_course.gd` (`ClimbCourse`) builds the crossings (bridges, plank walks,
+  pillars, the fallen tree) and writes down `route`, the way a player goes.
+  `timber_bag.gd` makes planks, poles, rope and lashings for one mesh per
+  crossing (`climb_timber.gdshader`: grain, and the sway; collision stands
+  still, so the sway is sideways and small). `climb_hazards.gd` moves what
+  gives way: pale boards hold 0.75 s, gusts, creaks, pebbles.
+- Falling: `IntroDirector` remembers where you last stood on the road; 9 m of
+  fall, a landing 4 m lower or a second off the road, and you are back on the
+  ledge before it after a 0.25 s fade, boards mended. Nothing is lost or loaded.
+- After ANY change to COURSE, the ribs or the player's speed or jump run
+  `tests/climb_course_test.gd` (walks and runs the whole way with the real body,
+  1 min headless; also checks you can't get up without jumping). Pictures:
+  `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
+  `--only=4.1.play` films a player crossing).
+- Traps: a crossing right after a hairpin has the leg below beside it: no
+  pillars there. Collision ends of a deck must follow the road (`at()` past the
+  ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a

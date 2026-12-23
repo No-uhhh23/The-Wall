@@ -45,7 +45,7 @@ func _follow() -> void:
 	var to := want - body.global_position
 	to.y = 0.0
 	var d := to.length()
-	if d > 70.0:
+	if d > 70.0 or (body.ways != null and body.ways.is_hopeless()):
 		# Lost: catch up (a real player would run; we spare everyone the wait).
 		# Not under your eyes, unless they are hopelessly far.
 		var spot := lp + back * 14.0
@@ -60,7 +60,9 @@ func _follow() -> void:
 		return
 	body.move_intent = (to / d) * clampf(d / 3.0, 0.35, 1.0)
 	body.wants_sprint = d > 7.0
-	body.nav_goal = want
+	body.way_goal = lp
+	if body.is_finding_way():
+		return
 	if body.is_on_wall() and body.is_on_floor():
 		body.step_up(to / d, 1.4)
 

@@ -31,6 +31,7 @@ signal moved(open: bool)
 
 var is_open := false
 var opened_by_player := false
+var _refused: Callable
 var _way := 1.0                  # +1 swung into the house, -1 out to the street
 var _t := 0.0                    # 0 shut .. 1 open
 var _pivots: Array[Node3D] = []
@@ -193,6 +194,21 @@ func close(quiet := false) -> void:
 	else:
 		set_process(true)
 	moved.emit(false)
+
+
+## Bolted from inside against the player: `refused` is called when they try it. No argument: free again.
+func bar(refused := Callable()) -> void:
+	_refused = refused
+
+
+func barred() -> bool:
+	return _refused.is_valid()
+
+
+func refuse() -> void:
+	if barred():
+		Keeper.sound(self, "close", -6.0)
+		_refused.call()
 
 
 ## Open, or still on its way shut.
