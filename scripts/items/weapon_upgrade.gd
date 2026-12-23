@@ -149,13 +149,19 @@ static func _need(items: Array, id: StringName, count: int) -> void:
 	items.append({"id": id, "count": count})
 
 
-## Weapons that can be put on the anvil: worn first, then the pack.
+## Weapons that can be put on the anvil: in hand, in the other weapon slots,
+## then the pack.
 static func owned() -> Array:
 	var out: Array = []
 	for slot in ["main_hand", "off_hand"]:
 		var id := StringName(str(PlayerData.equipment.get(slot, "")))
 		if id != &"" and _upgradable(id):
 			out.append({"id": id, "slot": slot, "bag": -1})
+	for i in PlayerData.weapon_sets.size():      # put away, but ready
+		for hand in PlayerData.weapon_sets[i]:
+			var id := StringName(str(PlayerData.weapon_sets[i][hand]))
+			if _upgradable(id):
+				out.append({"id": id, "slot": hand, "set": i, "bag": -1})
 	for i in PlayerData.bag.size():
 		var id := StringName(str(PlayerData.bag[i].id))
 		if _upgradable(id):
@@ -186,7 +192,11 @@ static func upgrade(entry: Dictionary) -> String:
 	var id := StringName(str(entry.get("id", "")))
 	var slot := String(entry.get("slot", ""))
 	var bag := int(entry.get("bag", -1))
-	var there: bool = StringName(str(PlayerData.equipment.get(slot, ""))) == id if slot != "" \
+	var set_index := int(entry.get("set", -1))
+	var worn: Dictionary = PlayerData.equipment
+	if set_index >= 0:
+		worn = PlayerData.weapon_sets[set_index] if set_index < PlayerData.weapon_sets.size() else {}
+	var there: bool = StringName(str(worn.get(slot, ""))) == id if slot != "" \
 			else bag >= 0 and bag < PlayerData.bag.size() and StringName(str(PlayerData.bag[bag].id)) == id
 	if id == &"" or not there:
 		return "That weapon isn't here any more."
@@ -197,7 +207,7 @@ static func upgrade(entry: Dictionary) -> String:
 	var next := ItemCatalog.upgraded_id(id, level_of(id) + 1)
 	# The weapon first: paying can remove bag rows and shift the indices.
 	if slot != "":
-		PlayerData.equipment[slot] = next
+		worn[slot] = next
 	else:
 		PlayerData.bag[bag].id = next
 	for e in n.items:

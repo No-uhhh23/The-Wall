@@ -3,6 +3,8 @@ extends MenuTab
 ## character), what you carry (the satchel grid) and a card describing the
 ## selected item, compared with what you have on.
 
+const Outfitting := preload("res://scripts/items/outfitting.gd")
+const OutfitPanel := preload("res://scripts/ui/menus/outfit_panel.gd")
 const FILTERS := [
 	["all", "All"], ["weapon", "Weapons"], ["armor", "Armour"], ["relic", "Relics"],
 	["loot", "Loot"], ["consumable", "Supplies"],
@@ -17,6 +19,8 @@ var _selected_role := ""
 var _selected_key: Variant = null
 
 var _equip_slots: Dictionary = {}
+var _set_slots: Array = []           # weapon slots I to IV: {"main_hand", "off_hand": ItemSlot, "number": Label}
+var _set_hint: Label
 var _grid: GridContainer
 var _chips: Dictionary = {}
 var _weight_bar: ProgressBar
@@ -221,6 +225,8 @@ func _build_bag() -> Control:
 	_grid.add_theme_constant_override("v_separation", 6)
 	center.add_child(_grid)
 
+	col.add_child(_build_sets())
+
 	var foot := UiTheme.hbox(10)
 	var wl := UiTheme.label("CARRY", "Subheading")
 	wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -242,6 +248,53 @@ func _build_bag() -> Control:
 	foot.add_child(sort)
 	col.add_child(foot)
 	return col
+
+
+## The weapon slots: each a weapon with its shield or second blade beside it.
+func _build_sets() -> Control:
+	var col := UiTheme.vbox(6)
+	var head := UiTheme.hbox(10)
+	head.add_child(UiTheme.label("WEAPON SLOTS", "Subheading"))
+	_set_hint = UiTheme.label("", "Caption")
+	_set_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_set_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	head.add_child(_set_hint)
+	col.add_child(head)
+	var row := UiTheme.hbox(0)
+	for i in Outfitting.max_weapon_slots():
+		if i > 0:
+			var gap := UiTheme.spacer()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(gap)
+		var one := UiTheme.hbox(4)
+		var entry := {}
+		entry["main_hand"] = _set_slot(i, "main_hand", 54)
+		one.add_child(entry.main_hand)
+		var side := UiTheme.vbox(0)
+		side.alignment = BoxContainer.ALIGNMENT_END
+		entry["number"] = UiTheme.label(Outfitting.NUMERALS[i], "Caption")
+		entry.number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		entry.number.custom_minimum_size.y = 18
+		side.add_child(entry.number)
+		entry["off_hand"] = _set_slot(i, "off_hand", 36)
+		side.add_child(entry.off_hand)
+		one.add_child(side)
+		row.add_child(one)
+		_set_slots.append(entry)
+	col.add_child(row)
+	return col
+
+
+func _set_slot(index: int, hand: String, px: int) -> ItemSlot:
+	var s := ItemSlot.new()
+	s.role = "set"
+	s.key = [index, hand]
+	s.slot_name = hand
+	s.custom_minimum_size = Vector2(px, px)
+	s.selected.connect(_on_slot_selected)
+	s.activated.connect(_on_slot_activated)
+	s.dropped_on.connect(_on_dropped)
+	return s
 
 
 func _sort_bag() -> void:
@@ -285,6 +338,12 @@ func _build_detail() -> Control:
 func _show_detail(it: Dictionary, equipped: bool) -> void:
 	for c in _detail.get_children() + _detail_actions.get_children():
 		c.queue_free()
+	if _selected_role == "locked":
+		_show_locked(_selected_key[0], _selected_key[1])
+		return
+	if _selected_role == "set" and it.is_empty():
+		_show_empty_set()
+		return
 	if it.is_empty():
 		var hint := UiTheme.label("Select an item to see it up close.", "Italic", true)
 		_detail.add_child(UiTheme.spacer(90))
@@ -319,7 +378,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 
 	var slot_line: String = PlayerData.SLOT_NAMES.get(it.slot, "")
 	if slot_line != "":
-		var sl := UiTheme.label(("Worn  ·  " if equipped else "Fits  ·  ") + slot_line, "Subheading")
+		var where := ("Worn  ·  " if equipped else "Fits  ·  ") + slot_line
+		if _selected_role == "set":
+			where = "Weapon slot " + Outfitting.NUMERALS[_selected_key[0]]
+		var sl := UiTheme.label(where, "Subheading")
 		sl.add_theme_color_override("font_color", UiTheme.C.dim)
 		_detail.add_child(sl)
 	_detail.add_child(UiTheme.divider())
@@ -368,6 +430,9 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	var wanted: String = preload("res://scripts/items/weapon_upgrade.gd").wanted_for(it.id) if it.kind in ["loot", "relic"] else ""
 	if wanted != "":
 		_detail.add_child(UiTheme.label("Holt at the Emberforge needs this to upgrade: %s." % wanted, "Caption", true))
+	var sewn := Outfitting.wanted_for(it.id)
+	if sewn != "":
+		_detail.add_child(UiTheme.label("Needed for the %s." % sewn, "Caption", true))
 
 	var meta := UiTheme.hbox(14)
 	meta.add_child(UiTheme.gold_amount(it.value, 15))
@@ -377,7 +442,14 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	_detail.add_child(meta)
 
 	var actions := UiTheme.hbox(8)
-	if equipped:
+	if _selected_role == "set":
+		var take := UiTheme.button("TAKE IN HAND", "PrimaryButton")
+		take.pressed.connect(func(): _switch_to(_selected_key[0]))
+		actions.add_child(take)
+		var away := UiTheme.button("TO PACK", "GhostButton")
+		away.pressed.connect(func(): _empty_selected_set())
+		actions.add_child(away)
+	elif equipped:
 		var b := UiTheme.button("UNEQUIP", "GhostButton")
 		b.pressed.connect(func(): PlayerData.unequip(_selected_key); _selected_role = "")
 		actions.add_child(b)
@@ -393,7 +465,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _read_selected())
 		actions.add_child(b)
-	if not equipped:
+	if not equipped and _selected_role == "bag":
 		# Two presses: the first asks, the second leaves it on the ground in a
 		# pack you (or anyone) can pick back up.
 		var drop := UiTheme.button("DROP", "GhostButton")
@@ -410,12 +482,65 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 				return
 			_drop_selected())
 		actions.add_child(drop)
+	if _selected_role == "bag" and it.slot in PlayerData.HANDS and PlayerData.weapon_sets.size() > 1:
+		_detail_actions.add_child(_slot_buttons(it.slot))
 	if not equipped and it.value > 0:
 		var worth := UiTheme.label("Merchants pay about %d" % maxi(int(it.value * 0.4), 1) if it.kind in ["weapon", "armor"] else "Worth %d at the Loot Exchange" % it.value if it.kind in ["loot", "map"] else "", "Muted")
 		worth.add_theme_font_size_override("font_size", 13)
 		if worth.text != "":
 			_detail.add_child(worth)
 	_detail_actions.add_child(actions)
+
+
+## "Keep ready in  II  III": puts the selected bag item in a slot not in hand.
+func _slot_buttons(hand: String) -> Control:
+	var row := UiTheme.hbox(6)
+	var l := UiTheme.label("Keep ready in", "Caption")
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	for i in PlayerData.weapon_sets.size():
+		if i == PlayerData.active_set:
+			continue
+		var b := UiTheme.button(Outfitting.NUMERALS[i], "ChipButton")
+		b.tooltip_text = "Weapon slot %s%s" % [Outfitting.NUMERALS[i], "" if not PlayerData.hands_of(i).has(hand)
+				else "\nNow: " + String(PlayerData.item(PlayerData.hands_of(i)[hand]).name)]
+		b.pressed.connect(func(): _put_in_set(_selected_key, i))
+		row.add_child(b)
+	row.add_child(UiTheme.spacer(8))
+	var v := UiTheme.vbox(0)
+	v.add_child(row)
+	v.add_child(UiTheme.spacer(8))
+	return v
+
+
+## A closed weapon slot or a row the pack doesn't have yet: what opens it.
+func _show_locked(kind: String, index: int) -> void:
+	var step: Dictionary = Outfitting.STEPS[kind][index]
+	var head := UiTheme.hbox(12)
+	var bg := PanelContainer.new()
+	bg.theme_type_variation = "Inset"
+	bg.custom_minimum_size = Vector2(64, 64)
+	var g := ItemGlyph.new()
+	g.item = Outfitting.as_item(kind, index)
+	g.custom_minimum_size = Vector2(46, 46)
+	bg.add_child(g)
+	head.add_child(bg)
+	var title := UiTheme.label(step.name, "Heading", true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.add_theme_color_override("font_color", UiTheme.rarity_color(step.rarity).lerp(UiTheme.C.ivory, 0.25))
+	head.add_child(title)
+	_detail.add_child(head)
+	_detail.add_child(UiTheme.divider())
+	OutfitPanel.fill(_detail, kind, index)
+
+
+func _show_empty_set() -> void:
+	_detail.add_child(UiTheme.label("Weapon slot " + Outfitting.NUMERALS[_selected_key[0]], "Heading", true))
+	_detail.add_child(UiTheme.divider())
+	var hand: String = _selected_key[1]
+	_detail.add_child(UiTheme.label("Empty. Drag a weapon here from your satchel, or pick one there and choose this slot." if hand == "main_hand"
+			else "Empty. A shield or a second blade goes here, next to a one-handed weapon.", "Italic", true))
 
 
 ## Stats where a lower number is better (shown green when they drop).
@@ -445,6 +570,8 @@ func refresh() -> void:
 		s.set_item(PlayerData.item(id) if id != null else {})
 		s.is_selected = _selected_role == "equip" and _selected_key == slot
 
+	_refresh_sets()
+
 	# Slots are reused, not rebuilt: no blank frame, no lost scroll, and a
 	# refresh costs a few redraws instead of dozens of new nodes.
 	var wanted: Array = []   # [bag index, item, count] or [-1, {}, 0]
@@ -457,6 +584,9 @@ func refresh() -> void:
 	if _filter == "all":
 		for i in maxi(PlayerData.bag_capacity - wanted.size(), 0):
 			wanted.append([-1, {}, 0])
+		if not Outfitting.next("pack").is_empty():
+			for i in _grid.columns:      # one row to come: click it to see what opens it
+				wanted.append([-2, {}, 0])
 	while _grid.get_child_count() < wanted.size():
 		var s := ItemSlot.new()
 		s.role = "bag"
@@ -472,8 +602,9 @@ func refresh() -> void:
 		var s: ItemSlot = _grid.get_child(n)
 		var w: Array = wanted[n]
 		s.key = w[0]
+		s.locked = w[0] == -2
 		s.set_item(w[1], maxi(w[2], 1))
-		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() else Control.CURSOR_POINTING_HAND
+		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() and not s.locked else Control.CURSOR_POINTING_HAND
 		s.is_selected = _selected_role == "bag" and _selected_key == w[0] and w[0] >= 0
 
 	var w := PlayerData.carried_weight()
@@ -531,25 +662,67 @@ func _selected_item() -> Dictionary:
 		return PlayerData.item(PlayerData.equipment[_selected_key])
 	if _selected_role == "bag" and _selected_key is int and _selected_key >= 0 and _selected_key < PlayerData.bag.size():
 		return PlayerData.item(PlayerData.bag[_selected_key].id)
+	if _selected_role == "set":
+		var id = PlayerData.hands_of(_selected_key[0]).get(_selected_key[1])
+		return PlayerData.item(id) if id != null else {}
 	return {}
 
 
+func _refresh_sets() -> void:
+	var open := PlayerData.weapon_sets.size()
+	_set_hint.text = "%s switches in a fight" % Controls.binding_text("swap_weapon").split(" / ")[0] if open > 1 else ""
+	for i in _set_slots.size():
+		var held := i == PlayerData.active_set
+		var hands := PlayerData.hands_of(i)
+		for hand: String in PlayerData.HANDS:
+			var s: ItemSlot = _set_slots[i][hand]
+			s.locked = i >= open
+			s.set_item(PlayerData.item(hands[hand]) if hands.has(hand) else {})
+			s.is_selected = _is_selected(s)
+		_set_slots[i].off_hand.modulate.a = 0.4 if i >= open else 1.0
+		_set_slots[i].number.add_theme_color_override("font_color", UiTheme.C.gold_bright if held and open > 1 else UiTheme.C.dim)
+
+
+func _is_selected(s: ItemSlot) -> bool:
+	if _selected_role == "locked":
+		return s.locked and ((s.role == "set" and _selected_key == ["arms", s.key[0] - 1]) or (s.role == "bag" and _selected_key[0] == "pack"))
+	return _selected_role == s.role and typeof(_selected_key) == typeof(s.key) and _selected_key == s.key
+
+
 func _on_slot_selected(s: ItemSlot) -> void:
-	if s.item.is_empty():
+	if s.locked:
+		_selected_role = "locked"
+		_selected_key = ["arms", s.key[0] - 1] if s.role == "set" else ["pack", Outfitting.level("pack")]
+		_mark_selected()
+		_show_detail({}, false)
+		return
+	if s.role == "set" and s.key[0] == PlayerData.active_set and not s.item.is_empty():
+		_on_slot_selected(_equip_slots[s.key[1]])      # the same weapon as on the figure
+		return
+	if s.item.is_empty() and s.role != "set":
 		return
 	if _selected_role == s.role and _selected_key == s.key:
 		return
 	_selected_role = s.role
 	_selected_key = s.key
-	for c in _grid.get_children():
-		c.is_selected = s.role == "bag" and c.key == s.key
-	for k in _equip_slots:
-		_equip_slots[k].is_selected = s.role == "equip" and k == s.key
+	_mark_selected()
 	_show_detail(s.item, s.role == "equip")
 
 
+func _mark_selected() -> void:
+	var all: Array = _grid.get_children() + _equip_slots.values()
+	for e in _set_slots:
+		all.append_array([e.main_hand, e.off_hand])
+	for c: ItemSlot in all:
+		c.is_selected = _is_selected(c)
+
+
 func _on_slot_activated(s: ItemSlot) -> void:
-	if s.item.is_empty():
+	if s.locked or s.item.is_empty():
+		return
+	if s.role == "set":
+		if s.key[0] != PlayerData.active_set:
+			_switch_to(s.key[0])
 		return
 	_selected_role = s.role
 	_selected_key = s.key
@@ -565,7 +738,22 @@ func _on_slot_activated(s: ItemSlot) -> void:
 
 
 func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
-	if target.role == "equip" and data.from_role == "bag":
+	if target.role == "set":
+		if data.from_role == "set":
+			PlayerData.exchange_sets(data.from_key[0], target.key[0])
+		elif data.from_role == "equip":
+			PlayerData.exchange_sets(PlayerData.active_set, target.key[0])
+		else:
+			_put_in_set(data.from_key, target.key[0])
+		_selected_role = ""
+	elif data.from_role == "set":
+		if target.role == "equip":
+			_switch_to(data.from_key[0])
+		else:
+			_selected_role = "set"
+			_selected_key = data.from_key
+			_empty_selected_set()
+	elif target.role == "equip" and data.from_role == "bag":
 		_selected_role = "bag"
 		_selected_key = data.from_key
 		_equip_selected()
@@ -579,6 +767,25 @@ func _equip_selected() -> void:
 	if PlayerData.equip(_selected_key):
 		_selected_role = "equip"
 		_selected_key = slot
+
+
+func _put_in_set(bag_index: int, index: int) -> void:
+	var hand: String = PlayerData.item(PlayerData.bag[bag_index].id).slot
+	if PlayerData.equip(bag_index, index):
+		_selected_role = "set" if index != PlayerData.active_set else "equip"
+		_selected_key = [index, hand] if index != PlayerData.active_set else hand
+
+
+func _switch_to(index: int) -> void:
+	_selected_role = ""
+	PlayerData.switch_set(index)
+
+
+func _empty_selected_set() -> void:
+	if not PlayerData.empty_set(_selected_key[0], _selected_key[1]):
+		UiSfx.play("deny")
+		_flash("Your pack is full.")
+	_selected_role = ""
 
 
 func _use_selected() -> void:
