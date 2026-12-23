@@ -131,7 +131,10 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		await scene.world_ready
 		if not is_instance_valid(scene):
 			return
-	await preload("res://scripts/ui/loading/load_pace.gd").rest("plug-in: essentials")
+	# One frame, not Pace.rest(): in that queue the hidden places and the far
+	# north came first, and you played 20 s beyond with no compass, quick heal,
+	# footsteps, monster voices or weather.
+	await get_tree().process_frame
 	if not is_instance_valid(scene):
 		return
 	Controls.apply()
@@ -162,6 +165,7 @@ func _beyond_tips(scene: Node) -> void:
 		if not is_instance_valid(scene) or scene.get("ready_to_play") == true:
 			break
 		await get_tree().create_timer(0.1).timeout
+	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # not a tip nobody can see
 	if not is_instance_valid(scene) or hud == null:
 		return
 	await get_tree().create_timer(2.5).timeout
