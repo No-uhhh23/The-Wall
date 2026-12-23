@@ -1,0 +1,147 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+PEEK false
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -1.4dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+  LOAD PHASE painting ready                        0 ms
+STOP   1096 ms  load town (curtain)  - | (rest) 1096;  | pipelines canvas 8  | render-cpu 0 gpu 0 | video 563 MB, memory 468 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@285, @Control@286 +53
+  LOAD PHASE curtain up                          215 ms
+  LOAD PHASE scene file read, scripts warm      6130 ms
+[stall] 250 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 242.2, scripts 3.3, physics 0.0, late 2.9, rest (drawing, graphics card, OS) 1.5 ms, last piece "scene: add", objects 6415, memory 457 MB
+STOP    259 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 194; (rest) 24; scene: add 14;  | pipelines canvas 1  | render-cpu 1 gpu 0 | video 834 MB, memory 458 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+    worker job vista: terrain read                     248 ms
+STOP     70 ms  load town (curtain)  (0.0, 3.0, 24.0) | vista: terrain 41; vista: island 18; vista: crystals 6; (rest) 5;  | pipelines none | render-cpu 6 gpu 0 | video 890 MB, memory 458 MB | new Terrain, Crystals, FloatingIslands
+[stall] 214 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 206.7, scripts 3.3, physics 0.0, late 2.0, rest (drawing, graphics card, OS) 1.6 ms, objects 6943, memory 496 MB
+STOP    215 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 215;  | pipelines none | render-cpu 1 gpu 0 | video 957 MB, memory 496 MB | new Front, Ridges, @MeshInstance3D@410, @StaticBody3D@412, @CollisionShape3D@411, Land0
+    worker job outpost: ridge rock mesh                 96 ms
+    worker job outpost: ridge crag mesh                 23 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 25 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 21 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 20 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 28 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 24 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 25 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 24 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 24 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 18 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 16 ms
+    worker job cavern: model                           160 ms
+STOP     84 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: lights 66; (rest) 7;  | pipelines none | render-cpu 2 gpu 1 | video 1039 MB, memory 506 MB | new solid_1_-16, solid_-2_-16, solid_-1_-15, solid_0_-15, solid_-2_-15, solid_1_-15 +238
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: dressing 57; (rest) 7;  | pipelines none | render-cpu 1 gpu 1 | video 1041 MB, memory 508 MB | new Dressing, @ReflectionProbe@737, @ReflectionProbe@738, Entrance, Veil0, Veil1 +20
+STOP     80 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 49; cavern: doorway 30;  | pipelines none | render-cpu 45 gpu 1 | video 1041 MB, memory 510 MB | new Door01, Surround, Band, Passage, @MeshInstance3D@751, @OmniLight3D@752 +4
+STOP    114 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 103; (rest) 11;  | pipelines none | render-cpu 5 gpu 1 | video 1042 MB, memory 517 MB | new 
+    worker job wallwood trail: tangents                  1 ms
+STOP    102 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: plan 85; outpost: rise 10;  | pipelines none | render-cpu 1 gpu 1 | video 1077 MB, memory 533 MB | new RiseBody, @CollisionShape3D@2610, Town, Anim, @CollisionShape3D@2611
+STOP    437 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 437;  | pipelines mesh 14  | render-cpu 1 gpu 2 | video 1637 MB, memory 582 MB | new 
+[stall] 483 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 43.4, scripts 0.6, physics 0.1, late 3.9, rest (drawing, graphics card, OS) 434.8 ms, last piece "town cache: Bunkhouse1", objects 18710, memory 582 MB
+STOP     78 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 56; town cache: Windmill 8; town cache: Bunkhouse1 4;  | pipelines none | render-cpu 45 gpu 2 | video 1706 MB, memory 588 MB | new Emberforge, Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3184 +477
+STOP    174 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 158;  | pipelines mesh 4  | render-cpu 5 gpu 2 | video 1818 MB, memory 592 MB | new MeshGoods, MeshBody, @CollisionShape3D@4510, @CollisionShape3D@4511, @CollisionShape3D@4512, @CollisionShape3D@4513 +492
+STOP     75 ms  load town (curtain)  (0.0, 3.0, 24.0) | town cache: HeartTree 65; (rest) 11;  | pipelines none | render-cpu 4 gpu 2 | video 1949 MB, memory 614 MB | new HeartTree, Trunk, Limbs, TrunkBody, @CollisionShape3D@5232, @CollisionShape3D@5233 +15
+STOP    169 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 152;  | pipelines mesh 4  | render-cpu 2 gpu 2 | video 2086 MB, memory 639 MB | new @CollisionShape3D@5932, @CollisionShape3D@5933, @CollisionShape3D@5934, @CollisionShape3D@5935, @CollisionShape3D@5936, @CollisionShape3D@5937 +60
+STOP     76 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 50; cobbles: textures 17;  | pipelines none | render-cpu 2 gpu 0 | video 2269 MB, memory 649 MB | new Plants, Far_-1_-1_heart_leaf_0, Far_-1_-1_heart_leaf_1, Far_-1_-1_heart_bloom_0, Far_-1_-1_heart_bloom_1, Far_0_-1_heart_bloom_1 +100
+    worker job cobbles: band (cached)                   45 ms
+    worker job cobbles: stones                         156 ms
+    worker job cobbles: stones                          31 ms
+    worker job town: street graph                       85 ms
+STOP     68 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: wall stones 51; (rest) 9; apothecary: wall 5;  | pipelines none | render-cpu 1 gpu 0 | video 2295 MB, memory 670 MB | new Underfoot, Underfoot2, Underfoot3, Underfoot4, Underfoot5, Underfoot6 +75
+STOP    102 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: rooms 94; (rest) 8;  | pipelines none | render-cpu 1 gpu 0 | video 2297 MB, memory 671 MB | new CarvedSign, CarvedSignBack, @OmniLight3D@4834, Mesh, MeshBody, @CollisionShape3D@4835 +119
+STOP     79 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 68; (rest) 11;  | pipelines none | render-cpu 5 gpu 0 | video 2299 MB, memory 686 MB | new YardGrass, Soil
+STOP     85 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: flowers 80; (rest) 5;  | pipelines none | render-cpu 0 gpu 0 | video 2299 MB, memory 687 MB | new Flowers, Mounds
+STOP    165 ms  load town (curtain)  (0.0, 3.0, 24.0) | court: flowers 146; (rest) 10; court: soil 9;  | pipelines none | render-cpu 1 gpu 0 | video 2459 MB, memory 690 MB | new @OmniLight3D@5015, @OmniLight3D@5016, Lamp, LampGlass, Stone, @CollisionShape3D@5017 +31
+STOP    146 ms  load town (curtain)  (0.0, 3.0, 24.0) | (between) 73; person: body 53; (rest) 15;  | pipelines none | render-cpu 0 gpu 0 | video 2471 MB, memory 634 MB | new @MultiMeshInstance3D@5625, @MultiMeshInstance3D@5626, @MultiMeshInstance3D@5627, @MultiMeshInstance3D@5628, @MultiMeshInstance3D@5629, @MultiMeshInstance3D@5630 +289
+  LOAD PHASE built                              8110 ms
+STOP    138 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 48; secret: shelf 24; (rest) 8; person: body 7;  | pipelines canvas 2  | render-cpu 1 gpu 1 | video 2531 MB, memory 614 MB | new @Node3D@7208, @MeshInstance3D@7209, @Node3D@7210, @MeshInstance3D@7211, InventoryTab, @HBoxContainer@7212 +487
+    waited 96 ms for shaders to compile
+STOP   3834 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 3834;  | pipelines surface 462 special 85  | render-cpu 2 gpu 1 | video 2877 MB, memory 767 MB | new @Node3D@7513, @MeshInstance3D@7514
+  LOAD PHASE settled                            3955 ms
+[stall] 3889 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 55.6, scripts 2.8, physics 12.4, late 5.4, rest (drawing, graphics card, OS) 3813.0 ms, last piece "weapon model dagger", objects 37920, memory 773 MB
+STOP    114 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 61; weapon model dagger 28; menu page, first fill: inventory 25;  | pipelines surface 3 special 16  | render-cpu 3805 gpu 105 | video 2879 MB, memory 770 MB | new @Control@7516, @Control@7515, @Control@7518, @Control@7517, @Control@7520, @Control@7519 +124
+[stall] 362 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 234.7, scripts 21.8, physics 13.1, late 55.1, rest (drawing, graphics card, OS) 37.5 ms, last piece "carving: line", objects 38625, memory 817 MB
+STOP    367 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 295; carving: line 73;  | pipelines surface 6 special 2  | render-cpu 23 gpu 69 | video 2892 MB, memory 818 MB | new StoryOutpost, EssentialsHud, @Control@7636, @Control@7637, Minimap, @ColorRect@7638 +293
+STOP     97 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 64; person: body 12; person: body 9;  | pipelines none | render-cpu 37 gpu 10 | video 2895 MB, memory 819 MB | new QuestsTab, @HBoxContainer@7904, @VBoxContainer@7905, @HBoxContainer@7911, @VBoxContainer@7908, @Label@7906 +211
+    worker job carving: hand-cut line                   60 ms
+    waited 496 ms for shaders to compile
+STOP    205 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 205;  | pipelines DRAW 80 special 86  | render-cpu 4 gpu 9 | video 3071 MB, memory 830 MB | new @SubViewport@8018, @Camera3D@7640
+    worker job carving: hand-cut line                  245 ms
+  LOAD PHASE curtain down                        821 ms
+[stall] 211 ms in Main at (-1.0, 2.0, 34.0) | builders 12.2, scripts 2.9, physics 9.5, late 6.6, rest (drawing, graphics card, OS) 179.6 ms, objects 39368, memory 831 MB
+STOP    204 ms  load town  (-1.0, 2.0, 34.0) | (rest) 200;  | pipelines surface 137 special 66  | render-cpu 4 gpu 9 | video 3592 MB, memory 841 MB | new SkillsTab, @HBoxContainer@8019, @VBoxContainer@8020, @PanelContainer@8021, @VBoxContainer@8022, @HBoxContainer@8027 +18
+NEW  load town      169 kinds
+SUM  load town         20 s, 2553 frames, median 3.0 ms, 99% 69.8, worst 3834; over 100 ms: 17, over 500 ms: 2; gpu 1.0 ms; pipelines canvas 11 mesh 58 surface 608 DRAW 80 special 255 ; video 3592 MB
+    worker job carving: hand-cut line                  207 ms
+[stall] 212 ms in Main at (2.0, 2.0, 38.0) | builders 24.3, scripts 3.0, physics 8.3, late 1.6, rest (drawing, graphics card, OS) 174.6 ms, last piece "homestead plot", objects 39487, memory 849 MB
+    worker job minimap: chart                          147 ms
+    worker job carving: hand-cut line                   73 ms
+    worker job carving: hand-cut line                   61 ms
+    worker job carving: hand-cut line                  118 ms
+    worker job carving: hand-cut line                   63 ms
+    worker job carving: hand-cut line                   57 ms
+    worker job carving: hand-cut line                   73 ms
+STOP     65 ms  cliff  (2.0, 2.0, 38.0) | (rest) 23; person: ardan 15; homestead plot 12; person: body 10;  | pipelines special 1  | render-cpu 15 gpu 8 | video 3437 MB, memory 850 MB | new Carving, @MeshInstance3D@8701, @MeshInstance3D@8702, @MeshInstance3D@8703, @MeshInstance3D@8704, @MeshInstance3D@8705 +124
+STOP     93 ms  cliff  (2.0, 2.0, 38.0) | (rest) 65; person: ottoline 18; person: body 8;  | pipelines surface 4  | render-cpu 4 gpu 8 | video 3440 MB, memory 852 MB | new @Node3D@8817, @MeshInstance3D@8818, @Node3D@8819, @MeshInstance3D@8820, Regular_ottoline, CollisionShape3D +109
+STOP    114 ms  cliff  (2.0, 2.0, 38.0) | (between) 67; (rest) 25; person: tam 14; person: body 7;  | pipelines none | render-cpu 3 gpu 10 | video 3449 MB, memory 914 MB | new @Node3D@9162, @MeshInstance3D@9163, @Node3D@9164, @MeshInstance3D@9165, @Node3D@9166, @MeshInstance3D@9167 +112
+STOP    109 ms  cliff  (0.0, 2.0, 40.0) | (rest) 109;  | pipelines special 1  | render-cpu 7 gpu 12 | video 3453 MB, memory 916 MB | new @Node3D@9321, @MeshInstance3D@9322, @Node3D@9323, @MeshInstance3D@9324, Spyglass, Stand +25
+STOP    109 ms  cliff  (0.0, 2.0, 40.0) | (rest) 89; menu: stable 12; person: body 7;  | pipelines surface 3 special 3  | render-cpu 4 gpu 11 | video 3459 MB, memory 923 MB | new @Node3D@9338, @MeshInstance3D@9339, @CanvasLayer@9340, @VBoxContainer@9343, @Label@9341, @Label@9342 +295
+STOP     70 ms  cliff  (0.0, 2.0, 40.0) | (rest) 58; secret: shaped 8; secret: shelf 5;  | pipelines none | render-cpu 64 gpu 11 | video 3459 MB, memory 923 MB | new @Node3D@9560, @MeshInstance3D@9561, Equipment, MountStable, @Node3D@9562, @MeshInstance3D@9563
+    worker job secret: stone surfaces                    4 ms
+    worker job chest: shape                             19 ms
+    worker job secret: stone surfaces                    1 ms
+    worker job secret: stones                          175 ms
+STOP     86 ms  cliff  (0.0, 2.0, 40.0) | (rest) 30; person: body 10; secret: built 9; (between) 7;  | pipelines surface 7  | render-cpu 2 gpu 11 | video 3470 MB, memory 928 MB | new Stones, @OmniLight3D@9651, Sigil, @Node3D@9652, @Node3D@9653, @CPUParticles3D@9654 +481
+    worker job secret: stone surfaces                    1 ms
+STOP    104 ms  cliff  (0.0, 2.0, 40.0) | (rest) 71; stables 32;  | pipelines surface 11  | render-cpu 20 gpu 8 | video 3473 MB, memory 930 MB | new StoneBody, @CollisionShape3D@9906, Chart, @Node3D@9907, StablePony, root +36
+[stall] 250 ms in Main at (0.0, 2.0, 40.0) | builders 181.2, scripts 4.3, physics 10.6, late 4.3, rest (drawing, graphics card, OS) 49.7 ms, objects 44269, memory 932 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP    243 ms  cliff  (0.0, 2.0, 40.0) | (rest) 243;  | pipelines surface 22  | render-cpu 21 gpu 8 | video 3475 MB, memory 932 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@9913, @Skeleton3D@9912, body, neck +66
+NEW  cliff          16 kinds
+       particles plain wall_puff.gdshader   (@Node3D@8698/@GPUParticles3D@8700)
+       101f toon_soft.gdshader   (Weapon_main_hand/Part_leaf)
+       17 climb_rock.gdshader   (SmugglersShelf/Stone)
+       plain outline.gdshader   (MountStable/@MeshInstance3D@9638)
+       1017 rock_prop_pbr.gdshader   (WhisperingCrack/Stones)
+       particles plain standard #413902e1   (WhisperingCrack/@CPUParticles3D@9654)
+       dc7f mob_hide.gdshader   (@Skeleton3D@9908/Skin)
+       dc7f outline.gdshader   (@Skeleton3D@9908/Skin)
+       dc7f steed_hair.gdshader   (@Skeleton3D@9908/Skin)
+       1c3f hide.gdshader   (@Skeleton3D@9912/Skin)
+       1c3f outline.gdshader   (@Skeleton3D@9912/Skin)
+       1c3f mane.gdshader   (@Skeleton3D@9912/Skin)
+       1c1f toon_soft.gdshader   (@Skeleton3D@9929/@MeshInstance3D@9931)
+       1c1f outline.gdshader   (@Skeleton3D@9929/@MeshInstance3D@9931)
+       1c1f toon_cloth.gdshader   (@Skeleton3D@9929/@MeshInstance3D@9932)
+       1017 toon_soft.gdshader   (head/Merged)
+SUM  cliff              4 s, 217 frames, median 12.0 ms, 99% 109.2, worst 243; over 100 ms: 5, over 500 ms: 0; gpu 8.5 ms; pipelines canvas 1 mesh 0 surface 54 DRAW 0 special 45 ; video 3438 MB
+STOP     61 ms  town  (1.0, 2.0, 36.0) | (rest) 61;  | pipelines none | render-cpu 10 gpu 11 | video 3440 MB, memory 935 MB | new 
+STOP     66 ms  town  (-52.0, 16.0, -9.0) | (rest) 66;  | pipelines special 1  | render-cpu 6 gpu 9 | video 3446 MB, memory 938 MB | new 
+STOP     77 ms  town  (-72.0, 16.0, -24.0) | (rest) 77;  | pipelines none | render-cpu 7 gpu 10 | video 3441 MB, memory 937 MB | new Weapon_main_hand, Part_yew, Part_ash, Part_cloth_crimson, Part_bone, Part_leather_dark +9
+STOP     73 ms  town  (-77.0, 16.0, -27.0) | (rest) 73;  | pipelines none | render-cpu 9 gpu 11 | video 3444 MB, memory 937 MB | new 
+STOP     69 ms  town  (-109.0, 16.0, -57.0) | (rest) 69;  | pipelines none | render-cpu 4 gpu 7 | video 3444 MB, memory 937 MB | new 
+[frames] Main at (-146.0, 16.0, -150.0): 83 fps, 1% low 20 fps, worst 3889 ms, 49 frames over 50 ms, gpu 4.9 ms, 3712 draws, 941 MB
+STOP     74 ms  town  (-90.0, 16.0, -149.0) | (rest) 74;  | pipelines none | render-cpu 7 gpu 10 | video 3455 MB, memory 942 MB | new 
+SUM  town              48 s, 2797 frames, median 16.3 ms, 99% 31.4, worst 77; over 100 ms: 0, over 500 ms: 0; gpu 9.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 143 ; video 3459 MB
+SUM  save               2 s, 98 frames, median 15.3 ms, 99% 24.0, worst 24; over 100 ms: 0, over 500 ms: 0; gpu 10.3 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3459 MB
+SUM  menus             20 s, 1307 frames, median 15.2 ms, 99% 18.8, worst 36; over 100 ms: 0, over 500 ms: 0; gpu 11.9 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3459 MB
+HUNT DONE

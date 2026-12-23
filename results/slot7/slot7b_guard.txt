@@ -1,0 +1,5 @@
+08:30:56 FOREIGN game pid 7300
+08:31:09 FOREIGN game pid 19040
+08:40:42 FOREIGN game pid 14836
+08:40:55 FOREIGN game pid 15072
+slot6 exit 0 stopped=0 08:40:55

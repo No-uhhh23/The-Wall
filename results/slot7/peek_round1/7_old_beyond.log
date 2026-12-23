@@ -1,0 +1,1521 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+PEEK false
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -1.4dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+  LOAD PHASE painting ready                        0 ms
+STOP   1071 ms  load town (curtain)  - | (rest) 1071;  | pipelines canvas 7  | render-cpu 1 gpu 0 | video 566 MB, memory 614 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +54
+  LOAD PHASE curtain up                          201 ms
+  LOAD PHASE scene file read, scripts warm      6265 ms
+[stall] 239 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 233.7, scripts 3.3, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 1.8 ms, last piece "scene: add", objects 6395, memory 597 MB
+STOP    244 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 189; (rest) 17; outpost: ground 14;  | pipelines canvas 1  | render-cpu 1 gpu 0 | video 833 MB, memory 597 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+    worker job vista: terrain read                     234 ms
+STOP     64 ms  load town (curtain)  (0.0, 3.0, 24.0) | vista: terrain 38; vista: island 18; vista: crystals 5;  | pipelines none | render-cpu 2 gpu 0 | video 891 MB, memory 598 MB | new Terrain, Crystals, FloatingIslands
+STOP    150 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 147;  | pipelines none | render-cpu 1 gpu 0 | video 951 MB, memory 634 MB | new Island6, Birds, Front, Ridges, @MeshInstance3D@406, @StaticBody3D@408 +2
+    worker job outpost: ridge rock mesh                 39 ms
+    worker job outpost: ridge crag mesh                 22 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 22 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 19 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 21 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 21 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 24 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 23 ms
+    worker job outpost: ridge rock mesh                 23 ms
+    worker job outpost: ridge crag mesh                 26 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 19 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job cavern: model                           147 ms
+STOP     68 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: lights 56; (rest) 5;  | pipelines none | render-cpu 2 gpu 1 | video 1042 MB, memory 643 MB | new solid_1_-16, solid_-2_-16, solid_-1_-15, solid_0_-15, solid_-2_-15, solid_1_-15 +238
+STOP     73 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 47; cavern: doorway 26;  | pipelines none | render-cpu 45 gpu 1 | video 1043 MB, memory 648 MB | new Door01, Surround, Band, Passage, @MeshInstance3D@747, @OmniLight3D@748 +4
+STOP    113 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 104; (rest) 9;  | pipelines none | render-cpu 7 gpu 1 | video 1045 MB, memory 660 MB | new 
+    worker job wallwood trail: tangents                  1 ms
+STOP     95 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: plan 80; outpost: rise 9;  | pipelines none | render-cpu 1 gpu 1 | video 1096 MB, memory 673 MB | new RiseBody, @CollisionShape3D@2600, Town, Anim, @CollisionShape3D@2601
+STOP    144 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 144;  | pipelines mesh 4  | render-cpu 1 gpu 1 | video 1381 MB, memory 703 MB | new 
+STOP    171 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 171;  | pipelines none | render-cpu 0 gpu 1 | video 1670 MB, memory 716 MB | new 
+[stall] 201 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 30.0, scripts 0.3, physics 0.2, late 0.5, rest (drawing, graphics card, OS) 170.5 ms, last piece "town cache: part", objects 20002, memory 713 MB
+STOP    118 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 115;  | pipelines mesh 4  | render-cpu 2 gpu 1 | video 1837 MB, memory 720 MB | new MarketThings2, MarketThings2Goods, MarketThings2Body, @CollisionShape3D@5470, @CollisionShape3D@5471, @CollisionShape3D@5472 +64
+STOP    137 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 137;  | pipelines mesh 4  | render-cpu 0 gpu 1 | video 2105 MB, memory 767 MB | new 
+STOP     67 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 50; town cache: anim 6;  | pipelines none | render-cpu 2 gpu 0 | video 2287 MB, memory 773 MB | new @CollisionShape3D@8459, @CollisionShape3D@8460, @CollisionShape3D@8461, @CollisionShape3D@8462, @CollisionShape3D@8463, @CollisionShape3D@8464 +570
+    worker job cobbles: band (cached)                   43 ms
+    worker job cobbles: stones                         145 ms
+    worker job cobbles: stones                          31 ms
+    worker job town: street graph                       85 ms
+STOP     67 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: wall stones 50; (rest) 7; apothecary: wall 6;  | pipelines none | render-cpu 1 gpu 0 | video 2314 MB, memory 795 MB | new Underfoot, Underfoot2, Underfoot3, Underfoot4, Underfoot5, Underfoot6 +75
+STOP     74 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: rooms 69; (rest) 4;  | pipelines none | render-cpu 1 gpu 0 | video 2316 MB, memory 796 MB | new CarvedSign, CarvedSignBack, @OmniLight3D@4830, Mesh, MeshBody, @CollisionShape3D@4831 +119
+STOP     78 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 66; (rest) 12;  | pipelines none | render-cpu 8 gpu 0 | video 2318 MB, memory 811 MB | new YardGrass, Soil
+STOP     91 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: flowers 87; (rest) 5;  | pipelines none | render-cpu 0 gpu 0 | video 2318 MB, memory 812 MB | new Flowers, Mounds
+STOP    145 ms  load town (curtain)  (0.0, 3.0, 24.0) | court: flowers 129; court: soil 9;  | pipelines none | render-cpu 1 gpu 0 | video 2507 MB, memory 814 MB | new @OmniLight3D@5011, @OmniLight3D@5012, Lamp, LampGlass, Stone, @CollisionShape3D@5013 +31
+STOP     94 ms  load town (curtain)  (0.0, 3.0, 24.0) | (between) 69; (rest) 11; person: body 9; garden: flowers 5;  | pipelines none | render-cpu 1 gpu 0 | video 2521 MB, memory 816 MB | new @MultiMeshInstance3D@5621, @MultiMeshInstance3D@5622, @MultiMeshInstance3D@5623, @MultiMeshInstance3D@5624, @MultiMeshInstance3D@5625, @MultiMeshInstance3D@5626 +317
+  LOAD PHASE built                              7218 ms
+STOP    126 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 41; secret: shelf 23; secret: shelf 7; secret: shelf 7;  | pipelines canvas 2  | render-cpu 1 gpu 1 | video 2578 MB, memory 747 MB | new InventoryTab, @HBoxContainer@7104, @VBoxContainer@7143, @VBoxContainer@7107, @Label@7105, @Control@7106 +483
+    waited 86 ms for shaders to compile
+STOP   2675 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 2675;  | pipelines surface 456 special 85  | render-cpu 2 gpu 1 | video 2924 MB, memory 841 MB | new 
+  LOAD PHASE settled                            2781 ms
+[stall] 2716 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 42.2, scripts 2.8, physics 10.1, late 2.3, rest (drawing, graphics card, OS) 2659.0 ms, last piece "weapon model dagger", objects 37963, memory 847 MB
+STOP    102 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 63; weapon model dagger 20; menu page, first fill: inventory 19;  | pipelines surface 9 special 16  | render-cpu 2653 gpu 105 | video 2926 MB, memory 844 MB | new @Control@7406, @Control@7405, @Control@7408, @Control@7407, @Control@7410, @Control@7409 +124
+[stall] 298 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 219.5, scripts 15.9, physics 6.1, late 5.8, rest (drawing, graphics card, OS) 50.1 ms, last piece "carving: line", objects 39050, memory 857 MB
+STOP    260 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 197; carving: line 63;  | pipelines surface 6 special 2  | render-cpu 20 gpu 91 | video 2938 MB, memory 857 MB | new StoryOutpost, EssentialsHud, @Control@7526, @Control@7527, Minimap, @ColorRect@7528 +293
+    waited 278 ms for shaders to compile
+STOP    198 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 174;  | pipelines DRAW 80 special 86  | render-cpu 5 gpu 10 | video 3116 MB, memory 870 MB | new QuestsTab, @HBoxContainer@7794, @VBoxContainer@7795, @HBoxContainer@7801, @VBoxContainer@7798, @Label@7796 +213
+    worker job carving: hand-cut line                  161 ms
+STOP    198 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 197;  | pipelines surface 137 special 66  | render-cpu 6 gpu 10 | video 3638 MB, memory 877 MB | new @Control@7907, @Label@7908
+    worker job carving: hand-cut line                  191 ms
+  LOAD PHASE curtain down                        755 ms
+NEW  load town      166 kinds
+SUM  load town         18 s, 6769 frames, median 1.0 ms, 99% 24.8, worst 2675; over 100 ms: 15, over 500 ms: 2; gpu 0.7 ms; pipelines canvas 11 mesh 58 surface 608 DRAW 80 special 255 ; video 3461 MB
+    worker job carving: hand-cut line                   77 ms
+    worker job minimap: chart                          146 ms
+  LOAD PHASE painting ready                      128 ms
+    worker job carving: hand-cut line                   61 ms
+    worker job carving: hand-cut line                   64 ms
+  LOAD PHASE curtain up                          273 ms
+  LOAD PHASE scene file read, scripts warm        15 ms
+ERROR: Parameter "scenario" is null.
+   at: _render_reflection_probe_step (servers/rendering/renderer_scene_cull.cpp:3808)
+STOP     98 ms  load beyond (curtain)  - | old scene: leave 82; (rest) 14;  | pipelines none | render-cpu 4 gpu 0 | video 3492 MB, memory 891 MB | new FriendsTab, @HBoxContainer@8381, @VBoxContainer@8382, @HBoxContainer@8389, @Button@8383, @Button@8384 +14
+    worker job carving: hand-cut line                  120 ms
+    worker job carving: hand-cut line                  223 ms
+    worker job carving: hand-cut line                   45 ms
+    worker job carving: hand-cut line                   42 ms
+    worker job secret: stone surfaces                    3 ms
+STOP     73 ms  load beyond (curtain)  - | (rest) 58;  | pipelines none | render-cpu 0 gpu 0 | video 2923 MB, memory 808 MB | new 
+STOP     77 ms  load beyond (curtain)  - | (rest) 62;  | pipelines none | render-cpu 0 gpu 0 | video 2558 MB, memory 781 MB | new 
+STOP     67 ms  load beyond (curtain)  - | (rest) 52; old scene: free 11;  | pipelines none | render-cpu 0 gpu 1 | video 2036 MB, memory 690 MB | new 
+STOP     75 ms  load beyond (curtain)  - | menu frame 58; (rest) 11;  | pipelines none | render-cpu 1 gpu 1 | video 2051 MB, memory 696 MB | new Beyond, WorldEnvironment, Sun, Terrain, Water, Scatter +86
+    worker job terrain: biome map                      435 ms
+    worker job terrain: slopes                          44 ms
+    worker job terrain: collision heights               29 ms
+    worker job terrain: collision heights               30 ms
+    worker job terrain: far land                        69 ms
+    worker job landmarks: find sites                   660 ms
+    worker job monument: beacon crystal                 41 ms
+    worker job monument: rubble lods                    83 ms
+    worker job monument: young crystal lods            153 ms
+    worker job castle: draw                           1620 ms
+    worker job Castle: slivers                           3 ms
+    worker job Castle: surfaces                        140 ms
+    worker job Castle: surfaces                         11 ms
+    worker job CastleFine: surfaces                     12 ms
+    worker job CastleFine: surfaces                      2 ms
+    worker job CastleRooms: surfaces                    17 ms
+    worker job CastleRooms: surfaces                     2 ms
+STOP    114 ms  load beyond (curtain)  - | weapon model longsword 66; (rest) 35;  | pipelines none | render-cpu 28 gpu 2 | video 2119 MB, memory 780 MB | new CastleRooms, Shadow, CastleRoomsBody, @CollisionShape3D@9734, @CollisionShape3D@9735, @CollisionShape3D@9736 +103
+    worker job castle: draw                           1440 ms
+STOP    101 ms  load beyond (curtain)  - | (rest) 82; castle: draw 12; castle: drawn 7;  | pipelines none | render-cpu 76 gpu 2 | video 2116 MB, memory 811 MB | new @Marker3D@9795, Pool, @MeshInstance3D@9796
+    worker job Castle: slivers                          29 ms
+    worker job Castle: surfaces                         15 ms
+    worker job Castle: surfaces                         11 ms
+    worker job CastleFine: surfaces                     11 ms
+    worker job CastleFine: surfaces                      2 ms
+    worker job CastleRooms: surfaces                    13 ms
+    worker job CastleRooms: surfaces                     2 ms
+    worker job castle: draw                           1488 ms
+    worker job Castle: slivers                           3 ms
+    worker job Castle: surfaces                         11 ms
+    worker job Castle: surfaces                         16 ms
+    worker job CastleFine: surfaces                     11 ms
+    worker job CastleFine: surfaces                      1 ms
+    worker job CastleRooms: surfaces                    14 ms
+    worker job CastleRooms: surfaces                     2 ms
+    worker job castle: draw                           1923 ms
+    worker job Castle: slivers                           4 ms
+    worker job Castle: surfaces                         10 ms
+    worker job Castle: surfaces                         24 ms
+    worker job CastleFine: surfaces                     13 ms
+    worker job CastleFine: surfaces                      2 ms
+    worker job CastleRooms: surfaces                    21 ms
+    worker job CastleRooms: surfaces                     2 ms
+    worker job castle: draw                           1255 ms
+    worker job Castle: slivers                           2 ms
+    worker job Castle: surfaces                         10 ms
+    worker job Castle: surfaces                          9 ms
+    worker job CastleFine: surfaces                     12 ms
+    worker job CastleFine: surfaces                      2 ms
+    worker job CastleRooms: surfaces                    13 ms
+    worker job CastleRooms: surfaces                     2 ms
+    worker job castle: draw                           1286 ms
+    worker job Castle: slivers                           2 ms
+    worker job Castle: surfaces                         14 ms
+    worker job Castle: surfaces                         10 ms
+    worker job CastleFine: surfaces                     10 ms
+    worker job CastleFine: surfaces                      1 ms
+    worker job CastleRooms: surfaces                    13 ms
+    worker job CastleRooms: surfaces                     2 ms
+    worker job Site: slivers                             2 ms
+    worker job Site: surfaces                            1 ms
+    worker job Site: surfaces                            4 ms
+    worker job site: hewn stone                          3 ms
+    worker job site: hewn stone                          3 ms
+    worker job site: hewn stone                          3 ms
+    worker job site: hewn stone                          6 ms
+STOP     76 ms  load beyond (curtain)  - | site: drowned_temple 58; site: drowned_temple 5; (rest) 4;  | pipelines none | render-cpu 1 gpu 2 | video 2305 MB, memory 798 MB | new @MultiMeshInstance3D@11297, Plants, Far_-1_0_crown_1, Far_-1_0_crown_0
+STOP     64 ms  load beyond (curtain)  - | site: drowned_temple 59; (rest) 6;  | pipelines none | render-cpu 1 gpu 2 | video 2305 MB, memory 799 MB | new 
+    worker job Site: slivers                             2 ms
+    worker job Site: surfaces                            2 ms
+    worker job Site: surfaces                            4 ms
+STOP     88 ms  load beyond (curtain)  - | site: geode 73; site: geode 11;  | pipelines none | render-cpu 1 gpu 2 | video 2308 MB, memory 805 MB | new stone31, stone32, stone33
+    worker job Site: surfaces                           11 ms
+    worker job Site: surfaces                            2 ms
+STOP     85 ms  load beyond (curtain)  - | (rest) 81;  | pipelines none | render-cpu 42 gpu 2 | video 2313 MB, memory 814 MB | new mound, giant_anvil, giant_hammer
+    worker job site: hewn stone                         63 ms
+    worker job site: hewn stone                          2 ms
+    worker job site: hewn stone                          8 ms
+    worker job site: hewn stone                          1 ms
+    worker job site: hewn stone                          1 ms
+    worker job Site: surfaces                            7 ms
+    worker job Site: surfaces                            1 ms
+    worker job Site: surfaces                            1 ms
+    worker job Site: surfaces                            2 ms
+STOP     98 ms  load beyond (curtain)  - | (rest) 76; site: frozen_falls 11;  | pipelines none | render-cpu 70 gpu 2 | video 2322 MB, memory 815 MB | new stone8, stone9, stone10, stone11, stone12, stone13 +15
+    worker job site: pillar                              7 ms
+    worker job site: pillar                             18 ms
+    worker job site: pillar                              5 ms
+    worker job site: pillar                              2 ms
+    worker job site: pillar                             15 ms
+    worker job site: pillar                              1 ms
+    worker job site: pillar                              2 ms
+    worker job site: pillar                              1 ms
+    worker job site: pillar                              4 ms
+    worker job site: pillar                              1 ms
+    worker job site: pillar                              9 ms
+    worker job site: pillar                              1 ms
+    worker job Site: surfaces                            6 ms
+    worker job Site: surfaces                            1 ms
+    worker job site: hewn stone                          1 ms
+    worker job Site: surfaces                            1 ms
+    worker job Site: surfaces                            2 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      14 ms
+STOP     88 ms  load beyond (curtain)  - | site: hamlet 83; (rest) 4;  | pipelines none | render-cpu 0 gpu 2 | video 2335 MB, memory 819 MB | new 
+    worker job town mesh: surfaces                       4 ms
+STOP     66 ms  load beyond (curtain)  - | house: upstairs 62; (rest) 4;  | pipelines none | render-cpu 1 gpu 2 | video 2338 MB, memory 839 MB | new 
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job town mesh: surfaces                      14 ms
+STOP     69 ms  load beyond (curtain)  - | site: hamlet whole 65; (rest) 4;  | pipelines none | render-cpu 1 gpu 2 | video 2356 MB, memory 833 MB | new 
+    worker job Site: slivers                             2 ms
+    worker job Site: surfaces                           10 ms
+    worker job Site: surfaces                            7 ms
+STOP     87 ms  load beyond (curtain)  - | (rest) 71; monument: ribs 5;  | pipelines none | render-cpu 66 gpu 2 | video 2368 MB, memory 836 MB | new TitansRibs, vertebra, rib, rib2, vertebra2, rib3 +4
+    worker job gate: court stones                       49 ms
+    worker job gate: sculpted blocks                    94 ms
+    worker job way back: crag arrays                    17 ms
+    worker job beyond: secret clearings                429 ms
+    worker job structures: choose spots                 64 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                          114 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                             12 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             28 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job site: pillar                             10 ms
+    worker job site: pillar                             13 ms
+    worker job site: pillar                              5 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                             15 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              4 ms
+    worker job Mesh: slivers                             3 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              1 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                           13 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              3 ms
+    worker job town mesh: surfaces                       3 ms
+STOP     79 ms  load beyond (curtain)  - | house: furnishing 63; house: commit character 7; (rest) 5;  | pipelines none | render-cpu 1 gpu 0 | video 2452 MB, memory 871 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@12470, @CollisionShape3D@12471 +45
+    worker job town mesh: surfaces                      14 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                           10 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             23 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             11 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              6 ms
+    worker job site: pillar                              2 ms
+    worker job site: pillar                             21 ms
+    worker job site: pillar                              2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                             11 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              9 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             25 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            6 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job site: pillar                              1 ms
+    worker job site: pillar                             18 ms
+    worker job site: pillar                              1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                             12 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job site: pillar                              2 ms
+    worker job site: pillar                             21 ms
+    worker job site: pillar                              1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             11 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       7 ms
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            8 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              3 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              3 ms
+    worker job Mesh: slivers                             3 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              8 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                             30 ms
+    worker job site: pillar                              2 ms
+    worker job site: pillar                             14 ms
+    worker job site: pillar                              6 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                             12 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              9 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            7 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             3 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              9 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            5 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job place: rocks                              8 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job structures: choose north spots           32 ms
+    worker job trails: solve                          3909 ms
+    worker job trails: mask picture                     12 ms
+STOP     81 ms  load beyond (curtain)  - | beyond: trails 69; (rest) 6; trails: mask picture 6;  | pipelines none | render-cpu 1 gpu 2 | video 2569 MB, memory 898 MB | new Props
+    worker job wonders: find places                    848 ms
+    worker job wonders: small things                  1090 ms
+STOP    111 ms  load beyond (curtain)  - | (rest) 56; scatter: meshes 45; wonders: small things 10;  | pipelines none | render-cpu 48 gpu 2 | video 2569 MB, memory 911 MB | new 
+    worker job scatter: crystals                       261 ms
+STOP     90 ms  load beyond (curtain)  - | (rest) 73; scatter: meshes 17;  | pipelines none | render-cpu 66 gpu 2 | video 2577 MB, memory 912 MB | new 
+STOP    102 ms  load beyond (curtain)  - | (rest) 50; scatter: rocks 40; scatter: meshes 12;  | pipelines none | render-cpu 44 gpu 2 | video 2579 MB, memory 913 MB | new 
+STOP     61 ms  load beyond (curtain)  - | scatter: rocks 41; scatter: rocks 15; (rest) 5;  | pipelines none | render-cpu 1 gpu 2 | video 2580 MB, memory 901 MB | new 
+STOP    109 ms  load beyond (curtain)  - | scatter: rocks 56; (rest) 53;  | pipelines none | render-cpu 45 gpu 2 | video 2581 MB, memory 915 MB | new 
+STOP    218 ms  load beyond (curtain)  - | (rest) 156; scatter: meshes 62;  | pipelines none | render-cpu 149 gpu 2 | video 2587 MB, memory 916 MB | new 
+STOP    143 ms  load beyond (curtain)  - | (rest) 136; scatter: meshes 8;  | pipelines none | render-cpu 116 gpu 2 | video 2586 MB, memory 916 MB | new Plants
+    worker job scatter: plan                           701 ms
+STOP    254 ms  load beyond (curtain)  - | (rest) 227; plants: far cell spruce 17;  | pipelines none | render-cpu 217 gpu 2 | video 2588 MB, memory 943 MB | new Cell_6_7_CRYSTAL_2, Cell_6_7_OUTCROP_1, Cell_6_7_CRYSTAL_6, Cell_6_7_GLASSTREE_0, Cell_6_7_GLASSTREE_2, Cell_6_7_GLASSTREE_3 +63
+[stall] 247 ms in Beyond at - (loading screen up) | builders 18.6, scripts 1.9, physics 0.1, late 4.0, rest (drawing, graphics card, OS) 222.2 ms, objects 24247, memory 946 MB
+    worker job Mesh: slivers                            26 ms
+    worker job trail prop: shape                        17 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job trail prop: shape                         6 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job carving: hand-cut line                   67 ms
+    worker job carving: hand-cut line                   81 ms
+    worker job carving: hand-cut line                   71 ms
+    worker job trail prop: shape                         6 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job place: rocks                              2 ms
+    worker job trail prop: shape                        31 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+STOP    168 ms  load beyond (curtain)  (0.0, 2.0, 0.0) | beyond: the unfallen 118; (rest) 50;  | pipelines none | render-cpu 43 gpu 2 | video 2631 MB, memory 964 MB | new Unfallen, Wave, Crown, Spray
+STOP    175 ms  load beyond (curtain)  (0.0, 2.0, 0.0) | beyond: atmosphere 92; (rest) 82;  | pipelines none | render-cpu 73 gpu 2 | video 2630 MB, memory 967 MB | new GateWardens, Atmosphere, FX_pollen, FX_fireflies, FX_snow, FX_dust +6
+STOP    218 ms  load beyond (curtain)  (0.0, 2.0, 0.0) | (rest) 148; ground cover meshes 57;  | pipelines none | render-cpu 116 gpu 2 | video 2632 MB, memory 963 MB | new 
+STOP     89 ms  load beyond (curtain)  (0.0, 2.0, 0.0) | (rest) 44; ground cover meshes 43;  | pipelines none | render-cpu 33 gpu 2 | video 2642 MB, memory 971 MB | new glassmoth_3062395588608, Rig, root, @PhysicalBoneSimulator3D@14488, Skin, Mesh +14
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              3 ms
+STOP     65 ms  load beyond (curtain)  (-341.0, 18.0, -156.0) | (rest) 52; water: pool 4;  | pipelines none | render-cpu 1 gpu 2 | video 2698 MB, memory 985 MB | new Towns, Stillreed, stillreed_gate, stillreed_hall, stillreed_inn, stillreed_cellar +72
+  LOAD PHASE built                             42317 ms
+    worker job secret: cave skin                        65 ms
+    worker job secret: cave floor                        2 ms
+[frames] Beyond at (-341.0, 18.0, -156.0): 176 fps, 1% low 23 fps, worst 2716 ms, 88 frames over 50 ms, gpu 0.9 ms, 165 draws, 1011 MB (loading screen up)
+STOP    357 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 335;  | pipelines none | render-cpu 242 gpu 2 | video 2776 MB, memory 1005 MB | new CaveRock, CaveFloor, EssentialsHud, @Control@15389, @Control@15390, Minimap +278
+    waited 353 ms for shaders to compile
+    worker job minimap: land                           347 ms
+[stall] 294 ms in Beyond at (-342.0, 18.0, -156.0) (loading screen up) | builders 35.0, scripts 3.2, physics 2.5, late 3.8, rest (drawing, graphics card, OS) 249.9 ms, last piece "minimap: land", objects 33612, memory 990 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP   1185 ms  load beyond (curtain)  (-342.0, 18.0, -156.0) | (rest) 1169;  | pipelines surface 292 special 75  | render-cpu 3 gpu 2 | video 2803 MB, memory 1072 MB | new @StaticBody3D@15655, @CollisionShape3D@15654, @MeshInstance3D@15656
+    worker job secret: knoll shape                       2 ms
+[stall] 1275 ms in Beyond at (-342.0, 17.0, -156.0) (loading screen up) | builders 123.2, scripts 4.5, physics 3.6, late 4.4, rest (drawing, graphics card, OS) 1139.7 ms, last piece "town beyond: instantiate", objects 33893, memory 1074 MB
+STOP    148 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | town beyond: instantiate 95; (rest) 28; secret: grotto door 13;  | pipelines surface 8 special 17  | render-cpu 1131 gpu 112 | video 2804 MB, memory 1074 MB | new Knoll, @StaticBody3D@15658, @CollisionShape3D@15657, @MeshInstance3D@15659, @StaticBody3D@15661, @CollisionShape3D@15660 +12
+STOP    428 ms  load beyond (curtain)  (-342.0, 17.0, -157.0) | (rest) 369;  | pipelines surface 11 special 2  | render-cpu 217 gpu 89 | video 2805 MB, memory 1077 MB | new @MeshInstance3D@15662, @StaticBody3D@15664, @CollisionShape3D@15663, Candlewake, Shade_10_10_far, briar_hound_3063184116160 +34
+[stall] 488 ms in Beyond at (-342.0, 17.0, -157.0) (loading screen up) | builders 29.5, scripts 10.1, physics 6.4, late 85.4, rest (drawing, graphics card, OS) 356.4 ms, objects 33897, memory 1078 MB
+STOP    153 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 115; wall: collision strip 11; secret: tablet 11;  | pipelines none | render-cpu 138 gpu 72 | video 2805 MB, memory 1078 MB | new @MeshInstance3D@15670, @StaticBody3D@15672, @CollisionShape3D@15671, 10_10_far, 10_10_near, Shade_10_11_far +217
+STOP     70 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 35; wall: collision strip 8; town beyond: shape 8; secret: tablet 5;  | pipelines special 1  | render-cpu 18 gpu 72 | video 2805 MB, memory 1078 MB | new @MeshInstance3D@15676, @StaticBody3D@15678, @CollisionShape3D@15677, CollisionShape3D3, CollisionShape3D4, CollisionShape3D5 +5
+STOP     70 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 23; secret: shaped 19; wall: collision strip 7; secret: chamber_dressing 7;  | pipelines none | render-cpu 6 gpu 71 | video 2805 MB, memory 1080 MB | new @MeshInstance3D@15683, @StaticBody3D@15685, @CollisionShape3D@15684, CollisionShape3D7, CollisionShape3D8, @Node3D@15686 +6
+    worker job secret: stone surfaces                    3 ms
+    worker job town mesh: surfaces                       2 ms
+STOP     71 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | secret: fine mesh 32; (rest) 12; wall: collision strip 7; secret: stone surfaces 6;  | pipelines none | render-cpu 4 gpu 38 | video 2808 MB, memory 1077 MB | new Stone, Shadow, StoneBody, @CollisionShape3D@15690, @CollisionShape3D@15691, @CollisionShape3D@15692 +63
+    worker job Mesh: slivers                            54 ms
+    worker job Mesh: slivers                            69 ms
+    worker job secret: stones                          262 ms
+    worker job Mesh: surfaces                           49 ms
+    worker job secret: rubble                           50 ms
+    worker job Mesh: surfaces                           51 ms
+STOP    128 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 91; secret: chest 19; town beyond: sign 10;  | pipelines surface 3 special 3  | render-cpu 4 gpu 25 | video 2813 MB, memory 1080 MB | new Rubble, @CollisionShape3D@15791, @CPUParticles3D@15792, Cache, ChestBody, LidPivot +23
+  LOAD PHASE settled                            2930 ms
+    worker job gate: court stones                        1 ms
+STOP     70 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 38; town beyond: sign 15; gate: forecourt 14; gate: court stones 4;  | pipelines canvas 1  | render-cpu 82 gpu 10 | video 2814 MB, memory 1086 MB | new WayBack, Gate, Court, Kerb, @MeshInstance3D@15806, @Node3D@15807 +43
+    worker job terrain: far land                        60 ms
+    worker job chest: shape                             37 ms
+STOP    128 ms  load beyond (curtain)  (-343.0, 17.0, -157.0) | (rest) 94; gate: creeper 29;  | pipelines surface 7  | render-cpu 19 gpu 10 | video 2815 MB, memory 1090 MB | new @MeshInstance3D@16149, @MeshInstance3D@16150, @MeshInstance3D@16151, @MeshInstance3D@16152, GreatFlame, Eyes +10
+    worker job gate: sculpted blocks                    20 ms
+  LOAD PHASE curtain down                        498 ms
+NEW  load beyond    77 kinds
+SUM  load beyond       46 s, 3807 frames, median 3.8 ms, 99% 65.9, worst 1185; over 100 ms: 18, over 500 ms: 1; gpu 1.4 ms; pipelines canvas 4 mesh 0 surface 321 DRAW 0 special 101 ; video 2814 MB
+    worker job chest: shape                             24 ms
+    worker job chest: shape                             30 ms
+    worker job way back: crag arrays                    22 ms
+    worker job chest: shape                             20 ms
+    worker job gate: court stones                        2 ms
+    worker job chest: shape                             24 ms
+    worker job gate: sculpted blocks                    17 ms
+    worker job way back: crag arrays                    21 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                     1 ms
+    worker job way back: crag arrays                    19 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                    34 ms
+    worker job way back: crag arrays                    20 ms
+    worker job gate: court stones                        1 ms
+    worker job gate: sculpted blocks                    16 ms
+    worker job way back: crag arrays                    22 ms
+    worker job gate: court stones                        2 ms
+    worker job chest: shape                             19 ms
+    worker job gate: sculpted blocks                    85 ms
+    worker job chest: shape                             19 ms
+    worker job chest: shape                             30 ms
+    worker job way back: crag arrays                    21 ms
+    worker job chest: shape                             22 ms
+    worker job gate: court stones                        1 ms
+    worker job chest: shape                             19 ms
+    worker job chest: shape                             24 ms
+    worker job gate: sculpted blocks                    15 ms
+    worker job chest: shape                             19 ms
+    worker job way back: crag arrays                    19 ms
+    worker job chest: shape                             19 ms
+    worker job gate: court stones                        1 ms
+STOP    105 ms  ride 1  (-413.0, 18.0, -130.0) | (rest) 95; gate: creeper 10;  | pipelines none | render-cpu 5 gpu 8 | video 2820 MB, memory 1113 MB | new 
+    worker job gate: sculpted blocks                    18 ms
+    worker job way back: crag arrays                    21 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                   131 ms
+STOP    252 ms  ride 1  (-429.0, 26.0, -123.0) | (rest) 247;  | pipelines none | render-cpu 5 gpu 8 | video 2832 MB, memory 1119 MB | new @Node3D@17689, @MeshInstance3D@17690
+[stall] 237 ms in Beyond at (-431.0, 25.0, -122.0) | builders 7.2, scripts 3.0, physics 5.8, late 1.9, rest (drawing, graphics card, OS) 219.2 ms, objects 37814, memory 1119 MB
+    worker job way back: crag arrays                    19 ms
+    worker job gate: court stones                        1 ms
+    worker job gate: sculpted blocks                    21 ms
+    worker job way back: crag arrays                    23 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                    20 ms
+    worker job way back: crag arrays                    20 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                    23 ms
+    worker job way back: crag arrays                    39 ms
+    worker job gate: court stones                        1 ms
+STOP     97 ms  ride 1  (-465.0, 14.0, -105.0) | (rest) 97;  | pipelines none | render-cpu 14 gpu 8 | video 2840 MB, memory 1126 MB | new Stone, StoneBody, @CollisionShape3D@18059, @CollisionShape3D@18060, @CollisionShape3D@18061, @CollisionShape3D@18062 +18
+    worker job gate: sculpted blocks                    93 ms
+    worker job way back: crag arrays                    22 ms
+    worker job gate: court stones                        1 ms
+    worker job gate: sculpted blocks                   106 ms
+    worker job way back: crag arrays                    22 ms
+    worker job gate: court stones                        2 ms
+    worker job gate: sculpted blocks                    38 ms
+STOP     96 ms  ride 1  (-486.0, 10.0, -93.0) | (rest) 87; way back: build_crag 9;  | pipelines none | render-cpu 3 gpu 9 | video 2846 MB, memory 1142 MB | new @MultiMeshInstance3D@18295, @MultiMeshInstance3D@18296, @MultiMeshInstance3D@18297, @MultiMeshInstance3D@18298, @CPUParticles3D@18299, @CPUParticles3D@18300 +3
+STOP    103 ms  ride 1  (-488.0, 10.0, -93.0) | (rest) 96;  | pipelines surface 6  | render-cpu 4 gpu 9 | video 2846 MB, memory 1131 MB | new GC_-24_-3
+    worker job way back: crag arrays                    20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    2 ms
+    worker job secret: stones                           35 ms
+    worker job chest: shape                              6 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                   18 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        22 ms
+    worker job secret: cave floor                        1 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                   17 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          333 ms
+    worker job chest: shape                             16 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job secret: cave floor                       10 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    6 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          300 ms
+    worker job chest: shape                             17 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        19 ms
+    worker job secret: cave floor                       10 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    6 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          272 ms
+    worker job chest: shape                             21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    2 ms
+STOP    108 ms  ride 1  (-551.0, 123.0, -65.0) | (rest) 108;  | pipelines none | render-cpu 6 gpu 8 | video 2873 MB, memory 1135 MB | new @CollisionShape3D@18634, @CollisionShape3D@18635, @CollisionShape3D@18636, @CollisionShape3D@18637, @CollisionShape3D@18638, @CollisionShape3D@18639 +6
+    worker job secret: stones                          108 ms
+STOP     80 ms  ride 1  (-553.0, 122.0, -65.0) | secret: puzzle piece 50; (rest) 29;  | pipelines none | render-cpu 4 gpu 8 | video 2874 MB, memory 1135 MB | new Stones, @OmniLight3D@18646, @Node3D@18647, Plinth, PlinthBody, @CollisionShape3D@18648 +4
+STOP     70 ms  ride 1  (-554.0, 123.0, -64.0) | secret: puzzle piece 48; (rest) 22;  | pipelines none | render-cpu 7 gpu 8 | video 2874 MB, memory 1135 MB | new @Node3D@18651, Plinth, PlinthBody, @CollisionShape3D@18652, @Node3D@18653, Watcher +2
+STOP     76 ms  ride 1  (-556.0, 124.0, -64.0) | secret: puzzle piece 49; (rest) 27;  | pipelines special 3  | render-cpu 6 gpu 8 | video 2874 MB, memory 1135 MB | new @Node3D@18655, Plinth, PlinthBody, @CollisionShape3D@18656, @Node3D@18657, Watcher +5
+STOP     78 ms  ride 1  (-557.0, 124.0, -63.0) | secret: puzzle 53; (rest) 25;  | pipelines none | render-cpu 6 gpu 8 | video 2875 MB, memory 1135 MB | new @Node3D@18663, Plinth, PlinthBody, @CollisionShape3D@18664, @Node3D@18665, Watcher +2
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    4 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          172 ms
+    worker job chest: shape                             25 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    2 ms
+    worker job secret: stones                           21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    6 ms
+    worker job secret: stones                           38 ms
+    worker job chest: shape                             19 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                   12 ms
+    worker job secret: stones                           18 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job secret: cave floor                        2 ms
+    worker job Mesh: slivers                            17 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    3 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          329 ms
+    worker job chest: shape                             48 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    2 ms
+    worker job secret: stones                           16 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP     60 ms  ride 1  (-609.0, 153.0, -43.0) | secret: spire 43; (rest) 17;  | pipelines none | render-cpu 4 gpu 8 | video 2896 MB, memory 1151 MB | new frostwisp_4084027367851, Rig, root, @PhysicalBoneSimulator3D@19047, Skin, Mesh +16
+    worker job secret: stone surfaces                   17 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          130 ms
+    worker job chest: shape                             21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: stone surfaces                    2 ms
+    worker job secret: stones                           38 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        1 ms
+NEW  ride 1         9 kinds
+       100f tree_pbr.gdshader   (Gate/@MeshInstance3D@16554)
+       101f boss_matter.gdshader   (head/@MeshInstance3D@17719)
+       101f boss_core.gdshader   (jaw/@MeshInstance3D@17720)
+       101f fx_spike.gdshader   (@Node3D@18049/@MeshInstance3D@18050)
+       particles plain fx_puff.gdshader   (@Node3D@18049/@CPUParticles3D@18051)
+       particles plain dust_puff.gdshader   (Mobs/@CPUParticles3D@18299)
+       1011 fx_ground.gdshader   (Beyond/@MeshInstance3D@18301)
+       fades 1017 rock_prop_pbr.gdshader   (ShepherdsTithe/Stones)
+       17 pond_ice.gdshader   (WhisperingIcefall/Pool)
+SUM  ride 1            15 s, 655 frames, median 20.5 ms, 99% 80.2, worst 252; over 100 ms: 4, over 500 ms: 0; gpu 8.3 ms; pipelines canvas 0 mesh 0 surface 31 DRAW 0 special 70 ; video 2902 MB
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    3 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          243 ms
+    worker job secret: rubble                           45 ms
+    worker job chest: shape                             21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        33 ms
+    worker job secret: cave floor                        2 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                   23 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          269 ms
+    worker job chest: shape                             20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        22 ms
+    worker job secret: cave floor                       15 ms
+    worker job secret: knoll shape                      14 ms
+    worker job secret: stone surfaces                    4 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          331 ms
+    worker job chest: shape                             24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job secret: cave floor                        2 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                   15 ms
+    worker job town mesh: surfaces                      16 ms
+    worker job secret: stones                          358 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job Mesh: surfaces                           24 ms
+    worker job chest: shape                             24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        24 ms
+    worker job secret: cave floor                        1 ms
+    worker job chest: shape                             28 ms
+    worker job chest: shape                             29 ms
+    worker job secret: knoll shape                       2 ms
+STOP    104 ms  ride 2  (-626.0, 127.0, 36.0) | (rest) 93; secret: mound dressing 10;  | pipelines none | render-cpu 5 gpu 8 | video 2936 MB, memory 1166 MB | new 
+    worker job secret: stone surfaces                   25 ms
+    worker job town mesh: surfaces                      24 ms
+    worker job Mesh: slivers                            27 ms
+    worker job secret: stones                          364 ms
+    worker job secret: rubble                           48 ms
+    worker job chest: shape                             20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job secret: cave floor                        1 ms
+    worker job chest: shape                             23 ms
+    worker job chest: shape                             23 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                   21 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          251 ms
+    worker job chest: shape                             22 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        2 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    6 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          261 ms
+    worker job secret: rubble                           46 ms
+    worker job chest: shape                             23 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        20 ms
+    worker job secret: cave floor                        2 ms
+    worker job secret: knoll shape                       2 ms
+    worker job Mesh: slivers                            20 ms
+    worker job secret: stone surfaces                    5 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          375 ms
+    worker job chest: shape                             22 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        22 ms
+    worker job chest: shape                             26 ms
+    worker job secret: cave floor                       16 ms
+    worker job chest: shape                             47 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                    2 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job secret: stones                          317 ms
+    worker job chest: shape                             45 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        1 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                   14 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job secret: stones                          386 ms
+    worker job chest: shape                             19 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        2 ms
+    worker job chest: shape                             26 ms
+    worker job chest: shape                             27 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                   18 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          250 ms
+    worker job chest: shape                             27 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        1 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                   21 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          364 ms
+    worker job chest: shape                             23 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        23 ms
+    worker job secret: cave floor                        1 ms
+    worker job chest: shape                             26 ms
+    worker job chest: shape                             26 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    5 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          373 ms
+    worker job secret: rubble                           51 ms
+    worker job chest: shape                             42 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        22 ms
+    worker job chest: shape                             25 ms
+    worker job chest: shape                             26 ms
+    worker job secret: cave floor                       21 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    6 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          237 ms
+    worker job chest: shape                             42 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        23 ms
+    worker job secret: cave floor                        2 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                    5 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job secret: stones                          354 ms
+    worker job secret: rubble                           47 ms
+    worker job chest: shape                             23 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        25 ms
+    worker job secret: cave floor                        2 ms
+    worker job chest: shape                             29 ms
+    worker job chest: shape                             30 ms
+    worker job Mesh: surfaces                           22 ms
+    worker job Mesh: surfaces                           20 ms
+    worker job secret: knoll shape                       2 ms
+    worker job secret: stone surfaces                    3 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job secret: stones                          314 ms
+    worker job chest: shape                             22 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        21 ms
+    worker job secret: cave floor                        1 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                    3 ms
+    worker job town mesh: surfaces                       3 ms
+NEW  ride 2         1 kinds
+       17 bog_water.gdshader   (WeirHollow/Pool)
+SUM  ride 2            15 s, 661 frames, median 21.4 ms, 99% 45.7, worst 104; over 100 ms: 1, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 22 ; video 3047 MB
+    worker job secret: stones                          297 ms
+    worker job chest: shape                             26 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job secret: cave skin                        27 ms
+    worker job secret: cave floor                        1 ms
+    worker job secret: knoll shape                       1 ms
+    worker job secret: stone surfaces                    4 ms
+    worker job town mesh: surfaces                      19 ms
+    worker job secret: stones                          378 ms
+    worker job chest: shape                             24 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             26 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             28 ms
+    worker job chest: shape                             29 ms
+    worker job place: rocks                              6 ms
+    worker job stash: shape                             38 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             36 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             39 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             39 ms
+    worker job stash: shape                             65 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             37 ms
+    worker job town mesh: surfaces                      27 ms
+    worker job place: rocks                              6 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             30 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             28 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             30 ms
+    worker job place: rocks                             21 ms
+    worker job chest: shape                             30 ms
+    worker job stash: shape                             58 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             29 ms
+    worker job stash: shape                             59 ms
+    worker job Mesh: surfaces                            3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             39 ms
+    worker job stash: shape                             68 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             33 ms
+    worker job place: rocks                              5 ms
+    worker job stash: shape                             29 ms
+    worker job chest: shape                             24 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              4 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             30 ms
+    worker job stash: shape                             56 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             43 ms
+    worker job chest: shape                             41 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             39 ms
+    worker job stash: shape                             71 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              4 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             29 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                             26 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             36 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             28 ms
+    worker job place: rocks                             19 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             28 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             32 ms
+    worker job town mesh: surfaces                      26 ms
+    worker job place: rocks                             21 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             38 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             33 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             32 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             32 ms
+    worker job place: rocks                             19 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             29 ms
+    worker job place: rocks                             22 ms
+    worker job stash: shape                             35 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             36 ms
+    worker job place: rocks                             23 ms
+    worker job stash: shape                             39 ms
+    worker job chest: shape                             34 ms
+    worker job Mesh: slivers                            26 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              4 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             39 ms
+    worker job place: rocks                              3 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             40 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             41 ms
+    worker job place: rocks                             27 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             32 ms
+    worker job town mesh: surfaces                      26 ms
+    worker job place: rocks                             25 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             33 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             33 ms
+    worker job place: rocks                             19 ms
+    worker job stash: shape                             36 ms
+    worker job chest: shape                             31 ms
+    worker job Mesh: slivers                            23 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             41 ms
+    worker job place: rocks                              4 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             41 ms
+    worker job stash: shape                             66 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              1 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             35 ms
+    worker job stash: shape                             64 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             42 ms
+    worker job stash: shape                             68 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              3 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             30 ms
+    worker job stash: shape                             39 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             39 ms
+    worker job stash: shape                             67 ms
+    worker job Mesh: surfaces                            4 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             43 ms
+    worker job stash: shape                             68 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             44 ms
+    worker job chest: shape                             42 ms
+    worker job Mesh: slivers                            26 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              1 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             38 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             40 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             34 ms
+    worker job place: rocks                             23 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             28 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             36 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             35 ms
+    worker job place: rocks                              3 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             38 ms
+    worker job stash: shape                             33 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                             22 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             31 ms
+    worker job place: rocks                             24 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             30 ms
+    worker job place: rocks                             19 ms
+    worker job stash: shape                             38 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             38 ms
+    worker job place: rocks                              4 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             32 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                             22 ms
+    worker job stash: shape                             37 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             37 ms
+    worker job place: rocks                              4 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             31 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             30 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             30 ms
+    worker job place: rocks                              5 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             32 ms
+    worker job place: rocks                              3 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job Mesh: surfaces                           30 ms
+    worker job chest: shape                             31 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                           34 ms
+    worker job place: rocks                             19 ms
+    worker job stash: shape                             30 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             29 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             33 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             33 ms
+    worker job place: rocks                             23 ms
+    worker job stash: shape                             33 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             35 ms
+    worker job place: rocks                             21 ms
+    worker job stash: shape                             29 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             31 ms
+    worker job town mesh: surfaces                      21 ms
+    worker job place: rocks                              5 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             33 ms
+    worker job place: rocks                             23 ms
+    worker job stash: shape                             32 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             33 ms
+    worker job place: rocks                              2 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job chest: shape                             31 ms
+    worker job stash: shape                             59 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             34 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             39 ms
+    worker job place: rocks                             20 ms
+    worker job stash: shape                             31 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job chest: shape                             33 ms
+    worker job town mesh: surfaces                      22 ms
+    worker job place: rocks                             20 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+    worker job stash: shape                             27 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job chest: shape                             31 ms
+    worker job place: rocks                             18 ms
+    worker job chest: shape                             47 ms
+STOP    101 ms  ride 3  (-685.0, 83.0, 380.0) | (rest) 75; scatter: fungi 21;  | pipelines none | render-cpu 25 gpu 10 | video 3097 MB, memory 1207 MB | new Block_4_4, Block_5_4, Block_6_4, Block_7_4, Block_0_5, Block_1_5 +26
+    worker job scatter: plan                           985 ms
+    worker job Mesh: slivers                            20 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      16 ms
+    worker job place: rocks                              2 ms
+    worker job carving: hand-cut line                  103 ms
+    worker job carving: hand-cut line                  102 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+    worker job place: rocks                              4 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      17 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job carving: hand-cut line                  103 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              3 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      35 ms
+    worker job place: rocks                              2 ms
+    worker job carving: hand-cut line                   85 ms
+    worker job place: rocks                              4 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                      26 ms
+    worker job place: rocks                              2 ms
+    worker job place: rocks                             29 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: slivers                            34 ms
+    worker job carving: hand-cut line                   68 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              1 ms
+STOP     83 ms  ride 3  (-732.0, 55.0, 493.0) | (rest) 83;  | pipelines surface 3  | render-cpu 21 gpu 9 | video 3071 MB, memory 1227 MB | new GC_-29_23
+STOP     84 ms  ride 3  (-734.0, 54.0, 498.0) | (rest) 84;  | pipelines surface 3 special 1  | render-cpu 34 gpu 8 | video 3072 MB, memory 1229 MB | new 
+NEW  ride 3         9 kinds
+       particles plain toon_soft.gdshader   (Stash_boulders_1309_-1073/Glint)
+       1 toon_soft.gdshader   (Mesh/Shadow)
+       multi10 fades f rock_prop_pbr.gdshader   (Scatter/Cell_1_-8_STACK_0)
+       multi10 fades 100f toon_soft.gdshader   (Scatter/Cell_0_-6_FUNGUS_2)
+       multi10 fades 100f standard #36257196   (Scatter/Cell_0_-6_FUNGUS_2)
+       multi10 fades f toon_soft.gdshader   (Scatter/Cell_4_-6_SALT_4)
+       17 fx_slash.gdshader   (Mobs/@MeshInstance3D@22427)
+       plain standard #f8c8ac72   (thornkin_5660532026014/@MeshInstance3D@22547)
+       7 standard #7ea64674   (@MeshInstance3D@22547/@MeshInstance3D@22546)
+SUM  ride 3            15 s, 687 frames, median 20.8 ms, 99% 50.7, worst 101; over 100 ms: 1, over 500 ms: 0; gpu 8.6 ms; pipelines canvas 0 mesh 0 surface 24 DRAW 1 special 6 ; video 3077 MB
+[frames] Beyond at (-577.0, 272.0, 685.0): 49 fps, 1% low 19 fps, worst 1275 ms, 33 frames over 50 ms, gpu 8.2 ms, 1691 draws, 1228 MB
+SUM  ride 4            15 s, 1216 frames, median 12.1 ms, 99% 17.8, worst 24; over 100 ms: 0, over 500 ms: 0; gpu 7.5 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3069 MB
+STOP    103 ms  ride 5  (-298.0, 71.0, 696.0) | (rest) 103;  | pipelines none | render-cpu 90 gpu 8 | video 3070 MB, memory 1234 MB | new 
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              3 ms
+    worker job Mesh: slivers                             2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job place: rocks                              2 ms
+STOP    116 ms  ride 5  (-262.0, 63.0, 693.0) | (rest) 116;  | pipelines surface 7  | render-cpu 20 gpu 8 | video 3070 MB, memory 1236 MB | new @MeshInstance3D@23620, @StaticBody3D@23622, @CollisionShape3D@23621, @StaticBody3D@23624, @CollisionShape3D@23623, @MeshInstance3D@23625 +5
+    worker job carving: hand-cut line                  170 ms
+    worker job carving: hand-cut line                  120 ms
+    worker job carving: hand-cut line                   95 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              3 ms
+NEW  ride 5         2 kinds
+       multi10 fades 100f toon_foliage.gdshader   (GC_-9_26/@MultiMeshInstance3D@23594)
+       plain wonder_shaft.gdshader   (DryWell35/@MeshInstance3D@23625)
+SUM  ride 5            15 s, 1116 frames, median 12.6 ms, 99% 27.3, worst 116; over 100 ms: 2, over 500 ms: 0; gpu 7.8 ms; pipelines canvas 0 mesh 0 surface 14 DRAW 0 special 5 ; video 3070 MB
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job place: rocks                              3 ms
+STOP    204 ms  ride 6  (-156.0, 82.0, 710.0) | (rest) 204;  | pipelines surface 4  | render-cpu 84 gpu 8 | video 3077 MB, memory 1239 MB | new @MeshInstance3D@24067, @StaticBody3D@24069, @CollisionShape3D@24068, @MeshInstance3D@24070, @AudioStreamPlayer3D@24071, @Node3D@24072 +3
+[stall] 203 ms in Beyond at (-154.0, 83.0, 710.0) | builders 1.3, scripts 11.0, physics 4.5, late 3.9, rest (drawing, graphics card, OS) 182.2 ms, objects 50977, memory 1238 MB
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            2 ms
+    worker job place: rocks                              3 ms
+STOP    206 ms  ride 6  (49.0, 12.0, 781.0) | (rest) 181; wall: collision strip 25;  | pipelines surface 7  | render-cpu 66 gpu 9 | video 3085 MB, memory 1239 MB | new @Node3D@24705, @MeshInstance3D@24706, @StaticBody3D@24708, @CollisionShape3D@24707, @MeshInstance3D@24709, @StaticBody3D@24711 +3
+    worker job chest: shape                             43 ms
+NEW  ride 6         2 kinds
+       100f wonder_ware.gdshader   (MusicBox0/@MeshInstance3D@24067)
+       1017 wonder_cloth.gdshader   (TheShipThatCameOverland/@MeshInstance3D@24712)
+SUM  ride 6            15 s, 1160 frames, median 12.3 ms, 99% 24.5, worst 206; over 100 ms: 2, over 500 ms: 0; gpu 8.1 ms; pipelines canvas 0 mesh 0 surface 13 DRAW 1 special 9 ; video 3085 MB
+NEW  save beyond    1 kinds
+       17 wonder_ware.gdshader   (@Node3D@24742/Cord)
+SUM  save beyond        2 s, 103 frames, median 14.4 ms, 99% 22.2, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 7.8 ms; pipelines canvas 0 mesh 0 surface 4 DRAW 0 special 0 ; video 3085 MB
+SUM  menus beyond      20 s, 1692 frames, median 11.6 ms, 99% 15.5, worst 19; over 100 ms: 0, over 500 ms: 0; gpu 8.0 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3085 MB
+  LOAD PHASE painting ready                        0 ms
+  LOAD PHASE curtain up                          305 ms
+  LOAD PHASE scene file read, scripts warm         8 ms
+STOP     67 ms  load home (curtain)  - | old scene: leave 60; (rest) 7;  | pipelines none | render-cpu 1 gpu 0 | video 3123 MB, memory 1230 MB | new 
+    worker job vista: terrain read                       6 ms
+    worker job outpost: ridge rock mesh                 20 ms
+    worker job outpost: ridge crag mesh                 20 ms
+    worker job outpost: ridge rock mesh                 23 ms
+    worker job outpost: ridge crag mesh                 22 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 20 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 22 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 23 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 20 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 22 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 14 ms
+    worker job cavern: model                           143 ms
+STOP     63 ms  load home (curtain)  (0.0, 3.0, 24.0) | cavern: dressing 56; (rest) 7;  | pipelines none | render-cpu 1 gpu 0 | video 2300 MB, memory 1007 MB | new Dressing, @ReflectionProbe@25166, @ReflectionProbe@25167, Entrance, Veil0, Veil1 +20
+    worker job wallwood trail: tangents                  3 ms
+STOP     93 ms  load home (curtain)  (0.0, 3.0, 24.0) | town: plan 78; outpost: rise 8;  | pipelines none | render-cpu 1 gpu 0 | video 2312 MB, memory 1028 MB | new RiseBody, @CollisionShape3D@27025, Town, Anim, @CollisionShape3D@27026
+STOP    275 ms  load home (curtain)  (0.0, 3.0, 24.0) | (rest) 271;  | pipelines none | render-cpu 1 gpu 1 | video 2886 MB, memory 1061 MB | new Cottage01, Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@4298 +82
+[stall] 299 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 27.3, scripts 0.7, physics 0.1, late 2.5, rest (drawing, graphics card, OS) 268.7 ms, last piece "town cache: Cottage09", objects 21253, memory 1056 MB
+STOP    147 ms  load home (curtain)  (0.0, 3.0, 24.0) | (rest) 104; town cache: HeartTree 43;  | pipelines none | render-cpu 3 gpu 1 | video 3035 MB, memory 1062 MB | new HeartTree, Trunk, Limbs, TrunkBody, @CollisionShape3D@5232, @CollisionShape3D@5233 +15
+STOP    124 ms  load home (curtain)  (0.0, 3.0, 24.0) | (rest) 124;  | pipelines none | render-cpu 0 gpu 1 | video 3487 MB, memory 1097 MB | new 
+[frames] ? at (0.0, 3.0, 24.0): 80 fps, 1% low 39 fps, worst 299 ms, 14 frames over 50 ms, gpu 7.4 ms, 146 draws, 1104 MB (loading screen up)
+    worker job cobbles: band (cached)                   39 ms
+    worker job cobbles: stones                           4 ms
+    worker job cobbles: stones                           2 ms
+    worker job town: street graph                       87 ms
+STOP     91 ms  load home (curtain)  (0.0, 3.0, 24.0) | apothecary: soil 85; (rest) 6;  | pipelines none | render-cpu 1 gpu 1 | video 3514 MB, memory 1136 MB | new YardGrass, Soil
+STOP     87 ms  load home (curtain)  (0.0, 3.0, 24.0) | apothecary: flowers 82; (rest) 6;  | pipelines none | render-cpu 1 gpu 1 | video 3514 MB, memory 1137 MB | new Flowers, Mounds
+STOP    139 ms  load home (curtain)  (0.0, 3.0, 24.0) | court: flowers 125; (rest) 7;  | pipelines none | render-cpu 1 gpu 1 | video 3546 MB, memory 1138 MB | new @OmniLight3D@29444, @OmniLight3D@29445, Lamp, LampGlass, Stone, @CollisionShape3D@29446 +31
+STOP     86 ms  load home (curtain)  (0.0, 3.0, 24.0) | (between) 67; (rest) 11; person: body 7;  | pipelines none | render-cpu 1 gpu 1 | video 3560 MB, memory 1148 MB | new @MultiMeshInstance3D@30072, @MultiMeshInstance3D@30073, @MultiMeshInstance3D@30074, @MultiMeshInstance3D@30075, @MultiMeshInstance3D@30076, @MultiMeshInstance3D@30077 +276
+  LOAD PHASE built                              6385 ms
+STOP    122 ms  load home (curtain)  (-13.0, 12.0, -337.0) | secrets: place 53; secret: shelf 17; person: body 7;  | pipelines none | render-cpu 1 gpu 2 | video 3617 MB, memory 1169 MB | new @Node3D@31612, @MeshInstance3D@31613, InventoryTab, @HBoxContainer@31614, @VBoxContainer@31653, @VBoxContainer@31617 +506
+    waited 87 ms for shaders to compile
+STOP    130 ms  load home (curtain)  (-12.0, 12.0, -337.0) | (rest) 130;  | pipelines surface 27 special 30  | render-cpu 2 gpu 2 | video 3616 MB, memory 1178 MB | new @Node3D@31915, @MeshInstance3D@31916
+[stall] 256 ms in Main at (-12.0, 12.0, -337.0) (loading screen up) | builders 130.5, scripts 4.5, physics 9.6, late 3.9, rest (drawing, graphics card, OS) 108.0 ms, last piece "weapon model greatsword", objects 40529, memory 1180 MB
+STOP    170 ms  load home (curtain)  (-12.0, 12.0, -337.0) | (rest) 126; person: ardan 14; menu page, first fill: inventory 12; person: body 9;  | pipelines special 14  | render-cpu 96 gpu 122 | video 3618 MB, memory 1181 MB | new @Control@31918, @Control@31917, @Control@31920, @Control@31919, @Control@31922, @Control@31921 +234
+STOP    201 ms  load home (curtain)  (-11.0, 11.0, -337.0) | (rest) 115; homestead plot 58; person: body 11;  | pipelines none | render-cpu 5 gpu 33 | video 3622 MB, memory 1188 MB | new Maren, CollisionShape3D, Body, Visor, NameLabel, GuideBrain +518
+STOP     65 ms  load home (curtain)  (-11.0, 11.0, -337.0) | (rest) 37; homestead plot 28;  | pipelines none | render-cpu 4 gpu 11 | video 3624 MB, memory 1189 MB | new @Control@32497, @Label@32498, Plot_lanternview, Carving, @MeshInstance3D@32499, @MeshInstance3D@32500 +18
+STOP     69 ms  load home (curtain)  (-11.0, 11.0, -337.0) | (rest) 68;  | pipelines special 1  | render-cpu 3 gpu 10 | video 3641 MB, memory 1209 MB | new @Control@33543, @Label@33544, @Node3D@33545, @MeshInstance3D@33546, Spyglass, Stand +16
+    worker job secret: stone surfaces                    4 ms
+STOP    108 ms  load home (curtain)  (-11.0, 11.0, -337.0) | (rest) 26; stables 23; menu page: settings 19; secret: shaped 16;  | pipelines surface 4  | render-cpu 4 gpu 10 | video 3648 MB, memory 1218 MB | new SettingsTab, @HBoxContainer@33616, @VBoxContainer@33617, @ScrollContainer@33620, @TextureRect@33618, @TextureRect@33619 +450
+    worker job secret: stone surfaces                    1 ms
+    worker job secret: stones                          169 ms
+    worker job secret: stone surfaces                    1 ms
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP    141 ms  load home (curtain)  (-11.0, 11.0, -337.0) | (rest) 141;  | pipelines surface 18  | render-cpu 6 gpu 8 | video 3658 MB, memory 1223 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@34077, @Skeleton3D@34076, body, neck +66
+  LOAD PHASE settled                            2138 ms
+  LOAD PHASE curtain down                        604 ms
+NEW  load home      11 kinds
+SUM  load home          9 s, 558 frames, median 12.4 ms, 99% 139.2, worst 275; over 100 ms: 10, over 500 ms: 0; gpu 2.4 ms; pipelines canvas 1 mesh 0 surface 59 DRAW 0 special 72 ; video 3662 MB
+STOP    156 ms  town again  (-11.0, 11.0, -337.0) | (rest) 156;  | pipelines none | render-cpu 3 gpu 7 | video 3625 MB, memory 1223 MB | new 
+NEW  town again     1 kinds
+       particles plain wall_puff.gdshader   (@Node3D@34110/@GPUParticles3D@34112)
+SUM  town again        20 s, 1985 frames, median 10.0 ms, 99% 15.1, worst 156; over 100 ms: 1, over 500 ms: 0; gpu 7.0 ms; pipelines canvas 0 mesh 0 surface 3 DRAW 0 special 1 ; video 3625 MB
+HUNT DONE

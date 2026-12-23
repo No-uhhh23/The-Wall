@@ -1,0 +1,836 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.4.357 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+HUNT vulkan, NVIDIA GeForce RTX 3060 Ti, screen 60.0 Hz, window (1920, 1080)
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, vulkan
+PEEK true
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master -1.4dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0, SFX -0.9dB peak -200.0, Ambience -1.9dB peak -200.0
+  LOAD PHASE painting ready                        0 ms
+STOP   1167 ms  load town (curtain)  - | (rest) 1167;  | pipelines canvas 7 surface 25 special 4  | render-cpu 14 gpu 0 | video 607 MB, memory 483 MB | new TitleMenu, Backdrop, Painting, Motes, @CanvasLayer@280, @Control@281 +46
+  LOAD PHASE curtain up                          302 ms
+STOP   1177 ms  load town (curtain)  - | (rest) 1177;  | pipelines surface 5 special 1  | render-cpu 4 gpu 6 | video 1199 MB, memory 504 MB | new 
+[stall] 1184 ms in TitleMenu at - (loading screen up) | builders 14.2, scripts 0.2, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 1169.0 ms, objects 6079, memory 505 MB
+  LOAD PHASE scene file read, scripts warm      6419 ms
+STOP     97 ms  load town (curtain)  - | (rest) 96;  | pipelines surface 7  | render-cpu 46 gpu 0 | video 1249 MB, memory 517 MB | new 
+[stall] 2218 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 2123.4, scripts 5.1, physics 0.0, late 0.9, rest (drawing, graphics card, OS) 88.4 ms, last piece "scene: add", objects 7514, memory 496 MB
+STOP   2406 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 2061; (rest) 293;  | pipelines canvas 1 surface 88  | render-cpu 10 gpu 0 | video 1480 MB, memory 499 MB | new Main, WorldEnvironment, Sun, Vista, Outpost, PlayerSpawn +133
+[stall] 431 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 152.5, scripts 0.3, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 277.8 ms, objects 7536, memory 521 MB
+STOP    156 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 156;  | pipelines none | render-cpu 236 gpu 1 | video 1483 MB, memory 515 MB | new Ridges, @MeshInstance3D@398, @StaticBody3D@400, @CollisionShape3D@399
+    worker job outpost: ridge rock mesh                 14 ms
+STOP     70 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 63; outpost: ridge rock mesh 6;  | pipelines surface 4  | render-cpu 2 gpu 1 | video 1483 MB, memory 509 MB | new @MeshInstance3D@401, @StaticBody3D@403, @CollisionShape3D@402
+    worker job outpost: ridge crag mesh                 62 ms
+    worker job outpost: ridge rock mesh                 36 ms
+    worker job outpost: ridge crag mesh                 10 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 51 ms
+    worker job outpost: ridge rock mesh                100 ms
+    worker job outpost: ridge crag mesh                 11 ms
+    worker job outpost: ridge rock mesh                 29 ms
+    worker job outpost: ridge crag mesh                 10 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 13 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 15 ms
+    worker job outpost: ridge rock mesh                 25 ms
+    worker job outpost: ridge crag mesh                 12 ms
+    worker job outpost: ridge rock mesh                 24 ms
+    worker job outpost: ridge crag mesh                 14 ms
+STOP    112 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 111;  | pipelines surface 3  | render-cpu 30 gpu 1 | video 1484 MB, memory 522 MB | new @MeshInstance3D@452, @StaticBody3D@454, @CollisionShape3D@453, @MeshInstance3D@455
+    worker job outpost: ridge rock mesh                113 ms
+STOP    109 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 108;  | pipelines surface 3  | render-cpu 28 gpu 1 | video 1484 MB, memory 530 MB | new @MeshInstance3D@456, @StaticBody3D@458, @CollisionShape3D@457, @MeshInstance3D@459
+    worker job outpost: ridge crag mesh                109 ms
+STOP    108 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 108;  | pipelines surface 3  | render-cpu 25 gpu 1 | video 1484 MB, memory 562 MB | new @MeshInstance3D@460, @StaticBody3D@462, @CollisionShape3D@461, @MeshInstance3D@463
+    worker job outpost: ridge rock mesh                108 ms
+STOP    108 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 108;  | pipelines surface 3  | render-cpu 33 gpu 1 | video 1484 MB, memory 657 MB | new @MeshInstance3D@464, @StaticBody3D@466, @CollisionShape3D@465, @MeshInstance3D@467
+    worker job outpost: ridge crag mesh                108 ms
+STOP    102 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 101;  | pipelines surface 3  | render-cpu 26 gpu 1 | video 1484 MB, memory 658 MB | new @MeshInstance3D@468, @StaticBody3D@470, @CollisionShape3D@469, @MeshInstance3D@471
+    worker job outpost: ridge rock mesh                102 ms
+STOP    345 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 240; vista: terrain 104;  | pipelines surface 11  | render-cpu 141 gpu 2 | video 1531 MB, memory 510 MB | new @MeshInstance3D@472, @StaticBody3D@474, @CollisionShape3D@473, @MeshInstance3D@475, Terrain
+    worker job outpost: ridge crag mesh                346 ms
+[stall] 269 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 29.0, scripts 0.4, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 239.4 ms, last piece "outpost: ridge", objects 7711, memory 515 MB
+STOP    111 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 110;  | pipelines surface 3  | render-cpu 34 gpu 2 | video 1531 MB, memory 518 MB | new @MeshInstance3D@476, @StaticBody3D@478, @CollisionShape3D@477, @MeshInstance3D@479
+    worker job outpost: ridge rock mesh                110 ms
+STOP     94 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 93;  | pipelines surface 3  | render-cpu 24 gpu 2 | video 1531 MB, memory 518 MB | new @MeshInstance3D@480, @StaticBody3D@482, @CollisionShape3D@481, @MeshInstance3D@483
+    worker job outpost: ridge crag mesh                 94 ms
+    worker job outpost: ridge rock mesh                 27 ms
+    worker job outpost: ridge crag mesh                 19 ms
+    worker job outpost: ridge rock mesh                 26 ms
+    worker job outpost: ridge crag mesh                 14 ms
+STOP    250 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 228; wall: storm 15;  | pipelines surface 10  | render-cpu 222 gpu 2 | video 1532 MB, memory 534 MB | new Wall, Maws, Carrion, Storm, Clouds, Bolt +1
+[stall] 249 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 21.6, scripts 0.3, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 226.5 ms, last piece "wall: foot mist", objects 7757, memory 532 MB
+STOP    139 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 118; wall: foot mist 13; wall: foot mist 7;  | pipelines surface 3  | render-cpu 67 gpu 2 | video 1532 MB, memory 524 MB | new FootMist0, FootMist1
+    worker job cavern: model                           175 ms
+STOP    449 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 404; cavern: model in 28;  | pipelines surface 15  | render-cpu 298 gpu 2 | video 1569 MB, memory 550 MB | new CaveModel, rock_216, rock_305, rock_306, rock_307, rock_308 +122
+[stall] 421 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.2, scripts 0.6, physics 0.0, late 0.7, rest (drawing, graphics card, OS) 402.8 ms, objects 8279, memory 550 MB
+[stall] 300 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 295.9, scripts 1.5, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 1.8 ms, last piece "wall: collision strip", objects 8664, memory 558 MB
+STOP    373 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: lights 287; (rest) 76;  | pipelines surface 20  | render-cpu 24 gpu 2 | video 1582 MB, memory 547 MB | new solid_-2_-16, solid_-1_-15, solid_0_-15, solid_-2_-15, solid_1_-15, solid_-6_-16 +256
+[stall] 619 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 542.2, scripts 1.4, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 75.2 ms, objects 8722, memory 562 MB
+STOP    642 ms  load town (curtain)  (0.0, 3.0, 24.0) | cavern: dressing 530; (rest) 109;  | pipelines surface 21  | render-cpu 35 gpu 2 | video 1584 MB, memory 550 MB | new Dressing, @ReflectionProbe@726, @ReflectionProbe@727, Entrance, Veil0, Veil1 +21
+STOP    484 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 435; cavern: doorway 47;  | pipelines surface 11  | render-cpu 312 gpu 2 | video 1584 MB, memory 563 MB | new Door01, Surround, Band, Passage, @MeshInstance3D@741, @OmniLight3D@742 +5
+[stall] 460 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 22.3, scripts 2.6, physics 0.0, late 0.9, rest (drawing, graphics card, OS) 433.9 ms, objects 8830, memory 563 MB
+[stall] 416 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 410.4, scripts 1.8, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 2.9 ms, objects 10468, memory 582 MB
+STOP    534 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: undergrowth 397; (rest) 122;  | pipelines none | render-cpu 118 gpu 2 | video 1585 MB, memory 583 MB | new @CollisionShape3D@2180
+[stall] 419 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 416.2, scripts 0.5, physics 0.0, late 0.5, rest (drawing, graphics card, OS) 2.0 ms, last piece "wallwood: lamp model", objects 10863, memory 588 MB
+STOP    422 ms  load town (curtain)  (0.0, 3.0, 24.0) | wallwood: lamp model 405;  | pipelines none | render-cpu 0 gpu 2 | video 1585 MB, memory 588 MB | new @CollisionShape3D@2365, @CollisionShape3D@2366, @CollisionShape3D@2367, @CollisionShape3D@2368, @CollisionShape3D@2369, @CollisionShape3D@2370 +5
+STOP     61 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 44; wallwood: trail details 5;  | pipelines surface 44  | render-cpu 2 gpu 2 | video 1586 MB, memory 578 MB | new @OmniLight3D@2376, @OmniLight3D@2377, Set00_-6_-5, Set00_2_-5, Set00_0_-5, Set00_4_-5 +211
+STOP    533 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 440; plants: far cell fir 81;  | pipelines surface 20  | render-cpu 312 gpu 2 | video 1601 MB, memory 597 MB | new Far_-2_-1_oak_1
+[stall] 456 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.9, scripts 0.8, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 438.0 ms, last piece "plants: far cell dead", objects 11397, memory 597 MB
+STOP    277 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 200; forest floor: blades 65;  | pipelines surface 4  | render-cpu 79 gpu 2 | video 1602 MB, memory 614 MB | new Far_-1_-1_dead_1, Far_0_-1_dead_1, Far_-2_-1_spruce_1, Far_-1_-1_mossy_0, Far_1_-1_spreading_1, Far_-2_-1_mossy_1 +88
+[stall] 217 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.4, scripts 0.7, physics 0.0, late 0.4, rest (drawing, graphics card, OS) 199.3 ms, last piece "forest floor: grass", objects 11773, memory 619 MB
+STOP    159 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 144;  | pipelines surface 7  | render-cpu 14 gpu 2 | video 1603 MB, memory 605 MB | new ForestGrass, @MultiMeshInstance3D@2378, @MultiMeshInstance3D@2379, @MultiMeshInstance3D@2380, @MultiMeshInstance3D@2381, @MultiMeshInstance3D@2382 +79
+STOP    321 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 305;  | pipelines surface 7  | render-cpu 200 gpu 2 | video 1608 MB, memory 614 MB | new Steps00_0, Steps00_1, Steps00_2
+[stall] 321 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 16.0, scripts 0.5, physics 0.0, late 0.6, rest (drawing, graphics card, OS) 304.4 ms, last piece "wallwood trail: island", objects 12060, memory 615 MB
+STOP    114 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 78; wallwood trail 24;  | pipelines surface 6  | render-cpu 26 gpu 2 | video 1608 MB, memory 616 MB | new Fireflies00
+    worker job wallwood trail: tangents                  2 ms
+STOP     68 ms  load town (curtain)  (0.0, 3.0, 24.0) | outpost: rise 47; outpost: wallwood trails 11; (rest) 7;  | pipelines surface 3  | render-cpu 2 gpu 2 | video 1631 MB, memory 614 MB | new TrailRibbons, TrailDetails, TrailDetailsBody, @CollisionShape3D@2598
+STOP     82 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: plan 79;  | pipelines none | render-cpu 0 gpu 2 | video 1631 MB, memory 619 MB | new Town, Anim
+    worker job town: level the ground                  628 ms
+STOP    228 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 211; town: ground chunk 16;  | pipelines surface 7  | render-cpu 97 gpu 2 | video 1632 MB, memory 622 MB | new Ground, Terrain_0_0
+[stall] 230 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 18.3, scripts 0.4, physics 0.1, late 0.4, rest (drawing, graphics card, OS) 210.5 ms, objects 12117, memory 622 MB
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: ground floor 61;  | pipelines none | render-cpu 0 gpu 2 | video 1635 MB, memory 628 MB | new Bakery
+    worker job town mesh: surfaces                       6 ms
+STOP    580 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 395; house: commit character 178;  | pipelines surface 33  | render-cpu 287 gpu 2 | video 1643 MB, memory 630 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@2600, @CollisionShape3D@2601 +59
+[stall] 445 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 49.0, scripts 1.0, physics 0.1, late 1.3, rest (drawing, graphics card, OS) 393.8 ms, last piece "house: furnishing", objects 12683, memory 631 MB
+STOP    164 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 161;  | pipelines none | render-cpu 0 gpu 2 | video 1643 MB, memory 660 MB | new 
+STOP    220 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 220;  | pipelines surface 4  | render-cpu 2 gpu 2 | video 1651 MB, memory 661 MB | new Door, Frame, HingeL, Leaf, LeafFar, Stop +2
+    worker job town mesh: surfaces                      75 ms
+    worker job town mesh: surfaces                     140 ms
+    worker job carving: hand-cut line                   54 ms
+    worker job carving: hand-cut line                   36 ms
+    worker job carving: hand-cut line                   36 ms
+STOP    367 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 310; town: building 41;  | pipelines surface 16  | render-cpu 257 gpu 2 | video 1668 MB, memory 646 MB | new Carving, @MeshInstance3D@2668, @MeshInstance3D@2669, @MeshInstance3D@2670, @MeshInstance3D@2671, @MeshInstance3D@2672 +14
+[stall] 396 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 85.9, scripts 0.4, physics 0.1, late 0.4, rest (drawing, graphics card, OS) 309.2 ms, last piece "house: ground floor", objects 12858, memory 673 MB
+STOP     89 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: ground floor 84; (rest) 5;  | pipelines none | render-cpu 1 gpu 2 | video 1668 MB, memory 673 MB | new Apothecary
+    worker job town mesh: surfaces                       5 ms
+    worker job carving: hand-cut line                   33 ms
+    worker job carving: hand-cut line                   52 ms
+    worker job carving: hand-cut line                   57 ms
+    worker job town mesh: surfaces                       6 ms
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 62;  | pipelines none | render-cpu 0 gpu 2 | video 1677 MB, memory 697 MB | new 
+    worker job town mesh: surfaces                      16 ms
+    worker job town mesh: surfaces                      23 ms
+    worker job carving: hand-cut line                   40 ms
+    worker job carving: hand-cut line                   26 ms
+    worker job carving: hand-cut line                   58 ms
+    worker job carving: hand-cut line                   35 ms
+    worker job town mesh: surfaces                       4 ms
+STOP     75 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 64; town mesh: surfaces 4;  | pipelines none | render-cpu 0 gpu 2 | video 1696 MB, memory 682 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@2826, @CollisionShape3D@2827 +28
+STOP     70 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 67;  | pipelines none | render-cpu 0 gpu 2 | video 1696 MB, memory 685 MB | new 
+    worker job town mesh: surfaces                     136 ms
+    worker job carving: hand-cut line                   36 ms
+    worker job carving: hand-cut line                   42 ms
+    worker job carving: hand-cut line                   94 ms
+STOP     76 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: ground floor 59; town: building 13;  | pipelines none | render-cpu 0 gpu 2 | video 1708 MB, memory 688 MB | new Carving, @MeshInstance3D@2864, @MeshInstance3D@2865, @MeshInstance3D@2866, @MeshInstance3D@2867, @MeshInstance3D@2868 +14
+STOP     72 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: character 61; house: details 8;  | pipelines none | render-cpu 0 gpu 2 | video 1708 MB, memory 692 MB | new 
+    worker job town mesh: surfaces                       6 ms
+STOP     78 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 64; town mesh: surfaces 6; house: commit character 4;  | pipelines none | render-cpu 0 gpu 2 | video 1712 MB, memory 689 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@2877, @CollisionShape3D@2878 +33
+STOP    201 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 183; house: furnishing 18;  | pipelines surface 3  | render-cpu 74 gpu 2 | video 1712 MB, memory 694 MB | new @Node3D@2910, @MeshInstance3D@2911, @GPUParticles3D@2912
+[stall] 246 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 243.5, scripts 0.3, physics 0.1, late 0.3, rest (drawing, graphics card, OS) 2.2 ms, objects 13510, memory 711 MB
+STOP    247 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 229; house: furnishing 15;  | pipelines none | render-cpu 0 gpu 2 | video 1712 MB, memory 711 MB | new 
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 55; house: windows inside 10;  | pipelines none | render-cpu 0 gpu 2 | video 1713 MB, memory 719 MB | new Door, Frame, HingeL, Leaf, LeafFar, HingeR +4
+    worker job town mesh: surfaces                      50 ms
+    worker job carving: hand-cut line                   43 ms
+    worker job carving: hand-cut line                   44 ms
+    worker job carving: hand-cut line                   63 ms
+    worker job carving: hand-cut line                   48 ms
+STOP     63 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: ground floor 45; town: building 14;  | pipelines none | render-cpu 0 gpu 2 | video 1733 MB, memory 696 MB | new Carving, @MeshInstance3D@2944, @MeshInstance3D@2945, @MeshInstance3D@2946, @MeshInstance3D@2947, @MeshInstance3D@2948 +17
+STOP     70 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: character 55; house: details 8; house: porch, ivy, sign 4;  | pipelines none | render-cpu 0 gpu 2 | video 1733 MB, memory 701 MB | new 
+    worker job town mesh: surfaces                       7 ms
+STOP     78 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 75;  | pipelines none | render-cpu 0 gpu 2 | video 1739 MB, memory 704 MB | new 
+[stall] 231 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 228.0, scripts 0.3, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 2.0 ms, objects 13771, memory 719 MB
+STOP    231 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 227;  | pipelines none | render-cpu 0 gpu 2 | video 1739 MB, memory 719 MB | new 
+STOP     92 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 89;  | pipelines none | render-cpu 0 gpu 2 | video 1739 MB, memory 746 MB | new 
+STOP    112 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 112;  | pipelines none | render-cpu 0 gpu 2 | video 1741 MB, memory 748 MB | new Door, Frame, HingeR, Leaf, LeafFar, Stop +43
+    worker job town mesh: surfaces                      31 ms
+    worker job town mesh: surfaces                      50 ms
+    worker job carving: hand-cut line                   32 ms
+    worker job carving: hand-cut line                   31 ms
+    worker job carving: hand-cut line                   58 ms
+[stall] 327 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 324.3, scripts 0.3, physics 0.0, late 0.2, rest (drawing, graphics card, OS) 2.0 ms, last piece "town: building", objects 14082, memory 703 MB
+STOP    329 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: building 312;  | pipelines none | render-cpu 1 gpu 2 | video 1778 MB, memory 703 MB | new Carving, @MeshInstance3D@3081, @MeshInstance3D@3082, @MeshInstance3D@3083, @MeshInstance3D@3084, @MeshInstance3D@3085 +57
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                     129 ms
+    worker job town mesh: surfaces                      51 ms
+    worker job carving: hand-cut line                   39 ms
+    worker job carving: hand-cut line                   48 ms
+    worker job carving: hand-cut line                   74 ms
+    worker job carving: hand-cut line                   26 ms
+    worker job town mesh: surfaces                     125 ms
+STOP     61 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 35; (rest) 19; house: commit character 5;  | pipelines surface 3  | render-cpu 2 gpu 2 | video 1798 MB, memory 712 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3185, @CollisionShape3D@3186 +30
+    worker job town mesh: surfaces                      10 ms
+    worker job carving: hand-cut line                   62 ms
+    worker job carving: hand-cut line                   82 ms
+    worker job carving: hand-cut line                   38 ms
+STOP    118 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: character 114;  | pipelines none | render-cpu 0 gpu 2 | video 1804 MB, memory 720 MB | new 
+    worker job town mesh: surfaces                       6 ms
+STOP     79 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 76;  | pipelines none | render-cpu 0 gpu 2 | video 1810 MB, memory 719 MB | new 
+STOP     89 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 74; house: furnishing 11;  | pipelines none | render-cpu 0 gpu 2 | video 1810 MB, memory 724 MB | new 
+STOP    128 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 124;  | pipelines none | render-cpu 0 gpu 2 | video 1810 MB, memory 737 MB | new 
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                      16 ms
+    worker job carving: hand-cut line                   44 ms
+    worker job carving: hand-cut line                   37 ms
+    worker job carving: hand-cut line                   50 ms
+    worker job carving: hand-cut line                   40 ms
+    worker job town mesh: surfaces                       6 ms
+STOP    188 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 174;  | pipelines none | render-cpu 0 gpu 2 | video 1828 MB, memory 726 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3292, @CollisionShape3D@3293 +24
+    worker job town mesh: surfaces                       9 ms
+    worker job carving: hand-cut line                   40 ms
+    worker job carving: hand-cut line                   29 ms
+    worker job carving: hand-cut line                   58 ms
+    worker job carving: hand-cut line                   44 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                       9 ms
+    worker job town mesh: surfaces                       4 ms
+STOP    127 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 112;  | pipelines none | render-cpu 0 gpu 2 | video 1849 MB, memory 734 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3482, @CollisionShape3D@3483 +30
+    worker job town mesh: surfaces                      12 ms
+    worker job carving: hand-cut line                   53 ms
+    worker job carving: hand-cut line                   68 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job town mesh: surfaces                      13 ms
+STOP     76 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: character 64; house: details 9;  | pipelines none | render-cpu 0 gpu 2 | video 1864 MB, memory 738 MB | new 
+    worker job town mesh: surfaces                       6 ms
+STOP    119 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 102; house: furnishing 12;  | pipelines none | render-cpu 0 gpu 2 | video 1870 MB, memory 743 MB | new 
+STOP    113 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 111;  | pipelines none | render-cpu 0 gpu 2 | video 1870 MB, memory 769 MB | new 
+    worker job town mesh: surfaces                      32 ms
+    worker job town mesh: surfaces                      29 ms
+    worker job carving: hand-cut line                   44 ms
+    worker job carving: hand-cut line                   30 ms
+    worker job town mesh: surfaces                       6 ms
+STOP    258 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 232; house: commit character 20;  | pipelines surface 6  | render-cpu 154 gpu 2 | video 1899 MB, memory 738 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3701, @CollisionShape3D@3702 +37
+[stall] 277 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 44.9, scripts 0.5, physics 0.1, late 0.5, rest (drawing, graphics card, OS) 230.7 ms, last piece "house: furnishing", objects 15726, memory 752 MB
+    worker job town mesh: surfaces                      56 ms
+    worker job carving: hand-cut line                   61 ms
+    worker job carving: hand-cut line                   27 ms
+STOP     60 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: shell 43; town: building 8; carving: hand-cut line 6;  | pipelines none | render-cpu 0 gpu 2 | video 1904 MB, memory 741 MB | new Carving, @MeshInstance3D@3745, @MeshInstance3D@3746, @MeshInstance3D@3747, @MeshInstance3D@3748, From13 +13
+    worker job town mesh: surfaces                       4 ms
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 48; house: furnishing 6; town mesh: surfaces 5; (rest) 4;  | pipelines none | render-cpu 0 gpu 2 | video 1905 MB, memory 743 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@3756, @CollisionShape3D@3757 +38
+STOP    101 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 95;  | pipelines none | render-cpu 0 gpu 2 | video 1905 MB, memory 751 MB | new 
+    worker job town mesh: surfaces                       9 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job carving: hand-cut line                   69 ms
+    worker job carving: hand-cut line                   78 ms
+    worker job carving: hand-cut line                   24 ms
+    worker job town mesh: surfaces                       5 ms
+STOP     93 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 90;  | pipelines none | render-cpu 0 gpu 2 | video 1920 MB, memory 751 MB | new 
+    worker job town mesh: surfaces                      15 ms
+    worker job carving: hand-cut line                   41 ms
+    worker job carving: hand-cut line                   22 ms
+STOP     72 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: aisles 55; carving: hand-cut line 8; town: building 6;  | pipelines none | render-cpu 0 gpu 2 | video 1927 MB, memory 750 MB | new Carving, @MeshInstance3D@3989, @MeshInstance3D@3990, @MeshInstance3D@3991, @MeshInstance3D@3992, From14 +2
+STOP     71 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: tower 69;  | pipelines none | render-cpu 0 gpu 2 | video 1927 MB, memory 758 MB | new 
+STOP     79 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: tower 76;  | pipelines none | render-cpu 0 gpu 2 | video 1927 MB, memory 760 MB | new 
+    worker job town mesh: surfaces                      69 ms
+STOP    161 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: walls within 138; house: commit character 15;  | pipelines surface 4  | render-cpu 0 gpu 2 | video 1936 MB, memory 756 MB | new Mesh, Shadow, MeshBody, @CollisionShape3D@3993, @CollisionShape3D@3994, @CollisionShape3D@3995 +47
+STOP     64 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: choir 49; cathedral: half dome 5; cathedral: pews 5;  | pipelines none | render-cpu 0 gpu 2 | video 1936 MB, memory 769 MB | new 
+STOP     96 ms  load town (curtain)  (0.0, 3.0, 24.0) | cathedral: furnishing 93;  | pipelines none | render-cpu 0 gpu 2 | video 1936 MB, memory 775 MB | new 
+STOP     62 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 50; house: inside (cathedral) 12;  | pipelines none | render-cpu 0 gpu 2 | video 1937 MB, memory 788 MB | new Door, Frame, HingeL, Leaf, LeafFar, HingeR +4
+    worker job town mesh: surfaces                     195 ms
+    worker job town mesh: surfaces                       2 ms
+[stall] 212 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 209.8, scripts 0.3, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.6 ms, last piece "house: furnishing", objects 16690, memory 765 MB
+STOP    214 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: furnishing 203;  | pipelines none | render-cpu 0 gpu 2 | video 1953 MB, memory 765 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@4085, @CollisionShape3D@4086 +19
+    worker job town mesh: surfaces                      12 ms
+    worker job carving: hand-cut line                   37 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job town mesh: surfaces                     125 ms
+    worker job town mesh: surfaces                      45 ms
+    worker job carving: hand-cut line                   47 ms
+    worker job carving: hand-cut line                   54 ms
+    worker job carving: hand-cut line                   67 ms
+    worker job carving: hand-cut line                   55 ms
+STOP     73 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: building 60; carving: hand-cut line 9;  | pipelines none | render-cpu 0 gpu 2 | video 1977 MB, memory 763 MB | new Carving, @MeshInstance3D@4177, @MeshInstance3D@4178, @MeshInstance3D@4179, @MeshInstance3D@4180, @MeshInstance3D@4181 +24
+    worker job town mesh: surfaces                       4 ms
+STOP     90 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 74; house: windows inside 14;  | pipelines none | render-cpu 0 gpu 2 | video 1981 MB, memory 782 MB | new 
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                      17 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job town mesh: surfaces                      13 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job town mesh: surfaces                       1 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      18 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                       5 ms
+STOP     71 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: commit character 63; town mesh: surfaces 6;  | pipelines none | render-cpu 0 gpu 2 | video 2047 MB, memory 773 MB | new Mesh, Shadow, MeshGoods, MeshBody, @CollisionShape3D@4512, @CollisionShape3D@4513 +52
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                       9 ms
+STOP    129 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: commit 120;  | pipelines none | render-cpu 0 gpu 2 | video 2060 MB, memory 774 MB | new MeshUpper, MeshUpperGoods, MeshUpperBody, @CollisionShape3D@4563, @CollisionShape3D@4564, @CollisionShape3D@4565 +17
+    worker job town mesh: surfaces                       3 ms
+STOP    100 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 97;  | pipelines none | render-cpu 0 gpu 2 | video 2064 MB, memory 795 MB | new 
+    worker job town mesh: surfaces                      16 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job town mesh: surfaces                       6 ms
+STOP     60 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 49; house: windows inside 8;  | pipelines none | render-cpu 0 gpu 2 | video 2094 MB, memory 792 MB | new 
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job town mesh: surfaces                       6 ms
+    worker job town mesh: surfaces                      15 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                      11 ms
+    worker job town mesh: surfaces                       6 ms
+STOP     96 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 79; house: windows inside 14;  | pipelines none | render-cpu 0 gpu 2 | video 2133 MB, memory 802 MB | new 
+    worker job town mesh: surfaces                      16 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      17 ms
+    worker job town mesh: surfaces                      19 ms
+    worker job town mesh: surfaces                       4 ms
+    worker job town mesh: surfaces                      10 ms
+    worker job town mesh: surfaces                       5 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job town mesh: surfaces                      12 ms
+    worker job town mesh: surfaces                       4 ms
+STOP     82 ms  load town (curtain)  (0.0, 3.0, 24.0) | house: upstairs 64; house: windows inside 15;  | pipelines none | render-cpu 0 gpu 2 | video 2187 MB, memory 806 MB | new 
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                      14 ms
+    worker job town mesh: surfaces                       3 ms
+    worker job town mesh: surfaces                      13 ms
+    worker job town mesh: surfaces                      10 ms
+STOP    349 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 273; heart tree: trunk 73;  | pipelines surface 8  | render-cpu 176 gpu 2 | video 2223 MB, memory 797 MB | new HeartTree, Trunk, Limbs, TrunkBody, @CollisionShape3D@5233, @CollisionShape3D@5234 +6
+[stall] 291 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 17.5, scripts 0.7, physics 0.2, late 0.6, rest (drawing, graphics card, OS) 271.8 ms, last piece "heart tree: lantern", objects 20037, memory 797 MB
+STOP    177 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 161; heart tree: flowers 10;  | pipelines surface 7  | render-cpu 73 gpu 2 | video 2223 MB, memory 801 MB | new Flowers0, Flowers1, Flowers2
+[stall] 263 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 101.3, scripts 0.5, physics 0.1, late 0.4, rest (drawing, graphics card, OS) 160.2 ms, last piece "town: district piece", objects 20060, memory 809 MB
+STOP    189 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: district piece 100; (rest) 89;  | pipelines surface 10  | render-cpu 29 gpu 2 | video 2223 MB, memory 802 MB | new Heart, @OmniLight3D@5241, Motes, Petals, @GPUParticles3D@5242, @OmniLight3D@5243
+STOP    167 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: district piece 161;  | pipelines none | render-cpu 0 gpu 2 | video 2225 MB, memory 807 MB | new Sign, Board, Carving, @MeshInstance3D@5244, @MeshInstance3D@5245, From6 +1
+    worker job town: players' stage                    272 ms
+    worker job town: stall                             286 ms
+STOP     93 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 87;  | pipelines none | render-cpu 0 gpu 2 | video 2238 MB, memory 810 MB | new Carving, @MeshInstance3D@5286, @MeshInstance3D@5287, From6, From10, @OmniLight3D@5288
+    worker job town: stall                             197 ms
+STOP    108 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 86; (rest) 21;  | pipelines none | render-cpu 0 gpu 2 | video 2238 MB, memory 818 MB | new @Node3D@5289, @MeshInstance3D@5290, @MeshInstance3D@5291, From6, From11, @OmniLight3D@5292
+    worker job town: stall                             219 ms
+STOP     82 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 64; town: stall 15;  | pipelines none | render-cpu 0 gpu 2 | video 2239 MB, memory 825 MB | new @Node3D@5293, @MeshInstance3D@5294, @MeshInstance3D@5295, From9, From15, @OmniLight3D@5296
+    worker job town: stall                             261 ms
+STOP     92 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 80; town: stall 8;  | pipelines none | render-cpu 0 gpu 2 | video 2239 MB, memory 835 MB | new @Node3D@5297, @MeshInstance3D@5298, @MeshInstance3D@5299, From7, From13, @OmniLight3D@5300
+    worker job town: stall                             170 ms
+    worker job town: stall                             261 ms
+STOP     89 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 78; town: stall 8;  | pipelines none | render-cpu 0 gpu 2 | video 2240 MB, memory 849 MB | new @Node3D@5305, @MeshInstance3D@5306, @MeshInstance3D@5307, From8, From13, @OmniLight3D@5308
+    worker job town: stall                             229 ms
+STOP     84 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 67; town: stall 15;  | pipelines none | render-cpu 0 gpu 2 | video 2241 MB, memory 857 MB | new @Node3D@5309, @MeshInstance3D@5310, @MeshInstance3D@5311, From9, From16, @OmniLight3D@5312
+    worker job town: stall                             182 ms
+STOP    100 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 80; town: stall 16;  | pipelines none | render-cpu 0 gpu 2 | video 2241 MB, memory 864 MB | new @Node3D@5313, @MeshInstance3D@5314, @MeshInstance3D@5315, From7, From11, @OmniLight3D@5316
+    worker job town: stall                             193 ms
+STOP     92 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 79; town: stall 10;  | pipelines none | render-cpu 0 gpu 2 | video 2242 MB, memory 872 MB | new @Node3D@5317, @MeshInstance3D@5318, @MeshInstance3D@5319, From7, From12, @OmniLight3D@5320
+    worker job town: stall                             308 ms
+STOP     86 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 77; town: stall 6;  | pipelines none | render-cpu 0 gpu 2 | video 2242 MB, memory 881 MB | new @Node3D@5321, @MeshInstance3D@5322, @MeshInstance3D@5323, From7, From12, @OmniLight3D@5324
+    worker job town: stall                             262 ms
+STOP     76 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 63; town: stall 10;  | pipelines none | render-cpu 0 gpu 2 | video 2243 MB, memory 892 MB | new @Node3D@5325, @MeshInstance3D@5326, @MeshInstance3D@5327, From8, From14, @OmniLight3D@5328
+    worker job town: stall                             163 ms
+STOP    127 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 106; (rest) 20;  | pipelines none | render-cpu 1 gpu 2 | video 2244 MB, memory 898 MB | new @Node3D@5329, @MeshInstance3D@5330, @MeshInstance3D@5331, From6, From10, @OmniLight3D@5332
+    worker job town: stall                             307 ms
+STOP     85 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 65; town: stall 17;  | pipelines none | render-cpu 0 gpu 2 | video 2244 MB, memory 908 MB | new @Node3D@5333, @MeshInstance3D@5334, @MeshInstance3D@5335, From9, From15, @OmniLight3D@5336
+    worker job town: stall                             206 ms
+STOP    114 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stall 101; town: stall 9;  | pipelines none | render-cpu 0 gpu 2 | video 2245 MB, memory 915 MB | new @Node3D@5337, @MeshInstance3D@5338, @MeshInstance3D@5339, From6, From10, @OmniLight3D@5340
+STOP     87 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: market stretch 75; pots 9;  | pipelines none | render-cpu 0 gpu 2 | video 2275 MB, memory 873 MB | new Market0Pots3, Market0PotsFar3, Market0, Market0Goods, Market0Body, @CollisionShape3D@5341 +44
+STOP     81 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: market stretch 66; pots 11;  | pipelines none | render-cpu 0 gpu 2 | video 2301 MB, memory 836 MB | new Market1Pots4, Market1PotsFar4, Market1, Market1Goods, Market1Body, @CollisionShape3D@5376 +61
+STOP     65 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: market stretch 51; pots 11;  | pipelines none | render-cpu 0 gpu 2 | video 2324 MB, memory 808 MB | new Market2Pots5, Market2PotsFar5, Market2, Market2Goods, Market2Body, @CollisionShape3D@5425 +67
+STOP     72 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: bunting 69;  | pipelines none | render-cpu 0 gpu 2 | video 2324 MB, memory 809 MB | new 
+STOP     94 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: stream commit 91;  | pipelines none | render-cpu 0 gpu 2 | video 2344 MB, memory 812 MB | new Stream_0_-3, Shadow, Stream_0_-2, Shadow, Stream_1_-2, Shadow +128
+[stall] 299 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 295.7, scripts 0.3, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 2.4 ms, last piece "town: district piece", objects 21413, memory 829 MB
+STOP    305 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: district piece 285;  | pipelines surface 7  | render-cpu 2 gpu 2 | video 2344 MB, memory 829 MB | new @MeshInstance3D@5624, @MeshInstance3D@5625, @MeshInstance3D@5626, @MeshInstance3D@5627, @MeshInstance3D@5628, @MeshInstance3D@5629 +16
+STOP     88 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: district piece 86;  | pipelines none | render-cpu 0 gpu 2 | video 2346 MB, memory 835 MB | new SignPost, Legs, LegsBody, @CollisionShape3D@5662, @CollisionShape3D@5663, Sign +11
+STOP     82 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: camp 80;  | pipelines none | render-cpu 0 gpu 2 | video 2347 MB, memory 837 MB | new @Node3D@5670, Legs, LegsBody, @CollisionShape3D@5671, @CollisionShape3D@5672, Sign +11
+STOP    154 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: districts 136;  | pipelines none | render-cpu 0 gpu 2 | video 2372 MB, memory 824 MB | new YardPots9, YardPotsFar9, YardPots10, YardPotsFar10, YardPots11, YardPotsFar11 +326
+[stall] 354 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 352.0, scripts 0.3, physics 0.0, late 0.3, rest (drawing, graphics card, OS) 1.4 ms, last piece "cliff wall: gate", objects 22267, memory 840 MB
+STOP    357 ms  load town (curtain)  (0.0, 3.0, 24.0) | cliff wall: gate 352;  | pipelines none | render-cpu 0 gpu 2 | video 2385 MB, memory 840 MB | new @Node3D@5988, Board, Carving, @MeshInstance3D@5989, @MeshInstance3D@5990, @MeshInstance3D@5991 +22
+STOP    107 ms  load town (curtain)  (0.0, 3.0, 24.0) | cliff wall: guard 90; cliff wall: hurdles 13;  | pipelines none | render-cpu 0 gpu 2 | video 2396 MB, memory 840 MB | new Guard_-2_0, Shadow, Guard_-6_0, Shadow, Guard_-5_0, Shadow +29
+STOP     99 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: cliff edge 81; (rest) 8;  | pipelines none | render-cpu 0 gpu 2 | video 2407 MB, memory 849 MB | new @MultiMeshInstance3D@6231, @MultiMeshInstance3D@6232, @MultiMeshInstance3D@6233, @MultiMeshInstance3D@6234, @MultiMeshInstance3D@6235, @MultiMeshInstance3D@6236 +376
+STOP    111 ms  load town (curtain)  (0.0, 3.0, 24.0) | ruins: piece 98;  | pipelines none | render-cpu 0 gpu 2 | video 2673 MB, memory 963 MB | new Stones_-5_0, Stones_-5_-1, Stones_-4_-1, Ruins
+STOP    114 ms  load town (curtain)  (0.0, 3.0, 24.0) | ruins: piece 110;  | pipelines none | render-cpu 0 gpu 2 | video 2673 MB, memory 973 MB | new 
+STOP    164 ms  load town (curtain)  (0.0, 3.0, 24.0) | town: lamps commit 155;  | pipelines none | render-cpu 0 gpu 2 | video 2770 MB, memory 1000 MB | new Lamps_-1_0, Shadow, Lamps_0_-1, Shadow, Lamps_0_-2, Shadow +163
+    worker job town: save cache                        174 ms
+    worker job town: save cache                        315 ms
+    worker job town: save cache                        120 ms
+[frames] ? at (0.0, 3.0, 24.0): 89 fps, 1% low 9 fps, worst 2218 ms, 148 frames over 50 ms, gpu 1.2 ms, 55 draws, 1039 MB (loading screen up)
+    worker job town: save cache                        260 ms
+    worker job town: save cache                        187 ms
+    worker job town: save cache                        267 ms
+    worker job town: save cache                        529 ms
+    worker job town: save cache                        233 ms
+    worker job town: save cache                        170 ms
+    worker job town: save cache                        230 ms
+    worker job town: save cache                        145 ms
+    worker job town: save cache                        141 ms
+    worker job town: save cache                        152 ms
+    worker job town: save cache                        172 ms
+    worker job town: save cache                        361 ms
+    worker job town: save cache                        153 ms
+    worker job town: save cache                        208 ms
+    worker job town: save cache                        150 ms
+    worker job town: save cache                        299 ms
+    worker job town: save cache                        140 ms
+    worker job town: save cache                        248 ms
+    worker job town: save cache                        217 ms
+    worker job town: save cache                        152 ms
+    worker job town: save cache                        182 ms
+    worker job town: save cache                        183 ms
+    worker job town: save cache                         96 ms
+    worker job town: save cache                        254 ms
+    worker job town: save cache                        243 ms
+    worker job town: save cache                        255 ms
+    worker job town: save cache                        203 ms
+    worker job town: save cache                        212 ms
+    worker job town: save cache                        162 ms
+    worker job town: save cache                        222 ms
+    worker job town: save cache                        222 ms
+    worker job town: save cache                        213 ms
+    worker job town: save cache                        132 ms
+    worker job town: save cache                        150 ms
+    worker job town: save cache                        137 ms
+    worker job town: save cache                        206 ms
+    worker job town: save cache                        194 ms
+    worker job town: save cache                         41 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         21 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                         21 ms
+    worker job town: save cache                         67 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                         47 ms
+    worker job town: save cache                         18 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         15 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         10 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         10 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          9 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         10 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         10 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                         12 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                         72 ms
+    worker job town: save cache                         42 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         72 ms
+    worker job town: save cache                         77 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         14 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                         80 ms
+    worker job town: save cache                         36 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                         64 ms
+    worker job town: save cache                         60 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         14 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                         75 ms
+    worker job town: save cache                         24 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         10 ms
+    worker job town: save cache                         59 ms
+    worker job town: save cache                         59 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         13 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                         30 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                         21 ms
+    worker job town: save cache                         37 ms
+    worker job town: save cache                         24 ms
+    worker job town: save cache                         47 ms
+    worker job town: save cache                         53 ms
+    worker job town: save cache                         45 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                         13 ms
+    worker job town: save cache                         43 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         15 ms
+    worker job town: save cache                         16 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         17 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                         24 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          6 ms
+    worker job town: save cache                          5 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                        111 ms
+    worker job town: save cache                         31 ms
+    worker job town: save cache                         54 ms
+    worker job town: save cache                         39 ms
+    worker job town: save cache                         20 ms
+    worker job town: save cache                         19 ms
+    worker job town: save cache                         18 ms
+    worker job town: save cache                         19 ms
+    worker job town: save cache                          7 ms
+    worker job town: save cache                         13 ms
+    worker job town: save cache                        330 ms
+    worker job town: save cache                         28 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         16 ms
+    worker job town: save cache                         45 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                         27 ms
+    worker job town: save cache                       2593 ms
+    worker job town: save cache                        828 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         31 ms
+    worker job town: save cache                         46 ms
+    worker job town: save cache                         30 ms
+    worker job town: save cache                         25 ms
+    worker job town: save cache                         18 ms
+    worker job town: save cache                         24 ms
+    worker job town: save cache                         22 ms
+    worker job town: save cache                         30 ms
+    worker job town: save cache                         16 ms
+    worker job town: save cache                         30 ms
+    worker job town: save cache                         47 ms
+    worker job town: save cache                         17 ms
+    worker job town: save cache                         36 ms
+    worker job town: save cache                         18 ms
+    worker job town: save cache                         26 ms
+    worker job town: save cache                         23 ms
+    worker job town: save cache                         29 ms
+    worker job town: save cache                         23 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          8 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          2 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         13 ms
+    worker job town: save cache                          1 ms
+    worker job town: save cache                         72 ms
+    worker job town: save cache                          4 ms
+    worker job town: save cache                         17 ms
+    worker job town: save cache                          3 ms
+    worker job town: save cache                         78 ms
+    worker job town: save cache                          2 ms
+STOP     82 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 53; cobbles: textures 17;  | pipelines none | render-cpu 2 gpu 2 | video 2792 MB, memory 1041 MB | new Plants, Far_-1_-1_heart_leaf_0, Far_-1_-1_heart_leaf_1, Far_-1_-1_heart_bloom_0, Far_-1_-1_heart_bloom_1, Far_0_-1_heart_bloom_1 +100
+    worker job cobbles: band                          6842 ms
+    worker job cobbles: stones                         109 ms
+STOP     77 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 61; cobbles: stones 7;  | pipelines surface 7  | render-cpu 2 gpu 2 | video 2795 MB, memory 1078 MB | new @MeshInstance3D@8935, @MeshInstance3D@8936, @MeshInstance3D@8937, @MeshInstance3D@8938, @MeshInstance3D@8939, @MeshInstance3D@8940 +28
+    worker job cobbles: stones                           2 ms
+    worker job town: street graph                       85 ms
+STOP    199 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: rooms 123; (rest) 76;  | pipelines surface 8  | render-cpu 1 gpu 2 | video 2818 MB, memory 1065 MB | new CarvedSign, CarvedSignBack, @OmniLight3D@11157, Mesh, MeshBody, @CollisionShape3D@11158 +119
+STOP    527 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 489; apothecary: rooms 38;  | pipelines surface 18  | render-cpu 377 gpu 2 | video 2819 MB, memory 1068 MB | new Ground, main_0_solid, main_1_solid, main_2_solid, main_3_solid, main_10_solid +81
+[stall] 557 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 68.2, scripts 0.7, physics 0.5, late 0.5, rest (drawing, graphics card, OS) 487.1 ms, last piece "apothecary: yard", objects 32666, memory 1080 MB
+STOP    394 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 328; apothecary: yard 54;  | pipelines surface 19  | render-cpu 244 gpu 2 | video 2820 MB, memory 1071 MB | new Upper, main_0_solid, main_1_solid, main_2_solid, main_3_solid, main_10_solid +151
+[stall] 355 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 27.1, scripts 0.8, physics 1.3, late 0.5, rest (drawing, graphics card, OS) 325.6 ms, last piece "apothecary: soil", objects 32670, memory 1081 MB
+STOP    198 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 174; apothecary: soil 24;  | pipelines surface 7  | render-cpu 79 gpu 2 | video 2820 MB, memory 1072 MB | new YardGrass, Soil
+[stall] 293 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 119.5, scripts 0.5, physics 0.3, late 0.3, rest (drawing, graphics card, OS) 172.2 ms, last piece "apothecary: flowers", objects 32675, memory 1073 MB
+STOP    124 ms  load town (curtain)  (0.0, 3.0, 24.0) | apothecary: flowers 117; (rest) 7;  | pipelines none | render-cpu 1 gpu 2 | video 2820 MB, memory 1073 MB | new Flowers, Mounds
+STOP    209 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 132; fountain: stone 76;  | pipelines surface 7  | render-cpu 37 gpu 2 | video 2991 MB, memory 1074 MB | new @Node3D@11303, Carving, Basin
+STOP    335 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 308; fountain: water 26;  | pipelines surface 10  | render-cpu 197 gpu 2 | video 2991 MB, memory 1076 MB | new @MeshInstance3D@11304, @MeshInstance3D@11305, @MeshInstance3D@11306, @MeshInstance3D@11307
+[stall] 328 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 19.5, scripts 1.2, physics 0.5, late 1.1, rest (drawing, graphics card, OS) 306.1 ms, last piece "fountain: falls", objects 32705, memory 1083 MB
+STOP    165 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 147; fountain: falls 18;  | pipelines surface 3  | render-cpu 63 gpu 2 | video 2991 MB, memory 1077 MB | new Falls
+[stall] 233 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 87.6, scripts 0.7, physics 0.3, late 0.5, rest (drawing, graphics card, OS) 144.3 ms, last piece "court: stone", objects 32822, memory 1089 MB
+STOP    369 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 282; court: stone 87;  | pipelines surface 10  | render-cpu 167 gpu 2 | video 2996 MB, memory 1079 MB | new Drops, Mist, Stone, @CollisionShape3D@11308, @CollisionShape3D@11309, @CollisionShape3D@11310 +52
+[stall] 302 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 19.8, scripts 0.9, physics 0.5, late 0.6, rest (drawing, graphics card, OS) 280.5 ms, last piece "court: soil", objects 32881, memory 1086 MB
+STOP    152 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 134; court: soil 18;  | pipelines surface 4  | render-cpu 67 gpu 2 | video 2996 MB, memory 1080 MB | new @OmniLight3D@11338, @OmniLight3D@11339, Lamp, LampGlass, Stone, @CollisionShape3D@11340 +24
+[stall] 263 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 129.7, scripts 0.7, physics 0.3, late 0.3, rest (drawing, graphics card, OS) 131.8 ms, last piece "court: flowers", objects 32894, memory 1080 MB
+STOP    141 ms  load town (curtain)  (0.0, 3.0, 24.0) | court: flowers 127; (rest) 12;  | pipelines none | render-cpu 1 gpu 2 | video 2996 MB, memory 1080 MB | new Plants, Far_-1_-1_blossom_0, Far_-1_-1_blossom_1, Far_-1_-1_flower_shrub_1, Near_blossom_0_1, Near_blossom_1_1 +1
+STOP    408 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 390;  | pipelines surface 17  | render-cpu 269 gpu 2 | video 2996 MB, memory 1083 MB | new GardenLife, Butterflies, Fireflies, Koi, Koi
+[stall] 456 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 65.6, scripts 0.8, physics 0.7, late 0.5, rest (drawing, graphics card, OS) 388.3 ms, last piece "garden: petals", objects 32915, memory 1128 MB
+STOP    240 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 176; garden: petals 64;  | pipelines surface 7  | render-cpu 90 gpu 2 | video 2996 MB, memory 1119 MB | new Petals
+[stall] 245 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 69.0, scripts 0.7, physics 0.6, late 0.5, rest (drawing, graphics card, OS) 173.7 ms, last piece "garden: flowers", objects 33013, memory 1132 MB
+STOP    374 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 306; garden: flowers 68;  | pipelines surface 14  | render-cpu 175 gpu 2 | video 3000 MB, memory 1122 MB | new @AudioStreamPlayer3D@11364, @AudioStreamPlayer3D@11365, @AudioStreamPlayer3D@11366, @GPUParticles3D@11367, @GPUParticles3D@11368, @GPUParticles3D@11369 +21
+[stall] 348 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 42.8, scripts 0.6, physics 0.8, late 0.3, rest (drawing, graphics card, OS) 303.6 ms, objects 33117, memory 1122 MB
+[stall] 510 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 447.9, scripts 2.2, physics 0.0, late 55.9, rest (drawing, graphics card, OS) 3.4 ms, last piece "main: townsperson", objects 34559, memory 1137 MB
+STOP    621 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 359; (rest) 182; (between) 73;  | pipelines surface 21  | render-cpu 0 gpu 2 | video 3010 MB, memory 1125 MB | new @MultiMeshInstance3D@11948, @MultiMeshInstance3D@11949, @MultiMeshInstance3D@11950, @MultiMeshInstance3D@11951, @MultiMeshInstance3D@11952, @MultiMeshInstance3D@11953 +322
+[stall] 203 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 84.3, scripts 1.4, physics 3.8, late 2.1, rest (drawing, graphics card, OS) 111.5 ms, objects 34288, memory 1058 MB
+STOP     93 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 76; (rest) 14;  | pipelines none | render-cpu 2 gpu 2 | video 3010 MB, memory 1058 MB | new @CharacterBody3D@12210, CollisionShape3D, Body, Visor, NameLabel, NpcBrain +80
+[stall] 274 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 259.5, scripts 2.2, physics 1.3, late 3.0, rest (drawing, graphics card, OS) 8.2 ms, objects 34398, memory 1075 MB
+STOP    382 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 256; (rest) 125;  | pipelines surface 11  | render-cpu 0 gpu 2 | video 3011 MB, memory 1061 MB | new @CharacterBody3D@12252, CollisionShape3D, Body, Visor, NameLabel, NpcBrain +75
+STOP     62 ms  load town (curtain)  (0.0, 3.0, 24.0) | main: townsperson 32; person: body 18; (rest) 10;  | pipelines none | render-cpu 1 gpu 2 | video 3013 MB, memory 1061 MB | new Equipment, @CharacterBody3D@12288, CollisionShape3D, Body, Visor, NameLabel +112
+STOP    106 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 85; person: body 11; vista: crystals 8;  | pipelines surface 4  | render-cpu 22 gpu 2 | video 3014 MB, memory 1055 MB | new @Node3D@12355, Hairline, @MeshInstance3D@12356, @CharacterBody3D@12357, CollisionShape3D, Body +107
+[stall] 287 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 272.7, scripts 2.9, physics 1.4, late 4.5, rest (drawing, graphics card, OS) 5.4 ms, last piece "main: townsperson", objects 34439, memory 1058 MB
+STOP    405 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 266; (rest) 135;  | pipelines surface 6  | render-cpu 0 gpu 2 | video 3019 MB, memory 1044 MB | new @Node3D@12521, @MeshInstance3D@12522, @Node3D@12523, @MeshInstance3D@12524, Equipment, @CharacterBody3D@12525 +116
+STOP    108 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 94; person: body 7;  | pipelines surface 7  | render-cpu 0 gpu 2 | video 3029 MB, memory 1051 MB | new @Node3D@12925, @MeshInstance3D@12926, @Node3D@12927, @MeshInstance3D@12928, @CharacterBody3D@12929, CollisionShape3D +115
+[stall] 312 ms in ? at (0.0, 3.0, 24.0) (loading screen up) | builders 260.9, scripts 43.0, physics 0.8, late 4.5, rest (drawing, graphics card, OS) 2.7 ms, objects 35787, memory 1061 MB
+STOP    425 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 258; (rest) 166;  | pipelines surface 11  | render-cpu 0 gpu 2 | video 3036 MB, memory 1052 MB | new @Node3D@13248, @MeshInstance3D@13249, Equipment, @CharacterBody3D@13250, CollisionShape3D, Body +83
+STOP     83 ms  load town (curtain)  (0.0, 3.0, 24.0) | person: body 47; (rest) 32;  | pipelines surface 7  | render-cpu 2 gpu 2 | video 3037 MB, memory 1054 MB | new @Node3D@13291, @MeshInstance3D@13292, Equipment, @CharacterBody3D@13293, CollisionShape3D, Body +81
+STOP    194 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 165; main: art style 29;  | pipelines surface 6  | render-cpu 86 gpu 2 | video 3051 MB, memory 1057 MB | new @Node3D@13423, @MeshInstance3D@13424, @Node3D@13425, @MeshInstance3D@13426, @Node3D@13427, @MeshInstance3D@13428 +3
+STOP    174 ms  load town (curtain)  (0.0, 3.0, 24.0) | (rest) 149; water: pool 25;  | pipelines surface 3  | render-cpu 41 gpu 2 | video 3051 MB, memory 1059 MB | new @Node3D@13431, @MeshInstance3D@13432, @Node3D@13433, @MeshInstance3D@13434, @Node3D@13435, @MeshInstance3D@13436 +25
+  LOAD PHASE built                             83445 ms
+STOP    152 ms  load town (curtain)  (-1.0, 3.0, 32.0) | secrets: place 42; secret: shelf 27; plug-in: people 16; person: body 11;  | pipelines canvas 2  | render-cpu 1 gpu 2 | video 3067 MB, memory 1066 MB | new GameMenu, MenuRoot, @ColorRect@13463, @Control@13464, @VBoxContainer@13465, @Control@13488 +336
+STOP    272 ms  load town (curtain)  (-1.0, 3.0, 33.0) | (rest) 227; weapon model dagger 24; menu page, first fill: inventory 22;  | pipelines surface 4  | render-cpu 84 gpu 3 | video 3070 MB, memory 1072 MB | new @Control@13798, @Control@13797, @Control@13800, @Control@13799, @Control@13802, @Control@13801 +124
+    waited 498 ms for shaders to compile
+[stall] 495 ms in Main at (-1.0, 3.0, 33.0) (loading screen up) | builders 258.6, scripts 14.3, physics 12.4, late 1.8, rest (drawing, graphics card, OS) 208.2 ms, last piece "carving: line", objects 38387, memory 1081 MB
+STOP    355 ms  load town (curtain)  (-1.0, 3.0, 34.0) | (rest) 285; carving: line 70;  | pipelines surface 7 special 84  | render-cpu 5 gpu 3 | video 3387 MB, memory 1085 MB | new StoryOutpost, EssentialsHud, @Control@13918, @Control@13919, Minimap, @ColorRect@13920 +293
+    waited 372 ms for shaders to compile
+STOP    224 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 198;  | pipelines DRAW 80 special 102  | render-cpu 60 gpu 88 | video 3563 MB, memory 1096 MB | new QuestsTab, @HBoxContainer@14186, @VBoxContainer@14187, @HBoxContainer@14193, @VBoxContainer@14190, @Label@14188 +213
+    worker job carving: hand-cut line                  148 ms
+[stall] 291 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 138.5, scripts 14.6, physics 8.9, late 1.6, rest (drawing, graphics card, OS) 127.7 ms, last piece "carving: line", objects 38857, memory 1098 MB
+STOP    317 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 316;  | pipelines special 62  | render-cpu 61 gpu 88 | video 4078 MB, memory 1105 MB | new @Control@14299, @Label@14300
+    worker job carving: hand-cut line                  182 ms
+    worker job carving: hand-cut line                   53 ms
+    worker job minimap: chart                          167 ms
+    worker job carving: hand-cut line                   54 ms
+    worker job carving: hand-cut line                   57 ms
+    worker job carving: hand-cut line                   77 ms
+    worker job carving: hand-cut line                   83 ms
+    worker job carving: hand-cut line                   65 ms
+    worker job carving: hand-cut line                   57 ms
+STOP    101 ms  load town (curtain)  (-1.0, 2.0, 34.0) | menu page: settings 32; (rest) 30; person: ardan 14; homestead plot 9;  | pipelines special 1  | render-cpu 3 gpu 9 | video 3924 MB, memory 1118 MB | new SettingsTab, @HBoxContainer@14785, @VBoxContainer@14786, @ScrollContainer@14789, @TextureRect@14787, @TextureRect@14788 +342
+STOP     94 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 64; person: kes 15; person: body 11;  | pipelines none | render-cpu 5 gpu 9 | video 3925 MB, memory 1119 MB | new @Node3D@15031, @MeshInstance3D@15032, Regular_kes, CollisionShape3D, Body, Visor +124
+STOP     62 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 31; person: wren 16; person: body 11; weapon model crossbow 3;  | pipelines none | render-cpu 4 gpu 9 | video 3931 MB, memory 1124 MB | new @Node3D@15268, @MeshInstance3D@15269, @Node3D@15270, @MeshInstance3D@15271, Regular_wren, CollisionShape3D +137
+STOP     60 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 27; person: seraphine 18; person: body 11; weapon model falchion 3;  | pipelines special 1  | render-cpu 5 gpu 9 | video 3934 MB, memory 1126 MB | new @Node3D@15372, @MeshInstance3D@15373, @Node3D@15374, @MeshInstance3D@15375, @Node3D@15376, @MeshInstance3D@15377 +126
+STOP     60 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 28; person: madge 17; person: body 11;  | pipelines special 1  | render-cpu 5 gpu 9 | video 3937 MB, memory 1128 MB | new @Node3D@15490, @MeshInstance3D@15491, @Node3D@15492, @MeshInstance3D@15493, @Node3D@15494, @MeshInstance3D@15495 +146
+STOP     97 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 97;  | pipelines special 2  | render-cpu 5 gpu 9 | video 3939 MB, memory 1130 MB | new @Node3D@15601, @MeshInstance3D@15602, @Node3D@15603, @MeshInstance3D@15604, Spyglass, Stand +16
+    worker job secret: stone surfaces                    3 ms
+STOP    128 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 42; stables 35; secret: stone surfaces 21; secrets: smugglers_shelf 18;  | pipelines surface 4 special 1  | render-cpu 6 gpu 9 | video 3946 MB, memory 1137 MB | new @Node3D@15674, @MeshInstance3D@15675, @CanvasLayer@15676, @VBoxContainer@15679, @Label@15677, @Label@15678 +232
+    worker job secret: stone surfaces                    1 ms
+  LOAD PHASE settled                            3148 ms
+STOP     74 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 74;  | pipelines none | render-cpu 4 gpu 17 | video 3951 MB, memory 1138 MB | new 
+    worker job secret: stones                          261 ms
+STOP    405 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 382;  | pipelines surface 7  | render-cpu 252 gpu 8 | video 3953 MB, memory 1194 MB | new Stones, @OmniLight3D@15868, Sigil, @Node3D@15869, @Node3D@15870, @CPUParticles3D@15871
+    worker job secret: stone surfaces                    2 ms
+[stall] 439 ms in Main at (-1.0, 2.0, 34.0) (loading screen up) | builders 9.5, scripts 51.2, physics 19.3, late 5.1, rest (drawing, graphics card, OS) 354.2 ms, last piece "person: rebuilt", objects 43438, memory 1198 MB
+STOP     92 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 36; person: body 9; person: body 9; person: body 8;  | pipelines none | render-cpu 134 gpu 8 | video 3959 MB, memory 1198 MB | new MoonwellSecret, Stones, Stone, Merchant_bakery, CollisionShape3D, Body +478
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP    444 ms  load town (curtain)  (-1.0, 2.0, 34.0) | (rest) 404; stables 39;  | pipelines surface 15  | render-cpu 252 gpu 8 | video 3966 MB, memory 1205 MB | new StablePony, root, @PhysicalBoneSimulator3D@16187, @Skeleton3D@16186, body, neck +32
+  LOAD PHASE curtain down                       1302 ms
+[stall] 703 ms in Main at (-1.0, 2.0, 34.0) | builders 137.7, scripts 7.0, physics 25.8, late 162.7, rest (drawing, graphics card, OS) 370.1 ms, objects 43709, memory 1220 MB
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+STOP    468 ms  load town  (-1.0, 2.0, 34.0) | (rest) 468;  | pipelines surface 18  | render-cpu 106 gpu 8 | video 3968 MB, memory 1211 MB | new StableGriffin, root, @PhysicalBoneSimulator3D@16191, @Skeleton3D@16190, body, neck +66
+NEW  load town      183 kinds
+SUM  load town         95 s, 6548 frames, median 1.6 ms, 99% 129.4, worst 2406; over 100 ms: 92, over 500 ms: 9; gpu 1.5 ms; pipelines canvas 12 mesh 0 surface 773 DRAW 80 special 267 ; video 3968 MB
+STOP     76 ms  cliff  (0.0, 2.0, 40.0) | (rest) 76;  | pipelines none | render-cpu 3 gpu 6 | video 3927 MB, memory 1227 MB | new 
+ERROR: Can't set if point is disabled. Point (115, 14) out of bounds [P: (116, 4), S: (22, 19)].
+   at: set_point_solid (core/math/a_star_grid_2d.cpp:221)
+   GDScript backtrace (most recent call first):
+       [0] _fill (res://scripts/world/ways.gd:231)
+       [1] steer (res://scripts/world/ways.gd:157)
+       [2] _on_my_way (res://scripts/characters/adventurer.gd:349)
+       [3] _unstick (res://scripts/characters/adventurer.gd:274)
+       [4] _physics_process (res://scripts/characters/adventurer.gd:225)
+ERROR: Can't get id path. Point (115, 14) out of bounds [P: (116, 4), S: (22, 19)].
+   at: get_id_path (core/math/a_star_grid_2d.cpp:687)
+   GDScript backtrace (most recent call first):
+       [0] _feel (res://scripts/world/ways.gd:239)
+       [1] steer (res://scripts/world/ways.gd:159)
+       [2] _on_my_way (res://scripts/characters/adventurer.gd:349)
+       [3] _unstick (res://scripts/characters/adventurer.gd:274)
+       [4] _physics_process (res://scripts/characters/adventurer.gd:225)
+NEW  cliff          1 kinds
+       106f vista_terrain.gdshader   (Front/Land0)
+SUM  cliff              4 s, 312 frames, median 12.2 ms, 99% 20.8, worst 76; over 100 ms: 0, over 500 ms: 0; gpu 6.9 ms; pipelines canvas 0 mesh 0 surface 7 DRAW 0 special 38 ; video 3944 MB
+ERROR: Can't set if point is disabled. Point (4, -66) out of bounds [P: (-11, -91), S: (20, 21)].
+   at: set_point_solid (core/math/a_star_grid_2d.cpp:221)
+   GDScript backtrace (most recent call first):
+       [0] _fill (res://scripts/world/ways.gd:231)
+       [1] steer (res://scripts/world/ways.gd:157)
+       [2] _on_my_way (res://scripts/characters/adventurer.gd:349)
+       [3] _unstick (res://scripts/characters/adventurer.gd:274)
+       [4] _physics_process (res://scripts/characters/adventurer.gd:225)
+ERROR: Can't get id path. Point (4, -65) out of bounds [P: (-11, -91), S: (20, 21)].
+   at: get_id_path (core/math/a_star_grid_2d.cpp:687)
+   GDScript backtrace (most recent call first):
+       [0] _feel (res://scripts/world/ways.gd:239)
+       [1] steer (res://scripts/world/ways.gd:159)
+       [2] _on_my_way (res://scripts/characters/adventurer.gd:349)
+       [3] _unstick (res://scripts/characters/adventurer.gd:274)
+       [4] _physics_process (res://scripts/characters/adventurer.gd:225)
+STOP     63 ms  town  (1.0, 3.0, 36.0) | (rest) 44; person: body 10; (between) 9;  | pipelines none | render-cpu 14 gpu 12 | video 3949 MB, memory 1195 MB | new Merchant_stall_relics, CollisionShape3D, Body, Visor, NameLabel, PoseDriver +74
+STOP     84 ms  town  (0.0, 2.0, 35.0) | (rest) 84;  | pipelines none | render-cpu 14 gpu 12 | video 3950 MB, memory 1195 MB | new 
+STOP     63 ms  town  (-1.0, 2.0, 33.0) | (rest) 63;  | pipelines none | render-cpu 8 gpu 12 | video 3950 MB, memory 1195 MB | new 
+STOP     83 ms  town  (-51.0, 10.0, -29.0) | (rest) 83;  | pipelines none | render-cpu 8 gpu 12 | video 3950 MB, memory 1198 MB | new 
+STOP     92 ms  town  (-64.0, 5.0, -44.0) | (rest) 92;  | pipelines none | render-cpu 9 gpu 11 | video 3948 MB, memory 1196 MB | new 
+STOP     75 ms  town  (-78.0, 4.0, -63.0) | (rest) 75;  | pipelines none | render-cpu 9 gpu 11 | video 3947 MB, memory 1196 MB | new 
+[frames] Main at (-130.0, 16.0, -135.0): 45 fps, 1% low 7 fps, worst 703 ms, 70 frames over 50 ms, gpu 6.1 ms, 1598 draws, 1197 MB
+STOP     87 ms  town  (-25.0, 16.0, -167.0) | (rest) 87;  | pipelines none | render-cpu 64 gpu 9 | video 3958 MB, memory 1202 MB | new 
+SUM  town              48 s, 2595 frames, median 16.7 ms, 99% 36.4, worst 92; over 100 ms: 0, over 500 ms: 0; gpu 9.3 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 158 ; video 3957 MB
+SUM  save               1 s, 89 frames, median 16.6 ms, 99% 27.3, worst 27; over 100 ms: 0, over 500 ms: 0; gpu 9.2 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3957 MB
+SUM  menus             20 s, 1587 frames, median 12.5 ms, 99% 17.5, worst 23; over 100 ms: 0, over 500 ms: 0; gpu 10.6 ms; pipelines canvas 0 mesh 0 surface 0 DRAW 0 special 0 ; video 3957 MB
+HUNT DONE
