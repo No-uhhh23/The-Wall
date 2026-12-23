@@ -37,6 +37,9 @@ var _heavy_sent := false
 var _switch_ready_at := 0
 var _stick_flicked := false
 var _shake := 0.0
+var _punch := Vector3.ZERO      # camera offset right, up, and how much closer
+var _punch_v := Vector3.ZERO
+var _aside := 0.0               # over the shoulder while aiming
 var _rival_spawner: Node
 var _dead_t := -1.0
 # Aiming camera: _aim_k eases 0..1 as you aim (zoom), _fp_k 0..1 into the eyes.
@@ -212,6 +215,8 @@ func _process(delta: float) -> void:
 	# Camera punch: a little shake that dies off quickly.
 	if _camera:
 		_shake = move_toward(_shake, 0.0, delta * 2.8)
+		_punch_v += (-_punch * 420.0 - _punch_v * 26.0) * minf(delta, 0.03)
+		_punch += _punch_v * minf(delta, 0.03)
 		_update_aim_camera(delta)
 
 
@@ -240,9 +245,12 @@ func _update_aim_camera(delta: float) -> void:
 	zoom = maxf(zoom, 1.0)
 	var base_fov := float(GameSettings.get_value("fov"))
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) / zoom))
-	var shake := _shake * (1.0 - 0.6 * fp)
-	_camera.h_offset = lerpf(_camera.h_offset, 0.2 * _aim_k * (1.0 - fp), 1.0 - exp(-10.0 * delta)) + randf_range(-1, 1) * shake * 0.12
-	_camera.v_offset = randf_range(-1, 1) * shake * 0.1
+	if absf(_punch.z) > 0.0005:      # closer for an instant on a heavy blow
+		_camera.fov *= 1.0 - clampf(_punch.z, -0.03, 0.09)
+	var shake := _shake * (1.0 - 0.6 * fp) if GameSettings.get_value("camera_shake") else 0.0
+	_aside = lerpf(_aside, 0.2 * _aim_k * (1.0 - fp), 1.0 - exp(-10.0 * delta))
+	_camera.h_offset = _aside + randf_range(-1, 1) * shake * 0.12 + _punch.x
+	_camera.v_offset = randf_range(-1, 1) * shake * 0.1 + _punch.y
 	if _arm:
 		var k := lerpf(REST_ARM_K, AIM_ARM_K, _aim_k)
 		if combatant.in_duel() and not aiming:
@@ -481,6 +489,17 @@ func _pickup() -> void:
 
 # --- events ------------------------------------------------------------------
 
+## The camera goes with the blow: along the cut when you land it, thrown aside
+## when you take it. A spring brings it back within a quarter of a second.
+func _punch_camera(info: Dictionary, taken: bool) -> void:
+	if _camera == null or not info.has("push") or not GameSettings.get_value("camera_shake"):
+		return
+	var way: Vector3 = _camera.global_basis.inverse() * (info.push as Vector3)
+	var big: bool = info.get("heavy", false) or info.get("crit", false) or info.get("parried", false)
+	var k := (3.4 if big else 1.7) * (1.3 if taken else 1.0)
+	_punch_v += Vector3(way.x * k, way.y * k * 0.8, 2.2 if big else 0.0)
+
+
 func _on_hit_landed(attacker: Node, target: Node, amount: float, info: Dictionary) -> void:
 	if attacker == body and info.get("killed", false) and target is Node:
 		var tb := (target as Node).get_node_or_null("NpcCombatBrain") as NpcCombatBrain
@@ -493,6 +512,7 @@ func _on_hit_landed(attacker: Node, target: Node, amount: float, info: Dictionar
 	if attacker == body or target == body:
 		if amount > 0.0 or info.get("parried", false):
 			if not info.get("dot", false):
+				_punch_camera(info, target == body)
 				_shake = maxf(_shake, float(info.get("kick", 0.9 if (info.get("heavy", false) or info.get("crit", false)) else 0.45)))
 		if attacker == body and target is Node3D and not info.get("refused", false):
 			hud.show_target(target)
