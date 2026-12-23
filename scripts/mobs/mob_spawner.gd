@@ -170,8 +170,8 @@ func _exit_tree() -> void:
 	_waiting.clear()
 
 
-## Puts a monster into the world, but only one each frame: building a whole
-## pack or garrison at once stops the picture. Its model is read on another
+## Puts a monster into the world, one after another and each built over five
+## frames (Mob.build_next): a whole pack or garrison at once stops the picture. Its model is read on another
 ## thread first. `ready` is called once it stands there. Until then it is not
 ## in the tree, so look at is_inside_tree() before asking where it is.
 func let_in(m: Mob, ready := Callable(), to: Node = self) -> void:
@@ -199,6 +199,9 @@ func _let_one_in() -> void:
 				return
 			_models[path] = ResourceLoader.load_threaded_get(path) if ResourceLoader.exists(path) else null
 			_asked = ""
+		if (m as Mob)._built < 4:      # a piece a frame, then into the world
+			(m as Mob).build_next()
+			return
 		var next: Array = _waiting.pop_front()
 		(next[2] as Node).add_child(m)
 		var ready: Callable = next[1]

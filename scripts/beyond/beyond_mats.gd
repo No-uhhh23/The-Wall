@@ -289,7 +289,7 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split :=
 		parent.add_child(body)
 		for i in shapes.size():
 			var cs := CollisionShape3D.new()
-			cs.shape = shapes[i][0]
+			cs.shape = TownMesh.real_shape(shapes[i][0])
 			cs.transform = shapes[i][1]
 			TownMesh.Underfoot.tag(cs, shapes[i][2])
 			body.add_child(cs)
@@ -337,7 +337,7 @@ static func _commit_with(tm: TownMesh, parent: Node, node_name: String, cast_sha
 		body.name = node_name + "Body"
 		for sh in tm._shapes:
 			var cs := CollisionShape3D.new()
-			cs.shape = sh[0]
+			cs.shape = TownMesh.real_shape(sh[0])
 			cs.transform = sh[1]
 			TownMesh.Underfoot.tag(cs, sh[2])
 			body.add_child(cs)

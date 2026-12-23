@@ -22,6 +22,16 @@ func _run() -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await scene.world_ready
+	await physics_frame
+	await physics_frame
+	var holes := 0
+	var space := scene.get_world_3d().direct_space_state
+	for x in range(-2000, 2001, 200):
+		for z in range(-6100, 2001, 200):
+			var h: float = scene.gen.height_at(x, z)
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, h + 3, z), Vector3(x, h - 3, z))).is_empty():
+				holes += 1
+	ok(holes == 0, "solid ground everywhere as soon as you can play (%d holes)" % holes)
 	var sp: MobSpawner = scene.get_node("Mobs")
 	var sq = sp.squads
 	ok(sq != null and sq.squads.size() >= 12, "squads gathered")
@@ -49,9 +59,17 @@ func _run() -> void:
 	p.add_to_group("players")
 	p.set("in_safe_zone", true)     # watch them without a fight first
 	var q: Dictionary = sq.squads[0]
+	for other: Dictionary in sq.squads:      # none shows itself around the first gate
+		q = other
+		if not EconomyBalance.is_start_area(sq.squad_xz(q)) and not EconomyBalance.is_start_area(sq.squad_xz(q) + Vector2(90, 0)):
+			break
+	var open: Vector2 = sq.trails.edges[q.edge].open      # a good stretch ahead, or it turns round and gets nowhere
+	q.dir = 1.0 if open.y - float(q.s) > float(q.s) - open.x else -1.0
 	q.rest = 0.0
 	var at: Vector2 = sq.squad_xz(q) + Vector2(90, 0)
 	p.global_position = Vector3(at.x, maxf(sp.gen.height_at(at.x, at.y), 0.0) + 1.0, at.y)
+	for h: Health in p.find_children("*", "Health", true, false):
+		h.invulnerable = true       # others live here too, and dying ends the scene
 	for i in 90:
 		await physics_frame
 	while not sp.all_in():   # they arrive one each frame
@@ -69,6 +87,8 @@ func _run() -> void:
 	var spread := 0.0
 	for m in q.mobs:
 		spread = maxf(spread, m.global_position.distance_to(lead))
+		var under: float = m.global_position.y - sp.gen.height_at(m.global_position.x, m.global_position.z)
+		ok(under > -4.0, "%s fell through the ground (%.0f m)" % [m.mob_id, under]) if under <= -4.0 else null
 	ok(spread < 26.0, "the column holds together (%.0f m)" % spread)
 	ok(sq.live_squads() <= sq.MAX_LIVE, "no more than %d out at once" % sq.MAX_LIVE)
 	# leave: put away; come back: same strength

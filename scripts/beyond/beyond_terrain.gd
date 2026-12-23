@@ -43,6 +43,7 @@ var _queue: Array = []        # [chunk index, lod], nearest first
 var _recheck := 0.0
 var _body: StaticBody3D
 var north_ready := false
+var solid := false            # ground to stand on everywhere, north included
 
 
 func setup(world: BeyondWorldGen) -> void:
@@ -61,7 +62,17 @@ func setup(world: BeyondWorldGen) -> void:
 	_lods.fill(-1)
 	_blocks.resize(BLOCKS * BLOCK_ROWS)
 	_split.resize(BLOCKS * BLOCK_ROWS)
+	await _build_collision(false)
+	_make_north_solid()
 	await _build_half(false)
+
+
+## Its picture may follow while you play, but not its ground: whoever got there
+## first fell through for ever. Goes up beside the rest of the loading, and the
+## curtain waits for `solid`.
+func _make_north_solid() -> void:
+	await _build_collision(true)
+	solid = true
 
 
 ## The land north of the mountains, in slices beside the game.
@@ -72,7 +83,6 @@ func build_north() -> void:
 
 
 func _build_half(north: bool) -> void:
-	await _build_collision(north)
 	var first := 0 if north else NORTH_BLOCK_ROWS * BLOCKS
 	var count := (NORTH_BLOCK_ROWS if north else BLOCK_ROWS - NORTH_BLOCK_ROWS) * BLOCKS
 	# The meshes' arrays are worked out on all cores, a mesh a slice is made here.

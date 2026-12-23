@@ -34,6 +34,9 @@ func _opt(name: String, def: String) -> String:
 
 
 var totals := {}
+var _said := ""
+var waits := {}
+var light := {}   # --totals: frames that ended after this mark, and their count (where the frames go)
 
 
 func _tick() -> void:
@@ -54,6 +57,19 @@ func _tick() -> void:
 			var kind: String = String(p[1]).get_slice("] ", 1) if String(p[1]).begins_with("[") else String(p[1])
 			kind = kind.get_slice(" ", 0) + " " + kind.get_slice(" ", 1) if kind.contains(":") else kind
 			totals[kind] = float(totals.get(kind, 0.0)) + float(p[0])
+		var last := "(no mark) since %s" % _said
+		if not Pace.log.is_empty():
+			last = String(Pace.log[-1][1])
+			if last == "":
+				last = "(unnamed) after %s" % _said
+			for e in Pace.log:
+				if String(e[1]) != "":
+					_said = String(e[1])
+		if not last.begins_with("("):
+			last = last.get_slice(" ", 0) + " " + last.get_slice(" ", 1) if last.contains(":") else last
+		waits[last] = int(waits.get(last, 0)) + 1
+		if now - _last < 10000:   # a frame with next to nothing done in it
+			light[last] = int(light.get(last, 0)) + 1
 		if not "--in-order" in OS.get_cmdline_user_args():   # --in-order: the pieces as they came, not longest first
 			parts.sort_custom(func(a, b) -> bool: return a[0] > b[0])
 		var what := ""
@@ -115,7 +131,17 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 		ks.sort_custom(func(a, b) -> bool: return totals[a] > totals[b])
 		for k in ks.slice(0, 30):
 			print("    TOTAL %8.0f ms  %s" % [totals[k], k])
+		var ws := waits.keys()
+		ws.sort_custom(func(a, b) -> bool: return waits[a] > waits[b])
+		for k in ws.slice(0, 45):
+			print("    FRAMES %6d  after %s" % [waits[k], k])
+		var ls := light.keys()
+		ls.sort_custom(func(a, b) -> bool: return light[a] > light[b])
+		for k in ls.slice(0, 30):
+			print("    LIGHT %6d  after %s" % [light[k], k])
 	totals.clear()
+	waits.clear()
+	light.clear()
 	var worst := _report("%s: %.1f s%s" % [name, total / 1000.0, "" if ok else "  DID NOT ARRIVE"], during, _top)
 	_report("  first %.0f s in play" % after, gaps, 3)
 	if not ok or (_limit > 0.0 and worst > _limit):

@@ -81,7 +81,9 @@ func _on_scene_ready(s: Node, beyond: bool) -> void:
 	if not is_instance_valid(s) or s != scene:
 		return
 	if beyond:
+		Pace.build_in_play()      # in slices to the last stash, also long after the curtain
 		await _build_beyond(s)
+		Pace.built_in_play()
 	else:
 		await _build_outpost(s)
 
@@ -397,8 +399,10 @@ static func _hash01(q: Vector2) -> float:
 	return fposmod(sin(q.x * 12.9898 + q.y * 78.233) * 43758.5453, 1.0)
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 func _build_beyond(s: Node) -> void:
-	const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 	var gen: BeyondWorldGen = s.gen
 	var spots := beyond_spots(gen, s.get("landmarks"))
 	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null

@@ -195,9 +195,7 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 				continue
 		quad(p0, p1, p2, p3, mat, [], [n, n, n, n])
 	if collide:
-		var s := BoxShape3D.new()
-		s.size = size
-		_shapes.append([s, xf * Transform3D(b, c), mat])
+		_shapes.append([box_shape(size), xf * Transform3D(b, c), mat])
 
 
 ## As many sides as something this thin can show: nobody counts the corners of
@@ -285,10 +283,7 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 				continue
 			quad(r0[i], r0[i + 1], r1[i + 1], r1[i], mat, luv, [n0, n1, n1, n0])
 	if collide:
-		var s := CylinderShape3D.new()
-		s.radius = max_r
-		s.height = span
-		_shapes.append([s, xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0)), mat])
+		_shapes.append([cyl_shape(max_r, span), xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0)), mat])
 
 
 ## A profile with a point more between every two, on a curve through them.
@@ -418,9 +413,7 @@ func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: St
 					var in_ := Vector3(-sx * 0.3, 0, 0)
 					quad(q[0] + in_, q[1] + in_, q[2] + in_, q[3] + in_, "plaster", [], [-out, -out, -out, -out])
 	if collide:
-		var s := ConvexPolygonShape3D.new()
-		s.points = hull_pts
-		_shapes.append([s, Transform3D.IDENTITY, mat])
+		_shapes.append([hull_shape(hull_pts), Transform3D.IDENTITY, mat])
 	return y0 + rise
 
 
@@ -515,10 +508,7 @@ func pot(kind: String, at: Vector3, seed_value: int, size := 1.0, opts := {}, ya
 		var wide := 0.0
 		for q: Vector2 in d.p:
 			wide = maxf(wide, q.x)
-		var s := CylinderShape3D.new()
-		s.radius = wide * size * 0.9
-		s.height = tall
-		add_shape(s, Transform3D(Basis(), at + Vector3(0, tall * 0.5, 0)))
+		add_shape(cyl_shape(wide * size * 0.9, tall), Transform3D(Basis(), at + Vector3(0, tall * 0.5, 0)))
 
 
 ## box() for stone: real hewn blocks with uneven edges (stones.gd), one or a
@@ -529,8 +519,52 @@ func hewn(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZER
 
 ## mat: what it is made of, for footsteps (ground_underfoot.gd). Left out, it is
 ## what was drawn last. "=bridge" names the sound itself.
-func add_shape(shape: Shape3D, local: Transform3D, mat := "") -> void:
+## shape: a Shape3D, or what box_shape() and the others give off the main thread.
+func add_shape(shape: Variant, local: Transform3D, mat := "") -> void:
 	_shapes.append([shape, xf * local, mat if mat != "" else _last_key])
+
+
+# --- Collision shapes ------------------------------------------------------------
+# A mesh may be drawn on a worker (a castle while the loading screen plays), but
+# the physics server makes shapes on the main thread only. Off it these give a
+# note of the shape, and real_shape() makes it when the mesh is committed.
+
+static func _aside() -> bool:
+	return OS.get_thread_caller_id() != OS.get_main_thread_id()
+
+
+static func box_shape(size: Vector3) -> Variant:
+	if _aside():
+		return ["box", size]
+	var s := BoxShape3D.new()
+	s.size = size
+	return s
+
+
+static func cyl_shape(radius: float, height: float) -> Variant:
+	if _aside():
+		return ["cyl", radius, height]
+	var s := CylinderShape3D.new()
+	s.radius = radius
+	s.height = height
+	return s
+
+
+static func hull_shape(points: PackedVector3Array) -> Variant:
+	if _aside():
+		return ["hull", points]
+	var s := ConvexPolygonShape3D.new()
+	s.points = points
+	return s
+
+
+static func real_shape(s: Variant) -> Shape3D:
+	if s is Shape3D:
+		return s
+	match String(s[0]):
+		"box": return box_shape(s[1])
+		"cyl": return cyl_shape(s[1], s[2])
+		_: return hull_shape(s[1])
 
 
 ## Every commit of these meshes ends its rugs here.
@@ -774,7 +808,7 @@ func _commit_nodes(parent: Node, node_name: String, cast_shadows: bool, goods_ra
 		body.name = node_name + "Body"
 		for sh in _shapes:
 			var cs := CollisionShape3D.new()
-			cs.shape = sh[0]
+			cs.shape = real_shape(sh[0])
 			cs.transform = sh[1]
 			Underfoot.tag(cs, sh[2])
 			body.add_child(cs)

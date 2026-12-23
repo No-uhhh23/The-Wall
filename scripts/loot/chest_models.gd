@@ -81,7 +81,29 @@ static func seed_at(p: Vector3) -> int:
 static func make(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
 	var b := TownMesh.new()
 	var l := TownMesh.new()
-	var info := build(kind, seed_value, b, l)
+	return _stand(parent, build(kind, seed_value, b, l), b, l)
+
+
+## make(), with the shape worked out on a worker (13 to 46 ms of it), so a chest
+## may arrive while somebody is riding by. Await it; empty when `parent` is gone.
+static func make_beside(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
+	if Pace.screen:          # behind a loading screen a worker only costs frames: hundreds of chests, seconds in all
+		return make(parent, kind, seed_value)
+	var b := TownMesh.new()
+	var l := TownMesh.new()
+	var out: Array = [{}]
+	Pace.build_in_play()
+	await Pace.on_worker(func() -> void: out[0] = build(kind, seed_value, b, l), "chest: shape")
+	Pace.built_in_play()
+	if not is_instance_valid(parent) or not parent.is_inside_tree():
+		return {}
+	return _stand(parent, out[0], b, l)
+
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
+static func _stand(parent: Node3D, info: Dictionary, b: TownMesh, l: TownMesh) -> Dictionary:
 	info["body"] = b.commit(parent, "ChestBody")
 	for e: Array in info.get("grown", []):      # sculpted parts: [id, where it sits]
 		var part := LootModels.part(e[0])
@@ -110,9 +132,7 @@ static func make(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
 static func draw_closed(tm: TownMesh, kind: String, seed_value: int, pos: Vector3, yaw_deg: float) -> Dictionary:
 	tm.push_at(pos, yaw_deg)
 	var info := build(kind, seed_value, tm, tm)
-	var bs := BoxShape3D.new()
-	bs.size = info.size
-	tm.add_shape(bs, Transform3D(Basis(), Vector3(0, bs.size.y * 0.5, 0)))
+	tm.add_shape(TownMesh.box_shape(info.size), Transform3D(Basis(), Vector3(0, info.size.y * 0.5, 0)))
 	tm.pop()
 	return info
 

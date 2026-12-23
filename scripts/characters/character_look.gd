@@ -547,6 +547,13 @@ func _physics_process(_delta: float) -> void:
 	var p := get_parent() as CharacterBody3D
 	if p == null:
 		return
+	_watch += 1
+	if _watch % 5 == 0:
+		var who := p as Adventurer
+		if who and who._is_npc:
+			rest(who.is_calm() and not could_be_seen())
+	if resting:
+		return
 	var t := p.global_transform
 	# A teleport (travel, respawn) snaps instead of streaking across the map.
 	_tick_prev = t if _ticks == 0 or t.origin.distance_to(_tick_cur.origin) > 4.0 else _tick_cur
@@ -563,6 +570,9 @@ func _follow_smoothly() -> void:
 		# Moved outside a physics tick (placed by code): show it there.
 		_tick_prev = now
 		_tick_cur = now
+	var seat := Vector4(tall, seat_height, seat_pitch, seat_roll)
+	if _tick_prev == _tick_cur and transform == _put and seat == _put_seat and seat_shift == _put_shift:
+		return      # standing still, and already there
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
 	position.y += seat_height
@@ -574,6 +584,14 @@ func _follow_smoothly() -> void:
 		var B := transform.basis
 		var R := Basis.from_euler(Vector3(seat_pitch, 0.0, seat_roll))
 		transform = Transform3D(B * R, transform.origin + B * piv - B * R * piv)
+	_put_seat = seat
+	_put_shift = seat_shift
+	_put = transform if _tick_prev == _tick_cur else Transform3D()
+
+
+var _put := Transform3D()         # where _follow_smoothly left somebody who stands still
+var _put_seat := Vector4.ZERO
+var _put_shift := Vector3.ZERO
 
 
 ## Animation level of detail. Every townsperson's body is posed in script
@@ -588,6 +606,57 @@ var _anim_acc := 0.0
 var _anim_every := 1
 var _is_local := -1
 var _offscreen := false
+
+
+## Out of the picture and not near, nobody sees a body move: it rests whole, with
+## its clothes, hair, face and what it carries (_physics_process looks after
+## this, and wakes it before it can come into view). Legs and mind go on.
+const REST_FROM := 30.0
+var resting := false
+var _watch := randi() % 5
+
+
+func rest(on: bool) -> void:
+	if on == resting:
+		return
+	resting = on
+	var with: Array[Node] = [self]
+	with.append_array(find_children("*", "PeopleSkeleton", true, false))
+	for child in ["VrmBody", "VrmHair", "ClothDriver", "PoseDriver", "../Combatant", "../Equipment"]:
+		var n := get_node_or_null(child)
+		if n:
+			with.append(n)
+	for n in with:
+		n.set_process(not on)
+	if on:
+		anim_frame = false
+		_offscreen = true
+		for sim: Node in find_children("*", "SpringBoneSimulator3D", true, false):
+			(sim as SpringBoneSimulator3D).active = false
+		return
+	_anim_wait = 0
+	_anim_acc = 0.0
+	_ticks = 0
+	if get_parent() is Adventurer:
+		get_parent()._lod = 1
+	var cloth := get_node_or_null("ClothDriver")
+	if cloth:
+		cloth.settle()
+
+
+## Whether this body, or the shadow it throws, could be in the picture: with a
+## good margin, as this is asked only a few times a second.
+func could_be_seen() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var at := cam.global_transform.affine_inverse() * (get_parent() as Node3D).global_position
+	if at.length_squared() < REST_FROM * REST_FROM:
+		return true
+	var size := get_viewport().get_visible_rect().size
+	var high := tan(deg_to_rad(cam.fov) * 0.5)
+	var wide := high * size.x / maxf(size.y, 1.0)
+	return at.z < 0.0 and absf(at.x) < -at.z * wide * 1.25 + 6.0 and absf(at.y) < -at.z * high * 1.25 + 6.0
 
 
 func _anim_interval() -> int:
@@ -610,10 +679,12 @@ func _anim_interval() -> int:
 	_offscreen = not cam.is_position_in_frustum(at)
 	if _offscreen:
 		return 3 if d2 < 900.0 else 8
+	# Breathing and looking about, no more: moves less than half a pixel a frame from 9 m on.
+	var calm := _speed < 0.1 and who != null and who.is_calm() and not who.has_meta(&"planted") and (_driver == null or _driver._seq == "")
 	if d2 < 400.0:
-		return 1
+		return 2 if d2 > (81.0 if calm else 225.0) else 1
 	if d2 < 1600.0:
-		return 2
+		return 3 if calm else 2
 	if d2 < 4900.0:
 		return 3
 	return 6

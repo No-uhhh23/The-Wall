@@ -184,6 +184,9 @@ func _dress() -> void:
 	await Pace.rest("beyond: menus")
 	await _place_player(spawn_name)
 	await Pace.rest("beyond: near ground")
+	var props := trails.get_node_or_null("Props")
+	if props and props.has_method("build_close"):
+		await props.build_close(Vector2(player.global_position.x, player.global_position.z))
 	Unfallen.attach(self)  # the frozen wave over the mountains, seen from everywhere (scripts/beyond/unfallen/)
 	await Pace.rest("beyond: the unfallen")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
@@ -204,6 +207,8 @@ func _dress() -> void:
 	await Pace.rest("beyond: water")
 	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
 	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
+		await get_tree().process_frame
+	while not terrain.solid:   # nobody falls through the land north of the mountains
 		await get_tree().process_frame
 	if has_node("/root/Secrets"):   # what a map fragment can put an X on (scripts/loot/treasure_maps.gd); all worked out above
 		TreasureMaps.remember(gen, wonders.spots, get_node("/root/Secrets").beyond_spots(gen, landmarks), HiddenStashes.spots(gen, landmarks))

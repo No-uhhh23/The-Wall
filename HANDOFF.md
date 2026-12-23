@@ -13,6 +13,8 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   `room_pieces.gd` (four hearths), `town_character.gd` (what makes each house its own).
 - **Dyes:** cloth is rust, moss, slate, oat, wine, brown (`cloth_*`; `old_cloth_*` is the same after years outside). Bright red, blue, purple and
   orange are gone from the land beyond (LOOK tables in `beyond_structures.gd`, `beyond_trail_props.gd`; DYES in `trail_pieces.gd`).
+- **Rooms:** each workroom has one strong colour of its own (`room_colour.gd`: hangings with the trade's sign, painted wainscot, rugs, bunk curtains). Indoors use the
+  `fresh_*` dyes, outdoors the aged `cloth_*` ones. A new kind of room gets a line in ROOMS.
 - **Glow:** magic glows softly or not at all (`rune_old`, `mushroom_glow`, crystals at 0.6). Fire, candles and windows carry the light.
   The Runesmith's and the Relic Vault's stones are the exception, lit from inside (`gem_lit`, `gem_lit_violet`, `rune_lit`).
 - **Speed:** `Herbs.commit` cuts plants spread over the whole town into squares (their shadows used to be drawn everywhere), a market stall's goods are their
@@ -30,15 +32,20 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
   main thread draws or ends its frame, and Godot prepares graphics pipelines in the same lane. Something new comes into view: the main thread waits
   for its pipeline, the pipeline for a place in the lane, the lane for the main thread.
-- Now `TownBuilder.StoredParts` reads them one after another on up to 3 workers of the fast lane (`Pace.on_worker`). Load time is the same
-  (9.2 to 10.1 s before and after, headless).
+- Now `TownBuilder.StoredParts` reads them one after another on up to 3 threads of its own. For a few hours on Dec 23 those were worker jobs
+  (`Pace.on_worker`), which was wrong too: see the next point.
+- Worker jobs that load, side by side, files which share other files (materials) are not safe in Godot 4.8. It writes the job down as the loader of the
+  shared file, and another thread letting go of that file makes the pool forget the job: `is_task_completed()` says "Invalid Task ID" and false for ever
+  (seen in 5 of 10 loads on the PC). Now and then two such jobs wait for each other for good. `Pace.on_worker` no longer asks the pool, the job says
+  itself that it is done; but use a `Thread` for such loads. `tests/lost_job_test.gd` (`-- --pool` shows both faults, `-- --threads` neither).
 - Rules for new code: never queue many scenes with `load_threaded_request()` at once (one or two in flight are fine, sounds are fine). On the main
   thread never stand still for a job (`wait_for_task_completion()`, a plain `load()` of a file a worker is reading) that may still need the renderer
   or the end of a frame: poll it frame by frame, as `Pace.on_worker` does. `load_threaded_get()` is safe, it keeps answering the renderer.
 - Never give a group job every worker (`add_group_task(..., -1, true)`): Godot sorts out what is in view on the workers too, so the picture stands
   still until the job is done. Pass `Pace.crew()` instead (all but two behind the curtain, a third in play). `tests/crew_test.gd`: 1016 ms against 20.
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
-- OPEN: closing the game in the middle of a load still hangs now and then (1 of 6; before the change 1 of 3).
+- Closing the game: a worker job of ours that is still in a `load()` when the game closes crashes it (the next loading picture did, every time the
+  game was closed right after a loading screen). Ask the engine with `load_threaded_request()` and look once a frame, it clears up its own loads.
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 
@@ -373,6 +380,8 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
   `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
 - Many of one small thing (the Black Orchard's 1,236 apples) go in a MultiMesh per 20 m square, never a node each: 2,493 -> 53 pieces. Headless runs don't keep MultiMesh transforms; check them in a rendered run.
+- **Chests, stashes, hidden places, far gates**: `ChestModels.make_beside` works a chest's shape out on a worker (13-46 ms of it was the top cause of long frames on the PC, Dec 23); `SecretMats.commit_beside` does the same for a place's stone. `Secrets` builds between `Pace.build_in_play/built_in_play`, so it stays sliced after the loading screen stops counting (60 s).
+- **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
@@ -3311,6 +3320,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 ## Trails and wandering squads beyond the Wall (2026-12-18)
 - `beyond_trails.gd`: ~35 km of worn paths linking arches, castles, sites and small places, solved once and shipped in `beyond_trails_baked.json` (re-bake after moving places: `trails_test.gd -- --bake`). Painted by `trail_mask.gdshaderinc`; bridges, cairns, signposts and camps in `beyond_trail_props.gd`; inked on the map by `map_charts.gd`.
 - `scripts/mobs/mob_squads.gd` (`MobSpawner.squads`): 16 named warbands (`BANDS`, by region) march the trails. Far ones are only numbers; at most 2 have bodies at once. `Mob.march` is where a marching monster wants to stand. Breaking a band pays gold and emits `broken(squad)`. `-- --no-squads` skips.
+- The land north of the mountains is drawn seconds after `world_ready`, but its collision stands before it (`BeyondTerrain.solid`; monsters fell through for ever there, Dec 23).
 - Tests: `trails_test`, `squads_test`.
 
 ## Solved: crash while the game starts (2026-12-18)
@@ -4019,6 +4029,8 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
+- **Monsters after you were the dearest thing beyond** (`tests/mob_chase_cost.gd`): `Mob._valid_target` went through Combat's whole method list each time it was asked, several times a tick for everything in CHASE. `_has_static` now remembers. Forty of them: 44 ms a tick became 2. Don't call `get_script_method_list` or `get_property_list` in anything that runs per tick. A monster is also built in pieces before it enters the scene (`Mob.build_next`, one a frame by `MobSpawner`; `_ready` does whatever is left).
+- **People out of the picture rest** (`CharacterLook.rest`, `could_be_seen`; `tests/crowd_rest_test.gd`): further than 30 m from the camera and outside the picture (with a wide margin), a calm person's body, clothes, hair, face and gear stop working altogether and their legs move every 4th to 6th tick. The look checks five ticks apart whether to wake. Fighters, riders, swimmers and the dead never rest. In the picture, people who stand still are posed every 2nd frame from 9 m on and every 3rd past 20 m, walkers every 2nd from 15 m. `Health` only runs while there is something to heal (monsters too). `tests/crowd_cost.gd` measures the outpost's crowd (`--kinds`, `--gather`); switch scripts off to compare, not `process_mode`: taking bodies out of physics costs more than they do. Cloud, on a street: 3.0 ms a frame became 1.2.
 - **Rivals beyond the Wall appear without a stop** (`tests/rival_cost.gd`; `-- --steps` shows the parts): right after the last one `RivalSpawner._get_ready` decides who comes next, reads their clothes, hair, armour and weapon on a worker thread, cuts the cloak there too (`CloakBuilder.warm`), then puts the person together out of sight, one piece a frame (`Adventurer.built_in_steps`, `CharacterLook.build_in_steps`), switched off and in no group. `spawn_one` only places them. Anybody else who has to appear during play can use the same two. In the cloud the longest frame went from 13-34 ms to 2-16, mostly about 5.
 - **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
   - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.

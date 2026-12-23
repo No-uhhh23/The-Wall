@@ -290,11 +290,16 @@ func _build() -> void:
 	var seed_value := ChestModels.seed_at(global_position)
 	if kind == "":
 		kind = ChestModels.pick(tier, theme, seed_value)
-	var info := ChestModels.make(self, kind, seed_value)
+	var info := await ChestModels.make_beside(self, kind, seed_value)
+	if info.is_empty():
+		return
 	_lid = info.pivot
 	_lid_rest = _lid.position
 	_open_rot = float(info.open)
 	_slide = info.slide
+	if opened:          # emptied earlier today, or opened while the chest was still being made
+		_lid.rotation.x = _open_rot
+		_lid.position = _lid_rest + _slide
 	BeyondReach.fit(self, BeyondReach.PLACE)
 	if _glow:
 		_glow.light_color = info.light

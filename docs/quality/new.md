@@ -125,13 +125,13 @@ Checked by: **Refurbish 200 tacky-looking things**. What was wrong with each is 
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outpost: signs, banners, lanterns, stalls and wares | review | muted dyes, woven banners, no two stalls alike | |
-| outpost: house fronts, roofs, shutters | review | each front has its own carving and weathering | |
-| outpost: rooms (hearths, friezes, curtains, counters) | review | four hearths, painted bands by trade, five kinds of curtain | |
-| outpost: plaza, stage, shrine, duelling ground, cliff wall | review | | |
-| beyond: castles | review | arches, beasts, braziers and courtyards by theme; cloth was white by a fault, now dyed | |
-| beyond: landmarks | review | Elder Tree with three storeys of limbs, colossus sunk, temple overgrown, ribs half buried | |
-| beyond: ground and trails | review | trails take the land's own colour, crystal turf silver, autumn browner | |
-| beyond: trees, cacti, fungi, crystals | review | dead snags, muted colours, glow nearly gone | |
-| beyond: signposts, way poles, milestones, cairns, camps, barns, towers | review | carved heads, rag lines, ivy, thatch | |
-| beyond: chests | review | aged brass instead of plain gold, alabaster panes instead of neon | |
+| outpost: signs, banners, lanterns, stalls and wares | review | muted dyes, woven banners, no two stalls alike | good from the pictures |
+| outpost: house fronts, roofs, shutters | review | each front has its own carving and weathering | good; calmer and better than before, from eight houses |
+| outpost: rooms (hearths, friezes, curtains, counters) | review | four hearths, painted bands by trade, five kinds of curtain | good; each trade has its own colour. Left: bare pale triangles high in the smithy's gables |
+| outpost: plaza, stage, shrine, duelling ground, cliff wall | review | | not seen by the critic yet |
+| beyond: castles | review | arches, beasts, braziers and courtyards by theme; cloth was white by a fault, now dyed | good from the pictures |
+| beyond: landmarks | review | Elder Tree with three storeys of limbs, colossus sunk, temple overgrown, ribs half buried | good from the pictures |
+| beyond: ground and trails | review | trails take the land's own colour, crystal turf silver, autumn browner | good after round two; crystal land silver again |
+| beyond: trees, cacti, fungi, crystals | review | dead snags, muted colours, glow nearly gone | good after round two; crystals lit again |
+| beyond: signposts, way poles, milestones, cairns, camps, barns, towers | review | carved heads, rag lines, ivy, thatch | good after round two; cloth torn, mill of stone |
+| beyond: chests | review | aged brass instead of plain gold, alabaster panes instead of neon | good from the pictures |
