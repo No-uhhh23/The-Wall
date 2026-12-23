@@ -450,7 +450,11 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
-- Women's chests: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
+- Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
+  `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
+  the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
+  Lily's own model by `BUST_OWN`, `BUST_BACK_OWN`. Her bust chains no longer sway.
+- Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
 - Town: people leave face-covering helms off (`ArmorBuilder.covers_face`, `Wardrobe._in_town`; meta "story_mask" keeps one). Closer play camera: `REST_ARM_K` in player_combat_input.gd.
