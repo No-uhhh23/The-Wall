@@ -384,6 +384,7 @@ func _sync_gear() -> void:
 	var ctl := scene.find_child("PlayerController", true, false) if scene else null
 	if ctl:
 		sync_equipment(ctl.get_parent())
+		WeaponSwap.of(ctl.get_parent())
 
 
 static var _equipment_script: Variant = null   # Script, or false when the armory isn't in the project
@@ -416,6 +417,12 @@ static func sync_equipment(body: Node) -> void:
 				eq.unequip(slot)
 			else:
 				eq.equip(want)
+		var waiting: Array = []      # the other weapon slots, the next one first
+		for k in range(1, PlayerData.weapon_sets.size()):
+			var hands := PlayerData.hands_of((PlayerData.active_set + k) % PlayerData.weapon_sets.size())
+			if hands.has("main_hand"):
+				waiting.append(String(hands.main_hand))
+		eq.set_ready_weapons(waiting)
 		return
 
 

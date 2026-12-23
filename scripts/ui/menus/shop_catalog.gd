@@ -24,6 +24,8 @@ extends RefCounted
 ##     weapon_types, tier 3 and up), opened by RANKS.
 ##   ore_rate: buys ore, at this share of its value (over 1 on purpose).
 ##   forge: true = upgrades weapons (scripts/items/weapon_upgrade.gd).
+##   outfits: "arms" sews harnesses (weapon slots), "pack" sews backpacks
+##     (scripts/items/outfitting.gd).
 ##
 ## Prices: the player pays the item's value. Selling gets value * buy_rate,
 ## but worn first-tier commons fetch only SCRAP_PRICE (nobody pays for a
@@ -123,7 +125,7 @@ const SHOPS := [
 		"buys": ["consumable"], "buy_rate": 0.5},
 	{"id": "stall_furs", "keeper": "Bram", "title": "Furs & Hides", "stall": "Furs & Hides",
 		"greeting": "Pelts, hides, whatever you skinned. I'm not asking.",
-		"sells": [], "stock_size": 0,
+		"sells": [], "stock_size": 0, "outfits": "pack",
 		"buys": ["loot"], "buy_rate": 0.9},
 	{"id": "stall_bolts", "keeper": "Fen", "title": "Bolts & Strings", "stall": "Bolts & Strings",
 		"greeting": "Strings, stocks and the odd bow nobody came back for.",
@@ -140,7 +142,7 @@ const SHOPS := [
 	{"id": "stall_rope", "keeper": "Gideon", "title": "Rope & Climbing Gear", "stall": "Rope & Climbing Gear",
 		"greeting": "Boots, gloves, rope. The three things that bring you home.",
 		"sells": [{"kind": "armor", "slots": ["hands", "feet"], "tier_max": 2}, {"ids": [&"trail_rations"]}], "stock_size": 5,
-		"buys": ["armor"], "buy_rate": 0.35},
+		"buys": ["armor"], "buy_rate": 0.35, "outfits": "arms"},
 	{"id": "stall_cloth", "keeper": "Mirelle", "title": "Cloth & Dyes", "stall": "Cloth & Dyes", "sex": "female", "class": "life",
 		"features": {"hair_style": 2, "hair_color": Color(0.62, 0.22, 0.1), "eye_color": Color(0.45, 0.8, 0.5), "skin": 2, "height": 0.97},
 		"wear": ["traveler_chest", "traveler_legs", "traveler_feet"],
@@ -509,11 +511,7 @@ static func _remove_at(bag_index: int, n: int) -> bool:
 
 
 static func _bag_has_room(id: StringName, n: int) -> bool:
-	var it := PlayerData.item(id)
-	if it.kind in ["loot", "consumable"] and PlayerData.count_of(id) > 0:
-		return true
-	var need := 1 if it.kind in ["loot", "consumable"] else n
-	return PlayerData.bag.size() + need <= PlayerData.bag_capacity
+	return PlayerData.has_room(id, n)
 
 
 static func _after_trade() -> void:

@@ -214,6 +214,10 @@ func sellable() -> Array:
 	# What the weapons in your hands need for their next level stays with you
 	# (sell it by hand at a shop if you want to).
 	var keep: Dictionary = preload("res://scripts/items/weapon_upgrade.gd").reserved() if SaveGame.intro_done else {}
+	if SaveGame.intro_done:
+		var sewing: Dictionary = PlayerData.Outfitting.reserved()      # and what your next harness or pack is made of
+		for id in sewing:
+			keep[id] = int(keep.get(id, 0)) + int(sewing[id])
 	for e in PlayerData.bag:
 		var it := PlayerData.item(e.id)
 		if SaveGame.intro_done and TreasureMaps.is_map(StringName(str(e.id))):

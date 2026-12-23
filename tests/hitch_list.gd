@@ -63,6 +63,24 @@ func _run() -> void:
 			eq.equip("arming_sword")
 			await _frames(3)
 			_row(id, {"first": first, "again": await _worst(func() -> void: eq.equip(id), 3)})
+	if "swap" in _only:      # your weapon slots in a fight, the waiting weapons on back and hip with them
+		var ids := Array(ItemCatalog.ids_by_kind("weapon")).filter(func(id: String) -> bool: return ItemCatalog.get_item(id).slot == "main_hand")
+		for k in range(0, ids.size() - 3, 4):
+			PlayerData.active_set = 0
+			PlayerData.equipment = {"main_hand": StringName(ids[k])}
+			PlayerData.weapon_sets = [{}]
+			for j in 3:
+				PlayerData.weapon_sets.append({"main_hand": StringName(ids[k + 1 + j])})
+			GameMenu.sync_equipment(_me)
+			Equipment.of(_me).set_drawn(true)
+			await _frames(60)
+			var got := {}
+			for turn in 8:
+				got["%s %d" % ["first" if turn < 4 else "again", (turn + 1) % 4]] = await _worst(func() -> void:
+					PlayerData.switch_set((turn + 1) % 4)
+					GameMenu.sync_equipment(_me), 4)
+				await _frames(20)
+			_row("swap " + ids[k], got)
 	if "people" in _only:
 		for key: String in PeopleRoster.REGULARS:
 			var who: Dictionary = PeopleRoster.REGULARS[key]
