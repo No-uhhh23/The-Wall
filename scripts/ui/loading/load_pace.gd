@@ -154,6 +154,8 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 ## `job` must not touch nodes, the scene tree, or data the main thread uses.
 ## pump: the job reads meshes back (saving them, say). Each read waits until the
 ## main thread next talks to the renderer, so talk to it while there is time left.
+## Not for several jobs side by side that load files which share other files: they
+## can wait for each other for good (tests/lost_job_test.gd). Use a Thread.
 ## owner_id: the object the job works inside, when that is not the job's own
 ## (a job wrapped in another one); it is held() until the job is done.
 static func on_worker(job: Callable, name: String = "", pump := false, owner_id := 0) -> void:
@@ -161,26 +163,34 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 		job.call()
 		mark(name)
 		return
-	var id := WorkerThreadPool.add_task(job, true, name)
+	# The job says itself when it is done. The pool's own answer can't be trusted for
+	# a job that loads a file with other files in it: Godot 4.8 may note this job as
+	# the one that loaded those, and another thread letting go of one of them then
+	# forgets the job's id. is_task_completed() says "no" for ever after, and whoever
+	# waits never goes on (tests/lost_job_test.gd).
+	var done := [false]
+	var id := WorkerThreadPool.add_task(func() -> void:
+		job.call()
+		done[0] = true, true, name)
 	var started := Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
 	var whose := owner_id if owner_id != 0 else job.get_object_id()
 	_held[whose] = int(_held.get(whose, 0)) + 1
 	waiting += 1
 	jobs += 1
-	while not WorkerThreadPool.is_task_completed(id):
+	while not done[0]:
 		# Most jobs take a few ms: while this frame's share lasts, wait for it
 		# here instead of a whole frame (hundreds of small jobs on the way
 		# beyond each cost a frame, seconds in all).
-		while not over() and not WorkerThreadPool.is_task_completed(id):
+		while not over() and not done[0]:
 			if pump:
 				RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
 			else:
 				OS.delay_usec(100)
-		if WorkerThreadPool.is_task_completed(id):
+		if done[0]:
 			break
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
+	WorkerThreadPool.wait_for_task_completion(id)   # at most a moment; one "Invalid Task ID" line if the id is gone
 	_held[whose] -= 1
 	if _held[whose] <= 0:
 		_held.erase(whose)
