@@ -245,7 +245,7 @@ void fragment() {
 	// Kept few and faded with distance: from afar the warped noise draws pale
 	// curls across the grass that read as painted on, not worn into it.
 	float worn = smoothstep(0.62, 0.80, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.24 + (nf.b - 0.5) * 0.14) * 0.5;
-	worn *= 1.0 - smoothstep(45.0, 140.0, dist);
+	worn *= 1.0 - smoothstep(14.0, 55.0, dist);
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);

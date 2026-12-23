@@ -946,7 +946,7 @@ func _cairns() -> void:
 	# and from the third pole one long prayer cloth, let go at the end
 	var last: Vector3 = heads[2]
 	var blow := Vector3(cos(turn + 2.2), 0, sin(turn + 2.2))
-	J.cloth(tm, 3, 12, "cloth_oat", 5, Vector2(0.42, 3.2), func(u: float, v: float) -> Vector3:
+	J.cloth(tm, 3, 12, "cloth_wine", 0, Vector2(0.42, 3.2), func(u: float, v: float) -> Vector3:
 		return last + Vector3(-blow.z, 0, blow.x) * (u - 0.5) * 0.4 + blow * (2.3 * v * v + 0.2 * v) - Vector3(0, 2.5 * v * (1.0 - 0.25 * v), 0) + Vector3(-blow.z, 0, blow.x) * 0.22 * sin(v * 7.0) * v)
 	_grow(Vector3.ZERO, 8.0, 8)
 

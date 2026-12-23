@@ -87,7 +87,7 @@ const SURFACES := {
 	"shutter_clay": [P.PLANKS, Color(0.45, 0.29, 0.22), Color(0.18, 0.12, 0.1), Vector2(2.6, 0.22), {"alt_color": Color(0.5, 0.43, 0.36), "alt_amount": 0.45}],
 	"shutter_moss": [P.PLANKS, Color(0.36, 0.40, 0.29), Color(0.16, 0.17, 0.13), Vector2(2.6, 0.22), {"alt_color": Color(0.49, 0.46, 0.38), "alt_amount": 0.45}],
 	"shutter_bare": [P.PLANKS, Color(0.44, 0.37, 0.29), Color(0.19, 0.15, 0.12), Vector2(2.6, 0.22), {"alt_color": Color(0.54, 0.50, 0.44), "alt_amount": 0.5}],
-	"boards_barn": [P.PLANKS, Color(0.35, 0.195, 0.16), Color(0.17, 0.11, 0.09), Vector2(2.6, 0.22), {"alt_color": Color(0.47, 0.41, 0.35), "alt_amount": 0.75}],   # red paint, half gone to bare grey wood
+	"boards_barn": [P.PLANKS, Color(0.37, 0.265, 0.215), Color(0.17, 0.11, 0.09), Vector2(2.6, 0.22), {"alt_color": Color(0.47, 0.41, 0.35), "alt_amount": 0.75}],   # red paint, half gone to bare grey wood
 	# timber, floors, furniture
 	"timber": [P.PLANKS, Color(0.33, 0.245, 0.18), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
 	"timber_old": [P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # beams greyed by rain
