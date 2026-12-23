@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffus
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform vec3 white : source_color = vec3(0.90, 0.92, 0.95);
-uniform vec3 hollow : source_color = vec3(0.62, 0.68, 0.78);
+uniform vec3 hollow : source_color = vec3(0.46, 0.54, 0.68);
 uniform float soft = 60.0;           // metres over which rock fades into it
 
 varying vec3 v_p;
@@ -14,12 +14,13 @@ varying vec3 v_p;
 float billow(vec2 p) {
 	float a = textureLod(noise_tex, p / 2900.0 + TIME * 0.00022, 0.0).r;
 	float b = textureLod(noise_tex, p.yx / 1130.0 - TIME * 0.0004, 0.0).g;
-	return a * 0.62 + b * 0.38;
+	float c = textureLod(noise_tex, p / 470.0 + TIME * 0.0007, 1.0).r;
+	return a * 0.52 + b * 0.32 + c * 0.16;
 }
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += (billow(w.xz) - 0.5) * 150.0;
+	VERTEX.y += (billow(w.xz) - 0.5) * 230.0;
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
@@ -32,12 +33,15 @@ void fragment() {
 			+ texture(noise_tex, p / 118.0 + bend * 3.0 + t * 2.0).r * 0.15;
 	float big = billow(p);
 	float e = 26.0;
-	vec3 up = normalize(vec3(billow(p - vec2(e, 0.0)) - billow(p + vec2(e, 0.0)), 0.16, billow(p - vec2(0.0, e)) - billow(p + vec2(0.0, e))));
+	vec3 up = normalize(vec3(billow(p - vec2(e, 0.0)) - billow(p + vec2(e, 0.0)), 0.075, billow(p - vec2(0.0, e)) - billow(p + vec2(0.0, e))));
 	up = normalize(up + vec3(bend.x, 0.0, bend.y) * 1.2);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-	ALBEDO = mix(hollow, white, smoothstep(0.32, 0.66, n * 0.6 + big * 0.4));
+	ALBEDO = mix(hollow, white, smoothstep(0.38, 0.60, n * 0.45 + big * 0.55));
 	ROUGHNESS = 1.0;
 	float raw = texture(depth_tex, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	raw = raw * 2.0 - 1.0;
+#endif
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float behind = -v.z / v.w + VERTEX.z;
 	ALPHA = clamp(behind / soft - 0.25 + (n - 0.5) * 1.5, 0.0, 1.0);

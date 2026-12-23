@@ -159,6 +159,11 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
 	if up > 40.0:     # ribs down the high faces
 		h += (0.32 - absf(gen._n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.3) * 22.0 * smoothstep(40.0, 150.0, up)
+	var past := -inside_by(x, z)
+	if past > 6.0:       # the cliffs under the rim stand in ledges, beds of rock of uneven height
+		var bed := (h + d * 30.0) / 46.0
+		var broken := 0.5 + 0.5 * gen._n_hills.get_noise_2d(x * 2.3 + 900.0, z * 2.3)
+		h += (floorf(bed) + smoothstep(0.35, 0.95, bed - floorf(bed)) - bed) * 46.0 * smoothstep(6.0, 50.0, past) * (0.45 + 0.5 * broken)
 	return h
 
 

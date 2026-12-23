@@ -32,7 +32,7 @@ static func world_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r6.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r7.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -199,7 +199,14 @@ static func _draw_beyond() -> void:
 				c = c.lerp(ink, 0.5)
 			var z := sheet.position.y + (zi + 0.5) * step
 			var x := sheet.position.x + (xi + 0.5) * step
-			var past := maxf(-edge, z - BeyondWorldGen.HALF)
+			# The Wall itself closes the south: a band of dark rock with a ragged back.
+			var into := z - BeyondWorldGen.HALF + 70.0
+			if into > 0.0 and edge > 0.0:
+				var crag := 0.5 + 0.5 * gen._n_hills.get_noise_2d(x * 3.0, z * 1.2)
+				c = c.lerp(Color(0.33, 0.27, 0.25).lerp(Color(0.52, 0.45, 0.39), crag), smoothstep(0.0, 30.0, into))
+				if into < step * 1.5:
+					c = c.lerp(ink, 0.7)
+			var past := maxf(-edge, z - BeyondWorldGen.HALF - 130.0 - 90.0 * gen._n_hills.get_noise_2d(x * 1.6, 77.0))
 			if past > 0.0:
 				# Off the mountain: hatched cliffs that sink into cloud.
 				var turn := atan2(z + BeyondWorldGen.HALF, x) * 260.0

@@ -14,12 +14,31 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = v_p.xz;
-	float t = TIME * 0.006;
-	vec2 bend = (texture(noise_tex, p / 130.0 + t * 0.6).rg - 0.5) * 0.5;
-	float n = texture(noise_tex, p / 95.0 + bend + t).r * 0.6 + texture(noise_tex, p / 37.0 + bend * 1.6 - t).g * 0.4;
-	float seam = 1.0 - smoothstep(0.0, 0.055, abs(n - 0.5));
-	float pool = smoothstep(0.60, 0.70, n);
-	float heat = clamp(seam * 0.85 + pool, 0.0, 1.0) * (0.85 + 0.15 * sin(TIME * 0.7 + n * 20.0));
-	ALBEDO = mix(crust, mix(warm, hot, smoothstep(0.45, 1.0, heat)) * 1.9, smoothstep(0.05, 0.5, heat));
+	// Plates of crust, a dozen metres across, drift apart; the seams glow.
+	vec2 p = v_p.xz / 15.0 + vec2(TIME * 0.010, -TIME * 0.007);
+	p += (texture(noise_tex, v_p.xz / 90.0 + TIME * 0.002).rg - 0.5) * 1.6;
+	vec2 cell = floor(p);
+	float a = 9.0;
+	float b = 9.0;
+	float id = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 c = cell + vec2(float(i), float(j));
+			vec2 r = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+			float d = length(c + 0.5 + 0.36 * sin(TIME * 0.12 + r * 6.283) - p);
+			if (d < a) {
+				b = a;
+				a = d;
+				id = r.x;
+			} else if (d < b) {
+				b = d;
+			}
+		}
+	}
+	float grain = texture(noise_tex, v_p.xz / 19.0 + id).r;
+	float open_pool = smoothstep(0.55, 0.72, texture(noise_tex, v_p.xz / 240.0 - TIME * 0.0015).g);
+	float seam = 1.0 - smoothstep(0.03, 0.20 + open_pool * 0.35, b - a + (grain - 0.5) * 0.12);
+	float heat = clamp(seam + open_pool * 0.35, 0.0, 1.0) * (0.88 + 0.12 * sin(TIME * 0.8 + id * 20.0));
+	vec3 glow = mix(warm, hot, smoothstep(0.35, 1.0, heat)) * (0.6 + 1.6 * heat);
+	ALBEDO = mix(crust * (0.6 + 0.8 * grain) + warm * 0.16, glow, smoothstep(0.08, 0.6, heat));
 }

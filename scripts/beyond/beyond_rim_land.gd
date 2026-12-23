@@ -88,6 +88,7 @@ func _worth(bx: int, bz: int) -> bool:
 func _make_material(land: ShaderMaterial) -> void:
 	material = land.duplicate()
 	material.set_shader_parameter("trail_strength", 0.0)
+	material.set_shader_parameter("rim_beds", 1.0)
 	var made := {}
 	var r := rim
 	await Pace.on_worker(func() -> void:
@@ -207,6 +208,12 @@ func arrays(bx: int, bz: int, s: int) -> Array:
 			var c := BeyondRim.colours(rim.biome_at(p.x, p.z), p.y, gen._n_detail.get_noise_2d(p.x, p.z))
 			var col := (c[1] as Color).lerp(c[0], smoothstep(0.66, 0.82, nrm.y)).srgb_to_linear()
 			var g: Color = c[0]
+			var past := smoothstep(20.0, -40.0, rim.inside_by(p.x, p.z))
+			if past > 0.0:      # bare cliff under the rim: dark beds and pale ones, no snow on them
+				var bed := (p.y + gen._n_detail.get_noise_2d(p.x, p.z) * 30.0) / 46.0
+				var tone := 0.62 + 0.42 * gen._n_hills.get_noise_1d(floorf(bed) * 731.0) + 0.16 * smoothstep(0.2, 0.9, bed - floorf(bed))
+				var rock: Color = (BeyondWorldGen.ROCK_COLORS[rim.biome_at(p.x, p.z)] as Color).lerp(Color(0.44, 0.40, 0.38), 0.45) * tone
+				col = col.lerp(rock.srgb_to_linear(), past * smoothstep(0.86, 0.6, nrm.y))
 			col.a = minf(g.r, minf(g.g, g.b)) * 0.5      # the snow cover (see BeyondTerrain)
 			verts.append(p)
 			norms.append(nrm)
@@ -381,9 +388,10 @@ func _make_lava() -> void:
 	add_child(pool)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.42, 0.12)
-	light.light_energy = 6.0
-	light.omni_range = 190.0
-	light.position = pool.position + Vector3.UP * 45.0
+	light.light_energy = 22.0
+	light.omni_range = 230.0
+	light.omni_attenuation = 0.7
+	light.position = pool.position + Vector3.UP * 30.0
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 1800.0
 	light.distance_fade_length = 400.0

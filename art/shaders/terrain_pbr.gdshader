@@ -51,6 +51,7 @@ uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
 uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
 uniform float strata_strength : hint_range(0.0, 1.0) = 0.22;
 uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks on cliffs
+uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
@@ -416,6 +417,18 @@ void fragment() {
 	c *= 1.0 + (nb.r - 0.5) * 2.0 * macro_variation + (nm.r - 0.5) * macro_variation * 0.5;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation) * brightness;
+
+	if (rim_beds > 0.0) {
+		float cliff = rim_beds * smoothstep(0.80, 0.55, normalize(v_world_normal).y) * smoothstep(4050.0, 4550.0, length(p.xz + vec2(0.0, 2048.0)));
+		if (cliff > 0.01) {
+			float bed = (p.y + (nb.r - 0.5) * 34.0 + (nm.r - 0.5) * 7.0) / 27.0;
+			float f = fract(bed);
+			vec3 r = fract(sin(vec3(floor(bed)) * vec3(12.99, 78.23, 37.72)) * 4375.85);
+			float tone = mix(0.34, 0.92, r.x * r.x) * mix(0.55, 1.0, smoothstep(0.0, 0.16, f)) * mix(1.0, 1.16, smoothstep(0.78, 0.97, f));
+			vec3 stone = mix(vec3(dot(c, vec3(0.333))), c, 0.6) * mix(vec3(1.05, 0.96, 0.88), vec3(0.88, 0.95, 1.06), r.y);
+			c = mix(c, stone * tone, cliff);
+		}
+	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
 	// Dry ground: a low sun must not turn it to wet gravel.
