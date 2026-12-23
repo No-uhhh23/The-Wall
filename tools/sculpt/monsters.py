@@ -4,7 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 RECIPES = {}
-for m in ("beasts_quad", "beasts_bug", "beasts_fly", "beasts_biped", "beasts_soft", "beasts_boss"):
+for m in ("beasts_quad", "beasts_bug", "beasts_fly", "beasts_biped", "beasts_soft", "beasts_boss", "beasts_mount"):
     if (Path(__file__).parent / (m + ".py")).exists(): RECIPES.update(importlib.import_module(m).RECIPES)
 
 

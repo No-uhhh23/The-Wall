@@ -50,7 +50,7 @@ const REGULARS := {
 	},
 	"ottoline": {
 		"name": "Sister Ottoline", "short": "Ottoline", "cls": "life", "sex": "female", "age": 58,
-		"role": "a battlefield healer who keeps the Chapel",
+		"role": "a battlefield healer who keeps the Cathedral",
 		"traits": {"courage": 0.6, "greed": 0.1, "honor": 0.9, "warmth": 0.85, "temper": 0.35, "humor": 0.35},
 		"voice": {"f0": 185.0, "formant": 1.12, "speed": 4.6, "breath": 0.35, "growl": 0.0, "tts_pitch": 1.08, "tts_rate": 0.9},
 		"kit": "staff", "shield": false, "level": 11,
@@ -61,7 +61,7 @@ const REGULARS := {
 		"likes": ["mercy", "generous", "faith", "brave"], "dislikes": ["ruthless", "grave_robbing", "robbed_friend"],
 	},
 	"dorran": {
-		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male", "age": 63,
+		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male", "age": 61,
 		"role": "a retired watch captain who still keeps the peace",
 		"traits": {"courage": 0.8, "greed": 0.2, "honor": 0.95, "warmth": 0.4, "temper": 0.5, "humor": 0.15},
 		"voice": {"f0": 112.0, "formant": 1.0, "speed": 4.4, "breath": 0.05, "growl": 0.15, "tts_pitch": 0.85, "tts_rate": 0.95},
@@ -81,7 +81,7 @@ const REGULARS := {
 		"haunts": ["RelicVault", "LootExchange", "Bathhouse"],
 		"start": 0,
 		"friends": {"kes": 45, "quillon": 40},
-		"rivals": {"ottoline": "The good Sister calls me a grave robber. Her chapel roof was paid for with my relic money. She knows. She prays about it."},
+		"rivals": {"ottoline": "The good Sister calls me a grave robber. What roof her cathedral still has was paid for with my relic money. She knows. She prays about it."},
 		"likes": ["coin", "clever", "grave_robbing", "ruthless"], "dislikes": ["preachy", "faith", "stingy"],
 	},
 	"pell": {
@@ -213,13 +213,13 @@ const STORY := {
 ## Faces that must fit the person (CharacterLook.features; the numbers count
 ## VrmBody.HAIR_STYLES and BEARDS). Whoever is missing keeps the draw their name gives.
 const LOOKS := {
-	"ardan": {"hair_style": 9, "beard": 2, "hair_color": Color(0.20, 0.13, 0.10), "skin": 2},          # forty crossings
-	"dorran": {"hair_style": 4, "beard": 1, "hair_color": Color(0.16, 0.15, 0.17), "skin": 1},         # a captain, not a brawler
+	"ardan": {"hair_style": 12, "beard": 2, "hair_color": Color(0.20, 0.13, 0.10), "skin": 2},          # forty crossings
+	"dorran": {"hair_style": 15, "beard": 1, "hair_color": Color(0.16, 0.15, 0.17), "skin": 1},         # a captain, not a brawler
 	"grenn": {"hair_style": 7, "beard": 2, "hair_color": Color(0.42, 0.17, 0.08), "skin": 1},
 	"tam": {"hair_style": 0, "beard": 0},                                                             # "the boy"
 	"madge": {"hair_style": 4, "hair_color": Color(0.36, 0.20, 0.12)},
-	"quillon": {"hair_style": 4, "beard": 4, "hair_color": Color(0.10, 0.10, 0.13), "skin": 1},        # an assessor's neatness
-	"aurel": {"hair_style": 9, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
+	"quillon": {"hair_style": 11, "beard": 4, "hair_color": Color(0.10, 0.10, 0.13), "skin": 1},        # an assessor's neatness
+	"aurel": {"hair_style": 12, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
 }
 
 

@@ -369,6 +369,8 @@ func _process(delta: float) -> void:
 		label = SideQuests.def(id).place
 	elif st.has("site"):
 		var spawn: StringName = st.site.spawn
+		if not GateLocks.is_open(spawn):   # sealed: the open gate nearest to it
+			spawn = MainQuest.nearest_open_spawn(BeyondTravel.SPAWNS[spawn].xz)
 		at = story._shaft_waypoint(spawn) if story else Vector3.INF
 		label = MainQuest.shaft_for(spawn)
 	elif st.get("kind", "") == "talk":

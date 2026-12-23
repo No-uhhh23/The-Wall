@@ -136,7 +136,7 @@ func _listen(m: Mob) -> void:
 	s.health = m.health
 	if m.state == Mob.State.DEAD:
 		if was != Mob.State.DEAD:
-			_say(m, s, "death")
+			_say(m, s, "idle" if m.def.get("yields", false) else "death")   # a hidden mount gives in, it does not die
 		return
 	_watch_attack(m, s)
 	if m.enraged and not s.angry:

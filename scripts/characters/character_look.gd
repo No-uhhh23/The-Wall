@@ -50,6 +50,8 @@ var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
+var seat_roll: float = 0.0
+var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
 
 ## Body proportions, in metres. The bodies themselves are sculpted
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
@@ -63,21 +65,21 @@ var seat_pitch: float = 0.0
 ## the sculpt's joints, so sleeves and arms simply move out with the pivots.
 const DIMS := {
 	"male": {
-		"hip_y": 1.0, "spine_y": 0.05, "chest_y": 0.19,
-		"size": 1.07, "head_tall": 0.345,
+		"hip_y": 1.03, "spine_y": 0.05, "chest_y": 0.176,
+		"size": 1.1, "head_tall": 0.268,
 		"girth": {
-			"hips": Vector3(1.04, 1, 1.08), "spine": Vector3(1.17, 1, 1.16), "chest": Vector3(1.15, 1, 1.1), "neck": Vector3(1.12, 1, 1.12),
-			"shoulder_l": Vector3(1.16, 1, 1.16), "shoulder_r": Vector3(1.16, 1, 1.16),
-			"elbow_l": Vector3(1.13, 1, 1.13), "elbow_r": Vector3(1.13, 1, 1.13),
-			"hand_l": Vector3(1.1, 1.08, 1.1), "hand_r": Vector3(1.1, 1.08, 1.1),
-			"thigh_l": Vector3(1.08, 1, 1.1), "thigh_r": Vector3(1.08, 1, 1.1),
-			"knee_l": Vector3(1.07, 1, 1.07), "knee_r": Vector3(1.07, 1, 1.07),
+			"hips": Vector3(0.95, 1, 0.98), "spine": Vector3(0.95, 0.926, 0.98), "chest": Vector3(1.07, 0.95, 1.0), "neck": Vector3(0.98, 1, 0.98),
+			"shoulder_l": Vector3(0.93, 1, 0.95), "shoulder_r": Vector3(0.93, 1, 0.95),
+			"elbow_l": Vector3(0.96, 1, 0.96), "elbow_r": Vector3(0.96, 1, 0.96),
+			"hand_l": Vector3(1.0, 1.0, 1.0), "hand_r": Vector3(1.0, 1.0, 1.0),
+			"thigh_l": Vector3(1.0, 1.033, 1.02), "thigh_r": Vector3(1.0, 1.033, 1.02),
+			"knee_l": Vector3(1.0, 1.034, 1.0), "knee_r": Vector3(1.0, 1.034, 1.0),
 		},
-		"shoulder": Vector3(0.196, 0.175, 0.0), "neck_y": 0.235,
-		"neck": [0.075, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
+		"shoulder": Vector3(0.171, 0.156, 0.0), "neck_y": 0.223,
+		"neck": [0.08, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
 		"upper_arm": [0.285, 0.046, 0.036], "forearm": [0.255, 0.038, 0.025],
 		"hand": Vector3(0.036, 0.07, 0.03),
-		"leg_x": 0.086, "thigh": [0.45, 0.075, 0.045], "shin": [0.44, 0.048, 0.03],
+		"leg_x": 0.08, "thigh": [0.465, 0.075, 0.045], "shin": [0.455, 0.048, 0.03],
 		"foot": Vector3(0.037, 0.035, 0.105),
 	},
 	"female": {
@@ -516,11 +518,13 @@ func _follow_smoothly() -> void:
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
 	position.y += seat_height
-	if seat_pitch != 0.0:
+	if seat_shift != Vector3.ZERO:
+		position += transform.basis.orthonormalized() * seat_shift
+	if seat_pitch != 0.0 or seat_roll != 0.0:
 		# Lean about the hips, so the rider stays on the saddle.
 		var piv := Vector3(0, float(_d.get("hip_y", 0.95)), 0)
 		var B := transform.basis
-		var R := Basis(Vector3.RIGHT, seat_pitch)
+		var R := Basis.from_euler(Vector3(seat_pitch, 0.0, seat_roll))
 		transform = Transform3D(B * R, transform.origin + B * piv - B * R * piv)
 
 

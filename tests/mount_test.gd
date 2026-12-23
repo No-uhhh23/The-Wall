@@ -32,8 +32,12 @@ func _initialize() -> void:
 	for m in MountCatalog.MOUNTS:
 		if not MountCatalog.owns(m.id):
 			MountCatalog.buy(m.id)
-	_check(not MountCatalog.owns("tideray") and MountCatalog.on_show().size() == MountCatalog.MOUNTS.size() - 1, "the tide ray is not for sale")
+	var secret := MountCatalog.MOUNTS.filter(func(m): return m.get("hidden", false)).map(func(m): return m.id)
+	_check(not secret.any(func(id): return MountCatalog.owns(id)) and MountCatalog.on_show().size() == MountCatalog.MOUNTS.size() - secret.size(),
+		"what the world hides is not for sale: %s" % ", ".join(secret))
 	_check(MountCatalog.give("tideray") and MountCatalog.active_id() == "tideray", "the tide ray can be given")
+	for id in secret:
+		MountCatalog.give(id)
 	_check(MountCatalog.owned().size() == MountCatalog.MOUNTS.size(), "all %d mounts can be had" % MountCatalog.MOUNTS.size())
 	var kinds := {}
 	var abilities := {}
@@ -59,9 +63,10 @@ func _initialize() -> void:
 		root.add_child(r)
 		r.setup(m.look)
 		var meshes := r.find_children("*", "MeshInstance3D", true, false).size()
-		var wings := r.find_child("wing_r", true, false) != null
+		var beast: bool = m.look.kind == "beast"      # one body and a saddle; its wings are part of it
+		var wings: bool = "wings" in MobCatalog.get_def(StringName(m.look.beast)).features if beast else r.find_child("wing_r", true, false) != null
 		var flyer: bool = m.get("ability", "") == "fly"
-		_check(meshes > 5 and r.seat_y > 0.7 and r.seat_y < 2.6 and wings == flyer,
+		_check(meshes > (1 if beast else 5) and r.seat_y > 0.7 and r.seat_y < (3.4 if beast else 2.6) and wings == flyer,
 			"%-20s builds: %d parts, saddle %.2f m%s" % [m.name, meshes, r.seat_y, ", wings" if wings else ""])
 		r.fly = 1.0 if flyer else 0.0
 		r.move_speed = 12.0
