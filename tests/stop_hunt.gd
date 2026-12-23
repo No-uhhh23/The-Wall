@@ -308,7 +308,10 @@ func _run() -> void:
 		await _beyond([Vector2(-1200, -1200), Vector2(1200, 600)], " 2")
 	if "death" in only and current_scene.scene_file_path.contains("beyond"):
 		_begin("death")
-		Combat.health_of(_player()).take_damage(1.0e9, null, {})
+		var hp := Combat.health_of(_player())
+		hp.invulnerable = false
+		hp.health = 1.0   # the rides give a billion, armour would save them
+		hp.take_damage(1.0e9, null, {"true_damage": true})
 		await _secs(1.0)
 		if await _arrive("main.tscn"):
 			await _secs(10.0)
@@ -326,6 +329,8 @@ func _beyond(points: Array, tag := "") -> void:
 func _fight() -> void:
 	var me := _player() as Adventurer
 	var at := me.global_position
+	# Dying here would send the player home in the middle of it.
+	Combat.health_of(me).invulnerable = true
 	var by := func(n: Node3D, off: Vector3) -> void:
 		n.position = at + off
 		current_scene.add_child(n)

@@ -52,20 +52,31 @@ func _run() -> void:
 		player.velocity = Vector3.ZERO
 		await _wait(0.6)
 		_check(player.is_on_floor() and absf(player.global_position.y - c["pos"].y) < 1.5, "stands on leg at y=%.1f (now %.1f)" % [c["pos"].y, player.global_position.y])
-	# Walk the last leg for real to the top, holding forward along +x/-x.
-	var last: Dictionary = trail.checkpoints[trail.checkpoints.size() - 1]
-	var t := 0.0
+	# A slip off a bridge puts you back on the ledge before it, on the same leg.
 	var ctl: Node = player.get_node("PlayerController")
 	ctl.process_mode = Node.PROCESS_MODE_DISABLED   # it would overwrite our steps
-	while t < 45.0 and player.global_position.y < -0.6:
+	var hole: Vector3 = trail.road(2, trail.crossings[2][0]["s0"] - 1.0)
+	player.global_position = hole + Vector3(0, 0.3, 0)
+	await _wait(0.5)
+	player.global_position = hole + Vector3(0, 0.0, 9.0)
+	player.velocity = Vector3.ZERO
+	await _wait(3.0)
+	_check(director._stage == "climb" and player.is_on_floor() and player.global_position.distance_to(hole) < 14.0 and player.global_position.y > hole.y - 5.0,
+		"a fall ends back on the ledge (%s, slipped at %s)" % [player.global_position, hole])
+	# Walk the last ledge for real (tests/climb_course_test.gd does the whole climb).
+	player.global_position = trail.road(trail.legs - 1, trail.leg_length - 8.0) + Vector3(0, 0.3, 0)
+	player.velocity = Vector3.ZERO
+	var last := {"pos": trail.road(trail.legs - 1, trail.leg_length - 4.0)}
+	var t := 0.0
+	while t < 20.0 and player.global_position.z > 38.6:
 		var to_top: Vector3 = trail.top_point - player.global_position
 		to_top.y = 0
 		# Stay in the lane like a person would; turn in under the arch at the end.
-		if absf(to_top.x) > 2.0:
+		if absf(to_top.x) > 0.8:
 			to_top.z = clampf((last["pos"] as Vector3).z - player.global_position.z, -2.0, 2.0)
 			to_top.x = signf(to_top.x) * 4.0
 		player.move_intent = to_top.normalized()
-		player.wants_sprint = true
+		player.wants_sprint = false
 		await physics_frame
 		t += 1.0 / 60.0
 	print("  walked last leg in %.1fs, now at %s" % [t, player.global_position])

@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 17
+const CACHE_VERSION := 18
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -59,6 +59,12 @@ const STALLS := [
 ## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
 const GONE: Array[String] = ["Tailor"]
 const PLOT_NAMES := {"Tailor": "LanternGarden"}
+## The fountain court at the end of Lily's garden (scripts/housing/garden/fountain_court.gd): the round of it and
+## the neck to the garden's end wall. It came after the trees, so it only takes away what stood on it.
+const COURT_AT := Vector2(-45.5, -53.0)
+const COURT_R := 8.6
+const COURT_NECK := Rect2(-41.0, -62.0, 4.6, 8.0)
+const COURT_LEVEL := 3.52
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
@@ -80,6 +86,8 @@ const OPEN_FRONTS: Array[Rect2] = [Rect2(-10.9, -75.0, 8.6, 16.6)]
 var cache_status := ""
 
 var ground: TownGround
+var _land := RID()
+const Ways := preload("res://scripts/world/ways.gd")
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
 var stream_pts := PackedVector2Array()
@@ -174,7 +182,11 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
+	_stairs_gone.clear()
 	for st in await terraces.build(self, ground, _hits_footprint):
+		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
+			_stairs_gone.append(footprints.size())
+			_stairs_gone.append(footprints.size() + 1)
 		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
@@ -358,6 +370,7 @@ var _stored: StoredParts
 
 
 func _exit_tree() -> void:
+	Ways.clear_land(_land)
 	if _stored:
 		_stored.stop()
 
@@ -499,7 +512,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -689,7 +702,7 @@ func _building_specs() -> Array:
 		"wall": "stone", "upper": "stone", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
 		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
-	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 5.0, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
+	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 6.4, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
 		"wall": "shingle_wood", "roof": "thatch", "trade_look": "miller"})
 	# --- east
 	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
@@ -701,7 +714,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Bathhouse", "stone_floor": true, "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
 		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true, "trade_look": "baths", "yard": 3.6, "roof_form": "terrace", "chimney": false, "flowers": false, "hood": false})
 	# --- north quarter
-	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 5.5, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
+	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 6.6, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
 		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue", "trade_look": "cartographer", "roof_form": "open"})
 	B.append({"name": "RelicVault", "floor_mat": "vault_floor", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
 		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
@@ -726,7 +739,7 @@ func _building_specs() -> Array:
 		B.append({"name": "Cottage%02d" % k, "title": "", "at": p, "w": r.randf_range(6.5, 9.0), "d": r.randf_range(6.0, 7.5),
 			"floors": floors, "kind": "home", "wall": walls[r.randi() % walls.size()], "upper": walls[r.randi() % 6],
 			"roof": roofs[r.randi() % roofs.size()], "turret": (0 if r.randf() < 0.75 else (1 if r.randf() < 0.5 else -1)),
-			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
+			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() >= 0.0})
 		(B[-1] as Dictionary).merge(FOLK[k], true)      # who lives there
 		k += 1
 	for s in B:
@@ -813,6 +826,7 @@ func _stamp_all(specs: Array) -> void:
 			for k in 10:
 				var on := c2 + Vector2(0, float(s.d) / 2 + 2.0 - k * 0.7).rotated(-deg_to_rad(s.yaw))
 				ground.stamp_paint(on.x, on.y, 0.9 if k < 7 else 1.5, 0, 0.8)
+	ground.stamp_pad(COURT_AT, Vector2(COURT_R, COURT_R) - Vector2(0.8, 0.8), 0.0, COURT_LEVEL, 4.0)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
 		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
@@ -909,6 +923,8 @@ func _build_ground() -> void:
 	for cs in ground.build_shapes():
 		body.add_child(cs)
 	g.add_child(body)
+	_land = body.get_rid()
+	Ways.set_land(ground.height, 2.0, _land)
 
 
 # ---------------------------------------------------------------- places
@@ -1505,7 +1521,7 @@ func _build_districts() -> void:
 			var mill: Node3D = b.node
 			var sails := Node3D.new()
 			sails.name = "Sails"
-			sails.position = Vector3(0, 9.6, 3.6)      # clear of the gallery
+			sails.position = Vector3(0, 9.6, 4.3)      # clear of the gallery
 			mill.add_child(sails)
 			var stm := TownMesh.new()
 			stm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
@@ -1574,18 +1590,8 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(stand, Transform3D(Basis(), lc + Vector3(3, 0.75, 2.75)))
 	# (in the corner by the parapet, clear of both streets, turned to whoever comes down Lantern Way)
 	Carving.place(Carving.post(self, lc + Vector3(6.9, 0, -2.0), -150.0, "The Lookout"), "The Lookout", lc)
-	# Arrival trailhead: the post.
+	# Arrival trailhead: its gate and sign are cliff_guard.gd's.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
-		var leg := ap + Vector3(2.8 + sx, 0, -1.86)
-		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(signf(sx)), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
-		for k in 4:
-			var a := TAU * k / 4.0 + sx
-			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
-	var legs := BoxShape3D.new()
-	legs.size = Vector3(2.5, 2.6, 0.18)
-	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
-	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
@@ -1672,8 +1678,17 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 				var a := TAU * j / N
 				var rad: float = (prof[row] as Vector2).x * (0.86 if j % 2 else 1.0)      # the pleats
 				return Vector3(cos(a) * rad, (prof[row] as Vector2).y, sin(a) * rad)
-			t.quad(pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1), "lantern_paper")
+			t.quad(pt.call(i + 1, k), pt.call(i, k), pt.call(i, k + 1), pt.call(i + 1, k + 1), "lantern_paper")
+	for row in [0, prof.size() - 1]:      # a sheet across each end, or you look right through it
+		var rim: Vector2 = prof[row]
+		var up := Vector3.UP if row else Vector3.DOWN
+		for i in 8:
+			var a := TAU * i / 8.0
+			var c := TAU * (i + 1) / 8.0
+			t.tri(Vector3(0, rim.y, 0), Vector3(cos(a) * rim.x, rim.y, sin(a) * rim.x), Vector3(cos(c) * rim.x, rim.y, sin(c) * rim.x), "lantern_paper", [], [up, up, up])
 
+
+var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are
 
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
@@ -1706,9 +1721,14 @@ static func _off_plot(p: Vector2, c: Vector2, half: Vector2, yaw: float) -> floa
 	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
 
 
+## Is this Lily's fountain court, or within r of it?
+static func in_court(p: Vector2, r := 0.0) -> bool:
+	return p.distance_to(COURT_AT) < COURT_R + r or COURT_NECK.grow(r).has_point(p)
+
+
 ## Is there a grown house, or its yard, within r of p?
 func _built_over(p: Vector2, r: float) -> bool:
-	return _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
+	return in_court(p, r) or _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
 
 
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
@@ -1719,7 +1739,7 @@ func _no_planting(x: float, z: float, most: float) -> bool:
 	# beside a grown house: as flat as its old plot and the street would make it
 	var x0 := floorf(x)
 	var z0 := floorf(z)
-	return lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
+	return in_court(p, 11.0) and ground.relief(x, z) > 1.1 or lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
 
 
 func _flat_before(x: float, z: float) -> float:
@@ -1802,6 +1822,9 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	footprints = now
+	for i in range(_stairs_gone.size() - 1, -1, -1):      # so grass grows here
+		footprints.remove_at(_stairs_gone[i])
+	_stairs_gone.clear()
 	await Pace.rest("town: flower beds")
 	for s in _building_specs():
 		if s.name in GONE:
@@ -1898,6 +1921,8 @@ func _build_grass() -> void:
 				# Level ground is a street (the mask keeps blades off it) or the land
 				# round a house, which wants grass right up to the wall.
 				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or _in_homestead(Vector2(x, z))):
+					continue
+				if in_court(Vector2(x, z), -0.5):
 					continue
 				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
 				if up.y < 0.86:
@@ -2016,6 +2041,52 @@ func building_named(n: String) -> Dictionary:
 ## who should not walk into a retaining wall. Short hops on open ground go
 ## straight. Built the first time someone asks.
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	# in and out of a sunken place by its stairs, never over its wall
+	var from := Levels.pit_at(Vector2(a.x, a.z), 1.0)
+	if not from.is_empty() and a.y > _gy(from.c.x, from.c.y) + float(from.depth) - 0.4:
+		from = {}      # still up on the rim
+	var to := Levels.pit_at(Vector2(b.x, b.z), -0.5)
+	if from == to:
+		return _streets(a, b) if from.is_empty() else PackedVector3Array([b])
+	var out := PackedVector3Array()
+	if not from.is_empty():
+		var up := _pit_way(from, a, b)
+		up.reverse()
+		var at := Vector2(a.x, a.z) - (from.c as Vector2)
+		var dir := (Vector2(up[-1].x, up[-1].z) - (from.c as Vector2)).normalized()
+		while absf(at.cross(dir)) < 1.7 and at.dot(dir) > dir.dot(Vector2(up[0].x, up[0].z) - (from.c as Vector2)):
+			up.remove_at(0)      # on the stairs already
+		out.append_array(up)
+		a = up[-1]
+	if to.is_empty():
+		out.append_array(_streets(a, b))
+		return out
+	var down := _pit_way(to, b, a)
+	out.append_array(_streets(a, down[0]))
+	out.append_array(down.slice(1))
+	out.append(b)
+	return out
+
+
+## Down the stairs of pit p that suit somebody going between `inside` and `outside` best:
+## before them, their lip, halfway, their foot.
+func _pit_way(p: Dictionary, inside: Vector3, outside: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var least := INF
+	for turn: float in p.stairs:
+		var dir := Levels.pit_stair(p, turn)
+		var way := PackedVector3Array()
+		for r: float in [p.r + 4.0, p.r + 1.0, p.r - 3.6, p.r - 7.4]:
+			var at: Vector2 = p.c + dir * r
+			way.append(Vector3(at.x, _gy(at.x, at.y), at.y))
+		var far := way[-1].distance_to(inside) + way[0].distance_to(outside)
+		if far < least:
+			least = far
+			best = way
+	return best
+
+
+func _streets(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var flat_d := Vector2(a.x - b.x, a.z - b.z).length()
 	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
 		return PackedVector3Array([b])

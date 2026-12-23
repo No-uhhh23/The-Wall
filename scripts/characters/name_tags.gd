@@ -55,6 +55,13 @@ static func _show(tag: Label3D, a: float) -> void:
 	tag.modulate.a = a
 	tag.outline_modulate.a = a
 	tag.layers = 1 if a > 0.01 else 0   # `visible` belongs to scenes and photo mode
+	# FSR 2 follows only what is solid from one frame to the next: a see-through name
+	# is drawn twice, side by side, whenever the camera moves. So there it is solid,
+	# and comes and goes by growing a little instead of fading.
+	var solid := tag.is_inside_tree() and tag.get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2
+	tag.alpha_cut = Label3D.ALPHA_CUT_DISCARD if solid else Label3D.ALPHA_CUT_DISABLED
+	tag.alpha_scissor_threshold = maxf(0.5 * a, 0.005)
+	tag.pixel_size = TEXT_SIZE * (lerpf(0.55, 1.0, a) if solid else 1.0)
 
 
 func _process(delta: float) -> void:

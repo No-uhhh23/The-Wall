@@ -549,14 +549,16 @@ func s_log() -> void:
 	at(Vector3.ZERO, turnm(0.25, 0.62, 0.22), func():
 		var furrow := func(u: float, v: float) -> float: return absf(sin(v * TAU * 6.0 + 3.0 * ns(Vector3(u * 2.0, sin(v * TAU), 1))))
 		at(Vector3.ZERO, turnm(0, 0, PI * 0.5), func():
-			surf(A(), 26, 48, func(u: float, v: float) -> Vector3:
+			var bark := func(u: float, v: float) -> Vector3:
 				var a := v * TAU
 				var r := 4.3 + 0.55 * float(furrow.call(u, v)) + 0.5 * ns(Vector3(sin(a), u * 3.0, cos(a)))
-				return Vector3(sin(a) * r, lerpf(-8.4, 8.4, u) + 0.3 * sin(a * 3.0), cos(a) * r),
+				return Vector3(sin(a) * r, lerpf(-8.4, 8.4, u) + 0.3 * sin(a * 3.0), cos(a) * r)
+			surf(A(), 26, 48, bark,
 				func(u: float, v: float) -> float: return 0.4 + 0.6 * float(furrow.call(u, v)), {"wrap": true})
 			for s: float in [-1.0, 1.0]:
-				surf(K(Color("#b88a56")), 24, 30, func(u: float, v: float) -> Vector3:
-					return Vector3(sin(v * TAU) * 4.5 * u, s * 8.3, cos(v * TAU) * 4.5 * u),
+				surf(K(Color("#b88a56")), 24, 48, func(u: float, v: float) -> Vector3:
+					var edge: Vector3 = bark.call(0.5 + 0.5 * s, v)      # the sawn end reaches the bark all round
+					return Vector3(edge.x * u, lerpf(s * 8.3, edge.y, u * u), edge.z * u),
 					func(u: float, _v: float) -> float: return 0.82 + 0.16 * sin(u * 40.0) - 0.3 * smoothstep(0.88, 1.0, u), {"wrap": true, "two": true}))
 		limb(A(), [Vector3(-2.4, 3.6, 1.0), Vector3(-3.4, 6.4, 1.6), Vector3(-4.6, 8.0, 1.8)], [[0, 1.2], [0.6, 0.8], [1, 0.65]], {"lump": 0.1})
 		var spots := []

@@ -14,7 +14,8 @@ var skip_climb := false
 var main: Node
 var player: Adventurer
 var trail: ClimbTrail
-var _checkpoint := 0
+var _checkpoint := 0          # the highest leg reached
+var _falls := 0
 var _beats_shown := {}
 var _stage := "climb"
 var _saved_fall_limit := -40.0
@@ -48,6 +49,9 @@ func _ready() -> void:
 
 func _start_climb(arrive: Vector3) -> void:
 	hosts.set_black(1.0)
+	var gate := ClimbGate.of(get_tree())
+	if gate:
+		gate.open_now()
 	if "fall_limit" in main:
 		main.fall_limit = -10000.0
 	if _zone_label:
@@ -68,13 +72,16 @@ func _start_climb(arrive: Vector3) -> void:
 		player.process_mode = was
 	_put_player(trail.start_point, trail.start_yaw)
 	_add_wind()
+	trail.course.hazards.start(player)
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
 	hosts.set_waypoint(trail.top_point, "Outpost")
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
 	await hosts.show_center(L.PROLOGUE_TITLE, 1.6, 54)
-	hosts.toast(L.CLIMB_HINT)
+	await hosts.toast(L.CLIMB_HINT)
+	if _stage == "climb":
+		hosts.toast(L.CLIMB_HINT_JUMP)
 
 
 func _start_at_top(arrive: Vector3) -> void:
@@ -120,40 +127,70 @@ func _add_wind() -> void:
 	_wind.position = Vector3(-8, 2, 0)
 
 
-func _physics_process(_delta: float) -> void:
-	if _stage != "climb" or trail == null:
+## How far you drop before the screen goes dark, and how far a landing may be
+## below where you left the road and still count as staying on it.
+const FALLS := 9.0
+const HOP := 4.0
+
+var _footing := Vector3.INF      # the last place on the road you stood
+var _airborne := 0.0
+var _astray := 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if _stage != "climb" or trail == null or not trail.is_built:
 		return
 	var p := player.global_position
-	# Which leg are we on? The highest checkpoint we have climbed past.
-	for i in range(trail.checkpoints.size() - 1, -1, -1):
-		if p.y > trail.checkpoints[i]["pos"].y - 0.5:
-			if i > _checkpoint:
-				_checkpoint = i
-			break
-	if not _beats_shown.has(_checkpoint) and _checkpoint < L.CLIMB.size():
-		_beats_shown[_checkpoint] = true
-		hosts.subtitle(L.CLIMB[_checkpoint])
-	# Fell off? Back to the last landing.
-	var floor_y: float = trail.checkpoints[_checkpoint]["pos"].y if _checkpoint > 0 else trail.start_point.y
-	if p.y < floor_y - 14.0:
-		_respawn()
+	if not _footing.is_finite() or p.distance_to(_footing) > 60.0:   # just put here
+		_footing = p
+	if player.is_on_floor():
+		_airborne = 0.0
+		# Landed on the leg below, or on some rock that is not the road.
+		var at := trail.locate(p)
+		var way := trail.road(int(at.x), clampf(at.y, 0.0, trail.leg_length))
+		_astray = _astray + delta if p.y < way.y - 1.5 else 0.0
+		if p.y < _footing.y - HOP or _astray > 1.0:
+			_respawn()
+			return
+		if _astray == 0.0:
+			_footing = p
+			_think(int(at.x))
+	else:
+		_airborne += delta
+		if p.y < _footing.y - FALLS or _airborne > 3.0:
+			_respawn()
+			return
 	# At the top?
 	if p.y > trail.arrival.y - 0.6 and Vector2(p.x - trail.top_point.x, p.z - trail.top_point.z).length() < 7.0:
 		_arrive()
 
 
+## A thought the first time you set foot on each leg.
+func _think(leg: int) -> void:
+	_checkpoint = maxi(_checkpoint, leg)
+	if not _beats_shown.has(leg) and leg < L.CLIMB.size():
+		_beats_shown[leg] = true
+		hosts.subtitle(L.CLIMB[leg])
+
+
+## Back to the ledge before the place you slipped. No loading, nothing lost.
 func _respawn() -> void:
 	_stage = "respawn"
-	await hosts.fade_to(1.0, 0.35)
-	if _checkpoint == 0:
-		_put_player(trail.start_point, trail.start_yaw)
-	else:
-		var c: Dictionary = trail.checkpoints[_checkpoint]
-		_put_player(c["pos"], c["yaw"])
-	await get_tree().create_timer(0.3).timeout
+	var spot := trail.safe_spot(trail.locate(_footing))
+	await hosts.fade_to(1.0, 0.25)
+	if not is_instance_valid(player):
+		return
+	_put_player(spot["pos"], spot["yaw"])
+	trail.course.hazards.mend()
+	_footing = spot["pos"]
+	_airborne = 0.0
+	_astray = 0.0
+	await get_tree().create_timer(0.15).timeout
 	_stage = "climb"
-	hosts.fade_to(0.0, 0.6)
-	hosts.subtitle([["", "Careful. Again."]], 1.6)
+	hosts.fade_to(0.0, 0.45)
+	_falls += 1
+	if _falls <= 2 or _falls % 4 == 0:
+		hosts.subtitle([["", L.SLIPPED[(_falls - 1) % L.SLIPPED.size()]]], 1.6)
 
 
 # ------------------------------------------------------------- arrival
@@ -168,10 +205,15 @@ func _arrive() -> void:
 		_zone_label.visible = true
 	if _wind:
 		_wind.emitting = false
+	if trail:
+		trail.course.hazards.stop()
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
 	hosts.set_intro_objective("Talk to the stranger waiting at the top")
 	hosts.show_center("THE OUTPOST", 2.0, 60)
 	hosts.toast("Last safe ground before the Wall")
+	var gate := ClimbGate.of(get_tree())
+	if gate:
+		gate.shut_behind([player, hosts.guide])
 	var g := hosts.brain_of(hosts.guide)
 	g.watch = player
 	# The guide walks over to meet you.

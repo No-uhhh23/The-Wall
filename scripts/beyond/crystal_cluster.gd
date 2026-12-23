@@ -168,21 +168,29 @@ static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, si
 		var grid := []
 		for c: Array in cols:
 			var line := []
+			var side := cols.find(c)
 			for r: Array in rows:
 				var u: float = c[0]
 				var v: float = r[0]
+				# beside an edge a deep patch starts further in, or two of them would
+				# meet behind the edge and turn it inside out
+				if side == 1 or side == cols.size() - 2:
+					var off_edge := minf(float(back[c[1]][r[1]]) / maxf(p0.distance_to(p1), 0.001) / 0.7, 0.42)
+					u = maxf(u, off_edge) if side == 1 else minf(u, 1.0 - off_edge)
 				# strips end on a slant, never on one level line
 				var slant := (0.0 if r == rows[0] or r == rows[-1] else sin(u * 5.0 + float(r[1]) * 2.3 + float(k)) * 0.035)
 				var y := lerpf(h0, h1, u) * (v + slant)
-				var p := p0.lerp(p1, u) * lerpf(0.84, 1.0, v)
+				var p := p0.lerp(p1, u) * lerpf(0.84, 1.0, v + slant)      # (by its height, so two faces share their edge)
 				if int(c[1]) >= 0:
-					p += inward * float(back[c[1]][r[1]])
+					p += inward * minf(float(back[c[1]][r[1]]), p0.distance_to(p1) * 0.29)
 				p.y = y
 				line.append([xf * p, Vector2(u, y / length)])
 			grid.append(line)
 		for i in cols.size() - 1:
 			for j in rows.size() - 1:
 				_face4(m, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1], id)
+			# the foot is a break: on a slope, or where one lies felled, it shows
+			_face3(m, grid[i + 1][0], grid[i][0], [xf * (off + Vector3(0, radius * 0.3, 0)), Vector2(0.5, 0.1)], id)
 		# the face above the shoulder runs to whichever end of the ridge is nearer
 		var t: Vector3 = tips[0] if (p0 + p1).dot(ridge) > 0.0 else tips[1]
 		var top := cols.size() - 1

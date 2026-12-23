@@ -156,6 +156,23 @@ class Beast(Animal):
             face([at + a * r + d * ya, at + b * r + d * yb, tp], [hi, hi, A(tip)[:3]])
         s.mesh(P, N, I, bones, col, 0, cols=np.clip(C, 0, 1), surf=kw.pop("surf", "crystal"), **kw)
 
+    def box(s, at, h, bones, col, kind=STONE, basis=None, edge=None, chip=.0, **kw):
+        """A brick, a plank, a book: half sizes h along the rows of basis; chip knocks its corners about."""
+        M = np.eye(3) if basis is None else A(basis); h = A(h); K = {(x, y, z): (V3(x, y, z) * h * (1 - chip * s.rng.random(3))) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)}; P, N, I, C = [], [], [], []
+        for ax in range(3):
+            for sg in (-1, 1):
+                a, b_ = [j for j in range(3) if j != ax]; q = []
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)): e = [0, 0, 0]; e[ax] = sg; e[a] = u; e[b_] = v; q.append(A(at) + K[tuple(e)] @ M)
+                n = unit(np.cross(q[1] - q[0], q[2] - q[0])); out = M[ax] * sg; f = n @ out > 0; b0 = len(P); P += q; N += [n if f else -n] * 4; C += [A(col)[:3] * s.rng.uniform(.88, 1.1)] * 4; I += [[b0, b0 + 1, b0 + 2], [b0, b0 + 2, b0 + 3]] if f else [[b0, b0 + 2, b0 + 1], [b0, b0 + 3, b0 + 2]]
+        s.mesh(P, N, I, bones, col, kind, cols=np.clip(C, 0, 1), **kw)
+
+    def wrap(s, a, b, ra, rb, bones, col, turns=5, w=None, mirror=False, loose=.0):
+        """Linen or cord wound round a limb from a to b."""
+        a, b = A(a), A(b); d = unit(b - a); x = unit(np.cross(d, [.2, .1, 1])); y = np.cross(d, x); n = int(turns * 7) + 1; w = np.linalg.norm(b - a) / turns * .62 if w is None else w; rows = []
+        for i in range(n): t = i / (n - 1); g = 6.283 * turns * t; R = ra + (rb - ra) * t; rows.append(tuple(a + (b - a) * t + (x * np.cos(g) + y * np.sin(g)) * (R + s.rng.uniform(0, loose))) + (w * .55,))
+        s.tube(rows, bones, dark(col, .12), light(col, .08), SKIN, sides=5, n=n, flat=.45, up=tuple(d), mirror=mirror)
+        if loose: e = A(rows[-1][:3]); s.tube([tuple(e) + (w * .5,), tuple(e + V3(.01, -w * 3, .01)) + (w * .4,), tuple(e + V3(.02, -w * 6, -.01)) + (w * .1,)], bones, col, dark(col, .3), SKIN, sides=4, n=5, flat=.3, mirror=mirror)
+
     def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, flat=False, **kw):
         r = np.broadcast_to(A(r), 3); P, N, I = [], [], []; M = np.eye(3) if basis is None else A(basis)
         for j in range(rings + 1):
@@ -169,11 +186,13 @@ class Beast(Animal):
             Q = P[I]; F *= np.sign(np.einsum('ij,ij->i', F, Q.mean(1) - A(at)))[:, None]; P, N, I = Q.reshape(-1, 3), np.repeat(F, 3, 0), np.arange(len(Q) * 3).reshape(-1, 3)
         s.mesh(P, N, I, bones, col, kind, **kw)
 
-    def sheet(s, grid, bones, col, edge=None, surf="wing", **kw):
-        """A two-sided membrane from rows of points; v runs 0..1 toward the free edge (UV2.y)."""
+    def sheet(s, grid, bones, col, edge=None, surf="wing", holes=None, **kw):
+        """A two-sided membrane from rows of points; v runs 0..1 toward the free edge (UV2.y). holes: cells (row, column) left out."""
         G = A(grid); R, K = G.shape[:2]; P = G.reshape(-1, 3); I = []
         for i in range(R - 1):
-            for j in range(K - 1): q = i * K + j; I += [[q, q + 1, q + K], [q + 1, q + K + 1, q + K]]
+            for j in range(K - 1):
+                if holes is not None and holes[i, j]: continue
+                q = i * K + j; I += [[q, q + 1, q + K], [q + 1, q + K + 1, q + K]]
         I = np.array(I); fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.zeros_like(P)
         for j in range(3): np.add.at(N, I[:, j], fn)
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; v = np.repeat(np.linspace(0, 1, R), K)
@@ -208,10 +227,20 @@ class Beast(Animal):
         for i in pick:
             p, nn = s.P[i], s.N[i]; fl = A(flow(p, nn)) if flow else (V3(0, -1, -.1) if s.lim[i] > .5 else V3(0, -.35, -1))
             fl = fl + s.rng.normal(size=3) * jitter; fl = unit(fl - nn * (fl @ nn)); L = ln * s.rng.uniform(.65, 1.25) * (w[i] / area[i]) ** .5; d = unit(nn * lift + fl)
-            e = p + d * L * .55 + nn * L * .05; t = p + unit(d + fl * .3 - nn * curl) * L; rr = r * s.rng.uniform(.8, 1.3) * (1.35 if kind == FUR else 1.); sh = s.rng.uniform(.82, 1.12)
+            e = p + d * L * .55 + nn * L * .05; t = p + unit(d + fl * .3 - nn * curl) * L; t = t + V3(0, -.10 * L, 0) if kind == FUR else t; rr = r * s.rng.uniform(.8, 1.3) * (1.35 if kind == FUR else 1.); sh = s.rng.uniform(.82, 1.12)
             b = {keys[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
             base = s.C[i] if col is None else A(col)[:3]
             s.tube([tuple(p - nn * rr * .6) + (rr,), tuple(e) + (rr * .72,), tuple(t) + (.0008,)], b, np.clip(base * sh * .85, 0, 1), np.clip((A(tip)[:3] if tip is not None else light(base, .18)) * sh, 0, 1), kind, sides=sides, n=seg, flat=flat, up=tuple(nn), open_=.95, surf='hair' if kind == FUR else 'extra')
+            if kind == FUR: q = s.solid['hair'][-1]; q['N'] = q['N'] * .22 + nn * .78; q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
+
+    def regrow(s, keys, at, k, tint=None, amount=.8):
+        """Grow or shrink one limb of a finished animal about a point: skin, hard parts and joints. For a crab's one great claw."""
+        at = A(at); names = list(s.pivots); own = np.array([n in keys for n in names]); w = (own[s.B[:, :4]] * s.W[:, :4]).sum(1); s.P = s.P + (s.P - at) * (k - 1) * w[:, None]
+        if tint is not None: s.C = s.C * (1 - (w * amount)[:, None]) + s.C * 0 + A(tint) * (w * amount)[:, None] * (.6 + .4 * s.C.mean(1) / max(s.C.mean(), .01))[:, None]
+        for parts in s.solid.values():
+            for m in parts:
+                u = np.array([sum(v for b, v in q.items() if b in keys) for q in m["B"]]); m["P"] = m["P"] + (m["P"] - at) * (k - 1) * u[:, None]
+        for n in keys: par, q = s.pivots[n][:2]; s.pivots[n] = (par, at + (A(q) - at) * k) + tuple(s.pivots[n][2:])
 
     # -- finish -----------------------------------------------------------------
     def sculpt(s, h, lo, hi):
@@ -238,6 +267,69 @@ class Beast(Animal):
     def shade(s, col, m):
         m = np.clip(m, 0, 1)[:, None]; s.C = s.C * (1 - m) + A(col)[:3] * m
 
+    # -- markings: what tells one coat from another -------------------------------
+    def noise(s, f=4., seed=0, stretch=(1, 1, 1)):
+        """Soft lumps of 0..1 over the skin, f to the metre."""
+        return lumps(s.P * A(stretch) * f + seed * 7.31)
+
+    def mottle(s, col, f=5., lo=.52, hi=.66, amt=.7, on=None, seed=0, stretch=(1, 1, 1)):
+        """Patches with soft, uneven edges."""
+        s.shade(col, ss(lo, hi, s.noise(f, seed, stretch) * .72 + s.noise(f * 2.7, seed + 3) * .28) * amt * (1 if on is None else on))
+
+    def frost(s, col, amt=.6, on=None, up=.2):
+        """Lies on whatever faces the sky: frost, dust, ash, snow."""
+        s.shade(col, ss(up, .95, s.N[:, 1] + (s.noise(9.) - .5) * .8) * amt * (1 if on is None else on))
+
+    def heat(s, where):
+        """Keeps the fire under the skin only where(P, N) says, 0..1 times what was sculpted."""
+        k = np.floor(s.code / 16); m = s.code - k * 16; s.code = k * 16 + np.round(m * np.clip(where, 0, 1))
+
+    # -- things that grow on or hang from a body -----------------------------------
+    def spot(s, w):
+        w = np.clip(w, 0, None); return s.rng.choice(len(w), p=w / w.sum())
+
+    def leaf(s, at, d, up, ln, wd, bones, col, tip=None, fold=.25, kind=SKIN):
+        """One folded leaf, seen from both sides."""
+        d, up = unit(d), A(up); x = unit(np.cross(d, up)); n = np.cross(x, d); a = A(at); r = [(0, .0, 0), (.32, .5, .04), (.68, .38, .02), (1., 0., -.08)]
+        P = [a + d * u * ln + n * z * ln for u, w, z in r]; Q = [a + d * u * ln + x * w * wd + n * (z * ln + w * wd * fold) for u, w, z in r[1:3]]; R = [a + d * u * ln - x * w * wd + n * (z * ln + w * wd * fold) for u, w, z in r[1:3]]
+        V = P + Q + R; I = [[0, 4, 1], [1, 4, 5], [1, 5, 2], [2, 5, 3], [0, 1, 6], [1, 7, 6], [1, 2, 7], [2, 3, 7]]; tip = light(col, .2) if tip is None else A(tip); c = [A(col)[:3] * .8, A(col)[:3], mix(col, tip, .6), tip, A(col)[:3], mix(col, tip, .5), A(col)[:3], mix(col, tip, .5)]
+        I = np.array(I); s.mesh(V + V, [n] * 8 + [-n] * 8, np.concatenate([I, I[:, ::-1] + 8]), bones, col, kind, cols=c + [k * .8 for k in c])
+
+    def frond(s, at, d, ln, bones, col, n=7, droop=.5, wd=.32, tip=None):
+        """A fern: an arching rib with leaflets getting shorter to its tip."""
+        at, d = A(at), unit(d); out = unit(d * [1, 0, 1] + s.rng.normal(size=3) * [.4, 0, .4]); pt = lambda t: at + d * ln * t * (1 - .35 * t) + out * ln * .55 * t * t - V3(0, 1, 0) * ln * droop * t ** 2.4
+        s.tube([tuple(pt(t)) + (ln * .022 * (1 - t) + .0008,) for t in (0, .33, .66, 1.)], bones, dark(col, .35), col, BARK, sides=3, n=6)
+        for k in range(1, n + 1):
+            t = k / (n + .5); q = pt(t); f = unit(pt(min(t + .05, 1)) - q); x = unit(np.cross(f, [0, 1, 0])); l = ln * wd * np.sin(np.pi * (t * .78 + .2))
+            for sg in (1, -1): s.leaf(q, x * sg + f * .55 - V3(0, .25, 0), np.cross(x, f), l, l * .42, bones, mix(col, dark(col, .25), s.rng.random()), tip)
+
+    def cane(s, a, b, r, bones, col, rise=.2, thorns=9, leaves=5, leaf=(.34, .42, .18), turn=(.55, .30, .14), berries=0, berry=(.10, .04, .13), wander=.05):
+        """A bramble cane from a over to b (points on the body), thorned, leaved, now and then in fruit."""
+        a, b = A(a), A(b); m = (a + b) / 2 + V3(0, rise, 0) + s.rng.normal(size=3) * wander; Q = spline([tuple(a - V3(0, .02, 0)), tuple((a + m) / 2 + s.rng.normal(size=3) * wander + V3(0, rise * .35, 0)), tuple(m), tuple((m + b) / 2 + s.rng.normal(size=3) * wander + V3(0, rise * .35, 0)), tuple(b - V3(0, .02, 0))], 13)
+        s.tube([tuple(q) + (r * (1 - .35 * i / 12),) for i, q in enumerate(Q)], bones, dark(col, .2), light(col, .12), BARK, sides=5, n=13)
+        for k in range(thorns): i = s.rng.integers(1, 12); d = unit(s.rng.normal(size=3) + V3(0, .3, 0)); s.spike(Q[i] + d * r * .6, d - unit(Q[i] - Q[i - 1]) * .5, r * .5, r * s.rng.uniform(2.2, 3.6), bones, light(col, .2), light(col, .5), sides=4, n=3, kind=BARK)
+        for k in range(leaves):
+            i = s.rng.integers(1, 12); d = unit(s.rng.normal(size=3) + V3(0, .5, 0)); c = mix(leaf, turn, s.rng.random() ** 2)
+            for w in (-.5, 0, .5): s.leaf(Q[i] + d * r, d + np.cross(d, unit(Q[i] - Q[i - 1])) * w * 1.6, (0, 1, .2), r * s.rng.uniform(5, 7.5), r * 4.2, bones, c)
+        for k in range(berries):
+            i = s.rng.integers(2, 11); c = Q[i] - V3(0, r * 2.4, 0) + s.rng.normal(size=3) * r
+            for j in range(6): s.ball(c + s.rng.normal(size=3) * r * .55, r * .72, bones, mix(berry, (.42, .10, .20), s.rng.random() * .6), SLIME, seg=6, rings=4)
+
+    def rag(s, at, x, down, wd, ln, bones, col, edge=None, torn=.5, nk=7, nr=6, curl=.05):
+        """A strip of cloth, hide or weed hanging from `at`, its width along x, torn at the end."""
+        at, x, down = A(at), unit(x), unit(down); n = np.cross(x, down); u = np.linspace(-.5, .5, nk); ph = s.rng.uniform(0, 6); bite = s.rng.uniform(0, 1, nk) * torn * ln * .5; G = []
+        for i in range(nr): t = i / (nr - 1); G.append([at + x * wd * k * (1 + .12 * t) + down * (ln * t - bite[j] * max(t - .55, 0) / .45) + n * curl * np.sin(ph + k * 9 + t * 2.5) * (.3 + t) for j, k in enumerate(u)])
+        s.sheet(G, bones, col, edge=dark(col, .3) if edge is None else edge)
+
+    def bracket(s, at, n, r, bones, col, rim=(.80, .72, .56)):
+        """A shelf fungus, half a plate with a pale lip."""
+        n = unit(A(n) * [1, .25, 1]); x = unit(np.cross([0, 1, 0], n)); P, N, I, C = [], [], [], []; m = 9; a0 = A(at) - n * r * .25
+        for j, (k, y, c) in enumerate(((.05, .30, dark(col, .2)), (.62, .22, col), (.95, .06, light(col, .15)), (1., 0., rim), (.9, -.08, dark(rim, .25)), (.1, -.22, dark(rim, .5)))):
+            for q in range(m): a = np.pi * (q / (m - 1) - .5); P.append(a0 + (x * np.sin(a) + n * np.cos(a) * .85) * r * k * (1 + .08 * np.sin(q * 2.4)) + V3(0, y * r, 0)); N.append(unit((x * np.sin(a) + n * np.cos(a)) * (.3 + k * .4) + V3(0, 1 if j < 3 else -1, 0))); C.append(A(c)[:3])
+        for j in range(5):
+            for q in range(m - 1): b = j * m + q; I += [[b, b + 1, b + m], [b + 1, b + m + 1, b + m]]
+        I = np.array(I); PP = A(P); f = np.cross(PP[I[:, 1]] - PP[I[:, 0]], PP[I[:, 2]] - PP[I[:, 0]]); w = np.einsum('ij,ij->i', f, A(N)[I].mean(1)) < 0; I[w] = I[w][:, ::-1]; s.mesh(P, N, I, bones, col, SKIN, cols=C)
+
     def done(s, path):
         s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
         s.write(path, s.tris)
@@ -262,3 +354,11 @@ def hash_(t):
     h = 7
     for c in t: h = (h * 131 + ord(c)) % (2 ** 31)
     return h
+
+
+def lumps(P):
+    """Value noise 0..1 at points (one cell is 1)."""
+    i = np.floor(P); f = P - i; f = f * f * (3 - 2 * f); out = 0.
+    for k in range(8):
+        o = A([k & 1, k >> 1 & 1, k >> 2]); c = i + o; h = np.sin(c @ A([12.9898, 78.233, 37.719])) * 43758.5453; out = out + (h - np.floor(h)) * np.prod(np.where(o > 0, f, 1 - f), 1)
+    return out

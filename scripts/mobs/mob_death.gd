@@ -241,12 +241,23 @@ static func tint(rig: MobRig) -> void:
 				var eye: Color = rig.def.colors.get("glow", rig.def.colors.get("eye", Color(0.5, 1.0, 0.85)))
 				var c := _k(t, 0.0, 0.3) * (1.0 - _k(t, lt + 0.6, lt + 3.0))
 				m.set_shader_parameter("emission_color", eye)
-				m.set_shader_parameter("emission_energy", 0.5 * c)
+				m.set_shader_parameter("emission_energy", _seams(m, c, 1.5, 0.05) * c)
 				m.set_shader_parameter("base_color", base.lerp(base.darkened(0.5), _k(t, lt, lt + 2.0)))
 			&"shatter":
 				var eye: Color = rig.def.colors.get("glow", rig.def.colors.get("detail", Color(0.7, 0.9, 1.0)))
 				m.set_shader_parameter("emission_color", eye)
-				m.set_shader_parameter("emission_energy", 2.5 * _k(t, lt * 0.4, lt))
+				var c := _k(t, lt * 0.4, lt + 0.5)
+				m.set_shader_parameter("emission_energy", _seams(m, c, 2.6, 0.25) * c)
+
+
+## Light that breaks out of a dying body does so along seams: hides and boss
+## armour know how (burst), anything else only gets a breath of it.
+static func _seams(m: ShaderMaterial, how_far: float, bright: float, plain: float) -> float:
+	var path := m.shader.resource_path
+	if path.ends_with("mob_hide.gdshader") or path.ends_with("boss_matter.gdshader"):
+		m.set_shader_parameter("burst", maxf(how_far, 0.002))
+		return bright
+	return plain
 
 
 # --- Quadruped -------------------------------------------------------------

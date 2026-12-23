@@ -199,11 +199,8 @@ def wear(ax, seed, chips=.05, fine=.012):
     return np.clip(c - .35, 0, .5) * chips * 2 + noise(ax, 9, seed + 1, 4) * fine + np.clip(.05 - np.abs(noise(ax, 2.1, seed + 2, 3)), 0, .05) * .45
 
 
-def giant_head():
-    """A stone king, buried to the beard."""
-    a = Animal("head"); add = lambda s, k=.06, cut=False: a.add("b", s, k, cut=cut)
-    add(Ball((0, .36, -.14), (.76, .86, .90)), .1); add(Ball((0, -.34, .18), (.60, .62, .62)), .2); add(Ball((0, -.80, .52), (.25, .21, .22)), .12)
-    add(L([(0, -.5, -.2, .48, .5, .45), (0, -1.3, -.2, .55, .55, .5), (0, -1.75, -.2, .8, .6, .6)]), .12)                       # neck
+def _old_face(add):
+    """Cheeks, brow, eyes, nose, lips and moustache of an old man of stone (right half)."""
     add(Ball((.42, -.04, .52), (.23, .15, .22)), .12)                                                                          # cheekbone
     add(L([(0, .36, .80, .10, .085, .08), (.20, .42, .78, .10, .09, .085), (.42, .40, .64, .09, .085, .08), (.60, .27, .42, .06, .06, .06)]), .05)   # brow
     add(Ball((.30, .20, .86), (.19, .115, .17)), .05, True); add(Ball((.29, .185, .66), (.155, .115, .115)), .012)
@@ -215,6 +212,14 @@ def giant_head():
     add(L([(0, -.49, .82, .09, .05, .05), (.14, -.48, .79, .07, .04, .04), (.25, -.43, .72, .03, .02, .02)]), .025)
     add(L([(0, -.425, .90, .05, .012, .012), (.14, -.42, .87, .05, .012, .012), (.27, -.44, .76, .03, .010, .010)]), .012, True)
     add(L([(.03, -.27, .90, .07, .05, .05), (.20, -.30, .86, .08, .06, .06), (.36, -.44, .72, .08, .06, .06), (.42, -.68, .62, .06, .06, .06), (.40, -.90, .60, .025, .03, .03)]), .03)   # moustache
+
+
+def giant_head():
+    """A stone king, buried to the beard."""
+    a = Animal("head"); add = lambda s, k=.06, cut=False: a.add("b", s, k, cut=cut)
+    add(Ball((0, .36, -.14), (.76, .86, .90)), .1); add(Ball((0, -.34, .18), (.60, .62, .62)), .2); add(Ball((0, -.80, .52), (.25, .21, .22)), .12)
+    add(L([(0, -.5, -.2, .48, .5, .45), (0, -1.3, -.2, .55, .55, .5), (0, -1.75, -.2, .8, .6, .6)]), .12)                       # neck
+    _old_face(add)
     for x, f, w, e in ((.07, .74, .12, 0), (.24, .68, .12, .06), (.41, .52, .12, .14), (.54, .30, .11, .22), (.60, .05, .10, .3)):  # beard, lock by lock
         add(L([(x, -.62 + e, f, w * .8, .11, .10), (x * 1.05, -.95 + e, f + .07, w, .12, .10), (x * 1.02, -1.30 + e * .6, f + .03, w * .9, .11, .10), (x * 1.1, -1.62 + e * .4, f + .06, w * .35, .05, .05)]), .03)
     add(Ball((.77, .10, -.06), (.075, .25, .15)), .03); add(Ball((.84, .12, -.02), (.05, .15, .08)), .03, True); add(Ball((.79, -.16, -.02), (.06, .08, .07)), .03)
@@ -339,8 +344,121 @@ def ice_fall():
     return mesh(a, .019, (-1.5, -.22, -.42), (1.5, 3.14, 1.0), relief, soft=.6)
 
 
+def _half(a, ax, h):
+    """The mirrored field of `a` on a full grid whose x runs evenly to both sides."""
+    m = len(ax[0]) // 2
+    _, F = a.field(h, (0., ax[1][0], ax[2][0]), (ax[0][-1] - h * .5, ax[1][-1] - h * .5, ax[2][-1] - h * .5))
+    F = F[:m + 1]
+    return np.concatenate([F[:0:-1], F], 0)
+
+
+def warden():
+    """The colossus at the foot of the climb (ClimbScenery._warden): a cloaked keeper of the
+    road, hands on a great sword. One unit is 10 m; y 0 is the plinth's foot, its top .28. The head is `warden_head`."""
+    h = .0125; lo, hi = (-.0125, -.42, -.70), (1.30, 4.72, 1.02)
+    cloth = Animal("warden"); add = lambda s, k=.06, cut=False: cloth.add("b", s, k, cut=cut)
+    add(L([(0, .20, .10, .86, .52, .60), (0, .60, .08, .80, .48, .54), (0, 1.4, .06, .68, .42, .46), (0, 2.1, .04, .58, .40, .38), (0, 2.7, .04, .66, .42, .40), (0, 3.15, .02, .66, .38, .34), (0, 3.45, .0, .36, .30, .28)]), .1)   # robe
+    add(L([(.62, 3.32, -.04, .24, .24, .26), (.84, 3.02, -.02, .20, .34, .30), (.92, 2.3, -.04, .17, .42, .34), (.98, 1.3, -.02, .19, .46, .40), (1.05, .45, .02, .20, .48, .46), (1.08, .18, .04, .21, .48, .50)]), .10)   # cloak
+    add(L([(0, 3.40, -.16, .62, .30, .22), (0, 2.6, -.24, .80, .34, .24), (0, .2, -.20, 1.0, .40, .24)]), .1)
+    add(L([(0, 3.02, .40, .30, .10, .10), (.32, 3.12, .36, .16, .13, .11), (.60, 3.34, .16, .15, .15, .13), (.66, 3.42, -.10, .14, .15, .14)]), .06)     # cowl laid over the shoulders
+    add(L([(0, 2.86, .42, .26, .09, .09), (.34, 2.95, .36, .16, .12, .10), (.70, 3.20, .16, .14, .13, .12), (.80, 3.24, -.06, .12, .13, .12)]), .05)
+    add(L([(.80, 3.10, .02, .19, .20, .20), (.93, 2.72, .18, .19, .20, .20), (.92, 2.46, .34, .19, .19, .20), (.66, 2.38, .56, .18, .17, .20), (.42, 2.38, .70, .15, .14, .18)]), .06)     # sleeve
+    add(L([(.88, 2.40, .32, .12, .14, .14), (.72, 2.10, .46, .10, .16, .14), (.60, 1.76, .54, .08, .14, .10), (.55, 1.55, .56, .04, .06, .05)]), .09)     # and its long cuff hanging
+    add(Ball((.36, 2.37, .73), (.085, .10, .14)), .02, True)                                                                                      # open cuff
+    # hood: a deep cowl round the face, a fold standing at the crown
+    add(Ball((0, 3.92, -.10), (.47, .56, .52)), .10); add(L([(0, 4.28, .28, .17, .13, .13), (0, 4.42, .02, .20, .14, .14), (0, 4.36, -.28, .20, .16, .16), (0, 4.02, -.56, .16, .14, .14)]), .12)
+    add(L([(0, 4.40, .30, .10, .075, .08), (.18, 4.32, .32, .09, .08, .08), (.33, 4.08, .32, .085, .085, .085), (.385, 3.78, .30, .09, .09, .09), (.34, 3.48, .32, .10, .10, .10), (.20, 3.22, .40, .11, .10, .10), (0, 3.10, .45, .12, .09, .09)]), .05)
+    add(Ball((0, 3.82, .22), (.315, .50, .46)), .05, True)
+    hard = Animal("warden_iron"); put = lambda s, k=.02, cut=False: hard.add("b", s, k, cut=cut)
+    f = .80
+    put(L([(0, .30, f, .13, .05, .05), (0, .7, f, .165, .06, .06), (0, 1.80, f, .185, .065, .065)]), .01)                                            # blade
+    put(L([(.045, .55, f + .058, .022, .03, .03), (.045, 1.60, f + .062, .022, .03, .03)]), .015, True)                                              # its fuller
+    put(L([(0, 1.91, f, .10, .085, .085), (.30, 1.89, f, .08, .075, .075), (.48, 1.84, f, .08, .085, .085), (.56, 1.76, f, .07, .07, .07)]), .03)     # guard, its ends turned down
+    put(Ball((0, 1.87, f + .05), (.12, .13, .09)), .03)
+    put(L([(0, 1.9, f, .062, .062, .062), (0, 2.16, f, .070, .070, .070), (0, 2.42, f, .060, .060, .060)]), .01)
+    put(Ball((0, 2.52, f), (.125, .125, .10)), .02); put(Ball((0, 2.52, f + .10), (.06, .06, .035)), .02, True)
+    put(L([(.36, 2.37, .70, .085, .085, .09), (.22, 2.37, .76, .10, .075, .085), (.13, 2.36, .82, .10, .07, .075)]), .04)                               # hand
+    for j, (y, x0) in enumerate(((2.43, .03), (2.355, -.01), (2.28, .0), (2.21, .03))):                                                               # four fingers round the grip
+        put(L([(.20, y + .01, .84, .042, .040, .040), (.12, y, .915, .042, .040, .040), (.05 + x0, y - .012, .915, .038, .037, .037), (.0 + x0, y - .02, .885, .03, .03, .03)]), .014)
+    put(L([(.24, 2.44, .76, .05, .05, .05), (.15, 2.50, .80, .045, .045, .045), (.09, 2.49, .86, .034, .034, .034)]), .02)                               # thumb
+    put(L([(0, 2.30, .43, .3, .055, .055), (.34, 2.30, .37, .16, .055, .055), (.60, 2.32, .12, .06, .055, .055)]), .02)                                   # belt
+    put(L([(0, 3.02, .505, .07, .07, .045), (.0, 2.90, .49, .05, .05, .04)]), .02)                                                                    # clasp
+    def relief(ax, F):
+        X, Y, Z = np.meshgrid(*ax, indexing='ij')
+        n = noise(ax, 1.3, 201, 2, (1, .35, 1)); t = np.clip(Y / 2.3, 0, 1)
+        # pleats fan out from the belt, deep at the hem; the cloak has its own, longer and wider
+        s = X / (1.25 - .55 * t) + n * .05; pl = np.abs(np.sin(np.pi * (s * 7. + .5)))
+        skirt = (np.abs(X) < .80 - .16 * t) * (Z > .05) * np.clip((2.25 - Y) * 2.5, 0, 1)
+        r = np.clip(1 - pl, 0, 1) ** 1.6 * .105 * (1 - .55 * t) * skirt
+        s2 = Z * 4.2 + X * 2.4 + n * .5; pc = np.abs(np.sin(np.pi * s2))
+        cloak = np.clip((np.abs(X) - (.76 - .14 * t)) * 10, 0, 1) * np.clip((3.0 - Y) * 1.4, 0, 1)
+        r = r + np.clip(1 - pc, 0, 1) ** 1.5 * .085 * cloak
+        # folds that sag across the cowl and the sleeves
+        sag = Y - .62 * X * X + n * .16; ps = np.abs(np.sin(np.pi * sag * 4.3)); some = np.clip(noise(ax, 1.4, 203, 2) * 1.6 + .55, .12, 1)
+        r = r + np.clip(1 - ps, 0, 1) ** 2.4 * .058 * some * np.clip((Y - 2.45) * 4, 0, 1) * np.clip((3.55 - Y) * 5, 0, 1)
+        hs = np.abs(np.sin(np.pi * (np.hypot(X, Y - 3.8) * 6.5 + n * .4)))
+        r = r + np.clip(1 - hs, 0, 1) ** 1.8 * .026 * np.clip((Y - 3.6) * 5, 0, 1)
+        G = F + r
+        # plinth: three courses of great blocks, joints worn open
+        c = np.array([[-.42, -.10, 1.18, .92], [-.10, .13, 1.10, .86], [.13, .28, 1.20, .94]]); wob = noise(ax, 2.2, 205, 2) * .012
+        for k, (y0, y1, w, d) in enumerate(c):
+            q = np.stack([np.abs(X) - w, np.abs(Z - d + .75) - .75, np.abs(Y - (y0 + y1) / 2) - (y1 - y0) / 2 + .004]); e = .022
+            b = np.linalg.norm(np.maximum(q + e, 0), axis=0) + np.minimum((q + e).max(0), 0) - e
+            j = np.abs(np.mod(X / .46 + .5 * (k % 2), 1) - .5) * .46
+            G = np.minimum(G, b + wob + np.clip(.014 - j, 0, .014) * 1.6)
+        H = _half(hard, ax, h); edge = np.clip(noise(ax, 5, 207, 2) - .4, 0, 1) * .05
+        G = np.minimum(G, H + edge * (Y < 1.8))
+        # what the years took: a shoulder split away, the hood's edge and the cloak's hem broken
+        nb = noise(ax, 3, 208, 3)
+        for v, d in ((A([.80, .58, .20]), 2.64), (A([-.55, -.05, .83]), 1.10)):
+            v = v / np.linalg.norm(v); G = np.maximum(G, np.where(Y > .32, X * v[0] + Y * v[1] + Z * v[2] - d + nb * .06, -9))
+        bite = .15 - np.sqrt((X + .30) ** 2 + (Y - 4.32) ** 2 + (Z - .40) ** 2) + nb * .05
+        G = np.maximum(G, bite)
+        crack = np.clip(.035 - np.abs(noise(ax, 1.0, 209, 3, (1, .5, 1))), 0, .035) * .9
+        beds = noise(ax, .9, 210, 2, (.3, 5, .3)) * .012
+        return G + crack + beds + np.clip(noise(ax, 2.6, 211, 2) - .4, 0, .5) * .07 + noise(ax, 8, 212, 3) * .008 - F
+    return mesh(cloth, h, lo, hi, relief, True, soft=.6)
+
+
+def warden_head():
+    """The Warden's face, looking down at whoever comes up the road. Head units, as giant_head."""
+    a = Animal("warden_head"); add = lambda s, k=.06, cut=False: a.add("b", s, k, cut=cut)
+    add(Ball((0, .36, -.14), (.74, .84, .88)), .1); add(Ball((0, -.34, .18), (.56, .62, .62)), .2); add(Ball((0, -.80, .52), (.25, .21, .22)), .12)
+    _old_face(add)
+    add(Ball((.285, .235, .715), (.175, .110, .150)), .02); add(Ball((.285, .10, .70), (.15, .05, .12)), .03)                                                                           # heavy lids, half shut
+    for i, (x, f, w) in enumerate(((.06, .80, .10), (.19, .76, .10), (.32, .67, .10), (.44, .54, .10), (.54, .36, .09))):            # long beard in ropes
+        e = .10 * i
+        add(L([(x, -.56 + e, f, w * .8, .10, .10), (x * 1.0, -.95 + e * .8, f + .10, w, .12, .11), (x * .85, -1.40 + e * .6, f + .09, w * .95, .11, .10), (x * .62, -1.85 + e * .8, f + .06, w * .7, .09, .08), (x * .45, -2.15 + e, f + .04, w * .25, .04, .04)]), .03)
+    def relief(ax, F):
+        X, Y, Z = np.meshgrid(*ax, indexing='ij'); n = noise(ax, 2.5, 60, 2)
+        beard = np.clip((-.52 - Y) * 5, 0, 1) * np.clip(Z * 3, 0, 1)
+        st = np.abs(np.sin(X * 40 + n * 2.6 + Y * 2)) * .022 * beard
+        brow = np.abs(np.sin(X * 30 + Y * 20 + n * 2)) * .012 * np.exp(-((Y - .40) / .07) ** 2) * (Z > .3)
+        lines = np.clip(1 - np.abs(np.sin((Y - .1 * X * X) * 24)), 0, 1) ** 2 * .020 * np.clip((Y - .52) * 8, 0, 1) * np.clip((.9 - Y) * 8, 0, 1)
+        split = np.clip(.020 - np.abs(X + .16 - .30 * (Y - .1) + n * .05), 0, .02) * 2.2 * (Y > -.45) * (Y < .95)                    # a crack across one eye
+        return st + brow + lines + split + noise(ax, 1.1, 63, 2, (.35, 5, .35)) * .012 + wear(ax, 264, .05, .009)
+    return mesh(a, .0165, (-.02, -2.3, -.5), (.85, 1.25, 1.36), relief, True, soft=.6)
+
+
+def warden_arch():
+    """The mouth of the Warden's niche: worn jambs and an arch of great wedges. Units as `warden`; front leans with the cliff."""
+    h = .021; lo, hi = (-1.95, -.6, .05), (1.95, 6.35, 1.25); ax, (X, Y, Z) = grid(lo, hi, h)
+    cy, ry = 4.55, 1.0; R = np.where(Y > cy, np.hypot(X, (Y - cy) / ry), np.abs(X)); n = noise(ax, 1.6, 221, 3)
+    th = np.where(Y > cy, np.arctan2(Y - cy, np.abs(X)) * 1.4 / .52, 0) + np.where(Y > cy, 0, (Y - cy) / .62)
+    front = .80 - .068 * Y
+    def ring(r0, r1, z): return np.maximum(np.maximum(r0 - R, R - r1), np.maximum(Z - front - z, .10 - Z))
+    k = np.floor(th); j = np.abs(th - k - .5); step = (np.random.default_rng(8).uniform(-1, 1, 64)[(k.astype(int) + 32) % 64]) * .022
+    F = ring(1.22, 1.60, -.02) + step + np.clip(j - .47, 0, .03) * 1.0
+    F = np.minimum(F, ring(1.17, 1.30, .05) + step * .5)
+    groove = np.clip(.018 - np.abs(R - 1.44), 0, .018) * 1.6; F = F + groove * (Z > front - .12)
+    runes = np.abs(np.hypot(R - 1.52, (th - k - .5) * .5) - .045); F = F + np.clip(.014 - runes, 0, .014) * 1.8 * (Z > front - .12)
+    F = F + n * .035 + np.clip(noise(ax, 1.1, 223, 2) - .25, 0, .6) * .22 + noise(ax, 6, 224, 3) * .014
+    return solid(F, lo, h, .6)
+
+
 ALL = {"giant_head": (giant_head, 52000, 2600), "giant_hand": (giant_hand, 26000, 1800), "giant_sword": (giant_sword, 11000, 500), "giant_hammer": (giant_hammer, 12000, 400), "giant_anvil": (giant_anvil, 11000, 400),
        "ice_fall": (ice_fall, 46000, 2200),
+       "warden": (warden, 60000, 600), "warden_head": (warden_head, 22000, 200), "warden_arch": (warden_arch, 16000, 300),
        "skull": (skull, 26000, 1500), "vertebra": (vertebra, 5000, 260), "rib": (rib, 5000, 320), "rib_broken": (lambda: rib(end=.92, seed=14), 3600, 220),
        "arch": (arch, 44000, 2600), "mound": (mound, 26000, 1500),
        "stone0": (lambda: stone(2, .17, .10, .03, spiral=True), 7000, 160), "stone1": (lambda: stone(5, .13, .12, -.05), 5000, 140), "stone2": (lambda: stone(9, .21, .09, .0, notch=True), 7000, 260),

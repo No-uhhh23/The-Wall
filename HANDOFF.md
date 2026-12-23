@@ -48,6 +48,11 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - Closing the game: a worker job of ours that is still in a `load()` when the game closes crashes it (the next loading picture did, every time the
   game was closed right after a loading screen). Ask the engine with `load_threaded_request()` and look once a frame, it clears up its own loads.
+- Windows draws with Vulkan instead of Direct3D 12 (`rendering_device/driver.windows`): Godot 4.8 keeps the graphics pipelines it has made on disk
+  only with Vulkan. On Noah's PC, second starts: town 9.4 ms of graphics work against 12.3, 1.2 to 2.2 GB less video memory. First starts, one run
+  each: 7.5 s of stops in play against 12.7; one frame of 21 s on the first trip beyond did not come back in a second run. Under a renamed exe D3D12
+  starts from nothing again (frames of 42 and 30 s), Vulkan doesn't. Video memory stays level over trips on both. The pictures match. To go back,
+  set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 
@@ -107,6 +112,22 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
   its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
+## Upper floors and whose house it is (Dec 23, thread "Build real upper floors in outpost")
+Noah: buildings of two or three stories must have those stories inside, all of it walkable, and owners get upset in private rooms, above all at night.
+- **Stairs:** `town/town_stairs.gd` `plan()` gives one flight per upper floor: straight (inn, tavern, armoury), corner (three steps, a landing, then
+  along the back wall; stands in the corner away from the chimney) or spiral (round towers, needs `w` of 6.4 or more: a body is 0.8 wide).
+  Every building with `floors` > 1 gets them; spec `"stairs": false` leaves the upper floors shut. `path()` is the way up, for tests and people.
+- **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
+  `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
+  Every room has something of its own in the middle (`centre()`, `tea()`), some a curtained bed (`bed(..., {"curtains": cloth})`) or a `screen()`.
+  The inn's landings: `inn_landing()`. Carved signs can't hold a 3 (the font's glyph breaks), so that room is called Corner.
+  Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
+- **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
+  upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
+  until 6 (`TownDoor.bar()`). Shops: only private rooms; the night bell still works. They read the building node's meta `house`.
+- **Checks:** `tests/stairs_walk_test.gd` (every stair up and down, every floor reachable, 20 s; `--map` prints a floor),
+  `tests/householders_test.gd` (all 21 households, takes names), `tests/upper_floors_shots.gd` (pictures and cost of every floor).
+
 ## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
 Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
 - **Gates:** sixteen doors in one cave behind the crack in the Wall; only Glasswind Steppe's, the first, is open at first. Never "any shaft".
@@ -147,7 +168,11 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 - Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
   A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
 - Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
-- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n> [distance] [turn]`.
+- Every board must hang from something (Noah, Dec 23, on the Bunkhouse: "that board is not attached haha"). Look at a new
+  sign from the side: `sign <n> 3 62`. The Bunkhouses' beam lies on the two porch posts beside the door: `_sign_post()` carries
+  the posts of `TownCharacter._bunk_laundry` / `_bunk_sod` on up to it, so move them together (x 1.9 / 1.7, z hd + 1.75 / 1.8).
+  A round tower's sign arm runs back into its wall. In the three towns `TownBody._sign()` adds the iron clasps.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
@@ -267,6 +292,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
+  (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
+  walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
+  Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
+  Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
+  moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -376,12 +408,13 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
-  but hidden for 1.5 s, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
+  but hidden, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
 - `scripts/essentials/first_look.gd` (added by Essentials, everywhere in the game) does that for everything drawn in 3D.
   It hides only in the renderer; a node's `visible` is never touched. Its head says what it never keeps back (near and in the
   picture, alive, fights, `fx_` shaders, menus, whatever came behind a loading screen).
 - `-- --first-look-debug` prints what is kept back (works headless too), `-- --no-first-look` switches it off.
-  Test: `tests/first_look_test.gd`. On Vulkan 1.5 s is not enough yet (still 490-900 ms), so look here again before a driver switch.
+  Test: `tests/first_look_test.gd`. It waits 3 s: on Vulkan (cold, PC) the worst stop was
+  1543 ms at once, 672 after 1.5 s, 6 after 3 s, and 7 ms while hidden (`first_draw.gd -- --holds=0,1500,3000,6000`).
 
 ## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
 - **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
@@ -528,7 +561,7 @@ Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only
 
 (The Dec 20 interior, `apothecary_whimsy.gd` and `lily_finish.gd`, is gone.) Renders of the house in the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
-**Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
+**Lily's garden (Dec 20; its flowers and the fountain since Dec 23: see "Lily's garden: the fountain court"):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
 **Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50 (leaning forward is minus). The bare skull is drawn in under the painted scalp (blue vertex colour, `skull_tuck`), but never on a bald man unless he wears a helm: that was Old Garrick's "concave head" (Dec 22). The fringe's shape is in `vrm_bald.gdshaderinc`, shared by the hair and its ink line.
 **Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
@@ -1149,7 +1182,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
 
 Markers for the intro and NPCs (Marker3D under "Outpost/Town/Markers"):
 - `OutpostArrival` (x = -70, on the cliff lip where the climb tops out, facing
-  into town; the cliff wall has a gap there).
+  into town; ClimbGate closes the cliff wall there, see "The cliff edge is guarded").
 - group `inn_markers`: InnDoor, InnkeeperSpot, FirstNightBed,
   FirstNightRoomDoor (Room 1 upstairs in The Last Hearth; doorway open, no
   collider). Also InnStairsFoot and InnUpstairs for walking there.
@@ -1256,6 +1289,16 @@ looks in a row), `tests/character_closeup.gd -- <class> <sex>`,
 
 Not done yet: real skeletal rigs (limbs are pivots, fine for now), combat
 poses in the Expedition 33 style, armour meshes, saving the choice.
+
+## Sunken places in the town (the Sunken Court)
+
+- `TownLevels.PITS` digs them. The far land's mountain top runs on under the whole town, so it is kept
+  `CliffVista.UNDER_TOWN` lower there; it used to lie 2 m down and covered the court's floor. After digging deeper,
+  or changing that mesh (bump `TERRAIN_VERSION`), run `tests/under_town_test.gd`.
+- `TownBuilder.route` leads in and out of a pit by its stairs (`tests/sunken_court_test.gd`). Anybody who walks in
+  town must use it, not a straight line.
+- Name tags are solid (`ALPHA_CUT_DISCARD`) under FSR 2 and grow instead of fading: FSR 2 smears see-through text
+  into two copies when the camera moves. Other `Label3D`s in the world still have that fault.
 
 ## The view off the cliff (`scenes/vista/`, `scripts/vista/cliff_vista.gd`)
 
@@ -1992,22 +2035,41 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   are `SaveGame`'s (gold is mirrored into `SaveGame.gold`). Night cost is
   `SaveGame.NIGHT_COST` (10).
 - `climb_trail.gd` (`ClimbTrail`): the last stretch of the mountain road, built
-  at runtime on the cliff below the plateau. Five switchback ledges (22 m up
-  each) with hairpin landings, rope rails, timber struts, lamps, a cold camp at
-  the bottom and a cairn. It sculpts a rock face over the whole cliff under the
-  plateau (x = -282..282) in front of the vista's cliff, carved back where the
-  ledges run. The top leg ends level with the plateau at the `OutpostArrival`
-  marker. If a cliff railing bar blocks the top, it swaps that bar's collider
-  for two shorter ones (visuals untouched).
-  Railings are separate runs (outer edge, landing loops, inner rail only on
-  timber overhangs); posts, handrail and sagging rope only join posts of the
-  same run, so nothing crosses the path. The rock face uses
-  `scenes/intro/materials/climb_rock.gdshader` (strata, streaks, moss on
-  shelves) with relief from `rock_detail()`, kept off the trail by `_trail_near()`.
+  at runtime on the cliff below the plateau (Dec 23: Noah found the old five
+  ramps too easy; asked for about two minutes of rope bridges, missing planks
+  and rock-to-rock jumps). Seven legs of 84 m, 15.7 m up each. Four ribs of
+  rock stand out of the face and carry the ledges (`_ribs`, `ledges`); what lies
+  between them is the table `COURSE` (kind, holes, rotten boards, missing rope).
+  A place on the road is (leg, s): `road()`, `locate()`, `safe_spot()`.
+  The rock is shaped round it in `_rock_info`: air behind crossings, a shoulder
+  under ledges. The top leg ends level with the plateau at `OutpostArrival`.
+- `climb_course.gd` (`ClimbCourse`) builds the crossings (bridges, plank walks,
+  pillars, the fallen tree) and writes down `route`, the way a player goes.
+  `timber_bag.gd` makes planks, poles, rope and lashings for one mesh per
+  crossing (`climb_timber.gdshader`: grain, and the sway; collision stands
+  still, so the sway is sideways and small). `climb_hazards.gd` moves what
+  gives way: pale boards hold 0.75 s, gusts, creaks, pebbles.
+- Falling: `IntroDirector` remembers where you last stood on the road; 9 m of
+  fall, a landing 4 m lower or a second off the road, and you are back on the
+  ledge before it after a 0.25 s fade, boards mended. Nothing is lost or loaded.
+- After ANY change to COURSE, the ribs or the player's speed or jump run
+  `tests/climb_course_test.gd` (walks and runs the whole way with the real body,
+  1 min headless; also checks you can't get up without jumping). Pictures:
+  `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
+  `--only=4.1.play` films a player crossing).
+- Every pillar has a stake with a red rag (`ClimbCourse._stake`), because the tops lie
+  below the rim. In sculpts, a `Loft` that runs exactly sideways has no thickness
+  direction and grows a flat slab: give its rows a little slope.
+- Traps: a crossing right after a hairpin has the leg below beside it: no
+  pillars there. Collision ends of a deck must follow the road (`at()` past the
+  ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a
-  48 m hooded statue in a niche past the bottom camp, `statue_x`), prayer
+  46 m colossus in a niche past the bottom camp, `statue_x`: sculpts `warden`,
+  `warden_head`, `warden_arch` in `tools/sculpt/monuments.py`, bake with
+  `bake_monuments.sh warden warden_head warden_arch`; keep the rock between him
+  and the camp low, `_rock_info`; pictures `--only=warden`), prayer
   flags on the hairpins, circling birds, a cloud sea below. Renders:
   `tests/climb_shots.gd -- <prefix>` (xvfb + lavapipe in the cloud, ~5 min).
 - `intro_director.gd`: climb (thought lines per leg, fall = back to the last
@@ -2247,7 +2309,11 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
 "OUTSIDE THE SAFE ZONE" in red for 8 s, then it fades (alpha only: the clock and
 the intro use `visible`). While you are outside, the minimap's rim stays red.
-Test: `tests/zone_name_test.gd [OUTDIR]` (xvfb).
+Main asks `Combat.in_safe_zone(player)` every tick, like the rim, so the two
+always agree. The safe ground ends 20 m into the cave: coming home through a gate
+you start outside it, and it says so.
+Test: `tests/zone_name_test.gd [OUTDIR]`, `tests/hud_agree_test.gd [OUTDIR]`,
+`tests/raid_zone_test.gd [OUTDIR]` (the night the Accord fails) (xvfb).
 
 ## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
 
@@ -2502,6 +2568,45 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `station:mending_draught` brews one at the bench).
 - Not seen: from inside, the other floor is hidden except round the stair; past
   38 m the whole inside is, and the town's lit panes stand in the windows.
+
+## Lily's garden: the fountain court and living flowers (Dec 23)
+
+Noah: "Extend the garden to include a stunning fountain at the end where you have the option to
+sit and look at it [...] carved from high quality material and be intricate. The water should look
+sooooo good. The garden should be impossibly beautiful. Currently the plants dont even react".
+All of it is in the home's own space (`ApothecaryHome`, +Z out of the front door): world x = -14.5 + z,
+world z = -66 - x. In every game, not only hers.
+
+- **Where**: a walled round behind the old end wall, `fountain_court.gd` (MIDDLE, RING, BENCHES, LAMPS). The
+  ground under it is levelled by `TownBuilder.COURT_AT/COURT_R/COURT_NECK`; move both together. `at(angle, r)`.
+- **Stone** is sculpted in Python (numpy, no Blender): `tools/garden/carve.py` (the library), `fountain.py` (about
+  a minute to /tmp/gf), `court.py` (gate, bench, lamp, slabs), `paving.py` (an eighth of the pebble floor). Each writes raw
+  meshes and one sheet (normal, and mask r = shade in the hollows, g = gilding, b = height). `tools/garden/bake.gd` packs them
+  into `models/garden/*.res` with LODs (none on pieces under 800 triangles: they lose their shape). `fountain.json`
+  holds the places the water needs (lips of the petals, bills, rims).
+- **Water**: `fountain.gd` builds the streams from those marks; `fountain_pool` (rings from each stream, bent view
+  of the mosaic, a short mirror through the depth picture), `fountain_fall`, `fountain_floor`, `fountain_spray`. All by
+  `plant_wind.w`, no scripts. Anything see-through over the pool needs render_priority 1 or more.
+- **Flowers**: `tools/garden/flora.py` sculpts 17 kinds (3 plants of each, 3 grades of detail), `bake_flora.gd` packs them into
+  `models/garden/flora/`. `flora.gd`: `add(kind, xf, tint)`, `plant(...)` (drifts, low in front), `fill(...)`, `commit()`,
+  `resize(where, size)`. Colours are in KINDS. Squares of 5.6 m; shadows are separate, in double squares with
+  the plain grade, only for kinds over 50 cm: they were 308 draws before that, 44 after.
+- **Plants spring back** (`scripts/plants/plant_wake.gd`, shader include `plant_wake`): a 64x64 texture that repeats every
+  16 m keeps which way and when each 25 cm were trodden on; plants lean, stay while touched, then sway out.
+  `PlantWake.join(material)` and `wake_lean` / `wake_bend` in the shader. The town's herbs (`herbs.gdshader`) use it too.
+- **Sitting**: `fountain_seat.gd`, three benches. SHOTS is the camera's way round, measured from the bench. Mouse looks about,
+  held jump lets the hours pass (`WorldTime.advance`), walking or E stands up. Test: `tests/fountain_seat_test.gd`.
+- **Life**: `garden_life.gd`: butterflies, fireflies, koi, blossom are one MultiMesh each, moved in their shaders. Only the
+  rustling (`audio/garden/rustle_*`, cut by `tools/garden/rustle.py`) is a script, eleven times a second, near you.
+- **Seen from afar**: from outside a bed (`flora.beds`) each kind is one draw, which hides its squares through
+  `visibility_parent` (`Flora._from_afar`). `resize` finds every copy of a plant by itself. The garden wall is drawn in four parts.
+- **Marble in shade**: Forward+ skips `light()` where the sun's shadow is full, so anything a shader adds there for the shady
+  side is lost; `garden_marble` adds a little EMISSION by `night_amount` instead. Judge it with `--rendering-driver vulkan`.
+- **Sitting in a cloak**: `ClothDriver.seat_back` (metres behind the hips) and `seat_y` (world) keep tails and cloaks on a
+  bench; set them for any other seat too, and seat_back = 0 when they get up.
+- **Pictures**: `tests/garden_studio.gd` builds the garden without the town in about 40 s (views, `--hours`, `--cost=1`,
+  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces;
+  `tests/garden_film.gd` films Lily walking through and sitting down (24 s, about 12 minutes in the cloud).
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 
@@ -3375,9 +3480,15 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
+- Small pools (Dec 23): `spring` is the Moonwell's own magic glow, nothing else may use it; ordinary pools are `water`
+  (steaming ones too). Water falling from a pipe is `spill` + `splash` (see `TownCharacter._pour`, both drawn after the pool:
+  `render_priority` 1, or the pool covers them). In `water_pbr` the shore foam's reach shrinks with `foam_width`; below 3 cm it
+  used to flip and cover the whole pool in torn strips. Pictures: `tests/town_water_shots.gd` (Vulkan, about a minute a pool).
 
 ## Outpost: terraces, ruins, strangers (2026-12-18)
 - Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).
+- Dec 23: one stair taken out by Noah's wish. To take out another: `GONE_STAIRS` in `town_terraces.gd` (nothing else in town moves). `STEPPED_ENDS`: a wall that
+  runs out in a bank ends in level, broken steps there. The side walls of every stair go down to the ground (`_lowest`).
 - People walk streets: `TownBuilder.route(a, b)` is used by `NpcBrain.town` and `GuideBrain.town`; `street_point(rng)` gives a random spot.
 - `scripts/characters/wardrobe.gd` dresses everyone: `stranger` (crowd: pilgrims, Gravewatch, Listeners, corpse-finders, mercenaries), `regular` (named people, always the same), `fighter` (rivals). One piece per frame; NPC armour capped at 0.22; their armour casts no shadow and fades out at 35/80 m. `town_whispers.gd` holds the lines and stone prompts. Strangers stop, stare at old stones, and turn to look when you come close.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
@@ -3441,6 +3552,32 @@ Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws 
 
 `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
 `audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
+
+**Beyond the Wall has its own two playlists** (Dec 23, `scripts/essentials/beyond_songs.gd`): ROAD, six pieces that take
+turns with each region's own theme (theme, 10-24 s of quiet, a road piece, 50-95 s of quiet, theme again; castles, ruins,
+caves and vaults keep only their own), and FIGHTS, six pieces for battle. Bosses have one piece in three stages. **B**
+beyond the Wall opens that book (hearts and switches as in town, kept in the same settings; a click on a fight lets you
+hear it at full heat until you close the book). Picture: `tests/songbook_shots.gd -- --wild`.
+How a fight sounds (`music_director.gd`, "Fights"):
+- *Read ahead*: the next ordinary and the next dire fight are always chosen and read on worker threads, so nothing loads at
+  a blow. Dire (`dire_straits()`): a human after your pack, an elite, four hunters, under 40% health, or a pack worth 1500.
+- *Hunted*: mood danger plays `<id>_hunt.ogg`, the coming fight's pulse in its own tempo and key. The first blow waits for
+  that pulse's next beat (at most 0.57 s) and the fight comes in on a bar that opens with a hit (`enter`). `<id>_blow.ogg`,
+  one hit in its key, is laid over every entrance but the strong first bars. If the first blow makes it dire (a human steps
+  in while wolves hunt you), the dire piece takes over there and then.
+- *Heat* (`heat()`, 0 to 1 and more: health lost, how many hunt you, elite or human, a rich pack, how long it has gone on):
+  over 0.5 the second layer (`<id>_2.ogg`: more drums, trumpets, and guitars only in the two dire pieces) joins on the next
+  barline; it leaves under 0.3 or after 8 s below 0.5. Boss stages change on barlines too.
+- *Over*: at the next barline a closing chord (`<id>_end.ogg`, shifted to the key the piece had reached: `up`), then 12-22 s
+  of nothing. Only when the last foe is down (`_foe_down`) or a duel is won: none if you ran, died, or it took under 14 s.
+  People count as hunters too (`_hunters`: the brain's target), so a rival who circles keeps the music going. A fight that flares up within 45 s goes on where it stopped; after that
+  the next one is never the same piece.
+- Rows in BeyondSongs hold the count of bars and beats, entrances and key changes: **re-check them if a score changes length.**
+Scores: `tools/music/beyond.py`, band and mixing desk `band.py`, `render_beyond.py [--draft | --both] names`. Extra samples: the
+karoryfer.* libraries from github.com/sfzinstruments beside the other two (see the top of band.py). Their .gitattributes
+turns line endings inside audio files and **breaks the guitars**: put `* -text` in `.git/info/attributes` and check out again.
+Quality: `docs/MUSIC_BAR.md`, `critic.py` (loudness, colour, harmony), `critic_tune.py stand NAME FILE` (can the tune be heard).
+Claude can't hear: all of this was measured and read, Noah's ears decide. Test: `tests/beyond_music_test.gd`.
 
 **The outpost plays a ten-song playlist the player shapes** (`scripts/essentials/songbook.gd`). It moves on by
 itself at the end of a time through, after about two minutes (`MusicDirector._next_song`, SONG_TIME). Per song: click to
@@ -4173,3 +4310,56 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - The wind in `market_cloth.gdshader` pushed free edges up to 2.7 cm along their normal, so into the table. Cloth laid on something has
   weave + 8 (`MarketStall.LAID`): only the part hanging straight down stirs. Any other cloth lying level is left still too.
 - Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.
+
+## The cliff edge is guarded (Dec 23, thread "Make the cliff edge look safe")
+- Noah: the gap in the cliff wall under the "welcome, climber" sign looked like an invitation to jump. Rule: nothing along the edge may look
+  like a way off it. New openings in the wall need something across them.
+- `town/cliff_guard.gd` (called by `cliff_wall.gd`, dice of its own, so the wall stays stone for stone): gateway where the climb comes up,
+  hurdles lashed over every collapsed stretch, a water gate across the stream's fall, rails in the Lookout's broken parapet (below the spyglass).
+- `town/climb_gate.gd` (`ClimbGate`): always shut and barred. Only the intro opens it: `open_now()` in `IntroDirector._start_climb`,
+  `shut_behind([player, guide])` in `_arrive`. The sign says "The Outpost, welcome, climber" to climbers, "Cliff Edge, keep the gate barred" to the town.
+- The box along the wall is 1.4 m, which a jump clears. The player still may; townspeople and companions meet a higher one on physics layer 21
+  (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
+- Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
+- `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
+
+## The 150: characters, creatures and armor (Dec 23, thread "Refurbish 150 characters, creatures and armor")
+Noah asked for 150 tacky or bad looking monsters, people, mounts, armor sets and player looks to be listed and remade,
+with a second thread as critic. The list with what was wrong and what each becomes: `docs/quality/refurbish_150.md`.
+Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts, 4 armor and the player, 5 people.
+- Monsters are Python sculpts: `tools/sculpt/beasts_*.py`, baked to `models/mobs/<id>.res` with `python3 tools/sculpt/monsters.py`
+  through `tools/sculpt/bake.sh`. Colours and sizes come from `mob_catalog.gd` at bake time, so re-bake after editing them.
+- New helpers in `beast.py`: `box` (bricks, planks), `wrap` (linen, cord), `sheet(holes=)`, `leaf`, `frond`, `cane`, `bracket`,
+  `mottle`, `frost`, `heat`. In `beasts_biped.py`: `chain`, `surcoat`, `tower`, `dead` (any armoured corpse), `rocky`.
+- Cloth on monsters: `mob_body.gd` gives bipeds and defs with `"rags": true` a dark, hardly see-through cloth. Real wings keep the light through them.
+- After any change of body or size: `godot --headless --path . --fixed-fps 60 --script res://tests/mob_distance.gd -- --bake`.
+- Judge colours only in Vulkan (`tests/cast_shots.gd --who=id,mount:x,set:x:female,garb:x:male`), opengl3 lies about them.
+- `cast_shots` also does `boss:<id>:2|3|tell|dead2.5` (a stage, a wound-up blow, seconds into its death), `--from=yaw,pitch`, `--close=metres`, `--aim=x,y,z,size`.
+- Bosses: flesh in `tools/sculpt/beasts_boss.py`, armour and stages in `scripts/bosses/boss_look_lords.gd` / `_beasts.gd` (layers "-2" breaks off, "+2" appears).
+  Dying bodies split along glowing seams: `burst` in `mob_hide.gdshader` and `boss_matter.gdshader`, set by `MobDeath._seams`.
+- Budget check counts a boss with its armour on since Dec 23; numbers before that were too low.
+- Shop mounts except griffin and drake: `tools/sculpt/steeds.py` (paint, eyes, saddle, bridle and reins in one mesh; bodies of ram, wolf, lizard in
+  `beasts.py`), baked by `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` to `models/mounts/<id>.res`; `mount_rig.gd` dresses them in `_dress_steed`,
+  manes move in `steed_hair.gdshader`. Rider pictures: `tests/mount_shots.gd -- --id=courser --rider=1 --speed=8 --views=side,three`.
+
+## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
+- Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.
+- **The rule for `TownMesh.tri()` / `quad()`:** with normals, the face looks along them. Without, it looks along `cross(b - a, c - a)`.
+  Points at `(cos a, y, sin a)` run clockwise seen from above, so a fan round them without normals looks DOWN. Give normals.
+- `TownMesh.lathe()` / `Joinery.turned()`: the profile runs with the outside on its right (from the bottom outside, up, over the rim, then down
+  inside). A vessel needs the inside too, and a profile that starts or ends off the axis leaves a hole there.
+- `TownMesh.tube()` closes ends thicker than 1.5 cm by itself; `open = true` leaves them (the Warden's horn, which has a throat).
+- `Joinery.sheet()`: the side seen is the one toward `face`, judged in the middle of the sheet; where that says too little and the sheet closes on
+  itself, the room inside it decides. `both = true` for a cloth or plate seen from two sides.
+- `LootKit.surf()` picks one outward side for the whole surface (round things by the room inside, sheets toward +Z). After changing anything in
+  `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
+- `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
+- **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
+  round (`--scene=outpost|inside|items|beyond|castles|climb`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
+  narrows beyond; two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
+  `python3 tools/holes_report.py <out> --sheet=<picture>` names the surface, how big the hole is and where. Close looks (`--at`) can cut
+  through what stands before the camera: a flat pink area with a straight edge there is not a hole.
+- False alarms: a full pink picture is the camera inside rock or a wall; mirrored pieces (Titan's Ribs, the cave's giant ribs) count as inside out
+  but the engine turns them round by itself (not in a MultiMesh).
+- Found inside out that way and now visible for the first time: the pointed shaft gates' arches (their curve ran past its tip), the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
+- Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.

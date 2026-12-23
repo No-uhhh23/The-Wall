@@ -31,6 +31,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 static var fine := true
 
 const CACHE_VERSION := 4
+## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
+const TERRAIN_VERSION := 5
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -52,6 +54,8 @@ const ROCK_BIAS := [0.04, -0.04, -0.06, 0.1]
 const MASSIF_GROUND := Color(0.46, 0.5, 0.36)
 const MASSIF_ROCK := Color(0.52, 0.48, 0.44)
 const FLOOR := -2440.0
+## How much lower than its rim the mountain top lies under the town.
+const UNDER_TOWN := 14.0
 
 @export var world_seed: int = 7177
 @export_group("Cliff the vista hangs from")
@@ -180,7 +184,7 @@ func region_at_bearing(bearing_deg: float) -> String:
 
 
 func _cache_path() -> String:
-	return "user://vista_terrain_v%d_%d_%d_%d.res" % [CACHE_VERSION, world_seed, segments, int(radius)]
+	return "user://vista_terrain_v%d_%d_%d_%d.res" % [TERRAIN_VERSION, world_seed, segments, int(radius)]
 
 
 # --------------------------------------------------------------------------
@@ -266,8 +270,10 @@ func _sample(x: float, z: float, o: Array) -> void:
 	var h_land := FLOOR + land + rim * (1100.0 + 700.0 * n_rim.get_noise_2d(x, z))
 
 	# The mountain we stand on: near-vertical cliff then long falling flanks.
-	var massif := -2.0
+	# Under the town it drops well clear of everything dug into the ground there
+	# (the Sunken Court is 3.1 m deep): tests/under_town_test.gd.
 	var d := _rect_sd(x, z)
+	var massif := -2.0 - UNDER_TOWN * smoothstep(0.0, 20.0, -d)
 	if d > 0.0:
 		var nc: float = n_cliff.get_noise_2d(x, z)
 		var run := 95.0 + 50.0 * nc

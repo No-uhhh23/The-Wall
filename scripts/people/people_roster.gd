@@ -315,6 +315,8 @@ static func feuds() -> Array:
 ## anyone else is a stable pick from the name.
 static func sounds_female(who: String) -> bool:
 	var sex := ShopCatalog.keeper_sex(who)
+	if sex == "":
+		sex = preload("res://scripts/outpost/householders_lines.gd").sex_of(who)
 	return sex == "female" if sex != "" else (absi(who.hash()) % 2) == 1
 
 

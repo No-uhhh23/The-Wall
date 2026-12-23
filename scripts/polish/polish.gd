@@ -14,6 +14,10 @@ static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 		w.name = "NightWatch"
 		w.set("player", player)
 		scene.add_child(w)
+		var people: Node = load("res://scripts/outpost/householders.gd").new()
+		people.name = "Householders"
+		people.set("player", player)
+		scene.add_child(people)
 	if beyond:
 		var atmo := scene.get_node_or_null("Atmosphere") as Node3D
 		if atmo:

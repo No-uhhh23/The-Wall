@@ -165,12 +165,13 @@ static func _dormer(b: TownBuilding, x: float, t: float, back := false, width :=
 	tm.push_at(Vector3.ZERO, 180.0 if back else 0.0)
 	var z := deep * (1.0 - t) + 0.35
 	var foot := b.top_y + rise * t * 0.8 - 0.35
+	var low := maxf(foot, b.top_y + 0.03)      # not down through the ceiling
 	var h := 1.75
 	var long := deep * 0.75
 	var wall: String = b.spec.get("upper", b.spec.get("wall", "plaster"))
-	tm.box(Vector3(x, foot + h / 2, z - long / 2), Vector3(width, h, long), wall, Vector3.ZERO, false)
+	tm.box(Vector3(x, (low + foot + h) / 2, z - long / 2), Vector3(width, foot + h - low, long), wall, Vector3.ZERO, false)
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(x + sx * (width / 2 - 0.05), foot + h / 2, z + 0.02), Vector3(0.14, h, 0.1), "timber", Vector3.ZERO, false)
+		tm.box(Vector3(x + sx * (width / 2 - 0.05), (low + foot + h) / 2, z + 0.02), Vector3(0.14, foot + h - low, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + h - 0.05, z + 0.02), Vector3(width + 0.1, 0.14, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + 0.55, z + 0.05), Vector3(width, 0.09, 0.2), "timber", Vector3.ZERO, false)
 	b.light_window(false)
@@ -258,10 +259,14 @@ static func _baker(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_yard(b, tm)
 	_yard(b, p)
 	var x := _along(b, -0.15)
-	tm.lathe(Vector3(x, 0, 0.75), [Vector2(1.75, 0), Vector2(1.75, 1.0), Vector2(1.85, 1.02), Vector2(1.85, 1.14), Vector2(1.6, 1.16), Vector2(1.55, 1.7), Vector2(1.3, 2.25), Vector2(0.8, 2.65), Vector2(0.4, 2.8), Vector2(0.4, 3.0), Vector2(0, 3.0)], 18, "brick", Vector3.ZERO, true)
-	tm.cyl(Vector3(x, 2.7, 0.75), 0.36, 2.6, "brick", 9, 0.28)
-	tm.cyl(Vector3(x, 5.3, 0.75), 0.4, 0.14, "stone_dark", 9)
-	b.smoke_points.append(tm.xf * Vector3(x, 5.6, 0.75))
+	# (its back stays inside the wall: a stair goes up on the other side of it)
+	const S := 0.82
+	const Z := 1.22
+	tm.lathe(Vector3(x, 0, Z), [Vector2(1.75, 0), Vector2(1.75, 1.0), Vector2(1.85, 1.02), Vector2(1.85, 1.14), Vector2(1.6, 1.16), Vector2(1.55, 1.7), Vector2(1.3, 2.25), Vector2(0.8, 2.65), Vector2(0.4, 2.8), Vector2(0.4, 3.0), Vector2(0, 3.0)].map(func(q: Vector2) -> Vector2: return Vector2(q.x * S, q.y * S)), 18, "brick", Vector3.ZERO, true)
+	tm.cyl(Vector3(x, 2.2, Z), 0.33, 3.1, "brick", 9, 0.26)
+	tm.cyl(Vector3(x, 5.3, Z), 0.37, 0.14, "stone_dark", 9)
+	b.smoke_points.append(tm.xf * Vector3(x, 5.6, Z))
+	p.push(Transform3D(Basis.from_scale(Vector3(S, S, S)), Vector3(x * (1.0 - S), 0, Z - 0.75 * S)))
 	# its mouth, a stone arch with the fire showing
 	p.push_at(Vector3(x, 1.15, 2.3))
 	for k in 7:
@@ -275,6 +280,7 @@ static func _baker(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	p.pop()
 	p.tube([Vector3(x + 1.5, 0.0, 2.35), Vector3(x + 1.75, 2.5, 1.1)], [0.025, 0.025], "wood", 5)   # the peel
 	p.box(Vector3(x + 1.77, 2.65, 1.03), Vector3(0.36, 0.5, 0.03), "wood", Vector3(-27, 0, 0), false)
+	p.pop()
 	tm.pop()
 	p.pop()
 	# the pretzel, standing on the porch roof
@@ -1277,10 +1283,10 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	s.radius = 1.7
 	s.height = 0.5
 	tm.add_shape(s, Transform3D(Basis(), Vector3(x, 0.25, 1.75)))
-	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "spring", 20)
+	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "water", 20)
 	b.smoke_points.append(tm.xf * Vector3(x, 0.6, 1.75))
 	p.tube([Vector3(x, 2.0, 0.0), Vector3(x, 2.0, 0.55), Vector3(x, 1.8, 0.72)], [0.09, 0.09, 0.08], "copper", 8)
-	p.tube([Vector3(x, 1.8, 0.72), Vector3(x, 1.2, 0.86), Vector3(x, 0.4, 0.92)], [0.05, 0.06, 0.09], "spring", 6)
+	_pour(p, Vector3(x, 1.82, 0.72), Vector3(x, 0.4, 0.98), 0.12)
 	# towels on a rail
 	var t0 := Vector3(x + 1.9, 1.35, 0.5)
 	for k in 2:
@@ -1290,6 +1296,30 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_hung(p, t0 + Vector3(0, 0, 0.1 + k * 0.62), t0 + Vector3(0, 0, 0.62 + k * 0.62), 0.75, ["cloth_oat", "cloth_moss", "cloth_slate"][k], r)
 	tm.pop()
 	p.pop()
+
+
+## Water falling from a pipe: two thin sheets crossed, so it has body from every side.
+static func _pour(p: TownMesh, from: Vector3, to: Vector3, wide: float) -> void:
+	const STEPS := 8
+	var out := ((to - from) * Vector3(1, 0, 1)).normalized()
+	var pts := []
+	for i in STEPS + 1:      # out quickly, down ever faster
+		var t := float(i) / STEPS
+		pts.append(Vector3(lerpf(from.x, to.x, t), lerpf(from.y, to.y, t * t * 0.75 + t * 0.25), lerpf(from.z, to.z, t)))
+	for turn: float in [0.8, -0.8]:
+		var side := out.cross(Vector3.UP).rotated(Vector3.UP, turn)
+		for i in STEPS:
+			var w0 := side * wide * lerpf(1.0, 0.75, float(i) / STEPS)
+			var w1 := side * wide * lerpf(1.0, 0.75, float(i + 1) / STEPS)
+			var v0 := float(i) / STEPS
+			var v1 := float(i + 1) / STEPS
+			p.quad(pts[i] - w0, pts[i] + w0, pts[i + 1] + w1, pts[i + 1] - w1, "spill",
+				[Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)], [out, out, out, out])
+	var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]      # and where it lands
+	var c := to + Vector3(0, 0.008, 0)
+	var h := wide * 5.2
+	p.quad(c + Vector3(-h, 0, -h), c + Vector3(h, 0, -h), c + Vector3(h, 0, h), c + Vector3(-h, 0, h), "splash",
+		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], up)
 
 
 static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: String, windows: bool) -> void:
@@ -1331,7 +1361,7 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for k in 18:
 		var a := TAU * k / 18.0
 		tm.lathe(Vector3(cos(a), 0, sin(a)) * (rr + 1.05) + Vector3(0, top, 0), [Vector2(0.09, 0), Vector2(0.13, 0.25), Vector2(0.06, 0.6), Vector2(0.1, 0.9)], 6, "stone_warm")
-	tm.lathe(Vector3(0, top + 0.88, 0), [Vector2(rr + 0.9, 0), Vector2(rr + 1.2, 0), Vector2(rr + 1.2, 0.14), Vector2(rr + 0.9, 0.14)], 18, "stone_warm")
+	tm.lathe(Vector3(0, top + 0.88, 0), [Vector2(rr + 0.9, 0), Vector2(rr + 1.2, 0), Vector2(rr + 1.2, 0.14), Vector2(rr + 0.9, 0.14), Vector2(rr + 0.9, 0)], 18, "stone_warm")
 	# a small lantern room, and the sphere on it
 	tm.cyl(Vector3(0, top, 0), 1.45, 2.2, "stone", 12)
 	for k in 6:
@@ -1371,7 +1401,8 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var long := 0.92 if k % 2 == 0 else 0.6
 		p.push(Transform3D(Basis(Vector3.BACK, k * PI / 4), Vector3(0, 0, 0.012)))
 		for q: float in [-1.0, 1.0]:
-			p.tri(Vector3(0, long, 0.012), Vector3(q * 0.13, 0.15, 0.004), Vector3(0, 0, 0.075), "verdigris" if k else "copper")
+			var side := [Vector3(q * 0.13, 0.15, 0.004), Vector3(0, 0, 0.075)] if q < 0.0 else [Vector3(0, 0, 0.075), Vector3(q * 0.13, 0.15, 0.004)]
+			p.tri(Vector3(0, long, 0.012), side[0], side[1], "verdigris" if k else "copper")
 		p.pop()
 	for k in 16:
 		var a := TAU * k / 16.0 + PI / 16.0
@@ -1611,7 +1642,13 @@ static func _wardens(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var t := i / 12.0
 		pts.append(Vector3(cx - 0.5 + t * 0.8, y + 1.2 + t * t * 0.7, hz + 0.1 + t * 1.4))
 		rs.append(lerpf(0.05, 0.32, t * t))
-	tm.tube(pts, rs, "old_bone", 10)
+	tm.tube(pts, rs, "old_bone", 10, true)
+	var mouth: Vector3 = pts[12]
+	var blow := (mouth - (pts[11] as Vector3)).normalized()
+	var wide := blow.cross(Vector3.RIGHT).normalized()
+	for i in 10:      # its throat
+		var rim := func(k: int) -> Vector3: return mouth + wide.rotated(blow, TAU * k / 10.0) * float(rs[12])
+		tm.tri(pts[8], rim.call(i), rim.call(i + 1), "wood_dark", [], [blow, blow, blow])
 	for i in [4, 9]:
 		p.tube([pts[i], (pts[i] as Vector3).lerp(pts[i + 1], 0.35)], [rs[i] + 0.025, rs[i] + 0.035], "brass", 10)
 	# sixteen arms

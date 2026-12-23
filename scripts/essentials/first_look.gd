@@ -3,10 +3,10 @@ extends Node
 ## The first thing of a new kind stays unseen until the graphics card is ready for it.
 ##
 ## A mesh with a new shader (or a new form of mesh under a known one) needs drawing
-## programs (pipelines) of its own. Shown at once, the frame waits for them: 0.65 to
-## 1.04 s each on Noah's PC (tests/first_draw.gd, Dec 23), the stops at the wonders
-## near Thornwatch. In the tree but hidden they are made beside the game, and the
-## longest frame in all that time was 19 to 33 ms.
+## programs (pipelines) of its own. Shown at once, the frame waits for them: up to 1.5 s
+## on Noah's PC (tests/first_draw.gd, Dec 23), as at the wonders near Thornwatch. In the
+## tree but hidden they are made beside the game: with Vulkan the longest frame was 7 ms
+## meanwhile and 6 ms on showing it after 3 s.
 ##
 ## So everything drawn in 3D is looked at once, just before its first frame. If its
 ## kind is new, and it is far off or out of the picture, the renderer keeps it back
@@ -17,9 +17,9 @@ extends Node
 ## Tests: -- --no-first-look switches it off, -- --first-look-debug prints what it keeps back.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const HOLD := 1.5            # what one kind needs on the PC, with room to spare
-const APART := 0.35          # several new kinds at once are made one after the other
-const LONGEST := 6.0
+const HOLD := 3.0            # Vulkan on the PC: after 1.5 s still up to 0.67 s to wait, after 3 s nothing
+const APART := 0.5           # several new kinds at once are made one after the other
+const LONGEST := 8.0
 const NEAR := 25.0           # nearer than this it must not come late if you are looking
 const BESIDE := 8.0          # and this near never, wherever you look
 const LARGE := 200.0
@@ -118,7 +118,7 @@ func _look() -> void:
 func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if cam == null or g.get_viewport() != cam.get_viewport():
 		return false
-	if (g.global_transform * g.get_aabb()).size.length() > LARGE or _in_sight(g, cam):
+	if _in_sight(g, cam) or (g.global_transform * g.get_aabb()).size.length() > LARGE:
 		return false
 	if g.material_override is ShaderMaterial and g.material_override.shader and "/fx_" in g.material_override.shader.resource_path:
 		return false                 # a spell or a warning on the ground must never come late
@@ -133,6 +133,8 @@ func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 ## So near that it must be there, whether its programs are ready or not. Asked again every
 ## frame while it waits: a fast mount or a jump must not meet a hole.
 static func _in_sight(g: GeometryInstance3D, cam: Camera3D) -> bool:
+	if g is MultiMeshInstance3D and (g.multimesh == null or g.multimesh.mesh == null):
+		return true                  # its owner emptied it while it waited: nothing left to wait for
 	var box := g.global_transform * g.get_aabb()
 	var mid := box.get_center()
 	var away := mid.distance_to(cam.global_position) - box.size.length() * 0.5

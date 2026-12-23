@@ -228,7 +228,7 @@ static func cart_wheel(tm: TownMesh, p: Vector3, along: Vector3) -> void:
 	var yaw := rad_to_deg(atan2(along.x, along.z)) + 90.0
 	tm.push_at(p + Vector3(0, 0.52, 0), yaw, Vector3(-12, 0, 0))
 	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
-	tm.lathe(Vector3(0, -0.04, 0), [Vector2(0.44, 0), Vector2(0.52, 0), Vector2(0.52, 0.08), Vector2(0.44, 0.08)], 14, "wood_dark")
+	tm.lathe(Vector3(0, -0.04, 0), [Vector2(0.44, 0), Vector2(0.52, 0), Vector2(0.52, 0.08), Vector2(0.44, 0.08), Vector2(0.44, 0)], 14, "wood_dark")
 	tm.cyl(Vector3(0, -0.07, 0), 0.09, 0.14, "wood", 8)
 	tm.pop()
 	for k in 6:
