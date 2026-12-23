@@ -230,6 +230,7 @@ func _access_page(parent: Control) -> Control:
 	_heading(list, "Help")
 	_check(list, "compass", "Compass and markers")
 	_check(list, "minimap", "Round minimap")
+	_check(list, "quests_hidden", "Hide quests and their markers")
 	_check(list, "tips", "First-time tips")
 	var again := UiTheme.button("Show all tips again", "GhostButton")
 	again.pressed.connect(func():
@@ -265,6 +266,10 @@ func _check(list: Control, key: String, text: String) -> void:
 	c.toggled.connect(func(on: bool):
 		c.text = "On" if on else "Off"
 		EssentialsSettings.set_value(key, on))
+	EssentialsSettings.changed().connect(func(k: String, v: Variant):     # changed by its own key
+		if k == key and c.button_pressed != bool(v):
+			c.set_pressed_no_signal(bool(v))
+			c.text = "On" if v else "Off")
 	row.add_child(c)
 
 

@@ -2238,6 +2238,29 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
+
+Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
+"OUTSIDE THE SAFE ZONE" in red for 8 s, then it fades (alpha only: the clock and
+the intro use `visible`). While you are outside, the minimap's rim stays red.
+Test: `tests/zone_name_test.gd [OUTDIR]` (xvfb).
+
+## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
+
+`QuestCorner` is the one quest panel under the minimap, in both worlds: the
+story's part in gold, the tracked side quest's in sea-green, and the key in its
+corner. Z (left on the D-pad, unless a duel is offered) hides or shows it all;
+also in the Journal and Keys & accessibility. Saved as `EssentialsSettings`
+"quests_hidden". Quests keep their progress, and walking into a story place
+still plays it.
+- New quest text: `QuestCorner.of(scene).part(color).put(title, words)`.
+- Anything new that marks a quest in the world, on the compass or in big letters
+  must ask `QuestCorner.hidden()` first. Gone when hidden: text, arrows, "!" and
+  "?" signs, quest/beacon/romance marks, chapter titles. Kept: Stash, gates, way
+  home, own marks, map-fragment X's, land the player asked the way to
+  (`OutpostHosts.set_waypoint(..., asked = true)`).
+- Test: `tests/quest_corner_test.gd -- town|beyond [OUTDIR]` (xvfb, ~3 min).
+
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
 
 Features every extraction game and open-world action RPG has, added in one
@@ -3609,6 +3632,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Shrine of Accord:** `scripts/outpost/town/shrine.gd`, built from `masonry.gd` (bevelled blocks, turned bowls, boulders, crystals; UV.x = 0 on
   an arris) with `art/shaders/masonry.gdshader`, `crystal.gdshader`, `spill.gdshader`. The "crystal" town material uses the same crystal shader.
   The node name `ShrineCrystal` is used by the story; keep it.
+  It has no name stone (Noah, Dec 23: "this sign is not necessary"). The nameless node `ShrineNamed` keeps it on the map.
 - **Grass:** `art/shaders/include/turf_paint.gdshaderinc` paints ground between blades (strokes, clover, worn earth, leaves) for the town ground,
   the forest floor and the forest trails. Bend strokes by shifting, never by turning world coordinates (that gives static).
   `scripts/outpost/wallwood/forest_floor.gd` lays the forest floor and its blades; the blades' mask there has one channel.

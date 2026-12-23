@@ -955,7 +955,12 @@ func _build_plaza() -> void:
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: plaza commit")
 	await Pace.rest("town: district piece")
-	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
+	# no name stone (Noah: not necessary); the map still calls it by its name
+	var named := Node3D.new()
+	named.name = "ShrineNamed"
+	named.position = fc
+	add_child(named)
+	Carving.place(named, "Shrine of Accord", fc)
 	await Pace.rest("town: district piece")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
 	await Pace.rest("town: district piece")
