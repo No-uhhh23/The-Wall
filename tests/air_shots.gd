@@ -16,6 +16,9 @@ func go():
 	root.add_child(land); current_scene = land
 	var t := BeyondTerrain.new(); t.material = load("res://art/materials/terrain_beyond.tres"); land.add_child(t)
 	await t.setup(land.gen)
+	var rim := BeyondRimLand.new(); land.add_child(rim); await rim.setup(t); rim.viewer = p
+	var lakes := MeshInstance3D.new(); lakes.mesh = BeyondRimLand.water_mesh(land.gen.rim); land.add_child(lakes)
+	var sea := ShaderMaterial.new(); sea.shader = load("res://scenes/beyond/materials/water.gdshader"); lakes.material_override = sea
 	var wall := TheWall.attach_back(land, land.gen)
 	wall.finish_now()
 	print("AIR wall ",Time.get_ticks_msec())

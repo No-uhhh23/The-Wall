@@ -113,6 +113,7 @@ func _finish_loading() -> void:
 	await rim_land.setup(terrain)
 	var water := $Water as MeshInstance3D
 	water.transform = Transform3D.IDENTITY
+	water.material_override = (water.mesh as PlaneMesh).material
 	water.mesh = BeyondRimLand.water_mesh(gen.rim)
 	await Pace.rest("beyond: lakes")
 	Ways.set_land(gen.height_at, BeyondWorldGen.SPACING, terrain._body.get_rid())

@@ -487,6 +487,20 @@ Measure with a renderer: tests/kept_looks_test.gd.
   shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
   now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
 
+## The rim of the world: the land round the two squares (Dec 23, thread "Give the world natural borders")
+Noah's canon: the whole world stands on the tip of one huge mountain, so it is a rough circle, ends in cliffs and cloud, and has **no sea round it**; most of its
+water lies inside as lakes. New land Noah wants later goes where the lakes are: the rim is final. Middle (0, -2048), radius about 4.8 km.
+- **Shape**: `tools/rim/bake_rim.py` draws it (coasts, islands, rivers over the rim, ranges, the Cinder Horn, regions) into `scripts/beyond/beyond_rim.bin`,
+  a sample every 16 m. First `tools/rim/dump_land.gd` into the same folder: regions and relief of the old land, so both look alike. Change it, bump `BeyondWorldGen.VERSION`.
+- **Data**: `BeyondRim` (`gen.rim`) keeps an 8 m height grid of the window x -5632..5632, z -7680..2560. `gen.height_at`, `biome_at`, `normal_at`, `snow_at` answer
+  everywhere. `BeyondWorldGen.inside()` still means *in the squares*; for "can somebody stand here" use `gen.on_land(x, z, margin)`; `gen.rim.inside_by(x, z)` is metres to the rim.
+- **Drawing**: `BeyondRimLand`: 512 m blocks (16 m apart from afar, 8 m near), a collision field each on the land's own body, the lakes' surface, cloud (`cloud_sea.gdshader`),
+  waterfalls at `rim.lips` (`rim_fall.gdshader`), the crater (`lava_lake.gdshader`, burns). Its material is the land's with `land_texel` 8 and maps of its own.
+- Water ends at the rim (`beyond.gd` switches `Adventurer.water_level`); who falls off comes back at their gate (`FALL_LIMIT`).
+- Plants and rocks: `BeyondScatter.build_rim`, after the north (`beyond.rim_ready`). Grass uses `_rim_turf_for`. Monsters live there too. Names: `BeyondRim.LANDS`, `LAKES`.
+- Map tab: `MapCharts.world_rect()` is the round sheet, `beyond_rect()` still the squares (minimap). `tools/bake_beyond_passes.py` now surveys the whole circle.
+- Pictures: `tests/look.gd` (everything), `tests/air_shots.gd` (Vulkan, true haze and cloud, land only).
+
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
 as it was, except the ground under Candlewake and the foot of the northern mountains.
