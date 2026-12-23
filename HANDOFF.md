@@ -243,9 +243,9 @@ State of each: `docs/quality/characters_items.md`.
 - **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
 - **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
   bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
-- **Plain clothes**: `folk_smith`, `folk_vest`, `folk_gown` (women), `folk_coat` in `tools/sculpt/armory.py`, worn with
+- **Plain clothes**: twelve `folk_*` outfits in `tools/sculpt/folk.py` (gown, shawl and kirtle for women only), worn with
   `CharacterLook.set_garb(outfit, dye)`; trousers and boots are shared (`folk_legs`, `folk_feet`). Only cloth painted in `WOOL` takes the dye
-  (`finery.gdshader`). Who wears what: `Wardrobe.TRADES`, `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
+  (`finery.gdshader`). Who wears what: `Wardrobe.PERSONS` (outfit, dye, own things), `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
 - **Beards**: strands get finer toward the cheek's edge, and `beard_shade.res` darkens the skin under them. Both come from
   `tools/sculpt/men_hair.gd` (`-- beard_shade,beard_short,...`).
 - **Two-sided loot skins** need the small gap `loot_kit.surf` leaves, or they speckle black.
@@ -4379,6 +4379,15 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - Shop mounts except griffin and drake: `tools/sculpt/steeds.py` (paint, eyes, saddle, bridle and reins in one mesh; bodies of ram, wolf, lizard in
   `beasts.py`), baked by `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` to `models/mounts/<id>.res`; `mount_rig.gd` dresses them in `_dress_steed`,
   manes move in `steed_hair.gdshader`. Rider pictures: `tests/mount_shots.gd -- --id=courser --rider=1 --speed=8 --views=side,three`.
+- Big mounts: `tools/bake_tack.gd` measures the back and writes where a rider's knee and ankle lie (meta `legs`); `CharacterLook.astride` lays the legs there
+  and the stirrups hang round the feet. After re-sculpting one, run it again. `withers()` in `beasts_mount.py` narrows a back for the legs.
+- **Armour and class outfits**: one function each in `tools/sculpt/armory.py`, on `Outfit` in `garments.py`; bake with `GODOT=godot bash tools/sculpt/bake_people.sh <sets> --sex=male|female`.
+  Dyed cloth is recognised by its colour ratio (`WOOL`), trims use `EDGE` and stay as painted. `ArmorBuilder.OPEN_HEADS`, `HATS` (cut hair at the brim), `HOODS`, `MASK_DROP` (women's masks sit lower).
+- **People**: `folk.py` has the everyday outfits and one `who_<name>` each with their own things (hat, satchel, tools, scarf), worn on top by `set_garb(outfit, dye, whose)`.
+  Who wears what is `Wardrobe.PERSONS`; hair, beard, age and skin are `PeopleRoster.LOOKS` by key or name; a keeper's sex is explicit in `ShopCatalog`, and the voice follows it.
+- Pictures of anybody: `cast_shots -- --who=who:kes,who:Edda_Marsh,who:stall_gems,folk:folk_coat:male:5f6d49`. A name nobody has hangs the script.
+- `tests/cloth_test.gd` covers the everyday outfits too; always run it with `--fixed-fps 60`. `tests/hole_check.gd -- --scene=cast` looks for see-through places in all of them.
+- Icons of clothes are taken in Vulkan (`tests/items_icons.gd` lights them for it).
 
 ## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
 - Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.

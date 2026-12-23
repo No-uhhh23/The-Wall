@@ -247,7 +247,7 @@ func _initialize() -> void:
 	# --- the Stables keeper in the outpost ------------------------------------------------
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
-	for i in 400:
+	for i in 3000:
 		await process_frame
 		var st := main.get_node_or_null("MountStable") as MountStable
 		if st and st.keeper and st.hosts:

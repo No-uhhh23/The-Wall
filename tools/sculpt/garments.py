@@ -292,6 +292,7 @@ class Outfit:
             p.wrap(F, .02, .99, 108, 252, off=lambda a, v: .0075, nu=9, nv=12, col=sole, kind="leather", edges="", bone="ankle_*")
             if wedge: p.tube([(x, .060, -.050, .034 * q), (x, .030, -.046, .036 * q), (x, .002, -.044, .037 * q)], 12, 6, up=(0, 0, 1), col=sole, kind="cloth", bone="ankle_*"); p.tube([(x, .040, -.030, .026 * q), (x, .020, .006, .022 * q), (x, .010, .040, .012 * q)], 10, 6, col=sole, kind="cloth", bone="ankle_*")
             else: p.tube([(x, .046, -.044, .022 * q), (x, .026, -.050, .022 * q), (x, .0, -.052, .020 * q)], 10, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            y_, z_, r_ = (.002, -.044, .037 * q) if wedge else (.0, -.052, .020 * q); p.tube([(x, y_ + .001, z_, r_), (x, y_ + .0002, z_, r_ * .5), (x, y_ - .0005, z_, .0006)], 12 if wedge else 10, 3, up=(0, 0, 1), col=sole, kind="leather", bone="ankle_*")          # the heel has a bottom
             s.nose(p, F, col, sole, kind); s.nose(p, F, col, sole, kind, -1)
             if cuff: p.wrap(G, lambda a: hem(a) - .01, lambda a: hem(a) + .15, off=lambda a, v: .015 + .006 * ss(top + .2, top, v), nu=18, nv=3, col=cuff, tc=tc, tw=.004 if tc else 0, kind=kind)
             if strap:

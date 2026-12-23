@@ -3,7 +3,7 @@ extends SceneTree
 ## bottom, a wall drawn from one side only. Every one-sided surface is drawn black from its front and in a colour of
 ## its own from its back, and pictures are taken of everything from all round. Any colour is a hole a player can look through.
 ##   LOAD_PACE=0 XDG_DATA_HOME=/tmp/save xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|castles|climb|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
+##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|castles|climb|items|cast --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
 ##   then: python3 tools/holes_report.py /tmp/holes      (what, where, how big; --sheet draws the worst)
 ## --part=k/n does every n-th view, so that several can run side by side.
 
@@ -307,6 +307,87 @@ func _scene_items() -> void:
 		parts = 1      # the things are shared out, not the views
 		part = 0
 		await _all_round(box.get_center(), maxf(box.size.length(), 0.05), [20.0, 60.0] if id.begins_with("chest") else [20.0, -50.0], 6)
+		parts = all
+		part = own
+		n.free()
+
+
+## Every monster, mount, set of clothes and named person, each by itself, standing and mid-stride.
+func _scene_cast() -> void:
+	scene = Node3D.new()
+	root.add_child(scene)
+	current_scene = scene
+	_camera(scene)
+	var stage := StaticBody3D.new()
+	var ground := CollisionShape3D.new()
+	ground.shape = WorldBoundaryShape3D.new()
+	stage.add_child(ground)
+	scene.add_child(stage)
+	var bodies: GDScript = load("res://tests/cloth_motions.gd")
+	var clothes: Dictionary = load("res://tests/cloth_test.gd").get_script_constant_map()
+	var wardrobe: GDScript = load("res://scripts/characters/wardrobe.gd")
+	var made := {}
+	for id: StringName in MobCatalog.MOBS:
+		made["mob %s" % id] = func() -> Node3D:
+			var r := MobRig.new()
+			scene.add_child(r)
+			r.setup(MobCatalog.get_def(id))
+			MobDetail.dress(r)
+			for i in 20:
+				r._process(0.03)
+			if r.sculpt:
+				r.sculpt.follow(true)
+			return r
+	for m: Dictionary in load("res://scripts/mounts/mount_catalog.gd").MOUNTS:
+		made["mount %s" % m.id] = func() -> Node3D:
+			var r: Node3D = load("res://scripts/mounts/mount_rig.gd").new()
+			scene.add_child(r)
+			r.setup(m.look)
+			for i in 20:
+				r._process(0.03)
+			return r
+	for sex: String in ["male", "female"]:
+		for c: String in clothes.CLASSES:
+			made["garb %s %s" % [c, sex]] = bodies.person.bind(scene, "garb:%s:%s" % [c, sex], "idle")
+		for t: String in clothes.SETS:
+			made["set %s %s" % [t, sex]] = bodies.person.bind(scene, "%s:metal:%s" % [t, sex], "idle")
+		for i in clothes.FOLK.size():
+			if sex == "female" or i < 9:
+				made["folk %s %s" % [clothes.FOLK[i], sex]] = bodies.person.bind(scene, "%s:metal:%s" % [clothes.FOLK[i], sex], "idle")
+	for key: String in wardrobe.PERSONS:      # their own things: hats, satchels, scarves
+		var p: Array = wardrobe.PERSONS[key]
+		if p.size() > 2:
+			var sex := "male" if ResourceLoader.exists("res://models/people/who_%s_chest_male.res" % p[2]) else "female"
+			made["who %s" % p[2]] = func() -> Node3D:
+				var a: Node3D = bodies.person(scene, "garb:metal:" + sex, "idle")
+				a.look.set_garb(p[0], p[1], p[2])
+				return a
+	var k := 0
+	for id: String in made:
+		k += 1
+		if k % parts != part or args.only != "" and not Array(args.only.split(",")).any(func(o: String) -> bool: return id.contains(o)):
+			continue
+		var n: Node3D = (made[id] as Callable).call()
+		n.name = id.validate_node_name()
+		if n is CharacterBody3D:
+			for i in 30:
+				await physics_frame
+		n.process_mode = Node.PROCESS_MODE_DISABLED
+		await process_frame
+		for l in n.find_children("*", "Light3D", true, false):
+			(l as Light3D).visible = false
+		_dress(n)
+		var box := AABB()
+		for g: Node in n.find_children("*", "MeshInstance3D", true, false):
+			if g is MeshInstance3D and g.mesh and g.is_visible_in_tree():
+				var one: AABB = g.global_transform * g.mesh.get_aabb()
+				box = one if not box.has_volume() else box.merge(one)
+		if n is CharacterBody3D:
+			box = AABB(Vector3(-0.6, 0, -0.6), Vector3(1.2, 2.1, 1.2))
+		var all := parts
+		parts = 1
+		part = 0
+		await _all_round(box.get_center(), box.size.length(), [15.0, -35.0], 4)
 		parts = all
 		part = own
 		n.free()
