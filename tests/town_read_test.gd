@@ -44,7 +44,7 @@ func _run() -> void:
 		for p in paths:
 			ResourceLoader.load_threaded_request(p, "PackedScene", false, ResourceLoader.CACHE_MODE_IGNORE)
 	else:
-		stored = Town.StoredParts.new(paths, root)
+		stored = Town.StoredParts.new(paths)
 	# The engine does this when it needs a pipeline it queued a moment ago.
 	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: pass))
 	print("the slow lane was free after %d ms" % (Time.get_ticks_msec() - t))
@@ -52,7 +52,6 @@ func _run() -> void:
 	for p in paths:
 		while (ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS) if old else not stored.has(p):
 			await process_frame
-		if OS.has_environment("DBG"): print("DBG ", p.get_file(), " ", Time.get_ticks_msec() - t)
 		if (ResourceLoader.load_threaded_get(p) if old else stored.take(p)) is PackedScene:
 			read += 1
 	print("%s: %d of %d parts read in %d ms" % ["PASSED" if read == paths.size() else "FAILED", read, paths.size(), Time.get_ticks_msec() - t])

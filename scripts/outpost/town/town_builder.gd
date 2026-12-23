@@ -272,16 +272,38 @@ class StoredParts extends RefCounted:
 	var _next := 0
 	var _got := {}
 	var _lock := Mutex.new()
-	var _town := 0      # nobody needs the rest once this one is gone
+	var _readers := 0
+	var _stopped := false
 
-	func _init(paths: PackedStringArray, town: Node) -> void:
+	func _init(paths: PackedStringArray) -> void:
 		_paths = paths
-		_town = town.get_instance_id()
-		for i in clampi(OS.get_processor_count() / 4, 1, 3):
+		_readers = clampi(OS.get_processor_count() / 4, 1, 3)
+		for i in _readers:
 			Pace.on_worker(_read, "town cache: read")
 
+	## The town goes away before it is whole (the game is closed): the part being
+	## read is finished first, or the game ends under a working thread and crashes.
+	func stop() -> void:
+		_stopped = true
+		var t := Time.get_ticks_msec()
+		while _busy() and Time.get_ticks_msec() - t < 500:
+			RenderingServer.force_sync()       # what the part may be waiting for
+			OS.delay_usec(500)
+
+	func _busy() -> bool:
+		_lock.lock()
+		var yes := _readers > 0
+		_lock.unlock()
+		return yes
+
 	func _read() -> void:
-		while is_instance_id_valid(_town):
+		_read_all()
+		_lock.lock()
+		_readers -= 1
+		_lock.unlock()
+
+	func _read_all() -> void:
+		while not _stopped:
 			_lock.lock()
 			var i := _next
 			_next += 1
@@ -307,6 +329,14 @@ class StoredParts extends RefCounted:
 		return part
 
 
+var _stored: StoredParts
+
+
+func _exit_tree() -> void:
+	if _stored:
+		_stored.stop()
+
+
 func _load_cache(key: String, specs: Array) -> bool:
 	var dir := _cache_path(key)
 	if not FileAccess.file_exists(dir + "/done"):
@@ -319,7 +349,8 @@ func _load_cache(key: String, specs: Array) -> bool:
 	var threaded: bool = Pace.active   # the screen may lift while we read
 	var stored: StoredParts
 	if threaded:
-		stored = StoredParts.new(paths, self)
+		stored = StoredParts.new(paths)
+		_stored = stored
 	for p in paths:
 		var ps: PackedScene
 		if threaded:
@@ -345,6 +376,7 @@ func _load_cache(key: String, specs: Array) -> bool:
 			c.add_child(k)
 			await Pace.rest("town cache: part")
 		await Pace.rest("town cache: " + String(c.name))
+	_stored = null
 	if not ok:
 		_drop_children()
 		return false
