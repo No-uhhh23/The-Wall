@@ -4219,7 +4219,11 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
   `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
 - `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
 - **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
-  round (`--scene=outpost|inside|items|beyond`, two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
+  round (`--scene=outpost|inside|items|beyond|castles`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
+  narrows beyond; two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
   `python3 tools/holes_report.py <out> --sheet=<picture>` names the surface, how big the hole is and where. Close looks (`--at`) can cut
   through what stands before the camera: a flat pink area with a straight edge there is not a hole.
+- False alarms: a full pink picture is the camera inside rock or a wall; mirrored pieces (Titan's Ribs, the cave's giant ribs) count as inside out
+  but the engine turns them round by itself (not in a MultiMesh).
+- Found inside out that way and now visible for the first time: the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
 - Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.
