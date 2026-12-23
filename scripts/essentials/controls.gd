@@ -124,7 +124,7 @@ static func pad_text(action: String) -> String:
 ## True while the last thing the player touched was a controller. Essentials
 ## tells it about every input (heard).
 static var on_pad := false
-const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{close}": ["Esc", "B"],
+const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{zoom}": ["Wheel", "Left stick"], "{close}": ["Esc", "B"],
 		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"]}
 const FOLLOWS := &"key_words"      # labels that rewrite themselves (say)
 

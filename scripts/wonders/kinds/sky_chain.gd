@@ -53,14 +53,14 @@ func build() -> void:
 	var cut: int = BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0]
 	for half: Array in [[-2.05, 0.25, 8, 0.09], [2.10, -0.2, 31, -0.10]]:
 		var mi := MeshInstance3D.new()
-		mi.mesh = BeyondRocks.boulder(half[2], cut, rock)
+		mi.mesh = await cut_rock(half[2], cut, rock)
 		var size := mi.mesh.get_aabb()
 		var k := Vector3(3.9 / size.size.x, 3.4 / size.size.y, 6.6 / size.size.z)
 		mi.transform = Transform3D(Basis(Vector3.BACK, half[3]) * Basis.from_scale(k), Vector3(half[0], -0.75, half[1]) - size.get_center() * k)
 		mi.visibility_range_end = 500.0
 		add_child(mi)
 		await breathe()
-		var s := mi.mesh.create_trimesh_shape()
+		var s := await shell_of(mi.mesh)
 		body_of(s, mi.transform)
 	var iron := stone("staple", Color(0.105, 0.098, 0.092), Color(0.19, 0.095, 0.05), Color(0.12, 0.10, 0.08), 0.0, 0.1)
 	iron.set_shader_parameter("metal", 1.0)

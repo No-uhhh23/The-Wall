@@ -48,7 +48,7 @@ func build() -> void:
 		body.position = Vector3(s[0], foot + s[2], s[1])
 		add_child(body)
 		var stone_ := MeshInstance3D.new()
-		stone_.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
+		stone_.mesh = await cut_rock(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
 		stone_.scale = Vector3(1.1, 0.72, 1.1) * float(s[3])
 		stone_.rotation.y = rng.randf() * TAU
 		stone_.visibility_range_end = 320.0

@@ -28,8 +28,13 @@ func _run() -> void:
 	scene = load(BeyondTravel.BEYOND_SCENE).instantiate()
 	root.add_child(scene)
 	current_scene = scene
+	var safe := false     # the land takes its time here, and the one who waits at the gate must not be eaten meanwhile
 	while not scene.get("ready_to_play") or not scene.north_ready:
+		if not safe and scene.get("ready_to_play"):
+			safe = true
+			Combat.health_of(scene.player).invulnerable = true
 		await process_frame
+	Combat.health_of(scene.player).invulnerable = false
 	print("loaded after %d s" % (Time.get_ticks_msec() / 1000))
 	OS.low_processor_usage_mode_sleep_usec = 0
 	p = scene.player

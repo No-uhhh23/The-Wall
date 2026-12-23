@@ -187,13 +187,31 @@ func sculpt(what: String, mat: Material, xf := Transform3D(), parent: Node3D = n
 	return mi
 
 
-## Its collision, from the same sculpt.
+## Its collision, from the same sculpt. Nobody has to wait for it: the triangles are turned
+## on a worker, and stand in parts, because the physics engine sorts each part in one go.
 func solid(what: String, xf: Transform3D, parent: Node3D = null) -> void:
-	var faces: PackedVector3Array = xf * (load(DIR % (what + "_shape")) as ConcavePolygonShape3D).get_faces()
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	body_of(shape, Transform3D(), parent)
+	var to: Node3D = parent if parent else self
+	var from: ConcavePolygonShape3D = load(DIR % (what + "_shape"))
+	var parts: Array = []
+	await _turned(from, xf, parts)
+	for shape: ConcavePolygonShape3D in parts:
+		if not is_instance_valid(to):
+			return
+		body_of(shape, Transform3D(), to)
+		if shape != parts[-1]:
+			await breathe()
+
+
+const SOLID_PART := 3000 * 3      # points; about 4 ms on the way into the physics engine
+
+static func _turned(from: ConcavePolygonShape3D, xf: Transform3D, parts: Array) -> void:
+	await Pace.on_worker(func() -> void:
+		var faces: PackedVector3Array = xf * from.get_faces()
+		for i in range(0, faces.size(), SOLID_PART):
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(faces.slice(i, i + SOLID_PART))
+			parts.append(shape), "wonder: solid", true)
 
 
 func body_of(shape: Shape3D, xf: Transform3D, parent: Node3D = null) -> StaticBody3D:
@@ -239,6 +257,13 @@ static func hull(mesh: Mesh) -> ConvexPolygonShape3D:
 	return out[0]
 
 
+## A boulder of the region's rock, cut on a worker (some 5 to 15 ms each).
+static func cut_rock(seed_value: int, cut: int, mat: Material) -> ArrayMesh:
+	var out: Array = []
+	await Pace.on_worker(func() -> void: out.append(BeyondRocks.boulder(seed_value, cut, mat)), "wonder: rock", true)
+	return out[0]
+
+
 ## The same for a hollow or open shape: every triangle of the mesh.
 static func shell_of(mesh: Mesh) -> ConcavePolygonShape3D:
 	var out: Array = []
@@ -256,7 +281,7 @@ func boulders(all: Array) -> void:
 		var r: Array = all[i]
 		await breathe()
 		var mi := MeshInstance3D.new()
-		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, cut, mat)
+		mi.mesh = await cut_rock(rng.randi() % 5000, cut, mat)
 		mi.position = Vector3(r[0], g(r[0], r[1]) - 0.1 * float(r[2]), r[1])
 		mi.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
 		mi.scale = Vector3(rng.randf_range(0.85, 1.2), rng.randf_range(0.7, 1.05), rng.randf_range(0.85, 1.2)) * float(r[2])

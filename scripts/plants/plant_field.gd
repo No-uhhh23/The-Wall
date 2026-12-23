@@ -51,7 +51,9 @@ func add(species: String, xf: Transform3D, color: Color) -> void:
 func finish() -> void:
 	PlantMotion.ensure_globals()
 	var cells := {}
+	var kinds := {}
 	for i in _xf.size():
+		kinds[[_sp[i], _var[i] % 2]] = true
 		var o := _xf[i].origin
 		var k := [floori(o.x / cell), floori(o.z / cell), _sp[i], _var[i] % 2]
 		if not cells.has(k):
@@ -77,6 +79,7 @@ func finish() -> void:
 		if low:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
+	PlantMesh.prepare(kinds.keys(), toon)
 
 
 func _drop_leaves() -> void:
