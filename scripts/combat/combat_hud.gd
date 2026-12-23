@@ -213,7 +213,12 @@ func _process(_delta: float) -> void:
 	var w := _combatant.weapon
 	var wt := w.display_name if w else ""
 	if w and w.kind == "crossbow":
-		wt += "  -  " + ("loaded" if _combatant.loaded else "reloading")
+		wt += "  -  " + ("loaded" if _combatant.loaded else "reloading" if _combatant.has_arrows() else "empty")
+	var shoots := w != null and w.kind in WeaponData.RANGED_KINDS
+	var arrows := PlayerData.count_of(PlayerData.ARROW) if shoots else 0
+	if shoots:
+		wt += "  -  " + ("no arrows" if arrows == 0 else "1 arrow" if arrows == 1 else "%d arrows" % arrows)
+	_weapon_label.modulate = Color(1.0, 0.45, 0.38) if shoots and arrows == 0 else Color.WHITE
 	if _combatant.offhand:
 		wt += "  +  " + _combatant.offhand.display_name
 	_weapon_label.text = wt
@@ -249,7 +254,7 @@ func _draw_overlay() -> void:
 	var vp := _overlay.get_viewport_rect().size
 	var c := vp * 0.5
 	var gold: Color = ArtStyle.PALETTE.gold
-	if _combatant.uses_aim() and not _combatant.is_dead():
+	if _combatant.uses_aim() and not _combatant.is_dead() and not _combatant.arms_away():
 		# Four hairlines round an open middle, and a pinpoint. A faint dark edge
 		# keeps it readable against snow and sky.
 		var gap := 3.0 if _combatant.want_block else 5.0

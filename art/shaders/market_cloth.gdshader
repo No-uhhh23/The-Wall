@@ -8,7 +8,7 @@ shader_type spatial;
 // UV in metres: x across the cloth, y down it. UV.y also carries the style,
 // 64 m for each: 0 plain, 1 broad stripes, 2 narrow pairs, 3 a patch (stitched
 // round its edge), 4 checks, 5 a band above the hem, 6 a hide with the fur on
-// (hairs run along y).
+// (hairs run along y). Add 8 for a cloth laid over a table: only what hangs straight down stirs.
 render_mode cull_disabled, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -25,14 +25,17 @@ varying vec3 v_pos;
 
 void vertex() {
 	v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// only the free edge stirs
+	// only the free edge stirs, and only where it hangs: cloth lying flat on a table would dip into the wood
 	float loose = (1.0 - COLOR.a) * (1.0 - COLOR.a);
+	float flat_ = abs(normalize(MODEL_NORMAL_MATRIX * NORMAL).y);
+	loose *= UV.y >= 511.9 ? 1.0 - smoothstep(0.05, 0.2, flat_) : 1.0 - smoothstep(0.96, 0.985, flat_);
 	VERTEX += NORMAL * flutter * loose * (sin(TIME * 1.7 + v_pos.x * 2.1 + v_pos.z * 1.7) + 0.5 * sin(TIME * 3.1 + v_pos.x * 5.3 - v_pos.z * 4.0));
 }
 
 void fragment() {
 	float style = floor(UV.y / 64.0 + 0.001);
 	vec2 p = vec2(UV.x, UV.y - style * 64.0);
+	style = mod(style, 8.0);
 	float px = max(length(dFdx(p)), length(dFdy(p)));
 	float edge = COLOR.a * 0.3;
 

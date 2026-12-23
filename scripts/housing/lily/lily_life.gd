@@ -151,7 +151,7 @@ func _lie_down() -> void:
 	var tw := _cam.create_tween()
 	tw.tween_property(_cam, "global_position", at(Plan.BED_VIEW[0]).lerp(at(Plan.BED_VIEW[1]), 0.22), 12.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# only the clock stays on screen: it is worth watching
-	for l in home.get_parent().find_children("*", "CanvasLayer", true, false) + [hosts._tracker, hosts._prompt]:
+	for l in home.get_parent().find_children("*", "CanvasLayer", true, false) + [hosts._prompt]:
 		if l != hosts.hud and not l is ClockHud and l.visible:
 			l.visible = false
 			_hid.append(l)

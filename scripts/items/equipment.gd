@@ -241,11 +241,9 @@ func _process(delta: float) -> void:
 	if auto_draw:
 		var want := _drawn
 		if "in_safe_zone" in p:
-			want = not bool(p.get("in_safe_zone"))
-		# Outpost: always sheathed, except during an accepted duel.
-		# Beyond: always in hand.
-		if want == false and c and c.has_method("in_duel") and c.in_duel():
-			want = true
+			# Outpost: always sheathed, except during an accepted duel (or
+			# once the Accord has failed). Beyond: always in hand.
+			want = not Combat.arms_away(p)
 		_set_drawn(want)
 	_aim_weapon(c, delta)
 	_face_shield(c, delta)

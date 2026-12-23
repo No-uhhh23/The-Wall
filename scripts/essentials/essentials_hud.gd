@@ -138,7 +138,9 @@ func _ready() -> void:
 
 	EssentialsSettings.changed().connect(func(k: String, _v: Variant) -> void:
 		if k == "compass":
-			_strip.queue_redraw())
+			_strip.queue_redraw()
+		elif k == "quests_hidden":
+			_scan_t = 0.05)      # their marks go (or come back) at once
 
 
 func _process(delta: float) -> void:
@@ -262,7 +264,7 @@ func _scan() -> void:
 	if best:
 		_markers.append({"kind": "home", "pos": best.global_position, "label": "Way home"})
 	var beacon = scene.get("_beacon")
-	if beacon is Node3D and is_instance_valid(beacon):
+	if beacon is Node3D and is_instance_valid(beacon) and not QuestCorner.hidden():
 		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if not b is Node3D or b is PlaceFind:      # small finds are for the eye, not the compass

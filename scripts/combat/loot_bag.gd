@@ -224,9 +224,9 @@ func _leave_what_does_not_fit() -> Array:
 		var id := StringName(str(it.get("id", "loot")))
 		var kind: String = PlayerData.item(id).kind
 		var need := int(it.get("count", 1))
-		if kind == "quest" or (kind in ["loot", "consumable"] and (stacked.has(id) or PlayerData.count_of(id) > 0)):
+		if kind == "quest" or (kind in PlayerData.STACKING and (stacked.has(id) or PlayerData.count_of(id) > 0)):
 			need = 0
-		elif kind in ["loot", "consumable"]:
+		elif kind in PlayerData.STACKING:
 			need = 1
 			stacked[id] = true
 		if need <= room:

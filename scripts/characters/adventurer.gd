@@ -7,6 +7,10 @@ extends CharacterBody3D
 
 const NameTags := preload("res://scripts/characters/name_tags.gd")
 
+## Physics layer 21: solid for everyone but the player. What keeps townspeople
+## and companions back from the cliff (cliff_guard.gd) is on it.
+const KEEP_BACK := 1 << 20
+
 @export var display_name: String = "Adventurer"
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
 @export var walk_speed: float = 5.0
@@ -94,6 +98,8 @@ func _ready() -> void:
 		and not get_children().any(func(c): return c is PlayerController)
 	if not _is_npc:
 		fall = FallDamage.new(self)
+	elif collision_mask & 1:
+		collision_mask |= KEEP_BACK
 	_stuck_check_pos = global_position
 
 

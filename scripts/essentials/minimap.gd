@@ -29,6 +29,7 @@ var _gates: Array = []       # [{kind, pos}]
 var _shafts: Array = []      # the outpost's list
 var _arrivals := {}          # beyond: where each gate really stands
 var _radius := RADIUS_TOWN
+var _danger := false         # outside the outpost's safe zone: the rim turns red
 var _seen := []              # what the last drawing showed
 
 
@@ -171,7 +172,8 @@ func refresh(delta: float) -> void:
 		var want := RADIUS_CAVE if p.y < WallCavern.FACE_Z - 8.0 else RADIUS_TOWN
 		_radius = move_toward(_radius, want, delta * 20.0)
 	var turn := deg_to_rad(-hud.heading())
-	var now := [p.snapped(Vector2(0.05, 0.05)), snappedf(turn, 0.002), _radius]
+	_danger = not beyond and not Combat.in_safe_zone(hud.player)
+	var now := [p.snapped(Vector2(0.05, 0.05)), snappedf(turn, 0.002), _radius, _danger]
 	if now == _seen:
 		return   # standing still: nothing to redraw
 	_seen = now
@@ -196,8 +198,9 @@ func _draw_over() -> void:
 	if not _ground.visible:
 		_over.draw_circle(c, r, Color(dark, 0.6))
 	_over.draw_arc(c, r, 0, TAU, 96, dark, 5.0, true)
-	_over.draw_arc(c, r, 0, TAU, 96, gold, 1.6, true)
-	_over.draw_arc(c, r - 3.5, 0, TAU, 96, Color(gold, 0.3), 1.0, true)
+	var rim_col: Color = UiTheme.C.crimson_bright if _danger else gold
+	_over.draw_arc(c, r, 0, TAU, 96, rim_col, 3.2 if _danger else 1.6, true)
+	_over.draw_arc(c, r - 3.5, 0, TAU, 96, Color(rim_col, 0.3), 1.0, true)
 	var turn := deg_to_rad(-hud.heading())
 	for i in 4:
 		var d := Vector2(0, -1).rotated(turn + i * PI * 0.5)

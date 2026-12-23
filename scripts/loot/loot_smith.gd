@@ -1246,6 +1246,31 @@ func s_bread() -> void:
 			ball(K(Color("#e0d0a8")), Vector3(x, cos(a) * 4.85 * pow(w, 0.8) + 0.1, sin(a) * 5.4 * pow(w, 0.75)), 0.17, 5))
 
 
+## Three arrows, points up, tied with twine.
+func s_arrows() -> void:
+	for i in 3:
+		at(Vector3((i - 1) * 0.5, 0, (1 - absi(i - 1)) * 0.9), turnm(0, 0.5 * i, (1 - i) * 0.3), func():
+			limb(A(), [UP * -11.0, UP * 9.0], [[0, 0.36], [1, 0.32]], {"sides": 8})
+			spike(K(Color("#8b909c"), "metal"), UP * 8.6, UP, 3.4, 1.0, 4)
+			ring(K(TWINE), UP * 8.5, UP, 0.42, 0.16, 6, 14)
+			ring(K(TWINE), UP * -4.6, UP, 0.42, 0.14, 6, 14)
+			for v in 3:
+				var o := Vector3.BACK.rotated(UP, TAU * v / 3.0 + 0.4)
+				var side := UP.cross(o)
+				plate_vane(B() if v > 0 else K(Color("#a8202e")), o, side))
+	ring(K(TWINE), Vector3(0, 0.3, 0.3), UP, 1.35, 0.3, 7, 24)
+	ring(K(TWINE), Vector3(0, -0.4, 0.3), UP, 1.35, 0.3, 7, 24)
+
+
+## One feather of an arrow: standing out from the shaft along `o`.
+func plate_vane(key: String, o: Vector3, side: Vector3) -> void:
+	for s: float in [-1.0, 1.0]:
+		surf(key, 8, 3, func(u: float, v: float) -> Vector3:
+			var wide := 1.7 * pow(1.0 - u, 0.5) * minf(1.0, 0.55 + u * 4.0)
+			return UP * lerpf(-10.4, -4.8, u) + o * (0.3 + wide * v) + side * s * 0.07 * (1.0 - v),
+			func(u: float, _v: float) -> float: return 0.8 + 0.12 * sin(u * 40.0), {})
+
+
 ## Waxed cloth, dried meat, an apple.
 func s_bundle() -> void:
 	at(Vector3.ZERO, turnm(0.3, 0.45, 0), func():

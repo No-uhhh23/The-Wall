@@ -34,6 +34,9 @@ extends RefCounted
 
 const SCRAP_PRICE := 1
 const MAX_SHOP_TIER := 3
+## Arrows: how many a shop has each day, and how many Shift buys at once.
+const ARROWS_A_DAY := 500
+const ARROW_BUNDLE := 20
 
 ## The smiths' better racks open as you earn. `earned` counts every coin ever
 ## earned (PlayerData.gold_earned), so spending never closes one again.
@@ -67,7 +70,7 @@ const SHOPS := [
 		"buys": ["armor"], "buy_rate": 0.4},
 	{"id": "fletcher", "keeper": "Wenna Grey", "title": "Grey Goose  ·  bows & crossbows", "building": "Fletcher",
 		"greeting": "Kill it before it reaches you. That's the whole trick.",
-		"sells": [{"kind": "weapon", "weapon_types": RANGED + POLEARMS, "tier_max": 2}], "stock_size": 7, "ranked": true,
+		"sells": [{"kind": "weapon", "weapon_types": RANGED + POLEARMS, "tier_max": 2}, {"ids": [PlayerData.ARROW]}], "stock_size": 8, "ranked": true,
 		"buys": ["weapon"], "buy_rate": 0.4},
 	{"id": "runesmith", "keeper": "Vell", "title": "Vell the Runesmith  ·  relics bound to steel", "building": "Runesmith",
 		"greeting": "Every staff remembers the tree. Choose one that remembers kindly.",
@@ -129,7 +132,7 @@ const SHOPS := [
 		"buys": ["loot"], "buy_rate": 0.9},
 	{"id": "stall_bolts", "keeper": "Fen", "title": "Bolts & Strings", "stall": "Bolts & Strings",
 		"greeting": "Strings, stocks and the odd bow nobody came back for.",
-		"sells": [{"kind": "weapon", "weapon_types": RANGED, "tier_max": 2}], "stock_size": 4,
+		"sells": [{"kind": "weapon", "weapon_types": RANGED, "tier_max": 2}, {"ids": [PlayerData.ARROW]}], "stock_size": 5,
 		"buys": ["weapon"], "buy_rate": 0.35},
 	{"id": "stall_charms", "keeper": "Wisp", "title": "Charms & Wards", "stall": "Charms & Wards",
 		"greeting": "Nothing here is guaranteed. That's what makes it magic.",
@@ -210,6 +213,8 @@ static func collector_bounty(shop: Dictionary, it: Dictionary) -> bool:
 
 
 static func buys(shop: Dictionary, it: Dictionary) -> bool:
+	if it.get("kind", "") == "ammo":      # sold on at what they cost, they would count as gold earned
+		return false
 	var kinds: Array = shop.get("buys", [])
 	if shop.get("id", "") == "relic_vault" and LootCatalog.collection_of_result(StringName(it.get("id", &""))) != "":
 		return true
@@ -302,8 +307,11 @@ static func stock_for(shop: Dictionary, day: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s:%d" % [shop.id, day])
 	# Supplies are always all there, in deep stacks.
-	var supplies := pool.filter(func(id): return PlayerData.item(id).kind in ["consumable"])
+	var supplies := pool.filter(func(id): return PlayerData.item(id).kind in ["consumable", "ammo"])
 	for id in supplies:
+		if id == PlayerData.ARROW:
+			out.append({"id": id, "count": ARROWS_A_DAY})
+			continue
 		out.append({"id": id, "count": 6 + rng.randi() % 10})
 	var gear := pool.filter(func(id): return not id in supplies)
 	# Cheaper things are likelier to be on the shelf.

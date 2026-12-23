@@ -8,11 +8,13 @@ extends RefCounted
 ## in MultiMeshes by 24 m stretches with three levels of detail; the shapes come
 ## from stones.gd and the look from art/shaders/drystone.gdshader.
 ## Collision stays a plain box 1.4 m high all along, also where the wall has
-## fallen: nobody walks off the cliff by accident.
+## fallen: nobody walks off the cliff by accident. Nor may it look as if they
+## could: every opening is closed by cliff_guard.gd (gate, hurdles, water gate).
 
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Guard := preload("res://scripts/outpost/town/cliff_guard.gd")
 const Z := 38.6
 const ARRIVAL := -70.0
 const LOOKOUT := 8.0
@@ -27,6 +29,8 @@ const SHAPES_NEAR := {"field": 4, "flat": 2, "cope": 3, "round": 2}
 var rng := RandomNumberGenerator.new()
 var root: Node3D
 var fallen: Array = []    # middle of every collapsed place (pots and plants go near)
+var _gone: Array = []     # the same as [middle x, half width]
+var _broken := [Vector3.ZERO, Vector3.ZERO]      # both ends of the gap in the Lookout's parapet
 var _chunks := {}         # chunk -> kind -> [[Transform3D, Color], ...]
 var _noise := FastNoiseLite.new()
 
@@ -46,6 +50,7 @@ func build(town: Node3D, tm: TownMesh, height: Callable) -> void:
 	await Pace.rest("cliff wall: lookout")
 	_arrival(tm)
 	_lip()
+	await _guard(town, height)
 	root.set_meta("fallen", fallen)
 	await _commit()
 
@@ -68,6 +73,26 @@ func _lip() -> void:
 				clampf(0.72 - row * 0.2 + rng.randf_range(-0.2, 0.2), 0.0, 1.0), 0.5, 0.25)
 
 
+## What closes the openings. It draws from dice of its own, so the wall itself
+## stays stone for stone as it was.
+func _guard(town: Node3D, height: Callable) -> void:
+	var tm := TownMesh.new()
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7038
+	Guard.gateway(town, root, tm, Vector3(ARRIVAL, 0, Z - 0.1), dice)
+	await Pace.rest("cliff wall: gate")
+	for g in _gone:
+		Guard.mend(tm, g[0], g[1], Z - 0.62, height)
+		await Pace.rest("cliff wall: hurdles")
+	Guard.water_gate(tm, 135.2, 144.8, Z - 0.5, TownGround.WATER_Y, height)
+	Guard.rails(tm, _broken[0], _broken[1])
+	tm.commit_in_squares(root, "Guard", 48.0, Guard.SEE)
+	# townspeople can jump: they are kept in by something higher than the wall
+	Guard.fence_off(root, [[-268.0, ARRIVAL - 1.6, Z - 0.2, Z + 0.2], [ARRIVAL + 1.6, -7.8, Z - 0.2, Z + 0.2], [7.8, 268.0, Z - 0.2, Z + 0.2],
+		[-8.0, 8.0, 40.8, 41.2], [-8.2, -7.8, Z, 41.0], [7.8, 8.2, Z, 41.0]])
+	await Pace.rest("cliff wall: guard")
+
+
 # ---------------------------------------------------------------- the wall
 
 func _middle(x: float) -> float:
@@ -84,6 +109,7 @@ func _run(x0: float, x1: float, tm: TownMesh, height: Callable) -> void:
 	while g < x1 - 5.0:
 		gone.append([g, rng.randf_range(0.9, 2.1), rng.randf_range(0.12, 0.5)])
 		fallen.append(Vector3(g, 0, Z))
+		_gone.append([g, float(gone[-1][1]) * 1.1])
 		g += rng.randf_range(15.0, 34.0)
 	var top := func(x: float) -> float:
 		var h := 0.92 + _noise.get_noise_2d(x * 1.7, 50.0) * 0.34
@@ -256,6 +282,7 @@ func _parapet(tm: TownMesh) -> void:
 		var d := (pts[k] - pts[k - 1]).normalized()
 		return Transform3D(Basis(d, Vector3.UP, d.cross(Vector3.UP)), pts[k - 1].lerp(pts[k], inverse_lerp(along[k - 1], along[k], clampf(s, 0.0, total))))
 	var broken := total * 0.66
+	_broken = [(at.call(broken - 1.55) as Transform3D).origin, (at.call(broken + 1.55) as Transform3D).origin]
 	var left := func(s: float) -> float:        # how much wall stands here
 		return lerpf(0.34, 1.0, smoothstep(0.5, 1.5, absf(s - broken)))
 	var y := -0.08

@@ -29,8 +29,15 @@ const SLOT_NAMES := {
 }
 const KIND_NAMES := {
 	"weapon": "Weapon", "armor": "Armour", "relic": "Relic", "loot": "Loot",
-	"consumable": "Supplies", "map": "Map", "quest": "Quest Item",
+	"consumable": "Supplies", "ammo": "Arrows", "map": "Map", "quest": "Quest Item",
 }
+## Kinds that pile up in one space of the pack.
+const STACKING := ["loot", "consumable", "ammo"]
+## What the player's bows and crossbows shoot (Combatant spends them). Crossbows
+## take the same ones for now. Arrows stay on you when you fall, like worn gear.
+const ARROW := &"arrow"
+## Come with the first bow or crossbow a character ever owns.
+const FIRST_ARROWS := 30
 const STAT_NAMES := {
 	"damage": "Damage", "armor": "Armour", "speed": "Attack speed", "magic": "Spellpower",
 	"range": "Range", "block": "Block", "health": "Health", "stamina": "Stamina",
@@ -85,6 +92,8 @@ const SAMPLE_ITEMS := {
 		"stats": {"heal": 45}, "value": 12, "weight": 0.3, "description": "The apothecary's best seller. Tastes of pine and regret."},
 	&"trail_rations": {"name": "Trail Rations", "kind": "consumable", "slot": "", "rarity": "common", "weapon_type": "",
 		"stats": {"heal": 35}, "value": 5, "weight": 0.4, "description": "Hard cheese, harder biscuit, a strip of salt pork. Food for the far side."},
+	&"arrow": {"name": "Arrow", "kind": "ammo", "slot": "", "rarity": "common", "weapon_type": "",
+		"stats": {}, "value": 1, "weight": 0.02, "description": "Ash shaft, goose feather, iron point. Fits a bow, and with a little persuasion a crossbow."},
 	&"greater_tonic": {"name": "Greater Tonic", "kind": "consumable", "slot": "", "rarity": "rare", "weapon_type": "",
 		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Lily won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
 	&"map_fragment_deepwood": {"name": "Map Fragment: Deepwood", "kind": "map", "slot": "", "rarity": "rare", "weapon_type": "",
@@ -217,6 +226,8 @@ static var outfits: Dictionary = {}
 ## in `equipment`, where everything else looks for them.
 static var weapon_sets: Array = [{}]
 static var active_set := 0
+## Whether FIRST_ARROWS were handed out (saves from before arrows: not yet).
+static var arrows_given := false
 static var quests: Array = []              # see add_quest()
 static var tracked_quest: StringName = &""
 static var friends: Array = []             # see add_friend()
@@ -295,7 +306,7 @@ static func register_items(items: Dictionary) -> void:
 
 static func add_item(id: StringName, count := 1) -> void:
 	var it := item(id)
-	var stacks: bool = it.kind in ["loot", "consumable"]
+	var stacks: bool = it.kind in STACKING
 	if stacks:
 		for e in bag:
 			if e.id == id:
@@ -307,6 +318,23 @@ static func add_item(id: StringName, count := 1) -> void:
 		for i in count:
 			bag.append({"id": id, "count": 1})
 	notifier.changed.emit("items")
+	if it.kind == "weapon" and _first_arrows():
+		Combat.events.notice.emit("%d arrows came with it. More are 1 gold each at the Grey Goose or Bolts & Strings." % FIRST_ARROWS)
+
+
+## Hands out the first arrows once there is something to shoot them with.
+static func _first_arrows() -> bool:
+	if arrows_given:
+		return false
+	var mine: Array = bag.map(func(e): return e.id) + equipment.values()
+	for worn: Dictionary in weapon_sets:
+		mine.append_array(worn.values())
+	if not mine.any(func(id): return item(StringName(str(id))).weapon_type in WeaponData.RANGED_KINDS):
+		return false
+	arrows_given = true
+	bag.insert(maxi(bag.size() - 1, 0), {"id": ARROW, "count": FIRST_ARROWS})      # what was just added stays last
+	notifier.changed.emit("items")
+	return true
 
 
 ## Room for `count` more of `id`? Stacks only need a space for the first one.
@@ -314,7 +342,7 @@ static func has_room(id: StringName, count := 1) -> bool:
 	var kind: String = item(id).kind
 	if kind == "quest":
 		return true
-	if kind in ["loot", "consumable"]:
+	if kind in STACKING:
 		return count_of(id) > 0 or bag.size() < bag_capacity
 	return bag.size() + count <= bag_capacity
 
@@ -800,6 +828,7 @@ static func to_dict() -> Dictionary:
 		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
 		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
+		"arrows_given": arrows_given,
 		"quests": quests.duplicate(true), "tracked_quest": tracked_quest,
 		"friends": friends.duplicate(true), "requests": requests.duplicate(),
 		"grudges": grudges.duplicate(true), "duel_record": duel_record,
@@ -843,6 +872,8 @@ static func from_dict(d: Dictionary) -> void:
 	requests = d.get("requests", []).duplicate()
 	grudges = d.get("grudges", []).duplicate(true)
 	duel_record = d.get("duel_record", Vector2i.ZERO)
+	arrows_given = bool(d.get("arrows_given", false))
+	_first_arrows()
 	notifier.changed.emit("all")
 
 
@@ -873,6 +904,7 @@ static func _start_fresh(start_gold: int) -> void:
 	outfits = {}
 	weapon_sets = [{}]
 	active_set = 0
+	arrows_given = false
 	duel_record = Vector2i.ZERO
 	if catalog_has("all_ids"):
 		var all: Array = Array(catalog().call("all_ids"))
@@ -900,6 +932,7 @@ static func _start_sample() -> void:
 	outfits = {}
 	weapon_sets = [{}]
 	active_set = 0
+	arrows_given = false
 	bag_capacity = Outfitting.BASE_ROOM
 	_seed_items()
 	_seed_quests()
@@ -931,7 +964,7 @@ static func _seed_items() -> void:
 	else:
 		ids = SAMPLE_ITEMS.keys()
 	for id in ids:
-		add_item(id, 3 if item(id).kind in ["loot", "consumable"] else 1)
+		add_item(id, 3 if item(id).kind in STACKING else 1)
 	# Start with a few things on.
 	for want in ["main_hand", "chest", "head", "feet"]:
 		for i in bag.size():

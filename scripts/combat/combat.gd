@@ -193,6 +193,13 @@ static func in_safe_zone(node: Node) -> bool:
 	return node != null and "in_safe_zone" in node and node.in_safe_zone
 
 
+## On safe ground, and not in an accepted duel: weapons stay sheathed and do
+## nothing. Equipment (what is in the hand) and Combatant (what may be done
+## with it) both ask here, so they can't disagree.
+static func arms_away(node: Node) -> bool:
+	return in_safe_zone(node) and duel_of(node).is_empty()
+
+
 static func display_name_of(node: Node) -> String:
 	if node == null or not is_instance_valid(node):
 		return "someone"
@@ -500,10 +507,10 @@ static func take_all_loot(node: Node) -> Dictionary:
 	if is_local_player(node):
 		# The bag and purse from the menus (PlayerData). Worn gear stays on you.
 		var out := {"items": [], "gold": PlayerData.gold}
-		var kept: Array = []   # quest items (main questline) never drop
+		var kept: Array = []   # quest items (main questline) and arrows never drop
 		for e in PlayerData.bag:
 			var it := PlayerData.item(e.id)
-			if it.get("kind", "") == "quest":
+			if it.get("kind", "") in ["quest", "ammo"]:
 				kept.append(e)
 				continue
 			out.items.append({"id": e.id, "count": e.get("count", 1), "name": it.get("name", str(e.id)), "value": it.get("value", 0)})

@@ -39,10 +39,8 @@ var assessor: Adventurer
 
 var dialogue: DialogueBox
 var hud: CanvasLayer
-var _tracker_title: Label
-var _tracker_text: Label
-var _tracker_gold: Label
-var _tracker: PanelContainer
+var _corner: QuestCorner
+var _tracker: QuestCorner.Part
 var _prompt: Label
 var _toast: Label
 var _center: Label
@@ -50,6 +48,7 @@ var _subtitle: Label
 var _fade: ColorRect
 var _waypoint: Label3D
 var _waypoint_target: Variant = null   # Node3D or Vector3
+var _waypoint_asked := false           # directions, not a quest: shown even with quests put away
 
 var _interactables: Array = []   # [{pos: Callable -> Vector3, radius, text: Callable, run: Callable, enabled: Callable, priority}]
 var _current: Dictionary = {}
@@ -323,40 +322,9 @@ func _build_hud() -> void:
 	_toast.modulate.a = 0.0
 	hud.add_child(_toast)
 
-	# Quest tracker, top right.
-	_tracker = PanelContainer.new()
-	_tracker.anchor_left = 1.0
-	_tracker.anchor_right = 1.0
-	_tracker.offset_left = -380
-	_tracker.offset_right = -20
-	_tracker.offset_top = 20
-	_tracker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.05, 0.62)
-	sb.border_color = Color(0.8, 0.62, 0.34, 0.8)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 14
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	_tracker.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	_tracker.add_child(col)
-	_tracker_title = _label(15, Color(0.95, 0.76, 0.42))
-	_tracker_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	col.add_child(_tracker_title)
-	_tracker_text = _label(19, Color(0.95, 0.93, 0.88))
-	_tracker_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_tracker_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tracker_text.custom_minimum_size.x = 320
-	col.add_child(_tracker_text)
-	_tracker_gold = _label(15, Color(1, 0.84, 0.4, 0.85))
-	_tracker_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	col.add_child(_tracker_gold)
-	hud.add_child(_tracker)
-	Minimap.sit_below(_tracker)
+	# Quest tracker, under the minimap.
+	_corner = QuestCorner.of(main)
+	_tracker = _corner.part(Color(0.95, 0.76, 0.42), true)
 
 	_waypoint = Label3D.new()
 	_waypoint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -422,14 +390,21 @@ func toast(text: String) -> void:
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.6)
 
 
-## Point the waypoint at a node or a position; null hides it.
-func set_waypoint(target: Variant, label := "") -> void:
+## Point the waypoint at a node or a position; null hides it. `asked` is for
+## directions the player asked somebody for.
+func set_waypoint(target: Variant, label := "", asked := false) -> void:
 	_waypoint_target = target
+	_waypoint_asked = asked
 	_waypoint.set_meta("label", label)
-	_waypoint.visible = target != null
+	_waypoint.visible = _waypoint_wanted()
+
+
+func _waypoint_wanted() -> bool:
+	return _waypoint_target != null and (_waypoint_asked or not QuestCorner.hidden())
 
 
 func _update_waypoint() -> void:
+	_waypoint.visible = _waypoint_wanted()
 	if _waypoint_target == null or not is_instance_valid(player) or not _waypoint.is_inside_tree():
 		return
 	var p: Vector3
@@ -453,20 +428,13 @@ func set_intro_objective(text: String) -> void:
 
 func _refresh_tracker() -> void:
 	if intro_active:
-		_tracker.visible = _intro_objective != ""
-		_tracker_title.text = "ARRIVAL"
-		_tracker_text.text = _intro_objective
-		_tracker_gold.text = ""
-		_tracker_gold.visible = false
+		_tracker.put("Arrival", _intro_objective)
+		_corner.purse("")
 		return
 	var id := Journey.active_quest_id()
 	if id == &"":
-		_tracker.visible = false
+		_tracker.put("", "")
 		return
-	var q: Dictionary = Journey.quests[String(id)]
-	_tracker.visible = true
-	var chapter: String = Journey.quest_def(id).get("chapter", "")
-	_tracker_title.text = String(q["title"]).to_upper() if chapter == "" else "%s  ·  %s" % [chapter.to_upper(), String(q["title"]).to_upper()]
-	_tracker_text.text = Journey.step_label(Journey.current_step(id))
-	_tracker_gold.visible = true
-	_tracker_gold.text = "Gold %d     Nights paid %d" % [Journey.gold(), Journey.nights_paid()]
+	_tracker.put(Journey.quests[String(id)]["title"], Journey.step_label(Journey.current_step(id)))
+	var nights := Journey.nights_paid()
+	_corner.purse("%d gold" % Journey.gold() + ("  ·  %d %s paid" % [nights, "night" if nights == 1 else "nights"] if nights > 0 else ""))
