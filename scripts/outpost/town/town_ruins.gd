@@ -443,7 +443,7 @@ func _site_head(c: Vector2, yaw: float) -> void:
 
 
 func _near_stair(a: float) -> bool:
-	for f in [0.16, 0.66]:
+	for f: float in Levels.PITS[0].stairs:
 		if absf(angle_difference(a, TAU * f)) < 0.32:
 			return true
 	return false
