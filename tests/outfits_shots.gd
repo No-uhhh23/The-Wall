@@ -42,6 +42,13 @@ func _run() -> void:
 	back.color = Color(0.3, 0.34, 0.3)
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(back)
+	if "hud" in OS.get_cmdline_user_args():
+		back.hide()
+		PlayerData.outfits = {"arms": 2, "pack": 1}
+		PlayerData.fit_outfits()
+		await _worn(holder)
+		quit()
+		return
 	PlayerData.add_gold(700)
 	for e in [[&"boar_hide", 6], [&"shimmer_shard", 3], [&"stalker_pelt", 2], [&"minor_tonic", 3]]:
 		PlayerData.add_item(e[0], e[1])
@@ -94,6 +101,31 @@ func _run() -> void:
 	quit()
 
 
+## The lower edge of the screen with everything on it: `-- hud`, at 1080p, 4K and
+## with the interface at its largest. Nothing may lie on anything else.
+func _hud(cam: Camera3D, player: Node3D) -> void:
+	var at := player.global_position + Vector3(0, 1.0, 0)
+	cam.current = true
+	cam.look_at_from_position(at + player.global_basis * Vector3(-1.5, 0.35, 3.2), at)
+	PlayerData.equipment = {"main_hand": &"arming_sword", "off_hand": &"heater_shield"}
+	PlayerData.weapon_sets = [{}, {"main_hand": &"yew_longbow"}, {"main_hand": &"iron_maul"}]
+	PlayerData.notifier.changed.emit("equipment")
+	GameMenu.sync_equipment(player)
+	var at_slot := 0
+	for n: Dictionary in SkillTreeData.trees()[0].nodes:
+		if n.has("ability") and at_slot < 4:
+			PlayerData.ability_slots[at_slot] = StringName(n.id)
+			at_slot += 1
+	PlayerData.carried_xp = 340
+	SkillRuntime.beyond = true
+	PlayerData.notifier.changed.emit("skills")
+	for v in [["1080", Vector2i(1920, 1080), 1.0], ["4k", Vector2i(3840, 2160), 1.0], ["1080_big", Vector2i(1920, 1080), 1.5]]:
+		root.size = v[1]
+		root.content_scale_factor = v[2]
+		await _frames(12)
+		await _shot("hud_%s" % v[0])
+
+
 ## The body from behind: put away (left), in hand (right), with cloak and in
 ## armour, and the row of weapons over the health bar.
 func _worn(holder: Node) -> void:
@@ -121,6 +153,9 @@ func _worn(holder: Node) -> void:
 	var cam := Camera3D.new()
 	cam.fov = 34
 	world.add_child(cam)
+	if "hud" in OS.get_cmdline_user_args():
+		await _hud(cam, player)
+		return
 	var kits := [
 		["sword_bow", {"main_hand": &"arming_sword", "off_hand": &"heater_shield"}, {"main_hand": &"yew_longbow"}, {}],
 		["bow_sword", {"main_hand": &"yew_longbow"}, {"main_hand": &"arming_sword", "off_hand": &"heater_shield"}, {"main_hand": &"iron_maul"}],
