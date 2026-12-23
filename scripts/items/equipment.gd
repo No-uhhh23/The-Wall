@@ -265,6 +265,11 @@ func carry_weight() -> float:
 	return smoothstep(0.0, 1.0, _carry_w)
 
 
+## 0..1: how much a bow, crossbow, wand or staff is pointed at its target now.
+func aim_weight() -> float:
+	return smoothstep(0.0, 1.0, _aim_w)
+
+
 func resting_basis() -> Basis:
 	return _rest_basis
 
@@ -546,6 +551,8 @@ const STOCK_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0.695, -0.719), Vector3(0
 ## How a haft lies across a closed fist, in the hand's frame: out at the thumb
 ## and a little toward the fingertips, from the heel of the hand to the forefinger.
 const HAFT := Vector3(0.0, -0.2588, -0.9659)
+## Blades made to thrust lie more along the arm.
+const HAFT_POINT := Vector3(0.0, -0.6, -0.8)
 const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
 const GRIPS := preload("res://scripts/items/weapons/grip_table.gd")
 
@@ -600,7 +607,7 @@ func _place_weapon(slot: String) -> void:
 			_:
 				var s := "r" if slot == "main_hand" else "l"
 				bone_name = "hand_" + s
-				xf = Transform3D(_aim(HAFT, Vector3(0, -1, 0)), HandGrip.seat(s, thick.x, knuckle))
+				xf = Transform3D(_aim(HAFT_POINT if type in ["dagger", "rapier"] else HAFT, Vector3(0, -1, 0)), HandGrip.seat(s, thick.x, knuckle))
 	else:
 		var back := 0.19
 		# Without a cloak in between, a slung weapon lies close to the back, its

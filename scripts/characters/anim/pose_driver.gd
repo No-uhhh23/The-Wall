@@ -861,6 +861,13 @@ func _grip_layer(delta: float) -> void:
 	_ik_l = _approach(_ik_l, want_l, 14.0 if want_l > _ik_l else 10.0, delta)
 	if _ik_l > 0.01 and off_grip:
 		_second_hand(main, off_grip, _ik_l)
+	# A bow on its way to a shot: the arm out straight behind it.
+	var aim_w := float(eq.aim_weight()) if side == "l" and free and eq and eq.has_method("aim_weight") else 0.0
+	if aim_w > 0.01:
+		var sl: Vector3 = (look.get_slot("shoulder_l") as Node3D).global_position
+		var arm: float = ((look.get_slot("elbow_l") as Node3D).position.length() + (look.get_slot("hand_l") as Node3D).position.length()) * _tall()
+		var bow: Basis = eq.resting_basis()
+		_place_hand("l", sl - bow.z * (arm + _knuckle() * 0.8) * 0.97, bow * main.transform.basis.orthonormalized().inverse(), aim_w)
 	# Right hand on the bow string while drawing.
 	var string: Node3D = _marker(main, "String") if side == "l" else null
 	var want_r := 1.0 if (free and string and st == 3) else 0.0

@@ -140,6 +140,10 @@ func _grips(items: Array) -> void:
 				await frames(60)
 			elif p == "block":
 				c.state = Combatant.State.BLOCK
+			elif p == "draw_bow":
+				c.state = Combatant.State.DRAW
+				c.draw_amount = 1.0
+				c._set_pose(CombatMoves.pose(p, CombatMoves.STANCE), 14.0)
 			elif p != "guard":
 				c._set_pose(CombatMoves.pose(p, CombatMoves.STANCE), 30.0)
 			await frames(50)
