@@ -165,6 +165,10 @@ Body, movement, attack, death and sound of each.
 | cragback | ok | Watched with a rider on the test stage, not in the land | |
 | starfire | ok | Watched with a rider on the test stage, not in the land | |
 | griffin | ok | Watched with a rider on the test stage, not in the land | |
+| aldervane (hidden mount) | done | Slept, fought, yielded and ridden in the real land headless; seen on a stage and in its lair | |
+| azkar (hidden mount) | done | Slept, fought, yielded and ridden in the real land headless; seen on a stage and in its lair | |
+| hoarking (hidden mount) | done | Slept, fought, yielded and ridden in the real land headless; seen on a stage and in its lair | |
+| umbrel (hidden mount) | done | Slept, fought, yielded and ridden in the real land headless; seen on a stage and in its lair | |
 | drake | ok | Watched with a rider on the test stage, not in the land | |
 
 ## Weapons (103)
