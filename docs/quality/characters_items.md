@@ -2,6 +2,10 @@
 
 Checked by: **Check every character, creature and item**. How to fill this in: [README](README.md). 
 
+**Dec 23: all monsters, bosses, mounts, armour sets, class outfits, cloaks and named people were remade after most rows below were written.** What each was and
+what it became: [refurbish_150](refurbish_150.md). Notes and verdicts below on those rows describe the old bodies and clothes. Women's and men's builds, Lily, weapons,
+shields, chests, loot and potions are unchanged by it.
+
 ## Characters
 
 | Asset | State | Checker's note | Critic |
