@@ -2006,18 +2006,31 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   are `SaveGame`'s (gold is mirrored into `SaveGame.gold`). Night cost is
   `SaveGame.NIGHT_COST` (10).
 - `climb_trail.gd` (`ClimbTrail`): the last stretch of the mountain road, built
-  at runtime on the cliff below the plateau. Five switchback ledges (22 m up
-  each) with hairpin landings, rope rails, timber struts, lamps, a cold camp at
-  the bottom and a cairn. It sculpts a rock face over the whole cliff under the
-  plateau (x = -282..282) in front of the vista's cliff, carved back where the
-  ledges run. The top leg ends level with the plateau at the `OutpostArrival`
-  marker. If a cliff railing bar blocks the top, it swaps that bar's collider
-  for two shorter ones (visuals untouched).
-  Railings are separate runs (outer edge, landing loops, inner rail only on
-  timber overhangs); posts, handrail and sagging rope only join posts of the
-  same run, so nothing crosses the path. The rock face uses
-  `scenes/intro/materials/climb_rock.gdshader` (strata, streaks, moss on
-  shelves) with relief from `rock_detail()`, kept off the trail by `_trail_near()`.
+  at runtime on the cliff below the plateau (Dec 23: Noah found the old five
+  ramps too easy; asked for about two minutes of rope bridges, missing planks
+  and rock-to-rock jumps). Seven legs of 84 m, 15.7 m up each. Four ribs of
+  rock stand out of the face and carry the ledges (`_ribs`, `ledges`); what lies
+  between them is the table `COURSE` (kind, holes, rotten boards, missing rope).
+  A place on the road is (leg, s): `road()`, `locate()`, `safe_spot()`.
+  The rock is shaped round it in `_rock_info`: air behind crossings, a shoulder
+  under ledges. The top leg ends level with the plateau at `OutpostArrival`.
+- `climb_course.gd` (`ClimbCourse`) builds the crossings (bridges, plank walks,
+  pillars, the fallen tree) and writes down `route`, the way a player goes.
+  `timber_bag.gd` makes planks, poles, rope and lashings for one mesh per
+  crossing (`climb_timber.gdshader`: grain, and the sway; collision stands
+  still, so the sway is sideways and small). `climb_hazards.gd` moves what
+  gives way: pale boards hold 0.75 s, gusts, creaks, pebbles.
+- Falling: `IntroDirector` remembers where you last stood on the road; 9 m of
+  fall, a landing 4 m lower or a second off the road, and you are back on the
+  ledge before it after a 0.25 s fade, boards mended. Nothing is lost or loaded.
+- After ANY change to COURSE, the ribs or the player's speed or jump run
+  `tests/climb_course_test.gd` (walks and runs the whole way with the real body,
+  1 min headless; also checks you can't get up without jumping). Pictures:
+  `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
+  `--only=4.1.play` films a player crossing).
+- Traps: a crossing right after a hairpin has the leg below beside it: no
+  pillars there. Collision ends of a deck must follow the road (`at()` past the
+  ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a

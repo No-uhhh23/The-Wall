@@ -462,7 +462,7 @@ func _rock_info(x: float, y: float) -> Vector2:
 				if y > way.y - 4.0 and y < way.y + 4.0:
 					var room := smoothstep(way.y - 4.0, way.y - 2.0, y) * smoothstep(way.y + 4.0, way.y + 3.0, y)
 					room *= smoothstep(0.0, 2.0, minf(sc - c["s0"], c["s1"] - sc))
-					d = lerpf(d, minf(d, way.z - cliff_z - 2.6), room)
+					d = lerpf(d, minf(d, maxf(way.z - cliff_z - 2.6, vista_d(x, y) + 0.3)), room)
 				continue
 			if y > yl + 4.2:
 				continue

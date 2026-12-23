@@ -7,6 +7,7 @@ extends SceneTree
 ##   L.K          leg L, crossing K, as the player sees it from the ledge before it
 ##   L.K.side     the same from out over the drop;  L.K.down  from its middle, looking down
 ##   L.K.back     looking back along it
+##   L.K.play     a player runs across, every 0.4 s through their own camera (--size=640x360 keeps it quick)
 
 var trail: ClimbTrail
 var cam := Camera3D.new()
@@ -28,6 +29,51 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 70.0) -> void:
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name], 0.88)
 	print("%s  %d draws, %d k triangles" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+
+
+func _play(i: int, c: Dictionary, what: String) -> void:
+	var player: Adventurer = load("res://scenes/characters/player.tscn").instantiate()
+	current_scene.add_child(player)
+	player.fall.off = true
+	var ctl := player.get_node("PlayerController")
+	ctl.set_physics_process(false)
+	var from: Vector3 = trail.road(i, maxf(c["s0"] - 4.5, 0.5))
+	player.global_position = from + Vector3(0, 0.2, 0)
+	player.rotation.y = -PI / 2 * trail._legs[i]["dir"]
+	ctl._yaw = player.rotation.y
+	trail.course.hazards.start(player)
+	(player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D).current = true
+	for k in 120:
+		await physics_frame
+	var route: Array = trail.course.route
+	var k := 0
+	for n in route.size():
+		if route[n]["leg"] == i and absf(route[n]["p"].x - trail.lane_x(i, c["s0"])) < 1.2:
+			k = n
+			break
+	var frames := 0
+	var shots := 0
+	var jumped := false
+	while k < route.size() and shots < 14:
+		var off: Vector3 = (route[k]["p"] - player.global_position) * Vector3(1, 0, 1)
+		if off.length() < 0.5 and (player.is_on_floor() or not route[k - 1]["jump"]):
+			k += 1
+			jumped = false
+			continue
+		player.move_intent = off.normalized() * clampf(off.length() / 1.2, 0.25, 1.0)
+		player.wants_sprint = true
+		if route[k - 1]["jump"] and not jumped:
+			player.wants_jump = true
+			jumped = true
+		await physics_frame
+		frames += 1
+		if frames % 24 == 0:
+			shots += 1
+			await process_frame
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [args.out, what, shots], 0.9)
+	cam.current = true
+	player.queue_free()
 
 
 func _run() -> void:
@@ -80,6 +126,8 @@ func _run() -> void:
 				await _shot(what, mid + Vector3(-way.x * 7.0, 3.5, 17.0), mid + Vector3(0, -1.0, 0))
 			"down":
 				await _shot(what, mid - way * 3.0 + Vector3(0.0, 2.6, -0.4), mid + way * 3.5 + Vector3(0, -5.0, 2.0))
+			"play":
+				await _play(i, c, what)
 			"back":
 				await _shot(what, b + way * 4.0 + Vector3(0, 2.3, 0), a + Vector3(0, 0.5, 0))
 			_:
