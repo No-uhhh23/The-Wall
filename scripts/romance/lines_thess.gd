@@ -222,7 +222,7 @@ const ORDER := {
 ## Across the counter, as Explorers.PEOPLE has it.
 const SHOP := {
 	"hello": ["Wildflower! No, don't stop. I love to watch somebody else work.",
-		"Hello, Wildflower. I'm not here. If the tailor asks, I'm not here."],
+		"Hello, Wildflower. I'm not here. If the dyer asks, I'm not here."],
 	"back": ["The last one was a little murky, Wildflower. So was my second act. We don't speak of either.",
 		"The last one was a triumph. I hit a note on Thursday that made a man drop his pie."],
 	"yes": "Wonderful. I'll hum. You won't even notice me. Everybody notices me.",

@@ -20,7 +20,7 @@ const MORE := ["res://scripts/quests/quest_data.gd", "res://scripts/quests/bount
 ## PeopleLines tables that are narration or the player's own choices.
 const PEOPLE_SKIP := ["THEFT", "THEFT_HINT", "TIER_UP", "TIER_DOWN", "SHARE_OPTIONS"]
 ## Dictionary keys whose strings nobody says aloud.
-const KEY_SKIP := ["text", "title", "need", "fx", "tags", "who", "a", "b", "options_hint", "castle", "crown", "sigil", "look"]
+const KEY_SKIP := ["text", "title", "need", "fx", "tags", "who", "a", "b", "options_hint", "castle", "crown", "sigil"]
 ## Story constants that are menus, hints or narration.
 const STORY_SKIP_SUFFIX := ["OPTIONS", "HINT", "TITLE", "PROLOGUE", "STEPS", "NAMES"]
 
@@ -36,7 +36,7 @@ func _initialize() -> void:
 	_all_people = PeopleRoster.keys()
 	for cls in StoryLines.CROWNS:
 		var c: Dictionary = StoryLines.CROWNS[cls]
-		_story_extras.append({"crown": c["crown"], "castle": c["castle"], "sigil": c["sigil"], "look": c["look"],
+		_story_extras.append({"crown": c["crown"], "castle": c["castle"], "sigil": c["sigil"],
 			"crown_line": c["line"], "shaft": shaft})
 
 	# The regulars and story cast: people_lines + rivalries.

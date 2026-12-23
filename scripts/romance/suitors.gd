@@ -58,7 +58,7 @@ const WHO := {
 		"features": {"hair_style": 12, "hair_color": Color(0.2, 0.13, 0.09), "eye_color": Color(0.62, 0.42, 0.27), "skin": 2, "beard": 2, "height": 1.05},
 		"wear": ["outrider_chest", "traveler_legs", "outrider_feet", "traveler_hands"],
 		"haunts": [[6.5, 10.0, "wallgate"], [10.0, 15.0, "chapel"], [15.0, 19.0, "lodge"], [19.0, 22.0, "lookout"]],
-		"where": "Mornings at the Wall gate, then the chapel, the lodge, and the lookout at dusk.",
+		"where": "Mornings at the Wall gate, then the Cathedral, the lodge, and the lookout at dusk.",
 		"walk": 3.2, "herb": "lavender", "colour": Color(0.62, 0.76, 0.95),
 		"orders": ["mending_draught", "clearwater_antidote", "owl_eye_drops"],
 		"helps": [["glowmoss", 2], ["ram_wool", 1], ["bog_jelly", 1], ["chitin_plate", 1]],
