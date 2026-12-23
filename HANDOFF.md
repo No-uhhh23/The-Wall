@@ -4429,3 +4429,11 @@ what you did. None costs a frame: a timer while nothing happens, shapes made on 
 - `Mob.holds` / `holds_gold`: what a monster has swallowed or stolen, left with its own loot. `Mob.startle_at(who, s)`: awake and after them at once.
 - Tests: `mimic_test`, `filch_test` (`-- --land` for its visits), `well_wish_test`, `mount_test`, `housing_test`. `mob_test` and `rest_test` finish in 2 minutes with `--fixed-fps 60`.
 - Bigger ideas, written down for Noah and not built: `docs/IDEAS_FUN.md`.
+
+## Keep the land beyond between trips (SHELVED Dec 23, draft PR 273, not merged)
+Do not start over: it works and is fast, but costs GPU in town. Branch claude/keep-beyond-proto-1797997454 (last 0bb73376), off unless KEEP_BEYOND=1.
+- How: Beyond.put_aside frees the trip's parts (children added after the land, Mobs, loose LootBags), rests SubViewports and GPU particles, and takes the land out one level down. re_enter puts it back in Pace slices, replays `ready` for the autoload hooks, then runs _dress. Hidden places and stashes are kept once Secrets marks them "whole". LoadingScreen keeps the land only beyond->outpost when settled(), with >2 GB free, on the same save and day.
+- PC (Vulkan): trips 2+ beyond 3.5 s vs 26 s. +780 MB VRAM (about 4 of 8 GB; D3D12 measured +2 GB but was noisy). Normal town spot: level GPU and draws.
+- Why shelved: at the homestead view after a death beyond, GPU was 43 vs 22 ms with identical draws, objects and primitives, over 3+3 alternating runs. Resting SubViewports and GPU particles didn't change it. Cause unknown: something in the kept land costs the GPU without being drawn.
+- Test: load_stall_test --only=keep [--trips=N --town-frames --kinds --names]. PC scripts: tools/perf_pc/run_keep.sh, run_homestead.sh (smoother thread).
+- Dec 23 follow-up: the town after a death beyond is not heavier than after a fresh load. A death wakes you at the homestead facing the whole town, about 4,000 draws against 1,800 at the arrival spot. tests/town_census_test.gd [--draws] is on the prototype branch.
