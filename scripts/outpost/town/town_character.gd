@@ -1120,12 +1120,13 @@ static func _bunk_sod(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_post(tm, Vector3(x0, 0, z), 2.75, 0.18, true)
 		_post(tm, Vector3(x1, 0, z), 2.75, 0.18, true)
 		tm.box(Vector3(c, 2.7, z), Vector3(w + 0.3, 0.16, 0.16), "timber", Vector3.ZERO, false)
-		_hammock(p, Vector3(x0 + sx * 0.1, 1.75, z - 0.1), Vector3(x1 - sx * 0.1, 1.75, z - 0.1), "cloth_stripe" if sx < 0 else "cloth_teal")
+		_hammock(p, Vector3(x0, 1.75, z), Vector3(x1, 1.75, z), 0.18, "cloth_stripe" if sx < 0 else "cloth_teal")
 	W.boots(p, Vector3(b.door_x + 2.6, 0, z - 0.5), 30)
 	W.lute(p, Vector3(b.door_x - 1.5, 0, b.hd + 0.35), 0)
 
 
-static func _hammock(p: TownMesh, a: Vector3, b: Vector3, mat: String) -> void:
+## Slung between two square posts (`thick`) standing at a and b, tied to them at that height.
+static func _hammock(p: TownMesh, a: Vector3, b: Vector3, thick: float, mat: String) -> void:
 	var n := 12
 	for i in n:
 		var ts := [float(i) / n, float(i + 1) / n]
@@ -1145,8 +1146,26 @@ static func _hammock(p: TownMesh, a: Vector3, b: Vector3, mat: String) -> void:
 			var up := Vector3(0, 1, -0.5 * (u0 + u1) * 0.5).normalized()
 			p.quad(v[0], v[1], v[2], v[3], mat, uv, [up, up, up, up])
 			p.quad(v[0], v[1], v[2], v[3], mat, uv, [-up, -up, -up, -up])
-	p.tube([a, a.lerp(b, 0.12) - Vector3(0, 0.22, 0)], [0.02, 0.02], "rope", 4)
-	p.tube([b, a.lerp(b, 0.88) - Vector3(0, 0.22, 0)], [0.02, 0.02], "rope", 4)
+	for e in 2:
+		var from := a if e == 0 else b
+		var to := b if e == 0 else a
+		var along := (to - from).normalized()
+		var side := along.cross(Vector3.UP)
+		# three turns round the post, then the end of them runs down to a ring of cord
+		var h := thick / 2.0 + 0.015
+		var pts := []
+		for k in 13:
+			var c: Array = [[1, 1], [-1, 1], [-1, -1], [1, -1]][k % 4]
+			pts.append(from + (along * float(c[0]) + side * float(c[1])) * h + Vector3(0, 0.05 - k * 0.009, 0))
+		var ring := from.lerp(to, 0.075) - Vector3(0, 0.15, 0)
+		pts.append(ring)
+		p.tube(pts, _even(14, 0.019), "rope", 5)
+		p.blob(ring, Vector3(0.032, 0.032, 0.032), "rope", 6, 4)
+		# from there a fan of cords to the hem of the cloth
+		var hem := from.lerp(to, 0.12) - Vector3(0, 0.25, 0)
+		for k in 5:
+			var u := k / 2.0 - 1.0
+			p.tube([ring, hem + Vector3(0, 0.066 * u * u, 0.12 * u) + along * 0.01], [0.008, 0.008], "rope", 3)
 
 
 static func _goat(tm: TownMesh, at: Vector3, yaw: float, _r: RandomNumberGenerator) -> void:
@@ -1258,10 +1277,10 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	s.radius = 1.7
 	s.height = 0.5
 	tm.add_shape(s, Transform3D(Basis(), Vector3(x, 0.25, 1.75)))
-	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "spring", 20)
+	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "water", 20)
 	b.smoke_points.append(tm.xf * Vector3(x, 0.6, 1.75))
 	p.tube([Vector3(x, 2.0, 0.0), Vector3(x, 2.0, 0.55), Vector3(x, 1.8, 0.72)], [0.09, 0.09, 0.08], "copper", 8)
-	p.tube([Vector3(x, 1.8, 0.72), Vector3(x, 1.2, 0.86), Vector3(x, 0.4, 0.92)], [0.05, 0.06, 0.09], "spring", 6)
+	_pour(p, Vector3(x, 1.82, 0.72), Vector3(x, 0.4, 0.98), 0.12)
 	# towels on a rail
 	var t0 := Vector3(x + 1.9, 1.35, 0.5)
 	for k in 2:
@@ -1271,6 +1290,30 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_hung(p, t0 + Vector3(0, 0, 0.1 + k * 0.62), t0 + Vector3(0, 0, 0.62 + k * 0.62), 0.75, ["cloth_oat", "cloth_moss", "cloth_slate"][k], r)
 	tm.pop()
 	p.pop()
+
+
+## Water falling from a pipe: two thin sheets crossed, so it has body from every side.
+static func _pour(p: TownMesh, from: Vector3, to: Vector3, wide: float) -> void:
+	const STEPS := 8
+	var out := ((to - from) * Vector3(1, 0, 1)).normalized()
+	var pts := []
+	for i in STEPS + 1:      # out quickly, down ever faster
+		var t := float(i) / STEPS
+		pts.append(Vector3(lerpf(from.x, to.x, t), lerpf(from.y, to.y, t * t * 0.75 + t * 0.25), lerpf(from.z, to.z, t)))
+	for turn: float in [0.8, -0.8]:
+		var side := out.cross(Vector3.UP).rotated(Vector3.UP, turn)
+		for i in STEPS:
+			var w0 := side * wide * lerpf(1.0, 0.75, float(i) / STEPS)
+			var w1 := side * wide * lerpf(1.0, 0.75, float(i + 1) / STEPS)
+			var v0 := float(i) / STEPS
+			var v1 := float(i + 1) / STEPS
+			p.quad(pts[i] - w0, pts[i] + w0, pts[i + 1] + w1, pts[i + 1] - w1, "spill",
+				[Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)], [out, out, out, out])
+	var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]      # and where it lands
+	var c := to + Vector3(0, 0.008, 0)
+	var h := wide * 5.2
+	p.quad(c + Vector3(-h, 0, -h), c + Vector3(h, 0, -h), c + Vector3(h, 0, h), c + Vector3(-h, 0, h), "splash",
+		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], up)
 
 
 static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: String, windows: bool) -> void:

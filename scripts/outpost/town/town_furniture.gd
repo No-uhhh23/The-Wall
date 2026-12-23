@@ -32,12 +32,13 @@ static func _r(p: Vector3) -> RandomNumberGenerator:
 static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = Vector2(1.8, 0.9), round_top: bool = false, rng: RandomNumberGenerator = null) -> void:
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
+	var covered := not round_top and n % 5 < 2 and size.y >= 0.7
 	if round_top:
 		J.stamp(tm, "table_round/%.2f/%d" % [size.x, n % 3], Transform3D(Basis(Vector3.UP, (n % 7) * 0.9), Vector3.ZERO), n, _draw_round_table.bind(size.x * 0.5, n % 3))
 		tm.add_shape(TownMesh.cyl_shape(size.x / 2, 0.8), Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
 	else:
 		J.stamp(tm, "table/%.2f/%.2f/%d" % [size.x, size.y, n % 3], Transform3D(Basis(Vector3.UP, PI * (n % 2)), Vector3.ZERO), n, _draw_table.bind(size, n % 3))
-		if n % 5 < 2 and size.y >= 0.7:
+		if covered:
 			var stuff: String = RoomArt.STUFFS[n % RoomArt.STUFFS.size()]
 			J.stamp(tm, "runner/%.2f/%s" % [size.x, stuff], Transform3D(Basis(), Vector3(0, 0, 0.03 * sin(n))), n, Pieces.runner.bind(size.x * 0.5, 0.8, 0.34, stuff, [1, 4, 5][n % 3]))
 		tm.add_shape(TownMesh.box_shape(Vector3(size.x, 0.8, size.y)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
@@ -47,6 +48,8 @@ static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = 
 			var p := Vector3(rng.randf_range(-size.x * 0.35, size.x * 0.35), 0.8, rng.randf_range(-size.y * 0.3, size.y * 0.3))
 			# (same rng draws as before, so nothing else in the building moves)
 			var pick := absi(hash(Vector2i(int(p.x * 100.0), int(p.z * 100.0)) + Vector2i(int(pos.x * 10.0), int(pos.z * 10.0))))
+			if covered and absf(p.z - 0.03 * sin(n)) < 0.17:
+				p.y += Pieces.RUNNER_LIFT
 			match rng.randi() % 4:
 				0: TownWares.tankard(tm, p, float(pick % 360), ["wood", "brass", "clay"][pick % 3])
 				1:

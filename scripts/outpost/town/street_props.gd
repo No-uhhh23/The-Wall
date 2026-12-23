@@ -229,6 +229,7 @@ static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Calla
 		# a pier at each end
 		for e: float in [0.0, 1.0]:
 			var foot := Vector3(sx * (half + 0.17), line.call(e), length * e)
+			tm.hewn(foot + Vector3(0, -0.42, 0), Vector3(0.78, 0.6, 0.78), "stone_big", Vector3(0, 2.0 * sx, 0), true)      # its footing, in the bank
 			tm.hewn(foot + Vector3(0, 0.12, 0), Vector3(0.66, 0.62, 0.66), "stone_big", Vector3(0, r.randf_range(-3, 3), 0), true)
 			tm.hewn(foot + Vector3(0, 0.67, 0), Vector3(0.58, 0.5, 0.58), "stone_big", Vector3(0, r.randf_range(-4, 4), 0), true)
 			tm.hewn(foot + Vector3(0, 1.0, 0), Vector3(0.74, 0.17, 0.74), "stone_dark", Vector3(0, r.randf_range(-4, 4), 0), false, 0.15)

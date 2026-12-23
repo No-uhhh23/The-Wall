@@ -302,6 +302,7 @@ func _sign(key: String, who: Node3D, mark: String) -> void:
 		add_child(l)
 		_signs[key] = l
 	_signs[key].text = mark
+	_signs[key].visible = not QuestCorner.hidden()
 	_signs[key].global_position = who.global_position + Vector3(0, 2.55, 0)
 
 

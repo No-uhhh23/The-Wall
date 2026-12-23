@@ -149,8 +149,8 @@ static func sign_words(parent: Node, at: Vector3, yaw: float, title: String, war
 # ---------------------------------------------------------------- wood and rope
 
 ## One sawn or split board from a to b, its good face along `face`: no straight
-## edge, round arrises, a little bowed, ends cut by eye.
-static func plank(tm: TownMesh, a: Vector3, b: Vector3, face: Vector3, width: float, thick: float, mat: String, rng: RandomNumberGenerator, rough := 1.0) -> void:
+## edge, round arrises, a little bowed (never more than max_bow), ends cut by eye.
+static func plank(tm: TownMesh, a: Vector3, b: Vector3, face: Vector3, width: float, thick: float, mat: String, rng: RandomNumberGenerator, rough := 1.0, max_bow := INF) -> void:
 	var length := a.distance_to(b)
 	var ax := (b - a) / length
 	var az := (face - ax * face.dot(ax)).normalized()
@@ -158,7 +158,7 @@ static func plank(tm: TownMesh, a: Vector3, b: Vector3, face: Vector3, width: fl
 	var n := clampi(ceili(length / 0.24), 3, 12)
 	var r := minf(thick * 0.36, 0.016)
 	var o := Vector2(rng.randf() * 90.0 + TownMesh.SOLID_WOOD, rng.randf() * 30.0)
-	var bow := rng.randfn(0.0, 0.006) * rough * minf(length, 2.0)
+	var bow := clampf(rng.randfn(0.0, 0.006) * rough * minf(length, 2.0), -max_bow, max_bow)
 	var skew := [rng.randfn(0.0, 0.05), rng.randfn(0.0, 0.05)]
 	var rings := []
 	for i in n + 1:
@@ -546,9 +546,14 @@ class Sheet:
 					srf.c.append(Color(c.r, c.g, c.b, clampf(float(grid[a][b][2]) / 0.3, 0.0, 1.0)))
 
 
+## Added to a weave: the cloth lies on a table, the wind leaves it there (market_cloth.gdshader).
+const LAID := 8
+## Where the cloth lies on the counter: clear of the boards, which come up to 1.083.
+const CLOTH_Y := 1.093
+
 ## A cloth over the counter: pushed about by a day's trade, its end hanging down
 ## the front in folds. half: half its width, x: its middle.
-static func runner(tm: TownMesh, half: float, top: float, dye: Color, style: int, x := 0.0, rnd := 0.0) -> void:
+static func runner(tm: TownMesh, half: float, dye: Color, style: int, x := 0.0, rnd := 0.0) -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = int(rnd * 100.0) + 5
 	noise.frequency = 1.0
@@ -567,11 +572,11 @@ static func runner(tm: TownMesh, half: float, top: float, dye: Color, style: int
 			var p: Vector3
 			if j <= 6:
 				var z := lerpf(back, 1.435, j / 6.0)
-				p = Vector3(px, top + 0.006 + maxf(0.0, noise.get_noise_2d(px * 4.0, z * 3.0)) * 0.016, z)
+				p = Vector3(px, CLOTH_Y + maxf(0.0, noise.get_noise_2d(px * 4.0, z * 3.0)) * 0.010, z)
 			else:
 				var d := (j - 6) / 8.0 * hang
 				var f := smoothstep(0.03, 0.2, d)
-				p = Vector3(px + f * 0.014 * cos(px * 17.0), top + 0.004 - d, 1.452 + 0.022 * (1.0 - exp(-d * 30.0)) + f * (0.022 + 0.022 * sin(px * 17.0 + noise.get_noise_1d(px * 1.5) * 4.0)))
+				p = Vector3(px + f * 0.014 * cos(px * 17.0), CLOTH_Y - 0.002 - d, 1.452 + 0.022 * (1.0 - exp(-d * 30.0)) + f * (0.022 + 0.022 * sin(px * 17.0 + noise.get_noise_1d(px * 1.5) * 4.0)))
 			if last != Vector3.INF:
 				run += p.distance_to(last)
 			last = p
@@ -579,7 +584,7 @@ static func runner(tm: TownMesh, half: float, top: float, dye: Color, style: int
 		for q: Array in col:
 			q.append(minf(side, minf(q[1], run - q[1])))
 		grid.append(col)
-	Sheet.sew(tm, grid, rnd * 7.0, dye, style, half * 2.0)
+	Sheet.sew(tm, grid, rnd * 7.0, dye, style + LAID, half * 2.0)
 
 
 ## Cloth hung along the side rail, gathered to the front post with a rope.
@@ -709,13 +714,14 @@ static func _counter(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator)
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(w - 0.06, 1.0, 0.7)
 	tm.add_shape(sh, Transform3D(Basis(), Vector3(0, 0.5, 0.9)))
-	# the top: three or four thick planks, ends sticking out as they please
+	# the top: three or four thick planks, ends sticking out as they please, but worn
+	# level: a bowed one comes up through the cloth and leaves the goods in the air
 	var z := 0.49
 	while z < 1.42:
 		var d := rng.randf_range(0.21, 0.33)
 		if 1.44 - z - d < 0.12:
 			d = 1.44 - z
-		plank(tm, Vector3(-w * 0.5 - rng.randf_range(0.0, 0.05), 1.045, z + d * 0.5), Vector3(w * 0.5 + rng.randf_range(0.0, 0.05), 1.045, z + d * 0.5), Vector3.UP, d - rng.randf_range(0.004, 0.012), 0.07, "boards" if rng.randf() < 0.7 else "timber", rng, 0.6)
+		plank(tm, Vector3(-w * 0.5 - rng.randf_range(0.0, 0.05), 1.045, z + d * 0.5), Vector3(w * 0.5 + rng.randf_range(0.0, 0.05), 1.045, z + d * 0.5), Vector3.UP, d - rng.randf_range(0.004, 0.012), 0.07, "boards" if rng.randf() < 0.7 else "timber", rng, 0.6, 0.001)
 		z += d
 	var f := 1.27
 	var kind: String = plan.front
@@ -963,9 +969,9 @@ static func _lived_in(tm: TownMesh, wares: String, plan: Dictionary, rng: Random
 			_strand(tm, Vector3(x + rng.randf_range(-0.03, 0.03), 2.79, 1.26), plan.strand, rng)
 	# prices, scratched on slips of wood
 	for k in 3:
-		tag(tm, Vector3([-w * 0.36, w * 0.07 + 0.32, w * 0.44][k], 1.088, 1.385), rng.randf_range(-14, 14), rng)
+		tag(tm, TownWares.on_cloth(wares, w, Vector3([-w * 0.36, w * 0.07 + 0.32, w * 0.44][k], 1.088, 1.385)), rng.randf_range(-14, 14), rng)
 	# the dish the money goes in, and a bell
-	var dish := Vector3(-CLEAR - 0.18, 1.088, 1.36)
+	var dish := TownWares.on_cloth(wares, w, Vector3(-CLEAR - 0.18, 1.088, 1.36))
 	tm.lathe(dish, [Vector2(0, 0), Vector2(0.05, 0), Vector2(0.078, 0.022), Vector2(0.082, 0.026), Vector2(0.066, 0.016), Vector2(0, 0.010)], 9, "wood")
 	for k in 4:
 		tm.cyl(dish + Vector3(cos(k * 1.9) * 0.025, 0.012 + k * 0.004, sin(k * 1.9) * 0.025), 0.013, 0.004, "brass", 6)

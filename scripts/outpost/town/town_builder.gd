@@ -83,13 +83,16 @@ var ground: TownGround
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
 var stream_pts := PackedVector2Array()
+var bridges: Array = []     # where roads cross the stream: {a, b (its two ends), width, stone}
 var buildings: Array = []   # results of TownBuilding.build
 var footprints: Array = []  # [center Vector2, half Vector2, yaw rad]
 var marker_nodes := {}
+var posts: Array = []        # what stands along the streets by itself, when built and not read from the cache: [kind, foot, height] (tests/posts_clear_test.gd)
 
 var _rng := RandomNumberGenerator.new()
 var _shaft_xs: Array = []
 var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, wares, title}
+var _fronts: Array = []     # like footprints: what houses have out in front, see _on_porch()
 var _nav: AStar3D           # streets as a graph, see route()
 
 
@@ -107,13 +110,16 @@ func build(shaft_xs: Array) -> void:
 	buildings.clear()
 	footprints.clear()
 	marker_nodes.clear()
+	posts.clear()
 	_stalls.clear()
 	_nav = null
 	var t0 := Time.get_ticks_msec()
 	_define_roads()
 	_define_stream()
+	_plan_bridges()
 	var specs := _building_specs()
 	_claim_footprints(specs)
+	_claim_fronts(specs)
 	_outgrow(specs)
 	_plan_stalls()
 	_map_ways(specs)
@@ -168,7 +174,11 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
+	_stairs_gone.clear()
 	for st in await terraces.build(self, ground, _hits_footprint):
+		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
+			_stairs_gone.append(footprints.size())
+			_stairs_gone.append(footprints.size() + 1)
 		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
@@ -493,7 +503,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -560,6 +570,28 @@ func _define_stream() -> void:
 	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
 	stream_pts = catmull([V.call(68, -176), V.call(78, -160), V.call(88, -140), V.call(82, -118), V.call(92, -98), V.call(108, -80),
 		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 39.9)])
+
+
+## A bridge wherever a road crosses the stream, its middle over the middle of
+## the water. Planned before the ground is stamped: the banks come out to meet it.
+func _plan_bridges() -> void:
+	bridges.clear()
+	for name in roads:
+		var pts: PackedVector2Array = roads[name].pts
+		var at := -1      # the road's nearest point to the stream in this crossing
+		var least := 1.0
+		for i in pts.size():
+			var gap := INF
+			for k in stream_pts.size() - 1:
+				gap = minf(gap, Geometry2D.get_closest_point_to_segment(pts[i], stream_pts[k], stream_pts[k + 1]).distance_to(pts[i]))
+			if gap < least:
+				least = gap
+				at = i
+			elif at >= 0 and i - at > 6:
+				bridges.append({"a": pts[maxi(at - 6, 0)], "b": pts[at + 6], "width": minf(roads[name].w, 4.5),
+					"stone": roads[name].kind == "cobble" or name == "cliff_walk"})
+				at = -1
+				least = 1.0
 
 
 ## Nearest point on any road: {p: Vector2, dir: Vector2, w: float, road: String, dist: float}
@@ -802,6 +834,8 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
+	for br: Dictionary in bridges:
+		ground.stamp_abutments(br.a, br.b, br.width / 2)
 
 
 ## The worn path from a house door to the road, a point every metre.
@@ -955,7 +989,12 @@ func _build_plaza() -> void:
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: plaza commit")
 	await Pace.rest("town: district piece")
-	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
+	# no name stone (Noah: not necessary); the map still calls it by its name
+	var named := Node3D.new()
+	named.name = "ShrineNamed"
+	named.position = fc
+	add_child(named)
+	Carving.place(named, "Shrine of Accord", fc)
 	await Pace.rest("town: district piece")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
 	await Pace.rest("town: district piece")
@@ -1061,6 +1100,7 @@ func _build_market() -> void:
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
 		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
+		posts.append(["string", Vector3(pa.x, ga, pa.y), ya, Vector3(pb.x, gb + ya, pb.y)])
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
@@ -1098,9 +1138,30 @@ func _clear_roadside(road: String, s: float, off: float, r: float) -> Vector2:
 	for step: float in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
 		var rp := road_point(road, s + step)
 		var p: Vector2 = rp.p + Vector2(-rp.dir.y, rp.dir.x) * off
-		if not _hits_footprint(p, r) and not in_street(p, 0.4):
+		if not _hits_footprint(p, r) and not in_street(p, 0.4) and not _on_porch(p, r):
 			return p
 	return Vector2.INF
+
+
+## How far a house's porch, washing lines and awnings reach out in front, over its whole width.
+const FRONT_DEEP := {"bunk_laundry": 2.1, "bunk_sod": 2.1, "baker": 1.4}
+
+
+## Is p under or among what a house has out in front? (No post may stand there; the street may run
+## closer than that, so it is not part of the footprints.)
+func _on_porch(p: Vector2, r: float) -> bool:
+	return _fronts.any(func(f: Array) -> bool:
+		var d := (p - (f[0] as Vector2)).rotated(f[2]).abs()
+		return d.x < (f[1] as Vector2).x + r and d.y < (f[1] as Vector2).y + r)
+
+
+func _claim_fronts(specs: Array) -> void:
+	_fronts.clear()
+	for s: Dictionary in specs:
+		var deep: float = FRONT_DEEP.get(s.get("trade_look", ""), 0.0)
+		if deep > 0.0:
+			var at: Vector3 = s.pos + Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(0, 0, (float(s.d) + deep) / 2.0)
+			_fronts.append([Vector2(at.x, at.z), Vector2(float(s.w) / 2.0, deep / 2.0), deg_to_rad(s.yaw)])
 
 
 func _hits_footprint(p: Vector2, r: float) -> bool:
@@ -1153,34 +1214,9 @@ func _build_stream() -> void:
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
 						Color(0.3, 0.42, 0.18).lerp(Color(0.42, 0.48, 0.2), _rng.randf())])
 	await _stream_stones(across)
-	# bridges where roads cross
-	var done := []
-	for name in roads:
-		var pts: PackedVector2Array = roads[name].pts
-		for i in range(0, pts.size(), 1):
-			await Pace.rest("town: bridges")
-			var p := pts[i]
-			var near := false
-			for q in done:
-				if (q as Vector2).distance_to(p) < 14.0:
-					near = true
-			if near:
-				continue
-			var best := INF
-			var sd := Vector2.ZERO
-			for k in range(0, stream_pts.size() - 1):
-				var c := Geometry2D.get_closest_point_to_segment(p, stream_pts[k], stream_pts[k + 1])
-				if c.distance_to(p) < best:
-					best = c.distance_to(p)
-					sd = (stream_pts[k + 1] - stream_pts[k]).normalized()
-			if best < 1.0:
-				var j0 := maxi(i - 6, 0)
-				var j1 := mini(i + 6, pts.size() - 1)
-				var a := pts[j0]
-				var b := pts[j1]
-				var stone: bool = roads[name].kind == "cobble" or name == "cliff_walk"
-				TownProps.bridge(tm, Vector3(a.x, _gy(a.x, a.y), a.y), Vector3(b.x, _gy(b.x, b.y), b.y), minf(roads[name].w, 4.5), stone)
-				done.append(p)
+	for br: Dictionary in bridges:
+		await Pace.rest("town: bridges")
+		TownProps.bridge(tm, Vector3(br.a.x, _gy(br.a.x, br.a.y), br.a.y), Vector3(br.b.x, _gy(br.b.x, br.b.y), br.b.y), br.width, br.stone)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
 	tm.lathe(sp + Vector3(0, -0.24, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
@@ -1542,18 +1578,8 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(stand, Transform3D(Basis(), lc + Vector3(3, 0.75, 2.75)))
 	# (in the corner by the parapet, clear of both streets, turned to whoever comes down Lantern Way)
 	Carving.place(Carving.post(self, lc + Vector3(6.9, 0, -2.0), -150.0, "The Lookout"), "The Lookout", lc)
-	# Arrival trailhead: the post.
+	# Arrival trailhead: its gate and sign are cliff_guard.gd's.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
-		var leg := ap + Vector3(2.8 + sx, 0, -1.86)
-		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(signf(sx)), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
-		for k in 4:
-			var a := TAU * k / 4.0 + sx
-			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
-	var legs := BoxShape3D.new()
-	legs.size = Vector3(2.5, 2.6, 0.18)
-	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
-	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
@@ -1582,9 +1608,16 @@ func _build_lamps_and_lanterns() -> void:
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
 				p = rp.p + n * (w / 2 + 0.9)
-			if p != Vector2.INF and not in_street(p, 0.4) and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
+			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch
+				if p == Vector2.INF or not _on_porch(p, 0.8):
+					break
+				rp = road_point(name, s + shift)
+				n = Vector2(-rp.dir.y, rp.dir.x) * side
+				p = rp.p + n * (w / 2 + 0.9)
+			if p != Vector2.INF and not in_street(p, 0.4) and not _on_porch(p, 0.8) and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
 				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
 				lights.append(lp)
+				posts.append(["lamp", Vector3(p.x, _gy(p.x, p.y), p.y), 3.8, lp])
 				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
@@ -1642,6 +1675,8 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 			var c := TAU * (i + 1) / 8.0
 			t.tri(Vector3(0, rim.y, 0), Vector3(cos(a) * rim.x, rim.y, sin(a) * rim.x), Vector3(cos(c) * rim.x, rim.y, sin(c) * rim.x), "lantern_paper", [], [up, up, up])
 
+
+var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are
 
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
@@ -1770,6 +1805,9 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	footprints = now
+	for i in range(_stairs_gone.size() - 1, -1, -1):      # so grass grows here
+		footprints.remove_at(_stairs_gone[i])
+	_stairs_gone.clear()
 	await Pace.rest("town: flower beds")
 	for s in _building_specs():
 		if s.name in GONE:
@@ -1984,6 +2022,52 @@ func building_named(n: String) -> Dictionary:
 ## who should not walk into a retaining wall. Short hops on open ground go
 ## straight. Built the first time someone asks.
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	# in and out of a sunken place by its stairs, never over its wall
+	var from := Levels.pit_at(Vector2(a.x, a.z), 1.0)
+	if not from.is_empty() and a.y > _gy(from.c.x, from.c.y) + float(from.depth) - 0.4:
+		from = {}      # still up on the rim
+	var to := Levels.pit_at(Vector2(b.x, b.z), -0.5)
+	if from == to:
+		return _streets(a, b) if from.is_empty() else PackedVector3Array([b])
+	var out := PackedVector3Array()
+	if not from.is_empty():
+		var up := _pit_way(from, a, b)
+		up.reverse()
+		var at := Vector2(a.x, a.z) - (from.c as Vector2)
+		var dir := (Vector2(up[-1].x, up[-1].z) - (from.c as Vector2)).normalized()
+		while absf(at.cross(dir)) < 1.7 and at.dot(dir) > dir.dot(Vector2(up[0].x, up[0].z) - (from.c as Vector2)):
+			up.remove_at(0)      # on the stairs already
+		out.append_array(up)
+		a = up[-1]
+	if to.is_empty():
+		out.append_array(_streets(a, b))
+		return out
+	var down := _pit_way(to, b, a)
+	out.append_array(_streets(a, down[0]))
+	out.append_array(down.slice(1))
+	out.append(b)
+	return out
+
+
+## Down the stairs of pit p that suit somebody going between `inside` and `outside` best:
+## before them, their lip, halfway, their foot.
+func _pit_way(p: Dictionary, inside: Vector3, outside: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var least := INF
+	for turn: float in p.stairs:
+		var dir := Levels.pit_stair(p, turn)
+		var way := PackedVector3Array()
+		for r: float in [p.r + 4.0, p.r + 1.0, p.r - 3.6, p.r - 7.4]:
+			var at: Vector2 = p.c + dir * r
+			way.append(Vector3(at.x, _gy(at.x, at.y), at.y))
+		var far := way[-1].distance_to(inside) + way[0].distance_to(outside)
+		if far < least:
+			least = far
+			best = way
+	return best
+
+
+func _streets(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var flat_d := Vector2(a.x - b.x, a.z - b.z).length()
 	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
 		return PackedVector3Array([b])

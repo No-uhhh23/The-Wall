@@ -1,15 +1,15 @@
 extends CanvasLayer
-## What side quests draw on screen in both worlds: a slim tracker, notices, an
+## What side quests draw on screen in both worlds: its part of the
+## quest corner, notices, an
 ## "E" prompt (beyond the Wall) and one marker in the world, kept in sea-green
 ## so it never looks like the main story's gold.
 
 const COLOR := Color(0.55, 0.95, 0.82)
 
+var scene: Node           # the outpost or the land beyond, set before adding this
 var marker: Label3D
 var prompt: Label
-var _box: PanelContainer
-var _title: Label
-var _text: Label
+var _part: QuestCorner.Part
 var _note: Label
 var _notes: Array = []
 var _showing := false
@@ -17,32 +17,7 @@ var _showing := false
 
 func _ready() -> void:
 	layer = 9
-	_box = PanelContainer.new()
-	_box.anchor_left = 1.0
-	_box.anchor_right = 1.0
-	_box.offset_left = -340
-	_box.offset_right = -20
-	_box.offset_top = 138
-	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.07, 0.07, 0.5)
-	sb.border_color = Color(COLOR, 0.7)
-	sb.border_width_left = 2
-	sb.set_corner_radius_all(5)
-	sb.set_content_margin_all(9)
-	sb.content_margin_left = 14
-	_box.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	_box.add_child(col)
-	_title = _label(13, COLOR, HORIZONTAL_ALIGNMENT_LEFT)
-	_text = _label(16, Color(0.93, 0.93, 0.88), HORIZONTAL_ALIGNMENT_LEFT)
-	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size.x = 290
-	col.add_child(_title)
-	col.add_child(_text)
-	add_child(_box)
-	Minimap.sit_below(_box)
+	_part = QuestCorner.of(scene).part(COLOR)
 	_note = _label(21, Color(0.85, 1.0, 0.94), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_note, 0.0, 215)
 	_note.modulate.a = 0.0
@@ -105,15 +80,16 @@ func note(text: String) -> void:
 func point(at: Vector3, label: String, eye: Vector3) -> void:
 	var id := SideQuests.tracked()
 	var st := SideQuests.step(id) if id != &"" else {}
-	_box.visible = not st.is_empty()
-	if _box.visible:
+	if st.is_empty() or not visible:
+		_part.put("", "")
+	else:
 		var s := SideQuests.state(id)
 		var g := SideQuests.goal(st)
-		_title.text = String(SideQuests.def(id).title).to_upper()
-		_text.text = st.text + ("  (%d/%d)" % [s.n, g] if g > 1 else "")
+		var words: String = st.text + ("  (%d/%d)" % [s.n, g] if g > 1 else "")
 		if float(s.t) >= 0.0:
-			_text.text += "\n%d:%02d left" % [int(s.t) / 60, int(s.t) % 60]
-	if not at.is_finite() or st.is_empty() or not SideQuests.shows_marker(id):
+			words += "\n%d:%02d left" % [int(s.t) / 60, int(s.t) % 60]
+		_part.put(SideQuests.def(id).title, words)
+	if QuestCorner.hidden() or not at.is_finite() or st.is_empty() or not SideQuests.shows_marker(id):
 		marker.visible = false
 		marker.remove_from_group("compass_markers")
 		return
@@ -122,6 +98,7 @@ func point(at: Vector3, label: String, eye: Vector3) -> void:
 		marker.set_meta("compass_kind", "pin")
 		marker.add_to_group("compass_markers")
 	marker.set_meta("compass_label", label)
+	marker.set_meta("compass_at", at)      # far off, the arrow itself floats much nearer
 	var d := eye.distance_to(at)
 	marker.global_position = at + Vector3(0, 3.0, 0) if d < 400.0 else eye + (at - eye).normalized() * 400.0 + Vector3(0, 36, 0)
 	marker.text = "◇"

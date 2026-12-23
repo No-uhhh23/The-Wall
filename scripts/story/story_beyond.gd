@@ -40,9 +40,7 @@ var _thoughts: Array = []
 var _thinking := false
 
 var _hud: CanvasLayer
-var _tracker: PanelContainer
-var _tracker_title: Label
-var _tracker_text: Label
+var _tracker: QuestCorner.Part
 var _thought: Label
 var _toast: Label
 var _vision: ColorRect
@@ -579,37 +577,7 @@ func _build_hud() -> void:
 	_toast.modulate.a = 0.0
 	_hud.add_child(_toast)
 
-	_tracker = PanelContainer.new()
-	_tracker.anchor_left = 1.0
-	_tracker.anchor_right = 1.0
-	_tracker.offset_left = -380
-	_tracker.offset_right = -20
-	_tracker.offset_top = 20
-	_tracker.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.06, 0.05, 0.62)
-	sb.border_color = Color(0.8, 0.62, 0.34, 0.8)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 14
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	_tracker.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	_tracker.add_child(col)
-	_tracker_title = _label(15, Color(0.95, 0.76, 0.42))
-	_tracker_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	col.add_child(_tracker_title)
-	_tracker_text = _label(19, Color(0.95, 0.93, 0.88))
-	_tracker_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_tracker_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tracker_text.custom_minimum_size.x = 320
-	col.add_child(_tracker_text)
-	_tracker.visible = false
-	_hud.add_child(_tracker)
-	Minimap.sit_below(_tracker)
+	_tracker = QuestCorner.of(get_parent()).part(Color(0.95, 0.76, 0.42), true)
 
 	_waypoint = Label3D.new()
 	_waypoint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -637,17 +605,16 @@ func _label(size: int, color: Color) -> Label:
 func _refresh_tracker() -> void:
 	var id := Journey.active_quest_id()
 	if id == &"":
-		_tracker.visible = false
+		_tracker.put("", "")
 		return
-	var q: Dictionary = Journey.quests[String(id)]
-	var chapter: String = Journey.quest_def(id).get("chapter", "")
-	_tracker.visible = true
-	_tracker_title.text = String(q["title"]).to_upper() if chapter == "" else "%s  ·  %s" % [chapter.to_upper(), String(q["title"]).to_upper()]
-	_tracker_text.text = Journey.step_label(Journey.current_step(id))
+	_tracker.put(Journey.quests[String(id)]["title"], Journey.step_label(Journey.current_step(id)))
 
 
 func _update_waypoint() -> void:
 	if player == null:
+		return
+	if QuestCorner.hidden():
+		_waypoint.visible = false
 		return
 	var c := MainQuest.current()
 	var site: String = c.get("target", {}).get("site", "") if not c.is_empty() else ""

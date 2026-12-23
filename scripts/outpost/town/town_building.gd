@@ -1056,8 +1056,10 @@ func _sign(text: String) -> void:
 	var y := DH + 0.95
 	tm.push_at(Vector3(x, y, hd), 0)
 	# far enough out that awnings, ivy and what hangs on the wall don't cover the words
-	tm.box(Vector3(0, 0.25, 1.18), Vector3(0.06, 0.06, 2.4), "iron", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.55, 0.42), Vector3(0.035, 0.035, 1.02), "iron", Vector3(35, 0, 0), false)
+	# (a round tower's wall falls back beside the door: the bar goes on until it is in the stone)
+	var back := hd - sqrt(maxf(hw * hw - x * x, 0.0)) + 0.12 if spec.get("round", false) else 0.0
+	tm.box(Vector3(0, 0.25, 1.18 - back * 0.5), Vector3(0.06, 0.06, 2.4 + back), "iron", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.55, 0.42 - back), Vector3(0.035, 0.035, 1.02), "iron", Vector3(35, 0, 0), false)
 	tm.lathe(Vector3(0, 0.25, 0.0), [Vector2(0, 0), Vector2(0.09, 0), Vector2(0.09, 0.05), Vector2(0, 0.05)], 6, "iron")
 	for zz in [0.8, 1.9]:
 		tm.cyl(Vector3(0, 0.0, zz), 0.012, 0.25, "iron", 4, -1.0, false, false)
@@ -1071,9 +1073,21 @@ func _sign(text: String) -> void:
 func _sign_post(text: String) -> void:
 	var kind: String = spec.get("kind", "home")
 	if spec.get("kind", "") == "bunkhouse":
-		# washing lines and hammocks take up both sides: it hangs from a beam between their posts, over the path
-		var c := Vector3(door_x, 2.62, hd + 1.78)
-		tm.box(c + Vector3(0, 0.6, 0), Vector3(4.0, 0.13, 0.13), "timber", Vector3.ZERO, false)
+		# washing lines and hammocks take up both sides: it hangs over the path from a beam
+		# that lies on the two porch posts beside the door (TownCharacter's _bunk_laundry, _bunk_sod)
+		var first: bool = spec.get("trade_look", "") == "bunk_laundry"
+		var px := 1.9 if first else 1.7
+		var c := Vector3(door_x, 2.62, hd + (1.75 if first else 1.8))
+		var beam := 0.79      # above the middle of the board
+		tm.box(c + Vector3(0, beam, 0), Vector3(px * 2.0 + 0.5, 0.15, 0.15), "timber", Vector3.ZERO, false)
+		for sx: float in [-1.0, 1.0]:
+			# the post goes on up to the beam, a brace in the corner
+			tm.box(Vector3(door_x + sx * px, (2.6 + c.y + beam) * 0.5, c.z), Vector3(0.14, c.y + beam - 2.6, 0.14), "timber", Vector3.ZERO, false)
+			tm.box(c + Vector3(sx * (px - 0.17), beam - 0.2, 0), Vector3(0.08, 0.46, 0.08), "timber", Vector3(0, 0, sx * 45.0), false)
+			# an iron strap over the beam, down to a clamp on the board
+			tm.box(c + Vector3(sx * 0.6, beam, 0), Vector3(0.05, 0.175, 0.175), "iron", Vector3.ZERO, false)
+			tm.box(c + Vector3(sx * 0.6, 0.62, 0), Vector3(0.03, 0.28, 0.03), "iron", Vector3.ZERO, false)
+			tm.box(c + Vector3(sx * 0.6, 0.51, 0), Vector3(0.05, 0.1, 0.115), "iron", Vector3.ZERO, false)
 		Carving.slab(tm, Transform3D(Basis(), c), SIGN, "sign_slab", hash(text))
 		labels.append([c + Vector3(0, 0, 0.047), 0.0, text])
 		labels.append([c + Vector3(0, 0, -0.047), 180.0, text])
