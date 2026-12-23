@@ -3319,6 +3319,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 ## Trails and wandering squads beyond the Wall (2026-12-18)
 - `beyond_trails.gd`: ~35 km of worn paths linking arches, castles, sites and small places, solved once and shipped in `beyond_trails_baked.json` (re-bake after moving places: `trails_test.gd -- --bake`). Painted by `trail_mask.gdshaderinc`; bridges, cairns, signposts and camps in `beyond_trail_props.gd`; inked on the map by `map_charts.gd`.
 - `scripts/mobs/mob_squads.gd` (`MobSpawner.squads`): 16 named warbands (`BANDS`, by region) march the trails. Far ones are only numbers; at most 2 have bodies at once. `Mob.march` is where a marching monster wants to stand. Breaking a band pays gold and emits `broken(squad)`. `-- --no-squads` skips.
+- The land north of the mountains is drawn seconds after `world_ready`, but its collision stands before it (`BeyondTerrain.solid`; monsters fell through for ever there, Dec 23).
 - Tests: `trails_test`, `squads_test`.
 
 ## Solved: crash while the game starts (2026-12-18)
