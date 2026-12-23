@@ -234,7 +234,8 @@ func _ball(parent: Node3D, mat: Material, pos: Vector3, r: Vector3) -> MeshInsta
 func _build() -> void:
 	var mesh: ArrayMesh = load(String(look.model))
 	var shape: Dictionary = mesh.get_meta("shape")
-	P.merge(shape.get("plan", {}))
+	var painted: bool = shape.get("steed", false)      # tools/sculpt/steeds.py: coat, eyes and saddle are all in the mesh
+	P.merge(shape.get("plan", {}), painted)
 	var root := _piv(self, "root", Vector3.ZERO)
 	var at := {"": Vector3.ZERO}
 	_skel = Skeleton3D.new()
@@ -254,6 +255,9 @@ func _build() -> void:
 	_skel.add_child(mi)
 	mi.skeleton = NodePath("..")
 	mi.custom_aabb = mesh.get_aabb().grow(0.6)
+	if painted:
+		_dress_steed(mi, mesh, shape)
+		return
 	var c: Dictionary = look.get("colors", {})
 	var hide := ShaderMaterial.new()
 	hide.shader = preload("res://art/shaders/hide.gdshader")
@@ -321,6 +325,36 @@ func _build() -> void:
 	else:
 		_gait = preload("res://scripts/mounts/mount_gait.gd").new()
 		_gait.setup(_p, body)
+	_follow_bones()
+
+
+## A mount with its paint and its tack in the mesh only needs its two materials.
+func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> void:
+	for i in mesh.get_surface_count():
+		var hair := mesh.surface_get_name(i) == "hair"
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/steed_hair.gdshader") if hair else MobBody.HIDE
+		m.set_shader_parameter("base_color", MobBody.BRIGHT)
+		m.set_shader_parameter("rim_strength", 0.3)
+		m.set_shader_parameter("shadow_fill", 0.34)
+		m.set_shader_parameter("specular_strength", 0.5)
+		m.set_shader_parameter("paint_strength", 0.12)
+		if hair:
+			m.set_shader_parameter("rim_strength", 0.1)
+			m.set_shader_parameter("glow", float(look.get("mane_glow", 0.0)))
+			_hair_mat = m
+		else:
+			m.set_shader_parameter("fineness", 1.35)      # seen from the saddle, closer than any monster
+			m.next_pass = ArtStyle.outline(1.2)
+		mi.set_surface_override_material(i, m)
+	saddle_point = Vector3(shape.seat[0], shape.seat[1], shape.seat[2])
+	seat_y = saddle_point.y * size
+	half_size = Vector3(P.W * 1.1, P.H * 0.5, P.L * 0.7) * size
+	if shape.get("sprawl", false):
+		_legs = [["fl", -1.0, true], ["fr", 1.0, true], ["hl", -1.0, false], ["hr", 1.0, false]]
+	else:
+		_gait = preload("res://scripts/mounts/mount_gait.gd").new()
+		_gait.setup(_p, _p.body)
 	_follow_bones()
 
 
