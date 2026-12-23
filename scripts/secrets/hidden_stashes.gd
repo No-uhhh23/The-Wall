@@ -313,6 +313,18 @@ func _process(delta: float) -> void:
 			_discover(s, secrets)
 
 
+## Where the nearest chest nobody has found lies, or Vector3.INF (Mount smells it).
+func nearest_hidden(from: Vector3, within: float) -> Vector3:
+	var best := Vector3.INF
+	var found := found_map()
+	for s in stashes:
+		var d := from.distance_to(s.pos)
+		if d < within and not found.has(String(s.key)):
+			within = d
+			best = s.pos
+	return best
+
+
 func _discover(s: Dictionary, secrets: Node) -> void:
 	var found := found_map()
 	found[String(s.key)] = true

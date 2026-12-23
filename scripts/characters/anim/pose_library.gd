@@ -106,6 +106,11 @@ const POSES := {
 	"loose_bow": {"shoulder_l": Vector3(1.6, -0.1, -0.05), "elbow_l": Vector3(0.0, 0, 0), "hand_l": Vector3(-0.1, 0, 0),
 		"shoulder_r": Vector3(1.3, 1.3, 0.9), "elbow_r": Vector3(0.9, 0, 0), "hand_r": Vector3(-0.4, 0, 0),
 		"spine": Vector3(0, -0.8, 0), "chest": Vector3(0, -0.2, 0), "head": Vector3(0, 1.0, 0)},
+	# A hand along an animal's neck.
+	"stroke_up": {"shoulder_r": Vector3(1.75, -0.1, 0.1), "elbow_r": Vector3(0.35, 0, 0), "hand_r": Vector3(-0.35, 0, 0),
+		"spine": Vector3(-0.08, 0.1, 0), "head": Vector3(0.05, 0.05, 0)},
+	"stroke_down": {"shoulder_r": Vector3(1.32, -0.05, 0.05), "elbow_r": Vector3(0.45, 0, 0), "hand_r": Vector3(-0.1, 0, 0),
+		"spine": Vector3(-0.12, 0.05, 0), "head": Vector3(-0.05, 0.05, 0)},
 	# Magic
 	"cast_wind": {"shoulder_r": Vector3(0.5, -0.3, 0.6), "elbow_r": Vector3(1.6, 0, 0), "hand_r": Vector3(0.2, 0, 0),
 		"shoulder_l": Vector3(1.0, 0.3, -0.5), "elbow_l": Vector3(1.0, 0, 0), "hand_l": Vector3(-0.8, 0, 0),

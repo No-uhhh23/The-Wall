@@ -52,6 +52,8 @@ func _process(delta: float) -> void:
 			for c in get_parent().get_children():
 				if c is Mount:
 					_mount = c
+					_mount.sensed.connect(_low_call)
+					_mount.stroked.connect(_low_call)
 					if DisplayServer.get_name() != "headless":
 						Voices.warm(_voice())
 						Voices.warm("snort")
@@ -77,6 +79,12 @@ func _process(delta: float) -> void:
 		_wings(rig)
 	elif rig._speed > 0.6 and not rig.airborne:
 		_steps(rig, delta)
+
+
+## Not the call of the gallop: quiet, for you alone.
+func _low_call() -> void:
+	_say("snort" if _mount.rig.hooved else _voice(), "idle", -5.0)
+	_idle = randf_range(12.0, 34.0)
 
 
 func _voice() -> String:
