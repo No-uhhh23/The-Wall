@@ -32,9 +32,10 @@ func _shot(name: String) -> void:
 
 func _wait(s: float) -> void:
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < s * 1000.0:
+	var frames := 0          # seconds alone can be one single slow frame here
+	while Time.get_ticks_msec() - t0 < s * 1000.0 or frames < 25:
 		await process_frame
-	await process_frame
+		frames += 1
 
 
 func _press(ev: InputEvent) -> void:
@@ -99,6 +100,7 @@ func _run() -> void:
 			break
 	ok(hud != null, "in the %s after %d ms" % [args[0], Time.get_ticks_msec() - t0])
 	hud.player.process_mode = Node.PROCESS_MODE_DISABLED
+	Combat.health_of(hud.player).invulnerable = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var side := root.get_node("SideQuests")
 	if side.active().is_empty():

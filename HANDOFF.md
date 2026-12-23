@@ -2238,6 +2238,22 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
+
+`QuestCorner` is the one quest panel under the minimap, in both worlds: the
+story's part in gold, the tracked side quest's in sea-green, and the key in its
+corner. Z (left on the D-pad, unless a duel is offered) hides or shows it all;
+also in the Journal and Keys & accessibility. Saved as `EssentialsSettings`
+"quests_hidden". Quests keep their progress, and walking into a story place
+still plays it.
+- New quest text: `QuestCorner.of(scene).part(color).put(title, words)`.
+- Anything new that marks a quest in the world, on the compass or in big letters
+  must ask `QuestCorner.hidden()` first. Gone when hidden: text, arrows, "!" and
+  "?" signs, quest/beacon/romance marks, chapter titles. Kept: Stash, gates, way
+  home, own marks, map-fragment X's, land the player asked the way to
+  (`OutpostHosts.set_waypoint(..., asked = true)`).
+- Test: `tests/quest_corner_test.gd -- town|beyond [OUTDIR]` (xvfb, ~3 min).
+
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
 
 Features every extraction game and open-world action RPG has, added in one

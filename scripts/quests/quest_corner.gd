@@ -81,6 +81,9 @@ func _init() -> void:
 	var hint := UiTheme.key_hint("Z", "Hide quests")
 	_key = hint.get_child(0)
 	_what = hint.get_child(1)
+	_what.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.04, 0.7))   # it stands bare when quests are away
+	_what.add_theme_color_override("font_color", UiTheme.C.ivory)
+	_what.add_theme_constant_override("outline_size", 5)
 	foot.add_child(hint)
 	for c: Control in _panel.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,7 +147,7 @@ func _refresh() -> void:
 	_plate.border_width_left = 0 if away else 2
 	_key.text = key_text()
 	_what.text = "Quests" if away else "Hide quests"
-	_key.get_parent().modulate.a = 0.6 if away else 0.9
+	_key.get_parent().modulate.a = 0.8 if away else 1.0
 
 
 static func key_text() -> String:
