@@ -83,6 +83,9 @@ func _run() -> void:
 	world.add_child(DayNight.new())
 	for i in 3:
 		await process_frame
+	for cl in root.find_children("*", "CanvasLayer", true, false):
+		if cl is ClockHud:
+			cl.free()
 	for h in args.hours.split(","):
 		WorldTime.set_time(2, float(h))
 		for n: String in (names if not names.is_empty() else ["door", "gate", "court", "over"]):

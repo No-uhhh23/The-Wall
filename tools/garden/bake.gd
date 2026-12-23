@@ -43,7 +43,8 @@ static func read(path: String) -> Dictionary:
 		a[Mesh.ARRAY_INDEX] = f.get_buffer(int(s[2]) * 12).to_int32_array()
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, s[0])
-		im.generate_lods(60.0, 25.0, [])
+		if int(s[2]) > 800:         # (round things made of few pieces turn into polygons)
+			im.generate_lods(60.0, 25.0, [])
 		out[s[0]] = im.get_mesh()
 	return out
 

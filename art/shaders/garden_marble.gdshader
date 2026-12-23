@@ -77,6 +77,10 @@ void fragment() {
 	float green = low * smoothstep(0.42, 0.75, n3(p * 4.3 + 5.0) + (1.0 - m.r) * 0.55 - 0.1 + (grain - 0.5) * 0.3) * step(ground_y, p.y);
 	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.6);
 
+	// what people walk on is never quite white
+	float trodden = (1.0 - smoothstep(0.03, 0.13, p.y - ground_y)) * step(ground_y, p.y) * smoothstep(0.6, 0.95, wn.y);
+	c = mix(c, c * mix(vec3(0.62, 0.58, 0.50), vec3(0.80, 0.78, 0.74), smoothstep(0.35, 0.65, n3(p * 5.0 + 60.0) + (grain - 0.5) * 0.25)), trodden);
+
 	// Wet: darker and shining, a thin film creeping down it.
 	float line = (1.0 - smoothstep(-0.02, 0.09 + 0.05 * a, p.y - water_y)) * step(water_y - 3.0, p.y);
 	float t = plant_wind.w;
