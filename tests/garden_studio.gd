@@ -158,7 +158,10 @@ func _film(n: String) -> void:
 
 ## What each part of the garden adds to this view.
 func _cost() -> void:
-	var parts := {"flowers": [], "their shadows": [], "court stone and water": [home.court]}
+	var parts := {"flowers": [], "their shadows": [], "the court with its trees": [home.court], "trees": [], "fountain": [home.court.fountain], "garden life": [home.court.get_node("GardenLife")]}
+	for c in home.court.get_children():
+		if not c.name in ["Fountain", "GardenLife", "Pebbles", "Soil", "Gate", "Bench", "Lamp", "LampGlass"] and not String(c.name).begins_with("Slab") and c is Node3D and c.find_children("*", "GeometryInstance3D", true, false).size() + int(c is GeometryInstance3D) > 0:
+			parts["trees"].append(c)
 	for c in home.flora.get_children():
 		parts["their shadows" if c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else "flowers"].append(c)
 	for i in 3:

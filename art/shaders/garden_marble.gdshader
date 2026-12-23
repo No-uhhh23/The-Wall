@@ -13,8 +13,8 @@ global uniform vec4 plant_wind;     // w = time (the garden's one clock)
 
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mask_tex : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 stone : source_color = vec4(0.855, 0.838, 0.80, 1.0);
-uniform vec4 cloud : source_color = vec4(0.735, 0.735, 0.75, 1.0);
+uniform vec4 stone : source_color = vec4(0.815, 0.795, 0.755, 1.0);
+uniform vec4 cloud : source_color = vec4(0.70, 0.70, 0.715, 1.0);
 uniform vec4 vein : source_color = vec4(0.50, 0.49, 0.50, 1.0);
 uniform vec4 vein_gold : source_color = vec4(0.78, 0.60, 0.34, 1.0);
 uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.32, 1.0);

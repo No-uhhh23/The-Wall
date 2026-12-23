@@ -134,7 +134,7 @@ func reach(a: float) -> float:
 
 
 ## Carved pieces of the "court" sheet.
-func _put(piece: String, where: Array, far: float) -> void:
+func _put(piece: String, where: Array, far: float, stone: Material = _stone) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true                    # (see Herbs.commit)
@@ -146,7 +146,7 @@ func _put(piece: String, where: Array, far: float) -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.name = piece.capitalize()
 	mi.multimesh = mm
-	mi.material_override = _stone
+	mi.material_override = stone
 	mi.visibility_range_end = far
 	add_child(mi)
 
@@ -185,10 +185,15 @@ func _floor(mid: Vector3, level: float) -> void:
 	for i in STONES:
 		var p := GATE + way * (0.72 + i * 0.78) + side * rng.randf_range(-0.07, 0.07)
 		var turn := atan2(-way.x, -way.y) + rng.randf_range(-0.09, 0.09)
-		kinds[i % 3].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(1.0, 1.0, 1.0) * rng.randf_range(0.94, 1.06)), Vector3(p.x, _y(p.x, p.y) + SOIL_UP - 0.018, p.y)))
+		var up := Vector3(_y(p.x - 0.4, p.y) - _y(p.x + 0.4, p.y), 0.8, _y(p.x, p.y - 0.4) - _y(p.x, p.y + 0.4)).normalized()
+		var lie := Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, turn)
+		kinds[i % 3].append(Transform3D(lie.scaled(Vector3.ONE * rng.randf_range(0.94, 1.06)), Vector3(p.x, _y(p.x, p.y) + SOIL_UP - 0.022, p.y)))
 		TownMesh.Underfoot.patch(self, Transform3D(Basis(Vector3.UP, turn), Vector3(p.x, _y(p.x, p.y), p.y)), Vector2(0.6, 0.4), "stone")
+	var worn := _stone.duplicate() as ShaderMaterial       # feet have gone over them for years
+	worn.set_shader_parameter("stone", Color(0.70, 0.66, 0.60))
+	worn.set_shader_parameter("cloud", Color(0.58, 0.565, 0.54))
 	for k in 3:
-		_put("slab%d" % k, kinds[k], 60.0)
+		_put("slab%d" % k, kinds[k], 60.0, worn)
 
 
 ## Four marble lilies with a light in them, two at the way in and two by the great bench.
@@ -256,6 +261,20 @@ func _soil(mid: Vector3) -> void:
 			var i := k * (RINGS + 1) + r
 			var j := i + RINGS + 1
 			for q: int in [i, i + 1, j, i + 1, j + 1, j]:
+				st.add_index(q)
+	# and the trodden earth of the old path, on to the gate through the strip of lawn
+	var from := (AROUND + 1) * (RINGS + 1)
+	for r in 9:
+		var z := lerpf(GATE.y - 0.25, GATE.y + 1.9, r / 8.0)
+		for k in 9:
+			var u := k / 4.0 - 1.0
+			var x: float = Garden.path_x(z) + u * 1.12
+			st.set_color(Color(0, 0, 0, clampf((1.0 - absf(u)) * 3.0, 0.0, 1.0) * clampf((8 - r) * 0.6, 0.0, 1.0)))
+			st.add_vertex(Vector3(x, _y(x, z) + SOIL_UP + 0.003, z))
+	for r in 8:
+		for k in 8:
+			var i := from + r * 9 + k
+			for q: int in [i, i + 1, i + 9, i + 1, i + 10, i + 9]:
 				st.add_index(q)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()

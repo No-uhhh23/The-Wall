@@ -56,14 +56,14 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 		z -= rng.randf_range(0.66, 0.78)
 	# kerb stones along both edges
 	for side: float in [-1.0, 1.0]:
-		z = field.position.y + 0.2
+		z = field.position.y - 0.75                 # (as far as the round gate)
 		while z < z_end:
 			var p := beside_path(z, side * (half - 0.04) + rng.randf_range(-0.04, 0.04))
 			var r := rng.randf_range(0.09, 0.15)
 			wall.lay("round", Vector3(p.x, gy.call(p.x, p.y) + SOIL_UP - r * 0.15, p.y), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.0, 0.15))
 			z += r * 1.45
 	# pebbles in the packed earth between
-	z = field.position.y + 0.2
+	z = field.position.y - 0.75
 	while z < z_end:
 		var mid := path_x(z)
 		for k in 7:
@@ -236,6 +236,8 @@ static func grass(home: Node3D, town: Node3D, gy: Callable, yard: Rect2, field: 
 				continue
 			if pz > field.end.y - 0.5 and path_off(px, pz) < half + 0.05:
 				continue                                          # the path on to the back door
+			if pz < field.position.y and path_off(px, pz) < half + 0.38:
+				continue                                          # and on to the round gate (a patch is a metre wide)
 			if pz > door_z - 0.3:
 				continue                                          # under the house
 			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.15)),
