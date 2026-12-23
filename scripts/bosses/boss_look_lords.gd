@@ -315,7 +315,7 @@ static func _hollow_king(f: RefCounted, s: Dictionary) -> void:
 	P.tassets(f, s, tarnish.darkened(0.25), gold, 8, 0.8)
 	f.use("hips", "metal")
 	f.ring(Transform3D(Basis.IDENTITY, Vector3(0, T.y * 0.18, 0)).scaled_local(Vector3(T.x * 0.82, 1, T.z * 0.9)), 1.0, 0.028, gold, {"seg": 18})
-	P.cape(f, s, green, T.y * 4.4, {"wide": 1.35, "ragged": 0.6, "back": 1.02})
+	P.cape(f, s, green, T.y * 4.6, {"wide": 1.95, "ragged": 0.6, "back": 1.02})
 	f.pivot("tabard", "hips", Vector3(0, T.y * 0.15, -T.z * 0.95), Vector3.ZERO, "swing", {"stiff": 24.0, "gain": 0.04})
 	f.use("tabard", "cloth")
 	f.cloth(Transform3D(f.face(Vector3(0, 0, -1)), Vector3.ZERO), T.x * 0.42, T.x * 0.5, s.ll * 0.95, 4, green.lightened(0.08), {"rows": 8, "ragged": 0.5})

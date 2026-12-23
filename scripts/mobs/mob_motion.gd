@@ -659,6 +659,10 @@ func biped(delta: float) -> void:
 		elbow[0] = 1.15
 	var r := ready()
 	var b := blow()
+	if "hammer" in rig.features:                 # carried low and out to the side, clear of face and chest, until it swings
+		var idle := 1.0 - maxf(r, b)
+		arm[1] += Vector3(-0.45, 0.0, 0.32) * idle
+		elbow[1] *= 1.0 - 0.6 * idle
 
 	match rig.action:
 		&"smash":
