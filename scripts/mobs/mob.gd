@@ -106,6 +106,11 @@ var _hurt_t := 99.0        # seconds since something last hurt it
 var fight: Node
 ## Somebody else decides where it goes (filch.gd): steer(delta) -> Vector3, bonus_loot(rng) -> Array.
 var brain: Node
+## A body handed to it instead of the one it would build (mimic_body.gd).
+var wears: RefCounted
+## What it has swallowed: left behind with its own loot ([{id, count}], gold).
+var holds: Array = []
+var holds_gold := 0
 ## Hidden mounts only: how it lies, wakes and flies (MobPoses).
 var poses: MobPoses
 
@@ -144,11 +149,13 @@ func build_next() -> bool:
 		2:
 			rig = MobRig.new()
 			rig.name = "Rig"
+			rig.guest = wears
 			rig.setup(def)
 		3:
-			MobDetail.dress(rig)
+			if rig.guest == null:
+				MobDetail.dress(rig)
 		4:
-			if not is_boss:   # bosses keep separate parts: their layers break off by stage
+			if not is_boss and rig.guest == null:   # bosses keep separate parts: their layers break off by stage
 				MeshMerge.merge_children(rig)   # 60-90 parts -> a few per pivot (draw calls)
 	return _built >= 4
 
@@ -488,6 +495,7 @@ func roll_loot() -> Array:
 			if _rng.randf() < EconomyBalance.loot_chance(self, String(entry[0]), float(entry[1])):
 				out.append({"id": String(entry[0]), "count": 1 + (1 if _rng.randf() < EconomyBalance.extra_part_chance(level) else 0)})
 		out.append_array(LootTables.monster_bonus(self, _rng))  # region loot (scripts/loot/)
+	out.append_array(holds)
 	for more: Node in [fight, brain]:
 		if more:
 			out.append_array(more.bonus_loot(_rng))
@@ -717,6 +725,14 @@ func _think() -> void:
 				rig.play(&"alert", 1.25, 0.08, 1.0, 0.4)
 			else:
 				rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+
+
+## Woken by somebody this close (a mimic): it knows whom it is after at once.
+func startle_at(who: Node3D, seconds: float) -> void:
+	target = who
+	_set_state(State.ALERT)
+	_state_t = seconds
+	rig.play(&"alert", seconds * 0.3, 0.1, seconds * 0.35, 0.25)
 
 
 func _hostiles() -> Array:

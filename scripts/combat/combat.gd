@@ -618,6 +618,8 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 				value = MONSTER_LOOT_VALUE_BOSS if boss else MONSTER_LOOT_VALUE
 			items.append({"id": id, "count": int(e.get("count", 1)), "name": it.get("name", String(id).capitalize()), "value": value})
 	var gold := EconomyBalance.kill_gold(mob)
+	if mob is Mob:
+		gold += (mob as Mob).holds_gold
 	if mob is Mob and (mob as Mob).brain:      # a thief's purse
 		gold += int((mob as Mob).brain.gold((mob as Mob)._rng))
 	if items.is_empty() and gold <= 0:
