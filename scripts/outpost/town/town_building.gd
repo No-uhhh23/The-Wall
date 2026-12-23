@@ -813,8 +813,10 @@ func _roof(gable_mat: String) -> void:
 	var dip := 0.35 * (s0 - s0 * s0) * (deep + 0.6) * pitch + sag * s0
 	markers["_dip"] = dip
 	for sx: float in [-1.0, 1.0]:
-		var at := Vector3(sx * (wide - 0.15), top_y + dip / 2, 0)
-		var size := Vector3(0.3, dip + 0.02, deep * 2 - 0.5)
+		# the roof leans, so on one side its gable starts higher: follow it, or light falls in through the slit
+		var tall := dip + maxf(sx * (1.0 if along_x else -1.0) * wide * sin(deg_to_rad(lean)), 0.0)
+		var at := Vector3(sx * (wide - 0.15), top_y + tall / 2, 0)
+		var size := Vector3(0.3, tall + 0.02, deep * 2 - 0.5)
 		if not along_x:
 			at = Vector3(0, at.y, at.x)
 			size = Vector3(size.z, size.y, size.x)

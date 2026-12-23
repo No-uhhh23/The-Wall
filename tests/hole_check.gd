@@ -3,7 +3,7 @@ extends SceneTree
 ## bottom, a wall drawn from one side only. Every one-sided surface is drawn black from its front and in a colour of
 ## its own from its back, and pictures are taken of everything from all round. Any colour is a hole a player can look through.
 ##   LOAD_PACE=0 XDG_DATA_HOME=/tmp/save xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|trail|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
+##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|castles|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
 ##   then: python3 tools/holes_report.py /tmp/holes      (what, where, how big; --sheet draws the worst)
 ## --part=k/n does every n-th view, so that several can run side by side.
 
@@ -165,6 +165,41 @@ func _scene_beyond() -> void:
 			if args.only != "" and not Array(args.only.split(",")).any(func(o: String) -> bool: return nm.contains(o)):
 				continue
 			await _thing(nm, thing, seen)
+
+
+## The castles as somebody walking through them sees them. No land, so this loads in half a minute.
+func _scene_castles() -> void:
+	var walk: Dictionary = load("res://tests/castle_walk_test.gd").get_script_constant_map().ROUTES
+	scene = Node3D.new()
+	root.add_child(scene)
+	current_scene = scene
+	_camera(scene)
+	var gen := BeyondWorldGen.new()
+	gen.generate()
+	for castle: String in BeyondWorldGen.CASTLES:
+		if args.only != "" and castle != args.only:
+			continue
+		var info: Array = BeyondWorldGen.CASTLES[castle]
+		var node := Node3D.new()
+		node.name = castle.replace(" ", "")
+		node.set_meta("landmark_name", castle)
+		scene.add_child(node)
+		await BeyondCastles.build(node, gen, BeyondLandmarks.CASTLE_THEMES[gen.biome_at(info[0].x, info[0].y)], 4242)
+		_still(scene)
+		_dress(node)
+		var spots: Array = node.get_meta("garrison_spots", [])
+		for r: Array in walk.values():
+			for i in r.size():
+				spots = spots + [r[i], (r[i] as Vector3).lerp(r[mini(i + 1, r.size() - 1)], 0.5)]
+		for p: Vector3 in spots:
+			var eye := p + Vector3(0, 1.7, 0)
+			for k in 6:
+				await _look(castle, eye, eye + Vector3(sin(TAU * k / 6.0), [-0.2, 0.35][k % 2], cos(TAU * k / 6.0)), 80.0)
+		for x in range(-60, 61, 40):
+			for z in range(-60, 61, 40):
+				for y in [10, 40]:
+					await _all_round(Vector3(x, y, z), 40.0, [28.0, 62.0], 4)
+		node.free()
 
 
 ## Whatever a node and its children draw: the whole of it in tiles, scattered things one of each.
@@ -382,7 +417,7 @@ func _all_round(c: Vector3, size: float, pitches := [28.0, 62.0], sides := 8) ->
 			var from := Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = size * 1.05
-			await _take(c + from * (maxf(size * 1.5, 1.5) if args.has("at") or args.scene == "items" else maxf(130.0, size * 1.5)), c)      # far enough off that no roof is cut open
+			await _take(c + from * (maxf(size * 1.5, 1.5) if args.has("at") or args.scene == "items" else (130.0 if args.scene in ["outpost", "inside"] else 400.0)), c)      # far enough off that no roof is cut open
 
 
 func _look(_name: String, from: Vector3, to: Vector3, fov: float) -> void:
