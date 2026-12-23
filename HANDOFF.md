@@ -4206,3 +4206,15 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
   (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
 - Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
 - `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
+
+## The 150: characters, creatures and armor (Dec 23, thread "Refurbish 150 characters, creatures and armor")
+Noah asked for 150 tacky or bad looking monsters, people, mounts, armor sets and player looks to be listed and remade,
+with a second thread as critic. The list with what was wrong and what each becomes: `docs/quality/refurbish_150.md`.
+Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts, 4 armor and the player, 5 people.
+- Monsters are Python sculpts: `tools/sculpt/beasts_*.py`, baked to `models/mobs/<id>.res` with `python3 tools/sculpt/monsters.py`
+  through `tools/sculpt/bake.sh`. Colours and sizes come from `mob_catalog.gd` at bake time, so re-bake after editing them.
+- New helpers in `beast.py`: `box` (bricks, planks), `wrap` (linen, cord), `sheet(holes=)`, `leaf`, `frond`, `cane`, `bracket`,
+  `mottle`, `frost`, `heat`. In `beasts_biped.py`: `chain`, `surcoat`, `tower`, `dead` (any armoured corpse), `rocky`.
+- Cloth on monsters: `mob_body.gd` gives bipeds and defs with `"rags": true` a dark, hardly see-through cloth. Real wings keep the light through them.
+- After any change of body or size: `godot --headless --path . --fixed-fps 60 --script res://tests/mob_distance.gd -- --bake`.
+- Judge colours only in Vulkan (`tests/cast_shots.gd --who=id,mount:x,set:x:female,garb:x:male`), opengl3 lies about them.
