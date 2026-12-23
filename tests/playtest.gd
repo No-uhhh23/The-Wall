@@ -172,16 +172,6 @@ func walk(to: Vector3, done: Callable, limit: float) -> bool:
 	return good
 
 
-func press(action: String) -> void:
-	for down in [true, false]:
-		var e := InputEventAction.new()
-		e.action = action
-		e.pressed = down
-		Input.parse_input_event(e)
-		await process_frame
-		await process_frame
-
-
 func journey() -> Node:
 	return root.get_node("Journey")
 
@@ -332,7 +322,7 @@ func _fight() -> void:
 		return a.global_position.distance_squared_to(player().global_position) < b.global_position.distance_squared_to(player().global_position)
 	var foes: Array = []
 	await until(func() -> bool:
-		foes = spawner.all_mobs().filter(func(m: Mob) -> bool: return not m.is_dead() and not m.is_boss)
+		foes.assign(spawner.all_mobs().filter(func(m: Mob) -> bool: return not m.is_dead() and not m.is_boss))
 		return not foes.is_empty(), 30.0)
 	if not ok(not foes.is_empty(), "there are creatures near the first gate"):
 		return
@@ -378,9 +368,9 @@ func _fight() -> void:
 	if ok(not bags.is_empty(), "it drops a pack"):
 		put(bags[0].global_position + Vector3(0.6, 0.6, 0))
 		await wait(0.5)
-		await press("loot_pickup")
+		player().get_node("PlayerCombatInput")._pickup()   # what E does (keys need a caught mouse, which headless has not)
 		await wait(1.0)
-		ok(_belongings() != before, "E picks the pack up")
+		ok(_belongings() != before, "you can pick the pack up")
 	Combat.events.hit_landed.disconnect(on_hit)
 	Combat.events.loot_dropped.disconnect(on_loot)
 	drive(false)
@@ -390,10 +380,11 @@ func _walk_home() -> bool:
 	PlayerData.add_item(&"cinder_ore", 2)   # something to sell, whatever dropped
 	var marker := current_scene.spawns_root.get_node(String(GateLocks.FIRST_GATE)) as Marker3D
 	var gate: Node3D = marker.get_node("WayBack")
-	put(gate.area.global_position + (marker.global_position - gate.area.global_position).normalized() * 6.0 + Vector3(0, 1.0, 0))
+	var inside := (gate.area.get_child(0) as Node3D).global_position
+	put(marker.global_position + Vector3(0, 1.0, 0))
 	await wait(1.0)
 	var land := current_scene
-	if not ok(await walk(gate.area.global_position, func() -> bool: return not land.ready_to_play, 12.0), "walking into the gate takes you home"):
+	if not ok(await walk(inside, func() -> bool: return not land.ready_to_play, 12.0), "walking into the gate takes you home (ended at %s, gate %s)" % [player().global_position if player() else null, inside]):
 		return false
 	if not await arrive("main.tscn"):
 		return false
@@ -431,7 +422,7 @@ func _belongings() -> Dictionary:
 		"gold": PlayerData.gold, "level": PlayerData.level, "xp": PlayerData.xp,
 		"bag": PlayerData.bag, "gear": PlayerData.equipment,
 		"quests": journey().quests, "packs": FallenPack.entries().size(),
-	}
+	}.duplicate(true)
 
 
 func _save() -> void:
