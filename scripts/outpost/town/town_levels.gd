@@ -24,9 +24,11 @@ const PLATEAUS := [
 	{"name": "east_rise", "c": Vector2(207, -94), "r": Vector2(47, 71), "h": 5.8, "ramp": 30.0, "wob": 3.0, "terr": [[-4.5, 0.5], [4.5, 0.5]]},
 ]
 ## Sunken places: round pits with stone sides (depth below the land around).
+## stairs: where they lead down, in turns round the centre.
 const PITS := [
-	{"name": "SunkenCourt", "c": Vector2(-72, 0), "r": 11.5, "depth": 3.1},
+	{"name": "SunkenCourt", "c": Vector2(-72, 0), "r": 11.5, "depth": 3.1, "stairs": [0.16, 0.66]},
 ]
+const PIT_STONE := 1.6      # length of one piece of a pit's wall
 const TABLE := 256
 const POWER := 3.2
 
@@ -86,6 +88,25 @@ static func sharp(x: float, z: float) -> float:
 		for t in p.terr:
 			h += float(p.h) * float(t[1]) * clampf(d - float(t[0]) + 0.5, 0.0, 1.0)
 	return h
+
+
+## Pieces of wall round pit p.
+static func pit_pieces(p: Dictionary) -> int:
+	return int(TAU * float(p.r) / PIT_STONE)
+
+
+## The way from pit p's middle to one of its stairs (a stair takes up one piece of the wall).
+static func pit_stair(p: Dictionary, turn: float) -> Vector2:
+	var n := pit_pieces(p)
+	return Vector2.from_angle(TAU * int(n * turn) / n)
+
+
+## The pit this spot lies in, or an empty dictionary.
+static func pit_at(at: Vector2, margin := 0.0) -> Dictionary:
+	for p in PITS:
+		if at.distance_to(p.c) < float(p.r) + margin:
+			return p
+	return {}
 
 
 ## How far below the land around a point sits (inside a sunken place).

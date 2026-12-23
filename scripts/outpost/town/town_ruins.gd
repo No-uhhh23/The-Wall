@@ -437,13 +437,13 @@ func _site_head(c: Vector2, yaw: float) -> void:
 	lights.append([at + Vector3(2.6, 1.5, 1.6), Color(0.42, 0.62, 1.0), 1.5, 12.0])
 	await Pace.rest("ruins: piece")
 	var m := Levels.PITS[0].c as Vector2
-	_tm(at).cyl(Vector3(m.x + 4.2, at.y + 0.03, m.y + 5.0), 1.5, 0.05, "spring_old", 18)
+	_tm(at).cyl(Vector3(m.x + 4.2, at.y + 0.03, m.y + 5.0), 1.5, 0.05, "water", 24)      # rain that never dries
 	await Pace.rest("ruins: piece")
 	blocks.append([m, Vector2(15, 15), 0.0])
 
 
 func _near_stair(a: float) -> bool:
-	for f in [0.16, 0.66]:
+	for f: float in Levels.PITS[0].stairs:
 		if absf(angle_difference(a, TAU * f)) < 0.32:
 			return true
 	return false

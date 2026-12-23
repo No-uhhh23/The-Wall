@@ -147,7 +147,11 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 - Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
   A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
 - Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
-- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n> [distance] [turn]`.
+- Every board must hang from something (Noah, Dec 23, on the Bunkhouse: "that board is not attached haha"). Look at a new
+  sign from the side: `sign <n> 3 62`. The Bunkhouses' beam lies on the two porch posts beside the door: `_sign_post()` carries
+  the posts of `TownCharacter._bunk_laundry` / `_bunk_sod` on up to it, so move them together (x 1.9 / 1.7, z hd + 1.75 / 1.8).
+  A round tower's sign arm runs back into its wall. In the three towns `TownBody._sign()` adds the iron clasps.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
@@ -1106,6 +1110,10 @@ the ring road. The header comment in `town_builder.gd` has the map.
   `nearest_road(p)` and `road_point(name, s)` are handy for placing things.
 - The stream runs from the Moonwell spring (68, -178) south-east and falls
   off the cliff at x = 140. Bridges are placed automatically where roads cross it.
+  `TownBuilder._plan_bridges()` centres each on the crossing before the ground is
+  stamped, and `TownGround.stamp_abutments()` fills the bank in again under both
+  ends, so a road may cross at a slant without a corner hanging over the water
+  (`tests/bridge_test.gd`, 7 s). Ground with stream in it uses the 1 m grid.
 - Buildings: `TownBuilding.build(parent, spec)` makes one enterable building
   from a spec (see the header of `town_building.gd` for keys). Real doorway
   on local +Z (no collider in it), furnished interior per `kind` (home, shop,
@@ -1145,7 +1153,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
 
 Markers for the intro and NPCs (Marker3D under "Outpost/Town/Markers"):
 - `OutpostArrival` (x = -70, on the cliff lip where the climb tops out, facing
-  into town; the cliff wall has a gap there).
+  into town; ClimbGate closes the cliff wall there, see "The cliff edge is guarded").
 - group `inn_markers`: InnDoor, InnkeeperSpot, FirstNightBed,
   FirstNightRoomDoor (Room 1 upstairs in The Last Hearth; doorway open, no
   collider). Also InnStairsFoot and InnUpstairs for walking there.
@@ -1252,6 +1260,16 @@ looks in a row), `tests/character_closeup.gd -- <class> <sex>`,
 
 Not done yet: real skeletal rigs (limbs are pivots, fine for now), combat
 poses in the Expedition 33 style, armour meshes, saving the choice.
+
+## Sunken places in the town (the Sunken Court)
+
+- `TownLevels.PITS` digs them. The far land's mountain top runs on under the whole town, so it is kept
+  `CliffVista.UNDER_TOWN` lower there; it used to lie 2 m down and covered the court's floor. After digging deeper,
+  or changing that mesh (bump `TERRAIN_VERSION`), run `tests/under_town_test.gd`.
+- `TownBuilder.route` leads in and out of a pit by its stairs (`tests/sunken_court_test.gd`). Anybody who walks in
+  town must use it, not a straight line.
+- Name tags are solid (`ALPHA_CUT_DISCARD`) under FSR 2 and grow instead of fading: FSR 2 smears see-through text
+  into two copies when the camera moves. Other `Label3D`s in the world still have that fault.
 
 ## The view off the cliff (`scenes/vista/`, `scripts/vista/cliff_vista.gd`)
 
@@ -3371,9 +3389,15 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
+- Small pools (Dec 23): `spring` is the Moonwell's own magic glow, nothing else may use it; ordinary pools are `water`
+  (steaming ones too). Water falling from a pipe is `spill` + `splash` (see `TownCharacter._pour`, both drawn after the pool:
+  `render_priority` 1, or the pool covers them). In `water_pbr` the shore foam's reach shrinks with `foam_width`; below 3 cm it
+  used to flip and cover the whole pool in torn strips. Pictures: `tests/town_water_shots.gd` (Vulkan, about a minute a pool).
 
 ## Outpost: terraces, ruins, strangers (2026-12-18)
 - Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).
+- Dec 23: one stair taken out by Noah's wish. To take out another: `GONE_STAIRS` in `town_terraces.gd` (nothing else in town moves). `STEPPED_ENDS`: a wall that
+  runs out in a bank ends in level, broken steps there. The side walls of every stair go down to the ground (`_lowest`).
 - People walk streets: `TownBuilder.route(a, b)` is used by `NpcBrain.town` and `GuideBrain.town`; `street_point(rng)` gives a random spot.
 - `scripts/characters/wardrobe.gd` dresses everyone: `stranger` (crowd: pilgrims, Gravewatch, Listeners, corpse-finders, mercenaries), `regular` (named people, always the same), `fighter` (rivals). One piece per frame; NPC armour capped at 0.22; their armour casts no shadow and fades out at 35/80 m. `town_whispers.gd` holds the lines and stone prompts. Strangers stop, stare at old stones, and turn to look when you come close.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
@@ -4166,3 +4190,15 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - The wind in `market_cloth.gdshader` pushed free edges up to 2.7 cm along their normal, so into the table. Cloth laid on something has
   weave + 8 (`MarketStall.LAID`): only the part hanging straight down stirs. Any other cloth lying level is left still too.
 - Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.
+
+## The cliff edge is guarded (Dec 23, thread "Make the cliff edge look safe")
+- Noah: the gap in the cliff wall under the "welcome, climber" sign looked like an invitation to jump. Rule: nothing along the edge may look
+  like a way off it. New openings in the wall need something across them.
+- `town/cliff_guard.gd` (called by `cliff_wall.gd`, dice of its own, so the wall stays stone for stone): gateway where the climb comes up,
+  hurdles lashed over every collapsed stretch, a water gate across the stream's fall, rails in the Lookout's broken parapet (below the spyglass).
+- `town/climb_gate.gd` (`ClimbGate`): always shut and barred. Only the intro opens it: `open_now()` in `IntroDirector._start_climb`,
+  `shut_behind([player, guide])` in `_arrive`. The sign says "The Outpost, welcome, climber" to climbers, "Cliff Edge, keep the gate barred" to the town.
+- The box along the wall is 1.4 m, which a jump clears. The player still may; townspeople and companions meet a higher one on physics layer 21
+  (`Adventurer.KEEP_BACK`). There are no children among the townspeople yet; ones made from Adventurer are kept back too.
+- Test: `tests/cliff_safe_test.gd` (headless, about a minute) tries the whole edge every 25 cm, and the gate. Pictures: `tests/outpost_tour.gd`.
+- `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
