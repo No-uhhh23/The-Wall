@@ -132,6 +132,24 @@ static func lifted() -> void:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
+## Returns once the shaders that are compiling now are under way. Loading a
+## shader only queues its compiling on the worker threads (high priority); the
+## first frame that draws with it then waits for it on the main thread. On the
+## first start after an update that is hundreds of shaders: a 34 s freeze on the
+## PC when the town was first drawn under the loading screen. A low-priority
+## task only starts once every high-priority task queued before it has, so
+## waiting for one, a frame at a time, keeps the screen moving meanwhile.
+static func shaders_compiled(most_sec := 60.0) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var id := WorkerThreadPool.add_task(func() -> void: pass, false, "shader queue probe")
+	var since := Time.get_ticks_msec()
+	while not WorkerThreadPool.is_task_completed(id) and Time.get_ticks_msec() - since < most_sec * 1000.0:
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	if record and Time.get_ticks_msec() - since > 50:
+		print("    waited %d ms for shaders to compile" % (Time.get_ticks_msec() - since))
+
+
 ## Runs pure data work on a worker and waits for it without holding the frame.
 ## `job` must not touch nodes, the scene tree, or data the main thread uses.
 ## pump: the job reads meshes back (saving them, say). Each read waits until the
@@ -151,8 +169,16 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 	waiting += 1
 	jobs += 1
 	while not WorkerThreadPool.is_task_completed(id):
-		while pump and not over() and not WorkerThreadPool.is_task_completed(id):
-			RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
+		# Most jobs take a few ms: while this frame's share lasts, wait for it
+		# here instead of a whole frame (hundreds of small jobs on the way
+		# beyond each cost a frame, seconds in all).
+		while not over() and not WorkerThreadPool.is_task_completed(id):
+			if pump:
+				RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
+			else:
+				OS.delay_usec(100)
+		if WorkerThreadPool.is_task_completed(id):
+			break
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(id)
 	_held[whose] -= 1
