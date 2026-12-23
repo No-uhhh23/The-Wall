@@ -118,39 +118,38 @@ static func _charm(tm: TownMesh, p: Vector3, across: Vector3, r: RandomNumberGen
 ## What makes each lamp post one of its own: kind 0 carved rings and an owl on
 ## top, 1 rope wound round where hands wear it, 2 ivy, 3 a carved bud, 4 iron
 ## straps and a horned beast, 5 a wayfarer's ribbons.
-static func lamp_dress(t: TownMesh, kind: int) -> void:
+## `post`: the rings of the post itself, which is bowed: all of it follows the wood.
+static func lamp_dress(t: TownMesh, kind: int, post: Array) -> void:
 	var r := J.dice(4400 + kind)
 	match kind:
 		0:
 			for y: float in [1.18, 1.3, 2.34]:
-				J.turned(t, Vector3(0, y, 0), [Vector2(0.098, -0.035), Vector2(0.125, -0.02), Vector2(0.125, 0.02), Vector2(0.098, 0.035)], 10, "timber")
+				J.collar(t, post, y, [Vector2(-0.004, -0.035), Vector2(0.024, -0.02), Vector2(0.024, 0.02), Vector2(-0.004, 0.035)], "timber")
 			_owl(t, Vector3(0, 3.765, 0), 0.36)
 		1:
-			var pts := []
-			for k in 61:
-				var a := TAU * k / 10.0
-				pts.append(Vector3(cos(a) * 0.125, 1.02 + k * 0.0062, sin(a) * 0.125))
-			t.tube(pts, _same(61, 0.017), "rope", 4)
+			J.wind(t, post, 1.02, 9, 0.017)
 			_bud(t, Vector3(0, 3.765, 0), 0.24)
 		2:
 			var way := r.randf() * TAU
 			var vine := []
-			for k in 19:
-				var q := k / 18.0
+			for k in 28:
+				var q := k / 27.0
 				var a := way + q * TAU * 1.7
-				vine.append(Vector3(cos(a), 0, sin(a)) * (0.13 - 0.02 * q) + Vector3(0, 0.05 + q * 2.4, 0))
-			t.tube(vine, _same(19, 0.013), "bark", 4)
+				var out := Vector3(cos(a), 0, sin(a))
+				vine.append(J.skin(post, 0.05 + q * 2.4, out) + out * 0.013)
+			t.tube(vine, _same(28, 0.013), "bark", 4)
 			_bud(t, Vector3(0, 3.765, 0), 0.2)
 		3:
 			for k in 4:      # leaves carved round its waist
 				var a := TAU * k / 4.0
-				t.push(Transform3D(Basis(Vector3.UP, a), Vector3(0, 1.5, 0)))
+				var out := Vector3(sin(a), 0, cos(a))
+				t.push(Transform3D(Basis(Vector3.UP, a), J.skin(post, 1.5, out) - out * 0.092))
 				t.tube([Vector3(0, -0.16, 0.088), Vector3(0, 0.0, 0.112), Vector3(0, 0.2, 0.094)], [0.012, 0.05, 0.008], "timber", 5)
 				t.pop()
 			_bud(t, Vector3(0, 3.765, 0), 0.3)
 		4:
 			for y: float in [0.7, 1.9]:
-				J.turned(t, Vector3(0, y, 0), [Vector2(0.105, -0.045), Vector2(0.116, -0.035), Vector2(0.116, 0.035), Vector2(0.105, 0.045)], 8, "iron_rust")
+				J.collar(t, post, y, [Vector2(-0.004, -0.045), Vector2(0.009, -0.037), Vector2(0.009, 0.037), Vector2(-0.004, 0.045)], "iron_rust")
 			_beast_head(t, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 3.76, 0)), 0.42, "timber")
 		_:
 			for k in 5:
@@ -158,17 +157,11 @@ static func lamp_dress(t: TownMesh, kind: int) -> void:
 				var out := Vector3(cos(a), 0, sin(a))
 				var side := Vector3(-out.z, 0, out.x)
 				var long := r.randf_range(0.35, 0.75)
+				var knot := J.skin(post, 1.78, out)
 				J.cloth(t, 1, 4, DYES[k], 0, Vector2(0.06, long), func(u: float, v: float) -> Vector3:
-					return Vector3(0, 1.78 - v * long, 0) + out * (0.115 + 0.05 * sin(v * 4.0 + k)) + side * ((u - 0.5) * 0.06 + 0.04 * v * sin(k * 2.0)))
-			t.tube(_circle(Vector3(0, 1.78, 0), 0.12, 12), _same(13, 0.014), "rope", 4)
+					return knot - Vector3(0, v * long, 0) + out * (0.022 + 0.05 * absf(sin(v * 4.0 + k * 0.7)) * v) + side * ((u - 0.5) * 0.06 + 0.04 * v * sin(k * 2.0)), "b")      # (torn sides would leave nothing of so thin a strip)
+			J.wind(t, post, 1.755, 2, 0.014)
 			_bud(t, Vector3(0, 3.765, 0), 0.2)
-
-
-static func _circle(c: Vector3, r: float, n: int) -> Array:
-	var pts := []
-	for k in n + 1:
-		pts.append(c + Vector3(cos(TAU * k / n), 0, sin(TAU * k / n)) * r)
-	return pts
 
 
 static func _bud(t: TownMesh, at: Vector3, s: float) -> void:

@@ -1,6 +1,6 @@
 extends LoadingVignette
 ## Floating isles above a sea of cloud: grassy tops, hanging roots and a
-## waterfall pouring into nothing. The view tilts with the cursor. Click to
+## waterfall pouring into nothing; the clouds drift on their own. Click to
 ## send a flock of cranes across.
 
 const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
@@ -20,7 +20,7 @@ func _init() -> void:
 		"The waterfalls never reach the ground. The water simply becomes cloud on the way down.",
 		"Rope-bridges between the isles are rebuilt every spring, by whom no one is sure.",
 	])
-	hint = "Look around with the cursor. Click to send birds"
+	hint = "Click to send birds across"
 	tags = [&"stonehorn", &"verdant", &"shimmer", &"any"]
 
 
@@ -101,8 +101,9 @@ func _setup() -> void:
 
 
 func _tick(delta: float) -> void:
-	var target := (uv_of(mouse) - Vector2(0.5, 0.5)) * Vector2(-1.0, -1.0)
-	_par = _par.lerp(target, 1.0 - exp(-delta * 2.0))
+	# The cloud layers drift on their own: following the mouse shifted the whole
+	# sky with every click, in jerks while the world built behind it.
+	_par = Vector2(sin(t * 0.03), cos(t * 0.023)) * 0.3
 	bg_material.set_shader_parameter("par", _par)
 	_auto -= delta
 	if _auto <= 0.0:

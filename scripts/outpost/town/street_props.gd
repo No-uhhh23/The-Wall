@@ -27,7 +27,7 @@ static func lamp_post(tm: TownMesh, base: Vector3, yaw: float, height: float, le
 	if kind == 2:      # what grows up the one with the vine (plants can't be stamped)
 		for k in 6:
 			var a := k * 2.1
-			tm.herb("ivy", at * Vector3(cos(a) * 0.14, 0.15 + k * 0.38, sin(a) * 0.14), 0.46 - 0.04 * k, -a)
+			tm.herb("ivy", at * (_post_heart(kind, 0.15 + k * 0.38) + Vector3(cos(a) * 0.14, 0, sin(a) * 0.14)), 0.46 - 0.04 * k, -a)
 	var hook := at * Vector3(-0.66 if kind % 2 else -0.62, 3.4 if kind % 2 else 3.36, 0)
 	J.stamp(tm, "lamp_glass/" + glow, Transform3D(Basis(Vector3.UP, n % 5), hook), 0, func(t: TownMesh) -> void: TownFurniture.lantern(t, Vector3.ZERO, glow, 1.35))
 	var world := tm.xf * (hook + Vector3(0, -0.45, 0))
@@ -49,27 +49,38 @@ static func _draw_foot(t: TownMesh, kind: int) -> void:
 		t.pop()
 
 
+## How far the middle of each kind of post is off the straight line.
+static func _post_bow(r: RandomNumberGenerator) -> Vector3:
+	return Vector3(r.randf_range(-0.09, 0.09), 0, r.randf_range(-0.09, 0.09))
+
+
+## The heart of a post at height y (it is bowed, so not over its foot).
+static func _post_heart(kind: int, y: float) -> Vector3:
+	var t := (y + 0.35) / 4.15
+	return _post_bow(J.dice(400 + kind)) * 4.0 * t * (1.0 - t) + Vector3(0, y, 0)
+
+
 static func _draw_post(t: TownMesh, kind: int) -> void:
 	var r := J.dice(400 + kind)
-	J.beam(t, Vector3(0, -0.35, 0), Vector3(0, 3.8, 0), 0.19, 0.18, "timber", kind,
-		{"taper": 0.74, "arris": 0.03, "rough": 0.014, "bow": Vector3(r.randf_range(-0.09, 0.09), 0, r.randf_range(-0.09, 0.09)), "up": Vector3.BACK})
-	Art.lamp_dress(t, kind)
+	var post := J.beam(t, Vector3(0, -0.35, 0), Vector3(0, 3.8, 0), 0.19, 0.18, "timber", kind,
+		{"taper": 0.74, "arris": 0.03, "rough": 0.014, "bow": _post_bow(r), "up": Vector3.BACK})
+	Art.lamp_dress(t, kind, post)
 	if kind % 2:      # timber arm, tenoned through the post and pegged, on a grown brace
-		J.beam(t, Vector3(0.17, 3.52, 0), Vector3(-0.8, 3.55 + r.randf_range(-0.02, 0.03), 0), 0.1, 0.11, "timber", kind + 9, {"taper": 0.8, "arris": 0.019})
+		J.beam(t, _post_heart(kind, 3.52) + Vector3(0.17, 0, 0), Vector3(-0.8, 3.55 + r.randf_range(-0.02, 0.03), 0), 0.1, 0.11, "timber", kind + 9, {"taper": 0.8, "arris": 0.019})
 		var pts := PackedVector3Array()
 		for k in 7:
 			var q := k / 6.0
-			pts.append(Vector3(-0.06 - 0.5 * q, 2.92 + 0.56 * sin(q * PI * 0.5), 0))
+			pts.append((_post_heart(kind, 2.92) * Vector3(1, 0, 1)) * (1.0 - q) + Vector3(-0.06 - 0.5 * q, 2.92 + 0.56 * sin(q * PI * 0.5), 0))
 		J.sweep(t, pts, 0.075, 0.07, "timber", kind + 20, {"arris": 0.019, "rough": 0.004})
-		for p: Vector3 in [Vector3(0.12, 3.52, 0), Vector3(-0.09, 2.99, 0)]:
+		for p: Vector3 in [_post_heart(kind, 3.52) + Vector3(0.12, 0, 0), _post_heart(kind, 2.99) - Vector3(0.09, 0, 0)]:
 			t.tube([p + Vector3(0, 0, -0.1), p + Vector3(0, 0, 0.1)], [0.014, 0.014], "wood", 6)
 		for y: float in [3.535]:      # the iron strap its hook hangs from
 			t.tube([Vector3(-0.66, y + 0.065, 0.056), Vector3(-0.66, y - 0.06, 0.056), Vector3(-0.66, y - 0.075, 0.0), Vector3(-0.66, y - 0.06, -0.056), Vector3(-0.66, y + 0.065, -0.056), Vector3(-0.66, y + 0.065, 0.056)], [0.011, 0.011, 0.011, 0.011, 0.011, 0.011], "iron", 5)
 		t.tube([Vector3(-0.66, 3.465, 0), Vector3(-0.66, 3.4, 0)], [0.009, 0.009], "iron", 5)
 	else:             # a smith's bracket: a bar drawn out into a curl, a scroll beneath
 		for y: float in [2.98, 3.5]:
-			J.turned(t, Vector3(0, y, 0), [Vector2(0.105, -0.03), Vector2(0.116, -0.022), Vector2(0.116, 0.022), Vector2(0.105, 0.03)], 8, "iron")
-		var arm := [Vector3(-0.08, 3.5, 0), Vector3(-0.3, 3.535, 0), Vector3(-0.5, 3.52, 0), Vector3(-0.66, 3.45, 0), Vector3(-0.7, 3.38, 0), Vector3(-0.665, 3.335, 0), Vector3(-0.615, 3.345, 0), Vector3(-0.605, 3.385, 0)]
+			J.collar(t, post, y, [Vector2(-0.004, -0.03), Vector2(0.009, -0.023), Vector2(0.009, 0.023), Vector2(-0.004, 0.03)], "iron")
+		var arm := [J.skin(post, 3.5, Vector3.LEFT), Vector3(-0.3, 3.535, 0), Vector3(-0.5, 3.52, 0), Vector3(-0.66, 3.45, 0), Vector3(-0.7, 3.38, 0), Vector3(-0.665, 3.335, 0), Vector3(-0.615, 3.345, 0), Vector3(-0.605, 3.385, 0)]
 		t.tube(arm, [0.021, 0.02, 0.018, 0.016, 0.014, 0.013, 0.012, 0.009], "iron", 6)
 		var scroll := []
 		var thick := []
@@ -79,9 +90,9 @@ static func _draw_post(t: TownMesh, kind: int) -> void:
 			var rad := lerpf(0.025, 0.17, q)
 			scroll.append(Vector3(-0.29 + cos(a) * rad * 0.9, 3.33 + sin(a) * rad, 0))
 			thick.append(lerpf(0.009, 0.015, q))
-		scroll.append(Vector3(-0.1, 3.1, 0))
+		scroll.append(J.skin(post, 3.1, Vector3.LEFT) - Vector3(0.012, 0, 0))
 		thick.append(0.015)
-		scroll.append(Vector3(-0.085, 2.98, 0))
+		scroll.append(J.skin(post, 2.98, Vector3.LEFT) - Vector3(0.008, 0, 0))
 		thick.append(0.015)
 		t.tube(scroll, thick, "iron", 5)
 

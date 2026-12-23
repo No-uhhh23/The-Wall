@@ -4105,3 +4105,14 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
 - Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
   the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.
+
+## Rope and rings that follow the wood (Dec 23, thread "Fix rope floating off wooden posts")
+- Posts are bowed and poles crooked (up to 9 cm), while ropes, straps and rings were drawn round the straight line, so they
+  hung in the air beside the wood.
+- Squared beams: `Joinery.beam()` and `sweep()` return their rings. `Joinery.wind()` lays rope round them, `collar()` fits a
+  band, `skin()` gives the point on the face. Use these for anything tied to a beam with a `bow`.
+- Round poles: `MarketStall.pole()` and `PlaceKit.pole()` note where they stand (`TownMesh.note_pole`), and `lash()` /
+  `lashing()` move onto the one pole running their way (`on_pole`). Draw the pole first, then its rope. Bundles of several
+  poles are tied as before; `lash(..., snug = false)` leaves a rope where it is asked for.
+- `Joinery.cloth()` with one column (`nu` = 1) and torn sides ("l" and "r" in `free`) is torn away entirely: pass "b".
+- Pictures: `tests/room_shots.gd -- --street=lamp_dress,lamp_rope,lamp_rope_behind,lamp_ribbons,lamp_heads`.

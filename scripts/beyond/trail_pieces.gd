@@ -487,7 +487,11 @@ func _signpost(p: Dictionary) -> void:
 		1: Street._beast_head(tm, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), top - Vector3(0, 0.02, 0)), 0.42, "timber_old", rng.randi() % 2)
 		2: Street._bud(tm, top - Vector3(0, 0.05, 0), 0.3)
 		_: TownWares.skull(tm, top - Vector3(0, 0.05, 0), rng.randf() * 360.0, 1.0)
-	fine.tube(_coil(top.lerp(_at(0, 0), 0.53), 0.105, 4), _all(33, 0.013), "rope", 4)
+	var on := fine.on_pole(top.lerp(_at(0, 0), 0.53), Vector3.UP)
+	if not on.is_empty():
+		fine.push(Transform3D(_aim(on[1]), on[0]))
+		fine.tube(_coil(Vector3.ZERO, float(on[2]) + 0.009, 4), _all(33, 0.013), "rope", 4)
+		fine.pop()
 	var y := 2.5
 	var arms: Array = p.arms
 	var fallen := rng.randi() % maxi(arms.size(), 1) if rng.randf() < 0.5 else -1
