@@ -174,7 +174,11 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
+	_stairs_gone.clear()
 	for st in await terraces.build(self, ground, _hits_footprint):
+		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
+			_stairs_gone.append(footprints.size())
+			_stairs_gone.append(footprints.size() + 1)
 		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
@@ -499,7 +503,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -1574,18 +1578,8 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(stand, Transform3D(Basis(), lc + Vector3(3, 0.75, 2.75)))
 	# (in the corner by the parapet, clear of both streets, turned to whoever comes down Lantern Way)
 	Carving.place(Carving.post(self, lc + Vector3(6.9, 0, -2.0), -150.0, "The Lookout"), "The Lookout", lc)
-	# Arrival trailhead: the post.
+	# Arrival trailhead: its gate and sign are cliff_guard.gd's.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
-		var leg := ap + Vector3(2.8 + sx, 0, -1.86)
-		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(signf(sx)), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
-		for k in 4:
-			var a := TAU * k / 4.0 + sx
-			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
-	var legs := BoxShape3D.new()
-	legs.size = Vector3(2.5, 2.6, 0.18)
-	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
-	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
@@ -1674,6 +1668,8 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 				return Vector3(cos(a) * rad, (prof[row] as Vector2).y, sin(a) * rad)
 			t.quad(pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1), "lantern_paper")
 
+
+var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are
 
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
@@ -1802,6 +1798,9 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	footprints = now
+	for i in range(_stairs_gone.size() - 1, -1, -1):      # so grass grows here
+		footprints.remove_at(_stairs_gone[i])
+	_stairs_gone.clear()
 	await Pace.rest("town: flower beds")
 	for s in _building_specs():
 		if s.name in GONE:
@@ -2016,6 +2015,52 @@ func building_named(n: String) -> Dictionary:
 ## who should not walk into a retaining wall. Short hops on open ground go
 ## straight. Built the first time someone asks.
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	# in and out of a sunken place by its stairs, never over its wall
+	var from := Levels.pit_at(Vector2(a.x, a.z), 1.0)
+	if not from.is_empty() and a.y > _gy(from.c.x, from.c.y) + float(from.depth) - 0.4:
+		from = {}      # still up on the rim
+	var to := Levels.pit_at(Vector2(b.x, b.z), -0.5)
+	if from == to:
+		return _streets(a, b) if from.is_empty() else PackedVector3Array([b])
+	var out := PackedVector3Array()
+	if not from.is_empty():
+		var up := _pit_way(from, a, b)
+		up.reverse()
+		var at := Vector2(a.x, a.z) - (from.c as Vector2)
+		var dir := (Vector2(up[-1].x, up[-1].z) - (from.c as Vector2)).normalized()
+		while absf(at.cross(dir)) < 1.7 and at.dot(dir) > dir.dot(Vector2(up[0].x, up[0].z) - (from.c as Vector2)):
+			up.remove_at(0)      # on the stairs already
+		out.append_array(up)
+		a = up[-1]
+	if to.is_empty():
+		out.append_array(_streets(a, b))
+		return out
+	var down := _pit_way(to, b, a)
+	out.append_array(_streets(a, down[0]))
+	out.append_array(down.slice(1))
+	out.append(b)
+	return out
+
+
+## Down the stairs of pit p that suit somebody going between `inside` and `outside` best:
+## before them, their lip, halfway, their foot.
+func _pit_way(p: Dictionary, inside: Vector3, outside: Vector3) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var least := INF
+	for turn: float in p.stairs:
+		var dir := Levels.pit_stair(p, turn)
+		var way := PackedVector3Array()
+		for r: float in [p.r + 4.0, p.r + 1.0, p.r - 3.6, p.r - 7.4]:
+			var at: Vector2 = p.c + dir * r
+			way.append(Vector3(at.x, _gy(at.x, at.y), at.y))
+		var far := way[-1].distance_to(inside) + way[0].distance_to(outside)
+		if far < least:
+			least = far
+			best = way
+	return best
+
+
+func _streets(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var flat_d := Vector2(a.x - b.x, a.z - b.z).length()
 	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
 		return PackedVector3Array([b])

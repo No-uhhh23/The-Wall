@@ -1283,10 +1283,10 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	s.radius = 1.7
 	s.height = 0.5
 	tm.add_shape(s, Transform3D(Basis(), Vector3(x, 0.25, 1.75)))
-	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "spring", 20)
+	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "water", 20)
 	b.smoke_points.append(tm.xf * Vector3(x, 0.6, 1.75))
 	p.tube([Vector3(x, 2.0, 0.0), Vector3(x, 2.0, 0.55), Vector3(x, 1.8, 0.72)], [0.09, 0.09, 0.08], "copper", 8)
-	p.tube([Vector3(x, 1.8, 0.72), Vector3(x, 1.2, 0.86), Vector3(x, 0.4, 0.92)], [0.05, 0.06, 0.09], "spring", 6)
+	_pour(p, Vector3(x, 1.82, 0.72), Vector3(x, 0.4, 0.98), 0.12)
 	# towels on a rail
 	var t0 := Vector3(x + 1.9, 1.35, 0.5)
 	for k in 2:
@@ -1296,6 +1296,30 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_hung(p, t0 + Vector3(0, 0, 0.1 + k * 0.62), t0 + Vector3(0, 0, 0.62 + k * 0.62), 0.75, ["cloth_oat", "cloth_moss", "cloth_slate"][k], r)
 	tm.pop()
 	p.pop()
+
+
+## Water falling from a pipe: two thin sheets crossed, so it has body from every side.
+static func _pour(p: TownMesh, from: Vector3, to: Vector3, wide: float) -> void:
+	const STEPS := 8
+	var out := ((to - from) * Vector3(1, 0, 1)).normalized()
+	var pts := []
+	for i in STEPS + 1:      # out quickly, down ever faster
+		var t := float(i) / STEPS
+		pts.append(Vector3(lerpf(from.x, to.x, t), lerpf(from.y, to.y, t * t * 0.75 + t * 0.25), lerpf(from.z, to.z, t)))
+	for turn: float in [0.8, -0.8]:
+		var side := out.cross(Vector3.UP).rotated(Vector3.UP, turn)
+		for i in STEPS:
+			var w0 := side * wide * lerpf(1.0, 0.75, float(i) / STEPS)
+			var w1 := side * wide * lerpf(1.0, 0.75, float(i + 1) / STEPS)
+			var v0 := float(i) / STEPS
+			var v1 := float(i + 1) / STEPS
+			p.quad(pts[i] - w0, pts[i] + w0, pts[i + 1] + w1, pts[i + 1] - w1, "spill",
+				[Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)], [out, out, out, out])
+	var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]      # and where it lands
+	var c := to + Vector3(0, 0.008, 0)
+	var h := wide * 5.2
+	p.quad(c + Vector3(-h, 0, -h), c + Vector3(h, 0, -h), c + Vector3(h, 0, h), c + Vector3(-h, 0, h), "splash",
+		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], up)
 
 
 static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: String, windows: bool) -> void:
