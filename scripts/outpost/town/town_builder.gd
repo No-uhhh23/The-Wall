@@ -83,6 +83,7 @@ var ground: TownGround
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
 var stream_pts := PackedVector2Array()
+var bridges: Array = []     # where roads cross the stream: {a, b (its two ends), width, stone}
 var buildings: Array = []   # results of TownBuilding.build
 var footprints: Array = []  # [center Vector2, half Vector2, yaw rad]
 var marker_nodes := {}
@@ -112,6 +113,7 @@ func build(shaft_xs: Array) -> void:
 	var t0 := Time.get_ticks_msec()
 	_define_roads()
 	_define_stream()
+	_plan_bridges()
 	var specs := _building_specs()
 	_claim_footprints(specs)
 	_outgrow(specs)
@@ -562,6 +564,28 @@ func _define_stream() -> void:
 		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 39.9)])
 
 
+## A bridge wherever a road crosses the stream, its middle over the middle of
+## the water. Planned before the ground is stamped: the banks come out to meet it.
+func _plan_bridges() -> void:
+	bridges.clear()
+	for name in roads:
+		var pts: PackedVector2Array = roads[name].pts
+		var at := -1      # the road's nearest point to the stream in this crossing
+		var least := 1.0
+		for i in pts.size():
+			var gap := INF
+			for k in stream_pts.size() - 1:
+				gap = minf(gap, Geometry2D.get_closest_point_to_segment(pts[i], stream_pts[k], stream_pts[k + 1]).distance_to(pts[i]))
+			if gap < least:
+				least = gap
+				at = i
+			elif at >= 0 and i - at > 6:
+				bridges.append({"a": pts[maxi(at - 6, 0)], "b": pts[at + 6], "width": minf(roads[name].w, 4.5),
+					"stone": roads[name].kind == "cobble" or name == "cliff_walk"})
+				at = -1
+				least = 1.0
+
+
 ## Nearest point on any road: {p: Vector2, dir: Vector2, w: float, road: String, dist: float}
 func nearest_road(p: Vector2, skip: Array = []) -> Dictionary:
 	var best := {"dist": INF}
@@ -802,6 +826,8 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
+	for br: Dictionary in bridges:
+		ground.stamp_abutments(br.a, br.b, br.width / 2)
 
 
 ## The worn path from a house door to the road, a point every metre.
@@ -1153,34 +1179,9 @@ func _build_stream() -> void:
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
 						Color(0.3, 0.42, 0.18).lerp(Color(0.42, 0.48, 0.2), _rng.randf())])
 	await _stream_stones(across)
-	# bridges where roads cross
-	var done := []
-	for name in roads:
-		var pts: PackedVector2Array = roads[name].pts
-		for i in range(0, pts.size(), 1):
-			await Pace.rest("town: bridges")
-			var p := pts[i]
-			var near := false
-			for q in done:
-				if (q as Vector2).distance_to(p) < 14.0:
-					near = true
-			if near:
-				continue
-			var best := INF
-			var sd := Vector2.ZERO
-			for k in range(0, stream_pts.size() - 1):
-				var c := Geometry2D.get_closest_point_to_segment(p, stream_pts[k], stream_pts[k + 1])
-				if c.distance_to(p) < best:
-					best = c.distance_to(p)
-					sd = (stream_pts[k + 1] - stream_pts[k]).normalized()
-			if best < 1.0:
-				var j0 := maxi(i - 6, 0)
-				var j1 := mini(i + 6, pts.size() - 1)
-				var a := pts[j0]
-				var b := pts[j1]
-				var stone: bool = roads[name].kind == "cobble" or name == "cliff_walk"
-				TownProps.bridge(tm, Vector3(a.x, _gy(a.x, a.y), a.y), Vector3(b.x, _gy(b.x, b.y), b.y), minf(roads[name].w, 4.5), stone)
-				done.append(p)
+	for br: Dictionary in bridges:
+		await Pace.rest("town: bridges")
+		TownProps.bridge(tm, Vector3(br.a.x, _gy(br.a.x, br.a.y), br.a.y), Vector3(br.b.x, _gy(br.b.x, br.b.y), br.b.y), br.width, br.stone)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
 	tm.lathe(sp + Vector3(0, -0.24, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)

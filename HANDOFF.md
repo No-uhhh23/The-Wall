@@ -1106,6 +1106,10 @@ the ring road. The header comment in `town_builder.gd` has the map.
   `nearest_road(p)` and `road_point(name, s)` are handy for placing things.
 - The stream runs from the Moonwell spring (68, -178) south-east and falls
   off the cliff at x = 140. Bridges are placed automatically where roads cross it.
+  `TownBuilder._plan_bridges()` centres each on the crossing before the ground is
+  stamped, and `TownGround.stamp_abutments()` fills the bank in again under both
+  ends, so a road may cross at a slant without a corner hanging over the water
+  (`tests/bridge_test.gd`, 7 s). Ground with stream in it uses the 1 m grid.
 - Buildings: `TownBuilding.build(parent, spec)` makes one enterable building
   from a spec (see the header of `town_building.gd` for keys). Real doorway
   on local +Z (no collider in it), furnished interior per `kind` (home, shop,
