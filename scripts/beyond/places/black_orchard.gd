@@ -5,8 +5,11 @@ extends BeyondPlace
 
 const ROW := 7.6
 const APPLE := Color(0.80, 0.92, 1.0)
+const HANG := 20.0                     # side of a square of apples drawn together
 
-var _fruit: Array = []                 # {node, at}
+var _fruit: Array[Transform3D] = []    # every apple, hung in squares: 2,400 of them cost a few draws, not 2,400
+var _hung: Array = []                  # [MultiMesh, index] of each apple in _fruit
+var _gone: Array[int] = []             # picked this visit
 var _picker: Node3D
 var _picked := 0
 var _t := 0.0
@@ -61,8 +64,11 @@ func build() -> void:
 		mi.name = "Trees%d" % k
 		add_child(mi)
 		await breathe()
-	_things()
+	_hang()
+	await breathe()
+	await _things()
 	put("Things", 220.0)
+	await breathe()
 	var black := stone("picker", Color(0.05, 0.05, 0.065), Color(0.035, 0.035, 0.05), Color(0.09, 0.10, 0.13), 0.1, 0.2)
 	_picker = Node3D.new()
 	add_child(_picker)
@@ -122,24 +128,52 @@ func _grow(tree: TownMesh) -> Array:
 func _apple(at: Vector3) -> void:
 	if at.y - g(at.x, at.z) < 1.3:
 		return
-	if _fruit.is_empty():
-		tm.tube([Vector3(0, 0.16, 0), Vector3(0.01, 0.06, 0)], [0.008, 0.010], "black_bark", 4)
-		tm.lathe(Vector3(0, -0.12, 0), [Vector2(0.0, 0.015), Vector2(0.045, 0.0), Vector2(0.09, 0.03), Vector2(0.122, 0.09), Vector2(0.125, 0.14), Vector2(0.095, 0.19), Vector2(0.04, 0.195), Vector2(0.0, 0.175)], 14, "pale_apple")
-		var one := BeyondMats.commit(tm, self, "Apple0")
-		tm = TownMesh.new()
-		one.position = at - Vector3(0, 0.12, 0)
-		one.visibility_range_end = 200.0
-		_fruit.append({"node": one})
-		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = (_fruit[0].node as MeshInstance3D).mesh
-	mi.position = at - Vector3(0, 0.12, 0)
-	mi.rotation.y = rng.randf() * TAU
-	mi.scale = Vector3.ONE * rng.randf_range(0.85, 1.25)
-	mi.visibility_range_end = 200.0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	_fruit.append({"node": mi})
+	var turn := 0.0
+	var size := 1.0
+	if not _fruit.is_empty():
+		turn = rng.randf() * TAU
+		size = rng.randf_range(0.85, 1.25)
+	_fruit.append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at - Vector3(0, 0.12, 0)))
+
+
+func _hang() -> void:
+	tm.tube([Vector3(0, 0.16, 0), Vector3(0.01, 0.06, 0)], [0.008, 0.010], "black_bark", 4)
+	tm.lathe(Vector3(0, -0.12, 0), [Vector2(0.0, 0.015), Vector2(0.045, 0.0), Vector2(0.09, 0.03), Vector2(0.122, 0.09), Vector2(0.125, 0.14), Vector2(0.095, 0.19), Vector2(0.04, 0.195), Vector2(0.0, 0.175)], 14, "pale_apple")
+	var one := BeyondMats.commit(tm, self, "Apple0")
+	tm = TownMesh.new()
+	var squares: Dictionary = {}
+	for i in _fruit.size():
+		var key := Vector2i(floori(_fruit[i].origin.x / HANG), floori(_fruit[i].origin.z / HANG))
+		if not squares.has(key):
+			squares[key] = []
+		(squares[key] as Array).append(i)
+	_hung.resize(_fruit.size())
+	for key: Vector2i in squares:
+		var mid := Vector3((key.x + 0.5) * HANG, 0, (key.y + 0.5) * HANG)
+		mid.y = g(mid.x, mid.z)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = one.mesh
+		mm.instance_count = (squares[key] as Array).size()
+		for n in mm.instance_count:
+			var i: int = squares[key][n]
+			_fruit[i].origin -= mid
+			mm.set_instance_transform(n, _fruit[i])
+			_fruit[i].origin += mid
+			_hung[i] = [mm, n, mid]
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.position = mid
+		mi.visibility_range_end = 200.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.name = "Apples_%d_%d" % [key.x, key.y]
+		add_child(mi)
+	one.queue_free()
+
+
+func _show_apple(i: int, on: bool) -> void:
+	var xf := Transform3D(_fruit[i].basis if on else Basis.from_scale(Vector3.ONE * 0.0001), _fruit[i].origin - (_hung[i][2] as Vector3))
+	(_hung[i][0] as MultiMesh).set_instance_transform(_hung[i][1], xf)
 
 
 ## The picker's ladder against the tree by the path, and the baskets, all full.
@@ -154,6 +188,7 @@ func _things() -> void:
 		if k != 5:
 			beam([Vector3(-w, h, 0), Vector3(w, h + rng.randf_range(-0.03, 0.03), 0)], 0.055, 0.055, "wreck_wood")
 	tm.pop()
+	await breathe()
 	for q: Array in [[-2.3, 0.4, 1.0], [-1.5, 1.5, 0.8], [2.6, 10.5, 1.0], [-2.9, -14.0, 0.9]]:
 		var at := Vector3(q[0], g(q[0], q[1]), q[1])
 		var s: float = q[2]
@@ -162,6 +197,7 @@ func _things() -> void:
 			var a := k * 2.39996
 			var r := sqrt(k / 13.0) * 0.27 * s
 			tm.blob(at + Vector3(cos(a) * r, 0.36 * s + 0.05 * (1.0 - r / 0.3), sin(a) * r), Vector3(0.088, 0.080, 0.088) * s, "pale_apple", 9, 6)
+		await breathe()
 
 
 func _put(at: Vector3) -> void:
@@ -175,13 +211,13 @@ func _put(at: Vector3) -> void:
 func _pick() -> void:
 	_picked += 1
 	sound("chain_knock", you() + Vector3(0, 2, 0), -10.0, 1.6, 30.0)
-	var near: Dictionary = {}
-	for it: Dictionary in _fruit:                       # one goes from the nearest tree
-		var n: Node3D = it.node
-		if n.visible and (near.is_empty() or n.position.distance_to(you()) < (near.node as Node3D).position.distance_to(you())):
-			near = it
-	if not near.is_empty():
-		(near.node as Node3D).visible = false
+	var near := -1
+	for i in _fruit.size():                             # one goes from the nearest tree
+		if not _gone.has(i) and (near < 0 or _fruit[i].origin.distance_to(you()) < _fruit[near].origin.distance_to(you())):
+			near = i
+	if near >= 0:
+		_gone.append(near)
+		_show_apple(near, false)
 	var h := Combat.health_of(player) if is_instance_valid(player) else null
 	match _picked:
 		1:
@@ -262,7 +298,8 @@ func rest() -> void:
 	_taken = -1.0
 	if _dark:
 		_dark.color.a = 0.0
-	for it: Dictionary in _fruit:
-		(it.node as Node3D).visible = true
+	for i in _gone:
+		_show_apple(i, true)
+	_gone.clear()
 	for l in _lights:
 		l.visible = true
