@@ -22,7 +22,7 @@ func build() -> void:
 	c.radius = 0.09
 	c.height = 2.2
 	body_of(c, Transform3D(Basis(), Vector3(0, y + 1.1, 0)))
-	boulders([[-0.35, 0.25, 0.24], [0.3, -0.28, 0.17]])
+	await boulders([[-0.35, 0.25, 0.24], [0.3, -0.28, 0.17]])
 	var best := -1.0
 	for i in 16:                                              # somewhere off in the dark, never by the road
 		var a := TAU * i / 16.0

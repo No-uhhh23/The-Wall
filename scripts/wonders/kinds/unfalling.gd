@@ -23,6 +23,8 @@ func build() -> void:
 	mm.mesh = q
 	mm.instance_count = 2600
 	for i in 2600:
+		if i % 64 == 0:
+			await breathe()
 		var a := rng.randf() * TAU
 		var r := R * sqrt(rng.randf())
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
@@ -53,12 +55,13 @@ func build() -> void:
 		body.add_child(stone_)
 		var box: AABB = stone_.mesh.get_aabb()
 		var shape := CollisionShape3D.new()
-		shape.shape = stone_.mesh.create_convex_shape(true, true)
+		shape.shape = await hull(stone_.mesh)
 		var pts: PackedVector3Array = (shape.shape as ConvexPolygonShape3D).points
 		for k in pts.size():
 			pts[k] = stone_.basis * pts[k]
 		(shape.shape as ConvexPolygonShape3D).points = pts
 		body.add_child(shape)
+		await breathe()
 		# What they were pulled up by: roots, still holding a little earth.
 		for k in rng.randi_range(6, 9):
 			var a := rng.randf() * TAU
@@ -83,7 +86,7 @@ func build() -> void:
 	var gift := chest(Vector3(top.position.x, top.position.y + float(last.top) - 0.12, top.position.z), 3, 0.8)
 	carry(gift, top)
 	use_spot(Vector3(0, foot + 0.3, 0), 1.6, func() -> String: return "Catch a leaf" if not memory().get("kept", false) else "", func() -> void: keepsake(&"wonder_leaf"))
-	boulders([[-R - 0.6, 3.0, 0.8], [R + 0.4, -2.4, 0.55]])
+	await boulders([[-R - 0.6, 3.0, 0.8], [R + 0.4, -2.4, 0.55]])
 
 
 func tick(delta: float, d: float) -> void:

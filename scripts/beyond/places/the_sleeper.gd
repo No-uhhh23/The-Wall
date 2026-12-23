@@ -3,7 +3,6 @@ extends BeyondPlace
 ## blanket. In the crook of its arm lies what people brought so that it would
 ## go on sleeping. Walk, and it sleeps. Run, and it hears you.
 
-const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const S := 8.4
 const HEAD := Vector3(-19.0, 4.0, -4.5)
 const LAP := Vector3(-5.2, 0, -12.2)         # between the arm and the knees

@@ -13,7 +13,7 @@ var _caw := 2.0
 
 func build() -> void:
 	var black := ware("crow", {"base": Color(0.020, 0.021, 0.027), "deep": Color(0.004, 0.004, 0.006), "high": Color(0.085, 0.092, 0.125), "grain": Vector3.ONE * 40.0, "grain_amount": 0.4, "gloss": 0.45})
-	boulders([[1.9, 1.5, 0.55], [-2.5, 0.7, 0.42]])
+	await boulders([[1.9, 1.5, 0.55], [-2.5, 0.7, 0.42]])
 	for i in MANY:
 		var a := TAU * (i + rng.randf_range(-0.3, 0.3)) / MANY
 		var r := rng.randf_range(1.3, 2.9)

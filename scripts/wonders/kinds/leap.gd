@@ -34,7 +34,7 @@ func build() -> void:
 	for i in 13:
 		var a := TAU * i / 13.0 + rng.randf_range(-0.12, 0.12)
 		bits.append([cos(a) * rng.randf_range(3.5, 4.4), sin(a) * rng.randf_range(3.5, 4.4), rng.randf_range(0.30, 0.75)])
-	boulders(bits)
+	await boulders(bits)
 	await breathe()
 	# The one that stayed up.
 	_isle = AnimatableBody3D.new()
@@ -51,24 +51,28 @@ func build() -> void:
 	body.position.y = -6.0
 	body.visibility_range_end = 520.0
 	_isle.add_child(body)
+	await breathe()
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces((load(DIR % "sky_stone_shape") as ConcavePolygonShape3D).get_faces())
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	_isle.add_child(cs)
+	await breathe()
 	var tops := {}
 	for f: Vector3 in (load(DIR % "sky_stone") as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:                  # how high the turf is, half metre by half metre
 		var cell := Vector2i(roundi(f.x * 2.0), roundi(f.z * 2.0))
 		tops[cell] = maxf(tops.get(cell, -9.0), f.y)
 	var top := func(x: float, z: float) -> float: return tops.get(Vector2i(roundi(x * 2.0), roundi(z * 2.0)), -9.0)
 	var tufts: Array = []
+	await breathe()
 	for i in 1800:
 		var a := rng.randf() * TAU
 		var r := 3.2 * sqrt(rng.randf())
 		var h: float = top.call(cos(a) * r, sin(a) * r)
 		if h > -0.5 and tufts.size() < 700:
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.15)), Vector3(cos(a) * r, h - 0.09, sin(a) * r)))
+	await breathe()
 	_grass(tufts, _isle)
 	var bits_mat := BeyondRocks.material("boulder")
 	for i in 15:                                          # stones on it, and crumbs of the rim that hang beside it
@@ -82,6 +86,7 @@ func build() -> void:
 		mi.position = Vector3(cos(a) * r, rng.randf_range(-1.8, 0.1) if out else float(top.call(cos(a) * r, sin(a) * r)) - 0.03, sin(a) * r)
 		mi.visibility_range_end = 220.0
 		_isle.add_child(mi)
+		await breathe()
 	TownProps.grow(_isle, [["shrub", Transform3D(Basis().scaled(Vector3.ONE * 0.8), Vector3(-1.9, float(top.call(-1.9, 0.6)) - 0.1, 0.6)), col.lerp(Color(0.28, 0.36, 0.12), 0.7)],
 		["fern", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.5), Vector3(1.7, float(top.call(1.7, 1.3)) - 0.08, 1.3)), Color(0.24, 0.34, 0.11)]])
 	var gift := chest(_isle.position + Vector3(0.9, float(top.call(0.9, -1.1)) - 0.06, -1.1), 3, 0.6)

@@ -53,7 +53,7 @@ func build() -> void:
 			spot[0] = true
 			_open(p))
 		_spots.append(spot)
-	boulders([[-7.5, 5.5, 1.1], [-8.6, 4.4, 0.6], [6.8, 6.6, 0.8]])
+	await boulders([[-7.5, 5.5, 1.1], [-8.6, 4.4, 0.6], [6.8, 6.6, 0.8]])
 	chest(Vector3(-8.0, g(-8.0, 7.2), 7.2), 2, 2.6)
 
 

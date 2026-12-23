@@ -12,6 +12,7 @@ func build() -> void:
 	var mat := BeyondRocks.material("boulder")
 	var high := y - 0.02
 	for i in 11:
+		await breathe()
 		var r := lerpf(0.40, 0.075, pow(i / 10.0, 0.75)) * rng.randf_range(0.93, 1.07)
 		var n := Node3D.new()
 		add_child(n)
@@ -29,7 +30,7 @@ func build() -> void:
 		_stones.append({"node": n, "home": n.transform, "to": Transform3D(), "r": thick * 0.5})
 	_show = 5 + turn_of % 3
 	_put_up()
-	boulders([[1.2, 0.8, 0.28], [-0.9, 1.1, 0.22]])
+	await boulders([[1.2, 0.8, 0.28], [-0.9, 1.1, 0.22]])
 	use_spot(Vector3(0, y + 0.8, 0), 2.0, func() -> String: return "Knock it over" if _down < 0.0 else "", _push)
 	find(mine(["stone", "bowl", "purse", "stone"]), on(-0.65, 0.75), 0.3, true)
 

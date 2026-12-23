@@ -16,7 +16,7 @@ var _tilt: Node3D
 
 func build() -> void:
 	var face := Basis(Vector3.UP, mine([0.25, -0.35, 0.05, 0.5]))
-	boulders([[0.05, 0.98, 1.05], [1.35, 1.25, 0.45]])
+	await boulders([[0.05, 0.98, 1.05], [1.35, 1.25, 0.45]])
 	var wool: Color = mine([Color(0.155, 0.165, 0.12), Color(0.20, 0.10, 0.075), Color(0.10, 0.115, 0.16), Color(0.19, 0.165, 0.12)])
 	_tilt = sculpt("sitter", look("small_sitter%d" % (turn_of % 4), "wonder_sitter", {"wool": wool, "moss": earth().lerp(Color(0.16, 0.20, 0.06), 0.5)}), Transform3D(face, on(0, 0, 0.0)), null, 150.0)
 	sculpt("pack", look("pack_canvas", "wonder_ware", {"base": Color(0.27, 0.215, 0.135), "deep": Color(0.075, 0.055, 0.035), "high": Color(0.46, 0.39, 0.27), "spot": Color(0.19, 0.17, 0.115), "spots": 0.5, "grain": Vector3.ONE * 70.0, "grain_amount": 0.35, "gloss": 0.12}), Transform3D(Basis(Vector3.UP, 0.8) * Basis(Vector3.RIGHT, -0.18), on(-0.72, 0.18)), null, 90.0)

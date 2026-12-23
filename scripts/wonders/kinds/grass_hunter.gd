@@ -40,7 +40,7 @@ func build() -> void:
 			continue
 		p.y = g(p.x, p.z) - 0.03
 		at.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, rng.randf_range(0.8, 1.2) * smoothstep(R + 0.5, R - 3.5, r), 1.0)), p))
-		if at.size() % 1150 == 0:
+		if at.size() % 100 == 0:
 			await breathe()
 	many(_blades(), _mat, at, 170.0)
 	(get_child(get_child_count() - 1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # it would be drawn four times over
@@ -57,7 +57,7 @@ func build() -> void:
 		mi.position = Vector3(s[0], g(s[0], s[1]) + tall - box.end.y * mi.basis.y.length(), s[1])
 		mi.visibility_range_end = 300.0
 		add_child(mi)
-		var c := mi.mesh.create_convex_shape(true, true)
+		var c: ConvexPolygonShape3D = await hull(mi.mesh)
 		var pts := c.points
 		for k in pts.size():
 			pts[k] = mi.transform * pts[k]
@@ -71,6 +71,7 @@ func build() -> void:
 		sculpt(b[0], hide, Transform3D(Basis(Vector3.UP, b[3]), Vector3(b[1], g(b[1], b[2]) - 0.01, b[2])), null, 70.0)
 	use_spot(Vector3(-0.7, float(_stood[4]) + 0.3, 0.3), 1.7, func() -> String: return "Pick up the collar" if not memory().get("kept", false) else ("Call it" if _sulk <= 0.0 else ""), _collar)
 	chest(Vector3(0.6, float(_stood[4]) - 0.04, 0.9), 3, 0.5)
+	await breathe()
 	_path.resize(14)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.12, 0.18)
