@@ -89,4 +89,58 @@ func _run() -> void:
 		await _shot(id)
 		shop.close()
 		await _frames(20)
+	back.hide()
+	await _worn(holder)
 	quit()
+
+
+## The body from behind: put away (left), in hand (right), with cloak and in
+## armour, and the row of weapons over the health bar.
+func _worn(holder: Node) -> void:
+	var world := Node3D.new()
+	holder.add_child(world)
+	var env := WorldEnvironment.new()
+	env.environment = ArtStyle.environment("outpost_day")
+	world.add_child(env)
+	world.add_child(load("res://art/lighting/sun_rig.tscn").instantiate())
+	var ground := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	var plane := MeshInstance3D.new()
+	plane.mesh = PlaneMesh.new()
+	plane.mesh.size = Vector2(40, 40)
+	plane.material_override = load("res://art/materials/ground_grass.tres")
+	ground.add_child(plane)
+	world.add_child(ground)
+	var player: CharacterBody3D = load("res://scenes/characters/player.tscn").instantiate()
+	world.add_child(player)
+	Combatant.attach(player)
+	await _frames(20)
+	WeaponSwap.of(player)
+	var cam := Camera3D.new()
+	cam.fov = 34
+	world.add_child(cam)
+	var kits := [
+		["sword_bow", {"main_hand": &"arming_sword", "off_hand": &"heater_shield"}, {"main_hand": &"yew_longbow"}, {}],
+		["bow_sword", {"main_hand": &"yew_longbow"}, {"main_hand": &"arming_sword", "off_hand": &"heater_shield"}, {"main_hand": &"iron_maul"}],
+		["maul_wand", {"main_hand": &"birch_wand"}, {"main_hand": &"iron_maul"}, {"main_hand": &"light_crossbow"}],
+	]
+	for armoured in [false, true]:
+		for kit in kits:
+			PlayerData.active_set = 0
+			PlayerData.equipment = kit[1].duplicate()
+			if armoured:
+				PlayerData.equipment["chest"] = &"wallwarden_chest"
+				PlayerData.equipment["legs"] = &"wallwarden_legs"
+			PlayerData.weapon_sets = [{}, kit[2].duplicate(), kit[3].duplicate()]
+			PlayerData.notifier.changed.emit("equipment")
+			GameMenu.sync_equipment(player)
+			for drawn in [false, true]:
+				Equipment.of(player).set_drawn(drawn)
+				await _frames(50)
+				var at := player.global_position + Vector3(0, 1.0, 0)
+				cam.current = true
+				cam.look_at_from_position(at + player.global_basis * Vector3(-1.5, 0.35, 3.2), at)
+				await _frames(3)
+				await _shot("worn_%s_%s_%s" % [kit[0], "armour" if armoured else "cloak", "hand" if drawn else "away"])
