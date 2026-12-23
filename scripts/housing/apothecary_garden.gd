@@ -48,7 +48,7 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 	var z_end := field.end.y + 1.0
 	# stepping stones, a stride apart, rocking a little off the line
 	var z := z_end - 0.4
-	while z > field.position.y - 0.35:
+	while z > field.position.y - 1.1:
 		var x := path_x(z) + rng.randf_range(-0.12, 0.12)
 		var s := Vector3(rng.randf_range(0.5, 0.66), rng.randf_range(0.1, 0.13), rng.randf_range(0.4, 0.5))
 		wall.lay("flat", Vector3(x, gy.call(x, z) + SOIL_UP + 0.005, z), s, rng.randf() * TAU, rng.randf_range(0.0, 0.25),

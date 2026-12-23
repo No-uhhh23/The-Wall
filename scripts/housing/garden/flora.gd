@@ -12,11 +12,12 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Book := preload("res://scripts/housing/garden/flora_book.gd")
 const PlantWake := preload("res://scripts/plants/plant_wake.gd")
 const SHADER := preload("res://art/shaders/flora.gdshader")
-const SQUARE := 4.5
-const NEAR := 7.5               # metres from a square's middle: every petal
-const MID := 19.0               # the lighter body
+const SQUARE := 5.6
+const NEAR := 5.8               # metres from a square's middle: every petal
+const MID := 17.0               # the lighter body
 const FAR := 85.0
-const SHADE := 24.0             # their shadow is only seen from close by
+const SHADE := 20.0             # their shadow is only seen from close by, and only the taller ones throw one
+const SHADE_TALL := 0.5
 ## How tall each kind is (it bends over when pushed as high up as that), and its colours.
 const KINDS := {
 	"lavender": [0.55, ["9c80e0", "8a6fd6", "b19be8"]], "sage": [0.50, ["7d68d8", "9a7be0", "6a62cf"]], "rosebell": [1.05, ["e57fae", "f0b3c4", "f5dcd2", "c98ad8"]],
@@ -31,6 +32,7 @@ static var _mats := {}
 var _list := {}                 # square -> [[Transform3D, Color], ...]
 var _meshes := {}               # square -> MultiMeshes of its three grades
 var _rest := {}                 # where -> its own Transform3D
+var _shade_of := {}             # where -> [MultiMesh of shadows, number in it, Transform3D]
 var count := 0
 
 
@@ -76,6 +78,7 @@ func commit() -> void:
 		n += 1
 		if n % 6 == 0:
 			await Pace.rest("garden: flowers")
+	_shadows()
 	_list.clear()
 
 
@@ -112,13 +115,43 @@ func _square(key: String, plants: Array) -> void:
 		mi.visibility_range_end = [NEAR, MID, FAR][g]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
-		if g == 1:
-			var shade := mi.duplicate() as MultiMeshInstance3D
-			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			shade.visibility_range_begin = 0.0
-			shade.visibility_range_end = SHADE
-			add_child(shade)
 	_meshes[key] = [grades, mid]
+
+
+## The shadows of the taller kinds, in bigger squares: drawn once more for every
+## part of the sun's shadow map, so there should be few of them.
+func _shadows() -> void:
+	var big := {}                       # "kind x z" -> [[square, number, Transform3D, Color], ...]
+	for key: String in _list:
+		var kind := key.get_slice(" ", 0)
+		if float(KINDS[kind][0]) < SHADE_TALL:
+			continue
+		for i in _list[key].size():
+			var xf: Transform3D = _list[key][i][0]
+			var sq := "%s %d %d" % [kind, floori(xf.origin.x / (SQUARE * 2.0)), floori(xf.origin.z / (SQUARE * 2.0))]
+			if not big.has(sq):
+				big[sq] = []
+			big[sq].append([key, i, xf, _list[key][i][1]])
+	for sq: String in big:
+		var kind := sq.get_slice(" ", 0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.use_colors = true
+		mm.mesh = (load("res://models/garden/flora/%s.res" % kind) as Book).body(0, 2)
+		mm.instance_count = big[sq].size()
+		for i in big[sq].size():
+			var e: Array = big[sq][i]
+			mm.set_instance_transform(i, e[2])
+			mm.set_instance_color(i, Color.WHITE)
+			mm.set_instance_custom_data(i, e[3])
+			_shade_of[[e[0], e[1]]] = [mm, i, e[2]]
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = material(kind)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		mi.visibility_range_end = SHADE
+		add_child(mi)
 
 
 ## Grows a plant to `size` of itself (0 = picked).
@@ -129,6 +162,10 @@ func resize(where: Array, size: float) -> void:
 	var xf: Transform3D = _rest[where]
 	for mm: MultiMesh in grades:
 		mm.set_instance_transform(where[1], Transform3D(xf.basis.scaled(Vector3.ONE * maxf(size, 0.001)), xf.origin))
+	if _shade_of.has(where):
+		var s: Array = _shade_of[where]
+		var own: Transform3D = s[2]
+		(s[0] as MultiMesh).set_instance_transform(s[1], Transform3D(own.basis.scaled(Vector3.ONE * maxf(size, 0.001)), own.origin))
 
 
 # ------------------------------------------------------------------ planting
@@ -167,7 +204,7 @@ func plant(box: Rect2, layers: Array, at: Callable, depth: Callable, rng: Random
 					break
 				kind = kinds[rng.randi() % kinds.size()]
 			hearts[Vector2i(ix, iz)] = [p, kind, rng.randi() % 4]
-	var taken := {}                       # coarse grid of what stands already
+	_taken = {}                           # coarse grid of what stands already
 	var tries := int(box.get_area() * 34.0)
 	for n in tries:
 		var x := rng.randf_range(box.position.x, box.end.x)
@@ -198,7 +235,7 @@ func plant(box: Rect2, layers: Array, at: Callable, depth: Callable, rng: Random
 			heart = next
 		var kind: String = heart[1]
 		var room: float = ROOM[kind]
-		if not _free(taken, here, room):
+		if not _free(here, room):
 			continue
 		var spot: Variant = at.call(x, z)
 		if spot == null:
@@ -207,19 +244,46 @@ func plant(box: Rect2, layers: Array, at: Callable, depth: Callable, rng: Random
 		var lean := Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.07))
 		var b := lean * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.90, 1.12), s))
 		var where := add(kind, Transform3D(b, spot), tint(kind, heart[2] if rng.randf() < 0.8 else rng.randi() % 4, rng))
-		var g := Vector2i((here / 0.8).floor())
-		if not taken.has(g):
-			taken[g] = []
-		taken[g].append([here, room])
+		_take(here, room)
 		if placed.is_valid():
 			placed.call(kind, where, spot)
 
 
-static func _free(taken: Dictionary, p: Vector2, room: float) -> bool:
+## Low things in the bare earth that plant() left: call it right after.
+func fill(box: Rect2, kinds: Array, at: Callable, rng: RandomNumberGenerator, placed := Callable()) -> void:
+	var patches := FastNoiseLite.new()
+	patches.seed = 17
+	patches.frequency = 0.35
+	for n in int(box.get_area() * 26.0):
+		var here := Vector2(rng.randf_range(box.position.x, box.end.x), rng.randf_range(box.position.y, box.end.y))
+		if not _free(here, 0.27):
+			continue
+		var spot: Variant = at.call(here.x, here.y)
+		if spot == null:
+			continue
+		var kind: String = kinds[clampi(int((patches.get_noise_2dv(here) * 1.4 + 0.5) * kinds.size()), 0, kinds.size() - 1)]
+		var s := rng.randf_range(0.70, 1.05)
+		var where := add(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), spot), tint(kind, int(here.x + here.y), rng))
+		_take(here, 0.27)
+		if placed.is_valid():
+			placed.call(kind, where, spot)
+
+
+var _taken := {}
+
+
+func _take(p: Vector2, room: float) -> void:
+	var g := Vector2i((p / 0.8).floor())
+	if not _taken.has(g):
+		_taken[g] = []
+	_taken[g].append([p, room])
+
+
+func _free(p: Vector2, room: float) -> bool:
 	var g := Vector2i((p / 0.8).floor())
 	for iz in range(g.y - 1, g.y + 2):
 		for ix in range(g.x - 1, g.x + 2):
-			for o: Array in taken.get(Vector2i(ix, iz), []):
+			for o: Array in _taken.get(Vector2i(ix, iz), []):
 				if p.distance_to(o[0]) < (room + float(o[1])) * 0.5:
 					return false
 	return true

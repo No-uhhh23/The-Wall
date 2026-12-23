@@ -176,7 +176,7 @@ func _floor(mid: Vector3, level: float) -> void:
 	var side := Vector2(-way.y, way.x)
 	var kinds := [[], [], []]
 	for i in STONES:
-		var p := GATE + way * (0.15 + i * 0.80) + side * rng.randf_range(-0.07, 0.07)
+		var p := GATE + way * (0.72 + i * 0.78) + side * rng.randf_range(-0.07, 0.07)
 		var turn := atan2(-way.x, -way.y) + rng.randf_range(-0.09, 0.09)
 		kinds[i % 3].append(Transform3D(Basis(Vector3.UP, turn).scaled(Vector3(1.0, 1.0, 1.0) * rng.randf_range(0.94, 1.06)), Vector3(p.x, _y(p.x, p.y) + SOIL_UP - 0.018, p.y)))
 		TownMesh.Underfoot.patch(self, Transform3D(Basis(Vector3.UP, turn), Vector3(p.x, _y(p.x, p.y), p.y)), Vector2(0.6, 0.4), "stone")
@@ -302,6 +302,7 @@ func _flowers() -> void:
 	var box := Rect2(MIDDLE - Vector2(9.0, 9.2), Vector2(18.0, 18.2))
 	f.plant(box, [[0.0, ["thyme", "violet", "thyme", "hosta"]], [0.20, ["lavender", "flax", "moonbell", "fern", "hosta", "allium"]],
 		[0.46, ["rose", "moonbell", "rosebell", "allium", "hydrangea", "lavender"]], [0.70, ["delphinium", "rosebell", "hydrangea", "rose", "delphinium"]]], spot, depth, rng)
+	f.fill(box, ["thyme", "hosta", "thyme", "violet", "fern"], spot, rng)
 	# creeping thyme between the stepping stones
 	var way := (MIDDLE - GATE).normalized()
 	var side := Vector2(-way.y, way.x)

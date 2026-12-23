@@ -72,7 +72,7 @@ func _run() -> void:
 	home = load("res://scripts/housing/apothecary_home.gd").new()      # (not preloaded: the autoloads must be up first)
 	world.add_child(home)
 	await home.build(town)
-	print("home %d ms" % (Time.get_ticks_msec() - t0))
+	print("home %d ms, %d flowers, %d to pick" % [Time.get_ticks_msec() - t0, home.flora.count, home.herb_spots.size()])
 	await town._grow_plants()
 	cam = Camera3D.new()
 	cam.fov = float(args.fov)
@@ -94,6 +94,8 @@ func _run() -> void:
 				continue
 			await _look(n)
 			_shoot("%s_%s" % [n, h])
+			if args.has("cost"):
+				_cost()
 	OS.kill(OS.get_process_id())
 
 
@@ -105,6 +107,30 @@ func _look(n: String) -> void:
 	cam.make_current()
 	for i in 4:
 		await process_frame
+
+
+## What each part of the garden adds to this view.
+func _cost() -> void:
+	var parts := {"flowers": [], "their shadows": [], "court stone and water": [home.court]}
+	for c in home.flora.get_children():
+		parts["their shadows" if c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else "flowers"].append(c)
+	for i in 3:
+		var g := []
+		for c in home.flora.get_children():
+			if c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and c.multimesh.mesh.get_faces().size() / 3 > [2000, 390, 0][i] and c.multimesh.mesh.get_faces().size() / 3 <= [99999, 2000, 390][i]:
+				g.append(c)
+		parts["grade %d" % i] = g
+	var draws := func() -> Array:
+		RenderingServer.force_draw(false)
+		return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6]
+	var all: Array = draws.call()
+	for k: String in parts:
+		for c: Node3D in parts[k]:
+			c.visible = false
+		var less: Array = draws.call()
+		print("   %s: %d draws, %.2fM" % [k, all[0] - less[0], all[1] - less[1]])
+		for c: Node3D in parts[k]:
+			c.visible = true
 
 
 func _shoot(n: String) -> void:

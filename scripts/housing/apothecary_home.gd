@@ -495,6 +495,7 @@ func _plant(rng: RandomNumberGenerator) -> void:
 			herb_spots.append([kind, to_global(spot), where])
 	flora.plant(inside, [[0.0, ["thyme", "violet", "flax", "thyme"]], [0.13, ["lavender", "poppy", "flax", "sunpetal", "sage", "violet", "lavender"]],
 		[0.42, ["sunpetal", "moonbell", "poppy", "lavender", "allium", "sage", "rosebell"]], [0.74, ["rosebell", "delphinium", "rose", "moonbell", "hydrangea", "rosebell"]]], at, depth, rng, placed)
+	flora.fill(inside, ["thyme", "violet", "thyme", "fern", "thyme"], at, rng, placed)
 	Garden.mounds(self, dug)
 	# a loose border outside the garden wall, either side of the gate
 	for k in 30:
