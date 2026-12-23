@@ -1306,6 +1306,12 @@ static func _sleeper(tm: TownMesh, p: Vector3) -> void:
 		var high := lerpf(0.25, 0.2, v) * (0.75 + 0.25 * smoothstep(0.0, 0.14, v)) + 0.09 * smoothstep(0.86, 1.0, v)
 		var fold := 0.016 * sin(u * 34.0) * smoothstep(0.35, 0.7, v)
 		return p + Vector3(-cos(a) * (wide + fold), sin(a) * (high + fold), 0.72 - v * 1.52))
+	for i in 14:      # the shoulders, behind the head
+		var a0 := PI * i / 14.0
+		var a1 := PI * (i + 1) / 14.0
+		var out := Vector3(0, 0.25, 1).normalized()
+		tm.tri(p + Vector3(0, 0, 0.75), p + Vector3(-cos(a0) * 0.1885, sin(a0) * 0.1875, 0.72), p + Vector3(-cos(a1) * 0.1885, sin(a1) * 0.1875, 0.72),
+			"minster_statue", [], [out, out, out])
 	tm.blob(p + Vector3(0, 0.05, 0.86), Vector3(0.27, 0.07, 0.17), "minster_statue", 10, 5)
 	tm.blob(p + Vector3(0, 0.19, 0.8), Vector3(0.105, 0.115, 0.145), "minster_statue", 10, 7)
 	for s: float in [-1.0, 1.0]:

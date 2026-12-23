@@ -648,6 +648,7 @@ func _build_lanes() -> void:
 				_hung_deck(bag, i, part)
 			else:
 				for end: float in [part[0], part[1]]:
+					_cut_through(side, i, end, -L["dir"] if end == part[0] else L["dir"])
 					if end > 0.1 and end < leg_length - 0.1:
 						_broken_end(side, i, end, -L["dir"] if end == part[0] else L["dir"])
 			# The posts at a crossing's end already stand at the corners: close the
@@ -702,15 +703,34 @@ static func _roped(c: Dictionary) -> bool:
 	return not c.is_empty() and (c["kind"] == "bridge" or c["kind"] == "walk")
 
 
+## How the broken edge falls away below a point of the rim: first out a little, then back under.
+func _rim_mid(p: Vector3) -> Vector3:
+	return Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(p.x * 9.0, p.y))
+
+
+func _rim_low(p: Vector3) -> Vector3:
+	return Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(p.x * 4.0, p.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(p.x * 8.0, p.y)))
+
+
 ## The broken outer edge and the underside of a ledge.
 func _edge(side: SurfaceTool, a_in: Vector3, b_in: Vector3, b_out: Vector3, a_out: Vector3) -> void:
-	var da := Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(a_out.x * 9.0, a_out.y))
-	var db := Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(b_out.x * 9.0, b_out.y))
+	var da := _rim_mid(a_out)
+	var db := _rim_mid(b_out)
 	_quad(side, a_out, b_out, b_out + db, a_out + da, Vector3.BACK)
-	var ea := Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(a_out.x * 4.0, a_out.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(a_out.x * 8.0, a_out.y)))
-	var eb := Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(b_out.x * 4.0, b_out.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(b_out.x * 8.0, b_out.y)))
+	var ea := _rim_low(a_out)
+	var eb := _rim_low(b_out)
 	_quad(side, a_out + da, b_out + db, b_out + eb, a_out + ea, Vector3.BACK)
 	_quad(side, a_in + Vector3.DOWN * 1.9, b_in + Vector3.DOWN * 1.9, b_out + eb, a_out + ea, Vector3.DOWN)
+
+
+## The rock of a ledge in section, behind its ragged end: without it one looks in under the road from the side.
+func _cut_through(side: SurfaceTool, i: int, s: float, dir: float) -> void:
+	var top := Vector3(lane_x(i, s), lane_y(i, s), cliff_z + lane_inner_d(i, s))
+	var rim := Vector3(top.x, top.y, cliff_z + lane_outer_d(i, s))
+	var low := _rim_low(rim)
+	var under := top + Vector3.DOWN * 1.9
+	_quad(side, top, rim, rim + _rim_mid(rim), under, Vector3(dir, 0, 0))
+	_tri(side, under, rim + _rim_mid(rim), rim + low, Vector3(dir, 0, 0))
 
 
 ## Where the road broke off: a ragged face across its end, falling back under it.
@@ -730,6 +750,15 @@ func _broken_end(side: SurfaceTool, i: int, s: float, dir: float) -> void:
 	for r in 3:
 		for k in n:
 			_quad(side, rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k], Vector3(dir, 0.1, 0))
+	# It hangs lower than the road's underside: its back runs up into that, and its outer side is closed.
+	var back := PackedVector3Array()
+	var into: float = s - dir * float(_legs[i]["dir"]) * 2.6
+	for k in n + 1:
+		back.append(Vector3(lane_x(i, into), lane_y(i, into) - 1.3, cliff_z + lerpf(d0, minf(d1, lane_outer_d(i, into)) - 0.7, float(k) / n)))
+	for k in n:
+		_quad(side, rows[3][k], rows[3][k + 1], back[k + 1], back[k], Vector3(-dir, -1, 0))
+	for c: Array in [[rows[0][n], rows[1][n], rows[2][n]], [rows[0][n], rows[2][n], rows[3][n]], [rows[0][n], rows[3][n], back[n]]]:
+		_tri(side, c[0], c[1], c[2], Vector3.BACK)
 
 
 ## The first metres of a leg stand out past the leg below on beams.
@@ -781,6 +810,10 @@ func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, d
 		edge.append(p_out + Vector3(0, 0, -0.25))
 		prev_in = p_in
 		prev_out = p_out
+	# The end toward the leg, which is thinner than this ledge.
+	var a_in := Vector3(xa, y, cliff_z + face_d(xa, y) - 0.3)
+	var a_out := a_in + Vector3(0, 0, depth)
+	_quad(side, a_in, a_out, a_out + Vector3.DOWN * 2.5, a_in + Vector3.DOWN * 2.5, Vector3(-dir, 0, 0))
 	# Closed end.
 	_quad(side, prev_in, prev_out, prev_out + Vector3.DOWN * 2.5, prev_in + Vector3.DOWN * 2.5, Vector3(dir, 0, 0))
 	rails.append([prev_in, prev_out, 1.4])

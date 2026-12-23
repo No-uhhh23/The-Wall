@@ -132,6 +132,10 @@ static func _stand(parent: Node3D, info: Dictionary, b: TownMesh, l: TownMesh) -
 static func draw_closed(tm: TownMesh, kind: String, seed_value: int, pos: Vector3, yaw_deg: float) -> Dictionary:
 	tm.push_at(pos, yaw_deg)
 	var info := build(kind, seed_value, tm, tm)
+	# what is inside stays dark: a board across the crack under the lid
+	var deep: float = -info.hinge.z * 2.0
+	if kind != "hamper":      # (that one is round at the corners)
+		tm.box(Vector3(0, info.hinge.y, 0), Vector3(info.size.x - (info.size.z - deep) - 0.03, 0.04, deep - 0.03), "wood_dark", Vector3.ZERO, false)
 	tm.add_shape(TownMesh.box_shape(info.size), Transform3D(Basis(), Vector3(0, info.size.y * 0.5, 0)))
 	tm.pop()
 	return info

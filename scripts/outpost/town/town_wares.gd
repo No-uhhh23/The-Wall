@@ -967,6 +967,14 @@ static func book(tm: TownMesh, p: Vector3, yaw: float, mat: String, size := Vect
 		J.sheet(t, 6, 1, mat, Vector3.LEFT, Vector2(0.06, 0.24), func(u: float, v: float) -> Vector3:
 			var a := lerpf(-PI / 2, PI / 2, u)
 			return Vector3(-hx + 0.004 - cos(a) * 0.012, hy * 0.5 + sin(a) * hy * 0.5, lerpf(hz, -hz, v)))
+		for sz: float in [-1.0, 1.0]:      # the leaves sewn into the spine, seen from head and tail
+			for i in 6:
+				var a0 := lerpf(-PI / 2, PI / 2, i / 6.0)
+				var a1 := lerpf(-PI / 2, PI / 2, (i + 1) / 6.0)
+				var z := sz * (hz - 0.006)
+				t.tri(Vector3(-hx + 0.005, hy * 0.5, z), Vector3(-hx + 0.004 - cos(a0) * 0.012, hy * 0.5 + sin(a0) * hy * 0.5, z),
+					Vector3(-hx + 0.004 - cos(a1) * 0.012, hy * 0.5 + sin(a1) * hy * 0.5, z), "parchment", [Vector2(0.1, 0), Vector2(0, 0), Vector2(0, 0.02)],
+					[Vector3(0, 0, sz), Vector3(0, 0, sz), Vector3(0, 0, sz)])
 		for k in 4:      # raised bands
 			var z := lerpf(-0.08, 0.08, k / 3.0)
 			var line := []
@@ -1624,7 +1632,7 @@ static func bellows(tm: TownMesh, p: Vector3, yaw: float) -> void:
 		J.beam(t, Vector3(0, 0.03, -0.16), Vector3(0, 0.055, -0.42), 0.03, 0.026, "wood", 4)
 		t.pop()
 		J.beam(t, Vector3(0, 0.012, -0.2), Vector3(0, 0.012, -0.42), 0.034, 0.024, "wood", 5)
-		J.sheet(t, 34, 8, "leather", Vector3.LEFT, Vector2(1.0, 0.2), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 34, 8, "leather", Vector3.BACK, Vector2(1.0, 0.2), func(u: float, v: float) -> Vector3:
 			var i := u * 2.0
 			var z := lerpf(-0.24, 0.24, i) if i <= 1.0 else lerpf(0.24, -0.24, i - 1.0)
 			var sx := 1.0 if i <= 1.0 else -1.0

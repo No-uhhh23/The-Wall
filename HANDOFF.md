@@ -4311,7 +4311,7 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
   `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
 - `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
 - **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
-  round (`--scene=outpost|inside|items|beyond|castles`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
+  round (`--scene=outpost|inside|items|beyond|castles|climb`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
   narrows beyond; two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
   `python3 tools/holes_report.py <out> --sheet=<picture>` names the surface, how big the hole is and where. Close looks (`--at`) can cut
   through what stands before the camera: a flat pink area with a straight edge there is not a hole.

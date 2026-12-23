@@ -3,7 +3,7 @@ extends SceneTree
 ## bottom, a wall drawn from one side only. Every one-sided surface is drawn black from its front and in a colour of
 ## its own from its back, and pictures are taken of everything from all round. Any colour is a hole a player can look through.
 ##   LOAD_PACE=0 XDG_DATA_HOME=/tmp/save xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|castles|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
+##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|castles|climb|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
 ##   then: python3 tools/holes_report.py /tmp/holes      (what, where, how big; --sheet draws the worst)
 ## --part=k/n does every n-th view, so that several can run side by side.
 
@@ -200,6 +200,29 @@ func _scene_castles() -> void:
 				for y in [10, 40]:
 					await _all_round(Vector3(x, y, z), 40.0, [28.0, 62.0], 4)
 		node.free()
+
+
+## The climb of the first evening, from its own road: where the player walks and jumps, looking all round.
+func _scene_climb() -> void:
+	scene = Node3D.new()
+	root.add_child(scene)
+	current_scene = scene
+	_camera(scene)
+	var trail := ClimbTrail.new()
+	trail.arrival = Vector3(-70, 0, 38)
+	scene.add_child(trail)
+	while not trail.is_built:
+		await process_frame
+	_still(scene)
+	_dress(trail)
+	var last := Vector3.INF
+	for step: Dictionary in trail.course.route:
+		var eye: Vector3 = trail.to_global(step.p) + Vector3(0, 2.0, 0)
+		if eye.distance_to(last) < 2.5:
+			continue
+		last = eye
+		for k in 8:
+			await _look("climb", eye, eye + Vector3(sin(TAU * k / 8.0), [-0.5, 0.3][k % 2], cos(TAU * k / 8.0)), 80.0)
 
 
 ## Whatever a node and its children draw: the whole of it in tiles, scattered things one of each.

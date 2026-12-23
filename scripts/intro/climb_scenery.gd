@@ -257,11 +257,11 @@ func _cone(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, sides:
 		var d0 := u * cos(a0) + v * sin(a0)
 		var d1 := u * cos(a1) + v * sin(a1)
 		st.add_vertex(a + d0 * ra)
-		st.add_vertex(b + d1 * rb)
 		st.add_vertex(b + d0 * rb)
-		st.add_vertex(a + d0 * ra)
-		st.add_vertex(a + d1 * ra)
 		st.add_vertex(b + d1 * rb)
+		st.add_vertex(a + d0 * ra)
+		st.add_vertex(b + d1 * rb)
+		st.add_vertex(a + d1 * ra)
 
 
 func _cliff_plants() -> void:
@@ -515,7 +515,9 @@ func _warden() -> void:
 		var bst := SurfaceTool.new()
 		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_cone(bst, bp, bp + Vector3(0, 1.4, 0), 0.35, 0.25, 8)
+		_cone(bst, bp + Vector3(0, 1.36, 0), bp + Vector3(0, 1.4, 0), 0.2, 0.5, 10)
 		_cone(bst, bp + Vector3(0, 1.4, 0), bp + Vector3(0, 2.1, 0), 0.5, 1.0, 10)
+		_cone(bst, bp + Vector3(0, 2.1, 0), bp + Vector3(0, 2.0, 0), 1.0, 0.0, 10)
 		_commit(bst, ArtStyle.toon(Color(0.22, 0.2, 0.2), {"specular_strength": 0.5}), "Brazier").reparent(at, false)
 		var fire := SurfaceTool.new()
 		fire.begin(Mesh.PRIMITIVE_TRIANGLES)
