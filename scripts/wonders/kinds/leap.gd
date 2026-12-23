@@ -80,7 +80,7 @@ func build() -> void:
 		var out := i >= 6
 		var r := rng.randf_range(3.3, 4.9) if out else rng.randf_range(1.3, 2.5)
 		var mi := MeshInstance3D.new()
-		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], bits_mat)
+		mi.mesh = await cut_rock(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], bits_mat)
 		mi.scale = Vector3.ONE * (rng.randf_range(0.08, 0.34) if out else rng.randf_range(0.16, 0.42))
 		mi.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)
 		mi.position = Vector3(cos(a) * r, rng.randf_range(-1.8, 0.1) if out else float(top.call(cos(a) * r, sin(a) * r)) - 0.03, sin(a) * r)

@@ -393,7 +393,15 @@ def slag_golem(d):
     for y, R in ((-.35, .92), (-.05, 1.12), (.55, 1.30), (1.02, 1.38), (1.18, 1.46)): G.append([o + ax * (y - (.12 * max(np.sin(a), 0) ** 6 if y > 1 else 0)) * hr + (fx * np.cos(a) + fz * np.sin(a)) * R * hr * (1 + (.10 * max(np.sin(a), 0) ** 6 if y > 1 else 0)) for a in np.linspace(0, 6.2832, 23)])
     s.shell(G, "head", iron, METAL, edge=mix(rust, (.9, .4, .15), .35), thick=.045, C=np.clip(np.array([mix(iron, rust, .25 + .5 * r.random()) * r.uniform(.85, 1.15) for _ in range(5 * 23)]), 0, 1)); s.ball(o + ax * .92 * hr, (1.22 * hr, .06 * hr, 1.22 * hr), "head", (1, 1, 1), surf="glow", seg=18, rings=5)
     for y, R in ((.10, 1.18), (.80, 1.37)): s.tube([tuple(o + ax * y * hr + (fx * np.cos(a) + fz * np.sin(a)) * R * hr) + (.075 * hr,) for a in np.linspace(0, 6.2832, 19)], "head", rust, iron, METAL, sides=6, n=30)
-    for x, l in ((-.27, 1.6), (.24, .8), (.33, 2.0), (.05, .28)): q = o + ax * 1.05 * hr + fz * 1.58 * hr + V3(x, 0, 0); s.tube([tuple(q - fz * .2 * hr) + (.040,), tuple(q + V3(0, -.12 * l, .03)) + (.036,), tuple(q + V3(r.normal() * .02, -.25 * l, .02)) + (.030,), tuple(q + V3(r.normal() * .03, -.33 * l, .0)) + (.040,)], "head", (.62, .20, .06), iron, STONE, sides=7, n=12, crack=.8)          # slag that ran over the lip and set
+    T_ = lambda q: (q - o) @ ax / hr                                                                                                                 # slag that ran over the lip, clung and set
+    for a, l in ((.35, .62), (-.55, 1.25), (1.15, 1.45), (2.35, .8), (-1.7, 1.1)):
+        rows = []; dr = lambda a: fx * np.sin(a) + fz * np.cos(a)
+        for k_ in range(9): t = k_ / 8; y = 1.20 - l * t; R = np.interp(y, [-.35, -.05, .55, 1.02, 1.18], [.92, 1.12, 1.30, 1.38, 1.46]); rows.append(tuple(o + ax * y * hr + dr(a + .05 * np.sin(t * 7 + a)) * (R + .035) * hr) + ((.050 - .018 * t + .016 * (k_ == 8)),))
+        s.tube(rows, "head", (.85, .34, .07), dark(iron, .1), STONE, sides=7, n=18, crack=.85, flat=1.)
+    for x, l in ((-.62, .42), (-.30, .30), (.36, .50), (.72, .34), (.05, .22)):                                                                       # and what dripped off it, down shoulders and chest
+        on = np.where(s.isin("torso") & (N[:, 2] > .1))[0]; q = V3(x * tx * 1.25, s.tr(1.56)[1], tz * 1.1); rows = []
+        for k_ in range(9): t = k_ / 8; i_ = on[np.linalg.norm(P[on] - q - V3(0, -l * t, 0), axis=1).argmin()]; rows.append(tuple(P[i_] + N[i_] * .012) + (.052 - .020 * t + .018 * (k_ == 8),))
+        w_ = nd.gaussian_filter1d(A([r_[:3] for r_ in rows]), .8, axis=0, mode="nearest"); s.tube([tuple(v) + (r_[3],) for v, r_ in zip(w_, rows)], "torso", (.60, .20, .05), dark(iron, .1), STONE, sides=7, n=18, crack=.85)
     for sg in (-1, 1): s.tube([tuple(o + ax * .5 * hr + fx * sg * 1.28 * hr) + (.045,), tuple(o + ax * .55 * hr + fx * sg * 1.75 * hr) + (.045,), tuple(o + ax * .55 * hr + fx * sg * 1.95 * hr) + (.062,)], "head", iron, rust, METAL, sides=8, n=8)          # trunnions it once swung from
     for i in range(13):                                                       # reinforcing rods, bent where they tore loose
         j = s.spot(s.isin("torso", "arm", "elbow") * (back(N) + .15) * (P[:, 1] > .5)); q, n = P[j], unit(N[j] + V3(0, .5, 0)); l = r.uniform(.16, .42); u = unit(n + r.normal(size=3) * .5); s.tube([tuple(q - n * .05) + (.013,), tuple(q + n * l * .5) + (.013,), tuple(q + n * l * .5 + u * l * .5) + (.012,)], s.dom[j], rust, dark(rust, .3), METAL, sides=5, n=7, ridge=.12)
@@ -499,8 +507,11 @@ def sporecap(d):
 
 
 # ---------------------------------------------------------------- the armoured dead
+GLOVE = V3(.115, .082, .062)      # leather that has been wet and dry a hundred times
+
+
 def dead(name, d, cloak=None, helm="crest", chest="full", worn=(1, 1), limbs=True):
-    s = Man(name, d, surf=SKIN, claws=.5, fore=.62, out=.24, nod=-.06, flatpaint=True); c, k, m = s.c["skin"], s.c["detail"], s.c["metal"] * .70; r = s.rng; s.use(c); s.trunk(chest=.92, waist=.62, gaunt=True, neck=.55); s.arms(.66, low=BONE, forearm=.74); s.hands(4, claw=(.20, .18, .16), low=BONE, grip=True); s.shanks(.62, low=BONE, toes=4, claw=False, foot=.92); hr = s.hr
+    s = Man(name, d, surf=SKIN, claws=.5, fore=.62, out=.24, nod=-.06, flatpaint=True); c, k, m = s.c["skin"], s.c["detail"], s.c["metal"] * .70; r = s.rng; s.use(c); s.trunk(chest=.92, waist=.62, gaunt=True, neck=.55); s.arms(.66, low=BONE, forearm=.74); s.hands(4, claw=False, low=GLOVE, grip=True); s.use(c); s.shanks(.62, low=GLOVE, toes=0, claw=False, foot=1.0); hr = s.hr
     s.use(BONE, SKIN, 0, 0); s.add("head", L([s.R(-.70, .85, .62, .60), s.R(-.10, .95, .86, .80, .72), s.R(.52, .90, .70, .56, .50)]), .02); s.add("head", L([s.R(.30, .60, .34, .14, x=.42), s.R(.62, .60, .24, .14, x=.42), s.R(.80, .46, .20, .22, x=.14)]), .02); s.add("jaw", L([s.R(-.05, .22, .60, .13), s.R(.42, .02, .56, .12, .18), s.R(.70, .0, .38, .13, .22)]), .015)
     s.use((.04, .03, .03), SKIN); s.add("head", Ball(s.hd(.72, .86, .33), (.20 * hr, .18 * hr, .28 * hr)), .012, cut=True); s.add("head", L([s.R(.97, .64, .035, .05), s.R(.97, .53, .07, .04)]), .008, cut=True); s.eye(s.hd(.66, .86, .33), .10 * hr, s.fd, pupil=None); s.at_mouth = s.hd(.95, .2)
     for i in range(6): a = -1.1 + 2.2 * i / 5; s.spike(s.hd(.27 + .50 * np.cos(a), .32, .44 * np.sin(a)), -s.up, .055 * hr, .16 * hr, "head", BONE, light(BONE, .2)); s.spike(s.hd(.25 + .48 * np.cos(a), .10, .42 * np.sin(a)), s.up, .05 * hr, .13 * hr, "jaw", BONE, light(BONE, .2))
@@ -522,7 +533,10 @@ def dead(name, d, cloak=None, helm="crest", chest="full", worn=(1, 1), limbs=Tru
         for i, u in enumerate((0, 1, 2)):
             if worn[sg]: s.plate((s.S + V3(.02 + .012 * i, .030 - .042 * i, 0)) * (V3(1, 1, 1) if sg else MIR), (ar * (1.95 - .10 * i), ar * 1.55, ar * (1.95 - .1 * i)), "arm_" + sd, mm(.7), turn(roll=(-.55 - .16 * i) * (1 if sg else -1)), cut=.54, mirror=False, rivets=8 if i == 0 else 0)
     S, E, W, T_, K, A_ = s.S, s.E, s.W_, s.T, s.K, s.A; (s.cuff(lerp(E, W, .22), lerp(E, W, .94), ar * 1.35, ar * .98, "elbow_*", mm(.5)) if limbs else s.wrap(lerp(E, W, .1), lerp(E, W, 1.), ar * 1.15, ar * .95, "elbow_*", (.36, .31, .23), 7, mirror=True, loose=.004)); s.plate(E + V3(.0, 0, -.02), (ar * 1.25, ar * 1.2, ar * 1.3), "elbow_*", mm(.5), turn(pitch=1.9), cut=.5); (s.cuff(lerp(K, A_, .10), lerp(K, A_, .92), s.lr * 1.10, s.lr * .88, "knee_*", mm(.5)) if limbs else s.wrap(lerp(K, A_, .1), lerp(K, A_, 1.), s.lr * .95, s.lr * .80, "knee_*", (.33, .28, .21), 8, mirror=True, loose=.004)); s.plate(K + V3(0, .01, .03), (s.lr * 1.15, s.lr * 1.15, s.lr * 1.2), "knee_*", mm(.4), turn(pitch=-1.35), cut=.5); s.cuff(lerp(T_, K, .30), lerp(T_, K, .85), s.lr * 1.22, s.lr * 1.05, "thigh_*", mm(.8))
-    g = V3(A_[0], 0, A_[2]); [s.plate(g + V3(.005, .0, .155 - .06 * i), (s.lr * (1.02 + .05 * i), s.lr * (.72 + .22 * i), s.lr * 1.25), "foot_*", mm(.7), cut=.50) for i in range(4)]
+    g = V3(A_[0], 0, A_[2]); [s.plate(g + V3(.005, .0, .155 - .06 * i), (s.lr * (1.24 + .05 * i), s.lr * (.86 + .22 * i), s.lr * 1.45), "foot_*", mm(.7), cut=.50) for i in range(4)]
+    # gauntlets: a flared cuff, a back plate, a scale on every knuckle, one of them lost
+    q_, d_ = s.fi, s.dw; xh = getattr(s, "xh", V3(1, 0, 0)); bk = unit(np.cross(d_, xh)); bk = bk if bk[2] > 0 else -bk; M_ = A([xh, bk, unit(np.cross(xh, bk))]); s.cuff(W - d_ * .75 * q_, W + d_ * .12 * q_, ar * 1.45, ar * 1.02, "elbow_*", mm(.8)); s.plate(W + d_ * .52 * q_ + bk * .10 * q_, (.86 * q_, .46 * q_, .62 * q_), "hand_*", mm(.7), M_, cut=.5)
+    for k_ in range(4): s.plate(W + d_ * (1.10 + .02 * (k_ % 2)) * q_ + xh * (k_ - 1.5) * .40 * q_ + bk * .16 * q_, (.21 * q_, .22 * q_, .26 * q_), "hand_*", mm(.8), M_, cut=.5, seg=8, rings=4)
     # helm: open face, nose guard, cheek plates
     if helm == "none": s.belt((.17, .12, .08), .022); return s, mm
     H_ = s.hd; s.plate(H_(-.10, .92), (hr * 1.10, hr * 1.10, hr * 1.16), "head", mm(.2), A([V3(1, 0, 0), s.up, s.fd]), cut=.50, mirror=False, seg=20, rings=9, rivets=14); s.tube([tuple(H_(1.04, 1.02)) + (.05 * hr * 2,), tuple(H_(1.06, .72)) + (.055 * hr * 2,), tuple(H_(1.02, .46)) + (.03 * hr * 2,)], "head", light(m, .1), None, METAL, sides=6, n=6, flat=.5, up=tuple(s.fd))

@@ -298,7 +298,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
   Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
   moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
-  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`, `--castles`, `--towns`).
+  Inside castles and the three towns beyond they follow a baked map of every floor, door and stair (`scripts/world/castle_ways.res`,
+  about 8-12,000 spots each, unpacked on a worker when first needed). AFTER CHANGING A CASTLE OR SUCH A TOWN run `tests/bake_castle_ways.gd -- --no-mobs` (headless, 1-2 min) or they walk by the old
+  one. A companion drops a foe there is no way to (behind a wall) for 20 s and comes back.
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -404,6 +407,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
+
+## Made ahead, not on the spot (Dec 23)
+- Attack markers (`mob_telegraphs.gd`): all shapes and colours are painted on a worker when the player arrives. Never call
+  `get_image()` on a texture in play, it waits for the graphics card; the picture is in the texture's "img" meta.
+- Trees and low plants near you (`plant_mesh.gd` `prepare`): modelled one after the other on a worker once a field stands.
+- Wonders: use `await cut_rock(...)`, `await shell_of(mesh)` and `solid(...)`; collision goes in parts of 3,000 triangles.
+- `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
+  card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
@@ -3339,8 +3350,7 @@ its chest half in the air, and volcanoes that were invisible from below.
 
 This replaces the MobRig bodies described in the Mounts section above.
 - `mount_mesh.gd` (`MountMesh`): swept tubes for the tack and wing bones, feathers, wing membranes, curved horns.
-- Bodies (redone Dec 21, Noah: the mounts "look eggbound"): every mount is now ONE sculpted, skinned mesh in `models/mounts/*.res`. No more capsule trunk with legs stuck on. `tools/sculpt/kirin.py` makes the kirins; `tools/sculpt/beasts.py <wolf|ram|griffin|drake|lizard>` makes the rest from shared limb muscles (`fore`, `hind`, `foot`) on each animal's own joints and trunk rows. Change a shape there, then `bash tools/sculpt/bake.sh wolf 16000` (python with numpy + scipy). Never edit the .res by hand.
-- `mount_rig.gd` (`MountRig`): puts the mesh on a skeleton that follows pivots, adds eyes, halter, saddle, girth, stirrups and wings, and animates. Height, width and saddle fit come from the mesh's `shape.plan` meta. `mount_gait.gd` plants the feet of all upright animals; the lizard walks with `_sprawl()`. Coats: `hide.gdshader` (`marking` = dark back, `striped` = bands, `scaled` = scales); the toon light brightens colours a lot, so pick them dark.
+- Bodies: see "Mounts, third pass" below (Dec 23). The older tube, hide and wing code is gone.
 - Pictures: `tests/mount_shots.gd -- --out=DIR --id=swiftfang,ram --views=side,back,three,front --speeds=0,16 [--rider=1] [--fly=1] [--far=1.4]` (~15 s in the cloud with opengl3).
 - `mount_catalog.gd`: 9 mounts. Hill Pony 120, Wallrunner Courser 380, Stonehorn Ram 900 (surefoot), Ironhoof Destrier 1200 (armoured), Swiftfang wolf 1600 (gallop 25), Cragback Climber 2200 (climb), Starfire Courser 3800 (gallop 30, glowing), Skyreaver Griffin 6000 (fly), Emberwing Drake 9500 (fly, 42 m/s). The old ids pony / courser / ram are kept, so existing saves still work.
 - `mount.gd` abilities, run in `_physics_process` at priority -5 (after PlayerController -10, before the body 0):
@@ -3354,8 +3364,6 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
 - Speeds while riding belong to the mount. Anything that changes the player's own speeds goes through `Adventurer.set_foot_speeds()`, never `walk_speed` / `sprint_speed` directly: in the saddle it waits until they get down. (`SkillRuntime.apply_stats` used to overwrite the gallop on every XP gain, so mounts could not sprint until you remounted.) Test: `tests/mount_sprint_test.gd`, every mount.
-- Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
-- Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
@@ -3745,13 +3753,16 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Night**: merchants close 22:00 to 6:00 (bell on the counter), a watchman walks (`scripts/polish/night_watch.gd`).
 - **Publishing**: `bash tools/publish.sh "what changed"` after a commit.
 
-## Sculpted mounts (Dec 18)
+## Mounts, third pass (Dec 23, the 150)
 
-- The four horses are kirin now (same ids and prices). `tools/sculpt/kirin.py` describes bones, muscles and tendons as soft volumes; `bash tools/sculpt/bake.sh kirin` melts them into one skin with bone weights and LODs (`models/mounts/kirin.res`). Change the animal there, never in the .res. Needs python with numpy and scipy.
-- `MountRig._build_sculpted()` hangs it on a skeleton whose bones follow the same named pivots as the other mounts. `mount_gait.gd` plants each foot and bends the leg to reach it.
-- Coats are colours on masks: `hide.gdshader` (scales, belly, legs, hooves), `mane.gdshader` (hair, antlers).
-- Look at one: `tests/mount_shots.gd -- --out=<dir> --id=courser --views=side,three --speeds=0,5,16`.
-- Ram, wolf, lizard, griffin and drake still use the older tube bodies; they can move to the sculptor one by one.
+- **Steeds** (pony, courser, destrier, starfire, ram, swiftfang, cragback): `tools/sculpt/steeds.py` (class `Steed`; `beasts.py build()` gives the bodies of ram, wolf and lizard). Coat, eyes, hair, saddle, bridle and packs are all in the mesh. `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` -> `models/mounts/<id>.res`. Never change a .res.
+- **Griffin, drake and the four hidden mounts** are monsters' bodies: `tools/sculpt/beasts_mount.py` -> `models/mobs/<id>.res` (as `bake_mobs.sh`), then their saddle and neck rope: `godot --headless --path . --script res://tools/bake_tack.gd -- <ids>` (FIT table: `lift`, `long`, `rope`). Re-bake the saddle after every change to the body.
+- **Reins** (`mount_reins.gd`, `rein.gdshader`): both in one draw, from the bit along the neck's own pivots to the rider's closed fists (`CharacterLook.holds_reins`, `fist(side)`). Where they run is mesh meta `reins`.
+- `mount_gait.gd` walks upright animals, `mount_sprawl.gd` the cragback (a waddle, then a crocodile's bound); the rider goes with its back (`MountRig.carries`, `seat_now`).
+- **Hair** that lies on the body needs a constant `along` (UV2.y) or the wind carries long braids away from the neck: `plait(..., lies=)`.
+- **Paint**: coats darker than about sRGB .05 fall under `mob_hide.gdshader`'s threshold for pupils and mouths and turn pure black in blotches. For a black animal use the catalog colour `sheen` instead (rim colour, alpha = how deep the black).
+- **Cost**: `MountRig._lighten()` sets `lod_bias` 0.5. One mount draws 75,000-165,000 triangles at 5 m and 8,000-70,000 at 40 m, in 3-15 draws. The Hoarking and Aldervane keep their full weight until about 20 m: there is only ever one of each.
+- Look at one: `tests/mount_shots.gd -- --out=<dir> --id=courser --views=side,three --speeds=0,5,16 --rider=1`.
 - Riding: E takes a pack beside you (`Mount._look_for_loot`), and only gets you down when there is nothing to take.
 - Arch courts and tunnels have solid floors (`ShaftGate._mound`, `_tunnel`); `tests/arch_floor_test.gd` drops the player at all 16.
 - The camera rides 0.62 m right of the back (`PlayerController.SIDE`), less beside a wall.
