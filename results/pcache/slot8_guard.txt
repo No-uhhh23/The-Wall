@@ -1,0 +1,1 @@
+slot8 exit 0 stopped=0 09:24:29
