@@ -56,7 +56,7 @@ func build() -> void:
 	disc.material_override = _well
 	disc.visibility_range_end = 220.0
 	add_child(disc)
-	_teeth()
+	await _teeth()
 	put("Teeth", 400.0)
 	await breathe()
 	_posts()
@@ -108,6 +108,7 @@ func _finer(rows: Array) -> Array:
 func _teeth() -> void:
 	for row: Array in [[7, 23, 2.5, 0.40], [9, 29, 1.7, 0.29], [12, 25, 1.05, 0.21]]:
 		for i in int(row[1]):
+			await breathe()
 			var a := TAU * (i + rng.randf_range(-0.26, 0.26)) / int(row[1])
 			if rng.randf() < 0.13 or absf(wrapf(a, -PI, PI)) < 0.30:
 				continue

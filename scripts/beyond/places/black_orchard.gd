@@ -24,7 +24,8 @@ func build() -> void:
 	var tips: Array = []
 	for k in 4:
 		var tree := TownMesh.new()
-		tips.append(_grow(tree))
+		tips.append(await _grow(tree))
+		await breathe()
 		var am := ArrayMesh.new()
 		BeyondMats._fill(tree, am, {})
 		bough.append(am)
@@ -114,6 +115,7 @@ func _grow(tree: TownMesh) -> Array:
 	for k in 4:
 		var a := TAU * k / 4.0 + rng.randf_range(-0.4, 0.4)
 		limb.call(top, Vector3(cos(a), 0.55, sin(a)).normalized(), rng.randf_range(2.6, 3.5), 0.21, 0, limb)
+		await breathe()
 	return ends
 
 

@@ -143,7 +143,9 @@ func skin(rows: Array, mat: Material, node_name: String, shade: Callable, wrap :
 				st.add_index(q)
 		if r % 8 == 7:
 			await breathe()
+	await breathe()
 	st.generate_normals()
+	await breathe()
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
 	mi.mesh = st.commit()
@@ -151,7 +153,7 @@ func skin(rows: Array, mat: Material, node_name: String, shade: Callable, wrap :
 	mi.visibility_range_end = 700.0
 	add_child(mi)
 	if solid_too:
-		var shape := mi.mesh.create_trimesh_shape()
+		var shape: ConcavePolygonShape3D = await shell_of(mi.mesh)
 		shape.backface_collision = true
 		body_of(shape, Transform3D())
 	return mi

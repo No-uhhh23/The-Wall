@@ -291,6 +291,8 @@ static func ground(near: Node3D, center: Vector3, radius: float, col: Color, sec
 static func warm(near: Node3D) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
+	for c: Color in preload("res://scripts/combat/impact.gd").COLORS.values():      # what flies off stone, wood and bone
+		jobs.append(MobFx.splinter_mat.bind(c))
 	for i in 3:
 		jobs.append_array([thorn.bind(i), splinter.bind(i), rock_fang.bind(i)])
 	if SkillRuntime.has(&"life_worldbloom"):

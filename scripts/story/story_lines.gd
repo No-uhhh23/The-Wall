@@ -7,7 +7,7 @@ extends RefCounted
 ## Names that are not decided yet are tokens, filled in by StoryNames.fmt():
 ##   {wall} {outpost} {beyond} {realm} {titan}   (see story_names.gd)
 ## and per-player tokens the story fills in itself:
-##   {crown} {castle} {sigil} {look} {shaft}
+##   {crown} {castle} {sigil} {shaft}
 ## A token with a capital first letter ({Wall}) starts a sentence.
 ##
 ## The full story (lore, cast, all three acts) is in the design doc linked
@@ -28,19 +28,14 @@ const JOURNAL := "Wick's journal"
 ## castle = a BeyondLandmarks.SITES name.
 const CROWNS := {
 	"shadow": {"crown": "Crown of Dusk", "castle": "Duskhold", "sigil": "Sigil of Dusk",
-		"look": "a sliver of night sky",
 		"line": "Dusk. The Voidborn. Duskhold kept the dark between the stars, and the oaths nobody else would keep. They were the last crown to sign the binding, and the first to regret it."},
 	"life": {"crown": "Crown of Thorn", "castle": "Thornwatch", "sigil": "Sigil of Thorn",
-		"look": "a walking orchard",
 		"line": "Thorn. The Verdant. Thornwatch grew the orchards that fed all five crowns. Its Lord-Gardener never forgave us for the binding. He's still out there, in a manner of speaking."},
 	"metal": {"crown": "Crown of Frost", "castle": "Frostfang Citadel", "sigil": "Sigil of Frost",
-		"look": "a polished oath",
 		"line": "Frost. The Argent. Frostfang Citadel forged every Warden's blade. 'Silver keeps an oath better than flesh,' they used to say. They were right, and it cost them."},
 	"water": {"crown": "Crown of the Mere", "castle": "Hollowmere Keep", "sigil": "Sigil of the Mere",
-		"look": "a river that decided to stand up",
 		"line": "The Mere. The Tidebound. Hollowmere Keep kept the realm's memory in still water. If anything still remembers what we did up here, it's them."},
 	"dragon": {"crown": "Crown of the Wyrm", "castle": "Ruins of Caer Vel", "sigil": "Sigil of the Wyrm",
-		"look": "a drake that forgot its wings",
 		"line": "The Wyrm. The Wyrmkin. Caer Vel rode the drakes. Their queen's own drake still circles the Ashen Reach, mad with grief. Don't go looking for it. Not yet."},
 }
 
@@ -59,8 +54,8 @@ const MAREN_MEET := [
 	[MAREN, "Look at the crystal. Really look. See how the light sits low in it, like a candle in a draught?"],
 	["", "The crystal turns slowly in its rings of runes. The light inside it does look thin."],
 	[MAREN, "It's dimming. It has been for weeks."],
-	[MAREN, "Everyone who sleeps a night in {outpost} is known to the shard. Die over there and it calls you home. You wake by this fountain, cold and poor, but alive."],
-	[MAREN, "Last week three crossers died beyond {wall}. Tamsa, Jory, and a boy called Wick. None of them woke up here."],
+	[MAREN, "Everyone who sleeps a night in {outpost} is known to the shard. Die over there and it calls you home. You wake in the Moonwell, cold and poor, but alive."],
+	[MAREN, "Last week three crossers died beyond {wall}. Tamsa, Callum, and a boy called Wick. None of them woke up here."],
 	[MAREN, "That hasn't happened in a hundred years. Not once."],
 ]
 const MAREN_ASK := "Will you find out what happened to them?"
@@ -78,25 +73,25 @@ const HASK_MEET := [
 	[HASK, "Ledger's not for browsing. Shaft Wardens' business."],
 	["", "You mention Maren."],
 	[HASK, "...Of course she sent you. Fine. Fine."],
-	[HASK, "Tamsa, Jory, Wick. All three went through {shaft} on the same morning. Comes out on the Glasswind Steppe."],
-	[HASK, "They were following someone. Jory asked me if I'd seen 'the lamp lady'. I hadn't. I don't see much, these days, past the bottom of a cup."],
+	[HASK, "Tamsa, Callum, Wick. All three went through {shaft} on the same morning. Comes out on the Glasswind Steppe."],
+	[HASK, "They were following someone. Callum asked me if I'd seen 'the lamp lady'. I hadn't. I don't see much, these days, past the bottom of a cup."],
 	[HASK, "We used to guard these shafts, you know. Real Wardens, with oaths. Now I sell directions and mop up after people."],
-	[HASK, "{Shaft}. North past the ring road, through the wood to the Wall. Their camp can't be far from the shaft mouth."],
+	[HASK, "{Shaft}. North past the ring road, through the wood, to the great crack in the Wall. It's the first door inside. Their camp can't be far from where you come out."],
 ]
-const HASK_WAITING := [[HASK, "{Shaft}. Through the wood, to the Wall. Go on."]]
+const HASK_WAITING := [[HASK, "{Shaft}. Through the wood, into the crack in the Wall, first door. Go on."]]
 
 const STEPPE_ARRIVE := [["", "Glass grass chimes in the wind. Somewhere out here, three people made camp and never came home."]]
 const CAMP_SPOTTED := [["", "A camp. Bedrolls, a cold fire. Something is picking through it."]]
 const CAMP_CLEARED := [["", "Whatever was nosing around is gone. Now. What were they carrying?"]]
 const CAMP_JOURNAL := [
-	[JOURNAL, "Day one. Jory says the lady with the lamp knows where relics grow like mushrooms. Tamsa says that's what lamp ladies always say."],
+	[JOURNAL, "Day one. Callum says the lady with the lamp knows where relics grow like mushrooms. Tamsa says that's what lamp ladies always say."],
 	[JOURNAL, "Day three. Saw her again at dusk, up on the ridge. Her lamp doesn't flicker in the wind. Lamps should flicker."],
 	[JOURNAL, "Day four. She spoke to us. She knew our names. She says the land remembers what it used to be."],
-	[JOURNAL, "Day five. Tamsa's gone. Her bedroll is still warm. Jory went after the light."],
+	[JOURNAL, "Day five. Tamsa's gone. Her bedroll is still warm. Callum went after the light."],
 	[JOURNAL, "She said the light would make us whole. I think I'll go and see."],
 	["", "An iron lantern lies under the journal. Unlit, and cold as snow, though the sun is full on it."],
 ]
-const CAMP_DONE := [["", "Maren needs to see this. Back through a way back shaft, then the Shrine."]]
+const CAMP_DONE := [["", "Maren needs to see this. Back through the arch I came in by, then the Shrine."]]
 
 const MAREN_RETURN := [
 	[MAREN, "That's Wick's hand. He wrote me a poem once. It was terrible."],
@@ -113,7 +108,7 @@ const ILSE_READS := [
 	[ILSE, "Map data? Bought and sold, mostly sold. Oh. Where did you get that?"],
 	[ILSE, "These aren't scratches. They're Warden route marks. Nobody has cut these in three hundred years."],
 	[ILSE, "Three lines under a circle: 'to the light'. And this hook: 'the long way'. Together they point to the Beacon."],
-	[ILSE, "The great crystal in the middle of {beyond}. You can see it from every shaft mouth. Nobody goes close. Things gather there."],
+	[ILSE, "The great crystal, out on the plains this side of the mountains. On a clear night you can see it from any arch over there. Nobody goes close. Things gather there."],
 	[ILSE, "If someone made this lantern, they made it at the Beacon. Go and look. And if you see anything that isn't on my maps, I want to hear about it."],
 ]
 const ILSE_WAITING := [[ILSE, "The Beacon. Follow the light, you can't miss it. Everyone tries to."]]
@@ -149,7 +144,7 @@ const ODRIC_CONFESSION := [
 ]
 const ODRIC_ASK := "And me? What did the Beacon see in me?"
 const ODRIC_KINDLED := [
-	[ODRIC, "Your people came from up here, before {wall}. You carry a crown's light, asleep. Up here it wakes. That's why you look like {look}. That's why you climbed."],
+	[ODRIC, "Your people came from up here, before {wall}. You carry a crown's light, asleep. Up here it wakes. That's why the shard leaned when you walked by. That's why the Beacon knew you."],
 	[ODRIC, "{crown_line}"],
 	[ODRIC, "Someone catching sparks with a lantern wants the one thing the Kindled carry. There's only one reason to need a spark from every crown."],
 	[ODRIC, "They want to light the Beacon again."],
@@ -422,7 +417,7 @@ const VISION_SLEEPERS := {
 
 const ODRIC_FEEDING := [
 	[ODRIC, "You. All of you."],
-	[ODRIC, "When you die out there and wake up at the Shrine, where do you think that comes from? The shard is a splinter. It hasn't the strength to drag a soul across a mountain."],
+	[ODRIC, "When you die out there and wake up in the Moonwell, where do you think that comes from? The shard is a splinter. It hasn't the strength to drag a soul across a mountain."],
 	[ODRIC, "The Sleeper does it. Every crosser who ever woke under the Accord was carried home by the thing in {wall}. Every time, it costs it a little of whatever it has left."],
 	[ODRIC, "That's why it's waking. Not the relics. Not Vesper. It's tired of carrying us, and nobody ever said thank you."],
 ]
@@ -482,7 +477,7 @@ const HASK_CLAIM := [
 	[HASK, "Whoever yields gives up the thing that was claimed. No knife in the back after. No grudge. It's settled."],
 	[HASK, "Take this. It's a Warden's token. Show it to her, so she knows you're asking properly."],
 ]
-const HASK_WAITING_CLAIM := [[HASK, "Highcrag Pass, far north. Show her the token. And don't yield first."]]
+const HASK_WAITING_CLAIM := [[HASK, "Highcrag Pass, under the northern mountains. Show her the token. And don't yield first."]]
 const PASS_ARRIVE := [["", "Highcrag Pass. The air is thin and very bright. The Beacon is so close it throws my shadow behind me."]]
 const VESPER_PASS := [
 	[VESPER, "You came. And with a Warden's token, no less. Hask always did love the old forms."],

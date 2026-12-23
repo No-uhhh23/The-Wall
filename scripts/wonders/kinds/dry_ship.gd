@@ -58,7 +58,7 @@ func build() -> void:
 	_light.distance_fade_begin = 260.0
 	await breathe()
 	chest(Vector3(0.35, g(0.35, 8.2) + 0.02, 8.2), 3, PI)          # aft, in the dark under the deck
-	boulders([[6.6, -5.0, 0.8], [7.4, -4.1, 0.4], [-6.0, 9.6, 1.0], [5.2, 10.8, 0.55]])
+	await boulders([[6.6, -5.0, 0.8], [7.4, -4.1, 0.4], [-6.0, 9.6, 1.0], [5.2, 10.8, 0.55]])
 
 
 ## What is left of the sail, thrown over the yard and half buried.

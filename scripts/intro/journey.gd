@@ -214,6 +214,10 @@ func sellable() -> Array:
 	# What the weapons in your hands need for their next level stays with you
 	# (sell it by hand at a shop if you want to).
 	var keep: Dictionary = preload("res://scripts/items/weapon_upgrade.gd").reserved() if SaveGame.intro_done else {}
+	if SaveGame.intro_done:
+		var sewing: Dictionary = PlayerData.Outfitting.reserved()      # and what your next harness or pack is made of
+		for id in sewing:
+			keep[id] = int(keep.get(id, 0)) + int(sewing[id])
 	for e in PlayerData.bag:
 		var it := PlayerData.item(e.id)
 		if SaveGame.intro_done and TreasureMaps.is_map(StringName(str(e.id))):
@@ -260,7 +264,7 @@ const QUEST_DEFS := {
 		"summary": "Your free night is spent. A bed at the Last Hearth costs %d gold a night, and gold comes from the other side of the Wall. Cross, bring back something worth selling, and pay your way.\n\nThe outpost is safe. The other side is not.",
 		"steps": [
 			["rest", "Rest your first night at the Last Hearth"],
-			["cross", "Cross the Wall through any shaft in the Wallwood"],
+			["cross", "Cross the Wall by the open door in the cave past the Wallwood"],
 			["loot", "Find something worth selling"],
 			["return", "Make it back to the outpost alive"],
 			["sell", "Sell your loot at the Loot Exchange"],

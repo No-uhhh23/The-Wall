@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ## --mode=grips    close-ups of the hands on each weapon (--items=a,b, --poses=guard,rest,block,<any pose>; default: one of each kind)
 ## --mode=moves    every blow of a weapon as a strip, whole body (--items=, --moves=light|heavy, --step=3, --view=side|front|game)
-## --mode=film     a scripted fight as numbered JPEGs, for ffmpeg (--items=yours+foes, --every=2)
+## --mode=film     a real fight as numbered JPEGs and a list of its sounds (see _film)
 ## --sex=female, --class=metal, --out=<name>
 ## Saves in user://shots/.
 
@@ -189,5 +189,77 @@ func _moves(items: Array) -> void:
 		await frames(3)
 
 
-func _film(_items: Array) -> void:
-	pass
+## A real fight, both sides thinking for themselves: --items=<one side>:<the other>, the other
+## may be a monster. --secs=8 --every=2 (frames) --env=... --cam=side|game --seed=1
+## Frames go to user://shots/film_<out>/, the sounds that played to heard.txt beside them
+## (seconds, file, decibels, pitch) for tools/sfx/film_sound.py. A sheet shows every 6th frame.
+func _film(items: Array) -> void:
+	seed(int(opt.get("seed", "1")))
+	var sides: PackedStringArray = str(items[0]).split(":")
+	var a := person(sides[0], Vector3(0, 0, 1.8), cls, sex)
+	var b: Node3D
+	if MobCatalog.has(StringName(sides[1])):
+		var m := Mob.create(StringName(sides[1]), 1)
+		m.position = Vector3(0, 0.2, -2.4)
+		m.home = m.position
+		world.add_child(m)
+		b = m
+	else:
+		b = person(sides[1], Vector3(0, 0, -1.8), str(opt.get("class2", "shadow")), str(opt.get("sex2", "female")))
+		b.rotation.y = PI
+	var foes := {a: b, b: a}
+	for who: Node3D in foes:
+		var brain := who.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
+		if brain:
+			brain.style = "duelist" if who == a else "brawler"
+			brain.courage = 1.0
+			var h := Combat.health_of(who)      # long enough to see something
+			h.max_health *= float(opt.get("lives", "2.5"))
+			h.health = h.max_health
+			brain.set_physics_process(true)
+			brain.set_process(true)
+			Combat.combatant_of(who).lock_target = foes[who]
+	await frames(20)
+	for who: Node3D in foes:
+		var brain := who.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
+		if brain:
+			brain._fight(foes[who])
+	var name := out_name if out_name != "" else "fight"
+	var dir := "user://shots/film_%s" % name
+	DirAccess.make_dir_recursive_absolute(dir)
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + f)
+	var heard := FileAccess.open(dir + "/heard.txt", FileAccess.WRITE)
+	var last := {}
+	var every := int(opt.get("every", "2"))
+	var cells := []
+	var mid := Vector3(0, 1, 0)
+	var way := Vector3(1, 0, 0)
+	for i in int(float(opt.get("secs", "8")) * 60.0):
+		await frames(1)
+		for p: Node in CombatSounds._pool3d + CombatSounds._pool2d:
+			var t: int = p.get_meta(&"t", 0)
+			if t != int(last.get(p, 0)) and p.stream:
+				last[p] = t
+				heard.store_line("%.3f %s %.1f %.3f" % [i / 60.0, p.stream.resource_path, p.volume_db, p.pitch_scale])
+		if i % every != 0:
+			continue
+		var pa := a.global_position
+		var pb := b.global_position
+		mid = mid.lerp((pa + pb) * 0.5 + Vector3(0, 1.0, 0), 0.12)
+		var along := pb - pa
+		along.y = 0.0
+		var side := along.normalized().cross(Vector3.UP) if along.length() > 0.3 else way
+		if side.dot(way) < 0.0:
+			side = -side
+		way = way.slerp(side, 0.05).normalized()
+		var from := mid + way * (3.6 + along.length() * 0.45) + Vector3(0, 0.45, 0)
+		if opt.get("cam", "side") == "game":
+			from = pa - along.normalized() * 3.4 + Vector3(0, 2.0, 0) + along.normalized().cross(Vector3.UP) * 0.7
+		var im := snap(from, mid, 44.0)
+		im.save_jpg("%s/%04d.jpg" % [dir, i / every], 0.92)
+		if (i / every) % 6 == 0:
+			cells.append(im)
+	heard.close()
+	var w := root.size.x * 300 / root.size.y
+	sheet(cells, name, 6, Vector2i(w, 300))

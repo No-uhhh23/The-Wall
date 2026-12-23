@@ -104,6 +104,8 @@ var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
 ## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
 var fight: Node
+## Hidden mounts only: how it lies, wakes and flies (MobPoses).
+var poses: MobPoses
 
 const MAX_ENGAGED := 2
 const ENRAGE_AT := 0.4
@@ -191,6 +193,12 @@ func _ready() -> void:
 	_build_nameplate(cs)
 	_set_state(State.IDLE)
 	_state_t = _rng.randf_range(0.5, 3.0)
+	poses = rig.motion.poses if rig.motion else null
+	if poses:
+		stay_put = true
+		poses.lie = 1.0
+		poses.lie_goal = 1.0
+		poses.asleep = true
 	_last_yaw = rotation.y
 
 
@@ -239,7 +247,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
-		rig.shove(global_position - (source as Node3D).global_position, hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
+		rig.shove(info.get("push", global_position - (source as Node3D).global_position), hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
 	damaged.emit(amount, source)
 	_show_plate()
 	if health <= 0.0:
@@ -288,6 +296,10 @@ func stagger(seconds: float) -> void:
 func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> void:
 	_set_state(State.DEAD)
 	_state_t = 0.0
+	if poses:
+		_give_in()
+		died.emit(self)
+		return
 	var side := 0.0
 	var from_front := true
 	var heavy: bool = info.get("crit", false) or info.get("heavy", false) or info.get("stagger", false) \
@@ -322,6 +334,40 @@ func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> vo
 	if _ward_mesh:
 		_ward_mesh.visible = false
 	died.emit(self)
+
+
+## The hidden mounts don't die: beaten, they lie down before you and wait
+## (HiddenMounts puts the rest of that moment on `died`).
+func _give_in() -> void:
+	velocity = Vector3.ZERO
+	remove_from_group("damageable")
+	rig.stop_action()
+	poses.asleep = false
+	poses.lie_speed = 0.55
+	poses.lie_goal = 1.0
+	rig._eye_energy = 1.4
+	if _plate:
+		_plate.visible = false
+	if is_instance_valid(_aura):
+		_aura.emitting = false
+
+
+## Already beaten the last time you were here: down from the start.
+func lie_beaten() -> void:
+	_set_state(State.DEAD)
+	set_meta("loot_dropped", true)
+	_give_in()
+	poses.lie = 1.0
+
+
+## A hidden mount sleeps until somebody comes too near.
+func _rest_or_wake() -> void:
+	var calm := state == State.IDLE
+	if calm and poses.lie_goal == 0.0 and _state_t > 0.0 and _hurt_t < 90.0:
+		return                       # home again: it stands a moment first
+	poses.lie_goal = 1.0 if calm else 0.0
+	poses.asleep = calm
+	poses.lie_speed = 0.35 if calm else 1.1
 
 
 func _on_death_beat(kind: StringName, strength: float) -> void:
@@ -450,6 +496,8 @@ func _physics_step(delta: float) -> void:
 	if state == State.DEAD:
 		_physics_dead(delta)
 		return
+	if poses:
+		_rest_or_wake()
 
 	_think_t -= delta
 	if _think_t <= 0.0 and ai_enabled:
@@ -590,7 +638,11 @@ func _think() -> void:
 			target = best
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
-			rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
+				_state_t = 2.9
+				rig.play(&"alert", 1.25, 0.08, 1.0, 0.4)
+			else:
+				rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
 
 
 func _hostiles() -> Array:
@@ -1475,6 +1527,9 @@ func _face(point: Vector3, delta: float, rate: float) -> void:
 
 
 func _physics_dead(delta: float) -> void:
+	if poses:
+		_move(Vector3.ZERO, null, delta)
+		return
 	velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 	# Everything falls: it may have been flying, or skid off over a drop.

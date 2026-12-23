@@ -71,7 +71,7 @@ func _run() -> void:
 					_t += STEP
 				beats[pace[0]] = (ms.beats - before) / 4.0
 				var own := _said.filter(func(e: Array) -> bool: return String(e[1]).contains("/hooves/"))
-				var foot := "hoof" if rig.kind in MountRig.HOOVED else "paw"
+				var foot := "hoof" if rig.hooved else "paw"
 				var right := own.all(func(e: Array) -> bool: return String(e[1]).contains("/" + foot) or String(e[1]).contains("/claw"))
 				if on == "water":
 					right = _said.is_empty()
