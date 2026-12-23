@@ -371,6 +371,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_progress = 0.95
 	Pace.mark("curtain: whole")
 	_phase("built")
+	await Pace.shaders_compiled()   # the first 3D frame would wait for them, frozen
 	tree.root.disable_3d = false
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
