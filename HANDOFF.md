@@ -4081,6 +4081,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
 - Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
 
+## Weapons do nothing in the outpost (Dec 23)
+
+Noah could still fire an unseen crossbow in town: the model was sheathed, the attack was not. `Combat.arms_away(who)` (safe ground, no duel, Accord standing)
+is now the one answer both for what is in the hand (Equipment) and what it may do (Combatant). While it is true: no blow, shot, spell, guard, aim zoom,
+crosshair or reloading; what was under way is dropped (`_keep_peace`); rolling, lock-on and switching weapons still work. New ways to attack must go
+through the Combatant's intents or ask `arms_away` themselves. Class abilities (keys 1-4) still go off in town and hurt nobody. On the night the Accord
+fails weapons are now drawn (they stayed on the back before). Test: tests/outpost_peace_test.gd (real mouse buttons, needs xvfb).
+
 ## Weapon slots and backpacks (Dec 23, thread "Unlock weapon slots and backpack space")
 - Noah: "You should be able to unlock extra weapon slots, extra backpack space." How they unlock is Claude's choice.
 - `scripts/items/outfitting.gd` holds every step, price and keeper. Harnesses (slots II to IV) are sewn by Gideon at Rope &
