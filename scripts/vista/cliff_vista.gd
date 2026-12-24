@@ -711,7 +711,7 @@ func _island_hill(n: FastNoiseLite, x: float, z: float, f: float) -> float:
 	var h := n.get_noise_2d(x * 1.5 + 40.0, z * 1.5)
 	var crag := smoothstep(0.02, 0.42, n.get_noise_2d(x * 0.9 - 70.0, z * 0.9 + 15.0))
 	return (h * 0.16 + crag * (0.30 + 0.25 * n.get_noise_2d(x * 4.0, z * 4.0))) * (1.0 - f * f * f) \
-		- 0.07 * smoothstep(0.8, 1.0, f) * (1.0 + 2.0 * n.get_noise_2d(x * 6.0, z * 6.0))
+		- 0.07 * smoothstep(0.8, 1.0, f) * (1.0 + 1.6 * n.get_noise_2d(x * 3.0, z * 3.0))
 
 
 ## A wood on it: clumps with clearings, one draw.
@@ -775,7 +775,7 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 	var gc: Color = GROUND[reg]
 	var rc: Color = ROCK[reg]
 	# Dried and darkened a little: seen from above in full sun the bare region colour was a neon disc.
-	var ground := Color(gc.r, gc.g, gc.b, 0.0).lerp(Color(0.34, 0.36, 0.22, 0.0), 0.0 if reg == Region.ICE else 0.45)
+	var ground := Color(gc.r, gc.g, gc.b, 0.0).lerp(Color(0.34, 0.36, 0.22, 0.0), 0.0 if reg == Region.ICE else 0.6 if reg == Region.DRY else 0.45)
 	if reg == Region.DRY:
 		rc = rc.lerp(Color(0.45, 0.34, 0.28), 0.6)
 	var rock := Color(rc.r, rc.g, rc.b, GLOW[reg])
@@ -803,7 +803,7 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 				y += n.get_noise_3dv(side) * size * 0.18
 				rr *= 1.0 + 0.45 * n.get_noise_3dv(side * 1.7) - 0.22 * absf(n.get_noise_3dv(side * 4.3))
 			else:
-				y += _island_hill(n, cos(a) * rr / size, sin(a) * rr / size, row[0]) * size
+				y += _island_hill(n, cos(a) * rr / size, sin(a) * rr / size, row[0]) * size * (0.4 if reg == Region.DRY else 1.0)      # the dry ones are flat-topped mesas
 			st.set_color(ground)
 			st.set_custom(0, rock)
 			st.set_uv2(Vector2(snowline, 0.0))

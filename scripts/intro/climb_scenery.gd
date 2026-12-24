@@ -441,7 +441,9 @@ func _waterfall(x: float, y_top: float, w0: float, w1: float) -> void:
 			var f := (y_top - y) / (y_top - y_bot)
 			var w := lerpf(w0, w1, sqrt(f)) * wscale * 1.5 * (      # the shader keeps the body to the middle
 					1.0 + sin(y * 0.21 + layer) * 0.08)
-			var zc := t.cliff_z + maxf(t._rock_d(x, y), maxf(t._rock_d(x - w * 0.35, y), t._rock_d(x + w * 0.35, y))) + out + f * 2.0      # clear of the rock on both sides
+			var bare := t._rock_d(x, y)
+			var clear := maxf(bare, maxf(t._rock_d(x - w * 0.35, y), t._rock_d(x + w * 0.35, y)))      # of the rock on both sides
+			var zc := t.cliff_z + lerpf(bare, clear, smoothstep(0.0, 14.0, y_top - y)) + out + f * 2.0
 			var xc := x + sin(y * 0.05 + layer * 2.0) * 0.8
 			var l := Vector3(xc - w * 0.5, y, zc)
 			var r := Vector3(xc + w * 0.5, y, zc)
