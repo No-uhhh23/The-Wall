@@ -17,6 +17,7 @@ uniform int top_layer = 8;
 uniform vec3 top_tint : source_color = vec3(1.0);
 uniform float top_amount : hint_range(0.0, 1.0) = 0.8;
 uniform float foot = 6.0;                                // metres of ground heaped up the sides
+uniform float crease : hint_range(0.0, 1.0) = 0.42;       // how dark the hollows go
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 vein : source_color = vec3(0.0);           // light in the joints
 uniform float vein_power = 0.0;
@@ -60,7 +61,7 @@ void fragment() {
 	vec3 c = mix(deep, pale, smoothstep(0.15, 0.85, tone));
 	float grain = clamp(lum / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(rock_layer)), 9.0).rgb, vec3(0.299, 0.587, 0.114)), 0.03), 0.35, 1.8);
 	c = mix(c * grain, r.albedo, photo);
-	c *= mix(0.42, 1.12, open) * (0.84 + 0.32 * mid.g);
+	c *= mix(crease, 1.12, open) * (0.84 + 0.32 * mid.g);
 	c = mix(c, c * 1.18 + pale * 0.05, smoothstep(0.86, 1.0, COLOR.r) * 0.5);
 
 	// The land's own ground on what lies flat, and drifted round the foot.

@@ -428,6 +428,8 @@ void fragment() {
 		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, dist);
 		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
 		if (COLOR.b < 0.5) rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+	} else if (p.x > 1600.0 && wb.y > 0.02) {      // the old land turns to lava rock on its way to the Cinder Horn
+		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, wb.y * smoothstep(1600.0, 1900.0, p.x), 0.0, 0.0), vec4(0.0), 0.0, dist);
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);

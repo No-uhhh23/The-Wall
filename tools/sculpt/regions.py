@@ -192,12 +192,62 @@ def glass():
     return shards(ring(9, 17, 12, .75, 3.0, 1.5, 24, .06, .85), (-25, -8, -23), (25, 27, 23), .42, 9, 6, .7, .15, rel)
 
 
+def drift(seed):
+    """Snow the wind has packed and undercut: long back, sharp lip, a hollow in its lee."""
+    h = .085; ax, (X, Y, Z) = grid((-5.6, -.9, -3.4), (5.6, 1.35, 2.2), h); F = np.full(X.shape, 9.)
+    g = np.random.default_rng(seed); n = noise(ax, .35, seed, 2, (1, .3, 1))
+    for i in range(4):                       # one crest behind the other, each a scale
+        x0, z0, L, H = g.uniform(-2.2, 2.2), -1.5 + i * .95, g.uniform(2.6, 4.2), g.uniform(.70, 1.25) * (1 - .12 * i)
+        along = np.clip(1 - ((X - x0) / L) ** 2, 0, 1) ** .7; crest = z0 + .55 * np.sin(X * .8 + i * 2.1 + seed) + n * .35
+        d = Z - crest - .55 * np.clip(Y, 0, 2) * along          # the lip hangs over
+        top = H * along * (np.clip(1 + d / 2.6, 0, 1) ** 1.4) - .06 - .25 * (1 - along)
+        F = smin(F, np.maximum((Y - top) * .9, d * .8), .10)
+    F = np.maximum(F, -.85 - Y)
+    grain = noise(ax, 1.5, seed + 3, 2, (.35, 5, 1.6))
+    return solid(F + grain * .035 + np.clip(.12 - np.abs(noise(ax, .8, seed + 4, 1)), 0, .12) * .25, ax_lo(ax), h)
+
+
+def flow(seed):
+    """A tongue of lava that stopped here: its skin wrinkled into ropes, split at the edges."""
+    h = .10; ax, (X, Y, Z) = grid((-5.2, -1.3, -4.2), (5.2, 1.9, 4.6), h); g = np.random.default_rng(seed); top = np.full(X.shape, -1.2); rope = np.zeros(X.shape)
+    n = noise(ax, .28, seed, 2, (1, .1, 1))
+    for i in range(6):                       # toes, each run out from under the last
+        a = g.uniform(-1.1, 1.1); r = g.uniform(0, 2.4); x0, z0, R, H = np.sin(a) * r * 1.3, np.cos(a) * r - .8, g.uniform(1.3, 2.4), g.uniform(.55, 1.25)
+        q = np.hypot((X - x0) * .85, (Z - z0) * (1 - .25 * np.sign(Z - z0))) / R * (1 + .16 * n)
+        t = H * np.clip(1 - q ** 3.2, -1.5, 1); mine = t > top; top = np.maximum(top, t)
+        rope = np.where(mine, np.sin((np.hypot(X - x0, (Z - z0 + R * 1.1) * 1.3) + n * .5) * 8.5) * np.clip(1.15 - q, 0, 1), rope)
+    F = np.maximum((Y - top) * .62, -1.25 - Y)
+    split = np.clip(.10 - np.abs(noise(ax, .55, seed + 5, 2)), 0, .10)
+    return solid(F - rope * .055 + split * 1.5 + noise(ax, 1.8, seed + 6, 3) * .05, ax_lo(ax), h)
+
+
+def clinker(seed):
+    """Crust broken into slabs and pushed up on edge."""
+    g = np.random.default_rng(seed); it = []
+    for i in range(15):
+        a = g.uniform(0, 6.28); r = 2.9 * np.sqrt(g.uniform(0, 1))
+        it.append((np.cos(a) * r * 1.3, np.sin(a) * r, g.uniform(0, 3.14), g.uniform(-.9, .9), g.uniform(.5, 1.25), g.uniform(.16, .34), g.uniform(.6, 1.7), .8))
+    return shards(it, (-5.4, -1.2, -4.4), (5.4, 2.2, 4.4), .095, seed, 5, .5, .12, lambda ax, X, Y, Z: noise(ax, 1.6, seed + 2, 3) * .06)
+
+
+def floes(seed):
+    """Lake ice of an older winter, snapped and stood on end."""
+    g = np.random.default_rng(seed); it = []
+    for i in range(17):
+        a = g.uniform(0, 6.28); r = 2.3 * np.sqrt(g.uniform(0, 1))
+        it.append((np.cos(a) * r * 1.5, np.sin(a) * r * .8, g.uniform(-.6, .6) + .4, g.uniform(-1.05, .6), g.uniform(.45, 1.1), g.uniform(.08, .16), g.uniform(.6, 1.9), .8))
+    return shards(it, (-5.4, -1.2, -3.6), (5.4, 2.6, 3.6), .06, seed, 6, .9, .02, lambda ax, X, Y, Z: beds(Y, 3, .22) * .012 + noise(ax, 1.4, seed + 2, 2) * .02)
+
+
 ALL = {  # triangles, collision triangles
     'butte0': (lambda: butte(11, 34, 82, 1.45, .40, 2, 1.25), 22000, 1600), 'butte1': (lambda: butte(17, 17, 58, 1.2, .42, 1, .9), 15000, 1100),
     'butte2': (lambda: butte(23, 46, 38, 1.7, .45, 1, 1.3), 18000, 1300), 'sisters': (sisters, 18000, 1500), 'fin': (fin, 20000, 2200),
     'seracs': (seracs, 14000, 1500), 'ice_wall': (ice_wall, 20000, 2000), 'ice_arch': (ice_arch, 11000, 1500), 'nunatak': (nunatak, 22000, 1600),
     'colonnade': (colonnade, 26000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
-    'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 1200)}
+    'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 1200),
+    # small ones, strewn by the hundred (rim_strewn.gd)
+    'drift0': (lambda: drift(3), 2600, 220), 'drift1': (lambda: drift(8), 2600, 220), 'flow0': (lambda: flow(4), 3400, 260), 'flow1': (lambda: flow(9), 3400, 260),
+    'clinker': (lambda: clinker(6), 3000, 300), 'floes': (lambda: floes(5), 3200, 320)}
 
 def make(k): return ALL[k][0]()
 
