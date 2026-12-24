@@ -40,7 +40,9 @@ const STANDS := {
 		["dyke", 3420, 480, 130, 1.0], ["dyke", 2850, 420, 40, 1.1], ["dyke", 2790, 60, -20, 1.0], ["dyke", 3270, -170, 95, 1.0], ["dyke", 3690, 230, 5, 1.0],
 		["dyke", 3060, 640, 115, 0.9], ["dyke", 2560, 270, 10, 0.8], ["dyke", 3560, 10, -40, 0.9], ["fang", 2960, 820, 30, 0.8], ["fang", 3560, 690, 200, 0.9],
 		["glass", 2690, 480, 0, 1.0], ["glass", 2640, 520, 80, 0.7], ["glass", 3740, 560, 0, 1.1], ["glass", 3000, -300, 0, 0.9], ["glass", 2540, -60, 200, 1.0],
-		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8]],
+		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
+		# basalt pillars in the western valley, where you first see the mountain
+		["colonnade", 2068, 928, 94, 1.75], ["colonnade", 2060, 762, 62, 1.5], ["colonnade", 2096, 868, 8, 0.95], ["colonnade", 2128, 800, 35, 0.7], ["colonnade", 2205, 712, 20, 0.8], ["colonnade", 2325, 745, 150, 0.9], ["colonnade", 2425, 740, 10, 0.8], ["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
 
 var land: BeyondRimLand
@@ -144,7 +146,7 @@ func _look(region: String, what: String) -> ShaderMaterial:
 				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
-				p = {"rock_layer": 13, "pale": Color(0.24, 0.285, 0.325), "deep": Color(0.085, 0.105, 0.125), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
+				p = {"rock_layer": 13, "pale": Color(0.31, 0.33, 0.355), "deep": Color(0.13, 0.14, 0.155), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
 			"volcanodyke":
 				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
