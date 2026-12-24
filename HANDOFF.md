@@ -16,6 +16,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views in the north (Dec 24, thread "Improve far views in the north")
+33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md` (6 still open; two of them need new heights, so a bake
+as VERSION 23). What to keep to:
+- **Marble in the ground comes from bending noise too far.** `noise_wide` bends 70 m, `noise_patch` 9 m (`terrain_common.gdshaderinc`). More gives whorls and rings.
+- Dark countries have dark earth, beaches and trails: `earth_of`, `beach_of`, `shore_heath`, and `ROCK_ALT` = basalt in the Nightfold and on the Shore.
+- Big props of the northern square stand in groups with empty land between (`IN_STANDS` in `beyond_scatter.gd`); 7 in 100 fungi are giants, for a
+  skyline. Drowned trees stand only where it is under 2 m deep. Change any of this: raise `PLAN_VERSION`.
+- The wave keeps its water's colour at dusk (`ember` in `unfallen.gdshader`); its spray comes in gusts (`gale` in `unfallen_spray.gdshader`): an even veil
+  shows as a white stripe from the side.
+- Haze and the wave's light in true colours: `NORTH=1 tools/rim/air.sh` (Vulkan, land, northern ground and wave only, no plants).
+
 ## Far views from town (Dec 24, thread "Improve far views from town")
 - The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
   start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
@@ -517,11 +528,12 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
   open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
   where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
-- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 84 blocks of 512 m, 1M triangles at their finest, the engine picks
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 82 blocks of 512 m, 1.5M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+- **Blocks along the brink**: `RimShores._brink` (kind BLOCKS, solid, seen to 2 km). Worn trails exist inside the squares only (`BeyondTrails` drops places outside: its grid ends there).
 - **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
   `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
 - **Five threads work on its look (Dec 24)**: owners, critic's list, picture commands in `docs/RIM_CREW.md`. Parts live in `scripts/beyond/rim/`, their ground shading in `art/shaders/include/rim_*.gdshaderinc`.
@@ -541,7 +553,8 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
   are safe to cross; where a trail runs the crust is always closed), `lava_lake`, `lava_stream`. The light over the volcano tints greys strongly: judge its rock in Vulkan at noon and at 16 h before changing it. Small things by the
   hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
-  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
+  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. It has no trail: the trails' grid stops at x 2048.
+  Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops. Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
 - **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
