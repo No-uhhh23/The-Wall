@@ -1395,7 +1395,20 @@ func _roof_stair() -> void:
 	_push(Vector3.ZERO, -90.0)      # local +x is +z, local +z is -x
 	_flight(12.0, U, 34.5, U + ROOF, -x1, -x0, U - 0.5, stone)
 	_pop()
-	tm.box(Vector3((20.0 + x1) * 0.5, U + ROOF * 0.5, 36.5), Vector3(x1 - 20.0, ROOF, 4.0), stone)
+	# The landing's block has a way through it. Who steps off the stair on the keep's side drops into the gap
+	# between the two, shut by the keep's tower in front and, without this, by the block behind.
+	var way := 22.5
+	var half := 1.2
+	tm.box(Vector3((20.0 + way - half) * 0.5, U + ROOF * 0.5, 36.5), Vector3(way - half - 20.0, ROOF, 4.0), stone)
+	tm.box(Vector3((way + half + x1) * 0.5, U + ROOF * 0.5, 36.5), Vector3(x1 - way - half, ROOF, 4.0), stone)
+	_push(Vector3(way, U, 34.5))
+	_arch_wall(tm, half, 2.4, 1.3, ROOF, 0.0, 4.0, stone, trim)
+	_solid(Vector3(0, (3.3 + ROOF) * 0.5, 2.0), Vector3(half * 2.0, ROOF - 3.3, 4.0))
+	_arch_trim(tm, half, 2.4, 1.3, 0.0, 0.32, 0.0, 0.16, trim)
+	_pop()
+	_push(Vector3(way, U, 38.5), 180.0)
+	_arch_trim(tm, half, 2.4, 1.3, 0.0, 0.32, 0.0, 0.16, trim)
+	_pop()
 	tm.box(Vector3((20.0 + x1) * 0.5, U + ROOF + 0.02, 36.5), Vector3(x1 - 20.0, 0.06, 4.0), "inlay_" + theme, Vector3.ZERO, false)
 	# solid stone between the stair and the keep, with arches drawn on it
 	_push(Vector3(x1, 0, 23.0), _facing(Vector2(1, 0)))
