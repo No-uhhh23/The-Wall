@@ -482,6 +482,8 @@ func set_covered(slot: String, on: bool) -> void:
 		get_node("VrmBody").hatted(on)
 	elif slot == "hands" and has_node("VrmBody"):
 		get_node("VrmBody").gloved()
+	elif has_node("VrmBody"):
+		get_node("VrmBody").apart()
 
 
 ## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,

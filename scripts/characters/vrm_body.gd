@@ -762,6 +762,8 @@ var _stubble := 0.0
 var _cheeks := false      # the beard runs up the cheeks: the skin under it is shaded too
 var _bald := false
 var _bald_mats: Array = []
+var _style := 0           # index into HAIR_STYLES, -1 = bald
+var _beard := 0           # index into BEARDS
 var _head_i := -1
 var _stubble_col := Color(0.25, 0.2, 0.17)
 
@@ -817,6 +819,8 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 			beard = clampi(int(want.beard), 0, BEARDS.size() - 1)
 			_stubble = 0.0
 	_bald = bald
+	_style = -1 if bald else style
+	_beard = beard
 	if bald:
 		path = ""
 		for mi: MeshInstance3D in model_meshes():
@@ -968,6 +972,7 @@ var _dyed := false   # vary() has given this body its own copies of the hair mat
 ## skull. What shows at an opening is the hair painted on the scalp (HairBack).
 ## Under a wide hat (CharacterLook.hat_brim > 0) the hair stays and ends inside the crown.
 func hatted(on: bool) -> void:
+	apart()
 	_ink(true)
 	var beside := look.get_node_or_null("VrmHair") as Node3D
 	var brim: float = look.hat_brim if on and _dyed else 0.0
@@ -1100,6 +1105,7 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 ## The hands take the colour of the gloves worn on them (CharacterLook.glove_mesh; the
 ## sculpted part is only the cuff and the plate on the back, tools/sculpt/trim_gloves.gd).
 func gloved() -> void:
+	apart()
 	if own or hair_only or skel == null:
 		return
 	var mesh: Mesh = look.glove_mesh()
@@ -1157,6 +1163,8 @@ func _far_lod() -> void:
 				stage += 1
 		if stage != _stage:
 			_dress_for(stage)
+		elif stage >= ONE_FROM and _far_one == null:
+			_as_one()
 	if _face_far == null or face == null:
 		return
 	var far := d > FACE_FAR - (1.0 if _face_far.visible else 0.0)
@@ -1175,6 +1183,12 @@ func _far_lod() -> void:
 const STAGES := [20.0, 31.0, 61.0, 130.0]
 const SHADOW_KEPT := ["Garb_chest", "Armor_chest", "Skull", "VrmBody", "VrmHair", "Cloak"]
 const HID := -2
+## From this stage on a person is one mesh (far_folk.gd).
+const ONE_FROM := 2
+const FarFolk := preload("res://scripts/characters/far_folk.gd")
+var _far_one: MeshInstance3D
+var _far_job := {}                             # that mesh while it is being put together
+var _far_instead: Array[MeshInstance3D] = []   # what it stands in for, on no layer meanwhile
 var _stage := 0
 var _undressed: Array = []      # [mesh, surface (-1: the override), its own material, the plain one, its shadow setting]
 
@@ -1194,6 +1208,8 @@ func _dress_for(stage: int) -> void:
 			g.set_surface_override_material(e[1], e[2])
 	_undressed.clear()
 	_stage = stage
+	if stage < ONE_FROM:
+		apart()
 	if stage == 0:
 		return
 	for g: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
@@ -1217,6 +1233,45 @@ func _dress_for(stage: int) -> void:
 			if plain:
 				_undressed.append([g, i, m, plain, 0])
 				g.set_surface_override_material(i, plain)
+	if stage >= ONE_FROM:
+		_as_one()
+
+
+## Far enough: one mesh for the whole person (far_folk.gd).
+func _as_one() -> void:
+	if own or hair_only or not _dyed or _far_one != null and not is_instance_valid(_far_one):
+		return
+	if _far_one == null:
+		if _far_job.is_empty():
+			_far_job = FarFolk.begin(self)
+			return
+		_far_one = FarFolk.done(_far_job, self)
+		if _far_one == null:
+			return
+		_far_instead = _far_job.instead
+		_far_job = {}
+		for g in _far_instead:
+			if is_instance_valid(g):
+				g.layers = 0
+	_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _stage < STAGES.size() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Every piece by itself again: somebody comes near, or has changed clothes (the next look from afar
+## puts them together anew).
+func apart() -> void:
+	if not _far_job.is_empty():
+		FarFolk.drop(_far_job)
+		_far_job = {}
+	if _far_one == null:
+		return
+	if is_instance_valid(_far_one):
+		look._hanging.erase(_far_one)
+		_far_one.queue_free()
+	_far_one = null
+	for g in _far_instead:
+		if is_instance_valid(g):
+			g.layers = 1
+	_far_instead.clear()
 
 
 func _shadow_kept(g: Node) -> bool:
