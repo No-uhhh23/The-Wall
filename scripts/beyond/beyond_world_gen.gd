@@ -801,7 +801,7 @@ func _shape_places() -> void:
 			return ledge
 		return lerpf(6.0, ledge, smoothstep(118.0, 160.0, d)))
 	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 90.0, 200.0)
-	_wave_road(15.0, 320.0)
+	_wave_road(15.0, 170.0)
 	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 52.0, 200.0)
 	_level_places()
 
@@ -835,8 +835,7 @@ func _wave_road(half: float, banks: float) -> void:
 		var d := maxf(absf(p.x) - half, 0.0)
 		if d > banks:
 			return h
-		d *= 1.0 + 0.45 * _n_hills.get_noise_2d(p.x * 0.8, p.y * 0.8)      # spurs and gullies, not one wall
-		var bank := 0.45 * d + 0.0035 * d * d
+		var bank := 0.45 * d + 0.012 * d * d
 		return lerpf(h, clampf(h, y - bank, y + bank), smoothstep(ends.y - 40.0, ends.y, z)))
 
 
