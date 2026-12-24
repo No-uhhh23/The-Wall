@@ -3,6 +3,22 @@
 // rim_lie (tools/rim/wear.py, 8 m a texel): r gully, g crest, b how much of a mountain it is, a how much sky it sees.
 uniform sampler2D rim_lie : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
 
+// Joints at arm's length: upright and level, like the blocks the rock breaks into, each wide here and closed there.
+// x: how dark, yz: which way its shaded side leans (along the face, up). u: along the face. All in metres.
+vec3 joints(vec2 u, float fine) {
+	vec4 w = texture(noise_tex, u / 14.0);
+	u += (w.rg - 0.5) * vec2(1.6, 1.1) + (texture(noise_tex, u.yx / 2.3).rg - 0.5) * 0.16;
+	float row = floor(u.y / 2.7);
+	float wide = 3.2 + 3.0 * fract(sin(row * 12.99) * 4375.85);
+	vec2 cell = vec2(u.x / wide + fract(sin(row * 78.23) * 4375.85), u.y / 2.7);
+	vec2 d = (fract(cell) - 0.5) * vec2(wide, 2.7);
+	d -= sign(d) * vec2(wide, 2.7) * 0.5;                 // metres to the nearest joint, with its side
+	vec2 open = 0.075 * smoothstep(vec2(0.42, 0.50), vec2(0.68, 0.74), vec2(w.b, w.g));
+	vec2 dark = smoothstep(open + fine, open * 0.35, abs(d)) * step(0.004, open);
+	vec2 lip = smoothstep(open * 3.5 + fine, open, abs(d)) * step(0.004, open) * sign(d);
+	return vec3(max(dark.x, dark.y), lip);
+}
+
 // Returns how open the place lies. wn: the land's normal, up: its steepness, blurred. white: the generator's share of snow.
 float rim_range(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 dpx, vec3 dpy, vec3 wn, float up, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float white, float dist, float carved) {
 	vec2 s = 1.0 / (world_size + land_texel);
@@ -25,8 +41,10 @@ float rim_range(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 dpx,
 	if (carved > 0.0) {
 		// The modelled rock of the rim has beds and colour of its own (rim_cliff): here it gets cracks and rough grain.
 		float crack = smoothstep(0.38, 0.18, mid_rock.height) * 0.65;
-		c *= (1.0 - crack * steep) * mix(1.0, mix(0.68, 1.36, smoothstep(0.2, 0.8, mid_rock.height)), steep);
-		n = normalize(n + ((mid_rock.n - wn * dot(mid_rock.n, wn)) * 1.2) * steep);
+		// From afar its pebbles would cover the shape like a rough plaster.
+		float grit = steep * mix(1.0, 0.45, smoothstep(90.0, 260.0, dist));
+		c *= (1.0 - crack * steep) * mix(1.0, mix(0.68, 1.36, smoothstep(0.2, 0.8, mid_rock.height)), grit);
+		n = normalize(n + ((mid_rock.n - wn * dot(mid_rock.n, wn)) * 1.2) * grit);
 		rock = 0.0;
 	}
 	if (rock > 0.01) {
@@ -51,15 +69,19 @@ float rim_range(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 dpx,
 	float at_hand = (1.0 - smoothstep(18.0, 60.0, dist)) * steep * hill;
 	if (at_hand > 0.01) {
 		// Within reach: grain, chips and hairline cracks.
-		// The photo's light and dark carries it; its height is far too smooth. 0.29: how bright that photo is on average.
-		Surf grain = rock_tri(L_PALEROCK, p, dpx, dpy, wn, 1.7, vec2(3.3, 8.1), 1.0, 2.6);
-		c *= mix(1.0, clamp(dot(grain.albedo, vec3(0.299, 0.587, 0.114)) / 0.29, 0.25, 2.0), at_hand);
+		// The photo's light and dark carries it; its height is far too smooth. 0.14: how bright that photo is on average.
+		Surf grain = rock_tri(L_ROCK, p, dpx, dpy, wn, 2.1, vec2(3.3, 8.1), 1.0, 2.6);
+		c *= mix(1.0, clamp(dot(grain.albedo, vec3(0.299, 0.587, 0.114)) / 0.14, 0.35, 1.9), at_hand);
 		n = normalize(n + (grain.n - wn * dot(grain.n, wn)) * at_hand * 1.4);
+		bool east = abs(wn.x) > abs(wn.z);
+		vec3 j = joints(vec2(east ? p.z : p.x, p.y), dist * 0.0015) * at_hand;
+		c *= 1.0 - 0.8 * j.x;
+		n = normalize(n - (east ? vec3(0.0, 0.0, j.y) : vec3(j.y, 0.0, 0.0)) * 0.7 - vec3(0.0, j.z * 0.7, 0.0));
 	}
 	// Snow: slides off faces and crests, gathers in the gullies, feathers out where the rock is rough.
 	float cold = smoothstep(0.62, 0.90, white + (nb.b - 0.5) * 0.25 + lie.r * 0.22 - (1.0 - up) * 0.10);
-	float holds = up + lie.r * 0.34 - lie.g * 0.16 + (0.5 - rel) * mix(0.08, 0.34, smoothstep(40.0, 260.0, dist)) + (nm.g - 0.5) * 0.12 + ragged * 0.12;
-	float soft = 0.07 * (1.0 - smoothstep(60.0, 300.0, dist));      // up close it thins out, no hard flakes
+	float holds = up + lie.r * 0.34 - lie.g * 0.16 + (0.5 - rel) * mix(0.08, 0.34, smoothstep(40.0, 260.0, dist)) + (nm.g - 0.5) * 0.12 + ragged * mix(0.04, 0.12, smoothstep(30.0, 120.0, dist));
+	float soft = 0.22 * (1.0 - smoothstep(60.0, 300.0, dist));      // up close it thins out, no hard flakes
 	float snow = smoothstep(0.735 - soft, 0.80 + soft, holds - carved * 0.06) * cold * hill;
 	if (snow > 0.01) {
 		vec3 fresh = mix(vec3(0.78, 0.82, 0.88), vec3(0.92, 0.92, 0.93), smoothstep(0.35, 0.85, lie.a + (nm.b - 0.5) * 0.3));

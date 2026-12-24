@@ -117,7 +117,9 @@ func _finish_loading() -> void:
 	water.transform = Transform3D.IDENTITY
 	if water.material_override == null:
 		water.material_override = (water.mesh as PlaneMesh).material
-	water.mesh = BeyondRimLand.water_mesh(gen.rim)
+	var lakes := []
+	await Pace.on_worker(func() -> void: lakes.append_array(BeyondRimLand.water_arrays(gen.rim)), "beyond: lakes, worked out")
+	water.mesh = BeyondTerrain._mesh(lakes)
 	await Pace.rest("beyond: lakes")
 	Ways.set_land(gen.height_at, BeyondWorldGen.SPACING, terrain._body.get_rid())
 	for c: String in BeyondWorldGen.CASTLES:
