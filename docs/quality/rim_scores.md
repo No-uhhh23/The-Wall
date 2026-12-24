@@ -11,6 +11,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 | 3 | 8be74977 falls, cloud | - | - | - | 7.5 | **8** | - | - | - | - | - |
 | 4 | d885c979 falls | - | - | - | **8** | - | - | - | - | - | - |
 | 5 | 539ce91 (VERSION 22), all | mountains **8**, rim cliffs 6.5 | 7 | **8** | (8) | (8) | 7 | 7 | 6.5 | 6.5 | **7** |
+| 6 | 9dc6def cliffs, light, regions | mountains (8), rim cliffs 7 | 7.5 | (8) | (8) | (8) | 7 | 7.5 | 6.5 | 7 | **7** |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
@@ -44,3 +45,8 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 - **Lakes 8: done. Mountains across the lakes 8.** Rim cliffs lost their ledges: soft with blurry patches (fallW). North over the lake at noon is one pale cut-out (1380,-4950). Rock close by is dark and plain.
 - **Volcano**: streams still bright rectangles, lake edge cut out, brown slabs in horn. **Headlands**: tube stems, black distance. **Tundra**: waxy ice pillars, plain near snow. **Desert**: grey stains, scratched line under the mesas.
 - View south now stands against a rock wall: raised from 14 to 160 m from round 6 on.
+
+## Round 6 (Dec 24)
+- **Rim cliffs**: rimE icy blue all over, bricks of one size; blurred stone and speckled snow close by. **Light**: evening and north at noon fixed, shade too blue.
+- **Headlands** lowest, unchanged: tube stems, no glow on the ground, black across the water. **Volcano**: stream a flat panel, slabs in horn. **Tundra**: waxy pillars, bits lying on the snow. **Desert**: grey stains.
+- fallW drew in 197 s in round 4 and 399 s now (software renderer, same size): lead asked to check the cost.
