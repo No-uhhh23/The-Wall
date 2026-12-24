@@ -404,3 +404,8 @@ The opening's words. The critic read them and checked that every spoken line of 
 ## Not scored: the voices, 46 to 48
 
 The critic can't hear, so these three have no score and are for Noah's ear. What was measured: nothing clips (loudest peaks 0.46 to 0.69), the levels lie close together, mammoth and elk differ clearly from the old bear sound and from each other, the owl calls low, the otter high, the ray long and low. tests/mob_sounds_test.gd passes. Files: /mnt/project-files/critic/dec24/mobs/batch8/voices/.
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | mobs | 9 | 36 | Herds at the water | 8 | Heads down at the edge, a young one keeps watch on the bank. Next: rings on the water where they drink |
+| 2 | mobs | 9 | 37 | Night | 9 | Four harbour lights in a row across the water. You walk up to one and the others close in behind you |
