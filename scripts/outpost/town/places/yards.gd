@@ -327,17 +327,40 @@ static func _stable(tm: TownMesh, low: Callable) -> void:
 	tm.pop()
 	# the muck heap, steaming, and the barrow that is never empty
 	var heap := Kit.on(low, -10.2, -4.6)
-	J.sheet(tm, 20, 7, "earth", Vector3.UP, Vector2(4.0, 2.0), func(u: float, v: float) -> Vector3:
-		var a := TAU * u
-		var rad := (1.0 - v) * (1.5 + 0.2 * sin(a * 3.0) + 0.1 * sin(a * 7.0))
-		return heap + Vector3(cos(a) * rad, -0.08 + 0.95 * smoothstep(0.0, 1.0, v) + 0.05 * sin(a * 5.0 + v * 7.0), sin(a) * rad * 0.8))
-	for k in 34:
+	var rough := FastNoiseLite.new()
+	rough.seed = 95
+	rough.frequency = 1.5
+	# forked up in barrow loads, so it is all shoulders, slumped toward the yard and crumbling at the foot
+	var top := func(x: float, z: float) -> float:
+		var y := 0.0
+		for load: Array in [[-0.25, -0.1, 0.62, 0.62], [0.45, 0.15, 0.5, 0.42], [0.05, 0.5, 0.46, 0.3], [-0.75, 0.3, 0.42, 0.24], [0.7, -0.4, 0.4, 0.26]]:
+			var d := Vector2(x - load[0], z - load[1]).length() / (load[2] as float)
+			y = maxf(y, (load[3] as float) * (1.0 - smoothstep(0.1, 1.15, d)))
+		return y + (0.16 * rough.get_noise_2d(x * 0.9, z * 0.9) + 0.06 * rough.get_noise_2d(x * 2.4, z * 2.4 + 9.0)) * smoothstep(0.0, 0.14, y)
+	J.sheet(tm, 40, 32, "muck", Vector3.UP, Vector2(2.8, 2.2), func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 2.8
+		var z := (v - 0.5) * 2.2
+		var y := float(top.call(x, z))
+		return heap + Vector3(x, y - 0.05 - 0.4 * (1.0 - smoothstep(0.0, 0.05, y)), z))      # the sheet's corners go under
+	for k in 60:      # clods, most of them rolled down to the foot
 		var a := r.randf() * TAU
-		var t := r.randf_range(0.1, 0.9)
-		var p := heap + Vector3(cos(a) * (1.0 - t) * 1.5, 0.92 * smoothstep(0.0, 1.0, t), sin(a) * (1.0 - t) * 1.2)
-		var d := Vector3(r.randfn(0, 0.12), 0.05, r.randfn(0, 0.12))
-		tm.tube([p - d, p + Vector3(0, 0.03, 0), p + d], [0.005, 0.016, 0.005], "straw", 4)
-	W.pitchfork(tm, heap + Vector3(0.2, 0.75, 0.2), 60, 12.0)
+		var d := sqrt(r.randf()) * 1.15
+		var x := cos(a) * d
+		var z := sin(a) * d * 0.8
+		var g := r.randf_range(0.035, 0.1) * (1.3 if d < 0.7 else 0.9)
+		TownProps.boulder(tm, heap + Vector3(x, float(top.call(x, z)) + g * 0.1, z), Vector3(g * 1.2, g * 0.7, g), 9700 + k, "muck")
+	for k in 260:      # straw all through it, in wads and single stalks, bedded in, no two one way
+		var wad := J.dice(9800 + k / 9)
+		var x := wad.randf_range(-0.95, 0.95) + r.randfn(0, 0.11)
+		var z := wad.randf_range(-0.7, 0.7) + r.randfn(0, 0.09)
+		var turn := wad.randf() * TAU + r.randfn(0, 0.5)
+		var half := Vector3(cos(turn), 0, sin(turn)) * r.randf_range(0.04, 0.11)
+		var p0 := heap + Vector3(x, 0, z) - half
+		var p1 := heap + Vector3(x, 0, z) + half
+		p0.y += float(top.call(x - half.x, z - half.z)) - 0.02
+		p1.y += float(top.call(x + half.x, z + half.z)) + r.randf_range(-0.02, 0.025)
+		tm.tube([p0, p0.lerp(p1, 0.5) + Vector3(0, r.randf_range(0.0, 0.015), 0), p1], [0.004, 0.006, 0.004], "straw" if k % 4 else "straw_old", 3)
+	W.pitchfork(tm, heap + Vector3(-0.2, 0.4, 0.0), 60, 12.0)
 	W.wheelbarrow(tm, Kit.on(low, -8.6, -5.6), 100)
 	# where people climb up: three steps to nowhere, hollowed by boots
 	for k in 3:
@@ -392,7 +415,7 @@ static func _baths(tm: TownMesh, low: Callable) -> void:
 			x += w
 	# two old bathers in stone either side, one testing the water with a toe
 	for s: float in [-1.0, 1.0]:
-		tm.push_at(Kit.on(low, s * 3.35, 8.2), s * -24.0)
+		tm.push_at(Kit.on(low, s * 3.35, 7.2), s * -24.0)      # not further out: the cliff walk runs there
 		_bather(tm, s)
 		tm.pop()
 	# clogs in a rack, more left than right

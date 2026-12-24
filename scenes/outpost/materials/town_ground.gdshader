@@ -122,7 +122,11 @@ void fragment() {
 	}
 
 	// Dirt paths: packed earth, wheel ruts, pebbles.
-	float dirt = frayed(m.r, edge_n);
+	// From near, the turf ends at a lip: bitten out by feet and wheels, creeping in where nobody treads.
+	// (town_grass.gdshader does the same sum, so the blades stand right up to it.)
+	float near_e = 1.0 - smoothstep(22.0, 55.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
+	float into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.42 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20 + (hgt - 0.5) * 0.10;
+	float dirt = mix(frayed(m.r, edge_n), smoothstep(-0.025, 0.035, into), near_e);
 	float near_d = 1.0 - smoothstep(7.0, 24.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
 	float damp = sn_fbm(xz * 0.28 + 21.0);
 	float crumb = tp_crumb(xz);
@@ -169,8 +173,10 @@ void fragment() {
 	}
 	// Grass creeping in where the path is barely used.
 	dc = mix(dc, c, smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7);
+	float lip = (1.0 - smoothstep(0.02, 0.15, into)) * near_e;      // in the shade of the turf, and full of roots
+	dc *= 1.0 - 0.42 * lip;
 	c = mix(c, dc, dirt);
-	hgt = mix(hgt, stones, dirt);
+	hgt = mix(hgt + 0.8 * near_e * smoothstep(0.02, 0.2, m.r), stones, dirt);
 	c = mix(c, vec3(0.135, 0.108, 0.074), pool);
 	hgt = mix(hgt, 0.0, pool);
 

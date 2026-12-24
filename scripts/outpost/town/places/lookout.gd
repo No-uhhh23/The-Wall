@@ -13,6 +13,7 @@ const Carving := preload("res://scripts/polish/carving.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const ROSE := Vector2(0.0, 35.0)
 const ROSE_R := 3.9
+const TABLE := Vector3(3.5, 0, 38.35)
 
 
 ## at: Callable(s) -> the frame at s metres along the curve, +Z out over the drop. broken: where a shoulder leaned too often.
@@ -137,7 +138,7 @@ static func _drum(tm: TownMesh, y0: float, y1: float, radius: float, flutes: int
 
 static func draw(tm: TownMesh, _h: Callable) -> void:
 	_rose(tm)
-	_table(tm, Vector3(-3.5, 0, 38.35))
+	_table(tm, TABLE)
 	_troughs(tm)
 
 
@@ -194,12 +195,13 @@ static func _rose(tm: TownMesh) -> void:
 			continue
 		Stones.block(tm, out * 3.72, Vector3(0.7, 0.15, 0.4), "ancient_cut", Vector3(r.randfn(0, 0.5), -rad_to_deg(a) + r.randfn(0, 1.0), r.randfn(0, 0.5)), 4, 0.045)
 	tm.pop()
-	# on the town side, two arms of bench to sit and watch the others look: a game left on one, supper on the other
+	# at either side, clear of both streets, an arm of bench to sit and watch the others look: a game left on one,
+	# supper on the other
 	for s: float in [-1.0, 1.0]:
-		for k in 4:
-			var a := s * (0.62 + k * 0.235)
+		for k in 3 if s > 0.0 else 2:
+			var a := s * ((1.33 if s > 0.0 else 1.58) + k * 0.235)
 			var out := Vector3(sin(a), 0, -cos(a))
-			tm.push(Transform3D(Basis(Vector3.UP, -a), Vector3(ROSE.x, 0, ROSE.y) + out * 5.7))
+			tm.push(Transform3D(Basis(Vector3.UP, -a), Vector3(ROSE.x, 0, ROSE.y) + out * (5.7 if s > 0.0 else 6.45)))
 			for e: float in [-0.42, 0.42]:
 				Stones.block(tm, Vector3(e, 0.17, 0), Vector3(0.26, 0.4, 0.42), "stone_dark_cut", Vector3(0, r.randfn(0, 4), 0), 3, 0.08)
 			Stones.block(tm, Vector3(0, 0.43, 0), Vector3(1.3, 0.14, 0.56), "ancient_cut", Vector3(r.randfn(0, 0.8), r.randfn(0, 1), r.randfn(0, 0.8)), 6, 0.05)
@@ -295,5 +297,5 @@ static func _troughs(tm: TownMesh) -> void:
 static func finish(root: Node3D, _h: Callable) -> void:
 	for sx: float in [-1.0, 1.0]:
 		TownFx.light(root, Vector3(sx * 7.6, 3.5, 37.6), Color(1, 0.64, 0.34), 2.0, 13.0)
-	var up := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(16.0 - 90.0)), Vector3(-3.5, 1.0, 38.35) + Vector3(0, 0.052, 0.0).rotated(Vector3.RIGHT, deg_to_rad(16.0)))
+	var up := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(16.0 - 90.0)), TABLE + Vector3(0, 1, 0) + Vector3(0, 0.052, 0.0).rotated(Vector3.RIGHT, deg_to_rad(16.0)))
 	Carving.cut(root, up.translated_local(Vector3(0, 0.02, 0)), "What you climbed", Vector2(1.15, 0.24), "slab", 24.0)

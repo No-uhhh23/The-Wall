@@ -75,9 +75,10 @@ static func _garden(tm: TownMesh, low: Callable, k: int, o: Array) -> void:
 		var at := Kit.on(low, p.x + r.randfn(0, 0.05), p.y, 0.0)
 		match String(o[7]):
 			"slabs": Stones.block(tm, at, Vector3(r.randf_range(1.0, 1.35), 0.14, 0.62), "ancient_cut", Vector3(r.randfn(0, 1), r.randfn(0, 5), r.randfn(0, 1)), 3, 0.06)
-			"logs":
-				for s: float in [-0.36, 0.34]:
-					tm.cyl(at + Vector3(s + r.randfn(0, 0.05), -0.12, r.randfn(0, 0.06)), r.randf_range(0.27, 0.34), 0.17, "log", 11)
+			"logs":      # field stones, two abreast, trodden in till hardly more than their backs show
+				for s: float in [-0.33, 0.31]:
+					var big := r.randf_range(0.25, 0.33)
+					TownProps.boulder(tm, at + Vector3(s + r.randfn(0, 0.04), -0.055, r.randfn(0, 0.05)), Vector3(big, 0.1, big * r.randf_range(0.72, 0.9)), 12060 + k * 40 + q * 2 + int(s > 0.0), "river_stone" if (q + k) % 3 else "boulder")
 			"planks": J.plank(tm, at + Vector3(0, 0.04, 0), Vector3(1.35 + r.randfn(0, 0.05), 0.06, 0.5), "timber_old", 12050 + q + k * 9, {"arris": 0.015, "rough": 0.01})
 			_:
 				for s in 5:

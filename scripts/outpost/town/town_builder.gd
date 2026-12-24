@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 23
+const CACHE_VERSION := 24
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -86,6 +86,7 @@ const OPEN_FRONTS: Array[Rect2] = [Rect2(-10.9, -75.0, 8.6, 16.6)]
 var cache_status := ""
 
 var ground: TownGround
+var ground_mat: ShaderMaterial      # the painted ground's, for humps of turf laid on it (churchyard.gd)
 var _land := RID()
 const Places := preload("res://scripts/outpost/town/places/places.gd")
 const Ways := preload("res://scripts/world/ways.gd")
@@ -935,6 +936,7 @@ func _build_ground() -> void:
 	g.name = "Ground"
 	add_child(g)
 	var mat := ShaderMaterial.new()
+	ground_mat = mat
 	mat.shader = preload("res://scenes/outpost/materials/town_ground.gdshader")
 	mat.set_shader_parameter("mask_tex", ground.paint_texture())
 	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
@@ -1617,8 +1619,8 @@ func _build_lamps_and_lanterns() -> void:
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
 				p = rp.p + n * (w / 2 + 0.9)
-			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch
-				if p == Vector2.INF or not _on_porch(p, 0.8):
+			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch or a signpost
+				if p == Vector2.INF or not (_on_porch(p, 0.8) or Places.at_signpost(p)):
 					break
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
@@ -1883,6 +1885,18 @@ func _in_homestead(p: Vector2) -> bool:
 	return false
 
 
+func grass_material(far_share: float) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
+	mat.set_shader_parameter("mask_tex", ground.paint_texture())
+	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
+	mat.set_shader_parameter("far_share", far_share)
+	mat.set_shader_parameter("flex", 0.2)
+	mat.set_shader_parameter("flex_height", 0.3)
+	mat.set_shader_parameter("push_ground", 1.0)
+	return mat
+
+
 func _build_grass() -> void:
 	const BLADES := 80
 	const FAR_BLADES := 14
@@ -1890,14 +1904,7 @@ func _build_grass() -> void:
 	const STEP := 1.25
 	const NEAR := 43.0     # chunks nearer than this get the full blades
 	var turf := preload("res://scripts/plants/turf_mesh.gd")
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
-	mat.set_shader_parameter("mask_tex", ground.paint_texture())
-	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
-	mat.set_shader_parameter("far_share", float(FAR_BLADES) / BLADES)
-	mat.set_shader_parameter("flex", 0.2)
-	mat.set_shader_parameter("flex_height", 0.3)
-	mat.set_shader_parameter("push_ground", 1.0)
+	var mat := grass_material(float(FAR_BLADES) / BLADES)
 	var meshes: Array[ArrayMesh] = [turf.patch(BLADES, BLADES, 1.6, 0.17, 0.42, 2, town_seed),
 			turf.patch(FAR_BLADES, BLADES, 1.6, 0.17, 0.42, 0, town_seed)]
 	for m in meshes:

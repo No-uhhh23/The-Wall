@@ -69,6 +69,12 @@ static func clears(p: Vector2, r: float) -> bool:
 	return false
 
 
+## No street lamp here: the thorn and the wheel at the two crossings carry lights of their own.
+static func at_signpost(p: Vector2) -> bool:
+	const Crossings := preload("res://scripts/outpost/town/places/crossings.gd")
+	return p.distance_to(Crossings.WEST) < 2.0 or p.distance_to(Crossings.EAST) < 2.0
+
+
 static func bare(p: Vector2) -> bool:
 	for k: String in LIST:
 		for c: Array in LIST[k][3]:

@@ -35,7 +35,7 @@ static func draw(tm: TownMesh, h: Callable) -> void:
 	for k in GRAVES.size():
 		var g: Array = GRAVES[k]
 		tm.push_at(Kit.on(low, g[0], g[1]), g[2])
-		_mound(tm, r, 0.72 if g[3] == "small" else 1.0)
+		_mound(tm, r, 0.72 if g[3] == "small" else 1.0, k)
 		tm.push_at(Vector3(0, 0, -1.05 if g[3] != "small" else -0.75))
 		_marker(tm, g[3], k, r)
 		tm.pop()
@@ -166,21 +166,29 @@ static func _yew(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> void:
 	tm.pop()
 
 
-static func _mound(tm: TownMesh, r: RandomNumberGenerator, s: float) -> void:
-	var p1 := r.randf() * TAU
-	J.sheet(tm, 14, 18, "sod", Vector3.UP, Vector2(1.1, 2.1), func(u: float, v: float) -> Vector3:
-		var q := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)      # a square drawn in to an oval, so the turf lies in rows
-		q = Vector2(q.x * sqrt(1.0 - q.y * q.y * 0.5), q.y * sqrt(1.0 - q.x * q.x * 0.5))
-		var a := q.angle()
-		var far := q.length()
-		q *= 1.0 + 0.07 * sin(a * 3.0 + p1)
-		return Vector3(q.x * 0.52, 0.44 * (1.0 - pow(far, 2.4)) - 0.03 + 0.014 * sin(q.x * 9.0 + p1) * sin(q.y * 11.0), q.y * 1.02) * s)
-	for k in 11:      # stones round the hem
+## How high the turf of grave k stands at q (its own frame, along -1..1 both ways). Each has settled its own way:
+## one is still round, most have fallen in along the middle, one is hardly there.
+static func _turf(k: int, q: Vector2) -> float:
+	var h := [0.6, 0.38, 0.5, 0.26, 0.56, 0.42, 0.32][k % 7] as float
+	var hem := 1.0 - smoothstep(0.5, 1.02, q.length())
+	var sag := 0.42 * exp(-pow((q.y - 0.25 * sin(k * 2.3)) * 2.2, 2.0) - pow((q.x + 0.12 * cos(k * 1.7)) * 2.6, 2.0))
+	var lumps := 0.13 * sin(q.x * 5.0 + k) * sin(q.y * 6.5 + k * 1.9) + 0.09 * sin(q.x * 9.0 - q.y * 8.0 + k * 0.7)
+	return h * hem * (1.0 - sag + lumps + 0.18 * sin(k * 3.1) * q.y) - 0.03
+
+
+static func _mound(tm: TownMesh, r: RandomNumberGenerator, s: float, k0: int) -> void:
+	for k in 11:      # stones round the hem, those that have not sunk out of sight
+		if (k * 7 + k0 * 3) % 11 < 4:
+			continue
 		var a := TAU * (k + 0.5) / 11.0
 		var g := r.randf_range(0.2, 0.34) * s
 		Stones.block(tm, Vector3(cos(a) * 0.56 * s, 0.01, sin(a) * 1.06 * s), Vector3(g * 1.3, g * 0.75, g), "ancient_cut" if k % 3 else "stone_warm_cut", Vector3(r.randfn(0, 7), r.randf() * 180.0, r.randfn(0, 7)), 2, 0.16)
 	for k in 5:
-		tm.herb(["daisy", "flowers", "meadow", "bells"][r.randi() % 4], Vector3(r.randf_range(-0.3, 0.3), 0.33, r.randf_range(-0.6, 0.75)) * s, r.randf_range(0.45, 0.75), r.randf() * TAU, [Color(0.95, 0.94, 0.88), Color(0.86, 0.5, 0.45), Color(0.6, 0.55, 0.88)][r.randi() % 3])
+		tm.herb(["daisy", "flowers", "meadow", "bells"][r.randi() % 4], _on_turf(k0, Vector2(r.randf_range(-0.6, 0.6), r.randf_range(-0.6, 0.75)), s), r.randf_range(0.45, 0.75), r.randf() * TAU, [Color(0.95, 0.94, 0.88), Color(0.86, 0.5, 0.45), Color(0.6, 0.55, 0.88)][r.randi() % 3])
+
+
+static func _on_turf(k: int, q: Vector2, s: float) -> Vector3:
+	return Vector3(q.x * 0.56, _turf(k, q), q.y * 1.06) * s
 
 
 static func _marker(tm: TownMesh, kind: String, k: int, r: RandomNumberGenerator) -> void:
@@ -321,3 +329,70 @@ static func finish(root: Node3D, h: Callable) -> void:
 	for q: Array in [[Vector3(GATE, 1.8, HALF.y), 1.1, 6.0], [Vector3(YEW.x, 1.0, YEW.y + 0.4), 0.8, 4.5]]:
 		var w: Vector3 = turn * (q[0] as Vector3)
 		TownFx.light(root, Kit.on(h, AT.x + w.x, AT.y + w.z, w.y), Color(1, 0.68, 0.36), q[1], q[2])
+	_grow(root, h)
+
+
+## The graves themselves: the meadow's own ground humped over them, and the meadow's own grass on it.
+static func _grow(root: Node3D, h: Callable) -> void:
+	var town: Node3D = root.get_parent()
+	var turn := Basis(Vector3.UP, deg_to_rad(YAW))
+	var mid := Kit.on(h, AT.x, AT.y)
+	var r := J.dice(4700)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tufts: Array[Transform3D] = []
+	var first := 0
+	for k in GRAVES.size():
+		var g: Array = GRAVES[k]
+		var s := 0.72 if g[3] == "small" else 1.0
+		var own := turn * Basis(Vector3.UP, deg_to_rad(g[2]))
+		var c := turn * Vector3(g[0], 0, g[1])
+		var at := func(q: Vector2) -> Vector3:
+			var p := own * _on_turf(k, q, s) + Vector3(AT.x + c.x, 0, AT.y + c.z)
+			return Vector3(p.x, float(h.call(p.x, p.z)) + p.y, p.z) - mid
+		const RINGS := 9
+		const ROUND := 26
+		for i in RINGS + 1:
+			for j in ROUND:
+				var a := TAU * j / ROUND
+				st.add_vertex(at.call(Vector2(cos(a), sin(a)) * 1.06 * i / RINGS))
+		for i in RINGS:
+			for j in ROUND:
+				var n := (j + 1) % ROUND
+				var a0 := first + i * ROUND
+				for e: int in [a0 + j, a0 + ROUND + j, a0 + ROUND + n, a0 + j, a0 + ROUND + n, a0 + n]:
+					st.add_index(e)
+		first += (RINGS + 1) * ROUND
+		for i in 13:
+			var a := i * 2.39996
+			var q := Vector2(cos(a), sin(a)) * sqrt((i + 0.5) / 13.0) * 0.88
+			var p: Vector3 = at.call(q)
+			var dx: Vector3 = at.call(q + Vector2(0.15, 0)) - at.call(q - Vector2(0.15, 0))
+			var dz: Vector3 = at.call(q + Vector2(0, 0.08)) - at.call(q - Vector2(0, 0.08))
+			var up := dz.cross(dx).normalized()
+			var side := up.cross(Vector3.FORWARD).normalized()
+			tufts.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.7, 1.05)), p - up * 0.02))
+	st.generate_normals()
+	var turf := MeshInstance3D.new()
+	turf.name = "Graves"
+	turf.mesh = st.commit()
+	turf.material_override = town.ground_mat
+	turf.position = mid
+	turf.visibility_range_end = 120.0
+	turf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(turf)
+	var patch: ArrayMesh = preload("res://scripts/plants/turf_mesh.gd").patch(34, 34, 0.56, 0.12, 0.32, 1, 4711)
+	patch.surface_set_material(0, town.grass_material(0.3))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = patch
+	mm.instance_count = tufts.size()
+	for i in tufts.size():
+		mm.set_instance_transform(i, tufts[i])
+	var grass := MultiMeshInstance3D.new()
+	grass.name = "GraveGrass"
+	grass.multimesh = mm
+	grass.position = mid
+	grass.visibility_range_end = 60.0
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(grass)
