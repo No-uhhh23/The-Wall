@@ -290,3 +290,21 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | town | 5 | 49 | Map tower, upper floors | 8 | A map table as big as the room, stars on the floor. Next: ink and a half-drawn coast |
 | 1 | town | 5 | 50 | Windmill, upper floors | 8 | Shaft, gears, meal tub and full sacks. Next: a millstone you can see |
 | 3 | places | 2 | 17 | The crypt | 8 | The blade is the first thing you see, standing in a boat among broken paving. Next: the tip barely touches the plank, drive it in |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | opening | 1 | 8 | Waterfall | 8 | Both sides fray now, from the ledge too. Next: spray where it hits the rock |
+| 3 | opening | 1 | 9 | The spring's mouth | 8 | A round hollow of broken stone, wet rock inside, only the hole is dark. Next: moss at the lip |
+| 1 | mobs | 5 | 19 | Mammoth's tusk ring | 8 | A grave of tusks tied with rope, bone chimes between them, seen from far over the snow. Next: a better skull, it is a smooth cone |
+| 1 | mobs | 5 | 20 | Lynx den | 8 | Icicles like teeth over bones and somebody's boots. Next: claw marks in the ice |
+| 1 | mobs | 5 | 21 | Owl roost | 8 | White feathers hang from a dead tree and two eyes look out of the hollow. Next: let them blink |
+| 1 | mobs | 5 | 22 | Skua ledges | 7 | Nests with stolen goods are right, but the columns are shiny blocks set down on the slope, not rock growing out of it |
+| 1 | mobs | 5 | 23 | False beacon | 8 | A leaning mast with a warm lamp over a dark lake, a lie you can see for miles. Next: the wreck it caused, nearer |
+| 1 | mobs | 5 | 24 | Tide heap | 7 | The broken boat is good, but the shells are curled red and blue scraps like torn paper |
+| 1 | mobs | 5 | 25 | Scarab mounds | 7 | Towers with holes are good, but the amber balls with their bands are basketballs, by day above all |
+| 1 | mobs | 5 | 26 | Cobra's nest | 7 | The shed skin is the right idea, but standing up with its round hood it reads as a drum on a post |
+| 1 | mobs | 5 | 27 | Thunderquill wallow | 7 | The ring of quills is striking, but it sits on the grass as a brown plate with a clean rim |
+| 1 | mobs | 5 | 28 | Horn stone | 8 | A black stone gored open, still glowing in the scratches, black glass at its foot. Next: tracks leading to it |
+| 1 | mobs | 5 | 29 | Crawler cone | 8 | A small vent with shed legs round it, you hear them already. Next: sulphur on the ground round it |
+| 1 | mobs | 5 | 30 | Mud slide | 6 | A cut-out of brown mud laid over pebbles, its edges and underside visible, and no slide can be read in it |
+| 1 | mobs | 5 | 31 | Otter holt | 7 | Shells sorted by colour with one moon among them is charming, but it is a round of green lawn on a stony beach |
