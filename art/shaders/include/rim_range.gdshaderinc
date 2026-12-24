@@ -51,8 +51,9 @@ float rim_range(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 dpx,
 	float at_hand = (1.0 - smoothstep(18.0, 60.0, dist)) * steep * hill;
 	if (at_hand > 0.01) {
 		// Within reach: grain, chips and hairline cracks.
-		Surf grain = rock_tri(layer, p, dpx, dpy, wn, 1.5, vec2(3.3, 8.1), 1.0, 2.2);
-		c *= mix(1.0, mix(0.40, 1.70, smoothstep(0.25, 0.75, grain.height)), at_hand);
+		// The photo's light and dark carries it; its height is far too smooth. 0.29: how bright that photo is on average.
+		Surf grain = rock_tri(L_PALEROCK, p, dpx, dpy, wn, 1.7, vec2(3.3, 8.1), 1.0, 2.6);
+		c *= mix(1.0, clamp(dot(grain.albedo, vec3(0.299, 0.587, 0.114)) / 0.29, 0.25, 2.0), at_hand);
 		n = normalize(n + (grain.n - wn * dot(grain.n, wn)) * at_hand * 1.4);
 	}
 	// Snow: slides off faces and crests, gathers in the gullies, feathers out where the rock is rough.
