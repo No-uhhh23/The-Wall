@@ -10,6 +10,7 @@ extends RefCounted
 ## collision except the Warden's plinth; it is all out of reach of the path.
 
 const ROCK_SHADER := preload("res://scenes/intro/materials/climb_rock.gdshader")
+const TURF_SHADER := preload("res://scenes/intro/materials/climb_turf.gdshader")
 const FLAG_SHADER := preload("res://scenes/intro/materials/climb_flag.gdshader")
 const FALLS_SHADER := preload("res://art/shaders/rim_fall.gdshader")
 const Clouds := preload("res://scripts/beyond/rim/rim_clouds.gd")
@@ -78,10 +79,10 @@ func build(trail: ClimbTrail) -> void:
 	await Pace.rest("climb: cliff plants")
 	await _path_greenery()
 	await Pace.rest("climb: greenery")
-	_waterfall(t.falls_x, t.falls_top + 0.6, 6.0, true)
+	await _waterfall(t.falls_x, t.falls_top + 0.6, 6.0, true)
 	_spring_sill()
 	await Pace.rest("climb: falls")
-	_waterfall(t.town_falls_x, -11.0, 9.0)   # above that: stream_lip.gd
+	await _waterfall(t.town_falls_x, -11.0, 9.0)   # above that: stream_lip.gd
 	await Pace.rest("climb: falls")
 	_warden()
 	await Pace.rest("climb: warden")
@@ -329,6 +330,7 @@ func _ledge_beds() -> void:
 						put.call(Vector3(x + rng.randfn(0.0, 0.5), y - low, t.cliff_z + from - 0.62), Vector3(rng.randf_range(1.0, 2.6), rng.randf_range(0.4, 0.8), rng.randf_range(0.75, 1.1)), 0.0)
 					low += rng.randf_range(0.7, 1.3)
 				s += rng.randf_range(1.2, 2.1)
+				await Pace.rest("climb: beds of a ledge")
 			for end: Array in [[part[0], -d], [part[1], d]]:
 				if end[0] > 0.1 and end[0] < t.leg_length - 0.1:
 					_end_beds(put, Vector3(t.lane_x(i, end[0]), t.lane_y(i, end[0]), 0), end[1], t.lane_inner_d(i, end[0]), t.lane_outer_d(i, end[0]))
@@ -360,11 +362,14 @@ func _ledge_beds() -> void:
 						put.call(Vector3(x + rng.randfn(0.0, 0.4), land[2] - low, t.cliff_z + from - 0.55), Vector3(rng.randf_range(1.0, 2.4), rng.randf_range(0.45, 0.9), rng.randf_range(0.8, 1.3)), 0.0)
 					low += rng.randf_range(0.7, 1.2)
 				m += rng.randf_range(1.2, 2.0)
+				await Pace.rest("climb: beds of a landing")
 			var xb: float = land[0] + dir * land[3]
 			var deep := t.face_d(xb, land[2]) - 0.3
 			_end_beds(put, Vector3(xb, land[2], 0), dir, deep, deep + t._landing_out(xb, land[2]))
 			# and its shoulder all round, in beds that face whichever way the rock does there
 			for n in 90:
+				if n % 15 == 14:
+					await Pace.rest("climb: beds of a landing")
 				var x: float = lerpf(land[0] - dir * 2.0, xb + dir * 3.5, rng.randf())
 				var y: float = land[2] - 2.0 - 11.0 * rng.randf()
 				var from := t._rock_d(x, y)
@@ -378,6 +383,7 @@ func _ledge_beds() -> void:
 				put.call(Vector3(x - out_n.x * size.z * 0.62, y, t.cliff_z + from - out_n.y * size.z * 0.62), size, atan2(out_n.x, out_n.y))
 		var near := _commit(st, mat, "LedgeBeds%d" % i, false)
 		near.visibility_range_end = 75.0
+		await Pace.rest("climb: beds of a leg")
 		var far := _commit(st_plain, mat, "LedgeBedsFar%d" % i, false)
 		far.visibility_range_begin = 75.0
 		far.visibility_range_end = 300.0
@@ -458,7 +464,7 @@ func _lip() -> void:
 			crags[k % 2].append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5) + PI * float(k % 2)).rotated(Vector3.BACK, rng.randfn(0.0, 0.07)).scaled(Vector3(s * 0.85, s * 1.25, s * 0.7)), Vector3(q, t.arrival.y - s * 0.25, t.cliff_z + maxf(t._rock_d(q, t.arrival.y - 1.0), 0.0) - s * 0.35)))
 	st.index()
 	var turf := rock_material(false).duplicate() as ShaderMaterial
-	turf.set_shader_parameter("turf_mat", 1.0)
+	turf.shader = TURF_SHADER
 	_commit(st, turf, "Turf")
 	for v in 3:
 		_multimesh(BeyondRocks.boulder(340 + v, BeyondRocks.Cut.SLAB, rock_material(false)), stones[v], rock_material(false), "LipStones%d" % v)
@@ -748,6 +754,7 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 					air = maxf(air - 0.25 * hard, 0.2)
 				p.z = minf(p.z, maxf(front.call(p.y), t.cliff_z + t.vista_d(p.x, p.y) + 0.4))
 			strips.append(strip)
+			await Pace.rest("climb: falls, a strand")
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for c in STRIPS:
@@ -769,6 +776,7 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 				at_v.z = maxf(at_v.z, minf(at_v.z + maxf(fold, 0.0) * 1.1, front.call(at_v.y)))
 				at_v.x += side * w * 0.22 * (pull.get_noise_2d(signf(side) * 55.0, down * 0.6) + 0.5 * pull.get_noise_2d(signf(side) * 91.0, down * 1.7)) * smoothstep(1.0, 8.0, down)
 				st.add_vertex(at_v)
+			await Pace.rest("climb: falls, a strand")
 		var at := 0
 		for c in STRIPS - 1:
 			var n0: int = strips[c].size()
