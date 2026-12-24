@@ -45,6 +45,10 @@ varying vec3 v_normal;
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (COLOR.a < 0.5) {      // seen from afar the big ones are torn, not balls
+		vec3 q = v_world * 0.31;
+		VERTEX += NORMAL * (sin(q.y * 1.7 + q.x) + sin(q.z * 2.3 - q.y * 0.8) + sin(q.x * 2.9 + q.z)) * smoothstep(250.0, 900.0, length(CAMERA_POSITION_WORLD - v_world));
+	}
 }
 
 vec4 nz(vec2 uv) { return texture(noise_tex, uv); }
@@ -100,6 +104,9 @@ void fragment() {
 	float near_fine = 1.0 - smoothstep(0.08, 0.6, px);
 	float t0 = threads(uv, 5.0, 16.0);
 	float sx = threads(uv + vec2(e, 0.0), 5.0, 16.0) - t0;
+	float comb = 0.65 * smoothstep(350.0, 1300.0, dist);      // hundreds of even threads from afar look like combed hair
+	t0 = mix(t0, 0.46, comb);
+	sx *= 1.0 - comb;
 	float m0 = nz(uv * vec2(19.0, 1.7)).g;
 	float mx = nz((uv + vec2(e * 0.4, 0.0)) * vec2(19.0, 1.7)).g - m0;
 	vec3 along = normalize(cross(n, vec3(0.0, 0.05, 1.0)) + vec3(1e-4, 0.0, 0.0));   // roughly east
@@ -229,7 +236,9 @@ void fragment() {
 		vec3 lamp = normalize(v * 1.15 + normalize(vec3(sun_dir.x, max(sun_dir.y, 0.25), sun_dir.z)) + vec3(-0.25, 0.35, 0.0));
 		ball += (white_sky + sun_light * 0.8 + night * thin_color * 0.6) * smoothstep(0.955, 0.985, dot(dn, lamp));
 		ball += night * mix(body_color, thin_color, 0.4) * (0.15 + 0.5 * belly) * df;
-		lit = ball;
+		// From afar it is spray against the sky, not glass: no dark skin, no hard light.
+		float mist = smoothstep(250.0, 900.0, dist);
+		lit = mix(ball, sky_fill * mix(thin_color, vec3(1.0), 0.45) * 0.85 + foam_lit * 0.15, 0.80 * mist);
 	}
 	// The slip: light runs from the foot up to the lip.
 	if (slip_glow > 0.001) {

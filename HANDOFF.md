@@ -25,14 +25,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
 
 ## Far views in the north (Dec 24, thread "Improve far views in the north")
-33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md` (6 still open; two of them need new heights, so a bake
-as VERSION 23). What to keep to:
+33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md`, all dealt with. What to keep to:
 - **Marble in the ground comes from bending noise too far.** `noise_wide` bends 70 m, `noise_patch` 9 m (`terrain_common.gdshaderinc`). More gives whorls and rings.
 - Dark countries have dark earth, beaches and trails: `earth_of`, `beach_of`, `shore_heath`, and `ROCK_ALT` = basalt in the Nightfold and on the Shore.
 - Big props of the northern square stand in groups with empty land between (`IN_STANDS` in `beyond_scatter.gd`); 7 in 100 fungi are giants, for a
   skyline. Drowned trees stand only where it is under 2 m deep. Change any of this: raise `PLAN_VERSION`.
 - The wave keeps its water's colour at dusk (`ember` in `unfallen.gdshader`); its spray comes in gusts (`gale` in `unfallen_spray.gdshader`): an even veil
   shows as a white stripe from the side.
+- Tall cliffs of the old squares past 380 m: colour from the photo's coarse mips, form from `bed` and `gully` noise. The photo itself, enlarged, reads as camouflage.
+- **A baked way keeps old ground alive.** Lower a hill and the way over it stays up as a wall. Before `bake_beyond_passes.py --mend` drop the ways
+  whose heights no longer fit the new ground (compare with a dump of `generate(false)`). The tool needs `pip install scipy`.
+- opengl3 cuts horizon clouds off straight and Vulkan does not: judge them in Vulkan.
 - Haze and the wave's light in true colours: `NORTH=1 tools/rim/air.sh` (Vulkan, land, northern ground and wave only, no plants).
 
 ## Far views from town (Dec 24, thread "Improve far views from town")
