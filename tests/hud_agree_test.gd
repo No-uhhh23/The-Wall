@@ -78,7 +78,7 @@ func _run() -> void:
 	ok(hud._markers.filter(func(m: Dictionary) -> bool: return m.label == "Old Lantern").size() == 1, "one Old Lantern on the compass")
 	var hint: Label
 	for l: Label in main.player.find_children("*", "Label", true, false) + main.find_children("*", "Label", true, false):
-		if l.text.begins_with("LMB attack"):
+		if l.is_in_group("fight_keys"):
 			hint = l
 	hint.self_modulate.a = 1.0
 	await _shot("cave")          # the first picture is slow: not while the card counts its seconds

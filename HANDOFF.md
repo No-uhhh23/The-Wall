@@ -72,6 +72,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   game never does (the loading screen waits for them); the leftover jobs then slow the town down past the test's 400 frames.
 - Against 750924f5 at Noah's settings, six views beyond: 0 to 56 % more draw calls, 8 % fewer to 31 % more triangles (most near Deepwood Hollow
   and in the north; first gate about level).
+- 7368d704 against 454f0055, same settings: eleven views beyond 9 % fewer to 13 % more draw calls and about level in triangles, except Windhallow
+  (4.0 instead of 2.0 million). Six views in town 3 to 23 % more draw calls (most in the west and on the cliff walk), 13 % fewer to 11 % more triangles.
 
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
