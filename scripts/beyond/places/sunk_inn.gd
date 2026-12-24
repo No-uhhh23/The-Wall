@@ -16,6 +16,12 @@ func tint() -> Dictionary:
 
 func draw() -> void:
 	var y := k._span(Vector3.ZERO, 21, 21).y + 0.05
+	var low := y      # the lowest sand along its walls: they are built down to it, so no corner hangs in the air
+	for i in 22:
+		var e := -OUT + i
+		for q: Vector2 in [Vector2(e, OUT), Vector2(e, -OUT), Vector2(OUT, e), Vector2(-OUT, e)]:
+			low = minf(low, k._g(q.x, q.y))
+	var deep := minf(-1.6, low - y - 0.7)
 	k.into(Vector3(0, y, 0))
 	var stone_key := "stone_sand_cut"
 	var gate := 3.9      # the gate tower's half width
@@ -25,7 +31,7 @@ func draw() -> void:
 		var a: Vector3 = s[0]
 		var b: Vector3 = s[1]
 		var l := a.distance_to(b)
-		k.lay(l, Kit.along(a, b), 1.0, func(u: float) -> float: return 1.45 + 0.35 * sin(u * 0.9 + a.x) + 0.2 * sin(u * 2.3), [], {"key": stone_key, "foot": -1.6, "course": 0.60, "longest": 2.1, "plinth": false})
+		k.lay(l, Kit.along(a, b), 1.0, func(u: float) -> float: return 1.45 + 0.35 * sin(u * 0.9 + a.x) + 0.2 * sin(u * 2.3), [], {"key": stone_key, "foot": deep, "course": 0.60, "longest": 2.1, "plinth": false})
 	var mass := [[Vector3(0, 0, -(OUT + YARD) * 0.5 - 0.6), Vector3(OUT * 2.0, H, OUT - YARD - 1.2)], [Vector3((OUT + YARD) * 0.5 + 0.6, 0, 0), Vector3(OUT - YARD - 1.2, H, OUT * 2.0)], [Vector3(-(OUT + YARD) * 0.5 - 0.6, 0, 0), Vector3(OUT - YARD - 1.2, H, OUT * 2.0)],
 		[Vector3(-(OUT + gate) * 0.5, 0, (OUT + YARD) * 0.5 + 0.6), Vector3(OUT - gate, H, OUT - YARD - 1.2)], [Vector3((OUT + gate) * 0.5, 0, (OUT + YARD) * 0.5 + 0.6), Vector3(OUT - gate, H, OUT - YARD - 1.2)]]
 	for m: Array in mass:
@@ -119,6 +125,9 @@ func draw() -> void:
 	k.drift(Vector3(OUT + 1.5, 0, OUT - 0.5), 13.0, 11.0, -32.0, func(u: float, v: float) -> float: return 5.2 * exp(-(u * u * 3.4 + v * v * 4.0)) + 0.18 * sin(u * 22.0 + v * 7.0) * exp(-(u * u + v * v) * 3.0), "dune_red", 28)
 	k.drift(Vector3(3.6, 0, -3.2), 5.4, 4.6, 30.0, func(u: float, v: float) -> float: return y + 1.7 * exp(-((u - 0.4) * (u - 0.4) + (v + 0.4) * (v + 0.4)) * 2.2) - 0.25, "dune_red", 20)
 	k.drift(Vector3(-OUT - 1.0, 0, 3.0), 4.0, 9.0, 4.0, func(u: float, v: float) -> float: return 1.5 * exp(-(u * u * 2.0 + v * v * 2.4)), "dune_red", 20)
+	for q: Array in [[Vector3(-OUT - 1.5, 0, -4.0), 6.5, 11.0, 0.0, 0.45], [Vector3(-3.0, 0, -OUT - 1.5), 12.0, 6.5, 0.0, 0.35], [Vector3(-OUT - 0.5, 0, OUT + 0.5), 8.0, 7.0, 40.0, 0.55]]:      # sand blown up against what stands clear
+		var gap := maxf(0.0, y - k._g(q[0].x, q[0].z))
+		k.drift(q[0], q[1], q[2], q[3], func(u: float, v: float) -> float: return (gap * 0.9 + 0.9) * exp(-(u * u * 2.6 + v * v * 2.6)) * (1.0 + float(q[4]) * 0.3 * sin(u * 5.0 + v * 4.0)), "dune_red", 24)
 	k.stones.heap(Vector2(-14.0, 9.0), 2.6, 18, 0.9, 0.3, 0.05)
 	k.stones.pave(range(12).map(func(i: int) -> Vector2: return Vector2(0.6 * sin(i * 0.5), 13.5 + i * 1.15)), func(_t: float) -> float: return 3.0, func(t: float) -> float: return 0.25 + 0.55 * t)
 

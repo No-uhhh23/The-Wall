@@ -34,6 +34,17 @@ func draw() -> void:
 	for i in 7:
 		var a := lerpf(-2.6, -0.5, i / 6.0)
 		k.fine.tube([Vector3(cos(a) * 2.62, 1.96, -3.4 + sin(a) * 2.62), Vector3(cos(a) * 1.95, 1.98, -3.4 + sin(a) * 1.95)], [0.05, 0.06], "ancient_dark", 5)
+	# sand banked against the steps where the dune falls away, so only the top courses stand clear
+	var away := Vector2.ZERO
+	for i in 24:
+		var q := Vector2(sin(TAU * i / 24.0), cos(TAU * i / 24.0))
+		away -= q * k._g(q.x * 5.5, q.y * 5.5 - 3.4)
+	away = away.normalized()
+	var under := -0.12 - k._g(away.x * 5.2, away.y * 5.2 - 3.4)
+	if under > 0.3:
+		k.drift(Vector3(away.x * 4.6, 0, away.y * 4.6 - 3.4), 9.5, 8.0, rad_to_deg(atan2(away.x, away.y)), func(u: float, v: float) -> float:
+			var h := under * exp(-(u * u * 1.6 + maxf(v, 0.0) * maxf(v, 0.0) * 2.6))
+			return h * smoothstep(-1.0, -0.2, v) + 0.05 * sin(u * 17.0 + v * 9.0), "dune_red", 30)
 	# two frames of whole trunks carry the wheel; the head beam goes out over the well
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * (WIDE * 0.5 + 0.75)

@@ -32,6 +32,40 @@ float tri(vec3 p, vec3 w) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
 }
 
+// Straight cracks that branch and die out: the borders of blocks, some of them never opened.
+float cracks(vec2 p, float wide) {
+	vec2 c = floor(p);
+	vec2 f = p - c;
+	float best = 9.0;
+	vec2 own = vec2(0.0);
+	vec2 own_c = vec2(0.0);
+	for (int i = 0; i < 9; i++) {
+		vec2 g = vec2(float(i % 3 - 1), float(i / 3 - 1));
+		vec2 r = g + 0.15 + 0.7 * vec2(sn_hash(c + g), sn_hash(c + g + 57.0)) - f;
+		float d = dot(r, r);
+		if (d < best) {
+			best = d;
+			own = r;
+			own_c = c + g;
+		}
+	}
+	float line = 0.0;
+	for (int i = 0; i < 9; i++) {
+		vec2 g = vec2(float(i % 3 - 1), float(i / 3 - 1));
+		vec2 r = g + 0.15 + 0.7 * vec2(sn_hash(c + g), sn_hash(c + g + 57.0)) - f;
+		vec2 way = r - own;
+		if (dot(way, way) < 0.0001) {
+			continue;
+		}
+		float open = fract(sin(dot(own_c + c + g, vec2(12.9898, 78.233))) * 43758.5453);      // the same from both sides
+		float far = dot(0.5 * (r + own), normalize(way));
+		float along = abs(dot(0.5 * (r + own), vec2(-way.y, way.x)));
+		line = max(line, (1.0 - smoothstep(0.0, wide * (0.4 + open) + fwidth(far), far)) * smoothstep(0.42, 0.55, open) * (0.45 + 0.55 * smoothstep(0.9, 0.1, along)));
+	}
+	return line;
+}
+
+
 void fragment() {
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
@@ -49,11 +83,10 @@ void fragment() {
 	vec3 under = (v_o + in_w * 1.1) * 0.35;
 	float caught = smoothstep(0.52, 0.80, tri(under * 1.3 + 31.0, w) * 0.6 + tri(under * 3.4 + 11.0, w) * 0.4);
 	float split = 0.0;
-	for (int k = 0; k < 3; k++) {
-		vec3 q = v_o + in_w * (0.05 + float(k) * 0.75);
-		float side = dot(q, vec3(0.31, 0.10, -0.22)) + dot(q, vec3(-0.12, 0.05, 0.27)) * float(k);
-		float line = abs(tri(q * vec3(0.32, 0.13, 0.32) + side * 0.35 + float(k) * 17.0, w) - 0.5);
-		split = max(split, (1.0 - smoothstep(0.0, 0.007 + 0.006 * float(k), line)) * (0.85 - 0.25 * float(k)));
+	if (length(VERTEX) < 160.0) {
+		vec2 face = w.x > max(w.y, w.z) ? v_o.zy : (w.y > w.z ? v_o.xz : v_o.xy);
+		vec2 lean = w.x > max(w.y, w.z) ? in_w.zy : (w.y > w.z ? in_w.xz : in_w.xy);
+		split = max(cracks(face * vec2(0.19, 0.10), 0.0045), cracks((face + lean * 0.8) * vec2(0.42, 0.25) + 41.0, 0.010) * 0.5);
 	}
 	split *= 1.0 - smoothstep(60.0, 160.0, length(VERTEX));
 	float cav = COLOR.r;

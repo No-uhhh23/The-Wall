@@ -67,7 +67,7 @@ void fragment() {
 	c = mix(c * grain, r.albedo, photo);
 	c *= mix(crease, 1.12, open) * (0.84 + 0.32 * mid.g);
 	c = mix(c, mix(deep, pale, 0.18 + 0.40 * mid.g) * grain * mix(0.7, 1.0, open), talus * smoothstep(0.38, 0.58, n.y));
-	c = mix(c, c * 1.18 + pale * 0.05, smoothstep(0.86, 1.0, COLOR.r) * 0.5 * (1.0 - talus * smoothstep(0.38, 0.58, n.y)));
+	if (glass < 0.5) c = mix(c, c * 1.18 + pale * 0.05, smoothstep(0.86, 1.0, COLOR.r) * 0.5 * (1.0 - talus * smoothstep(0.38, 0.58, n.y)));
 
 	// The land's own ground on what lies flat, and drifted round the foot.
 	float drift = 1.0 - smoothstep(0.0, foot, v_up + (mid.b - 0.5) * foot * 1.3 + (1.0 - n.y) * foot * 0.7);
@@ -103,21 +103,25 @@ void fragment() {
 	if (glass > 0.0) {
 		vec3 look = normalize(p - CAMERA_POSITION_WORLD);
 		vec4 at = noise4(vec2(dot(p, normalize(vec3(n.z + 0.01, 0.0, -n.x))), p.y), 6.5);
-		float shell = sin(at.r * 34.0 + at.g * 9.0);           // it breaks in shells, one ring inside the other
-		vec3 face = normalize(n + 0.10 * shell * vec3(-n.z, 0.6, n.x) + vec3(at.g - 0.5, at.b - 0.5, at.r - 0.5) * 0.45);
+		float shell = sin(at.r * 34.0 + at.g * 9.0) * smoothstep(0.45, 0.7, at.b);      // here and there it broke in shells, ring in ring
+		vec3 face = normalize(n + 0.10 * shell * vec3(-n.z, 0.6, n.x) + vec3(at.g - 0.5, at.b - 0.5, at.r - 0.5) * 0.10);
 		vec3 back = reflect(look, face);
 		float sheen = 0.13 + 0.70 * pow(1.0 - clamp(abs(dot(look, face)), 0.0, 1.0), 3.0) + 0.20 * smoothstep(0.35, 0.8, back.y);
 		vec3 sky = mix(vec3(0.045, 0.043, 0.05), vec3(0.46, 0.50, 0.56), smoothstep(-0.25, 0.55, back.y));
 		ALBEDO = mix(ALBEDO, sky, clamp(sheen, 0.0, 0.85) * glass * (1.0 - cap));
 		ALBEDO *= mix(vec3(1.0), vec3(0.92, 0.95, 1.0), glass);
 		nn = normalize(mix(nn, face, glass * (1.0 - cap)));
+		float thin = pow(smoothstep(0.55, 1.0, COLOR.r), 2.5) * (1.0 - cap);      // toward the edge the day behind shows through, smoky
+		ALBEDO = mix(ALBEDO, vec3(0.30, 0.225, 0.17), thin * 0.75);
+		EMISSION = vec3(0.34, 0.25, 0.18) * thin * 0.30 + vec3(0.8, 0.86, 0.95) * pow(smoothstep(0.93, 1.0, COLOR.r), 2.0) * 0.18;
+		BACKLIGHT = vec3(0.5, 0.36, 0.25) * thin;
 		ROUGHNESS = mix(ROUGHNESS, 0.10, glass * (1.0 - cap));
 		SPECULAR = 0.8;
 	}
 	if (vein_power > 0.0) {
 		float line = 1.0 - smoothstep(0.0, 0.05, abs(mid.r - 0.5 + (wide.b - 0.5) * 0.3));
 		float lit = line * smoothstep(0.42, 0.62, wide.g) * (0.35 + 0.65 * smoothstep(0.75, 0.35, COLOR.r)) * (1.0 - smoothstep(vein_top * 0.3, vein_top, v_up)) * (1.0 - cap);
-		EMISSION = vein * lit * vein_power * (0.75 + 0.25 * sin(TIME * 0.6 + wide.r * 30.0));
+		EMISSION += vein * lit * vein_power * (0.75 + 0.25 * sin(TIME * 0.6 + wide.r * 30.0));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 }

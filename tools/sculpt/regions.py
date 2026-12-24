@@ -206,20 +206,18 @@ def theatre():
 
 
 def sisters():
-    """Four of them, shawls over their heads, the smallest a little behind: until one walks round, and they are stone."""
-    h = .68; ax, G = grid((-44, -16, -27), (44, 68, 27), h); X, Y, Z = G; F = np.full(X.shape, 50.)
-    for k, (x, z, r, H, bow) in enumerate([(-24, 3, 6.6, 50, .06), (-6, -4, 7.6, 63, .03), (11, 2, 6.0, 46, -.05), (26, -3, 4.8, 29, -.10)]):
-        t = Y / H; px = X - x - bow * np.clip(Y - H * .5, 0, 99) - noise(ax, .03, 60 + k, 1) * 1.0; pz = Z - z + np.clip(Y - H * .66, 0, 99) * .24
-        wide = np.interp(t, [-.4, 0, .20, .44, .56, .66, .73, .78, .82, .88, .94, .98, 1.], r * A([2.9, 2.15, 1.55, 1.02, 1.04, 1.24, 1.12, .84, .76, .76, .60, .34, .05]))      # skirt, waist, shoulders, a veiled head
-        deep = np.interp(t, [-.4, 0, .20, .44, .56, .66, .73, .78, .82, .88, .94, .98, 1.], r * A([2.7, 2.00, 1.45, .92, .90, .86, .82, .80, .80, .80, .64, .36, .05]))
-        th = np.arctan2(pz, px); fold = np.sin(th * 11 + noise(ax, .05, 90 + k, 1) * 3) * .055 * r * (1 - ss(.50, .62, t)) + np.sin(th * 5 + k) * .05 * r * (1 - ss(.70, .78, t))      # the cloth hangs in folds
-        q = np.hypot(px / wide, pz / deep); one = (q - 1) * np.minimum(wide, deep) * .85 - fold
-        F = smin(F, np.maximum(one, (Y - H) * .85), 1.0)
-        arms = (np.sqrt((px / (r * 1.0)) ** 2 + ((Y - H * (.555 + .02 * np.abs(px) / r)) / (H * .032)) ** 2 + ((pz + r * .80) / (r * .42)) ** 2) - 1) * r * .4      # arms folded under the shawl
-        F = smin(F, arms, 1.6)
-        F = np.maximum(F, -(np.sqrt((px / (r * .44)) ** 2 + ((Y - H * .862) / (H * .052)) ** 2 + ((pz + r * .86) / (r * .62)) ** 2) - 1) * r * .44)      # the shadow under the shawl
-    F = F * .92 - strata(ax, G, 31, (2.2, 6.5), 4.6, .26, joint=.3, miss=.02) * ss(-6, 6, Y)
-    return whole(F, ax, h, .6)
+    """Four towers left of one wall, split along the same upright joints: a shoulder, a neck where the soft bed was, a hard
+    block for a head. The smallest stands a little behind. From far off they are four women, from near only stone."""
+    h = .62; ax, G = grid((-46, -16, -28), (46, 68, 28), h); X, Y, Z = G; F = np.full(X.shape, 50.); jag = noise(ax, .10, 71, 2, (1, .05, 1))
+    for k, (x, z, r, H, bow, tw) in enumerate([(-25, 3, 7.4, 50, .05, .2), (-6, -3, 8.6, 63, .02, -.15), (13, 2, 7.0, 45, -.04, .35), (29, -4, 5.8, 29, -.08, .1)]):
+        t = Y / H; px = X - x - bow * np.clip(Y - H * .5, 0, 99); pz = Z - z; u = px * np.cos(tw) + pz * np.sin(tw); v = pz * np.cos(tw) - px * np.sin(tw)
+        out_ = np.interp(t, [0, .30, .32, .64, .655, .70, .72, .77, .785, .93, .945, 1.], r * A([1.22, 1.08, .98, .92, 1.04, 1.02, .66, .62, .84, .82, .70, .68]))
+        q = np.maximum(np.maximum(np.abs(u) - out_ * 1.05, np.abs(v) - out_ * .86), (np.abs(u) + np.abs(v)) * .74 - out_ * 1.10) + jag * 1.6 + np.clip(.10 - np.abs(noise(ax, .13, 80 + k, 1, (1, .04, 1))), 0, .1) * 16
+        F = np.minimum(F, np.maximum(q, (Y - H) * .85 + noise(ax, .2, 5, 1) * .7))
+    F = F * .92 - strata(ax, G, 31, (2.4, 7.5), 5.5, .85, (.03, .0), joint=.55, wave=.5, miss=.06)
+    lift = 9.5 - np.maximum(np.hypot(np.clip(np.abs(X - 1) - 22, 0, 99), Z) - 7, 0) * .95 + noise(ax, .06, 9, 2, (1, .2, 1)) * 4
+    F = np.minimum(F, (Y - lift + 1.3 * np.abs(noise(ax, .2, 10, 2))) * .75); F = np.minimum(F, boulders(G, 8, 16, A([14., 10.]), A([42., 22.]), 2.6, lambda x, z: 9.5 - max(np.hypot(max(abs(x - 1) - 22, 0), z) - 7, 0) * .95))
+    return whole(F, ax, h, .5)
 
 
 def fin(seed=5, L=62, H=48):
@@ -234,16 +232,38 @@ def fin(seed=5, L=62, H=48):
     return whole(F, ax, h, .6)
 
 
+def worn(H, cell, keep, steps=20, cut=.045, steep=2.8):
+    """Water runs down a height map (metres, `cell` apart) and cuts it: gullies that join, ridges left sharp between them. keep = where nothing sinks."""
+    n, m = H.shape; H = H.copy(); near = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j]; far = A([np.hypot(i, j) * cell for i, j in near]); idx = np.arange(n * m).reshape(n, m); start = H.copy()
+    for _ in range(steps):
+        P = np.pad(H, 1, mode='edge'); drop = np.stack([(H - P[1 + i:n + 1 + i, 1 + j:m + 1 + j]) / f for (i, j), f in zip(near, far)]); k = drop.argmax(0)
+        I, J = np.meshgrid(np.arange(n), np.arange(m), indexing='ij'); to = (np.clip(I + np.array(near)[k, 0], 0, n - 1) * m + np.clip(J + np.array(near)[k, 1], 0, m - 1)).ravel(); to = np.where(drop.max(0).ravel() <= 0, idx.ravel(), to)
+        up = np.argsort(H.ravel()); area = np.ones(n * m)
+        for q in up[::-1].tolist():
+            if to[q] != q: area[to[q]] += area[q]
+        h = H.ravel().copy(); f = cut * np.sqrt(area) / far[k].ravel(); stay = keep.ravel(); st = far[k].ravel() * steep
+        for q in up.tolist():
+            t = to[q]
+            if t != q and not stay[q]: h[q] = min((h[q] + f[q] * h[t]) / (1 + f[q]), h[t] + st[q] * 1.0)
+        H = h.reshape(n, m); H = H * .96 + nd.gaussian_filter(H, .7) * .04
+    return H
+
+
 def nunatak():
-    """One tooth of dark rock: four faces, four edges like knives, every bed tipped the same way."""
-    h = 1.0; ax, G = grid((-60, -20, -50), (60, 86, 50), h); X, Y, Z = G; F = np.full(X.shape, 90.)
-    for k, (x, z, H, R, tw, lean) in enumerate([(0, 0, 80, 40, .3, .10), (-27, 9, 44, 26, 1.0, -.05), (25, -8, 52, 25, .75, .16), (5, 24, 31, 20, .2, .0)]):
-        t = np.clip(1 - Y / H, 0, 1.6); px = X - x - lean * Y; pz = Z - z; w = R * (.10 * t + .90 * t ** 1.55); an = np.arctan2(pz, px) + tw + .18 * noise(ax, .03, 40 + k, 1, (1, .3, 1)); r = np.hypot(px, pz)
-        a = np.abs(np.mod(an, np.pi / 2) - np.pi / 4); F = np.minimum(F, np.maximum(r * np.cos(np.pi / 4 - a) / .74 * (.86 + .14 * np.cos(4 * an)) - w, (Y - H) * .8) * .74)      # a square with drawn-out corners
-    couloir = np.clip(.30 - np.abs(noise(ax, .055, 21, 2, (1, .10, 1))), 0, .3) * 13
-    for sx, sz, d in [(.95, .3, 33), (.2, -1., 31), (-.75, .65, 36)]:      # flat scars where whole sides have come away
-        F = np.maximum(F, (X * sx + Z * sz + (Y - 20) * .42 - d) * .9 / np.hypot(sx, sz))
-    F = F + couloir * ss(0, 14, Y) - strata(ax, G, 22, (3.6, 9.), 11., 1.15, (.42, .12), 1.0, .8, .0) * (1 - .85 * ss(46, 58, Y)); return whole(F, ax, h, .4)
+    """A crag of the same stone as the ranges, worn the same way: water has cut its flanks into gullies, sharp ribs run up between them to the summit."""
+    c = 1.1; x = np.arange(-72, 72 + c, c); z = np.arange(-52, 52 + c, c); X, Z = np.meshgrid(x, z, indexing='ij'); ax = [x, A([0.]), z]
+    n2 = lambda f, sd, o: noise(ax, f, sd, o)[:, 0, :]
+    wx, wz = X + n2(.05, 51, 2) * 9, Z + n2(.05, 52, 2) * 9; H = np.full(X.shape, -60.)
+    for px, pz, top, slope, long, tw in [(0, 0, 90, 2.5, .72, .3), (-25, 7, 48, 2.3, .85, 1.0), (24, -7, 58, 2.4, .8, -.1), (7, 19, 34, 2.0, .8, .8), (-8, -18, 32, 2.0, .8, 2.2)]:
+        u = (wx - px) * np.cos(tw) + (wz - pz) * np.sin(tw); v = (wz - pz) * np.cos(tw) - (wx - px) * np.sin(tw); H = np.maximum(H, top - slope * np.maximum(np.hypot(u * long, v), (np.abs(u) * long + np.abs(v)) * .78))
+    H += n2(.07, 53, 3) * 11 + n2(.35, 54, 2) * 1.2; edge = (np.abs(X) > 70) | (np.abs(Z) > 50) | (H < -18); H = np.maximum(H, -20); H = np.maximum(worn(H, c, edge), H - 15)
+    k = 1.6; H = nd.zoom(H, k, order=3); X, Z = nd.zoom(X, k, order=1), nd.zoom(Z, k, order=1); n, m = H.shape
+    ax = [np.linspace(-72, 72, n), A([0.]), np.linspace(-52, 52, m)]; dip = H + X * .30 + Z * .12 + noise(ax, .04, 55, 1)[:, 0, :] * 5; bed = 5.2; q = dip / bed; f = q - np.floor(q); broken = ss(-.1, .25, noise(ax, .07, 56, 2)[:, 0, :])
+    gy, gx = np.gradient(H, axis=1), np.gradient(H, axis=0); cell = ax[0][1] - ax[0][0]; st = np.hypot(gx, gy) / cell; H = H + (ss(.35, .95, f) - f) * bed * .9 * broken * ss(.5, 1.1, st) + noise(ax, .45, 57, 2)[:, 0, :] * .5      # beds that stand out here and there, never all round
+    gx, gy = np.gradient(H, axis=0) / cell, np.gradient(H, axis=1) / (ax[2][1] - ax[2][0]); N = np.stack([-gx, np.ones_like(H), -gy], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
+    cav = np.clip(.62 + (H - nd.gaussian_filter(H, 3)) * .16 + (H - nd.gaussian_filter(H, 9)) * .05, 0, 1); V = np.stack([X, H, Z], -1).reshape(-1, 3); i = np.arange(n * m).reshape(n, m); a, b, d, e = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()
+    I = np.concatenate([np.stack([a, b, d], 1), np.stack([a, d, e], 1)]); I = I[(V[I][:, :, 1] > -19.5).any(1)]; used = np.unique(I); new = np.zeros(n * m, int); new[used] = np.arange(len(used))
+    return V[used], N.reshape(-1, 3)[used], new[I], cav.ravel()[used]
 
 
 def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None):
@@ -266,13 +286,58 @@ def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None):
     F = .5 - nd.gaussian_filter(in_, 1.05); return whole(F * h * 4, ax, h, .5)
 
 
+def prism(P, y0, ys, tilt, dark, out, g, slip=.05):
+    """One upright pillar: outline P (n, 2), foot at y0, cut across at the heights ys into drums that have moved a little;
+    tilt = how the break on top slopes; dark(side, y) = openness of a side at a height."""
+    mid = P.mean(0); n = len(P); y = y0
+    for k, top in enumerate(ys):
+        last = k == len(ys) - 1; Q = P + g.normal(0, slip, 2) * (k > 0); q = lambda f, h, sl=0.: np.column_stack([mid[0] + (Q[:, 0] - mid[0]) * f, h + sl * ((Q - mid) @ tilt), mid[1] + (Q[:, 1] - mid[1]) * f])
+        sl = 1. if last else 0.; lip = .30 if last else .16
+        core = A((mid[0], (y + top) / 2, mid[1])); R = [q(.93, y), q(1., y + .16), q(1., top - lip, sl), q(1 - lip * .45, top, sl)]
+        for r in range(3):
+            for i in range(n):
+                j = (i + 1) % n; a, b, c, d = R[r][i], R[r][j], R[r + 1][j], R[r + 1][i]
+                for t in ((a, b, c), (a, c, d)): out.append((*t, [dark(i, v[1]) * (1 if r == 1 else 1.3 if last and r == 2 else .45) for v in t], core))
+        if last: m = R[3].mean(0); out.extend((R[3][i], R[3][(i + 1) % n], m, [.8, .8, .8], core) for i in range(n))
+        y = top
+
+
+def faces(out):
+    """Flat faces from triangles (a, b, c, openness of the three, a point behind the face)."""
+    T = A([[a, b, c] for a, b, c, *_ in out]); o = A([t[3] for t in out]); inside = A([t[4] for t in out]); N = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); l = np.linalg.norm(N, axis=1); ok = l > 1e-6
+    T, o, N = T[ok], o[ok], N[ok] / l[ok, None]; N *= np.sign(np.einsum('ij,ij->i', N, T.mean(1) - inside[ok]) + 1e-9)[:, None]
+    return T.reshape(-1, 3), np.repeat(N, 3, 0), np.arange(len(T) * 3).reshape(-1, 3), np.clip(o.ravel(), 0, 1)
+
+
 def colonnade():
-    """The Organ: tall pipes in three ranks behind, stops and steps coming down before them to where one would sit and play."""
-    foot = lambda x, z: np.maximum(np.abs(x) / 36 + np.clip(-z - 6, 0, 99) / 16 - 1, np.abs(z) / 15.5 - 1)
-    def tall(x, z, r):
-        back = 19 + 12 * np.cos(np.abs(np.mod(x + 12, 24) - 12) / 12 * np.pi) * .55 + 9 * np.exp(-(x / 11) ** 2); step = 12.5 - (6.5 - z) * 1.02
-        t = np.where(z > 5.5, back + (r - .5) * 3 - 9 * (r > .93), step + (r - .5) * 1.8 + 6 * (r > .95)); return np.maximum(t - 11 * ss(26, 37, np.abs(x)), .8 + 2 * r)
-    return columns(3, foot, tall, (-44, -9, -21), (44, 44, 24), .46, 2.9, None, lambda X, Y, Z: (X / (1 + np.clip(Y - 8, 0, 60) * .0042), Z - np.clip(Y - 12, 0, 60) * .10))
+    """The Organ: pipes in ranks behind, stops and steps coming down before them to where one would sit and play. Every
+    pillar is a true prism; some have snapped, and what broke off lies at the foot."""
+    from scipy.spatial import Voronoi
+    g = np.random.default_rng(3); size = 4.3; S = [((i + .5 * (k % 2)) * size + g.normal() * size * .10, k * size * .866 + g.normal() * size * .10) for i in range(-14, 15) for k in range(-9, 10)]
+    V = Voronoi(S); S = A(S); foot = lambda x, z: max(abs(x) / 36 + max(-z - 6, 0) / 16, abs(z) / 15.5) < 1; tops = np.full(len(S), -20.); dice = g.uniform(0, 1, len(S))
+    for i, (x, z) in enumerate(S):
+        if not foot(x, z): continue
+        back = 21 + 9 * np.cos(np.abs(np.mod(x + 12, 24) - 12) / 12 * np.pi) * .6 + 9 * np.exp(-(x / 11) ** 2); step = 14 - (6.5 - z) * 1.15; r = dice[i]
+        t = back + (r - .5) * 6 - 11 * (r > .88) if z > 5 else step + (r - .5) * 5 + 7 * (r > .90); tops[i] = max(t - 11 * ss(26, 37, abs(x)), .6 + 2.4 * r)
+    near = [[] for _ in S]
+    for (a, b), _ in zip(V.ridge_points, V.ridge_vertices): near[a].append(b); near[b].append(a)
+    out = []
+    lean = lambda p: A((p[0] * (1 + max(p[1] - 8, 0) * .003), p[1], p[2] + max(p[1] - 12, 0) * .07))
+    for i in np.nonzero(tops > -10)[0]:
+        P = V.vertices[V.regions[V.point_region[i]]]; c = P.mean(0); P = P[np.argsort(np.arctan2(*(P - c).T))]; keep = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > .55; P = P[keep]
+        d = np.linalg.norm(P - c, axis=1, keepdims=True); P = c + (P - c) * (1 - .24 / d); m = (P + np.roll(P, -1, 0)) / 2
+        side = [min(near[i], key=lambda j, u=u: np.linalg.norm(S[j] - (c + (u - c) * 2))) for u in m]
+        dark = lambda k, y, side=side: .16 + .62 * float(ss(tops[side[k]] - 3.5, tops[side[k]] + 1.5, y))
+        ys = []; y = -9 + g.uniform(2, 6)
+        while y < tops[i] - 1.6: ys.append(y); y += g.uniform(3.2, 7.5)
+        prism(P, -9., ys + [tops[i]], g.normal(0, .10, 2) + (g.normal(0, .35, 2) if dice[i] > .88 else 0), dark, out, g)
+    parts = [faces([(lean(a), lean(b), lean(c), w, lean(e)) for a, b, c, w, e in out])]
+    for x, z, yaw, L, r, roll in [(-24, -17.5, .25, 11, 1.9, .10), (-9, -20.5, -.5, 14, 2.1, -.05), (7, -18.5, .9, 9, 1.8, .22), (17, -20, .1, 13, 2.0, .06), (27, -16, -.8, 8, 1.8, -.12), (-31, -13, 1.4, 7, 1.7, .3), (1, -24, 2.7, 6, 1.7, .0)]:      # lying where they fell
+        an = np.sort(np.arange(6) * np.pi / 3 + g.uniform(-.16, .16, 6)); P = np.column_stack([np.cos(an), np.sin(an)]) * r; o = []; prism(P, 0., [L * .55, L], g.normal(0, .3, 2), lambda k, y: .62, o, g, .12)
+        o += [(A((P[i][0] * .93, 0, P[i][1] * .93)), A((P[(i + 1) % 6][0] * .93, 0, P[(i + 1) % 6][1] * .93)), A((0, 0, 0)), [.7] * 3, A((0, 1, 0))) for i in range(6)]
+        Vv, Nn, I, C = faces(o); M = turned(yaw, np.pi / 2 - .05, roll)
+        parts.append((Vv @ M.T + A((x - np.cos(yaw) * L / 2, r * .45, z + np.sin(yaw) * L / 2)), Nn @ M.T, I, C))
+    n = np.cumsum([0] + [len(p[0]) for p in parts]); return np.concatenate([p[0] for p in parts]), np.concatenate([p[1] for p in parts]), np.concatenate([p[2] + k for p, k in zip(parts, n)]), np.concatenate([p[3] for p in parts])
 
 
 def buttress():
@@ -326,20 +391,27 @@ def dyke():
 
 
 def glass():
-    """Obsidian: blades that split without grain, each struck hollow where a flake went, one of them split in two."""
-    rel = lambda ax, X, Y, Z: noise(ax, .9, 72, 1) * .02
-    it = [(-2.0, 0, .3, .12, 4.4, 1.6, 27, .05), (2.6, 1.2, .5, .34, 3.6, 1.3, 21, .05), (-6.5, -2, 3.4, .42, 3.4, 1.2, 17, .06), (7.5, -3, .1, .62, 3.0, 1.1, 14.5, .05), (0, 6.5, 1.6, .55, 3.0, 1.1, 14, .06), (-1, -6, 4.6, .60, 2.9, 1.1, 13, .06),
-          (-10, 3, 2.7, .85, 2.4, .9, 10, .08), (10, 5, .8, .95, 2.3, .9, 9.5, .08), (4, -8.5, 5.3, .90, 2.1, .8, 8, .1), (-6, 9, 2.1, .95, 2.0, .8, 7.5, .1), (13, -1, -.1, 1.15, 1.8, .7, 7, .1)]
-    keep = noise
-    def scooped(ax, X, Y, Z):
-        g = np.random.default_rng(77); S = np.zeros(X.shape)
-        for x, z, yaw, lean, w, d, H, tip in it[:6]:
-            for j in range(5):
-                u = g.uniform(.15, .62) * H; R = g.uniform(3.0, 5.5); side = 1 if j % 2 else -1; q = d * (1 - (1 - tip) * (u / H) ** 1.6); o = (q + R - g.uniform(.25, .55)) * side; al = g.uniform(-.5, .5) * w
-                a, b = al * np.cos(lean) + u * np.sin(lean), o; cx, cz = x + a * np.cos(yaw) - b * np.sin(yaw), z + a * np.sin(yaw) + b * np.cos(yaw); cy = u * np.cos(lean) - al * np.sin(lean)
-                S = np.maximum(S, np.clip(R - np.sqrt((X - cx) ** 2 + (Y - cy) ** 2 + (Z - cz) ** 2), 0, .7))
-        return S * 1.2 + rel(ax, X, Y, Z)
-    return shards(it, (-23, -8, -20), (25, 30, 20), .36, 9, 3, .9, .10, scooped, True)
+    """Obsidian: blades struck off a block, flat faces running out to edges as thin as a knife. Openness = how thin the glass is."""
+    g = np.random.default_rng(9); out = []
+    it = [(-2.0, 0, .3, .12, 4.6, 1.5, 27, 0), (2.8, 1.2, .5, .34, 3.7, 1.25, 21, 1), (-6.5, -2, 3.4, .42, 3.5, 1.15, 17, 1), (7.5, -3, .1, .62, 3.1, 1.05, 14.5, 0), (0, 6.5, 1.6, .55, 3.1, 1.05, 14, 1), (-1, -6, 4.6, .60, 3.0, 1.0, 13, 0),
+          (-10, 3, 2.7, .85, 2.4, .8, 10, 0), (10, 5, .8, .95, 2.3, .8, 9.5, 1), (4, -8.5, 5.3, .90, 2.1, .7, 8, 0), (-6, 9, 2.1, .95, 2.0, .7, 7.5, 1), (13, -1, -.1, 1.15, 1.8, .6, 7, 0)]
+    it += [(np.cos(a) * r, np.sin(a) * r * .8, g.uniform(0, 6.3), g.uniform(.9, 1.5), g.uniform(.5, 1.1), g.uniform(.15, .35), g.uniform(1.6, 4.2), int(k % 2)) for k, (a, r) in enumerate(zip(g.uniform(0, 6.28, 22), g.uniform(9, 21, 22)))]      # splinters round about
+    for x, z, yaw, lean, w, d, H, hand in it:
+        root = min(7., H * .5 + .6); n = 9; M = turned(yaw, lean, g.uniform(-.12, .12)); skew = (1 if hand else -1) * w * g.uniform(.25, .75)
+        t = np.sort(np.concatenate([[0, .04], (np.arange(n - 3) + g.uniform(.2, .8, n - 3)) / (n - 3) * .86 + .08, [.955]])); half = lambda u: w * np.clip(1 - np.clip(u, 0, 1) ** 1.7, .05, 1)
+        L = [A((-half(u) * g.uniform(.80, 1.06) + skew * u ** 2, u * (H + root) - root)) for u in t]; R = [A((half(u) * g.uniform(.80, 1.06) + skew * u ** 2, u * (H + root) - root)) for u in t + g.uniform(-.02, .02, n)]
+        ring = L + [A((skew * 1.02, H))] + R[::-1]; m = len(ring); spine = A([(skew * u ** 2 * .9 + g.uniform(-.12, .12) * w, u * (H + root) - root) for u in (.02, .22, .45, .68, .86)])
+        for s_ in (1, -1):
+            near = [min(range(5), key=lambda k, p=p: abs(spine[k][1] - p[1] * .94 + root * .02)) for p in ring]
+            inner = [p + (spine[k] - p) * g.uniform(.30, .52) for p, k in zip(ring, near)]; dq = [d * (1 - np.clip((q[1] + root) / (H + root), 0, 1) ** 1.8 * .85) for q in inner]
+            I3 = [A((q[0], q[1], s_ * e * g.uniform(.62, .95))) for q, e in zip(inner, dq)]; E3 = [A((p[0], p[1], 0.)) for p in ring]; S3 = [A((q[0], q[1], s_ * d * (1 - np.clip((q[1] + root) / (H + root), 0, 1) ** 1.8 * .85) * g.uniform(.95, 1.12))) for q in spine]; tr = []
+            for i in range(m - 1):
+                a, b, c, e = E3[i], E3[i + 1], I3[i + 1], I3[i]
+                tr += [(a, b, c, [1., 1., .5]), (a, c, e, [1., .5, .5])] if i % 2 else [(a, b, e, [1., 1., .5]), (b, c, e, [1., .5, .5])]
+                k, l = near[i], near[i + 1]; tr.append((e, c, S3[l], [.5, .5, .42]))
+                if k != l: tr += [(e, S3[u], S3[v], [.5, .42, .42]) for u, v in ([(q, q + 1) for q in range(k, l)] if l > k else [(q, q - 1) for q in range(k, l, -1)])]
+            for a, b, c, o in tr: out.append((*(M @ v + A((x, 0, z)) for v in (a, b, c)), o, M @ ((a + b + c) / 3 - A((0, 0, s_ * 5.))) + A((x, 0, z))))
+    return faces(out)
 
 
 def drift(seed):
@@ -392,9 +464,9 @@ def floes(seed):
 ALL = {  # triangles, collision triangles
     'butte0': (throne, 26000, 1600), 'butte1': (anvil, 17000, 1100),
     'butte2': (theatre, 22000, 1300), 'sisters': (sisters, 18000, 1500), 'fin': (fin, 20000, 2200),
-    'seracs': (seracs, 18000, 4000), 'ice_wall': (ice_wall, 26000, 7000), 'ice_arch': (ice_arch, 14000, 3000), 'nunatak': (nunatak, 22000, 1600),
-    'colonnade': (colonnade, 26000, 1500), 'buttress': (buttress, 20000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
-    'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 1200),
+    'seracs': (seracs, 18000, 4000), 'ice_wall': (ice_wall, 26000, 7000), 'ice_arch': (ice_arch, 14000, 3000), 'nunatak': (nunatak, 24000, 1600),
+    'colonnade': (colonnade, 26000, 5000), 'buttress': (buttress, 20000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
+    'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 2400),
     # small ones, strewn by the hundred (rim_strewn.gd)
     'drift0': (lambda: drift(3), 2600, 220), 'drift1': (lambda: drift(8), 2600, 220), 'flow0': (lambda: flow(4), 3400, 260), 'flow1': (lambda: flow(9), 3400, 260),
     'clinker': (lambda: clinker(6), 3000, 300), 'floes': (lambda: floes(5), 3200, 320)}

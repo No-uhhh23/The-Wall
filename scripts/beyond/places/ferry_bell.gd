@@ -75,13 +75,30 @@ func draw() -> void:
 	sh.backface_collision = true
 	sh.set_faces(solid)
 	k.tm.add_shape(sh, Transform3D.IDENTITY, "wood")
-	# the bell, in a frame of two driftwood trunks leaning on each other
-	var e := _line(0.86) + Vector3(-1.75, top, 0)
-	k.pole(e + Vector3(0, -3.2, -1.0), e + Vector3(0, 3.4, 0.05), 0.17, 0.12, "timber_old", null, 9, 0.03)
-	k.pole(e + Vector3(0, -3.2, 1.0), e + Vector3(0, 3.3, -0.05), 0.17, 0.12, "timber_old", null, 9, 0.03)
-	k.pole(e + Vector3(-0.5, 3.05, 0), e + Vector3(1.35, 3.25, 0), 0.10, 0.08, "timber_old", null, 8)
-	k.lashing(e + Vector3(0, 3.05, 0), Vector3.UP, 0.18)
-	_clapper = e + Vector3(0.95, 3.12, 0)
+	# the bell: the first thing one sees from the hills. Two whitewashed masts over the head of the jetty, a crooked
+	# beam with a little roof of its own, and under it a bell somebody took off a ship ten times the raft's size
+	var e := _line(0.0) + Vector3(0, top, 1.1)
+	for sx: float in [-1.0, 1.0]:
+		var foot := Vector3(e.x + sx * 2.35, k._g(e.x + sx * 2.35, e.z) - 1.0, e.z)
+		var head := e + Vector3(sx * 1.95, 5.5, 0)
+		k.pole(foot, head, 0.27, 0.20, "timber_old", null, 11, 0.012)
+		k.pole_shape(foot, head, 0.26)
+		for band: Array in [[0.30, 0.44, "limewash"], [0.44, 0.52, "cloth_rust"], [0.52, 0.66, "limewash"]]:      # painted, so that a boat finds it
+			var u: Vector3 = foot.lerp(head, band[0])
+			var v: Vector3 = foot.lerp(head, band[1])
+			k.pole(u, v, lerpf(0.27, 0.20, band[0]) + 0.012, lerpf(0.27, 0.20, band[1]) + 0.012, band[2], null, 11, 0.0)
+		for sz: float in [-1.0, 1.0]:      # shores against the wind
+			k.pole(Vector3(e.x + sx * 2.7, k._g(e.x + sx * 2.7, e.z + sz * 2.3) - 0.6, e.z + sz * 2.3), foot.lerp(head, 0.68), 0.12, 0.09, "timber_old", null, 8, 0.02)
+		k.pole(head + Vector3(-sx * 1.3, -0.15, 0), head + Vector3(-sx * 0.05, -1.35, 0), 0.09, 0.09, "timber_old", null, 7)
+		k.lashing(head + Vector3(0, -0.28, 0), Vector3.UP, 0.25)
+		k.lantern_on(e + Vector3(sx * 2.05, 0.2, -0.05), Vector3(sx * 0.55, 0, -0.35), 3.0)
+	k.pole(e + Vector3(-2.75, 5.38, 0), e + Vector3(2.8, 5.55, 0), 0.21, 0.18, "timber_old", null, 10, 0.02)
+	k.into(e + Vector3(0, 5.72, 0))
+	k.roof(5.2, 1.5, 0.0, 0.85, 0.30, "shingle_red", Callable(), 0.06)
+	k.out()
+	k.pole(e + Vector3(1.95, 5.4, 0), e + Vector3(2.0, 9.0, 0), 0.10, 0.05, "timber_old", null, 8, 0.01)
+	k.rag(e + Vector3(2.0, 8.85, 0.05), e + Vector3(4.7, 8.45, 0.5), 0.85, "cloth_rust", 0.4)
+	_clapper = e + Vector3(0, 5.22, 0)
 	# a roof for those who wait, a bench worn in two places, what they left behind
 	var w := Vector3(5.2, 0, -1.5)
 	k.into(Vector3(w.x, k._span(w, 4.6, 3.2, -20.0).y, w.z), -20.0)
@@ -89,8 +106,8 @@ func draw() -> void:
 		k.pole(Vector3(x, -1.4, 1.2), Vector3(x, 2.3, 1.2), 0.12, 0.10, "timber_old", null, 8)
 		k.pole(Vector3(x, -1.4, -1.2), Vector3(x, 2.3, -1.2), 0.12, 0.10, "timber_old", null, 8)
 	k._decking(-2.2, 2.2, 0.12, -1.4, 1.5, "boards_grey", 0.08)
-	k.boarding(-2.0, 2.0, 0.1, 2.3, -1.25, "boards_barn", [], 0.06)
-	k.roof(4.2, 2.6, 2.3, 1.15, 0.45, "shingle_wood", Callable(), 0.12)
+	k.boarding(-2.0, 2.0, 0.1, 2.3, -1.25, "boards_blue", [], 0.06)
+	k.roof(4.2, 2.6, 2.3, 1.15, 0.45, "shingle_red", Callable(), 0.12)
 	TownFurniture.bench(k.fine, Vector3(0, 0.16, -0.8), 0.0, 3.2)
 	Kit.TownWares.backpack(k.fine, Vector3(1.35, 0.16, 0.2), 30.0, rng)
 	Kit.TownWares.boots(k.fine, Vector3(-1.2, 0.16, -0.2), 5.0)
@@ -123,15 +140,21 @@ func draw() -> void:
 
 func dress() -> void:
 	var top := _deck_y()
+	const BIG := 1.85
 	_bell = piece("Bell", _clapper, func() -> void:
-		k.tm.lathe(Vector3(0, -0.95, 0), [Vector2(0.44, 0.0), Vector2(0.46, 0.05), Vector2(0.38, 0.16), Vector2(0.30, 0.38), Vector2(0.26, 0.58), Vector2(0.20, 0.72), Vector2(0.08, 0.80), Vector2(0, 0.81)], 20, "verdigris")
-		k.tm.lathe(Vector3(0, -0.95, 0), [Vector2(0.43, 0.01), Vector2(0.34, 0.16), Vector2(0.27, 0.38), Vector2(0.22, 0.60), Vector2(0, 0.70)], 20, "ancient_dark")
-		for y: float in [0.13, 0.50]:
-			k.tm.lathe(Vector3(0, -0.95 + y, 0), [Vector2(0.30 if y > 0.3 else 0.40, 0), Vector2(0.325 if y > 0.3 else 0.425, 0.02), Vector2(0.29 if y > 0.3 else 0.38, 0.05)], 20, "copper_old")
-		k.tm.tube([Vector3(0, -0.16, 0), Vector3(0, 0.03, 0)], [0.05, 0.06], "iron_rust", 7)
-		k.tm.tube([Vector3(0, -0.4, 0), Vector3(0, -0.98, 0)], [0.025, 0.03], "iron_rust", 6)
-		k.tm.blob(Vector3(0, -1.0, 0), Vector3(0.09, 0.09, 0.09), "iron_rust", 9, 6)
-		k.tm.tube([Vector3(0, -1.05, 0), Vector3(0.02, -1.5, 0), Vector3(0, -1.85, 0)], [0.018, 0.018, 0.03], "rope", 5), 260.0)
+		var cut := func(q: Array) -> Array: return q.map(func(v: Vector2) -> Vector2: return v * BIG)
+		k.tm.lathe(Vector3(0, -0.95 * BIG, 0), cut.call([Vector2(0.44, 0.0), Vector2(0.46, 0.05), Vector2(0.38, 0.16), Vector2(0.30, 0.38), Vector2(0.26, 0.58), Vector2(0.20, 0.72), Vector2(0.08, 0.80), Vector2(0, 0.81)]), 28, "bronze")
+		k.tm.lathe(Vector3(0, -0.95 * BIG, 0), cut.call([Vector2(0.43, 0.01), Vector2(0.34, 0.16), Vector2(0.27, 0.38), Vector2(0.22, 0.60), Vector2(0, 0.70)]), 24, "ancient_dark")
+		for y: float in [0.13, 0.19, 0.50]:      # raised bands
+			var r := 0.40 if y < 0.15 else 0.375 if y < 0.3 else 0.285
+			k.tm.lathe(Vector3(0, (-0.95 + y) * BIG, 0), cut.call([Vector2(r - 0.01, 0), Vector2(r + 0.018, 0.015), Vector2(r - 0.02, 0.035)]), 28, "copper_old")
+		for i in 6:      # the loops it hangs by
+			var a := TAU * i / 6.0
+			k.tm.tube([Vector3(cos(a) * 0.05, -0.17, sin(a) * 0.05) * BIG, Vector3(cos(a) * 0.12, -0.08, sin(a) * 0.12) * BIG, Vector3(cos(a) * 0.03, 0.01, sin(a) * 0.03) * BIG], [0.05, 0.05, 0.05], "bronze", 6)
+		k.tm.tube([Vector3(0, -0.4, 0) * BIG, Vector3(0, -0.98, 0) * BIG], [0.04, 0.05], "iron_rust", 6)
+		k.tm.blob(Vector3(0, -1.0, 0) * BIG, Vector3(0.16, 0.16, 0.16), "iron_rust", 10, 7)
+		k.tm.tube([Vector3(0, -1.05 * BIG, 0), Vector3(0.03, -2.9, 0), Vector3(0, -3.7, 0)], [0.022, 0.022, 0.05], "rope", 6)
+		k.tm.tube([Vector3(0, -3.62, 0), Vector3(0, -3.98, 0)], [0.065, 0.05], "cloth_rust", 7), 420.0)
 	_raft = piece("Raft", _line(1.0) + Vector3(0.6, top - 1.05, 3.2), func() -> void:
 		for i in 9:
 			k.trunk(Vector3(-1.75 + i * 0.44, 0.0, -2.5 + 0.12 * sin(i * 2.0)), Vector3(-1.75 + i * 0.44, 0.0, 2.5 + 0.15 * sin(i * 3.0)), 0.21, 0.95)
@@ -162,7 +185,7 @@ func dress() -> void:
 	_far.add_child(ball)
 	_lamp = lamp(Vector3.ZERO, Color(1.0, 0.72, 0.4), 0.0, 14.0, _far)
 	_far.visible = false
-	use_spot(_clapper + Vector3(0.4, -1.7, 0), 2.2, func() -> String: return "" if _rung >= 0.0 and _rung < 26.0 else "Ring for the ferry", _ring)
+	use_spot(_clapper + Vector3(0.0, -3.8, 0), 2.4, func() -> String: return "" if _rung >= 0.0 and _rung < 26.0 else "Ring for the ferry", _ring)
 	chest(Vector3(-5.6, k._g(-5.6, 6.3) + 0.05, 6.3), 2, 30.0)
 
 

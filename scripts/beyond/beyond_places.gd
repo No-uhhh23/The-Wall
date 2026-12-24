@@ -43,7 +43,7 @@ const PLACES := {
 	&"lantern_stair": {"title": "Every One Come Home", "kind": "wonder", "xz": Vector2(-2920, -4000), "radius": 18.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"smugglers": {"title": "The Landing Nobody Mentions", "kind": "wonder", "xz": Vector2(-3692, -3750), "radius": 24.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"upside_house": {"title": "Where the Hermit Got It Wrong", "kind": "wonder", "xz": Vector2(-3040, -4600), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
-	&"cloud_nets": {"title": "The Cloud Fishers", "kind": "wonder", "xz": Vector2(-280, -6882), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"cloud_nets": {"title": "The Cloud Fishers", "kind": "wonder", "xz": Vector2(-300, -6855), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": -0.5236, "trail": false},
 	&"stopped_bridge": {"title": "The Bridge That Stopped", "kind": "wonder", "xz": Vector2(-3182, 1118), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
 	&"bell_monastery": {"title": "The House of Every Bell", "kind": "wonder", "xz": Vector2(-4200, -1640), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"lee_village": {"title": "The Lee", "kind": "wonder", "xz": Vector2(4280, -1720), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
