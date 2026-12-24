@@ -431,7 +431,7 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0);
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
-	ROUGHNESS = mix(clamp(result.rough, 0.62, 1.0), 0.05, wet);
+	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), 0.05, wet);     // (round the lakes the shore is wet: rim_shore)
 	SPECULAR = mix(0.22, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
