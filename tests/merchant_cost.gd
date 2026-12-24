@@ -2,10 +2,14 @@ extends SceneTree
 ## How long the game stands still when a shopkeeper shows up because the player comes
 ## near (OutpostMerchants). Headless, so building time only. About 2 min.
 ##   godot --headless --path . --script res://tests/merchant_cost.gd
+## With FRAME_LOG=1 a long frame also names its parts.
 ## Goes to every shop in turn. FAIL: a frame over 60 ms, or a keeper who isn't there
 ## and dressed within 6 s.
 
 const LIMIT := 60.0
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+var came := []
 
 
 func _initialize() -> void:
@@ -31,6 +35,8 @@ func _run() -> void:
 	var m := current_scene.find_children("*", "OutpostMerchants", true, false)[0] as OutpostMerchants
 	var me: Node3D = current_scene.get_node("Player")
 	me.set_physics_process(false)
+	Pace.record = true
+	node_added.connect(func(n: Node) -> void: came.append(n.name))
 	var bad := 0
 	var all := []
 	for st: Dictionary in m.stands:
@@ -41,12 +47,15 @@ func _run() -> void:
 		var t0 := Time.get_ticks_msec()
 		var there := -1
 		while Time.get_ticks_msec() - t0 < 3000 or there < 0 and Time.get_ticks_msec() - t0 < 6000:
+			Pace.log.clear()
+			came.clear()
 			var t := Time.get_ticks_usec()
 			await process_frame
 			var ms := (Time.get_ticks_usec() - t) / 1000.0
 			if ms > LIMIT:
-				var who := current_scene.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Merchant_") and n.look._pieces.size() > 0)
-				print("   %.0f ms, building %s, pieces left %s, last %s" % [ms, who.map(func(n: Node) -> String: return n.name), who.map(func(n: Node) -> int: return n.look._pieces.size()), load("res://scripts/ui/loading/load_pace.gd").last])
+				var named := Pace.log.filter(func(e: Array) -> bool: return e[0] >= t and e[1] != "").map(func(e: Array) -> String: return "%s @%d" % [e[1], (e[0] - t) / 1000])
+				var fl := root.find_child("FrameLog", true, false)
+				print("   %.0f ms while waiting for %s (there: %s) | builders, scripts, physics, late, rest: %s | %s | came %s" % [ms, st.shop.id, there >= 0, fl.parts if fl else [], named, came])
 			worst = maxf(worst, ms)
 			if there < 0 and is_instance_valid(st.body) and st.body.visible:
 				there = Time.get_ticks_msec() - t0

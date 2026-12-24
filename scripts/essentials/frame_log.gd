@@ -12,7 +12,9 @@ extends Node
 ##            and the rest (drawing, the graphics card, the OS); the last loading piece
 ##            named (LoadPace), whether a loading screen was up and the window had focus.
 ## The frame is cut at RenderingServer.frame_pre_draw, just before drawing.
-## Costs one timer read a frame. Essentials adds it; not in headless runs.
+## Costs one timer read a frame. Essentials adds it; in headless runs only with
+## the environment variable FRAME_LOG=1, where nothing is drawn:
+## the frame is then cut at the start of the next one, and "late" holds the rest too.
 
 const EVERY := 60.0
 const STALL_MS := 200.0
@@ -49,7 +51,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100000   # last, so the time between two calls is one whole frame
 	process_physics_priority = 100000
-	if DisplayServer.get_name() == "headless":
+	var headless := DisplayServer.get_name() == "headless"
+	if headless and OS.get_environment("FRAME_LOG") == "":
 		set_process(false)
 		return
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -57,8 +60,12 @@ func _ready() -> void:
 	start.log = self
 	add_child(start)
 	# Connected now, at start, so it runs before any builder that awaits this signal later.
-	get_tree().process_frame.connect(func() -> void: _pf = Time.get_ticks_usec())
-	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
+	get_tree().process_frame.connect(func() -> void:
+		if headless:   # frame_pre_draw never comes there
+			_cut(_phys_us / 1000.0)
+		_pf = Time.get_ticks_usec())
+	if not headless:
+		RenderingServer.frame_pre_draw.connect(_cut)
 	_start_line.call_deferred()
 
 
@@ -81,7 +88,8 @@ func _process(_delta: float) -> void:
 
 
 ## Just before drawing: the frame from the last cut to this one, in its parts.
-func _on_pre_draw() -> void:
+## `physics_since` = ms of physics that ran after the last _process (headless only).
+func _cut(physics_since := 0.0) -> void:
 	var now := Time.get_ticks_usec()
 	var phys_ms := _phys_us / 1000.0
 	_phys_us = 0
@@ -98,7 +106,7 @@ func _on_pre_draw() -> void:
 	var piece := Pace.last
 	var build := (_proc_from - _pf) / 1000.0 if _pf > 0 and _proc_from >= _pf else 0.0
 	var scripts := (_proc_end - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
-	var late := (now - _proc_end) / 1000.0
+	var late := (now - _proc_end) / 1000.0 - physics_since
 	parts = [build, scripts, phys_ms, late, maxf(ms - build - scripts - phys_ms - late, 0.0)]
 	if ms > STALL_MS:
 		print("[stall] %.0f ms in %s%s%s | builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest (drawing, graphics card, OS) %.1f ms%s, objects %d, memory %d MB" % [
