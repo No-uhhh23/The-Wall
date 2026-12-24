@@ -266,17 +266,34 @@ def nunatak():
     return V[used], N.reshape(-1, 3)[used], new[I], cav.ravel()[used]
 
 
-def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None):
+def drained(P, tops, land, step=1.):
+    """The heights of the pillars at P, those raised that stand lower than every way out by more than one can jump."""
+    import heapq
+    from scipy.spatial import Delaunay
+    near = [set() for _ in P]
+    for t in Delaunay(P).simplices:
+        for a in t: near[a].update(t)
+    h = np.maximum(tops, land); done = np.zeros(len(P), bool); q = [(h[i], i) for i in range(len(P)) if tops[i] <= land[i]]; done[[i for _, i in q]] = True; heapq.heapify(q)
+    while q:
+        y, i = heapq.heappop(q)
+        for j in near[i]:
+            if not done[j]: done[j] = True; h[j] = max(h[j], y - step); heapq.heappush(q, (h[j], j))
+    return np.where(tops > -99, np.maximum(tops, np.where(h > land, h, tops)), tops)
+
+
+def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None, land=None):
     """Basalt cooled into pillars. foot(x, z) < 0 inside; tall(x, z, dice) = where a pillar broke off; bend(X, Y, Z) = where
-    on the ground the pillar that passes here is rooted."""
+    on the ground the pillar that passes here is rooted. land(x, z) = the ground it stands on: no pillar then ends in a pit
+    between taller ones that one cannot jump out of (tests/way_out_test.gd)."""
     from scipy.spatial import cKDTree
     g = np.random.default_rng(seed); n = int(max(hi[0] - lo[0], hi[2] - lo[2]) / size) + 4; P = []
     for i in range(-n, n):
         for k in range(-n, n): P.append(((i + .5 * (k % 2)) * size + g.normal() * size * .13, k * size * .866 + g.normal() * size * .13))
     P = A(P); ax = [np.arange(lo[i], hi[i] + h, h) for i in range(3)]
     GX, GZ = np.meshgrid(ax[0], ax[2], indexing='ij'); d, ix = cKDTree(P).query(np.stack([GX, GZ], -1), 2)
-    edge = (d[..., 1] - d[..., 0]) * .5; c = P[ix[..., 0]]; dice = g.uniform(0, 1, len(P))[ix[..., 0]]
-    top = np.where(foot(c[..., 0], c[..., 1]) < 0, tall(c[..., 0], c[..., 1], dice), -99)
+    edge = (d[..., 1] - d[..., 0]) * .5; dice = g.uniform(0, 1, len(P)); tops = np.where(foot(P[:, 0], P[:, 1]) < 0, tall(P[:, 0], P[:, 1], dice), -99)
+    if land is not None: tops = drained(P, tops, land(P[:, 0], P[:, 1]))
+    top = tops[ix[..., 0]]; dice = dice[ix[..., 0]]
     X, Y, Z = np.meshgrid(*ax, indexing='ij')
     if bend is None: E = edge[:, None, :]; T = top[:, None, :]; J = dice[:, None, :]
     else:
@@ -355,7 +372,7 @@ def buttress():
     foot = lambda x, z: np.maximum(z - 11 - 4 * np.sin(x * .23 + 1) - 2.5 * np.sin(x * .61), np.abs(x) - 31)
     tall = lambda x, z, r: 9.5 + 3.5 * np.sin(x * .19) - 1.6 * z - 15 * (np.abs(x) / 31) ** 2.5 + 9 * (np.round(r * 4) / 4 - .5) - 9 * (r > .84)
     # (the bake turns z round)
-    return columns(14, lambda x, z: foot(x, -z), lambda x, z, r: tall(x, -z, r), (-34, -34, -21), (34, 48, 14), .5, 3.3)
+    return columns(14, lambda x, z: foot(x, -z), lambda x, z, r: tall(x, -z, r), (-34, -34, -21), (34, 48, 14), .5, 3.3, land=lambda x, z: 1.6 * z)
 
 
 def sea_gate():
@@ -475,7 +492,7 @@ ALL = {  # triangles, collision triangles (the fewest that leave no more than 5 
     'butte0': (throne, 26000, 4000), 'butte1': (anvil, 17000, 2100),
     'butte2': (theatre, 22000, 5700), 'sisters': (sisters, 18000, 4600), 'fin': (fin, 20000, 6600),
     'seracs': (seracs, 18000, 5500), 'ice_wall': (ice_wall, 26000, 5600), 'ice_arch': (ice_arch, 14000, 3200), 'nunatak': (nunatak, 24000, 4900),
-    'colonnade': (colonnade, 26000, 0), 'colonnade_solid': (lambda: colonnade(True), 0, 6000), 'buttress': (buttress, 20000, 9500), 'sea_gate': (sea_gate, 24000, 20000), 'fang': (fang, 15000, 4400),
+    'colonnade': (colonnade, 26000, 0), 'colonnade_solid': (lambda: colonnade(True), 0, 6000), 'buttress': (buttress, 24000, 12000), 'sea_gate': (sea_gate, 24000, 20000), 'fang': (fang, 15000, 4400),
     'dyke': (dyke, 16000, 7300), 'glass': (glass, 9000, 4200),
     # small ones, strewn by the hundred (rim_strewn.gd)
     'drift0': (lambda: drift(3), 2600, 700), 'drift1': (lambda: drift(8), 2600, 700), 'flow0': (lambda: flow(4), 3400, 1000), 'flow1': (lambda: flow(9), 3400, 1000),
