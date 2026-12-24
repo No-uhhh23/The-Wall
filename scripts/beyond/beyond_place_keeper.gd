@@ -12,6 +12,7 @@ const SCULPTS := {
 	&"listening_bowl": ["ear0", "ear1"], &"leafmother": ["mother_body", "mother_head", "mother_hand"],
 	&"masks_mill": ["mask0", "mask1", "mask2"], &"mirror_door": ["door_frame"], &"leviathan": ["leviathan_skull"],
 	&"the_sleeper": ["sleeper"], &"singing_stacks": ["stack0", "stack1", "stack2"],
+	&"the_long_walk": ["ash_trudge", "ash_staff", "ash_child", "ash_back", "ash_ahead", "ash_shield", "ash_carry", "ash_kneel"],
 }
 const FOUND_WITHIN := 24.0      # metres past a place's clear ground
 
@@ -87,7 +88,7 @@ func raise(key: StringName) -> Node3D:
 			Pace.built_in_play()
 			return null
 		var kind: GDScript = load(path)
-		if kind.get_base_script() == BeyondPlace:
+		if _is_place(kind):
 			await BeyondPlace.raise(kind, key, root, gen, beyond)
 		else:
 			await kind.build(root, gen, beyond)
@@ -98,6 +99,13 @@ func raise(key: StringName) -> Node3D:
 		held.clear()
 		_busy = false
 	return root
+
+
+static func _is_place(kind: GDScript) -> bool:
+	var up: Script = kind.get_base_script()
+	while up != null and up != BeyondPlace:
+		up = up.get_base_script()
+	return up == BeyondPlace
 
 
 ## The sculpts of a place, read from disk on a thread before it goes up.

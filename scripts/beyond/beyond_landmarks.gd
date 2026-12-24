@@ -22,6 +22,7 @@ const SITES := {
 	"Thornwatch": ["castle", Vector2(900, 1300), BeyondWorldGen.Biome.SHIMMER],
 	"Frostfang Citadel": ["castle", Vector2(-1300, -300), BeyondWorldGen.Biome.FROSTPEAKS],
 	"Sunscar Bastion": ["castle", Vector2(100, -850), BeyondWorldGen.Biome.BADLANDS],
+	"Windhallow": ["castle", Vector2(4418, -1376), BeyondWorldGen.Biome.VALE],
 	"The Elder Tree": ["elder_tree", Vector2(-760, -1000), BeyondWorldGen.Biome.DEEPWOOD],
 	"The Drowned Temple": ["drowned_temple", Vector2(640, -1300), BeyondWorldGen.Biome.MIREFEN],
 	"The Geode Crown": ["geode", Vector2(-300, 1350), BeyondWorldGen.Biome.SHIMMER],
@@ -38,6 +39,10 @@ const SITES := {
 
 ## Region (BeyondWorldGen.Biome) -> castle theme.
 const CASTLE_THEMES := ["vale", "highlands", "frost", "badlands", "mire", "ashen", "shimmer", "highlands"]
+
+static func castle_theme(castle: String, biome: int) -> String:
+	return "gale" if castle == "Windhallow" else CASTLE_THEMES[biome]
+
 
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 
@@ -89,7 +94,7 @@ func build(world: BeyondWorldGen) -> void:
 			"beacon": await Monuments.new(root, gen).beacon()
 			"castle":
 				root.add_to_group("beyond_castles")
-				await BeyondCastles.build(root, gen, CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], BeyondWorldGen.SEED + site_seed * 7919)
+				await BeyondCastles.build(root, gen, castle_theme(site_name, gen.biome_at(xz.x, xz.y)), BeyondWorldGen.SEED + site_seed * 7919)
 			"arch": await Monuments.new(root, gen).arch()
 			"ribs": await Monuments.new(root, gen).ribs()
 			"circle": await Monuments.new(root, gen).circle(_rng, site_name == "The Watchers")

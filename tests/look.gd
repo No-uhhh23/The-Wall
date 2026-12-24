@@ -8,6 +8,7 @@ extends SceneTree
 ##   --at=name:x,z,dist[,yaw,up]   look at that ground point from `dist` metres off.
 ##        yaw = the side the camera stands on, in degrees (0 = south of it); up = target's height.
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
+##   --eye=name:Landmark:x,y,z:x,y,z   from one point to another in a landmark's own space (no name: the world's)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
 ##   --town=candlewake:gate;street;x,y,z:x,y,z   views in a town's own space (names: tests/town_preview.gd)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
@@ -18,16 +19,19 @@ extends SceneTree
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
 ##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
+##   --clock=0.25  seconds the wind and the water go on from one picture to the next (else they stand still)
 ##   --serve=DIR   stays open: waits for DIR/views.txt with more --at, --view, --site (one a line, without the
 ##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"), writes DIR/done after each, DIR/quit ends it
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
+##   --packs=1     a lost pack of the first quest, from 3 m and from 25 m
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
 
 var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", "spawn": "verdant_gate"}
 var ats: Array[String] = []
 var views: Array[String] = []
 var sites: Array[String] = []
+var eyes: Array[String] = []
 var towns: Array[String] = []
 var shots: Array = []   # [name, eye, target]
 var scene: Node
@@ -41,6 +45,7 @@ func _initialize() -> void:
 			"at": ats.append(kv[1])
 			"view": views.append(kv[1])
 			"site": sites.append(kv[1])
+			"eye": eyes.append(kv[1])
 			"town": towns.append(kv[1])
 			"away": args["away"] = "1"
 			_:
@@ -60,7 +65,7 @@ func _run() -> void:
 		root.add_child(scene)
 		current_scene = scene
 		await scene.world_ready
-		while not scene.north_ready:      # the land north of the mountains follows
+		while not scene.north_ready or not scene.rim_ready:      # the land further off follows
 			await process_frame
 	else:
 		scene = load("res://scenes/main.tscn").instantiate()
@@ -68,6 +73,9 @@ func _run() -> void:
 		current_scene = scene
 	for i in 90:
 		await process_frame
+	for w in root.find_children("*", "", true, false):      # --weather=1 lets it rain; else the sky stays as it is at first
+		if not args.has("weather") and w.get_script() and (w.get_script() as Script).resource_path.ends_with("polish/weather.gd"):
+			w.set("_left", INF)
 	print("LOOK ready after %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	for v in root.find_children("*", "SubViewport", true, false):
 		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -94,6 +102,8 @@ func _run() -> void:
 		shots.clear()
 	if args.has("chests"):
 		_chests()
+	if args.has("packs"):
+		_packs(p)
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -101,6 +111,43 @@ func _run() -> void:
 		_player().process_mode = Node.PROCESS_MODE_DISABLED   # left alone it drowns or is eaten, and wakes in the outpost
 		await _serve(args.serve)
 	OS.kill(OS.get_process_id())   # a normal quit hangs for minutes in the cloud
+
+
+## The first quest's lost packs, in the open near where the player came out: from 3 m and from 25 m.
+func _packs(p: Node3D) -> void:
+	var made: Node3D = load("res://scripts/intro/beyond_satchels.gd").new()
+	scene.add_child(made)
+	made.set_process(false)
+	var space := p.get_world_3d().direct_space_state
+	var ground := func(at: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 60, 0), at - Vector3(0, 60, 0))
+		q.exclude = [(p as CollisionObject3D).get_rid()]
+		return space.intersect_ray(q)
+	var best := Vector3.INF
+	for ring: float in [18.0, 26.0, 34.0]:
+		for k in 24:
+			var hit: Dictionary = ground.call(p.global_position + Vector3(sin(TAU * k / 24.0), 0, cos(TAU * k / 24.0)) * ring)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.93 or best.is_finite():
+				continue
+			var open := true       # nothing between it and somebody 25 m off
+			var eye: Vector3 = hit.position + ((hit.position - p.global_position) * Vector3(1, 0, 1)).normalized() * 25.0
+			var far: Dictionary = ground.call(eye)
+			if far.is_empty():
+				continue
+			eye = far.position + Vector3(0, 1.8, 0)
+			for h: float in [0.4, 1.2]:
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, hit.position + Vector3(0, h, 0))).is_empty():
+					open = false
+			if open:
+				best = hit.position
+				seed(6)
+				if made.get_script().get_script_method_list().filter(func(m: Dictionary) -> bool: return m.name == "_make_satchel")[0].args.size() == 4:
+					made._make_satchel(best, hit.normal, made.FINDS[0], 1)
+				else:
+					made._make_satchel(best, made.FINDS[0])
+				var near: Vector3 = best + (eye - best).normalized() * 2.9
+				shots.append(["pack_3m", Vector3(near.x, best.y + 1.55, near.z), best + Vector3(0, 0.4, 0)])
+				shots.append(["pack_25m", eye, best + Vector3(0, 0.8, 0)])
 
 
 func _serve(dir: String) -> void:
@@ -117,11 +164,13 @@ func _serve(dir: String) -> void:
 			ats.clear()
 			views.clear()
 			sites.clear()
+			eyes.clear()
 			shots.clear()
 			match what.get_slice("=", 0):
 				"at": ats.append(what.get_slice("=", 1))
 				"view": views.append(what.get_slice("=", 1))
 				"site": sites.append(what.get_slice("=", 1))
+				"eye": eyes.append(what.get_slice("=", 1))
 			var spare: String = args.get("random", "0")
 			args["random"] = "0"
 			_collect()
@@ -192,6 +241,16 @@ func _collect() -> void:
 		var n := v.get_slice(":", 1).split_floats(",")
 		var eye := Vector3(n[0], _ground(n[0], n[1]) + n[2], n[1])
 		shots.append([v.get_slice(":", 0), eye, eye - Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)).z * 10.0])
+	for e in eyes:
+		var of := e.get_slice(":", 1)
+		var a := e.get_slice(":", 2).split_floats(",")
+		var b := e.get_slice(":", 3).split_floats(",")
+		var own := Transform3D.IDENTITY
+		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
+			if of.length() > 1 and String(l.name).to_lower().contains(of.to_lower()):
+				own = l.global_transform
+				break
+		shots.append([e.get_slice(":", 0), own * Vector3(a[0], a[1], a[2]), own * Vector3(b[0], b[1], b[2])])
 	for s in sites:
 		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
 			if s == "all" or String(l.name).to_lower().contains(s.to_lower()):
@@ -323,6 +382,7 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Calla
 		p.global_position = eye + cam.global_basis.z * 3.0
 	if args.scene == "beyond":
 		scene.terrain.viewer = cam
+		scene.rim_land.viewer = cam
 		scene.terrain.refresh_now(eye)
 		var gc := scene.get_node_or_null("GroundCover")
 		if gc:
@@ -347,8 +407,8 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Calla
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	cam.make_current()
-	RenderingServer.force_draw(false)
-	RenderingServer.force_draw(false)
+	RenderingServer.force_draw(false, float(args.get("clock", "0")))
+	RenderingServer.force_draw(false, 0.0)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, nm], 0.88)
 	print("LOOK %s eye %.0f,%.1f,%.0f  %d draws  %.1fM tris  t=%.0f s" % [nm, eye.x, eye.y, eye.z,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

@@ -14,6 +14,9 @@ func _init() -> void:
 	var f := FileAccess.open(dir.path_join("heights.bin"), FileAccess.WRITE)
 	f.store_buffer(gen.heights.to_byte_array())
 	f.close()
+	f = FileAccess.open(dir.path_join("rim.bin"), FileAccess.WRITE)   # the land round the squares, 8 m a sample
+	f.store_buffer(gen.rim.heights.to_byte_array())
+	f.close()
 	var arrivals := {}
 	for s: StringName in BeyondTravel.SPAWNS:
 		var at: Array = gen.arrivals[s]

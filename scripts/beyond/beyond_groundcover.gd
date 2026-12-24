@@ -46,7 +46,7 @@ const B := BeyondWorldGen.Biome
 const DENSITY := {
 	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.07, Item.FLOWER_W: 0.07, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.01},
 	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
-	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.06},
+	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.018},
 	B.BADLANDS: {Item.GRASS: 0.14, Item.GRASS_TALL: 0.03, Item.PEBBLE: 0.07},
 	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
@@ -75,6 +75,7 @@ var _refreshing := 0          # refresh_now() still going over several frames
 var _turf_far: Mesh
 var _far := {}         # item key -> the plain mesh for a distance
 var _turf_mat: ShaderMaterial
+var _turf_rim: ShaderMaterial      # the same turf on the ground round the squares (BeyondRimLand)
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 
 
@@ -186,7 +187,7 @@ func _begin(c: Vector2i) -> Dictionary:
 	_cells[c] = root
 	var origin := Vector2(c) * CELL
 	var steps := int(CELL / STEP)
-	var outside := not BeyondWorldGen.inside(origin.x, origin.y, 8.0 - CELL)
+	var outside := not gen.on_land(origin.x + CELL * 0.5, origin.y + CELL * 0.5, 8.0 - CELL)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(c.x, c.y, BeyondWorldGen.SEED))
 	# Only the clearings that reach into this cell.
@@ -207,7 +208,7 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var x := origin.x + (i + rng.randf()) * STEP
 			var z := origin.y + (j + rng.randf()) * STEP
 			var roll := rng.randf()
-			if not BeyondWorldGen.inside(x, z, 8.0):
+			if not gen.on_land(x, z, 8.0):
 				continue
 			if Unfallen.paved(x, z) and roll > 0.12:
 				continue   # a few tufts between the old stones, no meadow on them
@@ -218,7 +219,10 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var shore := y > -0.9 and y < (1.4 if z > -BeyondWorldGen.HALF else 0.5) and not b in NO_REEDS
 			var acc := 0.0
 			var pick := -1
-			if shore and roll < 0.35:
+			var reeds := 0.35
+			if shore and not BeyondWorldGen.inside(x, z):      # the lakes: in clumps, in the quiet bays between the rocks
+				reeds = 0.6 * smoothstep(0.02, 0.22, gen._n_detail.get_noise_2d(x * 1.3 + 250.0, z * 1.3)) * (1.0 - 0.85 * BeyondRim.rocky_at(gen, x, z))
+			if shore and roll < reeds:
 				pick = Item.REEDS
 			else:
 				for item in table:
@@ -311,6 +315,8 @@ func _finish(job: Dictionary) -> void:
 			away.visibility_range_end = RADIUS - 6.0
 			root.add_child(away)
 		if item == Item.GRASS and _turf_far:
+			var round_it := _rim_turf_for(job.origin)
+			mmi.material_override = round_it
 			# The turf shader thins and sinks it, so no fades here.
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			mmi.visibility_range_end = TURF_NEAR
@@ -325,6 +331,7 @@ func _finish(job: Dictionary) -> void:
 				fm.set_instance_color(n, (list[n][1] as Color).srgb_to_linear())
 			var far := MultiMeshInstance3D.new()
 			far.multimesh = fm
+			far.material_override = round_it
 			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			far.visibility_range_begin = TURF_NEAR
 			root.add_child(far)
@@ -420,6 +427,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 
 
 func _ground_color(x: float, z: float) -> Color:
+	if not BeyondWorldGen.inside(x, z):
+		return BeyondRim.colours(gen.rim.biome_at(x, z), gen.height_at(x, z), gen._n_detail.get_noise_2d(x, z))[0]
 	var i := _index(x, z) * 3
 	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
 
@@ -515,6 +524,21 @@ func _make_meshes() -> void:
 				_far[key] = PlantMesh.ground_from(_far[key], true)
 				await Pace.rest("ground cover meshes")
 		_meshes[Item.FERN] = PlantMesh.ground_fern()
+
+
+## Null for a cell of the squares: the turf's own material does.
+func _rim_turf_for(origin: Vector2) -> ShaderMaterial:
+	if BeyondWorldGen.inside(origin.x, origin.y) and BeyondWorldGen.inside(origin.x + CELL, origin.y + CELL):
+		return null
+	if _turf_rim == null:
+		var land: ShaderMaterial = scene.rim_land.material
+		_turf_rim = _turf_mat.duplicate()
+		for k in ["biome_a", "biome_b", "biome_c", "world_min", "world_size"]:
+			_turf_rim.set_shader_parameter(k, land.get_shader_parameter(k))
+		_turf_rim.set_shader_parameter("trail_strength", 0.0)
+		_turf_rim.set_shader_parameter("land_height", gen.rim.height_map)
+		_turf_rim.set_shader_parameter("land_step", BeyondRim.SPACING)
+	return _turf_rim
 
 
 func _make_turf(land: ShaderMaterial) -> void:

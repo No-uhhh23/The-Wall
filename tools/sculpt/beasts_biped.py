@@ -599,9 +599,9 @@ def revenant_shieldbearer(d):
     s.ball(S + V3(.03, .03, 0), (.105, .125, .13), "arm_r", mo * .75, STONE, seg=12, rings=8); return s
 
 
-def revenant_archer(d):
+def revenant_archer(d, name="revenant_archer"):
     """Thin as its own bow, hooded, wrapped where it came apart, carrying other people's arrows, some of them still in it."""
-    cl = V3(.17, .185, .145); s, m = dead("revenant_archer", d, cl, "none", chest="none", worn=(0, 0), limbs=False); r = s.rng; o = s.palm * MIR; H_ = s.hd; B, tx, hr = s.tr, s.tx, s.hr; lin = V3(.36, .31, .23)
+    cl = V3(.17, .185, .145) if name == "revenant_archer" else A(d["colors"]["cape"])[:3]; s, m = dead(name, d, cl, "none", chest="none", worn=(0, 0), limbs=False); r = s.rng; o = s.palm * MIR; H_ = s.hd; B, tx, hr = s.tr, s.tx, s.hr; lin = V3(.36, .31, .23)
     G = [[H_(np.cos(a) * w_ * 1.16 - bk_, u_ + .14 * np.cos(a), np.sin(a) * w_) for a in np.linspace(a_, 6.283 - a_, 19)] for u_, w_, bk_, a_ in ((2.30, .06, .55, .1), (2.12, .60, .30, .30), (1.75, 1.05, .14, .52), (1.2, 1.24, .08, .66), (.6, 1.22, .10, .72), (.0, 1.28, .14, .66), (-.55, 1.75, .20, .42), (-1.0, 2.25, .25, .30))]; s.shell(G, "head", cl, SKIN, edge=dark(cl, .3), thick=.014, C=np.clip([cl * r.uniform(.82, 1.12) for _ in range(8 * 19)], 0, 1))          # a deep hood with a point that has given up
     s.tube([tuple(H_(-.45, 2.25)) + (.28 * hr,), tuple(H_(-1.0, 2.15)) + (.18 * hr,), tuple(H_(-1.45, 1.6)) + (.03 * hr,)], "head", cl, dark(cl, .3), SKIN, sides=7, n=7); s.cape(cl, .42, 1.15, 1.2); s.skirt(dark(cl, .15), .50, 1.12, 1.); s.skirt(lin * .7, .62, 1.18, 1.)
     s.wrap(B(.15), B(1.30), tx * .86, tx * .98, "torso", lin, 9, .045, loose=.006); s.tube([tuple(B(1.5, .3, -tx * .7)) + (.017,), tuple(B(1.0, 1.12, 0)) + (.017,), tuple(B(.2, .80, tx * .8)) + (.017,)], "torso", (.20, .13, .085), None, SKIN, sides=6, n=12, flat=1.7, up=(0, .3, 1))

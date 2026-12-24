@@ -229,7 +229,10 @@ func _talk(npc: String) -> void:
 	var key: String = c.get("key", "") if _waiting_on(npc) else ""
 	match key:
 		"mq1_dimming_shard/talk_maren":
-			await _say(L.MAREN_MEET)
+			var meet: Array = L.MAREN_MEET.duplicate()
+			if Journey.flags.get("choices", {}).get("why_climb", "") == "candle":
+				meet = meet.slice(0, 4) + L.MAREN_CANDLE + meet.slice(4)       # right after you say so
+			await _say(meet)
 			var pick := await hosts.dialogue.ask(L.MAREN, MainQuest.fmt(L.MAREN_ASK), L.MAREN_OPTIONS)
 			if pick == 1:
 				await _say(L.MAREN_WHY)

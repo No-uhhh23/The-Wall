@@ -16,7 +16,7 @@ const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const FINE_RANGE := 150.0
 const FAR_RANGE := 1500.0
 
-var gen: BeyondWorldGen
+var gen                             # BeyondWorldGen, or a stand-in with height_at
 var rng := RandomNumberGenerator.new()
 var at: Transform3D                 # the place in the world
 var look: Array                     # BeyondStructures.LOOK of the region

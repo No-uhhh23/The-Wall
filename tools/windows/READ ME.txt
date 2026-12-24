@@ -1,0 +1,23 @@
+THE WALL (Windows, 64-bit)
+
+HOW TO PLAY
+1. Download all three zips to the same folder. Right-click each one and choose "Extract All".
+2. Open the folder "The Wall" and double-click "SET UP FIRST". It joins the parts into "The Wall.pck".
+   Then double-click "The Wall.exe". Keep "The Wall.pck" next to it: that file is the game itself.
+3. If Windows says "Windows protected your PC", that is because the game isn't signed by a company.
+   Click "More info", then "Run anyway".
+
+THE FIRST START IS SLOW
+The first time, the game builds the town and prepares its graphics, which can take a few minutes.
+It is much faster after that.
+
+WHAT YOU NEED
+64-bit Windows 10 or 11, a graphics card with Vulkan support and an up-to-date driver, and about 4 GB of free space while setting up (1.4 GB after).
+
+BRINGING YOUR SAVES
+Press Windows+R, paste this, press Enter:   %APPDATA%\Godot\app_userdata
+Copy the save_*.cfg files from the "The Wall" folder there to the same folder on the new computer.
+(If the folder isn't there yet, start the game once first.)
+
+IF SOMETHING GOES WRONG
+The log is %APPDATA%\Godot\app_userdata\The Wall\logs\godot.log

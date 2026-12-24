@@ -54,6 +54,7 @@ const SURFACES := {
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
+	"earth": [P.PLASTER, Color(0.33, 0.25, 0.165), Color(0.19, 0.135, 0.09), Vector2(1, 1), {"crack_amount": 0.5, "grime": 0.5}],
 	"plaster_rose": [P.PLASTER, Color(0.88, 0.72, 0.64), Color(0.5, 0.4, 0.38), Vector2(1, 1), {}],
 	"plaster_sky": [P.PLASTER, Color(0.72, 0.8, 0.84), Color(0.4, 0.45, 0.5), Vector2(1, 1), {}],
 	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],
@@ -110,6 +111,8 @@ const SURFACES := {
 	"shingle_teal": [P.SHINGLES, Color(0.36, 0.45, 0.39), Color(0.13, 0.17, 0.15), Vector2(0.3, 0.2), {"alt_color": Color(0.50, 0.50, 0.38), "alt_amount": 0.3}],
 	"shingle_moss": [P.SHINGLES, Color(0.42, 0.46, 0.3), Color(0.15, 0.18, 0.1), Vector2(0.34, 0.24), {"alt_color": Color(0.5, 0.62, 0.28), "alt_amount": 0.6}],
 	"shingle_wood": [P.SHINGLES, Color(0.55, 0.42, 0.3), Color(0.2, 0.14, 0.1), Vector2(0.26, 0.2), {"alt_color": Color(0.6, 0.6, 0.55), "alt_amount": 0.4}],
+	"slate_dressed": [P.BLOCK, Color(0.17, 0.19, 0.215), Color(0.1, 0.105, 0.11), Vector2(1.4, 1.4), {"patch_amount": 0.0, "moss_amount": 0.05, "lichen_amount": 0.12, "crack_amount": 0.4, "bump_strength": 0.7}],
+	"trim_stone": [P.BLOCK, Color(0.72, 0.66, 0.55), Color(0.4, 0.36, 0.3), Vector2(1.4, 1.4), {"patch_amount": 0.0, "moss_amount": 0.05, "lichen_amount": 0.1, "crack_amount": 0.4, "bump_strength": 0.7}],
 	"slate": [P.SLATE, Color(0.35, 0.345, 0.34), Color(0.15, 0.145, 0.14), Vector2(0.36, 0.26), {"alt_color": Color(0.45, 0.5, 0.42), "alt_amount": 0.25}],
 	"thatch": [P.THATCH, Color(0.57, 0.48, 0.34), Color(0.27, 0.22, 0.15), Vector2(1, 0.32), {"alt_color": Color(0.41, 0.42, 0.27), "alt_amount": 0.5}],
 	# sheet copper, folded and gone green, brown where the rain runs off it
@@ -129,8 +132,11 @@ const SURFACES := {
 	"iron": [P.PLAIN, Color(0.25, 0.232, 0.212), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.6, "roughness": 0.45, "specular_strength": 0.6, "reflectivity": 0.3, "grime": 0.0}],
 	"iron_rust": [P.PLAIN, Color(0.33, 0.2, 0.13), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.25, "roughness": 0.8, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.5}],
 	"verdigris": [P.PLAIN, Color(0.37, 0.47, 0.40), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.2, "roughness": 0.75, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.4}],
+	"bronze_old": [P.PLAIN, Color(0.235, 0.18, 0.115), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.45, "roughness": 0.55, "specular_strength": 0.45, "reflectivity": 0.15, "grime": 0.35}],
 	"brass": [P.PLAIN, Color(0.74, 0.59, 0.33), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.9, "reflectivity": 0.4, "grime": 0.0}],
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"muck": [P.PLASTER, Color(0.31, 0.215, 0.12), Color(0.18, 0.12, 0.07), Vector2(0.5, 0.5), {"crack_amount": 0.0, "patch_amount": 0.0, "moss_amount": 0.0, "streak_amount": 0.0, "grime": 0.5, "bump_strength": 1.8}],
+	"straw_old": [P.THATCH, Color(0.40, 0.29, 0.14), Color(0.25, 0.18, 0.09), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],
 	"straw": [P.THATCH, Color(0.67, 0.53, 0.30), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],
 	"rug_red": [P.PLAIN, Color(0.6, 0.18, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"rug_blue": [P.PLAIN, Color(0.2, 0.3, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -140,7 +146,7 @@ const SURFACES := {
 	"book_green": [P.PLAIN, Color(0.26, 0.31, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "ware": true}],
 	"parchment": [P.PLAIN, Color(0.8, 0.71, 0.53), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_cap": [P.PLAIN, Color(0.54, 0.34, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"mushroom_stem": [P.PLAIN, Color(0.63, 0.55, 0.43), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	# wares and props (TownWares): food, hides, leather, glass, metal
 	"bread": [P.PLAIN, Color(0.78, 0.59, 0.35), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"crust": [P.PLAIN, Color(0.5, 0.28, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -414,6 +420,18 @@ static func get_mat(key: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm
+	elif key in ["mushroom_pale", "mushroom_parasol"]:      # round the Moonwell; the house under one
+		var pm := ShaderMaterial.new()
+		pm.shader = load("res://art/shaders/fungus.gdshader")
+		if key == "mushroom_pale":
+			pm.set_shader_parameter("kinds", 1.0)
+			pm.set_shader_parameter("scale", 0.5)
+		else:
+			pm.set_shader_parameter("scale", 2.4)
+			pm.set_shader_parameter("gills", 3.2)
+			pm.set_shader_parameter("glow", Color(0.62, 0.42, 0.2))
+			pm.set_shader_parameter("glow_strength", 0.45)
+		m = pm
 	elif key in ["bark", "bark_pale"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()

@@ -4,3 +4,9 @@
 
 [resource]
 shader = ExtResource("1_shader")
+shader_parameter/mirror = 1.0
+shader_parameter/sparkle = 1.0
+shader_parameter/foam_amount = 0.55
+shader_parameter/foam_width = 0.8
+shader_parameter/wave_strength = 0.55
+shader_parameter/roughness = 0.1

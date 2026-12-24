@@ -158,7 +158,7 @@ func crest(x: float) -> float:
 ## curves back on both sides so it never seems to end).
 func bend(x: float) -> float:
 	var e := maxf(absf(x) - flat_half, 0.0)
-	return -e * e / 1500.0
+	return -e * e / (420.0 if crags else 1500.0)      # beyond it ends with the mountain, at the rim
 
 
 ## How far the face leans out at height y.
@@ -228,7 +228,14 @@ func sample(x: float, y: float) -> Vector3:
 	var bed := floorf(sy / 41.0)
 	var f := sy / 41.0 - bed
 	var keep := smoothstep(-0.02, 0.38, _n_strata.get_noise_2d(x * 1.35 + bed * 311.0, bed * 97.0))
-	d += smoothstep(0.78 - 0.3 * keep, 0.96, f) * (1.0 - smoothstep(0.96, 1.0, f)) * relief * 0.75 * keep
+	# A ledge's top slopes back over two rows of the mesh (_rows): any steeper
+	# and a dipping bed showed as a flight of saw teeth from the town.
+	var back := clampf(2.2 * _row_step(y) / 41.0, 0.06, 0.45)
+	var ledge := smoothstep(minf(0.78 - 0.3 * keep, 0.75 - back), 1.0 - back, f) * (1.0 - smoothstep(1.0 - back, 1.0, f)) * relief * 0.75 * keep
+	# Where the Wall turns away its flutes stand edge-on against the sky, and
+	# showed as a comb of spikes: there it breaks into great shoulders instead.
+	var turn := smoothstep(flat_half - 90.0, flat_half + 160.0, absf(x))
+	d = lerpf(d + ledge, d * 0.35 + ledge * 0.5 + (0.5 + _n_big.get_noise_2d(x * 1.6, y * 2.6)) * relief * 2.4, turn)
 	# Claw gouges.
 	var g := gouge(x, y)
 	d -= g * 1.0
@@ -576,6 +583,10 @@ func _is_forced(v: float, hw: float) -> bool:
 	return false
 
 
+static func _row_step(y: float) -> float:
+	return lerpf(2.0, 13.0, smoothstep(40.0, 700.0, y))
+
+
 ## Row heights: fine near the ground, coarse high up. One row exactly on the
 ## top of the shaft mouths.
 func _rows() -> PackedFloat32Array:
@@ -586,7 +597,6 @@ func _rows() -> PackedFloat32Array:
 		if y < shaft_height and y + 2.0 > shaft_height:
 			out.append(shaft_height)
 			y = shaft_height
-		var step := lerpf(2.0, 13.0, smoothstep(40.0, 700.0, y))
-		y += step
+		y += _row_step(y)
 	out.append(height)
 	return out

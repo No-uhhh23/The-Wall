@@ -127,6 +127,8 @@ func build() -> void:
 		_rock_mat.set_shader_parameter("streak_strength", 0.12)
 		_rock_mat.set_shader_parameter("macro_variation", 0.5)
 		_rock_mat.set_shader_parameter("rim_strength", 0.0)
+		_rock_mat.set_shader_parameter("ledge_growth", 0.0)
+		_rock_mat.set_shader_parameter("night_sink", 0.0)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	# The face mesh is ~100k vertices: build it off the main thread.
@@ -169,6 +171,8 @@ static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("crest_height", crest)
+	m.set_shader_parameter("ledge_growth", 0.85)
+	m.set_shader_parameter("night_sink", 0.35)
 	light_like_rock(m)
 	_kin = _kin.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	_kin.append(weakref(m))
@@ -182,7 +186,7 @@ static func light_like_rock(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("half_tone", 0.5)
 	m.set_shader_parameter("band_offset", -0.05)
 	m.set_shader_parameter("rim_color", Color(0.75, 0.8, 1.0))
-	m.set_shader_parameter("rim_strength", 0.12)
+	m.set_shader_parameter("rim_strength", 0.03)
 	m.set_shader_parameter("rim_sun_bias", 0.3)
 	# Softer light/shadow edge than the toon default, so the rock's relief
 	# (detail normals in wall_rock.gdshader) reads as shape, not paint blobs.
@@ -209,7 +213,7 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.name = "WallBack"
 	w.wall_seed = 23
 	w.flat_half = half + 60.0
-	w.half_extent = half + 1500.0      # runs on past the edges of the land and bends away
+	w.half_extent = half + 660.0       # runs on to the rim of the world and bends away over it
 	w.near_step = 7.0
 	w.crags = true
 	w.base_depth = (hi - lo) + 30.0
@@ -350,6 +354,14 @@ func sync_with_scene() -> void:
 			m.set_shader_parameter("bounce_color", glow * (1.7 if i > own else 1.0))
 			m.set_shader_parameter("bounce_dir", from)
 			m.set_shader_parameter("haze_color", haze)
+			if not scene_fog and env.fog_enabled:
+				# Halfway to the far haze by day: the woods in front fade to that, not to dust.
+				m.set_shader_parameter("foot_color", fog.lerp(haze, 0.5))
+				m.set_shader_parameter("foot_density", env.fog_density)
+				if _sun and _sun.visible:
+					var su := _sun.light_color.srgb_to_linear() * _sun.light_energy * env.fog_sun_scatter
+					m.set_shader_parameter("foot_sun", Vector3(su.r, su.g, su.b))
+					m.set_shader_parameter("foot_sun_dir", _sun.global_basis.z.normalized())
 			if scene_fog:
 				m.set_shader_parameter("haze_density", env.fog_density * 0.6)
 				m.set_shader_parameter("haze_height_boost", 0.0)

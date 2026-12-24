@@ -384,10 +384,6 @@ func _last_hearth() -> void:
 	var packs := wall_spots("front", room.position.x + 1.6, b.door_x - 1.2, 0.7, 0.2, 3)
 	for k in packs.size():
 		W.backpack(tm, Vector3(packs[k], y, wz1 - 0.28), 180 + own.randf_range(-20, 20), own)
-	# the room keys, behind the bar
-	for u: float in wall_spots("right", room.get_center().y - 2.4, room.get_center().y + 2.6, 0.3, 0.12, 5):
-		var at: Array = wall_at("right", u, 1.5)
-		W.key_ring(tm, at[0], at[1])
 
 
 ## The tavern: straw on the floor, one long table everybody shares, the gear of

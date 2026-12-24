@@ -12,8 +12,8 @@ const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const Ways := preload("res://scripts/world/ways.gd")
 const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways.res covers
 const TOWN_REACH := 58.0
-const FALL_LIMIT := -150.0
-const SEA_EDGE := 90.0          # metres from the edge of the world
+const FALL_LIMIT := -290.0      # just above the cloud under the rim (BeyondRim.CLOUDS)
+const LEDGE_LIMIT := -70.0      # the same for whoever is over the rim already
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @onready var terrain: BeyondTerrain = $Terrain
@@ -27,6 +27,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var gen := BeyondWorldGen.new()
 var trails: Node3D = preload("res://scripts/beyond/beyond_trails.gd").new()   # rough trails between places
 var wonders := Wonders.new()
+var _scald := 0.0
+var rim_land := BeyondRimLand.new()   # lakes, capes and the rim round the two squares
 var player: Adventurer
 var spawn_name: StringName
 var ready_to_play := false
@@ -34,9 +36,9 @@ signal world_ready
 ## The land north of the mountains stands too (a few seconds after world_ready).
 var north_ready := false
 signal north_built
+var rim_ready := false              # trees and rocks stand on the land round the squares too
 
 var _thread: Thread
-var _turned_back := false
 var _region := -1
 var _region_candidate := -1
 var _region_timer := 0.0
@@ -80,23 +82,23 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not ready_to_play:
 		return
-	if player.global_position.y < FALL_LIMIT:
+	# Over the rim: nobody comes to rest on a ledge down there.
+	if player.global_position.y < (FALL_LIMIT if gen.rim.inside_by(player.global_position.x, player.global_position.z) > -4.0 else LEDGE_LIMIT):
 		_place_player(spawn_name)
-	_hold_at_sea(delta)
+	# The lakes end at the rim: whoever goes over it falls, they do not swim in the air.
+	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL if gen.rim.inside_by(player.global_position.x, player.global_position.z) > 0.0 else -INF
+	if rim_land.burns(player.global_position):
+		_burn(delta)
 
 
-## The northern sea has no far shore: past the last rocks a current carries you back.
-func _hold_at_sea(delta: float) -> void:
-	var p := player.global_position
-	if p.z > -BeyondWorldGen.HALF or BeyondWorldGen.inside(p.x, p.z, SEA_EDGE):
-		_turned_back = false
+## The Cinder Horn's crater kills in about two seconds.
+func _burn(delta: float) -> void:
+	_scald -= delta
+	if _scald > 0.0 or player.is_dead():
 		return
-	var lim := BeyondWorldGen.HALF - SEA_EDGE
-	var home := Vector3(clampf(p.x, -lim, lim), p.y, maxf(p.z, -BeyondWorldGen.NORTH + SEA_EDGE))
-	player.global_position = p.move_toward(home, delta * (4.0 + p.distance_to(home) * 1.5))
-	if not _turned_back:
-		_turned_back = true
-		_flash("The current will not let you go further out.")
+	_scald = 0.4
+	var h := Combat.health_of(player)
+	h.take_damage(0.2 * h.max_health, null, {"type": "fire", "true_damage": true, "source": "lava"})
 
 
 func _exit_tree() -> void:
@@ -109,6 +111,16 @@ func _exit_tree() -> void:
 
 func _finish_loading() -> void:
 	await terrain.setup(gen)
+	add_child(rim_land)
+	await rim_land.setup(terrain)
+	var water := $Water as MeshInstance3D
+	water.transform = Transform3D.IDENTITY
+	if water.material_override == null:
+		water.material_override = (water.mesh as PlaneMesh).material
+	var lakes := []
+	await Pace.on_worker(func() -> void: lakes.append_array(BeyondRimLand.water_arrays(gen.rim)), "beyond: lakes, worked out")
+	water.mesh = BeyondTerrain._mesh(lakes)
+	await Pace.rest("beyond: lakes")
 	Ways.set_land(gen.height_at, BeyondWorldGen.SPACING, terrain._body.get_rid())
 	for c: String in BeyondWorldGen.CASTLES:
 		Ways.add_place(c, BeyondWorldGen.CASTLES[c][0], CASTLE_REACH)
@@ -152,6 +164,8 @@ func _finish_loading() -> void:
 	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
 	await wonders.choose(self, clear + lying)
 	clear.append_array(wonders.clearings())
+	for l in landmarks.get_children():
+		clear.append_array(l.get_meta("clearings", []))   # what a landmark has built outside its own round (Windhallow's road)
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
 	await scatter.build(gen, clear + lying)
@@ -171,6 +185,7 @@ func _finish_loading() -> void:
 	if cam:
 		cam.far = 6000.0
 	terrain.viewer = player
+	rim_land.viewer = player
 	wonders.start(player)
 	await Pace.rest("beyond: player")
 	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
@@ -227,6 +242,11 @@ func _build_north(clear: Array) -> void:
 		clear.append_array(scatter.pool_clearings.slice(pools))   # the ground cover holds this same list
 		north_ready = true
 		north_built.emit()
+		pools = scatter.pool_clearings.size()
+		await scatter.build_rim()
+		if is_inside_tree():
+			clear.append_array(scatter.pool_clearings.slice(pools))
+			rim_ready = true
 
 
 ## World position of a named spawn, on the ground.
@@ -377,6 +397,9 @@ func fast_travel(spawn: StringName) -> bool:
 func _update_region(delta: float) -> void:
 	var p := player.global_position
 	var b := gen.biome_at(p.x, p.z)
+	var title: String = BeyondRim.land_name(p.x, p.z)
+	if title != "":
+		b = 100 + title.hash() % 100000
 	if b != _region_candidate:
 		_region_candidate = b
 		_region_timer = 1.5 if _region >= 0 else 0.0
@@ -384,7 +407,7 @@ func _update_region(delta: float) -> void:
 		_region_timer -= delta
 		if _region_timer <= 0.0:
 			_region = b
-			region_label.text = BeyondWorldGen.BIOME_NAMES[b]
+			region_label.text = title if title != "" else BeyondWorldGen.BIOME_NAMES[b]
 			var tw := create_tween()
 			tw.tween_property(region_label, "modulate:a", 1.0, 0.8)
 			tw.tween_interval(3.0)

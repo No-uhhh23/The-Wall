@@ -94,7 +94,7 @@ func _process(_delta: float) -> void:
 	if _mode == "beyond" and _view.texture == null:
 		var t := MapCharts.beyond()
 		if t:
-			_view.set_chart(t, MapCharts.beyond_rect(), false)
+			_view.set_chart(t, MapCharts.world_rect(), false)
 			_status.text = ""
 			_fill_legend()
 	_view.player = _find_player() if (_mode == "beyond") == _in_beyond() else null
@@ -141,7 +141,7 @@ func _set_mode(m: String) -> void:
 		_subtitle.text = "Surveyed by those who came back: sixteen shafts, sixteen ways in, and the long land north of the mountains."
 		var t := MapCharts.beyond()
 		if t:
-			_view.set_chart(t, MapCharts.beyond_rect(), false)
+			_view.set_chart(t, MapCharts.world_rect(), false)
 		else:
 			_status.text = "Charting the land beyond the Wall..."
 		_view.paper_mode(false)
@@ -454,8 +454,9 @@ class MapView extends Control:
 		m.set_shader_parameter("posterize", 7.0 if photo else 0.0)
 		m.set_shader_parameter("paper_mix", 0.42 if photo else 0.12)
 
-	func set_chart(t: Texture2D, rect: Rect2, _photo: bool) -> void:
+	func set_chart(t: Texture2D, rect: Rect2, photo: bool) -> void:
 		texture = t
+		_close = 1.0 if photo else 2.2
 		world_rect = rect
 		_paper.texture = t
 		reset_view()
@@ -469,16 +470,18 @@ class MapView extends Control:
 		_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
 		_zoom = _min_zoom * tall()
 		_center = world_rect.get_center()
-		if tall() > 1.0:      # a long land: open on you when you are in it, or on the whole sheet
+		if tall() > 1.0:      # a wide land: open on you when you are in it, or on the whole sheet
 			if player and is_instance_valid(player):
 				_center = Vector2(player.global_position.x, player.global_position.z)
 			else:
 				_zoom = _min_zoom
 		_apply()
 
-	## How many times longer than wide the chart is (1 when it is square or wide).
+	var _close := 1.0
+
+	## How much closer than the whole sheet a chart is opened (1: the whole of it).
 	func tall() -> float:
-		return maxf(world_rect.size.y / maxf(world_rect.size.x, 1.0), 1.0)
+		return _close
 
 	## Pixels per world metre is _zoom.
 	func to_screen(xz: Vector2) -> Vector2:

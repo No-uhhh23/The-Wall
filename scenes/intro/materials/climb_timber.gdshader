@@ -8,6 +8,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable, hint_default_
 uniform float gust : hint_range(0.0, 2.0) = 0.0;   // ClimbHazards raises it when the wind does
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM   // it drew every rope and board edge in white
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
@@ -34,11 +35,16 @@ void fragment() {
 		c *= 1.0 - split * 0.55;
 		// silvered by the weather in patches
 		float grey = smoothstep(0.42, 0.7, n);
-		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.12, 1.1, 1.05), grey * smoothstep(0.7, 1.0, COLOR.a) * 0.5);
+		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.04, 1.02, 0.98), grey * smoothstep(0.85, 1.0, COLOR.a) * 0.38);
+		// black where rain sits in the grain, green where it never dries
+		float damp = texture(noise_tex, vec2(UV.x * 0.13 + 0.7, UV.y * 0.4)).b;
+		c = mix(c, c * vec3(0.50, 0.47, 0.45), smoothstep(0.52, 0.80, damp) * 0.75);
+		c = mix(c, vec3(0.17, 0.20, 0.08), smoothstep(0.62, 0.86, texture(noise_tex, UV * 0.21 + 0.13).r) * 0.45);
 		hgt = grain * 0.010 + fine * 0.004 - split * 0.012;
 	} else {
 		float strand = abs(sin((UV.x * 26.0 + UV.y * 14.0)));
-		c *= 0.62 + 0.5 * mix(0.75, strand, near) + (n - 0.5) * 0.3;
+		c *= 0.42 + 0.62 * mix(0.7, strand, near) + (n - 0.5) * 0.5;
+		c = mix(c, vec3(0.21, 0.17, 0.11), smoothstep(0.5, 0.8, texture(noise_tex, vec2(UV.x * 0.4, 0.3)).b) * 0.55);   // tar and dirt
 		hgt = strand * 0.006;
 	}
 	if (near > 0.0) {

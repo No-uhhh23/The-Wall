@@ -14,10 +14,12 @@ const WEAPONS := {
 	"Duskhold": "eventide",
 	"Thornwatch": "briar_vigil",
 	"Frostfang Citadel": "winters_jaw",
+	"Windhallow": "last_gale",
 	"Sunscar Bastion": "eye_of_the_sun_king",
 }
 const DOOR := Vector3(3.0, 3.5, 0.5)
 const PLINTH_TOP := 0.6
+const DRIVEN := ["Windhallow"]      # where it does not float: driven point down into what lies there
 
 var castle := ""
 var theme := ""
@@ -236,6 +238,9 @@ func _lay_weapon(at: Vector3) -> void:
 		turn.scale = Vector3.ONE * big
 		turn.position.y = 0.25
 		turn.rotation.y = 1.2
+		if castle in DRIVEN:
+			turn.rotation = Vector3(PI - 0.13, 0.35, 0.10)
+			turn.position = Vector3(0.0, 2.2 - 0.30, 0.0)
 	# motes hanging in the light over it
 	var motes := CPUParticles3D.new()
 	motes.amount = 26
@@ -267,6 +272,11 @@ func _lay_weapon(at: Vector3) -> void:
 	_light.distance_fade_enabled = true
 	_light.distance_fade_begin = 35.0
 	_light.distance_fade_length = 10.0
+	if castle in DRIVEN:      # low and in front, so that the blade is the brightest thing in the room
+		_light.light_energy = 4.5
+		_light.omni_range = 4.2
+		_light.light_color = _light.light_color.lerp(Color(1.0, 0.93, 0.82), 0.6)
+		_light.position = Vector3(-0.5, 1.5, -1.5)
 	_weapon.add_child(_light)
 	_spot(at + Vector3(0, 1.4, 0), 3.0,
 			func() -> String: return "" if _state().taken or not is_open() else "Take " + String(ItemCatalog.get_item(id).name),
@@ -291,6 +301,9 @@ func _take(id: String) -> void:
 func _process(delta: float) -> void:
 	var turn := _weapon.get_node_or_null("Turn") as Node3D if _weapon else null
 	if turn == null:
+		set_process(false)
+		return
+	if castle in DRIVEN:
 		set_process(false)
 		return
 	turn.rotation.y += delta * 0.5

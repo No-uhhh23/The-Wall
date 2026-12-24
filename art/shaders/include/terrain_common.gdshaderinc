@@ -5,9 +5,9 @@
 
 uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_rough : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D biome_a : filter_linear, repeat_disable;
-uniform sampler2D biome_b : filter_linear, repeat_disable;
-uniform sampler2D biome_c : filter_linear, repeat_disable;
+uniform sampler2D biome_a : filter_linear_mipmap, repeat_disable;
+uniform sampler2D biome_b : filter_linear_mipmap, repeat_disable;
+uniform sampler2D biome_c : filter_linear_mipmap, repeat_disable;
 // R: broad patches (1 tile = 256 m at noise_scale 1), G: medium, B: fine, A: cells.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform bool has_biome_map = false;
@@ -42,11 +42,11 @@ const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSS
 // A second rock that streaks through the first in big patches (variety on
 // long mountain faces).
 const int ROCK_ALT[12] = int[12](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK,
-	L_MOSSROCK, L_PALEROCK, L_ROCK, L_ROCK);
+	L_MOSSROCK, L_PALEROCK, L_BASALT, L_BASALT);      // (pale rock in the black cliffs of the last two shone like lamps by moonlight)
 const vec3 GROUND_TINT[12] = vec3[12](
 	vec3(0.90, 0.92, 0.80), vec3(0.78, 0.84, 0.70), vec3(1.0, 0.99, 0.97), vec3(0.90, 0.90, 0.88),
 	vec3(0.70, 0.74, 0.60), vec3(0.68, 0.74, 0.76), vec3(0.98, 1.02, 1.0), vec3(0.98, 1.02, 0.92),
-	vec3(0.74, 0.69, 0.55), vec3(0.90, 0.87, 0.85), vec3(0.80, 0.88, 0.96), vec3(0.62, 0.74, 0.70));
+	vec3(0.74, 0.69, 0.55), vec3(0.80, 0.77, 0.76), vec3(0.80, 0.88, 0.96), vec3(0.62, 0.74, 0.70));
 // A drier / sun-bleached version of each ground, blended in broad patches.
 const vec3 GROUND_DRY[12] = vec3[12](
 	vec3(1.10, 1.00, 0.70), vec3(0.95, 0.85, 0.62), vec3(0.98, 0.98, 1.01), vec3(1.12, 1.04, 0.92),
@@ -57,6 +57,21 @@ const vec3 GROUND_DRY[12] = vec3[12](
 vec3 shimmer_turf(vec3 land, float dry) {
 	float l = dot(land, vec3(0.3, 0.6, 0.1));
 	return mix(land, l * mix(vec3(1.31, 1.30, 1.42), vec3(1.45, 1.41, 1.43), dry), 0.92);
+}
+// The Wreckers' Shore: heath burnt by salt wind, grey and rust over dark peat, never a lawn.
+vec3 shore_heath(vec3 land, float dry) {
+	float l = dot(land, vec3(0.3, 0.6, 0.1));
+	return mix(land, l * mix(vec3(0.74, 0.76, 0.60), vec3(0.98, 0.80, 0.62), dry), 0.80);
+}
+// Bare earth on slopes and sand at the water, by region: the photos are of pale
+// earth and a pale beach, which in dark country glared from a kilometre away.
+vec3 earth_of(vec4 wb, vec4 wc) {
+	return mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.17, 0.20, 0.31), wc.z)
+			* mix(vec3(1.0), vec3(0.36, 0.35, 0.36), wc.w) * mix(vec3(1.0), vec3(0.54, 0.50, 0.38), wb.x);
+}
+vec3 beach_of(vec4 wb, vec4 wc) {
+	return mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w) * mix(vec3(1.0), vec3(0.40, 0.36, 0.27), wb.x)      // black sand; peat
+			* mix(vec3(1.0), vec3(0.42, 0.38, 0.37), wb.y) * mix(vec3(1.0), vec3(0.74, 0.60, 0.44), wc.x);      // cinders; leaf mould
 }
 const vec3 ROCK_TINT[12] = vec3[12](
 	vec3(0.98, 0.97, 0.96), vec3(0.88, 0.94, 0.88), vec3(0.86, 0.92, 1.02), vec3(1.0, 0.95, 0.92),
@@ -71,10 +86,17 @@ vec4 noise4(vec2 xz, float scale_m) {
 
 // Broad noise that does not visibly repeat across the 4 km map: two scales,
 // turned against each other, the smaller one bent by the larger.
+// Bent only a little: a strong bend folds the noise over itself, and from afar
+// every patch and border then runs in the whorls of poured marble.
 vec4 noise_wide(vec2 xz) {
 	vec4 b = texture(noise_tex, vec2(0.79 * xz.x - 0.61 * xz.y, 0.61 * xz.x + 0.79 * xz.y) / 811.0 + 0.37);
-	vec4 a = texture(noise_tex, (xz + (b.rg - 0.5) * 300.0) / 283.0);
+	vec4 a = texture(noise_tex, (xz + (b.rg - 0.5) * 70.0) / 283.0);
 	return clamp((a + b - 1.0) * 0.8 + 0.5, 0.0, 1.0);
+}
+
+// Medium noise under the ground's patches (terrain_pbr, turf: the same in both).
+vec4 noise_patch(vec2 xz, vec4 nb) {
+	return noise4(xz + (nb.rg - 0.5) * 9.0, 37.0);
 }
 
 // 12 biome weights at a world position (sharpened, normalised): wa holds

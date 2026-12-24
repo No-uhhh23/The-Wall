@@ -33,6 +33,29 @@ const PLACES := {
 	&"singing_stacks": {"title": "The Singing Stacks", "kind": "wonder", "xz": Vector2(-1350, -5290), "radius": 55.0, "pad": 50.0, "height": 3.5, "yaw": PI},
 	&"wreck_field": {"title": "The Wreck Field", "kind": "wonder", "xz": Vector2(1380, -5230), "radius": 85.0, "pad": 80.0, "height": 2.6, "yaw": 2.6},
 	&"widows_light": {"title": "Widow's Light", "kind": "wonder", "xz": Vector2(820, -5800), "radius": 40.0, "pad": 35.0, "height": 14.0, "yaw": PI, "trail": false},
+	# the outer land, round the two old squares (PR 337 and after). Nothing of the ground is changed for these.
+	&"sunk_inn": {"title": "The Inn Under the Dune", "kind": "wonder", "xz": Vector2(3480, -4680), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"dry_fleet": {"title": "The Dry Fleet", "kind": "wonder", "xz": Vector2(2400, -3840), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"tread_well": {"title": "The Walker's Well", "kind": "wonder", "xz": Vector2(2680, -3920), "radius": 20.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"ice_fishers": {"title": "The Breathing Ice", "kind": "wonder", "xz": Vector2(-3040, 215), "radius": 24.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"one_beast": {"title": "The Hall of One Beast", "kind": "wonder", "xz": Vector2(-2762, -195), "radius": 26.0, "pad": 0.0, "height": 0.0, "yaw": PI * 0.5, "trail": false},
+	&"signal_tower": {"title": "The Long Arm", "kind": "wonder", "xz": Vector2(-3600, 640), "radius": 18.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"lantern_stair": {"title": "Every One Come Home", "kind": "wonder", "xz": Vector2(-2920, -4000), "radius": 18.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"smugglers": {"title": "The Landing Nobody Mentions", "kind": "wonder", "xz": Vector2(-3692, -3750), "radius": 24.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"upside_house": {"title": "Where the Hermit Got It Wrong", "kind": "wonder", "xz": Vector2(-3040, -4600), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"cloud_nets": {"title": "The Cloud Fishers", "kind": "wonder", "xz": Vector2(-300, -6855), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": -0.5236, "trail": false},
+	&"stopped_bridge": {"title": "The Bridge That Stopped", "kind": "wonder", "xz": Vector2(-3182, 1118), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
+	&"bell_monastery": {"title": "The House of Every Bell", "kind": "wonder", "xz": Vector2(-4200, -1640), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"lee_village": {"title": "The Lee", "kind": "wonder", "xz": Vector2(4280, -1720), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"drowned_chapel": {"title": "The Chapel in the Water", "kind": "wonder", "xz": Vector2(3042, -1000), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
+	&"windfall_farm": {"title": "Windfall Farm", "kind": "wonder", "xz": Vector2(-2600, 562), "radius": 42.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"ferry_bell": {"title": "Ring for the Ferry", "kind": "wonder", "xz": Vector2(3695, -3316), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"ash_village": {"title": "The Quiet Under the Ash", "kind": "wonder", "xz": Vector2(2960, 1192), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"giants_toll": {"title": "The Giant's Toll", "kind": "wonder", "xz": Vector2(4080, -920), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+
+	&"halfwater": {"title": "Halfwater", "kind": "wonder", "xz": Vector2(-2716, 468), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": -PI / 2.0, "trail": false},
+	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
+	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2945, 240), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
 }
 
 

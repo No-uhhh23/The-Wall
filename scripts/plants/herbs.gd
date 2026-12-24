@@ -11,8 +11,9 @@ extends RefCounted
 ## "trail" and "bundle" hang down from the origin.
 
 const SHADER := preload("res://art/shaders/herbs.gdshader")
+const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const VARIANTS := 3
-const RANGE := {"ivy": 140.0, "bush": 110.0}   # others 70
+const RANGE := {"ivy": 140.0, "bush": 110.0, "reeds": 95.0, "iris": 80.0}   # others 70
 const SHADE := {"bush": 45.0}      # others 22
 const PETALS := [Color(0.95, 0.62, 0.72), Color(0.98, 0.8, 0.32), Color(0.93, 0.92, 0.86), Color(0.62, 0.5, 0.86),
 	Color(0.9, 0.42, 0.28), Color(0.52, 0.62, 0.92)]
@@ -131,7 +132,7 @@ class Grower:
 		a[Mesh.ARRAY_COLOR] = c
 		a[Mesh.ARRAY_TEX_UV] = uv
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		FarVersions.add_surface(m, a, true, 0.33)      # (with fewer leaves than that, ivy no longer covers its wall)
 		return m
 
 	func _p(p: Vector3, nrm: Vector3, col: Color, t: float, loose: float) -> void:
@@ -397,6 +398,79 @@ class Grower:
 				leaf(pts[k], Vector3(s, -0.35, 0.5 + rng.randf_range(-0.4, 0.4)), Vector3(0, 0.3, 1), 0.062 * (1.2 - t * 0.5), 0.042, _green(0.15), 0.1, t)
 			if rng.randf() < flower:
 				bloom(pts[k] + Vector3(0, 0, 0.02), Vector3(0, -0.2, 1), 0.026, 5, t)
+
+	## A stand of reeds at the water's edge, half as wide as it is tall: long blades that bend over at the tip,
+	## and a few stalks with their brown heads.
+	func reeds() -> void:
+		heart = Vector3(0, 0.3, 0)
+		for k in 26:
+			var a := k * 2.4 + rng.randf() * 0.6
+			var o := Vector3(cos(a), 0, sin(a)) * 0.05 * sqrt(float(k)) - Vector3(0, 0.08, 0)
+			var h := rng.randf_range(0.55, 1.25)
+			var bow := Vector3(cos(a), 0, sin(a)) * h * rng.randf_range(0.08, 0.42)
+			var side := Vector3(-sin(a), 0, cos(a)) * rng.randf_range(0.011, 0.019)
+			var col := _green(rng.randf() * 0.3).lerp(Color(0.62, 0.56, 0.28, 0.0), pow(rng.randf(), 2.5))
+			var was: Array = []
+			for j in 6:
+				var t := j / 5.0
+				var c0 := o + bow * t * t + Vector3(0, h * (t - 0.16 * t * t * t), 0)
+				var w := side * (1.0 - pow(t, 2.2)) * (0.75 + 0.5 * sin(PI * minf(t * 1.5, 1.0)))
+				var now := [c0 - w, c0 + w, t]
+				if j > 0:
+					var face := (now[0] - was[0]).cross(side).normalized() as Vector3
+					if face.y < 0.0:
+						face = -face
+					for q: Array in [[was[0], was[2]], [was[1], was[2]], [now[1], t], [was[0], was[2]], [now[1], t], [now[0], t]]:
+						_p(q[0], face, col * Color(0.75 + 0.35 * q[1], 0.75 + 0.35 * q[1], 0.75 + 0.35 * q[1], 1.0), q[1], q[1])
+				was = now
+		for k in rng.randi_range(2, 4):
+			var a := rng.randf() * TAU
+			var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.03, 0.15)
+			var h := rng.randf_range(1.05, 1.4)
+			var top := o + Vector3(cos(a), 0, sin(a)) * h * 0.09 + Vector3(0, h, 0)
+			stem([o, o.lerp(top, 0.6), top], 0.006, _green(0.2), 0.9)
+			var brown := Color(0.31, 0.19, 0.1, 0.0)
+			var d := (top - o).normalized()
+			stem([top - d * 0.24, top - d * 0.22, top - d * 0.1, top - d * 0.08], 0.021, brown, 0.95)
+			stem([top - d * 0.08, top + d * 0.05], 0.004, Color(0.6, 0.5, 0.3, 0.0), 1.0)
+
+	## Flag iris: a fan of sword leaves and two or three flowers with hanging falls.
+	func iris() -> void:
+		heart = Vector3(0, 0.15, 0)
+		for k in 13:
+			var a := k * 2.4 + rng.randf() * 0.4
+			leaf(Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.09) - Vector3(0, 0.03, 0), _out(a, rng.randf_range(2.2, 5.0)), Vector3(cos(a), 0.3, sin(a)), rng.randf_range(0.42, 0.72), 0.04, _green(0.1), 0.18, 0.7)
+		for k in rng.randi_range(2, 3):
+			var a := k * 2.1 + rng.randf()
+			var top := Vector3(cos(a) * 0.12, rng.randf_range(0.55, 0.78), sin(a) * 0.12)
+			stem([Vector3(cos(a) * 0.03, 0, sin(a) * 0.03), top * Vector3(0.6, 0.6, 0.6), top], 0.006, _green(0.15), 0.8)
+			for q in 3:
+				var b := TAU * q / 3.0 + a
+				var d := Vector3(cos(b), 0, sin(b))
+				leaf(top, d + Vector3(0, 0.25, 0), Vector3.UP, 0.1, 0.052, Color(1, 1, 1, 1), 0.95, 0.9)
+				leaf(top, d.rotated(Vector3.UP, 1.05) * 0.35 + Vector3(0, 1.0, 0), d, 0.075, 0.036, Color(1.12, 1.12, 1.12, 1), 0.1, 0.9)
+
+	## Water lilies: pads lying on the water with a slit in each, and a flower or two.
+	func lily() -> void:
+		heart = Vector3(0, -0.4, 0)
+		for k in 9:
+			var a := k * 2.4 + rng.randf()
+			var c0 := Vector3(cos(a), 0, sin(a)) * 0.24 * sqrt(float(k)) + Vector3(0, 0.012 + 0.004 * (k % 3), 0)
+			var r := rng.randf_range(0.11, 0.21)
+			var slit := rng.randf() * TAU
+			var col := _green(rng.randf() * 0.2) * Color(0.9, 1.0, 0.85, 1.0)
+			for j in 11:
+				var a0 := slit + 0.16 + (TAU - 0.32) * j / 11.0
+				var a1 := slit + 0.16 + (TAU - 0.32) * (j + 1) / 11.0
+				var e0 := c0 + Vector3(cos(a0) * r, 0.012 * sin(a0 * 3.0 + k), sin(a0) * r)
+				var e1 := c0 + Vector3(cos(a1) * r, 0.012 * sin(a1 * 3.0 + k), sin(a1) * r)
+				_p(c0, Vector3.UP, col * Color(0.8, 0.8, 0.8, 1.0), 0.2, 0.0)
+				_p(e1, Vector3.UP, col, 0.7, 0.0)
+				_p(e0, Vector3.UP, col, 0.7, 0.0)
+			if k % 4 == 1:
+				var f := c0 + Vector3(r * 0.9, 0.05, 0)
+				bloom(f, Vector3(0.1, 1, 0), 0.075, 9, 0.1, 1.1)
+				bloom(f + Vector3(0, 0.012, 0), Vector3(0, 1, 0.1), 0.05, 7, 0.1, 1.5)
 
 	## A strand on its own.
 	func trail() -> void:

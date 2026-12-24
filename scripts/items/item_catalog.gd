@@ -742,7 +742,7 @@ static func _weapons() -> void:
 		{"haft": "silver", "trim": "gold", "gem": "storm", "variant": "facets"},
 		{"smith": true, "spell": "lance", "effects": {"armor_pierce": 0.4, "chill": 0.8}})
 
-	# --- hidden in the crypts of the six castles beyond the Wall, one in each
+	# --- hidden in the crypts of the seven castles beyond the Wall, one in each
 	# (scripts/beyond/castle_secret.gd). Never dropped, never sold.
 	_w("vels_last_dawn", "Vel's Last Dawn", "longsword", 5, "legendary",
 		"The last king of Caer Vel held the gate alone with it until morning. Morning is still in the blade.",
@@ -769,6 +769,10 @@ static func _weapons() -> void:
 		{"haft": "gold", "trim": "gold", "gem": "holy", "variant": "halo", "length": 1.08},
 		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "effects": {"burn": 0.2, "armor_pierce": 0.2}})
 
+	_w("last_gale", "The Last Gale", "longsword", 5, "legendary",
+		"The keepers of Windhallow swore to hold the edge of the world until the wind dropped. It never has.",
+		{"metal": "gleam_water", "grip": "cloth_midnight", "guard": "silver", "pommel": "silver", "gem": "storm", "section": "fuller", "variant": "winged", "length": 1.12},
+		{"hidden": true, "affinity": "water", "dt": "magic", "stats": {"x_crit_chance": 1.25}, "effects": {"armor_pierce": 0.25, "chill": 0.8}})
 
 	# --- given at the end of the three towns' stories (scripts/quests/towns/)
 	_w("merrows_rope", "Merrow's Rope", "bow", 4, "epic",

@@ -2,8 +2,11 @@ extends SceneTree
 ## Quick pictures of one castle on its own hill, without the rest of the land
 ## (about a minute a castle). Needs a renderer:
 ##   xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . \
-##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night]
+##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night] [--guards]
+## --cams="roof:0,60,-120>0,40,0;gate:..." adds views of your own (from > at, in the castle's space).
 ## --lit lights the wardflames and opens the crypt.
+## --guards puts its garrison in place, as MobSpawner does,
+## and takes pictures of them instead: from outside, from beside, and from over the shoulder.
 
 const VIEWS := {
 	"far": [Vector3(95, 45, -150), Vector3(0, 24, 0)],
@@ -31,6 +34,7 @@ func _run() -> void:
 	var castle := "Duskhold"
 	var out := "user://shots/castles"
 	var only := PackedStringArray()
+	var own := {}
 	var lit := "--lit" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--castle="):
@@ -39,6 +43,12 @@ func _run() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--views="):
 			only = a.substr(8).split(",")
+		elif a.begins_with("--cams="):
+			for c in a.substr(7).split(";"):
+				var at := c.get_slice(":", 1).split(">")
+				var f := at[0].split_floats(",")
+				var t := at[1].split_floats(",")
+				own[c.get_slice(":", 0)] = [Vector3(f[0], f[1], f[2]), Vector3(t[0], t[1], t[2])]
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(1280, 720)
 	root.disable_3d = true
@@ -46,11 +56,11 @@ func _run() -> void:
 	gen.generate()
 	print("land ready ", Time.get_ticks_msec())
 	for one in (BeyondWorldGen.CASTLES.keys() if castle == "all" else Array(castle.split(","))):
-		await _shoot(gen, one, out, only, lit)
+		await _shoot(gen, one, out, only, lit, own)
 	OS.kill(OS.get_process_id())
 
 
-func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedStringArray, lit: bool) -> void:
+func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedStringArray, lit: bool, own: Dictionary) -> void:
 	root.disable_3d = true
 	var info: Array = BeyondWorldGen.CASTLES[castle]
 	var xz: Vector2 = info[0]
@@ -107,7 +117,7 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 	if lit:
 		SaveGame.extra["castle_secrets"] = {castle: {"lit": [0, 1, 2], "taken": false}}
 	var t0 := Time.get_ticks_msec()
-	await BeyondCastles.build(node, gen, BeyondLandmarks.CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], 1234)
+	await BeyondCastles.build(node, gen, BeyondLandmarks.castle_theme(castle, gen.biome_at(xz.x, xz.y)), 1234)
 	print("built %s (%s) in %d ms" % [castle, node.get_meta("castle_theme"), Time.get_ticks_msec() - t0])
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		var tris := 0
@@ -122,16 +132,65 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 	world.add_child(cam)
 	cam.current = true
 	root.disable_3d = false
-	for v: String in VIEWS:
-		if not only.is_empty() and not v in only:
+	if "--guards" in OS.get_cmdline_user_args():
+		await _guards(node, castle, cam, gen, out)
+		world.free()
+		return
+	var views := VIEWS.merged(own)
+	for v: String in views:
+		if not (own.has(v) or v in only or (only.is_empty() and own.is_empty())):
 			continue
-		cam.global_position = node.to_global(VIEWS[v][0])
-		if v in ["far", "front", "side", "back", "corner", "gate"]:
+		cam.global_position = node.to_global(views[v][0])
+		if own.has(v) or v in ["far", "front", "side", "back", "corner", "gate"]:
 			cam.global_position.y = maxf(cam.global_position.y, gen.height_at(cam.global_position.x, cam.global_position.z) + 2.2)
-		cam.look_at(node.to_global(VIEWS[v][1]))
+		cam.look_at(node.to_global(views[v][1]))
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, node.name, v])
 		print("saved ", v, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	world.free()
+
+
+func _guards(node: Node3D, castle: String, cam: Camera3D, gen: BeyondWorldGen, out: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var c := node.global_position
+	var spots: Array = node.get_meta("garrison_spots")
+	var highs: Array = node.get_meta("garrison_high", [])
+	var up: Array = []
+	var low: Array = []
+	for i in 3:
+		await physics_frame
+	for i in spots.size():
+		var spot: Vector3 = RimLife.elbow_room(node, spots[i], c)
+		if spot != spots[i]:
+			print("guards: %d steps aside by %s" % [i, spot - spots[i]])
+		var high: bool = highs[i] if i < highs.size() else spot.y > c.y + 3.0
+		var m := Mob.create(RimLife.garrison_kind(castle, &"revenant_archer" if high else [&"revenant", &"revenant_shieldbearer"][i % 2]), 20)
+		m.position = spot + Vector3(0, 0.1, 0)
+		m.home = spot
+		RimLife.post(m, c, high, rng)
+		m.stay_put = true
+		m.ground_height = gen.height_at
+		node.get_parent().add_child(m)
+		m._plate.scale = Vector3.ONE * 0.001
+		(up if high else low).append(m)
+	print("guards: %d high, %d low" % [up.size(), low.size()])
+	root.disable_3d = true
+	for i in 45:
+		await process_frame
+	root.disable_3d = false
+	var n := 0
+	for m: Mob in [up[0], up[up.size() / 2], low[0], low[low.size() / 2]]:
+		var see := -Vector3(sin(m.post_yaw), 0, cos(m.post_yaw))
+		var side := see.cross(Vector3.UP)
+		var at := m.global_position
+		for v: Array in [["beside", at + side * 4.6 + see * 1.6 + Vector3.UP * 1.9, at + Vector3.UP * 1.1], ["behind", at - see * 3.4 + side * 1.3 + Vector3.UP * 2.5, at + see * 9.0 + Vector3.UP * 0.4], ["outside", at + see * 15.0 + side * 7.0 + Vector3.UP * 1.0, at + Vector3.UP]]:
+			cam.global_position = v[1]
+			cam.look_at(v[2])
+			for i in 2:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/%s_guard%d_%s.jpg" % [out, node.name, n, v[0]], 0.9)
+		n += 1

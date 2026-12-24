@@ -86,6 +86,16 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 		var k := 1.0 + 0.2 * n.get_noise_2d(c.x * 1.3, c.y * 1.3) + 0.08 * n.get_noise_2d(c.x * 4.0 + 9.0, c.y * 4.0)
 		outline.append(r * k)
 	var depth := r * rng.randf_range(1.5, 2.1)
+	# The rim dips and climbs, or from below every isle is a plate; level only where the water leaves it.
+	var brim := PackedFloat32Array()
+	var spring := 0
+	for i in sides:
+		if outline[i] < outline[spring]:
+			spring = i
+	for i in sides:
+		var c := Vector2.from_angle(TAU * i / sides)
+		var off := absf(angle_difference(TAU * i / sides, TAU * spring / sides))
+		brim.append(r * (0.15 * n.get_noise_2d(c.x * 1.7 + 31.0, c.y * 1.7) + 0.07 * n.get_noise_2d(c.x * 5.0, c.y * 5.0 + 17.0)) * smoothstep(0.35, 0.9, off))
 
 	var st_top := SurfaceTool.new()
 	st_top.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -103,7 +113,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 			var a := TAU * i / sides
 			var rr := outline[i] * t
 			var p := Vector3(cos(a) * rr, 0, sin(a) * rr)
-			p.y = (1.0 - t * t) * r * 0.06 + n.get_noise_2d(p.x * 0.08, p.z * 0.08) * r * 0.025 - t * t * t * r * 0.02
+			p.y = (1.0 - t * t) * r * 0.06 + n.get_noise_2d(p.x * 0.08, p.z * 0.08) * r * 0.025 - t * t * t * r * 0.02 + brim[i] * pow(t, 4.0)
 			row.append(p)
 		top_grid.append(row)
 	var grass := Color(0.42, 0.6, 0.32) if not bare else Color(0.44, 0.43, 0.49)
@@ -138,7 +148,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 				y = (top_grid[rings][i] as Vector3).y
 				rr = base_r
 			else:
-				y = -depth * pow(t, 1.15)
+				y = -depth * pow(t, 1.15) + brim[i] * pow(1.0 - t, 3.0)
 				# Bulge out just under the lip, then taper with a ragged profile.
 				var taper := pow(1.0 - t, 0.62) * (1.0 + 0.1 * sin(t * PI))
 				var lump := 1.0 + 0.32 * n.get_noise_2d(cos(a) * 2.0 + t * 3.0, sin(a) * 2.0 - t * 2.0) \
