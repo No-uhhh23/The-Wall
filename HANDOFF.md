@@ -26,7 +26,7 @@ as VERSION 23). What to keep to:
 - The wave keeps its water's colour at dusk (`ember` in `unfallen.gdshader`); its spray comes in gusts (`gale` in `unfallen_spray.gdshader`): an even veil
   shows as a white stripe from the side.
 - Haze and the wave's light in true colours: `NORTH=1 tools/rim/air.sh` (Vulkan, land, northern ground and wave only, no plants).
-- `trails_test` and `wonders_test` fail on main since VERSION 22 (trail mask, a door step, ninepins and barrow), told to the thread that owns the bake.
+
 ## Far views from town (Dec 24, thread "Improve far views from town")
 - The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
   start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
