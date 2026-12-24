@@ -11,6 +11,7 @@ extends RefCounted
 ## "trail" and "bundle" hang down from the origin.
 
 const SHADER := preload("res://art/shaders/herbs.gdshader")
+const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const VARIANTS := 3
 const RANGE := {"ivy": 140.0, "bush": 110.0, "reeds": 95.0, "iris": 80.0}   # others 70
 const SHADE := {"bush": 45.0}      # others 22
@@ -131,7 +132,7 @@ class Grower:
 		a[Mesh.ARRAY_COLOR] = c
 		a[Mesh.ARRAY_TEX_UV] = uv
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		FarVersions.add_surface(m, a, true, 0.33)      # (with fewer leaves than that, ivy no longer covers its wall)
 		return m
 
 	func _p(p: Vector3, nrm: Vector3, col: Color, t: float, loose: float) -> void:
