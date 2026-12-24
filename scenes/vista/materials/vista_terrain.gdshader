@@ -107,7 +107,6 @@ void fragment() {
 	vec3 g = v_ground.rgb * (0.82 + 0.36 * d2);
 	float forest = v_ground.a * smoothstep(0.43, 0.52, d1 * 0.6 + d2 * 0.4)
 		* (1.0 - smoothstep(0.12, 0.32, slope));
-	g = mix(g, g * vec3(0.42, 0.6, 0.5), forest);
 
 	float fp = length(fwidth(world_pos)) * 0.7;
 	float away = length(world_pos - CAMERA_POSITION_WORLD);
@@ -126,6 +125,18 @@ void fragment() {
 	g *= mix(vec3(1.0), pow(meadow, vec3(1.7)), 0.85);
 	// Sun-dried crowns, lusher hollows.
 	g = mix(g, g * vec3(1.45, 1.12, 0.75), smoothstep(0.50, 0.75, d1) * v_ground.a * (1.0 - forest));
+	if (forest > 0.01) {
+		// A wood is crowns with the sun on one side and dark between them, not a dark stain.
+		vec2 q = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86)) * p + (d2 - 0.5) * 60.0;
+		vec2 s2 = normalize(sun_dir.xz + vec2(0.001));
+		float top = texture(detail_noise, q / 165.0).r;
+		float lee = texture(detail_noise, (q + mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86)) * s2 * 9.0) / 165.0).r;
+		float crowns = 1.0 - smoothstep(5.0, 22.0, fp);
+		float side = clamp(0.5 + (top - lee) * 4.5, 0.0, 1.0);
+		vec3 leaf = mix(v_ground.rgb * vec3(0.26, 0.36, 0.30), v_ground.rgb * vec3(0.95, 0.92, 0.5), side * 0.75 + 0.35 * (top - 0.5));
+		leaf *= mix(1.0, smoothstep(0.22, 0.48, top) * 0.75 + 0.35, 0.8);
+		g = mix(g, mix(v_ground.rgb * vec3(0.44, 0.55, 0.38), leaf, crowns), forest);
+	}
 	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(layer == L_RED ? 1.3 : 1.9)), 0.9) * (0.56 + 0.3 * d2);
 	// Rock strata, strongest on the warm dry ranges.
 	float strata = mix(0.04, 0.16, smoothstep(0.1, 0.4, v_rock.r - v_rock.b));

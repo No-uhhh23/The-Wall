@@ -71,6 +71,15 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("cap_amount", 0.5)
 			m.set_shader_parameter("bury_height", 0.35)
 			m.set_shader_parameter("instance_tint", 0.1)
+		"salt":      # chimneys and broken plates of the pan
+			m.set_shader_parameter("rock_tile", 3.6)
+			m.set_shader_parameter("normal_strength", 1.4)
+			m.set_shader_parameter("ground_match", 0.75)
+			m.set_shader_parameter("lift", 1.75)
+			m.set_shader_parameter("cap_amount", 0.6)
+			m.set_shader_parameter("bury_height", 0.7)
+			m.set_shader_parameter("one_rock", true)
+			m.set_shader_parameter("instance_tint", 0.55)      # the rose and grey of its bands
 		"basalt":
 			m.set_shader_parameter("rock_tile", 2.6)
 			m.set_shader_parameter("normal_strength", 1.5)
@@ -147,7 +156,7 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	var y := -2.0
 	while y < h:
 		var thick := rng.randf_range(0.8, 3.4)
-		var hard := rng.randf_range(0.8, 1.12)
+		var hard := rng.randf_range(0.72, 1.16)
 		if y + thick > h - 0.8:      # the last bed ends at the top, or its rows would fold back down
 			thick = h - y
 		var top := y + thick
@@ -164,7 +173,7 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	var tilt := Vector2(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4))
 	for row: Array in rows:
 		var t := clampf(float(row[0]) / h, 0.0, 1.0)
-		var girth := (lerpf(4.0, 2.1, pow(t, 0.8)) + 1.2 * pow(1.0 - t, 8.0)) * float(row[1])
+		var girth := (lerpf(4.9, 1.8, pow(t, 0.7)) + 2.4 * pow(1.0 - t, 7.0)) * float(row[1])
 		for k in SIDES:
 			var a := k * TAU / SIDES
 			var sum := 0.0

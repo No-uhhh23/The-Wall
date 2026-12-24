@@ -123,6 +123,7 @@ func _answer() -> void:
 
 
 const HEARD := {
+	&"the_long_walk": "Many feet, very slowly, uphill. One pair is missing.",
 	&"leafmother": "A breath, once a year. She is holding the rest of it.",
 	&"masks_mill": "A mill that grinds, and laughter from faces with nobody behind them.",
 	&"mirror_door": "Your own footsteps, on the far side of a door.",

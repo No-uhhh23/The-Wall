@@ -253,6 +253,14 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 			var w := Vector3(cos(a), 0, sin(a)) * float(sp.reach) * 1.1
 			var y0: float = h * float(sp.low) - 0.5
 			_quad(leaf, Vector3(0, y0, 0) - w, Vector3(0, y0, 0) + w, Vector3(0, h * 1.03, 0) + lean - w, Vector3(0, h * 1.03, 0) + lean + w, centre, 0.0, 0.12, 0.0, 0, CONIFER, 0.9)
+		# Boughs that stand out of the outline, so it is a tree and not a paper cut-out on a stick.
+		for k in 9:
+			var f := (k / 3) * 0.27 + 0.02
+			var a := TAU * k / 3.0 + (k / 3) * 1.05 + rng.randf_range(-0.3, 0.3)
+			var out := Vector3(cos(a), 0, sin(a))
+			var r: float = float(sp.reach) * lerpf(1.25, 0.5, f / 0.6) * rng.randf_range(0.85, 1.15)
+			var at := Vector3(0, h * lerpf(float(sp.low), 0.95, f) + 0.35 * r, 0) + lean * f
+			_card(leaf, at, (out + Vector3.DOWN * 0.42).normalized(), r, r * 1.5, rng.randf_range(-0.3, 0.3), centre, 0.0, 0.12, 0.0, sp, level, SPRUCE, true)
 		return
 	var step := 1 if level == 0 else 2
 	for i in range(0, whorls, step):
