@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 21
+const CACHE_VERSION := 22
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -1459,11 +1459,6 @@ func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
 	StreetArt._beast_head(tm, Transform3D(Basis(Vector3.UP, r.randf() * TAU), top), 0.4, "timber_old", seed_value % 2)
 
 
-## One stave of a watchtower's breastwork, a metre wide so it can be drawn in.
-func _draw_stave(t: TownMesh, v: int) -> void:
-	Joinery.beam(t, Vector3(0, -0.14, 0), Vector3(0, 1.02 + 0.07 * v, 0), 1.0, 0.07, "timber" if v % 2 else "wood", v, {"up": Vector3.BACK, "arris": 0.012, "rough": 0.01, "parts": 2})
-
-
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
@@ -1484,97 +1479,32 @@ func _build_districts() -> void:
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: duel ring")
 	await Pace.rest("town: district piece")
-	# Training yard: fence ring, straw dummies, archery targets.
+	# Training yard, camps and watchtowers: scripts/outpost/town/places. What they used to throw is still
+	# thrown, so that everything after them stays where it was.
 	var ty := Vector3(-120, _gy(-120, -16), -16)
-	var ring_pts := []
-	for i in 21:
-		await Pace.rest("town: district piece")
-		var a := TAU * i / 20.0
-		if i == 5 or i == 6:
-			ring_pts.append(null)
-			continue
-		ring_pts.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
-	var seg := []
-	for p in ring_pts:
-		await Pace.rest("town: district piece")
-		if p == null:
-			if seg.size() > 1:
-				TownProps.fence(tm, seg, ground, _rng)
-			seg = []
-		else:
-			seg.append(p)
-	if seg.size() > 1:
-		TownProps.fence(tm, seg, ground, _rng)
-	for i in 4:
-		await Pace.rest("town: district piece")
-		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
-		TownProps.Street.straw_man(tm, p, [4.0, -9.0, 7.0, -5.0][i], i)
-	for i in 3:
-		await Pace.rest("town: district piece")
-		var p := ty + Vector3(-5 + i * 5, 0, 5)
-		TownProps.Street.archery_butt(tm, p, 180.0 + [5.0, -3.0, -8.0][i], i)
+	var gone := TownMesh.new()
+	for part: Vector2i in [Vector2i(0, 4), Vector2i(7, 20)]:
+		var seg := []
+		for i in range(part.x, part.y + 1):
+			var a := TAU * i / 20.0
+			seg.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
+		TownProps.fence(gone, seg, ground, _rng, false)
 	_name_post(ty, 11.0, "Training Yard")
-	await Pace.rest("town: district piece")
 	await Pace.rest("town: training yard")
-	await Pace.rest("town: district piece")
-	# Wanderers' camps: tents round a fire.
-	var tents := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_brown", "cloth_moss", "cloth_oat", "cloth_wine"]
 	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
-		await Pace.rest("town: district piece")
 		TownProps.campfire(tm, cpos)
 		await Pace.rest("town: campfire")
 		TownFx.light(self, cpos + Vector3(0, 1.4, 0), Color(1, 0.55, 0.2), 2.4, 12)
 		add_child(TownFx.smoke(cpos + Vector3(0, 1.5, 0)))
 		for i in 6:
-			var a := TAU * i / 6.0 + _rng.randf_range(-0.2, 0.2)
-			var p: Vector3 = cpos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 10.0)
-			TownProps.tent(tm, p, rad_to_deg(atan2(-cos(a), -sin(a))), tents[(i + int(cpos.x)) % tents.size()], _rng)
+			_rng.randf_range(-0.2, 0.2)
+			_rng.randf_range(8.0, 10.0)
+			TownProps.tent(gone, Vector3.ZERO, 0.0, "cloth_oat", _rng)
 			await Pace.rest("town: tent")
 		_name_post(cpos, 13.0, "Wanderers' Camp")
 		await Pace.rest("town: camp")
-	# Watchtowers at the corners: open timber towers with a lantern.
-	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-233, 0, -178), Vector3(233, 0, -178)]:      # beside the roads that go round them
-		await Pace.rest("town: district piece")
-		var gy := _gy(p.x, p.z)
-		var base := Vector3(p.x, gy, p.z)
-		for x in [-2.0, 2.0]:
-			for z in [-2.0, 2.0]:
-				# legs lean in, stand in the ground and carry the roof
-				var tilt := Basis.from_euler(Vector3(deg_to_rad(-z * 1.5), 0, deg_to_rad(x * 1.5)))
-				Joinery.beam(tm, base + Vector3(x, 6, z) + tilt * Vector3(0, -7.1, 0), base + Vector3(x, 6, z) + tilt * Vector3(0, 7.1, 0), 0.46, 0.44, "timber", int(x * 3.0 + z * 5.0 + p.x), {"up": Vector3.BACK, "taper": 0.8, "arris": 0.05, "rough": 0.02, "parts": 9})
-				var post := BoxShape3D.new()
-				post.size = Vector3(0.45, 14.2, 0.45)
-				tm.add_shape(post, Transform3D(tilt, base + Vector3(x, 6, z)), "timber")
-		# rails and crossed braces on all four sides, from leg to leg
-		var leg := func(y: float) -> float: return 2.0 - (y - 6.0) * 0.0524
-		for k in 4:
-			var turn := Basis(Vector3.UP, k * PI * 0.5)
-			for e: Array in [[3.55, 3.55], [6.95, 6.95], [0.5, 3.4], [3.4, 0.5], [3.75, 6.8], [6.8, 3.75], [7.1, 10.0], [10.0, 7.1]]:
-				var a := turn * Vector3(-leg.call(e[0]), e[0], leg.call(e[0]))
-				var b := turn * Vector3(leg.call(e[1]), e[1], leg.call(e[1]))
-				var d := (b - a).normalized()
-				var out := turn * Vector3(0, 0, 0.24 if e[0] <= e[1] else 0.12)     # they pass, not cut, each other
-				tm.push(Transform3D(Basis(d, (turn * Vector3.BACK).cross(d), turn * Vector3.BACK), base + (a + b) * 0.5 + out))
-				Joinery.plank(tm, Vector3.ZERO, Vector3(a.distance_to(b) + 0.4, 0.17, 0.1), "timber", k * 11 + int(e[0] * 7.0 + p.x), {"rough": 0.012, "arris": 0.02, "taper": 0.85})
-				tm.pop()
-		for k in 2:      # what the roof and the lantern hang on
-			tm.box(base + Vector3(0, 12.75 + k * 0.1, 0), Vector3(4.9, 0.16, 0.16), "timber", Vector3(0, 45 + k * 90, 0), false)
-		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
-		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
-		for k in 4:
-			# a breastwork of uneven staves under a rail
-			tm.push(Transform3D(Basis(Vector3.UP, k * PI / 2), base + Vector3(0, 10.35, 0)))
-			var x := -2.72
-			var stave := 0
-			while x < 2.7:
-				var w := 0.24 + 0.1 * fposmod(sin(x * 57.0 + k) * 43.0, 1.0)
-				Joinery.stamp(tm, "stave/%d" % ((stave * 3 + k) % 5), Transform3D(Basis.from_scale(Vector3(w - 0.02, 1, 1)), Vector3(x + w * 0.5, 0, 2.7)), stave * 7 + k, _draw_stave.bind((stave * 3 + k) % 5))
-				x += w
-				stave += 1
-			Joinery.plank(tm, Vector3(0, 0.98, 2.62), Vector3(5.6, 0.12, 0.16), "timber", 3 + k, {"rough": 0.01, "arris": 0.02})
-			tm.pop()
-		TownFurniture.lantern(tm, base + Vector3(0, 12.72, 0), "lantern", 1.8)
-		await Pace.rest("town: watchtower")
+	for i in 4:
+		_rng.randf_range(-0.5, 0.5)
 	# Windmill sails (the mill itself is a round building)
 	for b in buildings:
 		await Pace.rest("town: district piece")

@@ -10,8 +10,8 @@ const Stones := Kit.Stones
 
 ## [what it was, middle, yaw, seed]
 const ROOMS := [
-	["feast", Vector2(74, 0), 24.0, 1], ["books", Vector2(-92, -84), 8.0, 2], ["baths", Vector2(170, -108), -14.0, 3],
-	["baths", Vector2(-170, -104), 30.0, 4], ["feast", Vector2(-134, -168), -6.0, 5], ["books", Vector2(202, -168), 10.0, 6],
+	["feast", Vector2(74, 0), 24.0, 1], ["books", Vector2(-87, -67), 8.0, 2],
+	["baths", Vector2(-170, -104), 30.0, 4],
 	["hearth", Vector2(44, -32), -20.0, 7], ["tree", Vector2(154, -8), 35.0, 8], ["tree", Vector2(-98, -124), 14.0, 9],
 	["hearth", Vector2(138, -168), 4.0, 10], ["hearth", Vector2(202, -24), -28.0, 11],
 ]

@@ -13,7 +13,7 @@ const HAND := Vector2(78, -83)
 const LEGS := Vector2(-70, -168)
 const HEAD := Vector2(42, -164)
 const SEAT := Vector2(-234, 2)
-const HEAD_YAW := -20.0
+const HEAD_YAW := -6.0
 
 
 static func draw(tm: TownMesh, h: Callable) -> void:
@@ -245,7 +245,7 @@ static func _head(tm: TownMesh, h: Callable) -> void:
 	var low := frame(tm, h, HEAD, HEAD_YAW)
 	var r := J.dice(2323)
 	var s := 2.2
-	tm.push(Transform3D(Basis.from_euler(Vector3(deg_to_rad(-8), 0, 0)) * Basis(Vector3.BACK, deg_to_rad(-72)), Vector3(0.2, s * 0.62, 0)))
+	tm.push(Transform3D(Basis.from_euler(Vector3(deg_to_rad(-13), 0, 0)) * Basis(Vector3.BACK, deg_to_rad(-44)), Vector3(0.1, s * 0.66, 0)))
 	Giants.smiler(tm, s)
 	tm.pop()
 	# the furrow she ploughed when she came down, and what the ground threw up

@@ -29,7 +29,7 @@ const SITES := [
 	["circle", Vector2(230, -132), 0.0, 7.0],
 	["circle", Vector2(-240, -128), 0.0, 6.0],
 	["hall", Vector2(74, 0), 24.0, 8.0],
-	["hall", Vector2(-92, -84), 8.0, 7.0],
+	["hall", Vector2(-87, -67), 8.0, 7.0, true],      # a later one: rolls no dice of the others
 	["hall", Vector2(170, -108), -14.0, 7.0],
 	["hall", Vector2(-170, -104), 30.0, 7.0],
 	["hall", Vector2(-134, -168), -6.0, 7.0],
@@ -85,7 +85,7 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	for s in SITES:
 		var at: Vector2 = s[1]
 		var kept := rng.state
-		var moved := false
+		var moved: bool = s.size() > 4
 		if s[0] != "head" and not _clear(at, s[3]):
 			if s[0] != "hand":      # there is only one of it, and its stele tells a story
 				continue

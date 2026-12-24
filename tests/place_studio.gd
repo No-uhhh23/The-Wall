@@ -34,7 +34,7 @@ func _run() -> void:
 	town = TownBuilder.new()
 	world.add_child(town)
 	var t0 := Time.get_ticks_msec()
-	await town.lay_out([-240.0, -160.0, -80.0, 0.0, 80.0, 160.0, 240.0])
+	await town.lay_out([0.0])      # OutpostBuilder.FISSURE_X
 	await town._build_ground()
 	print("[studio] ground %d ms" % (Time.get_ticks_msec() - t0))
 	if level != "":

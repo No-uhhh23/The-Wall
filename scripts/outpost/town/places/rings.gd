@@ -25,8 +25,8 @@ static func hooded(tm: TownMesh, tall: float, seed_value: int, hands := 0) -> vo
 	var bow := 0.16 + 0.1 * noise.get_noise_1d(4.0)      # how far the head hangs forward
 	# [height, half across, half deep, forward] for one a metre tall
 	var rows := [[-0.12, 0.25, 0.21, 0.0], [0.0, 0.245, 0.205, 0.0], [0.2, 0.205, 0.17, 0.0], [0.45, 0.19, 0.155, 0.01], [0.62, 0.21, 0.15, 0.03], [0.7, 0.2, 0.14, 0.05], [0.755, 0.135, 0.125, 0.08], [0.8, 0.12, 0.135, 0.11], [0.87, 0.125, 0.15, 0.14], [0.94, 0.095, 0.12, 0.135], [0.99, 0.045, 0.06, 0.1], [1.0, 0.0, 0.0, 0.09]]
-	var n := 40
-	J.sheet(tm, 46, n, Giants.SKIN, Vector3.LEFT, Vector2(1.5, 1.1) * tall, func(u: float, v: float) -> Vector3:
+	var n := 26
+	J.sheet(tm, 30, n, Giants.SKIN, Vector3.LEFT, Vector2(1.5, 1.1) * tall, func(u: float, v: float) -> Vector3:
 		var y := lerpf(-0.12, 1.0, 1.0 - pow(1.0 - v, 1.25))
 		var g := Vector3.ZERO
 		for k in rows.size() - 1:
@@ -138,7 +138,7 @@ static func _doors(tm: TownMesh, h: Callable) -> void:
 			tm.pop()
 		match fate:
 			1:
-				Stones.block(tm, Vector3(0.42, tall * 0.62, 0.16), Vector3(2.2, 0.44, 0.58), "ancient_cut", Vector3(4, 5, -48), 6, 0.05)
+				Stones.block(tm, Vector3(-1.42, 0.94, 0.05), Vector3(2.2, 0.44, 0.58), "ancient_cut", Vector3(3, 6, 63), 6, 0.05)
 			2:
 				pass
 			3:
