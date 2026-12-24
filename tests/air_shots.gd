@@ -150,7 +150,7 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 		for i in 70:
 			await step.call(1.0)
 			if pack[-1].get_node("Habits").mode == MobHabits.Mode.DRINKS: break
-		await step.call(5.0)
+		await step.call(14.0)
 	await step.call(10.0)
 	var mid := Vector3.ZERO
 	for m: Mob in pack: mid += m.global_position / pack.size()

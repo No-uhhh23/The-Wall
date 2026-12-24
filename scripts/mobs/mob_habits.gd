@@ -319,7 +319,7 @@ func steer(delta: float) -> Vector3:
 				mob._face(_who.global_position, delta, 4.0)
 		Mode.DRINKS:
 			var there := Mob._flat(origin - mob.global_position)
-			if there.length() > 0.5 and _mode_t < 40.0:
+			if there.length() > 0.3 and _mode_t < 40.0:
 				return there.normalized() * float(mob.def.get("walk", 2.0)) * clampf(there.length(), 0.35, 1.0)
 			var at := _look
 			if leader == null:      # the one that keeps watch looks about
@@ -443,7 +443,7 @@ func _line_up() -> void:
 				here = RimLife.waterline(gen, at + along * ceilf(n * 0.5) * (1.0 if n % 2 else -1.0) * (wide * 1.7 + 2.4), edge[1])
 			if here.is_empty():
 				continue
-			h.origin = here[0] - edge[1] * (Mob._flat(k.rig.mouth.global_position - k.global_position).length() * 0.9 if k.rig.mouth else 1.2)
+			h.origin = here[0] - edge[1] * (Mob._flat(k.rig.mouth.global_position - k.global_position).length() * 0.9 - 1.2 * float(k.def.get("size", 1.0)) if k.rig.mouth else 0.8)      # its forefeet in the water
 			h._look = edge[1]
 		h._enter(Mode.DRINKS)
 
