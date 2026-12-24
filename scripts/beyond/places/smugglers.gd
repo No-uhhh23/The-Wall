@@ -14,7 +14,7 @@ func tint() -> Dictionary:
 
 func draw() -> void:
 	# the scenery, in a bow toward the water (-X): five flats, overlapping, with ways between them
-	for q: Array in [[Vector2(-12.5, -11.0), 62.0, 8.5, 5.6, 1], [Vector2(-15.0, -2.5), 86.0, 10.5, 7.4, 2], [Vector2(-13.2, 7.5), 112.0, 9.0, 5.0, 3], [Vector2(-6.0, 14.5), 150.0, 8.0, 6.3, 4], [Vector2(-8.6, 2.4), 78.0, 5.0, 3.4, 5]]:
+	for q: Array in [[Vector2(-12.5, -11.0), 242.0, 8.5, 5.6, 1], [Vector2(-15.0, -2.5), 266.0, 10.5, 7.4, 2], [Vector2(-13.2, 7.5), 292.0, 9.0, 5.0, 3], [Vector2(-6.0, 14.5), 330.0, 8.0, 6.3, 4], [Vector2(-8.6, 2.4), 258.0, 5.0, 3.4, 5]]:
 		_flat(k._at(q[0].x, q[0].y), q[1], q[2], q[3], q[4])
 	# real rocks among them, so that nobody wonders
 	for q: Array in [[-17.5, -7.8, 2.6], [-17.0, 4.0, 2.2], [-10.8, 13.8, 2.4], [-14.0, -16.5, 3.0], [2.0, 18.0, 2.2], [-0.5, 17.0, 1.5]]:
@@ -28,10 +28,10 @@ func draw() -> void:
 	k.boat(b, 100.0, 9.0, 2.6, 1.35, Vector3(0, 0, 7), {"skin": "paint_black", "n": 12, "strakes": 7})
 	k.pole(b + Vector3(0.2, 1.0, 0), b + Vector3(1.0, 8.6, -0.3), 0.13, 0.08, "timber_old", null, 8)
 	k.pole(b + Vector3(-2.6, 5.4, 0.7), b + Vector3(4.0, 7.2, -1.3), 0.08, 0.05, "timber_old", null, 7)
-	for i in 9:
-		var t := i / 8.0
+	for i in 15:
+		var t := i / 14.0
 		var p := (b + Vector3(-2.4, 5.35, 0.7)).lerp(b + Vector3(3.8, 7.05, -1.3), t)
-		k.tm.blob(p + Vector3(0, -0.16, 0), Vector3(0.52, 0.26 + 0.05 * (i % 2), 0.24), "cloth_slate", 9, 5)
+		k.tm.blob(p + Vector3(0, -0.16, 0), Vector3(0.50, 0.24 + 0.03 * (i % 2), 0.24), "cloth_slate", 9, 5)
 		k.lashing(p, Vector3(0.95, 0.26, -0.29).normalized(), 0.12)
 	for i in 7:
 		k.pole(k._at(-9.0 + i * 1.5, 5.2, 0.05), k._at(-9.0 + i * 1.5, 8.2, 0.05), 0.11, 0.11, "log", null, 8, 0.01)
@@ -84,7 +84,7 @@ func _flat(p: Vector3, yaw: float, wide: float, high: float, seed_: int) -> void
 			var n: Vector3 = (b - a).cross(d - a).normalized()
 			if n.z < 0.0:
 				n = -n
-			k.tm.quad(a, b, c, d, "stone_black", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [n, n, n, n])
+			k.tm.quad(a, b, c, d, "painted_rock", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [n, n, n, n])
 			var back := -n * 0.05
 			k.tm.quad(a + back, b + back, c + back, d + back, "cloth_oat", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [-n, -n, -n, -n])
 			solid.append_array([a, b, c, a, c, d])
@@ -93,7 +93,7 @@ func _flat(p: Vector3, yaw: float, wide: float, high: float, seed_: int) -> void
 	for i: int in [3, 6, 10, 13]:      # studs, rails and a prop with a stone on its foot
 		var top: Vector3 = f.call(i, M - 1)
 		var foot: Vector3 = f.call(i, 1)
-		k.pole(foot + Vector3(0, -0.6, -0.16), top + Vector3(0, 0, -0.16), 0.07, 0.06, "timber_old", null, 7, 0.01)
+		k.pole(foot + Vector3(0, -0.6, -0.45), top + Vector3(0, 0, -0.22), 0.07, 0.06, "timber_old", null, 7, 0.01)
 		k.pole(top * Vector3(1, 0.75, 1) + Vector3(0, 0, -0.2), Vector3(foot.x, 0.0, -2.6), 0.06, 0.05, "timber_old", null, 7, 0.01)
 		var w := k.here(Vector3(foot.x, 0.12, -2.65))
 		k.stones.put("round", k._at(w.x, w.z, 0.14), Vector3(0.6, 0.4, 0.5), Kit.Loose.turned(0, i * 50, 0), 0.2, 0.5)
@@ -145,7 +145,7 @@ func _goods() -> void:
 		k.into(k._at(q[0].x, q[0].y), q[1])
 		var w: float = q[2]
 		var d: float = q[3]
-		var h: float = q[4]
+		var h: float = maxf(q[4], w * 0.74)
 		for i in 3:
 			for j in 2:
 				TownFurniture.crate(k.tm, Vector3((i - 1) * w / 3.0, 0, (j - 0.5) * d * 0.52), w / 3.0 * 0.96, rng.randfn(0, 4))
@@ -195,7 +195,7 @@ func dress() -> void:
 				var n := (c - a).cross(d - b).normalized()
 				if n.dot((a + c) * 0.5 - Vector3(0, 0.5, 0)) < 0.0:
 					n = -n
-				k.tm.quad(a, b, c, d, "stone_black", [], [n, n, n, n])
+				k.tm.quad(a, b, c, d, "painted_rock", [], [n, n, n, n])
 				k.tm.quad(a - n * 0.04, b - n * 0.04, c - n * 0.04, d - n * 0.04, "cloth_oat", [], [-n, -n, -n, -n])
 		for i in 7:
 			k.tm.tube([f.call(i * 2, 0), f.call(i * 2, 2) * 0.96, f.call(i * 2, 4) * 0.96, Vector3(0, 1.58, 0)], [0.03, 0.03, 0.03, 0.03], "timber_old", 5), 300.0)

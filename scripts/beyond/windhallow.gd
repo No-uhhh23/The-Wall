@@ -506,12 +506,14 @@ static func statue_material() -> ShaderMaterial:
 
 
 ## Oak off a ship's bow, the last of its paint in the folds.
+static var _painted: ShaderMaterial
+
+
 static func wood_material() -> ShaderMaterial:
-	var m := Wonder.stone("windhallow_wood", Color(0.60, 0.46, 0.31), Color(0.50, 0.42, 0.33), Color(0.70, 0.64, 0.52), 0.25, 0.3)
-	m.set_shader_parameter("deep", Color(0.24, 0.18, 0.13))
-	m.set_shader_parameter("cracked", 0.5)
-	m.set_shader_parameter("lichen", 0.0)
-	return m
+	if _painted == null:
+		_painted = ShaderMaterial.new()
+		_painted.shader = load("res://art/shaders/figurehead.gdshader")
+	return _painted
 
 
 ## A sculpture out of models/beyond, with its collision. (Main thread.)
@@ -801,6 +803,16 @@ func _last_step() -> void:
 	# a bench where the last of them sat to listen; one lantern
 	tm.box(c + Vector3(-1.9, U + 0.24, -0.4), Vector3(0.75, 0.5, 2.5), stone, Vector3(0, 14, 0))
 	_block(c + Vector3(-1.9, U + 0.56, -0.4), Vector3(1.0, 0.2, 2.9), Vector3(0, 14, 0), "stone_storm_cut")
+	TownFurniture.lantern(tm, c + Vector3(-2.1, U + 1.08, 0.75), "lantern", 1.0)
+	_lights.append([c + Vector3(-1.7, U + 1.2, 0.7), Color(1.0, 0.70, 0.40), 7.0])
+	# what they kept for whoever would take the next watch
+	var spot := Marker3D.new()
+	spot.position = c + Vector3(-3.0, U + 0.08, 1.9)
+	spot.rotation.y = deg_to_rad(130.0)
+	spot.set_meta("loot_tier", 4)
+	spot.set_meta("loot_yaw", _yaw + deg_to_rad(130.0))
+	spot.add_to_group("loot_spots")
+	_later.append(root.add_child.bind(spot))
 	_stairs_down(w)
 
 

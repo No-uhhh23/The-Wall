@@ -116,6 +116,7 @@ func draw() -> void:
 	k.out()
 	# and the dune: over the north-east corner up to the roof, down into the yard, out through an arch
 	k.drift(Vector3(OUT + 0.5, 0, -OUT + 1.0), 20.0, 15.0, 38.0, func(u: float, v: float) -> float: return 6.4 * exp(-(u * u * 3.2 + v * v * 4.2)) + 0.25 * sin(u * 26.0 + v * 6.0) * exp(-(u * u + v * v) * 3.0), "dune_red", 34)
+	k.drift(Vector3(OUT + 1.5, 0, OUT - 0.5), 13.0, 11.0, -32.0, func(u: float, v: float) -> float: return 5.2 * exp(-(u * u * 3.4 + v * v * 4.0)) + 0.18 * sin(u * 22.0 + v * 7.0) * exp(-(u * u + v * v) * 3.0), "dune_red", 28)
 	k.drift(Vector3(3.6, 0, -3.2), 5.4, 4.6, 30.0, func(u: float, v: float) -> float: return y + 1.7 * exp(-((u - 0.4) * (u - 0.4) + (v + 0.4) * (v + 0.4)) * 2.2) - 0.25, "dune_red", 20)
 	k.drift(Vector3(-OUT - 1.0, 0, 3.0), 4.0, 9.0, 4.0, func(u: float, v: float) -> float: return 1.5 * exp(-(u * u * 2.0 + v * v * 2.4)), "dune_red", 20)
 	k.stones.heap(Vector2(-14.0, 9.0), 2.6, 18, 0.9, 0.3, 0.05)

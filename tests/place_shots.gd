@@ -69,11 +69,16 @@ func _run() -> void:
 	var p := await BeyondPlace.raise(load(HiddenMounts.LAIR if HiddenMounts.LAIRS.has(StringName(args.place)) else BeyondPlaces.FOLDER + str(args.place) + ".gd"), StringName(args.place), at, scene.gen, scene)
 	p.set_process(false)
 	var tris := 0
+	var heavy := []
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(s)
-			tris += (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
+			var n: int = (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
+			tris += n
+			heavy.append([n, mi.name, mi.mesh.surface_get_name(s)])
 	print("BUILT ", args.place, " in ", Time.get_ticks_msec() - t0, " ms, ", tris / 1000, "k triangles")
+	heavy.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("HEAVY ", heavy.slice(0, 8))
 	views.push_front(views[0])      # (the first picture draws with the camera of the frame before)
 	for v: String in views:
 		var parts := v.split(":")
