@@ -184,7 +184,9 @@ func _process(delta: float) -> void:
 func _remake(b: int, level: int, cols: int) -> void:
 	_making = true
 	var out: Array = []
+	Pace.build_in_play()      # without it on_worker() does the work here and now, 12 to 17 ms of it
 	await Pace.on_worker(func() -> void: out.append(arrays(b % cols, b / cols, STEPS[level])), "rim: closer block")
+	Pace.built_in_play()
 	_making = false
 	_recheck = 0.0
 	if is_inside_tree():
