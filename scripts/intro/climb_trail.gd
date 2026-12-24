@@ -18,6 +18,7 @@ extends Node3D
 const ROAD_SHADER := preload("res://scenes/intro/materials/climb_road.gdshader")
 const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
+const Screen := preload("res://scripts/intro/climb_screen.gd")
 
 @export var legs := 7
 @export var rise := 110.0 / 7.0          # metres climbed per leg
@@ -148,6 +149,11 @@ func build() -> void:
 	await scenery.build(self)
 	_build_collision()
 	await Pace.rest("climb: collision")
+	var screen := Screen.new()
+	screen.name = "Screen"
+	screen.edge_z = cliff_z
+	add_child(screen)
+	await screen.scan(get_parent(), [self, vista, get_parent().get_node_or_null("Player")])
 	is_built = true
 	built.emit()
 	_below.clear()

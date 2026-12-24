@@ -2213,6 +2213,11 @@ meets the Wall. Trees keep 3.6 m clear of the trails (`_near_path`).
 - `climb_scenery.gd`: `_ledge_beds` (broken stone under all ledges, near, plain and shadow copies), `_lip`
   (crags on the cliff's top, outside the town's wall), `_waterfall` (follows the rock, stays behind the road),
   `_spring_sill`, birds as one mesh with a beating shader.
+- `climb_screen.gd` (Dec 24): the town is loaded but hidden by the cliff, so it is neither drawn nor cast into shadows
+  while you climb (`RenderingServer.instance_set_visible`; the nodes' own `visible` stays theirs). Each thing has a
+  steepness, the row is sorted by it, and the climb moves a mark along it. New things in town that must be seen from
+  the road need nothing: a thing that shows over the edge is drawn. `climb_turf.gdshader` is apart from
+  `climb_rock.gdshader` (same body) because only it uses `discard`, which makes every shadow of a shader dearer.
 - `tour_props.gd`: what the tour stops show (the boot on the stall, the Wall stone you touch, the wall of keys).
 - `beyond_satchels.gd`: the three lost packs, each with words of whoever dropped it.
 - All words are in `intro_lines.gd`; the answer to Odric's "why did you climb" is kept and comes back later.
