@@ -386,3 +386,17 @@ The opening's words. The critic read them and checked that every spoken line of 
 |---|---|---|---|---|---|---|
 | 3 | places | 7 | 33 | The Inn Under the Dune | 8 | The wall stands in the dune, drifts in the same sand and ripples. Next: sand heaped over one corner of the roof |
 | 3 | places | 7 | 35 | The Walker's Well | 8 | The dune rises to the stones by itself, the wheel stands clear against the sky. Next: footprints up to it |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | mobs | 8 | 30 | Mud slide | 8 | The mud thins out into wet stones and pebbles come through it, a long groove from the top. Next: a tail print in it |
+| 1 | mobs | 8 | 32 | Who lives where | 8 | Every land and lake sends its own creatures, day and night differ, no more scorpions at Moon Lake. (Judged from the table and the passing test.) Next: the volcano and the East Cape hardly change at night |
+| 1 | mobs | 8 | 33 | Families | 9 | Two grown mammoths with the calves between them, walking on together |
+| 1 | mobs | 8 | 34 | Shy ones | 8 | The veilnecks look up, turn and run as a herd with their young. Next: one keeps watch |
+| 1 | mobs | 8 | 35 | Raider camp | 8 | They sit round a fire under a cloth, see you, get up and shoot. Next: a sound from the camp before you see it |
+| 1 | mobs | 8 | 36 | Herds at the water | 7 | The herd walks along the shore, but in six pictures nobody clearly drinks. A lake still changes nothing you can see |
+| 1 | mobs | 8 | 37 | Night | 7 | Lamps moving over a dark moor are right, but all four go in one huddle, so you see a group of creatures and not lights on a shore |
+| 1 | mobs | 8 | 38 | Skuas | 9 | They sit on their nests, watch you come and go up all at once |
+| 1 | mobs | 8 | 39 | Castle guards | 8 | Bowmen look out over the battlements, the guard faces the gate. Next: one leaning, one walking |
+| 1 | mobs | 8 | 49 | Leavings | 9 | 24 things with a story each, such as the tooth with a boot buckle behind it. Next: the drowned plank is hard to read |
+| 1 | mobs | 8 | 50 | Warbands | 8 | Bands march under their own banners from home to home. Next: the pole hides the middle of each emblem from one side |
