@@ -168,3 +168,12 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | opening | 4 | 40 | The Wall stone | 7 | Words are a 9, but the stone is dark blue and smooth, so it isn't a piece of the grey ribbed Wall behind it |
 | 1 | opening | 4 | 43 | The wall of keys | 7 | Words are a 9, but the board looks smashed, keys hang over gaps on bare plaster, no dust, and a second row of keys hangs below |
 | 1 | opening | 4 | 47 | The lost packs | 7 | Words are a 9, but on the test floor the pack reads as a rock with a tiny lamp, and it isn't shown in its place |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | mobs | 3 | 3 | Whiteout Owl | 8 | The dead bird lies on the ground now. Next: a softer landing, it still flips over on its head first |
+| 3 | mobs | 3 | 7 | Storm Skua | 8 | Lies on the ground with its wing flash showing. Next: a second trick of its own, it steals |
+| 3 | mobs | 3 | 10 | Veil Cobra | 8 | The spit rears up and throws the head back, told apart at once. Next: hood spreading wider before it |
+| 2 | mobs | 3 | 15 | Moon Otter | 7 | Arched back, floats on its back, a moon in its mouth: right idea. But the moon has a football's pattern, and its halo ends in a hard ring |
+| 2 | mobs | 3 | 16 | Cloud Ray | 8 | The whole ray lies on the ground. Next: starlight in the belly fading out as it dies |
+| 2 | mobs | 3 | 17 | Ysolde Gale | 8 | Twice her guards' height, winged helm, skirt and cloak, a lord at last. Next: a face behind the visor worth looking at |
