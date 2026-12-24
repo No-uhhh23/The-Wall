@@ -1229,7 +1229,7 @@ const MOBS := {
 		"temperament": "aggressive", "poise": 26.0, "pack": [1, 2], "weight": 1.0, "deaths": ["rear_fall", "coil"],
 		"colors": {"skin": Color(0.46, 0.25, 0.13), "belly": Color(0.80, 0.68, 0.46),
 			"detail": Color(0.13, 0.065, 0.055), "eye": Color(0.95, 0.66, 0.20), "accent": Color(0.62, 0.17, 0.09)},
-		"shape": {"segments": 11, "radius": 0.15, "spacing": 0.38},
+		"shape": {"segments": 11, "radius": 0.15, "spacing": 0.38, "tall": 1.0},
 		"features": ["frill"],
 		"attacks": [
 			{"id": "strike", "combo": "strike", "combo_chance": 0.35, "anim": "strike", "damage": 19.0, "range": 3.8, "lunge": 2.2, "windup": 0.5, "strike": 0.07,

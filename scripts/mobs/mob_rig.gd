@@ -88,7 +88,9 @@ var strike := 0.0              # 0..1 after the strike, held, eased back
 var act_phase := -1            # 0 windup, 1 strike, 2 hold, 3 recover
 var act_pt := 0.0              # 0..1 within act_phase
 
-var veil := 0.0                 # 0 folded .. 1 open (MobMotion)
+var veil := 0.0
+## 1: a bird that has sat down, wings shut (MobRim lets it down and up).
+var perched := 0.0                 # 0 folded .. 1 open (MobMotion)
 var flinch := 0.0
 ## Where the last blows pushed the whole body: a damped spring (metres).
 var _shove := Vector3.ZERO
@@ -1504,6 +1506,13 @@ func _anim_flyer(delta: float) -> void:
 		open = 0.6 * r
 		body_rot.x += 0.4 * maxf(r, b)
 		jaw = b
+	if perched > 0.0 and not dead:
+		amp *= 1.0 - perched
+		fold = maxf(fold, 0.98 * perched)
+		body_rot = body_rot.lerp(Vector3(0.30, 0, 0), perched)
+		body_pos = body_pos.lerp(Vector3(0, 0.012 * sin(_t * 1.6), 0), perched)
+		neck = neck.lerp(Vector3(-0.12, motion._glance(_t * 0.8) * 0.8, 0), perched)
+		reach = maxf(reach, 0.62 * perched)
 	body_rot.x += flinch * 0.5
 	body_rot.z += flinch * 0.35 * fall_side
 	body_pos += Vector3(0, -flinch * 0.12, flinch * 0.2)
@@ -1519,13 +1528,14 @@ func _anim_flyer(delta: float) -> void:
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		var a := flap * amp + 0.10 + 0.12 * glide + 0.70 * open - fold * 0.15
-		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open
-		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * 0.75 - 0.12 * open), sgn * a))
+		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open - 0.10 * perched
+		# folding sweeps a wing back along the body, never forward past the head
+		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * -0.72 - 0.12 * open), sgn * a))
 		var hand := sin(_phase - (0.6 if moth else 0.95)) * amp * 0.75
 		if moth:
 			_pose("wing_" + sk + "_tip", Vector3(0, -sgn * 0.1 * open, sgn * (hand * 0.35)))
 		else:
-			_pose("wing_" + sk + "_tip", Vector3(0, sgn * (fold * 0.95 - 0.35 * lift * amp), sgn * (hand - 0.45 * lift * amp - fold * 0.25 + 0.1 * glide)))
+			_pose("wing_" + sk + "_tip", Vector3(0, sgn * (fold * -0.90 - 0.18 * perched - 0.35 * lift * amp), sgn * (hand - 0.45 * lift * amp - fold * 0.25 + 0.1 * glide)))
 	_pose("neck", neck)
 	_pose("head", head)
 	_pose("tail0", Vector3(sin(_phase * 0.5) * 0.06 - 0.3 * fold + 0.45 * reach, clampf(turn_rate * 0.15, -0.4, 0.4), 0))
@@ -1653,6 +1663,7 @@ func _anim_serpent(delta: float) -> void:
 	var jaw := 0.05
 	var frill := 0.2
 
+	rear += 0.35 * float(shape.get("tall", 0.0)) * (1.0 - d)
 	var f_rot := [Vector3(-0.55 * rear, sway, 0), Vector3(-0.3 * rear, sway * 0.5, 0), Vector3(0.1 * rear, -sway, 0)]
 	var head_rot := Vector3(0.75 * rear, -sway * 0.5, 0)
 	if _is("strike"):
@@ -1670,6 +1681,11 @@ func _anim_serpent(delta: float) -> void:
 		jaw += 1.05 * smoothstep(0.5, 1.0, motion.ready(0.05)) * (1.0 - smoothstep(0.6, 1.0, b2)) + 0.75 * float(act_phase == 1) + 0.12 * b2
 		frill = 0.2 + r * 0.9 + b0 * 0.5
 		lunge_back = 0.32 * r - 0.28 * b0
+		# a cobra strikes from where it stands: chest high, never along the ground
+		var tall: float = shape.get("tall", 0.0)
+		f_rot[0].x -= 0.30 * tall * b0
+		f_rot[2].x -= 0.40 * tall * b2
+		head_rot.x += 0.35 * tall * b2
 	elif _is("alert"):
 		var a := maxf(wind, strike)
 		f_rot[0].x -= 0.35 * a

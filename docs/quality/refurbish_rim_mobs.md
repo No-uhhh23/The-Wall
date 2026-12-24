@@ -49,11 +49,11 @@ there (600 spots in each named land and round each lake). The plain finding: **n
 | 32 | Each spot rolls the old region's list, so scorpions stand by Moon Lake | Every named land and lake has a table of its own, with old kinds only where they fit |
 | 33 | Packs are strangers standing at random angles | Families: a leader, others keep near it, calves among them |
 | 34 | Every animal fights to the death | Shy ones run from you and stop to look back |
-| 35 | Hunters stand in plain sight | Lynx, Lakemaw, scarab and cobra lie hidden and break cover |
+| 35 | Raider camps in the Red Dunes: everybody stands about at random angles round a fire nobody uses, weapon in hand | Two sit at the fire, one sharpens a blade, one keeps watch outside the light and calls the rest |
 | 36 | A lake changes nothing for an animal | Herds come down to the water in the morning and evening |
 | 37 | Night is only a darker day | False Lamps show their lights from far off at night, owls hunt then |
 | 38 | Birds hang in the air for ever | Skuas sit on the ledges and go up together when you come near |
-| 39 | Nothing is ever seen past the rim | Rays pass in long slow lines along the brink, seen from far away |
+| 39 | Castle guards are turned by a dice roll: archers on Windhallow's walls look into the stone beside them | Archers look out over the parapet, a pair flanks the gate, one walks the wall |
 
 ## How they fight, fall and sound
 | # | What is wrong now | What it becomes |

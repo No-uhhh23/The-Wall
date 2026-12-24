@@ -271,7 +271,7 @@ static func _quadruped(r: MobRig) -> void:
 	var ll: float = r.shape.get("leg_len", 0.4)
 	var body_y := ll + B.y * 0.6
 	var p := {"pitch": 0.0, "roll": 0.0, "sway": 0.0, "drop": 0.0, "fold_f": 0.0, "fold_b": 0.0,
-		"neck": 0.0, "loll": 0.0, "jaw": 0.0, "kick": 0.0, "legs_out": 0.0, "wing": 0.0, "bounce": 0.0, "shake": 0.0}
+		"neck": 0.0, "loll": 0.0, "jaw": 0.0, "kick": 0.0, "legs_out": 0.0, "wing": 0.0, "bounce": 0.0, "shake": 0.0, "tuck": 0.0}
 	match r.death_style:
 		&"topple":
 			var st := _k(t, 0.0, 0.3)
@@ -331,7 +331,8 @@ static func _quadruped(r: MobRig) -> void:
 			var a := _fall(q, 1.65, 2.45)
 			p.sway = 0.07 * sin(q * 5.0) * f * (1.0 - a)
 			p.pitch = -0.26 * f * (1.0 - c)
-			p.drop = 0.36 * f + 0.44 * c
+			p.drop = 0.34 * f + 0.38 * c
+			p.tuck = 1.0
 			p.fold_f = f * (1.0 - 0.22 * a)
 			p.fold_b = c * (1.0 - 0.18 * a)
 			p.roll = 0.86 * a
@@ -342,7 +343,7 @@ static func _quadruped(r: MobRig) -> void:
 			p.bounce = _bounce(q, 0.7, 0.03 * ll) + _bounce(q, 1.35, 0.04 * ll) + _bounce(q, 2.45, 0.05 * ll)
 			for i in 4:
 				if r.pivots.has("trunk%d" % i):
-					r._nudge("trunk%d" % i, Vector3(0.45 * f * (1.0 - c) + [0.5, 0.45, 0.35, 0.3][i] * c, 0.0, s * 0.25 * a))
+					r._nudge("trunk%d" % i, Vector3(0.45 * f * (1.0 - c) + [0.5, 0.45, 0.35, 0.3][i] * c * (1.0 - 0.75 * a), 0.0, s * -0.12 * a))
 		&"boss":
 			var b: Array = BOSS_BEATS.quadruped
 			var roar := roar_amount(r)
@@ -377,8 +378,8 @@ static func _quadruped(r: MobRig) -> void:
 		var fs := 1.0 if front else -1.0
 		var fold: float = p.fold_f if front else p.fold_b
 		var kick: float = _twitch(t, r._land_t, r._land_t + 1.8, 13.0 + i * 2.0, i * 1.9) * p.kick
-		r._nudge(k + "_u", Vector3(fs * (1.25 * fold + 0.45 * p.legs_out) + kick, 0, 0))
-		r._nudge(k + "_l", Vector3(-fs * 2.2 * fold - 0.25 * p.legs_out + kick * 0.6, 0, 0))
+		r._nudge(k + "_u", Vector3(fs * ((1.25 + 0.2 * p.tuck) * fold + 0.45 * p.legs_out) + kick, 0, 0))
+		r._nudge(k + "_l", Vector3(-fs * (2.2 + 0.6 * p.tuck) * fold - 0.25 * p.legs_out + kick * 0.6, 0, 0))
 		i += 1
 	for k in r._tail:
 		r._nudge(k, Vector3(0.12 * roll, s * 0.2 * roll, 0))
@@ -672,7 +673,7 @@ static func _serpent(r: MobRig) -> void:
 			var up := _out(t, 0.0, 0.4)
 			var f := _fall(t, 0.55, 0.95)
 			rear = 0.35 * up * (1.0 - f) + sin(t * 6.0) * 0.05 * up * (1.0 - f)
-			slam = 0.22 * f
+			slam = 0.22 * f * (1.0 - 0.85 * float(r.shape.get("tall", 0.0)))
 			jaw = 0.8 * up * (1.0 - f * 0.7)
 			frill = up * (1.0 - f)
 			roll = 0.35 * _k(t, 1.0, 1.6)

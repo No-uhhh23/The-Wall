@@ -66,15 +66,21 @@ func _film(def: Dictionary) -> void:
 	var sheet := Image.create(CELL.x * N, CELL.y * rows.size(), false, Image.FORMAT_RGB8)
 	for y in rows.size():
 		var r := MobRig.new()
-		world.add_child(r)
+		var air := Node3D.new()      # a flyer's height is the monster's, not the rig's
+		world.add_child(air)
+		air.add_child(r)
 		r.setup(def)
 		MobDetail.dress(r)
 		r.set_process(false)
 		if def.plan == "flyer":
-			r.position.y = float(def.get("hover", 1.0)) * (0.5 if rows[y] != "death" else 0.0)
+			air.position.y = float(def.get("hover", 1.0)) if rows[y] != "death" else 1.6
 		_aim(r, def)
 		var times: Array = []
-		if rows[y] in ["walk", "run"]:
+		if rows[y] == "sit":
+			r.perched = 1.0
+			_go(r, 0.6)
+			times = [0.0, 0.5, 0.5, 0.5, 0.5, 0.5]
+		elif rows[y] in ["walk", "run"]:
 			r.move_speed = def.get(rows[y], 3.0)
 			_go(r, 1.4)
 			times = [0.0, 0.14, 0.14, 0.14, 0.14, 0.14]
@@ -84,10 +90,17 @@ func _film(def: Dictionary) -> void:
 			times = [0.12, 0.3, 0.3, 0.35, 0.5, 1.2]
 		else:
 			_go(r, 0.7)
+			if int(rows[y]) >= def.attacks.size():
+				air.queue_free()
+				continue
 			var a: Dictionary = def.attacks[int(rows[y])]
 			r.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
 			times = [a.windup * 0.45, a.windup * 0.53, a.strike * 0.5, a.strike * 0.5, a.hold * 0.8, a.hold * 0.2 + a.recover * 0.5]
 		for x in N:
+			if rows[y] == "death" and def.plan == "flyer":      # it falls, then lies
+				air.position.y = maxf(air.position.y - [0.1, 0.5, 0.8, 99.0, 0.0, 0.0][x], 0.0)
+				if x == 3:
+					r.landed()
 			_go(r, times[x])
 			if r.sculpt:
 				r.sculpt.follow(true)
@@ -97,7 +110,7 @@ func _film(def: Dictionary) -> void:
 			var im := view.get_texture().get_image()
 			im.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(im, Rect2i(Vector2i.ZERO, CELL), Vector2i(x * CELL.x, y * CELL.y))
-		r.queue_free()
+		air.queue_free()
 		await process_frame
 	sheet.save_jpg("%s/%s.jpg" % [opt.out, def.id], 0.9)
 	print("FILM ", def.id, " ", Time.get_ticks_msec())
@@ -111,14 +124,14 @@ func _go(r: MobRig, t: float) -> void:
 
 func _aim(r: MobRig, def: Dictionary) -> void:
 	var c: Vector2 = r.collision_size()
-	var box := AABB(Vector3(-c.x, r.position.y, -c.x), Vector3(c.x * 2, c.y, c.x * 2))
+	var box := AABB(Vector3(-c.x, r.global_position.y, -c.x), Vector3(c.x * 2, c.y, c.x * 2))
 	for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
 		if m.is_visible_in_tree() and m.mesh:
 			box = box.merge(m.global_transform * (m.mesh.get_aabb() if m.skeleton.is_empty() or not m.custom_aabb.has_volume() else m.custom_aabb))
 	var tall := maxf(c.y * 1.5, minf(box.size.length() * 0.62, c.y * 3.2)) / float(opt.zoom)
 	if def.plan == "flyer":
 		tall = box.size.length() * 0.8 / float(opt.zoom)
-	var mid := Vector3(0, r.position.y + c.y * 0.5, 0)
+	var mid := Vector3(0, r.global_position.y + c.y * 0.5, 0)
 	var d := tall * 0.5 / tan(deg_to_rad(12.0))
 	var yaw := float(opt.yaw)
 	cam.position = mid + Vector3(sin(yaw), 0.24, -cos(yaw)) * d
