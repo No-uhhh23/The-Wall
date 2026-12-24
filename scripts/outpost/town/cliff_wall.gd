@@ -15,6 +15,7 @@ const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Guard := preload("res://scripts/outpost/town/cliff_guard.gd")
+const Lookout := preload("res://scripts/outpost/town/places/lookout.gd")
 const Z := 38.6
 const ARRIVAL := -70.0
 const LOOKOUT := 8.0
@@ -77,9 +78,7 @@ func _lip() -> void:
 ## stays stone for stone as it was.
 func _guard(town: Node3D, height: Callable) -> void:
 	var tm := TownMesh.new()
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 7038
-	Guard.gateway(town, root, tm, Vector3(ARRIVAL, 0, Z - 0.1), dice)
+	await Guard.gateway(town, root, tm, Vector3(ARRIVAL, 0, Z - 0.1))
 	await Pace.rest("cliff wall: gate")
 	for g in _gone:
 		Guard.mend(tm, g[0], g[1], Z - 0.62, height)
@@ -256,17 +255,12 @@ func _pots(tm: TownMesh, height: Callable) -> void:
 			Pottery.group(tm, Vector3(x, 0, Z - 0.98), Vector3(0, 0, -1), rng, rng.randi_range(2, 5), 0.75 if down else 0.45, height)
 			x += rng.randf_range(13.0, 27.0)
 			await Pace.rest("cliff wall: pots")
-	# the Lookout and the head of the climb get the best ones
-	for p: Array in [[Vector3(-8.7, 0, 37.3), 4], [Vector3(8.8, 0, 37.3), 5], [Vector3(-6.4, 0, 37.9), 3], [Vector3(6.1, 0, 38.2), 3], [Vector3(ARRIVAL - 3.8, 0, 37.5), 4], [Vector3(ARRIVAL + 4.4, 0, 37.5), 3]]:
-		Pottery.group(tm, p[0], Vector3(0, 0, -1), rng, p[1], 0.2, height if absf((p[0] as Vector3).x) > 8.0 else Callable())
-		await Pace.rest("cliff wall: pots")
 	await tm.pottery.flush(root, "Cliff")
 
 
 # ---------------------------------------------------------------- the Lookout
 
-## Hewn blocks round the balcony, a worn coping on top, and one place where a
-## shoulder leaned too often: the stones lie on the deck beneath it.
+## The curve of the balcony, what stands along it (places/lookout.gd), and what holds people in.
 func _parapet(tm: TownMesh) -> void:
 	var c := Vector3(0, 0, 37.5)
 	var pts := PackedVector3Array()
@@ -283,50 +277,7 @@ func _parapet(tm: TownMesh) -> void:
 		return Transform3D(Basis(d, Vector3.UP, d.cross(Vector3.UP)), pts[k - 1].lerp(pts[k], inverse_lerp(along[k - 1], along[k], clampf(s, 0.0, total))))
 	var broken := total * 0.66
 	_broken = [(at.call(broken - 1.55) as Transform3D).origin, (at.call(broken + 1.55) as Transform3D).origin]
-	var left := func(s: float) -> float:        # how much wall stands here
-		return lerpf(0.34, 1.0, smoothstep(0.5, 1.5, absf(s - broken)))
-	var y := -0.08
-	for course in 3:
-		var ch: float = [0.38, 0.35, 0.31][course]
-		var s := 0.0 if course % 2 else -0.3
-		while s < total:
-			var l := rng.randf_range(0.5, 0.95)
-			var m := clampf(s + l * 0.5, 0.2, total - 0.2)
-			if y + ch * 0.6 < float(left.call(m)):
-				tm.push(at.call(m))
-				Stones.block(tm, Vector3(0, y + ch * 0.5, rng.randf_range(-0.02, 0.02)), Vector3(l - 0.012, ch - 0.01, rng.randf_range(0.42, 0.48)), "stone_big_cut",
-					Vector3(rng.randfn(0, 0.8), rng.randfn(0, 0.8), rng.randfn(0, 0.6)), 5, 0.045)
-				tm.pop()
-			s += l
-		y += ch
-		await Pace.rest("cliff wall: parapet course")
-	# the coping: broad, hollowed by elbows, one stone slipped
-	var s := -0.1
-	while s < total:
-		var l := rng.randf_range(0.65, 1.05)
-		var m := s + l * 0.5
-		s += l
-		if float(left.call(m)) < 0.97 or m > total + 0.1:
-			continue
-		var slipped := absf(m - broken) < 2.4 and m > broken
-		tm.push(at.call(m))
-		Stones.block(tm, Vector3(0, y + 0.085 + rng.randf_range(-0.012, 0.012), 0.08 if slipped else rng.randf_range(-0.02, 0.02)), Vector3(l - 0.02, rng.randf_range(0.17, 0.21), rng.randf_range(0.58, 0.64)),
-			"stone_big_cut", Vector3(rng.randfn(0, 1.0), 9.0 if slipped else rng.randfn(0, 1.2), -5.0 if slipped else rng.randfn(0, 0.8)), 6, 0.06)
-		tm.pop()
-	await Pace.rest("cliff wall: coping")
-	# what broke away, on the paving inside
-	var spot: Transform3D = at.call(broken)
-	for k in 7:
-		var p: Vector3 = spot * Vector3(rng.randfn(0, 0.75), 0, 0) + Vector3(-spot.origin.x, 0, 37.0 - spot.origin.z).normalized() * rng.randf_range(0.5, 1.5)
-		var z := rng.randf_range(0.2, 0.52)
-		Stones.block(tm, p + Vector3(0, z * 0.27, 0), Vector3(z * 1.4, z * 0.66, z), "stone_big_cut", Vector3(rng.randf_range(-14, 14), rng.randf() * 360.0, rng.randf_range(-14, 14)), 4, 0.09)
-	# piers where the parapet meets the field wall
-	for sx: float in [-1.0, 1.0]:
-		tm.push_at(Vector3(sx * 7.85, 0, 37.95), rng.randf_range(-3, 3), Vector3(0, 0, sx * 1.2))
-		Stones.courses(tm, Vector3(0, -0.1, 0), Vector3(0.82, 1.42, 0.95), "stone_big_cut", rng, 0.4, 0.0, 5)
-		Stones.block(tm, Vector3(0, 1.41, 0), Vector3(1.0, 0.2, 1.12), "stone_big_cut", Vector3(0, 4, 0), 6, 0.06)
-		tm.pop()
-	await Pace.rest("cliff wall: piers")
+	await Lookout.parapet(tm, at, total, broken)
 	# solid all the way round, at the height it always was
 	for k in 12:
 		var xf: Transform3D = at.call(total * (k + 0.5) / 12.0)
@@ -335,8 +286,8 @@ func _parapet(tm: TownMesh) -> void:
 		tm.add_shape(b, xf.translated_local(Vector3(0, 0.6, 0)))
 	for sx: float in [-1.0, 1.0]:
 		var b := BoxShape3D.new()
-		b.size = Vector3(0.85, 1.5, 1.6)
-		tm.add_shape(b, Transform3D(Basis(), Vector3(sx * 7.85, 0.7, 38.1)))
+		b.size = Vector3(1.1, 2.6, 1.6)
+		tm.add_shape(b, Transform3D(Basis(), Vector3(sx * 7.85, 1.2, 38.1)))
 	# the edge of the balcony: big squared stones over the drop
 	Stones.courses(tm, Vector3(0, -0.62, 40.78), Vector3(16.1, 0.52, 0.6), "stone_dark_cut", rng, 0.62, 0.0, 4)
 	for sx: float in [-1.0, 1.0]:
@@ -363,7 +314,7 @@ func _arrival(tm: TownMesh) -> void:
 				Vector3(rng.randfn(0, 1.2), rng.randfn(0, 1.5), rng.randfn(0, 1.0)), 6, 0.055)
 			x += l
 	for sx: float in [-1.0, 1.0]:
-		_cairn(ap + Vector3(sx * 2.4, 0, -0.6), 1.75 + sx * 0.12)
+		_cairn(ap + Vector3(sx * 5.6 - 0.3, 0, -0.9), 1.75 + sx * 0.12)
 		for k in 5:     # loose stones holding the bank beside the steps
 			var z := rng.randf_range(0.3, 0.55)
 			_stone("field", ap + Vector3(sx * rng.randf_range(1.75, 2.05), -0.05 - k * 0.2, 0.5 + k * 0.45), Vector3(z * 1.2, z * 0.8, z), Vector3(rng.randf_range(-12, 12), rng.randf() * 360.0, rng.randf_range(-12, 12)), 0.6, 0.5)

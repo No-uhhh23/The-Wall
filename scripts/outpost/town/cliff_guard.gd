@@ -10,6 +10,8 @@ const J := preload("res://scripts/outpost/town/joinery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
+const Gatehouse := preload("res://scripts/outpost/town/places/gatehouse.gd")
+const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const SEE := 190.0
 
 
@@ -32,76 +34,62 @@ static func fence_off(root: Node3D, runs: Array) -> void:
 
 # ---------------------------------------------------------------- the gate
 
-## Two stone piers closing the wall up to the gateway, and a timber frame in
-## it that carries the name of the place (to those who climb) and a warning
-## (to those who live here).
-static func gateway(town: Node3D, root: Node3D, tm: TownMesh, at: Vector3, rng: RandomNumberGenerator) -> void:
-	for sx: float in [-1.0, 1.0]:
-		tm.push_at(at + Vector3(sx * 2.2, 0, 0.04), rng.randf_range(-2, 2), Vector3(0, 0, sx * 0.8))
-		Stones.courses(tm, Vector3(0, -0.2, 0), Vector3(1.04, 1.72, 0.84), "stone_big_cut", rng, 0.4, 0.0, 5)
-		Stones.block(tm, Vector3(0, 1.6, 0), Vector3(1.2, 0.2, 1.02), "stone_big_cut", Vector3(0, 3.0 * sx, 0), 6, 0.06)
-		tm.pop()
-		tm.add_shape(TownMesh.box_shape(Vector3(1.15, 3.0, 0.9)), Transform3D(Basis(), at + Vector3(sx * 2.2, 1.4, 0.04)), "stone")
-	# posts, with the head beam over them and a brace each
-	var x := ClimbGate.HALF + 0.12
-	for sx: float in [-1.0, 1.0]:
-		var n := 31 + int(sx)
-		var post := J.beam(tm, at + Vector3(sx * x, -0.4, 0), at + Vector3(sx * (x + 0.01), 3.22, 0), 0.2, 0.2, "timber", n, {"up": Vector3.BACK, "arris": 0.024, "rough": 0.009, "taper": 0.92})
-		J.wind(tm, post, 2.98, 4, 0.016)
-		J.beam(tm, at + Vector3(sx * (x + 0.02), 2.3, 0), at + Vector3(sx * (x + 0.62), 3.2, 0), 0.09, 0.1, "timber", n + 7, {"arris": 0.016, "rough": 0.005, "bow": Vector3(sx * 0.05, -0.05, 0)})
-	J.beam(tm, at + Vector3(-x - 0.78, 3.29, 0), at + Vector3(x + 0.78, 3.31, 0), 0.22, 0.2, "timber", 45, {"arris": 0.028, "rough": 0.01, "bow": Vector3(0, 0.05, 0)})
-	# the board on two short ropes
-	var board := Transform3D(Basis(Vector3.BACK, deg_to_rad(-1.4)), at + Vector3(0, 2.78, 0))
+## The gatehouse (places/gatehouse.gd), the board that carries the name of the place (to those who
+## climb) and a warning (to those who live here), and the leaves themselves.
+static func gateway(town: Node3D, root: Node3D, tm: TownMesh, at: Vector3) -> void:
+	await Gatehouse.raise(tm, at)
+	var board := Transform3D(Basis(Vector3.BACK, deg_to_rad(-1.4)), at + Vector3(0, 2.86, 0))
 	for sx: float in [-0.86, 0.86]:
-		tm.tube([board * Vector3(sx, 0.2, 0.062), at + Vector3(sx, 3.45, 0.13), at + Vector3(sx, 3.45, -0.13), board * Vector3(sx, 0.2, -0.062)], [0.013, 0.013, 0.013, 0.013], "rope", 5)
-	var sign_root := Carving.board(town, board, Vector3(2.3, 0.66, 0.09), "The Outpost\nwelcome, climber", false)
+		tm.tube([board * Vector3(sx, 0.2, 0.062), at + Vector3(sx, 3.55, 0.15), at + Vector3(sx, 3.55, -0.15), board * Vector3(sx, 0.2, -0.062)], [0.014, 0.014, 0.014, 0.014], "rope", 5)
+	var sign_root := Carving.board(town, board, Vector3(2.1, 0.6, 0.09), "The Outpost\nwelcome, climber", false)
 	var back := Basis(Vector3.UP, PI)
-	Carving.cut(sign_root, Transform3D(back, back * Vector3(0, 0, 0.047)), "Cliff Edge\nkeep the gate barred", Carving.room_on(Vector2(2.3, 0.66)))
-	# a lantern at each end of the beam: the edge is lit at night
-	for sx: float in [-1.0, 1.0]:
-		var hang := at + Vector3(sx * (x + 0.66), 3.2, 0)
-		TownFurniture.lantern(tm, hang, "lantern", 1.25)
-	TownFx.light(root, at + Vector3(0, 2.5, -1.3), Color(1, 0.7, 0.4), 1.3, 9.0)
+	Carving.cut(sign_root, Transform3D(back, back * Vector3(0, 0, 0.047)), "Cliff Edge\nkeep the gate barred", Carving.room_on(Vector2(2.1, 0.6)))
+	# a lantern under each gable: the edge is lit at night
+	for sz: float in [-1.0, 1.0]:
+		TownFurniture.lantern(tm, at + Vector3(0.0, 3.62, sz * 1.42), "lantern", 1.25)
+	TownFx.light(root, at + Vector3(0, 2.6, -1.5), Color(1, 0.7, 0.4), 1.5, 10.0)
 	ClimbGate.make(root, at)
 
 
 # ------------------------------------------------------- where the wall is down
 
-## Sheep hurdles stood against the wall and lashed to stakes, over a break
-## `half` wide to each side of x.
+## A dead hedge over a break `half` wide to each side of x: two rows of stakes, and whatever was cut from
+## the orchards that winter laid between them, thorns outward.
 static func mend(tm: TownMesh, x: float, half: float, z: float, height: Callable) -> void:
 	var r := J.dice(int(x * 10.0) + 9000)
-	var wide := half * 2.0 + 0.9
-	var n := maxi(1, roundi(wide / 1.75))
-	var step := wide / n
+	var wide := half * 2.0 + 1.1
+	var foot := func(px: float, pz: float) -> Vector3: return Vector3(px, float(height.call(px, pz)), pz)
+	var n := maxi(3, roundi(wide / 0.62))
 	for i in n + 1:
-		var p := Vector3(x - wide * 0.5 + i * step, 0, z + r.randf_range(-0.03, 0.03))
-		p.y = float(height.call(p.x, p.z))
-		var lean := Vector3(r.randf_range(-0.05, 0.05), 0, r.randf_range(0.0, 0.05))
-		var stake := J.beam(tm, p + Vector3(0, -0.3, 0), p + Vector3(0, r.randf_range(1.26, 1.42), 0) + lean, 0.095, 0.085, "timber_old", r.randi_range(0, 300), {"up": Vector3.BACK, "arris": 0.02, "rough": 0.009, "taper": 0.8})
-		J.wind(tm, stake, p.y + 0.3 + r.randf_range(-0.03, 0.03), 3, 0.012)
-		J.wind(tm, stake, p.y + 0.98 + r.randf_range(-0.03, 0.03), 3, 0.012)
-		if i == n:
-			break
-		var a := p + Vector3(0, 0, 0.07)
-		var q := a + Vector3(step, 0, 0)
-		q.y = float(height.call(q.x, q.z))
-		var way := q - a
-		var v := r.randi_range(0, 3)
-		J.stamp(tm, "hurdle/%d" % v, Transform3D(Basis(way, Vector3.UP * r.randf_range(0.95, 1.05), Vector3.BACK), a), r.randi_range(0, 200), _draw_hurdle.bind(v))
-
-
-## One hurdle, 1 long along +X (drawn out to its length): cleft rails, close
-## enough together that no child gets through.
-static func _draw_hurdle(t: TownMesh, v: int) -> void:
-	var r := J.dice(820 + v)
-	for k in 6:
-		var y := 0.13 + k * 0.187 + r.randf_range(-0.014, 0.014)
-		J.beam(t, Vector3(-0.02, y + r.randf_range(-0.02, 0.02), 0), Vector3(1.02, y + r.randf_range(-0.02, 0.02), 0), 0.03, r.randf_range(0.055, 0.075), "timber_old", v * 9 + k,
-			{"arris": 0.01, "rough": 0.005, "bow": Vector3(0, r.randf_range(-0.02, 0.012), 0)})
-	for x: float in [0.09, 0.5, 0.91]:      # drawn wide, so these are cut thin
-		J.beam(t, Vector3(x, 0.05, 0.032), Vector3(x, 1.17, 0.032), 0.04, 0.03, "timber", v + int(x * 20.0), {"up": Vector3.BACK, "arris": 0.007, "rough": 0.003})
-	J.beam(t, Vector3(0.1, 0.16, 0.054), Vector3(0.9, 1.05, 0.054), 0.045, 0.022, "timber", v + 40, {"up": Vector3.BACK, "arris": 0.006, "rough": 0.003})
+		for s: float in [-1.0, 1.0]:
+			var p: Vector3 = foot.call(x - wide * 0.5 + wide * i / n + r.randf_range(-0.07, 0.07), z + s * 0.2)
+			var tall := r.randf_range(1.12, 1.45)
+			var lean := Vector3(r.randf_range(-0.1, 0.1), 0, -s * r.randf_range(0.0, 0.07))
+			tm.tube([p - Vector3(0, 0.2, 0), p + Vector3(r.randf_range(-0.03, 0.03), tall * 0.5, 0) + lean * 0.5, p + Vector3(0, tall, 0) + lean, p + Vector3(0.01, tall + 0.05, 0) + lean], [0.042, 0.038, 0.032, 0.008], ["bark", "pole_grey"][r.randi() % 2], 6)
+	# the brush: thick stuff low down, thin on top, all roughly along but nothing straight
+	for k in int(wide * 24.0):
+		var q := r.randf()
+		var y := 0.06 + 1.0 * q
+		var long := r.randf_range(0.9, 2.1) * (1.0 - 0.25 * q)
+		var cx := x + r.randf_range(-0.5, 0.5) * maxf(wide - long * 0.7, 0.4)
+		var way := -1.0 if r.randf() < 0.5 else 1.0
+		var c: Vector3 = foot.call(cx, z)
+		var pts := []
+		var rise := r.randf_range(-0.12, 0.34)
+		var bend := r.randf_range(-0.2, 0.14)
+		var zz := r.randf_range(-0.17, 0.17)
+		for e in 5:
+			var t := e / 4.0 - 0.5
+			pts.append(c + Vector3(way * long * t, y + rise * t + bend * (0.25 - t * t) * 2.0, zz + r.randf_range(-0.05, 0.05) + (0.13 * signf(zz) if e == 4 else 0.0)))
+		var th := lerpf(0.032, 0.012, q) * r.randf_range(0.7, 1.3)
+		tm.tube(pts, [th, th, th * 0.85, th * 0.6, th * 0.25], ["bark", "bark", "timber_old", "pole_grey"][r.randi() % 4], 4)
+		if q > 0.45:      # side shoots
+			for e in 2:
+				var a: Vector3 = pts[2 + e]
+				tm.tube([a, a + Vector3(way * r.randf_range(0.1, 0.25), r.randf_range(0.08, 0.3), r.randf_range(-0.2, 0.2))], [th * 0.5, th * 0.12], "bark", 3)
+	for k in 2 + int(wide):      # and what grows through it
+		var p: Vector3 = foot.call(x + r.randf_range(-0.5, 0.5) * wide, z - 0.34)
+		tm.herb(["bush", "flowers", "spikes"][r.randi() % 3], p, r.randf_range(0.6, 1.0), r.randf() * TAU, tm.Herbs.petal(r))
 
 
 ## Two rails let into the sound stones on both sides of a gap in the parapet.
@@ -113,26 +101,68 @@ static func rails(tm: TownMesh, from: Vector3, to: Vector3) -> void:
 
 # ---------------------------------------------------------------- the stream
 
-## A water gate: a beam from bank to bank with bars hanging from it into the
-## stream, which lets the water over the edge and nothing else.
+## The old water gate: three low arches the first builders threw across the stream, sunk and mossed over,
+## with a grating in each. It lets the water over the edge and nothing else.
 static func water_gate(tm: TownMesh, x0: float, x1: float, z: float, water: float, height: Callable) -> void:
 	var r := J.dice(1440)
-	var tops := 1.22
-	var at := [x0, lerpf(x0, x1, 0.335), lerpf(x0, x1, 0.665), x1]
-	for i in 4:
-		var foot := float(height.call(at[i], z)) - 0.5
-		var post := J.beam(tm, Vector3(at[i], foot, z), Vector3(at[i] + r.randf_range(-0.03, 0.03), tops + 0.26, z), 0.2, 0.19, "timber", 90 + i, {"up": Vector3.BACK, "arris": 0.03, "rough": 0.012, "taper": 0.9})
-		J.wind(tm, post, tops - 0.09, 4, 0.017)
-		if i in [1, 2]:      # stones packed round the ones that stand in the water
-			for k in 5:
-				var a := TAU * k / 5.0 + i
-				tm.hewn(Vector3(at[i] + cos(a) * 0.24, foot + 0.54, z + sin(a) * 0.24), Vector3(0.28, 0.3, 0.24), "stone_dark", Vector3(7, rad_to_deg(-a), 5), false, 0.2)
-	for i in 3:
-		for row: Array in [[tops, 0.13], [water + 0.5, 0.1]]:
-			J.beam(tm, Vector3(at[i] - 0.14, row[0] + r.randf_range(-0.02, 0.02), z + 0.1), Vector3(at[i + 1] + 0.14, row[0] + r.randf_range(-0.02, 0.02), z + 0.1), 0.09, row[1], "timber", 120 + i * 5 + int(row[1] * 100.0), {"arris": 0.02, "rough": 0.008})
-		var x: float = at[i] + 0.2
-		while x < float(at[i + 1]) - 0.12:
-			var low := maxf(water - 0.12, float(height.call(x, z)) + 0.04)
-			J.beam(tm, Vector3(x, tops + r.randf_range(0.1, 0.17), z + 0.035), Vector3(x + r.randf_range(-0.015, 0.015), low, z + 0.035 + r.randf_range(0.0, 0.03)), 0.05, 0.036, "timber_old", r.randi_range(0, 300), {"up": Vector3.BACK, "arris": 0.01, "rough": 0.005, "parts": 4})
-			x += r.randf_range(0.18, 0.215)
-	tm.add_shape(TownMesh.box_shape(Vector3(x1 - x0 + 0.6, 3.6, 0.4)), Transform3D(Basis(), Vector3((x0 + x1) * 0.5, -0.4, z)), "timber")
+	var mid := (x0 + x1) * 0.5
+	var spans := [[mid - 2.75, 1.08, 0.02], [mid, 1.2, 0.16], [mid + 2.7, 1.05, -0.03]]      # [middle, half width, how high its crown sits]
+	var spring := water + 0.02
+	var deep := 0.86
+	var crown := func(px: float) -> float:      # the top of the wall, slumped at one end
+		return 1.34 + 0.12 * sin(px * 1.3) - 0.3 * smoothstep(mid + 2.0, x1, px)
+	# is this point inside one of the openings?
+	var open := func(px: float, py: float, grow: float) -> bool:
+		for s: Array in spans:
+			var d := Vector2((px - float(s[0])) / (float(s[1]) + grow), maxf(py - spring - float(s[2]), 0.0) / (float(s[1]) * 0.92 + grow))
+			if d.length() < 1.0:
+				return true
+		return false
+	for s: Array in spans:
+		var n := 9
+		for face: float in [-0.5, 0.5]:
+			for k in n:
+				var a := PI * (k + 0.5) / n
+				var rad: float = s[1] + 0.17
+				var long := 0.34 + (0.12 if k == n / 2 else r.randf_range(-0.04, 0.05))
+				Stones.block(tm, Vector3(float(s[0]) + cos(a) * rad, spring + float(s[2]) + sin(a) * rad * 0.94, z + face * (deep - 0.4) + face * 0.05), Vector3(0.33 * s[1], long, 0.42), "ancient_cut", Vector3(0, r.randfn(0, 1), rad_to_deg(a) - 90.0), 5, 0.05, 0.28)
+		# bars, let into the stone and rusted thin at the waterline
+		var x: float = s[0] - s[1] + 0.16
+		while x < float(s[0]) + float(s[1]) - 0.08:
+			var up: float = spring + float(s[2]) + sqrt(maxf(1.0 - pow((x - float(s[0])) / float(s[1]), 2.0), 0.0)) * float(s[1]) * 0.94 + 0.08
+			var low := maxf(water - 0.35, float(height.call(x, z)) - 0.05)
+			tm.tube([Vector3(x, low, z), Vector3(x + r.randf_range(-0.02, 0.02), water + 0.06, z + r.randf_range(-0.02, 0.02)), Vector3(x, up, z)], [0.022, 0.016, 0.024], "iron_rust", 6)
+			x += r.randf_range(0.24, 0.29)
+		tm.tube([Vector3(float(s[0]) - float(s[1]) - 0.05, spring + 0.42, z), Vector3(float(s[0]) + float(s[1]) + 0.05, spring + 0.43, z)], [0.024, 0.024], "iron_rust", 6)
+	# the wall round them, course by course, left out where the water goes
+	var y := -1.5
+	var row := 0
+	while y < 1.5:
+		var ch := r.randf_range(0.26, 0.38)
+		var x := x0 - 0.15 - (0.2 if row % 2 else 0.0)
+		while x < x1 + 0.1:
+			var l := r.randf_range(0.4, 0.8)
+			var m := x + l * 0.5
+			x += l
+			if open.call(m, y + ch * 0.5, 0.36) or y + ch * 0.55 > float(crown.call(m)) or absf(m - mid) > 1.0 and open.call(m, y + ch * 0.5, 0.2):
+				continue
+			if y + ch < float(height.call(m, z)) - 0.3:
+				continue
+			for face: float in [-0.5, 0.5]:
+				Stones.block(tm, Vector3(m, y + ch * 0.5, z + face * (deep - 0.42)), Vector3(l - 0.012, ch - 0.01, 0.42 + r.randf_range(-0.02, 0.05)), "ancient_cut" if r.randf() < 0.8 else "stone_dark_cut",
+					Vector3(r.randfn(0, 1.2), r.randfn(0, 1.5), r.randfn(0, 1.0)), 4, 0.07)
+		y += ch
+		row += 1
+	for i in 2:      # cutwaters on the piers, upstream
+		var px := mid + (-1.45 if i == 0 else 1.44)
+		for k in 4:
+			Stones.block(tm, Vector3(px, water - 0.45 + k * 0.32, z - deep * 0.5 - 0.02 + k * 0.05), Vector3(0.4 - k * 0.03, 0.31, 0.42 - k * 0.05), "ancient_cut", Vector3(0, 45, 0), 5, 0.07)
+	# what grows along the top, and a face on the middle keystone that has drunk for a thousand years
+	var g := x0 - 0.1
+	while g < x1:
+		var l := r.randf_range(0.5, 1.1)
+		if r.randf() < 0.6:
+			tm.herb(["spikes", "flowers", "bush"][r.randi() % 3], Vector3(g + l * 0.4, float(crown.call(g + l * 0.4)) + 0.07, z), r.randf_range(0.5, 0.85), r.randf() * TAU, tm.Herbs.petal(r))
+		g += l
+	StreetArt._beast_head(tm, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 0.35), Vector3(mid, 1.12, z - 0.5)), 1.0, "ancient_statue", 1)
+	tm.add_shape(TownMesh.box_shape(Vector3(x1 - x0 + 0.6, 3.6, 0.86)), Transform3D(Basis(), Vector3((x0 + x1) * 0.5, -0.4, z)), "stone")
