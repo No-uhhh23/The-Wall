@@ -132,6 +132,7 @@ const SURFACES := {
 	"iron": [P.PLAIN, Color(0.25, 0.232, 0.212), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.6, "roughness": 0.45, "specular_strength": 0.6, "reflectivity": 0.3, "grime": 0.0}],
 	"iron_rust": [P.PLAIN, Color(0.33, 0.2, 0.13), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.25, "roughness": 0.8, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.5}],
 	"verdigris": [P.PLAIN, Color(0.37, 0.47, 0.40), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.2, "roughness": 0.75, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.4}],
+	"bronze_old": [P.PLAIN, Color(0.235, 0.18, 0.115), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.45, "roughness": 0.55, "specular_strength": 0.45, "reflectivity": 0.15, "grime": 0.35}],
 	"brass": [P.PLAIN, Color(0.74, 0.59, 0.33), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.9, "reflectivity": 0.4, "grime": 0.0}],
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"straw": [P.THATCH, Color(0.67, 0.53, 0.30), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],
