@@ -84,6 +84,8 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 	if pack.is_empty():
 		return
 	var d: Dictionary = MobCatalog.MOBS[(pack[0] as Mob).mob_id]
+	if (pack[0] as Mob).mob_id == &"false_lamp" and _harbour(gen, pack, centre, rng):
+		return
 	var at_home := _go_home(gen, pack, centre, rng)
 	if at_home and d.get("plan", "") == "biped":
 		return
@@ -131,6 +133,63 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 				m.get_node("Habits").origin = m.position
 
 
+## Where the water begins near `p`, looking `way` (or downhill), and which way it lies from there: [point, direction], or [].
+static func waterline(gen: BeyondWorldGen, p: Vector3, way := Vector3.ZERO) -> Array:
+	const FAR := 5.0
+	var down := Vector3(gen.height_at(p.x - FAR, p.z) - gen.height_at(p.x + FAR, p.z), 0.0, gen.height_at(p.x, p.z - FAR) - gen.height_at(p.x, p.z + FAR))
+	if way != Vector3.ZERO:
+		down = way
+	elif down.length() < 0.02:
+		return []
+	down = down.normalized()
+	for i in 60:
+		var step := (i + 1) / 2 * (0.5 if i % 2 else -0.5)
+		var a := p + down * step
+		var b := a + down * 0.5
+		if gen.height_at(a.x, a.z) >= 0.04 and gen.height_at(b.x, b.z) < 0.04 \
+				and gen.height_at(b.x + down.x * 5.0, b.z + down.z * 5.0) < -0.25:
+			return [Vector3(b.x, gen.height_at(b.x, b.z), b.z), down]
+	return []
+
+
+## False Lamps stand far apart along the water, like the lights of a harbour that isn't there.
+static func _harbour(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: RandomNumberGenerator) -> bool:
+	var first := shore_near(gen, Vector3(centre.x, 0, centre.y), 170.0)
+	if first == Vector3.INF:
+		return false
+	var edge := waterline(gen, first)
+	if edge.is_empty():
+		return false
+	var ends := [edge, edge]      # the string grows at both
+	for i in pack.size():
+		var m: Mob = pack[i]
+		var here := edge
+		for k in 6 if i else 0:
+			var go := (i + k) % 2
+			var from: Array = ends[go]
+			var on := waterline(gen, from[0] + (from[1] as Vector3).cross(Vector3.UP) * (rng.randf_range(17.0, 23.0) + 4.0 * k) * (1.0 if go else -1.0))
+			if not on.is_empty() and pack.slice(0, i).all(func(o: Mob) -> bool: return Mob._flat(o.position - on[0]).length() > 15.5):
+				here = on
+				ends[go] = on
+				break
+		var at: Vector3 = here[0] - here[1] * rng.randf_range(0.6, 2.2)
+		if here == edge and i:      # no more shore: behind the first, up the bank
+			at -= here[1] * 16.0 * i
+		at.y = gen.height_at(at.x, at.z) + 0.2
+		m.position = at
+		m.home = at
+		var h := MobHabits.new()
+		h.name = "Habits"
+		h.gen = gen
+		h.kin = pack
+		h.vigil = true
+		h._look = here[1]
+		h.slot.x = i * 2.1
+		m.rotation.y = atan2(-here[1].x, -here[1].z)
+		m.add_child(h)
+	return true
+
+
 ## If one of their homes is near, they are there: round it, or at the fire.
 static func _go_home(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: RandomNumberGenerator) -> bool:
 	var h := RimHomes.home_near((pack[0] as Mob).mob_id, centre, HOME_REACH)
@@ -174,7 +233,7 @@ static func shore_near(gen: BeyondWorldGen, from: Vector3, far: float) -> Vector
 			var a := TAU * i / 12.0 + r
 			var p := from + Vector3(cos(a), 0, sin(a)) * r
 			var h := gen.height_at(p.x, p.z)
-			if h > 0.15 and h < 1.1 and gen.normal_at(p.x, p.z).y > 0.8:
+			if h > 0.15 and h < 1.1 and gen.normal_at(p.x, p.z).y > 0.8 and not waterline(gen, p).is_empty():      # low ground alone is no shore
 				return Vector3(p.x, h, p.z)
 		r += 18.0
 	return Vector3.INF

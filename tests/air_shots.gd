@@ -144,10 +144,20 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 					m.march = m.get_meta("from")
 					m.home = m.march
 			await process_frame
+	var beside := f[4].begins_with("side")      # a herd at the water, from the side and a little from the lake
+	if beside:
+		for m: Mob in pack: m.get_node("Habits")._pasture_t = 0.0
+		for i in 70:
+			await step.call(1.0)
+			if pack[-1].get_node("Habits").mode == MobHabits.Mode.DRINKS: break
+		await step.call(5.0)
 	await step.call(10.0)
 	var mid := Vector3.ZERO
 	for m: Mob in pack: mid += m.global_position / pack.size()
 	var back := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
+	if beside:
+		var to_lake: Vector3 = pack[-1].get_node("Habits")._look
+		back = (to_lake.cross(Vector3.UP) * (-1.0 if f[4] == "side2" else 1.0) + to_lake * 0.75).normalized()
 	cam.position = mid + back * far
 	cam.position.y = maxf(gen.height_at(cam.position.x, cam.position.z), 0.0) + up
 	cam.fov = 45.0

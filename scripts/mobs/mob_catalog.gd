@@ -1001,7 +1001,7 @@ const MOBS := {
 			{"id": "charge", "anim": "gore", "damage": 32.0, "range": 16.0, "min_range": 7.0, "arc": 60.0, "lunge": 12.0,
 				"windup": 1.0, "strike": 0.5, "hold": 0.3, "recover": 1.0, "cooldown": 9.0, "type": &"blunt", "knockback": 15.0, "stagger": true},
 		],
-		"loot": [["hoar_wool", 0.9], ["mammoth_ivory", 0.3]],
+		"loot": [["hoar_wool", 0.9], ["mammoth_ivory", 0.18]],
 	},
 	&"drift_lynx": {
 		"name": "Drift Lynx", "plan": "quadruped", "biomes": [], "size": 1.25,
@@ -1041,7 +1041,7 @@ const MOBS := {
 			{"id": "charge", "anim": "gore", "damage": 27.0, "range": 13.0, "min_range": 6.0, "arc": 60.0, "lunge": 10.0,
 				"windup": 0.8, "strike": 0.34, "hold": 0.25, "recover": 0.8, "cooldown": 7.0, "type": &"blunt", "knockback": 11.0, "stagger": true},
 		],
-		"loot": [["hush_antler", 0.6], ["old_mans_beard", 0.7]],
+		"loot": [["hush_antler", 0.4], ["old_mans_beard", 0.7]],
 	},
 	&"veilneck": {
 		"name": "Veilneck", "plan": "quadruped", "biomes": [], "size": 1.75,
@@ -1095,7 +1095,7 @@ const MOBS := {
 			{"id": "charge", "anim": "gore", "damage": 38.0, "range": 20.0, "min_range": 6.0, "arc": 50.0, "lunge": 16.0,
 				"windup": 1.05, "strike": 0.55, "hold": 0.3, "recover": 1.3, "cooldown": 6.0, "type": &"pierce", "knockback": 16.0, "stagger": true},
 		],
-		"loot": [["obsidian_horn", 0.35], ["ash_hide", 0.8]],
+		"loot": [["obsidian_horn", 0.25], ["ash_hide", 0.8]],
 	},
 	&"lakemaw": {
 		"name": "Lakemaw", "plan": "quadruped", "biomes": [], "size": 1.9,
@@ -1168,7 +1168,7 @@ const MOBS := {
 			{"id": "wingbeat", "anim": "slam", "kind": "slam", "damage": 18.0, "radius": 5.0, "offset": 0.0, "range": 6.0, "windup": 0.9, "strike": 0.2,
 				"cooldown": 5.0, "type": &"blunt", "knockback": 14.0, "stagger": true},
 		],
-		"loot": [["cloud_silk", 0.6]],
+		"loot": [["cloud_silk", 0.4]],
 	},
 	&"wreckback": {
 		"name": "Wreckback", "plan": "arachnid", "biomes": [], "size": 2.0, "pattern": "none",
@@ -1186,7 +1186,7 @@ const MOBS := {
 			{"id": "crush", "anim": "pinch", "damage": 33.0, "range": 3.9, "windup": 1.0, "strike": 0.1, "hold": 0.4, "cooldown": 5.5,
 				"type": &"blunt", "stagger": true, "knockback": 10.0},
 		],
-		"loot": [["wreck_plank", 0.9], ["old_coin", 1.0], ["figurehead", 0.12]],
+		"loot": [["wreck_plank", 0.9], ["old_coin", 0.6], ["figurehead", 0.12]],
 	},
 	&"sunjar_scarab": {
 		"name": "Sunjar Scarab", "plan": "arachnid", "biomes": [], "size": 1.45, "pattern": "none",
@@ -1243,7 +1243,7 @@ const MOBS := {
 		"name": "False Lamp", "plan": "biped", "biomes": [], "size": 1.2,
 		"lands": {"The Black Headlands": 0.9, "Wreckers' Lake": 0.8}, "hours": "night", "halo": {"size": 0.95, "far": 420.0, "day": 0.5}, "voice": "undead",
 		"health": 120.0, "walk": 1.3, "run": 4.8, "aggro": 20.0, "leash": 50.0,
-		"temperament": "aggressive", "poise": 34.0, "pack": [1, 2], "weight": 1.0, "death_fx": "splash", "deaths": ["crumble", "kneel"],
+		"temperament": "aggressive", "poise": 34.0, "pack": [3, 4], "weight": 1.0, "death_fx": "splash", "deaths": ["crumble", "kneel"],
 		"colors": {"skin": Color(0.33, 0.37, 0.33), "belly": Color(0.46, 0.48, 0.42), "detail": Color(0.17, 0.16, 0.13),
 			"eye": Color(1.0, 0.72, 0.34), "glow": Color(1.0, 0.70, 0.32), "metal": Color(0.30, 0.25, 0.20), "cape": Color(0.185, 0.165, 0.10)},
 		"shape": {"torso": Vector3(0.265, 0.37, 0.205), "leg_len": 0.80, "leg_r": 0.085,

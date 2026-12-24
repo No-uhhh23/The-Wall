@@ -1,14 +1,14 @@
 class_name MobHabits
 extends Node
 ## What an animal of the round land does when nobody fights it: keeps with its
-## family, goes down to the water in the morning and evening, runs from you, lies
+## family, goes down to drink in the morning and evening while one keeps watch, runs from you, lies
 ## hidden, sits on a ledge, dives under. A child of its Mob. While one of these
 ## has hold of it, it is the monster's `brain` and steers it; otherwise the
 ## monster thinks for itself. RimLife hands them out.
 
 const Ways := preload("res://scripts/world/ways.gd")
 
-enum Mode { CALM, FLEE, LOOK, HIDDEN, PERCHED, DIVED, SAIL, FLOATS }
+enum Mode { CALM, FLEE, LOOK, HIDDEN, PERCHED, DIVED, SAIL, FLOATS, DRINKS, VIGIL }
 
 const TICK := 0.3
 const HIDE_DEEP := {"snow": 0.56, "sand": 0.72, "shore": 0.34}
@@ -25,6 +25,7 @@ var young := false
 var shy := false
 var lurk := ""                   # "snow", "sand" or "shore"
 var perch := false
+var vigil := false               # a false lamp: stands at the water like a harbour light
 var swims := false
 var sail_at := -55.0             # rays: metres outside the brink
 var sail_y := 0.0
@@ -34,6 +35,9 @@ var _t := 0.0
 var _mode_t := 0.0
 var _way := Vector3.ZERO
 var _who: Node3D
+var _near := 9999.0             # how far off that one is
+var _look := Vector3.ZERO        # drinking: toward the water; keeping watch: away from it
+var _dry := 0.0                  # seconds until the herd is thirsty again
 var _pasture_t := 0.0
 var _shore := Vector3.INF
 var _shore_asked := false
@@ -55,6 +59,9 @@ func _ready() -> void:
 		_enter(Mode.PERCHED)
 	elif mode == Mode.SAIL:
 		_enter(Mode.SAIL)
+	elif vigil:
+		origin = mob.home
+		_enter(Mode.VIGIL)
 	elif swims and _find_pool() and not young and randf() < 0.7:
 		_float()
 
@@ -98,6 +105,7 @@ func _tick() -> void:
 		if d < near and mob._valid_target(h):
 			near = d
 			_who = h
+	_near = near
 	var sees := float(mob.def.get("aggro", 12.0)) * Mob.sight_scale
 	var hurt := mob._hurt_t < 0.7
 	if hurt and mode != Mode.DIVED:
@@ -110,6 +118,8 @@ func _tick() -> void:
 				_run()
 			elif lurk != "" and near > 38.0 and mob.state == Mob.State.IDLE and Mob._flat(mob.global_position - mob.home).length() < 6.0:
 				_hide()
+			elif vigil and near > 70.0 and mob.state in [Mob.State.IDLE, Mob.State.WANDER]:
+				_enter(Mode.VIGIL)
 			elif perch and near > sees * 2.4 and mob.state in [Mob.State.IDLE, Mob.State.WANDER] and _mode_t > 8.0:
 				_enter(Mode.PERCHED)
 			else:
@@ -132,6 +142,21 @@ func _tick() -> void:
 				_run()
 			elif _mode_t > 3.0:
 				_enter(Mode.CALM)
+		Mode.DRINKS:
+			if hurt or near < sees * 1.15:
+				alarm(_who)
+				for k in kin:
+					if is_instance_valid(k) and k != mob and not k.is_dead():
+						k.get_node("Habits").alarm(_who)
+			elif _mode_t > 75.0:
+				_enter(Mode.CALM)
+			else:      # now and then a head comes up
+				mob.rig.graze_goal = 1.0 if leader and mob.velocity.length() < 0.3 and sin(_mode_t * 0.45 + slot.x) > -0.75 else 0.0
+		Mode.VIGIL:
+			if hurt or near < sees * 0.85:
+				_enter(Mode.CALM)
+				if _who:
+					mob.startle_at(_who, 0.6)
 		Mode.HIDDEN:
 			if hurt or near < minf(sees * 0.72, 9.5):
 				_spring()
@@ -168,7 +193,9 @@ func alarm(who: Node3D) -> void:
 			_spring()
 		Mode.FLOATS:
 			_enter(Mode.DIVED)
-		Mode.CALM, Mode.LOOK:
+		Mode.CALM, Mode.LOOK, Mode.DRINKS:
+			if mode == Mode.DRINKS:
+				_enter(Mode.CALM)
 			if shy or young:
 				_who = who
 				_run()
@@ -290,6 +317,22 @@ func steer(delta: float) -> Vector3:
 		Mode.LOOK:
 			if _who and is_instance_valid(_who):
 				mob._face(_who.global_position, delta, 4.0)
+		Mode.DRINKS:
+			var there := Mob._flat(origin - mob.global_position)
+			if there.length() > 0.5 and _mode_t < 40.0:
+				return there.normalized() * float(mob.def.get("walk", 2.0)) * clampf(there.length(), 0.35, 1.0)
+			var at := _look
+			if leader == null:      # the one that keeps watch looks about
+				at = at.rotated(Vector3.UP, 0.9 * sin(_mode_t * 0.35))
+			mob._face(mob.global_position + at * 5.0, delta, 1.6)
+		Mode.VIGIL:
+			var walk := float(mob.def.get("walk", 1.3))
+			if _who and is_instance_valid(_who) and _near < 38.0:      # it has you: slowly, light first
+				return Mob._flat(_who.global_position - mob.global_position).normalized() * walk * 0.8
+			var back := Mob._flat(origin - mob.global_position)
+			if back.length() > 1.5 and _near > 55.0:
+				return back.normalized() * walk
+			mob._face(mob.global_position + _look.rotated(Vector3.UP, 0.35 * sin(_mode_t * 0.5 + slot.x)) * 5.0, delta, 0.7)
 		Mode.PERCHED:
 			var to := Mob._flat(origin - mob.global_position)
 			var down := _down()
@@ -346,6 +389,10 @@ func _keep_together() -> void:
 		leader = null
 	if kin.size() < 2 or gen == null or mob.flying or mob.state not in [Mob.State.IDLE, Mob.State.WANDER]:
 		return
+	_dry -= TICK
+	if _dry <= 0.0 and _shore != Vector3.INF and thirsty() and Mob._flat(_shore - mob.global_position).length() < 12.0:
+		_line_up()
+		return
 	_pasture_t -= TICK
 	if _pasture_t > 0.0:
 		return
@@ -368,6 +415,37 @@ func _keep_together() -> void:
 		mob._wander_to = goal
 		mob._set_state(Mob.State.WANDER)
 		mob._state_t = 60.0
+
+
+## The herd has come to the water: side by side along it, heads down, and who leads keeps watch behind them.
+func _line_up() -> void:
+	_dry = 240.0
+	if mob.rig.plan != "quadruped":
+		return
+	var wide := mob.collision_size().x
+	var at := _shore
+	var n := 0
+	var edge := RimLife.waterline(gen, _shore)
+	if edge.is_empty():
+		return
+	var along: Vector3 = (edge[1] as Vector3).cross(Vector3.UP)
+	for k: Mob in kin:
+		if not is_instance_valid(k) or k.is_dead() or k.state not in [Mob.State.IDLE, Mob.State.WANDER]:
+			continue
+		var h: MobHabits = k.get_node("Habits")
+		if k == mob:
+			h.origin = edge[0] - edge[1] * (wide * 2.0 + 4.0)
+			h._look = -edge[1]
+		else:
+			var here := []
+			while here.is_empty() and n < 12:      # not where the shore turns away
+				n += 1
+				here = RimLife.waterline(gen, at + along * ceilf(n * 0.5) * (1.0 if n % 2 else -1.0) * (wide * 1.7 + 2.4), edge[1])
+			if here.is_empty():
+				continue
+			h.origin = here[0] - edge[1] * (Mob._flat(k.rig.mouth.global_position - k.global_position).length() * 0.9 if k.rig.mouth else 1.2)
+			h._look = edge[1]
+		h._enter(Mode.DRINKS)
 
 
 ## Herds go to the water at sunrise and before dark.

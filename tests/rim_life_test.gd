@@ -42,7 +42,7 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
-	for part: String in ["tables", "herd", "shy", "birds", "hidden", "rays", "castle", "camp", "homes"]:
+	for part: String in ["tables", "herd", "water", "lamps", "shy", "birds", "hidden", "rays", "castle", "camp", "homes"]:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("RIM LIFE TEST: ", "PASS" if fails.is_empty() else "FAIL %s" % [fails])
@@ -136,6 +136,46 @@ func _herd() -> void:
 	await _wait(1.6)
 	_check(pack.filter(func(m: Mob) -> bool: return m.target == scene.player).size() >= 2, "hurt the calf and the big ones come")
 	_check(calves[0].get_node("Habits").mode == MobHabits.Mode.FLEE or calves[0].get_node("Habits").mode == MobHabits.Mode.LOOK, "the calf runs behind them")
+	await _clear(pack)
+
+
+func _water() -> void:
+	WorldTime.set_time(5, 7.0)
+	var pack: Array = await _pack(&"hush_elk", Vector2(-3392, -1345), 4, 90.0, false)
+	pack[0].get_node("Habits")._pasture_t = 0.0
+	for i in 60:
+		await _wait(1.0)
+		if pack[1].get_node("Habits").mode == MobHabits.Mode.DRINKS:
+			break
+	await _wait(22.0)
+	var drink := pack.slice(1).filter(func(m: Mob) -> bool: return m.get_node("Habits").mode == MobHabits.Mode.DRINKS and m.global_position.y < 0.9)
+	print("      elk at heights ", pack.map(func(m: Mob) -> float: return snappedf(m.global_position.y, 0.1)), " muzzles over ", pack.map(func(m: Mob) -> float: return snappedf(gen.height_at(m.rig.mouth.global_position.x, m.rig.mouth.global_position.z), 0.1)))
+	_check(drink.size() >= 2, "%d elk of 4 stand at the water and drink" % drink.size())
+	_stand(Vector2(drink[0].global_position.x, drink[0].global_position.z) + Vector2(6.0, 0.0))
+	await _wait(1.5)
+	_check(pack.all(func(m: Mob) -> bool: return m.get_node("Habits").mode != MobHabits.Mode.DRINKS), "you come, and nobody drinks any more")
+	await _clear(pack)
+	WorldTime.set_time(5, 12.0)
+
+
+func _lamps() -> void:
+	var pack: Array = await _pack(&"false_lamp", Vector2(-2900, -4080), 4, 120.0, false)
+	var least := 9999.0
+	for a: Mob in pack:
+		for b: Mob in pack:
+			if a != b:
+				least = minf(least, Mob._flat(a.global_position - b.global_position).length())
+	_check(least > 14.0, "false lamps stand far apart (%.0f m)" % least)
+	await _wait(3.0)
+	_check(pack.all(func(m: Mob) -> bool: return m.velocity.length() < 0.3), "and still")
+	var at: Vector3 = pack[0].global_position
+	_stand(Vector2(at.x + 26.0, at.z))
+	await _wait(3.0)
+	var closer: float = at.distance_to(scene.player.global_position) - pack[0].global_position.distance_to(scene.player.global_position)
+	_check(closer > 1.0, "come near and the light comes to you (%.1f m)" % closer)
+	_stand(Vector2(pack[0].global_position.x + 12.0, pack[0].global_position.z))
+	await _wait(2.0)
+	_check(pack[0].target == scene.player, "and at 12 m it is no lamp")
 	await _clear(pack)
 
 
