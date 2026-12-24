@@ -106,8 +106,8 @@ static func _worn(look: CharacterLook, body: Node3D, instead: Array[MeshInstance
 		if body.is_ancestor_of(g) or not g.is_visible_in_tree() or g.mesh == null or (g.material_override != finery and g.material_override != plain):
 			continue
 		var p: Dictionary = _pieces.get(g.mesh.resource_path.get_file().get_basename(), {})
-		if p.is_empty():
-			continue
+		if p.is_empty() or (g.name == "Garb" and g.get_parent().name == "Garb_head" and not look._covered.has("head")):
+			continue                       # (jewels in the hair would poke through its simple shape)
 		instead.append(g)
 		out.append(_add_worn.bind(p, look.garb_dye if g.name == "Garb" else UNDYED,
 			head.global_transform.affine_inverse() * g.global_transform if p.b.is_empty() else Transform3D.IDENTITY))
