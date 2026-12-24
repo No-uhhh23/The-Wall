@@ -33,7 +33,7 @@ Status: 24 fixed, 3 better but not good, 6 open.
 | 17 | Wreckers' Shore | 1380,-4950,20,0,-4 / 12 | Boulders as black ovals | Lighter stone | fixed |
 | 18 | Desert by Nevertide | 1900,-3900,25,40,-4 / 12 | Hoodoos sown evenly like chessmen | In stands with empty land between (`IN_STANDS`) | fixed |
 | 19 | Saltmirror | 1050,-4400,12,-90,0 / 12 | Salt chimneys like traffic cones | Slimmer, smaller foot, salt that shades | fixed |
-| 20 | Nightfold | -600,-3700,20,20,-2 / 12 | Fungi small, chalky and evenly spread | In stands, soft light from within (`giant_fungus.gdshader`) | fixed |
+| 20 | Nightfold | -600,-3700,20,20,-2 / 12 | Fungi small, chalky and evenly spread | In stands, soft light from within (now `GreatFungus`, `great_fungus.gdshader`) | fixed |
 | 21 | Nightfold | -1200,-3640,15,90,0 / 12 | Nothing stood out in the distance | 7 in 100 fungi are giants, pale mist behind them | fixed |
 | 22 | Candlewake's and Stillreed's lakes | 640,150,20,125,-3 / 12 | Trees standing out in deep water | Drowned trees only where it is under 2 m deep | fixed |
 

@@ -65,7 +65,7 @@ void fragment() {
 #endif
 	vec4 floor_at = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float down = max(dot(VERTEX - floor_at.xyz / floor_at.w, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);
-	float ragged = down + (grain.g - 0.5) * 2.6;
+	float ragged = down + (grain.g - 0.5) * 3.4 + (slow.b - 0.5) * 9.0 - 1.6;      // crust reaches far out in tongues, elsewhere the melt laps the shore
 	float torn = smoothstep(0.3, 0.9, ragged) * (1.0 - smoothstep(1.2, 4.0, ragged));   // the bright line along the shore
 	float set_ = 1.0 - smoothstep(0.2, 0.8, ragged);                                      // and the crust that has set on it
 	float fount = smoothstep(0.35, 0.95, well + (grain.g - 0.5) * 0.7);
