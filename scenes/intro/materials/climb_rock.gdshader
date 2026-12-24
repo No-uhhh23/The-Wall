@@ -109,8 +109,9 @@ void fragment() {
 	float n_paint = nz(vec2(0.74 * q.x + 0.67 * q.y, -0.67 * q.x + 0.74 * q.y) / 17.3 + broad.gr * 0.5).g;
 	// Moss and grass on anything facing up.
 	float up = v_wn.y + (n_paint - 0.5) * 0.5;
-	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * vec2(0.3, -0.7)) / 89.0).g);
-	float tuft = nz((p.xz + p.y * vec2(-0.6, 0.35)) / 9.7).g;
+	vec2 lie = vec2(p.x + p.z * 0.23, p.y * 0.92 + p.z * 0.78);   // so that it doesn't run down a slope in strokes
+	float patchy = smoothstep(0.25, 0.65, nz(lie / 89.0).g);
+	float tuft = nz(vec2(0.8 * lie.x - 0.6 * lie.y, 0.6 * lie.x + 0.8 * lie.y) / 9.7).g;
 	float moss = smoothstep(0.40, 0.72, up) * moss_amount * smoothstep(0.32, 0.62, patchy * 0.45 + tuft * 0.85) * (1.0 - worn);
 	moss = max(moss, wet * 0.6 * smoothstep(0.45, 0.7, splash) * smoothstep(-0.2, 0.3, v_wn.y));
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
@@ -140,7 +141,7 @@ void fragment() {
 	// Moss lies on it: cushions that stop where the stone stands proud.
 	moss = smoothstep(0.30, 0.62, moss + (0.5 - r.height) * 0.9 * step(0.02, moss));
 	if (moss > 0.01) {
-		vec4 turf = texture(albedo_height, vec3(p.xz / 2.1 + p.y * vec2(0.13, -0.31), float(L_GRASS)));
+		vec4 turf = texture(albedo_height, vec3(lie / 2.1, float(L_GRASS)));
 		float tl = dot(turf.rgb, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_GRASS)), 9.0).rgb, mean), 0.03);
 		c = mix(c, mc * clamp(tl, 0.25, 1.6) * (0.55 + 0.75 * tuft), moss * 0.93);
 		rn = normalize(mix(rn, n, moss * 0.6));

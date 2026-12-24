@@ -506,6 +506,8 @@ func _slate(l: Leaf) -> void:
 	var pull := smoothstep(0.15, 0.6, beat) * (1.0 - smoothstep(0.7, 1.0, beat))
 	var tip := Vector2(470, 430)
 	var butt := tip + Vector2(-66, 190)
+	_limb(l, butt, tip + Vector2(-9, 26), 18.0, 16.0, NEAR)
+	_limb(l, tip + Vector2(-9, 26), tip, 16.0, 6.5, NEAR)
 	_limb(l, butt, tip + Vector2(-9, 26), 15.0, 13.0, Color(0.95, 0.89, 0.78))
 	_limb(l, tip + Vector2(-9, 26), tip, 13.0, 3.5, Color(0.95, 0.89, 0.78))
 	# one fist round the chalk, from below
