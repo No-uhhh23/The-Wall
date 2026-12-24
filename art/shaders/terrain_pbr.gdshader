@@ -54,6 +54,7 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_regions.gdshaderinc"
 #include "res://art/shaders/include/rim_cliff.gdshaderinc"
 #include "res://art/shaders/include/rim_shore.gdshaderinc"
+uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
@@ -208,6 +209,7 @@ void fragment() {
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
 	}
+	up -= 0.10 * rim_carved;      // narrow ledges stay bare rock
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
@@ -424,7 +426,7 @@ void fragment() {
 	if (rim_beds > 0.0) {
 		vec3 gn = normalize(v_world_normal);
 		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
-		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
 		rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
 	}
 
@@ -435,7 +437,7 @@ void fragment() {
 	SPECULAR = mix(0.22, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
-	AO = mix(0.55, 1.0, result.height);
-	AO_LIGHT_AFFECT = 0.3;
+	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved);
+	AO_LIGHT_AFFECT = mix(0.3, 0.75, rim_carved);
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 }
