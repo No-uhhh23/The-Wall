@@ -152,6 +152,7 @@ const RAGGED := "
 "
 ## The stones that come through: wet, dark, round, with mud up their sides.
 const STONES := "
+	if (coat && pebbles) { c *= 0.58; }
 	if (stone_in >= 0.0) {
 		float round_ = min(dot(stone_off, stone_off), 1.0);
 		vec3 dry = mix(vec3(0.17, 0.165, 0.16), vec3(0.23, 0.18, 0.13), fract(stone_in * 23.0)) * (0.30 + 0.38 * fract(stone_in * 5.1));
@@ -171,6 +172,7 @@ const OVER := "
 ## what lies there already.
 const WET := "shader_type spatial;
 render_mode unshaded, blend_mul, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+stencil_mode read, compare_not_equal, 77;      // the mud, the boat and the bones are wet enough
 varying vec2 on;
 varying vec3 at_land;
 float grain(vec2 p) {
@@ -384,6 +386,12 @@ static func _draped(code: String) -> String:
 	return code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {" + DRAPE)
 
 
+## Leaves a mark where it is drawn, so that what is laid over the shore later stays off it.
+static func _marked(code: String) -> String:
+	var at := code.find(";", code.find("render_mode")) + 1
+	return code.insert(at, "\nstencil_mode write, 77;")
+
+
 static func _material(part: String, light: Color, lies := false, stony := false) -> Material:
 	var key := part + (light.to_html() if part == "glow" else "") + ("~" if lies else "") + ("^" if stony else "")
 	if _mats.has(key):
@@ -415,6 +423,9 @@ static func _material(part: String, light: Color, lies := false, stony := false)
 					if "emit += moon_fill(" in line or "exp(-9.0 * max(dot(COLOR.rgb" in line:
 						_hide.code = _hide.code.replace(line, "")
 			m.shader = _hide
+			if stony:
+				m.shader = Shader.new()
+				m.shader.code = _marked(_hide.code)
 			for p: Array in [["base_color", Color.WHITE], ["rim_strength", 0.15], ["shadow_fill", 0.45], ["specular_strength", 0.4], ["specular_glossiness", 28.0], ["paint_strength", 0.12], ["fineness", 0.45], ["detail_end", 40.0], ["sheen", Color(0, 0, 0, 1)]]:
 				m.set_shader_parameter(p[0], p[1])
 	if lies:
