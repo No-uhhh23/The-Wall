@@ -226,3 +226,9 @@ The opening's words. The critic read them and checked that every spoken line of 
 | Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
 |---|---|---|---|---|---|---|
 | 3 | mobs | 4 | 15 | Moon Otter | 9 | A small real moon in its jaws, grey seas and a dark side, soft glow at night. You would follow it. Next: let the moon light the water as it floats |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | places | 2 | 16 | The chapel | 8 | A painted figurehead with closed eyes, readable from the pews, under the hanging ships. (Critic's own pictures.) Next: carve the arms, they end in stumps |
+| 2 | places | 2 | 17 | The crypt | 7 | A prow standing up through the floor beats any plinth, but from the entrance it hides the legendary sword completely. (Critic's own picture) |
+| 2 | places | 2 | 20 | The brink | 9 | A broken quay on arches over the real drop, with the great chain hanging off its end |
