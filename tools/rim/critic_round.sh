@@ -16,7 +16,7 @@ P
 }
 air() {
 	SIZE=1600x900 XDG_DATA_HOME=/tmp/critair bash tools/rim/air.sh "$O/air" fallW,-5150,-1400,560,-75,-6,17.5 rimE,5250,-3000,560,75,-14,9 \
-		south,-2650,1500,14,60,-2,12 lake,3000,-3300,40,-120,-4,16 lakeW,-4300,-1500,25,-75,-7,9 crater,3400,350,120,49,-38,18
+		south,-2650,1500,160,60,-2,12 lake,3000,-3300,40,-120,-4,16 lakeW,-4300,-1500,25,-75,-7,9 crater,3400,350,120,49,-38,18
 	sheet "$O/air.jpg" "$O"/air/{fallW,rimE,south,lake,lakeW,crater}.jpg
 }
 foot() {

@@ -25,12 +25,36 @@ vec3 region_bump(int layer, vec2 xz, float tile, float strength) {
 	return vec3(v.x, 0.0, -v.y);
 }
 
+// Lava that cooled into upright pillars, tier over tier, snapped off at uneven heights.
+// x: how light, y: which way it is rounded, z: a broken top, w: 0 where they would be too small to draw.
+vec4 region_pillars(vec2 face, vec3 p, vec4 nb, vec4 nm) {
+	float level = p.y / 19.0 + nb.r * 1.6;
+	float tier = floor(level);
+	float col = face.x / 3.6 + fract(tier * 0.618) * 9.0 + (nm.r - 0.5) * 0.9;
+	float own = fract(sin(floor(col) * 12.99 + tier * 78.23) * 43758.5);
+	float round_ = fract(col) - 0.5;
+	float snapped = smoothstep(0.10, 0.0, fract(level) - own * 0.22);
+	float light = mix(0.62, 1.45, own) * (1.0 - 0.80 * smoothstep(0.33, 0.48, abs(round_))) * (1.0 - 0.6 * snapped);
+	return vec4(light, round_, snapped, 1.0 - smoothstep(0.10, 0.42, fwidth(face.x / 3.6)));
+}
+
+// Round the Cinder Horn ash and black rock lie over whatever land comes next, so no pale ground shows in torn patches:
+// further to the west, where the valley up to it runs, and gone where the old land begins (x 1600). own: the volcano's own share.
+float rim_burnt(vec3 p, vec4 nb, float own, float snow) {
+	float reach = length(p.xz - vec2(3250.0, 230.0)) - 280.0 * smoothstep(2900.0, 2300.0, p.x);
+	return max(own, smoothstep(1500.0, 1050.0, reach + (nb.g - 0.5) * 420.0) * (1.0 - snow) * smoothstep(1600.0, 1900.0, p.x));
+}
+
+// The air is brown in the west of the volcano's land and blue in its east; the rock is to look black in both. Laid on last.
+vec3 ash_tint(vec3 p, float burnt) {
+	return mix(vec3(1.0), mix(vec3(1.10, 1.0, 0.88), vec3(0.62, 0.82, 1.12), smoothstep(2900.0, 2300.0, p.x)), burnt);
+}
+
 void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float snow, float dist) {
 	float red = wa.w * smoothstep(1250.0, 1000.0, distance(p.xz, vec2(2850.0, -4480.0)));
 	float cold = max(wa.z, snow);
-	// round the Cinder Horn ash lies over whatever land comes next, so no pale ground shows in torn patches
 	float off = length(p.xz - vec2(3250.0, 230.0));
-	float burnt = max(wb.y, smoothstep(1500.0, 1050.0, off + (nb.g - 0.5) * 420.0) * (1.0 - snow));
+	float burnt = rim_burnt(p, nb, wb.y, snow);
 	float black = wc.z;
 	if (red + cold + burnt + black < 0.02) return;
 	nb = mix(nb, texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0), 0.75);
@@ -96,21 +120,38 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		float flow = smoothstep(-1.0, 1.0, (run_ + (fl.a - 0.5) * 0.14 - 0.48) / mix(0.13, 0.05, close));
 		vec3 lava = mix(vec3(0.034, 0.037, 0.043), vec3(0.086, 0.091, 0.100), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.115, 0.055, 0.042) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
-		vec3 ash = mix(vec3(0.064, 0.069, 0.077), vec3(0.118, 0.123, 0.133), nm.g) * dust.g;
-		float lies = flow * (1.0 - steep * 0.85);
+		vec3 ash = mix(vec3(0.058, 0.060, 0.064), vec3(0.104, 0.105, 0.110), nm.g) * dust.g;
+		float lies = flow * (1.0 - steep) * smoothstep(0.86, 0.96, gn.y);
 		c = mix(c, mix(lava, ash, lies), burnt);
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));
 		// Steep faces show how the mountain was built: flow upon flow, each with a broken dark front and ash on its back.
 		vec4 crag = region_photo(L_BASALT, face, 34.0);
-		vec3 wall = mix(vec3(0.040, 0.042, 0.049), vec3(0.150, 0.142, 0.140), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec3 wall = mix(vec3(0.026, 0.028, 0.032), vec3(0.086, 0.084, 0.086), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec4 col = region_pillars(face, p, nb, nm);
+		float rows = smoothstep(0.36, 0.45, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.76, 0.62, gn.y) * col.w;
+		wall *= mix(1.0, col.x, rows);
+		n = normalize(n + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows * burnt);
 		c = mix(c, wall, steep * burnt * 0.9);
 		n = normalize(n + region_bump(L_BASALT, face, 34.0, 2.4) * steep * burnt);
-		rough = mix(rough, mix(0.62, 0.95, lies), burnt);
+		rough = mix(rough, mix(0.88, 0.97, lies), burnt);
 	}
 	if (black > 0.02) {
 		vec4 st = region_photo(L_BASALT, face, 6.0);
-		vec3 rock = mix(vec3(0.075, 0.082, 0.110), vec3(0.26, 0.27, 0.34), bed) * st.rgb;
-		c = mix(c, rock, black * steep * 0.9);
+		vec4 crag = region_photo(L_BASALT, face, 31.0);
+		vec3 rock = mix(vec3(0.042, 0.042, 0.046), vec3(0.150, 0.142, 0.145), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
+		vec4 col = region_pillars(face, p, nb, nm);
+		float rows = smoothstep(0.36, 0.45, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.76, 0.62, gn.y) * col.w;
+		rock *= mix(1.0, col.x, rows);
+		if (close > 0.01) {
+			// Within reach: chips and grain, black clefts, and lichen in rings where the damp stands.
+			float grain = region_photo(L_PALEROCK, face, 2.3).g;
+			rock *= mix(1.0, clamp(pow(grain, 2.2), 0.25, 1.9) * mix(0.30, 1.0, smoothstep(0.30, 0.46, crag.a * 0.6 + st.a * 0.4)), close);
+			vec4 spots = texture(noise_tex, face / 7.0);
+			float lichen = smoothstep(0.60, 0.68, spots.g * 0.7 + st.a * 0.3) * smoothstep(0.45, 1.0, grain);
+			rock = mix(rock, mix(vec3(0.050, 0.105, 0.080), vec3(0.150, 0.150, 0.085), smoothstep(0.40, 0.62, spots.r)), lichen * 0.7 * close);
+		}
+		c = mix(c, rock, black * steep * 0.95);
+		n = normalize(n + (region_bump(L_BASALT, face, 31.0, 2.2) + region_bump(L_BASALT, face, 4.3, 2.2) * close + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows) * steep * black);
 	}
 }
 

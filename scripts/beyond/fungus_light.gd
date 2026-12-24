@@ -6,7 +6,7 @@ extends Node3D
 const LAMPS := 9
 const REACH := 95.0          # farther fungi throw no light
 const SQUARE := 64.0
-const ENERGY := 6.0
+const ENERGY := 26.0
 
 var _near := {}              # square -> [[where the lamp hangs, how far it shines, colour]]
 var _lamps: Array[OmniLight3D] = []
@@ -30,12 +30,12 @@ func _process(delta: float) -> void:
 		if not mine.is_empty():
 			if lamp.position == mine[0]:
 				want = 1.0
-			elif lamp.light_energy < 0.02:
+			elif lamp.light_energy < 0.1:
 				lamp.position = mine[0]
 				lamp.omni_range = mine[1]
 				lamp.light_color = mine[2]
 		lamp.light_energy = move_toward(lamp.light_energy, want * ENERGY, delta * ENERGY)
-		lamp.visible = lamp.light_energy > 0.01
+		lamp.visible = lamp.light_energy > 0.05
 
 
 func _choose() -> void:
