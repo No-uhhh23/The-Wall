@@ -34,8 +34,8 @@ const PLACES := {
 	&"wreck_field": {"title": "The Wreck Field", "kind": "wonder", "xz": Vector2(1380, -5230), "radius": 85.0, "pad": 80.0, "height": 2.6, "yaw": 2.6},
 	&"widows_light": {"title": "Widow's Light", "kind": "wonder", "xz": Vector2(820, -5800), "radius": 40.0, "pad": 35.0, "height": 14.0, "yaw": PI, "trail": false},
 
-	# on the flank of the Cinder Horn, at the rim ("trail": false until the trails are baked again)
-	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2885, 225), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
+	# on the flank of the Cinder Horn, at the rim
+	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2885, 195), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0},
 }
 
 

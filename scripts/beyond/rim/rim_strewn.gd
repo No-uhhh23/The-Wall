@@ -123,13 +123,11 @@ static func look(form: String, on: BeyondRimLand) -> ShaderMaterial:
 
 ## Draws a plan and makes it solid.
 func put(plan: Dictionary) -> void:
-	var body := StaticBody3D.new()
-	body.name = "Solid"
-	body.add_to_group("great_rocks")
-	add_child(body)
 	for sq: Vector2i in plan:
 		if not is_inside_tree():
 			return
+		var body := StaticBody3D.new()       # one to a square: a body is worked out afresh with every shape it gets
+		body.add_to_group("great_rocks")
 		var mid := (Vector2(sq) + Vector2.ONE * 0.5) * SQUARE
 		for form: String in plan[sq]:
 			var all: Array = plan[sq][form]
@@ -150,6 +148,7 @@ func put(plan: Dictionary) -> void:
 			mi.visibility_range_end_margin = 30.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			add_child(mi)
+		add_child(body)
 		await Pace.rest("rim: strewn")
 
 
