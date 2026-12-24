@@ -12,6 +12,13 @@ vec4 region_photo(int layer, vec2 xz, float tile) {
 	return vec4(sqrt(max(a.rgb * b.rgb, vec3(0.0))) / max(mean, vec3(0.02)), a.a * 0.5 + b.a * 0.5);
 }
 
+// Where a photo lies on a face: from above on the flat, from the side it looks to on a wall (from above it would smear down).
+vec2 region_face(vec3 p, vec3 gn, float turn) {
+	vec3 w = abs(gn) + vec3(0.0, 0.12, 0.0) + (turn - 0.5) * vec3(0.22, 0.0, -0.22);
+	if (w.y > max(w.x, w.z)) return p.xz;
+	return w.x > w.z ? vec2(p.z, -p.y) : vec2(p.x, -p.y);
+}
+
 vec3 region_bump(int layer, vec2 xz, float tile, float strength) {
 	vec4 t = texture(normal_rough, vec3(xz / tile, float(layer)));
 	vec3 v = unpack_n(t, strength);
@@ -27,6 +34,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 	nb = mix(nb, texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0), 0.75);
 	nm = texture(noise_tex, vec2(p.x * 0.42 - p.z * 0.91, p.x * 0.91 + p.z * 0.42) / 47.0 + p.y * 0.006);
 	float close = 1.0 - smoothstep(35.0, 120.0, dist);
+	vec2 face = region_face(p, gn, nm.b);
 	float steep = smoothstep(0.88, 0.70, gn.y + (nm.g - 0.5) * 0.16);
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	// The layers of the rock: height, sagging a little from place to place.
@@ -49,7 +57,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		// Snow packed by the wind lies in long ridges; hollows are swept down to blue ice; cliffs stand dark.
 		vec4 w = texture(noise_tex, vec2(p.x * 0.8 + p.z * 0.6, (p.z * 0.8 - p.x * 0.6) * 2.2) / 44.0);
 		vec4 ph = region_photo(L_SNOW, p.xz, 5.0);
-		vec4 st = region_photo(L_ROCK, p.xz + p.y * vec2(0.7, 0.5), 6.0);
+		vec4 st = region_photo(L_ROCK, face, 6.0);
 		float bare = smoothstep(0.35, 0.62, steep + (st.a - 0.5) * 0.9);
 		// here and there the ground breaks through on the flat too
 		bare = max(bare, smoothstep(0.60, 0.67, nm.g * 0.4 + nb.r * 0.6 + (st.a - 0.5) * 0.30));
@@ -66,11 +74,11 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec3 rock = mix(vec3(0.085, 0.092, 0.110), vec3(0.25, 0.26, 0.29), bed) * st.rgb;
 		float ledge = smoothstep(0.52, 0.66, lay.g * 0.35 + nm.g * 0.35 + gn.y * 0.30);
 		c = mix(c, mix(rock, vec3(0.78, 0.83, 0.90), ledge * 0.75), bare * cold);
-		n = normalize(n + region_bump(L_ROCK, p.xz + p.y * vec2(0.7, 0.5), 6.0, 1.2) * bare * cold * close);
+		n = normalize(n + region_bump(L_ROCK, face, 6.0, 1.2) * bare * cold * close);
 	}
 	if (burnt > 0.02) {
 		// The light here is brown, so the rock is painted cooler than it looks. Black flows, one over the other, their skin cracked into plates; grey ash lies between, rust where they are old.
-		vec2 at = p.xz + p.y * vec2(0.6, -0.5);
+		vec2 at = face;
 		vec4 fl = region_photo(L_BASALT, at, 7.0);
 		vec4 dust = region_photo(L_SAND, p.xz, 5.0);
 		float flow = smoothstep(0.44, 0.52, nb.g * 0.55 + nm.r * 0.45 + (fl.a - 0.5) * 0.14);
@@ -83,7 +91,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		rough = mix(rough, mix(0.62, 0.95, lies), burnt);
 	}
 	if (black > 0.02) {
-		vec4 st = region_photo(L_BASALT, p.xz + p.y * vec2(0.7, 0.5), 6.0);
+		vec4 st = region_photo(L_BASALT, face, 6.0);
 		vec3 rock = mix(vec3(0.075, 0.082, 0.110), vec3(0.26, 0.27, 0.34), bed) * st.rgb;
 		c = mix(c, rock, black * steep * 0.9);
 	}

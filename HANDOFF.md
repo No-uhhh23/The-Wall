@@ -500,7 +500,12 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - Plants and rocks: `BeyondScatter.build_rim`, after the north (`beyond.rim_ready`). Grass uses `_rim_turf_for`. Monsters live there too. Names: `BeyondRim.LANDS`, `LAKES`.
 - Map tab: `MapCharts.world_rect()` is the round sheet, `beyond_rect()` still the squares (minimap). `tools/bake_beyond_passes.py` now surveys the whole circle.
 - Pictures: `tests/look.gd` (everything), `tests/air_shots.gd` (Vulkan, true haze and cloud, land only).
-- **Carved rock (Dec 24)**: every steep face outside the squares wears modelled rock (`scripts/beyond/rim/rock/*.res`, 160 blocks of 512 m, 2.3M triangles at their finest, the engine picks
+- **Mountains worn by water (Dec 24, VERSION 22)**: `tools/rim/wear.py` (15 s, needs gcc) lets rain cut the drawn ranges outside the squares: branching ridges, gullies, one leading peak a range.
+  It writes `beyond_rim_worn.bin` (`BeyondRim.worn_at`, added to the drawn shape) and `rim_lie.png` (r gully, g crest, b how much mountain, a how much sky each spot sees). `rim_range.gdshaderinc` paints from
+  that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
+  open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
+  where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 84 blocks of 512 m, 1M triangles at their finest, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
@@ -518,13 +523,13 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
-- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 92 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
+- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 90 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
   (`tools/sculpt/regions.py`; `GODOT=godot bash tools/sculpt/bake_monuments.sh --regions [names]`, 30 s). Shaders `region_rock`, `region_ice` heap ground round each foot by the land's real height; new materials get
-  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 92 draws, about a million triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
+  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 90 draws, about a million triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
   are safe to cross; where a trail runs the crust is always closed), `lava_lake`, `lava_stream`. The light over the volcano is brown, so its rock is painted cooler than it should look. Small things by the
   hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
-  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2885, 195): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
+  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2885, 195): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
 - **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
