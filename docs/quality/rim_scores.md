@@ -7,6 +7,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 | Round | main | Cliffs, mountains | Light, haze | Lakes, shores | Falls | Cloud sea | Tundra | Desert | Headlands | Volcano | Whole |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 0a76efca | 5 | 5 | 5 | 5 | 6 | 4 | 6 | 6 | 4.5 | **5.5** |
+| 2 | 8639e43 cliffs, light; 055dfe25 water, cloud; 11fb93e2 regions | 7 | 6 | 7 | 6.5 | 6.5 | 6 | 7 | 6.5 | 6 | **6.5**, but 5.5 as merged (green cliffs) |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
@@ -18,3 +19,12 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 - **Volcano**: lava is a disc of even pattern with a cut-out edge that doesn't light its walls (crater); the slopes are bare brown earth with straw, not lava rock (horn, horn_foot).
 - **Desert**: dunes are round lumps with no crest or lee side; props are strewn evenly (dunes).
 - **Headlands**: best area on foot; the hills behind are plain lumps.
+
+## Round 2 (Dec 24), what costs most
+- **Break, came in with the shores merge (055dfe25)**: every rim cliff below height 0 is flat olive green with a straight edge (fallW, rimE). Lakes thread told.
+- **Cliffs, mountains**: all the same level stack of beds; yellow-brown outlines and sooty pits along ledges; stretched texture close up (4150,-2150,1.8,-60,8). **Light**: evening is one brown wash (fallW).
+- **Lakes**: shore rocks in an even row like a wall; bank above still a smooth ramp with grass in rows; bed swirls like marbling.
+- **Falls**: strands hard-edged like cut paper; spray like small grey smoke; blobs of foam before the lip.
+- **Cloud**: horizon towers small, equal, crusty; near cloud burnt out at midday.
+- **Volcano**: lava streams are bright flat tiles laid on the slope (stream); lake still ends in a cut-out edge; ground reads brown, near black on foot in shade (horn_foot).
+- **Tundra**: the glacier valley is good (tun2, 7), the old slope still empty (tundra, 5). **Desert**: mesa skirts end in a hard line with white scratches (dunes); dune crests are waiting for the lead's bake. **Headlands**: big mushroom stems are plain tubes; the hills behind vanish in black.
