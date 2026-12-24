@@ -57,6 +57,7 @@ func go():
 		cam.position = p.position+Vector3(0,float(s[3]),0); cam.rotation_degrees = Vector3(float(s[5]),float(s[4]),0)
 		at._target = at._mood_at(p.position); at._cur = at._target.duplicate(true)
 		for k in at._fx: at._fx[k].visible = false
+		if rim.has_node("Homes"): rim.get_node("Homes").stand_all(p.position)
 		for i in 4: await process_frame
 		wall.sync_with_scene()
 		var last := Time.get_ticks_msec()

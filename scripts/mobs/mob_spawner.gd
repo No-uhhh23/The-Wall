@@ -90,6 +90,7 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		var place: Dictionary = BeyondPlaces.PLACES[k]
 		if place.kind != "pass":
 			s.clear_points.append([place.xz, float(place.radius) + 8.0])
+	s.clear_points.append_array(RimLife.QUIET)
 	for c: Array in HiddenMounts.clearings():
 		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	for c: Array in beyond.wonders.clearings():   # nobody lies in wait inside a wonder

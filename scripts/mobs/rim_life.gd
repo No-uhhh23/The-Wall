@@ -16,8 +16,11 @@ const GUESTS := {
 	"Wreckers' Lake": {&"mudclaw_crab": 0.6}, "Hushed Lake": {&"fen_strider": 0.4}, "Pale Lake": {&"frostwisp": 0.4},
 	"Lake Shimmer": {&"glassmoth": 0.6}, "Moon Lake": {&"glassmoth": 0.5}, "Lake of Reeds": {&"lantern_toad": 0.7, &"fen_strider": 0.6},
 }
+## Where people live out there without a wall: the cloud fishers' hamlet, the village below Windhallow, the orchard farm.
+const QUIET := [[Vector2(-240, -6880), 60.0], [Vector2(4280, -1720), 60.0], [Vector2(-2600, 560), 60.0]]
 const LAKE_REACH := 520.0        # a lake's own animals live this near its middle ...
 const LAKE_LOW := 14.0           # ... on ground this low
+const HOME_REACH := 150.0        # a pack this near one of its homes (RimHomes) goes to live there
 const RAYS := 3
 const RAY_SEES := 420.0          # nearer than this to the brink, there are rays
 
@@ -52,6 +55,9 @@ static func weights(gen: BeyondWorldGen, xz: Vector2, night: float) -> Dictionar
 	_add(out, n[0], 0.25 if n[1] != "" else 1.0, night)
 	if n[1] != "":
 		_add(out, n[1], 1.0, night)
+	for id: StringName in out:         # who has a home close by is mostly found there
+		if not RimHomes.home_near(id, xz, HOME_REACH).is_empty():
+			out[id] *= 5.0
 	return out
 
 
@@ -78,6 +84,9 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 	if pack.is_empty():
 		return
 	var d: Dictionary = MobCatalog.MOBS[(pack[0] as Mob).mob_id]
+	var at_home := _go_home(gen, pack, centre, rng)
+	if at_home and d.get("plan", "") == "biped":
+		return
 	var family: Dictionary = d.get("family", {})
 	var calves := 0
 	if not family.is_empty() and pack.size() > 1 and rng.randf() < float(family.chance):
@@ -103,6 +112,8 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 				m.elite = ""
 		m.add_child(h)
 	# A hunter of the shore lies at the water, not on the hill behind it, and so do otters.
+	if at_home:
+		return
 	if d.get("lurk", "") == "shore" or (pack[0] as Mob).mob_id == &"moon_otter":
 		var shore := shore_near(gen, Vector3(centre.x, 0, centre.y), 170.0)
 		if shore != Vector3.INF:
@@ -116,6 +127,30 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 					m.position = shore + Vector3.UP * 0.2
 				m.home = m.position
 				m.get_node("Habits").origin = m.position
+
+
+## If one of their homes is near, they are there: round it, or at the fire.
+static func _go_home(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: RandomNumberGenerator) -> bool:
+	var h := RimHomes.home_near((pack[0] as Mob).mob_id, centre, HOME_REACH)
+	if h.is_empty():
+		return false
+	var k: Dictionary = RimHomes.KINDS[h[0]]
+	var way := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(float(h[3])))     # out of its door
+	var door := Vector3(h[1], 0, h[2]) + way * (float(k.stand) * 0.5 + float(k.keep) * float(k.size) * 0.7)
+	door.y = gen.height_at(door.x, door.z)
+	if h[0] == "raider_camp":
+		make_camp(pack, Vector3(h[1], 0, h[2]) + way * 1.1, float(k.keep) + 3.0, gen)
+		return true
+	for i in pack.size():
+		var m: Mob = pack[i]
+		var up := m.position.y - gen.height_at(m.position.x, m.position.z)
+		var p := door + way.rotated(Vector3.UP, rng.randf_range(-1.2, 1.2)) * (float(k.stand) * 0.7 * i + rng.randf_range(0.5, 2.0))
+		p.y = gen.height_at(p.x, p.z)
+		if p.y < -0.6:
+			p = door
+		m.position = p + Vector3.UP * up
+		m.home = Vector3(p.x, p.y, p.z)
+	return true
 
 
 ## The nearest place where the ground goes under water, or Vector3.INF.

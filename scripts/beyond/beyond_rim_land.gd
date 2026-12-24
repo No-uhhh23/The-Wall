@@ -12,7 +12,7 @@ const CELLS := 64                     # of 8 m along a block
 const BLOCK := CELLS * BeyondRim.SPACING
 const REACH := [420.0, 1700.0]        # metres from a block within which it has every sample, every second one
 const STEPS := [1, 2, 4]
-const PARTS := ["clouds", "falls", "crater", "cliffs", "shores", "regions"]      # scripts/beyond/rim/rim_*.gd, one owner each
+const PARTS := ["clouds", "falls", "crater", "cliffs", "shores", "regions", "homes"]      # scripts/beyond/rim/rim_*.gd, one owner each
 
 var gen: BeyondWorldGen
 var rim: BeyondRim

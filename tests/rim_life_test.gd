@@ -34,12 +34,15 @@ func _run() -> void:
 	sp = scene.get_node("Mobs")
 	gen = scene.gen
 	scene.player.set_physics_process(false)
+	for h in scene.player.find_children("*", "", true, false):
+		if "invulnerable" in h:
+			h.invulnerable = true
 	sp.set_physics_process(false)
 	var only := ""      # --only=camp runs one part
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
-	for part: String in ["tables", "herd", "shy", "birds", "hidden", "rays", "castle", "camp"]:
+	for part: String in ["tables", "herd", "shy", "birds", "hidden", "rays", "castle", "camp", "homes"]:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("RIM LIFE TEST: ", "PASS" if fails.is_empty() else "FAIL %s" % [fails])
@@ -250,3 +253,36 @@ func _camp() -> void:
 	print("      raiders: ", g.mobs.map(func(m: Mob) -> Array: return [m.state, m.at_ease, m.rig.ease, m.rig.ease_goal, m.brain != null]))
 	_check(g.mobs.size() > 1 and g.mobs[0].rig.ease > 0.5, "raiders crouch at the fire (%s)" % [g.mobs.map(func(m: Mob) -> StringName: return m.mob_id)])
 	await _clear(g.mobs)
+
+
+## Every home stands on open ground, holds something, and its own creatures go there.
+func _homes() -> void:
+	var regions: Script = load("res://scripts/beyond/rim/rim_regions.gd")
+	var rocks: Array = regions.taken()
+	for h: Array in RimHomes.AT:
+		var xz := Vector2(h[1], h[2])
+		var y: float = gen.height_at(xz.x, xz.y)
+		var label := "%s at %d, %d" % h.slice(0, 3)
+		_check(gen.on_land(xz.x, xz.y, 25.0) and y > 0.3, label + ": dry land (%.1f)" % y)
+		_check(not rocks.any(func(r: Array) -> bool: return xz.distance_to(r[0]) < float(r[1]) + 3.0), label + ": clear of the great rocks")
+		_check(sp._spot_ok(xz) or h[0] in ["false_beacon", "tide_heap", "mud_slide", "otter_holt", "skua_ledge", "crawler_cone"], label + ": its creatures can come")
+	for kind: String in RimHomes.KINDS:
+		var h: Array = RimHomes.AT.filter(func(a: Array) -> bool: return a[0] == kind)[0]
+		var at := Vector2(h[1], h[2])
+		var pack: Array = await _pack(RimHomes.KINDS[kind].mob, at + Vector2(70, 40), 3, 30.0, false)
+		for m: Mob in pack:
+			m.ai_enabled = false           # or they are the end of the visitor
+		_stand(at + Vector2(14, 9))
+		var homes: Node = scene.find_child("Homes", true, false)
+		for i in 40:
+			await _wait(0.5)
+			if homes.get_children().any(func(n: Node3D) -> bool: return Vector2(n.position.x, n.position.z).distance_to(at) < 1.0 and n.has_meta("finds_made")):
+				break
+		var there: Array = homes.get_children().filter(func(n: Node3D) -> bool: return n.name.begins_with(kind.to_pascal_case()) and Vector2(n.position.x, n.position.z).distance_to(at) < 1.0)
+		_check(there.size() == 1, kind + " stands there")
+		var near := pack.filter(func(m: Mob) -> bool: return is_instance_valid(m) and Vector2(m.home.x, m.home.z).distance_to(at) < 45.0).size()
+		_check(near >= 2 or kind in ["owl_roost", "skua_ledge"], "%s: its creatures live there (%d)" % [kind, near])
+		if there.size() == 1:
+			var finds: int = there[0].get_children().filter(func(n: Node) -> bool: return n is LootCache or n.is_in_group("place_finds")).size()
+			_check(finds >= 1 or there[0].has_meta("finds_made"), "%s: something to find (%d)" % [kind, finds])
+		await _clear(pack)
