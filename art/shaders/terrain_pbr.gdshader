@@ -157,7 +157,7 @@ void fragment() {
 	// repeat never lines up.
 	// Height slides it too, so on a steep face it does not smear downhill.
 	vec2 hs = p.y * vec2(0.83, -0.57);
-	vec4 nm = noise4(p.xz + hs + (nb.rg - 0.5) * 40.0, 37.0);
+	vec4 nm = noise_patch(p.xz + hs, nb);
 	// Region numbers for the ground photos (tex_free), from the same noise.
 	float kg = nm.g * 2.0 + nm.r * 2.0 + nb.g * 9.0;
 	float kf = nb.g * 3.0 + nb.r * 4.0;
@@ -231,6 +231,7 @@ void fragment() {
 		vec3 land = s.albedo * tint;
 		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
 		if (i == 6) land = shimmer_turf(land, dryness);
+		else if (i == 11) land = shore_heath(land, dryness);
 		g.albedo += land * w;
 		g.height += s.height * w;
 		g.n += s.n * w;
@@ -256,7 +257,7 @@ void fragment() {
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		d.albedo *= mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z);
+		d.albedo *= earth_of(wb, wc);
 		g = hblend(g, d, dirt_t, edge);
 	}
 
@@ -279,7 +280,7 @@ void fragment() {
 	float wet = 0.0;
 	if (wc.y > 0.02) {
 		float flat_salt = wc.y * (1.0 - rockiness) * smoothstep(0.97, 0.995, up);
-		wet = flat_salt * salt_mirror * smoothstep(0.44, 0.56, nb.r * 0.7 + nm.g * 0.3);
+		wet = flat_salt * salt_mirror * smoothstep(0.42, 0.66, nb.r * 0.8 + nm.g * 0.2);     // a broad, soft edge: the film thins out
 		float close = 1.0 - smoothstep(60.0, 120.0, dist);
 		if (close > 0.0) {
 			vec3 e = crust_edge((p.xz + (nf.rg - 0.5) * 0.7) / salt_cell);
@@ -298,7 +299,7 @@ void fragment() {
 		// Nightfold: threads of something alive under the black soil.
 		float thread = abs(nm.r - 0.5 + (nf.r - 0.5) * 0.10);
 		lit_vein = smoothstep(0.022, 0.004, thread) * smoothstep(0.42, 0.62, nb.b) * wc.z;
-		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist));
+		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist)) * smoothstep(0.86, 0.95, up);      // on level ground: down a slope they ran like paint
 	}
 
 	// Shore sand.
@@ -307,7 +308,7 @@ void fragment() {
 	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
+		sand.albedo *= beach_of(wb, wc);
 		// The Wreckers' Shore keeps the marks of the tide: ripples, bent and broken up.
 		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 45.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
 		if (rip > 0.01) {
@@ -414,7 +415,9 @@ void fragment() {
 	// Worn trails (off unless BeyondTrails turned them on).
 	vec4 trail = trail_cover(p, nm);
 	if (trail.x > 0.01) {
-		result = trail_blend(result, ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far), trail, p, detail, far);
+		Surf earth = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
+		result = trail_blend(result, earth, trail, p, detail, far);
 	}
 
 	// Large-scale tonal variation, so a whole valley is never one swatch.
