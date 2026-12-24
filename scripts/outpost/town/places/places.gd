@@ -2,7 +2,8 @@ extends RefCounted
 ## Places of the town that people made and use, each designed for its one spot: the climbers' tree
 ## at the head of the climb, the Lookout, what stands along the cliff walk...
 ## One script per place in this folder, with
-##   static func draw(tm: TownMesh, h: Callable)     in the world's own frame; h.call(x, z) is the ground
+##   static func draw(tm: TownMesh, h: Callable)     in the world's own frame; h.call(x, z) is the ground.
+##                                                    Runs on a worker: no nodes in here, they go into finish()
 ##   static func finish(root: Node3D, h: Callable)   (if it needs lights, signs or anything that moves)
 ## They roll dice of their own, so nothing else in town moves when one of them changes.
 ## No class_name on purpose: preload it.
@@ -113,9 +114,8 @@ static func build(town: Node3D, only := PackedStringArray()) -> void:
 		var tm := TownMesh.new()
 		tm.plants = town._plants
 		var script: GDScript = LIST[k][0]
-		script.draw(tm, town._gy)
-		await Pace.rest("place: " + k)
-		tm.commit_in_squares(root, k, CELL, SEE, FINE)
+		await Pace.on_worker(func() -> void: script.draw(tm, town._gy), "place: " + k)
+		await tm.commit_in_squares_paced(root, k, CELL, SEE, FINE)
 		if script.has_method("finish"):
 			script.finish(root, town._gy)
 		await Pace.rest("place: " + k)

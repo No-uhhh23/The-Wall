@@ -741,6 +741,27 @@ static var _shade: StandardMaterial3D
 ## mesh per square of `cell` metres, so only the squares in view are drawn and
 ## only the near ones cast a shadow.
 func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0.0, fine_to := 0.0) -> void:
+	var parts := _into_squares(cell, fine_to)
+	for sq: Vector2i in parts:
+		_commit_square(parent, "%s_%d_%d" % [node_name, sq.x, sq.y], parts[sq], see_to, fine_to)
+	commit(parent, node_name)      # what is left: shapes, plants, pots
+
+
+## commit_in_squares(), sorted on a worker and set down a square at a time while a loading screen is up.
+func commit_in_squares_paced(parent: Node, node_name: String, cell: float, see_to := 0.0, fine_to := 0.0) -> void:
+	var out: Array = [{}]
+	await Pace.on_worker(func() -> void: out[0] = _into_squares(cell, fine_to), "town mesh: squares")
+	for sq: Vector2i in out[0]:
+		if not is_instance_valid(parent):
+			return
+		_commit_square(parent, "%s_%d_%d" % [node_name, sq.x, sq.y], out[0][sq], see_to, fine_to)
+		await Pace.rest("town mesh: square")
+	if is_instance_valid(parent):
+		commit(parent, node_name)
+
+
+## Square -> [its TownMesh, the little things in it (TownMesh, or null)]. Pure work.
+func _into_squares(cell: float, fine_to: float) -> Dictionary:
 	var parts := {}      # Vector2i -> TownMesh
 	for key: String in _surfaces:
 		var s: Dictionary = _surfaces[key]
@@ -777,19 +798,21 @@ func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0
 				o.c = pc
 	_surfaces.clear()
 	for sq: Vector2i in parts:
-		if fine_to > 0.0:
-			var fine := (parts[sq] as TownMesh)._take_fine()
-			var fi := fine.commit(parent, "%s_%d_%dFine" % [node_name, sq.x, sq.y]) if not fine._surfaces.is_empty() else null
-			if fi:
-				fi.visibility_range_end = fine_to
-				if fi.has_node("Shadow"):
-					(fi.get_node("Shadow") as MeshInstance3D).visibility_range_end = fine_to
-		var mi := (parts[sq] as TownMesh).commit(parent, "%s_%d_%d" % [node_name, sq.x, sq.y])
+		var whole: TownMesh = parts[sq]
+		var fine: TownMesh = whole._take_fine() if fine_to > 0.0 else null
+		parts[sq] = [whole, fine if fine and not fine._surfaces.is_empty() else null]
+	return parts
+
+
+func _commit_square(parent: Node, node_name: String, part: Array, see_to: float, fine_to: float) -> void:
+	for k in [1, 0]:
+		if part[k] == null:
+			continue
+		var mi := (part[k] as TownMesh).commit(parent, node_name + ("Fine" if k == 1 else ""))
 		if mi:
-			mi.visibility_range_end = see_to
+			mi.visibility_range_end = fine_to if k == 1 else see_to
 			if mi.has_node("Shadow"):
-				(mi.get_node("Shadow") as MeshInstance3D).visibility_range_end = see_to
-	commit(parent, node_name)      # what is left: shapes, plants, pots
+				(mi.get_node("Shadow") as MeshInstance3D).visibility_range_end = mi.visibility_range_end
 
 
 ## Takes out every material there is little of (a rope, a ring, a book: under FINE square metres of it all
