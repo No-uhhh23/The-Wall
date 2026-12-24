@@ -69,16 +69,8 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		// here and there the ground breaks through on the flat too
 		bare = max(bare, smoothstep(0.60, 0.67, nm.g * 0.4 + nb.r * 0.6 + (st.a - 0.5) * 0.30));
 		float open_ = (1.0 - bare) * cold;
-		// wind ridges: long tongues with a sharp lee edge, blue in their shade, each with finer ones on its back
-		vec2 along = vec2(p.x * 0.8 + p.z * 0.6, p.z * 0.8 - p.x * 0.6) + (nm.rg - 0.5) * 3.0;
-		float ra = fract(along.y / 3.7 + w.r * 2.2);
-		float rb = fract(along.y / 0.83 + texture(noise_tex, along * vec2(0.03, 0.09)).r * 2.6);
-		float lie = smoothstep(0.38, 0.56, w.b) * open_ * smoothstep(0.80, 0.93, gn.y);
-		float lee = smoothstep(0.80, 0.86, ra) * smoothstep(1.0, 0.94, ra) * lie;
-		float fine = smoothstep(0.72, 0.84, rb) * smoothstep(1.0, 0.92, rb) * lie * (1.0 - smoothstep(14.0, 40.0, dist));
-		n = normalize(n + vec3(-0.6, 0.0, 0.8) * ((w.r - 0.5) * 0.7 * open_ * mix(0.3, 1.0, close) + (lee * 1.1 + fine * 0.45 - lie * 0.10) * close));
+		n = normalize(n + vec3(-0.6, 0.0, 0.8) * (w.r - 0.5) * 0.7 * open_ * mix(0.3, 1.0, close));
 		vec3 packed_ = mix(vec3(0.44, 0.58, 0.77), vec3(0.88, 0.905, 0.945), smoothstep(0.30, 0.58, w.g * 0.6 + nb.g * 0.4)) * mix(1.0, ph.g, 0.35);
-		packed_ = mix(packed_, vec3(0.40, 0.54, 0.76), (lee * 0.65 + fine * 0.30) * mix(0.35, 1.0, close));
 		float ice = smoothstep(0.53, 0.62, nb.b * 0.75 + w.b * 0.15 + ph.a * 0.10) * smoothstep(0.92, 0.98, gn.y) * open_;
 		vec4 split = region_photo(L_PALEROCK, p.xz, 9.0);
 		vec3 blue = mix(vec3(0.10, 0.30, 0.42), vec3(0.42, 0.66, 0.76), clamp(split.a * 1.5 - 0.25 + (nm.g - 0.5), 0.0, 1.0));
@@ -102,7 +94,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec4 tongue = textureGrad(noise_tex, vec2(turn * 12.0 / TAU, off / 1900.0 + (nm.g - 0.5) * 0.03), dFdx(p.xz) / 500.0, dFdy(p.xz) / 500.0);
 		float run_ = mix(nb.g * 0.55 + nm.r * 0.45, 0.5 + (tongue.g - 0.5) * 1.25 + (nm.r - 0.5) * 0.35, 1.0 - smoothstep(900.0, 1500.0, off));
 		float flow = smoothstep(-1.0, 1.0, (run_ + (fl.a - 0.5) * 0.14 - 0.48) / mix(0.13, 0.05, close));
-		vec3 lava = mix(vec3(0.026, 0.029, 0.035), vec3(0.074, 0.080, 0.090), smoothstep(0.25, 0.75, fl.a)) * fl.g;
+		vec3 lava = mix(vec3(0.034, 0.037, 0.043), vec3(0.086, 0.091, 0.100), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.115, 0.055, 0.042) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
 		vec3 ash = mix(vec3(0.064, 0.069, 0.077), vec3(0.118, 0.123, 0.133), nm.g) * dust.g;
 		float lies = flow * (1.0 - steep * 0.85);
@@ -110,7 +102,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));
 		// Steep faces show how the mountain was built: flow upon flow, each with a broken dark front and ash on its back.
 		vec4 crag = region_photo(L_BASALT, face, 34.0);
-		vec3 wall = mix(vec3(0.040, 0.042, 0.049), vec3(0.150, 0.142, 0.140), smoothstep(0.28, 0.72, bed * 0.6 + crag.a * 0.4)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec3 wall = mix(vec3(0.040, 0.042, 0.049), vec3(0.150, 0.142, 0.140), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
 		c = mix(c, wall, steep * burnt * 0.9);
 		n = normalize(n + region_bump(L_BASALT, face, 34.0, 2.4) * steep * burnt);
 		rough = mix(rough, mix(0.62, 0.95, lies), burnt);
@@ -120,4 +112,24 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec3 rock = mix(vec3(0.075, 0.082, 0.110), vec3(0.26, 0.27, 0.34), bed) * st.rgb;
 		c = mix(c, rock, black * steep * 0.9);
 	}
+}
+
+// Wind ridges in every snowfield near you, laid on last: long tongues with a sharp lee edge, blue in their
+// shade, each with finer ones on its back.
+void wind_ridges(inout vec3 c, inout vec3 n, vec3 p, vec3 gn, vec4 nm, float cold, float dist) {
+	float near = 1.0 - smoothstep(45.0, 130.0, dist);
+	float lie = cold * near * smoothstep(0.42, 0.60, min(c.r, c.g)) * smoothstep(0.78, 0.92, gn.y);
+	if (lie < 0.01) return;
+	vec2 at = vec2(p.x * 0.8 + p.z * 0.6, p.z * 0.8 - p.x * 0.6);
+	vec4 w = texture(noise_tex, at * vec2(0.6, 1.5) / 60.0);
+	vec4 f = texture(noise_tex, at * vec2(0.03, 0.09));
+	at += (nm.rg - 0.5) * 1.6;
+	float ra = fract(at.y / 3.7 + w.r * 1.5);
+	float rb = fract(at.y / 0.83 + f.r * 2.6);
+	lie *= mix(0.25, 1.0, smoothstep(0.40, 0.58, w.b));
+	float lee = smoothstep(0.66, 0.84, ra) * smoothstep(1.0, 0.93, ra) * lie;
+	float fine = smoothstep(0.62, 0.84, rb) * smoothstep(1.0, 0.90, rb) * lie * (1.0 - smoothstep(14.0, 40.0, dist));
+	c *= mix(1.0, 0.72 + 0.20 * w.g + 0.12 * ra, lie);
+	c = mix(c, vec3(0.24, 0.37, 0.58), lee * 0.36 + fine * 0.18);
+	n = normalize(n + vec3(-0.6, 0.0, 0.8) * (lee * 0.52 + fine * 0.28 - lie * 0.06));
 }
