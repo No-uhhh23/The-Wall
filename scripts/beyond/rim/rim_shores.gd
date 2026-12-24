@@ -13,9 +13,9 @@ const BLOCK := 320.0              # metres of a block of solid shapes
 const SHELVES := 4
 const BOULDERS := 5               # three split, two worn
 const COBBLES := 3
-enum { SHELF, BOULDER, COBBLE, CRAG, STONE }      # a crag is a shelf several times the size, dark, snow on its tops
-const RANGE := {CRAG: 2600.0, SHELF: 1500.0, BOULDER: 600.0, COBBLE: 75.0, STONE: 230.0}
-const SIDE := {CRAG: 640.0, SHELF: 320.0, BOULDER: 240.0, STONE: 120.0, COBBLE: 64.0}   # metres of a block of each: all in it are drawn as finely as the nearest
+enum { SHELF, BOULDER, COBBLE, CRAG, STONE, BLOCKS }      # a crag is a shelf several times the size, dark, snow on its tops; blocks lie along the brink of the world
+const RANGE := {CRAG: 2600.0, SHELF: 1500.0, BOULDER: 600.0, COBBLE: 75.0, STONE: 230.0, BLOCKS: 2000.0}
+const SIDE := {CRAG: 640.0, SHELF: 320.0, BOULDER: 240.0, STONE: 120.0, COBBLE: 64.0, BLOCKS: 512.0}   # metres of a block of each: all in it are drawn as finely as the nearest
 const SOLID_FROM := 0.75          # boulders of this radius and more stop you
 
 var land: BeyondRimLand
@@ -126,7 +126,29 @@ func _plan() -> Dictionary:
 			var at := mid - up / up.length_squared() * clampf((a + h[i + 1] + h[i + w] + h[i + w + 1]) * 0.25, -STEP * up.length(), STEP * up.length())
 			_dress(rng, at, up.normalized(), put)
 	_white_isles(rng, put)
+	_brink(rng, put)
 	return {"items": items, "solid": solid}
+
+
+## Along the brink the cliff breaks up: blocks as large as a hut stand loose or have tipped over, in heaps with gaps between.
+func _brink(rng: RandomNumberGenerator, put: Callable) -> void:
+	for zi in range(2, rim.rows - 2, 2):
+		for xi in range(2, rim.width - 2, 2):
+			var at := rim.origin + Vector2(xi, zi) * STEP
+			var in_by := rim.inside_by(at.x, at.y)
+			if in_by < 5.0 or in_by > 34.0 or BeyondWorldGen.inside(at.x, at.y) or at.y > BeyondWorldGen.HALF - 60.0 or _by_a_fall(at):
+				continue
+			if at.distance_to(Vector2(4418, -1376)) < 130.0 or gen._n_detail.get_noise_2d(at.x * 0.6 + 90.0, at.y * 0.6) < 0.02:
+				continue
+			rng.seed = hash(Vector2i(xi, zi)) + 77
+			for k in rng.randi_range(1, 3):
+				var o := at + Vector2(rng.randf_range(-9, 9), rng.randf_range(-9, 9))
+				var y := gen.height_at(o.x, o.y)
+				if y < 3.0 or rim.inside_by(o.x, o.y) < 4.0 or gen.normal_at(o.x, o.y).y < 0.72:
+					continue
+				var s := lerpf(1.3, 6.5, pow(rng.randf(), 2.2))
+				var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0.0, 0.35)) * Basis.from_scale(Vector3(1.0, rng.randf_range(0.8, 1.5), 1.0) * s)
+				put.call(BLOCKS, rng.randi() % 3, Transform3D(b, Vector3(o.x, y - s * rng.randf_range(0.15, 0.4), o.y)), true)
 
 
 ## Moon Lake's islands and points lie white: dark rock breaks through them in lines that all run
@@ -249,6 +271,7 @@ func _meshes() -> Dictionary:
 	for k in SHELVES:
 		out[SHELF].append(_shelf(k + 40, 3).commit(null, true))
 	out[CRAG] = out[SHELF]
+	out[BLOCKS] = out[BOULDER]
 	var rng := RandomNumberGenerator.new()
 	for k in BOULDERS:
 		out[BOULDER].append(BeyondRocks.boulder(k + 210, BeyondRocks.Cut.SPLIT if k < 3 else BeyondRocks.Cut.WORN, null))
@@ -357,7 +380,8 @@ func _make_solid(solid: Dictionary, meshes: Dictionary) -> void:
 				some.append(pts[i])
 			var c := ConvexPolygonShape3D.new()
 			c.points = some
-			of[[BOULDER, k]] = c, "rim: shore shapes")
+			of[[BOULDER, k]] = c
+			of[[BLOCKS, k]] = c, "rim: shore shapes")
 	if not is_inside_tree():
 		return
 	for s: Shape3D in of.values():

@@ -399,7 +399,8 @@ static func gather_places(beyond: Node3D) -> Array:
 		var road := BeyondPlaces.way_in(k)
 		out.append({"xz": road, "centre": place.xz, "r": float(place.radius) * 0.7 if place.kind != "pass" else 0.0,
 			"name": String(place.title), "kind": String(place.kind), "major": true, "late": true})
-	return out
+	# Worn trails, their mask and bridges know the two squares only: out on the new land everybody finds their own way.
+	return out.filter(func(p: Dictionary) -> bool: return BeyondWorldGen.inside(p.xz.x, p.xz.y))
 
 
 static func places_key(places: Array) -> int:

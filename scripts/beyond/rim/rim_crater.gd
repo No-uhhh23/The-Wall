@@ -245,7 +245,7 @@ func _way_down(from: Vector2) -> PackedVector2Array:
 
 ## 1 where the melt lies open, 0 where crust has closed over it.
 static func _open(metres: float, start: float) -> float:
-	return smoothstep(-0.62, -0.30, sin(metres / 17.0 + start) + 0.25 * sin(metres / 5.3))
+	return smoothstep(-0.95, 0.35, sin(metres / 17.0 + start) + 0.25 * sin(metres / 5.3))
 
 
 func _stream(line: PackedVector2Array) -> Array:
@@ -263,11 +263,14 @@ func _stream(line: PackedVector2Array) -> Array:
 		var t := float(k) / n
 		var start := line[0].x
 		# it squeezes through narrows and spreads into pools where it is flat
-		var wide := (2.6 + 1.9 * t + 1.5 * sin(k * 0.23 + start) + 0.7 * sin(k * 0.71 + start * 2.0)) * smoothstep(-0.02, 0.05, t) * (1.0 - 0.75 * smoothstep(0.93, 1.0, t)) + 0.6
+		var wide := (2.6 + 1.9 * t + 1.5 * sin(k * 0.23 + start) + 0.7 * sin(k * 0.71 + start * 2.0)) * smoothstep(-0.02, 0.05, t) * (1.0 - 0.75 * smoothstep(0.80, 1.0, t)) + 0.6
+		# and where it falls steeply it runs fast and narrow
+		var fall := absf(gen.height_at(line[maxi(k - 2, 0)].x, line[maxi(k - 2, 0)].y) - gen.height_at(line[mini(k + 2, n - 1)].x, line[mini(k + 2, n - 1)].y)) / (4.0 * STEP)
+		wide *= lerpf(0.85, 0.42, smoothstep(0.25, 0.8, fall))
 		var open := _open(k * STEP, start)
 		if TRAILS.near_trail(line[k].x, line[k].y, 9.0):
 			open = 0.0
-		var hot := open * (1.0 - 0.65 * smoothstep(0.55, 1.0, t))
+		var hot := open * (1.0 - smoothstep(0.35, 0.93, t))      # it cools and closes over long before its end
 		var bed := -INF                  # over the highest ground it covers, so nothing pokes through
 		for q: float in [-1.05, -0.5, 0.0, 0.5, 1.05]:
 			for w: float in [-2.0, 0.0, 2.0]:
@@ -288,9 +291,9 @@ func _stream(line: PackedVector2Array) -> Array:
 				y = maxf(y, lerpf(bed, y, smoothstep(1.1, 2.0, absf(a))))
 			verts.append(Vector3(p.x, y + rise, p.y))
 			uvs.append(Vector2(out, k * STEP))
-			cols.append(Color(hot * smoothstep(1.12, 0.94, absf(a)), t, clampf(absf(a) / 2.3, 0.0, 1.0)))
-		if hot > 0.45:
-			_burning.append(Vector3(line[k].x, wide * 0.92, line[k].y))
+			cols.append(Color(hot, t, clampf(absf(a) / 2.3, 0.0, 1.0)))
+		if hot > 0.3:
+			_burning.append(Vector3(line[k].x, wide * hot * 0.92, line[k].y))
 	var w := ACROSS.size()
 	for k in n - 1:
 		for j in w - 1:
@@ -327,6 +330,6 @@ func burns(p: Vector3) -> bool:
 	if pool != null and p.y < pool.position.y + 0.4 and Vector2(p.x, p.z).distance_to(LAVA) < 112.0:
 		return true
 	for b in _burning:
-		if absf(p.x - b.x) < 5.0 and absf(p.z - b.z) < 5.0 and Vector2(p.x - b.x, p.z - b.z).length() < maxf(b.y, 2.2) and p.y < gen.height_at(p.x, p.z) + 0.7:
+		if absf(p.x - b.x) < 5.0 and absf(p.z - b.z) < 5.0 and Vector2(p.x - b.x, p.z - b.z).length() < maxf(b.y, 1.2) and p.y < gen.height_at(p.x, p.z) + 0.7:
 			return true
 	return false

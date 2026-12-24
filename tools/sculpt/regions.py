@@ -95,12 +95,55 @@ def ring(seed, n, R, lean, w, d, H, tip, squash=1., spread=.35):
     return out
 
 
-def ice_relief(ax, X, Y, Z):          # year upon year of snow pressed to ice, and scoops the wind has licked out
-    y = Y + X * .12 + noise(ax, .05, 3, 2) * 2.5
-    return -beds(y, 9, 1.9) * .32 + np.clip(.45 - np.abs(noise(ax, .14, 5, 2)), 0, .45) * 1.1 + noise(ax, .5, 6, 2) * .10
+def lump(g, at, turn, half, H, tip, cuts=5, chips=6, flat=1.):
+    """One block of ice: flat broken faces that meet in thin bevelled edges. at = middle of its foot, turn = 3x3."""
+    from scipy.spatial import HalfspaceIntersection, ConvexHull
+    w, d = half; pl = [(A(n), o) for n, o in (((1, 0, 0), w), ((-1, 0, 0), w), ((0, 0, 1), d), ((0, 0, -1), d), ((0, -1, 0), 0.))]
+    def side(a, r, up): n = A((np.cos(a), up, np.sin(a))); pl.append((n / np.linalg.norm(n), (r + up * H * .5) / np.linalg.norm(n)))
+    for a in (0, .5, 1, 1.5): side(a * np.pi, (w, d)[int(a * 2) % 2], (1 - tip) * (w, d)[int(a * 2) % 2] / H)
+    for _ in range(cuts): a = g.uniform(0, 6.283); side(a, (abs(np.cos(a)) * w + abs(np.sin(a)) * d) * g.uniform(.72, .94), g.uniform(-.03, .12))
+    for _ in range(2): n = A((g.uniform(-.5, .5) * flat, 1, g.uniform(-.5, .5) * flat)); pl.append((n / np.linalg.norm(n), H * (1 - g.uniform(.03, .16) * flat) / np.linalg.norm(n)))
+    hull = lambda: ConvexHull(HalfspaceIntersection(A([[*n, -o] for n, o in pl]), A((0, H * .35, 0))).intersections)
+    for _ in range(chips):                           # corners knocked off
+        P = hull().points; p = P[g.integers(len(P))]; n = p - A((0, H * .5, 0)) * A((1, g.uniform(.6, 1), 1)); n = n / A((w, H * .5, d)) + g.normal(0, .25, 3); n /= np.linalg.norm(n)
+        o = (P @ n).max() - g.uniform(.12, .5) * min(w, d)
+        if o - n[1] * H * .35 > .3 * min(w, d): pl.append((n, o))
+    h = hull(); E = {}
+    for t, nb in enumerate(h.neighbors):             # a thin bevel on every sharp edge
+        for k, u in enumerate(nb):
+            if u > t and h.equations[t, :3] @ h.equations[u, :3] < .93:
+                v = np.delete(h.simplices[t], k); n = h.equations[t, :3] + h.equations[u, :3]; n /= np.linalg.norm(n); E[tuple(n.round(2))] = (n, float((h.points[v] @ n).max()) - .022 * min(w, d) - .03)
+    pl += list(E.values()); h = hull(); T = h.points[h.simplices]; N = np.repeat(h.equations[:, None, :3], 3, 1)
+    big = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-5; T, N = T[big].reshape(-1, 3), N[big].reshape(-1, 3)
+    return T @ turn.T + at, N @ turn.T
 
 
-def seracs(): return shards(ring(4, 13, 21, .42, 6.2, 4.4, 31, .45, .62), (-34, -10, -26), (34, 38, 26), .55, 4, 5, .35, .5, ice_relief)
+def turned(yaw, lean, side=0.):
+    c, s = np.cos(yaw), np.sin(yaw); a, b = np.cos(lean), np.sin(lean); e, f = np.cos(side), np.sin(side)
+    return A([[c, 0, s], [0, 1, 0], [-s, 0, c]]) @ A([[a, b, 0], [-b, a, 0], [0, 0, 1]]) @ A([[1, 0, 0], [0, e, -f], [0, f, e]])
+
+
+def ice(seed, items, lumps=()):
+    """Columns [x, z, yaw, lean, half width, half thickness, height, tip], each snapped across into pieces that have slid a little; and loose lumps."""
+    g = np.random.default_rng(seed); out = []
+    for x, z, yaw, lean, w, d, H, tip in items:
+        M = turned(yaw, lean, g.uniform(-.08, .08)); y = -11.; k = 0; full = H + 11
+        while y < H - 1.5:
+            tall = min(g.uniform(.28, .55) * full, H - y); tall = H - y if H - y - tall < 3 else tall; f = 1 - (1 - tip) * max(y, 0) / H
+            slip = A((g.normal() * .07 * w, 0, g.normal() * .10 * d)) * (k > 0)
+            out.append(lump(g, A((x, 0, z)) + M @ (A((0, y - 2.2 * (k > 0), 0)) + slip), M @ turned(g.normal() * .09 * (k > 0), g.normal() * .03), (w * f * g.uniform(.9, 1.04), d * f * g.uniform(.9, 1.04)), tall + 2.2 * (k > 0), .62 + .3 * tip if y + tall > H - 1 else .95, flat=1. if y + tall > H - 1 else .15))
+            y += tall; k += 1
+    for at, M, half, H in lumps: out.append(lump(g, A(at), M, half, H, .8, 4, 5))
+    V = np.concatenate([a for a, _ in out]); N = np.concatenate([b for _, b in out])
+    ax = np.linalg.norm(V[:, [0, 2]], axis=1); open_ = np.clip(.35 + .5 * ss(-2, 16, V[:, 1]) + .15 * N[:, 1] + g.uniform(-.12, .12, len(V) // 3).repeat(3), 0, 1)
+    return V, N, np.arange(len(V)).reshape(-1, 3), open_
+
+
+def fallen(g, n, X, Z, big):
+    return [((g.uniform(*X), g.uniform(-1.4, -.2), g.uniform(*Z)), turned(g.uniform(0, 6.28), g.uniform(-.6, .6), g.uniform(-.5, .5)), (g.uniform(.5, 1) * big, g.uniform(.4, .9) * big), g.uniform(1., 2.2) * big) for _ in range(n)]
+
+
+def seracs(): return ice(4, ring(4, 13, 21, .42, 6.2, 4.4, 31, .45, .62), fallen(np.random.default_rng(6), 16, (-27, 27), (-17, 17), 2.2))
 
 
 def ice_wall():
@@ -109,16 +152,21 @@ def ice_wall():
     for i in range(15):
         x = -56 + 8 * i + g.uniform(-2, 2); H = 30 - 14 * abs(i - 6.5) / 7 + g.uniform(-6, 5)
         it.append((x, g.uniform(-3, 3) + 5, g.uniform(-.25, .25), g.uniform(-.10, .10), 5.4, 8 + g.uniform(-2, 3), H, .82))
+        if i % 2: it.append((x + g.uniform(-3, 3), -5 + g.uniform(-2, 1), g.uniform(-.4, .4), g.uniform(-.2, .2), 3., 3., H * g.uniform(.35, .7), .7))
     for i in range(8): it.append((g.uniform(-48, 48), g.uniform(-16, -9), g.uniform(0, 3), g.uniform(.3, .9), 3.6, 3., g.uniform(6, 13), .7))
-    return shards(it, (-68, -12, -24), (68, 38, 24), .75, 12, 4, .22, .7, ice_relief)
+    return ice(12, it, fallen(g, 26, (-56, 56), (-21, -7), 2.4))
 
 
 def ice_arch():
-    h = .6; ax, (X, Y, Z) = grid((-30, -10, -16), (34, 34, 16), h)
-    r = np.hypot((X - 2) / 1.18, Y + 3); th = 4.6 + 1.3 * np.cos(np.arctan2(Y + 3, X - 2) * 2) + noise(ax, .06, 41, 1) * 1.3 + np.clip(4 - Y, 0, 20) * .30
-    F = np.sqrt(((r - 21) / 1.) ** 2 + ((Z + noise(ax, .03, 42, 1) * 3) * .85) ** 2) - th
-    F = smin(F, np.hypot(np.hypot(X + 24, Z), (Y - 2) * .45) - 7.5, 3.)
-    return solid(F + ice_relief(ax, X, Y, Z) * .9, ax_lo(ax), h, .8)
+    """What is left of a glacier's mouth: great blocks that still hold each other up."""
+    g = np.random.default_rng(41); L = []
+    for k in range(15):
+        a = np.pi * (k - .5) / 13; t = 4.6 + 1.3 * np.cos(2 * a) + g.uniform(-.5, .7)
+        M = turned(g.normal() * .10, np.pi / 2 - a + g.normal() * .06, g.normal() * .06)
+        L.append((A((2 + np.cos(a) * 21 * 1.18, -3 + np.sin(a) * 21, g.normal() * .7)) - M @ A((0, 4.2, 0)), M @ turned(np.pi / 2 * (k % 2), 0), (t, t), 8.4))
+    legs = [(-23, 0, .3, .05, 7, 6.5, 11, .7), (27, 1, 1.2, -.04, 6, 6, 8, .7)]
+    L = [((p), M @ turned(0, 0), h, H) for p, M, h, H in L]
+    return ice(41, legs, L + fallen(g, 12, (-28, 32), (-12, 12), 1.9))
 
 
 def nunatak():
@@ -242,7 +290,7 @@ def floes(seed):
 ALL = {  # triangles, collision triangles
     'butte0': (lambda: butte(11, 34, 82, 1.45, .40, 2, 1.25), 22000, 1600), 'butte1': (lambda: butte(17, 17, 58, 1.2, .42, 1, .9), 15000, 1100),
     'butte2': (lambda: butte(23, 46, 38, 1.7, .45, 1, 1.3), 18000, 1300), 'sisters': (sisters, 18000, 1500), 'fin': (fin, 20000, 2200),
-    'seracs': (seracs, 14000, 1500), 'ice_wall': (ice_wall, 20000, 2000), 'ice_arch': (ice_arch, 11000, 1500), 'nunatak': (nunatak, 22000, 1600),
+    'seracs': (seracs, 18000, 4000), 'ice_wall': (ice_wall, 26000, 7000), 'ice_arch': (ice_arch, 14000, 3000), 'nunatak': (nunatak, 22000, 1600),
     'colonnade': (colonnade, 26000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
     'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 1200),
     # small ones, strewn by the hundred (rim_strewn.gd)
