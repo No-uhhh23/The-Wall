@@ -124,19 +124,26 @@ func _look(region: String, what: String) -> ShaderMaterial:
 				p = {"rock_layer": 13, "pale": Color(0.42, 0.44, 0.53), "deep": Color(0.17, 0.18, 0.24), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
-				p = {"rock_layer": 13, "pale": Color(0.17, 0.145, 0.145), "deep": Color(0.055, 0.05, 0.056), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}
+				p = {"rock_layer": 13, "pale": Color(0.27, 0.235, 0.23), "deep": Color(0.095, 0.088, 0.095), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}
 			"volcanodyke":
-				p = {"rock_layer": 13, "pale": Color(0.17, 0.125, 0.115), "deep": Color(0.05, 0.045, 0.05), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.4, "foot": 5.0,
+				p = {"rock_layer": 13, "pale": Color(0.27, 0.205, 0.19), "deep": Color(0.09, 0.08, 0.088), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
 			"volcanoglass":
-				p = {"rock_layer": 13, "pale": Color(0.10, 0.09, 0.12), "deep": Color(0.03, 0.028, 0.038), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235),
+				p = {"rock_layer": 13, "pale": Color(0.14, 0.13, 0.165), "deep": Color(0.05, 0.047, 0.06), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235),
 					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6}
 		for k: String in p:
 			m.set_shader_parameter(k, p[k])
 		_mats[key] = m
 	var out: ShaderMaterial = _mats[key]
-	BeyondTerrainTex.apply_to(out)
-	out.set_shader_parameter("land_height", rim.height_map)
-	out.set_shader_parameter("land_from", rim.origin)
-	out.set_shader_parameter("land_size", Vector2(rim.width, rim.rows) * BeyondRim.SPACING)
+	dress(out, land)
 	return out
+
+
+## The ground photos, the noise and the land's heights, for a material that uses terrain_common.
+static func dress(out: ShaderMaterial, on: BeyondRimLand) -> void:
+	BeyondTerrainTex.apply_to(out)
+	for k: String in ["albedo_height", "normal_rough"]:
+		out.set_shader_parameter(k, on.material.get_shader_parameter(k))
+	out.set_shader_parameter("land_height", on.rim.height_map)
+	out.set_shader_parameter("land_from", on.rim.origin)
+	out.set_shader_parameter("land_size", Vector2(on.rim.width, on.rim.rows) * BeyondRim.SPACING)

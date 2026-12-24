@@ -29,6 +29,7 @@ uniform vec3 cap_tint : source_color = vec3(1.0);
 uniform float lift = 1.0;         // brighter than the photo
 uniform float damp_height = 0.9; // metres of damp stone above the ground line
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
+uniform float waterline : hint_range(0.0, 1.0) = 0.0;   // stands in a lake (level at y = 0): wet and dark at the water, no sand on top
 uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
 
 // Ground on top of rocks per biome (moss on the grass ones).
@@ -126,6 +127,7 @@ void fragment() {
 	float cap = smoothstep(0.45, 0.85, up + (nm.g - 0.5) * 0.5) * cap_amount * shade;
 	int cap_layer = CAP_OF[v_biome];
 	if (v_snow > 0.3) { cap_layer = L_SNOW; cap = max(cap, smoothstep(0.25, 0.6, up) * v_snow); }
+	else if (waterline > 0.0) { cap *= smoothstep(0.9, 2.4, p.y); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }
 	if (cap_force >= 0) { cap_layer = cap_force; }
 	float above = dot(p - v_origin, v_up);
@@ -161,6 +163,16 @@ void fragment() {
 	float damp = 1.0 - smoothstep(0.0, damp_height, above + (nm.b - 0.5) * damp_height * 0.67);
 	result.albedo *= 1.0 - damp * 0.3;
 	result.rough = mix(result.rough, 0.6, damp * 0.5);
+
+	if (waterline > 0.0) {
+		float wl = p.y + (nm.b - 0.5) * 0.6 + (nm.r - 0.5) * 0.3;
+		float wet = (1.0 - smoothstep(0.10, 0.42, wl)) * waterline;
+		result.albedo = mix(result.albedo, vec3(dot(result.albedo, vec3(0.3, 0.5, 0.2))), 0.35);
+		// Weed below the level, a dark band where the waves reach, dry pale stone above.
+		result.albedo = mix(result.albedo, vec3(0.055, 0.065, 0.030), wet * smoothstep(0.12, -0.25, wl) * (0.35 + nm.g * 0.5));
+		result.albedo *= mix(1.0, 0.46, wet);
+		result.rough = mix(result.rough, 0.35, wet);
+	}
 
 	ALBEDO = clamp(result.albedo, 0.0, 1.0);
 	ROUGHNESS = clamp(result.rough, 0.35, 1.0);

@@ -154,6 +154,7 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	var h := _fine[_index(x, z)]
 	if h < -9.0 and h > -30.0:
 		return h                      # deep in a lake
+	h = _shored(gen, x, z, h)
 	var d := gen._n_detail.get_noise_2d(x, z)
 	var up := absf(h)
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
@@ -181,6 +182,25 @@ static func _dunes(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
 	var wave := pow(t / 0.76, 1.35) if t < 0.76 else 1.0 - smoothstep(0.0, 1.0, (t - 0.76) / 0.24 * 0.92 + 0.08 * (t - 0.76) / 0.24)
 	var tall := 8.0 + 22.0 * smoothstep(-0.4, 0.4, gen._n_hills.get_noise_2d(x * 0.6 - 900.0, z * 0.6 + 200.0))
 	return lerpf(h, 5.0 + (h - 5.0) * 0.22 + wave * tall, here)
+
+
+## How rocky the lakes' shore is there: 0 = a low beach, 1 = broken rock (RimShores
+## sets its stones by the same measure).
+static func rocky_at(gen: BeyondWorldGen, x: float, z: float) -> float:
+	return smoothstep(-0.16, 0.20, gen._n_detail.get_noise_2d(x * 0.14 + 1300.0, z * 0.14))
+
+
+## The last metres above and below the water: small coves and points along the
+## drawn shore, and where it is rocky a bank that breaks off instead of a ramp.
+## Land may be eaten into; deeper water keeps at least half its depth, so rivers stay open.
+static func _shored(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
+	var near := 1.0 - smoothstep(4.0, 9.0, absf(h))
+	if near <= 0.0:
+		return h
+	var rocky := rocky_at(gen, x, z)
+	var add := gen._n_detail.get_noise_2d(x * 0.9 + 700.0, z * 0.9) * (1.8 + 3.0 * rocky) * near
+	h += minf(add, maxf(-h * 0.5, 0.4)) if h < 0.0 else add
+	return h + rocky * near * (2.6 * smoothstep(0.0, 0.35, h) - 1.5 * smoothstep(0.0, -0.4, h))
 
 
 ## [ground colour, rock colour] there.

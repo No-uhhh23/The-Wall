@@ -38,7 +38,7 @@ def ss(a, b, x):
 
 # Not on the very top of a needle, or its tip would swell into a club.
 CREST = ss(-14., -3., H - nd.maximum_filter(H, 5)) * ss(6., 20., H - nd.uniform_filter(H, 7))
-STEEP = ss(0.95, 1.7, G) * (1 - CREST) * ~own * ss(2040, 1980, ZZ)
+STEEP = ss(0.95, 1.7, G) * (1 - CREST) * ~own * ss(2040, 1980, ZZ) * ss(900, 1080, np.hypot(XX - 2850, ZZ + 4480))     # the Red Dunes are sand all through
 FREE = np.ones_like(H)          # 0 where the rivers fall
 for x, z, dx, dz in LIPS:
     along, side = (XX - x) * dx + (ZZ - z) * dz, np.abs((XX - x) * dz - (ZZ - z) * dx)

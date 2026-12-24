@@ -506,9 +506,18 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
 - **Five threads work on its look (Dec 24)**: owners, critic's list, picture commands in `docs/RIM_CREW.md`. Parts live in `scripts/beyond/rim/`, their ground shading in `art/shaders/include/rim_*.gdshaderinc`.
+- **Falls and cloud sea (Dec 24, thread "Improve rim waterfalls and cloud sea")**: `rim/rim_falls.gd` follows each river down in 41 strips as water would go (free, breaking on rock, round the
+  stones at the lip), so after a change of the land they fit themselves. UV.y is seconds since the lake: whatever `rim_fall.gdshader` draws falls at the water's speed. Mist goes up where strips hit
+  hardest (`cloud_puff.gdshader`, `life` > 0), the wet rock is a decal (water and mist are on layer 19, so it isn't laid on them), the stones are solid. Cloud: `rim/rim_clouds.gd` + `cloud_sea.gdshader`
+  over sculpted textures (`tools/rim/bake_clouds.py`, 5 s); the sea writes depth, so far heads never paint over near ones, and past 4.5 km cloud is drawn nearer and smaller, since the camera sees 6 km.
+  Cost: 12 more draws all round for the clouds on the horizon, a fall 4 draws + up to 7 stones; a fall about 16k triangles, cloud 205k all round, a quarter in view. Not timed on a real graphics card.
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
+- **Lakes and shores (Dec 24)**: `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+  `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
+  silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
+  a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

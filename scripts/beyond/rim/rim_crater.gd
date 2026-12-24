@@ -2,6 +2,7 @@ extends Node3D
 ## The Cinder Horn's crater: lava, its light, its smoke.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Regions := preload("res://scripts/beyond/rim/rim_regions.gd")
 const LAVA := Vector2(3250.0, 230.0)
 
 ## Where the melt breaks out of the flanks.
@@ -100,10 +101,9 @@ func _make_shore() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/region_rock.gdshader")
 	for v: Array in [["rock_layer", 13], ["rock_tile", 4.0], ["pale", Color(0.30, 0.24, 0.23)], ["deep", Color(0.09, 0.075, 0.08)], ["photo", 0.15], ["bands", 0.0], ["top_layer", 5],
-			["top_tint", Color(0.4, 0.36, 0.36)], ["top_amount", 0.35], ["foot", 0.5], ["vein", Color(1.0, 0.26, 0.03)], ["vein_power", 3.0], ["vein_top", 7.0],
-			["land_height", rim.height_map], ["land_from", rim.origin], ["land_size", Vector2(rim.width, rim.rows) * BeyondRim.SPACING]]:
+			["top_tint", Color(0.4, 0.36, 0.36)], ["top_amount", 0.35], ["foot", 0.5], ["vein", Color(1.0, 0.26, 0.03)], ["vein_power", 3.0], ["vein_top", 7.0]]:
 		m.set_shader_parameter(v[0], v[1])
-	BeyondTerrainTex.apply_to(m)
+	Regions.dress(m, land)
 	for kind in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -130,7 +130,7 @@ func _make_streams() -> void:
 			made.append(_stream(_way_down(from))), "rim: streams")
 	var m := ShaderMaterial.new()
 	m.shader = load("res://art/shaders/lava_stream.gdshader")
-	BeyondTerrainTex.apply_to(m)
+	Regions.dress(m, land)
 	for arr: Array in made:
 		if not is_inside_tree():
 			return

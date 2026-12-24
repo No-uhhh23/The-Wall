@@ -24,7 +24,7 @@ void fragment() {
 	Surf r = rock_tri(L_BASALT, v_w, dFdx(v_w), dFdy(v_w), n, 3.0, vec2(3.0), detail, 1.6);
 	float l = dot(r.albedo, vec3(0.333));
 	vec4 mid = noise4(v_w.xz, 9.0);
-	vec3 slag = mix(vec3(0.035, 0.032, 0.036), vec3(0.085, 0.062, 0.058), mid.g) * (0.3 + l * 3.0);
+	vec3 slag = mix(vec3(0.06, 0.055, 0.06), vec3(0.13, 0.10, 0.095), mid.g) * (0.3 + l * 3.0);
 	// It runs fastest in the middle, so the skin is drawn out into long bows.
 	float t = TIME * 0.9;
 	vec2 uv = vec2(UV.x * 0.16, UV.y * 0.055 - t * 0.05 + COLOR.b * COLOR.b * 0.7);
