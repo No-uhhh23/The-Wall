@@ -66,7 +66,18 @@ func _run() -> void:
 	for i in 3:
 		await physics_frame
 	ok(Adventurer.water_level == BeyondWorldGen.SEA_LEVEL, "the lakes hold water")
-	player.global_position = Vector3(-5500, -100.0, -2048)
+	# The carved rock: all there, solid where the player is.
+	var rock: Node3D = scene.rim_land.get_node("Cliffs")
+	ok(rock._rocks.size() > 100, "%d blocks of carved rock" % rock._rocks.size())
+	var b: Vector2i = rock._rocks.keys().filter(func(k: Vector2i) -> bool: return rock._rocks[k].mesh.get_meta("solid").size() > 3000)[0]
+	var corner: Vector3 = rock._rocks[b].mesh.get_meta("solid")[0] + rock._rocks[b].position
+	player.global_position = Vector3(corner.x, gen.height_at(corner.x, corner.z) + 2.0, corner.z)
+	for i in 240:
+		if rock.get_children().any(func(n: Node) -> bool: return n is StaticBody3D):
+			break
+		await physics_frame
+	ok(rock.get_children().any(func(n: Node) -> bool: return n is StaticBody3D), "the rock near by is solid")
+	player.global_position = Vector3(-5500, -30.0, -2048)
 	for i in 3:
 		await physics_frame
 	ok(Adventurer.water_level < -1000.0, "no water in the air past the rim")

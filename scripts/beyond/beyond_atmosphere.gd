@@ -163,6 +163,12 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	# At the rim of the world the wind keeps the air clear, whatever the region behind it.
 	var brink := smoothstep(420.0, 60.0, gen.rim.inside_by(pos.x, pos.z))
 	out.density *= 1.0 - brink * 0.65
+	# Up there round the squares nothing softens the sun: bright faces, dark cool shade.
+	var past := Vector2(maxf(absf(pos.x) - BeyondWorldGen.HALF, 0.0), maxf(maxf(-BeyondWorldGen.NORTH - pos.z, pos.z - BeyondWorldGen.HALF), 0.0)).length()
+	var bare := smoothstep(0.0, 260.0, past) * (1.0 - float(out.get("dark", 0.0)))
+	out.density *= 1.0 - bare * 0.6
+	out.sun_energy *= 1.0 + bare * 0.35
+	out.ambient *= 1.0 - bare * 0.38
 	# Down in a river or lake: a touch more mist.
 	if pos.y < 6.0:
 		out.density *= 1.25
