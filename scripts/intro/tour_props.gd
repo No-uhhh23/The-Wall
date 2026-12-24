@@ -58,6 +58,18 @@ func _boot(town: TownBuilder) -> void:
 	tm.box(Vector3(0, -0.006, 0), Vector3(0.36, 0.012, 0.42), "cloth_red", Vector3(0, 6, 0), false)
 	tm.tube([Vector3(0.05, 0.30, 0.03), Vector3(0.12, 0.24, 0.10), Vector3(0.13, 0.16, 0.13)], [0.003, 0.003, 0.003], "rope", 4)
 	tm.box(Vector3(0.132, 0.125, 0.134), Vector3(0.075, 0.075, 0.004), "cloth_cream", Vector3(0, 38, 9), false)
+	# somebody keeps a light by it
+	tm.lathe(Vector3(-0.12, 0.0, 0.15), [Vector2(0.0, 0.0), Vector2(0.05, 0.0), Vector2(0.058, 0.012), Vector2(0.024, 0.014), Vector2(0.021, 0.085), Vector2(0.0, 0.088)], 12, "cloth_cream")
+	tm.flame(Vector3(-0.12, 0.088, 0.15), 0.05, 0.075)
+	var glim := OmniLight3D.new()
+	glim.position = tm.xf * Vector3(-0.16, 0.30, 0.30)
+	glim.light_color = Color(1.0, 0.70, 0.40)
+	glim.light_energy = 0.3
+	glim.omni_range = 2.2
+	glim.distance_fade_enabled = true
+	glim.distance_fade_begin = 14.0
+	glim.distance_fade_length = 6.0
+	add_child(glim)
 	tm.pop()
 	tm.commit(self, "BootCloth", false)
 	var body := StaticBody3D.new()
@@ -71,7 +83,7 @@ func _boot(town: TownBuilder) -> void:
 	var boot := MeshInstance3D.new()
 	boot.name = "TheBoot"
 	boot.mesh = load("res://models/beyond/wonder_boot_tall.res")
-	boot.material_override = Wonder.look("climb_hide", "wonder_ware", Wayside.HIDE)
+	boot.material_override = Wonder.look("wats_boot", "wonder_ware", Wayside.HIDE.merged({"base": Color(0.31, 0.20, 0.125), "deep": Color(0.085, 0.05, 0.032), "high": Color(0.56, 0.42, 0.29)}, true))
 	boot.transform = Transform3D(frame.basis * Basis(Vector3.UP, PI + side * 0.45), spot)
 	boot.visibility_range_end = 60.0
 	add_child(boot)
@@ -100,27 +112,19 @@ func _wall_stone() -> void:
 		break
 	if not stone_at.is_finite():
 		return
-	var shell := BeyondRocks.Shell.new()
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 88
-	BeyondRocks._stone(shell, dice, 4, BeyondRocks.Cut.SPLIT, Transform3D())
-	var mesh := shell.commit(ClimbScenery.rock_material(false))
+	var face := ((gate - stone_at) * Vector3(1, 0, 1)).normalized()      # you walk up to it from there
+	var lie := Transform3D(Basis(Vector3.UP, atan2(face.x, face.z) + 0.22) * Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.10), stone_at)
+	var mesh := _fallen_rib(lie.affine_inverse() * (stone_at + face * 0.8 + Vector3(0, 1.28, 0)))
 	var mi := MeshInstance3D.new()
 	mi.name = "WallStone"
 	mi.mesh = mesh
-	mi.material_override = _dark_rock()
-	mi.transform = Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 0.10).scaled(Vector3(1.35, 1.85, 1.2)), stone_at + Vector3(0, 0.42, 0))
-	# where the palms have been
-	var tri := mesh.generate_triangle_mesh()
-	var into := mi.transform.affine_inverse()
-	var from := into * (stone_at + ((gate - stone_at) * Vector3(1, 0, 1)).normalized() * 4.0 + Vector3(0, 1.25, 0))
-	var met := tri.intersect_ray(from, (into * (stone_at + Vector3(0, 1.2, 0)) - from).normalized())
-	if not met.is_empty():
-		var palm: Vector3 = mi.transform * (met.position as Vector3)
-		(mi.material_override as ShaderMaterial).set_shader_parameter("touched", Vector4(palm.x, palm.y, palm.z, 0.30))
+	mi.material_override = _wall_rock()
+	mi.transform = lie
 	var chips := MultiMesh.new()      # what broke off it when it landed
 	chips.transform_format = MultiMesh.TRANSFORM_3D
-	chips.mesh = mesh
+	chips.mesh = BeyondRocks.pebble(41, BeyondRocks.Cut.SPLIT, null)
 	chips.instance_count = 11
 	for i in 11:
 		var a := TAU * i / 11.0 + dice.randf_range(-0.25, 0.25)
@@ -148,15 +152,76 @@ func _wall_stone() -> void:
 	(cs.shape as ConvexPolygonShape3D).points = pts
 
 
-## The Wall's own colours, on the climb's stone: dark, a little violet, never quite dry.
-static func _dark_rock() -> ShaderMaterial:
-	var m := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
-	m.set_shader_parameter("stone_a", Color(0.40, 0.365, 0.385))
-	m.set_shader_parameter("stone_b", Color(0.31, 0.28, 0.315))
-	m.set_shader_parameter("stone_c", Color(0.50, 0.455, 0.465))
-	m.set_shader_parameter("stone_d", Color(0.25, 0.225, 0.26))
-	m.set_shader_parameter("moss_amount", 0.35)
-	m.set_shader_parameter("streaks", 0.9)
+## A piece of the Wall itself, a pillar's worth of its ribs: on the side that was the face they still
+## stand, weathered; the top, the ends and the back are pale and rough where it tore away. Metres,
+## +Z = the old face. `palm`: where hands have worn the ribs smooth.
+static func _fallen_rib(palm: Vector3) -> ArrayMesh:
+	const ROUND := 120
+	const UP := 44
+	const CAP := 9
+	var chunk := FastNoiseLite.new()        # broken rock: flat bits that meet in edges
+	chunk.noise_type = FastNoiseLite.TYPE_CELLULAR
+	chunk.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	chunk.frequency = 1.15
+	chunk.seed = 12
+	chunk.fractal_octaves = 2
+	var soft := FastNoiseLite.new()
+	soft.seed = 5
+	soft.frequency = 0.8
+	var pts := PackedVector3Array()
+	var cols := PackedColorArray()
+	for j in UP + CAP + 1:
+		for i in ROUND + 1:
+			var an := TAU * (i % ROUND) / ROUND
+			var d := Vector2(cos(an), sin(an))
+			var r := pow(pow(absf(d.x) / 1.22, 3.4) + pow(absf(d.y) / 0.74, 3.4), -1.0 / 3.4)
+			var rim := 2.18 + 0.42 * d.x + 0.45 * absf(chunk.get_noise_2d(d.x * 1.4, d.y * 1.4)) + 0.10 * soft.get_noise_2d(an * 4.0, 0.0)
+			var v := minf(float(j) / UP, 1.0)
+			var into := 1.0 - maxf(float(j - UP) / CAP, 0.0)
+			var y := lerpf(-0.5, rim, v)
+			var p := Vector3(d.x * r, y, d.y * r) * Vector3(into, 1.0, into)
+			p *= Vector3(1.0 - 0.10 * v, 1.0, 1.0 - 0.16 * v)
+			if j > UP:
+				p.y = lerpf(2.28, rim, into) + 0.34 * (chunk.get_noise_2d(p.x * 1.5 + 4.0, p.z * 1.5) + 0.6) * (1.0 - into * into)
+			# how much of the old face is left here: gone past a torn line on one side and along the top
+			var tear := p.x + 0.30 * y + 0.35 * chunk.get_noise_2d(p.y * 1.3, 7.0)
+			var skin := smoothstep(0.10, 0.42, d.y) * smoothstep(1.22, 1.10, tear) * into
+			var bent := p.x * 6.4 + 0.75 * soft.get_noise_2d(p.x * 0.5, y * 0.9) * 2.2 + 0.25 * sin(y * 2.1)
+			var rib := 1.0 - absf(sin(bent))            # sharp crests, round valleys, a finer one between
+			rib = 0.78 * rib + 0.22 * (1.0 - absf(sin(bent * 2.7 + 1.0)))
+			var worn := smoothstep(0.40, 0.08, Vector2(p.x - palm.x, (y - palm.y) * 0.8).length() + 0.05 * soft.get_noise_2d(p.x * 6.0, y * 6.0)) * float(d.y > 0.0)
+			p.z += (rib - 0.35) * 0.27 * skin * (1.0 - 0.6 * worn)
+			var out := Vector3(d.x, 0.0, d.y)
+			p += out * ((chunk.get_noise_3dv(p) + 0.65) * 0.42 + 0.03 * soft.get_noise_3dv(p * 9.0)) * (1.0 - skin) * into - out * 0.05 * (1.0 - skin)
+			pts.append(p)
+			var old := Color(0.36, 0.35, 0.36) * lerpf(0.45, 1.35, rib)
+			var fresh := Color(0.72, 0.68, 0.67) * (0.92 + 0.5 * soft.get_noise_3dv(p * 5.0))
+			var c := fresh.lerp(old, skin).lerp(Color(0.62, 0.56, 0.49), worn * 0.85)
+			cols.append(Color(c.r, c.g, c.b, 1.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in pts.size():
+		st.set_color(cols[k])
+		st.set_smooth_group(0)
+		st.add_vertex(pts[k])
+	var row := ROUND + 1
+	for j in UP + CAP:
+		for i in ROUND:
+			var a := j * row + i
+			for q: int in [a, a + 1, a + row, a + 1, a + row + 1, a + row]:
+				st.add_index(q)
+	st.generate_normals()
+	return st.commit()
+
+
+## The Wall's rock, its beds and cracks brought down to the size of one stone.
+static func _wall_rock() -> ShaderMaterial:
+	var m := TheWall.rock_material(Color(0.80, 0.76, 0.82))
+	m.set_shader_parameter("strata_thickness", 0.9)
+	m.set_shader_parameter("ledge_growth", 0.25)
+	m.set_shader_parameter("streak_strength", 0.12)
+	m.set_shader_parameter("haze_density", 0.0)
+	m.set_shader_parameter("ambient_occlusion", 0.2)
 	return m
 
 
@@ -292,10 +357,20 @@ func lean(heart: Node3D, to: Vector3, f: float) -> void:
 		glow.scale.y = 2.0
 		glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_shine.add_child(glow)
+		var spark := Sprite3D.new()      # a gleam in the stone itself, always on the side you are
+		spark.texture = TitleCard.soft_round(Color(1.0, 1.0, 1.0), 1.0)
+		spark.pixel_size = 0.0011
+		spark.scale.y = 5.0
+		spark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		spark.no_depth_test = false
+		_shine.add_child(spark)
 	_shine.visible = f > 0.01
 	_shine.global_position = heart.global_position + to * (1.0 + 2.6 * f) + Vector3.UP * 0.9 * f
 	_shine.light_energy = 5.0 * f
 	(_shine.get_child(0) as Sprite3D).modulate.a = 0.55 * f
+	var spark := _shine.get_child(1) as Sprite3D
+	spark.modulate.a = f * (0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.004))
+	spark.global_position = gem.global_position + to * 0.95 + Vector3.UP * 0.5
 
 
 ## You step up to the stone and put your palm on it. It takes a moment.

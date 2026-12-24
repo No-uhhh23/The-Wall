@@ -336,7 +336,7 @@ func _cliff_plants() -> void:
 			if not _clear(q.x, q.y) or _face_normal(q.x, q.y).y < 0.25:
 				continue
 			var s := rng.randf_range(0.3, 0.85)
-			field.add("flower_shrub" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(q.x, q.y) + Vector3(0, -0.12, -0.2)),
+			field.add("heather" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(q.x, q.y) + Vector3(0, -0.12, -0.2)),
 				Color(0.30, 0.34, 0.20) if heather else Color(0.24, 0.33, 0.17).lerp(Color(0.42, 0.40, 0.19), rng.randf()))
 			low += 1
 	# A few on the far side of the Warden, clear of the view from the camp.
@@ -366,7 +366,7 @@ func _cliff_plants() -> void:
 			continue
 		var heather := sin(x * 0.9) + rng.randfn(0.0, 0.35) > 0.0
 		var s := rng.randf_range(0.35, 0.95)
-		field.add("flower_shrub" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(x, y) + Vector3(0, -0.1, -0.15)),
+		field.add("heather" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(x, y) + Vector3(0, -0.1, -0.15)),
 			Color(0.30, 0.34, 0.20) if heather else Color(0.24, 0.33, 0.17).lerp(Color(0.42, 0.40, 0.19), rng.randf()))
 	_ferns(field)
 	field.finish()

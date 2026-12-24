@@ -83,6 +83,8 @@ func _strip(what: String) -> void:
 			cam.current = true
 	for k in 12:
 		await process_frame
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
 	for k in 6:
 		if what == "strip_wind":
 			trail.course.hazards.set("_gust_t", 3.0)

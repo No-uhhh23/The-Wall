@@ -14,6 +14,7 @@ const FINDS := [
 ]
 
 const L := preload("res://scripts/intro/intro_lines.gd")
+const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 
 var _satchels: Array = []
@@ -65,17 +66,33 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int) -> void:
 	var fall := randf() * TAU
 	var side := up.cross(Vector3(cos(fall), 0, sin(fall))).normalized()
 	s.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), at)
-	# the pack, on its side, its strap thrown out
-	_thing(s, "pack", "pack_canvas", Wayside.CANVAS, Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.BACK, 1.36), Vector3(0.24, 0.24, 0)), 1.0)
-	_thing(s, "bedroll", "climb_wool", Wayside.WOOL, Transform3D(Basis(Vector3.UP, 1.1), Vector3(-0.35, -0.40, -0.62)), 0.8)
+	# a big pack for a long way, set down in a hurry and slumped over, its blanket still strapped on top
+	var pack := Node3D.new()
+	pack.name = "Pack"
+	pack.transform = Transform3D((Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, 0.24) * Basis(Vector3.BACK, 0.17)).scaled(Vector3.ONE * 1.55), Vector3(0.12, -0.03, 0.0))
+	s.add_child(pack)
+	_thing(pack, "pack", "lost_canvas", Wayside.CANVAS.merged({"base": Color(0.46, 0.35, 0.20), "deep": Color(0.13, 0.09, 0.05), "high": Color(0.68, 0.56, 0.37)}, true), Transform3D(), 1.0)
+	_thing(pack, "bedroll", "lost_blanket", Wayside.WOOL.merged({"base": Color(0.40, 0.085, 0.06), "deep": Color(0.13, 0.025, 0.02), "high": Color(0.62, 0.24, 0.16)}, true), Transform3D(), 1.0)
+	_harness(pack)
+	# what fell out of it
+	var bag := TimberBag.new()
+	var coil := Vector3(-0.62, 0.0, -0.42)
+	for ring in 4:
+		var turn := PackedVector3Array()
+		for q in 13:
+			var a := TAU * q / 12.0 + ring
+			turn.append(coil + Vector3(cos(a) * (0.17 - 0.012 * ring), 0.022 + 0.030 * ring, sin(a) * (0.15 + 0.008 * (ring % 2))))
+		bag.tube(turn, 0.018, 0.018, 6, ClimbCourse.ROPE)
+	bag.commit(s, "Coil", 60.0)
+	_thing(s, "dish", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.UP, 2.1), Vector3(-0.15, 0.012, -0.80)), 0.85)
 	match words:
-		0: _thing(s, "bowl", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.42, 0.075, 0.30)), 0.10)
-		1: _thing(s, "bottle", "climb_pewter", Wayside.PEWTER, Transform3D(Basis(Vector3.BACK, 1.5), Vector3(-0.40, 0.05, 0.32)), 1.0)
-		2: _paper(s, Vector3(-0.42, 0.02, 0.26), Vector2(0.17, 0.23))
-		3: _paper(s, Vector3(-0.44, 0.02, 0.30), Vector2(0.27, 0.20))
-	# the lantern rolled where it liked, and has not gone out
-	var lamp := Vector3(-0.72, 0.09, 0.72)
-	_thing(s, "lantern", "small_iron", SmallWonder.IRON, Transform3D(Basis(Vector3.UP, 0.8) * Basis(Vector3.BACK, 1.45), lamp + Vector3(0.12, 0, 0)), 1.0)
+		0: _thing(s, "bowl", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.62, 0.075, 0.20)), 0.10)
+		1: _thing(s, "bottle", "climb_pewter", Wayside.PEWTER, Transform3D(Basis(Vector3.BACK, 1.5), Vector3(-0.60, 0.05, 0.12)), 1.2)
+		2: _paper(s, Vector3(-0.55, 0.02, 0.10), Vector2(0.21, 0.29))
+		3: _paper(s, Vector3(-0.55, 0.02, 0.12), Vector2(0.33, 0.25))
+	# the lantern beside it has not gone out
+	var lamp := Vector3(-0.50, 0.24, 0.62)
+	_thing(s, "lantern", "small_iron", SmallWonder.IRON, Transform3D(Basis(Vector3.UP, 0.8) * Basis(Vector3.BACK, 0.10), Vector3(-0.50, 0.0, 0.62)), 1.45)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.68, 0.34)
 	light.light_energy = 1.6
@@ -120,6 +137,36 @@ func _thing(parent: Node3D, what: String, look: String, params: Dictionary, xf: 
 	mi.transform = xf.scaled_local(Vector3.ONE * s)
 	mi.visibility_range_end = 90.0
 	parent.add_child(mi)
+
+
+## The pack's leather: a flap buckled down over the front, a strap round the blanket at each end.
+func _harness(pack: Node3D) -> void:
+	var tm := TownMesh.new()
+	var brass := TownMesh.new()
+	var way := [Vector3(0, 0.548, 0.06), Vector3(0, 0.556, -0.08), Vector3(0, 0.528, -0.168), Vector3(0, 0.44, -0.196), Vector3(0, 0.345, -0.206)]
+	for k in 4:
+		var a: Vector3 = way[k]
+		var b: Vector3 = way[k + 1]
+		tm.box((a + b) * 0.5, Vector3(0.385 - 0.012 * k, 0.014, a.distance_to(b) + 0.012), "leather_dark", Vector3(rad_to_deg(atan2(b.y - a.y, a.z - b.z)), 0, 0), false)
+	for sx: float in [-0.105, 0.105]:
+		tm.box(Vector3(sx, 0.345, -0.222), Vector3(0.036, 0.24, 0.012), "leather", Vector3(3, 0, 0), false)
+		brass.box(Vector3(sx, 0.300, -0.232), Vector3(0.052, 0.040, 0.010), "brass", Vector3(3, 0, 0), false)
+	for sx: float in [-0.17, 0.17]:
+		var loop: Array = []
+		var thick: Array = []
+		for q in 15:
+			var a := TAU * q / 14.0
+			loop.append(Vector3(sx, 0.588 + sin(a) * 0.106, -0.010 + cos(a) * 0.103))
+			thick.append(0.012)
+		tm.tube(loop, thick, "leather", 6)
+	for part: Array in [[tm, "lost_leather", {"base": Color(0.20, 0.105, 0.055), "deep": Color(0.05, 0.024, 0.014), "high": Color(0.40, 0.24, 0.14)}], [brass, "lost_brass", {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.16, 0.10, 0.04), "high": Color(0.85, 0.66, 0.32), "gloss": 0.6}]]:
+		var node := Node3D.new()
+		node.name = part[1].to_pascal_case()
+		pack.add_child(node)
+		(part[0] as TownMesh).commit(node, "Mesh", false)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = Wonder.look(part[1], "wonder_ware", Wayside.HIDE.merged(part[2], true))
+			mi.visibility_range_end = 60.0
 
 
 ## A sheet that has been folded in four and carried a long way.

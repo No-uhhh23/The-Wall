@@ -50,7 +50,8 @@ vec3 accent_color(float i) {
 	if (i < 3.5) { return vec3(0.42, 0.22, 0.85); }     // violet
 	if (i < 4.5) { return vec3(0.80, 0.07, 0.05); }     // red
 	if (i < 5.5) { return vec3(0.92, 0.42, 0.55); }     // pink
-	return vec3(0.25, 0.85, 0.95);                      // glass blue
+	if (i < 6.5) { return vec3(0.25, 0.85, 0.95); }     // glass blue
+	return vec3(0.40, 0.17, 0.33);                      // heather
 }
 
 void fragment() {

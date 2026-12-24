@@ -316,12 +316,13 @@ func _shard_leans() -> void:
 	var heart := main.find_child("ShrineCrystal", true, false) as Node3D
 	var gem := heart.get_node_or_null("Gem") as Node3D if heart else null
 	if gem and hosts.props:
-		var to := player.global_position - heart.global_position
-		to.y = 0.0
+		var follow := func(f: float) -> void:      # it keeps pointing at you, wherever you walk meanwhile
+			if is_instance_valid(heart) and is_instance_valid(player):
+				hosts.props.lean(heart, player.global_position - heart.global_position, f)
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_method(func(f: float) -> void: hosts.props.lean(heart, to, f), 0.0, 1.0, 2.4)
-		tw.tween_interval(9.0)
-		tw.tween_method(func(f: float) -> void: hosts.props.lean(heart, to, f), 1.0, 0.0, 4.0)
+		tw.tween_method(follow, 0.0, 1.0, 2.4)
+		tw.tween_method(follow, 1.0, 1.0, 9.0)
+		tw.tween_method(follow, 1.0, 0.0, 4.0)
 		await get_tree().create_timer(1.3).timeout
 	await hosts.dialogue.say(L.SHARD_LEANS)
 

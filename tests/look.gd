@@ -22,6 +22,7 @@ extends SceneTree
 ##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"), writes DIR/done after each, DIR/quit ends it
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
+##   --packs=1     a lost pack of the first quest, from 3 m and from 25 m
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
 
 var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", "spawn": "verdant_gate"}
@@ -94,6 +95,8 @@ func _run() -> void:
 		shots.clear()
 	if args.has("chests"):
 		_chests()
+	if args.has("packs"):
+		_packs(p)
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -101,6 +104,43 @@ func _run() -> void:
 		_player().process_mode = Node.PROCESS_MODE_DISABLED   # left alone it drowns or is eaten, and wakes in the outpost
 		await _serve(args.serve)
 	OS.kill(OS.get_process_id())   # a normal quit hangs for minutes in the cloud
+
+
+## The first quest's lost packs, in the open near where the player came out: from 3 m and from 25 m.
+func _packs(p: Node3D) -> void:
+	var made: Node3D = load("res://scripts/intro/beyond_satchels.gd").new()
+	scene.add_child(made)
+	made.set_process(false)
+	var space := p.get_world_3d().direct_space_state
+	var ground := func(at: Vector3) -> Dictionary:
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 60, 0), at - Vector3(0, 60, 0))
+		q.exclude = [(p as CollisionObject3D).get_rid()]
+		return space.intersect_ray(q)
+	var best := Vector3.INF
+	for ring: float in [18.0, 26.0, 34.0]:
+		for k in 24:
+			var hit: Dictionary = ground.call(p.global_position + Vector3(sin(TAU * k / 24.0), 0, cos(TAU * k / 24.0)) * ring)
+			if hit.is_empty() or (hit.normal as Vector3).y < 0.93 or best.is_finite():
+				continue
+			var open := true       # nothing between it and somebody 25 m off
+			var eye: Vector3 = hit.position + ((hit.position - p.global_position) * Vector3(1, 0, 1)).normalized() * 25.0
+			var far: Dictionary = ground.call(eye)
+			if far.is_empty():
+				continue
+			eye = far.position + Vector3(0, 1.8, 0)
+			for h: float in [0.4, 1.2]:
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, hit.position + Vector3(0, h, 0))).is_empty():
+					open = false
+			if open:
+				best = hit.position
+				seed(6)
+				if made.get_script().get_script_method_list().filter(func(m: Dictionary) -> bool: return m.name == "_make_satchel")[0].args.size() == 4:
+					made._make_satchel(best, hit.normal, made.FINDS[0], 1)
+				else:
+					made._make_satchel(best, made.FINDS[0])
+				var near: Vector3 = best + (eye - best).normalized() * 2.9
+				shots.append(["pack_3m", Vector3(near.x, best.y + 1.55, near.z), best + Vector3(0, 0.4, 0)])
+				shots.append(["pack_25m", eye, best + Vector3(0, 0.8, 0)])
 
 
 func _serve(dir: String) -> void:

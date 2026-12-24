@@ -112,11 +112,15 @@ func build(trail: ClimbTrail) -> void:
 		root.add_child(mmi)
 		await Pace.rest("climb: rubble")
 	_stakes.commit(root, "Stakes", 140.0)
+	_rags.index()
 	_rags.generate_normals()
 	var rags := MeshInstance3D.new()
 	rags.name = "StakeRags"
 	rags.mesh = _rags.commit()
-	rags.material_override = ArtStyle.cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "trim_width": 0.0, "flutter": 0.14})
+	var cloth := ShaderMaterial.new()
+	cloth.shader = preload("res://scenes/intro/materials/climb_rag.gdshader")
+	cloth.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	rags.material_override = cloth
 	rags.visibility_range_end = 220.0
 	root.add_child(rags)
 	_collision()
@@ -415,7 +419,7 @@ func _stake(foot: Vector3, fwd: Vector3, lat: Vector3) -> void:
 		_rubble[k % 3].append(Transform3D(Basis(Vector3.UP, an * 3.0).scaled(Vector3(s, s, s)), foot + Vector3(cos(an) * 0.17, 0.05, sin(an) * 0.17)))
 	# two tails, torn to different lengths, blowing out over the drop
 	for tail in 2:
-		var red := Color(0.74, 0.17, 0.12) if tail == 0 else Color(0.83, 0.33, 0.13)
+		var red := Color(0.30, 0.050, 0.040) if tail == 0 else Color(0.33, 0.115, 0.050)
 		var away := (lat * 0.9 + fwd * (0.35 if tail == 0 else -0.25)).normalized()
 		var length := g.randf_range(1.15, 1.35) if tail == 0 else g.randf_range(0.7, 0.9)
 		var steps := 7
@@ -428,7 +432,7 @@ func _stake(foot: Vector3, fwd: Vector3, lat: Vector3) -> void:
 		for k in steps:
 			var a: Array = rows[k]
 			var b: Array = rows[k + 1]
-			_rags.set_color(red * (1.0 - 0.12 * float(k % 2)))
+			_rags.set_color(red)
 			for v: Array in [[a[0], 0.0, a[2]], [b[0], 0.0, b[2]], [a[1], 1.0, a[2]], [a[1], 1.0, a[2]], [b[0], 0.0, b[2]], [b[1], 1.0, b[2]]]:
 				_rags.set_uv(Vector2(v[1], v[2]))
 				_rags.add_vertex(v[0])

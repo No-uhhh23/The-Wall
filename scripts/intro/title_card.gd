@@ -32,7 +32,7 @@ func _ready() -> void:
 	_big.base_font = TitleTheme.font("heading")
 	_big.spacing_glyph = 9
 	_small = TitleTheme.font("italic")
-	_dusk = soft_round(INK, 0.62)
+	_dusk = soft_round(INK, 0.80)
 	_glow = soft_round(FIRE, 0.55)
 	_strokes = Wayside.road_sign(Vector2.ZERO, 1.0)
 
