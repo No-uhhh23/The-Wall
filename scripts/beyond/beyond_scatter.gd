@@ -170,7 +170,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 19
+const PLAN_VERSION := 20
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -495,6 +495,8 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			if BeyondWorldGen.inside(x, z):      # some stand tall, some are stumps, and they lean as they like
 				basis = basis * Basis.from_euler(Vector3(_rng.randf_range(-0.07, 0.07), 0, _rng.randf_range(-0.07, 0.07)))
 				tall = _rng.randf_range(0.55, 1.05)
+				if _reaches_trail(x, z, 7.0 * s):
+					return
 			shape_key = "spire" if tall > 0.8 else "stump"
 		Kind.OUTCROP:
 			# Tilted with the slope and sunk well in, like bedrock breaking through.

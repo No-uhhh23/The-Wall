@@ -266,7 +266,10 @@ void fragment() {
 	}
 
 	// The photo of ash has a few dark clots: on a whole mountain they line up like a leopard's coat.
-	if (afar > 0.0 && wb.y > 0.02) g.albedo = mix(g.albedo, photo_mean(L_ASH) * mix(GROUND_TINT[5], GROUND_TINT[5] * GROUND_DRY[5], dryness) * (0.8 + 0.4 * nm.b), wb.y * afar * 0.6);
+	if (afar > 0.0 && wb.y > 0.02) {
+		g.albedo = mix(g.albedo, photo_mean(L_ASH) * mix(GROUND_TINT[5], GROUND_TINT[5] * GROUND_DRY[5], dryness) * (0.8 + 0.4 * nm.b), wb.y * afar * 0.7);
+		g.height = mix(g.height, 0.5, wb.y * afar * 0.85);
+	}
 
 	// Softer borders: about 0.6 near, 1.2 far (in hblend's units), so a border
 	// is a mix of the two textures by their height maps, not a hard cut.
