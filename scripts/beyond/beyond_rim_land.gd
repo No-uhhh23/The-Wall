@@ -219,6 +219,7 @@ func arrays(bx: int, bz: int, s: int) -> Array:
 				var tone := 0.62 + 0.42 * gen._n_hills.get_noise_1d(floorf(bed) * 731.0) + 0.16 * smoothstep(0.2, 0.9, bed - floorf(bed))
 				var rock: Color = (BeyondWorldGen.ROCK_COLORS[rim.biome_at(p.x, p.z)] as Color).lerp(Color(0.44, 0.40, 0.38), 0.45) * tone
 				col = col.lerp(rock.srgb_to_linear(), past * smoothstep(0.86, 0.6, nrm.y))
+			col.b = 1.0 if rim.inside_by(p.x, p.z) < 3.0 else 0.0      # no lake there: no shore
 			col.a = minf(g.r, minf(g.g, g.b)) * 0.5      # the snow cover (see BeyondTerrain)
 			verts.append(p)
 			norms.append(nrm)
@@ -271,7 +272,8 @@ static func water_mesh(rim_: BeyondRim) -> ArrayMesh:
 					for i in int(BIG / SMALL):
 						var p := Vector2(x + i * SMALL, z + j * SMALL)
 						if p.y < BeyondWorldGen.HALF and minf(minf(rim_.inside_by(p.x, p.y), rim_.inside_by(p.x + SMALL, p.y)),
-								minf(rim_.inside_by(p.x, p.y + SMALL), rim_.inside_by(p.x + SMALL, p.y + SMALL))) > 1.0:
+								minf(rim_.inside_by(p.x, p.y + SMALL), rim_.inside_by(p.x + SMALL, p.y + SMALL))) > 1.0 \
+								and minf(rim_.height_at(p.x, p.y), rim_.height_at(p.x + SMALL, p.y + SMALL)) > -36.0:      # no lake is so deep: a gorge past a lip
 							add.call(p.x, p.y, SMALL)
 			x += BIG
 		z += BIG

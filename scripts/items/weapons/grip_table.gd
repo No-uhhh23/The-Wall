@@ -87,6 +87,7 @@ const R := {
 	"twinbit_axe": Vector2(0.0191, -1.0000),
 	"vells_last_rune": Vector2(0.0201, 0.0168),
 	"vels_last_dawn": Vector2(0.0158, -1.0000),
+	"last_gale": Vector2(0.0158, -1.0000),
 	"verdant_thornblade": Vector2(0.0176, -1.0000),
 	"wallbreaker": Vector2(0.0253, 0.0251),
 	"wallsong": Vector2(0.0150, -1.0000),

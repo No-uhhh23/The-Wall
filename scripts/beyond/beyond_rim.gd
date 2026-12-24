@@ -224,6 +224,16 @@ func build(gen: BeyondWorldGen, passes := true) -> void:
 	heights = _by_rows(_shape_row.bind(gen), PackedFloat32Array())
 	if passes:
 		heights = BeyondWorldGen.carved(heights, width, rows, origin, SPACING)
+	for c: String in BeyondWorldGen.CASTLES:      # those that stand out here
+		var e: Array = BeyondWorldGen.CASTLES[c]
+		if BeyondWorldGen.inside(e[0].x, e[0].y):
+			continue
+		for only_top: bool in [false, true]:
+			var was := heights
+			heights = gen.hill(was, width, rows, origin, SPACING, e[0], e[1], e[2], only_top, height_at)
+			for i in was.size():      # the cliffs under it stay as they are
+				if heights[i] != was[i] and inside_by(origin.x + (i % width) * SPACING, origin.y + (i / width) * SPACING) < 14.0:
+					heights[i] = was[i]
 	heights = _by_rows(_join_row.bind(gen), heights)
 
 

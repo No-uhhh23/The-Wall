@@ -505,11 +505,14 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+- **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
+  `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
 - **Five threads work on its look (Dec 24)**: owners, critic's list, picture commands in `docs/RIM_CREW.md`. Parts live in `scripts/beyond/rim/`, their ground shading in `art/shaders/include/rim_*.gdshaderinc`.
 - **Falls and cloud sea (Dec 24, thread "Improve rim waterfalls and cloud sea")**: `rim/rim_falls.gd` follows each river down in 41 strips as water would go (free, breaking on rock, round the
   stones at the lip), so after a change of the land they fit themselves. UV.y is seconds since the lake: whatever `rim_fall.gdshader` draws falls at the water's speed. Mist goes up where strips hit
   hardest (`cloud_puff.gdshader`, `life` > 0), the wet rock is a decal (water and mist are on layer 19, so it isn't laid on them), the stones are solid. Cloud: `rim/rim_clouds.gd` + `cloud_sea.gdshader`
   over sculpted textures (`tools/rim/bake_clouds.py`, 5 s); the sea writes depth, so far heads never paint over near ones, and past 4.5 km cloud is drawn nearer and smaller, since the camera sees 6 km.
+  The clouds on the horizon are few and very uneven on purpose (many equal ones read as coral); the sea takes less light from a high sun, or it burns out white.
   Cost: 12 more draws all round for the clouds on the horizon, a fall 4 draws + up to 7 stones; a fall about 16k triangles, cloud 205k all round, a quarter in view. Not timed on a real graphics card.
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
