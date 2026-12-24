@@ -429,12 +429,12 @@ func _sleep() -> void:
 	player.fall.off = false
 	Journey.finish_intro()
 	hosts.set_intro_objective("")
+	hosts.set_waypoint(hosts.spot("TourWallGate"), "The Wallwood")
+	_stage = "done"
 	await hosts.fade_to(0.0, 1.6)
 	await hosts.show_title(L.MORNING_TITLE, "", 1.0)
 	await hosts.subtitle(L.MORNING, 5.0)
 	hosts.toast("Quest started: %s" % Journey.QUEST_DEFS[Journey.QUEST]["title"])
-	hosts.set_waypoint(hosts.spot("TourWallGate"), "The Wallwood")
-	_stage = "done"
 	# Drop the waypoint once the player is through the gate.
 	while is_inside_tree() and player.global_position.distance_to(hosts.spot("TourWallGate")) > 10.0:
 		await get_tree().create_timer(0.5).timeout
