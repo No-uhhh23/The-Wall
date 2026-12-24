@@ -8,7 +8,8 @@ const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BRASS := {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.13, 0.08, 0.03), "high": Color(0.86, 0.70, 0.38), "spot": Color(0.27, 0.19, 0.09), "spots": 0.6, "grain": Vector3.ONE * 70.0, "grain_amount": 0.4, "gloss": 0.6, "metal": 0.6}
 const PLANK := {"base": Color(0.24, 0.155, 0.09), "deep": Color(0.07, 0.04, 0.022), "high": Color(0.38, 0.27, 0.165), "spot": Color(0.15, 0.09, 0.05), "spots": 0.5, "grain": Vector3(4.0, 60.0, 60.0), "grain_amount": 0.7, "gloss": 0.15}
-const HOOKS := Vector2i(8, 4)
+const HOOKS := Vector2i(7, 3)
+const LAST := Vector3(-0.99, -0.52, 0.030)      # the hook by her elbow
 
 var hosts: OutpostHosts
 ## The boulder by the Wall gate, and where to stand to touch it (INF when there was no room).
@@ -129,13 +130,13 @@ func _wall_stone() -> void:
 	for i in 11:
 		var a := TAU * i / 11.0 + dice.randf_range(-0.25, 0.25)
 		var far := dice.randf_range(1.15, 1.75)
-		var size := dice.randf_range(0.10, 0.34)
-		var at := stone_at + Vector3(cos(a) * far, size * 0.15, sin(a) * far)
+		var size := dice.randf_range(0.35, 1.05)
+		var at := stone_at + Vector3(cos(a) * far, size * 0.04, sin(a) * far)
 		chips.set_instance_transform(i, Transform3D(Basis(Vector3(dice.randf(), 1, dice.randf()).normalized(), dice.randf() * TAU).scaled(Vector3(size, size * 0.7, size)), at))
 	var litter := MultiMeshInstance3D.new()
 	litter.name = "WallStoneChips"
 	litter.multimesh = chips
-	litter.material_override = mi.material_override
+	litter.material_override = _wall_rock(false)
 	litter.visibility_range_end = 60.0
 	add_child(litter)
 	mi.visibility_range_end = 150.0
@@ -194,9 +195,9 @@ static func _fallen_rib(palm: Vector3) -> ArrayMesh:
 			var out := Vector3(d.x, 0.0, d.y)
 			p += out * ((chunk.get_noise_3dv(p) + 0.65) * 0.42 + 0.03 * soft.get_noise_3dv(p * 9.0)) * (1.0 - skin) * into - out * 0.05 * (1.0 - skin)
 			pts.append(p)
-			var old := Color(0.36, 0.35, 0.36) * lerpf(0.45, 1.35, rib)
-			var fresh := Color(0.72, 0.68, 0.67) * (0.92 + 0.5 * soft.get_noise_3dv(p * 5.0))
-			var c := fresh.lerp(old, skin).lerp(Color(0.62, 0.56, 0.49), worn * 0.85)
+			# climb_rock's paint: r = how sheltered, g = paler or darker than its own colour, b = worn
+			var c := Color(0.95 * smoothstep(0.55, 0.05, rib), lerpf(0.30, 0.56, rib), 0.0).lerp(Color(0.10, 0.86 + 0.3 * soft.get_noise_3dv(p * 5.0), 0.0), 1.0 - skin)
+			c = c.lerp(Color(0.0, 1.0, 1.0), worn * 0.8)
 			cols.append(Color(c.r, c.g, c.b, 1.0))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -214,18 +215,22 @@ static func _fallen_rib(palm: Vector3) -> ArrayMesh:
 	return st.commit()
 
 
-## The Wall's rock, its beds and cracks brought down to the size of one stone.
-static func _wall_rock() -> ShaderMaterial:
-	var m := TheWall.rock_material(Color(0.80, 0.76, 0.82))
-	m.set_shader_parameter("strata_thickness", 0.9)
-	m.set_shader_parameter("ledge_growth", 0.25)
-	m.set_shader_parameter("streak_strength", 0.12)
-	m.set_shader_parameter("haze_density", 0.0)
-	m.set_shader_parameter("ambient_occlusion", 0.2)
+## The Wall's grey, with the cracks and grain of rock seen from an arm's length.
+static func _wall_rock(painted := true) -> ShaderMaterial:
+	var m := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
+	m.set_shader_parameter("stone_a", Color(0.40, 0.375, 0.385))
+	m.set_shader_parameter("stone_b", Color(0.32, 0.30, 0.315))
+	m.set_shader_parameter("stone_c", Color(0.50, 0.465, 0.465))
+	m.set_shader_parameter("stone_d", Color(0.27, 0.25, 0.27))
+	m.set_shader_parameter("moss_amount", 0.0)
+	m.set_shader_parameter("streaks", 0.4)
+	m.set_shader_parameter("bare", 1.0)
+	m.set_shader_parameter("use_vertex_color", painted)
 	return m
 
 
-## Rows of hooks behind the bar. Most have a key on; the dusty ones have waited longest.
+## Rows of hooks behind the bar, a key on every one, and years of dust on most of them. The last hook
+## hangs lower, on a board of its own by Ilsabet's elbow, and its key is the only one that is clean.
 func _keys() -> void:
 	var k := hosts.spot("InnkeeperSpot") + Vector3(0, 1.75, 0)
 	var space := get_world_3d().direct_space_state
@@ -252,39 +257,61 @@ func _keys() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1204
 	var tm := TownMesh.new()
-	# a panel of four planks in a frame, a batten along the top to keep the smoke off
+	# a panel of three planks on a back board, in a frame, with a batten along the top to keep the smoke off
+	tm.box(Vector3(0, 0, 0.004), Vector3(1.62, 0.92, 0.008), "wood_dark", Vector3.ZERO, false)
 	for r in HOOKS.y:
-		tm.box(Vector3(0, 0.33 - r * 0.22, 0.016), Vector3(1.60, 0.216, 0.032), "wood_dark" if r % 2 else "timber", Vector3(0, 0, dice.randf_range(-0.12, 0.12)), false)
+		tm.box(Vector3(0, 0.297 - r * 0.297, 0.018), Vector3(1.60, 0.290, 0.030), "timber", Vector3(0, 0, dice.randf_range(-0.12, 0.12)), false)
+		tm.box(Vector3(0, 0.420 - r * 0.297, 0.038), Vector3(1.58, 0.030, 0.026), "wood_dark", Vector3(0, 0, dice.randf_range(-0.12, 0.12)), false)
 	for sx: float in [-1.0, 1.0]:
 		tm.box(Vector3(sx * 0.82, 0.0, 0.026), Vector3(0.075, 0.96, 0.052), "wood_dark", Vector3.ZERO, false)
 	tm.box(Vector3(0, 0.485, 0.045), Vector3(1.80, 0.055, 0.09), "wood_dark", Vector3.ZERO, false)
 	tm.box(Vector3(0, -0.465, 0.030), Vector3(1.72, 0.050, 0.060), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(LAST.x, LAST.y - 0.12, 0.012), Vector3(0.120, 0.42, 0.024), "timber", Vector3(0, 0, 1.2), false)
 	tm.commit(root, "Board", false)
-	var clean := TownMesh.new()
-	var brass := SurfaceTool.new()
-	brass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron := TownMesh.new()
+	var clean := SurfaceTool.new()
 	var dusty := SurfaceTool.new()
-	dusty.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dust := SurfaceTool.new()
+	var one := SurfaceTool.new()
+	for st: SurfaceTool in [clean, dusty, dust, one]:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in HOOKS.y:
+		var before := Vector3.INF      # a dusty neighbour, for the spider
 		for c in HOOKS.x:
-			var at := Vector3(-0.68 + c * 0.194, 0.385 - r * 0.22, 0.044)
-			_hook(clean, at)
-			if r == HOOKS.y - 1 and c == HOOKS.x - 1:
-				_yours = Node3D.new()
-				_yours.name = "YourKey"
-				_yours.position = at
-				root.add_child(_yours)
-				var one := SurfaceTool.new()
-				one.begin(Mesh.PRIMITIVE_TRIANGLES)
-				_key(one, Transform3D(Basis(Vector3.BACK, 0.05), Vector3.ZERO), 1.3, dice)
-				_put_mesh(_yours, one, "Key", Wonder.look("inn_brass", "wonder_ware", BRASS))
+			var at := Vector3(-0.66 + c * 0.22, 0.420 - r * 0.297, 0.054)
+			var s := dice.randf_range(1.50, 1.78)
+			_hook(iron, at)
+			var used := dice.randf() < 0.24
+			_key(clean if used else dusty, Transform3D(Basis(Vector3.BACK, dice.randf_range(-0.07, 0.07)), at), s, dice)
+			if used:
+				before = Vector3.INF
 				continue
-			if dice.randf() < 0.22:
-				continue
-			_key(dusty if dice.randf() < 0.38 else brass, Transform3D(Basis(Vector3.BACK, dice.randf_range(-0.09, 0.09)), at), dice.randf_range(1.12, 1.36), dice)
-	clean.commit(root, "Hooks", false)
-	_put_mesh(root, brass, "Keys", Wonder.look("inn_brass", "wonder_ware", BRASS))
-	_put_mesh(root, dusty, "DustyKeys", Wonder.look("inn_brass_dusty", "wonder_ware", BRASS.merged({"base": Color(0.36, 0.33, 0.28), "high": Color(0.58, 0.55, 0.48), "spot": Color(0.44, 0.41, 0.36), "spots": 1.0, "gloss": 0.03, "metal": 0.0}, true)))
+			# dust lies on the bow and on the ledge over it
+			for q in 5:
+				var a := -0.9 + 0.45 * q
+				var b := a + 0.45
+				_rod(dust, Transform3D(Basis(), at + Vector3(0, 0.004, 0)), Vector3(sin(a) * 0.020 * s, (-0.020 + cos(a) * 0.022) * s, 0.016), Vector3(sin(b) * 0.020 * s, (-0.020 + cos(b) * 0.022) * s, 0.016), 0.0052 * s)
+			_rod(dust, Transform3D(Basis().scaled(Vector3(1, 0.35, 1)), at + Vector3(0, 0.016, -0.014)), Vector3(-0.10 - dice.randf() * 0.03, 0, 0), Vector3(0.09 + dice.randf() * 0.03, 0, 0), 0.013)
+			if before.is_finite() and dice.randf() < 0.7:
+				for line in 3:
+					var from := before + Vector3(0.018, -0.03 - line * 0.045, 0.016)
+					var to := at + Vector3(-0.018, -0.02 - line * 0.050, 0.016)
+					for q in 6:
+						var u := q / 6.0
+						var v := (q + 1) / 6.0
+						_rod(dust, Transform3D(), from.lerp(to, u) + Vector3(0, -0.10 * u * (1.0 - u), 0), from.lerp(to, v) + Vector3(0, -0.10 * v * (1.0 - v), 0), 0.0009)
+			before = at
+	_yours = Node3D.new()
+	_yours.name = "YourKey"
+	_yours.position = LAST
+	root.add_child(_yours)
+	_hook(iron, LAST)
+	iron.commit(root, "Hooks", false)
+	_key(one, Transform3D(Basis(Vector3.BACK, 0.05), Vector3.ZERO), 1.85, dice)
+	_put_mesh(_yours, one, "Key", Wonder.look("inn_brass_bright", "wonder_ware", BRASS.merged({"base": Color(0.86, 0.60, 0.22), "deep": Color(0.42, 0.26, 0.09), "high": Color(1.0, 0.86, 0.50), "spots": 0.0, "gloss": 0.75, "metal": 0.35, "baked": 0.0}, true)))
+	_put_mesh(root, clean, "Keys", Wonder.look("inn_brass", "wonder_ware", BRASS.merged({"baked": 0.0})))
+	_put_mesh(root, dusty, "DustyKeys", Wonder.look("inn_brass_dusty", "wonder_ware", BRASS.merged({"base": Color(0.37, 0.32, 0.25), "high": Color(0.58, 0.55, 0.48), "spot": Color(0.52, 0.48, 0.42), "spots": 1.0, "gloss": 0.03, "metal": 0.0, "baked": 0.0}, true)))
+	_put_mesh(root, dust, "Dust", Wonder.look("inn_dust", "wonder_ware", {"base": Color(0.66, 0.62, 0.55), "deep": Color(0.46, 0.42, 0.36), "high": Color(0.8, 0.77, 0.7), "grain": Vector3.ONE * 90.0, "grain_amount": 0.5, "gloss": 0.0, "baked": 0.0}))
 
 
 func _put_mesh(parent: Node3D, st: SurfaceTool, title: String, mat: Material) -> void:

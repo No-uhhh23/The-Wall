@@ -74,6 +74,7 @@ func _run() -> void:
 	else:
 		print("NO ROOM for the stone at ", gate)
 	var keys: Node3D = props.get_node("KeyWall")
+	(keys.get_node("YourKey") as Node3D).visible = true
 	await _shot("keys", keys.to_global(Vector3(0.1, 0.05, 1.5)), keys.global_position, 55.0)
 	await _shot("keys_bar", keys.to_global(Vector3(-0.7, 0.05, 4.2)), keys.global_position - Vector3(0, 0.3, 0), 55.0)
 	var heart: Node3D = main.find_child("ShrineCrystal", true, false)

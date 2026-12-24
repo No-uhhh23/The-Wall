@@ -23,6 +23,7 @@ uniform float moss_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float streaks : hint_range(0.0, 1.0) = 0.5;
 uniform float turf_mat : hint_range(0.0, 1.0) = 0.0;   // 1: torn turf hanging over the edge; COLOR.r .3 at the top .. .8 at the torn end
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
+uniform float bare : hint_range(0.0, 1.0) = 0.0;       // 1: a broken stone: COLOR.g over .6 is a fresh pale break, COLOR.b where hands have rubbed it smooth
 uniform bool carved = false;              // signs cut into it: cut_tex over UV, 1 at the bottom of a stroke
 uniform sampler2D cut_tex : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
 uniform vec3 falls = vec3(9000.0, 9000.0, 0.0);   // x of the two waterfalls, y the first one starts at
@@ -142,6 +143,11 @@ void fragment() {
 		rn = normalize(rn + (f.n - lay) * 0.8 * touch);
 	}
 	c *= clamp(mix(1.0, grain, mix(0.92, 0.16, smoothstep(35.0, 190.0, dist))), 0.30, 1.55);
+	if (bare > 0.0) {
+		c *= 1.0 + bare * max(tint - 0.1, 0.0) * 1.7;
+		c = mix(c, plain * vec3(1.06, 1.0, 0.91) * mix(1.32, 1.3 * grain, 0.55), worn * bare * 0.9);
+		rn = normalize(mix(rn, n, worn * bare * 0.7));
+	}
 	// Moss lies on it: cushions that stop where the stone stands proud.
 	moss = smoothstep(0.30, 0.62, moss + (0.5 - r.height) * 0.9 * step(0.02, moss));
 	if (moss > 0.01) {
