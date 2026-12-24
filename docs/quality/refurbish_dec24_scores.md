@@ -51,6 +51,13 @@ Then message the critic's thread with the path, nothing else. Some things in eve
 - 7 The way to the first door is explained four times in nearly the same words (Odric twice, Hask twice).
 - 8 Maren's first meeting and the journal at the camp: a voice each, a question you want answered.
 
+## The lists, checked before the work
+- **opening**: 50 accepted. Hints about the Wall may not give away Odric's confession; new spoken lines need voices.
+- **mobs**: 48 accepted, 35 and 39 struck (already promised in 2, 9, 10, 14 and 16), to be replaced.
+- **places**: 50 accepted, the empty stretches included. 37: no ordinary whale on a mountaintop without a sea.
+- **town**: 48 accepted, 14 struck (part of 13) and 37 (part of 36), to be replaced. The pairs 8/9, 25/26, 30/31, 44/45 count as two only if they come out as two different places.
+
 ## Scores
 | Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
 |---|---|---|---|---|---|---|
+| 1 | mobs | 0 | 1 | Hoarback Mammoth | 7 | Outline, colour and fur edge are right. Head: a blank dome, the eye lost in a black smear. Trunk: a short stiff carrot that never moves in the walk. Death: tips over with four straight legs like a toy |
