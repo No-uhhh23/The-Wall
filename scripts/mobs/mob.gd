@@ -452,6 +452,12 @@ func _on_death_beat(kind: StringName, strength: float) -> void:
 			if strength >= 1.5:
 				MobFx.shockwave(world, ground, cs.x * 2.5 + 3.0 * strength, def.colors.get("glow", def.colors.get("eye", Color(1, 0.8, 0.5))))
 				_shake_players(0.5 if kind == &"land" else 0.25, 45.0)
+			if kind == &"land" and def.has("last_breath"):     # the vent goes up once more
+				for i in int(def.last_breath):
+					var to := global_position + Vector3(0, 0, randf_range(3.5, 7.0)).rotated(Vector3.UP, TAU * i / int(def.last_breath) + randf())
+					var from := centre + Vector3(0, cs.y * 0.4, 0)
+					target = null
+					MobProjectile.fire(world, self, from, to, 1.0, 12.0 * _damage_mult, {"type": &"fire"}, "bomb", def.colors.glow)
 			if kind == &"land":
 				MobFx.death_burst(world, centre, rig.death_fx, def.colors, sz * (1.6 if is_boss else 1.0))
 		&"roar":
@@ -975,6 +981,10 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 	_breath_tick = 0.0
 	_set_state(State.ATTACK)
 	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
+	if rig.halo and a.kind == "blink":       # the lamp is thrown wide open: look away
+		var tw := rig.halo.create_tween()
+		tw.tween_property(rig.halo, "flare", 1.0, float(a.windup)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(rig.halo, "flare", 0.0, 0.25)
 
 
 ## Runs the attack timeline. Returns the velocity the mob wants this frame.
@@ -1083,13 +1093,16 @@ func _on_strike() -> void:
 		"projectile":
 			if _valid_target(target):
 				var from := rig.mouth.global_position
+				var throws := String(a.get("projectile", "fire"))
+				if throws in ["quill", "bomb"]:      # off its back
+					from = global_position + Vector3(0, collision_size().y * 0.95, 0)
 				var aim := _lead(target, from, float(a.speed), float(a.get("lead", 0.65)))
 				var n := int(a.get("count", 1))
 				var spread := deg_to_rad(float(a.get("spread", 0.0)))
 				for i in n:
 					var off := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (n - 1))
 					var dir := (aim - from).rotated(Vector3.UP, off)
-					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), String(a.get("projectile", "fire")),
+					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), throws,
 						def.colors.get("glow", def.colors.get("eye", Color(1, 0.6, 0.2))))
 		"summon":
 			_summon(a)
@@ -1472,6 +1485,14 @@ func _start_line(a: Dictionary, dmg: float) -> void:
 			"hit": hit_ids, "fx": "spikes", "color": col, "spike": String(a.get("spike", "stone"))})
 
 
+## A bomb has come down: a blow to everybody close, then the ground burns for
+## three seconds and bites whoever stays in it.
+func burn_ground(at: Vector3, wide: float, dmg: float, info: Dictionary) -> void:
+	for i in 6:
+		_hazards.append({"at": at, "t": 0.0 if i == 0 else 0.1 + 0.5 * i, "radius": wide if i == 0 else wide * 0.85, "dmg": dmg if i == 0 else dmg * 0.2,
+			"knock": 5.0 if i == 0 else 0.0, "info": info if i == 0 else {"type": &"fire"}, "hit": {}, "fx": "none", "color": Color.WHITE})
+
+
 func _update_hazards(delta: float) -> void:
 	var keep: Array = []
 	for hz: Dictionary in _hazards:
@@ -1495,7 +1516,8 @@ func _update_hazards(delta: float) -> void:
 				(hz.hit as Dictionary)[t.get_instance_id()] = true
 				var info: Dictionary = (hz.info as Dictionary).duplicate()
 				var push := _flat(t.global_position - at).normalized()
-				info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
+				if float(hz.knock) > 0.0:
+					info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
 				deal_damage_to(t, float(hz.dmg), info)
 	_hazards = keep
 
@@ -1542,6 +1564,8 @@ func _summon(a: Dictionary) -> void:
 func _blink(_a: Dictionary) -> void:
 	if not _valid_target(target):
 		return
+	if def.has("halo") and not _looks_at_me(target):      # the lamp only takes those who look into it
+		return
 	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(0.8, 0.5, 1.0)))
 	var parent := _fx_root()
 	MobFx.death_burst(parent, global_position + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
@@ -1561,6 +1585,15 @@ func _blink(_a: Dictionary) -> void:
 	velocity = Vector3.ZERO
 	MobFx.death_burst(parent, at + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
 	rig.spawn_in()
+
+
+## A player looks where the camera does, anybody else where they face.
+func _looks_at_me(who: Node3D) -> bool:
+	var ahead := -who.global_basis.z
+	var cam := get_viewport().get_camera_3d() if who.is_in_group("players") else null
+	if cam:
+		ahead = -cam.global_basis.z
+	return _flat(ahead).normalized().dot(_flat(global_position - who.global_position).normalized()) > 0.80
 
 
 ## "burrow": digs in, tunnels under its target (a trail of churned earth),

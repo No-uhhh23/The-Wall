@@ -1209,7 +1209,7 @@ const MOBS := {
 		"name": "Vent Crawler", "plan": "arachnid", "biomes": [], "size": 1.7, "pattern": "none",
 		"lands": {"The Cinder Horn": 1.2}, "voice": "golem",
 		"health": 220.0, "walk": 1.1, "run": 3.6, "aggro": 22.0, "leash": 40.0,
-		"temperament": "territorial", "poise": 110.0, "pack": [1, 2], "weight": 0.9, "kite": [6.0, 16.0],
+		"last_breath": 3, "temperament": "territorial", "poise": 110.0, "pack": [1, 2], "weight": 0.9, "kite": [6.0, 16.0],
 		"death_fx": "embers", "deaths": ["splay"],
 		"colors": {"skin": Color(0.155, 0.135, 0.13), "belly": Color(0.24, 0.11, 0.07),
 			"detail": Color(0.32, 0.15, 0.085), "eye": Color(1.0, 0.55, 0.15), "glow": Color(1.0, 0.45, 0.12)},
