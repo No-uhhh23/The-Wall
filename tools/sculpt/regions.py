@@ -309,9 +309,17 @@ def faces(out):
     return T.reshape(-1, 3), np.repeat(N, 3, 0), np.arange(len(T) * 3).reshape(-1, 3), np.clip(o.ravel(), 0, 1)
 
 
-def colonnade():
+def block(P, y0, top, tilt, out):
+    """The same pillar (prism) without drums and edges, as wide as its drums have moved."""
+    mid = P.mean(0); n = len(P); P = mid + (P - mid) * (1 + .08 / np.linalg.norm(P - mid, axis=1, keepdims=True)); q = lambda p, y: A((p[0], y, p[1])); core = q(mid, (y0 + top) / 2); T = [q(p, top + (p - mid) @ tilt) for p in P]
+    for i in range(n):
+        j = (i + 1) % n; a, b = q(P[i], y0), q(P[j], y0); out.extend((*t, [1.] * 3, core) for t in ((a, b, T[j]), (a, T[j], T[i]), (T[i], T[j], q(mid, top))))
+
+
+def colonnade(solid=False):
     """The Organ: pipes in ranks behind, stops and steps coming down before them to where one would sit and play. Every
-    pillar is a true prism; some have snapped, and what broke off lies at the foot."""
+    pillar is a true prism; some have snapped, and what broke off lies at the foot. solid = what one bumps into: every
+    pillar in one piece (thinning out the drums left holes one fell through)."""
     from scipy.spatial import Voronoi
     g = np.random.default_rng(3); size = 4.3; S = [((i + .5 * (k % 2)) * size + g.normal() * size * .10, k * size * .866 + g.normal() * size * .10) for i in range(-14, 15) for k in range(-9, 10)]
     V = Voronoi(S); S = A(S); foot = lambda x, z: max(abs(x) / 36 + max(-z - 6, 0) / 16, abs(z) / 15.5) < 1; tops = np.full(len(S), -20.); dice = g.uniform(0, 1, len(S))
@@ -324,16 +332,18 @@ def colonnade():
     out = []
     lean = lambda p: A((p[0] * (1 + max(p[1] - 8, 0) * .003), p[1], p[2] + max(p[1] - 12, 0) * .07))
     for i in np.nonzero(tops > -10)[0]:
-        P = V.vertices[V.regions[V.point_region[i]]]; c = P.mean(0); P = P[np.argsort(np.arctan2(*(P - c).T))]; keep = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > .55; P = P[keep]
+        mark = len(out); P = V.vertices[V.regions[V.point_region[i]]]; c = P.mean(0); P = P[np.argsort(np.arctan2(*(P - c).T))]; keep = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > .55; P = P[keep]
         d = np.linalg.norm(P - c, axis=1, keepdims=True); P = c + (P - c) * (1 - .24 / d); m = (P + np.roll(P, -1, 0)) / 2
         side = [min(near[i], key=lambda j, u=u: np.linalg.norm(S[j] - (c + (u - c) * 2))) for u in m]
         dark = lambda k, y, side=side: .16 + .62 * float(ss(tops[side[k]] - 3.5, tops[side[k]] + 1.5, y))
         ys = []; y = -9 + g.uniform(2, 6)
         while y < tops[i] - 1.6: ys.append(y); y += g.uniform(3.6, 10.)
-        prism(P, -9., ys + [tops[i]], g.normal(0, .10, 2) + (g.normal(0, .35, 2) if dice[i] > .88 else 0), dark, out, g)
+        tilt = g.normal(0, .10, 2) + (g.normal(0, .35, 2) if dice[i] > .88 else 0); prism(P, -9., ys + [tops[i]], tilt, dark, out, g)
+        if solid: del out[mark:]; block(P, -9., tops[i], tilt, out)
     parts = [faces([(lean(a), lean(b), lean(c), w, lean(e)) for a, b, c, w, e in out])]
     for x, z, yaw, L, r, roll in [(-24, -17.5, .25, 11, 1.9, .10), (-9, -20.5, -.5, 14, 2.1, -.05), (7, -18.5, .9, 9, 1.8, .22), (17, -20, .1, 13, 2.0, .06), (27, -16, -.8, 8, 1.8, -.12), (-31, -13, 1.4, 7, 1.7, .3), (1, -24, 2.7, 6, 1.7, .0)]:      # lying where they fell
-        an = np.sort(np.arange(6) * np.pi / 3 + g.uniform(-.16, .16, 6)); P = np.column_stack([np.cos(an), np.sin(an)]) * r; o = []; prism(P, 0., [L * .55, L], g.normal(0, .3, 2), lambda k, y: .62, o, g, .12)
+        an = np.sort(np.arange(6) * np.pi / 3 + g.uniform(-.16, .16, 6)); P = np.column_stack([np.cos(an), np.sin(an)]) * r; o = []; tilt = g.normal(0, .3, 2); prism(P, 0., [L * .55, L], tilt, lambda k, y: .62, o, g, .12)
+        if solid: o = []; block(P, 0., L, tilt, o)
         o += [(A((P[i][0] * .93, 0, P[i][1] * .93)), A((P[(i + 1) % 6][0] * .93, 0, P[(i + 1) % 6][1] * .93)), A((0, 0, 0)), [.7] * 3, A((0, 1, 0))) for i in range(6)]
         Vv, Nn, I, C = faces(o); M = turned(yaw, np.pi / 2 - .05, roll)
         parts.append((Vv @ M.T + A((x - np.cos(yaw) * L / 2, r * .45, z + np.sin(yaw) * L / 2)), Nn @ M.T, I, C))
@@ -461,15 +471,15 @@ def floes(seed):
     return shards(it, (-5.4, -1.2, -3.6), (5.4, 2.6, 3.6), .06, seed, 6, .9, .02, lambda ax, X, Y, Z: beds(Y, 3, .22) * .012 + noise(ax, 1.4, seed + 2, 2) * .02)
 
 
-ALL = {  # triangles, collision triangles
-    'butte0': (throne, 26000, 1600), 'butte1': (anvil, 17000, 1100),
-    'butte2': (theatre, 22000, 1300), 'sisters': (sisters, 18000, 1500), 'fin': (fin, 20000, 2200),
-    'seracs': (seracs, 18000, 4000), 'ice_wall': (ice_wall, 26000, 7000), 'ice_arch': (ice_arch, 14000, 3000), 'nunatak': (nunatak, 24000, 1600),
-    'colonnade': (colonnade, 26000, 5000), 'buttress': (buttress, 20000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
-    'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 2400),
+ALL = {  # triangles, collision triangles (the fewest that leave no more than 5 % of the rock more than a metre off)
+    'butte0': (throne, 26000, 4000), 'butte1': (anvil, 17000, 2100),
+    'butte2': (theatre, 22000, 5700), 'sisters': (sisters, 18000, 4600), 'fin': (fin, 20000, 6600),
+    'seracs': (seracs, 18000, 5500), 'ice_wall': (ice_wall, 26000, 5600), 'ice_arch': (ice_arch, 14000, 3200), 'nunatak': (nunatak, 24000, 4900),
+    'colonnade': (colonnade, 26000, 0), 'colonnade_solid': (lambda: colonnade(True), 0, 6000), 'buttress': (buttress, 20000, 9500), 'sea_gate': (sea_gate, 24000, 20000), 'fang': (fang, 15000, 4400),
+    'dyke': (dyke, 16000, 7300), 'glass': (glass, 9000, 4200),
     # small ones, strewn by the hundred (rim_strewn.gd)
-    'drift0': (lambda: drift(3), 2600, 220), 'drift1': (lambda: drift(8), 2600, 220), 'flow0': (lambda: flow(4), 3400, 260), 'flow1': (lambda: flow(9), 3400, 260),
-    'clinker': (lambda: clinker(6), 3000, 300), 'floes': (lambda: floes(5), 3200, 320)}
+    'drift0': (lambda: drift(3), 2600, 700), 'drift1': (lambda: drift(8), 2600, 700), 'flow0': (lambda: flow(4), 3400, 1000), 'flow1': (lambda: flow(9), 3400, 1000),
+    'clinker': (lambda: clinker(6), 3000, 800), 'floes': (lambda: floes(5), 3200, 1400)}
 
 def make(k): return ALL[k][0]()
 
