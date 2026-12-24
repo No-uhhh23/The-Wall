@@ -167,6 +167,8 @@ func _run() -> void:
 	if _opt("only", "") != "":
 		_only = _opt("only", "").split(",")
 	Pace.record = true
+	if "--no-sleep" in OS.get_cmdline_user_args():   # headless sleeps ~7 ms a frame; a real window does not
+		OS.low_processor_usage_mode_sleep_usec = 0
 	if "--nodes" in OS.get_cmdline_user_args():   # finer: also names each scripted node as it arrives
 		node_added.connect(func(n: Node) -> void:
 			if n.get_script():
@@ -223,6 +225,17 @@ func _run() -> void:
 		await _hop("again to beyond", func() -> void: BeyondTravel.enter(self, &"frostpeak_ledge"), "beyond.tscn", 4.0)
 		await _hop("death, home again", func() -> void:
 			Combat.health_of(current_scene.player).take_damage(1.0e9, null, {}), "main.tscn", 4.0)
+	if "--wait-town-cache" in OS.get_cmdline_user_args():   # the town is saved for next time after the screen lifts
+		var t0 := Time.get_ticks_msec()
+		var dir := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
+		while Time.get_ticks_msec() - t0 < 300000:
+			var ok := false
+			for d in DirAccess.get_directories_at(dir):
+				ok = ok or (d.begins_with("town_") and FileAccess.file_exists("%s/%s/done" % [dir, d]))
+			if ok:
+				break
+			await create_timer(0.5).timeout
+		print("  town cache saved %d ms after the last load" % (Time.get_ticks_msec() - t0))
 	print("load_stall_test: ", "PASS" if _bad == 0 else "FAILED (%d loads over %d ms)" % [_bad, _limit])
 	quit(0 if _bad == 0 else 1)
 
