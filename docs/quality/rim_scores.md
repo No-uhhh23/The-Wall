@@ -13,6 +13,8 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 | 5 | 539ce91 (VERSION 22), all | mountains **8**, rim cliffs 6.5 | 7 | **8** | (8) | (8) | 7 | 7 | 6.5 | 6.5 | **7** |
 | 6 | 9dc6def cliffs, light, regions | mountains (8), rim cliffs 7 | 7.5 | (8) | (8) | (8) | 7 | 7.5 | 6.5 | 7 | **7** |
 | 7 | 9abbaf4 regions | - | - | - | - | - | 7.5 | **8** | 7 | 7 | - |
+| 8 | 8bd0684 cliffs, light; 5c8fdff regions | rim cliffs 7.5 | **8** | - | - | - | **8** | - | **8** | 7.5 | - |
+| 9 | 74e9751 rim cliffs | **8** | - | - | - | - | - | - | - | - | - |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
@@ -54,3 +56,8 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 
 ## Round 7 (Dec 24), regions only
 - **Desert 8: done.** **Tundra**: small pieces lie on the snow, pebbles too even. **Headlands**: caps on the skyline are good, near ground of the fixed view empty and unlit, flat blue hillside (-2700,-3900,1.8,150,0). **Volcano**: horn brown clay, slope one even blue-grey.
+
+## Rounds 8 and 9 (Dec 24)
+- **Light, tundra, headlands, rim cliffs 8: done.** Left: **volcano 7.5**, only the horn valley (1950,900,30,-70,3, Vulkan): colonnades like flat black fences, no glow on the valley floor.
+- Far water had even stripes from the new sun sparks (fallW, rimE, 4750,-1170,520,85,-4,14); lakes thread says fixed in PR 370 (6a1cd47), not yet checked by me.
+- Next: when the volcano is merged, the whole of `critic_round.sh` on one main plus 4750,-1170,520,85,-4,14 and head2 -3300,-4300,1.8,-120,0, then the score of the whole.
