@@ -89,8 +89,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	_top = gate.top_y * GATE_SCALE
 
 	await Pace.rest("way back: gate")
-	await _build_crag()
-	await Pace.rest("way back: crag")
+	await Pace.on_worker(_build_crag, "way back: crag")   # numbers only, half a second on slow machines
 	await _commit_crag(terrain_mat)
 
 	# Trigger a few metres into the tunnel.
@@ -113,37 +112,28 @@ func _build_crag() -> void:
 	var top := _top
 	var d := _d
 	# The mass the gate is cut into: rises behind and above the facade.
-	await Pace.rest("way back: build_crag")
 	_mass(Vector3(0, top * 0.42, -d * 0.55), Vector3(fw + 9.0, top * 0.95, d * 0.75 + 6.0), 4, 1.0)
 	# Shoulders: curve forward on both sides of the forecourt, like arms.
 	for sx: float in [-1.0, 1.0]:
-		await Pace.rest("way back: build_crag")
 		var lean := _rng.randf_range(0.85, 1.15)
-		await Pace.rest("way back: build_crag")
 		_mass(Vector3(sx * (fw + 13.0), top * 0.28 * lean, -4.0), Vector3(10.0, top * 0.62 * lean, 13.0), 4, 1.0)
-		await Pace.rest("way back: build_crag")
 		_mass(Vector3(sx * (fw + 15.0), top * 0.12, 9.0), Vector3(7.0, top * 0.34 * lean, 8.0), 3, 0.9)
 		# lower spur reaching furthest out, breaking into the grass
-		await Pace.rest("way back: build_crag")
 		_mass(Vector3(sx * (fw + 13.0 + _rng.randf_range(-2, 2)), 0.5, 18.0), Vector3(4.5, 4.5, 5.5), 3, 0.8)
 	# Spires behind and above: the silhouette you see from far away.
 	var n_spires := _rng.randi_range(2, 3)
 	for k in n_spires:
-		await Pace.rest("way back: build_crag")
 		var x := lerpf(-fw - 4.0, fw + 4.0, (k + 0.5) / n_spires) + _rng.randf_range(-3, 3)
 		var ht := top * _rng.randf_range(0.55, 0.85)
-		await Pace.rest("way back: build_crag")
 		_mass(Vector3(x, top * 0.95 + ht * 0.4, -d * 0.6 - _rng.randf_range(2, 9)), Vector3(_rng.randf_range(5, 7.5), ht, _rng.randf_range(5, 7.5)), 3, 1.1)
 	# Boulders spilled around the outside of the forecourt.
 	for k in _rng.randi_range(9, 13):
-		await Pace.rest("way back: build_crag")
 		var sx := -1.0 if k % 2 == 0 else 1.0
 		var x := sx * _rng.randf_range(fw + 3.0, fw + 24.0)
 		var z := _rng.randf_range(-2.0, 22.0)
 		if absf(x) < fw + 8.0 and z > -1.0:
 			x = sx * (fw + 8.0 + _rng.randf_range(0, 6))
 		var r := _rng.randf_range(0.8, 2.6)
-		await Pace.rest("way back: build_crag")
 		_mass(Vector3(x, r * 0.25, z), Vector3(r * 1.2, r * 0.8, r), 2, 0.6)
 
 
