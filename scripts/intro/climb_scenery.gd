@@ -748,7 +748,12 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 				st.set_color(Color(q[2], q[3], clampf(inside, 0.0, 1.0), q[4]))
 				st.set_uv(Vector2(float(c) / (STRIPS - 1) * w * 4.0, float(q[1]) * 1.3))      # its strands are finer than a river's
 				st.set_normal(Vector3(0.0, 0.25, 0.97))
-				st.add_vertex(q[0])
+				# and it falls in folds, so that from beside it too its outline comes and goes
+				var fold := (0.45 + 1.0 * pull.get_noise_2d(c * 0.9 + layer * 50.0, down * 0.4)) * smoothstep(1.0, 9.0, down)
+				var at_v: Vector3 = q[0]
+				at_v.z = maxf(at_v.z, minf(at_v.z + maxf(fold, 0.0) * 1.1, front.call(at_v.y)))
+				at_v.x += side * w * 0.22 * (pull.get_noise_2d(signf(side) * 55.0, down * 0.6) + 0.5 * pull.get_noise_2d(signf(side) * 91.0, down * 1.7)) * smoothstep(1.0, 8.0, down)
+				st.add_vertex(at_v)
 		var at := 0
 		for c in STRIPS - 1:
 			var n0: int = strips[c].size()
@@ -762,6 +767,7 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 		mat.shader = FALLS_SHADER
 		mat.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 		mat.set_shader_parameter("veil", float(layer))
+		mat.set_shader_parameter("folds", 1.0)
 		mat.render_priority = layer
 		var mi := MeshInstance3D.new()
 		mi.name = ["Falls", "FallsVeil"][layer]
@@ -806,6 +812,14 @@ func _spring_sill() -> void:
 	for part: Array in [[-0.55, 0.42], [0.80, 0.30]]:
 		var x: float = t.falls_x + part[0]
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.BACK, 0.2).scaled(Vector3(part[1], part[1] * 1.3, part[1] * 1.2)), Vector3(x, y + part[1] * 0.75, t.cliff_z + t._rock_d(x, y - 2.2) - 0.05)))
+	# and the broken stones of the hollow's rim, over and beside it
+	for k in 19:
+		var a := PI * (k + rng.randf_range(-0.3, 0.3)) / 18.0
+		var r := rng.randf_range(4.1, 5.3)
+		var x := t.falls_x + cos(a) * r / 0.85
+		var up := t.falls_top + 1.0 + sin(a) * r / 1.05
+		var s := rng.randf_range(0.7, 1.5)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randfn(0.0, 0.5)).rotated(Vector3.BACK, rng.randfn(0.0, 0.18)).scaled(Vector3(s * 1.4, s * rng.randf_range(0.5, 0.9), s)), Vector3(x, up, t.cliff_z + t._rock_d(x, up) - s * 0.45)))
 	_multimesh(_bed_mesh(921), xf, rock_material(false), "SpringSill")
 
 

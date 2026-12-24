@@ -518,9 +518,14 @@ func _rock_info(x: float, y: float) -> Vector2:
 		var free := 1.0 - _trail_near(x, y)
 		var brow := smoothstep(9.0, 4.2, cave) * smoothstep(-2.5, 1.0, y - falls_top) * free
 		d = lerpf(d, maxf(d, vista_d(x, y) + 5.2 + rock_detail(x, y) * 0.5 + 0.7 * _noise2.get_noise_2d(x * 3.0, y * 3.0)), brow)
+		# a hollow the water has worn, sloping in round from its rim above the lip
 		var mouth := smoothstep(4.4, 3.2, cave + 0.9 * _noise2.get_noise_2d(x * 4.0, y * 4.0 + 70.0))
+		mouth = maxf(mouth, smoothstep(6.4, 2.4, cave + 1.1 * _noise2.get_noise_2d(x * 4.0, y * 4.0 + 70.0)) * smoothstep(-2.0, 1.0, y - falls_top - 1.6))
 		d = lerpf(d, vista_d(x, y) + 1.7, mouth)
-		shelter = maxf(shelter, mouth)
+		# and in the middle of it the dark the water comes out of
+		var core := smoothstep(3.1, 1.0, cave)
+		d -= 1.3 * core
+		shelter = maxf(shelter, maxf(mouth * 0.55, core * 0.95))
 	# The Warden's niche, cut into a buttress: the rock stands out round it to
 	# where the carved arch sits, and its back wall is upright.
 	var nx := x - statue_x
