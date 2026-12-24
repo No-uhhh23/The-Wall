@@ -109,6 +109,9 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
 - Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
 
+- **`draw()` of a town place runs on a worker** (`places.gd`, `TownMesh.commit_in_squares_paced`): no nodes in there, they go into `finish()`. On the main thread rings, old giants, old rooms and gardens held the loading picture 0.8 to 1 s each at the first start after an update. Longest stop there now: 0.27 s (letters cut into signs, the cliff wall's gate).
+- What it costs to draw (Dec 24, 1080 lines, shadows included): the plaza about 9 million triangles in 2,600 draws, the new land's places 1 to 2.7 million, Windhallow from outside 4.1. The town is the dearest place in the game: count it (`tests/drawn_count.gd --scene=outpost`) before adding to it.
+
 ## Fifty places in the new land refurbished (Dec 24, thread "Refurbish the new land's places")
 
 - Castle Windhallow (20 things), the great rocks (12) and 18 hand-made places outside the two old squares. Critic's scores: `docs/quality/refurbish_dec24_scores.md` once that branch is in; the sheets are in the project files, `critic/dec24/places/`.
