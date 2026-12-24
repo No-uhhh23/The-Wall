@@ -25,6 +25,19 @@ vec3 region_bump(int layer, vec2 xz, float tile, float strength) {
 	return vec3(v.x, 0.0, -v.y);
 }
 
+// Lava that cooled into upright pillars, tier over tier, snapped off at uneven heights.
+// x: how light, y: which way it is rounded, z: a broken top, w: 0 where they would be too small to draw.
+vec4 region_pillars(vec2 face, vec3 p, vec4 nb, vec4 nm) {
+	float level = p.y / 19.0 + nb.r * 1.6;
+	float tier = floor(level);
+	float col = face.x / 2.7 + fract(tier * 0.618) * 9.0 + (nm.r - 0.5) * 0.9;
+	float own = fract(sin(floor(col) * 12.99 + tier * 78.23) * 43758.5);
+	float round_ = fract(col) - 0.5;
+	float snapped = smoothstep(0.10, 0.0, fract(level) - own * 0.22);
+	float light = mix(0.62, 1.45, own) * (1.0 - 0.80 * smoothstep(0.33, 0.48, abs(round_))) * (1.0 - 0.6 * snapped);
+	return vec4(light, round_, snapped, 1.0 - smoothstep(0.10, 0.42, fwidth(face.x / 2.7)));
+}
+
 void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float snow, float dist) {
 	float red = wa.w * smoothstep(1250.0, 1000.0, distance(p.xz, vec2(2850.0, -4480.0)));
 	float cold = max(wa.z, snow);
@@ -96,21 +109,31 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		float flow = smoothstep(-1.0, 1.0, (run_ + (fl.a - 0.5) * 0.14 - 0.48) / mix(0.13, 0.05, close));
 		vec3 lava = mix(vec3(0.034, 0.037, 0.043), vec3(0.086, 0.091, 0.100), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.115, 0.055, 0.042) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
-		vec3 ash = mix(vec3(0.064, 0.069, 0.077), vec3(0.118, 0.123, 0.133), nm.g) * dust.g;
-		float lies = flow * (1.0 - steep * 0.85);
+		vec3 ash = mix(vec3(0.058, 0.060, 0.064), vec3(0.104, 0.105, 0.110), nm.g) * dust.g;
+		float lies = flow * (1.0 - steep) * smoothstep(0.86, 0.96, gn.y);
 		c = mix(c, mix(lava, ash, lies), burnt);
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));
 		// Steep faces show how the mountain was built: flow upon flow, each with a broken dark front and ash on its back.
 		vec4 crag = region_photo(L_BASALT, face, 34.0);
-		vec3 wall = mix(vec3(0.040, 0.042, 0.049), vec3(0.150, 0.142, 0.140), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec3 wall = mix(vec3(0.026, 0.028, 0.032), vec3(0.086, 0.084, 0.086), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec4 col = region_pillars(face, p, nb, nm);
+		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.66, 0.50, gn.y) * col.w;
+		wall *= mix(1.0, col.x, rows);
+		n = normalize(n + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows * burnt);
 		c = mix(c, wall, steep * burnt * 0.9);
 		n = normalize(n + region_bump(L_BASALT, face, 34.0, 2.4) * steep * burnt);
-		rough = mix(rough, mix(0.62, 0.95, lies), burnt);
+		c *= mix(vec3(1.0), mix(vec3(1.10, 1.0, 0.88), vec3(0.62, 0.82, 1.12), smoothstep(2900.0, 2300.0, p.x)), burnt);      // the air is brown in the west and blue in the east: the rock is black in both
+		rough = mix(rough, mix(0.88, 0.97, lies), burnt);
 	}
 	if (black > 0.02) {
 		vec4 st = region_photo(L_BASALT, face, 6.0);
-		vec3 rock = mix(vec3(0.075, 0.082, 0.110), vec3(0.26, 0.27, 0.34), bed) * st.rgb;
-		c = mix(c, rock, black * steep * 0.9);
+		vec4 crag = region_photo(L_BASALT, face, 31.0);
+		vec3 rock = mix(vec3(0.045, 0.050, 0.064), vec3(0.185, 0.195, 0.235), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
+		vec4 col = region_pillars(face, p, nb, nm);
+		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.66, 0.50, gn.y) * col.w;
+		rock *= mix(1.0, col.x, rows);
+		c = mix(c, rock, black * steep * 0.95);
+		n = normalize(n + (region_bump(L_BASALT, face, 31.0, 2.2) + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows) * steep * black);
 	}
 }
 
