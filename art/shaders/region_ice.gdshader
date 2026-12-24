@@ -32,6 +32,28 @@ float tri(vec3 p, vec3 w) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
 }
 
+// Fractures: long and straight, in a few directions, each opening somewhere, widest in its middle, gone again further on;
+// where two directions meet one seems to branch off the other. p in metres on the face.
+float cracks(vec2 p, float wide, float seed) {
+	float px = length(fwidth(p));
+	float line = 0.0;
+	for (int k = 0; k < 6; k++) {
+		float a = 0.35 + float(k) * 1.13 + seed;
+		vec2 way = vec2(cos(a), sin(a));
+		float every = 3.4 + 1.3 * float(k);
+		float t = dot(p, way) / every + seed * 7.0;
+		float i = floor(t);
+		float r = sn_hash(vec2(i, float(k) + seed * 31.0));
+		float off = abs(t - i - 0.2 - 0.6 * r) * every;
+		float along = dot(p, vec2(-way.y, way.x));
+		float open = smoothstep(0.56, 0.78, sn_noise(vec2(along * 0.16 + r * 50.0, i * 7.3 + float(k))));
+		float half_wide = wide * open;
+		line = max(line, (1.0 - smoothstep(half_wide * 0.5, half_wide * 0.5 + px + 0.004, off)) * open * min(1.0, half_wide / max(px, 0.001)));
+	}
+	return line;
+}
+
+
 void fragment() {
 	vec3 n = normalize(v_n);
 	vec3 w = abs(n);
@@ -49,11 +71,10 @@ void fragment() {
 	vec3 under = (v_o + in_w * 1.1) * 0.35;
 	float caught = smoothstep(0.52, 0.80, tri(under * 1.3 + 31.0, w) * 0.6 + tri(under * 3.4 + 11.0, w) * 0.4);
 	float split = 0.0;
-	for (int k = 0; k < 3; k++) {
-		vec3 q = v_o + in_w * (0.05 + float(k) * 0.75);
-		float side = dot(q, vec3(0.31, 0.10, -0.22)) + dot(q, vec3(-0.12, 0.05, 0.27)) * float(k);
-		float line = abs(tri(q * vec3(0.32, 0.13, 0.32) + side * 0.35 + float(k) * 17.0, w) - 0.5);
-		split = max(split, (1.0 - smoothstep(0.0, 0.007 + 0.006 * float(k), line)) * (0.85 - 0.25 * float(k)));
+	if (length(VERTEX) < 160.0) {
+		vec2 face = w.x > max(w.y, w.z) ? v_o.zy : (w.y > w.z ? v_o.xz : v_o.xy);
+		vec2 lean = w.x > max(w.y, w.z) ? in_w.zy : (w.y > w.z ? in_w.xz : in_w.xy);
+		split = max(cracks(face, 0.07, 0.0), cracks(face + lean * 0.9, 0.05, 0.6) * 0.45);
 	}
 	split *= 1.0 - smoothstep(60.0, 160.0, length(VERTEX));
 	float cav = COLOR.r;
@@ -61,7 +82,7 @@ void fragment() {
 
 	vec3 c = mix(deep_ice, clear_ice, clamp(cav * 0.75 + (broad - 0.5) * 0.9 - 0.10, 0.0, 1.0));
 	c = mix(c, milk, caught * 0.45 + smoothstep(0.62, 0.8, flow) * 0.14);
-	c = mix(c, milk, split * 0.8);
+	c = mix(c, milk, split * 0.75);
 	c = mix(c, milk, pow(1.0 - facing, 3.0) * 0.5);
 	float frost = smoothstep(0.35, 0.75, n.y + (fine - 0.5) * 0.5 + (broad - 0.5) * 0.4);
 	frost *= smoothstep(0.1, 0.5, n.y);         // clean faces stay clear

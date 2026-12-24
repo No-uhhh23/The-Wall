@@ -26,7 +26,9 @@ const RUNNING := {"outpost": 400, "beyond": 300}
 ## A light with a shadow draws its surroundings again, up to six times
 const SHADOW_LIGHTS := 0
 ## Over the limit on purpose: asset name -> why. Keep it short.
-const ALLOWED := {}
+const ALLOWED := {
+	"Windhallow": "counted whole it is 1.0M triangles, but 420k of them are the loose stones along 130 m of road and wall, drawn a cell at a time within 40 m, and 120k its rooms; seen from any one spot it draws no more than before its rebuilding",
+}
 
 const SPOTS := {
 	"outpost": {   # eye xz + height above ground, target xz + height
