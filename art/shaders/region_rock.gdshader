@@ -106,7 +106,7 @@ void fragment() {
 		float shell = sin(at.r * 34.0 + at.g * 9.0) * smoothstep(0.45, 0.7, at.b);      // here and there it broke in shells, ring in ring
 		vec3 face = normalize(n + 0.10 * shell * vec3(-n.z, 0.6, n.x) + vec3(at.g - 0.5, at.b - 0.5, at.r - 0.5) * 0.10);
 		vec3 back = reflect(look, face);
-		float sheen = 0.13 + 0.70 * pow(1.0 - clamp(abs(dot(look, face)), 0.0, 1.0), 3.0) + 0.20 * smoothstep(0.35, 0.8, back.y);
+		float sheen = 0.20 + 0.70 * pow(1.0 - clamp(abs(dot(look, face)), 0.0, 1.0), 3.0) + 0.38 * smoothstep(0.15, 0.6, back.y);
 		vec3 sky = mix(vec3(0.045, 0.043, 0.05), vec3(0.46, 0.50, 0.56), smoothstep(-0.25, 0.55, back.y));
 		ALBEDO = mix(ALBEDO, sky, clamp(sheen, 0.0, 0.85) * glass * (1.0 - cap));
 		ALBEDO *= mix(vec3(1.0), vec3(0.92, 0.95, 1.0), glass);

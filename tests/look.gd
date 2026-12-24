@@ -72,6 +72,9 @@ func _run() -> void:
 		current_scene = scene
 	for i in 90:
 		await process_frame
+	for w in root.find_children("*", "", true, false):      # --weather=1 lets it rain; else the sky stays as it is at first
+		if not args.has("weather") and w.get_script() and (w.get_script() as Script).resource_path.ends_with("polish/weather.gd"):
+			w.set("_left", INF)
 	print("LOOK ready after %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	for v in root.find_children("*", "SubViewport", true, false):
 		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED

@@ -212,7 +212,9 @@ func drift(c: Vector3, rx: float, rz: float, yaw: float, rise: Callable, mat: St
 		var q := c + b * Vector3(u * rx, 0, v * rz)
 		var fall := 1.0 - smoothstep(0.55, 1.0, sqrt(u * u + v * v))
 		var y := _g(q.x, q.z)
-		var sunk := 0.25 + 0.5 * minf(3.0, Vector2(_g(q.x + 1.0, q.z) - y, _g(q.x, q.z + 1.0) - y).length())      # on a steep slope the rim goes in deeper, or it shows as teeth
+		var steep := Vector2(_g(q.x + 1.0, q.z) - y, _g(q.x, q.z + 1.0) - y).length()
+		var sunk := 0.25 + 2.0 * minf(2.0, steep)      # nothing lies on a steep slope: there it goes in deep, or its rim shows as teeth
+		fall *= 1.0 - smoothstep(0.95, 1.35, steep)
 		return Vector3(q.x, y - sunk + (float(rise.call(u, v)) + sunk) * fall, q.z)
 	var grid := []
 	for i in n + 1:

@@ -174,7 +174,7 @@ func _look(region: String, what: String) -> ShaderMaterial:
 			"tundra":
 				p = {"rock_layer": 10, "pale": Color(0.27, 0.28, 0.30), "deep": Color(0.125, 0.13, 0.15), "photo": 0.25, "bands": 0.08, "bed": 3.0, "warp": 0.4, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
-				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
+				p = {"rock_layer": 13, "pale": Color(0.45, 0.48, 0.58), "deep": Color(0.20, 0.22, 0.30), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
 				p = {"rock_layer": 13, "pale": Color(0.31, 0.33, 0.355), "deep": Color(0.13, 0.14, 0.155), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}

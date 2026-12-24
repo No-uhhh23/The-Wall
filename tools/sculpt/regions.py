@@ -292,12 +292,12 @@ def prism(P, y0, ys, tilt, dark, out, g, slip=.05):
     mid = P.mean(0); n = len(P); y = y0
     for k, top in enumerate(ys):
         last = k == len(ys) - 1; Q = P + g.normal(0, slip, 2) * (k > 0); q = lambda f, h, sl=0.: np.column_stack([mid[0] + (Q[:, 0] - mid[0]) * f, h + sl * ((Q - mid) @ tilt), mid[1] + (Q[:, 1] - mid[1]) * f])
-        sl = 1. if last else 0.; lip = .30 if last else .16
-        core = A((mid[0], (y + top) / 2, mid[1])); R = [q(.93, y), q(1., y + .16), q(1., top - lip, sl), q(1 - lip * .45, top, sl)]
+        sl = 1. if last else 0.; lip = .30 if last else .10
+        core = A((mid[0], (y + top) / 2, mid[1])); R = [q(.965, y), q(1., y + .10), q(1., top - lip, sl), q(1 - lip * .45, top, sl)]
         for r in range(3):
             for i in range(n):
                 j = (i + 1) % n; a, b, c, d = R[r][i], R[r][j], R[r + 1][j], R[r + 1][i]
-                for t in ((a, b, c), (a, c, d)): out.append((*t, [dark(i, v[1]) * (1 if r == 1 else 1.3 if last and r == 2 else .45) for v in t], core))
+                for t in ((a, b, c), (a, c, d)): out.append((*t, [dark(i, v[1]) * (1 if r == 1 else 1.3 if last and r == 2 else .75) for v in t], core))
         if last: m = R[3].mean(0); out.extend((R[3][i], R[3][(i + 1) % n], m, [.8, .8, .8], core) for i in range(n))
         y = top
 
@@ -329,7 +329,7 @@ def colonnade():
         side = [min(near[i], key=lambda j, u=u: np.linalg.norm(S[j] - (c + (u - c) * 2))) for u in m]
         dark = lambda k, y, side=side: .16 + .62 * float(ss(tops[side[k]] - 3.5, tops[side[k]] + 1.5, y))
         ys = []; y = -9 + g.uniform(2, 6)
-        while y < tops[i] - 1.6: ys.append(y); y += g.uniform(3.2, 7.5)
+        while y < tops[i] - 1.6: ys.append(y); y += g.uniform(3.6, 10.)
         prism(P, -9., ys + [tops[i]], g.normal(0, .10, 2) + (g.normal(0, .35, 2) if dice[i] > .88 else 0), dark, out, g)
     parts = [faces([(lean(a), lean(b), lean(c), w, lean(e)) for a, b, c, w, e in out])]
     for x, z, yaw, L, r, roll in [(-24, -17.5, .25, 11, 1.9, .10), (-9, -20.5, -.5, 14, 2.1, -.05), (7, -18.5, .9, 9, 1.8, .22), (17, -20, .1, 13, 2.0, .06), (27, -16, -.8, 8, 1.8, -.12), (-31, -13, 1.4, 7, 1.7, .3), (1, -24, 2.7, 6, 1.7, .0)]:      # lying where they fell
@@ -404,7 +404,7 @@ def glass():
         for s_ in (1, -1):
             near = [min(range(5), key=lambda k, p=p: abs(spine[k][1] - p[1] * .94 + root * .02)) for p in ring]
             inner = [p + (spine[k] - p) * g.uniform(.30, .52) for p, k in zip(ring, near)]; dq = [d * (1 - np.clip((q[1] + root) / (H + root), 0, 1) ** 1.8 * .85) for q in inner]
-            I3 = [A((q[0], q[1], s_ * e * g.uniform(.62, .95))) for q, e in zip(inner, dq)]; E3 = [A((p[0], p[1], 0.)) for p in ring]; S3 = [A((q[0], q[1], s_ * d * (1 - np.clip((q[1] + root) / (H + root), 0, 1) ** 1.8 * .85) * g.uniform(.95, 1.12))) for q in spine]; tr = []
+            I3 = [A((q[0], q[1], s_ * e * g.uniform(.40, 1.0))) for q, e in zip(inner, dq)]; E3 = [A((p[0], p[1], 0.)) for p in ring]; S3 = [A((q[0], q[1], s_ * d * (1 - np.clip((q[1] + root) / (H + root), 0, 1) ** 1.8 * .85) * g.uniform(.95, 1.35))) for q in spine]; tr = []
             for i in range(m - 1):
                 a, b, c, e = E3[i], E3[i + 1], I3[i + 1], I3[i]
                 tr += [(a, b, c, [1., 1., .5]), (a, c, e, [1., .5, .5])] if i % 2 else [(a, b, e, [1., 1., .5]), (b, c, e, [1., .5, .5])]
