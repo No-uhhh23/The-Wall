@@ -498,18 +498,14 @@ func _save_cache(key: String) -> void:
 			push_warning("Town cache: %s not packed (%d)" % [c.name, err])
 			return
 		packs.append([ps, "%s/%03d.scn" % [dir, packs.size()], c.name])
-	# Saved one after another on one worker the loading screen does not wait for
-	# (waited for, the saves held a cold build ~16 s). Not side by side: saving
-	# names the shared materials inside, and two saves would name them at once.
-	# The "done" file comes last, so a game closed mid-way just builds again.
-	WorkerThreadPool.add_task(TownBuilder._write_cache.bind(packs, dir), true, "town: save cache")   # high: a low one would hold up Pace.shaders_compiled()
-
-
-static func _write_cache(packs: Array, dir: String) -> void:
+	# Saved one after another behind the loading screen, whose pump answers the
+	# mesh reads. (Saved after it lifted, each read waited for a frame of play,
+	# the save took minutes, and quitting meanwhile hung: critic, PR 388.)
 	for p: Array in packs:
-		var err := ResourceSaver.save(p[0], p[1], ResourceSaver.FLAG_COMPRESS)
-		if err != OK:
-			push_warning("Town cache: %s not saved (%d)" % [p[2], err])
+		var err := [OK]
+		await Pace.on_worker(func() -> void: err[0] = ResourceSaver.save(p[0], p[1], ResourceSaver.FLAG_COMPRESS), "town: save cache", true)
+		if err[0] != OK:
+			push_warning("Town cache: %s not saved (%d)" % [p[2], err[0]])
 			return
 	var done := FileAccess.open(dir + "/done", FileAccess.WRITE)
 	if done:
