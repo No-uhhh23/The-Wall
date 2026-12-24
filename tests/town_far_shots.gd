@@ -3,7 +3,7 @@ extends SceneTree
 ## on a machine without a graphics card: no people, no player, no menus. Colours, haze and storm
 ## are only right here (opengl3 mixes them differently).
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy \
-##     --path . --script res://tests/town_far_shots.gd -- --out=/tmp/far [--size=960x540] [--serve=DIR] name:x,z,up,yaw,pitch,hour ...
+##     --path . --script res://tests/town_far_shots.gd -- --out=/tmp/far [--size=960x540] [--serve=DIR] [--climb] name:x,z,up,yaw,pitch,hour ...
 ## yaw 0 looks north at the Wall, 180 out over the cliff. up = metres over the ground there (over y 0 if it starts with =).
 ## --serve=DIR stays open: write more views (one a line) to DIR/views.txt, DIR/done appears after them, DIR/quit ends it.
 ## Shaders named in DIR/views.txt as "shader=res://..." are read again from disk first.
@@ -66,6 +66,13 @@ func _run() -> void:
 	wall.finish_now()
 	for v in root.find_children("*", "SubViewport", true, false):
 		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if "--climb" in OS.get_cmdline_user_args():
+		var trail := ClimbTrail.new()
+		trail.vista = vista
+		world.add_child(trail)
+		if not trail.is_built:
+			await trail.built
+		print("FAR climb: start %s, top %s, warden (%.0f, %.0f)" % [trail.start_point, trail.top_point, trail.statue_x, trail.statue_base])
 	print("FAR ready %d s" % (Time.get_ticks_msec() / 1000))
 	for v in views:
 		await _shoot(v, dn, wall, vista)
@@ -100,10 +107,10 @@ func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	vista._sync_with_scene()
 	var t := Time.get_ticks_msec()
 	root.disable_3d = false
-	for i in 8:          # the sky's light takes a few frames
+	for i in 12:         # the sky's light takes a few frames
 		await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):
-		c.visible = false
+		c.offset = Vector2(9999, 0)          # (the clock shows itself again if hidden)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [out, v.get_slice(":", 0)], 0.92)

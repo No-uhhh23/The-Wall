@@ -78,7 +78,7 @@ vec4 far_stones(vec2 xz, float size, float joint, float mossy, float fp) {
 	c = pow(c, vec3(2.1)) * mix(0.90, 0.70 + 0.40 * h.z, seen);
 	float up = mix(0.75, smoothstep(0.0, joint * 2.0, v.y - v.x), seen);
 	// trodden, stained and dry stretches some metres wide
-	c *= 0.80 + 0.40 * sn_fbm(xz * 0.21 + 60.0);
+	c *= (0.66 + 0.72 * sn_fbm(xz * 0.21 + 60.0)) * (0.84 + 0.32 * sn_noise(xz * 0.9 + 17.0));
 	c = mix(joint_color.rgb * 0.7, c, up);
 	c = mix(c, vec3(0.055, 0.089, 0.024), smoothstep(0.52, 0.86, mossy + 0.12 - up * 0.10) * 0.6);
 	return vec4(c, up);

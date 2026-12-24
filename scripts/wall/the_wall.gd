@@ -172,7 +172,7 @@ static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("crest_height", crest)
 	m.set_shader_parameter("ledge_growth", 0.85)
-	m.set_shader_parameter("night_sink", 0.55)
+	m.set_shader_parameter("night_sink", 0.35)
 	light_like_rock(m)
 	_kin = _kin.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	_kin.append(weakref(m))
@@ -355,7 +355,8 @@ func sync_with_scene() -> void:
 			m.set_shader_parameter("bounce_dir", from)
 			m.set_shader_parameter("haze_color", haze)
 			if not scene_fog and env.fog_enabled:
-				m.set_shader_parameter("foot_color", fog)
+				# Halfway to the far haze by day: the woods in front fade to that, not to dust.
+				m.set_shader_parameter("foot_color", fog.lerp(haze, 0.5))
 				m.set_shader_parameter("foot_density", env.fog_density)
 				if _sun and _sun.visible:
 					var su := _sun.light_color.srgb_to_linear() * _sun.light_energy * env.fog_sun_scatter

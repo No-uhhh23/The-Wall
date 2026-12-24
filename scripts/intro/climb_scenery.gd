@@ -221,19 +221,21 @@ func _pine(h: float) -> Array:
 		var a: Vector3 = pts[k]
 		var b: Vector3 = pts[k + 1]
 		_cone(bark, a, b, lerpf(0.06, 0.035, k / 3.0) * h, lerpf(0.045, 0.01, (k + 1) / 3.0) * h, 6)
-	var tiers := rng.randi_range(4, 6)
+	var tiers := rng.randi_range(4, 6) + 3
 	for k in tiers:
 		var f := float(k) / (tiers - 1)
 		var y := lerpf(h * 0.3, h * 0.92, f)
 		var r := lerpf(h * 0.3, h * 0.07, f) * rng.randf_range(0.85, 1.1)
 		var c := Vector3(0, y, bend.z) + Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)) * h * 0.1
-		var ring := 9
-		var apex := c + Vector3(0, h * 0.16, 0)
+		var ring := 14
+		var apex := c + Vector3(0, h * 0.13, 0)
 		var pts2 := []
 		for j in ring:
 			var a := TAU * j / ring + rng.randf_range(-0.12, 0.12)
-			var rr := r * rng.randf_range(0.75, 1.1)
-			pts2.append(c + Vector3(cos(a) * rr, -h * 0.06 * rng.randf_range(0.6, 1.3), sin(a) * rr))
+			# boughs with gaps between them, tips hanging
+			var tip := j % 2 == 0
+			var rr := r * rng.randf_range(0.85, 1.15) * (1.0 if tip else 0.55)
+			pts2.append(c + Vector3(cos(a) * rr, -h * (0.075 if tip else 0.02) * rng.randf_range(0.6, 1.3), sin(a) * rr))
 		for j in ring:
 			st.add_vertex(apex)
 			st.add_vertex(pts2[(j + 1) % ring])
@@ -315,7 +317,7 @@ func _cliff_plants() -> void:
 	for v in 3:
 		_multimesh(pines[v][0], pine_xf[v], bark, "PineTrunks%d" % v)
 		_multimesh(pines[v][1], pine_xf[v], needles, "PineNeedles%d" % v)
-	var bush_mat := ArtStyle.foliage(Color.WHITE, Color(1.35, 1.3, 1.1), {"use_vertex_color": true, "tip_height": 1.4, "canopy_center": Vector3(0, 0.4, 0), "sphere_normals": 0.6, "wind_strength": 0.05})
+	var bush_mat := ArtStyle.foliage(Color(0.72, 0.74, 0.70), Color(1.0, 1.0, 0.85), {"use_vertex_color": true, "tip_height": 1.4, "canopy_center": Vector3(0, 0.4, 0), "sphere_normals": 0.6, "wind_strength": 0.05})
 	_multimesh(bush_mesh, bush_xf, bush_mat, "Bushes", bush_col)
 
 
@@ -437,8 +439,9 @@ func _waterfall(x: float, y_top: float, w0: float, w1: float) -> void:
 		var wscale := 1.0 - layer * 0.35
 		while y > y_bot:
 			var f := (y_top - y) / (y_top - y_bot)
-			var w := lerpf(w0, w1, sqrt(f)) * wscale * (1.0 + sin(y * 0.21 + layer) * 0.08)
-			var zc := t.cliff_z + t._rock_d(x, y) + out + f * 2.0
+			var w := lerpf(w0, w1, sqrt(f)) * wscale * 1.5 * (      # the shader keeps the body to the middle
+					1.0 + sin(y * 0.21 + layer) * 0.08)
+			var zc := t.cliff_z + maxf(t._rock_d(x, y), maxf(t._rock_d(x - w * 0.35, y), t._rock_d(x + w * 0.35, y))) + out + f * 2.0      # clear of the rock on both sides
 			var xc := x + sin(y * 0.05 + layer * 2.0) * 0.8
 			var l := Vector3(xc - w * 0.5, y, zc)
 			var r := Vector3(xc + w * 0.5, y, zc)

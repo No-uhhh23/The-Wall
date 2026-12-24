@@ -374,7 +374,7 @@ func _sector_trees(s: int) -> Array:
 			var size := rng.randf_range(20.0, 34.0) * (1.25 if conifer else 1.0) * (0.75 if forest < 0.2 else 1.0)
 			var wide := size * rng.randf_range(0.85, 1.15)
 			var yaw := rng.randf() * TAU
-			var c := Color(0.13, 0.25, 0.13) if conifer else Color(0.21, 0.36, 0.12).lerp(Color(0.40, 0.42, 0.13), rng.randf() * rng.randf())
+			var c := Color(0.13, 0.25, 0.13) if conifer else Color(0.19, 0.31, 0.13).lerp(Color(0.34, 0.36, 0.14), rng.randf() * rng.randf())
 			c = c.lerp(Color(0.10, 0.40, 0.36), magic * rng.randf_range(0.5, 1.0))
 			c = c * rng.randf_range(0.8, 1.2)
 			var one := PackedFloat32Array([

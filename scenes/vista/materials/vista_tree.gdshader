@@ -46,7 +46,7 @@ void fragment() {
 		vec3 tilt = vec3(b - boughs(wp + vec3(1.1, 0.0, 0.0)), b - boughs(wp + vec3(0.0, 1.1, 0.0)), b - boughs(wp + vec3(0.0, 0.0, 1.1)));
 		n = normalize(n + tilt * 5.0 * seen);
 	}
-	vec3 leaf = pow(tint, vec3(2.2)) * 2.3;
+	vec3 leaf = pow(tint, vec3(2.2)) * 1.9;
 	float sun = smoothstep(-0.25, 0.8, dot(n, normalize(sun_dir)));
 	// Blue-green in its own shade, yellower where the sun goes through.
 	leaf *= mix(vec3(0.34, 0.46, 0.52), vec3(0.98, 0.90, 0.66), sun);
