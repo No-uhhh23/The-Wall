@@ -110,11 +110,14 @@ def out(x, y, z):
     i3 = np.floor(b * 3.)
     ledge += (rnd(i3, 5) - .5) * 12. * noise(x, i3 * 23., z, 44., 4) * ss(0., .2, b * 3. - i3)
     ledge *= (1 - .45 * massive) * (1 - .4 * ribs)
+    # The western brink faces the evening sun: flat light, so it needs deeper ledges and joints to show any.
+    west = ss(900., 450., np.hypot(x + 4900., z + 1450.))
+    ledge *= 1. + .6 * west; block *= 1. + .35 * west
     # Ribs: knife edges that run down the face, with a gully between two.
     fold = noise(x + mid * 10., y * .16, z, 74., 8)
     rib = (1. - np.abs(fold * 2. - 1.) * 2.6) * 17. * ribs + big * 12. * massive
     block *= (1 - .5 * ribs) * (1 - .2 * massive)
-    return 7. + rib + big * 13. + mid * 2. + (noise(x, y * 1.3, z, 24., 5) - .5) * 1.5 + ledge + block
+    return 7. + 6. * west + rib + big * 13. + mid * 2. + (noise(x, y * 1.3, z, 24., 5) - .5) * 1.5 + ledge + block
 
 def solid(x, y, z):
     s, free, top, h, e = at(STEEP * ss(0., .25, FREE), x, z), at(FREE, x, z), at(TOP, x, z), at(H, x, z), at(EDGE, x, z)
@@ -124,7 +127,8 @@ def solid(x, y, z):
     if k.any():
         # Its crown thins out toward the brink, so nothing stands up over ground one walks on.
         o[k] = -14. + (np.maximum(out(x[k], y[k], z[k]) * (.3 + .7 * free[k]) - 2. * (1 - free[k]), -2.) + 14.) * s[k]
-    return np.maximum(f - np.minimum(o, 34.), y - top - 3. * s)
+    o = np.where(o > 18., 18. + 24. * (1 - np.exp(-(np.maximum(o, 18.) - 18.) / 24.)), o)      # never cut off flat
+    return np.maximum(f - o, y - top - 3. * s)
 
 def block(key):
     bx, bz = key
@@ -207,6 +211,10 @@ def block(key):
         w = n + [0, up, 0]; w /= np.linalg.norm(w, axis=1)[:, None] + 1e-6
         v = pos + w * reach
         open_ += np.clip(solid(*v.T) / (reach * .75), 0, 1) / 3
+    # Edges are worn pale, corners stay dark; every block broke off at another time, so each has its own tone.
+    bend = sum(solid(*(pos + n * a).T) for a in (-6., 6.)) / 6.
+    tone = (rnd(columns(X, Z, 78., np.floor((Y + 40) / 108.))[1], 6) - .5) * .22
+    open_ = np.clip(open_ * .82 + np.clip(bend, -1., .8) * .30 + tone, 0, 1)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     jj, ii = np.clip(((Z - Z0) / SP).round().astype(int), 0, ROWS - 1), np.clip(((X - X0) / SP).round().astype(int), 0, W - 1)
     # What somebody could bump into: near walkable ground, within the rim, up to 16 m over it.
