@@ -84,7 +84,7 @@ Then message the critic's thread with the path, nothing else. Some things in eve
 | 1 | mobs | 1 | 12 | Obsidian Rhinoceros | 6 | An inflated toy: smooth balloon skin, folds like rubber rings, the horn dull red plastic and not glass |
 | 1 | mobs | 1 | 13 | Vent Crawler | 7 | Dying into a small dead volcano is brilliant. Same legs as the scarab, no head to look at, the first attack shows no movement |
 
-The opening's words. The critic read them and checked that every spoken line of 27 to 50 has a recording; it can't hear, so how they sound is for Noah's ear.
+The opening's words. The critic read them and checked that every spoken line of 27 to 50 has a recording, with the gate's name filled in (154 lines looked up; the only 4 without one are Maren's later lines about sleepers, which hold a changing name and lie outside these items); it can't hear, so how they sound is for Noah's ear.
 
 | Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
 |---|---|---|---|---|---|---|
