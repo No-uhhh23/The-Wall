@@ -40,6 +40,31 @@ func _mean() -> float:
 	return (Time.get_ticks_usec() - t0) / 1000.0 / frames
 
 
+var _sun_mode := {}
+var _sun_reach := {}
+
+
+## The suns that cast shadows (their settings kept, to put back).
+func _suns() -> Array:
+	var out := []
+	for l: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
+		if l.visible and (l.shadow_enabled or _sun_mode.has(l)):
+			if not _sun_mode.has(l):
+				_sun_mode[l] = l.directional_shadow_mode
+				_sun_reach[l] = l.directional_shadow_max_distance
+			out.append(l)
+	return out
+
+
+## DayNight sets the sun's shadow every frame: hold it while a shadow setting is changed.
+func _day_night(on: bool) -> void:
+	for n in root.find_children("*", "", true, false):
+		var sc: Script = n.get_script()
+		if sc and sc.resource_path.ends_with("day_night.gd"):
+			n.set_process(on)
+			n.set_physics_process(on)
+
+
 func _hide(on: bool, group: String) -> void:
 	for n in get_nodes_in_group(group):
 		if n is Node3D:
@@ -96,6 +121,15 @@ func _run() -> void:
 			for n in root.find_children("*", "AudioStreamPlayer3D", true, false): n.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED,
 		"GPU particles": func(on: bool) -> void:
 			for n in root.find_children("*", "GPUParticles3D", true, false): n.emitting = on,
+		"sun shadows off": func(on: bool) -> void:
+			_day_night(on)
+			for l in _suns(): l.shadow_enabled = on,
+		"sun shadows 2 splits": func(on: bool) -> void:
+			_day_night(on)
+			for l in _suns(): l.directional_shadow_mode = _sun_mode[l] if on else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS,
+		"sun shadows reach 100 m": func(on: bool) -> void:
+			_day_night(on)
+			for l in _suns(): l.directional_shadow_max_distance = _sun_reach[l] if on else 100.0,
 		"people and mobs hidden": func(on: bool) -> void:
 			for n in root.find_children("*", "CharacterBody3D", true, false):
 				if n != w.get("player"): n.visible = on,
