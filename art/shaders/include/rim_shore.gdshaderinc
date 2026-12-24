@@ -30,7 +30,7 @@ vec4 shingle(vec2 q) {
 
 void rim_shore(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float snow) {
 	// The bank above: worn patches and tufts at several sizes, so its turf shows no rows.
-	float bank = (1.0 - smoothstep(9.0, 22.0, p.y)) * smoothstep(0.6, 1.8, p.y) * (1.0 - snow);
+	float bank = (1.0 - smoothstep(9.0, 22.0, p.y)) * smoothstep(0.6, 1.8, p.y) * (1.0 - snow) * (1.0 - clamp(wa.w, 0.0, 1.0));      // (sand has no turf to wear)
 	if (bank > 0.0) {
 		vec4 a = noise4(p.xz * mat2(vec2(0.28, 0.96), vec2(-0.96, 0.28)) + p.y * vec2(0.6, -0.8), 67.0);
 		vec4 b = noise4(p.zx + p.y * vec2(0.5, 0.7), 11.3);

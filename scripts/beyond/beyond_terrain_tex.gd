@@ -79,6 +79,7 @@ static func bake(gen: BeyondWorldGen) -> void:
 static func _smooth_map(w: int, h: int, data: PackedByteArray) -> ImageTexture:
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
 	img.convert(Image.FORMAT_RGBAH)
+	img.generate_mipmaps()      # the smaller ones say what lies round about (cliffs in terrain_pbr)
 	return ImageTexture.create_from_image(img)
 
 

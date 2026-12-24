@@ -67,7 +67,9 @@ void fragment() {
 		c = mix(vec3(0.13, 0.17, 0.07), vec3(0.36, 0.42, 0.20), t.b) * (0.55 + t.r);
 	}
 	c *= vec3(1.0 + v_shade.y * 0.16, 1.0, 1.0 - v_shade.y * 0.2);
-	c = mix(c, accent_color(v_layer.y) * t.r * 1.5, t.g);
+	// White blossom keeps its shine near you only: across a valley a bush of it read as litter.
+	float hush = v_layer.y > 0.5 && v_layer.y < 1.5 ? 1.0 - 0.7 * smoothstep(35.0, 120.0, length(VERTEX)) : 1.0;
+	c = mix(c, accent_color(v_layer.y) * t.r * 1.5, t.g * hush);
 	// Leaves deep in the crown sit in their neighbours' shade.
 	float ao = v_shade.x * mix(0.62, 1.0, t.b);
 	c *= mix(0.55, 1.0, ao);
