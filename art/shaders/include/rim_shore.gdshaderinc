@@ -32,10 +32,10 @@ void rim_shore(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, v
 	// The bank above: worn patches and tufts at several sizes, so its turf shows no rows.
 	float bank = (1.0 - smoothstep(9.0, 22.0, p.y)) * smoothstep(0.6, 1.8, p.y) * (1.0 - snow);
 	if (bank > 0.0) {
-		vec4 a = noise4(p.zx * vec2(1.0, -1.0) + (nb.rg - 0.5) * 60.0, 61.0);
-		vec4 b = noise4(p.xz + (nm.rg - 0.5) * 9.0, 11.3);
+		vec4 a = noise4(p.xz * mat2(vec2(0.28, 0.96), vec2(-0.96, 0.28)) + p.y * vec2(0.6, -0.8), 67.0);
+		vec4 b = noise4(p.zx + p.y * vec2(0.5, 0.7), 11.3);
 		float l = dot(c, vec3(0.3, 0.6, 0.1));
-		c = mix(c, vec3(0.30, 0.255, 0.20) * (0.45 + l * 1.6), smoothstep(0.56, 0.74, a.g * 0.6 + b.g * 0.4 + (0.97 - gn.y) * 1.2) * bank * 0.75);
+		c = mix(c, vec3(0.23, 0.185, 0.135) * (0.40 + l * 1.5), smoothstep(0.52, 0.72, a.g * 0.5 + b.g * 0.5 + (0.97 - gn.y) * 1.2) * bank * 0.75);
 		c *= mix(1.0, 0.62 + 0.76 * (a.r * 0.45 + b.r * 0.55), bank);
 	}
 	// Round Moon Lake the land lies white: dark stone comes through where it falls off, blown bare in streaks.
