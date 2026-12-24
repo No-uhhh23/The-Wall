@@ -88,7 +88,7 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	var xz := Vector2(float(f[2]), float(f[3]))
 	var pack: Array = []
 	var what := f[1].split("*")
-	var band: Array = []      # "band The Dry Sailors*5": that warband on the march, away from the camera's left
+	var band: Array = []      # "band The Dry Sailors*5": that warband on the march, slantwise toward the camera
 	if what[0].begins_with("band "):
 		for l: String in load("res://scripts/mobs/mob_squads.gd").ROUND_BANDS:
 			for b: Array in load("res://scripts/mobs/mob_squads.gd").ROUND_BANDS[l]:
@@ -103,7 +103,7 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	p.position = Vector3(xz.x, 500.0, xz.y)      # nobody there yet
 	if band.is_empty():
 		RimLife.settle(gen, pack, xz, rng)
-	var walk := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(float(f[4])))
+	var walk := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(float(f[4]) - 62.0))
 	for i in pack.size() if not band.is_empty() else 0:
 		var q := Vector3(xz.x, 0, xz.y) - walk * (ceilf(i * 0.5) * 2.7 + 14.0) + walk.cross(Vector3.UP) * (0.0 if i == 0 else 1.3 if i % 2 else -1.3)
 		(pack[i] as Mob).position = Vector3(q.x, gen.height_at(q.x, q.z) + 0.3 + float(MobCatalog.MOBS[pack[i].mob_id].get("hover", 0.0)), q.z)
@@ -126,7 +126,7 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 		m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
 	for i in pack.size() if not band.is_empty() else 0:
 		var m: Mob = pack[i]
-		m.march = m.position + walk * 200.0
+		m.set_meta("from", m.position)
 		if i == 0: await BandBanner.raise(m, band[0], Color(String(band[4])))
 	var yaw := float(f[4])
 	var far := float(f[5])
@@ -137,7 +137,13 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	var sheet := Image.create(cell.x * 3, cell.y * 2, false, Image.FORMAT_RGB8)
 	if land.find_child("Homes", true, false): land.find_child("Homes", true, false).stand_all(Vector3(xz.x, 0, xz.y))
 	var step := func(sec: float) -> void:
-		for i in int(sec * 30.0): await process_frame
+		for i in int(sec * 30.0):
+			for m in pack:
+				if is_instance_valid(m) and m.has_meta("from"):      # as MobSquads leads them: a point that walks on
+					m.set_meta("from", m.get_meta("from") + walk * 1.7 / 30.0)
+					m.march = m.get_meta("from")
+					m.home = m.march
+			await process_frame
 	await step.call(10.0)
 	var mid := Vector3.ZERO
 	for m: Mob in pack: mid += m.global_position / pack.size()

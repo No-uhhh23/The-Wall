@@ -161,6 +161,37 @@ const STONES := "
 	}
 "
 
+## The mud lies on the shore however the land folds under it: it is drawn a hand's breadth nearer to you.
+const OVER := "
+	if (pebbles && UV2.y > 0.0) {
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * normalize(CAMERA_POSITION_WORLD - v_land) * 0.3 / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
+	}
+"
+## Round the mud the shore is wet: darkest where the mud ends, dry again a few steps out. It only darkens
+## what lies there already.
+const WET := "shader_type spatial;
+render_mode unshaded, blend_mul, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+varying vec2 on;
+varying vec3 at_land;
+float grain(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5);
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+void vertex() {
+	on = UV;
+	at_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += normalize(CAMERA_POSITION_WORLD - at_land) * 0.3;
+}
+void fragment() {
+	float way = 0.33 + 0.38 * sin(on.y * 0.62 + 2.6) * smoothstep(-1.5, 2.0, on.y);
+	float off = abs(on.x - way) + (grain(at_land.xz * 0.9) - 0.5) * 1.5 + (grain(at_land.xz * 4.0) - 0.5) * 0.7 + (grain(at_land.xz * 17.0) - 0.5) * 0.3;
+	float wet = smoothstep(4.4, 2.0, off) * smoothstep(-4.2, -2.0, on.y) * smoothstep(11.0, 8.0, on.y);
+	ALBEDO = mix(vec3(1.0), vec3(0.30, 0.255, 0.205), wet);
+}
+"
+
+static var _wet_mat: ShaderMaterial
 static var _mats := {}
 static var _hide: Shader
 static var _rim: BeyondRim
@@ -272,7 +303,40 @@ func _stand(h: Array, mesh: ArrayMesh) -> Node3D:
 		n.add_child(g)
 		for s: Node3D in n.get_node("Solid").get_children():
 			s.position = _lie(n, s.position)
+	if h[0] == "mud_slide":
+		n.add_child(_wet(n, float(KINDS[h[0]].size)))
 	return n
+
+
+func _wet(n: Node3D, size: float) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const NX := 22
+	const NZ := 34
+	for j in NZ:
+		for i in NX:
+			var on := Vector2(lerpf(-5.2, 5.2, i / (NX - 1.0)), lerpf(-4.4, 11.0, j / (NZ - 1.0)))      # as homes.py counts: z grows toward the water
+			var p := n.transform * Vector3(on.x * size, 0.0, -on.y * size)
+			st.set_uv(on)
+			st.add_vertex(Vector3(p.x, _drawn(p.x, p.z) + 0.04, p.z) - n.position)
+	for j in NZ - 1:
+		for i in NX - 1:
+			var k := j * NX + i
+			for c: int in [k, k + 1, k + NX, k + 1, k + NX + 1, k + NX]:
+				st.add_index(c)
+	if _wet_mat == null:
+		_wet_mat = ShaderMaterial.new()
+		_wet_mat.shader = Shader.new()
+		_wet_mat.shader.code = WET
+	var mi := MeshInstance3D.new()
+	mi.name = "Wet"
+	mi.mesh = st.commit()
+	mi.material_override = _wet_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 70.0
+	mi.top_level = true
+	mi.position = n.position
+	return mi
 
 
 ## One home, standing by itself (tests/home_shots.gd uses it too).
@@ -339,7 +403,7 @@ static func _material(part: String, light: Color, lies := false, stony := false)
 			m = ShaderMaterial.new()
 			if _hide == null:
 				_hide = Shader.new()
-				_hide.code = _draped(MobBody.HIDE.code).replace("v_obj = CUSTOM0", "v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n	v_obj = CUSTOM0") \
+				_hide.code = _draped(MobBody.HIDE.code).replace("v_obj = CUSTOM0", "v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n" + OVER + "	v_obj = CUSTOM0") \
 						.replace("void fragment() {", "void fragment() {" + RAGGED) \
 						.replace("float kind = floor(v_code / 16.0);", "float kind = floor(v_code / 16.0); if (kind > 8.5) { kind = coat ? 8.0 : 0.0; }") \
 						.replace("{ s = scales(q); depth = 0.008; }", "{ s = scales(v_face.y > 0.9 ? q * 2.1 : q); depth = 0.008; if (v_face.y > 0.9 && s.x > 0.45 && sn_noise(v_obj.xz * 7.0 + v_obj.y * 5.0) > 0.68) { discard; } }") \

@@ -73,7 +73,7 @@ static func _add(out: Dictionary, place: String, share: float, night: float) -> 
 		var w: float = _cache[place][id] * share
 		if MobCatalog.MOBS[id].get("hours", "") == "night":
 			w *= lerpf(0.2, 2.2, night)
-		elif MobCatalog.MOBS[id].get("shy", 0.0) > 0.0 or MobCatalog.MOBS[id].get("perch", false):
+		elif (MobCatalog.MOBS[id].get("shy", 0.0) > 0.0 and not MobCatalog.MOBS[id].get("moonlit", false)) or MobCatalog.MOBS[id].get("perch", false):
 			w *= lerpf(1.0, 0.45, night)
 		out[id] = float(out.get(id, 0.0)) + w
 
