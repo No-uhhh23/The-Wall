@@ -29,7 +29,9 @@ func build() -> void:
 	refresh()
 
 
-## One boot, on the corner of the counter nearest to where Odric stops.
+const CRATE := 0.62
+
+## One boot, on a crate by the counter nearest to where Odric stops.
 func _boot(town: TownBuilder) -> void:
 	var here := hosts.spot("TourMarket")
 	var best := {}
@@ -44,15 +46,27 @@ func _boot(town: TownBuilder) -> void:
 	var plan: Dictionary = TownProps.MarketStall.PLANS[best.wares]
 	var frame := Transform3D(Basis(Vector3.UP, deg_to_rad(best.yaw)), Vector3(best.at.x, town._gy(best.at.x, best.at.y), best.at.y))
 	var side := signf((frame.affine_inverse() * here).x)
-	var spot := frame * Vector3(side * (float(plan.w) * 0.5 - 0.30), 1.115, 1.20)
+	# on a crate of its own beside the counter, where nobody can miss it
+	var foot := frame * Vector3(side * (float(plan.w) * 0.5 + 0.62), 0.0, 1.45)
+	foot.y = town._gy(foot.x, foot.z)
+	var spot := foot + Vector3(0, CRATE + 0.012, 0)
 	# a square of red cloth under it, a price on a string that has been changed more than once
 	var tm := TownMesh.new()
+	TownFurniture.crate(tm, foot, CRATE, best.yaw + side * 9.0)
 	tm.push_at(spot, best.yaw + side * 14.0)
 	tm.box(Vector3(0, -0.006, 0), Vector3(0.36, 0.012, 0.42), "cloth_red", Vector3(0, 6, 0), false)
 	tm.tube([Vector3(0.05, 0.30, 0.03), Vector3(0.12, 0.24, 0.10), Vector3(0.13, 0.16, 0.13)], [0.003, 0.003, 0.003], "rope", 4)
 	tm.box(Vector3(0.132, 0.125, 0.134), Vector3(0.075, 0.075, 0.004), "cloth_cream", Vector3(0, 38, 9), false)
 	tm.pop()
 	tm.commit(self, "BootCloth", false)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3.ONE * CRATE
+	cs.shape = box
+	body.add_child(cs)
+	body.position = foot + Vector3(0, CRATE * 0.5, 0)
+	add_child(body)
 	var boot := MeshInstance3D.new()
 	boot.name = "TheBoot"
 	boot.mesh = load("res://models/beyond/wonder_boot_tall.res")

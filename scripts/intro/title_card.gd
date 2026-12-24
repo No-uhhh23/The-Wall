@@ -20,6 +20,8 @@ var _hold := 2.0
 var _strokes: Array = []
 var _big: FontVariation
 var _small: Font
+var _dusk: GradientTexture2D
+var _glow: GradientTexture2D
 
 
 func _ready() -> void:
@@ -30,7 +32,30 @@ func _ready() -> void:
 	_big.base_font = TitleTheme.font("heading")
 	_big.spacing_glyph = 9
 	_small = TitleTheme.font("italic")
+	_dusk = _round(INK, 0.62)
+	_glow = _round(FIRE, 0.55)
 	_strokes = Wayside.road_sign(Vector2.ZERO, 1.0)
+
+
+## A soft round shade: thick in the middle, and no edge anywhere.
+static func _round(col: Color, much: float) -> GradientTexture2D:
+	var g := Gradient.new()
+	var at := PackedFloat32Array()
+	var cols := PackedColorArray()
+	for k in 17:
+		var f := k / 16.0
+		at.append(f)
+		cols.append(Color(col, much * pow(0.5 + 0.5 * cos(PI * f), 1.35)))
+	g.offsets = at
+	g.colors = cols
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.width = 512
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	return tex
 
 
 func play(title: String, under := "", hold := 2.0) -> void:
@@ -59,11 +84,8 @@ func _draw() -> void:
 	var s := size.y / 900.0
 	var mid := Vector2(size.x * 0.5, size.y * 0.42)
 	# a breath of dusk behind it, so it reads on snow and at noon
-	for k in 16:
-		var f := (k + 1) / 16.0
-		draw_set_transform(mid + Vector2(0, -8 * s), 0.0, Vector2(1.0, 0.34))
-		draw_circle(Vector2.ZERO, 620.0 * s * f, Color(INK, 0.040 * a * smoothstep(0.0, 0.8, _t)))
-	draw_set_transform(Vector2.ZERO)
+	var wide := Vector2(1500.0, 760.0) * s
+	draw_texture_rect(_dusk, Rect2(mid - wide * 0.5 - Vector2(0, 40 * s), wide), false, Color(1, 1, 1, a * smoothstep(0.0, 0.8, _t)))
 	# the road, bend by bend
 	var foot := mid + Vector2(0, -40 * s)
 	var size_px := 168.0 * s
@@ -78,8 +100,8 @@ func _draw() -> void:
 			q.x += 0.02 * sin(_t * 8.0 + q.y * 9.0) * maxf(q.y, 0.0) * 4.0
 			pts.append(foot + Vector2(q.x * lit, -(0.86 + q.y * lit)) * size_px)
 		var centre := foot + Vector2(0, -1.02) * size_px
-		for k in 6:
-			draw_circle(centre, size_px * (0.12 + 0.10 * k), Color(FIRE, 0.055 * lit * a))
+		var glow := Vector2.ONE * size_px * 1.7
+		draw_texture_rect(_glow, Rect2(centre - glow * 0.5, glow), false, Color(1, 1, 1, lit * a))
 		if not Geometry2D.triangulate_polygon(pts).is_empty():
 			draw_colored_polygon(pts, Color(FIRE, a))
 		draw_polyline(pts, Color(LIGHT, a), 1.6 * s, true)

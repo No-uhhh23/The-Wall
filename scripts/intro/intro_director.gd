@@ -216,7 +216,6 @@ func _arrive() -> void:
 		trail.course.hazards.stop()
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
 	hosts.set_intro_objective("Talk to the stranger waiting at the top")
-	hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 2.0)
 	var gate := ClimbGate.of(get_tree())
 	if gate:
 		gate.shut_behind([player, hosts.guide])
@@ -243,9 +242,11 @@ func _arrive() -> void:
 	var pick := await hosts.dialogue.ask(L.GUIDE, L.GUIDE_ASK, L.GREETING_OPTIONS)
 	if pick == 0:
 		await hosts.dialogue.say(L.TOUR_START)
+		_name_the_place()
 		await _tour()
 	else:
 		await hosts.dialogue.say(L.SHORT_VERSION)
+		_name_the_place()
 	await _inn()
 
 
@@ -281,12 +282,18 @@ func _tour() -> void:
 			await _touch_the_stone(g)
 
 
+## Once you have been let in and walk up into it, clear of the name over the gate.
+func _name_the_place() -> void:
+	await get_tree().create_timer(1.6).timeout
+	hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 1.8)
+
+
 ## Something he says on the way, if there is time to say it before the next stop.
 func _chat(stop: String) -> void:
 	var line: Array = L.ON_THE_WAY[stop][0]
 	var to := hosts.spot(stop)
 	_chatting = true
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(7.0 if stop == "TourMarket" else 2.0).timeout
 	var secs: float = String(line[1]).length() / 13.0
 	if not _chatting or not is_instance_valid(hosts.guide) or hosts.dialogue.is_open or hosts.guide.global_position.distance_to(to) < secs * 4.0:
 		return

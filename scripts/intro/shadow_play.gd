@@ -513,14 +513,14 @@ func _slate(l: Leaf) -> void:
 	# one fist round the chalk, from below
 	_cut(l, [Vector2(-330, 480), Vector2(-250, 250), Vector2(-160, 160), Vector2(-104, 128), Vector2(-74, 152), Vector2(-60, 250), Vector2(-140, 330), Vector2(-190, 480)], NEAR, tip)
 	for g in 4:
-		_limb(l, tip + Vector2(-104 - g * 5, 146 + g * 30), tip + Vector2(-26 - g * 9, 128 + g * 30), 17.0, 14.0, NEAR)
+		_limb(l, tip + Vector2(-104 - g * 5, 150 + g * 24), tip + Vector2(-20 - g * 5 - g * g * 2, 128 + g * 25), 18.0, 14.5, NEAR)
 	_limb(l, tip + Vector2(-126, 160), tip + Vector2(-70, 84), 19.0, 12.0, NEAR)
 	# the knife in the other, coming down along it
 	var kn := tip + Vector2(-26, 6).lerp(Vector2(12, -62), 1.0 - pull)
 	_cut(l, [Vector2(16, 30), Vector2(-24, 4), Vector2(-110, -58), Vector2(-132, -78), Vector2(-120, -96), Vector2(-96, -84), Vector2(-20, -30), Vector2(22, 12)], NEAR, kn, 1.0, 0.0, false, false)
-	_limb(l, kn + Vector2(-116, -82), kn + Vector2(-216, -152), 15.0, 17.0, NEAR)
+	_limb(l, kn + Vector2(-116, -82), kn + Vector2(-216, -152), 17.0, 26.0, NEAR)
 	for g in 4:
-		_limb(l, kn + Vector2(-136 - g * 25, -66 - g * 18), kn + Vector2(-112 - g * 25, -118 - g * 17), 15.0, 14.0, NEAR)
+		_limb(l, kn + Vector2(-146 - g * 20, -74 - g * 14), kn + Vector2(-116 - g * 20, -112 - g * 14), 17.0, 15.0, NEAR)
 	_limb(l, kn + Vector2(-128, -112), kn + Vector2(-86, -88), 12.0, 9.0, NEAR)
 	_cut(l, [Vector2(-140, -130), Vector2(-250, -210), Vector2(-420, -300), Vector2(-520, -190), Vector2(-330, -110), Vector2(-226, -70), Vector2(-150, -60)], NEAR, kn)
 	for g in 22:

@@ -76,7 +76,7 @@ const MAREN_WAITING := [[MAREN, "Hask's ledger first. The Warden Lodge, north, b
 
 const HASK_MEET := [
 	[HASK, "Ledger's not for browsing. Shaft Wardens' business."],
-	["", "You mention Maren."],
+	["", "I say that Maren sent me."],
 	[HASK, "...Of course she sent you. What's she paying? No, don't say it. It was nothing when she asked me, too."],
 	[HASK, "Tamsa, Callum, Wick. All three went through {shaft} on the same morning. Comes out on the Glasswind Steppe."],
 	[HASK, "They were following someone. Callum asked me if I'd seen 'the lamp lady'. I hadn't. I don't see much, these days, past the bottom of a cup."],

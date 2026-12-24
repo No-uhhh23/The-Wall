@@ -109,10 +109,14 @@ void fragment() {
 	float n_paint = nz(vec2(0.74 * q.x + 0.67 * q.y, -0.67 * q.x + 0.74 * q.y) / 17.3 + broad.gr * 0.5).g;
 	// Moss and grass on anything facing up.
 	float up = v_wn.y + (n_paint - 0.5) * 0.5;
-	vec2 lie = vec2(p.x + p.z * 0.23, p.y * 0.92 + p.z * 0.78);   // so that it doesn't run down a slope in strokes
+	// Laid out so that it runs down no slope in strokes: the face climbs as it falls back, and so must these.
+	float aside = smoothstep(0.55, 0.75, abs(v_wn.x) / max(length(v_wn.xz) + v_wn.y * 0.6, 1e-3));
+	vec2 lie = mix(vec2(p.x - p.z * 0.23, p.y * 0.92 - p.z * 0.78), vec2(p.z, p.y * 0.92 - p.x * sign(v_wn.x) * 0.78), step(0.5, aside));
 	float patchy = smoothstep(0.25, 0.65, nz(lie / 89.0).g);
 	float tuft = nz(vec2(0.8 * lie.x - 0.6 * lie.y, 0.6 * lie.x + 0.8 * lie.y) / 9.7).g;
-	float moss = smoothstep(0.40, 0.72, up) * moss_amount * smoothstep(0.32, 0.62, patchy * 0.45 + tuft * 0.85) * (1.0 - worn);
+	float tufty = nz(lie / 2.9 + 0.37).g;
+	// where it lies is up to the noise; the slope only makes it likelier, or it would follow the long facets
+	float moss = smoothstep(0.52, 0.74, smoothstep(0.15, 1.0, up) * 0.52 + patchy * 0.17 + tuft * 0.42 + (tufty - 0.5) * 0.34) * moss_amount * (1.0 - worn) * smoothstep(0.12, 0.34, v_wn.y);
 	moss = max(moss, wet * 0.6 * smoothstep(0.45, 0.7, splash) * smoothstep(-0.2, 0.3, v_wn.y));
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
 	c = mix(c, moss_color.rgb * 0.8, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.52, 0.8, n_paint) * 0.45 * moss_amount);   // creeping down sheltered cracks

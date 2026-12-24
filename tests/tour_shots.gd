@@ -16,6 +16,8 @@ func _shot(title: String, from: Vector3, to: Vector3, fov := 55.0) -> void:
 	_cam.look_at_from_position(from, to)
 	for k in 2:
 		await process_frame
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
 	RenderingServer.force_draw(false)
 	RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [_out, title], 0.92)

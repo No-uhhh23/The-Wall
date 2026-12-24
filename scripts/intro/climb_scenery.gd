@@ -77,9 +77,9 @@ func build(trail: ClimbTrail) -> void:
 	await Pace.rest("climb: cliff plants")
 	await _path_greenery()
 	await Pace.rest("climb: greenery")
-	_waterfall(t.falls_x, t.falls_top + 0.6, 3.4, true)
+	_waterfall(t.falls_x, t.falls_top + 0.6, 4.8, true)
 	await Pace.rest("climb: falls")
-	_waterfall(t.town_falls_x, -11.0, 5.5)   # above that: stream_lip.gd
+	_waterfall(t.town_falls_x, -11.0, 7.8)   # above that: stream_lip.gd
 	await Pace.rest("climb: falls")
 	_warden()
 	await Pace.rest("climb: warden")
@@ -521,7 +521,11 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for c in STRIPS:
 			for q: Array in strips[c]:
-				var inside: float = minf(c, STRIPS - 1 - c) / 3.0
+				# The body wanders in its bed, and spreads the further it has come.
+				var down: float = y_top - q[0].y
+				var mid := 0.30 * pull.get_noise_1d(down * 0.22 + 70.0) * smoothstep(0.0, 12.0, down)
+				var half := 0.62 + 0.22 * pull.get_noise_1d(down * 0.31 + 140.0) + 0.25 * smoothstep(20.0, 90.0, down)
+				var inside: float = (1.0 - absf((float(c) / (STRIPS - 1) - 0.5) * 2.0 - mid) / half) * 2.2 * minf(1.0, minf(c, STRIPS - 1 - c) / 1.5)
 				st.set_color(Color(q[2], q[3], clampf(inside, 0.0, 1.0), q[4]))
 				st.set_uv(Vector2(float(c) / (STRIPS - 1) * w * 4.0, float(q[1]) * 1.3))      # its strands are finer than a river's
 				st.set_normal(Vector3(0.0, 0.25, 0.97))
