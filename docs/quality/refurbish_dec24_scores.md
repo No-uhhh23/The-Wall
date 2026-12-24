@@ -400,3 +400,7 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | mobs | 8 | 39 | Castle guards | 8 | Bowmen look out over the battlements, the guard faces the gate. Next: one leaning, one walking |
 | 1 | mobs | 8 | 49 | Leavings | 9 | 24 things with a story each, such as the tooth with a boot buckle behind it. Next: the drowned plank is hard to read |
 | 1 | mobs | 8 | 50 | Warbands | 8 | Bands march under their own banners from home to home. Next: the pole hides the middle of each emblem from one side |
+
+## Not scored: the voices, 46 to 48
+
+The critic can't hear, so these three have no score and are for Noah's ear. What was measured: nothing clips (loudest peaks 0.46 to 0.69), the levels lie close together, mammoth and elk differ clearly from the old bear sound and from each other, the owl calls low, the otter high, the ray long and low. tests/mob_sounds_test.gd passes. Files: /mnt/project-files/critic/dec24/mobs/batch8/voices/.
