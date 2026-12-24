@@ -250,6 +250,24 @@ static func make_camp(pack: Array, centre: Vector3, radius: float, gen: BeyondWo
 		m.rouses = pack
 
 
+## A guard's post, a few steps along the wall if something already stands there (a bowl of coals, a chest).
+static func elbow_room(by: Node3D, spot: Vector3, castle: Vector3) -> Vector3:
+	var space := by.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var room := CylinderShape3D.new()
+	room.radius = 0.6
+	room.height = 0.5
+	q.shape = room
+	q.collision_mask = 1
+	var out := Mob._flat(spot - castle).normalized()
+	var along := Vector3(signf(out.x), 0, 0) if absf(out.z) > absf(out.x) else Vector3(0, 0, signf(out.z))
+	for step: float in [0.0, 1.5, -1.5, 3.0, -3.0]:
+		q.transform.origin = spot + along * step + Vector3(0, 0.95, 0)
+		if space.intersect_shape(q, 1).is_empty():
+			return spot + along * step
+	return spot
+
+
 ## Castle guards look out over the wall, not into it.
 static func post(m: Mob, castle: Vector3, high: bool, rng: RandomNumberGenerator) -> void:
 	var out := Mob._flat(m.position - castle)

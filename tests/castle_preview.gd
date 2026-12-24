@@ -150,8 +150,12 @@ func _guards(node: Node3D, castle: String, cam: Camera3D, gen: BeyondWorldGen, o
 	var highs: Array = node.get_meta("garrison_high", [])
 	var up: Array = []
 	var low: Array = []
+	for i in 3:
+		await physics_frame
 	for i in spots.size():
-		var spot: Vector3 = spots[i]
+		var spot: Vector3 = RimLife.elbow_room(node, spots[i], c)
+		if spot != spots[i]:
+			print("guards: %d steps aside by %s" % [i, spot - spots[i]])
 		var high: bool = highs[i] if i < highs.size() else spot.y > c.y + 3.0
 		var m := Mob.create(RimLife.garrison_kind(castle, &"revenant_archer" if high else [&"revenant", &"revenant_shieldbearer"][i % 2]), 20)
 		m.position = spot + Vector3(0, 0.1, 0)
