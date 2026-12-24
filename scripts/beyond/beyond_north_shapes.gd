@@ -1,73 +1,9 @@
 class_name BeyondNorthShapes
 extends RefCounted
 ## What grows and stands north of the Hushback Mountains (BeyondScatter):
-## the Nightfold's giant glowing fungi, the Saltmirror's salt chimneys and the
-## Wreckers' Shore's sea stacks. Built with BeyondShapes' lathe and tube.
+## the Saltmirror's salt chimneys and the Wreckers' Shore's sea stacks (the Nightfold's
+## fungi: GreatFungus). Built with BeyondShapes' lathe and tube.
 ## Every builder returns an ArrayMesh with its foot at y = 0.
-
-
-## A family of tall fungi: leaning ringed stems, a wide sagging cap with pale
-## warts, and gills underneath that shine. `glow` lights the gills.
-static func fungus(seed_value: int, skin: Material, glow: Material) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var parts := []
-	var n := 1 + seed_value % 3
-	for k in n:
-		var size := 1.0 if k == 0 else rng.randf_range(0.28, 0.55)
-		var a := rng.randf() * TAU
-		var foot := Vector3.ZERO if k == 0 else Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.1, 2.0)
-		_one_fungus(parts, rng, foot, size, skin, glow, seed_value * 7 + k)
-	return BeyondShapes.compose(parts)
-
-
-static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3, size: float, skin: Material, glow: Material, seed_value: int) -> void:
-	var h := rng.randf_range(5.0, 8.5) * size
-	var r := h * rng.randf_range(0.055, 0.075)
-	var lean := Vector2.from_angle(rng.randf() * TAU) * h * rng.randf_range(0.04, 0.16)
-	var pale := Color(0.66, 0.62, 0.54)
-	var dark := Color(0.27, 0.23, 0.21)
-	var stem := []
-	for i in 7:
-		var t := i / 6.0
-		# Bulbous at the foot, waisted, flaring again where it meets the cap.
-		var w := r * (1.0 + 1.1 * pow(1.0 - t, 5.0) + 0.45 * pow(t, 6.0)) * (1.0 + 0.05 * sin(i * 2.4))
-		stem.append([t * h - 0.3, w, dark.lerp(pale, 0.25 + 0.75 * t), lean * t * t])
-	parts.append([BeyondShapes.lathe(stem, 8, seed_value, 0.16, 0, 0.0, false), foot, skin])
-	# A torn ring of old veil round the stem.
-	var ry := h * 0.72
-	var off := lean * 0.5184
-	parts.append([BeyondShapes.lathe([[ry + r * 0.5, r * 1.05, pale, off], [ry, r * 1.9, pale.darkened(0.15), off], [ry - r * 0.8, r * 2.35, pale.darkened(0.3), off]],
-			8, seed_value + 3, 0.5, 0, 0.0, false, 0.3, false), foot, skin])
-	# The cap: rim lowest, a little nipple on top, sagging unevenly.
-	var cap := h * rng.randf_range(0.34, 0.46)
-	var deep := Color(0.20, 0.16, 0.15).lerp(Color(0.33, 0.17, 0.15), rng.randf())
-	var bright := Color(0.52, 0.47, 0.38).lerp(Color(0.60, 0.40, 0.33), rng.randf())
-	var top := h - 0.3
-	var rings := []
-	for i in 6:
-		var t := i / 5.0
-		var ang := t * PI * 0.5
-		rings.append([top + cap * (0.62 * sin(ang) - 0.2 * pow(1.0 - t, 2.0)), cap * maxf(cos(ang * 0.98), 0.05), bright.lerp(deep, smoothstep(0.0, 0.5, t)), lean])
-	parts.append([BeyondShapes.lathe(rings, 16, seed_value + 11, 0.13, 0, 0.0, false), foot, skin])
-	# Gills: from the rim in and up to the stem.
-	var gills := []
-	for i in 3:
-		var t := i / 2.0
-		gills.append([top - cap * 0.19 + cap * 0.3 * sin(t * PI * 0.5), lerpf(cap * 0.985, r * 1.2, t), Color(0.16, 0.16, 0.17).lerp(Color.WHITE, t * t), lean])
-	parts.append([_flip(BeyondShapes.lathe(gills, 32, seed_value + 11, 0.13, 16, 0.035, false, 0.0, false)), foot, glow])
-	# Warts.
-	for k in 6:
-		var ang := rng.randf_range(0.35, 1.3)
-		var a := rng.randf() * TAU
-		var at := foot + Vector3(lean.x + cos(a) * cap * cos(ang), top + cap * 0.62 * sin(ang) - 0.02 * h, lean.y + sin(a) * cap * cos(ang))
-		var s := cap * rng.randf_range(0.04, 0.1)
-		var bump := SphereMesh.new()
-		bump.radius = s
-		bump.height = s * 1.1
-		bump.radial_segments = 5
-		bump.rings = 2
-		parts.append([_painted(bump, Color(0.76, 0.72, 0.62)), at, skin])
 
 
 ## A salt chimney: a fluted white column left standing by brine, bands of rose
@@ -221,34 +157,3 @@ static func _one_stack(parts: Array, rng: RandomNumberGenerator, foot: Vector3, 
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	parts.append([out, foot, mat])
-
-
-static func _painted(mesh: Mesh, c: Color) -> ArrayMesh:
-	var a := mesh.surface_get_arrays(0)
-	var cols := PackedColorArray()
-	cols.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	cols.fill(c)
-	a[Mesh.ARRAY_COLOR] = cols
-	a[Mesh.ARRAY_TEX_UV] = null
-	a[Mesh.ARRAY_TANGENT] = null
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out
-
-
-## Turns a surface inside out, to be seen from below.
-static func _flip(mesh: ArrayMesh) -> ArrayMesh:
-	var a := mesh.surface_get_arrays(0)
-	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	for i in range(0, idx.size(), 3):
-		var t := idx[i]
-		idx[i] = idx[i + 1]
-		idx[i + 1] = t
-	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	for i in nrm.size():
-		nrm[i] = -nrm[i]
-	a[Mesh.ARRAY_INDEX] = idx
-	a[Mesh.ARRAY_NORMAL] = nrm
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return out

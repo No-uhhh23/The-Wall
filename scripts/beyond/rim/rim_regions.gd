@@ -90,6 +90,10 @@ func setup(on: BeyondRimLand) -> void:
 	strewn.name = "Strewn"
 	add_child(strewn)
 	await strewn.setup(land)
+	var elders: Node3D = load("res://scripts/beyond/rim/rim_elders.gd").new()
+	elders.name = "Elders"
+	add_child(elders)
+	await elders.setup(land)
 
 
 func _stand(region: String, s: Array, body: StaticBody3D) -> void:
