@@ -54,6 +54,10 @@ uniform sampler2D face_paint : filter_linear_mipmap, repeat_enable, hint_default
 group_uniforms weathering;
 // Fine texture inside each stone / board / tile (chisel marks, wood fibre,
 // plaster trowel strokes). Fades out with distance so far walls stay calm.
+// Stone that a wind has blown on for ages: honeycombed and bleached on the side
+// it comes from, crusted with lichen in the lee.
+uniform float scour : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 gale = vec3(0.77, 0.0, -0.64);     // where it blows to, in the world
 uniform float detail_strength : hint_range(0.0, 1.0) = 0.55;
 // Lighter, chipped edges on stones, tiles and board ends.
 uniform float edge_wear : hint_range(0.0, 1.0) = 0.5;
@@ -502,6 +506,14 @@ void vertex() {
 	v_local_y = VERTEX.y;
 }
 
+// How deep the wind has eaten in here, 0..1: rounded cells, in drifts.
+float eaten(vec2 q, float drift) {
+	q += (vec2(sn_noise(q * 1.7), sn_noise(q * 1.7 + 31.0)) - 0.5) * 0.7;
+	vec3 v = voronoi(q * vec2(1.7, 2.6), 0.95);
+	float big = h1(v.z * 37.0);
+	return smoothstep(0.20 + 0.42 * big, 0.04, v.x) * smoothstep(0.25, 0.5, big) * drift;
+}
+
 void fragment() {
 	vec2 uv = UV;
 	// wood: posts and beams are one hewn piece (TownMesh adds 6144 to U), and
@@ -644,6 +656,18 @@ void fragment() {
 			fine_cut = (vec2(cut.r, 1.0 - cut.g) * 2.0 - 1.0) * 0.5 * (1.0 - smoothstep(18.0, 50.0, dist));
 		}
 	}
+	float pit = 0.0;
+	float weather_side = 0.0;
+	if (scour > 0.0) {
+		weather_side = smoothstep(-0.15, 0.75, dot(v_world_normal, -gale)) * scour;
+		if (carved && weather_side > 0.0 && dist < 70.0) {
+			float drift = smoothstep(0.52, 0.70, sn_fbm(uv * vec2(0.16, 0.30) + 7.0)) * weather_side * (1.0 - smoothstep(45.0, 70.0, dist));
+			if (drift > 0.0) {
+				pit = eaten(uv, drift);
+				fine_cut += vec2(eaten(uv + vec2(0.02, 0.0), drift) - pit, eaten(uv + vec2(0.0, 0.02), drift) - pit) * 7.0;
+			}
+		}
+	}
 	float hgt = p.x;
 	float id = p.y;
 	vec3 wn = v_world_normal;
@@ -716,6 +740,14 @@ void fragment() {
 		// rain has carried soot down from the wall-heads
 		float run = sn_noise(vec2(along * 0.9, v_world_pos.y * 0.06)) * smoothstep(0.42, 0.7, cloud + (patchy - 0.5) * 0.4);
 		c *= 1.0 - grand * vertical * smoothstep(0.35, 0.7, run) * 0.38;
+	}
+	if (scour > 0.0) {
+		float drifts = sn_fbm(vec2((v_world_pos.x + v_world_pos.z) * 0.11, v_world_pos.y * 0.16) + 5.0);
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.16, 1.12, 1.03), weather_side * smoothstep(0.35, 0.65, drifts) * 0.7);
+		float lee = smoothstep(0.1, 0.8, dot(v_world_normal, gale)) * scour * vertical;
+		float crust = smoothstep(0.47, 0.60, drifts + (sn_noise(uv * 3.1) - 0.5) * 0.30 + (sn_noise(uv * 13.0) - 0.5) * 0.16);
+		c = mix(c, mix(vec3(0.50, 0.47, 0.30), vec3(0.62, 0.42, 0.22), smoothstep(0.4, 0.7, sn_noise(uv * 0.7 + 9.0))) * (0.75 + 0.4 * sn_noise(uv * 21.0)), crust * lee * 0.55);
+		c *= 1.0 - pit * 0.34;
 	}
 	float fd = detail_strength * near;
 	c *= 1.0 + (fine - 0.5) * 0.32 * fd;

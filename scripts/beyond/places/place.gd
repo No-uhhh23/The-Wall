@@ -7,6 +7,12 @@ extends Wonder
 const BONES := "res://models/beyond/%s.res"      # the carcasses' own sculpts
 const PLACE_SOUNDS := "res://audio/places/%s.ogg"
 const ITEMS := {
+	&"place_ferry_token": {"name": "Fare for the Far Side", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"health": 20, "stamina": 16}, "value": 420, "weight": 0.1,
+		"description": "A lead token, wet however long you dry it. One passage. It does not say which way."},
+	&"place_long_arm": {"name": "The Signaller's Glove", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"stamina": 18, "armor": 6}, "value": 410, "weight": 0.2,
+		"description": "One glove, scorched at the fingertips. Raise it, and somewhere a light goes on."},
 	&"place_bell_tongue": {"name": "Tongue of the Drowned Bell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"health": 26, "stamina": 14}, "value": 420, "weight": 0.8,
 		"description": "Iron, wrapped in weed. When you stand near water it moves by itself."},

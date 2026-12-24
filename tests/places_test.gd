@@ -7,11 +7,11 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/places_test.gd [-- --only=moonfall]
 
 const STEP := 0.5
-const REACH := 46.0
 const DIRS := [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(0.71, 0.71), Vector2(-0.71, 0.71), Vector2(0.71, -0.71), Vector2(-0.71, -0.71)]
 
 var fails := 0
 var checks := 0
+var reach := 46.0             # metres round the middle that are walked; further where a place is longer
 var scene: Node3D
 var you := CharacterBody3D.new()
 var cap := CapsuleShape3D.new()
@@ -74,12 +74,21 @@ func _place(gen: BeyondWorldGen, key: StringName, kind: GDScript) -> void:
 		await physics_frame
 	var chests := p.find_children("*", "LootCache", true, false)
 	var spots := p.find_children("*", "SecretSpot", true, false)
-	ok(not chests.is_empty(), "%s has no chest" % key)
+	var far := 40.0
+	for sp: Node3D in spots:
+		far = maxf(far, Vector2(p.to_local(sp.global_position).x, p.to_local(sp.global_position).z).length())
+	if far > 40.0:      # a long one (the bridge): its land reaches as far as it does
+		reach = far + 6.0
+		land.free()
+		land = _land(gen, at.position)
+		await physics_frame
 	ok(not spots.is_empty(), "%s has nothing to do" % key)
 	var ground := _walk(p)
 	for c: Node3D in chests:
 		ok(_near(ground, c.global_position) < 2.2, "%s: the chest is %.1f m from where you can walk" % [key, _near(ground, c.global_position)])
 	for sp: SecretSpot in spots:
+		if "--trace" in OS.get_cmdline_user_args():
+			_why(ground, p, sp.global_position)
 		ok(_near(ground, sp.global_position) < sp.radius, "%s: a spot at %s is %.1f m from where you can walk" % [key, p.to_local(sp.global_position), _near(ground, sp.global_position)])
 	# Stand at each spot, use it, and let half a minute pass; three rounds, by day and by night.
 	for hour: float in [12.0, 0.0, 12.0]:
@@ -91,6 +100,11 @@ func _place(gen: BeyondWorldGen, key: StringName, kind: GDScript) -> void:
 				sp.use()
 			_pass(p, 1.0)
 		_pass(p, 45.0)
+	var given := p.find_children("*", "LootCache", true, false).filter(func(c: Node) -> bool: return c not in chests)      # some are won by what one does there
+	ok(not chests.is_empty() or not given.is_empty(), "%s has no chest" % key)
+	for c: Node3D in given:
+		ok(_near(ground, c.global_position) < 2.2, "%s: the chest won there is %.1f m from where you can walk" % [key, _near(ground, c.global_position)])
+	reach = 46.0
 	print("  %-16s %d spots, %d chests, %d steps walked, kept %s, %d ms" % [key, spots.size(), chests.size(), ground.size(), p.memory().get("kept", false), Time.get_ticks_msec() - t0])
 	p.rest()
 	at.free()
@@ -107,7 +121,7 @@ func _pass(p: BeyondPlace, seconds: float) -> void:
 ## The land round the place, as something to stand on.
 func _land(gen: BeyondWorldGen, c: Vector3) -> StaticBody3D:
 	var faces := PackedVector3Array()
-	var n := int(REACH) + 6
+	var n := int(reach) + 6
 	var h := {}
 	for i in range(-n, n + 1, 2):
 		for j in range(-n, n + 1, 2):
@@ -136,13 +150,13 @@ func _walk(p: BeyondPlace) -> Array[Vector3]:
 	var seen := {}
 	var todo: Array[Vector3] = []
 	for x: float in [-30.0, -15.0, 0.0, 15.0, 30.0]:
-		for z: float in [-REACH + 2.0, REACH - 2.0]:
+		for z: float in [-reach + 2.0, reach - 2.0]:
 			todo.append(p.to_global(Vector3(x, p.g(x, z), z)))
 	while not todo.is_empty():
 		var a: Vector3 = todo.pop_back()
 		for d: Vector2 in DIRS:
 			var to := a + Vector3(d.x, 0, d.y) * STEP
-			if Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length() > REACH:
+			if Vector2(to.x - p.global_position.x, to.z - p.global_position.z).length() > reach:
 				continue
 			var key := Vector3i(roundi(to.x / STEP), roundi(a.y / 1.2), roundi(to.z / STEP))
 			if seen.has(key):
@@ -162,6 +176,15 @@ func _walk(p: BeyondPlace) -> Array[Vector3]:
 			top = v if v.y > top.y else top
 		print("    highest reached: ", p.to_local(top))
 	return out
+
+
+## What stands round where one gets nearest to a spot, for finding out why one gets no further.
+func _why(ground: Array[Vector3], p: Node3D, at: Vector3) -> void:
+	var best := ground[0]
+	for g in ground:
+		if g.distance_to(at) < best.distance_to(at):
+			best = g
+	print("    nearest standing place: ", p.to_local(best), " for ", p.to_local(at))
 
 
 func _near(ground: Array[Vector3], at: Vector3) -> float:

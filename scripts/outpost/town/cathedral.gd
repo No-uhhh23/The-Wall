@@ -11,6 +11,7 @@ extends RefCounted
 ##   z  12.5 west front   11.7 .. -8.3 five bays of 4 m   -8.3 .. -12.4 the round end
 ##   x  0 .. 3.3 nave   3.3 .. 4.1 its wall, on the drums   4.1 .. 7.3 aisle   7.9 outside
 
+const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -1159,34 +1160,9 @@ static func _choir(b) -> void:
 	var ramp := BoxShape3D.new()
 	ramp.size = Vector3(6.2, 0.1, 1.1)
 	tm.add_shape(ramp, Transform3D(Basis(Vector3.RIGHT, atan2(0.3, 1.0)), Vector3(0, y + 0.1, -4.9)), "floor_stone_minster")
-	# the altar and the light in its ring
-	var ap := Vector3(0, hy, -8.6)
-	for sx: float in [-1.0, 1.0]:
-		tm.hewn(ap + Vector3(sx * 0.86, 0.46, 0), Vector3(0.55, 0.92, 0.8), RIB, Vector3.ZERO, false)
-	tm.hewn(ap + Vector3(0, 0.44, -0.14), Vector3(1.2, 0.88, 0.45), STONE, Vector3.ZERO, false)
-	J.slab(tm, PackedVector2Array([Vector2(ap.x - 1.36, ap.z - 0.52), Vector2(ap.x + 1.34, ap.z - 0.53), Vector2(ap.x + 1.38, ap.z + 0.5), Vector2(ap.x - 1.34, ap.z + 0.52)]), hy + 0.91, hy + 1.06, RIB, 5, 0.025)
-	J.sheet(tm, 24, 16, "cloth_crimson", Vector3.UP, Vector2(1.2, 1.0), func(u: float, v: float) -> Vector3:
-		var d := v * 1.3
-		var x := (u - 0.5) * 1.3
-		if d < 0.68:
-			return ap + Vector3(x, 1.072, -0.14 + d)
-		return ap + Vector3(x, 1.072 - (d - 0.68), 0.555 + 0.02 * sin(u * 30.0) * minf((d - 0.68) * 3.0, 1.0)))
-	_solid(tm, ap + Vector3(0, 0.55, 0), Vector3(2.7, 1.1, 1.05), RIB)
-	for k in 8:
-		W.candle(tm, ap + Vector3(-1.2 + k * 0.343, 1.065, -0.28), 0.14 + 0.09 * (k % 3), k % 2 == 0)
-	W.open_book(tm, ap + Vector3(0, 1.08, 0.2), 180, 0.95, "book_red")
-	var c := ap + Vector3(0, 3.0, -1.25)
-	for k in 18:
-		var a := TAU * (k + 0.5) / 18.0
-		var out := Vector3(cos(a), sin(a), 0)
-		tm.hewn(c + out * 1.05, Vector3(0.38, 0.24, 0.28), RIB, Vector3(0, 0, rad_to_deg(a) + 90.0), false)
-		if k % 2 == 0:
-			tm.tube([c + out * 1.16, c + out * 1.46], [0.03, 0.005], "brass", 6)
-	tm.hewn(ap + Vector3(0, 0.8, -1.25), Vector3(0.9, 1.6, 0.5), RIB, Vector3.ZERO, false)
-	tm.hewn(ap + Vector3(0, 1.72, -1.25), Vector3(1.2, 0.26, 0.6), RIB, Vector3.ZERO, false)
-	_solid(tm, ap + Vector3(0, 1.0, -1.25), Vector3(1.0, 2.0, 0.6), RIB)
-	tm.lathe(c + Vector3(0, -0.62, 0), [Vector2(0, 0), Vector2(0.3, 0.42), Vector2(0, 1.25)], 6, "rune")
-	b.lights.append([c + Vector3(0, 0.2, 1.3), Color(0.5, 0.75, 1.0), 2.2, 9.0])
+	_altar(tm, Vector3(0, hy, -8.6))
+	b.lights.append([Vector3(0, hy + 3.2, -8.55), Color(0.78, 0.85, 1.0), 1.8, 9.0])
+	b.lights.append([Vector3(0, hy + 2.0, -7.7), Color(1.0, 0.66, 0.34), 1.6, 6.0])
 	# two who have stood here longest
 	for sx: float in [-1.0, 1.0]:
 		var at := Vector3(sx * 2.35, hy, -7.9)
@@ -1198,6 +1174,101 @@ static func _choir(b) -> void:
 		tm.pop()
 		_solid(tm, at + Vector3(0, 1.3, 0), Vector3(1.0, 2.6, 1.0), RIB)
 		W.candle_stand(tm, Vector3(sx * 1.75, hy, -6.2), 1.35)
+
+
+## Six walkers in hoods carry the table on their shoulders. Behind it stands a tree of old bronze with a lamp
+## hung in it for each party that went through the Wall and has not come back; the shard that was
+## carried home by the only one of the first party to return hangs in the crown, in a cage of twigs.
+static func _altar(tm: TownMesh, ap: Vector3) -> void:
+	var r := J.dice(2212)
+	tm.box(ap + Vector3(0, 0.05, -0.05), Vector3(3.0, 0.1, 1.35), RIB, Vector3.ZERO, false)
+	for k in 6:
+		var x := -1.18 + k * 0.472
+		tm.push(Transform3D(Basis(Vector3.UP, r.randf_range(-0.3, 0.3)), ap + Vector3(x, 0.1, 0.26 if k % 5 else 0.12)))
+		_saint(tm, 0.88, "minster_statue", k % 3 == 1)
+		tm.pop()
+	tm.hewn(ap + Vector3(0, 0.5, -0.24), Vector3(2.5, 0.82, 0.42), STONE, Vector3.ZERO, false)
+	# the top: one slab, moulded underneath, worn into a hollow where hands are laid
+	J.slab(tm, PackedVector2Array([Vector2(ap.x - 1.4, ap.z - 0.52), Vector2(ap.x + 1.4, ap.z - 0.52), Vector2(ap.x + 1.4, ap.z + 0.5), Vector2(ap.x - 1.4, ap.z + 0.5)]), ap.y + 0.93, ap.y + 1.0, RIB, 5, 0.02)
+	J.slab(tm, PackedVector2Array([Vector2(ap.x - 1.52, ap.z - 0.6), Vector2(ap.x + 1.5, ap.z - 0.61), Vector2(ap.x + 1.53, ap.z + 0.58), Vector2(ap.x - 1.5, ap.z + 0.6)]), ap.y + 0.995, ap.y + 1.1, RIB, 6, 0.028)
+	_solid(tm, ap + Vector3(0, 0.55, 0), Vector3(3.0, 1.1, 1.2), RIB)
+	# a runner of undyed wool with a road sewn along it, its ends hanging at the sides
+	var run := func(u: float, v: float) -> Vector3:
+		var d := (u - 0.5) * 4.1
+		var x := clampf(d, -1.535, 1.535)
+		var over := maxf(absf(d) - 1.535, 0.0)
+		return ap + Vector3(x + signf(d) * (0.012 + 0.02 * sin(v * 16.0) * over * 2.0), 1.108 - over, -0.02 + (v - 0.5) * 0.52)
+	J.sheet(tm, 44, 10, "cloth_cream", Vector3.UP, Vector2(4.1, 0.52), run, true)
+	for s: float in [0.09, 0.91]:
+		var hem := []
+		for k in 34:
+			hem.append((run.call(k / 33.0, s) as Vector3) + Vector3(0, 0.004, 0))
+		tm.tube(hem, W._radii(34, 0.006, 0.006), "cloth_crimson", 4)
+	var road := []
+	for k in 60:
+		road.append((run.call(0.14 + 0.72 * k / 59.0, 0.5 + 0.2 * sin(k * 0.42)) as Vector3) + Vector3(0, 0.005, 0))
+	tm.tube(road, W._radii(60, 0.008, 0.008), "gold", 4)
+	W.open_book(tm, ap + Vector3(0, 1.112, 0.16), 180, 0.95, "book_red")
+	for k in 8:
+		if k in [3, 4]:
+			continue
+		W.candle(tm, ap + Vector3(-1.25 + k * 0.357, 1.1, -0.42 + 0.05 * (k % 2)), 0.12 + 0.11 * absf(k - 3.5) / 3.5 + r.randf_range(0, 0.05), k % 3 == 0)
+	# things people put down here before they go
+	W.key_ring(tm, ap + Vector3(0.62, 1.13, 0.4), 90)
+	W.boots(tm, ap + Vector3(-0.95, 0.1, 0.78), 12)
+	W.vase_flowers(tm, ap + Vector3(1.24, 1.1, 0.3), r)
+	W.wreath(tm, ap + Vector3(-0.62, 1.13, 0.43), 0, r)
+	# the tree, out of a cleft boulder
+	var root := ap + Vector3(0, 0, -1.3)
+	for q: Array in [[Vector3(-0.42, 0.22, 0), Vector3(0.75, 0.6, 0.7)], [Vector3(0.4, 0.26, 0.05), Vector3(0.7, 0.66, 0.66)], [Vector3(0, 0.16, 0.2), Vector3(0.8, 0.4, 0.5)]]:
+		tm.hewn(root + q[0], q[1], RIB, Vector3(r.randfn(0, 6), r.randfn(0, 14), r.randfn(0, 6)), false)
+	_solid(tm, root + Vector3(0, 0.9, 0), Vector3(1.0, 1.8, 0.6), RIB)
+	var trunk := Kit.limb(tm, [root + Vector3(0, 0.1, 0), root + Vector3(-0.07, 0.75, 0.02), root + Vector3(0.06, 1.4, 0), root + Vector3(0, 1.95, 0.02)], 0.2, 0.13, "bronze_old", 31, 14, 0.2, 1.6, 0.6)
+	var crown := root + Vector3(0, 3.15, 0.06)
+	var hang := func(p: Vector3, s: float) -> void:
+		var drop := r.randf_range(0.1, 0.3)
+		tm.tube([p, p - Vector3(0, drop, 0)], [0.0035, 0.0035], "brass", 4)
+		TownFurniture.lantern(tm, p - Vector3(0, drop + 0.02, 0), "lantern", s)
+	for side: float in [-1.0, 1.0]:
+		# two great boughs go round the crown like hands round a flame and meet above it
+		Kit.limb(tm, [trunk[-1] - Vector3(0, 0.15, 0), root + Vector3(side * 0.5, 2.3, 0.02), root + Vector3(side * 0.78, 3.0, 0.05), root + Vector3(side * 0.62, 3.75, 0.05), root + Vector3(side * 0.1, 4.25, 0.05)], 0.13, 0.04, "bronze_old", 40 + int(side), 9, 0.16, 1.4)
+		for b: Array in [[1.3, 1.0, 0.35, 0.05], [1.75, 1.55, 0.95, -0.04], [2.5, 1.45, 1.05, 0.06], [3.2, 1.3, 0.95, -0.03], [3.75, 0.95, 0.9, 0.04]]:
+			var from := root + Vector3(side * (0.1 if b[0] < 2.0 else (0.68 if b[0] < 3.5 else 0.6)), b[0], 0.03)
+			var to := root + Vector3(side * float(b[1]), float(b[0]) + float(b[2]) * 0.62, 0.25 * r.randf())
+			var path := Kit.limb(tm, [from, from.lerp(to, 0.4) - Vector3(0, 0.1, 0), from.lerp(to, 0.75) + Vector3(0, 0.02, 0), to + Vector3(0, 0.1, 0)], 0.075, 0.02, "bronze_old", 50 + int(b[0] * 7.0) + int(side), 7, 0.14, 1.0)
+			for k in 4:
+				var p: Vector3 = path[path.size() - 1 - k * 2]
+				var d := Vector3(side * r.randf_range(-0.05, 0.3), r.randf_range(0.02, 0.26), r.randf_range(0.02, 0.26))
+				tm.tube([p, p + d * 0.6, p + d], [0.012, 0.009, 0.004], "bronze_old", 5)
+				for q in 4:
+					_leaf(tm, p + d * (0.35 + q * 0.22), Vector3(side * r.randf_range(0.1, 1.0), r.randf_range(-0.4, 0.9), r.randf_range(-0.2, 0.7)).normalized(), r.randf_range(0.11, 0.18))
+			hang.call(path[-2], r.randf_range(0.4, 0.55))
+			if b[1] > 1.2:
+				hang.call(path[path.size() / 2], r.randf_range(0.34, 0.44))
+	# the shard, in the middle of its cage
+	tm.lathe(crown + Vector3(0, -0.52, 0), [Vector2(0, 0), Vector2(0.13, 0.22), Vector2(0.15, 0.62), Vector2(0, 1.0)], 6, "crystal")
+	for q: Array in [[Vector3(0.12, -0.32, 0.05), 0.6, 0.075, 0.35], [Vector3(-0.13, -0.3, 0.03), 0.5, 0.07, -0.42]]:
+		tm.push(Transform3D(Basis(Vector3.BACK, -q[3]), crown + q[0]))
+		tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(q[2], 0.12), Vector2(float(q[2]) * 0.9, float(q[1]) * 0.6), Vector2(0, q[1])], 6, "crystal")
+		tm.pop()
+	for k in 7:
+		var a := TAU * k / 7.0
+		var out := Vector3(cos(a), 0, sin(a))
+		tm.tube([crown + Vector3(0, -0.72, 0), crown + out * 0.24 + Vector3(0, -0.48, 0), crown + (out + out.cross(Vector3.UP) * 0.3) * 0.32 + Vector3(0, 0, 0), crown + (out + out.cross(Vector3.UP) * 0.7) * 0.2 + Vector3(0, 0.48, 0), crown + Vector3(0, 0.7, 0)],
+			[0.022, 0.015, 0.012, 0.012, 0.016], "bronze_old", 6)
+	tm.tube([trunk[-1], crown + Vector3(0, -0.68, 0)], [0.1, 0.03], "bronze_old", 8)
+	tm.tube([crown + Vector3(0, 0.66, 0), root + Vector3(0, 4.25, 0.05)], [0.012, 0.012], "brass", 5)
+
+
+static func _leaf(tm: TownMesh, p: Vector3, way: Vector3, s: float) -> void:
+	var side := way.cross(Vector3(0.1, 0.3, 1).normalized()).normalized() * s * 0.3
+	var up := side.cross(way).normalized() * s * 0.09
+	var tip := p + way * s
+	for q: Array in [[p, p + way * s * 0.45 + side - up, tip, p + way * s * 0.5 + up], [p, p + way * s * 0.5 + up, tip, p + way * s * 0.45 - side - up]]:
+		for flip in 2:
+			var n: Vector3 = ((q[1] as Vector3) - q[0]).cross((q[3] as Vector3) - q[0]).normalized() * (1.0 if flip == 0 else -1.0)
+			var c := q if flip == 0 else [q[3], q[2], q[1], q[0]]
+			tm.quad(c[0], c[1], c[2], c[3], "brass" if s > 0.155 else "verdigris", [], [n, n, n, n])
 
 
 static func _furnish(b) -> void:

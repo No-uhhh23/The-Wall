@@ -31,6 +31,8 @@ func _plan() -> Dictionary:
 	patch.seed = 41
 	patch.frequency = 1.0 / 95.0
 	var taken := Regions.taken()
+	for k: StringName in BeyondPlaces.PLACES:                                       # nor in anyone's yard
+		taken.append([BeyondPlaces.PLACES[k].xz, float(BeyondPlaces.PLACES[k].radius) + 4.0])
 	var r := gen.rim.rect()
 	for j in int(r.size.y / GRID):
 		for i in int(r.size.x / GRID):

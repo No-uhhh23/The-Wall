@@ -61,33 +61,63 @@ static func make(parent: Node3D, at: Vector3) -> ClimbGate:
 	return g
 
 
-## A leaf in its own frame: hinge at the origin, reaching to the middle.
+## The top edge of a leaf, q 0 at the hinge and 1 where the two meet: together they make an arch.
+static func _arch(q: float) -> float:
+	return 1.72 + 0.56 * sqrt(1.0 - pow(1.0 - clampf(q, 0.0, 1.0), 2.2))
+
+
+## A leaf in its own frame: hinge at the origin, reaching to the middle. Heavy boards below, turned
+## bars above them so that whoever keeps the gate can see who is coming.
 static func _draw_leaf(tm: TownMesh, s: float) -> void:
 	var r := Joinery.dice(510 + int(s))
 	var long := HALF - 0.012
-	# upright boards, no two alike, their tops falling away to the middle
-	var x := 0.03
+	var rail := 1.34
+	var at := func(q: float, y: float, z: float) -> Vector3: return Vector3(-s * long * q, y, z)
+	# the frame: hinge stile, meeting stile, the bent head they carry
+	Joinery.beam(tm, at.call(0.05, 0.06, 0.0), at.call(0.05, _arch(0.06) + 0.05, 0.0), 0.13, 0.085, "timber", 31, {"up": Vector3.BACK, "arris": 0.016, "rough": 0.005})
+	Joinery.beam(tm, at.call(0.955, 0.07, 0.0), at.call(0.955, _arch(1.0) - 0.02, 0.0), 0.11, 0.085, "timber", 32, {"up": Vector3.BACK, "arris": 0.016, "rough": 0.005})
+	var head := PackedVector3Array()
+	for k in 12:
+		var q := 0.02 + 0.97 * pow(k / 11.0, 1.4)
+		head.append(at.call(q, _arch(q), 0.0))
+	Joinery.sweep(tm, head, 0.085, 0.13, "timber", 33, {"arris": 0.016, "rough": 0.004})
+	for y: float in [0.2, rail]:
+		Joinery.beam(tm, at.call(0.02, y, -0.01), at.call(0.99, y + 0.006, -0.01), 0.075, 0.15, "timber", 60 + int(y * 10.0) + int(s), {"arris": 0.014, "rough": 0.005})
+	# upright boards, no two alike
+	var x := 0.12
 	var k := 0
-	while x < long - 0.02:
-		var w := minf(r.randf_range(0.135, 0.19), long - x)
-		if long - x - w < 0.09:
-			w = long - x
-		var q := (x + w * 0.5) / long
-		var top := 1.52 - 0.2 * q * q + r.randf_range(-0.022, 0.022)
+	while x < long - 0.1:
+		var w := minf(r.randf_range(0.15, 0.22), long - 0.09 - x)
+		if long - 0.09 - x - w < 0.09:
+			w = long - 0.09 - x
 		var c := -s * (x + w * 0.5)
-		Joinery.beam(tm, Vector3(c, 0.09 + r.randf_range(-0.015, 0.015), 0.024), Vector3(c + r.randf_range(-0.004, 0.004), top, 0.024 + r.randf_range(-0.004, 0.004)),
-			w - 0.007, 0.034, "timber_old", 40 + k * 3 + int(s), {"up": Vector3.BACK, "arris": 0.008, "rough": 0.003, "parts": 4})
+		Joinery.beam(tm, Vector3(c, 0.09 + r.randf_range(-0.015, 0.015), 0.034), Vector3(c + r.randf_range(-0.004, 0.004), rail + 0.05, 0.034 + r.randf_range(-0.004, 0.004)),
+			w - 0.007, 0.04, "timber_old", 40 + k * 3 + int(s), {"up": Vector3.BACK, "arris": 0.009, "rough": 0.003, "parts": 4})
+		for y: float in [0.2, rail]:      # a rose-headed nail through every board
+			tm.blob(Vector3(c + r.randf_range(-0.02, 0.02), y + r.randf_range(-0.02, 0.02), 0.058), Vector3(0.017, 0.017, 0.012), "iron", 6, 4)
+			tm.blob(Vector3(c, y + r.randf_range(-0.02, 0.02), -0.052), Vector3(0.014, 0.014, 0.01), "iron", 6, 4)
 		x += w
 		k += 1
-	# ledges and a brace on the town side
-	for y: float in [0.32, 1.17]:
-		Joinery.beam(tm, Vector3(-s * 0.02, y, -0.018), Vector3(-s * (long - 0.02), y + 0.006, -0.018), 0.05, 0.13, "timber", 60 + int(y * 10.0) + int(s), {"arris": 0.012, "rough": 0.004})
-		# the strap hinge, hammered out to a point, with its nails
-		tm.tube([Vector3(s * 0.05, y, -0.05), Vector3(-s * 0.4, y, -0.05), Vector3(-s * 0.86, y, -0.048)], [0.021, 0.017, 0.004], "iron", 6)
-		tm.cyl(Vector3(s * 0.02, y - 0.075, -0.04), 0.024, 0.15, "iron", 8)
-		for n in 4:
-			tm.blob(Vector3(-s * (0.12 + n * 0.19), y, -0.066), Vector3(0.015, 0.015, 0.011), "iron", 6, 4)
-	Joinery.beam(tm, Vector3(-s * 0.09, 0.39, -0.016), Vector3(-s * (long - 0.14), 1.1, -0.016), 0.1, 0.044, "timber", 70 + int(s), {"up": Vector3.BACK, "arris": 0.01, "rough": 0.004})
+	# the bars, turned like the legs of a good chair
+	for i in 6:
+		var q := 0.17 + 0.13 * i
+		var h := _arch(q) - rail - 0.06
+		Joinery.turned(tm, at.call(q, rail + 0.05, 0.0), [Vector2(0.026, 0), Vector2(0.026, h * 0.1), Vector2(0.015, h * 0.14), Vector2(0.028, h * 0.3), Vector2(0.017, h * 0.46), Vector2(0.014, h * 0.5), Vector2(0.03, h * 0.53), Vector2(0.014, h * 0.57), Vector2(0.02, h * 0.8), Vector2(0.026, h)], 8, "wood_dark")
+	Joinery.beam(tm, at.call(0.09, 0.3, -0.014), at.call(0.92, 1.24, -0.014), 0.12, 0.05, "timber", 70 + int(s), {"up": Vector3.BACK, "arris": 0.012, "rough": 0.005})
+	# strap hinges, drawn out by a smith who had a good day: a long bar with a curl to each side and a leaf at its end
+	for y: float in [0.2, rail]:
+		for z: float in [-0.062, 0.066]:
+			tm.tube([Vector3(s * 0.05, y, z), at.call(0.3, y, z), at.call(0.62, y, z), at.call(0.74, y, z)], [0.027, 0.023, 0.017, 0.012], "iron", 6)
+			for up: float in [-1.0, 1.0]:
+				tm.tube([at.call(0.3, y, z), at.call(0.42, y + up * 0.055, z), at.call(0.5, y + up * 0.13, z), at.call(0.47, y + up * 0.19, z), at.call(0.415, y + up * 0.165, z), at.call(0.43, y + up * 0.125, z)], [0.016, 0.015, 0.013, 0.011, 0.009, 0.006], "iron", 5)
+			tm.blob(at.call(0.78, y, z), Vector3(0.075, 0.034, 0.011), "iron", 8, 4)
+		tm.cyl(Vector3(s * 0.02, y - 0.09, -0.04), 0.03, 0.18, "iron", 8)
+	# a ring to pull it by
+	var ring := []
+	for i in 13:
+		ring.append(at.call(0.9, 1.0, -0.075) + Vector3(cos(TAU * i / 12.0) * 0.075, sin(TAU * i / 12.0) * 0.075 - 0.07, 0.0))
+	tm.tube(ring, [0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011], "iron", 5)
+	tm.blob(at.call(0.9, 1.0, -0.055), Vector3(0.045, 0.045, 0.016), "iron", 8, 4)
 	# iron cleat the bar drops into
 	var cx := -s * long * 0.56
 	tm.tube([Vector3(cx, BAR_Y + 0.12, -0.17), Vector3(cx, BAR_Y - 0.075, -0.17), Vector3(cx, BAR_Y - 0.09, -0.02), Vector3(cx, BAR_Y - 0.02, -0.0)], [0.014, 0.016, 0.016, 0.014], "iron", 6)

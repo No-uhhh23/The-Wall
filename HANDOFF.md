@@ -97,6 +97,29 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
 - Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
 
+## Fifty places in the town refurbished (Dec 24, thread "Refurbish the outpost town")
+
+- **Places** are one script each in `scripts/outpost/town/places/`, listed in `places.gd` (script, circles kept clear of trees, worn earth, circles without grass). They draw in the world's frame with dice of their own (`J.dice(n)`). Rule: never change how often the town's shared `_rng` is asked, or everything after it moves; draw what you no longer want into a thrown-away `TownMesh` (`spare` in `town_builder.gd`).
+- Added: arrival green with the climbers' tree, climb gate (`gatehouse.gd`), Lookout, cliff walk west and east, lane edges (`verges.gd`), Moonwell, duel ring, lantern road to the cave, crossings, stair garden, stone rings, ruined halls and houses (`old_rooms.gd`), hand, legs, head and throne of the old giants, four watchtowers, two camps, training, stable and bath yards, for-sale plots (`scripts/housing/plot_stories.gd`), 17 cottage gardens, churchyard of empty graves.
+- Scores and what would lift each thing further: `docs/quality/refurbish_town_50.md` (all 50 at 8 or 9).
+- **Lane edges**: `town_ground.gdshader` cuts the turf off at a ragged lip near the camera; `town_grass.gdshader` does the same sum so the blades stand up to it. Change both together. Graves (`churchyard.gd` `_grow`) use the ground's and the meadow's own materials (`town.ground_mat`, `town.grass_material()`).
+- **Cost**: `commit_in_squares(..., fine_to)` puts materials with under 2.6 square metres in a square into a "Fine" mesh, not drawn past 75 m. Against main before: 2 to 5% more draw calls, 10 to 25% more triangles really drawn, inside the limits.
+- `props_seated_test` also reports 19 things on main (Heart Tree twigs, stream lip, chimney smoke): not new. Do not save scripts while a picture run is loading: it stores the old town under the new files' key.
+- **Houses remade** in `town_landmarks.gd`: mushroom house, armory, stash, windmill, map tower, stargazer, backs of the bunkhouses. **Indoors**: `rails.gd` (each owner's own stair rail), `tower_things.gd` (map tower and windmill floors), `cathedral.gd` `_altar`.
+- **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
+- Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
+
+## Fifty places in the new land refurbished (Dec 24, thread "Refurbish the new land's places")
+
+- Castle Windhallow (20 things), the great rocks (12) and 18 hand-made places outside the two old squares. Critic's scores: `docs/quality/refurbish_dec24_scores.md` once that branch is in; the sheets are in the project files, `critic/dec24/places/`.
+- **Places**: `scripts/beyond/places/<key>.gd` on `stead.gd`, spots in `beyond_places.gd`. `draw()` runs on a worker with the kit `k` (`far_kit.gd`, `place_kit.gd`), `dress()` on the main thread. `k._g(x, z)` is the ground in the place's own space: **anything with a flat floor must be built down to the lowest ground round it** (inn, well), or a corner hangs in the air on a dune. Look from three sides: `at=name:x,z,dist,20|140|260,up`.
+- **Everything must be reachable on foot**: `tests/places_test.gd` walks to every spot and chest, also chests one wins there (`--only=key --trace` says how near one gets).
+- **Blown sand** is `k.drift(..., "dune_drift")`: `art/shaders/sand_drift.gdshader` does the same sum as the red part of `rim_regions.gdshaderinc` (change both together) and takes the ground's slope at its rim. Long and low with thin ends; round heaps look like separate things.
+- **Great rocks**: `tools/sculpt/regions.py`. Basalt (`colonnade`) and black glass are exact flat-faced meshes, not sculpted fields; in the glass, vertex colour means how thin it is. The crag (`nunatak`) is a height map worn by water (`worn()`), like the ranges. Ice cracks are straight lines in `region_ice.gdshader`.
+- **Windhallow**: `windhallow.gd`, `windhallow_rooms.gd`; after changing walls, floors or stairs bake `tests/bake_castle_ways.gd -- --no-mobs` and commit the result.
+- `tests/look.gd`: `--eye=name:Landmark:x,y,z:x,y,z` looks from point to point in a landmark's own space (empty name: the world's); the weather is held still unless `--weather=1`. In `--serve` each view stands on its own line with ` | hour`.
+- Shore boulders and shelves keep off hand-made places (`rim_shores.gd`, `rim_strewn.gd`).
+
 ## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
 - What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the

@@ -14,7 +14,8 @@ extends RefCounted
 ##             side climbs to the roof terrace and a bridge to the belvedere
 ##   crypt     under the upper court, shut by a stone that looks like its
 ##             neighbours (castle_secret.gd: three wardflames open it)
-## THEMES gives every region its own towers, heights, roofs and dressing.
+## THEMES gives every region its own towers, heights, roofs and dressing;
+## Windhallow ("gale") goes further, in windhallow.gd (outside) and windhallow_rooms.gd (its courts and rooms).
 ##
 ## Three meshes: the castle itself (always drawn), its fine carving (near
 ## FINE_RANGE) and the rooms (near ROOM_RANGE, no shadows).
@@ -50,8 +51,8 @@ const THEMES := {
 		"roof": "crystal", "sides": 16, "r": 0.85, "h": 1.15, "spire": 34.0, "broken": [4], "gaps": [], "ivy": 0.5, "lived": false, "thorns": true, "trees": ["blossom", "silver"]},
 	"badlands": {"stone": "stone_sand", "dark": "sandstone_red", "floor": "sand_floor", "banner": "cloth_rust", "rug": "woven_red",
 		"roof": "dome", "sides": 20, "r": 1.05, "h": 0.95, "spire": 22.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "tiled": true, "trees": ["poplar", "poplar"]},
-	"gale": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_blue", "rug": "woven_blue",
-		"roof": "spire", "sides": 16, "r": 0.92, "h": 1.42, "spire": 44.0, "broken": [], "gaps": [], "ivy": 0.35, "lived": true, "trees": ["silver", "blossom"]},
+	"gale": {"stone": "stone_gale", "dark": "stone_storm", "gate_h": 19.0, "gate_rim": "trim_gale", "floor": "floor_gale", "banner": "cloth_slate", "rug": "woven_blue",
+		"roof": "crest", "sides": 16, "r": 0.92, "h": 1.0, "spire": 28.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "trees": ["silver", "silver"]},
 	"mire": {"stone": "stone_mire", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_brown", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.0, "h": 0.9, "spire": 20.0, "broken": [2, 5], "gaps": [2, 5], "ivy": 1.0, "lived": false, "trees": ["silver"]},
 }
@@ -91,13 +92,15 @@ var _lamp := RandomNumberGenerator.new()      # which windows are lit after dark
 var _lit := 0.34                  # how many of them
 var _flames: Array = []           # local positions of the three wardflames
 var _yaw := 0.0                   # the castle's own turn in the world
+var _beds := [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18), Vector3(33, U, 43)]      # raised beds, a tree in each
 var _later: Array[Callable] = []  # nodes the drawing asks for, put in on the main thread
 
 
 ## Builds a castle under `node`, already placed on its hill with the gate
 ## facing local -Z.
 static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_value: int) -> void:
-	var c := BeyondCastles.new()
+	# (loaded here and not above: Windhallow extends this very script)
+	var c: BeyondCastles = load("res://scripts/beyond/windhallow_rooms.gd").new() if theme_key == "gale" else BeyondCastles.new()
 	c.root = node
 	c.gen = world
 	c.theme = theme_key if THEMES.has(theme_key) else "vale"
@@ -324,13 +327,7 @@ func _lancet(c: Vector3, w: float, h: float, rich := false) -> void:
 	var l := _arch_line(hw, c.y + h - rise, rise, 4)
 	l.push_front(Vector2(-hw, c.y))
 	l.append(Vector2(hw, c.y))
-	var mid := Vector3(c.x, c.y + h * 0.4, c.z - 0.04)
-	var f := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
-	var pane := ("lamp_" if _lamp.randf() < _lit else "glass_") + theme
-	for i in l.size():
-		var a: Vector2 = l[i]
-		var b: Vector2 = l[(i + 1) % l.size()]
-		tm.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), pane, [], f)
+	_pane(tm, l, c, w, h, ("lamp_" if _lamp.randf() < _lit else "glass_") + theme)
 	fd.push_at(Vector3(c.x, 0, 0))
 	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4, false, 0.3)
 	fd.box(Vector3(0, c.y - 0.12, c.z - 0.2), Vector3(w + 0.7, 0.24, 0.42), trim, Vector3.ZERO, false)
@@ -341,6 +338,15 @@ func _lancet(c: Vector3, w: float, h: float, rich := false) -> void:
 			fd.box(Vector3(0, c.y + (h - rise) * (k + 1) / 3.0, c.z - 0.09), Vector3(w, bar, 0.1), trim, Vector3.ZERO, false)
 		_ring(fd, Vector3(0, c.y + h - rise * 0.72, c.z - 0.12), hw * 0.42, bar, trim, 12)
 	fd.pop()
+
+
+## The glass of a window: l is its outline from the left foot round to the right one.
+func _pane(m: TownMesh, l: Array, c: Vector3, _w: float, h: float, mat: String) -> void:
+	var mid := Vector3(c.x, c.y + h * 0.4, c.z - 0.04)
+	for i in l.size():
+		var a: Vector2 = l[i]
+		var b: Vector2 = l[(i + 1) % l.size()]
+		m.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), mat, [], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
 
 
 ## A flat ring standing in the xy plane.
@@ -461,7 +467,7 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 		_rubble(p + Vector3(-p.x, 0, -p.z).normalized() * (r + 2.6) + Vector3(0, 0.0, 0), 5.0)
 		_tower_windows(p, r, h * 0.72, o)
 		return
-	tm.lathe(p, prof + [Vector2(r - 0.12, h - 1.6)], sides, stone, Vector3.ZERO, false, 1.0, ph)
+	_shaft(p, prof + [Vector2(r - 0.12, h - 1.6)], sides, ph)
 	tm.lathe(p, [Vector2(r + 0.06, h - 3.0), Vector2(r + 0.06, h - 2.1)], sides, ("tiles_" if th.get("tiled", false) else "frieze_") + theme, Vector3.ZERO, false, 1.0, ph)
 	for lip: Array in [[r - 0.2, r + 0.06, h - 3.0], [r + 0.06, r - 0.2, h - 2.1]]:      # its two edges
 		tm.lathe(p, [Vector2(lip[0], lip[2]), Vector2(lip[1], lip[2])], sides, stone, Vector3.ZERO, false, 1.0, ph)
@@ -495,6 +501,10 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 	_roof(p + Vector3(0, h + dh + 0.5, 0), dr + 0.3, String(o.get("roof", th.roof)))
 	if th.get("thorns", false) and r > 3.0:
 		_vine(p, r, h)
+
+
+func _shaft(p: Vector3, prof: Array, sides: int, ph: float) -> void:
+	tm.lathe(p, prof, sides, stone, Vector3.ZERO, false, 1.0, ph)
 
 
 func _tower_windows(p: Vector3, r: float, h: float, o: Dictionary) -> void:
@@ -784,7 +794,7 @@ func _corner_towers() -> void:
 
 func _gatehouse() -> void:
 	var z := -50.0
-	var gh := 25.0 * float(th.h)
+	var gh: float = th.get("gate_h", 25.0 * float(th.h))
 	for sx: float in [-1.0, 1.0]:
 		_tower(Vector3(sx * 10.2, 0, z - 1.0), 5.0 * lerpf(1.0, th.r, 0.5), gh, {"windows": 9.0})
 		_banner_round(Vector3(sx * 10.2, 0, z - 1.0), 5.0 * lerpf(1.0, th.r, 0.5), -PI * 0.5, 17.5, 2.6, 9.0)
@@ -801,7 +811,7 @@ func _gatehouse() -> void:
 	# three orders of carving round the mouth
 	_arch_trim(tm, 4.0, 4.6, 4.6, 0.0, 0.55, f, 0.18, trim, 7)
 	_arch_trim(tm, 4.55, 4.6, 5.28, 0.0, 0.7, f, 0.42, "frieze_" + theme, 7)
-	_arch_trim(fd, 5.25, 4.6, 6.15, 0.0, 0.3, f, 0.62, "metal_" + theme, 7)
+	_arch_trim(fd, 5.25, 4.6, 6.15, 0.0, 0.3, f, 0.62, String(th.get("gate_rim", "metal_" + theme)), 7)
 	_rose(Vector3(0, 13.6, f), 1.7)
 	for sx: float in [-1.0, 1.0]:
 		_lancet(Vector3(sx * 4.2, 11.4, f), 1.0, 3.6, true)
@@ -893,6 +903,15 @@ func _sloped_rail(x: float, z0: float, z1: float) -> void:
 	var len := sqrt(U * U + (z1 - z0) * (z1 - z0))
 	tm.box(Vector3(x, U * 0.5 + 0.55, (z0 + z1) * 0.5), Vector3(1.1, 1.5, len), trim, Vector3(-rad_to_deg(a), 0, 0))
 	tm.box(Vector3(x, U * 0.25, (z0 + z1) * 0.5 + (z1 - z0) * 0.25), Vector3(1.0, U * 0.5, (z1 - z0) * 0.5), stone, Vector3.ZERO, false)
+
+
+## One of the old lords, lying along z with the head at +z.
+func _tomb(q: Vector3) -> void:
+	ins.box(q + Vector3(0, 0.45, 0), Vector3(1.5, 0.9, 2.7), trim)
+	ins.box(q + Vector3(0, 0.98, 0), Vector3(1.7, 0.18, 2.9), dark, Vector3.ZERO, false)
+	ins.blob(q + Vector3(0, 1.15, 0.95), Vector3(0.24, 0.24, 0.28), "ancient_statue", 10, 6)
+	ins.blob(q + Vector3(0, 1.1, 0.1), Vector3(0.42, 0.26, 0.95), "ancient_statue", 12, 6)
+	ins.box(q + Vector3(0, 1.38, -0.1), Vector3(0.12, 0.06, 1.7), "metal_" + theme, Vector3.ZERO, false)
 
 
 ## What guards a stair: lion before, eagle behind the eyes, lying up on its
@@ -1193,6 +1212,11 @@ func _keep_top() -> void:
 			nn = -nn
 		var w := a.distance_to(b)
 		tm.quad(a, b, b2, a2, "roofs_" + theme, [Vector2(0, 0), Vector2(w, 0), Vector2(w * 0.7, 8.0), Vector2(w * 0.3, 8.0)], [nn, nn, nn, nn])
+	await _great_tower(r, ty, zc, spire_h)
+
+
+## The tower over everything, from the top of the keep (ty) up.
+func _great_tower(r: float, ty: float, zc: float, spire_h: float) -> void:
 	_tower(Vector3(0, ty, zc), r, spire_h, {"foot": 1.0, "batter": 0.3, "windows": 8.5, "drum": 7.0})
 	await Pace.rest("castle: keep top")
 	# turrets that cling to the spire
@@ -1271,10 +1295,7 @@ func _great_hall() -> void:
 	await Pace.rest("castle: great hall")
 	for k in 4:
 		var z := z0 + 3.2 + k * 6.4
-		for part: Array in [[0.0, 8.3], [-13.5, 3.9], [13.5, 3.9]]:
-			_push(Vector3(part[0], y, z))
-			_arch_wall(ins, part[1], 6.6, 4.5, h, -0.35, 0.35, trim, "", 6)
-			_pop()
+		_hall_arches(Vector3(0, y, z), h)
 		if k < 3:
 			_chandelier(Vector3(0, y + 7.0, z + 3.2), h - 7.0)
 	await Pace.rest("castle: great hall")
@@ -1284,29 +1305,12 @@ func _great_hall() -> void:
 		tm.box(Vector3(0, y + 0.15 + k * 0.3, z1 - 3.4 + k * 0.45), Vector3(13.0 - k * 1.8, 0.3, 6.8 - k * 0.9), trim)
 	var ty := y + 0.9
 	var tz := z1 - 1.9
-	ins.box(Vector3(0, ty + 0.6, tz), Vector3(2.0, 1.2, 1.4), dark)
-	ins.box(Vector3(0, ty + 1.25, tz - 0.05), Vector3(1.6, 0.16, 1.2), String(th.banner), Vector3.ZERO, false)
-	_push(Vector3(0, ty, tz + 0.6))
-	_arch_wall(ins, 0.01, 2.6, 3.0, 2.62, -0.1, 0.1, trim, "", 2)
-	ins.box(Vector3(0, 2.4, 0.1), Vector3(2.3, 4.8, 0.4), trim)
-	_arch_trim(ins, 0.95, 3.4, 1.7, 0.0, 0.35, -0.1, 0.12, "metal_" + theme, 5)
-	for sx: float in [-1.0, 1.0]:
-		_pinnacle_in(Vector3(sx * 1.25, 0.0, 0.0), 0.36, 6.0)
-		ins.box(Vector3(sx * 0.95, 1.7, -0.7), Vector3(0.3, 0.3, 1.5), trim, Vector3.ZERO, false)
-		ins.blob(Vector3(sx * 0.95, 1.8, -1.45), Vector3.ONE * 0.24, "metal_" + theme, 8, 5)
-	ins.lathe(Vector3(0, 4.8, 0.1), [Vector2(0, 0), Vector2(1.3, 0), Vector2(0, 2.0)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
-	_pop()
+	_throne(Vector3(0, ty, tz))
 	await Pace.rest("castle: great hall")
 	for sx: float in [-1.0, 1.0]:
 		_brazier(Vector3(sx * 4.6, ty - 0.3, z1 - 4.6), ins)
 		_banner_in(Vector3(sx * 3.6, y + 10.4, z1 - 0.12), 1.9, 6.4)
-		# long tables, set for a feast nobody came to
-		for k in 2:
-			var z := z0 + 5.6 + k * 7.0
-			TownFurniture.table(ins, Vector3(sx * 5.4, y + 0.08, z), 90.0, Vector2(4.6, 1.3))
-			for s2: float in [-1.0, 1.0]:
-				TownFurniture.bench(ins, Vector3(sx * 5.4 + s2 * 1.15, y + 0.08, z), 90.0, 4.0)
-			TownFurniture.candle_ring(ins, Vector3(sx * 5.4, y + 0.95, z), 0.3)
+		_tables(sx, y, z0)
 		TownFurniture.shelf(ins, Vector3(sx * 14.5, y + 0.05, z1 - 0.45), 0.0, 3.2, "books", rng)
 		TownFurniture.weapon_rack(ins, Vector3(sx * 13.0, y + 0.05, z0 + 0.6), 180.0, rng)
 		_garrison.append([Vector3(sx * 3.4, y + 0.3, zc - 1.0), false])
@@ -1316,6 +1320,41 @@ func _great_hall() -> void:
 	_lights.append([Vector3(0, y + 6.0, z0 + 19.0), Color(1.0, 0.72, 0.42), 17.0])
 
 
+## The ribs across the hall at one pair of columns; p is the floor between them.
+func _hall_arches(p: Vector3, h: float) -> void:
+	for part: Array in [[0.0, 8.3], [-13.5, 3.9], [13.5, 3.9]]:
+		_push(p + Vector3(part[0], 0, 0))
+		_arch_wall(ins, part[1], 6.6, 4.5, h, -0.35, 0.35, trim, "", 6)
+		_pop()
+
+
+## The high seat; at is its foot on the dais, the wall 1.9 m behind.
+func _throne(at: Vector3) -> void:
+	ins.box(at + Vector3(0, 0.6, 0), Vector3(2.0, 1.2, 1.4), dark)
+	ins.box(at + Vector3(0, 1.25, -0.05), Vector3(1.6, 0.16, 1.2), String(th.banner), Vector3.ZERO, false)
+	_push(at + Vector3(0, 0, 0.6))
+	_arch_wall(ins, 0.01, 2.6, 3.0, 2.62, -0.1, 0.1, trim, "", 2)
+	ins.box(Vector3(0, 2.4, 0.1), Vector3(2.3, 4.8, 0.4), trim)
+	_arch_trim(ins, 0.95, 3.4, 1.7, 0.0, 0.35, -0.1, 0.12, "metal_" + theme, 5)
+	for sx: float in [-1.0, 1.0]:
+		_pinnacle_in(Vector3(sx * 1.25, 0.0, 0.0), 0.36, 6.0)
+		ins.box(Vector3(sx * 0.95, 1.7, -0.7), Vector3(0.3, 0.3, 1.5), trim, Vector3.ZERO, false)
+		ins.blob(Vector3(sx * 0.95, 1.8, -1.45), Vector3.ONE * 0.24, "metal_" + theme, 8, 5)
+	ins.lathe(Vector3(0, 4.8, 0.1), [Vector2(0, 0), Vector2(1.3, 0), Vector2(0, 2.0)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
+	_pop()
+
+
+## What stands on one side of the hall's floor.
+func _tables(sx: float, y: float, z0: float) -> void:
+	# long tables, set for a feast nobody came to
+	for k in 2:
+		var z := z0 + 5.6 + k * 7.0
+		TownFurniture.table(ins, Vector3(sx * 5.4, y + 0.08, z), 90.0, Vector2(4.6, 1.3))
+		for s2: float in [-1.0, 1.0]:
+			TownFurniture.bench(ins, Vector3(sx * 5.4 + s2 * 1.15, y + 0.08, z), 90.0, 4.0)
+		TownFurniture.candle_ring(ins, Vector3(sx * 5.4, y + 0.95, z), 0.3)
+
+
 ## A window seen from the room: glass and a simple frame, no sill outside.
 func _inner_window(c: Vector3, w: float, h: float) -> void:
 	var hw := w * 0.5
@@ -1323,11 +1362,7 @@ func _inner_window(c: Vector3, w: float, h: float) -> void:
 	var l := _arch_line(hw, c.y + h - rise, rise, 4)
 	l.push_front(Vector2(-hw, c.y))
 	l.append(Vector2(hw, c.y))
-	var mid := Vector3(c.x, c.y + h * 0.4, c.z - 0.04)
-	for i in l.size():
-		var a: Vector2 = l[i]
-		var b: Vector2 = l[(i + 1) % l.size()]
-		ins.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), "glass_" + theme, [], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
+	_pane(ins, l, c, w, h, "glass_" + theme)
 	ins.push_at(Vector3(c.x, 0, 0))
 	_arch_trim(ins, hw, c.y + h - rise, rise, c.y, 0.28, c.z, 0.2, trim, 4)
 	ins.box(Vector3(0, c.y + (h - rise) * 0.5, c.z - 0.1), Vector3(0.1, h - rise, 0.12), trim, Vector3.ZERO, false)
@@ -1557,11 +1592,7 @@ func _crypt() -> void:
 			_pop()
 		for k in 2:
 			var q := Vector3(c.x + sx * 5.4, 0, z0 + 4.2 + k * 4.0)
-			ins.box(q + Vector3(0, 0.45, 0), Vector3(1.5, 0.9, 2.7), trim)
-			ins.box(q + Vector3(0, 0.98, 0), Vector3(1.7, 0.18, 2.9), dark, Vector3.ZERO, false)
-			ins.blob(q + Vector3(0, 1.15, 0.95), Vector3(0.24, 0.24, 0.28), "ancient_statue", 10, 6)
-			ins.blob(q + Vector3(0, 1.1, 0.1), Vector3(0.42, 0.26, 0.95), "ancient_statue", 12, 6)
-			ins.box(q + Vector3(0, 1.38, -0.1), Vector3(0.12, 0.06, 1.7), "metal_" + theme, Vector3.ZERO, false)
+			_tomb(q)
 	for k in 3:
 		_push(Vector3(c.x, 0, z0 + 2.4 + k * 3.8))
 		_arch_wall(ins, 2.7, 2.7, 2.1, h, -0.25, 0.25, trim, "", 5)
@@ -1569,8 +1600,11 @@ func _crypt() -> void:
 	_push(Vector3(c.x, 0, z1 - 0.02))
 	_band(ins, -6.8, 6.8, 2.6, 0.9, 0.0, "frieze_" + theme)
 	_pop()
-	# three steps to the plinth
-	var at := Vector3(c.x, 0, z1 - 2.6)
+	_weapon_rest(Vector3(c.x, 0, z1 - 2.6))
+
+
+## What the hidden weapon stands on (castle_secret.gd lays it at PLINTH_TOP over this): three steps.
+func _weapon_rest(at: Vector3) -> void:
 	for k in 3:
 		ins.lathe(at, [Vector2(2.3 - k * 0.45, k * 0.2), Vector2(2.3 - k * 0.45, 0.2 + k * 0.2), Vector2(0, 0.2 + k * 0.2)], 24, trim)
 	_solid_round(at, 1.4, 0.0, 0.6)
@@ -1580,16 +1614,8 @@ func _crypt() -> void:
 # --- The lower ward ----------------------------------------------------------------------------
 
 func _ward() -> void:
-	# the arena: a great inlaid round
 	var c := Vector3(0, 0.02, -27)
-	_disc(tm, c, 13.0, trim, 40)
-	var grown: bool = theme in ["vale", "highlands", "mire"]      # nobody has weeded it since
-	_disc(tm, c + Vector3(0, 0.015, 0), 12.2, "sod" if grown else "inlay_" + theme, 40)
-	if grown:
-		_disc(tm, c + Vector3(0, 0.022, 0), 8.6, "inlay_" + theme, 40)
-	tm.lathe(c + Vector3(0, 0.03, 0), [Vector2(11.6, 0), Vector2(10.7, 0.004)], 40, "frieze_" + theme)
-	tm.lathe(c + Vector3(0, 0.035, 0), [Vector2(3.6, 0), Vector2(2.9, 0.004)], 32, "frieze_" + theme)
-	tm.box(Vector3(0, 0.012, -43.0), Vector3(7.0, 0.03, 9.0), "inlay_" + theme, Vector3.ZERO, false)
+	_arena(c)
 	for k in 4:
 		await Pace.rest("castle: ward piece")
 		var a := TAU * (k + 0.5) / 4
@@ -1599,14 +1625,7 @@ func _ward() -> void:
 	# (which wall, how deep in and how many depends on the castle)
 	var way := -1.0 if theme in ["highlands", "ashen", "badlands"] else 1.0
 	var deep: float = {"vale": 0.0, "highlands": -9.0, "frost": 5.0, "ashen": -5.0, "shimmer": -12.0, "badlands": 6.0, "mire": -3.0, "gale": 2.0}[theme]
-	TownProps.campfire(tm, Vector3(-30 * way, 0, -22 + deep))
-	_lights.append([Vector3(-30 * way, 1.6, -22 + deep), Color(1.0, 0.6, 0.3), 13.0])
-	await Pace.rest("castle: ward piece")
-	TownProps.tent(tm, Vector3(-37.0 * way, 0, -18 + deep), 100.0 * way, String(th.banner), rng)
-	await Pace.rest("castle: ward piece")
-	if theme not in ["shimmer", "mire"]:
-		TownProps.tent(tm, Vector3(-34.0 * way, 0, -11.5 + deep), 40.0 * way, String(th.banner), rng)
-	await Pace.rest("castle: ward piece")
+	await _camp(way, deep)
 	TownProps.well(tm, Vector3(29 * way, 0, -20 - deep * 0.7), func(_x: float, _z: float) -> float: return 0.0)
 	await Pace.rest("castle: ward piece")
 	for k in 7:
@@ -1623,9 +1642,34 @@ func _ward() -> void:
 	_garrison.append([Vector3(24, 0.2, -14), false])
 
 
+## The round the lord fights on.
+func _arena(c: Vector3) -> void:
+	# the arena: a great inlaid round
+	_disc(tm, c, 13.0, trim, 40)
+	var grown: bool = theme in ["vale", "highlands", "mire"]      # nobody has weeded it since
+	_disc(tm, c + Vector3(0, 0.015, 0), 12.2, "sod" if grown else "inlay_" + theme, 40)
+	if grown:
+		_disc(tm, c + Vector3(0, 0.022, 0), 8.6, "inlay_" + theme, 40)
+	tm.lathe(c + Vector3(0, 0.03, 0), [Vector2(11.6, 0), Vector2(10.7, 0.004)], 40, "frieze_" + theme)
+	tm.lathe(c + Vector3(0, 0.035, 0), [Vector2(3.6, 0), Vector2(2.9, 0.004)], 32, "frieze_" + theme)
+	tm.box(Vector3(0, 0.012, -43.0), Vector3(7.0, 0.03, 9.0), "inlay_" + theme, Vector3.ZERO, false)
+
+
+## Fire and shelter of whoever holds the lower ward.
+func _camp(way: float, deep: float) -> void:
+	TownProps.campfire(tm, Vector3(-30 * way, 0, -22 + deep))
+	_lights.append([Vector3(-30 * way, 1.6, -22 + deep), Color(1.0, 0.6, 0.3), 13.0])
+	await Pace.rest("castle: ward piece")
+	TownProps.tent(tm, Vector3(-37.0 * way, 0, -18 + deep), 100.0 * way, String(th.banner), rng)
+	await Pace.rest("castle: ward piece")
+	if theme not in ["shimmer", "mire"]:
+		TownProps.tent(tm, Vector3(-34.0 * way, 0, -11.5 + deep), 40.0 * way, String(th.banner), rng)
+	await Pace.rest("castle: ward piece")
+
+
 ## Each region's own dressing.
 func _region() -> void:
-	var beds := [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18), Vector3(33, U, 43)]
+	var beds := _beds
 	var trees: Array = th.trees
 	await Pace.rest("castle: region")
 	for k in beds.size():

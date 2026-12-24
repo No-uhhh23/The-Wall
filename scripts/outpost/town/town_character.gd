@@ -19,6 +19,7 @@ const Stones := preload("res://scripts/outpost/town/stones.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Art := preload("res://scripts/outpost/town/street_art.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
+const Landmarks := preload("res://scripts/outpost/town/town_landmarks.gd")
 const DW := 1.9
 const DH := 2.75
 const DYES := ["cloth_wine", "cloth_oat", "cloth_moss", "cloth_slate", "cloth_rust", "cloth_brown"]
@@ -826,7 +827,7 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var tm := b.tm
 	var p := b.trade
 	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
+		for sz: float in [-1.0]:
 			var c := Vector3(sx * b.top_hw, 0, sz * b.top_hd)
 			tm.lathe(c + Vector3(0, b.top_y - 2.6, 0), [Vector2(0, 0), Vector2(0.25, 0.1), Vector2(0.95, 1.1), Vector2(0.95, 3.6), Vector2(1.1, 3.7), Vector2(1.1, 3.95), Vector2(0, 3.95)], 12, "stone")
 			tm.cone_roof(c + Vector3(0, b.top_y + 1.4, 0), 1.05, 2.3, "slate", 12, Vector3.ZERO, 0.2)
@@ -841,6 +842,7 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			var ph := r.randf() * TAU
 			J.cloth(p, 7, 3, ["cloth_wine", "cloth_slate"][int(sx * sz) % 2], 0, Vector2(long, 0.46), func(u: float, v: float) -> Vector3:
 				return mast + lean + Vector3(u * long, 1.62 - 0.22 * u - (0.46 * v + 0.0) * (1.0 - 0.72 * u) - 0.12 * u * u, 0.13 * sin(u * 5.0 + ph) * u), "rtb")
+	Landmarks.keep(b, r)
 	# portcullis teeth in the head of the door
 	for k in 6:
 		var x := b.door_x + (k - 2.5) * 0.31
@@ -924,6 +926,7 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 				x += 0.6
 			p.pop()
 	_stash_watch(b)
+	Landmarks.strongroom(b, r, _chain)
 	# over the door a lintel with the house's own lock let into it: plate, wards and
 	# two bolts, each as long as an arm, worn bright where the watch puts a hand
 	var c := Vector3(b.door_x, DH + 0.62, b.hd + 0.08)
@@ -947,7 +950,7 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		tm.pop()
 	# keys on hooks by the door, one for every box inside
 	for k in 4:
-		_zoom(p, Vector3(b.door_x - 1.55 - 0.34 * k, 2.3 - 0.2 * (k % 2), b.hd + 0.02), 0, 2.0)
+		_zoom(p, Vector3(b.door_x + 1.55 + 0.34 * k, 2.3 - 0.2 * (k % 2), b.hd + 0.02), 0, 2.0)
 		W.key_ring(p, Vector3.ZERO, 0)
 		_unzoom(p)
 	W.strongbox(p, Vector3(b.door_x + 1.9, 0, b.hd + 0.7), -8, 2.2)
@@ -1033,14 +1036,7 @@ static func _miller(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			tm.tube([d * (rr + 0.02) + Vector3(0, y - 1.2, 0), d * (rr + 0.85) + Vector3(0, y - 0.12, 0)], [0.07, 0.07], "timber", 5)
 	_hoop(tm, Vector3(0, y + 0.98, 0), rr + 0.9, 0.05, "timber", 1, 5, 18)
 	_hoop(p, Vector3(0, y + 0.5, 0), rr + 0.9, 0.03, "timber", 1, 4, 18)
-	# tail fan on the back of the cap
-	tm.tube([Vector3(0, b.top_y + 0.8, -rr * 0.6), Vector3(0, b.top_y + 1.1, -rr - 2.1)], [0.1, 0.08], "timber", 6)
-	var fan := TownMesh.new()
-	for k in 8:
-		fan.push(Transform3D(Basis(Vector3.RIGHT, k * TAU / 8.0), Vector3.ZERO))
-		fan.box(Vector3(0, 0.6, 0), Vector3(0.05, 1.1, 0.3), "boards_grey" if k % 3 else "boards", Vector3(0, 25, 0), false)
-		fan.pop()
-	_spin(b, "TailFan", Vector3(0, b.top_y + 1.1, -rr - 2.1), fan, Vector3(0.9, 0, 0))
+	Landmarks.mill(b, r)
 	# millstones leaning by the door, sacks of flour going white at the seams
 	for k in 2:
 		var at := Vector3(1.75 + k * 0.35, 0, rr * (0.86 - 0.12 * k) + 0.3)
@@ -1076,8 +1072,8 @@ static func _bunk_laundry(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	F.bench(p, Vector3(b.hw - 2.2, 0, b.hd + 0.5), 0, 3.0)
 	W.backpack(p, Vector3(b.hw - 1.4, 0.5, b.hd + 0.45), 5, r)
 	W.backpack(p, Vector3(b.hw - 3.0, 0.02, b.hd + 0.95), -30, r)
-	# a patched roof: squares of another thatcher's work
 	_smokestacks(b, 2)
+	Landmarks.bunk_back(b, r, 0)
 
 
 static func _shirt(p: TownMesh, c: Vector3, mat: String, r: RandomNumberGenerator) -> void:
@@ -1129,6 +1125,7 @@ static func _bunk_sod(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_hammock(p, Vector3(x0, 1.75, z), Vector3(x1, 1.75, z), 0.18, "cloth_stripe" if sx < 0 else "cloth_teal")
 	W.boots(p, Vector3(b.door_x + 2.6, 0, z - 0.5), 30)
 	W.lute(p, Vector3(b.door_x - 1.5, 0, b.hd + 0.35), 0)
+	Landmarks.bunk_back(b, r, 1)
 
 
 ## Slung between two square posts (`thick`) standing at a and b, tied to them at that height.
@@ -1356,6 +1353,7 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var p := b.trade
 	var rr := b.hw
 	var top := b.top_y
+	Landmarks.map_tower(b, r)
 	# gallery
 	tm.lathe(Vector3(0, top - 1.0, 0), [Vector2(rr, 0), Vector2(rr + 1.2, 0.75), Vector2(rr + 1.2, 1.0), Vector2(0, 1.0)], 18, "stone")
 	for k in 18:
@@ -1902,42 +1900,7 @@ static func _woodcutter(b: TownBuilding, r: RandomNumberGenerator) -> void:
 
 ## Lives in one. Nobody is sure whether it was built or grown.
 static func _mushrooms(b: TownBuilding, r: RandomNumberGenerator) -> void:
-	var tm := b.tm
-	var p := b.trade
-	var rr := b.hw
-	var top := b.top_y
-	var cap := rr + 1.7
-	var bend := Vector3(0.5, 0, 0.3)
-	var prof := [Vector2(rr * 0.9, 0.35), Vector2(cap * 0.75, 0.05), Vector2(cap * 0.97, -0.25), Vector2(cap, -0.05)]
-	for k in range(1, 10):
-		var a := PI / 2 * k / 9.0
-		prof.append(Vector2(cap * cos(a), 3.6 * sin(a) - 0.05))
-	tm.lathe(Vector3(0, top, 0), prof, 28, "mushroom_cap", bend)
-	for k in 26:      # gills
-		var a := TAU * k / 26.0
-		tm.box(Vector3(cos(a) * (rr + 0.7), top + 0.02, sin(a) * (rr + 0.7)), Vector3(1.5, 0.22, 0.05), "mushroom_stem", Vector3(0, -rad_to_deg(a), 6), false)
-	for k in 44:      # spots, bigger near the top
-		var a := k * 2.399
-		var e := acos(clampf(1.0 - (k + 0.8) / 44.0 * 0.95, 0.0, 1.0))
-		var d := Vector3(cos(a) * sin(e) * cap, cos(e) * 3.6 - 0.05, sin(a) * sin(e) * cap)
-		var nn := Vector3(d.x / (cap * cap), d.y / 12.96, d.z / (cap * cap)).normalized()
-		var tt := clampf((d.y + 0.05) / 3.6, 0.0, 1.0)
-		var s := r.randf_range(0.2, 0.5)
-		var side := nn.cross(Vector3.RIGHT).normalized()
-		tm.push(Transform3D(Basis(side.cross(nn), nn, side).orthonormalized(), Vector3(0, top, 0) + d + bend * tt * tt))
-		tm.lathe(Vector3(0, -0.07, 0), [Vector2(s, 0), Vector2(s * 0.8, 0.12), Vector2(0, 0.16)], 9, "mushroom_stem")
-		tm.pop()
-	# a skirt round the stem, and the young ones coming up
-	tm.lathe(Vector3(0, top - 0.95, 0), [Vector2(rr, 0.35), Vector2(rr + 0.55, -0.05), Vector2(rr + 0.5, -0.1), Vector2(rr, 0.2)], 22, "mushroom_stem")
-	for e: Array in [[1.05, 1.6], [1.45, 1.0], [2.1, 2.1], [-1.2, 1.3], [-1.65, 0.8], [3.4, 1.9], [-2.5, 1.4]]:
-		var a: float = e[0]
-		var h: float = e[1]
-		var at := Vector3(sin(a), 0, cos(a)) * (rr + 0.45 + h * 0.3)
-		p.tube([at, at + Vector3(0.05, h * 0.5, 0), at + Vector3(0, h, 0.04)], [h * 0.13, h * 0.09, h * 0.08], "mushroom_stem", 8)
-		p.lathe(at + Vector3(0, h * 0.9, 0), [Vector2(h * 0.1, 0.05 * h), Vector2(h * 0.38, 0), Vector2(h * 0.34, h * 0.16), Vector2(h * 0.2, h * 0.3), Vector2(0, h * 0.36)], 12, "mushroom_cap" if h > 0.9 else "mushroom_glow")
-		for k in 5:
-			var q := TAU * k / 5.0
-			p.blob(at + Vector3(cos(q) * h * 0.24, h * 1.14, sin(q) * h * 0.24), Vector3(h * 0.05, h * 0.03, h * 0.05), "mushroom_stem", 6, 3)
+	Landmarks.mushroom(b, r)
 
 
 static func _beekeeper(b: TownBuilding, r: RandomNumberGenerator) -> void:
@@ -2075,22 +2038,7 @@ static func _quilt_back(p: TownMesh, top: Vector3, w: float, h: float) -> void:
 static func _stargazer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var tm := b.tm
 	var p := b.trade
-	var ry: float = (b.markers._ridge as Vector3).y
-	# a slit dome astride the roof, the glass looking out
-	var c := Vector3(-signf(b._stack_at.x) * b.top_hw * 0.35, ry - 0.9, 0)
-	tm.cyl(c, 1.45, 1.1, "boards_blue", 16)
-	var prof := []
-	for k in 9:
-		var a := PI / 2 * k / 8.0
-		prof.append(Vector2(1.55 * cos(a), 1.5 * sin(a)))
-	prof[8] = Vector2(0, 1.5)
-	tm.lathe(c + Vector3(0, 1.1, 0), prof, 16, "copper")
-	_hoop(tm, c + Vector3(0, 1.12, 0), 1.55, 0.07, "brass", 1, 5, 20)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, 0.95), c + Vector3(0, 1.6, 0.5)))
-	tm.cyl(Vector3.ZERO, 0.2, 1.5, "brass", 12, 0.24)
-	tm.cyl(Vector3(0, 1.4, 0), 0.32, 0.14, "iron", 12)
-	tm.cyl(Vector3(0, 1.53, 0), 0.26, 0.02, "gem_blue", 12)
-	tm.pop()
+	Landmarks.observatory(b, r)
 	# stars nailed to the wall, a moon over the door
 	for k in 16:
 		var q := Vector3(r.randf_range(-b.top_hw + 0.4, b.top_hw - 0.4), r.randf_range(b.h1 + 0.35, b.top_y - 0.3), b.hd + b.jetty + 0.07)
