@@ -52,7 +52,7 @@ const KINDS := {
 		"finds": [[Vector3(0.3, 0.05, -1.05), 170.0, "main", ["ore"]], [Vector3(-2.0, 0.05, 2.0), 0.0, "small", ["ore", "skull"]]],
 		"solid": [[Vector3(0, 0.4, 0.35), 1.35, 1.0], [Vector3(0, 1.4, 0.35), 0.75, 2.0], [Vector3(1.45, 0.4, -0.55), 0.65, 1.2], [Vector3(-1.35, 0.3, -0.65), 0.5, 0.9]]},
 	"mud_slide": {"mob": &"lakemaw", "size": 1.35, "keep": 4.0, "tilt": 1.0, "stand": 9.0,
-		"finds": [[Vector3(-1.35, 0.36, 0.25), 230.0, "main", ["creel"]], [Vector3(1.7, 0.40, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
+		"finds": [[Vector3(-1.5, 0.12, 2.35), 200.0, "main", ["creel"]], [Vector3(1.7, 0.40, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.4, 0.1, -1.5), 0.0, "hidden", ["bottles", "strongbox"]]],
 		"solid": [[Vector3(-1.35, 0.6, -0.1), Vector3(0.55, 0.4, 1.3), 2.5]]},
 	"otter_holt": {"mob": &"moon_otter", "size": 1.3, "keep": 3.5, "tilt": 1.0, "stand": 4.0,
 		"finds": [[Vector3(-1.75, 0.10, -0.35), 215.0, "main", ["creel"]], [Vector3(1.55, 0.1, -1.2), 0.0, "small", ["conch"]], [Vector3(1.4, 0.4, 1.4), 0.0, "hidden", ["purse", "bottles"]]],
@@ -182,10 +182,13 @@ static func spots(kind: String) -> Array:
 
 ## Where the home follows the land's bumps, so does what lies in it.
 func _on_ground(n: Node3D, some: Array) -> Array:
-	return some.map(func(f: Array) -> Array:
-		var p := n.transform * (f[0] as Vector3)
-		p.y = land.gen.height_at(p.x, p.z) + (f[0] as Vector3).y
-		return [n.transform.affine_inverse() * p] + f.slice(1))
+	return some.map(func(f: Array) -> Array: return [_lie(n, f[0])] + f.slice(1))
+
+
+func _lie(n: Node3D, at: Vector3) -> Vector3:
+	var p := n.transform * at
+	p.y = land.gen.height_at(p.x, p.z) + at.y
+	return n.transform.affine_inverse() * p
 
 
 ## Everything near `p`, at once (pictures and tests).
@@ -207,6 +210,8 @@ func _stand(h: Array, mesh: ArrayMesh) -> Node3D:
 		var g := _ground(mesh.get_meta("land"), Transform3D(turn.scaled(Vector3.ONE * float(KINDS[h[0]].size)), n.position))
 		g.top_level = true
 		n.add_child(g)
+		for s: Node3D in n.get_node("Solid").get_children():
+			s.position = _lie(n, s.position)
 	return n
 
 
