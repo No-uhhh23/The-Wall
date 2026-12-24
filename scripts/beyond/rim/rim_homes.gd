@@ -55,7 +55,7 @@ const KINDS := {
 		"finds": [[Vector3(-1.35, 0.78, 0.35), 230.0, "main", ["creel"]], [Vector3(1.7, 0.7, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
 		"solid": [[Vector3(-1.35, 0.6, -0.1), Vector3(0.55, 0.4, 1.3), 2.5]]},
 	"otter_holt": {"mob": &"moon_otter", "size": 1.3, "keep": 3.5, "tilt": 0.4, "stand": 4.0,
-		"finds": [[Vector3(0.45, 0.12, -1.75), 190.0, "main", ["creel"]], [Vector3(-1.5, 0.1, -1.3), 0.0, "small", ["conch"]], [Vector3(1.4, 0.4, 1.4), 0.0, "hidden", ["purse", "bottles"]]],
+		"finds": [[Vector3(-1.75, 0.10, -0.35), 215.0, "main", ["creel"]], [Vector3(1.55, 0.1, -1.2), 0.0, "small", ["conch"]], [Vector3(1.4, 0.4, 1.4), 0.0, "hidden", ["purse", "bottles"]]],
 		"solid": [[Vector3(0.18, 1.2, 0.55), 0.62, 2.7], [Vector3(0, 0.4, 0.8), Vector3(1.5, 0.7, 0.8), 0.0]], "halo": {"size": 0.5, "far": 120.0, "day": 0.1}},
 	"raider_camp": {"mob": &"sandscale_raider", "size": 1.2, "keep": 6.0, "tilt": 0.6, "stand": 4.0, "halo": {"size": 1.6, "far": 420.0, "day": 0.2},
 		"finds": [[Vector3(1.9, 0.08, -0.9), 200.0, "main", []], [Vector3(-1.6, 0.08, 0.3), 30.0, "small", ["bottles", "sack"]], [Vector3(2.6, 0.05, 1.9), 0.0, "small", ["quiver", "boots"]], [Vector3(-2.7, 0.05, 1.6), 0.0, "hidden", ["purse"]]],
@@ -90,7 +90,23 @@ void fragment() {
 	ALBEDO = mix(light * light * 0.75, light * 1.5 + 0.12, into);
 }"
 
+## Added to the creatures' hide shader: earth, sand and snow run out raggedly into the land they lie on.
+const RAGGED_HEAD := "
+uniform sampler2D land_height : filter_linear, repeat_disable;
+uniform vec2 land_from = vec2(0.0);
+uniform vec2 land_size = vec2(0.0);
+varying vec3 v_land;
+"
+const RAGGED := "
+	if (land_size.x > 0.0 && (v_code < 15.5 || v_code > 127.5) && length(VERTEX) < 120.0) {
+		float over = v_land.y - texture(land_height, (v_land.xz - land_from + 4.0) / land_size).r;
+		float edge = sn_noise(v_land.xz * 1.7) * 0.5 + sn_noise(v_land.xz * 6.3 + 9.0) * 0.3 + sn_noise(v_land.xz * 21.0) * 0.2;
+		if (over < edge * 0.34) { discard; }
+	}
+"
+
 static var _mats := {}
+static var _hide: Shader
 var land: BeyondRimLand
 var _here := {}                 # index in AT -> the home that stands there
 var _due := 0.0
@@ -114,6 +130,11 @@ static func home_near(mob: StringName, xz: Vector2, far: float) -> Array:
 
 func setup(on: BeyondRimLand) -> void:
 	land = on
+	for part: String in ["hide", "hair"]:
+		var m: ShaderMaterial = _material(part, Color.WHITE)
+		m.set_shader_parameter("land_height", on.rim.height_map)
+		m.set_shader_parameter("land_from", on.rim.origin)
+		m.set_shader_parameter("land_size", Vector2(on.rim.width, on.rim.rows) * BeyondRim.SPACING)
 
 
 func _process(delta: float) -> void:
@@ -220,7 +241,10 @@ static func _material(part: String, light: Color) -> Material:
 			m = ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.9, 0.9, 0.94), "darkest": 0.07, "translucency": 0.5})
 		_:
 			m = ShaderMaterial.new()
-			m.shader = MobBody.HIDE
+			if _hide == null:
+				_hide = Shader.new()
+				_hide.code = MobBody.HIDE.code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {\n	v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;").replace("void fragment() {", "void fragment() {" + RAGGED)
+			m.shader = _hide
 			for p: Array in [["base_color", Color.WHITE], ["rim_strength", 0.15], ["shadow_fill", 0.45], ["specular_strength", 0.4], ["specular_glossiness", 28.0], ["paint_strength", 0.12], ["fineness", 0.45], ["detail_end", 40.0], ["sheen", Color(0, 0, 0, 1)]]:
 				m.set_shader_parameter(p[0], p[1])
 	_mats[key] = m
