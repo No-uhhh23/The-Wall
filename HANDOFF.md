@@ -44,6 +44,23 @@ as VERSION 23). What to keep to:
 - Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
 - Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
 
+## Testing a big update before it goes on the PC (Dec 24, thread "Test the big PC update")
+- Test the exact commit, next to the version the PC has (a second worktree), so that a failure can be called new or old.
+- `tests/gates_there_and_back_test.gd`: all 16 gates out and home through the loading screen, on solid ground (45 s a gate, `--parts=4 --part=0`).
+  With an empty save folder it also tests the first trip, when the land is built from nothing.
+- `tests/rim_ride_test.gd`: fast rides along the rim's cliffs, then leaving while a block is being made (holes, hangs, lost worker jobs).
+- `tests/drawn_count.gd`: draw calls and triangles as really drawn, at places of your choice, to compare two versions.
+- Older saves: copy `tests/playtest.gd` into the old version, play it there (`--skip-intro` if its climb differs), then run the new version's
+  `playtest.gd -- --reload` on that save folder. Saves from 750924f5 and from PR 269 came back complete in 454f0055.
+- In the cloud (16 GB) run two tests at a time, one if it draws: a third gets killed for lack of memory, which looks like a test that ended itself
+  (exit code 137 is also what tests that use `OS.kill` give; `dmesg | grep "Killed process"` tells them apart).
+- Failing in 750924f5 too, so not new: `beyond_arch_test` (14), `arch_floor_test`, `beyond_polish_test` (script errors in the test), `forge_test` (3),
+  `footsteps_test` (6 of 5000), `hidden_mounts_test` (gallop speed), `mount_sounds_test` (cragback), `crew_test` on a busy machine.
+- New but only in the test: `mount_test` "the outpost has a stable". It frees the land while its far plants are still being planned, which the
+  game never does (the loading screen waits for them); the leftover jobs then slow the town down past the test's 400 frames.
+- Against 750924f5 at Noah's settings, six views beyond: 0 to 56 % more draw calls, 8 % fewer to 31 % more triangles (most near Deepwood Hollow
+  and in the north; first gate about level).
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
