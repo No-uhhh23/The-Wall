@@ -288,3 +288,28 @@ vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist
 	}
 	return c;
 }
+
+// The meadow from afar. Up close the blades give it depth; past them it was one
+// smooth green, like felt. Here are the tussocks with their shaded side, dry
+// stands of seed heads, damp hollows and drifts of flowers, all metres wide.
+vec3 tp_afar(vec3 c, vec2 xz, float dist, float worn, float wood) {
+	float far = smoothstep(22.0, 62.0, dist) * (1.0 - worn * 0.7);
+	if (far < 0.01) {
+		return c;
+	}
+	mat2 turn = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86));
+	vec2 q = turn * xz;
+	float fine = 1.0 - smoothstep(0.35, 1.3, length(fwidth(xz)));
+	float big = sn_fbm(q * 0.115 + 31.0);
+	float tuft = sn_noise(q * vec2(0.62, 0.71) + big * 2.0) * 0.55 + sn_noise(q.yx * 1.55 + 17.0) * 0.45 * fine + 0.225 * (1.0 - fine);
+	// what the blades' own shade takes away near by, and where it lies deepest
+	vec3 f = c * mix(0.52, 1.22, smoothstep(0.18, 0.82, tuft * 0.62 + big * 0.38));
+	f = mix(f, f * vec3(0.72, 0.92, 0.80), smoothstep(0.52, 0.68, sn_fbm(q * 0.052 + 90.0)));       // damp and lush
+	float dry = smoothstep(0.55, 0.74, sn_fbm(q * 0.071 - 44.0) + (tuft - 0.5) * 0.22);
+	f = mix(f, f * vec3(1.42, 1.16, 0.80), dry * (1.0 - wood) * 0.8);                                // seed heads
+	float drift = smoothstep(0.60, 0.78, sn_fbm(q * 0.093 + 140.0) + (tuft - 0.5) * 0.30) * fine * (1.0 - wood);
+	float kind = sn_noise(q * 0.021 + 5.0);
+	vec3 bloom = kind < 0.42 ? vec3(0.62, 0.58, 0.44) : (kind < 0.6 ? vec3(0.56, 0.42, 0.10) : vec3(0.36, 0.27, 0.46));
+	f = mix(f, bloom, drift * 0.42 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
+	return mix(c, f, far);
+}

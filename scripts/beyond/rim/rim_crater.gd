@@ -3,10 +3,13 @@ extends Node3D
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Regions := preload("res://scripts/beyond/rim/rim_regions.gd")
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const LAVA := Vector2(3250.0, 230.0)
 
 ## Where the melt breaks out of the flanks.
 const SPRINGS := [Vector2(3085, 470), Vector2(3300, 520), Vector2(3480, 330), Vector2(3420, 40), Vector2(3180, -110), Vector2(2985, 120), Vector2(2960, 330)]
+
+const STEP := 4.0                        # metres from one cross-section of a stream to the next
 
 var land: BeyondRimLand
 var gen: BeyondWorldGen
@@ -87,6 +90,44 @@ func _make_shore() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var stones: Array = []
+	# A shelf of set crust, metres thick, runs all the way round and hangs over the melt.
+	var reach := PackedFloat32Array()
+	for k in 180:
+		var way := Vector2.from_angle(TAU * k / 180.0)
+		var r := 24.0
+		while r < 118.0 and gen.height_at(LAVA.x + way.x * r, LAVA.y + way.y * r) < pool.position.y - 0.2:
+			r += 1.0
+		reach.append(r)
+	const IN := [-4.5, -6.5, -7.6, -6.8, -4.0, 0.0, 4.5, 8.0]            # metres from the shore, from under the edge outwards
+	const UP := [-1.5, -0.4, 0.7, 1.75, 2.1, 1.9, 1.5, -1.6]
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var n := IN.size()
+	for k in 181:
+		var i := k % 180
+		var way := Vector2.from_angle(TAU * i / 180.0)
+		var shore := (reach[(i + 179) % 180] + reach[i] * 2.0 + reach[(i + 1) % 180]) / 4.0
+		var bay := sin(i * 0.61) * 1.6 + sin(i * 1.37 + 1.0) * 1.2 + (2.6 if hash(i / 3) % 4 == 0 else 0.0)      # pieces have broken off
+		for j in n:
+			var r := shore + float(IN[j]) + (bay if j < 5 else 0.0)
+			var p := LAVA + way * r
+			var y := pool.position.y + float(UP[j]) * (0.8 + 0.35 * sin(i * 0.9 + j) * sin(i * 0.37))
+			if j > 4:
+				y = maxf(y if j < 7 else -INF, gen.height_at(p.x, p.y) + (0.35 if j < 7 else -1.2))
+			verts.append(Vector3(p.x, y, p.y))
+	for k in 180:
+		for j in n - 1:
+			var a := k * n + j
+			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q in verts.size():
+		st.set_smooth_group(0)
+		st.set_color(Color(0.45 if q % n < 3 else 0.8, 0, 0))
+		st.add_vertex(verts[q])
+	for q in idx:
+		st.add_index(q)
+	st.generate_normals()
 	for k in 230:
 		var way := Vector2.from_angle(TAU * k / 230.0 + rng.randf_range(-0.01, 0.01))
 		for step in 60:            # outwards to where the ground comes up through the melt
@@ -100,10 +141,16 @@ func _make_shore() -> void:
 				break
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/region_rock.gdshader")
-	for v: Array in [["rock_layer", 13], ["rock_tile", 4.0], ["pale", Color(0.30, 0.24, 0.23)], ["deep", Color(0.09, 0.075, 0.08)], ["photo", 0.15], ["bands", 0.0], ["top_layer", 5],
-			["top_tint", Color(0.4, 0.36, 0.36)], ["top_amount", 0.35], ["foot", 0.5], ["vein", Color(1.0, 0.26, 0.03)], ["vein_power", 3.0], ["vein_top", 7.0]]:
+	for v: Array in [["rock_layer", 13], ["rock_tile", 4.0], ["pale", Color(0.215, 0.235, 0.26)], ["deep", Color(0.085, 0.095, 0.11)], ["photo", 0.15], ["bands", 0.0], ["top_layer", 5],
+			["top_tint", Color(0.33, 0.36, 0.41)], ["top_amount", 0.35], ["foot", 0.5], ["vein", Color(1.0, 0.26, 0.03)], ["vein_power", 3.0], ["vein_top", 4.0]]:
 		m.set_shader_parameter(v[0], v[1])
 	Regions.dress(m, land)
+	var shelf := MeshInstance3D.new()
+	shelf.name = "Shelf"
+	shelf.mesh = st.commit()
+	shelf.material_override = m
+	add_child(shelf)
+	_solid(shelf.mesh)
 	for kind in 3:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -126,6 +173,7 @@ func _make_shore() -> void:
 func _make_streams() -> void:
 	var made: Array = []
 	await Pace.on_worker(func() -> void:
+		Regions.know_trails()
 		for from: Vector2 in SPRINGS:
 			made.append(_stream(_way_down(from))), "rim: streams")
 	var m := ShaderMaterial.new()
@@ -140,21 +188,55 @@ func _make_streams() -> void:
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		_solid(mi.mesh)
 		await Pace.rest("rim: stream")
+	# The melt lights its banks and whoever walks along them.
+	var last := Vector3.INF
+	for b in _burning:
+		if Vector2(b.x - last.x, b.z - last.z).length() < 34.0:
+			continue
+		last = b
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.36, 0.09)
+		glow.light_energy = 9.0
+		glow.omni_range = 26.0
+		glow.omni_attenuation = 1.1
+		glow.light_specular = 0.2
+		glow.position = Vector3(b.x, gen.height_at(b.x, b.z) + 4.0, b.z)
+		glow.distance_fade_enabled = true
+		glow.distance_fade_begin = 260.0
+		glow.distance_fade_length = 80.0
+		add_child(glow)
+
+
+## What looks like rock is rock.
+func _solid(mesh: Mesh) -> void:
+	var body := get_node_or_null("Solid") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "Solid"
+		body.add_to_group("great_rocks")
+		add_child(body)
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(mesh.get_faces())
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
 
 
 func _way_down(from: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array([from])
 	var p := from
 	var way := (from - LAVA).normalized()
-	for k in 95:
+	for k in 165:
 		var slope := Vector2.ZERO
 		for q in 12:
 			var d := Vector2.from_angle(TAU * q / 12.0)
 			slope -= d * (gen.height_at(p.x + d.x * 20.0, p.y + d.y * 20.0) + gen.height_at(p.x + d.x * 9.0, p.y + d.y * 9.0))
-		way = (way * 1.4 + slope * 0.03 + Vector2(sin(k * 0.55 + from.x), cos(k * 0.41 + from.y)) * 0.16).normalized()
-		var next := p + way * 7.0
-		if gen.height_at(next.x, next.y) > gen.height_at(p.x, p.y) + 1.6 or gen.height_at(next.x, next.y) < 1.5 or gen.biome_at(next.x, next.y) != BeyondWorldGen.Biome.ASHEN:
+		way = (way + slope.limit_length(40.0) * 0.03 + Vector2(sin(k * 0.31 + from.x), cos(k * 0.23 + from.y)) * 0.12).normalized()
+		var next := p + way * STEP
+		if gen.height_at(next.x, next.y) > gen.height_at(p.x, p.y) + 1.1 or gen.height_at(next.x, next.y) < 1.5 or gen.biome_at(next.x, next.y) != BeyondWorldGen.Biome.ASHEN:
 			break
 		p = next
 		out.append(p)
@@ -167,8 +249,9 @@ static func _open(metres: float, start: float) -> float:
 
 
 func _stream(line: PackedVector2Array) -> Array:
-	const ACROSS := [-1.0, -0.78, -0.55, -0.42, 0.0, 0.42, 0.55, 0.78, 1.0]
-	const RISE := [-1.6, 0.9, 1.2, 0.35, 0.5, 0.35, 1.2, 0.9, -1.6]
+	# Levees of its own slag stand on either side; the melt runs between them, well below their tops.
+	const ACROSS := [-2.3, -1.75, -1.42, -1.16, -0.96, -0.62, 0.0, 0.62, 0.96, 1.16, 1.42, 1.75, 2.3]
+	const RISE := [-1.4, 0.75, 1.75, 1.9, 0.30, 0.12, 0.2, 0.12, 0.30, 1.9, 1.75, 0.75, -1.4]
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
@@ -178,18 +261,36 @@ func _stream(line: PackedVector2Array) -> Array:
 		var way := (line[mini(k + 1, n - 1)] - line[maxi(k - 1, 0)]).normalized()
 		var side := Vector2(-way.y, way.x)
 		var t := float(k) / n
-		var wide := (6.0 + 5.5 * t + 1.6 * sin(k * 0.7)) * smoothstep(-0.02, 0.05, t) * (1.0 - 0.75 * smoothstep(0.93, 1.0, t)) + 0.5
-		var hot := _open(k * 7.0, line[0].x) * (1.0 - 0.65 * smoothstep(0.55, 1.0, t))
+		var start := line[0].x
+		# it squeezes through narrows and spreads into pools where it is flat
+		var wide := (2.6 + 1.9 * t + 1.5 * sin(k * 0.23 + start) + 0.7 * sin(k * 0.71 + start * 2.0)) * smoothstep(-0.02, 0.05, t) * (1.0 - 0.75 * smoothstep(0.93, 1.0, t)) + 0.6
+		var open := _open(k * STEP, start)
+		if TRAILS.near_trail(line[k].x, line[k].y, 9.0):
+			open = 0.0
+		var hot := open * (1.0 - 0.65 * smoothstep(0.55, 1.0, t))
+		var bed := -INF                  # over the highest ground it covers, so nothing pokes through
+		for q: float in [-1.05, -0.5, 0.0, 0.5, 1.05]:
+			for w: float in [-2.0, 0.0, 2.0]:
+				var under := line[k] + side * q * wide + way * w
+				bed = maxf(bed, gen.height_at(under.x, under.y) - 0.35 * absf(w))
 		for j in ACROSS.size():
-			var p := line[k] + side * float(ACROSS[j]) * wide
+			var a := float(ACROSS[j])
+			var rough := sin(k * 1.9 + j * 2.7 + start) * 0.5 + sin(k * 4.3 + j * 1.1) * 0.5
+			var out := a * wide if absf(a) < 1.0 else signf(a) * (wide + (absf(a) - 1.0) * (3.4 + 1.1 * rough))
+			var p := line[k] + side * out
 			var y := gen.height_at(p.x, p.y)
-			if absf(ACROSS[j]) < 0.5:       # the melt itself lies level from bank to bank
-				y = clampf(gen.height_at(line[k].x, line[k].y), y - 0.3, y + 1.1)
-			verts.append(Vector3(p.x, y + float(RISE[j]) * (0.7 + 0.5 * absf(sin(k * 1.9 + j))) + (1.0 - _open(k * 7.0, line[0].x)) * (0.7 if absf(ACROSS[j]) < 0.5 else 0.0), p.y))
-			uvs.append(Vector2(float(ACROSS[j]) * wide, k * 7.0))
-			cols.append(Color(hot * smoothstep(0.62, 0.40, absf(ACROSS[j])), t, absf(ACROSS[j])))
+			var rise := float(RISE[j])
+			if absf(a) < 1.0:       # the melt itself lies level from bank to bank
+				y = bed + 0.15
+				rise += (1.0 - open) * (0.55 + 0.2 * rough)          # where the roof still stands
+			elif rise > 0.0:
+				rise *= (1.0 + 0.55 * rough) * lerpf(0.3, 1.0, open)       # low where you can cross
+				y = maxf(y, lerpf(bed, y, smoothstep(1.1, 2.0, absf(a))))
+			verts.append(Vector3(p.x, y + rise, p.y))
+			uvs.append(Vector2(out, k * STEP))
+			cols.append(Color(hot * smoothstep(1.12, 0.94, absf(a)), t, clampf(absf(a) / 2.3, 0.0, 1.0)))
 		if hot > 0.45:
-			_burning.append(Vector3(line[k].x, wide * 0.36, line[k].y))
+			_burning.append(Vector3(line[k].x, wide * 0.92, line[k].y))
 	var w := ACROSS.size()
 	for k in n - 1:
 		for j in w - 1:
@@ -226,6 +327,6 @@ func burns(p: Vector3) -> bool:
 	if pool != null and p.y < pool.position.y + 0.4 and Vector2(p.x, p.z).distance_to(LAVA) < 112.0:
 		return true
 	for b in _burning:
-		if absf(p.x - b.x) < 5.0 and absf(p.z - b.z) < 5.0 and Vector2(p.x - b.x, p.z - b.z).length() < maxf(b.y, 3.6) and p.y < gen.height_at(p.x, p.z) + 0.9:
+		if absf(p.x - b.x) < 5.0 and absf(p.z - b.z) < 5.0 and Vector2(p.x - b.x, p.z - b.z).length() < maxf(b.y, 2.2) and p.y < gen.height_at(p.x, p.z) + 0.7:
 			return true
 	return false
