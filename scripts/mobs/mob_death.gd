@@ -199,12 +199,19 @@ static func pose(rig: MobRig) -> void:
 		"arachnid": _arachnid(rig)
 	if rig.death_fx == &"shatter":
 		rig._vanish = _k(rig._death_t, rig._land_t, rig._land_t + 0.16)
+	elif rig.death_fx == &"cloud":      # what it was made of goes home; the last of it shrinks inside the mist
+		rig._vanish = _k(rig._death_t, rig._land_t + 0.45, rig._land_t + 1.5)
 
 
 ## Death colouring per effect: char, frost, ghost glow, crystal flare.
 static func tint(rig: MobRig) -> void:
 	var t := rig._death_t
 	var fx := rig.death_fx
+	if fx == &"cloud":
+		for m: ShaderMaterial in rig._flash_mats:
+			var own: Color = m.get_meta("base", m.get_shader_parameter("base_color"))
+			m.set_shader_parameter("base_color", own.lerp(Color(1.7, 1.75, 1.85), 0.85 * _k(t, 0.1, rig._land_t + 0.4)))
+		return
 	if fx == &"dust" or fx == &"spores" or fx == &"petals" or fx == &"splash":
 		return
 	var lt := rig._land_t

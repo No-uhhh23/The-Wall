@@ -31,9 +31,11 @@ func _bake(path: String, to: String) -> void:
 	var parts := {}
 	for s: Array in head.surfaces:
 		parts[s[0]] = _read(f, int(s[1]), int(s[2]))
+	if parts.has("hide") and (parts.hide[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():      # all of it is land
+		parts.erase("hide")
 	if parts.has("hide"):
 		parts.hide = _thin(parts.hide, int(head.meta.tris))
-	if parts.has("extra"):
+	if parts.has("extra"):      # what stands on it
 		parts["hide"] = _join(parts.hide, parts.extra) if parts.has("hide") else parts.extra
 		parts.erase("extra")
 	var out := ImporterMesh.new()
@@ -60,6 +62,18 @@ func _bake(path: String, to: String) -> void:
 		mesh.surface_set_name(mesh.get_surface_count() - 1, "hair")
 	mesh.set_meta("pivots", head.pivots)
 	mesh.set_meta("shape", head.meta)
+	if FileAccess.file_exists(path.replace(".bin", ".land")):      # ground a home brings along: RimHomes gives it the land's own material
+		var g := FileAccess.open(path.replace(".bin", ".land"), FileAccess.READ)
+		var n := g.get_32()
+		var tris := g.get_32()
+		var land := []
+		land.resize(Mesh.ARRAY_MAX)
+		land[Mesh.ARRAY_VERTEX] = _v3(g, n)
+		land[Mesh.ARRAY_NORMAL] = _v3(g, n)
+		land[Mesh.ARRAY_INDEX] = g.get_buffer(tris * 12).to_int32_array()
+		land = _thin(land, 3000)
+		mesh.set_meta("land", land)
+		note += " land %d" % [(land[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3]
 	var err := ResourceSaver.save(mesh, to, ResourceSaver.FLAG_COMPRESS)
 	print(to.get_file(), note, "  ", error_string(err), " ", mesh.get_aabb().size)
 

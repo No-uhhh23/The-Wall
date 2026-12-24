@@ -33,7 +33,7 @@ const KINDS := {
 	"false_beacon": {"mob": &"wreckback", "size": 1.4, "keep": 3.5, "tilt": 0.0, "stand": 6.0, "halo": {"size": 3.2, "far": 900.0, "day": 0.12},
 		"finds": [[Vector3(1.55, 0.12, 1.75), 210.0, "main", ["strongbox"]], [Vector3(-1.2, 0.05, -1.2), 0.0, "small", ["bottles", "creel"]], [Vector3(-0.3, 0.05, 1.7), 0.0, "hidden", ["purse"]]],
 		"solid": [[Vector3(0, 0.15, 0), 0.85, 0.7], [Vector3(0.0, 1.6, -0.06), 0.25, 3.0]]},
-	"tide_heap": {"mob": &"wreckback", "size": 1.5, "keep": 4.0, "tilt": 0.8, "stand": 5.0,
+	"tide_heap": {"mob": &"wreckback", "size": 1.5, "keep": 4.0, "tilt": 1.0, "stand": 5.0,
 		"finds": [[Vector3(0.75, 0.62, -0.5), 180.0, "main", []], [Vector3(-1.6, 0.6, 1.3), 30.0, "small", ["conch", "creel", "bottles"]], [Vector3(2.3, 0.2, 1.5), 0.0, "hidden", ["purse"]]],
 		"solid": [[Vector3(0.75, 1.2, -2.1), Vector3(0.35, 1.4, 0.35), 0.0], [Vector3(-0.35, 0.5, 0.8), Vector3(0.12, 0.8, 1.6), 0.0], [Vector3(1.85, 0.5, 0.8), Vector3(0.12, 0.8, 1.6), 0.0], [Vector3(-1.2, 0.2, 0.6), 0.8, 0.9]]},
 	"scarab_mound": {"mob": &"sunjar_scarab", "size": 1.6, "keep": 4.0, "tilt": 0.5, "stand": 5.0, "halo": {"size": 1.5, "far": 260.0, "day": 0.12},
@@ -42,7 +42,7 @@ const KINDS := {
 	"cobra_nest": {"mob": &"veil_cobra", "size": 1.3, "keep": 3.5, "tilt": 0.6, "stand": 4.0,
 		"finds": [[Vector3(-0.55, 0.18, -0.55), 190.0, "main", ["jar"]], [Vector3(1.0, 0.15, -1.3), 10.0, "small", ["boots", "purse"]]],
 		"solid": [[Vector3(0.1, 0.7, 1.55), Vector3(1.05, 1.1, 0.45), 0.0], [Vector3(1.6, 0.3, 0.7), 0.55, 1.0], [Vector3(-1.6, 0.3, 0.7), 0.55, 1.0], [Vector3(1.7, 0.3, -0.5), 0.5, 0.9], [Vector3(-1.7, 0.3, -0.5), 0.5, 0.9]]},
-	"quill_wallow": {"mob": &"thunderquill", "size": 1.35, "keep": 3.5, "tilt": 0.8, "stand": 8.0,
+	"quill_wallow": {"mob": &"thunderquill", "size": 1.35, "keep": 3.5, "tilt": 1.0, "stand": 8.0,
 		"finds": [[Vector3(-0.8, 0.0, 0.7), 60.0, "main", ["pack"]], [Vector3(0.9, 0.0, -0.8), 0.0, "small", ["quiver"]], [Vector3(2.7, 0.15, 1.2), 0.0, "hidden", ["boots", "purse"]]],
 		"solid": []},
 	"horn_stone": {"mob": &"obsidian_rhino", "size": 1.5, "keep": 4.0, "tilt": 0.3, "stand": 9.0, "halo": {"size": 1.6, "far": 160.0, "day": 0.05},
@@ -51,10 +51,10 @@ const KINDS := {
 	"crawler_cone": {"mob": &"vent_crawler", "size": 1.6, "keep": 4.0, "tilt": 0.3, "stand": 5.0, "halo": {"size": 2.4, "far": 320.0, "day": 0.25},
 		"finds": [[Vector3(0.3, 0.05, -1.05), 170.0, "main", ["ore"]], [Vector3(-2.0, 0.05, 2.0), 0.0, "small", ["ore", "skull"]]],
 		"solid": [[Vector3(0, 0.4, 0.35), 1.35, 1.0], [Vector3(0, 1.4, 0.35), 0.75, 2.0], [Vector3(1.45, 0.4, -0.55), 0.65, 1.2], [Vector3(-1.35, 0.3, -0.65), 0.5, 0.9]]},
-	"mud_slide": {"mob": &"lakemaw", "size": 1.35, "keep": 4.0, "tilt": 0.7, "stand": 9.0,
-		"finds": [[Vector3(-1.35, 0.78, 0.35), 230.0, "main", ["creel"]], [Vector3(1.7, 0.7, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
+	"mud_slide": {"mob": &"lakemaw", "size": 1.35, "keep": 4.0, "tilt": 1.0, "stand": 9.0,
+		"finds": [[Vector3(-1.35, 0.56, 0.35), 230.0, "main", ["creel"]], [Vector3(1.7, 0.40, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
 		"solid": [[Vector3(-1.35, 0.6, -0.1), Vector3(0.55, 0.4, 1.3), 2.5]]},
-	"otter_holt": {"mob": &"moon_otter", "size": 1.3, "keep": 3.5, "tilt": 0.4, "stand": 4.0,
+	"otter_holt": {"mob": &"moon_otter", "size": 1.3, "keep": 3.5, "tilt": 1.0, "stand": 4.0,
 		"finds": [[Vector3(-1.75, 0.10, -0.35), 215.0, "main", ["creel"]], [Vector3(1.55, 0.1, -1.2), 0.0, "small", ["conch"]], [Vector3(1.4, 0.4, 1.4), 0.0, "hidden", ["purse", "bottles"]]],
 		"solid": [[Vector3(0.18, 1.2, 0.55), 0.62, 2.7], [Vector3(0, 0.4, 0.8), Vector3(1.5, 0.7, 0.8), 0.0]], "halo": {"size": 0.5, "far": 120.0, "day": 0.1}},
 	"raider_camp": {"mob": &"sandscale_raider", "size": 1.2, "keep": 6.0, "tilt": 0.6, "stand": 4.0, "halo": {"size": 1.6, "far": 420.0, "day": 0.2},
@@ -67,7 +67,7 @@ const AT := [
 	["tusk_ring", -3743, -372, 346], ["tusk_ring", -2756, -189, 232], ["tusk_ring", -4007, -516, 316],
 	["lynx_den", -3379, -76, -28], ["lynx_den", -3853, -105, 123], ["lynx_den", -3122, 156, -143],
 	["owl_roost", -3636, -1544, 320], ["owl_roost", -2592, -1909, 59], ["owl_roost", -4200, -1660, 327],
-	["skua_ledge", -3615, -4362, 199], ["skua_ledge", -3463, -4645, 264], ["skua_ledge", -3346, -4406, 44],
+	["skua_ledge", -3702, -4344, 199], ["skua_ledge", -3571, -4571, 264], ["skua_ledge", -3461, -4346, 44],
 	["false_beacon", 386, -6550, -155], ["false_beacon", -202, -6758, -174], ["false_beacon", -3199, -4724, 28],
 	["tide_heap", 459, -6266, 110], ["tide_heap", -121, -6443, 35], ["tide_heap", -405, -6490, 171],
 	["scarab_mound", 2251, -4124, 28], ["scarab_mound", 3028, -4778, 283], ["scarab_mound", 3297, -4301, 215],
@@ -76,7 +76,7 @@ const AT := [
 	["quill_wallow", 4180, -1556, 89], ["quill_wallow", 4145, -1286, 359], ["quill_wallow", 2554, -2532, 208],
 	["horn_stone", 2867, 764, 217], ["horn_stone", 3871, 106, 62], ["horn_stone", 3195, 767, 154],
 	["crawler_cone", 3388, -419, 164], ["crawler_cone", 2394, 2, 316], ["crawler_cone", 3541, 397, 296],
-	["mud_slide", 2436, -1228, 43], ["mud_slide", 3416, -1348, 178], ["mud_slide", 2684, -1122, 137],
+	["mud_slide", 2368, -1290, 48], ["mud_slide", 3294, -1446, 300], ["mud_slide", 2784, -1196, 336],
 	["otter_holt", 2507, -3181, 5], ["otter_holt", -3403, -1328, 157], ["otter_holt", -3194, 753, -51],
 ]
 
@@ -95,18 +95,32 @@ const RAGGED_HEAD := "
 uniform sampler2D land_height : filter_linear, repeat_disable;
 uniform vec2 land_from = vec2(0.0);
 uniform vec2 land_size = vec2(0.0);
+uniform bool drape = false;
 varying vec3 v_land;
 "
+## A home that lies in the land follows it, bump by bump: every point keeps its own height over the ground there.
+const DRAPE := "
+	if (drape && land_size.x > 0.0) {
+		vec3 lie = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float grown = length(MODEL_MATRIX[1].xyz);
+		float up = texture(land_height, (lie.xz - land_from + 4.0) / land_size).r + VERTEX.y * grown - lie.y;
+		VERTEX += transpose(mat3(MODEL_MATRIX)) * vec3(0.0, up, 0.0) / (grown * grown);
+	}
+"
+## Kind 9: a dull thing; with v_face.y over 0, a coat of wet mud that ends raggedly.
 const RAGGED := "
-	if (land_size.x > 0.0 && (v_code < 15.5 || v_code > 127.5) && length(VERTEX) < 120.0) {
+	if (land_size.x > 0.0 && (v_code < 15.5 || (v_code > 127.5 && v_code < 143.5)) && length(VERTEX) < 120.0) {
 		float over = v_land.y - texture(land_height, (v_land.xz - land_from + 4.0) / land_size).r;
 		float edge = sn_noise(v_land.xz * 1.7) * 0.5 + sn_noise(v_land.xz * 6.3 + 9.0) * 0.3 + sn_noise(v_land.xz * 21.0) * 0.2;
 		if (over < edge * 0.22) { discard; }
 	}
+	bool coat = v_code > 143.5 && v_face.y > 0.0;
+	if (coat && v_face.y < 0.12 + 0.5 * sn_noise(v_land.xz * 5.1 + 3.0) + 0.3 * sn_noise(v_land.xz * 19.0)) { discard; }
 "
 
 static var _mats := {}
 static var _hide: Shader
+static var _rim: BeyondRim
 var land: BeyondRimLand
 var _here := {}                 # index in AT -> the home that stands there
 var _due := 0.0
@@ -130,11 +144,9 @@ static func home_near(mob: StringName, xz: Vector2, far: float) -> Array:
 
 func setup(on: BeyondRimLand) -> void:
 	land = on
-	for part: String in ["hide", "hair"]:
-		var m: ShaderMaterial = _material(part, Color.WHITE)
-		m.set_shader_parameter("land_height", on.rim.height_map)
-		m.set_shader_parameter("land_from", on.rim.origin)
-		m.set_shader_parameter("land_size", Vector2(on.rim.width, on.rim.rows) * BeyondRim.SPACING)
+	_rim = on.rim
+	for m: ShaderMaterial in _mats.values():
+		_on_land(m)
 
 
 func _process(delta: float) -> void:
@@ -182,6 +194,11 @@ func _stand(h: Array, mesh: ArrayMesh) -> Node3D:
 	n.basis = Basis(Quaternion(Vector3.UP, lie)) * Basis(Vector3.UP, deg_to_rad(float(h[3])))
 	n.position = Vector3(h[1], gen.height_at(h[1], h[2]), h[2])
 	add_child(n)
+	if mesh.has_meta("land"):
+		var turn := Basis(Vector3.UP, deg_to_rad(float(h[3])))
+		var g := _ground(mesh.get_meta("land"), Transform3D(turn.scaled(Vector3.ONE * float(KINDS[h[0]].size)), n.position))
+		g.top_level = true
+		n.add_child(g)
 	return n
 
 
@@ -200,7 +217,9 @@ static func piece(kind: String, mesh: ArrayMesh) -> Node3D:
 	mi.visibility_range_end_margin = 20.0
 	var light := Color.html(String(shape.get("light", "ffb450")))
 	for i in mesh.get_surface_count():
-		mi.set_surface_override_material(i, _material(mesh.surface_get_name(i), light))
+		mi.set_surface_override_material(i, _material(mesh.surface_get_name(i), light, mesh.has_meta("land")))
+	if mesh.has_meta("land"):
+		mi.extra_cull_margin = 3.0
 	n.add_child(mi)
 	if k.has("halo") and shape.has("halo"):
 		MobHalo.lamp(n, Vector3(shape.halo[1], shape.halo[2], shape.halo[3]) * float(k.size), light, k.halo)
@@ -224,8 +243,12 @@ static func piece(kind: String, mesh: ArrayMesh) -> Node3D:
 	return n
 
 
-static func _material(part: String, light: Color) -> Material:
-	var key := part + (light.to_html() if part == "glow" else "")
+static func _draped(code: String) -> String:
+	return code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {" + DRAPE)
+
+
+static func _material(part: String, light: Color, lies := false) -> Material:
+	var key := part + (light.to_html() if part == "glow" else "") + ("~" if lies else "")
 	if _mats.has(key):
 		return _mats[key]
 	var m: ShaderMaterial
@@ -233,7 +256,7 @@ static func _material(part: String, light: Color) -> Material:
 		"glow":
 			m = ShaderMaterial.new()
 			m.shader = Shader.new()
-			m.shader.code = EMBER
+			m.shader.code = _draped(EMBER) if lies else EMBER
 			m.set_shader_parameter("light", light)
 		"crystal":
 			m = ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "emission_color": Color(0.4, 0.35, 0.6), "emission_energy": 0.10, "specular_strength": 1.3, "specular_glossiness": 90.0, "rim_strength": 0.4})
@@ -243,7 +266,11 @@ static func _material(part: String, light: Color) -> Material:
 			m = ShaderMaterial.new()
 			if _hide == null:
 				_hide = Shader.new()
-				_hide.code = MobBody.HIDE.code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {\n	v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;").replace("void fragment() {", "void fragment() {" + RAGGED)
+				_hide.code = _draped(MobBody.HIDE.code).replace("v_obj = CUSTOM0", "v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n	v_obj = CUSTOM0") \
+						.replace("void fragment() {", "void fragment() {" + RAGGED) \
+						.replace("float kind = floor(v_code / 16.0);", "float kind = floor(v_code / 16.0); if (kind > 8.5) { kind = coat ? 8.0 : 0.0; }") \
+						.replace("{ s = scales(q); depth = 0.008; }", "{ s = scales(v_face.y > 0.9 ? q * 2.1 : q); depth = 0.008; if (v_face.y > 0.9 && s.x > 0.45 && sn_noise(v_obj.xz * 7.0 + v_obj.y * 5.0) > 0.55) { discard; } }") \
+						.replace("float mask = (v_code - kind * 16.0) / 15.0;", "float mask = v_code > 143.5 ? 0.0 : (v_code - kind * 16.0) / 15.0;")
 				# a creature must be seen at night; a heap of earth must not shine
 				for line in _hide.code.split("\n"):
 					if "emit += moon_fill(" in line or "exp(-9.0 * max(dot(COLOR.rgb" in line:
@@ -251,5 +278,51 @@ static func _material(part: String, light: Color) -> Material:
 			m.shader = _hide
 			for p: Array in [["base_color", Color.WHITE], ["rim_strength", 0.15], ["shadow_fill", 0.45], ["specular_strength", 0.4], ["specular_glossiness", 28.0], ["paint_strength", 0.12], ["fineness", 0.45], ["detail_end", 40.0], ["sheen", Color(0, 0, 0, 1)]]:
 				m.set_shader_parameter(p[0], p[1])
+	if lies:
+		if not "bool drape" in m.shader.code:
+			var sh := Shader.new()
+			sh.code = _draped(m.shader.code)
+			m.shader = sh
+		m.set_shader_parameter("drape", true)
+	_on_land(m)
 	_mats[key] = m
 	return m
+
+
+static func _on_land(m: ShaderMaterial) -> void:
+	if _rim and "land_height" in m.shader.code:
+		m.set_shader_parameter("land_height", _rim.height_map)
+		m.set_shader_parameter("land_from", _rim.origin)
+		m.set_shader_parameter("land_size", Vector2(_rim.width, _rim.rows) * BeyondRim.SPACING)
+
+
+## The ground a home brings along (thrown up earth, sand it was built on) as a piece of the land itself:
+## same material, same photos running through it, each corner at its own height over the land there.
+func _ground(raw: Array, at: Transform3D) -> MeshInstance3D:
+	var gen := land.gen
+	var a := raw.duplicate()
+	var verts: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var norms: PackedVector3Array = (a[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+	var cols := PackedColorArray()
+	var g: Color = BeyondRim.colours(gen.rim.biome_at(at.origin.x, at.origin.z), at.origin.y, gen._n_detail.get_noise_2d(at.origin.x, at.origin.z))[0]
+	var col := g.srgb_to_linear()
+	col.b = 1.0 if gen.rim.inside_by(at.origin.x, at.origin.z) < 3.0 else 0.0      # as BeyondRimLand.arrays paints it
+	col.a = minf(g.r, minf(g.g, g.b)) * 0.5
+	var size := at.basis.get_scale().y
+	for i in verts.size():
+		var p := at * verts[i]
+		var lie := gen.normal_at(p.x, p.z)
+		verts[i] = Vector3(p.x, gen.height_at(p.x, p.z) + verts[i].y * size, p.z) - at.origin
+		norms[i] = (Basis(Quaternion(Vector3.UP, lie)) * (Basis(at.basis.get_rotation_quaternion()) * norms[i])).lerp(lie, 0.6).normalized()      # steep banks would show the land's bare rock
+		cols.append(col)
+	a[Mesh.ARRAY_VERTEX] = verts
+	a[Mesh.ARRAY_NORMAL] = norms
+	a[Mesh.ARRAY_COLOR] = cols
+	var mi := MeshInstance3D.new()
+	mi.name = "Ground"
+	mi.mesh = BeyondTerrain._mesh(a)
+	mi.material_override = land.material
+	mi.visibility_range_end = SEEN
+	mi.visibility_range_end_margin = 20.0
+	mi.position = at.origin
+	return mi

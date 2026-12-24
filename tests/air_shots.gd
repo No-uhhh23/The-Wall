@@ -3,6 +3,8 @@ extends SceneTree
 ## without a graphics card: about 12 s a picture after 30 s of building. Needs mesa-vulkan-drivers.
 ## The opengl3 renderer mixes colours written to FOG differently: never judge haze by it.
 ##   xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . --script res://tests/air_shots.gd -- --out=/tmp/air --v=name,x,z,up,yaw,pitch,hour ...
+##   --film=name:id*n:x:z:yaw:far:hour[:come[:gap[:up]]]   a strip of six moments of a pack living there: the camera stands `far` m
+##       from it, looking along yaw; from the third moment on you stand `come` m from the first of them (0: you stay away)
 ##   --place=halfwater   with that hand-made place (BeyondPlaces) standing there;  --use=N  and its Nth spot used, 9 seconds ago
 class Land extends Node3D:
 	var gen; var player; var ready_to_play := true
@@ -72,4 +74,71 @@ func go():
 		root.get_texture().get_image().save_jpg(out + "/%s.jpg" % s[0],0.92)
 		root.disable_3d = true
 		print("AIR ",s[0]," ",Time.get_ticks_msec()-last)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--film="):
+			p.add_to_group("players")
+			await _film(land, p, cam, at, a.substr(7).split(":"), out)
 	OS.kill(OS.get_process_id())
+
+
+func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray, out: String) -> void:
+	var gen: BeyondWorldGen = land.gen
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	WorldTime.set_time(5, float(f[6]))
+	var xz := Vector2(float(f[2]), float(f[3]))
+	var pack: Array = []
+	var what := f[1].split("*")
+	for i in int(what[1]):
+		var m := Mob.create(StringName(what[0]), 20)
+		var q := xz + Vector2.from_angle(TAU * i / int(what[1])) * (3.0 + int(what[1]))
+		m.ground_height = gen.height_at
+		m.position = Vector3(q.x, gen.height_at(q.x, q.y) + 0.3 + float(m.def.get("hover", 0.0)) if m.def else 0.3, q.y)
+		m.home = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
+		pack.append(m)
+	p.position = Vector3(xz.x, 500.0, xz.y)      # nobody there yet
+	RimLife.settle(gen, pack, xz, rng)
+	for m: Mob in pack:
+		land.add_child(m)
+		m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
+	var yaw := float(f[4])
+	var far := float(f[5])
+	var come := float(f[7]) if f.size() > 7 else 0.0
+	var gap := float(f[8]) if f.size() > 8 else 0.8
+	var up := float(f[9]) if f.size() > 9 else 2.2
+	var cell := root.size
+	var sheet := Image.create(cell.x * 3, cell.y * 2, false, Image.FORMAT_RGB8)
+	if land.find_child("Homes", true, false): land.find_child("Homes", true, false).stand_all(Vector3(xz.x, 0, xz.y))
+	var step := func(sec: float) -> void:
+		for i in int(sec * 30.0): await process_frame
+	await step.call(3.0)
+	var mid := Vector3.ZERO
+	for m: Mob in pack: mid += m.global_position / pack.size()
+	var back := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
+	cam.position = mid + back * far
+	cam.position.y = maxf(gen.height_at(cam.position.x, cam.position.z), 0.0) + up
+	cam.fov = 45.0
+	cam.look_at(Vector3(mid.x, mid.y + 0.8, mid.z))
+	air._target = air._mood_at(cam.position); air._cur = air._target.duplicate(true)
+	for k in air._fx: air._fx[k].visible = false
+	var you: MeshInstance3D
+	for i in 6:
+		if i == 2 and come > 0.0:
+			var b: Vector3 = (pack[0] as Mob).global_position
+			var side := back.rotated(Vector3.UP, 1.1)
+			p.position = Vector3(b.x + side.x * come, 0, b.z + side.z * come); p.position.y = gen.height_at(p.position.x, p.position.z)
+			you = MeshInstance3D.new(); var c := CapsuleMesh.new(); c.radius = 0.26; c.height = 1.8; you.mesh = c; you.material_override = ArtStyle.toon(Color(0.2, 0.34, 0.6)); land.add_child(you); you.position = p.position + Vector3(0, 0.9, 0)
+		if i: await step.call(gap)
+		root.disable_3d = false
+		var still := pack.filter(func(m) -> bool: return is_instance_valid(m))
+		for m: Mob in still: m.process_mode = Node.PROCESS_MODE_DISABLED      # it holds its breath while the light settles
+		for k in 24 if i == 0 else 4: await process_frame
+		await RenderingServer.frame_post_draw
+		var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(im, Rect2i(Vector2i.ZERO, cell), Vector2i(i % 3, i / 3) * cell)
+		root.disable_3d = true
+		for m: Mob in still: m.process_mode = Node.PROCESS_MODE_INHERIT
+	sheet.save_jpg(out + "/%s.jpg" % f[0], 0.9)
+	print("AIR film ", f[0], " ", pack.map(func(m) -> String: return "%s %s" % [m.state, m.global_position.snapped(Vector3.ONE)] if is_instance_valid(m) else "gone"))
+	if you: you.queue_free()
+	for m in pack:
+		if is_instance_valid(m): m.queue_free()

@@ -144,6 +144,9 @@ func _gather(q: Dictionary, away_from := Vector2.INF) -> bool:
 			bands = ROUND_BANDS.get(RimLife.names_at(spawner.gen, at)[0], [])
 			if bands.is_empty():
 				continue
+		bands = bands.filter(func(x: Array) -> bool: return not squads.any(func(o: Dictionary) -> bool: return o != q and o.get("name", "") == x[0])) if q.road == ways else bands
+		if bands.is_empty():
+			continue
 		var b: Array = bands[_rng.randi() % bands.size()]
 		var ids: Array = [StringName(b[1])]
 		for k in _rng.randi_range(int(b[3][0]), int(b[3][1])):

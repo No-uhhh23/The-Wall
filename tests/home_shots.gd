@@ -47,6 +47,12 @@ func _run() -> void:
 		var mesh: ArrayMesh = load(RimHomes.FILES % id)
 		var home := RimHomes.piece(id, mesh)
 		w.add_child(home)
+		if mesh.has_meta("land"):      # its earth, in the colour of the land it goes to
+			var own := MeshInstance3D.new()
+			own.mesh = BeyondTerrain._mesh(mesh.get_meta("land"))
+			own.scale = Vector3.ONE * float(RimHomes.KINDS[id].size)
+			own.material_override = ArtStyle.toon(Color(soil.get(id, "5d6b3a")))
+			home.add_child(own)
 		ground.material_override = ArtStyle.toon(Color(soil.get(id, "5d6b3a")))
 		var box := mesh.get_aabb()
 		var far := maxf(box.size.x * 1.35, box.size.y * 1.75)

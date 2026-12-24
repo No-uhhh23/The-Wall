@@ -624,7 +624,8 @@ func _physics_step(delta: float) -> void:
 			else:
 				var to := _flat(target.global_position - global_position)
 				var dist := to.length()
-				var waiting := _must_wait(dist)
+				var stalking := _stalks(dist)
+				var waiting := stalking or _must_wait(dist)
 				var a: Dictionary = {} if (waiting or _backoff_t > 0.0 or (fight and fight.resting())) else _choose_attack(dist)
 				engaged = not waiting and dist < _closest_range() + 2.5
 				if not a.is_empty():
@@ -635,7 +636,7 @@ func _physics_step(delta: float) -> void:
 					desired = (-to.normalized() + _tangent(to) * 0.6).normalized() * speed_walk * 1.6
 					face = target.global_position
 				elif waiting:
-					desired = _circle(to, dist, _closest_range() + 3.2, speed_walk * 1.5)
+					desired = _circle(to, dist, _closest_range() + (4.5 if stalking else 3.2), speed_run * 0.62 if stalking else speed_walk * 1.5)
 					face = target.global_position
 				elif def.has("kite"):
 					desired = _kite(to, dist, speed_run)
@@ -985,6 +986,8 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 		var tw := rig.halo.create_tween()
 		tw.tween_property(rig.halo, "flare", 1.0, float(a.windup)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tw.tween_property(rig.halo, "flare", 0.0, 0.25)
+	if def.get("hushed", false) and a.anim == "dive" and _valid_target(target):
+		MobFx.wing_shadow(_fx_root(), target, _ground_y, float(def.shape.span) * rig.size, float(a.windup) + float(a.strike))
 
 
 ## Runs the attack timeline. Returns the velocity the mob wants this frame.
@@ -1005,7 +1008,10 @@ func _update_attack(delta: float) -> Vector3:
 	_lunging = false
 	# Track the target while winding up, then commit.
 	if _attack_t < w and _valid_target(target):
-		_face(target.global_position, delta, 10.0)
+		if a.get("rump", false):      # turns its back on you first
+			_face(global_position * 2.0 - target.global_position, delta, 7.0)
+		else:
+			_face(target.global_position, delta, 10.0)
 	if not _attack_struck and _attack_t >= w:
 		_attack_struck = true
 		_on_strike()
@@ -1030,7 +1036,8 @@ func _update_attack(delta: float) -> Vector3:
 		_lunging = true
 	if a.kind == "leap" and not _attack_landed and _attack_t >= w + s:
 		_attack_landed = true
-		_slam_at(global_position - global_transform.basis.z * 0.4, float(a.radius), float(a.damage) * _damage_mult, float(a.knockback))
+		var behind := 1.4 if def.has("stalks") and _valid_target(target) and not _looks_at_me(target) else 1.0
+		_slam_at(global_position - global_transform.basis.z * 0.4, float(a.radius), float(a.damage) * _damage_mult * behind, float(a.knockback))
 		if fight:
 			fight.on_land(a)
 	if fight:
@@ -1417,6 +1424,17 @@ func _must_wait(dist: float) -> bool:
 		_circle_t = 0.0
 		return false
 	return true
+
+
+## "stalks": seconds it will circle a prey that looks at it, to come from behind.
+func _stalks(dist: float) -> bool:
+	if not def.has("stalks") or dist > 14.0 or not _valid_target(target):
+		return false
+	if not _looks_at_me(target):
+		_circle_t = 0.0
+		return false
+	_circle_t += get_physics_process_delta_time()
+	return _circle_t < float(def.stalks)
 
 
 func _tangent(to: Vector3) -> Vector3:

@@ -1008,7 +1008,7 @@ const MOBS := {
 		"lands": {"The Pale Reach": 1.2, "Hushback Cape": 0.5}, "lurk": "snow",
 		"death_fx": "frost", "deaths": ["fold", "slump"],
 		"health": 78.0, "walk": 1.7, "run": 9.5, "aggro": 15.0, "leash": 45.0, "agile": 0.4,
-		"temperament": "aggressive", "poise": 20.0, "pack": [1, 2], "weight": 1.1,
+		"temperament": "aggressive", "poise": 20.0, "pack": [1, 2], "weight": 1.1, "stalks": 4.5,
 		"colors": {"skin": Color(0.50, 0.485, 0.47), "belly": Color(0.80, 0.79, 0.77),
 			"detail": Color(0.17, 0.15, 0.15), "eye": Color(0.92, 0.72, 0.22)},
 		"shape": {"body": Vector3(0.20, 0.235, 0.56), "leg_len": 0.54, "leg_r": 0.062,
@@ -1071,9 +1071,9 @@ const MOBS := {
 		"features": ["spines"],
 		"attacks": [
 			{"id": "bite", "anim": "bite", "damage": 14.0, "range": 2.6, "lunge": 1.0, "windup": 0.5, "cooldown": 1.8, "type": &"pierce"},
-			{"id": "tail_rattle", "anim": "tail", "kind": "slam", "damage": 20.0, "radius": 3.6, "offset": -0.6, "range": 3.2,
+			{"id": "tail_rattle", "rump": true, "anim": "tail", "kind": "slam", "damage": 20.0, "radius": 3.6, "offset": -1.4, "range": 3.2,
 				"windup": 0.75, "strike": 0.14, "hold": 0.25, "recover": 0.6, "cooldown": 5.0, "type": &"pierce", "knockback": 7.0},
-			{"id": "quills", "anim": "tail", "kind": "projectile", "projectile": "quill", "damage": 11.0, "range": 18.0, "min_range": 4.0, "speed": 21.0,
+			{"id": "quills", "rump": true, "anim": "tail", "kind": "projectile", "projectile": "quill", "damage": 11.0, "range": 18.0, "min_range": 4.0, "speed": 21.0,
 				"count": 5, "spread": 34.0, "windup": 0.95, "strike": 0.1, "hold": 0.3, "recover": 0.7, "cooldown": 5.5, "type": &"pierce", "knockback": 3.0},
 		],
 		"loot": [["thunder_quill", 0.9]],
@@ -1120,7 +1120,7 @@ const MOBS := {
 	},
 	&"whiteout_owl": {
 		"name": "Whiteout Owl", "plan": "flyer", "biomes": [], "size": 1.7,
-		"lands": {"The Pale Reach": 0.7, "Hushback Cape": 0.9}, "hours": "night", "voice": "owl",
+		"lands": {"The Pale Reach": 0.7, "Hushback Cape": 0.9}, "hours": "night", "voice": "owl", "hushed": true,
 		"death_fx": "frost", "deaths": ["spiral", "plummet"],
 		"health": 95.0, "walk": 4.0, "run": 11.0, "aggro": 26.0, "leash": 70.0,
 		"temperament": "aggressive", "poise": 18.0, "pack": [1, 1], "weight": 1.0,
@@ -1156,7 +1156,7 @@ const MOBS := {
 	&"cloud_ray": {
 		"name": "Cloud Ray", "plan": "flyer", "biomes": [], "size": 2.2,
 		"lands": {}, "ether": true, "voice": "ray",
-		"death_fx": "spirit", "deaths": ["flutter"],
+		"death_fx": "cloud", "deaths": ["flutter"],
 		"health": 260.0, "walk": 3.0, "run": 8.0, "aggro": 6.0, "leash": 200.0,
 		"temperament": "passive", "poise": 60.0, "pack": [1, 3], "weight": 0.0,
 		"flying": true, "hover": 7.0,

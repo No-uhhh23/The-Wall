@@ -549,6 +549,9 @@ func quadruped(delta: float) -> void:
 				if "spines" in rig.features:      # every quill on end, shaking
 					wing = maxf(r1, b1) + sin(rig._act_t * 44.0) * 0.06 * r1
 				if variant == "quills":          # they stand straight up and rattle before they go
+					rot.y -= 0.55 * r1 - 1.25 * b1      # its back is to you already (Mob, "rump")
+					rot.x -= 0.16 * r1 + 0.10 * b1
+					neck.y -= -0.55 * r1 + 0.75 * b1
 					wing = 1.45 * maxf(r1, b1) + sin(rig._act_t * 52.0) * 0.20 * smoothstep(0.5, 1.0, r1)
 		&"breath":
 			# Fills its chest, then leans into the blast and sweeps it.
