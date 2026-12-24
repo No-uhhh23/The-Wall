@@ -25,7 +25,7 @@ const STANDS := {
 		["ice_wall", -3790, -345, 8, 1.78], ["ice_wall", -3695, -315, -28, 1.47], ["ice_wall", -3880, -300, 40, 1.40], ["seracs", -3760, -240, 60, 1.55],
 		["seracs", -3560, -40, 0, 1.40], ["ice_arch", -3470, -110, 60, 1.78], ["seracs", -3390, 30, 130, 1.08], ["nunatak", -3345, -205, 30, 1.0],
 		["nunatak", -3060, -330, 200, 1.1], ["seracs", -2960, 40, 200, 1.24], ["ice_arch", -2850, 5, 100, 1.24], ["ice_wall", -2700, -75, 175, 1.08],
-		["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2860, -850, 10, 1.24],
+		["seracs", -3203, -350, 30, 0.75], ["seracs", -3160, -385, 100, 1.1], ["ice_arch", -3085, -455, 50, 1.4], ["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2860, -850, 10, 1.24],
 		["ice_arch", -2610, -870, 20, 1.40], ["seracs", -3180, -850, 0, 1.24], ["nunatak", -3980, -900, 0, 0.8], ["seracs", -4060, -720, 90, 1.24],
 		["nunatak", -2330, -520, 20, 0.8]],
 	"headlands": [
@@ -67,6 +67,7 @@ func setup(on: BeyondRimLand) -> void:
 	rim = on.rim
 	var body := StaticBody3D.new()
 	body.name = "Solid"
+	body.add_to_group("great_rocks")
 	add_child(body)
 	for region: String in STANDS:
 		for s: Array in STANDS[region]:
@@ -117,11 +118,11 @@ func _look(region: String, what: String) -> ShaderMaterial:
 		var p := {}
 		match key:
 			"desert":
-				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "top_tint": Color(0.86, 0.50, 0.32), "foot": 7.0}
+				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "top_tint": Color(1.0, 0.62, 0.40), "foot": 7.0}
 			"tundra":
 				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
-				p = {"rock_layer": 13, "pale": Color(0.42, 0.44, 0.53), "deep": Color(0.17, 0.18, 0.24), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
+				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
 				p = {"rock_layer": 13, "pale": Color(0.27, 0.235, 0.23), "deep": Color(0.095, 0.088, 0.095), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}

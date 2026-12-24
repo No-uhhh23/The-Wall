@@ -15,6 +15,7 @@ const FILE := "res://scripts/beyond/beyond_rim.bin"
 const SPACING := 8.0                 # metres between the samples of `heights`
 const CLOUDS := -330.0               # where the cloud below the rim lies
 const DEEPEST := -470.0
+const DUNES := false                 # the Red Dunes (_dunes): on with the next bake of passes, trails and rock
 
 var origin := Vector2.ZERO           # north-west corner of the window
 var size := Vector2i.ZERO            # samples of 16 m
@@ -160,7 +161,7 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
 	if up > 40.0:     # ribs down the high faces
 		h += (0.32 - absf(gen._n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.3) * 22.0 * smoothstep(40.0, 150.0, up)
-	if x > 1700.0 and z < -3500.0:
+	if DUNES and x > 1700.0 and z < -3500.0:
 		h = _dunes(gen, x, z, h)
 	var past := -inside_by(x, z)
 	if past > 6.0:       # the cliffs under the rim stand in ledges, beds of rock of uneven height

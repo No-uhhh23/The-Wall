@@ -52,11 +52,11 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec4 st = region_photo(L_ROCK, p.xz + p.y * vec2(0.7, 0.5), 6.0);
 		float bare = smoothstep(0.35, 0.62, steep + (st.a - 0.5) * 0.9);
 		// here and there the ground breaks through on the flat too
-		bare = max(bare, smoothstep(0.66, 0.74, nm.g * 0.5 + nb.r * 0.5 + (st.a - 0.5) * 0.22));
+		bare = max(bare, smoothstep(0.66, 0.74, nm.g * 0.35 + nb.r * 0.65 + (st.a - 0.5) * 0.30));
 		float open_ = (1.0 - bare) * cold;
 		n = normalize(n + vec3(-0.6, 0.0, 0.8) * (w.r - 0.5) * 0.7 * open_ * mix(0.3, 1.0, close));
 		vec3 packed_ = mix(vec3(0.66, 0.76, 0.89), vec3(0.90, 0.92, 0.95), smoothstep(0.25, 0.65, w.g * 0.5 + nb.g * 0.5)) * mix(1.0, ph.g, 0.35);
-		float ice = smoothstep(0.565, 0.60, nb.b * 0.6 + w.b * 0.4) * smoothstep(0.92, 0.98, gn.y) * open_;
+		float ice = smoothstep(0.53, 0.62, nb.b * 0.75 + w.b * 0.15 + ph.a * 0.10) * smoothstep(0.92, 0.98, gn.y) * open_;
 		vec4 split = region_photo(L_PALEROCK, p.xz, 9.0);
 		vec3 blue = mix(vec3(0.10, 0.30, 0.42), vec3(0.42, 0.66, 0.76), clamp(split.a * 1.5 - 0.25 + (nm.g - 0.5), 0.0, 1.0));
 		c = mix(c, packed_, open_);
@@ -74,9 +74,9 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec4 fl = region_photo(L_BASALT, at, 7.0);
 		vec4 dust = region_photo(L_SAND, p.xz, 5.0);
 		float flow = smoothstep(0.44, 0.52, nb.g * 0.55 + nm.r * 0.45 + (fl.a - 0.5) * 0.14);
-		vec3 lava = mix(vec3(0.018, 0.018, 0.022), vec3(0.062, 0.058, 0.062), smoothstep(0.25, 0.75, fl.a)) * fl.g;
+		vec3 lava = mix(vec3(0.022, 0.023, 0.029), vec3(0.074, 0.072, 0.079), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.13, 0.050, 0.032) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
-		vec3 ash = mix(vec3(0.050, 0.051, 0.057), vec3(0.100, 0.097, 0.101), nm.g) * dust.g;
+		vec3 ash = mix(vec3(0.056, 0.060, 0.070), vec3(0.104, 0.107, 0.118), nm.g) * dust.g;
 		float lies = flow * (1.0 - steep * 0.85);
 		c = mix(c, mix(lava, ash, lies), burnt);
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));
@@ -84,7 +84,7 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 	}
 	if (black > 0.02) {
 		vec4 st = region_photo(L_BASALT, p.xz + p.y * vec2(0.7, 0.5), 6.0);
-		vec3 rock = mix(vec3(0.045, 0.050, 0.070), vec3(0.20, 0.21, 0.27), bed) * st.rgb;
+		vec3 rock = mix(vec3(0.075, 0.082, 0.110), vec3(0.26, 0.27, 0.34), bed) * st.rgb;
 		c = mix(c, rock, black * steep * 0.9);
 	}
 }

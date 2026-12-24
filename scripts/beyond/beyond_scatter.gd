@@ -216,7 +216,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
 				if GATHERED.has(b) and grove >= 0.0 and kind != Kind.POOL:
-					p *= grove
+					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
 				if roll < acc:
 					_place(rng, kind, b, x, z, cell)
