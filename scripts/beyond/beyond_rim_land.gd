@@ -94,6 +94,7 @@ func _make_material(land: ShaderMaterial) -> void:
 	material = land.duplicate()
 	material.set_shader_parameter("trail_strength", 0.0)
 	material.set_shader_parameter("rim_beds", 1.0)
+	material.set_shader_parameter("rim_lie", load("res://art/textures/terrain/rim_lie.png"))
 	var made := {}
 	var r := rim
 	await Pace.on_worker(func() -> void:
