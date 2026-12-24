@@ -163,7 +163,7 @@ void fragment() {
 		float size = log2(max(max(length(dFdx(p.xz)), length(dFdy(p.xz))) * 2.5, 0.06));
 		float cell = exp2(floor(size));
 		facet = mix(vnoise_d(p.xz / cell + vec2(t, -t * 0.7)).yz, vnoise_d(p.xz / (cell * 2.0) + vec2(-t * 0.6, t)).yz, fract(size));
-		facet *= sparkle * mix(0.08, 0.27, smoothstep(12.0, 120.0, view_dist)) * smoothstep(1.0, 4.0, view_dist);
+		facet *= sparkle * mix(0.08, 0.22, smoothstep(12.0, 120.0, view_dist)) * smoothstep(1.0, 4.0, view_dist) * mix(1.0, 0.4, smoothstep(500.0, 2200.0, view_dist));
 	}
 	vec3 wn = normalize(vec3(-slope.x - facet.x, 1.0, -slope.y - facet.y));
 	if (!FRONT_FACING) wn = -wn;
@@ -243,7 +243,7 @@ void fragment() {
 	ROUGHNESS = mix(roughness + 0.14 * (1.0 - sparkle) * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;
 	// (0.28 reflects at most two thirds even at a glance: wide water far off stayed dark under a bright sky)
-	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
+	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres) * smoothstep(300.0, 1500.0, view_dist), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
 	// Fade the very edge so the waterline is not a hard cut.
 	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }

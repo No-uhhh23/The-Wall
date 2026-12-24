@@ -117,7 +117,7 @@ func _plan() -> Dictionary:
 			if wet == 0 or wet == 4:
 				continue
 			var mid := rim.origin + (Vector2(xi, zi) + Vector2(0.5, 0.5)) * STEP
-			if BeyondWorldGen.inside(mid.x, mid.y) or rim.inside_by(mid.x, mid.y) < 30.0 or mid.y > BeyondWorldGen.HALF - 60.0 or _by_a_fall(mid):
+			if BeyondWorldGen.inside(mid.x, mid.y) or rim.inside_by(mid.x, mid.y) < 30.0 or mid.y > BeyondWorldGen.HALF - 60.0 or _by_a_fall(mid) or mid.distance_to(BeyondPlaces.PLACES[&"halfwater"].xz) < 26.0:
 				continue
 			rng.seed = hash(Vector2i(xi, zi)) + BeyondWorldGen.SEED
 			var up := Vector2(h[i + 1] + h[i + w + 1] - a - h[i + w], h[i + w] + h[i + w + 1] - a - h[i + 1]) / (2.0 * STEP)
