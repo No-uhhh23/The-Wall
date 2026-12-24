@@ -105,7 +105,7 @@ static func _lines(tm: TownMesh, h: Callable) -> void:
 			var gust := r.randf_range(0.5, 1.0)
 			var ph := r.randf() * TAU
 			var size := Vector2(a.distance_to(b) * wide, long)
-			J.cloth(tm, 9 if kind == 0 else 5, 9, ["cloth_cream", "cloth_oat", "cloth_cream", "cloth_slate", "cloth_rust", "cloth_moss"][(k * 3 + n) % 6], [0, 5, 1, 0, 4][(n + k) % 5], size, func(u: float, v: float) -> Vector3:
+			J.cloth(tm, 9 if kind == 0 else 5, 9, ["fresh_cream", "fresh_teal", "fresh_cream", "fresh_rose", "fresh_gold", "fresh_blue"][(k * 3 + n) % 6], [0, 5, 1, 0, 4][(n + k) % 5], size, func(u: float, v: float) -> Vector3:
 				var p: Vector3 = on.call(t0 + u * wide)
 				var belly := sin(PI * u) * sin(minf(v, 1.0) * PI * 0.62) * 0.42 * gust
 				return p + Vector3(0.05 * sin(v * 4.0 + ph) * v, -long * v * (1.0 - 0.13 * gust * v), -(belly + 0.35 * gust * v * v + 0.05 * sin(u * 9.0 + v * 5.0 + ph) * v)), "lrb")
@@ -161,8 +161,11 @@ static func _nets(tm: TownMesh, h: Callable) -> void:
 			tm.tube(pts, th, "rope", 4)
 		# the net: a slack diamond mesh, torn and mended, bellying in from the drop
 		var at := func(u: float, v: float) -> Vector3:
-			var pull := sin(PI * u) * sin(PI * clampf(v, 0.0, 1.0)) * 0.34
-			return Vector3((u - 0.5) * (wide - 0.2), lerpf(tall - 0.05, 0.92, v) - 0.05 * sin(PI * u) * (1.0 - v), 0.05 - pull)
+			# tied up at five places and drawn in below, so that what it catches runs together over the gutter
+			var pull := sin(PI * u) * sin(PI * clampf(v, 0.0, 1.0)) * 0.62
+			var hang := 0.2 * absf(sin(PI * u * 4.0)) * pow(1.0 - v, 2.0) + 0.3 * sin(PI * u) * (1.0 - v)
+			var wander := Vector3(sin(u * 37.0 + v * 23.0 + k), sin(u * 29.0 - v * 41.0 + k * 2.0), 0) * 0.022
+			return Vector3((u - 0.5) * (wide - 0.2) * (1.0 - 0.62 * smoothstep(0.0, 1.0, v)), lerpf(tall - 0.05, 0.98, v) - hang, 0.05 - pull) + wander
 		var nu := 15
 		var nv := 12
 		for way in 2:
@@ -181,15 +184,30 @@ static func _nets(tm: TownMesh, h: Callable) -> void:
 					th.resize(pts.size())
 					th.fill(0.007)
 					tm.tube(pts, th, "rope", 3, true)
+		for q in 5:
+			var tie: Vector3 = at.call(q / 4.0, 0.0)
+			Kit.rope(tm, tie, Vector3(tie.x * 1.02, tall + 0.06 * (1.0 - absf(q - 2) * 0.5), 0.09), 0.01, 0.012, "rope", 3)
+		for s: float in [0.0, 1.0]:      # its edges, roped and held off to the posts
+			var edge := []
+			for e in nv + 1:
+				edge.append(at.call(s, float(e) / nv))
+			var th := []
+			th.resize(nv + 1)
+			th.fill(0.013)
+			tm.tube(edge, th, "rope", 4)
+			for e: int in [5, 9]:
+				var to := Vector3((s - 0.5) * wide, tall * (1.0 - e / 14.0), 0.02)
+				Kit.rope(tm, at.call(s, float(e) / nv), to, 0.06, 0.008, "rope", 4)
+				Kit.rope(tm, to + Vector3(-0.09, 0.03, 0.02), to + Vector3(0.09, 0.03, 0.02), -0.06, 0.012, "rope", 4)
 		if k == 1:      # the mend, in somebody's red wool
 			for q in 5:
 				var a: Vector3 = at.call((9.6 + q * 0.6) / nu, 2.6 / nv)
 				var b: Vector3 = at.call((10.0 + q * 0.5) / nu, 5.6 / nv)
 				tm.tube([a, b], [0.008, 0.008], "cloth_crimson", 3)
 				tm.tube([at.call(9.5 / nu, (2.8 + q * 0.6) / nv), at.call(12.6 / nu, (2.7 + q * 0.65) / nv)], [0.008, 0.008], "cloth_crimson", 3)
-		for q in 34:      # beads of water
+		for q in 70:      # beads of water
 			var p: Vector3 = at.call(r.randi_range(0, nu) / float(nu), r.randi_range(2, nv) / float(nv))
-			tm.blob(p - Vector3(0, 0.02, 0), Vector3(0.011, 0.016, 0.011), "glass_clear", 5, 4)
+			tm.blob(p - Vector3(0, 0.02, 0), Vector3(0.014, 0.02, 0.014), "glass_clear", 5, 4)
 		# the gutter: half a hollowed trunk, hung a little out of true so that it runs
 		var fall := 0.12
 		var up := func(x: float) -> float: return 0.83 - fall * (x / wide)

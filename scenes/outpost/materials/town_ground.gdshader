@@ -143,14 +143,14 @@ void fragment() {
 		dc = mix(dc, c * 0.86, tuft * 0.8);
 		float low = smoothstep(0.60, 0.68, sn_fbm(xz * vec2(0.17, 0.21) + 91.0) + 0.10 * (n2 - 0.5) + 0.05 * rut);
 		float wetness = rut * low;
-		dc = mix(dc, dc * vec3(0.52, 0.52, 0.55), smoothstep(0.08, 0.5, wetness));
-		pool = smoothstep(0.50, 0.60, wetness + (dents - 0.5) * 0.18) * dirt;
+		dc = mix(dc, dc * vec3(0.62, 0.59, 0.57), smoothstep(0.02, 0.6, wetness));
+		pool = smoothstep(0.56, 0.74, wetness + (dents - 0.5) * 0.34) * dirt;
 	}
 	// Grass creeping in where the path is barely used.
 	dc = mix(dc, c, smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7);
 	c = mix(c, dc, dirt);
 	hgt = mix(hgt, stones, dirt);
-	c = mix(c, vec3(0.085, 0.080, 0.066), pool);
+	c = mix(c, vec3(0.135, 0.108, 0.074), pool);
 	hgt = mix(hgt, 0.0, pool);
 
 	// Wet stream banks: darker, mossier earth.
@@ -236,6 +236,6 @@ void fragment() {
 	float fade = 1.0 - smoothstep(10.0, 40.0, length(VERTEX));
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * bump_strength * 0.03 * fade, det));
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, pool * 0.92));
-	ROUGHNESS = mix(1.0, 0.06, pool);
-	SPECULAR = 0.6 * pool;
+	ROUGHNESS = mix(1.0, 0.14, pool);
+	SPECULAR = 0.34 * pool;
 }
