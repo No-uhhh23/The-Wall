@@ -133,19 +133,12 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	parent.add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.86, 0.9, 0.82), 18))
 
 
-## The Moonwell's cut basin and the seven weathered stones that stand round it.
+## The seven weathered stones that stand round the Moonwell (the basin: places/moonwell.gd).
 static func moonwell(parent: Node3D, at: Vector3) -> void:
 	var root := Node3D.new()
 	root.name = "MoonwellStones"
 	root.position = at
 	parent.add_child(root)
-	var m := Masonry.new(41)
-	m.ring(-0.6, -0.08, 3.86, 4.42, 22)
-	m.ring(-0.07, 0.3, 3.84, 4.46, 22, 0.018, 0.5)
-	m.ring(0.31, 0.47, 3.74, 4.62, 17, 0.022, 0.2, 0.045, 0.0, 0.014)
-	var cool := _stone(0.4, 0.22, Color(0.51, 0.49, 0.43), Color(0.42, 0.41, 0.37))
-	m.commit(root, "Basin", cool)
-	await Pace.rest("shrine: basin")
 	var tm := TownMesh.new()
 	StreetArt.standing_stones(tm, Vector3.ZERO, 6.2)
 	await Pace.rest("moonwell: stones")

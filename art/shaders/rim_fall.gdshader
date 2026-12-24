@@ -9,6 +9,7 @@ uniform vec3 foam_col : source_color = vec3(0.94, 0.97, 1.0);
 uniform vec3 glass : source_color = vec3(0.24, 0.50, 0.58);
 uniform float race = 0.0;            // 1: the quick water on the lake before the lip
 uniform float veil = 0.0;            // 1: the spray blown off in front of it
+uniform float folds = 0.0;           // 1: thin water in folds, which must not end in a line where it curves out of sight
 
 varying vec3 v_n;
 
@@ -66,6 +67,10 @@ void fragment() {
 		white = clamp(streak + smoothstep(0.45, 1.0, COLOR.g) * (0.55 + 0.45 * s2), 0.0, 1.0);
 		body = mix(0.3, 0.92, white);
 		edge = 1.0;
+	}
+	if (folds > 0.0) {
+		float facing = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));
+		edge *= mix(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.32, facing + (a - 0.5) * 0.5 + (b - 0.5) * 0.35), folds);
 	}
 	ALBEDO = mix(glass, foam_col, white);
 	ALPHA = clamp(body * edge * thin * COLOR.a, 0.0, 1.0);

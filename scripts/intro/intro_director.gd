@@ -20,7 +20,6 @@ var _beats_shown := {}
 var _stage := "climb"
 var _saved_fall_limit := -40.0
 var _zone_label: CanvasItem
-var _wind: GPUParticles3D
 
 
 func _ready() -> void:
@@ -71,17 +70,25 @@ func _start_climb(arrive: Vector3) -> void:
 			return
 		player.process_mode = was
 	_put_player(trail.start_point, trail.start_yaw)
-	_add_wind()
 	trail.course.hazards.start(player)
+	_offer_mark()
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
 	hosts.set_waypoint(trail.top_point, "Outpost")
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
-	await hosts.show_center(L.PROLOGUE_TITLE, 1.6, 54)
-	await hosts.toast(Controls.fill(L.CLIMB_HINT))
-	if _stage == "climb":
-		hosts.toast(Controls.fill(L.CLIMB_HINT_JUMP))
+	await hosts.show_title(L.CLIMB_TITLE, "", 1.4, false)
+	if _stage != "climb":
+		return
+	_key(L.KEYS_WALK)
+	await hosts.subtitle(L.CANDLE_THOUGHT, 6.0)
+
+
+## A key hint, once each.
+func _key(words: String) -> void:
+	if not _beats_shown.has(words):
+		_beats_shown[words] = true
+		hosts.toast(Controls.fill(words))
 
 
 func _start_at_top(arrive: Vector3) -> void:
@@ -96,35 +103,6 @@ func _put_player(p: Vector3, yaw: float) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = yaw
-
-
-func _add_wind() -> void:
-	_wind = GPUParticles3D.new()
-	_wind.amount = 90
-	_wind.lifetime = 2.2
-	_wind.visibility_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 40, 80))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(18, 8, 14)
-	pm.direction = Vector3(1, 0.08, 0.2)
-	pm.spread = 8.0
-	pm.initial_velocity_min = 9.0
-	pm.initial_velocity_max = 15.0
-	pm.gravity = Vector3.ZERO
-	pm.scale_min = 0.6
-	pm.scale_max = 1.4
-	_wind.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.025)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.22)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	q.material = m
-	_wind.draw_pass_1 = q
-	player.add_child(_wind)
-	_wind.position = Vector3(-8, 2, 0)
 
 
 ## How far you drop before the screen goes dark, and how far a landing may be
@@ -154,7 +132,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if _astray == 0.0:
 			_footing = p
-			_think(int(at.x))
+			_think(int(at.x), at.y)
 	else:
 		_airborne += delta
 		if p.y < _footing.y - FALLS or _airborne > 3.0:
@@ -165,12 +143,43 @@ func _physics_process(delta: float) -> void:
 		_arrive()
 
 
-## A thought the first time you set foot on each leg.
-func _think(leg: int) -> void:
+const NEAR_A_FIND := 3.4
+const AHEAD := 5.0           # metres before a crossing where its keys are told
+
+## What you notice on the way: the things others left, and how to get over what is ahead.
+func _think(leg: int, s: float) -> void:
 	_checkpoint = maxi(_checkpoint, leg)
-	if not _beats_shown.has(leg) and leg < L.CLIMB.size():
-		_beats_shown[leg] = true
-		hosts.subtitle(L.CLIMB[leg])
+	var p := player.global_position
+	for f: Dictionary in trail.wayside.finds:
+		if not _beats_shown.has(f.key) and p.distance_to(f.pos) < NEAR_A_FIND:
+			_beats_shown[f.key] = true
+			hosts.subtitle(L.LEFT_BEHIND[f.key], 5.0)
+	if leg == trail.legs - 2 and s > trail.leg_length * 0.5 and not _beats_shown.has("smoke"):
+		_beats_shown["smoke"] = true
+		hosts.subtitle(L.NEARLY_THERE, 3.6)
+	for c: Dictionary in trail.crossings[leg]:
+		if s > float(c["s0"]) - AHEAD and s < float(c["s0"]) + 1.0:
+			_key(L.KEYS_JUMP)
+			if c["kind"] == "stones":
+				_key(L.KEYS_STONES)
+			elif c["kind"] == "bridge" and leg > 0:
+				_key(L.KEYS_LOOSE)
+
+
+## On the last bend there is a stone with everybody's mark on it, and a space.
+func _offer_mark() -> void:
+	var wall: Node3D = trail.wayside.mark_wall
+	if wall == null:
+		return
+	hosts.add_interaction(func() -> Vector3: return wall.global_position + Vector3(0, 0.6, 0.6) if is_instance_valid(wall) else Vector3(0, -999, 0), 2.6,
+		func() -> String: return L.MARK_PROMPT, _cut_mark, func() -> bool: return _stage == "climb" and not Journey.flags.get("cut_mark", false))
+
+
+func _cut_mark() -> void:
+	Journey.flags["cut_mark"] = true
+	player.velocity = Vector3.ZERO
+	await trail.wayside.cut_yours(SaveGame.class_id)
+	hosts.subtitle(L.MARK_CUT, 4.0)
 
 
 ## Back to the ledge before the place you slipped. No loading, nothing lost.
@@ -189,8 +198,8 @@ func _respawn() -> void:
 	_stage = "climb"
 	hosts.fade_to(0.0, 0.45)
 	_falls += 1
-	if _falls <= 2 or _falls % 4 == 0:
-		hosts.subtitle([["", L.SLIPPED[(_falls - 1) % L.SLIPPED.size()]]], 1.6)
+	if _falls <= 10 or _falls % 5 == 0:       # then you stop counting, mostly
+		hosts.subtitle([["", L.SLIPPED[mini(_falls - 1, 9) if _falls <= 10 else 10 + (_falls / 5) % 2]]], 2.6)
 
 
 # ------------------------------------------------------------- arrival
@@ -203,14 +212,10 @@ func _arrive() -> void:
 		main.fall_limit = _saved_fall_limit
 	if _zone_label:
 		_zone_label.visible = true
-	if _wind:
-		_wind.emitting = false
 	if trail:
 		trail.course.hazards.stop()
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
 	hosts.set_intro_objective("Talk to the stranger waiting at the top")
-	hosts.show_center("THE OUTPOST", 2.0, 60)
-	hosts.toast("Last safe ground before the Wall")
 	var gate := ClimbGate.of(get_tree())
 	if gate:
 		gate.shut_behind([player, hosts.guide])
@@ -221,13 +226,27 @@ func _arrive() -> void:
 	await g.go_to(Vector3(meet.x, hosts.guide.global_position.y, meet.z))
 	await _wait_near(hosts.guide, 4.5)
 	g.face_point(player.global_position)
-	await hosts.dialogue.say(L.GREETING)
-	var pick := await hosts.dialogue.ask(L.GUIDE, L.GREETING_ASK, L.GREETING_OPTIONS)
+	Journey.flags["falls"] = _falls
+	var hello: Array = L.GREETING.duplicate()
+	if not skip_climb:
+		hello += L.FELL["never" if _falls == 0 else "few" if _falls < 5 else "many" if _falls < 11 else "most"]
+		if Journey.flags.get("cut_mark", false):
+			hello += L.MARK_SEEN
+	hello += L.NAMES_HIMSELF
+	if L.NOTICED.has(SaveGame.class_id):
+		hello += L.NOTICED[SaveGame.class_id] + L.SOME_PEOPLE
+	await hosts.dialogue.say(hello)
+	var why: String = L.WHY_KEYS[await hosts.dialogue.ask(L.GUIDE, L.GUIDE_WHY, L.WHY_OPTIONS)]
+	Journey.record_choice(&"why_climb", StringName(why))
+	await hosts.dialogue.say(L.WHY_ANSWER[why])
+	var pick := await hosts.dialogue.ask(L.GUIDE, L.GUIDE_ASK, L.GREETING_OPTIONS)
 	if pick == 0:
 		await hosts.dialogue.say(L.TOUR_START)
+		_name_the_place()
 		await _tour()
 	else:
 		await hosts.dialogue.say(L.SHORT_VERSION)
+		_name_the_place()
 	await _inn()
 
 
@@ -245,15 +264,78 @@ func _wait_near(who: Node3D, dist: float) -> void:
 
 func _tour() -> void:
 	_stage = "tour"
+	_toured = true
 	var g := hosts.brain_of(hosts.guide)
 	hosts.set_intro_objective(L.FOLLOW)
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
 	for stop in L.TOUR_ORDER:
+		_chat(stop)
 		await _leave_building(g)
 		await g.go_to(hosts.spot(stop), player)
 		await _wait_near(hosts.guide, 6.0)
+		_hush()
 		g.face_point(player.global_position)
-		await hosts.dialogue.say(L.TOUR[stop])
+		await hosts.dialogue.say(L.TOUR[stop] if stop != "TourWallGate" else L.TOUR[stop].slice(0, -1))
+		if stop == "TourShrine":
+			await _shard_leans()
+		elif stop == "TourWallGate":
+			await _touch_the_stone(g)
+
+
+## Once you have been let in and walk up into it, clear of the name over the gate.
+func _name_the_place() -> void:
+	await get_tree().create_timer(1.6).timeout
+	hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 1.8)
+
+
+## Something he says on the way, if there is time to say it before the next stop.
+func _chat(stop: String) -> void:
+	var line: Array = L.ON_THE_WAY[stop][0]
+	var to := hosts.spot(stop)
+	_chatting = true
+	await get_tree().create_timer(7.0 if stop == "TourMarket" else 2.0).timeout
+	var secs: float = String(line[1]).length() / 13.0
+	if not _chatting or not is_instance_valid(hosts.guide) or hosts.dialogue.is_open or hosts.guide.global_position.distance_to(to) < secs * 4.0:
+		return
+	People.voice.say_at(line[0], line[1], hosts.guide)
+	Notices.say(line[0], line[1], secs + 1.0)
+
+
+var _chatting := false
+var _toured := false
+
+func _hush() -> void:
+	_chatting = false
+	var mouth := hosts.guide.get_node_or_null("BarkVoice") as AudioStreamPlayer3D
+	if mouth and mouth.playing:
+		create_tween().tween_property(mouth, "volume_db", -40.0, 0.3).finished.connect(func() -> void: mouth.stop())
+
+
+## The great crystal goes over toward you, as the candle did. Neither of them says what it is.
+func _shard_leans() -> void:
+	var heart := main.find_child("ShrineCrystal", true, false) as Node3D
+	var gem := heart.get_node_or_null("Gem") as Node3D if heart else null
+	if gem and hosts.props:
+		var follow := func(f: float) -> void:      # it keeps pointing at you, wherever you walk meanwhile
+			if is_instance_valid(heart) and is_instance_valid(player):
+				hosts.props.lean(heart, player.global_position - heart.global_position, f)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_method(follow, 0.0, 1.0, 2.4)
+		tw.tween_method(follow, 1.0, 1.0, 9.0)
+		tw.tween_method(follow, 1.0, 0.0, 4.0)
+		await get_tree().create_timer(1.3).timeout
+	await hosts.dialogue.say(L.SHARD_LEANS)
+
+
+func _touch_the_stone(g: GuideBrain) -> void:
+	if hosts.props and hosts.props.stone_at.is_finite():
+		g.face_point(hosts.props.stone_at)
+	var last: Array = L.TOUR["TourWallGate"].back()
+	var pick := await hosts.dialogue.ask(last[0], last[1], L.TOUCH_OPTIONS)
+	Journey.flags["touched_stone"] = pick == 0
+	if pick == 0 and hosts.props and hosts.props.stone_at.is_finite():
+		await hosts.props.lay_a_hand(player)
+	await hosts.dialogue.say((L.TOUCHED if pick == 0 else L.NOT_TOUCHED) + L.PAST_THE_GATE)
 
 
 ## If the guide is standing inside a building (the Loot Exchange counter),
@@ -284,10 +366,13 @@ func _inn() -> void:
 	var g := hosts.brain_of(hosts.guide)
 	hosts.set_intro_objective(L.FOLLOW + " to %s" % L.INN)
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
+	if _toured:
+		_chat("TourInn")
 	await _leave_building(g)
 	await g.go_to(hosts.spot("TourInn"), player)
 	_evening()
 	await _wait_near(hosts.guide, 6.0)
+	_hush()
 	g.face_point(player.global_position)
 	await hosts.dialogue.say(L.INN_GUIDE)
 	# In through the door to the bar, where the innkeeper stands.
@@ -300,11 +385,10 @@ func _inn() -> void:
 	hosts.set_intro_objective("Talk to %s, the innkeeper" % L.INNKEEPER)
 	await _wait_near(hosts.innkeeper, 5.0)
 	hosts.brain_of(hosts.innkeeper).face_point(player.global_position)
-	var lines := []
-	for line in L.INN_TALK:
-		var text: String = line[1]
-		lines.append([line[0], text % Journey.night_cost() if "%d" in text else text])
-	await hosts.dialogue.say(lines)
+	var why: String = Journey.flags.get("choices", {}).get("why_climb", "gold")
+	await hosts.dialogue.say(L.INN_TALK + L.INN_WHY[why] + L.INN_CLASS.get(SaveGame.class_id, []) + L.INN_TERMS)
+	if hosts.props:
+		hosts.props.refresh()
 	# Odric heads back out and waits by the door for the morning.
 	g.go_to(hosts.spot("TourInn"))
 	_stage = "bed"
@@ -338,21 +422,20 @@ func _morning() -> void:
 func _sleep() -> void:
 	Journey.sleep_night()
 	await hosts.fade_to(1.0, 1.4)
-	for t in L.NIGHT:
-		if t == L.NIGHT[L.NIGHT.size() - 1]:
-			_morning()
-		await hosts.show_center(t, 2.4, 38)
+	await hosts.dream(L.DREAM)
+	_morning()
 	_put_player(hosts.spot("FirstNightBed") + Vector3(0, 0.3, 0), player.rotation.y)
 	hosts.brain_of(hosts.guide).place(hosts.spot("TourInn"))
 	hosts.intro_active = false
 	player.fall.off = false
 	Journey.finish_intro()
 	hosts.set_intro_objective("")
-	await hosts.fade_to(0.0, 1.6)
-	hosts.toast("Quest started: %s" % Journey.QUEST_DEFS[Journey.QUEST]["title"])
-	await hosts.subtitle(L.MORNING, 2.6)
 	hosts.set_waypoint(hosts.spot("TourWallGate"), "The Wallwood")
 	_stage = "done"
+	await hosts.fade_to(0.0, 1.6)
+	await hosts.show_title(L.MORNING_TITLE, "", 1.0)
+	await hosts.subtitle(L.MORNING, 5.0)
+	hosts.toast("Quest started: %s" % Journey.QUEST_DEFS[Journey.QUEST]["title"])
 	# Drop the waypoint once the player is through the gate.
 	while is_inside_tree() and player.global_position.distance_to(hosts.spot("TourWallGate")) > 10.0:
 		await get_tree().create_timer(0.5).timeout

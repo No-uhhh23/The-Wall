@@ -25,7 +25,7 @@ const SOFT_GOODS := ["sackcloth", "meat", "meat_dark", "bread", "crust", "flour"
 	"fur", "fur_pale", "fur_dark", "clay", "cheese", "rope", "wax", "steel", "mail", "iron"]
 const Underfoot := preload("res://scripts/polish/underfoot_tag.gd")
 
-const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
+const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_pale", "mushroom_parasol", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D, material key: how it sounds to walk on]
@@ -740,7 +740,7 @@ static var _shade: StandardMaterial3D
 ## commit() for things spread over the whole town (lamps, street props): one
 ## mesh per square of `cell` metres, so only the squares in view are drawn and
 ## only the near ones cast a shadow.
-func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0.0) -> void:
+func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0.0, fine_to := 0.0) -> void:
 	var parts := {}      # Vector2i -> TownMesh
 	for key: String in _surfaces:
 		var s: Dictionary = _surfaces[key]
@@ -777,12 +777,38 @@ func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0
 				o.c = pc
 	_surfaces.clear()
 	for sq: Vector2i in parts:
+		if fine_to > 0.0:
+			var fine := (parts[sq] as TownMesh)._take_fine()
+			var fi := fine.commit(parent, "%s_%d_%dFine" % [node_name, sq.x, sq.y]) if not fine._surfaces.is_empty() else null
+			if fi:
+				fi.visibility_range_end = fine_to
+				if fi.has_node("Shadow"):
+					(fi.get_node("Shadow") as MeshInstance3D).visibility_range_end = fine_to
 		var mi := (parts[sq] as TownMesh).commit(parent, "%s_%d_%d" % [node_name, sq.x, sq.y])
 		if mi:
 			mi.visibility_range_end = see_to
 			if mi.has_node("Shadow"):
 				(mi.get_node("Shadow") as MeshInstance3D).visibility_range_end = see_to
 	commit(parent, node_name)      # what is left: shapes, plants, pots
+
+
+## Takes out every material there is little of (a rope, a ring, a book: under FINE square metres of it all
+## told). Each costs a draw of its own however small it is, and from across the town none of it shows.
+func _take_fine() -> TownMesh:
+	const FINE := 2.6
+	var out := TownMesh.new()
+	out.one_shadow = true
+	for key: String in _surfaces.keys():
+		var v: PackedVector3Array = _surfaces[key].v
+		var area := 0.0
+		for t in range(0, v.size(), 3):
+			area += (v[t + 1] - v[t]).cross(v[t + 2] - v[t]).length() * 0.5
+			if area > FINE:
+				break
+		if area <= FINE:
+			out._surfaces[key] = _surfaces[key]
+			_surfaces.erase(key)
+	return out
 
 
 ## goods_range > 0: small wares (TownMats.GOODS, SMALL) go into a second mesh,

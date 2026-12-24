@@ -1371,7 +1371,16 @@ func _shelf() -> void:
 	tm.blob(ledge + Vector3(2.8, 2.35, -1.4), Vector3(0.14, 0.2, 0.14), "lantern", 6, 4)
 	_light(ledge + Vector3(2.8, 2.2, -1.0), 1.4, 9.0)
 	# a hiding boulder at the top of the steps
-	_rock(pts[0] + Vector3(-1.8, 1.0, -1.8), Vector3(1.4, 1.1, 1.2), rock)
+	# (a split block with a flake leaned on it, as if the wall's builders had left it; on the side that
+	# faces the drop somebody has scratched a boat)
+	var b0: Vector3 = pts[0] + Vector3(-1.8, 0.55, -1.8)
+	Stones.block(tm, b0 + Vector3(-0.42, 0.18, 0.05), Vector3(1.15, 1.75, 1.45), "ancient_cut", Vector3(3, 14, -7), 9, 0.11, 0.16)
+	Stones.block(tm, b0 + Vector3(0.72, 0.0, 0.12), Vector3(0.95, 1.2, 1.25), "ancient_cut", Vector3(-4, -9, 9), 8, 0.12, 0.14)
+	Stones.block(tm, b0 + Vector3(0.35, 0.05, -0.86), Vector3(1.25, 1.3, 0.34), "stone_dark_cut", Vector3(24, 6, 4), 7, 0.1, 0.1)
+	Stones.block(tm, b0 + Vector3(-1.2, -0.42, -0.5), Vector3(0.62, 0.45, 0.55), "stone_dark_cut", Vector3(5, 38, 8), 4, 0.14)
+	tm.tube([b0 + Vector3(0.45, 0.02, 0.79), b0 + Vector3(0.6, -0.1, 0.8), b0 + Vector3(0.82, -0.1, 0.8), b0 + Vector3(0.98, 0.02, 0.79)], [0.008, 0.011, 0.011, 0.008], "bone", 4)
+	tm.tube([b0 + Vector3(0.71, -0.08, 0.8), b0 + Vector3(0.71, 0.24, 0.78), b0 + Vector3(0.9, 0.06, 0.79)], [0.008, 0.009, 0.007], "bone", 4)
+	tm.add_shape(TownMesh.box_shape(Vector3(2.5, 1.9, 1.6)), Transform3D(Basis(), b0))
 	anchors["chest"] = Transform3D(Basis(), ledge + Vector3(0.0, 0.0, -1.2))
 	anchors["inner"] = ledge
 	anchors["approach"] = Vector3(-2.0, 0.0, -6.0)
