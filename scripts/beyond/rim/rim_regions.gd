@@ -11,7 +11,7 @@ const SH_ICE := preload("res://art/shaders/region_ice.gdshader")
 
 ## Metres: how far the foot reaches east and north, and how deep the root goes.
 const FOOT := {"butte0": Vector3(88, 72, 22), "butte1": Vector3(52, 48, 15), "butte2": Vector3(98, 66, 10), "sisters": Vector3(36, 24, 14), "fin": Vector3(60, 14, 12),
-	"seracs": Vector3(22, 14, 8), "ice_wall": Vector3(56, 14, 10), "ice_arch": Vector3(28, 9, 9), "nunatak": Vector3(40, 28, 18), "colonnade": Vector3(35, 13, 8),
+	"seracs": Vector3(22, 14, 8), "ice_wall": Vector3(56, 14, 10), "ice_arch": Vector3(28, 9, 9), "nunatak": Vector3(40, 28, 18), "colonnade": Vector3(35, 13, 8), "buttress": Vector3(30, 14, 0),
 	"sea_gate": Vector3(28, 9, 8), "fang": Vector3(18, 13, 14), "dyke": Vector3(58, 11, 12), "glass": Vector3(14, 12, 7)}
 
 ## Region -> [form, x, z, turn in degrees, size].
@@ -42,7 +42,9 @@ const STANDS := {
 		["glass", 2690, 480, 0, 1.0], ["glass", 2640, 520, 80, 0.7], ["glass", 3740, 560, 0, 1.1], ["glass", 3000, -300, 0, 0.9], ["glass", 2540, -60, 200, 1.0],
 		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
 		# basalt pillars in the western valley, where you first see the mountain
-		["colonnade", 2068, 928, 94, 1.75], ["colonnade", 2060, 762, 62, 1.5], ["colonnade", 2096, 868, 8, 0.95], ["colonnade", 2128, 800, 35, 0.7], ["colonnade", 2205, 712, 20, 0.8], ["colonnade", 2325, 745, 150, 0.9], ["colonnade", 2425, 740, 10, 0.8], ["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
+["buttress", 2066, 905, 224, 1.25], ["buttress", 2048, 938, 213, 1.0], ["buttress", 2090, 884, 210, 0.85],
+		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0], ["buttress", 2330, 742, 240, 1.1],
+		["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
 
 var land: BeyondRimLand
@@ -114,7 +116,14 @@ func _stand(region: String, s: Array, body: StaticBody3D) -> void:
 		low = minf(low, h)
 		sum += h / 16.0
 	at.y = minf(lerpf(low, sum, 0.5), low + foot.z * 0.6)
-	var xf := Transform3D(turn.scaled(Vector3.ONE * size), at)
+	var stretch := Vector3.ONE * size
+	if what == "buttress":        # it lies on the wall's slope, whatever that is there
+		var down := turn.z * foot.y
+		var fall := (gen.height_at(at.x - down.x, at.z - down.z) - gen.height_at(at.x + down.x, at.z + down.z)) / (2.0 * foot.y)
+		stretch.z *= clampf(1.6 / maxf(fall, 0.1), 0.55, 1.2)
+		at.y = gen.height_at(at.x, at.z)
+		_rubble(at, turn, foot)
+	var xf := Transform3D(turn * Basis.from_scale(stretch), at)
 	var mi := MeshInstance3D.new()
 	mi.name = "%s_%d" % [what.to_pascal_case(), get_child_count()]
 	mi.mesh = load(FILES % what)
@@ -130,9 +139,31 @@ func _stand(region: String, s: Array, body: StaticBody3D) -> void:
 	body.add_child(cs)
 
 
+## What has broken off the pillars lies below them, the biggest pieces furthest down.
+func _rubble(at: Vector3, turn: Basis, foot: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(at)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SLAB, _look("volcano", "colonnade"))
+	mm.instance_count = 46
+	for k in mm.instance_count:
+		var out := rng.randf()
+		var p := at + turn * Vector3(rng.randfn(0.0, 0.42) * foot.x, 0, foot.y * lerpf(0.7, 2.6, out))
+		var big := rng.randf_range(0.5, 1.3) * lerpf(0.8, 2.0, out)
+		p.y = gen.height_at(p.x, p.z) + big * 0.1
+		var lie := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6)))
+		mm.set_instance_transform(k, Transform3D(lie * Basis.from_scale(Vector3(1.5, 1.0, 1.1) * big), p))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Rubble_%d" % get_child_count()
+	mi.multimesh = mm
+	mi.visibility_range_end = 420.0
+	add_child(mi)
+
+
 func _look(region: String, what: String) -> ShaderMaterial:
 	var ice := what in ["seracs", "ice_wall", "ice_arch"]
-	var key := region + (what if what in ["glass", "dyke"] else "_ice" if ice else "")
+	var key := region + (what if what in ["glass", "dyke", "buttress"] else "_ice" if ice else "")
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = SH_ICE if ice else SH_ROCK
@@ -147,6 +178,8 @@ func _look(region: String, what: String) -> ShaderMaterial:
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
 				p = {"rock_layer": 13, "pale": Color(0.31, 0.33, 0.355), "deep": Color(0.13, 0.14, 0.155), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
+			"volcanobuttress":        # the wall's own stone
+				p = {"rock_layer": 13, "pale": Color(0.42, 0.51, 0.68), "deep": Color(0.22, 0.275, 0.37), "photo": 0.2, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 2.0}
 			"volcanodyke":
 				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
