@@ -7,7 +7,7 @@ Not counted: speckled cloud edges (one frame of a dither that FSR 2 averages in 
 |---|---|---|---|---|---|
 | 1 | Heart Tree plaza from a roof | 0,-150,28 looking south | Paving turns to a white, glaring sheet past 40 m | Far stones drawn stone by stone in the near ones' own colours, blending into their average before they flicker | fixed |
 | 2 | Streets and the main road from above | 0,10,28 north | Same white ribbons; every road brighter than the houses | As 1; worn and stained stretches some metres wide | fixed |
-| 3 | Duel ring | -120,-80,28 east | White disc in the middle of the meadow | As 1 | fixed (still plain) |
+| 3 | Duel ring | -120,-80,28 east | White disc in the middle of the meadow | As 1 | better |
 | 4 | Meadows | 0,10,28 north | Flat green felt once the blades end | Tussocks, damp hollows, seed heads and flower drifts past the blades (turf_paint tp_afar) | fixed |
 | 5 | Steep bank by the watchtower | 250,30,3 north-west | Grass texture smeared down the slope | As 4; no blades grow on it still | better |
 | 6 | Wall, ledges | 0,10,28 north | Chalk-white lines along every ledge | Dark soil and moss on what faces up, weaker rim light | fixed |
