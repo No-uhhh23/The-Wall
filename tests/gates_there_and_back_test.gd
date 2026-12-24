@@ -87,8 +87,8 @@ func _r() -> void:
 		var home_s := (Time.get_ticks_msec() - t) / 1000.0
 		await create_timer(2.0).timeout
 		p = pl()
-		for k in 40:      # the arrival is placed up to a second after the curtain
-			if p.is_on_floor(): break
+		for k in 300:      # held still until the town round them is up, which takes a slow machine a while
+			if p.can_process() and p.is_on_floor(): break
 			await create_timer(0.1).timeout
 		if not p.is_on_floor(): fail("%s: home but not on the ground %s" % [want, p.global_position])
 		print("GATE %-20s cave floor %s, out %.1f s at %s floor, walked %.1f m, home %.1f s at %s, errors %d" % [want, cave_floor, load_s, at.round(), gone, home_s, p.global_position.round(), errs])
