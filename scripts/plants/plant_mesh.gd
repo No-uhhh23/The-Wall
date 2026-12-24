@@ -9,6 +9,7 @@ const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
 const VARIANTS := 2
 ## Near mesh up to x metres, middle mesh up to y, far mesh after that.
 const LODS := Vector2(38.0, 130.0)
+const BARK := 14     # the card layer that means bark in a mesh from whole()
 const MID_LAYER := {0: 3, 1: 3, 6: 3, 7: 7, 8: 8}
 
 enum { SPRIG, ROUND, SPRUCE, CLUMP, CONIFER, FERN, SHRUB, BLOSSOM, TWIGS, MOSS, PINE }
@@ -85,6 +86,23 @@ class Buf:
 		c0.append(clampi(int(round(layer / 16.0 * 255.0)), 0, 255))
 		c0.append(clampi(int(round(accent / 8.0 * 255.0)), 0, 255))
 
+	## Takes another one in, with `a` as the alpha of its colours and all of it on card layer `layer` (-1 = as it is).
+	func take(o: Buf, a: float, layer: int) -> void:
+		var base := v.size()
+		v.append_array(o.v)
+		n.append_array(o.n)
+		uv.append_array(o.uv)
+		uv2.append_array(o.uv2)
+		for c in o.col:
+			col.append(Color(c, a))
+		var at := c0.size()
+		c0.append_array(o.c0)
+		if layer >= 0:
+			for i in o.v.size():
+				c0[at + i * 4 + 2] = int(round(layer / 16.0 * 255.0))
+		for i in o.idx:
+			idx.append(base + i)
+
 	func add_to(m: ArrayMesh, mat: Material) -> void:
 		if v.is_empty():
 			return
@@ -140,6 +158,26 @@ static func _dress(bufs: Array, species: String, level: int, toon: bool) -> Arra
 	(bufs[0] as Buf).add_to(m, bark_mat(str(SPECIES[species].get("bark", "oak")), float(SPECIES[species].flex), level, toon))
 	(bufs[1] as Buf).add_to(m, leaf_mat(species, level, toon))
 	return m
+
+
+## The far version of both shapes of a kind, trunk and leaves in one surface, so that a cell of
+## far trees is one draw and not four. A tree picks its shape by its colour's alpha (whole_color).
+static func whole(species: String, toon: bool) -> ArrayMesh:
+	var key := "%s/whole/%s" % [species, toon]
+	if not _meshes.has(key):
+		var all := Buf.new()
+		for variant in VARIANTS:
+			var bufs := _shaped(species, variant, 2)
+			for i in 2:
+				all.take(bufs[i], 1.0 if variant == 0 else 0.5, BARK if i == 0 else -1)
+		var m := ArrayMesh.new()
+		all.add_to(m, whole_mat(species, toon))
+		_meshes[key] = m
+	return _meshes[key]
+
+
+static func whole_color(leaf: Color, variant: int) -> Color:
+	return Color(leaf, 1.0 if variant == 0 else 0.5)
 
 
 ## Models what will be wanted near you before you are there, one after the other on a worker:
@@ -590,20 +628,35 @@ static func _lod_params(m: ShaderMaterial, level: int, low: bool) -> void:
 static func leaf_mat(species: String, level: int, toon: bool) -> ShaderMaterial:
 	var key := "leaf/%s/%d/%s" % [species, level, toon]
 	if not _mats.has(key):
-		var sp: Dictionary = SPECIES[species]
 		var m := ShaderMaterial.new()
 		m.shader = load("res://art/shaders/plant_card%s.gdshader" % ("_toon" if toon else ""))
-		m.set_shader_parameter("cards", cards_texture())
-		_lod_params(m, level, is_low(species))
-		m.set_shader_parameter("flex", sp.flex)
-		m.set_shader_parameter("flex_height", 0.6 if is_low(species) else 6.0)
-		m.set_shader_parameter("push_ground", 1.0 if is_low(species) else 0.0)
-		m.set_shader_parameter("alpha_cut", [0.4, 0.36, 0.3][level])
-		if sp.has("shine"):
-			m.set_shader_parameter("emission_energy", float(sp.shine))
-			m.set_shader_parameter("emission_color", Color(1.0, 0.75, 0.55))
-		if is_low(species):
-			m.set_shader_parameter("shrink", Vector2(330.0, 400.0))
+		_leaf_params(m, species, level)
+		_mats[key] = m
+	return _mats[key]
+
+
+static func _leaf_params(m: ShaderMaterial, species: String, level: int) -> void:
+	var sp: Dictionary = SPECIES[species]
+	m.set_shader_parameter("cards", cards_texture())
+	_lod_params(m, level, is_low(species))
+	m.set_shader_parameter("flex", sp.flex)
+	m.set_shader_parameter("flex_height", 0.6 if is_low(species) else 6.0)
+	m.set_shader_parameter("push_ground", 1.0 if is_low(species) else 0.0)
+	m.set_shader_parameter("alpha_cut", [0.4, 0.36, 0.3][level])
+	if sp.has("shine"):
+		m.set_shader_parameter("emission_energy", float(sp.shine))
+		m.set_shader_parameter("emission_color", Color(1.0, 0.75, 0.55))
+	if is_low(species):
+		m.set_shader_parameter("shrink", Vector2(330.0, 400.0))
+
+
+static func whole_mat(species: String, toon: bool) -> ShaderMaterial:
+	var key := "whole/%s/%s" % [species, toon]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://art/shaders/plant_whole%s.gdshader" % ("_toon" if toon else ""))
+		_bark_params(m, str(SPECIES[species].get("bark", "oak")))
+		_leaf_params(m, species, 2)
 		_mats[key] = m
 	return _mats[key]
 
@@ -613,18 +666,22 @@ static func bark_mat(kind: String, flex: float, level: int, toon: bool) -> Shade
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://art/shaders/plant_bark%s.gdshader" % ("_toon" if toon else ""))
-		m.set_shader_parameter("albedo_height", load("res://art/textures/nature/nature_albedo_height.webp"))
 		m.set_shader_parameter("normal_rough", load("res://art/textures/nature/nature_normal_rough.webp"))
-		m.set_shader_parameter("layer", 1 if kind == "pine" else 0)
-		m.set_shader_parameter("tile", 1.4 if kind == "pine" else 1.8)
+		_bark_params(m, kind)
 		_lod_params(m, level, false)
 		m.set_shader_parameter("flex", flex)
-		match kind:
-			"birch":
-				m.set_shader_parameter("birch", 1.0)
-				m.set_shader_parameter("moss", 0.15)
-			"dead":
-				m.set_shader_parameter("tint_from_instance", true)
-				m.set_shader_parameter("moss", 0.2)
 		_mats[key] = m
 	return _mats[key]
+
+
+static func _bark_params(m: ShaderMaterial, kind: String) -> void:
+	m.set_shader_parameter("albedo_height", load("res://art/textures/nature/nature_albedo_height.webp"))
+	m.set_shader_parameter("layer", 1 if kind == "pine" else 0)
+	m.set_shader_parameter("tile", 1.4 if kind == "pine" else 1.8)
+	match kind:
+		"birch":
+			m.set_shader_parameter("birch", 1.0)
+			m.set_shader_parameter("moss", 0.15)
+		"dead":
+			m.set_shader_parameter("tint_from_instance", true)
+			m.set_shader_parameter("moss", 0.2)
