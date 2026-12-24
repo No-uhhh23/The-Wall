@@ -243,7 +243,7 @@ void fragment() {
 	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 3.2 * low))) * haze_max / 0.62 * 0.9;
 	fog = min(fog, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
-	lit = mix(lit, dot(lit, vec3(0.45, 0.40, 0.15)) * vec3(0.42, 1.15, 1.75) * 1.25, 0.60 * ember * (1.0 - fo) * (1.0 - 0.7 * thin));
+	lit = mix(lit, dot(lit, vec3(0.45, 0.40, 0.15)) * vec3(0.30, 1.20, 1.75) * 1.45, 0.82 * ember * (1.0 - fo) * (1.0 - 0.7 * thin));
 	air = mix(air, dot(air, vec3(0.33)) * vec3(0.95, 0.90, 1.15), 0.5 * ember);
 	lit = mix(lit, air, clamp(fog * (1.0 - 0.35 * ember), 0.0, 0.92));
 

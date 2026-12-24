@@ -38,10 +38,10 @@ void fragment() {
 	float plume = texture(noise_tex, vec2(q.x * 0.61 + flow_time * 0.0011, h * 0.33 - flow_time * 0.0016)).g;
 	float fine = texture(noise_tex, vec2(q.x * 2.3 + flow_time * 0.002, h * 1.1 - flow_time * 0.004)).b;
 	float mass = broad * 0.50 + plume * 0.34 + fine * 0.16;
-	float veil = smoothstep(0.20 + 0.20 * h, 0.44 + 0.20 * h, mass) * (1.0 - smoothstep(0.35, 1.0, h)) * smoothstep(0.0, 0.10, h) * 0.95;
-	// Seen along the crest the veils lie one behind the other: there they thin out, or they are one straight white band.
-	vec3 sheet = normalize(cross(dFdx(v_world), dFdy(v_world)));
-	veil *= mix(1.0, smoothstep(0.10, 0.55, abs(dot(sheet, v))), smoothstep(400.0, 1200.0, dist));
+	// Thick here, hardly there: of one even weight it was a straight white band down the wave's end.
+	float soft = log2(float(textureSize(noise_tex, 0).x) / 14.0);      // the broad part of the noise only
+	float gale = textureLod(noise_tex, vec2(uv.x * 0.21 + COLOR.g * 0.4 + h * 0.05, 0.6), soft).r * 0.6 + textureLod(noise_tex, vec2(uv.x * 0.47 + h * 0.09, 0.2 + COLOR.g * 0.3), soft).g * 0.4;
+	float veil = smoothstep(0.20 + 0.20 * h, 0.44 + 0.20 * h, mass) * (1.0 - smoothstep(0.35, 1.0, h)) * smoothstep(0.0, 0.10, h) * 0.95 * mix(0.08, 1.0, smoothstep(0.42, 0.58, gale));
 	// Fringe: whole at the lip, torn to threads and beads below it.
 	float strand = texture(noise_tex, vec2(uv.x * 3.1 + h * 0.08, h * 0.22)).r * 0.55 + texture(noise_tex, vec2(uv.x * 8.3, h * 0.9 + 0.3)).g * 0.45;
 	float torn = smoothstep(0.10 + 0.52 * h, 0.22 + 0.56 * h, strand) * smoothstep(0.0, 0.42, h + (strand - 0.5) * 0.5);
