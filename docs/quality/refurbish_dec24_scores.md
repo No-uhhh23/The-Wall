@@ -349,3 +349,12 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | town | 6 | 33 | Stable yard | 8 | A real dirty yard with a crumbling heap. Next: hoof marks in the round pen |
 | 2 | town | 6 | 44 | Front gardens, west | 8 | Worn stones sunk into the ground before each door. Next: more in flower |
 | 2 | town | 6 | 46 | Churchyard | 9 | Grass has taken the graves back; a boat, a door and a pair of boots stand for the people |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | mobs | 6 | 40 | Big animals' charge | 8 | The mammoth hooks with its tusks, rears up and cracks the ground, each told well ahead. Next: the elk and rhino shown the same way |
+| 1 | mobs | 6 | 41 | Small hunters' bite | 8 | The lynx creeps flat before it springs, the owl falls out of the night above you. Next: the owl's shadow growing under you as warning |
+| 1 | mobs | 6 | 42 | The land's own light | 9 | The lamp goes out, and comes on again behind your back. The best trick of all the creatures |
+| 1 | mobs | 6 | 43 | Fire creatures | 8 | Bombs thrown high with rings where they land, you have to move. Next: smoke before the throw |
+| 1 | mobs | 6 | 44 | Quills | 7 | It turns its back and shoots, right, but the quills are a few faint white hairs and nothing warns you before they fly |
+| 1 | mobs | 6 | 45 | Ways to fall | 9 | The ray comes apart into cloud, the crawler blows up once more and goes cold, the lamp fades out in its owner's hand |
