@@ -344,7 +344,7 @@ def colonnade(solid=False):
         if not foot(x, z): continue
         back = 21 + 9 * np.cos(np.abs(np.mod(x + 12, 24) - 12) / 12 * np.pi) * .6 + 9 * np.exp(-(x / 11) ** 2); step = 14 - (6.5 - z) * 1.15; r = dice[i]
         t = back + (r - .5) * 6 - 11 * (r > .88) if z > 5 else step + (r - .5) * 5 + 7 * (r > .90); tops[i] = max(t - 11 * ss(26, 37, abs(x)), .6 + 2.4 * r)
-    near = [[] for _ in S]
+    snapped = tops; tops = drained(S, tops, np.zeros(len(S)), .9); near = [[] for _ in S]
     for (a, b), _ in zip(V.ridge_points, V.ridge_vertices): near[a].append(b); near[b].append(a)
     out = []
     lean = lambda p: A((p[0] * (1 + max(p[1] - 8, 0) * .003), p[1], p[2] + max(p[1] - 12, 0) * .07))
@@ -354,7 +354,7 @@ def colonnade(solid=False):
         side = [min(near[i], key=lambda j, u=u: np.linalg.norm(S[j] - (c + (u - c) * 2))) for u in m]
         dark = lambda k, y, side=side: .16 + .62 * float(ss(tops[side[k]] - 3.5, tops[side[k]] + 1.5, y))
         ys = []; y = -9 + g.uniform(2, 6)
-        while y < tops[i] - 1.6: ys.append(y); y += g.uniform(3.6, 10.)
+        while y < snapped[i] - 1.6: ys.append(y); y += g.uniform(3.6, 10.)
         tilt = g.normal(0, .10, 2) + (g.normal(0, .35, 2) if dice[i] > .88 else 0); prism(P, -9., ys + [tops[i]], tilt, dark, out, g)
         if solid: del out[mark:]; block(P, -9., tops[i], tilt, out)
     parts = [faces([(lean(a), lean(b), lean(c), w, lean(e)) for a, b, c, w, e in out])]
