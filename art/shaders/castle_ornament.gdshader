@@ -13,6 +13,8 @@ shader_type spatial;
 //          5 dressed trim stone: big quiet blocks with fine joints
 //          6 chased metal
 //          7 carved tracery panel (rows of pointed arches)
+//          8 a window that tells something: bands of wind round a roundel. UV is the pane's own:
+//            x -1 to 1 across it (plus 4 for each picture: ship, gull, star, anchor, towers), y in half widths from its foot
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -182,6 +184,58 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		h = smoothstep(0.15, 0.45, z);
 		c = mix(col_b.rgb, col_a.rgb, h);
 		c = mix(c, vec3(0.34, 0.45, 0.39), smoothstep(0.42, 0.62, sn_fbm(uv * 1.9 + 2.0)) * 0.75);      // gone green
+	} else if (pattern == 8) {
+		float pic = floor(uv.x / 4.0);
+		vec2 p = vec2(uv.x - pic * 4.0 - 2.0, uv.y);
+		float bend = 0.55 * sin(p.x * 1.4 + p.y * 0.6 + pic) + 0.16 * sin(p.x * 3.4 - p.y * 1.2);
+		float t = (p.y + bend) * 1.3;
+		float row = floor(t);
+		float along = p.x * 0.9 + sn_hash(vec2(row, pic)) * 5.0;
+		float edge = min(min(fract(t), 1.0 - fract(t)) / 1.3, min(fract(along), 1.0 - fract(along)) / 0.9);
+		float id = sn_hash(vec2(row + pic * 13.0, floor(along)));
+		float up = clamp((p.y + bend * 0.7) / 6.5, 0.0, 1.0);
+		c = mix(col_a.rgb * vec3(0.34, 0.44, 0.62), col_a.rgb, smoothstep(0.0, 0.45, up));
+		c = mix(c, vec3(0.86, 0.90, 0.88), smoothstep(0.4, 1.0, up) * 0.75);
+		c = mix(c, col_d.rgb, step(0.62, id) * 0.6);
+		c = mix(c, col_c.rgb, step(0.90, id) * 0.85);
+		c *= 0.72 + 0.5 * sn_hash(vec2(id * 71.0, 3.0));
+		vec2 q = (p - vec2(0.0, 3.2)) / 0.76;
+		float d = length(q);
+		if (d < 1.16) {
+			edge = min(abs(d - 1.0), 1.16 - d) * 0.76;
+			c = col_c.rgb * (0.75 + 0.3 * sn_hash(vec2(floor(atan(q.y, q.x) * 1.9), pic)));
+			if (d < 1.0) {
+				c = mix(vec3(0.93, 0.88, 0.72), col_a.rgb * 0.9, smoothstep(-0.1, 0.9, q.y));
+				float s = 1.0;
+				float ax = abs(q.x);
+				if (pic < 0.5) {
+					s = max(max(-0.52 - q.y, q.y + 0.22), ax - 0.66 - (q.y + 0.22) * 0.8);
+					s = min(s, max(length(q - vec2(-0.45, 0.12)) - 0.62, -(length(q - vec2(-0.75, 0.12)) - 0.55)));
+					s = min(s, max(length(q - vec2(-0.02, 0.18)) - 0.52, -(length(q - vec2(-0.32, 0.18)) - 0.50)));
+				} else if (pic < 1.5) {
+					s = abs(q.y - 0.42 * sin(ax * 3.3) + 0.16 + 0.1 * q.x) - 0.13 * (1.0 - ax * 1.2);
+					s = min(s, length((q - vec2(0.0, -0.18)) * vec2(1.0, 0.7)) - 0.12);
+				} else if (pic < 2.5) {
+					s = star8(q * mat2(vec2(0.924, 0.383), vec2(-0.383, 0.924)), 0.22);
+					s = min(s, (ax + abs(q.y)) - 0.24 - 0.45 * abs(ax - abs(q.y)));
+				} else if (pic < 3.5) {
+					s = max(ax - 0.06, abs(q.y + 0.05) - 0.5);
+					s = min(s, abs(length(q - vec2(0.0, 0.58)) - 0.13) - 0.045);
+					s = min(s, max(abs(q.y - 0.28) - 0.05, ax - 0.34));
+					s = min(s, max(abs(length(q - vec2(0.0, -0.02)) - 0.52) - 0.07, q.y + 0.18));
+				} else {
+					s = max(max(ax - 0.13, -0.55 - q.y), q.y - 0.55);
+					s = min(s, max(max(abs(ax - 0.36) - 0.11, -0.55 - q.y), q.y - 0.15));
+					s = min(s, length((q - vec2(0.0, -0.95)) * vec2(0.7, 1.0)) - 0.52);
+				}
+				float in_ = 1.0 - smoothstep(-aa, aa + 0.02, s);
+				c = mix(c, vec3(0.055, 0.10, 0.17), in_);
+				edge = min(edge, mix(1.0, abs(s) * 0.76 + 0.012, step(abs(s), 0.05)));
+			}
+		}
+		h = smoothstep(0.018, 0.045 + aa * 1.5, edge);
+		c = mix(vec3(0.045, 0.045, 0.055), c, h);
+		glow = h * (0.7 + 0.45 * sn_noise(p * 2.3));
 	} else {
 		vec2 q = uv / unit;
 		float w = aa / unit.x;
@@ -206,6 +260,7 @@ vec3 average() {
 	if (pattern == 4) return (col_a.rgb * 0.70 + col_b.rgb * 0.26 + col_c.rgb * 0.04) * 0.9;
 	if (pattern == 5) return mix(col_a.rgb, col_b.rgb, 0.07) * 0.97;
 	if (pattern == 6) return mix(col_b.rgb, col_a.rgb, 0.7);
+	if (pattern == 8) return mix(col_a.rgb, vec3(0.75, 0.78, 0.74), 0.3) * 0.72;
 	return mix(col_b.rgb, col_a.rgb, 0.6);
 }
 

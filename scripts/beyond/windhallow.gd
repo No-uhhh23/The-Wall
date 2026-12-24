@@ -28,6 +28,13 @@ var _waymarks := false           # no wardens at the gate: the giants stand ther
 func _build() -> void:
 	_site = root.global_transform
 	_beds = [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18)]
+	# the road runs far beyond a castle's own clearing: no grass through it, no trees on it
+	var clear := []
+	for k in 9:
+		var c := _road(k / 8.0)
+		var w := _site * Vector3(c.x, 0, c.y)
+		clear.append([Vector2(w.x, w.z), 14.0, 0.0, root])
+	root.set_meta("clearings", clear)
 	await super._build()
 
 
@@ -404,13 +411,25 @@ static func statue_material() -> ShaderMaterial:
 	return m
 
 
+## Oak off a ship's bow, the last of its paint in the folds.
+static func wood_material() -> ShaderMaterial:
+	var m := Wonder.stone("windhallow_wood", Color(0.36, 0.27, 0.19), Color(0.25, 0.30, 0.33), Color(0.47, 0.42, 0.33), 0.25, 0.3)
+	m.set_shader_parameter("deep", Color(0.12, 0.09, 0.07))
+	m.set_shader_parameter("cracked", 0.5)
+	m.set_shader_parameter("lichen", 0.0)
+	return m
+
+
 ## A sculpture out of models/beyond, with its collision. (Main thread.)
-func _stand(what: String, xf: Transform3D, solid := true) -> void:
+func _stand(what: String, xf: Transform3D, solid := true, reach := 0.0, wood := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = what
 	mi.mesh = load(Monuments.DIR % what)
-	mi.material_override = statue_material()
+	mi.material_override = wood_material() if wood else statue_material()
 	mi.transform = xf
+	if reach > 0.0:      # indoors: gone with the room, and no sun to throw a shadow
+		mi.visibility_range_end = reach
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	if solid:
 		var body := StaticBody3D.new()
@@ -448,8 +467,8 @@ func _ground_works() -> void:
 		var l := c - side * wide
 		var r := c + side * wide
 		var y := maxf(maxf(_ground(l.x, l.y), _ground(r.x, r.y)), _ground(c.x, c.y)) + 0.10
-		if k == 0:
-			y = -0.72
+		if k < 4:
+			y = maxf(y, lerpf(-0.70, y, k / 4.0))
 		edge.append([l, r, y, d, minf(minf(_ground(l.x, l.y), _ground(r.x, r.y)), y)])
 	for k in rows:
 		var a: Array = edge[k]

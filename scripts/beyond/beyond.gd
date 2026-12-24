@@ -162,6 +162,8 @@ func _finish_loading() -> void:
 	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
 	await wonders.choose(self, clear + lying)
 	clear.append_array(wonders.clearings())
+	for l in landmarks.get_children():
+		clear.append_array(l.get_meta("clearings", []))   # what a landmark has built outside its own round (Windhallow's road)
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
 	await scatter.build(gen, clear + lying)
