@@ -234,3 +234,175 @@ func drift(c: Vector3, rx: float, rz: float, yaw: float, rise: Callable, mat: St
 	sh.backface_collision = true
 	sh.set_faces(solid)
 	tm.add_shape(sh, Transform3D.IDENTITY, "sand")
+
+
+# --- Hide on ribs ---------------------------------------------------------------------------
+
+## A long tent of skins stretched over pairs of ribs, along local Z. rings: [z, half
+## the width, height] for every pair. It has an inside, so one can walk through it.
+## o: skin, lining, rib (material), r (thickness of a rib), over (how far the ribs' tips
+##    cross above the ridge), thick, gone (Callable(ring, column) -> bool: skin torn away there)
+func hide_over(rings: Array, o := {}) -> void:
+	const M := 18
+	const BETWEEN := 4
+	var th: float = o.get("thick", 0.10)
+	var skin: String = o.get("skin", "leather")
+	var lining: String = o.get("lining", "leather_dark")
+	var gone: Callable = o.get("gone", Callable())
+	var r: float = o.get("r", 0.13)
+	var over: float = o.get("over", 0.0)
+	var cut := func(row: Array, a: float, by: float) -> Vector3:
+		var c := cos(a)
+		return Vector3(signf(c) * pow(absf(c), 0.85) * (float(row[1]) + by), pow(sin(a), 0.85) * (float(row[2]) + by) - (0.3 if sin(a) < 0.02 else 0.0), row[0])
+	var fine_rings := []
+	for i in rings.size() - 1:
+		for s in BETWEEN:
+			var t := s / float(BETWEEN)
+			var dip := 1.0 - 0.055 * sin(t * PI)
+			var a: Array = rings[i]
+			var b: Array = rings[i + 1]
+			fine_rings.append([lerpf(a[0], b[0], t), lerpf(a[1], b[1], t) * dip, lerpf(a[2], b[2], t) * dip])
+	fine_rings.append(rings[-1])
+	var solid := PackedVector3Array()
+	var out_ := []
+	var in_ := []
+	for row: Array in fine_rings:
+		var p := []
+		var q := []
+		for m in M + 1:
+			p.append(cut.call(row, PI * m / M, 0.0) + Vector3(0, 0.03 * sin(m * 2.1 + float(row[0]) * 1.7), 0))
+			q.append(cut.call(row, PI * m / M, -th))
+		out_.append(p)
+		in_.append(q)
+	for i in fine_rings.size() - 1:
+		for m in M:
+			if gone.is_valid() and gone.call(i / float(BETWEEN), m / float(M)):
+				continue
+			var a := [out_[i][m], out_[i + 1][m], out_[i + 1][m + 1], out_[i][m + 1]]
+			var b := [in_[i][m], in_[i + 1][m], in_[i + 1][m + 1], in_[i][m + 1]]
+			var n: Vector3 = ((a[1] as Vector3) - a[0]).cross((a[3] as Vector3) - a[0]).normalized()
+			var mid: Vector3 = ((a[0] as Vector3) + a[2]) * 0.5
+			if n.dot(Vector3(mid.x, mid.y - 0.5, 0)) < 0.0:
+				n = -n
+			var uv := [Vector2(a[0].z, m * 0.45), Vector2(a[1].z, m * 0.45), Vector2(a[1].z, (m + 1) * 0.45), Vector2(a[0].z, (m + 1) * 0.45)]
+			tm.quad(a[0], a[1], a[2], a[3], skin, uv, [n, n, n, n])
+			tm.quad(b[0], b[1], b[2], b[3], lining, uv, [-n, -n, -n, -n])
+			solid.append_array([a[0], a[1], a[2], a[0], a[2], a[3]])
+	for e: int in [0, fine_rings.size() - 1]:      # the hems at both ends, rolled round a cord
+		tm.tube((out_[e] as Array).map(func(q: Vector3) -> Vector3: return q - Vector3(0, th * 0.4, 0)), _same(M + 1, th * 0.75), skin, 6)
+	for row: Array in rings:
+		for sx: float in [-1.0, 1.0]:
+			var pts := []
+			var rad := []
+			for m in 9:
+				var a := PI * 0.5 * m / 8.0
+				var q: Vector3 = cut.call(row, a, r * 0.35)
+				pts.append(Vector3(q.x * sx, q.y, q.z + 0.10 * sx * r))
+				rad.append(r * lerpf(1.25, 0.8, m / 8.0))
+			pts[0] = (pts[0] as Vector3) + Vector3(sx * 0.05, -0.35, 0)
+			if over > 0.0:
+				var top: Vector3 = pts[-1]
+				pts[-1] = top + Vector3(sx * 0.10, 0.02, 0)
+				pts.append(top + Vector3(-sx * over * 0.45, over * 0.42, 0))
+				pts.append(top + Vector3(-sx * over * 0.75, over * 1.05, 0))
+				rad.append_array([r * 0.62, r * 0.2])
+			tm.tube(pts, rad, String(o.get("rib", "old_bone")), 8)
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(solid)
+	tm.add_shape(sh, Transform3D.IDENTITY, "wood")
+
+
+func _same(n: int, r: float) -> Array:
+	var out_ := []
+	out_.resize(n)
+	out_.fill(r)
+	return out_
+
+
+## Closes one end of such a tent with laced skins, a door left in the middle.
+## out: +1 or -1, the way it looks. door: [half width, height, how far the flap is drawn aside 0..1]
+func hide_end(row: Array, out_way: float, door: Array, skin := "leather", glow := "window") -> void:
+	const N := 14
+	var hw: float = row[1]
+	var h: float = row[2]
+	var z: float = row[0]
+	for s: float in [0.0, 1.0]:
+		for i in N:
+			var x0 := lerpf(-hw, hw, i / float(N))
+			var x1 := lerpf(-hw, hw, (i + 1) / float(N))
+			var y := func(x: float) -> float: return h * pow(maxf(1.0 - pow(absf(x) / hw, 1.0 / 0.85 * 2.0), 0.0), 0.425)
+			var low := float(door[1]) if absf((x0 + x1) * 0.5) < float(door[0]) else -0.25
+			if maxf(y.call(x0), y.call(x1)) <= low:
+				continue
+			var n := Vector3(0.10 * sin(i * 2.3), 0.05, out_way * (1.0 if s == 0.0 else -1.0)).normalized()
+			var zz := z + out_way * (0.0 if s == 0.0 else -0.10)
+			var bow := func(x: float) -> float: return zz + out_way * 0.05 * sin(x * 5.0)
+			tm.quad(Vector3(x0, low, bow.call(x0)), Vector3(x1, low, bow.call(x1)), Vector3(x1, maxf(y.call(x1), low), bow.call(x1)), Vector3(x0, maxf(y.call(x0), low), bow.call(x0)), skin,
+				[Vector2(x0, low), Vector2(x1, low), Vector2(x1, y.call(x1)), Vector2(x0, y.call(x0))], [n, n, n, n])
+	var half: float = door[0]
+	var dh: float = door[1]
+	for sx: float in [-1.0, 1.0]:
+		pole(Vector3(sx * half, -0.3, z + out_way * 0.06), Vector3(sx * half * 0.94, dh + 0.12, z + out_way * 0.06), 0.06, 0.05, "old_bone", null, 7, 0.02)
+	pole(Vector3(-half - 0.2, dh + 0.05, z + out_way * 0.1), Vector3(half + 0.2, dh + 0.07, z + out_way * 0.1), 0.06, 0.05, "old_bone", null, 7, 0.02)
+	if glow != "":
+		tm.box(Vector3(0, dh * 0.5 - 0.1, z - out_way * 0.35), Vector3(half * 2.1, dh + 0.2, 0.04), glow, Vector3.ZERO, false)
+	var open_: float = door[2]
+	if open_ < 1.0:
+		var w := half * 2.0 * (1.0 - open_)
+		rag(Vector3(-half, dh, z + out_way * 0.05), Vector3(-half + w, dh, z + out_way * 0.09), dh * 0.98, skin, 0.05 * out_way)
+
+
+## Washing, fish or herbs on a line from a to b: thing(i, point) draws the i-th.
+func strung(a: Vector3, b: Vector3, sag: float, n: int, thing: Callable) -> void:
+	rope(a, b, sag, 0.014)
+	for i in n:
+		var t := (i + 0.5) / n
+		thing.call(i, a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0))
+
+
+## A fish hung up to dry, split and spread.
+func dry_fish(p: Vector3, long := 0.55, mat := "leather") -> void:
+	var yaw := rng.randf() * TAU
+	var x := Vector3(cos(yaw), 0, sin(yaw))
+	fine.push(Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), p))
+	fine.lathe(Vector3(0, -long, 0), [Vector2(0, 0), Vector2(long * 0.13, long * 0.10), Vector2(long * 0.17, long * 0.35), Vector2(long * 0.10, long * 0.70), Vector2(long * 0.03, long * 0.86), Vector2(0, long * 0.92)], 7, mat)
+	fine.quad(Vector3(0, -long * 0.18, 0.004), Vector3(-long * 0.16, 0.02, 0.004), Vector3(0, -long * 0.05, 0.004), Vector3(long * 0.16, 0.02, 0.004), mat, [], [Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1), Vector3(0, 0, 1)])
+	fine.quad(Vector3(0, -long * 0.18, -0.004), Vector3(-long * 0.16, 0.02, -0.004), Vector3(0, -long * 0.05, -0.004), Vector3(long * 0.16, 0.02, -0.004), mat, [], [Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1), Vector3(0, 0, -1)])
+	fine.pop()
+
+
+## A flight of slab steps up a round wall from angle a0, `turn` radians long; walks as a ramp.
+func round_steps(c: Vector3, r: float, out_: float, a0: float, turn: float, y0: float, y1: float, key: String, rail := true) -> void:
+	var n := int(absf(y1 - y0) / 0.24)
+	var solid := PackedVector3Array()
+	var last := []
+	for i in n:
+		var t := (i + 0.5) / n
+		var a := a0 + turn * t
+		var y := lerpf(y0, y1, (i + 1.0) / n)
+		var d := Vector3(cos(a), 0, sin(a))
+		var b := Basis(Vector3.UP, atan2(d.x, d.z))
+		var go := absf(turn) / n * (r + out_)
+		tm.push(Transform3D(b, c + d * (r + out_ * 0.5 - 0.15) + Vector3(0, y - 0.11, 0)))
+		Stones.block(tm, Vector3.ZERO, Vector3(go * 1.25, 0.22, out_ + 0.3), key, Vector3(0, rng.randfn(0, 1.2), 0), 2, 0.05)
+		if i % 2 == 0:
+			Stones.block(tm, Vector3(0, -0.27, -out_ * 0.22), Vector3(go * 0.7, 0.32, out_ * 0.6), key, Vector3.ZERO, 2, 0.08)
+		tm.pop()
+		if rail and i % 4 == 1:
+			var q := c + d * (r + out_ - 0.10) + Vector3(0, y, 0)
+			tm.tube([q - Vector3(0, 0.1, 0), q + Vector3(0, 1.0, 0)], [0.035, 0.03], "iron_rust", 6)
+			if last:
+				rope(last[0], q + Vector3(0, 0.97, 0), 0.10, 0.022)
+			last = [q + Vector3(0, 0.97, 0)]
+	for i in 25:
+		var q := []
+		for e: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
+			var t := float(e[0]) / 25.0
+			var a := a0 + turn * t
+			q.append(c + Vector3(cos(a), 0, sin(a)) * (r + out_ * float(e[1])) + Vector3(0, lerpf(y0, y1, t), 0))
+		solid.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(solid)
+	tm.add_shape(sh, Transform3D.IDENTITY, "stone")

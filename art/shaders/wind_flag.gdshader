@@ -31,18 +31,23 @@ void vertex() {
 	float du;
 	float dv = 0.0;
 	if (wall) {
-		// three or four long pleats, and a slow belly that lifts it off the stone
+		// pleats from the rod down, and rolls that run the whole length and crack at the foot;
+		// the wall behind lets it out and never in
 		float pl = 7.5 / max(wide, 0.7);
-		float lift = u * u;
-		float w1 = u * 5.5 - TIME * 2.3 + ph;
-		float pleat = sin(UV.y * wide * pl + ph + 0.5 * sin(TIME * 0.9 + u * 3.0));
-		d = 0.05 * wide * (0.35 + u) * (1.0 + pleat) + 0.055 * len * lift * gust * (1.0 + sin(w1));
-		du = 0.05 * wide * (1.0 + pleat) + 0.055 * len * gust * (2.0 * u * (1.0 + sin(w1)) + lift * 5.5 * cos(w1));
-		dv = 0.05 * wide * (0.35 + u) * cos(UV.y * wide * pl + ph) * pl;
+		float pleat = sin(UV.y * wide * pl + ph + 0.8 * sin(TIME * 2.1 + u * 3.0));
+		float w1 = u * 7.5 - TIME * 7.4 + ph + UV.y * 1.1;
+		float w2 = u * 15.0 - TIME * 12.6 + ph * 1.7 - UV.y * 1.6;
+		float amp = 0.075 * len * gust;
+		float env = u * (0.45 + 0.75 * u);
+		float roll = 1.25 + sin(w1) + 0.42 * sin(w2);
+		d = 0.05 * wide * (0.35 + u) * (1.0 + pleat) + amp * env * roll;
+		du = 0.05 * wide * (1.0 + pleat) + amp * ((0.45 + 1.5 * u) * roll + env * (7.5 * cos(w1) + 6.3 * cos(w2)));
+		dv = 0.05 * wide * (0.35 + u) * cos(UV.y * wide * pl + ph) * pl + amp * env * (1.1 * cos(w1) - 0.67 * cos(w2)) / wide;
+		VERTEX += b * 0.045 * len * u * u * (sin(TIME * 2.9 + ph - u * 2.0) + 0.35 * sin(TIME * 7.4 + ph));
 	} else {
 		float a1 = u * 9.5 - TIME * 6.2 + ph + UV.y * 1.3;
 		float a2 = u * 17.0 - TIME * 9.4 + ph * 1.7 - UV.y * 0.9;
-		float amp = 0.075 * len * gust;
+		float amp = 0.095 * len * gust;
 		float env = u * (1.4 - 0.4 * u);
 		d = amp * env * (sin(a1) + 0.35 * sin(a2));
 		du = amp * ((1.4 - 0.8 * u) * (sin(a1) + 0.35 * sin(a2)) + env * (9.5 * cos(a1) + 6.0 * cos(a2)));

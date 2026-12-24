@@ -455,14 +455,14 @@ func _haulers(collar: Vector3) -> void:
 ## in the front of it the staple the chain begins at. `at`: its top, at the feet.
 func _giant_base(at: Vector3, ground: float) -> void:
 	var top := at.y + 0.45
-	for tier: Array in [[6.2, 10.9, ground - 2.2, ground + 1.0], [5.3, 10.0, ground + 1.0, top - 0.42]]:
+	for tier: Array in [[6.2, 10.9, ground - 4.6, ground + 1.0], [5.3, 10.0, ground + 1.0, top - 0.42]]:
 		var hx: float = tier[0]
 		var hz: float = tier[1]
 		var y0: float = tier[2]
 		var y1: float = tier[3]
 		tm.box(Vector3(at.x, (y0 + y1) * 0.5, at.z), Vector3(hx * 2.0 - 0.7, y1 - y0 - 0.02, hz * 2.0 - 0.7), dark)
-		var rows := maxi(roundi((y1 - maxf(y0, ground - 1.0)) / 0.85), 1)
-		var h := (y1 - maxf(y0, ground - 1.0)) / rows
+		var rows := maxi(roundi((y1 - maxf(y0, ground - 3.6)) / 0.85), 1)
+		var h := (y1 - maxf(y0, ground - 3.6)) / rows
 		for r in rows:
 			var y := y1 - h * (r + 0.5)
 			for side in 4:

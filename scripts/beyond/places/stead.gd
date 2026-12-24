@@ -42,3 +42,19 @@ func piece(node_name: String, p: Vector3, paint: Callable, far := 420.0) -> Node
 	k.tm = keep
 	put("Mesh", far, n)
 	return n
+
+
+## Any sculpt of models/beyond by its file name, with its collision. xf: turn, one scale, place.
+func carved(what: String, mat: Material, xf: Transform3D, far := 600.0, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = what.to_pascal_case()
+	mi.mesh = load(BONES % what)
+	mi.material_override = mat
+	mi.transform = xf
+	mi.visibility_range_end = far
+	(parent if parent else self).add_child(mi)
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(Transform3D(Basis.from_scale(xf.basis.get_scale()), Vector3.ZERO) * (load(BONES % (what + "_shape")) as ConcavePolygonShape3D).get_faces())
+	body_of(shape, Transform3D(xf.basis.orthonormalized(), xf.origin), parent)
+	return mi

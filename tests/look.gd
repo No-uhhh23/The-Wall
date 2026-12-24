@@ -18,6 +18,7 @@ extends SceneTree
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
 ##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
+##   --clock=0.25  seconds the wind and the water go on from one picture to the next (else they stand still)
 ##   --serve=DIR   stays open: waits for DIR/views.txt with more --at, --view, --site (one a line, without the
 ##                 dashes, an hour after a bar: "at=mill:-300,200,40 | 23"), writes DIR/done after each, DIR/quit ends it
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
@@ -348,8 +349,8 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Calla
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	cam.make_current()
-	RenderingServer.force_draw(false)
-	RenderingServer.force_draw(false)
+	RenderingServer.force_draw(false, float(args.get("clock", "0")))
+	RenderingServer.force_draw(false, 0.0)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, nm], 0.88)
 	print("LOOK %s eye %.0f,%.1f,%.0f  %d draws  %.1fM tris  t=%.0f s" % [nm, eye.x, eye.y, eye.z,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

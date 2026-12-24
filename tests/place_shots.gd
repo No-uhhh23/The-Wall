@@ -5,11 +5,14 @@ extends SceneTree
 ##     --script res://tests/place_shots.gd -- --place=wreck_field --out=/tmp/w/p --biome=11 \
 ##     --view=name:eye_x,eye_y,eye_z,at_x,at_y,at_z[,hour[,seconds[,use]]] ...
 ## All in the place's own metres (y above the ground). `seconds` runs the place
+## `--real=1` takes the true ground of the place's site (a few seconds longer).
 ## first; `use` = 1 presses its first E spot before that.
 
 class Lawn extends RefCounted:
 	var b := 0
-	func height_at(x: float, z: float) -> float: return 20.0 + sin(x * 0.05) * 0.25 + cos(z * 0.043) * 0.3
+	var real: BeyondWorldGen = null      # --real=1: the true ground at the place's own site
+	var off := Vector2.ZERO
+	func height_at(x: float, z: float) -> float: return real.height_at(x + off.x, z + off.y) if real else 20.0 + sin(x * 0.05) * 0.25 + cos(z * 0.043) * 0.3
 	func biome_at(_x: float, _z: float) -> int: return b
 	func normal_at(_x: float, _z: float) -> Vector3: return Vector3.UP
 
@@ -50,6 +53,17 @@ func _run() -> void:
 	var at := Node3D.new()
 	scene.add_child(at)
 	at.position = Vector3(0, scene.gen.height_at(0, 0), 0)
+	if args.has("real"):
+		at.rotation.y = float(BeyondPlaces.PLACES[StringName(args.place)].yaw)
+		var sea := MeshInstance3D.new()
+		var flat := PlaneMesh.new()
+		flat.size = Vector2.ONE * 1200.0
+		sea.mesh = flat
+		var blue := StandardMaterial3D.new()
+		blue.albedo_color = Color(0.10, 0.22, 0.27)
+		blue.roughness = 0.2
+		sea.material_override = blue
+		scene.add_child(sea)
 	var t0 := Time.get_ticks_msec()
 	var p := await BeyondPlace.raise(load(HiddenMounts.LAIR if HiddenMounts.LAIRS.has(StringName(args.place)) else BeyondPlaces.FOLDER + str(args.place) + ".gd"), StringName(args.place), at, scene.gen, scene)
 	p.set_process(false)
@@ -89,6 +103,13 @@ func _run() -> void:
 func _lawn() -> void:
 	var gen := Lawn.new()
 	gen.b = int(args.biome)
+	var cell := 8.0
+	if args.has("real"):
+		gen.real = BeyondWorldGen.new()
+		gen.real.generate()
+		gen.off = BeyondPlaces.PLACES[StringName(args.place)].xz
+		gen.b = gen.real.biome_at(gen.off.x, gen.off.y)
+		cell = 4.0
 	var s := GDScript.new()
 	s.source_code = "extends Node3D\nvar gen\nvar player\nvar ready_to_play := true\nvar wonders\n"
 	s.reload()
@@ -107,8 +128,8 @@ func _lawn() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in 101:
 		for i in 101:
-			var x := (i - 50) * 8.0
-			var z := (j - 50) * 8.0
+			var x := (i - 50) * cell
+			var z := (j - 50) * cell
 			st.set_uv(Vector2(x, z) * 0.1)
 			st.add_vertex(Vector3(x, gen.height_at(x, z), z))
 	for j in 100:

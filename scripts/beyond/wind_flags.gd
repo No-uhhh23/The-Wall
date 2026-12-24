@@ -43,10 +43,10 @@ func wall(top: Vector3, across: Vector3, out: Vector3, wide: float, long: float,
 		var d := (Vector3.DOWN + side * w * 0.95).normalized()
 		dirs.append(d)
 		line.append((line[-1] as Vector3) + d * long / 10.0)
-	_grid(10, 6, -long if plain else long, -wide, dye, top, func(u: float, v: float) -> Array:
-		var k := roundi(u * 10.0)
-		var t: Vector3 = dirs[mini(k, 10)]
-		return [(line[k] as Vector3) + across * (v - 0.5) * wide * (1.0 - 0.08 * u), (out - t * out.dot(t)).normalized(), t])
+	_grid(20, 6, -long if plain else long, -wide, dye, top, func(u: float, v: float) -> Array:
+		var k := mini(floori(u * 10.0 + 0.001), 9)
+		var t: Vector3 = (dirs[k] as Vector3).lerp(dirs[k + 1], u * 10.0 - k).normalized()
+		return [(line[k] as Vector3).lerp(line[k + 1], u * 10.0 - k) + across * (v - 0.5) * wide * (1.0 - 0.08 * u), (out - t * out.dot(t)).normalized(), t])
 
 
 func _grid(nu: int, nv: int, long: float, wide: float, dye: Color, seed_at: Vector3, f: Callable) -> void:

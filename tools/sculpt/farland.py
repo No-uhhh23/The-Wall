@@ -292,7 +292,46 @@ def gale_hound(sx=1, seed=4):
     return mesh(a, .0175, (-.80, -.06, -1.62), (.80, 1.68, 1.52), relief, soft=.5)
 
 
-ALL = {"keeper_arms0": (lambda: keeper_arms(1, 5), 9000, 900), "keeper_arms1": (lambda: keeper_arms(-1, 6), 9000, 900),
+def toll_hand():
+    """The giant's open hand, palm up, the wrist going down into the turf. Fingers toward f, two metres of them."""
+    a, add, row, ball = kit("hand")
+    row([(.02, -1.2, -1.62, .44), (.02, -.35, -1.44, .43), (.02, .22, -1.05, .40), (.0, .46, -.55, .40)], .10)
+    ball((.0, .46, .02), (.66, .25, .70), .14); ball((.38, .60, -.30), (.30, .19, .44), .10); ball((-.40, .57, -.22), (.23, .17, .48), .10)
+    for x in (-.49, -.17, .16, .47): ball((x, .60, .52), (.165, .13, .16), .06)
+    ball((.02, .93, .06), (.34, .28, .42), .16, True)
+    for x, l, c in ((-.50, .84, 1.25), (-.175, 1.0, 1.0), (.155, 1.04, .82), (.47, .94, .92)):
+        P = [(x, .50, .55), (x * 1.10, .53, .55 + .48 * l), (x * 1.13, .53 + .26 * c, .55 + .84 * l), (x * 1.08, .53 + .60 * c, .55 + 1.02 * l)]
+        row([(*P[0], .185), (*P[1], .168), (*P[2], .150), (*P[3], .112)], .05)
+        for p, r in ((P[1], .182), (P[2], .165)): ball(p, (r, r * .95, r), .04)
+        for p, y, z in ((P[1], .165, -.02), (P[2], .10, -.13)): row([(p[0] - .15, p[1] + y, p[2] + z, .016), (p[0], p[1] + y + .012, p[2] + z - .01, .020), (p[0] + .15, p[1] + y, p[2] + z, .016)], .02, True)
+        ball((P[3][0], P[3][1] + .02, P[3][2] + .10), (.075, .10, .03), .02)
+    row([(.46, .46, -.42, .23), (.84, .60, -.08, .20), (1.05, .82, .24, .175), (1.04, 1.10, .46, .125)], .07); ball((.90, .66, .02), (.20, .19, .20), .05)
+    for q in ([(-.60, .78, .30, .018), (-.20, .80, .30, .028), (.20, .84, .44, .020)], [(-.56, .76, .06, .016), (-.10, .74, .10, .028), (.36, .82, .26, .020)], [(.10, .76, -.52, .018), (.06, .74, -.10, .028), (.30, .82, .24, .020)]): row(q, .03, True)
+    for t in range(3): row([(-.36, .30 + .10 * t, -1.12 + .10 * t, .016), (0, .62 + .06 * t, -1.10 + .14 * t, .020), (.40, .30 + .10 * t, -1.12 + .10 * t, .016)], .02, True)
+    def relief(ax, Fd):
+        X, Y, Z = grid(ax); return cracks(ax, 1.1, 3, .03) * .8 + noise(ax, 5, 7, 2) * .012 + noise(ax, 1.4, 8, 2) * .03
+    return mesh(a, .026, (-1.05, -1.3, -2.3), (1.45, 1.55, 2.3), relief, soft=.6)
+
+
+def toll_stone(seed, H, W, D, sx, hand):
+    """One of the two stones: split by frost along its beds, and pressed into it, at the height of his chest, a hand."""
+    h = .085; ax, (X, Y, Z) = monuments.grid((-W - 1.6, -1.6, -D - 1.0), (W + 1.6, H + .8, D + 1.0), h); t = np.clip(Y / H, -.2, 1.05)
+    x = X - sx * .75 * t * np.abs(t) + noise(ax, .12, seed + 1, 2) * .5; z = Z + noise(ax, .12, seed + 2, 2) * .45
+    w = W * (1.10 - .42 * t + .06 * np.sin(Y * .9 + seed)); d = D * (1.10 - .34 * t)
+    F = ((np.abs(x / w) ** 3.6 + np.abs(z / d) ** 3.6) ** (1 / 3.6) - 1) * D * .9
+    top = H * (1 - .05 * (1 + sx * X / W)) - .25 * np.abs(noise(ax, .5, seed + 3, 2)) * 2 - .5 * ss(.2, .5, noise(ax, .35, seed + 9, 1)); F = np.maximum(F, (Y - top) * .8)
+    y = Y + .5 * noise(ax, .18, seed + 4, 2) + X * .10 * sx; F = F + .10 * np.sin(y * 1.9) * np.sin(y * .77 + 1) + np.abs(noise(ax, .55, seed + 5, 3)) * .34 - .10                      # beds and faces
+    for k in range(3): F += .15 * np.exp(-((y - (2.4 + 3.9 * k + .7 * np.sin(seed + k * 2))) / .10) ** 2)                                                                        # splits right round
+    F += np.clip(.05 - np.abs(noise(ax, .32, seed + 6, 3, (1, .35, 1))), 0, .05) * 5 + noise(ax, 3.2, seed + 7, 2) * .025
+    if hand:
+        u, v = X - sx * .3, Y - 5.2; q = np.sqrt((u / .62) ** 2 + ((v + .1) / .72) ** 2) * .65 - .65; seg = lambda a, b, r: np.hypot(u - (a[0] + (b[0] - a[0]) * (T := np.clip(((u - a[0]) * (b[0] - a[0]) + (v - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1))), v - (a[1] + (b[1] - a[1]) * T)) - r
+        for a_, b_ in (((-.45, .55), (-.66, 1.35)), ((-.17, .65), (-.24, 1.70)), ((.13, .65), (.18, 1.72)), ((.42, .55), (.56, 1.46))): q = np.minimum(q, seg(a_, b_, .155))
+        q = np.minimum(q, seg((-sx * .5, -.35), (-sx * 1.12, .28), .18)); F += .42 * ss(.10, -.10, q)
+    return monuments.solid(F, (ax[0][0], ax[1][0], ax[2][0]), h)
+
+
+ALL = {"toll_hand": (toll_hand, 9000, 700), "toll_stone0": (lambda: toll_stone(3, 13.6, 1.75, 1.30, -1, True), 9000, 260), "toll_stone1": (lambda: toll_stone(8, 11.6, 1.70, 1.25, 1, False), 8000, 260),
+       "keeper_arms0": (lambda: keeper_arms(1, 5), 9000, 900), "keeper_arms1": (lambda: keeper_arms(-1, 6), 9000, 900),
        "keeper0": (lambda: keeper(1, 11), 40000, 1500), "keeper1": (lambda: keeper(-1, 29), 40000, 1500),
        "keeper_head0": (lambda: keeper_head(5, .20, 0), 26000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 26000, 300),
        "figurehead": (figurehead, 8000, 250), "lord": (lord, 5000, 160), "hound0": (lambda: gale_hound(1, 4), 8000, 300), "hound1": (lambda: gale_hound(-1, 9), 8000, 300)}
