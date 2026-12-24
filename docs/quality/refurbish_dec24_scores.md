@@ -369,3 +369,15 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | mobs | 7 | 30 | Mud slide | 7 | Reads as a slide now, but the mud lies on the pebbles with a hard torn edge like brown paper, and no stone comes through it |
 | 2 | mobs | 7 | 31 | Otter holt | 8 | Roots, wet earth and shells sorted by colour on the stones. Next: a wet path from the water |
 | 2 | mobs | 7 | 44 | Quills | 8 | The crest rises and rattles first, then a fan of striped quills, and the misses stay standing. Next: let you pick one up |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | places | 6 | 22 | The four sisters | 8 | Hard beds, joints and rubble, one family with the tables now. Next: one that has fallen |
+| 2 | places | 6 | 24 | Ice towers | 8 | Straight fractures that cross and end. Next: fewer lines, a few deep ones |
+| 2 | places | 6 | 27 | Tundra crag | 8 | Gullied like the ranges behind it, bands gone. Next: snow caught in its gullies |
+| 2 | places | 6 | 28 | Basalt columns | 9 | True pillars of every height with broken ones at the foot, a place to climb about in |
+| 2 | places | 6 | 32 | Black glass | 8 | Blades with flat faces, glowing thin edges and glints. Next: splinters on the ground |
+| 2 | places | 6 | 35 | The Walker's Well | 7 | No shade under the paving any more, but the sand against it is a smooth pale blob with a clear edge on the dune |
+| 2 | places | 6 | 33 | The Inn Under the Dune | 7 | Was an 8. The corner is closed, but the new drifts are smooth pale domes laid on the sand |
+| 2 | places | 6 | 42 | The Cloud Fishers | 9 | On the brink itself, nets full of cloud over the drop. The idea is told in one look |
+| 2 | places | 6 | 48 | Ring for the Ferry | 8 | A great bell under a red roof, the first thing you see, you want to ring it. Next: the crates are new and clean |
