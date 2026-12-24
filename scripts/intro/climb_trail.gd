@@ -569,27 +569,40 @@ func _build_rock_face() -> void:
 			var up := pts[mini(iy + 1, ny - 1) * nx + ix]
 			nrm[iy * nx + ix] = (up - dn).cross(r - l).normalized() * -1.0
 		await Pace.rest("climb: rock face normals")
-	var idx := PackedInt32Array()
-	for iy in ny - 1:
-		for ix in nx - 1:
-			var a := iy * nx + ix
-			var b := a + 1
-			var c := a + nx
-			var d := c + 1
-			idx.append_array([a, c, b, c, d, b])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = pts
-	arr[Mesh.ARRAY_NORMAL] = nrm
-	arr[Mesh.ARRAY_COLOR] = cols
-	arr[Mesh.ARRAY_INDEX] = idx
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var mi := MeshInstance3D.new()
-	mi.name = "RockFace"
-	mi.mesh = mesh
-	mi.material_override = ClimbScenery.rock_material()
-	add_child(mi)
+	# In pieces, so that only those in the picture (and in each shadow's) are drawn.
+	const ACROSS := 47
+	const UP := 48
+	for by in range(0, ny - 1, UP):
+		for bx in range(0, nx - 1, ACROSS):
+			var w := mini(ACROSS, nx - 1 - bx) + 1
+			var h := mini(UP, ny - 1 - by) + 1
+			var pv := PackedVector3Array()
+			var pn := PackedVector3Array()
+			var pc := PackedColorArray()
+			for iy in h:
+				var from := (by + iy) * nx + bx
+				pv.append_array(pts.slice(from, from + w))
+				pn.append_array(nrm.slice(from, from + w))
+				pc.append_array(cols.slice(from, from + w))
+			var idx := PackedInt32Array()
+			for iy in h - 1:
+				for ix in w - 1:
+					var a := iy * w + ix
+					idx.append_array([a, a + w, a + 1, a + w, a + w + 1, a + 1])
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = pv
+			arr[Mesh.ARRAY_NORMAL] = pn
+			arr[Mesh.ARRAY_COLOR] = pc
+			arr[Mesh.ARRAY_INDEX] = idx
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var mi := MeshInstance3D.new()
+			mi.name = "RockFace%d_%d" % [bx / ACROSS, by / UP]
+			mi.mesh = mesh
+			mi.material_override = ClimbScenery.rock_material()
+			add_child(mi)
+		await Pace.rest("climb: rock face pieces")
 
 
 # ------------------------------------------------------------------- lanes
@@ -894,6 +907,10 @@ func _build_railings(runs: Array) -> void:
 	var count := 0
 	for run in runs:
 		await Pace.rest("climb: railing")
+		if bag.v.size() > 9000:      # in stretches, so that only those in the picture are drawn
+			bag.commit(self, "Railings")
+			bag = TimberBag.new()
+			bag.rng = rng
 		var posts := _resample(run, 2.6)
 		var prev_top := Vector3.ZERO
 		var prev_foot := Vector3.ZERO

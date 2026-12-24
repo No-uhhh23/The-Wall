@@ -60,25 +60,29 @@ func build(trail: ClimbTrail) -> void:
 	_tm.commit(root, "WaysideWares", false)
 	var mat := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
 	mat.set_shader_parameter("moss_amount", 0.0)
-	for k in STONES:
-		if _stones[k].is_empty():
-			continue
-		var cut: int = BeyondRocks.Cut.SPLIT if k < 6 else BeyondRocks.Cut.WORN
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
+	# One mesh for every stretch of the way; the small ones cut coarser.
+	var cuts: Array = []
+	for k in STONES * 2:
 		var shell := BeyondRocks.Shell.new()
 		var dice := RandomNumberGenerator.new()
-		dice.seed = 700 + k
-		BeyondRocks._stone(shell, dice, 2, cut, Transform3D())
-		mm.mesh = shell.commit(mat)
-		mm.instance_count = _stones[k].size()
-		for n in _stones[k].size():
-			mm.set_instance_transform(n, _stones[k][n])
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "WaysideStones%d" % k
-		mi.multimesh = mm
+		dice.seed = 700 + k % STONES
+		BeyondRocks._stone(shell, dice, 2 if k < STONES else 1, BeyondRocks.Cut.SPLIT if k % STONES < 6 else BeyondRocks.Cut.WORN, Transform3D())
+		cuts.append(shell.commit(mat))
+	var heaps := {}
+	for k in STONES:
+		for xf: Transform3D in _stones[k]:
+			var key := Vector2i(floori(xf.origin.x / 24.0), floori(xf.origin.y / 8.0))
+			if not heaps.has(key):
+				heaps[key] = SurfaceTool.new()
+				(heaps[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+			var big := maxf(xf.basis.x.length(), xf.basis.z.length()) > 0.55
+			(heaps[key] as SurfaceTool).append_from(cuts[k if big else k + STONES], 0, xf)
+	for key: Vector2i in heaps:
+		var mi := MeshInstance3D.new()
+		mi.name = "WaysideStones"
+		mi.mesh = (heaps[key] as SurfaceTool).commit()
 		mi.material_override = mat
-		mi.visibility_range_end = 120.0
+		mi.visibility_range_end = 110.0
 		root.add_child(mi)
 		await Pace.rest("climb: wayside stones")
 

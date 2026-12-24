@@ -122,7 +122,7 @@ func _commit(st: SurfaceTool, mat: Material, name: String, shadows := true) -> M
 	return mi
 
 
-func _multimesh(mesh: Mesh, xforms: Array, mat: Material, name: String, colors: Array = [], shadows := true) -> void:
+func _multimesh(mesh: Mesh, xforms: Array, mat: Material, name: String, colors: Array = [], shadows := true, far := 0.0) -> void:
 	if xforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -138,6 +138,7 @@ func _multimesh(mesh: Mesh, xforms: Array, mat: Material, name: String, colors: 
 	mmi.name = name
 	mmi.multimesh = mm
 	mmi.material_override = mat
+	mmi.visibility_range_end = far
 	if not shadows:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
@@ -282,10 +283,12 @@ func _lip() -> void:
 ## Roots that have found their way through a ledge and hang in the air under it, in tangles,
 ## with a crumb of earth or a stone still held.
 func _roots() -> void:
-	var bag := TimberBag.new()
-	bag.rng.seed = 91
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 91
 	for i in t.legs:
 		for part: Array in t.ledges[i]:
+			var bag := TimberBag.new()
+			bag.rng = dice
 			var s: float = part[0] + rng.randf_range(0.3, 1.5)
 			while s < part[1]:
 				var here := Vector3(t.lane_x(i, s), t.lane_y(i, s), t.cliff_z + t.lane_outer_d(i, s))
@@ -301,8 +304,7 @@ func _roots() -> void:
 					bag.sway = 0.0
 					bag.tube(pts, rng.randf_range(0.014, 0.034) * (1.9 if k == 0 else 1.0), 0.005, 5 if k == 0 else 4, Color(0.20, 0.145, 0.095, 0.8), 0.1)
 				s += rng.randf_range(0.7, 3.2)
-	bag.commit(root, "Roots", 70.0)
-
+			bag.commit(root, "Roots", 60.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Mountain pines on the shelves, bent the way the wind has always blown; juniper and heather
@@ -450,7 +452,18 @@ func _path_greenery() -> void:
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.7)), Vector3(x, t.arrival.y + 0.05, t.cliff_z + maxf(t._rock_d(x, t.arrival.y), 0.0) + rng.randf_range(-0.5, 0.25))))
 			tuft_col.append(green.call())
 	var grass := ArtStyle.foliage(Color(0.7, 0.72, 0.66), Color(1.15, 1.1, 0.9), {"use_vertex_color": true, "tip_height": 0.4, "canopy_center": Vector3(0, -2.0, 0), "sphere_normals": 0.6, "wind_strength": 0.14})
-	_multimesh(_tuft_mesh(), tufts, grass, "Grass", tuft_col, false)
+	# By the patch: out of the picture, or too far off to be more than a pixel, it isn't drawn.
+	var patches := {}
+	for k in tufts.size():
+		var at: Vector3 = (tufts[k] as Transform3D).origin
+		var key := Vector2i(floori(at.x / 30.0), floori(at.y / 20.0))
+		if not patches.has(key):
+			patches[key] = [[], []]
+		patches[key][0].append(tufts[k])
+		patches[key][1].append(tuft_col[k])
+	var blade := _tuft_mesh()
+	for key: Vector2i in patches:
+		_multimesh(blade, patches[key][0], grass, "Grass", patches[key][1], false, 95.0)
 	herbs.commit(root)
 
 

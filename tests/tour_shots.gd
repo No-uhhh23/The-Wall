@@ -4,6 +4,7 @@ extends SceneTree
 ##   LOAD_PACE=0 xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . --script res://tests/tour_shots.gd -- --out=/tmp/tour
 
 var _out := "user://tour"
+var _only := ""
 var _cam := Camera3D.new()
 
 
@@ -23,6 +24,13 @@ func _shot(title: String, from: Vector3, to: Vector3, fov := 55.0) -> void:
 	RenderingServer.force_draw(false)
 	RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [_out, title], 0.92)
+	var props := current_scene.get_node("TourProps") as Node3D
+	if props.visible and not title.begins_with("shard"):      # the same place without them
+		props.visible = false
+		RenderingServer.force_draw(false)
+		RenderingServer.force_draw(false)
+		root.get_texture().get_image().save_jpg("%s/%s_before.jpg" % [_out, title], 0.92)
+		props.visible = true
 	print("saved ", title)
 
 

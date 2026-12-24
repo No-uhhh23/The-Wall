@@ -34,6 +34,32 @@ func _shot(name: String, from: Vector3, to: Vector3, fov := 70.0) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
 
+func _cost() -> void:
+	var read := func() -> Vector2i:
+		await process_frame
+		RenderingServer.force_draw(false)
+		RenderingServer.force_draw(false)
+		return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000)
+	var all: Vector2i = await read.call()
+	var parts := {}
+	for n in current_scene.find_children("*", "GeometryInstance3D", true, false):
+		if not (n as Node3D).is_visible_in_tree():
+			continue
+		var key := str(n.name).rstrip("0123456789").get_slice("@", 1 if str(n.name).begins_with("@") else 0)
+		if not trail.is_ancestor_of(n):
+			key = "vista"
+		parts[key] = parts.get(key, []) + [n]
+	for key: String in parts:
+		for n: Node3D in parts[key]:
+			n.visible = false
+		var now: Vector2i = await read.call()
+		for n: Node3D in parts[key]:
+			n.visible = true
+		if all.y - now.y > 20 or all.x - now.x > 8:
+			print("cost %s (%d): %d draws, %d k" % [key, parts[key].size(), all.x - now.x, all.y - now.y])
+	print("cost all: ", all)
+
+
 func _play(i: int, c: Dictionary, what: String) -> void:
 	var player: Adventurer = load("res://scenes/characters/player.tscn").instantiate()
 	current_scene.add_child(player)
@@ -113,6 +139,9 @@ func _run() -> void:
 		await process_frame
 	RenderingServer.force_draw(false)
 	for what: String in args.only.split(","):
+		if what == "cost":       # what each part costs in the view before it: draws, thousands of triangles
+			await _cost()
+			continue
 		if what == "far":
 			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
 			await _shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
