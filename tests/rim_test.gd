@@ -74,7 +74,7 @@ func _run() -> void:
 	for i in 20:
 		await physics_frame
 	ok(player.global_position.distance_to(scene.spawn_position(&"verdant_gate")) < 30.0, "who falls off is back at the gate")
-	player.global_position = Vector3(BeyondRimLand.LAVA.x, scene.rim_land.get_node("Lava").position.y, BeyondRimLand.LAVA.y)
+	player.global_position = Vector3(scene.rim_land.crater.LAVA.x, scene.rim_land.crater.get_node("Lava").position.y, scene.rim_land.crater.LAVA.y)
 	ok(scene.rim_land.burns(player.global_position), "the crater burns")
 	while not scene.rim_ready:
 		await process_frame
