@@ -9,6 +9,7 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SEE := 210.0
+const FINE := 75.0      # as far as the little things show
 const CELL := 48.0
 
 ## name -> [script, [[centre, radius], ...] kept clear of trees and bushes,
@@ -106,7 +107,7 @@ static func build(town: Node3D, only := PackedStringArray()) -> void:
 		var script: GDScript = LIST[k][0]
 		script.draw(tm, town._gy)
 		await Pace.rest("place: " + k)
-		tm.commit_in_squares(root, k, CELL, SEE)
+		tm.commit_in_squares(root, k, CELL, SEE, FINE)
 		if script.has_method("finish"):
 			script.finish(root, town._gy)
 		await Pace.rest("place: " + k)
