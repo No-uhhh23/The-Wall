@@ -17,6 +17,8 @@ uniform int top_layer = 8;
 uniform vec3 top_tint : source_color = vec3(1.0);
 uniform float top_amount : hint_range(0.0, 1.0) = 0.8;
 uniform float foot = 6.0;                                // metres of ground heaped up the sides
+uniform float talus : hint_range(0.0, 1.0) = 0.0;       // slopes of rubble below the walls, one dull tone
+uniform bool red_sand = false;                           // the top layer is the desert's own ground (rim_regions.gdshaderinc)
 uniform float crease : hint_range(0.0, 1.0) = 0.42;       // how dark the hollows go
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 vein : source_color = vec3(0.0);           // light in the joints
@@ -62,7 +64,8 @@ void fragment() {
 	float grain = clamp(lum / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(rock_layer)), 9.0).rgb, vec3(0.299, 0.587, 0.114)), 0.03), 0.35, 1.8);
 	c = mix(c * grain, r.albedo, photo);
 	c *= mix(crease, 1.12, open) * (0.84 + 0.32 * mid.g);
-	c = mix(c, c * 1.18 + pale * 0.05, smoothstep(0.86, 1.0, COLOR.r) * 0.5);
+	c = mix(c, mix(deep, pale, 0.18 + 0.40 * mid.g) * grain * mix(0.7, 1.0, open), talus * smoothstep(0.38, 0.58, n.y));
+	c = mix(c, c * 1.18 + pale * 0.05, smoothstep(0.86, 1.0, COLOR.r) * 0.5 * (1.0 - talus * smoothstep(0.38, 0.58, n.y)));
 
 	// The land's own ground on what lies flat, and drifted round the foot.
 	float drift = 1.0 - smoothstep(0.0, foot, v_up + (mid.b - 0.5) * foot * 1.3 + (1.0 - n.y) * foot * 0.7);
@@ -76,6 +79,11 @@ void fragment() {
 		rs.albedo = c;
 		Surf t;
 		t.albedo = a.rgb * top_tint * mix(0.75, 1.0, open);
+		if (red_sand) {
+			vec4 nb = texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0);
+			vec4 nm = texture(noise_tex, vec2(p.x * 0.42 - p.z * 0.91, p.x * 0.91 + p.z * 0.42) / 47.0 + p.y * 0.006);
+			t.albedo = mix(vec3(0.62, 0.25, 0.115), vec3(0.76, 0.385, 0.20), smoothstep(0.25, 0.75, nb.g * 0.6 + nm.r * 0.4)) * (0.55 + dot(a.rgb, vec3(0.299, 0.587, 0.114)) * 1.05) * mix(0.85, 1.0, open);
+		}
 		t.height = a.a;
 		t.n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.25));
 		t.rough = 0.92;

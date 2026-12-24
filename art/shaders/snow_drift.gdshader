@@ -22,11 +22,14 @@ void vertex() {
 
 void fragment() {
 	vec3 n = normalize(v_n);
-	vec4 big = noise4(v_w.xz, 44.0);
+	// the ground's own colour at this very place
+	vec4 wide = texture(noise_tex, vec2(v_w.x * 0.94 + v_w.z * 0.34, v_w.z * 0.94 - v_w.x * 0.34) / 340.0);
+	vec4 w = texture(noise_tex, vec2(v_w.x * 0.8 + v_w.z * 0.6, (v_w.z * 0.8 - v_w.x * 0.6) * 2.2) / 44.0);
 	vec4 fine = noise4(vec2(v_w.x * 0.8 + v_w.z * 0.6, (v_w.z * 0.8 - v_w.x * 0.6) * 4.0) + v_w.y * 3.0, 5.0);
 	float open = smoothstep(0.15, 0.75, COLOR.r);
-	vec3 snow = mix(vec3(0.72, 0.80, 0.91), vec3(0.92, 0.94, 0.965), smoothstep(0.25, 0.65, big.g));
-	snow = mix(vec3(0.42, 0.60, 0.80), snow, open * smoothstep(-0.35, 0.45, n.y));       // blue where it is hollow
+	vec3 snow = mix(vec3(0.44, 0.58, 0.77), vec3(0.88, 0.905, 0.945), smoothstep(0.30, 0.58, w.g * 0.6 + wide.g * 0.4) );
+	snow = mix(snow, vec3(0.88, 0.905, 0.945), smoothstep(0.05, 0.45, v_up));
+	snow = mix(vec3(0.42, 0.60, 0.80), snow, max(open * smoothstep(-0.35, 0.45, n.y), 1.0 - smoothstep(0.0, 0.10, v_up)));       // blue where it is hollow
 	float lee = smoothstep(0.05, 0.55, dot(n, v_lee)) * smoothstep(0.0, 0.15, v_up);
 	snow = mix(snow, vec3(0.40, 0.57, 0.78), lee * 0.75);
 	snow *= 0.96 + 0.08 * fine.r;
@@ -37,7 +40,7 @@ void fragment() {
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.04, 0.07, 0.11);
-	AO = mix(0.6, 1.0, open);
+	AO = mix(0.6, 1.0, max(open, 1.0 - smoothstep(0.0, 0.10, v_up)));
 	AO_LIGHT_AFFECT = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

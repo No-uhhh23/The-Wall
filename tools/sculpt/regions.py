@@ -218,7 +218,7 @@ def flow(seed):
         rope = np.where(mine, np.sin((np.hypot(X - x0, (Z - z0 + R * 1.1) * 1.3) + n * .5) * 8.5) * np.clip(1.15 - q, 0, 1), rope)
     F = np.maximum((Y - top) * .62, -1.25 - Y)
     split = np.clip(.10 - np.abs(noise(ax, .55, seed + 5, 2)), 0, .10)
-    return solid(F - rope * .055 + split * 1.5 + noise(ax, 1.8, seed + 6, 3) * .05, ax_lo(ax), h)
+    return solid(F - rope * .125 + split * 2.4 + noise(ax, 1.8, seed + 6, 3) * .05, ax_lo(ax), h)
 
 
 def clinker(seed):

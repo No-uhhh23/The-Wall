@@ -42,7 +42,7 @@ func _plan() -> Dictionary:
 			if b != TUNDRA and b != VOLCANO:
 				continue
 			var thick := smoothstep(-0.32, 0.20, patch.get_noise_2d(x, z))       # they lie in fields, with open ground between
-			if roll > 0.05 + 0.57 * thick or gen.height_at(x, z) < 1.5 or TRAILS.near_trail(x, z, 6.5):
+			if roll > (0.16 if b == TUNDRA else 0.05) + 0.46 * thick or gen.height_at(x, z) < 1.5 or TRAILS.near_trail(x, z, 6.5):
 				continue
 			if taken.any(func(c: Array) -> bool: return Vector2(x, z).distance_to(c[0]) < float(c[1]) * 0.9):
 				continue
@@ -57,7 +57,7 @@ func _plan() -> Dictionary:
 			elif patch.get_noise_2d(x * 1.7 + 900.0, z * 1.7) > 0.22:
 				form = "floes"
 				turn = rng.randf() * TAU
-			lay(out, gen, form, Vector2(x, z), turn, SIZES[mini(int(absf(rng.randfn(0.0, 1.35))), 3)] if form != "floes" else SIZES[rng.randi() % 2], up)
+			lay(out, gen, form, Vector2(x, z), turn, SIZES[mini(int(absf(rng.randfn(0.0, 1.35))), 3)] if b == TUNDRA and form != "floes" else SIZES[rng.randi() % 2], up)
 	# The mesas shed blocks: big ones lie near, small ones have rolled further out.
 	for s: Array in Regions.STANDS.desert:
 		var foot: Vector3 = Regions.FOOT[s[0]] * float(s[4])
@@ -72,9 +72,9 @@ func _plan() -> Dictionary:
 	return out
 
 
-## Lava lies lower than it was sculpted.
+## Lava and snow lie lower than they were sculpted.
 static func _scale(form: String, size: float) -> Vector3:
-	return Vector3(size, size * (0.58 if form.begins_with("flow") else 1.0), size)
+	return Vector3(size, size * (0.58 if form.begins_with("flow") else 0.5 if form.begins_with("drift") else 1.0), size)
 
 
 ## One piece, let into the slope it lies on.
@@ -112,9 +112,9 @@ static func look(form: String, on: BeyondRimLand) -> ShaderMaterial:
 	var p := {}
 	match form:
 		"scree":
-			p = {"rock_layer": 11, "rock_tile": 4.0, "pale": Color(0.74, 0.40, 0.24), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "bands": 0.3, "top_layer": 8, "top_tint": Color(1.0, 0.62, 0.40), "top_amount": 0.35, "foot": 0.4}
+			p = {"rock_layer": 11, "rock_tile": 4.0, "pale": Color(0.74, 0.40, 0.24), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "bands": 0.3, "top_layer": 8, "red_sand": true, "top_amount": 0.35, "foot": 0.4}
 		"flow":
-			p = {"rock_layer": 13, "rock_tile": 3.0, "pale": Color(0.30, 0.375, 0.44), "deep": Color(0.15, 0.19, 0.23), "photo": 0.05, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.30, 0.36, 0.42), "top_amount": 0.45, "foot": 0.8, "crease": 0.8}
+			p = {"rock_layer": 13, "rock_tile": 3.0, "pale": Color(0.36, 0.44, 0.51), "deep": Color(0.20, 0.25, 0.30), "photo": 0.05, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.30, 0.36, 0.42), "top_amount": 0.45, "foot": 0.8, "crease": 0.8}
 	for k: String in p:
 		m.set_shader_parameter(k, p[k])
 	Regions.dress(m, on)
