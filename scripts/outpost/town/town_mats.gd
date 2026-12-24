@@ -54,6 +54,7 @@ const SURFACES := {
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
+	"earth": [P.PLASTER, Color(0.33, 0.25, 0.165), Color(0.19, 0.135, 0.09), Vector2(1, 1), {"crack_amount": 0.5, "grime": 0.5}],
 	"plaster_rose": [P.PLASTER, Color(0.88, 0.72, 0.64), Color(0.5, 0.4, 0.38), Vector2(1, 1), {}],
 	"plaster_sky": [P.PLASTER, Color(0.72, 0.8, 0.84), Color(0.4, 0.45, 0.5), Vector2(1, 1), {}],
 	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],

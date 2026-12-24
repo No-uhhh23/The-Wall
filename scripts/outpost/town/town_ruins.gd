@@ -14,6 +14,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
+const Rooms := preload("res://scripts/outpost/town/places/old_rooms.gd")
+const Northern := preload("res://scripts/outpost/town/north_columns.gd")
 const CHUNK := 64.0
 const VIEW := 300.0
 
@@ -32,7 +34,7 @@ const SITES := [
 	["hall", Vector2(-170, -104), 30.0, 7.0],
 	["hall", Vector2(-134, -168), -6.0, 7.0],
 	["hall", Vector2(202, -168), 10.0, 7.0],
-	["house", Vector2(42, -38), -20.0, 5.0],
+	["house", Vector2(44, -32), -20.0, 5.0],
 	["house", Vector2(-98, -124), 14.0, 6.0],
 	["house", Vector2(154, -8), 35.0, 6.0],
 	["house", Vector2(138, -168), 4.0, 6.0],
@@ -79,6 +81,7 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	root = Node3D.new()
 	root.name = "Ruins"
 	town.add_child(root)
+	Rooms.standing.clear()
 	for s in SITES:
 		var at: Vector2 = s[1]
 		var kept := rng.state
@@ -280,38 +283,6 @@ func _lying(p: Vector2, yaw: float, r: float, l: float, own: RandomNumberGenerat
 	tm.pop()
 
 
-## Drums of a column lying where it fell.
-func _fallen_column(at: Vector2, yaw: float, r: float, count: int) -> void:
-	var dir := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
-	var s := 0.0
-	for k in count:
-		var l := rng.randf_range(0.9, 1.6)
-		var p := at + dir * (s + l * 0.5)
-		s += l + rng.randf_range(0.05, 0.5)
-		if ground._cell(ground.flat, p.x, p.y) > 0.7 or blocked.call(p, 0.6):
-			break
-		var own := RandomNumberGenerator.new()
-		own.seed = hash(Vector2i(p * 8.0))
-		_lying(p, yaw + rng.randf_range(-9, 9), r, l, own)
-
-
-func _block(p: Vector2, s: float) -> void:
-	var w := _g(p, s * 0.2)
-	_tm(w).hewn(w, Vector3(s * 1.5, s, s * 1.05), "ancient", Vector3(rng.randf_range(-18, 18), rng.randf() * 360.0, rng.randf_range(-18, 18)), s > 0.55)
-
-
-func _old_pots(p: Vector2, yaw: float) -> void:
-	var out := _rot(Vector2(0, 1), yaw)
-	Pottery.group(_tm(_g(p)), _g(p), Vector3(out.x, 0, out.y), rng, rng.randi_range(2, 4), 0.95, func(x: float, z: float) -> float: return ground.height(x, z))
-
-
-func _scatter(c: Vector2, r: float, n: int) -> void:
-	for k in n:
-		var p := c + Vector2.from_angle(rng.randf() * TAU) * r * sqrt(rng.randf())
-		if ground._cell(ground.flat, p.x, p.y) < 0.8 and not blocked.call(p, 0.8):
-			_block(p, rng.randf_range(0.3, 0.85))
-
-
 func _obelisk(at: Vector3, h: float, w: float, lean: float, whole: bool, yaw: float) -> void:
 	var tm := _tm(at)
 	tm.push_at(at - Vector3(0, 0.4, 0), yaw, Vector3(lean, 0, lean * 0.6))
@@ -372,63 +343,10 @@ func _stele(at2: Vector2, yaw: float, text: int) -> void:
 	m.add_to_group("town_steles", true)
 
 
-## A closed lumpy form sampled over a sphere; radius_at(yaw from +Z, latitude) -> Vector3 point.
-func _sculpt(tm: TownMesh, point: Callable, nu: int, nv: int, mat: String) -> void:
-	var grid: Array = []
-	for j in nv + 1:
-		var v := -PI / 2 + PI * j / nv
-		var row: Array = []
-		for i in nu + 1:
-			row.append(point.call(-PI + TAU * i / nu, v))
-		grid.append(row)
-	var nrm: Array = []
-	var turns := 0.0
-	var ends := {}      # points where the skin closes: no direction of their own
-	for j in nv + 1:
-		var row: Array = []
-		for i in nu + 1:
-			var du: Vector3 = grid[j][(i + 1) % nu] - grid[j][(i - 1 + nu) % nu]
-			var dv: Vector3 = grid[mini(j + 1, nv)][i] - grid[maxi(j - 1, 0)][i]
-			var nn := dv.cross(du)
-			var p: Vector3 = grid[j][i]
-			if nn.length_squared() < 1e-9:
-				nn = p
-				ends[Vector2i(j, i)] = true
-			else:
-				turns += nn.dot(p)
-			row.append(nn.normalized())
-		nrm.append(row)
-	# outward is the same way round everywhere, also in a hollow
-	if turns < 0.0:
-		for j in nv + 1:
-			for i in nu + 1:
-				if not ends.has(Vector2i(j, i)):
-					nrm[j][i] = -nrm[j][i]
-	for j in nv:
-		for i in nu:
-			var uv := []
-			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-				uv.append(Vector2(q[0] * 14.0 / nu, (grid[q[1]][q[0]] as Vector3).y))
-			tm.quad(grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i], mat, uv,
-				[nrm[j][i], nrm[j][i + 1], nrm[j + 1][i + 1], nrm[j + 1][i]])
-
-
-static func _bump(x: float, w: float) -> float:
-	return exp(-(x * x) / (w * w))
-
-
 # ---------------------------------------------------------------- sites
 
-func _site_head(c: Vector2, yaw: float) -> void:
-	# half sunk in the court floor, looking up past the cliff
-	var at := _g(c)
-	var tm := _tm(at)
-	tm.push_at(at + Vector3(0, 1.1, 0), yaw, Vector3(-24, 0, 9))
-	await Pace.rest("ruins: piece")
-	Carved.face(tm, 3.1, 1.0, 3)
-	await Pace.rest("ruins: piece")
-	tm.pop()
-	await Pace.rest("ruins: piece")
+## The giants themselves are drawn by places/old_giants.gd: here is what stands round them, and the stones to read.
+func _site_head(_c: Vector2, _yaw: float) -> void:
 	# what is left of the colonnade round the court
 	for k in 12:
 		await Pace.rest("ruins: piece")
@@ -440,15 +358,9 @@ func _site_head(c: Vector2, yaw: float) -> void:
 			continue
 		var whole := rng.randf() < 0.45
 		_column(_g(pc), rng.randf_range(4.2, 4.6) if whole else rng.randf_range(0.8, 3.0), 0.42, whole)
-	var st: Vector2 = Levels.PITS[0].c + Vector2(4.5, -4.0)
-	_stele(st, 140.0, 0)
-	await Pace.rest("ruins: piece")
-	_scatter(Levels.PITS[0].c, 8.5, 5)
-	await Pace.rest("ruins: piece")
-	lights.append([at + Vector3(2.6, 1.5, 1.6), Color(0.42, 0.62, 1.0), 1.5, 12.0])
-	await Pace.rest("ruins: piece")
-	var m := Levels.PITS[0].c as Vector2
-	_tm(at).cyl(Vector3(m.x + 4.2, at.y + 0.03, m.y + 5.0), 1.5, 0.05, "water", 24)      # rain that never dries
+	var m: Vector2 = Levels.PITS[0].c
+	_stele(m + Vector2(6.6, -1.6), 100.0, 0)
+	_tm(_g(m)).cyl(_g(m + Vector2(5.4, -5.0), 0.03), 1.5, 0.05, "water", 24)      # rain that never dries
 	await Pace.rest("ruins: piece")
 	blocks.append([m, Vector2(15, 15), 0.0])
 
@@ -461,207 +373,40 @@ func _near_stair(a: float) -> bool:
 
 
 func _site_fallen_head(c: Vector2, yaw: float) -> void:
-	var at := _g(c)
-	var tm := _tm(at)
-	tm.push_at(at + Vector3(0, 0.7, 0), yaw, Vector3(6, 0, 74))
-	await Pace.rest("ruins: piece")
-	Carved.face(tm, 2.5, 1.7, 8)
-	await Pace.rest("ruins: piece")
-	tm.pop()
-	await Pace.rest("ruins: piece")
-	_scatter(c, 6.0, 7)
-	await Pace.rest("ruins: piece")
-	_stele(c + _rot(Vector2(3.6, 3.4), yaw), yaw + 10.0, 3)
+	_stele(c + _rot(Vector2(4.6, 3.0), yaw), yaw + 10.0, 3)
 
 
 func _site_hand(c: Vector2, yaw: float) -> void:
-	# an open hand, taller than a house, rising out of the turf
 	hand_at = c
-	await Pace.rest("ruins: piece")
-	var at := _g(c)
-	var tm := _tm(at)
-	tm.push_at(at, yaw, Vector3(-10, 0, 7))
-	await Pace.rest("ruins: piece")
-	var m := "ancient_statue"
-	# forearm, wrist and palm in one skin: [height, half width, half thickness]
-	var form := [[-2.0, 1.3, 1.15], [-0.4, 1.22, 1.08], [0.8, 1.1, 0.94], [1.6, 1.12, 0.86], [2.2, 1.36, 0.84], [2.9, 1.66, 0.86], [3.7, 1.74, 0.82], [4.4, 1.64, 0.72], [4.95, 1.3, 0.56], [5.2, 0.0, 0.0]]
-	_sculpt(tm, func(u: float, v: float) -> Vector3:
-		var t := (v / PI + 0.5) * (form.size() - 1)
-		var k := clampi(int(t), 0, form.size() - 2)
-		var f := smoothstep(0.0, 1.0, t - k) * 0.4 + (t - k) * 0.6
-		var y := lerpf(form[k][0], form[k + 1][0], t - k)
-		var wide := lerpf(form[k][1], form[k + 1][1], f)
-		var deep := lerpf(form[k][2], form[k + 1][2], f)
-		var out := cos(u) * deep
-		var x := sin(u) * wide
-		if cos(u) > 0.0:      # the palm's hollow, the ball of the thumb, two cords and a crease at the wrist
-			out -= minf(0.34 * _bump(x, 0.75) * _bump(y - 3.5, 0.8), out * 0.6)   # never through to the back
-			out += 0.2 * _bump(x - 0.85, 0.5) * _bump(y - 2.75, 0.75)
-			out += 0.07 * (_bump(x - 0.2, 0.1) + _bump(x + 0.2, 0.1)) * _bump(y - 0.8, 1.0)
-			out -= 0.05 * _bump(y - 1.95, 0.07)
-		return Vector3(x, y, out), 30, 36, m)
-	var tips := [[-1.35, 2.9, 0.5], [-0.5, 3.7, 0.25], [0.42, 3.5, 0.3], [1.25, 1.5, 0.5]]   # x, length, curl (little one snapped)
-	for k in 4:
-		await Pace.rest("ruins: piece")
-		var x: float = tips[k][0]
-		var l: float = tips[k][1]
-		var cu: float = tips[k][2]
-		var r := 0.43 - 0.04 * absf(k - 1.5)
-		tm.tube([Vector3(x * 0.9, 4.2, 0.0), Vector3(x * 1.05, 4.7 + l * 0.3, 0.1), Vector3(x * 1.18, 4.7 + l * 0.65, 0.35 + cu), Vector3(x * 1.2, 4.6 + l, 0.9 + cu * 2.4)],
-			[r * 1.1, r, r * 0.95, r * 0.55], m, 10)
-		tm.blob(Vector3(x * 1.2, 4.6 + l, 0.9 + cu * 2.4), Vector3(r, r, r) * 0.56, m, 8, 5)
-	tm.tube([Vector3(1.3, 2.5, 0.1), Vector3(2.3, 3.2, 0.5), Vector3(2.7, 4.1, 1.0), Vector3(2.7, 4.9, 1.5)], [0.62, 0.52, 0.44, 0.28], m, 10)
-	await Pace.rest("ruins: piece")
-	var s := BoxShape3D.new()
-	s.size = Vector3(3.2, 8.0, 1.7)
-	await Pace.rest("ruins: piece")
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 3.2, 0)))
-	await Pace.rest("ruins: piece")
-	tm.pop()
-	await Pace.rest("ruins: piece")
-	_scatter(c, 6.0, 6)
-	await Pace.rest("ruins: piece")
-	_stele(c + _rot(Vector2(-2.4, 4.6), yaw), yaw, 1)
+	_stele(c + _rot(Vector2(-4.3, 4.4), yaw), yaw + 14.0, 1)
 
 
 func _site_legs(c: Vector2, yaw: float) -> void:
-	var at := _g(c)
-	var tm := _tm(at)
-	tm.push_at(at, yaw)
-	await Pace.rest("ruins: piece")
-	tm.hewn(Vector3(0, 0.4, 0), Vector3(6.4, 1.6, 4.6), "ancient", Vector3(0, 0, 2), true)
-	await Pace.rest("ruins: piece")
-	tm.box(Vector3(0, 1.28, 0), Vector3(5.8, 0.3, 4.0), "ancient_slab", Vector3(0, 0, 2), false)
-	await Pace.rest("ruins: piece")
-	for sx: float in [-1.0, 1.0]:
-		await Pace.rest("ruins: piece")
-		var step := 0.5 if sx < 0.0 else -0.35      # caught in the middle of a stride
-		Carved.foot(tm, Vector3(sx * 1.3, 1.4, step), 2.7, -sx)
-		Carved.leg(tm, Vector3(sx * 1.3, 1.95, step - 0.18), 5.4 if sx < 0.0 else 2.9, 1.0, 5 if sx < 0.0 else 9)
-	tm.pop()
-	await Pace.rest("ruins: piece")
-	_scatter(c, 7.0, 8)
-	await Pace.rest("ruins: piece")
-	_stele(c + _rot(Vector2(0.6, 4.4), yaw), yaw, 2)
+	_stele(c + _rot(Vector2(3.6, 4.6), yaw), yaw, 2)
 
 
-## An empty seat for something four times a man's size, with feet still on the step.
 func _site_throne(c: Vector2, yaw: float) -> void:
-	var at := _g(c)
-	var tm := _tm(at)
-	tm.push_at(at, yaw, Vector3(2, 0, -3))
-	await Pace.rest("ruins: piece")
-	tm.hewn(Vector3(0, 0.1, 0.4), Vector3(6.6, 1.6, 7.2), "ancient", Vector3.ZERO, true)
-	await Pace.rest("ruins: piece")
-	tm.hewn(Vector3(0, 2.2, -0.8), Vector3(4.4, 2.8, 3.8), "ancient", Vector3.ZERO, true)
-	await Pace.rest("ruins: piece")
-	tm.hewn(Vector3(0, 5.6, -2.8), Vector3(4.4, 7.2, 0.9), "ancient", Vector3(-4, 0, 0), true)
-	await Pace.rest("ruins: piece")
-	# what is left of the crest: its sign, and one horn of it still up
-	tm.hewn(Vector3(-0.9, 9.45, -3.05), Vector3(2.4, 0.9, 0.9), "ancient", Vector3(-4, 0, 5), false, 0.3)
-	await Pace.rest("ruins: piece")
-	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-4.0)), Vector3(0, 5.6, -2.8)))
-	await Pace.rest("ruins: piece")
-	Carved.cut(tm, func(gx: float, gy: float) -> Vector3: return Vector3(gx, gy, 0.5), Carved.sign_of(5, Vector2(0, 1.5), 2.6), 0.13)
-	await Pace.rest("ruins: piece")
-	tm.pop()
-	await Pace.rest("ruins: piece")
-	for sx in [-1.0, 1.0]:
-		await Pace.rest("ruins: piece")
-		tm.hewn(Vector3(sx * 2.5, 3.6, -0.9), Vector3(0.9, 1.3, 4.0), "ancient", Vector3.ZERO, true)
-		for z: float in [-1.9, 0.2]:
-			tm.hewn(Vector3(sx * 2.5, 4.38, z), Vector3(1.1, 0.3, 2.1), "ancient_slab", Vector3(0, sx * 1.5, 0), false, 0.15)
-		# the arm ends in a scroll
-		tm.push(Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx * 2.5 + 0.52, 4.2, 1.35)))
-		Carved.J.turned(tm, Vector3.ZERO, [Vector2(0, 0), Vector2(0.18, 0), Vector2(0.2, 0.05), Vector2(0.3, 0.03), Vector2(0.5, 0.03), Vector2(0.53, 0.1), Vector2(0.5, 0.52), Vector2(0.53, 0.94), Vector2(0.5, 1.01), Vector2(0.3, 1.01), Vector2(0.2, 0.99), Vector2(0.18, 1.04), Vector2(0, 1.04)], 20, "ancient_statue")
-		tm.pop()
-		# he got up and left his feet
-		Carved.foot(tm, Vector3(sx * 1.1, 0.88, 1.75), 2.4, -sx)
-		Carved.leg(tm, Vector3(sx * 1.1, 1.35, 1.58), 1.0 if sx < 0.0 else 0.55, 0.85, 4 if sx < 0.0 else 7)
-	tm.pop()
-	await Pace.rest("ruins: piece")
-	_scatter(c, 7.0, 6)
-	await Pace.rest("ruins: piece")
-	_stele(c + _rot(Vector2(4.6, 4.0), yaw), yaw, 4)
+	_stele(c + _rot(Vector2(4.6, 5.6), yaw), yaw, 4)
 
 
-func _site_circle(c: Vector2, _yaw: float) -> void:
-	for k in 8:
-		await Pace.rest("ruins: piece")
-		var a := TAU * k / 8.0
-		if k == 2:
-			continue
-		var p := c + Vector2.from_angle(a) * 5.6
-		var at := _g(p, -0.4)
-		var h := rng.randf_range(2.6, 4.6)
-		_tm(at).push_at(at, -rad_to_deg(a) + 90.0, Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7)))
-		_tm(at).push(Transform3D(Basis(Vector3.UP, 0.0 if k % 2 else PI), Vector3.ZERO))
-		Carved.menhir(_tm(at), h, 20 + k * 3 + int(absf(c.x)), [8, 9, 10, 3, 5, 0, 9, 8][k], k % 3 == 0)
-		_tm(at).pop()
-		_tm(at).pop()
-	_stele(c, rng.randf() * 360.0, 5)
+func _site_circle(c: Vector2, _yaw: float) -> void:      # drawn by places/rings.gd
+	if c.x > 0.0:
+		_stele(c + Vector2(-7.6, 2.6), -75.0, 5)
+	else:
+		_stele(c, 100.0, 5)
 
 
-## Foundation of a long hall: stub walls, two rows of columns, one end standing.
+## Halls and houses are drawn by places/old_rooms.gd.
 func _site_hall(c: Vector2, yaw: float) -> void:
-	var L := 12.0
-	var W := 7.5
-	_stubs(c, yaw, Vector2(W, L), 0.0)
-	await Pace.rest("ruins: piece")
-	_old_pots(c + _rot(Vector2(2.4, -L * 0.5 + 1.3), yaw), yaw)
-	await Pace.rest("ruins: piece")
-	for k in 4:
-		await Pace.rest("ruins: piece")
-		for sx in [-1.0, 1.0]:
-			var p := c + _rot(Vector2(sx * 2.1, -L * 0.5 + 1.9 + k * 2.7), yaw)
-			if rng.randf() < 0.2 or ground.relief(p.x, p.y) > 0.8 or ground._cell(ground.flat, p.x, p.y) > 0.85 or blocked.call(p, 1.0):
-				continue
-			var whole := rng.randf() < 0.3
-			_column(_g(p), rng.randf_range(3.8, 4.2) if whole else rng.randf_range(0.5, 2.8), 0.36, whole)
-	_fallen_column(c + _rot(Vector2(W * 0.5 + 0.8, -2.0), yaw), yaw + 62.0, 0.36, 4)
-	await Pace.rest("ruins: piece")
+	Rooms.standing[c] = true
 	if rng.randf() < 0.6:
-		_stele(c + _rot(Vector2(0, -L * 0.5 + 1.4), yaw), yaw, 6)
-	_scatter(c, 8.0, 7)
+		_stele(c + _rot(Vector2(-3.4, 8.2), yaw), yaw, 6)
 
 
 func _site_house(c: Vector2, yaw: float) -> void:
-	_stubs(c, yaw, Vector2(6.0, 7.0), 0.35)
-	await Pace.rest("ruins: piece")
-	_old_pots(c + _rot(Vector2(-1.9, -2.5), yaw), yaw)
-	await Pace.rest("ruins: piece")
-	_scatter(c, 5.5, 6)
-	await Pace.rest("ruins: piece")
+	Rooms.standing[c] = true
 	if rng.randf() < 0.7:
-		_stele(c + _rot(Vector2(0.4, 1.0), yaw), yaw, 7)
-
-
-## Walls worn down to knee or shoulder height, with a door gap on local +Z.
-func _stubs(c: Vector2, yaw: float, size: Vector2, tall: float) -> void:
-	var corners := [Vector2(-size.x, size.y) * 0.5, Vector2(-size.x, -size.y) * 0.5, Vector2(size.x, -size.y) * 0.5, Vector2(size.x, size.y) * 0.5]
-	for e in 4:
-		var a: Vector2 = corners[e]
-		var b: Vector2 = corners[(e + 1) % 4]
-		var n := int(a.distance_to(b) / 1.25)
-		for k in n:
-			var t := (k + 0.5) / n
-			if e == 3 and absf(t - 0.5) < 0.18:
-				continue
-			if rng.randf() < 0.14:
-				continue
-			var p := c + _rot(a.lerp(b, t), yaw)
-			if ground._cell(ground.flat, p.x, p.y) > 0.8 or blocked.call(p, 0.8):
-				continue
-			# taller toward the back corners
-			var h := rng.randf_range(0.35, 1.0) + (rng.randf_range(0.6, 2.4) * (1.0 - absf(t - 0.5) * 0.6) if e == 1 else 0.0) + tall
-			var at := _g(p, -0.35)
-			_tm(at).hewn(at + Vector3(0, (h + 0.35) * 0.5, 0), Vector3(1.27, h + 0.35, 0.62), "ancient", Vector3(0, yaw + (0.0 if e % 2 == 1 else 90.0), rng.randf_range(-1.5, 1.5)), true, 0.35)
-	# a few floor slabs still showing through the grass
-	for k in 9:
-		var p := c + _rot(Vector2(rng.randf_range(-0.38, 0.38) * size.x, rng.randf_range(-0.38, 0.38) * size.y), yaw)
-		if ground.relief(p.x, p.y, 0.8) < 0.5:
-			var at := _g(p, 0.04)
-			_tm(at).hewn(at, Vector3(1.2, 0.14, 1.1), "ancient_slab", Vector3(rng.randf_range(-2, 2), yaw + rng.randf_range(-5, 5), rng.randf_range(-2, 2)), false)
+		_stele(c + _rot(Vector2(2.6, 5.4), yaw), yaw, 7)
 
 
 func _site_obelisk(c: Vector2, yaw: float) -> void:
@@ -763,24 +508,38 @@ func _colonnade() -> void:
 			_try_street_column(pts[k] + n * sx * 4.7)
 			await Pace.rest("ruins: column")
 		k += 5
-	# and down the far side toward the Wall
+	# and down the far side toward the Wall, where no two are alike any more
 	pts = town.roads["lantern_north"].pts
 	k = 8
+	var nr := 0
 	while k < 60:
 		var dir := (pts[k + 1] - pts[k - 1]).normalized()
 		var n := Vector2(-dir.y, dir.x)
 		for sx in [-1.0, 1.0]:
-			_try_street_column(pts[k] + n * sx * 4.6)
+			var p: Vector2 = pts[k] + n * sx * 4.6
+			if _street_room(p):
+				var at := _g(p)
+				var in_: Vector2 = -n * sx      # they look at the road
+				_tm(at).plants = town._plants
+				_tm(at).push_at(at, rad_to_deg(atan2(in_.x, in_.y)))
+				Northern.column(_tm(at), nr)
+				_tm(at).pop()
+				blocks.append([p, Vector2(0.9, 0.9), 0.0])
+				print_verbose("Ruins: north road column %d at %s" % [nr, p])
+				nr += 1
 			await Pace.rest("ruins: column")
 		k += 6
 
 
-func _try_street_column(p: Vector2) -> void:
+func _street_room(p: Vector2) -> bool:
 	if blocked.call(p, 1.4) or town.near_stall(p, 3.4) or town.nearest_road(p).dist < 4.0:
+		return false
+	return blocks.all(func(b: Array) -> bool: return (b[0] as Vector2).distance_to(p) >= 3.2)
+
+
+func _try_street_column(p: Vector2) -> void:
+	if not _street_room(p):
 		return
-	for b in blocks:
-		if (b[0] as Vector2).distance_to(p) < 3.2:
-			return
 	var whole := rng.randf() < 0.65
 	var h := rng.randf_range(4.0, 4.3) if whole else rng.randf_range(0.7, 3.2)
 	_column(_g(p), h, 0.4, whole)

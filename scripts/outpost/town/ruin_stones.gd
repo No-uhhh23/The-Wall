@@ -226,7 +226,7 @@ static func leg(tm: TownMesh, at: Vector3, h: float, girth: float, seed_value: i
 		return at + Vector3(cos(a) * g.x * r, y, s * ((g.y if s > 0.0 else g.z) + shin) * r)
 	J.sheet(tm, 28, 26, SKIN, Vector3.LEFT, Vector2(4.0, h), func(u: float, v: float) -> Vector3: return skin.call(u * TAU, v))
 	# where it broke: raw stone, hollow and rough
-	J.sheet(tm, 28, 5, "ancient_slab", Vector3.UP, Vector2(1.4, 1.4), func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 28, 5, "ancient_smooth", Vector3.UP, Vector2(1.4, 1.4), func(u: float, v: float) -> Vector3:
 		var edge: Vector3 = skin.call(u * TAU, 1.0)
 		var mid := at + Vector3(0, h - 0.18, 0)
 		var p := edge.lerp(mid, v)
