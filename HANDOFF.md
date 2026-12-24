@@ -75,7 +75,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - Godot 4.8 only gets new surfaces ready (pipelines) while something 3D is drawn, and does ALL of them again when a feature is drawn for the first
   time (ambient occlusion, FSR 2, a reflection probe). The loading screen turns 3D off, so everything fell on the first town frame: 2 to 3 s on every
-  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 64 pixel 3D picture ten times a second during the load, so pieces get ready as
+  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 3D picture (72 pixels after scaling: FSR 2 fails below 64) ten times a second during the load, so pieces get ready as
   they go up. `tests/peek_test.gd` (needs real drawing; `-- --old` shows the stop): longest frame 11 s to 0.5 s in the cloud. Full game on the PC:
   `tools/perf_pc/run_peek.sh`. A test that sets `disable_3d` while it builds a place sees the same stop at its first picture: not a fault of that view.
 - Shopkeepers are built out of sight, a piece a frame, when the player comes near (`OutpostMerchants._put_up`): at once they held the picture for 60 to
@@ -476,6 +476,9 @@ Measure with a renderer: tests/kept_looks_test.gd.
 - **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
+- **Detail levels on a 4K screen (Dec 24)**: Godot picks them by the window's width, not by the pixels drawn, so `GameSettings._apply_scale` sets `root.mesh_lod_threshold` to 1 / the
+  drawing scale. To see in the cloud what Noah's PC draws: a window W wide with `mesh_lod_threshold = W / 1920`. A big sculpt whose coarser versions never show (Godot rates them metres off): `lod_bias` 0.25.
+- **`Pace.on_worker()` in play works on the spot** unless `Pace.build_in_play()` / `built_in_play()` stand round it: closer blocks of the round land held up a frame for 15 ms that way.
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
@@ -500,7 +503,12 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - Plants and rocks: `BeyondScatter.build_rim`, after the north (`beyond.rim_ready`). Grass uses `_rim_turf_for`. Monsters live there too. Names: `BeyondRim.LANDS`, `LAKES`.
 - Map tab: `MapCharts.world_rect()` is the round sheet, `beyond_rect()` still the squares (minimap). `tools/bake_beyond_passes.py` now surveys the whole circle.
 - Pictures: `tests/look.gd` (everything), `tests/air_shots.gd` (Vulkan, true haze and cloud, land only).
-- **Carved rock (Dec 24)**: every steep face outside the squares wears modelled rock (`scripts/beyond/rim/rock/*.res`, 160 blocks of 512 m, 2.3M triangles at their finest, the engine picks
+- **Mountains worn by water (Dec 24, VERSION 22)**: `tools/rim/wear.py` (15 s, needs gcc) lets rain cut the drawn ranges outside the squares: branching ridges, gullies, one leading peak a range.
+  It writes `beyond_rim_worn.bin` (`BeyondRim.worn_at`, added to the drawn shape) and `rim_lie.png` (r gully, g crest, b how much mountain, a how much sky each spot sees). `rim_range.gdshaderinc` paints from
+  that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
+  open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
+  where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 84 blocks of 512 m, 1M triangles at their finest, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
@@ -522,7 +530,7 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   (`tools/sculpt/regions.py`; `GODOT=godot bash tools/sculpt/bake_monuments.sh --regions [names]`, 30 s). Shaders `region_rock`, `region_ice` heap ground round each foot by the land's real height; new materials get
   their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
-  are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
+  are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
 - **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
