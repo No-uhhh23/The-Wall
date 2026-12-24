@@ -167,7 +167,13 @@ func _lamps() -> void:
 				least = minf(least, Mob._flat(a.global_position - b.global_position).length())
 	_check(least > 14.0, "false lamps stand far apart (%.0f m)" % least)
 	await _wait(3.0)
-	_check(pack.all(func(m: Mob) -> bool: return m.velocity.length() < 0.3), "and still")
+	var still := func() -> bool: return pack.all(func(m: Mob) -> bool: return Mob._flat(m.velocity).length() < 0.3)
+	for i in 6:      # one that came down away from its place walks there first
+		if still.call():
+			break
+		await _wait(1.0)
+	print("      lamps, mode, speed, off their place: ", pack.map(func(m: Mob) -> Array: return [m.get_node("Habits").mode, snappedf(m.velocity.length(), 0.01), snappedf(Mob._flat(m.global_position - m.get_node("Habits").origin).length(), 0.1)]))
+	_check(still.call(), "and still")
 	var at: Vector3 = pack[0].global_position
 	_stand(Vector2(at.x + 26.0, at.z))
 	await _wait(3.0)
