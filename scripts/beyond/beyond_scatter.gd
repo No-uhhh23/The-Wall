@@ -40,8 +40,9 @@ const DENSITY := {
 	BeyondWorldGen.Biome.EVERFALL: {Kind.BROADLEAF: 0.17, Kind.PINE: 0.012, Kind.SHRUB: 0.05, Kind.LOG: 0.009, Kind.BOULDER: 0.005},
 	BeyondWorldGen.Biome.SALTMIRROR: {Kind.SALT: 0.021, Kind.BONES: 0.0007, Kind.BOULDER: 0.0012},
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
-	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
+	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008},
 }
+const IN_STANDS := [BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.SALTMIRROR, BeyondWorldGen.Biome.NIGHTFOLD, BeyondWorldGen.Biome.SHORE]      # the same in the northern square
 const GATHERED := [BeyondWorldGen.Biome.FROSTPEAKS, BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.ASHEN, BeyondWorldGen.Biome.NIGHTFOLD]
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
 ## up long bare slopes and sits rubble at the feet of cliffs.
@@ -107,7 +108,7 @@ func build_rim() -> void:
 					break
 			if dry:
 				cells.append(Vector2i(cx, cz))
-	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken()      # nothing grows through the great rocks
+	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken()      # nothing grows through the great rocks
 	await _plant("PlantsRim", cells)
 
 
@@ -168,7 +169,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 15
+const PLAN_VERSION := 17
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -210,12 +211,14 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var grove := -1.0
 			if not BeyondWorldGen.inside(x, z):
 				grove = 0.05 + 3.4 * smoothstep(0.10, 0.42, _cluster.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
+			elif z < -BeyondWorldGen.HALF and IN_STANDS.has(b):      # sown evenly they read as chessmen from the next hill
+				grove = 0.22 + 2.5 * smoothstep(0.04, 0.40, _cluster.get_noise_2d(x * 2.2 + 900.0, z * 2.2))
 			var acc := 0.0
 			for kind in table:
 				var p: float = table[kind]
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
-				if GATHERED.has(b) and grove >= 0.0 and kind != Kind.POOL:
+				if (GATHERED.has(b) or IN_STANDS.has(b)) and grove >= 0.0 and kind != Kind.POOL:
 					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
 				if roll < acc:
@@ -265,6 +268,9 @@ func _build_cell(cell: Dictionary) -> void:
 			biggest = maxf(biggest, (list[n][0] as Transform3D).basis.get_scale().length())
 			var col: Color = list[n][1]
 			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
+			if kind == Kind.FUNGUS:
+				var stands: Transform3D = list[n][0]
+				_fungus_light().add(stands.origin, stands.basis.get_scale().y, GreatFungus.GLOWS[v % 3])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], v]
 		mmi.multimesh = mm
@@ -276,16 +282,27 @@ func _build_cell(cell: Dictionary) -> void:
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 100.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if kind == Kind.FUNGUS:
+			mmi.layers = GreatFungus.LAYER
 		if kind in [Kind.SHRUB, Kind.LOG, Kind.SUCCULENT, Kind.POOL, Kind.VENT]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi, true)
 		instance_count += list.size()
 
 
+func _fungus_light() -> FungusLight:
+	var out := get_node_or_null("FungusLight") as FungusLight
+	if out == null:
+		out = FungusLight.new()
+		out.name = "FungusLight"
+		add_child(out)
+	return out
+
+
 ## [mesh key, its items] for every MultiMesh of a cell. One MultiMesh is drawn
 ## at one level of detail, that of its nearest corner. So the finely cut kinds
 ## go in smaller squares: only the square you stand in is drawn in full.
-const FINE := [Kind.GLASSTREE, Kind.CRYSTAL, Kind.OBSIDIAN]
+const FINE := [Kind.GLASSTREE, Kind.CRYSTAL, Kind.OBSIDIAN, Kind.FUNGUS]
 const FINE_SQUARE := 256.0
 
 func _portions(items: Dictionary) -> Array:
@@ -376,7 +393,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	if kind == Kind.STACK:
 		if y > 9.0 or y < -14.0:   # out in the surf, or just above it
 			return
-	elif y < 0.6 and kind != Kind.DEAD:
+	elif y < (-2.0 if kind == Kind.DEAD else 0.6):   # drowned trees stand in the shallows, not out in the lake
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
@@ -449,7 +466,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			shape_key = "crystal"
 		Kind.BOULDER:
 			s = _rng.randf_range(1.0, 4.5) * (1.8 if _rng.randf() < 0.1 else 1.0)
-			color = rock_color.lightened(_rng.randf_range(-0.1, 0.15))
+			color = rock_color.lightened(_rng.randf_range(-0.1, 0.15) + (0.16 if b == BeyondWorldGen.Biome.SHORE else 0.0))
 			if b == BeyondWorldGen.Biome.DEEPWOOD:
 				color = color.lerp(Color(0.25, 0.4, 0.2), 0.4)
 			# Settled into the slope it lies on, a little askew.
@@ -506,9 +523,11 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		Kind.POOL:
 			s = 1.0   # the level was read off the ground for this very size
 		Kind.FUNGUS:
-			s = _rng.randf_range(0.35, 1.0) * (1.9 if _rng.randf() < 0.12 else 1.0)
+			s = _rng.randf_range(0.35, 1.0) * (1.9 if _rng.randf() < 0.10 else 1.0)
+			if _rng.randf() < 0.07:
+				s = _rng.randf_range(2.0, 3.0)      # one that has stood since before the dark: seen over the hills
 			color = Color.WHITE.lerp(Color(0.8, 0.9, 1.0), _rng.randf())
-			shape_key = "trunk"
+			shape_key = "fungus" if s > 1.4 else "trunk"
 		Kind.SALT:
 			s = _rng.randf_range(0.5, 1.5)
 			shape_key = "salt"
@@ -558,6 +577,11 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 			shape = _shape("trunk", func():
 				var c := CylinderShape3D.new(); c.radius = 0.45; c.height = 8.0; return c)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 4.0 * s - 0.3 * s, z))
+		"fungus":
+			var q := snappedf(s, 0.2)
+			shape = _shape("fungus_%s" % q, func():
+				var c := CylinderShape3D.new(); c.radius = 0.55 * q; c.height = 6.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 2.7 * q, z))
 		"crystal", "spire":
 			var q := snappedf(s, 0.2)
 			var base_h := 9.0 if shape_key == "crystal" else 30.0
@@ -847,29 +871,13 @@ func _make_meshes() -> void:
 
 ## The pieces only the far north has.
 func _make_north_meshes() -> void:
-	var skin: Material
-	var rock: Material
-	var salt: Material
-	if _art:
-		var painted := StandardMaterial3D.new()
-		painted.vertex_color_use_as_albedo = true
-		painted.vertex_color_is_srgb = true
-		painted.roughness = 0.8
-		skin = _art.from_standard(painted)
-		salt = _art.from_standard(painted.duplicate())
-	else:
-		var plain := StandardMaterial3D.new()
-		plain.vertex_color_use_as_albedo = true
-		skin = plain
-		salt = plain
-	rock = BeyondRocks.material("boulder") if NatureMats.available() else skin
+	var plain := StandardMaterial3D.new()
+	plain.vertex_color_use_as_albedo = true
+	var rock: Material = BeyondRocks.material("boulder") if NatureMats.available() else plain
+	var salt: Material = BeyondRocks.material("salt") if NatureMats.available() else plain
 	var fungi := []
 	for k in 6:
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = [Color(0.40, 0.66, 0.56), Color(0.72, 0.62, 0.40), Color(0.50, 0.58, 0.72)][k % 3]
-		glow.vertex_color_use_as_albedo = true      # brightest where the gills meet the stem
-		fungi.append(BeyondNorthShapes.fungus(301 + k, skin, glow))
+		fungi.append(GreatFungus.family(301 + k, GreatFungus.material(GreatFungus.GLOWS[k % 3])))
 		await Pace.rest("scatter: fungi")
 	_meshes[Kind.FUNGUS] = fungi
 	var chimneys := []

@@ -71,6 +71,15 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("cap_amount", 0.5)
 			m.set_shader_parameter("bury_height", 0.35)
 			m.set_shader_parameter("instance_tint", 0.1)
+		"salt":      # chimneys and broken plates of the pan
+			m.set_shader_parameter("rock_tile", 3.6)
+			m.set_shader_parameter("normal_strength", 1.4)
+			m.set_shader_parameter("ground_match", 0.75)
+			m.set_shader_parameter("lift", 1.75)
+			m.set_shader_parameter("cap_amount", 0.6)
+			m.set_shader_parameter("bury_height", 0.7)
+			m.set_shader_parameter("one_rock", true)
+			m.set_shader_parameter("instance_tint", 0.55)      # the rose and grey of its bands
 		"basalt":
 			m.set_shader_parameter("rock_tile", 2.6)
 			m.set_shader_parameter("normal_strength", 1.5)
