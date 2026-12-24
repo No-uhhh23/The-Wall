@@ -36,6 +36,9 @@ func go():
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--v="): shots.append(a.substr(4).split(","))
+	var frames := 26          # --frames=8: quicker, for pictures at the same hour as the one before
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--frames="): frames = int(a.substr(9))
 	var place: BeyondPlace
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--place="):
@@ -63,7 +66,7 @@ func go():
 		var last := Time.get_ticks_msec()
 		root.disable_3d = false
 		# radiance of the sky takes a few frames
-		for i in 26: await process_frame
+		for i in frames if shots.find(s) > 0 and s[6] == shots[shots.find(s) - 1][6] else 26: await process_frame
 		wall.sync_with_scene()
 		for i in 2: await process_frame
 		root.get_texture().get_image().save_jpg(out + "/%s.jpg" % s[0],0.92)

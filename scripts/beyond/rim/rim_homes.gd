@@ -18,7 +18,7 @@ const FINDS_AT := 85.0          # what lies there is put down when you are this 
 ## tilt: how far it leans with the ground; solid: [middle, half size, turn] boxes, or [middle, radius, height] pillars;
 ## finds: PlaceFinds spots; halo as in the MobCatalog; mob: whose home it is; keep: how far round it nothing grows.
 const KINDS := {
-	"tusk_ring": {"mob": &"hoarback_mammoth", "size": 1.4, "keep": 5.0, "tilt": 0.6, "stand": 9.0,
+	"tusk_ring": {"mob": &"hoarback_mammoth", "size": 1.4, "keep": 8.0, "tilt": 0.6, "stand": 9.0,
 		"finds": [[Vector3(-1.1, 0.24, 0.9), 150.0, "main", ["strongbox"]], [Vector3(0.9, 0.24, -1.1), 40.0, "small", ["bowl", "candlebox"]], [Vector3(-2.9, 0.1, -2.0), 0.0, "hidden", ["pack", "bedroll"]]],
 		"solid": [[Vector3(0, 0.5, -0.4), Vector3(0.6, 0.7, 1.1), 0.0], [Vector3(0.0, 1, 2.45), 0.30, 3.0], [Vector3(-1.64, 1, 1.95), 0.30, 3.0], [Vector3(-2.5, 1, 0.44), 0.30, 3.0], [Vector3(-2.2, 1, -1.27), 0.30, 3.0], [Vector3(2.2, 1, -1.27), 0.30, 3.0], [Vector3(2.5, 1, 0.44), 0.30, 3.0], [Vector3(1.64, 1, 1.95), 0.30, 3.0]]},
 	"lynx_den": {"mob": &"drift_lynx", "size": 1.25, "keep": 4.0, "tilt": 0.8, "stand": 5.0,
@@ -101,7 +101,7 @@ const RAGGED := "
 	if (land_size.x > 0.0 && (v_code < 15.5 || v_code > 127.5) && length(VERTEX) < 120.0) {
 		float over = v_land.y - texture(land_height, (v_land.xz - land_from + 4.0) / land_size).r;
 		float edge = sn_noise(v_land.xz * 1.7) * 0.5 + sn_noise(v_land.xz * 6.3 + 9.0) * 0.3 + sn_noise(v_land.xz * 21.0) * 0.2;
-		if (over < edge * 0.34) { discard; }
+		if (over < edge * 0.22) { discard; }
 	}
 "
 
@@ -244,6 +244,10 @@ static func _material(part: String, light: Color) -> Material:
 			if _hide == null:
 				_hide = Shader.new()
 				_hide.code = MobBody.HIDE.code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {\n	v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;").replace("void fragment() {", "void fragment() {" + RAGGED)
+				# a creature must be seen at night; a heap of earth must not shine
+				for line in _hide.code.split("\n"):
+					if "emit += moon_fill(" in line or "exp(-9.0 * max(dot(COLOR.rgb" in line:
+						_hide.code = _hide.code.replace(line, "")
 			m.shader = _hide
 			for p: Array in [["base_color", Color.WHITE], ["rim_strength", 0.15], ["shadow_fill", 0.45], ["specular_strength", 0.4], ["specular_glossiness", 28.0], ["paint_strength", 0.12], ["fineness", 0.45], ["detail_end", 40.0], ["sheen", Color(0, 0, 0, 1)]]:
 				m.set_shader_parameter(p[0], p[1])
