@@ -68,7 +68,9 @@ vec2 wave_slope(vec2 xz, float t, float far) {
 	float gust = vnoise_d(xz * 0.021 + vec2(t * 0.03, -t * 0.02)).x;
 	// Crests wander instead of running dead straight across the whole lake.
 	float bend = (vnoise_d(xz * 0.034 + 5.0).x + vnoise_d(xz * 0.081 + 23.0).x * 0.5 - 0.75) * 9.0;
-	float swell = mix(0.7 + gust * 0.6, gust * gust * 0.4, far);
+	// Wide lanes of calm, almost glassy water lie between the ruffled ones.
+	float lane = smoothstep(0.30, 0.72, vnoise_d(xz * vec2(0.007, 0.011) + 41.0).x * 0.65 + gust * 0.35);
+	float swell = mix(0.25 + gust * 0.35 + lane * 0.45, gust * gust * 0.22, far) * (0.35 + 0.65 * lane);
 	vec2 wd = normalize(wind_dir);
 	// Long swells: a few directional sines around the wind direction.
 	for (int i = 0; i < 5; i++) {
@@ -88,6 +90,7 @@ vec2 wave_slope(vec2 xz, float t, float far) {
 	vec3 n2 = vnoise_d(q * 1.3 - wd.yx * t * 0.8 + 11.0);
 	vec3 n3 = vnoise_d(q * 3.7 + vec2(t * 0.9, -t * 0.6) + 37.0);
 	s += n1.yz * 0.55 * 0.12 + n2.yz * 1.3 * 0.05 + n3.yz * 3.7 * 0.012;
+	s *= mix(1.0, 0.25 + 0.75 * lane, 0.4 + 0.6 * far);
 	return s * wave_strength;
 }
 
@@ -100,7 +103,7 @@ void fragment() {
 	vec3 p = v_world_pos;
 	float view_dist = length(VERTEX);
 	// Calm the fine detail into the distance so it does not shimmer.
-	vec2 slope = wave_slope(p.xz, t, smoothstep(40.0, 260.0, view_dist)) * mix(1.0, 0.35, smoothstep(60.0, 600.0, view_dist));
+	vec2 slope = wave_slope(p.xz, t, smoothstep(25.0, 150.0, view_dist)) * mix(1.0, 0.35, smoothstep(60.0, 600.0, view_dist));
 	vec3 touched = touch_at(p.xz, view_dist);
 	slope += touched.xy;
 	float touch_foam = touched.z;
@@ -119,8 +122,11 @@ void fragment() {
 
 	// Refraction: bend the screen lookup by the wave normal, but never pick up
 	// things in front of the water.
-	vec2 off = NORMAL.xy * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
-	vec2 ruv = SCREEN_UV + off;
+	// Only the waves bend it: measured against flat water, or the whole bed would
+	// slide down the screen and leave a dark strip along its lower edge.
+	vec3 level = (VIEW_MATRIX * vec4(0.0, FRONT_FACING ? 1.0 : -1.0, 0.0, 0.0)).xyz;
+	vec2 off = (NORMAL.xy - level.xy) * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
+	vec2 ruv = clamp(SCREEN_UV + off, vec2(0.002), vec2(0.998));
 	float raw2 = texture(depth_tex, ruv).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	raw2 = raw2 * 2.0 - 1.0;

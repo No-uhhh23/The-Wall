@@ -160,6 +160,9 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	var lift := smoothstep(160.0, 320.0, pos.y)
 	out.density *= 1.0 - lift * 0.5
 	out.fx["snow"] = maxf(out.fx.get("snow", 0.0), lift * 0.6)
+	# At the rim of the world the wind keeps the air clear, whatever the region behind it.
+	var brink := smoothstep(420.0, 60.0, gen.rim.inside_by(pos.x, pos.z))
+	out.density *= 1.0 - brink * 0.65
 	# Down in a river or lake: a touch more mist.
 	if pos.y < 6.0:
 		out.density *= 1.25
