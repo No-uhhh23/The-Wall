@@ -514,6 +514,10 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
+- **Lakes and shores (Dec 24)**: `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+  `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
+  silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
+  a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

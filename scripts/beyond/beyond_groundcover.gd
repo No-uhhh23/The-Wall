@@ -219,7 +219,10 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var shore := y > -0.9 and y < (1.4 if z > -BeyondWorldGen.HALF else 0.5) and not b in NO_REEDS
 			var acc := 0.0
 			var pick := -1
-			if shore and roll < 0.35:
+			var reeds := 0.35
+			if shore and not BeyondWorldGen.inside(x, z):      # the lakes: in clumps, in the quiet bays between the rocks
+				reeds = 0.6 * smoothstep(0.02, 0.22, gen._n_detail.get_noise_2d(x * 1.3 + 250.0, z * 1.3)) * (1.0 - 0.85 * BeyondRim.rocky_at(gen, x, z))
+			if shore and roll < reeds:
 				pick = Item.REEDS
 			else:
 				for item in table:

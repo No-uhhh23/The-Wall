@@ -25,9 +25,12 @@ uniform vec3 absorption = vec3(0.45, 0.12, 0.08);
 uniform float refraction_strength = 0.035;
 uniform float scatter = 0.35;
 uniform float roughness : hint_range(0.0, 1.0) = 0.04;
+// Mountains and banks mirrored in the water: a short march through the picture. Lakes only (0 = off, costs nothing).
+uniform float mirror : hint_range(0.0, 1.0) = 0.0;
 group_uniforms foam;
 uniform vec4 foam_color : source_color = vec4(0.92, 0.95, 0.96, 1.0);
 uniform float foam_width = 1.2;
+uniform float foam_amount : hint_range(0.0, 1.0) = 1.0;
 group_uniforms waves;
 uniform float wave_scale = 1.0;      // bigger = smaller waves
 uniform float wave_speed = 1.0;
@@ -92,6 +95,51 @@ vec2 wave_slope(vec2 xz, float t, float far) {
 	s += n1.yz * 0.55 * 0.12 + n2.yz * 1.3 * 0.05 + n3.yz * 3.7 * 0.012;
 	s *= mix(1.0, 0.25 + 0.75 * lane, 0.4 + 0.6 * far);
 	return s * wave_strength;
+}
+
+float eye_depth(vec2 uv, sampler2D tex, mat4 inv) {
+	float raw = textureLod(tex, uv, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	raw = raw * 2.0 - 1.0;
+#endif
+	vec4 v = inv * vec4(uv * 2.0 - 1.0, raw, 1.0);
+	return -v.z / max(v.w, 1e-7);
+}
+
+// Where a ray from `from` along `ray` (view space) meets something in the picture: uv, and how sure (0 = the sky or outside).
+vec3 mirrored(vec3 from, vec3 ray, sampler2D tex, mat4 proj, mat4 inv) {
+	float s = 0.7;
+	float last = 0.0;
+	for (int i = 0; i < 18; i++) {
+		vec3 q = from + ray * s;
+		if (q.z > -0.1) break;
+		vec4 clip = proj * vec4(q, 1.0);
+		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+		if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+		float gap = -q.z - eye_depth(uv, tex, inv);
+		if (gap > 0.0) {
+			// Behind something: home in on where the ray went in.
+			float a = last;
+			float b = s;
+			for (int k = 0; k < 5; k++) {
+				float m = (a + b) * 0.5;
+				vec3 qm = from + ray * m;
+				vec4 cm = proj * vec4(qm, 1.0);
+				vec2 um = cm.xy / cm.w * 0.5 + 0.5;
+				float gm = -qm.z - eye_depth(um, tex, inv);
+				if (gm > 0.0) { b = m; uv = um; gap = gm; } else { a = m; }
+			}
+			// A thing in front of the ray is not what it hits.
+			if (gap < 1.5 + b * 0.12) {
+				vec2 edge = smoothstep(vec2(0.0), vec2(0.16, 0.05), uv) * smoothstep(vec2(1.0), vec2(0.84, 0.95), uv);
+				edge.y *= smoothstep(0.0, 0.22, uv.y);      // (0 is the top of the picture, where high mountains are cut off)
+				return vec3(uv, edge.x * edge.y);
+			}
+		}
+		last = s;
+		s *= 1.62;
+	}
+	return vec3(0.0);
 }
 
 void vertex() {
@@ -160,20 +208,31 @@ void fragment() {
 	// Bubbles gather in strings: thin where two noises cross, not in patches.
 	vec3 fn3 = vnoise_d(p.xz * 11.0 + fn.yz * 0.8 + vec2(-t * 0.2, t * 0.15));
 	float lace = 1.0 - smoothstep(0.0, 0.3, abs(fn2.x * 0.6 + fn3.x * 0.4 - 0.5) * 2.0);
-	float foam = foam_line * clamp(lace * 0.75 + smoothstep(0.55, 0.8, fn.x) * 0.35 * fn3.x, 0.0, 1.0);
+	float foam = foam_amount * foam_line * clamp(lace * 0.75 + smoothstep(0.55, 0.8, fn.x) * 0.35 * fn3.x, 0.0, 1.0);
 	foam = max(foam, touch_foam * smoothstep(0.32, 0.66, fn.x * 0.35 + fn2.x * 0.5 + touch_foam * 0.35));
 
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+	// The land across the lake stands in it upside down, drawn out by the waves.
+	float hit = 0.0;
+	vec3 mirror_col = vec3(0.0);
+	if (mirror > 0.0 && FRONT_FACING && fres > 0.035) {
+		vec3 calm = normalize(vec3(-slope.x * 0.45, 1.0, -slope.y * 0.45));
+		vec3 ray = reflect(-VIEW, normalize((VIEW_MATRIX * vec4(calm, 0.0)).xyz));
+		vec3 m = mirrored(VERTEX, ray, depth_tex, PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
+		hit = m.z * mirror * (1.0 - foam);
+		mirror_col = textureLod(screen_tex, m.xy, 1.0).rgb;
+	}
 	vec3 transmitted = below * trans;
 	// The Moonwell's light drifts up in slow veils instead of filling it evenly.
 	float veil = smoothstep(0.25, 0.8, fn.x * 0.65 + fn2.x * 0.35);
 	// Lit body colour (sun + sky hit this), plus the refracted bed (already lit).
 	ALBEDO = mix(body * (scatter + crest * 0.25) * (1.0 - trans.g * 0.6), foam_color.rgb, foam);
 	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.25 + crest * 0.4 + veil * 0.9)) * (1.0 - foam);
+	EMISSION += mirror_col * fres * hit;
 	// The small waves lost with distance blur the reflection instead.
 	ROUGHNESS = mix(roughness + 0.14 * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;
-	SPECULAR = mix(0.5, 0.1, foam);
+	SPECULAR = mix(0.5, 0.1, foam) * (1.0 - hit);      // there the land hides the sky
 	// Fade the very edge so the waterline is not a hard cut.
 	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }
