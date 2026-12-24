@@ -11,6 +11,8 @@ extends BeyondCastles
 
 const WIND := Vector3(0.64, 0.0, 0.77)       # where it blows to, in the castle's space
 const ASIDE := Vector3(0.77, 0.0, -0.64)     # across it
+const Flags := preload("res://scripts/beyond/wind_flags.gd")
+const Loose := preload("res://scripts/beyond/loose_stones.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 const HAUL := 5.0                            # the giants' size; one unit of the sculpture in metres
 const GIANT := Vector2(21.5, -74.0)
@@ -22,6 +24,9 @@ var _site := Transform3D()
 var _plain := Transform3D()      # tm's frame before a tower was bent
 var _bend := 0.0
 var _bare := false               # the next crests have lost their slates
+var _flags := Flags.new()
+var _loose: Loose
+var _belts := []                 # where the shaft being drawn has its dark courses
 var _waymarks := false           # no wardens at the gate: the giants stand there
 
 
@@ -35,6 +40,11 @@ func _build() -> void:
 		var w := _site * Vector3(c.x, 0, c.y)
 		clear.append([Vector2(w.x, w.z), 14.0, 0.0, root])
 	root.set_meta("clearings", clear)
+	_loose = Loose.new(417, _ground, {"stone_a": Color(0.53, 0.51, 0.46), "stone_b": Color(0.37, 0.39, 0.40), "stone_c": Color(0.47, 0.44, 0.38),
+		"moss_color": Color(0.33, 0.37, 0.20), "lichen_color": Color(0.70, 0.68, 0.55)})
+	_later.append(func() -> void:      # (after the drawing: by then they are all laid and hoisted)
+		_loose.commit(root)
+		_flags.commit(root))
 	await super._build()
 
 
@@ -88,17 +98,14 @@ static func _between(p: Array, k: int, t: float) -> Variant:
 
 
 ## A streamer on the wind from `a`.
-func _pennon(a: Vector3, long: float, wide: float, dye := "") -> void:
-	var ph := a.x * 1.7 + a.z
-	J.cloth(tm, 9, 2, String(th.banner) if dye == "" else dye, 0, Vector2(long, wide), func(u: float, v: float) -> Vector3:
-		var cut := wide * (v - 0.5) * (1.0 - 0.55 * u) * (1.0 + 0.8 * u * absf(v - 0.5) * 2.0)
-		return a + WIND * long * u * 0.97 + ASIDE * sin(u * 8.0 + ph) * long * 0.07 * u + Vector3(0, sin(u * 5.5 + ph * 2.0) * long * 0.05 * u - long * 0.10 * u * u - cut, 0))
+func _pennon(a: Vector3, long: float, wide: float, dye := Flags.STORM) -> void:
+	_flags.streamer(tm.xf * a, tm.xf.basis * WIND, long, wide, dye)
 
 
 func _finial(p: Vector3, r: float) -> void:
 	var s := clampf(r / 3.0, 0.5, 1.8)
 	tm.tube([p + Vector3(0, -0.4, 0), p + Vector3(0, 1.6, 0) * s, p + Vector3(0, 3.0, 0) * s + WIND * 0.3 * s], [0.10 * s, 0.07 * s, 0.03], "metal_" + theme, 6)
-	_pennon(p + Vector3(0, 2.6, 0) * s + WIND * 0.25 * s, 3.4 * s, 0.8 * s)
+	_pennon(p + Vector3(0, 2.9, 0) * s + WIND * 0.28 * s, 4.6 * s, 1.35 * s, Flags.SALT if absi(int(p.x)) % 3 == 0 else Flags.STORM)
 
 
 ## The tower tops: a hood of slates drawn out down the wind until its peak curls
@@ -165,12 +172,12 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			for i in range(0, rows, 2):
 				rib.append(at.call(i, a, 1.045))
 			tm.tube(rib, rib.map(func(_q: Vector3) -> float: return r * 0.028), "metal_" + theme, 5)
-	_pennon(mid[-2], r * 1.25, r * 0.20)
+	_pennon(mid[-2], r * 1.7, r * 0.34, Flags.RUST if _bare else Flags.STORM)
 
 
 ## No roof: a bronze trumpet with its mouth to the wind, for the wind to blow.
 func _wind_horn(p: Vector3, r: float) -> void:
-	var bronze := "metal_" + theme
+	var bronze := "bronze_" + theme
 	tm.lathe(p, [Vector2(r + 0.2, -0.1), Vector2(r + 0.2, 0.5), Vector2(r - 0.4, 0.7), Vector2(r * 0.42, 1.1), Vector2(r * 0.36, 2.4), Vector2(0, 2.4)], 16, dark)
 	var s := r / 3.6
 	var up := Vector3.UP * s
@@ -203,7 +210,7 @@ func _wind_horn(p: Vector3, r: float) -> void:
 		tm.tube([line[k] - q * 0.18 * s, line[k] - q * 0.12 * s, line[k] + q * 0.12 * s, line[k] + q * 0.18 * s], [rad[k], float(rad[k]) * 1.22, float(rad[k]) * 1.22, rad[k]], "brass", 14)
 	tm.tube([p + up * 2.3 + ASIDE * 0.9 * s, p + up * 3.3 + ASIDE * 0.85 * s, p + up * 3.75], [0.16 * s, 0.13 * s, 0.13 * s], "iron_rust", 6)
 	tm.tube([p + up * 2.3 - ASIDE * 0.9 * s, p + up * 3.3 - ASIDE * 0.85 * s, p + up * 3.75], [0.16 * s, 0.13 * s, 0.13 * s], "iron_rust", 6)
-	_pennon(line[7], 5.0 * s, 0.9 * s)
+	_pennon(line[7], 6.4 * s, 1.5 * s, Flags.SALT)
 
 
 ## A hood the wind has stripped: its ribs and hoops, and a sail somebody bent over
@@ -232,36 +239,23 @@ func _ribs(p: Vector3, r: float, rows: int, at: Callable) -> void:
 			return q + (WIND * 0.55 + Vector3(0, 0.12 * sin(u * 7.0), 0) + ASIDE * 0.1 * sin(v * 6.0 + u * 5.0)) * r * 0.55 * loose)
 
 
-## Cloth on a wall goes with the wind: pressed flat where it blows against the
-## stone, along the wall where it blows past, out and up in the lee.
+## Cloth on a wall goes with the wind: against the stone where it blows at it,
+## along the wall where it blows past, up in the lee.
 func _banner(top: Vector3, w: float, h: float, m: TownMesh = null) -> void:
 	if m == ins:
 		super._banner(top, w, h, m)
 		return
 	var g := tm if m == null else m
-	var n := absi(int(top.x * 7.0 + top.y * 3.0 + w * 11.0))
 	var blow := (g.xf.basis.inverse() * WIND)
-	blow = Vector3(blow.x, 0, minf(blow.z, 0.0) - 0.06)
-	var power := clampf(blow.length(), 0.1, 1.0)
-	blow = blow.normalized()
-	var x := Vector3.LEFT      # (as J.cloth wants it, or its lit side faces the wall)
-	var skew := 0.18 * h * power * -signf(blow.x)
+	blow.z = minf(blow.z, 0.0) * 0.6
 	g.tube([top + Vector3(-w * 0.5 - 0.35, 0.10, -0.42), top + Vector3(0, 0.05, -0.44), top + Vector3(w * 0.5 + 0.35, 0.11, -0.42)], [0.07, 0.075, 0.06], "timber_old", 6)
 	for sx: float in [-1.0, 1.0]:
 		g.tube([top + Vector3(sx * w * 0.4, 0.26, 0.05), top + Vector3(sx * w * 0.4, 0.24, -0.46), top + Vector3(sx * w * 0.4, 0.02, -0.48)], [0.04, 0.035, 0.025], "iron_rust", 5)
-	var from := top + Vector3(0, 0.0, -0.44)
-	var rows := 12
-	var line := [Vector2.ZERO]      # how far it is carried off and how far down, row by row
-	for k in rows:
-		var t := (k + 0.5) / rows
-		var a := deg_to_rad(lerpf(6.0, 50.0, power * smoothstep(0.0, 0.7, t)) + 13.0 * sin(t * 7.0 + n) * t)
-		line.append((line[-1] as Vector2) + Vector2(sin(a), cos(a)) * h * 1.08 / rows)
-	J.cloth(g, 6, rows, String(th.banner), 5, Vector2(w, h), func(u: float, v: float) -> Vector3:
-		var cut := 1.0 - 0.16 * v * absf(sin(PI * u * (1 + n % 3)))
-		var f := v * cut * rows
-		var q: Vector2 = (line[int(f)] as Vector2).lerp(line[mini(int(f) + 1, rows)], f - int(f))
-		var fold := 0.09 * sin(u * 8.0 + n + v * 3.0) * (0.3 + v) * w * 0.6
-		return from + x * (u - 0.5) * w * (1.0 - 0.10 * v) + blow * q.x + Vector3(0, -q.y + (u - 0.5) * skew * v, -absf(fold) - 0.03))
+	for k in 6:      # laced to the pole
+		var x := (k - 2.5) / 2.5 * w * 0.46
+		g.tube([top + Vector3(x, 0.15, -0.44), top + Vector3(x, 0.05, -0.53), top + Vector3(x, -0.06, -0.46), top + Vector3(x, 0.05, -0.36), top + Vector3(x, 0.15, -0.44)], [0.018, 0.018, 0.018, 0.018, 0.018], "rope", 4)
+	_flags.wall(g.xf * (top + Vector3(0, 0.0, -0.46)), g.xf.basis * Vector3.LEFT, g.xf.basis * Vector3.FORWARD, w, h * 1.06, g.xf.basis * blow,
+		Flags.SALT if absi(int(top.x * 7.0 + top.y)) % 3 == 1 else Flags.STORM)
 
 
 # --- Stone ---------------------------------------------------------------------------
@@ -269,6 +263,12 @@ func _banner(top: Vector3, w: float, h: float, m: TownMesh = null) -> void:
 func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 	if absf(p.z + 51.0) < 0.5 or (absf(p.x) == KEEP.end.x and p.z == KEEP.position.y):      # the gate's two and the keep's front two
 		o = o.merged({"roof": "horn", "drum": 2.6})
+	_belts = []
+	if not o.get("broken", false):
+		var y0: float = float(o.get("windows", 7.0)) + 3.3
+		while y0 < h - 4.6:
+			_belts.append(y0 + 0.6)
+			y0 += 6.2
 	_bend_from(p, o.get("lean", 0.045))
 	super._tower(p, r, h, o)
 	# courses of dark slate-stone between the windows' rows, standing a hand proud
@@ -279,6 +279,47 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 			y += 6.2
 		_belt(p, r + 0.46, 1.6, 1.3)
 	_unbend()
+
+
+## Every storey was built by other masons: great blocks at the foot, small stuff
+## at the top, the change hidden behind a dark course.
+func _shaft(p: Vector3, prof: Array, sides: int, ph: float) -> void:
+	var from := [prof[0]]
+	var cuts := _belts.duplicate()
+	var n := 0
+	for k in range(1, prof.size()):
+		var a: Vector2 = prof[k - 1]
+		var b: Vector2 = prof[k]
+		while not cuts.is_empty() and float(cuts[0]) < b.y:
+			var c := a.lerp(b, (float(cuts[0]) - a.y) / maxf(b.y - a.y, 0.001))
+			cuts.pop_front()
+			tm.lathe(p, from + [c], sides, _course(n, p), Vector3.ZERO, false, 1.0, ph)
+			from = [c]
+			n += 1
+		from.append(b)
+	tm.lathe(p, from, sides, _course(n, p), Vector3.ZERO, false, 1.0, ph)
+
+
+func _course(n: int, p: Vector3) -> String:
+	return ["stone_gale_big", "stone_gale", "stone_gale_small", "stone_gale", "stone_gale_small"][mini(n + absi(int(p.x)) % 2 * mini(n, 1), 4)] + "_grand"
+
+
+## Two courses of dark stone along a wall, on its -Z face. Where they end they are
+## toothed into the pale, and a few strays go on: no mason ever stopped on a line.
+func _dark_courses(x0: float, x1: float, y: float, z: float, out := -1.0) -> void:
+	var h := 0.52
+	for row in 2:
+		var a := x0 + (0.9 if row == 1 else 0.0) + rng.randf_range(0.0, 0.5)
+		var b := x1 - (0.0 if row == 1 else 1.1) - rng.randf_range(0.0, 0.5)
+		tm.box(Vector3((a + b) * 0.5, y + h * (row + 0.5), z), Vector3(b - a, h, 0.24), dark, Vector3.ZERO, false)
+		for side: float in [-1.0, 1.0]:
+			var x := a if side < 0.0 else b
+			for i in 3:
+				x += side * rng.randf_range(0.7, 1.5)
+				var w := rng.randf_range(0.6, 1.1)
+				if x - w * 0.5 < x0 - 3.2 or x + w * 0.5 > x1 + 3.2:
+					break
+				tm.box(Vector3(x, y + h * (row + 0.5), z - out * 0.03 * (i + 1)), Vector3(w, h * 0.96, 0.24), dark, Vector3.ZERO, false)
 
 
 ## A ring of dark courses round a tower.
@@ -388,19 +429,66 @@ func _haulers(collar: Vector3) -> void:
 		var y := 99.0
 		for q: Vector2 in [Vector2(-5, -9), Vector2(5, -9), Vector2(-5, 9), Vector2(5, 9), Vector2.ZERO]:
 			y = minf(y, _ground(x + q.x, GIANT.y + q.y))
-		var at := Vector3(x, y + 1.7, GIANT.y)
+		var at := Vector3(x, y + 1.9, GIANT.y)
 		var who := 0 if sx > 0.0 else 1
 		_later.append(_stand.bind("far_keeper%d" % who, Transform3D(Basis.from_scale(Vector3.ONE * HAUL), at)))
+		_later.append(_stand.bind("far_keeper_arms%d" % who, Transform3D(Basis.from_scale(Vector3.ONE * HAUL), at), false))
 		# the head by itself, finer: it is what one looks at
 		_later.append(_stand.bind("far_keeper_head%d" % who, Transform3D(Basis.from_euler(Vector3(-0.10, sx * 0.16, sx * 0.05)).scaled(Vector3.ONE * HAUL), at + Vector3(0, 3.05, -1.0) * HAUL)))
-		# through the fists, over the shoulder and away up to the great tower
-		var held := _smooth([Vector3(0.20, 0.42, -1.95), Vector3(0.10, 1.2, -1.72), Vector3(0.08, 2.14, -1.72), Vector3(0.25, 2.55, -1.68), Vector3(0.50, 3.16, -1.02), Vector3(0.62, 3.40, -0.45), Vector3(0.66, 3.52, 0.6)].map(func(q: Vector3) -> Vector3:
+		_giant_base(at, y)
+		# up from the staple, through the fists, over the shoulder and away to the great tower
+		var held := _smooth([Vector3(0.16, 0.20, -1.90), Vector3(0.05, 1.2, -1.76), Vector3(0.09, 2.13, -1.66), Vector3(0.24, 2.47, -1.62), Vector3(0.44, 2.92, -1.30), Vector3(0.60, 3.34, -0.55), Vector3(0.66, 3.52, 0.6)].map(func(q: Vector3) -> Vector3:
 			return at + Vector3(q.x * sx, q.y, q.z) * HAUL), 4)
-		_links(held, 2.1, 1.2, 0.24)
+		_links(held, 1.95, 1.10, 0.22)
 		_chain(held[-1], collar + Vector3(sx * 4.6, 0, -2.2), 9.0)
-		for k in 9:      # what has come down round their feet
-			var a := rng.randf() * TAU
-			_block(Vector3(x + cos(a) * rng.randf_range(6.0, 9.0), y + rng.randf_range(0.1, 0.4), GIANT.y + sin(a) * rng.randf_range(10.0, 13.0)), Vector3(rng.randf_range(0.7, 1.7), rng.randf_range(0.5, 1.0), rng.randf_range(0.7, 1.4)), Vector3(rng.randf_range(-20, 20), rng.randf() * 180.0, rng.randf_range(-20, 20)))
+		_loose.heap(Vector2(x - sx * 6.0, GIANT.y - 9.0), 4.0, 16, 1.2, 0.3, 0.6)
+		_loose.heap(Vector2(x + sx * 7.0, GIANT.y + 7.0), 4.0, 14, 1.4, 0.3, 0.6)
+
+
+## What a giant stands on: a stepped base laid block by block, a moulded edge, and
+## in the front of it the staple the chain begins at. `at`: its top, at the feet.
+func _giant_base(at: Vector3, ground: float) -> void:
+	var top := at.y + 0.45
+	for tier: Array in [[6.2, 10.9, ground - 2.2, ground + 1.0], [5.3, 10.0, ground + 1.0, top - 0.42]]:
+		var hx: float = tier[0]
+		var hz: float = tier[1]
+		var y0: float = tier[2]
+		var y1: float = tier[3]
+		tm.box(Vector3(at.x, (y0 + y1) * 0.5, at.z), Vector3(hx * 2.0 - 0.7, y1 - y0 - 0.02, hz * 2.0 - 0.7), dark)
+		var rows := maxi(roundi((y1 - maxf(y0, ground - 1.0)) / 0.85), 1)
+		var h := (y1 - maxf(y0, ground - 1.0)) / rows
+		for r in rows:
+			var y := y1 - h * (r + 0.5)
+			for side in 4:
+				var long := hx if side % 2 == 0 else hz
+				var off := hz if side % 2 == 0 else hx
+				var s := -long + (0.0 if (r + side) % 2 else -0.0)
+				while s < long - 0.2:
+					var w := minf(rng.randf_range(1.2, 2.3), long - s)
+					if long - s - w < 0.7:
+						w = long - s
+					var u := s + w * 0.5
+					var out := off - 0.42 + rng.randf_range(-0.05, 0.05)
+					var c := Vector3(u, 0, -out) if side == 0 else (Vector3(out, 0, u) if side == 1 else (Vector3(-u, 0, out) if side == 2 else Vector3(-out, 0, -u)))
+					Stones.block(fd, Vector3(at.x, y, at.z) + c, Vector3(w - 0.04, h - 0.03, 0.9), "stone_storm_cut" if r == rows - 1 and rng.randf() < 0.7 else "stone_gale_cut", Vector3(rng.randf_range(-1, 1), -90.0 * side, rng.randf_range(-0.8, 0.8)), 3, 0.045)
+					s += w
+	# the slab the feet are on, its edge moulded and chipped
+	tm.box(Vector3(at.x, top - 0.22, at.z), Vector3(11.0, 0.44, 20.4), stone)
+	for e: Array in [[Vector3(0, 0, -10.2), 11.4, 0.0], [Vector3(0, 0, 10.2), 11.4, 0.0], [Vector3(-5.5, 0, 0), 20.0, 90.0], [Vector3(5.5, 0, 0), 20.0, 90.0]]:
+		tm.push_at(Vector3(at.x, 0, at.z) + (e[0] as Vector3), e[2])
+		tm.tube([Vector3(-float(e[1]) * 0.5, top - 0.24, 0), Vector3(float(e[1]) * 0.5, top - 0.24, 0)], [0.27, 0.27], trim, 8)
+		tm.pop()
+	# the staple
+	var c := Vector3(at.x + signf(at.x) * 0.16 * HAUL, top, at.z - 1.90 * HAUL)
+	tm.lathe(c + Vector3(0, -0.02, 0), [Vector2(1.05, 0), Vector2(1.05, 0.16), Vector2(0.9, 0.24), Vector2(0, 0.26)], 10, "iron_rust")
+	for k in 6:
+		var a := TAU * k / 6.0
+		tm.blob(c + Vector3(cos(a) * 0.82, 0.24, sin(a) * 0.82), Vector3(0.12, 0.08, 0.12), "iron", 6, 4)
+	var bow := []
+	for k in 11:
+		var a := PI * k / 10.0
+		bow.append(c + Vector3(cos(a) * 0.52, 0.1 + sin(a) * 1.15, 0))
+	tm.tube(bow, bow.map(func(_q: Vector3) -> float: return 0.19), "iron_rust", 8)
 
 
 static func statue_material() -> ShaderMaterial:
@@ -467,73 +555,37 @@ func _ground_works() -> void:
 		var l := c - side * wide
 		var r := c + side * wide
 		var y := maxf(maxf(_ground(l.x, l.y), _ground(r.x, r.y)), _ground(c.x, c.y)) + 0.10
-		if k < 4:
-			y = maxf(y, lerpf(-0.70, y, k / 4.0))
 		edge.append([l, r, y, d, minf(minf(_ground(l.x, l.y), _ground(r.x, r.y)), y)])
-	for k in rows:
-		var a: Array = edge[k]
-		var b: Array = edge[k + 1]
-		# worn flags, three or four to a row; the lowest rows have half gone back to the grass
-		var n := 3 + k % 2
-		var x := 0.0
-		for i in n:
-			var w := 1.0 / n + (rng.randf_range(-0.05, 0.05) if i < n - 1 else 0.0)
-			if i == n - 1:
-				w = 1.0 - x
-			var mid: Vector2 = (a[0] as Vector2).lerp(a[1], x + w * 0.5).lerp((b[0] as Vector2).lerp(b[1], x + w * 0.5), 0.5)
-			x += w
-			if rng.randf() < smoothstep(0.55, 1.0, float(k) / rows) * 0.55:
-				continue
-			var y := (float(a[2]) + float(b[2])) * 0.5
-			var long := (a[0] as Vector2).distance_to(a[1]) * w
-			var deep: float = ((a[0] as Vector2) + a[1]).distance_to((b[0] as Vector2) + b[1]) * 0.5
-			var d: Vector2 = a[3]
-			var slope := rad_to_deg(atan2(float(b[2]) - float(a[2]), deep))
-			var thick := 0.5 + y - minf(a[4], b[4])
-			_block(Vector3(mid.x, y - thick * 0.5 + rng.randf_range(-0.03, 0.03), mid.y), Vector3(long - 0.07, thick, deep + 0.02), Vector3(slope * 0.75 + rng.randf_range(-1.5, 1.5), rad_to_deg(atan2(-d.x, -d.y)), rng.randf_range(-1.8, 1.8)), "stone_storm_cut" if rng.randf() < 0.4 else "stone_gale_cut")
-		if k % 2 == 0 and k + 2 <= rows:
-			var c: Array = edge[k + 2]
-			var v := PackedVector3Array()
-			for e: Array in [a, c]:
-				for s: Vector2 in [e[0], e[1]]:
-					v.append(Vector3(s.x, float(e[2]) + 0.02, s.y))
-					v.append(Vector3(s.x, float(e[2]) - 1.2, s.y))
-			tm.add_shape(TownMesh.hull_shape(v), Transform3D.IDENTITY, stone)
-		if k % 12 == 0:
-			await Pace.rest("windhallow: the way up")
+	# worn flags sunk in the turf, whole by the gate, more grass than stone at the bottom
+	var line := []
+	var s := -0.5
+	while s < 128.0:
+		line.append(_road(s / 128.0) if s >= 0.0 else Vector2(0, -63.5 - s))
+		s += _loose.rng.randf_range(0.85, 1.25)
+	_loose.pave(line, func(t: float) -> float: return 6.7 + 0.6 * sin(t * 40.0) - 1.6 * smoothstep(0.6, 1.0, t),
+		func(t: float) -> float: return 0.03 + 0.16 * smoothstep(0.35, 0.5, t) * (0.5 + 0.5 * sin(t * 51.0)) + 0.6 * smoothstep(0.62, 1.0, t), 1.25,
+		func(k: int, y: float) -> float: return maxf(y, lerpf(-0.62, y, clampf(k / 5.0, 0.0, 1.0))))
+	await Pace.rest("windhallow: the way up")
 	_wind_wall(edge)
 	_hand_line(edge)
 
 
 ## A dry wall on the side the wind comes from, down in places.
 func _wind_wall(edge: Array) -> void:
-	for k in range(5, edge.size() - 1):
-		var a: Array = edge[k]
-		var b: Array = edge[k + 1]
-		var t := float(k) / edge.size()
-		var tall := (1.55 + 0.35 * sin(k * 0.7)) * (0.25 if k in [17, 18, 33, 47, 48, 49] else 1.0) * lerpf(1.0, 0.55, t)
-		if k in [24, 25, 40, 55]:
-			continue
-		var out: Vector2 = ((a[0] as Vector2) - (a[1] as Vector2)).normalized()
-		var p: Vector2 = ((a[0] as Vector2) + b[0]) * 0.5 + out * 0.75
-		var y := minf(_ground(p.x, p.y), (float(a[2]) + float(b[2])) * 0.5) - 0.25
-		var yaw := rad_to_deg(atan2(-(a[3] as Vector2).x, -(a[3] as Vector2).y))
-		var long := (a[0] as Vector2).distance_to(b[0]) + 0.12
-		var rise := y
-		var n := 0
-		while rise < y + tall:
-			var h := rng.randf_range(0.32, 0.50)
-			var off := (long * 0.5 if n % 2 == 1 else 0.0) + rng.randf_range(-0.12, 0.12)
-			var d: Vector2 = a[3]
-			_block(Vector3(p.x + d.x * off, rise + h * 0.5, p.y + d.y * off), Vector3(rng.randf_range(0.78, 0.98) - n * 0.07, h, long * rng.randf_range(0.93, 1.02)), Vector3(rng.randf_range(-2, 2), yaw + rng.randf_range(-3, 3), rng.randf_range(-3, 3)), "stone_storm_cut" if rng.randf() < 0.35 else "")
-			rise += h - 0.03
-			n += 1
-		if tall > 0.8:      # copes set on edge, leaning with the wind
-			for i in 3:
-				var d: Vector2 = a[3]
-				var off := (i - 1) * long / 3.0
-				_block(Vector3(p.x + d.x * off, rise + 0.16, p.y + d.y * off), Vector3(0.66, 0.46, 0.34), Vector3(rng.randf_range(4, 16), yaw + rng.randf_range(-6, 6), rng.randf_range(-6, 6)), "stone_storm_cut")
-			tm.add_shape(TownMesh.box_shape(Vector3(0.8, tall + 0.4, long)), Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(p.x, y + tall * 0.5, p.y)), stone)
+	var run := []
+	for k in range(4, edge.size() - 1):
+		var out: Vector2 = ((edge[k][0] as Vector2) - (edge[k][1] as Vector2)).normalized()
+		run.append((edge[k][0] as Vector2) + out * 0.85)
+	var gone := [[31.0, 2.2, 0.3], [40.5, 1.3, 0.0], [66.0, 3.0, 0.35], [89.0, 2.0, 0.0], [103.0, 3.5, 0.2]]
+	_loose.wall(run, func(s: float) -> float:
+		var h := (1.62 + 0.16 * sin(s * 0.31) + 0.10 * sin(s * 0.83 + 2.0)) * lerpf(1.0, 0.62, s / 122.0) * smoothstep(-0.8, 1.2, s)
+		for q: Array in gone:
+			h = lerpf(float(q[2]), h, smoothstep(0.45, 1.3, absf(s - float(q[0])) / float(q[1])))
+		return h * (1.0 - smoothstep(112.0, 121.0, s)), tm, dark)
+	for q: Array in gone:
+		var i := clampi(int(float(q[0]) / 122.0 * run.size()), 1, run.size() - 2)
+		var d: Vector2 = ((run[i + 1] as Vector2) - run[i - 1]).normalized()
+		_loose.heap((run[i] as Vector2) - Vector2(-d.y, d.x) * 0.2, float(q[1]) * 1.25, 26, 0.75, 0.25, 0.5, 0.7, d.angle())
 
 
 ## On the other side a rope between iron posts, for the days when one has to hold
@@ -558,11 +610,7 @@ func _hand_line(edge: Array) -> void:
 				line.append(last.lerp(eye, t) - Vector3(0, 1.3 * t * (1.0 - t), 0) + WIND * 0.9 * t * (1.0 - t))
 			fd.tube(line, line.map(func(_q: Vector3) -> float: return 0.035), "rope", 5)
 			for i in 2 + k % 3:
-				var q: Vector3 = line[1 + (i * 2 + k) % 6]
-				var long := rng.randf_range(0.6, 1.3)
-				var ph := rng.randf() * 6.0
-				J.cloth(fd, 5, 1, ["cloth_oat", "cloth_slate", "cloth_rust", "cloth_cream"][(i + k) % 4], 0, Vector2(long, 0.09), func(u: float, v: float) -> Vector3:
-					return q + WIND * long * u + ASIDE * 0.10 * sin(u * 9.0 + ph) * u + Vector3(0, 0.12 * sin(u * 6.0 + ph) * u - 0.18 * u * u - v * 0.09, 0))
+				_flags.streamer(tm.xf * (line[1 + (i * 2 + k) % 6] as Vector3), WIND + ASIDE * rng.randf_range(-0.2, 0.2), rng.randf_range(0.7, 1.5), rng.randf_range(0.10, 0.17), [Flags.SALT, Flags.STORM, Flags.RUST][(i + k) % 3])
 		last = eye
 
 
@@ -594,9 +642,8 @@ func _curtain() -> void:
 		_push(Vector3(mid.x, 0, mid.y), _facing(out))
 		for span: Array in ([[-len * 0.5, -13.0], [13.0, len * 0.5]] if i == 7 else [[-len * 0.5, len * 0.5]]):
 			_wall(span[0], span[1], h, false)
-			var w: float = float(span[1]) - float(span[0])      # two dark courses the length of it
 			for y: float in [4.6, h - 4.4]:
-				tm.box(Vector3((span[0] + span[1]) * 0.5, y + 0.5, -T * 0.5), Vector3(w, 1.0, 0.24), dark, Vector3.ZERO, false)
+				_dark_courses(span[0], span[1], y, -T * 0.5)
 		if i == 0 or i == 6:
 			_wall_stair(1.0 if i == 0 else -1.0, h)
 		_pop()
@@ -609,7 +656,7 @@ func _brink_wall() -> void:
 	_push(Vector3(-29.0, 0, 48), 180.0)
 	_wall(-9.0, 9.0, h, false)
 	for y: float in [4.6, h - 4.4]:
-		tm.box(Vector3(0, y + 0.5, -T * 0.5), Vector3(18.0, 1.0, 0.24), dark, Vector3.ZERO, false)
+		_dark_courses(-9.0, 9.0 if y > 6.0 else 7.0, y, -T * 0.5)
 	_pop()
 	var x := -20.0
 	while x < 37.6:
@@ -622,7 +669,8 @@ func _brink_wall() -> void:
 		mid = x + w * 0.5
 		var top := lerpf(h, U + 0.5, smoothstep(-20.0, -3.0, x)) + rng.randf_range(-1.0, 0.9) * smoothstep(12.0, -4.0, x) if mid < BREACH.x else lerpf(U + 2.5, U + 8.0, (mid - BREACH.y) / 4.0)
 		tm.box(Vector3(mid, top * 0.5 - 3.0, 48), Vector3(w + 0.02, top + 6.0, T), stone)
-		tm.box(Vector3(mid, 5.1, 50.0), Vector3(w + 0.02, 1.0, 0.24), dark, Vector3.ZERO, false)
+		if rng.randf() < 0.72:      # the low course goes on, with stones out of it
+			tm.box(Vector3(mid, 5.1 + (0.0 if rng.randf() < 0.6 else 0.26), 50.0), Vector3(w * rng.randf_range(0.7, 1.0), 1.0 if rng.randf() < 0.6 else 0.5, 0.24), dark, Vector3.ZERO, false)
 		for z: float in [46.9, 49.0]:      # the core shows: ragged stones on the break
 			_broken(Vector3(mid + rng.randf_range(-0.3, 0.3), top + rng.randf_range(0.1, 0.5), z), Vector3(w * rng.randf_range(0.6, 0.95), rng.randf_range(0.7, 1.7), rng.randf_range(1.3, 2.0)), stone, Vector3(rng.randf_range(-6, 6), rng.randf_range(-10, 10), rng.randf_range(-6, 6)), false)
 		var n1 := Vector3(0, 0.35, 1).normalized()
@@ -630,16 +678,44 @@ func _brink_wall() -> void:
 		tm.box(Vector3(mid, 3.55, 50.15), Vector3(w, 0.4, 0.5), trim, Vector3.ZERO, false)
 		x += w
 	await Pace.rest("windhallow: the brink wall")
-	# blocks of it lie down the slope, bigger ones nearer
-	for k in 34:
-		var far := rng.randf()
-		var q := Vector2(rng.randf_range(-14.0, 22.0), 54.0 + far * 34.0)
-		var s := lerpf(1.5, 0.7, far) * rng.randf_range(0.8, 1.25)
-		_block(Vector3(q.x, _ground(q.x, q.y) + s * 0.12, q.y), Vector3(1.6, 0.9, 1.2) * s, Vector3(rng.randf_range(-28, 28), rng.randf() * 180.0, rng.randf_range(-28, 28)), "stone_storm_cut" if k % 3 == 0 else "")
-		if s > 0.9:
-			_solid(Vector3(q.x, _ground(q.x, q.y) + s * 0.12, q.y), Vector3(1.2, 0.8, 1.2) * s, stone)
+	_spill()
 	_fallen_tower()
 	await _last_step()
+
+
+## What the wall was, under where it stood: a bank of it against the foot, then
+## single pieces down the slope, half in the ground, some of them still telling
+## what they were cut for.
+func _spill() -> void:
+	_loose.heap(Vector2(4.0, 53.6), 8.0, 90, 1.9, 0.35, 0.40, 0.42)
+	_loose.heap(Vector2(15.5, 54.6), 7.5, 110, 2.1, 0.35, 0.40, 0.48)
+	_loose.heap(Vector2(-8.5, 53.0), 5.0, 40, 1.4, 0.3, 0.45, 0.4)
+	for q: Array in [[Vector2(8, 60), 4.5, 26, 1.5], [Vector2(17, 66), 5.0, 30, 1.3], [Vector2(-1, 66), 4.0, 16, 1.2], [Vector2(12, 76), 6.0, 18, 1.1]]:
+		_loose.heap(q[0], q[1], q[2], q[3], 0.25, 0.55)
+	var lay := func(x: float, z: float, up: float, rot: Vector3) -> void:
+		var t := Transform3D(Basis.from_euler(rot * (PI / 180.0)), Vector3(x, _ground(x, z) + up, z))
+		tm.push(t)
+		fd.push(t)
+	lay.call(9.5, 57.5, 0.1, Vector3(-64, 24, 10))      # two merlons with the walk still between them
+	tm.box(Vector3(0, -0.5, 0), Vector3(4.4, 1.2, 0.8), stone, Vector3.ZERO, false)
+	_merlon(Vector3(-1.2, 0, 0), 1.2, 0.7)
+	_merlon(Vector3(1.3, 0, 0), 1.2, 0.7)
+	fd.pop()
+	tm.pop()
+	lay.call(19.5, 61.0, -0.7, Vector3(12, -35, 9))      # a window's head, stood in the grass like a gate
+	for i in 7:
+		var a := PI * (i + 0.5) / 7.0
+		Stones.block(fd, Vector3(cos(a) * 1.45, sin(a) * 1.7, 0), Vector3(0.72, 0.68, 0.9), "stone_gale_cut", Vector3(0, 0, rad_to_deg(a) - 90.0), 3, 0.05, 0.25)
+	for sx: float in [-1.0, 1.0]:
+		Stones.block(fd, Vector3(sx * 1.5, -0.5, 0), Vector3(0.66, 1.1, 0.88), "stone_gale_cut", Vector3(0, 0, sx * 3.0), 3)
+	fd.pop()
+	tm.pop()
+	lay.call(3.5, 62.5, 0.55, Vector3(82, 40, 0))      # a length of a stair turret, rolled
+	tm.lathe(Vector3.ZERO, [Vector2(0.5, -1.3), Vector2(1.35, -1.4), Vector2(1.4, 0.0), Vector2(1.35, 1.5), Vector2(0.55, 1.3)], 12, "stone_gale_small_grand")
+	tm.lathe(Vector3.ZERO, [Vector2(0, 0.9), Vector2(0.55, 1.3)], 12, dark)
+	tm.lathe(Vector3.ZERO, [Vector2(0.5, -1.3), Vector2(0, -0.9)], 12, dark)
+	fd.pop()
+	tm.pop()
 
 
 ## The top of the corner tower, lying where it came down: half in the ground, its
@@ -739,97 +815,232 @@ func _pier_rail(z0: float, z1: float, w: float, bay: int) -> void:
 			z += 1.32
 
 
-## From the causeway down to the grass behind the castle.
+## From the causeway down to the grass behind the castle: solid stone, every step
+## bedded on the one below, treads worn hollow, a kerb on the side that drops.
 func _stairs_down(w: float) -> void:
-	_push(Vector3.ZERO, -90.0)      # local +x is +z, local +z is -x
 	var x1 := PIER_X - w
-	_flight(54.0, 0.0, 66.2, U, -x1, -(x1 - 2.8), -1.5, stone)
-	_pop()
-	tm.box(Vector3(x1 - 1.4, U * 0.5 - 0.8, 67.8), Vector3(2.8, U + 1.6, 3.2), stone)
+	var mid := x1 - 1.4
+	var n := 24
+	var z0 := 54.0
+	var z1 := 66.2
+	var foot := minf(minf(_ground(mid, z0), _ground(mid, z1)), 0.0) - 1.5
+	var low := maxf(_ground(mid, z0) + 0.05, -1.0)
+	for k in n:
+		var top := lerpf(low, U, (k + 1.0) / n)
+		var z := lerpf(z0, z1, (k + 0.5) / n)
+		var deep := (z1 - z0) / n
+		tm.box(Vector3(mid, (top + foot) * 0.5 - 0.06, z), Vector3(2.8, top - foot - 0.12, deep + 0.01), stone, Vector3.ZERO, false)
+		for i in 2:
+			Stones.block(fd, Vector3(mid + (i - 0.5) * 1.42 + rng.randf_range(-0.03, 0.03), top - 0.12, z - 0.05), Vector3(1.44, 0.26, deep + 0.14), "stone_gale_cut" if (k + i) % 4 else "stone_storm_cut",
+				Vector3(rng.randf_range(-1.5, 1.0), rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2)), 3)
+		if k % 2 == 0:      # the kerb steps up with it
+			Stones.block(fd, Vector3(x1 - 2.72, top - 0.02, z + deep * 0.5), Vector3(0.40, 0.80, deep * 2.0 + 0.04), "stone_gale_cut", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), 3)
+	var v := PackedVector3Array()
+	for x: float in [x1, x1 - 2.8]:
+		for q: Vector2 in [Vector2(z0 - 0.3, low), Vector2(z1 - 0.3, U), Vector2(z1, U), Vector2(z1, foot), Vector2(z0 - 0.3, foot)]:
+			v.append(Vector3(x, q.y, q.x))
+	tm.add_shape(TownMesh.hull_shape(v), Transform3D.IDENTITY, stone)
+	var f2 := minf(_ground(mid, 69.4), foot + 1.5) - 1.5
+	tm.box(Vector3(mid, (U + f2) * 0.5, 67.8), Vector3(2.8, U - f2, 3.2), stone)
+	tm.box(Vector3(mid, U - 0.42, 67.8), Vector3(3.2, 0.36, 3.5), trim, Vector3.ZERO, false)
+	_loose.heap(Vector2(mid - 2.4, 57.0), 2.2, 12, 0.6)
 
 
 # --- The gate ----------------------------------------------------------------------------------------
 
 func _gatehouse() -> void:
 	await super._gatehouse()
-	# two wings folded over the mouth, every feather turned by the same wind
-	var line := _smooth(_arch_line(5.7, 4.6, 6.7, 7), 1)
+	_wings()
+	_haulers(Vector3(0, U + ROOF + 13.0 + 18.5, 31.0) + WIND * 0.55)
+
+
+## Over the mouth a pair of wings folded down round it, from an anchor hung in the
+## crown: long primaries lying on the wall, secondaries on those, coverts on top,
+## and a wing bone along the edge.
+func _wings() -> void:
 	var f := -54.6
+	var half := _arch_line(5.75, 4.6, 6.75, 12).slice(0, 13)
+	half.reverse()      # from the crown down to the springing, then on down the jamb
+	for y: float in [3.4, 2.2, 1.0]:
+		half.append(Vector2((half[-1] as Vector2).x - 0.10, y))
+	var run := [0.0]
+	for k in range(1, half.size()):
+		run.append(float(run[-1]) + (half[k] as Vector2).distance_to(half[k - 1]))
+	var spot := func(s: float) -> Array:
+		var k := 0
+		while k < run.size() - 2 and s > float(run[k + 1]):
+			k += 1
+		var d: Vector2 = ((half[k + 1] as Vector2) - half[k]).normalized()
+		return [(half[k] as Vector2) + d * (s - float(run[k])), d]
 	for sx: float in [-1.0, 1.0]:
-		for row in 2:
-			for k in 9:
-				var t := (k + 0.5 * row) / 9.0 * 0.96
-				var i := t * 7.0
-				var q: Vector2 = (line[int(i)] as Vector2).lerp(line[int(i) + 1], i - int(i))
-				var d: Vector2 = ((line[int(i) + 1] as Vector2) - line[int(i)]).normalized()
-				var out := Vector2(-d.y, d.x)
-				var dir: Vector2 = (d * 0.72 + out * (0.55 + 0.1 * row)).normalized()
-				q += out * (0.28 * row - 0.12)
-				_feather(fd, Vector3(q.x * -sx, q.y, f - 0.5 + row * 0.16), Vector3(dir.x * -sx, dir.y, 0), Vector3.FORWARD, 1.55 + 0.35 * row, 0.52, 0.12 * sx, trim if row == 0 else dark)
-	_haulers(Vector3(0, U + ROOF + 13.0 + 20.0, 31.0) + WIND * 0.6)
+		# [feathers, first and last root, length there, width, out from the edge, turned out, height off the wall, stone]
+		for row: Array in [[9, 1.0, 9.4, 3.3, 5.4, 1.55, 0.70, 34.0, 0.16, "stone_storm_cut"], [9, 0.6, 8.8, 2.3, 3.5, 1.30, 0.35, 26.0, 0.50, "stone_gale_cut"], [11, 0.2, 9.6, 1.5, 2.0, 1.02, -0.10, 22.0, 0.86, trim]]:
+			for k: int in row[0]:
+				var t := 1.0 - k / (float(row[0]) - 1.0)      # from the tip up: each lies on the one below it
+				var q: Array = spot.call(lerpf(row[1], row[2], t))
+				var d: Vector2 = q[1]
+				var out := Vector2(d.y, -d.x)
+				if out.dot(q[0] as Vector2 - Vector2(0, 4.6)) < 0.0:
+					out = -out
+				var dir := d.rotated((1.0 if out.dot(d.orthogonal()) < 0.0 else -1.0) * deg_to_rad(float(row[7]) * lerpf(1.35, 0.55, t)))
+				var at: Vector2 = (q[0] as Vector2) + out * float(row[6])
+				_plume(Vector3(-at.x * sx, at.y, f - float(row[8]) - 0.05 * (1.0 - t)), Vector3(-dir.x * sx, dir.y, 0), Vector3.FORWARD, lerpf(row[3], row[4], t) * rng.randf_range(0.93, 1.06), float(row[5]) * rng.randf_range(0.95, 1.05), String(row[9]))
+	# the anchor in the crown
+	var c := Vector3(0, 11.9, f - 1.5)
+	var b := "bronze_" + theme
+	fd.tube([c + Vector3(0, 1.7, 0), c + Vector3(0, -1.5, 0)], [0.17, 0.24], b, 8)
+	var ring := []
+	for k in 13:
+		ring.append(c + Vector3(cos(TAU * k / 12.0) * 0.42, 2.05 + sin(TAU * k / 12.0) * 0.42, 0))
+	fd.tube(ring, ring.map(func(_q: Vector3) -> float: return 0.11), b, 6)
+	fd.tube([c + Vector3(-1.15, 1.05, 0), c + Vector3(0, 1.15, 0), c + Vector3(1.15, 1.05, 0)], [0.10, 0.19, 0.10], b, 8)
+	var arm := []
+	var fat := []
+	for k in 15:
+		var a := lerpf(-1.28, 1.28, k / 14.0)
+		arm.append(c + Vector3(sin(a) * 1.62, 0.12 - cos(a) * 1.62, 0))
+		fat.append(lerpf(0.27, 0.10, absf(a) / 1.28))
+	fd.tube(arm, fat, b, 8)
+	for sx: float in [-1.0, 1.0]:      # its flukes break inward like two seas
+		fd.tube([c + Vector3(sx * 1.55, -0.35, 0), c + Vector3(sx * 1.66, 0.12, 0), c + Vector3(sx * 1.45, 0.50, 0), c + Vector3(sx * 1.06, 0.50, 0), c + Vector3(sx * 0.95, 0.20, 0), c + Vector3(sx * 1.14, 0.08, 0)], [0.12, 0.17, 0.17, 0.13, 0.09, 0.04], b, 7)
+
+
+## A long feather with a quill, root at `a`, lying on a face that looks along `n`.
+func _plume(a: Vector3, dir: Vector3, n: Vector3, long: float, wide: float, mat: String) -> void:
+	var side := dir.cross(n).normalized()
+	var shape := [0.30, 0.66, 0.90, 1.0, 1.0, 0.97, 0.86, 0.60, 0.10]
+	var split := rng.randi_range(4, 6)
+	var last := []
+	var norms := []
+	var bend := rng.randf_range(-0.05, 0.10) * long
+	for k in 9:
+		var t := k / 8.0
+		var c := a + dir * long * t + side * bend * t * t + n * (0.02 + 0.13 * sin(t * 2.6)) * wide
+		var w: float = wide * 0.5 * float(shape[k])
+		var wl := w * (0.80 if k == split else 1.0)
+		var row := [c - side * wl - n * 0.10 * wide - dir * 0.10 * w, c - side * w * 0.5 + n * 0.035 * wide, c + n * 0.075 * wide, c + side * w * 0.5 + n * 0.035 * wide, c + side * w - n * 0.10 * wide - dir * 0.10 * w]
+		if k > 0:
+			for i in 4:
+				fd.quad(last[i], last[i + 1], row[i + 1], row[i], mat, [], [norms[i], norms[i + 1], norms[i + 1], norms[i]])
+		else:
+			for i in 5:
+				norms.append((n + side * (i - 2) * 0.40).normalized())
+		last = row
+	var q0 := a + n * 0.10 * wide
+	fd.tube([q0, a + dir * long * 0.5 + side * bend * 0.25 + n * 0.21 * wide, a + dir * long * 0.93 + side * bend * 0.86 + n * 0.18 * wide], [0.055 * wide, 0.042 * wide, 0.012], mat, 4)
 
 
 # --- The great tower --------------------------------------------------------------------------------------
 
-## A shaft that grows slimmer all the way, a stage of open arches one can see the
-## sky through, and on that the harp.
+## The great tower was built for one thing: to hold the harp up. Eight ribs climb
+## it, part at the top like fingers, close round the harp's bronze foot and hold it
+## there, with nothing under it but the wind.
 func _great_tower(r: float, ty: float, zc: float, _spire_h: float) -> void:
 	var p := Vector3(0, ty, zc)
 	var sides := 16
-	var h := 28.0
+	var h := 24.0
 	_bend_from(p, 0.03)
-	var slim := func(y: float) -> float: return lerpf(r + 0.3, 4.1, pow(clampf(y / h, 0.0, 1.0), 0.8))
+	var slim := func(y: float) -> float: return lerpf(r + 0.1, 3.5, pow(clampf(y / h, 0.0, 1.0), 0.75))
 	var prof := []
 	for k in 9:
 		prof.append(Vector2(slim.call(k * h / 8.0), k * h / 8.0 - (1.0 if k == 0 else 0.0)))
-	tm.lathe(p, prof, sides, stone)
+	_belts = [5.6, 13.0]
+	_shaft(p, prof, sides, 0.0)
 	_solid_round(p, r, -1.0, h)
-	# a dark course that winds up it
-	var coil := []
-	for k in 73:
-		var y := k * (h - 2.0) / 72.0
-		var a := y * 0.62
-		coil.append(p + Vector3(cos(a), 0, sin(a)) * (float(slim.call(y)) + 0.02) + Vector3(0, y, 0))
-	tm.tube(coil, coil.map(func(_q: Vector3) -> float: return 0.42), dark, 6)
+	for y: float in [5.0, 12.4]:
+		_belt(p, float(slim.call(y)) + 0.10, y, 1.25)
 	for row in 3:
 		for k in 4:
-			var y := 4.0 + row * 7.4
-			_on_round(p, float(slim.call(y + 1.6)) + 0.03, TAU * k / 4.0 + 0.55 + row * 0.8)
-			_lancet(Vector3(0, y, 0), 1.0, 3.2)
+			var y := 2.6 + row * 6.6
+			_on_round(p, float(slim.call(y + 1.6)) + 0.03, TAU * (k * 2 + row % 2 + 0.5) / 8.0)
+			_lancet(Vector3(0, y, 0), 0.9, 2.7)
 			_pop()
 	await Pace.rest("windhallow: great tower")
 	# the iron collar the chains are made fast to
-	var cy := 19.6
-	var cr := float(slim.call(cy)) + 0.12
-	tm.lathe(p, [Vector2(cr - 0.3, cy), Vector2(cr + 0.3, cy + 0.1), Vector2(cr + 0.34, cy + 1.7), Vector2(cr - 0.3, cy + 1.8)], sides, "iron_rust")
-	for k in 12:
-		var a := TAU * k / 12.0
-		tm.blob(p + Vector3(cos(a) * (cr + 0.36), cy + 0.9, sin(a) * (cr + 0.36)), Vector3(0.22, 0.22, 0.22), "iron", 6, 4)
-	# the stage
-	tm.lathe(p, [Vector2(4.1, h - 0.1), Vector2(4.6, h + 0.5), Vector2(6.0, h + 2.0), Vector2(6.0, h + 2.7), Vector2(6.3, h + 2.8), Vector2(6.3, h + 3.2), Vector2(0, h + 3.2)], sides, trim)
-	_belt(p, 6.06, h + 2.0, 0.7)
-	var floor_y := h + 3.2
+	var cy := 17.6
+	var cr := float(slim.call(cy)) + 0.95
+	tm.lathe(p, [Vector2(cr - 1.3, cy), Vector2(cr + 0.3, cy + 0.1), Vector2(cr + 0.34, cy + 1.7), Vector2(cr - 1.3, cy + 1.8)], sides, "iron_rust")
+	for k in 16:
+		var a := TAU * k / 16.0
+		tm.blob(p + Vector3(cos(a) * (cr + 0.36), cy + 0.9, sin(a) * (cr + 0.36)), Vector3(0.24, 0.24, 0.24), "iron", 6, 4)
+	# a gallery round the wrist, with a floor one can see from below
+	tm.lathe(p, [Vector2(3.4, h - 1.4), Vector2(4.9, h - 0.2), Vector2(4.9, h + 0.5), Vector2(4.4, h + 0.6), Vector2(3.0, h + 1.0), Vector2(1.4, h + 2.6), Vector2(0, h + 3.0)], sides, trim)
+	# the ribs: each is one long stone hand's finger, thick where it bears
+	var out := _smooth([Vector2(r + 0.35, -1.0), Vector2(r - 0.1, 5.0), Vector2(4.6, 12.0), Vector2(4.0, 19.0), Vector2(4.25, 24.0), Vector2(5.9, 28.5), Vector2(7.5, 33.0), Vector2(7.3, 37.0), Vector2(5.2, 40.2), Vector2(3.5, 42.4), Vector2(3.5, 44.6), Vector2(4.7, 46.4)], 3)
 	for k in 8:
 		var a := TAU * k / 8.0
-		_column(tm, p + Vector3(cos(a) * 4.9, floor_y, sin(a) * 4.9), 0.55, 6.6)
-	tm.lathe(p + Vector3(0, floor_y, 0), [Vector2(1.6, 0), Vector2(1.2, 1.0), Vector2(1.0, 4.0), Vector2(1.5, 7.0)], 12, stone)
-	for k in 8:      # arches from column to column
-		_on_round(p, 4.95 * cos(PI / 8.0) + 0.35, TAU * (k + 0.5) / 8.0)
-		_arch_wall(tm, 1.45, floor_y + 5.9, 2.1, floor_y + 9.0, 0.0, 0.8, stone, trim, 4)
-		tm.box(Vector3(-1.72, floor_y + 7.6, 0.4), Vector3(0.56, 2.8, 0.8), stone, Vector3.ZERO, false)
-		tm.box(Vector3(1.72, floor_y + 7.6, 0.4), Vector3(0.56, 2.8, 0.8), stone, Vector3.ZERO, false)
-		_pop()
-	var top := floor_y + 9.0
-	tm.lathe(p, [Vector2(0, top - 0.3), Vector2(5.3, top - 0.3), Vector2(6.0, top + 0.3), Vector2(6.0, top + 0.9), Vector2(5.4, top + 1.1), Vector2(4.6, top + 2.4), Vector2(3.2, top + 3.4), Vector2(0, top + 3.8)], sides, trim)
-	_belt(p, 5.75, top + 0.95, 0.5)
+		var tall := 1.0 if k % 2 == 0 else 0.93
+		_rib(p, a, out if k % 2 == 0 else out.slice(0, out.size() - 4), 1.05 * tall, 1.55 * tall)
+		# knuckles, bound with bronze
+		for i: int in [16, 23]:
+			var q: Vector2 = out[i]
+			var d: Vector2 = ((out[i + 1] as Vector2) - out[i - 1]).normalized()
+			var c := p + Vector3(cos(a) * q.x, q.y, sin(a) * q.x)
+			var up := Vector3(cos(a) * d.x, d.y, sin(a) * d.x)
+			var side := Vector3(-sin(a), 0, cos(a))
+			var o := side.cross(up)
+			tm.push(Transform3D(Basis(side, up, o), c))
+			tm.box(Vector3.ZERO, Vector3(1.10, 0.62, 1.52), "bronze_" + theme, Vector3.ZERO, false)
+			tm.pop()
 	await Pace.rest("windhallow: great tower")
-	_harp(p + Vector3(0, top + 2.6, 0))
+	# between the ribs, two hoops of tracery hold them to each other
+	for q: Vector2 in [Vector2(6.35, 29.7), Vector2(6.9, 37.8)]:
+		for k in 8:
+			var line := []
+			for i in 7:
+				var a := TAU * (k + i / 6.0) / 8.0
+				var sag := sin(PI * i / 6.0)
+				line.append(p + Vector3(cos(a) * (q.x - 0.25 * sag), q.y + 1.15 * sag, sin(a) * (q.x - 0.25 * sag)))
+			tm.tube(line, [0.34, 0.27, 0.23, 0.21, 0.23, 0.27, 0.34], trim, 6)
+	_harp(p + Vector3(0, 41.0, 0))
 	_unbend()
+
+
+## One rib of the cradle, along `line` (out from the middle, up) at angle a: a
+## four-sided stone with its outer edge taken off, slimmer as it goes.
+func _rib(p: Vector3, a: float, line: Array, wide: float, deep: float) -> void:
+	var o := Vector3(cos(a), 0, sin(a))
+	var side := Vector3(-sin(a), 0, cos(a))
+	var last := []
+	var v := 0.0
+	var n := line.size()
+	for i in n:
+		var q: Vector2 = line[i]
+		var d: Vector2 = ((line[mini(i + 1, n - 1)] as Vector2) - line[maxi(i - 1, 0)]).normalized()
+		var nn: Vector3 = (o * d.y - Vector3.UP * d.x).normalized()      # away from the middle
+		var t := float(i) / (n - 1)
+		var k := lerpf(1.0, 0.72, smoothstep(0.3, 0.75, t)) * (1.0 - 0.75 * smoothstep(0.88, 1.0, t))
+		var c := p + o * q.x + Vector3.UP * q.y
+		var w := wide * 0.5 * k
+		var e := deep * 0.5 * k
+		var row := [c - side * w - nn * e, c - side * w + nn * e * 0.45, c - side * w * 0.45 + nn * e, c + side * w * 0.45 + nn * e, c + side * w + nn * e * 0.45, c + side * w - nn * e]
+		if i > 0:
+			var dv := (line[i] as Vector2).distance_to(line[i - 1])
+			var ns := [-side, (nn - side).normalized(), nn, (nn + side).normalized(), side, -nn]
+			for j in 6:
+				var m := (j + 1) % 6
+				var u := j * 0.5
+				tm.quad(last[j], last[m], row[m], row[j], trim, [Vector2(u, v), Vector2(u + 0.5, v), Vector2(u + 0.5, v + dv), Vector2(u, v + dv)], [ns[j], ns[j], ns[j], ns[j]])
+			v += dv
+		last = row
+	var tip: Vector3 = p + o * (line[-1] as Vector2).x + Vector3.UP * (float((line[-1] as Vector2).y) + 0.12)
+	for j in 6:
+		var nt := ((last[j] as Vector3) - tip).normalized() + Vector3.UP
+		tm.tri(last[j], last[(j + 1) % 6], tip, trim, [], [nt, nt, nt])
 
 
 ## The harp nobody plays. Its two horns are one wave, rising and going over.
 func _harp(at: Vector3) -> void:
-	var bronze := "metal_" + theme
+	var bronze := "bronze_" + theme
+	# its foot goes down into the ribs' grip like the root of a tooth
+	tm.lathe(at, [Vector2(0, -14.5), Vector2(0.35, -13.6), Vector2(0.55, -11.0), Vector2(1.15, -7.5), Vector2(2.1, -4.0), Vector2(2.9, -1.2), Vector2(3.1, 0.4), Vector2(2.7, 1.5), Vector2(1.6, 2.4), Vector2(0, 2.7)], 14, bronze)
+	for y: float in [-10.2, -6.6, -2.4]:
+		var rr: float = {-10.2: 0.78, -6.6: 1.45, -2.4: 2.65}[y]
+		tm.lathe(at, [Vector2(rr - 0.2, y - 0.4), Vector2(rr + 0.2, y - 0.28), Vector2(rr + 0.26, y + 0.28), Vector2(rr - 0.1, y + 0.4)], 14, "brass")
+	for k in 4:      # moored there too
+		var a := TAU * k / 4.0
+		var o := Vector3(cos(a), 0, sin(a))
+		_links([at + o * 6.7 + Vector3(0, -4.4, 0), at + o * 3.9 + Vector3(0, -8.2, 0), at + o * 0.7 + Vector3(0, -10.6, 0)], 1.25, 0.72, 0.13)
 	var put := func(q: Vector2) -> Vector3: return at + (ASIDE * q.x + Vector3(0, q.y, 0)) * 1.25
 	var long := _smooth([Vector2(-1.6, 0), Vector2(-5.2, 2.8), Vector2(-8.0, 8.0), Vector2(-8.4, 14.0), Vector2(-6.2, 20.0), Vector2(-1.6, 24.6), Vector2(4.4, 26.4), Vector2(9.6, 24.6), Vector2(12.2, 20.8), Vector2(11.2, 17.6), Vector2(9.3, 18.2)], 4)
 	var short := _smooth([Vector2(1.6, 0), Vector2(5.0, 2.2), Vector2(7.4, 6.4), Vector2(7.6, 11.4), Vector2(8.8, 14.8), Vector2(11.2, 15.0), Vector2(12.2, 13.0), Vector2(11.0, 11.8)], 4)

@@ -60,6 +60,38 @@ def old_face(ball, row, c, s=1., drift=.0, wide=1.):
             row([P(x, y - .02 * abs(u), f - .02, .026), P(x * 1.10 + d * .10, y - l * .35, f + .012, .034), P(x * 1.02 + d * .45, y - l * .72, f - .03, .029), P(x * .8 + d * 1.0, y - l, f - .10, .005)], .006 * s)
 
 
+def blind_face(ball, row, c, s=1., drift=.0, seed=0):
+    """An old man's face looking along f with a cloth tied over the eyes, c between them: he hauls by feel. The beard
+    is one heavy sheet of locks that the wind takes to one side."""
+    x0, y0, f0 = c; P = lambda x, y, f, *r: (x0 + x * s, y0 + y * s, f0 + f * s, *[q * s for q in r])
+    B = lambda x, y, f, rx, ry, rf, k, cut=False: ball((x0 + x * s, y0 + y * s, f0 + f * s), (rx * s, ry * s, rf * s), k * s, cut)
+    B(0, .09, -.27, .30, .37, .34, .03); B(0, -.17, -.13, .225, .23, .23, .10)
+    B(0, .15, -.03, .235, .075, .105, .06)
+    for q in (1, -1):
+        B(q * .165, -.085, -.020, .095, .060, .095, .05); B(q * .130, -.185, -.005, .085, .10, .10, .06)
+        B(q * .110, .030, .030, .080, .055, .065, .05)                                       # what the eyes do to the cloth
+        row([P(q * .062, -.085, .088, .012), P(q * .125, -.150, .092, .014), P(q * .160, -.235, .050, .010)], .02 * s, True)
+    # the nose, long and once broken
+    row([P(0, .10, .070, .040), P(.006, .03, .108, .040), P(.012, -.035, .150, .043), P(.004, -.090, .192, .046), P(0, -.122, .190, .046)], .018 * s)
+    for q in (1, -1): B(q * .050, -.118, .135, .034, .032, .046, .014); B(q * .024, -.152, .168, .014, .014, .022, .006, True)
+    # the cloth: three turns of it, pulled tight over the bridge of the nose, dragged down toward the temples
+    row([P(x, .036, .045 - .06 * abs(x) - 1.75 * x * x, .088) for x in np.linspace(-.29, .29, 9)], .01 * s)
+    for j, y in enumerate((.092, .038, -.014)):
+        z = lambda x: .100 - .06 * abs(x) - 1.75 * x * x + .040 * np.exp(-(x / .055) ** 2)
+        row([P(x, y - .10 * abs(x) * (j - .6) + .010 * np.sin(x * 14 + j * 2.4), z(x) + .012 * (1 - j % 2), .036, ) for x in np.linspace(-.31, .31, 13)], .004 * s)
+        row([P(x, y - .031 - .10 * abs(x) * (j - .1) + .010 * np.sin(x * 14 + j * 2.4 + .5), z(x) + .042, .007) for x in np.linspace(-.27, .27, 11)], .006 * s, True)
+    # mouth, set hard; two heavy sweeps of moustache
+    row([P(-.075, -.238, .085, .018), P(0, -.246, .128, .026), P(.075, -.238, .085, .018)], .015 * s)
+    row([P(-.08, -.216, .096, .008), P(0, -.214, .140, .010), P(.08, -.216, .096, .008)], .008 * s, True)
+    for q in (1, -1):
+        for j in range(4): row([P(q * .012, -.165 - j * .010, .155 - j * .006, .024), P(q * (.075 + .012 * j), -.182 - j * .024, .138 - j * .012, .034), P(q * (.150 + .014 * j) + drift * .10, -.250 - j * .045, .080 - j * .01, .030), P(q * (.205 + .012 * j) + drift * .32, -.345 - j * .050, .030, .020), P(q * (.20 + .012 * j) + drift * .55, -.43 - j * .055, .0, .005)], .008 * s)
+    mass = [P(0, -.22, -.01, .215), P(drift * .10, -.40, .015, .215), P(drift * .38, -.62, .01, .185), P(drift * .85, -.84, -.05, .110), P(drift * 1.55, -1.08, -.16, .012)]
+    row(mass, .06 * s)
+    folds(row, [(a, b, c_, r * .96) for a, b, c_, r in mass], 10, .066 * s, .004 * s, .9, (.7, .6), seed=seed); folds(row, [(a, b, c_, r * 1.10) for a, b, c_, r in mass], 9, .040 * s, .003 * s, 1.5, (.5, .3), seed=seed + 3)
+    for k in range(7):      # ends that have got loose
+        u = (k - 3) / 3.; d = drift * (1.0 + .10 * (k * 3 % 5)); row([P(u * .13 + d * .45, -.60 - .02 * (k % 3), .10 - .10 * u * u, .030), P(u * .15 + d * .85, -.80 - .03 * (k % 3), .05, .026), P(u * .17 + d * 1.35, -.95 - .07 * ((k * 5) % 4), -.06, .005)], .012 * s)
+
+
 def keeper_head(seed, drift, turn):
     """A head in a hood the wind has blown back to a peak. The neck comes down at (0, 0, 0); same unit as the body."""
     a = Animal("head"); rng = np.random.default_rng(seed)
@@ -70,16 +102,18 @@ def keeper_head(seed, drift, turn):
     ball((0, .50, .02), (.42, .47, .45), .05); ball((0, .10, -.10), (.47, .28, .42), .10); ball((0, -.12, -.16), (.50, .32, .44), .12)
     peak = [(0, .80, -.02, .33), (.02, .90, -.42, .22), (.05, .88, -.80, .12), (.10, .96, -1.14, .02)]; row(peak, .10)
     folds(row, peak, 9, .030, .025, .5, seed=seed)
-    ball((0, .30, .62), (.275, .36, .46), .05, True); ball((0, .60, .10), (.30, .24, .27), .03)
-    old_face(ball, row, (0, .42, .28), 1.0, drift)
-    rim = [A([.325 * np.sin(t), .45 + .44 * np.cos(t), .40 - .10 * np.cos(t) - .13 * np.sin(t) ** 2]) for t in np.linspace(-2.55, 2.55, 25)]
+    ball((0, .30, .66), (.335, .42, .48), .05, True); ball((0, .60, .10), (.33, .24, .27), .03)
+    blind_face(ball, row, (0, .43, .30), 1.22, drift, seed)
+    for k, (y, w) in enumerate(((.47, .038), (.40, .030))):      # the ends of the cloth, out under the hood's rim and away
+        q = 1 if drift > 0 else -1; row([(q * .30, y, .34, w), (q * .44, y - .02, .30, w * 1.1), (q * (.60 + .05 * k), y - .07 + .04 * k, .16, w), (q * (.66 + .08 * k), y - .06 - .05 * k, -.10, w * .9), (q * (.78 + .05 * k), y - .14 - .02 * k, -.34 - .06 * k, .010)], .02)
+    rim = [A([.385 * np.sin(t), .46 + .46 * np.cos(t), .40 - .10 * np.cos(t) - .13 * np.sin(t) ** 2]) for t in np.linspace(-2.55, 2.55, 25)]
     for p, q in zip(rim[:-1], rim[1:]): add(Rod(p, q, .045), .02); add(Rod(p * [1.10, 1, 1] + A([0, .045 * (p[1] > .4), -.10]), q * [1.10, 1, 1] + A([0, .045 * (q[1] > .4), -.10]), .026), .015)
     for k in range(9):      # folds of the hood, from the rim back and down over the collar
         t = np.radians(-100 + k * 25); s_, c_ = np.sin(t), np.cos(t)
         row([(s_ * .37, .48 + .46 * c_, .24 - .1 * s_ * s_, .024), (s_ * .455, .46 + .46 * c_, -.02, .034), (s_ * (.46 + .06 * (c_ < 0)), .38 + .42 * c_, -.28, .032), (s_ * .40, .24 + .34 * c_, -.50, .012)], .02)
     def relief(ax, Fd):
-        X, Y, Z = grid(ax); return cracks(ax, 1.1, seed + 2, .015) * .35 + np.clip(noise(ax, 5., seed + 1, 2) - .42, 0, 1) * .03 * ss(.3, .5, np.abs(X) + ss(.5, .8, Y))
-    return mesh(a, .0125, (-.66, -.46, -1.24), (.72, 1.12, .66), relief, soft=.5)
+        X, Y, Z = grid(ax); return cracks(ax, 1.1, seed + 2, .015) * .35 + np.clip(noise(ax, 5., seed + 1, 2) - .42, 0, 1) * .012 * ss(.3, .5, np.abs(X) + ss(.5, .8, Y))
+    return mesh(a, .0125, (-.95, -.98, -1.24), (.95, 1.12, .70), relief, soft=.35)
 
 
 def keeper(sx, seed):
@@ -90,9 +124,6 @@ def keeper(sx, seed):
     add = lambda s, k=.06, cut=False: a.add("b", s, k, mirror=False, cut=cut)
     row = lambda pts, k=.05: path(add, F(pts), k)
     ball = lambda c, r, k=.05, cut=False: add(Ball((c[0] * sx, c[1], c[2]), r), k, cut)
-    # what they stand on: two courses of rock, a sill to brace each foot against
-    add(Slab((0, -.42, -.12), (1.12, .34, 2.10), .10), .05); add(Slab((.05 * sx, -.02, .0), (.98, .11, 1.92), .05), .02)
-    add(Slab((.45 * sx, .16, 1.66), (.42, .18, .16), .04), .03); add(Slab((-.45 * sx, .14, -1.70), (.40, .16, .14), .04), .03)
     # boots, the front one flat, the back one on its toes
     row([(.45, .95, .98, .21), (.45, .58, .98, .215), (.45, .30, .98, .19)], .05); row([(.45, .22, .84, .185), (.45, .24, 1.12, .19), (.45, .19, 1.40, .14)], .05)
     ringed(add, [A([.45 * sx + .235 * np.cos(t), .80, .98 + .235 * np.sin(t)]) for t in np.linspace(0, 6.283, 13)[:-1]], .045, .03)
@@ -100,6 +131,7 @@ def keeper(sx, seed):
     # the long coat: trunk bowed into the pull, one skirt stretched over the front knee, the rest dragged back
     add(L(F([(0, 2.92, .78, .60, .36, .36), (0, 2.62, .60, .70, .44, .44), (0, 2.28, .36, .58, .42, .42), (0, 1.98, .14, .55, .42, .44), (0, 1.62, -.08, .64, .48, .52), (0, 1.24, -.36, .70, .50, .58), (0, .92, -.70, .64, .40, .50)])), .10)
     row([(.22, 1.86, .10, .40), (.36, 1.62, .60, .38), (.44, 1.34, .96, .31), (.45, 1.02, 1.00, .29), (.46, .80, .92, .27)], .10)
+    ball((.27, 1.60, .60), (.27, .42, .30), .10)
     row([(-.24, 1.74, -.10, .38), (-.36, 1.36, -.52, .34), (-.42, 1.02, -.92, .28)], .10)
     for k in range(9):      # its folds, from the belt to the hem
         x = (k - 4) / 4.; j = rng.uniform(-.05, .05)
@@ -109,16 +141,10 @@ def keeper(sx, seed):
     belt = [A([.57 * np.cos(t) * sx, 2.04 - .05 * np.sin(t), .16 + .47 * np.sin(t)]) for t in np.linspace(0, 6.283, 25)[:-1]]
     ringed(add, belt, .075, .025); ringed(add, [p + A([0, .10, .05]) for p in belt], .045, .02)
     row([(-.10, 2.04, .66, .06), (-.14, 1.74, .74, .055), (-.24, 1.40, .62, .06), (-.40, 1.20, .30, .02)], .03)      # the belt's end, flying
-    # sleeves, cuffs, fists closed on the chain
-    row([(.62, 2.88, .74, .30), (.80, 2.50, .92, .27), (.76, 2.20, 1.12, .25)], .08); row([(.76, 2.20, 1.12, .25), (.60, 2.26, 1.34, .24), (.46, 2.36, 1.48, .235)], .06)
-    row([(-.62, 2.86, .76, .30), (-.82, 2.48, 1.00, .27), (-.70, 2.12, 1.22, .25)], .08); row([(-.70, 2.12, 1.22, .25), (-.42, 2.06, 1.42, .24), (-.20, 2.08, 1.54, .235)], .06)
-    row([(.44, 2.37, 1.49, .17), (.33, 2.43, 1.57, .15)], .03); row([(-.18, 2.09, 1.55, .17), (-.05, 2.12, 1.62, .15)], .03)
-    for (hx, hy, hz), d in (((.24, 2.47, 1.62), 1), ((.10, 2.14, 1.66), -1)):      # a palm on one side, four fingers round the links, a thumb over them
-        ball((hx + d * .10, hy, hz - .01), (.10, .17, .14), .03)
-        for q in range(4): row([(hx + d * .10, hy + .13 - q * .085, hz + .08, .055), (hx - d * .02, hy + .135 - q * .085, hz + .175, .056), (hx - d * .14, hy + .12 - q * .085, hz + .10, .048), (hx - d * .13, hy + .115 - q * .085, hz + .0, .040)], .010)
-        row([(hx + d * .11, hy + .15, hz + .02, .055), (hx + d * .02, hy + .215, hz + .09, .052), (hx - d * .09, hy + .20, hz + .13, .040)], .014)
-    folds(row, [(.62, 2.88, .74, .30), (.80, 2.50, .92, .27), (.76, 2.20, 1.12, .25)], 8, .078, .02, 1.1, seed=seed); folds(row, [(.76, 2.20, 1.12, .25), (.60, 2.26, 1.34, .24), (.46, 2.36, 1.48, .235)], 7, .064, .02, .9, seed=seed + 1)
-    folds(row, [(-.62, 2.86, .76, .30), (-.82, 2.48, 1.00, .27), (-.70, 2.12, 1.22, .25)], 8, .078, .02, -1.1, seed=seed + 2); folds(row, [(-.70, 2.12, 1.22, .25), (-.42, 2.06, 1.42, .24), (-.20, 2.08, 1.54, .235)], 7, .064, .02, -.9, seed=seed + 3)
+    # the sleeves, pushed up to the elbow (what comes out of them is keeper_arms)
+    for up in ([(.60, 2.90, .72, .30), (.78, 2.56, .90, .265), (.80, 2.30, 1.06, .225)], [(-.60, 2.88, .74, .30), (-.80, 2.52, .96, .265), (-.76, 2.24, 1.14, .225)]):
+        row(up, .08); folds(row, up, 9, .070, .02, 1.1, seed=seed + len(up))
+        for j in range(3): c = A([up[2][0], up[2][1] + .16 - .075 * j, up[2][2] - .10 + .05 * j]); ringed(add, [A([c[0] * sx + (.215 - .012 * j) * np.cos(t), c[1] + .10 * np.sin(t), c[2] + .20 * np.sin(t)]) for t in np.linspace(0, 6.283, 15)[:-1]], .052, .025)
     folds(row, [(.22, 1.86, .10, .42), (.36, 1.62, .60, .39), (.44, 1.34, .96, .32), (.45, 1.02, 1.00, .30), (.46, .78, .92, .28)], 11, .080, .02, .8, seed=seed + 4)
     folds(row, [(0, 2.92, .74, .48), (0, 2.62, .56, .56), (0, 2.28, .34, .52), (0, 2.04, .18, .50)], 11, .070, .025, .5, seed=seed + 5)
     folds(row, [(0, 1.98, .10, .50), (0, 1.62, -.10, .56), (0, 1.24, -.38, .60), (0, .84, -.74, .56)], 14, .100, .03, .15, seed=seed + 6)
@@ -142,6 +168,36 @@ def kit(name, sx=1):
     row = lambda pts, k=.05, cut=False: path(add, F(pts), k) if not cut else [add(L([(q[0] * sx, *q[1:3], q[3], q[3], q[3]) for q in pts]), k, True)]
     ball = lambda c, r, k=.05, cut=False: add(Ball((c[0] * sx, c[1], c[2]), r), k, cut)
     return a, add, row, ball
+
+
+def keeper_arms(sx, seed):
+    """Their forearms and hands by themselves, finer than the rest: bare to the elbow, roped with muscle, all eight
+    fingers round the chain. The chain runs up through (.10, 2.14, 1.66) and (.24, 2.47, 1.62)."""
+    a, add, row, ball = kit("arms", sx)
+    for q, el, wr, C, tilt in ((1, (.80, 2.27, 1.08), (.50, 2.40, 1.46), A([.24, 2.47, 1.62]), .10), (-1, (-.76, 2.21, 1.16), (-.24, 2.05, 1.52), A([.09, 2.13, 1.66]), .06)):
+        el, wr = A(el), A(wr); m = lambda t, up=0., out=0.: el + (wr - el) * t + A([0, up, 0]) + A([.4 * q, 0, -.6]) * out
+        row([(*m(0), .165), (*m(.22, .02), .168), (*m(.50, .015), .142), (*m(.80), .108), (*m(1.), .096)], .05)
+        for k in range(4):      # muscle and sinew
+            t0 = k * 1.35 + .4; o = lambda r: A([0, np.cos(t0) * r, np.sin(t0) * r * .8]) + A([.3 * q * np.sin(t0) * r, 0, 0])
+            row([(*(m(.05) + o(.11)), .05), (*(m(.30) + o(.128)), .062), (*(m(.62) + o(.098)), .040), (*(m(.98) + o(.072)), .018)], .02)
+        for t in (.74, .82, .90):      # rope, wound round the wrist and worked in
+            d = (wr - el) / np.linalg.norm(wr - el); u = np.cross(d, [0, 1., 0]); u /= np.linalg.norm(u); v = np.cross(d, u); c = m(t)
+            pts = [c + (u * np.cos(w) + v * np.sin(w)) * (.128 - .02 * (t - .74) * 6) + d * .02 * np.cos(w) for w in np.linspace(0, 6.283, 15)[:-1]]; ringed(add, [A([p[0] * sx, *p[1:]]) for p in pts], .026, .006)
+        # the hand: a palm behind the chain, fingers right round it, the thumb down over them
+        back = np.arctan2(wr[2] - C[2], wr[0] - C[0]); turn = -q
+        at = lambda ang, rad, y: (C[0] + np.cos(back + turn * ang) * rad + tilt * y, C[1] + y, C[2] + np.sin(back + turn * ang) * rad)
+        ball(at(.05, .175, -.005), (.105, .165, .105), .05); ball(at(.55, .180, -.005), (.085, .160, .085), .05)
+        row([(*wr, .096), (*at(.0, .20, .0), .10)], .05)
+        for j in range(4):
+            y = .125 - j * .083; g = (1., 1.06, 1.02, .88)[j]
+            K = [at(.95, .205, y), at(1.65, .195 * (.98 + .02 * g), y + .008), at(2.55, .185, y + .002), at(3.45, .165, y - .008), at(4.0, .135, y - .010)]
+            row([(*K[0], .050 * g), (*K[1], .047 * g), (*K[2], .043 * g), (*K[3], .040 * g), (*K[4], .032 * g)], .010)
+            for i, r in ((0, .056), (1, .052), (2, .047)): ball(K[i], (r * g, r * g * .92, r * g), .016)
+            row([(*at(.95, .235, y), .016), (*at(.45, .255, y * .8), .013), (*at(.02, .270, y * .45), .010)], .018)      # its sinew over the back of the hand
+        row([(*at(-.25, .185, .09), .062), (*at(-.85, .190, .150), .056), (*at(-1.45, .205, .165), .050), (*at(-2.05, .215, .130), .044), (*at(-2.45, .215, .085), .034)], .02)
+        ball(at(-1.40, .208, .166), (.054, .050, .054), .015); ball(at(-.75, .190, .148), (.060, .056, .060), .015)
+    def relief(ax, Fd): return cracks(ax, 1.4, seed, .012) * .30 + np.clip(noise(ax, 6., seed + 1, 2) - .42, 0, 1) * .02
+    return mesh(a, .0115, (-1.10, 1.80, .80), (1.10, 2.80, 1.98), relief, soft=.4)
 
 
 def young_face(ball, row, c, s):
@@ -236,8 +292,9 @@ def gale_hound(sx=1, seed=4):
     return mesh(a, .0175, (-.80, -.06, -1.62), (.80, 1.68, 1.52), relief, soft=.5)
 
 
-ALL = {"keeper0": (lambda: keeper(1, 11), 40000, 1500), "keeper1": (lambda: keeper(-1, 29), 40000, 1500),
-       "keeper_head0": (lambda: keeper_head(5, .20, 0), 12000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 12000, 300),
+ALL = {"keeper_arms0": (lambda: keeper_arms(1, 5), 9000, 900), "keeper_arms1": (lambda: keeper_arms(-1, 6), 9000, 900),
+       "keeper0": (lambda: keeper(1, 11), 40000, 1500), "keeper1": (lambda: keeper(-1, 29), 40000, 1500),
+       "keeper_head0": (lambda: keeper_head(5, .20, 0), 26000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 26000, 300),
        "figurehead": (figurehead, 8000, 250), "lord": (lord, 5000, 160), "hound0": (lambda: gale_hound(1, 4), 8000, 300), "hound1": (lambda: gale_hound(-1, 9), 8000, 300)}
 
 def make(k): return ALL[k][0]()

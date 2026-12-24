@@ -467,7 +467,7 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 		_rubble(p + Vector3(-p.x, 0, -p.z).normalized() * (r + 2.6) + Vector3(0, 0.0, 0), 5.0)
 		_tower_windows(p, r, h * 0.72, o)
 		return
-	tm.lathe(p, prof + [Vector2(r - 0.12, h - 1.6)], sides, stone, Vector3.ZERO, false, 1.0, ph)
+	_shaft(p, prof + [Vector2(r - 0.12, h - 1.6)], sides, ph)
 	tm.lathe(p, [Vector2(r + 0.06, h - 3.0), Vector2(r + 0.06, h - 2.1)], sides, ("tiles_" if th.get("tiled", false) else "frieze_") + theme, Vector3.ZERO, false, 1.0, ph)
 	for lip: Array in [[r - 0.2, r + 0.06, h - 3.0], [r + 0.06, r - 0.2, h - 2.1]]:      # its two edges
 		tm.lathe(p, [Vector2(lip[0], lip[2]), Vector2(lip[1], lip[2])], sides, stone, Vector3.ZERO, false, 1.0, ph)
@@ -501,6 +501,10 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 	_roof(p + Vector3(0, h + dh + 0.5, 0), dr + 0.3, String(o.get("roof", th.roof)))
 	if th.get("thorns", false) and r > 3.0:
 		_vine(p, r, h)
+
+
+func _shaft(p: Vector3, prof: Array, sides: int, ph: float) -> void:
+	tm.lathe(p, prof, sides, stone, Vector3.ZERO, false, 1.0, ph)
 
 
 func _tower_windows(p: Vector3, r: float, h: float, o: Dictionary) -> void:

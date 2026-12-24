@@ -19,6 +19,8 @@ const SURFACES := {
 	"stone_frost": [P.MASONRY, Color(0.62, 0.625, 0.63), Color(0.34, 0.35, 0.37), Vector2(0.8, 0.42), {"alt_color": Color(0.80, 0.82, 0.83), "alt_amount": 0.4}],
 	"stone_gale": [P.MASONRY, Color(0.575, 0.55, 0.495), Color(0.35, 0.34, 0.315), Vector2(1.2, 0.62), {"alt_color": Color(0.42, 0.45, 0.47), "alt_amount": 0.4, "lichen_amount": 0.45, "scour": 1.0}],
 	"stone_storm": [P.MASONRY, Color(0.31, 0.345, 0.38), Color(0.24, 0.26, 0.29), Vector2(1.0, 0.45), {"alt_color": Color(0.50, 0.53, 0.54), "alt_amount": 0.35, "lichen_amount": 0.4, "scour": 0.7}],
+	"stone_gale_big": [P.MASONRY, Color(0.545, 0.53, 0.485), Color(0.34, 0.335, 0.315), Vector2(1.75, 0.92), {"alt_color": Color(0.42, 0.45, 0.47), "alt_amount": 0.55, "lichen_amount": 0.55, "scour": 1.0}],
+	"stone_gale_small": [P.MASONRY, Color(0.585, 0.555, 0.49), Color(0.35, 0.34, 0.315), Vector2(0.78, 0.40), {"alt_color": Color(0.46, 0.44, 0.40), "alt_amount": 0.5, "lichen_amount": 0.35, "scour": 1.0}],
 	"metal_gale": [P.PLAIN, Color(0.28, 0.355, 0.315), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.35, "roughness": 0.6, "reflectivity": 0.15, "grime": 0.0, "paint_strength": 0.42, "paint_scale": 1.4}],
 	"stone_black": [P.MASONRY, Color(0.26, 0.245, 0.235), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.38, 0.29, 0.24), "alt_amount": 0.3, "grime": 0.25}],
 	"floor_slate": [P.MASONRY, Color(0.17, 0.185, 0.205), Color(0.11, 0.12, 0.13), Vector2(1.9, 1.2), {"alt_color": Color(0.21, 0.235, 0.255), "alt_amount": 0.5, "grime": 0.1, "lichen_amount": 0.12}],
@@ -84,7 +86,7 @@ const GLOWS := {
 ## frieze, star tiles, stained glass, inlaid floor, roof scales, dressed trim,
 ## chased metal, tracery panels.
 const ORNAMENT := preload("res://art/shaders/castle_ornament.gdshader")
-enum O { FRIEZE, TILE, GLASS, FLOOR, SCALES, TRIM, METAL, TRACERY, STORY }
+enum O { FRIEZE, TILE, GLASS, FLOOR, SCALES, TRIM, METAL, TRACERY, STORY, BRONZE}
 
 ## Each theme's palette: trim stone, its shadow, metal, accent, second accent,
 ## roof (light, dark), glass (three hues). Keys are "<what>_<theme>", as in
@@ -134,6 +136,7 @@ static func _ornament(key: String) -> ShaderMaterial:
 		"roofs": d = [O.SCALES, Vector2(0.55, 0.42), c[5], c[6], c[2], c[0], {"gloss": 0.35, "weather": 0.4}]
 		"trim": d = [O.TRIM, Vector2(1.5, 0.75), c[0], c[1], c[2], c[3], {}]
 		"metal": d = [O.METAL, Vector2(0.4, 0.4), c[2], (c[2] as Color).darkened(0.45), c[2], c[3], {"metallic": 0.65, "weather": 0.1, "relief": 0.5}]
+		"bronze": d = [O.BRONZE, Vector2(1.0, 1.0), Color(0.36, 0.24, 0.12), Color(0.13, 0.09, 0.055), Color(0.33, 0.50, 0.42), Color(0.55, 0.66, 0.56), {"metallic": 0.35, "gloss": 0.3, "weather": 0.25, "relief": 0.6}]
 		"tracery": d = [O.TRACERY, Vector2(1.1, 2.2), c[0], c[1], c[2], c[3], {}]
 		_: return null
 	var m := ShaderMaterial.new()

@@ -184,6 +184,20 @@ vec4 look(vec2 uv, float aa, out float glow, out float block) {
 		h = smoothstep(0.15, 0.45, z);
 		c = mix(col_b.rgb, col_a.rgb, h);
 		c = mix(c, vec3(0.34, 0.45, 0.39), smoothstep(0.42, 0.62, sn_fbm(uv * 1.9 + 2.0)) * 0.75);      // gone green
+	} else if (pattern == 9) {
+		// bronze that has stood in salt wind: bare where it is rubbed, verdigris in
+		// crusts and long runs, black in the pits
+		vec3 w = v_world_pos;
+		float slab = sn_fbm(vec2(w.x * 0.32 + w.z * 0.27, w.y * 0.21) + 3.0);
+		float run = sn_noise(vec2((w.x - w.z) * 2.3 + sn_noise(w.xz * 0.7) * 2.0, w.y * 0.22));
+		float fine = sn_fbm(uv * 2.7 + w.y * 0.4);
+		float green = smoothstep(0.40, 0.56, slab * 0.62 + run * 0.30 + (fine - 0.5) * 0.55);
+		h = 0.45 + green * 0.35 + (fine - 0.5) * 0.5;
+		c = mix(col_a.rgb, col_b.rgb, smoothstep(0.45, 0.75, sn_fbm(uv * 1.3 + 9.0)));
+		c *= 0.8 + 0.5 * fine;
+		vec3 crust = mix(col_c.rgb, col_d.rgb, smoothstep(0.45, 0.75, sn_fbm(uv * 4.1 + 1.0)));
+		c = mix(c, crust * (0.75 + 0.45 * run), green);
+		c = mix(c, col_b.rgb, smoothstep(0.60, 0.72, sn_noise(uv * 9.0)) * 0.45);
 	} else if (pattern == 8) {
 		float pic = floor(uv.x / 4.0);
 		vec2 p = vec2(uv.x - pic * 4.0 - 2.0, uv.y);
@@ -260,6 +274,7 @@ vec3 average() {
 	if (pattern == 4) return (col_a.rgb * 0.70 + col_b.rgb * 0.26 + col_c.rgb * 0.04) * 0.9;
 	if (pattern == 5) return mix(col_a.rgb, col_b.rgb, 0.07) * 0.97;
 	if (pattern == 6) return mix(col_b.rgb, col_a.rgb, 0.7);
+	if (pattern == 9) return mix(col_a.rgb, col_c.rgb, 0.55) * 0.9;
 	if (pattern == 8) return mix(col_a.rgb, vec3(0.75, 0.78, 0.74), 0.3) * 0.72;
 	return mix(col_b.rgb, col_a.rgb, 0.6);
 }
