@@ -14,6 +14,7 @@ var _speed := 0.0
 var _drawn := 0.0        # 0 the bucket is down, 1 it is up
 var _walking := false
 var _paid := false
+var _dry := Vector2(2.9, -7.6)      # the side where no sand is banked
 
 
 func tint() -> Dictionary:
@@ -40,6 +41,7 @@ func draw() -> void:
 		var q := Vector2(sin(TAU * i / 24.0), cos(TAU * i / 24.0))
 		away -= q * k._g(q.x * 5.5, q.y * 5.5 - 3.4)
 	away = away.normalized()
+	_dry = Vector2(-away.x * 6.8, -away.y * 6.8 - 3.4)
 	var under := -0.12 - k._g(away.x * 5.2, away.y * 5.2 - 3.4)
 	if under > 0.3:
 		k.drift(Vector3(away.x * 5.0, 0, away.y * 5.0 - 3.4), 18.0, 15.0, rad_to_deg(atan2(away.x, away.y)), func(u: float, v: float) -> float:
@@ -167,7 +169,7 @@ func tick(delta: float, _d: float) -> void:
 		_walking = false
 		if not _paid:
 			_paid = true
-			chest(k._at(2.9, -7.6, 0.0), 3, 160.0)
+			chest(k._at(_dry.x, _dry.y, 0.0), 3, 160.0)
 			say("The bucket comes up heavy. The water in it is a little warm, and there is a strongbox under it with the rope's own knot on.")
 
 

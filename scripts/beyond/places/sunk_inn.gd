@@ -124,9 +124,9 @@ func draw() -> void:
 	k.drift(Vector3(OUT + 0.5, 0, -OUT + 1.0), 20.0, 15.0, 38.0, func(u: float, v: float) -> float: return 6.4 * exp(-(u * u * 3.2 + v * v * 4.2)) + 0.25 * sin(u * 26.0 + v * 6.0) * exp(-(u * u + v * v) * 3.0), "dune_drift", 34)
 	k.drift(Vector3(OUT + 1.5, 0, OUT - 0.5), 13.0, 11.0, -32.0, func(u: float, v: float) -> float: return 5.2 * exp(-(u * u * 3.4 + v * v * 4.0)) + 0.18 * sin(u * 22.0 + v * 7.0) * exp(-(u * u + v * v) * 3.0), "dune_drift", 28)
 	k.drift(Vector3(3.6, 0, -3.2), 5.4, 4.6, 30.0, func(u: float, v: float) -> float: return y + 1.7 * exp(-((u - 0.4) * (u - 0.4) + (v + 0.4) * (v + 0.4)) * 2.2) - 0.25, "dune_drift", 20)
-	for q: Array in [[Vector3(-OUT - 0.3, 0, 0.0), 12.0, 24.0, 0.0], [Vector3(0, 0, -OUT - 0.3), 24.0, 12.0, 0.0]]:      # one long low drift along each wall that stands clear, running out to nothing
+	for q: Array in [[Vector3(-OUT - 0.3, 0, 0.0), 15.0, 28.0, 0.0], [Vector3(0, 0, -OUT - 0.3), 28.0, 15.0, 0.0]]:      # one long low drift along each wall that stands clear, running out to nothing
 		var gap := maxf(0.0, y - k._g(q[0].x, q[0].z))
-		k.drift(q[0], q[1], q[2], q[3], func(u: float, v: float) -> float: return (gap * 0.5 + 0.45) * pow(maxf(0.0, 1.0 - u * u), 2.0) * pow(maxf(0.0, 1.0 - v * v), 2.0) * (1.0 + 0.22 * sin(u * 5.0 + v * 7.0)), "dune_drift", 34)
+		k.drift(q[0], q[1], q[2], q[3], func(u: float, v: float) -> float: return (gap * 0.5 + 0.45) * pow(maxf(0.0, 1.0 - u * u), 3.0) * pow(maxf(0.0, 1.0 - v * v), 3.0) * (1.0 + 0.22 * sin(u * 5.0 + v * 7.0)), "dune_drift", 34)
 	k.stones.heap(Vector2(-14.0, 9.0), 2.6, 18, 0.9, 0.3, 0.05)
 	k.stones.pave(range(12).map(func(i: int) -> Vector2: return Vector2(0.6 * sin(i * 0.5), 13.5 + i * 1.15)), func(_t: float) -> float: return 3.0, func(t: float) -> float: return 0.25 + 0.55 * t)
 
