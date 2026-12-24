@@ -232,3 +232,17 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | places | 2 | 16 | The chapel | 8 | A painted figurehead with closed eyes, readable from the pews, under the hanging ships. (Critic's own pictures.) Next: carve the arms, they end in stumps |
 | 2 | places | 2 | 17 | The crypt | 7 | A prow standing up through the floor beats any plinth, but from the entrance it hides the legendary sword completely. (Critic's own picture) |
 | 2 | places | 2 | 20 | The brink | 9 | A broken quay on arches over the real drop, with the great chain hanging off its end |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | opening | 1 | 1 | Rock face | 8 | The streaks beside the player are gone, grain and cracks at every distance. Next: the fold under the fallen tree still smears |
+| 2 | opening | 1 | 2 | Moss | 8 | Broken up by stone and tufts now. Next: darker and wetter near the falls |
+| 2 | opening | 1 | 3 | The cliff's top line | 8 | From the climb the crags break the sky well. Next: from far out the stones still sit in a row on a level line |
+| 2 | opening | 1 | 6 | The shelf | 8 | Ragged green with heather and flat stones. Next: one bush leaning over the edge |
+| 2 | opening | 1 | 8 | Waterfall | 7 | Wavy and white in most views, but from the ledge beside it on the second leg the side by the wall is still one straight line from top to ground |
+| 2 | opening | 1 | 9 | The spring's mouth | 7 | Water pours over stones now, but the hollow behind it is still a black rectangle under a stepped arch |
+| 2 | opening | 1 | 11 | Ledge undersides | 8 | Layered broken rock overhead, from the worst of the climb to one of the best. Next: drips |
+| 2 | opening | 2 | 16 | The fallen tree | 8 | Bark and patchy moss, branches, frightening to cross. Next: the bands at the far end |
+| 2 | opening | 2 | 17 | The bottom camp | 8 | Patched cloth, a fire that lights the ground, bowls, socks on a line: somebody lives here. Next: break up the bare ground on the way to it |
+| 2 | opening | 2 | 25 | Birds and clouds | 8 | Brown buzzards with bodies and spread fingers. Next: let one land |
+| 3 | opening | 3 | 29 | Title cards | 8 | No smudge, words readable over sky and rock. Next: hold the subtitle a little brighter |
