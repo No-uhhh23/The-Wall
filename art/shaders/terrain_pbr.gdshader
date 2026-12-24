@@ -379,7 +379,7 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure * step(rim_beds, 0.5);      // (round the squares rim_range and rim_cliff do this)
 			if (alt > 0.02 && ROCK_ALT[b1] != ROCK_OF[b1]) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
@@ -435,7 +435,7 @@ void fragment() {
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
-		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure;
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure * step(rim_beds, 0.5);
 		// Half ground, half rock: the great cracks would come through as rows of dark clots.
 		if (rim_beds == 0.0) cr *= smoothstep(0.45, 0.95, rockiness);
 		if (cr > 0.01) {
