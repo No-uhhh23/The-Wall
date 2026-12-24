@@ -25,10 +25,15 @@ void vertex() {
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float soft = max(1.0 - r, 0.0);
-	float ring = exp(-pow((r - 0.62) / 0.05, 2.0)) * 0.03;
-	ALBEDO = color * (soft * soft * soft * 0.75 + ring + exp(-r * r * 90.0) * 0.8) * power;
+	ALBEDO = color * (soft * soft * soft * 0.75 + exp(-r * r * 90.0) * 0.8) * power;
 }"
 
+const PAINTED := "
+shader_type spatial;
+render_mode unshaded;
+void fragment() { ALBEDO = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.7)) * 1.05; }"
+
+static var _painted: ShaderMaterial
 static var _shader: Shader
 static var _quad: QuadMesh
 
@@ -37,12 +42,23 @@ var rig: MobRig
 var _mat := ShaderMaterial.new()
 var _power := 0.0
 var _day := 0.15
+var _strength := 1.0
 var _t := randf() * 9.0
 
 
 static func on(to: MobRig, at: Vector3, bone: Node3D) -> MobHalo:
 	var c: Dictionary = to.def.get("halo", {})
-	if c.is_empty() or DisplayServer.get_name() == "headless":
+	if c.is_empty():
+		return null
+	var h := lamp(bone, at, to.def.colors.glow, c)
+	if h != null:
+		h.rig = to
+	return h
+
+
+## The same light for a thing that is no creature (RimHomes).
+static func lamp(bone: Node3D, at: Vector3, color: Color, c: Dictionary) -> MobHalo:
+	if DisplayServer.get_name() == "headless":
 		return null
 	if _shader == null:
 		_shader = Shader.new()
@@ -51,7 +67,6 @@ static func on(to: MobRig, at: Vector3, bone: Node3D) -> MobHalo:
 		_quad.size = Vector2.ONE * 2.0
 	var h := MobHalo.new()
 	h.name = "Halo"
-	h.rig = to
 	h.mesh = _quad
 	h.position = at
 	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -60,18 +75,29 @@ static func on(to: MobRig, at: Vector3, bone: Node3D) -> MobHalo:
 	h.visibility_range_end_margin = 15.0
 	h.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	h._day = float(c.get("day", 0.15))
+	h._strength = float(c.get("strength", 1.0))
 	h._mat.shader = _shader
-	h._mat.set_shader_parameter("color", to.def.colors.glow)
+	h._mat.set_shader_parameter("color", color)
 	h._mat.set_shader_parameter("near_size", float(c.get("size", 1.0)))
 	h.material_override = h._mat
 	bone.add_child(h)
 	return h
 
 
+## A thing that shines by itself and has a face (the otter's moon).
+static func painted() -> ShaderMaterial:
+	if _painted == null:
+		_painted = ShaderMaterial.new()
+		_painted.shader = Shader.new()
+		_painted.shader.code = PAINTED
+	return _painted
+
+
 func _process(delta: float) -> void:
 	_t += delta
-	var want := 0.0 if rig.dead else lerpf(_day, 1.0, WorldTime.night_amount())
+	var dead := rig != null and rig.dead
+	var want := 0.0 if dead else lerpf(_day, 1.0, WorldTime.night_amount())
 	want *= 0.92 + 0.05 * sin(_t * 7.0) + 0.03 * sin(_t * 17.3)
-	_power = lerpf(_power, want, 1.0 - exp(-delta * (3.0 if rig.dead else 6.0)))
-	_mat.set_shader_parameter("power", _power + flare * 2.2)
+	_power = lerpf(_power, want, 1.0 - exp(-delta * (3.0 if dead else 6.0)))
+	_mat.set_shader_parameter("power", (_power + flare * 2.2) * _strength)
 	visible = _power + flare > 0.01

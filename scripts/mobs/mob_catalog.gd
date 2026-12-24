@@ -1300,7 +1300,7 @@ const MOBS := {
 		"lands": {"Moon Lake": 1.6, "Pale Lake": 1.0, "Lake Shimmer": 1.2, "Hushed Lake": 0.6}, "family": {"young": 0.55, "chance": 0.8},
 		"shy": 1.0, "voice": "otter", "death_fx": "splash", "deaths": ["fold"],
 		"health": 38.0, "walk": 2.0, "run": 7.5, "aggro": 13.0, "leash": 40.0,
-		"temperament": "passive", "poise": 8.0, "pack": [3, 5], "weight": 1.0, "halo": {"size": 0.42, "far": 140.0, "day": 0.22},
+		"temperament": "passive", "poise": 8.0, "pack": [3, 5], "weight": 1.0, "moonlit": true, "halo": {"size": 0.36, "far": 140.0, "day": 0.12, "strength": 0.42},
 		"colors": {"skin": Color(0.105, 0.105, 0.150), "glow": Color(0.86, 0.92, 1.0), "belly": Color(0.72, 0.72, 0.74),
 			"detail": Color(0.12, 0.10, 0.10), "eye": Color(0.06, 0.05, 0.05)},
 		"shape": {"body": Vector3(0.125, 0.125, 0.50), "leg_len": 0.17, "leg_r": 0.036,

@@ -156,6 +156,8 @@ func _material(part: String) -> Material:
 	match part:
 		"eye":
 			return rig.mat_eye
+		"glow" when rig.def.get("moonlit", false):     # its light and its seas are painted on
+			return MobHalo.painted()
 		"glow" when not rig.def.get("doused", false):
 			return rig.mat_glow
 		"crystal":

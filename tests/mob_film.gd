@@ -80,8 +80,10 @@ func _film(def: Dictionary) -> void:
 		MobDetail.dress(r)
 		r.set_process(false)
 		if def.plan == "flyer":
-			air.position.y = float(def.get("hover", 1.0)) if rows[y] != "death" else 1.6
+			air.position.y = float(def.get("hover", 1.0)) if rows[y] != "death" else 0.5
 		_aim(r, def)
+		if def.plan == "flyer" and rows[y] == "death":
+			air.position.y = 1.6
 		if opt.has("black"):
 			var ink := StandardMaterial3D.new()
 			ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
