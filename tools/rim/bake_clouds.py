@@ -93,7 +93,7 @@ def puff(n, seed, wide, tall, heads):
         up = r_.random() ** 1.5 * (1 - abs(u) ** 1.6)
         r = n * r_.uniform(0.085, 0.15) * (1 - 0.35 * abs(u))
         balls.append((n / 2 + u * wide * n, n * 0.2 + up * tall * n, r_.uniform(-0.08, 0.08) * n, r))
-    for generation, (count, small, big) in enumerate([(10, .42, .66), (8, .42, .6), (0, .4, .5)]):
+    for generation, (count, small, big) in enumerate([(11, .42, .72), (7, .35, .6), (0, .4, .5)]):
         more = []
         for x, y, z, r in balls:
             ball(d, x, y, z, r, False)
@@ -112,13 +112,13 @@ def puff(n, seed, wide, tall, heads):
     floor = d[there > 0].min()
     d = tear(np.where(there > 0, d, floor), seed, 'nearest', 0.4)
     there = np.clip(tear(there, seed, 'nearest', 0.4), 0, 1)
-    s = 0.5 * gaussian_filter(d, 1.5) + 0.5 * gaussian_filter(d, 4.5)
+    s = 0.5 * gaussian_filter(d, 1.8) + 0.5 * gaussian_filter(d, 7)
     gy, gx = np.gradient(s)
     k = 1 / np.sqrt(1 + gx * gx + gy * gy)
     y = np.arange(n)[:, None] / n
-    open_ = hollows(s, [(3, .4), (9, .5), (24, .5)], 'nearest') * np.clip(0.45 + 1.3 * y, 0, 1)
+    open_ = hollows(s, [(9, .45), (24, .6)], 'nearest') * np.clip(0.45 + 1.3 * y, 0, 1)
     # thickness: soft at the edge, thick inside, dissolving at the foot
-    a = np.clip(gaussian_filter(there, 3.0) * 1.7 - 0.55, 0, 1) * (0.5 + 0.5 * np.clip(gaussian_filter(there, 9) * 2 - 1, 0, 1))
+    a = np.clip(gaussian_filter(there, 4.0) * 1.5 - 0.42, 0, 1) * (0.5 + 0.5 * np.clip(gaussian_filter(there, 9) * 2 - 1, 0, 1))
     foot = noise(n, 8, seed)
     a *= np.clip((y - 0.10 - 0.10 * foot) / 0.16, 0, 1)
     return [m[::-1] for m in (-gx * k, -gy * k, open_, a)]
