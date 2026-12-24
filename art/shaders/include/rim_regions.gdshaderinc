@@ -28,7 +28,9 @@ vec3 region_bump(int layer, vec2 xz, float tile, float strength) {
 void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float snow, float dist) {
 	float red = wa.w * smoothstep(1250.0, 1000.0, distance(p.xz, vec2(2850.0, -4480.0)));
 	float cold = max(wa.z, snow);
-	float burnt = wb.y;
+	// round the Cinder Horn ash lies over whatever land comes next, so no pale ground shows in torn patches
+	float off = length(p.xz - vec2(3250.0, 230.0));
+	float burnt = max(wb.y, smoothstep(1500.0, 1050.0, off + (nb.g - 0.5) * 420.0) * (1.0 - snow));
 	float black = wc.z;
 	if (red + cold + burnt + black < 0.02) return;
 	nb = mix(nb, texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0), 0.75);
@@ -62,8 +64,16 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		// here and there the ground breaks through on the flat too
 		bare = max(bare, smoothstep(0.60, 0.67, nm.g * 0.4 + nb.r * 0.6 + (st.a - 0.5) * 0.30));
 		float open_ = (1.0 - bare) * cold;
-		n = normalize(n + vec3(-0.6, 0.0, 0.8) * (w.r - 0.5) * 0.7 * open_ * mix(0.3, 1.0, close));
+		// wind ridges: long tongues with a sharp lee edge, blue in their shade, each with finer ones on its back
+		vec2 along = vec2(p.x * 0.8 + p.z * 0.6, p.z * 0.8 - p.x * 0.6) + (nm.rg - 0.5) * 3.0;
+		float ra = fract(along.y / 3.7 + w.r * 2.2);
+		float rb = fract(along.y / 0.83 + texture(noise_tex, along * vec2(0.03, 0.09)).r * 2.6);
+		float lie = smoothstep(0.38, 0.56, w.b) * open_ * smoothstep(0.80, 0.93, gn.y);
+		float lee = smoothstep(0.80, 0.86, ra) * smoothstep(1.0, 0.94, ra) * lie;
+		float fine = smoothstep(0.72, 0.84, rb) * smoothstep(1.0, 0.92, rb) * lie * (1.0 - smoothstep(14.0, 40.0, dist));
+		n = normalize(n + vec3(-0.6, 0.0, 0.8) * ((w.r - 0.5) * 0.7 * open_ * mix(0.3, 1.0, close) + (lee * 1.1 + fine * 0.45 - lie * 0.10) * close));
 		vec3 packed_ = mix(vec3(0.44, 0.58, 0.77), vec3(0.88, 0.905, 0.945), smoothstep(0.30, 0.58, w.g * 0.6 + nb.g * 0.4)) * mix(1.0, ph.g, 0.35);
+		packed_ = mix(packed_, vec3(0.40, 0.54, 0.76), (lee * 0.65 + fine * 0.30) * mix(0.35, 1.0, close));
 		float ice = smoothstep(0.53, 0.62, nb.b * 0.75 + w.b * 0.15 + ph.a * 0.10) * smoothstep(0.92, 0.98, gn.y) * open_;
 		vec4 split = region_photo(L_PALEROCK, p.xz, 9.0);
 		vec3 blue = mix(vec3(0.10, 0.30, 0.42), vec3(0.42, 0.66, 0.76), clamp(split.a * 1.5 - 0.25 + (nm.g - 0.5), 0.0, 1.0));
@@ -81,10 +91,15 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		vec2 at = face;
 		vec4 fl = region_photo(L_BASALT, at, 7.0);
 		vec4 dust = region_photo(L_SAND, p.xz, 5.0);
-		float flow = smoothstep(0.44, 0.52, nb.g * 0.55 + nm.r * 0.45 + (fl.a - 0.5) * 0.14);
-		vec3 lava = mix(vec3(0.023, 0.026, 0.032), vec3(0.074, 0.081, 0.093), smoothstep(0.25, 0.75, fl.a)) * fl.g;
+		// tongues of old lava run down from the crater, narrow at the top, spread at the foot
+		vec2 horn = p.xz - vec2(3250.0, 230.0);
+		float turn = atan(horn.y, horn.x) + (nb.r - 0.5) * 0.35;
+		vec4 tongue = textureGrad(noise_tex, vec2(turn * 12.0 / TAU, off / 1900.0 + (nm.g - 0.5) * 0.03), dFdx(p.xz) / 500.0, dFdy(p.xz) / 500.0);
+		float run_ = mix(nb.g * 0.55 + nm.r * 0.45, 0.5 + (tongue.g - 0.5) * 1.25 + (nm.r - 0.5) * 0.35, 1.0 - smoothstep(900.0, 1500.0, off));
+		float flow = smoothstep(-1.0, 1.0, (run_ + (fl.a - 0.5) * 0.14 - 0.48) / mix(0.13, 0.05, close));
+		vec3 lava = mix(vec3(0.018, 0.020, 0.025), vec3(0.060, 0.066, 0.076), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.115, 0.055, 0.042) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
-		vec3 ash = mix(vec3(0.066, 0.073, 0.083), vec3(0.122, 0.129, 0.142), nm.g) * dust.g;
+		vec3 ash = mix(vec3(0.064, 0.069, 0.077), vec3(0.118, 0.123, 0.133), nm.g) * dust.g;
 		float lies = flow * (1.0 - steep * 0.85);
 		c = mix(c, mix(lava, ash, lies), burnt);
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));

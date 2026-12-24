@@ -107,7 +107,7 @@ func build_rim() -> void:
 					break
 			if dry:
 				cells.append(Vector2i(cx, cz))
-	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken()      # nothing grows through the great rocks
+	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken()      # nothing grows through the great rocks
 	await _plant("PlantsRim", cells)
 
 
@@ -265,6 +265,9 @@ func _build_cell(cell: Dictionary) -> void:
 			biggest = maxf(biggest, (list[n][0] as Transform3D).basis.get_scale().length())
 			var col: Color = list[n][1]
 			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
+			if kind == Kind.FUNGUS:
+				var stands: Transform3D = list[n][0]
+				_fungus_light().add(stands.origin, stands.basis.get_scale().y, GreatFungus.GLOWS[v % 3])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], v]
 		mmi.multimesh = mm
@@ -276,16 +279,27 @@ func _build_cell(cell: Dictionary) -> void:
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 100.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if kind == Kind.FUNGUS:
+			mmi.layers = GreatFungus.LAYER
 		if kind in [Kind.SHRUB, Kind.LOG, Kind.SUCCULENT, Kind.POOL, Kind.VENT]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi, true)
 		instance_count += list.size()
 
 
+func _fungus_light() -> FungusLight:
+	var out := get_node_or_null("FungusLight") as FungusLight
+	if out == null:
+		out = FungusLight.new()
+		out.name = "FungusLight"
+		add_child(out)
+	return out
+
+
 ## [mesh key, its items] for every MultiMesh of a cell. One MultiMesh is drawn
 ## at one level of detail, that of its nearest corner. So the finely cut kinds
 ## go in smaller squares: only the square you stand in is drawn in full.
-const FINE := [Kind.GLASSTREE, Kind.CRYSTAL, Kind.OBSIDIAN]
+const FINE := [Kind.GLASSTREE, Kind.CRYSTAL, Kind.OBSIDIAN, Kind.FUNGUS]
 const FINE_SQUARE := 256.0
 
 func _portions(items: Dictionary) -> Array:
@@ -865,11 +879,7 @@ func _make_north_meshes() -> void:
 	rock = BeyondRocks.material("boulder") if NatureMats.available() else skin
 	var fungi := []
 	for k in 6:
-		var glow := StandardMaterial3D.new()
-		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = [Color(0.40, 0.66, 0.56), Color(0.72, 0.62, 0.40), Color(0.50, 0.58, 0.72)][k % 3]
-		glow.vertex_color_use_as_albedo = true      # brightest where the gills meet the stem
-		fungi.append(BeyondNorthShapes.fungus(301 + k, skin, glow))
+		fungi.append(GreatFungus.family(301 + k, GreatFungus.material(GreatFungus.GLOWS[k % 3])))
 		await Pace.rest("scatter: fungi")
 	_meshes[Kind.FUNGUS] = fungi
 	var chimneys := []
