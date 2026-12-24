@@ -193,11 +193,20 @@ func _process(_delta: float) -> void:
 	_update_waypoint()
 
 
+var _look := 0      # frames until the next look at who and what is near
+
+
 func _update_prompt() -> void:
-	_current = {}
 	if not is_instance_valid(player) or dialogue.is_open or _busy:
+		_current = {}
+		_look = 0
 		Notices.ask(self, "", "")
 		return
+	_look -= 1
+	if _look > 0:
+		return
+	_look = 4
+	_current = {}
 	var best := INF
 	var best_pri := -1
 	for it in _interactables:

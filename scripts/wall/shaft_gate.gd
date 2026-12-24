@@ -250,6 +250,10 @@ func _piece(m: Mesh, at: Transform3D, mat := "g_rough") -> void:
 	add_child(mi)
 
 
+const STILL_RANGE := 260.0      # past this nobody sees its stones turn or its flames flicker
+var _still := false
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_look -= delta
@@ -259,6 +263,9 @@ func _process(delta: float) -> void:
 		var near := cam != null and cam.global_position.distance_to(global_position) < SCULPT_RANGE * maxf(1.0, global_basis.x.length())
 		_near_node.visible = near
 		_far_node.visible = not near
+		_still = cam != null and cam.global_position.distance_to(global_position) > STILL_RANGE
+	if _still:
+		return
 	for s in _spin:
 		(s[0] as Node3D).rotate_object_local(s[1], float(s[2]) * delta)
 	for b in _bob:
