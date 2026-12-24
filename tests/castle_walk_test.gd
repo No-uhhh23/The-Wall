@@ -88,7 +88,7 @@ func _raise(gen: BeyondWorldGen, castle: String) -> Node3D:
 	hill.top_level = true
 	node.add_child(hill)
 	hill.global_transform = Transform3D(Basis.IDENTITY, Vector3(info[0].x, 0, info[0].y))
-	await BeyondCastles.build(node, gen, BeyondLandmarks.CASTLE_THEMES[gen.biome_at(info[0].x, info[0].y)], 1234)
+	await BeyondCastles.build(node, gen, BeyondLandmarks.castle_theme(castle, gen.biome_at(info[0].x, info[0].y)), 1234)
 	await physics_frame
 	await physics_frame
 	return node

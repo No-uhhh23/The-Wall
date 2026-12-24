@@ -14,6 +14,7 @@ const WEAPONS := {
 	"Duskhold": "eventide",
 	"Thornwatch": "briar_vigil",
 	"Frostfang Citadel": "winters_jaw",
+	"Windhallow": "last_gale",
 	"Sunscar Bastion": "eye_of_the_sun_king",
 }
 const DOOR := Vector3(3.0, 3.5, 0.5)

@@ -81,7 +81,7 @@ const PARTS := {
 	"light_crossbow": &"gloomsilk", "arbalest": &"chitin_plate", "gatewatch_arbalest": &"carver_mandible",
 	"dragonmaw": &"ember_hide",
 	# hidden in the castles
-	"vels_last_dawn": &"gryphon_feather", "merekings_trident": &"serpent_scale", "eventide": &"gloomsilk",
+	"vels_last_dawn": &"gryphon_feather", "last_gale": &"gryphon_feather", "merekings_trident": &"serpent_scale", "eventide": &"gloomsilk",
 	"briar_vigil": &"thorn_tusk", "winters_jaw": &"rime_pelt", "eye_of_the_sun_king": &"ember_shard",
 	# shields
 	"buckler": &"centipede_plate", "painted_roundshield": &"boar_hide", "heater_shield": &"crab_shell",

@@ -505,6 +505,8 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+- **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
+  `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
 - **Five threads work on its look (Dec 24)**: owners, critic's list, picture commands in `docs/RIM_CREW.md`. Parts live in `scripts/beyond/rim/`, their ground shading in `art/shaders/include/rim_*.gdshaderinc`.
 - **Falls and cloud sea (Dec 24, thread "Improve rim waterfalls and cloud sea")**: `rim/rim_falls.gd` follows each river down in 41 strips as water would go (free, breaking on rock, round the
   stones at the lip), so after a change of the land they fit themselves. UV.y is seconds since the lake: whatever `rim_fall.gdshader` draws falls at the water's speed. Mist goes up where strips hit

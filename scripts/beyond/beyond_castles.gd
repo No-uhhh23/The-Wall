@@ -50,6 +50,8 @@ const THEMES := {
 		"roof": "crystal", "sides": 16, "r": 0.85, "h": 1.15, "spire": 34.0, "broken": [4], "gaps": [], "ivy": 0.5, "lived": false, "thorns": true, "trees": ["blossom", "silver"]},
 	"badlands": {"stone": "stone_sand", "dark": "sandstone_red", "floor": "sand_floor", "banner": "cloth_rust", "rug": "woven_red",
 		"roof": "dome", "sides": 20, "r": 1.05, "h": 0.95, "spire": 22.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "tiled": true, "trees": ["poplar", "poplar"]},
+	"gale": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_blue", "rug": "woven_blue",
+		"roof": "spire", "sides": 16, "r": 0.92, "h": 1.42, "spire": 44.0, "broken": [], "gaps": [], "ivy": 0.35, "lived": true, "trees": ["silver", "blossom"]},
 	"mire": {"stone": "stone_mire", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_brown", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.0, "h": 0.9, "spire": 20.0, "broken": [2, 5], "gaps": [2, 5], "ivy": 1.0, "lived": false, "trees": ["silver"]},
 }
@@ -1596,7 +1598,7 @@ func _ward() -> void:
 	# who holds it now: a camp by the left wall, a well and stores by the right
 	# (which wall, how deep in and how many depends on the castle)
 	var way := -1.0 if theme in ["highlands", "ashen", "badlands"] else 1.0
-	var deep: float = {"vale": 0.0, "highlands": -9.0, "frost": 5.0, "ashen": -5.0, "shimmer": -12.0, "badlands": 6.0, "mire": -3.0}[theme]
+	var deep: float = {"vale": 0.0, "highlands": -9.0, "frost": 5.0, "ashen": -5.0, "shimmer": -12.0, "badlands": 6.0, "mire": -3.0, "gale": 2.0}[theme]
 	TownProps.campfire(tm, Vector3(-30 * way, 0, -22 + deep))
 	_lights.append([Vector3(-30 * way, 1.6, -22 + deep), Color(1.0, 0.6, 0.3), 13.0])
 	await Pace.rest("castle: ward piece")
@@ -1675,7 +1677,7 @@ func _region() -> void:
 				_pool(Vector3(sx * 20.0, 0, -28), 4.4, 22.0)
 				for k in 3:     # awnings along the walls
 					_awning(Vector3(sx * 40.5, 0, -30 + k * 6.0 + 4.0), sx)
-		"highlands", "mire":
+		"highlands", "mire", "gale":
 			_pool(Vector3(-20.0, 0, -28), 5.0, 18.0)
 			_pool(Vector3(20.0, 0, -28), 5.0, 18.0)
 			for k in 14:

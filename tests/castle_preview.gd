@@ -107,7 +107,7 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 	if lit:
 		SaveGame.extra["castle_secrets"] = {castle: {"lit": [0, 1, 2], "taken": false}}
 	var t0 := Time.get_ticks_msec()
-	await BeyondCastles.build(node, gen, BeyondLandmarks.CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], 1234)
+	await BeyondCastles.build(node, gen, BeyondLandmarks.castle_theme(castle, gen.biome_at(xz.x, xz.y)), 1234)
 	print("built %s (%s) in %d ms" % [castle, node.get_meta("castle_theme"), Time.get_ticks_msec() - t0])
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		var tris := 0
