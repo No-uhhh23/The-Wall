@@ -38,3 +38,5 @@ lists of their own (`far_views_north.md`, `far_views_town.md`). Camera: `x,z,up,
 | 32 | Snow hill before Frostfang | -600,200,30,32,-2,25 | snow combed into slanting lines | noise laid on from the side where it is steep | done |
 | 33 | Deepwood from above | -488,-1272,60,-140,-7 | a forest with as much bare floor as trees | thick stands and clearings, same number of trees | done |
 | 34 | Hollowmere Keep | -700,-900,25,75,-3 | pale castle fades into the white mountain behind | darker mossy stone | done |
+
+All three lists together (Dec 24): 100 faults, 84 fixed, 7 better but not good (1 here, 3 north, 3 town), 9 open or handed over (6 north, 3 town).
