@@ -9,13 +9,13 @@ extends Node3D
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const STEP := BeyondRim.SPACING
-const BLOCK := 320.0              # metres of a block of big pieces
-const NEAR_BLOCK := 64.0          # of one of cobbles
+const BLOCK := 320.0              # metres of a block of solid shapes
 const SHELVES := 4
 const BOULDERS := 5               # three split, two worn
 const COBBLES := 3
-enum { SHELF, BOULDER, COBBLE }
-const RANGE := {SHELF: 1500.0, BOULDER: 600.0, COBBLE: 75.0}
+enum { SHELF, BOULDER, COBBLE, CRAG, STONE }      # a crag is a shelf several times the size, dark, snow on its tops
+const RANGE := {CRAG: 2600.0, SHELF: 1500.0, BOULDER: 600.0, COBBLE: 75.0, STONE: 230.0}
+const SIDE := {CRAG: 640.0, SHELF: 320.0, BOULDER: 240.0, STONE: 120.0, COBBLE: 64.0}   # metres of a block of each: all in it are drawn as finely as the nearest
 const SOLID_FROM := 0.75          # boulders of this radius and more stop you
 
 var land: BeyondRimLand
@@ -39,6 +39,10 @@ func setup(on: BeyondRimLand) -> void:
 		return
 	var rock := _material("boulder")
 	var small := _material("pebble")
+	var crag := _material("boulder")
+	crag.set_shader_parameter("lift", 0.5)
+	crag.set_shader_parameter("cap_amount", 0.85)
+	crag.set_shader_parameter("rock_tile", 7.0)
 	await _make_solid(made.plan.solid, made.meshes)
 	for key: Array in made.plan.items:
 		if not is_inside_tree():
@@ -55,10 +59,9 @@ func setup(on: BeyondRimLand) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Shore_%d_%d_%d_%d" % [key[0], key[1], key[2].x, key[2].y]
 		mmi.multimesh = mm
-		mmi.material_override = small if key[0] == COBBLE else rock
-		var side: float = NEAR_BLOCK if key[0] == COBBLE else BLOCK
-		mmi.visibility_range_end = RANGE[key[0]] + side * 0.71
-		if key[0] == COBBLE:
+		mmi.material_override = small if key[0] == COBBLE else crag if key[0] == CRAG else rock
+		mmi.visibility_range_end = RANGE[key[0]] + SIDE[key[0]] * 0.71
+		if key[0] in [COBBLE, STONE]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		counts[key[0]] = counts.get(key[0], 0) + list.size()
@@ -98,7 +101,7 @@ func _plan() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	var put := func(kind: int, v: int, xf: Transform3D, hard: bool) -> void:
 		var at := Vector2(xf.origin.x, xf.origin.z)
-		(items.get_or_add([kind, v, Vector2i((at / (NEAR_BLOCK if kind == COBBLE else BLOCK)).floor())], []) as Array).append(xf)
+		(items.get_or_add([kind, v, Vector2i((at / float(SIDE[kind])).floor())], []) as Array).append(xf)
 		if hard:
 			(solid.get_or_add(Vector2i((at / BLOCK).floor()), []) as Array).append([kind, v, xf])
 	var h := rim.heights
@@ -122,7 +125,40 @@ func _plan() -> Dictionary:
 				continue
 			var at := mid - up / up.length_squared() * clampf((a + h[i + 1] + h[i + w] + h[i + w + 1]) * 0.25, -STEP * up.length(), STEP * up.length())
 			_dress(rng, at, up.normalized(), put)
+	_white_isles(rng, put)
 	return {"items": items, "solid": solid}
+
+
+## Moon Lake's islands and points lie white: dark rock breaks through them in lines that all run
+## one way, at the edges most, with its own rubble below.
+func _white_isles(rng: RandomNumberGenerator, put: Callable) -> void:
+	rng.seed = BeyondWorldGen.SEED + 4711
+	var x := 2060.0
+	while x < 4300.0:
+		var z := -3900.0
+		while z < -2350.0:
+			var o := Vector2(x + rng.randf() * 22.0, z + rng.randf() * 22.0)
+			var roll := rng.randf()
+			z += 22.0
+			if gen.biome_at(o.x, o.y) != BeyondWorldGen.Biome.SALTMIRROR or BeyondWorldGen.inside(o.x, o.y) or not gen.on_land(o.x, o.y, 40.0):
+				continue
+			var y := gen.height_at(o.x, o.y)
+			if y < 1.0 or y > 60.0:
+				continue
+			var nrm := gen.normal_at(o.x, o.y)
+			# Ribs: long narrow bands across the land, broken along their length.
+			var rib := 1.0 - smoothstep(0.03, 0.17, absf(gen._n_detail.get_noise_2d(o.x * 0.30 + o.y * 0.12, o.y * 0.10 - 520.0)))
+			if roll > (0.20 + 0.75 * rib) * smoothstep(0.995, 0.955, nrm.y):
+				continue
+			var down := Vector2(nrm.x, nrm.z).normalized()
+			var s := lerpf(1.3, 3.6, pow(rng.randf(), 1.5)) * (0.7 + 0.4 * rib)
+			var b := Basis(Vector3.UP, atan2(down.x, down.y) + rng.randfn(0.0, 0.35)) * Basis(Vector3.BACK, rng.randfn(0.0, 0.08)) \
+					* Basis.from_scale(Vector3(s * rng.randf_range(0.9, 1.5), s * rng.randf_range(0.8, 1.5), s))
+			var back := o - down * s * 2.2 * smoothstep(0.98, 0.85, nrm.y)      # its face stands in the slope, not before it
+			put.call(CRAG, rng.randi() % SHELVES, Transform3D(b, Vector3(back.x, y - s * rng.randf_range(0.25, 0.95), back.y)), true)
+			for k in rng.randi_range(2, 7):
+				_boulder(rng, o + down * s * rng.randf_range(2.5, 8.0) + Vector2(rng.randfn(), rng.randfn()) * s * 1.6, exp(rng.randfn(-0.1, 0.5)), 1.0, put, 60.0)
+		x += 22.0
 
 
 func _by_a_fall(p: Vector2) -> bool:
@@ -203,17 +239,23 @@ func _boulder(rng: RandomNumberGenerator, o: Vector2, s: float, rocky: float, pu
 		return
 	var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0.0, 0.22)) * Basis.from_scale(Vector3.ONE * s)
 	var v := rng.randi() % 3 if rng.randf() < 0.25 + 0.6 * rocky else 3 + rng.randi() % 2
-	put.call(BOULDER, v, Transform3D(b, Vector3(o.x, y - s * rng.randf_range(0.0, 0.25), o.y)), s > SOLID_FROM)
+	put.call(BOULDER if s > 0.7 else STONE, v, Transform3D(b, Vector3(o.x, y - s * rng.randf_range(0.0, 0.25), o.y)), s > SOLID_FROM)
 
 
 # --- What ----------------------------------------------------------------------
 
 func _meshes() -> Dictionary:
-	var out := {SHELF: [], BOULDER: [], COBBLE: []}
+	var out := {CRAG: [], STONE: [], SHELF: [], BOULDER: [], COBBLE: []}
 	for k in SHELVES:
 		out[SHELF].append(_shelf(k + 40, 3).commit(null, true))
+	out[CRAG] = out[SHELF]
+	var rng := RandomNumberGenerator.new()
 	for k in BOULDERS:
 		out[BOULDER].append(BeyondRocks.boulder(k + 210, BeyondRocks.Cut.SPLIT if k < 3 else BeyondRocks.Cut.WORN, null))
+		var m := BeyondRocks.Shell.new()      # the same kind of stone with a quarter of the triangles, for the small ones
+		rng.seed = k + 330
+		BeyondRocks._stone(m, rng, 2, BeyondRocks.Cut.SPLIT if k < 3 else BeyondRocks.Cut.WORN, Transform3D(Basis.IDENTITY, Vector3(0, 0.3, 0)))
+		out[STONE].append(m.commit(null, true))
 	for k in COBBLES:
 		out[COBBLE].append(_cobbles(k + 70))
 	return out
@@ -307,6 +349,7 @@ func _make_solid(solid: Dictionary, meshes: Dictionary) -> void:
 			var c := ConcavePolygonShape3D.new()
 			c.set_faces(faces)
 			of[[SHELF, k]] = c
+			of[[CRAG, k]] = c
 		for k in BOULDERS:
 			var pts: PackedVector3Array = (meshes[BOULDER][k] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			var some := PackedVector3Array()

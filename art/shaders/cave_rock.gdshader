@@ -131,6 +131,11 @@ void fragment() {
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz);
 	float hot = pow(max(dot(reflect(-eye, fine), way), 0.0), mix(8.0, 48.0, gloss)) * gloss;
 	float rim = pow(1.0 - max(dot(fine, eye), 0.0), 4.0) * gloss;
+	// From the town the fissure is the blackest thing in the Wall. Fully lit it stood
+	// there like a pale wedge leaning on the rock. Walking up, the light inside comes out.
+	float from_town = 1.0 - 0.82 * smoothstep(-272.0, -205.0, CAMERA_POSITION_WORLD.z);
+	col *= from_town;
+	lit *= mix(1.0, from_town, 0.6);
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(fine, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.35, wet);

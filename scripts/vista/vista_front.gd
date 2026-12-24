@@ -3,8 +3,9 @@ extends Node3D
 ##
 ## CliffVista's own mesh has 1.4 degree triangles: fine at a glance, cones and
 ## flat facets through a lens. This lays a fan with 4x finer triangles over the
-## part people look at (2.4 to 24 km out, 82 degrees to each side), with eroded
-## gullies the coarse mesh cannot carry. It is always shown: 430k triangles are
+## part people look at (2.4 to 24 km out, 104 degrees to each side), with eroded
+## gullies the coarse mesh cannot carry. It is always shown: 540k triangles, two
+## thirds of them in any one view, are
 ## little next to the town, and the bare-eyed view gains from it too.
 ##
 ## open(true) adds what only a lens can see: the trees of the forests, and the
@@ -12,18 +13,19 @@ extends Node3D
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 10
-const COLS := 640                    # along the bearing
-const HALF_ANGLE := 82.0             # degrees to each side of straight out
-const SECTORS := 8
+const VERSION := 12
+const COLS := 800                    # along the bearing
+const HALF_ANGLE := 104.0            # (past the plateau's own corners: the join must not be seen) degrees to each side of straight out
+const SECTORS := 10
 const NEAR := 2300.0
 const FAR := 24000.0
 ## The coarse land leaves off here (see `cut` in vista_terrain.gdshader).
-const CUT := Vector2(2400.0, 81.0)
+const CUT := Vector2(2400.0, 103.0)
 const TREE_STEP := 25.0
 const TREE_NEAR := 2700.0
 const TREE_FAR := 10000.0
 const TREE_SHADER := preload("res://scenes/vista/materials/vista_tree.gdshader")
+const TREE_LOOK := {"band_softness": 0.25, "band_offset": 0.0, "rim_strength": 0.0, "half_tone": 0.4, "reach": Vector2(TREE_FAR * 0.85, TREE_FAR)}
 const Sights := preload("res://scripts/vista/vista_sights.gd")
 
 signal ready_to_view
@@ -106,6 +108,7 @@ func _process(_delta: float) -> void:
 			_sectors.clear()
 			_cols.clear()
 			vista.cut_front(CUT)
+			vista.seat_crystals()
 			is_ready = true
 			if _want_lens:
 				open(true)
@@ -201,7 +204,9 @@ func _row(i: int) -> Array:
 		var a := _angle(j)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		var out := smoothstep(NEAR + 100.0, 4300.0, r)
+		# Towards the two sides it comes back to the coarse land's own shape, which
+		# goes on there: the join stood as an upright line from sky to valley.
+		var out := smoothstep(NEAR + 100.0, 4300.0, r) * (1.0 - smoothstep(90.0, 102.0, absf(rad_to_deg(a))))
 		# Read the land a little aside, so a hill's sides run in flutes and
 		# buttresses and no mountain is a plain cone.
 		vista._sample(x + _bend.get_noise_2d(x, z) * 520.0 * out, z + _bend.get_noise_2d(x + 7000.0, z) * 520.0 * out, o)
@@ -369,7 +374,7 @@ func _sector_trees(s: int) -> Array:
 			var size := rng.randf_range(20.0, 34.0) * (1.25 if conifer else 1.0) * (0.75 if forest < 0.2 else 1.0)
 			var wide := size * rng.randf_range(0.85, 1.15)
 			var yaw := rng.randf() * TAU
-			var c := Color(0.13, 0.25, 0.13) if conifer else Color(0.21, 0.36, 0.12).lerp(Color(0.40, 0.42, 0.13), rng.randf() * rng.randf())
+			var c := Color(0.13, 0.25, 0.13) if conifer else Color(0.19, 0.31, 0.13).lerp(Color(0.34, 0.36, 0.14), rng.randf() * rng.randf())
 			c = c.lerp(Color(0.10, 0.40, 0.36), magic * rng.randf_range(0.5, 1.0))
 			c = c * rng.randf_range(0.8, 1.2)
 			var one := PackedFloat32Array([
@@ -386,9 +391,8 @@ func _sector_trees(s: int) -> Array:
 
 
 func _plant_trees() -> void:
-	var meshes := [_round_tree(), _conifer()]
-	var mat := vista._material(TREE_SHADER, {"band_softness": 0.2, "rim_strength": 0.0, "half_tone": 0.5,
-			"reach": Vector2(TREE_FAR * 0.85, TREE_FAR)})
+	var meshes := [round_tree(), conifer()]
+	var mat := vista._material(TREE_SHADER, TREE_LOOK)
 	for s in _trees.size():
 		for k in 2:
 			var buf: PackedFloat32Array = _trees[s][k]
@@ -410,19 +414,20 @@ func _plant_trees() -> void:
 
 
 ## One unit high. Lumps of leaves on a short trunk; COLOR.r = shade.
-func _round_tree() -> ArrayMesh:
+static func round_tree() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := FastNoiseLite.new()
 	n.frequency = 2.2
 	_lathe(st, [Vector2(0.045, 0.0), Vector2(0.03, 0.4)], 5, 0.0, null)
-	for l: Array in [[Vector3(0, 0.62, 0), 0.36], [Vector3(0.2, 0.5, 0.1), 0.24], [Vector3(-0.17, 0.47, -0.15), 0.25], [Vector3(-0.05, 0.5, 0.22), 0.22]]:
+	for l: Array in [[Vector3(0, 0.62, 0), 0.36], [Vector3(0.2, 0.5, 0.1), 0.24], [Vector3(-0.17, 0.47, -0.15), 0.25], [Vector3(-0.05, 0.5, 0.22), 0.22],
+			[Vector3(0.10, 0.80, -0.06), 0.2], [Vector3(0.05, 0.44, -0.24), 0.2]]:
 		_lump(st, l[0], l[1], n)
 	st.index()
 	return st.commit()
 
 
-func _conifer() -> ArrayMesh:
+static func conifer() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := FastNoiseLite.new()
@@ -436,7 +441,7 @@ func _conifer() -> ArrayMesh:
 	return st.commit()
 
 
-func _lump(st: SurfaceTool, c: Vector3, r: float, n: FastNoiseLite) -> void:
+static func _lump(st: SurfaceTool, c: Vector3, r: float, n: FastNoiseLite) -> void:
 	const RINGS := 4
 	const SIDES := 7
 	var at := func(i: int, j: int) -> Vector3:
@@ -455,7 +460,7 @@ func _lump(st: SurfaceTool, c: Vector3, r: float, n: FastNoiseLite) -> void:
 
 
 ## leaf: 0 = bark, 1 = needles.
-func _lathe(st: SurfaceTool, prof: Array, sides: int, leaf: float, n: FastNoiseLite) -> void:
+static func _lathe(st: SurfaceTool, prof: Array, sides: int, leaf: float, n: FastNoiseLite) -> void:
 	for i in prof.size() - 1:
 		for j in sides:
 			for q: Array in [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]:

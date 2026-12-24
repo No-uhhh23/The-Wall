@@ -95,11 +95,14 @@ void fragment() {
 	v_thin = 0.3 * top * h.z;
 	ROUGHNESS = 1.0;
 	float raw = texture(depth_tex, SCREEN_UV).r;
+	bool open_sky = raw <= 0.0;      // nothing behind: the depth says 6 km there, and what is farther would be cut off
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	open_sky = raw >= 1.0;
 	raw = raw * 2.0 - 1.0;
 #endif
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float behind = -v.z / v.w + VERTEX.z;
+	if (open_sky) behind = 1e5;
 	ALPHA = clamp(behind / soft + (h.a - 90.0) / 90.0 * 0.5 + fine * 0.6, 0.0, 1.0) * smoothstep(0.0, 12.0, behind);
 	// the mountain's lowest slopes, and where the ground ends, are never to be seen
 	vec3 rock = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz;
