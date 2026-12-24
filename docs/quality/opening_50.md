@@ -13,8 +13,8 @@ From the first black screen to the first gold home. Status: open, built, or the 
 | 5 | Pines are stacked green cones | Bent mountain pines with needles | 8 |
 | 6 | Bushes are mint-green stones | Heather, juniper and ferns in clumps | 8 |
 | 7 | Lone grass spikes and toy daisies line the path | Tufts and small alpine flowers in groups | 8 |
-| 8 | The waterfall is a strip of blue plastic | White water that frays, drops and mists | 7 |
-| 9 | The spring's mouth is a black blot of noise | A wet grotto you could walk into | 7 |
+| 8 | The waterfall is a strip of blue plastic | White water that frays, drops and mists | 8 |
+| 9 | The spring's mouth is a black blot of noise | A wet grotto you could walk into | 8 |
 | 10 | The road is brown icing with painted pebbles | Trodden earth, real stones, worn by boots | 8 |
 | 11 | Ledges seen from below are flat dark slabs | Broken undersides with roots hanging out | 8 |
 | 12 | Hairpins stand on boxes with sawn-off sides | Ragged rock | 8 |

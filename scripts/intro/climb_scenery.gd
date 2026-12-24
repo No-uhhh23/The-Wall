@@ -125,25 +125,40 @@ func _commit(st: SurfaceTool, mat: Material, name: String, shadows := true) -> M
 
 
 func _multimesh(mesh: Mesh, xforms: Array, mat: Material, name: String, colors: Array = [], shadows := true, far := 0.0) -> void:
-	if xforms.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = not colors.is_empty()
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
+	scatter(root, mesh, xforms, mat, name, colors, shadows, far)
+
+
+## Many of one thing, in pieces of `CELL` metres: only the pieces in the picture are drawn, and each
+## takes the coarser version of the mesh that fits its own distance.
+const CELL := 110.0
+
+static func scatter(under: Node3D, mesh: Mesh, xforms: Array, mat: Material, name: String, colors: Array = [], shadows := true, far := 0.0) -> void:
+	var cells := {}
 	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-		if mm.use_colors:
-			mm.set_instance_color(i, colors[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = name
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.visibility_range_end = far
-	if not shadows:
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mmi)
+		var p: Vector3 = xforms[i].origin
+		var key := Vector2i(floori(p.x / CELL), floori(p.y / CELL)) if xforms.size() > 12 and far == 0.0 else Vector2i.ZERO
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(i)
+	for key: Vector2i in cells:
+		var which: Array = cells[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = not colors.is_empty()
+		mm.mesh = mesh
+		mm.instance_count = which.size()
+		for k in which.size():
+			mm.set_instance_transform(k, xforms[which[k]])
+			if mm.use_colors:
+				mm.set_instance_color(k, colors[which[k]])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = name if cells.size() == 1 else "%s_%d_%d" % [name, key.x, key.y]
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.visibility_range_end = far
+		if not shadows:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		under.add_child(mmi)
 
 
 ## Lumpy low-poly rock or puff, unit size, into st.

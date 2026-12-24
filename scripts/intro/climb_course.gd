@@ -99,17 +99,7 @@ func build(trail: ClimbTrail) -> void:
 			_rubble[k % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.BACK, rng.randf_range(-0.4, 0.4)).scaled(Vector3(r * 1.3, r * 0.7, r)),
 				Vector3(t.lane_x(i, s), t.lane_y(i, s) - 1.15 - r * 0.3, t.cliff_z + d)))
 	for v in 3:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = ClimbScenery.broken_rock(40 + v, Vector3(1.0, 0.7, 0.85))
-		mm.instance_count = _rubble[v].size()
-		for k in _rubble[v].size():
-			mm.set_instance_transform(k, _rubble[v][k])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Rubble%d" % v
-		mmi.multimesh = mm
-		mmi.material_override = ClimbScenery.rock_material(false)
-		root.add_child(mmi)
+		ClimbScenery.scatter(root, ClimbScenery.broken_rock(40 + v, Vector3(1.0, 0.7, 0.85)), _rubble[v], ClimbScenery.rock_material(false), "Rubble%d" % v)
 		await Pace.rest("climb: rubble")
 	_stakes.commit(root, "Stakes", 140.0)
 	_rags.index()

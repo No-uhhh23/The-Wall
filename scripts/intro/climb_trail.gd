@@ -150,6 +150,41 @@ func build() -> void:
 	await Pace.rest("climb: collision")
 	is_built = true
 	built.emit()
+	_below.clear()
+	for n: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if n.visible and not course.hazards.is_ancestor_of(n) and (n.global_transform * n.get_aabb()).end.y < arrival.y - 3.0:
+			_below.append(n)
+		elif n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			_brink.append(n)
+	var look := Timer.new()
+	look.wait_time = 0.3
+	look.timeout.connect(_rest_from_town)
+	add_child(look)
+	look.start()
+
+
+## Whoever stands well inside the town cannot see down the cliff: until they come back to its edge,
+## nothing below it is drawn, nor cast into the town's shadows.
+var _below: Array[GeometryInstance3D] = []
+var _brink: Array[GeometryInstance3D] = []      # what stands up over the edge: seen from the town, but casting nothing there
+var _resting := false
+
+func _rest_from_town() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var inland := cliff_z - cam.global_position.z
+	var high := cam.global_position.y - arrival.y
+	var rest := high > -1.0 and inland > 14.0 and high < inland * (0.14 if _resting else 0.12)
+	if rest == _resting:
+		return
+	_resting = rest
+	for n in _below:
+		if is_instance_valid(n):
+			n.visible = not rest
+	for n in _brink:
+		if is_instance_valid(n):
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if rest else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 # ------------------------------------------------------------------ layout
