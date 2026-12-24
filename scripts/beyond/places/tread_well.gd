@@ -22,9 +22,12 @@ func tint() -> Dictionary:
 
 func draw() -> void:
 	# the well: a curb of great stones, worn into grooves by ropes, on three steps
+	var deep := -0.8      # it stands on the brow of a dune: the lowest step is built down to the sand all round
+	for i in 24:
+		deep = minf(deep, k._g(sin(TAU * i / 24.0) * 4.9, cos(TAU * i / 24.0) * 4.9 - 3.4) - 0.6)
 	for i in 3:
 		var r := 4.7 - i * 0.75
-		k.lay(TAU * r, Kit.round_about(Vector3(0, 0, -3.4), r), 1.2, 0.34 + i * 0.30, [], {"course": 0.42, "bend": r, "foot": -0.8, "plinth": false})
+		k.lay(TAU * r, Kit.round_about(Vector3(0, 0, -3.4), r), 1.2, 0.34 + i * 0.30, [], {"course": 0.42, "bend": r, "foot": deep if i == 0 else -0.8, "plinth": false})
 	k.lay(TAU * 2.3, Kit.round_about(Vector3(0, 0, -3.4), 2.3), 0.62, 1.95, [], {"course": 0.44, "bend": 2.3, "foot": 0.4, "plinth": false})
 	k.tm.lathe(Vector3(0, 0, -3.4), [Vector2(2.05, 1.85), Vector2(1.98, 0.9), Vector2(0, 0.9)], 20, "ancient_dark")
 	k.tm.lathe(Vector3(0, 0, -3.4), [Vector2(1.99, 1.02), Vector2(0, 1.02)], 20, "glass_dark")

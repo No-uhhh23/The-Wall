@@ -7,7 +7,7 @@ extends RefCounted
 
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const CELL := 34.0
-const NEAR := 52.0      # rounded shapes out to here, then plain ones
+const NEAR := 40.0      # rounded shapes out to here, then plain ones
 
 var rng := RandomNumberGenerator.new()
 var ground: Callable                     # (x, z) -> height in this frame

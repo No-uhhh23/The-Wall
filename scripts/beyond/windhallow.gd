@@ -52,6 +52,8 @@ func _build() -> void:
 		_loose.commit(root)
 		_flags.commit(root))
 	await super._build()
+	if is_instance_valid(root):
+		_near_only("CastleFine", 185.0, true)      # there is twice as much of it here as at the others
 
 
 ## The ground at a spot in the castle's space, from its paving.
@@ -415,11 +417,11 @@ func _links(line: Array, long: float, wide: float, r: float, m: TownMesh = null)
 		q = q.rotated(d, 0.3 * sin(n * 1.7))
 		var ring := []
 		var thick := []
-		for i in 11:
-			var t := TAU * i / 10.0 + 0.31
+		for i in 9:
+			var t := TAU * i / 8.0 + 0.39
 			ring.append(c + d * (signf(cos(t)) * (long - wide) * 0.5 + cos(t) * (wide * 0.5 - r)) + q * sin(t) * (wide * 0.5 - r))
 			thick.append(r)
-		g.tube(ring, thick, "iron_rust", 6, true)
+		g.tube(ring, thick, "iron_rust", 5, true)
 		walk += step
 		n += 1
 
