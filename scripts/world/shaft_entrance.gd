@@ -14,6 +14,7 @@ signal player_left(shaft: ShaftEntrance)
 
 
 func _ready() -> void:
+	Adventurer.watch_for_people(self)
 	body_entered.connect(func(b: Node3D) -> void:
 		if b is Adventurer and b.has_node("PlayerController"):
 			player_reached.emit(self))

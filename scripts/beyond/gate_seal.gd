@@ -52,6 +52,7 @@ func build(width: float, height: float, tint := Color(0.45, 0.75, 1.0)) -> void:
 	acs.shape = abox
 	acs.position = Vector3(0, height * 0.5, 1.2)
 	area.add_child(acs)
+	Adventurer.watch_for_people(area)
 	add_child(area)
 	area.body_entered.connect(func(b: Node3D) -> void:
 		if b is Adventurer and b.has_node("PlayerController"):

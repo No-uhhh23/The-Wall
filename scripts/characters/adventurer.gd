@@ -11,6 +11,9 @@ const Ways := preload("res://scripts/world/ways.gd")
 ## Physics layer 21: solid for everyone but the player. What keeps townspeople
 ## and companions back from the cliff (cliff_guard.gd) is on it.
 const KEEP_BACK := 1 << 20
+## Every person is on this layer too, and nothing else is. A zone that waits for people looks here only:
+## one that looks at layer 1 is tested against every wall and floor inside it, in every physics tick.
+const PERSON := 1 << 21
 
 @export var display_name: String = "Adventurer"
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
@@ -88,6 +91,8 @@ var built_in_steps := false
 
 
 func _ready() -> void:
+	if collision_layer & 1:
+		collision_layer |= PERSON
 	_name_label.text = display_name
 	if has_node("PlayerController"):
 		# You know who you are: nothing over your own head, ever.
@@ -105,6 +110,13 @@ func _ready() -> void:
 	elif collision_mask & 1:
 		collision_mask |= KEEP_BACK
 	_stuck_check_pos = global_position
+
+
+## Makes `zone` notice people, and only people.
+static func watch_for_people(zone: Area3D) -> void:
+	zone.collision_layer = 0
+	zone.collision_mask = PERSON
+	zone.monitorable = false
 
 
 ## Whether the player could be watching this spot (walls between them don't count).

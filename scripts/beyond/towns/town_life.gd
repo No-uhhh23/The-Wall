@@ -458,7 +458,7 @@ func _osk(a: Adventurer) -> void:
 	var gone: bool = get_node("/root/Journey").flags.has("wake_osk_gone")
 	if gone != a.get_meta("gone", false):
 		a.set_meta("gone", gone)
-		a.collision_layer = 0 if gone else 1
+		a.collision_layer = 0 if gone else 1 | Adventurer.PERSON
 		_watch("candlewake", a)
 
 

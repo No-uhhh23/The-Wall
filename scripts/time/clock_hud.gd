@@ -50,6 +50,9 @@ func _process(_delta: float) -> void:
 	_refresh()
 
 
+var _drawn := -1
+
+
 func _refresh() -> void:
 	var show_it := true
 	if _follow and is_instance_valid(_follow):
@@ -63,7 +66,10 @@ func _refresh() -> void:
 		_day.text = txt_day
 	if _time.text != txt_time:
 		_time.text = txt_time
-	_plate.queue_redraw()
+	var now := int(WorldTime.hour() * 60.0)      # sun and moon move a tenth of a pixel in two of these
+	if now != _drawn:
+		_drawn = now
+		_plate.queue_redraw()
 
 
 func _draw_plate() -> void:

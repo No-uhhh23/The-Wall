@@ -67,5 +67,13 @@ func _process(delta: float) -> void:
 	# a heart's two beats, then rest
 	var pulse := exp(-pow((_beat - 0.15) / 0.07, 2.0)) + 0.7 * exp(-pow((_beat - 0.38) / 0.08, 2.0))
 	warning = move_toward(warning, (0.25 + 0.75 * minf(pulse, 1.0)) if low else 0.0, delta * 6.0)
-	for e: Array in [["value", _shown], ["trail", _trail], ["healing", 1.0 if healing else 0.0], ["hit", _hit], ["warn", warning]]:
-		_m.set_shader_parameter(e[0], e[1])
+	var now := [_shown, _trail, 1.0 if healing else 0.0, _hit, warning]
+	if now == _given:
+		return
+	_given = now
+	for i in NAMES.size():
+		_m.set_shader_parameter(NAMES[i], now[i])
+
+
+const NAMES: Array[StringName] = [&"value", &"trail", &"healing", &"hit", &"warn"]
+var _given := []

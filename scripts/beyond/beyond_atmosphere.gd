@@ -103,6 +103,9 @@ func _ready() -> void:
 	_apply()
 
 
+var _stamp := -1         # DayNight.stamp when we last laid our tint over its sky
+
+
 func _process(delta: float) -> void:
 	var pos := _viewer_pos()
 	_sample_timer -= delta
@@ -117,7 +120,8 @@ func _process(delta: float) -> void:
 	for kind in _fx:
 		var want: float = _target.fx.get(kind, 0.0)
 		_cur.fx[kind] = lerpf(_cur.fx.get(kind, 0.0), want, k)
-	_apply()
+	if _clock == null or not is_instance_valid(_clock) or _clock.get("stamp") != _stamp or not weather.is_empty():
+		_apply()
 	# Particles ride along with the player.
 	for kind in _fx:
 		var p: GPUParticles3D = _fx[kind]
@@ -217,6 +221,7 @@ func _apply() -> void:
 		_clock = scene.get_node_or_null("DayNight")
 	if _clock:
 		_clock.set("gloom", _cur.dark)
+		_stamp = int(_clock.get("stamp"))
 	# Black sand and red leaves throw little moonlight back: more of it there, at night only.
 	var moonlit := lerpf(1.0, _cur.moonlit, WorldTime.night_amount(WorldTime.hour()))
 	_read_env()   # DayNight may have swapped in its own copy

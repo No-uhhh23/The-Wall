@@ -55,10 +55,10 @@ static func start_band(ground: TownGround) -> void:
 		return
 	var early := [paint, null, false]
 	_early = early
-	WorkerThreadPool.add_task(func() -> void:
+	Pace.background(func() -> void:
 		early[1] = _band(paint)
 		Pace.cache_store("cobbles_band", _band_print(paint), early[1])
-		early[2] = true, true, "cobbles: band (early)")   # high: see TownBuilder._save_cache
+		early[2] = true, "cobbles: band (early)")
 
 
 static func lay(parent: Node3D, ground: TownGround) -> Node3D:

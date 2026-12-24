@@ -67,6 +67,16 @@ func build(world: BeyondWorldGen) -> void:
 	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), BeyondWorldGen.SEED, SITES, BeyondWorldGen.CASTLES], func() -> Array:
 		var found := site_spots()
 		return found, "landmarks: find sites")
+	# The castles' drawings start now, side by side, with the same theme and seed
+	# as in the loop below (BeyondCastles.draw_ahead).
+	var castles: Array = []
+	var k := 0
+	for site_name in SITES:
+		k += 1
+		if SITES[site_name][0] == "castle":
+			var at: Vector2 = spots[k - 1]
+			castles.append([castle_theme(site_name, gen.biome_at(at.x, at.y)), BeyondWorldGen.SEED + k * 7919])
+	BeyondCastles.draw_ahead(castles)
 	for site_name in SITES:
 		site_seed += 1
 		var kind: String = SITES[site_name][0]

@@ -233,7 +233,27 @@ func _follow_bones() -> void:
 
 # ================================================================ animation
 
+## An animal nobody rides, out of the picture or far off, moves in fewer steps.
+var _saved := 0.0
+var _skip := 0
+
+
+func _far_off() -> bool:
+	if move_speed > 0.05 or fly > 0.0 or airborne or _pat > 0.0 or _spawn < 1.0:
+		return false
+	var cam := get_viewport().get_camera_3d()
+	return cam != null and (cam.global_position.distance_squared_to(global_position) > 1600.0
+			or not cam.is_position_in_frustum(global_position + Vector3.UP) and cam.global_position.distance_squared_to(global_position) > 64.0)
+
+
 func _process(delta: float) -> void:
+	_saved += delta
+	_skip -= 1
+	if _skip > 0 and _far_off():
+		return
+	_skip = 3
+	delta = _saved
+	_saved = 0.0
 	delta = minf(delta, 0.05)
 	_t += delta
 	if _spawn < 1.0:

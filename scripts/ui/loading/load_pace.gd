@@ -163,6 +163,9 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 ## owner_id: the object the job works inside, when that is not the job's own
 ## (a job wrapped in another one); it is held() until the job is done.
 static func on_worker(job: Callable, name: String = "", pump := false, owner_id := 0) -> void:
+	if closing:   # quitting: start nothing new, the caller stays parked (LoadingScreen.quit_safely)
+		await _park()
+		return
 	if not active:
 		job.call()
 		mark(name)
@@ -210,6 +213,9 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 ## each i. For a run of independent jobs that were waited for one after another
 ## (on a cold town build the loading screen waited about 50 s for them that way).
 static func on_workers(job: Callable, count: int, name: String = "", pump := false, owner_id := 0) -> void:
+	if closing:   # quitting: start nothing new, the caller stays parked (LoadingScreen.quit_safely)
+		await _park()
+		return
 	if count <= 0:
 		return
 	if not active:
@@ -268,6 +274,59 @@ static func cache_store(what: String, fingerprint: Variant, value: Variant) -> v
 	if fa:
 		fa.store_buffer(var_to_bytes(value))
 		fa.close()
+
+
+## A job of its own on a worker that no one awaits (started early, read later),
+## counted so that quitting can wait for it (busy()).
+static func background(job: Callable, name: String = "") -> void:
+	if closing:   # quitting: start nothing new
+		return
+	_bg_lock.lock()
+	_bg += 1
+	_bg_lock.unlock()
+	WorkerThreadPool.add_task(func() -> void:
+		job.call()
+		_bg_lock.lock()
+		_bg -= 1
+		_bg_lock.unlock(), true, name)   # high: a low one would hold up shaders_compiled()
+
+
+## The same for `count` jobs side by side on crew() workers: job(i) for each i.
+static func background_group(job: Callable, count: int, name: String = "") -> void:
+	if closing:   # quitting: start nothing new
+		return
+	if count <= 0:
+		return
+	var left := [count]
+	_bg_lock.lock()
+	_bg += 1
+	_bg_lock.unlock()
+	WorkerThreadPool.add_group_task(func(i: int) -> void:
+		job.call(i)
+		_bg_lock.lock()
+		left[0] -= 1
+		if left[0] == 0:
+			_bg -= 1
+		_bg_lock.unlock(), count, crew(), true, name)
+
+
+static var _bg := 0
+## Set by LoadingScreen.quit_safely(): no worker job starts any more.
+static var closing := false
+
+
+static func _park() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	while true:
+		await tree.process_frame
+static var _bg_lock := Mutex.new()
+
+
+## True while a worker is inside a job of a builder's. Quitting then can hang the
+## game for good (the job may be waiting for the main thread, which is shutting
+## down): LoadingScreen.quit_safely() waits for a moment when this is false.
+static func busy() -> bool:
+	return jobs > 0 or _bg > 0
 
 
 ## How many workers a group job may take, for add_group_task()'s third argument.
