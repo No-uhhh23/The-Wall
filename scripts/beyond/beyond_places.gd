@@ -35,6 +35,7 @@ const PLACES := {
 	&"widows_light": {"title": "Widow's Light", "kind": "wonder", "xz": Vector2(820, -5800), "radius": 40.0, "pad": 35.0, "height": 14.0, "yaw": PI, "trail": false},
 
 	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
+	&"halfwater": {"title": "Halfwater", "kind": "wonder", "xz": Vector2(-2716, 468), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": -PI / 2.0, "trail": false},
 	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2945, 240), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
 }
 

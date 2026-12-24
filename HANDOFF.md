@@ -46,6 +46,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
 - Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
 - Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+  It lies in four rings of ten pieces, each with coarser versions (`lods`, `RING_EASE`); trees and islands have them too, and the coarse land leaves out what is
+  under the town. Bare-eyed view 1.01M to 0.56M triangles, telescope 4.4M to 0.4M, counted as a 4K screen at half scale draws it: `vista_zoom_shots.gd --parts`.
 
 ## Testing a big update before it goes on the PC (Dec 24, thread "Test the big PC update")
 - Test the exact commit, next to the version the PC has (a second worktree), so that a failure can be called new or old.
@@ -556,11 +558,12 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
   open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
   where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
-- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 82 blocks of 512 m, 1.5M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 83 blocks of 512 m, 1.46M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+  Big shapes come first: `gap0`/`who0` (great breaks, about 235 m) in `carve_cliffs.py`, then beds, then thin ledges. Stone near the rim skips the `alt` and `cr` photo lookups (`rim_beds`), which nearly halved the time the cloud takes for a picture. Low sun is tinted cooler over bare land in `beyond_atmosphere.gd` `_mood_at`, or evening cliffs turn orange.
 - **Blocks along the brink**: `RimShores._brink` (kind BLOCKS, solid, seen to 2 km). Worn trails exist inside the squares only (`BeyondTrails` drops places outside: its grid ends there).
 - **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
   `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
@@ -583,10 +586,15 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
   Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. It has no trail: the trails' grid stops at x 2048.
   Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops. Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
-- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` (on since VERSION 22) adds bays, gullies and slumps. `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
   a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).
+  `sparkle` (same material) breaks the sun's glint into sparks; the facets tilt only the light, never the refraction or the mirror. Critic: 8.
+- **Halfwater (Dec 24)**: a stilt village on Lake Shimmer's east shore (-2716, 468), `places/halfwater.gd` (bell, the lamps and people under the water, keepsake) and
+  `places/halfwater_build.gd` (carpentry on the small places' kit: `_house`, `_deck`, `_walk`, `_ramp`, reusable for another village on water). It stands on the lake bed as it is:
+  pad 0, no VERSION. No trail leads there: the trails' grid stops at x -2048. `rim_shores.gd` keeps its rocks 26 m off. Trap: `roof()`'s eaves are solid, keep them over 2.1 m.
+  Pictures: `tools/rim/air.sh OUT --place=halfwater --use=0 name,x,z,up,yaw,pitch,hour` (`--place` works for every hand-made place). `places_test.gd -- --only=halfwater` walks it.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
