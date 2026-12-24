@@ -31,10 +31,11 @@ func setup(on: BeyondRimLand) -> void:
 		sheets.append(m)
 	var race := sheets[0].duplicate() as ShaderMaterial      # the quick water before the lip, over the lake's own
 	race.render_priority = 1
+	race.set_shader_parameter("race", 1.0)
 	sheets.append(race)
 	var mist := Clouds.puff_material()
-	mist.set_shader_parameter("life", 11.0)
-	mist.set_shader_parameter("thick", 0.8)
+	mist.set_shader_parameter("life", 15.0)
+	mist.set_shader_parameter("thick", 0.72)
 	mist.set_shader_parameter("bow", 0.09)
 	mist.set_shader_parameter("near", Vector2(25.0, 110.0))
 	var stones: Array[ArrayMesh] = []
@@ -206,6 +207,10 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 	var idx := PackedInt32Array()
 	var first := PackedInt32Array()
 	var count := strips.size()
+	var parted := {}                     # strips with a stone between them and the next
+	if not race:
+		for s in parts:
+			parted[floori((s.x / FALL_WIDTH + 0.5) * COLUMNS)] = true
 	for c in count:
 		first.append(verts.size())
 		for k in strips[c].size():
@@ -221,22 +226,30 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 						beside = strips[d][k][0]
 			var down: Vector3 = (strips[c][mini(k + 1, strips[c].size() - 1)][0] as Vector3) - (strips[c][maxi(k - 1, 0)][0] as Vector3)
 			var across := beside - before
-			var alone: bool = before == s[0] or beside == s[0]
+			var inside := 3.0          # strips to the nearest edge, stones' gaps included
+			for o: int in [-1, 1]:
+				for d in 3:
+					var i := c + o * d
+					var j := i + o
+					var gap: bool = j < 0 or j >= count or strips[j].size() <= k or strips[i].size() <= k
+					if not gap:
+						gap = (strips[j][k][0] as Vector3).distance_to(strips[i][k][0]) > (6.5 if parted.has(mini(i, j)) else 20.0)
+					if gap:
+						inside = minf(inside, d)
+						break
 			verts.append(s[0] - at)
 			var n := across.cross(down)
 			norms.append(n.normalized() * signf(n.y + 0.0001) if n.length_squared() > 0.01 else Vector3.UP)
 			uvs.append(Vector2((float(c) / COLUMNS) * FALL_WIDTH, s[1]))
 			var last := smoothstep(0.0, 16.0, float(strips[c].size() - 1 - k))
-			cols.append(Color(s[2], s[3], 0.0 if alone else 1.0, s[4] * last))
+			cols.append(Color(s[2], s[3], inside / 3.0, s[4] * last))
 	for c in count - 1:
-		var here := (float(c) / COLUMNS - 0.5) * FALL_WIDTH
-		var parted := not race and parts.any(func(s: Vector2) -> bool: return here < s.x and here + FALL_WIDTH / COLUMNS >= s.x)
 		for k in mini(strips[c].size(), strips[c + 1].size()) - 1:
 			var a := first[c] + k
 			var b := first[c + 1] + k
 			if ((strips[c][k][0] as Vector3).y > 0.0) != race:
 				continue
-			if verts[a].distance_to(verts[b]) > (6.5 if parted else 20.0) or verts[a + 1].distance_to(verts[b + 1]) > 20.0:
+			if verts[a].distance_to(verts[b]) > (6.5 if parted.has(c) else 20.0) or verts[a + 1].distance_to(verts[b + 1]) > 20.0:
 				continue
 			idx.append_array([a, b, a + 1, b, b + 1, a + 1])
 	var out := []
@@ -261,7 +274,7 @@ func _mist(breaks: Array[Vector4], at: Vector3, way: Vector2, rng: RandomNumberG
 		if taken.any(func(q: Vector3) -> bool: return q.distance_to(p) < 24.0):
 			continue
 		taken.append(p)
-		var big := lerpf(46.0, 112.0, clampf(b.w / 45.0, 0.0, 1.0))
+		var big := lerpf(70.0, 165.0, clampf(b.w / 45.0, 0.0, 1.0))
 		for k in 5:
 			var o := Vector3(rng.randf_range(-9, 9) + way.x * 9.0, big * 0.12, rng.randf_range(-9, 9) + way.y * 9.0)
 			spots.append(PackedFloat32Array([p.x - at.x + o.x, p.y + o.y, p.z - at.z + o.z, big, big, rng.randi() % 4, (k + rng.randf() * 0.7) / 5.0, 1.0]))

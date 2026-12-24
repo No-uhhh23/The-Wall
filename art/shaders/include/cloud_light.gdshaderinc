@@ -11,7 +11,7 @@ void light() {
 #ifdef CLOUD_SHADE   // heads stand in each other's shade
 	if (LIGHT_IS_DIRECTIONAL) sun *= CLOUD_SHADE((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz);
 #endif
-	DIFFUSE_LIGHT += sun * (mix(lit, lit * lit, 0.5) * 1.35 + glow);
+	DIFFUSE_LIGHT += sun * (mix(lit, lit * lit, 0.65) * 1.05 + glow);
 #ifdef BOW   // the rainbow stands 42 degrees round the point opposite the sun
 	float a = degrees(acos(clamp(dot(VIEW, LIGHT), -1.0, 1.0)));
 	vec3 band = exp(-pow((vec3(a) - vec3(42.4, 41.0, 39.4)) / 0.75, vec3(2.0)));

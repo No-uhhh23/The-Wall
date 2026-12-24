@@ -87,15 +87,17 @@ func _make_clouds() -> void:
 			arr[Mesh.ARRAY_INDEX] = idx
 			made.append(arr)
 			var spots: Array[PackedFloat32Array] = []
-			for k in 60:
-				var out := pow(rng.randf(), 2.0)
-				var far := lerpf(4700.0, 15000.0, out)
+			for k in 46:
+				# a few giants far off, middling ones before them, small ones along the rim
+				var out := rng.randf()
+				var far := lerpf(8500.0, 17000.0, out) if k < 5 else (lerpf(6200.0, 10000.0, out) if k < 13 else lerpf(4700.0, 7400.0, out))
 				var a := TAU * (slice + rng.randf()) / SLICES
-				var wide := lerpf(190.0, 1500.0, out) * rng.randf_range(0.7, 1.5)
+				var wide := (lerpf(2200.0, 6000.0, pow(rng.randf(), 1.5)) if k < 5
+						else (rng.randf_range(600.0, 1900.0) if k < 13 else rng.randf_range(260.0, 800.0)))
 				var p := Vector2(cos(a) * far, sin(a) * far - BeyondWorldGen.HALF)
 				if far < 6600.0 and r_.inside_by(p.x, p.y) > -120.0 - wide * 0.5:
 					continue
-				var tall := wide * rng.randf_range(0.7, 1.0)
+				var tall := wide * rng.randf_range(0.55, 1.0)
 				spots.append(PackedFloat32Array([p.x, BeyondRim.CLOUDS + 10.0 + tall * 0.22, p.y, wide, tall, rng.randi() % 4, rng.randf(), 1.0]))
 			var mid := Vector2(0, -BeyondWorldGen.HALF)      # the farthest first: near ones are laid over them
 			spots.sort_custom(func(a: PackedFloat32Array, b: PackedFloat32Array) -> bool:

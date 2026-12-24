@@ -29,6 +29,15 @@ vec4 shingle(vec2 q) {
 }
 
 void rim_shore(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float snow) {
+	// The bank above: worn patches and tufts at several sizes, so its turf shows no rows.
+	float bank = (1.0 - smoothstep(9.0, 22.0, p.y)) * smoothstep(0.6, 1.8, p.y) * (1.0 - snow);
+	if (bank > 0.0) {
+		vec4 a = noise4(p.zx * vec2(1.0, -1.0) + (nb.rg - 0.5) * 60.0, 61.0);
+		vec4 b = noise4(p.xz + (nm.rg - 0.5) * 9.0, 11.3);
+		float l = dot(c, vec3(0.3, 0.6, 0.1));
+		c = mix(c, vec3(0.30, 0.255, 0.20) * (0.45 + l * 1.6), smoothstep(0.56, 0.74, a.g * 0.6 + b.g * 0.4 + (0.97 - gn.y) * 1.2) * bank * 0.75);
+		c *= mix(1.0, 0.62 + 0.76 * (a.r * 0.45 + b.r * 0.55), bank);
+	}
 	if (p.y > 4.5) return;
 	float torn = (nm.g - 0.5) * 1.3 + (nm.b - 0.5) * 0.7;
 	float y = p.y + torn;
@@ -56,7 +65,7 @@ void rim_shore(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, v
 			bn = normalize(gn + vec3(s.x, 0.0, s.y) * grit * 1.1 * close);
 		}
 		// Coarse sand between the banks of stones.
-		float sandy = smoothstep(0.52, 0.66, nb.g * 0.55 + nm.g * 0.45) * 0.85;
+		float sandy = smoothstep(0.46, 0.70, nb.g * 0.45 + nm.b * 0.55) * 0.8;
 		bed = mix(bed, mix(c, stone * 1.35, 0.5), sandy);
 		bn = normalize(mix(bn, n, sandy));
 		c = mix(c, bed, beach);
@@ -70,8 +79,8 @@ void rim_shore(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, v
 	c *= mix(1.0, 0.50, wet);
 	rough = mix(rough, 0.42, wet);
 	// Silt covers the stones where the water gets deeper.
-	float silt = smoothstep(-0.5, -2.6, p.y + (nm.r - 0.5) * 2.2);
-	c = mix(c, vec3(0.20, 0.185, 0.14) * mix(0.8, 1.15, nm.g), silt * 0.85);
+	float silt = smoothstep(-0.4, -3.2, p.y + (nm.b - 0.5) * 1.6);
+	c = mix(c, vec3(0.20, 0.185, 0.14) * mix(0.88, 1.08, nm.b), silt * 0.9);
 	n = normalize(mix(n, gn, silt * 0.9));
 	c = mix(c, c * vec3(0.72, 0.86, 0.52), smoothstep(-0.2, -1.6, p.y));
 }

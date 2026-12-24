@@ -8,7 +8,7 @@ uniform sampler2D heap_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform vec3 white : source_color = vec3(0.97, 0.96, 0.95);
-uniform vec3 hollow : source_color = vec3(0.40, 0.51, 0.74);
+uniform vec3 hollow : source_color = vec3(0.36, 0.48, 0.74);
 uniform float soft = 130.0;           // metres over which rock fades into it
 
 const float WIDE = 3000.0;           // metres one laying of the texture covers
@@ -54,7 +54,8 @@ float shade(vec3 l) {
 		float over = heads_at(v_p.xz + l.xz * s, 2.0 + float(k) * 0.7).a - from - l.y * s;
 		lit = min(lit, 1.0 - smoothstep(-6.0, 14.0 + s * 0.22, over));
 	}
-	return mix(0.12, 1.0, lit);
+	// a high sun would burn it all to one white: less of it, and least down between the heads
+	return mix(0.12, 1.0, lit) * mix(1.0, 0.62, smoothstep(0.35, 0.95, l.y)) * mix(0.62, 1.0, smoothstep(20.0, 130.0, v_h));
 }
 #define CLOUD_SHADE(l) shade(l)
 #include "res://art/shaders/include/cloud_light.gdshaderinc"
@@ -78,7 +79,7 @@ void fragment() {
 	float fine = texture(noise_tex, q / 120.0 + TIME * 0.002).r - 0.5;
 	// near by, small heads on the large ones
 	vec4 d = texture(heap_tex, TURN * q / 330.0 + 0.3, 0.8);
-	float close = 0.5 * (1.0 - dot(h.xy, h.xy)) * (1.0 - smoothstep(500.0, 2200.0, -VERTEX.z)) * smoothstep(25.0, 85.0, h.a);
+	float close = 0.34 * (1.0 - dot(h.xy, h.xy)) * (1.0 - smoothstep(500.0, 2200.0, -VERTEX.z)) * smoothstep(25.0, 85.0, h.a);
 	h.xy = clamp(h.xy * 0.85 + (d.rg * 2.0 - 1.0) * close, -0.95, 0.95);
 	h.z *= mix(1.0, d.b, close);
 	v_h = h.a;
@@ -87,9 +88,9 @@ void fragment() {
 	float top = smoothstep(15.0, 135.0, h.a + fine * 40.0);
 	float open = mix(1.0, h.z, 0.6) * mix(0.55, 1.0, top);
 	float haze = 1.0 - smoothstep(10.0, 75.0, h.a + fine * 60.0);      // it lies thick between the heads and evens them out
-	ALBEDO = mix(mix(hollow, white, smoothstep(0.1, 0.85, open)), mix(hollow, white, 0.62), haze);
-	ALBEDO *= mix(1.0, 0.6, night_amount);
-	AO = mix(open, 0.8, haze) * 0.72;
+	ALBEDO = mix(mix(hollow, white, smoothstep(0.25, 0.98, open)), mix(hollow, white, 0.45), haze);
+	ALBEDO *= mix(0.88, 0.6, night_amount);
+	AO = mix(open, 0.8, haze) * 0.62;
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, haze * 0.8));
 	v_thin = 0.3 * top * h.z;
 	ROUGHNESS = 1.0;
