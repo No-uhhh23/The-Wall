@@ -1001,7 +1001,7 @@ const MOBS := {
 			{"id": "charge", "anim": "gore", "damage": 32.0, "range": 16.0, "min_range": 7.0, "arc": 60.0, "lunge": 12.0,
 				"windup": 1.0, "strike": 0.5, "hold": 0.3, "recover": 1.0, "cooldown": 9.0, "type": &"blunt", "knockback": 15.0, "stagger": true},
 		],
-		"loot": [["hoar_wool", 0.9], ["mammoth_ivory", 0.5]],
+		"loot": [["hoar_wool", 0.9], ["mammoth_ivory", 0.3]],
 	},
 	&"drift_lynx": {
 		"name": "Drift Lynx", "plan": "quadruped", "biomes": [], "size": 1.25,
@@ -1095,7 +1095,7 @@ const MOBS := {
 			{"id": "charge", "anim": "gore", "damage": 38.0, "range": 20.0, "min_range": 6.0, "arc": 50.0, "lunge": 16.0,
 				"windup": 1.05, "strike": 0.55, "hold": 0.3, "recover": 1.3, "cooldown": 6.0, "type": &"pierce", "knockback": 16.0, "stagger": true},
 		],
-		"loot": [["obsidian_horn", 0.6], ["ash_hide", 0.8]],
+		"loot": [["obsidian_horn", 0.35], ["ash_hide", 0.8]],
 	},
 	&"lakemaw": {
 		"name": "Lakemaw", "plan": "quadruped", "biomes": [], "size": 1.9,
@@ -1168,7 +1168,7 @@ const MOBS := {
 			{"id": "wingbeat", "anim": "slam", "kind": "slam", "damage": 18.0, "radius": 5.0, "offset": 0.0, "range": 6.0, "windup": 0.9, "strike": 0.2,
 				"cooldown": 5.0, "type": &"blunt", "knockback": 14.0, "stagger": true},
 		],
-		"loot": [["cloud_silk", 0.9]],
+		"loot": [["cloud_silk", 0.6]],
 	},
 	&"wreckback": {
 		"name": "Wreckback", "plan": "arachnid", "biomes": [], "size": 2.0, "pattern": "none",
@@ -1186,7 +1186,7 @@ const MOBS := {
 			{"id": "crush", "anim": "pinch", "damage": 33.0, "range": 3.9, "windup": 1.0, "strike": 0.1, "hold": 0.4, "cooldown": 5.5,
 				"type": &"blunt", "stagger": true, "knockback": 10.0},
 		],
-		"loot": [["wreck_plank", 0.9], ["old_coin", 1.0], ["figurehead", 0.25]],
+		"loot": [["wreck_plank", 0.9], ["old_coin", 1.0], ["figurehead", 0.12]],
 	},
 	&"sunjar_scarab": {
 		"name": "Sunjar Scarab", "plan": "arachnid", "biomes": [], "size": 1.45, "pattern": "none",
@@ -1220,7 +1220,7 @@ const MOBS := {
 			{"id": "erupt", "anim": "spit", "kind": "projectile", "projectile": "bomb", "damage": 19.0, "range": 24.0, "min_range": 5.0, "speed": 13.0,
 				"count": 3, "spread": 50.0, "windup": 1.1, "strike": 0.15, "hold": 0.3, "recover": 0.8, "cooldown": 5.0, "type": &"fire", "knockback": 5.0},
 		],
-		"loot": [["vent_heart", 0.5], ["ash_hide", 0.4]],
+		"loot": [["vent_heart", 0.3], ["ash_hide", 0.4]],
 	},
 	&"veil_cobra": {
 		"name": "Veil Cobra", "plan": "serpent", "biomes": [], "size": 1.35,
