@@ -521,7 +521,7 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
   are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
-- **Lakes and shores (Dec 24)**: `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
   a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).

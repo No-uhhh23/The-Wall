@@ -140,10 +140,10 @@ func _dress(rng: RandomNumberGenerator, at: Vector2, inland: Vector2, put: Calla
 	var along := Vector2(-inland.y, inland.x)
 	# Bedrock shows in broken lengths with open shore between them, big here and hardly there above the pebbles.
 	var bare := smoothstep(0.02, 0.24, gen._n_detail.get_noise_2d(at.x * 1.5 + 2100.0, at.y * 1.5 - 300.0))
-	if rng.randf() < rocky * bare * 0.62:
+	if rng.randf() < rocky * bare * 0.8:
 		var back := gen.height_at(at.x + inland.x * 7.0, at.y + inland.y * 7.0)
 		if back > 0.7:
-			var s := lerpf(0.38, 1.75, pow(rng.randf(), 1.7))
+			var s := lerpf(0.5, 1.9, pow(rng.randf(), 1.4))
 			var tall := clampf(back / 2.6, 0.45, 1.8) * rng.randf_range(0.7, 1.15) * lerpf(0.75, 1.05, s / 1.75)
 			var turn := atan2(-inland.x, -inland.y) + rng.randfn(0.0, 0.42)      # its +Z looks out over the water
 			var o := at + inland * rng.randf_range(-1.5, 3.5) * maxf(s, 0.7) + along * rng.randf_range(-2.0, 2.0)
@@ -174,7 +174,7 @@ func _dress(rng: RandomNumberGenerator, at: Vector2, inland: Vector2, put: Calla
 		var o := at + inland * lerpf(7.0, 46.0, pow(rng.randf(), 1.4)) + along * rng.randf_range(-6.0, 6.0)
 		var y := gen.height_at(o.x, o.y)
 		if y > 0.5 and y < 16.0 and gen.on_land(o.x, o.y, 12.0) and not BeyondWorldGen.inside(o.x, o.y):
-			var s := clampf(exp(rng.randfn(-0.1, 0.55)), 0.3, 2.6)
+			var s := clampf(exp(rng.randfn(0.2, 0.6)), 0.35, 3.4)
 			for k in rng.randi_range(1, 5):
 				var p := o + Vector2.from_angle(rng.randf() * TAU) * (s * rng.randf_range(0.9, 2.6) if k > 0 else 0.0)
 				_boulder(rng, p, s * (1.0 if k == 0 else rng.randf_range(0.18, 0.55)), 0.6, put, 17.0)

@@ -156,6 +156,9 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	var h := _fine[_index(x, z)]
 	if h < -9.0 and h > -30.0:
 		return h                      # deep in a lake
+	if BANKS and absf(h) < 14.0:      # the drawn shore wanders: small bays and points, however steep the bank
+		var sway := 30.0 * (1.0 - smoothstep(5.0, 14.0, absf(h)))
+		h = _fine[_index(x + gen._n_detail.get_noise_2d(x * 0.6 + 1900.0, z * 0.6) * sway, z + gen._n_detail.get_noise_2d(x * 0.6, z * 0.6 - 1700.0) * sway)]
 	h = _shored(gen, x, z, h)
 	if BANKS:
 		h = _banks(gen, x, z, h)
@@ -215,7 +218,7 @@ static func _shored(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
 	if near <= 0.0:
 		return h
 	var rocky := rocky_at(gen, x, z)
-	var add := gen._n_detail.get_noise_2d(x * 0.9 + 700.0, z * 0.9) * (1.8 + 3.0 * rocky) * near
+	var add := gen._n_detail.get_noise_2d(x * 0.9 + 700.0, z * 0.9) * ((4.2 if BANKS else 1.8) + 3.0 * rocky) * near
 	h += minf(add, maxf(-h * 0.5, 0.4)) if h < 0.0 else add
 	return h + rocky * near * (2.6 * smoothstep(0.0, 0.35, h) - 1.5 * smoothstep(0.0, -0.4, h))
 

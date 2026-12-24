@@ -232,7 +232,7 @@ void fragment() {
 	// The small waves lost with distance blur the reflection instead.
 	ROUGHNESS = mix(roughness + 0.14 * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;
-	SPECULAR = mix(0.5, 0.1, foam) * (1.0 - hit);      // there the land hides the sky
+	SPECULAR = mix(0.28, 0.1, foam) * (1.0 - hit);      // there the land hides the sky
 	// Fade the very edge so the waterline is not a hard cut.
 	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }
