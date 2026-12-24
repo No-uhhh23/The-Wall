@@ -64,9 +64,9 @@ const KINDS := {
 
 ## [kind, x, z, turn in degrees].
 const AT := [
-	["tusk_ring", -3743, -372, 346], ["tusk_ring", -2756, -189, 232], ["tusk_ring", -4007, -516, 316],
+	["tusk_ring", -3743, -372, 346], ["tusk_ring", -2953, -224, 52], ["tusk_ring", -4007, -516, 316],
 	["lynx_den", -3379, -76, -28], ["lynx_den", -3853, -105, 123], ["lynx_den", -3122, 156, -143],
-	["owl_roost", -3636, -1544, 320], ["owl_roost", -2592, -1909, 59], ["owl_roost", -4200, -1660, 327],
+	["owl_roost", -3636, -1544, 320], ["owl_roost", -2592, -1909, 59], ["owl_roost", -4158, -1702, 327],
 	["skua_ledge", -3702, -4344, 199], ["skua_ledge", -3571, -4571, 264], ["skua_ledge", -3461, -4346, 44],
 	["false_beacon", 386, -6550, -155], ["false_beacon", -202, -6758, -174], ["false_beacon", -3199, -4724, 28],
 	["tide_heap", 459, -6266, 110], ["tide_heap", -121, -6443, 35], ["tide_heap", -405, -6490, 171],
