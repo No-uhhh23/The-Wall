@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 22
+const VERSION := 23
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -764,7 +764,8 @@ func _shape_places() -> void:
 		# Along its north foot only hills: a peak standing in the face was cut off by it, and stuck out like a thumb.
 		var x := p.x + wave.get_center().x
 		var foot := 62.0 + 0.55 * (p.y + wave.get_center().y + 2440.0) + 40.0 * _n_hills.get_noise_2d(p.x, p.y)
-		foot = lerpf(maxf(foot, 34.0 + 26.0 * _n_hills.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4)), 600.0, smoothstep(170.0, 320.0, x))
+		foot -= 95.0 * smoothstep(-60.0, 110.0, x) * smoothstep(430.0, 210.0, x)      # low where the wave's end comes down on it
+		foot = lerpf(maxf(foot, 34.0 + 26.0 * _n_hills.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4)), foot + 340.0, clampf((x - 215.0 + 60.0 * _n_hills.get_noise_2d(p.x * 0.9, p.y * 0.9 + 500.0)) / 330.0, 0.0, 1.0))      # the ridge beside it climbs from there, in no hurry
 		low = minf(low, foot + maxf(low - foot, 0.0) * 0.16)
 		return lerpf(h, low, smoothstep(-90.0, 30.0, out)))
 	var at: Dictionary = BeyondPlaces.PLACES
@@ -800,7 +801,7 @@ func _shape_places() -> void:
 			return ledge
 		return lerpf(6.0, ledge, smoothstep(118.0, 160.0, d)))
 	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 90.0, 200.0)
-	_wave_road(15.0, 170.0)
+	_wave_road(15.0, 320.0)
 	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 52.0, 200.0)
 	_level_places()
 
@@ -834,7 +835,8 @@ func _wave_road(half: float, banks: float) -> void:
 		var d := maxf(absf(p.x) - half, 0.0)
 		if d > banks:
 			return h
-		var bank := 0.45 * d + 0.012 * d * d
+		d *= 1.0 + 0.45 * _n_hills.get_noise_2d(p.x * 0.8, p.y * 0.8)      # spurs and gullies, not one wall
+		var bank := 0.45 * d + 0.0035 * d * d
 		return lerpf(h, clampf(h, y - bank, y + bank), smoothstep(ends.y - 40.0, ends.y, z)))
 
 
@@ -898,8 +900,15 @@ func _biome_height(i: int, x: float, z: float, base: float, ridge: float, mask: 
 		Biome.EVERFALL:
 			return 20.0 + base * 30.0 + hills * 13.0 + detail * 1.8
 		Biome.SALTMIRROR:
-			# Dead flat, with a few white buttes standing on it.
-			return 34.0 + base * 1.2 + smoothstep(0.42, 0.56, _n_mesa.get_noise_2d(x * 0.8, z * 0.8)) * (26.0 + hills * 8.0)
+			# Dead flat, with a few white buttes standing on it: walls eaten into bays
+			# and buttresses, a ledge half way up, and a top that is not level.
+			var butte := _n_mesa.get_noise_2d(x * 0.8, z * 0.8)
+			if butte < 0.36:
+				return 34.0 + base * 1.2
+			butte += absf(_n_hills.get_noise_2d(x * 2.6 + 700.0, z * 2.6)) * 0.13 - 0.045 + detail * 0.018
+			var tall := 26.0 + hills * 8.0
+			var up := 0.10 * smoothstep(0.41, 0.445, butte) + 0.42 * smoothstep(0.445, 0.475, butte) + 0.48 * smoothstep(0.50, 0.53, butte)
+			return 34.0 + base * 1.2 + up * tall + smoothstep(0.53, 0.62, butte) * (ridge * 9.0 + detail * 3.0)
 		Biome.NIGHTFOLD:
 			# Broad steps between knotted ridges.
 			return _terrace(46.0 + base * 38.0 + hills * 6.0, 15.0, 0.5) + pow(ridge, 4.0) * 70.0 * mask + detail * 1.8
