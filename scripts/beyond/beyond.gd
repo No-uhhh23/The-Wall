@@ -14,6 +14,8 @@ const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways
 const TOWN_REACH := 58.0
 const FALL_LIMIT := -290.0      # just above the cloud under the rim (BeyondRim.CLOUDS)
 const LEDGE_LIMIT := -70.0      # the same for whoever is over the rim already
+const ROUND_GATE := 600.0       # metres round a gate that stand before fast travel lets you see it,
+const GATE_WAIT := 4.0          # or as many seconds at most
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @onready var terrain: BeyondTerrain = $Terrain
@@ -391,6 +393,7 @@ func fast_travel(spawn: StringName) -> bool:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.5)
 	await tw.finished
+	await _build_round_gate(spawn)
 	spawn_name = spawn
 	BeyondTravel.last_spawn = spawn
 	await _place_player(spawn)
@@ -399,6 +402,23 @@ func fast_travel(spawn: StringName) -> bool:
 	tw.tween_property(fade, "color:a", 0.0, 0.6)
 	tw.tween_callback(fade.queue_free)
 	return true
+
+
+## Behind the black picture: what stands round the gate you go to, before you step out of it.
+func _build_round_gate(spawn: StringName) -> void:
+	var gate := spawns_root.get_node(String(spawn)) as Marker3D
+	var at := Vector2(gate.global_position.x, gate.global_position.z)
+	var health := Combat.health_of(player)
+	var was := health.invulnerable
+	health.invulnerable = true      # nobody strikes at someone who sees nothing
+	near.viewer = gate
+	Pace.budget = Pace.BUDGET_USEC
+	var until := Time.get_ticks_msec() + int(GATE_WAIT * 1000.0)
+	while Time.get_ticks_msec() < until and not (rim_ready and near.stands(at, ROUND_GATE)):
+		await get_tree().process_frame
+	Pace.budget = Pace.PLAY_BUDGET_USEC
+	near.viewer = player
+	health.invulnerable = was
 
 
 func _update_region(delta: float) -> void:

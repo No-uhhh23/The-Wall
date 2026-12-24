@@ -19,6 +19,7 @@ const LOOK := 0.25             # seconds between two looks round
 var by_distance := true
 var viewer: Node3D
 var _parts: Array = []         # [Vector2, reach, Callable] still to be built
+var _now: Array = [Vector2.INF, 0.0]      # the one being built
 var _busy := false
 var _t := 0.0
 
@@ -30,6 +31,15 @@ func add(at: Vector2, reach: float, build: Callable) -> void:
 ## How many parts still stand open.
 func left() -> int:
 	return _parts.size() + int(_busy)
+
+
+## True once every part standing within so many metres of a place is up.
+func stands(at: Vector2, within: float) -> bool:
+	for part: Array in _parts + ([_now] if _busy else []):
+		var away := at.distance_to(part[0])
+		if away < within and away < float(part[1]):
+			return false
+	return true
 
 
 func _process(delta: float) -> void:
@@ -58,6 +68,7 @@ func whole(from: Vector2) -> void:
 			break
 		var part: Array = _parts[next]
 		_parts.remove_at(next)
+		_now = part
 		await (part[2] as Callable).call()
 	_busy = false
 

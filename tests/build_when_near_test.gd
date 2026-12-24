@@ -52,9 +52,40 @@ func _run() -> void:
 		await _settled(land)
 		ok(near.left() < before, "more stands after going to %s (%d parts)" % [to, before - near.left()])
 		_look_round(land, "at %s" % to)
+	if not "--stay" in OS.get_cmdline_user_args():
+		await _fast_travel(land)
 	await _nothing_in_sight_was_missing(land)
 	print("build_when_near_test: ", "PASS" if fails == 0 else "%d FAILED" % fails)
 	OS.kill(OS.get_process_id())
+
+
+## From gate to gate without a loading screen: what is round the new gate stands when you see it.
+func _fast_travel(land: Node) -> void:
+	var from: Vector3 = land.spawn_position(&"verdant_gate")
+	land.player.global_position = from + Vector3.UP
+	await _settled(land)
+	var to := &""
+	var best := 0
+	for m: Node3D in land.spawns_root.get_children():
+		var missing := _missing(land, m)
+		if missing > best:
+			best = missing
+			to = StringName(m.name)
+	GateLocks.mark(&"verdant_gate", "open")
+	GateLocks.mark(to, "open")
+	var t := Time.get_ticks_msec()
+	ok(await land.fast_travel(to), "fast travel to %s, where %d parts were missing" % [to, best])
+	var gate: Node3D = land.spawns_root.get_node(String(to))
+	ok(_missing(land, gate) == 0, "all within %d m stands when the picture comes back (%d ms)" % [land.ROUND_GATE, Time.get_ticks_msec() - t])
+	ok(not Combat.health_of(land.player).invulnerable and land.near.viewer == land.player and Pace.budget == Pace.PLAY_BUDGET_USEC, "and all is as before")
+	await _settled(land)
+
+
+func _missing(land: Node, gate: Node3D) -> int:
+	var at := Vector2(gate.global_position.x, gate.global_position.z)
+	return land.near._parts.filter(func(p: Array) -> bool:
+		var away := at.distance_to(p[0])
+		return away < land.ROUND_GATE and away < float(p[1])).size()
 
 
 ## Builds all the rest from here, and looks whether any of it would have been drawn.
