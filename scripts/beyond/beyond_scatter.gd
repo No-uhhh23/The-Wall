@@ -169,7 +169,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 16
+const PLAN_VERSION := 17
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -379,7 +379,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	if kind == Kind.STACK:
 		if y > 9.0 or y < -14.0:   # out in the surf, or just above it
 			return
-	elif y < 0.6 and kind != Kind.DEAD:
+	elif y < (-2.0 if kind == Kind.DEAD else 0.6):   # drowned trees stand in the shallows, not out in the lake
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
