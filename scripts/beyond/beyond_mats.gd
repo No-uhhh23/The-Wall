@@ -202,6 +202,13 @@ static func get_mat(key: String) -> Material:
 		cm.set_shader_parameter("dye", dye)
 		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 		m = cm
+	elif key == "dune_drift":      # sand blown over a place: the desert's own ground (rim_regions.gd gives it the photos and the land's heights)
+		var sand := ShaderMaterial.new()
+		sand.shader = preload("res://art/shaders/region_rock.gdshader")
+		sand.set_shader_parameter("red_sand", true)
+		sand.set_shader_parameter("all_ground", true)
+		sand.set_shader_parameter("top_layer", 8)
+		m = sand
 	elif key == "turned_soil":
 		m = TownMats._surface([TownMats.P.PLASTER, Color(0.20, 0.135, 0.085), Color(0.1, 0.07, 0.05), Vector2.ONE, {}])
 	elif key == "flame_teal":

@@ -86,7 +86,7 @@ func draw() -> void:
 		for band: Array in [[0.22, 0.46, "limewash"], [0.46, 0.56, "shutter_clay"], [0.56, 0.95, "limewash"]]:      # painted, so that a boat finds it
 			var u: Vector3 = foot.lerp(head, band[0])
 			var v: Vector3 = foot.lerp(head, band[1])
-			k.pole(u, v, lerpf(0.27, 0.20, band[0]) + 0.012, lerpf(0.27, 0.20, band[1]) + 0.012, band[2], null, 11, 0.0)
+			k.pole(u, v, lerpf(0.27, 0.20, band[0]) + 0.045, lerpf(0.27, 0.20, band[1]) + 0.045, band[2], null, 11, 0.0)
 		for sz: float in [-1.0, 1.0]:      # shores against the wind
 			k.pole(Vector3(e.x + sx * 2.7, k._g(e.x + sx * 2.7, e.z + sz * 2.3) - 0.6, e.z + sz * 2.3), foot.lerp(head, 0.68), 0.12, 0.09, "timber_old", null, 8, 0.02)
 		k.pole(head + Vector3(-sx * 1.3, -0.15, 0), head + Vector3(-sx * 0.05, -1.35, 0), 0.09, 0.09, "timber_old", null, 7)

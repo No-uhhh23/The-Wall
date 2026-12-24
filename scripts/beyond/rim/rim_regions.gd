@@ -80,6 +80,7 @@ func setup(on: BeyondRimLand) -> void:
 	land = on
 	gen = on.gen
 	rim = on.rim
+	dress(BeyondMats.get_mat("dune_drift"), land)
 	var body := StaticBody3D.new()
 	body.name = "Solid"
 	body.add_to_group("great_rocks")

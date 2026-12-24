@@ -97,7 +97,7 @@ func draw() -> void:
 	_tower(gate)
 	# the yard: a dry basin, a dead tree with a lamp in it, the table that is laid for one
 	k.lay(TAU * 1.5, Kit.round_about(Vector3(2.0, 0, 0.6), 1.5), 0.45, 0.72, [], {"key": stone_key, "bend": 1.5, "course": 0.34, "foot": -0.4, "plinth": false})
-	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(1.32, 0.38), Vector2(0.7, 0.50), Vector2(0, 0.55)], 18, "dune_red")
+	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(1.32, 0.38), Vector2(0.7, 0.50), Vector2(0, 0.55)], 18, "dune_drift")
 	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(0.34, 0.3), Vector2(0.24, 0.5), Vector2(0.20, 1.1), Vector2(0.30, 1.3), Vector2(0.52, 1.42), Vector2(0.55, 1.5), Vector2(0.40, 1.48), Vector2(0, 1.40)], 14, "stone_sand")
 	var tree := Vector3(-2.6, 0, 1.0)
 	k.trunk(tree - Vector3(0, 0.6, 0), tree + Vector3(0.35, 2.5, 0.1), 0.30, 0.7)
@@ -121,13 +121,13 @@ func draw() -> void:
 	k.rag(Vector3(-1.6, H + 1.05, -YARD + 0.2), Vector3(-0.4, H + 1.05, -YARD + 0.2), 1.7, "cloth_stripe", 0.05)
 	k.out()
 	# and the dune: over the north-east corner up to the roof, down into the yard, out through an arch
-	k.drift(Vector3(OUT + 0.5, 0, -OUT + 1.0), 20.0, 15.0, 38.0, func(u: float, v: float) -> float: return 6.4 * exp(-(u * u * 3.2 + v * v * 4.2)) + 0.25 * sin(u * 26.0 + v * 6.0) * exp(-(u * u + v * v) * 3.0), "dune_red", 34)
-	k.drift(Vector3(OUT + 1.5, 0, OUT - 0.5), 13.0, 11.0, -32.0, func(u: float, v: float) -> float: return 5.2 * exp(-(u * u * 3.4 + v * v * 4.0)) + 0.18 * sin(u * 22.0 + v * 7.0) * exp(-(u * u + v * v) * 3.0), "dune_red", 28)
-	k.drift(Vector3(3.6, 0, -3.2), 5.4, 4.6, 30.0, func(u: float, v: float) -> float: return y + 1.7 * exp(-((u - 0.4) * (u - 0.4) + (v + 0.4) * (v + 0.4)) * 2.2) - 0.25, "dune_red", 20)
-	k.drift(Vector3(-OUT - 1.0, 0, 3.0), 4.0, 9.0, 4.0, func(u: float, v: float) -> float: return 1.5 * exp(-(u * u * 2.0 + v * v * 2.4)), "dune_red", 20)
+	k.drift(Vector3(OUT + 0.5, 0, -OUT + 1.0), 20.0, 15.0, 38.0, func(u: float, v: float) -> float: return 6.4 * exp(-(u * u * 3.2 + v * v * 4.2)) + 0.25 * sin(u * 26.0 + v * 6.0) * exp(-(u * u + v * v) * 3.0), "dune_drift", 34)
+	k.drift(Vector3(OUT + 1.5, 0, OUT - 0.5), 13.0, 11.0, -32.0, func(u: float, v: float) -> float: return 5.2 * exp(-(u * u * 3.4 + v * v * 4.0)) + 0.18 * sin(u * 22.0 + v * 7.0) * exp(-(u * u + v * v) * 3.0), "dune_drift", 28)
+	k.drift(Vector3(3.6, 0, -3.2), 5.4, 4.6, 30.0, func(u: float, v: float) -> float: return y + 1.7 * exp(-((u - 0.4) * (u - 0.4) + (v + 0.4) * (v + 0.4)) * 2.2) - 0.25, "dune_drift", 20)
+	k.drift(Vector3(-OUT - 1.0, 0, 3.0), 4.0, 9.0, 4.0, func(u: float, v: float) -> float: return 1.5 * exp(-(u * u * 2.0 + v * v * 2.4)), "dune_drift", 20)
 	for q: Array in [[Vector3(-OUT - 1.5, 0, -4.0), 9.0, 14.0, 6.0, 0.8], [Vector3(-3.0, 0, -OUT - 1.5), 15.0, 8.5, -5.0, 0.8], [Vector3(-OUT - 0.5, 0, OUT + 0.5), 10.0, 8.5, 40.0, 0.8]]:      # sand blown up against what stands clear
 		var gap := maxf(0.0, y - k._g(q[0].x, q[0].z))
-		k.drift(q[0], q[1], q[2], q[3], func(u: float, v: float) -> float: return (gap * 0.62 + 0.55) * exp(-(u * u * 2.6 + v * v * 2.6)) * (1.0 + float(q[4]) * 0.3 * sin(u * 5.0 + v * 4.0)), "dune_red", 24)
+		k.drift(q[0], q[1], q[2], q[3], func(u: float, v: float) -> float: return (gap * 0.62 + 0.55) * exp(-(u * u * 2.6 + v * v * 2.6)) * (1.0 + float(q[4]) * 0.3 * sin(u * 5.0 + v * 4.0)), "dune_drift", 24)
 	k.stones.heap(Vector2(-14.0, 9.0), 2.6, 18, 0.9, 0.3, 0.05)
 	k.stones.pave(range(12).map(func(i: int) -> Vector2: return Vector2(0.6 * sin(i * 0.5), 13.5 + i * 1.15)), func(_t: float) -> float: return 3.0, func(t: float) -> float: return 0.25 + 0.55 * t)
 
@@ -151,7 +151,7 @@ func _mud(c: Vector3, s: Vector3) -> void:
 			if (i < 4 and n.dot(out_) < 0.0) or (i == 5 and n.dot(out_) > 0.0) or (i == 4 and n.y < 0.0):
 				n = -n
 			k.tm.quad(a, b, d, f, "limewash_ochre", [], [n, n, n, n])
-	k.tm.box(Vector3(c.x, c.y + s.y, c.z), Vector3(s.x - 0.6, 0.12, s.z - 0.6), "dune_red", Vector3.ZERO, false)
+	k.tm.box(Vector3(c.x, c.y + s.y, c.z), Vector3(s.x - 0.6, 0.12, s.z - 0.6), "dune_drift", Vector3.ZERO, false)
 	k._box_shape(Vector3(c.x, c.y + s.y * 0.5, c.z), s, "stone")
 	# beams that come through, two spouts
 	for sg: float in [-1.0, 1.0]:
