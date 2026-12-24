@@ -514,6 +514,11 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
+- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 76 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
+  (`tools/sculpt/regions.py`; `GODOT=godot bash tools/sculpt/bake_monuments.sh --regions [names]`, 30 s). Shaders `region_rock`, `region_ice` heap ground round each foot by the land's real height; new materials get
+  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
+  Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
+  are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
 - **Lakes and shores (Dec 24)**: `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads

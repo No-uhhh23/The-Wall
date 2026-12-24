@@ -42,6 +42,7 @@ const DENSITY := {
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
 	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
 }
+const GATHERED := [BeyondWorldGen.Biome.FROSTPEAKS, BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.ASHEN, BeyondWorldGen.Biome.NIGHTFOLD]
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
 ## up long bare slopes and sits rubble at the feet of cliffs.
 const OUTCROP_CHANCE := 0.04
@@ -106,6 +107,7 @@ func build_rim() -> void:
 					break
 			if dry:
 				cells.append(Vector2i(cx, cz))
+	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken()      # nothing grows through the great rocks
 	await _plant("PlantsRim", cells)
 
 
@@ -166,7 +168,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 14
+const PLAN_VERSION := 15
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -204,13 +206,17 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 					continue
 			var table: Dictionary = DENSITY[b]
 			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
+			# On the land round the squares things stand together, with open ground between.
+			var grove := -1.0
+			if not BeyondWorldGen.inside(x, z):
+				grove = 0.05 + 3.4 * smoothstep(0.10, 0.42, _cluster.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
 			var acc := 0.0
 			for kind in table:
 				var p: float = table[kind]
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
-				if kind == Kind.HOODOO and not BeyondWorldGen.inside(x, z):      # the Red Dunes: groups with open sand between
-					p *= 3.2 * smoothstep(0.25, 0.7, _cluster.get_noise_2d(x * 1.5 + 4000.0, z * 1.5))
+				if GATHERED.has(b) and grove >= 0.0 and kind != Kind.POOL:
+					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
 				if roll < acc:
 					_place(rng, kind, b, x, z, cell)

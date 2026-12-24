@@ -45,7 +45,7 @@ func _run() -> void:
 		tried += 1
 		var y := gen.height_at(p.x, p.y)
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 900, p.y), Vector3(p.x, -400, p.y))
-		q.exclude = scene.scatter._bodies
+		q.exclude = scene.scatter._bodies + get_nodes_in_group("great_rocks").map(func(b: StaticBody3D) -> RID: return b.get_rid())
 		var hit := space.intersect_ray(q)
 		var off := absf((hit.position as Vector3).y - y) if not hit.is_empty() else INF
 		worst = maxf(worst, off)

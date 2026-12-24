@@ -425,7 +425,7 @@ void fragment() {
 
 	if (rim_beds > 0.0) {
 		vec3 gn = normalize(v_world_normal);
-		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, dist);
 		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
 		rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
 	}
