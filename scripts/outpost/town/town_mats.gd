@@ -111,6 +111,8 @@ const SURFACES := {
 	"shingle_teal": [P.SHINGLES, Color(0.36, 0.45, 0.39), Color(0.13, 0.17, 0.15), Vector2(0.3, 0.2), {"alt_color": Color(0.50, 0.50, 0.38), "alt_amount": 0.3}],
 	"shingle_moss": [P.SHINGLES, Color(0.42, 0.46, 0.3), Color(0.15, 0.18, 0.1), Vector2(0.34, 0.24), {"alt_color": Color(0.5, 0.62, 0.28), "alt_amount": 0.6}],
 	"shingle_wood": [P.SHINGLES, Color(0.55, 0.42, 0.3), Color(0.2, 0.14, 0.1), Vector2(0.26, 0.2), {"alt_color": Color(0.6, 0.6, 0.55), "alt_amount": 0.4}],
+	"slate_dressed": [P.BLOCK, Color(0.17, 0.19, 0.215), Color(0.1, 0.105, 0.11), Vector2(1.4, 1.4), {"patch_amount": 0.0, "moss_amount": 0.05, "lichen_amount": 0.12, "crack_amount": 0.4, "bump_strength": 0.7}],
+	"trim_stone": [P.BLOCK, Color(0.72, 0.66, 0.55), Color(0.4, 0.36, 0.3), Vector2(1.4, 1.4), {"patch_amount": 0.0, "moss_amount": 0.05, "lichen_amount": 0.1, "crack_amount": 0.4, "bump_strength": 0.7}],
 	"slate": [P.SLATE, Color(0.35, 0.345, 0.34), Color(0.15, 0.145, 0.14), Vector2(0.36, 0.26), {"alt_color": Color(0.45, 0.5, 0.42), "alt_amount": 0.25}],
 	"thatch": [P.THATCH, Color(0.57, 0.48, 0.34), Color(0.27, 0.22, 0.15), Vector2(1, 0.32), {"alt_color": Color(0.41, 0.42, 0.27), "alt_amount": 0.5}],
 	# sheet copper, folded and gone green, brown where the rain runs off it

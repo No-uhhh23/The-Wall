@@ -100,20 +100,25 @@ static func _crescent(tm: TownMesh) -> void:
 		var a := lerpf(-tip0 + PI * 0.02, -tip1 - PI * 0.0, t)
 		var fat := pow(maxf(sin(PI * clampf(t * 0.94 + 0.0, 0.0, 1.0)), 0.0), 0.75)
 		return [a, 0.13 + 0.88 * fat, 0.1 + 0.27 * fat]
-	J.sheet(tm, 44, 20, "ancient_slab", Vector3.BACK, Vector2(11.0, 2.4), func(u: float, v: float) -> Vector3:
+	var skin := func(u: float, v: float) -> Vector3:
 		var s: Array = section.call(u)
 		var a: float = s[0]
 		var q := TAU * v
 		var cx := signf(cos(q)) * pow(absf(cos(q)), 0.62)
 		var cz := signf(sin(q)) * pow(absf(sin(q)), 0.62)
-		var chip := 1.0 + 0.035 * sin(u * 61.0 + q * 2.0) * sin(u * 23.0 + 1.0) + 0.02 * sin(q * 5.0 + u * 90.0)
+		var chip := 1.0 + 0.045 * sin(u * 61.0 + q * 2.0) * sin(u * 23.0 + 1.0) + 0.03 * sin(q * 5.0 + u * 90.0)
+		chip -= 0.12 * exp(-pow((u - 0.31) / 0.018, 2.0)) * maxf(cx, 0.0) + 0.16 * exp(-pow((u - 0.72) / 0.025, 2.0)) * maxf(-cx, 0.0)      # bites out of either edge
 		var rad: float = big - s[1] * 0.5 + cx * s[1] * 0.5 * chip
-		return Vector3(cos(a) * rad, sin(a) * rad, cz * s[2] * chip), false)
-	for e: float in [0.0, 1.0]:      # the ends: one worn to a point, one snapped off
+		return Vector3(cos(a) * rad, sin(a) * rad, cz * s[2] * chip)
+	J.sheet(tm, 64, 24, "ancient_statue", Vector3.BACK, Vector2(11.0, 2.4), skin, false)
+	for e: float in [0.0, 1.0]:      # the ends closed: one worn to a point, one snapped off square and rough
 		var s: Array = section.call(e)
 		var c: Vector3 = Vector3(cos(s[0]), sin(s[0]), 0) * (big - s[1] * 0.5)
 		var on: Vector3 = Vector3(-sin(s[0]), cos(s[0]), 0) * (1.0 if e == 0.0 else -1.0)
-		tm.tube([c - on * 0.05, c + on * 0.12, c + on * 0.34], [s[1] * 0.5, s[1] * 0.42, 0.015], "ancient_slab", 8)
+		J.sheet(tm, 24, 5, "ancient_statue", on, Vector2(1.0, 0.5), func(u: float, v: float) -> Vector3:
+			var p: Vector3 = skin.call(e, u)
+			var high := 0.36 * (1.0 - v * v) if e == 0.0 else (0.06 + 0.05 * sin(u * 20.0) * v) * (1.0 - pow(v, 6.0))
+			return c.lerp(p, v) + on * high, true)
 	# rows of small pits along its face, one for every night, and a silver vein let into it
 	for k in 27:
 		var t := 0.1 + 0.8 * k / 26.0
@@ -122,20 +127,10 @@ static func _crescent(tm: TownMesh) -> void:
 		tm.push(Transform3D(Basis(), p + Vector3(0, 0, s[2] * 0.985)))
 		J.turned_flat(tm, Vector3.ZERO, 0.035 + 0.03 * sin(PI * t), 0.014, "ancient_dark" if k % 7 else "steel")
 		tm.pop()
-	for back: float in [1.0, -1.0]:
-		var pts := []
-		var th := []
-		for k in 40:
-			var s: Array = section.call(0.05 + 0.9 * k / 39.0)
-			pts.append(Vector3(cos(s[0]), sin(s[0]), 0) * (big - s[1] * 0.62) + Vector3(0, 0, back * s[2] * 0.97))
-			th.append(0.02)
-		tm.tube(pts, th, "rune_old", 5)
 	tm.pop()
 	for s: float in [-1.0, 1.0]:      # the stones it is wedged between
-		Stones.block(tm, Vector3(s * 1.0, 0.35, -4.35), Vector3(0.9, 1.5, 1.15), "ancient_cut", Vector3(0, s * 9.0, s * 5.0), 7, 0.09, 0.2)
-		Stones.block(tm, Vector3(s * 1.75, 0.12, -4.5), Vector3(0.7, 0.85, 0.9), "ancient_cut", Vector3(4, s * 20.0, 3), 5, 0.1)
-		tm.herb("ivy", Vector3(s * 1.05, 1.0, -3.75), 0.9, s)
-		tm.herb("ivy", Vector3(s * 0.7, 0.5, -3.7), 0.8, s * 2.0)
+		Stones.block(tm, Vector3(s * 0.95 + 0.4, 0.1, -4.95), Vector3(0.8, 0.95, 0.6), "ancient_cut", Vector3(-12, s * 9.0, s * 5.0), 6, 0.09, 0.2)      # (behind it: from the pool you see the whole foot)
+		tm.herb("ivy", Vector3(s * 1.0 + 0.4, 0.5, -4.7), 0.9, s)
 	tm.add_shape(TownMesh.box_shape(Vector3(4.6, 3.4, 0.7)), Transform3D(Basis(), Vector3(0, 1.7, -4.25)), "stone")
 
 

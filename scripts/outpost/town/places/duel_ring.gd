@@ -1,12 +1,14 @@
 extends RefCounted
-## The duel ring's floor: raked sand, and set in it, level with it, the marks a duel is fought by. Two slabs
-## where the two stand, each with the hollows ten thousand boots have left; the line between them that nobody
-## may cross before the word is given; round it a band of dark and pale stones, chasing each other.
+## The duel ring's floor: raked sand, and set in it, level with it, the marks a duel is fought by. Two round
+## floors where the two stand, each with the hollows ten thousand boots have left; the stone between them that
+## nobody may cross before the word is given; round it a band of dark and pale stones, chasing each other.
 ## All of it lies flat, so nobody trips over it. No class_name on purpose: preload it.
 
 const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 const J := Kit.J
 const Stones := Kit.Stones
+const W := preload("res://scripts/outpost/town/town_wares.gd")
+const Art := preload("res://scripts/outpost/town/street_art.gd")
 const AT := Vector2(-58.0, -112.0)
 
 
@@ -44,33 +46,41 @@ static func draw(tm: TownMesh, h: Callable) -> void:
 	for k in 12:
 		var a := TAU * k / 12.0
 		tm.tube([Vector3(cos(a) * 0.3, 0.047, sin(a) * 0.3), Vector3(cos(a) * 0.52, 0.045, sin(a) * 0.52)], [0.012, 0.007], "ancient_dark", 4)
-	# the two places, and from each a sword of dark or of pale stone, laid in the ground, that points at the other
+	# the two places, seven good strides apart: a round floor each, one dark and one pale, ringed in iron, and in it
+	# the two hollows where everybody has stood. Behind each its beast looks over your shoulder at the other.
 	for s: float in [-1.0, 1.0]:
-		tm.push(Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(0, 0, s * 6.9)))
-		for q: Array in [[-0.52, 0.02, 1.02, 1.5, 1.0], [0.53, -0.02, 1.0, 1.44, -1.5]]:      # one slab once, cracked through
-			Stones.block(tm, Vector3(q[0], -0.045, q[1]), Vector3(q[2], 0.17, q[3]), "ancient_cut", Vector3(r.randfn(0, 0.6), q[4], r.randfn(0, 0.6)), 5, 0.035)
-		for side: float in [-1.0, 1.0]:      # where the feet go: worn right into it
-			tm.push(Transform3D(Basis(Vector3.UP, side * -0.3), Vector3(side * 0.24, 0.043, 0.1 - side * 0.12)))
-			J.slab(tm, PackedVector2Array([Vector2(-0.05, -0.17), Vector2(0.05, -0.17), Vector2(0.078, -0.05), Vector2(0.066, 0.06), Vector2(0.06, 0.15), Vector2(0.0, 0.19), Vector2(-0.06, 0.15), Vector2(-0.066, 0.06), Vector2(-0.078, -0.05)]), -0.05, 0.005, "ancient_dark", 6, 0.004)
+		tm.push(Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3(0, 0, s * 5.4)))
+		var mat := "stone_big_cut" if s > 0.0 else "slate_dressed"
+		for ring in 3:
+			var rad: float = [0.36, 0.86, 1.32][ring]
+			var n: int = [5, 11, 17][ring]
+			for k in n:
+				var a := TAU * (k + 0.5 * (ring % 2)) / n
+				if ring < 2 and absf(cos(a) * rad) < 0.62 and absf(sin(a) * rad) < 0.44:
+					continue
+				Stones.block(tm, Vector3(cos(a) * rad, -0.045, sin(a) * rad), Vector3(0.45, 0.17, TAU * rad / n - 0.025), mat, Vector3(r.randfn(0, 0.8), -rad_to_deg(a), r.randfn(0, 0.8)), 2, 0.05)
+		Stones.block(tm, Vector3(0, -0.04, 0), Vector3(1.3, 0.17, 0.92), "trim_stone", Vector3(0, r.randfn(0, 1), 0), 6, 0.03)
+		tm.tube(W._arc_v(Vector3.ZERO, 1.6, 36).map(func(v: Vector3) -> Vector3: return Vector3(v.x, 0.03, v.y)), W._radii(37, 0.035, 0.035), "iron_rust", 6)
+		for side: float in [-1.0, 1.0]:      # the feet: one forward, both turned out, worn right into it
+			tm.push(Transform3D(Basis(Vector3.UP, side * -0.32), Vector3(side * 0.28, 0.046, 0.06 - side * 0.17)))
+			J.slab(tm, PackedVector2Array([Vector2(-0.075, 0.07), Vector2(0.07, 0.07), Vector2(0.125, -0.12), Vector2(0.115, -0.25), Vector2(0.02, -0.35), Vector2(-0.08, -0.31), Vector2(-0.12, -0.14)]), -0.05, 0.004, "bark", 6, 0.004)
+			J.slab(tm, PackedVector2Array([Vector2(-0.075, 0.11), Vector2(0.075, 0.11), Vector2(0.09, 0.22), Vector2(0.0, 0.29), Vector2(-0.09, 0.22)]), -0.05, 0.004, "bark", 7, 0.004)
 			tm.pop()
-		var mat := "stone_big_cut" if s > 0.0 else "stone_dark_cut"
-		tm.push_at(Vector3(0, 0, -1.7))
-		for k in 9:      # the blade
-			var w := lerpf(0.92, 0.42, k / 8.0)
-			for x: float in [-0.25, 0.25]:
-				Stones.block(tm, Vector3(x * w, -0.045, -1.1 - k * 0.34), Vector3(w * 0.49, 0.16, 0.33), mat, Vector3(r.randfn(0, 1), r.randfn(0, 1.5), -x * 9.0), 2, 0.05)
-		tm.tube([Vector3(0, 0.03, -0.95), Vector3(0, 0.035, -3.8)], [0.028, 0.012], "brass", 5)      # its fuller, run with metal
-		for x in 11:      # the guard, swept forward
-			var u := (x - 5) / 5.0
-			Stones.block(tm, Vector3(u * 1.75, -0.045, -0.72 - 0.55 * u * u), Vector3(0.34, 0.17, 0.42 - 0.12 * absf(u)), "ancient_dark" if x % 2 else mat, Vector3(0, rad_to_deg(0.6 * u), 0), 2, 0.06)
-		for q in 4:      # the grip, bound, and the pommel
-			Stones.block(tm, Vector3(0, -0.045, -0.36 + q * 0.29), Vector3(0.44, 0.16, 0.27), "ancient_dark" if q % 2 else mat, Vector3(0, r.randfn(0, 2), 0), 2, 0.05)
-		for q in 7:
-			var a := TAU * q / 7.0
-			Stones.block(tm, Vector3(cos(a) * 0.3, -0.045, 1.12 + sin(a) * 0.3), Vector3(0.28, 0.16, 0.25), mat, Vector3(0, -rad_to_deg(a), 0), 2, 0.07)
-		tm.push_at(Vector3(0, 0, 1.12))
-		J.slab(tm, J.disc(0.19, 10, 0.006, 8), -0.1, 0.045, "verdigris", 12, 0.02)
+		for k in 7:      # a line of pale points from here to the middle: the way you look
+			J.turned(tm, Vector3(0, 0.0, -1.95 - k * 0.34), [Vector2(0.075 - 0.005 * k, 0), Vector2(0.07 - 0.005 * k, 0.03), Vector2(0, 0.036)], 9, "brass")
+		# the beast, on a post outside the band, where a second holds the cloaks
+		tm.push_at(Vector3(0, 0, 6.05))
+		Stones.block(tm, Vector3(0, 0.12, 0), Vector3(0.8, 0.46, 0.8), "ancient_cut", Vector3(0, 4, 0), 4, 0.06)
+		J.beam(tm, Vector3(0, 0.2, 0), Vector3(0, 1.75, 0), 0.34, 0.34, "timber_old", 8150 + int(s), {"arris": 0.06})
+		for q: float in [0.6, 1.4]:
+			tm.tube([Vector3(0, q, 0), Vector3(0, q + 0.09, 0)], [0.23, 0.23], "iron_rust", 4)
+		tm.push(Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.85, 0)))
+		Art._beast_head(tm, Transform3D(), 1.15, "timber_old", 0 if s > 0.0 else 2)
 		tm.pop()
+		for q: float in [-1.0, 1.0]:
+			tm.tube([Vector3(q * 0.17, 1.25, 0), Vector3(q * 0.4, 1.31, 0)], [0.026, 0.02], "timber_old", 6)
+		W.cloak_on_peg(tm, Vector3(0.36, 1.3, 0.02), 0, "cloth_wine" if s > 0.0 else "cloth_slate")
+		tm.add_shape(TownMesh.box_shape(Vector3(0.5, 2.2, 0.5)), Transform3D(Basis(), Vector3(0, 1.0, 0)), "timber")
 		tm.pop()
 		tm.pop()
 	# what was fought here: a snapped blade, a few long scars, a dark place or two that will not rake out

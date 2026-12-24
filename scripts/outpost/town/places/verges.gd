@@ -30,7 +30,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 			var way := (pts[i + 1] - pts[i]).normalized()
 			for s: float in [-1.0, 1.0]:
 				var thick := drift.get_noise_2d(pts[i].x + s * 90.0, pts[i].y) * 0.5 + 0.5
-				var n := int(pow(smoothstep(0.42, 0.78, thick), 1.3) * 17.0) + (1 if r.randf() < 0.45 else 0)
+				var n := int(pow(smoothstep(0.42, 0.78, thick), 1.3) * 7.0) + (1 if r.randf() < 0.25 else 0)
 				for k in n:
 					var out := half + r.randfn(0.1, 0.36)
 					var p := pts[i] + way * r.randf() + way.orthogonal() * s * out
@@ -38,10 +38,10 @@ static func lay(root: Node3D, town: Node3D) -> void:
 					if k == 0 and thick > 0.62 and r.randf() < 0.3:
 						size = r.randf_range(0.24, 0.38)
 					_stone(chunks, town, r, p, size, 0.35 + 0.4 * thick)
-				if r.randf() < 0.08 + 0.3 * thick:
-					var p := pts[i] + way.orthogonal() * s * (half + r.randf_range(0.35, 0.75))
+				if r.randf() < 0.34 + 0.4 * thick:
+					var p := pts[i] + way.orthogonal() * s * (half + r.randf_range(0.2, 0.8))
 					if not _blocked(town, p, 0.9):
-						weeds.herb(["meadow", "daisy", "spikes", "meadow", "bells"][r.randi() % 5], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.55, 0.95), r.randf() * TAU, TownMesh.Herbs.petal(r))
+						weeds.herb(["meadow", "daisy", "meadow", "box", "meadow", "spikes", "bells"][r.randi() % 7], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.55, 0.95), r.randf() * TAU, TownMesh.Herbs.petal(r))
 			if r.randf() < 0.30:      # set in the lane itself, worn level
 				var p := pts[i] + way.orthogonal() * r.randf_range(-0.35, 0.35) * (1.0 if r.randf() < 0.6 else half * 2.2)
 				_stone(chunks, town, r, p, r.randf_range(0.08, 0.2), 0.1, true)
@@ -60,17 +60,17 @@ static func _blocked(town: Node3D, p: Vector2, margin: float) -> bool:
 static func _stone(chunks: Dictionary, town: Node3D, r: RandomNumberGenerator, p: Vector2, size: float, moss: float, set_in := false) -> void:
 	if _blocked(town, p, 0.4):
 		return
-	var kind: String = "flat" if set_in else KINDS[r.randi() % 2]
+	var kind: String = "flat" if set_in else "round"
 	var sz := Vector3(size, size * r.randf_range(0.5, 0.8), size * r.randf_range(0.65, 1.0))
 	if set_in:
 		sz.y = 0.07
-	var y: float = town._gy(p.x, p.y) + (-0.022 if set_in else sz.y * r.randf_range(0.02, 0.22))
+	var y: float = town._gy(p.x, p.y) + (-0.022 if set_in else sz.y * r.randf_range(-0.12, 0.05))
 	var lean := 3.0 if set_in else 22.0
 	var b := Basis.from_euler(Vector3(deg_to_rad(r.randf_range(-lean, lean)), r.randf() * TAU, deg_to_rad(r.randf_range(-lean, lean)))) * Basis.from_scale(sz / (Stones.KINDS[kind][0] as Vector3))
 	var key := "%s %d %d" % [kind, floori(p.x / CHUNK), floori(p.y / CHUNK)]
 	if not chunks.has(key):
 		chunks[key] = []
-	chunks[key].append([Transform3D(b, Vector3(p.x, y, p.y)), Color(r.randf(), clampf(moss + r.randf_range(-0.3, 0.2), 0.0, 1.0), 0.35, 0.0), kind])
+	chunks[key].append([Transform3D(b, Vector3(p.x, y, p.y)), Color(r.randf_range(0.0, 0.55), clampf(moss * 0.45 + r.randf_range(-0.2, 0.1), 0.0, 0.5), 0.35, 0.0), kind])
 
 
 static func _draw(root: Node3D, list: Array) -> void:

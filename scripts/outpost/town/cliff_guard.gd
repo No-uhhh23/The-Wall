@@ -53,43 +53,55 @@ static func gateway(town: Node3D, root: Node3D, tm: TownMesh, at: Vector3) -> vo
 
 # ------------------------------------------------------- where the wall is down
 
-## A dead hedge over a break `half` wide to each side of x: two rows of stakes, and whatever was cut from
-## the orchards that winter laid between them, thorns outward.
+## A break `half` wide to each side of x, filled with what is heavy, no use to anyone, and rolls: the worn-out
+## stones of the windmill, stood on edge between boulders. Each still has its furrows, and something
+## has seeded itself in the eye of most.
 static func mend(tm: TownMesh, x: float, half: float, z: float, height: Callable) -> void:
 	var r := J.dice(int(x * 10.0) + 9000)
-	var wide := half * 2.0 + 1.1
+	var wide := half * 2.0 + 0.9
 	var foot := func(px: float, pz: float) -> Vector3: return Vector3(px, float(height.call(px, pz)), pz)
-	var n := maxi(3, roundi(wide / 0.62))
-	for i in n + 1:
+	var at := x - wide * 0.5
+	var k := 0
+	while at < x + wide * 0.5 - 0.35:
+		var rad := r.randf_range(0.6, 0.86)
+		rad = minf(rad, maxf((x + wide * 0.5 - at) * 0.5, 0.46))
+		var c: Vector3 = foot.call(at + rad, z + (0.13 if k % 2 else -0.08))
+		tm.push(Transform3D(Basis(Vector3.UP, r.randfn(0, 0.12)) * Basis(Vector3.RIGHT, r.randf_range(-0.17, -0.06)) * Basis(Vector3.BACK, r.randf() * TAU), c + Vector3(0, rad * 0.86, 0)))
+		_millstone(tm, rad, r.randf_range(0.2, 0.3), r)
+		tm.pop()
+		if r.randf() < 0.7:
+			tm.herb(["flowers", "daisy", "trail", "spikes"][r.randi() % 4], c + Vector3(0, rad * 0.8, -0.16), 0.5, r.randf() * TAU, tm.Herbs.petal(r))
+		at += rad * 1.72
+		k += 1
+	var n := maxi(5, int(wide / 0.42))
+	for q in n:      # wedged so they will not roll
 		for s: float in [-1.0, 1.0]:
-			var p: Vector3 = foot.call(x - wide * 0.5 + wide * i / n + r.randf_range(-0.07, 0.07), z + s * 0.2)
-			var tall := r.randf_range(1.12, 1.45)
-			var lean := Vector3(r.randf_range(-0.1, 0.1), 0, -s * r.randf_range(0.0, 0.07))
-			tm.tube([p - Vector3(0, 0.2, 0), p + Vector3(r.randf_range(-0.03, 0.03), tall * 0.5, 0) + lean * 0.5, p + Vector3(0, tall, 0) + lean, p + Vector3(0.01, tall + 0.05, 0) + lean], [0.042, 0.038, 0.032, 0.008], ["bark", "pole_grey"][r.randi() % 2], 6)
-	# the brush: thick stuff low down, thin on top, all roughly along but nothing straight
-	for k in int(wide * 24.0):
-		var q := r.randf()
-		var y := 0.06 + 1.0 * q
-		var long := r.randf_range(0.9, 2.1) * (1.0 - 0.25 * q)
-		var cx := x + r.randf_range(-0.5, 0.5) * maxf(wide - long * 0.7, 0.4)
-		var way := -1.0 if r.randf() < 0.5 else 1.0
-		var c: Vector3 = foot.call(cx, z)
-		var pts := []
-		var rise := r.randf_range(-0.12, 0.34)
-		var bend := r.randf_range(-0.2, 0.14)
-		var zz := r.randf_range(-0.17, 0.17)
-		for e in 5:
-			var t := e / 4.0 - 0.5
-			pts.append(c + Vector3(way * long * t, y + rise * t + bend * (0.25 - t * t) * 2.0, zz + r.randf_range(-0.05, 0.05) + (0.13 * signf(zz) if e == 4 else 0.0)))
-		var th := lerpf(0.032, 0.012, q) * r.randf_range(0.7, 1.3)
-		tm.tube(pts, [th, th, th * 0.85, th * 0.6, th * 0.25], ["bark", "bark", "timber_old", "pole_grey"][r.randi() % 4], 4)
-		if q > 0.45:      # side shoots
-			for e in 2:
-				var a: Vector3 = pts[2 + e]
-				tm.tube([a, a + Vector3(way * r.randf_range(0.1, 0.25), r.randf_range(0.08, 0.3), r.randf_range(-0.2, 0.2))], [th * 0.5, th * 0.12], "bark", 3)
-	for k in 2 + int(wide):      # and what grows through it
-		var p: Vector3 = foot.call(x + r.randf_range(-0.5, 0.5) * wide, z - 0.34)
-		tm.herb(["bush", "flowers", "spikes"][r.randi() % 3], p, r.randf_range(0.6, 1.0), r.randf() * TAU, tm.Herbs.petal(r))
+			var g := r.randf_range(0.26, 0.5)
+			var p: Vector3 = foot.call(x - wide * 0.5 + wide * (q + 0.5) / n + r.randfn(0, 0.06), z + s * r.randf_range(0.32, 0.46))
+			Stones.block(tm, p + Vector3(0, g * 0.24, 0), Vector3(g * 1.35, g * 0.8, g), "ancient_cut" if r.randf() < 0.65 else "stone_dark_cut", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 9)), 3, 0.14)
+	for q in 2 + int(wide):
+		var p: Vector3 = foot.call(x + r.randf_range(-0.5, 0.5) * wide, z - r.randf_range(0.6, 0.8))
+		tm.herb(["bush", "meadow", "spikes"][r.randi() % 3], p, r.randf_range(0.6, 0.95), r.randf() * TAU, tm.Herbs.petal(r))
+
+
+## On its edge, the dressed face to -Z (the town).
+static func _millstone(tm: TownMesh, rad: float, thick: float, r: RandomNumberGenerator) -> void:
+	var bite := r.randf() * TAU
+	var face := func(a: float, t: float, side: float) -> Vector3:      # t from the eye to the edge
+		var d := lerpf(rad * 0.17, rad, t)
+		d *= 1.0 + (0.012 * sin(a * 7.0) - 0.13 * exp(-pow(angle_difference(a, bite) / 0.2, 2.0))) * smoothstep(0.7, 1.0, t)
+		var groove := 0.0
+		if side < 0.0:      # ten harps of furrows
+			var f := fposmod(a / TAU * 10.0 + 0.55 * t, 1.0)
+			groove = 0.024 * smoothstep(0.1, 0.0, absf(f - 0.5)) + 0.016 * smoothstep(0.08, 0.0, absf(f - 0.2)) + 0.016 * smoothstep(0.08, 0.0, absf(f - 0.8))
+		return Vector3(cos(a) * d, sin(a) * d, side * (thick * 0.5 - groove - 0.03 * smoothstep(0.9, 1.0, t)))
+	J.sheet(tm, 60, 5, "ancient_smooth", Vector3.FORWARD, Vector2(TAU * rad, rad), func(u: float, v: float) -> Vector3: return face.call(TAU * u, v, -1.0))
+	J.sheet(tm, 22, 2, "ancient_smooth", Vector3.BACK, Vector2(TAU * rad, rad), func(u: float, v: float) -> Vector3: return face.call(TAU * u, v, 1.0))
+	J.sheet(tm, 30, 2, "stone_dark_cut", Vector3.UP, Vector2(TAU * rad, thick), func(u: float, v: float) -> Vector3:
+		return (face.call(TAU * u, 1.0, -1.0) as Vector3).lerp(face.call(TAU * u, 1.0, 1.0), v) * Vector3(1.0 + 0.02 * sin(PI * v), 1.0 + 0.02 * sin(PI * v), 1.0), true)
+	J.sheet(tm, 14, 1, "ancient_dark", Vector3.UP, Vector2(rad, thick), func(u: float, v: float) -> Vector3:
+		return (face.call(TAU * u, 0.0, -1.0) as Vector3).lerp(face.call(TAU * u, 0.0, 1.0), v), true)
+	tm.tube([Vector3(-rad * 0.2, 0, -thick * 0.5 - 0.004), Vector3(rad * 0.2, 0, -thick * 0.5 - 0.004)], [0.022, 0.022], "iron_rust", 5)
 
 
 ## Two rails let into the sound stones on both sides of a gap in the parapet.

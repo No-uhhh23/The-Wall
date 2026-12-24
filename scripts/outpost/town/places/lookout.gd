@@ -12,7 +12,7 @@ const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const ROSE := Vector2(0.0, 35.0)
-const ROSE_R := 3.0
+const ROSE_R := 3.9
 
 
 ## at: Callable(s) -> the frame at s metres along the curve, +Z out over the drop. broken: where a shoulder leaned too often.
@@ -105,7 +105,7 @@ static func parapet(tm: TownMesh, at: Callable, total: float, broken: float) -> 
 		tm.push_at(Vector3(0, top - 0.02, 0), 20.0 * sx)
 		StreetArt._draw_cresset(tm, 0 if sx > 0.0 else 1)
 		tm.pop()
-		tm.flame(Vector3(0, top + 1.17, 0), 1.0, 1.15)
+		tm.flame(Vector3(0, top + 1.13, 0), 0.56, 0.62)
 		tm.pop()
 
 
@@ -146,41 +146,72 @@ static func _rose(tm: TownMesh) -> void:
 	var r := J.dice(3500)
 	tm.push_at(Vector3(ROSE.x, 0, ROSE.y))
 	# the bed between the points: small setts in rings, none under the points' middles
-	for ring in 7:
+	for ring in 9:
 		var rad := 0.72 + ring * 0.31
-		var n := roundi(TAU * rad / 0.36)
+		var n := roundi(TAU * rad / 0.38)
 		for k in n:
 			var a := TAU * (k + 0.5 * (ring % 2)) / n + r.randf_range(-0.02, 0.02)
-			Stones.block(tm, Vector3(cos(a) * rad, -0.028 + r.randf_range(-0.006, 0.006), sin(a) * rad), Vector3(TAU * rad / n - 0.02, 0.13, 0.29), "stone_dark_cut",
-				Vector3(r.randfn(0, 1.0), 90.0 - rad_to_deg(a), r.randfn(0, 1.0)), 3, 0.06)
-	# the points: long ones first; each is a pale half and a dark half meeting in a ridge you can feel with a boot
+			Stones.block(tm, Vector3(cos(a) * rad, -0.028 + r.randf_range(-0.006, 0.006), sin(a) * rad), Vector3(TAU * rad / n - 0.02, 0.13, 0.29), "ancient_cut" if ring > 6 else "stone_warm_cut",
+				Vector3(r.randfn(0, 1.0), 90.0 - rad_to_deg(a), r.randfn(0, 1.0)), 2, 0.06)
+	# the points: long ones first; each is a pale half and a slate half meeting in a ridge you can feel with a boot
 	for k in 8:
 		var a := TAU * k / 8.0
-		var long := 2.62 if k % 2 == 0 else 1.75
-		var wide := 0.5 if k % 2 == 0 else 0.4
-		var tip := Vector3(sin(a) * long, 0.026, -cos(a) * long)
+		var long := 3.5 if k % 2 == 0 else 2.3
+		var wide := 0.74 if k % 2 == 0 else 0.56
 		var y := 0.074 if k % 2 == 0 else 0.06
-		tip.y = y - 0.03
+		var tip := Vector3(sin(a) * long, y - 0.03, -cos(a) * long)
 		for s: float in [-1.0, 1.0]:
 			var sh := Vector3(sin(a + s * PI / 8.0) * wide * 1.75, y - 0.022, -cos(a + s * PI / 8.0) * wide * 1.75)
 			var c := Vector3(0, y, 0)
-			var mat := "river_stone" if s > 0.0 else "slab_stone"
+			var mat := "slate_dressed" if s > 0.0 else "trim_stone"
 			var nrm := (tip - c).cross(sh - c).normalized()
 			nrm = nrm if nrm.y > 0.0 else -nrm
 			var tri := [c, tip, sh] if (tip - c).cross(sh - c).y < 0.0 else [c, sh, tip]
 			tm.tri(tri[0], tri[1], tri[2], mat, tri.map(func(p: Vector3) -> Vector2: return Vector2(p.x + k * 3.0, p.z)), [nrm, nrm, nrm])
 			tm.quad(sh, tip, tip - Vector3(0, 0.12, 0), sh - Vector3(0, 0.12, 0), mat)
 			tm.quad(tip, sh, sh - Vector3(0, 0.12, 0), tip - Vector3(0, 0.12, 0), mat)
-	J.turned(tm, Vector3(0, 0, 0), [Vector2(0.5, -0.05), Vector2(0.5, 0.075), Vector2(0.46, 0.09), Vector2(0.4, 0.085), Vector2(0.38, 0.074), Vector2(0.14, 0.072), Vector2(0.11, 0.095), Vector2(0, 0.1)], 32, "verdigris")
+			tm.tube([sh + Vector3(0, 0.004, 0), tip + Vector3(0, 0.004, 0)], [0.016, 0.01], "brass", 4)
+	J.turned(tm, Vector3(0, 0, 0), [Vector2(0.62, -0.05), Vector2(0.62, 0.075), Vector2(0.57, 0.09), Vector2(0.5, 0.085), Vector2(0.48, 0.074), Vector2(0.16, 0.072), Vector2(0.12, 0.095), Vector2(0, 0.1)], 32, "verdigris")
 	for k in 16:
 		var a := TAU * k / 16.0
-		tm.tube([Vector3(sin(a) * 0.17, 0.082, -cos(a) * 0.17), Vector3(sin(a) * (0.36 if k % 2 == 0 else 0.28), 0.076, -cos(a) * (0.36 if k % 2 == 0 else 0.28))], [0.012, 0.004], "brass", 4)
-	# the rim: dressed stones, the four great ones a hand longer
-	for k in 24:
-		var a := TAU * k / 24.0
-		var great := k % 6 == 0
-		Stones.block(tm, Vector3(sin(a) * 2.96, -0.03, -cos(a) * 2.96), Vector3(0.74, 0.16, 0.52 if great else 0.36), "ancient_cut", Vector3(r.randfn(0, 0.5), -rad_to_deg(a) + r.randfn(0, 1.0), r.randfn(0, 0.5)), 5, 0.045)
+		tm.tube([Vector3(sin(a) * 0.2, 0.082, -cos(a) * 0.2), Vector3(sin(a) * (0.46 if k % 2 == 0 else 0.36), 0.076, -cos(a) * (0.46 if k % 2 == 0 else 0.36))], [0.014, 0.005], "brass", 4)
+	# the rim, and in it a disc of copper for every wind there is, the biggest toward the drop
+	for k in 32:
+		var a := TAU * k / 32.0
+		var great := k % 8 == 0
+		var out := Vector3(sin(a), 0, -cos(a))
+		if k % 4 == 0:
+			tm.push(Transform3D(Basis(Vector3.UP, -a), out * 3.72))
+			Stones.block(tm, Vector3(0, -0.03, 0), Vector3(0.78, 0.17, 0.66), "ancient_cut", Vector3.ZERO, 4, 0.03)
+			J.turned(tm, Vector3(0, 0.045, 0), [Vector2(0.25, 0), Vector2(0.24, 0.014), Vector2(0.2, 0.018), Vector2(0.19, 0.01), Vector2(0, 0.012)], 18, "verdigris")
+			for q in 3 if great else 2:      # curls of moving air
+				var pts := []
+				for e in 7:
+					var t := e / 6.0
+					pts.append(Vector3(-0.13 + 0.2 * t + 0.035 * sin(t * 5.0), 0.064, (q - 0.8) * 0.085 - 0.05 * sin(t * PI) + 0.03 * t))
+				tm.tube(pts, [0.004, 0.009, 0.011, 0.011, 0.01, 0.008, 0.004], "brass", 4)
+			tm.pop()
+			continue
+		Stones.block(tm, out * 3.72, Vector3(0.7, 0.15, 0.4), "ancient_cut", Vector3(r.randfn(0, 0.5), -rad_to_deg(a) + r.randfn(0, 1.0), r.randfn(0, 0.5)), 4, 0.045)
 	tm.pop()
+	# on the town side, two arms of bench to sit and watch the others look: a game left on one, supper on the other
+	for s: float in [-1.0, 1.0]:
+		for k in 4:
+			var a := s * (0.62 + k * 0.235)
+			var out := Vector3(sin(a), 0, -cos(a))
+			tm.push(Transform3D(Basis(Vector3.UP, -a), Vector3(ROSE.x, 0, ROSE.y) + out * 5.7))
+			for e: float in [-0.42, 0.42]:
+				Stones.block(tm, Vector3(e, 0.17, 0), Vector3(0.26, 0.4, 0.42), "stone_dark_cut", Vector3(0, r.randfn(0, 4), 0), 3, 0.08)
+			Stones.block(tm, Vector3(0, 0.43, 0), Vector3(1.3, 0.14, 0.56), "ancient_cut", Vector3(r.randfn(0, 0.8), r.randfn(0, 1), r.randfn(0, 0.8)), 6, 0.05)
+			tm.add_shape(TownMesh.box_shape(Vector3(1.3, 0.5, 0.55)), Transform3D(Basis(), Vector3(0, 0.25, 0)), "stone")
+			if k == 1 and s < 0.0:
+				TownWares.dice_game(tm, Vector3(0.1, 0.51, 0), r)
+				TownWares.tankard(tm, Vector3(-0.36, 0.51, 0.05), 40)
+			elif k == 2 and s > 0.0:
+				TownWares.cheese(tm, Vector3(0.05, 0.51, 0.02), 0.12, true)
+				TownWares.loaf(tm, Vector3(-0.3, 0.51, 0.0), 30)
+				TownWares.bottle(tm, Vector3(0.36, 0.51, -0.08))
+			tm.pop()
 
 
 ## A drum with a slate on it, tilted so you can read it with the view behind.

@@ -5,8 +5,8 @@ render_mode cull_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 global uniform float night_amount;
-uniform vec3 crown : source_color = vec3(0.24, 0.13, 0.08);
-uniform vec3 hem : source_color = vec3(0.62, 0.47, 0.31);
+uniform vec3 crown : source_color = vec3(0.23, 0.155, 0.105);
+uniform vec3 hem : source_color = vec3(0.58, 0.47, 0.34);
 uniform vec3 gill : source_color = vec3(0.60, 0.50, 0.38);
 uniform vec3 glow : source_color = vec3(0.30, 0.52, 0.46);
 uniform float glow_strength = 0.8;
@@ -28,8 +28,8 @@ void fragment() {
 	float fine = sn_noise(p * 46.0 + v_w.y / scale * 31.0);
 	float broad = sn_noise(p * 9.0 + v_w.y / scale * 6.0);
 	float kind = sn_noise(floor(v_w.xz * 1.1) * 3.7 + 0.5) * kinds;
-	vec3 top = mix(crown, vec3(0.28, 0.17, 0.12), kind);
-	vec3 low = mix(hem, vec3(0.66, 0.40, 0.24), kind);
+	vec3 top = mix(crown, vec3(0.27, 0.22, 0.18), kind);
+	vec3 low = mix(hem, vec3(0.55, 0.47, 0.37), kind);
 	float open = smoothstep(0.97, 0.45, n.y + (broad - 0.5) * 0.35);
 	float flakes = smoothstep(0.42, 0.58, sn_noise(p * 19.0 + v_w.y / scale * 14.0) + (1.0 - open) * 0.45 - open * 0.12);
 	vec3 skin = mix(low, top, max(flakes * 0.8, 1.0 - open)) * (0.72 + 0.5 * fine);

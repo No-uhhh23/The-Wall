@@ -1796,10 +1796,11 @@ func _build_nature() -> void:
 		await Pace.rest("town: bushes and rocks")
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-186, 34)
-		var to := spare if _taken(Vector2(x, z), 1.5) else tm
+		var by_gate := Vector2(x, z).distance_to(Vector2(140, 36)) < 11.0      # the water gate is not to be hidden
+		var to := spare if by_gate or _taken(Vector2(x, z), 1.5) else tm
 		if ground._cell(ground.carve, x, z) > 0.5:
 			if _rng.randf() < 0.3:
-				TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
+				TownProps.rock(spare if by_gate else tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
 			continue
 		if _hits_footprint(Vector2(x, z), 1.5) or _no_planting(x, z, 0.9) or _in_homestead(Vector2(x, z)):
 			continue

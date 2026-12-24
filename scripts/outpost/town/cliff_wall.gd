@@ -12,7 +12,7 @@ extends RefCounted
 ## could: every opening is closed by cliff_guard.gd (gate, hurdles, water gate).
 
 const Stones := preload("res://scripts/outpost/town/stones.gd")
-const Pottery := preload("res://scripts/outpost/town/pottery.gd")
+const Pottery := preload("res://scripts/outpost/town/pottery.gd")      # (town_builder.gd asks for it here)
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Guard := preload("res://scripts/outpost/town/cliff_guard.gd")
 const Lookout := preload("res://scripts/outpost/town/places/lookout.gd")
@@ -245,17 +245,25 @@ func _draw(list: Array, mesh: Mesh, mid: Vector3, from: float, to: float) -> voi
 	root.add_child(mi)
 
 
-## Offerings and old stores along the foot of the wall. Climbers leave one when
-## they come up, and one when they go down.
+## What people leave at the foot of the wall: a climber sets one stone on another when they come up, and
+## takes the top one off when they go down. (Jars stood here once, bright as a shop.)
 func _pots(tm: TownMesh, height: Callable) -> void:
+	var own := RandomNumberGenerator.new()
+	own.seed = 5150
 	for r in RUNS:
-		var x: float = r[0] + rng.randf_range(4.0, 9.0)
+		var x: float = r[0] + own.randf_range(4.0, 9.0)
 		while x < r[1] - 3.0:
-			var down := fallen.any(func(f): return absf((f as Vector3).x - x) < 3.0)
-			Pottery.group(tm, Vector3(x, 0, Z - 0.98), Vector3(0, 0, -1), rng, rng.randi_range(2, 5), 0.75 if down else 0.45, height)
-			x += rng.randf_range(13.0, 27.0)
-			await Pace.rest("cliff wall: pots")
-	await tm.pottery.flush(root, "Cliff")
+			for k in own.randi_range(1, 4):
+				var p := Vector3(x + k * own.randf_range(0.5, 0.75), 0, Z - own.randf_range(0.95, 1.35))
+				p.y = float(height.call(p.x, p.z)) - 0.03
+				var s := own.randf_range(0.2, 0.34)
+				for n in own.randi_range(2, 6):
+					var y := s * own.randf_range(0.36, 0.5)
+					Stones.block(tm, p + Vector3(own.randfn(0, 0.02), y * 0.5, own.randfn(0, 0.02)), Vector3(s * own.randf_range(1.1, 1.5), y, s * own.randf_range(0.9, 1.2)), "ancient_cut" if own.randf() < 0.6 else "stone_dark_cut", Vector3(own.randfn(0, 3), own.randf() * 180.0, own.randfn(0, 3)), 3, 0.16)
+					p.y += y * 0.93
+					s *= own.randf_range(0.68, 0.86)
+			x += own.randf_range(16.0, 34.0)
+			await Pace.rest("cliff wall: cairns")
 
 
 # ---------------------------------------------------------------- the Lookout
