@@ -147,9 +147,9 @@ static func draw_ahead(list: Array) -> void:
 	if not Pace.active:   # no loading screen: drawn when asked, as before
 		_ahead.clear()
 		return
-	WorkerThreadPool.add_group_task(func(i: int) -> void:
+	Pace.background_group(func(i: int) -> void:   # counted, so quitting waits for it (Pace.busy)
 		cs[i][0]._draw_all()
-		cs[i][1][0] = true, cs.size(), Pace.crew(), true, "castle: draw ahead")
+		cs[i][1][0] = true, cs.size(), "castle: draw ahead")
 
 
 func _build(ahead: Array = []) -> void:

@@ -283,6 +283,23 @@ static func background(job: Callable, name: String = "") -> void:
 		_bg_lock.unlock(), true, name)   # high: a low one would hold up shaders_compiled()
 
 
+## The same for `count` jobs side by side on crew() workers: job(i) for each i.
+static func background_group(job: Callable, count: int, name: String = "") -> void:
+	if count <= 0:
+		return
+	var left := [count]
+	_bg_lock.lock()
+	_bg += 1
+	_bg_lock.unlock()
+	WorkerThreadPool.add_group_task(func(i: int) -> void:
+		job.call(i)
+		_bg_lock.lock()
+		left[0] -= 1
+		if left[0] == 0:
+			_bg -= 1
+		_bg_lock.unlock(), count, crew(), true, name)
+
+
 static var _bg := 0
 static var _bg_lock := Mutex.new()
 
