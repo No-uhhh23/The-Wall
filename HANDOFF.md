@@ -120,6 +120,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - **Blown sand** is `k.drift(..., "dune_drift")`: `art/shaders/sand_drift.gdshader` does the same sum as the red part of `rim_regions.gdshaderinc` (change both together) and takes the ground's slope at its rim. Long and low with thin ends; round heaps look like separate things.
 - **Great rocks**: `tools/sculpt/regions.py`. Basalt (`colonnade`) and black glass are exact flat-faced meshes, not sculpted fields; in the glass, vertex colour means how thin it is. The crag (`nunatak`) is a height map worn by water (`worn()`), like the ranges. Ice cracks are straight lines in `region_ice.gdshader`.
 - **Windhallow**: `windhallow.gd`, `windhallow_rooms.gd`; after changing walls, floors or stairs bake `tests/bake_castle_ways.gd -- --no-mobs` and commit the result.
+- **The gap between a keep and its roof stair** (`_roof_stair`, all castles, x 20 to 24.2) is a way through: the arch under the stair's landing is the only way out for whoever steps off the stair on that side. `tests/way_out_test.gd -- --no-mobs --sets=castles` tries every spot (4 min, or `--parts=2` twice at once).
 - `tests/look.gd`: `--eye=name:Landmark:x,y,z:x,y,z` looks from point to point in a landmark's own space (empty name: the world's); the weather is held still unless `--weather=1`. In `--serve` each view stands on its own line with ` | hour`.
 - Shore boulders and shelves keep off hand-made places (`rim_shores.gd`, `rim_strewn.gd`).
 
