@@ -81,6 +81,9 @@ func start(info: Dictionary) -> void:
 				variant = "charge"
 			elif id == "maul":
 				variant = "maul"
+			elif id.ends_with("sweep"):
+				variant = "sweep"
+				left_turn = not left_turn
 		"quadruped/bite":
 			if id == "swipe":
 				variant = "paw"
@@ -480,6 +483,19 @@ func quadruped(delta: float) -> void:
 					var o := _out
 					pos = o[0]; rot = o[1]; neck = o[2]; head = o[3]
 					jaw += 0.8 * ready() + 0.4 * blow()
+				"sweep":
+					# The head goes down and far out to one side, and the whole
+					# front of the animal swings the tusks across the ground.
+					var r1 := ready()
+					var b1 := blow()
+					var b2 := blow(0.03)
+					var side := 1.0 if left_turn else -1.0
+					pos += Vector3(side * (0.10 * r1 - 0.16 * b1) * h, (-0.16 * r1 - 0.10 * arc()) * h, (0.16 * r1 - 0.26 * b1) * by)
+					rot += Vector3(-0.09 * r1 - 0.04 * b1 + strain, side * (0.24 * r1 - 0.40 * b1), side * (0.07 * r1 - 0.12 * b1))
+					neck += Vector3(-0.30 * r1 - 0.14 * b1, side * (0.38 * r1 - 0.62 * b1), 0.0)
+					head += Vector3(-0.26 * r1 + 0.10 * b2, side * (0.34 * ready(0.05) - 0.62 * b2), side * (0.22 * r1 - 0.42 * b2))
+					jaw += 0.5 * b2
+					_brace(b1, h, 0.26)
 				_:
 					# Chin tucked, horns levelled; then a hooking lift.
 					var r1 := ready()
@@ -567,6 +583,8 @@ func quadruped(delta: float) -> void:
 			whip += -0.5 * arc(0.03 * i, 0.1)
 		var lag := sin(t * 1.6 - i * 0.8) * 0.14 * calm + sin(beat * TAU - i * 0.7) * 0.10 * g
 		rig._pose(rig._tail[i], Vector3(tail.x / (i + 1.0) + sin(beat * TAU * 2.0 - i) * 0.05 * g, (tail.y if i == 0 else tail.y * 0.5) + lag + whip, 0.0))
+	if rig.pivots.has("trunk0"):
+		_trunk(g, calm)
 	if variant != "tongue" and rig.pivots.has("tongue"):
 		_tongue(0.0)
 	if poses:
@@ -575,6 +593,27 @@ func quadruped(delta: float) -> void:
 
 
 var _out := []
+
+
+## A mammoth's trunk: swings with the walk, feels about while it stands, curls
+## up out of the way before a blow, and stands straight up when it calls.
+func _trunk(g: float, calm: float) -> void:
+	var t := rig._t
+	var call := 0.0
+	var tuck := 0.0
+	match rig.action:
+		&"alert":
+			call = maxf(ready(), blow())
+		&"tail":
+			call = ready() * (1.0 - blow())
+		&"gore", &"bite":
+			tuck = maxf(ready(), blow())
+	var feel := calm * smoothstep(0.1, 0.8, sin(t * 0.31)) * (1.0 - call) * (1.0 - tuck)
+	for i in 4:
+		var x := sin(t * 0.9 - i * 0.7) * 0.06 * calm + sin(beat * TAU * 2.0 - i * 0.8) * 0.07 * g
+		x += feel * [-0.10, 0.12, 0.34, 0.55][i] + tuck * [-0.25, 0.75, 1.1, 1.1][i] + call * [1.15, 0.75, 0.25, -0.35][i]
+		var y := (sin(t * 0.6 - i * 0.6) * 0.10 * calm + sin(beat * TAU - i * 0.6) * 0.09 * g) * (1.0 - call)
+		rig._pose("trunk%d" % i, Vector3(x + rig.flinch * 0.3, y, 0.0))
 
 
 ## A bear's swat: up on the hind legs, one paw raised, brought down across.
