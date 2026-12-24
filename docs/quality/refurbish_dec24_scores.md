@@ -132,3 +132,13 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | town | 2 | 18 | North road | 7 | Tally stones, lanterns and boots left behind are the best of the town. From further back one sees blue sky through the crack in the Wall, right between them |
 | 1 | town | 2 | 19 | Lane crossings | 8 | Two different crossings. Lift: a near picture showing which way is which |
 | 1 | town | 2 | 20 | Field round the ruins | 8 | The stair now leads to a garden. Lift: the slope on the other side (-6, -42) is still bare |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | places | 1 | 2 | Great tower | 9 | The tower now opens like a hand to carry the harp, and the bronze is real. Best view of the new land |
+| 2 | places | 1 | 4 | Stone | 8 | Bands broken by newer blocks, rust, lichen. Lift: a leeward and a windward side that differ |
+| 2 | places | 1 | 5 | The way up | 8 | Sunk, mossy, broken slabs and a true dry stone wall. Lift: ruts of the carts that came this way |
+| 2 | places | 1 | 6 | Gate giants | 8 | A tired old face, hands that hold the chain. Lift: the plinth's lowest course hovers a hand above the slope |
+| 2 | places | 1 | 7 | Gate arch | 9 | Two folded wings one walks between |
+| 2 | places | 1 | 8 | Flags | 7 | The anchor and the torn ends are right. In three frames some seconds apart they hardly move, in the windiest place there is |
+| 2 | places | 1 | 9 | Wall over the brink | 8 | The stair is closed, the fallen drum tells what happened. Lift: wind-bent grass at the foot |
