@@ -308,10 +308,23 @@ func _camp() -> void:
 	bed.material_override = Wonder.look("camp_ash", "wonder_ware", {"base": Color(0.17, 0.155, 0.145), "deep": Color(0.03, 0.024, 0.022), "high": Color(0.34, 0.32, 0.30), "spot": Color(0.05, 0.035, 0.03), "spots": 0.9, "grain": Vector3.ONE * 22.0, "grain_amount": 0.9, "gloss": 0.0, "baked": 0.0})
 	bed.position = fire + Vector3(0, 0.03, 0)
 	root.add_child(bed)
+	for k in 7:
+		var a := TAU * k / 7.0 + 0.6
+		var mid := float(k < 3)
+		_tm.flame(fire + Vector3(cos(a) * (0.20 - 0.12 * mid), 0.06, sin(a) * (0.20 - 0.12 * mid)), 0.34 + 0.10 * mid, rng.randf_range(0.34, 0.50) + 0.22 * mid)
+	_light(fire + Vector3(0, 0.75, 0.1), Color(1.0, 0.58, 0.28), 2.1, 10.0)
+	# half-burnt ends round it, and more wood to hand
 	for k in 4:
-		var a := TAU * k / 4.0 + 0.6
-		_tm.flame(fire + Vector3(cos(a) * 0.11, 0.07, sin(a) * 0.11), 0.26, rng.randf_range(0.26, 0.42))
-	_light(fire + Vector3(0, 0.5, 0), Color(1.0, 0.56, 0.24), 1.3, 7.0)
+		var a := TAU * k / 4.0 + 0.9
+		var off := Vector3(cos(a), 0, sin(a))
+		_bag.tube(PackedVector3Array([fire + off * 0.24 + Vector3(0, 0.13, 0), fire + off * 0.52 + Vector3(0, 0.10, 0), fire + off * 0.80 + Vector3(0, 0.05, 0)]), 0.05, 0.045, 8, ClimbCourse.wood(rng, 0.45), 0.06, true)
+	var pile := fire + Vector3(-d0 * 1.9, 0, 0.75)
+	for k in 9:
+		var row := 0 if k < 4 else (1 if k < 7 else 2)
+		var x := (k if row == 0 else (k - 4 if row == 1 else k - 7)) * 0.13 + row * 0.065
+		var turn := Vector3(0.05, 0, 1).rotated(Vector3.UP, rng.randfn(0.0, 0.06)) * rng.randf_range(0.30, 0.38)
+		var at := pile + Vector3(x, 0.06 + row * 0.105, rng.randfn(0.0, 0.03))
+		_bag.tube(PackedVector3Array([at - turn, at + Vector3(0, 0.008, 0), at + turn]), 0.058, 0.05, 8, ClimbCourse.wood(rng, rng.randf_range(0.55, 0.85)), 0.05, true)
 	# three poles over it, a chain, the kettle
 	var top := fire + Vector3(0, 1.30, 0)
 	for k in 3:
@@ -320,7 +333,12 @@ func _camp() -> void:
 	_bag.lash(top + Vector3(0, 0.02, 0), Vector3.UP, 0.05, ClimbCourse.ROPE, 4)
 	_tm.tube([top, fire + Vector3(0, 0.80, 0)], [0.006, 0.006], "iron", 5)
 	_sculpt("kettle", "small_iron", SmallWonder.IRON, _turn(2.4, fire + Vector3(0, 0.50, 0)))
-	_sculpt("seat_log", "small_bark", SmallWonder.BARK.merged({"grain": Vector3(15.0, 15.0, 2.0)}, true), _turn(PI * 0.5 + 0.15, fire + Vector3(0.1, -0.02, 1.35)), 130.0)
+	# a length of old pine to sit on, its bark still on, and a flat stone opposite
+	var seat := PackedVector3Array()
+	for k in 5:
+		seat.append(fire + Vector3(-0.95 + 0.50 * k, 0.17 + 0.012 * sin(k * 2.0), 1.42 + 0.05 * sin(k * 1.7)))
+	root.add_child(ClimbCourse.trunk(seat, 0.215, 0.195, Vector3.BACK, 0.5, 0.35, true))
+	_flat(fire + Vector3(d0 * 1.75, 0.10, 0.75), Vector3(0.27, 0.20, 0.23), 0.02)
 	# the lean-to, against the rock
 	var nook := fire + Vector3(-d0 * 0.4, 0, 0)
 	nook.z = t.cliff_z + t.face_d(nook.x, nook.y) + 0.4
@@ -332,23 +350,26 @@ func _camp() -> void:
 		_bag.rope(lo[k], lo[k] + Vector3(-0.5 + k, -1.2, 1.0), 0.03, 0.012, ClimbCourse.ROPE, 4)
 	var sheet := SurfaceTool.new()
 	sheet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var broad: float = (hi[0] as Vector3).distance_to(hi[1])
+	var fall: float = (hi[0] as Vector3).distance_to(lo[0]) + 0.2
 	var on := func(u: float, v: float) -> Vector3:
 		var p: Vector3 = (hi[0] as Vector3).lerp(hi[1], u).lerp((lo[0] as Vector3).lerp(lo[1], u), v)
-		p.y -= 0.24 * sin(PI * u) * (0.35 + v * 0.65) + 0.05 * sin(u * 19.0 + v * 4.0) * v
+		p.y -= 0.34 * sin(PI * u) * (0.45 + 0.55 * sin(PI * v)) + 0.035 * sin(u * 19.0 + v * 4.0) * (0.3 + v) + 0.02 * sin((u - 0.5) * 9.0 / (0.15 + v)) * (1.0 - v)
 		p.z += 0.10 * sin(PI * u) * v
-		return p + Vector3(0, -0.22 * smoothstep(0.93, 1.0, v), 0)
-	for a in 16:
-		for b in 12:
+		return p + Vector3(0, -(0.20 + 0.10 * sin(u * 13.0)) * smoothstep(0.90, 1.0, v), 0.02 * sin(u * 31.0) * smoothstep(0.90, 1.0, v))
+	for a in 28:
+		for b in 18:
 			for q: Vector2 in [Vector2(a, b), Vector2(a + 1, b), Vector2(a, b + 1), Vector2(a + 1, b), Vector2(a + 1, b + 1), Vector2(a, b + 1)]:
-				sheet.add_vertex(on.call(q.x / 16.0, q.y / 12.0))
+				sheet.set_uv(Vector2(q.x / 28.0 * broad, q.y / 18.0 * fall))
+				sheet.add_vertex(on.call(q.x / 28.0, q.y / 18.0))
 	sheet.index()
 	sheet.generate_normals()
 	var canvas := MeshInstance3D.new()
 	canvas.name = "LeanTo"
 	canvas.mesh = sheet.commit()
 	var cm := ShaderMaterial.new()
-	cm.shader = preload("res://art/shaders/weathered_cloth.gdshader")
-	cm.set_shader_parameter("dye", Color(0.44, 0.36, 0.24))
+	cm.shader = preload("res://scenes/intro/materials/climb_canvas.gdshader")
+	cm.set_shader_parameter("size", Vector2(broad, fall))
 	cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	canvas.material_override = cm
 	canvas.visibility_range_end = 200.0
@@ -356,6 +377,7 @@ func _camp() -> void:
 	_sculpt("bedroll", "climb_wool", WOOL, _turn(0.12, nook + Vector3(0.2, -0.49, 0.75), 1.0).scaled_local(Vector3(1.5, 1.0, 1.2)))
 	_sculpt("pack", "pack_canvas", CANVAS, Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -0.22), nook + Vector3(-0.95, 0.0, 0.55)))
 	_sculpt("boot_low", "climb_hide", HIDE, _turn(2.7, nook + Vector3(1.05, 0.0, 1.0)))
+	_camp_traces(fire, nook, d0)
 	# the candle, on the flattest stone there was
 	var stone := fire + Vector3(d0 * 1.25, 0, -0.75)
 	_flat(stone + Vector3(0, 0.12, 0), Vector3(0.42, 0.20, 0.34), 0.0, 0.4)
@@ -365,6 +387,73 @@ func _camp() -> void:
 	candle_at = wick
 	_candle(wick, 0.085, Vector3(d0 * 0.55, 0.25, -0.5))
 	_light(wick + Vector3(0, 0.1, 0.05), Color(1.0, 0.72, 0.42), 0.45, 2.6)
+
+
+## Who slept here, and for how long: a mug and a half loaf by the seat, stockings drying on a line, a
+## staff against the rock, the days scratched beside the bed, and boots gone back and forth.
+func _camp_traces(fire: Vector3, nook: Vector3, d0: float) -> void:
+	var by := fire + Vector3(d0 * 1.75, 0.245, 0.75)
+	_sculpt("dish", "climb_tin", TIN, _turn(0.7, by, 0.75), 40.0)
+	_sculpt("loaf", "camp_loaf", {"base": Color(0.42, 0.25, 0.11), "deep": Color(0.15, 0.075, 0.03), "high": Color(0.66, 0.47, 0.26), "spot": Color(0.55, 0.42, 0.28), "spots": 0.4, "grain": Vector3.ONE * 30.0, "grain_amount": 0.4, "gloss": 0.05}, _turn(1.9, by + Vector3(0.02, 0.02, 0.0), 0.55), 40.0)
+	_sculpt("bowl", "climb_tin", TIN, _turn(0.2, fire + Vector3(0.72, 0.02, 0.92), 0.09), 40.0)
+	_sculpt("bottle", "climb_pewter", PEWTER, _turn(0.4, fire + Vector3(-1.35, 0.0, 1.75)), 40.0)
+	# the line, from the far pole of the sheet to a peg in the rock
+	var a := nook + Vector3(1.50, 1.28, 1.60)
+	var b := Vector3(a.x + 2.1, a.y + 0.55, 0.0)
+	b.z = t.cliff_z + t._rock_d(b.x, b.y) + 0.05
+	_bag.rope(a, b, 0.16, 0.007, ClimbCourse.ROPE, 8)
+	_bag.pole(b + Vector3(0, 0.02, -0.25), b + Vector3(0, 0.05, 0.10), 0.022, ClimbCourse.wood(rng, 0.5))
+	var wash := SurfaceTool.new()
+	wash.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for piece: Array in [[0.22, 0.13, 0.42, Color(0.30, 0.27, 0.22)], [0.36, 0.13, 0.40, Color(0.30, 0.27, 0.22)], [0.66, 0.46, 0.58, Color(0.34, 0.15, 0.11)]]:
+		var mid := a.lerp(b, piece[0]) - Vector3(0, 0.16 * 4.0 * piece[0] * (1.0 - piece[0]), 0)
+		var along := (b - a).normalized()
+		for i in 8:
+			for j in 8:
+				for q: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
+					var u := q.x / 8.0 - 0.5
+					var v := q.y / 8.0
+					var narrow: float = 1.0 - (0.35 * smoothstep(0.55, 0.75, v) if piece[1] < 0.2 else 0.10 * v)
+					wash.set_color(piece[3] * 0.55 * (1.0 - 0.35 * v))
+					var toe: float = 0.13 * smoothstep(0.72, 0.95, v) * (u + 0.5) if piece[1] < 0.2 else 0.0      # a stocking turns at the heel
+					wash.add_vertex(mid + along * (u * piece[1] * narrow + toe) + Vector3(0, -v * piece[2] - 0.02 * sin(u * 7.0) * v, 0) + along.cross(Vector3.UP) * (0.035 * sin(u * 14.0 + piece[0] * 9.0) * (0.3 + v) + 0.05 * v * v))
+	wash.index()
+	wash.generate_normals()
+	var linen := MeshInstance3D.new()
+	linen.name = "Washing"
+	linen.mesh = wash.commit()
+	var lm := StandardMaterial3D.new()
+	lm.vertex_color_use_as_albedo = true
+	lm.roughness = 1.0
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lm.backlight_enabled = true
+	lm.backlight = Color(0.25, 0.2, 0.14)
+	linen.material_override = lm
+	linen.visibility_range_end = 90.0
+	root.add_child(linen)
+	# a staff, its top polished by a hand
+	var lean := nook + Vector3(-1.95, 0, 0.55)
+	_bag.pole(lean, Vector3(lean.x - 0.18, lean.y + 1.65, t.cliff_z + t._rock_d(lean.x - 0.18, lean.y + 1.65) + 0.06), 0.024, ClimbCourse.wood(rng, 0.8))
+	# days: four strokes and one across, and the last bundle not full
+	var days: Array = []
+	for d in 13:
+		var x := -0.39 + (d / 5) * 0.34 + (d % 5) * 0.055
+		if d % 5 == 4:
+			x = -0.39 + (d / 5) * 0.34
+			days.append(PackedVector2Array([Vector2(x - 0.03, 0.24), Vector2(x + 0.20, 0.39)]))
+		else:
+			days.append(PackedVector2Array([Vector2(x, 0.22 + rng.randf_range(-0.01, 0.01)), Vector2(x + rng.randfn(0.0, 0.008), 0.42 + rng.randf_range(-0.02, 0.02))]))
+	var slab := nook + Vector3(-2.45, 0.02, 0.25)
+	_cut_stone(Vector3(1.05, 0.62, 0.20), days, 0.016, 77, Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3.RIGHT, -0.16), slab), "Days", 0.7, 420.0)
+	# stones kicked aside, chips and twigs, so that the floor has been lived on
+	for k in 30:
+		var an := rng.randf() * TAU
+		var far := rng.randf_range(1.3, 5.5)
+		var at := fire + Vector3(cos(an) * far * 1.3, 0.0, sin(an) * far * 0.45 + 0.3)
+		if k % 3 == 0:
+			_bag.tube(PackedVector3Array([at + Vector3(0, 0.012, 0), at + Vector3(0.10, 0.018, 0.03), at + Vector3(0.22, 0.012, rng.randfn(0.0, 0.08))]), 0.009, 0.004, 5, ClimbCourse.wood(rng, 0.5))
+		else:
+			_block(at + Vector3(0, 0.015, 0), Vector3(0.05, 0.03, 0.045) * rng.randf_range(0.4, 1.8))
 
 
 ## By the road where it starts to climb: no words. The bends, and the light at the end of them.

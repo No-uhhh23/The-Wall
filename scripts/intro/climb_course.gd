@@ -629,6 +629,11 @@ func _log(i: int, c: Dictionary) -> void:
 ## The trunk itself: bark in deep furrows that run and join, moss along its back, worn through to the
 ## wood where everybody has walked.
 func _trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3) -> void:
+	root.add_child(trunk(pts, r0, r1, lat))
+
+
+## `per`: metres from one point to the next. `walked`: how worn its back is. `sawn`: closed ends.
+static func trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3, per := 1.0, walked := 1.0, sawn := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var seg := 40
@@ -648,10 +653,10 @@ func _trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3) -> void
 		for j in seg + 1:
 			var a := TAU * (j % seg) / seg
 			var out := side * cos(a) + up * sin(a)
-			var m := float(k) / 6.0
+			var m := float(k) / 6.0 * per
 			var furrow := absf(nz.get_noise_3d(m * 0.9, cos(a) * 5.5, sin(a) * 5.5))
-			var r := lerpf(r0, r1, float(k) / steps) * (1.0 + 0.05 * nz.get_noise_2d(m * 0.5, cos(a) * 1.5) + 0.20 * smoothstep(1.2, 0.0, m))
-			var bare := smoothstep(0.80, 0.96, sin(a) + 0.18 * nz.get_noise_2d(m * 1.3, a * 2.0))
+			var r := lerpf(r0, r1, float(k) / steps) * (1.0 + 0.05 * nz.get_noise_2d(m * 0.5, cos(a) * 1.5) + 0.20 * smoothstep(1.2, 0.0, m) * float(not sawn))
+			var bare := smoothstep(0.80, 0.96, sin(a) + 0.18 * nz.get_noise_2d(m * 1.3, a * 2.0)) * walked
 			var top := smoothstep(0.55, 0.9, sin(a))
 			r *= 1.0 - (0.10 * smoothstep(0.30, 0.02, furrow)) * (1.0 - bare) - 0.02 * bare - 0.03 * top * (1.0 - bare)
 			if sin(a) > 0.0:      # never above what you stand on
@@ -664,6 +669,22 @@ func _trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3) -> void
 				st.set_color(v[1])
 				st.set_uv(v[2])
 				st.add_vertex(v[0])
+	if sawn:
+		for end: int in [0, steps]:
+			var mid := Vector3.ZERO
+			for j in seg:
+				mid += (rows[end][j][0] as Vector3) / seg
+			var facing := (pts[1] - pts[0]) * (-1.0 if end == 0 else 1.0)
+			for j in seg:
+				var tri := [mid, rows[end][j][0], rows[end][j + 1][0]]
+				if ((tri[2] - tri[0]) as Vector3).cross(tri[1] - tri[0]).dot(facing) < 0.0:
+					tri = [mid, tri[2], tri[1]]
+				for v: Vector3 in tri:
+					st.set_color(Color(0, 0, 1))      # blue: sawn across, rings show
+					st.set_uv(Vector2((v - mid).length(), atan2((v - mid).dot(lat), v.y - mid.y)))
+					st.set_smooth_group(1 + mini(end, 1))
+					st.add_vertex(v)
+		st.set_smooth_group(0)
 	st.index()
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
@@ -673,7 +694,7 @@ func _trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3) -> void
 	m.shader = preload("res://scenes/intro/materials/climb_bark.gdshader")
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	mi.material_override = m
-	root.add_child(mi)
+	return mi
 
 
 # ----------------------------------------------------------------- collision

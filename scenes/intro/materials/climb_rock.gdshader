@@ -53,8 +53,52 @@ vec4 nz(vec2 uv) {
 	return texture(noise_tex, uv);
 }
 
+// The photograph is laid on from the nearest of 26 sides, not three: on a slope that faces none of the
+// three it would be pulled out into long streaks. `n` the way the stone faces here.
+Surf rock_lay(int layer, vec3 p, vec3 dpx, vec3 dpy, vec3 n, float tile, float detail, float nstrength) {
+	// Seen nearly edge on, the graphics card's own filter gives up and smears across: sharper is better.
+	float lx = length(dpx);
+	float ly = length(dpy);
+	dpx *= min(1.0, 5.0 * ly / max(lx, 1e-6));
+	dpy *= min(1.0, 5.0 * lx / max(ly, 1e-6));
+	const float STEP = PI / 4.0;
+	float el = asin(clamp(n.y, -1.0, 1.0)) / STEP;
+	float az = atan(n.x, n.z) / STEP;
+	float e0 = floor(el);
+	float a0 = floor(az);
+	float we = smoothstep(0.42, 0.58, el - e0);
+	float wa = smoothstep(0.42, 0.58, az - a0);
+	bool want_n = detail > 0.0;
+	Surf s;
+	s.albedo = vec3(0.0); s.height = 0.0; s.rough = 0.0;
+	vec3 sum = vec3(0.0);
+	vec4 t;
+	for (int k = 0; k < 4; k++) {
+		float up = float(k / 2);
+		float on = float(k % 2);
+		float w = mix(1.0 - we, we, up) * mix(1.0 - wa, wa, on);
+		if (w < 0.02) continue;
+		float e = (e0 + up) * STEP;
+		float a = (a0 + on) * STEP;
+		vec3 u = vec3(cos(a), 0.0, -sin(a));
+		vec3 v = vec3(-sin(a) * sin(e), cos(e), -cos(a) * sin(e));
+		vec2 uv = (vec2(dot(p, u), -dot(p, v)) + vec2(3.1, 7.7) * (e0 + up) + 5.3 * mod(a0 + on, 8.0)) / tile;
+		vec2 gx = vec2(dot(dpx, u), -dot(dpx, v)) / tile;
+		vec2 gy = vec2(dot(dpy, u), -dot(dpy, v)) / tile;
+		vec4 field = textureGrad(noise_tex, uv / 32.0, gx / 32.0, gy / 32.0);      // region_at, but the jump from side to side may not break it
+		vec4 c = tex_free(float(layer), uv, gx, gy, field.g * 5.0 + field.r * 7.0, 0.45, want_n, t);
+		s.albedo += c.rgb * w; s.height += c.a * w; s.rough += t.b * w;
+		if (want_n) {
+			vec3 tn = unpack_n(t, nstrength);
+			sum += (tn.x * u + tn.y * v + n * tn.z) * w;
+		}
+	}
+	s.n = want_n ? normalize(mix(n, normalize(sum + n * 1e-3), detail)) : n;
+	return s;
+}
+
 float n_stain(vec3 p) {
-	return texture(noise_tex, vec2(p.x / 5.3, p.y / 71.0)).g;
+	return texture(noise_tex, vec2((p.x + p.z * 0.8) / 5.3, p.y / 71.0)).g;
 }
 
 void fragment() {
@@ -117,7 +161,7 @@ void fragment() {
 	float tuft = nz(vec2(0.8 * lie.x - 0.6 * lie.y, 0.6 * lie.x + 0.8 * lie.y) / 9.7).g;
 	float tufty = nz(lie / 2.9 + 0.37).g;
 	// where it lies is up to the noise; the slope only makes it likelier, or it would follow the long facets
-	float moss = smoothstep(0.52, 0.74, smoothstep(0.15, 1.0, up) * 0.52 + patchy * 0.17 + tuft * 0.42 + (tufty - 0.5) * 0.34) * moss_amount * (1.0 - worn) * smoothstep(0.12, 0.34, v_wn.y);
+	float moss = smoothstep(0.50, 0.92, smoothstep(0.15, 1.0, up) * 0.42 + patchy * 0.26 + tuft * 0.48 + (tufty - 0.5) * 0.30) * moss_amount * (1.0 - worn) * smoothstep(0.12, 0.34, v_wn.y);
 	moss = max(moss, wet * 0.6 * smoothstep(0.45, 0.7, splash) * smoothstep(-0.2, 0.3, v_wn.y));
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
 	c = mix(c, moss_color.rgb * 0.8, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.52, 0.8, n_paint) * 0.45 * moss_amount);   // creeping down sheltered cracks
@@ -131,13 +175,13 @@ void fragment() {
 	facet *= dot(facet, n) < 0.0 ? -1.0 : 1.0;
 	vec3 lay = normalize(mix(n, facet, smoothstep(0.04, 0.22, 1.0 - dot(facet, n))));
 	float detail = 1.0 - smoothstep(70.0, 150.0, dist);
-	Surf r = rock_tri(L_STRATA, p, dx, dy, lay, dist > 260.0 ? 26.0 : 7.5, vec2(3.1), detail, 1.7);
+	Surf r = rock_lay(L_STRATA, p, dx, dy, lay, dist > 260.0 ? 26.0 : 7.5, detail, 1.7);
 	vec3 mean = vec3(0.299, 0.587, 0.114);
 	float grain = dot(r.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_STRATA)), 9.0).rgb, mean), 0.03);
 	float touch = 1.0 - smoothstep(5.0, 22.0, dist);
 	vec3 rn = normalize(r.n - lay + n);
 	if (touch > 0.0) {
-		Surf f = rock_tri(L_ROCK, p, dx, dy, lay, 2.3, vec2(7.7), touch, 1.3);
+		Surf f = rock_lay(L_ROCK, p, dx, dy, lay, 2.3, touch, 1.3);
 		float g2 = dot(f.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_ROCK)), 9.0).rgb, mean), 0.03);
 		grain *= mix(1.0, g2, 0.55 * touch);
 		rn = normalize(rn + (f.n - lay) * 0.8 * touch);
@@ -149,9 +193,13 @@ void fragment() {
 		rn = normalize(mix(rn, n, worn * bare * 0.7));
 	}
 	// Moss lies on it: cushions that stop where the stone stands proud.
-	moss = smoothstep(0.30, 0.62, moss + (0.5 - r.height) * 0.9 * step(0.02, moss));
 	if (moss > 0.01) {
-		vec4 turf = texture(albedo_height, vec3(lie / 2.1, float(L_GRASS)));
+		vec4 turf = texture(albedo_height, vec3(lie / 1.3, float(L_GRASS)));
+		// towards its edge it thins out: first the low places go bare, at last single tufts are left
+		float thin = moss;
+		float blades = turf.a * 0.45 + nz(lie / 1.9).g * 0.30 + nz(lie.yx / 0.47).g * 0.25;
+		moss = smoothstep(-0.05, 0.62, moss * 1.75 - (1.0 - blades) * 1.35 + (0.5 - r.height) * 0.3);
+		mc = mix(mix(mc, c, 0.35) * vec3(1.15, 1.0, 0.8), mc, smoothstep(0.35, 0.95, thin));      // dry at the rim
 		float tl = dot(turf.rgb, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_GRASS)), 9.0).rgb, mean), 0.03);
 		c = mix(c, mc * clamp(tl, 0.25, 1.6) * (0.55 + 0.75 * tuft), moss * 0.93);
 		rn = normalize(mix(rn, n, moss * 0.6));

@@ -18,6 +18,7 @@ var _title := ""
 var _under := ""
 var _hold := 2.0
 var _strokes: Array = []
+var _shade := true
 var _big: FontVariation
 var _small: Font
 var _dusk: GradientTexture2D
@@ -58,7 +59,9 @@ static func soft_round(col: Color, much: float) -> GradientTexture2D:
 	return tex
 
 
-func play(title: String, under := "", hold := 2.0) -> void:
+## Without `dusk` there is no shade behind it: over open sky that is only a smudge.
+func play(title: String, under := "", hold := 2.0, dusk := true) -> void:
+	_shade = dusk
 	_title = title.to_upper()
 	_under = under
 	_hold = hold
@@ -85,7 +88,8 @@ func _draw() -> void:
 	var mid := Vector2(size.x * 0.5, size.y * 0.42)
 	# a breath of dusk behind it, so it reads on snow and at noon
 	var wide := Vector2(1500.0, 760.0) * s
-	draw_texture_rect(_dusk, Rect2(mid - wide * 0.5 - Vector2(0, 40 * s), wide), false, Color(1, 1, 1, a * smoothstep(0.0, 0.8, _t)))
+	if _shade:
+		draw_texture_rect(_dusk, Rect2(mid - wide * 0.5 - Vector2(0, 40 * s), wide), false, Color(1, 1, 1, a * smoothstep(DRAW * 0.5, DRAW + IN, _t)))
 	# the road, bend by bend
 	var foot := mid + Vector2(0, -40 * s)
 	var size_px := 168.0 * s
@@ -123,7 +127,9 @@ func _draw() -> void:
 
 
 func _words(f: Font, text: String, at: Vector2, fs: int, col: Color, s: float) -> void:
-	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(7 * s), Color(INK, col.a * 0.45))
+	# a soft edge of its own: thin dark rings, one inside the other
+	for ring in 6:
+		draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int((26 - ring * 4) * s), Color(INK, col.a * (0.05 + 0.035 * ring)))
 	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
@@ -141,6 +147,7 @@ func _stroke(pts: PackedVector2Array, much: float, at: Vector2, s: float, col: C
 		left -= d
 		var p := at + Vector2(pts[i].x, -pts[i].y) * s
 		var q := at + Vector2(lerpf(pts[i].x, pts[i + 1].x, f), -lerpf(pts[i].y, pts[i + 1].y, f)) * s
-		draw_line(p, q, Color(INK, 0.35 * a), wide * 2.3, true)
+		for ring in 3:
+			draw_line(p, q, Color(INK, 0.16 * a), wide * (5.5 - 1.7 * ring), true)
 		draw_line(p, q, Color(col, a), wide, true)
 		draw_circle(p, wide * 0.5, Color(col, a), true, -1.0, true)

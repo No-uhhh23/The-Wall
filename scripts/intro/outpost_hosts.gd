@@ -406,8 +406,8 @@ func show_center(text: String, hold: float, size := 46) -> void:
 
 
 ## The card a new stretch of the story opens with.
-func show_title(title: String, under := "", hold := 2.0) -> void:
-	await _card.play(title, under, hold)
+func show_title(title: String, under := "", hold := 2.0, dusk := true) -> void:
+	await _card.play(title, under, hold, dusk)
 
 
 ## The first night's dream (ShadowPlay), over the dark. The words come up one at a time.

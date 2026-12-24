@@ -69,6 +69,7 @@ func build(trail: ClimbTrail) -> void:
 	t.add_child(root)
 	await _boulders()
 	await Pace.rest("climb: boulders")
+	await _ledge_beds()
 	await _lip()
 	await Pace.rest("climb: lip")
 	_roots()
@@ -77,9 +78,10 @@ func build(trail: ClimbTrail) -> void:
 	await Pace.rest("climb: cliff plants")
 	await _path_greenery()
 	await Pace.rest("climb: greenery")
-	_waterfall(t.falls_x, t.falls_top + 0.6, 4.8, true)
+	_waterfall(t.falls_x, t.falls_top + 0.6, 6.0, true)
+	_spring_sill()
 	await Pace.rest("climb: falls")
-	_waterfall(t.town_falls_x, -11.0, 7.8)   # above that: stream_lip.gd
+	_waterfall(t.town_falls_x, -11.0, 9.0)   # above that: stream_lip.gd
 	await Pace.rest("climb: falls")
 	_warden()
 	await Pace.rest("climb: warden")
@@ -221,6 +223,145 @@ func _boulders() -> void:
 		_multimesh(beds[v], bed_xf[v], mat, "Beds%d" % v)
 
 
+## One bed of split sandstone, half its size from the middle outward, its top at y 0 and its foot at
+## y -1: broken round in plan, with a softer layer worn back in the middle. 192 triangles.
+func _bed_mesh(seed_value: int) -> ArrayMesh:
+	const N := 12
+	const ROWS := [[0.0, 0.92], [-0.10, 1.0], [-0.42, 0.97], [-0.47, 0.84], [-0.60, 0.88], [-0.66, 0.95], [-0.90, 0.80], [-1.0, 0.60]]
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value
+	var far := PackedFloat32Array()
+	for k in N:
+		far.append(r.randf_range(0.72, 1.0) * (0.8 if r.randf() < 0.2 else 1.0))
+	var rows: Array = []
+	for row: Array in ROWS:
+		var ring := PackedVector3Array()
+		for k in N:
+			var a := TAU * (k + 0.5) / N
+			var square := pow(pow(absf(cos(a)), 4.0) + pow(absf(sin(a)), 4.0), -0.25)
+			var out: float = square * far[k] * row[1] + r.randf_range(-0.035, 0.035)
+			ring.append(Vector3(cos(a) * out, row[0] + r.randf_range(-0.03, 0.03) * float(row[0] < 0.0), sin(a) * out))
+		rows.append(ring)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for k in N:
+		var q := (k + 1) % N
+		var out := Vector3(cos(TAU * (k + 1.0) / N), 0, sin(TAU * (k + 1.0) / N))
+		for j in ROWS.size() - 1:
+			t._quad(st, rows[j][k], rows[j][q], rows[j + 1][q], rows[j + 1][k], out)
+		t._tri(st, Vector3.ZERO, rows[0][k], rows[0][q], Vector3.UP)
+		t._tri(st, Vector3(0, -1, 0), rows[-1][k], rows[-1][q], Vector3.DOWN)
+	st.generate_normals()
+	return st.commit()
+
+
+## The road runs on beds of stone that have come away unevenly: seen from below, a ledge is a stair of
+## broken layers going back into the dark, and the shoulder under it sticks out bed by bed.
+func _ledge_beds() -> void:
+	var beds: Array = []
+	for v in 5:
+		beds.append(_bed_mesh(900 + v))
+	var mat := rock_material(false)
+	for i in t.legs:
+		var L: Dictionary = t._legs[i]
+		var d: float = L["dir"]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var put := func(at: Vector3, size: Vector3, turn: float) -> void:
+			var b := Basis(Vector3.UP, turn + rng.randfn(0.0, 0.16)).rotated(Vector3.RIGHT, rng.randfn(0.0, 0.05)).rotated(Vector3.BACK, rng.randfn(0.0, 0.05))
+			st.append_from(beds[rng.randi() % 5], 0, Transform3D(b * Basis.from_scale(size), at))
+		# room under the road at (leg i, s) before somebody on the leg below would knock his head
+		var room := func(s: float) -> float:
+			if i == 0 or s < 0.0 or s > t.leg_length:
+				return 99.0
+			return t.lane_y(i, s) - t.lane_y(i - 1, t.leg_length - s) - 3.4
+		for q in t.ledges[i].size():
+			if q == 0 and i > 0:
+				continue
+			var part: Array = t.ledges[i][q]
+			var s: float = part[0] + 0.5
+			while s < part[1] - 0.3:
+				var x := t.lane_x(i, s)
+				var y := t.lane_y(i, s)
+				var out := t.lane_outer_d(i, s)
+				var inn := t.lane_inner_d(i, s)
+				var free: float = room.call(s)
+				var low := 0.40 + rng.randf_range(0.0, 0.2)
+				var k := 0
+				while low < 2.7 and low + 0.6 < free and out - 0.62 * k - 1.0 > inn:
+					var h := rng.randf_range(0.32, 0.62)
+					put.call(Vector3(x + rng.randfn(0.0, 0.3), y - low, t.cliff_z + out - 0.72 - 0.62 * k + rng.randf_range(-0.25, 0.22)), Vector3(rng.randf_range(0.8, 1.6), h, rng.randf_range(0.65, 1.05)), 0.0)
+					low += h * 0.88
+					k += 1
+				low = 2.6
+				while low < 9.0 and low + 0.8 < free:
+					var from := t._rock_d(x, y - low)
+					# only where the shoulder goes on to both sides, or it would stick out of the end like a shelf
+					if from > inn + 0.8 and minf(t._rock_d(x - 1.8, y - low), t._rock_d(x + 1.8, y - low)) > from - 0.7 and rng.randf() < 0.85:
+						put.call(Vector3(x + rng.randfn(0.0, 0.5), y - low, t.cliff_z + from - 0.62), Vector3(rng.randf_range(1.0, 2.6), rng.randf_range(0.4, 0.8), rng.randf_range(0.75, 1.1)), 0.0)
+					low += rng.randf_range(0.7, 1.3)
+				s += rng.randf_range(1.2, 2.1)
+			for end: Array in [[part[0], -d], [part[1], d]]:
+				if end[0] > 0.1 and end[0] < t.leg_length - 0.1:
+					_end_beds(put, Vector3(t.lane_x(i, end[0]), t.lane_y(i, end[0]), 0), end[1], t.lane_inner_d(i, end[0]), t.lane_outer_d(i, end[0]))
+		await Pace.rest("climb: beds of a leg")
+		# the landings
+		var lands: Array = []
+		if i == 0:
+			lands.append([L["x0"], -d, L["y0"], 15.0])
+		if i < t.legs - 1:
+			lands.append([L["x0"] + d * t.leg_length, d, L["y1"], 4.8])
+		for land: Array in lands:
+			var dir: float = land[1]
+			var m := 0.6
+			while m < land[3]:
+				var x: float = land[0] + dir * m
+				var inn := t.face_d(x, land[2]) - 0.3
+				var out := inn + t._landing_out(x, land[2])
+				var low := 0.40 + rng.randf_range(0.0, 0.2)
+				var k := 0
+				while low < 3.6 and out - 0.75 * k - 1.0 > inn:
+					var h := rng.randf_range(0.35, 0.7)
+					put.call(Vector3(x + rng.randfn(0.0, 0.3), land[2] - low, t.cliff_z + out - 0.75 - 0.75 * k + rng.randf_range(-0.3, 0.2)), Vector3(rng.randf_range(0.9, 1.7), h, rng.randf_range(0.8, 1.2)), 0.0)
+					low += h * 0.85
+					k += 1
+				low = 2.2
+				while low < 11.0:
+					var from := t._rock_d(x, land[2] - low)
+					if from > inn - 1.0 and rng.randf() < 0.9:
+						put.call(Vector3(x + rng.randfn(0.0, 0.4), land[2] - low, t.cliff_z + from - 0.55), Vector3(rng.randf_range(1.0, 2.4), rng.randf_range(0.45, 0.9), rng.randf_range(0.8, 1.3)), 0.0)
+					low += rng.randf_range(0.7, 1.2)
+				m += rng.randf_range(1.2, 2.0)
+			var xb: float = land[0] + dir * land[3]
+			var deep := t.face_d(xb, land[2]) - 0.3
+			_end_beds(put, Vector3(xb, land[2], 0), dir, deep, deep + t._landing_out(xb, land[2]))
+			# and its shoulder, where that breaks off to the side
+			var fall := 2.4
+			while fall < 11.0:
+				var side := xb + dir * rng.randf_range(-0.6, 0.5)
+				var from := t._rock_d(side, land[2] - fall)
+				for k in 4:
+					if from - 1.5 * k > deep - 1.0:
+						put.call(Vector3(side, land[2] - fall + rng.randf_range(-0.3, 0.3), t.cliff_z + from - 0.7 - 1.5 * k), Vector3(rng.randf_range(0.9, 1.5), rng.randf_range(0.5, 0.95), rng.randf_range(0.9, 1.4)), PI * 0.5)
+				fall += rng.randf_range(0.8, 1.2)
+		var mi := _commit(st, mat, "LedgeBeds%d" % i)
+		mi.visibility_range_end = 260.0
+		await Pace.rest("climb: beds of a leg")
+
+
+## The same at the end of a ledge that faces along the cliff, `dir` outward.
+func _end_beds(put: Callable, at: Vector3, dir: float, inn: float, out: float) -> void:
+	var z := inn + 0.7
+	while z < out - 0.2:
+		var low := 0.42 + rng.randf_range(0.0, 0.2)
+		for k in 4:
+			var h := rng.randf_range(0.32, 0.65)
+			put.call(Vector3(at.x - dir * (0.55 + 0.62 * k + rng.randf_range(-0.2, 0.25)), at.y - low, t.cliff_z + z + rng.randfn(0.0, 0.2)), Vector3(rng.randf_range(0.7, 1.3), h, rng.randf_range(0.65, 1.0)), PI * 0.5)
+			low += h * 0.88
+		z += rng.randf_range(1.0, 1.7)
+
+
 ## Turf hangs over the top of the cliff in torn mats, with stones let go here and there:
 ## without it the whole face ends in a ruler line.
 func _lip() -> void:
@@ -268,6 +409,14 @@ func _lip() -> void:
 			var s := rng.randf_range(1.6, 3.6) * high / (1.0 + 0.25 * k)
 			var y := t.arrival.y - s * rng.randf_range(0.10, 0.35)
 			crags[k % 2].append(Transform3D(Basis(Vector3.UP, rng.randfn(0.0, 0.35) + (PI if k % 3 == 0 else 0.0)).rotated(Vector3.BACK, rng.randfn(0.0, 0.12)).scaled(Vector3(s * 1.5, s * rng.randf_range(0.7, 1.1), s * 0.7)), Vector3(q, y - 0.3, t.cliff_z + maxf(t._rock_d(q, y - 1.0), 0.0) - s * 0.25)))
+	# Here and there whole towers of it are left standing on the edge, outside the town's wall and clear of the
+	# Lookout: from the foot of the climb they are what breaks the line of the top.
+	for tower: Array in [[-251.0, 8.5], [-232.0, 5.0], [-196.0, 10.5], [-168.0, 6.0], [-146.0, 9.5], [-137.0, 6.0], [-112.0, 5.0], [-95.0, 10.0],
+			[-88.0, 5.5], [-50.0, 7.5], [-41.0, 11.0], [-27.0, 5.0], [38.0, 6.0], [71.0, 9.0], [80.0, 5.0], [112.0, 7.0], [158.0, 7.0], [187.0, 11.0], [206.0, 5.5], [243.0, 9.0]]:
+		for k in 5:
+			var q: float = tower[0] + rng.randfn(0.0, 3.2) * float(k > 0)
+			var s: float = tower[1] * [0.62, 0.45, 0.36, 0.24, 0.17][k]
+			crags[k % 2].append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.5, 0.5) + PI * float(k % 2)).rotated(Vector3.BACK, rng.randfn(0.0, 0.07)).scaled(Vector3(s * 0.85, s * 1.25, s * 0.7)), Vector3(q, t.arrival.y - s * 0.25, t.cliff_z + maxf(t._rock_d(q, t.arrival.y - 1.0), 0.0) - s * 0.35)))
 	st.index()
 	var turf := rock_material(false).duplicate() as ShaderMaterial
 	turf.set_shader_parameter("turf_mat", 1.0)
@@ -342,12 +491,12 @@ func _cliff_plants() -> void:
 	# A few on the far side of the Warden, clear of the view from the camp.
 	var d0: float = t._legs[0]["dir"]
 	# And along the very edge, out over the drop.
-	for k in 26:
+	for k in 44:
 		var x := rng.randf_range(-262.0, 262.0)
 		if absf(x - t.top_point.x) < 13.0 or absf(x - t.town_falls_x) < 13.0:
 			continue
 		var tree := rng.randf() < 0.45
-		field.add("pine" if tree else "shrub", _windswept(Vector3(x, t.arrival.y - (1.6 if tree else 0.7), t.cliff_z + maxf(t._rock_d(x, t.arrival.y - 1.5), 0.0) - 0.1), rng.randf_range(0.28, 0.5) if tree else rng.randf_range(0.5, 1.0)), Color(0.24, 0.34, 0.2))
+		field.add("pine" if tree else "shrub", _windswept(Vector3(x, t.arrival.y - (1.6 if tree else 0.7), t.cliff_z + maxf(t._rock_d(x, t.arrival.y - 1.5), 0.0) - 0.1), (rng.randf_range(0.28, 0.5) if absf(x) < 140.0 else rng.randf_range(0.45, 0.95)) if tree else rng.randf_range(0.5, 1.0)), Color(0.24, 0.34, 0.2))
 	for k in 3:
 		var x := t.statue_x - d0 * (19.0 + k * 3.4)
 		var y: float = t._y0 - 3.0 - k * 1.5
@@ -368,6 +517,16 @@ func _cliff_plants() -> void:
 		var s := rng.randf_range(0.35, 0.95)
 		field.add("heather" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(x, y) + Vector3(0, -0.1, -0.15)),
 			Color(0.30, 0.34, 0.20) if heather else Color(0.24, 0.33, 0.17).lerp(Color(0.42, 0.40, 0.19), rng.randf()))
+	var fallen: Array = []
+	for k in 60:
+		var x := t.falls_x - rng.randf_range(4.0, 24.0)
+		var y := t.falls_top + rng.randf_range(-10.0, 3.0)
+		var up := _face_normal(x, y).y
+		if fallen.size() >= 16 or up < 0.30 or t._trail_near(x, y) > 0.02:
+			continue
+		var s := rng.randf_range(0.35, 1.0) * (1.7 if k % 7 == 0 else 1.0)
+		fallen.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randfn(0.0, 0.2)).scaled(Vector3(s * 1.3, s * 0.8, s)), _face_point(x, y) + Vector3(0, s * 0.25, -0.1)))
+	_multimesh(_bed_mesh(911), fallen, rock_material(false), "ShelfStones")
 	_ferns(field)
 	field.finish()
 
@@ -455,6 +614,16 @@ func _path_greenery() -> void:
 			q.z = t.cliff_z + t._rock_d(q.x, q.y) - 0.1
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)).scaled(Vector3.ONE * rng.randf_range(0.9, 2.0)), q))
 			tuft_col.append(green.call())
+	# The green shelf beside the spring: thick at its brink, where nobody treads.
+	for tries in 1500:
+		if tries % 100 == 0:
+			await Pace.rest("climb: shelf greenery")
+		var at := Vector2(t.falls_x - rng.randf_range(3.5, 26.0), t.falls_top + rng.randf_range(-11.0, 4.0))
+		var up := _face_normal(at.x, at.y).y
+		if up < 0.34 or t._trail_near(at.x, at.y) > 0.02 or rng.randf() > (0.75 if up < 0.72 else 0.16):
+			continue
+		tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.7)), _face_point(at.x, at.y) + Vector3(0, -0.03, -0.05)))
+		tuft_col.append(green.call())
 	var x := -t.rock_half_span + 6.0
 	while x < t.rock_half_span - 6.0:
 		x += rng.randf_range(0.2, 0.9) * (3.0 if clump.get_noise_1d(x * 1.5) < -0.05 else 1.0)
@@ -509,13 +678,13 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 			# the spring runs out over its sill first; the town's stream has done that already
 			var sill := t.cliff_z + t._rock_d(p.x, y_top - 2.2) + 0.45 + 0.35 * pull.get_noise_1d(c * 3.0 + 40.0) if spring else p.z
 			if spring:
-				p = Vector3(x + u * w * 0.42, y_top + 0.12 * u * u, t.cliff_z + t.vista_d(p.x, p.y) + 1.9)
+				p = Vector3(x + u * w * 0.34, y_top + 0.16 * u * u + 0.14 * pull.get_noise_1d(c * 4.0 + 200.0), t.cliff_z + t.vista_d(p.x, p.y) + 1.3)
 			var v := Vector3(u * 0.55 + 0.35 * pull.get_noise_1d(c * 5.0 + 9.0), -0.6, 2.2 + 1.0 * pull.get_noise_1d(c * 2.0) + 0.6 * cos(u * PI * 0.5) + layer * 0.5)
 			var air := 0.0
 			var foam := 0.3
 			var strip: Array = []
 			for k in 260:
-				strip.append([p + Vector3(0, 0, 0.35 * layer), k * TICK, air, foam, smoothstep(0.0, 3.0, float(k)) * smoothstep(y_bot, y_bot + 22.0, p.y)])
+				strip.append([p + Vector3(0, 0, 0.35 * layer), k * TICK, air, foam, smoothstep(0.0, 12.0 if spring else 3.0, float(k)) * smoothstep(y_bot, y_bot + 22.0, p.y)])
 				if p.y < y_bot:
 					break
 				if p.z < sill and p.y > y_top - 0.6:
@@ -547,8 +716,11 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 				# The body wanders in its bed, and spreads the further it has come.
 				var down: float = y_top - q[0].y
 				var mid := 0.30 * pull.get_noise_1d(down * 0.22 + 70.0) * smoothstep(0.0, 12.0, down)
-				var half := 0.62 + 0.22 * pull.get_noise_1d(down * 0.31 + 140.0) + 0.25 * smoothstep(20.0, 90.0, down)
-				var inside: float = (1.0 - absf((float(c) / (STRIPS - 1) - 0.5) * 2.0 - mid) / half) * 2.2 * minf(1.0, minf(c, STRIPS - 1 - c) / 1.5)
+				var half := 0.60 + 0.20 * pull.get_noise_1d(down * 0.31 + 140.0) + 0.25 * smoothstep(20.0, 90.0, down)
+				var side := (float(c) / (STRIPS - 1) - 0.5) * 2.0
+				# each side comes and goes by itself, in tongues a few metres long
+				half *= 1.0 + smoothstep(1.0, 7.0, down) * (0.75 * pull.get_noise_2d(signf(side) * 31.0, down * 1.1) + 0.45 * pull.get_noise_2d(signf(side) * 77.0, down * 3.4))
+				var inside: float = (1.0 - absf(side - mid) / maxf(half, 0.2)) * 1.7 * minf(1.0, minf(c, STRIPS - 1 - c) / 2.0)
 				st.set_color(Color(q[2], q[3], clampf(inside, 0.0, 1.0), q[4]))
 				st.set_uv(Vector2(float(c) / (STRIPS - 1) * w * 4.0, float(q[1]) * 1.3))      # its strands are finer than a river's
 				st.set_normal(Vector3(0.0, 0.25, 0.97))
@@ -590,6 +762,27 @@ func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 		mi.name = "Spray"
 		mi.visibility_range_end = 260.0
 		root.add_child(mi)
+
+
+## What the spring pours over: a worn bed of stone across the mouth, with blocks at either side that
+## the water has not shifted yet.
+func _spring_sill() -> void:
+	var xf: Array = []
+	var y: float = t.falls_top + 0.6
+	for k in 5:
+		var x := t.falls_x + (k - 2) * 1.25 + rng.randfn(0.0, 0.12)
+		var edge := t.cliff_z + t._rock_d(x, y - 2.2)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randfn(0.0, 0.25)).scaled(Vector3(rng.randf_range(0.85, 1.1), rng.randf_range(0.5, 0.9), rng.randf_range(1.1, 1.5))), Vector3(x, y - 0.10 - 0.07 * (2 - absi(k - 2)) + 0.05, edge - 0.75 + rng.randf_range(-0.2, 0.2))))
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			var x: float = t.falls_x + side * (1.75 + 0.6 * k)
+			var s: float = [0.95, 0.75, 0.6][k]
+			xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.BACK, side * rng.randf_range(0.05, 0.2)).scaled(Vector3(s, s * 0.9, s * 1.1)), Vector3(x, y + 0.55 - 0.1 * k, t.cliff_z + t._rock_d(x, y - 2.2) - 1.0 - 0.7 * k + rng.randf_range(-0.2, 0.3))))
+	# two that part it right at the lip
+	for part: Array in [[-0.55, 0.42], [0.80, 0.30]]:
+		var x: float = t.falls_x + part[0]
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.BACK, 0.2).scaled(Vector3(part[1], part[1] * 1.3, part[1] * 1.2)), Vector3(x, y + part[1] * 0.75, t.cliff_z + t._rock_d(x, y - 2.2) - 0.05)))
+	_multimesh(_bed_mesh(921), xf, rock_material(false), "SpringSill")
 
 
 # --------------------------------------------------------------- the Warden
@@ -747,11 +940,76 @@ class Flock extends Node3D:
 		rotate_y(speed * delta)
 
 
+## A buzzard a metre across, flying along -Z: a round body, pale head and yellow bill, a barred tail,
+## wings brown above and cream below with dark tips spread like fingers.
+func _bird_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const BACK := Color(0.105, 0.060, 0.032, 0.0)
+	const BELLY := Color(0.34, 0.245, 0.150, 0.0)
+	const DARK := Color(0.035, 0.022, 0.015, 1.0)
+	const CREAM := Color(0.46, 0.37, 0.25, 1.0)
+	var body := [[-0.315, 0.0, -0.012], [-0.285, 0.013, 0.0], [-0.262, 0.032, 0.006], [-0.215, 0.041, 0.008], [-0.165, 0.040, 0.002], [-0.06, 0.066, -0.006], [0.05, 0.062, -0.006], [0.15, 0.036, 0.0], [0.24, 0.012, 0.004]]
+	var ring := func(k: int, a: float) -> Vector3:
+		return Vector3(cos(a) * body[k][1], body[k][2] + sin(a) * body[k][1] * 0.92, body[k][0])
+	for k in body.size() - 1:
+		for q in 8:
+			var a := TAU * q / 8.0
+			var b := TAU * (q + 1) / 8.0
+			for v: Array in [[k, a], [k, b], [k + 1, a], [k, b], [k + 1, b], [k + 1, a]]:
+				var z: float = body[v[0]][0]
+				var col := BACK.lerp(BELLY, smoothstep(0.25, -0.45, sin(v[1])))
+				if z < -0.27:
+					col = Color(0.55, 0.36, 0.05, 0.0)
+				elif z < -0.18:
+					col = col.lerp(Color(0.30, 0.21, 0.13, 0.0), 0.7)
+				st.set_color(col)
+				st.set_normal(Vector3(cos(v[1]), sin(v[1]), 0.0))
+				st.add_vertex(ring.call(v[0], v[1]))
+	# Each feathered surface twice, a finger's breadth apart: brown above, pale below.
+	var web := func(p: Array, top: Array, under: Array) -> void:
+		for layer in 2:
+			var up := Vector3(0, 0.006 if layer == 0 else -0.008, 0)
+			for j: int in [0, 1, 2, 1, 3, 2]:
+				st.set_color((top if layer == 0 else under)[j])
+				st.set_normal(Vector3.UP if layer == 0 else Vector3.DOWN)
+				st.add_vertex((p[j] as Vector3) + up)
+	for q in 6:       # the tail, a fan of six
+		var a := (q - 3) / 3.0 * 0.42
+		var b := (q - 2) / 3.0 * 0.42
+		for j in 3:
+			var r0 := 0.05 + 0.17 * j / 3.0
+			var r1 := 0.05 + 0.17 * (j + 1) / 3.0
+			var c := Color(0.30, 0.20, 0.12, 1.0) if j != 2 else DARK
+			web.call([Vector3(sin(a) * r0, 0, 0.15 + cos(a) * r0), Vector3(sin(b) * r0, 0, 0.15 + cos(b) * r0), Vector3(sin(a) * r1, 0, 0.15 + cos(a) * r1), Vector3(sin(b) * r1, 0, 0.15 + cos(b) * r1)], [c, c, c, c], [c * 1.3, c * 1.3, c * 1.2, c * 1.2])
+	var wing := [[0.035, -0.12, 0.10], [0.15, -0.155, 0.13], [0.27, -0.165, 0.125], [0.38, -0.135, 0.10], [0.46, -0.095, 0.065]]      # x, front edge, back edge
+	for side: float in [-1.0, 1.0]:
+		for k in wing.size() - 1:
+			for j in 4:
+				var p: Array = []
+				var over: Array = []
+				var under: Array = []
+				for v: Array in [[k, j], [k + 1, j], [k, j + 1], [k + 1, j + 1]]:
+					var w: Array = wing[v[0]]
+					var f: float = v[1] / 4.0
+					p.append(Vector3(side * w[0], 0.014 * sin(PI * minf(f * 1.4, 1.0)), lerpf(w[1], w[2], f)))
+					over.append(BACK.lerp(DARK, smoothstep(0.55, 1.0, f)) + Color(0.03, 0.02, 0.012, 1.0) * float(v[1] % 2))
+					under.append(DARK if f > 0.9 else CREAM.lerp(Color(0.16, 0.10, 0.06, 1.0), 0.75 if v[1] == 1 or v[0] == 4 else 0.12 * v[1]))
+				web.call(p, over, under)
+		for k in 5:      # fingers
+			var z := -0.085 + 0.034 * k
+			var a := -0.42 + 0.27 * k
+			var root_ := Vector3(side * 0.455, 0, z)
+			var tip := root_ + Vector3(side * cos(a), 0, sin(a)) * (0.15 - 0.012 * absf(k - 1.0))
+			web.call([root_ + Vector3(0, 0, -0.015), root_ + Vector3(0, 0, 0.018), tip + Vector3(0, 0, -0.005), tip + Vector3(0, 0, 0.006)], [DARK, DARK, DARK, DARK], [CREAM * 0.55, CREAM * 0.55, DARK, DARK])
+	return st.commit()
+
+
 func _birds() -> void:
 	var mid := (t._x_lo + t._x_hi) * 0.5
-	var mesh: Mesh = load("res://models/beyond/wonder_crow_fly.res")
+	var mesh := _bird_mesh()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://art/shaders/wonder_wings.gdshader")
+	mat.shader = preload("res://scenes/intro/materials/climb_bird.gdshader")
 	for f in [[Vector3(mid - 10.0, t._y0 + 34.0, t.cliff_z + 55.0), 30.0, 7, 0.16],
 			[Vector3(mid + 70.0, t._y0 - 18.0, t.cliff_z + 120.0), 55.0, 9, -0.09],
 			[Vector3(t.falls_x, t.falls_top - 30.0, t.cliff_z + 40.0), 20.0, 5, 0.22],

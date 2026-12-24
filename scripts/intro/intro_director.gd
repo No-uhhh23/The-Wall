@@ -77,7 +77,7 @@ func _start_climb(arrive: Vector3) -> void:
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
-	await hosts.show_title(L.CLIMB_TITLE, "", 1.4)
+	await hosts.show_title(L.CLIMB_TITLE, "", 1.4, false)
 	if _stage != "climb":
 		return
 	_key(L.KEYS_WALK)
