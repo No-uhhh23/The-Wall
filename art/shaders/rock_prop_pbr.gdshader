@@ -75,7 +75,7 @@ void vertex() {
 		// Mostly its brightness: stones on grass should not turn green.
 		float lum = dot(ga, vec3(0.333)) / max(dot(ra, vec3(0.333)), 0.02);
 		vec3 want = mix(vec3(lum), ga / max(ra, vec3(0.02)), 0.3);
-		v_match = mix(vec3(1.0), clamp(want, 0.5, 1.8), ground_match);
+		v_match = mix(vec3(1.0), clamp(want, 0.5, 1.8), best == 5 ? max(ground_match, 0.8) : ground_match);      // on ash a stone left black reads as a hole
 	}
 	// A stone of the other kind keeps its grain but takes the colour of the cliffs round it:
 	// from afar the brown ones lay on white peaks like litter.

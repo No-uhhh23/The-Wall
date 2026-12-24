@@ -42,6 +42,8 @@ const DENSITY := {
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
 	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
 }
+## What breaks out of the ground does so along veins, thick here and missing there, not sprinkled.
+const OUTBREAKS := [Kind.CRYSTAL, Kind.OBSIDIAN, Kind.BASALT, Kind.HOODOO, Kind.GLASSTREE]
 const GATHERED := [BeyondWorldGen.Biome.FROSTPEAKS, BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.ASHEN, BeyondWorldGen.Biome.NIGHTFOLD]
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
 ## up long bare slopes and sits rubble at the feet of cliffs.
@@ -168,7 +170,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 17
+const PLAN_VERSION := 19
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -209,6 +211,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
 			# On the land round the squares things stand together, with open ground between.
 			var grove := -1.0
+			var vein := 0.25 + 2.6 * smoothstep(-0.02, 0.28, _cluster.get_noise_2d(x * 1.3 - 3100.0, z * 1.3)) if BeyondWorldGen.inside(x, z) else 1.0
 			var wood := _wood(b, x, z) if BeyondWorldGen.inside(x, z) else 1.0
 			if not BeyondWorldGen.inside(x, z):
 				grove = 0.05 + 3.4 * smoothstep(0.10, 0.42, _cluster.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
@@ -219,6 +222,8 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 					p *= cluster
 				if kind == Kind.PINE or kind == Kind.BROADLEAF:
 					p *= wood
+				elif kind in OUTBREAKS and grove < 0.0:
+					p *= vein
 				if GATHERED.has(b) and grove >= 0.0 and kind != Kind.POOL:
 					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
@@ -246,8 +251,10 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 ## upwards: spread evenly they looked like pins in a map from every hill.
 func _wood(b: int, x: float, z: float) -> float:
 	match b:
+		BeyondWorldGen.Biome.DEEPWOOD:
+			return 0.40 + 1.7 * smoothstep(-0.12, 0.16, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
 		BeyondWorldGen.Biome.VALE:
-			return 0.22 + 6.5 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+			return 0.40 + 6.0 * smoothstep(0.02, 0.24, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
 		BeyondWorldGen.Biome.HIGHLANDS:
 			return 0.14 + 4.6 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
 		BeyondWorldGen.Biome.FROSTPEAKS:
@@ -399,7 +406,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	if kind == Kind.STACK:
 		if y > 9.0 or y < -14.0:   # out in the surf, or just above it
 			return
-	elif y < 0.6 and kind != Kind.DEAD:
+	elif y < (-1.6 if kind == Kind.DEAD else 0.6):      # drowned trees stand in the shallows, not out on the lake
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return

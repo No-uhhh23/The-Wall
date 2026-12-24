@@ -5,9 +5,9 @@
 
 uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_rough : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D biome_a : filter_linear, repeat_disable;
-uniform sampler2D biome_b : filter_linear, repeat_disable;
-uniform sampler2D biome_c : filter_linear, repeat_disable;
+uniform sampler2D biome_a : filter_linear_mipmap, repeat_disable;
+uniform sampler2D biome_b : filter_linear_mipmap, repeat_disable;
+uniform sampler2D biome_c : filter_linear_mipmap, repeat_disable;
 // R: broad patches (1 tile = 256 m at noise_scale 1), G: medium, B: fine, A: cells.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform bool has_biome_map = false;

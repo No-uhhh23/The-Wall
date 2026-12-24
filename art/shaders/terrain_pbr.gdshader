@@ -184,12 +184,16 @@ void fragment() {
 	// Metre-sized noise: tears every border below, so none of the coarse grids
 	// behind them (16 m biomes, 8 m slopes) shows its square cells.
 	// From afar it is smaller than a pixel and averages out: not looked up.
+	// On a steep face it is laid on from the side: from above it runs down one flank in combed lines.
+	vec2 face = p.xz + hs;
+	bool side_on = rim_beds == 0.0 && wn.y < 0.80;
+	if (side_on) face = abs(wn.x) > abs(wn.z) ? p.zy : p.xy;
 	vec4 nf = vec4(0.5);
 	vec4 nf2 = vec4(0.5);
 	float fine = 1.0 - smoothstep(420.0, 700.0, dist);
 	if (fine > 0.0) {
-		nf = mix(nf, noise4(p.xz + hs, 4.3), fine);
-		nf2 = mix(nf2, noise4(p.zx + hs, 13.7), fine);
+		nf = mix(nf, noise4(face, 4.3), fine);
+		nf2 = mix(nf2, noise4(face.yx, 13.7), fine);
 	}
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
@@ -216,6 +220,7 @@ void fragment() {
 	}
 	up -= 0.10 * rim_carved;      // narrow ledges stay bare rock
 	float jitter = (nm.g - 0.5);
+	if (side_on) jitter = noise4(face, 41.0).g - 0.5;
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
@@ -259,6 +264,9 @@ void fragment() {
 		g.albedo *= mix(vec3(1.0), mix(vec3(1.13, 1.06, 0.86), vec3(0.70, 0.82, 0.72), damp), turf * 0.75);
 		g.albedo *= 1.0 + (nf2.b - 0.5) * 0.9 * turf;
 	}
+
+	// The photo of ash has a few dark clots: on a whole mountain they line up like a leopard's coat.
+	if (afar > 0.0 && wb.y > 0.02) g.albedo = mix(g.albedo, photo_mean(L_ASH) * mix(GROUND_TINT[5], GROUND_TINT[5] * GROUND_DRY[5], dryness) * (0.8 + 0.4 * nm.b), wb.y * afar * 0.6);
 
 	// Softer borders: about 0.6 near, 1.2 far (in hblend's units), so a border
 	// is a mix of the two textures by their height maps, not a hard cut.
@@ -386,6 +394,24 @@ void fragment() {
 				r.height = mix(r.height, rf.height, far);
 			}
 		}
+		// Every stone leans to the average colour of the rock within some 150 m, so one passes
+		// into the next like weather: two flat colours meeting read as painted camouflage.
+		vec3 round_about = vec3(0.0);
+		if (rim_beds == 0.0) {
+			vec2 buv = (p.xz - world_min) / world_size;
+			vec4 ra = textureLod(biome_a, buv, 3.5);
+			vec4 rb4 = textureLod(biome_b, buv, 3.5);
+			vec4 rc = textureLod(biome_c, buv, 3.5);
+			float all = 0.0;
+			for (int i = 0; i < BIOMES; i++) {
+				float w = bw_at(ra, rb4, rc, i);
+				if (w < 0.04) continue;
+				round_about += photo_mean(ROCK_OF[i]) * w;
+				all += w;
+			}
+			round_about /= max(all, 0.01);
+			r.albedo *= clamp(round_about / max(photo_mean(ROCK_OF[b1]), vec3(0.02)), 0.4, 2.5);
+		}
 		// At a region border the two rocks blend instead of meeting on a line.
 		int b2 = b1; float w2 = -1.0;
 		for (int i = 0; i < BIOMES; i++) {
@@ -396,13 +422,7 @@ void fragment() {
 			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile * (far < 0.5 ? 1.0 : 4.0), vec2(2.1, 7.7), detail, normal_strength);
 			float bt = clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0);
 			if (rim_beds == 0.0) {
-				// Each leans to the colour between them, so one stone passes into the other
-				// over a hundred metres: two flat colours meeting read as painted camouflage.
-				vec3 m1 = photo_mean(ROCK_OF[b1]);
-				vec3 m2 = photo_mean(ROCK_OF[b2]);
-				vec3 mid = mix(m1, m2, bt);
-				r.albedo *= mix(vec3(1.0), mid / max(m1, vec3(0.02)), 0.92);
-				rb.albedo *= mix(vec3(1.0), mid / max(m2, vec3(0.02)), 0.92);
+				rb.albedo *= clamp(round_about / max(photo_mean(ROCK_OF[b2]), vec3(0.02)), 0.4, 2.5);
 			}
 			r = hblend(r, rb, bt, edge);
 		}
@@ -410,6 +430,8 @@ void fragment() {
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
 		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure;
+		// Half ground, half rock: the great cracks would come through as rows of dark clots.
+		if (rim_beds == 0.0) cr *= smoothstep(0.45, 0.95, rockiness);
 		if (cr > 0.01) {
 			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
 			vec3 tilt = big.n - wn * dot(big.n, wn);
@@ -421,6 +443,7 @@ void fragment() {
 		// Between two regions the stone takes the dust of the ground it stands in:
 		// no pale slab of the next land's cliff lying in the sand.
 		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * (rim_beds > 0.0 ? 0.65 : 0.65 * smoothstep(0.35, 0.75, up)));
+		if (rim_beds == 0.0) r.albedo = mix(r.albedo, g.albedo, 0.55 * (1.0 - rockiness) * afar);
 		result = hblend(g, r, rockiness, edge);
 	}
 

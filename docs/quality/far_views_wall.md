@@ -30,3 +30,11 @@ lists of their own (`far_views_north.md`, `far_views_town.md`). Camera: `x,z,up,
 | 24 | Frostfang Citadel | -600,200,30,55,3 | white castle lost on white snow | dark blue-grey stone under its snow | fixing |
 | 25 | Stonehorn's stone stacks | -1035,412,60,-60,-8 | the same factory chimney, always alone | broad foot, ledges, stumps, leaning, in families | fixing |
 | 26 | Floating islands | 100,1250,30,100,0 | flat plates with a ruled edge | rims dip and climb | fixing |
+| 27 | Ashen mountain south of the Forge | 100,1250,30,100,0 | dark clots in rows, like a leopard's coat | the clots fade into the ash's own colour with distance | fixing |
+| 28 | Same mountain, Ashen Reach | 100,1250,30,100,0 | black stones look like holes in the slope | stones take the ash's brightness | fixing |
+| 29 | Mirefen's lake | 950,-1100,25,70,-2 | full-grown trees standing far out in open water | drowned trees only in the shallows | fixing |
+| 30 | Shimmerglass round Thornwatch | 500,1600,20,-45,-1 | crystals sprinkled evenly to the horizon | they break out along veins | fixing |
+| 31 | Ashen Reach by the Forge | 1400,600,30,55,0 | obsidian and basalt at equal distances | same | fixing |
+| 32 | Snow hill before Frostfang | -600,200,30,32,-2,25 | snow combed into slanting lines | noise laid on from the side where it is steep | fixing |
+| 33 | Deepwood from above | -488,-1272,60,-140,-7 | a forest with as much bare floor as trees | thick stands and clearings, same number of trees | fixing |
+| 34 | Hollowmere Keep | -700,-900,25,75,-3 | pale castle fades into the white mountain behind | darker mossy stone | fixing |
