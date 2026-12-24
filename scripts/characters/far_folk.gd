@@ -1,15 +1,19 @@
 extends RefCounted
-## Somebody more than 30 m away, drawn as one mesh. Near by a person is about fifteen pieces (skin, face,
+## Somebody some way off, put together into one mesh. Near by a person is about fifteen pieces (skin, face,
 ## hair, coat, trousers, boots, gloves ...), each drawn once for the picture and again for every shadow:
 ## thirty people across the square were a quarter of all the town's draw calls.
 ##
-## models/people/far_people.res (tools/sculpt/bake_far_people.gd) holds every piece in a simple form; here the
-## ones a person has on are put together in their own colours. What it does not know (a sword, a lantern, a
-## cloak, a class's glowing crest) stays as it is. VrmBody._dress_for() asks for it and takes it off again.
+## models/people/far_people.res (tools/sculpt/bake_far_people.gd) holds every piece as Godot would draw it
+## from 31 m on; here the ones a person has on are joined: the clothes, all in the one material they share
+## anyway (finery.gdshader), their wool dyed, and the body, face and hair, their pictures worked into the
+## corners (folk_far.gdshader). The shadow is a mesh of its own, of just the pieces that throw one
+## (folk_shade.gdshader). What the file does not know (a sword, a lantern, a cloak, a class's glowing
+## crest) stays as it is. VrmBody._as_one() asks for them and takes them off again.
 
 const DATA := "res://models/people/far_people.res"
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const MAT := preload("res://scenes/characters/materials/finery_far.gdshader")
+const MAT := preload("res://scenes/characters/materials/folk_far.gdshader")
+const SHADE := preload("res://scenes/characters/materials/folk_shade.gdshader")
 # what a corner of a body is
 const SKIN := 0
 const FACE := 1
@@ -17,13 +21,17 @@ const SCALP := 2
 const HAIR := 3
 const HAND := 4
 const SUIT := 5
-const WOOL := Color(0.1972, 0.0658, 0.0329)      # (0.478 * WOOL in finery.gdshader) ^ 2.2: undyed
+const WHITE := 6
+const IRIS := 7
+## How far off a version of a mesh may be, in metres: a dot of a 1080p screen at 31, 50, 80 and 125 m.
+const OFF := [0.0402, 0.065, 0.104, 0.162]
 const PIVOTS := 17       # bones of CharacterLook's own skeleton
 
 static var _pieces := {}
 static var _straight := {}
 static var _skins := {}
 static var _mat: ShaderMaterial
+static var _shade_mat: ShaderMaterial
 static var _seen_from := -1            # msec
 static var _left: Array[int] = []      # work nobody waits for any more
 
@@ -44,9 +52,9 @@ static func at_hand() -> bool:
 	return false
 
 
-## Starts putting the wearer of `body` (a VrmBody) together on another core: what done() wants, or an empty
-## Dictionary while the file is not there yet.
-static func begin(body: Node3D) -> Dictionary:
+## Starts putting the wearer of `body` (a VrmBody) together on another core, or only what throws their
+## shadow: what done() wants, or an empty Dictionary while the file is not there yet.
+static func begin(body: Node3D, shade: bool) -> Dictionary:
 	if not at_hand():
 		return {}
 	for i in range(_left.size() - 1, -1, -1):
@@ -54,10 +62,10 @@ static func begin(body: Node3D) -> Dictionary:
 			WorkerThreadPool.wait_for_task_completion(_left[i])
 			_left.remove_at(i)
 	var instead: Array[MeshInstance3D] = []
-	var parts := _worn(body.look, body, instead)
-	parts.append_array(_body(body, body.look, instead))
-	var job := {"instead": instead, "arrays": []}
-	job.task = WorkerThreadPool.add_task(_join.bind(parts, job.arrays), false, "somebody far away")
+	var parts := _worn(body.look, body, instead, shade)
+	parts.append_array(_body(body, body.look, instead, shade))
+	var job := {"instead": instead, "mesh": ArrayMesh.new(), "shade": shade}
+	job.task = WorkerThreadPool.add_task(_join.bind(parts, job.mesh, shade), false, "somebody far away")
 	return job
 
 
@@ -67,15 +75,20 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 		return null
 	WorkerThreadPool.wait_for_task_completion(job.task)
 	var look: CharacterLook = body.look
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, job.arrays)
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = MAT
+		_shade_mat = ShaderMaterial.new()
+		_shade_mat.shader = SHADE
 	var one := MeshInstance3D.new()
-	one.name = "FarOne"
-	one.mesh = mesh
-	one.material_override = _mat
+	one.name = "FarShade" if job.shade else "FarOne"
+	one.mesh = job.mesh
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if job.shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if job.shade:
+		one.material_override = _shade_mat
+	else:
+		for i in job.mesh.get_surface_count():
+			one.set_surface_override_material(i, _mat if job.mesh.surface_get_name(i) == "body" else body._lineless(CharacterMaterials.finery(), 3))
 	one.skin = _skin(look)
 	one.skeleton = NodePath("..")
 	look._skel.add_child(one)
@@ -97,7 +110,7 @@ static func drop(job: Dictionary) -> void:
 
 ## Everything below collects, on the main thread, what _join() then adds up: Callables that take the sum.
 
-static func _worn(look: CharacterLook, body: Node3D, instead: Array[MeshInstance3D]) -> Array[Callable]:
+static func _worn(look: CharacterLook, body: Node3D, instead: Array[MeshInstance3D], shade: bool) -> Array[Callable]:
 	var out: Array[Callable] = []
 	var head: Node3D = look._bones["head"]
 	var finery := CharacterMaterials.finery()
@@ -108,6 +121,8 @@ static func _worn(look: CharacterLook, body: Node3D, instead: Array[MeshInstance
 		var p: Dictionary = _pieces.get(g.mesh.resource_path.get_file().get_basename(), {})
 		if p.is_empty() or (g.name == "Garb" and g.get_parent().name == "Garb_head" and not look._covered.has("head")):
 			continue                       # (jewels in the hair would poke through its simple shape)
+		if shade and not body.casts(g):
+			continue
 		instead.append(g)
 		out.append(_add_worn.bind(p, look.garb_dye if g.name == "Garb" else UNDYED,
 			head.global_transform.affine_inverse() * g.global_transform if p.b.is_empty() else Transform3D.IDENTITY))
@@ -115,13 +130,15 @@ static func _worn(look: CharacterLook, body: Node3D, instead: Array[MeshInstance
 
 
 ## Skin, face and hair, in this person's colours (as VrmBody._tint and vrm_toon.gdshaderinc have them).
-static func _body(body: Node3D, look: CharacterLook, instead: Array[MeshInstance3D]) -> Array[Callable]:
+static func _body(body: Node3D, look: CharacterLook, instead: Array[MeshInstance3D], shade: bool) -> Array[Callable]:
 	var hair := false
 	var dye := Color(0, 0, 0, 0)       # the hair's dye and how much of it, and the light it takes
 	var dye_tint := Color.WHITE
 	var scalp := Color(0, 0, 0, 0)
 	var skin := Color.WHITE
 	var glove := Color(0, 0, 0, 0)
+	var suit := Color(0, 0, 0, 0)
+	var eyes := Color.WHITE
 	var meshes: Array = body.model_meshes()
 	var beside := look.get_node_or_null("VrmHair") as Node3D
 	if beside:
@@ -134,6 +151,9 @@ static func _body(body: Node3D, look: CharacterLook, instead: Array[MeshInstance
 			if m.resource_name.contains("Body_00_SKIN"):
 				skin = _color(m, "tint")
 				glove = _color(m, "glove")
+				suit = _color(m, "suit_color")
+			elif m.resource_name.contains("EyeIris"):
+				eyes = _color(m, "tint")
 			elif m.resource_name.contains("HairBack"):
 				scalp = _color(m, "recolor")
 			elif m.resource_name.contains("Hair_00_HAIR"):
@@ -162,11 +182,11 @@ static func _body(body: Node3D, look: CharacterLook, instead: Array[MeshInstance
 		top = (_straight[look.sex].binds[_straight[look.sex].head] as Transform3D).affine_inverse().origin.y + body.head_box.position.y + body.head_box.size.y * hat
 	# a bald man keeps a fringe (vrm_bald.gdshaderinc): above this the scalp shows
 	var bare: float = (body._brow_y + body.BALD_LINE) * body._scale if body._bald else INF
-	var out: Array[Callable] = [_add_body.bind(_pieces["body_%s%s" % [look.sex, "_helm" if on and hat <= 0.0 else ""]], skin, glove, scalp, dye_tint, body._grey, bare, body._head_z * body._scale)]
+	var out: Array[Callable] = [_add_body.bind(_pieces["body_%s%s" % [look.sex, "_helm" if on and hat <= 0.0 else ""]], [skin, glove, suit, eyes], scalp, dye_tint, body._grey, bare, body._head_z * body._scale)]
 	var key := "hair_%s_%d" % [look.sex, body._style]
 	if hair and _pieces.has(key):
 		out.append(_add_hair.bind(_pieces[key], dye, dye_tint, body._grey, top))
-	if beard and _pieces.has("beard_%d" % body._beard):
+	if beard and not shade and _pieces.has("beard_%d" % body._beard):
 		out.append(_add_hair.bind(_pieces["beard_%d" % body._beard], _color(beard, "recolor"), _color(beard, "tint"), body._grey, INF))
 	return out
 
@@ -179,41 +199,68 @@ static func _color(m: ShaderMaterial, what: String) -> Color:
 
 # ---- on another core
 
-static func _join(parts: Array[Callable], arr: Array) -> void:
-	var sum := {v = PackedVector3Array(), n = PackedVector3Array(), uv2 = PackedVector2Array(), c = PackedColorArray(), c1 = PackedByteArray(),
-		b = PackedInt32Array(), w = PackedFloat32Array(), i = PackedInt32Array()}
+static func _join(parts: Array[Callable], mesh: ArrayMesh, shade: bool) -> void:
+	var sum := {"shade": _nothing()} if shade else {}
 	for p in parts:
 		p.call(sum)
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = sum.v
-	arr[Mesh.ARRAY_NORMAL] = sum.n
-	arr[Mesh.ARRAY_TEX_UV2] = sum.uv2
-	arr[Mesh.ARRAY_COLOR] = sum.c
-	arr[Mesh.ARRAY_CUSTOM1] = sum.c1
-	arr[Mesh.ARRAY_BONES] = sum.b
-	arr[Mesh.ARRAY_WEIGHTS] = sum.w
-	arr[Mesh.ARRAY_INDEX] = sum.i
+	for what: String in sum:
+		var of: Dictionary = sum[what]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = of.v
+		arr[Mesh.ARRAY_NORMAL] = of.n
+		if what != "shade":
+			arr[Mesh.ARRAY_COLOR] = of.c
+		arr[Mesh.ARRAY_CUSTOM1] = of.c1
+		if what != "body":
+			arr[Mesh.ARRAY_TEX_UV2] = of.uv2
+		if what == "worn":
+			arr[Mesh.ARRAY_TEX_UV] = of.uv
+			arr[Mesh.ARRAY_CUSTOM0] = of.c0
+		arr[Mesh.ARRAY_BONES] = of.b
+		arr[Mesh.ARRAY_WEIGHTS] = of.w
+		arr[Mesh.ARRAY_INDEX] = of.l[0]
+		var further := {}
+		for k in range(1, OFF.size()):
+			if of.l[k].size() < of.l[k - 1].size():
+				further[OFF[k]] = of.l[k]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], further)
+		mesh.surface_set_name(mesh.get_surface_count() - 1, what)
 
 
 const UNDYED := Color(1, 1, 1, 0)
 
 
+## Whether this is plain wool, that takes a dye (finery.gdshader: WOOL).
+static func wool(c: Color) -> bool:
+	var top := maxf(maxf(c.r, c.g), maxf(c.b, 0.001))
+	return absf(c.a - 0.125) < 0.06 and Vector3(c.r / top, c.g / top, c.b / top).distance_to(Vector3(1.0, 0.607, 0.443)) < 0.035
+
+
 ## Clothes with their wool dyed (finery.gdshader: dye).
 static func _add_worn(sum: Dictionary, p: Dictionary, dye: Color, head: Transform3D) -> void:
 	var out: PackedColorArray = p.c
-	if not p.wool.is_empty():
+	if p.wool and dye.a > 0.0 and not sum.has("shade"):
 		out = out.duplicate()
-		var to := WOOL.lerp(dye.srgb_to_linear(), dye.a)
+		var to := dye.srgb_to_linear()
 		for i in out.size():
-			var w: float = p.wool[i]
-			if w > 0.0:
-				var c := out[i]
-				out[i] = Color(pow(minf(pow(c.r, 2.2) + to.r * w, 1.0), 1.0 / 2.2), pow(minf(pow(c.g, 2.2) + to.g * w, 1.0), 1.0 / 2.2),
-					pow(minf(pow(c.b, 2.2) + to.b * w, 1.0), 1.0 / 2.2), c.a)
-	_add(sum, p, out, p.c1, 0, head)
+			var c := out[i]
+			if wool(c):
+				var shade := pow(maxf(maxf(c.r, c.g), c.b) / 0.478, 2.2)
+				out[i] = Color(_mixed(c.r, to.r * shade, dye.a), _mixed(c.g, to.g * shade, dye.a), _mixed(c.b, to.b * shade, dye.a), c.a)
+	_add(sum, "worn", p, out, p.c1, 0, head)
 
 
-static func _add_body(sum: Dictionary, p: Dictionary, skin: Color, glove: Color, scalp: Color, dye_tint: Color, grey: float, bare: float, back: float) -> void:
+static func _mixed(from: float, to: float, much: float) -> float:
+	return pow(clampf(lerpf(pow(from, 2.2), to, much), 0.0, 1.0), 1.0 / 2.2)
+
+
+static func _add_body(sum: Dictionary, p: Dictionary, colors: Array, scalp: Color, dye_tint: Color, grey: float, bare: float, back: float) -> void:
+	if sum.has("shade"):
+		return _add(sum, "body", p, p.c, p.c1, PIVOTS)
+	var skin: Color = colors[0]
+	var glove: Color = colors[1]
+	var suit: Color = colors[2]
 	var c := PackedColorArray()
 	c.resize(p.c.size())
 	var c1: PackedByteArray = p.c1.duplicate()
@@ -226,13 +273,18 @@ static func _add_body(sum: Dictionary, p: Dictionary, skin: Color, glove: Color,
 			c[i] = _done(Color(0.75, 0.6, 0.52) * skin) if bald else _dyed(t * dye_tint, scalp, grey)
 			c1[i * 4 + 1] = 128 if bald else 0
 			continue
-		t *= skin
+		if part != WHITE:
+			t *= colors[3] if part == IRIS else skin
+		var l := t.r * 0.3 + t.g * 0.55 + t.b * 0.15
 		if part == HAND and glove.a > 0.5:
-			var l := 0.62 + 0.5 * (t.r * 0.3 + t.g * 0.55 + t.b * 0.15)
+			l = 0.62 + 0.5 * l
 			t = Color(glove.r * l, glove.g * l, glove.b * l)
+		elif part == SUIT:
+			l = 0.75 + 0.35 * l
+			t = Color(suit.r * l, suit.g * l, suit.b * l)
 		c[i] = _done(t)
-		c1[i * 4 + 1] = 255 if part == FACE else 128
-	_add(sum, p, c, c1, PIVOTS)
+		c1[i * 4 + 1] = 255 if part in [FACE, WHITE, IRIS] else 128
+	_add(sum, "body", p, c, c1, PIVOTS)
 
 
 static func _add_hair(sum: Dictionary, p: Dictionary, dye: Color, tint: Color, grey: float, top: float) -> void:
@@ -242,12 +294,13 @@ static func _add_hair(sum: Dictionary, p: Dictionary, dye: Color, tint: Color, g
 		c[i] = _dyed(p.c[i] * tint, dye, grey)
 	if top < INF:
 		p = p.duplicate()
-		var left := PackedInt32Array()
-		for k in range(0, p.i.size(), 3):
-			if minf(p.v[p.i[k]].y, minf(p.v[p.i[k + 1]].y, p.v[p.i[k + 2]].y)) < top:
-				left.append_array(p.i.slice(k, k + 3))
-		p.i = left
-	_add(sum, p, c, p.c1, PIVOTS)
+		p.l = p.l.map(func(idx: PackedInt32Array) -> PackedInt32Array:
+			var left := PackedInt32Array()
+			for k in range(0, idx.size(), 3):
+				if minf(p.v[idx[k]].y, minf(p.v[idx[k + 1]].y, p.v[idx[k + 2]].y)) < top:
+					left.append_array(idx.slice(k, k + 3))
+			return left)
+	_add(sum, "body", p, c, p.c1, PIVOTS)
 
 
 static func _dyed(c: Color, dye: Color, grey: float) -> Color:
@@ -261,13 +314,21 @@ static func _dyed(c: Color, dye: Color, grey: float) -> Color:
 	return _done(c)
 
 
-## A colour as the mesh keeps it, of the kind that is painted as it comes (finery_far.gdshader).
+## A colour as the mesh keeps it, of the kind that is painted as it comes (folk_far.gdshader).
 static func _done(c: Color) -> Color:
 	return Color(pow(clampf(c.r, 0.0, 1.0), 1.0 / 2.2), pow(clampf(c.g, 0.0, 1.0), 1.0 / 2.2), pow(clampf(c.b, 0.0, 1.0), 1.0 / 2.2), 1.0)
 
 
+static func _nothing() -> Dictionary:
+	return {v = PackedVector3Array(), n = PackedVector3Array(), uv = PackedVector2Array(), uv2 = PackedVector2Array(), c = PackedColorArray(),
+		c0 = PackedByteArray(), c1 = PackedByteArray(), b = PackedInt32Array(), w = PackedFloat32Array(), l = OFF.map(func(_o: float) -> PackedInt32Array: return PackedInt32Array())}
+
+
 ## `first`: which of the skin's binds the piece's bones count from (_skin).
-static func _add(sum: Dictionary, p: Dictionary, c: PackedColorArray, c1: PackedByteArray, first: int, head := Transform3D.IDENTITY) -> void:
+static func _add(into: Dictionary, what: String, p: Dictionary, c: PackedColorArray, c1: PackedByteArray, first: int, head := Transform3D.IDENTITY) -> void:
+	if not into.has(what) and not into.has("shade"):
+		into[what] = _nothing()
+	var sum: Dictionary = into["shade"] if into.has("shade") else into[what]
 	var from: int = sum.v.size()
 	var many: int = p.v.size()
 	if p.b.is_empty():
@@ -292,13 +353,19 @@ static func _add(sum: Dictionary, p: Dictionary, c: PackedColorArray, c1: Packed
 				b[i] += first
 		sum.b.append_array(b)
 		sum.w.append_array(p.w)
-	sum.uv2.append_array(p.uv2)
+	if what == "worn":
+		sum.uv.append_array(p.uv)
+		sum.uv2.append_array(p.uv2)
+		sum.c0.append_array(p.c0)
+	else:
+		sum.uv2.resize(from + many)      # nothing sways
 	sum.c.append_array(c)
 	sum.c1.append_array(c1)
-	var idx: PackedInt32Array = (p.i as PackedInt32Array).duplicate()
-	for i in idx.size():
-		idx[i] += from
-	sum.i.append_array(idx)
+	for k in OFF.size():
+		var idx: PackedInt32Array = (p.l[k] as PackedInt32Array).duplicate()
+		for i in idx.size():
+			idx[i] += from
+		sum.l[k].append_array(idx)
 
 
 ## The clothes' own binds, the same bones for what was taken off a person standing at rest, and the head

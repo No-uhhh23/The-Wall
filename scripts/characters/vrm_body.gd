@@ -1183,20 +1183,22 @@ func _far_lod() -> void:
 const STAGES := [10.0, 20.0, 31.0, 61.0, 130.0]
 const SHADOW_KEPT := ["Garb_chest", "Armor_chest", "Skull", "VrmBody", "VrmHair", "Cloak"]
 const HID := -2
-## From this stage on that one mesh would be all there is to see. 99, never: its colours are not close enough
-## yet (skin through cloth, smeared trims, the critic's look at PR 392); meant to be 3.
-const ONE_FROM := 99
+## From this stage on that one mesh is all there is to see.
+const ONE_FROM := 3
 const FarFolk := preload("res://scripts/characters/far_folk.gd")
-var _far_one: MeshInstance3D
-var _far_shown := false
-var _far_job := {}                             # that mesh while it is being put together
-var _far_instead: Array[MeshInstance3D] = []   # what it stands in for, on no layer meanwhile
-var _far_cast: Array = []                      # [mesh, its shadow setting] while only the shadow is left to it
+## [what throws the shadow, what is seen]: while it is being put together (far_folk.gd), then the mesh, and
+## the pieces it stands in for.
+var _far_job: Array[Dictionary] = [{}, {}]
+var _far_one: Array[MeshInstance3D] = [null, null]
+var _far_instead: Array = [[], []]
+var _far_shown := false         # all of it that this distance asks for is in place
+var _far_cast: Array = []       # [piece, its shadow setting] while only the shadow is left to it
 var _stage := 0
 var _undressed: Array = []      # [mesh, surface (-1: the override), its own material, the plain one, its shadow setting]
 
 
 func _dress_for(stage: int) -> void:
+	_far_lift()
 	for e: Array in _undressed:
 		if not is_instance_valid(e[0]):
 			continue
@@ -1211,7 +1213,6 @@ func _dress_for(stage: int) -> void:
 			g.set_surface_override_material(e[1], e[2])
 	_undressed.clear()
 	_stage = stage
-	_far_lift()
 	if stage == 0:
 		apart()
 		return
@@ -1242,37 +1243,52 @@ func _dress_for(stage: int) -> void:
 	_as_one()
 
 
-## Far enough: one mesh for the whole person (far_folk.gd), put together on another core over the next
-## looks. The very first one waits unseen until the graphics card is ready for its kind (FirstLook).
+## Far enough: one mesh throws the shadow, and further off one is all there is to see (far_folk.gd). They are
+## put together on another core over the next looks. The very first ones wait unseen until the graphics card
+## is ready for their kind (FirstLook).
 func _as_one() -> void:
 	if own or hair_only or not _dyed:
 		return
-	if _far_one == null:
-		if _far_job.is_empty():
-			_far_job = FarFolk.begin(self)
+	var shade := _stage < STAGES.size()
+	var whole := _stage >= ONE_FROM
+	for k in 2:
+		if not (shade if k == 0 else whole) or _far_one[k]:
+			continue
+		if _far_job[k].is_empty():
+			_far_job[k] = FarFolk.begin(self, k == 0)
 			return
-		_far_one = FarFolk.done(_far_job, self)
-		if _far_one == null:
+		_far_one[k] = FarFolk.done(_far_job[k], self)
+		if _far_one[k] == null:
 			return
-		_far_instead = _far_job.instead
-		_far_job = {}
-		_far_one.visible = false
+		_far_one[k].visible = false
+		_far_instead[k] = _far_job[k].instead
+		_far_job[k] = {}
 	if not FarFolk.may_be_seen():
 		return
-	var whole := _stage >= ONE_FROM
-	var shade := _stage < STAGES.size()
 	_far_shown = true
-	_far_one.visible = whole or shade
-	_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if not whole else \
-			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for g in _far_instead:
-		if not is_instance_valid(g):
-			continue
-		if whole or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-			g.layers = 0
-		else:
-			_far_cast.append([g, g.cast_shadow])
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if whole:
+		_far_one[1].visible = true
+		for g in _far_instead[1]:
+			if is_instance_valid(g):
+				g.layers = 0
+	if shade:
+		_far_one[0].visible = true
+		for g in _far_instead[0]:
+			if not is_instance_valid(g) or whole:
+				continue
+			if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				g.layers = 0
+			else:
+				_far_cast.append([g, g.cast_shadow])
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Whether this piece throws a shadow when somebody stands near.
+func casts(g: GeometryInstance3D) -> bool:
+	for e: Array in _undressed:
+		if is_same(e[0], g) and e[2] == null:
+			return e[4] == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## The pieces are seen and throw their shadows themselves again.
@@ -1281,28 +1297,28 @@ func _far_lift() -> void:
 		if is_instance_valid(e[0]):
 			e[0].cast_shadow = e[1]
 	_far_cast.clear()
-	for g in _far_instead:
-		if is_instance_valid(g):
-			g.layers = 1
-	if is_instance_valid(_far_one):
-		_far_one.visible = false
+	for k in 2:
+		for g in _far_instead[k]:
+			if is_instance_valid(g):
+				g.layers = 1
+		if is_instance_valid(_far_one[k]):
+			_far_one[k].visible = false
 	_far_shown = false
 
 
 ## Every piece by itself again: somebody comes near, or has changed clothes (the next look from afar
 ## puts them together anew).
 func apart() -> void:
-	if not _far_job.is_empty():
-		FarFolk.drop(_far_job)
-		_far_job = {}
-	if _far_one == null:
-		return
 	_far_lift()
-	if is_instance_valid(_far_one):
-		look._hanging.erase(_far_one)
-		_far_one.queue_free()
-	_far_one = null
-	_far_instead.clear()
+	for k in 2:
+		if not _far_job[k].is_empty():
+			FarFolk.drop(_far_job[k])
+			_far_job[k] = {}
+		if is_instance_valid(_far_one[k]):
+			look._hanging.erase(_far_one[k])
+			_far_one[k].queue_free()
+		_far_one[k] = null
+		_far_instead[k] = []
 
 
 func _shadow_kept(g: Node) -> bool:
