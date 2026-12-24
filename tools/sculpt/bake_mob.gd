@@ -38,6 +38,7 @@ func _bake(path: String, to: String) -> void:
 		parts.erase("extra")
 	var out := ImporterMesh.new()
 	var note := ""
+	var hair := []
 	for k: String in ["hide", "hair", "crystal", "eye", "wing", "glow"]:
 		if not parts.has(k):
 			continue
@@ -46,10 +47,17 @@ func _bake(path: String, to: String) -> void:
 		if k == "hide" or k == "hair":
 			a[Mesh.ARRAY_CUSTOM0] = _floats(a[Mesh.ARRAY_VERTEX])
 			fmt = CUSTOM
+		if k == "hair":
+			hair = a
+			note += " hair %d" % [(a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3]
+			continue
 		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, k, fmt)
 		note += " %s %d" % [k, (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3]
 	out.generate_lods(60.0, 25.0, [])
 	var mesh := out.get_mesh()
+	if not hair.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, hair, [], _fewer_locks(hair), CUSTOM)
+		mesh.surface_set_name(mesh.get_surface_count() - 1, "hair")
 	mesh.set_meta("pivots", head.pivots)
 	mesh.set_meta("shape", head.meta)
 	var err := ResourceSaver.save(mesh, to, ResourceSaver.FLAG_COMPRESS)
@@ -88,6 +96,25 @@ func _v2(f: FileAccess, n: int) -> PackedVector2Array:
 	for i in n:
 		o.append(Vector2(x[i * 2], x[i * 2 + 1]))
 	return o
+
+
+## Hair can't be simplified lock by lock, so from further off there are fewer locks.
+func _fewer_locks(a: Array) -> Dictionary:
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var locks: Array[PackedInt32Array] = []
+	var top := -1
+	for t in range(0, idx.size(), 3):
+		if mini(idx[t], mini(idx[t + 1], idx[t + 2])) > top:
+			locks.append(PackedInt32Array())
+		top = maxi(top, maxi(idx[t], maxi(idx[t + 1], idx[t + 2])))
+		locks[-1].append_array(idx.slice(t, t + 3))
+	var lods := {}
+	for l: Array in [[0.006, 2], [0.014, 4], [0.035, 10], [0.09, 30]]:
+		var some := PackedInt32Array()
+		for i in range(0, locks.size(), l[1]):
+			some.append_array(locks[i])
+		lods[l[0]] = some
+	return lods
 
 
 func _floats(p: PackedVector3Array) -> PackedFloat32Array:

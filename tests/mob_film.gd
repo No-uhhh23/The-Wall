@@ -50,6 +50,11 @@ func _run() -> void:
 	cam.fov = 24.0
 	view.add_child(cam)
 	(load("res://scripts/bosses/boss_look.gd") as GDScript).set("build_now", true)
+	if opt.has("black"):
+		we.environment = Environment.new()
+		we.environment.background_mode = Environment.BG_COLOR
+		we.environment.background_color = Color(0.93, 0.92, 0.88)
+		ground.hide()
 	for id in String(opt.who).split(",", false):
 		await _film(MobCatalog.get_def(StringName(id)))
 	OS.kill(OS.get_process_id())   # quit() waits for the loading thread
@@ -57,6 +62,8 @@ func _run() -> void:
 
 func _film(def: Dictionary) -> void:
 	var rows := String(opt.rows).split(",", false)
+	if opt.has("black"):
+		rows = PackedStringArray(["walk"])
 	if rows.is_empty():
 		rows = PackedStringArray(["walk", "run"])
 		for i in def.attacks.size():
@@ -75,6 +82,13 @@ func _film(def: Dictionary) -> void:
 		if def.plan == "flyer":
 			air.position.y = float(def.get("hover", 1.0)) if rows[y] != "death" else 1.6
 		_aim(r, def)
+		if opt.has("black"):
+			var ink := StandardMaterial3D.new()
+			ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ink.albedo_color = Color.BLACK
+			ink.cull_mode = BaseMaterial3D.CULL_DISABLED
+			for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+				m.material_override = ink
 		var times: Array = []
 		if rows[y] == "sit":
 			r.perched = 1.0
@@ -96,7 +110,7 @@ func _film(def: Dictionary) -> void:
 			var a: Dictionary = def.attacks[int(rows[y])]
 			r.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
 			times = [a.windup * 0.45, a.windup * 0.53, a.strike * 0.5, a.strike * 0.5, a.hold * 0.8, a.hold * 0.2 + a.recover * 0.5]
-		for x in N:
+		for x in N if not opt.has("black") else 1:
 			if rows[y] == "death" and def.plan == "flyer":      # it falls, then lies
 				air.position.y = maxf(air.position.y - [0.1, 0.5, 0.8, 99.0, 0.0, 0.0][x], 0.0)
 				if x == 3:

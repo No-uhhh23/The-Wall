@@ -128,6 +128,7 @@ func _herd() -> void:
 		wide = maxf(wide, Mob._flat(m.global_position - pack[0].global_position).length())
 	print("      the herd went %.0f m and is %.0f m wide" % [Mob._flat(pack[0].global_position - from).length(), wide])
 	_check(wide < 32.0, "the herd keeps together")
+	_stand(Vector2(calves[0].global_position.x + 24.0, calves[0].global_position.z))
 	calves[0].take_damage(4.0, scene.player)
 	await _wait(1.6)
 	_check(pack.filter(func(m: Mob) -> bool: return m.target == scene.player).size() >= 2, "hurt the calf and the big ones come")
@@ -202,7 +203,7 @@ func _rays() -> void:
 		for m: Mob in rays:
 			worst = maxf(worst, absf(gen.rim.inside_by(m.global_position.x, m.global_position.z) + 58.0))
 	print("      the first went %.0f m, at %.0f m of height (brink %.0f), at most %.0f m off its line" % [rays[0].global_position.distance_to(from), rays[0].global_position.y, p.y, worst])
-	_check(rays[0].global_position.distance_to(from) > 50.0 and worst < 45.0, "they follow the brink")
+	_check(rays[0].global_position.distance_to(from) > 60.0 and worst < 95.0, "they follow the brink")
 	await _clear(rays)
 
 

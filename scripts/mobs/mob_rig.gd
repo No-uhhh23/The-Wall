@@ -1522,8 +1522,8 @@ func _anim_flyer(delta: float) -> void:
 		neck = neck.lerp(Vector3(-0.12, motion._glance(_t * 0.8) * 0.8, 0), perched)
 		reach = maxf(reach, 0.62 * perched)
 		upright = float(shape.get("upright", 0.0)) * perched      # owls sit tall, over their feet
-		body_rot.x += 0.80 * upright
-		neck.x -= 0.92 * upright
+		body_rot.x += 0.60 * upright
+		neck.x -= 0.72 * upright
 		body_pos.y += 0.10 * upright
 	body_rot.x += flinch * 0.5
 	body_rot.z += flinch * 0.35 * fall_side
@@ -1540,7 +1540,7 @@ func _anim_flyer(delta: float) -> void:
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		var a := flap * amp + 0.10 + 0.12 * glide + 0.70 * open - fold * 0.15
-		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open - 0.10 * perched
+		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open - 0.10 * perched - 0.42 * upright
 		# folding sweeps a wing back along the body, never forward past the head
 		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * -0.72 - 0.12 * open), sgn * a))
 		var hand := sin(_phase - (0.6 if moth else 0.95)) * amp * 0.75
@@ -1552,7 +1552,7 @@ func _anim_flyer(delta: float) -> void:
 	_pose("head", head)
 	_pose("tail0", Vector3(sin(_phase * 0.5) * 0.06 - 0.3 * fold + 0.45 * reach, clampf(turn_rate * 0.15, -0.4, 0.4), 0))
 	for sk in ["l", "r"]:
-		_pose("talon_" + sk, Vector3(-0.95 * (1.0 - reach) + 0.75 * reach - 0.80 * upright, 0, 0))
+		_pose("talon_" + sk, Vector3(-0.95 * (1.0 - reach) + 0.75 * reach - 1.45 * upright, 0, 0))
 		_pose("hind_" + sk, Vector3(-0.35 * g - 0.3 * fold + sin(_t * 1.7) * 0.06, 0, 0))
 
 
