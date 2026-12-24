@@ -41,9 +41,9 @@ const ROOM_RANGE := 130.0
 const THEMES := {
 	"vale": {"stone": "stone_warm", "dark": "stone", "floor": "floor_vale", "banner": "cloth_wine", "rug": "woven_red",
 		"roof": "spire", "sides": 20, "r": 1.0, "h": 1.0, "spire": 27.0, "broken": [3, 5], "gaps": [3, 5], "ivy": 1.0, "lived": false, "trees": ["oak", "autumn"]},
-	"highlands": {"stone": "stone_moss", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_moss", "rug": "woven_green",
+	"highlands": {"stone": "stone_mere", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_moss", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.22, "h": 0.92, "spire": 20.0, "broken": [2], "gaps": [2], "ivy": 1.0, "lived": false, "trees": ["pine", "silver"]},
-	"frost": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_frost", "banner": "cloth_blue", "rug": "woven_blue",
+	"frost": {"stone": "stone_rime", "dark": "stone_blue", "floor": "floor_frost", "banner": "cloth_blue", "rug": "woven_blue",
 		"roof": "needle", "sides": 8, "r": 0.88, "h": 1.25, "spire": 32.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "snow": true, "trees": ["pine", "pine"]},
 	"ashen": {"stone": "stone_black", "dark": "stone_black", "floor": "floor_black", "banner": "minster_cloth", "rug": "woven_red",
 		"roof": "horns", "sides": 8, "r": 1.05, "h": 1.15, "spire": 36.0, "broken": [5], "gaps": [], "ivy": 0.0, "lived": true, "embers": true, "trees": []},

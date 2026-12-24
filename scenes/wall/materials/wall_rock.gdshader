@@ -54,7 +54,21 @@ uniform float haze_max = 0.78;
 uniform vec4 air_horizon : source_color = vec4(0.0);
 uniform vec4 air_zenith : source_color = vec4(0.0);
 uniform float air_share = 0.0;
+// The valley's own haze lies against the foot, as it does on the wood in front:
+// without it the pale tree tops ended on a hard line of black rock.
+uniform vec4 foot_color : source_color = vec4(0.8, 0.76, 0.7, 1.0);
+uniform float foot_density = 0.0;
+uniform float foot_height = 46.0;
+uniform vec3 foot_sun = vec3(0.0);                      // the low sun in that haze (fog_sun_scatter), linear
+uniform vec3 foot_sun_dir = vec3(0.0, 1.0, 0.0);
 group_uniforms;
+// Soil, moss and wet rubble on whatever faces up. Bare, every ledge caught the
+// sun along its lip and the whole face looked scribbled over with chalk.
+uniform float ledge_growth : hint_range(0.0, 1.0) = 0.0;
+// By night it is the black that hides the stars: under a full moon it stood there
+// lighter than the town at its foot, one pale blue sheet.
+global uniform float night_amount;
+uniform float night_sink : hint_range(0.0, 1.0) = 0.0;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
@@ -149,6 +163,8 @@ void fragment() {
 	// Overhangs (faces looking down) are darker still.
 	float down = clamp(-v_world_normal.y, 0.0, 1.0);
 	c *= 1.0 - down * 0.35;
+	float ledge = smoothstep(0.16, 0.55, v_world_normal.y + (mid.b - 0.5) * 0.3) * ledge_growth;
+	c = mix(c, mix(vec3(0.030, 0.034, 0.024), vec3(0.052, 0.049, 0.045), smoothstep(250.0, 600.0, v_local.y)) * (0.7 + 0.6 * n), ledge);
 	// Toward the crest the rock sinks into the storm.
 	c = mix(c, c * vec3(0.7, 0.72, 0.85), smoothstep(crest_height * 0.6, crest_height, v_local.y));
 	// --- close-up detail -----------------------------------------------
@@ -199,9 +215,10 @@ void fragment() {
 		float bed_shade = hash1(floor(ys / strata_thickness)) - 0.5;
 		c *= 1.0 + bed_shade * 0.16 * (0.3 + 0.7 * shown) * strata_strength * near_detail;
 		c *= 1.0 - cavity * cavity_strength;
-		c = mix(c, c * 1.18 + vec3(0.015), lip * 0.5);
+		c = mix(c, c * 1.18 + vec3(0.015), lip * 0.5 * (1.0 - ledge_growth * 0.7));
 		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	}
+	c *= 1.0 - night_sink * night_amount;
 	ALBEDO = clamp(c, 0.0, 1.0);
 	float from_below = 0.42 + 0.58 * exp(-max(v_local.y, 0.0) / 170.0);
 	EMISSION = ALBEDO * bounce_color * from_below * (0.55 + 0.75 * smoothstep(-0.35, 1.0, dot(nw, bounce_dir))) * (1.0 - cavity * 0.7);
@@ -211,6 +228,16 @@ void fragment() {
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);
 	float hz = 1.0 - exp(-dist * haze_density * (1.0 + haze_height_boost * smoothstep(150.0, crest_height, v_local.y)));
 	vec3 air = mix(air_horizon.rgb, air_zenith.rgb, pow(clamp((v_world_pos.y - CAMERA_POSITION_WORLD.y) / dist, 0.0, 1.0), 0.55));
-	FOG = vec4(mix(haze_color.rgb, air, air_share), clamp(hz, 0.0, haze_max));
+	hz = clamp(hz, 0.0, haze_max);
+	vec3 fog_col = mix(haze_color.rgb, air, air_share);
+	if (foot_density > 0.0) {
+		float low = max(wp.y - 6.0 + (broad.b - 0.5) * 34.0, 0.0) / foot_height;
+		float fz = (1.0 - exp(-dist * foot_density)) * exp(-low);
+		vec3 to = normalize(wp - CAMERA_POSITION_WORLD);
+		vec3 foot = foot_color.rgb + foot_sun * pow(max(dot(to, foot_sun_dir), 0.0), 8.0);      // the engine's own sum
+		fog_col = mix(fog_col, foot, fz / max(fz + hz * (1.0 - fz), 0.001));
+		hz = 1.0 - (1.0 - hz) * (1.0 - fz);
+	}
+	FOG = vec4(fog_col, hz);
 	SPECULAR = sheen * (1.0 - smoothstep(0.45, 0.72, s));
 }

@@ -27,7 +27,9 @@ const STANDS := {
 		["nunatak", -3060, -330, 200, 1.1], ["seracs", -2960, 40, 200, 1.24], ["ice_arch", -2850, 5, 100, 1.24], ["ice_wall", -2700, -75, 175, 1.08],
 		["seracs", -3203, -350, 30, 0.75], ["seracs", -3160, -385, 100, 1.1], ["ice_arch", -3085, -455, 50, 1.4], ["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2860, -850, 10, 1.24],
 		["ice_arch", -2610, -870, 20, 1.40], ["seracs", -3180, -850, 0, 1.24], ["nunatak", -3980, -900, 0, 0.8], ["seracs", -4060, -720, 90, 1.24],
-		["nunatak", -2330, -520, 20, 0.8]],
+				# smaller ones, so that no open slope is empty
+		["nunatak", -2432, -768, 0, 0.42], ["seracs", -2136, -24, 67, 0.62], ["nunatak", -4480, -752, 134, 0.55], ["nunatak", -3936, -488, 201, 0.34], ["seracs", -2232, -976, 268, 0.80], ["nunatak", -2176, -704, 335, 0.42], ["nunatak", -3664, -824, 42, 0.62], ["seracs", -4288, -872, 109, 0.55],
+		["nunatak", -3128, 112, 176, 0.34], ["seracs", -3496, 176, 310, 0.42], ["nunatak", -3792, -48, 17, 0.62], ["nunatak", -3040, -88, 84, 0.55], ["seracs", -3896, -744, 151, 0.34], ["nunatak", -2864, -168, 218, 0.80], ["nunatak", -2448, -40, 285, 0.42]],
 	"headlands": [
 		["colonnade", -2890, -3985, 75, 1.0], ["colonnade", -2810, -4090, 160, 0.8], ["sea_gate", -3015, -4060, 20, 1.1], ["fang", -2690, -4015, 200, 1.0],
 		["fang", -2510, -4085, 160, 0.85], ["colonnade", -2600, -4400, 20, 0.9], ["sea_gate", -2700, -4310, 110, 0.8], ["colonnade", -3420, -4340, 100, 1.0],
@@ -45,6 +47,15 @@ var land: BeyondRimLand
 var gen: BeyondWorldGen
 var rim: BeyondRim
 static var _mats := {}
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+
+
+## The rim goes up before the trails do: whoever must keep off them asks for the stored map first (on a worker).
+static func know_trails() -> void:
+	if TRAILS._mask.is_empty():
+		var stored := TRAILS.load_stored()
+		if not stored.is_empty():
+			TRAILS._mask = TRAILS._stored_mask(stored)
 
 
 ## Where a form stands, for whoever plants or places things: [middle, radius].
@@ -75,6 +86,14 @@ func setup(on: BeyondRimLand) -> void:
 				return
 			_stand(region, s, body)
 			await Pace.rest("rim: great rocks")
+	var strewn: Node3D = load("res://scripts/beyond/rim/rim_strewn.gd").new()
+	strewn.name = "Strewn"
+	add_child(strewn)
+	await strewn.setup(land)
+	var elders: Node3D = load("res://scripts/beyond/rim/rim_elders.gd").new()
+	elders.name = "Elders"
+	add_child(elders)
+	await elders.setup(land)
 
 
 func _stand(region: String, s: Array, body: StaticBody3D) -> void:
@@ -118,19 +137,19 @@ func _look(region: String, what: String) -> ShaderMaterial:
 		var p := {}
 		match key:
 			"desert":
-				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "top_tint": Color(1.0, 0.62, 0.40), "foot": 7.0}
+				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "red_sand": true, "talus": 0.9, "foot": 13.0}
 			"tundra":
 				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
 				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
-				p = {"rock_layer": 13, "pale": Color(0.27, 0.235, 0.23), "deep": Color(0.095, 0.088, 0.095), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}
+				p = {"rock_layer": 13, "pale": Color(0.24, 0.285, 0.325), "deep": Color(0.085, 0.105, 0.125), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
 			"volcanodyke":
-				p = {"rock_layer": 13, "pale": Color(0.27, 0.205, 0.19), "deep": Color(0.09, 0.08, 0.088), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.4, "foot": 5.0,
+				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
 			"volcanoglass":
-				p = {"rock_layer": 13, "pale": Color(0.14, 0.13, 0.165), "deep": Color(0.05, 0.047, 0.06), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235),
+				p = {"rock_layer": 13, "pale": Color(0.14, 0.13, 0.165), "deep": Color(0.05, 0.047, 0.06), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34),
 					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6}
 		for k: String in p:
 			m.set_shader_parameter(k, p[k])

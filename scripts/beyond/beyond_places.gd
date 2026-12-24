@@ -52,6 +52,10 @@ const PLACES := {
 	&"ferry_bell": {"title": "Ring for the Ferry", "kind": "wonder", "xz": Vector2(3695, -3316), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"ash_village": {"title": "The Quiet Under the Ash", "kind": "wonder", "xz": Vector2(2960, 1192), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"giants_toll": {"title": "The Giant's Toll", "kind": "wonder", "xz": Vector2(4080, -920), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+
+	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
+	&"halfwater": {"title": "Halfwater", "kind": "wonder", "xz": Vector2(-2716, 468), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": -PI / 2.0, "trail": false},
+	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2945, 240), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
 }
 
 
