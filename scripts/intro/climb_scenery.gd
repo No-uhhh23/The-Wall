@@ -358,6 +358,16 @@ func _cliff_plants() -> void:
 		var at := t.road(i, s)
 		at.z = t.cliff_z + t.lane_inner_d(i, s) + 0.2
 		field.add("dead" if i == 4 else "pine", _windswept(at, 0.36, 1.3), Color(0.33, 0.27, 0.21) if i == 4 else Color(0.20, 0.25, 0.13))
+	# The green shelf beside the spring is where they do best.
+	for k in 90:
+		var x := t.falls_x - rng.randf_range(5.0, 21.0)
+		var y := t.falls_top + rng.randf_range(-9.0, 3.0)
+		if _face_normal(x, y).y < 0.42 or t._trail_near(x, y) > 0.05:
+			continue
+		var heather := sin(x * 0.9) + rng.randfn(0.0, 0.35) > 0.0
+		var s := rng.randf_range(0.35, 0.95)
+		field.add("flower_shrub" if heather else "shrub", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s)), _face_point(x, y) + Vector3(0, -0.1, -0.15)),
+			Color(0.30, 0.34, 0.20) if heather else Color(0.24, 0.33, 0.17).lerp(Color(0.42, 0.40, 0.19), rng.randf()))
 	_ferns(field)
 	field.finish()
 

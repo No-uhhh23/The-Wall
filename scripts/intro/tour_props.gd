@@ -181,16 +181,19 @@ func _keys() -> void:
 	var out: Vector3 = Vector3(hit.normal.x, 0, hit.normal.z).normalized()
 	var root := Node3D.new()
 	root.name = "KeyWall"
-	root.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), k - out * (out.dot(k - (hit.position as Vector3))) + Vector3(0, 0.78, 0) + out * 0.075)
+	root.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), k - out * (out.dot(k - (hit.position as Vector3))) + Vector3(0, 0.78, 0) + out * 0.03)
 	root.position += root.basis.x * 1.0      # between the windows, over the bottles
 	add_child(root)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1204
 	var tm := TownMesh.new()
+	# a panel of four planks in a frame, a batten along the top to keep the smoke off
 	for r in HOOKS.y:
-		tm.hewn(Vector3(0, 0.33 - r * 0.22, 0.022), Vector3(1.62, 0.195, 0.044), "timber", Vector3(0, 0, dice.randf_range(-0.5, 0.5)), false)
+		tm.box(Vector3(0, 0.33 - r * 0.22, 0.016), Vector3(1.60, 0.216, 0.032), "wood_dark" if r % 2 else "timber", Vector3(0, 0, dice.randf_range(-0.12, 0.12)), false)
 	for sx: float in [-1.0, 1.0]:
-		tm.hewn(Vector3(sx * 0.80, 0.0, 0.034), Vector3(0.07, 0.96, 0.068), "timber", Vector3.ZERO, false)
+		tm.box(Vector3(sx * 0.82, 0.0, 0.026), Vector3(0.075, 0.96, 0.052), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.485, 0.045), Vector3(1.80, 0.055, 0.09), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, -0.465, 0.030), Vector3(1.72, 0.050, 0.060), "wood_dark", Vector3.ZERO, false)
 	tm.commit(root, "Board", false)
 	var clean := TownMesh.new()
 	var brass := SurfaceTool.new()
@@ -199,7 +202,7 @@ func _keys() -> void:
 	dusty.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for r in HOOKS.y:
 		for c in HOOKS.x:
-			var at := Vector3(-0.68 + c * 0.194, 0.36 - r * 0.22, 0.05)
+			var at := Vector3(-0.68 + c * 0.194, 0.385 - r * 0.22, 0.044)
 			_hook(clean, at)
 			if r == HOOKS.y - 1 and c == HOOKS.x - 1:
 				_yours = Node3D.new()

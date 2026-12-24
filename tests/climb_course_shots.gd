@@ -60,6 +60,39 @@ func _cost() -> void:
 	print("cost all: ", all)
 
 
+## Six frames from one spot, a sixth of a second apart: strip_falls, strip_birds, strip_wind.
+func _strip(what: String) -> void:
+	cam.fov = 45.0
+	var top := Vector3(trail.falls_x, trail.falls_top, trail.cliff_z + trail.face_d(trail.falls_x, trail.falls_top))
+	match what:
+		"strip_falls":
+			cam.look_at_from_position(top + Vector3(-9, -6, 16), top + Vector3(0, -9, 0))
+		"strip_birds":
+			var flock := trail.find_children("Birds*", "Node3D", true, false)[0] as Node3D
+			var many := flock.find_children("*", "MultiMeshInstance3D", true, false)
+			var one := flock.global_transform * (many[0].multimesh as MultiMesh).get_instance_transform(0).origin if many else (flock.get_child(0) as Node3D).global_position
+			cam.look_at_from_position(one + Vector3(-4, 3.5, 12), one)
+		"strip_wind":
+			var player: Adventurer = load("res://scenes/characters/player.tscn").instantiate()
+			current_scene.add_child(player)
+			player.fall.off = true
+			player.get_node("PlayerController").set_physics_process(false)
+			player.global_position = trail.road(3, 30.0) + Vector3(0, 0.2, 0)
+			trail.course.hazards.start(player)
+			cam.look_at_from_position(player.global_position + Vector3(-5, 2.2, 3.5), player.global_position + Vector3(3, 1.0, 0))
+			cam.current = true
+	for k in 12:
+		await process_frame
+	for k in 6:
+		if what == "strip_wind":
+			trail.course.hazards.set("_gust_t", 3.0)
+			trail.course.hazards.set("_gust", 1.0)
+			trail.course.hazards._process(0.16)
+		RenderingServer.force_draw(false, 0.16)
+		RenderingServer.force_draw(false, 0.0)
+		root.get_texture().get_image().save_jpg("%s/%s_%d.jpg" % [args.out, what, k], 0.9)
+
+
 func _play(i: int, c: Dictionary, what: String) -> void:
 	var player: Adventurer = load("res://scenes/characters/player.tscn").instantiate()
 	current_scene.add_child(player)
@@ -141,6 +174,19 @@ func _run() -> void:
 	for what: String in args.only.split(","):
 		if what == "cost":       # what each part costs in the view before it: draws, thousands of triangles
 			await _cost()
+			continue
+		if what == "shelf":       # heather and juniper beside the spring
+			var top := Vector3(trail.falls_x - 13.0, trail.falls_top - 3.0, 0)
+			top.z = trail.cliff_z + trail.face_d(top.x, top.y)
+			await _shot("shelf", top + Vector3(-2.0, 3.5, 11.0), top, 50.0)
+			continue
+		if what == "pine":        # the one beside the road
+			var at := trail.road(2, trail.leg_length - 7.5)
+			var d: float = trail._legs[2]["dir"]
+			await _shot("pine", at + Vector3(-d * 7.5, 1.8, 1.0), at + Vector3(0, 2.2, -1.2), 60.0)
+			continue
+		if what.begins_with("strip_"):
+			await _strip(what)
 			continue
 		if what == "far":
 			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
