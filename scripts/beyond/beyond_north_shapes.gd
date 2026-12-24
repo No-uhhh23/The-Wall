@@ -89,12 +89,12 @@ static func salt_chimney(seed_value: int, mat: Material) -> ArrayMesh:
 		var bulge := rng.randf() * TAU
 		for i in 14:
 			var t := i / 13.0
-			var w := h * (0.13 + 0.22 * pow(1.0 - t, 4.0)) * (1.0 + 0.16 * sin(t * 9.0 + bulge)) * (1.0 - 0.55 * pow(t, 4.0))
+			var w := h * (0.12 + 0.16 * pow(1.0 - t, 4.0)) * (1.0 + 0.13 * sin(t * 9.0 + bulge) + 0.09 * sin(t * 23.0 + bulge * 3.0)) * (1.0 - 0.7 * pow(t, 5.0)) * rng.randf_range(0.9, 1.1)
 			var c := white.lerp(rose, clampf(sin(t * 17.0 + bulge) * 1.6 - 0.7, 0.0, 0.85)).lerp(grey, 0.35 * pow(1.0 - t, 3.0))
 			rings.append([t * h - 0.4, w, c, lean * t])
 		parts.append([BeyondShapes.lathe(rings, 15, seed_value * 5 + k, 0.35, 5, 0.09, true, 0.3), foot, mat])
 	# The crust it stands in.
-	parts.append([BeyondShapes.lathe([[-0.35, 4.6, grey], [0.12, 3.9, white], [0.3, 2.9, white], [0.42, 1.2, white]], 19, seed_value + 77, 0.5), Vector3.ZERO, mat])
+	parts.append([BeyondShapes.lathe([[-0.5, 3.6, grey], [-0.05, 2.9, white], [0.2, 2.2, white], [0.55, 1.2, white]], 13, seed_value + 77, 0.6, 0, 0.0, false), Vector3.ZERO, mat])
 	return BeyondShapes.compose(parts)
 
 
@@ -167,27 +167,60 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 	return BeyondShapes.compose([[st.commit(), Vector3.ZERO, mat], [crust, Vector3.ZERO, mat]])
 
 
-## A sea stack: what the waves left of a cliff, undercut at the waterline and
-## broken into ledges, 20 to 34 m tall.
+## Sea stacks: what the waves left of a cliff, 20 to 34 m tall. A wall of rock seen
+## from its end: broad one way, thin the other, split by joints, stepped back in a few
+## great ledges at uneven heights, undercut at the waterline, with what has come down
+## lying round its foot and now and then a lesser stack beside it.
 static func sea_stack(seed_value: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	var parts := []
 	var h := rng.randf_range(20.0, 34.0)
-	var r := h * rng.randf_range(0.17, 0.23)
-	var lean := Vector2.from_angle(rng.randf() * TAU) * h * rng.randf_range(0.02, 0.09)
+	_one_stack(parts, rng, Vector3.ZERO, h, mat, seed_value)
+	if seed_value % 5 > 1:
+		var a := rng.randf() * TAU
+		_one_stack(parts, rng, Vector3(cos(a), 0, sin(a)) * h * rng.randf_range(0.3, 0.42), h * rng.randf_range(0.25, 0.55), mat, seed_value + 40)
+	for k in 5:      # fallen from it
+		var a := rng.randf() * TAU
+		var s := h * rng.randf_range(0.05, 0.11)
+		parts.append([BeyondShapes.lathe([[-s, s * 0.8, Color.WHITE.darkened(0.2)], [-s * 0.1, s * 1.1, Color.WHITE.darkened(0.1)], [s * 0.7, s * 0.7, Color.WHITE]], 6, seed_value + 60 + k, 0.5, 0, 0.0, true, 0.35), Vector3(cos(a), 0, sin(a)) * h * rng.randf_range(0.24, 0.36), mat])
+	return BeyondShapes.compose(parts)
+
+
+static func _one_stack(parts: Array, rng: RandomNumberGenerator, foot: Vector3, h: float, mat: Material, seed_value: int) -> void:
+	var r := h * rng.randf_range(0.19, 0.25)
+	var lean := Vector2.from_angle(rng.randf() * TAU) * h * rng.randf_range(0.03, 0.10)
 	var rings := []
 	var y := -7.0
-	var step := 0.0
-	while y < h:
+	var w := 1.18
+	while y < h * 0.97:
 		var t := clampf(y / h, 0.0, 1.0)
-		var w := r * (1.12 - 0.42 * t - 0.2 * pow(t, 6.0))
-		w *= 1.0 - 0.16 * exp(-pow((y - 1.6) / 1.5, 2.0))      # the sea's own notch
-		w *= 1.0 + (0.09 if int(step) % 2 == 0 else -0.05) * rng.randf_range(0.6, 1.4)
-		rings.append([y, w, Color.WHITE.darkened(rng.randf_range(0.0, 0.16)), lean * t])
-		y += rng.randf_range(0.5, 1.0) if int(step) % 2 == 0 else rng.randf_range(1.5, 3.4)
-		step += 1.0
-	rings.append([h, r * 0.36, Color.WHITE, lean])
-	return BeyondShapes.compose([[BeyondShapes.lathe(rings, 17, seed_value, 0.42, 0, 0.0, true, 0.35), Vector3.ZERO, mat]])
+		var notch := 1.0 - 0.17 * exp(-pow((y - 1.6) / 1.5, 2.0))      # the sea's own
+		var shade := Color.WHITE.darkened(rng.randf_range(0.0, 0.14))
+		rings.append([y, r * w * notch * rng.randf_range(0.96, 1.05), shade, lean * t * t])
+		if t > 0.12 and rng.randf() < 0.3:      # a ledge
+			w *= rng.randf_range(0.74, 0.88)
+			rings.append([y + h * 0.012, r * w, shade.lightened(0.05), lean * t * t])
+		else:
+			w *= rng.randf_range(0.93, 1.0)
+		y += h * rng.randf_range(0.05, 0.13)
+	rings.append([h * 0.985, r * w * 0.8, Color.WHITE, lean])
+	rings.append([h, r * w * 0.35, Color.WHITE, lean])
+	var mesh := BeyondShapes.lathe(rings, 15, seed_value, 0.36, 4 + seed_value % 3, 0.10, true, 0.45)
+	# Wide one way, thin the other.
+	var a := mesh.surface_get_arrays(0)
+	var turn := Basis(Vector3.UP, rng.randf() * TAU)
+	var flat := Vector3(1.22, 1.0, rng.randf_range(0.60, 0.78))
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		v[i] = turn * (v[i] * flat)
+		n[i] = (turn * (n[i] / flat)).normalized()
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	parts.append([out, foot, mat])
 
 
 static func _painted(mesh: Mesh, c: Color) -> ArrayMesh:

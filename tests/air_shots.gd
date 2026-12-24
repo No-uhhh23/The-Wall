@@ -19,6 +19,8 @@ func go():
 	var t := BeyondTerrain.new(); t.material = load("res://art/materials/terrain_beyond.tres"); land.add_child(t)
 	await t.setup(land.gen)
 	var rim := BeyondRimLand.new(); land.add_child(rim); await rim.setup(t); rim.viewer = p
+	if "--north=1" in OS.get_cmdline_user_args():      # the northern square's ground and the wave, 40 s more
+		await t.build_north()
 	var lakes := MeshInstance3D.new(); lakes.mesh = BeyondRimLand.water_mesh(land.gen.rim); land.add_child(lakes)
 	lakes.material_override = load("res://art/materials/water_lake.tres")
 	var wall := TheWall.attach_back(land, land.gen)
@@ -26,6 +28,7 @@ func go():
 	print("AIR wall ",Time.get_ticks_msec())
 	var dn := DayNight.attach(land)
 	var at := BeyondAtmosphere.attach(land)
+	if "--north=1" in OS.get_cmdline_user_args(): load("res://scripts/beyond/unfallen/unfallen.gd").attach(land)
 	var cam := Camera3D.new(); cam.far = 6000; cam.fov = 70; land.add_child(cam); cam.make_current()
 	var shots := []
 	var out := "/tmp/air"
