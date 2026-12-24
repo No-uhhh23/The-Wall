@@ -225,7 +225,8 @@ func _boulders() -> void:
 
 ## One bed of split sandstone, half its size from the middle outward, its top at y 0 and its foot at
 ## y -1: broken round in plan, with a softer layer worn back in the middle. 192 triangles.
-func _bed_mesh(seed_value: int) -> ArrayMesh:
+## `plain`: the same stone with a third of the faces, for far off and for shadows.
+func _bed_mesh(seed_value: int, plain := false) -> ArrayMesh:
 	const N := 12
 	const ROWS := [[0.0, 0.92], [-0.10, 1.0], [-0.42, 0.97], [-0.47, 0.84], [-0.60, 0.88], [-0.66, 0.95], [-0.90, 0.80], [-1.0, 0.60]]
 	var r := RandomNumberGenerator.new()
@@ -242,13 +243,17 @@ func _bed_mesh(seed_value: int) -> ArrayMesh:
 			var out: float = square * far[k] * row[1] + r.randf_range(-0.035, 0.035)
 			ring.append(Vector3(cos(a) * out, row[0] + r.randf_range(-0.03, 0.03) * float(row[0] < 0.0), sin(a) * out))
 		rows.append(ring)
+	if plain:
+		rows = [rows[0], rows[2], rows[5], rows[7]]
+	var by := 2 if plain else 1
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	for k in N:
-		var q := (k + 1) % N
-		var out := Vector3(cos(TAU * (k + 1.0) / N), 0, sin(TAU * (k + 1.0) / N))
-		for j in ROWS.size() - 1:
+	for k in range(0, N, by):
+		var q := (k + by) % N
+		var mid := TAU * (k + 0.5 + 0.5 * by) / N
+		var out := Vector3(cos(mid), 0, sin(mid))
+		for j in rows.size() - 1:
 			t._quad(st, rows[j][k], rows[j][q], rows[j + 1][q], rows[j + 1][k], out)
 		t._tri(st, Vector3.ZERO, rows[0][k], rows[0][q], Vector3.UP)
 		t._tri(st, Vector3(0, -1, 0), rows[-1][k], rows[-1][q], Vector3.DOWN)
@@ -260,17 +265,24 @@ func _bed_mesh(seed_value: int) -> ArrayMesh:
 ## broken layers going back into the dark, and the shoulder under it sticks out bed by bed.
 func _ledge_beds() -> void:
 	var beds: Array = []
+	var plain: Array = []
 	for v in 5:
 		beds.append(_bed_mesh(900 + v))
+		plain.append(_bed_mesh(900 + v, true))
 	var mat := rock_material(false)
 	for i in t.legs:
 		var L: Dictionary = t._legs[i]
 		var d: float = L["dir"]
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st_plain := SurfaceTool.new()
+		st_plain.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var put := func(at: Vector3, size: Vector3, turn: float) -> void:
 			var b := Basis(Vector3.UP, turn + rng.randfn(0.0, 0.16)).rotated(Vector3.RIGHT, rng.randfn(0.0, 0.05)).rotated(Vector3.BACK, rng.randfn(0.0, 0.05))
-			st.append_from(beds[rng.randi() % 5], 0, Transform3D(b * Basis.from_scale(size), at))
+			var v := rng.randi() % 5
+			var xf := Transform3D(b * Basis.from_scale(size), at)
+			st.append_from(beds[v], 0, xf)
+			st_plain.append_from(plain[v], 0, xf)
 		# room under the road at (leg i, s) before somebody on the leg below would knock his head
 		var room := func(s: float) -> float:
 			if i == 0 or s < 0.0 or s > t.leg_length:
@@ -349,8 +361,16 @@ func _ledge_beds() -> void:
 					continue
 				var size := Vector3(rng.randf_range(0.9, 1.9), rng.randf_range(0.4, 0.85), rng.randf_range(0.8, 1.2))
 				put.call(Vector3(x - out_n.x * size.z * 0.62, y, t.cliff_z + from - out_n.y * size.z * 0.62), size, atan2(out_n.x, out_n.y))
-		var mi := _commit(st, mat, "LedgeBeds%d" % i)
-		mi.visibility_range_end = 260.0
+		var near := _commit(st, mat, "LedgeBeds%d" % i, false)
+		near.visibility_range_end = 75.0
+		var far := _commit(st_plain, mat, "LedgeBedsFar%d" % i, false)
+		far.visibility_range_begin = 75.0
+		far.visibility_range_end = 300.0
+		var shade := far.duplicate() as MeshInstance3D
+		shade.name = "LedgeBedsShade%d" % i
+		shade.visibility_range_begin = 0.0
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		root.add_child(shade)
 		await Pace.rest("climb: beds of a leg")
 
 
