@@ -58,7 +58,7 @@ func _ready() -> void:
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	_apply_art_style()
 	near.name = "BuildWhenNear"
-	near.by_distance = Pace.screen and not "--whole-land" in OS.get_cmdline_user_args()
+	near.by_distance = (Pace.screen or "--near" in OS.get_cmdline_user_args()) and not "--whole-land" in OS.get_cmdline_user_args()
 	add_child(near)
 	spawn_name = BeyondTravel.take_spawn()
 	for arg in OS.get_cmdline_user_args():

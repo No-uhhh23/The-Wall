@@ -107,6 +107,17 @@ After every arrival the land went on building for about a minute: trees and rock
   and in the north; first gate about level).
 - 7368d704 against 454f0055, same settings: eleven views beyond 9 % fewer to 13 % more draw calls and about level in triangles, except Windhallow
   (4.0 instead of 2.0 million). Six views in town 3 to 23 % more draw calls (most in the west and on the cliff walk), 13 % fewer to 11 % more triangles.
+- Third round (7368d704 to b8b036f1, the speed update, PRs 388 to 394). What it taught:
+  - The land beyond goes up as you come near only when it is entered through the loading screen. A test that changes scene by itself gets the whole land at once
+    and so never tests that; give it `-- --near` (the opposite of `--whole-land`).
+  - Something placed by a ray before its hill stands ends up inside the hill. Wait for the place (`place.is_processing()`), as `fallen_notes.gd` does now.
+  - The headless game never draws, so the map picture in `mini_charts.gd` waits for ever and `Pace.jobs` stays at 1 in town: closing takes `quit_safely`'s
+    full 60 s there. Check that kind of thing in a drawn run (xvfb, `opengl3`, 320x180).
+  - In the cloud's `opengl3`, anything joined into one mesh with its colour in the corners (`goods`, `metals`) comes out much darker than on Vulkan, which the
+    game uses. Compare such colours with lavapipe before calling them a fault.
+  - `--fixed-fps 60` lets the game run ahead of the clock, so what holds by the clock (`doors_test`: a tall man stands up again 350 ms after a low door) fails:
+    repeat such a failure without it. `raid_zone_test`, `outpost_peace_test` and `quest_corner_test` need a screen (xvfb): headless never catches the mouse,
+    and then the whole display on the screen stays away.
 
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
