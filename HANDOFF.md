@@ -513,6 +513,7 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   hardest (`cloud_puff.gdshader`, `life` > 0), the wet rock is a decal (water and mist are on layer 19, so it isn't laid on them), the stones are solid. Cloud: `rim/rim_clouds.gd` + `cloud_sea.gdshader`
   over sculpted textures (`tools/rim/bake_clouds.py`, 5 s); the sea writes depth, so far heads never paint over near ones, and past 4.5 km cloud is drawn nearer and smaller, since the camera sees 6 km.
   The clouds on the horizon are few and very uneven on purpose (many equal ones read as coral); the sea takes less light from a high sun, or it burns out white.
+  A crag is set into each cliff about halfway down, where the main body falls nearest to it (`_crag`), and the strips break on it. `_apart` decides when strips no longer hang together.
   Cost: 12 more draws all round for the clouds on the horizon, a fall 4 draws + up to 7 stones; a fall about 16k triangles, cloud 205k all round, a quarter in view. Not timed on a real graphics card.
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
@@ -522,7 +523,7 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
   are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
-- **Lakes and shores (Dec 24)**: `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
   a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).

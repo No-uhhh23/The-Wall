@@ -15,6 +15,7 @@ const FILE := "res://scripts/beyond/beyond_rim.bin"
 const SPACING := 8.0                 # metres between the samples of `heights`
 const CLOUDS := -330.0               # where the cloud below the rim lies
 const DEEPEST := -470.0
+const BANKS := false                 # gullies and slumps in the lakes' banks (_banks): on with the next bake
 const DUNES := false                 # the Red Dunes (_dunes): on with the next bake of passes, trails and rock
 
 var origin := Vector2.ZERO           # north-west corner of the window
@@ -155,7 +156,12 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	var h := _fine[_index(x, z)]
 	if h < -9.0 and h > -30.0:
 		return h                      # deep in a lake
+	if BANKS and absf(h) < 14.0:      # the drawn shore wanders: small bays and points, however steep the bank
+		var sway := 30.0 * (1.0 - smoothstep(5.0, 14.0, absf(h)))
+		h = _fine[_index(x + gen._n_detail.get_noise_2d(x * 0.6 + 1900.0, z * 0.6) * sway, z + gen._n_detail.get_noise_2d(x * 0.6, z * 0.6 - 1700.0) * sway)]
 	h = _shored(gen, x, z, h)
+	if BANKS:
+		h = _banks(gen, x, z, h)
 	var d := gen._n_detail.get_noise_2d(x, z)
 	var up := absf(h)
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
@@ -185,6 +191,19 @@ static func _dunes(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
 	return lerpf(h, 5.0 + (h - 5.0) * 0.22 + wave * tall, here)
 
 
+## The slope above the shore: little gullies that run together, and slumps with a low broken
+## edge, instead of one smooth ramp. Fades out by 20 m above the water.
+static func _banks(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
+	var here := smoothstep(0.8, 3.0, h) * (1.0 - smoothstep(12.0, 20.0, h))
+	if here <= 0.0:
+		return h
+	var gully := 1.0 - smoothstep(0.0, 0.16, absf(gen._n_detail.get_noise_2d(x * 0.55 - 800.0, z * 0.55 + 350.0)))
+	var slump := h / 3.4 + gen._n_detail.get_noise_2d(x * 0.7 + 90.0, z * 0.7) * 1.1
+	var edge := (smoothstep(0.55, 0.95, slump - floorf(slump)) - (slump - floorf(slump))) * 2.2
+	h += (edge * smoothstep(-0.1, 0.25, gen._n_detail.get_noise_2d(x * 0.2, z * 0.2 - 640.0)) - gully * minf(2.4, h * 0.4)) * here
+	return h
+
+
 ## How rocky the lakes' shore is there: 0 = a low beach, 1 = broken rock (RimShores
 ## sets its stones by the same measure).
 static func rocky_at(gen: BeyondWorldGen, x: float, z: float) -> float:
@@ -199,7 +218,7 @@ static func _shored(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
 	if near <= 0.0:
 		return h
 	var rocky := rocky_at(gen, x, z)
-	var add := gen._n_detail.get_noise_2d(x * 0.9 + 700.0, z * 0.9) * (1.8 + 3.0 * rocky) * near
+	var add := gen._n_detail.get_noise_2d(x * 0.9 + 700.0, z * 0.9) * ((4.2 if BANKS else 1.8) + 3.0 * rocky) * near
 	h += minf(add, maxf(-h * 0.5, 0.4)) if h < 0.0 else add
 	return h + rocky * near * (2.6 * smoothstep(0.0, 0.35, h) - 1.5 * smoothstep(0.0, -0.4, h))
 
