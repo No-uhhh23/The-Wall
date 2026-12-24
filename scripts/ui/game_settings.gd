@@ -182,6 +182,9 @@ static func _apply_scale() -> void:
 	sc = clampf(sc, 0.25, 1.0)
 	if absf(root.scaling_3d_scale - sc) > 0.001:
 		root.scaling_3d_scale = sc
+	# Godot picks a model's level of detail by the window's pixels, not by those really drawn: at 4K,
+	# drawn 1920 wide, everything came twice as fine as the picture can show.
+	root.mesh_lod_threshold = 1.0 / sc
 	var mode := Viewport.SCALING_3D_MODE_BILINEAR
 	if int(_values.get("upscaler", 0)) == 0 and _can_fsr2():
 		mode = Viewport.SCALING_3D_MODE_FSR2   # at full scale too: there it is the edge smoothing
