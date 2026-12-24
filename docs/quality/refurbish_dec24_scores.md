@@ -246,3 +246,47 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | opening | 2 | 17 | The bottom camp | 8 | Patched cloth, a fire that lights the ground, bowls, socks on a line: somebody lives here. Next: break up the bare ground on the way to it |
 | 2 | opening | 2 | 25 | Birds and clouds | 8 | Brown buzzards with bodies and spread fingers. Next: let one land |
 | 3 | opening | 3 | 29 | Title cards | 8 | No smudge, words readable over sky and rock. Next: hold the subtitle a little brighter |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | town | 1 | 3 | Lookout square | 8 | A stone compass with benches round it, a place to stop. Next: the needle pointing at something you can see |
+| 2 | town | 1 | 4 | Foot of the cliff wall | 8 | The glazed jars are gone, worn millstones and herbs instead. Next: a cat or a coat, somebody's spot |
+| 2 | town | 1 | 6 | Gaps in the wall | 8 | Old millstones wedged into the gaps, a mend a miller would make. Next: a prop holding one up |
+| 2 | town | 1 | 7 | Where the stream leaves town | 8 | Arched grate with a stone horse, reeds, lilies. Next: the dark slab on the north bank still looks like a lid |
+| 2 | town | 1 | 10 | Shoulders of the lanes | 7 | Ruts and a few puddles now, but along most of the lane the soft smear from brown to green is as it was |
+| 2 | town | 2 | 11 | Moonwell basin | 9 | Rough old stones and a silver crescent rising out of the water, best at night. (Critic's own pictures) |
+| 2 | town | 2 | 12 | Moonwell mushrooms | 8 | Ragged ink caps and shelves on the stones, no more umbrellas. Next: they are dead black at night, a faint light would suit them |
+| 2 | town | 2 | 13 | Duel ring floor | 8 | Trodden sand, a pale stone with worn footprints at each end. Next: old scratches between them |
+| 2 | town | 2 | 18 | North road to the cave | 9 | Tall stones with a row of marks for each who left, boots at the foot, lamps across the road. You feel where you are going |
+| 1 | town | 3 | 14 | The crowned head | 9 | A drowned king with his hand coming up beside him, read at once |
+| 1 | town | 3 | 21 | Stone hand | 8 | An open palm with a nest in it. Next: the arm goes into the lawn too cleanly |
+| 1 | town | 3 | 22 | Giant's legs | 8 | Sandals, broken shins, the rest lying behind. Next: somebody's washing or a ladder against it |
+| 1 | town | 3 | 23 | Fallen head | 8 | A face you can read from the road, with a path to it. Next: a reason for the path |
+| 1 | town | 3 | 24 | Empty throne | 8 | Somebody has laid a quilt over a giant's chair. Next: the back is a rough lump beside the sharp steps |
+| 1 | town | 3 | 25 | Stone circle, east | 7 | Shown only from far off, where it is as before but with a floor. My own picture hit a fir. It needs a view from inside |
+| 1 | town | 3 | 26 | Stone circle, west | 8 | Gates of stone with holes you look through. Next: line a hole up with something |
+| 1 | town | 3 | 27 | Ruined halls | 8 | Three different halls now, the owl library is the best. Next: more height in the third |
+| 1 | town | 3 | 28 | Ruined houses | 8 | A tree in flower grows where the family sat. Next: the second house is still a low line from the road |
+| 1 | town | 3 | 37 | Columns on the north road | 8 | Broken stumps turned into fire bowls and figures. Next: soot |
+| 1 | town | 4 | 29 | Watchtowers | 9 | Four towers, four builders, told apart from across the town |
+| 1 | town | 4 | 30 | Wanderers' camp, east | 9 | Painted wagons round a fire, a carpet, washing. You want to be asked to sit down |
+| 1 | town | 4 | 31 | Wanderers' camp, west | 8 | Round huts, hides and drying fish, another people altogether. Next: more height, it lies flat from the path |
+| 1 | town | 4 | 32 | Training yard | 8 | Two giant swords as a gate, a beam over mud. Next: the mud is a shiny brown sheet |
+| 1 | town | 4 | 33 | Stable yard | 7 | Good round pen and trough, but the dung heap in front is a smooth brown tent with straws laid on it |
+| 1 | town | 4 | 34 | Bathhouse surroundings | 9 | A steaming pool among stones, a boiler with stacked wood: now you know how the water gets hot |
+| 1 | town | 4 | 35 | Plots for sale | 9 | A blue door standing alone in a field, a hearth without a house: each plot already asks you to finish it |
+| 1 | town | 4 | 36 | Mushroom house | 8 | Shaggy brown cap with lamps under the brim. Next: the snail on top is one smooth curl |
+| 1 | town | 4 | 38 | Armory | 8 | One strong tower, one low with a ballista, no toy fort. Next: iron, it is all pale stone |
+| 1 | town | 4 | 39 | Map tower | 8 | Battered foot, bands, a hanging bay window. Next: more shade between the bands from the road |
+| 1 | town | 4 | 40 | Windmill | 8 | A cap like an upturned boat with a winding pole. Next: flour on the steps |
+| 1 | town | 4 | 41 | Stargazer's house | 8 | Ribbed glass dome and a telescope. Next: a light in it at night |
+| 1 | town | 4 | 42 | Stash House | 8 | Spikes, a chain round the whole house and a padlock as big as a child. Next: a heavier door |
+| 1 | town | 4 | 43 | Bunkhouse backs | 8 | A wash shed, and a long table with lamps. Next: tread the tall grass down around them |
+| 1 | town | 4 | 44 | Front gardens, west | 7 | Birdhouse, rainbow and dragon fences are lovely, but the stepping stones at the doors are flat peach-coloured discs |
+| 1 | town | 4 | 45 | Front gardens, east | 9 | A boat stood up as a seat, quilts airing, a fence of gears: each says who lives there |
+| 1 | town | 5 | 46 | Churchyard | 7 | Yew, gate and boots on a grave are a 9, but the graves are smooth green plastic humps |
+| 1 | town | 5 | 47 | Cathedral high altar | 9 | A bronze tree holding the light, small figures bowing under the table |
+| 1 | town | 5 | 48 | Stairwell rails | 8 | Rings for the baker, books for the scribe, gears for the clockmaker. Next: the musician's barely differs |
+| 1 | town | 5 | 49 | Map tower, upper floors | 8 | A map table as big as the room, stars on the floor. Next: ink and a half-drawn coast |
+| 1 | town | 5 | 50 | Windmill, upper floors | 8 | Shaft, gears, meal tub and full sacks. Next: a millstone you can see |
+| 3 | places | 2 | 17 | The crypt | 8 | The blade is the first thing you see, standing in a boat among broken paving. Next: the tip barely touches the plank, drive it in |
