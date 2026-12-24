@@ -103,6 +103,7 @@ func _draw() -> void:
 			var q := p - Vector2(0, 0.86)
 			q.x += 0.02 * sin(_t * 8.0 + q.y * 9.0) * maxf(q.y, 0.0) * 4.0
 			pts.append(foot + Vector2(q.x * lit, -(0.86 + q.y * lit)) * size_px)
+		pts = _round(pts)
 		var centre := foot + Vector2(0, -1.02) * size_px
 		var glow := Vector2.ONE * size_px * 1.7
 		draw_texture_rect(_glow, Rect2(centre - glow * 0.5, glow), false, Color(1, 1, 1, lit * a))
@@ -134,6 +135,26 @@ func _words(f: Font, text: String, at: Vector2, fs: int, col: Color, s: float) -
 
 
 ## As much of the line as has been drawn by now, with a hand's thick and thin in it.
+## A closed outline with its corners turned into curves; the topmost point stays a point.
+func _round(ring: PackedVector2Array) -> PackedVector2Array:
+	var n := ring.size()
+	if ring[0].distance_to(ring[n - 1]) < 1.0:
+		n -= 1
+	var top := 0
+	for i in n:
+		if ring[i].y < ring[top].y:
+			top = i
+	var out := PackedVector2Array()
+	for i in n:
+		var a := ring[i]
+		var b := ring[(i + 1) % n]
+		var before := a if i == top else ring[(i - 1 + n) % n]
+		var after := b if (i + 1) % n == top else ring[(i + 2) % n]
+		for k in 5:
+			out.append(a.cubic_interpolate(b, before, after, k / 5.0))
+	return out
+
+
 func _stroke(pts: PackedVector2Array, much: float, at: Vector2, s: float, col: Color, wide: float, a: float) -> void:
 	var total := 0.0
 	for i in pts.size() - 1:
