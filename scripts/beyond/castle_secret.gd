@@ -240,7 +240,7 @@ func _lay_weapon(at: Vector3) -> void:
 		turn.rotation.y = 1.2
 		if castle in DRIVEN:
 			turn.rotation = Vector3(PI - 0.13, 0.35, 0.10)
-			turn.position = Vector3(0.0, 2.2 - 0.12, 0.0)
+			turn.position = Vector3(0.0, 2.2 - 0.30, 0.0)
 	# motes hanging in the light over it
 	var motes := CPUParticles3D.new()
 	motes.amount = 26
