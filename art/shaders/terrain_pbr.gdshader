@@ -433,6 +433,7 @@ void fragment() {
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
+	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), 0.05, wet);     // (round the lakes the shore is wet: rim_shore)
