@@ -49,6 +49,7 @@ var _duck_msec := 0
 var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
+var astride: Array = []       # right knee and ankle from the seat, metres, on a back too broad for the usual seat
 var seat_pitch: float = 0.0
 var seat_roll: float = 0.0
 var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
@@ -116,6 +117,8 @@ var variant := -1
 var features: Dictionary = {}
 var garb := ""                       # see set_garb()
 var garb_dye := Color(1, 1, 1, 0)
+var own := ""         # whose own things they carry (set_garb)
+var _own := {}        # slot -> Node3D
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -195,6 +198,7 @@ func _plan() -> void:
 		_cloak.visible = show_cloak
 		tall = 1.0)
 	_pieces.append(_plan_model)
+	_pieces.append(_build_own)
 	_pieces.append(func() -> void:
 		_built = true
 		Pace.mark("person: body")
@@ -212,6 +216,7 @@ func _clear_away() -> void:
 	_xf.clear()
 	_cloak = null
 	_garb.clear()
+	_own.clear()
 	_hanging.clear()
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
@@ -413,11 +418,14 @@ func add_hanging(g: GeometryInstance3D) -> void:
 	g.extra_cull_margin = 0.6
 
 
-## Other clothes in place of the class's own: "folk_smith", "folk_vest",
-## "folk_gown", "folk_coat" (armory.py), the wool in them dyed. "" = the class's.
-func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
+## Other clothes in place of the class's own: "folk_smith", "folk_coat" and so on
+## (tools/sculpt/folk.py), the wool in them dyed. "" = the class's. whose: the
+## person whose own few things go on top ("jory": his hat, his snares).
+func set_garb(outfit: String, wool := Color(1, 1, 1, 0), whose := "") -> void:
 	garb = outfit
-	garb_dye = wool
+	var grey := wool.get_luminance()      # plant dyes on wool, washed: never as loud as paint
+	garb_dye = Color(wool.lerp(Color(grey, grey, grey), 0.3).darkened(0.12), wool.a)
+	own = whose
 	if not _built:
 		return
 	for slot: String in _garb:
@@ -428,8 +436,38 @@ func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
 	_garb.clear()
 	for slot: String in GARB_SLOTS:
 		_build_garb(slot)
+	_build_own()
 	if has_node("VrmBody"):
 		get_node("VrmBody").gloved()
+
+
+## What only this person owns (folk.py, who_*): a satchel, a chain of office, a hat.
+func _build_own() -> void:
+	for g: Node3D in _own.values():
+		for c in g.get_children():
+			_hanging.erase(c)
+		g.queue_free()
+	_own.clear()
+	if own == "" or not has_node("VrmBody"):
+		return
+	for slot: String in ["chest", "hands", "head"]:
+		var path := PEOPLE + "who_%s_%s_%s.res" % [own, slot, sex]
+		if not ResourceLoader.exists(path):
+			continue
+		var holder := slot_holder(slot)
+		holder.name = "Own_" + slot
+		var mi := wear(load(path), holder)
+		mi.name = "Own"
+		mi.material_override = CharacterMaterials.finery()
+		if slot == "chest":
+			add_hanging(mi)
+		_own[slot] = holder
+		holder.visible = not _covered.has(slot)
+		if slot == "head":
+			ArmorBuilder.fit_head(holder, self, "who_" + own)
+			if not _covered.has("head"):
+				hat_brim = float(ArmorBuilder.HATS.get("who_" + own, 0.0))
+				get_node("VrmBody").hatted(not ("who_" + own) in ArmorBuilder.OPEN_HEADS)
 
 
 ## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
@@ -478,6 +516,11 @@ func set_covered(slot: String, on: bool) -> void:
 		_covered.erase(slot)
 	if _garb.has(slot):
 		(_garb[slot] as Node3D).visible = not on
+	if _own.has(slot):
+		(_own[slot] as Node3D).visible = not on
+		if slot == "head" and not on:      # their own hat again
+			hat_brim = float(ArmorBuilder.HATS.get("who_" + own, 0.0))
+			on = not ("who_" + own) in ArmorBuilder.OPEN_HEADS
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
 	elif slot == "hands" and has_node("VrmBody"):
@@ -916,6 +959,8 @@ func _process(delta: float) -> void:
 			legs["thigh_" + s] = Vector3(1.2, 0, side * 0.42)
 			legs["knee_" + s] = Vector3(-1.35, 0, 0)
 			legs["ankle_" + s] = Vector3(0.3, 0, 0)
+			if astride.size() == 2:
+				_leg_over(legs, s, side)
 		deficit = 0.0
 		run_drop = 0.0
 	for k in legs:
@@ -1072,6 +1117,26 @@ func _blend_bone(bone: String, rot: Vector3, w: float) -> void:
 
 static func lead_arm(side: float) -> float:
 	return 1.0 if side > 0 else 0.0
+
+
+## Lays a leg over a broad back: thigh and shin point where the saddle says
+## (`astride`), the knee bending in the plane the two of them span.
+func _leg_over(legs: Dictionary, s: String, side: float) -> void:
+	var out := Vector3(side, 1, 1)
+	var knee := (astride[0] as Vector3) * out
+	var ankle := (astride[1] as Vector3) * out
+	var down := -(knee - Vector3(0.084 * side, 0.01, 0)).normalized()
+	var shin := (ankle - knee).normalized()
+	var hinge := (-down).cross(shin)
+	hinge = -hinge.normalized() if hinge.length() > 0.05 else Vector3.RIGHT
+	if hinge.x < 0.0:
+		hinge = -hinge
+	var b := Basis(hinge, down, hinge.cross(down))
+	var bend := b.inverse() * shin                  # in the thigh's own frame the shin is only turned about the hinge
+	legs["thigh_" + s] = b.get_euler()
+	legs["knee_" + s] = Vector3(atan2(-bend.z, -bend.y), 0, 0)
+	var foot := b * Basis(Vector3.RIGHT, legs["knee_" + s].x)
+	legs["ankle_" + s] = (foot.inverse() * Basis(Vector3.UP, -side * 0.35)).get_euler()      # soles level, toes a little out
 
 
 func _pose_bone(bone: String, rot: Vector3) -> void:

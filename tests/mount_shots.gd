@@ -55,9 +55,10 @@ func _run() -> void:
 				rider.look.seat_height = rig.seat_y + 0.05 - float(rider.look._d.hip_y)
 				rider.global_position = Vector3(0, 0.02, 0)
 				await physics_frame
+			for i in 30:                     # a slow renderer draws few frames in that time: let the pose settle
+				await process_frame
 			rider.process_mode = Node.PROCESS_MODE_DISABLED
-			rider.global_position = Vector3.ZERO
-			rider.look.global_rotation.y = 0.0
+			rider.global_transform = Transform3D.IDENTITY      # the ride turned them; the look follows
 		rig.fly = float(o.fly)
 		for sp: String in String(o.speeds).split(","):
 			var shots := 1 if float(sp) == 0.0 else 4

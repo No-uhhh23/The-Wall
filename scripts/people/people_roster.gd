@@ -216,15 +216,39 @@ const LOOKS := {
 	"ardan": {"hair_style": 12, "beard": 2, "hair_color": Color(0.20, 0.13, 0.10), "skin": 2},          # forty crossings
 	"dorran": {"hair_style": 15, "beard": 1, "hair_color": Color(0.16, 0.15, 0.17), "skin": 1},         # a captain, not a brawler
 	"grenn": {"hair_style": 7, "beard": 2, "hair_color": Color(0.42, 0.17, 0.08), "skin": 1},
-	"tam": {"hair_style": 0, "beard": 0},                                                             # "the boy"
+	"tam": {"hair_style": 0, "beard": 0, "hair_color": Color(0.46, 0.30, 0.17), "skin": 1},                                                             # "the boy"
+	"odric": {"beard": 3, "hair_color": Color(0.36, 0.30, 0.26), "skin": 1},                          # bald at 82, and all of it in the beard
+	"hask": {"hair_style": 3, "beard": 1, "hair_color": Color(0.17, 0.13, 0.11), "skin": 2},
+	"mordecai": {"hair_style": 12, "beard": 4, "hair_color": Color(0.10, 0.09, 0.10), "skin": 0},
+	"pell": {"hair_style": 15, "beard": 2, "hair_color": Color(0.50, 0.33, 0.17), "skin": 1},
+	"jory": {"hair_style": 2, "beard": 3, "hair_color": Color(0.33, 0.27, 0.22), "skin": 2},
+	"kes": {"hair_style": 1, "hair_color": Color(0.30, 0.10, 0.09), "eye_color": Color(0.45, 0.66, 0.44), "skin": 1},
+	"wren": {"hair_style": 2, "hair_color": Color(0.38, 0.27, 0.18), "eye_color": Color(0.42, 0.50, 0.62), "skin": 0},
+	"seraphine": {"hair_style": 3, "hair_color": Color(0.13, 0.08, 0.08), "eye_color": Color(0.42, 0.30, 0.26), "skin": 2},
+	"ottoline": {"hair_style": 0, "hair_color": Color(0.40, 0.34, 0.29), "skin": 1},
+	"ilsabet": {"hair_style": 2, "hair_color": Color(0.40, 0.20, 0.11), "eye_color": Color(0.40, 0.52, 0.34), "skin": 2},
+	"maren": {"hair_style": 4, "hair_color": Color(0.42, 0.38, 0.34), "skin": 1},
+	"ilse": {"hair_style": 0, "hair_color": Color(0.22, 0.19, 0.18), "eye_color": Color(0.38, 0.52, 0.52), "skin": 1},   # the same Ilse on the street and in her tower
+	"vesper": {"hair_style": 3, "hair_color": Color(0.56, 0.52, 0.64), "eye_color": Color(0.55, 0.50, 0.66), "skin": 0},   # the one odd head of hair in the square
 	"madge": {"hair_style": 4, "hair_color": Color(0.36, 0.20, 0.12)},
 	"quillon": {"hair_style": 11, "beard": 4, "hair_color": Color(0.10, 0.10, 0.13), "skin": 1},        # an assessor's neatness
 	"aurel": {"hair_style": 12, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
+	# behind the counters, by name
+	"Holt": {"hair_style": 4, "hair_color": Color(0.24, 0.13, 0.08), "skin": 3}, "Brannoc": {"hair_style": 5, "beard": 2, "hair_color": Color(0.36, 0.18, 0.09), "skin": 1},
+	"Wenna Grey": {"hair_style": 1, "hair_color": Color(0.46, 0.43, 0.40), "skin": 1}, "Oswin": {"hair_style": 11, "beard": 0, "hair_color": Color(0.36, 0.20, 0.10), "skin": 0},
+	"Dunstan": {"hair_style": 3, "beard": 2, "hair_color": Color(0.28, 0.17, 0.10), "skin": 1}, "Hollis": {"hair_style": 0, "hair_color": Color(0.56, 0.43, 0.26), "skin": 1},
+	"Saffi": {"hair_style": 1, "hair_color": Color(0.11, 0.09, 0.09), "eye_color": Color(0.40, 0.28, 0.20), "skin": 4}, "Old Mags": {"hair_style": 4, "hair_color": Color(0.70, 0.68, 0.65), "skin": 2},
+	"Corwin": {"hair_style": 14, "beard": 4, "hair_color": Color(0.38, 0.14, 0.09), "skin": 1}, "Linnet": {"hair_style": 2, "hair_color": Color(0.48, 0.26, 0.13), "skin": 1},
+	"Opaline": {"hair_style": 3, "hair_color": Color(0.58, 0.56, 0.54), "eye_color": Color(0.42, 0.56, 0.54), "skin": 2}, "Bram": {"hair_style": 7, "beard": 2, "hair_color": Color(0.22, 0.15, 0.10), "skin": 2},
+	"Huw": {"hair_style": 15, "beard": 1, "hair_color": Color(0.42, 0.28, 0.16), "skin": 1}, "Gideon": {"hair_style": 9, "beard": 1, "hair_color": Color(0.16, 0.12, 0.10), "skin": 3},
+	"Fen": {"hair_style": 4, "hair_color": Color(0.30, 0.20, 0.13), "skin": 2}, "Wisp": {"hair_style": 3, "hair_color": Color(0.72, 0.70, 0.62), "skin": 0},
+	"Jessamy": {"hair_style": 1, "hair_color": Color(0.33, 0.16, 0.10), "skin": 3}, "Tamsin": {"hair_style": 0, "hair_color": Color(0.20, 0.15, 0.13), "skin": 2},
 }
 
 
 static func look_of(who: String) -> Dictionary:
-	return LOOKS.get(key_for_name(who), {}).duplicate()
+	var key := key_for_name(who)
+	return LOOKS.get(key if key != "" else who, {}).duplicate()
 
 
 ## Display names the story uses that differ from "name" above.

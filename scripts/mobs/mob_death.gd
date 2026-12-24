@@ -220,7 +220,7 @@ static func tint(rig: MobRig) -> void:
 			&"embers":
 				var c := _k(t, 0.0, lt + 1.2)
 				var cold := _k(t, lt + 0.5, lt + 3.5)      # burns out as it lies there: dark ash
-				m.set_shader_parameter("base_color", base.lerp(Color(0.12, 0.09, 0.09).lerp(Color(0.24, 0.23, 0.225), cold), lerpf(0.85, 0.95, cold) * c))
+				m.set_shader_parameter("base_color", base.lerp(Color(0.22, 0.19, 0.18).lerp(Color(0.24, 0.23, 0.225), cold), lerpf(0.85, 0.95, cold) * c))
 				if m.shader.resource_path.ends_with("mob_hide.gdshader"):
 					m.set_shader_parameter("ash", 0.9 * cold)
 					m.set_shader_parameter("heat", 0.8 * (1.0 - 0.94 * cold))      # the fire in its cracks dies too
@@ -230,7 +230,7 @@ static func tint(rig: MobRig) -> void:
 					m.set_shader_parameter("base_color", base.lerp(Color(0.10, 0.12, 0.13), c * 0.5 + cold * 0.5))
 				m.set_shader_parameter("emission_color", Color(1.0, 0.42, 0.1))
 				var glow := c * (1.0 - cold) * (0.75 + 0.25 * sin(t * 7.0 + base.r * 10.0))
-				m.set_shader_parameter("emission_energy", 0.16 * glow)
+				m.set_shader_parameter("emission_energy", _seams(m, c, 1.5, 0.03) * glow)      # the light is in the cracks: rock and hide stay dark
 			&"frost":
 				var c := _k(t, 0.1, lt + 0.6)
 				m.set_shader_parameter("base_color", base.lerp(Color(0.8, 0.9, 1.0), 0.65 * c))

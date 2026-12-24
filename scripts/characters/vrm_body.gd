@@ -615,9 +615,9 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	else:
 		for g: GeometryInstance3D in look._parts:
 			g.visible = false
-		# the men's starter "head" garb is sculpted hair (with the class crest on
-		# it), which would sit as a cap on the model's own hair
-		if look.sex == "male" and look._garb.has("head"):
+		# the starter "head" garb is sculpted hair with things tied into it, which
+		# would sit as a cap on the model's own hair or hang in the air behind a short cut
+		if look._garb.has("head"):
 			var cap: Node3D = look._garb["head"]
 			look._garb.erase("head")
 			cap.queue_free()
@@ -705,7 +705,7 @@ const HAIR := [Color(0.08, 0.07, 0.08), Color(0.2, 0.13, 0.09), Color(0.36, 0.22
 	Color(0.2, 0.55, 0.62), Color(0.62, 0.5, 0.9), Color(0.95, 0.5, 0.68), Color(0.2, 0.3, 0.75), Color(0.25, 0.55, 0.3),
 	Color(0.75, 0.12, 0.16), Color(0.72, 0.85, 0.95), Color(0.98, 0.78, 0.86)]
 const NATURAL := 11
-const NATURAL_SHARE := 0.72
+const NATURAL_SHARE := 0.93
 const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 0.27), Color(0.68, 0.72, 0.78),
 	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
 const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),

@@ -1,5 +1,6 @@
-"""The ten surface patterns clothes and armour wear (finery.gdshader): height in
-red, inlay in green, each a seamless 512 px tile. Writes one tall raw RG file."""
+"""The sixteen surface patterns clothes and armour wear (finery.gdshader): height in
+red, inlay in green, each a seamless 512 px tile (10-12 are wear, weave and grain:
+the shader lays those on by itself). Writes one tall raw RG file."""
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -110,6 +111,68 @@ def sea(u, w):
 
 
 L.append(shingle(4, 4, sea, 1.2))
+
+
+# 10 wear: slow clouds in red, hair-fine scratches in green. 11 twill, for plain cloth. 12 the grain of leather.
+def scratches(stroke, curl, leaf, dot):
+    r = np.random.default_rng(21)
+    for i in range(70):
+        x, y, a, l = r.random(), r.random(), r.normal(.5, .7), .03 + .16 * r.random() ** 2
+        stroke([(x, y), (x + np.cos(a) * l * .5 + r.normal(0, .004), y + np.sin(a) * l * .5), (x + np.cos(a) * l, y + np.sin(a) * l)], .0006 + .0008 * r.random(), .0004, 90)
+
+
+cl = tn(3, 3, 31, 5); L.append((np.clip((cl - .2) / .6, 0, 1), np.clip(ink(scratches, False) * 1.4, 0, 1)))
+warp = .5 + .5 * np.cos((xx * 26 + yy * 13) * 2 * np.pi); weft = .5 + .5 * np.cos((xx * 26 - yy * 39) * 2 * np.pi); L.append((np.clip(warp ** .7 * .75 + weft * .15 + tn(24, 24, 41, 2) * .2 - .05, 0, 1), np.zeros((N, N))))
+p = (np.stack(np.meshgrid(np.arange(34), np.arange(34)), -1).reshape(-1, 2) + rng.random((34 * 34, 2)) * .95) / 34; T = np.concatenate([p + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)])
+dd, _ = cKDTree(T).query(np.stack([yy + (tn(6, 6, 51, 2) - .5) * .02, xx], -1).reshape(-1, 2), k=2); g = np.clip((dd[:, 1] - dd[:, 0]).reshape(N, N) / .014, 0, 1)
+rk = np.abs(tn(3, 7, 61, 3) - .5); L.append((np.clip(g ** .6 * .7 + .3 - .45 * np.exp(-(rk / .012) ** 2), 0, 1), np.zeros((N, N))))
+
+
+def knot():
+    """13: two ribbons plaited, over and under."""
+    out, hi = np.zeros((N, N)), np.zeros((N, N))
+    for c in (.25, .75):
+        ds = []
+        for sg in (1, -1):
+            x0 = c + sg * .145 * np.sin(yy * 4 * np.pi); sl = np.sqrt(1 + (sg * .145 * 4 * np.pi * np.cos(yy * 4 * np.pi)) ** 2); ds.append(np.abs((xx - x0 + .5) % 1 - .5) / sl)
+        top = (np.floor(yy * 4 + .5).astype(int) % 2).astype(int); over = np.where(top == 0, ds[0], ds[1]); under = np.where(top == 0, ds[1], ds[0])
+        rib = lambda d: np.clip((.040 - d) / .004, 0, 1); body = lambda d: np.clip(1 - (d / .042) ** 2, 0, 1); gap = np.clip((d_ := over) - .052, 0, .004) / .004
+        out = np.maximum(out, np.maximum(rib(over) * (1 - .8 * (over < .006)), rib(under) * gap * (1 - .8 * (under < .006)))); hi = np.maximum(hi, np.maximum(body(over), body(under) * gap * .7))
+    return hi, out
+
+
+L.append(knot())
+
+
+def ivy(stroke, curl, leaf, dot):
+    """14: one stem wandering up the cloth, leaves of three sizes, a few berries."""
+    r = np.random.default_rng(8)
+    for ox, ph in ((.25, 0.), (.75, .5)):
+        X = lambda t: ox + .085 * np.sin((t + ph) * 2 * np.pi) + .02 * np.sin((t * 3 + ph) * 2 * np.pi)
+        stroke([(X(t), t) for t in np.linspace(-.1, 1.1, 40)], .0052, .0052, 420)
+        for i in range(12):
+            t = i / 12. + .02; sg = 1 if i % 2 else -1; a = (0 if sg > 0 else np.pi) - sg * .7; l = (.070, .10, .052)[i % 3]; x, y = X(t), t; e = (x + np.cos(a) * l * .45, y + np.sin(a) * l * .45)
+            stroke([(x, y), e], .0036, .0026, 30)
+            for k, f in ((-.75, .62), (0., 1.), (.75, .62)): leaf(e[0], e[1], a + k - .2, l * .85 * f, l * .20 * (.8 + .4 * f))
+            if i % 4 == 1:
+                for k in range(3): dot(x - np.cos(a) * (.022 + .012 * k), y + .012 * (k - 1), .0072)
+
+
+f = ink(ivy, False); L.append((blur(f, 1.4) * .9, f))
+
+
+def stars(stroke, curl, leaf, dot):
+    """15: constellations, fine lines between small stars."""
+    r = np.random.default_rng(77)
+    for cx, cy in ((.22, .20), (.72, .30), (.35, .66), (.82, .80)):
+        q = [(cx, cy)]
+        for i in range(5): a = r.random() * 6.28; q.append((q[-1][0] + np.cos(a) * (.06 + .05 * r.random()), q[-1][1] + np.sin(a) * (.05 + .05 * r.random())))
+        for u, v in zip(q, q[1:]): stroke([u, v], .0011, .0011, 60)
+        for u in q: dot(u[0], u[1], .0038 + .0045 * r.random() ** 2)
+    for i in range(80): dot(r.random(), r.random(), .0010 + .0016 * r.random())
+
+
+f = ink(stars, False); L.append((f, f))
 out = np.concatenate([np.stack([np.clip(blur(h, .6), 0, 1), np.clip(blur(g, .5), 0, 1)], -1) for h, g in L])
 (out * 255).round().astype(np.uint8).tofile(sys.argv[1])
-if len(sys.argv) > 2: Image.fromarray((np.concatenate([np.concatenate([np.concatenate([np.stack([h, np.maximum(h, g), h], -1)]) for h, g in L[i:i + 5]], 1) for i in (0, 5)]).clip(0, 1) * 255).astype(np.uint8)).resize((1600, 640)).save(sys.argv[2])
+if len(sys.argv) > 2: Image.fromarray((np.concatenate([np.concatenate([np.concatenate([np.stack([h, np.maximum(h, g), h], -1)]) for h, g in L[i:i + 5]], 1) for i in (0, 5, 10)]).clip(0, 1) * 255).astype(np.uint8)).resize((1600, 960)).save(sys.argv[2])

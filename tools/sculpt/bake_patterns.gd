@@ -1,5 +1,5 @@
 extends SceneTree
-## patterns.py's raw tiles -> res://models/people/patterns.res (ten Images in meta "layers").
+## patterns.py's raw tiles -> res://models/people/patterns.res (sixteen Images in meta "layers").
 
 func _initialize() -> void:
 	var raw := FileAccess.get_file_as_bytes(OS.get_cmdline_user_args()[0])

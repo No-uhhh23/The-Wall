@@ -121,7 +121,9 @@ static func smooth_rings(ctrl: Array, steps := 4) -> Array:
 ## from the shoulders (0) to the hem (1). Shape keys:
 ## top_y, length, top_rx, top_rz, flare_x, flare_z, span, folds, fold_amp,
 ## z_off, cols, rows, shoulder (0..1 how far the top curls in toward the neck),
-## fold_phase, fold_abs (folds all bulge outward, for wing membranes).
+## fold_phase, fold_abs (folds all bulge outward, for wing membranes), gather (seed:
+## folds of uneven width and depth, round ridges and narrow valleys, as heavy cloth hangs).
+## CUSTOM0.w is 1 in the valleys.
 static func cloak_sheet(p: Dictionary) -> ArrayMesh:
 	var cols: int = p.get("cols", 40)
 	var rows: int = p.get("rows", 36)
@@ -138,6 +140,16 @@ static func cloak_sheet(p: Dictionary) -> ArrayMesh:
 	var shoulder: float = p.get("shoulder", 0.12)
 	var fold_phase: float = p.get("fold_phase", 0.0)
 	var fold_abs: bool = p.get("fold_abs", false)
+
+	var gather: int = p.get("gather", 0)
+	var edges := PackedFloat32Array([0.0])
+	var deeps := PackedFloat32Array()
+	if gather:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = gather
+		for k in int(folds):
+			edges.append(edges[k] + rng.randf_range(0.55, 1.5))
+			deeps.append(rng.randf_range(0.5, 1.0))
 
 	var verts := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -161,13 +173,21 @@ static func cloak_sheet(p: Dictionary) -> ArrayMesh:
 			var wave := sin(ang * folds + fold_phase)
 			if fold_abs:
 				wave = absf(wave)
+			var valley := 0.0
+			if gather:
+				var at := u * edges[-1]
+				var k := clampi(edges.bsearch(at, false) - 1, 0, deeps.size() - 1)
+				var f := (at - edges[k]) / (edges[k + 1] - edges[k])
+				var h := sqrt(pow(sin(f * PI), 2.0) + 0.03) - 0.17
+				wave = h * deeps[k] * 2.0 - 0.9
+				valley = clampf(1.0 - h * 1.5, 0.0, 1.0) * deeps[k] * smoothstep(0.03, 0.55, v)
 			var fold := fold_amp * wave * smoothstep(0.05, 0.5, v)
 			# Edges at the front fall straight; the back flares most.
 			var back := cos(ang) * 0.5 + 0.5
 			var pos := Vector3(sin(ang) * (rx + fold), y, cos(ang) * (rz + fold) * lerpf(0.75, 1.0, back) + z_off)
 			verts.append(pos)
 			uvs.append(Vector2(u, v))
-			custom.append_array([pos.x, pos.y, pos.z, 0.0])
+			custom.append_array([pos.x, pos.y, pos.z, valley])
 	for i in rows:
 		for j in cols:
 			var a := i * (cols + 1) + j

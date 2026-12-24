@@ -36,7 +36,11 @@ class Outfit:
     def __init__(s, cut):
         s.c, s.H = cut, cut.H; s.T, s.A, s.G, s.F, s.Hd, s.Hm = cut.torso, cut.arm, cut.leg, cut.foot, cut.head, cut.helm
         s.head, s.chest, s.hands, s.legs, s.feet = [Piece(cut, k, "head" if k == "head" else None) for k in SLOTS]; s.girl = cut.H.F
-        s.SK = skirt_weights(cut.H)
+        s.SK = skirt_weights(cut.H); s.wear(.6, .5)
+
+    def wear(s, worn, mud=0., tone=None):
+        """How old and how dusty everything laid from here on is."""
+        for p in (s.head, s.chest, s.hands, s.legs, s.feet): p.worn, p.mud, p.tone = worn, mud, worn if tone is None else tone
 
     def pieces(s): return [p for p in (s.head, s.chest, s.hands, s.legs, s.feet) if p.q]
 
@@ -69,13 +73,27 @@ class Outfit:
         P, N, I = s.c.shell(("chest", "shoulder", "spine", "neck"), f)
         with both(s.chest): s.chest.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1), **kw)
 
-    def coat(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=0, amp=0., tc=None, tw=.006, sway=.45, back=.35, nv=17, lining=None, **kw):
-        """Coat skirts from the waist, open in front at a0, split behind."""
+    def bell(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=0, amp=0., tc=None, tw=.006, sway=.45, back=.35, nv=17, lining=None, **kw):
+        """The old plain coat skirts, smooth or evenly rippled. Lily's alone."""
         S = s.c.skirt(top=top, length=length, flare=flare, off=off, folds=folds, amp=amp, pw=1.25, back=back); hem = hem or (lambda a: .86 + .14 * point(a, 150, 90))
         kw = dict(dict(nu=22, nv=nv, edges="bs", tc=tc, tw=tw, back=True, bone=s.SK, col=col), **kw)
         if split:
             with both(s.chest, s.SK): s.chest.wrap(S, 0, hem, a0, 178.5, **kw)
         else: kw["nu"] = 46; s.chest.wrap(S, 0, hem, a0, 360 - a0, **kw)
+        return S
+
+    def coat(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=11, amp=.034, seed=1, vent=None, tc=None, tw=.006, back=.35, nv=16, nu=None, lining=None, turn=0., gather=.15, **kw):
+        """Coat skirts from the waist, open in front at a0, hanging in folds of their own. split: a vent behind,
+        its edges tucked in. lining: the colour inside. turn: the front corners are buttoned back and show it."""
+        S = s.c.drape(top=top, length=length, flare=flare, off=off, folds=folds, amp=amp, seed=seed, vent=(.045 if vent is None else vent) if split else 0., open_=a0, back=back, gather=gather); hem = hem or (lambda a: .90 + .10 * point(a, 150, 100))
+        kw = dict(dict(nv=nv, edges="bs", tc=tc, tw=tw, back=True, bone=s.SK, col=col), **kw)
+        if lining: kw["inside"] = lining
+        n = nu or max(int(folds * 3.4), 20)
+        if split:
+            with both(s.chest, s.SK): s.chest.wrap(S, 0, hem, a0, 179.2, **{**kw, "nu": n})
+        else: s.chest.wrap(S, 0, hem, a0, 360 - a0, **{**kw, "nu": n * 2})
+        if turn:
+            with both(s.chest, s.SK): s.chest.panel(S, [(a0 + .5, .10, 1), (a0 + 3, .30), (a0 + 26 * turn, .84, 1), (a0 + 2, .93, 1)], off=.004, thick=.003, bulge=.004, res=.020, col=lining or col, tc=tc, tw=tw * .7, kind=kw.get("kind", "cloth"), bone=s.SK); q, nn = S.at(a0 + 24 * turn, .82, .010); s.chest.stud(q[0], nn[0], .0065, col=tc or GOLD, bone=s.SK)
         return S
 
     def lapels(s, col, tc, w=15, v0=.22, v1=.95, at=0, off=.010, **kw):
@@ -122,11 +140,94 @@ class Outfit:
         for q in p.q[k:]: q[0] = q[0] * [-1, 1, 1]; q[1] = q[1] * [-1, 1, 1]; q[8] = None if q[8] is None else q[8][:, sw]
 
     def cape(s, col, tc=None, hem=None, side=0, p=None, sway=.6, tw=.007, nu=20, nv=14, a0=-90, a1=90, mantle=None, **kw):
-        geo = {k: kw.pop(k) for k in ("top", "length", "width", "flare", "depth", "trail", "folds", "amp", "shift") if k in kw}; S = s.c.cape(**geo); p = p or s.chest
+        geo = {**dict(folds=8, amp=.030, seed=2), **{k: kw.pop(k) for k in ("top", "length", "width", "flare", "depth", "trail", "folds", "amp", "shift", "seed") if k in kw}}; nu = max(nu, int(geo["folds"] * 5)); S = s.c.cape(**geo); p = p or s.chest
         p.wrap(S, 0, hem or (lambda a: 1 + 0 * a), a0, a1, off=0, nu=nu, nv=nv, edges="bs", col=col, tc=tc, tw=tw, sway=lambda u, t: free(t * geo.get("length", 1.)) * min(sway / .5, 1), drape=2, **{"bone": s.hang, **kw}); return S
 
     def hang(s, P):
         t = ss(s.H.chest, s.H.hip - .1, P[:, 1]); return {"chest": 1 - t * .5, "hips": t * .5}
+
+    # --- things that make one outfit unlike the next ---------------------------------
+    def back(s, col, tc, style="blades", kind="metal", pat="none", off=.009, **kw):
+        """The back of a breastplate. blades: a plate over each shoulder blade and a spine of lames; lames: broad
+        bands down the back; laced: two halves drawn together over the shirt; yoke: a short plate across the shoulders."""
+        p, T = s.chest, s.T; kw = dict(col=col, tc=tc, tw=.0045, kind=kind, pat=pat, res=.018, **kw)
+        if style == "blades":
+            for i in range(5): v = .70 - .108 * i; p.panel(T, [(180 - 21, v, 1), (180 + 21, v, 1), (180 + 19 - i, v - .09), (180, v - .155, 1), (180 - 19 + i, v - .09)], off=off + .0008 * (5 - i), **kw)
+            with both(p): p.panel(T, [(176, .90, 1), (150, .92), (126, .84, 1), (104, .66), (102, .50, 1), (124, .44), (150, .54), (173, .70, 1)], off=off + .005, bulge=.010, **kw)
+            with both(p): p.panel(T, [(98, .60, 1), (150, .50), (164, .34, 1), (160, .20, 1), (100, .24, 1)], off=off - .003, bulge=.003, **{**kw, "pat": "none"})
+        elif style == "lames":
+            for i in range(6): v = .86 - .112 * i; p.wrap(T, v, lambda a, v=v: v - .118 - .022 * point(a, 180, 60), 100, 260, off=lambda a, vv, i=i: off + .0012 * (6 - i), nu=22, nv=3, col=col, tc=tc, tw=.004, kind=kind, pat=pat, edges="b", back=False)
+        elif style == "laced":
+            with both(p): p.panel(T, [(174, .88, 1), (140, .93, 1), (112, .78), (98, .52), (102, .22, 1), (174, .17, 1), (168, .50)], off=off, bulge=.003, **kw)
+            for i in range(7): v = .26 + .09 * i; q = [(174, v), (180, v + .035), (186, v + .07)]; p.line(T, q, off=off + .007, r=.0017, col="#c9b48a", kind="cloth"); p.line(T, [(360 - a, b) for a, b in q], off=off + .008, r=.0017, col="#c9b48a", kind="cloth")
+        elif style == "yoke":
+            p.panel(T, [(180, .92, 1), (140, .95, 1), (112, .84), (106, .68, 1), (142, .62), (180, .52, 1), (218, .62), (254, .68, 1), (248, .84), (220, .95, 1)], off=off + .002, bulge=.004, **kw)
+
+    def spaulder(s, col, tc, r=.070, side=0, lames=2, rim=.006, kind="metal", pat="none", drop=.13, reach=.96, **kw):
+        """A round shoulder: one deep hammered dome with a rolled rim, broad smooth lames under it. No points."""
+        H = s.H; r = max(r, .068); D = s.c.cap(H.sh + A([.004, -.002, 0]), (.50, .87, 0), (.87, -.50, 0), (r, r * .98, r * .93))
+        def lay():
+            for i in range(lames - 1, -1, -1): v = .16 + drop * i; s.chest.wrap(s.A, v, v + drop * 1.25, -118, 118, off=lambda a, vv, i=i, v=v: .010 + .0025 * (lames - i) + .005 * ss(v, v + drop, vv), nu=18, nv=4, col=col, tc=tc, tw=.003, kind=kind, bone=SH, back=True, edges="bs", **kw)
+            s.chest.wrap(D, .03, reach, off=0, nu=26, nv=8, col=col, kind=kind, pat=pat, bone=SH, back=True, edges="b", **kw)
+            s.chest.tube([tuple(D.at(a, reach, .001)[0][0]) + (rim,) for a in range(-180, 181, 15)], 6, 40, col=tc, kind=kind, bone=SH)
+        s.one_side(s.chest, lay, side); return D
+
+    def flaps(s, col, tc, side=0, n=3, kind="leather", w=52, drop=.13, stud=None, off=.012, col2=None, **kw):
+        """Broad tongues of leather or cloth laid over the shoulder, stitched along the edge."""
+        def lay():
+            for i in range(n - 1, -1, -1): v = -.08 + drop * i; q = w + 9 * i; s.chest.panel(s.A, [(-q, v, 1), (q, v, 1), (q * 1.02, v + drop * .9), (q * .55, v + drop * 1.55), (-q * .55, v + drop * 1.55), (-q * 1.02, v + drop * .9)], off=off + .004 * (n - i), bulge=.004, res=.017, col=col, col2=col2, tc=tc, tw=.0035, tm=0, kind=kind, bone=SH, back=True, **kw)
+            if stud:
+                for i in range(n):
+                    for a in (-34, 34): q, m = s.A.at(a, -.08 + drop * (i + .55), off + .004 * (n - i) + .008); s.chest.stud(q[0], m[0], .0042, col=stud, bone=SH)
+        s.one_side(s.chest, lay, side)
+
+    def bracer(s, col, tc, style="laced", v0=1.34, v1=1.88, kind="leather", cord="#c9b48a", **kw):
+        """Forearms. laced: a hide cuff drawn shut on the inside; strapped: a plate on two buckled straps; wound: strips of cloth."""
+        p = s.hands; b = {"elbow_*": 1.}
+        with both(p):
+            if style == "wound":
+                for i in range(7): f = v0 + (v1 - v0) * i / 7; p.wrap(s.A, lambda a, f=f, i=i: f + .028 * np.sin(np.radians(a) + i * 1.3), lambda a, f=f, i=i: f + .10 + .028 * np.sin(np.radians(a) + i * 1.3), off=.0055 + .0014 * (i % 2), nu=14, nv=2, col=col if i % 2 else tc, kind="cloth")
+                return
+            if style == "laced":
+                p.wrap(s.A, v0, v1, off=lambda a, v: .0065 + .004 * ss(v0 + .14, v0, v) + .002 * ss(v1 - .1, v1, v), nu=18, nv=6, col=col, tc=tc, tw=.004, tm=0, kind=kind, back=True, **kw)
+                for i in range(5): v = v0 + .06 + (v1 - v0 - .10) * i / 5; p.line(s.A, [(-108, v), (-90, v + .035), (-72, v + .07)], off=.012, r=.0014, col=cord, kind="cloth"); p.line(s.A, [(-72, v), (-90, v + .035), (-108, v + .07)], off=.0125, r=.0014, col=cord, kind="cloth")
+            if style == "strapped":
+                p.panel(s.A, [(50, v0, 1), (112, v0 - .05), (170, v0 + .02, 1), (160, (v0 + v1) / 2), (142, v1, 1), (78, v1, 1), (60, (v0 + v1) / 2)], off=.010, bulge=.004, res=.016, col=col, tc=tc, tw=.004, kind=kind, back=True, **kw)
+                for v in (v0 + .12, v1 - .10): p.wrap(s.A, v, v + .045, off=.008, nu=16, nv=2, col="#4a3323", kind="leather"); p.buckle(s.A, -40, v + .022, off=.012, w=.012, h=.015, col=tc)
+
+    def patch(s, p, surf, a, v, w, h, col, thread="#d8c8a4", tilt=0., off=.004, bone=None, kind="cloth"):
+        """A mended place: a square of other cloth, whipped down by hand."""
+        kw = {} if bone is None else {"bone": bone}; c = [(-w, h, 1), (w, h * .9, 1), (w * .94, -h, 1), (-w * 1.04, -h * .93, 1)]; q = [(a + x + tilt * y / h * w, v + y, k) for x, y, k in c]
+        p.panel(surf, q, off=off, thick=.0016, res=.02, col=col, kind=kind, **kw); M = A([np.radians(1) * surf.ma, surf.mv])
+        for (x0, y0, _), (x1, y1, _) in zip(q, q[1:] + q[:1]):
+            L = np.linalg.norm((A([x1, y1]) - A([x0, y0])) * M); n = max(int(L / .011), 2); d = (A([x1, y1]) - A([x0, y0])) * M / L; m = A([-d[1], d[0]]) / M
+            for i in range(n): t = (i + .5) / n; e = A([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]); p.line(surf, [tuple(e - m * .0035), tuple(e + m * .0035)], off=off + .0022, r=.0007, n=2, sides=3, col=thread, kind="cloth", **kw)
+
+    def chain(s, p, pts, r=.0028, col="#8d8a86", every=.0125, **kw):
+        """Links along a hanging line of points."""
+        P = spline(A(pts), 200); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); n = max(int(L[-1] / every), 1)
+        for i in range(n):
+            q = A([np.interp(L[-1] * (i + .5) / n, L, P[:, k]) for k in range(3)]); d = A([np.interp(L[-1] * (i + .9) / n, L, P[:, k]) for k in range(3)]) - q; d /= np.linalg.norm(d) + 1e-9; u = np.cross(d, (0, 0, 1) if i % 2 else (.7, 0, .7)); u /= np.linalg.norm(u) + 1e-9
+            p.tube([tuple(q + d * every * .62 * np.cos(t) + u * r * 1.25 * np.sin(t)) + (r * .42,) for t in np.linspace(0, 2 * np.pi, 7)], 4, 8, up=tuple(np.cross(d, u)), col=col, kind="metal", **kw)
+
+    def hung(s, a, v, off=.045):
+        """A point at the belt for things that hang there."""
+        return s.T.at(a, v, off)[0][0]
+
+    def book(s, at, w=.030, h=.042, t=.013, col="#5a3428", page="#d9cba6", yaw=0., bone={"hips": 1.}, p=None):
+        """A small clasped book."""
+        at = A(at); u = A([np.cos(yaw), 0, -np.sin(yaw)]); n = A([np.sin(yaw), 0, np.cos(yaw)]); p = p or s.chest
+        def slab(c, x, y, z, col, kind): p.tube([tuple(c - [0, y, 0]) + (.001,), tuple(c - [0, y * .99, 0]) + (x,), tuple(c + [0, y * .99, 0]) + (x,), tuple(c + [0, y, 0]) + (.001,)], 4, 4, up=tuple(u + n), flat=1., col=col, kind=kind, bone=bone)
+        for z in (-t * .5, t * .5): p.blade([tuple(at + n * z - [0, h, 0]) + (w, .0022), tuple(at + n * z) + (w, .0022), tuple(at + n * z + [0, h, 0]) + (w, .0022)], n, n=3, col=col, kind="leather", bone=bone)
+        p.blade([tuple(at - u * .002 - [0, h * .93, 0]) + (w * .9, t * .42), tuple(at - u * .002) + (w * .9, t * .42), tuple(at - u * .002 + [0, h * .93, 0]) + (w * .9, t * .42)], n, n=3, col=page, kind="cloth", bone=bone); p.stud(at + n * (t * .5 + .002) + u * w * .8, n, .004, col="#b08d4a", bone=bone)
+
+    def lantern(s, at, r=.018, h=.050, frame="#4a4640", light="#e8b45a", glow=.55, bone={"hips": 1.}, p=None):
+        """A small caged light with a peaked cap and a ring."""
+        at = A(at); p = p or s.chest; up = (0, 0, 1); k = dict(up=up, col=frame, kind="metal", bone=bone)
+        p.tube([tuple(at + [0, y, 0]) + (q,) for y, q in ((-h * .5, r * .35), (-h * .42, r * .62), (0, r * .70), (h * .38, r * .55), (h * .5, r * .2))], 8, 8, up=up, col=light, kind="glow", glow=glow, bone=bone)
+        p.tube([tuple(at + [0, y, 0]) + (q,) for y, q in ((-h * .66, r * .3), (-h * .62, r * 1.05), (-h * .50, r * 1.05), (-h * .48, r * .4))], 8, 6, **k); p.tube([tuple(at + [0, y, 0]) + (q,) for y, q in ((h * .46, r * .5), (h * .48, r * 1.12), (h * .62, r * .8), (h * .90, r * .14), (h * .98, r * .12))], 8, 8, **k)
+        for i in range(4): t = i * np.pi / 2 + .5; e = A([np.cos(t), 0, np.sin(t)]) * r * .95; p.tube([tuple(at + e - [0, h * .52, 0]) + (r * .09,), tuple(at + e + [0, h * .50, 0]) + (r * .09,)], 4, 2, **k)
+        p.tube([tuple(at + [np.cos(t) * r * .30, h * 1.18 + np.sin(t) * r * .30, 0]) + (r * .07,) for t in np.linspace(0, 6.283, 9)], 4, 10, **k)
 
     # --- hands ---------------------------------------------------------------------
     def gloves(s, col, cuff=None, tc=None, v0=1.28, flare=.014, kind="leather", plates=None, point_=.18, pat="none", grow=.0026, cuffkind="metal", knuckle=None, **kw):
@@ -191,6 +292,7 @@ class Outfit:
             p.wrap(F, .02, .99, 108, 252, off=lambda a, v: .0075, nu=9, nv=12, col=sole, kind="leather", edges="", bone="ankle_*")
             if wedge: p.tube([(x, .060, -.050, .034 * q), (x, .030, -.046, .036 * q), (x, .002, -.044, .037 * q)], 12, 6, up=(0, 0, 1), col=sole, kind="cloth", bone="ankle_*"); p.tube([(x, .040, -.030, .026 * q), (x, .020, .006, .022 * q), (x, .010, .040, .012 * q)], 10, 6, col=sole, kind="cloth", bone="ankle_*")
             else: p.tube([(x, .046, -.044, .022 * q), (x, .026, -.050, .022 * q), (x, .0, -.052, .020 * q)], 10, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            y_, z_, r_ = (.002, -.044, .037 * q) if wedge else (.0, -.052, .020 * q); p.tube([(x, y_ + .001, z_, r_), (x, y_ + .0002, z_, r_ * .5), (x, y_ - .0005, z_, .0006)], 12 if wedge else 10, 3, up=(0, 0, 1), col=sole, kind="leather", bone="ankle_*")          # the heel has a bottom
             s.nose(p, F, col, sole, kind); s.nose(p, F, col, sole, kind, -1)
             if cuff: p.wrap(G, lambda a: hem(a) - .01, lambda a: hem(a) + .15, off=lambda a, v: .015 + .006 * ss(top + .2, top, v), nu=18, nv=3, col=cuff, tc=tc, tw=.004 if tc else 0, kind=kind)
             if strap:
@@ -290,10 +392,10 @@ class Outfit:
 
     def hood(s, col, open_=50, peak=.05, off=.020, low=-.34, tc=None, flare=.02, kind="cloth", pat="none", **kw):
         """A deep cowl, its top drawn to a point behind."""
-        b = lambda a: .5 - .5 * np.cos(np.radians(a)); o = lambda a, v: off + peak * ss(.45, .95, v) * b(a) ** 2 + flare * ss(.15, -.3, v) + .010 * ss(.62, .98, v)
-        s.head.wrap(s.Hm, lambda a: low + 0 * a, .985, open_, 360 - open_, off=o, nu=28, nv=13, edges="s", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, pat=pat, back=True, **kw)
+        b = lambda a: .5 - .5 * np.cos(np.radians(a)); o = lambda a, v: off + .62 * peak * np.exp(-((np.asarray(v) - .62) / .24) ** 2) * b(a) ** 2 + flare * ss(.15, -.3, v) + .0035 * np.sin(np.radians(a) * 5 + v * 6) * ss(.8, .2, v)
+        s.head.wrap(s.Hm, lambda a: low + 0 * a, .985, open_, 360 - open_, off=o, nu=34, nv=17, edges="s", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, pat=pat, back=True, **kw)
         s.head.wrap(s.Hm, .80, .985, -open_ - 1, open_ + 1, off=o, nu=14, nv=4, edges="t", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, back=True)
-        s.close(s.Hm, .985, o, rise=.010, col=col, kind=kind, pat=pat, tc=tc)
+        s.close(s.Hm, .985, o, rise=.014, col=col, kind=kind, pat=pat, tc=tc)
 
     def close(s, surf, v, off, a0=-180, a1=180, rise=.006, n=32, **kw):
         """Draws the open top of a hood or helm to a point."""

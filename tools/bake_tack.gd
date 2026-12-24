@@ -78,11 +78,15 @@ func _make(id: String) -> void:
 		return 0.018 + (0.012 + top) * sqrt(maxf(edge, 0.0))
 	_grid(out, "leather", 30, 44, 0.285 * long, flap, body)
 	# Straps down to the stirrups, and the girth right round.
+	var seat := _at(0.02, 0.0, 0.018 + 0.012 + 0.045)
+	var legs := _legs(seat)
 	var straps: Array = []
 	for side: float in [-1.0, 1.0]:
 		var line: Array = []
-		for k in 12:
-			line.append(_at(-0.06, side * lerpf(0.14, 0.60, k / 11.0), 0.040 if k < 9 else 0.045))
+		for k in 11:
+			line.append(_at(-0.06, side * lerpf(0.14, float(legs[2]) - 0.16, k / 10.0), 0.040))
+		var foot: Vector3 = seat + (legs[1] as Vector3 + Vector3(0, 0.085, 0)) / s      # the iron hangs round the foot
+		line.append(Vector3(foot.x * side, foot.y, foot.z))
 		straps.append(line)
 	var ring: Array = []
 	for k in ANG + 1:
@@ -106,17 +110,41 @@ func _make(id: String) -> void:
 	tips.append([grip, grip + Vector3(0, 0.05, -0.012) / s, grip + Vector3(0, 0.085, -0.045) / s])
 	_tube(out, "metal", irons, 0.0085)
 	_tube(out, "trim", tips, 0.016)
-	var seat := _at(0.02, 0.0, 0.018 + 0.012 + 0.045)
 	var wide := 0.0
 	for a in ANG:
 		wide = maxf(wide, float(rad[ROWS - 4][a]) * absf(sin(TAU * a / ANG)))
 	out = _join(out)
 	out.set_meta("seat", seat)
 	out.set_meta("rump", wide)
+	out.set_meta("legs", [legs[0], legs[1]])
 	out.set_meta("reins", _neck_rope(mesh, f))
 	var path := "res://models/mounts/tack_%s.res" % id
 	ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s  seat %.2f m up, %.2f m wide, %d surfaces" % [id, seat.y * s, wide * 2.0 * s, out.get_surface_count()])
+
+
+## How a rider's right leg lies over this back: where knee and ankle are, in metres
+## from the seat, and how far down the skin the foot is. Broad backs spread the
+## knees, narrow ones let them hang (CharacterLook.astride).
+func _legs(seat: Vector3) -> Array:
+	var hip := Vector3(0.084, 0.01, 0.0)
+	var knee := Vector3.ZERO
+	var across := 0.10
+	while across < 0.9:
+		knee = (_at(-0.20, across, 0.085) - seat) * s
+		if knee.distance_to(hip) >= 0.445:
+			break
+		across += 0.01
+	knee = hip + (knee - hip).normalized() * 0.445
+	var ankle := Vector3.ZERO
+	while across < 1.6:
+		ankle = (_at(-0.06, across, 0.075) - seat) * s
+		if ankle.distance_to(knee) >= 0.43:
+			break
+		across += 0.01
+	ankle.x = maxf(ankle.x, knee.x - 0.03)          # a shin hangs, it does not curl in under the belly
+	ankle = knee + (ankle - knee).normalized() * 0.43
+	return [knee, ankle, across]
 
 
 ## None of them has ever worn a bit. A braided rope lies round the neck instead,

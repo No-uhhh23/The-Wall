@@ -4,6 +4,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
 ##     --resolution 640x480 --script res://tests/cast_shots.gd -- --out=/tmp/cast --who=bog_lurker,mount:pony,set:pilgrim:female,garb:shadow:male
 ## One picture each: three quarters, side, back, and the head from ahead and aside. About 2 s apiece.
+## People by name: who:kes, who:Edda_Marsh, who:stall_gems. Clothes: folk:folk_coat:male:5f6d49.
 ## boss:sandmaw:2 is the boss in its second stage, boss:sandmaw:tell with a blow
 ## wound up, boss:sandmaw:dead2.5 that many seconds into its death.
 ##   --hour=12        time of day (23: night)     --env=beyond_day|outpost_day
@@ -59,6 +60,10 @@ func _run() -> void:
 				made = await _mount(p[1])
 			"set", "garb":
 				made = await _person(p)
+			"who":
+				made = await _known(p[1].replace("_", " ") if p[1] != p[1].to_lower() else p[1])
+			"folk":
+				made = await _folk(p)
 			"boss":
 				made = await _mob(p[1], p[2] if p.size() > 2 else "")
 			_:
@@ -155,6 +160,59 @@ func _person(p: PackedStringArray) -> Array:
 		b.velocity = Vector3.ZERO
 	var tall := 1.98 if p[2] == "male" else 1.72
 	return [b, Vector3(0, tall * 0.5, 0), tall * 1.12, Vector3(0, tall * 0.88, 0)]
+
+
+## Somebody with a name as the game dresses them: who:kes, who:juno, who:Edda_Marsh, or a shop, who:stall_gems.
+func _known(key: String) -> Array:
+	var wardrobe: GDScript = load("res://scripts/characters/wardrobe.gd")
+	var suitors: GDScript = load("res://scripts/romance/suitors.gd")
+	var a: Adventurer
+	var dress := func(b: Node) -> void: wardrobe.regular(b, key)
+	if key in suitors.KEYS:
+		a = suitors.body(key)
+		dress = func(b: Node) -> void: suitors.dress(b, key)
+	else:
+		a = load("res://scenes/characters/adventurer.tscn").instantiate()
+		var i: Dictionary = PeopleRoster.info(key)
+		for w: Dictionary in load("res://scripts/alchemy/explorers.gd").PEOPLE:
+			if w.name == key:
+				i = w
+				dress = func(b: Node) -> void: wardrobe.regular(b, key, String(w.get("wear", "")))
+		for s: Dictionary in ShopCatalog.SHOPS:
+			if s.id == key:
+				var classes: Array = load("res://scripts/ui/menus/outpost_merchants.gd").CLASSES
+				i = {"name": s.keeper, "sex": ShopCatalog.keeper_sex(s.keeper), "cls": s.get("class", classes[absi(String(s.id).hash()) % classes.size()])}
+				if s.has("features"):
+					i.features = s.features
+				dress = func(b: Node) -> void: (wardrobe.dress(b, s.wear) if s.has("wear") else wardrobe.keeper(b, key))
+		if i.has("traits"):
+			a.set_meta("people_key", key)
+		a.display_name = i.name
+		a.class_id = i.cls
+		a.sex = i.sex
+		if i.has("age") and not i.has("traits"):
+			a.set_meta("age", float(i.age))
+		if i.has("features"):
+			a.set_meta("features", i.features)
+	world.add_child(a)
+	dress.call(a)
+	for k in 40:
+		await physics_frame
+	a.global_position = Vector3.ZERO
+	a.rotation = Vector3.ZERO
+	var tall := (1.98 if a.sex == "male" else 1.72) * a.look.scale.y
+	return [a, Vector3(0, tall * 0.5, 0), tall * 1.12, Vector3(0, tall * 0.88, 0)]
+
+
+## Everyday clothes on nobody in particular: folk:folk_coat:male[:hex of the dye]
+func _folk(p: PackedStringArray) -> Array:
+	var made := await _person(PackedStringArray(["garb", "life", p[2]]))
+	var look: CharacterLook = (made[0] as Node).get_node("Look")
+	look.set_cloak_visible(false)
+	look.set_garb(p[1], Color(p[3] if p.size() > 3 else "5f6d49"))
+	for k in 12:
+		await physics_frame
+	return made
 
 
 func _box(n: Node3D) -> AABB:

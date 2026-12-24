@@ -185,10 +185,12 @@ def tube(rows, sides=6, n=12, up=(0, 1, 0), flat=1.0):
     if np.linalg.norm(U) < .05: U = np.cross(T[0], [1, 0, 0])
     U /= np.linalg.norm(U); P, N, L = [], [], []
     for i in range(n):
-        U = U - T[i] * (U @ T[i]); U /= np.linalg.norm(U) + 1e-9; S = np.cross(T[i], U)
+        U = U - T[i] * (U @ T[i])
+        if np.linalg.norm(U) < .02: U = np.cross(T[i], [1, .1, 0])
+        U /= np.linalg.norm(U) + 1e-9; S = np.cross(T[i], U)
         for j in range(sides):
             a = 2 * np.pi * j / sides; d = S * np.cos(a) + U * np.sin(a) * flat
-            P.append(C[i] + d * r[i]); m = S * np.cos(a) * flat + U * np.sin(a); N.append(m / np.linalg.norm(m)); L.append(i / (n - 1))
+            P.append(C[i] + d * r[i]); m = S * np.cos(a) * flat + U * np.sin(a); N.append(m / (np.linalg.norm(m) + 1e-9)); L.append(i / (n - 1))
     I = []
     for i in range(n - 1):
         for j in range(sides):
@@ -208,7 +210,7 @@ def save(path, animal, surfaces):
         I = s['I']; P = s['P'] * flip; N = s['N'] * flip
         a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]     # Godot: clockwise is the front
         g = np.einsum('ij,ij->i', np.cross(b - a, c - a), N[I[:, 0]] + N[I[:, 1]] + N[I[:, 2]])
-        I = np.where((g > 0)[:, None], I[:, ::-1], I)
+        I = I if s.get('faced') else np.where((g > 0)[:, None], I[:, ::-1], I)      # 'faced': wound right already
         arr = [P, N, s['C'], s['UV'], s['UV2'], s['W']]
         head["surfaces"].append([n, len(P), len(I)])
         for x in arr: blob += np.asarray(x, '<f4').tobytes()

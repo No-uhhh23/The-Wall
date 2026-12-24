@@ -36,7 +36,9 @@ static func person(w: Node3D, who: String, motion: String) -> Adventurer:
 		brain.set_physics_process(false)
 		brain.set_process(false)
 	var eq := Equipment.of(a)
-	if p[0] != "garb":
+	if p[0].begins_with("folk"):         # everyday clothes, for townspeople
+		a.look.set_garb(p[0], Color("5f6d49"))
+	elif p[0] != "garb":
 		for s in CharacterLook.GARB_SLOTS:
 			eq.equip("%s_%s" % [p[0], s])
 	if MOTIONS[motion][2] != "":

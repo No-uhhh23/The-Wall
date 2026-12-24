@@ -417,6 +417,7 @@ func _add_reins(way: Dictionary, pivots: Dictionary, rest_of: Callable, scl: flo
 func held_by(look: Node3D) -> void:
 	if look:
 		look.seat_width = minf(_beast.rump * size, 0.6) if _beast else float(RUMP.get(kind, 0.3)) * size
+		look.astride = _beast.legs if _beast else []
 	if _reins:
 		_reins.held_by(look)
 

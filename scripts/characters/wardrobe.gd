@@ -36,20 +36,45 @@ const CROWD := [
 
 ## People who live here and fight nobody: work clothes, wool dyed from the
 ## same few pots everyone in town uses (CharacterLook.set_garb).
-const PLAIN := {"male": ["folk_smith", "folk_vest", "folk_vest", "folk_coat"],
-	"female": ["folk_gown", "folk_gown", "folk_smith", "folk_vest", "folk_coat"]}
+const PLAIN := {"male": ["folk_smith", "folk_vest", "folk_smock", "folk_coat", "folk_jacket", "folk_vest"],
+	"female": ["folk_gown", "folk_shawl", "folk_kirtle", "folk_smith", "folk_vest", "folk_coat"]}
 const DYES := [Color("7a4a36"), Color("5f6d49"), Color("4c6178"), Color("8c6f3f"), Color("6d5b70"),
 	Color("81776a"), Color("4f6c67"), Color("8e5046")]
-## Known people whose trade isn't fighting.
-const TRADES := {"mordecai": ["folk_coat", 4], "madge": ["folk_coat", 7], "tam": ["folk_vest", 1],
-	"ottoline": ["folk_gown", 5], "ilsabet": ["folk_gown", 1], "maren": ["folk_gown", 2],
+## Everybody with a name: what they wear, the colour of its wool, and (own)
+## whose few things go on top of it: folk.py, who_*. Shops go by their id.
+const PERSONS := {
+	# on the wall and in the square
+	"odric": ["folk_greatcoat", Color("45503a"), "odric"], "hask": ["folk_greatcoat", Color("333f4c"), "hask"],
+	"dorran": ["folk_greatcoat", Color("48565c"), "dorran"], "aurel": ["folk_greatcoat", Color("37332f"), "aurel"],
+	"seraphine": ["folk_greatcoat", Color("5a2c33"), "seraphine"],
+	"ardan": ["folk_brigandine", Color("5c2c26"), "ardan"], "grenn": ["folk_brigandine", Color("63442f"), "grenn"],
+	"isolde": ["folk_brigandine", Color("3a3836"), "isolde"],
+	"kes": ["folk_jacket", Color("4c5544"), "kes"], "tam": ["folk_jacket", Color("80683a"), "tam"], "edda": ["folk_jacket", Color("45483a"), "edda"],
+	"mordecai": ["folk_coat", Color("49323f"), "mordecai"], "pell": ["folk_vest", Color("3f6a62"), "pell"], "madge": ["folk_vest", Color("66503a"), "madge"],
+	"wren": ["folk_robe", Color("4c6070"), "wren"], "quillon": ["folk_robe", Color("2f2e32"), "quillon"], "marta": ["folk_robe", Color("5b4738"), "marta"],
+	"ilse": ["folk_robe", Color("3c5a5a"), "ilse"], "vesper": ["folk_robe", Color("2d3048"), "vesper"],
+	"ottoline": ["folk_gown", Color("505a62"), "ottoline"], "ilsabet": ["folk_kirtle", Color("56683f"), "ilsabet"], "maren": ["folk_shawl", Color("66757a"), "maren"],
+	"jory": ["folk_smock", Color("5c5f48"), "jory"],
+	# Lily's customers, by name
+	"Edda Marsh": ["folk_jacket", Color("45483a"), "edda"], "Corin Vask": ["folk_greatcoat", Color("6a6d68"), "corin"],
+	"Little Hob": ["folk_vest", Color("86703c"), "little_hob"], "Sister Anwen": ["folk_kirtle", Color("6e6c68"), "anwen"],
+	"Rusk": ["folk_smock", Color("4c463e"), "rusk"], "Marta Quill": ["folk_robe", Color("5b4738"), "marta"],
+	"Old Garrick": ["folk_coat", Color("7a7263"), "garrick"], "Isolde Fenn": ["folk_brigandine", Color("3a3836"), "isolde"],
+	"Wim Harrow": ["folk_smock", Color("867246"), "wim"], "Brigid Stone": ["folk_smith", Color("6f6a60"), "brigid"],
+	# the four Lily may grow close to
+	"juno": ["folk_jacket", Color("3a5644"), "juno"], "bastian": ["folk_coat", Color("4e5a64"), "bastian"],
+	"cass": ["folk_jacket", Color("302d36"), "cass"], "thess": ["folk_robe", Color("5a3047"), "thessaly"],
 	# keepers, by shop
-	"emberforge": ["folk_smith", 0], "armory": ["folk_smith", 5], "fletcher": ["folk_vest", 1], "scribe": ["folk_coat", 4],
-	"cartographer": ["folk_coat", 2], "tavern": ["folk_smith", 3], "bakery": ["folk_smith", 5], "stall_blades": ["folk_smith", 0],
-	"stall_furs": ["folk_vest", 0], "stall_rations": ["folk_smith", 3], "stall_brews": ["folk_gown", 6], "stall_charms": ["folk_gown", 4],
-	"stall_loot": ["folk_gown", 0], "stall_gems": ["folk_coat", 6], "stall_maps": ["folk_vest", 2], "stall_rope": ["folk_vest", 3]}
+	"emberforge": ["folk_smith", Color("7a4a36")], "armory": ["folk_smith", Color("81776a")], "fletcher": ["folk_vest", Color("5f6d49")],
+	"scribe": ["folk_vest", Color("56613f"), "oswin"], "cartographer": ["folk_robe", Color("3c5a5a"), "ilse"], "tavern": ["folk_vest", Color("6b4436"), "dunstan"],
+	"relic_vault": ["folk_greatcoat", Color("37332f"), "aurel"],
+	"bakery": ["folk_smith", Color("8a8272")], "stall_plate": ["folk_brigandine", Color("55606a"), "hollis"], "stall_blades": ["folk_smith", Color("453a40"), "saffi"],
+	"stall_furs": ["folk_smock", Color("7a4a36")], "stall_rations": ["folk_smith", Color("8c6f3f")], "stall_brews": ["folk_gown", Color("8a7040"), "linnet"],
+	"stall_charms": ["folk_shawl", Color("6d5b70")], "stall_loot": ["folk_shawl", Color("7a4a36")], "stall_gems": ["folk_kirtle", Color("4a6468"), "opaline"],
+	"stall_maps": ["folk_coat", Color("5c4a5c"), "corwin"], "stall_rope": ["folk_smock", Color("8c6f3f")], "stall_bolts": ["folk_jacket", Color("4c6178")],
+	"stall_shields": ["folk_brigandine", Color("6d5b46")], "stall_cloth": ["folk_kirtle", Color("7c4656")]}
 ## Who still dresses for the road or for their office.
-const KEEP_CLASS := ["runesmith", "relic_vault", "stall_relics", "apothecary"]
+const KEEP_CLASS := ["runesmith", "stall_relics", "apothecary"]
 
 ## Signature looks of people you know. Faces stay bare on purpose for most:
 ## you should recognise them across the square.
@@ -96,7 +121,7 @@ static func plain(a: Node, rng: RandomNumberGenerator, outfit := "", dye := -1) 
 	if look == null:
 		return
 	look.set_cloak_visible(false)
-	if outfit == "folk_gown" and look.sex == "male":
+	if outfit in ["folk_gown", "folk_shawl", "folk_kirtle"] and look.sex == "male":
 		outfit = "folk_coat"      # there is no man's cut of the gown: he stood there without a shirt
 	look.set_garb(outfit if outfit != "" else pick, DYES[dye if dye >= 0 else pot])
 
@@ -107,13 +132,31 @@ static func keeper(a: Node, shop: String) -> void:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(shop)
-	var known: Array = TRADES.get(shop, ["", -1])
-	plain(a, rng, known[0], known[1])
+	if PERSONS.has(shop):
+		person(a, shop)
+	else:
+		plain(a, rng)
+
+
+## Somebody with a name, in their own clothes. Whoever fights for a living is no
+## easier to hurt in wool than they were in iron.
+static func person(a: Node, key: String) -> void:
+	if not a.is_node_ready():
+		await a.ready
+	var look: CharacterLook = a.get("look")
+	if look == null:
+		return
+	var p: Array = PERSONS[key]
+	look.set_cloak_visible(false)
+	look.set_garb(p[0], p[1], p[2] if p.size() > 2 else "")
+	var h := Combat.health_of(a)
+	if h and p[0] in ["folk_brigandine", "folk_greatcoat", "folk_jacket", "folk_robe"]:
+		h.armor = maxf(h.armor, NPC_ARMOR_CAP)
 
 
 static func regular(a: Node, key: String, wear := "") -> void:
-	if wear == "" and TRADES.has(key):
-		plain(a, RandomNumberGenerator.new(), TRADES[key][0], TRADES[key][1])
+	if PERSONS.has(key):
+		person(a, key)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)

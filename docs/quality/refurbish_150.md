@@ -62,16 +62,16 @@ Monsters, bosses, mounts, armor, the player and the people. Written Dec 23 after
 | # | Thing | What is wrong | What it becomes |
 |---|---|---|---|
 | 51 | The Rootwarden | Bigger treant | A stag-crowned forest king: antlers of living branches, a glowing seed in an open ribcage of roots |
-| 52 | Ashmaw | Flower-like sun ball on the tail | Lion of cooled lava: ash mane that burns from within, a mace of clinker for a tail |
+| 52 | Ashmaw | Flower-like sun ball on the tail | The mad queen's drake: cooled lava over a fire that never went out, torn burnt wings, her chain still at its neck |
 | 53 | Hrimgar | Plain blue ape with a toy crown | Frost king: glacier-blue beard to his belt, fur mantle, crown frozen into his brow |
 | 54 | The Hollow King | Bucket for a head, floating keys | A tall empty coronation robe and a real broken helm-crown, keys on a chain round his arm |
 | 55 | Varkhul | A fan of swords like a peacock | Butcher warlord: swords driven into his own back at every angle, scarred skull helm, chained cleaver |
 | 56 | The Glasswarden | Brick man with candy shards | A cathedral window that walks: leaded panes in old stone, light falling through it |
-| 57 | Old Gnasher | Common beast, one brown | One-eyed old alligator: algae, harpoons and a broken anchor chain in his hide |
-| 58 | Sandmaw | Yellow gloves for hands | Worm-mouthed digger with shovel claws in grey horn, banded sand-worn back |
+| 57 | Old Gnasher | Common beast, one brown | The Boar King: a hill of scarred hide with every hunter's broken spear still in him, one tusk banded in brass |
+| 58 | Sandmaw | Yellow gloves for hands | The digger that swallowed a colossus: shovel claws of grey horn, sand-worn bands, stone rubble in its gullet |
 | 59 | The Bog Mother | A toy shrine on her back | Mother of the marsh: hair of reeds and roots, drowned lanterns, toads and eggs in her folds |
 | 60 | Kharzul | A box for a hammer, anvils for shoulders | Forge giant: iron apron, bellows chest that glows as it breathes, a hammer with a face |
-| 61 | Rimecoil | Neon blue all over | White deep-winter dragon: pearl belly, blue only in the cracks of the ice crest |
+| 61 | Rimecoil | Neon blue all over | Deep-winter wyrm: slate-dark scales, antlers of clear ice, blue only along the frozen crest |
 | 62 | The Sun-Scorned Warlord | Toy sun disc on his back | Burnt golden lord: a cracked, half-lost halo, scorched silk, sun-blind mask |
 
 ## Mounts
@@ -150,11 +150,11 @@ Monsters, bosses, mounts, armor, the player and the people. Written Dec 23 after
 | 117 | Seraphine Duval | Same coat as Hask | Duellist's wine-red coat with white cuffs |
 | 118 | Tam Fennick | Red neckerchief everyone has | A boy in his brother's too-big coat, rope of climbing knots |
 | 119 | Margery Coyle | Common coat | Quartermaster's brown, rolled sleeves, tally book at the hip |
-| 120 | Old Jory Thistle | Plain robe | 71, hat with dried flowers, mended gardener's smock |
+| 120 | Old Jory Thistle | Plain robe | 71, a trapper: hat with last summer's flowers, mended smock, snares and two rabbit skins |
 | 121 | Ilsabet | Orange shawl again | Herb-green gown, apron of seed pockets |
 | 122 | Quillon | One of five white robes | Assessor's black and cream, eyeglass, ink-stained cuffs |
 | 123 | Maren | Orange shawl again | 66, sea-grey knitted shawl, wooden beads, silver bun |
-| 124 | Ilse Vane | Different woman at her shop, bright blue hair | One Ilse everywhere: ash-dark hair, glassblower's teal |
+| 124 | Ilse Vane | Different woman at her shop, bright blue hair | One Ilse everywhere: ash-dark hair, a cartographer's teal robe, map case on her back, compass at her belt |
 | 125 | Custodian Aurel | Different man at his shop | One Aurel everywhere: white beard, custodian's black and gold |
 | 126 | Vesper | Common dark set | Midnight veilless seer: moon pendants, star-sewn collar |
 | 127 | Edda Marsh | Same crow coat as Kes | Marsh guide's oilskin, eel-skin hat band, reed basket |
@@ -163,18 +163,18 @@ Monsters, bosses, mounts, armor, the player and the people. Written Dec 23 after
 | 130 | Sister Anwen | White pilgrim like the rest | Grave-tender's grey with a sprig of flowers |
 | 131 | Rusk | Gravewatch like the others | Hollow-eyed digger, spade straps, dirt to the elbow |
 | 132 | Marta Quill | One of five white robes | Writer's brown and ink-blue, quill in the hair |
-| 133 | Old Garrick | The coat worn by eight people | 76, faded crimson veteran's coat with an empty sleeve cuff pinned |
-| 134 | Isolde Fenn | Same iron as Ardan | Ember-orange sash over blackened plate |
+| 133 | Old Garrick | The coat worn by eight people | 76, a stoneworker in a grey coat gone soft at the elbows, red scarf, tools he won't lend |
+| 134 | Isolde Fenn | Same iron as Ardan | Relic taker for the Vault: ember-orange sash over blackened mail and plate |
 | 135 | Wim Harrow | Same pilgrim | Farm boy's straw colours, too-short sleeves, lucky horseshoe |
 | 136 | Brigid Stone | The coat worn by eight people | Stonemason: chalk-dusted leather, chisels in a roll |
-| 137 | Juno Calder | Same iron as Ardan | Bottle-green coat, glass vials on the strap, burnt fingertips |
+| 137 | Juno Calder | Same iron as Ardan | Glassblower's bottle-green jacket, leather apron, vials on the strap, dark goggles in her hair |
 | 138 | Bastian Ashby | The coat worn by eight people | Goatherd's cream fleece collar and bell |
 | 139 | Cassian Wick | Crow coat again | Candlelit dark jacket, wax-spattered cuffs, folded poems in the pocket |
 | 140 | Thessaly Rook | One of five white robes | Tuner's deep red-violet, brass forks on the belt |
-| 141 | Oswin, stallkeeper | Bright green clown hair | Natural chestnut, moss-green work clothes of his own |
+| 141 | The stallkeepers (Oswin, Hollis, Saffi, Opaline, Corwin, Linnet) | Clown-green, coral and lilac hair, bodies and voices that disagree | Six people of their own: natural hair, own trades and tools, one body, face and voice each |
 | 142 | Dunstan, shopkeeper | A man's name on a woman's body | One person, body, face and voice in agreement |
-| 143 | Hollis and Saffi | Same coral hair on both | Two people again: sandy and dark |
-| 144 | Opaline | Lilac hair | Silver-ash hair, gem cutter's loupe |
+| 143 | Backs of coats, plates and boots | Smooth empty backs, the same lames, bracers and boots on every set | Every set drawn from behind too: seams, straps, capes, laced backplates, boots of their own |
+| 144 | Masks, helms and collars near the face | Blank masks, bald foreheads under open helms, torn triangles at the neck | Carved and cracked masks that fit both sexes, hair under every open helm, collars that lie |
 | 145 | Corwin | Fire-engine red hair | Deep auburn, own coat |
 | 146 | Linnet | Bright orange hair | Copper-brown, flour and wheat colours |
 | 147 | The town gown | Same orange shawl on every woman | Three ways to wear it, shawl dyed to match, worn hems |

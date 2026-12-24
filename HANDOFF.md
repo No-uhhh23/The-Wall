@@ -343,9 +343,9 @@ State of each: `docs/quality/characters_items.md`.
 - **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
 - **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
   bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
-- **Plain clothes**: `folk_smith`, `folk_vest`, `folk_gown` (women), `folk_coat` in `tools/sculpt/armory.py`, worn with
+- **Plain clothes**: twelve `folk_*` outfits in `tools/sculpt/folk.py` (gown, shawl and kirtle for women only), worn with
   `CharacterLook.set_garb(outfit, dye)`; trousers and boots are shared (`folk_legs`, `folk_feet`). Only cloth painted in `WOOL` takes the dye
-  (`finery.gdshader`). Who wears what: `Wardrobe.TRADES`, `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
+  (`finery.gdshader`). Who wears what: `Wardrobe.PERSONS` (outfit, dye, own things), `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
 - **Beards**: strands get finer toward the cheek's edge, and `beard_shade.res` darkens the skin under them. Both come from
   `tools/sculpt/men_hair.gd` (`-- beard_shade,beard_short,...`).
 - **Two-sided loot skins** need the small gap `loot_kit.surf` leaves, or they speckle black.
@@ -4556,6 +4556,16 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
 
 ## The 150: characters, creatures and armor (Dec 23, thread "Refurbish 150 characters, creatures and armor")
+**PAUSED Dec 23 16:30 UTC on Noah's word. PR 330 (armor, outfits, people) is open; do not merge before Noah says go on.** The critic's verdict: good, after three faults.
+Runs and rides of every set and outfit as they were BEFORE the repairs: `/mnt/project-files/refurbish-150/motion/` (91 of 100, not looked through yet). Made with `tests/cloth_shots.gd` in Vulkan.
+1. Pilgrim running: the veil blows into the head and leaves a black hole. Cause: `sway=.16*t**2` on the veil in `armory.py pilgrim()`. Plan: about .02. NOT done.
+2. Water outfit's ribbon floating behind short hair: done in `vrm_body.gd`, not yet pictured (women kept the sculpted "head" garb under their real hair; it is taken off for both sexes now, which also
+   removes the Life outfit's two twigs that looked like feelers).
+3. Gravewatch riding: the capelet stands off the back like a board. It is an `o.cape` (drape kind 2), which the riding cloth lays over the mount. Plan: make it no cape for the shader. NOT done.
+Then film those three again, look through all the others, send the critic the films, merge. After merging: a new outline for Gravewatch or Tollkeeper (alike from behind), hair showing under wyrmscale and
+stormcrag on women, Life cloak too dark from behind, Juno's goggles float before the hair, stirrup straps hang far below the foot on Azkar, Aldervane and Hoarking, Lantern Toad's leg over its eye,
+one idea of its own each for Mire Serpent and Tide Ray, nothing more on wakeglass (122k of 125k triangles). `mob_hide` drawing both sides needs a fight timing in the next PC round.
+
 Noah asked for 150 tacky or bad looking monsters, people, mounts, armor sets and player looks to be listed and remade,
 with a second thread as critic. The list with what was wrong and what each becomes: `docs/quality/refurbish_150.md`.
 Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts, 4 armor and the player, 5 people.
@@ -4573,6 +4583,17 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - Shop mounts except griffin and drake: `tools/sculpt/steeds.py` (paint, eyes, saddle, bridle and reins in one mesh; bodies of ram, wolf, lizard in
   `beasts.py`), baked by `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` to `models/mounts/<id>.res`; `mount_rig.gd` dresses them in `_dress_steed`,
   manes move in `steed_hair.gdshader`. Rider pictures: `tests/mount_shots.gd -- --id=courser --rider=1 --speed=8 --views=side,three`.
+- Big mounts: `tools/bake_tack.gd` measures the back and writes where a rider's knee and ankle lie (meta `legs`); `CharacterLook.astride` lays the legs there
+  and the stirrups hang round the feet. After re-sculpting one, run it again. `withers()` in `beasts_mount.py` narrows a back for the legs.
+- **Armour and class outfits**: one function each in `tools/sculpt/armory.py`, on `Outfit` in `garments.py`; bake with `GODOT=godot bash tools/sculpt/bake_people.sh <sets> --sex=male|female`.
+  Dyed cloth is recognised by its colour ratio (`WOOL`), trims use `EDGE` and stay as painted. `ArmorBuilder.OPEN_HEADS`, `HATS` (cut hair at the brim), `HOODS`, `MASK_DROP` (women's masks sit lower).
+- **People**: `folk.py` has the everyday outfits and one `who_<name>` each with their own things (hat, satchel, tools, scarf), worn on top by `set_garb(outfit, dye, whose)`.
+  Who wears what is `Wardrobe.PERSONS`; hair, beard, age and skin are `PeopleRoster.LOOKS` by key or name; a keeper's sex is explicit in `ShopCatalog`, and the voice follows it.
+- Pictures of anybody: `cast_shots -- --who=who:kes,who:Edda_Marsh,who:stall_gems,folk:folk_coat:male:5f6d49`. A name nobody has hangs the script.
+- `tests/cloth_test.gd` covers the everyday outfits too; always run it with `--fixed-fps 60`. `tests/hole_check.gd -- --scene=cast` looks for see-through places in all of them.
+- Icons of clothes are taken in Vulkan (`tests/items_icons.gd` lights them for it).
+- Soles and bellies cut off at the ground are closed at bake time (`close_` in `beast.py`), hard parts and locks are wound outwards before their normals are bent, and
+  `mob_hide.gdshader` draws both sides, so a leaf or scale is there from behind. `moon_fill` (`dark_floor.gdshaderinc`) lights only dark coats at night: pale ones glowed white.
 
 ## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
 - Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.

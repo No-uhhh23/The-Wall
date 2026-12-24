@@ -123,9 +123,10 @@ class Beast(Animal):
             p, n = A(P).copy(), A(N).copy()
             if side[1] < 0: p *= MIR; n *= MIR
             fix = lambda b: b.replace("*", side[0]) if side[0] else b
+            J = np.array(I); g = np.einsum('ij,ij->i', np.cross(p[J[:, 1]] - p[J[:, 0]], p[J[:, 2]] - p[J[:, 0]]), n[J].sum(1)); J = np.where((g < 0)[:, None], J[:, ::-1], J)      # faces out, whatever light its normals take later
             bb = bones if callable(bones) else (lambda i, b=bones: b if isinstance(b, dict) else {b: 1})
             C = np.tile(A(col)[:3], (len(p), 1)) if cols is None else A(cols)
-            s.solid.setdefault(surf, []).append(dict(P=p, N=n, I=np.array(I), C=C, code=np.full(len(p), kind * 16 + round(crack * 15)),
+            s.solid.setdefault(surf, []).append(dict(P=p, N=n, I=J, C=C, code=np.full(len(p), kind * 16 + round(crack * 15)),
                 along=np.zeros(len(p)) if along is None else A(along), open=np.broadcast_to(A(open_), (len(p),)), B=[{fix(k): v for k, v in bb(i).items()} for i in range(len(p))]))
 
     def tube(s, rows, bones, col, tip=None, kind=HORN, sides=7, n=10, flat=1., up=(0, 1, 0), ridge=0., **kw):
@@ -342,6 +343,7 @@ class Beast(Animal):
         keys = list(s.pivots); out = {}; lin = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)
         n = len(s.P); s.C = s.C * (1 + s.rng.normal(size=(n, 1)) * .015)
         out["hide"] = dict(P=s.P, N=s.N, I=s.I, C=np.column_stack([lin(s.C), s.code / 255.]), UV=np.abs(s.N[:, [0, 2]]), UV2=np.stack([s.open, s.lim], 1), B=s.B, W=s.W)
+        close_(out["hide"])
         for name, items in s.solid.items():
             off = np.cumsum([0] + [len(i["P"]) for i in items]); cat = lambda k: np.concatenate([A(i[k]) for i in items]); N = cat("N"); m = off[-1]
             B, W = np.zeros((m, 4), int), np.zeros((m, 4))
@@ -349,9 +351,34 @@ class Beast(Animal):
                 t = sum(b.values())
                 for j, (k, w) in enumerate(list(b.items())[:4]): B[q, j] = keys.index(k); W[q, j] = w / t
             out[name] = dict(P=cat("P"), N=N, I=np.concatenate([i["I"] + o for i, o in zip(items, off)]), C=np.column_stack([lin(cat("C")), cat("code") / 255.]),
-                             UV=np.abs(N[:, [0, 2]]), UV2=np.stack([cat("open"), cat("along")], 1), B=B, W=W)
+                             UV=np.abs(N[:, [0, 2]]), UV2=np.stack([cat("open"), cat("along")], 1), B=B, W=W, faced=True)
         s.meta["tris"] = tris; s.meta["legs"] = s.legs
         save(path, s, out)
+
+
+def close_(h):
+    """Where the skin was cut off at the ground (soles, a belly that lies on it) it is closed with a flat fan, or a jump or a death shows its inside."""
+    I = h["I"]; a, b, c = (h["P"][I[:, k]] for k in range(3)); I = np.where((np.einsum('ij,ij->i', np.cross(b - a, c - a), h["N"][I].sum(1)) < 0)[:, None], I[:, ::-1], I)
+    E = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); have = {(x, y) for x, y in E.tolist()}; nxt = {}
+    for x, y in have:
+        if (y, x) not in have: nxt.setdefault(x, []).append(y)
+    add, tri = [], []; n = len(h["P"])
+    while nxt:
+        x = next(iter(nxt)); ring = [x]
+        while x in nxt:
+            y = nxt[x].pop()
+            if not nxt[x]: del nxt[x]
+            x = y
+            if x == ring[0]: break
+            ring.append(x)
+        if len(ring) > 2 and x == ring[0]:
+            m = n + len(add); add.append(ring); tri += [[ring[(k + 1) % len(ring)], ring[k], m] for k in range(len(ring))]
+    if not add: return
+    for k in ("P", "N", "C", "UV", "UV2", "B", "W"):
+        v = np.stack([(h[k][r].mean(0) if k not in ("B", "W") else h[k][r[0]]) for r in add]); h[k] = np.concatenate([h[k], v.astype(h[k].dtype)])
+    q = h["P"]; t = np.array(tri); f = np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]); f2 = np.zeros((len(add), 3)); np.add.at(f2, t[:, 2] - n, f)
+    h["N"][n:] = f2 / (np.linalg.norm(f2, axis=1)[:, None] + 1e-9); h["I"] = np.concatenate([I, t]); h["faced"] = True
+    print("  closed below:", len(add), end="")
 
 
 def hash_(t):

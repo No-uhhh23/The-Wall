@@ -14,11 +14,13 @@ extends RefCounted
 ## ItemCatalog.ARMOR_SETS under the same id.
 
 ## Head pieces that leave the hair showing.
-const OPEN_HEADS := ["thornbark", "argent_bastion", "wakeglass"]
+const OPEN_HEADS := ["thornbark", "argent_bastion", "wakeglass", "sunforged", "tidescale",
+	"who_mordecai", "who_juno", "who_vesper", "who_marta"]
 ## Wide hats: the hair hangs out under the brim, which sits this far up the skull.
-const HATS := {"hushweave": 0.74, "reefbound": 0.72}
+const HATS := {"hushweave": 0.74, "reefbound": 0.72, "who_jory": 0.635, "who_edda": 0.635, "who_little_hob": 0.71}
 ## Open hoods: some hair shows under the front edge.
-const HOODS := ["traveler"]
+const HOODS := ["traveler", "outrider", "stormcrag", "wyrmscale",
+	"who_ottoline", "who_anwen", "who_brigid"]
 ## Head pieces that hide the face (masks, visors, veils, beaks). Noah: people in
 ## town don't wear these unless the story needs it (Wardrobe leaves them off).
 const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "listener", "pilgrim",
@@ -28,6 +30,9 @@ const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "li
 ## stretches them round the skull of the model that wears them (VrmBody.head_box;
 ## hair is put away, VrmBody.hatted), with this much room to spare.
 const HELM_ROOM := {"male": Vector3(1.302, 1.063, 1.08), "female": Vector3(1.10, 1.12, 1.06)}
+## A woman's eyes sit lower in her skull than the sculpted head's, so what covers
+## a face comes down with them (metres).
+const MASK_DROP := {"male": 0.0, "female": 0.030}
 
 
 static func helm_fit(look: CharacterLook) -> Transform3D:
@@ -38,6 +43,15 @@ static func helm_fit(look: CharacterLook) -> Transform3D:
 	var grow: Vector3 = skull.size / cut.size * (HELM_ROOM[look.sex] as Vector3)
 	var mid := skull.get_center() * Vector3(-1, 1, -1)   # the model looks along +Z, helms along -Z
 	return Transform3D(Basis.from_scale(grow), mid - cut.get_center() * grow)
+
+
+## Sets what is worn on the head on this person's skull.
+static func fit_head(node: Node3D, look: CharacterLook, set_id: String) -> void:
+	node.transform = helm_fit(look)
+	if set_id in FACE_COVERING:
+		node.position.y -= float(MASK_DROP[look.sex])
+	if set_id in HOODS:
+		look.get_node("VrmBody").hairline(node)
 
 
 static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
@@ -54,9 +68,7 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	var node := look.slot_holder(slot)
 	node.name = "Armor_" + slot
 	if slot == "head" and look.has_node("VrmBody"):
-		node.transform = helm_fit(look)
-		if str(item.get("set", "")) in HOODS:
-			look.get_node("VrmBody").hairline(node)
+		fit_head(node, look, str(item.get("set", "")))
 	node.set_meta("armor_slot", slot)
 	node.set_meta("item_id", item.get("id", ""))
 	var mi := look.wear(load(path), node)
