@@ -15,7 +15,7 @@ varying float v_soft;
 
 void vertex() {
 	v_i = INSTANCE_CUSTOM;
-	v_kind = v_i.x < 0.62 ? 0.0 : (v_i.x < 0.86 ? 1.0 : 2.0);
+	v_kind = v_i.x < 0.50 ? 0.0 : (v_i.x < 0.84 ? 1.0 : 2.0);
 	float pace = v_kind < 0.5 ? 1.25 + 0.5 * v_i.y : (v_kind < 1.5 ? 0.75 + 0.4 * v_i.y : 0.45 + 0.2 * v_i.y);
 	vec3 home = vec3(v_i.y, v_i.z, v_i.w) * BOX;
 	float t = TIME * (0.6 + v_i.z) + v_i.w * 60.0;
@@ -24,7 +24,7 @@ void vertex() {
 	vec3 edge = smoothstep(vec3(0.5), vec3(0.40), abs(at) / BOX);
 	float far = length(at);
 	// calm: only a few things hang in the air
-	float seen = smoothstep(0.0, 0.12, 0.22 + 0.8 * gust - fract(v_i.y * 7.31 + v_i.z * 3.7));
+	float seen = smoothstep(0.0, 0.12, 0.10 + 1.0 * gust - fract(v_i.y * 7.31 + v_i.z * 3.7));
 	float size = edge.x * edge.y * edge.z * smoothstep(0.7, 1.6, far) * seen;
 	v_soft = size;
 	at += CAMERA_POSITION_WORLD;
@@ -33,7 +33,7 @@ void vertex() {
 	vec3 along = normalize(vec3(1.0, 0.10, 0.16));
 	if (v_kind < 0.5) {
 		vec3 side = normalize(cross(along, to));
-		VERTEX = at + (along * q.x * (0.02 + 0.10 * gust) + side * q.y * 0.0055) * size * (0.7 + v_i.w);
+		VERTEX = at + (along * q.x * (0.02 + 0.26 * gust) + side * q.y * 0.0085) * size * (0.7 + v_i.w);
 		NORMAL = to;
 	} else if (v_kind < 1.5) {
 		vec3 a = normalize(vec3(v_i.y - 0.5, 0.4, v_i.z - 0.5));
@@ -42,12 +42,12 @@ void vertex() {
 		vec3 c = cross(a, b);
 		vec3 u = b * cos(w) + c * sin(w);
 		vec3 n = c * cos(w) - b * sin(w);
-		vec3 l = a * q.y * 0.034 + u * q.x * 0.021 + n * (abs(q.x) * 0.010 - q.y * q.y * 0.012);
+		vec3 l = a * q.y * 0.052 + u * q.x * 0.032 + n * (abs(q.x) * 0.015 - q.y * q.y * 0.018);
 		VERTEX = at + l * size * (0.7 + 0.8 * v_i.w);
 		NORMAL = normalize(n + vec3(0.0, 0.5, 0.0));
 	} else {
 		vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), to));
-		VERTEX = at + (side * q.x + cross(to, side) * q.y) * 0.028 * size;
+		VERTEX = at + (side * q.x + cross(to, side) * q.y) * 0.040 * size;
 		NORMAL = normalize(to + vec3(0.0, 1.0, 0.0));
 	}
 }

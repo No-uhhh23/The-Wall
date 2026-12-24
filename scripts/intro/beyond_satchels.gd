@@ -143,14 +143,17 @@ func _thing(parent: Node3D, what: String, look: String, params: Dictionary, xf: 
 func _harness(pack: Node3D) -> void:
 	var tm := TownMesh.new()
 	var brass := TownMesh.new()
-	var way := [Vector3(0, 0.548, 0.06), Vector3(0, 0.556, -0.08), Vector3(0, 0.528, -0.168), Vector3(0, 0.44, -0.196), Vector3(0, 0.345, -0.206)]
-	for k in 4:
-		var a: Vector3 = way[k]
-		var b: Vector3 = way[k + 1]
-		tm.box((a + b) * 0.5, Vector3(0.385 - 0.012 * k, 0.014, a.distance_to(b) + 0.012), "leather_dark", Vector3(rad_to_deg(atan2(b.y - a.y, a.z - b.z)), 0, 0), false)
-	for sx: float in [-0.105, 0.105]:
-		tm.box(Vector3(sx, 0.345, -0.222), Vector3(0.036, 0.24, 0.012), "leather", Vector3(3, 0, 0), false)
-		brass.box(Vector3(sx, 0.300, -0.232), Vector3(0.052, 0.040, 0.010), "brass", Vector3(3, 0, 0), false)
+	# the flap lies on the sack: over the top, round the edge, down the front to a rounded hem
+	var way := [Vector3(0.330, 0.514, 0.05), Vector3(0.334, 0.514, -0.06), Vector3(0.338, 0.506, -0.112), Vector3(0.338, 0.484, -0.146), Vector3(0.336, 0.450, -0.158), Vector3(0.334, 0.38, -0.155), Vector3(0.326, 0.315, -0.151), Vector3(0.296, 0.288, -0.150), Vector3(0.226, 0.268, -0.150)]
+	for k in way.size() - 1:
+		var a := Vector3(0, way[k].y, way[k].z)
+		var b := Vector3(0, way[k + 1].y, way[k + 1].z)
+		tm.box((a + b) * 0.5, Vector3(way[k + 1].x, 0.013, a.distance_to(b) + 0.010), "leather_dark", Vector3(rad_to_deg(atan2(b.y - a.y, a.z - b.z)), 0, 0), false)
+	for sx: float in [-0.092, 0.092]:
+		tm.box(Vector3(sx, 0.375, -0.170), Vector3(0.034, 0.19, 0.010), "leather", Vector3(1, 0, 0), false)
+		tm.box(Vector3(sx, 0.222, -0.170), Vector3(0.034, 0.13, 0.010), "leather", Vector3(-6, 0, 0), false)
+		brass.box(Vector3(sx, 0.283, -0.176), Vector3(0.054, 0.046, 0.010), "brass", Vector3(1, 0, 0), false)
+		tm.box(Vector3(sx, 0.283, -0.181), Vector3(0.030, 0.024, 0.008), "leather", Vector3(1, 0, 0), false)
 	for sx: float in [-0.17, 0.17]:
 		var loop: Array = []
 		var thick: Array = []
@@ -159,7 +162,7 @@ func _harness(pack: Node3D) -> void:
 			loop.append(Vector3(sx, 0.588 + sin(a) * 0.106, -0.010 + cos(a) * 0.103))
 			thick.append(0.012)
 		tm.tube(loop, thick, "leather", 6)
-	for part: Array in [[tm, "lost_leather", {"base": Color(0.20, 0.105, 0.055), "deep": Color(0.05, 0.024, 0.014), "high": Color(0.40, 0.24, 0.14)}], [brass, "lost_brass", {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.16, 0.10, 0.04), "high": Color(0.85, 0.66, 0.32), "gloss": 0.6}]]:
+	for part: Array in [[tm, "lost_leather", {"base": Color(0.27, 0.145, 0.075), "deep": Color(0.12, 0.06, 0.032), "high": Color(0.60, 0.40, 0.24), "baked": 0.0}], [brass, "lost_brass", {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.28, 0.18, 0.07), "high": Color(0.85, 0.66, 0.32), "gloss": 0.6, "baked": 0.0}]]:
 		var node := Node3D.new()
 		node.name = part[1].to_pascal_case()
 		pack.add_child(node)

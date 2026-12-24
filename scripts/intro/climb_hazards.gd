@@ -111,7 +111,7 @@ func _carry() -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = QuadMesh.new()
-	mm.instance_count = 260
+	mm.instance_count = 720
 	for i in mm.instance_count:
 		mm.set_instance_transform(i, Transform3D())
 		mm.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
