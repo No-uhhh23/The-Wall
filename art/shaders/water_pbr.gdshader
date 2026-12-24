@@ -25,6 +25,8 @@ uniform vec3 absorption = vec3(0.45, 0.12, 0.08);
 uniform float refraction_strength = 0.035;
 uniform float scatter = 0.35;
 uniform float roughness : hint_range(0.0, 1.0) = 0.04;
+// How far the sun's glitter breaks up into single sparks on wide water (0 = one soft patch).
+uniform float sparkle : hint_range(0.0, 1.0) = 0.0;
 // Mountains and banks mirrored in the water: a short march through the picture. Lakes only (0 = off, costs nothing).
 uniform float mirror : hint_range(0.0, 1.0) = 0.0;
 group_uniforms foam;
@@ -155,7 +157,15 @@ void fragment() {
 	vec3 touched = touch_at(p.xz, view_dist);
 	slope += touched.xy;
 	float touch_foam = touched.z;
-	vec3 wn = normalize(vec3(-slope.x, 1.0, -slope.y));
+	// Little facets a few pixels wide stand for the waves too small to see.
+	vec2 facet = vec2(0.0);
+	if (sparkle > 0.0) {
+		float size = log2(max(max(length(dFdx(p.xz)), length(dFdy(p.xz))) * 2.5, 0.06));
+		float cell = exp2(floor(size));
+		facet = mix(vnoise_d(p.xz / cell + vec2(t, -t * 0.7)).yz, vnoise_d(p.xz / (cell * 2.0) + vec2(-t * 0.6, t)).yz, fract(size));
+		facet *= sparkle * mix(0.08, 0.22, smoothstep(12.0, 120.0, view_dist)) * smoothstep(1.0, 4.0, view_dist) * mix(1.0, 0.4, smoothstep(500.0, 2200.0, view_dist));
+	}
+	vec3 wn = normalize(vec3(-slope.x - facet.x, 1.0, -slope.y - facet.y));
 	if (!FRONT_FACING) wn = -wn;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
@@ -173,7 +183,9 @@ void fragment() {
 	// Only the waves bend it: measured against flat water, or the whole bed would
 	// slide down the screen and leave a dark strip along its lower edge.
 	vec3 level = (VIEW_MATRIX * vec4(0.0, FRONT_FACING ? 1.0 : -1.0, 0.0, 0.0)).xyz;
-	vec2 off = (NORMAL.xy - level.xy) * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
+	// (and the sparks' facets don't: they would tear every post in the water into dots)
+	vec3 smooth_n = (VIEW_MATRIX * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)) * (FRONT_FACING ? 1.0 : -1.0), 0.0)).xyz;
+	vec2 off = (smooth_n.xy - level.xy) * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
 	vec2 ruv = clamp(SCREEN_UV + off, vec2(0.002), vec2(0.998));
 	float raw2 = texture(depth_tex, ruv).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -230,9 +242,10 @@ void fragment() {
 	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.25 + crest * 0.4 + veil * 0.9)) * (1.0 - foam);
 	EMISSION += mirror_col * fres * hit;
 	// The small waves lost with distance blur the reflection instead.
-	ROUGHNESS = mix(roughness + 0.14 * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
+	ROUGHNESS = mix(roughness + 0.14 * (1.0 - sparkle) * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;
-	SPECULAR = mix(0.28, 0.1, foam) * (1.0 - hit);      // there the land hides the sky
+	// (0.28 reflects at most two thirds even at a glance: wide water far off stayed dark under a bright sky)
+	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres) * smoothstep(300.0, 1500.0, view_dist), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
 	// Fade the very edge so the waterline is not a hard cut.
 	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }
