@@ -96,26 +96,66 @@ uniform sampler2D land_height : filter_linear, repeat_disable;
 uniform vec2 land_from = vec2(0.0);
 uniform vec2 land_size = vec2(0.0);
 uniform bool drape = false;
+uniform bool pebbles = false;
 varying vec3 v_land;
+// The ground as it is drawn: two flat triangles between four samples, not the bilinear surface.
+float drawn_ground(vec2 xz) {
+	vec2 at = (xz - land_from) / land_size * vec2(textureSize(land_height, 0));
+	ivec2 i = ivec2(floor(at));
+	vec2 f = fract(at);
+	float b = texelFetch(land_height, i + ivec2(1, 0), 0).r;
+	float c = texelFetch(land_height, i + ivec2(0, 1), 0).r;
+	if (f.x + f.y < 1.0) {
+		float a = texelFetch(land_height, i, 0).r;
+		return a + (b - a) * f.x + (c - a) * f.y;
+	}
+	float d = texelFetch(land_height, i + ivec2(1, 1), 0).r;
+	return d + (c - d) * (1.0 - f.x) + (b - d) * (1.0 - f.y);
+}
 "
 ## A home that lies in the land follows it, bump by bump: every point keeps its own height over the ground there.
 const DRAPE := "
 	if (drape && land_size.x > 0.0) {
 		vec3 lie = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float grown = length(MODEL_MATRIX[1].xyz);
-		float up = texture(land_height, (lie.xz - land_from + 4.0) / land_size).r + VERTEX.y * grown - lie.y;
+		float up = drawn_ground(lie.xz) + VERTEX.y * grown - lie.y;
 		VERTEX += transpose(mat3(MODEL_MATRIX)) * vec3(0.0, up, 0.0) / (grown * grown);
 	}
 "
 ## Kind 9: a dull thing; with v_face.y over 0, a coat of wet mud that ends raggedly.
 const RAGGED := "
 	if (land_size.x > 0.0 && (v_code < 15.5 || (v_code > 127.5 && v_code < 143.5)) && length(VERTEX) < 120.0) {
-		float over = v_land.y - texture(land_height, (v_land.xz - land_from + 4.0) / land_size).r;
+		float over = v_land.y - drawn_ground(v_land.xz);
 		float edge = sn_noise(v_land.xz * 1.7) * 0.5 + sn_noise(v_land.xz * 6.3 + 9.0) * 0.3 + sn_noise(v_land.xz * 21.0) * 0.2;
 		if (over < edge * 0.22) { discard; }
 	}
 	bool coat = v_code > 143.5 && v_face.y > 0.0;
-	if (coat && v_face.y < 0.12 + 0.5 * sn_noise(v_land.xz * 5.1 + 3.0) + 0.3 * sn_noise(v_land.xz * 19.0)) { discard; }
+	float stone_in = -1.0;       // which stone of the shore this is, coming through the mud
+	vec2 stone_off = vec2(0.0);
+	if (coat && pebbles) {
+		vec2 at = v_land.xz * 3.1;
+		float best = 9.0;
+		for (int i = 0; i < 9; i++) {
+			vec2 cell = floor(at) + vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
+			float own = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5);
+			float size = 0.34 + 0.22 * fract(own * 7.3);
+			vec2 off = (at - cell - 0.5 - 0.3 * vec2(sin(own * 40.0), cos(own * 57.0))) * mat2(vec2(cos(own * 6.3), sin(own * 6.3)), vec2(-sin(own * 6.3), cos(own * 6.3))) * vec2(1.0, 1.35) / size;
+			float far = length(off);
+			if (far < min(best, 1.0) && own > v_face.y * v_face.y * 1.1 && v_face.y > 0.05 + 0.30 * fract(own * 13.7)) { best = far; stone_in = own; stone_off = (at - cell - 0.5) / size; }
+		}
+	}
+	if (coat && stone_in < 0.0 && v_face.y < (pebbles ? 0.14 : 0.12) + (pebbles ? 0.24 : 0.5) * sn_noise(v_land.xz * 5.1 + 3.0) + (pebbles ? 0.16 : 0.3) * sn_noise(v_land.xz * 19.0) + (pebbles ? 0.55 * (sn_noise(v_land.xz * 63.0) - 0.35) : 0.0)) { discard; }
+	if (coat && pebbles && IN_SHADOW_PASS) { discard; }
+"
+## The stones that come through: wet, dark, round, with mud up their sides.
+const STONES := "
+	if (stone_in >= 0.0) {
+		float round_ = min(dot(stone_off, stone_off), 1.0);
+		vec3 dry = mix(vec3(0.17, 0.165, 0.16), vec3(0.23, 0.18, 0.13), fract(stone_in * 23.0)) * (0.30 + 0.38 * fract(stone_in * 5.1));
+		c = mix(dry, c, smoothstep(0.45, 1.0, round_ + 0.5 * v_face.y - 0.2) * 0.75) * (1.0 - 0.45 * smoothstep(0.7, 1.0, round_));
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(stone_off.x, 0.0, stone_off.y, 0.0)).xyz * 0.32);
+		v_gloss = 0.9;
+	}
 "
 
 static var _mats := {}
@@ -185,9 +225,22 @@ func _on_ground(n: Node3D, some: Array) -> Array:
 	return some.map(func(f: Array) -> Array: return [_lie(n, f[0])] + f.slice(1))
 
 
+## The height of the ground as it is drawn: two flat triangles between four samples.
+func _drawn(x: float, z: float) -> float:
+	var rim := land.gen.rim
+	var at := (Vector2(x, z) - rim.origin) / BeyondRim.SPACING
+	var i := at.floor()
+	var f := at - i
+	var h := func(dx: int, dz: int) -> float:
+		return rim.heights[(int(i.y) + dz) * rim.width + int(i.x) + dx]
+	if f.x + f.y < 1.0:
+		return h.call(0, 0) * (1.0 - f.x - f.y) + h.call(1, 0) * f.x + h.call(0, 1) * f.y
+	return h.call(1, 1) * (f.x + f.y - 1.0) + h.call(0, 1) * (1.0 - f.x) + h.call(1, 0) * (1.0 - f.y)
+
+
 func _lie(n: Node3D, at: Vector3) -> Vector3:
 	var p := n.transform * at
-	p.y = land.gen.height_at(p.x, p.z) + at.y
+	p.y = _drawn(p.x, p.z) + at.y
 	return n.transform.affine_inverse() * p
 
 
@@ -230,7 +283,7 @@ static func piece(kind: String, mesh: ArrayMesh) -> Node3D:
 	mi.visibility_range_end_margin = 20.0
 	var light := Color.html(String(shape.get("light", "ffb450")))
 	for i in mesh.get_surface_count():
-		mi.set_surface_override_material(i, _material(mesh.surface_get_name(i), light, mesh.has_meta("land")))
+		mi.set_surface_override_material(i, _material(mesh.surface_get_name(i), light, mesh.has_meta("land"), kind == "mud_slide"))
 	if mesh.has_meta("land"):
 		mi.extra_cull_margin = 3.0
 	n.add_child(mi)
@@ -260,8 +313,8 @@ static func _draped(code: String) -> String:
 	return code.replace("void vertex() {", RAGGED_HEAD + "void vertex() {" + DRAPE)
 
 
-static func _material(part: String, light: Color, lies := false) -> Material:
-	var key := part + (light.to_html() if part == "glow" else "") + ("~" if lies else "")
+static func _material(part: String, light: Color, lies := false, stony := false) -> Material:
+	var key := part + (light.to_html() if part == "glow" else "") + ("~" if lies else "") + ("^" if stony else "")
 	if _mats.has(key):
 		return _mats[key]
 	var m: ShaderMaterial
@@ -282,8 +335,9 @@ static func _material(part: String, light: Color, lies := false) -> Material:
 				_hide.code = _draped(MobBody.HIDE.code).replace("v_obj = CUSTOM0", "v_land = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n	v_obj = CUSTOM0") \
 						.replace("void fragment() {", "void fragment() {" + RAGGED) \
 						.replace("float kind = floor(v_code / 16.0);", "float kind = floor(v_code / 16.0); if (kind > 8.5) { kind = coat ? 8.0 : 0.0; }") \
-						.replace("{ s = scales(q); depth = 0.008; }", "{ s = scales(v_face.y > 0.9 ? q * 2.1 : q); depth = 0.008; if (v_face.y > 0.9 && s.x > 0.45 && sn_noise(v_obj.xz * 7.0 + v_obj.y * 5.0) > 0.55) { discard; } }") \
+						.replace("{ s = scales(q); depth = 0.008; }", "{ s = scales(v_face.y > 0.9 ? q * 2.1 : q); depth = 0.008; if (v_face.y > 0.9 && s.x > 0.45 && sn_noise(v_obj.xz * 7.0 + v_obj.y * 5.0) > 0.68) { discard; } }") \
 						.replace("v_tight = kind", "if (coat) { v_gloss = 1.3; }\n	v_tight = kind") \
+						.replace("vec3 emit = emission", STONES + "	vec3 emit = emission") \
 						.replace("float mask = (v_code - kind * 16.0) / 15.0;", "float mask = v_code > 143.5 ? 0.0 : (v_code - kind * 16.0) / 15.0;")
 				# a creature must be seen at night; a heap of earth must not shine
 				for line in _hide.code.split("\n"):
@@ -298,6 +352,7 @@ static func _material(part: String, light: Color, lies := false) -> Material:
 			sh.code = _draped(m.shader.code)
 			m.shader = sh
 		m.set_shader_parameter("drape", true)
+		m.set_shader_parameter("pebbles", stony)
 	_on_land(m)
 	_mats[key] = m
 	return m
@@ -326,7 +381,7 @@ func _ground(raw: Array, at: Transform3D) -> MeshInstance3D:
 	for i in verts.size():
 		var p := at * verts[i]
 		var lie := gen.normal_at(p.x, p.z)
-		verts[i] = Vector3(p.x, gen.height_at(p.x, p.z) + verts[i].y * size, p.z) - at.origin
+		verts[i] = Vector3(p.x, _drawn(p.x, p.z) + verts[i].y * size, p.z) - at.origin
 		norms[i] = (Basis(Quaternion(Vector3.UP, lie)) * (Basis(at.basis.get_rotation_quaternion()) * norms[i])).lerp(lie, 0.6).normalized()      # steep banks would show the land's bare rock
 		cols.append(col)
 	a[Mesh.ARRAY_VERTEX] = verts

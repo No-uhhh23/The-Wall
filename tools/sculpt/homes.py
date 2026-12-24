@@ -51,6 +51,16 @@ class Home(Beast):
         y = np.maximum(s.P[:, 1], 0); k = .15; s.P[:, 1] = np.where(s.P[:, 1] > 0, y * y / (y + k), np.maximum(s.P[:, 1], -.06)); s.N[:, 1] = s.N[:, 1] / np.clip((y * y + 2 * k * y) / (y + k) ** 2, .08, 1); s.N /= np.linalg.norm(s.N, axis=1)[:, None] + 1e-9      # it rises out of the land without a step
         s.soil = np.asarray(ground, bool); s.mud = np.zeros(len(s.P)) if mud is None else np.clip(mud, 0, 1)
 
+    def apron(s, way, z0, z1, wide, mud, nx=30, nz=80):
+        """Instead of a coat on the sculpt: a strip of mud down the line x = way(z) that lies over sculpt and shore
+        alike, so that it can thin out far beyond the sculpt's own foot. mud(x off the line, z) 0..1."""
+        X, Z = np.meshgrid(np.linspace(-1, 1, nx), np.linspace(z0, z1, nz)); X = np.sign(X) * np.abs(X) ** 1.25 * wide; W = way(Z[:, :1]) + X; Y = np.array([[max(s.top(x, z, .13), 0.) for x, z in zip(a, b)] for a, b in zip(W, Z)])
+        for _ in range(2): q = np.pad(Y, 1, "edge"); Y = np.maximum(Y, (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4)
+        P = np.stack([W, Y + .025, Z], -1).reshape(-1, 3); dx = np.gradient(P.reshape(nz, nx, 3), axis=1); dz = np.gradient(P.reshape(nz, nx, 3), axis=0); N = np.cross(dz, dx).reshape(-1, 3); N /= np.linalg.norm(N, axis=1)[:, None]; N *= np.sign(N[:, 1:2])
+        i = (np.arange(nz - 1)[:, None] * nx + np.arange(nx - 1)).ravel(); I = np.concatenate([np.stack([i, i + 1, i + nx], 1), np.stack([i + 1, i + nx + 1, i + nx], 1)]); f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+        J = s.I[0]; own = np.dot(np.cross(s.P[J[1]] - s.P[J[0]], s.P[J[2]] - s.P[J[0]]), s.N[J[0]]) > 0; I = I if (f[:, 1].mean() > 0) == own else I[:, ::-1]; m = np.clip(mud(X, Z), 0, 1).ravel(); I = I[m[I].max(1) > .03]
+        near = np.array([np.argmin(((s.P - p) ** 2).sum(1)) for p in P]); s.strip = (P, N, I, m, near)
+
     def write(s, path, tris):
         if not hasattr(s, "soil"): return super().write(path, tris)
         I = s.I; bare = s.soil[I].all(1); wet = bare & (s.mud[I].max(1) > .04); n = len(s.P); J = I[wet]; used = np.unique(J); at = np.full(n, -1); at[used] = np.arange(len(used))
@@ -58,6 +68,9 @@ class Home(Beast):
         s.lim = np.zeros(n); s.P = np.concatenate([s.P, s.P[used] + s.N[used] * .022]); s.N = np.concatenate([s.N, s.N[used]]); s.I = np.concatenate([I[~bare], at[J] + n]); s.code = np.concatenate([s.code, np.full(len(used), 144)])
         for k in ("C", "open", "B", "W"): v = getattr(s, k); setattr(s, k, np.concatenate([v, v[used]]))
         s.lim = np.concatenate([s.lim, s.mud[used]])
+        if hasattr(s, "strip"):
+            P, N, J, m, near = s.strip; k0 = len(s.P); s.P = np.concatenate([s.P, P]); s.N = np.concatenate([s.N, N]); s.I = np.concatenate([s.I, J + k0]); s.code = np.concatenate([s.code, np.full(len(P), 144)]); s.lim = np.concatenate([s.lim, m])
+            for k in ("C", "open", "B", "W"): v = getattr(s, k); setattr(s, k, np.concatenate([v, v[near] if k != "open" else np.ones(len(P))]))
         keep = np.unique(s.I); to = np.full(len(s.P), -1); to[keep] = np.arange(len(keep))
         for k in ("P", "N", "C", "code", "open", "lim", "B", "W"): setattr(s, k, getattr(s, k)[keep])
         s.I = to[s.I]; super().write(path, tris)
@@ -358,8 +371,8 @@ def mud_slide():
     s = Home("mud_slide"); r = s.rng; mud = V3(.13, .105, .075); s.use(mud, SKIN); way = lambda z: .33 + .38 * np.sin(z * .62 + 2.6) * ss(-1.5, 2., z)              # z 8: well under water
     s.mass([(0, -.75, -4.6, 1.4, .40), (0, -.22, -3.6, 2.3, .50), (0, .28, -2.3, 2.7, .55), (0, .36, -1.2, 2.8, .55), (0, .14, .2, 2.7, .46), (.1, -.10, 1.7, 2.3, .36), (.3, -.20, 3.4, 1.9, .30), (.2, -.24, 5.4, 1.6, .28), (.2, -.32, 7.4, 1.3, .24), (.2, -.60, 8.6, .8, .2)], .3)
     for sg in (1, -1): s.mass(Chain([(way(z) + sg * (1.02 + .10 * np.sin(z * 2.3 + sg)), .10 + .06 * np.sin(z * 3.1 + sg) - .12 * ss(5., 8., z), z, .26) for z in np.linspace(.4, 8., 11)]), .30)                      # what it has pushed aside
-    s.dig(Chain([(way(z), .92 - .60 * ss(-2.3, 1.5, z) - .10 * ss(2, 8, z), z, .52 + .14 * ss(0, 4, z)) for z in np.linspace(-2.6, 8.4, 14)], .55), .16); s.go(.085, (-3.4, -.6, -4.7), (3.4, 1.4, 8.9), 5500); P, N = s.P, s.N; off = np.abs(P[:, 0] - way(P[:, 2])); ch = ss(1.38, .92, off + (s.noise(2.2, 5) - .5) * .45) * ss(-3.1, -2.4, P[:, 2]); s.shade((.055, .043, .032), ch * .8); s.shade((.20, .17, .12), ch * ss(.55, .7, s.noise(2., 3, (7, 1, .35))) * .6)
-    s.earth(np.ones(len(P)), np.maximum(ch, ss(.60, .72, s.noise(1.1, 8)) * ss(2.6, 1.2, off) * .85)); s.turf(130, (.20, .27, .10), (.48, .50, .20), .42, .014, lambda P, N, b: (np.abs(P[:, 0] - .33) > 1.3) * (N[:, 1] > .4) * (P[:, 2] < 2.) * (P[:, 1] > .02) * 1.)
+    s.dig(Chain([(way(z), .92 - .60 * ss(-2.3, 1.5, z) - .10 * ss(2, 8, z), z, .52 + .14 * ss(0, 4, z)) for z in np.linspace(-2.6, 8.4, 14)], .55), .16); s.go(.085, (-3.4, -.6, -4.7), (3.4, 1.4, 8.9), 5500); P, N = s.P, s.N; off = np.abs(P[:, 0] - way(P[:, 2])); ch = ss(2.0, .85, off + (s.noise(2.2, 5) - .5) * .45) * ss(-3.1, -2.4, P[:, 2]); s.shade((.055, .043, .032), ss(0, .5, ch) * .85); s.shade((.20, .17, .12), ch * ss(.55, .7, s.noise(2., 3, (7, 1, .35))) * .6)
+    s.earth(np.ones(len(P)), None); s.shade((.055, .043, .032), ss(3.4, 1.4, off) * (1 - ch) * .8); s.apron(way, -2.5, 8.5, 3.3, lambda x, z: ss(3.2, .8, np.abs(x) + .35 * np.sin(z * 1.9 + x) + .25 * np.sin(z * 4.3 - x * 2)) * ss(-2.5, -1.6, z) * ss(8.5, 7.6, z)); s.turf(130, (.20, .27, .10), (.48, .50, .20), .42, .014, lambda P, N, b: (np.abs(P[:, 0] - .33) > 1.3) * (N[:, 1] > .4) * (P[:, 2] < 2.) * (P[:, 1] > .02) * 1.)
     for i in range(70): z = r.uniform(-2.5, 8.); sg = r.choice((-1, 1)); q = r.uniform(.02, .10); s.ball((way(z) + sg * r.uniform(1.0, 2.6), .02 + .5 * ss(1.5, -1., z), z), (q * 1.3, q * .4, q), "root", mud * r.uniform(.6, 1.1), SLIME, seg=8, rings=5)                                                        # splashed over the banks
     s.stones(46, 1.3, 2.8, (.24, .22, .19), .13, lambda a, d: (way(5 * np.cos(a) + 3.2) + d * np.sign(np.sin(a)), 0, 5 * np.cos(a) + 3.2)); s.grass(18, 2.6, 4.2, lambda a, d: (np.sin(a) * d, 0, np.cos(a) * d - 1.4))
     C, M = V3(-1.35, .68, .10), turn(2.5, .16, .42); T = lambda x, y, z: C + V3(x, y, z) @ M; hw = lambda z: .56 * np.sqrt(max(0., 1 - ((z + .1) / 1.55) ** 2)) + .02                                            # the boat, from the stern to where it stops

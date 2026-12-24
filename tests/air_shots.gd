@@ -92,11 +92,24 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 		var m := Mob.create(StringName(what[0]), 20)
 		var q := xz + Vector2.from_angle(TAU * i / int(what[1])) * (3.0 + int(what[1]))
 		m.ground_height = gen.height_at
-		m.position = Vector3(q.x, gen.height_at(q.x, q.y) + 0.3 + float(m.def.get("hover", 0.0)) if m.def else 0.3, q.y)
+		m.position = Vector3(q.x, gen.height_at(q.x, q.y) + 0.3 + float(MobCatalog.MOBS[m.mob_id].get("hover", 0.0)), q.y)
 		m.home = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
 		pack.append(m)
 	p.position = Vector3(xz.x, 500.0, xz.y)      # nobody there yet
 	RimLife.settle(gen, pack, xz, rng)
+	var floor_ := StaticBody3D.new()      # the ground under them (these pictures have none to stand on)
+	var shape := ConcavePolygonShape3D.new()
+	var faces := PackedVector3Array()
+	var c0: Vector3 = (pack[0] as Mob).position.snapped(Vector3(2, 0, 2))
+	for i in range(-45, 45):
+		for j in range(-45, 45):
+			var q: Array = [Vector2(i, j), Vector2(i + 1, j), Vector2(i, j + 1), Vector2(i + 1, j + 1)].map(func(k: Vector2) -> Vector3:
+				var w := Vector2(c0.x, c0.z) + k * 2.0
+				return Vector3(w.x, gen.height_at(w.x, w.y), w.y))
+			faces.append_array(PackedVector3Array([q[0], q[1], q[2], q[1], q[3], q[2]]))
+	shape.set_faces(faces)
+	shape.backface_collision = true
+	var cs := CollisionShape3D.new(); cs.shape = shape; floor_.add_child(cs); land.add_child(floor_)
 	for m: Mob in pack:
 		land.add_child(m)
 		m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
@@ -110,7 +123,7 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	if land.find_child("Homes", true, false): land.find_child("Homes", true, false).stand_all(Vector3(xz.x, 0, xz.y))
 	var step := func(sec: float) -> void:
 		for i in int(sec * 30.0): await process_frame
-	await step.call(3.0)
+	await step.call(10.0)
 	var mid := Vector3.ZERO
 	for m: Mob in pack: mid += m.global_position / pack.size()
 	var back := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
@@ -140,5 +153,6 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	sheet.save_jpg(out + "/%s.jpg" % f[0], 0.9)
 	print("AIR film ", f[0], " ", pack.map(func(m) -> String: return "%s %s" % [m.state, m.global_position.snapped(Vector3.ONE)] if is_instance_valid(m) else "gone"))
 	if you: you.queue_free()
+	floor_.queue_free()
 	for m in pack:
 		if is_instance_valid(m): m.queue_free()
