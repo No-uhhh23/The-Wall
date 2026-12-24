@@ -81,6 +81,11 @@ func setup(on: BeyondRimLand) -> void:
 			var ball := SphereShape3D.new()
 			ball.radius = s.basis.x.length() * 0.85
 			cs.shape = ball
+			if s.basis.x.length() > 13.0:      # the crag is long
+				var box := BoxShape3D.new()
+				box.size = s.basis.get_scale() * 1.4
+				cs.shape = box
+				cs.basis = s.basis.orthonormalized()
 			cs.position = s.origin + s.basis.y * 0.3
 			body.add_child(cs)
 		await Pace.rest("rim: falls")
@@ -123,19 +128,22 @@ func _follow(f: int) -> Dictionary:
 	var stones: Array[Transform3D] = []
 	var parts: Array[Vector2] = []       # stones that stand in the river: metres off its middle, radius
 	for k in 7:
-		var r: float = [4.0, 8.0, 5.5][k] * rng.randf_range(0.8, 1.2) if k < 3 else rng.randf_range(3.0, 7.0)
-		var off: float = [-31.0, -14.0, 21.0][k] + rng.randf_range(-7.0, 7.0) if k < 3 else (1.0 if k % 2 else -1.0) * rng.randf_range(44.0, 58.0)
-		if k < 3:
+		var r: float = [5.0, 3.6, 6.0][k] * rng.randf_range(0.8, 1.2) if k < 3 else rng.randf_range(3.0, 7.0)
+		var off: float = [-36.0, -8.0, 24.0][k] + rng.randf_range(-5.0, 5.0) if k < 3 else (1.0 if k % 2 else -1.0) * rng.randf_range(44.0, 58.0)
+		if k == 0 or k == 2:      # the small one between them only ruffles the main body
 			parts.append(Vector2(off, r * 0.8))
 		var q := lip + side * off - way * (rng.randf_range(2.0, 7.0) if k < 3 else rng.randf_range(0.0, 26.0))
 		var y := -r * 0.45 if k < 3 else gen.height_at(q.x, q.y) - r * 0.2
 		stones.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r, r * rng.randf_range(0.8, 1.15), r)), Vector3(q.x, y, q.y)))
+	var crag := _crag(lip, way, side, pull)
+	if crag != Transform3D():
+		stones.append(crag)
 	var breaks: Array[Vector4] = []      # where water lands, and how hard
 	for layer in 2:
 		var strips: Array = []
 		for c in COLUMNS + 1:
 			var u := (float(c) / COLUMNS - 0.5) * 2.0
-			strips.append(_strip(lip, way, side, u * FALL_WIDTH * 0.5, pull, layer, parts, breaks if layer == 0 else ([] as Array[Vector4])))
+			strips.append(_strip(lip, way, side, u * FALL_WIDTH * 0.5, pull, layer, parts, crag, breaks if layer == 0 else ([] as Array[Vector4])))
 		sheets.append(_sheet(strips, at, parts, false))
 		if layer == 0:
 			race = _sheet(strips, at, parts, true)
@@ -143,11 +151,34 @@ func _follow(f: int) -> Dictionary:
 	return {"at": at, "sheets": sheets, "mist": _mist(breaks, at, way, rng), "stones": stones}
 
 
+## A rock that stands out of the cliff about halfway down, where the main body falls nearest to it: the water breaks on it.
+func _crag(lip: Vector2, way: Vector2, side: Vector2, pull: FastNoiseLite) -> Transform3D:
+	var best := INF
+	var out := Transform3D()
+	for off: float in [-22.0, -14.0, -6.0, 2.0, 10.0]:
+		for s: Array in _strip(lip, way, side, off, pull, 0, [] as Array[Vector2], Transform3D(), [] as Array[Vector4]):
+			var p: Vector3 = s[0]
+			if p.y > -80.0 or p.y < -190.0:
+				continue
+			var gap := 0.0
+			while gap < 60.0 and gen.height_at(p.x - way.x * gap, p.z - way.y * gap) < p.y:
+				gap += 2.0
+			var cost := gap + absf(p.y + 130.0) * 0.25
+			if gap > 4.0 and gap < 48.0 and cost < best:
+				best = cost
+				var half := gap * 0.5 + 11.0
+				var ahead := Vector3(way.x, -0.35, way.y).normalized()
+				var across := Vector3(side.x, 0, side.y)
+				var mid := p - Vector3(way.x, 0, way.y) * (gap * 0.5 + 2.0) - Vector3.UP * 8.0
+				out = Transform3D(Basis(across * 15.0, ahead.cross(across) * 12.0, ahead * half), mid)
+	return out
+
+
 ## One strip of water from the lake to the cloud: [place, seconds since it left, share of the time in the air, foam, how solid] each TICK.
-func _strip(lip: Vector2, way: Vector2, side: Vector2, off: float, pull: FastNoiseLite, layer: int, parts: Array[Vector2], breaks: Array[Vector4]) -> Array:
+func _strip(lip: Vector2, way: Vector2, side: Vector2, off: float, pull: FastNoiseLite, layer: int, parts: Array[Vector2], crag: Transform3D, breaks: Array[Vector4]) -> Array:
 	var out: Array = []
 	var from := lip - way * 46.0 + side * off
-	var speed := 11.0 + 5.0 * pull.get_noise_1d(off) + 2.0 * cos(off / FALL_WIDTH * PI) + layer * 1.6
+	var speed := 8.5 + 4.0 * pull.get_noise_1d(off) + 2.0 * cos(off / FALL_WIDTH * PI) + layer * 1.6
 	var p := Vector3(from.x, 0.15, from.y)
 	var v := Vector3(way.x, 0, way.y) * speed
 	if gen.height_at(p.x, p.z) > 0.3:
@@ -163,7 +194,7 @@ func _strip(lip: Vector2, way: Vector2, side: Vector2, off: float, pull: FastNoi
 		var n := gen.normal_at(p.x, p.z)
 		if (Vector2(p.x, p.z) - lip).dot(way) < brink:
 			p += v * TICK       # still lake under it
-			foam = move_toward(foam, 0.35, 0.02)
+			foam = maxf(move_toward(foam, 0.35, 0.02), 0.8 * smoothstep(-16.0, 1.0, (Vector2(p.x, p.z) - lip).dot(way)))
 			for s in parts:          # round the stones, white where it is squeezed
 				var by := off - s.x
 				if absf(by) < s.y * 2.2:
@@ -179,6 +210,20 @@ func _strip(lip: Vector2, way: Vector2, side: Vector2, off: float, pull: FastNoi
 		v *= 0.997
 		p += v * TICK
 		var ground := gen.height_at(p.x, p.z) + 1.4
+		if crag != Transform3D():
+			var q := crag.affine_inverse() * p - Vector3(0, 0.3, 0)      # the boulder's middle lies 0.3 up
+			if q.length() < 1.02:
+				var up := (crag.basis.inverse().transposed() * q).normalized()
+				var hit := -v.dot(up)
+				if hit > 0.0:
+					if layer == 0 and hit > 6.0:
+						breaks.append(Vector4(p.x, p.y, p.z, hit * 1.6))
+					v = (v + up * hit * 1.25) * 0.6
+					var across := Vector3(side.x, 0, side.y)
+					v -= across * v.dot(across) * 0.95      # it bursts forward, not off in a curl to one side
+				p = crag * (q.normalized() * 1.03 + Vector3(0, 0.3, 0))
+				foam = 1.0
+				air = minf(air, 0.35)
 		if p.y < ground:
 			var into := -v.dot(n)
 			if into > 9.0 and layer == 0:
@@ -219,7 +264,7 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 			var before: Vector3 = s[0]
 			for o: int in [-1, 1]:
 				var d := c + o
-				if d >= 0 and d < count and strips[d].size() > k and (strips[d][k][0] as Vector3).distance_to(s[0]) < 20.0:
+				if d >= 0 and d < count and strips[d].size() > k and _apart(strips[d][k][0], s[0]) < 9.5:
 					if o < 0:
 						before = strips[d][k][0]
 					else:
@@ -233,7 +278,7 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 					var j := i + o
 					var gap: bool = j < 0 or j >= count or strips[j].size() <= k or strips[i].size() <= k
 					if not gap:
-						gap = (strips[j][k][0] as Vector3).distance_to(strips[i][k][0]) > (6.5 if parted.has(mini(i, j)) else 20.0)
+						gap = _apart(strips[j][k][0], strips[i][k][0]) > (6.0 if parted.has(mini(i, j)) else 9.5)
 					if gap:
 						inside = minf(inside, d)
 						break
@@ -249,7 +294,7 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 			var b := first[c + 1] + k
 			if ((strips[c][k][0] as Vector3).y > 0.0) != race:
 				continue
-			if verts[a].distance_to(verts[b]) > (6.5 if parted.has(c) else 20.0) or verts[a + 1].distance_to(verts[b + 1]) > 20.0:
+			if _apart(verts[a], verts[b]) > (6.0 if parted.has(c) else 9.5) or _apart(verts[a + 1], verts[b + 1]) > 9.5:
 				continue
 			idx.append_array([a, b, a + 1, b, b + 1, a + 1])
 	var out := []
@@ -260,6 +305,11 @@ func _sheet(strips: Array, at: Vector3, parts: Array[Vector2], race: bool) -> Ar
 	out[Mesh.ARRAY_COLOR] = cols
 	out[Mesh.ARRAY_INDEX] = idx
 	return out
+
+
+## How far two neighbouring strips have come apart. Height counts less: one falling sooner is still the same water.
+static func _apart(a: Vector3, b: Vector3) -> float:
+	return Vector3(a.x - b.x, (a.y - b.y) * 0.2, a.z - b.z).length()
 
 
 ## Mist: a few plumes where most water lands, and one long bank where the river goes into the cloud.
