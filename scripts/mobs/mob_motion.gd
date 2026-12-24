@@ -25,6 +25,7 @@ const QUAD_BEAT := [[0.25, 0.75, 0.0, 0.5], [0.0, 0.5, 0.5, 0.0], [0.42, 0.54, 0
 var rig: MobRig
 var legs: Array[Dictionary] = []
 var variant := ""            # which way to perform the current attack
+var _shut := 0.0
 var left_turn := false       # swings alternate sides
 var beat := 0.0              # place in the stride, 0..1
 var stepping := 0.0          # 0 standing .. 1 moving
@@ -40,6 +41,7 @@ var poses: MobPoses          # wings, flight, lying down: the hidden mounts only
 
 
 func _init(to: MobRig) -> void:
+	_shut = float(to.shape.get("shut", 0.0))
 	rig = to
 	_heavy = clampf((rig.size - 1.0) / 2.0, 0.0, 1.0)
 	match rig.plan:
@@ -118,6 +120,8 @@ func start(info: Dictionary) -> void:
 				variant = "both"
 		"arachnid/pounce":
 			variant = "leap" if leap else ""
+	if rig.plan == "quadruped" and "spines" in rig.features and rig.action == &"tail" and info.get("kind", "") == "projectile":
+		variant = "quills"
 	if rig.action == &"alert" and info.get("kind", "") == "breath":
 		variant = "breath"
 
@@ -532,6 +536,8 @@ func quadruped(delta: float) -> void:
 				head.y += -0.2 * r1 + 0.3 * b1
 				rot.z += 0.10 * r1 - 0.14 * b1
 				tail += Vector3(0.12 * r1, -0.55 * r1, 0.0)
+				if "spines" in rig.features:      # every quill on end, shaking
+					wing = maxf(r1, b1) + sin(rig._act_t * 44.0) * 0.06 * r1
 		&"breath":
 			# Fills its chest, then leans into the blast and sweeps it.
 			var r1 := ready()
@@ -567,6 +573,8 @@ func quadruped(delta: float) -> void:
 	rig._pose("body", rot, pos)
 	rig._pose("neck", neck)
 	rig._pose("head", head)
+	if _shut > 0.0:      # lips that meet while nothing is going on
+		jaw -= _shut * (1.0 - clampf(jaw * 3.0 - 0.2, 0.0, 1.0))
 	rig._pose("jaw", Vector3(-jaw, 0.0, 0.0))
 	for sk: String in ["l", "r"]:
 		var sg := 1.0 if sk == "r" else -1.0
@@ -585,6 +593,15 @@ func quadruped(delta: float) -> void:
 		rig._pose(rig._tail[i], Vector3(tail.x / (i + 1.0) + sin(beat * TAU * 2.0 - i) * 0.05 * g, (tail.y if i == 0 else tail.y * 0.5) + lag + whip, 0.0))
 	if rig.pivots.has("trunk0"):
 		_trunk(g, calm)
+	if rig.pivots.has("veil_r"):
+		# Folded back along the neck; thrown open to frighten, and half open in flight.
+		var open := maxf(maxf(ear, wing), maxf(_gallop * g * 0.7, f))
+		if rig.action == &"tail":
+			open = maxf(ready(), blow())
+		rig.veil = lerpf(rig.veil, open, 1.0 - exp(-delta * 9.0))
+		for sk: String in ["l", "r"]:
+			var sg := 1.0 if sk == "r" else -1.0
+			rig._pose("veil_" + sk, Vector3(0.0, -sg * 1.05 * (1.0 - rig.veil), sg * (0.10 - 0.18 * rig.veil) + sin(t * 5.0 + sg) * 0.03))
 	if variant != "tongue" and rig.pivots.has("tongue"):
 		_tongue(0.0)
 	if poses:
@@ -610,9 +627,9 @@ func _trunk(g: float, calm: float) -> void:
 			tuck = maxf(ready(), blow())
 	var feel := calm * smoothstep(0.1, 0.8, sin(t * 0.31)) * (1.0 - call) * (1.0 - tuck)
 	for i in 4:
-		var x := sin(t * 0.9 - i * 0.7) * 0.06 * calm + sin(beat * TAU * 2.0 - i * 0.8) * 0.07 * g
-		x += feel * [-0.10, 0.12, 0.34, 0.55][i] + tuck * [-0.25, 0.75, 1.1, 1.1][i] + call * [1.15, 0.75, 0.25, -0.35][i]
-		var y := (sin(t * 0.6 - i * 0.6) * 0.10 * calm + sin(beat * TAU - i * 0.6) * 0.09 * g) * (1.0 - call)
+		var x := sin(t * 0.9 - i * 0.7) * 0.08 * calm + (sin(beat * TAU * 2.0 - i * 0.9) * 0.13 + 0.10) * g
+		x += feel * [0.30, 0.10, 0.30, 0.55][i] + tuck * [0.15, 0.85, 1.1, 1.1][i] + call * [1.25, 0.75, 0.25, -0.45][i]
+		var y := (sin(t * 0.6 - i * 0.6) * 0.14 * calm + sin(beat * TAU - i * 0.7) * 0.17 * g) * (1.0 - call) * (1.0 - tuck)
 		rig._pose("trunk%d" % i, Vector3(x + rig.flinch * 0.3, y, 0.0))
 
 

@@ -31,7 +31,7 @@ def table(path):
     for i, c in enumerate(t):
         d += (c == "{") - (c == "}")
         if c == "}" and d == 0: break
-    t = t[:i + 1].replace("&\"", "\"").replace("true", "True").replace("false", "False")
+    t = re.sub(r"\bfalse\b", "False", re.sub(r"\btrue\b", "True", t[:i + 1].replace("&\"", "\"")))
     t = re.sub(r"(Color|Vector3|Vector2)\(", "(", t)
     return eval(t, {"__builtins__": {}, "INF": 9e9, "PI": 3.14159})
 
@@ -235,7 +235,12 @@ class Beast(Animal):
             b = {keys[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
             base = s.C[i] if col is None else A(col)[:3]
             s.tube([tuple(p - nn * rr * .6) + (rr,), tuple(e) + (rr * .72,), tuple(t) + (.0008,)], b, np.clip(base * sh * .85, 0, 1), np.clip((A(tip)[:3] if tip is not None else light(base, .18)) * sh, 0, 1), kind, sides=sides, n=seg, flat=flat, up=tuple(nn), open_=.95, surf='hair' if kind == FUR else 'extra')
-            if kind == FUR: q = s.solid['hair'][-1]; q['N'] = q['N'] * .22 + nn * .78; q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
+            if kind == FUR: q = s.solid['hair'][-1]; ns = s.lay[i] if getattr(s, 'lay', None) is not None else nn; f_ = .22 if ns is nn else .10; q['N'] = q['N'] * f_ + ns * (1 - f_); q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
+
+    def even(s, r=.09):
+        """Light on the fur follows the body underneath, not every lump of it: no pale dashes where light turns to shade."""
+        from scipy.spatial import cKDTree
+        i = s.rng.choice(len(s.P), min(len(s.P), 6000), replace=False); T = cKDTree(s.P[i]); near = T.query(s.P, 28, distance_upper_bound=r); k = near[1]; ok = k < len(i); n = (s.N[i][np.where(ok, k, 0)] * ok[..., None]).sum(1) + s.N * .5; s.lay = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)
 
     def regrow(s, keys, at, k, tint=None, amount=.8):
         """Grow or shrink one limb of a finished animal about a point: skin, hard parts and joints. For a crab's one great claw."""

@@ -88,6 +88,7 @@ var strike := 0.0              # 0..1 after the strike, held, eased back
 var act_phase := -1            # 0 windup, 1 strike, 2 hold, 3 recover
 var act_pt := 0.0              # 0..1 within act_phase
 
+var veil := 0.0                 # 0 folded .. 1 open (MobMotion)
 var flinch := 0.0
 ## Where the last blows pushed the whole body: a damped spring (metres).
 var _shove := Vector3.ZERO
