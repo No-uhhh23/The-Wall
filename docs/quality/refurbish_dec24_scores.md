@@ -160,3 +160,11 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | mobs | 2 | 16 | Cloud Ray | 7 | Lovely star-dark underside and trailing edge, but the dead ray ends as half a fin sunk in the ground |
 | 1 | mobs | 2 | 17 | Ysolde Gale | 7 | The bird glaive is superb. Face is a blank doll mask, arms are tubes, no bigger presence than her guard |
 | 1 | mobs | 2 | 18 | Gale Guard | 8 | Spiral shield with broken arrows, clear outline. Next: the bare round shoulder looks unfinished |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | opening | 4 | 36 | The market, one boot | 8 | Words are a 9 and the boot stands where you walk past it. Next: light on the boot, it is a black shape in the shade |
+| 1 | opening | 4 | 37 | The Shrine | 8 | The crystal leaning toward you is clear and uneasy, the words match. Next: a gleam inside it that turns with you |
+| 1 | opening | 4 | 40 | The Wall stone | 7 | Words are a 9, but the stone is dark blue and smooth, so it isn't a piece of the grey ribbed Wall behind it |
+| 1 | opening | 4 | 43 | The wall of keys | 7 | Words are a 9, but the board looks smashed, keys hang over gaps on bare plaster, no dust, and a second row of keys hangs below |
+| 1 | opening | 4 | 47 | The lost packs | 7 | Words are a 9, but on the test floor the pack reads as a rock with a tiny lamp, and it isn't shown in its place |
