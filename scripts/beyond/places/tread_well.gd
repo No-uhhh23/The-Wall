@@ -42,9 +42,8 @@ func draw() -> void:
 	away = away.normalized()
 	var under := -0.12 - k._g(away.x * 5.2, away.y * 5.2 - 3.4)
 	if under > 0.3:
-		k.drift(Vector3(away.x * 4.6, 0, away.y * 4.6 - 3.4), 12.0, 11.0, rad_to_deg(atan2(away.x, away.y)), func(u: float, v: float) -> float:
-			var h := under * 0.72 * exp(-(u * u * 1.9 + maxf(v, 0.0) * maxf(v, 0.0) * 3.4)) * (1.0 + 0.16 * sin(u * 4.5 + v * 3.0 + 0.6))
-			return h * smoothstep(-1.0, -0.2, v) + 0.05 * sin(u * 17.0 + v * 9.0), "dune_drift", 30)
+		k.drift(Vector3(away.x * 5.0, 0, away.y * 5.0 - 3.4), 18.0, 15.0, rad_to_deg(atan2(away.x, away.y)), func(u: float, v: float) -> float:
+			return under * 0.55 * pow(maxf(0.0, 1.0 - u * u), 2.0) * pow(maxf(0.0, 1.0 - v * v), 2.0) * (1.0 + 0.15 * sin(u * 6.0 + v * 3.0)), "dune_drift", 36)
 	# two frames of whole trunks carry the wheel; the head beam goes out over the well
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * (WIDE * 0.5 + 0.75)

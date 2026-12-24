@@ -77,7 +77,38 @@ func draw() -> void:
 	_book = k.here(Vector3(0.7, 0.9, 0.5))
 	k.fine.pop()
 	k.tm.pop()
-	k.ladder(k._at(-5.4, 2.6, 0.0), Vector3(-3.3, top + 0.75, 1.0), 0.7)
+	# his cellar stair, which used to go down: now it climbs along the wall to the deck, on posts of odd lengths
+	var deck := top + 0.27 + (hw + 0.8) * sin(deg_to_rad(5.0)) + 0.06
+	var up_x := -hw - 0.95
+	var top_z := 0.9
+	var low: Vector3 = b * Vector3(up_x, 0, 0)
+	var run := 0.0
+	for i in 60:      # out along the wall until it meets the hill
+		run = 1.0 + i * 0.2
+		low = b * Vector3(up_x, 0, top_z + run)
+		if deck - run * 0.72 < k._g(low.x, low.z) + 0.1:
+			break
+	var steps := int(run / 0.30)
+	k.into(Vector3.ZERO, rad_to_deg(0.35))
+	for i in steps:
+		var t := (i + 1.0) / steps
+		k.board(Vector3(up_x - 0.62, deck - run * 0.72 * (1.0 - t), top_z + run * (1.0 - t)), Vector3(up_x + 0.62, deck - run * 0.72 * (1.0 - t) + 0.03 * sin(i * 2.3), top_z + run * (1.0 - t)), 0.34, 0.07, Vector3.UP, "boards_barn" if i % 5 == 2 else "boards_grey")
+	for sx: float in [-0.60, 0.60]:
+		k.pole(Vector3(up_x + sx, deck - run * 0.72 - 0.35, top_z + run + 0.1), Vector3(up_x + sx, deck - 0.12, top_z - 0.1), 0.09, 0.08, "timber_old", null, 7, 0.01)
+		for j in 3:
+			var z := top_z + run * j * 0.33
+			var foot: Vector3 = b * Vector3(up_x + sx, 0, z)
+			var y := deck - run * 0.72 * j * 0.33
+			k.pole(Vector3(up_x + sx * 1.1, k._g(foot.x, foot.z) - 0.6, z + 0.1), Vector3(up_x + sx, y + (1.0 if sx < 0.0 else -0.1), z), 0.10, 0.08, "timber_old", null, 7, 0.015)
+	k.pole(Vector3(up_x - 0.62, deck - run * 0.72 * 0.66 + 0.95, top_z + run * 0.66), Vector3(up_x - 0.62, deck + 0.95, top_z), 0.045, 0.04, "pole_grey", null, 6, 0.01)
+	k._decking(up_x - 0.7, -hw + 0.1, deck, -0.3, top_z + 0.1, "boards_grey", 0.06)
+	var way := ConcavePolygonShape3D.new()
+	way.backface_collision = true
+	var foot_y := deck - run * 0.72 - 0.12
+	var e := [Vector3(up_x - 0.7, foot_y, top_z + run + 0.15), Vector3(up_x + 0.7, foot_y, top_z + run + 0.15), Vector3(up_x + 0.7, deck, top_z), Vector3(up_x - 0.7, deck, top_z), Vector3(-hw + 0.1, deck, top_z), Vector3(-hw + 0.1, deck, -0.4), Vector3(up_x - 0.7, deck, -0.4)]
+	way.set_faces(PackedVector3Array([e[0], e[1], e[2], e[0], e[2], e[3], e[3], e[4], e[5], e[3], e[5], e[6]]))
+	k.tm.add_shape(way, Transform3D.IDENTITY, "wood")
+	k.out()
 	# his signpost, which is right as he sees it: foot in the air, arms below
 	var s := k._at(-7.5, 6.4, 0.0)
 	k.pole(s - Vector3(0, 0.4, 0), s + Vector3(0.1, 3.0, 0), 0.10, 0.14, "timber_old", null, 7)

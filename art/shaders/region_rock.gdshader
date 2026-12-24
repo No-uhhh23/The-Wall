@@ -20,7 +20,6 @@ uniform float top_amount : hint_range(0.0, 1.0) = 0.8;
 uniform float foot = 6.0;                                // metres of ground heaped up the sides
 uniform float talus : hint_range(0.0, 1.0) = 0.0;       // slopes of rubble below the walls, one dull tone
 uniform bool red_sand = false;                           // the top layer is the desert's own ground (rim_regions.gdshaderinc)
-uniform bool all_ground = false;                         // a drift: nothing but the ground lying on top
 uniform float crease : hint_range(0.0, 1.0) = 0.42;       // how dark the hollows go
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
 uniform float glass : hint_range(0.0, 1.0) = 0.0;       // volcanic glass: the sky lies in its faces, its thin edges let light through
@@ -74,7 +73,6 @@ void fragment() {
 	float drift = 1.0 - smoothstep(0.0, foot, v_up + (mid.b - 0.5) * foot * 1.3 + (1.0 - n.y) * foot * 0.7);
 	float cap = smoothstep(0.62, 0.90, n.y + (mid.g - 0.5) * 0.45 + (wide.b - 0.5) * 0.25) * top_amount;
 	cap = max(cap, drift * smoothstep(-0.1, 0.45, n.y));
-	cap = all_ground ? 1.0 : cap;
 	vec3 nn = r.n;
 	float rough = mix(r.rough, 0.22, gloss);
 	if (cap > 0.01) {
@@ -86,7 +84,7 @@ void fragment() {
 		if (red_sand) {
 			vec4 nb = texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0);
 			vec4 nm = texture(noise_tex, vec2(p.x * 0.42 - p.z * 0.91, p.x * 0.91 + p.z * 0.42) / 47.0 + p.y * 0.006);
-			t.albedo = mix(vec3(0.62, 0.25, 0.115), vec3(0.76, 0.385, 0.20), smoothstep(0.25, 0.75, nb.g * 0.6 + nm.r * 0.4)) * (all_ground ? 0.84 : 1.0) * (0.55 + dot(a.rgb, vec3(0.299, 0.587, 0.114)) * 1.05) * mix(0.85, 1.0, open);
+			t.albedo = mix(vec3(0.62, 0.25, 0.115), vec3(0.76, 0.385, 0.20), smoothstep(0.25, 0.75, nb.g * 0.6 + nm.r * 0.4)) * (0.55 + dot(a.rgb, vec3(0.299, 0.587, 0.114)) * 1.05) * mix(0.85, 1.0, open);
 		}
 		t.height = a.a;
 		t.n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.25));

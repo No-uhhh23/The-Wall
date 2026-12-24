@@ -18,14 +18,18 @@ func tint() -> Dictionary:
 	return {"stone_a": Color(0.42, 0.43, 0.47), "stone_b": Color(0.30, 0.31, 0.36), "stone_c": Color(0.53, 0.52, 0.52)}
 
 
+var _low := 0.0      # how far the ground lies down where the stair begins
+
+
 ## The way up: t from 0 at the ground to 1 at the top.
 func _way(t: float, out_ := 0.0) -> Vector3:
 	var a := 1.1 + TAU * TURNS * t
 	var r := lerpf(FOOT, 1.7, pow(t, 0.92)) + out_
-	return Vector3(cos(a) * r, lerpf(k._g(0, 0) if k else 0.0, HIGH, t), sin(a) * r)
+	return Vector3(cos(a) * r, HIGH * t + _low * pow(1.0 - clampf(t, 0.0, 1.0), 6.0), sin(a) * r)
 
 
 func draw() -> void:
+	_low = minf(0.0, k._g(cos(1.1) * FOOT, sin(1.1) * FOOT) + 0.08)
 	# the hill itself, stones on stones; its heart is solid
 	k.tm.lathe(Vector3.ZERO, [Vector2(FOOT - 0.8, -1.6), Vector2(FOOT - 1.4, 0.1), Vector2(5.7, 1.7), Vector2(4.0, 3.3), Vector2(2.4, 5.0), Vector2(1.3, HIGH - 0.4), Vector2(0, HIGH - 0.3)], 22, "boulder")
 	for i in 640:

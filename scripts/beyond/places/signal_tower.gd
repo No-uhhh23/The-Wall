@@ -43,14 +43,14 @@ func draw() -> void:
 	k.tm.add_shape(TownMesh.cyl_shape(3.75, 0.4), Transform3D(Basis(), Vector3(0, TALL - 0.15, 0)), "stone")
 	for i in 20:
 		var a := TAU * i / 20.0
-		if i in [0, 1, 2, 13]:      # where the stair comes up, and where a storm got in
+		if i in [5, 6, 13]:      # where the stair comes up, and where a storm got in
 			continue
 		k.tm.push(Transform3D(Basis(Vector3.UP, -a + PI * 0.5), Vector3(cos(a), 0, sin(a)) * 3.55 + Vector3(0, TALL, 0)))
 		var h := 1.15 if i % 2 else 0.72
 		Kit.Stones.block(k.tm, Vector3(0, h * 0.5, 0), Vector3(1.08, h, 0.42), key, Vector3.ZERO, 3, 0.05)
 		k.tm.pop()
 		k._box_shape(Vector3(cos(a), 0, sin(a)) * 3.55 + Vector3(0, TALL + 0.6, 0), Vector3(1.0, 1.2, 0.4), "stone", Basis(Vector3.UP, -a + PI * 0.5))
-	k.round_steps(Vector3.ZERO, R + 0.38, 1.35, 1.9 - 4.75, 4.75, k._g(-3.3, 1.0) + 0.05, TALL + 0.05, "stone_dark_cut")
+	k.round_steps(Vector3.ZERO, R + 0.38, 1.35, 1.95 - 6.0, 6.0, k._g(3.55 * cos(1.95 - 6.0), 3.55 * sin(1.95 - 6.0)) + 0.05, TALL + 0.05, "stone_dark_cut", true, 0.95)
 	# a door at the foot, shut and bleached, facing the way one comes
 	var b := Basis(Vector3.UP, 0.0)
 	k.tm.push(Transform3D(b, Vector3(0, 0.0, R + 0.16)))

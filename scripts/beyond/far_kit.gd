@@ -210,7 +210,7 @@ func drift(c: Vector3, rx: float, rz: float, yaw: float, rise: Callable, mat: St
 		var u := (i / float(n) - 0.5) * 2.0
 		var v := (j / float(n) - 0.5) * 2.0
 		var q := c + b * Vector3(u * rx, 0, v * rz)
-		var fall := 1.0 - smoothstep(0.55, 1.0, sqrt(u * u + v * v))
+		var fall := 1.0 - smoothstep(0.72, 1.0, sqrt(u * u + v * v))
 		var y := _g(q.x, q.z)
 		var steep := Vector2(_g(q.x + 1.0, q.z) - y, _g(q.x, q.z + 1.0) - y).length()
 		var sunk := 0.25 + 2.0 * minf(2.0, steep)      # nothing lies on a steep slope: there it goes in deep, or its rim shows as teeth
@@ -377,8 +377,9 @@ func dry_fish(p: Vector3, long := 0.55, mat := "leather") -> void:
 
 
 ## A flight of slab steps up a round wall from angle a0, `turn` radians long; walks as a ramp.
-func round_steps(c: Vector3, r: float, out_: float, a0: float, turn: float, y0: float, y1: float, key: String, rail := true) -> void:
+func round_steps(c: Vector3, r: float, out_: float, a0: float, turn: float, y0: float, y1: float, key: String, rail := true, swing := 0.0) -> void:
 	var n := int(absf(y1 - y0) / 0.24)
+	var off := func(t: float) -> float: return r + swing * smoothstep(0.70, 0.84, t)      # it steps out from the wall before the top, clear of what juts out up there
 	var solid := PackedVector3Array()
 	var last := []
 	for i in n:
@@ -387,14 +388,17 @@ func round_steps(c: Vector3, r: float, out_: float, a0: float, turn: float, y0: 
 		var y := lerpf(y0, y1, (i + 1.0) / n)
 		var d := Vector3(cos(a), 0, sin(a))
 		var b := Basis(Vector3.UP, atan2(d.x, d.z))
-		var go := absf(turn) / n * (r + out_)
-		tm.push(Transform3D(b, c + d * (r + out_ * 0.5 - 0.15) + Vector3(0, y - 0.11, 0)))
+		var at: float = off.call(t)
+		var go := absf(turn) / n * (at + out_)
+		tm.push(Transform3D(b, c + d * (at + out_ * 0.5 - 0.15) + Vector3(0, y - 0.11, 0)))
 		Stones.block(tm, Vector3.ZERO, Vector3(go * 1.25, 0.22, out_ + 0.3), key, Vector3(0, rng.randfn(0, 1.2), 0), 2, 0.05)
 		if i % 2 == 0:
 			Stones.block(tm, Vector3(0, -0.27, -out_ * 0.22), Vector3(go * 0.7, 0.32, out_ * 0.6), key, Vector3.ZERO, 2, 0.08)
 		tm.pop()
+		if swing > 0.0 and at > r + 0.15 and i % 3 == 0:      # beams from the wall carry it there
+			pole(c + d * (r - 0.35) + Vector3(0, y - 0.95, 0), c + d * (at + out_ * 0.8) + Vector3(0, y - 0.30, 0), 0.12, 0.10, "timber_old", null, 7)
 		if rail and i % 4 == 1:
-			var q := c + d * (r + out_ - 0.10) + Vector3(0, y, 0)
+			var q := c + d * (at + out_ - 0.10) + Vector3(0, y, 0)
 			tm.tube([q - Vector3(0, 0.1, 0), q + Vector3(0, 1.0, 0)], [0.035, 0.03], "iron_rust", 6)
 			if last:
 				rope(last[0], q + Vector3(0, 0.97, 0), 0.10, 0.022)
@@ -404,7 +408,7 @@ func round_steps(c: Vector3, r: float, out_: float, a0: float, turn: float, y0: 
 		for e: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, 1.0], [i, 1.0]]:
 			var t := float(e[0]) / 25.0
 			var a := a0 + turn * t
-			q.append(c + Vector3(cos(a), 0, sin(a)) * (r + out_ * float(e[1])) + Vector3(0, lerpf(y0, y1, t), 0))
+			q.append(c + Vector3(cos(a), 0, sin(a)) * (float(off.call(t)) + out_ * float(e[1])) + Vector3(0, lerpf(y0, y1, t), 0))
 		solid.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
 	var sh := ConcavePolygonShape3D.new()
 	sh.backface_collision = true

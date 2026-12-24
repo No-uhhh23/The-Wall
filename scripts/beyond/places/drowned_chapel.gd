@@ -107,11 +107,12 @@ func draw() -> void:
 	# stepping stones from the shore, each a gravestone laid flat
 	var door := _seat * Vector3(0, 0, hl + 1.0)
 	var from := Vector3(-1.2, 0, 13.0)
+	var sill := (_seat * Vector3(0, -0.05, L * 0.5 + 0.2)).y
 	for i in 14:
 		var t := i / 13.0
 		var p := from.lerp(door, t) + Vector3(1.3 * sin(t * 5.0) * (1.0 - t), 0, 0)
 		var g := k._g(p.x, p.z)
-		var up := maxf(g + 0.06, sea + 0.22)
+		var up := maxf(g + 0.06, lerpf(sea + 0.22, sill, smoothstep(0.62, 0.96, t)))      # the last ones go down under the water, in at the door
 		var turn := Kit.Loose.turned(rng.randfn(0, 1.5), rng.randfn(0, 16), rng.randfn(0, 2))
 		k.stones.put("flat", Vector3(p.x, up, p.z), Vector3(1.35, 0.32, 1.7), turn, 0.45, 0.5)
 		k._box_shape(Vector3(p.x, up - 0.02, p.z), Vector3(1.4, 0.3, 1.75), "stone", turn)
