@@ -30,7 +30,7 @@ var _belts := []                 # where the shaft being drawn has its dark cour
 var _waymarks := false           # no wardens at the gate: the giants stand there
 
 
-func _build() -> void:
+func _build(ahead: Array = []) -> void:   # (never drawn ahead: its road is drawn in the world, BeyondCastles.draw_ahead)
 	_site = root.global_transform
 	_beds = [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18)]
 	# the road runs far beyond a castle's own clearing: no grass through it, no trees on it
@@ -51,7 +51,7 @@ func _build() -> void:
 	_later.append(func() -> void:      # (after the drawing: by then they are all laid and hoisted)
 		_loose.commit(root)
 		_flags.commit(root))
-	await super._build()
+	await super._build(ahead)
 	if is_instance_valid(root):
 		_near_only("CastleFine", 185.0, true)      # there is twice as much of it here as at the others
 

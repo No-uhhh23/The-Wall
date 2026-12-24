@@ -99,10 +99,18 @@ var _later: Array[Callable] = []  # nodes the drawing asks for, put in on the ma
 ## Builds a castle under `node`, already placed on its hill with the gate
 ## facing local -Z.
 static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_value: int) -> void:
-	# (loaded here and not above: Windhallow extends this very script)
-	var c: BeyondCastles = load("res://scripts/beyond/windhallow_rooms.gd").new() if theme_key == "gale" else BeyondCastles.new()
+	var ahead: Array = _ahead.get(_key(theme_key, seed_value), [])
+	_ahead.erase(_key(theme_key, seed_value))
+	var c: BeyondCastles = ahead[0] if ahead.size() == 2 else _make(theme_key, seed_value)
 	c.root = node
 	c.gen = world
+	await c._build(ahead)
+	node.set_meta("castle_theme", c.theme)
+
+
+static func _make(theme_key: String, seed_value: int) -> BeyondCastles:
+	# (loaded here and not above: Windhallow extends this very script)
+	var c: BeyondCastles = load("res://scripts/beyond/windhallow_rooms.gd").new() if theme_key == "gale" else BeyondCastles.new()
 	c.theme = theme_key if THEMES.has(theme_key) else "vale"
 	c.th = THEMES[c.theme]
 	c.stone = String(c.th.stone) + "_grand"
@@ -110,17 +118,54 @@ static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_v
 	c._lamp.seed = seed_value + 7
 	c.trim = "trim_" + c.theme
 	c.rng.seed = seed_value
-	await c._build()
-	node.set_meta("castle_theme", c.theme)
+	return c
 
 
-func _build() -> void:
-	tm.plants = []
+static func _key(theme_key: String, seed_value: int) -> String:
+	return "%s:%d" % [theme_key, seed_value]
+
+
+## "theme:seed" -> [castle, [done]]: castles drawn side by side before the land asks for them.
+static var _ahead := {}
+
+
+## Starts drawing these castles ([theme, seed] each, as build() will get them)
+## side by side on the workers, and returns at once; build() then picks up its
+## drawing. Drawn one after another, the seven castles beyond held every trip
+## ~9 s on Noah's PC. A drawing needs neither its node nor the land.
+static func draw_ahead(list: Array) -> void:
+	var cs: Array = []
+	for e: Array in list:
+		if _ahead.has(_key(e[0], e[1])) or e[0] == "gale":   # Windhallow draws its road where it stands
+			continue
+		var entry := [_make(e[0], e[1]), [false]]
+		entry[0].tm.plants = []
+		_ahead[_key(e[0], e[1])] = entry
+		cs.append(entry)
+	if cs.is_empty():
+		return
+	if not Pace.active:   # no loading screen: drawn when asked, as before
+		_ahead.clear()
+		return
+	WorkerThreadPool.add_group_task(func(i: int) -> void:
+		cs[i][0]._draw_all()
+		cs[i][1][0] = true, cs.size(), Pace.crew(), true, "castle: draw ahead")
+
+
+func _build(ahead: Array = []) -> void:
 	_yaw = root.global_rotation.y
-	# The whole castle is drawn on a worker while the loading screen plays (it
-	# was the longest builder on the main thread); only the meshes, shapes and
-	# nodes are made here. The steps keep their order: they share one rng.
-	await Pace.on_worker(_draw_all, "castle: draw", false, get_instance_id())
+	if ahead.size() == 2:
+		var t := Time.get_ticks_msec()
+		while not ahead[1][0]:
+			await (Engine.get_main_loop() as SceneTree).process_frame
+		if Pace.record:
+			print("    worker job %-36s %6d ms (waited, drawn ahead)" % ["castle: draw", Time.get_ticks_msec() - t])
+	else:
+		tm.plants = []
+		# The whole castle is drawn on a worker while the loading screen plays (it
+		# was the longest builder on the main thread); only the meshes, shapes and
+		# nodes are made here. The steps keep their order: they share one rng.
+		await Pace.on_worker(_draw_all, "castle: draw", false, get_instance_id())
 	for put in _later:
 		put.call()
 	_later.clear()
@@ -1479,9 +1524,10 @@ func _belvedere() -> void:
 	spot.position = Vector3(p.x + 3.6, y + 0.1, p.z + 1.2)
 	spot.rotation.y = deg_to_rad(-90.0)
 	spot.set_meta("loot_tier", 4)
-	spot.set_meta("loot_yaw", _yaw - PI * 0.5)
 	spot.add_to_group("loot_spots")
-	_later.append(root.add_child.bind(spot))
+	_later.append(func() -> void:   # (drawn ahead, the castle has no node or turn yet)
+		spot.set_meta("loot_yaw", _yaw - PI * 0.5)
+		root.add_child(spot))
 
 
 # --- The chapel ----------------------------------------------------------------------------
