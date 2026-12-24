@@ -1,7 +1,8 @@
 shader_type spatial;
 // Sand blown up against walls and wrecks in the red desert (BeyondMats "dune_drift"). The very sand of the ground under it
 // (rim_regions.gdshaderinc, the red part): same colours, same ripples, same deep red in the wind's shade, and toward its rim
-// it takes the ground's own slope, so nobody can say where the dune ends and the drift begins.
+// it takes the ground's own slope and thins out in tongues, so nobody can say where the dune ends and the drift begins.
+// UV.x = metres above the land (far_kit.gd drift).
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://art/shaders/include/terrain_common.gdshaderinc"
 
@@ -21,13 +22,19 @@ float land(vec2 at) {
 void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	v_up = v_w.y - land(v_w.xz);
+	v_up = UV.x;
 	v_ground = normalize(vec3(land(v_w.xz - vec2(4.0, 0.0)) - land(v_w.xz + vec2(4.0, 0.0)), 8.0, land(v_w.xz - vec2(0.0, 4.0)) - land(v_w.xz + vec2(0.0, 4.0))));
 }
 
 void fragment() {
 	vec3 p = v_w;
-	vec3 gn = normalize(mix(normalize(v_ground), normalize(v_n), smoothstep(0.0, 0.7, v_up)));
+	vec4 tongue = texture(noise_tex, p.xz / 23.0);
+	vec4 grit = texture(noise_tex, p.xz / 2.7);
+	// Its thin rim throws no shadow, or the land under the tongues turns black.
+	if (v_up < (IN_SHADOW_PASS ? 1.3 : 0.22 * smoothstep(0.25, 0.75, tongue.r * 0.65 + grit.g * 0.35))) {
+		discard;
+	}
+	vec3 gn = normalize(mix(normalize(v_ground), normalize(v_n), smoothstep(0.1, 1.0, v_up)));
 	vec4 nb = texture(noise_tex, vec2(p.x * 0.94 + p.z * 0.34, p.z * 0.94 - p.x * 0.34) / 340.0);
 	vec4 nm = texture(noise_tex, vec2(p.x * 0.42 - p.z * 0.91, p.x * 0.91 + p.z * 0.42) / 47.0 + p.y * 0.006);
 	float close = 1.0 - smoothstep(35.0, 120.0, length(VERTEX));

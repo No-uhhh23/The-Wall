@@ -225,6 +225,7 @@ func drift(c: Vector3, rx: float, rz: float, yaw: float, rise: Callable, mat: St
 		var f: Vector3 = grid[i * (n + 1) + mini(j + 1, n)] - grid[i * (n + 1) + maxi(j - 1, 0)]
 		var m := f.cross(e).normalized()
 		return m if m.y > 0.0 else -m
+	var over := mat == "dune_drift"      # its shader wants to know how far each point lies above the land
 	var solid := PackedVector3Array()
 	for i in n:
 		for j in n:
@@ -232,7 +233,7 @@ func drift(c: Vector3, rx: float, rz: float, yaw: float, rise: Callable, mat: St
 			var p := q.map(func(k: int) -> Vector3: return grid[k])
 			if p.all(func(e: Vector3) -> bool: return e.y < _g(e.x, e.z) - 0.05):
 				continue
-			tm.quad(p[0], p[1], p[2], p[3], mat, p.map(func(e: Vector3) -> Vector2: return Vector2(e.x, e.z)), [norm.call(i, j), norm.call(i + 1, j), norm.call(i + 1, j + 1), norm.call(i, j + 1)])
+			tm.quad(p[0], p[1], p[2], p[3], mat, p.map(func(e: Vector3) -> Vector2: return Vector2(e.y - _g(e.x, e.z), 0.0) if over else Vector2(e.x, e.z)), [norm.call(i, j), norm.call(i + 1, j), norm.call(i + 1, j + 1), norm.call(i, j + 1)])
 			solid.append_array([p[0], p[1], p[2], p[0], p[2], p[3]])
 	var sh := ConcavePolygonShape3D.new()
 	sh.backface_collision = true

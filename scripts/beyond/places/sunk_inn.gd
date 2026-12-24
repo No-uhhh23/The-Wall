@@ -97,7 +97,7 @@ func draw() -> void:
 	_tower(gate)
 	# the yard: a dry basin, a dead tree with a lamp in it, the table that is laid for one
 	k.lay(TAU * 1.5, Kit.round_about(Vector3(2.0, 0, 0.6), 1.5), 0.45, 0.72, [], {"key": stone_key, "bend": 1.5, "course": 0.34, "foot": -0.4, "plinth": false})
-	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(1.32, 0.38), Vector2(0.7, 0.50), Vector2(0, 0.55)], 18, "dune_drift")
+	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(1.32, 0.38), Vector2(0.7, 0.50), Vector2(0, 0.55)], 18, "dune_red")
 	k.tm.lathe(Vector3(2.0, 0, 0.6), [Vector2(0.34, 0.3), Vector2(0.24, 0.5), Vector2(0.20, 1.1), Vector2(0.30, 1.3), Vector2(0.52, 1.42), Vector2(0.55, 1.5), Vector2(0.40, 1.48), Vector2(0, 1.40)], 14, "stone_sand")
 	var tree := Vector3(-2.6, 0, 1.0)
 	k.trunk(tree - Vector3(0, 0.6, 0), tree + Vector3(0.35, 2.5, 0.1), 0.30, 0.7)
@@ -150,7 +150,7 @@ func _mud(c: Vector3, s: Vector3) -> void:
 			if (i < 4 and n.dot(out_) < 0.0) or (i == 5 and n.dot(out_) > 0.0) or (i == 4 and n.y < 0.0):
 				n = -n
 			k.tm.quad(a, b, d, f, "limewash_ochre", [], [n, n, n, n])
-	k.tm.box(Vector3(c.x, c.y + s.y, c.z), Vector3(s.x - 0.6, 0.12, s.z - 0.6), "dune_drift", Vector3.ZERO, false)
+	k.tm.box(Vector3(c.x, c.y + s.y, c.z), Vector3(s.x - 0.6, 0.12, s.z - 0.6), "dune_red", Vector3.ZERO, false)
 	k._box_shape(Vector3(c.x, c.y + s.y * 0.5, c.z), s, "stone")
 	# beams that come through, two spouts
 	for sg: float in [-1.0, 1.0]:
