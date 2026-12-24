@@ -77,6 +77,13 @@ void vertex() {
 		vec3 want = mix(vec3(lum), ga / max(ra, vec3(0.02)), 0.3);
 		v_match = mix(vec3(1.0), clamp(want, 0.5, 1.8), ground_match);
 	}
+	// A stone of the other kind keeps its grain but takes the colour of the cliffs round it:
+	// from afar the brown ones lay on white peaks like litter.
+	if (v_alt == 1) {
+		vec3 own = textureLod(albedo_height, vec3(0.5, 0.5, float(ROCK_OF[best])), 12.0).rgb;
+		vec3 oth = textureLod(albedo_height, vec3(0.5, 0.5, float(ROCK_ALT[best])), 12.0).rgb;
+		v_match *= mix(vec3(1.0), own / max(oth, vec3(0.02)), 0.8);
+	}
 	v_snow = max(bw_at(wa, wb, wc, 2), smoothstep(185.0, 235.0, v_origin.y));
 }
 

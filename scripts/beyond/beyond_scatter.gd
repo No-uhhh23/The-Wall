@@ -168,7 +168,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 15
+const PLAN_VERSION := 16
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -201,13 +201,15 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var b := gen.biome_at(x, z)
 			if roll < OUTCROP_CHANCE:
 				var ny := gen.normal_at(x, z).y
-				if ny > 0.3 and ny < 0.8 and gen.height_at(x, z) > 1.0:
+				# Never on a bare white face: from afar they sat there like peppercorns.
+				if ny > (0.66 if gen.snow_at(x, z) and BeyondWorldGen.inside(x, z) else 0.3) and ny < 0.8 and gen.height_at(x, z) > 1.0:
 					_place(rng, Kind.OUTCROP, b, x, z, cell)
 					continue
 			var table: Dictionary = DENSITY[b]
 			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
 			# On the land round the squares things stand together, with open ground between.
 			var grove := -1.0
+			var wood := _wood(b, x, z) if BeyondWorldGen.inside(x, z) else 1.0
 			if not BeyondWorldGen.inside(x, z):
 				grove = 0.05 + 3.4 * smoothstep(0.10, 0.42, _cluster.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
 			var acc := 0.0
@@ -215,6 +217,8 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				var p: float = table[kind]
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
+				if kind == Kind.PINE or kind == Kind.BROADLEAF:
+					p *= wood
 				if GATHERED.has(b) and grove >= 0.0 and kind != Kind.POOL:
 					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
@@ -230,6 +234,19 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 					break
 	_fallen_rock(origin, cell)
 	return cell
+
+
+## In the squares' open regions trees stand in woods with meadow between them, and thin out
+## upwards: spread evenly they looked like pins in a map from every hill.
+func _wood(b: int, x: float, z: float) -> float:
+	match b:
+		BeyondWorldGen.Biome.VALE:
+			return 0.16 + 4.6 * smoothstep(0.16, 0.46, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+		BeyondWorldGen.Biome.HIGHLANDS:
+			return 0.10 + 3.8 * smoothstep(0.14, 0.44, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+		BeyondWorldGen.Biome.FROSTPEAKS:
+			return (0.05 + 4.4 * smoothstep(0.10, 0.40, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))) * smoothstep(175.0, 95.0, gen.height_at(x, z))
+	return 1.0
 
 
 func _build_cell(cell: Dictionary) -> void:
@@ -380,6 +397,8 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
+	if kind == Kind.BOULDER and size == 0.0 and nrm.y < 0.70 and BeyondWorldGen.inside(x, z) and gen.snow_at(x, z):
+		return      # snow slides off a face that steep, and so do stones
 	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.BASALT, Kind.VENT, Kind.BONES, Kind.FUNGUS, Kind.SALT] and nrm.y < 0.75:
 		return
 	if kind == Kind.HOODOO and nrm.y < 0.62:

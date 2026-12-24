@@ -60,6 +60,11 @@ uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
 
+// The average colour of a whole photo: its smallest picture.
+vec3 photo_mean(int layer) {
+	return textureLod(albedo_height, vec3(0.5, 0.5, float(layer)), 12.0).rgb;
+}
+
 // Biomes for which moderate slopes turn to dirt before rock.
 const float DIRT_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.75);
 
@@ -244,6 +249,16 @@ void fragment() {
 		g.n = wn; g.rough = 0.85;
 	}
 
+	// The old land seen from a hill: turf is never one green. Damp hollows, dry crowns and
+	// tufts metres across, all from noise that is read already.
+	float afar = rim_beds > 0.0 ? 0.0 : smoothstep(45.0, 170.0, dist);
+	float turf = (wa.x + wb.w + 0.6 * wa.y) * afar;
+	if (turf > 0.01) {
+		float damp = smoothstep(0.40, 0.62, nm.b * 0.6 + nb.b * 0.4 + (0.95 - up) * 0.6);
+		g.albedo *= mix(vec3(1.0), mix(vec3(1.13, 1.06, 0.86), vec3(0.70, 0.82, 0.72), damp), turf * 0.75);
+		g.albedo *= 1.0 + (nf2.b - 0.5) * 0.9 * turf;
+	}
+
 	// Softer borders: about 0.6 near, 1.2 far (in hblend's units), so a border
 	// is a mix of the two textures by their height maps, not a hard cut.
 	float edge = mix(max(blend_sharpness, 0.6), 1.2, smoothstep(40.0, 260.0, dist));
@@ -256,9 +271,14 @@ void fragment() {
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		// Seen from afar bare earth on a slope is half grown over, not a pale ring round the hill.
+		if (afar > 0.0) d.albedo = mix(d.albedo, g.albedo * 1.08, afar * 0.62);
 		d.albedo *= mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z);
 		g = hblend(g, d, dirt_t, edge);
 	}
+
+	// ... and does not vanish where the far picture takes over.
+	if (rim_beds == 0.0 && far > 0.0) g.albedo = mix(g.albedo, photo_mean(L_DIRT), dirtiness * dirt_amt * far * 0.30);
 
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
@@ -304,10 +324,18 @@ void fragment() {
 	// Shore sand.
 	// (under trees that never stop shedding, and in the dark, only at the very edge)
 	float beach = shore_height - 2.2 * clamp(wc.x + wc.z, 0.0, 1.0) + 5.5 * wc.w;
+	if (rim_beds == 0.0) beach *= mix(0.42, 1.1, smoothstep(0.42, 0.60, nb.b * 0.6 + nm.r * 0.4));      // here the grass comes down to the water, there a beach opens
 	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
+		// Dark silt in the bog, grey grit under snow and glass: yellow sand only where the land is warm.
+		if (rim_beds == 0.0) {
+			float grey = clamp(wa.z + wb.z, 0.0, 1.0);
+			float silt = clamp(wb.x + 0.5 * wa.y + wb.y, 0.0, 1.0);
+			sand.albedo = mix(sand.albedo, vec3(dot(sand.albedo, vec3(0.299, 0.587, 0.114))) * vec3(0.98, 1.0, 1.06), grey * 0.85);
+			sand.albedo *= mix(vec3(1.0), vec3(0.60, 0.62, 0.60), silt);
+		}
 		// The Wreckers' Shore keeps the marks of the tide: ripples, bent and broken up.
 		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 45.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
 		if (rip > 0.01) {
@@ -370,7 +398,17 @@ void fragment() {
 		}
 		if (w2 > 0.06 && ROCK_OF[b2] != ROCK_OF[b1]) {
 			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile * (far < 0.5 ? 1.0 : 4.0), vec2(2.1, 7.7), detail, normal_strength);
-			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
+			float bt = clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0);
+			if (rim_beds == 0.0) {
+				// Each leans to the colour between them, so one stone passes into the other
+				// over a hundred metres: two flat colours meeting read as painted camouflage.
+				vec3 m1 = photo_mean(ROCK_OF[b1]);
+				vec3 m2 = photo_mean(ROCK_OF[b2]);
+				vec3 mid = mix(m1, m2, bt);
+				r.albedo *= mix(vec3(1.0), mid / max(m1, vec3(0.02)), 0.92);
+				rb.albedo *= mix(vec3(1.0), mid / max(m2, vec3(0.02)), 0.92);
+			}
+			r = hblend(r, rb, bt, edge);
 		}
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
@@ -386,7 +424,7 @@ void fragment() {
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
 		// Between two regions the stone takes the dust of the ground it stands in:
 		// no pale slab of the next land's cliff lying in the sand.
-		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * 0.65);
+		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * (rim_beds > 0.0 ? 0.65 : 0.65 * smoothstep(0.35, 0.75, up)));
 		result = hblend(g, r, rockiness, edge);
 	}
 
@@ -409,6 +447,18 @@ void fragment() {
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
+	}
+
+	// Far mountains keep their ribs and gullies: what the ground does over 4 m against what it
+	// does over 40 is drawn a little stronger than it is.
+	if (rim_beds == 0.0 && has_land_normal && is_land) {
+		float rk = smoothstep(220.0, 700.0, dist) * smoothstep(0.93, 0.80, up);
+		if (rk > 0.0) {
+			vec2 wide = textureLod(land_normal, (p.xz - world_min) / (world_size + land_texel), 3.6).rg * 2.0 - 1.0;
+			vec2 rib = wn.xz - vec2(wide.x, -wide.y);
+			result.n = normalize(result.n + vec3(rib.x, 0.0, rib.y) * rk * 1.3);
+			result.albedo *= 1.0 - 0.35 * rk * smoothstep(0.10, 0.55, length(rib)) * (1.0 - snow * 0.6);
+		}
 	}
 
 	// Worn trails (off unless BeyondTrails turned them on).
