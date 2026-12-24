@@ -62,9 +62,11 @@ func _run() -> void:
 		while current_scene == null or root.get_node("Loading").get("busy"):
 			await process_frame
 		scene = current_scene
+		while not scene.get("is_built") or scene.get("player") == null:
+			await process_frame
 		for i in 300:
 			await physics_frame
-		you = get_first_node_in_group("player")
+		you = scene.player
 	else:
 		BeyondTravel.pending_spawn = GateLocks.FIRST_GATE
 		scene = load("res://scenes/beyond/beyond.tscn").instantiate()
@@ -243,7 +245,7 @@ func _column(k: Vector2i) -> void:
 		var free := false
 		for more: float in [0.0, 0.14, 0.3, 0.48, 0.66]:
 			q.transform = Transform3D(Basis(), h + Vector3.UP * (lift + more + pill.height * 0.5))
-			if space.intersect_shape(q, 1).is_empty():
+			if _fits(q):
 				lift += more
 				free = true
 				break
@@ -291,7 +293,13 @@ func _way(a: int, b: int, near: bool) -> int:
 
 func _clear(a: int, b: int) -> bool:
 	var ray := PhysicsRayQueryParameters3D.create(at[a] + Vector3.UP * 0.9, at[b] + Vector3.UP * 0.9, mask, [you.get_rid()])
-	return space.intersect_ray(ray).is_empty()
+	var hit := space.intersect_ray(ray)
+	return hit.is_empty() or hit.collider is CharacterBody3D
+
+
+## Room for the player; somebody standing there is no wall.
+func _fits(q: PhysicsShapeQueryParameters3D) -> bool:
+	return space.intersect_shape(q, 4).all(func(h: Dictionary) -> bool: return h.collider is CharacterBody3D)
 
 
 ## Up first and then across, or across and then down.
@@ -305,7 +313,7 @@ func _room(a: int, b: int) -> bool:
 	var to := Vector3(at[b].x, y, at[b].z)
 	for f: float in ([0.0, 1.0] if from.distance_to(to) < 0.8 else [0.0, 0.5, 1.0]):
 		q.transform = Transform3D(Basis(), from.lerp(to, f) + Vector3.UP * pill.height * 0.5)
-		if not space.intersect_shape(q, 1).is_empty():
+		if not _fits(q):
 			return false
 	if absf(from.y - at[a].y) + absf(to.y - at[b].y) < 0.8:
 		return true

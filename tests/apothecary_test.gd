@@ -21,7 +21,8 @@ func _run() -> void:
 	await process_frame
 	load("res://scripts/ui/game_flow.gd").begin_new_game(self, "apothecary", "female")
 	var main: Node = null
-	for i in 6000:
+	var since := Time.get_ticks_msec()      # not a number of frames: without a picture thousands of them pass in seconds
+	while Time.get_ticks_msec() - since < 180000:
 		await process_frame
 		if current_scene and current_scene.name == "Main" and current_scene.get("is_built"):
 			main = current_scene
@@ -51,6 +52,10 @@ func _run() -> void:
 			bad.append(str(h.collider.get_path()))
 	ok(bad.is_empty(), "nothing else stands in the field %s" % [bad])
 	var site := main.find_child("CliffsideRow", true, false)
+	for i in 600:      # the row goes up piece by piece
+		if site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id):
+			break
+		await create_timer(0.05).timeout
 	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oakshade plot is for sale again")
 	for i in 600:   # the other keepers come out a moment after you arrive
 		if get_nodes_in_group("merchants").size() > 3:
