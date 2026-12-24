@@ -341,3 +341,11 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | places | 5 | 48 | Ring for the Ferry | 7 | Jetty and hut are lost in the black and white patches of the shore, and the bell cannot be found in any picture |
 | 1 | places | 5 | 49 | The Quiet Under the Ash | 8 | A lane dug down to one red door. Next: ash on the roofs, they look swept |
 | 1 | places | 5 | 50 | The Giant's Toll | 8 | An open stone hand beside a barrier made of a tree. Next: carve the tally marks, they are flat black strokes |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | town | 6 | 10 | Shoulders of the lanes | 8 | Ragged edges, tufts growing in, ruts with water. Next: the lane by the map tower is still the plainest |
+| 2 | town | 6 | 25 | Stone circle, east | 9 | The stones are hooded people leaning toward the middle. You notice only once you stand among them |
+| 2 | town | 6 | 33 | Stable yard | 8 | A real dirty yard with a crumbling heap. Next: hoof marks in the round pen |
+| 2 | town | 6 | 44 | Front gardens, west | 8 | Worn stones sunk into the ground before each door. Next: more in flower |
+| 2 | town | 6 | 46 | Churchyard | 9 | Grass has taken the graves back; a boat, a door and a pair of boots stand for the people |
