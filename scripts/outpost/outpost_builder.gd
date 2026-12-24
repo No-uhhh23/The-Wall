@@ -188,11 +188,11 @@ func _build_ridges() -> void:
 				# Its foot, down the cliff: seen from the climb the ridge ended in a cut slab hanging in the air.
 				var foot := MeshInstance3D.new()
 				var under: Array = []
-				var deep := Vector3(w * 1.2, 210.0, seg_len + 6.0)
+				var deep := Vector3(w * 1.5, 210.0, seg_len + 14.0)
 				await Pace.on_worker(func() -> void: under.append(WallProps.crag_mesh(deep, rs + 500, 0.3)), "outpost: ridge foot mesh")
 				foot.mesh = under[0]
 				foot.material_override = m
-				foot.position = Vector3(pos.x, -118.0, pos.z - 2.0)
+				foot.position = Vector3(pos.x + side * 8.0, -112.0, pos.z)
 				g.add_child(foot)
 			rock_id += 1
 			# a leaning crag on the inner face
