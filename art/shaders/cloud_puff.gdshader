@@ -51,8 +51,8 @@ void vertex() {
 	BINORMAL = (VIEW_MATRIX * vec4(up, 0.0)).xyz;
 	vec3 e = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
 	float d = length(e);
+	VERTEX = e;      // haze goes by how far it really is
 	e *= d > 4500.0 ? (4500.0 + 1300.0 * (1.0 - exp((4500.0 - d) / 6000.0))) / d : 1.0;
-	VERTEX = e;
 	POSITION = PROJECTION_MATRIX * vec4(e, 1.0);
 }
 
@@ -60,15 +60,18 @@ void fragment() {
 	vec2 u = UV;
 	vec2 n = texture(noise_tex, u * 0.55 + v_do.y * 7.0 + TIME * 0.004).rg - 0.5;
 	u += n * (life > 0.0 ? 0.16 : 0.035);
+	if (life <= 0.0) u += (texture(noise_tex, UV * 2.7 + v_do.y * 3.0).rg - 0.5) * 0.022;      // frayed edges
 	if (v_do.w < 0.0) u.x = 1.0 - u.x;
 	u = clamp(u, 0.01, 0.99);
-	vec4 s = texture(puff_tex, (u + vec2(mod(v_do.x, 2.0), floor(v_do.x * 0.5))) * 0.5);
+	vec4 s = texture(puff_tex, (u + vec2(mod(v_do.x, 2.0), floor(v_do.x * 0.5))) * 0.5, life > 0.0 ? 2.6 : 0.0);
 	vec2 slope = s.rg * 2.0 - 1.0;
 	slope.x *= v_do.w;
+	if (life > 0.0) slope *= 0.45;       // spray has no hard shape
 	NORMAL = normalize(TANGENT * slope.x + BINORMAL * slope.y + NORMAL * sqrt(max(1.0 - dot(slope, slope), 0.04)));
-	ALBEDO = mix(hollow, white, smoothstep(0.1, 0.8, s.b));
+	ALBEDO = life > 0.0 ? vec3(1.0) : mix(hollow, white, smoothstep(-0.2, 0.9, s.b)) * 0.92;
 	ALBEDO *= mix(1.0, 0.6, night_amount);
-	AO = mix(1.0, s.b, 0.8) * (life > 0.0 ? 1.0 : 0.72);
+	AO = life > 0.0 ? 1.0 : mix(1.0, max(s.b, 0.5), 0.8) * 0.72;
+	if (life > 0.0) EMISSION = vec3(0.10, 0.115, 0.13) * (1.0 - night_amount * 0.85);      // spray carries the light of the open sky into the cliff's shade
 	ROUGHNESS = 1.0;
 	float a = s.a * thick * v_do.z;
 	if (life > 0.0) {
