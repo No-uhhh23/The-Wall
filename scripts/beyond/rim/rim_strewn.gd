@@ -84,7 +84,7 @@ static func lay(out: Dictionary, on: BeyondWorldGen, form: String, at: Vector2, 
 	var lie := Basis(Vector3.UP, turn)
 	if side.length() > 0.001:
 		lie = Basis(side.normalized(), Vector3.UP.angle_to(up) * 0.94) * lie
-	var y := on.height_at(at.x, at.y) - 0.05 * size
+	var y := on.height_at(at.x, at.y) - (0.42 if form == "floes" else 0.05) * size
 	for k in 8:                              # no side of it may hang over the edge of anything
 		var a := TAU * k / 8.0
 		var p := Vector3(at.x, y, at.y) + lie * Vector3(cos(a) * 4.0, -0.35, sin(a) * 3.2) * size
@@ -112,6 +112,8 @@ static func look(form: String, on: BeyondRimLand) -> ShaderMaterial:
 	m.shader = load("res://art/shaders/%s.gdshader" % {"floes": "region_ice", "drift": "snow_drift"}.get(form, "region_rock"))
 	var p := {}
 	match form:
+		"floes":
+			p = {"foot": 0.35}
 		"scree":
 			p = {"rock_layer": 11, "rock_tile": 4.0, "pale": Color(0.74, 0.40, 0.24), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "bands": 0.3, "top_layer": 8, "red_sand": true, "top_amount": 0.35, "foot": 0.4}
 		"flow":
