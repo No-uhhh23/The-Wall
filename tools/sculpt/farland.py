@@ -236,9 +236,9 @@ def gale_hound(sx=1, seed=4):
     return mesh(a, .0175, (-.80, -.06, -1.62), (.80, 1.68, 1.52), relief, soft=.5)
 
 
-ALL = {"keeper0": (lambda: keeper(1, 11), 80000, 1500), "keeper1": (lambda: keeper(-1, 29), 80000, 1500),
-       "keeper_head0": (lambda: keeper_head(5, .20, 0), 24000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 24000, 300),
-       "figurehead": (figurehead, 14000, 250), "lord": (lord, 10000, 160), "hound0": (lambda: gale_hound(1, 4), 14000, 300), "hound1": (lambda: gale_hound(-1, 9), 14000, 300)}
+ALL = {"keeper0": (lambda: keeper(1, 11), 40000, 1500), "keeper1": (lambda: keeper(-1, 29), 40000, 1500),
+       "keeper_head0": (lambda: keeper_head(5, .20, 0), 12000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 12000, 300),
+       "figurehead": (figurehead, 8000, 250), "lord": (lord, 5000, 160), "hound0": (lambda: gale_hound(1, 4), 8000, 300), "hound1": (lambda: gale_hound(-1, 9), 8000, 300)}
 
 def make(k): return ALL[k][0]()
 

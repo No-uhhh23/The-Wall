@@ -100,7 +100,7 @@ var _later: Array[Callable] = []  # nodes the drawing asks for, put in on the ma
 ## facing local -Z.
 static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_value: int) -> void:
 	# (loaded here and not above: Windhallow extends this very script)
-	var c: BeyondCastles = load("res://scripts/beyond/windhallow.gd").new() if theme_key == "gale" else BeyondCastles.new()
+	var c: BeyondCastles = load("res://scripts/beyond/windhallow_rooms.gd").new() if theme_key == "gale" else BeyondCastles.new()
 	c.root = node
 	c.gen = world
 	c.theme = theme_key if THEMES.has(theme_key) else "vale"

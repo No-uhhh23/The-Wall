@@ -413,8 +413,8 @@ static func statue_material() -> ShaderMaterial:
 
 ## Oak off a ship's bow, the last of its paint in the folds.
 static func wood_material() -> ShaderMaterial:
-	var m := Wonder.stone("windhallow_wood", Color(0.36, 0.27, 0.19), Color(0.25, 0.30, 0.33), Color(0.47, 0.42, 0.33), 0.25, 0.3)
-	m.set_shader_parameter("deep", Color(0.12, 0.09, 0.07))
+	var m := Wonder.stone("windhallow_wood", Color(0.60, 0.46, 0.31), Color(0.50, 0.42, 0.33), Color(0.70, 0.64, 0.52), 0.25, 0.3)
+	m.set_shader_parameter("deep", Color(0.24, 0.18, 0.13))
 	m.set_shader_parameter("cracked", 0.5)
 	m.set_shader_parameter("lichen", 0.0)
 	return m
