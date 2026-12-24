@@ -218,10 +218,10 @@ static func _fallen_rib(palm: Vector3) -> ArrayMesh:
 ## The Wall's grey, with the cracks and grain of rock seen from an arm's length.
 static func _wall_rock(painted := true) -> ShaderMaterial:
 	var m := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
-	m.set_shader_parameter("stone_a", Color(0.40, 0.375, 0.385))
-	m.set_shader_parameter("stone_b", Color(0.32, 0.30, 0.315))
-	m.set_shader_parameter("stone_c", Color(0.50, 0.465, 0.465))
-	m.set_shader_parameter("stone_d", Color(0.27, 0.25, 0.27))
+	m.set_shader_parameter("stone_a", Color(0.50, 0.425, 0.400))
+	m.set_shader_parameter("stone_b", Color(0.40, 0.34, 0.325))
+	m.set_shader_parameter("stone_c", Color(0.60, 0.52, 0.485))
+	m.set_shader_parameter("stone_d", Color(0.34, 0.285, 0.280))
 	m.set_shader_parameter("moss_amount", 0.0)
 	m.set_shader_parameter("streaks", 0.4)
 	m.set_shader_parameter("bare", 1.0)

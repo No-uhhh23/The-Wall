@@ -117,7 +117,7 @@ func _draw() -> void:
 		var y := mid.y + 66 * s
 		for sx: float in [-1.0, 1.0]:
 			draw_line(Vector2(mid.x + sx * 9.0 * s, y), Vector2(mid.x + sx * maxf(line, 9.0 * s), y), Color(LIGHT, 0.5 * a * up2), 1.2 * s, true)
-		var fs2 := int(27 * s)
+		var fs2 := int(30 * s)
 		var w2 := _small.get_string_size(_under, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 		_words(_small, _under, Vector2(mid.x - w2 * 0.5, y + 34 * s), fs2, Color(LIGHT, 0.92 * up2 * a), s)
 
