@@ -4,9 +4,8 @@ extends Node3D
 ## CliffVista's own mesh has 1.4 degree triangles: fine at a glance, cones and
 ## flat facets through a lens. This lays a fan with 4x finer triangles over the
 ## part people look at (2.4 to 24 km out, 104 degrees to each side), with eroded
-## gullies the coarse mesh cannot carry. It is always shown: 830k triangles at its finest, two
-## thirds of them in any one view, are
-## little next to the town, and the bare-eyed view gains from it too.
+## gullies the coarse mesh cannot carry. It is always shown: 830k triangles at
+## its finest, some 330k of them drawn in the widest view.
 ##
 ## open(true) adds what only a lens can see: the trees of the forests, and the
 ## few things worth finding (VistaSights).
