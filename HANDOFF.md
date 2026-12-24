@@ -16,6 +16,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views near the Wall (Dec 24, thread "Improve far views near the Wall")
+- List of 34 with cameras: `docs/quality/far_views_wall.md`. Pictures: `tests/far_shots.gd` (Vulkan, about 11 GB in the cloud: run it alone). It stays open and takes `name:x,z,up,yaw,pitch,hour[,fov]` lines from `views.txt`.
+- `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
+  (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
+- `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
+- Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
