@@ -8,6 +8,7 @@ extends SceneTree
 ##   --at=name:x,z,dist[,yaw,up]   look at that ground point from `dist` metres off.
 ##        yaw = the side the camera stands on, in degrees (0 = south of it); up = target's height.
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
+##   --eye=name:Landmark:x,y,z:x,y,z   from one point to another in a landmark's own space (no name: the world's)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
 ##   --town=candlewake:gate;street;x,y,z:x,y,z   views in a town's own space (names: tests/town_preview.gd)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
@@ -29,6 +30,7 @@ var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", 
 var ats: Array[String] = []
 var views: Array[String] = []
 var sites: Array[String] = []
+var eyes: Array[String] = []
 var towns: Array[String] = []
 var shots: Array = []   # [name, eye, target]
 var scene: Node
@@ -42,6 +44,7 @@ func _initialize() -> void:
 			"at": ats.append(kv[1])
 			"view": views.append(kv[1])
 			"site": sites.append(kv[1])
+			"eye": eyes.append(kv[1])
 			"town": towns.append(kv[1])
 			"away": args["away"] = "1"
 			_:
@@ -118,11 +121,13 @@ func _serve(dir: String) -> void:
 			ats.clear()
 			views.clear()
 			sites.clear()
+			eyes.clear()
 			shots.clear()
 			match what.get_slice("=", 0):
 				"at": ats.append(what.get_slice("=", 1))
 				"view": views.append(what.get_slice("=", 1))
 				"site": sites.append(what.get_slice("=", 1))
+				"eye": eyes.append(what.get_slice("=", 1))
 			var spare: String = args.get("random", "0")
 			args["random"] = "0"
 			_collect()
@@ -193,6 +198,16 @@ func _collect() -> void:
 		var n := v.get_slice(":", 1).split_floats(",")
 		var eye := Vector3(n[0], _ground(n[0], n[1]) + n[2], n[1])
 		shots.append([v.get_slice(":", 0), eye, eye - Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)).z * 10.0])
+	for e in eyes:
+		var of := e.get_slice(":", 1)
+		var a := e.get_slice(":", 2).split_floats(",")
+		var b := e.get_slice(":", 3).split_floats(",")
+		var own := Transform3D.IDENTITY
+		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
+			if of.length() > 1 and String(l.name).to_lower().contains(of.to_lower()):
+				own = l.global_transform
+				break
+		shots.append([e.get_slice(":", 0), own * Vector3(a[0], a[1], a[2]), own * Vector3(b[0], b[1], b[2])])
 	for s in sites:
 		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
 			if s == "all" or String(l.name).to_lower().contains(s.to_lower()):

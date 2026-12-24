@@ -13,6 +13,9 @@ const NEAR := 60.0      # how far off the figures indoors are still drawn
 
 # --- Ships ---------------------------------------------------------------------------------------------
 
+var _boat := ""      # the pale stone the captains' boats are cut from
+
+
 static func _hull_at(t: float, s: float, side: float, long: float, wide: float, deep: float, sheer: float) -> Vector3:
 	return Shipwright.hull_at(t, s, side, long, wide, deep, sheer)
 
@@ -507,27 +510,48 @@ func _floor_over(r: Rect2, y: float, mat: String) -> void:
 # --- The crypt -----------------------------------------------------------------------------------------
 
 func _crypt() -> void:
+	_boat = trim
+	trim = dark
 	await super._crypt()
+	trim = _boat
 	ins.box(Vector3(CRYPT.get_center().x, 0.065, CRYPT.get_center().y), Vector3(CRYPT.size.x, 0.02, CRYPT.size.y), "floor_slate", Vector3.ZERO, false)
-	# there is no wind down here, and still every ribbon points at the blade
-	var goal := Vector3(CRYPT.get_center().x, 1.9, CRYPT.end.y - 2.6)
-	for sx: float in [-1.0, 1.0]:
-		for k in 3:
-			var post := Vector3(CRYPT.get_center().x + sx * 3.0, 2.5, CRYPT.position.y + 2.4 + k * 3.8)
-			for j in 2:
-				var a := post + Vector3(-sx * 0.42, -0.55 * j, 0.12 * j)
-				var d := (goal - a).normalized()
-				var long := minf(1.5 + 0.35 * j, a.distance_to(goal) - 1.0)
-				J.cloth(ins, 8, 1, ["cloth_oat", "cloth_rust"][(j + k) % 2], 0, Vector2(long, 0.09), func(u: float, v: float) -> Vector3:
-					var w := 0.045 * (1.0 - 0.6 * u)
-					var roll := u * 5.0 + j + k * 1.3
-					return a + d * long * u + Vector3(-sx * sin(roll) * w * (v * 2.0 - 1.0), -cos(roll) * w * (v * 2.0 - 1.0) + 0.06 * sin(u * 8.0 + j * 2.0 + k), 0.05 * sin(u * 6.0 + k)), "")
-	_sound_at("res://audio/wonders/breath_out.ogg", goal, -16.0, 0.6, 12.0)
+	_sound_at("res://audio/wonders/breath_out.ogg", Vector3(CRYPT.get_center().x, 1.9, CRYPT.end.y - 2.6), -16.0, 0.6, 12.0)
+
+
+## Her last command, brought in under the castle and sunk to the gunwales in the floor. Whoever
+## struck the blade into the foredeck meant it to stay.
+func _weapon_rest(at: Vector3) -> void:
+	const LONG := 7.4
+	const WIDE := 2.7
+	const DEEP := 1.7
+	const SHEER := 0.75
+	var tilt := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-7.0), PI, deg_to_rad(5.0))), at + Vector3(0, 0.72, 1.1))
+	_hull(ins, tilt, LONG, WIDE, DEEP, {"skin": "wreck_wood", "lining": "wood_dark", "beam": "timber", "n": 16, "strakes": 7, "sheer": SHEER, "lap": 0.04, "thick": 0.06})
+	ins.push(tilt)
+	for i in 15:      # her foredeck, plank by plank, two of them stove in
+		if i in [4, 9]:
+			continue
+		var t := 0.02 + 0.90 * i / 15.0
+		var a := _hull_at(t, 0.10, 1.0, LONG, WIDE, DEEP, SHEER)
+		var b := _hull_at(t + 0.057, 0.10, 1.0, LONG, WIDE, DEEP, SHEER)
+		var y := (a.y + b.y) * 0.5 - 0.02
+		ins.box(Vector3(0, y, (a.z + b.z) * 0.5), Vector3((a.x + b.x) * 0.98, 0.07, 0.195), "wreck_wood", Vector3(rng.randf_range(-3, 1), 0, rng.randf_range(-1.2, 1.2)), false)
+	ins.tube([Vector3(0, 0.35, LONG * 0.46), Vector3(0, SHEER + 0.45, LONG * 0.515), Vector3(0, SHEER + 1.05, LONG * 0.50), Vector3(0, SHEER + 1.15, LONG * 0.47)], [0.10, 0.12, 0.10, 0.05], "timber", 9)
+	ins.pop()
+	for i in 22:      # the paving she came up through
+		var a := TAU * i / 22.0
+		var p := at + Vector3(sin(a) * rng.randf_range(1.55, 1.95), 0.10, 0.2 - cos(a) * rng.randf_range(2.55, 3.05))
+		if p.z > CRYPT.end.y - 0.4:
+			continue
+		ins.box(p, Vector3(rng.randf_range(0.5, 0.85), 0.14, rng.randf_range(0.4, 0.65)), dark, Vector3(cos(a) * 24.0, rad_to_deg(-a), sin(a) * 24.0), false)
+	for q: Array in [[Vector3(-1.75, 0.07, -1.9), 0.20], [Vector3(-1.5, 0.07, -2.15), 0.12], [Vector3(1.8, 0.07, -1.6), 0.16], [Vector3(1.62, 0.07, -1.95), 0.24], [Vector3(1.95, 0.07, -1.95), 0.10]]:
+		TownFurniture.TownWares.candle(ins, at + q[0], q[1], false)
+	tm.add_shape(_box_shape(Vector3(1.9, 1.2, 4.6)), Transform3D(Basis(), at + Vector3(0, 0.0, -0.1)), "wood")
 
 
 ## A captain lies in his own boat, carved whole, moored to the floor.
 func _tomb(q: Vector3) -> void:
-	_hull(ins, Transform3D(Basis(), q + Vector3(0, 0.98, 0)), 3.7, 1.55, 0.86, {"skin": trim, "lining": dark, "beam": trim, "n": 12, "strakes": 5, "sheer": 0.42, "ribs": 0, "rail": 0.055, "thick": 0.05, "lap": 0.03})
+	_hull(ins, Transform3D(Basis(), q + Vector3(0, 0.98, 0)), 3.7, 1.55, 0.86, {"skin": _boat, "lining": dark, "beam": _boat, "n": 12, "strakes": 5, "sheer": 0.42, "ribs": 0, "rail": 0.055, "thick": 0.05, "lap": 0.03})
 	for i in 10:      # the bed he lies on
 		var a := _hull_at(-0.92 + 1.84 * i / 10.0, 0.12, 1.0, 3.7, 1.55, 0.86, 0.42)
 		var b := _hull_at(-0.92 + 1.84 * (i + 1) / 10.0, 0.12, 1.0, 3.7, 1.55, 0.86, 0.42)

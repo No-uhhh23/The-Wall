@@ -44,17 +44,17 @@ const PLACES := {
 	&"smugglers": {"title": "The Landing Nobody Mentions", "kind": "wonder", "xz": Vector2(-3692, -3750), "radius": 24.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"upside_house": {"title": "Where the Hermit Got It Wrong", "kind": "wonder", "xz": Vector2(-3040, -4600), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"cloud_nets": {"title": "The Cloud Fishers", "kind": "wonder", "xz": Vector2(-280, -6882), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
-	&"stopped_bridge": {"title": "The Bridge That Stopped", "kind": "wonder", "xz": Vector2(-3182, 1118), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
+	&"stopped_bridge": {"title": "The Bridge That Stopped", "kind": "wonder", "xz": Vector2(-3182, 1118), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
 	&"bell_monastery": {"title": "The House of Every Bell", "kind": "wonder", "xz": Vector2(-4200, -1640), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"lee_village": {"title": "The Lee", "kind": "wonder", "xz": Vector2(4280, -1720), "radius": 46.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"drowned_chapel": {"title": "The Chapel in the Water", "kind": "wonder", "xz": Vector2(3042, -1000), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": -PI * 0.5, "trail": false},
-	&"windfall_farm": {"title": "Windfall Farm", "kind": "wonder", "xz": Vector2(-2600, 562), "radius": 32.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
+	&"windfall_farm": {"title": "Windfall Farm", "kind": "wonder", "xz": Vector2(-2600, 562), "radius": 42.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"ferry_bell": {"title": "Ring for the Ferry", "kind": "wonder", "xz": Vector2(3695, -3316), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"ash_village": {"title": "The Quiet Under the Ash", "kind": "wonder", "xz": Vector2(2960, 1192), "radius": 44.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 	&"giants_toll": {"title": "The Giant's Toll", "kind": "wonder", "xz": Vector2(4080, -920), "radius": 30.0, "pad": 0.0, "height": 0.0, "yaw": 0.0, "trail": false},
 
-	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
 	&"halfwater": {"title": "Halfwater", "kind": "wonder", "xz": Vector2(-2716, 468), "radius": 34.0, "pad": 0.0, "height": 0.0, "yaw": -PI / 2.0, "trail": false},
+	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
 	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2945, 240), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
 }
 

@@ -19,6 +19,7 @@ const WEAPONS := {
 }
 const DOOR := Vector3(3.0, 3.5, 0.5)
 const PLINTH_TOP := 0.6
+const DRIVEN := ["Windhallow"]      # where it does not float: driven point down into what lies there
 
 var castle := ""
 var theme := ""
@@ -237,6 +238,9 @@ func _lay_weapon(at: Vector3) -> void:
 		turn.scale = Vector3.ONE * big
 		turn.position.y = 0.25
 		turn.rotation.y = 1.2
+		if castle in DRIVEN:
+			turn.rotation = Vector3(PI - 0.13, 0.35, 0.10)
+			turn.position = Vector3(0.0, 2.2 - 0.12, 0.0)
 	# motes hanging in the light over it
 	var motes := CPUParticles3D.new()
 	motes.amount = 26
@@ -292,6 +296,9 @@ func _take(id: String) -> void:
 func _process(delta: float) -> void:
 	var turn := _weapon.get_node_or_null("Turn") as Node3D if _weapon else null
 	if turn == null:
+		set_process(false)
+		return
+	if castle in DRIVEN:
 		set_process(false)
 		return
 	turn.rotation.y += delta * 0.5

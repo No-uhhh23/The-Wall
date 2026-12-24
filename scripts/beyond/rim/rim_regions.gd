@@ -137,9 +137,9 @@ func _look(region: String, what: String) -> ShaderMaterial:
 		var p := {}
 		match key:
 			"desert":
-				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "red_sand": true, "talus": 0.9, "foot": 13.0}
+				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "warp": 0.15, "bed": 2.6, "top_layer": 8, "red_sand": true, "talus": 0.9, "foot": 13.0}
 			"tundra":
-				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
+				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "warp": 0.3, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
 				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}

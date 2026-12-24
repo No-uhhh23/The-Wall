@@ -1600,8 +1600,11 @@ func _crypt() -> void:
 	_push(Vector3(c.x, 0, z1 - 0.02))
 	_band(ins, -6.8, 6.8, 2.6, 0.9, 0.0, "frieze_" + theme)
 	_pop()
-	# three steps to the plinth
-	var at := Vector3(c.x, 0, z1 - 2.6)
+	_weapon_rest(Vector3(c.x, 0, z1 - 2.6))
+
+
+## What the hidden weapon stands on (castle_secret.gd lays it at PLINTH_TOP over this): three steps.
+func _weapon_rest(at: Vector3) -> void:
 	for k in 3:
 		ins.lathe(at, [Vector2(2.3 - k * 0.45, k * 0.2), Vector2(2.3 - k * 0.45, 0.2 + k * 0.2), Vector2(0, 0.2 + k * 0.2)], 24, trim)
 	_solid_round(at, 1.4, 0.0, 0.6)

@@ -13,6 +13,7 @@ uniform vec3 deep : source_color = vec3(0.50, 0.20, 0.12);
 uniform float photo : hint_range(0.0, 1.0) = 0.35;      // how much of the photo's own colour is kept
 uniform float bands : hint_range(0.0, 1.0) = 1.0;       // layers of colour
 uniform float bed = 3.4;                                 // metres of a layer
+uniform float warp : hint_range(0.0, 1.0) = 1.0;        // how much the layers of colour wander; low where the form itself has ledges
 uniform int top_layer = 8;
 uniform vec3 top_tint : source_color = vec3(1.0);
 uniform float top_amount : hint_range(0.0, 1.0) = 0.8;
@@ -55,7 +56,7 @@ void fragment() {
 
 	vec4 wide = noise4(p.xz + p.y * vec2(0.3, -0.4), 74.0);
 	vec4 mid = noise4(p.xz + p.y * vec2(0.8, -0.6), 11.0);
-	float sy = p.y + (wide.r - 0.5) * 7.0 + (mid.r - 0.5) * 0.9;
+	float sy = p.y + ((wide.r - 0.5) * 7.0 + (mid.r - 0.5) * 0.9) * warp;
 	vec4 lay = texture(noise_tex, vec2(sy / (bed * 16.0), 0.37 + v_o.x * 0.001));
 	vec4 lay2 = texture(noise_tex, vec2(sy / (bed * 4.0), 0.71));
 	float tone = mix(wide.g, clamp((lay.g - 0.5) * 2.4 + 0.5 + (lay2.r - 0.5) * 0.7, 0.0, 1.0), bands);
