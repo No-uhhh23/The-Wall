@@ -76,6 +76,8 @@ uniform vec3 vein_color : source_color = vec3(0.10, 0.75, 0.80);
 uniform float vein_energy = 0.55;
 group_uniforms;
 
+global uniform float night_amount;
+
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
 
@@ -325,6 +327,8 @@ void fragment() {
 			wet *= 1.0 - rim * 0.55 * smoothstep(0.95, 0.5, wet);     // the rims stand out where it is shallow
 		}
 		g.albedo = swept(g.albedo, wc.y * 0.8);
+		// Old salt is stained: broad drifts of rose and grey, or at noon the pan is one white sheet.
+		g.albedo *= mix(vec3(1.0), vec3(0.80, 0.72, 0.70), smoothstep(0.46, 0.70, nb.b * 0.7 + nm.b * 0.3) * wc.y);
 		g.albedo = mix(g.albedo, vec3(0.58, 0.65, 0.73), wet);      // darker than the crust, or at noon the whole pan is one white
 		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
 	}
@@ -379,7 +383,7 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure * step(rim_beds, 0.5);      // (round the squares rim_range and rim_cliff do this)
 			if (alt > 0.02 && ROCK_ALT[b1] != ROCK_OF[b1]) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
@@ -392,7 +396,15 @@ void fragment() {
 		if (far > 0.0) {
 			// Far away the rock is sampled 4x larger, so it still reads as
 			// rock when the fine texture has shrunk to nothing.
-			Surf rf = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
+			// Its patches are then ten metres wide and look like camouflage on a tall face, so only
+			// its colour is taken there (coarser mips); beds and gullies draw the face instead.
+			float plain = rim_beds > 0.0 ? 1.0 : mix(1.0, 7.0, far);
+			Surf rf = rock_tri(ROCK_OF[b1], p, dpx * plain, dpy * plain, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
+			if (rim_beds < 0.5) {
+				float bed = noise4(vec2(sy + (nb.r - 0.5) * 10.0, (p.x + p.z) * 0.12), 260.0).g;
+				float gully = noise4(p.xz + p.y * 0.06, 170.0).r;
+				rf.albedo *= 1.0 + (smoothstep(0.30, 0.70, bed) - 0.5) * 0.13 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
+			}
 			if (far >= 1.0) {
 				r = rf;
 			} else {
@@ -435,14 +447,14 @@ void fragment() {
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
-		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure;
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure * step(rim_beds, 0.5);
 		// Half ground, half rock: the great cracks would come through as rows of dark clots.
 		if (rim_beds == 0.0) cr *= smoothstep(0.45, 0.95, rockiness);
 		if (cr > 0.01) {
 			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
 			vec3 tilt = big.n - wn * dot(big.n, wn);
 			r.n = normalize(r.n + tilt * cr);
-			r.albedo *= mix(1.0, mix(0.52, 1.22, smoothstep(0.15, 0.85, big.height)), cr);
+			r.albedo *= mix(1.0, mix(0.52, 1.22, smoothstep(0.15, 0.85, big.height)), cr * (1.0 - 0.8 * smoothstep(180.0, 480.0, dist)));
 			r.height *= mix(1.0, 0.5 + big.height, cr * 0.6);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
@@ -524,9 +536,9 @@ void fragment() {
 	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
-	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), 0.05, wet);     // (round the lakes the shore is wet: rim_shore)
+	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
 	SPECULAR = mix(0.22, 0.6, wet);
-	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
+	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
