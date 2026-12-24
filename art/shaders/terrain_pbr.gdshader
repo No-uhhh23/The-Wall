@@ -443,7 +443,7 @@ void fragment() {
 			c = mix(dry, c, bank);
 			result.n = normalize(mix(dry_n, result.n, bank));
 		}
-		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist);
+		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist, rim_carved);
 	} else if (p.x > 1600.0 && wb.y > 0.02) {      // the old land turns to lava rock on its way to the Cinder Horn
 		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, wb.y * smoothstep(1600.0, 1900.0, p.x), 0.0, 0.0), vec4(0.0), 0.0, dist);
 	}
