@@ -222,3 +222,7 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | places | 2 | 18 | Stair beasts and fire bowls | 8 | Its own maned beasts blown by the wind. Next: finer bowls, they are plain green wedges |
 | 1 | places | 2 | 19 | The lookout tower | 8 | A great bell to ring over the brink. Next: something seen only from there |
 | 1 | places | 2 | 20 | The brink | 7 | The broken quay is the right idea, but it is shown only on the green test ground, not over the real brink |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | mobs | 4 | 15 | Moon Otter | 9 | A small real moon in its jaws, grey seas and a dark side, soft glow at night. You would follow it. Next: let the moon light the water as it floats |
