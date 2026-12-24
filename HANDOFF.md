@@ -16,6 +16,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views from town (Dec 24, thread "Improve far views from town")
+- The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
+  start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
+- Ground: `town_ground.gdshader far_stones()` draws paving past the real cobbles, `turf_paint.gdshaderinc tp_afar()` the meadows past the blades.
+- Wall: `wall_shape.gd` ledge tops slope over two mesh rows (`_row_step`), and past `flat_half` flutes give way to shoulders (`turn`);
+  `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
+- Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
+- Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.

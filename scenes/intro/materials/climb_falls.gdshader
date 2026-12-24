@@ -10,7 +10,7 @@ uniform vec4 water_color : source_color = vec4(0.70, 0.86, 0.92, 1.0);
 uniform vec4 foam_color : source_color = vec4(0.97, 0.99, 1.0, 1.0);
 uniform float speed = 7.0;
 uniform float opacity = 0.9;
-uniform float body = 0.33;       // half the water's width, as a share of the strip's
+uniform float body = 0.45;       // half the water's width, as a share of the strip's
 
 void fragment() {
 	float y = UV.y;

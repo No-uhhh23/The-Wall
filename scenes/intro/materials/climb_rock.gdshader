@@ -146,25 +146,6 @@ void fragment() {
 		float det = dot(dpdx, r1);
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * near * keep * 0.42, det));
 	}
-	// From further off the same breaks some seven times larger: beds a man could
-	// not climb, joints from shelf to shelf. Without them the face was smooth
-	// bands of colour, like planed wood.
-	float mid = smoothstep(0.012, 0.05, px) * (1.0 - smoothstep(0.7, 1.8, px)) * (1.0 - moss * 0.85);
-	if (mid > 0.0 && !color_is_openness) {
-		vec2 bw = pow(abs(v_wn.zx), vec2(5.0)) + 0.0001;
-		bw /= bw.x + bw.y;
-		vec3 got = vec3(0.0);
-		if (bw.x > 0.06) got += bw.x * hewn(p.xy / 6.7 + 13.0, broad);
-		if (bw.y > 0.06) got += bw.y * hewn(p.zy / 6.7 + 71.0, broad);
-		c *= 1.0 - clamp(got.y * 1.25, 0.0, 0.65) * mid;
-		c *= 1.0 + got.z * 0.8 * mid;
-		vec3 dpdx = dFdx(VERTEX);
-		vec3 dpdy = dFdy(VERTEX);
-		vec3 r1 = cross(dpdy, NORMAL);
-		vec3 r2 = cross(NORMAL, dpdx);
-		float det = dot(dpdx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(got.x) * r1 + dFdy(got.x) * r2) * mid * 2.8, det));
-	}
 	// Painterly breakup.
 	c *= 0.92 + n_paint * 0.16;
 	v_paint = n_paint;

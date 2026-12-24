@@ -505,11 +505,9 @@ func _rock_info(x: float, y: float) -> Vector2:
 		var room := smoothstep(-30.0, -23.0, by) * smoothstep(17.0, 13.0, by) * smoothstep(-18.0, -13.0, y)
 		d = lerpf(d, minf(d, vista_d(x, y) + 0.5), room)
 	# The spring's cave mouth.
-	# A cleft, not a hole: cut through to the vista's cliff behind, it stood
-	# there from afar as a black ball stuck on the face.
-	var cave := Vector2((x - falls_x) * 1.6, (y - falls_top - 2.5) * 1.25).length()
+	var cave := Vector2(x - falls_x, (y - falls_top - 2.5) * 1.25).length()
 	if cave < 5.0:
-		d = minf(d, lerpf(vista_d(x, y) + 0.3, d, smoothstep(1.5, 5.0, cave)))
+		d = minf(d, lerpf(vista_d(x, y) - 2.0, d, smoothstep(2.5, 5.0, cave)))
 		shelter = maxf(shelter, smoothstep(5.0, 2.0, cave))
 	# The Warden's niche, cut into a buttress: the rock stands out round it to
 	# where the carved arch sits, and its back wall is upright.
