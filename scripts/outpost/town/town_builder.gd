@@ -1261,6 +1261,7 @@ func _build_stream() -> void:
 	var across := func(i: int) -> Vector2:
 		var d := (stream_pts[mini(i + 1, stream_pts.size() - 1)] - stream_pts[maxi(i - 1, 0)]).normalized()
 		return Vector2(-d.y, d.x)
+	var spare := TownMesh.new()
 	for i in stream_pts.size() - 1:
 		await Pace.rest("town: stream bank")
 		var a := stream_pts[i]
@@ -1285,7 +1286,9 @@ func _build_stream() -> void:
 			if not near_road:
 				for k in _rng.randi_range(1, 4):
 					var bp := spot + Vector2(_rng.randf_range(-0.9, 0.9), _rng.randf_range(-0.9, 0.9))
-					TownProps.rock(tm, Vector3(bp.x, _gy(bp.x, bp.y) - 0.08, bp.y), _rng, _rng.randf_range(0.14, 0.5))
+					var big := _rng.randf_range(0.14, 0.5)
+					TownProps.rock(spare, Vector3(bp.x, _gy(bp.x, bp.y) - 0.08, bp.y), _rng, big)      # (asked for its dice only: quarry chips have no business in a stream)
+					TownProps.boulder(tm, Vector3(bp.x, _gy(bp.x, bp.y) + big * 0.1, bp.y), Vector3(1.0, 0.56, 0.8) * big, i * 40 + k, "river_stone")
 				if _rng.randf() < 0.6:
 					var fp := spot + n * side * _rng.randf_range(0.5, 1.1)
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
