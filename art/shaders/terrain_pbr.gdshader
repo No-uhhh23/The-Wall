@@ -401,10 +401,9 @@ void fragment() {
 			float plain = rim_beds > 0.0 ? 1.0 : mix(1.0, 7.0, far);
 			Surf rf = rock_tri(ROCK_OF[b1], p, dpx * plain, dpy * plain, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
 			if (rim_beds < 0.5) {
-				float bed = noise4(vec2(sy + (nb.r - 0.5) * 70.0, (p.x + p.z) * 0.22), 260.0).g;
-				vec2 lie = normalize(vec2(-wn.z, wn.x) + 1e-4);      // along the face
-				float gully = noise4(vec2(dot(p.xz, lie) + (st.r - 0.5) * 9.0, p.y * 0.09), 150.0).r;
-				rf.albedo *= 1.0 + (smoothstep(0.32, 0.68, bed) - 0.5) * 0.30 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
+				float bed = noise4(vec2(sy + (nb.r - 0.5) * 10.0, (p.x + p.z) * 0.12), 260.0).g;
+				float gully = noise4(p.xz + p.y * 0.06, 170.0).r;
+				rf.albedo *= 1.0 + (smoothstep(0.30, 0.70, bed) - 0.5) * 0.13 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
 			}
 			if (far >= 1.0) {
 				r = rf;
