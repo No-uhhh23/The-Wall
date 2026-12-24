@@ -99,95 +99,145 @@ void fragment() {
 	vec2 xz = v_world_pos.xz;
 	vec2 muv = (xz - mask_rect.xy) / mask_rect.zw;
 	vec4 m = texture(mask_tex, muv);
-	float n1 = sn_fbm(xz * 0.35);
-	float n2 = sn_noise(xz * 2.2);
-	float edge_n = n1 * 0.7 + n2 * 0.3;
-
-	// Grass: big lighter patches, darker hollows, flecks of flowers.
-	float patches;
-	float hollow;
-	float wood = tp_wood(xz);      // the Wallwood's floor creeping in
-	vec3 c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, hollow);
-	float hgt;
-	// Worn thin beside the streets and on a few spots where people stand about.
-	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
-	worn = max(worn, hollow * 0.75 * wood);
-	c = tp_detail(c, xz, mix(dirt_color.rgb * vec3(0.46, 0.50, 0.40), vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
-	c = tp_afar(c, xz, distance(v_world_pos, CAMERA_POSITION_WORLD), worn * (1.0 - wood), wood);
 	vec2 ddx = dFdx(xz);
 	vec2 ddy = dFdy(xz);
-	float close = 1.0 - smoothstep(20.0, 45.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
-	if (close > 0.01) {
-		tp_flowers(c, xz, ddx, ddy, flower_density * 4.0 * (0.4 + patches) * (1.0 - wood) * (1.0 - worn), close);
+	float wide = length(fwidth(xz));
+	float dist = distance(v_world_pos, CAMERA_POSITION_WORLD);
+	// This shader fills half the screen and is nearly all noise, so each kind of ground is only worked out where some
+	// of it shows: no turf under whole paving or in the middle of a lane, no earth and no water under open grass.
+	float n1 = 0.5;
+	float n2 = 0.5;
+	bool open_turf = max(max(m.r, m.g), max(m.b, m.a)) < 0.01;
+	if (!open_turf) {
+		n1 = sn_fbm(xz * 0.35);
+		n2 = sn_noise(xz * 2.2);
+	}
+	float edge_n = n1 * 0.7 + n2 * 0.3;
+	float cob = m.g > 0.18 ? frayed(m.g, edge_n) : 0.0;
+	float flag = m.b > 0.18 ? frayed(m.b, edge_n) : 0.0;
+	bool buried = max(cob, flag) >= 1.0;      // whole paving on top: nothing below it is seen
+
+	// Where the lane is: how far into it (into), and the grass on its crown (tuft).
+	float near_e = 1.0 - smoothstep(22.0, 55.0, dist);
+	bool earth_here = m.r > 0.01 && !buried;
+	float into = -0.5;
+	float crown = 0.0;
+	float side = 0.0;
+	float rut = 0.0;
+	float soft = 0.0;
+	float tuft = 0.0;
+	float lane_dirt = earth_here ? frayed(m.r, edge_n) : 0.0;
+	if (earth_here) {
+		into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.42 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20;
+		earth_here = max(lane_dirt * (1.0 - near_e), step(-0.075, into) * near_e) > 0.0;
+	}
+	if (earth_here) {
+		// Cart ruts: two hollows that wander, deep where the ground is soft and gone where it is hard, with a
+		// crown between them where nobody treads. Rain stands in the lowest stretches.
+		vec2 lane = texture(lane_tex, muv).rg;
+		if (lane.g > 0.0) {
+			float off = (lane.r - 0.5) * 8.0 + (sn_noise(xz * 0.31 + 17.0) - 0.5) * 0.9 + (sn_noise(xz * 1.3 + 3.0) - 0.5) * 0.16;
+			soft = smoothstep(0.30, 0.62, sn_fbm(xz * 0.13 + 57.0));
+			rut = (1.0 - smoothstep(0.05, 0.34, abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
+			crown = (1.0 - smoothstep(0.18, 0.48, abs(off))) * lane.g;
+			side = smoothstep(1.15, 1.75, abs(off)) * lane.g;
+			// the crown greens over where the lane is quiet
+			if (crown > 0.0) {
+				tuft = crown * smoothstep(0.46, 0.66, sn_noise(xz * 1.9 + 31.0) * 0.6 + sn_fbm(xz * 0.21 + 8.0) * 0.5);
+			}
+		}
+	}
+	// Grass creeping in where the path is barely used.
+	float creep = smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7;
+	bool all_earth = earth_here && tuft <= 0.0 && creep <= 0.0
+		&& (near_e >= 1.0 || lane_dirt >= 1.0) && (near_e <= 0.0 || into > 0.20);
+
+	// Grass: big lighter patches, darker hollows, flecks of flowers.
+	float close = 1.0 - smoothstep(20.0, 45.0, dist);
+	vec3 c = vec3(0.0);
+	float hgt = 0.5;
+	if (!buried && !all_earth) {
+		float patches;
+		float hollow;
+		float wood = tp_wood(xz);      // the Wallwood's floor creeping in
+		c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, hollow);
+		// Worn thin beside the streets and on a few spots where people stand about.
+		float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
+		worn = max(worn, hollow * 0.75 * wood);
+		float leaves = 0.0;
+		if (dist < 60.0) {      // (tp_detail lays none further off)
+			leaves = wood < 1.0 ? smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35 : 0.0;
+			leaves = mix(leaves, wood > 0.0 ? mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))) : 0.0, wood);
+		}
+		c = tp_detail(c, xz, ddx, ddy, mix(dirt_color.rgb * vec3(0.46, 0.50, 0.40), vec3(0.115, 0.075, 0.045), wood), worn, leaves, dist, hgt);
+		c = tp_afar(c, xz, wide, dist, worn * (1.0 - wood), wood);
+		if (close > 0.01) {
+			tp_flowers(c, xz, ddx, ddy, flower_density * 4.0 * (0.4 + patches) * (1.0 - wood) * (1.0 - worn), close);
+		}
 	}
 
 	// Dirt paths: packed earth, wheel ruts, pebbles.
 	// From near, the turf ends at a lip: bitten out by feet and wheels, creeping in where nobody treads.
 	// (town_grass.gdshader does the same sum, so the blades stand right up to it.)
-	float near_e = 1.0 - smoothstep(22.0, 55.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
-	float into = m.r - 0.5 + (edge_n - 0.5) * edge_noise * 0.7 + (sn_noise(xz * 1.15 + 80.0) - 0.5) * 0.42 + (sn_noise(xz * 4.7 + 9.0) - 0.5) * 0.20 + (hgt - 0.5) * 0.10;
-	float dirt = mix(frayed(m.r, edge_n), smoothstep(-0.025, 0.035, into), near_e);
-	float near_d = 1.0 - smoothstep(7.0, 24.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
-	float damp = sn_fbm(xz * 0.28 + 21.0);
-	float crumb = tp_crumb(xz);
-	float dents = sn_noise(xz * 2.7 + 4.0) * 0.6 + sn_noise(xz * 6.3) * 0.4;
-	vec3 dc = dirt_color.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, damp)) * (0.82 + 0.36 * dents);
-	dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
-	dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
-	float stones = 0.25 + dents * 0.25 + crumb * 0.22 * near_d;
 	float pool = 0.0;
-	if (dirt > 0.01) {
-		// Cart ruts: two hollows that wander, deep where the ground is soft and gone where it is hard, with a
-		// crown between them where nobody treads. Rain stands in the lowest stretches.
-		vec2 lane = texture(lane_tex, muv).rg;
-		float off = (lane.r - 0.5) * 8.0 + (sn_noise(xz * 0.31 + 17.0) - 0.5) * 0.9 + (sn_noise(xz * 1.3 + 3.0) - 0.5) * 0.16;
-		float soft = smoothstep(0.30, 0.62, sn_fbm(xz * 0.13 + 57.0));
-		float rut = (1.0 - smoothstep(0.05, 0.34, abs(abs(off) - 0.74))) * lane.g * mix(0.25, 1.0, soft);
-		float crown = (1.0 - smoothstep(0.18, 0.48, abs(off))) * lane.g;
-		float side = smoothstep(1.15, 1.75, abs(off)) * lane.g;
-		// chips of stone, washed out of the wheel tracks and thrown to the sides
-		if (close > 0.01) {
-			vec3 k1 = voronoi(xz / 0.062 + sn_noise(xz * 3.0));
-			vec3 k2 = voronoi(xz / 0.19 + 5.0);
-			float where_k = smoothstep(0.42, 0.66, sn_fbm(xz * 0.8 + 11.0)) * 0.5 + 0.35 * crown + 0.55 * side;
-			float s1 = (1.0 - smoothstep(0.24, 0.42, k1.x)) * step(1.0 - 0.75 * where_k, fract(k1.z * 7.7));
-			float s2 = (1.0 - smoothstep(0.20, 0.36 , k2.x + 0.12 * fract(k2.z * 5.0))) * step(1.0 - 0.28 * where_k, fract(k2.z * 13.1));
-			vec3 kc = mix(dirt_color.rgb * 0.72, vec3(0.42, 0.395, 0.35), 0.35 + 0.5 * fract(k1.z * 3.3));
-			dc = mix(dc, kc * (1.05 - k1.x * 0.8), s1 * close * 0.75);
-			dc = mix(dc, mix(vec3(0.27, 0.255, 0.23), vec3(0.43, 0.40, 0.35), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7), s2 * close * 0.85);
-			stones = mix(stones, 0.55, s1 * close);
-			stones = mix(stones, 0.95, s2 * close);
-			tp_fallen(dc, stones, xz, ddx, ddy, 0.03, close);
+	into += (hgt - 0.5) * 0.10;
+	float dirt = earth_here ? mix(lane_dirt, smoothstep(-0.025, 0.035, into), near_e) : 0.0;
+	hgt += 0.8 * near_e * smoothstep(0.02, 0.2, m.r);
+	if (dirt > 0.0) {
+		float near_d = 1.0 - smoothstep(7.0, 24.0, dist);
+		float damp = sn_fbm(xz * 0.28 + 21.0);
+		float crumb = tp_crumb(xz);
+		float dents = sn_noise(xz * 2.7 + 4.0) * 0.6 + sn_noise(xz * 6.3) * 0.4;
+		vec3 dc = dirt_color.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, damp)) * (0.82 + 0.36 * dents);
+		dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
+		dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
+		float stones = 0.25 + dents * 0.25 + crumb * 0.22 * near_d;
+		if (dirt > 0.01) {
+			// chips of stone, washed out of the wheel tracks and thrown to the sides
+			if (close > 0.01) {
+				float where_k = smoothstep(0.42, 0.66, sn_fbm(xz * 0.8 + 11.0)) * 0.5 + 0.35 * crown + 0.55 * side;
+				if (where_k > 0.0) {
+					vec3 k1 = voronoi(xz / 0.062 + sn_noise(xz * 3.0));
+					vec3 k2 = voronoi(xz / 0.19 + 5.0);
+					float s1 = (1.0 - smoothstep(0.24, 0.42, k1.x)) * step(1.0 - 0.75 * where_k, fract(k1.z * 7.7));
+					float s2 = (1.0 - smoothstep(0.20, 0.36 , k2.x + 0.12 * fract(k2.z * 5.0))) * step(1.0 - 0.28 * where_k, fract(k2.z * 13.1));
+					vec3 kc = mix(dirt_color.rgb * 0.72, vec3(0.42, 0.395, 0.35), 0.35 + 0.5 * fract(k1.z * 3.3));
+					dc = mix(dc, kc * (1.05 - k1.x * 0.8), s1 * close * 0.75);
+					dc = mix(dc, mix(vec3(0.27, 0.255, 0.23), vec3(0.43, 0.40, 0.35), fract(k2.z * 9.1)) * (1.1 - k2.x * 0.7), s2 * close * 0.85);
+					stones = mix(stones, 0.55, s1 * close);
+					stones = mix(stones, 0.95, s2 * close);
+				}
+				tp_fallen(dc, stones, xz, ddx, ddy, 0.03, close);
+			}
+			dc *= mix(1.0, 0.70, rut * 0.9);
+			dc = mix(dc, dc * vec3(1.10, 1.07, 1.0), crown * 0.6);
+			stones -= rut * 0.85;
+			stones += rut * near_d * 0.25 * sin((xz.x + xz.y) * 34.0 + 3.0 * n2) * soft;      // the tread of a wheel in the mud
+			dc = mix(dc, c * 0.86, tuft * 0.8);
+			float low = smoothstep(0.60, 0.68, sn_fbm(xz * vec2(0.17, 0.21) + 91.0) + 0.10 * (n2 - 0.5) + 0.05 * rut);
+			float wetness = rut * low;
+			dc = mix(dc, dc * vec3(0.62, 0.59, 0.57), smoothstep(0.02, 0.6, wetness));
+			pool = smoothstep(0.56, 0.74, wetness + (dents - 0.5) * 0.34) * dirt;
 		}
-		dc *= mix(1.0, 0.70, rut * 0.9);
-		dc = mix(dc, dc * vec3(1.10, 1.07, 1.0), crown * 0.6);
-		stones -= rut * 0.85;
-		stones += rut * near_d * 0.25 * sin((xz.x + xz.y) * 34.0 + 3.0 * n2) * soft;      // the tread of a wheel in the mud
-		// the crown greens over where the lane is quiet
-		float tuft = crown * smoothstep(0.46, 0.66, sn_noise(xz * 1.9 + 31.0) * 0.6 + sn_fbm(xz * 0.21 + 8.0) * 0.5);
-		dc = mix(dc, c * 0.86, tuft * 0.8);
-		float low = smoothstep(0.60, 0.68, sn_fbm(xz * vec2(0.17, 0.21) + 91.0) + 0.10 * (n2 - 0.5) + 0.05 * rut);
-		float wetness = rut * low;
-		dc = mix(dc, dc * vec3(0.62, 0.59, 0.57), smoothstep(0.02, 0.6, wetness));
-		pool = smoothstep(0.56, 0.74, wetness + (dents - 0.5) * 0.34) * dirt;
+		dc = mix(dc, c, creep);
+		float lip = (1.0 - smoothstep(0.02, 0.15, into)) * near_e;      // in the shade of the turf, and full of roots
+		dc *= 1.0 - 0.42 * lip;
+		c = mix(c, dc, dirt);
+		hgt = mix(hgt, stones, dirt);
+		c = mix(c, vec3(0.135, 0.108, 0.074), pool);
+		hgt = mix(hgt, 0.0, pool);
 	}
-	// Grass creeping in where the path is barely used.
-	dc = mix(dc, c, smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7);
-	float lip = (1.0 - smoothstep(0.02, 0.15, into)) * near_e;      // in the shade of the turf, and full of roots
-	dc *= 1.0 - 0.42 * lip;
-	c = mix(c, dc, dirt);
-	hgt = mix(hgt + 0.8 * near_e * smoothstep(0.02, 0.2, m.r), stones, dirt);
-	c = mix(c, vec3(0.135, 0.108, 0.074), pool);
-	hgt = mix(hgt, 0.0, pool);
 
 	// Wet stream banks: darker, mossier earth.
-	float wet = frayed(m.a, edge_n);
+	float wet = m.a > 0.18 && !buried ? frayed(m.a, edge_n) : 0.0;
 	// (only where the water has been: higher up the bank it is turf again)
-	wet *= smoothstep(0.02, -0.26, v_world_pos.y + (n2 - 0.5) * 0.22 + (sn_noise(xz * 1.9) - 0.5) * 0.2);
-	c = mix(c, wet_color.rgb * vec3(0.72, 0.60, 0.62) * (0.7 + 0.6 * n2), wet * 0.9);
+	if (wet > 0.0) {
+		wet *= smoothstep(0.02, -0.26, v_world_pos.y + (n2 - 0.5) * 0.22 + (sn_noise(xz * 1.9) - 0.5) * 0.2);
+		c = mix(c, wet_color.rgb * vec3(0.72, 0.60, 0.62) * (0.7 + 0.6 * n2), wet * 0.9);
+	}
 	// The stream's bed, under water (TownGround.WATER_Y): washed gravel and
 	// silt, the bigger stones on it are real (TownBuilder._stream_stones).
-	float sunk = smoothstep(0.05, 0.3, m.a) * smoothstep(-0.14, -0.42, v_world_pos.y + (n2 - 0.5) * 0.30 + (sn_noise(xz * 0.7 + 9.0) - 0.5) * 0.34);
+	float sunk = m.a <= 0.05 ? 0.0 : smoothstep(0.05, 0.3, m.a) * smoothstep(-0.14, -0.42, v_world_pos.y + (n2 - 0.5) * 0.30 + (sn_noise(xz * 0.7 + 9.0) - 0.5) * 0.34);
 	if (sunk > 0.0) {
 		// two sizes of pebble, worn round, lying in the silt they sort out of
 		vec3 silt = vec3(0.225, 0.19, 0.135) * (0.75 + 0.5 * n1) * (0.85 + 0.3 * sn_noise(xz * 23.0));
@@ -212,12 +262,10 @@ void fragment() {
 	vec3 earth = mix(joint_color.rgb * 0.62, grass_shade.rgb * 0.8, smoothstep(0.45, 0.65, n1 * 0.6 + n2 * 0.4));
 
 	// Cobbles, then flagstones (plazas).
-	float cob = frayed(m.g, edge_n);
-	float flag = frayed(m.b, edge_n);
 	float paved = max(cob, flag);
 	if (paved > 0.01) {
 		float mossy = sn_fbm(xz * 0.45 + 11.0) + (1.0 - smoothstep(0.5, 1.0, max(m.g, m.b))) * 0.3;
-		float fp = length(fwidth(xz));
+		float fp = wide;
 		if (cob > 0.01) {
 			vec4 s = far > 0.01 ? far_stones(xz, 0.32, 0.12, mossy, fp) : vec4(earth, 0.5);
 			c = mix(c, mix(earth, s.rgb, far), cob);

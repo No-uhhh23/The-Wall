@@ -51,13 +51,13 @@ void fragment() {
 	// trodden earth with crumbs and small stones, and leaves blown in from the sides
 	float h0;
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
-	c = tp_detail(c, wp, c * 0.95, 1.0, mix(0.45, 0.2, depth) * smoothstep(0.1, 1.2, abs(across)) + 0.08, dist, h0);
+	c = tp_detail(c, wp, dFdx(wp), dFdy(wp), c * 0.95, 1.0, mix(0.45, 0.2, depth) * smoothstep(0.1, 1.2, abs(across)) + 0.08, dist, h0);
 	bump += h0 * 0.35;
 	tp_pebbles(c, bump, wp, dFdx(wp), dFdy(wp), 1.0 - smoothstep(20.0, 45.0, dist));
 
 	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
-	float blades = tp_sward(wp).r;      // the lawn's own blades, lying over the edge
+	float blades = tp_sward(wp, dFdx(wp), dFdy(wp)).r;      // the lawn's own blades, lying over the edge
 	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
 	if (creep > 0.0) {      // the middle of the trail needs none of this
 		float pt;

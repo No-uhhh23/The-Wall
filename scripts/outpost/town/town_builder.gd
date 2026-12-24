@@ -154,6 +154,7 @@ func build(shaft_xs: Array) -> void:
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
 		return
 	cache_status = "built"
+	Cobbles.start_band(ground)   # the paving is painted by now; the stones come last
 	await _build_ground()
 	await Pace.rest("town: ground meshes")
 	var t1 := Time.get_ticks_msec()
@@ -480,7 +481,8 @@ func _save_cache(key: String) -> void:
 	var dir := _cache_path(key)
 	DirAccess.make_dir_recursive_absolute(dir)
 	await Pace.rest("town: clear old cache")
-	var i := 0
+	# Packed here one child at a time (packing reads the nodes).
+	var packs: Array = []
 	for c in get_children():
 		if c == anim:
 			continue
@@ -491,38 +493,51 @@ func _save_cache(key: String) -> void:
 		for k in c.get_children():
 			_clear_owner(k)
 		await Pace.rest("town: pack cache")
-		if err == OK:
-			var path := "%s/%03d.scn" % [dir, i]
-			var saved: Array = []
-			await Pace.on_worker(func() -> void:
-				saved.append(ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)), "town: save cache", true)
-			err = saved[0]
 		if err != OK:
-			push_warning("Town cache: %s not saved (%d)" % [c.name, err])
+			push_warning("Town cache: %s not packed (%d)" % [c.name, err])
 			return
-		i += 1
-		await Pace.rest("town: save cache")
+		packs.append([ps, "%s/%03d.scn" % [dir, packs.size()], c.name])
+	# Saved one after another behind the loading screen, whose pump answers the
+	# mesh reads. (Saved after it lifted, each read waited for a frame of play,
+	# the save took minutes, and quitting meanwhile hung: critic, PR 388.)
+	for p: Array in packs:
+		var err := [OK]
+		await Pace.on_worker(func() -> void: err[0] = ResourceSaver.save(p[0], p[1], ResourceSaver.FLAG_COMPRESS), "town: save cache", true)
+		if err[0] != OK:
+			push_warning("Town cache: %s not saved (%d)" % [p[2], err[0]])
+			return
 	var done := FileAccess.open(dir + "/done", FileAccess.WRITE)
 	if done:
-		done.store_string(str(i))
+		done.store_string(str(packs.size()))
 
 
 ## The plain shapes that cast the houses' and street things' shadows (TownMesh.cast_as_one) get coarser
 ## versions. A shadow two hundred metres off is a few dots of the shadow map wide; whole, these shapes were
 ## a third of everything the town draws. Done once: the cache keeps them.
 func _thin_far_shadows() -> void:
+	# [MeshInstance3D, how many surfaces get coarser versions, lod_bias]
+	# (cloth and leaves, after the first surface, move or are cut out: they stay whole)
+	var list: Array = []
 	for s: MeshInstance3D in find_children("Shadow", "MeshInstance3D", true, false):
-		if not s.mesh is ArrayMesh:
-			continue
-		var made: Array = [null]
-		var from := s.mesh as ArrayMesh
-		# (cloth and leaves, after the first surface, move or are cut out: they stay whole)
-		await Pace.on_worker(func() -> void: made[0] = FarVersions.of(from, 1), "town: far shadows", true)
-		if not is_instance_valid(s) or made[0] == null:
-			return
-		s.mesh = made[0]
-		s.lod_bias = 0.3
-		await Pace.rest("town: far shadows")
+		if s.mesh is ArrayMesh:
+			list.append([s, 1, 0.3])
+	await _thin_far(list, "town: far shadows")
+
+
+## Coarser far versions (FarVersions.of) for every entry of `list`, all cores at
+## once: [MeshInstance3D, surfaces, lod_bias]. One by one they kept the loading
+## screen waiting ~7 s on a cold build.
+func _thin_far(list: Array, label: String) -> void:
+	var meshes: Array = list.map(func(e: Array) -> ArrayMesh: return (e[0] as MeshInstance3D).mesh as ArrayMesh)
+	var made: Array = []
+	made.resize(list.size())
+	await Pace.on_workers(func(i: int) -> void: made[i] = FarVersions.of(meshes[i], list[i][1]), list.size(), label, true)
+	for i in list.size():
+		var mi: MeshInstance3D = list[i][0]
+		if is_instance_valid(mi) and made[i] != null:
+			mi.mesh = made[i]
+			mi.lod_bias = list[i][2]
+	await Pace.rest(label)
 
 
 func _set_owner(n: Node, o: Node) -> void:

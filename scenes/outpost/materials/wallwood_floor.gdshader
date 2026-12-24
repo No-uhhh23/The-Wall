@@ -34,7 +34,7 @@ void fragment() {
 	float hgt;
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
 	float lie = smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0));
-	c = tp_detail(c, xz, mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
+	c = tp_detail(c, xz, dFdx(xz), dFdy(xz), mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;
 	vec3 dpdx = dFdx(VERTEX);

@@ -28,6 +28,12 @@ After every arrival the land went on building for about a minute: trees and rock
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Lights, effects and the town's ground: what they cost (Dec 24, thread "Make lights and effects cheaper")
+- Processor side in town: clock, sun, lamps and particles come to about 0.2 ms a frame. No lamp but the sun throws a shadow, none is moved by a script, hidden particles don't run. Nothing to win there. The land beyond was read in code only.
+- `town_ground.gdshader`, the Wallwood floor and its trails work out turf, bare earth, chips and wet banks only where they show. Same picture (1 step of 255 at most). In the cloud paving costs a twentieth of before, grass about three quarters. Not timed on a real card.
+- The helpers in `turf_paint.gdshaderinc` take `dx, dy` (dFdx/dFdy of xz) from outside, because derivatives taken inside a branch go wrong at its edge. Take them at the top of `fragment()`.
+- `tests/shader_cost.gd`: what each town material costs alone, about a minute. Old against new, with pictures: `tools/flat_shaders.py` first, then `--with=DIR --out=DIR`.
+
 ## Far views near the Wall (Dec 24, thread "Improve far views near the Wall")
 - List of 34 with cameras: `docs/quality/far_views_wall.md`. Pictures: `tests/far_shots.gd` (Vulkan, about 11 GB in the cloud: run it alone). It stays open and takes `name:x,z,up,yaw,pitch,hour[,fov]` lines from `views.txt`.
 - `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
