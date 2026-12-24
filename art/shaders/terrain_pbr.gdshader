@@ -54,7 +54,8 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_regions.gdshaderinc"
 #include "res://art/shaders/include/rim_cliff.gdshaderinc"
 #include "res://art/shaders/include/rim_shore.gdshaderinc"
-uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies; COLOR.b, on all land round the squares, 1 past the rim
+#include "res://art/shaders/include/rim_range.gdshaderinc"
+uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies, g how little of beds it shows; COLOR.b, on all land round the squares, 1 past the rim
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
@@ -208,10 +209,12 @@ void fragment() {
 		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
+		// Out there the blur is 24 m wide: a face steeper than its surroundings must still be rock, or the grass photo smears down it.
+		if (rim_beds > 0.0) up = min(up, wn.y + 0.06);
 	}
-	up -= 0.10 * rim_carved;      // narrow ledges stay bare rock
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
+	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
 
@@ -426,11 +429,21 @@ void fragment() {
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation) * brightness;
 
+	float sky = 1.0;       // how much of it the ground there sees
 	if (rim_beds > 0.0) {
 		vec3 gn = normalize(v_world_normal);
 		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, dist);
-		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
-		if (COLOR.b < 0.5) rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r, COLOR.g);
+		// Not on a gorge's walls under a lip: they are steep and far below any lake's bank.
+		float bank = max(smoothstep(0.30, 0.55, gn.y), smoothstep(-9.0, -3.0, p.y)) * step(-34.0, p.y);
+		if (COLOR.b < 0.5 && bank > 0.0) {
+			vec3 dry = c;
+			vec3 dry_n = result.n;
+			rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+			c = mix(dry, c, bank);
+			result.n = normalize(mix(dry_n, result.n, bank));
+		}
+		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist);
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
@@ -441,7 +454,7 @@ void fragment() {
 	SPECULAR = mix(0.22, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
-	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved);
-	AO_LIGHT_AFFECT = mix(0.3, 0.75, rim_carved);
+	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
+	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 }

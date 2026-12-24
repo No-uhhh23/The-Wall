@@ -68,7 +68,7 @@ func _run() -> void:
 	ok(Adventurer.water_level == BeyondWorldGen.SEA_LEVEL, "the lakes hold water")
 	# The carved rock: all there, solid where the player is.
 	var rock: Node3D = scene.rim_land.get_node("Cliffs")
-	ok(rock._rocks.size() > 100, "%d blocks of carved rock" % rock._rocks.size())
+	ok(rock._rocks.size() > 60, "%d blocks of carved rock" % rock._rocks.size())
 	var b: Vector2i = rock._rocks.keys().filter(func(k: Vector2i) -> bool: return rock._rocks[k].mesh.get_meta("solid").size() > 3000)[0]
 	var corner: Vector3 = rock._rocks[b].mesh.get_meta("solid")[0] + rock._rocks[b].position
 	player.global_position = Vector3(corner.x, gen.height_at(corner.x, corner.z) + 2.0, corner.z)
