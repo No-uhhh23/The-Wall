@@ -33,6 +33,7 @@ var _grid := {}              # Vector2i -> PackedInt32Array
 var _lie := {}               # tree -> Color: rise per metre toward +x, -x, +z, -z
 var _near := {}              # "species/variant/level" -> MultiMeshInstance3D
 var _last := Vector3.INF
+var _drawn := 0              # so many of them stand in the far cells
 
 
 func add(species: String, xf: Transform3D, color: Color) -> void:
@@ -48,11 +49,15 @@ func add(species: String, xf: Transform3D, color: Color) -> void:
 	count += 1
 
 
+## Draws the plants added since the last time. A big field may be put up bit by
+## bit, a whole cell or more at a time.
 func finish() -> void:
+	var first := _drawn
+	_drawn = _xf.size()
 	PlantMotion.ensure_globals()
 	var cells := {}
 	var kinds := {}
-	for i in _xf.size():
+	for i in range(first, _drawn):
 		kinds[[_sp[i], _var[i] % 2]] = true
 		var o := _xf[i].origin
 		var k := [floori(o.x / cell), floori(o.z / cell), _sp[i], _var[i] % 2]
@@ -61,7 +66,7 @@ func finish() -> void:
 		cells[k].append(i)
 	await Pace.rest("plants: sort into cells")
 	if litter:
-		await _drop_leaves()
+		await _drop_leaves(first)
 	for k: Array in cells:
 		await Pace.rest("plants: far cell %s" % k[2])
 		var ids: PackedInt32Array = cells[k]
@@ -82,8 +87,8 @@ func finish() -> void:
 	PlantMesh.prepare(kinds.keys(), toon)
 
 
-func _drop_leaves() -> void:
-	for i in _xf.size():
+func _drop_leaves(first: int) -> void:
+	for i in range(first, _drawn):
 		if i & 255 == 255:
 			await Pace.rest("plants: leaves on the ground")
 		if not PlantMesh.is_low(_sp[i]) and not _sp[i].begins_with("heart"):

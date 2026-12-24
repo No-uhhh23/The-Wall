@@ -37,6 +37,8 @@ signal world_ready
 var north_ready := false
 signal north_built
 var rim_ready := false              # trees and rocks stand on the land round the squares too
+## What goes up only when you come near. The two flags above then mean that it is known where all of it goes.
+var near := BuildWhenNear.new()
 
 var _thread: Thread
 var _region := -1
@@ -53,6 +55,9 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	_apply_art_style()
+	near.name = "BuildWhenNear"
+	near.by_distance = Pace.screen and not "--whole-land" in OS.get_cmdline_user_args()
+	add_child(near)
 	spawn_name = BeyondTravel.take_spawn()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--spawn=") and BeyondTravel.SPAWNS.has(StringName(arg.substr(8))):
@@ -168,7 +173,8 @@ func _finish_loading() -> void:
 		clear.append_array(l.get_meta("clearings", []))   # what a landmark has built outside its own round (Windhallow's road)
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
-	await scatter.build(gen, clear + lying)
+	scatter.near = near
+	await scatter.build(gen, clear + lying, spawn_position(spawn_name))
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
@@ -233,6 +239,7 @@ func _build_north(clear: Array) -> void:
 	await Pace.lifted()
 	if not is_inside_tree():
 		return
+	near.viewer = player
 	await terrain.build_north()
 	if not is_inside_tree():
 		return

@@ -28,6 +28,10 @@ var in_beyond := false
 var places: Array = []            # SecretPlace nodes in the current scene
 var stashes: HiddenStashes        # hidden chests in the land beyond (scripts/secrets/hidden_stashes.gd)
 
+## Metres from which a hidden place in the land beyond goes up, by its form. Their
+## hills are drawn to 600 m (buried), 1000 (spires), 1220 (rings) and 1630 (the rest).
+const PLACE_FROM := {"buried": 850.0, "spire": 1200.0, "ring": 1450.0, "grotto": 1850.0, "vault": 1850.0}
+
 var _layer: CanvasLayer
 var _status: Label
 var _banner: Control
@@ -394,14 +398,14 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 func _build_beyond(s: Node) -> void:
 	var gen: BeyondWorldGen = s.gen
 	var spots := beyond_spots(gen, s.get("landmarks"))
-	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
+	var near: BuildWhenNear = s.near
 	var root := Node3D.new()
 	root.name = "Secrets"
 	s.add_child(root)
 	var terrain = s.get("terrain")
 	SecretMats.land = terrain.material if terrain != null and terrain.material is ShaderMaterial else null
 	var i := 0
-	# One place a slice, so a loading screen still up keeps moving.
+	# Where they are is settled now; each goes up when you come near.
 	for p in SecretCatalog.places_in("beyond"):
 		i += 1
 		if not spots.has(p.id):
@@ -417,30 +421,33 @@ func _build_beyond(s: Node) -> void:
 		place.position = spots[p.id][0]
 		place.rotation.y = spots[p.id][1]
 		root.add_child(place)
-		await place.setup()
-		if not is_instance_valid(s):
-			return
-		await Pace.rest("secrets beyond: set up " + String(p.id))
-		if not is_instance_valid(s) or not is_instance_valid(place):
-			return
-		if art:
-			art.toonify_tree(place)
-		for rocks: String in ["Outcrops", "Stones"]:          # part of the hill's outline; the rest is not
-			var hill := place.get_node_or_null(rocks) as GeometryInstance3D
-			if hill:
-				BeyondReach.fit(hill, BeyondReach.HIDDEN * 0.4)
-		BeyondReach.fit(place, BeyondReach.HIDDEN, ["CaveRock", "CaveFloor", "Dripstone"], 120.0, 600.0)
+		place.set_process(false)      # nothing to find until it stands
 		places.append(place)
+		near.add(Vector2(place.position.x, place.position.z), PLACE_FROM[String(p.form)], _raise.bind(place))
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])
-		await Pace.rest("secrets beyond: " + String(p.id))
-		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():   # left already
-			return
-	if not "--no-stashes" in OS.get_cmdline_user_args():
-		stashes = await HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
-		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():
-			return
 	_refresh_markers()
+	if not "--no-stashes" in OS.get_cmdline_user_args():
+		stashes = HiddenStashes.lay_out(s, gen, s.get("landmarks"), _stash_avoid(spots), near)
+	await near.whole(Vector2.INF if s.get("player") == null else Vector2(s.player.global_position.x, s.player.global_position.z))
+
+
+## Builds a hidden place that has been laid out.
+func _raise(place: SecretPlace) -> void:
+	if not is_instance_valid(place) or not place.is_inside_tree():
+		return
+	await place.setup()
+	await Pace.rest("secrets beyond: set up " + String(place.def.id))
+	if not is_instance_valid(place) or not place.is_inside_tree():
+		return
+	if ResourceLoader.exists("res://art/art_style.gd"):
+		load("res://art/art_style.gd").toonify_tree(place)
+	for rocks: String in ["Outcrops", "Stones"]:          # part of the hill's outline; the rest is not
+		var hill := place.get_node_or_null(rocks) as GeometryInstance3D
+		if hill:
+			BeyondReach.fit(hill, BeyondReach.HIDDEN * 0.4)
+	BeyondReach.fit(place, BeyondReach.HIDDEN, ["CaveRock", "CaveFloor", "Dripstone"], 120.0, 600.0)
+	await Pace.rest("secrets beyond: " + String(place.def.id))
 
 
 # --- The outpost -----------------------------------------------------------------

@@ -23,6 +23,7 @@ const FIND_RADIUS := 3.4
 const GLINT_RANGE := 24.0
 const CLEAR_RADIUS := 6.5
 const SEEN_FROM := 420.0
+const BUILT_FROM := 750.0     # metres from which it goes up
 const Pieces := preload("res://scripts/secrets/stash_pieces.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
@@ -191,30 +192,25 @@ static func total() -> int:
 
 # --- Building ------------------------------------------------------------------
 
-static func build_all(scene: Node, g: BeyondWorldGen, landmarks: Node, avoid_extra: Array = []) -> HiddenStashes:
+static func lay_out(scene: Node, g: BeyondWorldGen, landmarks: Node, avoid_extra: Array, near: BuildWhenNear) -> HiddenStashes:
 	var root := HiddenStashes.new()
 	root.name = "HiddenStashes"
 	root.gen = g
 	scene.add_child(root)
-	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 	var i := 0
 	for s in spots(g, landmarks, avoid_extra):
 		i += 1
-		await root._build_one(s, BeyondWorldGen.SEED + 31337 + i * 71)
-		if not is_instance_valid(root) or not root.is_inside_tree():   # the place was left
-			return null
-		if art:
-			art.toonify_tree(root.get_child(root.get_child_count() - 1))
-		BeyondReach.fit(root.get_child(root.get_child_count() - 1), BeyondReach.HIDDEN, [], 0.0, 400.0)
+		var entry := {"key": s.key, "pos": s.pos, "tier": s.tier, "kind": s.kind, "region": s.region}
+		root.stashes.append(entry)
+		near.add(Vector2(s.pos.x, s.pos.z), BUILT_FROM, root._build_one.bind(s, entry, BeyondWorldGen.SEED + 31337 + i * 71))
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("stash %-28s tier %d at %s (%s)" % [s.key, s.tier, Vector3(s.pos).round(), BeyondWorldGen.BIOME_NAMES[s.region]])
-		await preload("res://scripts/ui/loading/load_pace.gd").rest("stash: " + String(s.key))
-		if not is_instance_valid(root) or not root.is_inside_tree():   # the place was left
-			return null
 	return root
 
 
-func _build_one(s: Dictionary, seed_value: int) -> void:
+func _build_one(s: Dictionary, entry: Dictionary, seed_value: int) -> void:
+	if not is_inside_tree():
+		return
 	var node := Node3D.new()
 	node.name = "Stash_" + String(s.key)
 	add_child(node)
@@ -223,14 +219,16 @@ func _build_one(s: Dictionary, seed_value: int) -> void:
 	var place := await raise(node, gen, String(s.kind), int(s.region), seed_value)
 	if not is_instance_valid(node) or not node.is_inside_tree():
 		return
-	var entry := {"key": s.key, "pos": s.pos, "tier": s.tier, "kind": s.kind, "region": s.region}
 	if not "--no-loot" in OS.get_cmdline_user_args():
 		var cache := LootCache.spawn(node, node.global_transform * place, LootTables.theme_of_region(s.region), int(s.tier), s.yaw)
 		cache.settle_from = 0.6      # under whatever leans over it
 		entry["cache"] = cache
 	if not found_map().has(String(s.key)):
 		entry["glint"] = _glint(node, place + Vector3(0, 0.75, 0.1))
-	stashes.append(entry)
+	if ResourceLoader.exists("res://art/art_style.gd"):
+		load("res://art/art_style.gd").toonify_tree(node)
+	BeyondReach.fit(node, BeyondReach.HIDDEN, [], 0.0, 400.0)
+	await Pace.rest("stash: " + String(s.key))
 
 
 ## Models one hiding place under `node`, which already stands where it belongs.

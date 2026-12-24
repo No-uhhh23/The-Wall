@@ -6,6 +6,18 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The land beyond goes up only where you are (Dec 24, thread "Make the land beyond run smoothly")
+
+After every arrival the land went on building for about a minute: trees and rocks of the whole round world, 34 hidden places, 64 hidden chests. On Noah's PC the first gate ran at 22-28 fps meanwhile.
+
+- `BuildWhenNear` (`scripts/beyond/build_when_near.gd`, `Beyond.near`): `near.add(where, reach, builder)`. One part at a time, nearest first, once you are within its reach. Reaches lie past the distance to which anything of the part is drawn, so nothing is seen to appear. **Something new and big in the open land should go through it too.**
+- Used by `BeyondScatter` (big rocks from 3.2 km, trees and the rest from 2.1), `Secrets` (`PLACE_FROM`, by form) and `HiddenStashes` (750 m). All places and chests are *known* from the start (`Secrets.places`, `stashes`), only not modelled.
+- `north_ready` and `rim_ready` now mean "it is known where everything goes". Without a loading screen (most tests) everything still goes up at once; through one, `-- --whole-land` does that.
+- The far gates' crags are shaped on a worker.
+- Cloud, headless, standing at the first gate: building ends after 17 s instead of 30 (no frame cap), 7,400 fewer nodes. A frame costs 10-11 ms while it builds and 3.5 after.
+- `tests/build_when_near_test.gd` (also with `--stay`) builds all the rest at the end and checks that none of it would have been in sight.
+- `tests/drawn_parts.gd`: what each part of the land costs to draw, by hiding it.
+
 ## The full playtest: run it before merging (Dec 23, thread "Build an automatic playtest")
 - `tools/playtest.sh` (headless, about 6 minutes, 15 lines or fewer, exit code 0 or 1). For changes to how the game plays, loads or saves; not for small looks, text or sound.
 - A bot (`tests/playtest.gd`) goes title, new game, climb, tour, first night, every menu page, through the first gate, a real fight, loot, home, selling,
