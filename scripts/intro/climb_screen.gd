@@ -14,11 +14,13 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const EDGE_Y := -3.0          # a little under the real edge, which has notches
 const WALKER := 1.0           # people move about: shown again well before they could be seen
 const A_FRAME := 250          # how many come back in one frame
+const AGAIN := 60             # how many are looked after in one frame
 
 var edge_z := 40.0
 var _things: Array[GeometryInstance3D] = []
 var _steep := PackedFloat32Array()      # rising
 var _mark := 0                          # the first so many are not drawn
+var _round := 0
 var _eye := Vector3.INF
 
 
@@ -67,8 +69,11 @@ func _slope(eye: Vector3) -> float:
 
 
 func _process(_delta: float) -> void:
+	# Behind the loading screen everything is drawn once as ever: what a first look costs belongs there.
+	if Pace.screen or _things.is_empty():
+		return
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or _things.is_empty():
+	if cam == null:
 		return
 	var eye := cam.global_position
 	var cut := eye.distance_squared_to(_eye) > 400.0      # put somewhere else: all of it at once
@@ -80,14 +85,24 @@ func _process(_delta: float) -> void:
 		_move(show if cut else maxi(show, _mark - A_FRAME))
 	elif _mark < hide:
 		_move(hide if cut else mini(hide, _mark + A_FRAME))
+	# Others show things again (FirstLook after its three seconds, a gate that changes shape): go round.
+	for k in mini(AGAIN, _mark):
+		_round = (_round + 1) % _mark
+		_draw_it(_round, false)
 
 
 func _move(to: int) -> void:
 	for i in range(mini(_mark, to), maxi(_mark, to)):
-		var n := _things[i]
-		if is_instance_valid(n) and n.is_inside_tree():
-			RenderingServer.instance_set_visible(n.get_instance(), to < _mark and n.is_visible_in_tree())
+		_draw_it(i, to < _mark)
 	_mark = to
+
+
+func _draw_it(i: int, on: bool) -> void:
+	if not is_instance_valid(_things[i]):      # asked first: a variable may not even hold what is gone
+		return
+	var n := _things[i]
+	if n.is_inside_tree():
+		RenderingServer.instance_set_visible(n.get_instance(), on and n.is_visible_in_tree())
 
 
 func _exit_tree() -> void:
