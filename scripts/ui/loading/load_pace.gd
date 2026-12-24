@@ -206,6 +206,70 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 
 
 
+## Like on_worker(), for `count` jobs side by side on crew() workers: job(i) for
+## each i. For a run of independent jobs that were waited for one after another
+## (on a cold town build the loading screen waited about 50 s for them that way).
+static func on_workers(job: Callable, count: int, name: String = "", pump := false, owner_id := 0) -> void:
+	if count <= 0:
+		return
+	if not active:
+		for i in count:
+			job.call(i)
+		mark(name)
+		return
+	var left := [count]   # each job counts itself off (see on_worker on the pool's own answer)
+	var lock := Mutex.new()
+	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		job.call(i)
+		lock.lock()
+		left[0] -= 1
+		lock.unlock(), count, crew(), true, name)
+	var started := Time.get_ticks_msec()
+	var tree := Engine.get_main_loop() as SceneTree
+	var whose := owner_id if owner_id != 0 else job.get_object_id()
+	_held[whose] = int(_held.get(whose, 0)) + 1
+	waiting += 1
+	jobs += 1
+	while left[0] > 0:
+		while not over() and left[0] > 0:
+			if pump:
+				RenderingServer.mesh_get_surface_count(_probe.get_rid())
+			else:
+				OS.delay_usec(100)
+		if left[0] <= 0:
+			break
+		await tree.process_frame
+	WorkerThreadPool.wait_for_group_task_completion(id)
+	_held[whose] -= 1
+	if _held[whose] <= 0:
+		_held.erase(whose)
+	waiting -= 1
+	jobs -= 1
+	if record:
+		print("    worker job %-36s %6d ms (%d side by side)" % [name, Time.get_ticks_msec() - started, count])
+	mark(name)
+
+
+## Where cached() keeps the answer for this fingerprint, and keeping one there
+## by hand (for a job started early on a worker of its own, cobbles.gd).
+static func cache_path(what: String, fingerprint: Variant) -> String:
+	return "%s/%s_%08x.bin" % [CACHE_DIR, what, hash(var_to_bytes(fingerprint)) & 0xffffffff]
+
+
+static func cache_store(what: String, fingerprint: Variant, value: Variant) -> void:
+	if OS.get_environment("LOAD_CACHE") == "0":
+		return
+	var path := cache_path(what, fingerprint)
+	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
+	for f in DirAccess.get_files_at(CACHE_DIR):
+		if f.begins_with(what + "_") and CACHE_DIR + "/" + f != path:
+			DirAccess.remove_absolute(CACHE_DIR + "/" + f)
+	var fa := FileAccess.open(path, FileAccess.WRITE)
+	if fa:
+		fa.store_buffer(var_to_bytes(value))
+		fa.close()
+
+
 ## How many workers a group job may take, for add_group_task()'s third argument.
 ## Never all of them (-1): Godot also sorts out what is in view on the workers, so
 ## the picture stands still until the job is done (tests/crew_test.gd). In play a

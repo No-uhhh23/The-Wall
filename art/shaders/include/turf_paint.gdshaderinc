@@ -22,9 +22,7 @@ vec4 tp_sward_cell(vec2 cell, vec2 p, vec2 dx, vec2 dy) {
 // The picture without its repeat: the land is cut into triangles about a
 // metre wide, each corner shows its own view, and where two meet the taller
 // blades win, so the join runs along blades instead of blurring them.
-vec3 tp_sward(vec2 xz) {
-	vec2 dx = dFdx(xz);
-	vec2 dy = dFdy(xz);
+vec3 tp_sward(vec2 xz, vec2 dx, vec2 dy) {
 	vec2 q = xz / 1.4;
 	vec2 sk = vec2(q.x - q.y * 0.57735, q.y * 1.1547);
 	vec2 i = floor(sk);
@@ -77,6 +75,9 @@ vec3 tp_forest(vec2 xz, float d, out float patches, out float bare) {
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
 // Tongues and islands over some ninety metres, so there is no line anywhere.
 float tp_wood(vec2 xz) {
+	if (xz.y > -80.0) {
+		return 0.0;      // (the noise reaches no further: most of the town)
+	}
 	float f = (-146.0 - xz.y) / 92.0;
 	f += (sn_fbm(xz * 0.031 + 50.0) - 0.5) * 1.3 + (sn_noise(xz * 0.21 + 9.0) - 0.5) * 0.28;
 	return smoothstep(0.18, 0.82, f) * (1.0 - smoothstep(-136.0, -112.0, xz.y));
@@ -85,6 +86,9 @@ float tp_wood(vec2 xz) {
 // The ground from the town's lawn to the foot of the Wall, one painting.
 // wood: tp_wood(), shade: hollows in the lawn, bare earth in the wood.
 vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float patches, out float shade) {
+	if (wood >= 1.0) {
+		return tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), patches, shade);
+	}
 	float p2;
 	float s2;
 	vec3 c = tp_lawn(xz, grass, pale, dark, patches, shade);
@@ -166,10 +170,18 @@ void tp_fallen(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float l
 	const vec4 TURNS = vec4(0.42, 1.31, 2.27, 3.46);
 	for (int k = 0; k < 4; k++) {
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.34, 0.92);
+		if (max(abs(b.o.x), abs(b.o.y)) > 0.49) {
+			continue;      // beside the thing: most squares, most of the time
+		}
 		float pile = tp_gather(b.mid);
+		float pick = fract(b.h.z * 3.7 + b.h.y * 1.9);
+		float rare = k == 0 ? 0.55 : 0.9;
+		if (pick > (leaves * 1.53 + pile * 0.90) * rare) {
+			continue;      // empty even in the thickest drift: skip the noise
+		}
 		float drift = smoothstep(0.42, 0.80, sn_noise(b.mid * 0.43 + 19.0) * 0.6 + sn_noise(b.mid * 1.9 + 3.0) * 0.4);
 		float many = leaves * (0.03 + 1.5 * drift) + pile * (0.05 + 0.85 * drift);
-		if (fract(b.h.z * 3.7 + b.h.y * 1.9) > many * (k == 0 ? 0.55 : 0.9)) {
+		if (pick > many * rare) {
 			continue;
 		}
 		bool twig = k == 0 && b.h.y > 0.72;
@@ -194,7 +206,11 @@ void tp_clover(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float r
 	const vec4 TURNS = vec4(0.77, 1.94, 2.83, 0.21);
 	for (int k = 0; k < 4; k++) {
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.42, 0.98);
-		float thick = sn_fbm(b.mid * 0.22 + 60.0) + (sn_noise(b.mid * 1.35 + 31.0) - 0.5) * 0.42 + (sn_noise(b.mid * 4.7) - 0.5) * 0.16;
+		float thick = sn_fbm(b.mid * 0.22 + 60.0);
+		if (thick < 0.29) {
+			continue;
+		}
+		thick += (sn_noise(b.mid * 1.35 + 31.0) - 0.5) * 0.42 + (sn_noise(b.mid * 4.7) - 0.5) * 0.16;
 		thick = smoothstep(0.58, 0.76, thick) * room;
 		thick *= mix(0.12, 1.0, smoothstep(0.36, 0.60, sn_noise(b.mid * 2.4 + 77.0)));      // grass breaks through the mat
 		if (fract(b.h.z * 5.3 + b.h.y) > thick * (k == 0 ? 0.55 : 0.8)) {
@@ -213,6 +229,9 @@ void tp_clover(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float r
 void tp_flowers(inout vec3 c, vec2 xz, vec2 dx, vec2 dy, float many, float show) {
 	for (int k = 0; k < 2; k++) {
 		Bit b = tp_bit(xz, k == 0 ? 0.19 : 0.27, k == 0 ? 1.1 : 2.6, 0.16, 0.36);
+		if (max(abs(b.o.x), abs(b.o.y)) > 0.49 || fract(b.h.z * 4.1 + b.h.y) > many * 4.58) {
+			continue;
+		}
 		float crowd = smoothstep(0.62, 0.86, sn_noise(b.mid * 0.39 + 80.0) * 0.65 + sn_noise(b.mid * 1.6) * 0.35);
 		if (fract(b.h.z * 4.1 + b.h.y) > many * (0.08 + 4.5 * crowd)) {
 			continue;
@@ -235,7 +254,7 @@ void tp_pebbles(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float 
 	for (int k = 0; k < 4; k++) {
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.20, 0.80);
 		float pick = fract(b.h.z * 6.1 + b.h.y);
-		if (pick > (k == 3 ? 0.135 : 0.58)) {
+		if (pick > (k == 3 ? 0.135 : 0.58) || max(abs(b.o.x), abs(b.o.y)) > 0.49) {
 			continue;      // empty even in the thickest streak: skip the noise
 		}
 		float streak = smoothstep(0.50, 0.82, sn_noise(b.mid * 0.62 + 44.0) * 0.55 + sn_noise(b.mid * 2.3 + 9.0) * 0.45);
@@ -259,7 +278,7 @@ float tp_crumb(vec2 xz) {
 
 // Adds the close-up detail to base colour c. earth: soil colour, worn: 0..1
 // how bare it is here, leaves: 0..1 how many lie about. dist: metres to the eye.
-vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist, out float hgt) {
+vec3 tp_detail(vec3 c, vec2 xz, vec2 dx, vec2 dy, vec3 earth, float worn, float leaves, float dist, out float hgt) {
 	float near = 1.0 - smoothstep(5.0, 20.0, dist);
 	float mid = 1.0 - smoothstep(30.0, 90.0, dist);
 	float tus = sn_noise(xz * 2.3 + 5.0) * 0.6 + sn_noise(xz * 6.1 - 9.0) * 0.4;
@@ -267,21 +286,22 @@ vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist
 	c *= mix(1.0, 0.72 + 0.56 * tus, 0.35 + 0.45 * mid);
 	float seen = 1.0 - smoothstep(16.0, 42.0, dist);   // past that it is one tone anyway
 	if (seen > 0.01) {
-		vec3 sw = tp_sward(xz);
+		vec3 sw = tp_sward(xz, dx, dy);
 		hgt = mix(tus, sw.g * 0.75 + tus * 0.25, near);
 		vec3 blade = tp_blade_hue(c, sw.b) * mix(0.12, 2.15, sw.r);
 		c = mix(c, blade, seen * (1.0 - worn * 0.6));
 	}
-	vec2 dx = dFdx(xz);
-	vec2 dy = dFdy(xz);
 	if (near > 0.01) {
 		tp_clover(c, hgt, xz, dx, dy, 1.0 - worn, near);
 	}
 	// trodden through to the soil, with crumbs and small stones
-	float crumb = tp_crumb(xz);
-	float w = smoothstep(0.35, 0.75, worn + (tus - 0.5) * 0.5 + (crumb - 0.5) * 0.45 * near);
-	c = mix(c, earth * (0.62 + 0.75 * crumb), w);
-	hgt = mix(hgt, crumb * 0.5, w);
+	float open = worn + (tus - 0.5) * 0.5;
+	if (open + 0.225 * near > 0.35) {
+		float crumb = tp_crumb(xz);
+		float w = smoothstep(0.35, 0.75, open + (crumb - 0.5) * 0.45 * near);
+		c = mix(c, earth * (0.62 + 0.75 * crumb), w);
+		hgt = mix(hgt, crumb * 0.5, w);
+	}
 	float fallen = 1.0 - smoothstep(24.0, 60.0, dist);
 	if (fallen > 0.01) {
 		tp_fallen(c, hgt, xz, dx, dy, leaves, fallen);
@@ -292,24 +312,31 @@ vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist
 // The meadow from afar. Up close the blades give it depth; past them it was one
 // smooth green, like felt. Here are the tussocks with their shaded side, dry
 // stands of seed heads, damp hollows and drifts of flowers, all metres wide.
-vec3 tp_afar(vec3 c, vec2 xz, float dist, float worn, float wood) {
+// wide: metres of ground under one pixel, length(fwidth(xz)).
+vec3 tp_afar(vec3 c, vec2 xz, float wide, float dist, float worn, float wood) {
 	float far = smoothstep(22.0, 62.0, dist) * (1.0 - worn * 0.7);
 	if (far < 0.01) {
 		return c;
 	}
 	mat2 turn = mat2(vec2(0.86, 0.51), vec2(-0.51, 0.86));
 	vec2 q = turn * xz;
-	float fine = 1.0 - smoothstep(0.35, 1.3, length(fwidth(xz)));
+	float fine = 1.0 - smoothstep(0.35, 1.3, wide);
 	float big = sn_fbm(q * 0.115 + 31.0);
 	float tuft = sn_noise(q * vec2(0.62, 0.71) + big * 2.0) * 0.55 + sn_noise(q.yx * 1.55 + 17.0) * 0.45 * fine + 0.225 * (1.0 - fine);
 	// what the blades' own shade takes away near by, and where it lies deepest
 	vec3 f = c * mix(0.52, 1.22, smoothstep(0.18, 0.82, tuft * 0.62 + big * 0.38));
 	f = mix(f, f * vec3(0.72, 0.92, 0.80), smoothstep(0.52, 0.68, sn_fbm(q * 0.052 + 90.0)));       // damp and lush
-	float dry = smoothstep(0.55, 0.74, sn_fbm(q * 0.071 - 44.0) + (tuft - 0.5) * 0.22);
-	f = mix(f, f * vec3(1.42, 1.16, 0.80), dry * (1.0 - wood) * 0.8);                                // seed heads
-	float drift = smoothstep(0.60, 0.78, sn_fbm(q * 0.093 + 140.0) + (tuft - 0.5) * 0.30) * fine * (1.0 - wood);
-	float kind = sn_noise(q * 0.021 + 5.0);
-	vec3 bloom = kind < 0.42 ? vec3(0.62, 0.58, 0.44) : (kind < 0.6 ? vec3(0.56, 0.42, 0.10) : vec3(0.36, 0.27, 0.46));
-	f = mix(f, bloom, drift * 0.42 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
+	if (wood < 1.0) {
+		float dry = smoothstep(0.55, 0.74, sn_fbm(q * 0.071 - 44.0) + (tuft - 0.5) * 0.22);
+		f = mix(f, f * vec3(1.42, 1.16, 0.80), dry * (1.0 - wood) * 0.8);                                // seed heads
+		if (fine > 0.0) {
+			float drift = smoothstep(0.60, 0.78, sn_fbm(q * 0.093 + 140.0) + (tuft - 0.5) * 0.30) * fine * (1.0 - wood);
+			if (drift > 0.0) {
+				float kind = sn_noise(q * 0.021 + 5.0);
+				vec3 bloom = kind < 0.42 ? vec3(0.62, 0.58, 0.44) : (kind < 0.6 ? vec3(0.56, 0.42, 0.10) : vec3(0.36, 0.27, 0.46));
+				f = mix(f, bloom, drift * 0.42 * smoothstep(0.35, 0.8, sn_noise(q * 2.6 + 60.0)));
+			}
+		}
+	}
 	return mix(c, f, far);
 }

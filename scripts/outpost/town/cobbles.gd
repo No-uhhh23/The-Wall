@@ -38,6 +38,29 @@ static func _dress(mat: ShaderMaterial) -> void:
 		mat.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
 
 
+## [paint, band, done] of a band being fitted since start_band().
+static var _early: Array = []
+
+
+static func _band_print(paint: PackedByteArray) -> Array:
+	return [BAND_VERSION, TownGround.SX, TownGround.SZ, paint]
+
+
+## On a build from scratch the paving is painted long before the stones are laid:
+## fitting the band (seconds) starts on a worker then, instead of keeping the
+## loading screen waiting at the end. Kept in user://cache like Pace.cached().
+static func start_band(ground: TownGround) -> void:
+	var paint := ground.paint.duplicate()
+	if OS.get_environment("LOAD_CACHE") != "0" and FileAccess.file_exists(Pace.cache_path("cobbles_band", _band_print(paint))):
+		return
+	var early := [paint, null, false]
+	_early = early
+	WorkerThreadPool.add_task(func() -> void:
+		early[1] = _band(paint)
+		Pace.cache_store("cobbles_band", _band_print(paint), early[1])
+		early[2] = true, true, "cobbles: band (early)")   # high: see TownBuilder._save_cache
+
+
 static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Cobbles"
@@ -49,8 +72,16 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	# The band takes seconds to fit: read back from user://cache while the
 	# paving it is fitted to stays the same (bump BAND_VERSION when _band changes).
 	var paint := ground.paint
-	var band: Dictionary = await Pace.cached("cobbles_band", [BAND_VERSION, TownGround.SX, TownGround.SZ, paint],
-			func() -> Dictionary: return _band(paint), "cobbles: band")
+	var band: Dictionary
+	if _early.size() == 3 and _early[0] == paint:   # started by start_band() at the top of the build
+		var early := _early
+		_early = []
+		while not early[2]:
+			await (Engine.get_main_loop() as SceneTree).process_frame
+		band = early[1]
+		Pace.mark("cobbles: band (started early)")
+	else:
+		band = await Pace.cached("cobbles_band", _band_print(paint), func() -> Dictionary: return _band(paint), "cobbles: band")
 	var band_tex := ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_R8, band.mask))
 	var n := int(CELL)
 	for kind: String in KINDS:
