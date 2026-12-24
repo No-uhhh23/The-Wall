@@ -85,6 +85,7 @@ Lore note: the real sea is about a kilometre north of Nevertide, over a ridge. I
 | `singing_stacks` | -1350, -5290 | a beach |
 | `wreck_field` | 1380, -5230 | a wide tidal flat |
 | `widows_light` | 820, -5800 | an island, joined by a sandbar you can wade |
+| `the_long_walk` | 2945, 240 (on the volcano at the rim) | as it is, a slope |
 
 Everything else is free ground. The wonders thread fills the empty stretches of trail in old and new land by itself.
 
