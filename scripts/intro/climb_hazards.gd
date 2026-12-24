@@ -23,6 +23,9 @@ var _bridges: Array = []     # [{a, b, roped}]
 var _on := {}                # the bridge underfoot
 var _wind: AudioStreamPlayer
 var _gust := 0.0
+var _air: ShaderMaterial              # what it carries: climb_wind.gdshader
+var _carried: MultiMeshInstance3D
+var _blown := Vector3.ZERO
 var _gust_t := 6.0
 var _creak_t := 0.0
 var _pebble_t := 9.0
@@ -62,6 +65,7 @@ func start(who: Adventurer) -> void:
 	set_process(DisplayServer.get_name() != "headless")
 	if DisplayServer.get_name() == "headless":
 		return
+	_carry()
 	_wind = AudioStreamPlayer.new()
 	_wind.stream = Foley.stream("wind")
 	_wind.bus = Foley.bus()
@@ -100,6 +104,26 @@ func start(who: Adventurer) -> void:
 	add_child(_pebbles)
 
 
+func _carry() -> void:
+	_air = ShaderMaterial.new()
+	_air.shader = preload("res://scenes/intro/materials/climb_wind.gdshader")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = QuadMesh.new()
+	mm.instance_count = 260
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, Transform3D())
+		mm.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
+	_carried = MultiMeshInstance3D.new()
+	_carried.name = "Carried"
+	_carried.multimesh = mm
+	_carried.material_override = _air
+	_carried.custom_aabb = AABB(Vector3.ONE * -25.0, Vector3.ONE * 50.0)
+	_carried.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_carried)
+
+
 ## The climb is over.
 func stop() -> void:
 	set_physics_process(false)
@@ -108,6 +132,10 @@ func stop() -> void:
 		var tw := create_tween()
 		tw.tween_property(_wind, "volume_db", -60.0, 3.0)
 		tw.tween_callback(_wind.stop)
+	if _carried:
+		_carried.queue_free()
+		_carried = null
+		_air = null
 	set_process(false)
 
 
@@ -185,6 +213,11 @@ func _process(delta: float) -> void:
 	var want := smoothstep(4.5, 3.0, _gust_t) * smoothstep(0.0, 1.2, _gust_t)
 	_gust = lerpf(_gust, want, 1.0 - exp(-1.8 * delta))
 	TimberBag.material().set_shader_parameter("gust", _gust * (0.6 + high))
+	_blown += Vector3(1.0, 0.10, 0.16) * delta * (1.1 + 1.2 * high + 11.0 * _gust)
+	if _air:
+		_air.set_shader_parameter("blown", _blown)
+		_air.set_shader_parameter("gust", clampf(_gust + 0.25 * high, 0.0, 1.0))
+		_carried.global_position = player.global_position
 	_wind.volume_db = lerpf(-27.0, -20.0, high) + _gust * 6.0
 	_wind.pitch_scale = 0.9 + 0.12 * high + 0.14 * _gust
 	# Rope and wood complain while you are on them.

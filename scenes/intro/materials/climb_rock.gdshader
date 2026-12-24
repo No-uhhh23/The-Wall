@@ -2,7 +2,7 @@ shader_type spatial;
 // The cliff the intro climbs: warm sandstone in banded strata, dark water
 // streaks running down the face, moss and grass on every shelf, pale lichen.
 // Vertex colour: r = how sheltered the spot is (recesses darker),
-// g = a per-rock tint shift (0.5 = none). Statues and boulders reuse it.
+// g = a per-rock tint shift (0.5 = none), b = trodden bare. Statues and boulders reuse it.
 render_mode cull_back, depth_draw_opaque;
 
 // The photographs of the land beyond (rock_tri) carry the grain; the colours are laid in here.
@@ -15,14 +15,17 @@ uniform vec4 stone_a : source_color = vec4(0.70, 0.53, 0.38, 1.0);
 uniform vec4 stone_b : source_color = vec4(0.60, 0.42, 0.31, 1.0);
 uniform vec4 stone_c : source_color = vec4(0.79, 0.66, 0.50, 1.0);
 uniform vec4 stone_d : source_color = vec4(0.52, 0.39, 0.33, 1.0);
-uniform vec4 moss_color : source_color = vec4(0.27, 0.32, 0.13, 1.0);
-uniform vec4 moss_light : source_color = vec4(0.47, 0.46, 0.21, 1.0);
+uniform vec4 moss_color : source_color = vec4(0.21, 0.25, 0.11, 1.0);
+uniform vec4 moss_light : source_color = vec4(0.38, 0.37, 0.18, 1.0);
 uniform vec4 lichen_color : source_color = vec4(0.86, 0.84, 0.62, 1.0);
-uniform float band_scale = 0.045;
+uniform float band_scale = 0.027;
 uniform float moss_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float streaks : hint_range(0.0, 1.0) = 0.5;
 uniform float turf_mat : hint_range(0.0, 1.0) = 0.0;   // 1: torn turf hanging over the edge; COLOR.r .3 at the top .. .8 at the torn end
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
+uniform bool carved = false;              // signs cut into it: cut_tex over UV, 1 at the bottom of a stroke
+uniform sampler2D cut_tex : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
+uniform vec3 falls = vec3(9000.0, 9000.0, 0.0);   // x of the two waterfalls, y the first one starts at
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #define TOON_NO_RIM   // the bumps would catch it as hard white flecks
@@ -61,10 +64,12 @@ void fragment() {
 	vec4 layer = nz(vec2(p.x / 1900.0, p.y / 163.0));
 	float warp = (broad.r - 0.5) * 0.9 + (layer.r - 0.5) * 0.9;
 	float sheltered = use_vertex_color ? COLOR.r : 0.0;
+	float worn = use_vertex_color ? COLOR.b : 0.0;
 	float tint = (use_vertex_color ? COLOR.g - 0.5 : 0.0) + tint_shift;
 	if (color_is_openness) {
 		sheltered = clamp(1.15 - COLOR.r * 1.25, 0.0, 1.0);
 		tint = tint_shift;
+		worn = 0.0;
 	}
 	// Old faults: every fifty metres or so the whole pile has slipped up or down.
 	float fault = p.x / 57.0 + p.y / 410.0 + (broad.g - 0.5) * 0.35 + 0.31;
@@ -78,7 +83,7 @@ void fragment() {
 	vec3 c = strata(level);
 	// Whole stretches where the colours have run together: no neat layer cake.
 	vec3 plain = (stone_a.rgb * 1.6 + stone_b.rgb + stone_c.rgb * 0.7) / 3.3;
-	c = mix(c, plain, 0.15 + 0.60 * smoothstep(0.38, 0.62, nz(vec2(p.x / 233.0 + 0.4, p.y / 139.0 + p.x / 710.0)).g));
+	c = mix(c, plain, 0.25 + 0.55 * smoothstep(0.38, 0.62, nz(vec2(p.x / 233.0 + 0.4, p.y / 139.0 + p.x / 710.0)).g));
 	c *= 1.0 - 0.38 * smoothstep(0.9, 0.1, gap + (broad.r - 0.5) * 0.8);
 	// Fine bedding lines inside each band.
 	float bed = nz(vec2((p.x + p.z) / 127.0 + p.y / 7.3, p.y / 2.9 + broad.g * 2.0)).g;
@@ -93,12 +98,21 @@ void fragment() {
 	seep = smoothstep(0.55, 0.70, seep + (nz(vec2(h / 9.1, p.y / 97.0)).g - 0.5) * 0.30);
 	c = mix(c, c * vec3(0.50, 0.49, 0.53), seep * streaks * 1.1 * (0.5 + 0.5 * n_stain(p)));
 	// Recesses and cracks.
-	c *= 1.0 - sheltered * 0.38;
+	c *= 1.0 - sheltered * 0.38 - 0.5 * smoothstep(0.88, 1.0, sheltered) * float(!color_is_openness);
+	// Upright joints: the face is split into buttresses, which is what one sees of it from far off.
+	float joint = nz(vec2(p.x / 143.0 + (broad.r - 0.5) * 0.06, p.y / 890.0 + 0.2)).g;
+	c *= 1.0 - 0.30 * smoothstep(0.045, 0.0, abs(joint - 0.5)) * float(!color_is_openness);
+	// Never dry beside the falls: dark, and green lower on.
+	float splash = nz(vec2(p.x / 19.0, p.y / 57.0)).g;
+	float wet = smoothstep(8.5, 2.0, min(abs(p.x - falls.x) + max(p.y - falls.z - 1.0, 0.0) * 4.0, abs(p.x - falls.y)) + (splash - 0.5) * 9.0);
+	c *= mix(vec3(1.0), vec3(0.40, 0.42, 0.40), wet);
 	float n_paint = nz(vec2(0.74 * q.x + 0.67 * q.y, -0.67 * q.x + 0.74 * q.y) / 17.3 + broad.gr * 0.5).g;
 	// Moss and grass on anything facing up.
 	float up = v_wn.y + (n_paint - 0.5) * 0.5;
 	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * vec2(0.3, -0.7)) / 89.0).g);
-	float moss = smoothstep(0.38, 0.62, up) * moss_amount * (0.35 + 0.65 * patchy);
+	float tuft = nz((p.xz + p.y * vec2(-0.6, 0.35)) / 9.7).g;
+	float moss = smoothstep(0.40, 0.72, up) * moss_amount * smoothstep(0.32, 0.62, patchy * 0.45 + tuft * 0.85) * (1.0 - worn);
+	moss = max(moss, wet * 0.6 * smoothstep(0.45, 0.7, splash) * smoothstep(-0.2, 0.3, v_wn.y));
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
 	c = mix(c, moss_color.rgb * 0.8, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.52, 0.8, n_paint) * 0.45 * moss_amount);   // creeping down sheltered cracks
 	// The stone itself: split beds from a photograph, twice, the finer one only near enough to touch.
@@ -118,13 +132,13 @@ void fragment() {
 		grain *= mix(1.0, g2, 0.55 * touch);
 		rn = normalize(rn + (f.n - n) * 0.8 * touch);
 	}
-	c *= clamp(mix(1.0, grain, mix(0.92, 0.45, smoothstep(60.0, 220.0, dist))), 0.30, 1.55);
+	c *= clamp(mix(1.0, grain, mix(0.92, 0.16, smoothstep(35.0, 190.0, dist))), 0.30, 1.55);
 	// Moss lies on it: cushions that stop where the stone stands proud.
 	moss = smoothstep(0.30, 0.62, moss + (0.5 - r.height) * 0.9 * step(0.02, moss));
 	if (moss > 0.01) {
 		vec4 turf = texture(albedo_height, vec3(p.xz / 2.1 + p.y * vec2(0.13, -0.31), float(L_GRASS)));
 		float tl = dot(turf.rgb, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_GRASS)), 9.0).rgb, mean), 0.03);
-		c = mix(c, mc * clamp(tl, 0.35, 1.7), moss * 0.93);
+		c = mix(c, mc * clamp(tl, 0.25, 1.6) * (0.55 + 0.75 * tuft), moss * 0.93);
 		rn = normalize(mix(rn, n, moss * 0.6));
 	}
 	// Pale lichen on the sunny faces.
@@ -140,11 +154,22 @@ void fragment() {
 		c = mix(g, so.rgb * vec3(0.55, 0.48, 0.42), smoothstep(0.32, 0.62, down + (torn - 0.5) * 0.5));
 		rn = n;
 	}
+	float cut = 0.0;
+	if (carved) {
+		cut = texture(cut_tex, UV).r;
+		c *= 1.0 - 0.72 * cut;
+		c = mix(c, mc * 0.55, 0.45 * cut * smoothstep(0.45, 0.6, tuft));
+		vec3 r1 = cross(dy, n);
+		vec3 r2 = cross(n, dx);
+		float det = dot(dx, r1);
+		rn = normalize(rn + 0.9 * clamp(sign(det) * (dFdx(cut) * r1 + dFdy(cut) * r2) / max(abs(det), 1e-7) * 0.03, vec3(-1.0), vec3(1.0)));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(rn, 0.0)).xyz);
 	// Painterly breakup.
 	c *= 0.92 + n_paint * 0.16;
 	v_paint = n_paint;
+	c = mix(c, c * 1.12 + 0.02, worn);
 	ALBEDO = clamp(c, 0.0, 1.0);
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0;
+	ROUGHNESS = mix(1.0, 0.35, wet);
+	SPECULAR = 0.35 * wet;
 }

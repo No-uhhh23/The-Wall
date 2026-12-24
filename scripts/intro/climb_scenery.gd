@@ -9,7 +9,6 @@ extends RefCounted
 ## Built once by ClimbTrail.build() into the trail node. Nothing here has
 ## collision except the Warden's plinth; it is all out of reach of the path.
 
-const Carving := preload("res://scripts/polish/carving.gd")
 const ROCK_SHADER := preload("res://scenes/intro/materials/climb_rock.gdshader")
 const FLAG_SHADER := preload("res://scenes/intro/materials/climb_flag.gdshader")
 const FALLS_SHADER := preload("res://art/shaders/rim_fall.gdshader")
@@ -20,6 +19,15 @@ const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 
 static var _rock_mat: ShaderMaterial
 static var _rock_plain: ShaderMaterial
+static var _falls := Vector3(9000, 9000, 0)      # the wet places: x of the spring's falls, x of the town's, y of the spring
+
+
+## Before any of the rock is made: where its water comes down.
+static func wet(spring: Vector2, town_x: float) -> void:
+	_falls = Vector3(spring.x, town_x, spring.y)
+	for m: ShaderMaterial in [_rock_mat, _rock_plain]:
+		if m:
+			m.set_shader_parameter("falls", _falls)
 
 var t: ClimbTrail
 var root: Node3D
@@ -35,6 +43,7 @@ static func land_material(shader: Shader) -> ShaderMaterial:
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	m.set_shader_parameter("band_softness", 0.45)      # the photographs' relief would break a hard band into flecks
 	m.set_shader_parameter("half_tone", 0.2)
+	m.set_shader_parameter("falls", _falls)
 	return m
 
 
@@ -68,7 +77,7 @@ func build(trail: ClimbTrail) -> void:
 	await Pace.rest("climb: cliff plants")
 	await _path_greenery()
 	await Pace.rest("climb: greenery")
-	_waterfall(t.falls_x, t.falls_top + 0.6, 2.6)
+	_waterfall(t.falls_x, t.falls_top + 0.6, 3.4, true)
 	await Pace.rest("climb: falls")
 	_waterfall(t.town_falls_x, -11.0, 5.5)   # above that: stream_lip.gd
 	await Pace.rest("climb: falls")
@@ -135,28 +144,6 @@ func _multimesh(mesh: Mesh, xforms: Array, mat: Material, name: String, colors: 
 
 
 ## Lumpy low-poly rock or puff, unit size, into st.
-func _blob(st: SurfaceTool, c: Vector3, r: Vector3, lumps: float, seg := 9, rings := 6, flat_under := 1.0) -> void:
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = seg
-	sm.rings = rings
-	var arr := sm.get_mesh_arrays()
-	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var ids: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var ph := rng.randf() * 10.0
-	var out := PackedVector3Array()
-	out.resize(vs.size())
-	for i in vs.size():
-		var d := vs[i]
-		var k := 1.0 + (sin(d.x * 3.1 + ph) * sin(d.y * 2.7 + ph * 1.3) * sin(d.z * 3.3 + ph * 0.7)) * lumps * 2.0
-		k += (fposmod(sin(float(i) * 12.9898 + ph) * 43758.5, 1.0) - 0.5) * lumps * 0.5
-		var under := flat_under if d.y < 0.0 else 1.0
-		out[i] = c + Vector3(d.x * r.x, d.y * r.y * under, d.z * r.z) * k
-	for i in range(0, ids.size(), 3):
-		for j in [0, 2, 1]:
-			st.add_vertex(out[ids[i + j]])
-
 
 # ------------------------------------------------------------------ rocks
 
@@ -245,6 +232,7 @@ func _lip() -> void:
 	var x := -t.rock_half_span + 4.0
 	var last: Array = []
 	var stones: Array = [[], [], []]
+	var crags: Array = [[], []]
 	while x < t.rock_half_span - 4.0:
 		x += step
 		var way_in := absf(x - t.top_point.x) < 4.5 or absf(x - t.town_falls_x) < 7.0
@@ -263,27 +251,30 @@ func _lip() -> void:
 		last = row
 		if fmod(absf(x), 60.0) < step:
 			await Pace.rest("climb: lip")
-		if not way_in and rng.randf() < 0.085:
-			var s := rng.randf_range(0.35, 1.5)
-			var y := t.arrival.y - s * rng.randf_range(0.1, 1.2)
-			stones[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.3, s * 0.7, s)), Vector3(x, y - 0.2, t.cliff_z + t._rock_d(x, y) - s * 0.25)))
+		if not way_in and rng.randf() < 0.10:
+			var s := rng.randf_range(0.3, 1.0)
+			var y := t.arrival.y - s * rng.randf_range(0.4, 1.6)
+			stones[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.4, s * 0.55, s)), Vector3(x, y - 0.2, t.cliff_z + t._rock_d(x, y) - s * 0.55)))
 	# Knuckles of harder rock that the edge has worn back from, in threes and fours, outside the town's wall.
 	x = -t.rock_half_span + 14.0
 	while x < t.rock_half_span - 14.0:
-		x += rng.randf_range(9.0, 34.0)
-		for k in rng.randi_range(2, 5):
-			var q := x + rng.randfn(0.0, 3.5)
+		x += rng.randf_range(12.0, 44.0)
+		var high := rng.randf_range(0.5, 1.5)
+		for k in rng.randi_range(3, 6):
+			var q := x + rng.randfn(0.0, 4.5)
 			if absf(q - t.top_point.x) < 11.0 or absf(q - t.town_falls_x) < 13.0:
 				continue
-			var s := rng.randf_range(0.9, 2.5) / (1.0 + 0.3 * k)
-			var y := t.arrival.y - s * rng.randf_range(0.15, 0.5)
-			stones[k % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.3, s * rng.randf_range(0.9, 1.5), s * 0.9)), Vector3(q, y - 0.3, t.cliff_z + maxf(t._rock_d(q, y - 1.0), 0.0) + 0.35)))
+			var s := rng.randf_range(1.6, 3.6) * high / (1.0 + 0.25 * k)
+			var y := t.arrival.y - s * rng.randf_range(0.10, 0.35)
+			crags[k % 2].append(Transform3D(Basis(Vector3.UP, rng.randfn(0.0, 0.35) + (PI if k % 3 == 0 else 0.0)).rotated(Vector3.BACK, rng.randfn(0.0, 0.12)).scaled(Vector3(s * 1.5, s * rng.randf_range(0.7, 1.1), s * 0.7)), Vector3(q, y - 0.3, t.cliff_z + maxf(t._rock_d(q, y - 1.0), 0.0) - s * 0.25)))
 	st.index()
 	var turf := rock_material(false).duplicate() as ShaderMaterial
 	turf.set_shader_parameter("turf_mat", 1.0)
 	_commit(st, turf, "Turf")
 	for v in 3:
-		_multimesh(BeyondRocks.boulder(340 + v, BeyondRocks.Cut.SPLIT, rock_material(false)), stones[v], rock_material(false), "LipStones%d" % v)
+		_multimesh(BeyondRocks.boulder(340 + v, BeyondRocks.Cut.SLAB, rock_material(false)), stones[v], rock_material(false), "LipStones%d" % v)
+	for v in 2:
+		_multimesh(BeyondRocks.outcrop(350 + v, rock_material(false)), crags[v], rock_material(false), "Crags%d" % v)
 
 
 # ------------------------------------------------------------------ plants
@@ -299,37 +290,19 @@ func _roots() -> void:
 			while s < part[1]:
 				var here := Vector3(t.lane_x(i, s), t.lane_y(i, s), t.cliff_z + t.lane_outer_d(i, s))
 				var from := here + t._rim_mid(here) + Vector3(0, -0.1, -0.12)
-				for k in rng.randi_range(3, 8):
+				for k in rng.randi_range(5, 12):
 					var a := from + Vector3(rng.randfn(0.0, 0.35), rng.randf_range(-0.25, 0.1), rng.randf_range(-0.3, 0.05))
-					var long := rng.randf_range(0.35, 1.0) * (2.2 if rng.randf() < 0.25 else 1.0)
+					var long := rng.randf_range(0.4, 1.2) * (2.4 if rng.randf() < 0.25 else 1.0)
 					var pts := PackedVector3Array([a + Vector3(0, 0.1, -0.35)])
 					var out := rng.randf_range(0.03, 0.22)
 					for q in 6:
 						var f := (q + 1) / 6.0
 						pts.append(a + Vector3(sin(f * 5.0 + k) * 0.09 * f + rng.randfn(0.0, 0.025), -long * f * f, out * sqrt(f) + rng.randfn(0.0, 0.02)))
 					bag.sway = 0.0
-					bag.tube(pts, rng.randf_range(0.012, 0.03), 0.004, 4, Color(0.20, 0.145, 0.095, 0.8), 0.1)
-				s += rng.randf_range(0.8, 4.5)
+					bag.tube(pts, rng.randf_range(0.014, 0.034) * (1.9 if k == 0 else 1.0), 0.005, 5 if k == 0 else 4, Color(0.20, 0.145, 0.095, 0.8), 0.1)
+				s += rng.randf_range(0.7, 3.2)
 	bag.commit(root, "Roots", 70.0)
 
-
-
-func _cone(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, sides: int) -> void:
-	var axis := (b - a).normalized()
-	var ref := Vector3.RIGHT if absf(axis.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
-	var u := axis.cross(ref).normalized()
-	var v := axis.cross(u).normalized()
-	for k in sides:
-		var a0 := TAU * k / sides
-		var a1 := TAU * (k + 1) / sides
-		var d0 := u * cos(a0) + v * sin(a0)
-		var d1 := u * cos(a1) + v * sin(a1)
-		st.add_vertex(a + d0 * ra)
-		st.add_vertex(b + d0 * rb)
-		st.add_vertex(b + d1 * rb)
-		st.add_vertex(a + d0 * ra)
-		st.add_vertex(b + d1 * rb)
-		st.add_vertex(a + d1 * ra)
 
 
 ## Mountain pines on the shelves, bent the way the wind has always blown; juniper and heather
@@ -353,7 +326,7 @@ func _cliff_plants() -> void:
 			continue
 		var p := _face_point(x, y) + Vector3(0, -0.25, -0.4)
 		if trees < 44 and _clear(x, y + 4.0) and _clear(x, y + 9.0) and _clear(x - 3.0, y + 3.0) and _clear(x + 3.0, y + 3.0):
-			field.add("pine" if rng.randf() < 0.75 else "dead", _windswept(p, rng.randf_range(0.34, 0.72)), Color(0.22, 0.33, 0.20).lerp(Color(0.33, 0.39, 0.20), rng.randf()))
+			field.add("pine" if rng.randf() < 0.75 else "dead", _windswept(p, rng.randf_range(0.34, 0.72)), Color(0.17, 0.23, 0.13).lerp(Color(0.28, 0.30, 0.15), rng.randf()))
 			trees += 1
 		var heather := rng.randf() < 0.4
 		for k in rng.randi_range(2, 6):
@@ -378,18 +351,18 @@ func _cliff_plants() -> void:
 		var y: float = t._y0 - 3.0 - k * 1.5
 		field.add("pine", _windswept(Vector3(x, y, t.cliff_z + t._rock_d(x, y) - 0.4), rng.randf_range(0.5, 0.75)), Color(0.24, 0.34, 0.2))
 	# One old tree hangs on beside the way up on two of the legs, where you look at it.
-	for i: int in [1, 4]:
-		var s: float = t.leg_length - 1.5
+	for i: int in [2, 4]:
+		var s: float = t.leg_length - (7.5 if i == 2 else 1.5)
 		var at := t.road(i, s)
 		at.z = t.cliff_z + t.lane_inner_d(i, s) + 0.2
-		field.add("dead" if i == 4 else "pine", _windswept(at, 0.42), Color(0.27, 0.36, 0.2))
+		field.add("dead" if i == 4 else "pine", _windswept(at, 0.36, 1.3), Color(0.33, 0.27, 0.21) if i == 4 else Color(0.20, 0.25, 0.13))
 	_ferns(field)
 	field.finish()
 
 
-func _windswept(p: Vector3, s: float) -> Transform3D:
+func _windswept(p: Vector3, s: float, lean := 1.0) -> Transform3D:
 	var b := Basis(Vector3.UP, rng.randf() * TAU)
-	b = Basis(Vector3.BACK, rng.randf_range(-0.34, -0.10)) * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.22)) * b
+	b = Basis(Vector3.BACK, rng.randf_range(-0.30, -0.12) * lean) * Basis(Vector3.RIGHT, rng.randf_range(0.05, 0.22)) * b
 	return Transform3D(b.scaled(Vector3(s * 1.15, s, s * 1.15)), p)
 
 
@@ -444,8 +417,8 @@ func _path_greenery() -> void:
 			s += rng.randf_range(0.10, 0.22)
 			if (i > 0 and s < 12.0) or not t.crossing_at(i, s).is_empty() or not t.crossing_at(i, s - 0.5).is_empty() or not t.crossing_at(i, s + 0.5).is_empty():
 				continue
-			var thick := clump.get_noise_2d(s, i * 40.0) + 0.12
-			if rng.randf() > thick * 3.2:
+			var thick := clump.get_noise_2d(s, i * 40.0) + 0.30
+			if rng.randf() > thick * 2.6:
 				continue
 			var outer := clump.get_noise_2d(s * 1.7, i * 40.0 + 500.0) > 0.12
 			var z: float = t.lane_outer_d(i, s) - rng.randf_range(0.05, 0.42) if outer else t.lane_inner_d(i, s) + absf(rng.randfn(0.0, 0.34)) + 0.12
@@ -490,7 +463,7 @@ func _path_greenery() -> void:
 const TICK := 0.055
 const STRIPS := 13
 
-func _waterfall(x: float, y_top: float, w: float) -> void:
+func _waterfall(x: float, y_top: float, w: float, spring := false) -> void:
 	var y_bot: float = t._y0 - 66.0
 	var front := func(y: float) -> float:      # how far out it may come here
 		var most := INF
@@ -510,7 +483,11 @@ func _waterfall(x: float, y_top: float, w: float) -> void:
 			var u := (float(c) / (STRIPS - 1) - 0.5) * 2.0
 			var p := Vector3(x + u * w * 0.5, y_top, 0.0)
 			p.z = t.cliff_z + t._rock_d(p.x, p.y) + 0.15
-			var v := Vector3(u * 0.35, -0.6, 2.2 + 1.0 * pull.get_noise_1d(c * 2.0) + 0.6 * cos(u * PI * 0.5) + layer * 0.5)
+			# the spring runs out over its sill first; the town's stream has done that already
+			var sill := t.cliff_z + t._rock_d(p.x, y_top - 2.2) + 0.45 + 0.35 * pull.get_noise_1d(c * 3.0 + 40.0) if spring else p.z
+			if spring:
+				p = Vector3(x + u * w * 0.42, y_top + 0.12 * u * u, t.cliff_z + t.vista_d(p.x, p.y) + 1.9)
+			var v := Vector3(u * 0.55 + 0.35 * pull.get_noise_1d(c * 5.0 + 9.0), -0.6, 2.2 + 1.0 * pull.get_noise_1d(c * 2.0) + 0.6 * cos(u * PI * 0.5) + layer * 0.5)
 			var air := 0.0
 			var foam := 0.3
 			var strip: Array = []
@@ -518,6 +495,10 @@ func _waterfall(x: float, y_top: float, w: float) -> void:
 				strip.append([p + Vector3(0, 0, 0.35 * layer), k * TICK, air, foam, smoothstep(0.0, 3.0, float(k)) * smoothstep(y_bot, y_bot + 22.0, p.y)])
 				if p.y < y_bot:
 					break
+				if p.z < sill and p.y > y_top - 0.6:
+					p += Vector3(0, -0.012, 1.7 * TICK)
+					air = 0.0
+					continue
 				v.y -= 9.8 * TICK
 				v *= 0.985                  # it is thin: the air holds it to some twenty metres a second
 				p += v * TICK
@@ -531,7 +512,7 @@ func _waterfall(x: float, y_top: float, w: float) -> void:
 					p.z = wall
 					v.z = maxf(v.z, 0.0) + hard * 1.8 + 0.5
 					v.y *= 1.0 - 0.45 * hard
-					v.x += pull.get_noise_2d(p.x, p.y) * 1.6 * hard
+					v.x += (pull.get_noise_2d(p.x * 0.5, p.y * 0.4) * 1.5 + u * 1.1) * hard
 					foam = maxf(foam, hard)
 					air = maxf(air - 0.25 * hard, 0.2)
 				p.z = minf(p.z, maxf(front.call(p.y), t.cliff_z + t.vista_d(p.x, p.y) + 0.4))
@@ -616,27 +597,37 @@ func _warden() -> void:
 		at.add_child(mi)
 		if piece[0] == "warden_arch":
 			mi.rotation.y = PI - at.rotation.y
-	# Braziers burning on the plinth's front corners.
-	for sgn in [-1.0, 1.0]:
+	# Two fires that somebody still climbs up to feed: iron baskets on three legs, split logs, real flame.
+	var tm := TownMesh.new()
+	for sgn: float in [-1.0, 1.0]:
 		var bp := o + Vector3(sgn * 10.2, 2.7, 7.6)
-		var bst := SurfaceTool.new()
-		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_cone(bst, bp, bp + Vector3(0, 1.4, 0), 0.35, 0.25, 8)
-		_cone(bst, bp + Vector3(0, 1.36, 0), bp + Vector3(0, 1.4, 0), 0.2, 0.5, 10)
-		_cone(bst, bp + Vector3(0, 1.4, 0), bp + Vector3(0, 2.1, 0), 0.5, 1.0, 10)
-		_cone(bst, bp + Vector3(0, 2.1, 0), bp + Vector3(0, 2.0, 0), 1.0, 0.0, 10)
-		_commit(bst, ArtStyle.toon(Color(0.22, 0.2, 0.2), {"specular_strength": 0.5}), "Brazier").reparent(at, false)
-		var fire := SurfaceTool.new()
-		fire.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_blob(fire, bp + Vector3(0, 2.4, 0), Vector3(0.7, 0.9, 0.7), 0.15, 8, 5)
-		_commit(fire, ArtStyle.glow(Color(1.0, 0.55, 0.2), 6.0), "BrazierFire", false).reparent(at, false)
-		at.add_child(TownFx.motes(bp + Vector3(0, 3.2, 0), 0.8, Color(1.0, 0.6, 0.25), 24))
+		for k in 3:
+			var a := TAU * k / 3.0 + 0.5
+			tm.tube([bp + Vector3(cos(a) * 0.85, -0.05, sin(a) * 0.85), bp + Vector3(cos(a) * 0.30, 0.95, sin(a) * 0.30), bp + Vector3(cos(a) * 0.62, 1.75, sin(a) * 0.62)], [0.07, 0.055, 0.06], "iron", 7)
+		for ring: Vector2 in [Vector2(1.18, 0.42), Vector2(1.62, 0.72), Vector2(2.10, 0.98)]:
+			var pts: Array = []
+			var thick: Array = []
+			for k in 21:
+				pts.append(bp + Vector3(cos(TAU * k / 20.0) * ring.y, ring.x, sin(TAU * k / 20.0) * ring.y))
+				thick.append(0.045)
+			tm.tube(pts, thick, "iron", 6)
+		for k in 12:
+			var a := TAU * k / 12.0
+			tm.tube([bp + Vector3(cos(a) * 0.15, 1.02, sin(a) * 0.15), bp + Vector3(cos(a) * 0.44, 1.18, sin(a) * 0.44), bp + Vector3(cos(a) * 0.74, 1.62, sin(a) * 0.74), bp + Vector3(cos(a) * 1.0, 2.10, sin(a) * 1.0), bp + Vector3(cos(a) * 1.12, 2.34, sin(a) * 1.12)], [0.03, 0.035, 0.035, 0.03, 0.012], "iron", 5)
+		for k in 6:
+			var a := TAU * k / 6.0 + 0.3
+			tm.tube([bp + Vector3(cos(a) * 0.55, 1.50 + 0.09 * (k % 3), sin(a) * 0.55), bp + Vector3(-cos(a) * 0.25, 2.05 + 0.1 * (k % 2), -sin(a) * 0.25)], [0.13, 0.10], "log", 8)
+		for k in 5:
+			var a := TAU * k / 5.0
+			tm.flame(bp + Vector3(cos(a) * 0.30, 1.75, sin(a) * 0.30), 1.05, 1.5 + 0.35 * (k % 3))
+		at.add_child(TownFx.motes(bp + Vector3(0, 3.2, 0), 0.8, Color(1.0, 0.6, 0.25), 18))
 		var fl := OmniLight3D.new()
 		fl.position = bp + Vector3(0, 3.0, 0.5)
 		fl.light_color = Color(1.0, 0.6, 0.3)
 		fl.light_energy = 2.2
 		fl.omni_range = 16.0
 		at.add_child(fl)
+	tm.commit(at, "Braziers")
 	var plinth := StaticBody3D.new()
 	plinth.name = "WardenPlinth"
 	var cs := CollisionShape3D.new()
@@ -646,23 +637,26 @@ func _warden() -> void:
 	cs.position = o + Vector3(0, -0.7, 1.7)
 	plinth.add_child(cs)
 	at.add_child(plinth)
-	Carving.board(at, Transform3D(Basis(Vector3.RIGHT, -0.12), o + Vector3(0, 0.3, 9.0)), Vector3(6.4, 1.5, 0.4),
-		"The Warden\nwho kept the road before the outpost", false, "slab", "stone_dark", 120.0)
-
-
-func _box(st: SurfaceTool, c: Vector3, size: Vector3) -> void:
-	var h := size * 0.5
-	var p := [c + Vector3(-h.x, -h.y, -h.z), c + Vector3(h.x, -h.y, -h.z), c + Vector3(h.x, h.y, -h.z), c + Vector3(-h.x, h.y, -h.z),
-		c + Vector3(-h.x, -h.y, h.z), c + Vector3(h.x, -h.y, h.z), c + Vector3(h.x, h.y, h.z), c + Vector3(-h.x, h.y, h.z)]
-	for f in [[4, 5, 6, 7], [1, 0, 3, 2], [5, 1, 2, 6], [0, 4, 7, 3], [7, 6, 2, 3], [0, 1, 5, 4]]:
-		_q(st, p[f[0]], p[f[1]], p[f[2]], p[f[3]])
+	# The same sign as on every waymark below him, as wide as a door, cut where the plinth has been
+	# polished by hands: people touch it before they go up.
+	var signs := ClimbTrail.Wayside.road_sign(Vector2(0.0, 0.35), 1.75)
+	signs.append(PackedVector2Array([Vector2(-1.35, 0.28), Vector2(-1.35, 2.30)]))
+	signs.append(PackedVector2Array([Vector2(1.35, 0.28), Vector2(1.35, 2.30)]))
+	var img := ClimbTrail.Wayside.cut_picture(Vector2(3.6, 2.7), signs, 0.12, 140.0)
+	img.generate_mipmaps()
+	var cut := rock_material(true).duplicate() as ShaderMaterial
+	cut.set_shader_parameter("carved", true)
+	cut.set_shader_parameter("cut_tex", ImageTexture.create_from_image(img))
+	cut.set_shader_parameter("moss_amount", 0.5)
+	var stone := MeshInstance3D.new()
+	stone.name = "WardenSign"
+	stone.mesh = ClimbTrail.Wayside.standing_stone(Vector3(3.6, 2.7, 0.8), 33, 0.5)
+	stone.material_override = cut
+	stone.transform = Transform3D(Basis(Vector3.RIGHT, -0.12), o + Vector3(0, -0.6, 9.1))
+	at.add_child(stone)
 
 
 ## Quad a-b-c-d counter-clockwise seen from outside.
-func _q(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
-	for v in [a, c, b, a, d, c]:
-		st.add_vertex(v)
-
 
 # ---------------------------------------------------------------- flags
 

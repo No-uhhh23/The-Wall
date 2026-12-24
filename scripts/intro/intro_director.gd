@@ -20,7 +20,6 @@ var _beats_shown := {}
 var _stage := "climb"
 var _saved_fall_limit := -40.0
 var _zone_label: CanvasItem
-var _wind: GPUParticles3D
 
 
 func _ready() -> void:
@@ -71,7 +70,6 @@ func _start_climb(arrive: Vector3) -> void:
 			return
 		player.process_mode = was
 	_put_player(trail.start_point, trail.start_yaw)
-	_add_wind()
 	trail.course.hazards.start(player)
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
 	hosts.set_waypoint(trail.top_point, "Outpost")
@@ -96,35 +94,6 @@ func _put_player(p: Vector3, yaw: float) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = yaw
-
-
-func _add_wind() -> void:
-	_wind = GPUParticles3D.new()
-	_wind.amount = 90
-	_wind.lifetime = 2.2
-	_wind.visibility_aabb = AABB(Vector3(-40, -20, -40), Vector3(80, 40, 80))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(18, 8, 14)
-	pm.direction = Vector3(1, 0.08, 0.2)
-	pm.spread = 8.0
-	pm.initial_velocity_min = 9.0
-	pm.initial_velocity_max = 15.0
-	pm.gravity = Vector3.ZERO
-	pm.scale_min = 0.6
-	pm.scale_max = 1.4
-	_wind.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.025)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.22)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	q.material = m
-	_wind.draw_pass_1 = q
-	player.add_child(_wind)
-	_wind.position = Vector3(-8, 2, 0)
 
 
 ## How far you drop before the screen goes dark, and how far a landing may be
@@ -203,8 +172,6 @@ func _arrive() -> void:
 		main.fall_limit = _saved_fall_limit
 	if _zone_label:
 		_zone_label.visible = true
-	if _wind:
-		_wind.emitting = false
 	if trail:
 		trail.course.hazards.stop()
 	hosts.set_waypoint(hosts.guide, L.GUIDE)

@@ -15,9 +15,8 @@ extends Node3D
 ## is the distance out from it (+Z, over the drop). A place on the road is a
 ## leg i and s, the metres walked along it.
 
-const Carving := preload("res://scripts/polish/carving.gd")
-const K := preload("res://scripts/outpost/outpost_kit.gd")
 const ROAD_SHADER := preload("res://scenes/intro/materials/climb_road.gdshader")
+const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 
 @export var legs := 7
@@ -115,6 +114,7 @@ var crossings: Array = []
 ## Where a fall puts you back: [{"u", "pos", "yaw"}], u = leg * leg_length + s.
 var safe_spots: Array = []
 var course: ClimbCourse
+var wayside: Wayside
 
 
 func _ready() -> void:
@@ -135,6 +135,7 @@ func build() -> void:
 	_noise3.frequency = 0.02
 	_layout()
 	await _build_vista_grid()
+	ClimbScenery.wet(Vector2(falls_x, falls_top), town_falls_x)
 	_place_points()
 	await Pace.rest("climb: layout")
 	await _build_rock_face()
@@ -505,10 +506,15 @@ func _rock_info(x: float, y: float) -> Vector2:
 		var room := smoothstep(-30.0, -23.0, by) * smoothstep(17.0, 13.0, by) * smoothstep(-18.0, -13.0, y)
 		d = lerpf(d, minf(d, vista_d(x, y) + 0.5), room)
 	# The spring's cave mouth.
-	var cave := Vector2(x - falls_x, (y - falls_top - 2.5) * 1.25).length()
-	if cave < 5.0:
-		d = minf(d, lerpf(vista_d(x, y) + 0.35, d, smoothstep(2.3, 5.0, cave)))
-		shelter = maxf(shelter, smoothstep(5.0, 2.0, cave))
+	# a brow of rock stands out over it, and the water comes from under that
+	var cave := Vector2((x - falls_x) * 0.85, (y - falls_top - 1.6) * 1.15).length()
+	if cave < 9.0:
+		var free := 1.0 - _trail_near(x, y)
+		var brow := smoothstep(9.0, 4.2, cave) * smoothstep(-2.5, 1.0, y - falls_top) * free
+		d = lerpf(d, maxf(d, vista_d(x, y) + 5.2 + rock_detail(x, y) * 0.5 + 0.7 * _noise2.get_noise_2d(x * 3.0, y * 3.0)), brow)
+		var mouth := smoothstep(4.4, 3.2, cave + 0.9 * _noise2.get_noise_2d(x * 4.0, y * 4.0 + 70.0))
+		d = lerpf(d, vista_d(x, y) + 1.7, mouth)
+		shelter = maxf(shelter, mouth)
 	# The Warden's niche, cut into a buttress: the rock stands out round it to
 	# where the carved arch sits, and its back wall is upright.
 	var nx := x - statue_x
@@ -593,6 +599,7 @@ func _build_lanes() -> void:
 	top.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var side := SurfaceTool.new()
 	side.begin(Mesh.PRIMITIVE_TRIANGLES)
+	side.set_smooth_group(-1)         # broken stone: every face its own
 	var rails: Array = []     # [[a, b, height]] collision walls
 	# Railings are separate runs (polylines of post feet). Rope and handrail
 	# only ever join posts of the same run, so they never cross the path.
@@ -750,7 +757,21 @@ func _edge(side: SurfaceTool, a_in: Vector3, b_in: Vector3, b_out: Vector3, a_ou
 	var ea := _rim_low(a_out)
 	var eb := _rim_low(b_out)
 	_quad(side, a_out + da, b_out + db, b_out + eb, a_out + ea, Vector3.BACK)
-	_quad(side, a_in + Vector3.DOWN * 1.9, b_in + Vector3.DOWN * 1.9, b_out + eb, a_out + ea, Vector3.DOWN)
+	# underneath it has come away in lumps
+	var pa := a_out + ea
+	var pb := b_out + eb
+	for k in range(1, 5):
+		var f := k / 4.0
+		var na := _under(a_in, a_out + ea, f)
+		var nb := _under(b_in, b_out + eb, f)
+		_quad(side, na, nb, pb, pa, Vector3.DOWN)
+		pa = na
+		pb = nb
+
+
+func _under(p_in: Vector3, low: Vector3, f: float) -> Vector3:
+	var p := low.lerp(p_in + Vector3.DOWN * 1.9, f)
+	return p + Vector3(0, (0.55 - 1.25 * _block(Vector3(p.x, floorf(f * 4.0) * 9.0, 0), 1.3)) * sin(PI * f), 0)
 
 
 ## The rock of a ledge in section, behind its ragged end: without it one looks in under the road from the side.
@@ -815,6 +836,11 @@ func _hung_deck(bag: TimberBag, i: int, part: Array) -> void:
 		bag.pole(Vector3(head.x, head.y - 5.0, cliff_z + face_d(head.x, head.y - 5.0) + 0.4), head, 0.15, Color(0.36, 0.27, 0.19))
 
 
+## How deep a landing is at x: what is left of it, never cut straight.
+func _landing_out(x: float, y: float) -> float:
+	return LANDING_DEPTH - 0.5 + 0.8 * _noise.get_noise_2d(x * 5.0, y * 3.0) - 0.5 * _block(Vector3(x, y, 0), 2.6)
+
+
 ## A flat ledge past the end of a leg. dir points the way the leg was going.
 ## Returns its railing run: from the rock at the closed end, out and round
 ## the outer edge, back toward where the next leg leaves.
@@ -824,12 +850,12 @@ func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, d
 	var n := maxi(2, int(length / 0.6))
 	var prev_in := Vector3.ZERO
 	var prev_out := Vector3.ZERO
-	var depth := LANDING_DEPTH
 	var edge := PackedVector3Array()
 	for k in n + 1:
 		var x := lerpf(xa, xb, float(k) / n)
 		var din := face_d(x, y) - 0.3
 		var p_in := Vector3(x, y, cliff_z + din)
+		var depth := _landing_out(x, y)
 		var p_out := Vector3(x, y, cliff_z + din + depth)
 		if k > 0:
 			_quad(top, prev_in, p_in, p_out, prev_out, Vector3.UP, true)
@@ -841,7 +867,7 @@ func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, d
 		prev_out = p_out
 	# The end toward the leg, which is thinner than this ledge.
 	var a_in := Vector3(xa, y, cliff_z + face_d(xa, y) - 0.3)
-	var a_out := a_in + Vector3(0, 0, depth)
+	var a_out := a_in + Vector3(0, 0, _landing_out(xa, y))
 	_ragged_end(side, a_in, a_out, -dir)
 	# Closed end.
 	_ragged_end(side, prev_in, prev_out, dir)
@@ -939,39 +965,8 @@ func _lantern(iron: SurfaceTool, lamps: TownMesh, tp: Vector3) -> void:
 # ------------------------------------------------------------------- props
 
 func _build_props() -> void:
-	var g := Node3D.new()
-	g.name = "Props"
-	add_child(g)
-	# The start ledge: a cold camp from last night.
-	var dir0: float = _legs[0]["dir"]
-	var camp := Vector3(start_point.x - dir0 * 3.5, _y0, start_point.z + 0.8)
-	K.campfire(g, camp)
-	K.crate(g, camp + Vector3(dir0 * 1.8, 0, -1.6), 0.7, 20.0)
-	K.barrel(g, camp + Vector3(-dir0 * 2.0, 0, -1.9))
-	await Pace.rest("climb: camp")
-	# A cairn with a rusted blade: someone who did not make it.
-	var cairn_leg := mini(2, legs - 1)
-	var cs: float = (ledges[cairn_leg][1][0] + ledges[cairn_leg][1][1]) * 0.5
-	var cx := lane_x(cairn_leg, cs)
-	var cy := lane_y(cairn_leg, cs)
-	var cz := cliff_z + lane_inner_d(cairn_leg, cs) + 0.7
-	for k in 5:
-		var r := 0.55 - k * 0.09
-		var st := K.sphere(g, Vector3(cx, cy + 0.25 + k * 0.32, cz), r, "rock", Vector3(1.2, 0.7, 1.0))
-		st.material_override = _mat("rock", Color(0.47, 0.42, 0.37))
-	var blade := K.box(g, Vector3(cx + 0.25, cy + 1.6, cz + 0.15), Vector3(0.08, 1.4, 0.22), "iron", Vector3(0, 30, 12), false)
-	blade.material_override = _mat("iron", Color(0.45, 0.42, 0.4))
-	await Pace.rest("climb: cairn")
-	# Lamps on every landing, brighter towards the top.
-	for i in legs - 1:
-		var L: Dictionary = _legs[i]
-		var xe: float = L["x0"] + L["dir"] * (leg_length + 2.6)
-		var z := cliff_z + face_d(xe, L["y1"]) + 0.6
-		await Pace.rest("climb: lamp")
-		K.lamp(g, Vector3(xe, L["y1"], z), 2.6)
-	await Pace.rest("climb: lamp")
-	# A signpost at the bottom pointing up the trail.
-	Carving.post(g, Vector3(_legs[0]["x0"] - dir0 * 1.0, _y0, cliff_z + face_d(_legs[0]["x0"], _y0) + 0.5), 0.0, "The Outpost\none last climb")
+	wayside = Wayside.new()      # held here while it builds over several frames
+	await wayside.build(self)
 
 
 # --------------------------------------------------------------- collision
@@ -1072,10 +1067,3 @@ func _beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float) -> void:
 		var c1: Vector3 = corners[(k + 1) % 4]
 		var out := (c0 + c1).normalized()
 		_quad(st, a + c0, b + c0, b + c1, a + c1, out)
-
-
-func _mat(key: String, fallback: Color) -> Material:
-	var path := "res://art/materials/%s.tres" % key
-	if ResourceLoader.exists(path):
-		return load(path)
-	return ArtStyle.toon(fallback)

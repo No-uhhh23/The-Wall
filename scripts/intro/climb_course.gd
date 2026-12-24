@@ -7,7 +7,7 @@ extends RefCounted
 
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const ROPE := Color(0.50, 0.38, 0.22, 0.0)
+const ROPE := Color(0.40, 0.295, 0.165, 0.0)
 const PALE := Color(0.88, 0.78, 0.60)        # rotten boards: bleached, easy to tell
 const DECK := 0.95            # half a rope bridge's width
 const WALK := 1.15            # half a plank walk's
@@ -438,8 +438,7 @@ func _stake(foot: Vector3, fwd: Vector3, lat: Vector3) -> void:
 ## `deep` is how far down it meets the rock; a short one is a horn of rock
 ## reaching out, so it does not hang over the leg below.
 func _stone(top: Vector3, r: float, deep := 17.0) -> void:
-	var rings := 20
-	var seg := 20
+	var seg := 26
 	var horn := deep < 12.0
 	var drift := rng.randf_range(-0.8, 0.8)
 	# its foot goes well into the cliff, also where a gully runs beside it
@@ -448,45 +447,88 @@ func _stone(top: Vector3, r: float, deep := 17.0) -> void:
 		foot_d = minf(foot_d, t.cliff_z + t._rock_d(top.x + drift + dx, top.y - deep) - 2.2)
 	var ph := rng.randf() * TAU
 	var noise: FastNoiseLite = t._noise2
+	var fall := Vector3(rng.randfn(0.0, 0.10), 0, rng.randfn(0.0, 0.10))        # its beds lie a little aslant
+	# Bed on bed, each broken off along its own line: [depth, how far out, whether a new bed starts here]
+	var rings: Array = [[0.0, 0.0, false], [0.10, 0.09, false], [rng.randf_range(0.34, 0.5), 0.12, false]]
+	var y0: float = rings[-1][0]
+	while y0 < deep:
+		var out := rng.randf_range(-0.20, 0.13)
+		var high := rng.randf_range(0.35, 1.7)
+		rings.append([y0 + 0.03, out - 0.07, true])
+		rings.append([y0 + 0.12, out, false])
+		if high > 0.9:
+			rings.append([y0 + high * 0.55, out + rng.randf_range(-0.05, 0.05), false])
+		rings.append([minf(y0 + high, deep), out - 0.02, false])
+		y0 += high
 	var rows: Array = []
-	for k in rings:
-		var f := float(k) / (rings - 1)
-		var y := -deep * pow(f, 1.35)
+	var turn := ph
+	for k in rings.size():
+		var y: float = -rings[k][0]
+		var f := -y / deep
+		if rings[k][2]:
+			turn += rng.randf_range(0.5, 2.0)
 		var c := Vector3(top.x + drift * f, top.y + y, lerpf(top.z, foot_d, pow(f, 1.25 if horn else 2.0)))
-		var rad := r * (1.0 + 0.10 * smoothstep(0.0, 0.05, f)) + (0.7 if horn else 2.0) * pow(f, 1.3)
-		# beds of harder and softer stone, some standing proud
-		rad += 0.0 if k == 0 else 0.22 * noise.get_noise_2d(y * 9.0, ph * 40.0) + (0.12 if (k * 7 + int(ph * 5.0)) % 5 < 2 else 0.0)
+		var rad: float = r + (0.7 if horn else 2.0) * pow(f, 1.3) + rings[k][1] * minf(r, 1.4)
 		rad *= lerpf(1.0, 0.35, smoothstep(0.55, 1.0, f))
 		var row := PackedVector3Array()
 		for j in seg:
 			var an := TAU * j / seg
 			var dir := Vector3(cos(an), 0, sin(an))
-			# the outline is a broken one, never a circle, but never less than r
-			var k1 := 1.0 + 0.07 * sin(an * 3.0 + ph) + 0.05 * sin(an * 5.0 - ph * 2.0) + 0.06
-			var rough := 0.0 if k == 0 else noise.get_noise_3d(c.x * 2.0 + dir.x * 9.0, y * 6.0, dir.z * 9.0 + ph * 20.0) * 0.7
-			row.append(c + dir * (rad * k1 + rough) + Vector3(0, 0.0 if k == 0 else rough * 0.3, 0))
+			# the outline is a broken one, never a circle, but on top never less than r
+			var k1 := 1.06 + 0.07 * sin(an * 3.0 + ph) + 0.05 * sin(an * 5.0 - ph * 2.0)
+			var rough := 0.0
+			if k > 2:
+				# flat faces: a few straight cuts round it
+				var cut := 0.0
+				for q in 5:
+					cut = maxf(cut, cos(an - turn - TAU * (q + 0.3 * sin(q * 7.0 + turn)) / 5.0))
+				k1 = lerpf(k1, 0.93 / maxf(cut, 0.75), 0.75)
+				rough = noise.get_noise_3d(c.x * 2.0 + dir.x * 9.0, y * 6.0, dir.z * 9.0 + ph * 20.0) * 0.32
+			elif k > 0:
+				rough = 0.08 * noise.get_noise_2d(an * 9.0, ph * 30.0 + k)
+			row.append(c + dir * (rad * k1 + rough) + Vector3(0, 0.0 if k < 2 else dir.dot(fall) * rad, 0))
 		rows.append(row)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var tint := rng.randf_range(0.3, 0.7)
-	st.set_smooth_group(1)
-	for k in rings - 1:
+	for k in rings.size() - 1:
+		st.set_smooth_group(3 + k if rings[k + 1][2] or rings[k][2] else 1)
 		for j in seg:
 			var j1 := (j + 1) % seg
 			for v: Array in [[k, j], [k + 1, j], [k, j1], [k, j1], [k + 1, j], [k + 1, j1]]:
-				st.set_color(Color(0.15 + 0.3 * float(v[0]) / rings, tint, 0))
+				var under: bool = rings[v[0]][2]
+				st.set_color(Color(0.62 if under else 0.10 + 0.3 * minf(float(v[0]) / rings.size(), 1.0), tint, 0))
 				st.add_vertex(rows[v[0]][v[1]])
-	# the top: a little uneven to look at, flat to stand on
+	# The top: uneven to look at, flat to stand on. Split across once or twice, trodden bare in the
+	# middle, and green only where no boot comes.
 	st.set_smooth_group(2)
-	var mid := top + Vector3(0, 0.03, 0)
+	var mid := top + Vector3(0, 0.0, 0)
+	var splits: Array = []
+	for q in 1 + int(ph) % 2:
+		splits.append([Vector2.from_angle(ph * 3.0 + q * 1.9), rng.randf_range(-0.35, 0.35) * r])
+	var grid := func(ring: int, j: int) -> Array:
+		var f := ring / 9.0
+		var p := mid.lerp(rows[0][j % seg], f)
+		var flat := Vector2(p.x - top.x, p.z - top.z)
+		var crack := 0.0
+		for sp: Array in splits:
+			var off: float = absf(flat.dot(sp[0]) - sp[1] + 0.10 * noise.get_noise_2d(flat.dot((sp[0] as Vector2).orthogonal()) * 22.0, ph * 11.0))
+			crack = maxf(crack, smoothstep(0.085, 0.02, off))
+		var worn := smoothstep(0.95, 0.45, f + 0.25 * noise.get_noise_2d(flat.x * 12.0 + ph, flat.y * 12.0))
+		p.y += 0.035 * (1.0 - f) * noise.get_noise_2d(flat.x * 9.0, flat.y * 9.0) - 0.05 * crack + (0.012 if f < 1.0 else 0.0)
+		return [p, Color(maxf(crack * 0.97, 0.05), tint, worn)]
+	for ring in 9:
+		for j in seg:
+			var q00: Array = grid.call(ring, j)
+			var q01: Array = grid.call(ring, j + 1)
+			var q10: Array = grid.call(ring + 1, j)
+			var q11: Array = grid.call(ring + 1, j + 1)
+			for v: Array in ([q00, q10, q11] if ring == 0 else [q00, q10, q01, q01, q10, q11]):
+				st.set_color(v[1])
+				st.add_vertex(v[0])
 	for j in seg:
-		var p: Vector3 = rows[0][j]
-		var q: Vector3 = rows[0][(j + 1) % seg]
-		for v: Vector3 in [mid, p, q]:
-			st.set_color(Color(0.05, tint, 0))
-			st.add_vertex(v)
-		_rock.append_array([top, q, p])
-	for k in rings - 1:
+		_rock.append_array([top, rows[0][(j + 1) % seg], rows[0][j]])
+	for k in rings.size() - 1:
 		for j in seg:
 			var j1 := (j + 1) % seg
 			_rock.append_array([rows[k][j], rows[k][j1], rows[k + 1][j], rows[k][j1], rows[k + 1][j1], rows[k + 1][j]])
@@ -521,22 +563,47 @@ func _log(i: int, c: Dictionary) -> void:
 		else:
 			p.y += 0.12 * sin(PI * m / length)
 		pts.append(p - Vector3(0, lerpf(0.52, 0.40, f), 0))
-	bag.tube(pts, 0.52, 0.40, 16, bark, 0.035, true)
-	# roots at the thick end, broken branches along it
-	for k in 7:
-		var an := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
+	_trunk(pts, 0.52, 0.40, lat)
+	# The plate it tore up when it fell: earth and stones held in a tangle of roots.
+	var foot := pts[0] - fwd * 0.15
+	for k in 22:
+		var an := TAU * k / 22.0 + rng.randf_range(-0.12, 0.12)
 		var out := lat * cos(an) + Vector3.UP * sin(an)
-		if out.y > 0.55:
+		if out.y > 0.72:
+			out = (out + lat * signf(out.dot(lat) + 0.01) * 0.9).normalized()       # where you step up it is trodden down
+		var long := rng.randf_range(0.8, 1.7) * (0.55 if out.y > 0.3 else 1.0)
+		var bend := out.cross(fwd) * rng.randf_range(-0.35, 0.35)
+		var p := foot + out * 0.28
+		var run := PackedVector3Array([p, p - fwd * 0.22 + out * long * 0.30, p - fwd * 0.34 + out * long * 0.62 + bend * 0.5, p - fwd * rng.randf_range(0.2, 0.6) + out * long + bend])
+		bag.tube(run, rng.randf_range(0.08, 0.17), 0.012, 7, bark, 0.12, true)
+		if rng.randf() < 0.7:
+			bag.tube(PackedVector3Array([run[2], run[2] + bend * 0.4 + out * 0.25 - fwd * 0.12, run[2] + bend * 0.5 + out * 0.42 + Vector3(0, -0.25, 0)]), 0.035, 0.006, 5, bark, 0.1)
+	for k in 13:
+		var an := TAU * rng.randf()
+		var out := lat * cos(an) + Vector3.UP * sin(an)
+		if out.y > 0.4:
 			continue
-		var p := pts[0] + out * 0.3
-		bag.tube(PackedVector3Array([p, p - fwd * 0.45 + out * 0.35, p - fwd * 0.6 + out * rng.randf_range(0.7, 1.1)]), 0.16, 0.04, 6, bark, 0.06, true)
-	for k in 9:
-		var q := rng.randi_range(2, n - 2)
-		var sd := -1.0 if rng.randf() < 0.5 else 1.0
+		var s0 := rng.randf_range(0.16, 0.36)
+		_rubble[k % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s0, s0 * 0.8, s0)), foot - fwd * rng.randf_range(0.1, 0.32) + out * rng.randf_range(0.25, 0.85)))
+	# snapped boughs: thick stubs with splintered ends, one or two still long
+	for k in 11:
+		var q := rng.randi_range(2, n - 1)
+		var sd := -1.0 if k % 2 else 1.0
 		var out := (lat * sd + Vector3(0, rng.randf_range(-0.9, 0.05), 0) + fwd * rng.randf_range(0.2, 0.8)).normalized()
-		var l := rng.randf_range(0.5, 1.5)
-		var p := pts[q] + out * 0.3
-		bag.tube(PackedVector3Array([p, p + out * l * 0.5 + Vector3(0, -0.04, 0), p + out * l + Vector3(0, 0.1 * l, 0)]), 0.09, 0.03, 6, bark, 0.05, true)
+		var stub := k % 3 != 0
+		var l := rng.randf_range(0.25, 0.6) if stub else rng.randf_range(1.2, 2.3)
+		var r0 := rng.randf_range(0.09, 0.15)
+		var p := pts[q] + out * 0.30
+		var tip := p + out * l + Vector3(0, 0.12 * l, 0)
+		bag.tube(PackedVector3Array([p, p + out * l * 0.5 + Vector3(0, -0.04, 0), tip]), r0, r0 * (0.75 if stub else 0.25), 8, bark, 0.08, true)
+		if stub:
+			for q2 in 5:
+				var off := Vector3(rng.randfn(0, 1), rng.randfn(0, 1), rng.randfn(0, 1)) * r0 * 0.4
+				bag.tube(PackedVector3Array([tip + off - out * 0.05, tip + off + out * rng.randf_range(0.08, 0.26)]), r0 * 0.28, 0.004, 4, Color(0.50, 0.37, 0.23, 1.0))
+		else:
+			for q2 in 3:
+				var from := p.lerp(tip, 0.45 + 0.2 * q2)
+				bag.tube(PackedVector3Array([from, from + (out + Vector3(rng.randfn(0, 0.7), rng.randf_range(-0.2, 0.6), rng.randfn(0, 0.7))) * rng.randf_range(0.25, 0.6)]), 0.03, 0.006, 5, bark, 0.05)
 	bag.commit(root, "FallenTree")
 	# its worn upper side, wide enough for two feet
 	var last := PackedVector3Array()
@@ -553,6 +620,56 @@ func _log(i: int, c: Dictionary) -> void:
 	for k in range(2, n - 1):
 		_way(pts[k] + Vector3(0, 0.45, 0), false, i, what)
 	_way(b, false, i, what)
+
+
+## The trunk itself: bark in deep furrows that run and join, moss along its back, worn through to the
+## wood where everybody has walked.
+func _trunk(pts: PackedVector3Array, r0: float, r1: float, lat: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 40
+	var nz := FastNoiseLite.new()
+	nz.seed = 12
+	nz.frequency = 1.0
+	var steps := (pts.size() - 1) * 6
+	var rows: Array = []
+	for k in steps + 1:
+		var f := float(k) / steps * (pts.size() - 1)
+		var q := mini(int(f), pts.size() - 2)
+		var c := pts[q].cubic_interpolate(pts[q + 1], pts[maxi(q - 1, 0)], pts[mini(q + 2, pts.size() - 1)], f - q)
+		var dir := (pts[q + 1] - pts[q]).normalized()
+		var side := (lat - dir * lat.dot(dir)).normalized()
+		var up := side.cross(dir) * signf(side.cross(dir).y)
+		var row: Array = []
+		for j in seg + 1:
+			var a := TAU * (j % seg) / seg
+			var out := side * cos(a) + up * sin(a)
+			var m := float(k) / 6.0
+			var furrow := absf(nz.get_noise_3d(m * 0.9, cos(a) * 5.5, sin(a) * 5.5))
+			var r := lerpf(r0, r1, float(k) / steps) * (1.0 + 0.05 * nz.get_noise_2d(m * 0.5, cos(a) * 1.5) + 0.20 * smoothstep(1.2, 0.0, m))
+			var bare := smoothstep(0.80, 0.96, sin(a) + 0.18 * nz.get_noise_2d(m * 1.3, a * 2.0))
+			var top := smoothstep(0.55, 0.9, sin(a))
+			r *= 1.0 - (0.10 * smoothstep(0.30, 0.02, furrow)) * (1.0 - bare) - 0.02 * bare - 0.03 * top * (1.0 - bare)
+			if sin(a) > 0.0:      # never above what you stand on
+				r = minf(r, lerpf(r0, r1, float(k) / steps) * 1.02)
+			row.append([c + out * r, Color(smoothstep(0.30, 0.02, furrow), bare, 0.0), Vector2(m, float(j) / seg * TAU * r0)])
+		rows.append(row)
+	for k in steps:
+		for j in seg:
+			for v: Array in [rows[k][j], rows[k][j + 1], rows[k + 1][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j]]:
+				st.set_color(v[1])
+				st.set_uv(v[2])
+				st.add_vertex(v[0])
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Trunk"
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/intro/materials/climb_bark.gdshader")
+	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	mi.material_override = m
+	root.add_child(mi)
 
 
 # ----------------------------------------------------------------- collision

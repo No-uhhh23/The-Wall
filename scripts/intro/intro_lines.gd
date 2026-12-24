@@ -12,107 +12,255 @@ const INNKEEPER := "Ilsabet"
 const ASSESSOR := "Quillon"
 const INN := "the Last Hearth"
 
-const PROLOGUE := [
-	"Three weeks on the mountain road.",
-	"The last village is a smudge of smoke, far below the clouds.",
-	"Somewhere above is the outpost: the last safe ground before the Wall.",
-	"Everyone who goes there is looking for something on the other side.",
+# --- Before the game: a play of shadows (intro_prologue.gd), one picture to each line. You do not
+# know yet whose voice it is.
+const TALE := [
+	[GUIDE, "You told me this part later. I'll tell it the way you told me."],
+	[GUIDE, "There was a candle in your window at home. It leaned. Shutters closed, not a breath in the room, and the flame lay over on its side and pointed at the mountain."],
+	[GUIDE, "Anybody else would have moved the candle."],
+	[GUIDE, "You moved yourself. Three weeks of road, and at the end of it, a cliff."],
+	[GUIDE, "There's a path up the cliff. It falls down, and we put it back. At the top is an old man with a slate, counting who comes over the edge."],
+	[GUIDE, "That morning I had sharpened the chalk."],
 ]
-const PROLOGUE_TITLE := "The Last Stretch"
+const CLIMB_TITLE := "The Last Stretch"
+const ARRIVAL_TITLE := "The Outpost"
+const ARRIVAL_SUBTITLE := "Last safe ground before the Wall"
+const MORNING_TITLE := "The First Morning"
 
-# --- The climb: thoughts as you set foot on each leg of the trail.
-const CLIMB := [
-	[["", "So this is the road. Rope, rotten planks, and somebody's good intentions."]],
-	[["", "The wind up here wants you off the mountain."], ["", "Don't look down. ...Fine. Look down."]],
-	[["", "A cairn, and a blade left on it. Someone didn't make the last stretch."]],
-	[["", "The pale boards are the rotten ones. Don't stand on them. Run."]],
-	[["", "Woodsmoke. Voices. Lamplight above."]],
-	[["", "One long bridge left. Whoever hung it had more rope than sense."]],
-	[["", "And above all of it, something so tall it blots out half the sky."]],
+# --- The climb. You talk to yourself plainly, about what is in front of you.
+const CANDLE_THOUGHT := [["", "The fire's nearly out. The candle isn't. The wind is blowing down the mountain, and the flame is leaning up it."]]
+## Seven people came this way before you. What each of them left (climb_wayside.gd).
+const LEFT_BEHIND := {
+	"boots": [["", "Boots. Side by side, laces tucked in. You don't take that much care over boots you mean to leave."]],
+	"cup": [["", "A cup on a chain, beside the water. Somebody carried a chain up here so that strangers could have a drink."]],
+	"cairn": [["", "A grave. The stones are all different, so it wasn't one person who built it. And nobody has taken the sword."]],
+	"lantern": [["", "A dead lantern with frost on it. I'm sweating through my shirt, and it has frost on it."]],
+	"cage": [["", "A birdcage. The door's tied open, and there's fresh seed in the dish."]],
+	"trunk": [["", "A whole trunk. Five bends, on somebody's back. I'd like to know what they said when they put it down."]],
+	"marks": [["", "Marks. One for everybody who got this far. There's a space."]],
+}
+const NEARLY_THERE := [["", "Woodsmoke. Somebody up there is frying onions."]]
+const MARK_PROMPT := "Cut your mark"
+const MARK_CUT := [["", "There. Now I have to get to the top, or it's a lie."]]
+
+# Keys, each where you first need it.
+const KEYS_WALK := "{move} to walk   {look} to look around"
+const KEYS_JUMP := "{jump} to jump   {sprint} to run, and a run carries you further"
+const KEYS_LOOSE := "The pale boards give way. Keep moving."
+const KEYS_STONES := "Red rags mark where others have landed"
+
+## What you say to yourself after each fall. The first ten are in order; from then on it is mostly
+## nobody's business.
+const SLIPPED := [
+	"Knees. Elbows. All still mine.",
+	"The rope held. I owe somebody up there a drink.",
+	"Again. Look at the far side, not the gap.",
+	"My hands are shaking. They can shake on the way.",
+	"I know this ledge. I know its every stone. I'd like to know a different one.",
+	"I think I understand the boots now.",
+	"Nobody's watching. That helps.",
+	"A crow just looked at me the way you look at weather.",
+	"If I'd stayed home I'd be warm. The candle would still be leaning.",
+	"Ten. I'm going to stop counting.",
+	"Still here.",
+	"Up.",
 ]
-const CLIMB_HINT := "{move} to walk   {sprint} to run   {look} to look"
-const CLIMB_HINT_JUMP := "{jump} to jump   A run carries you further"
-const SLIPPED := ["Careful. Again.", "Got hold of a rope. Barely.", "That was too close.", "Breathe. Once more."]
 
-# --- Arrival.
+# --- Arrival. Odric counts: steps, falls, nails, people. It is how he is fond of you.
 const GREETING := [
-	[GUIDE, "Easy, easy. The last ten steps are the ones that kill people. Legs go soft when they see the top."],
-	[GUIDE, "Name's %s. I meet everyone who makes the climb. Not as many as you'd think." % GUIDE],
-	[GUIDE, "Welcome to the outpost. Last warm fire this side of the Wall."],
+	[GUIDE, "Stop there. Sit, if you like. It's the last ten steps that kill people. They see the top and their legs go."],
 ]
-const GREETING_ASK := "First time up? I can walk you through how things work here."
-const GREETING_OPTIONS := ["Show me around.", "Just point me to a bed."]
-const SHORT_VERSION := [
-	[GUIDE, "Short version, then. Three rules, and you'll want to remember all of them."],
-	[GUIDE, "No blood is spilled in the outpost. Not a scratch, unless two people both accept a duel at the Ring."],
-	[GUIDE, "Past the Wall there are no rules at all. Monsters, beasts, and other crossers who'll kill you for your boots."],
-	[GUIDE, "And if someone kills you out there and takes your loot, you can challenge them to a duel back here. Win, and it's yours again. Lose, and they keep it."],
-	[GUIDE, "The inn's this way. Come on."],
+## How the climb looked from above.
+const FELL := {
+	"never": [[GUIDE, "Not one slip. I watched all seven bends. Don't tell them in the market, they'll only be hurt."]],
+	"few": [[GUIDE, "You came off it a time or two. I heard the rope take you. Good rope, that. I plait it myself."]],
+	"many": [[GUIDE, "I counted you falling until I ran out of fingers. Then I counted you getting up. Same number, so that's all right."]],
+	"most": [[GUIDE, "I'll be honest with you. Around the tenth fall I put the chalk away. Had to go and find it again. Never been so glad to look for chalk."]],
+}
+const MARK_SEEN := [[GUIDE, "And you cut your mark at the last bend. I'll have to go down and see it. I go and see all of them."]]
+const NAMES_HIMSELF := [
+	[GUIDE, "Odric. I mend the path, and I count who comes up it. You're the first in nine days."],
+	["", "He makes one mark on a slate. He takes some care over it."],
 ]
-const TOUR_START := [[GUIDE, "Good. Stay close; the market eats newcomers alive."]]
-
-# --- The tour, one entry per stop (marker names from the outpost thread).
-const TOUR := {
-	"TourMarket": [
-		[GUIDE, "Market Row. Armor, blades, hammers, staves, wands, bolts for a crossbow if you're the careful sort."],
-		[GUIDE, "Everything on these tables came back through the Wall on somebody's back. Prices go up when fewer people come back."],
-	],
-	"TourShrine": [
-		[GUIDE, "The Shrine of Accord. It's the reason this place is still standing."],
-		[GUIDE, "First rule of the outpost: no killing here. Draw steel on someone in the outpost and every soul in it turns on you."],
-		[GUIDE, "Only exception is a duel, and only when both sides accept it. That's the Accord."],
-	],
-	"TourDuelRing": [
-		[GUIDE, "The Duel Ring. This is where the second rule lives."],
-		[GUIDE, "Say someone cuts you down past the Wall and loots your body. You wake up back here with nothing but a grudge."],
-		[GUIDE, "You can challenge them, here, in the Ring. Win, and your loot is yours again. Lose, and they keep it. Fair and final."],
-		[GUIDE, "A challenge still has to be accepted. But people remember who turns one down."],
-	],
-	"TourExchange": [
-		[GUIDE, "The Loot Exchange. Bring back relics, gear, map scraps, anything with a story. %s and the other assessors pay in gold." % ASSESSOR],
-		[GUIDE, "Gold is what keeps a roof over your head up here. You'll want to remember that sooner than you'd like."],
-	],
-	"TourWallGate": [
-		[GUIDE, "And there it is. The Wall."],
-		[GUIDE, "Sixteen shafts run through it, all from one great cave at the far end of the Wallwood. Each one comes out somewhere different on the other side."],
-		[GUIDE, "Only the first door is open to you. The rest are sealed, and the seals only break from over there."],
-		[GUIDE, "Past this gate, the Accord means nothing. Anything can kill you over there, and anyone."],
-		[GUIDE, "Go in, find what you can, come back alive. That's the whole job. But not tonight. Nobody crosses on their first night."],
+## What the road does under each kind of hand.
+const NOTICED := {
+	"shadow": [[GUIDE, "Your shadow got here a little before you did. No, don't look round. I've met worse manners in brighter people."]],
+	"life": [[GUIDE, "The handrail's in leaf where you held it. That wood was cut before my knees went. I'll have to prune the bridge."]],
+	"metal": [[GUIDE, "Every nail in the last bridge has turned its head to look at you. Four hundred and six nails. Keep on the right side of the smiths."]],
+	"water": [[GUIDE, "Each rope you touched is wet through, and we've had no rain in nine days. I'll hang them out."]],
+	"dragon": [[GUIDE, "There's scorch on the handrail in the shape of your fingers. All five. I'll send you the bill for the rope."]],
+}
+const SOME_PEOPLE := [[GUIDE, "Well. This mountain takes some people that way."]]
+const WHY_ASK := "Now the only question I ask. What did you come up here for?"
+const WHY_OPTIONS := ["Gold.", "To get away from something.", "A candle was leaning."]
+const WHY_KEYS := ["gold", "away", "candle"]
+const WHY_ANSWER := {
+	"gold": [[GUIDE, "Good. Gold's honest. You can count it."]],
+	"away": [[GUIDE, "Then you've come to the right place. There's one way up, and I'm standing on it."]],
+	"candle": [
+		["", "The chalk has stopped moving."],
+		[GUIDE, "Tell people you came for the gold."],
 	],
 }
+const GREETING_ASK := "I can walk you round before dark, or I can point at a bed."
+const GREETING_OPTIONS := ["Walk me round.", "Point at a bed."]
+const SHORT_VERSION := [
+	[GUIDE, "Three rules, then. One. Nobody draws steel in the outpost."],
+	[GUIDE, "Two. On the far side of the Wall, everybody does."],
+	[GUIDE, "Three. If they kill you and take your things, you wake up here, you call them out in the Ring, and you win your things back. That's all of it. Bed's this way."],
+]
+const TOUR_START := [[GUIDE, "Keep up. If you stand still in the market somebody will sell you your own hat."]]
+
+# --- What he says while you walk (heard, never waited for).
+const ON_THE_WAY := {
+	"TourMarket": [[GUIDE, "If you get lost, go by the doors. There aren't two alike. That's not vanity, that's fog."]],
+	"TourShrine": [[GUIDE, "The tree was here first. We built round it. It's never said if it minds."]],
+	"TourDuelRing": [[GUIDE, "Bess Hale has the stables. If a horse follows you, it's hers, and so is the idea."]],
+	"TourExchange": [[GUIDE, "Two hundred and twelve steps from the Ring to the money. Somebody thought about that."]],
+	"TourWallGate": [[GUIDE, "You hear that hum? You stop hearing it. Then one day you go down to the valley, and you can't sleep for the quiet."]],
+	"TourInn": [[GUIDE, "That's the whole of it. I've known people ten years who never let me finish."]],
+}
+
+# --- The tour. One thing to look at in each place, and the rule is in the story.
+const TOUR := {
+	"TourMarket": [
+		[GUIDE, "Market Row. Everything on these tables came back through the Wall on somebody's back."],
+		[GUIDE, "See the boot on the end? One boot. Two years it's been for sale."],
+		[GUIDE, "Hob Tarrant's. He'd taken it off to shake out a stone, over there, and then he had to run. He comes by every market day to see if it's gone."],
+		["", "It's a good boot. The left."],
+		[GUIDE, "I've told him to buy it back. He says he's not paying twice for a boot."],
+	],
+	"TourShrine": [
+		[GUIDE, "The Shrine of Accord. That's the first rule, and it's the short one. Nobody draws steel in the outpost."],
+		[GUIDE, "I saw it broken once. The whole market put down what it was holding and turned round. Nobody shouted. I still think about how quiet it was."],
+	],
+	"TourDuelRing": [
+		[GUIDE, "The Ring. I'll tell you about Sela Voss, and then you'll know how it works."],
+		[GUIDE, "A man called Brannock killed her on the far side, for a ring and a good coat. She woke in the Moonwell. Everybody does. She walked here in her wet shirt, stood where you're standing, and said his name."],
+		[GUIDE, "He didn't have to come. But this is a small town, and we remember who stays home. So he came. She won."],
+		[GUIDE, "If he'd won he'd have kept the lot. That's the rule. She took the ring back and let him have the coat. Said it never did fit her."],
+	],
+	"TourExchange": [
+		[GUIDE, "The Loot Exchange. Quillon here will buy what you bring home, and tell you what's wrong with it while he pays."],
+		[ASSESSOR, "Ores. Pelts. Maps, provided they were torn honestly. I do not buy teeth, I do not buy anything that hums, and I do not buy wedding rings. People come back for those."],
+		[GUIDE, "This one's new."],
+		[ASSESSOR, "So I see. Both boots."],
+	],
+	"TourWallGate": [
+		[GUIDE, "And there it is."],
+		[GUIDE, "The stone by the gate fell off it, one winter. Go on. Everybody wants to. Put your hand on it."],
+	],
+}
+const TOUCH_OPTIONS := ["Lay a hand on the stone.", "Keep your hands to yourself."]
+const TOUCHED := [
+	["", "It's warm. Not on the side the sun was on. All the way round."],
+	[GUIDE, "Must have been the sun."],
+	["", "He says it before I can."],
+]
+const NOT_TOUCHED := [[GUIDE, "Hm. You're the second who wouldn't. I didn't ask the first one why, either."]]
+const PAST_THE_GATE := [
+	[GUIDE, "The Accord stops where we're standing. Past the trees there's a crack in the Wall, and a cave, and sixteen doors. One's open. The others only open from the far side."],
+	[GUIDE, "Over there anything can kill you, and anyone. You go in, you find something worth carrying, you come home. I like the last part best."],
+	[GUIDE, "Not tonight. Nobody crosses on their first night. It isn't a rule. It's just been tried."],
+]
 const TOUR_ORDER := ["TourMarket", "TourShrine", "TourDuelRing", "TourExchange", "TourWallGate"]
 const FOLLOW := "Follow %s" % GUIDE
+## The Shrine's crystal, as you come past it. Nobody explains.
+const SHARD_LEANS := [
+	["", "The light in the crystal has moved. It's lying over on its side, the way the candle did. It's lying toward me."],
+	[GUIDE, "It does that."],
+	["", "He doesn't look like a man who has seen it do that."],
+]
 
-# --- The inn.
+# --- The inn. Ilsabet runs a house: short words, orders, and she notices what you need.
 const INN_GUIDE := [
-	[GUIDE, "Last stop. The Last Hearth: best beds in the outpost, and the only ones with doors that lock."],
+	[GUIDE, "The Last Hearth. Wipe your boots. I've seen her send a duke back out."],
 ]
 const INN_TALK := [
-	[INNKEEPER, "Another one off the mountain? Sit, sit. %s, you're dripping on my floor." % GUIDE],
-	[INNKEEPER, "First night under my roof is free. Every climber gets one. It's an old promise and I keep it."],
-	[INNKEEPER, "After that it's %d gold a night. No gold, no bed. No exceptions, not even for the charming ones."],
-	[GUIDE, "Which is why you'll be crossing tomorrow. Go through the Wall, bring something back, sell it at the Exchange, and pay the lady."],
-	[INNKEEPER, "Your room's up the stairs, first door. Sleep while you can."],
-	[GUIDE, "I'll be around. Don't die out there; I hate learning new names."],
+	[INNKEEPER, "Feet, love. Thank you. Sit. Eat that, it's hot. You too, Odric, you're dripping."],
+	["", "Behind her is a wall of keys, one to a hook. Some of them have dust on."],
+	[INNKEEPER, "Those rooms are let. They'll want their keys when they come in."],
+	[GUIDE, "Some of those have been let since before the roof was..."],
+	[INNKEEPER, "They'll want them when they come in, Odric."],
+]
+const INN_WHY := {
+	"gold": [[INNKEEPER, "Here for the gold, are you? Good. That sort pays on time."]],
+	"away": [[INNKEEPER, "Whoever it is you've left, love, they'd have to get past me first. Eat."]],
+	"candle": [[INNKEEPER, "Odric says you're here for the gold. He said it twice. He's a shocking liar, that man. Eat."]],
+}
+const INN_TERMS := [
+	[INNKEEPER, "First night is free. Every climber gets one. After that it's ten gold, and don't look at me like that, it doesn't work."],
+	["", "She hangs a key on the last hook, by her elbow. It has no dust on it at all."],
+	[INNKEEPER, "That's you. On the end, where I can reach. Up the stairs, first door. Go to sleep."],
+	[GUIDE, "I'll be about. Try and come back from wherever you go, will you? I've only the one slate."],
 ]
 const GO_TO_BED := "Sleep in your room at the Last Hearth"
 
-const NIGHT := [
-	"Night falls over the outpost.",
-	"Somewhere past the Wall, something howls. Nobody in the inn looks up.",
-	"Morning.",
+# --- The first night: a painted dream (intro_dream.gd). It never says what it is.
+const DREAM := [
+	"You are lying on a hillside in the dark.",
+	"It goes up a little. It goes down a little.",
+	"You have been breathing along with it for some time before you notice.",
 ]
-const MORNING := [["", "One free night, spent. Today I need gold."]]
+const NIGHT := ["Night falls over the outpost.", "Morning."]
+const MORNING := [
+	["", "I was breathing in time with something. I can't find it, now that I'm awake."],
+	["", "Downstairs my key is back on its hook. No dust on it yet. I'd like to keep it that way."],
+]
+
+# --- Coming home the first time. Odric is at the gate; he has been there a while.
+const HOME_AGAIN := [
+	[GUIDE, "Stand still. Let me look at you."],
+	["", "He finds my mark on the slate, and draws a line through it."],
+	[GUIDE, "That's a good thing. I strike them off when they come home."],
+	["", "It's a big slate. Most of the marks have no line."],
+]
+const HOME_WHY := {
+	"gold": [[GUIDE, "Get your gold, then. Quillon's still open. He'll insult what you've brought. That means he wants it."]],
+	"away": [[GUIDE, "Nobody came up after you, if you were wondering. I'd have counted them. Go and see Quillon."]],
+	"candle": [[GUIDE, "Which way did it lean, over there? ...No. Don't tell me. Go and see Quillon."]],
+}
+const HOME_WET := [
+	[GUIDE, "Moonwell, was it? Your hair's still dripping."],
+	[GUIDE, "I don't strike you off for that one. You have to walk in. Get dry, and go again."],
+]
 
 # --- After the intro.
+const GUIDE_DIRECTIONS := [[GUIDE, "North, through the trees, into the crack in the Wall. Take the door that's open. It isn't hard to find. It's hard to go in."]]
 const GUIDE_HINTS := [
-	[GUIDE, "The way through is north, past the Wallwood. Find the great crack in the Wall and take the first door inside. Bring back something worth selling."],
-	[GUIDE, "Watch for other crossers over there. A friendly wave is how most ambushes start."],
+	[GUIDE, "If a stranger waves at you over there, count their hands. Then look for the friend with the bow."],
+	[GUIDE, "Two boards gone from the fourth bridge again. It's not the wind. The wind doesn't take the nails out."],
+	[GUIDE, "I went down and had a look at the boots. Still there. I give them a polish, now and then."],
+	[GUIDE, "Eat before you go through. You'd be surprised how many brave decisions are only hunger."],
 ]
 const INNKEEPER_NO_ROOM := "Your night's not paid for, love. %d gold."
-const INNKEEPER_ROOM_READY := "Your bed's made and paid for. Sleep well."
-const INNKEEPER_PAID := "That's a night paid. Room's upstairs, same as before."
-const INNKEEPER_BROKE := "You've got %d gold. A night is %d. Go find the rest on the other side."
-const ASSESSOR_NOTHING := "Nothing to sell? Then nothing to pay you. Come back from the Wall with your pockets full."
+const INNKEEPER_ROOM_READY := "Bed's made. Window's open a crack. Go up before you fall down."
+const INNKEEPER_PAID := "That's tonight paid. There's your key, love. Same hook. I hadn't moved it."
+const INNKEEPER_BROKE := "You've got %d gold. A night is %d. Go and find the rest, and mind your feet on the way in."
+const ASSESSOR_NOTHING := "Nothing? Then we have nothing to discuss. I say that without malice. Come back heavier."
 const ASSESSOR_SOLD := "%s. I'll give you %d gold for the lot."
 const BED_NOT_PAID := "You haven't paid for tonight. " + INNKEEPER + " takes %d gold a night."
+
+# --- Your first sale: Quillon reads each thing like a letter.
+const ASSESSOR_FIRST := [[ASSESSOR, "Your first. Put it on the cloth. No, not there. On the cloth."]]
+const ASSESSOR_READS := {
+	"cinder_ore": [ASSESSOR, "Cinder ore. Still warm, you notice. It takes four days to go cold, so you ran. Sensible."],
+	"frostpeak_pelt": [ASSESSOR, "A Frostpeak pelt. Taken off by somebody left handed, in a hurry, some weeks ago. You are right handed. I ask no questions, I merely have several."],
+	"map_fragment_deepwood": [ASSESSOR, "Part of a map of the Deepwood. The useful part. In nineteen years I have been sold the useful part twice."],
+	"other": [ASSESSOR, "And this, which I shall write down as sundries, and pay for as though I knew what it was."],
+}
+const ASSESSOR_WHY := {
+	"gold": [[ASSESSOR, "Odric says that you came for this. Then count it in front of me. I prefer it."]],
+	"away": [[ASSESSOR, "I shall leave the name off the receipt. I find that I often do."]],
+	"candle": [[ASSESSOR, "Odric was most particular that you came for the gold. I have not known him particular before."]],
+}
+
+# --- The packs lost near the arch, and what was in them besides (beyond_satchels.gd).
+const PACKS_HINT := "Three packs, dropped at a run. No people."
+const PACK_WORDS := [
+	[["", "Sewn into the flap: \"If found, take what you like. Leave the spoon. It was my mother's.\" I leave the spoon."]],
+	[["", "A list. Rope, candles, courage, apples. All of it ticked, except the apples."]],
+	[["", "A letter, not finished. \"Dear Nell, it isn't as bad as they say.\" That's as far as it goes."]],
+	[["", "A child's drawing of somebody with very long legs. On the back: \"so you can run\"."]],
+]
+const PACKS_DONE := [["", "That's enough for a bed. I'll take it home for all of us."]]

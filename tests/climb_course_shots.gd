@@ -6,6 +6,7 @@ extends SceneTree
 ##   far          the whole climb from over the drop
 ##   falls, edge, landing, flags, camp, underL, restL (the ledge halfway up leg L)
 ##   warden       the statue from the bottom camp, its face, and from below
+##   waymark, bendL (the landing after leg L), leftL (what lies halfway up it)
 ##   L.K          leg L, crossing K, as the player sees it from the ledge before it
 ##   L.K.side     the same from out over the drop;  L.K.down  from its middle, looking down
 ##   L.K.back     looking back along it
@@ -132,14 +133,31 @@ func _run() -> void:
 			continue
 		if what == "flags":
 			var L: Dictionary = trail._legs[1]
-			var at := trail.road(1, 78.0) + Vector3(0, 2.0, 0.6)
-			await _shot("flags", at, at + Vector3(L["dir"] * 6.0, 1.4, -1.6), 60.0)
+			var at := Vector3(L["x0"] + L["dir"] * 88.0, L["y1"] + 1.7, trail.road(1, 84.0).z + 4.6)
+			await _shot("flags", at, at + Vector3(L["dir"] * -5.0, 2.6, -6.0), 65.0)
 			continue
 		if what == "camp":
 			var at := trail.start_point
 			var d: float = trail._legs[0]["dir"]
 			await _shot("camp", at + Vector3(d * 5.0, 2.2, 2.0), at + Vector3(-d * 3.5, 0.5, 0.0), 65.0)
 			await _shot("camp_near", at + Vector3(-d * 0.4, 1.4, 2.6), at + Vector3(-d * 3.6, 0.3, 0.4), 60.0)
+			continue
+		if what == "waymark":
+			var at := trail.start_point
+			var d: float = trail._legs[0]["dir"]
+			await _shot("waymark", at + Vector3(d * 3.0, 1.7, 1.6), at + Vector3(d * 7.6, 1.2, -2.0), 60.0)
+			continue
+		if what.begins_with("bend"):
+			var i := int(what.trim_prefix("bend"))
+			var at := trail.road(i, trail.leg_length - 4.0) + Vector3(0, 1.7, 1.0)
+			await _shot(what, at, at + Vector3(trail._legs[i]["dir"] * 6.0, -0.9, -0.4), 70.0)
+			continue
+		if what.begins_with("left"):
+			var i := int(what.trim_prefix("left"))
+			var p: Vector3 = trail.wayside.finds[i]["pos"]
+			var d: float = trail._legs[i]["dir"]
+			await _shot(what, p + Vector3(-d * 1.4, 1.55, 2.0), p + Vector3(0, 0.55, 0), 60.0)
+			await _shot(what + "_road", p + Vector3(-d * 6.5, 1.8, 1.2), p + Vector3(d * 1.0, 0.7, 0.4), 65.0)
 			continue
 		if what.begins_with("under"):
 			var i := int(what.trim_prefix("under"))

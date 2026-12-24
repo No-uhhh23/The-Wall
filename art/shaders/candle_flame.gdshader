@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float level = 1.0;
+uniform vec3 lean = vec3(0.0);       // the way it is drawn, wind or no wind (the candle at the foot of the climb)
 
 varying vec2 v_p;
 varying flat float v_seed;
@@ -18,7 +19,13 @@ void vertex() {
 	vec3 up = normalize(cross(normalize(to), side));
 	up *= sign(up.y + 1e-4);
 	v_p = UV;
-	vec3 at = foot + vec3(0.0, h * 0.45, 0.0) + (side * UV.x + up * UV.y) * h * 2.6 + normalize(to) * 0.012;
+	vec3 stem = vec3(0.0, 1.0, 0.0);
+	if (dot(lean, lean) > 0.0) {
+		up = normalize(up + lean - normalize(to) * dot(lean, normalize(to)));
+		side = normalize(cross(up, normalize(to)));
+		stem = up;
+	}
+	vec3 at = foot + stem * h * 0.45 + (side * UV.x + up * UV.y) * h * 2.6 + normalize(to) * 0.012;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
 }
 

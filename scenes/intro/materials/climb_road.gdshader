@@ -30,7 +30,7 @@ void fragment() {
 	vec3 c = mix(earth_dark.rgb, earth.rgb, smoothstep(0.3, 0.65, big * 0.4 + mid * 0.6));
 	// Packed earth and grit from a photograph; rock comes through where boots have worn it away.
 	vec3 mean = vec3(0.299, 0.587, 0.114);
-	vec2 uv = p / 1.9 + (vec2(big, mid) - 0.5) * 0.5;
+	vec2 uv = p / 1.9 + (vec2(big, textureLod(noise_tex, p / 5.1 + 0.3, 5.0).g) - 0.5) * 0.35;
 	vec4 dirt = texture(albedo_height, vec3(uv, float(L_DIRT)));
 	vec4 dn = texture(normal_rough, vec3(uv, float(L_DIRT)));
 	vec2 ruv = p.yx / 2.7 + 0.3;
