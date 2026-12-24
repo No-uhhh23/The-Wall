@@ -15,6 +15,7 @@ const FILE := "res://scripts/beyond/beyond_rim.bin"
 const SPACING := 8.0                 # metres between the samples of `heights`
 const CLOUDS := -330.0               # where the cloud below the rim lies
 const DEEPEST := -470.0
+const BANKS := false                 # gullies and slumps in the lakes' banks (_banks): on with the next bake
 const DUNES := false                 # the Red Dunes (_dunes): on with the next bake of passes, trails and rock
 
 var origin := Vector2.ZERO           # north-west corner of the window
@@ -156,6 +157,8 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	if h < -9.0 and h > -30.0:
 		return h                      # deep in a lake
 	h = _shored(gen, x, z, h)
+	if BANKS:
+		h = _banks(gen, x, z, h)
 	var d := gen._n_detail.get_noise_2d(x, z)
 	var up := absf(h)
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
@@ -183,6 +186,19 @@ static func _dunes(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
 	var wave := pow(t / 0.76, 1.35) if t < 0.76 else 1.0 - smoothstep(0.0, 1.0, (t - 0.76) / 0.24 * 0.92 + 0.08 * (t - 0.76) / 0.24)
 	var tall := 8.0 + 22.0 * smoothstep(-0.4, 0.4, gen._n_hills.get_noise_2d(x * 0.6 - 900.0, z * 0.6 + 200.0))
 	return lerpf(h, 5.0 + (h - 5.0) * 0.22 + wave * tall, here)
+
+
+## The slope above the shore: little gullies that run together, and slumps with a low broken
+## edge, instead of one smooth ramp. Fades out by 20 m above the water.
+static func _banks(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
+	var here := smoothstep(0.8, 3.0, h) * (1.0 - smoothstep(12.0, 20.0, h))
+	if here <= 0.0:
+		return h
+	var gully := 1.0 - smoothstep(0.0, 0.16, absf(gen._n_detail.get_noise_2d(x * 0.55 - 800.0, z * 0.55 + 350.0)))
+	var slump := h / 3.4 + gen._n_detail.get_noise_2d(x * 0.7 + 90.0, z * 0.7) * 1.1
+	var edge := (smoothstep(0.55, 0.95, slump - floorf(slump)) - (slump - floorf(slump))) * 2.2
+	h += (edge * smoothstep(-0.1, 0.25, gen._n_detail.get_noise_2d(x * 0.2, z * 0.2 - 640.0)) - gully * minf(2.4, h * 0.4)) * here
+	return h
 
 
 ## How rocky the lakes' shore is there: 0 = a low beach, 1 = broken rock (RimShores
