@@ -74,7 +74,19 @@ var pool_clearings: Array = []
 var clearings: Array = []
 
 
-func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
+## Cells far off wait here until you come near them (set by the scene). Without one all goes up at once.
+var near: BuildWhenNear
+var _from := Vector2.ZERO    # where you arrive
+## How near the middle of a cell must be before it goes up: past where its parts
+## are drawn (measured from the middle of each part, which with a few trees in one
+## corner is 362 m from the cell's), and some seconds' ride more.
+const ROCKS_FROM := ROCK_RANGE + 100.0 + CELL * 0.71 + 100.0
+const REST_FROM := TREE_RANGE + 100.0 + CELL * 0.71 + 100.0
+const ROCKS := [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN, Kind.SALT, Kind.STACK]
+
+
+func build(world: BeyondWorldGen, keep_clear: Array = [], arrival := Vector3.ZERO) -> void:
+	_from = Vector2(arrival.x, arrival.z)
 	gen = world
 	clearings = keep_clear
 	_rng.seed = BeyondWorldGen.SEED + 77
@@ -148,11 +160,15 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 				for it: Array in cell.items[key]:
 					var o: Vector3 = (it[0] as Transform3D).origin
 					pool_clearings.append([Vector2(o.x, o.z), POOL_RADII[key % 8] * 0.85])
-		await _build_cell(cell)
-		await Pace.rest("scatter: cell")
-	await plants.finish()
-	await Pace.rest("scatter: plants")
-	instance_count += plants.count
+		if near == null:
+			await _build_rocks(cell)
+			await _build_rest(cell, plants)
+			continue
+		var middle := (Vector2(cell.cx, cell.cz) + Vector2(0.5, 0.5)) * CELL - Vector2.ONE * BeyondWorldGen.HALF
+		near.add(middle, ROCKS_FROM, _build_rocks.bind(cell))
+		near.add(middle, REST_FROM, _build_rest.bind(cell, plants))
+	if near:
+		await near.whole(_from)
 
 
 ## The clearings without the nodes some of them carry: a node is a new object
@@ -265,22 +281,42 @@ func _wood(b: int, x: float, z: float) -> float:
 	return 1.0
 
 
-func _build_cell(cell: Dictionary) -> void:
-	var cx: int = cell.cx
-	var cz: int = cell.cz
-	var items: Dictionary = cell.items
+## The big stones of a cell, seen from farthest away.
+func _build_rocks(cell: Dictionary) -> void:
+	await _build_kinds(cell, true)
+
+
+## Its trees, everything small, and what one bumps into.
+func _build_rest(cell: Dictionary, field: PlantField) -> void:
+	if not is_inside_tree():
+		return
 	var body := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
 	PhysicsServer3D.body_set_space(body, get_world_3d().space)
 	_bodies.append(body)
-	for pl: Array in cell.plants:
-		plants.add(pl[0], pl[1], pl[2])
 	var n_shapes := 0
 	for sh: Array in cell.shapes:
 		_add_shape(body, sh[0], sh[1], sh[2], sh[3])
 		n_shapes += 1
 		if n_shapes % 256 == 0:
 			await Pace.rest("scatter: shapes")
+			if not is_inside_tree():      # you left meanwhile, and the body went with the land
+				return
+	for pl: Array in cell.plants:
+		field.add(pl[0], pl[1], pl[2])
+	instance_count += cell.plants.size()
+	await field.finish()
+	await Pace.rest("scatter: plants")
+	await _build_kinds(cell, false)
+
+
+func _build_kinds(cell: Dictionary, rocks: bool) -> void:
+	var cx: int = cell.cx
+	var cz: int = cell.cz
+	var items := {}
+	for key: int in cell.items:
+		if (key / 16 in ROCKS) == rocks:
+			items[key] = cell.items[key]
 	for part: Array in _portions(items):
 		var key: int = part[0]
 		var list: Array = part[1]
@@ -292,6 +328,8 @@ func _build_cell(cell: Dictionary) -> void:
 		mm.mesh = _frozen_pools[v - 8] if kind == Kind.POOL and v >= 8 else _meshes[kind][v]
 		mm.instance_count = list.size()
 		await Pace.rest("scatter: kind")
+		if not is_inside_tree():
+			return
 		var biggest := 0.0
 		for n in list.size():
 			mm.set_instance_transform(n, list[n][0])
@@ -304,7 +342,7 @@ func _build_cell(cell: Dictionary) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], v]
 		mmi.multimesh = mm
-		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN, Kind.SALT, Kind.STACK] else TREE_RANGE
+		var far := ROCK_RANGE if rocks else TREE_RANGE
 		if kind == Kind.SUCCULENT or kind == Kind.POOL:
 			far = 500.0
 		# no farther than its biggest stone is still a few pixels high (0.58: length of a scale of 1, 1, 1)
