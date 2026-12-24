@@ -75,10 +75,12 @@ static func _wall(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> void
 			if sin(p.x * 1.3 + p.y * 0.9) < 0.9:
 				Stones.block(tm, Kit.on(low, p.x, p.y, y + 0.09), Vector3(r.randf_range(0.13, 0.22), r.randf_range(0.24, 0.34), 0.42), "ancient_cut" if r.randf() < 0.7 else "stone_dark_cut", Vector3(r.randfn(0, 3), turn + r.randfn(0, 4), r.randfn(9, 5)), 2, 0.14)
 			x += 0.21
-		var mid := (a + b) * 0.5
-		tm.push_at(Kit.on(low, mid.x, mid.y), turn)
-		tm.add_shape(TownMesh.box_shape(Vector3(long, 1.8, 0.46)), Transform3D(Basis(), Vector3(0, 0.1, 0)), "stone")
-		tm.pop()
+		var parts := ceili(long / 1.3)      # each at its own height: the terrace runs through under the wall
+		for k in parts:
+			var mid := a.lerp(b, (k + 0.5) / parts)
+			tm.push_at(Kit.on(low, mid.x, mid.y), turn)
+			tm.add_shape(TownMesh.box_shape(Vector3(long / parts, 1.8, 0.46)), Transform3D(Basis(), Vector3(0, 0.1, 0)), "stone")
+			tm.pop()
 		for k in int(long / 1.7):
 			var p := a.lerp(b, r.randf()) - ((a + b) * 0.5).normalized() * 0.4
 			tm.herb(["ivy", "bush", "bells", "trail", "spikes"][r.randi() % 5], Kit.on(low, p.x, p.y, -0.03), r.randf_range(0.7, 1.2), r.randf() * TAU, Color(0.8, 0.78, 0.9))
