@@ -25,8 +25,8 @@ vec2 comets(vec2 p, float w, float every) {
 	float h = fract(sin(lane * 127.1 + w * 3.7) * 43758.5453);
 	float s = fract(p.y / every + h);
 	float cx = (fract(x) - 0.5 + 0.22 * sin(p.y * 1.7 + h * 40.0)) * 2.0;
-	float wide = mix(0.35, 0.95, s);
-	float body = smoothstep(wide, wide * 0.25, abs(cx)) * s * s * smoothstep(1.0, 0.94, s);
+	float wide = mix(0.3, 0.95, s) * sqrt(1.0 - smoothstep(0.7, 1.0, s) * 0.9);
+	float body = smoothstep(wide, wide * 0.25, abs(cx)) * s * s * smoothstep(1.0, 0.85, s);
 	return vec2(body, cx * body);
 }
 
@@ -41,9 +41,9 @@ void fragment() {
 	vec2 small = comets(p + vec2(3.0, 0.4), 2.3, 0.8);
 	float strand = big.x * 0.55 + small.x * 0.4 + a * 0.35 + b * 0.3;
 	float white = clamp(smoothstep(0.35, 0.8, strand) * (0.35 + 0.65 * smoothstep(0.02, 0.2, air)) + air * 0.55 + COLOR.g * 0.8, 0.0, 1.0);
-	float fray = mix(-0.1, 0.42, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.9, smoothstep(0.0, 0.5, air));
+	float fray = mix(-0.1, 0.30, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.6, smoothstep(0.0, 0.5, air));
 	float body = smoothstep(fray - 0.16, fray + 0.22, strand + COLOR.g * 0.25);
-	body = max(body, 0.42 * (1.0 - 0.6 * air) * smoothstep(-0.05, 0.3, cord - 0.25 - 0.1 * air));      // thin water between the threads
+	body = max(body, 0.5 * (1.0 - 0.45 * air) * smoothstep(-0.05, 0.3, cord - 0.25 - 0.1 * air));      // thin water between the threads
 	float edge = smoothstep(0.0, 0.75, COLOR.b + (a - 0.5) * 0.9 * step(COLOR.b, 0.98));
 	float thin = mix(1.0, 0.72, air);
 	if (veil > 0.5) {

@@ -2,6 +2,7 @@
 """Sculpts the cloud round the world: balls set on balls set on balls, the way a cumulus grows.
   art/textures/clouds/heap.png   the cloud sea from above, repeats: slope x, slope z, hollows (white = open), height
   art/textures/clouds/puffs.png  four clouds from the side (2 x 2): slope right, slope up, hollows, thickness
+  art/textures/clouds/wet.png    where rock beside a waterfall is dark with spray (a decal), and wet_orm.png how it shines
 Run from the project folder: python3 tools/rim/bake_clouds.py (about a minute; needs numpy, scipy, pillow)."""
 import numpy as np
 from PIL import Image
@@ -129,6 +130,21 @@ def puffs(n=512):
     finish(*both, 'puffs.png')
 
 
+def wet(w=256, h=512):
+    x = np.abs(np.linspace(-1, 1, w))[None, :]
+    y = np.linspace(0, 1, h)[:, None]
+    n = noise(512, 8, 70)[:h, :w] * 0.6 + noise(512, 32, 71)[:h, :w] * 0.4
+    runs = np.repeat(noise(512, 64, 72)[:1, :w], h, 0) * 0.6 + noise(512, 16, 73)[:h, :w] * 0.4      # it runs down in streaks
+    edge = 0.80 + 0.22 * y + (n - 0.5) * 0.5 + (runs - 0.5) * 0.35
+    a = np.clip((edge - x) / 0.5, 0, 1) * np.clip(y / 0.04, 0, 1) * np.clip((1 - y) / 0.12, 0, 1)
+    a *= 0.45 + 0.35 * runs
+    dark = np.stack([0.20 + 0.06 * n, 0.215 + 0.07 * n, 0.23 + 0.06 * n], -1)
+    img = np.concatenate([dark, a[..., None]], -1)
+    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(OUT + 'wet.png')
+    Image.new('RGB', (4, 4), (255, 70, 0)).save(OUT + 'wet_orm.png')
+
+
 if __name__ == '__main__':
     heap()
     puffs()
+    wet()

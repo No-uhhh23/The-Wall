@@ -8,11 +8,12 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_v
 uniform float bow = 0.0;
 #include "res://art/shaders/include/cloud_light.gdshaderinc"
 
+global uniform float night_amount;
 uniform sampler2D puff_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec3 white : source_color = vec3(0.97, 0.96, 0.95);
-uniform vec3 hollow : source_color = vec3(0.50, 0.58, 0.74);
+uniform vec3 hollow : source_color = vec3(0.44, 0.54, 0.74);
 uniform float life = 0.0;
 uniform vec3 wind = vec3(14.0, 22.0, 6.0);   // metres it has gone when it is spent, in the world
 uniform float thick = 1.0;
@@ -66,7 +67,8 @@ void fragment() {
 	slope.x *= v_do.w;
 	NORMAL = normalize(TANGENT * slope.x + BINORMAL * slope.y + NORMAL * sqrt(max(1.0 - dot(slope, slope), 0.04)));
 	ALBEDO = mix(hollow, white, smoothstep(0.1, 0.8, s.b));
-	AO = s.b;
+	ALBEDO *= mix(1.0, 0.6, night_amount);
+	AO = mix(1.0, s.b, 0.8) * (life > 0.0 ? 1.0 : 0.72);
 	ROUGHNESS = 1.0;
 	float a = s.a * thick * v_do.z;
 	if (life > 0.0) {
