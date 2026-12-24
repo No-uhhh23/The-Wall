@@ -168,6 +168,10 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	var bare := smoothstep(0.0, 260.0, past) * (1.0 - float(out.get("dark", 0.0)))
 	out.density *= 1.0 - bare * 0.6
 	out.sun_energy *= 1.0 + bare * 0.35
+	# and nothing dyes it: in the evening rock, grass and water keep their own colours
+	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.90, 1.02, 1.20), bare * 0.85)
+	for key: String in ["fog", "horizon"]:
+		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38
 	# Down in a river or lake: a touch more mist.
 	if pos.y < 6.0:
