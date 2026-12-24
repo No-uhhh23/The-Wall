@@ -83,7 +83,14 @@ func _data() -> void:
 					wrong.append("%s kit %s" % [k, it])
 	ok(wrong.is_empty(), "every name in the quests exists %s" % [wrong])
 	var P: Script = load("res://scripts/quests/quest_props.gd")
-	var empty := props.keys().filter(func(p): var n: Node = P.make(p); var e := n.get_child_count() < 3; n.free(); return e)
+	# (its shapes are joined into a mesh for each material; the glint over it is 24 triangles)
+	var empty := props.keys().filter(func(p):
+		var n: Node = P.make(p)
+		var faces := 0
+		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			faces += m.mesh.get_faces().size() / 3
+		n.free()
+		return faces <= 24)
 	ok(empty.is_empty(), "every prop has a shape %s" % [empty])
 	# A hint must not send you to a gate that is still sealed.
 	var kept_gates = SaveGame.extra.get("gates", {})

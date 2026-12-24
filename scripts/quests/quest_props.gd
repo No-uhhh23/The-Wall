@@ -147,6 +147,10 @@ static func make(kind: String, rng_seed := 1) -> Node3D:
 			_box(n, Vector3(0.6, 1.05, 0.07), Vector3(0.12, 0.16, 0.04), iron)
 	if not kind in ["barrow", "pyre", "pyre_lit", "camp", "stocks", "lamp"]:
 		n.add_child(_glint())
+	MeshMerge.merge_children(n)      # its little shapes in one mesh for each material
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override is ShaderMaterial and m.visibility_range_end == 0.0:
+			m.visibility_range_end = 160.0
 	return n
 
 
@@ -178,7 +182,6 @@ static func _mi(p: Node3D, mesh: Mesh, at: Vector3, scl: Vector3, mat: Material,
 	m.rotation = rot
 	m.scale = scl
 	m.material_override = mat
-	m.visibility_range_end = 160.0
 	p.add_child(m)
 	return m
 
