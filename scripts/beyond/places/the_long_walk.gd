@@ -4,12 +4,15 @@ extends BeyondPlace
 ## takes one step. Whoever has got to the top is let go.
 
 const SPACING := 3.7
+const HEAD := 48.0                       # local z of the top end of the ridge they walk on
+const LONG := 104
 const COUNT := 23
 const GAP := 11                          # nobody stands here
 const STEP_SECONDS := 4.5
 const POSES := ["shield", "trudge", "carry", "staff", "trudge", "child", "shield", "staff", "trudge", "carry", "ahead"]
 const LAST := 3                          # so many have to be let go before it is over
 
+var _ridge := PackedFloat32Array()
 var _all: Array = []                     # {node, slot, sway}; slot 0 is the top
 var _mat: ShaderMaterial
 var _moving := -1.0
@@ -23,16 +26,47 @@ var _told := false
 var _glow: OmniLight3D
 
 
-## Where the one in `slot` stands; the line bends with the slope.
+## They keep to the back of the ridge, as anybody would. x of the line for every metre of z.
+func _find_ridge() -> void:
+	var raw := PackedFloat32Array()
+	var x := 0.0
+	var best := -INF
+	for k in 81:                             # the highest place across, where the line begins
+		var h := g(k * 0.5 - 20.0, HEAD)
+		if h > best:
+			best = h
+			x = k * 0.5 - 20.0
+	for k in LONG:
+		var z := HEAD - k
+		var pick := x
+		best = -INF
+		for q in range(-4, 5):
+			var at := clampf(x + q * 0.35, -26.0, 26.0)
+			var h := g(at, z) - absf(q) * 0.03
+			if h > best:
+				best = h
+				pick = at
+		x = pick
+		raw.append(x)
+	for k in LONG:                           # nobody walks in corners
+		var sum := 0.0
+		for q in range(-5, 6):
+			sum += raw[clampi(k + q, 0, LONG - 1)]
+		_ridge.append(sum / 11.0)
+
+
+## Where the one in `slot` stands.
 func _at(slot: float) -> Vector3:
-	var z := 42.0 - slot * SPACING
-	var x := 5.5 * sin(z * 0.047) + 1.6 * sin(z * 0.13 + 1.0)
+	var z := HEAD - 6.0 - slot * SPACING
+	var k := clampf(HEAD - z, 0.0, LONG - 1.001)
+	var x := lerpf(_ridge[int(k)], _ridge[int(k) + 1], k - int(k))
 	return Vector3(x, g(x, z), z)
 
 
 func build() -> void:
 	wake = 130.0
-	_mat = stone("ash_walk", Color(0.40, 0.44, 0.49), Color(0.30, 0.34, 0.39), Color(0.24, 0.28, 0.33), 0.30, 0.22)
+	_find_ridge()
+	_mat = stone("ash_walk", Color(0.60, 0.66, 0.73), Color(0.46, 0.52, 0.59), Color(0.24, 0.28, 0.33), 0.12, 0.16)
 	_mat.set_shader_parameter("cracked", 0.5)
 	for i in COUNT:
 		if i == GAP:
@@ -42,8 +76,8 @@ func build() -> void:
 			pose = "staff"
 		var b := AnimatableBody3D.new()
 		b.sync_to_physics = false
-		var mi := figure("ash_" + pose, _mat, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.95, 1.05) * 1.04), Vector3.ZERO), false, b)
-		mi.visibility_range_end = 420.0
+		var mi := figure("ash_" + pose, _mat, Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.95, 1.05) * 1.18), Vector3.ZERO), false, b)
+		mi.visibility_range_end = 700.0
 		var c := CollisionShape3D.new()
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.34 if pose != "child" else 0.46
@@ -80,7 +114,11 @@ func _left_behind() -> void:
 		var p := _at(rng.randf_range(0.0, COUNT + 1.0)) + Vector3((rng.randf_range(1.3, 3.4)) * (1.0 if i % 2 else -1.0), 0, 0)
 		p.y = g(p.x, p.z)
 		tm.pot(["jug", "bowl", "amphora"][i % 3], p - Vector3(0, 0.06, 0), 900 + i, rng.randf_range(0.7, 1.1), {"plant": ""}, rng.randf() * TAU)
-	await boulders([[-7.0, -30.0, 0.8], [8.5, 12.0, 1.1], [-9.0, 26.0, 0.9], [7.0, 40.0, 1.3], [-5.5, 45.0, 1.0]])
+	var stones: Array = []
+	for k in 6:
+		var p := _at(k * 4.0 + 1.0)
+		stones.append([p.x + (4.5 + k % 3) * (1.0 if k % 2 else -1.0), p.z, 0.7 + 0.15 * (k % 4)])
+	await boulders(stones)
 
 
 func _flakes(n: int, life: float, box: Vector3, wind: Vector3) -> CPUParticles3D:
