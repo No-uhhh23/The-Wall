@@ -17,17 +17,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
 ## What the town costs to draw (Dec 24, thread "Make the town run much faster")
-- The limit on the PC is the processor: every draw call costs it, triangles hardly. Counted across town with its people (opengl3, shadows included): across the square 4,257 to 2,272, from the homestead 3,742 to 2,154, west 2,091 to 1,163, plaza looking south 3,101 to 2,032. Triangles up to 10 % fewer. Not timed on a real card yet.
+- The limit on the PC is the processor: every draw call costs it, triangles hardly. Counted across town with its people (opengl3, shadows included): across the square 4,257 to 2,534, from the homestead 3,742 to 2,308, west 2,091 to 1,206, plaza looking south 3,101 to 2,036. Triangles up to 10 % fewer. Not timed on a real card yet.
 - **A house is about four draws, not twenty.** `TownMats.JOINED`: every plain material of a house shares `town_surfaces.gdshader`; each corner says in COLOR.a which row of a table
   texture (`_make_table`) holds its look. A new town material without a shader of its own joins by itself. The table is linear, but for OpenGL, which leaves colours as they are.
 - **Houses share corners and have coarser versions** (`_thin_far_houses`, `FarVersions.of`): the stored town 409 to 201 MB. Loose triangles pushed into an ArrayMesh have neither.
 - **A tree past its near range is one draw** (`PlantMesh.whole`, `plant_whole.gdshader`), bark and leaves in one mesh. The ground is 18 pieces of 3 x 3 squares (`town_ground.gd JOINED`).
-- **A person past 30 m is one mesh** (`scripts/characters/far_folk.gd`, material `finery_far.gdshader`), put together on a worker from `models/people/far_people.res`. After new clothes,
+- **From 10 m on one mesh throws a person's shadow** in place of 15 pieces (`VrmBody._as_one`, `_far_lift`): half the draws and triangles of somebody at 11 m, same picture. It is `scripts/characters/far_folk.gd`, material `finery_far.gdshader`, put together on a worker from `models/people/far_people.res`. After new clothes,
   armour, hair or bodies run `tools/sculpt/bake_far_people.gd` (1 min, headless); a piece the file lacks is simply drawn by itself. Code that changes how somebody looks calls
   `VrmBody.apart()` (set_covered, hatted, gloved do); what is replaced meanwhile is on no layer, `visible` stays its owner's.
-- **From 10 m on that one mesh throws the person's shadow** in place of every piece (`VrmBody._as_one`, `_far_lift`): half the draws and triangles of somebody near, same picture at 11 m.
+- `VrmBody.ONE_FROM` 99 keeps that mesh from being seen. At 3 (past 30 m) it saves 150 to 260 draws more, but 13 of 36 people changed colour (skin through cloth, smeared trims, dark brows; critic, PR 392).
 - A house's handful of one kind of plant shares one shape (`herbs.gd _few`); quest props are joined by material.
-- Tried and left out: hiding what stands behind houses (occluders) saved under 2 %; the one mesh seen from nearer than 30 m (at 22 m faces lose their eyes, straps smear). The climb has only 200 to 550 things in view: nothing to win there.
+- Tried and left out: hiding what stands behind houses (occluders) saved under 2 %. The climb has only 200 to 550 things in view: nothing to win there.
 
 ## Lights, effects and the town's ground: what they cost (Dec 24, thread "Make lights and effects cheaper")
 - Processor side in town: clock, sun, lamps and particles come to about 0.2 ms a frame. No lamp but the sun throws a shadow, none is moved by a script, hidden particles don't run. Nothing to win there. The land beyond was read in code only.

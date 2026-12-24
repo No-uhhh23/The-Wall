@@ -1178,13 +1178,14 @@ func _far_lod() -> void:
 
 ## Clothes at a distance. 1: one mesh for the whole person (far_folk.gd) throws the
 ## shadow instead of every piece. 2: jewels in the hair go, or they poke through the
-## hair's simpler shapes. 3: past 30 m that one mesh is all there is to see; the thin
-## line round what is left has faded to nothing, yet was still drawn, and body, hair and
-## coat throw shadow enough. 4: past 60 m the thicker lines have faded too. 5: no shadow.
+## hair's simpler shapes. 3: past 30 m the thin line round them has faded to nothing, yet
+## was still drawn. 4: past 60 m the thicker lines have faded too. 5: no shadow.
 const STAGES := [10.0, 20.0, 31.0, 61.0, 130.0]
 const SHADOW_KEPT := ["Garb_chest", "Armor_chest", "Skull", "VrmBody", "VrmHair", "Cloak"]
 const HID := -2
-const ONE_FROM := 3
+## From this stage on that one mesh would be all there is to see. 99, never: its colours are not close enough
+## yet (skin through cloth, smeared trims, the critic's look at PR 392); meant to be 3.
+const ONE_FROM := 99
 const FarFolk := preload("res://scripts/characters/far_folk.gd")
 var _far_one: MeshInstance3D
 var _far_shown := false
@@ -1258,20 +1259,20 @@ func _as_one() -> void:
 		_far_one.visible = false
 	if not FarFolk.may_be_seen():
 		return
+	var whole := _stage >= ONE_FROM
+	var shade := _stage < STAGES.size()
 	_far_shown = true
-	_far_one.visible = true
+	_far_one.visible = whole or shade
+	_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if not whole else \
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for g in _far_instead:
 		if not is_instance_valid(g):
 			continue
-		if _stage >= ONE_FROM or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		if whole or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			g.layers = 0
 		else:
 			_far_cast.append([g, g.cast_shadow])
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if _stage < ONE_FROM:
-		_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	else:
-		_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _stage < STAGES.size() else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## The pieces are seen and throw their shadows themselves again.
