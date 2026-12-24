@@ -40,12 +40,15 @@ var _shore_asked := false
 var _sat := 0.0
 var _pool := Vector3.INF         # otters: deep water near their bank
 var _drift := randf() * TAU
+var nest := Vector3.INF          # the ledge of its own where a bird sits, or it sits on the ground
 
 
 func _ready() -> void:
 	mob = get_parent()
 	_t = randf() * TICK
 	_pasture_t = randf_range(6.0, 25.0)
+	if mob.rig == null:      # added before its creature came into the world: that one has no body yet
+		await mob.ready
 	if lurk != "":
 		_hide()
 	elif perch:
@@ -234,7 +237,7 @@ func _enter(m: Mode) -> void:
 	match m:
 		Mode.PERCHED:
 			var a := randf() * TAU
-			origin = mob.home + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, 4.0)
+			origin = nest if nest != Vector3.INF else mob.home + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, 4.0)
 		Mode.DIVED:
 			MobFx.dust(mob._fx_root(), mob.global_position + Vector3.UP * 0.6, Color(0.75, 0.86, 0.90), 1.0, 14)
 			mob.rig.visible = false
@@ -290,6 +293,8 @@ func steer(delta: float) -> Vector3:
 		Mode.PERCHED:
 			var to := Mob._flat(origin - mob.global_position)
 			var down := _down()
+			if nest != Vector3.INF and to.length() <= 0.6 and absf(down) < 1.5:      # settles into the middle of it
+				return (to * 3.0).limit_length(1.0) + Vector3.UP * (clampf(-down * 3.0, -3.0, 3.0) + 0.0001)
 			if to.length() > 0.6 and down > 0.4:
 				return to.limit_length(4.0) + Vector3.DOWN * clampf(down - 1.0, -1.0, 2.5)
 			return Vector3(0.0, clampf(-down * 3.0, -3.0, 3.0) + 0.0001, 0.0)
@@ -300,7 +305,7 @@ func steer(delta: float) -> Vector3:
 
 ## How far a bird's feet are above the ground.
 func _down() -> float:
-	return mob.global_position.y - mob._ground_y(mob.global_position) - 0.24 * float(mob.def.get("size", 1.0))
+	return mob.global_position.y - (nest.y if nest != Vector3.INF and mode == Mode.PERCHED else mob._ground_y(mob.global_position)) - 0.24 * float(mob.def.get("size", 1.0))
 
 
 ## A ray follows the brink from outside, over the cloud.

@@ -80,6 +80,9 @@ const AT := [
 	["otter_holt", 2507, -3181, 5], ["otter_holt", -3403, -1328, 157], ["otter_holt", -3194, 753, -51],
 ]
 
+## Where the skuas sit: the nests of tools/sculpt/homes.py skua_ledge, the best one first.
+const LEDGES := [Vector3(0, 2.72, 0.75), Vector3(1.2, 2.12, 0.05), Vector3(-1.2, 1.82, -0.1), Vector3(0.05, 1.22, -0.85)]
+
 ## What burns or shines there: hot in the middle, its own colour toward the edge.
 const EMBER := "
 shader_type spatial;
@@ -251,12 +254,16 @@ func stand_all(p: Vector3) -> void:
 			_here[i] = _stand(AT[i], load(FILES % AT[i][0]))
 
 
+## How one of `AT` stands in the land.
+static func where(gen: BeyondWorldGen, h: Array) -> Transform3D:
+	var lie := gen.normal_at(h[1], h[2]).lerp(Vector3.UP, 1.0 - float(KINDS[h[0]].tilt)).normalized()
+	return Transform3D(Basis(Quaternion(Vector3.UP, lie)) * Basis(Vector3.UP, deg_to_rad(float(h[3]))), Vector3(h[1], gen.height_at(h[1], h[2]), h[2]))
+
+
 func _stand(h: Array, mesh: ArrayMesh) -> Node3D:
 	var gen := land.gen
 	var n := piece(h[0], mesh)
-	var lie := gen.normal_at(h[1], h[2]).lerp(Vector3.UP, 1.0 - float(KINDS[h[0]].tilt)).normalized()
-	n.basis = Basis(Quaternion(Vector3.UP, lie)) * Basis(Vector3.UP, deg_to_rad(float(h[3])))
-	n.position = Vector3(h[1], gen.height_at(h[1], h[2]), h[2])
+	n.transform = where(gen, h)
 	add_child(n)
 	if mesh.has_meta("land"):
 		var turn := Basis(Vector3.UP, deg_to_rad(float(h[3])))

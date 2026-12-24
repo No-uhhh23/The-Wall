@@ -224,8 +224,8 @@ func _show(q: Dictionary) -> void:
 		m.set_meta("squad", String(q.name))
 		var first := i == 0
 		spawner.let_in(m, func() -> void:
-			if first and String(m.def.get("plan", "")) == "biped":
-				_banner(m, q.color))
+			if first and (String(m.def.get("plan", "")) == "biped" or m.def.get("rags", false)):
+				BandBanner.raise(m, q.name, q.color))
 		(q.mobs as Array).append(m)
 		m.died.connect(_on_died.bind(q))
 
@@ -293,45 +293,3 @@ func _on_died(_m: Mob, q: Dictionary) -> void:
 		PlayerData.add_gold(gold)
 		Combat.events.notice.emit("%s broken. You take their toll chest: %d gold." % [q.name, gold])
 	broken.emit(q)
-
-
-## A ragged standard on the leader's back.
-func _banner(m: Mob, col: Color) -> void:
-	var h := m.collision_size().y
-	var pole := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.025
-	cyl.bottom_radius = 0.035
-	cyl.height = 1.9
-	cyl.radial_segments = 6
-	cyl.rings = 1
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.2, 0.14, 0.1)
-	wood.roughness = 0.9
-	cyl.material = wood
-	pole.mesh = cyl
-	pole.position = Vector3(0.12, h + 0.35, 0.28)
-	pole.rotation_degrees = Vector3(8, 0, -5)
-	pole.visibility_range_end = 120.0
-	var cloth := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# a swallow-tailed strip, torn unevenly
-	var edge := [0.0, 0.16, 0.32, 0.48, 0.62]
-	for k in edge.size() - 1:
-		var y0 := 0.9 - float(edge[k]) * 1.5
-		var y1 := 0.9 - float(edge[k + 1]) * 1.5
-		var w0 := 0.46 - 0.05 * (k % 2)
-		var w1 := 0.46 - 0.05 * ((k + 1) % 2)
-		var quad := [Vector3(0, y0, 0), Vector3(w0, y0, 0.05 * sin(k * 1.7)), Vector3(w1, y1, 0.05 * sin((k + 1) * 1.7)), Vector3(0, y1, 0)]
-		for v: int in ([0, 1, 2, 0, 2, 3] if k < edge.size() - 2 else [0, 1, 3]):
-			st.add_vertex(quad[v])
-	st.generate_normals()
-	cloth.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col.darkened(0.25)
-	mat.roughness = 1.0
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cloth.material_override = mat
-	pole.add_child(cloth)
-	m.add_child(pole)

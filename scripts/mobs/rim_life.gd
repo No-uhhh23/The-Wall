@@ -98,6 +98,8 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 		h.gen = gen
 		h.kin = pack
 		h.origin = m.home
+		if m.has_meta("nest"):
+			h.nest = m.home
 		h.shy = float(d.get("shy", 0.0)) > 0.0
 		h.swims = m.mob_id == &"moon_otter"
 		h.lurk = d.get("lurk", "")
@@ -141,6 +143,17 @@ static func _go_home(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Ran
 	if h[0] == "raider_camp":
 		make_camp(pack, Vector3(h[1], 0, h[2]) + way * 1.1, float(k.keep) + 3.0, gen)
 		return true
+	if h[0] == "skua_ledge":      # each on a step of its own
+		var at := RimHomes.where(gen, h)
+		for i in mini(pack.size(), RimHomes.LEDGES.size()):
+			var m: Mob = pack[i]
+			m.home = at * (RimHomes.LEDGES[i] * float(k.size))
+			m.position = m.home + Vector3.UP * 0.4
+			m.set_meta("nest", true)
+			m.rotation.y = rng.randf() * TAU
+		if pack.size() <= RimHomes.LEDGES.size():
+			return true
+		pack = pack.slice(RimHomes.LEDGES.size())
 	for i in pack.size():
 		var m: Mob = pack[i]
 		var up := m.position.y - gen.height_at(m.position.x, m.position.z)

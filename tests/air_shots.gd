@@ -88,15 +88,26 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	var xz := Vector2(float(f[2]), float(f[3]))
 	var pack: Array = []
 	var what := f[1].split("*")
+	var band: Array = []      # "band The Dry Sailors*5": that warband on the march, away from the camera's left
+	if what[0].begins_with("band "):
+		for l: String in load("res://scripts/mobs/mob_squads.gd").ROUND_BANDS:
+			for b: Array in load("res://scripts/mobs/mob_squads.gd").ROUND_BANDS[l]:
+				if b[0] == what[0].substr(5): band = b
 	for i in int(what[1]):
-		var m := Mob.create(StringName(what[0]), 20)
+		var m := Mob.create(StringName(what[0] if band.is_empty() else band[1] if i == 0 else band[2][i % (band[2] as Array).size()]), 20)
 		var q := xz + Vector2.from_angle(TAU * i / int(what[1])) * (3.0 + int(what[1]))
 		m.ground_height = gen.height_at
 		m.position = Vector3(q.x, gen.height_at(q.x, q.y) + 0.3 + float(MobCatalog.MOBS[m.mob_id].get("hover", 0.0)), q.y)
 		m.home = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
 		pack.append(m)
 	p.position = Vector3(xz.x, 500.0, xz.y)      # nobody there yet
-	RimLife.settle(gen, pack, xz, rng)
+	if band.is_empty():
+		RimLife.settle(gen, pack, xz, rng)
+	var walk := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(float(f[4])))
+	for i in pack.size() if not band.is_empty() else 0:
+		var q := Vector3(xz.x, 0, xz.y) - walk * (ceilf(i * 0.5) * 2.7 + 14.0) + walk.cross(Vector3.UP) * (0.0 if i == 0 else 1.3 if i % 2 else -1.3)
+		(pack[i] as Mob).position = Vector3(q.x, gen.height_at(q.x, q.z) + 0.3 + float(MobCatalog.MOBS[pack[i].mob_id].get("hover", 0.0)), q.z)
+		(pack[i] as Mob).home = q
 	var floor_ := StaticBody3D.new()      # the ground under them (these pictures have none to stand on)
 	var shape := ConcavePolygonShape3D.new()
 	var faces := PackedVector3Array()
@@ -113,6 +124,10 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	for m: Mob in pack:
 		land.add_child(m)
 		m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
+	for i in pack.size() if not band.is_empty() else 0:
+		var m: Mob = pack[i]
+		m.march = m.position + walk * 200.0
+		if i == 0: await BandBanner.raise(m, band[0], Color(String(band[4])))
 	var yaw := float(f[4])
 	var far := float(f[5])
 	var come := float(f[7]) if f.size() > 7 else 0.0
