@@ -308,3 +308,36 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | mobs | 5 | 29 | Crawler cone | 8 | A small vent with shed legs round it, you hear them already. Next: sulphur on the ground round it |
 | 1 | mobs | 5 | 30 | Mud slide | 6 | A cut-out of brown mud laid over pebbles, its edges and underside visible, and no slide can be read in it |
 | 1 | mobs | 5 | 31 | Otter holt | 7 | Shells sorted by colour with one moon among them is charming, but it is a round of green lawn on a stony beach |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | places | 3 | 21 | Desert tables | 8 | Thin hard layers with shade between them, three different shapes. Next: fallen slabs at the foot |
+| 1 | places | 3 | 22 | The four sisters | 7 | Still turned beehives with the same wavy stripe round each; beside the new tables and fin they look like the old set |
+| 1 | places | 3 | 23 | Desert fin and window | 9 | Real eaten sandstone, two windows with the lake behind, good from below too |
+| 1 | places | 3 | 24 | Ice towers | 7 | Broken blocks at last, but from near the white lines curl over the ice like scribbles, not like cracks |
+| 1 | places | 3 | 25 | Ice wall | 8 | A wall of split blocks with snow on top. Next: deeper blue in the gaps |
+| 1 | places | 3 | 26 | Ice arch | 8 | Built of leaning blocks, you hurry under it. Next: icicles on the inside |
+| 1 | places | 3 | 27 | Tundra crag | 7 | Smooth cones with even zebra bands, next to mountains that are properly worn |
+| 1 | places | 3 | 28 | Basalt columns | 7 | Taller and more broken, but you still can't pick out one single column |
+| 1 | places | 3 | 29 | Headland gate | 8 | A hanging fringe of columns over an arch, lake behind. Next: rubble under it |
+| 1 | places | 3 | 30 | The fang | 8 | A clean curved tooth in the moonlight. Next: a crack or a chip, it is very smooth near by |
+| 1 | places | 3 | 31 | Lava dyke | 8 | Black crags with glowing seams, you see it was fire. Next: seams that follow the rock's own cracks |
+| 1 | places | 3 | 32 | Black glass | 7 | Bigger and simpler, but fat smooth cones with a dull skin. Nothing about them says glass (critic's own picture) |
+| 1 | places | 4 | 33 | The Inn Under the Dune | 8 | Sand in the courtyard and one table still laid. Next: from behind it is a pale box with a corner hanging clear of the sand |
+| 1 | places | 4 | 34 | The Dry Fleet | 9 | Boats in the dunes, nets still up, a light on in one. Best from inside a hull (critic's own picture) |
+| 1 | places | 4 | 35 | The Walker's Well | 7 | The great wheel is a landmark, but its round of paving sticks out over the slope of the dune with shade under it |
+| 1 | places | 4 | 36 | The Breathing Ice | 8 | Hide huts, an arch over the hole, fish on lines. Next: breath rising from the hole |
+| 1 | places | 4 | 37 | The Hall of One Beast | 8 | You walk in through the jaws, a long fire and a seat of bone. Next: the hide outside is flat orange, give it seams and patches |
+| 1 | places | 4 | 38 | The Long Arm | 8 | A fire and a wooden arm that nobody answers. Next: the other tower, far off and dark |
+| 1 | places | 4 | 39 | Every One Come Home | 9 | A hill of lanterns in the dark, seen from far, silent close by |
+| 1 | places | 4 | 40 | The Landing Nobody Mentions | 8 | Cloth painted as rocks to hide a boat, a clever joke you find out by walking round. Next: one cloth slipped |
+| 1 | places | 4 | 41 | Where the Hermit Got It Wrong | 9 | A house upside down with a garden on its ceiling. You laugh, then you climb up |
+| 1 | places | 5 | 42 | The Cloud Fishers | 7 | The houses, kites and hung cloud are lovely, but they stand far from the brink on a bare dark field, so the idea is not told |
+| 1 | places | 5 | 43 | The Bridge That Stopped | 8 | Goes out over the cloud and ends in scaffolding between two waiting figures. Next: the view back from its end |
+| 1 | places | 5 | 44 | The House of Every Bell | 8 | A gable full of bells and beehive cells. Next: one bell gone from its arch, and where it lies |
+| 1 | places | 5 | 45 | The Lee | 9 | A village behind a wall of old ship planks, roofs tied down with stones. You feel the wind without seeing it |
+| 1 | places | 5 | 46 | The Chapel in the Water | 9 | Leaning into the lake with its lamps still lit under the surface |
+| 1 | places | 5 | 47 | Windfall Farm | 8 | Fallen trees that go on bearing, bandaged and propped. Next: the back of the house stands over a raw pit |
+| 1 | places | 5 | 48 | Ring for the Ferry | 7 | Jetty and hut are lost in the black and white patches of the shore, and the bell cannot be found in any picture |
+| 1 | places | 5 | 49 | The Quiet Under the Ash | 8 | A lane dug down to one red door. Next: ash on the roofs, they look swept |
+| 1 | places | 5 | 50 | The Giant's Toll | 8 | An open stone hand beside a barrier made of a tree. Next: carve the tally marks, they are flat black strokes |
