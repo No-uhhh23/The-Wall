@@ -31,17 +31,17 @@ func _find_ridge() -> void:
 	var raw := PackedFloat32Array()
 	var x := 0.0
 	var best := -INF
-	for k in 81:                             # the highest place across, where the line begins
-		var h := g(k * 0.5 - 20.0, HEAD)
+	for k in 33:                             # the highest place across, where the line begins
+		var h := g(k * 0.5 - 8.0, HEAD)
 		if h > best:
 			best = h
-			x = k * 0.5 - 20.0
+			x = k * 0.5 - 8.0
 	for k in LONG:
 		var z := HEAD - k
 		var pick := x
 		best = -INF
 		for q in range(-4, 5):
-			var at := clampf(x + q * 0.35, -26.0, 26.0)
+			var at := clampf(x + q * 0.35, -10.0, 10.0)
 			var h := g(at, z) - absf(q) * 0.03
 			if h > best:
 				best = h

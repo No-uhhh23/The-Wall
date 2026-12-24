@@ -77,14 +77,14 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		n = normalize(n + region_bump(L_ROCK, face, 6.0, 1.2) * bare * cold * close);
 	}
 	if (burnt > 0.02) {
-		// The light here is brown, so the rock is painted cooler than it looks. Black flows, one over the other, their skin cracked into plates; grey ash lies between, rust where they are old.
+		// Black flows, one over the other, their skin cracked into plates; grey ash lies between, rust where they are old.
 		vec2 at = face;
 		vec4 fl = region_photo(L_BASALT, at, 7.0);
 		vec4 dust = region_photo(L_SAND, p.xz, 5.0);
 		float flow = smoothstep(0.44, 0.52, nb.g * 0.55 + nm.r * 0.45 + (fl.a - 0.5) * 0.14);
-		vec3 lava = mix(vec3(0.020, 0.027, 0.036), vec3(0.066, 0.086, 0.108), smoothstep(0.25, 0.75, fl.a)) * fl.g;
+		vec3 lava = mix(vec3(0.023, 0.026, 0.032), vec3(0.074, 0.081, 0.093), smoothstep(0.25, 0.75, fl.a)) * fl.g;
 		lava = mix(lava, vec3(0.115, 0.055, 0.042) * fl.g, smoothstep(0.58, 0.76, nb.r * 0.6 + nm.b * 0.4) * 0.6);
-		vec3 ash = mix(vec3(0.050, 0.071, 0.090), vec3(0.092, 0.124, 0.150), nm.g) * dust.g;
+		vec3 ash = mix(vec3(0.066, 0.073, 0.083), vec3(0.122, 0.129, 0.142), nm.g) * dust.g;
 		float lies = flow * (1.0 - steep * 0.85);
 		c = mix(c, mix(lava, ash, lies), burnt);
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));

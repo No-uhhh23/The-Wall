@@ -47,6 +47,15 @@ var land: BeyondRimLand
 var gen: BeyondWorldGen
 var rim: BeyondRim
 static var _mats := {}
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+
+
+## The rim goes up before the trails do: whoever must keep off them asks for the stored map first (on a worker).
+static func know_trails() -> void:
+	if TRAILS._mask.is_empty():
+		var stored := TRAILS.load_stored()
+		if not stored.is_empty():
+			TRAILS._mask = TRAILS._stored_mask(stored)
 
 
 ## Where a form stands, for whoever plants or places things: [middle, radius].

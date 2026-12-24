@@ -173,6 +173,7 @@ func _make_shore() -> void:
 func _make_streams() -> void:
 	var made: Array = []
 	await Pace.on_worker(func() -> void:
+		Regions.know_trails()
 		for from: Vector2 in SPRINGS:
 			made.append(_stream(_way_down(from))), "rim: streams")
 	var m := ShaderMaterial.new()

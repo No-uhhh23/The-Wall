@@ -23,6 +23,7 @@ var _meshes := {}
 
 ## Everything in one go on a worker: {square: {form: [Transform3D]}}.
 func _plan() -> Dictionary:
+	Regions.know_trails()
 	var out := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
@@ -114,7 +115,7 @@ static func look(form: String, on: BeyondRimLand) -> ShaderMaterial:
 		"scree":
 			p = {"rock_layer": 11, "rock_tile": 4.0, "pale": Color(0.74, 0.40, 0.24), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "bands": 0.3, "top_layer": 8, "red_sand": true, "top_amount": 0.35, "foot": 0.4}
 		"flow":
-			p = {"rock_layer": 13, "rock_tile": 3.0, "pale": Color(0.36, 0.44, 0.51), "deep": Color(0.20, 0.25, 0.30), "photo": 0.05, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.30, 0.36, 0.42), "top_amount": 0.45, "foot": 0.8, "crease": 0.8}
+			p = {"rock_layer": 13, "rock_tile": 3.0, "pale": Color(0.38, 0.41, 0.45), "deep": Color(0.21, 0.23, 0.26), "photo": 0.05, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.33, 0.35, 0.38), "top_amount": 0.45, "foot": 0.8, "crease": 0.8}
 	for k: String in p:
 		m.set_shader_parameter(k, p[k])
 	Regions.dress(m, on)
