@@ -61,3 +61,25 @@ Then message the critic's thread with the path, nothing else. Some things in eve
 | Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
 |---|---|---|---|---|---|---|
 | 1 | mobs | 0 | 1 | Hoarback Mammoth | 7 | Outline, colour and fur edge are right. Head: a blank dome, the eye lost in a black smear. Trunk: a short stiff carrot that never moves in the walk. Death: tips over with four straight legs like a toy |
+| 1 | places | 1 | 1 | Windhallow, outline | 8 | Told apart from every older castle at a glance. Lift: walls and tower drums are still the old plan under the new hats |
+| 1 | places | 1 | 2 | Great tower | 7 | Harp and collar of chains are the best idea here; the tower itself is still the plain tube, the harp a flat toy green standing on it like a cake figure |
+| 1 | places | 1 | 3 | Tower roofs | 8 | Bent by the wind, one stripped to its ribs. Lift: a few torn slates and loose battens at the edges |
+| 1 | places | 1 | 4 | Stone | 7 | Bands, rust and lichen are right. The dark bands stop with a ruler cut in the middle of the wall; the towers keep one big even brick pattern |
+| 1 | places | 1 | 5 | The way up | 6 | Slabs like cut soap, thick, blank and hovering on the grass; the wind wall is a pile of beams with gaps. Rope, posts and cart are good |
+| 1 | places | 1 | 6 | Gate giants | 6 | Splendid from afar. Close: a monkey skull for a face, balloon arms without hands, the chain ends on a smeared plinth |
+| 1 | places | 1 | 7 | Gate arch | 7 | The same arch with grey splinters stuck round it; they read as shards, not as feathers in the wind |
+| 1 | places | 1 | 8 | Flags | 7 | They fly. Stiff grey sheets without a sign, a frayed end or a fold |
+| 1 | places | 1 | 9 | Wall over the brink | 6 | Breach, big windows and rust are good. The stair beside it is open slats one looks straight through; rubble is scattered white cubes |
+| 2 | mobs | 1 | 1 | Hoarback Mammoth | 8 | Trunk, ears and fall are right now. Lift: a lit eye socket, it still drowns in shade |
+| 1 | mobs | 1 | 2 | Drift Lynx | 7 | The head is a real character. The body is still the wolf's: level back, haunches no higher than the shoulders; close by the fur is shingled leaves |
+| 1 | mobs | 1 | 3 | Whiteout Owl | 7 | In flight an 8. Sitting it lies flat like a pigeon, small head, a needle for a tail |
+| 1 | mobs | 1 | 4 | Hush Elk | 7 | Antlers and moss are wonderful. The moss on its back reads as a hole; the face is a brown bulb without eye or nostril |
+| 1 | mobs | 1 | 5 | Wreckback | 7 | Best idea of the batch. Boiled-lobster red and gloss; both attacks are the same film; the bow reads as a black board |
+| 1 | mobs | 1 | 6 | False Lamp | 6 | Sleeves are open boxes, the back a flat board, the promised net cloak is missing: a robot in a hat |
+| 1 | mobs | 1 | 7 | Storm Skua | 7 | Reads as an eagle with a necklace. Wants a stout body, short tail and a white wing flash one sees from afar |
+| 1 | mobs | 1 | 8 | Veilneck | 8 | A creature people will remember. Lift: thinner shins and clear joints, the hind legs are trousers |
+| 1 | mobs | 1 | 9 | Sunjar Scarab | 6 | A pumpkin on spider legs: legs outweigh the body, the head is lost; the first attack shows no movement |
+| 1 | mobs | 1 | 10 | Veil Cobra | 6 | The hood is two loose flaps with air between them, the white rag hides the face, spines float off the tail |
+| 1 | mobs | 1 | 11 | Thunderquill | 8 | Outline, face and quills are right. Lift: quills must stand up and shake before the volley |
+| 1 | mobs | 1 | 12 | Obsidian Rhinoceros | 6 | An inflated toy: smooth balloon skin, folds like rubber rings, the horn dull red plastic and not glass |
+| 1 | mobs | 1 | 13 | Vent Crawler | 7 | Dying into a small dead volcano is brilliant. Same legs as the scarab, no head to look at, the first attack shows no movement |
