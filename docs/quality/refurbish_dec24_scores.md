@@ -83,3 +83,30 @@ Then message the critic's thread with the path, nothing else. Some things in eve
 | 1 | mobs | 1 | 11 | Thunderquill | 8 | Outline, face and quills are right. Lift: quills must stand up and shake before the volley |
 | 1 | mobs | 1 | 12 | Obsidian Rhinoceros | 6 | An inflated toy: smooth balloon skin, folds like rubber rings, the horn dull red plastic and not glass |
 | 1 | mobs | 1 | 13 | Vent Crawler | 7 | Dying into a small dead volcano is brilliant. Same legs as the scarab, no head to look at, the first attack shows no movement |
+
+The opening's words. The critic read them and checked that every spoken line of 27 to 50 has a recording; it can't hear, so how they sound is for Noah's ear.
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | opening | 3 | 26 | The shadow play | 9 | Best opening the game could have at this cost. Lift: the hands in the last picture have beads for fingers |
+| 1 | opening | 3 | 27 | Who you are, the candle | 9 | 'Anybody else would have moved the candle.' Nothing to fix |
+| 1 | opening | 3 | 28 | Odric tells it | 8 | Recorded, and meeting the voice later is a real payoff. Not heard by the critic |
+| 1 | opening | 3 | 29 | The titles | 6 | Over a daylight picture the shade behind the words is a stack of visible ovals. At the gate the title lies on the sign that says the same words |
+| 1 | opening | 3 | 30 | What others left on the climb | 9 | Boots, chain, birdcage, and a mark you must live up to |
+| 1 | opening | 3 | 31 | Keys where they are needed | 8 | Clear and short |
+| 1 | opening | 3 | 32 | After a fall | 9 | 'I think I understand the boots now.' pays off the bend below |
+| 1 | opening | 3 | 33 | Odric's greeting | 9 | He has watched you, and it shows |
+| 1 | opening | 3 | 34 | He notices your class | 9 | Funny for each class, and it comes back days later |
+| 1 | opening | 3 | 35 | Why you came | 9 | 'Tell people you came for the gold.' is the hook the first hour lacked. Lift: the player's thoughts and Odric still share a rhythm |
+| 1 | opening | 4 | 38 | The Duel Ring | 9 | The rule is now a story, and still clear |
+| 1 | opening | 4 | 39 | The Exchange | 9 | 'People come back for those.' 'Both boots.' |
+| 1 | opening | 4 | 41 | The walks between | 9 | Short, stops on arrival |
+| 1 | opening | 4 | 42 | The short version | 9 | Three rules, three breaths |
+| 1 | opening | 4 | 44 | The dream | 8 | A hint, not an answer. Lift: a sound that breathes with the picture |
+| 1 | opening | 4 | 45 | The morning | 9 | The key without dust is a better reason than ten gold |
+| 1 | opening | 4 | 46 | The first quest | 9 | Reads like your own notes |
+| 1 | opening | 4 | 48 | Coming home | 9 | 'Most of the marks have no line.' |
+| 1 | opening | 4 | 49 | The first sale | 9 | Quillon could be nobody else |
+| 1 | opening | 4 | 50 | Maren and Hask | 8 | Old strength kept. Lift: 'You mention Maren.' is the only thought that says you; all others say I |
+
+36, 37, 40, 43 and 47: the words are 9; the score waits for their pictures.
