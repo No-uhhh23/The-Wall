@@ -75,7 +75,9 @@ func _r() -> void:
 				for f in 75: await physics_frame      # let go: gravity and the ground
 				var at := p.global_position
 				var ground: float = land.gen.height_at(at.x, at.z)
-				if land.gen.rim.inside_by(at.x, at.z) > 5.0 and at.y < ground - 1.5: under += 1; fail("under the ground at %s, ground %.1f" % [at.round(), ground])
+				var above: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 40.0, at + Vector3.UP * 1.9, 1, [p.get_rid()]))
+				if above and not String(above.collider.name).contains("Ground"): above = {}      # on steep ground the map and what is solid lie up to 2 m apart: only the solid counts
+				if land.gen.rim.inside_by(at.x, at.z) > 5.0 and at.y < ground - 1.5 and above: under += 1; fail("under the ground at %s, ground %.1f" % [at.round(), ground])
 			var q := PhysicsRayQueryParameters3D.create(p.global_position + Vector3(0, 80, 0), p.global_position - Vector3(0, 600, 0), 1)
 			q.exclude = [p.get_rid()]
 			if p.get_world_3d().direct_space_state.intersect_ray(q).is_empty(): fail("a hole under %s" % p.global_position.round())

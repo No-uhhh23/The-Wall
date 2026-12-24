@@ -54,6 +54,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - `tests/gates_there_and_back_test.gd`: all 16 gates out and home through the loading screen, on solid ground (45 s a gate, `--parts=4 --part=0`).
   With an empty save folder it also tests the first trip, when the land is built from nothing.
 - `tests/rim_ride_test.gd`: fast rides along the rim's cliffs, then leaving while a block is being made (holes, hangs, lost worker jobs).
+- `tests/way_out_test.gd -- --no-mobs --sets=places`: finds every spot one can fall into and not leave, then lets the player really try. Other sets: `castles`,
+  `towns`, `sites`, `homes`, `rocks,elders`, `town` (the outpost); `--at=x,z,radius` for one place, `--map` draws it in letters. 10 to 80 s a place. Run it after
+  building anything one can climb on or walk into. It found the slot beside every castle's roof stair (fixed in PR 384).
 - `tests/drawn_count.gd`: draw calls and triangles as really drawn, at places of your choice, to compare two versions.
 - Older saves: copy `tests/playtest.gd` into the old version, play it there (`--skip-intro` if its climb differs), then run the new version's
   `playtest.gd -- --reload` on that save folder. Saves from 750924f5 and from PR 269 came back complete in 454f0055.
@@ -61,6 +64,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   (exit code 137 is also what tests that use `OS.kill` give; `dmesg | grep "Killed process"` tells them apart).
 - Failing in 750924f5 too, so not new: `beyond_arch_test` (14), `arch_floor_test`, `beyond_polish_test` (script errors in the test), `forge_test` (3),
   `footsteps_test` (6 of 5000), `hidden_mounts_test` (gallop speed), `mount_sounds_test` (cragback), `crew_test` on a busy machine.
+- Second round (454f0055 to 7368d704, same day). A stored town or land counts only for the version that made it: after moving to another commit make the test's save folder
+  again (one `trip_memory_test`), or every test builds the town from nothing and runs into its time limit. Tests with a limit in frames or 60 s fail on a busy machine:
+  repeat them alone before calling something broken. Left for later, all small: a crack in the ice wall at (-2841, -853) and gaps between the basalt pillars at
+  (-3573, -3692) hold a player who slips in, and so does a 0.7 m gap behind the churchyard at (-117.5, -158). Ysolde Gale (Windhallow) is the only boss without stages in `boss_fight_moves.gd`.
 - New but only in the test: `mount_test` "the outpost has a stable". It frees the land while its far plants are still being planned, which the
   game never does (the loading screen waits for them); the leftover jobs then slow the town down past the test's 400 frames.
 - Against 750924f5 at Noah's settings, six views beyond: 0 to 56 % more draw calls, 8 % fewer to 31 % more triangles (most near Deepwood Hollow

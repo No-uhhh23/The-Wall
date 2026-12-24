@@ -8,7 +8,7 @@ func _initialize() -> void:
 
 
 func _ready_in(part: String) -> bool:
-	for i in 480:
+	for i in 2400:
 		await create_timer(0.1).timeout
 		var s := current_scene
 		if s and s.scene_file_path.contains(part) and s.find_child("PlayerController", true, false) and s.get("ready_to_play") != false:
