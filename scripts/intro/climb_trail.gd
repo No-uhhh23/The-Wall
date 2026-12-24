@@ -479,6 +479,12 @@ func _rock_info(x: float, y: float) -> Vector2:
 					deep = clampf(yl - lane_y(i - 1, clampf(leg_length - s, 0.0, leg_length)) - 5.0, 0.0, 10.5)
 					if s < 18.0:
 						continue
+				# where the road breaks off the shoulder runs out under it like a corbel, not down like an axe
+				if s > 0.0 and s < leg_length:
+					var off := s - 18.0 if i > 0 else s
+					for cr: Dictionary in crossings[i]:
+						off = minf(off, maxf(cr["s0"] - s, s - cr["s1"]))
+					deep *= lerpf(0.22, 1.0, clampf(off / 7.5 + 0.35 * _noise2.get_noise_2d(x * 3.0, i * 40.0), 0.0, 1.0))
 				if deep > 1.0 and y > yl - 1.4 - deep:
 					var under := pow(smoothstep(yl - 1.4 - deep, yl - 1.2, y), 1.4)
 					var out := face_d(x, yl) - 0.5 + (LANDING_DEPTH if landing else lane_width + 0.3 + (lane_extra(i, sc) if s >= 18.0 else 0.0))
@@ -807,9 +813,10 @@ func _broken_end(side: SurfaceTool, i: int, s: float, dir: float) -> void:
 	for r in 4:
 		var row := PackedVector3Array()
 		for k in n + 1:
-			var d := lerpf(d0, d1, float(k) / n)
+			# the lower, the further back from the rim as well, so that its outer side is no flat cheek
+			var d := lerpf(d0, d1 - [0.0, 0.05, 0.75, 1.7][r] * (0.75 + 0.5 * _block(Vector3(s, y + r * 7.0, 0), 1.0)), float(k) / n)
 			var out: float = 0.0 if r == 0 else [0.0, 0.35, -0.2, -1.6][r] + _noise.get_noise_2d(d * 14.0 + r * 31.0, y * 3.0) * 0.6
-			row.append(Vector3(lane_x(i, s) + dir * out, y - [0.0, 0.35, 1.1, 2.4][r], cliff_z + d))
+			row.append(Vector3(lane_x(i, s) + dir * out, y - [0.0, 0.35, 0.95, 1.55][r], cliff_z + d))
 		rows.append(row)
 	for r in 3:
 		for k in n:
@@ -818,7 +825,7 @@ func _broken_end(side: SurfaceTool, i: int, s: float, dir: float) -> void:
 	var back := PackedVector3Array()
 	var into: float = s - dir * float(_legs[i]["dir"]) * 2.6
 	for k in n + 1:
-		back.append(Vector3(lane_x(i, into), lane_y(i, into) - 1.3, cliff_z + lerpf(d0, minf(d1, lane_outer_d(i, into)) - 0.7, float(k) / n)))
+		back.append(Vector3(lane_x(i, into), lane_y(i, into) - 1.3, cliff_z + lerpf(d0, minf(d1, lane_outer_d(i, into)) - 1.9, float(k) / n)))
 	for k in n:
 		_quad(side, rows[3][k], rows[3][k + 1], back[k + 1], back[k], Vector3(-dir, -1, 0))
 	for c: Array in [[rows[0][n], rows[1][n], rows[2][n]], [rows[0][n], rows[2][n], rows[3][n]], [rows[0][n], rows[3][n], back[n]]]:

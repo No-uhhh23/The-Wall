@@ -395,7 +395,6 @@ func _camp_traces(fire: Vector3, nook: Vector3, d0: float) -> void:
 	var by := fire + Vector3(d0 * 1.75, 0.245, 0.75)
 	_sculpt("dish", "climb_tin", TIN, _turn(0.7, by, 0.75), 40.0)
 	_sculpt("loaf", "camp_loaf", {"base": Color(0.42, 0.25, 0.11), "deep": Color(0.15, 0.075, 0.03), "high": Color(0.66, 0.47, 0.26), "spot": Color(0.55, 0.42, 0.28), "spots": 0.4, "grain": Vector3.ONE * 30.0, "grain_amount": 0.4, "gloss": 0.05}, _turn(1.9, by + Vector3(0.02, 0.02, 0.0), 0.55), 40.0)
-	_sculpt("bowl", "climb_tin", TIN, _turn(0.2, fire + Vector3(0.72, 0.02, 0.92), 0.09), 40.0)
 	_sculpt("bottle", "climb_pewter", PEWTER, _turn(0.4, fire + Vector3(-1.35, 0.0, 1.75)), 40.0)
 	# the line, from the far pole of the sheet to a peg in the rock
 	var a := nook + Vector3(1.50, 1.28, 1.60)

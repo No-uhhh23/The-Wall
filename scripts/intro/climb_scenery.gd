@@ -336,15 +336,19 @@ func _ledge_beds() -> void:
 			var xb: float = land[0] + dir * land[3]
 			var deep := t.face_d(xb, land[2]) - 0.3
 			_end_beds(put, Vector3(xb, land[2], 0), dir, deep, deep + t._landing_out(xb, land[2]))
-			# and its shoulder, where that breaks off to the side
-			var fall := 2.4
-			while fall < 11.0:
-				var side := xb + dir * rng.randf_range(-0.6, 0.5)
-				var from := t._rock_d(side, land[2] - fall)
-				for k in 4:
-					if from - 1.5 * k > deep - 1.0:
-						put.call(Vector3(side, land[2] - fall + rng.randf_range(-0.3, 0.3), t.cliff_z + from - 0.7 - 1.5 * k), Vector3(rng.randf_range(0.9, 1.5), rng.randf_range(0.5, 0.95), rng.randf_range(0.9, 1.4)), PI * 0.5)
-				fall += rng.randf_range(0.8, 1.2)
+			# and its shoulder all round, in beds that face whichever way the rock does there
+			for n in 90:
+				var x: float = lerpf(land[0] - dir * 2.0, xb + dir * 3.5, rng.randf())
+				var y: float = land[2] - 2.0 - 11.0 * rng.randf()
+				var from := t._rock_d(x, y)
+				if from < t.face_d(x, y) + 0.9:
+					continue
+				var lean := Vector2(t._rock_d(x + 0.6, y) - t._rock_d(x - 0.6, y), 1.2)      # how fast it goes back along the cliff
+				var out_n := Vector2(-lean.x, lean.y).normalized()
+				if absf(out_n.x) < 0.35 and n % 2:
+					continue
+				var size := Vector3(rng.randf_range(0.9, 1.9), rng.randf_range(0.4, 0.85), rng.randf_range(0.8, 1.2))
+				put.call(Vector3(x - out_n.x * size.z * 0.62, y, t.cliff_z + from - out_n.y * size.z * 0.62), size, atan2(out_n.x, out_n.y))
 		var mi := _commit(st, mat, "LedgeBeds%d" % i)
 		mi.visibility_range_end = 260.0
 		await Pace.rest("climb: beds of a leg")
