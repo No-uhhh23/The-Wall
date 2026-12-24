@@ -16,6 +16,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views in the north (Dec 24, thread "Improve far views in the north")
+33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md` (6 still open; two of them need new heights, so a bake
+as VERSION 23). What to keep to:
+- **Marble in the ground comes from bending noise too far.** `noise_wide` bends 70 m, `noise_patch` 9 m (`terrain_common.gdshaderinc`). More gives whorls and rings.
+- Dark countries have dark earth, beaches and trails: `earth_of`, `beach_of`, `shore_heath`, and `ROCK_ALT` = basalt in the Nightfold and on the Shore.
+- Big props of the northern square stand in groups with empty land between (`IN_STANDS` in `beyond_scatter.gd`); 7 in 100 fungi are giants, for a
+  skyline. Drowned trees stand only where it is under 2 m deep. Change any of this: raise `PLAN_VERSION`.
+- The wave keeps its water's colour at dusk (`ember` in `unfallen.gdshader`); its spray comes in gusts (`gale` in `unfallen_spray.gdshader`): an even veil
+  shows as a white stripe from the side.
+- Haze and the wave's light in true colours: `NORTH=1 tools/rim/air.sh` (Vulkan, land, northern ground and wave only, no plants).
+
 ## Far views from town (Dec 24, thread "Improve far views from town")
 - The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
   start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
