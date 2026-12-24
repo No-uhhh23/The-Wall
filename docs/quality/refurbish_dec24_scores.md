@@ -142,3 +142,21 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | places | 1 | 7 | Gate arch | 9 | Two folded wings one walks between |
 | 2 | places | 1 | 8 | Flags | 7 | The anchor and the torn ends are right. In three frames some seconds apart they hardly move, in the windiest place there is |
 | 2 | places | 1 | 9 | Wall over the brink | 8 | The stair is closed, the fallen drum tells what happened. Lift: wind-bent grass at the foot |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | mobs | 2 | 2 | Drift Lynx | 8 | High haunches now, reads as a lynx at once. Next: a longer stalking crouch |
+| 2 | mobs | 2 | 3 | Whiteout Owl | 7 | Sits like an owl now, but the dying bird ends half sunk in the ground |
+| 2 | mobs | 2 | 4 | Hush Elk | 8 | Eye, nostril and real moss, best outline of the set. Next: longer neck fur in motion |
+| 2 | mobs | 2 | 5 | Wreckback | 8 | Gloss gone, sweep and raised claws are two attacks. Next: more ship to see from the front |
+| 2 | mobs | 2 | 6 | False Lamp | 9 | Drowned faces in a net cloak, the scariest thing there. Next: faces that light with the lamp |
+| 2 | mobs | 2 | 7 | Storm Skua | 7 | Stout, white wing flash, right bird. The dying bird ends half sunk in the ground |
+| 2 | mobs | 2 | 9 | Sunjar Scarab | 8 | Real head and shield, slimmer legs, opening wing cases. Next: glow spilling on the ground |
+| 2 | mobs | 2 | 10 | Veil Cobra | 7 | Hood closed and face free, but strike and spit are the same movement (both use anim strike) |
+| 2 | mobs | 2 | 12 | Obsidian Rhino | 8 | Cracked hide and a true black glass horn. Next: cracks with depth, some are flat black triangles |
+| 2 | mobs | 2 | 13 | Vent Crawler | 8 | Own legs, a head, attacks that move. Next: square blocks for feet look like toy bricks |
+| 1 | mobs | 2 | 14 | Lakemaw | 8 | Swamp on its back, great mouth, death roll. Next: a clear death, it barely falls over |
+| 1 | mobs | 2 | 15 | Moon Otter | 7 | A plain otter: broom whiskers, stiff straight back, nothing of the moon by day or at 22 h |
+| 1 | mobs | 2 | 16 | Cloud Ray | 7 | Lovely star-dark underside and trailing edge, but the dead ray ends as half a fin sunk in the ground |
+| 1 | mobs | 2 | 17 | Ysolde Gale | 7 | The bird glaive is superb. Face is a blank doll mask, arms are tubes, no bigger presence than her guard |
+| 1 | mobs | 2 | 18 | Gale Guard | 8 | Spiral shield with broken arrows, clear outline. Next: the bare round shoulder looks unfinished |
