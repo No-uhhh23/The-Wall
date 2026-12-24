@@ -151,8 +151,20 @@ func _find_light() -> void:
 	update_now()
 
 
+## Counts the times the sky was set; whoever tints it does so again then (BeyondAtmosphere).
+var stamp := 0
+var _set_hour := -1.0
+var _set_gloom := -1.0
+var _set_wait := 0
+
+
 func _process(delta: float) -> void:
-	update_now()
+	# In step with the clock the sun moves a hundredth of a degree in four frames. When the clock
+	# runs or jumps (sleep, a story) or a place darkens, every frame counts.
+	_set_wait -= 1
+	var on := absf(WorldTime.hour() - _set_hour)
+	if _set_wait <= 0 or on > 0.02 or absf(gloom - _set_gloom) > 0.004 or world_env == null or world_env.environment != _driving:
+		update_now()
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_lamps()
@@ -280,6 +292,10 @@ func _blend(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 
 ## Applies the current hour to the sky, environment and light right away.
 func update_now() -> void:
+	stamp += 1
+	_set_wait = 4
+	_set_hour = WorldTime.hour()
+	_set_gloom = gloom
 	_claim_env()
 	var h := WorldTime.hour()
 	var k := sample(h)

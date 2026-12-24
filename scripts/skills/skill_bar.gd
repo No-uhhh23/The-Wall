@@ -112,8 +112,23 @@ func _process(delta: float) -> void:
 	var c := caster.combatant if caster else null
 	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash()]
 	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c))
+	# Drawn afresh when there is something to see move; else ten times a second is plenty.
+	_redraw -= delta
+	if _redraw <= 0.0 or now != _last or not _flash.is_empty() or not _deny.is_empty() or _cooling():
+		_redraw = 0.1
+		_draw.queue_redraw()
 	_last = now
-	_draw.queue_redraw()
+
+
+var _redraw := 0.0
+
+
+func _cooling() -> bool:
+	if caster:
+		for s in PlayerData.ability_slots:
+			if StringName(s) != &"" and caster.cooldown_left(StringName(s)) > 0.0:
+				return true
+	return false
 
 
 func _any_slot() -> bool:

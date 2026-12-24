@@ -102,6 +102,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	cs.shape = shape
 	cs.position = Vector3(0, _h * 0.3, -4.5)
 	area.add_child(cs)
+	Adventurer.watch_for_people(area)
 	add_child(area)
 
 
