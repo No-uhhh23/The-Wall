@@ -14,7 +14,8 @@ extends RefCounted
 ##             side climbs to the roof terrace and a bridge to the belvedere
 ##   crypt     under the upper court, shut by a stone that looks like its
 ##             neighbours (castle_secret.gd: three wardflames open it)
-## THEMES gives every region its own towers, heights, roofs and dressing.
+## THEMES gives every region its own towers, heights, roofs and dressing;
+## Windhallow ("gale") goes further, in windhallow.gd.
 ##
 ## Three meshes: the castle itself (always drawn), its fine carving (near
 ## FINE_RANGE) and the rooms (near ROOM_RANGE, no shadows).
@@ -50,8 +51,8 @@ const THEMES := {
 		"roof": "crystal", "sides": 16, "r": 0.85, "h": 1.15, "spire": 34.0, "broken": [4], "gaps": [], "ivy": 0.5, "lived": false, "thorns": true, "trees": ["blossom", "silver"]},
 	"badlands": {"stone": "stone_sand", "dark": "sandstone_red", "floor": "sand_floor", "banner": "cloth_rust", "rug": "woven_red",
 		"roof": "dome", "sides": 20, "r": 1.05, "h": 0.95, "spire": 22.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "tiled": true, "trees": ["poplar", "poplar"]},
-	"gale": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_blue", "rug": "woven_blue",
-		"roof": "spire", "sides": 16, "r": 0.92, "h": 1.42, "spire": 44.0, "broken": [], "gaps": [], "ivy": 0.35, "lived": true, "trees": ["silver", "blossom"]},
+	"gale": {"stone": "stone_gale", "dark": "stone_storm", "gate_h": 19.0, "gate_rim": "trim_gale", "floor": "floor_lilac", "banner": "cloth_slate", "rug": "woven_blue",
+		"roof": "crest", "sides": 16, "r": 0.92, "h": 1.0, "spire": 28.0, "broken": [], "gaps": [], "ivy": 0.35, "lived": true, "trees": ["silver", "silver"]},
 	"mire": {"stone": "stone_mire", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_brown", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.0, "h": 0.9, "spire": 20.0, "broken": [2, 5], "gaps": [2, 5], "ivy": 1.0, "lived": false, "trees": ["silver"]},
 }
@@ -91,13 +92,15 @@ var _lamp := RandomNumberGenerator.new()      # which windows are lit after dark
 var _lit := 0.34                  # how many of them
 var _flames: Array = []           # local positions of the three wardflames
 var _yaw := 0.0                   # the castle's own turn in the world
+var _beds := [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18), Vector3(33, U, 43)]      # raised beds, a tree in each
 var _later: Array[Callable] = []  # nodes the drawing asks for, put in on the main thread
 
 
 ## Builds a castle under `node`, already placed on its hill with the gate
 ## facing local -Z.
 static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_value: int) -> void:
-	var c := BeyondCastles.new()
+	# (loaded here and not above: Windhallow extends this very script)
+	var c: BeyondCastles = load("res://scripts/beyond/windhallow.gd").new() if theme_key == "gale" else BeyondCastles.new()
 	c.root = node
 	c.gen = world
 	c.theme = theme_key if THEMES.has(theme_key) else "vale"
@@ -784,7 +787,7 @@ func _corner_towers() -> void:
 
 func _gatehouse() -> void:
 	var z := -50.0
-	var gh := 25.0 * float(th.h)
+	var gh: float = th.get("gate_h", 25.0 * float(th.h))
 	for sx: float in [-1.0, 1.0]:
 		_tower(Vector3(sx * 10.2, 0, z - 1.0), 5.0 * lerpf(1.0, th.r, 0.5), gh, {"windows": 9.0})
 		_banner_round(Vector3(sx * 10.2, 0, z - 1.0), 5.0 * lerpf(1.0, th.r, 0.5), -PI * 0.5, 17.5, 2.6, 9.0)
@@ -801,7 +804,7 @@ func _gatehouse() -> void:
 	# three orders of carving round the mouth
 	_arch_trim(tm, 4.0, 4.6, 4.6, 0.0, 0.55, f, 0.18, trim, 7)
 	_arch_trim(tm, 4.55, 4.6, 5.28, 0.0, 0.7, f, 0.42, "frieze_" + theme, 7)
-	_arch_trim(fd, 5.25, 4.6, 6.15, 0.0, 0.3, f, 0.62, "metal_" + theme, 7)
+	_arch_trim(fd, 5.25, 4.6, 6.15, 0.0, 0.3, f, 0.62, String(th.get("gate_rim", "metal_" + theme)), 7)
 	_rose(Vector3(0, 13.6, f), 1.7)
 	for sx: float in [-1.0, 1.0]:
 		_lancet(Vector3(sx * 4.2, 11.4, f), 1.0, 3.6, true)
@@ -1193,6 +1196,11 @@ func _keep_top() -> void:
 			nn = -nn
 		var w := a.distance_to(b)
 		tm.quad(a, b, b2, a2, "roofs_" + theme, [Vector2(0, 0), Vector2(w, 0), Vector2(w * 0.7, 8.0), Vector2(w * 0.3, 8.0)], [nn, nn, nn, nn])
+	await _great_tower(r, ty, zc, spire_h)
+
+
+## The tower over everything, from the top of the keep (ty) up.
+func _great_tower(r: float, ty: float, zc: float, spire_h: float) -> void:
 	_tower(Vector3(0, ty, zc), r, spire_h, {"foot": 1.0, "batter": 0.3, "windows": 8.5, "drum": 7.0})
 	await Pace.rest("castle: keep top")
 	# turrets that cling to the spire
@@ -1625,7 +1633,7 @@ func _ward() -> void:
 
 ## Each region's own dressing.
 func _region() -> void:
-	var beds := [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18), Vector3(33, U, 43)]
+	var beds := _beds
 	var trees: Array = th.trees
 	await Pace.rest("castle: region")
 	for k in beds.size():
