@@ -683,7 +683,7 @@ func commit_stones(parent: Node, node_name: String, see_to: float) -> void:
 
 
 ## Shaders whose surfaces can share one shadow: opaque, one-sided, standing still.
-const SOLID := ["town_surface", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
+const SOLID := ["town_surface", "town_surfaces", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
 	"great_bark", "heart_bark", "rock_prop_pbr", "cave_rock"]
 
 static func _is_solid(m: Material) -> bool:
