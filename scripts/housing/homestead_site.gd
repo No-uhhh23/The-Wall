@@ -28,6 +28,7 @@ const HOUSE := {"w": 9.0, "d": 7.5, "floors": 2, "h1": 3.8, "hu": 3.0, "wall": "
 	"timber": true, "roof": "shingle_red", "kind": "stash", "chimney": true, "porch": true, "ivy": true, "flowers": true}
 ## Relic gem colours by rarity (bright enough to read as glowing).
 const Trophies := preload("res://scripts/housing/trophies.gd")
+const PlotStories := preload("res://scripts/housing/plot_stories.gd")
 const RELIC_GLOW := {"common": Color(0.85, 0.85, 0.8), "uncommon": Color(0.45, 1.0, 0.55),
 	"rare": Color(0.45, 0.7, 1.0), "epic": Color(0.85, 0.5, 1.0), "legendary": Color(1.0, 0.75, 0.3)}
 
@@ -231,6 +232,11 @@ func _for_sale(tm: TownMesh, info: Dictionary, a: Vector2, b: Vector2, rng: Rand
 			if s < n:
 				TownProps.MarketStall.pole(tm, next - Vector3(0, 0.7, 0), next + Vector3(rng.randf_range(-0.05, 0.05), 0.12, 0), 0.022, 0.016, rng, "bark", 1.6)
 			last = next
+	tm.plants = []
+	PlotStories.draw(tm, info.id, info.at, gy)
+	TownProps.grow(root, tm.plants)
+	tm.plants = null
+	await Pace.rest("home: a plot nobody owns yet")
 	# The board: two posts and a plank, facing the Cliff Walk.
 	var c := Vector3(info.at.x, gy(info.at.x, b.y), b.y)
 	for sx in [-0.7, 0.7]:

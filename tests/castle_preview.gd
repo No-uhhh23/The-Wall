@@ -3,7 +3,9 @@ extends SceneTree
 ## (about a minute a castle). Needs a renderer:
 ##   xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . \
 ##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night] [--guards]
-## --lit lights the wardflames and opens the crypt. --guards puts its garrison in place, as MobSpawner does,
+## --cams="roof:0,60,-120>0,40,0;gate:..." adds views of your own (from > at, in the castle's space).
+## --lit lights the wardflames and opens the crypt.
+## --guards puts its garrison in place, as MobSpawner does,
 ## and takes pictures of them instead: from outside, from beside, and from over the shoulder.
 
 const VIEWS := {
@@ -32,6 +34,7 @@ func _run() -> void:
 	var castle := "Duskhold"
 	var out := "user://shots/castles"
 	var only := PackedStringArray()
+	var own := {}
 	var lit := "--lit" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--castle="):
@@ -40,6 +43,12 @@ func _run() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--views="):
 			only = a.substr(8).split(",")
+		elif a.begins_with("--cams="):
+			for c in a.substr(7).split(";"):
+				var at := c.get_slice(":", 1).split(">")
+				var f := at[0].split_floats(",")
+				var t := at[1].split_floats(",")
+				own[c.get_slice(":", 0)] = [Vector3(f[0], f[1], f[2]), Vector3(t[0], t[1], t[2])]
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(1280, 720)
 	root.disable_3d = true
@@ -47,11 +56,11 @@ func _run() -> void:
 	gen.generate()
 	print("land ready ", Time.get_ticks_msec())
 	for one in (BeyondWorldGen.CASTLES.keys() if castle == "all" else Array(castle.split(","))):
-		await _shoot(gen, one, out, only, lit)
+		await _shoot(gen, one, out, only, lit, own)
 	OS.kill(OS.get_process_id())
 
 
-func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedStringArray, lit: bool) -> void:
+func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedStringArray, lit: bool, own: Dictionary) -> void:
 	root.disable_3d = true
 	var info: Array = BeyondWorldGen.CASTLES[castle]
 	var xz: Vector2 = info[0]
@@ -127,13 +136,14 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 		await _guards(node, castle, cam, gen, out)
 		world.free()
 		return
-	for v: String in VIEWS:
-		if not only.is_empty() and not v in only:
+	var views := VIEWS.merged(own)
+	for v: String in views:
+		if not (own.has(v) or v in only or (only.is_empty() and own.is_empty())):
 			continue
-		cam.global_position = node.to_global(VIEWS[v][0])
-		if v in ["far", "front", "side", "back", "corner", "gate"]:
+		cam.global_position = node.to_global(views[v][0])
+		if own.has(v) or v in ["far", "front", "side", "back", "corner", "gate"]:
 			cam.global_position.y = maxf(cam.global_position.y, gen.height_at(cam.global_position.x, cam.global_position.z) + 2.2)
-		cam.look_at(node.to_global(VIEWS[v][1]))
+		cam.look_at(node.to_global(views[v][1]))
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

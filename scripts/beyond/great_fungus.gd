@@ -3,7 +3,7 @@ class_name GreatFungus
 ## cap with a rolled lip, and gills that light the stem, the ground and whoever stands beneath
 ## (art/shaders/great_fungus.gdshader). FungusLight throws the light.
 
-const GLOWS := [Color(0.40, 0.66, 0.56), Color(0.72, 0.62, 0.40), Color(0.50, 0.58, 0.72)]
+const GLOWS := [Color(0.20, 0.72, 0.56), Color(0.92, 0.58, 0.24), Color(0.38, 0.46, 0.90)]
 
 const LAYER := 1 << 11       # drawn in a layer of their own, which their lamps leave out
 

@@ -117,7 +117,9 @@ func _finish_loading() -> void:
 	water.transform = Transform3D.IDENTITY
 	if water.material_override == null:
 		water.material_override = (water.mesh as PlaneMesh).material
-	water.mesh = BeyondRimLand.water_mesh(gen.rim)
+	var lakes := []
+	await Pace.on_worker(func() -> void: lakes.append_array(BeyondRimLand.water_arrays(gen.rim)), "beyond: lakes, worked out")
+	water.mesh = BeyondTerrain._mesh(lakes)
 	await Pace.rest("beyond: lakes")
 	Ways.set_land(gen.height_at, BeyondWorldGen.SPACING, terrain._body.get_rid())
 	for c: String in BeyondWorldGen.CASTLES:
@@ -162,6 +164,8 @@ func _finish_loading() -> void:
 	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
 	await wonders.choose(self, clear + lying)
 	clear.append_array(wonders.clearings())
+	for l in landmarks.get_children():
+		clear.append_array(l.get_meta("clearings", []))   # what a landmark has built outside its own round (Windhallow's road)
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
 	await scatter.build(gen, clear + lying)

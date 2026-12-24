@@ -431,13 +431,21 @@ def warden_head():
         add(L([(x, -.56 + e, f, w * .8, .10, .10), (x * 1.0, -.95 + e * .8, f + .10, w, .12, .11), (x * .85, -1.40 + e * .6, f + .09, w * .95, .11, .10), (x * .62, -1.85 + e * .8, f + .06, w * .7, .09, .08), (x * .45, -2.15 + e, f + .04, w * .25, .04, .04)]), .03)
     def relief(ax, F):
         X, Y, Z = np.meshgrid(*ax, indexing='ij'); n = noise(ax, 2.5, 60, 2)
-        beard = np.clip((-.52 - Y) * 5, 0, 1) * np.clip(Z * 3, 0, 1)
-        st = np.abs(np.sin(X * 40 + n * 2.6 + Y * 2)) * .022 * beard
-        brow = np.abs(np.sin(X * 30 + Y * 20 + n * 2)) * .012 * np.exp(-((Y - .40) / .07) ** 2) * (Z > .3)
-        lines = np.clip(1 - np.abs(np.sin((Y - .1 * X * X) * 24)), 0, 1) ** 2 * .020 * np.clip((Y - .52) * 8, 0, 1) * np.clip((.9 - Y) * 8, 0, 1)
-        split = np.clip(.020 - np.abs(X + .16 - .30 * (Y - .1) + n * .05), 0, .02) * 2.2 * (Y > -.45) * (Y < .95)                    # a crack across one eye
-        return st + brow + lines + split + noise(ax, 1.1, 63, 2, (.35, 5, .35)) * .012 + wear(ax, 264, .05, .009)
-    return mesh(a, .0165, (-.02, -2.3, -.5), (.85, 1.25, 1.36), relief, True, soft=.6)
+        beard = np.clip((-.52 - Y) * 5, 0, 1) * np.clip(Z * 3, 0, 1); face = np.clip((Z - .25) * 4, 0, 1) * (1 - beard)
+        st = np.abs(np.sin(X * 40 + n * 2.6 + Y * 2)) ** .6 * .036 * beard
+        brow = np.abs(np.sin(X * 30 + Y * 20 + n * 2)) * .020 * np.exp(-((Y - .40) / .07) ** 2) * (Z > .3)
+        lines = np.clip(1 - np.abs(np.sin((Y - .1 * X * X) * 24)), 0, 1) ** 2 * .034 * np.clip((Y - .52) * 8, 0, 1) * np.clip((.9 - Y) * 8, 0, 1)
+        split = np.clip(.024 - np.abs(X + .16 - .30 * (Y - .1) + n * .07), 0, .024) * 3.4 * (Y > -.95) * (Y < 1.1)                 # a crack across one eye
+        # rain has run from the corners of his eyes for so long that it has cut its own way down
+        tear = np.clip(.030 - np.abs(np.abs(X) - .235 - .10 * np.clip(.1 - Y, 0, 1) - n * .02), 0, .03) * 1.7 * np.clip((.06 - Y) * 14, 0, 1) * np.clip((Y + .62) * 6, 0, 1) * (Z > .3)
+        crow = np.clip(1 - np.abs(np.sin(np.arctan2(Y - .20, np.abs(X) - .30) * 7)), 0, 1) ** 2 * .024 * np.exp(-((np.hypot(np.abs(X) - .52, Y - .20) / .10) ** 2))
+        # the chisel's flats, still there where the weather has not reached
+        wob = noise(ax, 1.4, 265, 2); fl = np.abs(np.mod((X * .5 + Y * 1.0 + Z * .3 + wob * .10) * 13, 1) - .5) * 2; flats = fl * .010 * face * np.clip(noise(ax, 2, 266, 2) * 2 + .7, 0, 1)
+        flake = np.clip(np.abs(noise(ax, 2.6, 267, 2)) - .30, 0, .25) * .16                                                      # and where frost has lifted plates off
+        nose = np.clip(.085 - np.sqrt(X ** 2 + (Y + .13) ** 2 + (Z - 1.08) ** 2) + n * .03, 0, .1) * 1.0
+        lock = np.where(Y < -1.62, np.clip((-1.62 - Y) * 1.2 + noise(ax, 5, 268, 2) * .05, 0, .4), 0) * (np.abs(X - .12) < .16)   # the beard's longest rope has gone
+        return st + brow + lines + split + tear + crow + flats + flake + nose + lock + noise(ax, 1.1, 63, 2, (.35, 5, .35)) * .016 + np.clip(.03 - np.abs(noise(ax, 1.7, 269, 3)), 0, .03) * .7 + wear(ax, 264, .05, .012)
+    return mesh(a, .0140, (-.02, -2.3, -.5), (.85, 1.25, 1.36), relief, True, soft=.42)
 
 
 def warden_arch():
@@ -458,7 +466,7 @@ def warden_arch():
 
 ALL = {"giant_head": (giant_head, 52000, 2600), "giant_hand": (giant_hand, 26000, 1800), "giant_sword": (giant_sword, 11000, 500), "giant_hammer": (giant_hammer, 12000, 400), "giant_anvil": (giant_anvil, 11000, 400),
        "ice_fall": (ice_fall, 46000, 2200),
-       "warden": (warden, 60000, 600), "warden_head": (warden_head, 22000, 200), "warden_arch": (warden_arch, 16000, 300),
+       "warden": (warden, 60000, 600), "warden_head": (warden_head, 34000, 200), "warden_arch": (warden_arch, 16000, 300),
        "skull": (skull, 26000, 1500), "vertebra": (vertebra, 5000, 260), "rib": (rib, 5000, 320), "rib_broken": (lambda: rib(end=.92, seed=14), 3600, 220),
        "arch": (arch, 44000, 2600), "mound": (mound, 26000, 1500),
        "stone0": (lambda: stone(2, .17, .10, .03, spiral=True), 7000, 160), "stone1": (lambda: stone(5, .13, .12, -.05), 5000, 140), "stone2": (lambda: stone(9, .21, .09, .0, notch=True), 7000, 260),

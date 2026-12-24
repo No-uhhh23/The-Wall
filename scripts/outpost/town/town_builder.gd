@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 18
+const CACHE_VERSION := 24
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -76,7 +76,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
 ## The old city leaves its walls and columns out here, and lamps, trees and
@@ -86,7 +86,9 @@ const OPEN_FRONTS: Array[Rect2] = [Rect2(-10.9, -75.0, 8.6, 16.6)]
 var cache_status := ""
 
 var ground: TownGround
+var ground_mat: ShaderMaterial      # the painted ground's, for humps of turf laid on it (churchyard.gd)
 var _land := RID()
+const Places := preload("res://scripts/outpost/town/places/places.gd")
 const Ways := preload("res://scripts/world/ways.gd")
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
@@ -122,18 +124,7 @@ func build(shaft_xs: Array) -> void:
 	_stalls.clear()
 	_nav = null
 	var t0 := Time.get_ticks_msec()
-	_define_roads()
-	_define_stream()
-	_plan_bridges()
-	var specs := _building_specs()
-	_claim_footprints(specs)
-	_claim_fronts(specs)
-	_outgrow(specs)
-	_plan_stalls()
-	_map_ways(specs)
-	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
-		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
-	await Pace.rest("town: plan")
+	var specs := await _plan()
 	var standing := specs.filter(func(s: Dictionary) -> bool: return not s.name in GONE)
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
@@ -197,6 +188,8 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: ruins")
 	await _build_lamps_and_lanterns()
 	await Pace.rest("town: lamps")
+	await Places.build(self)
+	await Pace.rest("town: places")
 	await _build_nature()
 	await Pace.rest("town: nature")
 	_build_markers()
@@ -211,6 +204,35 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: plants")
 	await Cobbles.lay(self, ground)
 	await _prepare_nav()
+
+
+## Where everything goes, before anything is built.
+func _plan() -> Array:
+	_define_roads()
+	_define_stream()
+	_plan_bridges()
+	var specs := _building_specs()
+	_claim_footprints(specs)
+	_claim_fronts(specs)
+	_outgrow(specs)
+	_plan_stalls()
+	_map_ways(specs)
+	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
+		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
+	await Pace.rest("town: plan")
+	return specs
+
+
+## The plan and the ground alone, for tests/place_studio.gd.
+var standing_specs := []
+
+func lay_out(shaft_xs: Array) -> void:
+	_shaft_xs = shaft_xs
+	_rng.seed = town_seed
+	ground = TownGround.new(town_seed)
+	standing_specs = await _plan()
+	await _stamp_all(standing_specs)
+	ground.finish()
 
 
 ## The streets as a graph, for the townspeople: 80 ms, so on a worker.
@@ -703,7 +725,7 @@ func _building_specs() -> Array:
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
 		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 6.4, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
-		"wall": "shingle_wood", "roof": "thatch", "trade_look": "miller"})
+		"wall": "shingle_wood", "roof": "thatch", "roof_form": "open", "trade_look": "miller"})
 	# --- east
 	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
 		"wall": "boards", "roof": "thatch", "trade_look": "bunk_laundry", "green": false, "hood": false})
@@ -844,6 +866,7 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
+	Places.paint(ground)
 	for br: Dictionary in bridges:
 		ground.stamp_abutments(br.a, br.b, br.width / 2)
 
@@ -913,9 +936,11 @@ func _build_ground() -> void:
 	g.name = "Ground"
 	add_child(g)
 	var mat := ShaderMaterial.new()
+	ground_mat = mat
 	mat.shader = preload("res://scenes/outpost/materials/town_ground.gdshader")
 	mat.set_shader_parameter("mask_tex", ground.paint_texture())
 	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
+	mat.set_shader_parameter("lane_tex", _lane_texture())
 	await ground.build_meshes(mat, g)
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
@@ -925,6 +950,48 @@ func _build_ground() -> void:
 	g.add_child(body)
 	_land = body.get_rid()
 	Ways.set_land(ground.height, 2.0, _land)
+
+
+## For the ground's shader: how far each square metre lies to one side of the middle of its dirt lane, so that
+## ruts can run along it. Where lanes meet, or run into paving, nobody's wheels have their way.
+func _lane_texture() -> ImageTexture:
+	var n := TownGround.SX * TownGround.SZ
+	var near := PackedFloat32Array()
+	var other := PackedFloat32Array()
+	var off := PackedFloat32Array()
+	near.resize(n)
+	other.resize(n)
+	off.resize(n)
+	near.fill(99.0)
+	other.fill(99.0)
+	for name: String in roads:
+		var pts: PackedVector2Array = roads[name].pts
+		var dirt: bool = roads[name].kind == "dirt"
+		var mine := {}
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var dir := (pts[i + 1] - a).normalized()
+			for cz in range(maxi(floori(a.y - TownGround.Z0) - 5, 0), mini(floori(a.y - TownGround.Z0) + 6, TownGround.SZ)):
+				for cx in range(maxi(floori(a.x - TownGround.X0) - 5, 0), mini(floori(a.x - TownGround.X0) + 6, TownGround.SX)):
+					var d := Vector2(TownGround.X0 + cx, TownGround.Z0 + cz) - a
+					var k := cz * TownGround.SX + cx
+					var far := d.length()
+					if far < 5.0 and (not mine.has(k) or far < absf(mine[k][0])):
+						mine[k] = [far, dir.cross(d)]
+		for k: int in mine:
+			var far: float = mine[k][0] if dirt else maxf(float(mine[k][0]) - 1.5, 0.0)
+			if dirt and far < near[k]:
+				other[k] = minf(other[k], near[k])
+				near[k] = far
+				off[k] = mine[k][1]
+			else:
+				other[k] = minf(other[k], far)
+	var img := PackedByteArray()
+	img.resize(n * 2)
+	for k in n:
+		img[k * 2] = clampi(roundi((0.5 + off[k] / 8.0) * 255.0), 0, 255)
+		img[k * 2 + 1] = roundi(255.0 * smoothstep(2.4, 4.8, other[k])) if near[k] < 5.0 else 0
+	return ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RG8, img))
 
 
 # ---------------------------------------------------------------- places
@@ -1196,6 +1263,7 @@ func _build_stream() -> void:
 	var across := func(i: int) -> Vector2:
 		var d := (stream_pts[mini(i + 1, stream_pts.size() - 1)] - stream_pts[maxi(i - 1, 0)]).normalized()
 		return Vector2(-d.y, d.x)
+	var spare := TownMesh.new()
 	for i in stream_pts.size() - 1:
 		await Pace.rest("town: stream bank")
 		var a := stream_pts[i]
@@ -1220,7 +1288,9 @@ func _build_stream() -> void:
 			if not near_road:
 				for k in _rng.randi_range(1, 4):
 					var bp := spot + Vector2(_rng.randf_range(-0.9, 0.9), _rng.randf_range(-0.9, 0.9))
-					TownProps.rock(tm, Vector3(bp.x, _gy(bp.x, bp.y) - 0.08, bp.y), _rng, _rng.randf_range(0.14, 0.5))
+					var big := _rng.randf_range(0.14, 0.5)
+					TownProps.rock(spare, Vector3(bp.x, _gy(bp.x, bp.y) - 0.08, bp.y), _rng, big)      # (asked for its dice only: quarry chips have no business in a stream)
+					TownProps.boulder(tm, Vector3(bp.x, _gy(bp.x, bp.y) + big * 0.1, bp.y), Vector3(1.0, 0.56, 0.8) * big, i * 40 + k, "river_stone")
 				if _rng.randf() < 0.6:
 					var fp := spot + n * side * _rng.randf_range(0.5, 1.1)
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
@@ -1231,11 +1301,10 @@ func _build_stream() -> void:
 		TownProps.bridge(tm, Vector3(br.a.x, _gy(br.a.x, br.a.y), br.a.y), Vector3(br.b.x, _gy(br.b.x, br.b.y), br.b.y), br.width, br.stone)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
-	tm.lathe(sp + Vector3(0, -0.24, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
-	await Pace.rest("town: bridges")
 	await preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
 	await Pace.rest("town: moonwell")
 	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
+	var gone := TownMesh.new()
 	for k in 7:
 		var a := TAU * k / 7.0
 		var p := sp + Vector3(cos(a) * 6.2, 0, sin(a) * 6.2)
@@ -1246,12 +1315,12 @@ func _build_stream() -> void:
 		tm.pop()
 		var mp := p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2)
 		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
-		TownProps.mushrooms(tm, mp, _rng, true)
+		TownProps.mushrooms(gone, mp, _rng, true)      # (they are in places/moonwell.gd now; this keeps the dice as they were)
 	await Pace.rest("town: moonwell")
 	tm.commit_in_squares(self, "Stream", 80.0)
 	await Pace.rest("town: stream commit")
-	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
-	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
+	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.66, 0.84, 0.90), 1.9, 14.0)
+	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.82, 0.93, 0.95), 34))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
 	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
 
@@ -1398,11 +1467,6 @@ func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
 	StreetArt._beast_head(tm, Transform3D(Basis(Vector3.UP, r.randf() * TAU), top), 0.4, "timber_old", seed_value % 2)
 
 
-## One stave of a watchtower's breastwork, a metre wide so it can be drawn in.
-func _draw_stave(t: TownMesh, v: int) -> void:
-	Joinery.beam(t, Vector3(0, -0.14, 0), Vector3(0, 1.02 + 0.07 * v, 0), 1.0, 0.07, "timber" if v % 2 else "wood", v, {"up": Vector3.BACK, "arris": 0.012, "rough": 0.01, "parts": 2})
-
-
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
@@ -1423,97 +1487,32 @@ func _build_districts() -> void:
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: duel ring")
 	await Pace.rest("town: district piece")
-	# Training yard: fence ring, straw dummies, archery targets.
+	# Training yard, camps and watchtowers: scripts/outpost/town/places. What they used to throw is still
+	# thrown, so that everything after them stays where it was.
 	var ty := Vector3(-120, _gy(-120, -16), -16)
-	var ring_pts := []
-	for i in 21:
-		await Pace.rest("town: district piece")
-		var a := TAU * i / 20.0
-		if i == 5 or i == 6:
-			ring_pts.append(null)
-			continue
-		ring_pts.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
-	var seg := []
-	for p in ring_pts:
-		await Pace.rest("town: district piece")
-		if p == null:
-			if seg.size() > 1:
-				TownProps.fence(tm, seg, ground, _rng)
-			seg = []
-		else:
-			seg.append(p)
-	if seg.size() > 1:
-		TownProps.fence(tm, seg, ground, _rng)
-	for i in 4:
-		await Pace.rest("town: district piece")
-		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
-		TownProps.Street.straw_man(tm, p, [4.0, -9.0, 7.0, -5.0][i], i)
-	for i in 3:
-		await Pace.rest("town: district piece")
-		var p := ty + Vector3(-5 + i * 5, 0, 5)
-		TownProps.Street.archery_butt(tm, p, 180.0 + [5.0, -3.0, -8.0][i], i)
+	var gone := TownMesh.new()
+	for part: Vector2i in [Vector2i(0, 4), Vector2i(7, 20)]:
+		var seg := []
+		for i in range(part.x, part.y + 1):
+			var a := TAU * i / 20.0
+			seg.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
+		TownProps.fence(gone, seg, ground, _rng, false)
 	_name_post(ty, 11.0, "Training Yard")
-	await Pace.rest("town: district piece")
 	await Pace.rest("town: training yard")
-	await Pace.rest("town: district piece")
-	# Wanderers' camps: tents round a fire.
-	var tents := ["cloth_oat", "cloth_rust", "cloth_slate", "cloth_brown", "cloth_moss", "cloth_oat", "cloth_wine"]
 	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
-		await Pace.rest("town: district piece")
 		TownProps.campfire(tm, cpos)
 		await Pace.rest("town: campfire")
 		TownFx.light(self, cpos + Vector3(0, 1.4, 0), Color(1, 0.55, 0.2), 2.4, 12)
 		add_child(TownFx.smoke(cpos + Vector3(0, 1.5, 0)))
 		for i in 6:
-			var a := TAU * i / 6.0 + _rng.randf_range(-0.2, 0.2)
-			var p: Vector3 = cpos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 10.0)
-			TownProps.tent(tm, p, rad_to_deg(atan2(-cos(a), -sin(a))), tents[(i + int(cpos.x)) % tents.size()], _rng)
+			_rng.randf_range(-0.2, 0.2)
+			_rng.randf_range(8.0, 10.0)
+			TownProps.tent(gone, Vector3.ZERO, 0.0, "cloth_oat", _rng)
 			await Pace.rest("town: tent")
 		_name_post(cpos, 13.0, "Wanderers' Camp")
 		await Pace.rest("town: camp")
-	# Watchtowers at the corners: open timber towers with a lantern.
-	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-233, 0, -178), Vector3(233, 0, -178)]:      # beside the roads that go round them
-		await Pace.rest("town: district piece")
-		var gy := _gy(p.x, p.z)
-		var base := Vector3(p.x, gy, p.z)
-		for x in [-2.0, 2.0]:
-			for z in [-2.0, 2.0]:
-				# legs lean in, stand in the ground and carry the roof
-				var tilt := Basis.from_euler(Vector3(deg_to_rad(-z * 1.5), 0, deg_to_rad(x * 1.5)))
-				Joinery.beam(tm, base + Vector3(x, 6, z) + tilt * Vector3(0, -7.1, 0), base + Vector3(x, 6, z) + tilt * Vector3(0, 7.1, 0), 0.46, 0.44, "timber", int(x * 3.0 + z * 5.0 + p.x), {"up": Vector3.BACK, "taper": 0.8, "arris": 0.05, "rough": 0.02, "parts": 9})
-				var post := BoxShape3D.new()
-				post.size = Vector3(0.45, 14.2, 0.45)
-				tm.add_shape(post, Transform3D(tilt, base + Vector3(x, 6, z)), "timber")
-		# rails and crossed braces on all four sides, from leg to leg
-		var leg := func(y: float) -> float: return 2.0 - (y - 6.0) * 0.0524
-		for k in 4:
-			var turn := Basis(Vector3.UP, k * PI * 0.5)
-			for e: Array in [[3.55, 3.55], [6.95, 6.95], [0.5, 3.4], [3.4, 0.5], [3.75, 6.8], [6.8, 3.75], [7.1, 10.0], [10.0, 7.1]]:
-				var a := turn * Vector3(-leg.call(e[0]), e[0], leg.call(e[0]))
-				var b := turn * Vector3(leg.call(e[1]), e[1], leg.call(e[1]))
-				var d := (b - a).normalized()
-				var out := turn * Vector3(0, 0, 0.24 if e[0] <= e[1] else 0.12)     # they pass, not cut, each other
-				tm.push(Transform3D(Basis(d, (turn * Vector3.BACK).cross(d), turn * Vector3.BACK), base + (a + b) * 0.5 + out))
-				Joinery.plank(tm, Vector3.ZERO, Vector3(a.distance_to(b) + 0.4, 0.17, 0.1), "timber", k * 11 + int(e[0] * 7.0 + p.x), {"rough": 0.012, "arris": 0.02, "taper": 0.85})
-				tm.pop()
-		for k in 2:      # what the roof and the lantern hang on
-			tm.box(base + Vector3(0, 12.75 + k * 0.1, 0), Vector3(4.9, 0.16, 0.16), "timber", Vector3(0, 45 + k * 90, 0), false)
-		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
-		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
-		for k in 4:
-			# a breastwork of uneven staves under a rail
-			tm.push(Transform3D(Basis(Vector3.UP, k * PI / 2), base + Vector3(0, 10.35, 0)))
-			var x := -2.72
-			var stave := 0
-			while x < 2.7:
-				var w := 0.24 + 0.1 * fposmod(sin(x * 57.0 + k) * 43.0, 1.0)
-				Joinery.stamp(tm, "stave/%d" % ((stave * 3 + k) % 5), Transform3D(Basis.from_scale(Vector3(w - 0.02, 1, 1)), Vector3(x + w * 0.5, 0, 2.7)), stave * 7 + k, _draw_stave.bind((stave * 3 + k) % 5))
-				x += w
-				stave += 1
-			Joinery.plank(tm, Vector3(0, 0.98, 2.62), Vector3(5.6, 0.12, 0.16), "timber", 3 + k, {"rough": 0.01, "arris": 0.02})
-			tm.pop()
-		TownFurniture.lantern(tm, base + Vector3(0, 12.72, 0), "lantern", 1.8)
-		await Pace.rest("town: watchtower")
+	for i in 4:
+		_rng.randf_range(-0.5, 0.5)
 	# Windmill sails (the mill itself is a round building)
 	for b in buildings:
 		await Pace.rest("town: district piece")
@@ -1620,8 +1619,8 @@ func _build_lamps_and_lanterns() -> void:
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
 				p = rp.p + n * (w / 2 + 0.9)
-			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch
-				if p == Vector2.INF or not _on_porch(p, 0.8):
+			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch or a signpost
+				if p == Vector2.INF or not (_on_porch(p, 0.8) or Places.at_signpost(p)):
 					break
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
@@ -1731,6 +1730,11 @@ func _built_over(p: Vector2, r: float) -> bool:
 	return in_court(p, r) or _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
 
 
+## ... or a place that is kept clear of trees and bushes?
+func _taken(p: Vector2, r: float) -> bool:
+	return _built_over(p, r) or Places.clears(p, r)
+
+
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
 func _no_planting(x: float, z: float, most: float) -> bool:
 	var p := Vector2(x, z)
@@ -1789,7 +1793,7 @@ func _build_nature() -> void:
 			kind = "blossom" if _rng.randf() < 0.6 else "oak"
 		elif absf(x) > 200:
 			kind = "pine" if _rng.randf() < 0.5 else "autumn"
-		TownProps.tree(spare if _built_over(p, 4.0) else tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
+		TownProps.tree(spare if _taken(p, 4.0) else tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
 	await load("res://scripts/outpost/town/wood_edge.gd").grow(self, tm, placed, spare)
 	# bushes, flowers, rocks, mushrooms
 	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
@@ -1797,10 +1801,11 @@ func _build_nature() -> void:
 		await Pace.rest("town: bushes and rocks")
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-186, 34)
-		var to := spare if _built_over(Vector2(x, z), 1.5) else tm
+		var by_gate := Vector2(x, z).distance_to(Vector2(140, 36)) < 11.0      # the water gate is not to be hidden
+		var to := spare if by_gate or _taken(Vector2(x, z), 1.5) else tm
 		if ground._cell(ground.carve, x, z) > 0.5:
 			if _rng.randf() < 0.3:
-				TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
+				TownProps.rock(spare if by_gate else tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
 			continue
 		if _hits_footprint(Vector2(x, z), 1.5) or _no_planting(x, z, 0.9) or _in_homestead(Vector2(x, z)):
 			continue
@@ -1820,7 +1825,7 @@ func _build_nature() -> void:
 		var side := 1.0 if _rng.randf() < 0.5 else -1.0
 		var local := Vector2(side * (half.x + 0.7), _rng.randf_range(-half.y * 0.5, half.y * 0.5))
 		var wp: Vector2 = c + local.rotated(-f[2])
-		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
+		TownProps.bush(spare if _taken(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	footprints = now
 	for i in range(_stairs_gone.size() - 1, -1, -1):      # so grass grows here
 		footprints.remove_at(_stairs_gone[i])
@@ -1880,6 +1885,18 @@ func _in_homestead(p: Vector2) -> bool:
 	return false
 
 
+func grass_material(far_share: float) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
+	mat.set_shader_parameter("mask_tex", ground.paint_texture())
+	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
+	mat.set_shader_parameter("far_share", far_share)
+	mat.set_shader_parameter("flex", 0.2)
+	mat.set_shader_parameter("flex_height", 0.3)
+	mat.set_shader_parameter("push_ground", 1.0)
+	return mat
+
+
 func _build_grass() -> void:
 	const BLADES := 80
 	const FAR_BLADES := 14
@@ -1887,14 +1904,7 @@ func _build_grass() -> void:
 	const STEP := 1.25
 	const NEAR := 43.0     # chunks nearer than this get the full blades
 	var turf := preload("res://scripts/plants/turf_mesh.gd")
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
-	mat.set_shader_parameter("mask_tex", ground.paint_texture())
-	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
-	mat.set_shader_parameter("far_share", float(FAR_BLADES) / BLADES)
-	mat.set_shader_parameter("flex", 0.2)
-	mat.set_shader_parameter("flex_height", 0.3)
-	mat.set_shader_parameter("push_ground", 1.0)
+	var mat := grass_material(float(FAR_BLADES) / BLADES)
 	var meshes: Array[ArrayMesh] = [turf.patch(BLADES, BLADES, 1.6, 0.17, 0.42, 2, town_seed),
 			turf.patch(FAR_BLADES, BLADES, 1.6, 0.17, 0.42, 0, town_seed)]
 	for m in meshes:
@@ -1922,7 +1932,7 @@ func _build_grass() -> void:
 				# round a house, which wants grass right up to the wall.
 				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or _in_homestead(Vector2(x, z))):
 					continue
-				if in_court(Vector2(x, z), -0.5):
+				if in_court(Vector2(x, z), -0.5) or Places.bare(Vector2(x, z)):
 					continue
 				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
 				if up.y < 0.86:

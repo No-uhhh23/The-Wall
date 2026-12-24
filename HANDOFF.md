@@ -97,6 +97,29 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
 - Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
 
+## Fifty places in the town refurbished (Dec 24, thread "Refurbish the outpost town")
+
+- **Places** are one script each in `scripts/outpost/town/places/`, listed in `places.gd` (script, circles kept clear of trees, worn earth, circles without grass). They draw in the world's frame with dice of their own (`J.dice(n)`). Rule: never change how often the town's shared `_rng` is asked, or everything after it moves; draw what you no longer want into a thrown-away `TownMesh` (`spare` in `town_builder.gd`).
+- Added: arrival green with the climbers' tree, climb gate (`gatehouse.gd`), Lookout, cliff walk west and east, lane edges (`verges.gd`), Moonwell, duel ring, lantern road to the cave, crossings, stair garden, stone rings, ruined halls and houses (`old_rooms.gd`), hand, legs, head and throne of the old giants, four watchtowers, two camps, training, stable and bath yards, for-sale plots (`scripts/housing/plot_stories.gd`), 17 cottage gardens, churchyard of empty graves.
+- Scores and what would lift each thing further: `docs/quality/refurbish_town_50.md` (all 50 at 8 or 9).
+- **Lane edges**: `town_ground.gdshader` cuts the turf off at a ragged lip near the camera; `town_grass.gdshader` does the same sum so the blades stand up to it. Change both together. Graves (`churchyard.gd` `_grow`) use the ground's and the meadow's own materials (`town.ground_mat`, `town.grass_material()`).
+- **Cost**: `commit_in_squares(..., fine_to)` puts materials with under 2.6 square metres in a square into a "Fine" mesh, not drawn past 75 m. Against main before: 2 to 5% more draw calls, 10 to 25% more triangles really drawn, inside the limits.
+- `props_seated_test` also reports 19 things on main (Heart Tree twigs, stream lip, chimney smoke): not new. Do not save scripts while a picture run is loading: it stores the old town under the new files' key.
+- **Houses remade** in `town_landmarks.gd`: mushroom house, armory, stash, windmill, map tower, stargazer, backs of the bunkhouses. **Indoors**: `rails.gd` (each owner's own stair rail), `tower_things.gd` (map tower and windmill floors), `cathedral.gd` `_altar`.
+- **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
+- Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
+
+## Fifty places in the new land refurbished (Dec 24, thread "Refurbish the new land's places")
+
+- Castle Windhallow (20 things), the great rocks (12) and 18 hand-made places outside the two old squares. Critic's scores: `docs/quality/refurbish_dec24_scores.md` once that branch is in; the sheets are in the project files, `critic/dec24/places/`.
+- **Places**: `scripts/beyond/places/<key>.gd` on `stead.gd`, spots in `beyond_places.gd`. `draw()` runs on a worker with the kit `k` (`far_kit.gd`, `place_kit.gd`), `dress()` on the main thread. `k._g(x, z)` is the ground in the place's own space: **anything with a flat floor must be built down to the lowest ground round it** (inn, well), or a corner hangs in the air on a dune. Look from three sides: `at=name:x,z,dist,20|140|260,up`.
+- **Everything must be reachable on foot**: `tests/places_test.gd` walks to every spot and chest, also chests one wins there (`--only=key --trace` says how near one gets).
+- **Blown sand** is `k.drift(..., "dune_drift")`: `art/shaders/sand_drift.gdshader` does the same sum as the red part of `rim_regions.gdshaderinc` (change both together) and takes the ground's slope at its rim. Long and low with thin ends; round heaps look like separate things.
+- **Great rocks**: `tools/sculpt/regions.py`. Basalt (`colonnade`) and black glass are exact flat-faced meshes, not sculpted fields; in the glass, vertex colour means how thin it is. The crag (`nunatak`) is a height map worn by water (`worn()`), like the ranges. Ice cracks are straight lines in `region_ice.gdshader`.
+- **Windhallow**: `windhallow.gd`, `windhallow_rooms.gd`; after changing walls, floors or stairs bake `tests/bake_castle_ways.gd -- --no-mobs` and commit the result.
+- `tests/look.gd`: `--eye=name:Landmark:x,y,z:x,y,z` looks from point to point in a landmark's own space (empty name: the world's); the weather is held still unless `--weather=1`. In `--serve` each view stands on its own line with ` | hour`.
+- Shore boulders and shelves keep off hand-made places (`rim_shores.gd`, `rim_strewn.gd`).
+
 ## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
 - What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
@@ -585,7 +608,8 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   are safe to cross; where a trail runs the crust is always closed), `lava_lake`, `lava_stream`. The light over the volcano tints greys strongly: judge its rock in Vulkan at noon and at 16 h before changing it. Small things by the
   hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
   Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. It has no trail: the trails' grid stops at x 2048.
-  Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops. Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
+  Volcano: `rim_burnt` says where ash and black rock lie, `ash_tint` keeps them black in either light (last in `terrain_pbr`). The form `buttress` climbs a steep wall: `_stand` fits it to the slope and lays rubble below; its angle must point downhill. Two of the `SPRINGS` flow into the western valley.
+  Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops and a grove on every stretch of the lakes' shores (`_shores`). Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
 - **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` (on since VERSION 22) adds bays, gullies and slumps. `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
@@ -2190,6 +2214,27 @@ posts every ~21 m (some with real lights), edge stones, and cairns where it
 meets the Wall. Trees keep 3.6 m clear of the trails (`_near_path`).
 
 ## The intro and the first night (`scripts/intro/`, `scenes/intro/`)
+
+**Dec 24, the opening refurbished** (50 things, each judged 8 or more by a separate critic:
+`docs/quality/opening_50.md`). Where it lives:
+- `shadow_play.gd` + `shadow_sheet.gdshader`: the prologue as a painted, moving shadow-play; `intro_prologue.gd`
+  runs it, Odric's voice tells it. The dream at the inn uses the same sheet. Pictures: `tests/shadow_play_shots.gd`.
+- `title_card.gd`: the one design for every title (`hosts.show_title(title, under, hold, dusk)`; `dusk` = shade
+  behind it, off over the climb).
+- `climb_wayside.gd`: the bottom camp and what seven earlier climbers left at the bends, lanterns, waymark.
+- `climb_rock.gdshader`: a photo laid from the nearest of 26 directions, so nothing is drawn out into streaks;
+  moss by patches; `bare` for the Wall's own stone. Hand-made derivatives (textureGrad) are needed there, or
+  every seam between two directions shows as a dotted line.
+- `climb_scenery.gd`: `_ledge_beds` (broken stone under all ledges, near, plain and shadow copies), `_lip`
+  (crags on the cliff's top, outside the town's wall), `_waterfall` (follows the rock, stays behind the road),
+  `_spring_sill`, birds as one mesh with a beating shader.
+- `tour_props.gd`: what the tour stops show (the boot on the stall, the Wall stone you touch, the wall of keys).
+- `beyond_satchels.gd`: the three lost packs, each with words of whoever dropped it.
+- All words are in `intro_lines.gd`; the answer to Odric's "why did you climb" is kept and comes back later.
+- Pictures without the town: `tests/climb_course_shots.gd` (`--only=camp,far,falls,shelf,under2,3.2.side`);
+  the tour stops in town: `tests/tour_shots.gd` (opengl3, about 8 GB, run nothing else beside it).
+- Traps: `wonder_ware` on hand-made meshes needs `"baked": 0.0` or they come out black. A step in `_rock_info`
+  narrower than the 1.5 m grid shows as stairs. Recordings were made by machine and nobody has listened to them.
 
 New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.tscn`
 (a few prologue lines over black; Tab skips the climb), which loads

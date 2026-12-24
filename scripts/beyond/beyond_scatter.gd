@@ -171,7 +171,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 21
+const PLAN_VERSION := 22
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -576,6 +576,8 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	var sink := 0.3 * s
 	if kind == Kind.OUTCROP:
 		sink = 0.45 * s
+	elif kind == Kind.BOULDER and b == BeyondWorldGen.Biome.FROSTPEAKS:
+		sink = 0.62 * s  # snowed in
 	elif kind in [Kind.LOG, Kind.SUCCULENT, Kind.POOL]:
 		sink = 0.0 if kind == Kind.POOL else 0.1
 	elif kind == Kind.BONES:

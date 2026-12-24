@@ -7,7 +7,7 @@ const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const LAVA := Vector2(3250.0, 230.0)
 
 ## Where the melt breaks out of the flanks.
-const SPRINGS := [Vector2(3085, 470), Vector2(3300, 520), Vector2(3480, 330), Vector2(3420, 40), Vector2(3180, -110), Vector2(2985, 120), Vector2(2960, 330)]
+const SPRINGS := [Vector2(3085, 470), Vector2(3300, 520), Vector2(3480, 330), Vector2(3420, 40), Vector2(3180, -110), Vector2(2985, 120), Vector2(2960, 330), Vector2(2320, 740), Vector2(2130, 840)]
 
 const STEP := 4.0                        # metres from one cross-section of a stream to the next
 

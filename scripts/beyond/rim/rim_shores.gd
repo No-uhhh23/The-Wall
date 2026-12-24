@@ -99,8 +99,17 @@ func _plan() -> Dictionary:
 	var items := {}
 	var solid := {}
 	var rng := RandomNumberGenerator.new()
+	var yards: Array[Vector3] = []             # the hand-made places out here: nothing big lies on their floors
+	for k: StringName in BeyondPlaces.PLACES:
+		var q: Vector2 = BeyondPlaces.PLACES[k].xz
+		if not BeyondWorldGen.inside(q.x, q.y):
+			yards.append(Vector3(q.x, q.y, float(BeyondPlaces.PLACES[k].radius) * 0.75))
 	var put := func(kind: int, v: int, xf: Transform3D, hard: bool) -> void:
 		var at := Vector2(xf.origin.x, xf.origin.z)
+		if kind != COBBLE and kind != STONE:
+			for y in yards:
+				if at.distance_squared_to(Vector2(y.x, y.y)) < y.z * y.z:
+					return
 		(items.get_or_add([kind, v, Vector2i((at / float(SIDE[kind])).floor())], []) as Array).append(xf)
 		if hard:
 			(solid.get_or_add(Vector2i((at / BLOCK).floor()), []) as Array).append([kind, v, xf])
