@@ -6,7 +6,8 @@ extends SceneTree
 ## "over plain" is what the material costs more than one flat colour in the same place.
 
 const WALLS := ["plaster", "stone", "stone_warm", "ancient", "planks", "timber", "shingle_red", "slate", "thatch", "wood"]
-const GROUNDS := {"grass": Color(0, 0, 0, 0), "dirt": Color(1, 0, 0, 0), "cobbled": Color(0, 1, 0, 0), "flagged": Color(0, 0, 1, 0), "lane": Color(0.5, 0, 0, 0), "forest": Color(0, 0, 0, 0)}
+const GROUNDS := {"grass": Color(0, 0, 0, 0), "dirt": Color(1, 0, 0, 0), "cobbled": Color(0, 1, 0, 0), "flagged": Color(0, 0, 1, 0), "lane": Color(0.5, 0, 0, 0), "forest": Color(0, 0, 0, 0),
+	"mixed": Color(0, 0, 0, 0), "stream": Color(0, 0, 0, 0)}      # every kind of ground running into the next; the same under water
 const EYES := {"near": 7.0, "far": 38.0}
 
 var args := {"size": "1920x1080", "only": "", "frames": "40", "out": "", "with": ""}
@@ -58,6 +59,16 @@ func _wanted(n: String) -> bool:
 func _ground(g: String) -> void:
 	var img := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	img.fill(GROUNDS[g])
+	if g in ["mixed", "stream"]:
+		img = Image.create_empty(200, 200, false, Image.FORMAT_RGBA8)
+		var n := FastNoiseLite.new()
+		n.frequency = 0.09
+		for y in 200:
+			for x in 200:
+				var c := Color()
+				for k in 4:
+					c[k] = clampf(n.get_noise_3d(x, y, k * 100.0) * 3.0 - 0.1, 0.0, 1.0)
+				img.set_pixel(x, y, c)
 	var lane := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	lane.fill(Color(0.5, 1, 0))
 	var m := ShaderMaterial.new()
@@ -70,7 +81,7 @@ func _ground(g: String) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(500, 500)
 	mi.mesh = pm
-	mi.position.z = z
+	mi.position = Vector3(0, -0.3 if g == "stream" else 0.0, z)
 	root.add_child(mi)
 	cam.position = Vector3(3, 4.0, z + 6)
 	cam.rotation_degrees = Vector3(-38, 20, 0)
