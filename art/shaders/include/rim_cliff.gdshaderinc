@@ -13,7 +13,7 @@ void rim_cliff(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn, v
 		plain *= carved;
 		float tone = mix(mix(0.40, 0.92, r.x * r.x), 0.60, plain * 0.8) * mix(0.90, 1.05, fine);
 		float grey = dot(c, vec3(0.333));
-		vec3 stone = mix(vec3(0.395, 0.42, 0.45) * (1.0 - 0.72 * wb.y) * (0.65 + 0.35 * clamp(grey / 0.22, 0.0, 2.0)), c, 0.18) * mix(vec3(1.06, 0.98, 0.89), vec3(0.90, 0.97, 1.06), r.y);
+		vec3 stone = mix(vec3(0.425, 0.422, 0.415) * (1.0 - 0.72 * wb.y) * (0.65 + 0.35 * clamp(grey / 0.22, 0.0, 2.0)), c, 0.18) * mix(vec3(1.06, 0.98, 0.89), vec3(0.95, 0.99, 1.02), r.y);
 		// Rain washes the open faces pale and leaves the hollows dark and damp.
 		tone *= mix(1.0, mix(0.38, 1.16, smoothstep(0.05, 0.80, light)) * mix(0.78, 1.12, smoothstep(0.35, 0.65, nm.b * 0.6 + nb.g * 0.4)), carved);
 		c = mix(c, stone * tone, cliff * (1.0 - 0.4 * snow));

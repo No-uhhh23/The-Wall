@@ -555,11 +555,12 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
   open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
   where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
-- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 82 blocks of 512 m, 1.5M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 83 blocks of 512 m, 1.46M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+  Big shapes come first: `gap0`/`who0` (great breaks, about 235 m) in `carve_cliffs.py`, then beds, then thin ledges. Stone near the rim skips the `alt` and `cr` photo lookups (`rim_beds`), which nearly halved the time the cloud takes for a picture. Low sun is tinted cooler over bare land in `beyond_atmosphere.gd` `_mood_at`, or evening cliffs turn orange.
 - **Blocks along the brink**: `RimShores._brink` (kind BLOCKS, solid, seen to 2 km). Worn trails exist inside the squares only (`BeyondTrails` drops places outside: its grid ends there).
 - **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
   `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
