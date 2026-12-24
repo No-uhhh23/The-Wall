@@ -48,8 +48,14 @@ func _boot(town: TownBuilder) -> void:
 	var plan: Dictionary = TownProps.MarketStall.PLANS[best.wares]
 	var frame := Transform3D(Basis(Vector3.UP, deg_to_rad(best.yaw)), Vector3(best.at.x, town._gy(best.at.x, best.at.y), best.at.y))
 	var side := signf((frame.affine_inverse() * here).x)
-	# on a crate of its own beside the counter, where nobody can miss it
-	var foot := frame * Vector3(side * (float(plan.w) * 0.5 + 0.62), 0.0, 1.45)
+	# on a crate of its own beside the counter, where nobody can miss it, at the end that is clear of the road
+	var foot := Vector3.ZERO
+	for end: float in [side, -side]:
+		foot = frame * Vector3(end * (float(plan.w) * 0.5 + 0.62), 0.0, 1.45)
+		var rd := town.nearest_road(Vector2(foot.x, foot.z))
+		if float(rd.dist) > float(rd.w) * 0.5 + 0.1:
+			side = end
+			break
 	foot.y = town._gy(foot.x, foot.z)
 	var spot := foot + Vector3(0, CRATE + 0.012, 0)
 	# a square of red cloth under it, a price on a string that has been changed more than once
