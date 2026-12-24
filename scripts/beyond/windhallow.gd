@@ -764,6 +764,11 @@ func _last_step() -> void:
 		var foot := z + span - 1.1
 		var ground := minf(_ground(PIER_X, foot), 0.0)
 		var deep := clampf(ground - 1.5, -17.0, -1.5)
+		if ground < -14.0:      # past the edge: it leans back on two struts let into the cliff
+			deep = -3.2
+			for s: float in [-1.0, 1.0]:
+				tm.box(Vector3(PIER_X + s * 1.75, -10.6, foot - 6.0), Vector3(1.7, 21.0, 2.0), stone, Vector3(38, 0, 0), false)
+				tm.box(Vector3(PIER_X + s * 1.75, -7.4, foot - 3.5), Vector3(2.0, 0.6, 2.4), dark, Vector3(38, 0, 0), false)
 		_push(Vector3(PIER_X, 0, z + span * 0.5 - 1.1), 90.0)
 		_arch_wall(tm, span * 0.5 - 1.1, 0.9, 3.6, U - 0.5, -w, w, stone, trim, 6)
 		for s: float in [0.0, 180.0]:

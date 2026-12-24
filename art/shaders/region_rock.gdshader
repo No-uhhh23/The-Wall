@@ -22,6 +22,7 @@ uniform float talus : hint_range(0.0, 1.0) = 0.0;       // slopes of rubble belo
 uniform bool red_sand = false;                           // the top layer is the desert's own ground (rim_regions.gdshaderinc)
 uniform float crease : hint_range(0.0, 1.0) = 0.42;       // how dark the hollows go
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
+uniform float glass : hint_range(0.0, 1.0) = 0.0;       // volcanic glass: the sky lies in its faces, its thin edges let light through
 uniform vec3 vein : source_color = vec3(0.0);           // light in the joints
 uniform float vein_power = 0.0;
 uniform float vein_top = 30.0;                           // up to this height
@@ -99,6 +100,19 @@ void fragment() {
 	SPECULAR = mix(0.25, 0.65, gloss);
 	AO = mix(0.35, 1.0, open) * mix(0.75, 1.0, r.height);
 	AO_LIGHT_AFFECT = 0.35;
+	if (glass > 0.0) {
+		vec3 look = normalize(p - CAMERA_POSITION_WORLD);
+		vec4 at = noise4(vec2(dot(p, normalize(vec3(n.z + 0.01, 0.0, -n.x))), p.y), 6.5);
+		float shell = sin(at.r * 34.0 + at.g * 9.0);           // it breaks in shells, one ring inside the other
+		vec3 face = normalize(n + 0.10 * shell * vec3(-n.z, 0.6, n.x) + vec3(at.g - 0.5, at.b - 0.5, at.r - 0.5) * 0.45);
+		vec3 back = reflect(look, face);
+		float sheen = 0.13 + 0.70 * pow(1.0 - clamp(abs(dot(look, face)), 0.0, 1.0), 3.0) + 0.20 * smoothstep(0.35, 0.8, back.y);
+		vec3 sky = mix(vec3(0.05, 0.045, 0.055), vec3(0.42, 0.55, 0.74), smoothstep(-0.25, 0.55, back.y));
+		ALBEDO = mix(ALBEDO, sky, clamp(sheen, 0.0, 0.85) * glass * (1.0 - cap));
+		ALBEDO += vec3(0.30, 0.13, 0.045) * smoothstep(0.985, 1.0, COLOR.r) * glass * (1.0 - cap) * 0.35;
+		ROUGHNESS = mix(ROUGHNESS, 0.10, glass * (1.0 - cap));
+		SPECULAR = 0.8;
+	}
 	if (vein_power > 0.0) {
 		float line = 1.0 - smoothstep(0.0, 0.05, abs(mid.r - 0.5 + (wide.b - 0.5) * 0.3));
 		float lit = line * smoothstep(0.42, 0.62, wide.g) * (0.35 + 0.65 * smoothstep(0.75, 0.35, COLOR.r)) * (1.0 - smoothstep(vein_top * 0.3, vein_top, v_up)) * (1.0 - cap);

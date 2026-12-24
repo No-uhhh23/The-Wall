@@ -64,16 +64,19 @@ func _flat(p: Vector3, yaw: float, wide: float, high: float, seed_: int) -> void
 	noise.frequency = 0.22
 	noise.fractal_octaves = 3
 	k.into(p, yaw)
-	const N := 16
-	const M := 9
+	const N := 26
+	const M := 14
 	var f := func(i: int, j: int) -> Vector3:
 		var u := i / float(N) * 2.0 - 1.0
 		var v := j / float(M)
 		var x := u * wide * 0.5
 		var crest := high * (1.0 - pow(absf(u), 2.6)) * (0.80 + 0.42 * noise.get_noise_1d(x * 2.3 + seed_ * 9.0)) + 0.25
 		var y := crest * v - 0.35 * (1.0 - v)
-		var facet := snappedf(noise.get_noise_2d(x * 1.4, y * 1.6) * 2.2, 0.32)
+		var facet := (1.0 - absf(noise.get_noise_2d(x * 1.1 + 40.0, y * 0.8)) * 3.4) * 0.55 + noise.get_noise_2d(x * 4.0, y * 6.0) * 0.35      # ribs and hollows, as the real ones have
 		return Vector3(x + 0.25 * noise.get_noise_2d(y * 3.0, x), y, 1.9 * (1.0 - u * u) * (1.0 - 0.62 * v * v) - 0.9 + facet * (0.5 + 0.5 * sin(PI * v)))
+	var turn := func(i: int, j: int) -> Vector3:
+		var m: Vector3 = (f.call(mini(i + 1, N), j) - f.call(maxi(i - 1, 0), j)).cross(f.call(i, mini(j + 1, M)) - f.call(i, maxi(j - 1, 0))).normalized()
+		return m if m.z > 0.0 else -m
 	var solid := PackedVector3Array()
 	for i in N:
 		for j in M:
@@ -84,7 +87,7 @@ func _flat(p: Vector3, yaw: float, wide: float, high: float, seed_: int) -> void
 			var n: Vector3 = (b - a).cross(d - a).normalized()
 			if n.z < 0.0:
 				n = -n
-			k.tm.quad(a, b, c, d, "painted_rock", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [n, n, n, n])
+			k.tm.quad(a, b, c, d, "painted_rock", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [turn.call(i, j), turn.call(i + 1, j), turn.call(i + 1, j + 1), turn.call(i, j + 1)])
 			var back := -n * 0.05
 			k.tm.quad(a + back, b + back, c + back, d + back, "cloth_oat", [Vector2(a.x, a.y), Vector2(b.x, b.y), Vector2(c.x, c.y), Vector2(d.x, d.y)], [-n, -n, -n, -n])
 			solid.append_array([a, b, c, a, c, d])

@@ -209,11 +209,16 @@ def sisters():
     """Four of them, shawls over their heads, the smallest a little behind: until one walks round, and they are stone."""
     h = .68; ax, G = grid((-44, -16, -27), (44, 68, 27), h); X, Y, Z = G; F = np.full(X.shape, 50.)
     for k, (x, z, r, H, bow) in enumerate([(-24, 3, 6.6, 50, .06), (-6, -4, 7.6, 63, .03), (11, 2, 6.0, 46, -.05), (26, -3, 4.8, 29, -.10)]):
-        t = Y / H; px = X - x - bow * np.clip(Y - H * .5, 0, 99) - noise(ax, .03, 60 + k, 1) * 1.2; pz = Z - z + np.clip(Y - H * .62, 0, 99) * .10
-        e = np.interp(t, [-.4, 0, .22, .45, .60, .68, .745, .79, .83, .90, .955, .97, 1.], r * A([2.5, 1.85, 1.30, .92, 1.02, 1.22, 1.08, .56, .70, .84, .70, .98, .86]))
-        F = smin(F, np.maximum(np.hypot(px, pz * 1.12) - e, (Y - H) * .85), 1.2)
-        F = np.maximum(F, -(np.sqrt((px / (r * .50)) ** 2 + ((Y - H * .872) / (H * .062)) ** 2 + ((pz + r * .82) / (r * .74)) ** 2) - 1) * r * .5)      # the shadow under the shawl
-    F = F * .92 - strata(ax, G, 31, (2.2, 6.5), 4.6, .50, joint=.5, miss=.05) * ss(-6, 6, Y)
+        t = Y / H; px = X - x - bow * np.clip(Y - H * .5, 0, 99) - noise(ax, .03, 60 + k, 1) * 1.0; pz = Z - z + np.clip(Y - H * .66, 0, 99) * .24
+        wide = np.interp(t, [-.4, 0, .20, .44, .56, .66, .73, .78, .82, .88, .94, .98, 1.], r * A([2.9, 2.15, 1.55, 1.02, 1.04, 1.24, 1.12, .84, .76, .76, .60, .34, .05]))      # skirt, waist, shoulders, a veiled head
+        deep = np.interp(t, [-.4, 0, .20, .44, .56, .66, .73, .78, .82, .88, .94, .98, 1.], r * A([2.7, 2.00, 1.45, .92, .90, .86, .82, .80, .80, .80, .64, .36, .05]))
+        th = np.arctan2(pz, px); fold = np.sin(th * 11 + noise(ax, .05, 90 + k, 1) * 3) * .055 * r * (1 - ss(.50, .62, t)) + np.sin(th * 5 + k) * .05 * r * (1 - ss(.70, .78, t))      # the cloth hangs in folds
+        q = np.hypot(px / wide, pz / deep); one = (q - 1) * np.minimum(wide, deep) * .85 - fold
+        F = smin(F, np.maximum(one, (Y - H) * .85), 1.0)
+        arms = (np.sqrt((px / (r * 1.0)) ** 2 + ((Y - H * (.555 + .02 * np.abs(px) / r)) / (H * .032)) ** 2 + ((pz + r * .80) / (r * .42)) ** 2) - 1) * r * .4      # arms folded under the shawl
+        F = smin(F, arms, 1.6)
+        F = np.maximum(F, -(np.sqrt((px / (r * .44)) ** 2 + ((Y - H * .862) / (H * .052)) ** 2 + ((pz + r * .86) / (r * .62)) ** 2) - 1) * r * .44)      # the shadow under the shawl
+    F = F * .92 - strata(ax, G, 31, (2.2, 6.5), 4.6, .26, joint=.3, miss=.02) * ss(-6, 6, Y)
     return whole(F, ax, h, .6)
 
 
