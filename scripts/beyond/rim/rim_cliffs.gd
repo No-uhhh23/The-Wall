@@ -74,7 +74,9 @@ func _harden(b: Vector2i) -> void:
 		_bodies.erase(b)
 		return
 	var shape := ConcavePolygonShape3D.new()
+	Pace.build_in_play()
 	await Pace.on_worker(func() -> void: shape.set_faces(faces), "rim: solid rock")
+	Pace.built_in_play()
 	if not is_inside_tree():
 		return
 	var body := StaticBody3D.new()
