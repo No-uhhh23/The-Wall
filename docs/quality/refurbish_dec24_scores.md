@@ -358,3 +358,14 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | mobs | 6 | 43 | Fire creatures | 8 | Bombs thrown high with rings where they land, you have to move. Next: smoke before the throw |
 | 1 | mobs | 6 | 44 | Quills | 7 | It turns its back and shoots, right, but the quills are a few faint white hairs and nothing warns you before they fly |
 | 1 | mobs | 6 | 45 | Ways to fall | 9 | The ray comes apart into cloud, the crawler blows up once more and goes cold, the lamp fades out in its owner's hand |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 2 | mobs | 7 | 22 | Skua ledges | 9 | Six-sided columns broken into steps, a stolen crown and arrows in the nests, rock that grew there |
+| 2 | mobs | 7 | 24 | Tide heap | 8 | Crab claws and shells one can name, washed against the wreck. Next: some still wet and shining |
+| 2 | mobs | 7 | 25 | Scarab mounds | 8 | Sand-crusted lumps with fire inside, quiet by day and lovely at night. Next: one half rolled away with a track behind it |
+| 2 | mobs | 7 | 26 | Cobra's nest | 8 | Torn skins draped over the rocks round a clutch of eggs. Next: from near the scales are holes like chicken wire, close most of them |
+| 2 | mobs | 7 | 27 | Thunderquill wallow | 8 | Sunk into the grass, mud trodden out at the sides. Next: water standing in it |
+| 2 | mobs | 7 | 30 | Mud slide | 7 | Reads as a slide now, but the mud lies on the pebbles with a hard torn edge like brown paper, and no stone comes through it |
+| 2 | mobs | 7 | 31 | Otter holt | 8 | Roots, wet earth and shells sorted by colour on the stones. Next: a wet path from the water |
+| 2 | mobs | 7 | 44 | Quills | 8 | The crest rises and rattles first, then a fan of striped quills, and the misses stay standing. Next: let you pick one up |
