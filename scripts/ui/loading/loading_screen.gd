@@ -785,6 +785,7 @@ static func quit_safely(tree: SceneTree) -> void:
 	if _quitting:
 		return
 	_quitting = true
+	Pace.closing = true   # between two jobs, a builder would otherwise start its next one as the game shuts down
 	if Pace.busy():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		AudioServer.set_bus_mute(0, true)
