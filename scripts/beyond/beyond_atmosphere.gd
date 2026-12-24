@@ -44,7 +44,7 @@ const MOODS := {
 	# and the rest is measured against that.
 	B.NIGHTFOLD: {"fog": Color(0.66, 0.78, 1.02), "density": 0.0011, "horizon": Color(0.74, 0.84, 1.08),
 		"sun": Color(1.0, 0.98, 0.94), "sun_energy": 3.2, "ambient": 4.4, "fx": {"spores": 1.0}, "dark": 1.0},
-	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
+	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0004, "horizon": Color(0.68, 0.72, 0.76),
 		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}, "moonlit": 2.4},
 }
 
@@ -169,7 +169,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	out.density *= 1.0 - bare * 0.6
 	out.sun_energy *= 1.0 + bare * 0.35
 	# and nothing dyes it: in the evening rock, grass and water keep their own colours
-	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.90, 1.02, 1.20), bare * 0.85)
+	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.82, 1.04, 1.36), bare * 0.9)
 	for key: String in ["fog", "horizon"]:
 		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38
