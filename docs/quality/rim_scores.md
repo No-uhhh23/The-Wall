@@ -15,6 +15,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 | 7 | 9abbaf4 regions | - | - | - | - | - | 7.5 | **8** | 7 | 7 | - |
 | 8 | 8bd0684 cliffs, light; 5c8fdff regions | rim cliffs 7.5 | **8** | - | - | - | **8** | - | **8** | 7.5 | - |
 | 9 | 74e9751 rim cliffs | **8** | - | - | - | - | - | - | - | - | - |
+| 10 | 3fd7fe2, all on one main | **8** | **8** | **8** | **8** | (8) | **8** | **8** | **8** | **8** | **8** |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
@@ -61,3 +62,9 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 - **Light, tundra, headlands, rim cliffs 8: done.** Left: **volcano 7.5**, only the horn valley (1950,900,30,-70,3, Vulkan): colonnades like flat black fences, no glow on the valley floor.
 - Far water had even stripes from the new sun sparks (fallW, rimE, 4750,-1170,520,85,-4,14); lakes thread says fixed in PR 370 (6a1cd47), not yet checked by me.
 - Next: when the volcano is merged, the whole of `critic_round.sh` on one main plus 4750,-1170,520,85,-4,14 and head2 -3300,-4300,1.8,-120,0, then the score of the whole.
+
+## Round 10 (Dec 24), the last full look: 8
+- Six far and eight foot pictures on 3fd7fe2. The horn valley is now one of the strongest views; the water's stripes are gone.
+- Timed out, so not seen again: the crater (8 in round 8) and south (the cloud, 8 in round 3; the cloud's far cut-off was mended since).
+- Never judged: the whole game in its own renderer with plants and light together (runs out of memory in the cloud), movement, framerate on a real card.
+- What would lift it towards 9: near ground on foot (plain grass on the East Cape, the headland hillside at -2700,-3900 stretched and flat), the pebbly block in fallW, the lava stream's even width.
