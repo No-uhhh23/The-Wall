@@ -91,7 +91,7 @@ void fragment() {
 	float px = max(length(dFdx(v_world)), length(dFdy(v_world)));   // metres per pixel
 	vec2 uv = UV;
 	float thin = COLOR.r;
-	float foam = COLOR.g;
+	float foam = COLOR.g * mix(1.0, 0.25 + 0.75 * smoothstep(0.36, 0.62, nz(UV * vec2(1.7, 0.47) + 0.13).r), 0.85 * smoothstep(700.0, 1700.0, dist));      // torn in great pieces: from afar it was one white stripe
 	float open = COLOR.b;
 
 	// --- relief: threads and ripples along the flow, as slopes across it.
@@ -128,6 +128,9 @@ void fragment() {
 	// Skylight on it, soft and from above.
 	float up = n.y * 0.5 + 0.5;
 	vec3 sky_fill = mix(haze_color * 0.55, sky_top * 0.7 + haze_color * 0.5, up) * mix(0.35, 1.0, open);
+	// Orange light on blue water is brown: at sunset the water keeps most of its own colour, and the fire goes to its edges.
+	float ember = smoothstep(0.95, 1.7, haze_color.r / max(haze_color.b, 0.01)) * (1.0 - night);
+	sky_fill = mix(sky_fill, dot(sky_fill, vec3(0.30, 0.45, 0.25)) * vec3(0.72, 1.0, 1.25), 0.62 * ember);
 	vec3 lit = col * (sky_fill * 1.9 + sun_light * max(dot(n, sun_dir), 0.0) * 0.55);
 
 	// Sun through the water: strongest looking toward it.
@@ -142,7 +145,10 @@ void fragment() {
 	// Underfoot that day's gold shows through, in drifts.
 	lit += calm * aloft * old_day * (0.05 + 0.42 * smoothstep(0.42, 0.72, nz(uv * 100.0 / 21.0 + 0.3).r) * (0.5 + 0.5 * t0)) * mix(1.0, 0.45, night) * 0.8;
 	// By day the foot shows the same long threads, paler, with the sky in them.
-	lit += (1.0 - night) * (1.0 - smoothstep(180.0, 520.0, v_world.y)) * mix(body_color, thin_color, 0.35) * (0.05 + 0.85 * t0 * t0 * t0 * t0) * clamp(0.35 + bright, 0.0, 1.0);
+	lit += (1.0 - night) * (1.0 - smoothstep(180.0, 520.0, v_world.y)) * mix(body_color, thin_color, 0.35) * (0.05 + mix(0.85, 0.30, smoothstep(500.0, 1500.0, dist)) * t0 * t0 * t0 * t0) * clamp(0.35 + bright, 0.0, 1.0);
+	// From afar the threads run together, and the great swells in its back show.
+	float swell = nz(uv * vec2(0.83, 0.19)).r * 0.65 + nz(uv * vec2(1.9, 0.31) + 0.4).g * 0.35;
+	lit *= mix(1.0, 0.35 + 1.3 * smoothstep(0.30, 0.70, swell), 0.75 * smoothstep(700.0, 1900.0, dist) * (1.0 - n_front * 0.6));
 	// From afar by day: deep water under a white crest, or it is lost against the sky.
 	float offing = (1.0 - night) * smoothstep(900.0, 2000.0, dist);
 	float white = smoothstep(0.25, 0.75, foam);
@@ -151,8 +157,8 @@ void fragment() {
 	float afar = night * smoothstep(800.0, 2100.0, dist);
 	float high = smoothstep(380.0, 1270.0, v_world.y);
 	float curtain = 0.55 + 0.9 * smoothstep(0.30, 0.75, t0);
-	lit += afar * (mix(body_color, thin_color, 0.45 + 0.35 * high) * (0.14 + 0.95 * high * high) * curtain
-			+ mix(thin_color, edge_color, 0.6) * (pow(1.0 - facing, 2.5) * 0.9 + 1.0 * foam * high + 0.20 * high * high * curtain));
+	lit += afar * (mix(body_color, thin_color, 0.45 + 0.35 * high) * (0.11 + 0.52 * high * high) * curtain * curtain
+			+ mix(thin_color, edge_color, 0.22) * (pow(1.0 - facing, 2.5) * 0.6 + 1.0 * foam * high + 0.20 * high * high * curtain));
 
 	// --- what is inside. Looked at through the surface, so it slides past
 	// behind it as you walk.
@@ -237,7 +243,9 @@ void fragment() {
 	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 3.2 * low))) * haze_max / 0.62 * 0.9;
 	fog = min(fog, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
-	lit = mix(lit, air, clamp(fog, 0.0, 0.92));
+	lit = mix(lit, dot(lit, vec3(0.45, 0.40, 0.15)) * vec3(0.30, 1.20, 1.75) * 1.45, 0.82 * ember * (1.0 - fo) * (1.0 - 0.7 * thin));
+	air = mix(air, dot(air, vec3(0.33)) * vec3(0.95, 0.90, 1.15), 0.5 * ember);
+	lit = mix(lit, air, clamp(fog * (1.0 - 0.35 * ember), 0.0, 0.92));
 
 	ALBEDO = vec3(0.0);
 	EMISSION = lit;

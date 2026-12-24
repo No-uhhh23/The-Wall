@@ -325,7 +325,7 @@ void fragment() {
 			wet *= 1.0 - rim * 0.55 * smoothstep(0.95, 0.5, wet);     // the rims stand out where it is shallow
 		}
 		g.albedo = swept(g.albedo, wc.y * 0.8);
-		g.albedo = mix(g.albedo, vec3(0.80, 0.84, 0.88), wet);
+		g.albedo = mix(g.albedo, vec3(0.58, 0.65, 0.73), wet);      // darker than the crust, or at noon the whole pan is one white
 		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
 	}
 	float lit_vein = 0.0;
@@ -380,7 +380,7 @@ void fragment() {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
 			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure;
-			if (alt > 0.02) {
+			if (alt > 0.02 && ROCK_ALT[b1] != ROCK_OF[b1]) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
 				float l2 = dot(r2.albedo, vec3(0.299, 0.587, 0.114));
@@ -514,7 +514,7 @@ void fragment() {
 			c = mix(dry, c, bank);
 			result.n = normalize(mix(dry_n, result.n, bank));
 		}
-		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist);
+		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist, rim_carved);
 	} else if (p.x > 1600.0 && wb.y > 0.02) {      // the old land turns to lava rock on its way to the Cinder Horn
 		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, wb.y * smoothstep(1600.0, 1900.0, p.x), 0.0, 0.0), vec4(0.0), 0.0, dist);
 	}

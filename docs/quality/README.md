@@ -9,6 +9,7 @@ One line for every asset in the game. The bar it has to meet: [QUALITY_BAR.md](.
 | [characters_items.md](characters_items.md) | Check every character, creature and item |
 | [far_views_town.md](far_views_town.md) | Improve far views from town |
 | [new.md](new.md) | whoever builds it |
+| [far_views_north.md](far_views_north.md) | Improve far views in the north |
 | [screens_sound_speed.md](screens_sound_speed.md) | open |
 
 It is split by checker so that two threads rarely edit the same file.

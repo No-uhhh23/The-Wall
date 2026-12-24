@@ -42,11 +42,11 @@ const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSS
 // A second rock that streaks through the first in big patches (variety on
 // long mountain faces).
 const int ROCK_ALT[12] = int[12](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK,
-	L_MOSSROCK, L_PALEROCK, L_ROCK, L_ROCK);
+	L_MOSSROCK, L_PALEROCK, L_BASALT, L_BASALT);      // (pale rock in the black cliffs of the last two shone like lamps by moonlight)
 const vec3 GROUND_TINT[12] = vec3[12](
 	vec3(0.90, 0.92, 0.80), vec3(0.78, 0.84, 0.70), vec3(1.0, 0.99, 0.97), vec3(0.90, 0.90, 0.88),
 	vec3(0.70, 0.74, 0.60), vec3(0.68, 0.74, 0.76), vec3(0.98, 1.02, 1.0), vec3(0.98, 1.02, 0.92),
-	vec3(0.74, 0.69, 0.55), vec3(0.90, 0.87, 0.85), vec3(0.80, 0.88, 0.96), vec3(0.62, 0.74, 0.70));
+	vec3(0.74, 0.69, 0.55), vec3(0.80, 0.77, 0.76), vec3(0.80, 0.88, 0.96), vec3(0.62, 0.74, 0.70));
 // A drier / sun-bleached version of each ground, blended in broad patches.
 const vec3 GROUND_DRY[12] = vec3[12](
 	vec3(1.10, 1.00, 0.70), vec3(0.95, 0.85, 0.62), vec3(0.98, 0.98, 1.01), vec3(1.12, 1.04, 0.92),
@@ -66,7 +66,7 @@ vec3 shore_heath(vec3 land, float dry) {
 // Bare earth on slopes and sand at the water, by region: the photos are of pale
 // earth and a pale beach, which in dark country glared from a kilometre away.
 vec3 earth_of(vec4 wb, vec4 wc) {
-	return mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z)
+	return mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.17, 0.20, 0.31), wc.z)
 			* mix(vec3(1.0), vec3(0.36, 0.35, 0.36), wc.w) * mix(vec3(1.0), vec3(0.54, 0.50, 0.38), wb.x);
 }
 vec3 beach_of(vec4 wb, vec4 wc) {
