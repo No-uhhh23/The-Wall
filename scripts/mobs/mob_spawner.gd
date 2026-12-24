@@ -52,6 +52,7 @@ var _built_lairs := {}             # boss id -> true when its lair is a built pl
 var _garrisons: Array = []        # {name, pos: Vector3, spots: Array, mobs: Array, until: float}
 var _pois: Array = []             # smaller places (BeyondStructures): {name, pos, kind, radius, mobs, until}
 var _pois_read := false
+var _rays: Array = []             # sailing along the brink (RimLife)
 const POI_RADIUS := 200.0
 const POI_RESPAWN := 600.0
 var _bar: CanvasLayer
@@ -157,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	_update_bosses(p)
 	_update_garrisons(p)
 	_update_pois(p)
+	RimLife.flights(self, p, _rays)
 
 
 func _process(_delta: float) -> void:
@@ -235,6 +237,9 @@ func all_mobs() -> Array:
 		for m in g.mobs:
 			if is_instance_valid(m) and m.is_inside_tree():
 				out.append(m)
+	for m in _rays:
+		if is_instance_valid(m) and m.is_inside_tree():
+			out.append(m)
 	if squads:
 		out.append_array(squads.all_mobs())
 	return out
@@ -277,6 +282,11 @@ func _populate(c: Vector2i) -> void:
 	else:
 		for cid in EconomyBalance.fair_mobs(MobCatalog.for_biome(biome), centre):
 			weights[cid] = float(MobCatalog.MOBS[cid].get("weight", 1.0))
+	var round_land := {} if start else RimLife.weights(gen, centre, night_amount())
+	if not round_land.is_empty():
+		weights = {}
+		for cid in EconomyBalance.fair_mobs(round_land.keys(), centre):
+			weights[cid] = round_land[cid]
 	if weights.is_empty():
 		return
 	var total := 0.0
@@ -316,9 +326,12 @@ func _populate(c: Vector2i) -> void:
 		m.rotation.y = rng.randf() * TAU
 		m.home = home
 		m.elite = "" if start else roll_elite(rng, level, night)
-		let_in(m)
 		list.append(m)
 		m.died.connect(_on_died.bind(c))
+	if not round_land.is_empty():
+		RimLife.settle(gen, list, centre, rng)
+	for m: Mob in list:
+		let_in(m)
 
 
 ## One monster in ~14 is an elite (more by night and in harder lands): a
@@ -448,10 +461,10 @@ func _fill_garrison(g: Dictionary) -> void:
 			id = &"revenant_archer"
 		elif not high and rng.randf() < 0.35:
 			id = &"revenant_shieldbearer"
-		var m := Mob.create(id, level)
+		var m := Mob.create(RimLife.garrison_kind(String(g.name), id), level)
 		m.position = spot + Vector3(0, 0.4, 0)
-		m.rotation.y = rng.randf() * TAU
 		m.home = spot
+		RimLife.post(m, c, high, rng)
 		m.stay_put = true
 		let_in(m)
 		list.append(m)
@@ -510,6 +523,11 @@ func poi_keepers(kind: String, biome: int, rng: RandomNumberGenerator, at := Vec
 				out.append(&"revenant_archer" if rng.randf() < 0.5 else &"revenant")
 			return out if at == Vector2.INF else EconomyBalance.fair_mobs(out, at)
 	var choices := MobCatalog.for_biome(biome)
+	var round_land := {} if at == Vector2.INF else RimLife.weights(gen, at, 0.0)
+	if not round_land.is_empty():
+		choices = round_land.keys().filter(func(i: StringName) -> bool: return float(MobCatalog.MOBS[i].get("shy", 0.0)) == 0.0)
+		if kind == "camp" and &"sandscale_raider" in choices:
+			choices = [&"sandscale_raider"]
 	if at != Vector2.INF:
 		choices = EconomyBalance.fair_mobs(choices, at)
 	if choices.is_empty():
@@ -560,8 +578,11 @@ func _fill_poi(g: Dictionary) -> void:
 			m.elite = roll_elite(rng, level, night)
 		if String(g.kind) in ["fort_ruin", "watchtower"]:
 			m.stay_put = true
-		let_in(m)
 		list.append(m)
+	if String(g.kind) == "camp" and not start and ids.all(func(i: StringName) -> bool: return i == &"sandscale_raider"):
+		RimLife.make_camp(list, c, float(g.radius), gen)
+	for m: Mob in list:
+		let_in(m)
 	g.mobs = list
 
 

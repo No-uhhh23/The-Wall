@@ -1029,7 +1029,7 @@ const MOBS := {
 		"health": 210.0, "walk": 1.7, "run": 9.0, "aggro": 13.0, "leash": 55.0,
 		"temperament": "territorial", "poise": 70.0, "pack": [1, 3], "weight": 1.0,
 		"colors": {"skin": Color(0.22, 0.175, 0.145), "belly": Color(0.47, 0.42, 0.35),
-			"detail": Color(0.44, 0.37, 0.28), "eye": Color(0.10, 0.07, 0.05), "glow": Color(0.72, 0.86, 0.80)},
+			"detail": Color(0.44, 0.37, 0.28), "eye": Color(0.40, 0.23, 0.09), "glow": Color(0.72, 0.86, 0.80)},
 		"shape": {"body": Vector3(0.30, 0.37, 0.72), "leg_len": 0.80, "leg_r": 0.068,
 			"neck": 0.48, "head": Vector3(0.135, 0.150, 0.235), "snout": 0.22, "tail": 0.14},
 		"features": ["antlers"],
@@ -1127,7 +1127,7 @@ const MOBS := {
 		"flying": true, "hover": 4.5,
 		"colors": {"skin": Color(0.74, 0.735, 0.74), "belly": Color(0.86, 0.85, 0.85),
 			"detail": Color(0.15, 0.13, 0.13), "eye": Color(0.98, 0.60, 0.12)},
-		"shape": {"style": "bird", "body": Vector3(0.25, 0.25, 0.42), "span": 1.45},
+		"shape": {"style": "bird", "body": Vector3(0.25, 0.25, 0.42), "span": 1.45, "upright": 1.0},
 		"features": [],
 		"attacks": [
 			{"id": "stoop", "anim": "dive", "damage": 24.0, "range": 9.0, "min_range": 2.0, "lunge": 9.0, "windup": 0.7, "strike": 0.3,
@@ -1196,7 +1196,7 @@ const MOBS := {
 		"death_fx": "embers", "deaths": ["flip", "splay"],
 		"colors": {"skin": Color(0.075, 0.13, 0.125), "belly": Color(0.30, 0.17, 0.08),
 			"detail": Color(0.115, 0.225, 0.20), "eye": Color(0.95, 0.62, 0.25), "glow": Color(1.0, 0.66, 0.20)},
-		"shape": {"pairs": 3, "thorax": 0.32, "abdomen": Vector3(0.40, 0.36, 0.46), "hip_h": 0.36, "leg_r": 0.052, "femur": 0.36},
+		"shape": {"pairs": 3, "thorax": 0.32, "abdomen": Vector3(0.40, 0.29, 0.54), "hip_h": 0.27, "leg_r": 0.046, "femur": 0.27},
 		"features": [],
 		"attacks": [
 			{"id": "ram", "anim": "bite", "damage": 17.0, "range": 3.2, "lunge": 2.4, "windup": 0.55, "cooldown": 2.0, "type": &"blunt", "knockback": 9.0},
@@ -1213,7 +1213,7 @@ const MOBS := {
 		"death_fx": "embers", "deaths": ["splay"],
 		"colors": {"skin": Color(0.155, 0.135, 0.13), "belly": Color(0.24, 0.11, 0.07),
 			"detail": Color(0.32, 0.15, 0.085), "eye": Color(1.0, 0.55, 0.15), "glow": Color(1.0, 0.45, 0.12)},
-		"shape": {"pairs": 3, "thorax": 0.36, "abdomen": Vector3(0.5, 0.5, 0.5), "hip_h": 0.34, "leg_r": 0.062, "femur": 0.42},
+		"shape": {"pairs": 4, "thorax": 0.36, "abdomen": Vector3(0.5, 0.5, 0.5), "hip_h": 0.30, "leg_r": 0.068, "femur": 0.32},
 		"features": ["seams"],
 		"attacks": [
 			{"id": "bite", "anim": "bite", "damage": 16.0, "range": 2.9, "lunge": 0.8, "windup": 0.5, "cooldown": 2.0, "type": &"slash"},

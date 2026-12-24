@@ -51,6 +51,14 @@ var ai_enabled := true
 ## Guards (castle garrisons) hold their post instead of wandering, so archers
 ## stay up on the walls until something comes for them.
 var stay_put := false
+## Which way a guard looks at its post (rad); NAN: wherever it happens to.
+var post_yaw := NAN
+## 1: crouched at the fire until something comes (RimLife.make_camp).
+var at_ease := 0.0
+## Those who get up with it when one of them sees you.
+var rouses: Array = []
+## Set before it is built: 0.55 makes a calf of it.
+var growth := 1.0
 
 var _damage_mult := 1.0
 var _attack: Dictionary = {}
@@ -61,6 +69,7 @@ var _breath_tick := 0.0
 var _cooldowns := {}
 var _state_t := 0.0
 var _think_t := 0.0
+var _watch := NAN
 var _wander_to := Vector3.ZERO
 var _poise := 20.0
 var _poise_regen_t := 0.0
@@ -180,9 +189,13 @@ func _become() -> void:
 	flying = def.get("flying", false)
 	name = "%s_%d" % [String(mob_id), get_instance_id()]
 	_vary()
+	if growth != 1.0:
+		def = def.duplicate()
+		def["size"] = float(def.get("size", 1.0)) * growth
+		def["health"] = float(def.get("health", 50.0)) * growth * growth
 	var lvl_mult := EconomyBalance.mob_hp_mult(level)
 	max_health = float(def.get("health", 50.0)) * lvl_mult
-	_damage_mult = EconomyBalance.mob_dmg_mult(level)
+	_damage_mult = EconomyBalance.mob_dmg_mult(level) * minf(growth, 1.0)
 	_tempo = float(def.get("tempo", 1.0))
 	if elite != "" and ELITES.has(elite) and not is_boss:
 		_make_elite()
@@ -565,12 +578,17 @@ func _physics_step(delta: float) -> void:
 	var face: Variant = null
 	match state if brain == null else State.DEAD:      # none of these: its brain steers it
 		State.IDLE:
+			rig.ease_goal = at_ease
+			if is_finite(_watch):
+				rotation.y = lerp_angle(rotation.y, _watch, clampf(delta * 1.4, 0.0, 1.0))
 			if march != Vector3.INF and ai_enabled:
 				if _flat(march - global_position).length() > 1.8:
 					_set_state(State.WANDER)
 			elif _state_t <= 0.0 and ai_enabled:
 				if stay_put:
 					_state_t = _rng.randf_range(2.0, 5.0)
+					if is_finite(post_yaw):      # back to its watch
+						_watch = post_yaw + _rng.randf_range(-0.35, 0.35)
 				else:
 					_pick_wander()
 		State.WANDER:
@@ -718,6 +736,9 @@ func _think() -> void:
 				best_d = dd
 		if best:
 			target = best
+			for m in rouses:
+				if is_instance_valid(m) and m != self and m.state in [State.IDLE, State.WANDER]:
+					(m as Mob).startle_at(best, _rng.randf_range(0.6, 1.2))
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
 			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
@@ -784,6 +805,8 @@ func _pick_wander() -> void:
 
 func _set_state(s: State) -> void:
 	state = s
+	rig.ease_goal = 0.0
+	rig.graze_goal = 0.0
 	engaged = s == State.ATTACK
 	if s != State.ATTACK:
 		rig.set_breath(false)

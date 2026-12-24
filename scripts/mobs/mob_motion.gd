@@ -118,6 +118,8 @@ func start(info: Dictionary) -> void:
 			variant = "scythes" if "scythes" in rig.features else "claws"
 			if id == "crush":
 				variant = "both"
+		"arachnid/bite", "arachnid/spit":
+			variant = id if id in ["ram", "noon", "erupt"] else ""
 		"arachnid/pounce":
 			variant = "leap" if leap else ""
 	if rig.plan == "quadruped" and "spines" in rig.features and rig.action == &"tail" and info.get("kind", "") == "projectile":
@@ -408,6 +410,14 @@ func quadruped(delta: float) -> void:
 	var ear := 0.0
 	var wing := 0.0
 	var strain := _strain()
+	if rig.graze > 0.0:                          # head down, pulls at the grass, looks up again
+		var q := smoothstep(0.0, 1.0, rig.graze) * calm
+		var low: float = _graze_angle()
+		neck = neck.lerp(Vector3(-low + 0.05 * sin(t * 2.6), look * 0.25, 0.0), q)
+		head = head.lerp(Vector3(low * 0.30 + 0.05 * sin(t * 5.2), 0.0, 0.0), q)
+		jaw += 0.10 * q * maxf(sin(t * 5.2), 0.0)
+		rot.x -= 0.06 * q
+		pos.y -= 0.05 * h * q
 
 	match rig.action:
 		&"bite":
@@ -677,6 +687,24 @@ func _tongue(b: float) -> void:
 
 
 ## A wandering look: holds, then moves on. -1..1.
+## How far down the neck must turn for the mouth to reach the ground.
+func _graze_angle() -> float:
+	if _graze_down < 0.0:
+		var n: Node3D = rig.pivots.get("neck")
+		var hd: Node3D = rig.pivots.get("head")
+		if n == null or hd == null:
+			_graze_down = 0.0
+		else:
+			var high: float = (rig.shape.get("leg_len", 0.4) as float) + (rig.shape.get("body", Vector3.ONE) as Vector3).y * 0.55
+			var to: Vector3 = hd.position + Vector3(0, -0.05, -float((rig.shape.get("head", Vector3.ONE * 0.2) as Vector3).z) - float(rig.shape.get("snout", 0.1)))
+			var up := atan2(to.y, -to.z)
+			_graze_down = clampf(up + asin(clampf(high * 0.92 / maxf(to.length(), 0.01), 0.0, 1.0)), 0.0, 1.75)
+	return _graze_down
+
+
+var _graze_down := -1.0
+
+
 static func _glance(t: float) -> float:
 	var i := floorf(t)
 	var a := sin(i * 12.9898) * 43758.5453
@@ -709,6 +737,15 @@ func biped(delta: float) -> void:
 	var elbow := [0.12 + 0.18 * g + 0.75 * run + maxf(sw, 0.0) * 0.2 * g, 0.12 + 0.18 * g + 0.75 * run + maxf(-sw, 0.0) * 0.2 * g]
 	var wrist := [Vector3.ZERO, Vector3.ZERO]
 	var strain := _strain()
+	if rig.ease > 0.0:                           # crouched at the fire, hands towards it
+		var q := smoothstep(0.0, 1.0, rig.ease)
+		pos.y -= 0.50 * h * q
+		pos.z += 0.10 * h * q
+		chest.x -= 0.30 * q
+		head.x += 0.22 * q
+		for i in 2:
+			arm[i] = (arm[i] as Vector3).lerp(Vector3(0.75 + 0.04 * sin(t * 1.3 + i), 0.0, 0.10 * (1 - 2 * i)), q)
+			elbow[i] = lerpf(elbow[i], 0.75 + 0.05 * sin(t * 0.9 + i * 2.0), q)
 	var guard: bool = "shield" in rig.features
 	if guard:
 		arm[0] = Vector3(0.75, -0.85, 0.05) + arm[0] * 0.25
@@ -952,6 +989,8 @@ func arachnid(delta: float) -> void:
 	var open := [0.10 + breath * 0.05, 0.10 + breath * 0.05]
 	var curl := 0.0
 	var whip := 0.0
+	var gape := 0.0       # jaws like tongs, opened sideways
+	var cases := 0.0      # a beetle's wing cases
 	var r := ready()
 	var b := blow()
 	var scythes: bool = "scythes" in rig.features
@@ -979,6 +1018,46 @@ func arachnid(delta: float) -> void:
 					claw[i] = Vector3(0.75 * r - 0.55 * b, 0.0, (i * 2.0 - 1.0) * 0.12 * r)
 					pincer[i] = Vector3(0.55 * r + 0.95 * b, 0.0, 0.0)
 					open[i] = 0.5 * r - 0.3 * b
+		&"bite":
+			if variant == "ram":
+				# Backs up, chin to the sand and feet dug in; then it comes under you and tosses.
+				pos += Vector3(0.0, (-0.24 * r + 0.16 * b) * h, (0.62 * r - 0.80 * b) * h)
+				rot.x += -0.17 * r + 0.30 * b + strain
+				head.x += -0.42 * r + 0.95 * blow(0.03)
+				belly.x += 0.10 * r - 0.14 * b
+				cases = 0.10 * r + 0.30 * arc(0.0, 0.2)
+				for l in legs:
+					_hold(l, maxf(r, b) * 1.3, Vector3(0.0, 0.0, 0.0) if l.along > 0.34 else Vector3(0.0, 0.30 * h * arc(0.0, 0.1), (0.30 * r - 0.45 * b) * h))
+			else:
+				# Rears with its tongs wide, drops on you and shuts them.
+				pos += Vector3(0.0, (0.26 * r - 0.34 * b) * h, (0.50 * r - 0.85 * b) * h)
+				rot.x += 0.30 * r - 0.20 * b + strain
+				head.x += 0.30 * r - 0.42 * blow(0.02)
+				gape = 0.62 * r - 0.42 * blow(0.05)
+				fang = 0.8 * r
+				for l in legs:
+					_hold(l, maxf(r, b) * 1.3, Vector3(0.0, 0.55 * h * r, -0.35 * h * b) if l.along < 0.2 else Vector3.ZERO)
+		&"spit" when variant == "erupt":
+			# Sinks onto its legs while the pressure builds; the blast drives it into the ground.
+			pos += Vector3(0.0, (-0.52 * r + 0.55 * arc(0.0, 0.25) - 0.30 * b) * h, 0.0)
+			rot += Vector3(0.12 * r - 0.10 * b, 0.0, sin(t * 43.0) * 0.022 * r)
+			belly += Vector3(-0.16 * r - 0.14 * b, 0.0, sin(t * 37.0) * 0.035 * r)
+			head.x += 0.34 * r - 0.20 * b
+			gape = 0.40 * r
+			for l in legs:
+				var wide := (l.foot as Vector3) - Vector3((l.hip as Vector3).x, 0.0, (l.hip as Vector3).z)
+				wide.y = 0.0
+				_hold(l, maxf(r, b) * 1.3, wide * 0.22 * maxf(r, b))
+		&"spit" when variant == "noon":
+			# Head down, back up: the cases swing open and the whole noon comes out.
+			var a := maxf(r, b)
+			pos += Vector3(0.0, 0.05 * a * h, 0.12 * a * h)
+			rot.x -= 0.34 * a - 0.03 * sin(t * 31.0) * b
+			belly.x -= 0.30 * a
+			head.x += 0.18 * a
+			cases = 1.15 * a + 0.06 * sin(t * 29.0) * b
+			for l in legs:
+				_hold(l, a * 1.3, Vector3.ZERO)
 		&"spit":
 			# Swings its belly under and through.
 			belly.x += 0.85 * r - 0.35 * b
@@ -1008,6 +1087,14 @@ func arachnid(delta: float) -> void:
 			if scythes:
 				rot.x += 0.30 * r - 0.22 * b1
 				pos += Vector3(0.0, 0.14 * r - 0.16 * b1, 0.14 * r - 0.34 * b1) * h
+			if variant == "both":
+				# Stands up under its house, both claws over its head, and brings all of it down.
+				pos += Vector3(0.0, 0.40 * r - 0.42 * b1, 0.20 * r - 0.35 * b1) * h
+				rot.x += 0.36 * r - 0.34 * b1 + strain
+				belly.x += 0.14 * r - 0.40 * blow(0.06)
+				for i in 2:
+					claw[i] = Vector3(1.05 * r - 0.42 * b1, (i * 2.0 - 1.0) * (-0.25 * r + 0.30 * b1), 0.0)
+					pincer[i] = Vector3(0.45 * r - 0.35 * b1, 0.0, 0.0)
 			rot += Vector3(0.12 * r - 0.10 * b, (0.16 * r - 0.24 * b1) * (1.0 if left_turn else -1.0) * float(variant != "both"), 0.0)
 			for l in legs:
 				_hold(l, maxf(r, b) * 0.9, Vector3(0.0, 0.0, 0.0))
@@ -1047,7 +1134,8 @@ func arachnid(delta: float) -> void:
 	for i in 2:
 		var sk := "lr"[i]
 		var sg := i * 2.0 - 1.0
-		rig._pose("fang_" + sk, Vector3(fang * 0.6, 0.0, sg * fang * 0.12))
+		rig._pose("fang_" + sk, Vector3(fang * 0.6, -sg * gape, sg * fang * 0.12))
+		rig._pose("elytra_" + sk, Vector3(-0.25 * cases, sg * 0.55 * cases, sg * 0.42 * cases))
 		rig._pose("claw_" + sk, claw[i] + Vector3(breath * 0.03, sg * sin(t * 1.1 + i) * 0.03, 0.0))
 		rig._pose("pincer_" + sk, pincer[i])
 		if scythes and rig.sculpt:
