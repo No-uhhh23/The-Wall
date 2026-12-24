@@ -42,6 +42,8 @@ const DENSITY := {
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
 	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008},
 }
+## What breaks out of the ground does so along veins, thick here and missing there, not sprinkled.
+const OUTBREAKS := [Kind.CRYSTAL, Kind.OBSIDIAN, Kind.BASALT, Kind.HOODOO, Kind.GLASSTREE]
 const IN_STANDS := [BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.SALTMIRROR, BeyondWorldGen.Biome.NIGHTFOLD, BeyondWorldGen.Biome.SHORE]      # the same in the northern square
 const GATHERED := [BeyondWorldGen.Biome.FROSTPEAKS, BeyondWorldGen.Biome.BADLANDS, BeyondWorldGen.Biome.ASHEN, BeyondWorldGen.Biome.NIGHTFOLD]
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
@@ -169,7 +171,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 17
+const PLAN_VERSION := 21
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -202,13 +204,16 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var b := gen.biome_at(x, z)
 			if roll < OUTCROP_CHANCE:
 				var ny := gen.normal_at(x, z).y
-				if ny > 0.3 and ny < 0.8 and gen.height_at(x, z) > 1.0:
+				# Never on a bare white face: from afar they sat there like peppercorns.
+				if ny > (0.66 if gen.snow_at(x, z) and BeyondWorldGen.inside(x, z) else 0.3) and ny < 0.8 and gen.height_at(x, z) > 1.0:
 					_place(rng, Kind.OUTCROP, b, x, z, cell)
 					continue
 			var table: Dictionary = DENSITY[b]
 			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
 			# On the land round the squares things stand together, with open ground between.
 			var grove := -1.0
+			var vein := 0.25 + 2.6 * smoothstep(-0.02, 0.28, _cluster.get_noise_2d(x * 1.3 - 3100.0, z * 1.3)) if BeyondWorldGen.inside(x, z) else 1.0
+			var wood := _wood(b, x, z) if BeyondWorldGen.inside(x, z) else 1.0
 			if not BeyondWorldGen.inside(x, z):
 				grove = 0.05 + 3.4 * smoothstep(0.10, 0.42, _cluster.get_noise_2d(x * 2.6 + 4000.0, z * 2.6))
 			elif z < -BeyondWorldGen.HALF and IN_STANDS.has(b):      # sown evenly they read as chessmen from the next hill
@@ -218,6 +223,10 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				var p: float = table[kind]
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
+				if kind == Kind.PINE or kind == Kind.BROADLEAF:
+					p *= wood
+				elif kind in OUTBREAKS and grove < 0.0:
+					p *= vein
 				if (GATHERED.has(b) or IN_STANDS.has(b)) and grove >= 0.0 and kind != Kind.POOL:
 					p *= grove * (1.8 if kind == Kind.PINE else 1.0)
 				acc += p
@@ -230,9 +239,30 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 							var at := Vector2(x, z) + Vector2.from_angle(turn) * rng.randf_range(9.0, 19.0)
 							if gen.biome_at(at.x, at.y) == b:
 								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.18, 0.5))
+					elif kind == Kind.SPIRE and BeyondWorldGen.inside(x, z):      # what is left of a ridge: never one chimney alone
+						var along := Vector2.from_angle(rng.randf() * TAU)
+						for k in rng.randi_range(1, 3):
+							var at := Vector2(x, z) + along * rng.randf_range(11.0, 17.0) * (k + 1) * (1.0 if k % 2 else -1.0)
+							if gen.biome_at(at.x, at.y) == b:
+								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.35, 0.9))
 					break
 	_fallen_rock(origin, cell)
 	return cell
+
+
+## In the squares' open regions trees stand in woods with meadow between them, and thin out
+## upwards: spread evenly they looked like pins in a map from every hill.
+func _wood(b: int, x: float, z: float) -> float:
+	match b:
+		BeyondWorldGen.Biome.DEEPWOOD:
+			return 0.40 + 1.7 * smoothstep(-0.12, 0.16, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+		BeyondWorldGen.Biome.VALE:
+			return 0.40 + 6.0 * smoothstep(0.02, 0.24, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+		BeyondWorldGen.Biome.HIGHLANDS:
+			return 0.14 + 4.6 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+		BeyondWorldGen.Biome.FROSTPEAKS:
+			return (0.05 + 4.6 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))) * smoothstep(175.0, 95.0, gen.height_at(x, z))
+	return 1.0
 
 
 func _build_cell(cell: Dictionary) -> void:
@@ -393,10 +423,12 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	if kind == Kind.STACK:
 		if y > 9.0 or y < -14.0:   # out in the surf, or just above it
 			return
-	elif y < (-2.0 if kind == Kind.DEAD else 0.6):   # drowned trees stand in the shallows, not out in the lake
+	elif y < (-1.6 if kind == Kind.DEAD else 0.6):      # drowned trees stand in the shallows, not out on the lake
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
+	if kind == Kind.BOULDER and size == 0.0 and nrm.y < 0.70 and BeyondWorldGen.inside(x, z) and gen.snow_at(x, z):
+		return      # snow slides off a face that steep, and so do stones
 	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.BASALT, Kind.VENT, Kind.BONES, Kind.FUNGUS, Kind.SALT] and nrm.y < 0.75:
 		return
 	if kind == Kind.HOODOO and nrm.y < 0.62:
@@ -425,6 +457,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	var yaw := _rng.randf() * TAU
 	var s := 1.0
 	var color := Color.WHITE
+	var tall := 1.0      # height against girth
 	var basis := Basis(Vector3.UP, yaw)
 	var shape_key := ""
 	match kind:
@@ -474,9 +507,14 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 				Vector3(_rng.randf_range(-0.3, 0.3), yaw, _rng.randf_range(-0.3, 0.3)))
 			shape_key = "boulder"
 		Kind.SPIRE:
-			s = _rng.randf_range(0.8, 2.2)
+			s = size if size > 0.0 else _rng.randf_range(0.8, 2.0)
 			color = rock_color.lightened(_rng.randf_range(-0.08, 0.1))
-			shape_key = "spire"
+			if BeyondWorldGen.inside(x, z):      # some stand tall, some are stumps, and they lean as they like
+				basis = basis * Basis.from_euler(Vector3(_rng.randf_range(-0.07, 0.07), 0, _rng.randf_range(-0.07, 0.07)))
+				tall = _rng.randf_range(0.55, 1.05)
+				if _reaches_trail(x, z, 7.0 * s):
+					return
+			shape_key = "spire" if tall > 0.8 else "stump"
 		Kind.OUTCROP:
 			# Tilted with the slope and sunk well in, like bedrock breaking through.
 			s = _rng.randf_range(2.0, 5.5)
@@ -549,7 +587,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		if hang > float(FEET[kind][2]) * s:
 			return
 		y -= hang
-	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
+	var xf := Transform3D(basis.scaled(Vector3.ONE * s) * Basis.from_scale(Vector3(1, tall, 1)), Vector3(x, y - sink, z))
 	var key: int = kind * 16 + (pool_variant if pool_variant >= 0 else _rng.randi() % _mesh_counts[kind])
 	if kind == Kind.BOULDER:
 		key = kind * 16 + BeyondRocks.variant_for(b, hash(Vector2i(int(x), int(z))) & 0xffff)
@@ -582,10 +620,10 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 			shape = _shape("fungus_%s" % q, func():
 				var c := CylinderShape3D.new(); c.radius = 0.55 * q; c.height = 6.0 * q; return c)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 2.7 * q, z))
-		"crystal", "spire":
+		"crystal", "spire", "stump":
 			var q := snappedf(s, 0.2)
-			var base_h := 9.0 if shape_key == "crystal" else 30.0
-			var base_r := 1.2 if shape_key == "crystal" else 3.2
+			var base_h := 9.0 if shape_key == "crystal" else 30.0 if shape_key == "spire" else 20.0
+			var base_r := 1.2 if shape_key == "crystal" else 3.9
 			shape = _shape("%s_%s" % [shape_key, q], func():
 				var c := CylinderShape3D.new(); c.radius = base_r * q; c.height = base_h * q; return c)
 			shape_xf = Transform3D(basis.orthonormalized(), Vector3(x, y, z)) * Transform3D(Basis.IDENTITY, Vector3(0, base_h * q * 0.5 - 0.3 * q, 0))
