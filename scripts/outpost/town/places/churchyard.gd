@@ -178,7 +178,7 @@ static func _turf(k: int, q: Vector2) -> float:
 
 static func _mound(tm: TownMesh, r: RandomNumberGenerator, s: float, k0: int) -> void:
 	for k in 11:      # stones round the hem, those that have not sunk out of sight
-		if (k * 7 + k0 * 3) % 11 < 4:
+		if (k * 7 + k0 * 3) % 11 < 3:
 			continue
 		var a := TAU * (k + 0.5) / 11.0
 		var g := r.randf_range(0.2, 0.34) * s
@@ -332,6 +332,18 @@ static func finish(root: Node3D, h: Callable) -> void:
 	_grow(root, h)
 
 
+## No tall meadow on a grave or right round it: that grass is cut, or walked down.
+static func on_grave(p: Vector2) -> bool:
+	if p.distance_to(AT) > 13.0:
+		return false
+	var q := (p - AT).rotated(deg_to_rad(YAW))      # into the yard's own frame
+	for g: Array in GRAVES:
+		var d := (q - Vector2(g[0], g[1])).rotated(deg_to_rad(g[2]))
+		if Vector2(d.x / 1.25, d.y / 1.75).length() < 1.0:
+			return true
+	return false
+
+
 ## The graves themselves: the meadow's own ground humped over them, and the meadow's own grass on it.
 static func _grow(root: Node3D, h: Callable) -> void:
 	var town: Node3D = root.get_parent()
@@ -381,7 +393,7 @@ static func _grow(root: Node3D, h: Callable) -> void:
 	turf.visibility_range_end = 120.0
 	turf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(turf)
-	var patch: ArrayMesh = preload("res://scripts/plants/turf_mesh.gd").patch(34, 34, 0.56, 0.12, 0.32, 1, 4711)
+	var patch: ArrayMesh = preload("res://scripts/plants/turf_mesh.gd").patch(40, 40, 0.5, 0.07, 0.17, 1, 4711)
 	patch.surface_set_material(0, town.grass_material(0.3))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

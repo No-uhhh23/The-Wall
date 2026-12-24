@@ -76,6 +76,8 @@ static func at_signpost(p: Vector2) -> bool:
 
 
 static func bare(p: Vector2) -> bool:
+	if preload("res://scripts/outpost/town/places/churchyard.gd").on_grave(p):
+		return true
 	for k: String in LIST:
 		for c: Array in LIST[k][3]:
 			if p.distance_to(c[0]) < c[1]:
