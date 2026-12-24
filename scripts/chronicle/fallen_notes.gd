@@ -107,9 +107,20 @@ func _run() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
+		if n.has("place"):
+			continue
 		if _ground(n):
 			_build_cairn(n)
 	_done = true
+	_later = _later.filter(func(n: Dictionary) -> bool: return n.has("place"))
+	while not _later.is_empty():
+		await get_tree().create_timer(1.0).timeout
+		if not is_inside_tree():
+			return
+		for n: Dictionary in _later.filter(func(m: Dictionary) -> bool: return m.place.is_processing()):
+			_later.erase(n)
+			if _ground(n):
+				_build_cairn(n)
 
 
 ## Right after the land is ready, while the loading screen is still settling:
@@ -126,7 +137,7 @@ func build_near(reach := 120.0) -> void:
 	if player is Node3D and player.is_inside_tree():
 		eye = Vector2(player.global_position.x, player.global_position.z)
 	for n in _notes:
-		if eye != Vector2.INF and Vector2(n.pos.x, n.pos.z).distance_to(eye) < reach:
+		if not n.has("place") and eye != Vector2.INF and Vector2(n.pos.x, n.pos.z).distance_to(eye) < reach:
 			if _ground(n):
 				_build_cairn(n)
 		else:
@@ -149,7 +160,11 @@ func _gather() -> void:
 	var secrets := get_node_or_null("/root/Secrets")
 	if secrets:
 		for p in secrets.get("places"):
+			var before := _notes.size()
 			_add(p, "secret", 0.6, 9.0, used)
+			# A hidden place goes up only when you come near, and its hill may cover the spot: look then.
+			if _notes.size() > before and not p.is_processing():
+				_notes[-1]["place"] = p
 
 
 func _add(node: Node, kind: String, chance: float, dist: float, used: Dictionary, at = null) -> void:
