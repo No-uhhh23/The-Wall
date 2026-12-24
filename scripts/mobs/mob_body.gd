@@ -132,6 +132,9 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	rig.mouth.name = "Mouth"
 	rig.pivots[by].add_child(rig.mouth)
 	rig.mouth.position = Vector3(at[0], at[1], at[2]) - (rest[by] as Vector3)
+	if info.has("halo"):
+		var lit: Array = info.halo
+		rig.halo = MobHalo.on(rig, Vector3(lit[1], lit[2], lit[3]) - (rest[lit[0]] as Vector3), rig.pivots[lit[0]])
 	for i in (info.get("legs", []) as Array).size():
 		var l: Array = info.legs[i]
 		var key: String = String(l[0]).get_slice("_", 0)
@@ -153,6 +156,8 @@ func _material(part: String) -> Material:
 	match part:
 		"eye":
 			return rig.mat_eye
+		"glow" when rig.def.get("moonlit", false):     # its light and its seas are painted on
+			return MobHalo.painted()
 		"glow" when not rig.def.get("doused", false):
 			return rig.mat_glow
 		"crystal":

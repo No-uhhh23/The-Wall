@@ -34,18 +34,25 @@ func _run() -> void:
 	ok(holes == 0, "solid ground everywhere as soon as you can play (%d holes)" % holes)
 	var sp: MobSpawner = scene.get_node("Mobs")
 	var sq = sp.squads
-	ok(sq != null and sq.squads.size() >= 12, "squads gathered")
+	ok(sq != null and sq.squads.size() >= 16, "squads gathered")
 	for r in sq.BANDS:
 		for b in sq.BANDS[r]:
 			for id in [b[1]] + b[2]:
 				ok(MobCatalog.has(StringName(id)), "%s exists" % id) if not MobCatalog.has(StringName(id)) else null
+	for land: String in sq.ROUND_BANDS:
+		for b in sq.ROUND_BANDS[land]:
+			for id in [b[1]] + b[2]:
+				ok(MobCatalog.has(StringName(id)), "%s exists" % id) if not MobCatalog.has(StringName(id)) else null
+	var round_land: Array = sq.squads.filter(func(q: Dictionary) -> bool: return q.road == sq.ways)
+	ok(round_land.size() >= 4, "%d of them walk the round land: %s" % [round_land.size(), ", ".join(round_land.map(func(q: Dictionary) -> String: return q.name))])
+	ok(round_land.all(func(q: Dictionary) -> bool: return not BeyondWorldGen.inside(sq.squad_xz(q).x, sq.squad_xz(q).y)), "and stay outside the old squares")
 	# an hour on the road as bare numbers
 	var far := 0.0
 	for q in sq.squads:
 		var from: Vector2 = sq.squad_xz(q)
 		for i in 1200:
 			sq._advance(q, 0.5)
-			var e: Dictionary = sq.trails.edges[q.edge]
+			var e: Dictionary = q.road.edges[q.edge]
 			if float(q.s) < e.open.x - 0.1 or float(q.s) > e.open.y + 0.1:
 				ok(false, "%s left its open stretch" % q.name)
 				break
@@ -63,7 +70,7 @@ func _run() -> void:
 		q = other
 		if not EconomyBalance.is_start_area(sq.squad_xz(q)) and not EconomyBalance.is_start_area(sq.squad_xz(q) + Vector2(90, 0)):
 			break
-	var open: Vector2 = sq.trails.edges[q.edge].open      # a good stretch ahead, or it turns round and gets nowhere
+	var open: Vector2 = q.road.edges[q.edge].open      # a good stretch ahead, or it turns round and gets nowhere
 	q.dir = 1.0 if open.y - float(q.s) > float(q.s) - open.x else -1.0
 	q.rest = 0.0
 	var at: Vector2 = sq.squad_xz(q) + Vector2(90, 0)

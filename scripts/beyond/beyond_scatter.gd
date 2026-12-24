@@ -110,7 +110,7 @@ func build_rim() -> void:
 					break
 			if dry:
 				cells.append(Vector2i(cx, cz))
-	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken()      # nothing grows through the great rocks
+	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken() + RimHomes.taken()      # nothing grows through the great rocks
 	await _plant("PlantsRim", cells)
 
 

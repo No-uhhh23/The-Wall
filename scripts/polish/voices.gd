@@ -52,6 +52,10 @@ const BY_ID := {
 	&"rootwarden": "wood_king", &"ashmaw": "dragon", &"hrimgar": "giant", &"hollow_king": "king", &"varkhul": "demon",
 	&"glasswarden": "glass_king", &"old_gnasher": "boar_king", &"sandmaw": "wyrm", &"rimecoil": "wyrm",
 	&"bog_mother": "bog_queen", &"kharzul": "stone_king", &"sun_scorned": "king",
+	&"hoarback_mammoth": "mammoth", &"hush_elk": "elk", &"veilneck": "elk", &"whiteout_owl": "owl", &"storm_skua": "skua",
+	&"moon_otter": "otter", &"cloud_ray": "ray", &"thunderquill": "boar", &"obsidian_rhino": "bellow", &"lakemaw": "serpent",
+	&"veil_cobra": "serpent", &"drift_lynx": "beast", &"wreckback": "insect", &"sunjar_scarab": "insect", &"vent_crawler": "stone",
+	&"false_lamp": "undead", &"gale_guard": "undead", &"gale_bowman": "undead", &"ysolde_gale": "king",
 }
 
 static var _files: Dictionary = {}    # "kind_act" -> [path of each recorded take]

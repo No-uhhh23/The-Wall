@@ -2,9 +2,11 @@ extends SceneTree
 ## Quick pictures of one castle on its own hill, without the rest of the land
 ## (about a minute a castle). Needs a renderer:
 ##   xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . \
-##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night]
+##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night] [--guards]
 ## --cams="roof:0,60,-120>0,40,0;gate:..." adds views of your own (from > at, in the castle's space).
 ## --lit lights the wardflames and opens the crypt.
+## --guards puts its garrison in place, as MobSpawner does,
+## and takes pictures of them instead: from outside, from beside, and from over the shoulder.
 
 const VIEWS := {
 	"far": [Vector3(95, 45, -150), Vector3(0, 24, 0)],
@@ -130,6 +132,10 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 	world.add_child(cam)
 	cam.current = true
 	root.disable_3d = false
+	if "--guards" in OS.get_cmdline_user_args():
+		await _guards(node, castle, cam, gen, out)
+		world.free()
+		return
 	var views := VIEWS.merged(own)
 	for v: String in views:
 		if not (own.has(v) or v in only or (only.is_empty() and own.is_empty())):
@@ -144,3 +150,47 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 		root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, node.name, v])
 		print("saved ", v, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	world.free()
+
+
+func _guards(node: Node3D, castle: String, cam: Camera3D, gen: BeyondWorldGen, out: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var c := node.global_position
+	var spots: Array = node.get_meta("garrison_spots")
+	var highs: Array = node.get_meta("garrison_high", [])
+	var up: Array = []
+	var low: Array = []
+	for i in 3:
+		await physics_frame
+	for i in spots.size():
+		var spot: Vector3 = RimLife.elbow_room(node, spots[i], c)
+		if spot != spots[i]:
+			print("guards: %d steps aside by %s" % [i, spot - spots[i]])
+		var high: bool = highs[i] if i < highs.size() else spot.y > c.y + 3.0
+		var m := Mob.create(RimLife.garrison_kind(castle, &"revenant_archer" if high else [&"revenant", &"revenant_shieldbearer"][i % 2]), 20)
+		m.position = spot + Vector3(0, 0.1, 0)
+		m.home = spot
+		RimLife.post(m, c, high, rng)
+		m.stay_put = true
+		m.ground_height = gen.height_at
+		node.get_parent().add_child(m)
+		m._plate.scale = Vector3.ONE * 0.001
+		(up if high else low).append(m)
+	print("guards: %d high, %d low" % [up.size(), low.size()])
+	root.disable_3d = true
+	for i in 45:
+		await process_frame
+	root.disable_3d = false
+	var n := 0
+	for m: Mob in [up[0], up[up.size() / 2], low[0], low[low.size() / 2]]:
+		var see := -Vector3(sin(m.post_yaw), 0, cos(m.post_yaw))
+		var side := see.cross(Vector3.UP)
+		var at := m.global_position
+		for v: Array in [["beside", at + side * 4.6 + see * 1.6 + Vector3.UP * 1.9, at + Vector3.UP * 1.1], ["behind", at - see * 3.4 + side * 1.3 + Vector3.UP * 2.5, at + see * 9.0 + Vector3.UP * 0.4], ["outside", at + see * 15.0 + side * 7.0 + Vector3.UP * 1.0, at + Vector3.UP]]:
+			cam.global_position = v[1]
+			cam.look_at(v[2])
+			for i in 2:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/%s_guard%d_%s.jpg" % [out, node.name, n, v[0]], 0.9)
+		n += 1

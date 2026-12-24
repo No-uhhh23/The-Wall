@@ -25,6 +25,7 @@ const QUAD_BEAT := [[0.25, 0.75, 0.0, 0.5], [0.0, 0.5, 0.5, 0.0], [0.42, 0.54, 0
 var rig: MobRig
 var legs: Array[Dictionary] = []
 var variant := ""            # which way to perform the current attack
+var _shut := 0.0
 var left_turn := false       # swings alternate sides
 var beat := 0.0              # place in the stride, 0..1
 var stepping := 0.0          # 0 standing .. 1 moving
@@ -40,6 +41,7 @@ var poses: MobPoses          # wings, flight, lying down: the hidden mounts only
 
 
 func _init(to: MobRig) -> void:
+	_shut = float(to.shape.get("shut", 0.0))
 	rig = to
 	_heavy = clampf((rig.size - 1.0) / 2.0, 0.0, 1.0)
 	match rig.plan:
@@ -81,6 +83,9 @@ func start(info: Dictionary) -> void:
 				variant = "charge"
 			elif id == "maul":
 				variant = "maul"
+			elif id.ends_with("sweep"):
+				variant = "sweep"
+				left_turn = not left_turn
 		"quadruped/bite":
 			if id == "swipe":
 				variant = "paw"
@@ -113,8 +118,12 @@ func start(info: Dictionary) -> void:
 			variant = "scythes" if "scythes" in rig.features else "claws"
 			if id == "crush":
 				variant = "both"
+		"arachnid/bite", "arachnid/spit":
+			variant = id if id in ["ram", "noon", "erupt"] else ""
 		"arachnid/pounce":
 			variant = "leap" if leap else ""
+	if rig.plan == "quadruped" and "spines" in rig.features and rig.action == &"tail" and info.get("kind", "") == "projectile":
+		variant = "quills"
 	if rig.action == &"alert" and info.get("kind", "") == "breath":
 		variant = "breath"
 
@@ -400,7 +409,16 @@ func quadruped(delta: float) -> void:
 	var tail := Vector3(-0.10 * g, sin(t * 1.6) * 0.2 * calm + sin(beat * TAU) * 0.12 * g - clampf(_turn * 0.15, -0.4, 0.4), 0.0)
 	var ear := 0.0
 	var wing := 0.0
+	var crest := 0.0       # quills lifted
 	var strain := _strain()
+	if rig.graze > 0.0:                          # head down, pulls at the grass, looks up again
+		var q := smoothstep(0.0, 1.0, rig.graze) * calm
+		var low: float = _graze_angle()
+		neck = neck.lerp(Vector3(-low + 0.05 * sin(t * 2.6), look * 0.25, 0.0), q)
+		head = head.lerp(Vector3(low * 0.30 + 0.05 * sin(t * 5.2), 0.0, 0.0), q)
+		jaw += 0.10 * q * maxf(sin(t * 5.2), 0.0)
+		rot.x -= 0.06 * q
+		pos.y -= 0.05 * h * q
 
 	match rig.action:
 		&"bite":
@@ -480,6 +498,19 @@ func quadruped(delta: float) -> void:
 					var o := _out
 					pos = o[0]; rot = o[1]; neck = o[2]; head = o[3]
 					jaw += 0.8 * ready() + 0.4 * blow()
+				"sweep":
+					# The head goes down and far out to one side, and the whole
+					# front of the animal swings the tusks across the ground.
+					var r1 := ready()
+					var b1 := blow()
+					var b2 := blow(0.03)
+					var side := 1.0 if left_turn else -1.0
+					pos += Vector3(side * (0.10 * r1 - 0.16 * b1) * h, (-0.16 * r1 - 0.10 * arc()) * h, (0.16 * r1 - 0.26 * b1) * by)
+					rot += Vector3(-0.09 * r1 - 0.04 * b1 + strain, side * (0.24 * r1 - 0.40 * b1), side * (0.07 * r1 - 0.12 * b1))
+					neck += Vector3(-0.30 * r1 - 0.14 * b1, side * (0.38 * r1 - 0.62 * b1), 0.0)
+					head += Vector3(-0.26 * r1 + 0.10 * b2, side * (0.34 * ready(0.05) - 0.62 * b2), side * (0.22 * r1 - 0.42 * b2))
+					jaw += 0.5 * b2
+					_brace(b1, h, 0.26)
 				_:
 					# Chin tucked, horns levelled; then a hooking lift.
 					var r1 := ready()
@@ -516,6 +547,15 @@ func quadruped(delta: float) -> void:
 				head.y += -0.2 * r1 + 0.3 * b1
 				rot.z += 0.10 * r1 - 0.14 * b1
 				tail += Vector3(0.12 * r1, -0.55 * r1, 0.0)
+				if "spines" in rig.features:      # every quill on end, shaking
+					wing = maxf(r1, b1) + sin(rig._act_t * 44.0) * 0.06 * r1
+				if variant == "quills":          # they stand straight up and rattle before they go
+					rot.y -= 0.55 * r1 - 1.25 * b1      # its back is to you already (Mob, "rump")
+					rot.x -= 0.16 * r1 + 0.10 * b1
+					neck.y -= -0.55 * r1 + 0.75 * b1
+					var shake := smoothstep(0.35, 0.9, r1) * (1.0 - b1)
+					wing = 0.9 * maxf(r1, b1) + sin(rig._act_t * 52.0) * 0.16 * shake
+					crest = -0.75 * maxf(r1, b1) + sin(rig._act_t * 41.0) * 0.10 * shake
 		&"breath":
 			# Fills its chest, then leans into the blast and sweeps it.
 			var r1 := ready()
@@ -551,13 +591,15 @@ func quadruped(delta: float) -> void:
 	rig._pose("body", rot, pos)
 	rig._pose("neck", neck)
 	rig._pose("head", head)
+	if _shut > 0.0:      # lips that meet while nothing is going on
+		jaw -= _shut * (1.0 - clampf(jaw * 3.0 - 0.2, 0.0, 1.0))
 	rig._pose("jaw", Vector3(-jaw, 0.0, 0.0))
 	for sk: String in ["l", "r"]:
 		var sg := 1.0 if sk == "r" else -1.0
 		var twitch := maxf(0.0, sin(t * 0.9 + sg) - 0.93) * sin(t * 30.0) * 3.0
 		rig._pose("ear_" + sk, Vector3(-0.9 * ear + twitch * 0.4, sg * (0.25 * look + 0.2 * ear), 0.0))
 		var flap := sin(t * 1.2) * 0.05 + wing * 0.9
-		rig._pose("wing_" + sk, Vector3(0.0, 0.0, sg * flap))
+		rig._pose("wing_" + sk, Vector3(crest, 0.0, sg * flap))
 		rig._pose("wing_" + sk + "_tip", Vector3(0.0, -sg * wing * 0.6, 0.0))
 	var n := rig._tail.size()
 	for i in n:
@@ -567,6 +609,17 @@ func quadruped(delta: float) -> void:
 			whip += -0.5 * arc(0.03 * i, 0.1)
 		var lag := sin(t * 1.6 - i * 0.8) * 0.14 * calm + sin(beat * TAU - i * 0.7) * 0.10 * g
 		rig._pose(rig._tail[i], Vector3(tail.x / (i + 1.0) + sin(beat * TAU * 2.0 - i) * 0.05 * g, (tail.y if i == 0 else tail.y * 0.5) + lag + whip, 0.0))
+	if rig.pivots.has("trunk0"):
+		_trunk(g, calm)
+	if rig.pivots.has("veil_r"):
+		# Folded back along the neck; thrown open to frighten, and half open in flight.
+		var open := maxf(maxf(ear, wing), maxf(_gallop * g * 0.7, f))
+		if rig.action == &"tail":
+			open = maxf(ready(), blow())
+		rig.veil = lerpf(rig.veil, open, 1.0 - exp(-delta * 9.0))
+		for sk: String in ["l", "r"]:
+			var sg := 1.0 if sk == "r" else -1.0
+			rig._pose("veil_" + sk, Vector3(0.0, -sg * 1.05 * (1.0 - rig.veil), sg * (0.10 - 0.18 * rig.veil) + sin(t * 5.0 + sg) * 0.03))
 	if variant != "tongue" and rig.pivots.has("tongue"):
 		_tongue(0.0)
 	if poses:
@@ -575,6 +628,45 @@ func quadruped(delta: float) -> void:
 
 
 var _out := []
+
+
+## On its back in the water with whatever it treasures on its chest: paws up,
+## chin tucked, the tail stirring, rocked by the ripples.
+func float_on_back() -> void:
+	var k := smoothstep(0.0, 1.0, rig.afloat)
+	var t := rig._t
+	var by: float = (rig.shape.get("body", Vector3(0.4, 0.4, 0.7)) as Vector3).y
+	var deep := _hip * 2.0 + by * 0.1
+	rig._nudge("root", Vector3(0.05 * sin(t * 0.8) * k, 0.0, PI * k + 0.10 * sin(t * 0.6) * k), Vector3(0.0, (deep - by * 0.35 + 0.02 * sin(t * 1.1)) * k, 0.0))
+	rig._nudge("neck", Vector3(-0.62 * k, 0.12 * sin(t * 0.5) * k, 0.0))
+	rig._nudge("head", Vector3(-0.50 * k, 0.0, 0.10 * sin(t * 0.7) * k))
+	for l in legs:
+		var front: bool = l.index < 2
+		(rig.pivots[l.u] as Node3D).rotation.x += (0.75 if front else -0.55) * k + 0.08 * sin(t * 1.4 + l.index) * k
+		(rig.pivots[l.l] as Node3D).rotation.x += (1.0 if front else 0.5) * k
+	for i in rig._tail.size():
+		rig._nudge(rig._tail[i], Vector3(0.10 * k, 0.16 * sin(t * 1.2 - i * 0.7) * k, 0.0))
+
+
+## A mammoth's trunk: swings with the walk, feels about while it stands, curls
+## up out of the way before a blow, and stands straight up when it calls.
+func _trunk(g: float, calm: float) -> void:
+	var t := rig._t
+	var call := 0.0
+	var tuck := 0.0
+	match rig.action:
+		&"alert":
+			call = maxf(ready(), blow())
+		&"tail":
+			call = ready() * (1.0 - blow())
+		&"gore", &"bite":
+			tuck = maxf(ready(), blow())
+	var feel := calm * smoothstep(0.1, 0.8, sin(t * 0.31)) * (1.0 - call) * (1.0 - tuck)
+	for i in 4:
+		var x := sin(t * 0.9 - i * 0.7) * 0.08 * calm + (sin(beat * TAU * 2.0 - i * 0.9) * 0.13 + 0.10) * g
+		x += feel * [0.30, 0.10, 0.30, 0.55][i] + tuck * [0.15, 0.85, 1.1, 1.1][i] + call * [1.25, 0.75, 0.25, -0.45][i]
+		var y := (sin(t * 0.6 - i * 0.6) * 0.14 * calm + sin(beat * TAU - i * 0.7) * 0.17 * g) * (1.0 - call) * (1.0 - tuck)
+		rig._pose("trunk%d" % i, Vector3(x + rig.flinch * 0.3, y, 0.0))
 
 
 ## A bear's swat: up on the hind legs, one paw raised, brought down across.
@@ -621,6 +713,24 @@ func _tongue(b: float) -> void:
 
 
 ## A wandering look: holds, then moves on. -1..1.
+## How far down the neck must turn for the mouth to reach the ground.
+func _graze_angle() -> float:
+	if _graze_down < 0.0:
+		var n: Node3D = rig.pivots.get("neck")
+		var hd: Node3D = rig.pivots.get("head")
+		if n == null or hd == null:
+			_graze_down = 0.0
+		else:
+			var high: float = (rig.shape.get("leg_len", 0.4) as float) + (rig.shape.get("body", Vector3.ONE) as Vector3).y * 0.55
+			var to: Vector3 = hd.position + Vector3(0, -0.05, -float((rig.shape.get("head", Vector3.ONE * 0.2) as Vector3).z) - float(rig.shape.get("snout", 0.1)))
+			var up := atan2(to.y, -to.z)
+			_graze_down = clampf(up + asin(clampf(high * 0.92 / maxf(to.length(), 0.01), 0.0, 1.0)), 0.0, 1.75)
+	return _graze_down
+
+
+var _graze_down := -1.0
+
+
 static func _glance(t: float) -> float:
 	var i := floorf(t)
 	var a := sin(i * 12.9898) * 43758.5453
@@ -653,6 +763,26 @@ func biped(delta: float) -> void:
 	var elbow := [0.12 + 0.18 * g + 0.75 * run + maxf(sw, 0.0) * 0.2 * g, 0.12 + 0.18 * g + 0.75 * run + maxf(-sw, 0.0) * 0.2 * g]
 	var wrist := [Vector3.ZERO, Vector3.ZERO]
 	var strain := _strain()
+	if rig.ease > 0.0:                           # crouched at the fire, hands towards it
+		var q := smoothstep(0.0, 1.0, rig.ease)
+		pos.y -= 0.50 * h * q
+		pos.z += 0.10 * h * q
+		chest.x -= 0.30 * q
+		head.x += 0.22 * q
+		for i in 2:
+			arm[i] = (arm[i] as Vector3).lerp(Vector3(0.75 + 0.04 * sin(t * 1.3 + i), 0.0, 0.10 * (1 - 2 * i)), q)
+			elbow[i] = lerpf(elbow[i], 0.75 + 0.05 * sin(t * 0.9 + i * 2.0), q)
+	if rig.shape.has("proud"):                   # stands like somebody who has been waiting: hip out, the free hand on the empty scabbard, the staff planted wide
+		var w := calm * (1.0 - maxf(ready(), blow())) * float(rig.shape.proud)
+		pos.x += 0.055 * h * w
+		hips += Vector3(0.0, 0.22, -0.075) * w
+		chest += Vector3(0.07, -0.30, 0.10) * w
+		head += Vector3(-0.13, 0.12, -0.05) * w
+		arm[0] = (arm[0] as Vector3).lerp(Vector3(-0.30, 0.0, -0.52), w)
+		elbow[0] = lerpf(elbow[0], 1.05, w)
+		arm[1] = (arm[1] as Vector3).lerp(Vector3(0.62 + 0.02 * breath, 0.0, 0.34), w)
+		elbow[1] = lerpf(elbow[1], 0.62, w)
+		wrist[1] = Vector3(-1.02, 0.0, -0.22) * w
 	var guard: bool = "shield" in rig.features
 	if guard:
 		arm[0] = Vector3(0.75, -0.85, 0.05) + arm[0] * 0.25
@@ -896,6 +1026,8 @@ func arachnid(delta: float) -> void:
 	var open := [0.10 + breath * 0.05, 0.10 + breath * 0.05]
 	var curl := 0.0
 	var whip := 0.0
+	var gape := 0.0       # jaws like tongs, opened sideways
+	var cases := 0.0      # a beetle's wing cases
 	var r := ready()
 	var b := blow()
 	var scythes: bool = "scythes" in rig.features
@@ -923,6 +1055,46 @@ func arachnid(delta: float) -> void:
 					claw[i] = Vector3(0.75 * r - 0.55 * b, 0.0, (i * 2.0 - 1.0) * 0.12 * r)
 					pincer[i] = Vector3(0.55 * r + 0.95 * b, 0.0, 0.0)
 					open[i] = 0.5 * r - 0.3 * b
+		&"bite":
+			if variant == "ram":
+				# Backs up, chin to the sand and feet dug in; then it comes under you and tosses.
+				pos += Vector3(0.0, (-0.24 * r + 0.16 * b) * h, (0.62 * r - 0.80 * b) * h)
+				rot.x += -0.17 * r + 0.30 * b + strain
+				head.x += -0.42 * r + 0.95 * blow(0.03)
+				belly.x += 0.10 * r - 0.14 * b
+				cases = 0.10 * r + 0.30 * arc(0.0, 0.2)
+				for l in legs:
+					_hold(l, maxf(r, b) * 1.3, Vector3(0.0, 0.0, 0.0) if l.along > 0.34 else Vector3(0.0, 0.30 * h * arc(0.0, 0.1), (0.30 * r - 0.45 * b) * h))
+			else:
+				# Rears with its tongs wide, drops on you and shuts them.
+				pos += Vector3(0.0, (0.26 * r - 0.34 * b) * h, (0.50 * r - 0.85 * b) * h)
+				rot.x += 0.30 * r - 0.20 * b + strain
+				head.x += 0.30 * r - 0.42 * blow(0.02)
+				gape = 0.62 * r - 0.42 * blow(0.05)
+				fang = 0.8 * r
+				for l in legs:
+					_hold(l, maxf(r, b) * 1.3, Vector3(0.0, 0.55 * h * r, -0.35 * h * b) if l.along < 0.2 else Vector3.ZERO)
+		&"spit" when variant == "erupt":
+			# Sinks onto its legs while the pressure builds; the blast drives it into the ground.
+			pos += Vector3(0.0, (-0.52 * r + 0.55 * arc(0.0, 0.25) - 0.30 * b) * h, 0.0)
+			rot += Vector3(0.12 * r - 0.10 * b, 0.0, sin(t * 43.0) * 0.022 * r)
+			belly += Vector3(-0.16 * r - 0.14 * b, 0.0, sin(t * 37.0) * 0.035 * r)
+			head.x += 0.34 * r - 0.20 * b
+			gape = 0.40 * r
+			for l in legs:
+				var wide := (l.foot as Vector3) - Vector3((l.hip as Vector3).x, 0.0, (l.hip as Vector3).z)
+				wide.y = 0.0
+				_hold(l, maxf(r, b) * 1.3, wide * 0.22 * maxf(r, b))
+		&"spit" when variant == "noon":
+			# Head down, back up: the cases swing open and the whole noon comes out.
+			var a := maxf(r, b)
+			pos += Vector3(0.0, 0.05 * a * h, 0.12 * a * h)
+			rot.x -= 0.34 * a - 0.03 * sin(t * 31.0) * b
+			belly.x -= 0.30 * a
+			head.x += 0.18 * a
+			cases = 1.15 * a + 0.06 * sin(t * 29.0) * b
+			for l in legs:
+				_hold(l, a * 1.3, Vector3.ZERO)
 		&"spit":
 			# Swings its belly under and through.
 			belly.x += 0.85 * r - 0.35 * b
@@ -952,6 +1124,14 @@ func arachnid(delta: float) -> void:
 			if scythes:
 				rot.x += 0.30 * r - 0.22 * b1
 				pos += Vector3(0.0, 0.14 * r - 0.16 * b1, 0.14 * r - 0.34 * b1) * h
+			if variant == "both":
+				# Stands up under its house, both claws over its head, and brings all of it down.
+				pos += Vector3(0.0, 0.40 * r - 0.42 * b1, 0.20 * r - 0.35 * b1) * h
+				rot.x += 0.36 * r - 0.34 * b1 + strain
+				belly.x += 0.14 * r - 0.40 * blow(0.06)
+				for i in 2:
+					claw[i] = Vector3(1.05 * r - 0.42 * b1, (i * 2.0 - 1.0) * (-0.25 * r + 0.30 * b1), 0.0)
+					pincer[i] = Vector3(0.45 * r - 0.35 * b1, 0.0, 0.0)
 			rot += Vector3(0.12 * r - 0.10 * b, (0.16 * r - 0.24 * b1) * (1.0 if left_turn else -1.0) * float(variant != "both"), 0.0)
 			for l in legs:
 				_hold(l, maxf(r, b) * 0.9, Vector3(0.0, 0.0, 0.0))
@@ -991,7 +1171,8 @@ func arachnid(delta: float) -> void:
 	for i in 2:
 		var sk := "lr"[i]
 		var sg := i * 2.0 - 1.0
-		rig._pose("fang_" + sk, Vector3(fang * 0.6, 0.0, sg * fang * 0.12))
+		rig._pose("fang_" + sk, Vector3(fang * 0.6, -sg * gape, sg * fang * 0.12))
+		rig._pose("elytra_" + sk, Vector3(-0.25 * cases, sg * 0.55 * cases, sg * 0.42 * cases))
 		rig._pose("claw_" + sk, claw[i] + Vector3(breath * 0.03, sg * sin(t * 1.1 + i) * 0.03, 0.0))
 		rig._pose("pincer_" + sk, pincer[i])
 		if scythes and rig.sculpt:

@@ -620,6 +620,23 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   pad 0, no VERSION. No trail leads there: the trails' grid stops at x -2048. `rim_shores.gd` keeps its rocks 26 m off. Trap: `roof()`'s eaves are solid, keep them over 2.1 m.
   Pictures: `tools/rim/air.sh OUT --place=halfwater --use=0 name,x,z,up,yaw,pitch,hour` (`--place` works for every hand-made place). `places_test.gd -- --only=halfwater` walks it.
 
+## The creatures of the round land (Dec 24, thread "Refurbish the new land's mobs")
+List of the 50 things and why: `docs/quality/refurbish_rim_mobs.md`. Critic's scores: `docs/quality/refurbish_dec24_scores.md`.
+- **Bodies**: nineteen kinds in `tools/sculpt/beasts_rim.py`, baked by `tools/sculpt/bake_mobs.sh <id>` into `models/mobs/<id>.res`. Never edit the baked file.
+- **Who lives where**: `scripts/mobs/rim_life.gd` (tables by land and lake, families, camps, rays along the brink, garrison of Windhallow, `QUIET` = people's places kept free of monsters). How they spend the day: `mob_habits.gd` (herds, shy ones, perches, ambush, drinking at dawn and dusk, otters afloat).
+- **Homes**: fourteen kinds, 42 standing. Sculpts `tools/sculpt/homes.py` (`bake_homes.sh [id]`, about 20 s for all) into `models/homes/`; places, sizes, solid parts and finds in `scripts/beyond/rim/rim_homes.gd`. They are read from the disk only within 330 m and let go past 430 m; loading the land costs nothing. A pack that rolls within 150 m of its own home goes to live there (`RimLife._go_home`). Earth, sand and snow of a home run out raggedly into the land (`RAGGED`, added to the creatures' shader).
+  After a change of the land (BeyondWorldGen.VERSION) run `tests/rim_life_test.gd -- --only=homes`: it says which home stands in water, in a rock or where nothing can come.
+- **Warbands** of the new land: `ROUND_BANDS` in `mob_squads.gd`. They walk `scripts/mobs/rim_ways.gd`, unmarked ways from home to home (`rim_ways.json`, made with A* round water, cliffs and rocks), because the drawn trails stop at the old squares.
+  Banners: `BandBanner.raise` (`band_banner.gd`), one painted sign and one hanging charm a band; a band without an entry in `SIGNS` gets chevrons.
+- **Homes on uneven land**: those with own ground (`s.earth()` in homes.py) are laid over the land in the shader, by `drawn_ground` / `RimHomes._drawn`: two flat triangles between samples, as the land is drawn, not `height_at`. `Home.apron` = a strip of mud over sculpt and shore (mud slide; the wet shore round it is `RimHomes.WET`). Material kind 9 = dull, never glossy.
+- **Skuas** sit on their ledges (`RimHomes.LEDGES`, meta "nest"). **Thunderquill** lifts its crest and rattles (`mob_fx.gd rattle`) before the fan of quills.
+- **Films**: `tests/mob_live.gd --take=id:attack|death|hunt:distance` (one creature against a stand-in); `tools/rim/air.sh OUT --film=name:id*n:x:z:yaw:far:hour[:come[:gap[:up]]]` (a family in the real land with its own mind; `band <Band Name>*n` marches a warband), run it with FIXED=30. `tests/castle_preview.gd -- --castle=Windhallow --guards`.
+- **Herds drink** (`MobHabits` DRINKS: they line up at a real shore, the leader watches) and **false lamps wait** (VIGIL: strung along the shore at least 15 m apart by `RimLife._harbour`, slow until about 17 m).
+- **New buildings and homes**: after placing something new in the round land run `tests/rim_life_test.gd -- --only=homes`. It names homes that stand inside it; move them in `RimHomes.AT` and in `rim_ways.json`.
+- **Lights** that must be seen from afar (false lamp, otter's moon, false beacon): `MobHalo`, one flat picture, no real light.
+- **Blows**: quills stick where they land, lava bombs mark the ground before they fall (`mob_projectile.gd`), the lamp only takes who looks at it.
+- **Pictures**: `tests/cast_shots.gd` (standing), `tests/mob_film.gd` (moves as strips), `tests/home_shots.gd` (homes alone, 1 minute for all), `tools/rim/air.sh` (standing in the real land, slow: 1 to 3 minutes each in the cloud).
+
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
 as it was, except the ground under Candlewake and the foot of the northern mountains.

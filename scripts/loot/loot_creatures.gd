@@ -808,3 +808,239 @@ func _bloom(p: Vector3, n: Vector3, r: float, petals: int, key: String, eye: Str
 			var o := Vector3(sin(TAU * i / 9.0 + 0.2), 0, cos(TAU * i / 9.0 + 0.2)) * r * 0.3
 			tb(eye, [o * 0.4 + UP * r * 0.07, o + UP * r * 0.3], r * 0.018, {"sides": 4})
 			ball(eye, o + UP * r * 0.32, r * 0.045, 6))
+
+
+# --- the round land ------------------------------------------------------------
+
+## A drift lynx's tail: a stub at the root, a great soft brush, a dark tip, bound with twine.
+func lynx_brush() -> void:
+	var at_ := func(u: float) -> Vector3: return Vector3(lerpf(-5.4, 4.6, u) + 1.8 * sin(u * 3.0), lerpf(-8.4, 7.6, u), 0.0)
+	var fat := func(u: float) -> float: return 0.7 + 3.1 * sin(PI * pow(clampf(u, 0.0, 1.0), 1.35))
+	limb(A("fur"), [at_.call(0.0), at_.call(0.35), at_.call(0.7), at_.call(1.0)], [[0, 0.8], [0.4, 2.3], [0.72, 3.0], [1, 0.5]], {"sides": 16, "lump": 0.06})
+	for i in 190:
+		var u := pow(rng.randf(), 0.8)
+		var a := rng.randf_range(-1.5, 1.5)
+		var w: float = fat.call(u)
+		var p: Vector3 = at_.call(u) + Vector3(sin(a) * w * 0.85, -sin(a) * w * 0.35, cos(a) * w * 0.8)
+		var key := B("fur") if u > 0.80 or absf(u - 0.36) < 0.035 or absf(u - 0.55) < 0.035 else A("fur")
+		leaf(key, p, Vector3(0.65 + sin(a) * 0.7, 1.0, cos(a) * 0.3), F, 3.4, 0.7, {"n": 3, "curl": 0.1, "fold": 0.3})
+	for i in 4:
+		at(at_.call(0.03 + i * 0.022), Basis(), func(): limb(K(TWINE), [Vector3(-1.2, 0.35, 0.3), Vector3(0, 0, 1.3), Vector3(1.2, -0.35, 0.3)], [[0, 0.24], [1, 0.24]], {"sides": 6}))
+
+
+## Nine moons down the back, new to full to old.
+func moon_pelt() -> void:
+	_hung(func():
+		_pelt(150, 1.3, 0.55)
+		for i in 7:
+			var full := 1.0 - absf(i - 3) / 3.6
+			var r := 0.55 + 0.75 * full
+			var c := Vector2(0, 6.6 - i * 2.35)
+			var pts := []
+			for q in 24:
+				var a := q / 24.0 * TAU
+				var x := cos(a) * r
+				if (i < 3 and x > 0.0) or (i > 3 and x < 0.0):      # the dark side eats in
+					x *= -1.0 + 1.9 * full
+				pts.append(c + Vector2(x, sin(a) * r))
+			sheet(GL() if i == 3 else B("gloss"), shape(pts, 2), func(_p: Vector2, _u: float) -> float: return 1.75, 1.0, c))
+
+
+## Fringed all round, so that the air makes no noise; pale with grey bars.
+func owl_plume() -> void:
+	s_feather()
+	for i in 5:
+		var m := Vector3(-6.0, -7.4, 0.5) + Vector3(0.6, 0.8, 0) * (6.4 + i * 2.5)
+		ink(B("fur"), [m + Vector3(-1.9, 1.7, 0), m + Vector3(0, 0.3, 0.1), m + Vector3(1.9, -1.2, 0)], 0.75)
+	for i in 34:
+		var u := rng.randf()
+		var s := 1.0 if i % 2 else -1.0
+		leaf(A("fur"), Vector3(-6.0, -7.4, 0.2) + Vector3(0.6, 0.8, 0) * (2.0 + 15.0 * u) + Vector3(0.8, -0.6, 0) * s * 2.2, Vector3(s * 0.7 + 0.4, 0.7 - s * 0.4, 0), F, 1.8, 0.25, {"n": 2})
+
+
+## The gull off the tower: beaten copper gone green, on its broken rod.
+func reeves_vane() -> void:
+	at(Vector3.ZERO, turnm(0.0, 0.18, -0.06), func():
+		limb(K(Color("#3a3a3c"), "metal"), [Vector3(0, -9.6, 0), Vector3(0.1, -4.0, 0), Vector3(0, 0.4, 0)], [[0, 0.32], [1, 0.42]], {"sides": 8})
+		for s: float in [-1.0, 1.0]:
+			limb(B("metal"), [Vector3(0, -5.6, 0), Vector3(s * 3.0, -5.6, 0), Vector3(s * 4.6, -5.6, 0)], [[0, 0.3], [1, 0.22]], {"sides": 7})
+			ball(B("metal"), Vector3(s * 5.0, -5.6, 0), 0.75, 12)
+		ball(B("metal"), Vector3(0, -5.6, 0), 0.95, 12)
+		limb(A("metal"), [Vector3(-5.2, 0.2, 0), Vector3(-1.4, 0.2, 0), Vector3(2.6, 1.0, 0), Vector3(5.0, 3.0, 0), Vector3(6.4, 3.1, 0)], [[0, 0.25], [0.35, 1.55], [0.62, 1.35], [0.82, 0.8], [0.93, 0.85], [1, 0.4]], {"sides": 14})
+		spike(B("gloss"), Vector3(6.5, 3.1, 0), Vector3(1, -0.22, 0), 2.6, 0.42, 7)
+		stud(GL() if lit else K(VOID, "gloss"), Vector3(5.7, 3.4, 0.75), F, 0.24, 0.8)
+		for lay in 2:
+			for i in 9:
+				var u := i / 8.0
+				var o := Vector3(lerpf(1.8, -2.6, u), 1.0 + lay * 0.4, 0.7 + lay * 0.5)
+				leaf(A("metal") if (i + lay) % 3 else K(c1.lerp(c2, 0.5), "metal"), o, Vector3(lerpf(0.1, -1.1, u), 1.0 - 0.55 * u, 0.12), F, lerpf(8.6, 6.0, u) * (1.0 - 0.38 * lay), 1.15, {"n": 4, "fold": 0.22})
+		for i in 5:
+			leaf(A("metal"), Vector3(-4.4, 0.2, 0), Vector3(-1.0, 0.34 - i * 0.17, 0.06 * i), F, 4.2, 0.95, {"n": 3, "fold": 0.2}))
+
+
+## Three spines tied together, banded black and white, the points like teeth.
+func thunder_quill() -> void:
+	for i in 3:
+		var foot := Vector3(-3.4 + i * 1.6, -8.6 + absf(i - 1) * 0.6, i * 0.3)
+		var tip := Vector3(0.6 + i * 3.4, 8.8 - i * 1.6, 0.4)
+		for k in 9:
+			var a := foot.lerp(tip, k / 9.0)
+			var b := foot.lerp(tip, (k + 1) / 9.0)
+			var r0 := 0.62 * sin(PI * clampf(0.16 + k / 9.0 * 0.80, 0.0, 1.0)) + 0.1
+			var r1 := 0.62 * sin(PI * clampf(0.16 + (k + 1) / 9.0 * 0.80, 0.0, 1.0)) + 0.1
+			limb(B("gloss") if k % 2 else A("gloss"), [a, b], [[0, r0], [1, r1 if k < 8 else 0.03]], {"sides": 9})
+	for i in 3:
+		limb(K(TWINE), [Vector3(-3.4, -4.4 + i * 0.45, 0.6), Vector3(-1.2, -4.8 + i * 0.45, 1.5), Vector3(1.4, -5.0 + i * 0.45, 0.8)], [[0, 0.24], [1, 0.24]], {"sides": 6})
+
+
+## Swallow-tailed, torn, and always streaming, on what is left of its lance.
+func gale_pennon() -> void:
+	limb(K(WOOD, "wood"), [Vector3(-6.6, -9.6, 0), Vector3(-6.2, 0, 0), Vector3(-5.8, 9.0, 0)], [[0, 0.5], [1, 0.42]], {"sides": 8})
+	spike(K(IRON, "metal"), Vector3(-5.8, 8.8, 0), Vector3(0.04, 1, 0), 2.4, 0.75, 6)
+	var wave := func(p: Vector2, _u: float) -> float: return 1.1 * sin(p.x * 0.75 + p.y * 0.12) * smoothstep(-6.0, 0.0, p.x)
+	var shade := func(p: Vector2, _u: float) -> float: return 0.86 + 0.22 * cos(p.x * 0.75 + p.y * 0.12)
+	var cloth := PackedVector2Array([Vector2(-6.0, 7.8), Vector2(-1.0, 7.2), Vector2(4.0, 6.0), Vector2(9.2, 5.2), Vector2(6.8, 4.3), Vector2(8.0, 3.6), Vector2(4.4, 2.8), Vector2(7.4, 1.6), Vector2(6.0, 0.9), Vector2(8.4, -0.6), Vector2(3.4, -0.9), Vector2(-1.4, -1.4), Vector2(-6.2, -1.8)])
+	sheet(A("cloth"), cloth, wave, shade, Vector2(0.5, 3.0))
+	var spiral := []
+	for i in 26:
+		var a := i * 0.5
+		var r := 0.25 + i * 0.105
+		spiral.append(Vector3(-1.6 + cos(a) * r, 3.0 + sin(a) * r, 0))
+	for i in spiral.size():
+		spiral[i].z = wave.call(Vector2(spiral[i].x, spiral[i].y), 0.0) + 0.3
+	ink(B("cloth"), spiral, 0.55)
+	for y: float in [7.2, 2.8, -1.4]:
+		limb(K(TWINE), [Vector3(-7.0, y, 0.2), Vector3(-6.2, y - 0.1, 0.8), Vector3(-5.2, y, 0.3)], [[0, 0.22], [1, 0.22]], {"sides": 6})
+
+
+## A ship's lady: head up into the spray, hair blown back into the wood of the bow.
+func figurehead() -> void:
+	at(Vector3(0.6, 0.6, 0), turnm(0.05, 0.42, -0.08), func():
+		var w := A("wood")
+		limb(w, [Vector3(-5.6, -9.4, -1.2), Vector3(-2.6, -6.4, -0.6), Vector3(-0.2, -3.0, 0), Vector3(0.2, 0.6, 0)], [[0, 2.6], [0.45, 3.3], [0.72, 1.7], [1, 1.45]], {"sides": 14})
+		blob(w, Vector3(0.5, 3.6, 0.3), Vector3(2.7, 3.5, 2.9), 0.02, 1.2, 0.95, 18, 24)
+		blob(w, Vector3(0.7, 1.7, 1.5), Vector3(1.6, 1.5, 1.5), 0.02, 1.2, 0.95)
+		limb(w, [Vector3(0.7, 4.5, 3.0), Vector3(0.75, 3.3, 3.75), Vector3(0.75, 2.9, 3.2)], [[0, 0.30], [0.7, 0.50], [1, 0.3]], {"sides": 8})
+		for s: float in [-1.0, 1.0]:
+			blob(K(Color("#e9e2d0"), "gloss"), Vector3(0.65 + s * 1.12, 3.95, 2.62), Vector3(0.62, 0.34, 0.4), 0.0)
+			stud(B("gloss"), Vector3(0.68 + s * 1.12, 3.95, 3.0), F, 0.27, 0.4)
+			ink(K(c1.darkened(0.5)), [Vector3(0.65 + s * 0.5, 4.75, 3.1), Vector3(0.65 + s * 1.2, 5.1, 2.95), Vector3(0.65 + s * 1.9, 4.75, 2.45)], 0.24)
+			blob(K(Color("#c07a5a")), Vector3(0.65 + s * 1.5, 2.65, 2.45), Vector3(0.6, 0.45, 0.3), 0.0)
+		limb(K(Color("#a8443a"), "gloss"), [Vector3(-0.45, 1.95, 2.85), Vector3(0.7, 1.45, 3.25), Vector3(1.85, 1.95, 2.85)], [[0, 0.08], [0.5, 0.30], [1, 0.08]], {"sides": 7})
+		for i in 13:
+			var a := lerpf(-1.9, 1.9, i / 12.0)
+			var o := Vector3(0.5 + sin(a) * 2.4, 5.6 + cos(a) * 1.4, 0.6)
+			limb(B("wood") if i % 3 == 1 else K(c1.darkened(0.35), "wood"), [o, o + Vector3(sin(a) * 1.8, 0.9, -1.4), o + Vector3(-2.0 + sin(a) * 1.6, -2.4 + cos(a) * 1.6, -3.0), Vector3(-4.6 + sin(a) * 2.2, -4.8 + i * 0.2, -2.0)], [[0, 0.75], [0.4, 0.95], [0.8, 0.65], [1, 0.1]], {"sides": 8})
+		for i in 7:
+			var a := lerpf(-1.2, 1.2, i / 6.0)
+			ball(B("gloss"), Vector3(-0.6 + sin(a) * 2.5, -2.4 - cos(a) * 1.3, cos(a) * 2.4), 0.42, 9)
+		for i in 5:
+			stud(K(Color("#c8c4b4")), Vector3(-5.4 + i * 0.6, -8.6 + i * 1.1, 2.0), Vector3(-0.2, 0, 1), rng.randf_range(0.35, 0.6), 0.9))
+
+
+## A plate off the lakemaw's back: dark, keeled, and somebody's whole garden on top.
+func lakemaw_scute() -> void:
+	at(Vector3(0, -2.0, 0), turnm(-0.62, 0.34, 0.06), func():
+		var o := shape([Vector2(0, 8.4), Vector2(4.6, 6.6), Vector3(8.6, 2.2, 1), Vector2(7.6, -3.0), Vector3(4.4, -7.6, 1), Vector2(0, -6.8), Vector3(-4.6, -7.8, 1), Vector2(-7.6, -2.8), Vector3(-8.6, 2.4, 1), Vector2(-4.4, 6.8)], 4)
+		var high := func(p: Vector2, u: float) -> float: return (1.0 - pow(u, 2.0)) * 2.6 + 1.2 * exp(-p.x * p.x * 0.5) * (1.0 - u) + 0.45 * absf(sin(p.length() * 1.5 + 2.0 * ns(Vector3(p.x, p.y, 2) * 0.3))) * (1.0 - u * u)
+		at(Vector3(0, 0, -1.5), Basis(), func(): plate(K(c1.darkened(0.45), "gloss"), o, 1.3))
+		sheet(A("gloss"), o, high, func(p: Vector2, u: float) -> float: return 0.42 + 0.34 * absf(sin(p.length() * 1.5 + 2.0 * ns(Vector3(p.x, p.y, 2) * 0.3))) + 0.22 * u, Vector2.ZERO, 30)
+		var spots := []
+		for i in 15:
+			var a := rng.randf() * TAU
+			var q := sqrt(rng.randf()) * 4.8
+			spots.append(Vector3(cos(a) * q, sin(a) * q * 0.8 + 1.0, 3.3 - q * 0.30))
+		moss(B("fur"), spots, 1.25)
+		for i in 9:      # reeds, leaning the way it swam
+			var p := Vector3(rng.randf_range(-3.6, 3.4), rng.randf_range(0.0, 3.6), 3.2)
+			var tall := rng.randf_range(3.5, 6.0)
+			limb(K(c2.lightened(0.12 * (i % 3))), [p, p + Vector3(0.3, tall * 0.30, tall * 0.55), p + Vector3(1.4, tall * 0.66, tall * 0.85)], [[0, 0.20], [0.6, 0.15], [1, 0.02]], {"sides": 5})
+			if i % 3 == 0:
+				limb(K(Color("#5a3a20")), [p + Vector3(0.75, tall * 0.48, tall * 0.70), p + Vector3(1.25, tall * 0.62, tall * 0.82)], [[0, 0.30], [0.5, 0.42], [1, 0.28]], {"sides": 8})
+		for q: Array in [[Vector3(-3.0, -1.6, 3.4), 1.5], [Vector3(1.6, -2.6, 3.2), 1.2], [Vector3(4.2, 1.2, 2.6), 1.0]]:
+			_bloom(q[0], Vector3(0.05, -0.1, 1), q[1], 6, K(Color("#efe6ee")), K(GOLD)))
+
+
+## One wing case, held to the light: outside beetle green, and in the clear of it a desert at noon.
+func scarab_case() -> void:
+	at(Vector3.ZERO, turnm(-0.08, 0.36, -0.30), func():
+		var o := shape([Vector2(-0.6, 9.6), Vector2(3.4, 8.0), Vector2(5.4, 3.0), Vector2(5.0, -3.4), Vector3(1.4, -9.8, 1), Vector2(-2.4, -6.0), Vector2(-4.0, 0.0), Vector2(-3.8, 6.0)], 5)
+		var round_ := func(_p: Vector2, u: float) -> float: return (1.0 - pow(u, 2.4)) * 2.6
+		at(Vector3(0, 0, -0.9), Basis(), func(): plate(A("metal"), o, 0.8))
+		sheet(A("metal"), o, round_, func(p: Vector2, u: float) -> float: return 0.55 + 0.45 * u + 0.12 * sin(p.x * 3.4 + p.y * 0.25), Vector2(0.6, 0), 30)
+		var pane := PackedVector2Array()
+		for p in o:
+			pane.append(Vector2(0.6, 0.2) + (p - Vector2(0.6, 0.2)) * 0.70)
+		var over := func(_p: Vector2, u: float) -> float: return 2.95 - u * u * 1.15
+		sheet(K(Color("#f0b04a"), "gloss"), pane, over, func(p: Vector2, _u: float) -> float: return 0.95 + 0.05 * p.y, Vector2(0.6, 0.2), 20)
+		for d: Array in [[-0.6, Color("#d98a3a"), 0.0], [-2.4, Color("#b8622a"), 1.7], [-4.4, Color("#7c3c20"), 3.1]]:      # dunes, one behind another
+			var ridge := []
+			var foot := []
+			for i in 13:
+				var x := lerpf(-3.0, 4.0, i / 12.0)
+				var top: float = float(d[0]) + 0.75 * sin(x * 0.9 + float(d[2])) + 0.25 * sin(x * 2.3 + float(d[2]))
+				var in_ := _span(pane, top)
+				if x > in_.x + 0.1 and x < in_.y - 0.1:
+					ridge.append(Vector2(x, top))
+					var low := maxf(top - 1.7, -6.2)
+					var at_ := _span(pane, low)
+					foot.append(Vector2(clampf(x, at_.x + 0.1, at_.y - 0.1), low))
+			foot.reverse()
+			var lift := 0.22 + 0.10 * absf(float(d[0]))
+			sheet(K(d[1]), PackedVector2Array(ridge + foot), func(p: Vector2, _u: float) -> float: return 2.95 + lift - 0.055 * (p - Vector2(0.6, 0.2)).length_squared() * 0.6, func(p: Vector2, _u: float) -> float: return 0.92 + 0.10 * sin(p.y * 6.0 + p.x), Vector2(0.6, float(d[0]) - 1.2), 6)
+		stud(GL() if lit else K(Color("#fff0c0"), "gloss"), Vector3(1.9, 2.6, 2.75), F, 1.05, 0.45)
+		tb(B("metal"), [Vector3(-0.8, 9.0, 0.6), Vector3(-3.3, 5.6, 1.0), Vector3(-3.5, 0, 1.1), Vector3(-2.1, -5.6, 0.9), Vector3(1.2, -9.4, 0.3)], [[0, 0.10], [0.5, 0.34], [1, 0.05]], {"sides": 7}))
+
+
+## A bride's veil: fine stuff in folds from a comb of snake's teeth, lace along the hem.
+func cobra_veil() -> void:
+	at(Vector3(0, 0.4, 0), turnm(-0.06, 0.22, 0.05), func():
+		for lay in 2:
+			var w := 1.0 - 0.20 * lay
+			at(Vector3(0, 0.0, 1.1 * lay), Basis(), func():
+				surf(A("cloth") if lay == 0 else K(c1.lightened(0.18), "cloth"), 30, 72, func(u: float, v: float) -> Vector3:
+					var x := v * 2.0 - 1.0
+					var fold := sin(x * 15.0 + 1.2 * sin(u * 3.0 + x * 2.0))
+					var hem := 0.55 * absf(sin(x * 21.0)) * smoothstep(0.9, 1.0, u)
+					return Vector3(x * lerpf(3.4, 7.6 * w, pow(u, 0.7)) + 1.6 * u * u, lerpf(6.6, -8.8 + 2.4 * lay, u) - hem + 0.7 * x * x * u, fold * (0.35 + 0.75 * u) + 1.2 * (1.0 - x * x)),
+					func(u: float, v: float) -> float:
+						var x := v * 2.0 - 1.0
+						return 0.80 + 0.26 * sin(x * 15.0 + 1.2 * sin(u * 3.0 + x * 2.0)) - 0.10 * u, {"two": true}))
+		for i in 15:      # the lace: a row of eyelets and a row of small flowers
+			var x := lerpf(-0.92, 0.92, i / 14.0)
+			var p := Vector3(x * 6.1 + 1.0, -5.0 + 0.6 * x * x, 2.9 + 1.2 * (1.0 - x * x))
+			if i % 2:
+				stud(K(c1.darkened(0.55)), p + Vector3(0, 0.3, 0), F, 0.24, 0.3)
+			else:
+				for k in 5:
+					stud(B("gloss"), p + Vector3(cos(k * TAU / 5.0), sin(k * TAU / 5.0), 0) * 0.40, F, 0.24, 0.6)
+		limb(K(Color("#c9b48a"), "gloss"), [Vector3(-4.2, 6.2, 1.0), Vector3(-2.0, 7.7, 1.6), Vector3(2.0, 7.7, 1.6), Vector3(4.2, 6.2, 1.0)], [[0, 0.45], [0.5, 0.75], [1, 0.45]], {"sides": 10})
+		for i in 9:
+			var x := lerpf(-3.7, 3.7, i / 8.0)
+			spike(K(Color("#efe6cf"), "gloss"), Vector3(x, 7.8 - x * x * 0.09, 1.9), Vector3(x * 0.05, 1, 0.12), 2.6 - 0.10 * absf(x) if i % 2 == 0 else 1.7, 0.34, 7)
+		for x: float in [-2.4, 0.0, 2.4]:
+			ball(B("gloss"), Vector3(x, 7.3 - x * x * 0.05, 2.4), 0.5, 10))
+
+
+## A plank of a drowned ship: split at one end, nailed, bored, and lived on.
+func wreck_plank() -> void:
+	at(Vector3.ZERO, turnm(0.30, 0.42, 0.62), func():
+		var o := shape([Vector3(-3.0, 9.6, 1), Vector3(3.1, 9.2, 1), Vector2(3.3, 2.0), Vector2(3.0, -5.6), Vector3(2.6, -9.8, 1), Vector3(1.5, -6.6, 1), Vector3(0.6, -10.4, 1), Vector3(-0.5, -7.4, 1), Vector3(-1.6, -9.4, 1), Vector3(-3.1, -5.8, 1), Vector2(-3.3, 2.0)], 4)
+		var grain := func(p: Vector2) -> float: return absf(sin(p.x * 3.2 + 1.6 * ns(Vector3(p.x * 0.5, p.y * 0.18, 4)) + 1.1 * exp(-(p - Vector2(0.8, 3.0)).length_squared() * 0.25)))
+		at(Vector3(0, 0, -1.2), Basis(), func(): plate(K(c1.darkened(0.35), "wood"), o, 1.9))
+		sheet(A("wood"), o, func(p: Vector2, u: float) -> float: return 1.0 + 0.28 * float(grain.call(p)) * (1.0 - pow(u, 6.0)), func(p: Vector2, _u: float) -> float: return 0.50 + 0.50 * float(grain.call(p)), Vector2(0, 0.6), 30)
+		for q: Array in [[-1.9, 8.0], [1.9, 7.8], [-1.8, 0.4], [2.0, 0.2]]:      # iron, weeping rust
+			limb(K(Color("#7a3a1c")), [Vector3(q[0], q[1], 1.30), Vector3(q[0] + 0.15, q[1] - 1.4, 1.34), Vector3(q[0] - 0.1, q[1] - 3.0, 1.28)], [[0, 0.42], [0.5, 0.26], [1, 0.03]], {"sides": 5})
+			stud(K(IRON, "metal"), Vector3(q[0], q[1], 1.3), F, 0.62, 0.7)
+		for i in 13:
+			stud(K(VOID), Vector3(rng.randf_range(-2.5, 2.5), rng.randf_range(-6.0, 6.8), 1.34), F, rng.randf_range(0.16, 0.34), 0.15)
+		for i in 11:      # barnacles
+			var a := rng.randf() * TAU
+			var p := Vector3(1.0 + cos(a) * rng.randf_range(0.0, 1.9), 3.9 + sin(a) * rng.randf_range(0.0, 2.2), 1.2)
+			var r := rng.randf_range(0.42, 0.85)
+			limb(K(Color("#c8c2ae")), [p, p + Vector3(0, 0, r * 0.9), p + Vector3(0, 0, r * 1.2)], [[0, r], [0.7, r * 0.62], [1, r * 0.42]], {"sides": 8, "lump": 0.12})
+			stud(K(VOID), p + Vector3(0, 0, r * 1.22), F, r * 0.34, 0.2)
+		for i in 7:      # weed
+			var p := Vector3(-2.9 + i * 0.35, -3.4 + 0.5 * sin(i * 2.0), 1.3)
+			leaf(B("gloss"), p, Vector3(rng.randf_range(-0.5, 0.3), -1, 0.25), F, rng.randf_range(4.0, 7.0), 0.75, {"n": 6, "curl": 0.25})
+		moss(B("fur"), [Vector3(-2.6, 5.0, 1.2), Vector3(-2.2, 5.9, 1.2), Vector3(-2.8, 4.1, 1.1)], 0.8))
