@@ -75,7 +75,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - Godot 4.8 only gets new surfaces ready (pipelines) while something 3D is drawn, and does ALL of them again when a feature is drawn for the first
   time (ambient occlusion, FSR 2, a reflection probe). The loading screen turns 3D off, so everything fell on the first town frame: 2 to 3 s on every
-  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 64 pixel 3D picture ten times a second during the load, so pieces get ready as
+  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 3D picture (72 pixels after scaling: FSR 2 fails below 64) ten times a second during the load, so pieces get ready as
   they go up. `tests/peek_test.gd` (needs real drawing; `-- --old` shows the stop): longest frame 11 s to 0.5 s in the cloud. Full game on the PC:
   `tools/perf_pc/run_peek.sh`. A test that sets `disable_3d` while it builds a place sees the same stop at its first picture: not a fault of that view.
 - Shopkeepers are built out of sight, a piece a frame, when the player comes near (`OutpostMerchants._put_up`): at once they held the picture for 60 to
@@ -476,6 +476,9 @@ Measure with a renderer: tests/kept_looks_test.gd.
 - **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
+- **Detail levels on a 4K screen (Dec 24)**: Godot picks them by the window's width, not by the pixels drawn, so `GameSettings._apply_scale` sets `root.mesh_lod_threshold` to 1 / the
+  drawing scale. To see in the cloud what Noah's PC draws: a window W wide with `mesh_lod_threshold = W / 1920`. A big sculpt whose coarser versions never show (Godot rates them metres off): `lod_bias` 0.25.
+- **`Pace.on_worker()` in play works on the spot** unless `Pace.build_in_play()` / `built_in_play()` stand round it: closer blocks of the round land held up a frame for 15 ms that way.
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
