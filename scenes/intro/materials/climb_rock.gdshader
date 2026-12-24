@@ -5,9 +5,9 @@ shader_type spatial;
 // g = a per-rock tint shift (0.5 = none). Statues and boulders reuse it.
 render_mode cull_back, depth_draw_opaque;
 
-// Seamless smooth noise shared with the land beyond (ClimbScenery sets it).
-// Not style_noise's value noise: its square cells show as boxes on a cliff.
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable, hint_default_white;
+// The photographs of the land beyond (rock_tri) carry the grain; the colours are laid in here.
+// ClimbScenery.rock_material sets the textures.
+#include "res://art/shaders/include/terrain_common.gdshaderinc"
 
 uniform bool use_vertex_color = true;
 uniform bool color_is_openness = false;   // the Warden: a sculpt whose COLOR.r says how open a spot is
@@ -15,12 +15,13 @@ uniform vec4 stone_a : source_color = vec4(0.70, 0.53, 0.38, 1.0);
 uniform vec4 stone_b : source_color = vec4(0.60, 0.42, 0.31, 1.0);
 uniform vec4 stone_c : source_color = vec4(0.79, 0.66, 0.50, 1.0);
 uniform vec4 stone_d : source_color = vec4(0.52, 0.39, 0.33, 1.0);
-uniform vec4 moss_color : source_color = vec4(0.40, 0.55, 0.24, 1.0);
-uniform vec4 moss_light : source_color = vec4(0.62, 0.70, 0.30, 1.0);
+uniform vec4 moss_color : source_color = vec4(0.27, 0.32, 0.13, 1.0);
+uniform vec4 moss_light : source_color = vec4(0.47, 0.46, 0.21, 1.0);
 uniform vec4 lichen_color : source_color = vec4(0.86, 0.84, 0.62, 1.0);
 uniform float band_scale = 0.045;
 uniform float moss_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float streaks : hint_range(0.0, 1.0) = 0.5;
+uniform float turf_mat : hint_range(0.0, 1.0) = 0.0;   // 1: torn turf hanging over the edge; COLOR.r .3 at the top .. .8 at the torn end
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -46,21 +47,6 @@ vec3 strata(float t) {
 
 vec4 nz(vec2 uv) {
 	return texture(noise_tex, uv);
-}
-
-// Rock near enough to touch, on a face laid flat: split along its beds and
-// joints, chipped, pitted. Returns (height, darkening, brightness wobble).
-vec3 hewn(vec2 q, vec4 broad) {
-	float wob = nz(q / 13.0).g;
-	// beds step out and in, joints run down through a few beds at a time
-	float by = q.y / 1.35 + wob * 1.1 + broad.r * 2.0;
-	float bf = fract(by);
-	float ledge = smoothstep(0.0, 0.22, bf) * (1.0 - smoothstep(0.80, 1.0, bf));
-	float jx = q.x / 1.9 + wob * 0.5 + floor(by) * 0.37;
-	float jf = abs(fract(jx) - 0.5) * 2.0;
-	float joint = smoothstep(0.90, 0.985, jf + (nz(q / 3.1).g - 0.5) * 0.10) * smoothstep(0.35, 0.6, nz(vec2(floor(jx) * 0.31, q.y / 19.0)).g);
-	float grit = nz(q / 3.3 + 0.21).g * 0.40 + nz(q.yx / 1.1).g * 0.32 + nz(q / 0.37 + 0.6).g * 0.28;
-	return vec3(ledge * 0.30 - joint * 0.26 + grit * 0.16, (1.0 - ledge) * 0.26 + joint * 0.45, (grit - 0.5) * 0.9);
 }
 
 float n_stain(vec3 p) {
@@ -114,38 +100,47 @@ void fragment() {
 	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * vec2(0.3, -0.7)) / 89.0).g);
 	float moss = smoothstep(0.38, 0.62, up) * moss_amount * (0.35 + 0.65 * patchy);
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
-	mc *= (0.62 + 0.62 * nz((p.xz + p.y * vec2(0.3, -0.7)) / 1.3).g) * vec3(0.92, 0.86, 0.86);   // tufts, not paint
-	c = mix(c, mc, moss);
-	// Moss creeping down into sheltered cracks.
-	c = mix(c, moss_color.rgb * 0.85, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.5, 0.75, n_paint) * 0.6 * moss_amount);
-	// Pale lichen spots on the sunny faces.
-	float li = smoothstep(0.70, 0.90, nz(q / 2.3 + broad.rg).g) * smoothstep(0.45, 0.7, nz(q.yx / 23.0).g);
-	c = mix(c, lichen_color.rgb, li * 0.16 * (1.0 - moss));
-	// Near enough to touch: split along its beds and joints, chipped, pitted.
-	float px = length(fwidth(p));
-	float near = 1.0 - smoothstep(0.02, 0.16, px);
-	float hgt = 0.0;
-	if (near > 0.0) {
-		// Laid flat on whichever way this bit of rock faces, or the sides of the
-		// ribs and pillars would show it smeared.
-		vec3 bw = pow(abs(v_wn), vec3(5.0));
-		bw /= bw.x + bw.y + bw.z;
-		vec3 got = vec3(0.0);
-		if (bw.z > 0.04) got += bw.z * hewn(p.xy, broad);
-		if (bw.x > 0.04) got += bw.x * hewn(p.zy + 31.0, broad);
-		if (bw.y > 0.04) got += bw.y * hewn(p.xz * vec2(1.0, 0.8) + 57.0, broad);
-		hgt = got.x;
-		float keep = 1.0 - moss * 0.8;
-		c *= 1.0 - clamp(got.y, 0.0, 0.62) * near * keep;
-		c *= 1.0 + got.z * near * keep;
-		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.02, 1.0, 0.95), 0.28 * near * keep);   // dust and weather
-		vec3 dpdx = dFdx(VERTEX);
-		vec3 dpdy = dFdy(VERTEX);
-		vec3 r1 = cross(dpdy, NORMAL);
-		vec3 r2 = cross(NORMAL, dpdx);
-		float det = dot(dpdx, r1);
-		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * near * keep * 0.42, det));
+	c = mix(c, moss_color.rgb * 0.8, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.52, 0.8, n_paint) * 0.45 * moss_amount);   // creeping down sheltered cracks
+	// The stone itself: split beds from a photograph, twice, the finer one only near enough to touch.
+	vec3 n = normalize(v_wn);
+	vec3 dx = dFdx(p);
+	vec3 dy = dFdy(p);
+	float dist = length(VERTEX);
+	float detail = 1.0 - smoothstep(70.0, 150.0, dist);
+	Surf r = rock_tri(L_STRATA, p, dx, dy, n, dist > 260.0 ? 26.0 : 7.5, vec2(3.1), detail, 1.7);
+	vec3 mean = vec3(0.299, 0.587, 0.114);
+	float grain = dot(r.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_STRATA)), 9.0).rgb, mean), 0.03);
+	float touch = 1.0 - smoothstep(5.0, 22.0, dist);
+	vec3 rn = r.n;
+	if (touch > 0.0) {
+		Surf f = rock_tri(L_ROCK, p, dx, dy, n, 2.3, vec2(7.7), touch, 1.3);
+		float g2 = dot(f.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_ROCK)), 9.0).rgb, mean), 0.03);
+		grain *= mix(1.0, g2, 0.55 * touch);
+		rn = normalize(rn + (f.n - n) * 0.8 * touch);
 	}
+	c *= clamp(mix(1.0, grain, mix(0.92, 0.45, smoothstep(60.0, 220.0, dist))), 0.30, 1.55);
+	// Moss lies on it: cushions that stop where the stone stands proud.
+	moss = smoothstep(0.30, 0.62, moss + (0.5 - r.height) * 0.9 * step(0.02, moss));
+	if (moss > 0.01) {
+		vec4 turf = texture(albedo_height, vec3(p.xz / 2.1 + p.y * vec2(0.13, -0.31), float(L_GRASS)));
+		float tl = dot(turf.rgb, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_GRASS)), 9.0).rgb, mean), 0.03);
+		c = mix(c, mc * clamp(tl, 0.35, 1.7), moss * 0.93);
+		rn = normalize(mix(rn, n, moss * 0.6));
+	}
+	// Pale lichen on the sunny faces.
+	float li = smoothstep(0.72, 0.90, nz(q / 2.3 + broad.rg).g) * smoothstep(0.45, 0.7, nz(q.yx / 23.0).g);
+	c = mix(c, lichen_color.rgb * clamp(grain, 0.5, 1.2), li * 0.22 * (1.0 - moss) * detail);
+	if (turf_mat > 0.0) {
+		float down = (COLOR.r - 0.3) * 2.0;
+		vec4 tf = texture(albedo_height, vec3(vec2(p.x, p.y + p.z) / 1.3, float(L_GRASS)));
+		vec4 so = texture(albedo_height, vec3(vec2(p.x, p.y) / 1.1, float(L_DIRT)));
+		float torn = nz(vec2(p.x / 1.9, p.y / 9.0)).g;
+		if (down > 0.35 + torn * 0.95) discard;
+		vec3 g = mix(moss_color.rgb, moss_light.rgb, tf.a) * (0.35 + 1.5 * dot(tf.rgb, mean) / 0.25 * 0.5);
+		c = mix(g, so.rgb * vec3(0.55, 0.48, 0.42), smoothstep(0.32, 0.62, down + (torn - 0.5) * 0.5));
+		rn = n;
+	}
+	NORMAL = normalize((VIEW_MATRIX * vec4(rn, 0.0)).xyz);
 	// Painterly breakup.
 	c *= 0.92 + n_paint * 0.16;
 	v_paint = n_paint;

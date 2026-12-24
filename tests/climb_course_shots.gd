@@ -4,6 +4,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --path . \
 ##     --script res://tests/climb_course_shots.gd -- --out=/tmp/climb --hour=12 --only=far,0.1,5.1
 ##   far          the whole climb from over the drop
+##   falls, edge, landing, flags, camp, underL, restL (the ledge halfway up leg L)
 ##   warden       the statue from the bottom camp, its face, and from below
 ##   L.K          leg L, crossing K, as the player sees it from the ledge before it
 ##   L.K.side     the same from out over the drop;  L.K.down  from its middle, looking down
@@ -114,6 +115,44 @@ func _run() -> void:
 		if what == "far":
 			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
 			await _shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
+			continue
+		if what == "falls":
+			var top := Vector3(trail.falls_x, trail.falls_top, trail.cliff_z + trail.face_d(trail.falls_x, trail.falls_top))
+			await _shot("falls_mouth", top + Vector3(-7, 2.5, 13), top + Vector3(0, 0, 0), 60.0)
+			await _shot("falls_mid", top + Vector3(-22, -28, 36), top + Vector3(0, -26, 0), 60.0)
+			continue
+		if what == "edge":
+			var at := trail.top_point + Vector3(-34, -5, 30)
+			await _shot("edge", at, at + Vector3(-14, 3.5, -30), 60.0)
+			continue
+		if what == "landing":
+			var L: Dictionary = trail._legs[1]
+			var at := Vector3(L["x0"] + L["dir"] * 86.0, L["y1"] - 3.0, trail.cliff_z + trail.face_d(L["x0"] + L["dir"] * 86.0, L["y1"]) + 22.0)
+			await _shot("landing", at, at + Vector3(0, 2.0, -20), 60.0)
+			continue
+		if what == "flags":
+			var L: Dictionary = trail._legs[1]
+			var at := trail.road(1, 78.0) + Vector3(0, 2.0, 0.6)
+			await _shot("flags", at, at + Vector3(L["dir"] * 6.0, 1.4, -1.6), 60.0)
+			continue
+		if what == "camp":
+			var at := trail.start_point
+			var d: float = trail._legs[0]["dir"]
+			await _shot("camp", at + Vector3(d * 5.0, 2.2, 2.0), at + Vector3(-d * 3.5, 0.5, 0.0), 65.0)
+			await _shot("camp_near", at + Vector3(-d * 0.4, 1.4, 2.6), at + Vector3(-d * 3.6, 0.3, 0.4), 60.0)
+			continue
+		if what.begins_with("under"):
+			var i := int(what.trim_prefix("under"))
+			var part: Array = trail.ledges[i][1]
+			var at := trail.road(i, (part[0] + part[1]) * 0.5)
+			await _shot(what, at + Vector3(-4, -3.2, 7), at + Vector3(0, -1.0, 0), 60.0)
+			continue
+		if what.begins_with("rest"):
+			var i := int(what.trim_prefix("rest"))
+			var part: Array = trail.ledges[i][1]
+			var at := trail.road(i, part[0] + 0.5)
+			var to := trail.road(i, (part[0] + part[1]) * 0.5)
+			await _shot(what, at + Vector3(0, 2.0, 0.9), to + Vector3(0, 0.5, -0.8), 65.0)
 			continue
 		if what == "warden":
 			var foot := Vector3(trail.statue_x, trail.statue_base, 0)

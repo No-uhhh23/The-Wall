@@ -507,7 +507,7 @@ func _rock_info(x: float, y: float) -> Vector2:
 	# The spring's cave mouth.
 	var cave := Vector2(x - falls_x, (y - falls_top - 2.5) * 1.25).length()
 	if cave < 5.0:
-		d = minf(d, lerpf(vista_d(x, y) - 2.0, d, smoothstep(2.5, 5.0, cave)))
+		d = minf(d, lerpf(vista_d(x, y) + 0.35, d, smoothstep(2.3, 5.0, cave)))
 		shelter = maxf(shelter, smoothstep(5.0, 2.0, cave))
 	# The Warden's niche, cut into a buttress: the rock stands out round it to
 	# where the carved arch sits, and its back wall is upright.
@@ -616,7 +616,7 @@ func _build_lanes() -> void:
 			var inner := PackedVector3Array()
 			if _roped(before):
 				outer.append(ClimbCourse.post_foot(self, i, before, false, 1.0))
-			var n := int(ceil((part[1] - part[0]) / 1.2))
+			var n := int(ceil((part[1] - part[0]) / 0.6))
 			var prev_in := Vector3.ZERO
 			var prev_out := Vector3.ZERO
 			for k in n + 1:
@@ -683,10 +683,7 @@ func _build_lanes() -> void:
 		mi.mesh = out[0]
 		mi.material_override = ClimbScenery.rock_material(false)
 		if st == top:
-			var road_mat := ShaderMaterial.new()
-			road_mat.shader = ROAD_SHADER
-			road_mat.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
-			mi.material_override = road_mat
+			mi.material_override = ClimbScenery.land_material(ROAD_SHADER)
 		add_child(mi)
 
 	for r in rails:
@@ -704,12 +701,45 @@ static func _roped(c: Dictionary) -> bool:
 
 
 ## How the broken edge falls away below a point of the rim: first out a little, then back under.
+## It has come away in blocks: every metre or so another one is missing, some deep.
 func _rim_mid(p: Vector3) -> Vector3:
-	return Vector3(0, -0.7, 0.12 + 0.2 * _noise.get_noise_2d(p.x * 9.0, p.y))
+	var gone := _block(p, 1.7)
+	return Vector3(0, -0.30 - 0.55 * gone, 0.10 + 0.34 * _noise.get_noise_2d(p.x * 9.0, p.y) - 0.30 * gone)
 
 
 func _rim_low(p: Vector3) -> Vector3:
-	return Vector3(0, -1.45 - 1.1 * absf(_noise2.get_noise_2d(p.x * 4.0, p.y)), -0.6 - 0.9 * absf(_noise.get_noise_2d(p.x * 8.0, p.y)))
+	var gone := _block(p, 1.7)
+	var deep := _block(p + Vector3(400, 0, 0), 2.9)
+	return Vector3(0, -0.95 - 1.9 * deep * deep - 0.5 * gone, -0.35 - 1.5 * absf(_noise.get_noise_2d(p.x * 6.0, p.y)) - 0.7 * (1.0 - deep))
+
+
+## 0..1, the same over one block of stone about `wide` metres long, another over the next.
+static func _block(p: Vector3, wide: float) -> float:
+	var at := p.x / wide + p.y * 0.37 + 0.3 * sin(p.x * 1.1)
+	var k := floorf(at)
+	var a := fposmod(sin(k * 91.7) * 4371.3, 1.0)
+	var b := fposmod(sin((k + 1.0) * 91.7) * 4371.3, 1.0)
+	return lerpf(a, b, smoothstep(0.82, 1.0, at - k))
+
+
+## The closed end of a landing: broken off, falling back under itself. `inner` and `outer` are its
+## corners on top, `dir` the way it faces.
+func _ragged_end(side: SurfaceTool, inner: Vector3, outer: Vector3, dir: float) -> void:
+	var n := 9
+	var rows: Array = []
+	for r in 4:
+		var row := PackedVector3Array()
+		for k in n + 1:
+			var p := inner.lerp(outer, float(k) / n)
+			var gone := _block(Vector3(p.z, p.y, 0), 1.6)
+			var out: float = 0.0 if r == 0 else [0.0, 0.30 - 0.35 * gone, -0.25 - 0.6 * gone, -1.7][r] + _noise.get_noise_2d(p.z * 13.0 + r * 31.0, p.y) * 0.5
+			row.append(p + Vector3(dir * out, -[0.0, 0.30 + 0.4 * gone, 1.2 + 0.9 * gone, 2.6][r], 0))
+		rows.append(row)
+	for r in 3:
+		for k in n:
+			_quad(side, rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k], Vector3(dir, 0.1, 0))
+	for k in n:
+		_quad(side, rows[3][k], rows[3][k + 1], rows[3][k + 1] - Vector3(dir * 3.0, 0, 0), rows[3][k] - Vector3(dir * 3.0, 0, 0), Vector3.DOWN)
 
 
 ## The broken outer edge and the underside of a ledge.
@@ -791,7 +821,7 @@ func _hung_deck(bag: TimberBag, i: int, part: Array) -> void:
 func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, dir: float, y: float, length: float) -> PackedVector3Array:
 	var xa := x_end - dir * 0.5
 	var xb := x_end + dir * length
-	var n := maxi(2, int(length / 1.5))
+	var n := maxi(2, int(length / 0.6))
 	var prev_in := Vector3.ZERO
 	var prev_out := Vector3.ZERO
 	var depth := LANDING_DEPTH
@@ -803,8 +833,7 @@ func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, d
 		var p_out := Vector3(x, y, cliff_z + din + depth)
 		if k > 0:
 			_quad(top, prev_in, p_in, p_out, prev_out, Vector3.UP, true)
-			_quad(side, prev_out, p_out, p_out + Vector3.DOWN * 2.5, prev_out + Vector3.DOWN * 2.5, Vector3.BACK)
-			_quad(side, prev_in + Vector3.DOWN * 2.5, p_in + Vector3.DOWN * 2.5, p_out + Vector3.DOWN * 2.5, prev_out + Vector3.DOWN * 2.5, Vector3.DOWN)
+			_edge(side, prev_in, p_in, p_out, prev_out)
 			rails.append([prev_out + Vector3(0, 0, -0.15), p_out + Vector3(0, 0, -0.15), 1.4])
 			rails.append([prev_in + Vector3(0, 0, 0.2), p_in + Vector3(0, 0, 0.2), 3.0])
 		edge.append(p_out + Vector3(0, 0, -0.25))
@@ -813,9 +842,9 @@ func _landing(top: SurfaceTool, side: SurfaceTool, rails: Array, x_end: float, d
 	# The end toward the leg, which is thinner than this ledge.
 	var a_in := Vector3(xa, y, cliff_z + face_d(xa, y) - 0.3)
 	var a_out := a_in + Vector3(0, 0, depth)
-	_quad(side, a_in, a_out, a_out + Vector3.DOWN * 2.5, a_in + Vector3.DOWN * 2.5, Vector3(-dir, 0, 0))
+	_ragged_end(side, a_in, a_out, -dir)
 	# Closed end.
-	_quad(side, prev_in, prev_out, prev_out + Vector3.DOWN * 2.5, prev_in + Vector3.DOWN * 2.5, Vector3(dir, 0, 0))
+	_ragged_end(side, prev_in, prev_out, dir)
 	rails.append([prev_in, prev_out, 1.4])
 	var run := PackedVector3Array()
 	run.append(prev_in + Vector3(-dir * 0.25, 0, 0.35))

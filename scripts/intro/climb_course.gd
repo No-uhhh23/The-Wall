@@ -7,7 +7,7 @@ extends RefCounted
 
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const ROPE := Color(0.66, 0.53, 0.35, 0.0)
+const ROPE := Color(0.50, 0.38, 0.22, 0.0)
 const PALE := Color(0.88, 0.78, 0.60)        # rotten boards: bleached, easy to tell
 const DECK := 0.95            # half a rope bridge's width
 const WALK := 1.15            # half a plank walk's
@@ -32,7 +32,9 @@ var _rubble: Array = [[], [], []]
 
 static func wood(r: RandomNumberGenerator, dark := 1.0) -> Color:
 	var k := r.randf_range(0.66, 0.96) * dark
-	return Color(0.56 * k, 0.42 * k * r.randf_range(0.95, 1.03), 0.29 * k * r.randf_range(0.9, 1.08))
+	if r.randf() < 0.07:      # mended since, with fresh wood
+		return Color(0.62 * k, 0.44 * k, 0.25 * k)
+	return Color(0.40 * k, 0.285 * k * r.randf_range(0.95, 1.04), 0.19 * k * r.randf_range(0.88, 1.12))
 
 
 static func _lat(a: Vector3, b: Vector3) -> Vector3:
