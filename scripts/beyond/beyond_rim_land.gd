@@ -254,6 +254,11 @@ func arrays(bx: int, bz: int, s: int) -> Array:
 ## The lakes' surface: level, everywhere inside the rim (the land hides what lies
 ## under it), cut off where the cliffs begin. Big squares inside, small ones along the rim.
 static func water_mesh(rim_: BeyondRim) -> ArrayMesh:
+	return BeyondTerrain._mesh(water_arrays(rim_))
+
+
+## Its surface arrays: pure data, safe on a worker (about 200 ms of work).
+static func water_arrays(rim_: BeyondRim) -> Array:
 	const BIG := 256.0
 	const SMALL := 16.0
 	var verts := PackedVector3Array()
@@ -288,7 +293,7 @@ static func water_mesh(rim_: BeyondRim) -> ArrayMesh:
 	out[Mesh.ARRAY_VERTEX] = verts
 	out[Mesh.ARRAY_NORMAL] = norms
 	out[Mesh.ARRAY_INDEX] = idx
-	return BeyondTerrain._mesh(out)
+	return out
 
 
 ## Somebody who steps into the crater burns; asked by Beyond once a frame.

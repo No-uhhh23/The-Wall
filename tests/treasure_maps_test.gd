@@ -62,7 +62,7 @@ func _initialize() -> void:
 		ok(MapCharts.world_rect().has_point(Vector2(s[3], s[4])), "%s is on the chart" % s[0])
 	print("finds by kind and rank: ", count)
 	ok(count.get("stash 1", 0) == HiddenStashes.total(), "every hidden chest is known")
-	ok(count.get("castle 4", 0) == 6 and count.get("secret 4", 0) == 1, "six kings' weapons and the Vault")
+	ok(count.get("castle 4", 0) == BeyondWorldGen.CASTLES.size() and count.get("secret 4", 0) == 1, "a king's weapon in every castle, and the Vault")
 
 	# Each leads to its own rank, regional ones into their region.
 	for id: StringName in TreasureMaps.MAPS:
