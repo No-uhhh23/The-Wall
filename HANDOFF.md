@@ -16,6 +16,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## What the town costs to draw (Dec 24, thread "Make the town run much faster")
+- The limit on the PC is the processor: every draw call costs it, triangles hardly. Counted across town with its people (opengl3, shadows included): across the square 4,257 to 2,543, from the homestead 3,742 to 2,222, west 2,091 to 1,172, plaza looking south 3,101 to 2,252. Triangles up to 10 % fewer. Not timed on a real card yet.
+- **A house is about four draws, not twenty.** `TownMats.JOINED`: every plain material of a house shares `town_surfaces.gdshader`; each corner says in COLOR.a which row of a table
+  texture (`_make_table`) holds its look. A new town material without a shader of its own joins by itself. The table is linear, but for OpenGL, which leaves colours as they are.
+- **Houses share corners and have coarser versions** (`_thin_far_houses`, `FarVersions.of`): the stored town 409 to 201 MB. Loose triangles pushed into an ArrayMesh have neither.
+- **A tree past its near range is one draw** (`PlantMesh.whole`, `plant_whole.gdshader`), bark and leaves in one mesh. The ground is 18 pieces of 3 x 3 squares (`town_ground.gd JOINED`).
+- **A person past 30 m is one mesh** (`scripts/characters/far_folk.gd`, material `finery_far.gdshader`), put together on a worker from `models/people/far_people.res`. After new clothes,
+  armour, hair or bodies run `tools/sculpt/bake_far_people.gd` (1 min, headless); a piece the file lacks is simply drawn by itself. Code that changes how somebody looks calls
+  `VrmBody.apart()` (set_covered, hatted, gloved do); what is replaced meanwhile is on no layer, `visible` stays its owner's.
+- Tried and left out: hiding what stands behind houses (occluders) saved under 2 %.
+
 ## Lights, effects and the town's ground: what they cost (Dec 24, thread "Make lights and effects cheaper")
 - Processor side in town: clock, sun, lamps and particles come to about 0.2 ms a frame. No lamp but the sun throws a shadow, none is moved by a script, hidden particles don't run. Nothing to win there. The land beyond was read in code only.
 - `town_ground.gdshader`, the Wallwood floor and its trails work out turf, bare earth, chips and wet banks only where they show. Same picture (1 step of 255 at most). In the cloud paving costs a twentieth of before, grass about three quarters. Not timed on a real card.

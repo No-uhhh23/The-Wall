@@ -334,6 +334,7 @@ func _take(to: Dictionary, look: CharacterLook, of: Node3D, mi: MeshInstance3D, 
 	var pic := _picture(m.get_shader_parameter("tex"))
 	var tint: Color = m.get_shader_parameter("tint")
 	var from: int = to.v.size()
+	var middle := (look._xf[look._bones["head"]] as Transform3D).origin + Vector3(0, 0.08, 0)
 	for i in v.size():
 		var c := col[i] if col.size() > i else Color.WHITE
 		var p: Vector3 = v[i] - n[i] * (tuck * c.g + skull * c.b + jaw * (1.0 - c.a))
@@ -357,6 +358,9 @@ func _take(to: Dictionary, look: CharacterLook, of: Node3D, mi: MeshInstance3D, 
 		nor = nor.normalized()
 		if part == FarFolk.FACE:       # faces are lit as one piece
 			nor = nor.lerp(Vector3.FORWARD, 0.75).normalized()
+		elif part == FarFolk.HAIR or part == FarFolk.SCALP:      # and hair as one round shape: single locks turned dark patches
+			var out := at - middle
+			nor = nor.lerp(Vector3(out.x, maxf(out.y, 0.0), out.z).normalized(), 0.65).normalized()
 		to.v.append(at)
 		to.n.append(nor)
 		var u := uv[i]

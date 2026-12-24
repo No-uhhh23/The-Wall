@@ -8,6 +8,7 @@ extends RefCounted
 ## cloak, a class's glowing crest) stays as it is. VrmBody._dress_for() asks for it and takes it off again.
 
 const DATA := "res://models/people/far_people.res"
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const MAT := preload("res://scenes/characters/materials/finery_far.gdshader")
 # what a corner of a body is
 const SKIN := 0
@@ -23,6 +24,7 @@ static var _pieces := {}
 static var _straight := {}
 static var _skins := {}
 static var _mat: ShaderMaterial
+static var _seen_from := -1            # msec
 static var _left: Array[int] = []      # work nobody waits for any more
 
 
@@ -79,6 +81,14 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 	look._skel.add_child(one)
 	look.add_hanging(one)
 	return one
+
+
+## The first one ever stays unseen for a while: shown at once, the game would stop for its drawing programs
+## to be made. (FirstLook does this for things, but never keeps a person back.)
+static func may_be_seen() -> bool:
+	if _seen_from < 0:
+		_seen_from = Time.get_ticks_msec() + int(FirstLook.HOLD * 1000.0)
+	return Pace.screen or Time.get_ticks_msec() >= _seen_from
 
 
 static func drop(job: Dictionary) -> void:

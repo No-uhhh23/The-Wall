@@ -1163,7 +1163,7 @@ func _far_lod() -> void:
 				stage += 1
 		if stage != _stage:
 			_dress_for(stage)
-		elif stage >= ONE_FROM and _far_one == null:
+		elif stage >= ONE_FROM and not _far_shown:
 			_as_one()
 	if _face_far == null or face == null:
 		return
@@ -1187,6 +1187,7 @@ const HID := -2
 const ONE_FROM := 2
 const FarFolk := preload("res://scripts/characters/far_folk.gd")
 var _far_one: MeshInstance3D
+var _far_shown := false
 var _far_job := {}                             # that mesh while it is being put together
 var _far_instead: Array[MeshInstance3D] = []   # what it stands in for, on no layer meanwhile
 var _stage := 0
@@ -1237,9 +1238,10 @@ func _dress_for(stage: int) -> void:
 		_as_one()
 
 
-## Far enough: one mesh for the whole person (far_folk.gd).
+## Far enough: one mesh for the whole person (far_folk.gd), put together on another core over the next
+## looks. The very first one waits unseen until the graphics card is ready for its kind (FirstLook).
 func _as_one() -> void:
-	if own or hair_only or not _dyed or _far_one != null and not is_instance_valid(_far_one):
+	if own or hair_only or not _dyed:
 		return
 	if _far_one == null:
 		if _far_job.is_empty():
@@ -1250,6 +1252,10 @@ func _as_one() -> void:
 			return
 		_far_instead = _far_job.instead
 		_far_job = {}
+		_far_one.visible = false
+	if not _far_shown and FarFolk.may_be_seen():
+		_far_shown = true
+		_far_one.visible = true
 		for g in _far_instead:
 			if is_instance_valid(g):
 				g.layers = 0
@@ -1268,6 +1274,7 @@ func apart() -> void:
 		look._hanging.erase(_far_one)
 		_far_one.queue_free()
 	_far_one = null
+	_far_shown = false
 	for g in _far_instead:
 		if is_instance_valid(g):
 			g.layers = 1
