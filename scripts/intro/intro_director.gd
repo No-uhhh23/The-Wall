@@ -315,20 +315,13 @@ func _hush() -> void:
 func _shard_leans() -> void:
 	var heart := main.find_child("ShrineCrystal", true, false) as Node3D
 	var gem := heart.get_node_or_null("Gem") as Node3D if heart else null
-	if gem:
+	if gem and hosts.props:
 		var to := player.global_position - heart.global_position
 		to.y = 0.0
-		var axis := (heart.global_basis.inverse() * Vector3.UP.cross(to.normalized())).normalized()
 		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.tween_method(func(f: float) -> void:
-			if is_instance_valid(gem):
-				# the crystal turns as it hangs, so the lean is worked out afresh
-				axis = (heart.global_basis.inverse() * Vector3.UP.cross(to.normalized())).normalized()
-				gem.transform.basis = Basis(axis, f), 0.0, 0.62, 2.2)
+		tw.tween_method(func(f: float) -> void: hosts.props.lean(heart, to, f), 0.0, 1.0, 2.4)
 		tw.tween_interval(9.0)
-		tw.tween_method(func(f: float) -> void:
-			if is_instance_valid(gem):
-				gem.transform.basis = Basis((heart.global_basis.inverse() * Vector3.UP.cross(to.normalized())).normalized(), f), 0.62, 0.0, 4.0)
+		tw.tween_method(func(f: float) -> void: hosts.props.lean(heart, to, f), 1.0, 0.0, 4.0)
 		await get_tree().create_timer(1.3).timeout
 	await hosts.dialogue.say(L.SHARD_LEANS)
 

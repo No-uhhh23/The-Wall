@@ -515,16 +515,16 @@ func _left_behind(i: int) -> void:
 			for k in 12:
 				_tm.tube([pts[k], pts[k + 1]], [0.011 if k % 2 else 0.006, 0.006 if k % 2 else 0.011], "iron", 5)
 		"cairn":       # somebody lies under it. The blade is a good one, and nobody has taken it
-			_put(7, p + Vector3(0, 0.26, 0.08), Vector3(1.55, 0.74, 0.86), 0.0, 0.0)      # what they are heaped on
-			_put(6, p + Vector3(0.02, 0.66, 0.08), Vector3(0.86, 0.42, 0.56), 0.0, 0.4)
+			_put(7, p + Vector3(0, 0.22, 0.08), Vector3(1.10, 0.56, 0.56), 0.0, 0.0)      # what they are heaped on
+			_put(6, p + Vector3(0.02, 0.56, 0.08), Vector3(0.50, 0.40, 0.32), 0.0, 0.4)
 			var y := 0.0
 			for ring in 7:
 				var r := lerpf(0.82, 0.10, ring / 6.0)
 				var n := maxi(2, int(r * 11.5))
 				for k in n:
 					var a := TAU * (k + 0.5 * (ring % 2)) / n
-					var w := rng.randf_range(0.21, 0.31)
-					_put(rng.randi() % 6, p + Vector3(cos(a) * r * 1.25, y + 0.09, sin(a) * r * 0.62 + 0.1), Vector3(w * 1.2, 0.15, w), 0.07, -a)
+					var w := rng.randf_range(0.27, 0.39)
+					_put(rng.randi() % 8, p + Vector3(cos(a) * r * 1.2, y + 0.09, sin(a) * r * 0.62 + 0.1), Vector3(w * 1.25, 0.175, w), 0.07, -a)
 				y += 0.14
 			var blade := WeaponBuilder.build({"id": "cairn_blade", "weapon_type": "longsword"})
 			if blade:
@@ -535,8 +535,8 @@ func _left_behind(i: int) -> void:
 			_sculpt("goblet", "climb_pewter", PEWTER, Transform3D(Basis(Vector3.BACK, 1.45), p + Vector3(0.62, 0.16, 0.50)), 50.0)
 			_bag.rope(p + Vector3(-0.18, 1.30, 0.2), p + Vector3(0.22, 1.28, 0.2), 0.14, 0.012, ClimbCourse.ROPE, 6)
 		"lantern":     # cold, with rime on the glass, in the middle of summer
-			_flat(p + Vector3(0, 0.10, 0), Vector3(0.44, 0.22, 0.38), 0.02)
-			_flat(p + Vector3(0.0, 0.30, 0), Vector3(0.36, 0.13, 0.32), 0.02)
+			_put(7, p + Vector3(0, 0.09, 0), Vector3(0.70, 0.28, 0.56), 0.02, 0.2)
+			_put(6, p + Vector3(0.0, 0.28, 0), Vector3(0.50, 0.19, 0.42), 0.02, 0.9)
 			_sculpt("lantern", "climb_rime", {"base": Color(0.20, 0.23, 0.26), "deep": Color(0.03, 0.035, 0.045), "high": Color(0.86, 0.93, 0.98), "spot": Color(0.70, 0.80, 0.88), "spots": 0.75, "grain": Vector3.ONE * 60.0, "grain_amount": 0.6, "gloss": 0.5}, _turn(0.3, p + Vector3(0, 0.365, 0.02), 1.5), 90.0)
 			for k in 14:
 				var a := TAU * rng.randf()

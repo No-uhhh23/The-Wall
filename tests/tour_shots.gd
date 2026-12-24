@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 
 func _shot(title: String, from: Vector3, to: Vector3, fov := 55.0) -> void:
+	if _only != "" and not title.begins_with(_only):
+		return
 	_cam.fov = fov
 	_cam.look_at_from_position(from, to)
 	for k in 2:
@@ -28,6 +30,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
+		if a.begins_with("--only="):
+			_only = a.trim_prefix("--only=")
 	DirAccess.make_dir_recursive_absolute(_out)
 	RenderingServer.render_loop_enabled = false
 	root.size = Vector2i(1280, 720)
@@ -67,7 +71,11 @@ func _run() -> void:
 	var heart: Node3D = main.find_child("ShrineCrystal", true, false)
 	var here: Vector3 = hosts.spot("TourShrine") + Vector3(0, 1.8, 0)
 	await _shot("shard_before", here, heart.global_position + Vector3(0, -1.0, 0), 55.0)
-	var to := (here - heart.global_position) * Vector3(1, 0, 1)
-	(heart.get_node("Gem") as Node3D).transform.basis = Basis((heart.global_basis.inverse() * Vector3.UP.cross(to.normalized())).normalized(), 0.62)
+	props.lean(heart, here - heart.global_position, 1.0)
 	await _shot("shard_leans", here, heart.global_position + Vector3(0, -1.0, 0), 55.0)
+	var to := ((here - heart.global_position) * Vector3(1, 0, 1)).normalized()
+	var flank := heart.global_position + to * 5.0 + to.cross(Vector3.UP) * 9.0 - Vector3(0, 1.5, 0)
+	await _shot("shard_leans_side", flank, heart.global_position, 55.0)
+	props.lean(heart, to, 0.0)
+	await _shot("shard_before_side", flank, heart.global_position, 55.0)
 	OS.kill(OS.get_process_id())

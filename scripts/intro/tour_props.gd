@@ -15,6 +15,7 @@ var hosts: OutpostHosts
 var stone_at := Vector3.INF
 var boot_at := Vector3.INF
 var _yours: Node3D
+var _shine: OmniLight3D
 
 
 func build() -> void:
@@ -108,7 +109,31 @@ func _wall_stone() -> void:
 	mi.name = "WallStone"
 	mi.mesh = mesh
 	mi.material_override = _dark_rock()
-	mi.transform = Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 0.16).scaled(Vector3(1.25, 1.5, 1.05)), stone_at + Vector3(0, 0.62, 0))
+	mi.transform = Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, 0.10).scaled(Vector3(1.35, 1.85, 1.2)), stone_at + Vector3(0, 0.42, 0))
+	# where the palms have been
+	var tri := mesh.generate_triangle_mesh()
+	var into := mi.transform.affine_inverse()
+	var from := into * (stone_at + ((gate - stone_at) * Vector3(1, 0, 1)).normalized() * 4.0 + Vector3(0, 1.25, 0))
+	var met := tri.intersect_ray(from, (into * (stone_at + Vector3(0, 1.2, 0)) - from).normalized())
+	if not met.is_empty():
+		var palm: Vector3 = mi.transform * (met.position as Vector3)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("touched", Vector4(palm.x, palm.y, palm.z, 0.30))
+	var chips := MultiMesh.new()      # what broke off it when it landed
+	chips.transform_format = MultiMesh.TRANSFORM_3D
+	chips.mesh = mesh
+	chips.instance_count = 11
+	for i in 11:
+		var a := TAU * i / 11.0 + dice.randf_range(-0.25, 0.25)
+		var far := dice.randf_range(1.15, 1.75)
+		var size := dice.randf_range(0.10, 0.34)
+		var at := stone_at + Vector3(cos(a) * far, size * 0.15, sin(a) * far)
+		chips.set_instance_transform(i, Transform3D(Basis(Vector3(dice.randf(), 1, dice.randf()).normalized(), dice.randf() * TAU).scaled(Vector3(size, size * 0.7, size)), at))
+	var litter := MultiMeshInstance3D.new()
+	litter.name = "WallStoneChips"
+	litter.multimesh = chips
+	litter.material_override = mi.material_override
+	litter.visibility_range_end = 60.0
+	add_child(litter)
 	mi.visibility_range_end = 150.0
 	add_child(mi)
 	var body := StaticBody3D.new()
@@ -126,10 +151,10 @@ func _wall_stone() -> void:
 ## The Wall's own colours, on the climb's stone: dark, a little violet, never quite dry.
 static func _dark_rock() -> ShaderMaterial:
 	var m := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
-	m.set_shader_parameter("stone_a", Color(0.23, 0.205, 0.225))
-	m.set_shader_parameter("stone_b", Color(0.17, 0.15, 0.175))
-	m.set_shader_parameter("stone_c", Color(0.31, 0.275, 0.285))
-	m.set_shader_parameter("stone_d", Color(0.135, 0.12, 0.145))
+	m.set_shader_parameter("stone_a", Color(0.40, 0.365, 0.385))
+	m.set_shader_parameter("stone_b", Color(0.31, 0.28, 0.315))
+	m.set_shader_parameter("stone_c", Color(0.50, 0.455, 0.465))
+	m.set_shader_parameter("stone_d", Color(0.25, 0.225, 0.26))
 	m.set_shader_parameter("moss_amount", 0.35)
 	m.set_shader_parameter("streaks", 0.9)
 	return m
@@ -156,7 +181,8 @@ func _keys() -> void:
 	var out: Vector3 = Vector3(hit.normal.x, 0, hit.normal.z).normalized()
 	var root := Node3D.new()
 	root.name = "KeyWall"
-	root.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), k - out * (out.dot(k - (hit.position as Vector3))) + Vector3(0, 0.12, 0))
+	root.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), k - out * (out.dot(k - (hit.position as Vector3))) + Vector3(0, 0.78, 0) + out * 0.075)
+	root.position += root.basis.x * 1.0      # between the windows, over the bottles
 	add_child(root)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1204
@@ -182,12 +208,12 @@ func _keys() -> void:
 				root.add_child(_yours)
 				var one := SurfaceTool.new()
 				one.begin(Mesh.PRIMITIVE_TRIANGLES)
-				_key(one, Transform3D(Basis(Vector3.BACK, 0.05), Vector3.ZERO), 1.0, dice)
+				_key(one, Transform3D(Basis(Vector3.BACK, 0.05), Vector3.ZERO), 1.3, dice)
 				_put_mesh(_yours, one, "Key", Wonder.look("inn_brass", "wonder_ware", BRASS))
 				continue
 			if dice.randf() < 0.22:
 				continue
-			_key(dusty if dice.randf() < 0.38 else brass, Transform3D(Basis(Vector3.BACK, dice.randf_range(-0.09, 0.09)), at), dice.randf_range(0.85, 1.1), dice)
+			_key(dusty if dice.randf() < 0.38 else brass, Transform3D(Basis(Vector3.BACK, dice.randf_range(-0.09, 0.09)), at), dice.randf_range(1.12, 1.36), dice)
 	clean.commit(root, "Hooks", false)
 	_put_mesh(root, brass, "Keys", Wonder.look("inn_brass", "wonder_ware", BRASS))
 	_put_mesh(root, dusty, "DustyKeys", Wonder.look("inn_brass_dusty", "wonder_ware", BRASS.merged({"base": Color(0.36, 0.33, 0.28), "high": Color(0.58, 0.55, 0.48), "spot": Color(0.44, 0.41, 0.36), "spots": 1.0, "gloss": 0.03, "metal": 0.0}, true)))
@@ -240,6 +266,33 @@ static func _rod(st: SurfaceTool, xf: Transform3D, a: Vector3, b: Vector3, r: fl
 func refresh() -> void:
 	if is_instance_valid(_yours):
 		_yours.visible = Journey.nights_paid() <= 0
+
+
+## The Shrine's crystal swings towards you like a compass needle, `f` of the way, and the light in it
+## gathers on your side. It turns as it hangs, so the lean is worked out afresh each time.
+func lean(heart: Node3D, to: Vector3, f: float) -> void:
+	if not is_instance_valid(heart) or not heart.has_node("Gem"):
+		return
+	var gem := heart.get_node("Gem") as Node3D
+	to = (to * Vector3(1, 0, 1)).normalized()
+	var inv := heart.global_basis.inverse()
+	gem.transform = Transform3D(Basis((inv * Vector3.UP.cross(to)).normalized(), 0.72 * f), inv * (to * 1.5 + Vector3.DOWN * 0.45) * f)
+	if _shine == null:
+		_shine = OmniLight3D.new()
+		_shine.light_color = Color(0.72, 0.90, 1.0)
+		_shine.omni_range = 11.0
+		_shine.shadow_enabled = false
+		add_child(_shine)
+		var glow := Sprite3D.new()
+		glow.texture = TitleCard.soft_round(Color(0.80, 0.94, 1.0), 0.9)
+		glow.pixel_size = 0.0075
+		glow.scale.y = 2.0
+		glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_shine.add_child(glow)
+	_shine.visible = f > 0.01
+	_shine.global_position = heart.global_position + to * (1.0 + 2.6 * f) + Vector3.UP * 0.9 * f
+	_shine.light_energy = 5.0 * f
+	(_shine.get_child(0) as Sprite3D).modulate.a = 0.55 * f
 
 
 ## You step up to the stone and put your palm on it. It takes a moment.

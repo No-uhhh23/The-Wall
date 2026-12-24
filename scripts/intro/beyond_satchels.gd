@@ -67,9 +67,9 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int) -> void:
 	s.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), at)
 	# the pack, on its side, its strap thrown out
 	_thing(s, "pack", "pack_canvas", Wayside.CANVAS, Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.BACK, 1.36), Vector3(0.24, 0.24, 0)), 1.0)
-	_thing(s, "bedroll", "climb_wool", Wayside.WOOL, Transform3D(Basis(Vector3.UP, 1.1), Vector3(-0.35, 0.0, -0.62)), 0.8)
+	_thing(s, "bedroll", "climb_wool", Wayside.WOOL, Transform3D(Basis(Vector3.UP, 1.1), Vector3(-0.35, -0.40, -0.62)), 0.8)
 	match words:
-		0: _thing(s, "bowl", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.42, 0.03, 0.30)), 1.0)
+		0: _thing(s, "bowl", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.42, 0.075, 0.30)), 0.10)
 		1: _thing(s, "bottle", "climb_pewter", Wayside.PEWTER, Transform3D(Basis(Vector3.BACK, 1.5), Vector3(-0.40, 0.05, 0.32)), 1.0)
 		2: _paper(s, Vector3(-0.42, 0.02, 0.26), Vector2(0.17, 0.23))
 		3: _paper(s, Vector3(-0.44, 0.02, 0.30), Vector2(0.27, 0.20))
@@ -84,6 +84,9 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int) -> void:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 40.0
 	s.add_child(light)
+	var wisp := TownFx.smoke(lamp + Vector3(0, 0.10, 0))      # its wick wants trimming, and that is how you find it
+	wisp.scale = Vector3(0.62, 0.95, 0.62)
+	s.add_child(wisp)
 	var halo := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 1.5

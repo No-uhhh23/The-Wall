@@ -32,13 +32,13 @@ func _ready() -> void:
 	_big.base_font = TitleTheme.font("heading")
 	_big.spacing_glyph = 9
 	_small = TitleTheme.font("italic")
-	_dusk = _round(INK, 0.62)
-	_glow = _round(FIRE, 0.55)
+	_dusk = soft_round(INK, 0.62)
+	_glow = soft_round(FIRE, 0.55)
 	_strokes = Wayside.road_sign(Vector2.ZERO, 1.0)
 
 
 ## A soft round shade: thick in the middle, and no edge anywhere.
-static func _round(col: Color, much: float) -> GradientTexture2D:
+static func soft_round(col: Color, much: float) -> GradientTexture2D:
 	var g := Gradient.new()
 	var at := PackedFloat32Array()
 	var cols := PackedColorArray()

@@ -23,6 +23,7 @@ uniform float moss_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float streaks : hint_range(0.0, 1.0) = 0.5;
 uniform float turf_mat : hint_range(0.0, 1.0) = 0.0;   // 1: torn turf hanging over the edge; COLOR.r .3 at the top .. .8 at the torn end
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
+uniform vec4 touched = vec4(0.0);           // a place rubbed pale by many hands: where, how wide
 uniform bool carved = false;              // signs cut into it: cut_tex over UV, 1 at the bottom of a stroke
 uniform sampler2D cut_tex : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
 uniform vec3 falls = vec3(9000.0, 9000.0, 0.0);   // x of the two waterfalls, y the first one starts at
@@ -172,6 +173,11 @@ void fragment() {
 		vec3 r2 = cross(n, dx);
 		float det = dot(dx, r1);
 		rn = normalize(rn + 0.9 * clamp(sign(det) * (dFdx(cut) * r1 + dFdy(cut) * r2) / max(abs(det), 1e-7) * 0.03, vec3(-1.0), vec3(1.0)));
+	}
+	if (touched.w > 0.0) {
+		float hand = 1.0 - smoothstep(0.35, 1.0, length((p - touched.xyz) * vec3(1.0, 0.8, 1.0)) / touched.w + (tuft - 0.5) * 0.5);
+		c = mix(c, c * 1.5 + 0.07, hand);
+		rn = normalize(mix(rn, n, hand * 0.7));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(rn, 0.0)).xyz);
 	// Painterly breakup.
