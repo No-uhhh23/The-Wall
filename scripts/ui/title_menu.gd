@@ -364,7 +364,7 @@ func _on_quit() -> void:
 	_busy = true
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.6)
-	tw.tween_callback(get_tree().quit)
+	tw.tween_callback(LoadingScreen.quit_safely.bind(get_tree()))
 
 
 ## Every character on disk: play one, erase one, or start another.
