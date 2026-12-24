@@ -87,7 +87,7 @@ func raise(key: StringName) -> Node3D:
 			Pace.built_in_play()
 			return null
 		var kind: GDScript = load(path)
-		if kind.get_base_script() == BeyondPlace:
+		if _is_place(kind):
 			await BeyondPlace.raise(kind, key, root, gen, beyond)
 		else:
 			await kind.build(root, gen, beyond)
@@ -98,6 +98,13 @@ func raise(key: StringName) -> Node3D:
 		held.clear()
 		_busy = false
 	return root
+
+
+static func _is_place(kind: GDScript) -> bool:
+	var up: Script = kind.get_base_script()
+	while up != null and up != BeyondPlace:
+		up = up.get_base_script()
+	return up == BeyondPlace
 
 
 ## The sculpts of a place, read from disk on a thread before it goes up.

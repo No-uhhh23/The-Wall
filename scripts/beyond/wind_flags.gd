@@ -23,17 +23,17 @@ var _i := PackedInt32Array()
 
 
 ## A cloth flying from `a` along `dir`, `wide` from top to bottom.
-func streamer(a: Vector3, dir: Vector3, long: float, wide: float, dye := STORM) -> void:
+func streamer(a: Vector3, dir: Vector3, long: float, wide: float, dye := STORM, plain := false) -> void:
 	var d := dir.normalized()
 	var n := d.cross(Vector3.UP).normalized()
-	_grid(14, 4, long, wide, dye, a, func(u: float, v: float) -> Array:
+	_grid(14, 4, -long if plain else long, wide, dye, a, func(u: float, v: float) -> Array:
 		var at := a + d * long * u * 0.97 - Vector3(0, long * 0.07 * u * u + wide * (v - 0.5), 0)
 		return [at, n, (d - Vector3(0, 0.14 * u, 0)).normalized()])
 
 
 ## A banner down a wall from `top`: `across` runs along the rod, `out` off the
 ## wall, `blow` is where the wind takes its foot.
-func wall(top: Vector3, across: Vector3, out: Vector3, wide: float, long: float, blow := Vector3.ZERO, dye := STORM) -> void:
+func wall(top: Vector3, across: Vector3, out: Vector3, wide: float, long: float, blow := Vector3.ZERO, dye := STORM, plain := false) -> void:
 	var power := clampf(blow.length(), 0.0, 1.0)
 	var side := blow - Vector3.UP * blow.y
 	var line := [top]
@@ -43,7 +43,7 @@ func wall(top: Vector3, across: Vector3, out: Vector3, wide: float, long: float,
 		var d := (Vector3.DOWN + side * w * 0.95).normalized()
 		dirs.append(d)
 		line.append((line[-1] as Vector3) + d * long / 10.0)
-	_grid(10, 6, long, -wide, dye, top, func(u: float, v: float) -> Array:
+	_grid(10, 6, -long if plain else long, -wide, dye, top, func(u: float, v: float) -> Array:
 		var k := roundi(u * 10.0)
 		var t: Vector3 = dirs[mini(k, 10)]
 		return [(line[k] as Vector3) + across * (v - 0.5) * wide * (1.0 - 0.08 * u), (out - t * out.dot(t)).normalized(), t])

@@ -40,6 +40,12 @@ func _build() -> void:
 		var w := _site * Vector3(c.x, 0, c.y)
 		clear.append([Vector2(w.x, w.z), 14.0, 0.0, root])
 	root.set_meta("clearings", clear)
+	var bare := []      # and only tufts between its stones, more of them lower down
+	for k in 46:
+		var t := k / 45.0
+		if t < 0.6 or k % 3:
+			bare.append([_road(t) + Vector2(1.1 * sin(k * 2.4), 0.0), 3.3 - 1.7 * smoothstep(0.35, 0.95, t)])
+	root.set_meta("bare", bare)
 	_loose = Loose.new(417, _ground, {"stone_a": Color(0.53, 0.51, 0.46), "stone_b": Color(0.37, 0.39, 0.40), "stone_c": Color(0.47, 0.44, 0.38),
 		"moss_color": Color(0.33, 0.37, 0.20), "lichen_color": Color(0.70, 0.68, 0.55)})
 	_later.append(func() -> void:      # (after the drawing: by then they are all laid and hoisted)

@@ -5,8 +5,8 @@ shader_type spatial;
 // the wind has picked apart thread by thread.
 //
 // UV: x from the hoist (0) to the free end (1), y across. UV2: length and width
-// in metres, the width below zero for a cloth that hangs on a wall (it only ever
-// swings outward). COLOR: the dye, and in a where it is in its swing.
+// in metres; the width below zero for a cloth that hangs on a wall (it only ever
+// swings outward), the length below zero for plain cloth with nothing woven in. COLOR: the dye, and in a where it is in its swing.
 // TANGENT: the way from the hoist to the free end. NORMAL: off the wall.
 render_mode cull_disabled, depth_draw_opaque;
 
@@ -20,7 +20,7 @@ varying float v_fold;
 
 void vertex() {
 	bool wall = UV2.y < 0.0;
-	float len = UV2.x;
+	float len = abs(UV2.x);
 	float wide = abs(UV2.y);
 	float ph = COLOR.a * 6.2831 * 3.0;
 	float u = UV.x;
@@ -52,7 +52,7 @@ void vertex() {
 	VERTEX += NORMAL * d;
 	v_fold = d / max(0.075 * len, 0.01);
 	NORMAL = normalize(NORMAL - t * du / len - b * dv);
-	v_me = vec4(len, wide, COLOR.a, wall ? 1.0 : 0.0);
+	v_me = vec4(UV2.x, wide, COLOR.a, wall ? 1.0 : 0.0);
 }
 
 float seg(vec2 p, vec2 a, vec2 b) {
@@ -78,7 +78,8 @@ float anchor(vec2 p) {
 }
 
 void fragment() {
-	float len = v_me.x;
+	float len = abs(v_me.x);
+	bool plain = v_me.x < 0.0;
 	float wide = v_me.y;
 	bool wall = v_me.w > 0.5;
 	vec2 p = vec2(UV.x * len, (UV.y - 0.5) * wide);        // metres
@@ -105,8 +106,8 @@ void fragment() {
 	vec3 c = dye;
 	// a border woven in, and on a broad cloth a bar at the head
 	float bw = 0.075 * wide;
-	c = mix(c, other, (smoothstep(bw - px, bw + px, side) - smoothstep(bw * 1.7 - px, bw * 1.7 + px, side)) * 0.85);
-	if (wide > 0.7 && len / wide < 6.0) {
+	if (!plain) c = mix(c, other, (smoothstep(bw - px, bw + px, side) - smoothstep(bw * 1.7 - px, bw * 1.7 + px, side)) * 0.85);
+	if (!plain && wide > 0.7 && len / wide < 6.0) {
 		float r = wide * (wall ? 0.36 : 0.30);
 		vec2 q = vec2(p.y, p.x - (wall ? len * 0.40 : len * 0.26)) / r;
 		if (!wall) q = vec2(-q.y, q.x) * 1.15;           // upright on a streamer that lies along the wind
