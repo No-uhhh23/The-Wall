@@ -7,7 +7,7 @@ extends SceneTree
 
 const WALLS := ["plaster", "stone", "stone_warm", "ancient", "planks", "timber", "shingle_red", "slate", "thatch", "wood"]
 const GROUNDS := {"grass": Color(0, 0, 0, 0), "dirt": Color(1, 0, 0, 0), "cobbled": Color(0, 1, 0, 0), "flagged": Color(0, 0, 1, 0), "lane": Color(0.5, 0, 0, 0), "forest": Color(0, 0, 0, 0),
-	"mixed": Color(0, 0, 0, 0), "stream": Color(0, 0, 0, 0)}      # every kind of ground running into the next; the same under water
+	"mixed": Color(0, 0, 0, 0), "stream": Color(0, 0, 0, 0), "trail": Color(0, 0, 0, 0)}      # every kind of ground running into the next; the same under water
 const EYES := {"near": 7.0, "far": 38.0}
 
 var args := {"size": "1920x1080", "only": "", "frames": "40", "out": "", "with": ""}
@@ -72,15 +72,15 @@ func _ground(g: String) -> void:
 	var lane := Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 	lane.fill(Color(0.5, 1, 0))
 	var m := ShaderMaterial.new()
-	m.shader = load("res://scenes/outpost/materials/%s.gdshader" % ("wallwood_floor" if g == "forest" else "town_ground"))
-	var z := -220.0 if g == "forest" else 0.0      # where the Wallwood stands
+	m.shader = load("res://scenes/outpost/materials/%s.gdshader" % {"forest": "wallwood_floor", "trail": "wallwood_trail"}.get(g, "town_ground"))
+	var z := -220.0 if g in ["forest", "trail"] else 0.0      # where the Wallwood stands
 	m.set_shader_parameter("mask_tex", ImageTexture.create_from_image(img))
 	m.set_shader_parameter("lane_tex", ImageTexture.create_from_image(lane))
 	m.set_shader_parameter("mask_rect", Vector4(-250, z - 250, 500, 500))
 	var mi := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(500, 500)
-	mi.mesh = pm
+	mi.mesh = _ribbon() if g == "trail" else pm
 	mi.position = Vector3(0, -0.3 if g == "stream" else 0.0, z)
 	root.add_child(mi)
 	cam.position = Vector3(3, 4.0, z + 6)
@@ -90,6 +90,21 @@ func _ground(g: String) -> void:
 	cam.rotation_degrees = Vector3(-33.5, 20, 0)
 	await _card(g + " far", mi, m)
 	mi.free()
+
+
+## A trail 40 m wide and long, fading out at its sides and its far end.
+func _ribbon() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]:
+		var x: float = [-20.0, 0.0, 20.0][i / 2]
+		var far := i % 2 == 1
+		st.set_normal(Vector3.UP)
+		st.set_tangent(Plane(1, 0, 0, 1))
+		st.set_uv(Vector2(x * 0.1, 40.0 if far else 0.0))
+		st.set_color(Color(0.0 if far else 1.0, 1, 1, 1.0 if x == 0.0 else 0.0))
+		st.add_vertex(Vector3(x, 0, -30.0 if far else 10.0))
+	return st.commit()
 
 
 func _wall(key: String) -> void:
