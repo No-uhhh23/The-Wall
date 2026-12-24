@@ -526,10 +526,14 @@ void fragment() {
 			c = mix(dry, c, bank);
 			result.n = normalize(mix(dry_n, result.n, bank));
 		}
-		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb, wc, COLOR.a * 2.0, dist, rim_carved);
+		vec4 wb_ash = vec4(wb.x, rim_burnt(p, nb, wb.y, snow), wb.zw);
+		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb_ash, wc, COLOR.a * 2.0, dist, rim_carved);
+		c *= ash_tint(p, wb_ash.y) * (1.0 - 0.3 * wb_ash.y * smoothstep(0.88, 0.70, gn.y));
 		if (max(wa.z, snow) > 0.02 && dist < 130.0) wind_ridges(c, result.n, p, gn, nm, max(wa.z, snow), dist);
 	} else if (p.x > 1600.0 && abs(p.z - 230.0) < 1500.0) {      // the old land turns to lava rock on its way to the Cinder Horn
-		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, wb.y * smoothstep(1600.0, 1900.0, p.x), 0.0, 0.0), vec4(0.0), 0.0, dist);
+		float old_ash = wb.y * smoothstep(1600.0, 1900.0, p.x);
+		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, old_ash, 0.0, 0.0), vec4(0.0), 0.0, dist);
+		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
