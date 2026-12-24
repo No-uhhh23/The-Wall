@@ -177,3 +177,48 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | mobs | 3 | 15 | Moon Otter | 7 | Arched back, floats on its back, a moon in its mouth: right idea. But the moon has a football's pattern, and its halo ends in a hard ring |
 | 2 | mobs | 3 | 16 | Cloud Ray | 8 | The whole ray lies on the ground. Next: starlight in the belly fading out as it dies |
 | 2 | mobs | 3 | 17 | Ysolde Gale | 8 | Twice her guards' height, winged helm, skirt and cloak, a lord at last. Next: a face behind the visor worth looking at |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | opening | 1 | 1 | Rock face | 7 | Real sandstone from straight on, but smeared into long streaks where the wall turns, right beside the player at the camp, the cairn and under the fallen tree |
+| 1 | opening | 1 | 2 | Moss | 7 | Good colour, but the patches have hard torn edges like flaking paint |
+| 1 | opening | 1 | 3 | The cliff's top line | 7 | Good from near, but from far out it is still a ruler line with small bumps |
+| 1 | opening | 1 | 4 | Boulders | 8 | Gone as potatoes, now ledges of the same stone. Next: a few fallen blocks lying where they would land |
+| 1 | opening | 1 | 5 | Pines | 8 | A windswept pine that grips the rock. Next: a few dead ones |
+| 1 | opening | 1 | 6 | Bushes | 7 | Low flowers are nice up close, but from the bridge the shelf is a cut-out square lawn |
+| 1 | opening | 1 | 7 | Grass and flowers | 8 | Tufts along the wall foot, blue flowers. Next: bend them with the gusts |
+| 1 | opening | 1 | 8 | Waterfall | 7 | Frayed and falling now, but one side is a dead straight edge from ledge to ledge |
+| 1 | opening | 1 | 9 | The spring's mouth | 7 | The hollow is better, but the water begins as a flat square end in the air and the arch casts stepped blocks |
+| 1 | opening | 1 | 10 | The road | 8 | Trodden earth, quiet. Next: ruts and wet spots by the falls |
+| 1 | opening | 1 | 11 | Ledge undersides | 6 | Roots hang down, but it is still flat planes with knife edges, right over the player's head at the fallen tree |
+| 1 | opening | 1 | 12 | Hairpin landings | 8 | The landing grows out of the cliff now. Next: broken edge stones |
+| 1 | opening | 1 | 13 | Pillar tops | 8 | Layered stone columns, a real step to fear. Next: scuffs where people land |
+| 1 | opening | 2 | 14 | Timber | 8 | Grey, split and mossy, near and far. Next: a new plank among the old |
+| 1 | opening | 2 | 15 | Ropes and lashings | 8 | Twisted rope, worn. Next: a frayed end where one gave way |
+| 1 | opening | 2 | 16 | The fallen tree | 7 | The idea is right, but the bark is stretched into streaks and the moss stops in straight bands |
+| 1 | opening | 2 | 17 | The bottom camp | 7 | First thing in the game: the sailcloth is smeared stone, the log a smooth tube, the fire tiny, the ground around it empty |
+| 1 | opening | 2 | 18 | The grave cairn | 8 | A sword in a heap of stones says it all. Next: something small left by a friend |
+| 1 | opening | 2 | 19 | Prayer cloths | 8 | Printed signs, faded, uneven. Next: a few torn ones |
+| 1 | opening | 2 | 20 | Wayside lanterns | 8 | Stone shrines, each bend with its own thing. Next: offerings that hint at who passed |
+| 1 | opening | 2 | 21 | The Warden's face | 8 | A tired old face, a real colossus. Next: eyes in deeper shade seen from the camp |
+| 1 | opening | 2 | 22 | The Warden's sign and fires | 8 | No name board, iron baskets at its foot. Next: smoke stains above them |
+| 1 | opening | 2 | 23 | The waymark | 8 | A cut stone with signs instead of words. Next: worn edge where hands touch it |
+| 1 | opening | 2 | 24 | The wind | 8 | Leaves and thin dust show the gust. Next: grass and cloths leaning with it |
+| 1 | opening | 2 | 25 | Birds and clouds | 7 | Clouds are fine, but the birds passing close are flat black cut-outs |
+| 2 | opening | 3 | 29 | Title cards | 7 | In the town it is good. Over the climb the shade is still a dark smudge in the sky, and it comes before the words |
+| 2 | opening | 4 | 36 | The market, one boot | 9 | Candle, tag, red cloth and one boot: you ask before Odric tells you |
+| 2 | opening | 4 | 40 | The Wall stone | 8 | Ribbed like the Wall behind it, worn pale where hands go. Next: a sharper broken top |
+| 2 | opening | 4 | 43 | The wall of keys | 8 | Sound old board, webs from key to key, one clean key by itself. Next: move that key clear of the bottles |
+| 2 | opening | 4 | 47 | The lost packs | 8 | A real pack with bedroll, lamp and rope, thin smoke from afar. Next: each of the three clearly somebody else's |
+| 3 | places | 1 | 8 | Flags and banners | 9 | Alive in the wind now, torn and heavy |
+| 1 | places | 2 | 10 | The lower court | 8 | Compass floor and the great chain. Next: signs of the last day here |
+| 1 | places | 2 | 11 | The carved panels | 8 | A hand on the horn, gulls over waves, a hand on the chain. Next: light on them, they sit in the dark |
+| 1 | places | 2 | 12 | The windows | 8 | Compass, gull and waves in lead. Next: move the stone bar off the round pictures |
+| 1 | places | 2 | 13 | The great hall | 9 | An upturned ship for a roof, figureheads along the walls. Next: a table that shows a last meal |
+| 1 | places | 2 | 14 | The throne | 9 | A seat in the crook of a ship's anchor, remembered at once |
+| 1 | places | 2 | 15 | The hoop lamps | 8 | Ship's wheels with lanterns. Next: one hanging crooked |
+| 1 | places | 2 | 16 | The chapel | 7 | The hanging ships are a 9, but the figure at the altar is blotched like camouflage and has no readable face |
+| 1 | places | 2 | 17 | The crypt | 7 | The captain's boats are a 9, but the sword still stands on the white cake stand, and stiff ribbons float past it |
+| 1 | places | 2 | 18 | Stair beasts and fire bowls | 8 | Its own maned beasts blown by the wind. Next: finer bowls, they are plain green wedges |
+| 1 | places | 2 | 19 | The lookout tower | 8 | A great bell to ring over the brink. Next: something seen only from there |
+| 1 | places | 2 | 20 | The brink | 7 | The broken quay is the right idea, but it is shown only on the green test ground, not over the real brink |
