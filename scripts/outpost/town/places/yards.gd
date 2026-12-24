@@ -321,7 +321,7 @@ static func _stable(tm: TownMesh, low: Callable) -> void:
 	# shoes nailed along the gable, one for every beast ever shod here
 	tm.push_at(Vector3(-7.05, 0, 0), -90.0)
 	for k in 19:
-		tm.push(Transform3D(Basis(Vector3.BACK, r.randfn(0, 0.12)).scaled(Vector3.ONE * r.randf_range(1.2, 1.7)), Vector3(-2.7 + (k % 10) * 0.58 + 0.25 * (k / 10), 2.45 - 0.33 * (k / 10), 0.06)))
+		tm.push(Transform3D(Basis(Vector3.BACK, r.randfn(0, 0.12)).scaled(Vector3.ONE * r.randf_range(1.2, 1.7)), Vector3(-2.7 + (k % 10) * 0.58 + 0.25 * (k / 10), 2.45 - 0.33 * (k / 10), 0.0)))
 		W.horseshoe(tm, Vector3.ZERO, 0)
 		tm.pop()
 	tm.pop()

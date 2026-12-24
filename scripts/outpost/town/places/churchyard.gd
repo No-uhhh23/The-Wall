@@ -106,9 +106,10 @@ static func _lychgate(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> 
 		J.beam(tm, Vector3(-1.35, 2.42, z), Vector3(1.35, 2.42, z), 0.17, 0.2, "timber_old", 25 + int(z), {"arris": 0.03})
 		J.beam(tm, Vector3(0, 2.4, z), Vector3(0, 3.62, z), 0.12, 0.12, "timber_old", 28 + int(z))
 	tm.tube([Vector3(0, 3.66, -1.62), Vector3(0, 3.59, 0), Vector3(0, 3.66, 1.62)], [0.08, 0.075, 0.08], "timber_old", 8)
+	J.beam(tm, Vector3(-1.2, 2.47, 0.05), Vector3(1.2, 2.47, 0.05), 0.09, 0.1, "timber_old", 31, {"arris": 0.02})
 	for k in 3:
-		F.lantern(tm, Vector3([-0.45, 0.05, 0.5][k], [2.12, 2.0, 2.16][k], [0.1, -0.1, 0.2][k]), "lantern", 0.62)
-		tm.tube([Vector3([-0.45, 0.05, 0.5][k], 2.5, [0.1, -0.1, 0.2][k]), Vector3([-0.45, 0.05, 0.5][k], [2.12, 2.0, 2.16][k], [0.1, -0.1, 0.2][k])], [0.006, 0.006], "iron", 4)
+		F.lantern(tm, Vector3([-0.45, 0.05, 0.5][k], [2.12, 2.0, 2.16][k], 0.05), "lantern", 0.62)
+		tm.tube([Vector3([-0.45, 0.05, 0.5][k], 2.5, 0.05), Vector3([-0.45, 0.05, 0.5][k], [2.12, 2.0, 2.16][k], 0.05)], [0.006, 0.006], "iron", 4)
 	W.bedroll(tm, Vector3(-0.95, 0.54, -0.35), 80, "cloth_moss")
 	W.vase_flowers(tm, Vector3(0.95, 0.54, 0.4), r)
 	W.broom(tm, Vector3(0.86, 0.0, -0.96), 200, 9)
@@ -157,6 +158,8 @@ static func _yew(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> void:
 		var a := TAU * k / 9.0 + 0.3
 		var p := Vector3(cos(a) * r.randf_range(1.6, 2.5), 3.35, sin(a) * r.randf_range(1.5, 2.1))
 		var drop := r.randf_range(0.35, 0.95)
+		var bough := Vector3((1.0 if p.x > 0.0 else -1.0) * 1.35, 2.9, 0.0)
+		Kit.limb(tm, [bough, bough.lerp(p, 0.5) + Vector3(0, 0.16, 0), p + Vector3(0, 0.01, 0), p + (p - bough) * 0.12], 0.06, 0.012, "bark", 90 + k, 6, 0.15, 0.7)
 		tm.tube([p, p - Vector3(0, drop, 0)], [0.006, 0.006], "rope", 4)
 		J.turned(tm, p - Vector3(0, drop + 0.17, 0), [Vector2(0.075, 0.0), Vector2(0.082, 0.005), Vector2(0.06, 0.05), Vector2(0.045, 0.11), Vector2(0.03, 0.145), Vector2(0, 0.17)], 12, ["brass", "verdigris", "copper"][k % 3])
 		tm.tube([p - Vector3(0, drop + 0.03, 0), p - Vector3(0, drop + 0.22, 0)], [0.004, 0.014], "iron", 5)

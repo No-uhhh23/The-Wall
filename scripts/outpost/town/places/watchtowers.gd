@@ -430,6 +430,7 @@ static func _porch(tm: TownMesh, low: Callable) -> void:
 ## The north-east tower stands on the stump of a column that giants left. Nobody has let its fire go out.
 static func _beacon(tm: TownMesh, low: Callable) -> void:
 	var r := J.dice(7500)
+	_drum(tm, -1.75, -0.42, 2.85, 2.6, 13, "ancient_cut", 7501)      # the hill falls away on the east side
 	# three drums of the old column, each slipped a little on the one below
 	for k in 3:
 		tm.push(Transform3D(Basis.from_euler(Vector3(0.012 * k, k * 0.35, -0.014 * k)), Vector3([0.0, 0.1, -0.04][k], -0.5 + k * 1.75, [0.0, -0.06, 0.05][k])))
