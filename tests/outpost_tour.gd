@@ -78,7 +78,23 @@ func _initialize() -> void:
 	OS.kill(OS.get_process_id())
 
 
+## `x | who x,z radius` prints what stands there: node, middle, size, material.
+func _who(at: Vector2, reach: float) -> void:
+	for mi: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or not m.is_inside_tree():
+			continue
+		var box := m.global_transform * m.get_aabb()
+		var c := box.get_center()
+		if Vector2(c.x, c.z).distance_to(at) < reach and box.size.length() < 14.0:
+			print("who %s  at %s size %s  %s" % [m.get_path(), c.snappedf(0.1), box.size.snappedf(0.1), m.get_active_material(0)])
+
+
 func _shoot(dir: String, line: String) -> void:
+	if line.contains("| who "):
+		var q := line.get_slice("| who ", 1).split(" ", false)
+		_who(Vector2(float(q[0].get_slice(",", 0)), float(q[0].get_slice(",", 1))), float(q[1]))
+		return
 	var part := Array(line.split("|")).map(func(s: String) -> String: return s.strip_edges())
 	var h := float(part[2]) if part.size() > 2 and part[2] != "" else 13.0
 	cam.fov = float(part[3]) if part.size() > 3 and part[3] != "" else 65.0

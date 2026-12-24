@@ -97,6 +97,18 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
 - Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
 
+## Fifty places in the town refurbished (Dec 24, thread "Refurbish the outpost town")
+
+- **Places** are one script each in `scripts/outpost/town/places/`, listed in `places.gd` (script, circles kept clear of trees, worn earth, circles without grass). They draw in the world's frame with dice of their own (`J.dice(n)`). Rule: never change how often the town's shared `_rng` is asked, or everything after it moves; draw what you no longer want into a thrown-away `TownMesh` (`spare` in `town_builder.gd`).
+- Added: arrival green with the climbers' tree, climb gate (`gatehouse.gd`), Lookout, cliff walk west and east, lane edges (`verges.gd`), Moonwell, duel ring, lantern road to the cave, crossings, stair garden, stone rings, ruined halls and houses (`old_rooms.gd`), hand, legs, head and throne of the old giants, four watchtowers, two camps, training, stable and bath yards, for-sale plots (`scripts/housing/plot_stories.gd`), 17 cottage gardens, churchyard of empty graves.
+- Scores and what would lift each thing further: `docs/quality/refurbish_town_50.md` (all 50 at 8 or 9).
+- **Lane edges**: `town_ground.gdshader` cuts the turf off at a ragged lip near the camera; `town_grass.gdshader` does the same sum so the blades stand up to it. Change both together. Graves (`churchyard.gd` `_grow`) use the ground's and the meadow's own materials (`town.ground_mat`, `town.grass_material()`).
+- **Cost**: `commit_in_squares(..., fine_to)` puts materials with under 2.6 square metres in a square into a "Fine" mesh, not drawn past 75 m. Against main before: 2 to 5% more draw calls, 10 to 25% more triangles really drawn, inside the limits.
+- `props_seated_test` also reports 19 things on main (Heart Tree twigs, stream lip, chimney smoke): not new. Do not save scripts while a picture run is loading: it stores the old town under the new files' key.
+- **Houses remade** in `town_landmarks.gd`: mushroom house, armory, stash, windmill, map tower, stargazer, backs of the bunkhouses. **Indoors**: `rails.gd` (each owner's own stair rail), `tower_things.gd` (map tower and windmill floors), `cathedral.gd` `_altar`.
+- **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
+- Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
+
 ## The game must never wait for itself (Dec 23, thread "Stop the game randomly freezing")
 - What hung for good on "Continue" (seen on Noah's PC at 5 % processor use, repeated in the cloud 6 times out of 6): the stored town was read with
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the

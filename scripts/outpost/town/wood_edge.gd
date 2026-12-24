@@ -35,7 +35,7 @@ static func grow(town, tm: TownMesh, trees: Array, spare: TownMesh) -> void:
 				continue
 			var at := Vector3(p.x, town._gy(p.x, p.y), p.y)
 			var kind := rng.randf()
-			var to := spare if town._built_over(p, 4.0) else tm
+			var to := spare if town._taken(p, 4.0) else tm
 			if kind < 0.42 * near + 0.06 and _room(taken, p, 5.2):
 				taken.append(p)
 				TownProps.tree(to, at, rng, _species(rng), lerpf(0.6, 1.1, near) * rng.randf_range(0.85, 1.2))
