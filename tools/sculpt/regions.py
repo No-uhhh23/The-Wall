@@ -200,6 +200,14 @@ def colonnade():
     return columns(3, foot, tall, (-41, -9, -21), (41, 34, 21), .46)
 
 
+def buttress():
+    """Pillars laid bare in a steep wall: they climb it in broken steps and go back into it at both ends. The wall falls 1.6 m a metre towards +z; the origin lies on it."""
+    foot = lambda x, z: np.maximum(z - 11 - 4 * np.sin(x * .23 + 1) - 2.5 * np.sin(x * .61), np.abs(x) - 31)
+    tall = lambda x, z, r: 9.5 + 3.5 * np.sin(x * .19) - 1.6 * z - 15 * (np.abs(x) / 31) ** 2.5 + 9 * (np.round(r * 4) / 4 - .5) - 9 * (r > .84)
+    # (the bake turns z round)
+    return columns(14, lambda x, z: foot(x, -z), lambda x, z, r: tall(x, -z, r), (-34, -34, -21), (34, 48, 14), .5, 3.3)
+
+
 def sea_gate():
     """Pillars that kept their roof: a black arch."""
     foot = lambda x, z: np.maximum(np.abs(z + 3 * np.sin(x * .07)) - 7.5, np.abs(x) - 29)
@@ -291,7 +299,7 @@ ALL = {  # triangles, collision triangles
     'butte0': (lambda: butte(11, 34, 82, 1.45, .40, 2, 1.25), 22000, 1600), 'butte1': (lambda: butte(17, 17, 58, 1.2, .42, 1, .9), 15000, 1100),
     'butte2': (lambda: butte(23, 46, 38, 1.7, .45, 1, 1.3), 18000, 1300), 'sisters': (sisters, 18000, 1500), 'fin': (fin, 20000, 2200),
     'seracs': (seracs, 18000, 4000), 'ice_wall': (ice_wall, 26000, 7000), 'ice_arch': (ice_arch, 14000, 3000), 'nunatak': (nunatak, 22000, 1600),
-    'colonnade': (colonnade, 26000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
+    'colonnade': (colonnade, 26000, 1500), 'buttress': (buttress, 20000, 1500), 'sea_gate': (sea_gate, 24000, 1800), 'fang': (fang, 15000, 1300),
     'dyke': (dyke, 16000, 1500), 'glass': (glass, 9000, 1200),
     # small ones, strewn by the hundred (rim_strewn.gd)
     'drift0': (lambda: drift(3), 2600, 220), 'drift1': (lambda: drift(8), 2600, 220), 'flow0': (lambda: flow(4), 3400, 260), 'flow1': (lambda: flow(9), 3400, 260),
