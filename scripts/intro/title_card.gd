@@ -68,8 +68,9 @@ func play(title: String, under := "", hold := 2.0, dusk := true) -> void:
 	_t = 0.0
 	visible = true
 	set_process(true)
+	var tree := get_tree()      # asked once: the card may leave the tree with the scene while the title is up
 	while visible:
-		await get_tree().process_frame
+		await tree.process_frame
 
 
 func _process(delta: float) -> void:
