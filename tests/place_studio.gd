@@ -19,6 +19,7 @@ func _run() -> void:
 	var views := []
 	var grass := false
 	var with := PackedStringArray()
+	var houses := PackedStringArray()      # built too; a view named House/x is in that house's own frame
 	var level := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dir="): dir = a.substr(6)
@@ -26,6 +27,7 @@ func _run() -> void:
 		elif a.begins_with("--view="): views.append(a.substr(7).split(":"))
 		elif a.begins_with("--with="): with = a.substr(7).split(",")
 		elif a.begins_with("--heights="): level = a.substr(10)
+		elif a.begins_with("--houses="): houses = a.substr(9).split(",")
 		elif a == "--grass": grass = true
 	DirAccess.make_dir_recursive_absolute(dir)
 	await process_frame
@@ -36,6 +38,11 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	await town.lay_out([0.0])      # OutpostBuilder.FISSURE_X
 	await town._build_ground()
+	var frames := {}
+	for s: Dictionary in town.standing_specs:
+		if s.name in houses:
+			var b: Dictionary = await TownBuilding.build(town, s)
+			frames[s.name] = (b.node as Node3D).global_transform
 	print("[studio] ground %d ms" % (Time.get_ticks_msec() - t0))
 	if level != "":
 		var q := level.split_floats(",")
@@ -60,6 +67,16 @@ func _run() -> void:
 		await town._build_grass()
 		await town.Cobbles.lay(town, town.ground)
 	await town._grow_plants()
+	if "plots" in with:
+		var plots := Node3D.new()
+		plots.name = "Places"
+		town.add_child(plots)
+		for info: Dictionary in Homestead.PLOTS:
+			var tm := TownMesh.new()
+			tm.plants = []
+			preload("res://scripts/housing/plot_stories.gd").draw(tm, info.id, info.at, town._gy)
+			tm.commit(plots, info.id)
+			TownProps.grow(plots, tm.plants)
 	print("[studio] places %d ms" % (Time.get_ticks_msec() - t0))
 	for mi: MeshInstance3D in town.find_children("*", "MeshInstance3D", true, false):
 		if str(town.get_path_to(mi)).begins_with("Places") and mi.mesh and mi.name != "Shadow":
@@ -91,10 +108,14 @@ func _run() -> void:
 		var b := v[2].split_floats(",")
 		cam.fov = float(v[3]) if v.size() > 3 else 65.0
 		cam.global_position = Vector3(a[0], town._gy(a[0], a[2]) + a[1], a[2])
-		cam.look_at(Vector3(b[0], town._gy(b[0], b[2]) + b[1], b[2]))
+		var own: PackedStringArray = v[0].split("/")
+		if own.size() > 1:
+			cam.global_position = frames[own[0]] * Vector3(a[0], a[1], a[2])
+			cam.look_at(frames[own[0]] * Vector3(b[0], b[1], b[2]))
+		else: cam.look_at(Vector3(b[0], town._gy(b[0], b[2]) + b[1], b[2]))
 		await process_frame
 		RenderingServer.force_draw(false)
 		RenderingServer.force_draw(false)
-		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, v[0]], 0.9)
+		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, v[0].replace("/", "_")], 0.9)
 	print("[studio] done %d ms" % (Time.get_ticks_msec() - t0))
 	OS.kill(OS.get_process_id())

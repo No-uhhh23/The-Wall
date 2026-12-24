@@ -12,6 +12,7 @@ const Street := preload("res://scripts/outpost/town/street_props.gd")
 const Details := preload("res://scripts/outpost/town/town_details.gd")
 const TownFx := preload("res://scripts/outpost/town/town_fx.gd")
 const Towers := preload("res://scripts/outpost/town/places/watchtowers.gd")
+const Landmarks := preload("res://scripts/outpost/town/town_landmarks.gd")
 const TRAINING := Vector2(-120, -16)
 const ARENA := Vector3(5.2, 0, -1.2)
 const STABLE := Vector2(113.98, -154.85)
@@ -538,10 +539,7 @@ static func _boiler(tm: TownMesh, low: Callable, r: RandomNumberGenerator) -> vo
 	J.sheet(tm, 16, 8, "shingle_wood", Vector3.UP, Vector2(7.2, 3.6), func(u: float, v: float) -> Vector3:
 		return Vector3(lerpf(-4.6, 2.7, u), lerpf(3.72, 2.78, v) + 0.05 * sin(u * 6.0) * sin(PI * v) + 0.018 * sin(v * 30.0), lerpf(0.05, 3.15, v)), true)
 	# a winter of wood under it, laid by somebody who cares
-	for row in 7:
-		for k in 13:
-			var s := r.randf_range(0.095, 0.13)
-			tm.tube([Vector3(-3.95 + k * 0.215 + 0.1 * (row % 2), 0.12 + row * 0.205, 0.35), Vector3(-3.95 + k * 0.215 + 0.1 * (row % 2), 0.12 + row * 0.205, 1.35)], [s, s], "log", 7)
+	Landmarks.woodpile(tm, Vector3(-3.95, 0, 0.35), 12, 8, 1.0, r, false)
 	tm.add_shape(TownMesh.box_shape(Vector3(2.9, 1.5, 1.1)), Transform3D(Basis(), Vector3(-2.7, 0.7, 0.85)), "timber")
 	tm.cyl(Vector3(-2.6, float(g.call(-2.6, 3.4)) - 0.1, 3.5), 0.33, 0.55, "log", 12)
 	W.axe(tm, Vector3(-2.58, float(g.call(-2.6, 3.4)) + 0.86, 3.5), 30, Vector3(0, 0, 200), 0.85)

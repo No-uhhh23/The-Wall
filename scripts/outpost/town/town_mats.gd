@@ -141,7 +141,7 @@ const SURFACES := {
 	"book_green": [P.PLAIN, Color(0.26, 0.31, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "ware": true}],
 	"parchment": [P.PLAIN, Color(0.8, 0.71, 0.53), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_cap": [P.PLAIN, Color(0.54, 0.34, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"mushroom_stem": [P.PLAIN, Color(0.63, 0.55, 0.43), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	# wares and props (TownWares): food, hides, leather, glass, metal
 	"bread": [P.PLAIN, Color(0.78, 0.59, 0.35), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"crust": [P.PLAIN, Color(0.5, 0.28, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -415,11 +415,17 @@ static func get_mat(key: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm
-	elif key == "mushroom_pale":      # the Moonwell's own: ivory by day, a breath of light in the gills by night
+	elif key in ["mushroom_pale", "mushroom_parasol"]:      # round the Moonwell; the house under one
 		var pm := ShaderMaterial.new()
-		pm.shader = load("res://art/shaders/glowcap.gdshader")
-		pm.set_shader_parameter("skin", Color(0.60, 0.53, 0.43))
-		pm.set_shader_parameter("glow", Color(0.36, 0.44, 0.44))
+		pm.shader = load("res://art/shaders/fungus.gdshader")
+		if key == "mushroom_pale":
+			pm.set_shader_parameter("kinds", 1.0)
+			pm.set_shader_parameter("scale", 0.5)
+		else:
+			pm.set_shader_parameter("scale", 2.4)
+			pm.set_shader_parameter("gills", 3.2)
+			pm.set_shader_parameter("glow", Color(0.62, 0.42, 0.2))
+			pm.set_shader_parameter("glow_strength", 0.45)
 		m = pm
 	elif key in ["bark", "bark_pale"]:
 		# the Heart Tree's bark, on smaller limbs

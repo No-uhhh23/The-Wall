@@ -223,11 +223,14 @@ func _plan() -> Array:
 
 
 ## The plan and the ground alone, for tests/place_studio.gd.
+var standing_specs := []
+
 func lay_out(shaft_xs: Array) -> void:
 	_shaft_xs = shaft_xs
 	_rng.seed = town_seed
 	ground = TownGround.new(town_seed)
-	await _stamp_all(await _plan())
+	standing_specs = await _plan()
+	await _stamp_all(standing_specs)
 	ground.finish()
 
 
@@ -721,7 +724,7 @@ func _building_specs() -> Array:
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
 		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 6.4, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
-		"wall": "shingle_wood", "roof": "thatch", "trade_look": "miller"})
+		"wall": "shingle_wood", "roof": "thatch", "roof_form": "open", "trade_look": "miller"})
 	# --- east
 	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
 		"wall": "boards", "roof": "thatch", "trade_look": "bunk_laundry", "green": false, "hood": false})
