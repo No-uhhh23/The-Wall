@@ -44,6 +44,8 @@ const BEATS := {
 	&"buckle": [[0.35, &"impact", 0.4], [0.85, &"land", 1.0]],
 	&"rear": [[0.95, &"land", 1.1]],
 	&"slump": [[0.6, &"land", 0.8]],
+	&"sink": [[0.7, &"impact", 0.7], [1.35, &"impact", 0.9], [2.45, &"land", 1.2]],
+	&"fold": [[0.34, &"impact", 0.3], [1.0, &"land", 0.8]],
 	&"forward": [[0.4, &"impact", 0.35], [0.85, &"land", 1.0]],
 	&"backward": [[0.72, &"land", 1.1]],
 	&"kneel": [[0.45, &"impact", 0.5], [1.75, &"land", 1.0]],
@@ -197,12 +199,19 @@ static func pose(rig: MobRig) -> void:
 		"arachnid": _arachnid(rig)
 	if rig.death_fx == &"shatter":
 		rig._vanish = _k(rig._death_t, rig._land_t, rig._land_t + 0.16)
+	elif rig.death_fx == &"cloud":      # what it was made of goes home; the last of it shrinks inside the mist
+		rig._vanish = _k(rig._death_t, rig._land_t + 0.45, rig._land_t + 1.5)
 
 
 ## Death colouring per effect: char, frost, ghost glow, crystal flare.
 static func tint(rig: MobRig) -> void:
 	var t := rig._death_t
 	var fx := rig.death_fx
+	if fx == &"cloud":
+		for m: ShaderMaterial in rig._flash_mats:
+			var own: Color = m.get_meta("base", m.get_shader_parameter("base_color"))
+			m.set_shader_parameter("base_color", own.lerp(Color(1.7, 1.75, 1.85), 0.85 * _k(t, 0.1, rig._land_t + 0.4)))
+		return
 	if fx == &"dust" or fx == &"spores" or fx == &"petals" or fx == &"splash":
 		return
 	var lt := rig._land_t
@@ -269,7 +278,7 @@ static func _quadruped(r: MobRig) -> void:
 	var ll: float = r.shape.get("leg_len", 0.4)
 	var body_y := ll + B.y * 0.6
 	var p := {"pitch": 0.0, "roll": 0.0, "sway": 0.0, "drop": 0.0, "fold_f": 0.0, "fold_b": 0.0,
-		"neck": 0.0, "loll": 0.0, "jaw": 0.0, "kick": 0.0, "legs_out": 0.0, "wing": 0.0, "bounce": 0.0, "shake": 0.0}
+		"neck": 0.0, "loll": 0.0, "jaw": 0.0, "kick": 0.0, "legs_out": 0.0, "wing": 0.0, "bounce": 0.0, "shake": 0.0, "tuck": 0.0}
 	match r.death_style:
 		&"topple":
 			var st := _k(t, 0.0, 0.3)
@@ -320,6 +329,28 @@ static func _quadruped(r: MobRig) -> void:
 			p.roll = 0.22 * _k(t, 1.1, 1.8)
 			p.jaw = 0.25 * _k(t, 0.6, 1.0)
 			p.bounce = _bounce(t, 0.6, 0.04 * ll)
+		&"sink", &"fold":
+			# On its knees, then its haunches, and only then over on its side,
+			# with the legs under it. A great weight takes its time.
+			var q := t if r.death_style == &"sink" else t * 2.2
+			var f := _out(q, 0.05, 0.7)
+			var c := _out(q, 0.75, 1.35)
+			var a := _fall(q, 1.65, 2.45)
+			p.sway = 0.07 * sin(q * 5.0) * f * (1.0 - a)
+			p.pitch = -0.26 * f * (1.0 - c)
+			p.drop = 0.34 * f + 0.38 * c
+			p.tuck = 1.0
+			p.fold_f = f * (1.0 - 0.22 * a)
+			p.fold_b = c * (1.0 - 0.18 * a)
+			p.roll = 0.86 * a
+			p.neck = 0.18 * f * (1.0 - c) - 0.34 * c - 0.12 * _k(q, 2.5, 3.2)
+			p.loll = _k(q, 2.4, 3.3)
+			p.jaw = 0.35 * f * (1.0 - c) + 0.22 * _k(q, 2.45, 2.9)
+			p.kick = 0.08
+			p.bounce = _bounce(q, 0.7, 0.03 * ll) + _bounce(q, 1.35, 0.04 * ll) + _bounce(q, 2.45, 0.05 * ll)
+			for i in 4:
+				if r.pivots.has("trunk%d" % i):
+					r._nudge("trunk%d" % i, Vector3(0.45 * f * (1.0 - c) + [0.5, 0.45, 0.35, 0.3][i] * c * (1.0 - 0.75 * a), 0.0, s * -0.12 * a))
 		&"boss":
 			var b: Array = BOSS_BEATS.quadruped
 			var roar := roar_amount(r)
@@ -354,8 +385,8 @@ static func _quadruped(r: MobRig) -> void:
 		var fs := 1.0 if front else -1.0
 		var fold: float = p.fold_f if front else p.fold_b
 		var kick: float = _twitch(t, r._land_t, r._land_t + 1.8, 13.0 + i * 2.0, i * 1.9) * p.kick
-		r._nudge(k + "_u", Vector3(fs * (1.25 * fold + 0.45 * p.legs_out) + kick, 0, 0))
-		r._nudge(k + "_l", Vector3(-fs * 2.2 * fold - 0.25 * p.legs_out + kick * 0.6, 0, 0))
+		r._nudge(k + "_u", Vector3(fs * ((1.25 + 0.2 * p.tuck) * fold + 0.45 * p.legs_out) + kick, 0, 0))
+		r._nudge(k + "_l", Vector3(-fs * (2.2 + 0.6 * p.tuck) * fold - 0.25 * p.legs_out + kick * 0.6, 0, 0))
 		i += 1
 	for k in r._tail:
 		r._nudge(k, Vector3(0.12 * roll, s * 0.2 * roll, 0))
@@ -603,20 +634,35 @@ static func _flyer(r: MobRig) -> void:
 			root_rot = Vector3(0.5 * roar - 1.0 * _k(air_t, 1.0, 1.6), 0, s * air_t * 1.2 * _k(air_t, 1.0, 1.6))
 		_:
 			root_rot = Vector3(-air_t * 2.0, 0, s * air_t * 3.0)
-	# On the ground: sprawled belly-down, wings spread flat, a last few flaps.
-	var on_side := Vector3(0.12, root_rot.y, s * 0.22)
-	var rot := root_rot.lerp(on_side, ground)
+	# On the ground: it lies ON its belly, a little to one side, each wing drooping
+	# from the shoulder until its tip rests on the earth, a last few flaps.
 	var B: Vector3 = r.shape.get("body", Vector3(0.2, 0.2, 0.4))
-	r._nudge("root", rot, Vector3(0, -B.y * 0.4 * ground + _bounce(t, maxf(r._landed_at, 0.0), B.y * 0.6) * float(fell), 0))
+	var span := float(r.shape.get("span", 1.0))
+	var lean := s * 0.10
+	var rot := root_rot.lerp(Vector3(0.03, root_rot.y, lean), ground)
+	var up := B.y * 0.92
+	var droop := -asin(clampf(up * 0.8 / maxf(span, 0.1), 0.0, 0.6))
+	r._nudge("root", rot, Vector3(0, up * ground + _bounce(t, maxf(r._landed_at, 0.0), B.y * 0.6) * float(fell), 0))
 	var last_flaps := _twitch(t, maxf(r._landed_at, 0.0), maxf(r._landed_at, 0.0) + 1.6, 12.0, 0.7) * 0.5 * float(fell)
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		var wf := wing_fold * (1.0 - ground)
-		r._nudge("wing_" + sk, Vector3(0, sgn * wf * 0.9, sgn * (wing_flap - 0.9 * wf + ground * (-0.25 + last_flaps * (0.5 + 0.5 * sgn * s)))))
-		r._nudge("wing_" + sk + "_tip", Vector3(0, sgn * wf * 0.5, -sgn * 0.15 * ground))
+		r._nudge("wing_" + sk, Vector3(0, sgn * wf * 0.9, sgn * (wing_flap - 0.9 * wf)))
+		r._nudge("wing_" + sk + "_tip", Vector3(0, sgn * wf * 0.5, 0))
+		var beat := maxf(last_flaps * (0.5 + 0.5 * sgn * s), 0.0)
+		_settle(r, "wing_" + sk, Vector3(0, -sgn * 0.18, sgn * (droop + beat) - lean), ground)
+		_settle(r, "wing_" + sk + "_tip", Vector3(0, -sgn * 0.22, sgn * beat * 0.5), ground)
 		r._nudge("talon_" + sk, Vector3(1.2 * ground + 0.4 * _twitch(t, 0.0, 2.5, 15.0, sgn), 0, 0))
-	r._nudge("neck", Vector3(-0.6 * ground, s * 0.5 * ground, 0))
-	r._nudge("head", Vector3(-0.3 * ground, 0, 0))
+	_settle(r, "neck", Vector3(-0.35, s * 0.6, 0), ground)
+	_settle(r, "head", Vector3(-0.10, s * 0.2, s * 0.3), ground)
+	_settle(r, "tail0", Vector3(0.02, -s * 0.25, 0), ground)
+
+
+## Eases a joint from where the moment has it to a fixed place, `k` 0..1.
+static func _settle(r: MobRig, key: String, rot: Vector3, k: float) -> void:
+	var p: Node3D = r.pivots.get(key)
+	if p and k > 0.0:
+		p.rotation = p.rotation.lerp((r._rest[key][1] as Vector3) + rot, k)
 
 
 # --- Serpent ---------------------------------------------------------------
@@ -649,7 +695,7 @@ static func _serpent(r: MobRig) -> void:
 			var up := _out(t, 0.0, 0.4)
 			var f := _fall(t, 0.55, 0.95)
 			rear = 0.35 * up * (1.0 - f) + sin(t * 6.0) * 0.05 * up * (1.0 - f)
-			slam = 0.22 * f
+			slam = 0.22 * f * (1.0 - 0.85 * float(r.shape.get("tall", 0.0)))
 			jaw = 0.8 * up * (1.0 - f * 0.7)
 			frill = up * (1.0 - f)
 			roll = 0.35 * _k(t, 1.0, 1.6)

@@ -51,6 +51,14 @@ var ai_enabled := true
 ## Guards (castle garrisons) hold their post instead of wandering, so archers
 ## stay up on the walls until something comes for them.
 var stay_put := false
+## Which way a guard looks at its post (rad); NAN: wherever it happens to.
+var post_yaw := NAN
+## 1: crouched at the fire until something comes (RimLife.make_camp).
+var at_ease := 0.0
+## Those who get up with it when one of them sees you.
+var rouses: Array = []
+## Set before it is built: 0.55 makes a calf of it.
+var growth := 1.0
 
 var _damage_mult := 1.0
 var _attack: Dictionary = {}
@@ -61,6 +69,7 @@ var _breath_tick := 0.0
 var _cooldowns := {}
 var _state_t := 0.0
 var _think_t := 0.0
+var _watch := NAN
 var _wander_to := Vector3.ZERO
 var _poise := 20.0
 var _poise_regen_t := 0.0
@@ -180,9 +189,13 @@ func _become() -> void:
 	flying = def.get("flying", false)
 	name = "%s_%d" % [String(mob_id), get_instance_id()]
 	_vary()
+	if growth != 1.0:
+		def = def.duplicate()
+		def["size"] = float(def.get("size", 1.0)) * growth
+		def["health"] = float(def.get("health", 50.0)) * growth * growth
 	var lvl_mult := EconomyBalance.mob_hp_mult(level)
 	max_health = float(def.get("health", 50.0)) * lvl_mult
-	_damage_mult = EconomyBalance.mob_dmg_mult(level)
+	_damage_mult = EconomyBalance.mob_dmg_mult(level) * minf(growth, 1.0)
 	_tempo = float(def.get("tempo", 1.0))
 	if elite != "" and ELITES.has(elite) and not is_boss:
 		_make_elite()
@@ -439,6 +452,12 @@ func _on_death_beat(kind: StringName, strength: float) -> void:
 			if strength >= 1.5:
 				MobFx.shockwave(world, ground, cs.x * 2.5 + 3.0 * strength, def.colors.get("glow", def.colors.get("eye", Color(1, 0.8, 0.5))))
 				_shake_players(0.5 if kind == &"land" else 0.25, 45.0)
+			if kind == &"land" and def.has("last_breath"):     # the vent goes up once more
+				for i in int(def.last_breath):
+					var to := global_position + Vector3(0, 0, randf_range(3.5, 7.0)).rotated(Vector3.UP, TAU * i / int(def.last_breath) + randf())
+					var from := centre + Vector3(0, cs.y * 0.4, 0)
+					target = null
+					MobProjectile.fire(world, self, from, to, 1.0, 12.0 * _damage_mult, {"type": &"fire"}, "bomb", def.colors.glow)
 			if kind == &"land":
 				MobFx.death_burst(world, centre, rig.death_fx, def.colors, sz * (1.6 if is_boss else 1.0))
 		&"roar":
@@ -565,12 +584,17 @@ func _physics_step(delta: float) -> void:
 	var face: Variant = null
 	match state if brain == null else State.DEAD:      # none of these: its brain steers it
 		State.IDLE:
+			rig.ease_goal = at_ease
+			if is_finite(_watch):
+				rotation.y = lerp_angle(rotation.y, _watch, clampf(delta * 1.4, 0.0, 1.0))
 			if march != Vector3.INF and ai_enabled:
 				if _flat(march - global_position).length() > 1.8:
 					_set_state(State.WANDER)
 			elif _state_t <= 0.0 and ai_enabled:
 				if stay_put:
 					_state_t = _rng.randf_range(2.0, 5.0)
+					if is_finite(post_yaw):      # back to its watch
+						_watch = post_yaw + _rng.randf_range(-0.35, 0.35)
 				else:
 					_pick_wander()
 		State.WANDER:
@@ -600,7 +624,8 @@ func _physics_step(delta: float) -> void:
 			else:
 				var to := _flat(target.global_position - global_position)
 				var dist := to.length()
-				var waiting := _must_wait(dist)
+				var stalking := _stalks(dist)
+				var waiting := stalking or _must_wait(dist)
 				var a: Dictionary = {} if (waiting or _backoff_t > 0.0 or (fight and fight.resting())) else _choose_attack(dist)
 				engaged = not waiting and dist < _closest_range() + 2.5
 				if not a.is_empty():
@@ -611,7 +636,7 @@ func _physics_step(delta: float) -> void:
 					desired = (-to.normalized() + _tangent(to) * 0.6).normalized() * speed_walk * 1.6
 					face = target.global_position
 				elif waiting:
-					desired = _circle(to, dist, _closest_range() + 3.2, speed_walk * 1.5)
+					desired = _circle(to, dist, _closest_range() + (4.5 if stalking else 3.2), speed_run * 0.62 if stalking else speed_walk * 1.5)
 					face = target.global_position
 				elif def.has("kite"):
 					desired = _kite(to, dist, speed_run)
@@ -718,6 +743,9 @@ func _think() -> void:
 				best_d = dd
 		if best:
 			target = best
+			for m in rouses:
+				if is_instance_valid(m) and m != self and m.state in [State.IDLE, State.WANDER]:
+					(m as Mob).startle_at(best, _rng.randf_range(0.6, 1.2))
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
 			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
@@ -784,6 +812,8 @@ func _pick_wander() -> void:
 
 func _set_state(s: State) -> void:
 	state = s
+	rig.ease_goal = 0.0
+	rig.graze_goal = 0.0
 	engaged = s == State.ATTACK
 	if s != State.ATTACK:
 		rig.set_breath(false)
@@ -952,6 +982,14 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 	_breath_tick = 0.0
 	_set_state(State.ATTACK)
 	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
+	if rig.halo and a.kind == "blink":       # the lamp is thrown wide open: look away
+		var tw := rig.halo.create_tween()
+		tw.tween_property(rig.halo, "flare", 1.0, float(a.windup)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(rig.halo, "flare", 0.0, 0.25)
+	if a.get("projectile", "") == "quill":
+		MobFx.rattle(self, float(a.windup))
+	if def.get("hushed", false) and a.anim == "dive" and _valid_target(target):
+		MobFx.wing_shadow(_fx_root(), target, _ground_y, float(def.shape.span) * rig.size, float(a.windup) + float(a.strike))
 
 
 ## Runs the attack timeline. Returns the velocity the mob wants this frame.
@@ -972,7 +1010,10 @@ func _update_attack(delta: float) -> Vector3:
 	_lunging = false
 	# Track the target while winding up, then commit.
 	if _attack_t < w and _valid_target(target):
-		_face(target.global_position, delta, 10.0)
+		if a.get("rump", false):      # turns its back on you first
+			_face(global_position * 2.0 - target.global_position, delta, 7.0)
+		else:
+			_face(target.global_position, delta, 10.0)
 	if not _attack_struck and _attack_t >= w:
 		_attack_struck = true
 		_on_strike()
@@ -997,7 +1038,8 @@ func _update_attack(delta: float) -> Vector3:
 		_lunging = true
 	if a.kind == "leap" and not _attack_landed and _attack_t >= w + s:
 		_attack_landed = true
-		_slam_at(global_position - global_transform.basis.z * 0.4, float(a.radius), float(a.damage) * _damage_mult, float(a.knockback))
+		var behind := 1.4 if def.has("stalks") and _valid_target(target) and not _looks_at_me(target) else 1.0
+		_slam_at(global_position - global_transform.basis.z * 0.4, float(a.radius), float(a.damage) * _damage_mult * behind, float(a.knockback))
 		if fight:
 			fight.on_land(a)
 	if fight:
@@ -1060,13 +1102,16 @@ func _on_strike() -> void:
 		"projectile":
 			if _valid_target(target):
 				var from := rig.mouth.global_position
+				var throws := String(a.get("projectile", "fire"))
+				if throws in ["quill", "bomb"]:      # off its back
+					from = global_position + Vector3(0, collision_size().y * 0.95, 0)
 				var aim := _lead(target, from, float(a.speed), float(a.get("lead", 0.65)))
 				var n := int(a.get("count", 1))
 				var spread := deg_to_rad(float(a.get("spread", 0.0)))
 				for i in n:
 					var off := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (n - 1))
 					var dir := (aim - from).rotated(Vector3.UP, off)
-					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), String(a.get("projectile", "fire")),
+					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), throws,
 						def.colors.get("glow", def.colors.get("eye", Color(1, 0.6, 0.2))))
 		"summon":
 			_summon(a)
@@ -1383,6 +1428,17 @@ func _must_wait(dist: float) -> bool:
 	return true
 
 
+## "stalks": seconds it will circle a prey that looks at it, to come from behind.
+func _stalks(dist: float) -> bool:
+	if not def.has("stalks") or dist > 14.0 or not _valid_target(target):
+		return false
+	if not _looks_at_me(target):
+		_circle_t = 0.0
+		return false
+	_circle_t += get_physics_process_delta_time()
+	return _circle_t < float(def.stalks)
+
+
 func _tangent(to: Vector3) -> Vector3:
 	if to.length() < 0.01:
 		return Vector3.ZERO
@@ -1449,6 +1505,14 @@ func _start_line(a: Dictionary, dmg: float) -> void:
 			"hit": hit_ids, "fx": "spikes", "color": col, "spike": String(a.get("spike", "stone"))})
 
 
+## A bomb has come down: a blow to everybody close, then the ground burns for
+## three seconds and bites whoever stays in it.
+func burn_ground(at: Vector3, wide: float, dmg: float, info: Dictionary) -> void:
+	for i in 6:
+		_hazards.append({"at": at, "t": 0.0 if i == 0 else 0.1 + 0.5 * i, "radius": wide if i == 0 else wide * 0.85, "dmg": dmg if i == 0 else dmg * 0.2,
+			"knock": 5.0 if i == 0 else 0.0, "info": info if i == 0 else {"type": &"fire"}, "hit": {}, "fx": "none", "color": Color.WHITE})
+
+
 func _update_hazards(delta: float) -> void:
 	var keep: Array = []
 	for hz: Dictionary in _hazards:
@@ -1472,7 +1536,8 @@ func _update_hazards(delta: float) -> void:
 				(hz.hit as Dictionary)[t.get_instance_id()] = true
 				var info: Dictionary = (hz.info as Dictionary).duplicate()
 				var push := _flat(t.global_position - at).normalized()
-				info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
+				if float(hz.knock) > 0.0:
+					info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
 				deal_damage_to(t, float(hz.dmg), info)
 	_hazards = keep
 
@@ -1519,6 +1584,8 @@ func _summon(a: Dictionary) -> void:
 func _blink(_a: Dictionary) -> void:
 	if not _valid_target(target):
 		return
+	if def.has("halo") and not _looks_at_me(target):      # the lamp only takes those who look into it
+		return
 	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(0.8, 0.5, 1.0)))
 	var parent := _fx_root()
 	MobFx.death_burst(parent, global_position + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
@@ -1538,6 +1605,15 @@ func _blink(_a: Dictionary) -> void:
 	velocity = Vector3.ZERO
 	MobFx.death_burst(parent, at + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
 	rig.spawn_in()
+
+
+## A player looks where the camera does, anybody else where they face.
+func _looks_at_me(who: Node3D) -> bool:
+	var ahead := -who.global_basis.z
+	var cam := get_viewport().get_camera_3d() if who.is_in_group("players") else null
+	if cam:
+		ahead = -cam.global_basis.z
+	return _flat(ahead).normalized().dot(_flat(global_position - who.global_position).normalized()) > 0.80
 
 
 ## "burrow": digs in, tunnels under its target (a trail of churned earth),

@@ -88,6 +88,14 @@ var strike := 0.0              # 0..1 after the strike, held, eased back
 var act_phase := -1            # 0 windup, 1 strike, 2 hold, 3 recover
 var act_pt := 0.0              # 0..1 within act_phase
 
+var veil := 0.0
+## 1: a bird that has sat down, wings shut (MobRim lets it down and up).
+## Head down to the grass or the water, and crouched at a fire: goals and where it is.
+var graze_goal := 0.0
+var ease_goal := 0.0
+var graze := 0.0
+var ease := 0.0
+var perched := 0.0                 # 0 folded .. 1 open (MobMotion)
 var flinch := 0.0
 ## Where the last blows pushed the whole body: a damped spring (metres).
 var _shove := Vector3.ZERO
@@ -107,6 +115,8 @@ var death_fx: StringName = &"dust"
 var fall_side := 1.0           # +1 topples to its left, -1 to its right
 var _beats: Array = []         # [time, kind, strength], fired in order
 var _land_t := 0.8             # when the final impact happens
+var halo: MobHalo              # light round what it carries, or null
+var afloat := 0.0              # 0..1: on its back in the water (otters)
 var _landed_at := -1.0         # flyers: when they actually hit the ground
 var _vanish := 0.0             # 0..1, shatter deaths: body gone in shards
 var _death_rng := RandomNumberGenerator.new()
@@ -353,6 +363,8 @@ func _process(delta: float) -> void:
 	_gait = lerpf(_gait, g_target, clampf(delta * 6.0, 0.0, 1.0))
 	_advance_action(delta)
 	flinch = move_toward(flinch, 0.0, delta * 3.0)
+	graze = move_toward(graze, graze_goal if not dead else 0.0, delta * (0.7 if graze_goal > graze else 1.8))
+	ease = move_toward(ease, ease_goal if not dead else 0.0, delta * (0.9 if ease_goal > ease else 3.0))
 	_rock(delta)
 	if _flash > 0.0:
 		_flash = move_toward(_flash, 0.0, delta * 4.0)
@@ -375,7 +387,10 @@ func _process(delta: float) -> void:
 
 	match plan if guest == null else "":
 		"": guest.pose(delta)
-		"quadruped": motion.quadruped(delta)
+		"quadruped":
+			motion.quadruped(delta)
+			if afloat > 0.0:
+				motion.float_on_back()
 		"biped": motion.biped(delta)
 		"blob": _anim_blob(delta)
 		"flyer": _anim_flyer(delta)
@@ -1503,6 +1518,18 @@ func _anim_flyer(delta: float) -> void:
 		open = 0.6 * r
 		body_rot.x += 0.4 * maxf(r, b)
 		jaw = b
+	var upright := 0.0
+	if perched > 0.0 and not dead:
+		amp *= 1.0 - perched
+		fold = maxf(fold, 0.98 * perched)
+		body_rot = body_rot.lerp(Vector3(0.30, 0, 0), perched)
+		body_pos = body_pos.lerp(Vector3(0, 0.012 * sin(_t * 1.6), 0), perched)
+		neck = neck.lerp(Vector3(-0.12, motion._glance(_t * 0.8) * 0.8, 0), perched)
+		reach = maxf(reach, 0.62 * perched)
+		upright = float(shape.get("upright", 0.0)) * perched      # owls sit tall, over their feet
+		body_rot.x += 0.60 * upright
+		neck.x -= 0.72 * upright
+		body_pos.y += 0.10 * upright
 	body_rot.x += flinch * 0.5
 	body_rot.z += flinch * 0.35 * fall_side
 	body_pos += Vector3(0, -flinch * 0.12, flinch * 0.2)
@@ -1518,18 +1545,19 @@ func _anim_flyer(delta: float) -> void:
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		var a := flap * amp + 0.10 + 0.12 * glide + 0.70 * open - fold * 0.15
-		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open
-		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * 0.75 - 0.12 * open), sgn * a))
+		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open - 0.10 * perched - 0.42 * upright
+		# folding sweeps a wing back along the body, never forward past the head
+		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * -0.72 - 0.12 * open), sgn * a))
 		var hand := sin(_phase - (0.6 if moth else 0.95)) * amp * 0.75
 		if moth:
 			_pose("wing_" + sk + "_tip", Vector3(0, -sgn * 0.1 * open, sgn * (hand * 0.35)))
 		else:
-			_pose("wing_" + sk + "_tip", Vector3(0, sgn * (fold * 0.95 - 0.35 * lift * amp), sgn * (hand - 0.45 * lift * amp - fold * 0.25 + 0.1 * glide)))
+			_pose("wing_" + sk + "_tip", Vector3(0, sgn * (fold * -0.90 - 0.18 * perched - 0.35 * lift * amp), sgn * (hand - 0.45 * lift * amp - fold * 0.25 + 0.1 * glide)))
 	_pose("neck", neck)
 	_pose("head", head)
 	_pose("tail0", Vector3(sin(_phase * 0.5) * 0.06 - 0.3 * fold + 0.45 * reach, clampf(turn_rate * 0.15, -0.4, 0.4), 0))
 	for sk in ["l", "r"]:
-		_pose("talon_" + sk, Vector3(-0.95 * (1.0 - reach) + 0.75 * reach, 0, 0))
+		_pose("talon_" + sk, Vector3(-0.95 * (1.0 - reach) + 0.75 * reach - 1.45 * upright, 0, 0))
 		_pose("hind_" + sk, Vector3(-0.35 * g - 0.3 * fold + sin(_t * 1.7) * 0.06, 0, 0))
 
 
@@ -1652,6 +1680,7 @@ func _anim_serpent(delta: float) -> void:
 	var jaw := 0.05
 	var frill := 0.2
 
+	rear += 0.35 * float(shape.get("tall", 0.0)) * (1.0 - d)
 	var f_rot := [Vector3(-0.55 * rear, sway, 0), Vector3(-0.3 * rear, sway * 0.5, 0), Vector3(0.1 * rear, -sway, 0)]
 	var head_rot := Vector3(0.75 * rear, -sway * 0.5, 0)
 	if _is("strike"):
@@ -1669,6 +1698,25 @@ func _anim_serpent(delta: float) -> void:
 		jaw += 1.05 * smoothstep(0.5, 1.0, motion.ready(0.05)) * (1.0 - smoothstep(0.6, 1.0, b2)) + 0.75 * float(act_phase == 1) + 0.12 * b2
 		frill = 0.2 + r * 0.9 + b0 * 0.5
 		lunge_back = 0.32 * r - 0.28 * b0
+		# a cobra strikes from where it stands: chest high, never along the ground
+		var tall: float = shape.get("tall", 0.0)
+		f_rot[0].x -= 0.30 * tall * b0
+		f_rot[2].x -= 0.40 * tall * b2
+		head_rot.x += 0.35 * tall * b2
+	elif _is("spit"):
+		# Rises as high as it can, hood wide open, and throws its head right back
+		# with the jaws gaping at the sky; swings it down and sprays, sweeping
+		# from side to side, without ever leaving its place.
+		var r := motion.ready()
+		var b := motion.blow(0.02)
+		var sweep := sin(_act_t * 13.0) * 0.30 * b * float(act_phase >= 1)
+		f_rot[0] += Vector3(-0.42 * r + 0.02 * b, 0, 0)
+		f_rot[1] += Vector3(-0.42 * r + 0.20 * b, sweep * 0.4, 0)
+		f_rot[2] += Vector3(-0.55 * r + 0.28 * b, sweep * 0.5, 0)
+		head_rot += Vector3(-0.95 * r + 0.05 * b, sweep, 0)
+		jaw += 0.95 * smoothstep(0.3, 0.9, r) + 0.75 * b * float(act_phase < 3)
+		frill = 0.2 + 1.25 * maxf(r, b)
+		lunge_back = 0.16 * r - 0.06 * b
 	elif _is("alert"):
 		var a := maxf(wind, strike)
 		f_rot[0].x -= 0.35 * a
@@ -1695,6 +1743,10 @@ func _anim_serpent(delta: float) -> void:
 	for sk in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		_pose("frill_" + sk, Vector3(0, -sgn * (frill - 0.2) * 0.8, 0))
+		if "hood1_l" in pivots:      # half shut while nothing is the matter, wide when it means you
+			var shut := clampf(0.62 - 0.70 * frill, 0.0, 0.62) + 0.5 * d
+			for i in 3:
+				_pose("hood%d_%s" % [i, sk], Vector3(0, 0, -sgn * (shut + 0.03 * sin(_t * 1.7 - i))))
 	for i in _segments.size():
 		var amp := 0.32 * (0.35 + g) * (1.0 - d * 0.6) * wave
 		_pose(_segments[i], Vector3(0, sin(_phase - (i + 1) * 0.75) * amp, 0))

@@ -82,6 +82,11 @@ static func _scale(form: String, size: float) -> Vector3:
 
 ## One piece, let into the slope it lies on.
 static func lay(out: Dictionary, on: BeyondWorldGen, form: String, at: Vector2, turn: float, size: float, up: Vector3) -> void:
+	if _homes.is_empty():
+		_homes = RimHomes.taken()
+	for h: Array in _homes:                  # nobody's doorstep
+		if at.distance_to(h[0]) < float(h[1]) + 3.2 * size:
+			return
 	var side := Vector3.UP.cross(up)
 	var lie := Basis(Vector3.UP, turn)
 	if side.length() > 0.001:
@@ -94,6 +99,8 @@ static func lay(out: Dictionary, on: BeyondWorldGen, form: String, at: Vector2, 
 			return
 	var sq: Dictionary = out.get_or_add(Vector2i((at / SQUARE).floor()), {})
 	(sq.get_or_add(form, []) as Array).append(Transform3D(lie.scaled_local(_scale(form, size)), Vector3(at.x, y, at.y)))
+
+static var _homes: Array = []
 
 
 func setup(on: BeyondRimLand) -> void:

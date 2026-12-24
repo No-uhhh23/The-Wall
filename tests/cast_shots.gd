@@ -9,6 +9,7 @@ extends SceneTree
 ##   --hour=12        time of day (23: night)     --env=beyond_day|outpost_day
 ##   --ground=RRGGBB  colour of the ground
 ##   --from=yaw,pitch where the first of them stands
+##   --walk=9         the back view becomes one from walking distance, that many metres high, the same for all
 ##   --close=1.5      metres in the two close pictures
 ##   --aim=x,y,z,size the two close pictures look at this spot instead of the head
 
@@ -178,6 +179,9 @@ func _shoot(name: String, _node: Node, mid: Vector3, tall: float, head: Vector3)
 	var views := [[0.62, 0.16, mid, tall * 1.18, BIG, Vector2i(0, 0)], [PI * 0.5, 0.06, mid, tall * 1.25, BIG / 2, Vector2i(BIG, 0)],
 		[PI + 0.55, 0.25, mid, tall * 1.25, BIG / 2, Vector2i(BIG + BIG / 2, 0)], [side[0], side[1], head, h, BIG / 2, Vector2i(BIG, BIG / 2)],
 		[1.1, 0.05, head, h, BIG / 2, Vector2i(BIG + BIG / 2, BIG / 2)]]
+	if opt.has("walk"):
+		var high := float(opt.walk)
+		views[2] = [0.95, 0.06, Vector3(0, high * 0.32 + (mid.y if mid.y > 3.0 else 0.0), 0), high, BIG / 2, Vector2i(BIG + BIG / 2, 0)]
 	var sheet := Image.create(BIG * 2, BIG, false, Image.FORMAT_RGB8)
 	var ports := []
 	for v: Array in views:

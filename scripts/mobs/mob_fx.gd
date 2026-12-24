@@ -159,6 +159,12 @@ static func death_burst(parent: Node3D, at: Vector3, kind: StringName, colors: D
 			SpellArt.puffs(parent, at + Vector3(0, 0.3 * k, 0), SpellArt.LIGHT, {"amount": 28 * k, "life": 2.4, "slow": 0.5, "speed": 1.6, "spread": 30.0, "gravity": Vector3(0, 1.2, 0),
 				"ball": 0.35 * k, "size": 0.16, "burst": 0.3, "damping": 0.4, "tint": glow_c})
 			dust(parent, at, Color(0.55, 0.55, 0.52), 0.8 * k, int(12 * k))
+		&"cloud":
+			# It comes apart into the cloud it was: long wisps off the wings, a slow bank round the body.
+			for side: float in [-0.8, 0.0, 0.8]:
+				_burst(parent, at + Vector3(side * k, 0.25 * k, 0), {"amount": 16, "life": 3.6, "mesh": _soft_mesh(), "mat": puff_mat(Color(0.88, 0.92, 1.0), 0.75, Color(0.10, 0.12, 0.16)),
+					"vel": Vector2(0.3, 1.5), "spread": 85.0, "gravity": Vector3(0, 0.35, 0), "radius": 0.55 * k, "scale": Vector2(1.6, 3.4), "damping": Vector2(0.4, 0.9), "explosive": 0.75})
+			SpellArt.puffs(parent, at, SpellArt.LIGHT, {"amount": 14 * k, "life": 3.0, "slow": 0.5, "speed": 1.2, "spread": 40.0, "gravity": Vector3(0, 0.9, 0), "ball": 0.6 * k, "size": 0.11, "burst": 0.3, "tint": glow_c})
 		&"spores":
 			var spore := puff_mat((colors.get("belly", skin) as Color).lightened(0.15), 0.85, (colors.get("eye", skin) as Color).darkened(0.8))
 			_burst(parent, at, {"amount": 22 * k, "life": 2.6, "mesh": _soft_mesh(), "mat": spore, "vel": Vector2(0.8, 2.2) * sqrt(k),
@@ -180,6 +186,32 @@ static func _chips(parent: Node3D, at: Vector3, tint: Color, amount: int, k: flo
 		return SpellArt._mat(SpellArt.SPIKE, {"glow": tint, "energy": 0.5, "edge": 0.7, "wash": Color(tint.lightened(0.35), 0.8)}))
 	_burst(parent, at, {"amount": amount, "life": 1.6, "mesh": SpellArt.missile_mesh("shard"), "mat": mat, "vel": Vector2(speed * 0.4, speed) * sqrt(k),
 		"spread": 80.0, "radius": 0.35 * k, "scale": Vector2(0.25, 0.7) * sqrt(k), "spin": 420.0})
+
+
+## The only warning a silent hunter gives: its shadow, gathering on the ground
+## round its prey and going with it, until the talons come.
+static func wing_shadow(parent: Node3D, prey: Node3D, ground: Callable, span: float, time: float) -> void:
+	if parent == null:
+		return
+	var mi := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2.ONE * span * 2.4
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/wing_shadow.gdshader")
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	var tw := mi.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(prey) and prey.is_inside_tree():
+			var p := prey.global_position
+			var y := float(ground.call(p))
+			var up := Vector3(y - float(ground.call(p + Vector3(1, 0, 0))), 1.0, y - float(ground.call(p + Vector3(0, 0, 1)))).normalized()
+			mi.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)).rotated(up, 0.5 - 0.5 * k).scaled(Vector3.ONE * lerpf(2.0, 1.0, k)), Vector3(p.x, y + 0.07, p.z))
+		m.set_shader_parameter("dark", k), 0.0, 1.0, time * 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_method(func(k: float) -> void: m.set_shader_parameter("dark", k), 1.0, 0.0, 0.25)
+	tw.tween_callback(mi.queue_free)
 
 
 ## Splinters knocked off by a blow, flying along `dir`.
@@ -241,3 +273,33 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		tw.tween_property(mi, "position:y", -h * 1.1, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dust(parent, at, Color(0.66, 0.6, 0.52).lerp(color, 0.2), radius * 0.6, 10)
 	holder.get_tree().create_timer(1.2, false).timeout.connect(holder.queue_free)
+
+
+## Hollow quills knocking together, faster and faster: the warning before they fly.
+static func rattle(mob: Node3D, seconds: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var mix := AudioStreamRandomizer.new()
+	mix.random_pitch = 1.25
+	mix.random_volume_offset_db = 3.0
+	for i in 8:
+		mix.add_stream(-1, load("res://audio/foley/steps/bone_%d.ogg" % i))
+	var p := AudioStreamPlayer3D.new()
+	p.stream = mix
+	p.bus = preload("res://scripts/polish/foley.gd").bus()
+	p.pitch_scale = 1.9
+	p.volume_db = 2.0
+	p.max_polyphony = 6
+	p.unit_size = 7.0
+	p.max_distance = 45.0
+	mob.add_child(p)
+	p.position.y = 1.5
+	var tw := p.create_tween()
+	var t := 0.0
+	while t < seconds:
+		var gap := lerpf(0.11, 0.045, t / seconds)
+		tw.tween_callback(p.play)
+		tw.tween_interval(gap)
+		t += gap
+	tw.tween_interval(0.6)
+	tw.tween_callback(p.queue_free)
