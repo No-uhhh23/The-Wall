@@ -1,0 +1,54 @@
+// Land round the two squares only (terrain_pbr with rim_beds > 0): the mountains as one sees them from across a lake.
+// Dark broken rock, snow where it can lie: in the gullies, on broad shoulders, never in level stripes.
+// rim_lie (tools/rim/wear.py, 8 m a texel): r gully, g crest, b how much of a mountain it is, a how much sky it sees.
+uniform sampler2D rim_lie : filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
+
+// Returns how open the place lies. wn: the land's normal, up: its steepness, blurred. white: the generator's share of snow.
+float rim_range(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 dpx, vec3 dpy, vec3 wn, float up, vec4 nb, vec4 nm, vec4 wa, vec4 wb, vec4 wc, float white, float dist) {
+	vec2 s = 1.0 / (world_size + land_texel);
+	vec4 lie = textureGrad(rim_lie, (p.xz - world_min + land_texel * 0.5) * s, dpx.xz * s, dpy.xz * s);
+	float hill = lie.b;
+	if (hill < 0.02) return mix(1.0, lie.a, 0.6);
+	// The rock photo a hundred metres wide: walls, clefts and slabs that still stand out from the far shore.
+	int layer = wb.y > 0.5 || wc.z > 0.5 ? L_BASALT : L_ROCK;
+	Surf far_rock = rock_tri(layer, p, dpx, dpy, wn, 118.0, vec2(1.7, 4.3), 1.0, 2.2);
+	Surf mid_rock = rock_tri(layer, p, dpx, dpy, wn, 31.0, vec2(6.1, 2.9), 1.0 - smoothstep(300.0, 700.0, dist), 1.4);
+	float rel = far_rock.height * 0.6 + mid_rock.height * 0.4;
+
+	// Close by every border is ragged by the metre.
+	vec4 frost = texture(noise_tex, (p.xz + p.y * vec2(0.8, -0.6)) / 9.0);
+	float ragged = (frost.r + frost.g - 1.0) * (1.0 - smoothstep(150.0, 450.0, dist));
+
+	float steep = smoothstep(0.80, 0.64, up + (rel - 0.5) * 0.14 + (nm.g - 0.5) * 0.08 - lie.g * 0.10 + ragged * 0.12);
+	float rock = steep * hill;
+	if (rock > 0.01) {
+		vec3 stone = mix(vec3(0.092, 0.098, 0.112), vec3(0.155, 0.150, 0.146), smoothstep(0.30, 0.70, nb.b * 0.7 + nm.r * 0.3));
+		stone = mix(stone, vec3(0.30, 0.125, 0.075), clamp(wa.w, 0.0, 1.0));
+		stone = mix(stone, vec3(0.060, 0.058, 0.066), clamp(wb.y + wc.z, 0.0, 1.0));
+		// Beds that stand on edge, each range tilted its own way.
+		float dip = dot(p, vec3(0.62, 0.74, 0.26)) + (nb.r - 0.5) * 60.0 + (nm.r - 0.5) * 10.0;
+		vec2 beds = texture(noise_tex, vec2(dip / 300.0, 0.41)).rg;
+		stone *= 1.0 + (beds.r - 0.5) * 0.7 + (beds.g - 0.5) * 0.4;
+		stone = mix(stone, stone * vec3(1.08, 0.99, 0.90), smoothstep(0.52, 0.66, beds.g));
+		stone *= mix(0.38, 1.60, smoothstep(0.15, 0.85, rel)) * mix(0.85, 1.1, lie.g);
+		// Close by the ground's own photo speaks, from afar the wide one.
+		float own = dot(c, vec3(0.299, 0.587, 0.114));
+		vec3 near_ = mix(c, stone * clamp(own / 0.22, 0.5, 1.8), 0.6);
+		c = mix(c, mix(near_, stone, smoothstep(60.0, 420.0, dist)), rock);
+		vec3 tilt = (far_rock.n - wn * dot(far_rock.n, wn)) * smoothstep(40.0, 260.0, dist) + (mid_rock.n - wn * dot(mid_rock.n, wn)) * 0.6;
+		n = normalize(mix(n, wn, rock * smoothstep(120.0, 400.0, dist)) + tilt * rock);
+		rough = mix(rough, 0.86, rock);
+	}
+	// Snow: slides off faces and crests, gathers in the gullies, feathers out where the rock is rough.
+	float cold = smoothstep(0.62, 0.90, white + (nb.b - 0.5) * 0.25 + lie.r * 0.22 - (1.0 - up) * 0.10);
+	float holds = up + lie.r * 0.34 - lie.g * 0.16 + (0.5 - rel) * 0.34 + (nm.g - 0.5) * 0.12 + ragged * 0.30;
+	float snow = smoothstep(0.75, 0.79, holds) * cold * hill;
+	if (snow > 0.01) {
+		vec3 fresh = mix(vec3(0.70, 0.77, 0.87), vec3(0.90, 0.92, 0.95), smoothstep(0.35, 0.85, lie.a + (nm.b - 0.5) * 0.3));
+		fresh *= 1.0 + (frost.b - 0.5) * 0.16 + ragged * 0.12;
+		c = mix(c, fresh, snow * 0.96);
+		n = normalize(mix(n, wn, snow * 0.8));
+		rough = mix(rough, 0.72, snow);
+	}
+	return mix(1.0, lie.a, 0.8);
+}

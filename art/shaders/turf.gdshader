@@ -66,7 +66,7 @@ void vertex() {
 
 	// The same noise as terrain_pbr, so bare spots match.
 	vec4 nb = noise_wide(root.xz + root.y * vec2(0.9, -0.7));
-	vec4 nm = noise4(root.xz + (nb.rg - 0.5) * 40.0, 37.0);
+	vec4 nm = noise_patch(root.xz, nb);
 	vec4 wa; vec4 wb; vec4 wc;
 	biome_weights(root.xz, (nm.rg - 0.5) * 40.0, wa, wb, wc);
 	float dry = smoothstep(0.42, 0.68, nb.g) * 0.55;
@@ -83,6 +83,8 @@ void vertex() {
 		if (i == 6) {
 			land = shimmer_turf(land, dry);
 			silver = w;
+		} else if (i == 11) {
+			land = shore_heath(land, dry);
 		}
 		ground += land * w;
 		sum += w;
