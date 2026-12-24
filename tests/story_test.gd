@@ -59,6 +59,8 @@ func _talk(story: Node, npc: String) -> int:
 		await _wait(0.25)
 	hosts.player.global_position = story.npc_position(npc) + Vector3(1.6, 0.4, 0)
 	await _wait(0.6)
+	# Odric may have his own word first (OutpostHosts.welcome_home); a player would hear him out too
+	await _click_until(hosts.dialogue, func() -> bool: return not hosts._busy and not hosts.dialogue.is_open)
 	story._talk(npc)
 	await process_frame
 	return await _click_until(hosts.dialogue, func() -> bool: return not story._busy and not hosts.dialogue.is_open)

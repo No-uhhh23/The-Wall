@@ -19,7 +19,7 @@ uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
 group_uniforms sun;
 uniform vec3 sun_dir = vec3(-0.4, 0.7, -0.5);
 uniform vec4 sun_color : source_color = vec4(1.0, 0.94, 0.80, 1.0);
-uniform float sun_size : hint_range(0.0, 0.2) = 0.035;
+uniform float sun_size : hint_range(0.0, 0.2) = 0.0016;   // 1 - cos of its half width: 3.2 degrees, like the moon. At 0.035 it was a white ball 30 degrees wide
 uniform float sun_glow : hint_range(0.0, 4.0) = 0.9;
 uniform float sun_energy : hint_range(0.0, 32.0) = 12.0;
 group_uniforms moon;
@@ -128,7 +128,7 @@ void sky() {
 	{
 		float sd = dot(d, normalize(sun_dir));
 		float disc = smoothstep(1.0 - sun_size, 1.0 - sun_size * 0.6, sd);
-		float glow = pow(max(sd, 0.0), 8.0) * 0.35 + pow(max(sd, 0.0), 64.0) * 0.6;
+		float glow = pow(max(sd, 0.0), 8.0) * 0.35 + pow(max(sd, 0.0), 64.0) * 0.6 + pow(max(sd, 0.0), 700.0) * 1.2;
 		float above = smoothstep(-0.12, 0.02, sun_dir.y);
 		sun_amt = glow * above;
 		col += sun_color.rgb * glow * sun_glow * above;

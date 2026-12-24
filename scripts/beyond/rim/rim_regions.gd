@@ -11,7 +11,7 @@ const SH_ICE := preload("res://art/shaders/region_ice.gdshader")
 
 ## Metres: how far the foot reaches east and north, and how deep the root goes.
 const FOOT := {"butte0": Vector3(88, 72, 22), "butte1": Vector3(52, 48, 15), "butte2": Vector3(98, 66, 10), "sisters": Vector3(36, 24, 14), "fin": Vector3(60, 14, 12),
-	"seracs": Vector3(22, 14, 8), "ice_wall": Vector3(56, 14, 10), "ice_arch": Vector3(28, 9, 9), "nunatak": Vector3(40, 28, 18), "colonnade": Vector3(35, 13, 8),
+	"seracs": Vector3(22, 14, 8), "ice_wall": Vector3(56, 14, 10), "ice_arch": Vector3(28, 9, 9), "nunatak": Vector3(40, 28, 18), "colonnade": Vector3(35, 13, 8), "buttress": Vector3(30, 14, 0),
 	"sea_gate": Vector3(28, 9, 8), "fang": Vector3(18, 13, 14), "dyke": Vector3(58, 11, 12), "glass": Vector3(14, 12, 7)}
 
 ## Region -> [form, x, z, turn in degrees, size].
@@ -27,7 +27,9 @@ const STANDS := {
 		["nunatak", -3060, -330, 200, 1.1], ["seracs", -2960, 40, 200, 1.24], ["ice_arch", -2850, 5, 100, 1.24], ["ice_wall", -2700, -75, 175, 1.08],
 		["seracs", -3203, -350, 30, 0.75], ["seracs", -3160, -385, 100, 1.1], ["ice_arch", -3085, -455, 50, 1.4], ["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2860, -850, 10, 1.24],
 		["ice_arch", -2610, -870, 20, 1.40], ["seracs", -3180, -850, 0, 1.24], ["nunatak", -3980, -900, 0, 0.8], ["seracs", -4060, -720, 90, 1.24],
-		["nunatak", -2330, -520, 20, 0.8]],
+				# smaller ones, so that no open slope is empty
+		["nunatak", -2432, -768, 0, 0.42], ["seracs", -2136, -24, 67, 0.62], ["nunatak", -4480, -752, 134, 0.55], ["nunatak", -3936, -488, 201, 0.34], ["seracs", -2232, -976, 268, 0.80], ["nunatak", -2176, -704, 335, 0.42], ["nunatak", -3664, -824, 42, 0.62], ["seracs", -4288, -872, 109, 0.55],
+		["nunatak", -3128, 112, 176, 0.34], ["seracs", -3496, 176, 310, 0.42], ["nunatak", -3792, -48, 17, 0.62], ["nunatak", -3040, -88, 84, 0.55], ["seracs", -3896, -744, 151, 0.34], ["nunatak", -2864, -168, 218, 0.80], ["nunatak", -2448, -40, 285, 0.42]],
 	"headlands": [
 		["colonnade", -2890, -3985, 75, 1.0], ["colonnade", -2810, -4090, 160, 0.8], ["sea_gate", -3015, -4060, 20, 1.1], ["fang", -2690, -4015, 200, 1.0],
 		["fang", -2510, -4085, 160, 0.85], ["colonnade", -2600, -4400, 20, 0.9], ["sea_gate", -2700, -4310, 110, 0.8], ["colonnade", -3420, -4340, 100, 1.0],
@@ -38,13 +40,26 @@ const STANDS := {
 		["dyke", 3420, 480, 130, 1.0], ["dyke", 2850, 420, 40, 1.1], ["dyke", 2790, 60, -20, 1.0], ["dyke", 3270, -170, 95, 1.0], ["dyke", 3690, 230, 5, 1.0],
 		["dyke", 3060, 640, 115, 0.9], ["dyke", 2560, 270, 10, 0.8], ["dyke", 3560, 10, -40, 0.9], ["fang", 2960, 820, 30, 0.8], ["fang", 3560, 690, 200, 0.9],
 		["glass", 2690, 480, 0, 1.0], ["glass", 2640, 520, 80, 0.7], ["glass", 3740, 560, 0, 1.1], ["glass", 3000, -300, 0, 0.9], ["glass", 2540, -60, 200, 1.0],
-		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8]],
+		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
+		# basalt pillars in the western valley, where you first see the mountain
+["buttress", 2066, 905, 224, 1.25], ["buttress", 2048, 938, 213, 1.0], ["buttress", 2090, 884, 210, 0.85],
+		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0], ["buttress", 2330, 742, 240, 1.1],
+		["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
 
 var land: BeyondRimLand
 var gen: BeyondWorldGen
 var rim: BeyondRim
 static var _mats := {}
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+
+
+## The rim goes up before the trails do: whoever must keep off them asks for the stored map first (on a worker).
+static func know_trails() -> void:
+	if TRAILS._mask.is_empty():
+		var stored := TRAILS.load_stored()
+		if not stored.is_empty():
+			TRAILS._mask = TRAILS._stored_mask(stored)
 
 
 ## Where a form stands, for whoever plants or places things: [middle, radius].
@@ -65,6 +80,7 @@ func setup(on: BeyondRimLand) -> void:
 	land = on
 	gen = on.gen
 	rim = on.rim
+	dress(BeyondMats.get_mat("dune_drift"), land)
 	var body := StaticBody3D.new()
 	body.name = "Solid"
 	body.add_to_group("great_rocks")
@@ -75,6 +91,14 @@ func setup(on: BeyondRimLand) -> void:
 				return
 			_stand(region, s, body)
 			await Pace.rest("rim: great rocks")
+	var strewn: Node3D = load("res://scripts/beyond/rim/rim_strewn.gd").new()
+	strewn.name = "Strewn"
+	add_child(strewn)
+	await strewn.setup(land)
+	var elders: Node3D = load("res://scripts/beyond/rim/rim_elders.gd").new()
+	elders.name = "Elders"
+	add_child(elders)
+	await elders.setup(land)
 
 
 func _stand(region: String, s: Array, body: StaticBody3D) -> void:
@@ -93,7 +117,14 @@ func _stand(region: String, s: Array, body: StaticBody3D) -> void:
 		low = minf(low, h)
 		sum += h / 16.0
 	at.y = minf(lerpf(low, sum, 0.5), low + foot.z * 0.6)
-	var xf := Transform3D(turn.scaled(Vector3.ONE * size), at)
+	var stretch := Vector3.ONE * size
+	if what == "buttress":        # it lies on the wall's slope, whatever that is there
+		var down := turn.z * foot.y
+		var fall := (gen.height_at(at.x - down.x, at.z - down.z) - gen.height_at(at.x + down.x, at.z + down.z)) / (2.0 * foot.y)
+		stretch.z *= clampf(1.6 / maxf(fall, 0.1), 0.55, 1.2)
+		at.y = gen.height_at(at.x, at.z)
+		_rubble(at, turn, foot)
+	var xf := Transform3D(turn * Basis.from_scale(stretch), at)
 	var mi := MeshInstance3D.new()
 	mi.name = "%s_%d" % [what.to_pascal_case(), get_child_count()]
 	mi.mesh = load(FILES % what)
@@ -109,29 +140,53 @@ func _stand(region: String, s: Array, body: StaticBody3D) -> void:
 	body.add_child(cs)
 
 
+## What has broken off the pillars lies below them, the biggest pieces furthest down.
+func _rubble(at: Vector3, turn: Basis, foot: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(at)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SLAB, _look("volcano", "colonnade"))
+	mm.instance_count = 46
+	for k in mm.instance_count:
+		var out := rng.randf()
+		var p := at + turn * Vector3(rng.randfn(0.0, 0.42) * foot.x, 0, foot.y * lerpf(0.7, 2.6, out))
+		var big := rng.randf_range(0.5, 1.3) * lerpf(0.8, 2.0, out)
+		p.y = gen.height_at(p.x, p.z) + big * 0.1
+		var lie := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6)))
+		mm.set_instance_transform(k, Transform3D(lie * Basis.from_scale(Vector3(1.5, 1.0, 1.1) * big), p))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Rubble_%d" % get_child_count()
+	mi.multimesh = mm
+	mi.visibility_range_end = 420.0
+	add_child(mi)
+
+
 func _look(region: String, what: String) -> ShaderMaterial:
 	var ice := what in ["seracs", "ice_wall", "ice_arch"]
-	var key := region + (what if what in ["glass", "dyke"] else "_ice" if ice else "")
+	var key := region + (what if what in ["glass", "dyke", "buttress"] else "_ice" if ice else "")
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = SH_ICE if ice else SH_ROCK
 		var p := {}
 		match key:
 			"desert":
-				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "top_tint": Color(1.0, 0.62, 0.40), "foot": 7.0}
+				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "warp": 0.15, "bed": 2.6, "top_layer": 8, "red_sand": true, "talus": 0.9, "foot": 13.0}
 			"tundra":
-				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
+				p = {"rock_layer": 10, "pale": Color(0.27, 0.28, 0.30), "deep": Color(0.125, 0.13, 0.15), "photo": 0.25, "bands": 0.08, "bed": 3.0, "warp": 0.4, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
-				p = {"rock_layer": 13, "pale": Color(0.58, 0.61, 0.72), "deep": Color(0.29, 0.31, 0.40), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
+				p = {"rock_layer": 13, "pale": Color(0.45, 0.48, 0.58), "deep": Color(0.20, 0.22, 0.30), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
-				p = {"rock_layer": 13, "pale": Color(0.27, 0.235, 0.23), "deep": Color(0.095, 0.088, 0.095), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}
+				p = {"rock_layer": 13, "pale": Color(0.31, 0.33, 0.355), "deep": Color(0.13, 0.14, 0.155), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
+			"volcanobuttress":        # the wall's own stone
+				p = {"rock_layer": 13, "pale": Color(0.42, 0.51, 0.68), "deep": Color(0.22, 0.275, 0.37), "photo": 0.2, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 2.0}
 			"volcanodyke":
-				p = {"rock_layer": 13, "pale": Color(0.27, 0.205, 0.19), "deep": Color(0.09, 0.08, 0.088), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.4, "foot": 5.0,
+				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
 			"volcanoglass":
-				p = {"rock_layer": 13, "pale": Color(0.14, 0.13, 0.165), "deep": Color(0.05, 0.047, 0.06), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235),
-					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6}
+				p = {"rock_layer": 13, "pale": Color(0.07, 0.068, 0.078), "deep": Color(0.028, 0.027, 0.033), "photo": 0.0, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34),
+					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6, "glass": 1.0}
 		for k: String in p:
 			m.set_shader_parameter(k, p[k])
 		_mats[key] = m

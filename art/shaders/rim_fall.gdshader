@@ -9,6 +9,7 @@ uniform vec3 foam_col : source_color = vec3(0.94, 0.97, 1.0);
 uniform vec3 glass : source_color = vec3(0.24, 0.50, 0.58);
 uniform float race = 0.0;            // 1: the quick water on the lake before the lip
 uniform float veil = 0.0;            // 1: the spray blown off in front of it
+uniform float folds = 0.0;           // 1: thin water in folds, which must not end in a line where it curves out of sight
 
 varying vec3 v_n;
 
@@ -46,9 +47,12 @@ void fragment() {
 	float low = smoothstep(0.35, 0.95, air);
 	strand = mix(strand, strand * 0.75 + drops * 0.45, low);
 	float white = clamp(smoothstep(0.35, 0.95, strand) * (0.35 + 0.65 * smoothstep(0.02, 0.2, air)) + air * 0.6 + COLOR.g * 0.7, 0.0, 1.0);
-	float fray = mix(-0.1, 0.36, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.6, smoothstep(0.0, 0.5, air));
+	// one heavy body, thin strands beside it
+	float heavy = smoothstep(13.0, 21.0, UV.x) * smoothstep(78.0, 68.0, UV.x) * (1.0 - veil);
+	float fray = -0.22 * heavy + mix(-0.1, 0.36, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.6, smoothstep(0.0, 0.5, air));
 	float body = smoothstep(fray - 0.28, fray + 0.45, strand + COLOR.g * 0.2);
 	body = max(body, 0.55 * (1.0 - 0.4 * air) * smoothstep(0.15, 0.7, cord + a * 0.4));      // thin veils join the strands
+	body = max(body, heavy * mix(0.95, 0.55, smoothstep(0.3, 1.0, air)) * smoothstep(0.05, 0.45, cord + a * 0.3));
 	float edge = smoothstep(0.0, 0.8, COLOR.b - (a * 0.6 + b * 0.5) * 0.55 * (1.0 - COLOR.b));
 	float thin = mix(1.0, 0.75, air);
 	if (veil > 0.5) {
@@ -57,12 +61,16 @@ void fragment() {
 		white = 1.0;
 	}
 	if (race > 0.5) {      // drawn out into streaks along the flow, more of them the nearer the lip and at the stones
-		float s1 = texture(noise_tex, vec2(UV.x / 21.0 + (a - 0.5) * 0.05, run * 0.13)).g;
-		float s2 = texture(noise_tex, vec2(UV.x / 8.0 + 0.4, run * 0.24)).b;
-		float streak = 0.85 * smoothstep(0.50, 0.92, s1 * 0.55 + s2 * 0.45 + COLOR.g * 0.22);
+		float s1 = texture(noise_tex, vec2(UV.x / 21.0 + (a - 0.5) * 0.16, run * 0.075)).g;
+		float s2 = texture(noise_tex, vec2(UV.x / 8.0 + 0.4, run * 0.12)).b;
+		float streak = 0.85 * smoothstep(0.50, 0.92, s1 * 0.55 + s2 * 0.45 + COLOR.g * 0.30);
 		white = clamp(streak + smoothstep(0.45, 1.0, COLOR.g) * (0.55 + 0.45 * s2), 0.0, 1.0);
 		body = mix(0.3, 0.92, white);
 		edge = 1.0;
+	}
+	if (folds > 0.0) {
+		float facing = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW));
+		edge *= mix(1.0, 0.35 + 0.65 * smoothstep(0.0, 0.32, facing + (a - 0.5) * 0.5 + (b - 0.5) * 0.35), folds);
 	}
 	ALBEDO = mix(glass, foam_col, white);
 	ALPHA = clamp(body * edge * thin * COLOR.a, 0.0, 1.0);

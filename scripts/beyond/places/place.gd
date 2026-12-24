@@ -7,6 +7,12 @@ extends Wonder
 const BONES := "res://models/beyond/%s.res"      # the carcasses' own sculpts
 const PLACE_SOUNDS := "res://audio/places/%s.ogg"
 const ITEMS := {
+	&"place_ferry_token": {"name": "Fare for the Far Side", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"health": 20, "stamina": 16}, "value": 420, "weight": 0.1,
+		"description": "A lead token, wet however long you dry it. One passage. It does not say which way."},
+	&"place_long_arm": {"name": "The Signaller's Glove", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"stamina": 18, "armor": 6}, "value": 410, "weight": 0.2,
+		"description": "One glove, scorched at the fingertips. Raise it, and somewhere a light goes on."},
 	&"place_bell_tongue": {"name": "Tongue of the Drowned Bell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"health": 26, "stamina": 14}, "value": 420, "weight": 0.8,
 		"description": "Iron, wrapped in weed. When you stand near water it moves by itself."},
@@ -40,6 +46,12 @@ const ITEMS := {
 	&"place_moonshell": {"name": "Splinter of Moonshell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"magic": 22, "health": 12}, "value": 430, "weight": 0.4,
 		"description": "Smooth on the inside, and warm there. It was never a stone."},
+	&"place_lower_lamp": {"name": "The Lamp From Below", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"magic": 14, "health": 24}, "value": 450, "weight": 0.4,
+		"description": "Somebody held it up to you through the water. It only hangs straight when you turn it upside down."},
+	&"place_ash_hand": {"name": "A Place in the Line", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"health": 28, "armor": 7}, "value": 450, "weight": 0.2,
+		"description": "A ring of grey ash that does not come off on your fingers. Now and then it is squeezed, gently, from the outside."},
 	&"place_milk_tooth": {"name": "The Throat's Milk Tooth", "kind": "relic", "slot": "ring", "rarity": "epic",
 		"stats": {"armor": 9, "stamina": 18}, "value": 430, "weight": 1.1,
 		"description": "It is as long as your hand. There was a new one already coming through behind it."},

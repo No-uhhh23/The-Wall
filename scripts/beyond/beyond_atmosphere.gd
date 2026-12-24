@@ -36,15 +36,15 @@ const MOODS := {
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
 	# North of the Hushback Mountains.
-	B.EVERFALL: {"fog": Color(0.88, 0.70, 0.52), "density": 0.0011, "horizon": Color(0.95, 0.80, 0.62),
-		"sun": Color(1.0, 0.82, 0.56), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}, "moonlit": 1.35},
-	B.SALTMIRROR: {"fog": Color(0.86, 0.84, 0.92), "density": 0.00042, "horizon": Color(0.96, 0.86, 0.90),
+	B.EVERFALL: {"fog": Color(0.80, 0.74, 0.74), "density": 0.0008, "horizon": Color(0.92, 0.82, 0.74),      # the air is cooler than the leaves, or it is all one orange
+		"sun": Color(1.0, 0.86, 0.66), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}, "moonlit": 1.35},
+	B.SALTMIRROR: {"fog": Color(0.86, 0.84, 0.92), "density": 0.0003, "horizon": Color(0.96, 0.86, 0.90),
 		"sun": Color(1.0, 0.95, 0.92), "sun_energy": 1.4, "ambient": 1.1, "fx": {"dust": 0.2}},
 	# Day never comes here: "dark" 1 turns the sky to midnight (DayNight.gloom),
 	# and the rest is measured against that.
-	B.NIGHTFOLD: {"fog": Color(0.66, 0.78, 1.02), "density": 0.0011, "horizon": Color(0.74, 0.84, 1.08),
+	B.NIGHTFOLD: {"fog": Color(0.98, 1.36, 1.78), "density": 0.0013, "horizon": Color(1.0, 1.28, 1.62),      # pale mist, so hills stand one behind the other
 		"sun": Color(1.0, 0.98, 0.94), "sun_energy": 3.2, "ambient": 4.4, "fx": {"spores": 1.0}, "dark": 1.0},
-	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
+	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0004, "horizon": Color(0.68, 0.72, 0.76),
 		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}, "moonlit": 2.4},
 }
 
@@ -168,6 +168,13 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	var bare := smoothstep(0.0, 260.0, past) * (1.0 - float(out.get("dark", 0.0)))
 	out.density *= 1.0 - bare * 0.6
 	out.sun_energy *= 1.0 + bare * 0.35
+	# and nothing dyes it: in the evening rock, grass and water keep their own colours
+	# (by day the sun is white anyway: the same help would paint the whole morning blue)
+	var hour := WorldTime.hour()
+	var low := maxf(smoothstep(15.5, 17.3, hour), smoothstep(8.6, 6.8, hour))
+	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.99, 1.0, 1.02).lerp(Color(0.79, 1.04, 1.44), low), bare * 0.9)
+	for key: String in ["fog", "horizon"]:
+		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38
 	# Down in a river or lake: a touch more mist.
 	if pos.y < 6.0:

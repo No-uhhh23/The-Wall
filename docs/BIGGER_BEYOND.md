@@ -75,6 +75,7 @@ Lore note: the real sea is about a kilometre north of Nevertide, over a ridge. I
 | `west_stair`, `middle_door`, `east_sluice` | -1560 / -180 / 760, -2048 | the floor of each mountain pass: a threshold you walk through |
 | `listening_bowl` | -1240, -2800 | a natural amphitheatre |
 | `leafmother` | 560, -2920 | a lone round hill |
+| `halfwater` | -2716, 468 | lake bed as it is |
 | `masks_mill` | -820, -3260 | level |
 | `mirror_door` | 1500, -2800 | dead flat salt |
 | `moonfall` | 1180, -3560 | the floor of a 260 m crater |
@@ -85,6 +86,7 @@ Lore note: the real sea is about a kilometre north of Nevertide, over a ridge. I
 | `singing_stacks` | -1350, -5290 | a beach |
 | `wreck_field` | 1380, -5230 | a wide tidal flat |
 | `widows_light` | 820, -5800 | an island, joined by a sandbar you can wade |
+| `the_long_walk` | 2945, 240 (on the volcano at the rim) | as it is, a slope |
 
 Everything else is free ground. The wonders thread fills the empty stretches of trail in old and new land by itself.
 

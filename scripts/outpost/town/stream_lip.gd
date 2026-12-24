@@ -26,9 +26,9 @@ static func build(parent: Node3D, lip: Vector2, water_y: float) -> void:
 		await Pace.rest("town: lip rocks")
 	# [across, along (+ = out over the edge), height of its middle above the water, size]
 	var stones := [
-		[-5.3, -0.5, 0.15, 1.9], [-3.9, 0.35, -0.35, 1.3], [5.2, -0.4, 0.2, 1.8], [4.0, 0.3, -0.3, 1.25],
+		[-5.3, -0.1, -0.75, 1.3], [-3.9, 0.35, -0.35, 1.3], [5.2, -0.1, -0.7, 1.25], [4.0, 0.3, -0.3, 1.25],
 		[-1.35, 0.0, -0.22, 0.75], [1.9, 0.1, -0.30, 0.85], [0.35, -0.9, -0.28, 0.5],
-		[-4.6, -2.6, 0.0, 0.9], [4.8, -2.4, -0.05, 1.0],
+		[-4.6, -2.6, -0.12, 0.55], [4.8, -2.4, -0.15, 0.6],
 		[-5.0, 0.9, -2.6, 1.9], [4.9, 0.9, -2.9, 2.0], [-2.6, 0.5, -2.2, 1.5], [0.4, 0.4, -2.5, 1.7], [2.8, 0.5, -2.3, 1.5],
 		[-4.2, 0.9, -5.6, 2.0], [3.9, 0.9, -5.9, 1.9], [-0.6, 0.3, -5.4, 1.8],
 	]
@@ -45,6 +45,7 @@ static func build(parent: Node3D, lip: Vector2, water_y: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = FALLS
 	mat.set_shader_parameter("speed", 5.0)
+	mat.set_shader_parameter("body", 0.52)
 	# three sheets: the body of the water, and two thinner ones thrown further
 	for layer in 3:
 		var mesh := _sheet(rng, layer)

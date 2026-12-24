@@ -32,7 +32,7 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 5
+const TERRAIN_VERSION := 6
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -357,6 +357,10 @@ func _build_terrain_arrays() -> void:
 			var b := i * segments + j2
 			var c := (i + 1) * segments + j
 			var d := (i + 1) * segments + j2
+			var r1 := minf(r0 * pow(ratio, i + 1), radius)
+			var mid := TAU * (j + 0.5) / segments
+			if absf(sin(mid)) * r1 < plateau_half_width - 20.0 and cos(mid) * r1 < -15.0 and cos(mid) * r1 > 20.0 - plateau_depth:
+				continue      # inside the rock the town stands on
 			st.add_index(a); st.add_index(b); st.add_index(c)
 			st.add_index(b); st.add_index(d); st.add_index(c)
 	st.generate_normals()
@@ -596,25 +600,57 @@ func _build_crystals() -> void:
 			b = b.rotated(Vector3.UP, rng.randf() * TAU)
 			b = b * Basis.from_scale(Vector3(rad, hgt, rad))
 			xforms.append(Transform3D(b, Vector3(x, o[0] + hgt * 0.4, z)))
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.0
-	cyl.bottom_radius = 1.0
-	cyl.height = 1.0
-	cyl.radial_segments = 6
-	cyl.rings = 0
-	cyl.cap_bottom = false
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = cyl
+	mm.mesh = _crystal_mesh()
 	mm.instance_count = xforms.size()
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
+	_crystals = mm
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Crystals"
 	mmi.multimesh = mm
 	mmi.material_override = _material(CRYSTAL_SHADER)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
+
+
+var _crystals: MultiMesh
+
+
+## A quartz point, one unit high: six uneven sides that taper a little, then
+## break to a tip that sits off the middle. UV.x = round the sides, UV.y = down.
+func _crystal_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var turn := [0.0, 0.85, 2.15, 2.95, 4.35, 5.2]
+	var wide := [1.0, 0.86, 1.08, 0.8, 1.05, 0.92]
+	var shoulder := [0.20, 0.31, 0.12, 0.26, 0.34, 0.16]      # where each edge breaks to the tip
+	var at := func(j: int, ring: int) -> Vector3:
+		var k := j % 6
+		if ring == 2:
+			return Vector3(0.16, 0.5, -0.1)
+		var r: float = wide[k] * (1.0 if ring == 0 else 0.62)
+		return Vector3(cos(turn[k]) * r, -0.5 if ring == 0 else float(shoulder[k]), sin(turn[k]) * r)
+	for j in 6:
+		for q: Array in [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1], [0, 1], [0, 2], [1, 1]]:
+			var v: Vector3 = at.call(j + q[0], q[1])
+			st.set_uv(Vector2((j + (0.5 if q[1] == 2 else float(q[0]))) / 6.0, 0.5 - v.y))
+			st.add_vertex(v)
+	return st.commit()
+
+
+## VistaFront's land has other slopes than the coarse one the crystals were set
+## on: some hung in the air with their feet cut off flat.
+func seat_crystals() -> void:
+	for i in _crystals.instance_count:
+		var t := _crystals.get_instance_transform(i)
+		var low := INF
+		var r := t.basis.x.length() * 0.7
+		for o: Vector2 in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+			low = minf(low, front.ground(t.origin.x + o.x, t.origin.z + o.y))
+		t.origin.y = low + t.basis.y.length() * 0.42
+		_crystals.set_instance_transform(i, t)
 
 
 func _build_islands() -> void:
@@ -652,10 +688,12 @@ func _build_islands() -> void:
 		isl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		isl.position = pos
 		holder.add_child(isl)
+		if reg != Region.DRY:
+			_island_trees(isl, size, reg, rng.randi())
 		_islands.append(isl)
 		_island_base.append(pos.y)
 		if reg != Region.DRY and rng.randf() < 0.75:
-			var fall_h := size * rng.randf_range(4.0, 7.0)
+			var fall_h := size * rng.randf_range(2.2, 3.8)
 			var q := QuadMesh.new()
 			q.size = Vector2(size * 0.16, fall_h)
 			var fall := MeshInstance3D.new()
@@ -671,13 +709,68 @@ func _build_islands() -> void:
 			fall.look_at(fall.global_position + Vector3(-pos.x, 0, -pos.z), Vector3.UP, true)
 
 
+## Hills on an island's top, in island sizes: a crag or two, hollows between, and
+## a torn lip, so it does not lie in the sky like a coin. f: 0 middle .. 1 rim.
+func _island_hill(n: FastNoiseLite, x: float, z: float, f: float) -> float:
+	var h := n.get_noise_2d(x * 1.5 + 40.0, z * 1.5)
+	var crag := smoothstep(0.02, 0.42, n.get_noise_2d(x * 0.9 - 70.0, z * 0.9 + 15.0))
+	return (h * 0.16 + crag * (0.30 + 0.25 * n.get_noise_2d(x * 4.0, z * 4.0))) * (1.0 - f * f * f) \
+		- 0.07 * smoothstep(0.8, 1.0, f) * (1.0 + 1.6 * n.get_noise_2d(x * 3.0, z * 3.0))
+
+
+## A wood on it: clumps with clearings, one draw.
+func _island_trees(isl: MeshInstance3D, size: float, reg: int, tree_seed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tree_seed
+	var arr: Array = isl.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var spots: Array[Vector3] = []
+	for k in 900:
+		if spots.size() >= 70:
+			break
+		var i := rng.randi_range(3, 20) * 96 + rng.randi_range(0, 95)
+		if nr[i].y < 0.8 or _detail_wood(v[i], size) < 0.5:
+			continue
+		spots.append(v[i] + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3)))
+	if spots.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = Front.conifer() if reg == Region.ICE else Front.round_tree()
+	mm.instance_count = spots.size()
+	for i in spots.size():
+		var tall := rng.randf_range(11.0, 21.0) * (1.3 if reg == Region.ICE else 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(tall, tall, tall) * Vector3(rng.randf_range(0.9, 1.2), 1.0, 1.0)), spots[i] - Vector3(0, tall * 0.06, 0)))
+		var c := Color(0.13, 0.25, 0.15) if reg == Region.ICE else Color(0.20, 0.33, 0.12).lerp(Color(0.38, 0.38, 0.13), rng.randf() * rng.randf())
+		if reg == Region.MAGIC:
+			c = c.lerp(Color(0.12, 0.38, 0.35), 0.7)
+		mm.set_instance_custom_data(i, c * rng.randf_range(0.8, 1.2))
+	if _island_leaf == null:
+		_island_leaf = _material(Front.TREE_SHADER, Front.TREE_LOOK)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Trees"
+	mi.multimesh = mm
+	mi.material_override = _island_leaf
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	isl.add_child(mi)
+
+
+var _island_leaf: ShaderMaterial
+
+
+func _detail_wood(p: Vector3, size: float) -> float:
+	return 0.5 + 1.6 * n_hills.get_noise_2d(p.x / size * 1900.0 + size * 37.0, p.z / size * 1900.0)
+
+
 func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMesh:
 	var n := FastNoiseLite.new()
 	n.seed = rng.randi()
 	n.frequency = 1.6
 	n.fractal_octaves = 3
 	var ang := 96
-	var top_rings := 14
+	var top_rings := 22
 	var under_rings := 30
 	var depth := size * rng.randf_range(0.9, 1.4)
 	var st := SurfaceTool.new()
@@ -685,7 +778,10 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	var gc: Color = GROUND[reg]
 	var rc: Color = ROCK[reg]
-	var ground := Color(gc.r, gc.g, gc.b, 1.0 if reg != Region.ICE else 0.0)
+	# Dried and darkened a little: seen from above in full sun the bare region colour was a neon disc.
+	var ground := Color(gc.r, gc.g, gc.b, 0.0).lerp(Color(0.34, 0.36, 0.22, 0.0), 0.0 if reg == Region.ICE else 0.6 if reg == Region.DRY else 0.45)
+	if reg == Region.DRY:
+		rc = rc.lerp(Color(0.45, 0.34, 0.28), 0.6)
 	var rock := Color(rc.r, rc.g, rc.b, GLOW[reg])
 	var snowline := -3000.0 if reg == Region.ICE else 900.0
 	# Ring 0 is the centre point (top); rings run out to the rim, then down to the tip.
@@ -711,7 +807,7 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 				y += n.get_noise_3dv(side) * size * 0.18
 				rr *= 1.0 + 0.45 * n.get_noise_3dv(side * 1.7) - 0.22 * absf(n.get_noise_3dv(side * 4.3))
 			else:
-				y += n.get_noise_2d(cos(a) * rr / size * 3.0, sin(a) * rr / size * 3.0) * size * 0.03
+				y += _island_hill(n, cos(a) * rr / size, sin(a) * rr / size, row[0]) * size * (0.4 if reg == Region.DRY else 1.0)      # the dry ones are flat-topped mesas
 			st.set_color(ground)
 			st.set_custom(0, rock)
 			st.set_uv2(Vector2(snowline, 0.0))
@@ -727,7 +823,10 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 			st.add_index(a); st.add_index(c); st.add_index(b)
 			st.add_index(b); st.add_index(c); st.add_index(d)
 	st.generate_normals()
-	return st.commit()
+	var arr := st.commit_to_arrays()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], Front.lods(arr), Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
 
 
 func _build_birds() -> void:

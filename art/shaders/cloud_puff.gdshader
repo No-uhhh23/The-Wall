@@ -78,10 +78,12 @@ void fragment() {
 		a *= smoothstep(0.0, 0.12, v_age) * pow(1.0 - v_age, 1.3) * smoothstep(-0.32, 0.22, n.x + 0.1);
 	}
 	float raw = texture(depth_tex, SCREEN_UV).r;
+	bool open_sky = raw <= 0.0;      // nothing behind: the depth says 6 km there, and what is farther would be cut off
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	open_sky = raw >= 1.0;
 	raw = raw * 2.0 - 1.0;
 #endif
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
-	ALPHA = a * smoothstep(0.0, soft, -v.z / v.w + VERTEX.z);
+	ALPHA = a * (open_sky ? 1.0 : smoothstep(0.0, soft, -v.z / v.w + VERTEX.z));
 	v_thin = (1.0 - s.a) * 0.8 + 0.2 * s.b;
 }

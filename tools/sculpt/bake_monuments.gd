@@ -30,7 +30,7 @@ func _initialize() -> void:
 		shape.set_faces(faces)
 		ResourceSaver.save(shape, "res://models/beyond/%s_shape.res" % s[0], ResourceSaver.FLAG_COMPRESS)
 		print(s[0], ": ", fine[Mesh.ARRAY_INDEX].size() / 3, " triangles, collision ", faces.size() / 3)
-	quit()
+	OS.kill(OS.get_process_id())      # quit() can hang for minutes on some machines
 
 
 func _v3(f: FileAccess, n: int) -> PackedVector3Array:

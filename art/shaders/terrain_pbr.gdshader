@@ -54,11 +54,17 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_regions.gdshaderinc"
 #include "res://art/shaders/include/rim_cliff.gdshaderinc"
 #include "res://art/shaders/include/rim_shore.gdshaderinc"
-uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies; COLOR.b, on all land round the squares, 1 past the rim
+#include "res://art/shaders/include/rim_range.gdshaderinc"
+uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies, g how little of beds it shows; COLOR.b, on all land round the squares, 1 past the rim
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
+
+// The average colour of a whole photo: its smallest picture.
+vec3 photo_mean(int layer) {
+	return textureLod(albedo_height, vec3(0.5, 0.5, float(layer)), 12.0).rgb;
+}
 
 // Biomes for which moderate slopes turn to dirt before rock.
 const float DIRT_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.75);
@@ -69,6 +75,8 @@ uniform float salt_mirror : hint_range(0.0, 1.0) = 0.9;   // how much of the pan
 uniform vec3 vein_color : source_color = vec3(0.10, 0.75, 0.80);
 uniform float vein_energy = 0.55;
 group_uniforms;
+
+global uniform float night_amount;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -157,7 +165,7 @@ void fragment() {
 	// repeat never lines up.
 	// Height slides it too, so on a steep face it does not smear downhill.
 	vec2 hs = p.y * vec2(0.83, -0.57);
-	vec4 nm = noise4(p.xz + hs + (nb.rg - 0.5) * 40.0, 37.0);
+	vec4 nm = noise_patch(p.xz + hs, nb);
 	// Region numbers for the ground photos (tex_free), from the same noise.
 	float kg = nm.g * 2.0 + nm.r * 2.0 + nb.g * 9.0;
 	float kf = nb.g * 3.0 + nb.r * 4.0;
@@ -179,12 +187,16 @@ void fragment() {
 	// Metre-sized noise: tears every border below, so none of the coarse grids
 	// behind them (16 m biomes, 8 m slopes) shows its square cells.
 	// From afar it is smaller than a pixel and averages out: not looked up.
+	// On a steep face it is laid on from the side: from above it runs down one flank in combed lines.
+	vec2 face = p.xz + hs;
+	bool side_on = rim_beds == 0.0 && wn.y < 0.80;
+	if (side_on) face = abs(wn.x) > abs(wn.z) ? p.zy : p.xy;
 	vec4 nf = vec4(0.5);
 	vec4 nf2 = vec4(0.5);
 	float fine = 1.0 - smoothstep(420.0, 700.0, dist);
 	if (fine > 0.0) {
-		nf = mix(nf, noise4(p.xz + hs, 4.3), fine);
-		nf2 = mix(nf2, noise4(p.zx + hs, 13.7), fine);
+		nf = mix(nf, noise4(face, 4.3), fine);
+		nf2 = mix(nf2, noise4(face.yx, 13.7), fine);
 	}
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
@@ -208,10 +220,13 @@ void fragment() {
 		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
+		// Out there the blur is 24 m wide: a face steeper than its surroundings must still be rock, or the grass photo smears down it.
+		if (rim_beds > 0.0) up = min(up, wn.y + 0.06);
 	}
-	up -= 0.10 * rim_carved;      // narrow ledges stay bare rock
 	float jitter = (nm.g - 0.5);
+	if (side_on) jitter = noise4(face, 41.0).g - 0.5;
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
+	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
 
@@ -231,6 +246,7 @@ void fragment() {
 		vec3 land = s.albedo * tint;
 		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
 		if (i == 6) land = shimmer_turf(land, dryness);
+		else if (i == 11) land = shore_heath(land, dryness);
 		g.albedo += land * w;
 		g.height += s.height * w;
 		g.n += s.n * w;
@@ -242,6 +258,22 @@ void fragment() {
 		g.n = normalize(g.n + wn * 1e-3);
 	} else {
 		g.n = wn; g.rough = 0.85;
+	}
+
+	// The old land seen from a hill: turf is never one green. Damp hollows, dry crowns and
+	// tufts metres across, all from noise that is read already.
+	float afar = rim_beds > 0.0 ? 0.0 : smoothstep(45.0, 170.0, dist);
+	float turf = (wa.x + wb.w + 0.6 * wa.y) * afar;
+	if (turf > 0.01) {
+		float damp = smoothstep(0.40, 0.62, nm.b * 0.6 + nb.b * 0.4 + (0.95 - up) * 0.6);
+		g.albedo *= mix(vec3(1.0), mix(vec3(1.13, 1.06, 0.86), vec3(0.70, 0.82, 0.72), damp), turf * 0.75);
+		g.albedo *= 1.0 + (nf2.b - 0.5) * 0.9 * turf;
+	}
+
+	// The photo of ash has a few dark clots: on a whole mountain they line up like a leopard's coat.
+	if (afar > 0.0 && wb.y > 0.02) {
+		g.albedo = mix(g.albedo, photo_mean(L_ASH) * mix(GROUND_TINT[5], GROUND_TINT[5] * GROUND_DRY[5], dryness) * (0.8 + 0.4 * nm.b), wb.y * afar * 0.7);
+		g.height = mix(g.height, 0.5, wb.y * afar * 0.85);
 	}
 
 	// Softer borders: about 0.6 near, 1.2 far (in hblend's units), so a border
@@ -256,9 +288,14 @@ void fragment() {
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		d.albedo *= mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z);
+		// Bare earth on a slope is half grown over, not a pale ring round every hill: most of all from afar.
+		if (rim_beds == 0.0) d.albedo = mix(d.albedo * vec3(0.90, 0.87, 0.82), g.albedo * 1.08, 0.38 + 0.27 * afar);
+		d.albedo *= earth_of(wb, wc);
 		g = hblend(g, d, dirt_t, edge);
 	}
+
+	// ... and does not vanish where the far picture takes over.
+	if (rim_beds == 0.0 && far > 0.0) g.albedo = mix(g.albedo, photo_mean(L_DIRT), dirtiness * dirt_amt * far * 0.30);
 
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
@@ -279,7 +316,7 @@ void fragment() {
 	float wet = 0.0;
 	if (wc.y > 0.02) {
 		float flat_salt = wc.y * (1.0 - rockiness) * smoothstep(0.97, 0.995, up);
-		wet = flat_salt * salt_mirror * smoothstep(0.44, 0.56, nb.r * 0.7 + nm.g * 0.3);
+		wet = flat_salt * salt_mirror * smoothstep(0.42, 0.66, nb.r * 0.8 + nm.g * 0.2);     // a broad, soft edge: the film thins out
 		float close = 1.0 - smoothstep(60.0, 120.0, dist);
 		if (close > 0.0) {
 			vec3 e = crust_edge((p.xz + (nf.rg - 0.5) * 0.7) / salt_cell);
@@ -290,7 +327,9 @@ void fragment() {
 			wet *= 1.0 - rim * 0.55 * smoothstep(0.95, 0.5, wet);     // the rims stand out where it is shallow
 		}
 		g.albedo = swept(g.albedo, wc.y * 0.8);
-		g.albedo = mix(g.albedo, vec3(0.80, 0.84, 0.88), wet);
+		// Old salt is stained: broad drifts of rose and grey, or at noon the pan is one white sheet.
+		g.albedo *= mix(vec3(1.0), vec3(0.80, 0.72, 0.70), smoothstep(0.46, 0.70, nb.b * 0.7 + nm.b * 0.3) * wc.y);
+		g.albedo = mix(g.albedo, vec3(0.58, 0.65, 0.73), wet);      // darker than the crust, or at noon the whole pan is one white
 		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
 	}
 	float lit_vein = 0.0;
@@ -298,16 +337,19 @@ void fragment() {
 		// Nightfold: threads of something alive under the black soil.
 		float thread = abs(nm.r - 0.5 + (nf.r - 0.5) * 0.10);
 		lit_vein = smoothstep(0.022, 0.004, thread) * smoothstep(0.42, 0.62, nb.b) * wc.z;
-		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist));
+		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist)) * smoothstep(0.86, 0.95, up);      // on level ground: down a slope they ran like paint
 	}
 
 	// Shore sand.
 	// (under trees that never stop shedding, and in the dark, only at the very edge)
 	float beach = shore_height - 2.2 * clamp(wc.x + wc.z, 0.0, 1.0) + 5.5 * wc.w;
+	if (rim_beds == 0.0) beach *= mix(0.42, 1.1, smoothstep(0.42, 0.60, nb.b * 0.6 + nm.r * 0.4));      // here the grass comes down to the water, there a beach opens
 	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
+		sand.albedo *= beach_of(wb, wc);
+		// Grey grit under snow and glass: yellow sand only where the land is warm.
+		if (rim_beds == 0.0) sand.albedo = mix(sand.albedo, vec3(dot(sand.albedo, vec3(0.299, 0.587, 0.114))) * vec3(0.98, 1.0, 1.06), clamp(wa.z + wb.z, 0.0, 1.0) * 0.85);
 		// The Wreckers' Shore keeps the marks of the tide: ripples, bent and broken up.
 		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 45.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
 		if (rip > 0.01) {
@@ -341,8 +383,8 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure;
-			if (alt > 0.02) {
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure * step(rim_beds, 0.5);      // (round the squares rim_range and rim_cliff do this)
+			if (alt > 0.02 && ROCK_ALT[b1] != ROCK_OF[b1]) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
 				float l2 = dot(r2.albedo, vec3(0.299, 0.587, 0.114));
@@ -354,13 +396,39 @@ void fragment() {
 		if (far > 0.0) {
 			// Far away the rock is sampled 4x larger, so it still reads as
 			// rock when the fine texture has shrunk to nothing.
-			Surf rf = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
+			// Its patches are then ten metres wide and look like camouflage on a tall face, so only
+			// its colour is taken there (coarser mips); beds and gullies draw the face instead.
+			float plain = rim_beds > 0.0 ? 1.0 : mix(1.0, 7.0, far);
+			Surf rf = rock_tri(ROCK_OF[b1], p, dpx * plain, dpy * plain, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
+			if (rim_beds < 0.5) {
+				float bed = noise4(vec2(sy + (nb.r - 0.5) * 10.0, (p.x + p.z) * 0.12), 260.0).g;
+				float gully = noise4(p.xz + p.y * 0.06, 170.0).r;
+				rf.albedo *= 1.0 + (smoothstep(0.30, 0.70, bed) - 0.5) * 0.13 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
+			}
 			if (far >= 1.0) {
 				r = rf;
 			} else {
 				r.albedo = mix(r.albedo, rf.albedo, far);
 				r.height = mix(r.height, rf.height, far);
 			}
+		}
+		// Every stone leans to the average colour of the rock within some 150 m, so one passes
+		// into the next like weather: two flat colours meeting read as painted camouflage.
+		vec3 round_about = vec3(0.0);
+		if (rim_beds == 0.0) {
+			vec2 buv = (p.xz - world_min) / world_size;
+			vec4 ra = textureLod(biome_a, buv, 3.5);
+			vec4 rb4 = textureLod(biome_b, buv, 3.5);
+			vec4 rc = textureLod(biome_c, buv, 3.5);
+			float all = 0.0;
+			for (int i = 0; i < BIOMES; i++) {
+				float w = bw_at(ra, rb4, rc, i);
+				if (w < 0.04) continue;
+				round_about += photo_mean(ROCK_OF[i]) * w;
+				all += w;
+			}
+			round_about /= max(all, 0.01);
+			r.albedo *= clamp(round_about / max(photo_mean(ROCK_OF[b1]), vec3(0.02)), 0.4, 2.5);
 		}
 		// At a region border the two rocks blend instead of meeting on a line.
 		int b2 = b1; float w2 = -1.0;
@@ -370,23 +438,30 @@ void fragment() {
 		}
 		if (w2 > 0.06 && ROCK_OF[b2] != ROCK_OF[b1]) {
 			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile * (far < 0.5 ? 1.0 : 4.0), vec2(2.1, 7.7), detail, normal_strength);
-			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
+			float bt = clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0);
+			if (rim_beds == 0.0) {
+				rb.albedo *= clamp(round_about / max(photo_mean(ROCK_OF[b2]), vec3(0.02)), 0.4, 2.5);
+			}
+			r = hblend(r, rb, bt, edge);
 		}
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
-		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure;
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure * step(rim_beds, 0.5);
+		// Half ground, half rock: the great cracks would come through as rows of dark clots.
+		if (rim_beds == 0.0) cr *= smoothstep(0.45, 0.95, rockiness);
 		if (cr > 0.01) {
 			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
 			vec3 tilt = big.n - wn * dot(big.n, wn);
 			r.n = normalize(r.n + tilt * cr);
-			r.albedo *= mix(1.0, mix(0.52, 1.22, smoothstep(0.15, 0.85, big.height)), cr);
+			r.albedo *= mix(1.0, mix(0.52, 1.22, smoothstep(0.15, 0.85, big.height)), cr * (1.0 - 0.8 * smoothstep(180.0, 480.0, dist)));
 			r.height *= mix(1.0, 0.5 + big.height, cr * 0.6);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
 		// Between two regions the stone takes the dust of the ground it stands in:
 		// no pale slab of the next land's cliff lying in the sand.
-		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * 0.65);
+		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * (rim_beds > 0.0 ? 0.65 : 0.65 * smoothstep(0.35, 0.75, up)));
+		if (rim_beds == 0.0) r.albedo = mix(r.albedo, g.albedo, 0.55 * (1.0 - rockiness) * afar);
 		result = hblend(g, r, rockiness, edge);
 	}
 
@@ -411,10 +486,24 @@ void fragment() {
 		result = hblend(result, sn, snow, blend_sharpness);
 	}
 
+	// Far mountains keep their ribs and gullies: what the ground does over 4 m against what it
+	// does over 40 is drawn a little stronger than it is.
+	if (rim_beds == 0.0 && has_land_normal && is_land) {
+		float rk = smoothstep(220.0, 700.0, dist) * smoothstep(0.93, 0.80, up);
+		if (rk > 0.0) {
+			vec2 wide = textureLod(land_normal, (p.xz - world_min) / (world_size + land_texel), 3.6).rg * 2.0 - 1.0;
+			vec2 rib = wn.xz - vec2(wide.x, -wide.y);
+			result.n = normalize(result.n + vec3(rib.x, 0.0, rib.y) * rk * 1.3);
+			result.albedo *= 1.0 - 0.35 * rk * smoothstep(0.10, 0.55, length(rib)) * (1.0 - snow * 0.6);
+		}
+	}
+
 	// Worn trails (off unless BeyondTrails turned them on).
 	vec4 trail = trail_cover(p, nm);
 	if (trail.x > 0.01) {
-		result = trail_blend(result, ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far), trail, p, detail, far);
+		Surf earth = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
+		result = trail_blend(result, earth, trail, p, detail, far);
 	}
 
 	// Large-scale tonal variation, so a whole valley is never one swatch.
@@ -423,21 +512,39 @@ void fragment() {
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, saturation) * brightness;
 
+	float sky = 1.0;       // how much of it the ground there sees
 	if (rim_beds > 0.0) {
 		vec3 gn = normalize(v_world_normal);
 		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, dist);
-		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
-		if (COLOR.b < 0.5) rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r, COLOR.g);
+		// Not on a gorge's walls under a lip: they are steep and far below any lake's bank.
+		float bank = max(smoothstep(0.30, 0.55, gn.y), smoothstep(-9.0, -3.0, p.y)) * step(-34.0, p.y);
+		if (COLOR.b < 0.5 && bank > 0.0) {
+			vec3 dry = c;
+			vec3 dry_n = result.n;
+			rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+			c = mix(dry, c, bank);
+			result.n = normalize(mix(dry_n, result.n, bank));
+		}
+		vec4 wb_ash = vec4(wb.x, rim_burnt(p, nb, wb.y, snow), wb.zw);
+		sky = rim_range(c, result.n, result.rough, p, dpx, dpy, wn, up, nb, nm, wa, wb_ash, wc, COLOR.a * 2.0, dist, rim_carved);
+		c *= ash_tint(p, wb_ash.y) * (1.0 - 0.3 * wb_ash.y * smoothstep(0.88, 0.70, gn.y));
+		if (max(wa.z, snow) > 0.02 && dist < 130.0) wind_ridges(c, result.n, p, gn, nm, max(wa.z, snow), dist);
+	} else if (p.x > 1600.0 && abs(p.z - 230.0) < 1500.0) {      // the old land turns to lava rock on its way to the Cinder Horn
+		float old_ash = wb.y * smoothstep(1600.0, 1900.0, p.x);
+		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, old_ash, 0.0, 0.0), vec4(0.0), 0.0, dist);
+		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
+	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
-	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), 0.05, wet);     // (round the lakes the shore is wet: rim_shore)
+	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
 	SPECULAR = mix(0.22, 0.6, wet);
-	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
+	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
-	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved);
-	AO_LIGHT_AFFECT = mix(0.3, 0.75, rim_carved);
+	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
+	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 }
