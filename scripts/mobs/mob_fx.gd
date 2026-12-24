@@ -273,3 +273,33 @@ static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kin
 		tw.tween_property(mi, "position:y", -h * 1.1, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	dust(parent, at, Color(0.66, 0.6, 0.52).lerp(color, 0.2), radius * 0.6, 10)
 	holder.get_tree().create_timer(1.2, false).timeout.connect(holder.queue_free)
+
+
+## Hollow quills knocking together, faster and faster: the warning before they fly.
+static func rattle(mob: Node3D, seconds: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var mix := AudioStreamRandomizer.new()
+	mix.random_pitch = 1.25
+	mix.random_volume_offset_db = 3.0
+	for i in 8:
+		mix.add_stream(-1, load("res://audio/foley/steps/bone_%d.ogg" % i))
+	var p := AudioStreamPlayer3D.new()
+	p.stream = mix
+	p.bus = preload("res://scripts/polish/foley.gd").bus()
+	p.pitch_scale = 1.9
+	p.volume_db = 2.0
+	p.max_polyphony = 6
+	p.unit_size = 7.0
+	p.max_distance = 45.0
+	mob.add_child(p)
+	p.position.y = 1.5
+	var tw := p.create_tween()
+	var t := 0.0
+	while t < seconds:
+		var gap := lerpf(0.11, 0.045, t / seconds)
+		tw.tween_callback(p.play)
+		tw.tween_interval(gap)
+		t += gap
+	tw.tween_interval(0.6)
+	tw.tween_callback(p.queue_free)

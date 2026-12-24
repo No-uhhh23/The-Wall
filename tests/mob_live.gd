@@ -17,7 +17,7 @@ func is_dead() -> bool:
 	return false
 """
 
-var opt := {"out": "/tmp/live", "take": "", "yaw": "1.25", "ground": "6f7a52", "zoom": "1.0"}
+var opt := {"out": "/tmp/live", "take": "", "yaw": "1.25", "ground": "6f7a52", "zoom": "1.0", "past": "0"}      # past: metres of ground to see behind the stand-in
 var world: Node3D
 var view: SubViewport
 var cam: Camera3D
@@ -68,7 +68,11 @@ func _run() -> void:
 
 func _take(t: PackedStringArray) -> void:
 	var far := float(t[2])
-	WorldTime.set_time(5, float(t[3]) if t.size() > 3 and t[3] != "" else 12.0)
+	var hour := float(t[3]) if t.size() > 3 and t[3] != "" else 12.0
+	WorldTime.set_time(5, hour)
+	var night := hour > 18.5 or hour < 5.5
+	(world.get_child(0) as WorldEnvironment).environment.background_mode = Environment.BG_COLOR if night else Environment.BG_SKY
+	(world.get_child(0) as WorldEnvironment).environment.background_color = Color(0.02, 0.03, 0.06)
 	var who := _somebody(Vector3(0, 0, -far))
 	var m := Mob.create(StringName(t[0]), 10)
 	m.ai_enabled = false
@@ -97,7 +101,7 @@ func _take(t: PackedStringArray) -> void:
 				at = [a.windup * 0.4, a.windup * 0.92, blow, blow + 0.3, blow + 0.8, blow + 1.8]
 				if a.get("kind", "") == "projectile":
 					var flight := far / float(a.speed)
-					at = [a.windup * 0.4, a.windup * 0.92, blow + flight * 0.35, blow + flight * 0.75, blow + flight * 1.15, blow + flight * 1.15 + 1.2]
+					at = [0.03, a.windup * 0.92, blow + flight * 0.35, blow + flight * 0.75, blow + flight * 1.15, blow + flight * 1.15 + 1.2]
 				m.target = who
 	var sheet := Image.create(CELL.x * N, CELL.y, false, Image.FORMAT_RGB8)
 	var now := 0.0
@@ -149,6 +153,7 @@ func _somebody(at: Vector3) -> CharacterBody3D:
 
 func _aim(m: Mob, far: float, tall: float, yaw: float) -> void:
 	var high := m.position.y + tall * 1.1
+	far += float(opt.past)
 	var wide := maxf(far + 2.5 + m.collision_size().x * 3.0, high * 1.75) / float(opt.zoom)
 	var d := wide * 0.5 / tan(deg_to_rad(15.0)) / (float(CELL.x) / CELL.y)
 	var mid := Vector3(0, high * 0.42, -far * 0.5)

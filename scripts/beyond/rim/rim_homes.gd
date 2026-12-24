@@ -52,7 +52,7 @@ const KINDS := {
 		"finds": [[Vector3(0.3, 0.05, -1.05), 170.0, "main", ["ore"]], [Vector3(-2.0, 0.05, 2.0), 0.0, "small", ["ore", "skull"]]],
 		"solid": [[Vector3(0, 0.4, 0.35), 1.35, 1.0], [Vector3(0, 1.4, 0.35), 0.75, 2.0], [Vector3(1.45, 0.4, -0.55), 0.65, 1.2], [Vector3(-1.35, 0.3, -0.65), 0.5, 0.9]]},
 	"mud_slide": {"mob": &"lakemaw", "size": 1.35, "keep": 4.0, "tilt": 1.0, "stand": 9.0,
-		"finds": [[Vector3(-1.35, 0.56, 0.35), 230.0, "main", ["creel"]], [Vector3(1.7, 0.40, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
+		"finds": [[Vector3(-1.35, 0.36, 0.25), 230.0, "main", ["creel"]], [Vector3(1.7, 0.40, 1.7), 0.0, "small", ["boots", "purse"]], [Vector3(-2.1, 0.1, 2.6), 0.0, "hidden", ["bottles", "strongbox"]]],
 		"solid": [[Vector3(-1.35, 0.6, -0.1), Vector3(0.55, 0.4, 1.3), 2.5]]},
 	"otter_holt": {"mob": &"moon_otter", "size": 1.3, "keep": 3.5, "tilt": 1.0, "stand": 4.0,
 		"finds": [[Vector3(-1.75, 0.10, -0.35), 215.0, "main", ["creel"]], [Vector3(1.55, 0.1, -1.2), 0.0, "small", ["conch"]], [Vector3(1.4, 0.4, 1.4), 0.0, "hidden", ["purse", "bottles"]]],
@@ -164,7 +164,7 @@ func _process(delta: float) -> void:
 				n.queue_free()
 				_here.erase(i)
 			elif d < FINDS_AT and not n.has_meta("finds_made"):
-				PlaceFinds.fill(n, spots(h[0]), {"tier": 3 if h[0] == "raider_camp" else 2, "gently": true})
+				PlaceFinds.fill(n, _on_ground(n, spots(h[0])) if n.has_node("Ground") else spots(h[0]), {"tier": 3 if h[0] == "raider_camp" else 2, "gently": true})
 		elif d < COMES:
 			var path := FILES % h[0]
 			if ResourceLoader.has_cached(path) or ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
@@ -178,6 +178,14 @@ func _process(delta: float) -> void:
 static func spots(kind: String) -> Array:
 	var k: Dictionary = KINDS[kind]
 	return k.finds.map(func(f: Array) -> Array: return [(f[0] as Vector3) * float(k.size)] + f.slice(1))
+
+
+## Where the home follows the land's bumps, so does what lies in it.
+func _on_ground(n: Node3D, some: Array) -> Array:
+	return some.map(func(f: Array) -> Array:
+		var p := n.transform * (f[0] as Vector3)
+		p.y = land.gen.height_at(p.x, p.z) + (f[0] as Vector3).y
+		return [n.transform.affine_inverse() * p] + f.slice(1))
 
 
 ## Everything near `p`, at once (pictures and tests).
@@ -270,6 +278,7 @@ static func _material(part: String, light: Color, lies := false) -> Material:
 						.replace("void fragment() {", "void fragment() {" + RAGGED) \
 						.replace("float kind = floor(v_code / 16.0);", "float kind = floor(v_code / 16.0); if (kind > 8.5) { kind = coat ? 8.0 : 0.0; }") \
 						.replace("{ s = scales(q); depth = 0.008; }", "{ s = scales(v_face.y > 0.9 ? q * 2.1 : q); depth = 0.008; if (v_face.y > 0.9 && s.x > 0.45 && sn_noise(v_obj.xz * 7.0 + v_obj.y * 5.0) > 0.55) { discard; } }") \
+						.replace("v_tight = kind", "if (coat) { v_gloss = 1.3; }\n	v_tight = kind") \
 						.replace("float mask = (v_code - kind * 16.0) / 15.0;", "float mask = v_code > 143.5 ? 0.0 : (v_code - kind * 16.0) / 15.0;")
 				# a creature must be seen at night; a heap of earth must not shine
 				for line in _hide.code.split("\n"):

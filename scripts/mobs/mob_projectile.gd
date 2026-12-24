@@ -3,7 +3,8 @@ extends Node3D
 ## A monster's thrown or spat projectile: fireballs, ice shards, web, bile,
 ## prism bolts, seed pods, quills, lava bombs. Flies straight with a little homing, hurts the
 ## first hostile it touches through the owner's deal_damage_to, and bursts
-## on the ground. Quills fly dead straight and stay stuck where they land; lava
+## on the ground. Quills go out in a fan with room to stand between them, drop as
+## they fly and stay standing where they land; lava
 ## bombs go up in a high arc, with a mark on the ground where they will come
 ## down, and leave it burning.
 
@@ -22,6 +23,7 @@ var _flown := 0.0
 const BOMB_TIME := 1.35         # seconds in the air: time to walk out from under it
 const BOMB_FALL := 15.0
 const BOMB_WIDE := 2.4
+const QUILL_FALL := 12.0
 
 
 static func fire(parent: Node3D, mob: Mob, from: Vector3, at: Vector3, speed: float, dmg: float,
@@ -43,8 +45,9 @@ static func fire(parent: Node3D, mob: Mob, from: Vector3, at: Vector3, speed: fl
 	if projectile_kind == "bomb":
 		p._lob(dir, at)
 	elif projectile_kind == "quill":
-		p.life = 1.6
-		p._hit_radius = 0.35
+		p.life = 3.0
+		p._hit_radius = 0.3
+		p.velocity.y += 0.5 * QUILL_FALL * from.distance_to(at) / speed      # so that it still comes in where it was aimed
 	p._build()
 	return p
 
@@ -75,7 +78,7 @@ func _build() -> void:
 			q.material_override = ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "specular_strength": 0.5})
 			q.name = "Quill"
 			add_child(q)
-			SpellArt.trail(self, Color(0.92, 0.90, 0.84), 0.9, 0.05)
+			SpellArt.trail(self, Color(0.30, 0.27, 0.24), 0.7, 0.03)
 			return
 		"bomb":
 			var rock := MeshInstance3D.new()
@@ -126,6 +129,8 @@ func _physics_process(delta: float) -> void:
 		velocity = velocity.lerp(want, clampf(delta * 0.8, 0.0, 1.0))
 	if kind in ["seed", "bile"]:
 		velocity += Vector3(0, -6.0, 0) * delta
+	elif kind == "quill":
+		velocity.y -= QUILL_FALL * delta
 	elif kind == "bomb":
 		velocity.y -= BOMB_FALL * delta
 		if _mark:
@@ -170,23 +175,31 @@ func _stick() -> void:
 		if c.name != &"Quill":
 			c.queue_free()
 	var q: Node3D = get_node("Quill")
+	if absf(rotation.x) < 0.9:      # it came in low: the point digs in and the rest swings up
+		rotation.x = -randf_range(0.75, 1.05)
+	global_position += global_transform.basis.z * 0.42
+	MobFx.chips(get_parent_node_3d(), global_position - global_transform.basis.z * 0.42, Color(0.20, 0.15, 0.11), 5, Vector3.UP, 2.2, 0.05)
 	var tw := create_tween()
 	for i in 5:
 		tw.tween_property(q, "rotation:x", 0.16 / (i + 1.0) * (1.0 - 2.0 * (i % 2)), 0.04)
 	tw.tween_property(q, "rotation:x", 0.0, 0.04)
-	tw.tween_interval(5.0)
+	tw.tween_interval(7.0)
 	tw.tween_property(self, "scale", Vector3.ONE * 0.02, 0.5)
 	tw.tween_callback(queue_free)
 
 
-## A spine as long as an arm: white root, black bands, a white point. Along -Z.
+## A spine as long as a leg: white root, black bands, a white point. Along -Z.
 static var _shapes := {}
 
 static func _quill() -> ArrayMesh:
 	if not _shapes.has("quill"):
 		var k := SpellArt.Clay.new()
-		k.limb([[Vector3(0, 0, 0.42), 0.006], [Vector3(0, 0, 0.30), 0.020], [Vector3(0, 0.01, -0.05), 0.022], [Vector3(0, 0, -0.42), 0.001]], 6,
-			func(t: float, _s: int) -> Color: return Color(0.05, 0.04, 0.04, 0.4) if int(t * 7.0) % 2 == 1 and t < 0.85 else Color(0.90, 0.87, 0.80, 0.4))
+		var rings := []
+		for i in 14:      # a ring on both sides of every change of colour keeps the bands sharp
+			var x := (floorf(i * 0.5) + (0.05 if i % 2 == 0 else 0.95)) / 7.0
+			rings.append([Vector3(0, sin(x * PI) * 0.015, lerpf(0.62, -0.64, x)), maxf(0.044 * minf(minf(x * 6.0 + 0.3, 1.0), (1.0 - x) * 3.2), 0.001)])
+		k.limb(rings, 7, func(t: float, _s: int) -> Color:
+			return Color(0.05, 0.04, 0.04, 0.4) if int(roundf(t * 13.0)) / 2 % 2 == 1 else Color(0.95, 0.92, 0.86, 0.4))
 		_shapes["quill"] = k.mesh()
 	return _shapes["quill"]
 

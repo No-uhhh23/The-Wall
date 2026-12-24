@@ -409,6 +409,7 @@ func quadruped(delta: float) -> void:
 	var tail := Vector3(-0.10 * g, sin(t * 1.6) * 0.2 * calm + sin(beat * TAU) * 0.12 * g - clampf(_turn * 0.15, -0.4, 0.4), 0.0)
 	var ear := 0.0
 	var wing := 0.0
+	var crest := 0.0       # quills lifted
 	var strain := _strain()
 	if rig.graze > 0.0:                          # head down, pulls at the grass, looks up again
 		var q := smoothstep(0.0, 1.0, rig.graze) * calm
@@ -552,7 +553,9 @@ func quadruped(delta: float) -> void:
 					rot.y -= 0.55 * r1 - 1.25 * b1      # its back is to you already (Mob, "rump")
 					rot.x -= 0.16 * r1 + 0.10 * b1
 					neck.y -= -0.55 * r1 + 0.75 * b1
-					wing = 1.45 * maxf(r1, b1) + sin(rig._act_t * 52.0) * 0.20 * smoothstep(0.5, 1.0, r1)
+					var shake := smoothstep(0.35, 0.9, r1) * (1.0 - b1)
+					wing = 0.9 * maxf(r1, b1) + sin(rig._act_t * 52.0) * 0.16 * shake
+					crest = -0.75 * maxf(r1, b1) + sin(rig._act_t * 41.0) * 0.10 * shake
 		&"breath":
 			# Fills its chest, then leans into the blast and sweeps it.
 			var r1 := ready()
@@ -596,7 +599,7 @@ func quadruped(delta: float) -> void:
 		var twitch := maxf(0.0, sin(t * 0.9 + sg) - 0.93) * sin(t * 30.0) * 3.0
 		rig._pose("ear_" + sk, Vector3(-0.9 * ear + twitch * 0.4, sg * (0.25 * look + 0.2 * ear), 0.0))
 		var flap := sin(t * 1.2) * 0.05 + wing * 0.9
-		rig._pose("wing_" + sk, Vector3(0.0, 0.0, sg * flap))
+		rig._pose("wing_" + sk, Vector3(crest, 0.0, sg * flap))
 		rig._pose("wing_" + sk + "_tip", Vector3(0.0, -sg * wing * 0.6, 0.0))
 	var n := rig._tail.size()
 	for i in n:

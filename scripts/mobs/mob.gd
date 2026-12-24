@@ -986,6 +986,8 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 		var tw := rig.halo.create_tween()
 		tw.tween_property(rig.halo, "flare", 1.0, float(a.windup)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tw.tween_property(rig.halo, "flare", 0.0, 0.25)
+	if a.get("projectile", "") == "quill":
+		MobFx.rattle(self, float(a.windup))
 	if def.get("hushed", false) and a.anim == "dive" and _valid_target(target):
 		MobFx.wing_shadow(_fx_root(), target, _ground_y, float(def.shape.span) * rig.size, float(a.windup) + float(a.strike))
 
