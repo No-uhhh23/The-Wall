@@ -33,6 +33,9 @@ const PLACES := {
 	&"singing_stacks": {"title": "The Singing Stacks", "kind": "wonder", "xz": Vector2(-1350, -5290), "radius": 55.0, "pad": 50.0, "height": 3.5, "yaw": PI},
 	&"wreck_field": {"title": "The Wreck Field", "kind": "wonder", "xz": Vector2(1380, -5230), "radius": 85.0, "pad": 80.0, "height": 2.6, "yaw": 2.6},
 	&"widows_light": {"title": "Widow's Light", "kind": "wonder", "xz": Vector2(820, -5800), "radius": 40.0, "pad": 35.0, "height": 14.0, "yaw": PI, "trail": false},
+
+	# on the flank of the Cinder Horn, at the rim, where the trails' grid does not reach
+	&"the_long_walk": {"title": "The Long Walk Up", "kind": "wonder", "xz": Vector2(2945, 240), "radius": 52.0, "pad": 0.0, "height": 0.0, "yaw": PI / 2.0, "trail": false},
 }
 
 

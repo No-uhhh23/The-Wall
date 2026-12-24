@@ -16,6 +16,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views from town (Dec 24, thread "Improve far views from town")
+- The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
+  start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
+- Ground: `town_ground.gdshader far_stones()` draws paving past the real cobbles, `turf_paint.gdshaderinc tp_afar()` the meadows past the blades.
+- Wall: `wall_shape.gd` ledge tops slope over two mesh rows (`_row_step`), and past `flat_half` flutes give way to shoulders (`turn`);
+  `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
+- Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
+- Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
@@ -526,11 +535,13 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
-- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 76 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
+- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 90 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
   (`tools/sculpt/regions.py`; `GODOT=godot bash tools/sculpt/bake_monuments.sh --regions [names]`, 30 s). Shaders `region_rock`, `region_ice` heap ground round each foot by the land's real height; new materials get
-  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
+  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 90 draws, about a million triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
-  are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
+  are safe to cross; where a trail runs the crust is always closed), `lava_lake`, `lava_stream`. The light over the volcano tints greys strongly: judge its rock in Vulkan at noon and at 16 h before changing it. Small things by the
+  hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
+  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
 - **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads

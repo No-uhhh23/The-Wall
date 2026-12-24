@@ -156,7 +156,8 @@ func _build_ridges() -> void:
 	var mats: Array[ShaderMaterial] = []
 	for k in 4:
 		var t := k / 3.0
-		var rm := TheWall.rock_material(Color(0.5, 0.45, 0.4).lerp(Color(0.32, 0.3, 0.33), t))
+		# (kin of the Wall's black rock: in a warm brown of their own they looked like another place's cliffs set against it)
+		var rm := TheWall.rock_material(Color(0.40, 0.375, 0.365).lerp(Color(0.27, 0.265, 0.30), t))
 		rm.set_shader_parameter("face_dir", Vector2(0.0, 1.0))   # ridge faces run along z
 		mats.append(rm)
 	var rock_id := 0
@@ -176,10 +177,23 @@ func _build_ridges() -> void:
 			# the rock's mesh is pure data: made on a worker while the screen is up
 			var made: Array = []
 			var rs := forest_seed + rock_id
-			await Pace.on_worker(func() -> void: made.append(WallProps.crag_mesh(size * 1.12, rs, 0.2)), "outpost: ridge rock mesh")
+			# Long enough to grow into the next one: as wide as its box each stood apart, a row of stumps.
+			var bulk := size * Vector3(1.12, 1.12, 1.12 if i == 0 else 1.6)
+			bulk.y *= [1.0, 1.10, 0.94, 1.16, 0.98][(i + (2 if side > 0.0 else 0)) % 5]
+			await Pace.on_worker(func() -> void: made.append(WallProps.crag_mesh(bulk, rs, 0.24)), "outpost: ridge rock mesh")
 			main.mesh = made[0]
 			main.material_override = m
 			await Pace.rest("outpost: ridge rock")
+			if i == 0:
+				# Its foot, down the cliff: seen from the climb the ridge ended in a cut slab hanging in the air.
+				var foot := MeshInstance3D.new()
+				var under: Array = []
+				var deep := Vector3(w * 1.5, 210.0, seg_len + 14.0)
+				await Pace.on_worker(func() -> void: under.append(WallProps.crag_mesh(deep, rs + 500, 0.3)), "outpost: ridge foot mesh")
+				foot.mesh = under[0]
+				foot.material_override = m
+				foot.position = Vector3(pos.x + side * 8.0, -112.0, pos.z)
+				g.add_child(foot)
 			rock_id += 1
 			# a leaning crag on the inner face
 			var crag_size := Vector3(10, h * 0.7, _rng.randf_range(12, 22))

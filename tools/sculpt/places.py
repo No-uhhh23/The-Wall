@@ -250,10 +250,64 @@ def sleeper():
     return mesh(a, .032, (-3.3, -.30, -1.15), (2.75, 1.45, 2.05), relief, soft=.65)
 
 
+# --- the long walk up: people the ash fell on while they walked. One unit = one metre ---
+
+def ash(pose, seed):
+    """Somebody walking uphill, set in ash: the shape of a person, the small things worn off."""
+    a = Animal("ash"); row = lambda pts, k=.05: a.add("b", L([(p[0], p[1], p[2], p[3], p[3], p[4] if len(p) > 4 else p[3]) for p in pts]), k, mirror=False)
+    def one(o, S, lean, stride, arms, head=0., coat=.62, turn=0., pack=False, kneel=False):
+        ct, st = np.cos(turn), np.sin(turn)
+        P = lambda x, y, z: (o[0] + S * (x * ct + z * st), o[1] + S * y, o[2] + S * (z * ct - x * st))
+        def limb(pts, k=.05): row([P(*p[:3]) + tuple(S * r for r in p[3:]) for p in pts], k * S)
+        hy = .50 if kneel else .93; f = lambda y: lean * (y - hy) / .55       # leaning from the hips
+        limb([(0, hy - .04, 0, .165, .13), (0, hy + .14, f(hy + .14), .150, .115), (0, hy + .32, f(hy + .32), .172, .120), (0, hy + .47, f(hy + .47), .165, .108), (0, hy + .54, f(hy + .54), .075, .07)], .07)
+        limb([(-.19, hy + .46, f(hy + .46), .070), (0, hy + .50, f(hy + .50), .080), (.19, hy + .46, f(hy + .46), .070)], .07)
+        nk = hy + .57; hz = f(nk) + .03
+        limb([(0, nk - .04, hz - .02, .056), (0, nk + .05, hz + .02, .058)], .03)
+        a.add("b", Ball(P(0, nk + .165, hz + .045 + head * .05), (.082 * S, .118 * S, .100 * S), -head), .03 * S, mirror=False)
+        a.add("b", Ball(P(0, nk + .19, hz + .005), (.094 * S, .108 * S, .102 * S)), .04 * S, mirror=False)                                      # hair, or a shawl over it
+        limb([(0, nk + .11, hz + .125 + head * .02, .022), (0, nk + .15, hz + .145, .018)], .02)                                              # a nose
+        if kneel:
+            limb([(.09, .48, .02, .105), (.12, .44, .40, .085), (.12, .08, .42, .060), (.12, .03, .52, .055)], .06)
+            limb([(-.09, .48, 0, .105), (-.12, .10, .14, .085), (-.12, .06, -.28, .062), (-.12, .05, -.42, .05)], .06)
+        else:
+            for sg in (1, -1):
+                z = stride * sg; up = .10 if sg < 0 else 0.
+                limb([(.085 * sg, .90, 0, .110), (.090 * sg, .50 + up * .4, z * .55 + .06, .078), (.092 * sg, .11 + up, z - up * .5, .054)], .05)
+                limb([(.092 * sg, .055 + up * .6, z - .05 - up * .4, .055), (.095 * sg, .035, z + .15, .046)], .04)
+        q = .5 if kneel else coat                                                                                                            # a coat, blown back from the slope
+        limb([(0, hy + .10, f(hy + .1) - .01, .165, .130), (0, hy - .10, -.02, .205, .165), (0, max(.08, hy - q * .6), -.05, .235, .215 + abs(stride) * .25), (0, max(.02, hy - q), -.09, .250, .245 + abs(stride) * .35)], .06)
+        for sg, el, ha in arms:
+            sh = (.205 * sg, hy + .455, f(hy + .455)); limb([sh + (.066,), tuple(el) + (.054,), tuple(ha) + (.040,)], .05)
+            e, h = A(el), A(ha); d = (h - e) / np.linalg.norm(h - e); limb([tuple(h) + (.036,), tuple(h + d * .09) + (.040,), tuple(h + d * .17) + (.018,)], .02)
+        if pack: a.add("b", Ball(P(0, hy + .34, f(hy + .34) - .24), (.19 * S, .23 * S, .14 * S)), .05 * S, mirror=False)
+    o = (0, 0, 0)
+    if pose == "trudge": one(o, 1., .16, .26, [(1, (.27, 1.16, .10), (.13, 1.24, .30)), (-1, (-.27, 1.16, .10), (-.13, 1.26, .30))], .5, pack=True)
+    elif pose == "staff": one(o, .97, .20, .22, [(1, (.33, 1.18, .28), (.30, 1.22, .52)), (-1, (-.28, 1.12, .02), (-.24, .92, .18))], .3, .80); row([(.31, -.1, .56, .022), (.30, .8, .54, .020), (.29, 1.58, .50, .026)], .02)
+    elif pose == "child":
+        one((-.12, 0, 0), 1., .13, .24, [(1, (.27, 1.12, .0), (.33, .88, .06)), (-1, (-.28, 1.14, .02), (-.20, .98, .22))], .2, .85)
+        one((.42, 0, -.06), .62, .10, .20, [(-1, (-.27, 1.25, .05), (-.24, 1.42, .16)), (1, (.27, 1.12, .0), (.26, .92, .12))], -.5, .5)
+    elif pose == "back": one(o, 1.02, .08, .24, [(1, (.34, 1.18, -.20), (.36, 1.02, -.50)), (-1, (-.27, 1.14, .08), (-.20, 1.00, .28))], .1)            # a hand held out behind
+    elif pose == "ahead": one(o, .96, .18, .24, [(1, (.32, 1.20, .28), (.30, 1.10, .58)), (-1, (-.28, 1.13, .02), (-.22, .95, .20))], .0, .85)           # and one held out in front
+    elif pose == "shield": one(o, 1.03, .10, .22, [(1, (.27, 1.44, .30), (.02, 1.66, .34)), (-1, (-.28, 1.12, .02), (-.26, .88, .10))], .2)
+    elif pose == "carry":
+        one(o, 1., .06, .22, [(1, (.29, 1.14, .16), (.02, 1.12, .36)), (-1, (-.29, 1.12, .16), (-.04, 1.20, .38))], .7, .85)
+        row([(-.24, 1.30, .30, .075), (0, 1.18, .33, .10), (.20, 1.14, .30, .085), (.34, .98, .28, .055), (.36, .80, .27, .042)], .05); a.add("b", Ball((-.27, 1.40, .30), (.080, .090, .085)), .03, mirror=False)
+    else: one(o, 1., .26, 0, [(1, (.27, .62, .42), (.16, .30, .62)), (-1, (-.28, .52, .36), (-.20, .10, .60))], .8, kneel=True)
+    a.add("b", Ball((0, -.13, 0), (.52, .20, .58)), .10, mirror=False)                                                                       # ash drifted round the feet
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 3.4, seed, 3)
+        th = np.arctan2(X, Z + .05); fold = (np.abs(np.sin(th * 4.5 + n * 1.3)) ** .7 - .6) * .022 * ss(1.0, .5, Y) * ss(.12, .3, Y)
+        gone = np.clip(noise(ax, 2.1, seed + 9, 2) - .58, 0, .3) * .30                                                                        # pieces have fallen away
+        return fold + n * .010 + noise(ax, 13, seed + 5, 2) * .0045 + cracks(ax, 2.6, seed + 4, .035) * .32 + gone
+    return mesh(a, .0135, (-.62, -.30, -.78), (.82, 1.95, .92), relief, soft=.45)
+
+
 ALL = {"leviathan_skull": (leviathan_skull, 52000, 2600), "mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 84000, 3200), "mother_hand": (mother_hand, 22000, 1200),
        "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "mask0": (lambda: mask("laugh"), 9000, 260), "mask1": (lambda: mask("weep"), 9000, 260), "mask2": (lambda: mask("blank"), 8000, 260),
        "door_frame": (door_frame, 34000, 1600), "sleeper": (sleeper, 60000, 3200),
-       "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400)}
+       "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400),
+       **{"ash_" + p: (lambda p=p, i=i: ash(p, 60 + i * 7), 7000, 160) for i, p in enumerate(["trudge", "staff", "child", "back", "ahead", "shield", "carry", "kneel"])}}
 
 if __name__ == "__main__":
     want = [w for w in sys.argv[2:]] or list(ALL)
