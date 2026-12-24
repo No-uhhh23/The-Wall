@@ -155,10 +155,12 @@ void fragment() {
 
 	// Wet stream banks: darker, mossier earth.
 	float wet = frayed(m.a, edge_n);
-	c = mix(c, wet_color.rgb * (0.85 + 0.3 * n2), wet * 0.85);
+	// (only where the water has been: higher up the bank it is turf again)
+	wet *= smoothstep(0.02, -0.26, v_world_pos.y + (n2 - 0.5) * 0.22 + (sn_noise(xz * 1.9) - 0.5) * 0.2);
+	c = mix(c, wet_color.rgb * vec3(0.72, 0.60, 0.62) * (0.7 + 0.6 * n2), wet * 0.9);
 	// The stream's bed, under water (TownGround.WATER_Y): washed gravel and
 	// silt, the bigger stones on it are real (TownBuilder._stream_stones).
-	float sunk = smoothstep(0.05, 0.3, m.a) * smoothstep(-0.36, -0.58, v_world_pos.y + (n2 - 0.5) * 0.12);
+	float sunk = smoothstep(0.05, 0.3, m.a) * smoothstep(-0.14, -0.42, v_world_pos.y + (n2 - 0.5) * 0.30 + (sn_noise(xz * 0.7 + 9.0) - 0.5) * 0.34);
 	if (sunk > 0.0) {
 		// two sizes of pebble, worn round, lying in the silt they sort out of
 		vec3 silt = vec3(0.225, 0.19, 0.135) * (0.75 + 0.5 * n1) * (0.85 + 0.3 * sn_noise(xz * 23.0));

@@ -25,7 +25,7 @@ const SOFT_GOODS := ["sackcloth", "meat", "meat_dark", "bread", "crust", "flour"
 	"fur", "fur_pale", "fur_dark", "clay", "cheese", "rope", "wax", "steel", "mail", "iron"]
 const Underfoot := preload("res://scripts/polish/underfoot_tag.gd")
 
-const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
+const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_pale", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D, material key: how it sounds to walk on]

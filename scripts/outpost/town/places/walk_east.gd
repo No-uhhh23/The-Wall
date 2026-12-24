@@ -105,7 +105,7 @@ static func _lines(tm: TownMesh, h: Callable) -> void:
 			var gust := r.randf_range(0.5, 1.0)
 			var ph := r.randf() * TAU
 			var size := Vector2(a.distance_to(b) * wide, long)
-			J.cloth(tm, 9 if kind == 0 else 5, 9, ["fresh_cream", "fresh_teal", "fresh_cream", "fresh_rose", "fresh_gold", "fresh_blue"][(k * 3 + n) % 6], [0, 5, 1, 0, 4][(n + k) % 5], size, func(u: float, v: float) -> Vector3:
+			J.cloth(tm, 9 if kind == 0 else 5, 9, ["fresh_gauze", "fresh_teal", "fresh_gauze", "fresh_rose", "fresh_gold", "fresh_blue"][(k * 3 + n) % 6], [0, 5, 1, 0, 4][(n + k) % 5], size, func(u: float, v: float) -> Vector3:
 				var p: Vector3 = on.call(t0 + u * wide)
 				var belly := sin(PI * u) * sin(minf(v, 1.0) * PI * 0.62) * 0.42 * gust
 				return p + Vector3(0.05 * sin(v * 4.0 + ph) * v, -long * v * (1.0 - 0.13 * gust * v), -(belly + 0.35 * gust * v * v + 0.05 * sin(u * 9.0 + v * 5.0 + ph) * v)), "lrb")
@@ -187,6 +187,12 @@ static func _nets(tm: TownMesh, h: Callable) -> void:
 		for q in 5:
 			var tie: Vector3 = at.call(q / 4.0, 0.0)
 			Kit.rope(tm, tie, Vector3(tie.x * 1.02, tall + 0.06 * (1.0 - absf(q - 2) * 0.5), 0.09), 0.01, 0.012, "rope", 3)
+		var head := []
+		var head_th := []
+		for e in 33:      # and the head rope it is knotted to
+			head.append(at.call(e / 32.0, 0.0))
+			head_th.append(0.013)
+		tm.tube(head, head_th, "rope", 4)
 		for s: float in [0.0, 1.0]:      # its edges, roped and held off to the posts
 			var edge := []
 			for e in nv + 1:

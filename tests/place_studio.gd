@@ -44,6 +44,13 @@ func _run() -> void:
 			for i in range(-6, 7):
 				row += "%6.2f" % town._gy(q[0] + i * q[2], q[1] + j * q[2])
 			print("[heights] z %6.1f %s" % [q[1] + j * q[2], row])
+	if "plan" in with:
+		for b: Dictionary in town.buildings if "buildings" in town else []:
+			print("[heights] house ", b.get("name", "?"), " ", b.get("at"), " yaw ", b.get("yaw"))
+		for b: Dictionary in town.bridges:
+			print("[heights] bridge ", b)
+		for h: Array in town._houses:
+			print("[heights] walls ", h)
 	if "cliff" in with: await town._build_cliff_edge()
 	if "ruins" in with: await town.Ruins.new().build(town, town.ground, town._hits_footprint)
 	if "stream" in with: await town._build_stream()

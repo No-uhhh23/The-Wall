@@ -7,6 +7,7 @@ extends RefCounted
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Art := preload("res://scripts/outpost/town/street_art.gd")
 
 const LAMP_KINDS := 6
@@ -193,10 +194,33 @@ static func bridge(tm: TownMesh, a: Vector3, b: Vector3, width: float, stone: bo
 static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Callable) -> void:
 	var r := J.dice(J.seed_at(tm, Vector3.ZERO))
 	var half := width * 0.5
-	# the paving, a little hollow where the carts go
-	J.sheet(tm, 10, 26, "bridge_cobble", Vector3.UP, Vector2(width, length), func(u: float, v: float) -> Vector3:
-		var x := u * 2.0 - 1.0
-		return Vector3(x * (half + 0.02), line.call(v) + 0.02 + 0.045 * x * x - 0.02 * exp(-pow((absf(x) - 0.45) / 0.14, 2.0)), v * length))
+	# the paving: every stone its own, two ways of long slabs where the wheels go, small ones in between
+	J.sheet(tm, 2, 26, "ancient_bed", Vector3.UP, Vector2(width, length), func(u: float, v: float) -> Vector3:
+		return Vector3((u * 2.0 - 1.0) * (half + 0.02), line.call(v) - 0.025, v * length))
+	var tip := func(z: float) -> float: return rad_to_deg(-atan2(line.call(minf(z / length + 0.02, 1.0)) - line.call(maxf(z / length - 0.02, 0.0)), 0.04 * length))
+	for s: float in [-1.0, 1.0]:
+		var z := 0.02
+		while z < length - 0.1:
+			var l := minf(r.randf_range(0.7, 1.25), length - z)
+			Stones.block(tm, Vector3(s * width * 0.215 + r.randfn(0, 0.012), line.call((z + l * 0.5) / length) - 0.05 + r.randf_range(-0.008, 0.006), z + l * 0.5), Vector3(0.52 + r.randf_range(-0.04, 0.04), 0.17, l - 0.03), "ancient_cut", Vector3(tip.call(z + l * 0.5), r.randfn(0, 1.0), -s * 1.2), 4, 0.05)
+			z += l
+	var strips := [[-half + 0.02, -width * 0.215 - 0.28], [-width * 0.215 + 0.28, width * 0.215 - 0.28], [width * 0.215 + 0.28, half - 0.02]]
+	for q: Array in strips:
+		var z := 0.0
+		var row := 0
+		while z < length - 0.08:
+			var d := minf(r.randf_range(0.27, 0.38), length - z)
+			var x: float = q[0]
+			var wide: float = q[1] - q[0]
+			var n := maxi(1, roundi(wide / 0.37)) + (row % 2 if wide > 0.8 else 0)
+			for k in n:
+				var w := wide / n * (r.randf_range(0.82, 1.18) if k < n - 1 else 1.0)
+				w = minf(w, q[1] - x) if k < n - 1 else float(q[1]) - x
+				if w > 0.12:
+					Stones.block(tm, Vector3(x + w * 0.5, line.call((z + d * 0.5) / length) - 0.05 + r.randf_range(-0.016, 0.012), z + d * 0.5), Vector3(w - 0.028, 0.17, d - 0.028), ["ancient_cut", "stone_dark_cut", "ancient_cut", "stone_big_cut"][r.randi() % 4], Vector3(tip.call(z + d * 0.5) + r.randfn(0, 1.4), r.randfn(0, 2.2), r.randfn(0, 1.4)), 2, 0.09)
+				x += w
+			z += d
+			row += 1
 	# one arch over the water, sprung from below the banks
 	var s0 := 0.17
 	var s1 := 0.83
@@ -212,27 +236,50 @@ static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Calla
 		J.sheet(tm, steps.size() - 1, 5, "stone", Vector3(sx, 0, 0), Vector2(length, 1.0), func(u: float, v: float) -> Vector3:
 			var t: float = steps[roundi(u * (steps.size() - 1))]
 			return Vector3(sx * out, lerpf(under.call(t), line.call(t) + 0.62, v), t * length))
-		J.sheet(tm, 24, 2, "stone", Vector3(-sx, 0, 0), Vector2(length, 0.7), func(u: float, v: float) -> Vector3:
-			return Vector3(sx * half, line.call(u) - 0.05 + 0.69 * v, u * length))
-		J.sheet(tm, 1, 24, "stone", Vector3.UP, Vector2(0.3, length), func(u: float, v: float) -> Vector3:      # its top, under the coping's joints
+		J.sheet(tm, 24, 2, "ancient_bed", Vector3(-sx, 0, 0), Vector2(length, 0.7), func(u: float, v: float) -> Vector3:
+			return Vector3(sx * (half + 0.05), line.call(u) - 0.05 + 0.69 * v, u * length))
+		J.sheet(tm, 1, 24, "ancient_bed", Vector3.UP, Vector2(0.3, length), func(u: float, v: float) -> Vector3:      # its top, under the coping's joints
 			return Vector3(sx * lerpf(half, out, u), line.call(v) + 0.62, v * length))
-		# the coping: long stones laid end to end over the hump
+		for row in 2:      # two courses inside
+			var zc := 0.3 - 0.2 * row
+			while zc < length - 0.25:
+				var l := minf(r.randf_range(0.42, 0.95), length - 0.2 - zc)
+				if length - 0.2 - zc - l < 0.3:
+					l = length - 0.2 - zc
+				Stones.block(tm, Vector3(sx * (half + 0.1 + r.randf_range(-0.012, 0.012)), line.call((zc + l * 0.5) / length) + 0.15 + row * 0.31, zc + l * 0.5), Vector3(0.22, 0.3, l - 0.022), "ancient_cut" if r.randf() < 0.75 else "stone_big_cut", Vector3(tip.call(zc + l * 0.5), r.randfn(0, 1.2), r.randfn(0, 1.2)), 3, 0.07)
+				zc += l
+		# the coping: rounded stones as long as an arm, rubbed hollow where people lean, one gone altogether
 		var z := 0.1
+		var gone := r.randi_range(3, 8)
+		var nth := 0
 		while z < length - 0.5:
-			var l := minf(r.randf_range(0.7, 1.1), length - 0.1 - z)
+			var l := minf(r.randf_range(0.6, 1.1), length - 0.1 - z)
 			if length - 0.1 - z - l < 0.45:
 				l = length - 0.1 - z
-			var y0: float = line.call(z / length)
-			var y1: float = line.call((z + l) / length)
-			tm.hewn(Vector3(sx * (half + 0.15), (y0 + y1) * 0.5 + 0.7, z + l * 0.5), Vector3(0.46 + r.randf_range(-0.03, 0.03), 0.17, l - 0.012), "stone", Vector3(rad_to_deg(-atan2(y1 - y0, l)), r.randf_range(-1.5, 1.5), 0), false, 0.12)
+			nth += 1
+			if nth != gone:
+				Stones.block(tm, Vector3(sx * (half + 0.15 + r.randfn(0, 0.012)), line.call((z + l * 0.5) / length) + 0.71 + r.randf_range(-0.014, 0.014), z + l * 0.5), Vector3(0.48 + r.randf_range(-0.04, 0.05), 0.2, l - 0.016), "ancient_cut", Vector3(tip.call(z + l * 0.5) + r.randfn(0, 0.8), r.randfn(0, 1.6), r.randfn(0, 2.2)), 5, 0.075, 0.12)
+			elif sx > 0.0:      # what grew in its place
+				tm.herb("bells", Vector3(sx * (half + 0.15), line.call((z + l * 0.5) / length) + 0.6, z + l * 0.5), 0.8, 1.0)
 			z += l
 		# a pier at each end
 		for e: float in [0.0, 1.0]:
 			var foot := Vector3(sx * (half + 0.17), line.call(e), length * e)
 			tm.hewn(foot + Vector3(0, -0.42, 0), Vector3(0.78, 0.6, 0.78), "stone_big", Vector3(0, 2.0 * sx, 0), true)      # its footing, in the bank
-			tm.hewn(foot + Vector3(0, 0.12, 0), Vector3(0.66, 0.62, 0.66), "stone_big", Vector3(0, r.randf_range(-3, 3), 0), true)
-			tm.hewn(foot + Vector3(0, 0.67, 0), Vector3(0.58, 0.5, 0.58), "stone_big", Vector3(0, r.randf_range(-4, 4), 0), true)
-			tm.hewn(foot + Vector3(0, 1.0, 0), Vector3(0.74, 0.17, 0.74), "stone_dark", Vector3(0, r.randf_range(-4, 4), 0), false, 0.15)
+			Stones.block(tm, foot + Vector3(0, 0.14, 0), Vector3(0.7, 0.6, 0.7), "ancient_cut", Vector3(0, r.randf_range(-3, 3), 0), 6, 0.06)
+			Stones.block(tm, foot + Vector3(0, 0.62, 0), Vector3(0.62, 0.4, 0.62), "ancient_cut", Vector3(0, r.randf_range(-4, 4), 0), 5, 0.06)
+			Stones.block(tm, foot + Vector3(0, 0.92, 0), Vector3(0.8, 0.2, 0.8), "stone_dark_cut", Vector3(0, r.randf_range(-4, 4), 0), 5, 0.06)
+			if (sx > 0.0) == (e > 0.5):      # corner to corner: a stone lantern house, a light kept in it for whoever comes late
+				for c in 4:
+					Stones.block(tm, foot + Vector3(0.2 if c % 2 else -0.2, 1.22, 0.2 if c / 2 else -0.2), Vector3(0.13, 0.44, 0.13), "ancient_cut", Vector3(0, r.randfn(0, 3), 0), 3, 0.05)
+				tm.cyl(foot + Vector3(0, 1.02, 0), 0.07, 0.13, "wax", 9, 0.06)
+				tm.flame(foot + Vector3(0, 1.15, 0), 0.11, 0.2)
+				Stones.block(tm, foot + Vector3(0, 1.5, 0), Vector3(0.74, 0.16, 0.74), "ancient_cut", Vector3(0, r.randfn(0, 2), 0), 5, 0.05, 0.25)
+				Stones.block(tm, foot + Vector3(0, 1.65, 0), Vector3(0.48, 0.18, 0.48), "ancient_cut", Vector3(0, r.randfn(0, 4), 0), 4, 0.06, 0.5)
+				J.turned(tm, foot + Vector3(0, 1.72, 0), [Vector2(0.1, 0), Vector2(0.075, 0.05), Vector2(0.12, 0.12), Vector2(0.1, 0.2), Vector2(0, 0.27)], 10, "ancient_smooth")
+			else:      # and an acorn, worn blunt
+				J.turned(tm, foot + Vector3(0, 1.0, 0), [Vector2(0.2, 0), Vector2(0.16, 0.05), Vector2(0.27, 0.12), Vector2(0.29, 0.19), Vector2(0.25, 0.21), Vector2(0.24, 0.32), Vector2(0.14, 0.46), Vector2(0.03, 0.52), Vector2(0, 0.52)], 14, "ancient_smooth")
+			tm.herb("ivy", foot + Vector3(sx * 0.37, 0.3, 0.05), 0.95, PI / 2 * sx)
 		# the ring of wedge stones round the arch
 		var count := 23
 		for k in count:
@@ -248,6 +295,11 @@ static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Calla
 			tm.push(Transform3D(Basis(tang.normalized() * -1.0, up, (tang.normalized() * -1.0).cross(up)), at + up * 0.14))
 			tm.hewn(Vector3(0, 0.05 if key else 0.0, 0), Vector3(l * 1.0, 0.46 if key else r.randf_range(0.3, 0.38), 0.2 if key else 0.14), "stone_big", Vector3.ZERO, false)
 			tm.pop()
+		# over the keystone the head of whatever lives in the water here, its nose worn off by floods
+		Art._beast_head(tm, Transform3D(Basis(Vector3.UP, sx * PI / 2) * Basis(Vector3.RIGHT, 0.12), Vector3(sx * (out + 0.02), line.call(0.5) - 0.62, length * 0.5)), 0.62, "ancient_smooth", 1)
+		for t: float in [0.24, 0.36, 0.66, 0.79]:
+			tm.herb("trail", Vector3(sx * (out + 0.06), line.call(t) + 0.5, t * length), 1.7, PI / 2 * sx, Color(0.93, 0.92, 0.86))
+			tm.herb("ivy", Vector3(sx * (out + 0.02), line.call(t) - 0.1, (t + 0.03) * length), 1.3, PI / 2 * sx)
 	# the vault underneath
 	J.sheet(tm, 1, 20, "stone_dark", Vector3.DOWN, Vector2(width, length * 0.8), func(u: float, v: float) -> Vector3:
 		var q := -cos(v * PI)
@@ -279,25 +331,69 @@ static func _wood_bridge(tm: TownMesh, length: float, width: float, line: Callab
 			J.beam(tt, Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), 1.0, 0.075, "wood" if v % 3 else "timber", v, {"parts": 4, "arris": 0.007, "rough": 0.004}))
 		z += w
 		i += 1
+	for q in 9:      # moss where the feet don't go
+		var t := r.randf_range(0.06, 0.94)
+		var side := -1.0 if q % 2 else 1.0
+		tm.herb("trail", Vector3(side * (half + 0.06), line.call(t) + 0.0, t * length), r.randf_range(0.7, 1.2), PI / 2 * side, Color(0.93, 0.92, 0.86))
+	const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 	for sx: float in [-1.0, 1.0]:
-		var x := sx * (half + 0.03)
-		var posts := maxi(4, roundi(length / 1.7))
+		var x := sx * (half + 0.05)
+		# the posts are young trees, no two of them straight, each let down past the deck and pinned
+		var posts := maxi(4, roundi(length / 1.75))
+		var heads := []
 		for k in posts + 1:
 			var t := float(k) / posts
 			var foot := Vector3(x, line.call(t), length * t)
 			var end := k == 0 or k == posts
-			J.beam(tm, foot + Vector3(0, -0.45, 0), foot + Vector3(sx * 0.03, 1.2 if end else 1.0, 0), 0.17 if end else 0.12, 0.17 if end else 0.12, "timber", seed_value + k, {"arris": 0.021, "rough": 0.006, "up": Vector3.BACK, "taper": 0.9})
 			if end:
-				J.turned(tm, foot + Vector3(sx * 0.03, 1.19, 0), [Vector2(0.07, 0), Vector2(0.1, 0.03), Vector2(0.06, 0.06), Vector2(0.1, 0.13), Vector2(0.075, 0.2), Vector2(0, 0.23)], 10, "wood_dark")
-			else:       # rope lashed where the rail crosses
-				for h: float in [0.93, 0.97]:
-					J.turned(tm, foot + Vector3(sx * 0.025, h, 0), [Vector2(0.086, 0), Vector2(0.1, 0.016), Vector2(0.086, 0.032)], 8, "rope")
-		for row in 2:
-			var pts := PackedVector3Array()
-			for k in 15:
-				var t := lerpf(-0.012, 1.012, k / 14.0)
-				pts.append(Vector3(x + sx * (0.03 if row else 0.01), line.call(t) + (1.04 if row else 0.52) + r.randf_range(-0.012, 0.012), length * t))
-			J.sweep(tm, pts, 0.13 if row else 0.075, 0.075 if row else 0.07, "timber", seed_value + 40 + row, {"arris": 0.022, "rough": 0.004})
+				continue
+			var top := foot + Vector3(sx * r.randf_range(0.0, 0.1), 1.02 + r.randf_range(-0.03, 0.03), r.randf_range(-0.07, 0.07))
+			Kit.limb(tm, [foot + Vector3(-sx * 0.02, -0.5, 0), foot + Vector3(sx * r.randf_range(0.0, 0.05), 0.4, r.randf_range(-0.05, 0.05)), top], 0.075, 0.055, "timber_old", seed_value + k, 9, 0.1, 0.5)
+			heads.append(top)
+			for y: float in [-0.04, 0.0, 0.04]:
+				J.turned(tm, top + Vector3(0, y - 0.03, 0), [Vector2(0.06, 0), Vector2(0.088, 0.016), Vector2(0.06, 0.036)], 8, "rope")
+			J.turned(tm, foot + Vector3(sx * 0.0, 0.05, 0), [Vector2(0.075, 0), Vector2(0.1, 0.018), Vector2(0.075, 0.04)], 8, "rope")
+		# the handrail: two long boughs that overlap in the middle, polished by hands
+		for half_way in 2:
+			var pts := []
+			for k in 7:
+				var t := lerpf(0.0, 0.56, k / 6.0) if half_way == 0 else lerpf(0.46, 1.0, k / 6.0)
+				pts.append(Vector3(x + sx * (0.05 + r.randf_range(-0.035, 0.035)), line.call(t) + 1.04 + 0.05 * half_way + r.randf_range(-0.035, 0.035), length * t))
+			Kit.limb(tm, pts if half_way == 0 else [pts[6], pts[5], pts[4], pts[3], pts[2], pts[1], pts[0]], 0.07, 0.042, "pole_grey", seed_value + 40 + half_way, 9, 0.08, 0.6)
+		# under it crooked branches, in whatever way they happened to fit
+		for k in posts:
+			var t0 := (k + 0.08) / posts
+			var t1 := (k + 0.92) / posts
+			var a := Vector3(x, line.call(t0) + 0.12, length * t0)
+			var b := Vector3(x + sx * 0.03, line.call(t1) + 0.93, length * t1)
+			if k % 2:
+				a.y = line.call(t0) + 0.93
+				b.y = line.call(t1) + 0.14
+			var c := a.lerp(b, 0.5) + Vector3(sx * 0.03, r.randf_range(-0.14, 0.14), r.randf_range(-0.1, 0.1))
+			Kit.limb(tm, [a, a.lerp(c, 0.5) + Vector3(0, r.randf_range(-0.05, 0.05), 0), c, b], 0.042, 0.026, "pole_grey", seed_value + 60 + k, 7, 0.12, 0.7)
+			var tip := c + Vector3(0, 0.34 * (1.0 if k % 3 else -1.0), r.randf_range(-0.3, 0.3))
+			Kit.limb(tm, [c, c.lerp(tip, 0.5) + Vector3(0, 0, 0.04), tip], 0.026, 0.016, "pole_grey", seed_value + 80 + k, 6, 0.1, 0.5)
+	# at each end two trunks that lean together over the way, a beast's head on each, a lantern where they cross
+	for e: float in [0.0, 1.0]:
+		var ze := length * e
+		var y: float = line.call(e)
+		for sx: float in [-1.0, 1.0]:
+			var foot := Vector3(sx * (half + 0.14), y, ze)
+			Kit.limb(tm, [foot + Vector3(sx * 0.05, -0.7, 0), foot + Vector3(sx * 0.1, 0.9, 0), foot + Vector3(-sx * 0.12, 2.15, 0), foot + Vector3(-sx * (half * 0.62), 3.1, sx * 0.09), Vector3(-sx * 0.42, y + 3.42, ze + sx * 0.09)], 0.15, 0.075, "timber_old", seed_value + 100 + int(sx) + int(e) * 4, 11, 0.12, 0.6, 0.35)
+			Art._beast_head(tm, Transform3D(Basis(Vector3.UP, sx * -PI / 2) * Basis(Vector3.RIGHT, 0.25), Vector3(-sx * 0.42, y + 3.36, ze + sx * 0.09)), 0.42, "timber_old", int(e))
+			for q in 5:
+				var a := TAU * q / 5.0 + sx
+				Stones.block(tm, foot + Vector3(sx * 0.05 + cos(a) * 0.3, 0.02, sin(a) * 0.3), Vector3(0.36, 0.3, 0.28), "ancient_cut", Vector3(r.randfn(0, 9), 90 - rad_to_deg(a), 0), 3, 0.13)
+			tm.herb("ivy", foot + Vector3(sx * 0.02, 0.5, 0.15 if e > 0.5 else -0.15), 0.8, 0.0 if e > 0.5 else PI)
+		for q in 4:
+			J.turned(tm, Vector3(0, y + 3.36 + q * 0.03, ze), [Vector2(0.1, 0), Vector2(0.13, 0.016), Vector2(0.1, 0.034)], 9, "rope")
+		tm.tube([Vector3(0, y + 3.4, ze), Vector3(0, y + 2.96, ze)], [0.012, 0.012], "rope", 5)
+		TownFurniture.lantern(tm, Vector3(0, y + 2.98, ze), "lantern", 1.0)
+	# and it stands in the water on two pairs of piles, braced, green where the stream reaches
+	for t: float in [0.36, 0.64]:
+		for sx: float in [-1.0, 1.0]:
+			Kit.limb(tm, [Vector3(sx * (half + 0.16), -2.0, length * t), Vector3(sx * (half - 0.05), -0.6, length * t), Vector3(sx * (half - 0.28), line.call(t) - 0.1, length * t)], 0.15, 0.11, "timber_old", seed_value + 120 + int(sx), 9, 0.1, 0.5)
+		J.beam(tm, Vector3(-half + 0.1, -0.5, length * t), Vector3(half - 0.2, line.call(t) - 0.35, length * t), 0.12, 0.07, "timber_old", seed_value + 130, {"arris": 0.02, "rough": 0.008})
 
 
 # ---------------------------------------------------------------- the notice board

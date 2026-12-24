@@ -414,6 +414,12 @@ static func get_mat(key: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm
+	elif key == "mushroom_pale":      # the Moonwell's own: ivory by day, a breath of light in the gills by night
+		var pm := ShaderMaterial.new()
+		pm.shader = load("res://art/shaders/glowcap.gdshader")
+		pm.set_shader_parameter("skin", Color(0.60, 0.53, 0.43))
+		pm.set_shader_parameter("glow", Color(0.36, 0.44, 0.44))
+		m = pm
 	elif key in ["bark", "bark_pale"]:
 		# the Heart Tree's bark, on smaller limbs
 		var bm := ShaderMaterial.new()

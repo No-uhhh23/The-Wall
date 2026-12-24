@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 19
+const CACHE_VERSION := 20
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -1293,11 +1293,10 @@ func _build_stream() -> void:
 		TownProps.bridge(tm, Vector3(br.a.x, _gy(br.a.x, br.a.y), br.a.y), Vector3(br.b.x, _gy(br.b.x, br.b.y), br.b.y), br.width, br.stone)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
-	tm.lathe(sp + Vector3(0, -0.24, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
-	await Pace.rest("town: bridges")
 	await preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
 	await Pace.rest("town: moonwell")
 	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
+	var gone := TownMesh.new()
 	for k in 7:
 		var a := TAU * k / 7.0
 		var p := sp + Vector3(cos(a) * 6.2, 0, sin(a) * 6.2)
@@ -1308,12 +1307,12 @@ func _build_stream() -> void:
 		tm.pop()
 		var mp := p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2)
 		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
-		TownProps.mushrooms(tm, mp, _rng, true)
+		TownProps.mushrooms(gone, mp, _rng, true)      # (they are in places/moonwell.gd now; this keeps the dice as they were)
 	await Pace.rest("town: moonwell")
 	tm.commit_in_squares(self, "Stream", 80.0)
 	await Pace.rest("town: stream commit")
-	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
-	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
+	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.66, 0.84, 0.90), 1.9, 14.0)
+	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.82, 0.93, 0.95), 34))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
 	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
 
