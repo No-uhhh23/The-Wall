@@ -138,10 +138,18 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 	if (black > 0.02) {
 		vec4 st = region_photo(L_BASALT, face, 6.0);
 		vec4 crag = region_photo(L_BASALT, face, 31.0);
-		vec3 rock = mix(vec3(0.045, 0.050, 0.064), vec3(0.185, 0.195, 0.235), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
+		vec3 rock = mix(vec3(0.042, 0.042, 0.046), vec3(0.150, 0.142, 0.145), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
 		vec4 col = region_pillars(face, p, nb, nm);
 		float rows = smoothstep(0.36, 0.45, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.76, 0.62, gn.y) * col.w;
 		rock *= mix(1.0, col.x, rows);
+		if (close > 0.01) {
+			// Within reach: chips and grain, black clefts, and lichen in rings where the damp stands.
+			float grain = region_photo(L_PALEROCK, face, 2.3).g;
+			rock *= mix(1.0, clamp(pow(grain, 2.2), 0.25, 1.9) * mix(0.30, 1.0, smoothstep(0.30, 0.46, crag.a * 0.6 + st.a * 0.4)), close);
+			vec4 spots = texture(noise_tex, face / 7.0);
+			float lichen = smoothstep(0.60, 0.68, spots.g * 0.7 + st.a * 0.3) * smoothstep(0.45, 1.0, grain);
+			rock = mix(rock, mix(vec3(0.050, 0.105, 0.080), vec3(0.150, 0.150, 0.085), smoothstep(0.40, 0.62, spots.r)), lichen * 0.7 * close);
+		}
 		c = mix(c, rock, black * steep * 0.95);
 		n = normalize(n + (region_bump(L_BASALT, face, 31.0, 2.2) + region_bump(L_BASALT, face, 4.3, 2.2) * close + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows) * steep * black);
 	}
