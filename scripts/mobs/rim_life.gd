@@ -245,7 +245,7 @@ static func flights(spawner: MobSpawner, p: Vector3, rays: Array) -> void:
 	for i in range(rays.size() - 1, -1, -1):
 		if not is_instance_valid(rays[i]):
 			rays.remove_at(i)
-		elif not rays[i].is_dead() and Mob._flat(rays[i].global_position - p).length() > RAY_SEES * 1.7:
+		elif rays[i].is_inside_tree() and not rays[i].is_dead() and Mob._flat(rays[i].global_position - p).length() > RAY_SEES * 1.7:
 			rays[i].queue_free()
 			rays.remove_at(i)
 	var inside := gen.rim.inside_by(p.x, p.z)
