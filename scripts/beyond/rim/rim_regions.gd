@@ -42,7 +42,7 @@ const STANDS := {
 		["glass", 2690, 480, 0, 1.0], ["glass", 2640, 520, 80, 0.7], ["glass", 3740, 560, 0, 1.1], ["glass", 3000, -300, 0, 0.9], ["glass", 2540, -60, 200, 1.0],
 		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
 		# basalt pillars in the western valley, where you first see the mountain
-		["colonnade", 2068, 928, 94, 1.75], ["colonnade", 2060, 762, 62, 1.5], ["colonnade", 2096, 868, 8, 0.95], ["colonnade", 2128, 800, 35, 0.7], ["colonnade", 2205, 712, 20, 0.8], ["colonnade", 2325, 745, 150, 0.9], ["colonnade", 2425, 740, 10, 0.8]],
+		["colonnade", 2068, 928, 94, 1.75], ["colonnade", 2060, 762, 62, 1.5], ["colonnade", 2096, 868, 8, 0.95], ["colonnade", 2128, 800, 35, 0.7], ["colonnade", 2205, 712, 20, 0.8], ["colonnade", 2325, 745, 150, 0.9], ["colonnade", 2425, 740, 10, 0.8], ["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
 
 var land: BeyondRimLand

@@ -49,9 +49,9 @@ static func _plan(gen: BeyondWorldGen) -> Array:
 		var stand: Array[Transform3D] = []
 		for k in rng.randi_range(6, 10):
 			var p := mid + Vector2.from_angle(rng.randf() * TAU) * 17.0 * sqrt(rng.randf())
-			var size := rng.randf_range(0.45, 1.05) * (1.7 if k == 0 else 1.0)
+			var size := rng.randf_range(0.45, 1.05) * (1.7 if k == 0 else 1.0) * (1.0 if mid in GROVES else 1.5)      # by the water they are seen from the far shore
 			var h := gen.height_at(p.x, p.y)
-			if h > 0.7 and stand.all(func(o: Transform3D) -> bool: return Vector2(o.origin.x, o.origin.z).distance_to(p) > 3.4):
+			if h > 0.7 and stand.all(func(o: Transform3D) -> bool: return Vector2(o.origin.x, o.origin.z).distance_to(p) > 4.2):
 				stand.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(p.x, h - 0.2 * size, p.y)))
 		if stand.size() > 2:
 			out.append([mid, rng.randi() % KINDS, stand])
