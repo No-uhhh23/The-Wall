@@ -653,7 +653,7 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 				all[part].append_array(s[part])
 			var c := PackedColorArray()
 			c.resize(s.v.size())
-			c.fill(TownMats.ware_color(key))
+			c.fill(TownMats.look_color(key))
 			colors.append_array(c)
 	if not colors.is_empty():
 		_add_surface(am, name, all, colors)
@@ -683,7 +683,7 @@ func commit_stones(parent: Node, node_name: String, see_to: float) -> void:
 
 
 ## Shaders whose surfaces can share one shadow: opaque, one-sided, standing still.
-const SOLID := ["town_surface", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
+const SOLID := ["town_surface", "town_surfaces", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
 	"great_bark", "heart_bark", "rock_prop_pbr", "cave_rock"]
 
 static func _is_solid(m: Material) -> bool:
@@ -697,11 +697,15 @@ static func cast_as_one(mi: MeshInstance3D, surfaces: Dictionary) -> void:
 	var all := PackedVector3Array()
 	var joined := 0
 	var own: Array[int] = []            # those that must cast as they are (cloth, leaves)
+	var has_metals := false
+	for i in from.get_surface_count():
+		has_metals = has_metals or from.surface_get_name(i) == "metals"
 	for i in from.get_surface_count():
 		var key := from.surface_get_name(i)
-		if key == "goods":
-			for k: String in TownMats.GOODS:
-				if surfaces.has(k):
+		if key == "goods" or key in TownMats.JOINED:
+			for k: String in surfaces:
+				var with := TownMats.joined(k) if surfaces[k].get("c", PackedColorArray()).is_empty() else ""
+				if with == key or key == "goods" and with == "metals" and not has_metals:
 					all.append_array(surfaces[k].v)
 			joined += 1
 		elif _is_solid(from.surface_get_material(i)):
@@ -709,7 +713,7 @@ static func cast_as_one(mi: MeshInstance3D, surfaces: Dictionary) -> void:
 			joined += 1
 		else:
 			own.append(i)
-	if joined < 2:
+	if joined == 0 or joined + own.size() < 2 and surfaces.size() < 2:
 		return
 	if _shade == null:
 		_shade = StandardMaterial3D.new()
@@ -848,7 +852,8 @@ func commit_paced(parent: Node, node_name: String, cast_shadows: bool = true, go
 		# materials are looked up here: TownMats fills its table as it goes
 		for key: String in _surfaces:
 			_mats_ready[key] = TownMats.get_mat(key)
-		_mats_ready["goods"] = TownMats.get_mat("goods")
+		for name: String in ["goods"] + TownMats.JOINED:
+			_mats_ready[name] = TownMats.get_mat(name)
 		var out: Array = [[]]
 		await Pace.on_worker(func() -> void: out[0] = _meshes(goods_range), "town mesh: surfaces")
 		made = out[0]
@@ -868,10 +873,19 @@ var _mats_ready := {}   # key -> material, looked up before a worker builds the 
 func _meshes(goods_range: float) -> Array:
 	var am := ArrayMesh.new()
 	var small := ArrayMesh.new() if goods_range > 0.0 else am
+	var joined := {}      # material -> the surfaces it draws at once
 	for key: String in _surfaces:
-		if not (key in TownMats.GOODS):
+		var with := TownMats.joined(key) if _surfaces[key].get("c", PackedColorArray()).is_empty() else ""
+		if with == "metals" and small == am:
+			with = "goods"
+		if with == "":
 			_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
-	_add_merged(small, "goods", TownMats.GOODS)
+		elif not joined.has(with):
+			joined[with] = [key]
+		else:
+			joined[with].append(key)
+	for with: String in joined:
+		_add_merged(small if with == "goods" else am, with, joined[with])
 	return [am, small]
 
 

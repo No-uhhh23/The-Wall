@@ -762,6 +762,8 @@ var _stubble := 0.0
 var _cheeks := false      # the beard runs up the cheeks: the skin under it is shaded too
 var _bald := false
 var _bald_mats: Array = []
+var _style := 0           # index into HAIR_STYLES, -1 = bald
+var _beard := 0           # index into BEARDS
 var _head_i := -1
 var _stubble_col := Color(0.25, 0.2, 0.17)
 
@@ -817,6 +819,8 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 			beard = clampi(int(want.beard), 0, BEARDS.size() - 1)
 			_stubble = 0.0
 	_bald = bald
+	_style = -1 if bald else style
+	_beard = beard
 	if bald:
 		path = ""
 		for mi: MeshInstance3D in model_meshes():
@@ -968,6 +972,7 @@ var _dyed := false   # vary() has given this body its own copies of the hair mat
 ## skull. What shows at an opening is the hair painted on the scalp (HairBack).
 ## Under a wide hat (CharacterLook.hat_brim > 0) the hair stays and ends inside the crown.
 func hatted(on: bool) -> void:
+	apart()
 	_ink(true)
 	var beside := look.get_node_or_null("VrmHair") as Node3D
 	var brim: float = look.hat_brim if on and _dyed else 0.0
@@ -1100,6 +1105,7 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 ## The hands take the colour of the gloves worn on them (CharacterLook.glove_mesh; the
 ## sculpted part is only the cuff and the plate on the back, tools/sculpt/trim_gloves.gd).
 func gloved() -> void:
+	apart()
 	if own or hair_only or skel == null:
 		return
 	var mesh: Mesh = look.glove_mesh()
@@ -1157,6 +1163,8 @@ func _far_lod() -> void:
 				stage += 1
 		if stage != _stage:
 			_dress_for(stage)
+		elif stage > 0 and not _far_shown:
+			_as_one()
 	if _face_far == null or face == null:
 		return
 	var far := d > FACE_FAR - (1.0 if _face_far.visible else 0.0)
@@ -1168,13 +1176,22 @@ func _far_lod() -> void:
 		face.mesh.visible = not far
 
 
-## Clothes at a distance. 1: jewels in the hair go, or they poke through the
-## hair's simpler shapes. 2: past 30 m the thin line round them has faded to
-## nothing, yet was still drawn, and body, hair and coat throw shadow enough.
-## 3: past 60 m the thicker lines have faded too. 4: no shadow.
-const STAGES := [20.0, 31.0, 61.0, 130.0]
+## Clothes at a distance. 1: one mesh for the whole person (far_folk.gd) throws the
+## shadow instead of every piece. 2: jewels in the hair go, or they poke through the
+## hair's simpler shapes. 3: past 30 m the thin line round them has faded to nothing, yet
+## was still drawn. 4: past 60 m the thicker lines have faded too. 5: no shadow.
+const STAGES := [10.0, 20.0, 31.0, 61.0, 130.0]
 const SHADOW_KEPT := ["Garb_chest", "Armor_chest", "Skull", "VrmBody", "VrmHair", "Cloak"]
 const HID := -2
+## From this stage on that one mesh would be all there is to see. 99, never: its colours are not close enough
+## yet (skin through cloth, smeared trims, the critic's look at PR 392); meant to be 3.
+const ONE_FROM := 99
+const FarFolk := preload("res://scripts/characters/far_folk.gd")
+var _far_one: MeshInstance3D
+var _far_shown := false
+var _far_job := {}                             # that mesh while it is being put together
+var _far_instead: Array[MeshInstance3D] = []   # what it stands in for, on no layer meanwhile
+var _far_cast: Array = []                      # [mesh, its shadow setting] while only the shadow is left to it
 var _stage := 0
 var _undressed: Array = []      # [mesh, surface (-1: the override), its own material, the plain one, its shadow setting]
 
@@ -1194,16 +1211,21 @@ func _dress_for(stage: int) -> void:
 			g.set_surface_override_material(e[1], e[2])
 	_undressed.clear()
 	_stage = stage
+	_far_lift()
 	if stage == 0:
+		apart()
+		return
+	if stage == 1:
+		_as_one()
 		return
 	for g: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
-		if (g == _face_shade and stage > 1) or (g.visible and g.name == "Garb" and g.get_parent().name == "Garb_head" and not look._covered.has("head")):
+		if (g == _face_shade and stage > 2) or (g.visible and g.name == "Garb" and g.get_parent().name == "Garb_head" and not look._covered.has("head")):
 			_undressed.append([g, HID, null, null, g.cast_shadow])
 			g.visible = false
-		elif g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and stage > 1 and (stage > 3 or not _shadow_kept(g)):
+		elif g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and stage > 2 and (stage > 4 or not _shadow_kept(g)):
 			_undressed.append([g, -1, null, null, g.cast_shadow])
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if stage < 2 or is_ancestor_of(g) or g.mesh == null:
+		if stage < 3 or is_ancestor_of(g) or g.mesh == null:
 			continue                 # the body's own ink: _ink()
 		if g.material_override:
 			var plain := _lineless(g.material_override, stage)
@@ -1217,6 +1239,70 @@ func _dress_for(stage: int) -> void:
 			if plain:
 				_undressed.append([g, i, m, plain, 0])
 				g.set_surface_override_material(i, plain)
+	_as_one()
+
+
+## Far enough: one mesh for the whole person (far_folk.gd), put together on another core over the next
+## looks. The very first one waits unseen until the graphics card is ready for its kind (FirstLook).
+func _as_one() -> void:
+	if own or hair_only or not _dyed:
+		return
+	if _far_one == null:
+		if _far_job.is_empty():
+			_far_job = FarFolk.begin(self)
+			return
+		_far_one = FarFolk.done(_far_job, self)
+		if _far_one == null:
+			return
+		_far_instead = _far_job.instead
+		_far_job = {}
+		_far_one.visible = false
+	if not FarFolk.may_be_seen():
+		return
+	var whole := _stage >= ONE_FROM
+	var shade := _stage < STAGES.size()
+	_far_shown = true
+	_far_one.visible = whole or shade
+	_far_one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if not whole else \
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for g in _far_instead:
+		if not is_instance_valid(g):
+			continue
+		if whole or g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			g.layers = 0
+		else:
+			_far_cast.append([g, g.cast_shadow])
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The pieces are seen and throw their shadows themselves again.
+func _far_lift() -> void:
+	for e: Array in _far_cast:
+		if is_instance_valid(e[0]):
+			e[0].cast_shadow = e[1]
+	_far_cast.clear()
+	for g in _far_instead:
+		if is_instance_valid(g):
+			g.layers = 1
+	if is_instance_valid(_far_one):
+		_far_one.visible = false
+	_far_shown = false
+
+
+## Every piece by itself again: somebody comes near, or has changed clothes (the next look from afar
+## puts them together anew).
+func apart() -> void:
+	if not _far_job.is_empty():
+		FarFolk.drop(_far_job)
+		_far_job = {}
+	if _far_one == null:
+		return
+	_far_lift()
+	if is_instance_valid(_far_one):
+		look._hanging.erase(_far_one)
+		_far_one.queue_free()
+	_far_one = null
+	_far_instead.clear()
 
 
 func _shadow_kept(g: Node) -> bool:
@@ -1233,7 +1319,7 @@ static func _lineless(m: Material, stage: int) -> Material:
 	if line == null or line.shader == null:
 		return null
 	var thin := line.shader.resource_path.ends_with("finery_outline.gdshader")
-	if not thin and (stage < 3 or not line.shader.resource_path.ends_with("/outline.gdshader")):
+	if not thin and (stage < 4 or not line.shader.resource_path.ends_with("/outline.gdshader")):
 		return null
 	if not m.has_meta("lineless"):
 		var plain := m.duplicate() as Material

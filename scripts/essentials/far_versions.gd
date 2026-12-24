@@ -28,12 +28,12 @@ static func add_surface(out: ArrayMesh, arrays: Array, coarser := true, least :=
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], versions)
 
 
-## `mesh` again, material and name of every surface kept; only the first `count` surfaces get versions for
-## afar. It reads the mesh back: on a worker, give Pace.on_worker `pump`.
-static func of(mesh: ArrayMesh, count := 99) -> ArrayMesh:
+## `mesh` again, material and name of every surface kept. `coarser`: which surfaces get versions for afar,
+## the first so many, or one 0 or 1 for each. It reads the mesh back: on a worker, give Pace.on_worker `pump`.
+static func of(mesh: ArrayMesh, coarser: Variant = 99) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for i in mesh.get_surface_count():
-		add_surface(out, mesh.surface_get_arrays(i), i < count)
+		add_surface(out, mesh.surface_get_arrays(i), i < coarser if coarser is int else coarser[i] == 1)
 		out.surface_set_material(i, mesh.surface_get_material(i))
 		out.surface_set_name(i, mesh.surface_get_name(i))
 	return out

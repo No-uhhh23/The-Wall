@@ -217,14 +217,7 @@ func _ground(world: Node3D) -> Node3D:
 	mat.shader = load("res://scenes/outpost/materials/town_ground.gdshader")
 	mat.set_shader_parameter("mask_tex", town.ground.paint_texture())
 	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
-	var c := TownGround.CHUNK
-	for j in range(0, TownGround.SZ - 1, c):
-		for i in range(0, TownGround.SX - 1, c):
-			var at := Vector2(TownGround.X0 + i + c * 0.5, TownGround.Z0 + j + c * 0.5)
-			if at.distance_to(Vector2(-35, -58)) < 75.0:
-				var mi := MeshInstance3D.new()
-				mi.mesh = town.ground._chunk_mesh(i, j, mini(i + c, TownGround.SX - 1), mini(j + c, TownGround.SZ - 1), mat)
-				g.add_child(mi)
+	await town.ground.build_meshes(mat, g)
 	for s: Dictionary in specs:
 		if s.name == "Apothecary":
 			await TownBuilding.build(town, s)

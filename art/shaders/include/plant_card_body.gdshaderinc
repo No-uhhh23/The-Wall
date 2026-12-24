@@ -7,6 +7,10 @@
 //   NORMAL   points out of the crown, so a cloud of cards shades as one
 //   COLOR    vertex colour x MultiMesh instance colour = leaf colour
 // Layer 15 = plain geometry (grass blades): no texture read.
+//
+// PLANT_WHOLE: a far tree drawn in one go (PlantMesh.whole). Layer 14 is its bark,
+// with UV as in plant_bark_body. The mesh holds both shapes of the kind, and the
+// alpha of the vertex and of the instance (1 or 0.5) say which one this tree is.
 
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 
@@ -19,6 +23,10 @@ uniform float emission_energy = 0.0;
 uniform vec4 emission_color : source_color = vec4(1.0);
 // Low plants shrink away between these distances instead of popping.
 uniform vec2 shrink = vec2(90000.0, 100000.0);
+#ifdef PLANT_WHOLE
+#include "res://art/shaders/include/plant_bark_look.gdshaderinc"
+varying float v_up;            // height over the foot
+#endif
 
 varying flat vec2 v_fade;
 varying flat vec2 v_layer;     // texture layer, accent
@@ -32,11 +40,23 @@ void vertex() {
 	v_layer = vec2(floor(CUSTOM0.b * 16.0 + 0.5), floor(CUSTOM0.a * 8.0 + 0.5));
 	v_shade = vec2(CUSTOM0.g, fract(dot(origin.xz, vec2(0.371, 0.593))) - 0.5);
 	v_out = NORMAL;
-	if (v_fade.x * v_fade.y <= 0.0) {
-		VERTEX = origin;   // another LOD draws this plant
+	bool gone = v_fade.x * v_fade.y <= 0.0;   // another LOD draws this plant
+	float flutter = CUSTOM0.r;
+#ifdef PLANT_WHOLE
+	v_up = VERTEX.y - origin.y;
+	if (v_layer.x > 13.5) {
+		// Bark swaps mid-way through the leaves' hand-over, so one LOD always shows.
+		gone = v_fade.x <= 0.5 || v_fade.y < 0.5;
+		v_fade = vec2(1.0);
+		flutter = 0.0;
+	}
+	gone = gone || (COLOR.a > 0.3 && COLOR.a < 0.75);
+#endif
+	if (gone) {
+		VERTEX = origin;
 	} else {
 		float size = length(MODEL_MATRIX[1].xyz);
-		VERTEX = plant_move(VERTEX, origin, size, UV2.x, UV2.y, CUSTOM0.r);
+		VERTEX = plant_move(VERTEX, origin, size, UV2.x, UV2.y, flutter);
 		float far = plant_viewer.w > 0.5 ? smoothstep(shrink.x, shrink.y, distance(origin, plant_viewer.xyz)) : 0.0;
 		VERTEX = mix(VERTEX, origin, far);
 	}
@@ -57,7 +77,14 @@ vec3 accent_color(float i) {
 void fragment() {
 	vec3 card = cross(dFdx(v_at), dFdy(v_at));
 	vec4 t = vec4(0.6, 0.0, 0.8, 1.0);
+#ifdef PLANT_WHOLE
+	bool bark = v_layer.x > 13.5;
+	vec3 info = vec3(v_up, v_shade.x, v_shade.y + 0.5);
+	vec4 rind = texture(albedo_height, vec3(vec2(UV.x, -UV.y / tile) + vec2(info.z * 3.0, info.z * 7.0), float(layer)));
+	if (!bark) {
+#else
 	if (v_layer.x < 14.5) {
+#endif
 		t = texture(cards, vec3(UV, v_layer.x));
 	}
 	vec3 c = COLOR.rgb * t.r * brightness;
@@ -81,7 +108,17 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = 0.82;
 	float a = t.a;
+#ifdef PLANT_WHOLE
+	float mossy = 0.0;
+	if (bark) {
+		ALBEDO = bark_color(rind, UV, info, COLOR.rgb, normalize(v_out), 0.0, mossy);
+		EMISSION = vec3(0.0);
+		AO = v_shade.x * mix(0.6, 1.0, rind.a);
+		ROUGHNESS = mix(0.9, 0.95, mossy);
+	} else {
+#else
 	if (v_layer.x < 14.5) {
+#endif
 		// Seen along its edge a card is a smear, not leaves: let it thin out.
 		float facing = abs(dot(normalize(card + 1e-9), normalize(v_at - CAMERA_POSITION_WORLD)));
 		a *= smoothstep(0.04, 0.26, facing);
@@ -98,8 +135,18 @@ void fragment() {
 #ifdef PLANT_TOON
 	SPECULAR = 0.0;
 	v_paint = t.r;
+#ifdef PLANT_WHOLE
+	v_paint = bark ? rind.a : t.r;
+	v_rim = bark ? 1.0 : 0.0;
+#endif
 #else
 	SPECULAR = 0.25;
 	BACKLIGHT = ALBEDO * leaf_glow;
+#ifdef PLANT_WHOLE
+	if (bark) {
+		SPECULAR = 0.3;
+		BACKLIGHT = vec3(0.0);
+	}
+#endif
 #endif
 }

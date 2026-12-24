@@ -76,7 +76,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+const CACHE_HASHED := ["res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
 ## The old city leaves its walls and columns out here, and lamps, trees and
@@ -197,6 +197,7 @@ func build(shaft_xs: Array) -> void:
 	_build_markers()
 	await Pace.rest("town: markers")
 	await _thin_far_shadows()
+	await _thin_far_houses()
 	print_verbose("Town: ground %d ms, buildings %d ms, rest %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
 	if use_cache:
 		var t3 := Time.get_ticks_msec()
@@ -524,6 +525,39 @@ func _thin_far_shadows() -> void:
 	await _thin_far(list, "town: far shadows")
 
 
+## The houses and everything else made in code: corners that touching triangles share are kept once (they were
+## 400 MB on the graphics card, each worked out up to six times), and what is solid gets coarser versions for
+## the distance. Rooms and small goods, which are not drawn from afar, only get the first.
+func _thin_far_houses() -> void:
+	var list: Array = []
+	var same := {}      # mesh -> everything that shows it
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var am := mi.mesh as ArrayMesh
+		if am == null or am.get_surface_count() == 0 or mi.name == "Shadow" or mi.skin:
+			continue
+		if same.has(am):
+			same[am].append(mi)
+			continue
+		var corners := 0
+		var solid := PackedByteArray()
+		var plain := true
+		for i in am.get_surface_count():
+			corners += am.surface_get_array_len(i)
+			solid.append(int(TownMesh._is_solid(am.surface_get_material(i))))
+			plain = plain and am.surface_get_array_index_len(i) == 0 and am.surface_get_primitive_type(i) == Mesh.PRIMITIVE_TRIANGLES \
+				and am.surface_get_format(i) & ~(Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_COLOR) & 0x1fff == 0
+		if not plain or corners < 600:
+			continue
+		if mi.visibility_range_end > 0.0 and mi.visibility_range_end < 60.0:
+			solid.fill(0)
+		same[am] = [mi]
+		list.append([mi, solid, mi.lod_bias])
+	await _thin_far(list, "town: far houses")
+	for all: Array in same.values():
+		for mi: MeshInstance3D in all:
+			mi.mesh = all[0].mesh
+
+
 ## Coarser far versions (FarVersions.of) for every entry of `list`, all cores at
 ## once: [MeshInstance3D, surfaces, lod_bias]. One by one they kept the loading
 ## screen waiting ~7 s on a cold build.
@@ -569,7 +603,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in TownMats.JOINED or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads

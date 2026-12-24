@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ##   var h := Herbs.new()
 ##   h.add("flowers", Transform3D(...), Herbs.petal(rng))
-##   h.commit(parent)      # one MultiMesh per kind and variant
+##   h.commit(parent)      # one MultiMesh per kind and variant (a handful shares one variant)
 ##
 ## Foot at the origin, +Y up. "ivy" grows in the XY plane and faces +Z;
 ## "trail" and "bundle" hang down from the origin.
@@ -55,6 +55,28 @@ func _split() -> void:
 		_list.erase(key)
 
 
+## A handful of one kind shares one shape: each shape is two draws of its own (plants and their shadow), and
+## turned and sized as they are, nobody tells five of the same daisies apart.
+func _few() -> void:
+	var kinds := {}
+	for key: String in _list:
+		var part := key.split(" ", true, 2)
+		kinds.get_or_add(part[0] + ("" if part.size() < 3 else " " + part[2]), []).append(key)
+	for keys: Array in kinds.values():
+		var all := 0
+		var most: String = keys[0]
+		for key: String in keys:
+			all += _list[key].size()
+			if _list[key].size() > _list[most].size():
+				most = key
+		if all > (6 if most.begins_with("ivy") else 15):
+			continue
+		for key: String in keys:
+			if key != most:
+				_list[most].append_array(_list[key])
+				_list.erase(key)
+
+
 func is_empty() -> bool:
 	return _list.is_empty()
 
@@ -63,6 +85,7 @@ func commit(parent: Node) -> void:
 	if _list.is_empty():
 		return
 	_split()
+	_few()
 	var root := Node3D.new()
 	root.name = "Herbs"
 	parent.add_child(root)

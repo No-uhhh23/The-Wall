@@ -321,23 +321,21 @@ static func get_mat(key: String) -> Material:
 	if _cache.has(key):
 		return _cache[key]
 	var m: Material
-	if key == "goods" or WARES.has(key):
+	if key in ["walls", "paving", "setts"]:
+		m = _many(key)
+	elif key == "goods" or key == "metals" or WARES.has(key):
 		m = ShaderMaterial.new()
 		m.shader = load("res://art/shaders/wares.gdshader")
 		m.set_shader_parameter("specular_strength", 0.75)
 		m.set_shader_parameter("specular_glossiness", 60.0)
 		m.set_shader_parameter("rim_strength", 0.1)
-		if key != "goods":
+		if WARES.has(key):
 			m.set_shader_parameter("solo", WARES[key])
 			m.set_shader_parameter("solo_color", SURFACES[key][1])
 	elif SURFACES.has(key):
 		m = _surface(SURFACES[key])
 	elif is_cut(key):
-		# the same stone as its wall, as single dressed blocks (TownMesh.hewn)
-		var b: Array = SURFACES[key.trim_suffix("_cut")]
-		var opts: Dictionary = (b[4] as Dictionary).duplicate()
-		opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
-		m = _surface([P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
+		m = _surface(_cut_of(key.trim_suffix("_cut")))
 	elif key == "canvas":       # the market's old cloth, its dye in the vertices (MarketStall)
 		var cm := ShaderMaterial.new()
 		cm.shader = load("res://art/shaders/market_cloth.gdshader")
@@ -517,25 +515,122 @@ static func _aged(c: Color) -> Color:
 static func _surface(d: Array) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SURFACE
-	m.set_shader_parameter("pattern", d[0])
-	var old: bool = d[0] in [P.PLASTER, P.SHINGLES, P.BRICK] and not d[4].get("indoor", false)
-	m.set_shader_parameter("base_color", _aged(d[1]) if old else d[1])
-	m.set_shader_parameter("gap_color", d[2])
-	m.set_shader_parameter("tile_size", d[3])
-	var weather: Dictionary = PATTERN_WEATHER.get(d[0], {})
-	for k in weather:
-		m.set_shader_parameter(k, weather[k])
-	if d[4].get("indoor", false):
-		m.set_shader_parameter("lived_in", true)
-		for k in INDOOR:
-			m.set_shader_parameter(k, INDOOR[k])
-	for k in (d[4] as Dictionary):
-		if k != "indoor":
-			m.set_shader_parameter(k, d[4][k])
+	var p := _params(d)
+	for k: String in p:
+		m.set_shader_parameter(k, p[k])
 	carve(m, d)
 	return m
 
 
+## A row of SURFACES as town_surface.gdshader's uniforms.
+static func _params(d: Array) -> Dictionary:
+	var old: bool = d[0] in [P.PLASTER, P.SHINGLES, P.BRICK] and not d[4].get("indoor", false)
+	var p := {"pattern": d[0], "base_color": _aged(d[1]) if old else d[1], "gap_color": d[2], "tile_size": d[3]}
+	p.merge(PATTERN_WEATHER.get(d[0], {}), true)
+	if d[4].get("indoor", false):
+		p["lived_in"] = true
+		p.merge(INDOOR, true)
+	p.merge(d[4], true)
+	p.erase("indoor")
+	return p
+
+
+## A single dressed block (TownMesh.hewn) of the same stone as the wall `key`.
+static func _cut_of(key: String) -> Array:
+	var b: Array = SURFACES[key]
+	var opts: Dictionary = (b[4] as Dictionary).duplicate()
+	opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
+	return [P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts]
+
+
+# ------------------------------------------------------ many looks in one draw
+
+## Materials that hold many of the surfaces above at once, so a house costs three or four draws and not twenty.
+## The vertices say which one they are (look_color); town_surfaces.gdshader reads the rest from a table.
+## Stone floors and cobbles have carved sheets of their own, so they stay apart. "metals" is the wares' shader,
+## which has always worked that way, for what is seen from afar (GOODS are not).
+const JOINED := ["walls", "paving", "setts", "metals"]
+static var _rows := {}      # key -> its row in the table
+
+
+## Which of JOINED (or "goods") the surface `key` is drawn with; "" for one drawn by itself.
+static func joined(key: String) -> String:
+	if WARES.has(key):
+		return "goods" if key in GOODS else "metals"
+	var k := _row_key(key)
+	if k == "":
+		return ""
+	match SURFACES[key][0] if SURFACES.has(key) else P.BLOCK:
+		P.FLAGSTONE: return "paving"
+		P.COBBLES: return "setts"
+	return "walls"
+
+
+## `key` if it has a row in the table, else "". Glass keeps its hours in the vertex colours, and a polished
+## thing its highlight in the material: they stay as they are.
+static func _row_key(key: String) -> String:
+	if _rows.is_empty():
+		var rows := {}
+		for k: String in SURFACES:
+			var d: Array = SURFACES[k]
+			if d[0] == P.GLASS or WARES.has(k) or k == "goods" or d[4].has("specular_strength") or d[4].has("emission_energy"):
+				continue
+			rows[k] = rows.size()
+			if d[0] in [P.MASONRY, P.BLOCK, P.FLAGSTONE, P.COBBLES, P.BRICK]:
+				rows[k + "_cut"] = rows.size()
+		assert(rows.size() <= 256)
+		_rows = rows
+	return key if _rows.has(key) else ""
+
+
+## What the vertices of the surface `key` carry when it is drawn with others.
+static func look_color(key: String) -> Color:
+	return ware_color(key) if WARES.has(key) else Color(1, 1, 1, _rows[key] / 255.0)
+
+
+static func _many(name: String) -> ShaderMaterial:
+	if _table == null:
+		_table = _make_table()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/outpost/materials/town_surfaces.gdshader")
+	m.set_shader_parameter("looks", _table)
+	carve(m, [{"walls": P.MASONRY, "paving": P.FLAGSTONE, "setts": P.COBBLES}[name], null, null, Vector2.ONE])
+	return m
+
+
+static var _table: ImageTexture
+
+## One row for each look: see the defines at the top of town_surface.gdshaderinc.
+static func _make_table() -> ImageTexture:
+	const USUAL := {"gap_width": 0.08, "tint_variation": 0.14, "alt_color": Color(0.55, 0.6, 0.35), "alt_amount": 0.0, "bump_strength": 1.0, "grime": 0.12, "sheet": 12.0,
+		"detail_strength": 0.55, "edge_wear": 0.5, "moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.25, "patch_amount": 0.0, "silver_amount": 0.0, "crack_amount": 0.0,
+		"metallic": 0.0, "roughness": 1.0, "reflectivity": 0.0, "paint_strength": 0.1}      # as in the shader
+	_row_key("")
+	# what a source_color uniform turns into: OpenGL reckons with the colours as they are
+	var plain := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var ink := func(c: Color) -> Color: return c if plain else c.srgb_to_linear()
+	var im := Image.create_empty(8, 256, false, Image.FORMAT_RGBAF)
+	for key: String in _rows:
+		var d: Array = SURFACES[key] if SURFACES.has(key) else _cut_of(key.trim_suffix("_cut"))
+		var p := USUAL.duplicate()
+		p.merge(_params(d), true)
+		if PAVED.has(d[0]):
+			p["sheet"] = PAVED[d[0]][1]
+		var row: int = _rows[key]
+		var put := func(x: int, c: Color, a: float) -> void: im.set_pixel(x, row, Color(c.r, c.g, c.b, a))
+		var carved: bool = d[0] in CARVED and d[3].x <= 10.0
+		put.call(0, ink.call(p.base_color), float(p.pattern))
+		put.call(1, ink.call(p.gap_color), p.gap_width)
+		put.call(2, Color(p.tile_size.x, p.tile_size.y, p.sheet), float(int(p.get("lived_in", false)) + 2 * int(carved) + 4 * int(p.get("slab", false)) + 8 * int(p.get("ware", false))))
+		put.call(3, ink.call(p.alt_color), p.alt_amount)
+		put.call(4, Color(p.tint_variation, p.bump_strength, p.grime), p.detail_strength)
+		put.call(5, Color(p.edge_wear, p.moss_amount, p.lichen_amount), p.streak_amount)
+		put.call(6, Color(p.patch_amount, p.silver_amount, p.crack_amount), p.paint_strength)
+		put.call(7, Color(p.metallic, p.roughness, p.reflectivity), 0.0)
+	return ImageTexture.create_from_image(im)
+
+
+const CARVED := [P.BLOCK, P.FLAGSTONE, P.COBBLES, P.MASONRY]
 const STONE := {"stone_relief": "wall_relief", "stone_paint": "wall_paint", "face_relief": "face_relief", "face_paint": "face_paint"}
 ## Floors read a sheet of their own: [name, how many tiles it is wide].
 const PAVED := {P.FLAGSTONE: ["pave", 8.0], P.COBBLES: ["cobble", 12.0]}
@@ -544,7 +639,7 @@ const PAVED := {P.FLAGSTONE: ["pave", 8.0], P.COBBLES: ["cobble", 12.0]}
 ## Gives stone its hand-carved sheets (tools/sculpt/stonework.py). Also used by
 ## BeyondMats and SecretMats. Courses of 30 m (column drums) keep their drawn joints and take only the face.
 static func carve(m: ShaderMaterial, d: Array) -> void:
-	if not d[0] in [P.BLOCK, P.FLAGSTONE, P.COBBLES, P.MASONRY]:
+	if not d[0] in CARVED:
 		return
 	m.set_shader_parameter("hewn", d[3].x <= 10.0)
 	for k in STONE:

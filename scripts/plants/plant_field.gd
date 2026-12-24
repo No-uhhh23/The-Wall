@@ -55,7 +55,7 @@ func finish() -> void:
 	for i in _xf.size():
 		kinds[[_sp[i], _var[i] % 2]] = true
 		var o := _xf[i].origin
-		var k := [floori(o.x / cell), floori(o.z / cell), _sp[i], _var[i] % 2]
+		var k := [floori(o.x / cell), floori(o.z / cell), _sp[i]]
 		if not cells.has(k):
 			cells[k] = PackedInt32Array()
 		cells[k].append(i)
@@ -66,12 +66,12 @@ func finish() -> void:
 		await Pace.rest("plants: far cell %s" % k[2])
 		var ids: PackedInt32Array = cells[k]
 		var low := PlantMesh.is_low(k[2])
-		var mmi := _instance(PlantMesh.lod(k[2], k[3], 2, toon), ids.size())
-		mmi.name = "Far_%d_%d_%s_%d" % k
+		var mmi := _instance(PlantMesh.whole(k[2], toon), ids.size())
+		mmi.name = "Far_%d_%d_%s" % k
 		# The node sits at the cell's middle, so the distance check is about the cell.
 		for n in ids.size():
 			mmi.multimesh.set_instance_transform(n, _xf[ids[n]])
-			mmi.multimesh.set_instance_color(n, _col[ids[n]])
+			mmi.multimesh.set_instance_color(n, PlantMesh.whole_color(_col[ids[n]], _var[ids[n]] % 2))
 		mmi.visibility_range_end = low_range + cell * 0.7 if low else tree_range
 		mmi.visibility_range_end_margin = 60.0
 		if not low:

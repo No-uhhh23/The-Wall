@@ -32,7 +32,7 @@ func check(ok: bool, what: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
-		await process_frame
+		await physics_frame      # a sixtieth of a second; without a picture to draw process frames run ahead of the clock
 
 
 func _run() -> void:

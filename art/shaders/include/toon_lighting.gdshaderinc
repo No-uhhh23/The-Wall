@@ -48,6 +48,9 @@ varying float v_gloss;
 #ifdef TOON_SHEEN   // with TOON_GLOSS: how small the highlight is, 8 leather .. 90 wet or polished
 varying float v_tight;
 #endif
+#ifdef TOON_RIM_SOME   // only part of the surface has the rim: 1 = here, 0 = not
+varying float v_rim;
+#endif
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
@@ -95,6 +98,9 @@ void light() {
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	rim = smoothstep(1.0 - rim_width - rim_softness, 1.0 - rim_width + rim_softness, rim);
 	rim *= mix(dist_fade, amount, rim_sun_bias);
+#ifdef TOON_RIM_SOME
+	rim *= v_rim;
+#endif
 	spec += rim_color.rgb * rim * rim_strength;
 #endif
 	SPECULAR_LIGHT += lc * spec;
