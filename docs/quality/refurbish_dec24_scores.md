@@ -381,3 +381,8 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 2 | places | 6 | 33 | The Inn Under the Dune | 7 | Was an 8. The corner is closed, but the new drifts are smooth pale domes laid on the sand |
 | 2 | places | 6 | 42 | The Cloud Fishers | 9 | On the brink itself, nets full of cloud over the drop. The idea is told in one look |
 | 2 | places | 6 | 48 | Ring for the Ferry | 8 | A great bell under a red roof, the first thing you see, you want to ring it. Next: the crates are new and clean |
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 3 | places | 7 | 33 | The Inn Under the Dune | 8 | The wall stands in the dune, drifts in the same sand and ripples. Next: sand heaped over one corner of the roof |
+| 3 | places | 7 | 35 | The Walker's Well | 8 | The dune rises to the stones by itself, the wheel stands clear against the sky. Next: footprints up to it |
