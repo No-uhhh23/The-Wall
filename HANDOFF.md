@@ -319,6 +319,12 @@ building cast from one merged shape, a child called "Shadow", instead of once pe
 plaza, market, districts and nature meshes, castles, sites, small places and secret places: 33 to 40% fewer draws at a castle,
 pictures the same. Whoever changes such a mesh's layers or visibility range has to do the same to "Shadow", and must
 not turn its cast_shadow off (it would be drawn): hide or free it.
+In the outpost "Shadow" also has coarser versions for the distance (`_thin_far_shadows` in town_builder.gd, once, before the
+cache is written), and so have the garden plants (`herbs.gd`), both through `scripts/essentials/far_versions.gd`: a mesh put
+together in code has none by itself and is drawn whole however far off. Fifth to a quarter of the town's triangles, pictures
+the same (Dec 24). Plants keep at least a third of their triangles: with fewer, ivy and flower beds turned thin from 36 m.
+Trap: Godot's triangle counter counts a MultiMesh whose mesh has coarser versions as ONE plant, so its numbers fall far more
+than what is drawn. Compare those by hand, or compare pictures and leave them out of the count.
 
 The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
 - `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.

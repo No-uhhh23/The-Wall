@@ -24,6 +24,7 @@ func _r() -> void:
 		await scene.world_ready
 		while not scene.north_ready or (scene.get("rim_ready") == false): await process_frame
 	else:
+		SaveGame.intro_done = true      # or the climb stands there, and hides the town from the first view
 		scene = load("res://scenes/main.tscn").instantiate()
 		root.add_child(scene); current_scene = scene
 	for i in 90: await process_frame
@@ -46,6 +47,7 @@ func _r() -> void:
 		for i in 30: await process_frame
 		cam.global_position = at; cam.rotation_degrees = Vector3(f[4], f[3], 0); cam.make_current()
 		paused = true
+		await process_frame      # the renderer hears of the camera's move only then: without it every view is the one before
 		root.scaling_3d_scale = 1.0
 		root.mesh_lod_threshold = float(a.lod)
 		for i in 2: RenderingServer.force_draw(false)

@@ -90,6 +90,7 @@ var ground_mat: ShaderMaterial      # the painted ground's, for humps of turf la
 var _land := RID()
 const Places := preload("res://scripts/outpost/town/places/places.gd")
 const Ways := preload("res://scripts/world/ways.gd")
+const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 var anim: TownAnim
 var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
 var stream_pts := PackedVector2Array()
@@ -194,6 +195,7 @@ func build(shaft_xs: Array) -> void:
 	await Pace.rest("town: nature")
 	_build_markers()
 	await Pace.rest("town: markers")
+	await _thin_far_shadows()
 	print_verbose("Town: ground %d ms, buildings %d ms, rest %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
 	if use_cache:
 		var t3 := Time.get_ticks_msec()
@@ -503,6 +505,24 @@ func _save_cache(key: String) -> void:
 	var done := FileAccess.open(dir + "/done", FileAccess.WRITE)
 	if done:
 		done.store_string(str(i))
+
+
+## The plain shapes that cast the houses' and street things' shadows (TownMesh.cast_as_one) get coarser
+## versions. A shadow two hundred metres off is a few dots of the shadow map wide; whole, these shapes were
+## a third of everything the town draws. Done once: the cache keeps them.
+func _thin_far_shadows() -> void:
+	for s: MeshInstance3D in find_children("Shadow", "MeshInstance3D", true, false):
+		if not s.mesh is ArrayMesh:
+			continue
+		var made: Array = [null]
+		var from := s.mesh as ArrayMesh
+		# (cloth and leaves, after the first surface, move or are cut out: they stay whole)
+		await Pace.on_worker(func() -> void: made[0] = FarVersions.of(from, 1), "town: far shadows", true)
+		if not is_instance_valid(s) or made[0] == null:
+			return
+		s.mesh = made[0]
+		s.lod_bias = 0.3
+		await Pace.rest("town: far shadows")
 
 
 func _set_owner(n: Node, o: Node) -> void:
