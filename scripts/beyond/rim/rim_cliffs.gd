@@ -11,6 +11,9 @@ var gen: BeyondWorldGen
 var rim: BeyondRim
 
 const NEAR := 90.0                    # metres from a block within which its rock is solid
+## Godot guesses the coarser versions far worse than they are (7 m off for half the triangles), so 5 km
+## away every block was still drawn at its finest. Now half from about 1.4 km, a quarter from 3.4 km.
+const FAR_BIAS := 0.25
 var _rocks := {}                      # block (x, z) -> its mesh
 var _bodies := {}                     # block -> StaticBody3D, or null while it is being made
 var _wait := 0.0
@@ -37,6 +40,7 @@ func setup(on: BeyondRimLand) -> void:
 		mi.name = "Rock_" + names[k].get_basename()
 		mi.mesh = made[k]
 		mi.material_override = m
+		mi.lod_bias = FAR_BIAS
 		mi.position = Vector3(rim.origin.x + int(part[0]) * BeyondRimLand.BLOCK, 0, rim.origin.y + int(part[1]) * BeyondRimLand.BLOCK)
 		add_child(mi)
 		_rocks[Vector2i(int(part[0]), int(part[1]))] = mi
