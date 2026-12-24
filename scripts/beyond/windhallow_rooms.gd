@@ -336,7 +336,7 @@ func _links_in(m: TownMesh, line: Array, mat: String, big := 1.0) -> void:
 
 ## Hounds lying into the wind, on either side of the stair.
 func _beast(p: Vector3, sx: float) -> void:
-	_later.append(_stand.bind("far_hound0" if sx > 0.0 else "far_hound1", tm.xf * Transform3D(Basis(Vector3.UP, PI + deg_to_rad(sx * 6.0)).scaled(Vector3.ONE * 1.12), p + Vector3(0, 0.05, 0))))
+	_later.append(_stand.bind("far_hound0" if sx > 0.0 else "far_hound1", tm.xf * Transform3D(Basis(Vector3.UP, deg_to_rad(sx * 6.0)).scaled(Vector3.ONE * 1.12), p + Vector3(0, 0.05, 0))))
 
 
 ## Fire that has to live out here has a bronze shell round its back.
@@ -389,7 +389,7 @@ func _great_hall() -> void:
 			ins.tube([Vector3(sx * 8.62, y + 4.7, z), Vector3(sx * 8.35, y + 6.0, z), Vector3(rail.x, y + 6.95 - rail.y, z)], [0.16, 0.24, 0.17], "timber", 7)
 			ins.box(Vector3(sx * 8.7, y + 4.9, z), Vector3(0.5, 0.35, 0.6), "metal_gale", Vector3.ZERO, false)
 		for k in 3:      # off the bows of ships she took or lost
-			var at := Transform3D(Basis(Vector3.UP, -sx * PI * 0.5).scaled(Vector3.ONE * 1.9), Vector3(sx * 16.75, y + 0.05, zc - 6.4 + k * 6.4))
+			var at := Transform3D(Basis(Vector3.UP, sx * PI * 0.5).scaled(Vector3.ONE * 1.9), Vector3(sx * 16.75, y + 0.05, zc - 6.4 + k * 6.4))
 			_later.append(_stand.bind("far_figurehead", at, false, NEAR, true))
 	await Pace.rest("windhallow: the hull")
 	for k in 3:      # the watch sleeps where a ship's watch sleeps
@@ -551,9 +551,10 @@ func _chapel() -> void:
 	var z0 := 17.0
 	var z1 := 40.0
 	# she who stands in the wind, over the altar
-	_later.append(_stand.bind("far_figurehead", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 2.15), Vector3(x, y + 0.4, z1 - 1.55)), true, NEAR, true))
+	_later.append(_stand.bind("far_figurehead", Transform3D(Basis().scaled(Vector3.ONE * 2.15), Vector3(x, y + 0.4, z1 - 1.55)), true, NEAR, true))
 	# a ship for every crew that came home, all under way toward the altar
-	var fleet := [[0.0, 5.7, 5.2, 4.4, "cloth_oat", 4.0], [-2.2, 9.5, 6.6, 2.7, "cloth_slate", -9.0], [2.3, 11.6, 5.7, 3.1, "cloth_rust", 7.0], [-0.6, 15.2, 6.9, 2.4, "cloth_oat", -3.0], [2.4, 6.4, 7.6, 1.8, "cloth_brown", 12.0]]
+	var fleet := [[0.3, 12.2, 4.5, 4.6, "cloth_oat", 38.0], [-2.7, 7.6, 4.9, 2.6, "cloth_slate", 152.0], [2.9, 9.2, 5.3, 2.9, "cloth_rust", 14.0], [-2.6, 16.6, 5.0, 2.7, "cloth_oat", 62.0], [2.6, 17.4, 4.3, 2.1, "cloth_brown", -40.0]]
+	_floor_over(Rect2(x - 4.6, z0 + 0.9, 9.2, z1 - z0 - 6.2), y + 0.088, "floor_gale")
 	for e: Array in fleet:
 		var at := Vector3(x + float(e[0]), y + float(e[2]), z0 + float(e[1]))
 		var long: float = e[3]
@@ -563,6 +564,10 @@ func _chapel() -> void:
 			ins.tube([a, Vector3(at.x, y + 9.2 + maxf(0.0, 8.0 - absf(at.x - x) * 1.6) * 0.25, a.z)], [0.012, 0.012], "rope", 4)
 		await Pace.rest("windhallow: little ships")
 	_coil(Vector3(x - 3.4, y + 0.42, z1 - 3.4), 0.5)
+
+
+func _floor_over(r: Rect2, y: float, mat: String) -> void:
+	ins.box(Vector3(r.get_center().x, y, r.get_center().y), Vector3(r.size.x, 0.01, r.size.y), mat, Vector3.ZERO, false)
 
 
 # --- The crypt -----------------------------------------------------------------------------------------
@@ -596,7 +601,7 @@ func _tomb(q: Vector3) -> void:
 		ins.quad(o + Vector3(-a.x, 0, a.z), o + Vector3(a.x, 0, a.z), o + Vector3(b.x, 0, b.z), o + Vector3(-b.x, 0, b.z), dark, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	for z: float in [-0.95, 0.95]:      # chocks
 		ins.box(q + Vector3(0, 0.16, z), Vector3(1.25, 0.34, 0.3), dark, Vector3.ZERO, false)
-	_later.append(_stand.bind("far_lord", Transform3D(Basis(Vector3.UP, PI), q + Vector3(0, 0.86, 0.08)), false, NEAR))
+	_later.append(_stand.bind("far_lord", Transform3D(Basis(), q + Vector3(0, 0.86, 0.08)), false, NEAR))
 	_links([q + Vector3(0, 0.75, -1.85), q + Vector3(0.12, 0.10, -2.15), q + Vector3(0.55, 0.06, -2.2)], 0.24, 0.15, 0.028, ins)
 	tm.add_shape(_box_shape(Vector3(1.45, 1.1, 3.4)), Transform3D(Basis(), q + Vector3(0, 0.55, 0)), stone)
 
@@ -633,6 +638,10 @@ func _belvedere() -> void:
 	fd.tube([t + Vector3(0, 1.08, 0), t + Vector3(0, 1.5, 0)], [0.02, 0.015], "metal_gale", 6)
 	fd.tube([t + Vector3(0, 1.48, 0) - WIND * 0.3, t + Vector3(0, 1.48, 0) + WIND * 0.42], [0.012, 0.012], "metal_gale", 5)
 	_feather(fd, t + Vector3(0, 1.48, 0) + WIND * 0.05, WIND, Vector3.UP, 0.5, 0.2, 0.0, "metal_gale")
+	tm.lathe(c, [Vector2(0, 6.02), Vector2(5.55, 5.12)], 20, "boards")      # a deck overhead, on ribs
+	for k in 8:
+		var d := Vector3(cos(TAU * k / 8.0), 0, sin(TAU * k / 8.0))
+		tm.tube([c + d * 5.5 + Vector3(0, 5.06, 0), c + d * 2.6 + Vector3(0, 5.48, 0), c + Vector3(0, 5.92, 0)], [0.13, 0.12, 0.10], "timber", 6)
 	_later.append(_hang_bell.bind(c))
 
 
