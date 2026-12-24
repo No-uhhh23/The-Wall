@@ -168,7 +168,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 16
+const PLAN_VERSION := 17
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -231,6 +231,12 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 							var at := Vector2(x, z) + Vector2.from_angle(turn) * rng.randf_range(9.0, 19.0)
 							if gen.biome_at(at.x, at.y) == b:
 								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.18, 0.5))
+					elif kind == Kind.SPIRE and BeyondWorldGen.inside(x, z):      # what is left of a ridge: never one chimney alone
+						var along := Vector2.from_angle(rng.randf() * TAU)
+						for k in rng.randi_range(1, 3):
+							var at := Vector2(x, z) + along * rng.randf_range(11.0, 17.0) * (k + 1) * (1.0 if k % 2 else -1.0)
+							if gen.biome_at(at.x, at.y) == b:
+								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.35, 0.9))
 					break
 	_fallen_rock(origin, cell)
 	return cell
@@ -427,6 +433,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	var yaw := _rng.randf() * TAU
 	var s := 1.0
 	var color := Color.WHITE
+	var tall := 1.0      # height against girth
 	var basis := Basis(Vector3.UP, yaw)
 	var shape_key := ""
 	match kind:
@@ -476,9 +483,12 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 				Vector3(_rng.randf_range(-0.3, 0.3), yaw, _rng.randf_range(-0.3, 0.3)))
 			shape_key = "boulder"
 		Kind.SPIRE:
-			s = _rng.randf_range(0.8, 2.2)
+			s = size if size > 0.0 else _rng.randf_range(0.8, 2.0)
 			color = rock_color.lightened(_rng.randf_range(-0.08, 0.1))
-			shape_key = "spire"
+			if BeyondWorldGen.inside(x, z):      # some stand tall, some are stumps, and they lean as they like
+				basis = basis * Basis.from_euler(Vector3(_rng.randf_range(-0.07, 0.07), 0, _rng.randf_range(-0.07, 0.07)))
+				tall = _rng.randf_range(0.55, 1.05)
+			shape_key = "spire" if tall > 0.8 else "stump"
 		Kind.OUTCROP:
 			# Tilted with the slope and sunk well in, like bedrock breaking through.
 			s = _rng.randf_range(2.0, 5.5)
@@ -549,7 +559,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		if hang > float(FEET[kind][2]) * s:
 			return
 		y -= hang
-	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
+	var xf := Transform3D(basis.scaled(Vector3.ONE * s) * Basis.from_scale(Vector3(1, tall, 1)), Vector3(x, y - sink, z))
 	var key: int = kind * 16 + (pool_variant if pool_variant >= 0 else _rng.randi() % _mesh_counts[kind])
 	if kind == Kind.BOULDER:
 		key = kind * 16 + BeyondRocks.variant_for(b, hash(Vector2i(int(x), int(z))) & 0xffff)
@@ -577,10 +587,10 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 			shape = _shape("trunk", func():
 				var c := CylinderShape3D.new(); c.radius = 0.45; c.height = 8.0; return c)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 4.0 * s - 0.3 * s, z))
-		"crystal", "spire":
+		"crystal", "spire", "stump":
 			var q := snappedf(s, 0.2)
-			var base_h := 9.0 if shape_key == "crystal" else 30.0
-			var base_r := 1.2 if shape_key == "crystal" else 3.2
+			var base_h := 9.0 if shape_key == "crystal" else 30.0 if shape_key == "spire" else 20.0
+			var base_r := 1.2 if shape_key == "crystal" else 3.9
 			shape = _shape("%s_%s" % [shape_key, q], func():
 				var c := CylinderShape3D.new(); c.radius = base_r * q; c.height = base_h * q; return c)
 			shape_xf = Transform3D(basis.orthonormalized(), Vector3(x, y, z)) * Transform3D(Basis.IDENTITY, Vector3(0, base_h * q * 0.5 - 0.3 * q, 0))

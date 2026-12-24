@@ -147,7 +147,7 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	var y := -2.0
 	while y < h:
 		var thick := rng.randf_range(0.8, 3.4)
-		var hard := rng.randf_range(0.8, 1.12)
+		var hard := rng.randf_range(0.72, 1.16)
 		if y + thick > h - 0.8:      # the last bed ends at the top, or its rows would fold back down
 			thick = h - y
 		var top := y + thick
@@ -164,7 +164,7 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	var tilt := Vector2(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4))
 	for row: Array in rows:
 		var t := clampf(float(row[0]) / h, 0.0, 1.0)
-		var girth := (lerpf(4.0, 2.1, pow(t, 0.8)) + 1.2 * pow(1.0 - t, 8.0)) * float(row[1])
+		var girth := (lerpf(4.9, 1.8, pow(t, 0.7)) + 2.4 * pow(1.0 - t, 7.0)) * float(row[1])
 		for k in SIDES:
 			var a := k * TAU / SIDES
 			var sum := 0.0
