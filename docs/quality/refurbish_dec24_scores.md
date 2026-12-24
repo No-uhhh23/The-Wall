@@ -110,3 +110,25 @@ The opening's words. The critic read them and checked that every spoken line of 
 | 1 | opening | 4 | 50 | Maren and Hask | 8 | Old strength kept. Lift: 'You mention Maren.' is the only thought that says you; all others say I |
 
 36, 37, 40, 43 and 47: the words are 9; the score waits for their pictures.
+
+| Round | Builder | Batch | Nr | Thing | Score | What is missing, or what would lift it |
+|---|---|---|---|---|---|---|
+| 1 | town | 1 | 1 | Arrival green | 8 | A dead tree hung with the boots of everyone who made it: the right first sight. Lift: the lawn left and right of the steps is still empty |
+| 1 | town | 1 | 2 | Climb gate | 8 | A real gatehouse with candles in its niches. Lift: a sign of who mends it |
+| 1 | town | 1 | 3 | Lookout square | 7 | Compass and seats are right; from the town side it is still a wide empty disc of potato cobbles. Two huge fires in full daylight |
+| 1 | town | 1 | 4 | Lookout pots | 7 | Good stone troughs at the Lookout; the shiny red and green jars still stand along the wall on both sides |
+| 1 | town | 1 | 5 | Lookout parapet | 8 | Stepped, mended, sat on. Lift: names or marks cut by people who waited there |
+| 1 | town | 1 | 6 | Hurdles | 6 | The hurdle is still there; what changed is three glazed jars |
+| 1 | town | 1 | 7 | Where the stream leaves town | 6 | Dragon spout, arches and reeds are lovely. The bald boulder with the green wig, the fault on the list, is untouched and in the middle of the picture |
+| 1 | town | 1 | 8 | Cliff walk west | 8 | Bees, sheepfold, shrine: three stops with a use. Lift: a keeper at the hives |
+| 1 | town | 1 | 9 | Cliff walk east | 8 | Wind chimes, washing, nets: another walk than the west. Lift: sound under the chimes |
+| 1 | town | 1 | 10 | Edges of dirt lanes | 6 | Ruts and puddles are right where they are. Most of the edge is still the soft smear, with pale green chips strewn on it like torn paper |
+| 1 | town | 2 | 11 | Moonwell basin | 7 | The broken crescent is a great idea. Its tip has a black hole, its stone is white plastic with neon lines, and it stands in a pile of blocks that hides how it is held |
+| 1 | town | 2 | 12 | Moonwell mushrooms | 7 | Good uneven shapes in one dead plaster white; at night, the hour they are for, they do nothing |
+| 1 | town | 2 | 13 | Duel ring floor | 7 | Sand is right. The black and white tiles read as an anchor on a chessboard, not as two places to stand |
+| 1 | town | 2 | 15 | Stone bridges | 8 | Old, patched, overgrown. Lift: one bridge with its own story |
+| 1 | town | 2 | 16 | Wooden bridge | 8 | The carved arch makes it a place. Lift: planks of uneven width, one replaced |
+| 1 | town | 2 | 17 | Stream banks | 8 | Holds up at two spots not sent in. Lift: the bare mud slope near (96, -80) |
+| 1 | town | 2 | 18 | North road | 7 | Tally stones, lanterns and boots left behind are the best of the town. From further back one sees blue sky through the crack in the Wall, right between them |
+| 1 | town | 2 | 19 | Lane crossings | 8 | Two different crossings. Lift: a near picture showing which way is which |
+| 1 | town | 2 | 20 | Field round the ruins | 8 | The stair now leads to a garden. Lift: the slope on the other side (-6, -42) is still bare |
