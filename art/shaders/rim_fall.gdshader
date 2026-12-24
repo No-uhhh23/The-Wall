@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 foam_col : source_color = vec3(0.94, 0.97, 1.0);
 uniform vec3 glass : source_color = vec3(0.24, 0.50, 0.58);
+uniform float race = 0.0;            // 1: the quick water on the lake before the lip
 uniform float veil = 0.0;            // 1: the spray blown off in front of it
 
 varying vec3 v_n;
@@ -39,17 +40,29 @@ void fragment() {
 	vec2 p = vec2(UV.x + (a - 0.5) * 5.0, run);
 	vec2 big = comets(p, 6.5, 1.35);
 	vec2 small = comets(p + vec2(3.0, 0.4), 2.3, 0.8);
-	float strand = big.x * 0.55 + small.x * 0.4 + a * 0.35 + b * 0.3;
-	float white = clamp(smoothstep(0.35, 0.8, strand) * (0.35 + 0.65 * smoothstep(0.02, 0.2, air)) + air * 0.55 + COLOR.g * 0.8, 0.0, 1.0);
-	float fray = mix(-0.1, 0.30, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.6, smoothstep(0.0, 0.5, air));
-	float body = smoothstep(fray - 0.16, fray + 0.22, strand + COLOR.g * 0.25);
-	body = max(body, 0.5 * (1.0 - 0.45 * air) * smoothstep(-0.05, 0.3, cord - 0.25 - 0.1 * air));      // thin water between the threads
-	float edge = smoothstep(0.0, 0.75, COLOR.b + (a - 0.5) * 0.9 * step(COLOR.b, 0.98));
-	float thin = mix(1.0, 0.72, air);
+	float strand = big.x * 0.5 + small.x * 0.35 + a * 0.4 + b * 0.35;
+	// lower down it frays into drops
+	float drops = comets(p * vec2(1.0, 1.0) + vec2(b * 1.5, 0.2), 0.85, 0.34).x;
+	float low = smoothstep(0.35, 0.95, air);
+	strand = mix(strand, strand * 0.75 + drops * 0.45, low);
+	float white = clamp(smoothstep(0.35, 0.95, strand) * (0.35 + 0.65 * smoothstep(0.02, 0.2, air)) + air * 0.6 + COLOR.g * 0.7, 0.0, 1.0);
+	float fray = mix(-0.1, 0.36, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.6, smoothstep(0.0, 0.5, air));
+	float body = smoothstep(fray - 0.28, fray + 0.45, strand + COLOR.g * 0.2);
+	body = max(body, 0.55 * (1.0 - 0.4 * air) * smoothstep(0.15, 0.7, cord + a * 0.4));      // thin veils join the strands
+	float edge = smoothstep(0.0, 0.8, COLOR.b - (a * 0.6 + b * 0.5) * 0.55 * (1.0 - COLOR.b));
+	float thin = mix(1.0, 0.75, air);
 	if (veil > 0.5) {
-		body = smoothstep(0.62, 1.15, strand + COLOR.g * 0.2) * smoothstep(0.02, 0.2, air + COLOR.g * 0.3);
-		thin = 0.6;
+		body = smoothstep(0.45, 1.3, strand + COLOR.g * 0.2 + 0.25 * low) * smoothstep(0.02, 0.25, air + COLOR.g * 0.3);
+		thin = 0.5;
 		white = 1.0;
+	}
+	if (race > 0.5) {      // drawn out into streaks along the flow, more of them the nearer the lip and at the stones
+		float s1 = texture(noise_tex, vec2(UV.x / 21.0 + (a - 0.5) * 0.05, run * 0.13)).g;
+		float s2 = texture(noise_tex, vec2(UV.x / 8.0 + 0.4, run * 0.24)).b;
+		float streak = 0.85 * smoothstep(0.50, 0.92, s1 * 0.55 + s2 * 0.45 + COLOR.g * 0.22);
+		white = clamp(streak + smoothstep(0.45, 1.0, COLOR.g) * (0.55 + 0.45 * s2), 0.0, 1.0);
+		body = mix(0.3, 0.92, white);
+		edge = 1.0;
 	}
 	ALBEDO = mix(glass, foam_col, white);
 	ALPHA = clamp(body * edge * thin * COLOR.a, 0.0, 1.0);
