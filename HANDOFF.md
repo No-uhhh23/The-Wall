@@ -16,6 +16,56 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views near the Wall (Dec 24, thread "Improve far views near the Wall")
+- List of 34 with cameras: `docs/quality/far_views_wall.md`. Pictures: `tests/far_shots.gd` (Vulkan, about 11 GB in the cloud: run it alone). It stays open and takes `name:x,z,up,yaw,pitch,hour[,fov]` lines from `views.txt`.
+- `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
+  (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
+- `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
+- Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
+
+## Far views in the north (Dec 24, thread "Improve far views in the north")
+33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md`, all dealt with. What to keep to:
+- **Marble in the ground comes from bending noise too far.** `noise_wide` bends 70 m, `noise_patch` 9 m (`terrain_common.gdshaderinc`). More gives whorls and rings.
+- Dark countries have dark earth, beaches and trails: `earth_of`, `beach_of`, `shore_heath`, and `ROCK_ALT` = basalt in the Nightfold and on the Shore.
+- Big props of the northern square stand in groups with empty land between (`IN_STANDS` in `beyond_scatter.gd`); 7 in 100 fungi are giants, for a
+  skyline. Drowned trees stand only where it is under 2 m deep. Change any of this: raise `PLAN_VERSION`.
+- The wave keeps its water's colour at dusk (`ember` in `unfallen.gdshader`); its spray comes in gusts (`gale` in `unfallen_spray.gdshader`): an even veil
+  shows as a white stripe from the side.
+- Tall cliffs of the old squares past 380 m: colour from the photo's coarse mips, form from `bed` and `gully` noise. The photo itself, enlarged, reads as camouflage.
+- **A baked way keeps old ground alive.** Lower a hill and the way over it stays up as a wall. Before `bake_beyond_passes.py --mend` drop the ways
+  whose heights no longer fit the new ground (compare with a dump of `generate(false)`). The tool needs `pip install scipy`.
+- opengl3 cuts horizon clouds off straight and Vulkan does not: judge them in Vulkan.
+- Haze and the wave's light in true colours: `NORTH=1 tools/rim/air.sh` (Vulkan, land, northern ground and wave only, no plants).
+
+## Far views from town (Dec 24, thread "Improve far views from town")
+- The 33 faults, cameras and fixes: `docs/quality/far_views_town.md`. Pictures in true colours: `tests/town_far_shots.gd` (Vulkan, about 45 s to
+  start, 30 s a view, some 11 GB: nothing else beside it; `--climb` builds the cliff climb too, `--serve=DIR` takes more views).
+- Ground: `town_ground.gdshader far_stones()` draws paving past the real cobbles, `turf_paint.gdshaderinc tp_afar()` the meadows past the blades.
+- Wall: `wall_shape.gd` ledge tops slope over two mesh rows (`_row_step`), and past `flat_half` flutes give way to shoulders (`turn`);
+  `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
+- Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
+- Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+  It lies in four rings of ten pieces, each with coarser versions (`lods`, `RING_EASE`); trees and islands have them too, and the coarse land leaves out what is
+  under the town. Bare-eyed view 1.01M to 0.56M triangles, telescope 4.4M to 0.4M, counted as a 4K screen at half scale draws it: `vista_zoom_shots.gd --parts`.
+
+## Testing a big update before it goes on the PC (Dec 24, thread "Test the big PC update")
+- Test the exact commit, next to the version the PC has (a second worktree), so that a failure can be called new or old.
+- `tests/gates_there_and_back_test.gd`: all 16 gates out and home through the loading screen, on solid ground (45 s a gate, `--parts=4 --part=0`).
+  With an empty save folder it also tests the first trip, when the land is built from nothing.
+- `tests/rim_ride_test.gd`: fast rides along the rim's cliffs, then leaving while a block is being made (holes, hangs, lost worker jobs).
+- `tests/drawn_count.gd`: draw calls and triangles as really drawn, at places of your choice, to compare two versions.
+- Older saves: copy `tests/playtest.gd` into the old version, play it there (`--skip-intro` if its climb differs), then run the new version's
+  `playtest.gd -- --reload` on that save folder. Saves from 750924f5 and from PR 269 came back complete in 454f0055.
+- In the cloud (16 GB) run two tests at a time, one if it draws: a third gets killed for lack of memory, which looks like a test that ended itself
+  (exit code 137 is also what tests that use `OS.kill` give; `dmesg | grep "Killed process"` tells them apart).
+- Failing in 750924f5 too, so not new: `beyond_arch_test` (14), `arch_floor_test`, `beyond_polish_test` (script errors in the test), `forge_test` (3),
+  `footsteps_test` (6 of 5000), `hidden_mounts_test` (gallop speed), `mount_sounds_test` (cragback), `crew_test` on a busy machine.
+- New but only in the test: `mount_test` "the outpost has a stable". It frees the land while its far plants are still being planned, which the
+  game never does (the loading screen waits for them); the leftover jobs then slow the town down past the test's 400 frames.
+- Against 750924f5 at Noah's settings, six views beyond: 0 to 56 % more draw calls, 8 % fewer to 31 % more triangles (most near Deepwood Hollow
+  and in the north; first gate about level).
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
@@ -83,7 +133,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - Godot 4.8 only gets new surfaces ready (pipelines) while something 3D is drawn, and does ALL of them again when a feature is drawn for the first
   time (ambient occlusion, FSR 2, a reflection probe). The loading screen turns 3D off, so everything fell on the first town frame: 2 to 3 s on every
-  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 64 pixel 3D picture ten times a second during the load, so pieces get ready as
+  start, 14 s and more on the first. `scripts/ui/loading/load_peek.gd` draws a hidden 3D picture (72 pixels after scaling: FSR 2 fails below 64) ten times a second during the load, so pieces get ready as
   they go up. `tests/peek_test.gd` (needs real drawing; `-- --old` shows the stop): longest frame 11 s to 0.5 s in the cloud. Full game on the PC:
   `tools/perf_pc/run_peek.sh`. A test that sets `disable_3d` while it builds a place sees the same stop at its first picture: not a fault of that view.
 - Shopkeepers are built out of sight, a piece a frame, when the player comes near (`OutpostMerchants._put_up`): at once they held the picture for 60 to
@@ -484,6 +534,9 @@ Measure with a renderer: tests/kept_looks_test.gd.
 - **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
+- **Detail levels on a 4K screen (Dec 24)**: Godot picks them by the window's width, not by the pixels drawn, so `GameSettings._apply_scale` sets `root.mesh_lod_threshold` to 1 / the
+  drawing scale. To see in the cloud what Noah's PC draws: a window W wide with `mesh_lod_threshold = W / 1920`. A big sculpt whose coarser versions never show (Godot rates them metres off): `lod_bias` 0.25.
+- **`Pace.on_worker()` in play works on the spot** unless `Pace.build_in_play()` / `built_in_play()` stand round it: closer blocks of the round land held up a frame for 15 ms that way.
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
@@ -508,11 +561,18 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - Plants and rocks: `BeyondScatter.build_rim`, after the north (`beyond.rim_ready`). Grass uses `_rim_turf_for`. Monsters live there too. Names: `BeyondRim.LANDS`, `LAKES`.
 - Map tab: `MapCharts.world_rect()` is the round sheet, `beyond_rect()` still the squares (minimap). `tools/bake_beyond_passes.py` now surveys the whole circle.
 - Pictures: `tests/look.gd` (everything), `tests/air_shots.gd` (Vulkan, true haze and cloud, land only).
-- **Carved rock (Dec 24)**: every steep face outside the squares wears modelled rock (`scripts/beyond/rim/rock/*.res`, 160 blocks of 512 m, 2.3M triangles at their finest, the engine picks
+- **Mountains worn by water (Dec 24, VERSION 22)**: `tools/rim/wear.py` (15 s, needs gcc) lets rain cut the drawn ranges outside the squares: branching ridges, gullies, one leading peak a range.
+  It writes `beyond_rim_worn.bin` (`BeyondRim.worn_at`, added to the drawn shape) and `rim_lie.png` (r gully, g crest, b how much mountain, a how much sky each spot sees). `rim_range.gdshaderinc` paints from
+  that: dark rock with beds on edge, snow in gullies and on shoulders, soft shade in valleys. Untouched: volcano, Red Dunes, Windhallow, falls, ground under ~36 m. It also shapes Moon Lake's two islands and keeps an
+  open valley in the Pale Reach. After any change of `beyond_rim.gd`'s shape: `dump_heights.gd -- /tmp/rh`, `wear.py /tmp/rh`, `--import`, bump VERSION, `bake_beyond_passes.py --mend` (first drop the ways that lie
+  where heights changed), trails, dump again, `carve_cliffs.py`, `pack_cliffs.gd`.
+- **Carved rock (Dec 24)**: every steep face near the rim wears modelled rock (`scripts/beyond/rim/rock/*.res`, 83 blocks of 512 m, 1.46M triangles at their finest, `lod_bias` 0.25 or the engine never coarsens them, the engine picks
   coarser ones by distance; shown by `rim/rim_cliffs.gd`). Made outside the game in 30 s: `tools/rim/dump_heights.gd`, `carve_cliffs.py` (its top tells the three commands; shape in `out()`),
   `pack_cliffs.gd`. **Do this again whenever the rim's ground heights change.** The ground is still what one stands on; the rock is solid within 90 m of the player (`meta "solid"`, only what can be
   bumped into). Whoever falls over the rim is back at their gate from -70 m (`LEDGE_LIMIT`), so nobody rests on a ledge. Colour: `rim_cliff.gdshaderinc` (same bed lines as the tool). Light outside
   the squares: `_mood_at` (`bare`): stronger sun, less ambient, thinner haze.
+  Big shapes come first: `gap0`/`who0` (great breaks, about 235 m) in `carve_cliffs.py`, then beds, then thin ledges. Stone near the rim skips the `alt` and `cr` photo lookups (`rim_beds`), which nearly halved the time the cloud takes for a picture. Low sun is tinted cooler over bare land in `beyond_atmosphere.gd` `_mood_at`, or evening cliffs turn orange.
+- **Blocks along the brink**: `RimShores._brink` (kind BLOCKS, solid, seen to 2 km). Worn trails exist inside the squares only (`BeyondTrails` drops places outside: its grid ends there).
 - **Windhallow (Dec 24)**: the seventh castle, the only one outside the squares (4418, -1376), on the brink beside an eastern fall. Theme "gale" (`BeyondLandmarks.castle_theme`), ground by `gen.hill` in
   `BeyondRim.build`, hidden sword The Last Gale. No boss of its own yet. `COLOR.b` = 1 on ground and rock past the rim: `rim_shore` is left out there.
 - **Five threads work on its look (Dec 24)**: owners, critic's list, picture commands in `docs/RIM_CREW.md`. Parts live in `scripts/beyond/rim/`, their ground shading in `art/shaders/include/rim_*.gdshaderinc`.
@@ -526,15 +586,24 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
   Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
-- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 76 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
+- **The new regions (Dec 24, thread "Enrich tundra, desert, headlands and volcano")**: `rim/rim_regions.gd` sets 90 great forms by hand (`STANDS`: form, x, z, turn, size) out of 14 sculpts, in metres
   (`tools/sculpt/regions.py`; `GODOT=godot bash tools/sculpt/bake_monuments.sh --regions [names]`, 30 s). Shaders `region_rock`, `region_ice` heap ground round each foot by the land's real height; new materials get
-  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 76 draws, 850,000 triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
+  their photos from `rim_regions.dress()` (forget it and they turn white). `taken()` keeps plants off them. All of them together: 90 draws, about a million triangles up close, far fewer by their own distance levels; solid, group `great_rocks`.
   Ground colours: `include/rim_regions.gdshaderinc` (photos laid on afresh; the shared `nm` draws marble whorls). Volcano: `rim/rim_crater.gd` (crust shore, seven streams from `SPRINGS`; open stretches burn, dark crusted ones
-  are safe to cross), `lava_lake`, `lava_stream`. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is off until the land is baked again with it on (VERSION, passes, trails, rock).
-- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+  are safe to cross; where a trail runs the crust is always closed), `lava_lake`, `lava_stream`. The light over the volcano tints greys strongly: judge its rock in Vulkan at noon and at 16 h before changing it. Small things by the
+  hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
+  Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. It has no trail: the trails' grid stops at x 2048.
+  Volcano: `rim_burnt` says where ash and black rock lie, `ash_tint` keeps them black in either light (last in `terrain_pbr`). The form `buttress` climbs a steep wall: `_stand` fits it to the slope and lays rubble below; its angle must point downhill. Two of the `SPRINGS` flow into the western valley.
+  Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops and a grove on every stretch of the lakes' shores (`_shores`). Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
+- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` (on since VERSION 22) adds bays, gullies and slumps. `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
   a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).
+  `sparkle` (same material) breaks the sun's glint into sparks; the facets tilt only the light, never the refraction or the mirror. Critic: 8.
+- **Halfwater (Dec 24)**: a stilt village on Lake Shimmer's east shore (-2716, 468), `places/halfwater.gd` (bell, the lamps and people under the water, keepsake) and
+  `places/halfwater_build.gd` (carpentry on the small places' kit: `_house`, `_deck`, `_walk`, `_ramp`, reusable for another village on water). It stands on the lake bed as it is:
+  pad 0, no VERSION. No trail leads there: the trails' grid stops at x -2048. `rim_shores.gd` keeps its rocks 26 m off. Trap: `roof()`'s eaves are solid, keep them over 2.1 m.
+  Pictures: `tools/rim/air.sh OUT --place=halfwater --use=0 name,x,z,up,yaw,pitch,hour` (`--place` works for every hand-made place). `places_test.gd -- --only=halfwater` walks it.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

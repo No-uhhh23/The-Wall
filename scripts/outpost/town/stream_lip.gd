@@ -45,6 +45,7 @@ static func build(parent: Node3D, lip: Vector2, water_y: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = FALLS
 	mat.set_shader_parameter("speed", 5.0)
+	mat.set_shader_parameter("body", 0.52)
 	# three sheets: the body of the water, and two thinner ones thrown further
 	for layer in 3:
 		var mesh := _sheet(rng, layer)

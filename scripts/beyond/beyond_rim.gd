@@ -12,11 +12,12 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const FILE := "res://scripts/beyond/beyond_rim.bin"
+const WORN := "res://scripts/beyond/beyond_rim_worn.bin"   # tools/rim/wear.py
 const SPACING := 8.0                 # metres between the samples of `heights`
 const CLOUDS := -330.0               # where the cloud below the rim lies
 const DEEPEST := -470.0
-const BANKS := false                 # gullies and slumps in the lakes' banks (_banks): on with the next bake
-const DUNES := false                 # the Red Dunes (_dunes): on with the next bake of passes, trails and rock
+const BANKS := true                 # gullies and slumps in the lakes' banks (_banks): on with the next bake
+const DUNES := true
 
 var origin := Vector2.ZERO           # north-west corner of the window
 var size := Vector2i.ZERO            # samples of 16 m
@@ -28,6 +29,7 @@ var lips := PackedFloat32Array()     # rivers over the rim: x, z, direction x, z
 
 var height_map: ImageTexture          # `heights` for shaders (grass, minimap); made by BeyondRimLand
 
+var worn := PackedByteArray()         # what water took from the mountains or left of them, 8 m grid (i16, 1/40 m)
 var _low := PackedByteArray()        # 16 m height (u16), rim distance (u16), share (u8), biome (u8)
 var _n := 0
 var _fine := PackedFloat32Array()    # the shape every 4 m, only while the world is made
@@ -51,6 +53,9 @@ func _init() -> void:
 	_n = size.x * size.y
 	width = int(size.x * step / SPACING) + 1
 	rows = int(size.y * step / SPACING) + 1
+	var w := FileAccess.open(WORN, FileAccess.READ)
+	if w != null:
+		worn = w.get_buffer(w.get_length()).decompress(width * rows * 2, FileAccess.COMPRESSION_DEFLATE)
 
 
 func rect() -> Rect2:
@@ -151,8 +156,25 @@ func share_at(x: float, z: float) -> float:
 	return 1.0 if s > 0.995 else maxf(s, 0.0)
 
 
+## Ridges, gullies and peaks: how much higher or lower running water left the mountains there.
+func worn_at(x: float, z: float) -> float:
+	if worn.is_empty():
+		return 0.0
+	var fx := clampf((x - origin.x) / SPACING, 0.0, width - 1.001)
+	var fz := clampf((z - origin.y) / SPACING, 0.0, rows - 1.001)
+	var i := (int(fz) * width + int(fx)) * 2
+	var tx := fx - int(fx)
+	var a := lerpf(worn.decode_s16(i), worn.decode_s16(i + 2), tx)
+	i += width * 2
+	return lerpf(a, lerpf(worn.decode_s16(i), worn.decode_s16(i + 2), tx), fz - int(fz)) / 40.0
+
+
 ## The drawn shape with its fine relief, on the 4 m grid.
 func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
+	return _drawn_at(gen, x, z) + worn_at(x, z)
+
+
+func _drawn_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	var h := _fine[_index(x, z)]
 	if h < -9.0 and h > -30.0:
 		return h                      # deep in a lake

@@ -19,6 +19,8 @@ const SURFACES := {
 	"stone_frost": [P.MASONRY, Color(0.62, 0.625, 0.63), Color(0.34, 0.35, 0.37), Vector2(0.8, 0.42), {"alt_color": Color(0.80, 0.82, 0.83), "alt_amount": 0.4}],
 	"stone_black": [P.MASONRY, Color(0.26, 0.245, 0.235), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.38, 0.29, 0.24), "alt_amount": 0.3, "grime": 0.25}],
 	"stone_lilac": [P.MASONRY, Color(0.65, 0.625, 0.625), Color(0.36, 0.34, 0.36), Vector2(0.7, 0.4), {"alt_color": Color(0.62, 0.67, 0.66), "alt_amount": 0.35}],
+	"stone_rime": [P.MASONRY, Color(0.38, 0.42, 0.48), Color(0.20, 0.22, 0.27), Vector2(0.8, 0.42), {"alt_color": Color(0.52, 0.57, 0.63), "alt_amount": 0.4}],      # Frostfang: dark enough to stand out of the snow
+	"stone_mere": [P.MASONRY, Color(0.37, 0.39, 0.33), Color(0.21, 0.22, 0.18), Vector2(0.8, 0.45), {"alt_color": Color(0.30, 0.41, 0.22), "alt_amount": 0.7, "grime": 0.25}],      # Hollowmere: stands before white mountains
 	"stone_moss": [P.MASONRY, Color(0.5, 0.52, 0.46), Color(0.28, 0.29, 0.25), Vector2(0.8, 0.45), {"alt_color": Color(0.36, 0.5, 0.26), "alt_amount": 0.7, "grime": 0.25}],
 	"stone_mire": [P.MASONRY, Color(0.46, 0.48, 0.4), Color(0.24, 0.26, 0.2), Vector2(1.0, 0.55), {"alt_color": Color(0.36, 0.42, 0.29), "alt_amount": 0.6, "grime": 0.45}],
 	"rubble": [P.COBBLES, Color(0.55, 0.52, 0.47), Color(0.3, 0.28, 0.26), Vector2(0.7, 0.7), {"grime": 0.0}],

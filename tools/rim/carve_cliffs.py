@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carves real rock onto every steep face outside the two squares: beds that stand out as ledges and
+"""Carves real rock onto every steep face near the rim of the world: beds that stand out as ledges and
 overhang the softer ones below, upright joints, buttresses, clefts. One mesh for each block of 512 m.
 
   godot --headless --path . --script res://tools/rim/dump_heights.gd -- /tmp/rh
@@ -17,7 +17,7 @@ from scipy.sparse.csgraph import connected_components
 
 SP, X0, Z0, W = 8.0, -5632.0, -7680.0, 1409
 BLOCK = 512.0
-DX, DY = 8.0, 7.0             # how fine the rock is, across and upright
+DX, DY = 6.4, 5.6             # how fine the rock is, across and upright
 LOW = -352.0                  # just under the cloud
 LIPS = [(-3468.4, 926.6, -.995, .101), (-4878.2, -1310.3, -.931, .366), (-4284.6, -3526.8, -.936, -.353), (-1926.2, -6317.7, -.586, -.810),
         (1547.2, -6370.3, .094, -.996), (4791.3, -3218.9, .964, -.267), (4226.2, -1088.9, .986, -.167), (3275.3, 1366.6, .860, .510)]
@@ -39,6 +39,8 @@ def ss(a, b, x):
 # Not on the very top of a needle, or its tip would swell into a club.
 CREST = ss(-14., -3., H - nd.maximum_filter(H, 5)) * ss(6., 20., H - nd.uniform_filter(H, 7))
 STEEP = ss(0.95, 1.7, G) * (1 - CREST) * ~own * ss(2040, 1980, ZZ) * ss(900, 1080, np.hypot(XX - 2850, ZZ + 4480))     # the Red Dunes are sand all through
+# Inside the rim the mountains have their shape from water (wear.py): only sheer walls carry rock of their own.
+STEEP *= np.maximum(ss(110, 50, IN), 0)
 FREE = np.ones_like(H)          # 0 where the rivers fall
 for x, z, dx, dz in LIPS:
     along, side = (XX - x) * dx + (ZZ - z) * dz, np.abs((XX - x) * dz - (ZZ - z) * dx)
@@ -62,7 +64,12 @@ def at(f, x, z):
     return nd.map_coordinates(f, [(z - Z0) / SP, (x - X0) / SP], order=1, mode='nearest')
 
 def level(x, y, z):                       # the same lines as in rim_cliff.gdshaderinc
-    return y + x * .055 - z * .035 + 15. * np.sin(x * .0061 + 1.3 * np.sin(z * .0043)) + 9. * np.sin(z * .0097 + x * .0038)
+    # Folded: level here, tilted by a third there, so no two ranges are laid alike.
+    return y + 64. * np.sin(x * .0047 + 1.3 * np.sin(z * .0031)) + 40. * np.sin(z * .0059 + x * .0026 + 1.)
+
+def kind_of(x, z):                        # (massive smooth walls, sharp ribs and gullies), 0..1 each, by range
+    a = noise(x, z * 0, z, 1150., 6); b = noise(x, z * 0, z, 950., 7)
+    return ss(.64, .78, a), ss(.55, .70, b) * (1 - .8 * ss(.64, .78, a))
 
 def bed_of(l):
     return (l + np.sin(l * .043) * 9. + np.sin(l * .017 + 2.) * 12.) / 27.
@@ -84,19 +91,33 @@ def out(x, y, z):
     big = noise(x, y * .45, z, 150., 1) * 2 - 1
     mid = noise(x, y, z, 58., 2) * 2 - 1
     wx, wz = x + mid * 9, z + big * 12
+    massive, ribs = kind_of(x, z)
     b = bed_of(level(x, y, z) + mid * 3.)
     i, f = np.floor(b), b - np.floor(b)
-    here = noise(x, i * 41., z, 95., 3) * 2 - 1         # a ledge comes and goes along the face
+    r0 = rnd(i, 9)
+    here = noise(x, i * 41., z, 70. + 150. * r0, 3) * 2 - 1         # a ledge comes and goes along the face
     r = rnd(i, 1)
-    ledge = (r * 17. - 6. + here * 7.) * (ss(0., .10, f) * (1 - .55 * ss(.86, 1., f)))
+    ledge = (r * r * 30. - 7. + here * 6.) * (ss(0., .10, f) * (1 - .55 * ss(.86, 1., f)))
     gap, who = columns(wx, wz, 78., np.floor((b + 40) / 4.))
-    block = (rnd(who, 3) - .5) * 17. - 8. * ss(7., 0., gap)
+    block = (rnd(who, 3) - .5) * 19. - 9. * ss(8., 0., gap)
     gap2, who2 = columns(wx + 31, wz, 33., np.floor(i / 2.))
-    block += (rnd(who2, 4) - .5) * 5. - 1.5 * ss(4., 0., gap2)
+    block += (rnd(who2, 4) - .5) * 7. - 3. * ss(6., 0., gap2)
+    # A few great breaks: buttresses as wide as a castle, some fallen away, a deep cleft between two.
+    gap0, who0 = columns(x + mid * 7 + big * 20, z - mid * 7, 235., np.floor((y + big * 60) / 420.))
+    fell = rnd(who0, 7)
+    block += (fell - .5) * 26. - 30. * ss(17., 2., gap0) - 14. * (fell < .3) * ss(-30., 40., y - 330. * rnd(who0, 8) + 60.)
     # Thick beds are made of thinner ones.
     i3 = np.floor(b * 3.)
-    ledge += (rnd(i3, 5) - .5) * 7. * noise(x, i3 * 23., z, 44., 4) * ss(0., .2, b * 3. - i3)
-    return 7. + big * 13. + mid * 2. + (noise(x, y * 1.3, z, 24., 5) - .5) * 2.5 + ledge + block
+    ledge += (rnd(i3, 5) - .5) * 12. * noise(x, i3 * 23., z, 44., 4) * ss(0., .2, b * 3. - i3)
+    ledge *= (1 - .45 * massive) * (1 - .4 * ribs)
+    # The western brink faces the evening sun: flat light, so it needs deeper ledges and joints to show any.
+    west = ss(900., 450., np.hypot(x + 4900., z + 1450.))
+    ledge *= 1. + .6 * west; block *= 1. + .35 * west
+    # Ribs: knife edges that run down the face, with a gully between two.
+    fold = noise(x + mid * 10., y * .16, z, 74., 8)
+    rib = (1. - np.abs(fold * 2. - 1.) * 2.6) * 17. * ribs + big * 12. * massive
+    block *= (1 - .5 * ribs) * (1 - .2 * massive)
+    return 7. + 6. * west + rib + big * 13. + mid * 2. + (noise(x, y * 1.3, z, 24., 5) - .5) * 1.5 + ledge + block
 
 def solid(x, y, z):
     s, free, top, h, e = at(STEEP * ss(0., .25, FREE), x, z), at(FREE, x, z), at(TOP, x, z), at(H, x, z), at(EDGE, x, z)
@@ -106,7 +127,8 @@ def solid(x, y, z):
     if k.any():
         # Its crown thins out toward the brink, so nothing stands up over ground one walks on.
         o[k] = -14. + (np.maximum(out(x[k], y[k], z[k]) * (.3 + .7 * free[k]) - 2. * (1 - free[k]), -2.) + 14.) * s[k]
-    return np.maximum(f - np.minimum(o, 34.), y - top - 3. * s)
+    o = np.where(o > 18., 18. + 24. * (1 - np.exp(-(np.maximum(o, 18.) - 18.) / 24.)), o)      # never cut off flat
+    return np.maximum(f - o, y - top - 3. * s)
 
 def block(key):
     bx, bz = key
@@ -177,11 +199,22 @@ def block(key):
     e = 1.6; X, Y, Z = pos.T
     n = np.stack([solid(X + e, Y, Z) - solid(X - e, Y, Z), solid(X, Y + e, Z) - solid(X, Y - e, Z), solid(X, Y, Z + e) - solid(X, Y, Z - e)], 1)
     n /= np.linalg.norm(n, axis=1)[:, None] + 1e-6
+    # The finer light leans no further from the triangles than the photo laid on them can bear.
+    tt = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    face = np.cross(pos[tt[:, 2]] - pos[tt[:, 0]], pos[tt[:, 1]] - pos[tt[:, 0]])
+    own_n = np.stack([np.bincount(tt.ravel(), np.repeat(face[:, a], 3), len(pos)) for a in range(3)], 1)
+    own_n /= np.linalg.norm(own_n, axis=1)[:, None] + 1e-6
+    print('agree', round(float((own_n * n).sum(1).mean()), 2)) if key == (20, 8) else None
+    n = n * .4 + own_n * .6; n /= np.linalg.norm(n, axis=1)[:, None] + 1e-6
     open_ = np.zeros(len(pos))
     for reach, up in ((7., .3), (16., .8), (34., 1.4)):
         w = n + [0, up, 0]; w /= np.linalg.norm(w, axis=1)[:, None] + 1e-6
         v = pos + w * reach
         open_ += np.clip(solid(*v.T) / (reach * .75), 0, 1) / 3
+    # Edges are worn pale, corners stay dark; every block broke off at another time, so each has its own tone.
+    bend = sum(solid(*(pos + n * a).T) for a in (-6., 6.)) / 6.
+    tone = (rnd(columns(X, Z, 78., np.floor((Y + 40) / 108.))[1], 6) - .5) * .22
+    open_ = np.clip(open_ * .82 + np.clip(bend, -1., .8) * .30 + tone, 0, 1)
     t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     jj, ii = np.clip(((Z - Z0) / SP).round().astype(int), 0, ROWS - 1), np.clip(((X - X0) / SP).round().astype(int), 0, W - 1)
     # What somebody could bump into: near walkable ground, within the rim, up to 16 m over it.
@@ -191,7 +224,7 @@ def block(key):
     with open(name + '.bin', 'wb') as f:
         np.array([len(pos), len(t)], 'i4').tofile(f)
         (pos - [x0, 0, z0]).astype('f4').tofile(f); n.astype('f4').tofile(f)
-        open_.astype('f4').tofile(f); REG[jj, ii].tofile(f); t.astype('i4').tofile(f); solid_.astype('u1').tofile(f)
+        open_.astype('f4').tofile(f); np.maximum(*kind_of(X, Z)).astype('f4').tofile(f); REG[jj, ii].tofile(f); t.astype('i4').tofile(f); solid_.astype('u1').tofile(f)
     return len(t), int(solid_.sum())
 
 if __name__ == '__main__':

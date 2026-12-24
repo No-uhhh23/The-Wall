@@ -24,8 +24,6 @@ uniform vec4 grass_shade : source_color = vec4(0.23, 0.31, 0.20, 1.0);
 uniform float flower_density : hint_range(0.0, 0.2) = 0.03;
 group_uniforms paths;
 uniform vec4 dirt_color : source_color = vec4(0.56, 0.45, 0.32, 1.0);
-uniform vec4 cobble_color : source_color = vec4(0.60, 0.56, 0.50, 1.0);
-uniform vec4 flag_color : source_color = vec4(0.70, 0.66, 0.58, 1.0);
 uniform vec4 joint_color : source_color = vec4(0.36, 0.34, 0.27, 1.0);
 uniform vec4 wet_color : source_color = vec4(0.30, 0.34, 0.22, 1.0);
 uniform float edge_noise : hint_range(0.0, 1.0) = 0.45;
@@ -66,6 +64,28 @@ float frayed(float m, float n) {
 	return smoothstep(0.42, 0.58, m + (n - 0.5) * edge_noise);
 }
 
+// The paving past the last real stone: the same stones as cobbles.gdshader
+// lays, in the same colours. It had colours of its own, twice as light, and
+// every street and the plaza turned white 40 m away. rgb, a = height.
+vec4 far_stones(vec2 xz, float size, float joint, float mossy, float fp) {
+	vec3 v = voronoi(xz / size);
+	vec3 h = fract(v.z * vec3(1.0, 7.13, 23.7));
+	vec3 c = mix(vec3(0.50, 0.47, 0.42), vec3(0.60, 0.56, 0.49), h.x);
+	c = mix(c, vec3(0.50, 0.43, 0.35), step(0.80, h.y) * 0.65);
+	c = mix(c, vec3(0.44, 0.415, 0.375), step(h.y, 0.22) * 0.8);
+	c = mix(c, vec3(0.63, 0.585, 0.50), step(0.90, h.z) * 0.7);
+	// no finer than a pixel: whole stones blend into their average before they can flicker
+	float seen = 1.0 - smoothstep(size * 0.35, size * 1.1, fp);
+	c = mix(vec3(0.532, 0.493, 0.432), c, seen);
+	c = pow(c, vec3(2.1)) * mix(0.90, 0.70 + 0.40 * h.z, seen);
+	float up = mix(0.75, smoothstep(0.0, joint * 2.0, v.y - v.x), seen);
+	// trodden, stained and dry stretches some metres wide
+	c *= (0.66 + 0.72 * sn_fbm(xz * 0.21 + 60.0)) * (0.84 + 0.32 * sn_noise(xz * 0.9 + 17.0));
+	c = mix(joint_color.rgb * 0.7, c, up);
+	c = mix(c, vec3(0.055, 0.089, 0.024), smoothstep(0.52, 0.86, mossy + 0.12 - up * 0.10) * 0.6);
+	return vec4(c, up);
+}
+
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -93,6 +113,7 @@ void fragment() {
 	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
 	worn = max(worn, hollow * 0.75 * wood);
 	c = tp_detail(c, xz, mix(dirt_color.rgb * vec3(0.46, 0.50, 0.40), vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
+	c = tp_afar(c, xz, distance(v_world_pos, CAMERA_POSITION_WORLD), worn * (1.0 - wood), wood);
 	vec2 ddx = dFdx(xz);
 	vec2 ddy = dFdy(xz);
 	float close = 1.0 - smoothstep(20.0, 45.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
@@ -184,26 +205,24 @@ void fragment() {
 	float far = smoothstep(stone_range * 0.72, stone_range, distance(xz, CAMERA_POSITION_WORLD.xz));
 	vec3 earth = mix(joint_color.rgb * 0.62, grass_shade.rgb * 0.8, smoothstep(0.45, 0.65, n1 * 0.6 + n2 * 0.4));
 
-	// Cobbles.
+	// Cobbles, then flagstones (plazas).
 	float cob = frayed(m.g, edge_n);
-	vec3 cv = voronoi(xz / 0.32);
-	float ch = smoothstep(0.0, 0.12, cv.y - cv.x) * (1.0 - cv.x * cv.x * 0.5);
-	vec3 cc = cobble_color.rgb * (0.82 + 0.36 * cv.z);
-	cc = mix(cc, cc * vec3(1.06, 1.0, 0.9), step(0.7, fract(cv.z * 5.3)));
-	cc = mix(joint_color.rgb, cc, smoothstep(0.0, 0.4, ch));
-	// Moss in the joints toward the edges of the street.
-	cc = mix(cc, grass_shade.rgb, (1.0 - smoothstep(0.0, 0.3, ch)) * (1.0 - smoothstep(0.5, 0.9, m.g)) * 0.8);
-	c = mix(c, mix(earth, cc, far), cob);
-	hgt = mix(hgt, mix(n2, ch, far), cob);
-
-	// Flagstones (plazas).
 	float flag = frayed(m.b, edge_n);
-	vec3 fv = voronoi(xz / 0.62);
-	float fh = smoothstep(0.0, 0.05, fv.y - fv.x);
-	vec3 fcl = flag_color.rgb * (0.86 + 0.28 * fv.z) * (0.95 + 0.1 * sn_noise(xz * 4.0));
-	fcl = mix(joint_color.rgb, fcl, smoothstep(0.0, 0.5, fh));
-	c = mix(c, mix(earth, fcl, far), flag);
-	hgt = mix(hgt, mix(n2, fh, far), flag);
+	float paved = max(cob, flag);
+	if (paved > 0.01) {
+		float mossy = sn_fbm(xz * 0.45 + 11.0) + (1.0 - smoothstep(0.5, 1.0, max(m.g, m.b))) * 0.3;
+		float fp = length(fwidth(xz));
+		if (cob > 0.01) {
+			vec4 s = far > 0.01 ? far_stones(xz, 0.32, 0.12, mossy, fp) : vec4(earth, 0.5);
+			c = mix(c, mix(earth, s.rgb, far), cob);
+			hgt = mix(hgt, mix(n2, s.a, far), cob);
+		}
+		if (flag > 0.01) {
+			vec4 s = far > 0.01 ? far_stones(xz, 0.62, 0.07, mossy, fp) : vec4(earth, 0.5);
+			c = mix(c, mix(earth, s.rgb, far), flag);
+			hgt = mix(hgt, mix(n2, s.a, far), flag);
+		}
+	}
 
 	// Where the plateau is broken off: turf hanging over, roots and brown earth
 	// under it, then the rock the town stands on, in tilted beds.

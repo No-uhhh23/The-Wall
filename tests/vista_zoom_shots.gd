@@ -2,7 +2,8 @@ extends SceneTree
 ## The land below the cliff as a spyglass shows it, on a stand-in plateau (fast,
 ## no town). Bearings: + = the player's right.
 ##   godot --path . --resolution 1280x720 --script res://tests/vista_zoom_shots.gd -- --out=/tmp/v
-##     [--views=name:bearing:pitch:fov,...] [--hour=day|dusk] [--nocache] [--sights] [--hide=CloudSea,ValleyMist]
+##     [--views=name:bearing:pitch:fov,...] [--hour=day|dusk] [--nocache] [--sights] [--lod=1] [--parts] [--hide=CloudSea,ValleyMist]
+## --lod: 1 at 1920 wide is what a 4K screen at half scale draws. The hole behind the edge is where the town stands.
 ## fov 70 = the bare eye, no lens extras.
 
 const VIEWS := "eye:0:-14:70,ice:-62:-13:12,vale:-26:-22:14,vale_near:-20:-34:12,magic:18:-20:14,magic_far:14:-12:12,dry:62:-17:13,clouds:-5:-15:20"
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	cam.make_current()
 	var t0 := Time.get_ticks_msec()
 	root.disable_3d = true
+	root.mesh_lod_threshold = float(args.get("lod", "1"))      # 0 = everything at its finest
 	while not vista.is_built():
 		await process_frame
 	print("BUILT ", Time.get_ticks_msec() - t0, " ms")
@@ -52,6 +54,21 @@ func _initialize() -> void:
 	vista.set_lens(true)
 	if vista.front:
 		print("LENS ", Time.get_ticks_msec() - t0, " ms, trees ", vista.front._lens.find_children("Trees*", "", true, false).map(func(t): return t.multimesh.instance_count))
+	if args.has("parts"):      # what each part costs in the first view
+		var q: PackedStringArray = args.views.split(",")[0].split(":")
+		cam.fov = float(q[3])
+		vista.set_lens(cam.fov < 50.0)
+		cam.rotation = Vector3(deg_to_rad(float(q[2])), PI - deg_to_rad(float(q[1])), 0)
+		for n: Node in [null] + vista.get_children() + w.get_children():
+			if n and not n is Node3D or n == cam or n == vista:
+				continue
+			if n:
+				n.visible = false
+			for i in 3:
+				await process_frame
+			print("PART without ", n.name if n else &"nothing", "  ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " tris, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws")
+			if n:
+				n.visible = true
 	for n: String in str(args.get("hide", "")).split(",", false):
 		vista.find_child(n, true, false).visible = false
 	var list: Array = Array(args.views.split(",", false))

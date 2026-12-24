@@ -4,7 +4,7 @@ Goal: a blind critic gives the land round the two squares 8 or 9 of 10 (Tears of
 ## Who owns which files
 | Area | Owner (thread) | Files |
 |---|---|---|
-| Cliffs, sun, shade, haze, all shared files | "Give the world natural borders" (lead) | `scripts/beyond/rim/rim_cliffs.gd`, `include/rim_cliff.gdshaderinc`, and the shared list below |
+| Cliffs, sun, shade, haze, all shared files | "Give the world natural borders" (lead) | `scripts/beyond/rim/rim_cliffs.gd`, `include/rim_cliff.gdshaderinc`, `include/rim_range.gdshaderinc`, `tools/rim/wear.py`, and the shared list below |
 | Lakes, shores | "Make the mountain lakes look real" | `rim/rim_shores.gd`, `include/rim_shore.gdshaderinc`, `water_pbr.gdshader`, `water_lake.tres` |
 | Waterfalls, mist, cloud sea | "Improve rim waterfalls and cloud sea" | `rim/rim_falls.gd`, `rim/rim_clouds.gd`, `rim_fall.gdshader`, `cloud_sea.gdshader` |
 | Tundra, headlands, desert, volcano | "Enrich tundra, desert, headlands and volcano" | `rim/rim_regions.gd`, `rim/rim_crater.gd`, `include/rim_regions.gdshaderinc`, `lava_lake.gdshader`, the rim part of `beyond_scatter.gd` (`build_rim`) and of `beyond_groundcover.gd` |

@@ -37,6 +37,7 @@ func setup(on: BeyondRimLand) -> void:
 		mi.name = "Rock_" + names[k].get_basename()
 		mi.mesh = made[k]
 		mi.material_override = m
+		mi.lod_bias = 0.25      # else the engine draws them at their finest even 5 km off
 		mi.position = Vector3(rim.origin.x + int(part[0]) * BeyondRimLand.BLOCK, 0, rim.origin.y + int(part[1]) * BeyondRimLand.BLOCK)
 		add_child(mi)
 		_rocks[Vector2i(int(part[0]), int(part[1]))] = mi
@@ -74,7 +75,9 @@ func _harden(b: Vector2i) -> void:
 		_bodies.erase(b)
 		return
 	var shape := ConcavePolygonShape3D.new()
+	Pace.build_in_play()
 	await Pace.on_worker(func() -> void: shape.set_faces(faces), "rim: solid rock")
+	Pace.built_in_play()
 	if not is_inside_tree():
 		return
 	var body := StaticBody3D.new()

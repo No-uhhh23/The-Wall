@@ -24,6 +24,7 @@ func _run() -> void:
 			kinds = int(a.trim_prefix("--kinds="))
 	var old := "--old" in OS.get_cmdline_user_args()
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+	root.scaling_3d_scale = 0.5      # as on a 4K screen: the hidden picture has to be big enough for FSR 2 even so
 	var loading := root.get_node("Loading")
 	var peek: SubViewport = loading._peek
 	if old and peek:   # before its first frame
