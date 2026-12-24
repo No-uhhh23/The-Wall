@@ -94,6 +94,10 @@ func _film(def: Dictionary) -> void:
 			r.perched = 1.0
 			_go(r, 0.6)
 			times = [0.0, 0.5, 0.5, 0.5, 0.5, 0.5]
+		elif rows[y] == "float":             # an otter on its back
+			r.afloat = 1.0
+			_go(r, 0.6)
+			times = [0.0, 0.7, 0.7, 0.7, 0.7, 0.7]
 		elif rows[y] in ["walk", "run"]:
 			r.move_speed = def.get(rows[y], 3.0)
 			_go(r, 1.4)

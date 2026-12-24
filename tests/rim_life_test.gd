@@ -148,6 +148,9 @@ func _shy() -> void:
 	var shore := RimLife.shore_near(gen, Vector3(2700, 0, -3000), 500.0)
 	_check(shore != Vector3.INF, "Moon Lake has a shore")
 	pack = await _pack(&"moon_otter", Vector2(shore.x, shore.z), 4, 40.0, false)
+	await _wait(1.0)
+	var afloat := pack.filter(func(m: Mob) -> bool: return m.get_node("Habits").mode == MobHabits.Mode.FLOATS)
+	_check(afloat.size() > 0 and afloat.all(func(m: Mob) -> bool: return absf(m.global_position.y) < 0.3 and m.rig.afloat > 0.9), "%d otters lie on their backs in the lake" % afloat.size())
 	at = pack[0].global_position
 	_stand(Vector2(at.x, at.z) + (Vector2(at.x, at.z) - Vector2(3000, -3000)).normalized() * 5.0)
 	await _wait(6.0)

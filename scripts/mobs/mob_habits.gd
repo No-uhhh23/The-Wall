@@ -8,7 +8,7 @@ extends Node
 
 const Ways := preload("res://scripts/world/ways.gd")
 
-enum Mode { CALM, FLEE, LOOK, HIDDEN, PERCHED, DIVED, SAIL }
+enum Mode { CALM, FLEE, LOOK, HIDDEN, PERCHED, DIVED, SAIL, FLOATS }
 
 const TICK := 0.3
 const HIDE_DEEP := {"snow": 0.56, "sand": 0.72, "shore": 0.34}
@@ -38,6 +38,8 @@ var _pasture_t := 0.0
 var _shore := Vector3.INF
 var _shore_asked := false
 var _sat := 0.0
+var _pool := Vector3.INF         # otters: deep water near their bank
+var _drift := randf() * TAU
 
 
 func _ready() -> void:
@@ -50,6 +52,8 @@ func _ready() -> void:
 		_enter(Mode.PERCHED)
 	elif mode == Mode.SAIL:
 		_enter(Mode.SAIL)
+	elif swims and _find_pool() and not young and randf() < 0.7:
+		_float()
 
 
 func bonus_loot(_rng: RandomNumberGenerator) -> Array:
@@ -64,6 +68,14 @@ func _physics_process(delta: float) -> void:
 		set_physics_process(false)
 		return
 	_mode_t += delta
+	if swims:
+		mob.rig.afloat = move_toward(mob.rig.afloat, 1.0 if mode == Mode.FLOATS else 0.0, delta * 1.4)
+		if mode == Mode.FLOATS:      # carried by the water, round and round a little
+			_drift += delta * 0.16
+			var at := _pool + slot * 0.35 + Vector3(cos(_drift), 0.0, sin(_drift)) * 2.4
+			mob.global_position = Vector3(at.x, gen.SEA_LEVEL - 0.10 + 0.04 * sin(_mode_t * 1.1 + _drift), at.z)
+			mob.rotation.y += delta * 0.10
+			mob.velocity = Vector3.ZERO
 	if perch:
 		_sat = move_toward(_sat, 1.0 if mode == Mode.PERCHED and _down() < 1.0 else 0.0, delta * 2.2)
 		mob.rig.perched = _sat
@@ -126,8 +138,16 @@ func _tick() -> void:
 				for k in kin:
 					if is_instance_valid(k) and k != mob and not k.is_dead():
 						k.get_node("Habits").alarm(_who)
+		Mode.FLOATS:
+			if hurt or near < sees:
+				for k in kin:
+					if is_instance_valid(k) and k != mob and not k.is_dead():
+						k.get_node("Habits").alarm(_who)
+				_enter(Mode.DIVED)
 		Mode.DIVED:
-			if near > 34.0 and _mode_t > 6.0:
+			if near > 26.0 and _mode_t > 6.0 and _pool != Vector3.INF:
+				_float()
+			elif near > 34.0 and _mode_t > 6.0:
 				mob.global_position = Vector3(origin.x, gen.height_at(origin.x, origin.z) + 0.2, origin.z)
 				_enter(Mode.CALM)
 
@@ -143,6 +163,8 @@ func alarm(who: Node3D) -> void:
 			mob.rig.play(&"alert", 0.1, 0.06, 0.3, 0.2)
 		Mode.HIDDEN:
 			_spring()
+		Mode.FLOATS:
+			_enter(Mode.DIVED)
 		Mode.CALM, Mode.LOOK:
 			if shy or young:
 				_who = who
@@ -220,6 +242,25 @@ func _enter(m: Mode) -> void:
 			mob.remove_from_group("damageable")
 			if mob._plate:
 				mob._plate.visible = false
+
+
+## Lies on its back in the lake, the moon on its chest.
+func _float() -> void:
+	mob.global_position = Vector3(_pool.x, gen.SEA_LEVEL, _pool.z) + slot * 0.35
+	mob.home = mob.global_position
+	_enter(Mode.FLOATS)
+
+
+## Deep water within reach of where it lives.
+func _find_pool() -> bool:
+	for r: float in [10.0, 18.0, 28.0, 40.0]:
+		for i in 10:
+			var a := TAU * i / 10.0 + r
+			var p := origin + Vector3(cos(a), 0, sin(a)) * r
+			if gen.height_at(p.x, p.z) < -1.2 and gen.on_land(p.x, p.z, 25.0):
+				_pool = Vector3(p.x, 0.0, p.z)
+				return true
+	return false
 
 
 func _hide() -> void:

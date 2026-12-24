@@ -102,8 +102,8 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 				m.growth = float(family.young) * rng.randf_range(0.9, 1.12)
 				m.elite = ""
 		m.add_child(h)
-	# A hunter of the shore lies at the water, not on the hill behind it.
-	if d.get("lurk", "") == "shore":
+	# A hunter of the shore lies at the water, not on the hill behind it, and so do otters.
+	if d.get("lurk", "") == "shore" or (pack[0] as Mob).mob_id == &"moon_otter":
 		var shore := shore_near(gen, Vector3(centre.x, 0, centre.y), 170.0)
 		if shore != Vector3.INF:
 			for m: Mob in pack:
@@ -115,6 +115,7 @@ static func settle(gen: BeyondWorldGen, pack: Array, centre: Vector2, rng: Rando
 				else:
 					m.position = shore + Vector3.UP * 0.2
 				m.home = m.position
+				m.get_node("Habits").origin = m.position
 
 
 ## The nearest place where the ground goes under water, or Vector3.INF.

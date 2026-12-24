@@ -622,6 +622,24 @@ func quadruped(delta: float) -> void:
 var _out := []
 
 
+## On its back in the water with whatever it treasures on its chest: paws up,
+## chin tucked, the tail stirring, rocked by the ripples.
+func float_on_back() -> void:
+	var k := smoothstep(0.0, 1.0, rig.afloat)
+	var t := rig._t
+	var by: float = (rig.shape.get("body", Vector3(0.4, 0.4, 0.7)) as Vector3).y
+	var deep := _hip * 2.0 + by * 0.1
+	rig._nudge("root", Vector3(0.05 * sin(t * 0.8) * k, 0.0, PI * k + 0.10 * sin(t * 0.6) * k), Vector3(0.0, (deep - by * 0.35 + 0.02 * sin(t * 1.1)) * k, 0.0))
+	rig._nudge("neck", Vector3(-0.62 * k, 0.12 * sin(t * 0.5) * k, 0.0))
+	rig._nudge("head", Vector3(-0.50 * k, 0.0, 0.10 * sin(t * 0.7) * k))
+	for l in legs:
+		var front: bool = l.index < 2
+		(rig.pivots[l.u] as Node3D).rotation.x += (0.75 if front else -0.55) * k + 0.08 * sin(t * 1.4 + l.index) * k
+		(rig.pivots[l.l] as Node3D).rotation.x += (1.0 if front else 0.5) * k
+	for i in rig._tail.size():
+		rig._nudge(rig._tail[i], Vector3(0.10 * k, 0.16 * sin(t * 1.2 - i * 0.7) * k, 0.0))
+
+
 ## A mammoth's trunk: swings with the walk, feels about while it stands, curls
 ## up out of the way before a blow, and stands straight up when it calls.
 func _trunk(g: float, calm: float) -> void:
@@ -746,6 +764,17 @@ func biped(delta: float) -> void:
 		for i in 2:
 			arm[i] = (arm[i] as Vector3).lerp(Vector3(0.75 + 0.04 * sin(t * 1.3 + i), 0.0, 0.10 * (1 - 2 * i)), q)
 			elbow[i] = lerpf(elbow[i], 0.75 + 0.05 * sin(t * 0.9 + i * 2.0), q)
+	if rig.shape.has("proud"):                   # stands like somebody who has been waiting: hip out, the free hand on the empty scabbard, the staff planted wide
+		var w := calm * (1.0 - maxf(ready(), blow())) * float(rig.shape.proud)
+		pos.x += 0.055 * h * w
+		hips += Vector3(0.0, 0.22, -0.075) * w
+		chest += Vector3(0.07, -0.30, 0.10) * w
+		head += Vector3(-0.13, 0.12, -0.05) * w
+		arm[0] = (arm[0] as Vector3).lerp(Vector3(-0.30, 0.0, -0.52), w)
+		elbow[0] = lerpf(elbow[0], 1.05, w)
+		arm[1] = (arm[1] as Vector3).lerp(Vector3(0.62 + 0.02 * breath, 0.0, 0.34), w)
+		elbow[1] = lerpf(elbow[1], 0.62, w)
+		wrist[1] = Vector3(-1.02, 0.0, -0.22) * w
 	var guard: bool = "shield" in rig.features
 	if guard:
 		arm[0] = Vector3(0.75, -0.85, 0.05) + arm[0] * 0.25

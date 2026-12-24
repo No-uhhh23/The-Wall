@@ -48,3 +48,9 @@ game, no credit required). Credited with thanks. `tools/sfx/mobs/build.py` rebui
 - "100 CC0 SFX #2" by rubberduck — https://opengameart.org/content/100-cc0-sfx-2
 - "100 CC0 SFX" by rubberduck — https://opengameart.org/content/100-cc0-sfx
 - `horse_call_*` and `snort_idle_*`: not CC0, see `../foley/steps/CREDITS.md`
+- "Solo Seagull Sound Effects" — https://opengameart.org/content/solo-seagull-sound-effects
+- "Penguin sounds" — https://opengameart.org/content/penguin-sounds
+- "Squeaky rat" by qubodup — https://opengameart.org/content/squeaky-rat
+- "Gorilla sounds" — https://opengameart.org/content/gorilla-sounds
+
+The owl's hoot is made in `build.py` itself, from no recording.

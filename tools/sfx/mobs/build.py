@@ -19,7 +19,23 @@ ONLY = sys.argv[3:]
 _cache = {}
 
 
+def hoot(notes):
+    """An owl, played on nothing but breath and a soft pipe. notes: (start, length, pitch, loudness)"""
+    x = np.zeros(int(SR * (max(a + l for a, l, _, _ in notes) + .1))); rng = np.random.default_rng(len(notes))
+    for a, l, hz, amp in notes:
+        n = int(l * SR); q = np.linspace(0, 1, n); f = hz * (1 + .05 * np.sin(np.pi * q) - .03 * q); ph = 2 * np.pi * np.cumsum(f) / SR
+        air = sosfilt(butter(2, [hz * .8, hz * 2.4], "band", fs=SR, output="sos"), rng.normal(size=n)) * .5
+        x[int(a * SR):int(a * SR) + n] += amp * np.sin(np.pi * q ** .7) ** 1.3 * (np.sin(ph) + .16 * np.sin(2 * ph) + .07 * np.sin(3 * ph) + air)
+    return x
+
+
+HOOTS = {"synth:hoot0": [(0, .34, 330, .8), (.52, .16, 338, .5), (.74, .60, 322, 1.0)], "synth:hoot1": [(0, .55, 318, 1.0), (.85, .20, 330, .6), (1.12, .70, 312, .9)],
+         "synth:hoot2": [(0, .7, 325, .8)]}
+
+
 def load(path):
+    if path in HOOTS and path not in _cache:
+        _cache[path] = hoot(HOOTS[path])
     if path not in _cache:
         hit = glob.glob(os.path.join(glob.escape(SRC), path))
         if not hit:
@@ -44,6 +60,12 @@ def files(pattern, names):
     return [(pattern % n, None, None) for n in names]
 
 
+GULL = files("solo-seagull-sound-effects/%s.wav", ["Seagull Ambient 1", "Seagull Big Ambient 2", "Seagull Ambient 2", "Seagull Hit 5", "Seaguall Hit 1", "Seagull Ambient 3", "Seagull Ambient 5",
+             "Seagull Hit 2", "Seagull Hit 3", "Seagull Big Hit", "Seagull Death 2", "Seagull Death 1", "Seagull Death 4", "Seagull Death 3"])
+GORILLA = files("gorilla-sounds/%s.ogg", ["gorilla_roar", "gorilla_snarl_01", "gorilla_snarl_02", "gorilla_snarl_03", "gorilla_grunt"])
+PENG = files("penguin-sounds/%s.ogg", ["penguin_01", "penguin_02"])
+RAT = cuts("squeaky-rat/montage-sfx-*.ogg", [(0, 1.1), (1.1, 2.3)])
+HOOT = files("%s", ["synth:hoot0", "synth:hoot1", "synth:hoot2"])
 SNARL_ATK = cuts("monster-snarls/monster-snarl-attack.ogg", [(.08, 1.22), (1.64, 2.8), (3.4, 4.16), (5.18, 5.96), (6.74, 7.7),
                  (8.78, 9.8), (10.58, 11.76), (12.62, 13.86), (14.26, 15.6), (16.5, 17.6)])
 SNARL = cuts("monster-snarls/monster-snarl-5.ogg", [(.32, 1.56), (2.02, 3.46), (4.04, 5.66), (6.3, 8.02), (8.9, 10.22),
@@ -217,6 +239,21 @@ VOICES = {
     "bear": V(call=each([BEAR[1], TROLL_ROAR[4]], .8, (SNARL_LONG[2:3], .7, -6)), strike=each([BEAR[0], SNARL_ATK[1], TROLL_ROAR[2]], .85),
               hurt=each([OGRE1[5], BEAR[0], GORILLA[4]], .9), death=each([BEAR[1], SNARL_LONG[4]], .7),
               idle=each([GROWL_LOW[2], DOG[1]], .75)),
+    # the land round the two old squares (Dec 24): a gull slowed to a quarter is a trumpet, to a third a bugling
+    # elk, to a sixth something singing out over the cloud; quickened penguins and rats are otters
+    "mammoth": V(True, .35, call=each([GULL[1], GULL[9]], .30, ([GORILLA[0]], .42, -5)), strike=each([GULL[7], GULL[8], GULL[4]], .36, ([GORILLA[1]], .5, -3)),
+                 hurt=each([GULL[3], GULL[5]], .34, ([GORILLA[2]], .45, -5)), death=each([GULL[10], GULL[11]], .26, ([GORILLA[0]], .36, -6)),
+                 idle=each([GORILLA[4], GORILLA[3]], .34)),
+    "elk": V(True, .5, call=each([GULL[0], GULL[6]], .42, ([GORILLA[4]], .6, -15)), strike=each([GORILLA[2], GORILLA[1], GORILLA[3]], .74), hurt=each([GULL[3], GULL[4]], .48),
+             death=each([GULL[10], GULL[12]], .40), idle=each([GORILLA[4]], .62)),
+    "owl": V(False, .45, call=[[(H, 1.0, 0)] for H in HOOT], strike=each([GULL[7], GULL[8]], .74), hurt=each([GULL[7], GULL[8], GULL[3]], .82),
+             death=each([GULL[11], GULL[13]], .66), idle=[[(HOOT[2], 1.0, 0)], [(HOOT[2], .93, 0)]]),
+    "skua": V(False, .15, call=each([GULL[0], GULL[1], GULL[2]], .84), strike=each([GULL[7], GULL[8], GULL[4]], .9), hurt=each([GULL[3], GULL[7], GULL[8]], 1.0),
+              death=each([GULL[10], GULL[11], GULL[12]], .88), idle=each([GULL[2], GULL[5], GULL[6]], .82)),
+    "otter": V(False, .05, call=each([PENG[0], PENG[1]], 2.1, ([RAT[0]], .9, -4)), strike=each([PENG[1], PENG[0]], 1.8, ([RAT[1]], 1.0, -6)), hurt=each([GULL[7], GULL[8]], 1.9),
+               death=each([GULL[11], GULL[13]], 1.7), idle=each([RAT[0], RAT[1], PENG[0]], 1.35)),
+    "ray": V(True, 1.0, 1500, call=each([GULL[0], GULL[2], GULL[6]], .17), strike=each([GULL[1], GULL[9]], .24), hurt=each([GULL[3], GULL[5]], .26), death=each([GULL[12], GULL[10]], .15),
+             idle=each([GULL[5], GULL[6], GULL[2]], .15)),
     # rams, stags, aurochs: a bray slowed down is an elk's bellow
     "bellow": V(call=each([DONKEY, CAMEL], .62, ([YAK], .7, -7)), strike=each([YAK, OGRE2[8], DOG[0]], .8, (OGRE1, .8, -8)),
                 hurt=each([YAK, OGRE2[13], OGRE1[4]], 1.1), death=each([CAMEL, DONKEY], .55), idle=each([YAK, DOG[1], OGRE1[6]], .65)),

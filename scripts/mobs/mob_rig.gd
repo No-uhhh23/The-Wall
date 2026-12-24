@@ -115,6 +115,8 @@ var death_fx: StringName = &"dust"
 var fall_side := 1.0           # +1 topples to its left, -1 to its right
 var _beats: Array = []         # [time, kind, strength], fired in order
 var _land_t := 0.8             # when the final impact happens
+var halo: MobHalo              # light round what it carries, or null
+var afloat := 0.0              # 0..1: on its back in the water (otters)
 var _landed_at := -1.0         # flyers: when they actually hit the ground
 var _vanish := 0.0             # 0..1, shatter deaths: body gone in shards
 var _death_rng := RandomNumberGenerator.new()
@@ -385,7 +387,10 @@ func _process(delta: float) -> void:
 
 	match plan if guest == null else "":
 		"": guest.pose(delta)
-		"quadruped": motion.quadruped(delta)
+		"quadruped":
+			motion.quadruped(delta)
+			if afloat > 0.0:
+				motion.float_on_back()
 		"biped": motion.biped(delta)
 		"blob": _anim_blob(delta)
 		"flyer": _anim_flyer(delta)
@@ -1698,6 +1703,20 @@ func _anim_serpent(delta: float) -> void:
 		f_rot[0].x -= 0.30 * tall * b0
 		f_rot[2].x -= 0.40 * tall * b2
 		head_rot.x += 0.35 * tall * b2
+	elif _is("spit"):
+		# Rises as high as it can, hood wide open, and throws its head right back
+		# with the jaws gaping at the sky; swings it down and sprays, sweeping
+		# from side to side, without ever leaving its place.
+		var r := motion.ready()
+		var b := motion.blow(0.02)
+		var sweep := sin(_act_t * 13.0) * 0.30 * b * float(act_phase >= 1)
+		f_rot[0] += Vector3(-0.42 * r + 0.02 * b, 0, 0)
+		f_rot[1] += Vector3(-0.42 * r + 0.20 * b, sweep * 0.4, 0)
+		f_rot[2] += Vector3(-0.55 * r + 0.28 * b, sweep * 0.5, 0)
+		head_rot += Vector3(-0.95 * r + 0.05 * b, sweep, 0)
+		jaw += 0.95 * smoothstep(0.3, 0.9, r) + 0.75 * b * float(act_phase < 3)
+		frill = 0.2 + 1.25 * maxf(r, b)
+		lunge_back = 0.16 * r - 0.06 * b
 	elif _is("alert"):
 		var a := maxf(wind, strike)
 		f_rot[0].x -= 0.35 * a

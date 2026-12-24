@@ -627,20 +627,35 @@ static func _flyer(r: MobRig) -> void:
 			root_rot = Vector3(0.5 * roar - 1.0 * _k(air_t, 1.0, 1.6), 0, s * air_t * 1.2 * _k(air_t, 1.0, 1.6))
 		_:
 			root_rot = Vector3(-air_t * 2.0, 0, s * air_t * 3.0)
-	# On the ground: sprawled belly-down, wings spread flat, a last few flaps.
-	var on_side := Vector3(0.12, root_rot.y, s * 0.22)
-	var rot := root_rot.lerp(on_side, ground)
+	# On the ground: it lies ON its belly, a little to one side, each wing drooping
+	# from the shoulder until its tip rests on the earth, a last few flaps.
 	var B: Vector3 = r.shape.get("body", Vector3(0.2, 0.2, 0.4))
-	r._nudge("root", rot, Vector3(0, -B.y * 0.4 * ground + _bounce(t, maxf(r._landed_at, 0.0), B.y * 0.6) * float(fell), 0))
+	var span := float(r.shape.get("span", 1.0))
+	var lean := s * 0.10
+	var rot := root_rot.lerp(Vector3(0.03, root_rot.y, lean), ground)
+	var up := B.y * 0.92
+	var droop := -asin(clampf(up * 0.8 / maxf(span, 0.1), 0.0, 0.6))
+	r._nudge("root", rot, Vector3(0, up * ground + _bounce(t, maxf(r._landed_at, 0.0), B.y * 0.6) * float(fell), 0))
 	var last_flaps := _twitch(t, maxf(r._landed_at, 0.0), maxf(r._landed_at, 0.0) + 1.6, 12.0, 0.7) * 0.5 * float(fell)
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
 		var wf := wing_fold * (1.0 - ground)
-		r._nudge("wing_" + sk, Vector3(0, sgn * wf * 0.9, sgn * (wing_flap - 0.9 * wf + ground * (-0.25 + last_flaps * (0.5 + 0.5 * sgn * s)))))
-		r._nudge("wing_" + sk + "_tip", Vector3(0, sgn * wf * 0.5, -sgn * 0.15 * ground))
+		r._nudge("wing_" + sk, Vector3(0, sgn * wf * 0.9, sgn * (wing_flap - 0.9 * wf)))
+		r._nudge("wing_" + sk + "_tip", Vector3(0, sgn * wf * 0.5, 0))
+		var beat := maxf(last_flaps * (0.5 + 0.5 * sgn * s), 0.0)
+		_settle(r, "wing_" + sk, Vector3(0, -sgn * 0.18, sgn * (droop + beat) - lean), ground)
+		_settle(r, "wing_" + sk + "_tip", Vector3(0, -sgn * 0.22, sgn * beat * 0.5), ground)
 		r._nudge("talon_" + sk, Vector3(1.2 * ground + 0.4 * _twitch(t, 0.0, 2.5, 15.0, sgn), 0, 0))
-	r._nudge("neck", Vector3(-0.6 * ground, s * 0.5 * ground, 0))
-	r._nudge("head", Vector3(-0.3 * ground, 0, 0))
+	_settle(r, "neck", Vector3(-0.35, s * 0.6, 0), ground)
+	_settle(r, "head", Vector3(-0.10, s * 0.2, s * 0.3), ground)
+	_settle(r, "tail0", Vector3(0.02, -s * 0.25, 0), ground)
+
+
+## Eases a joint from where the moment has it to a fixed place, `k` 0..1.
+static func _settle(r: MobRig, key: String, rot: Vector3, k: float) -> void:
+	var p: Node3D = r.pivots.get(key)
+	if p and k > 0.0:
+		p.rotation = p.rotation.lerp((r._rest[key][1] as Vector3) + rot, k)
 
 
 # --- Serpent ---------------------------------------------------------------
