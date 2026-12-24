@@ -241,7 +241,9 @@ def nunatak():
         t = np.clip(1 - Y / H, 0, 1.6); px = X - x - lean * Y; pz = Z - z; w = R * (.10 * t + .90 * t ** 1.55); an = np.arctan2(pz, px) + tw + .18 * noise(ax, .03, 40 + k, 1, (1, .3, 1)); r = np.hypot(px, pz)
         a = np.abs(np.mod(an, np.pi / 2) - np.pi / 4); F = np.minimum(F, np.maximum(r * np.cos(np.pi / 4 - a) / .74 * (.86 + .14 * np.cos(4 * an)) - w, (Y - H) * .8) * .74)      # a square with drawn-out corners
     couloir = np.clip(.30 - np.abs(noise(ax, .055, 21, 2, (1, .10, 1))), 0, .3) * 13
-    F = F + couloir * ss(0, 14, Y) - strata(ax, G, 22, (3.0, 9.), 7.5, 1.15, (.42, .12), .8, 1.5, .10); return whole(F, ax, h, .55)
+    for sx, sz, d in [(.95, .3, 33), (.2, -1., 31), (-.75, .65, 36)]:      # flat scars where whole sides have come away
+        F = np.maximum(F, (X * sx + Z * sz + (Y - 20) * .42 - d) * .9 / np.hypot(sx, sz))
+    F = F + couloir * ss(0, 14, Y) - strata(ax, G, 22, (3.6, 8.), 9., 1.45, (.42, .12), .9, .8, .03); return whole(F, ax, h, .4)
 
 
 def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None):

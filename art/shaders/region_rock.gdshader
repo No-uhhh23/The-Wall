@@ -109,7 +109,8 @@ void fragment() {
 		float sheen = 0.13 + 0.70 * pow(1.0 - clamp(abs(dot(look, face)), 0.0, 1.0), 3.0) + 0.20 * smoothstep(0.35, 0.8, back.y);
 		vec3 sky = mix(vec3(0.05, 0.045, 0.055), vec3(0.42, 0.55, 0.74), smoothstep(-0.25, 0.55, back.y));
 		ALBEDO = mix(ALBEDO, sky, clamp(sheen, 0.0, 0.85) * glass * (1.0 - cap));
-		ALBEDO += vec3(0.30, 0.13, 0.045) * smoothstep(0.985, 1.0, COLOR.r) * glass * (1.0 - cap) * 0.35;
+		ALBEDO *= mix(vec3(1.0), vec3(0.80, 0.86, 1.10), glass);
+		nn = normalize(mix(nn, face, glass * (1.0 - cap)));
 		ROUGHNESS = mix(ROUGHNESS, 0.10, glass * (1.0 - cap));
 		SPECULAR = 0.8;
 	}

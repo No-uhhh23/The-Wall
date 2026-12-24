@@ -272,6 +272,11 @@ func _lay_weapon(at: Vector3) -> void:
 	_light.distance_fade_enabled = true
 	_light.distance_fade_begin = 35.0
 	_light.distance_fade_length = 10.0
+	if castle in DRIVEN:      # low and in front, so that the blade is the brightest thing in the room
+		_light.light_energy = 4.5
+		_light.omni_range = 4.2
+		_light.light_color = _light.light_color.lerp(Color(1.0, 0.93, 0.82), 0.6)
+		_light.position = Vector3(-0.5, 1.5, -1.5)
 	_weapon.add_child(_light)
 	_spot(at + Vector3(0, 1.4, 0), 3.0,
 			func() -> String: return "" if _state().taken or not is_open() else "Take " + String(ItemCatalog.get_item(id).name),

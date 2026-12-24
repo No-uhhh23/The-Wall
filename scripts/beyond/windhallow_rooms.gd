@@ -525,7 +525,8 @@ func _weapon_rest(at: Vector3) -> void:
 	const WIDE := 2.7
 	const DEEP := 1.7
 	const SHEER := 0.75
-	var tilt := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-7.0), PI, deg_to_rad(5.0))), at + Vector3(0, 0.72, 1.1))
+	var lie := Basis(Vector3.UP, deg_to_rad(-62.0))      # broadside on, so that the blade is what you see from the door
+	var tilt := Transform3D(lie * Basis.from_euler(Vector3(deg_to_rad(-9.0), PI, deg_to_rad(-11.0))), at + lie * Vector3(0, 0.50, 1.1))
 	_hull(ins, tilt, LONG, WIDE, DEEP, {"skin": "wreck_wood", "lining": "wood_dark", "beam": "timber", "n": 16, "strakes": 7, "sheer": SHEER, "lap": 0.04, "thick": 0.06})
 	ins.push(tilt)
 	for i in 15:      # her foredeck, plank by plank, two of them stove in
@@ -540,13 +541,13 @@ func _weapon_rest(at: Vector3) -> void:
 	ins.pop()
 	for i in 22:      # the paving she came up through
 		var a := TAU * i / 22.0
-		var p := at + Vector3(sin(a) * rng.randf_range(1.55, 1.95), 0.10, 0.2 - cos(a) * rng.randf_range(2.55, 3.05))
-		if p.z > CRYPT.end.y - 0.4:
+		var p := at + lie * Vector3(sin(a) * rng.randf_range(1.55, 1.95), 0.10, 0.2 - cos(a) * rng.randf_range(2.55, 3.05))
+		if p.z > CRYPT.end.y - 0.4 or not CRYPT.has_point(Vector2(p.x, p.z)):
 			continue
-		ins.box(p, Vector3(rng.randf_range(0.5, 0.85), 0.14, rng.randf_range(0.4, 0.65)), dark, Vector3(cos(a) * 24.0, rad_to_deg(-a), sin(a) * 24.0), false)
+		ins.box(p, Vector3(rng.randf_range(0.5, 0.85), 0.14, rng.randf_range(0.4, 0.65)), dark, Vector3(cos(a) * 24.0, rad_to_deg(-a) - 62.0, sin(a) * 24.0), false)
 	for q: Array in [[Vector3(-1.75, 0.07, -1.9), 0.20], [Vector3(-1.5, 0.07, -2.15), 0.12], [Vector3(1.8, 0.07, -1.6), 0.16], [Vector3(1.62, 0.07, -1.95), 0.24], [Vector3(1.95, 0.07, -1.95), 0.10]]:
 		TownFurniture.TownWares.candle(ins, at + q[0], q[1], false)
-	tm.add_shape(_box_shape(Vector3(1.9, 1.2, 4.6)), Transform3D(Basis(), at + Vector3(0, 0.0, -0.1)), "wood")
+	tm.add_shape(_box_shape(Vector3(1.9, 1.2, 4.6)), Transform3D(lie, at + lie * Vector3(0, 0.0, -0.1)), "wood")
 
 
 ## A captain lies in his own boat, carved whole, moored to the floor.
