@@ -125,9 +125,9 @@ def nunatak():
     """A dark peak the ice has never covered."""
     it = [(0, 0, .4, .10, 17, 12, 74, .10), (15, 5, .9, .20, 12, 9, 52, .12), (-17, 3, 3.4, .16, 13, 9, 47, .12), (4, -13, 4.7, .18, 11, 9, 38, .12), (27, 8, .3, .30, 9, 8, 29, .15), (-29, 6, 3.0, .28, 9, 8, 25, .2), (-6, 14, 1.8, .24, 11, 8, 30, .15)]
     def rel(ax, X, Y, Z):
-        f = np.abs(noise(ax, .10, 21, 2, (1, .22, 1))); y = Y + X * .35 + Z * .1
-        return np.clip(.40 - f, 0, .4) * 7 - beds(y, 22, 3.6) * .9 + noise(ax, .28, 23, 3) * .7 - np.clip(10 - Y, 0, 30) * .55 + noise(ax, .05, 24, 2) * 2.2
-    return shards(it, (-58, -20, -46), (58, 80, 46), .95, 2, 7, .5, 2., rel)
+        f = np.abs(noise(ax, .10, 21, 2, (1, .22, 1))); g = np.abs(noise(ax, .24, 25, 2, (1, .35, 1))); y = Y + X * .35 + Z * .1
+        return np.clip(.45 - f, 0, .45) * 12 + np.clip(.3 - g, 0, .3) * 5 - beds(y, 22, 5.2) * 1.5 + noise(ax, .28, 23, 3) * .8 - np.clip(10 - Y, 0, 30) * .55 - 1.6
+    return shards(it, (-58, -20, -46), (58, 80, 46), .95, 2, 9, .5, .8, rel)
 
 
 def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None):

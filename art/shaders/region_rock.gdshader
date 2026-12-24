@@ -65,7 +65,7 @@ void fragment() {
 
 	// The land's own ground on what lies flat, and drifted round the foot.
 	float drift = 1.0 - smoothstep(0.0, foot, v_up + (mid.b - 0.5) * foot * 1.3 + (1.0 - n.y) * foot * 0.7);
-	float cap = smoothstep(0.52, 0.86, n.y + (mid.g - 0.5) * 0.45 + (wide.b - 0.5) * 0.25) * top_amount;
+	float cap = smoothstep(0.62, 0.90, n.y + (mid.g - 0.5) * 0.45 + (wide.b - 0.5) * 0.25) * top_amount;
 	cap = max(cap, drift * smoothstep(-0.1, 0.45, n.y));
 	vec3 nn = r.n;
 	float rough = mix(r.rough, 0.22, gloss);

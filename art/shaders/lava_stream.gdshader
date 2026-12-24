@@ -24,7 +24,7 @@ void fragment() {
 	Surf r = rock_tri(L_BASALT, v_w, dFdx(v_w), dFdy(v_w), n, 3.0, vec2(3.0), detail, 1.6);
 	float l = dot(r.albedo, vec3(0.333));
 	vec4 mid = noise4(v_w.xz, 9.0);
-	vec3 slag = mix(vec3(0.10, 0.09, 0.095), vec3(0.24, 0.17, 0.15), mid.g) * (0.3 + l * 3.0);
+	vec3 slag = mix(vec3(0.035, 0.032, 0.036), vec3(0.085, 0.062, 0.058), mid.g) * (0.3 + l * 3.0);
 	// It runs fastest in the middle, so the skin is drawn out into long bows.
 	float t = TIME * 0.9;
 	vec2 uv = vec2(UV.x * 0.16, UV.y * 0.055 - t * 0.05 + COLOR.b * COLOR.b * 0.7);
@@ -42,7 +42,7 @@ void fragment() {
 	vec3 melt = mix(vec3(0.20, 0.010, 0.002), vec3(1.0, 0.16, 0.012), smoothstep(0.05, 0.50, temp));
 	melt = mix(melt, vec3(1.0, 0.56, 0.12), smoothstep(0.55, 1.15, temp));
 	EMISSION = melt * smoothstep(0.03, 0.18, temp) * (0.7 + 2.4 * temp);
-	EMISSION += vec3(0.9, 0.17, 0.02) * 0.22 * smoothstep(0.85, 0.5, COLOR.b) * smoothstep(0.0, 0.3, COLOR.r + shear * 0.3);   // light on the banks
+	EMISSION += vec3(0.9, 0.17, 0.02) * 0.07 * smoothstep(0.85, 0.5, COLOR.b) * smoothstep(0.0, 0.3, COLOR.r + shear * 0.3);   // light on the banks
 	ROUGHNESS = mix(clamp(r.rough, 0.55, 1.0), 0.45, hot);
 	SPECULAR = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.n, 0.0)).xyz);

@@ -119,18 +119,18 @@ func _look(region: String, what: String) -> ShaderMaterial:
 			"desert":
 				p = {"rock_layer": 11, "pale": Color(0.80, 0.45, 0.28), "deep": Color(0.47, 0.17, 0.10), "photo": 0.12, "top_layer": 8, "top_tint": Color(0.86, 0.50, 0.32), "foot": 7.0}
 			"tundra":
-				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 1.0, "foot": 9.0}
+				p = {"rock_layer": 10, "pale": Color(0.47, 0.49, 0.53), "deep": Color(0.20, 0.21, 0.25), "photo": 0.15, "bed": 5.0, "top_layer": 2, "top_amount": 0.75, "foot": 5.0}
 			"headlands":
 				p = {"rock_layer": 13, "pale": Color(0.42, 0.44, 0.53), "deep": Color(0.17, 0.18, 0.24), "photo": 0.2, "bands": 0.35, "rock_tile": 5.0, "top_layer": 12,
 					"top_tint": Color(0.50, 0.62, 0.66), "foot": 3.0, "gloss": 0.25, "vein": Color(0.10, 0.75, 0.80), "vein_power": 0.8, "vein_top": 26.0}
 			"volcano":
-				p = {"rock_layer": 13, "pale": Color(0.40, 0.33, 0.31), "deep": Color(0.13, 0.11, 0.12), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.45, 0.42, 0.42), "top_amount": 0.5, "foot": 5.0}
+				p = {"rock_layer": 13, "pale": Color(0.17, 0.145, 0.145), "deep": Color(0.055, 0.05, 0.056), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.5, "foot": 5.0}
 			"volcanodyke":
-				p = {"rock_layer": 13, "pale": Color(0.38, 0.27, 0.24), "deep": Color(0.12, 0.10, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.45, 0.42, 0.42), "top_amount": 0.4, "foot": 5.0,
+				p = {"rock_layer": 13, "pale": Color(0.17, 0.125, 0.115), "deep": Color(0.05, 0.045, 0.05), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
 			"volcanoglass":
-				p = {"rock_layer": 13, "pale": Color(0.17, 0.15, 0.19), "deep": Color(0.06, 0.055, 0.07), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.45, 0.42, 0.42),
-					"top_amount": 0.15, "foot": 2.5, "gloss": 0.85}
+				p = {"rock_layer": 13, "pale": Color(0.10, 0.09, 0.12), "deep": Color(0.03, 0.028, 0.038), "photo": 0.05, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.23, 0.235),
+					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6}
 		for k: String in p:
 			m.set_shader_parameter(k, p[k])
 		_mats[key] = m

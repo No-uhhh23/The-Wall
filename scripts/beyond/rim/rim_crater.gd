@@ -184,7 +184,7 @@ func _stream(line: PackedVector2Array) -> Array:
 			var p := line[k] + side * float(ACROSS[j]) * wide
 			var y := gen.height_at(p.x, p.y)
 			if absf(ACROSS[j]) < 0.5:       # the melt itself lies level from bank to bank
-				y = maxf(y, gen.height_at(line[k].x, line[k].y))
+				y = clampf(gen.height_at(line[k].x, line[k].y), y - 0.3, y + 1.1)
 			verts.append(Vector3(p.x, y + float(RISE[j]) * (0.7 + 0.5 * absf(sin(k * 1.9 + j))) + (1.0 - _open(k * 7.0, line[0].x)) * (0.7 if absf(ACROSS[j]) < 0.5 else 0.0), p.y))
 			uvs.append(Vector2(float(ACROSS[j]) * wide, k * 7.0))
 			cols.append(Color(hot * smoothstep(0.62, 0.40, absf(ACROSS[j])), t, absf(ACROSS[j])))

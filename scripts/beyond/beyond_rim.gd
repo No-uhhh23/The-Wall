@@ -159,12 +159,28 @@ func shape_at(gen: BeyondWorldGen, x: float, z: float) -> float:
 	h += d * (1.1 + 5.5 * smoothstep(30.0, 190.0, up)) * smoothstep(0.0, 6.0, up)
 	if up > 40.0:     # ribs down the high faces
 		h += (0.32 - absf(gen._n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.3) * 22.0 * smoothstep(40.0, 150.0, up)
+	if x > 1700.0 and z < -3500.0:
+		h = _dunes(gen, x, z, h)
 	var past := -inside_by(x, z)
 	if past > 6.0:       # the cliffs under the rim stand in ledges, beds of rock of uneven height
 		var bed := (h + d * 30.0) / 46.0
 		var broken := 0.5 + 0.5 * gen._n_hills.get_noise_2d(x * 2.3 + 900.0, z * 2.3)
 		h += (floorf(bed) + smoothstep(0.35, 0.95, bed - floorf(bed)) - bed) * 46.0 * smoothstep(6.0, 50.0, past) * (0.45 + 0.5 * broken)
 	return h
+
+
+## The Red Dunes: long waves of sand, a slow rise on the side the wind comes from, a sharp crest, a
+## steep fall behind it. They run into each other, sink and rise again; the old hills only show through.
+static func _dunes(gen: BeyondWorldGen, x: float, z: float, h: float) -> float:
+	var here := smoothstep(1080.0, 820.0, Vector2(x - 2850.0, z + 4480.0).length()) * smoothstep(2.0, 9.0, h)
+	if here <= 0.0:
+		return h
+	var bend := gen._n_hills.get_noise_2d(x * 0.30 + 300.0, z * 0.30)
+	var u := (x * 0.80 + z * 0.60) / 150.0 + bend * 1.6 + 0.07 * gen._n_hills.get_noise_2d(x * 2.0, z * 2.0 + 700.0)
+	var t := u - floorf(u)
+	var wave := pow(t / 0.76, 1.35) if t < 0.76 else 1.0 - smoothstep(0.0, 1.0, (t - 0.76) / 0.24 * 0.92 + 0.08 * (t - 0.76) / 0.24)
+	var tall := 8.0 + 22.0 * smoothstep(-0.4, 0.4, gen._n_hills.get_noise_2d(x * 0.6 - 900.0, z * 0.6 + 200.0))
+	return lerpf(h, 5.0 + (h - 5.0) * 0.22 + wave * tall, here)
 
 
 ## [ground colour, rock colour] there.
