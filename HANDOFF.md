@@ -2189,6 +2189,27 @@ meets the Wall. Trees keep 3.6 m clear of the trails (`_near_path`).
 
 ## The intro and the first night (`scripts/intro/`, `scenes/intro/`)
 
+**Dec 24, the opening refurbished** (50 things, each judged 8 or more by a separate critic:
+`docs/quality/opening_50.md`). Where it lives:
+- `shadow_play.gd` + `shadow_sheet.gdshader`: the prologue as a painted, moving shadow-play; `intro_prologue.gd`
+  runs it, Odric's voice tells it. The dream at the inn uses the same sheet. Pictures: `tests/shadow_play_shots.gd`.
+- `title_card.gd`: the one design for every title (`hosts.show_title(title, under, hold, dusk)`; `dusk` = shade
+  behind it, off over the climb).
+- `climb_wayside.gd`: the bottom camp and what seven earlier climbers left at the bends, lanterns, waymark.
+- `climb_rock.gdshader`: a photo laid from the nearest of 26 directions, so nothing is drawn out into streaks;
+  moss by patches; `bare` for the Wall's own stone. Hand-made derivatives (textureGrad) are needed there, or
+  every seam between two directions shows as a dotted line.
+- `climb_scenery.gd`: `_ledge_beds` (broken stone under all ledges, near, plain and shadow copies), `_lip`
+  (crags on the cliff's top, outside the town's wall), `_waterfall` (follows the rock, stays behind the road),
+  `_spring_sill`, birds as one mesh with a beating shader.
+- `tour_props.gd`: what the tour stops show (the boot on the stall, the Wall stone you touch, the wall of keys).
+- `beyond_satchels.gd`: the three lost packs, each with words of whoever dropped it.
+- All words are in `intro_lines.gd`; the answer to Odric's "why did you climb" is kept and comes back later.
+- Pictures without the town: `tests/climb_course_shots.gd` (`--only=camp,far,falls,shelf,under2,3.2.side`);
+  the tour stops in town: `tests/tour_shots.gd` (opengl3, about 8 GB, run nothing else beside it).
+- Traps: `wonder_ware` on hand-made meshes needs `"baked": 0.0` or they come out black. A step in `_rock_info`
+  narrower than the 1.5 m grid shows as stairs. Recordings were made by machine and nobody has listened to them.
+
 New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.tscn`
 (a few prologue lines over black; Tab skips the climb), which loads
 `scenes/main.tscn` with `Journey.intro_pending = true`.

@@ -42,6 +42,8 @@ var hud: CanvasLayer
 var _corner: QuestCorner
 var _tracker: QuestCorner.Part
 var _center: Label
+var _card: TitleCard
+var props: TourProps              # the boot, the stone and the keys the tour talks about
 var _fade: ColorRect
 var _waypoint: Label3D
 var _waypoint_target: Variant = null   # Node3D or Vector3
@@ -65,6 +67,11 @@ func _ready() -> void:
 	Journey.quest_changed.connect(func(_id: StringName) -> void: _refresh_tracker())
 	Journey.gold_changed.connect(func(_g: int) -> void: _refresh_tracker())
 	_refresh_tracker()
+	props = TourProps.new()
+	props.name = "TourProps"
+	props.hosts = self
+	main.add_child(props)
+	props.build()
 
 
 # ----------------------------------------------------------------- markers
@@ -205,9 +212,65 @@ func _update_prompt() -> void:
 	Notices.ask(self, "interact", "" if _current.is_empty() else String(_current["text"].call()), 2)
 
 
+var _said := -1
+
 func _talk_guide() -> void:
 	brain_of(guide).face_point(player.global_position)
-	await dialogue.say([L.GUIDE_HINTS[randi() % L.GUIDE_HINTS.size()]])
+	if String(Journey.current_step(Journey.QUEST).get("id", "")) == "cross":
+		await dialogue.say(L.GUIDE_DIRECTIONS)
+		return
+	var more: Array = L.GUIDE_HINTS.duplicate()
+	if L.GUIDE_CLASS.has(SaveGame.class_id):
+		more.append(L.GUIDE_CLASS[SaveGame.class_id])
+	_said = (_said + 1) % more.size() if _said >= 0 else more.size() - 1      # yours first, and none twice running
+	await dialogue.say([more[_said]])
+
+
+## The first time you come home from over there, Odric is waiting at the gate with his slate. If you
+## came home by the Moonwell he is sitting by that instead, once.
+func welcome_home() -> void:
+	if Journey.flags.get("came_home", false) or not L.NOTICED.has(SaveGame.class_id):
+		return
+	var by_the_well := player.global_position.distance_to(MoonwellWake.well_point(town())) < 9.0
+	if by_the_well and Journey.flags.get("came_wet", false):
+		return
+	var g := brain_of(guide)
+	var at := spot("TourWallGate")
+	if by_the_well:
+		at = MoonwellWake.well_point(town())
+		var to_town := spot("TourInn") - at
+		to_town.y = 0.0
+		at += to_town.normalized() * 6.4
+		at.y = spot("TourWallGate").y + 0.2
+	g.place(at)
+	g.watch = player
+	set_waypoint(guide, L.GUIDE)
+	var left := 240.0
+	while left > 0.0:
+		await get_tree().create_timer(0.3).timeout
+		if not is_inside_tree() or not is_instance_valid(guide):
+			return
+		left -= 0.3
+		if player.global_position.distance_to(guide.global_position) < 5.5 and not player.has_node("MoonwellWake") and not dialogue.is_open and not _busy:
+			break
+	if _waypoint_target is Node and _waypoint_target == guide:
+		set_waypoint(null)
+	if left <= 0.0:
+		return
+	_busy = true
+	g.face_point(player.global_position)
+	if by_the_well:
+		Journey.flags["came_wet"] = true
+		await dialogue.say(L.HOME_WET)
+	else:
+		Journey.flags["came_home"] = true
+		await dialogue.say(L.HOME_AGAIN + L.HOME_WHY.get(Journey.flags.get("choices", {}).get("why_climb", "gold"), []))
+		if Journey.has_loot():
+			set_waypoint(assessor, L.ASSESSOR)
+	_busy = false
+	Journey.save()
+	g.town = town()
+	g.go_to(spot("TourInn"))
 
 
 func _talk_innkeeper() -> void:
@@ -215,15 +278,16 @@ func _talk_innkeeper() -> void:
 	if Journey.nights_paid() > 0:
 		await dialogue.say([[L.INNKEEPER, L.INNKEEPER_ROOM_READY]])
 		return
-	var pick := await dialogue.ask(L.INNKEEPER, L.INNKEEPER_NO_ROOM % cost,
+	var pick := await dialogue.ask(L.INNKEEPER, L.INNKEEPER_NO_ROOM,
 		["Pay %d gold for a night (you have %d)" % [cost, Journey.gold()], "Not now."])
 	if pick != 0:
 		return
 	if Journey.pay_night():
 		toast("Paid %d gold. A bed for tonight." % cost)
+		props.refresh()
 		await dialogue.say([[L.INNKEEPER, L.INNKEEPER_PAID]])
 	else:
-		await dialogue.say([[L.INNKEEPER, L.INNKEEPER_BROKE % [Journey.gold(), cost]]])
+		await dialogue.say([[L.INNKEEPER, L.INNKEEPER_BROKE]])
 
 
 func _talk_assessor() -> void:
@@ -231,13 +295,24 @@ func _talk_assessor() -> void:
 	if Journey.loot_value() <= 0:
 		await dialogue.say([[L.ASSESSOR, L.ASSESSOR_NOTHING]])
 		return
-	var names := []
-	for e in Journey.sellable():
-		names.append(e["name"] if e["count"] == 1 else "%s x%d" % [e["name"], e["count"]])
-	var what := ", ".join(names)
 	var earned := Journey.loot_value()
-	await dialogue.say([[L.ASSESSOR, L.ASSESSOR_SOLD % [what, earned]]])
+	if Journey.flags.get("sold_first", false):
+		await dialogue.say([[L.ASSESSOR, L.ASSESSOR_SOLD]])
+	else:       # the first time, piece by piece
+		Journey.flags["sold_first"] = true
+		var lines: Array = L.ASSESSOR_FIRST.duplicate()
+		var odd := false
+		for e in Journey.sellable():
+			if L.ASSESSOR_READS.has(String(e["id"])):
+				lines.append(L.ASSESSOR_READS[String(e["id"])])
+			else:
+				odd = true
+		if odd:
+			lines.append(L.ASSESSOR_READS["other"])
+		await dialogue.say(lines + L.ASSESSOR_WHY.get(Journey.flags.get("choices", {}).get("why_climb", ""), []))
 	Journey.sell_all_loot()
+	if _waypoint_target is Node and _waypoint_target == assessor:
+		set_waypoint(null)
 	toast("+%d gold" % earned)
 
 
@@ -246,7 +321,8 @@ func _use_bed() -> void:
 		toast(L.BED_NOT_PAID % Journey.night_cost())
 		return
 	Journey.sleep_night()
-	await sleep_sequence(L.NIGHT.slice(0, 1) + L.NIGHT.slice(2))
+	props.refresh()
+	await sleep_sequence(L.NIGHT)
 
 
 ## Fade out, show the night lines, fade back in by the bed.
@@ -278,7 +354,8 @@ func _build_hud() -> void:
 	_center.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_center.modulate.a = 0.0
 	hud.add_child(_center)
-
+	_card = TitleCard.new()
+	hud.add_child(_card)
 
 	# Quest tracker, under the minimap.
 	_corner = QuestCorner.of(main)
@@ -326,6 +403,23 @@ func show_center(text: String, hold: float, size := 46) -> void:
 	tw.tween_interval(hold)
 	tw.tween_property(_center, "modulate:a", 0.0, 0.7)
 	await tw.finished
+
+
+## The card a new stretch of the story opens with.
+func show_title(title: String, under := "", hold := 2.0, dusk := true) -> void:
+	await _card.play(title, under, hold, dusk)
+
+
+## The first night's dream (ShadowPlay), over the dark. The words come up one at a time.
+func dream(lines: Array) -> void:
+	var play := ShadowPlay.new()
+	hud.add_child(play)
+	hud.move_child(play, _center.get_index())
+	await play.show_scene(6)
+	for line: String in lines:
+		await show_center(line, 2.6, 34)
+	await play.go_dark(1.4)
+	play.queue_free()
 
 
 ## Thought lines at the bottom of the screen that do not stop the player.
