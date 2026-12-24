@@ -1,25 +1,70 @@
 shader_type spatial;
-// A river going over the rim of the world (BeyondRimLand): UV.y 0 on the lake,
-// 1 deep in the cloud. Strands run down it and it frays into spray as it falls.
-render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
+// A river going over the rim of the world (rim_falls.gd). UV: metres across, seconds since the water
+// left the lake, so whatever is drawn in it falls as fast as the water does. COLOR: how long it has been in the
+// air, foam, 0 at its edges, how solid. Water comes down as heads with tails that fray, the longer it falls the more.
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform vec3 foam : source_color = vec3(0.90, 0.96, 1.0);
-uniform vec3 deep : source_color = vec3(0.42, 0.62, 0.72);
-uniform float shift = 0.0;
-uniform float body = 0.9;
+uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 foam_col : source_color = vec3(0.94, 0.97, 1.0);
+uniform vec3 glass : source_color = vec3(0.24, 0.50, 0.58);
+uniform float veil = 0.0;            // 1: the spray blown off in front of it
+
+varying vec3 v_n;
+
+void vertex() {
+	vec3 to = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;
+	v_n = NORMAL;
+	// far off the cliff is drawn with coarser corners: the water comes a little nearer, where it looks the same
+	VERTEX += to * clamp(length(to) / 60000.0, 0.0, 0.035);
+}
+
+// Heads of water with tails in lanes `w` metres wide, one every `every` seconds. x how much, y slope across
+vec2 comets(vec2 p, float w, float every) {
+	float x = p.x / w;
+	float lane = floor(x);
+	float h = fract(sin(lane * 127.1 + w * 3.7) * 43758.5453);
+	float s = fract(p.y / every + h);
+	float cx = (fract(x) - 0.5 + 0.22 * sin(p.y * 1.7 + h * 40.0)) * 2.0;
+	float wide = mix(0.35, 0.95, s);
+	float body = smoothstep(wide, wide * 0.25, abs(cx)) * s * s * smoothstep(1.0, 0.94, s);
+	return vec2(body, cx * body);
+}
 
 void fragment() {
-	float down = UV.y * UV.y * 330.0;            // metres fallen, near enough
-	float run = sqrt(max(down, 0.0)) * 0.9 - TIME * 1.15;
-	float a = texture(noise_tex, vec2(UV.x * 1.9 + shift, run * 0.045)).r;
-	float b = texture(noise_tex, vec2(UV.x * 5.3 - shift, run * 0.11 + shift)).g;
-	float strand = a * 0.55 + b * 0.45;
-	float over = smoothstep(0.12, 0.26, UV.y);   // past the lip
-	float sides = smoothstep(0.0, 0.14, UV.x + (a - 0.5) * 0.16) * smoothstep(1.0, 0.86, UV.x + (b - 0.5) * 0.16);
-	float fray = mix(0.10, 0.60, smoothstep(0.25, 1.0, UV.y));
-	ALBEDO = mix(deep, foam, clamp(smoothstep(0.36, 0.62, strand) + UV.y * 0.5, 0.0, 1.0) * mix(0.55, 1.0, over));
-	ALPHA = smoothstep(0.0, 0.12, UV.y) * sides * smoothstep(fray - 0.14, fray + 0.16, strand) * smoothstep(1.0, 0.72, UV.y) * body;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	ROUGHNESS = 0.6;
+	float run = UV.y - TIME;
+	float air = COLOR.r;
+	float a = texture(noise_tex, vec2(UV.x / 46.0, run * 0.13 + veil * 0.4)).r;
+	float b = texture(noise_tex, vec2(UV.x / 13.0 + 0.3, run * 0.21)).g;
+	float cord = texture(noise_tex, vec2(UV.x / 34.0, UV.y * 0.02 + 0.7)).g;      // stays where it is: the lip parts the river in cords
+	vec2 p = vec2(UV.x + (a - 0.5) * 5.0, run);
+	vec2 big = comets(p, 6.5, 1.35);
+	vec2 small = comets(p + vec2(3.0, 0.4), 2.3, 0.8);
+	float strand = big.x * 0.55 + small.x * 0.4 + a * 0.35 + b * 0.3;
+	float white = clamp(smoothstep(0.35, 0.8, strand) * (0.35 + 0.65 * smoothstep(0.02, 0.2, air)) + air * 0.55 + COLOR.g * 0.8, 0.0, 1.0);
+	float fray = mix(-0.1, 0.42, smoothstep(0.05, 0.95, air)) + (0.5 - cord) * mix(0.2, 0.9, smoothstep(0.0, 0.5, air));
+	float body = smoothstep(fray - 0.16, fray + 0.22, strand + COLOR.g * 0.25);
+	body = max(body, 0.42 * (1.0 - 0.6 * air) * smoothstep(-0.05, 0.3, cord - 0.25 - 0.1 * air));      // thin water between the threads
+	float edge = smoothstep(0.0, 0.75, COLOR.b + (a - 0.5) * 0.9 * step(COLOR.b, 0.98));
+	float thin = mix(1.0, 0.72, air);
+	if (veil > 0.5) {
+		body = smoothstep(0.62, 1.15, strand + COLOR.g * 0.2) * smoothstep(0.02, 0.2, air + COLOR.g * 0.3);
+		thin = 0.6;
+		white = 1.0;
+	}
+	ALBEDO = mix(glass, foam_col, white);
+	ALPHA = clamp(body * edge * thin * COLOR.a, 0.0, 1.0);
+	vec3 side = normalize(cross(v_n, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
+	vec3 n = normalize(v_n + side * (big.y + small.y * 0.6) * 1.3 + vec3(0.0, 0.35, 0.0));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ROUGHNESS = mix(0.18, 0.8, white);
+	SPECULAR = 0.4;
+	AO = mix(0.6, 1.0, clamp(strand, 0.0, 1.0));
+}
+
+void light() {
+	float n = smoothstep(-0.6, 0.9, dot(NORMAL, LIGHT));
+	float through = pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 4.0) * 0.7;      // sun behind falling water lights it up
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION / PI * (n + through);
+	vec3 h = normalize(LIGHT + VIEW);
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION / PI * pow(max(dot(NORMAL, h), 0.0), 60.0) * (1.0 - ROUGHNESS) * 1.5;
 }
