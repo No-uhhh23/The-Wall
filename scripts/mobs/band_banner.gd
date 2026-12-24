@@ -37,8 +37,8 @@ static func raise(m: Mob, band: String, col: Color) -> void:
 	pole.rotation_degrees = Vector3(7, 0, -4)
 	var cloth := MeshInstance3D.new()
 	cloth.mesh = _made[band][0]
-	cloth.material_override = ArtStyle.creature_cloth(Color(0.50, 0.50, 0.50), Color.WHITE, {"albedo_texture": _made[band][3], "trim_width": 0.0,
-		"inner_color": Color(0.46, 0.45, 0.44), "flutter": 0.07, "flutter_speed": 3.1, "flutter_frequency": 4.0, "darkest": 0.0})
+	cloth.material_override = ArtStyle.creature_cloth(Color(0.85, 0.85, 0.85), Color.WHITE, {"albedo_texture": _made[band][3], "trim_width": 0.0,
+		"inner_color": Color(0.72, 0.70, 0.68), "flutter": 0.07, "flutter_speed": 3.1, "flutter_frequency": 4.0, "darkest": 0.05})
 	cloth.position = Vector3(0, 2.06, -0.035)
 	cloth.visibility_range_end = 140.0
 	pole.add_child(cloth)
@@ -141,7 +141,7 @@ static func _cloth(seed_: int) -> ArrayMesh:
 			var a := j * (COLUMNS + 1) + i
 			if j > ROWS - 5 and float(ends[i]) < 0.83:      # a rent from the hem up
 				continue
-			idx.append_array([a, a + 1, a + COLUMNS + 1, a + 1, a + COLUMNS + 2, a + COLUMNS + 1])
+			idx.append_array([a, a + COLUMNS + 1, a + 1, a + 1, a + COLUMNS + 1, a + COLUMNS + 2])
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = v
