@@ -500,6 +500,9 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
 - Plants and rocks: `BeyondScatter.build_rim`, after the north (`beyond.rim_ready`). Grass uses `_rim_turf_for`. Monsters live there too. Names: `BeyondRim.LANDS`, `LAKES`.
 - Map tab: `MapCharts.world_rect()` is the round sheet, `beyond_rect()` still the squares (minimap). `tools/bake_beyond_passes.py` now surveys the whole circle.
 - Pictures: `tests/look.gd` (everything), `tests/air_shots.gd` (Vulkan, true haze and cloud, land only).
+- **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
+  `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).
+  Blind critic three times: 5, 5.5, 5.5 of 10. Paint won't raise it further; what's left is modelling: real ledges, overhangs and scree on the cliffs, rocky shores, mist at the falls, a crusted lava edge, stronger sun and shade.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

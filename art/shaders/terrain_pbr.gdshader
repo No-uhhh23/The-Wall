@@ -422,10 +422,13 @@ void fragment() {
 		c *= mix(vec3(1.0), vec3(1.10, 0.66, 0.47), smoothstep(950.0, 600.0, distance(p.xz, vec2(3000.0, -4450.0))) * (1.0 - snow));
 		float cliff = rim_beds * smoothstep(0.80, 0.55, normalize(v_world_normal).y) * smoothstep(4050.0, 4550.0, length(p.xz + vec2(0.0, 2048.0)));
 		if (cliff > 0.01) {
-			float bed = (p.y + (nb.r - 0.5) * 34.0 + (nm.r - 0.5) * 7.0) / 27.0;
+			// The beds dip gently one way, swell and thin, and carry finer beds inside them.
+			float level = p.y + p.x * 0.055 - p.z * 0.035 + (nb.r - 0.5) * 34.0 + (nm.r - 0.5) * 3.0;
+			float bed = (level + sin(level * 0.043) * 13.0 + sin(level * 0.017 + 2.0) * 19.0) / 27.0;
+			float fine = 0.5 + 0.5 * sin(level * 1.7 + (nm.g - 0.5) * 5.0);
 			float f = fract(bed);
 			vec3 r = fract(sin(vec3(floor(bed)) * vec3(12.99, 78.23, 37.72)) * 4375.85);
-			float tone = mix(0.34, 0.92, r.x * r.x) * mix(0.55, 1.0, smoothstep(0.0, 0.16, f)) * mix(1.0, 1.16, smoothstep(0.78, 0.97, f));
+			float tone = mix(0.46, 0.80, r.x) * mix(0.74, 1.0, smoothstep(0.0, 0.30, f)) * mix(1.0, 1.12, smoothstep(0.6, 0.95, f)) * mix(0.90, 1.05, fine);
 			// One mountain under every region: dark earthy rock turns to its grey stone.
 			float grey = dot(c, vec3(0.333));
 			vec3 stone = mix(vec3(0.46, 0.43, 0.40) * (0.65 + 0.35 * clamp(grey / 0.22, 0.0, 2.0)), c, 0.35) * mix(vec3(1.05, 0.96, 0.88), vec3(0.88, 0.95, 1.06), r.y);
@@ -437,7 +440,7 @@ void fragment() {
 			tone *= mix(1.0, 0.45, joint) * mix(0.84, 1.10, block);
 			c = mix(c, stone * tone, cliff);
 			// The top of a bed looks up, its foot hides under the one above.
-			vec3 lean = vec3(0.0, smoothstep(0.80, 0.97, f) * 1.3 - smoothstep(0.14, 0.0, f) * 0.9, 0.0) + normalize(vec3(-v_world_normal.z, 0.0, v_world_normal.x) + 1e-4) * (block - 0.5) * 0.7;
+			vec3 lean = vec3(0.0, smoothstep(0.66, 0.95, f) * 0.9 - smoothstep(0.28, 0.0, f) * 0.5, 0.0) + normalize(vec3(-v_world_normal.z, 0.0, v_world_normal.x) + 1e-4) * (block - 0.5) * 0.7;
 			result.n = normalize(result.n + lean * cliff);
 		}
 	}
