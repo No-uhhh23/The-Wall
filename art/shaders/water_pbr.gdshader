@@ -183,7 +183,9 @@ void fragment() {
 	// Only the waves bend it: measured against flat water, or the whole bed would
 	// slide down the screen and leave a dark strip along its lower edge.
 	vec3 level = (VIEW_MATRIX * vec4(0.0, FRONT_FACING ? 1.0 : -1.0, 0.0, 0.0)).xyz;
-	vec2 off = (NORMAL.xy - level.xy) * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
+	// (and the sparks' facets don't: they would tear every post in the water into dots)
+	vec3 smooth_n = (VIEW_MATRIX * vec4(normalize(vec3(-slope.x, 1.0, -slope.y)) * (FRONT_FACING ? 1.0 : -1.0), 0.0)).xyz;
+	vec2 off = (smooth_n.xy - level.xy) * refraction_strength * clamp(depth * 0.5, 0.0, 1.0);
 	vec2 ruv = clamp(SCREEN_UV + off, vec2(0.002), vec2(0.998));
 	float raw2 = texture(depth_tex, ruv).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
