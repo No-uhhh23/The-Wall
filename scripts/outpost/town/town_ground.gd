@@ -22,7 +22,8 @@ const SX := 545     # cells along x (1 m)
 const SZ := 241     # cells along z (1 m)
 const STREAM_DEPTH := 1.4
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
-const CHUNK := 32   # metres per ground mesh chunk (so off-screen ground is culled)
+const CHUNK := 32   # metres per piece of ground, each with its own fineness
+const JOINED := 3   # so many of them each way are drawn as one mesh (all the ground is only 200,000 triangles)
 const WATER_Y := -0.45
 
 var flat := PackedFloat32Array()
@@ -303,25 +304,39 @@ func paint_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Ground meshes: one per CHUNK metres. Chunks with a terrace edge or a stretch
+## Ground meshes: one for JOINED x JOINED chunks of CHUNK metres. Chunks with a terrace edge or a stretch
 ## of the stream use the full 1 m grid, the rest 2 m; where a fine chunk meets a coarse one its odd
 ## border vertices sit on the coarse line, so they meet without cracks. Outer
 ## edges get a skirt.
 func build_meshes(mat: Material, parent: Node3D) -> void:
-	var j0 := 0
-	while j0 < SZ - 1:
-		var j1 := mini(j0 + CHUNK, SZ - 1)
-		var i0 := 0
-		while i0 < SX - 1:
-			var i1 := mini(i0 + CHUNK, SX - 1)
+	var wide := CHUNK * JOINED
+	for z0 in range(0, SZ - 1, wide):
+		for x0 in range(0, SX - 1, wide):
+			var verts := PackedVector3Array()
+			var norms := PackedVector3Array()
+			var idx := PackedInt32Array()
+			for j0 in range(z0, mini(z0 + wide, SZ - 1), CHUNK):
+				for i0 in range(x0, mini(x0 + wide, SX - 1), CHUNK):
+					var part := _chunk(i0, j0, mini(i0 + CHUNK, SX - 1), mini(j0 + CHUNK, SZ - 1))
+					var base := verts.size()
+					verts.append_array(part[0])
+					norms.append_array(part[1])
+					for q: int in part[2]:
+						idx.append(base + q)
+					await Pace.rest("town: ground chunk")
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = verts
+			arr[Mesh.ARRAY_NORMAL] = norms
+			arr[Mesh.ARRAY_INDEX] = idx
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(0, mat)
 			var mi := MeshInstance3D.new()
-			mi.name = "Terrain_%d_%d" % [i0 / CHUNK, j0 / CHUNK]
-			mi.mesh = _chunk_mesh(i0, j0, i1, j1, mat)
+			mi.name = "Terrain_%d_%d" % [x0 / wide, z0 / wide]
+			mi.mesh = am
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # gentle slopes: nothing of theirs shows
 			parent.add_child(mi)
-			await Pace.rest("town: ground chunk")
-			i0 = i1
-		j0 = j1
 
 
 ## Does the chunk that starts here need the 1 m grid?
@@ -357,7 +372,8 @@ func _buries_paving(i0: int, j0: int, i1: int, j1: int) -> bool:
 	return false
 
 
-func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh:
+## [corners, normals, triangles]
+func _chunk(i0: int, j0: int, i1: int, j1: int) -> Array:
 	var step := 1 if _fine(i0, j0) else 2
 	# which neighbours are coarse: north, south, west, east
 	var coarse: Array[bool] = [
@@ -410,15 +426,7 @@ func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh
 		for q in e.size() - 1:
 			idx.append_array([e[q], base + q, base + q + 1, e[q], base + q + 1, e[q + 1]])
 			idx.append_array([e[q], base + q + 1, base + q, e[q], e[q + 1], base + q + 1])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_NORMAL] = norms
-	arr[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	am.surface_set_material(0, mat)
-	return am
+	return [verts, norms, idx]
 
 
 ## Collision at 1 m.
