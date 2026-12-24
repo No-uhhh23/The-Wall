@@ -758,7 +758,15 @@ func _shape_places() -> void:
 	var wave := BeyondPlaces.WAVE
 	_reshape(wave.get_center(), wave.size.length() * 0.5, func(p: Vector2, h: float) -> float:
 		var out := minf(wave.size.x * 0.5 - absf(p.x), wave.size.y * 0.5 - absf(p.y))
-		return lerpf(h, minf(h, 235.0) + 75.0 * (1.0 - exp(-maxf(h - 235.0, 0.0) / 140.0)) + smoothstep(200.0, 260.0, h) * (_n_cliff.get_noise_2d(p.x * 1.5, p.y * 1.5) * 34.0 + _n_detail.get_noise_2d(p.x, p.y) * 4.0), smoothstep(-90.0, 30.0, out)))
+		# Not cut off level: crests and saddles of their own, only lower.
+		var crag := clampf((_n_ridge.get_noise_2d(p.x * 1.6 + 900.0, p.y * 1.6) + 1.0) * 0.5, 0.0, 1.0)
+		var low := minf(h, 170.0) + smoothstep(150.0, 260.0, h) * (20.0 + 125.0 * crag * crag + _n_cliff.get_noise_2d(p.x * 2.0, p.y * 2.0) * 22.0 + _n_detail.get_noise_2d(p.x, p.y) * 5.0)
+		# Along its north foot only hills: a peak standing in the face was cut off by it, and stuck out like a thumb.
+		var x := p.x + wave.get_center().x
+		var foot := 62.0 + 0.55 * (p.y + wave.get_center().y + 2440.0) + 40.0 * _n_hills.get_noise_2d(p.x, p.y)
+		foot = lerpf(maxf(foot, 34.0 + 26.0 * _n_hills.get_noise_2d(p.x * 1.4 + 300.0, p.y * 1.4)), 600.0, smoothstep(170.0, 320.0, x))
+		low = minf(low, foot + maxf(low - foot, 0.0) * 0.16)
+		return lerpf(h, low, smoothstep(-90.0, 30.0, out)))
 	var at: Dictionary = BeyondPlaces.PLACES
 	# Listening Bowl: a hollow with broad stone-step sides, open to the south.
 	_reshape(at[&"listening_bowl"].xz, 230.0, func(p: Vector2, h: float) -> float:

@@ -513,6 +513,7 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   hardest (`cloud_puff.gdshader`, `life` > 0), the wet rock is a decal (water and mist are on layer 19, so it isn't laid on them), the stones are solid. Cloud: `rim/rim_clouds.gd` + `cloud_sea.gdshader`
   over sculpted textures (`tools/rim/bake_clouds.py`, 5 s); the sea writes depth, so far heads never paint over near ones, and past 4.5 km cloud is drawn nearer and smaller, since the camera sees 6 km.
   The clouds on the horizon are few and very uneven on purpose (many equal ones read as coral); the sea takes less light from a high sun, or it burns out white.
+  A crag is set into each cliff about halfway down, where the main body falls nearest to it (`_crag`), and the strips break on it. `_apart` decides when strips no longer hang together.
   Cost: 12 more draws all round for the clouds on the horizon, a fall 4 draws + up to 7 stones; a fall about 16k triangles, cloud 205k all round, a quarter in view. Not timed on a real graphics card.
 - **Look round 2 (Dec 24)**: cloud is domes raised in the vertex shader; cliffs get tilted beds, joints and blocks in `terrain_pbr` (`rim_beds`); clear air near the rim (`_mood_at`).
   `water_pbr`: refraction is measured against flat water (it slid the bed down the screen and left a dark strip along the bottom, in every water of the game).

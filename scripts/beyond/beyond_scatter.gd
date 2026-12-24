@@ -241,11 +241,11 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 func _wood(b: int, x: float, z: float) -> float:
 	match b:
 		BeyondWorldGen.Biome.VALE:
-			return 0.16 + 4.6 * smoothstep(0.16, 0.46, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+			return 0.22 + 6.5 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
 		BeyondWorldGen.Biome.HIGHLANDS:
-			return 0.10 + 3.8 * smoothstep(0.14, 0.44, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
+			return 0.14 + 4.6 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))
 		BeyondWorldGen.Biome.FROSTPEAKS:
-			return (0.05 + 4.4 * smoothstep(0.10, 0.40, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))) * smoothstep(175.0, 95.0, gen.height_at(x, z))
+			return (0.05 + 4.6 * smoothstep(0.08, 0.32, _cluster.get_noise_2d(x * 1.5 + 2300.0, z * 1.5))) * smoothstep(175.0, 95.0, gen.height_at(x, z))
 	return 1.0
 
 
