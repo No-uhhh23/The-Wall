@@ -17,6 +17,7 @@ uniform vec4 storm : source_color = vec4(0.10, 0.16, 0.25, 1.0);
 
 varying flat vec4 v_me;      // length, width, phase, on a wall
 varying float v_fold;
+varying float v_slope;
 
 void vertex() {
 	bool wall = UV2.y < 0.0;
@@ -37,7 +38,7 @@ void vertex() {
 		float pleat = sin(UV.y * wide * pl + ph + 0.8 * sin(TIME * 2.1 + u * 3.0));
 		float w1 = u * 7.5 - TIME * 7.4 + ph + UV.y * 1.1;
 		float w2 = u * 15.0 - TIME * 12.6 + ph * 1.7 - UV.y * 1.6;
-		float amp = 0.075 * len * gust;
+		float amp = 0.115 * len * gust;
 		float env = u * (0.45 + 0.75 * u);
 		float roll = 1.25 + sin(w1) + 0.42 * sin(w2);
 		d = 0.05 * wide * (0.35 + u) * (1.0 + pleat) + amp * env * roll;
@@ -56,6 +57,7 @@ void vertex() {
 	}
 	VERTEX += NORMAL * d;
 	v_fold = d / max(0.075 * len, 0.01);
+	v_slope = du / len;
 	NORMAL = normalize(NORMAL - t * du / len - b * dv);
 	v_me = vec4(UV2.x, wide, COLOR.a, wall ? 1.0 : 0.0);
 }
@@ -133,7 +135,7 @@ void fragment() {
 	c = mix(c, mix(vec3(grey), c, 0.6) * 1.25 + 0.03, smoothstep(0.38, 0.7, bleach + 0.18 * UV.x) * 0.8);
 	c *= 0.80 + 0.32 * sn_fbm(p * vec2(0.7, 2.6) + 4.0);
 	c *= mix(0.72, 1.0, smoothstep(0.0, 0.06 * wide, side));
-	c *= 0.90 + 0.12 * clamp(v_fold, -1.0, 1.0);
+	c *= 0.90 + 0.12 * clamp(v_fold, -1.0, 1.0) - 0.26 * clamp(v_slope * 0.9, -0.7, 1.0);      // the rolls, light on top and dark below
 	v_paint = bleach;
 	ALBEDO = clamp(c, 0.0, 1.0);
 	BACKLIGHT = c * 0.35;

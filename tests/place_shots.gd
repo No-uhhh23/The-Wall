@@ -5,6 +5,7 @@ extends SceneTree
 ##     --script res://tests/place_shots.gd -- --place=wreck_field --out=/tmp/w/p --biome=11 \
 ##     --view=name:eye_x,eye_y,eye_z,at_x,at_y,at_z[,hour[,seconds[,use]]] ...
 ## All in the place's own metres (y above the ground). `seconds` runs the place
+## `--level=1` counts y from the place's middle, not from the ground under each point.
 ## `--real=1` takes the true ground of the place's site (a few seconds longer).
 ## first; `use` = 1 presses its first E spot before that.
 
@@ -73,12 +74,13 @@ func _run() -> void:
 			var arr := mi.mesh.surface_get_arrays(s)
 			tris += (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
 	print("BUILT ", args.place, " in ", Time.get_ticks_msec() - t0, " ms, ", tris / 1000, "k triangles")
+	views.push_front(views[0])      # (the first picture draws with the camera of the frame before)
 	for v: String in views:
 		var parts := v.split(":")
 		var n := Array(parts[1].split(",")).map(func(q: String) -> float: return float(q))
 		WorldTime.set_time(2, n[6] if n.size() > 6 else 12.0)
-		var eye := Vector3(n[0], n[1] + p.g(n[0], n[2]), n[2])
-		var to := Vector3(n[3], n[4] + p.g(n[3], n[5]), n[5])
+		var eye := Vector3(n[0], n[1] + (0.0 if args.has("level") else p.g(n[0], n[2])), n[2])
+		var to := Vector3(n[3], n[4] + (0.0 if args.has("level") else p.g(n[3], n[5])), n[5])
 		you.global_position = p.to_global(Vector3(eye.x, p.g(eye.x, eye.z), eye.z))
 		cam.global_position = p.to_global(eye)
 		cam.look_at(p.to_global(to))

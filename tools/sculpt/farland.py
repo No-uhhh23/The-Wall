@@ -313,6 +313,27 @@ def toll_hand():
     return mesh(a, .026, (-1.05, -1.3, -2.3), (1.45, 1.55, 2.3), relief, soft=.6)
 
 
+def beast_skull():
+    """The skull that is the door of the Hall of One Beast: one walks in between the jaws. It has more eyes than it should."""
+    a, add, row, ball = kit("skull")
+    ball((0, 2.25, -.95), (1.42, .95, 1.55), .3); row([(0, 2.30, -.3, 1.05), (0, 2.12, 1.0, .82), (0, 1.92, 2.1, .60), (0, 1.80, 2.75, .40)], .25)
+    for q in (1, -1):
+        row([(q * 1.30, 1.95, -1.5, .34), (q * 1.45, 1.85, -.5, .30), (q * 1.22, 1.75, .6, .28), (q * .85, 1.60, 1.7, .25), (q * .42, 1.52, 2.6, .20)], .16)           # the rim the teeth stand in
+        for k, (x, y, f, r) in enumerate(((1.12, 2.42, .10, .36), (.92, 2.38, .92, .26), (.72, 2.22, 1.56, .19), (.52, 2.08, 2.04, .13))):                          # eyes, four a side, each smaller
+            ball((q * x, y, f), (r, r * .92, r * 1.05), .07, True); ball((q * (x - .06), y + r * .95, f - .05), (r * .9, .10, r * 1.2), .08)
+        ball((q * .17, 2.05, 2.92), (.13, .15, .22), .05, True)
+        for k in range(9): t = k / 8; x, f = 1.42 - .98 * t ** 1.6, -.75 + 3.3 * t; l = (.42, .55, .48, .62, .50, .58, .82, .55, .36)[k]; row([(q * x, 1.62 - .1 * t, f, .13), (q * (x + .02), 1.42 - .1 * t, f + .02, .11), (q * (x - .03), 1.56 - .1 * t - l, f - .10, .02)], .03)
+        row([(q * 1.52, 1.75, -1.75, .30), (q * 1.62, .95, -1.95, .34), (q * 1.58, .32, -1.45, .36), (q * 1.42, .16, -.2, .31), (q * 1.12, .16, 1.2, .27), (q * .78, .20, 2.3, .23), (q * .62, .24, 2.75, .18)], .14)  # the jaw, split and laid open
+        for k in range(8): t = k / 7; x, f = 1.42 - .72 * t ** 1.5, -.35 + 2.95 * t; l = (.36, .42, .40, .50, .44, .48, .70, .40)[k]; row([(q * x, .36, f, .12), (q * (x + .01), .52, f, .10), (q * (x - .03), .40 + l, f - .08, .018)], .03)
+        row([(q * 1.05, 2.85, -1.2, .34), (q * 1.75, 3.45, -1.7, .27), (q * 2.45, 3.60, -2.5, .20), (q * 2.85, 3.25, -3.3, .12), (q * 2.80, 2.80, -3.8, .03)], .12)                # horns, swept back
+        for k in range(5): t = k / 4; row([(q * (1.25 + .95 * t), 3.05 + .45 * t, -1.32 - .9 * t, .30 - .07 * t), (q * (1.31 + .95 * t), 3.0 + .47 * t, -1.36 - .9 * t, .31 - .07 * t)], .03)
+        row([(q * .30, 3.12, -1.3, .16), (q * .26, 3.02, .2, .15), (q * .20, 2.75, 1.3, .12), (q * .12, 2.42, 2.3, .08)], .10)
+    ball((0, 1.0, 0), (1.02, .92, 3.6), .10, True)
+    def relief(ax, Fd):
+        X, Y, Z = grid(ax); return cracks(ax, .8, 3, .03) * 1.1 + cracks(ax, 2.2, 5, .02) * .5 + noise(ax, 1.3, 7, 3) * .035
+    return mesh(a, .040, (-3.2, -.3, -4.1), (3.2, 4.0, 4.1), relief, soft=.6)
+
+
 def toll_stone(seed, H, W, D, sx, hand):
     """One of the two stones: split by frost along its beds, and pressed into it, at the height of his chest, a hand."""
     h = .085; ax, (X, Y, Z) = monuments.grid((-W - 1.6, -1.6, -D - 1.0), (W + 1.6, H + .8, D + 1.0), h); t = np.clip(Y / H, -.2, 1.05)
@@ -330,7 +351,7 @@ def toll_stone(seed, H, W, D, sx, hand):
     return monuments.solid(F, (ax[0][0], ax[1][0], ax[2][0]), h)
 
 
-ALL = {"toll_hand": (toll_hand, 9000, 700), "toll_stone0": (lambda: toll_stone(3, 13.6, 1.75, 1.30, -1, True), 9000, 260), "toll_stone1": (lambda: toll_stone(8, 11.6, 1.70, 1.25, 1, False), 8000, 260),
+ALL = {"beast_skull": (beast_skull, 11000, 900), "toll_hand": (toll_hand, 9000, 700), "toll_stone0": (lambda: toll_stone(3, 13.6, 1.75, 1.30, -1, True), 9000, 260), "toll_stone1": (lambda: toll_stone(8, 11.6, 1.70, 1.25, 1, False), 8000, 260),
        "keeper_arms0": (lambda: keeper_arms(1, 5), 9000, 900), "keeper_arms1": (lambda: keeper_arms(-1, 6), 9000, 900),
        "keeper0": (lambda: keeper(1, 11), 40000, 1500), "keeper1": (lambda: keeper(-1, 29), 40000, 1500),
        "keeper_head0": (lambda: keeper_head(5, .20, 0), 26000, 300), "keeper_head1": (lambda: keeper_head(8, -.24, 0), 26000, 300),

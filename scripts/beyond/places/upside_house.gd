@@ -16,7 +16,7 @@ func draw() -> void:
 	var base := k._span(Vector3.ZERO, 8, 7).y
 	var top := base + 2.4 + H      # the floor, which is the roof
 	# everything of the house is drawn as it was built, and then stood on its head
-	k.tm.push(Transform3D(Basis.from_euler(Vector3(PI, 0.35, deg_to_rad(5.0))), Vector3(0, top, 0)))
+	k.tm.push(Transform3D(Basis.from_euler(Vector3(0.0, 0.35, PI + deg_to_rad(5.0))), Vector3(0, top, 0)))
 	k.fine.push(k.tm.xf)
 	var hw := W * 0.5
 	var hd := D * 0.5
@@ -90,6 +90,10 @@ func draw() -> void:
 		var p := Vector3(cos(a) * 5.4, base + 1.6 + 0.4 * (i % 2), sin(a) * 4.6)
 		var up := Vector3(p.x * 0.55, top - 0.4, p.z * 0.55)
 		k.rope(up, p + Vector3(0, 0.4, 0), 0.0, 0.012)
+	for q: Array in [[Vector3(-2.6, top - 2.3, 3.6), 1.7], [Vector3(2.9, top - 2.0, 2.9), 1.4]]:      # lanterns, hung the right way up for once
+		k.rope(q[0], (q[0] as Vector3) + Vector3(0.1, 2.2, -1.0), 0.0, 0.012)
+		TownFurniture.lantern(k.tm, q[0], "lantern", q[1])
+		k.lights.append([(q[0] as Vector3) + Vector3(0, -0.5, 0.6), Color(1.0, 0.66, 0.36), 8.0, 1.9])
 	k.stones.pave(_path(), func(_t: float) -> float: return 1.7, func(_t: float) -> float: return 0.35, 0.8)
 
 

@@ -23,7 +23,7 @@ func draw() -> void:
 		var xf: Transform3D = k.boat(p, q[1], q[2], q[3], q[4], q[5], {"skin": q[6]})
 		_rig(xf, q[2], q[3], q[7])
 		# the sand has come up on the side she leans to, and stones hold the other
-		k.drift(p + xf.basis * Vector3(-signf(roll) * float(q[3]) * 0.42, 0, 0), float(q[3]) * 0.8, float(q[2]) * 0.62, q[1], func(u: float, v: float) -> float: return 0.55 * (1.0 - v * v) * (1.0 - 0.4 * u * u), "sand_plain", 12)
+		k.drift(p + xf.basis * Vector3(-signf(roll) * float(q[3]) * 0.42, 0, 0), float(q[3]) * 0.8, float(q[2]) * 0.62, q[1], func(u: float, v: float) -> float: return 0.55 * (1.0 - v * v) * (1.0 - 0.4 * u * u), "dune_red", 12)
 		_moor(xf * Vector3(0, 0.25, float(q[2]) * 0.49), c + Vector2(sin(deg_to_rad(q[1])), cos(deg_to_rad(q[1]))) * (float(q[2]) * 0.5 + 6.5))
 	# one little one, hauled up on trestles, half painted; the pot is still open
 	for z: float in [-1.4, 1.4]:
@@ -62,7 +62,7 @@ func _home() -> void:
 	const L := 15.0
 	const W := 4.8
 	const D := 2.6
-	var p := k._at(1.0, 0.0, -0.55)
+	var p := k._at(1.0, 0.0, -0.95)
 	var xf: Transform3D = k.boat(p, 96.0, L, W, D, Vector3(0, 0, 5), {"skin": "boards_blue", "n": 14, "strakes": 9, "thwarts": []})
 	k.stones.heap(Vector2(0.5, 1.5), 3.6, 34, 1.0, 0.35, 0.1, 0.32)
 	k.stones.heap(Vector2(1.5, -1.4), 3.6, 30, 0.95, 0.35, 0.1, 0.32)

@@ -27,8 +27,8 @@ func _way(t: float, out_ := 0.0) -> Vector3:
 
 func draw() -> void:
 	# the hill itself, stones on stones; its heart is solid
-	k.tm.lathe(Vector3.ZERO, [Vector2(FOOT - 0.8, -1.6), Vector2(FOOT - 1.4, 0.1), Vector2(5.7, 1.7), Vector2(4.0, 3.3), Vector2(2.4, 5.0), Vector2(1.3, HIGH - 0.4), Vector2(0, HIGH - 0.3)], 22, "stone_dark")
-	for i in 560:
+	k.tm.lathe(Vector3.ZERO, [Vector2(FOOT - 0.8, -1.6), Vector2(FOOT - 1.4, 0.1), Vector2(5.7, 1.7), Vector2(4.0, 3.3), Vector2(2.4, 5.0), Vector2(1.3, HIGH - 0.4), Vector2(0, HIGH - 0.3)], 22, "boulder")
+	for i in 640:
 		var t := 1.0 - pow(rng.randf(), 0.62)
 		var a := rng.randf() * TAU
 		var y := lerpf(-0.3, HIGH - 0.5, t)
@@ -108,7 +108,7 @@ func dress() -> void:
 	drop.rings = 3
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.72, 0.36) * 1.25
+	glow.albedo_color = Color(1.0, 0.74, 0.40) * 1.6
 	var at := []
 	for i in _flames.size():
 		at.append(_xf(i, 1.0 if i != DARK else 0.0))
