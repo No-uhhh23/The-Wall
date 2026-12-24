@@ -84,12 +84,20 @@ func setup() -> void:
 	set_process(true)
 
 
+## Nobody notices anything from far away: then a look now and then will do.
+var _wait := 0.0
+
+
 func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0 and _rune_timer <= 0.0:
+		return
 	var p: Node3D = _secrets().player_body()
 	if p == null:
 		return
 	var inner := global_transform * (anchors.get("inner", Vector3.ZERO) as Vector3)
 	var d: float = p.global_position.distance_to(inner)
+	_wait = clampf((d - 40.0) / 200.0, 0.0, 0.5)
 	if not st.get("found", false):
 		if d < float(FOUND_RADIUS.get(def.form, 6.0)) and absf(p.global_position.y - inner.y) < 4.0:
 			_secrets().discover(self)

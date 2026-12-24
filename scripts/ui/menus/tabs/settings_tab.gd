@@ -106,7 +106,7 @@ func _ready() -> void:
 				get_tree().change_scene_to_file(title_scene))
 		right.add_child(to_title)
 	var quit := UiTheme.button("QUIT THE GAME", "GhostButton")
-	quit.pressed.connect(func(): get_tree().quit())
+	quit.pressed.connect(func(): LoadingScreen.quit_safely(get_tree()))
 	right.add_child(quit)
 
 

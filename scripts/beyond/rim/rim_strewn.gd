@@ -8,6 +8,7 @@ const Regions := preload("res://scripts/beyond/rim/rim_regions.gd")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const FILES := "res://models/beyond/rim_%s.res"
 const SQUARE := 96.0
+const SOLID := 800.0                      # metres: what lies in one such square is one body
 const FAR := 230.0
 const GRID := 11.0
 const WIND := 0.93                       # the way the drifts lie
@@ -135,12 +136,20 @@ static func look(form: String, on: BeyondRimLand) -> ShaderMaterial:
 
 ## Draws a plan and makes it solid.
 func put(plan: Dictionary) -> void:
+	# Few bodies: every step anybody takes anywhere gets dearer with each one there is (947 of them made it
+	# three times as dear). They come in once they have all their shapes: a body is worked out afresh with each.
+	var solid := {}
 	for sq: Vector2i in plan:
 		if not is_inside_tree():
+			for b: Node in solid.values():
+				b.free()
 			return
-		var body := StaticBody3D.new()       # one to a square: a body is worked out afresh with every shape it gets
-		body.add_to_group("great_rocks")
 		var mid := (Vector2(sq) + Vector2.ONE * 0.5) * SQUARE
+		var body: StaticBody3D = solid.get(Vector2i((mid / SOLID).floor()))
+		if body == null:
+			body = StaticBody3D.new()
+			body.add_to_group("great_rocks")
+			solid[Vector2i((mid / SOLID).floor())] = body
 		for form: String in plan[sq]:
 			var all: Array = plan[sq][form]
 			var mm := MultiMesh.new()
@@ -160,8 +169,13 @@ func put(plan: Dictionary) -> void:
 			mi.visibility_range_end_margin = 30.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			add_child(mi)
-		add_child(body)
 		await Pace.rest("rim: strewn")
+	for b: Node in solid.values():
+		if not is_inside_tree():
+			b.free()
+			continue
+		add_child(b)
+		await Pace.rest("rim: strewn, solid")
 
 
 func _shape(form: String, size: float) -> RID:

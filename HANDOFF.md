@@ -4267,6 +4267,23 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
 
+## Processor time per frame (Dec 24, thread "Cut processor work per frame")
+- Noah's PC, main 7368d704: 20-34 ms a frame, 11-17 of them scripts and physics. At 30 fps every physics tick runs twice a frame.
+- **Areas**: an Area3D that looks at layer 1 is tested against every wall and floor inside it on every tick. The town's SafeZone
+  covers the whole town: 1.9 ms a tick (cloud), now 0.14. Zones that wait for people call `Adventurer.watch_for_people(area)`;
+  people are on layer `Adventurer.PERSON` too. If you set a person's `collision_layer` to 1 again, add PERSON.
+- **Bodies**: a move_and_slide or test_move gets dearer with every StaticBody3D in the space, however far away. 947 strewn rocks
+  (rim_strewn) made a step at the first gate cost 152 us instead of 26; joined by 800 m squares: 13. Many shapes in few
+  bodies, all shapes in before the body enters the tree.
+- DayNight sets the sky every 4th frame unless the clock runs or `gloom` changes; `DayNight.stamp` tells BeyondAtmosphere to tint
+  it again. Whoever else changes the sky after DayNight must follow `stamp` too.
+- Clock plate, ability bar and VitalBar only redraw or set their shader when something changed. The outpost had five SkillCasters
+  and ability bars on top of each other; now one.
+- Far secret places, gates past 260 m and unridden mounts out of the picture rest between looks.
+- Measure: `tools/perf_cloud/profile.sh` (each function's time, engine and Jolt included). What is left is spread thin: people about
+  5 ms of the town's frame in the cloud, nothing else over 0.3.
+- Failed before this too: mount_test (gallop, stable, flying), hud_agree_test and zone_name_test (the minimap's rim).
+
 ## Framerate, Dec 22 (PR 112 vs main)
 - Beyond got slower after PR 112: 270-450 ms hitches when hidden places build after the curtain lifts (loading thread slicing them), about twice the lights and props (land thread). Town about the same.
 - PR 190: loot chests check for players every 0.25 s instead of every frame; their glow is hidden until opened.

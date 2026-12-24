@@ -282,9 +282,13 @@ static func apply_stats(c: Combatant) -> void:
 		c.mana = c.max_mana * mp_ratio
 	c.poise = minf(c.poise, c.max_poise)
 	# The ability bar and passive triggers live on the player.
-	if body.get_node_or_null("SkillCaster") == null:
+	if body.get_node_or_null("SkillCaster") == null and not body.has_meta(&"caster_coming"):
+		body.set_meta(&"caster_coming", true)      # several calls in one frame gave you five of them, bars and all
 		var sc := SkillCaster.new()
 		sc.name = "SkillCaster"
+		sc.tree_exited.connect(func() -> void:
+			if is_instance_valid(body):
+				body.remove_meta(&"caster_coming"))
 		body.add_child.call_deferred(sc)
 
 
