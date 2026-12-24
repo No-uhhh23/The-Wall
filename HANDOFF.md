@@ -16,6 +16,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
 - In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
 
+## Far views near the Wall (Dec 24, thread "Improve far views near the Wall")
+- List of 34 with cameras: `docs/quality/far_views_wall.md`. Pictures: `tests/far_shots.gd` (Vulkan, about 11 GB in the cloud: run it alone). It stays open and takes `name:x,z,up,yaw,pitch,hour[,fov]` lines from `views.txt`.
+- `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
+  (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
+- `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
+- Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
+
 ## Far views in the north (Dec 24, thread "Improve far views in the north")
 33 faults seen from afar, with camera, cause and status: `docs/quality/far_views_north.md` (6 still open; two of them need new heights, so a bake
 as VERSION 23). What to keep to:
@@ -35,6 +43,8 @@ as VERSION 23). What to keep to:
   `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
 - Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
 - Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+  It lies in four rings of ten pieces, each with coarser versions (`lods`, `RING_EASE`); trees and islands have them too, and the coarse land leaves out what is
+  under the town. Bare-eyed view 1.01M to 0.56M triangles, telescope 4.4M to 0.4M, counted as a 4K screen at half scale draws it: `vista_zoom_shots.gd --parts`.
 
 ## Testing a big update before it goes on the PC (Dec 24, thread "Test the big PC update")
 - Test the exact commit, next to the version the PC has (a second worktree), so that a failure can be called new or old.
@@ -572,10 +582,15 @@ water lies inside as lakes. New land Noah wants later goes where the lakes are: 
   hundred: `rim/rim_strewn.gd` (drifts, broken ice, lava tongues, crust, scree; squares of 96 m drawn to 230 m; solid). `terrain_pbr` paints the old Ashen land east of x 1600 the same way, so there is no seam.
   Place: `places/the_long_walk.gd`, "The Long Walk Up" at (2945, 240): 22 people of ash (sculpts `ash_*` in `places.py`); take the hands on either side of the gap three times. It has no trail: the trails' grid stops at x 2048.
   Headlands: `GreatFungus` makes every giant fungus of the Nightfold (ribbed stem, gills that glow), `FungusLight` hangs 9 lamps under the nearest ones, `rim_elders.gd` stands 20 tower-high ones on the hilltops. Ice (`seracs`, `ice_wall`, `ice_arch`) is built from convex blocks with flat faces (`ice()` in `regions.py`), not on a grid. Outside the squares plants stand in groups (`BeyondScatter.GATHERED`). `BeyondRim.DUNES` is on since VERSION 22.
-- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` adds bays, gullies and slumps (needs a new VERSION, passes and trails). `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
+- **Lakes and shores (Dec 24)**: `BeyondRim.BANKS` (on since VERSION 22) adds bays, gullies and slumps. `BeyondRim._shored` cuts coves and broken banks into the last metres round the waterline; `BeyondRim.rocky_at` says how rocky a stretch is and
   `rim/rim_shores.gd` sets modelled shelves, boulders and cobbles by the same measure (seen to 1500, 600 and 75 m; shelves and big boulders are solid). Shingle, wet band, weed line and
   silt are `rim_shore.gdshaderinc`; stones there use `rock_prop_pbr` with `waterline` 1. `water_pbr` `mirror` (on in `water_lake.tres`) marches the picture for reflections of land: 18 depth reads
   a pixel at grazing angles, **not timed on a real graphics card**; set it to 0 to switch it off. Reeds outside the squares grow in clumps (`beyond_groundcover.gd`).
+  `sparkle` (same material) breaks the sun's glint into sparks; the facets tilt only the light, never the refraction or the mirror. Critic: 8.
+- **Halfwater (Dec 24)**: a stilt village on Lake Shimmer's east shore (-2716, 468), `places/halfwater.gd` (bell, the lamps and people under the water, keepsake) and
+  `places/halfwater_build.gd` (carpentry on the small places' kit: `_house`, `_deck`, `_walk`, `_ramp`, reusable for another village on water). It stands on the lake bed as it is:
+  pad 0, no VERSION. No trail leads there: the trails' grid stops at x -2048. `rim_shores.gd` keeps its rocks 26 m off. Trap: `roof()`'s eaves are solid, keep them over 2.1 m.
+  Pictures: `tools/rim/air.sh OUT --place=halfwater --use=0 name,x,z,up,yaw,pitch,hour` (`--place` works for every hand-made place). `places_test.gd -- --only=halfwater` walks it.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

@@ -32,7 +32,7 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 5
+const TERRAIN_VERSION := 6
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -357,6 +357,10 @@ func _build_terrain_arrays() -> void:
 			var b := i * segments + j2
 			var c := (i + 1) * segments + j
 			var d := (i + 1) * segments + j2
+			var r1 := minf(r0 * pow(ratio, i + 1), radius)
+			var mid := TAU * (j + 0.5) / segments
+			if absf(sin(mid)) * r1 < plateau_half_width - 20.0 and cos(mid) * r1 < -15.0 and cos(mid) * r1 > 20.0 - plateau_depth:
+				continue      # inside the rock the town stands on
 			st.add_index(a); st.add_index(b); st.add_index(c)
 			st.add_index(b); st.add_index(d); st.add_index(c)
 	st.generate_normals()
@@ -819,7 +823,10 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 			st.add_index(a); st.add_index(c); st.add_index(b)
 			st.add_index(b); st.add_index(c); st.add_index(d)
 	st.generate_normals()
-	return st.commit()
+	var arr := st.commit_to_arrays()
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], Front.lods(arr), Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
 
 
 func _build_birds() -> void:
