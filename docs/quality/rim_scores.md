@@ -8,6 +8,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 0a76efca | 5 | 5 | 5 | 5 | 6 | 4 | 6 | 6 | 4.5 | **5.5** |
 | 2 | 8639e43 cliffs, light; 055dfe25 water, cloud; 11fb93e2 regions | 7 | 6 | 7 | 6.5 | 6.5 | 6 | 7 | 6.5 | 6 | **6.5**, but 5.5 as merged (green cliffs) |
+| 3 | 8be74977 falls, cloud | - | - | - | 7.5 | **8** | - | - | - | - | - |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
@@ -28,3 +29,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 - **Cloud**: horizon towers small, equal, crusty; near cloud burnt out at midday.
 - **Volcano**: lava streams are bright flat tiles laid on the slope (stream); lake still ends in a cut-out edge; ground reads brown, near black on foot in shade (horn_foot).
 - **Tundra**: the glacier valley is good (tun2, 7), the old slope still empty (tundra, 5). **Desert**: mesa skirts end in a hard line with white scratches (dunes); dune crests are waiting for the lead's bake. **Headlands**: big mushroom stems are plain tubes; the hills behind vanish in black.
+
+## Round 3 (Dec 24), falls and cloud only
+- **Cloud 8: done.** **Falls**: olive patches beside the lips; two or three equal thin ribbons, no heavy main body or break on a ledge; foam dashes all one size.
+- Mountains got more evenly striped, snow in thin level lines (fallW, south). fallW took 178 s to draw in round 2 and 336 s now (rough: other runs beside both): lead asked to check triangles.
