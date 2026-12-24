@@ -16,7 +16,7 @@ const INN := "the Last Hearth"
 # know yet whose voice it is.
 const TALE := [
 	[GUIDE, "You told me this part later. I'll tell it the way you told me."],
-	[GUIDE, "There was a candle in your window at home. It leaned. Shutters closed, not a breath in the room, and the flame lay over on its side and pointed at the mountain."],
+	[GUIDE, "There was a candle in your window at home. It leaned. Window shut, not a breath in the room, and the flame lay over on its side and pointed at the mountain."],
 	[GUIDE, "Anybody else would have moved the candle."],
 	[GUIDE, "You moved yourself. Three weeks of road, and at the end of it, a cliff."],
 	[GUIDE, "There's a path up the cliff. It falls down, and we put it back. At the top is an old man with a slate, counting who comes over the edge."],
@@ -91,7 +91,7 @@ const NOTICED := {
 	"dragon": [[GUIDE, "There's scorch on the handrail in the shape of your fingers. All five. I'll send you the bill for the rope."]],
 }
 const SOME_PEOPLE := [[GUIDE, "Well. This mountain takes some people that way."]]
-const WHY_ASK := "Now the only question I ask. What did you come up here for?"
+const GUIDE_WHY := "Now the only question I ask. What did you come up here for?"
 const WHY_OPTIONS := ["Gold.", "To get away from something.", "A candle was leaning."]
 const WHY_KEYS := ["gold", "away", "candle"]
 const WHY_ANSWER := {
@@ -102,7 +102,7 @@ const WHY_ANSWER := {
 		[GUIDE, "Tell people you came for the gold."],
 	],
 }
-const GREETING_ASK := "I can walk you round before dark, or I can point at a bed."
+const GUIDE_ASK := "I can walk you round before dark, or I can point at a bed."
 const GREETING_OPTIONS := ["Walk me round.", "Point at a bed."]
 const SHORT_VERSION := [
 	[GUIDE, "Three rules, then. One. Nobody draws steel in the outpost."],
@@ -126,7 +126,7 @@ const TOUR := {
 	"TourMarket": [
 		[GUIDE, "Market Row. Everything on these tables came back through the Wall on somebody's back."],
 		[GUIDE, "See the boot on the end? One boot. Two years it's been for sale."],
-		[GUIDE, "Hob Tarrant's. He'd taken it off to shake out a stone, over there, and then he had to run. He comes by every market day to see if it's gone."],
+		[GUIDE, "Wat Tarrant's. He'd taken it off to shake out a stone, over there, and then he had to run. He comes by every market day to see if it's gone."],
 		["", "It's a good boot. The left."],
 		[GUIDE, "I've told him to buy it back. He says he's not paying twice for a boot."],
 	],
@@ -188,6 +188,14 @@ const INN_WHY := {
 	"away": [[INNKEEPER, "Whoever it is you've left, love, they'd have to get past me first. Eat."]],
 	"candle": [[INNKEEPER, "Odric says you're here for the gold. He said it twice. He's a shocking liar, that man. Eat."]],
 }
+## What the house makes of your kind of hand. She has seen five of them this year.
+const INN_CLASS := {
+	"shadow": [[INNKEEPER, "And whoever that is behind you can have the chair by the door."]],
+	"life": [[INNKEEPER, "Elbows off the table, love. It was a tree once and I don't want it getting ideas."]],
+	"metal": [[INNKEEPER, "Mind the spoons. They've all turned round to look at you. Put them back when you've done."]],
+	"water": [[INNKEEPER, "There's a puddle following you. It can wait outside."]],
+	"dragon": [[INNKEEPER, "Don't lean on the bar. I know a scorch when I see one coming."]],
+}
 const INN_TERMS := [
 	[INNKEEPER, "First night is free. Every climber gets one. After that it's ten gold, and don't look at me like that, it doesn't work."],
 	["", "She hangs a key on the last hook, by her elbow. It has no dust on it at all."],
@@ -233,12 +241,21 @@ const GUIDE_HINTS := [
 	[GUIDE, "I went down and had a look at the boots. Still there. I give them a polish, now and then."],
 	[GUIDE, "Eat before you go through. You'd be surprised how many brave decisions are only hunger."],
 ]
-const INNKEEPER_NO_ROOM := "Your night's not paid for, love. %d gold."
+## And he has not forgotten what your hands did to his bridge.
+const GUIDE_CLASS := {
+	"shadow": [GUIDE, "Your shadow came by this morning. You were still asleep. It was very civil."],
+	"life": [GUIDE, "That handrail of yours has set fruit. Small. Sour. I've had two."],
+	"metal": [GUIDE, "I turned those nails back round, all four hundred and six. This morning they were looking at your window."],
+	"water": [GUIDE, "Your rope's dry. Four days in full sun. I'd swear it sighed."],
+	"dragon": [GUIDE, "I've made out your bill. One rope. I've taken a bit off, it kept my hands warm."],
+}
+# (No numbers in these: nobody could have recorded them. The price is on the choice itself.)
+const INNKEEPER_NO_ROOM := "Tonight's not paid for, love."
 const INNKEEPER_ROOM_READY := "Bed's made. Window's open a crack. Go up before you fall down."
 const INNKEEPER_PAID := "That's tonight paid. There's your key, love. Same hook. I hadn't moved it."
-const INNKEEPER_BROKE := "You've got %d gold. A night is %d. Go and find the rest, and mind your feet on the way in."
+const INNKEEPER_BROKE := "That's not the price of a bed, love. Go and find the rest of it, and mind your feet on the way back in."
 const ASSESSOR_NOTHING := "Nothing? Then we have nothing to discuss. I say that without malice. Come back heavier."
-const ASSESSOR_SOLD := "%s. I'll give you %d gold for the lot."
+const ASSESSOR_SOLD := "Yes. Hm. Yes. I can find a home for all of that."
 const BED_NOT_PAID := "You haven't paid for tonight. " + INNKEEPER + " takes %d gold a night."
 
 # --- Your first sale: Quillon reads each thing like a letter.

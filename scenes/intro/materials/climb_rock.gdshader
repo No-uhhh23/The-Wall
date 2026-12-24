@@ -120,17 +120,21 @@ void fragment() {
 	vec3 dx = dFdx(p);
 	vec3 dy = dFdy(p);
 	float dist = length(VERTEX);
+	// Where the shading is rounded over a hard corner, the photograph goes by the facet: it would smear otherwise.
+	vec3 facet = normalize(cross(dx, dy) + vec3(0.0, 1e-9, 0.0));
+	facet *= dot(facet, n) < 0.0 ? -1.0 : 1.0;
+	vec3 lay = normalize(mix(n, facet, smoothstep(0.04, 0.22, 1.0 - dot(facet, n))));
 	float detail = 1.0 - smoothstep(70.0, 150.0, dist);
-	Surf r = rock_tri(L_STRATA, p, dx, dy, n, dist > 260.0 ? 26.0 : 7.5, vec2(3.1), detail, 1.7);
+	Surf r = rock_tri(L_STRATA, p, dx, dy, lay, dist > 260.0 ? 26.0 : 7.5, vec2(3.1), detail, 1.7);
 	vec3 mean = vec3(0.299, 0.587, 0.114);
 	float grain = dot(r.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_STRATA)), 9.0).rgb, mean), 0.03);
 	float touch = 1.0 - smoothstep(5.0, 22.0, dist);
-	vec3 rn = r.n;
+	vec3 rn = normalize(r.n - lay + n);
 	if (touch > 0.0) {
-		Surf f = rock_tri(L_ROCK, p, dx, dy, n, 2.3, vec2(7.7), touch, 1.3);
+		Surf f = rock_tri(L_ROCK, p, dx, dy, lay, 2.3, vec2(7.7), touch, 1.3);
 		float g2 = dot(f.albedo, mean) / max(dot(textureLod(albedo_height, vec3(0.5, 0.5, float(L_ROCK)), 9.0).rgb, mean), 0.03);
 		grain *= mix(1.0, g2, 0.55 * touch);
-		rn = normalize(rn + (f.n - n) * 0.8 * touch);
+		rn = normalize(rn + (f.n - lay) * 0.8 * touch);
 	}
 	c *= clamp(mix(1.0, grain, mix(0.92, 0.16, smoothstep(35.0, 190.0, dist))), 0.30, 1.55);
 	// Moss lies on it: cushions that stop where the stone stands proud.

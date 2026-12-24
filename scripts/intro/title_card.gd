@@ -1,0 +1,124 @@
+class_name TitleCard
+extends Control
+## The card a new stretch of the story opens with: the sign from the stones along the climb (the
+## bends of the road, and the flame at the end of them) draws itself, then the words come up under it.
+##
+##   await hosts.show_title("The Outpost", "Last safe ground before the Wall")
+
+const Wayside := preload("res://scripts/intro/climb_wayside.gd")
+const DRAW := 1.5             # seconds the sign takes
+const IN := 0.7
+const OUT := 0.9
+const INK := Color(0.055, 0.035, 0.03)
+const LIGHT := Color(1.0, 0.93, 0.78)
+const FIRE := Color(1.0, 0.70, 0.30)
+
+var _t := 0.0
+var _title := ""
+var _under := ""
+var _hold := 2.0
+var _strokes: Array = []
+var _big: FontVariation
+var _small: Font
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	_big = FontVariation.new()
+	_big.base_font = TitleTheme.font("heading")
+	_big.spacing_glyph = 9
+	_small = TitleTheme.font("italic")
+	_strokes = Wayside.road_sign(Vector2.ZERO, 1.0)
+
+
+func play(title: String, under := "", hold := 2.0) -> void:
+	_title = title.to_upper()
+	_under = under
+	_hold = hold
+	_t = 0.0
+	visible = true
+	set_process(true)
+	while visible:
+		await get_tree().process_frame
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_t += delta
+	if _t > DRAW + IN + _hold + OUT:
+		visible = false
+	queue_redraw()
+
+
+func _draw() -> void:
+	var gone := smoothstep(0.0, 1.0, (_t - DRAW - IN - _hold) / OUT)
+	var a := 1.0 - gone
+	var s := size.y / 900.0
+	var mid := Vector2(size.x * 0.5, size.y * 0.42)
+	# a breath of dusk behind it, so it reads on snow and at noon
+	for k in 16:
+		var f := (k + 1) / 16.0
+		draw_set_transform(mid + Vector2(0, -8 * s), 0.0, Vector2(1.0, 0.34))
+		draw_circle(Vector2.ZERO, 620.0 * s * f, Color(INK, 0.040 * a * smoothstep(0.0, 0.8, _t)))
+	draw_set_transform(Vector2.ZERO)
+	# the road, bend by bend
+	var foot := mid + Vector2(0, -40 * s)
+	var size_px := 168.0 * s
+	var drawn := smoothstep(0.0, 1.0, _t / (DRAW * 0.8))
+	_stroke(_strokes[0], drawn, foot, size_px, LIGHT, 3.4 * s, a)
+	# the flame catches when the road reaches it
+	var lit := smoothstep(DRAW * 0.72, DRAW, _t)
+	if lit > 0.1:
+		var pts := PackedVector2Array()
+		for p: Vector2 in _strokes[1]:
+			var q := p - Vector2(0, 0.86)
+			q.x += 0.02 * sin(_t * 8.0 + q.y * 9.0) * maxf(q.y, 0.0) * 4.0
+			pts.append(foot + Vector2(q.x * lit, -(0.86 + q.y * lit)) * size_px)
+		var centre := foot + Vector2(0, -1.02) * size_px
+		for k in 6:
+			draw_circle(centre, size_px * (0.12 + 0.10 * k), Color(FIRE, 0.055 * lit * a))
+		if not Geometry2D.triangulate_polygon(pts).is_empty():
+			draw_colored_polygon(pts, Color(FIRE, a))
+		draw_polyline(pts, Color(LIGHT, a), 1.6 * s, true)
+	# the words
+	var up := smoothstep(DRAW * 0.55, DRAW + IN, _t)
+	var fs := int(58 * s)
+	_big.spacing_glyph = int(lerpf(17.0, 9.0, up) * s)
+	var w := _big.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_words(_big, _title, Vector2(mid.x - w * 0.5, mid.y + 44 * s), fs, Color(LIGHT, up * a), s)
+	if _under != "":
+		var up2 := smoothstep(DRAW * 0.9, DRAW + IN + 0.5, _t)
+		var line := up2 * w * 0.5
+		var y := mid.y + 66 * s
+		for sx: float in [-1.0, 1.0]:
+			draw_line(Vector2(mid.x + sx * 9.0 * s, y), Vector2(mid.x + sx * maxf(line, 9.0 * s), y), Color(LIGHT, 0.5 * a * up2), 1.2 * s, true)
+		var fs2 := int(27 * s)
+		var w2 := _small.get_string_size(_under, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+		_words(_small, _under, Vector2(mid.x - w2 * 0.5, y + 34 * s), fs2, Color(LIGHT, 0.92 * up2 * a), s)
+
+
+func _words(f: Font, text: String, at: Vector2, fs: int, col: Color, s: float) -> void:
+	draw_string_outline(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(7 * s), Color(INK, col.a * 0.45))
+	draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+## As much of the line as has been drawn by now, with a hand's thick and thin in it.
+func _stroke(pts: PackedVector2Array, much: float, at: Vector2, s: float, col: Color, wide: float, a: float) -> void:
+	var total := 0.0
+	for i in pts.size() - 1:
+		total += pts[i].distance_to(pts[i + 1])
+	var left := total * much
+	for i in pts.size() - 1:
+		if left <= 0.0:
+			return
+		var d := pts[i].distance_to(pts[i + 1])
+		var f := minf(left / d, 1.0)
+		left -= d
+		var p := at + Vector2(pts[i].x, -pts[i].y) * s
+		var q := at + Vector2(lerpf(pts[i].x, pts[i + 1].x, f), -lerpf(pts[i].y, pts[i + 1].y, f)) * s
+		draw_line(p, q, Color(INK, 0.35 * a), wide * 2.3, true)
+		draw_line(p, q, Color(col, a), wide, true)
+		draw_circle(p, wide * 0.5, Color(col, a), true, -1.0, true)

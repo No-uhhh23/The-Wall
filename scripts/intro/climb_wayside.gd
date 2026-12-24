@@ -14,6 +14,7 @@ const STONES := 8
 const HIDE := {"base": Color(0.27, 0.165, 0.095), "deep": Color(0.07, 0.04, 0.026), "high": Color(0.47, 0.33, 0.21), "spot": Color(0.11, 0.095, 0.05), "spots": 0.55, "grain": Vector3.ONE * 34.0, "grain_amount": 0.5, "gloss": 0.2}
 const WOOL := {"base": Color(0.135, 0.165, 0.185), "deep": Color(0.035, 0.045, 0.055), "high": Color(0.27, 0.30, 0.31), "spot": Color(0.18, 0.15, 0.10), "spots": 0.4, "grain": Vector3(20, 90, 90), "grain_amount": 0.4, "gloss": 0.05}
 const CANVAS := {"base": Color(0.27, 0.215, 0.135), "deep": Color(0.075, 0.055, 0.035), "high": Color(0.46, 0.39, 0.27), "spot": Color(0.19, 0.17, 0.115), "spots": 0.5, "grain": Vector3.ONE * 70.0, "grain_amount": 0.35, "gloss": 0.12}
+const TIN := {"base": Color(0.46, 0.46, 0.44), "deep": Color(0.13, 0.12, 0.11), "high": Color(0.80, 0.80, 0.77), "spot": Color(0.30, 0.25, 0.20), "spots": 0.5, "grain": Vector3.ONE * 50.0, "grain_amount": 0.4, "gloss": 0.6}
 const PEWTER := {"base": Color(0.24, 0.235, 0.22), "deep": Color(0.06, 0.057, 0.052), "high": Color(0.50, 0.49, 0.46), "spot": Color(0.15, 0.13, 0.10), "spots": 0.5, "grain": Vector3.ONE * 40.0, "grain_amount": 0.4, "gloss": 0.45, "metal": 0.5}
 const WICKER := {"base": Color(0.34, 0.27, 0.18), "deep": Color(0.10, 0.075, 0.05), "high": Color(0.52, 0.45, 0.33), "spot": Color(0.25, 0.23, 0.15), "spots": 0.6, "grain": Vector3.ONE * 50.0, "grain_amount": 0.4, "gloss": 0.12}
 
@@ -21,6 +22,8 @@ const WICKER := {"base": Color(0.34, 0.27, 0.18), "deep": Color(0.10, 0.075, 0.0
 var finds: Array = []
 ## Where your own mark goes, on the last leg.
 var mark_wall: Node3D
+var _mark_img: Image
+var _mark_size := Vector2(3.0, 2.25)
 var candle_at := Vector3.INF
 
 var t: ClimbTrail
@@ -247,6 +250,9 @@ static func standing_stone(size: Vector3, seed_value: int, grit := 1.0) -> Array
 ## The stone with its signs, standing at xf.
 func _cut_stone(size: Vector3, strokes: Array, wide: float, seed_value: int, xf: Transform3D, name: String, grit := 1.0, px := 200.0) -> MeshInstance3D:
 	var img := cut_picture(Vector2(size.x, size.y), strokes, wide, px)
+	if name == "MarkStone":       # you will add to it
+		_mark_img = img.duplicate()
+		_mark_size = Vector2(size.x, size.y)
 	img.generate_mipmaps()
 	var mat := ClimbScenery.rock_material(true).duplicate() as ShaderMaterial
 	mat.set_shader_parameter("carved", true)
@@ -498,26 +504,28 @@ func _left_behind(i: int) -> void:
 			for sx: float in [-1.0, 1.0]:
 				_sculpt("boot_tall", "climb_hide", HIDE, Transform3D(Basis(Vector3.UP, PI + sx * 0.05).scaled(Vector3(sx, 1, 1) * 1.12), p + Vector3(sx * 0.105, 0.135, 0.02)))
 		"cup":         # by the drip, on its chain, so that nobody would carry it off
-			for k in 5:
-				_flat(p + Vector3(0, 0.08 + k * 0.15, -0.05), Vector3(0.36 - k * 0.02, 0.12, 0.30), 0.04)
-			_flat(p + Vector3(0, 0.84, -0.03), Vector3(0.46, 0.09, 0.40), 0.0, 0.1)
-			_sculpt("goblet", "climb_pewter", PEWTER, _turn(0.4, p + Vector3(0.1, 0.905, 0.10), 1.35), 70.0)
+			_block(p + Vector3(0.02, 0.24, -0.08), Vector3(0.66, 0.62, 0.52), 0.05, 0.12)
+			_block(p + Vector3(-0.42, 0.10, 0.10), Vector3(0.34, 0.26, 0.30), 0.2)
+			_block(p + Vector3(0.0, 0.68, -0.10), Vector3(0.56, 0.34, 0.46), 0.03, 0.5)
+			_sculpt("goblet", "climb_tin", TIN, _turn(0.4, p + Vector3(0.06, 0.835, 0.02), 1.35), 70.0)
 			var pts: Array = []
+			for k in 13:       # down over the edge to a staple in the stone
+				var f := k / 12.0
+				pts.append(p + Vector3(0.10 + 0.22 * f, 0.90 - 0.06 * minf(f * 3.0, 1.0) - 0.50 * maxf(f - 0.33, 0.0), 0.05 + 0.20 * smoothstep(0.0, 0.5, f)))
 			for k in 12:
-				var f := k / 11.0
-				pts.append(p + Vector3(0.12 + 0.24 * f, 0.96 + 0.42 * f * f - 0.10 * sin(PI * f), 0.10 - 0.62 * f))
-			for k in 11:
-				_tm.tube([pts[k], pts[k + 1]], [0.010 if k % 2 else 0.006, 0.006 if k % 2 else 0.010], "iron", 5)
+				_tm.tube([pts[k], pts[k + 1]], [0.011 if k % 2 else 0.006, 0.006 if k % 2 else 0.011], "iron", 5)
 		"cairn":       # somebody lies under it. The blade is a good one, and nobody has taken it
+			_put(7, p + Vector3(0, 0.26, 0.08), Vector3(1.55, 0.74, 0.86), 0.0, 0.0)      # what they are heaped on
+			_put(6, p + Vector3(0.02, 0.66, 0.08), Vector3(0.86, 0.42, 0.56), 0.0, 0.4)
 			var y := 0.0
-			for ring in 6:
-				var r := lerpf(0.80, 0.16, ring / 5.0)
-				var n := maxi(1, int(r * 8.5))
+			for ring in 7:
+				var r := lerpf(0.82, 0.10, ring / 6.0)
+				var n := maxi(2, int(r * 11.5))
 				for k in n:
 					var a := TAU * (k + 0.5 * (ring % 2)) / n
 					var w := rng.randf_range(0.21, 0.31)
 					_put(rng.randi() % 6, p + Vector3(cos(a) * r * 1.25, y + 0.09, sin(a) * r * 0.62 + 0.1), Vector3(w * 1.2, 0.15, w), 0.07, -a)
-				y += 0.165
+				y += 0.14
 			var blade := WeaponBuilder.build({"id": "cairn_blade", "weapon_type": "longsword"})
 			if blade:
 				root.add_child(blade)
@@ -546,7 +554,11 @@ func _left_behind(i: int) -> void:
 				var roll := lay * Transform3D(Basis(Vector3.UP, PI * 0.5 + rng.randfn(0.0, 0.12)).scaled(Vector3(0.80, 1.0, 1.1)), Vector3(-0.38 + 0.19 * k, -0.17 + 0.035 * (k % 2), 0.0))
 				_sculpt("bedroll", "climb_coat%d" % (k % 3), [WOOL, CANVAS, WOOL.merged({"base": Color(0.27, 0.075, 0.055), "deep": Color(0.08, 0.02, 0.016), "high": Color(0.42, 0.17, 0.12)}, true)][k % 3], roll, 60.0)
 			_sculpt("boot_low", "climb_hide", HIDE, lay * Transform3D(Basis(Vector3.UP, 1.1) * Basis(Vector3.BACK, 1.3), Vector3(0.40, 0.47, 0.03)), 60.0)
-			_bag.rope(p + Vector3(0.62, 0.35, 0.35), p + Vector3(1.25, 0.02, 0.55), 0.18, 0.018, ClimbCourse.ROPE, 6)
+			for sx: float in [-0.30, 0.30]:       # iron bands, and the hasp it was carried by
+				_tm.push(lay * Transform3D(Basis(), Vector3(sx, 0.0, 0.0)))
+				_tm.box(Vector3(0, 0.245, 0.318), Vector3(0.055, 0.485, 0.016), "iron", Vector3.ZERO, false)
+				_tm.pop()
+			_bag.rope(p + Vector3(0.60, 0.28, 0.30), p + Vector3(1.05, 0.02, 0.62), 0.14, 0.011, ClimbCourse.ROPE, 8)
 		"marks":       # everybody who got this far cut one. There is room
 			var strokes: Array = []
 			for k in 44:
@@ -573,3 +585,37 @@ static func _mark(at: Vector2, r: RandomNumberGenerator) -> Array:
 		5: return [PackedVector2Array([P.call(0, -1), P.call(0.9, 0), P.call(0, 1), P.call(-0.9, 0), P.call(0, -1)])]
 		6: return [PackedVector2Array([P.call(-0.8, 1), P.call(-0.8, -1), P.call(0.8, -1)]), PackedVector2Array([P.call(0.3, 0.9), P.call(0.3, 0.1)])]
 	return [PackedVector2Array([P.call(-0.9, 0.9), P.call(0, 0), P.call(0.9, 0.9)]), PackedVector2Array([P.call(0, 0), P.call(0, -1.1)])]
+
+
+## Your own mark, cut into the space on the stone while you watch: the sign of your class.
+func cut_yours(cls: String) -> void:
+	var mi := mark_wall as MeshInstance3D
+	var mat := mi.material_override as ShaderMaterial if mi else null
+	if mat == null or _mark_img == null:
+		return
+	var strokes: Array = OWN.get(cls, OWN["metal"])
+	var at := Vector2(-1.22 + 0.225 * 4.5, 0.62 + 0.36 * 2)
+	for s: PackedVector2Array in strokes:
+		for k in s.size() - 1:
+			add_strokes(_mark_img, _mark_size, [PackedVector2Array([at + s[k] * 0.12, at + s[k + 1] * 0.12])], 0.038)
+			var tex := _mark_img.duplicate() as Image
+			tex.generate_mipmaps()
+			mat.set_shader_parameter("cut_tex", ImageTexture.create_from_image(tex))
+			await t.get_tree().create_timer(0.11).timeout
+
+
+## The five signs, as a knife would do them.
+static var OWN := {
+	"shadow": [_bow(Vector2.ZERO, 1.0, 0.7, 5.6), _bow(Vector2(0.45, 0.0), 0.75, 1.2, 5.1)],
+	"life": [PackedVector2Array([Vector2(0, -1), Vector2(0, 0.9)]), PackedVector2Array([Vector2(0, -0.3), Vector2(0.8, 0.3)]), PackedVector2Array([Vector2(0, 0.1), Vector2(-0.8, 0.7)])],
+	"metal": [PackedVector2Array([Vector2(-0.9, 0.8), Vector2(0.9, 0.8), Vector2(0.9, 0.2), Vector2(-0.9, 0.2), Vector2(-0.9, 0.8)]), PackedVector2Array([Vector2(0, 0.2), Vector2(0, -1)])],
+	"water": [PackedVector2Array([Vector2(-1, 0.5), Vector2(-0.5, 0.8), Vector2(0, 0.5), Vector2(0.5, 0.2), Vector2(1, 0.5)]), PackedVector2Array([Vector2(-1, -0.3), Vector2(-0.5, 0.0), Vector2(0, -0.3), Vector2(0.5, -0.6), Vector2(1, -0.3)])],
+	"dragon": [PackedVector2Array([Vector2(-0.6, -0.9), Vector2(-0.8, -0.1), Vector2(-0.2, 0.3), Vector2(0, 1.1), Vector2(0.5, 0.2), Vector2(0.8, -0.3), Vector2(0.5, -0.9), Vector2(-0.6, -0.9)])],
+}
+
+
+static func _bow(at: Vector2, r: float, from: float, to: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in 11:
+		out.append(at + Vector2.from_angle(lerpf(from, to, k / 10.0)) * r)
+	return out
