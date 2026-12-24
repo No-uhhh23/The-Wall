@@ -133,6 +133,7 @@ static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false   # closing the window goes through quit_safely()
 	# The toys compile while the title is up, so the first one opens at once.
 	_toys = Thread.new()
 	_toys.start(func() -> Array:
@@ -766,3 +767,28 @@ func _draw_bar(s: float) -> void:
 		pts.append(c + Vector2.from_angle(a + i * PI / 4.0) * rad)
 	_bar.draw_colored_polygon(pts, Color(TitleTheme.GOLD_BRIGHT, 0.9))
 	_bar.draw_circle(c, 2.5 * s, TitleTheme.INK)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		LoadingScreen.quit_safely(get_tree())
+
+
+static var _quitting := false
+
+
+## Quits once no worker is inside a builder's job (Pace.busy()). Quitting in the
+## middle of one, during a long first load, could hang the game for good. The
+## frames go on meanwhile, so the jobs that wait for the main thread get their
+## answers; the window is hidden at once. Gives up waiting after 60 s.
+static func quit_safely(tree: SceneTree) -> void:
+	if _quitting:
+		return
+	_quitting = true
+	if Pace.busy():
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
+		AudioServer.set_bus_mute(0, true)
+	var t0 := Time.get_ticks_msec()
+	while Pace.busy() and Time.get_ticks_msec() - t0 < 60000:
+		await tree.process_frame
+	tree.quit()

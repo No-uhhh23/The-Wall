@@ -270,6 +270,30 @@ static func cache_store(what: String, fingerprint: Variant, value: Variant) -> v
 		fa.close()
 
 
+## A job of its own on a worker that no one awaits (started early, read later),
+## counted so that quitting can wait for it (busy()).
+static func background(job: Callable, name: String = "") -> void:
+	_bg_lock.lock()
+	_bg += 1
+	_bg_lock.unlock()
+	WorkerThreadPool.add_task(func() -> void:
+		job.call()
+		_bg_lock.lock()
+		_bg -= 1
+		_bg_lock.unlock(), true, name)   # high: a low one would hold up shaders_compiled()
+
+
+static var _bg := 0
+static var _bg_lock := Mutex.new()
+
+
+## True while a worker is inside a job of a builder's. Quitting then can hang the
+## game for good (the job may be waiting for the main thread, which is shutting
+## down): LoadingScreen.quit_safely() waits for a moment when this is false.
+static func busy() -> bool:
+	return jobs > 0 or _bg > 0
+
+
 ## How many workers a group job may take, for add_group_task()'s third argument.
 ## Never all of them (-1): Godot also sorts out what is in view on the workers, so
 ## the picture stands still until the job is done (tests/crew_test.gd). In play a
