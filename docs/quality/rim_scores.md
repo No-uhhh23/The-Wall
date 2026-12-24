@@ -10,7 +10,7 @@ Each round from 2 on adds a spot or two that is not in the set, so nothing is tu
 | 2 | 8639e43 cliffs, light; 055dfe25 water, cloud; 11fb93e2 regions | 7 | 6 | 7 | 6.5 | 6.5 | 6 | 7 | 6.5 | 6 | **6.5**, but 5.5 as merged (green cliffs) |
 | 3 | 8be74977 falls, cloud | - | - | - | 7.5 | **8** | - | - | - | - | - |
 | 4 | d885c979 falls | - | - | - | **8** | - | - | - | - | - | - |
-| 5 | 539ce91b (VERSION 22), all | mountains **8**, rim cliffs 6.5 | 7 | **8** | (8) | (8) | 7 | 7 | 6.5 | 6.5 | **7** |
+| 5 | 539ce91 (VERSION 22), all | mountains **8**, rim cliffs 6.5 | 7 | **8** | (8) | (8) | 7 | 7 | 6.5 | 6.5 | **7** |
 
 ## Round 1, what costs most
 - **Cliffs**: one evenly spaced striped texture on a nearly flat sheet (rimE, fallW): no ledge casts a shadow. Mountains are smooth melted cones with the same stripes at every distance (lake, eastcape). The top edge folds straight into the face, no broken lip.
