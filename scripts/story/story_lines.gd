@@ -52,11 +52,16 @@ const MAREN_MEET := [
 	[MAREN, "You're the one the shard leaned toward. Don't look so worried. It's a compliment. Mostly."],
 	[MAREN, "I'm Maren. I keep the Accord, which mostly means I sweep up petals and tell people not to throw coins in the fountain."],
 	[MAREN, "Look at the crystal. Really look. See how the light sits low in it, like a candle in a draught?"],
+	["", "Like the one in my window at home."],
 	["", "The crystal turns slowly in its rings of runes. The light inside it does look thin."],
 	[MAREN, "It's dimming. It has been for weeks."],
 	[MAREN, "Everyone who sleeps a night in {outpost} is known to the shard. Die over there and it calls you home. You wake in the Moonwell, cold and poor, but alive."],
 	[MAREN, "Last week three crossers died beyond {wall}. Tamsa, Callum, and a boy called Wick. None of them woke up here."],
 	[MAREN, "That hasn't happened in a hundred years. Not once."],
+]
+## If you told Odric about the candle (IntroLines.WHY_KEYS), it has got round to her.
+const MAREN_CANDLE := [
+	[MAREN, "Yes. Odric told me about yours. He wasn't going to. I asked him why he'd dropped his slate."],
 ]
 const MAREN_ASK := "Will you find out what happened to them?"
 const MAREN_OPTIONS := ["I'll find them.", "Why me?"]
@@ -67,18 +72,18 @@ const MAREN_SEND := [
 	[MAREN, "Warden Hask keeps the ledger at the Warden Lodge, up by the ring road. Every crossing, every shaft. Find out where those three went."],
 	[MAREN, "And if you see Wick... tell him he still owes me a poem."],
 ]
-const MAREN_WAITING := [[MAREN, "Hask's ledger first. The Warden Lodge, north, by the ring road."]]
+const MAREN_WAITING := [[MAREN, "Hask's ledger first. The Warden Lodge, north, by the ring road. He'll be rude to you. It isn't you he's angry with."]]
 
 const HASK_MEET := [
 	[HASK, "Ledger's not for browsing. Shaft Wardens' business."],
-	["", "You mention Maren."],
-	[HASK, "...Of course she sent you. Fine. Fine."],
+	["", "I say that Maren sent me."],
+	[HASK, "...Of course she sent you. What's she paying? No, don't say it. It was nothing when she asked me, too."],
 	[HASK, "Tamsa, Callum, Wick. All three went through {shaft} on the same morning. Comes out on the Glasswind Steppe."],
 	[HASK, "They were following someone. Callum asked me if I'd seen 'the lamp lady'. I hadn't. I don't see much, these days, past the bottom of a cup."],
 	[HASK, "We used to guard these shafts, you know. Real Wardens, with oaths. Now I sell directions and mop up after people."],
-	[HASK, "{Shaft}. North past the ring road, through the wood, to the great crack in the Wall. It's the first door inside. Their camp can't be far from where you come out."],
+	[HASK, "{Shaft}. You've been through that door already, so I'll not sell you directions. Their camp can't be far from where you came out."],
 ]
-const HASK_WAITING := [[HASK, "{Shaft}. Through the wood, into the crack in the Wall, first door. Go on."]]
+const HASK_WAITING := [[HASK, "Same door as before. It hasn't moved. Go on."]]
 
 const STEPPE_ARRIVE := [["", "Glass grass chimes in the wind. Somewhere out here, three people made camp and never came home."]]
 const CAMP_SPOTTED := [["", "A camp. Bedrolls, a cold fire. Something is picking through it."]]

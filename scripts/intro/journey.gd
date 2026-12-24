@@ -263,14 +263,14 @@ const QUEST_DEFS := {
 		"title": "A Bed for the Night",
 		"giver": "Ilsabet, the Last Hearth",
 		"location": "The Last Hearth",
-		"summary": "Your free night is spent. A bed at the Last Hearth costs %d gold a night, and gold comes from the other side of the Wall. Cross, bring back something worth selling, and pay your way.\n\nThe outpost is safe. The other side is not.",
+		"summary": "Ten gold a night. I have none.\n\nWhat I know so far:\n1. The gold is on the other side of the Wall.\n2. So is everything else.\n3. One door is open, in the cave past the Wallwood, and I don't think it's open for my convenience.\n\nGo through. Find something Quillon can't find fault with. Come back.\n\nThat last part is underlined.",
 		"steps": [
-			["rest", "Rest your first night at the Last Hearth"],
-			["cross", "Cross the Wall by the open door in the cave past the Wallwood"],
-			["loot", "Find something worth selling"],
-			["return", "Make it back to the outpost alive"],
-			["sell", "Sell your loot at the Loot Exchange"],
-			["pay", "Pay Ilsabet for another night (%d gold)"],
+			["rest", "Sleep. The first night is free"],
+			["cross", "Go through the one open door, in the cave past the Wallwood"],
+			["loot", "Find something worth carrying home"],
+			["return", "Get home alive"],
+			["sell", "Hear what Quillon says is wrong with it, and sell it"],
+			["pay", "Pay Ilsabet (%d gold) and get my key back"],
 		],
 		"rewards": {"xp": 120, "items": [&"hearthbread"]},
 	},
@@ -471,6 +471,7 @@ func _on_main_ready(main: Node) -> void:
 	elif came_from_beyond:
 		came_from_beyond = false
 		notify(&"returned_home")
+		hosts.welcome_home()
 	# The main questline's people, talks and waypoints (scripts/story/).
 	var story := StoryOutpost.new()
 	story.name = "StoryOutpost"

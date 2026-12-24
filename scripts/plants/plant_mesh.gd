@@ -30,6 +30,7 @@ const SPECIES := {
 	"pine": {"roots": "pine", "h": 11.5, "r": 0.36, "conifer": true, "whorls": 9, "reach": 2.9, "low": 0.42, "droop": -0.25, "layer": PINE, "flex": 0.035, "bark": "pine"},
 	"shrub": {"low_plant": true, "cards": 13, "card": 1.25, "layer": SHRUB, "flex": 0.1},
 	"flower_shrub": {"low_plant": true, "cards": 13, "card": 1.2, "layer": BLOSSOM, "accent": 1, "flex": 0.1},
+	"heather": {"low_plant": true, "cards": 13, "card": 1.2, "layer": BLOSSOM, "accent": 7, "flex": 0.1},
 	# only the leaves: hung on the branches of hand-built trees (the heart tree)
 	"crown": {"h": 2.4, "r": 0.1, "crown": true, "cards": 70, "card": 1.35, "layer": SPRIG, "flex": 0.02},
 	# the Heart Tree's own, which shine a little: green-gold leaves, and rose blossom
