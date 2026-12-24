@@ -243,7 +243,7 @@ def nunatak():
     couloir = np.clip(.30 - np.abs(noise(ax, .055, 21, 2, (1, .10, 1))), 0, .3) * 13
     for sx, sz, d in [(.95, .3, 33), (.2, -1., 31), (-.75, .65, 36)]:      # flat scars where whole sides have come away
         F = np.maximum(F, (X * sx + Z * sz + (Y - 20) * .42 - d) * .9 / np.hypot(sx, sz))
-    F = F + couloir * ss(0, 14, Y) - strata(ax, G, 22, (3.6, 8.), 9., 1.45, (.42, .12), .9, .8, .03); return whole(F, ax, h, .4)
+    F = F + couloir * ss(0, 14, Y) - strata(ax, G, 22, (3.6, 9.), 11., 1.15, (.42, .12), 1.0, .8, .0) * (1 - .85 * ss(46, 58, Y)); return whole(F, ax, h, .4)
 
 
 def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None):

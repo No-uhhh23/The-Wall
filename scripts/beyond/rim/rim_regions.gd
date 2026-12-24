@@ -149,7 +149,7 @@ func _look(region: String, what: String) -> ShaderMaterial:
 				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
 			"volcanoglass":
-				p = {"rock_layer": 13, "pale": Color(0.075, 0.075, 0.10), "deep": Color(0.03, 0.03, 0.042), "photo": 0.0, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34),
+				p = {"rock_layer": 13, "pale": Color(0.07, 0.068, 0.078), "deep": Color(0.028, 0.027, 0.033), "photo": 0.0, "bands": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34),
 					"top_amount": 0.15, "foot": 2.5, "gloss": 0.6, "glass": 1.0}
 		for k: String in p:
 			m.set_shader_parameter(k, p[k])

@@ -23,7 +23,7 @@ func draw() -> void:
 		# ash climbs one side of every roof and lies in the valley behind
 		var away := deg_to_rad(float(r[1]) + 180.0)
 		var c: Vector2 = r[0] + Vector2(sin(away), cos(away)) * 2.4
-		k.drift(Vector3(c.x, 0, c.y), float(r[2]) * 1.2, 8.5, r[1], func(u: float, v: float) -> float: return (0.95 + 0.25 * sin(u * 5.0 + i)) * exp(-(u * u * 2.0 + (v - 0.1) * (v - 0.1) * 3.0)), "ash_drift", 18)
+		k.drift(Vector3(c.x, 0, c.y), float(r[2]) * 1.2, 8.5, r[1], func(u: float, v: float) -> float: return (0.70 + 0.2 * sin(u * 5.0 + i)) * exp(-(u * u * 2.0 + (v - 0.1) * (v - 0.1) * 3.0)), "ash_drift", 18)
 	_dug_house()
 	_spire()
 	# poles with rags from chimney to chimney: the street, as it runs now
