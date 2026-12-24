@@ -198,5 +198,5 @@ static func finish(root: Node3D, h: Callable) -> void:
 	TownFx.light(root, Kit.on(h, FIRE.x, FIRE.y, 1.0), Color(1, 0.62, 0.32), 1.7, 9.0)
 	root.add_child(TownFx.smoke(Kit.on(h, FIRE.x, FIRE.y, 1.9)))
 	# nailed to the trunk, at the height of somebody who has just got up from their knees
-	var at := Kit.on(h, TREE.x + 0.28, TREE.y + 0.92, 1.05)
+	var at := Kit.on(h, TREE.x + 0.26, TREE.y + 0.84, 1.05)
 	Carving.board(root, Transform3D(Basis(Vector3.UP, 0.32) * Basis(Vector3.BACK, 0.07), at), Vector3(1.0, 0.4, 0.05), "You made it\ntie your rope here", false)

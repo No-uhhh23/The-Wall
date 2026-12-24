@@ -415,7 +415,7 @@ static func _baths(tm: TownMesh, low: Callable) -> void:
 			x += w
 	# two old bathers in stone either side, one testing the water with a toe
 	for s: float in [-1.0, 1.0]:
-		tm.push_at(Kit.on(low, s * 3.35, 7.2), s * -24.0)      # not further out: the cliff walk runs there
+		tm.push_at(Kit.on(low, s * 3.35, 6.75), s * -24.0)      # not further out: the cliff walk runs there
 		_bather(tm, s)
 		tm.pop()
 	# clogs in a rack, more left than right

@@ -416,7 +416,7 @@ static func _heart(tm: TownMesh, low: Callable, who: String, at: Vector2, side: 
 			W.tankard(tm, Vector3(0.1, 1.23, 0.1), 40)
 		"adventurer":      # a dragon's skull with geraniums in it
 			tm.push(Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 5.2), Vector3(0, 0.02, 0)))
-			W.skull(tm, Vector3.ZERO, 0, 1.0)
+			W.skull(tm, Vector3(0, -0.13, 0), 0, 1.0)
 			tm.pop()
 			for e: Array in [[-0.32, 0.75], [0.3, 0.8], [0.0, 0.95]]:
 				tm.herb("flowers", Vector3(e[0], e[1], 0), 0.75, e[0], RED)
