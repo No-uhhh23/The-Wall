@@ -43,6 +43,8 @@ as VERSION 23). What to keep to:
   `wall_rock.gdshader` `ledge_growth`, `foot_*` (the scene's haze at its foot, set in `sync_with_scene`), `night_sink`. All off on the far side.
 - Sky: `day_night_sky.gdshader` sun_size 0.0016 (0.035 was 30 degrees wide). Used beyond the Wall too.
 - Land below: `vista_front.gd` VERSION 12 fans 104 degrees to each side, so its edge hides behind the plateau; islands carry woods (one draw each).
+  It lies in four rings of ten pieces, each with coarser versions (`lods`, `RING_EASE`); trees and islands have them too, and the coarse land leaves out what is
+  under the town. Bare-eyed view 1.01M to 0.56M triangles, telescope 4.4M to 0.4M, counted as a 4K screen at half scale draws it: `vista_zoom_shots.gd --parts`.
 
 ## Testing a big update before it goes on the PC (Dec 24, thread "Test the big PC update")
 - Test the exact commit, next to the version the PC has (a second worktree), so that a failure can be called new or old.
