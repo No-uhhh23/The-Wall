@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 20
+const VERSION := 21
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -55,6 +55,7 @@ const CASTLES := {
 	"Thornwatch": [Vector2(816, 1292), 28.0, 2.22],
 	"Frostfang Citadel": [Vector2(-1064, -156), 139.0, -0.43],
 	"Sunscar Bastion": [Vector2(464, -416), 32.0, -1.22],
+	"Windhallow": [Vector2(4418, -1376), 74.0, 1.571],          # on the brink of the world, beside an eastern fall
 }
 ## The three towns (scripts/beyond/towns/, docs/BEYOND_TOWNS.md): name ->
 ## [centre xz, height, yaw], local -Z is the way in. Candlewake is the early one,
@@ -279,6 +280,11 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 ## The hill a castle stands on (see CASTLES). only_top: just the level top
 ## and the slope that leads onto it.
 func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := false) -> void:
+	heights = hill(heights, SIZE, ROWS, Vector2(-HALF, -NORTH), SPACING, centre, height, yaw, only_top, height_at)
+
+
+## The same on any grid of heights (the squares, and BeyondRim's): `wide` x `deep` samples, `sp` metres apart, from the corner `at`; ground(x, z): how high it is there now.
+func hill(src: PackedFloat32Array, wide: int, deep: int, at: Vector2, sp: float, centre: Vector2, height: float, yaw: float, only_top: bool, ground: Callable) -> PackedFloat32Array:
 	var basis := Basis(Vector3.UP, yaw)
 	var y := height - CASTLE_SINK
 	var gate_z := CASTLE_PAD.position.y - CASTLE_ROUND
@@ -286,23 +292,23 @@ func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := 
 	var road := PackedFloat32Array()
 	for k in int(CASTLE_ROAD / SPACING) + 2:
 		var w := basis * Vector3(0, 0, gate_z - k * SPACING)
-		road.append(clampf(height_at(centre.x + w.x, centre.y + w.z), y - 0.25 * k * SPACING, y + 0.2 * k * SPACING))
+		road.append(clampf(ground.call(centre.x + w.x, centre.y + w.z), y - 0.25 * k * SPACING, y + 0.2 * k * SPACING))
 	for pass_ in 3:
 		for k in range(1, road.size() - 1):
 			road[k] = (road[k - 1] + road[k] * 2.0 + road[k + 1]) * 0.25
-	var src := heights.duplicate()
-	var n := int((130.0 if only_top else 210.0) / SPACING)
-	var cx := roundi((centre.x + HALF) / SPACING)
-	var cz := roundi((centre.y + NORTH) / SPACING)
-	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
-		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
-			var w := Vector3(xi * SPACING - HALF - centre.x, 0, zi * SPACING - NORTH - centre.y)
+	var out_ := src.duplicate()
+	var n := int((130.0 if only_top else 210.0) / sp)
+	var cx := roundi((centre.x - at.x) / sp)
+	var cz := roundi((centre.y - at.y) / sp)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, deep - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, wide - 1) + 1):
+			var w := Vector3(at.x + xi * sp - centre.x, 0, at.y + zi * sp - centre.y)
 			var p := Vector2(w.dot(basis.x), w.dot(basis.z))
-			var d := maxf((p - p.clamp(CASTLE_PAD.position, CASTLE_PAD.end)).length() - CASTLE_ROUND - SPACING, 0.0)
-			var i := zi * SIZE + xi
+			var d := maxf((p - p.clamp(CASTLE_PAD.position, CASTLE_PAD.end)).length() - CASTLE_ROUND - sp, 0.0)
+			var i := zi * wide + xi
 			if only_top:
 				# and a slope up to it where a way was cut along its foot
-				heights[i] = y if d <= 0.0 else maxf(src[i], y - 0.72 * d)
+				out_[i] = y if d <= 0.0 else maxf(src[i], y - 0.72 * d)
 				continue
 			# Ribs and gullies down the sides, so it reads as rock, not a mound.
 			var rough := 1.0 + 0.45 * _n_detail.get_noise_2d(w.x * 1.3 + centre.x, w.z * 1.3)
@@ -312,10 +318,11 @@ func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := 
 			if out > -8.0 and out < CASTLE_ROAD:
 				var k := clampf(out / SPACING, 0.0, road.size() - 1.001)
 				var level := lerpf(road[int(k)], road[int(k) + 1], k - int(k))
-				var side := maxf(absf(p.x) - 6.0 - SPACING, 0.0)
+				var side := maxf(absf(p.x) - 6.0 - sp, 0.0)
 				var edge := 0.5 * side + 0.02 * side * side + maxf(out - CASTLE_ROAD + 30.0, 0.0) * 0.6
 				h = clampf(h, level - edge, level + edge)
-			heights[i] = h
+			out_[i] = h
+	return out_
 
 
 ## Cuts the baked passes into the land, so that no valley, plateau or arrival

@@ -87,6 +87,7 @@ func _run() -> void:
 	ok(player.global_position.distance_to(scene.spawn_position(&"verdant_gate")) < 30.0, "who falls off is back at the gate")
 	player.global_position = Vector3(scene.rim_land.crater.LAVA.x, scene.rim_land.crater.get_node("Lava").position.y, scene.rim_land.crater.LAVA.y)
 	ok(scene.rim_land.burns(player.global_position), "the crater burns")
+	player.global_position = Vector3(-3000, 6.0, -3300)      # or they burn while the plants go up
 	while not scene.rim_ready:
 		await process_frame
 	print("everything stands after %.1f s, %d plants and rocks" % [(Time.get_ticks_msec() - t0) / 1000.0, scene.scatter.instance_count])

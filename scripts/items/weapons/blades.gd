@@ -376,6 +376,39 @@ func vels_last_dawn() -> float:
 	return 1.05
 
 
+func last_gale() -> float:
+	# Windhallow's sword: feathers of a storm bird for a guard, a gust caught in the fuller.
+	blade("silver", {"y": 0.1, "L": 0.95, "n": 32, "ht": 0.0064, "bev": 0.28, "fw": [[0, 0.3], [0.8, 0.16], [0.9, 0.03]], "fd": [[0, 0.5], [0.8, 0.4], [0.9, 0]], "kf": "gleam_water",
+		"r": [[0, 0.025], [0.1, 0.036], [0.3, 0.029], [0.75, 0.0265], [0.85, 0.0285], [1, 0]]})
+	both_z(func():
+		at(Vector3(0, 0.1, 0.0068), Basis(), func():
+			for i in 9:
+				var a := lerpf(0.0, PI, i / 8.0)
+				var long := i % 2 == 0
+				at(Vector3.ZERO, Basis(Z, a - PI * 0.5), func():
+					plate("silver", shape([Vector3(-0.0052, 0.016, 1), Vector2(-0.0055, 0.03), Vector3(0, 0.082 if long else 0.055, 1), Vector2(0.0055, 0.03), Vector3(0.0052, 0.016, 1)], 3), 0.0022, {"bev": 0.0024}))
+			plate("silver", circle(Vector2.ZERO, 0.0215, 20), 0.0058, {"bev": 0.003})
+			gem("storm", Vector3(0, 0, 0.0055), Z, 0.0125, "silver", 10)))
+	both_x(func():
+		for i in 5:      # long feathers, swept up and out
+			var y := 0.074 + i * 0.006
+			var far := 0.128 - i * 0.017
+			tb("silver", [Vector3(0.012, y, 0), Vector3(far * 0.55, y + 0.004 + i * 0.005, 0), Vector3(far, y + 0.03 + i * 0.013, 0)], [[0, 0.0075], [0.6, 0.0062], [1, 0.0008]], {"sides": 6, "sq": Vector2(1.0, 0.6)})
+		stud("glow_storm", Vector3(0.03, 0.082, 0.006), Z, 0.0045, 1.0))
+	grip("wire", -0.09, 0.08, 0.0165, "cloth_midnight", "silver")
+	# A crown for a pommel.
+	turn("silver", -0.09, [[0.0, -0.024], [0.021, -0.023], [0.024, -0.018], [0.0215, -0.012], [0.015, -0.004], [0.015, 0.0]], 16)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var d := Vector3(cos(a), 0, sin(a))
+		tb("silver", [d * 0.021 + Vector3(0, -0.11, 0), d * 0.024 + Vector3(0, -0.125, 0), d * 0.019 + Vector3(0, -0.138, 0)], [[0, 0.0055], [1, 0.0008]], {"sides": 5})
+		stud("silver", d * 0.019 + Vector3(0, -0.138, 0), -Y, 0.003, 1.2, 6)
+	ball("cloth_midnight", Vector3(0, -0.116, 0), 0.0165, 12)
+	runes("gleam_water", 0.24, 0.8, 0.0075, 0.026)
+	mark("Tip", Vector3(0, 1.05, 0))
+	return 1.05
+
+
 # --- sabers ------------------------------------------------------------------------------
 
 func _saber_curve(k: float, L: float) -> Array:

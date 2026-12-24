@@ -6,6 +6,7 @@ extends SceneTree
 const OUT := "res://scripts/beyond/rim/rock/"
 
 var made := []
+var edge := BeyondRim.new()
 
 
 func _init() -> void:
@@ -46,7 +47,7 @@ func _pack(dir: String, file: String) -> ImporterMesh:
 	var cols := PackedColorArray()
 	for i in n:
 		var c: Color = BeyondRim.colours(region[i], pos[i].y, wobble.get_noise_2d(o.x + pos[i].x, o.y + pos[i].z))[0]
-		cols.append(Color(light[i], 0, 0, minf(c.r, minf(c.g, c.b)) * 0.5))       # alpha: snow cover, as on the ground
+		cols.append(Color(light[i], 0, 1.0 if edge.inside_by(o.x + pos[i].x, o.y + pos[i].z) < 3.0 else 0.0, minf(c.r, minf(c.g, c.b)) * 0.5))       # alpha: snow cover, as on the ground
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = pos

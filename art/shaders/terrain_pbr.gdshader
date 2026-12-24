@@ -54,7 +54,7 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_regions.gdshaderinc"
 #include "res://art/shaders/include/rim_cliff.gdshaderinc"
 #include "res://art/shaders/include/rim_shore.gdshaderinc"
-uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies
+uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies; COLOR.b, on all land round the squares, 1 past the rim
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
@@ -427,7 +427,7 @@ void fragment() {
 		vec3 gn = normalize(v_world_normal);
 		rim_regions(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, dist);
 		rim_cliff(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow, rim_carved, COLOR.r);
-		rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
+		if (COLOR.b < 0.5) rim_shore(c, result.n, result.rough, p, gn, nb, nm, wa, wb, wc, snow);
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);

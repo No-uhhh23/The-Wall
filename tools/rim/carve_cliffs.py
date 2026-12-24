@@ -99,7 +99,7 @@ def out(x, y, z):
     return 7. + big * 13. + mid * 2. + (noise(x, y * 1.3, z, 24., 5) - .5) * 2.5 + ledge + block
 
 def solid(x, y, z):
-    s, free, top, h, e = at(STEEP, x, z), at(FREE, x, z), at(TOP, x, z), at(H, x, z), at(EDGE, x, z)
+    s, free, top, h, e = at(STEEP * ss(0., .25, FREE), x, z), at(FREE, x, z), at(TOP, x, z), at(H, x, z), at(EDGE, x, z)
     f = np.clip((y - h) * e, -60., 60.)
     o = np.full(x.shape, -14., 'f8')
     k = (s > .02) & (np.abs(f) < 45.)

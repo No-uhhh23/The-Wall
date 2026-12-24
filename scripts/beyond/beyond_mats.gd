@@ -97,13 +97,15 @@ const PALETTES := {
 		Color(0.37, 0.35, 0.41), Color(0.21, 0.20, 0.25), Color(0.58, 0.44, 0.66), Color(0.46, 0.68, 0.66), Color(0.78, 0.58, 0.60)],
 	"badlands": [Color(0.80, 0.70, 0.56), Color(0.50, 0.37, 0.27), Color(0.68, 0.53, 0.29), Color(0.21, 0.38, 0.39), Color(0.22, 0.29, 0.39),
 		Color(0.30, 0.44, 0.42), Color(0.18, 0.28, 0.29), Color(0.24, 0.52, 0.55), Color(0.84, 0.60, 0.30), Color(0.66, 0.30, 0.23)],
+	"gale": [Color(0.82, 0.80, 0.76), Color(0.46, 0.47, 0.50), Color(0.74, 0.62, 0.36), Color(0.20, 0.34, 0.52), Color(0.70, 0.74, 0.78),
+		Color(0.24, 0.38, 0.54), Color(0.13, 0.21, 0.33), Color(0.34, 0.60, 0.82), Color(0.88, 0.76, 0.46), Color(0.56, 0.70, 0.74)],
 	"mire": [Color(0.60, 0.60, 0.48), Color(0.26, 0.28, 0.2), Color(0.52, 0.45, 0.27), Color(0.3, 0.38, 0.23), Color(0.40, 0.32, 0.23),
 		Color(0.3, 0.34, 0.23), Color(0.16, 0.19, 0.13), Color(0.48, 0.62, 0.28), Color(0.78, 0.70, 0.36), Color(0.26, 0.45, 0.38)],
 }
 
 ## Light in the castles' rooms after dark ("lamp_<theme>": glass_<theme>, lit).
 const LAMPS := {"vale": Color(1.0, 0.56, 0.2), "highlands": Color(0.45, 1.0, 0.5), "frost": Color(0.42, 0.74, 1.0), "ashen": Color(1.0, 0.4, 0.12),
-	"shimmer": Color(0.92, 0.66, 0.86), "badlands": Color(1.0, 0.72, 0.26), "mire": Color(0.55, 1.0, 0.36)}
+	"shimmer": Color(0.92, 0.66, 0.86), "badlands": Color(1.0, 0.72, 0.26), "mire": Color(0.55, 1.0, 0.36), "gale": Color(0.62, 0.84, 1.0)}
 
 static var _cache := {}
 
