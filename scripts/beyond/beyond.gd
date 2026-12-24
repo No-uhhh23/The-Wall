@@ -13,6 +13,7 @@ const Ways := preload("res://scripts/world/ways.gd")
 const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways.res covers
 const TOWN_REACH := 58.0
 const FALL_LIMIT := -290.0      # just above the cloud under the rim (BeyondRim.CLOUDS)
+const LEDGE_LIMIT := -70.0      # the same for whoever is over the rim already
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @onready var terrain: BeyondTerrain = $Terrain
@@ -81,7 +82,8 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not ready_to_play:
 		return
-	if player.global_position.y < FALL_LIMIT:
+	# Over the rim: nobody comes to rest on a ledge down there.
+	if player.global_position.y < (FALL_LIMIT if gen.rim.inside_by(player.global_position.x, player.global_position.z) > -4.0 else LEDGE_LIMIT):
 		_place_player(spawn_name)
 	# The lakes end at the rim: whoever goes over it falls, they do not swim in the air.
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL if gen.rim.inside_by(player.global_position.x, player.global_position.z) > 0.0 else -INF
