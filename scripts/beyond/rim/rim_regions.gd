@@ -145,7 +145,7 @@ func _rubble(at: Vector3, turn: Basis, foot: Vector3) -> void:
 	rng.seed = hash(at)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SLAB, _look("volcano", "buttress"))
+	mm.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SLAB, _look("volcano", "colonnade"))
 	mm.instance_count = 46
 	for k in mm.instance_count:
 		var out := rng.randf()
@@ -153,7 +153,7 @@ func _rubble(at: Vector3, turn: Basis, foot: Vector3) -> void:
 		var big := rng.randf_range(0.5, 1.3) * lerpf(0.8, 2.0, out)
 		p.y = gen.height_at(p.x, p.z) + big * 0.1
 		var lie := Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6)))
-		mm.set_instance_transform(k, Transform3D(lie * Basis.from_scale(Vector3(2.1, 0.9, 0.9) * big), p))
+		mm.set_instance_transform(k, Transform3D(lie * Basis.from_scale(Vector3(1.5, 1.0, 1.1) * big), p))
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "Rubble_%d" % get_child_count()
 	mi.multimesh = mm
@@ -179,7 +179,7 @@ func _look(region: String, what: String) -> ShaderMaterial:
 			"volcano":
 				p = {"rock_layer": 13, "pale": Color(0.31, 0.33, 0.355), "deep": Color(0.13, 0.14, 0.155), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.5, "foot": 5.0}
 			"volcanobuttress":        # the wall's own stone
-				p = {"rock_layer": 13, "pale": Color(0.62, 0.63, 0.66), "deep": Color(0.34, 0.35, 0.38), "photo": 0.2, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 2.0}
+				p = {"rock_layer": 13, "pale": Color(0.42, 0.51, 0.68), "deep": Color(0.22, 0.275, 0.37), "photo": 0.2, "bands": 0.0, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 2.0}
 			"volcanodyke":
 				p = {"rock_layer": 13, "pale": Color(0.24, 0.265, 0.29), "deep": Color(0.08, 0.095, 0.11), "photo": 0.2, "top_layer": 5, "top_tint": Color(0.24, 0.29, 0.34), "top_amount": 0.4, "foot": 5.0,
 					"vein": Color(1.0, 0.24, 0.03), "vein_power": 2.2, "vein_top": 22.0}
