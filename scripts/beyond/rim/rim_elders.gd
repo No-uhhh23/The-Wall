@@ -102,7 +102,7 @@ func setup(on: BeyondRimLand) -> void:
 		var under := mi.position + Vector3.UP * 5.2 * size
 		var lamp := OmniLight3D.new()
 		lamp.light_color = glow
-		lamp.light_energy = 26.0
+		lamp.light_energy = 85.0
 		lamp.light_cull_mask = 0xFFFFF & ~GreatFungus.LAYER          # they carry their own light already
 		lamp.light_specular = 0.1
 		lamp.omni_range = 17.0 * size
@@ -162,7 +162,7 @@ func _grove(g: Array, body: StaticBody3D, lights: FungusLight, halo: Mesh) -> vo
 	add_child(mi)
 	var lamp := OmniLight3D.new()      # seen from over the water: the shore under them is lit, and the lake before it
 	lamp.light_color = glow
-	lamp.light_energy = 9.0
+	lamp.light_energy = 55.0
 	lamp.light_cull_mask = 0xFFFFF & ~GreatFungus.LAYER
 	lamp.omni_range = 46.0
 	lamp.omni_attenuation = 0.9

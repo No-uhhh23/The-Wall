@@ -115,9 +115,9 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 		n = normalize(n + region_bump(L_BASALT, at, 7.0, 1.6) * (1.0 - lies) * burnt * mix(0.25, 1.0, close));
 		// Steep faces show how the mountain was built: flow upon flow, each with a broken dark front and ash on its back.
 		vec4 crag = region_photo(L_BASALT, face, 34.0);
-		vec3 wall = mix(vec3(0.034, 0.036, 0.040), vec3(0.128, 0.124, 0.124), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
+		vec3 wall = mix(vec3(0.026, 0.028, 0.032), vec3(0.086, 0.084, 0.086), smoothstep(0.28, 0.72, bed * 0.18 + crag.a * 0.52 + nm.g * 0.30)) * (0.45 + 0.75 * crag.g) * (0.6 + 0.5 * fl.g);
 		vec4 col = region_pillars(face, p, nb, nm);
-		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * steep * col.w;
+		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.66, 0.50, gn.y) * col.w;
 		wall *= mix(1.0, col.x, rows);
 		n = normalize(n + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows * burnt);
 		c = mix(c, wall, steep * burnt * 0.9);
@@ -128,9 +128,9 @@ void rim_regions(inout vec3 c, inout vec3 n, inout float rough, vec3 p, vec3 gn,
 	if (black > 0.02) {
 		vec4 st = region_photo(L_BASALT, face, 6.0);
 		vec4 crag = region_photo(L_BASALT, face, 31.0);
-		vec3 rock = mix(vec3(0.070, 0.078, 0.105), vec3(0.32, 0.335, 0.42), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
+		vec3 rock = mix(vec3(0.045, 0.050, 0.064), vec3(0.185, 0.195, 0.235), smoothstep(0.25, 0.75, bed * 0.25 + crag.a * 0.75)) * st.rgb * (0.4 + 0.8 * crag.g);
 		vec4 col = region_pillars(face, p, nb, nm);
-		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * steep * col.w;
+		float rows = smoothstep(0.42, 0.50, nb.b * 0.6 + nm.b * 0.4) * smoothstep(0.66, 0.50, gn.y) * col.w;
 		rock *= mix(1.0, col.x, rows);
 		c = mix(c, rock, black * steep * 0.95);
 		n = normalize(n + (region_bump(L_BASALT, face, 31.0, 2.2) + (vec3(-gn.z, 0.0, gn.x) * col.y * 1.5 + vec3(0.0, 0.8, 0.0) * col.z) * rows) * steep * black);
