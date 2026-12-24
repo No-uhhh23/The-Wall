@@ -13,6 +13,7 @@ uniform vec3 milk : source_color = vec3(0.80, 0.90, 0.96);
 uniform sampler2D land_height : filter_linear, repeat_disable;   // BeyondRim.height_map
 uniform vec2 land_from = vec2(0.0);
 uniform vec2 land_size = vec2(1.0);
+uniform float foot = 2.6;               // metres of drifted snow round it
 uniform float glow : hint_range(0.0, 1.0) = 0.05;
 
 varying vec3 v_w;
@@ -64,7 +65,7 @@ void fragment() {
 	c = mix(c, milk, pow(1.0 - facing, 3.0) * 0.5);
 	float frost = smoothstep(0.35, 0.75, n.y + (fine - 0.5) * 0.5 + (broad - 0.5) * 0.4);
 	frost *= smoothstep(0.1, 0.5, n.y);         // clean faces stay clear
-	frost = max(frost, 1.0 - smoothstep(0.0, 2.6, v_up + (broad - 0.5) * 6.0 + (1.0 - n.y) * 2.5));
+	frost = max(frost, 1.0 - smoothstep(0.0, foot, v_up + ((broad - 0.5) * 2.3 + 1.0 - n.y) * foot));
 	c = mix(c, vec3(0.88, 0.92, 0.98), frost);
 	ALBEDO = c;
 	ROUGHNESS = mix(0.10 + 0.16 * flow, 0.85, frost);
