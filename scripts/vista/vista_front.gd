@@ -4,19 +4,23 @@ extends Node3D
 ## CliffVista's own mesh has 1.4 degree triangles: fine at a glance, cones and
 ## flat facets through a lens. This lays a fan with 4x finer triangles over the
 ## part people look at (2.4 to 24 km out, 104 degrees to each side), with eroded
-## gullies the coarse mesh cannot carry. It is always shown: 540k triangles, two
-## thirds of them in any one view, are
-## little next to the town, and the bare-eyed view gains from it too.
+## gullies the coarse mesh cannot carry. It is always shown: 830k triangles at
+## its finest, some 330k of them drawn in the widest view.
 ##
 ## open(true) adds what only a lens can see: the trees of the forests, and the
 ## few things worth finding (VistaSights).
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 12
+const VERSION := 15
 const COLS := 800                    # along the bearing
 const HALF_ANGLE := 104.0            # (past the plateau's own corners: the join must not be seen) degrees to each side of straight out
 const SECTORS := 10
+## Each sector lies in rings, so that each is drawn only as fine as its own
+## distance shows (`lods`): whole, a sector was drawn as fine as its nearest rock.
+const RINGS := [2300.0, 4200.0, 7500.0, 13000.0, 24000.0]
+## How much of a coarser version's worst error counts, ring by ring: further off haze lies over it.
+const RING_EASE := [0.5, 0.25, 0.18, 0.15]
 const NEAR := 2300.0
 const FAR := 24000.0
 ## The coarse land leaves off here (see `cut` in vista_terrain.gdshader).
@@ -92,7 +96,7 @@ func _process(_delta: float) -> void:
 		_done = true
 	if _done and _meshes_up < _sectors.size():      # one a frame: no hitch
 		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sectors[_meshes_up], [], {},
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sectors[_meshes_up][0], [], _sectors[_meshes_up][1],
 				Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var mi := MeshInstance3D.new()
 		mi.name = "Land%d" % _meshes_up
@@ -171,9 +175,11 @@ func _work() -> void:
 	_soften()
 	_cols = parts
 	for s in SECTORS:
-		if _leaving:
-			return
-		_sectors.append(_sector(s))
+		for k in RINGS.size() - 1:
+			if _leaving:
+				return
+			var arr := _sector(s, _ring_row(RINGS[k]), _ring_row(RINGS[k + 1]))
+			_sectors.append([arr, lods(arr, RING_EASE[k])])
 	for s in SECTORS:
 		if _leaving:
 			return
@@ -239,7 +245,33 @@ func _point(i: int, j: int) -> Vector3:
 	return Vector3(sin(a) * r, _h[i * (COLS + 1) + j], cos(a) * r)
 
 
-func _sector(s: int) -> Array:
+## The row at a distance.
+func _ring_row(r: float) -> int:
+	return clampi(int(round(log(r / NEAR) / log(_ratio))), 0, _rows - 1) if r < FAR else _rows - 1
+
+
+## Coarser versions of a mesh for further off: {error in metres: indices}, as
+## ArrayMesh.add_surface_from_arrays takes them. Outer edges stay as they are,
+## so neighbours always meet.
+static func lods(arr: Array, share := 1.0) -> Dictionary:
+	var plain := []      # (own data and second UV are not needed to choose, and need format flags)
+	plain.resize(Mesh.ARRAY_MAX)
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		plain[k] = arr[k]
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, plain)
+	im.generate_lods(60.0, 25.0, [])
+	var got := {}
+	var last := 0.0
+	for i in im.get_surface_lod_count(0):
+		var idx := im.get_surface_lod_indices(0, i)
+		if not idx.is_empty():
+			last = maxf(im.get_surface_lod_size(0, i) * share, last + 0.001)
+			got[last] = idx
+	return got
+
+
+func _sector(s: int, i0: int, i1: int) -> Array:
 	var n := COLS / SECTORS
 	var j0 := s * n
 	var v := PackedVector3Array()
@@ -248,7 +280,7 @@ func _sector(s: int) -> Array:
 	var cus := PackedByteArray()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
-	for i in _rows:
+	for i in range(i0, i1 + 1):
 		var c: PackedColorArray = _cols[i][1]
 		var u: PackedVector2Array = _cols[i][3]
 		for j in range(j0, j0 + n + 1):
@@ -262,9 +294,9 @@ func _sector(s: int) -> Array:
 			col.append(c[j])
 			uv.append(u[j])
 		cus.append_array((_cols[i][2] as PackedByteArray).slice(j0 * 4, (j0 + n + 1) * 4))
-	for i in _rows - 1:
+	for i in range(i0, i1):
 		for j in n:
-			var a := i * (n + 1) + j
+			var a := (i - i0) * (n + 1) + j
 			var b := a + 1
 			var c := a + n + 1
 			var d := c + 1
@@ -424,7 +456,7 @@ static func round_tree() -> ArrayMesh:
 			[Vector3(0.10, 0.80, -0.06), 0.2], [Vector3(0.05, 0.44, -0.24), 0.2]]:
 		_lump(st, l[0], l[1], n)
 	st.index()
-	return st.commit()
+	return _with_lods(st)
 
 
 static func conifer() -> ArrayMesh:
@@ -438,7 +470,15 @@ static func conifer() -> ArrayMesh:
 		var r := 0.235 * (1.0 - k * 0.185)
 		_lathe(st, [Vector2(r * 0.45, y + 0.012), Vector2(r, y), Vector2(r * 0.45, y + 0.13), Vector2(0.0, y + 0.25)], 9, 1.0, n)
 	st.index()
-	return st.commit()
+	return _with_lods(st)
+
+
+static func _with_lods(st: SurfaceTool) -> ArrayMesh:
+	var arr := st.commit_to_arrays()
+	# A MultiMesh's own scale is not counted: errors as on a tree some 34 m tall.
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods(arr, 34.0))
+	return m
 
 
 static func _lump(st: SurfaceTool, c: Vector3, r: float, n: FastNoiseLite) -> void:

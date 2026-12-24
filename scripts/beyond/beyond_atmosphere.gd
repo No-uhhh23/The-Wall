@@ -169,7 +169,10 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	out.density *= 1.0 - bare * 0.6
 	out.sun_energy *= 1.0 + bare * 0.35
 	# and nothing dyes it: in the evening rock, grass and water keep their own colours
-	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.82, 1.04, 1.36), bare * 0.9)
+	# (by day the sun is white anyway: the same help would paint the whole morning blue)
+	var hour := WorldTime.hour()
+	var low := maxf(smoothstep(15.5, 17.3, hour), smoothstep(8.6, 6.8, hour))
+	out.sun = (out.sun as Color).lerp((NEUTRAL.sun as Color) * Color(0.99, 1.0, 1.02).lerp(Color(0.79, 1.04, 1.44), low), bare * 0.9)
 	for key: String in ["fog", "horizon"]:
 		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38

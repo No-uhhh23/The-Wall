@@ -69,7 +69,7 @@ def level(x, y, z):                       # the same lines as in rim_cliff.gdsha
 
 def kind_of(x, z):                        # (massive smooth walls, sharp ribs and gullies), 0..1 each, by range
     a = noise(x, z * 0, z, 1150., 6); b = noise(x, z * 0, z, 950., 7)
-    return ss(.54, .68, a), ss(.55, .70, b) * (1 - .8 * ss(.54, .68, a))
+    return ss(.64, .78, a), ss(.55, .70, b) * (1 - .8 * ss(.64, .78, a))
 
 def bed_of(l):
     return (l + np.sin(l * .043) * 9. + np.sin(l * .017 + 2.) * 12.) / 27.
@@ -94,16 +94,21 @@ def out(x, y, z):
     massive, ribs = kind_of(x, z)
     b = bed_of(level(x, y, z) + mid * 3.)
     i, f = np.floor(b), b - np.floor(b)
-    here = noise(x, i * 41., z, 95., 3) * 2 - 1         # a ledge comes and goes along the face
+    r0 = rnd(i, 9)
+    here = noise(x, i * 41., z, 70. + 150. * r0, 3) * 2 - 1         # a ledge comes and goes along the face
     r = rnd(i, 1)
     ledge = (r * r * 30. - 7. + here * 6.) * (ss(0., .10, f) * (1 - .55 * ss(.86, 1., f)))
     gap, who = columns(wx, wz, 78., np.floor((b + 40) / 4.))
     block = (rnd(who, 3) - .5) * 19. - 9. * ss(8., 0., gap)
     gap2, who2 = columns(wx + 31, wz, 33., np.floor(i / 2.))
     block += (rnd(who2, 4) - .5) * 7. - 3. * ss(6., 0., gap2)
+    # A few great breaks: buttresses as wide as a castle, some fallen away, a deep cleft between two.
+    gap0, who0 = columns(x + mid * 7 + big * 20, z - mid * 7, 235., np.floor((y + big * 60) / 420.))
+    fell = rnd(who0, 7)
+    block += (fell - .5) * 26. - 30. * ss(17., 2., gap0) - 14. * (fell < .3) * ss(-30., 40., y - 330. * rnd(who0, 8) + 60.)
     # Thick beds are made of thinner ones.
     i3 = np.floor(b * 3.)
-    ledge += (rnd(i3, 5) - .5) * 7. * noise(x, i3 * 23., z, 44., 4) * ss(0., .2, b * 3. - i3)
+    ledge += (rnd(i3, 5) - .5) * 12. * noise(x, i3 * 23., z, 44., 4) * ss(0., .2, b * 3. - i3)
     ledge *= (1 - .45 * massive) * (1 - .4 * ribs)
     # Ribs: knife edges that run down the face, with a gully between two.
     fold = noise(x + mid * 10., y * .16, z, 74., 8)
