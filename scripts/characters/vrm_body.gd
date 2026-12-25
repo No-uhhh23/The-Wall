@@ -535,6 +535,7 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		push_warning("VrmBody: no skeleton")
 		return
 	rotation.y = PI   # VRM faces +Z, our people face -Z
+	FarFolk.get_ready(_lineless(CharacterMaterials.finery(), 3))
 	var bones: Dictionary = look._bones
 	# size the model so its head sits where the sculpted head would
 	var head_i := skel.find_bone(String(names.get("head", "")))
@@ -1244,8 +1245,8 @@ func _dress_for(stage: int) -> void:
 
 
 ## Far enough: one mesh throws the shadow, and further off one is all there is to see (far_folk.gd). They are
-## put together on another core over the next looks. The very first ones wait unseen until the graphics card
-## is ready for their kind (FirstLook).
+## put together on another core over the next looks. They wait unseen until the graphics card is ready for
+## their kind (FarFolk.get_ready).
 func _as_one() -> void:
 	if own or hair_only or not _dyed:
 		return
