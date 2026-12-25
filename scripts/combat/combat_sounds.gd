@@ -23,6 +23,7 @@ extends RefCounted
 ##   swing_great, swing_thrust      the deep air of a great weapon; the short hiss of a thrust
 ##   stomp                          a foot stamping down in a blow
 ##   effort_m/f, hurt_m/f           a fighter's breath (breath())
+##   winded                         (2D) no breath left for the blow or roll you asked for
 ##   kill_confirm                   (2D) a heavy final thud under the hit when your blow kills
 ## Hits that involve the local player go through play_2d() so they land in your
 ## ears at any range (an arrow hit at 40 m still sounds like a hit).

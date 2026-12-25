@@ -49,6 +49,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `{pick}` for its key names. A press that ended a talk calls `Controls.spend()`, so it isn't a jump too. View skips the
   climb. Test, controller presses only from the title to an ability: `tests/pad_test.gd`.
 - A blow tapped in a roll is off when a menu opens before the roll ends (`Combatant.hands_off`).
+- **Odric looks his eighty-two years** (`PeopleRoster.LOOKS.odric`): any regular may now have `lines` (how much the age lines show) and `garb` ([clothes, colour], worn without the class's cloak, `Adventurer._setup_look`). Picture: `tests/cast_shots.gd -- "--who=person:Odric"`.
+- Not tried with a controller: a real one (only made-up presses), the stables' shop, Lily's potion game; the songbook still says "Click one to hear it"; photo mode and typing a name need a keyboard.
+- **Blows never take the last breath** (`Combatant._spend_blow`): what a blow costs beyond the last point of stamina is owed (`_owed`) and paid back before the bar fills again, so blows come exactly as fast as before, but a roll is always there after clicking.
+  A refused blow or roll sends `winded` (at once, then not for 2.5 s): the bar shakes and a quiet breath plays (`CombatHud._on_winded`). Test: `tests/winded_test.gd` (`-- --count` prints numbers to compare); bots: `tests/combat_playtest.gd -- --duels=20`.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

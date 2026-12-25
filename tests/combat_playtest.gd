@@ -5,6 +5,7 @@ extends SceneTree
 ##   --mobs        every monster and boss against a sword, a maul and a bow
 ##   --weapons     every weapon type against a mid monster and against an armed rival
 ##   --pvp         rivals with every weapon kind against each other, duels, loot and grudge
+##   --duels=<n>   n fights each of three weapon pairs: wins, length, rolls (to compare two versions; not in the full run)
 ##   --only=<id>   only these mob ids, comma separated (with --mobs)
 ##   --with=<type> only these weapon types, comma separated (with --mobs)
 ##   --style=<s>   fighting style for the stand-ins (NpcCombatBrain.STYLES; default brawler)
@@ -35,6 +36,10 @@ func _run() -> void:
 			only = a.substr(7)
 	_make_world()
 	Combat.events.hit_landed.connect(_on_hit)
+	for a in args:
+		if a.begins_with("--duels="):
+			all = false
+			await _many_duels(int(a.substr(8)))
 	if all or "--mobs" in args:
 		await _mob_matrix(only)
 	if all or "--weapons" in args:
@@ -302,6 +307,30 @@ func _rival_fight(wa: String, wb: String, la: String, lb: String) -> void:
 		flags.append("PvP %s vs %s: %s never landed a hit (%d blocked/zero)" % [la, lb, la, sa.zero])
 	if who == "none":
 		flags.append("PvP %s vs %s: no result after %.0fs" % [la, lb, r.t])
+
+
+## The same three pairs over and over, for changes to stamina, rolls and blows.
+func _many_duels(n: int) -> void:
+	for pair: Array in [["longsword", "axe"], ["dagger", "maul"], ["spear", "mace"]]:
+		var wins := 0
+		var times: Array[float] = []
+		var rolls := [0]
+		for i in n:
+			await clear_world()
+			seed(i)
+			var a := spawn_adv("A", Vector3(0, 0.1, 0), weapon_for(pair[0]))
+			var b := spawn_adv("B", Vector3(0, 0.1, -4), weapon_for(pair[1]))
+			await physics_frame
+			for x: Node in [a, b]:
+				Combat.combatant_of(x).state_changed.connect(func(st: int) -> void: rolls[0] += int(st == Combatant.State.DODGE))
+			brain_of(a)._fight(b)
+			brain_of(b)._fight(a)
+			var r := await fight(a, b, 60.0)
+			wins += int(r.winner == a)
+			times.append(r.t)
+		var mean: float = times.reduce(func(x: float, y: float) -> float: return x + y, 0.0) / n
+		var spread := sqrt(times.reduce(func(x: float, y: float) -> float: return x + (y - mean) * (y - mean), 0.0) / n)
+		rows.append("%s against %s: wins %d of %d, %.1f s (spread %.1f), %.1f rolls a fight" % [pair[0], pair[1], wins, n, mean, spread, rolls[0] / float(n)])
 
 
 func _pvp() -> void:

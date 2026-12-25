@@ -800,7 +800,7 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), some old men bald, past 75 all
 	var years: float = look.age
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
-	_lines = smoothstep(38.0, 78.0, years)
+	_lines = smoothstep(38.0, 78.0, years) * float(want.get("lines", 1.0))      # some faces show it more
 	_stubble = 0.0
 	_cheeks = false
 	if look.sex == "male" and (rng.randf() < 0.45 or years >= 50.0):
