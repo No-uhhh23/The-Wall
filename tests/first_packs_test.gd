@@ -113,17 +113,46 @@ func _company(it: Node) -> Array:
 	return it.get_children().filter(func(n: Node) -> bool: return n is Mob)
 
 
+## Pictures (drawn runs only): from the gate, then as you come up to each pack.
+func _shots(out: String, p: Adventurer, was: Dictionary) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	current_scene.add_child(cam)
+	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	var from: Vector3 = p.global_position
+	for i in 4:
+		var to: Vector3 = was[i - 1] if i > 0 else was[0]
+		var back: Vector3 = ((from if i <= 1 else was[i - 2]) - to) * Vector3(1, 0, 1)
+		cam.global_position = (from if i == 0 else to + back.normalized() * 8.0) + Vector3(0, 2.6, 0)
+		cam.look_at(to + Vector3(0, 0.4, 0))
+		p.global_position = cam.global_position + cam.global_basis.z * 4.0 + Vector3(0, 0.5, 0)
+		for k in 20:
+			await process_frame
+		cam.make_current()
+		for k in 3:
+			RenderingServer.force_draw(false)
+		root.get_texture().get_image().save_png("%s/packs_%d.png" % [out, i])
+
+
 func _story() -> void:
 	var J := root.get_node("Journey")
 	var flow: GDScript = load("res://scripts/ui/game_flow.gd")
 	SaveGame.new_game("metal", "male")
 	J.reset_for_new_game()
 	J.finish_intro()
+	RenderingServer.render_loop_enabled = false
 	var it := await _enter()
 	var p: Adventurer = current_scene.player
 	var was := _lying(it)
 	ok(was.size() == 3, "three packs lie there")
+	var t := Time.get_ticks_msec()
+	while _company(it).is_empty() and Time.get_ticks_msec() - t < 60000:      # it is built a piece a frame
+		await process_frame
 	var thief := _company(it)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			await _shots(a.substr(8), p, was)
+			OS.kill(OS.get_process_id())
 	ok(thief.size() == 1 and thief[0].global_position.distance_to(was[1]) < 9.0, "one small creature by the second (%s)" % [thief.map(func(m: Mob) -> String: return "%s, %.1f m from it" % [m.mob_id, m.global_position.distance_to(was[1])])])
 	Combat.health_of(p).max_health = 1.0e6
 	Combat.health_of(p).health = 1.0e6
