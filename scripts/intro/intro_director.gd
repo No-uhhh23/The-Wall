@@ -348,6 +348,8 @@ func _tour() -> void:
 		_keep("tour")
 		if stop == "TourDuelRing":
 			await _bout()
+			if not is_inside_tree():
+				return
 
 
 ## Wooden swords in the Ring, if you like. Whatever comes of it, the tour goes on.
@@ -359,6 +361,8 @@ func _bout() -> void:
 	bout.hosts = hosts
 	add_child(bout)
 	await bout.fight()
+	if not is_inside_tree():
+		return
 	bout.queue_free()
 	hosts.set_intro_objective(L.FOLLOW)
 	hosts.set_waypoint(hosts.guide, L.GUIDE)

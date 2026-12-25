@@ -12,6 +12,7 @@ var hosts: Node
 var p: CharacterBody3D
 var c: Node
 var shots := ""
+var leave_at := 300
 
 
 func ok(good: bool, what: String) -> void:
@@ -33,6 +34,8 @@ func _go() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7)
+		if a.begins_with("--at="):
+			leave_at = int(a.substr(5))
 		if a.begins_with("--shots="):
 			shots = a.substr(8)
 	RenderingServer.render_loop_enabled = false
@@ -61,11 +64,36 @@ func _go() -> void:
 	await _ticks(30)
 	d.free()          # the bout is tried on its own, without the tour round it
 	hosts.brain_of(hosts.guide).stop()
-	for how: String in ["finish", "nothing", "walks", "stops", "steel"]:
+	for how: String in ["finish", "nothing", "walks", "stops", "steel", "leaves"]:
 		if only == "" or only == how:
 			await _bout(how)
 	print("practice bout: %d failure(s)" % fails)
 	OS.kill(OS.get_process_id())
+
+
+## Script errors, which stop the game when it is played from the editor.
+class Errors extends Logger:
+	var seen: Array = []
+
+	func _log_error(_f: String, file: String, line: int, code: String, why: String, _n: bool, type: int, _t: Array[ScriptBacktrace]) -> void:
+		if type == Logger.ERROR_TYPE_SCRIPT:
+			seen.append("%s (%s:%d)" % [why if why != "" else code, file, line])
+
+
+## Out to the title in the middle of it (--at=N ticks in): nothing may be raised.
+func _leaves(bout: Node) -> void:
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	change_scene_to_file(GameFlow.TITLE)
+	for i in 1200:
+		await physics_frame
+		if current_scene and current_scene.scene_file_path == GameFlow.TITLE:
+			break
+	await _ticks(240)
+	OS.remove_logger(errors)
+	ok(current_scene.scene_file_path == GameFlow.TITLE and not is_instance_valid(bout), "leaves: the title is up, the bout is gone")
+	ok(errors.seen.is_empty(), "leaves: no script error %s" % [errors.seen])
+	ok(Combat.duels.is_empty(), "leaves: no duel left behind")
 
 
 func _bout(how: String) -> void:
@@ -83,7 +111,7 @@ func _bout(how: String) -> void:
 	var xp: int = PlayerData.xp
 	var bout: Node = load("res://scripts/intro/practice_bout.gd").new()
 	bout.hosts = hosts
-	root.add_child(bout)
+	(main if how == "leaves" else root).add_child(bout)
 	var over := [false]
 	var began := Time.get_ticks_msec()
 	var run := func() -> void:
@@ -133,6 +161,11 @@ func _bout(how: String) -> void:
 					e.action = "menu_inventory"
 					e.pressed = true
 					Input.parse_input_event(e)
+			"leaves":
+				if fought >= leave_at:
+					await _leaves(bout)
+					return
+				await _play(bout, to, fought, seen)
 			"steel":
 				if fought == 100:
 					Equipment.of(p).equip("arming_sword")

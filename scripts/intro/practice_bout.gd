@@ -37,7 +37,11 @@ func fight() -> void:
 	process_physics_priority = 10      # after GuideBrain has said "stand still"
 	var g := hosts.brain_of(_him)
 	await g.go_to(RING + Vector3(15.5, hosts.spot("TourDuelRing").y, 0), _me)      # round the seats to the way in
+	if not is_inside_tree():
+		return
 	await g.go_to(RING + Vector3(5.0, hosts.spot("TourDuelRing").y, 0), _me)
+	if not is_inside_tree():
+		return
 	g.face_point(_me.global_position)
 	if not await _until(func() -> bool: return _apart() < 5.0, 40.0):
 		return
@@ -50,7 +54,8 @@ func fight() -> void:
 	_mine.state_changed.connect(_on_state)
 	_say("begin")
 	await _passes()
-	await _finish()
+	if is_inside_tree():
+		await _finish()
 
 
 func _passes() -> void:
@@ -81,12 +86,12 @@ func _swings(action: String, words: String, done: Callable) -> bool:
 		if not await _until(func() -> bool: return _apart() < 3.0, 8.0):
 			return false
 		await _wait(0.7 if k == 0 else 1.3)
+		if _over:
+			return false
 		_ask(action, words)
 		_landed = {}
 		_rolled = false
 		_want = 0.0
-		if _over:
-			return false
 		var blow: Dictionary = CombatMoves.light_combo("sword")[3].duplicate()
 		blow.windup = 0.95
 		blow.lunge = 2.2
@@ -117,6 +122,8 @@ func _finish() -> void:
 	if is_instance_valid(_mine) and _mine.state_changed.is_connected(_on_state):
 		_mine.state_changed.disconnect(_on_state)
 	await get_tree().create_timer(1.4 if made.size() == 4 else 0.4).timeout
+	if not is_inside_tree():
+		return
 	_put_away()
 	await get_tree().create_timer(1.6 if made.size() == 4 else 0.6).timeout
 
@@ -135,7 +142,9 @@ func _put_away() -> void:
 		hosts._busy = false
 
 
+## Also when the whole scene goes (out to the title in the middle of it): then everything waiting stops here.
 func _exit_tree() -> void:
+	_over = true
 	_put_away()
 	if Combat.events.hit_landed.is_connected(_on_hit):
 		Combat.events.hit_landed.disconnect(_on_hit)
@@ -190,6 +199,8 @@ func _until(what: Callable, most: float) -> bool:
 		if what.call():
 			return true
 		await get_tree().physics_frame
+		if not is_inside_tree():
+			return false
 		most -= get_physics_process_delta_time()
 	return false
 
