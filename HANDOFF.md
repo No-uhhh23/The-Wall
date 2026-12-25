@@ -6,6 +6,12 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
+
+- **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
+  press needs `hands_on` (PlayerController ran this very tick), so nothing jumps after a menu, talk, stun or scene. Test: `tests/jump_forgiven_test.gd`.
+- In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
+
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
 From Noah's first play of b8b036f1 (`/mnt/project-files/perf/dec25_noah_play/`).

@@ -229,8 +229,16 @@ func _physics_process(delta: float) -> void:
 		_rise(delta)
 	elif not is_on_floor():
 		velocity += get_gravity() * delta * gravity_scale
-	elif wants_jump and move_scale > 0.0:
+		if fall and _late_jump():
+			velocity.y = jump_velocity
+	elif (wants_jump or (fall and _early_jump())) and move_scale > 0.0:
 		velocity.y = jump_velocity
+		_jump_asked = -1000
+		_footing = -1000
+	elif fall:
+		if move_scale <= 0.0:      # stunned, striking, dead: that press is spent
+			_jump_asked = -1000
+		_footing = Engine.get_physics_frames()
 	wants_jump = false
 
 	if _is_npc:
@@ -267,6 +275,36 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		if _is_npc:
 			_kerb(delta)
+
+
+## Jump presses are forgiven a little, for the player on foot: a moment too late,
+## off an edge just left, still jumps; a moment too early is kept until the landing.
+## In physics ticks, so a pause or a cutscene uses them up.
+const LATE_JUMP := 7
+const EARLY_JUMP := 9
+var _footing := -1000        # the last tick with ground underfoot that was not left by jumping
+var hands_on := -1000        # the last tick PlayerController ran: not in menus, talks and scenes
+var _jump_asked := -1000     # the last press that could not be answered yet
+
+
+## In the air: true if a press still counts as made from the edge. Keeps it for the landing if not.
+func _late_jump() -> bool:
+	var now := Engine.get_physics_frames()
+	if not wants_jump or mount != null or gravity_scale <= 0.0:
+		return false
+	# Going up without having jumped: something else threw them, and that throw stays as it is.
+	if now - _footing <= LATE_JUMP and velocity.y < 1.0 and move_scale > 0.0 and push_weight <= 0.0:
+		_footing = -1000
+		_jump_asked = -1000
+		return true
+	_jump_asked = now
+	return false
+
+
+## On the ground: true if jump was pressed just before getting there.
+func _early_jump() -> bool:
+	var now := Engine.get_physics_frames()
+	return now - _jump_asked <= EARLY_JUMP and mount == null and hands_on == now
 
 
 ## Sets how fast this person walks and runs on their own feet (level, skills,
