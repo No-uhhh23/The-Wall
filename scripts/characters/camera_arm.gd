@@ -5,13 +5,16 @@ extends RefCounted
 ##   walls, rock, big trunks   the camera is never behind them or in them. It sees them coming (AHEAD seconds) and is
 ##                             already most of the way in when they get there, then goes out again softly.
 ##   posts, stakes, rails      it stays where it is and lets them pass, unless it would end up inside one.
+##                             Standing still between you and the picture is another matter: after HIDDEN seconds it
+##                             comes round in front of them.
 ##   people, creatures         never move it.
-## One cast a frame, a second one while you move or turn, and a few short rays while something is in the way.
+## One cast and one ray a frame, a second one while you move or turn, and a few short rays while something is in the way.
 
 const AHEAD := 0.14
 const FEELERS: Array[float] = [0.4, 0.2]      # metres beside the arm; free there on both sides, a thing counts as thin
 const OUT_TIME := 0.24     # smoothing going out
 const THIN_PACE := 4.8     # metres a second, stepping in front of a post
+const HIDDEN := 0.3        # seconds a thing may stand before the middle of your body
 const SKIN := 0.14         # radius of the camera
 const LENS := 0.08         # what of it really shows when something is that near
 
@@ -22,6 +25,7 @@ var camera: Camera3D
 var length := 0.0          # metres from the pivot now
 
 var _free := true
+var _hid := 0.0
 var _speed := 0.0          # going out
 var _at := Vector3.INF
 var _rot := Vector3.ZERO
@@ -46,8 +50,8 @@ func _init(b: CollisionObject3D, p: Node3D, a: SpringArm3D, c: Camera3D) -> void
 	_ray.collision_mask = 1
 
 
-## Puts the camera behind the pivot, which already stands where it should this frame.
-func place(delta: float) -> void:
+## Puts the camera behind the pivot, which already stands where it should this frame, `aside` metres right of you.
+func place(delta: float, aside := 0.0) -> void:
 	var want := arm.spring_length
 	var at := pivot.global_position
 	var rot := pivot.rotation
@@ -78,10 +82,18 @@ func place(delta: float) -> void:
 	var here := _look(space, at, Basis.from_euler(rot), want)
 	if here.x < want:
 		if here.y > 0.0:
-			if _stands_in(space, at, rot, want):
+			# Already in front of it: never back out through it, only once it has gone.
+			if length <= here.x + 0.05 or _stands_in(space, at, rot, want):
 				post = here.x
 		else:
 			most = here.x
+	var back := Basis.from_euler(rot)
+	var hides := ray(space, at - back.x * aside + Vector3.DOWN * 0.5, at + back.z * want) if want > 1.0 else {}
+	_hid = minf(_hid + delta, HIDDEN * 1.5) if not hides.is_empty() else maxf(_hid - delta, 0.0)
+	if _hid > HIDDEN and not hides.is_empty():
+		var front := ((hides.position as Vector3) - at).dot(back.z) - SKIN - 0.06
+		if front > 0.6:
+			post = minf(post, front)
 	if most == want and (_moves.length_squared() > 0.04 or _turns.length_squared() > 0.01):
 		var turn := (_turns * AHEAD).limit_length(0.9)
 		var ahead := _open(space, at, at + _moves * AHEAD)

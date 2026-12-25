@@ -46,6 +46,8 @@ var _speech: RichTextLabel
 var _prompt: HBoxContainer
 var _prompt_key: Label
 var _prompt_words: Label
+var _or_key: Label
+var _or_words: Label
 
 
 # --- What the rest of the game calls ------------------------------------------------
@@ -75,14 +77,15 @@ static func shout(who: String, text: String, seconds := 3.2) -> void:
 
 
 ## Offers a key press for as long as it is asked for; empty words take it back.
-## `action` "" when the words name their own keys. The highest rank is the one shown.
-static func ask(from: Object, action: String, words: String, rank := 1) -> void:
+## `action` "" when the words name their own keys. The highest rank is the one shown. `or_action`, `or_words`: another
+## key that does as well, in its own box behind them.
+static func ask(from: Object, action: String, words: String, rank := 1, or_action := "", or_words := "") -> void:
 	if _it == null:
 		return
 	if words == "":
 		_it._asks.erase(from.get_instance_id())
 	else:
-		_it._asks[from.get_instance_id()] = [rank, action, words]
+		_it._asks[from.get_instance_id()] = [rank, action, words, or_action, or_words]
 
 
 static func asking() -> String:
@@ -237,6 +240,12 @@ func _show_ask() -> void:
 	if _prompt_key.text != k:
 		_prompt_key.text = k
 		_prompt_key.visible = k != ""
+	var k2 := Controls.key(a[3]) if a[3] != "" else ""
+	if _or_key.text != k2 or _or_words.text != a[4]:
+		_or_key.text = k2
+		_or_words.text = a[4]
+		_or_key.visible = k2 != ""
+		_or_words.visible = k2 != ""
 
 
 # --- The three rows -----------------------------------------------------------------
@@ -301,6 +310,14 @@ func _ready() -> void:
 	_prompt.add_child(_prompt_key)
 	_prompt_words = _words(20, Color(1, 0.93, 0.78))
 	_prompt.add_child(_prompt_words)
+	_or_key = UiTheme.label("", "KeyCap")
+	_or_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_or_key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_or_key.visible = false
+	_prompt.add_child(_or_key)
+	_or_words = _words(20, Color(1, 0.93, 0.78))
+	_or_words.visible = false
+	_prompt.add_child(_or_words)
 	for c: Control in _rows.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 

@@ -23,5 +23,5 @@ static func fighting(c: Combatant) -> bool:
 	if c == null:
 		return false
 	var h := Combat.health_of(c.body)
-	return c.in_combat() or not Combat.offers.is_empty() or c.state != Combatant.State.IDLE or (h != null and h.ratio() < 0.995) \
+	return c.in_combat() or Combat.offers.any(func(o: Dictionary) -> bool: return is_same(o.challenger, c.body) or is_same(o.target, c.body)) or c.state != Combatant.State.IDLE or (h != null and h.ratio() < 0.995) \
 			or c.stamina < c.max_stamina - 0.5 or c.mana < c.max_mana - 0.5

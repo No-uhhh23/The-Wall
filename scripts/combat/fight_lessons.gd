@@ -109,7 +109,7 @@ func _say(what: StringName) -> void:
 			Notices.ask(self, "attack", "draw, let go to shoot" if w.kind == "bow" else "shoot" if w.kind == "crossbow" else "strike, or hold for a heavy blow", RANK)
 		&"do_guard":
 			var shields := not _perilous and (not combatant.uses_aim() or combatant.offhand != null)
-			Notices.ask(self, "dodge", "roll clear" + (Controls.fill(", or {block} to block") if shields else ""), RANK)
+			Notices.ask(self, "dodge", "roll clear, or" if shields else "roll clear", RANK, "block" if shields else "", "block" if shields else "")
 		&"do_strike":
 			Notices.ask(self, "attack", "strike now, they are off balance", RANK)
 		&"do_lock":

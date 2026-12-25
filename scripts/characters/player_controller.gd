@@ -22,6 +22,13 @@ var _cam_ready := false
 ## pivot from over the shoulders (0) into the eyes (1) for first-person aim.
 var aim_sens_scale := 1.0
 var eye_blend := 0.0
+## And while locked on, eased there already: metres further aside and higher, radians of tilt, and how much (0 to 1)
+## the view turns in to put a foe `lock_gap` metres away just right of the middle, with you on the left.
+var lock_side := 0.0
+var lock_lift := 0.0
+var lock_tilt := 0.0
+var lock_turn := 0.0
+var lock_gap := 0.0
 var _eye := Vector3.INF
 const SIDE := 0.62           # metres to the right of your own back
 var _side := SIDE
@@ -105,6 +112,9 @@ func _process(delta: float) -> void:
 	if body.look and is_instance_valid(body.look) and body.look.seated:
 		lift = body.look.seat_height * 0.75
 	var shoulder := Vector3(at.x, _cam_y + 1.68 + lift, at.z)
+	if lock_lift > 0.005 and body.is_inside_tree():
+		var roof := _arm.ray(body.get_world_3d().direct_space_state, shoulder, shoulder + Vector3.UP * (lock_lift + 0.3))
+		shoulder.y += lock_lift if roof.is_empty() else clampf(roof.position.y - shoulder.y - 0.3, 0.0, lock_lift)
 	var room := _room_beside(shoulder)
 	_side = minf(lerpf(_side, room, 1.0 - exp(-10.0 * delta)), room)      # never into the wall itself
 	shoulder += Basis(Vector3.UP, _yaw).x * _side
@@ -121,16 +131,19 @@ func _process(delta: float) -> void:
 	var hi := deg_to_rad(max_pitch_deg)
 	if _pitch > hi:
 		_pitch = lerpf(_pitch, hi, 1.0 - exp(-8.0 * delta))
-	pivot.rotation = Vector3(_pitch, _yaw, 0.0)
-	_arm.place(delta)
+	# The view turns, `_yaw` doesn't: forward still leads straight to the foe.
+	var turn := lock_turn * (atan(_side / (_arm.arm.spring_length + lock_gap)) + 0.03) if lock_turn > 0.001 else 0.0
+	pivot.rotation = Vector3(_pitch + lock_tilt, _yaw + turn, 0.0)
+	_arm.place(delta, _side * (1.0 - eye_blend))
 
 
 ## How far right of you the camera can sit: less when a wall is in the way.
 func _room_beside(from: Vector3) -> float:
+	var side := SIDE + lock_side
 	if not body.is_inside_tree():
-		return SIDE
-	var hit := _arm.ray(body.get_world_3d().direct_space_state, from, from + Basis(Vector3.UP, _yaw).x * (SIDE + 0.3))
-	return SIDE if hit.is_empty() else clampf(from.distance_to(hit.position) - 0.3, 0.0, SIDE)
+		return side
+	var hit := _arm.ray(body.get_world_3d().direct_space_state, from, from + Basis(Vector3.UP, _yaw).x * (side + 0.3))
+	return side if hit.is_empty() else clampf(from.distance_to(hit.position) - 0.3, 0.0, side)
 
 
 ## Just in front of the eyes, from the look's head bone (faces -Z).
