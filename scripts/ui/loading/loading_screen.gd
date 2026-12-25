@@ -411,6 +411,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		await tree.process_frame
 		var calm := Time.get_ticks_usec() - t < smooth_ms * 1000.0 and Pace.pieces == p0
 		smooth = smooth + 1 if calm else 0
+	# What came up while settling (people far off as one mesh, FarFolk: 2 s on the
+	# PC right after the lift, Dec 25) has its drawing programs queued by now: let
+	# them get under way behind the curtain too. At once on a warm start.
+	await Pace.shaders_compiled(8.0)
 	Pace.budget = Pace.PLAY_BUDGET_USEC
 	_phase("settled")
 	while Time.get_ticks_msec() - started < (MIN_SHOW - FADE_OUT) * 1000.0:
