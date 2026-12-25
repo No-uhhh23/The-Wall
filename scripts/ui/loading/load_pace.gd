@@ -167,7 +167,13 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 	var since := Time.get_ticks_msec()
 	while not WorkerThreadPool.is_task_completed(id) and Time.get_ticks_msec() - since < most_sec * 1000.0:
 		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
+	# Out of time: not waited for here (that would hold the main thread, and the
+	# loading screen with it, until the whole queue is through); collected later.
+	_late.append(id)
+	for i in range(_late.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_late[i]):
+			WorkerThreadPool.wait_for_task_completion(_late[i])
+			_late.remove_at(i)
 	if record and Time.get_ticks_msec() - since > 50:
 		print("    waited %d ms for shaders to compile" % (Time.get_ticks_msec() - since))
 
@@ -331,6 +337,7 @@ static func background_group(job: Callable, count: int, name: String = "") -> vo
 
 
 static var _bg := 0
+static var _late: Array[int] = []   # queue probes shaders_compiled() ran out of time for
 ## Set by LoadingScreen.quit_safely(): no worker job starts any more.
 static var closing := false
 

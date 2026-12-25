@@ -32,7 +32,8 @@ static var _straight := {}
 static var _skins := {}
 static var _mat: ShaderMaterial
 static var _shade_mat: ShaderMaterial
-static var _seen_from := -1            # msec
+static var _sample: Skeleton3D         # get_ready()
+static var _ready := false
 static var _left: Array[int] = []      # work nobody waits for any more
 
 
@@ -75,20 +76,7 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 		return null
 	WorkerThreadPool.wait_for_task_completion(job.task)
 	var look: CharacterLook = body.look
-	if _mat == null:
-		_mat = ShaderMaterial.new()
-		_mat.shader = MAT
-		_shade_mat = ShaderMaterial.new()
-		_shade_mat.shader = SHADE
-	var one := MeshInstance3D.new()
-	one.name = "FarShade" if job.shade else "FarOne"
-	one.mesh = job.mesh
-	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if job.shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if job.shade:
-		one.material_override = _shade_mat
-	else:
-		for i in job.mesh.get_surface_count():
-			one.set_surface_override_material(i, _mat if job.mesh.surface_get_name(i) == "body" else body._lineless(CharacterMaterials.finery(), 3))
+	var one := _one(job.mesh, job.shade, body._lineless(CharacterMaterials.finery(), 3))
 	one.skin = _skin(look)
 	one.skeleton = NodePath("..")
 	look._skel.add_child(one)
@@ -96,12 +84,58 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 	return one
 
 
-## The first one ever stays unseen for a while: shown at once, the game would stop for its drawing programs
-## to be made. (FirstLook does this for things, but never keeps a person back.)
+static func _one(mesh: ArrayMesh, shade: bool, worn: Material) -> MeshInstance3D:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = MAT
+		_shade_mat = ShaderMaterial.new()
+		_shade_mat.shader = SHADE
+	var one := MeshInstance3D.new()
+	one.name = "FarShade" if shade else "FarOne"
+	one.mesh = mesh
+	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if shade:
+		one.material_override = _shade_mat
+	else:
+		for i in mesh.get_surface_count():
+			one.set_surface_override_material(i, _mat if mesh.surface_get_name(i) == "body" else worn)
+	return one
+
+
+## The game would stop for up to two seconds when the first of them is seen, for its drawing programs to be
+## made. So as soon as there is anybody at all, which is behind the first loading screen, a hidden triangle
+## of each kind goes up and stays: the programs are made for that, beside the game. Until they are, people
+## far away stay in pieces (may_be_seen). `worn`: the clothes' material as it is on them.
+static func get_ready(worn: Material) -> void:
+	if _sample:
+		return
+	at_hand()
+	_sample = Skeleton3D.new()
+	_sample.name = "FarFolkSample"
+	_sample.visible = false
+	_sample.add_bone("root")
+	var skin := Skin.new()
+	skin.add_bind(0, Transform3D.IDENTITY)
+	for shade: bool in [true, false]:
+		var mesh := ArrayMesh.new()
+		var parts: Array[Callable] = [_add_triangle.bind("worn"), _add_triangle.bind("body")]
+		_join(parts, mesh, shade)
+		var one := _one(mesh, shade, worn)
+		one.skin = skin
+		one.skeleton = NodePath("..")
+		_sample.add_child(one)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child.call_deferred(_sample)
+	var from := Time.get_ticks_msec()
+	for i in 3:                        # drawn with it in the tree: now its programs are asked for
+		await tree.process_frame
+	await Pace.shaders_compiled(600.0)
+	await tree.create_timer(maxf(FirstLook.SETTLE, FirstLook.HOLD - (Time.get_ticks_msec() - from) / 1000.0), true, false, true).timeout
+	_ready = true
+
+
 static func may_be_seen() -> bool:
-	if _seen_from < 0:
-		_seen_from = Time.get_ticks_msec() + int(FirstLook.HOLD * 1000.0)
-	return Pace.screen or Time.get_ticks_msec() >= _seen_from
+	return _ready
 
 
 static func drop(job: Dictionary) -> void:
@@ -226,6 +260,17 @@ static func _join(parts: Array[Callable], mesh: ArrayMesh, shade: bool) -> void:
 				further[OFF[k]] = of.l[k]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], further)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, what)
+
+
+static func _add_triangle(sum: Dictionary, what: String) -> void:
+	var c := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE])
+	var four := PackedByteArray()
+	four.resize(12)
+	var p := {v = PackedVector3Array([Vector3.ZERO, Vector3(0.01, 0, 0), Vector3(0, 0.01, 0)]), n = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK]),
+		uv = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), uv2 = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), c0 = four,
+		b = PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), w = PackedFloat32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+		l = OFF.map(func(_o: float) -> PackedInt32Array: return PackedInt32Array([0, 1, 2]))}
+	_add(sum, what, p, c, four, 0)
 
 
 const UNDYED := Color(1, 1, 1, 0)
