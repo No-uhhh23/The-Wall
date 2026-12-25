@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
+
+From Noah's first play of b8b036f1 (`/mnt/project-files/perf/dec25_noah_play/`).
+
+- `FirstLook` kept new far things back for 3 to 8 s and then showed them, ready or not. After an update the queue of drawing programs is much longer than that (14 new shaders: 15 to 18 s on four cloud cores). Now it also waits until the queue has got past them (a low-priority worker task, as in `Pace.shaders_compiled`), at most 30 s. A field of many (MultiMesh) is judged by its nearest instance, not by its box, which is hundreds of metres wide. **That this was the 5.6 s stop is likely, not proven.** The log now says `[first look] N ms, the first frame with: ...` when a frame over 0.4 s showed something new: look there first.
+- 66,500 lines `Index amount (272) must be a multiple of ...` came from the wild flowers (`PlantMesh.ground_from` ignored the index), mended in PR 396. **Whoever reads a mesh back with `surface_get_arrays` must use ARRAY_INDEX if there is one.**
+- Cloud: `Illegal instruction` at the start of a rendered run means Mesa's shader cache came from another kind of processor. Set `MESA_SHADER_CACHE_DISABLE=true` and a fresh `XDG_CACHE_HOME`.
+
 ## The land beyond goes up only where you are (Dec 24, thread "Make the land beyond run smoothly")
 
 After every arrival the land went on building for about a minute: trees and rocks of the whole round world, 34 hidden places, 64 hidden chests. On Noah's PC the first gate ran at 22-28 fps meanwhile.

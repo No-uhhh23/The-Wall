@@ -10,7 +10,8 @@ extends Node
 ##
 ## So everything drawn in 3D is looked at once, just before its first frame. If its
 ## kind is new, and it is far off or out of the picture, the renderer keeps it back
-## for HOLD seconds. The node itself is not touched: `visible` stays as its owner set
+## for HOLD seconds, and until the programs asked for by then are made: on the first start
+## after an update hundreds may be waiting their turn. The node itself is not touched: `visible` stays as its owner set
 ## it, and an owner who shows or hides it meanwhile simply has his way.
 ## Never held back: anything behind a loading screen (it only gets noted), near and in
 ## the picture, alive, in the air or part of a fight, very large, or in a menu's own view.
@@ -20,17 +21,27 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const HOLD := 3.0            # Vulkan on the PC: after 1.5 s still up to 0.67 s to wait, after 3 s nothing
 const APART := 0.5           # several new kinds at once are made one after the other
 const LONGEST := 8.0
+const SETTLE := 1.0          # the last programs asked for have been begun: this long to be finished
+const MOST := 30.0           # whatever the queue says
 const NEAR := 25.0           # nearer than this it must not come late if you are looking
 const BESIDE := 8.0          # and this near never, wherever you look
-const LARGE := 200.0
+const LARGE := 200.0         # one mesh, not a field of many
+const MANY := 2000           # a field of more than that is not looked through, near is near
 
 var debug := false
 var _new: Array[GeometryInstance3D] = []
 var _noted: Array[GeometryInstance3D] = []      # came behind a loading screen
 var _to_keep: Array[GeometryInstance3D] = []    # their materials are still to be shown to KeptLooks
-var _ready_at := {}          # kind -> second from which it may be seen
+var _known := {}             # every kind seen so far
 var _pairs := {}             # Vector4i of ids -> kinds, so the same mesh is not looked at twice
-var _held: Array = []        # [node, second]
+var _held: Array = []        # [node, its kinds, second it was last looked at]
+var _making := {}            # kind -> [second from which it may be seen, second it came], until its programs are made
+var _probe := -1             # a task that starts when all programs asked for before it have been begun
+var _probe_from := 0.0
+var _probe_done := 0.0       # when it had started
+var _made_to := -1.0         # programs asked for before this second are made
+var _showed := ""            # what was shown for the first time in the last frame
+var _frame_from := 0
 var _last := 0.0
 var _screen := false
 var longest := 0             # usec
@@ -79,12 +90,52 @@ func _before_draw() -> void:
 	_look()
 	longest = maxi(longest, Time.get_ticks_usec() - from)
 	if debug and Engine.get_process_frames() % 1200 == 0:
-		print("FIRST LOOK longest look %.2f ms, %d kinds, %d meshes" % [longest / 1000.0, _ready_at.size(), _pairs.size()])
+		print("FIRST LOOK longest look %.2f ms, %d kinds, %d meshes" % [longest / 1000.0, _known.size(), _pairs.size()])
 		longest = 0
+
+
+## True once the programs of this kind are ready.
+func _made(kind: String, now: float) -> bool:
+	if not _making.has(kind):
+		return true
+	var m: Array = _making[kind]
+	if now < float(m[0]) or (float(m[1]) >= _made_to and now < float(m[1]) + MOST):
+		return false
+	_making.erase(kind)
+	return true
+
+
+## Pipelines are made on the worker threads, ahead of every low-priority task: such a
+## task starting says that all those asked for before it have been begun (Pace.shaders_compiled).
+func _ask_queue(now: float) -> void:
+	if _probe >= 0:
+		if not WorkerThreadPool.is_task_completed(_probe):
+			_probe_done = now
+		elif now >= _probe_done + SETTLE:
+			WorkerThreadPool.wait_for_task_completion(_probe)
+			_probe = -1
+			_made_to = _probe_from
+			for kind: String in _making.keys():      # also those nobody waits for any more
+				_made(kind, now)
+	if _probe < 0 and not _making.is_empty():
+		_probe_from = now
+		_probe_done = now
+		_probe = WorkerThreadPool.add_task(func() -> void: pass, false, "first look: queue probe")
+
+
+## Says in the log which new things a long frame was waiting for.
+func _tell_long_frame() -> void:
+	var t := Time.get_ticks_msec()
+	if _showed != "" and t - _frame_from > 400 and not Pace.screen:
+		print("[first look] %d ms, the first frame with: %s" % [t - _frame_from, _showed.left(500)])
+	_frame_from = t
+	_showed = ""
 
 
 func _look() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
+	_tell_long_frame()
+	_ask_queue(now)
 	if Pace.screen != _screen:
 		_screen = Pace.screen
 		if _screen:
@@ -95,9 +146,16 @@ func _look() -> void:
 		for h: Array in _held:
 			if not is_instance_valid(h[0]) or not h[0].is_inside_tree():
 				continue
-			if now < float(h[1]) and (cam == null or not _in_sight(h[0], cam)):
+			var waits := false
+			for kind: String in h[1]:
+				waits = not _made(kind, now) or waits
+			if waits and h[0] is MultiMeshInstance3D and now < float(h[2]) + 0.1:      # a field takes longer to look through
+				still.append(h)
+			elif waits and (cam == null or not _in_sight(h[0], cam)):
+				h[2] = now
 				still.append(h)
 			else:
+				_showed += "%s (%s), " % [h[0].name, h[1][0].get_file()]
 				RenderingServer.instance_set_visible(h[0].get_instance(), h[0].is_visible_in_tree())
 		_held = still
 	# Behind a loading screen thousands come at once: only note their kinds, a little each frame.
@@ -106,37 +164,40 @@ func _look() -> void:
 		var g: Variant = _noted.pop_back()
 		if is_instance_valid(g):
 			for kind: String in _kinds_of(g):
-				_ready_at[kind] = 0.0
+				_known[kind] = true
 	if _new.is_empty():
 		return
 	for n: Variant in _new:
 		if not is_instance_valid(n) or not n.is_inside_tree():
 			continue
 		var g: GeometryInstance3D = n
-		var at := 0.0
-		var what := ""
+		var waits: Array[String] = []
 		for kind: String in _kinds_of(g):
-			if not _ready_at.has(kind):
-				if cam == null:
-					_ready_at[kind] = 0.0
-				else:
+			if not _known.has(kind):
+				_known[kind] = true
+				if cam != null:
 					_last = clampf(_last + APART, now + HOLD, now + LONGEST)
-					_ready_at[kind] = _last
-			if float(_ready_at[kind]) > at:
-				at = _ready_at[kind]
-				what = kind
-		if at > now and _may_wait(g, cam):
+					_making[kind] = [_last, now]
+			if not _made(kind, now):
+				waits.append(kind)
+		if waits.is_empty():
+			continue
+		if _may_wait(g, cam):
 			RenderingServer.instance_set_visible(g.get_instance(), false)
-			_held.append([g, at])
+			_held.append([g, waits, now])
 			if debug:
-				print("FIRST LOOK keeps back %s for %.1f s: %s" % [g.get_path(), at - now, what])
+				print("FIRST LOOK keeps back %s for %.1f s or more: %s" % [g.get_path(), float(_making[waits[0]][0]) - now, waits])
+		else:
+			_showed += "%s (%s, at once), " % [g.name, waits[0].get_file()]
 	_new.clear()
 
 
 func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if cam == null or g.get_viewport() != cam.get_viewport():
 		return false
-	if _in_sight(g, cam) or (g.global_transform * g.get_aabb()).size.length() > LARGE:
+	if _in_sight(g, cam):
+		return false
+	if not g is MultiMeshInstance3D and (g.global_transform * g.get_aabb()).size.length() > LARGE:
 		return false
 	if g.material_override is ShaderMaterial and g.material_override.shader and "/fx_" in g.material_override.shader.resource_path:
 		return false                 # a spell or a warning on the ground must never come late
@@ -154,9 +215,31 @@ static func _in_sight(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if g is MultiMeshInstance3D and (g.multimesh == null or g.multimesh.mesh == null):
 		return true                  # its owner emptied it while it waited: nothing left to wait for
 	var box := g.global_transform * g.get_aabb()
+	if g is MultiMeshInstance3D:
+		return _one_in_sight(g, box, cam)
 	var mid := box.get_center()
 	var away := mid.distance_to(cam.global_position) - box.size.length() * 0.5
 	return away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid))
+
+
+## A field of stones may be 500 m wide with nothing near you, so each of them is asked, but only
+## once the field's own box is near.
+static func _one_in_sight(g: MultiMeshInstance3D, box: AABB, cam: Camera3D) -> bool:
+	var eye := cam.global_position
+	if eye.distance_to(eye.clamp(box.position, box.end)) > NEAR:
+		return false
+	var mm := g.multimesh
+	var many := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+	if many > MANY:
+		return true
+	var one := mm.mesh.get_aabb()
+	for i in many:
+		var at := g.global_transform * mm.get_instance_transform(i)
+		var mid := at * one.get_center()
+		var away := mid.distance_to(eye) - (at.basis.get_scale() * one.size).length() * 0.5
+		if away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid)):
+			return true
+	return false
 
 
 ## What decides which drawing programs a thing needs, for each of its surfaces:
