@@ -347,6 +347,8 @@ static func before_take(target: Node) -> int:
 ## After the damage landed (or was parried): stance breaks and parries leave
 ## people and monsters Exposed.
 static func after_hit(attacker: Node, target: Node, dealt: float, info: Dictionary, state_before: int) -> void:
+	if info.get("parried", false) and info.get("from_afar", false):
+		return
 	if info.get("parried", false) and attacker and is_instance_valid(attacker) and not Combat.is_dead(attacker):
 		var boss: bool = (attacker.get("is_boss") == true)
 		var secs := EXPOSED_PERSON_SEC if Combat.combatant_of(attacker) else (EXPOSED_BOSS_SEC if boss else EXPOSED_MOB_SEC)

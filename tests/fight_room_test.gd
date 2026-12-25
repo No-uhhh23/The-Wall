@@ -79,7 +79,17 @@ func _run() -> void:
 				root.size = px
 				root.content_scale_factor = scale
 				await _case(p, boss, scale, px)
+		# The foe gone: what stood aside in the fight comes back, and lies on nothing either.
 		m.free()
+		cb.lock_target = null
+		cb._last_action_msec = -100000
+		for scale: float in ([] if boss else [float(opts.scale)] if opts.has("scale") else [0.8, 1.0, 1.5]):
+			for px: Vector2i in ([root.size] if opts.has("scale") else [Vector2i(1152, 648), Vector2i(1920, 1080), Vector2i(3840, 2160)]):
+				root.size = px
+				root.content_scale_factor = scale
+				for i in 60:
+					await process_frame
+				await _case(p, false, scale, px, "nobody")
 		hud.free()
 		p.free()
 		for i in 5:
@@ -88,7 +98,7 @@ func _run() -> void:
 	OS.kill(OS.get_process_id())
 
 
-func _case(p: Node3D, boss: bool, scale: float, px: Vector2i) -> void:
+func _case(p: Node3D, boss: bool, scale: float, px: Vector2i, who := "") -> void:
 	var hud: Node = root.find_children("*", "CombatHud", true, false).pop_back()
 	var marks: Node = root.find_children("*", "FightMarks", true, false).pop_back()
 	var skills: Node = root.find_children("*", "SkillBar", true, false).pop_back()
@@ -139,7 +149,7 @@ func _case(p: Node3D, boss: bool, scale: float, px: Vector2i) -> void:
 					var what := "%s on %s" % [names[a], names[b]]
 					bad[what] = int(bad.get(what, 0)) + 1
 	fails += int(not bad.is_empty())
-	print("%s  %s, size %.1f, %d x %d (%d wide): health %d x %d, foe's %d, %d things  %s" % ["FAIL" if not bad.is_empty() else "PASS", "boss" if boss else "foe", scale, px.x, px.y, root.get_visible_rect().size.x,
+	print("%s  %s, size %.1f, %d x %d (%d wide): health %d x %d, foe's %d, %d things  %s" % ["FAIL" if not bad.is_empty() else "PASS", who if who else "boss" if boss else "foe", scale, px.x, px.y, root.get_visible_rect().size.x,
 			hud._hp.size.x, hud._hp.size.y, hud._target_bar.size.x, seen.size(), bad])
 	if opts.has("tell"):
 		print(seen)
@@ -148,7 +158,7 @@ func _case(p: Node3D, boss: bool, scale: float, px: Vector2i) -> void:
 		RenderingServer.force_draw(false)
 		RenderingServer.force_draw(false)
 		DirAccess.make_dir_recursive_absolute(opts.shots)
-		root.get_texture().get_image().save_jpg("%s/%s_%.1f.jpg" % [opts.shots, "boss" if boss else "foe", scale], 0.92)
+		root.get_texture().get_image().save_jpg("%s/%s_%.1f.jpg" % [opts.shots, who if who else "boss" if boss else "foe", scale], 0.92)
 
 
 ## What of a label is written, not its whole box.

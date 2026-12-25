@@ -1215,7 +1215,7 @@ func deal_damage_to(t: Node, amount: float, info: Dictionary) -> float:
 		dealt = float(cs.call("deal_damage", self, t, amount, info))
 	elif t.has_method("take_damage"):
 		t.call("take_damage", amount, self, info)
-	if info.get("parried", false):
+	if info.get("parried", false) and not info.get("from_afar", false):      # wind turned aside leaves its caller standing
 		stagger(1.2 if not is_boss else 0.7)
 		if fight:
 			fight.on_parried()

@@ -20,6 +20,7 @@ extends RefCounted
 ## On return, info may also hold: blocked, parried, dodged, guard_broken,
 ## refused (rules said no), yielded (duel loser), killed, and from
 ## CombatDepth: weak, resisted, flank, riposte, focused, perfect_dodge,
+## from_afar (set by the attacker: a parry stops it but leaves them standing),
 ## exposed (this hit broke the target's stance), exposed_attacker (parried).
 
 const DUEL_RADIUS := 9.0

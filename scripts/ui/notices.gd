@@ -158,7 +158,10 @@ func _process(delta: float) -> void:
 		if not fight:
 			_rows.move_child(_card, 0)
 			_rows.move_child(_speech, 1)
-	_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0) if _card.modulate.a + _speech.modulate.a > 0.01 else fight_top + 8.0
+	if _card.modulate.a + _speech.modulate.a <= 0.01:
+		_high.offset_top = fight_top + 8.0
+	elif fight:      # once the fight is over the words stay where they are, off the compass, until they are gone
+		_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0)
 	_tick_notice(delta)
 	_tick_line(delta)
 	_show_ask()

@@ -25,6 +25,7 @@ var _what: Label
 var _plate: StyleBoxFlat
 var _t := 0.0
 var _duel := false
+var _wide := WIDTH
 
 
 static func hidden() -> bool:
@@ -91,8 +92,20 @@ func _init() -> void:
 
 func _ready() -> void:
 	Minimap.sit_below(_panel)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	EssentialsSettings.changed().connect(_on_setting)
 	_refresh()
+
+
+## Narrower where a large interface leaves little beside the ability slots at the bottom.
+func _fit() -> void:
+	var beside := _panel.get_viewport_rect().size.x * 0.5 - (SkillBar.SLOT * 4 + SkillBar.GAP * 3 + 16) * 0.5
+	_wide = clampf(beside - 20.0 - 24.0 - 12.0, 160.0, WIDTH)       # its margins, and air between
+	for p: Part in _parts.get_children():
+		p.title.custom_minimum_size.x = _wide
+		p.text.custom_minimum_size.x = _wide
+	_panel.reset_size()
 
 
 func _on_setting(key: String, _v: Variant) -> void:
@@ -109,7 +122,7 @@ func part(color: Color, first := false) -> Part:
 	p.text = _line(15, Color(0.95, 0.93, 0.88))
 	for l: Label in [p.title, p.text]:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = WIDTH
+		l.custom_minimum_size.x = _wide
 		p.add_child(l)
 	p.visible = false
 	p.visibility_changed.connect(_refresh)
