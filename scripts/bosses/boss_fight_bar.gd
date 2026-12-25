@@ -51,6 +51,24 @@ func _ready() -> void:
 	_state = _label("", 16, GOLD, 90.0)
 	_banner = _label("", 30, Color(1.0, 0.9, 0.7), 112.0)
 	_banner.modulate.a = 0.0
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## Shorter where the picture is few points wide (a large interface size), so the minimap keeps its place. The words stay.
+func _fit() -> void:
+	var picture := _box.get_viewport_rect().size.x
+	var w := W if W <= picture * 0.53 else picture * 0.41
+	for e: Array in [[_fill, w], [_poise, w * 0.6]]:
+		var b: Control = e[0]
+		b.custom_minimum_size.x = e[1]
+		b.size.x = e[1]
+		b.position.x = (W - float(e[1])) * 0.5
+	var stages: Array = fight.data.stages
+	for i in marks.size():
+		marks[i].position.x = (W - w) * 0.5 + w * float(stages[i + 1].at) - 1.0
+	for i in _pips.size():
+		_pips[i].position.x = (W + w) * 0.5 + 14.0 + i * 14.0
 
 
 func _label(text: String, font: int, col: Color, y: float) -> Label:
@@ -106,7 +124,8 @@ static func on_top() -> Mob:
 
 static func rect() -> Rect2:
 	var r: Rect2 = _showing._box.get_global_rect()
-	return Rect2(r.position.x, 0, r.size.x + 50.0, r.position.y + (70.0 + (22.0 if _showing._state.text != "" else 0.0) + (20.0 if _showing._known.text != "" else 0.0)))
+	var bar: Rect2 = _showing._fill.get_global_rect()
+	return Rect2(bar.position.x, 0, bar.size.x + 50.0, r.position.y + (70.0 + (22.0 if _showing._state.text != "" else 0.0) + (20.0 if _showing._known.text != "" else 0.0)))
 
 
 func is_shown() -> bool:

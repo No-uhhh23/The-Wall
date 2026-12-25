@@ -335,6 +335,9 @@ func _draw_strip() -> void:
 		return a.pos.distance_to(p) > b.pos.distance_to(p))
 	var body := UiTheme.font("body")
 	var rows: Array = [[], []]   # label spans already drawn, so labels never sit on each other
+	if Notices.fight_wide > 0.0:      # a foe's name and bar stand there
+		for row: Array in rows:
+			row.append(Vector2(cx - Notices.fight_wide * 0.5, cx + Notices.fight_wide * 0.5))
 	_markers.reverse()           # nearest first for the labels
 	for m in _markers:
 		var off := wrapf(bearing(p, m.pos) - head, -180.0, 180.0)
