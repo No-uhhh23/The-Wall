@@ -25,6 +25,7 @@ var eye_blend := 0.0
 var _eye := Vector3.INF
 const SIDE := 0.62           # metres to the right of your own back
 var _side := SIDE
+var _arm: CameraArm
 
 
 func _ready() -> void:
@@ -42,7 +43,7 @@ func _ready() -> void:
 	body.turn_speed = 16.0
 	# The pivot is top_level so the camera does not spin when the body turns.
 	pivot.top_level = true
-	($"../CameraPivot/SpringArm3D" as SpringArm3D).add_excluded_object(body.get_rid())
+	_arm = CameraArm.new(body, pivot, $"../CameraPivot/SpringArm3D", camera)
 	camera.current = true
 	var plate := body.get_node_or_null("NameLabel") as Node3D
 	if plate:
@@ -104,7 +105,8 @@ func _process(delta: float) -> void:
 	if body.look and is_instance_valid(body.look) and body.look.seated:
 		lift = body.look.seat_height * 0.75
 	var shoulder := Vector3(at.x, _cam_y + 1.68 + lift, at.z)
-	_side = lerpf(_side, _room_beside(shoulder), 1.0 - exp(-10.0 * delta))
+	var room := _room_beside(shoulder)
+	_side = minf(lerpf(_side, room, 1.0 - exp(-10.0 * delta)), room)      # never into the wall itself
 	shoulder += Basis(Vector3.UP, _yaw).x * _side
 	var eye := _eye_point()
 	if eye_blend > 0.001 and eye != Vector3.INF:
@@ -120,15 +122,14 @@ func _process(delta: float) -> void:
 	if _pitch > hi:
 		_pitch = lerpf(_pitch, hi, 1.0 - exp(-8.0 * delta))
 	pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	_arm.place(delta)
 
 
 ## How far right of you the camera can sit: less when a wall is in the way.
 func _room_beside(from: Vector3) -> float:
 	if not body.is_inside_tree():
 		return SIDE
-	var q := PhysicsRayQueryParameters3D.create(from, from + Basis(Vector3.UP, _yaw).x * (SIDE + 0.3), 1)
-	q.exclude = [body.get_rid()]
-	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit := _arm.ray(body.get_world_3d().direct_space_state, from, from + Basis(Vector3.UP, _yaw).x * (SIDE + 0.3))
 	return SIDE if hit.is_empty() else clampf(from.distance_to(hit.position) - 0.3, 0.0, SIDE)
 
 
