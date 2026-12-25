@@ -10,6 +10,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 
 - **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
   press needs `hands_on` (PlayerController ran this very tick), so nothing jumps after a menu, talk, stun or scene. Test: `tests/jump_forgiven_test.gd`.
+- **The attack press itself draws the weapon back** (`Combatant.State.READY`, `hold_ready`; the player's hands only). Let go: the light blow already under way, with the time held counted off its windup. Held for
+  `HEAVY_HOLD`: the heavy, landing when it always did. READY costs nothing and is no windup to anybody watching. A roll, guard, stagger, menu or other weapon ends it, and `ready_spent` keeps that press from
+  striking later. Behind a raised guard the guard holds meanwhile, without a parry. The body waits wound up with `PoseDriver.swing(..., true)` and goes on with `let_go(t)`; the foot steps only then.
+  Test: `tests/press_blow_test.gd` (needs xvfb: a headless run can't catch the mouse). Strips: `fight_film.gd --mode=moves --moves=tap|hold`.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
@@ -3400,7 +3404,7 @@ You buy a mount in town, and it waits for you beside the arch you come out of in
   the defaults; Mount saves/restores these while riding (sets 20/6).
 - V-Sync "on" now means `VSYNC_MAILBOX` (no tearing, newest frame shown, 1-2 frames
   less lag); `project.godot` has `window/vsync/vsync_mode=3` for boot.
-- Light attacks still fire on release (hold = heavy). Physics stays 60 Hz.
+- Light attacks are drawn back on the press and decided on release (Dec 25, see "Overnight improvements"). Physics stays 60 Hz.
 - Test: `tests/input_latency_test.gd` (headless). `tests/mount_test.gd` gallop check
   relaxed from 1.4x to 1.3x because running on foot now accelerates faster.
 

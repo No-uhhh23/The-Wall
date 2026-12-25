@@ -1203,6 +1203,7 @@ func _solve_arm(s: String, target: Vector3, w: float) -> void:
 # Swings knows where fist, blade, body and hips are at every moment of a blow; here
 # they are followed, the feet step under them and the arms are solved to them.
 #
+#   driver.swing(..., true), then let_go(t)     stay wound up until told
 #   driver.swing("down_left", 0.09, 0.16)      wind up for 0.09 s, then cut for 0.16 s
 
 const Swings := preload("res://scripts/characters/anim/swings.gd")
@@ -1219,7 +1220,7 @@ var _sunk := Vector2.ZERO     # hips: down and forward
 var _heel := 0.0              # the back heel, off the ground
 
 
-func swing(name_: String, wind: float, cut: float) -> void:
+func swing(name_: String, wind: float, cut: float, waiting := false) -> void:
 	var rig := _rig()
 	if _spin != 0.0 and rig:
 		rig.transform = Transform3D.IDENTITY
@@ -1228,7 +1229,7 @@ func swing(name_: String, wind: float, cut: float) -> void:
 	_name = "swing"
 	_strike = false
 	_spin = 0.0
-	_swing = {"name": name_, "wind": maxf(wind, 0.03), "cut": maxf(cut, 0.03), "t": 0.0, "om": 30.0, "stepped": false, "now": {}}
+	_swing = {"name": name_, "wind": maxf(wind, 0.03), "cut": maxf(cut, 0.03), "t": 0.0, "om": 30.0, "stepped": false, "now": {}, "waiting": waiting}
 	_rate = 30.0
 	for s: String in ["l", "r"]:
 		var a: Node3D = look.get_slot("ankle_" + s)
@@ -1237,6 +1238,13 @@ func swing(name_: String, wind: float, cut: float) -> void:
 			return
 		if _feet_w < 0.3 or not _feet.has(s):
 			_feet[s] = {"p": _on_ground(a.global_position), "from": Vector3.ZERO, "u": 1.0, "len": 0.1, "lift": 0.0}
+
+
+## The blow that was held back, wound up, comes after `t` seconds of windup.
+func let_go(t: float) -> void:
+	if not _swing.is_empty():
+		_swing["waiting"] = false
+		_swing["t"] = t
 
 
 ## The weapon has met something in mid-blow: it bites (slows), or a guard or a
@@ -1289,6 +1297,8 @@ func _swing_layer(delta: float) -> void:
 		sw["held"] = held - delta
 	sw.t = maxf(float(sw.t) + delta * (float(sw.get("pace", 1.0)) if held > 0.0 else 1.0), float(sw.wind) + 0.001 if held > 0.0 else 0.0)
 	var wind: float = sw.wind
+	if sw.waiting:
+		sw.t = minf(sw.t, wind)
 	var s: float = (sw.t - wind) / wind if sw.t < wind else (sw.t - wind) / float(sw.cut)
 	sw["s"] = s
 	# Slow blows are hauled back slowly; the cut itself is followed closely.
@@ -1357,7 +1367,8 @@ func _step_feet(delta: float) -> void:
 			for s: String in ["l", "r"]:
 				if (_feet[s].p as Vector3).distance_to(_stand(s, s == _front)) > 0.3 * k:
 					_begin_step(s, 0.09, 0.05)
-			if sw.t >= start:
+			if sw.t >= start and not sw.waiting:
+				start = minf(sw.t, land)      # later than usual if it was held back
 				sw.stepped = true
 				match str(sw.now._step):
 					"pass":

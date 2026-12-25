@@ -12,7 +12,9 @@ signal state_changed(state: int)
 signal weapon_changed(weapon: WeaponData)
 signal struck(move: Dictionary)   # the strike frame of any attack or spell
 
-enum State { IDLE, ATTACK, CAST, DRAW, RELOAD, BLOCK, DODGE, STAGGER, YIELD, DEAD }
+## READY: the button is down and the weapon drawn back, but whether it will be a light or a heavy blow is not
+## decided. Nobody can read it as a windup yet, and nothing is spent.
+enum State { IDLE, ATTACK, CAST, DRAW, RELOAD, BLOCK, DODGE, STAGGER, YIELD, DEAD, READY }
 
 const Impact := preload("res://scripts/combat/impact.gd")
 const PARRY_WINDOW_MSEC := 170
@@ -51,6 +53,7 @@ var pack := {"items": [], "gold": 0}
 var want_light := false     # pressed this frame
 var want_heavy := false     # pressed this frame (or hold-released)
 var hold_attack := false    # held: bows draw while this is true
+var hold_ready := false     # held, light or heavy not decided yet (the player's hands only)
 var want_block := false     # held: block (melee/shield) or aim (ranged/magic)
 var want_dodge := false     # pressed this frame
 ## World point that ranged attacks and spells fly at. Vector3.INF = forward.
@@ -92,6 +95,8 @@ var begging := false
 ## Seized by a boss's grab (boss_fight.gd): no rolling out of it.
 var held := false
 var _block_held_at_start := false
+var ready_spent := false    # a roll, a guard, a hit or another weapon ended READY: this press gives no blow any more
+var _guard_kept := false    # drawn back from behind a raised guard, which stays up until the blow comes
 
 # --- pose ------------------------------------------------------------------
 var _pose_target: Dictionary = {}
@@ -188,6 +193,8 @@ func equip(w: WeaponData) -> void:
 			unequip_offhand()
 	loaded = true
 	reload_left = 0.0
+	if state == State.READY:
+		_set_state(State.IDLE)
 	weapon_changed.emit(weapon)
 
 
@@ -195,7 +202,7 @@ func equip(w: WeaponData) -> void:
 ## whatever was under way is dropped, and the arm pulls it from the hip, or from
 ## over the shoulder when it takes two hands, into the guard.
 func on_weapon_swap() -> void:
-	if weapon == null or weapon.kind == "fists" or arms_away() or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD]:
+	if weapon == null or weapon.kind == "fists" or arms_away() or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD, State.READY]:
 		return
 	draw_amount = 0.0
 	_combo = 0
@@ -290,7 +297,7 @@ func is_dead() -> bool:
 
 
 func is_busy() -> bool:
-	return state in [State.ATTACK, State.CAST, State.DODGE, State.STAGGER, State.YIELD, State.DEAD]
+	return state in [State.ATTACK, State.CAST, State.DODGE, State.STAGGER, State.YIELD, State.DEAD, State.READY]
 
 
 ## True during the windup of an attack: what NPCs watch to decide to block.
@@ -356,6 +363,8 @@ func _physics_process(delta: float) -> void:
 	match state:
 		State.IDLE, State.BLOCK:
 			_idle_or_block(delta)
+		State.READY:
+			_tick_ready(delta)
 		State.ATTACK, State.CAST:
 			_tick_move(delta)
 		State.DRAW:
@@ -412,7 +421,7 @@ func _keep_peace() -> void:
 		_buffer = ""
 	want_block = false
 	hold_attack = false
-	if state in [State.DRAW, State.RELOAD, State.BLOCK] or (state in [State.ATTACK, State.CAST] and _phase == 0):
+	if state in [State.DRAW, State.RELOAD, State.BLOCK, State.READY] or (state in [State.ATTACK, State.CAST] and _phase == 0):
 		draw_amount = 0.0
 		_move = {}
 		_combo = 0
@@ -469,6 +478,9 @@ func _idle_or_block(_delta: float) -> void:
 	if weapon.kind == "bow" and hold_attack:
 		_start_draw()
 		return
+	if hold_ready and _can_ready():
+		_start_ready()
+		return
 	if want_block and blockable and state != State.BLOCK:
 		_block_msec = Combat.now_msec()
 		_set_state(State.BLOCK)
@@ -479,6 +491,8 @@ func _idle_or_block(_delta: float) -> void:
 func _set_state(s: int) -> void:
 	if s != State.ATTACK and s != State.CAST:
 		_stop_trail()
+		if state == State.READY:
+			ready_spent = true
 	state = s
 	_state_time = 0.0
 	if s != State.IDLE:
@@ -488,6 +502,60 @@ func _set_state(s: int) -> void:
 
 # --- attacks -----------------------------------------------------------------
 
+func _can_ready() -> bool:
+	if ready_spent or arms_away() or Combat.now_msec() < hold_attacks_until_msec or weapon.kind in ["bow", "crossbow"]:
+		return false
+	return mana >= weapon.mana_cost if weapon.is_magic() else stamina > 0.0
+
+
+## The press itself draws the weapon back; let go and it is the light blow already under way, hold on and it
+## becomes the heavy one.
+func _start_ready() -> void:
+	if state != State.ATTACK or _move.get("heavy", false):
+		_combo = 0
+	_guard_kept = state == State.BLOCK
+	_block_held_at_start = want_block
+	_t = 0.0
+	_face_target_now()
+	_set_state(State.READY)
+	if weapon.is_magic():
+		_move = CombatMoves.cast(weapon, false)
+		_set_pose(CombatMoves.pose(_move.wind, _move.legs), 22.0)
+		return
+	var combo := CombatMoves.light_combo(weapon.kind)
+	_move = combo[_combo % combo.size()]
+	if _move.has("swing"):
+		_swing_pose(_move, true)
+	else:
+		_set_pose(CombatMoves.pose(_move.wind, _move.legs), 22.0)
+
+
+func _tick_ready(delta: float) -> void:
+	_t += delta * _speed()
+	if not want_block:
+		_block_held_at_start = false
+		_guard_kept = false
+	if _buffer == "dodge":
+		_try_dodge()
+		if state == State.READY:      # too tired to roll
+			_set_state(State.IDLE)
+	elif want_block and not _block_held_at_start and (not uses_aim() or offhand != null):
+		_buffer = ""
+		_set_state(State.IDLE)
+		_idle_or_block(delta)
+	elif _buffer != "":
+		if weapon.is_magic():
+			_start_cast(_buffer == "heavy")
+		else:
+			_start_attack(_buffer == "heavy")
+		if state == State.READY:      # not enough left for it
+			_set_state(State.IDLE)
+	elif not hold_ready:
+		_set_state(State.IDLE)
+	elif lock_target:
+		_face_target_now()
+
+
 func _start_attack(heavy_: bool) -> void:
 	var move: Dictionary
 	if heavy_:
@@ -495,7 +563,7 @@ func _start_attack(heavy_: bool) -> void:
 		_combo = 0
 	else:
 		var combo := CombatMoves.light_combo(weapon.kind)
-		if state != State.ATTACK or _move.get("heavy", false):
+		if (state != State.ATTACK and state != State.READY) or _move.get("heavy", false):
 			_combo = 0
 		move = combo[_combo % combo.size()]
 		_combo = (_combo + 1) % combo.size()
@@ -519,22 +587,32 @@ func _start_cast(heavy_: bool) -> void:
 
 func _begin_move(move: Dictionary, s: int) -> void:
 	_block_held_at_start = want_block
+	# A light blow out of READY has part of its windup, or all of it, behind it.
+	var drawn: bool = state == State.READY and _move.wind == move.wind and not move.heavy and _move.get("spell") == move.get("spell")
 	_move = move
 	_phase = 0
-	_t = 0.0
+	_t = minf(_t, move.windup) if drawn else 0.0
 	_face_target_now()
 	_foe = _find_foe()
 	_landed = false
 	_set_state(s)
-	if move.has("swing"):
-		_pose_target = {"_name": "swing"}
+	if drawn and move.has("swing"):
 		var d := _driver()
 		if d:
-			if not d.stepped.is_connected(_on_stepped):
-				d.stepped.connect(_on_stepped)
-			d.swing(move.swing, float(move.windup) / _speed(), float(move.cut) / _speed())
+			d.let_go(_t / _speed())
+	elif move.has("swing"):
+		_swing_pose(move)
 	else:
 		_set_pose(CombatMoves.pose(move.wind, move.legs), 22.0)
+
+
+func _swing_pose(move: Dictionary, waiting := false) -> void:
+	_pose_target = {"_name": "swing"}
+	var d := _driver()
+	if d:
+		if not d.stepped.is_connected(_on_stepped):
+			d.stepped.connect(_on_stepped)
+		d.swing(move.swing, float(move.windup) / _speed(), float(move.cut) / _speed(), waiting)
 
 
 ## A foot stamps down in a blow: out of a leap, or under a heavy weapon, the earth feels it.
@@ -595,6 +673,12 @@ func _tick_move(delta: float) -> void:
 				return
 			if state == State.ATTACK and (_buffer == "light" or _buffer == "heavy") and _t > m.recover * 0.15:
 				_start_attack(_buffer == "heavy")
+				return
+			if state == State.ATTACK and _buffer == "" and hold_ready and _t > m.recover * 0.15 and _can_ready():
+				_start_ready()
+				return
+			if state == State.CAST and hold_ready and _buffer == "" and _t > m.recover * 0.3 and _can_ready():
+				_start_ready()
 				return
 			if state == State.CAST and _buffer != "" and _t > m.recover * 0.3:
 				_set_state(State.IDLE)
@@ -994,8 +1078,8 @@ func defend(amount: float, attacker: Node, info: Dictionary) -> float:
 			if Combat.is_local_player(body):
 				Combat.slow_time(0.3, 0.28, body.get_tree())
 		return 0.0
-	if state == State.BLOCK and not unblockable and _facing(attacker):
-		var parry_ok: bool = not info.get("projectile", false) or (offhand != null)
+	if (state == State.BLOCK or (state == State.READY and _guard_kept)) and not unblockable and _facing(attacker):
+		var parry_ok: bool = state == State.BLOCK and not info.get("projectile", false) or (offhand != null)
 		if parry_ok and _state_time * 1000.0 <= PARRY_WINDOW_MSEC + SkillRuntime.parry_bonus_ms(body):
 			info["parried"] = true
 			stamina = minf(stamina + 15.0, max_stamina)
@@ -1201,7 +1285,7 @@ func _write_body_hooks(delta: float) -> void:
 				push_w = 0.9
 			elif _phase >= 2:
 				scale = 0.0 if _phase == 2 else 0.35
-		State.DRAW, State.RELOAD:
+		State.DRAW, State.RELOAD, State.READY:
 			scale = 0.45
 		State.BLOCK:
 			scale = 0.45

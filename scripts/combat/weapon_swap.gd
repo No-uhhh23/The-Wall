@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 		if _strip:
 			_strip.point_at(PlayerData.active_set)
 		return
-	if _gap <= 0.0 and c.state in [Combatant.State.IDLE, Combatant.State.BLOCK, Combatant.State.RELOAD]:
+	if _gap <= 0.0 and c.state in [Combatant.State.IDLE, Combatant.State.BLOCK, Combatant.State.RELOAD, Combatant.State.READY]:
 		_switch(c)
 
 

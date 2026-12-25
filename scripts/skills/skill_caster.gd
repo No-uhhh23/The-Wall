@@ -258,7 +258,7 @@ func move_or_aim_dir() -> Vector3:
 
 ## Holds a casting pose for a moment (only from a standstill or guard).
 func pose(name: String, seconds: float) -> void:
-	if combatant == null or not (combatant.state in [Combatant.State.IDLE, Combatant.State.BLOCK]):
+	if combatant == null or not (combatant.state in [Combatant.State.IDLE, Combatant.State.BLOCK, Combatant.State.READY]):
 		return
 	var dir := aim_dir()
 	body.rotation.y = atan2(-dir.x, -dir.z)
