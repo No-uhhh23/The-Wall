@@ -23,6 +23,9 @@ var town: TownBuilder
 ## 0..1: how often they stop and stare at something old instead of walking on.
 var stillness := 0.0
 
+## Somebody waiting for you stands here, walks back after a fight, and minds no kept place.
+var post := Vector3.INF
+var _homeward := false
 var _path := PackedVector3Array()
 var _stare := Vector3.INF
 var _look_t := 0.0
@@ -83,6 +86,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if post.is_finite():
+		_keep_post(delta)
+		return
 	if _wait > 0.0:
 		_wait -= delta
 		body.move_intent = Vector3.ZERO
@@ -133,6 +139,20 @@ func _physics_process(delta: float) -> void:
 			_stare = Vector3.INF
 	else:
 		_stuck = maxf(_stuck - delta * 0.5, 0.0)
+
+
+func _keep_post(delta: float) -> void:
+	var to := (post - body.global_position) * Vector3(1, 0, 1)
+	_homeward = to.length() > (0.6 if _homeward else 2.0)
+	body.move_intent = to.normalized() if _homeward else Vector3.ZERO
+	body.wants_sprint = false
+	if _homeward:
+		body.nav_goal = post
+		return
+	_idle_look(delta)
+	if is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 12.0:
+		var you := _player.global_position - body.global_position
+		body.rotation.y = lerp_angle(body.rotation.y, atan2(-you.x, -you.z), 1.0 - exp(-3.0 * delta))
 
 
 ## Standing about: strangers face the nearest old stone, or the Wall. Come close

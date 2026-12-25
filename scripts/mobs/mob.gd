@@ -790,7 +790,9 @@ func _hostiles() -> Array:
 func _valid_target(t) -> bool:
 	if t == null or not is_instance_valid(t) or not (t is Node3D) or not t.is_inside_tree():
 		return false
-	if t == self or t.is_in_group("mobs"):
+	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT):
+		return false
+	if not Combat.duels.is_empty() and not Combat.duel_of(t).is_empty():      # nobody can touch them until it is settled
 		return false
 	if "in_safe_zone" in t and t.in_safe_zone:
 		return false

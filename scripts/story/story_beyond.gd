@@ -1122,6 +1122,7 @@ func _make_claimant(at: Vector3) -> Node3D:
 	var v := Lanternbound.spawn(self, at, null, Callable(), 6, true)
 	if v == null:
 		return null
+	v.set_meta(Combat.KEPT, true)      # what roams the pass leaves the two of them alone
 	var cb := v.get_node_or_null("NpcCombatBrain")
 	if cb:
 		cb.aggression = 0.0
@@ -1131,7 +1132,7 @@ func _make_claimant(at: Vector3) -> Node3D:
 		h.max_health *= 1.5
 		h.health = h.max_health
 		# Killed outside the Claim (someone hit her before it was invoked).
-		h.died.connect(func(_k: Node) -> void: _on_claimant_killed(), CONNECT_ONE_SHOT)
+		h.died.connect(func(k: Node) -> void: _on_claimant_killed(k), CONNECT_ONE_SHOT)
 	return v
 
 
@@ -1187,8 +1188,11 @@ func _on_claim_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 			_claim_cooldown = 10.0)
 
 
-func _on_claimant_killed() -> void:
+func _on_claimant_killed(by: Node) -> void:
 	if _claim_settled or not MainQuest.at(&"mq10_highcrag", "win_claim"):
+		return
+	if not Combat.is_yours(by):      # a fall, the water: no doing of yours, and they come back
+		_claimant = null
 		return
 	_claim_settled = true
 	thought(L.CLAIM_BROKEN)
