@@ -29,6 +29,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   beyond it is still the setting. The walking keys are told once, only to those who start without the climb. Tests: `tests/fight_lessons_test.gd` (xvfb), `tests/hud_agree_test.gd`.
 - **Quitting on the first evening keeps your place.** `IntroDirector._keep` writes `SaveGame.extra["intro"]` at every safe ledge, at the top, after each stop of the tour, at the inn and after the innkeeper; Continue then
   skips the prologue and goes on there (`_take_up`). `SaveGame.intro_stage(extra)` tells the stage, also for the save list. Saves without it start with the prologue as before. Test: `tests/intro_resume_test.gd` (one process per quit).
+- **A crash while saving can't lose the character** (`save_game.gd`): a save goes to `save_N.cfg.new`, is read back, and then takes the place of `save_N.cfg`; the one before stays as `.bak` (at least a minute old when replaced). Reading takes the
+  first whole one of the three. Only go through `SaveGame.exists/peek/load_game/erase`, never at the file itself. Test: `tests/save_safety_test.gd`.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
