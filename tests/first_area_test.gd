@@ -7,6 +7,7 @@ extends SceneTree
 ##           and that killing it levels you up on the spot
 ## --play    the player's own body, driven by a fighting brain from a standing
 ##           start at the first gate: hunt, rest, level up, no help
+## --of=a,b    with --fights: against three of each of these instead
 ## No option runs all three.
 
 const ADV := "res://scenes/characters/adventurer.tscn"
@@ -56,8 +57,12 @@ func _fights() -> void:
 	world.add_child(ground)
 	var weapon: StringName = PlayerData.equipment.get("main_hand", &"skinning_knife")
 	print("starter weapon: %s" % weapon)
-	for id: StringName in EconomyBalance.START_MOBS:
-		for n in [1, EconomyBalance.START_PACK_MAX]:
+	var ids: Array = EconomyBalance.START_MOBS.keys() if EconomyBalance.START_MOBS is Dictionary else EconomyBalance.START_MOBS
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--of="):      # others than the first area's, by name
+			ids = Array(a.substr(5).split(","))
+	for id: StringName in ids:
+		for n: int in [1, EconomyBalance.START_PACK_MAX] if ids == EconomyBalance.START_MOBS.keys() else [3]:
 			var wins := 0
 			var left := 0.0
 			var time := 0.0

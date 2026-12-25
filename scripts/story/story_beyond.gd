@@ -17,6 +17,7 @@ extends Node3D
 
 const L := preload("res://scripts/story/story_lines.gd")
 const LongSleep := preload("res://scripts/story/long_sleep.gd")
+const Ways := preload("res://scripts/world/ways.gd")
 
 ## How close you must be for a site's guardians to appear.
 const GUARD_RANGE := 140.0
@@ -29,7 +30,11 @@ var gen: BeyondWorldGen
 
 var _sites := {}            # site -> Vector3 on the ground
 var _guards: Array = []     # living story mobs
-var _guard_site := ""
+var _guard_site := ""       # where the last ones were sent
+var _ahead: Array = []      # the next ones, built and waiting
+var _ahead_site := ""
+var _wings := Node.new()    # where they wait: not in the world
+var _wait := 0.0            # seconds without a fair spot for them
 var _props := {}            # site -> Node3D
 var _pickup: Node3D
 var _pickup_site := ""
@@ -155,6 +160,8 @@ func _process(delta: float) -> void:
 			if d < float(c["target"].get("radius", 55.0)):
 				thought(L.CAMP_SPOTTED)
 				Journey.complete_step(&"mq1_dimming_shard", "find_camp")
+			else:
+				_keep_guards("camp", c, d, "clear_camp")
 		"mq1_dimming_shard/clear_camp":
 			_keep_guards("camp", c, d)
 		"mq1_dimming_shard/search_camp":
@@ -171,6 +178,9 @@ func _process(delta: float) -> void:
 			if d < float(c["target"].get("radius", 70.0)):
 				thought(MainQuest.lines(L.CASTLE_ARRIVE))
 				Journey.complete_step(&"mq3_wardens_oath", "reach_castle")
+				toast(L.CASTLE_GUARDED)
+			else:
+				_keep_guards("castle", c, d, "clear_castle")
 		"mq3_wardens_oath/clear_castle":
 			_keep_guards("castle", c, d)
 		"mq3_wardens_oath/take_sigil":
@@ -187,56 +197,208 @@ func _run(f: Callable) -> void:
 
 # --------------------------------------------------------------- guardians
 
-## Keeps the guardians a counted step still needs alive near the site.
-func _keep_guards(site: String, c: Dictionary, dist: float) -> void:
+## Keeps the guardians a counted step still needs alive near the site: three at most, the rest when those have fallen.
+## The first ones are there before you can see the place, busy with it. Later ones, and all at the Beacon, come running
+## from somewhere out of the picture.
+func _keep_guards(site: String, c: Dictionary, dist: float, step_id := "") -> void:
 	_guards = _guards.filter(func(m) -> bool: return is_instance_valid(m) and not m.is_dead())
-	if not _guards.is_empty() or dist > GUARD_RANGE:
+	if dist > GUARD_RANGE:
 		return
-	var step: Dictionary = c["step"]
-	var owed := int(step.get("goal", 1)) - int(step.get("count", 0))
-	if owed <= 0:
+	var quest: StringName = c["quest"]
+	if step_id == "":
+		step_id = String(c["step"]["id"])
+	var step: Dictionary = Journey.quests[String(quest)]["steps"].filter(func(st: Dictionary) -> bool: return st["id"] == step_id)[0]
+	var owed := int(step.get("goal", 1)) - int(step.get("count", 0)) - _guards.size()
+	_build_ahead(site, mini(owed, 3))
+	if not _guards.is_empty() or owed <= 0:
 		return
-	_guard_site = site
-	var pack := mini(owed, 3)   # a few at a time, the rest when those fall
-	_spawn_guards(site, pack, c["quest"], String(step["id"]))
-	match site:
-		"beacon":
+	var want := mini(owed, 3)
+	if _ready_ahead() < want:
+		return      # a fifth of a second each, and this looks again every quarter
+	_wait += 0.25
+	var placed := _place_guards(site, want, quest, step_id)
+	if placed.is_empty():
+		return
+	_wait = 0.0
+	if site != _guard_site:
+		_guard_site = site
+		if site == "beacon":
 			toast(L.BEACON_SWARM)
-		"castle":
-			toast(L.CASTLE_GUARDED)
 
 
-func _spawn_guards(site: String, count: int, quest: StringName, step_id: String) -> void:
+## Built one piece a frame before they are needed, so nothing stops when they come.
+func _build_ahead(site: String, count: int) -> void:
+	if site != _ahead_site:
+		_clear_ahead()
+		_ahead_site = site
+	_ahead = _ahead.filter(func(m) -> bool: return is_instance_valid(m))
+	if _ahead.size() >= count:
+		return
 	var at := site_position(site)
-	var biome := gen.biome_at(at.x, at.z) if gen else 0
 	var pool: Array = []
-	for id in MobCatalog.for_biome(biome):
+	for id in MobCatalog.for_biome(gen.biome_at(at.x, at.z) if gen else 0):
 		if MobCatalog.get_def(id).get("temperament", "") != "passive":
 			pool.append(id)
 	if pool.is_empty():
 		pool = [&"hollow_stalker"]
 	pool = EconomyBalance.fair_mobs(pool, Vector2(at.x, at.z))
-	var lvl: int = SITE_LEVEL.get(site, 2)
-	var base := randf() * TAU
-	for i in count:
-		var id: StringName = pool[randi() % pool.size()]
-		var m := Mob.create(id, lvl)
-		var a := base + i * TAU / count + randf_range(-0.3, 0.3)
-		# Beacon guardians come from outside, toward the light; others are already there.
-		var r := randf_range(22.0, 32.0) if site == "beacon" else randf_range(6.0, 14.0)
-		var p := _ground(at + Vector3(cos(a) * r, 0, sin(a) * r))
+	var spawner := beyond.get_node_or_null("Mobs") as MobSpawner
+	while _ahead.size() < count:
+		var m := Mob.create(pool[randi() % pool.size()], SITE_LEVEL.get(site, 2))
+		m.set_meta("story", true)
 		if gen:
 			m.ground_height = gen.height_at
-		var d: Dictionary = MobCatalog.get_def(id)
-		m.position = p + Vector3(0, 0.3 + (float(d.get("hover", 3.0)) if d.get("flying", false) else 0.0), 0)
-		m.home = at
-		m.set_meta("story", true)
+		_ahead.append(m)
+		if spawner:
+			spawner.let_in(m, Callable(), _wings)
+		else:
+			_wings.add_child(m)
+
+
+func _ready_ahead() -> int:
+	return _ahead.filter(func(m) -> bool: return is_instance_valid(m) and m.get_parent() == _wings).size()
+
+
+func _clear_ahead() -> void:
+	for m in _ahead:
+		if is_instance_valid(m) and not m.is_inside_tree():
+			m.free()
+	_ahead.clear()
+
+
+func _exit_tree() -> void:
+	_clear_ahead()
+	_wings.free()
+
+
+## The first ones stand about the camp or the ruins. Whoever has no such spot, or comes later, starts out of the picture
+## and runs in, calling. Returns those that found a spot; the others get theirs on the next look.
+func _place_guards(site: String, count: int, quest: StringName, step_id: String) -> Array:
+	var spots: Array[Vector3] = []
+	var running := false
+	var far := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(site_position(site).x, site_position(site).z)) > 60.0
+	if site != "beacon" and (far or site != _guard_site):
+		spots = _spots(site, count, false)
+	if spots.size() < count:
+		spots = _spots(site, count, true)
+		running = true
+	if spots.size() < count and _wait < 2.0:
+		return []
+	var fade := spots.is_empty() and _wait > 4.0      # nowhere out of sight at all
+	if fade:
+		spots = _spots(site, count, true, true)
+	var out: Array = []
+	for p in spots:
+		var m: Mob = _ahead.filter(func(x) -> bool: return x.get_parent() == _wings)[0]
+		_ahead.erase(m)
+		_wings.remove_child(m)
+		var hover: float = float(m.def.get("hover", 3.0)) if m.flying else 0.0
+		m.position = p + Vector3(0, 0.3 + hover, 0)
+		m.home = p if running else site_position(site)
+		var to := player.global_position - p
+		m.rotation.y = atan2(-to.x, -to.z) if running else randf() * TAU
 		add_child(m)
+		if fade:
+			m.rig.spawn_in()
 		_guards.append(m)
-		m.died.connect(func(_m: Mob) -> void: Journey.add_step_progress(quest, step_id))
-		# Wake them toward the player so the fight comes to you.
-		if "target" in m and is_instance_valid(player):
-			m.target = player
+		out.append(m)
+		m.died.connect(func(_m: Mob) -> void:
+			# shot from afar before the place was reached: found it all the same
+			if MainQuest.at(quest, "find_camp"):
+				Journey.complete_step(quest, "find_camp")
+			elif MainQuest.at(quest, "reach_castle"):
+				Journey.complete_step(quest, "reach_castle")
+			Journey.add_step_progress(quest, step_id))
+		if running:
+			m.startle_at(player, randf_range(0.5, 0.9))
+	return out
+
+
+## Places on open ground for `count` guardians that nobody can see them appear at: 50 m away, or outside the picture.
+## `near_player` looks round the player (they come running), otherwise round the middle of the site.
+func _spots(site: String, count: int, near_player: bool, in_sight := false) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var at := site_position(site)
+	var from := player.global_position
+	var cam := get_viewport().get_camera_3d()
+	for i in 60:
+		if out.size() == count:
+			break
+		var a := randf() * TAU
+		# room for 25 m first; closer only if there is nothing out there, and never under 15
+		var r := (randf_range(25.0, 38.0) if i < 40 else randf_range(16.0, 25.0)) if near_player else randf_range(5.0, 14.0)
+		var p := (from if near_player else at) + Vector3(cos(a) * r, 0, sin(a) * r)
+		if Vector2(p.x - at.x, p.z - at.z).length() > (70.0 if near_player else 38.0):
+			continue
+		var g := _open_ground(p, at, site == "castle")
+		if g == Vector3.INF or out.any(func(o: Vector3) -> bool: return o.distance_to(g) < 3.0):
+			continue
+		var away := g.distance_to(from)
+		if away < 15.0 or (away < 50.0 and not in_sight and _seen(g, cam)):
+			continue
+		if near_player and site != "castle" and not _clear_run(g, from, i > 50):
+			continue
+		out.append(g)
+	return out
+
+
+## The ground at p if something could stand there: no rock, tent, wall or tree in the way, not a roof, not water.
+func _open_ground(p: Vector3, at: Vector3, inside: bool) -> Vector3:
+	var g := _ground(Vector3(p.x, at.y, p.z), 3.0) if inside else _ground(p)
+	if inside:
+		if absf(g.y - at.y) > 1.5:
+			return Vector3.INF
+	elif gen and (absf(g.y - gen.height_at(p.x, p.z)) > 0.6 or g.y < BeyondWorldGen.SEA_LEVEL + 0.6 or gen.normal_at(p.x, p.z).y < 0.72):
+		return Vector3.INF
+	var room := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 1.0
+	room.shape = ball
+	room.transform.origin = g + Vector3(0, 1.5, 0)
+	var space := get_world_3d().direct_space_state
+	if not space.intersect_shape(room, 1).is_empty():
+		return Vector3.INF
+	if inside:      # the same hall as the middle of the site, not the next one
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.5, 0), g + Vector3(0, 1.5, 0))
+		q.exclude = [player.get_rid()] if player is CollisionObject3D else []
+		if not space.intersect_ray(q).is_empty():
+			return Vector3.INF
+	return g
+
+
+## Whether a creature gets from a to b in a straight run: no slope too steep, nothing solid in the way.
+func _clear_run(a: Vector3, b: Vector3, slope_only: bool) -> bool:
+	if gen == null:
+		return true
+	if Ways.has_land() and not Ways.clear_walk(a, b):
+		return false
+	if slope_only:
+		return true
+	var space := get_world_3d().direct_space_state
+	var last := a + Vector3.UP
+	for i in range(1, 9):
+		var p := a.lerp(b, i / 9.0)
+		p.y = gen.height_at(p.x, p.z) + 1.0
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(last, p)).is_empty():
+			return false
+		last = p
+	return true
+
+
+## Whether any of a creature standing there would be in the picture.
+func _seen(g: Vector3, cam: Camera3D) -> bool:
+	if cam == null:
+		return false
+	var side := cam.global_basis.x * 2.0      # a big one's flanks, and a little turn of the head
+	var space := get_world_3d().direct_space_state
+	for off: Vector3 in [Vector3(0, 0.3, 0), Vector3(0, 2.2, 0), side + Vector3.UP, Vector3.UP - side]:
+		if not cam.is_position_in_frustum(g + off):
+			continue
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g + off)
+		q.exclude = [player.get_rid()] if player is CollisionObject3D else []
+		if space.intersect_ray(q).is_empty():
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- pick-ups
