@@ -1,11 +1,12 @@
 extends CanvasLayer
 ## The boss's health at the top of the screen: name, a bar with a notch at
-## every stage, a pale ghost of what you just took, its poise in gold
-## underneath, and a word when it is open to punish or changes stage.
+## every stage, its poise in gold underneath, what you know of it, and a word when it is open to punish or changes stage.
 ## Only the nearest fight shows.
 
-const W := 720.0
-const CRIMSON := Color(0.62, 0.08, 0.12)
+const VitalBar := preload("res://scripts/ui/vital_bar.gd")
+const W := 600.0
+const TOP := 54.0            # under the compass, where any foe's bar is
+const CRIMSON := Color(0.74, 0.10, 0.13)
 const STONE := Color(0.53, 0.38, 0.42)
 const GOLD := Color(0.85, 0.66, 0.3)
 const INK := Color(0.1, 0.07, 0.12)
@@ -13,10 +14,11 @@ const INK := Color(0.1, 0.07, 0.12)
 var fight: Node
 var marks: Array[ColorRect] = []     # one notch per stage after the first
 var _box: Control
-var _fill: ColorRect
-var _ghost: ColorRect
-var _poise: ColorRect
+var _fill: VitalBar
+var _poise: VitalBar
+var _known: Label
 var _state: Label
+var _stone := false
 var _banner: Label
 var _pips: Array[ColorRect] = []
 var _wanted := false
@@ -29,25 +31,25 @@ func _ready() -> void:
 	layer = 5
 	_box = Control.new()
 	_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_box.position = Vector2(-W * 0.5, 88)   # under the compass and its labels
+	_box.position = Vector2(-W * 0.5, TOP)
 	_box.size = Vector2(W, 80)
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_box.modulate.a = 0.0
 	add_child(_box)
 	_label(String(fight.mob.display_name), 24, Color(1.0, 0.88, 0.62), 0.0)
-	_rect(GOLD, Vector2(-3, 33), Vector2(W + 6, 18))
-	_rect(INK, Vector2(0, 36), Vector2(W, 12))
-	_ghost = _rect(Color(0.95, 0.86, 0.7), Vector2(0, 36), Vector2(W, 12))
-	_fill = _rect(CRIMSON, Vector2(0, 36), Vector2(W, 12))
-	_rect(INK, Vector2(0, 53), Vector2(W, 4))
-	_poise = _rect(GOLD, Vector2(0, 53), Vector2(W, 4))
+	_fill = _bar(CRIMSON, W, 26, 20, 29.0)
+	_poise = _bar(Color(0.86, 0.60, 0.16), W * 0.6, 13, 10, 55.0)
 	var stages: Array = fight.data.stages
 	for i in range(1, stages.size()):
-		marks.append(_rect(GOLD, Vector2(W * float(stages[i].at) - 1.5, 32), Vector2(3, 20)))
+		marks.append(_rect(GOLD, Vector2(W * float(stages[i].at) - 1.0, 35), Vector2(2, 14)))
 	for i in stages.size():
-		_pips.append(_rect(GOLD, Vector2(W + 14 + i * 14, 38), Vector2(8, 8)))
-	_state = _label("", 15, GOLD, 58.0)
-	_banner = _label("", 30, Color(1.0, 0.9, 0.7), 92.0)
+		var pip := _rect(GOLD, Vector2(W + 14 + i * 14, 38.5), Vector2(7, 7))
+		pip.pivot_offset = Vector2(3.5, 3.5)
+		pip.rotation = PI * 0.25
+		_pips.append(pip)
+	_known = _label("", 15, Color(ArtStyle.PALETTE.ivory, 0.85), 67.0)
+	_state = _label("", 16, GOLD, 90.0)
+	_banner = _label("", 30, Color(1.0, 0.9, 0.7), 112.0)
 	_banner.modulate.a = 0.0
 
 
@@ -65,6 +67,15 @@ func _label(text: String, font: int, col: Color, y: float) -> Label:
 	l.add_theme_constant_override("outline_size", 6)
 	_box.add_child(l)
 	return l
+
+
+func _bar(col: Color, w: float, h: float, frame_h: float, y: float) -> VitalBar:
+	var b := VitalBar.new()
+	b.setup(col, w, h, frame_h, false, 0.0, 3.0 if h > 20 else 2.2)
+	b.position = Vector2((W - w) * 0.5, y)
+	b.size = b.custom_minimum_size
+	_box.add_child(b)
+	return b
 
 
 func _rect(col: Color, at: Vector2, size: Vector2) -> ColorRect:
@@ -86,6 +97,16 @@ func close() -> void:
 	_wanted = false
 	if _showing == self:
 		_showing = null
+
+
+## The boss at the top of the screen now, and what of the screen that takes.
+static func on_top() -> Mob:
+	return _showing.fight.mob if is_instance_valid(_showing) and _showing.visible and is_instance_valid(_showing.fight) else null
+
+
+static func rect() -> Rect2:
+	var r: Rect2 = _showing._box.get_global_rect()
+	return Rect2(r.position.x, 0, r.size.x + 50.0, r.position.y + (70.0 + (22.0 if _showing._state.text != "" else 0.0) + (20.0 if _showing._known.text != "" else 0.0)))
 
 
 func is_shown() -> bool:
@@ -127,10 +148,12 @@ func _process(delta: float) -> void:
 			set_process(false)
 		return
 	var mob: Mob = fight.mob
-	var f := clampf(mob.health / maxf(mob.max_health, 1.0), 0.0, 1.0) * W
-	_fill.size.x = f
-	_ghost.size.x = maxf(f, move_toward(_ghost.size.x, f, delta * W * 0.28))
-	_poise.size.x = W * clampf(mob._poise / maxf(float(mob.def.get("poise", 1.0)), 1.0), 0.0, 1.0)
+	_fill.value = mob.health / maxf(mob.max_health, 1.0)
+	var known := CombatDepth.known_line(mob)
+	if _known.text != known:
+		_known.text = known
+	_state.position.y = 90.0 if known != "" else 68.0
+	_poise.value = clampf(mob._poise / maxf(float(mob.def.get("poise", 1.0)), 1.0), 0.0, 1.0)
 	for i in _pips.size():
 		_pips[i].color = GOLD if i < _pips.size() - int(fight.stage) + 1 else Color(INK, 0.8)
 	var word := ""
@@ -142,4 +165,6 @@ func _process(delta: float) -> void:
 		word = "Open"
 	if _state.text != word:
 		_state.text = word
-	_fill.color = STONE if fight.in_transition() else CRIMSON
+	if _stone != bool(fight.in_transition()):
+		_stone = not _stone
+		_fill.material.set_shader_parameter("fill_color", STONE if _stone else CRIMSON)

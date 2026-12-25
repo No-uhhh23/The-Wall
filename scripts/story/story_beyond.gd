@@ -204,6 +204,7 @@ func _run(f: Callable) -> void:
 ## The first ones are there before you can see the place, busy with it. Later ones, and all at the Beacon, come running
 ## from somewhere out of the picture.
 func _keep_guards(site: String, c: Dictionary, dist: float, step_id := "") -> void:
+	NpcBrain.keep_off("story", site_position(site))
 	_guards = _guards.filter(func(m) -> bool: return is_instance_valid(m) and not m.is_dead())
 	if dist > GUARD_RANGE:
 		return
@@ -309,6 +310,8 @@ func _place_guards(site: String, count: int, quest: StringName, step_id: String)
 		_guards.append(m)
 		out.append(m)
 		m.died.connect(func(_m: Mob) -> void:
+			if _m.fell_to_others():
+				return      # a traveller's kill, not yours: another one comes
 			# shot from afar before the place was reached: found it all the same
 			if MainQuest.at(quest, "find_camp"):
 				Journey.complete_step(quest, "find_camp")

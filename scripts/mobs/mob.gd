@@ -77,8 +77,6 @@ var _poise := 20.0
 var _poise_regen_t := 0.0
 var _last_yaw := 0.0
 var _hover_t := 0.0
-var _plate: Node3D
-var _plate_fill: Sprite3D
 var _plate_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -113,6 +111,8 @@ var rest: GroundRest
 var _hazards: Array = []   # delayed ground hits: line spikes, eruptions, death blasts
 var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
+var _yours := false          # the player or someone of theirs has hurt it
+var _others := false         # the last blow was a passing traveller's
 ## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
 var fight: Node
 ## Somebody else decides where it goes (filch.gd): steer(delta) -> Vector3, bonus_loot(rng) -> Array.
@@ -139,7 +139,6 @@ static var _combat_script: Script = null
 ## How far monsters see in this weather (scripts/polish/weather.gd).
 static var sight_scale := 1.0
 static var _combat_checked := false
-static var _plate_tex: Texture2D
 
 
 static func create(id: StringName, lvl: int = 1) -> Mob:
@@ -242,7 +241,6 @@ func _ready() -> void:
 	floor_snap_length = 0.5 * def.get("size", 1.0)
 	if flying:
 		motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	_build_nameplate(cs)
 	_set_state(State.IDLE)
 	_state_t = _rng.randf_range(0.5, 3.0)
 	poses = rig.motion.poses if rig.motion else null
@@ -308,6 +306,9 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 			_show_plate()
 			return
 	health = maxf(0.0, health - amount)
+	_others = is_instance_valid(source) and source.has_meta("stranger")
+	if is_instance_valid(source) and not _others:
+		_yours = true
 	_hurt_t = 0.0
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
@@ -357,6 +358,12 @@ func stagger(seconds: float) -> void:
 	_state_t = seconds
 
 
+## Once it is dead: true if a passing traveller killed it and nobody of yours
+## (you, a companion, your mount) ever hurt it.
+func fell_to_others() -> bool:
+	return _others and not _yours
+
+
 ## Deaths: the rig picks how it falls (MobDeath) from where the killing blow
 ## came from and how hard it was; the body is knocked a little away from the
 ## killer and falls away from them. Beats from the rig raise the dust and the
@@ -390,8 +397,6 @@ func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> vo
 	collision_layer = 0
 	rest = GroundRest.new(self, ground_height)
 	rig.rest = rest
-	if _plate:
-		_plate.visible = false
 	if is_boss:
 		_shake_players(0.25, 40.0)
 	_split()
@@ -414,8 +419,6 @@ func _give_in() -> void:
 	poses.lie_speed = 0.55
 	poses.lie_goal = 1.0
 	rig._eye_energy = 1.4
-	if _plate:
-		_plate.visible = false
 	if is_instance_valid(_aura):
 		_aura.emitting = false
 
@@ -1316,11 +1319,6 @@ func _build_elite_look() -> void:
 		_ward_mesh.scale = Vector3(cs.x * 1.5, cs.y * 0.75, cs.x * 1.5)
 		_ward_mesh.position.y = 0.0 if flying else cs.y * 0.5
 		add_child(_ward_mesh)
-	if _plate:
-		for c in _plate.get_children():
-			if c is Label3D:
-				(c as Label3D).text = "%s  ·  Lv %d" % [display_name, level]
-				(c as Label3D).modulate = Color(1.0, 0.78, 0.35)
 
 
 func _break_ward() -> void:
@@ -1629,8 +1627,6 @@ func _dig_in() -> void:
 	rig.visible = false
 	collision_layer = 0
 	remove_from_group("damageable")
-	if _plate:
-		_plate.visible = false
 
 
 func _update_burrow(delta: float) -> Vector3:
@@ -1854,64 +1850,29 @@ static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
 
-# --- Name plate --------------------------------------------------------------
-
-func _build_nameplate(cs: Vector2) -> void:
-	if _plate_tex == null:
-		var img := Image.create(64, 6, false, Image.FORMAT_RGBA8)
-		img.fill(Color.WHITE)
-		_plate_tex = ImageTexture.create_from_image(img)
-	_plate = Node3D.new()
-	_plate.name = "Plate"
-	_plate.position = Vector3(0, (cs.y * 0.5 if flying else cs.y) + 0.45 + (0.6 if is_boss else 0.0), 0)
-	add_child(_plate)
-	var label := Label3D.new()
-	label.text = display_name if is_boss else "%s  ·  Lv %d" % [display_name, level]
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 40 if is_boss else 28
-	label.pixel_size = 0.006
-	label.outline_size = 10
-	label.modulate = Color(1.0, 0.86, 0.6) if is_boss else Color(1.0, 0.95, 0.88)
-	label.outline_modulate = Color(0.1, 0.07, 0.12)
-	label.position = Vector3(0, 0.22, 0)
-	label.no_depth_test = false
-	_plate.add_child(label)
-	var bg := Sprite3D.new()
-	bg.texture = _plate_tex
-	bg.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	bg.centered = false
-	bg.offset = Vector2(-32, 0)
-	bg.pixel_size = 0.02 if not is_boss else 0.035
-	bg.modulate = Color(0.1, 0.07, 0.12, 0.85)
-	bg.shaded = false
-	_plate.add_child(bg)
-	_plate_fill = Sprite3D.new()
-	_plate_fill.texture = _plate_tex
-	_plate_fill.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_plate_fill.centered = false
-	_plate_fill.offset = Vector2(-32, 0)
-	_plate_fill.pixel_size = bg.pixel_size
-	_plate_fill.modulate = Color(0.62, 0.08, 0.12)   # crimson, the E33 accent
-	_plate_fill.shaded = false
-	_plate_fill.render_priority = 1
-	_plate.add_child(_plate_fill)
-	_plate.visible = false
-
+# --- Its bar on the screen (FightMarks draws it) ------------------------------
 
 func _show_plate() -> void:
 	_plate_t = 6.0
-	if _plate:
-		_plate.visible = true
+	FightMarks.watch(self)
 
 
 func _update_plate(delta: float) -> void:
-	if _plate == null:
-		return
 	if state in [State.ALERT, State.CHASE, State.ATTACK, State.STAGGER]:
+		if _plate_t <= 0.0:
+			FightMarks.watch(self)
 		_plate_t = maxf(_plate_t, 3.0)
 	_plate_t -= delta
-	_plate.visible = _plate_t > 0.0
-	if _plate.visible:
-		var r := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
-		_plate_fill.scale = Vector3(maxf(r, 0.001), 1, 1)
-		_plate_fill.offset = Vector2(-32.0 / maxf(r, 0.001), 0)
+
+
+## Not while it is under the sand or the water, beaten or dead.
+func plate_due() -> bool:
+	return _plate_t > 0.0 and is_in_group("damageable")
+
+
+func plate_text() -> String:
+	return display_name if is_boss else "%s  ·  Lv %d" % [display_name, level]
+
+
+func plate_colour() -> Color:
+	return Color(1.0, 0.86, 0.6) if is_boss else (Color(1.0, 0.78, 0.35) if elite != "" else Color(1.0, 0.95, 0.88))

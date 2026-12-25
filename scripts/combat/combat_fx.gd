@@ -50,31 +50,25 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 			at += d.normalized() * 0.35
 	at = info.get("at", at)
 	var marked := info.has("push")
-	var text := ""
 	var col: Color = ArtStyle.PALETTE.ivory
 	if info.get("parried", false):
-		text = "Parried!"
 		col = ArtStyle.PALETTE.gold
 		if marked:      # the two blades meet
 			Impact.sparks(parent, at, (Vector3.UP - (info.push as Vector3)).normalized(), Color(1.0, 0.8, 0.42), 2.0, true)
 		else:
 			spark(parent, at, ArtStyle.PALETTE.gold, 1.6)
 	elif info.get("dodged", false):
-		text = "Perfect dodge" if info.get("perfect_dodge", false) else "Dodged"
 		col = Color(0.7, 0.85, 1.0)
 	elif info.get("refused", false):
 		return
 	elif dealt <= 0.0:
-		text = "Blocked"
 		col = Color(0.75, 0.75, 0.8)
 		if marked:
 			Impact.sparks(parent, at, (Vector3.UP * 0.6 - (info.push as Vector3)).normalized(), Color(1.0, 0.76, 0.42), 1.3 if info.get("heavy", false) else 0.9, true)
 		else:
 			spark(parent, at, Color(1, 0.9, 0.7), 0.7)
 	else:
-		text = str(roundi(dealt))
 		if info.get("crit", false):
-			text += "!"
 			col = ArtStyle.PALETTE.gold
 		if info.get("blocked", false):
 			col = Color(0.75, 0.75, 0.8)
@@ -86,60 +80,23 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 		else:
 			spark(parent, at, ArtStyle.PALETTE.crimson if not info.get("blocked", false) else Color(1, 0.9, 0.7),
 					1.4 if big else 0.9)
-		# CombatDepth tags: what made this hit special, said in one word.
+		# CombatDepth tags: what made this hit special has its own colour.
 		if info.get("riposte", false):
-			text = "Riposte " + text
 			col = Color(1.0, 0.78, 0.3)
 			spark(parent, at, ArtStyle.PALETTE.gold, 2.2)
 		elif info.get("weak", false):
-			text = "Weak! " + text
 			col = Color(1.0, 0.62, 0.32)
 		elif info.get("resisted", false):
-			text = "Resisted " + text
 			col = Color(0.6, 0.62, 0.7)
-		elif info.get("flank", false):
-			text = "Flank " + text
 		if info.get("focused", false):
 			col = col.lerp(Color(0.7, 0.9, 1.0), 0.4)
 	if info.get("exposed", false) or info.get("exposed_attacker", false):
 		var who: Node3D = target if info.get("exposed", false) else (attacker as Node3D if attacker is Node3D else null)
 		if who and who.is_inside_tree():
-			number(parent, who.global_position + Vector3(0, Combat.hit_span_of(who).y + 0.9, 0), "Exposed", ArtStyle.PALETTE.gold, true)
 			CombatSounds.play("exposed", who.global_position + Vector3(0, 1.4, 0))
 	if info.get("yielded", false):
-		text = "Yields!"
 		col = ArtStyle.PALETTE.gold
-	number(parent, target.global_position + Vector3(randf_range(-0.3, 0.3), 2.1, randf_range(-0.3, 0.3)), text, col,
-			info.get("crit", false) or info.get("parried", false) or info.get("riposte", false))
-
-
-## Only figures rise off a hit, no words: a parry, a block or an opening has
-## its own colour, sparks and sound.
-static func number(parent: Node3D, at: Vector3, words: String, col: Color, big: bool = false) -> void:
-	var text := ""
-	for ch in words:
-		if ch.is_valid_int() or ch == "!" and text != "":
-			text += ch
-	if text == "":
-		return
-	var l := Label3D.new()
-	l.text = text
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.font_size = 64 if big else 44
-	l.outline_size = 12
-	l.outline_modulate = ArtStyle.PALETTE.ink
-	l.modulate = col
-	l.pixel_size = 0.006
-	parent.add_child(l)
-	l.global_position = at
-	l.scale = Vector3.ONE * 0.6
-	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector3.ONE * (1.25 if big else 1.0), 0.08).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.25)
-	tw.tween_property(l, "position:y", l.position.y + 0.7, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.55)
-	tw.tween_callback(l.queue_free)
+	FightMarks.hit(target, attacker, roundi(dealt), info.get("crit", false) or info.get("riposte", false), col)
 
 
 ## A hit: blood for crimson, else sparks, with a short star of light.

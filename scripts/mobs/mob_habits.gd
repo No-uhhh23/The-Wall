@@ -270,8 +270,6 @@ func _enter(m: Mode) -> void:
 			mob.rig.visible = false
 			mob.collision_layer = 0
 			mob.remove_from_group("damageable")
-			if mob._plate:
-				mob._plate.visible = false
 
 
 ## Lies on its back in the lake, the moon on its chest.

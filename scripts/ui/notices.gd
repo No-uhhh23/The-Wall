@@ -25,7 +25,13 @@ const QUICK_LIFE := 1.6          # a quick answer older than this is not shown a
 const SHOUT_LIFE := 5.0
 const LONGEST_QUEUE := 8
 
+const LOW_FIGHT := -48.0        # under the bars, where the ability slots are still empty
+
 static var _it: Notices
+## Set by CombatHud while you fight: how far down the bar at the top reaches (0: no fight). News and
+## voices then go under that, and the keys to press under the bars, or right of `fight_left` beside them.
+static var fight_top := 0.0
+static var fight_left := 0.0
 static var told: Array[String] = []      # tests: the last things shown, newest last
 
 var _notice := {}                # {text, title, for, quick, until, sound}
@@ -38,6 +44,7 @@ var _asks := {}                  # instance id -> [rank, key, words]
 var _scene: Node
 
 var _rows: VBoxContainer
+var _high: VBoxContainer         # under the bar at the top, in a fight
 var _card: PanelContainer
 var _plate: StyleBoxFlat
 var _title: Label
@@ -130,9 +137,20 @@ func _process(delta: float) -> void:
 			_scene.tree_exiting.connect(_leave)
 	var hidden := _covered()
 	_rows.visible = not hidden
+	_high.visible = not hidden
 	if hidden:
 		return
-	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else LOW
+	var fight := fight_top > 0.0 and DialogueBox.speaking == 0
+	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else (LOW_FIGHT if fight and fight_left == 0.0 else LOW)
+	_rows.offset_left = maxf(60.0, fight_left if fight else 0.0)
+	_rows.offset_right = -24.0 if fight and fight_left > 0.0 else -60.0
+	if fight != (_card.get_parent() == _high) and _card.modulate.a < 0.01 and _speech.modulate.a < 0.01:
+		for c: Control in [_card, _speech]:
+			c.reparent(_high if fight else _rows, false)
+		if not fight:
+			_rows.move_child(_card, 0)
+			_rows.move_child(_speech, 1)
+	_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0) if _card.modulate.a + _speech.modulate.a > 0.01 else fight_top + 8.0
 	_tick_notice(delta)
 	_tick_line(delta)
 	_show_ask()
@@ -219,6 +237,24 @@ static func _remember(text: String) -> void:
 		told.pop_front()
 
 
+## Where words stand now.
+static func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _it == null or not _it._rows.visible:
+		return out
+	if _it._card.modulate.a > 0.05:
+		out.append(_it._card.get_global_rect())
+	if _it._speech.modulate.a > 0.05:
+		out.append(_it._speech.get_global_rect())
+	if _it._prompt.modulate.a > 0.05:
+		var box := Rect2()
+		for c: Control in _it._prompt.get_children():
+			if c.visible:
+				box = c.get_global_rect() if not box.has_area() else box.merge(c.get_global_rect())
+		out.append(box)
+	return out
+
+
 func _best_ask() -> Array:
 	var best := []
 	for id: int in _asks.keys():
@@ -264,6 +300,11 @@ func _ready() -> void:
 	_rows.add_theme_constant_override("separation", 8)
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_rows)
+	_high = VBoxContainer.new()
+	_high.theme = _rows.theme
+	_high.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_high.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_high)
 
 	_card = PanelContainer.new()
 	_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

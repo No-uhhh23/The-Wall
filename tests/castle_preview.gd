@@ -174,7 +174,6 @@ func _guards(node: Node3D, castle: String, cam: Camera3D, gen: BeyondWorldGen, o
 		m.stay_put = true
 		m.ground_height = gen.height_at
 		node.get_parent().add_child(m)
-		m._plate.scale = Vector3.ONE * 0.001
 		(up if high else low).append(m)
 	print("guards: %d high, %d low" % [up.size(), low.size()])
 	root.disable_3d = true
