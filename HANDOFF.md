@@ -10,6 +10,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 
 - **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
   press needs `hands_on` (PlayerController ran this very tick), so nothing jumps after a menu, talk, stun or scene. Test: `tests/jump_forgiven_test.gd`.
+- **The attack press itself draws the weapon back** (`Combatant.State.READY`, `hold_ready`; the player's hands only). Let go: the light blow already under way, with the time held counted off its windup. Held for
+  `HEAVY_HOLD`: the heavy, landing when it always did. READY costs nothing and is no windup to anybody watching. A roll, guard, stagger, menu or other weapon ends it, and `ready_spent` keeps that press from
+  striking later. Behind a raised guard the guard holds meanwhile, without a parry. The body waits wound up with `PoseDriver.swing(..., true)` and goes on with `let_go(t)`; the foot steps only then.
+  Test: `tests/press_blow_test.gd` (needs xvfb: a headless run can't catch the mouse). Strips: `fight_film.gd --mode=moves --moves=tap|hold`.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
@@ -51,6 +55,9 @@ After every arrival the land went on building for about a minute: trees and rock
 - **From 10 m on one mesh throws a person's shadow, from 31 m on one more is all there is to see** (`VrmBody._as_one`, `_far_lift`, `ONE_FROM`), in place of 15 pieces. Both are put together on a worker by `scripts/characters/far_folk.gd` from `models/people/far_people.res`, which holds the versions Godot itself would draw from 31, 50, 80 and 125 m. After new clothes,
   armour, hair or bodies run `tools/sculpt/bake_far_people.gd` (1 min, headless); a piece the file lacks is simply drawn by itself. Code that changes how somebody looks calls
   `VrmBody.apart()` (set_covered, hatted, gloved do); what is replaced meanwhile is on no layer, `visible` stays its owner's.
+  - Their drawing programs: `FarFolk.get_ready()` hangs a hidden triangle of each kind in the tree with the first person of the game, and nobody changes over
+    before the pipeline queue has got past those (`may_be_seen`). Before, the shadow (10 m) started the one clock that the seen mesh (31 m) went by too, so
+    the first of those was shown in the frame it asked for its programs: 1,955 ms on the PC just after the curtain (Dec 25). A new kind of far mesh needs a sample there too.
 - The seen one has two surfaces: the clothes in the real `finery.gdshader` with all their corner data (colours painted into the corners looked wrong on 13 of 36 people), and skin, face and hair in `folk_far.gdshader`. The
   shadow (`folk_shade.gdshader`) holds only the pieces that throw one near by: with the armour plates in it, legs and boots lay in their own shadow. Measured on 36 people at 31 m, 1080p: only heads in pilgrim hoods
   differ (the pieces show black spots there, the one mesh doesn't) and boots, whose shadow used to vanish at 31 m.
@@ -3400,7 +3407,7 @@ You buy a mount in town, and it waits for you beside the arch you come out of in
   the defaults; Mount saves/restores these while riding (sets 20/6).
 - V-Sync "on" now means `VSYNC_MAILBOX` (no tearing, newest frame shown, 1-2 frames
   less lag); `project.godot` has `window/vsync/vsync_mode=3` for boot.
-- Light attacks still fire on release (hold = heavy). Physics stays 60 Hz.
+- Light attacks are drawn back on the press and decided on release (Dec 25, see "Overnight improvements"). Physics stays 60 Hz.
 - Test: `tests/input_latency_test.gd` (headless). `tests/mount_test.gd` gallop check
   relaxed from 1.4x to 1.3x because running on foot now accelerates faster.
 
