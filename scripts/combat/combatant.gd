@@ -1079,7 +1079,7 @@ func defend(amount: float, attacker: Node, info: Dictionary) -> float:
 				Combat.slow_time(0.3, 0.28, body.get_tree())
 		return 0.0
 	if (state == State.BLOCK or (state == State.READY and _guard_kept)) and not unblockable and _facing(attacker):
-		var parry_ok: bool = state == State.BLOCK and not info.get("projectile", false) or (offhand != null)
+		var parry_ok: bool = state == State.BLOCK and (not info.get("projectile", false) or offhand != null)
 		if parry_ok and _state_time * 1000.0 <= PARRY_WINDOW_MSEC + SkillRuntime.parry_bonus_ms(body):
 			info["parried"] = true
 			stamina = minf(stamina + 15.0, max_stamina)

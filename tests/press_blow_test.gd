@@ -255,6 +255,21 @@ func _cancels() -> void:
 	_up()
 	await _tick(40)
 	_check(blows.size() == 1, "and the blow comes")
+	# a shield held up for a while: the press must not make a fresh parry of it
+	for after: int in [2, 6, 10]:
+		for shot in [false, true]:
+			await _fresh("sword")
+			c.equip(WeaponData.make("shield"))
+			Input.action_press("block")
+			await _tick(60)
+			_down()
+			await _tick(after)
+			var hit := {"projectile": shot}
+			var past := c.defend(20.0, null, hit)
+			_check(hit.get("blocked", false) and not hit.get("parried", false) and past > 0.0, "shield up, %s %d ticks after the press: blocked, not parried (%.1f through)" % ["a shot" if shot else "a blow", after, past])
+			_up()
+	c.unequip_offhand()
+	await _fresh("sword")
 	# bows and crossbows
 	await _fresh("bow")
 	_down()
