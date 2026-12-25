@@ -3,6 +3,7 @@ extends RefCounted
 ## First-time tips: which ones this save has seen, and their words.
 ## Seen ids live in SaveGame.extra["tips_seen"] (a journey from the title
 ## screen) or only in memory (scenes run directly, tests).
+## FightLessons and the walking keys keep what has been learned here too ("do_...").
 ## Keys in the text are written as {action}; Tips.text() fills in the
 ## player's current binding (and the gamepad button when a pad is plugged in).
 
@@ -15,8 +16,6 @@ const TIPS := {
 		"Anything you carry beyond the Wall drops when you die there. Leave valuables and spare gold here first. Rent is paid by the week; if it runs out your space is locked (never emptied) until you settle up. Land of your own on Cliffside Row needs no rent at all."],
 	"beyond": ["Beyond the Wall",
 		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest way home."],
-	"fight": ["Fighting",
-		"{attack} attacks, hold it for a heavy blow. {block} blocks; tap it just before a hit lands to parry. {dodge} rolls out of the way. {lock_on} locks on, and again lets go; {lock_next} switches target."],
 	"heal": ["Hurt",
 		"Press {quick_heal} to eat or drink the best healing item in your pack."],
 	"no_heal": ["Hurt, and nothing to heal with",

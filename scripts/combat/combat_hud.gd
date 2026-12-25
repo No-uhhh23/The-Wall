@@ -22,7 +22,6 @@ var _weapon_label: Label
 var _banner: VBoxContainer
 var _banner_title: Label
 var _banner_sub: Label
-var _hint: Label
 var _target_box: VBoxContainer
 var _target_name: Label
 var _target_bar: VitalBar
@@ -43,6 +42,9 @@ func _ready() -> void:
 	_combatant = player.get_node("Combatant")
 	_health = Combat.health_of(player)
 	_build()
+	var lessons := FightLessons.new()
+	lessons.combatant = _combatant
+	add_child(lessons)
 
 
 func _font_label(size: int, col: Color = ArtStyle.PALETTE.ivory) -> Label:
@@ -159,27 +161,6 @@ func _build() -> void:
 	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_sub)
 
-	_hint = _font_label(14, Color(ArtStyle.PALETTE.ivory, 0.8))
-	# A narrow column that ends above the ability slots and the experience bar and
-	# grows upwards, so it meets neither them nor the health bars at any interface size.
-	_place(_hint, Vector4(1, 1, 1, 1), Vector4(-364, -260, -24, -134))
-	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	Controls.say(_hint, "\n".join([
-		"{attack} attack   hold for a heavy blow",
-		"{block} block   parry on the flash   feint in a heavy",
-		"{dodge} dodge",
-		"{lock_on} lock on / let go   {lock_next} other target",
-		"Hit an Exposed foe for a riposte",
-		"{loot_pickup} take pack   {duel_challenge} duel"]))
-	root.add_child(_hint)
-	var tw := _hint.create_tween()
-	tw.tween_interval(14.0)
-	tw.tween_property(_hint, "self_modulate:a", 0.0, 2.0)    # `modulate` is for Minimap.veil
-	_hint.add_to_group(Minimap.VEILED)
-	_hint.add_to_group("fight_keys")         # LootFeed takes this corner over
-
 	_death = ColorRect.new()
 	_death.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_death.color = Color(ArtStyle.PALETTE.ink, 0.0)
@@ -216,7 +197,7 @@ func _process(delta: float) -> void:
 		wt += "  +  " + _combatant.offhand.display_name
 	var news := _weapon_label.text != wt       # a weapon switched, arrows found
 	_weapon_label.text = wt
-	_vitals.modulate.a = _calm.step(delta, news or CalmFade.fighting(_combatant))
+	_vitals.modulate.a = _calm.step(delta, news or CalmFade.fighting(_combatant), _combatant.arms_away())
 	if _target and is_instance_valid(_target) and (Time.get_ticks_msec() < _target_until or _combatant.lock_target == _target) and not Combat.is_dead(_target):
 		_target_box.visible = true
 		_target_name.text = Combat.display_name_of(_target)

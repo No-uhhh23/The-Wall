@@ -76,11 +76,6 @@ func _run() -> void:
 		main.add_child(m)
 	hud._scan()
 	ok(hud._markers.filter(func(m: Dictionary) -> bool: return m.label == "Old Lantern").size() == 1, "one Old Lantern on the compass")
-	var hint: Label
-	for l: Label in main.player.find_children("*", "Label", true, false) + main.find_children("*", "Label", true, false):
-		if l.is_in_group("fight_keys"):
-			hint = l
-	hint.self_modulate.a = 1.0
 	await _shot("cave")          # the first picture is slow: not while the card counts its seconds
 	Chronicle.start_trip(String(spawn))
 	for id in PlayerData.SAMPLE_ITEMS.keys().slice(0, 6):
@@ -91,15 +86,17 @@ func _run() -> void:
 	main.add_child(card)
 	ok(await _until(func() -> bool: return card._panel.modulate.a > 0.95, 20.0), "the homecoming card is up")
 	ok(not card._panel.get_global_rect().intersects(map.get_global_rect()), "it keeps clear of the minimap")
-	await _until(func() -> bool: return hint.modulate.a <= 0.0, 5.0)
-	ok(hint.modulate.a <= 0.0, "the controls list made way for it")
 	await _shot("homecoming")
 	card.close()
-	ok(await _until(func() -> bool: return hint.modulate.a >= 1.0, 10.0), "and may come back after it")
 	main.player.global_position = main.outpost.town.to_global(main.LOOKOUT_SPAWN)
 	ok(await _until(func() -> bool: return label.text.begins_with("OUTPOST"), 20.0), "walking out into the outpost: " + label.text)
 	await _until(func() -> bool: return not map._danger, 5.0)
 	ok(not map._danger, "and the rim is gold")
+	var fight: CombatHud = main.player.find_children("*", "CombatHud", true, false)[0]
+	ok(await _until(func() -> bool: return fight._vitals.modulate.a == 0.0, 12.0), "in town the fighting bars leave")
+	await _shot("town")
+	Combat.health_of(main.player).health -= 5.0
+	ok(await _until(func() -> bool: return fight._vitals.modulate.a > 0.9, 2.0), "hurt, they are back at once")
 	SaveGame.erase()
 	print("done, %d failed" % fails)
 	OS.kill(OS.get_process_id())

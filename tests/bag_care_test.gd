@@ -130,6 +130,10 @@ func _run() -> void:
 	for i in 200:
 		f.step(0.1, false)
 	_check("switched off, they never leave", f.alpha == 1.0)
+	for i in 80:
+		f.step(0.1, false, true)
+	_check("except in the outpost", f.alpha == 0.0)
+	f.step(1.0, true, true)
 	EssentialsSettings.set_value(CalmFade.KEY, true)
 	for i in 30:
 		f.step(0.1, false)

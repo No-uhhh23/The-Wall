@@ -88,6 +88,7 @@ func _start_climb(arrive: Vector3) -> void:
 func _key(words: String) -> void:
 	if not _beats_shown.has(words):
 		_beats_shown[words] = true
+		Tips.mark("do_walk")
 		hosts.toast(Controls.fill(words))
 
 
