@@ -106,6 +106,15 @@ func build_north() -> void:
 ## The land round the two squares: every cell that has dry ground inside the rim.
 func build_rim() -> void:
 	var cells: Array[Vector2i] = []
+	await Pace.on_worker(func() -> void: cells.assign(_rim_cells()), "scatter: rim cells")
+	if not is_inside_tree():
+		return
+	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken() + RimHomes.taken()      # nothing grows through the great rocks
+	await _plant("PlantsRim", cells)
+
+
+func _rim_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
 	var r := gen.rim.rect()
 	var from := Vector2i(((r.position + Vector2.ONE * BeyondWorldGen.HALF) / CELL).round())
 	var to := Vector2i(((r.end + Vector2.ONE * BeyondWorldGen.HALF) / CELL).round())
@@ -122,8 +131,7 @@ func build_rim() -> void:
 					break
 			if dry:
 				cells.append(Vector2i(cx, cz))
-	clearings = clearings + preload("res://scripts/beyond/rim/rim_regions.gd").taken() + preload("res://scripts/beyond/rim/rim_elders.gd").taken() + RimHomes.taken()      # nothing grows through the great rocks
-	await _plant("PlantsRim", cells)
+	return cells
 
 
 ## The squares' cells, rows `first` up to `last` (row 0 starts at z = -HALF).
@@ -200,6 +208,8 @@ func _plan_all(cells: Array[Vector2i]) -> Variant:
 	out.resize(cells.size())
 	var lock := Mutex.new()       # one array filled from many threads
 	var job := func(idx: int) -> void:
+		if Pace.closing:           # quitting: not ten seconds more for a land no one will see
+			return
 		var cell := _plan_cell(cells[idx].x, cells[idx].y)
 		lock.lock()
 		out[idx] = cell

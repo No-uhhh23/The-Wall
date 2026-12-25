@@ -37,6 +37,11 @@ static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
 static var jobs := 0            # on_worker() jobs running
 static var in_play := 0         # places going up while the game is played
+## Which load this is. A builder left behind in the old land counts itself off after
+## the counts above began anew, and must not take from the new land's.
+static var _loads := 0
+static var _out := 0            # jobs of any land truly on a worker now, for quitting
+static var played := false     # a loading screen has lifted: someone is playing
 static var _held := {}          # instance id -> jobs of that object now on a worker
 
 
@@ -48,12 +53,14 @@ static func begin() -> void:
 	waiting = 0
 	jobs = 0
 	in_play = 0
+	_loads += 1
 
 
 ## The screen is lifting: leftover work keeps being sliced, more thinly.
 static func end() -> void:
 	screen = false
 	budget = PLAY_BUDGET_USEC
+	played = OS.get_environment("LOAD_PACE") != "0"
 
 
 ## Nobody is building any more: rest() stops waiting altogether.
@@ -127,9 +134,11 @@ static func rest(name: String = "") -> void:
 	if not active:
 		return
 	waiting += 1
+	var load_now := _loads
 	while active and over():
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	waiting -= 1
+	if load_now == _loads:
+		waiting -= 1
 
 
 ## Like rest(), but always lets a frame go by while a screen is up: for work
@@ -141,10 +150,12 @@ static func next(name: String = "") -> void:
 	if not active:
 		return
 	waiting += 1
+	var load_now := _loads
 	await (Engine.get_main_loop() as SceneTree).process_frame
 	while active and over():
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	waiting -= 1
+	if load_now == _loads:
+		waiting -= 1
 
 
 ## Returns when the screen starts to lift (at once if there is none): for
@@ -184,11 +195,18 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 ## main thread next talks to the renderer, so talk to it while there is time left.
 ## Not for several jobs side by side that load files which share other files: they
 ## can wait for each other for good (tests/lost_job_test.gd). Use a Thread.
+## With nobody building the job runs at once, right here, but never in front of a
+## player: a late one (the plan of the rim's trees) held the picture for 10 seconds.
 ## owner_id: the object the job works inside, when that is not the job's own
 ## (a job wrapped in another one); it is held() until the job is done.
 static func on_worker(job: Callable, name: String = "", pump := false, owner_id := 0) -> void:
 	if closing:   # quitting: start nothing new, the caller stays parked (LoadingScreen.quit_safely)
 		await _park()
+		return
+	if not active and played:
+		build_in_play()
+		await on_worker(job, name, pump, owner_id if owner_id != 0 else job.get_object_id())
+		built_in_play()
 		return
 	if not active:
 		job.call()
@@ -208,7 +226,9 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 	var whose := owner_id if owner_id != 0 else job.get_object_id()
 	_held[whose] = int(_held.get(whose, 0)) + 1
 	waiting += 1
+	var load_now := _loads
 	jobs += 1
+	_out += 1
 	while not done[0]:
 		# Most jobs take a few ms: while this frame's share lasts, wait for it
 		# here instead of a whole frame (hundreds of small jobs on the way
@@ -226,8 +246,10 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 	_held[whose] -= 1
 	if _held[whose] <= 0:
 		_held.erase(whose)
-	waiting -= 1
-	jobs -= 1
+	_out -= 1
+	if load_now == _loads:
+		waiting -= 1
+		jobs -= 1
 	if record:
 		print("    worker job %-36s %6d ms" % [name, Time.get_ticks_msec() - started])
 	mark(name)
@@ -242,6 +264,11 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 		await _park()
 		return
 	if count <= 0:
+		return
+	if not active and played:
+		build_in_play()
+		await on_workers(job, count, name, pump, owner_id if owner_id != 0 else job.get_object_id())
+		built_in_play()
 		return
 	if not active:
 		for i in count:
@@ -260,7 +287,9 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 	var whose := owner_id if owner_id != 0 else job.get_object_id()
 	_held[whose] = int(_held.get(whose, 0)) + 1
 	waiting += 1
+	var load_now := _loads
 	jobs += 1
+	_out += 1
 	while left[0] > 0:
 		var here := Time.get_ticks_usec()
 		while left[0] > 0 and not _waited_enough(here, pump):
@@ -275,8 +304,10 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 	_held[whose] -= 1
 	if _held[whose] <= 0:
 		_held.erase(whose)
-	waiting -= 1
-	jobs -= 1
+	_out -= 1
+	if load_now == _loads:
+		waiting -= 1
+		jobs -= 1
 	if record:
 		print("    worker job %-36s %6d ms (%d side by side)" % [name, Time.get_ticks_msec() - started, count])
 	mark(name)
@@ -353,7 +384,7 @@ static var _bg_lock := Mutex.new()
 ## game for good (the job may be waiting for the main thread, which is shutting
 ## down): LoadingScreen.quit_safely() waits for a moment when this is false.
 static func busy() -> bool:
-	return jobs > 0 or _bg > 0
+	return jobs > 0 or _out > 0 or _bg > 0
 
 
 ## How many workers a group job may take, for add_group_task()'s third argument.

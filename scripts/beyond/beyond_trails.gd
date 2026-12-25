@@ -181,6 +181,9 @@ func build(beyond: Node3D) -> void:
 		await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
 			var d := solve(world, places, keep_off)
 			d["key"] = key
+			# As it will be read back next time, rounded: the first trip's trails were a
+			# hand's breadth off the later ones, and with them all that is placed beside them.
+			d = _unpack(JSON.parse_string(_pack(d)))
 			d["mask"] = draw_mask(d.edges)
 			_store(d)
 			solved.merge(d), "trails: solve")

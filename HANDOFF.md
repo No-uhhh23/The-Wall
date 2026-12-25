@@ -57,6 +57,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **The first quest ends whatever the order** (`Journey._paid_already`, `_one_find`, `_on_bag`): a night paid before the sale counts, saves stuck at "Pay Ilsabet" are freed by `_unstick`, a creature's loot is a find too, and with only a map or a kept part in the bag Quillon takes one piece. With empty hands the line reads `EMPTY_HANDED`. Test: `tests/first_quest_orders_test.gd` (1,850 checks; `--jam` / `--free` for saves of an older version).
 - **Blows never take the last breath** (the quiet breath still wants Noah's ear) (`Combatant._spend_blow`): what a blow costs beyond the last point of stamina is owed (`_owed`) and paid back before the bar fills again, so blows come exactly as fast as before, but a roll is always there after clicking.
   A refused blow or roll sends `winded` (at once, then not for 2.5 s): the bar shakes and a quiet breath plays (`CombatHud._on_winded`). Test: `tests/winded_test.gd` (`-- --count` prints numbers to compare); bots: `tests/combat_playtest.gd -- --duels=20`.
+- **No long stop after arriving beyond** (8 to 13 s in one frame, about 25 s in, on the first two trips after an update that changed the land). The loading screen
+  stopped slicing after 30 quiet frames, and the plan of the rim's trees then ran on the main thread. Now `Beyond._build_north` and `_make_other_gates` hold
+  `Pace` to their end, `Pace.on_worker` never runs a job in front of a player (`played`), and a builder left in the old land no longer counts itself off in the
+  new one (`_loads`). The trees were worked out twice because freshly solved trails were exact and stored ones rounded, so trip 2 stood a little elsewhere; and
+  the shipped `beyond_trails_baked.json` never matched, since the bake took its key after `solve()` had moved the ends. After moving places, bake again
+  (`tests/trails_test.gd -- --bake`). Times every frame: `/mnt/project-files/overnight/tools/trips.gd`. A PC WITHOUT THIS CHANGE can stop like that on two trips.
+- `SaveGame.new_game` and `load_game` drop a half-made copy (`drop_copy`), so one game can never be written into another's slot.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
