@@ -28,6 +28,10 @@ func _run() -> void:
 				t += m.surface_get_array_index_len(s) / 3
 			tris.append(t)
 		ok(tris[0] > tris[1] and tris[1] >= tris[2] and tris[2] > 0 and tris[0] < 6000, "%s triangles %s" % [sp, tris])
+	for kind: String in ["meadow", "daisy", "bells"]:      # the wildflowers beyond: herbs, whose corners are shared
+		var herb := Herbs.mesh(kind, 0)
+		var had := herb.surface_get_array_index_len(0)
+		ok(PM.ground_from(herb, true).surface_get_array_index_len(0) == (had if had else herb.surface_get_array_len(0)), "%s keeps its triangles on the ground beyond" % kind)
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	cam.position = Vector3(0, 2, 0)
