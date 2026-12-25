@@ -80,4 +80,20 @@ func _run() -> void:
 			RenderingServer.force_draw(false)
 		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [opt.out, v], 0.92)
 		print("saved ", v)
+	if opt.has("film"):      # about 6 s a frame in the cloud: --film=<first frame>
+		# from the wood to the fissure, a look up from its foot, then a slow pan from the plaza
+		DirAccess.make_dir_recursive_absolute(opt.out + "/film")
+		var stand := [Vector3(85, 8.7, -205), Vector3(52, 8.7, -248), Vector3(24, 8.7, -268), Vector3(10, 8.7, -272), Vector3(10, 8.7, -272)]
+		var see := [Vector3(20, 45, -300), Vector3(5, 30, -300), Vector3(-2, 30, -300), Vector3(0, 40, -300), Vector3(6, 150, -294)]
+		for i in range(int(opt.film), 150):
+			if i < 110:
+				var t := i / 110.0 * 3.999
+				var k := int(t)
+				var f := smoothstep(0.0, 1.0, t - k) if k == 3 else t - k
+				cam.look_at_from_position((stand[k] as Vector3).lerp(stand[k + 1], f), (see[k] as Vector3).lerp(see[k + 1], f))
+			else:
+				cam.look_at_from_position(Vector3(20, 9, -60), Vector3(-60 + (i - 110) * 2.0, 130, -300))
+			await process_frame
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg("%s/film/%03d.jpg" % [opt.out, i], 0.92)
 	OS.kill(OS.get_process_id())
