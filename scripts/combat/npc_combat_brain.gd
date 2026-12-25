@@ -216,6 +216,8 @@ func _scan(delta: float) -> void:
 			continue
 		if not Combat.can_harm(body, n):
 			continue
+		if not NpcBrain.kept_at((n as Node3D).global_position).is_empty():
+			continue      # in the middle of a fight that is theirs alone: later, perhaps
 		_decided[n] = true
 		if randf() < aggression:
 			_fight(n)

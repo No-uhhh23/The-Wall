@@ -113,6 +113,8 @@ var rest: GroundRest
 var _hazards: Array = []   # delayed ground hits: line spikes, eruptions, death blasts
 var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
+var _yours := false          # the player or someone of theirs has hurt it
+var _others := false         # the last blow was a passing traveller's
 ## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
 var fight: Node
 ## Somebody else decides where it goes (filch.gd): steer(delta) -> Vector3, bonus_loot(rng) -> Array.
@@ -308,6 +310,9 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 			_show_plate()
 			return
 	health = maxf(0.0, health - amount)
+	_others = is_instance_valid(source) and source.has_meta("stranger")
+	if is_instance_valid(source) and not _others:
+		_yours = true
 	_hurt_t = 0.0
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
@@ -355,6 +360,12 @@ func stagger(seconds: float) -> void:
 	_attack = {}
 	_set_state(State.STAGGER)
 	_state_t = seconds
+
+
+## Once it is dead: true if a passing traveller killed it and nobody of yours
+## (you, a companion, your mount) ever hurt it.
+func fell_to_others() -> bool:
+	return _others and not _yours
 
 
 ## Deaths: the rig picks how it falls (MobDeath) from where the killing blow

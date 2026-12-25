@@ -164,6 +164,7 @@ func spawn_one() -> Node3D:
 		get_parent().add_child(npc)
 		_arm(npc, who)
 		Wardrobe.dress(npc, who.wears)
+	npc.set_meta("stranger", true)      # what they kill is not yours (Mob.fell_to_others)
 	npc.global_position = pos + Vector3(0, 0.6, 0)
 	npc.visible = true
 	npc.process_mode = Node.PROCESS_MODE_INHERIT
@@ -190,10 +191,16 @@ func spawn_one() -> Node3D:
 
 func _find_ground() -> Vector3:
 	var space := player.get_world_3d().direct_space_state
-	for attempt in 8:
+	var tries := 0
+	for attempt in 40:
 		var a := randf() * TAU
 		var d := randf_range(spawn_distance.x, spawn_distance.y)
 		var xz := player.global_position + Vector3(cos(a) * d, 0, sin(a) * d)
+		if not NpcBrain.kept_at(xz, 5.0).is_empty():
+			continue      # a fight waits there for the player
+		tries += 1
+		if tries > 8:
+			break
 		var q := PhysicsRayQueryParameters3D.create(xz + Vector3(0, 400, 0), xz + Vector3(0, -400, 0))
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty() and Adventurer.Ways.has_land() and absf(hit.position.y - float(Adventurer.Ways.height.call(xz.x, xz.z))) > 1.0:

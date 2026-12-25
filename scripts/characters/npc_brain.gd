@@ -33,6 +33,51 @@ var _give_up: float = 0.0
 var _stuck := 0.0
 
 
+## Places a roaming traveller walks round and never into: name -> [middle, metres, until].
+## Whoever keeps a fight waiting there for the player says so again every moment (StoryBeyond, QuestBeyond).
+static var _kept := {}
+
+
+static func keep_off(what: String, at: Vector3, metres := 55.0) -> void:
+	_kept[what] = [Vector2(at.x, at.z), metres, Time.get_ticks_msec() + 3000]
+
+
+## The kept place this spot lies in: [middle, metres, until], or [].
+static func kept_at(p: Vector3, more := 0.0) -> Array:
+	for k: String in _kept.keys():
+		var c: Array = _kept[k]
+		if Time.get_ticks_msec() > int(c[2]):
+			_kept.erase(k)
+		elif Vector2(p.x, p.z).distance_to(c[0]) < float(c[1]) + more:
+			return c
+	return []
+
+
+## Where to head for from `p` to get to `goal` without crossing a kept place: `goal`
+## itself, a point on the way round, or straight out for whoever stands inside.
+static func way_round(p: Vector3, goal: Vector3) -> Vector3:
+	var from := Vector2(p.x, p.z)
+	var to := Vector2(goal.x, goal.z)
+	for k: String in _kept:
+		var c: Array = _kept[k]
+		if Time.get_ticks_msec() > int(c[2]):
+			continue
+		var mid: Vector2 = c[0]
+		var r: float = c[1]
+		var out := from - mid
+		var d := out.length()
+		if d < r:
+			var away := mid + (out / d if d > 0.1 else Vector2.RIGHT) * (r + 8.0)
+			return Vector3(away.x, goal.y, away.y)
+		if Geometry2D.get_closest_point_to_segment(mid, from, to).distance_to(mid) >= r:
+			continue
+		# A few steps on along the ring, on the side the goal lies nearer to.
+		var turn := signf(out.angle_to(to - mid))
+		var on := mid + out.rotated((turn if turn != 0.0 else 1.0) * 0.25) / d * maxf(d, r + 4.0)
+		return Vector3(on.x, goal.y, on.y)
+	return goal
+
+
 func _ready() -> void:
 	_pick_target()
 
@@ -63,8 +108,15 @@ func _physics_process(delta: float) -> void:
 			_stare = _something_old()
 		return
 
+	var goal := _target
+	if not _kept.is_empty() and town == null:
+		if not kept_at(_target).is_empty():      # it was chosen before anyone waited there
+			_pick_target()
+			return
+		goal = way_round(body.global_position, _target)
+		to_target = (goal - body.global_position) * Vector3(1, 0, 1)
 	body.move_intent = to_target.normalized()
-	body.nav_goal = _target
+	body.nav_goal = goal
 	body.wants_sprint = false
 	# Walked into something: step up a ledge, go round or elsewhere otherwise.
 	if body.is_finding_way():
@@ -141,4 +193,10 @@ func _pick_target() -> void:
 		_target = Vector3(
 			randf_range(area_min.x, area_max.x), 0.0,
 			randf_range(area_min.y, area_max.y))
+	var c := kept_at(_target)
+	if not c.is_empty():      # straight out of there, from where they stand
+		_target = way_round(body.global_position, _target)
+		if not kept_at(_target).is_empty() or not kept_at(body.global_position).is_empty() or _target.distance_to(body.global_position) < 3.0:
+			var out := (Vector2(body.global_position.x, body.global_position.z) - (c[0] as Vector2)).normalized() * (float(c[1]) + 14.0)
+			_target = Vector3(c[0].x + out.x, 0.0, c[0].y + out.y)
 	_give_up = 20.0

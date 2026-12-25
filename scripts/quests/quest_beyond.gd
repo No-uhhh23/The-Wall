@@ -327,6 +327,7 @@ func _guards(st: Dictionary, l: Dictionary, kinds: Array) -> void:
 
 
 func _keep_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
+	NpcBrain.keep_off(String(id), l.at)
 	if not _alive(l).is_empty() or _busy:
 		return
 	if player.global_position.distance_to(l.at) > (45.0 if st.get("outside", false) else 120.0):
@@ -346,7 +347,7 @@ func _keep_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
 		if far:
 			m.target = player
 		m.died.connect(func(_m: Mob) -> void:
-			if SideQuests.step(id).get("id", "") == st.id and SideQuests.progress(id):
+			if not _m.fell_to_others() and SideQuests.step(id).get("id", "") == st.id and SideQuests.progress(id):
 				_run(_after_fight.bind(id, st, l)))
 
 
