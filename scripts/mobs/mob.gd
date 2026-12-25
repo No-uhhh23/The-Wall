@@ -790,7 +790,9 @@ func _hostiles() -> Array:
 func _valid_target(t) -> bool:
 	if t == null or not is_instance_valid(t) or not (t is Node3D) or not t.is_inside_tree():
 		return false
-	if t == self or t.is_in_group("mobs"):
+	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT):
+		return false
+	if not Combat.duels.is_empty() and not Combat.duel_of(t).is_empty():      # nobody can touch them until it is settled
 		return false
 	if "in_safe_zone" in t and t.in_safe_zone:
 		return false
@@ -1859,8 +1861,8 @@ func _show_plate() -> void:
 
 func _update_plate(delta: float) -> void:
 	if state in [State.ALERT, State.CHASE, State.ATTACK, State.STAGGER]:
-		if _plate_t <= 0.0:
-			FightMarks.watch(self)
+		if is_in_group("damageable"):
+			FightMarks.watch(self)      # it may have been under the ground just now
 		_plate_t = maxf(_plate_t, 3.0)
 	_plate_t -= delta
 

@@ -308,6 +308,32 @@ func lamp(at: Vector3, col: Color, energy: float, reach: float, parent: Node3D =
 	return l
 
 
+## A soft warm shine in the air, `across` metres wide: this is worth walking up to.
+static func glint(across: float, col := Color(1.0, 0.70, 0.32)) -> MeshInstance3D:
+	var halo := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * across
+	halo.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.disable_receive_shadows = true
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	g.gradient = Gradient.new()
+	g.gradient.offsets = PackedFloat32Array([0.0, 0.08, 0.3, 1.0])
+	g.gradient.colors = PackedColorArray([Color(col.lerp(Color(1.0, 0.97, 0.80), 0.5), 0.95), Color(col, 0.55), Color(col.darkened(0.3), 0.13), Color(0, 0, 0, 0)])
+	m.albedo_texture = g
+	halo.material_override = m
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return halo
+
+
 ## A little flame that stands still, for lanterns.
 func _candle_flame(parent: Node3D, at: Vector3, size := 1.0) -> MeshInstance3D:
 	var t := TownMesh.new()

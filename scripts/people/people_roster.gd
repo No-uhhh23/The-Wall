@@ -222,6 +222,8 @@ const LOOKS := {
 	# eighty-two, and he has held a lantern up for most of it: thin silver hair, a full beard, a coat that has been out in the rain
 	"odric": {"hair_style": 4, "beard": 2, "hair_color": Color(0.62, 0.62, 0.64), "skin": 1, "lines": 1.7,
 		"garb": ["folk_coat", Color(0.13, 0.135, 0.155)]},
+	# the Lamplighter: ash hair, eyes like the last of a lamp (scripts/story/vesper.gd)
+	"vesper": {"hair_style": 0, "hair_color": Color(0.19, 0.175, 0.18), "eye_color": Color(0.95, 0.74, 0.34), "skin": 2, "height": 1.05, "garb": ["folk_coat", Color(0.16, 0.15, 0.18)], "cloak": "vesper"},
 	"aurel": {"hair_style": 12, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
 }
 
@@ -231,7 +233,7 @@ static func look_of(who: String) -> Dictionary:
 
 
 ## Display names the story uses that differ from "name" above.
-const ALIASES := {"Warden Hask": "hask", "Custodian Aurel": "aurel", "Ilse Vane": "ilse"}
+const ALIASES := {"Vesper the Lamplighter": "vesper", "Warden Hask": "hask", "Custodian Aurel": "aurel", "Ilse Vane": "ilse"}
 
 
 ## How old someone is, by full or short name (0 when not on the roster).

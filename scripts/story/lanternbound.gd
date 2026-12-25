@@ -14,23 +14,34 @@ const NAMES := ["Ashe", "Corwen", "Ivo", "Lisbet", "Morrow", "Pell", "Quenna", "
 
 ## Spawns one Lanternbound on the ground at `at`, hunting `target`.
 ## on_death is called once when they die. Returns the body (or null).
-static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable = Callable(), level := 1) -> Node3D:
+static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable = Callable(), level := 1, vesper := false) -> Node3D:
 	if not ResourceLoader.exists(NPC_SCENE):
 		return null
 	var npc: CharacterBody3D = load(NPC_SCENE).instantiate()
 	npc.display_name = "%s the Lanternbound" % NAMES.pick_random()
 	npc.set_meta("story", true)
-	npc.set_meta("lanternbound", true)
+	npc.set_meta("lanternbound", not vesper)
+	if vesper:      # themselves, cloak thrown back to fight (Vesper)
+		npc.display_name = "Vesper the Lamplighter"
+		npc.class_id = "shadow"
+		npc.sex = "female"
+		npc.built_in_steps = true
+		npc.visible = false
+		npc.set_meta("vesper", true)
+		npc.add_to_group("story_voice")
 	parent.add_child(npc)
 	npc.global_position = at + Vector3(0, 0.6, 0)
 	var brain := npc.get_node_or_null("NpcBrain")
 	if brain:
-		brain.area_min = Vector2(at.x - 25, at.z - 25)
-		brain.area_max = Vector2(at.x + 25, at.z + 25)
+		var room := 25.0
+		if vesper:
+			brain.post = at
+		brain.area_min = Vector2(at.x - room, at.z - room)
+		brain.area_max = Vector2(at.x + room, at.z + room)
 		brain.shaft_point = at
 	var c := Combat.combatant_of(npc)
 	if c:
-		c.equip(WeaponData.make(KITS.pick_random()))
+		c.equip(WeaponData.make(KITS.pick_random() if not vesper else "sword"))
 		c.pack.gold = randi_range(8, 30) * level
 		c.pack.items.append(Combat.random_loot())
 	var h := Combat.health_of(npc)
@@ -39,21 +50,10 @@ static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable 
 		h.health = h.max_health
 		if on_death.is_valid():
 			h.died.connect(func(_k: Node) -> void: on_death.call(), CONNECT_ONE_SHOT)
-	# The lantern: a small cold light at the hip.
-	var lamp := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.09
-	sm.height = 0.18
-	lamp.mesh = sm
-	lamp.position = Vector3(0.3, 0.95, 0.1)
-	lamp.material_override = ArtStyle.glow(Color(0.7, 0.95, 1.0), 5.0)
-	npc.add_child(lamp)
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.7, 0.95, 1.0)
-	light.light_energy = 1.4
-	light.omni_range = 5.0
-	light.position = lamp.position
-	npc.add_child(light)
+	if vesper:
+		_dress(npc)
+	else:
+		Vesper.give_lantern(npc, true)
 	var cb := npc.get_node_or_null("NpcCombatBrain")
 	if cb:
 		cb.aggression = 1.0
@@ -61,6 +61,15 @@ static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable 
 		if is_instance_valid(target) and cb.has_method("_fight"):
 			cb.call_deferred("_fight", target)
 	return npc
+
+
+static func _dress(npc: Adventurer) -> void:
+	await Vesper.read_ahead(npc.get_tree())
+	if is_instance_valid(npc) and npc.is_inside_tree():
+		await npc.look.build_in_steps()
+	if is_instance_valid(npc) and npc.is_inside_tree():
+		Vesper.give_lantern(npc, true)
+		npc.visible = true
 
 
 ## A ring of `count` around `center`, each hunting target.

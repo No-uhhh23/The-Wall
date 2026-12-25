@@ -26,6 +26,7 @@ func _initialize() -> void:
 	var only: PackedStringArray = args[0].split(",") if args.size() > 0 else PackedStringArray()
 	var styles := {"hair_men_swept": swept, "hair_men_undercut": undercut, "hair_men_topknot": topknot,
 		"hair_men_mane": mane, "hair_men_crest": crest, "hair_men_tail": tail, "hair_men_spikes": spikes,
+		"hair_hooded": hooded,
 		"beard_short": beard.bind("short"), "beard_full": beard.bind("full"), "beard_long": beard.bind("long"),
 		"beard_goatee": beard.bind("goatee")}
 	if only.is_empty() or "beard_shade" in only:
@@ -252,6 +253,61 @@ func undercut() -> void:
 		var a := lerpf(108.0, 252.0, k / 11.0)
 		lock(way(a + jit(4), 60 + jit(4)), Vector3(d_x(a) * 0.2, -1.0, -0.2),
 			{"len": 0.07, "w": 0.0165, "off": 0.009, "vol": 0.008, "flick": 0.012, "thick": 0.4})
+
+
+## What shows of long hair in the opening of a hood (Vesper): parted a little left of the middle, drawn
+## aside over the brow in full locks that fall past the temples to the jaw. Nothing further back.
+func hooded() -> void:
+	const PART := 9.0
+	for k in 3:              # along the parting itself
+		var way_back := PackedVector3Array()
+		for i in 7:
+			way_back.append(on_skull(way(PART + (k - 1) * 5.0, 20.0 + i * 11.0), 0.012))
+		path_lock(_bend(way_back, 10), {"w": 0.009, "thick": 0.2, "taper": 6.0})
+	for s: float in [-1.0, 1.0]:
+		for layer in 2:      # flat ones underneath, so no scalp shows, then the full ones
+			for k in 8:      # from the parting, the lowest nearest the brow
+				var t := k / 7.0
+				var off := (0.013 if layer == 0 else 0.019 + 0.003 * t)      # Vesper's brow is rounder than the skull above
+				var fall := rng.randf_range(-0.012, 0.012) - 0.018 * absf(sin(k * 2.3))
+				var pts := PackedVector3Array([
+					on_skull(way(PART - s * 3.0, lerpf(20.0, 84.0, t)), off * 0.8),
+					on_skull(way(PART * 0.5 + s * 16.0, lerpf(15.0, 56.0, t) + jit(3)), off + 0.004 + (jit(0.002) if layer else 0.0)),
+					on_skull(way(s * (36.0 + 12.0 * t), lerpf(3.0, 17.0, t) + jit(2)), off + 0.003),
+					Vector3(s * lerpf(0.063, 0.080, t), 0.052 + 0.012 * t, lerpf(0.072, 0.034, t)),
+					Vector3(s * lerpf(0.062, 0.077, t), 0.002, lerpf(0.074, 0.040, t)),
+					Vector3(s * lerpf(0.052, 0.068, t), -0.050 + fall, lerpf(0.080, 0.054, t))])
+				path_lock(_bend(pts, 18), {"w": (0.017 if layer == 0 else lerpf(0.0095, 0.0155, t)), "thick": 0.25 if layer == 0 else 0.5, "taper": 3.4, "root": 0.55})
+		for k in 4:          # shorter ones that fall over the brow and turn aside
+			var t := k / 3.0
+			var x := s * lerpf(0.016, 0.052, t) + 0.006
+			path_lock(_bend(PackedVector3Array([
+				on_skull(way(PART - s * 2.0 + s * lerpf(0.0, 12.0, t), lerpf(66.0, 46.0, t)), 0.021),
+				on_skull(way(PART * 0.8 + s * lerpf(4.0, 28.0, t), lerpf(30.0, 21.0, t)), 0.027),
+				Vector3(x, 0.092 - 0.004 * k, lerpf(0.094, 0.080, t)),
+				Vector3(x + s * 0.007, 0.066 - 0.007 * k + jit(0.004), lerpf(0.098, 0.086, t)),
+				Vector3(x + s * 0.017, 0.048 - 0.014 * k + jit(0.004), lerpf(0.096, 0.086, t))]), 14),
+				{"w": lerpf(0.0095, 0.0075, t), "thick": 0.5, "taper": 2.6, "root": 0.75})
+		for k in 2:          # thin loose ones over the cheek
+			path_lock(_bend(PackedVector3Array([
+				on_skull(way(PART + s * (6.0 + k * 8.0), 21.0 + k * 5.0), 0.022),
+				on_skull(way(s * (30.0 + k * 5.0), 8.0 - k * 2.0), 0.024),
+				Vector3(s * (0.054 + 0.004 * k), 0.040, 0.088 - 0.006 * k),
+				Vector3(s * (0.051 + 0.006 * k), -0.008, 0.088 - 0.006 * k),
+				Vector3(s * (0.040 + 0.010 * k), -0.040 - 0.022 * k, 0.092 - 0.006 * k)]), 16), {"w": 0.0045, "thick": 0.5, "taper": 2.4})
+
+
+## A smooth way through a few points.
+func _bend(through: PackedVector3Array, seg: int) -> PackedVector3Array:
+	var curve := Curve3D.new()
+	var n := through.size()
+	for i in n:
+		var along := (through[mini(i + 1, n - 1)] - through[maxi(i - 1, 0)]) / 6.0
+		curve.add_point(through[i], -along, along)
+	var pts := PackedVector3Array()
+	for i in seg + 1:
+		pts.append(curve.sample_baked(curve.get_baked_length() * i / seg, true))
+	return pts
 
 
 ## Runs a lock over the skull from a root to a point where hair is tied.

@@ -22,6 +22,7 @@ const CLOAK_SHADERS := {
 	"water": "water_cloak.gdshader",
 	"dragon": "dragon_cloak.gdshader",
 	"apothecary": "apothecary_cloak.gdshader",
+	"vesper": "vesper_cloak.gdshader",
 }
 
 ## Eye colour and glow strength per class.
@@ -59,6 +60,7 @@ const CLOAK_TOON := {
 	"dragon": {"translucency": 1.2, "translucency_color": Color(1.0, 0.45, 0.12), "rim_strength": 0.4,
 		"rim_color": Color(1.0, 0.6, 0.3)},
 	"apothecary": {"rim_strength": 0.2, "specular_strength": 0.2},
+	"vesper": {"rim_strength": 0.25, "specular_strength": 0.0},
 }
 
 ## Ink outline colour per class (from res://art/shaders/outline.gdshader).
@@ -144,6 +146,16 @@ static func finery() -> Material:
 		mat.next_pass = _shader_mat("finery_outline.gdshader")
 		_cache["finery"] = mat
 	return _cache["finery"]
+
+
+## The same clothes, everything in them washed towards `wash`.
+static func finery_washed(id: String, wash: Color) -> Material:
+	var key := "finery_" + id
+	if not _cache.has(key):
+		var mat: ShaderMaterial = finery().duplicate()
+		mat.set_shader_parameter("wash", wash)
+		_cache[key] = mat
+	return _cache[key]
 
 
 static func eyes(class_id: String) -> Material:

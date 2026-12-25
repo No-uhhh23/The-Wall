@@ -173,6 +173,7 @@ func _finish_loading() -> void:
 	clear.append_array(wonders.clearings())
 	for l in landmarks.get_children():
 		clear.append_array(l.get_meta("clearings", []))   # what a landmark has built outside its own round (Windhallow's road)
+	clear.append([StoryBeyond.camp_xz(gen), 9.0, 5.6])      # where Wick and the others slept
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
 	scatter.near = near

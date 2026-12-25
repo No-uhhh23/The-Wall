@@ -262,7 +262,7 @@ func _speaker_node(who: String) -> Node3D:
 	var best_d := 14.0
 	if who == ShopPeople.LILY and str(me.get("class_id")) == "apothecary":
 		return me      # you are her
-	for n in me.get_tree().get_nodes_in_group("npcs"):
+	for n in me.get_tree().get_nodes_in_group("npcs") + me.get_tree().get_nodes_in_group("story_voice"):
 		if not (n is Node3D) or n == me or not (n as Node3D).is_visible_in_tree():
 			continue
 		var match_name := (key != "" and str(n.get_meta("people_key", "")) == key) \

@@ -21,9 +21,6 @@ const Ways := preload("res://scripts/world/ways.gd")
 
 ## How close you must be for a site's guardians to appear.
 const GUARD_RANGE := 140.0
-## Where the camp's bedrolls lie round the fire (angles).
-const BED_FIRST := 0.6
-const BED_STEP := 1.6
 ## Monster level per site (the land's own monsters go 1 by the Wall to 6 far north).
 const SITE_LEVEL := {"camp": 1, "beacon": 2, "castle": 3}
 
@@ -89,6 +86,29 @@ func site_position(site: String) -> Vector3:
 	return _sites[site]
 
 
+## Level ground for the camp (or another site with nothing built there), the same every time.
+static func camp_xz(land: BeyondWorldGen, site := "camp") -> Vector2:
+	var near := land.find_flat(MainQuest.site_xz(site), 120.0, 2.0)
+	if site != "camp":
+		return near
+	# find_flat looks every 8 m: a step or two aside there is often a better place to lie down
+	var best := near
+	var least := INF
+	for x in range(-14, 15, 2):
+		for z in range(-14, 15, 2):
+			var q := near + Vector2(x, z)
+			var h := land.height_at(q.x, q.y)
+			var rough := q.distance_to(near) * 0.004
+			for r: float in [2.0, 4.0, 6.0, 9.0]:
+				for k in 8:
+					var o := Vector2.from_angle(k * TAU / 8.0 + r) * r
+					rough = maxf(rough, absf(land.height_at(q.x + o.x, q.y + o.y) - h) / (1.0 + r * 0.25))
+			if rough < least:
+				least = rough
+				best = q
+	return best
+
+
 func _site_ground(site: String) -> Vector3:
 	if site.begins_with("lair:"):
 		return _lair_ground(StringName(site.substr(5)))
@@ -103,7 +123,7 @@ func _site_ground(site: String) -> Vector3:
 						return _ground(root.get_meta("chest_spot") + Vector3(0, 2.0, 0), 6.0)
 					return _ground(root.global_position + root.global_basis * Vector3(0, 0, 12.0))
 				return root.global_position
-	var xz := gen.find_flat(MainQuest.site_xz(site), 120.0, 2.0) if gen else MainQuest.site_xz(site)
+	var xz := camp_xz(gen, site) if gen else MainQuest.site_xz(site)
 	return _ground(Vector3(xz.x, 0.0, xz.y))
 
 
@@ -331,7 +351,7 @@ var _beds_taken := 0
 ## Head down in the lost crossers' things, back to the way you come from: "something is picking through it".
 func _over_the_beds(m: Mob) -> void:
 	var at := site_position("camp")
-	var a := BED_FIRST + (_beds_taken % 3) * BED_STEP
+	var a := LostCamp.BEDS[_beds_taken % 3]
 	_beds_taken += 1
 	var out := Vector3(cos(a), 0, sin(a))
 	var g := _open_ground(at + out * (2.9 + m.collision_size().x), at, false)
@@ -396,6 +416,29 @@ func _open_ground(p: Vector3, at: Vector3, inside: bool) -> Vector3:
 	return g
 
 
+## Where someone waits for you at `at`: the nearest open ground on your side of it, from `off` metres out, with `room` metres
+## free all round. Never up on what is built there: the Beacon's own top is 120 m up, the gate on the pass 13.
+func _waits_at(at: Vector3, off: float, room: float) -> Vector3:
+	var to := player.global_position - at
+	var mine := atan2(to.z, to.x)
+	for need: float in [room, room * 0.5, 0.0]:
+		for r in range(int(off), 61, 3):
+			for k in 16:
+				var a := mine + (k + 1) / 2 * (1 if k % 2 else -1) * TAU / 16.0
+				var g := _open_ground(at + Vector3(cos(a), 0, sin(a)) * r, at, false)
+				if g == Vector3.INF:
+					continue
+				var free := true
+				for i in (8 if need > 0.0 else 0):
+					var beside := _open_ground(g + Vector3(cos(i * TAU / 8.0), 0, sin(i * TAU / 8.0)) * need, at, false)
+					if beside == Vector3.INF or absf(beside.y - g.y) > need * 0.5:
+						free = false
+						break
+				if free:
+					return g
+	return _ground(player.global_position + to.limit_length(1.0) * -6.0)
+
+
 ## Whether a creature gets from a to b in a straight run: no slope too steep, nothing solid in the way.
 func _clear_run(a: Vector3, b: Vector3, slope_only: bool) -> bool:
 	if gen == null:
@@ -452,13 +495,12 @@ func _ensure_props(c: Dictionary) -> void:
 		_pickup = null
 		_pickup_site = want
 		if want == "camp":
-			# Under the lean-to (see _build_camp).
+			# On the fallen canvas.
 			var camp: Node3D = _props.get("camp")
-			var at := camp.to_global(Vector3(-3.4, 0, -1.2) + Vector3(0, 0, 1.3).rotated(Vector3.UP, 0.5)) if is_instance_valid(camp) else site_position("camp")
-			_pickup = _make_glow_pickup(_ground(at), Color(1.0, 0.82, 0.45))
+			_pickup = _lay_out(LostCamp.journal(), _ground(camp.to_global(LostCamp.JOURNAL_AT) if is_instance_valid(camp) else site_position("camp")))
 			thought(L.CAMP_CLEARED)
 		elif want == "castle":
-			_pickup = _make_glow_pickup(site_position("castle"), _accent())
+			_pickup = _lay_out(LostCamp.sigil(_accent()), site_position("castle"))
 			thought(MainQuest.lines(L.CASTLE_CLEARED))
 
 
@@ -492,6 +534,15 @@ func _check_pickup(c: Dictionary, site: String) -> void:
 		toast("Received: %s" % MainQuest.crown()["sigil"])
 		Journey.complete_step(&"mq3_wardens_oath", "take_sigil")
 		thought(MainQuest.lines(L.SIGIL_TAKEN))
+
+
+## A real thing to take, there to be looked at a moment before it can be.
+func _lay_out(thing: Node3D, at: Vector3) -> Node3D:
+	thing.name = "StoryPickup"
+	thing.set_meta("ready_at", Time.get_ticks_msec() + 2500)
+	add_child(thing)
+	thing.global_position = at
+	return thing
 
 
 func _make_glow_pickup(at: Vector3, color: Color) -> Node3D:
@@ -528,56 +579,18 @@ func _make_glow_pickup(at: Vector3, color: Color) -> Node3D:
 	return s
 
 
-## The lost crossers' camp: a lean-to, three bedrolls, a cold fire ring,
-## scattered packs and a snapped tent pole.
+## The lost crossers' camp, put up a little at a time long before you come near.
 func _build_camp(at: Vector3) -> Node3D:
-	var root := Node3D.new()
-	root.name = "LostCamp"
-	add_child(root)
-	root.global_position = at
-	var canvas := ArtStyle.cloth(Color(0.62, 0.55, 0.42))
-	var wood := ArtStyle.toon(Color(0.42, 0.29, 0.18))
-	var stone := ArtStyle.toon(Color(0.5, 0.5, 0.52))
-	var ash := ArtStyle.toon(Color(0.16, 0.15, 0.14))
-	var roll_cols := [Color(0.45, 0.2, 0.18), Color(0.25, 0.33, 0.45), Color(0.35, 0.4, 0.25)]
-	# Fire ring.
-	for i in 9:
-		var a := i * TAU / 9.0
-		_prop(root, SphereMesh.new(), Vector3(cos(a) * 0.7, 0.1, sin(a) * 0.7), Vector3(0.28, 0.2, 0.28), stone)
-	_prop(root, CylinderMesh.new(), Vector3(0, 0.03, 0), Vector3(1.0, 0.03, 1.0), ash)
-	for i in 3:
-		_prop(root, CylinderMesh.new(), Vector3(0, 0.12, 0), Vector3(0.06, 0.45, 0.06), wood, Vector3(PI / 2, i * PI / 3, 0))
-	# Bedrolls around the fire.
-	for i in 3:
-		var a := BED_FIRST + i * BED_STEP
-		var p := Vector3(cos(a) * 2.6, 0.12, sin(a) * 2.6)
-		_prop(root, CapsuleMesh.new(), p, Vector3(0.32, 0.9, 0.32), ArtStyle.cloth(roll_cols[i]), Vector3(PI / 2, -a, 0))
-	# Lean-to of canvas over two poles, one snapped.
-	var lean := Node3D.new()
-	root.add_child(lean)
-	lean.position = Vector3(-3.4, 0, -1.2)
-	lean.rotation.y = 0.5
-	_prop(lean, CylinderMesh.new(), Vector3(-1.2, 0.9, 0), Vector3(0.05, 0.9, 0.05), wood)
-	_prop(lean, CylinderMesh.new(), Vector3(1.2, 0.45, 0), Vector3(0.05, 0.45, 0.05), wood, Vector3(0, 0, 0.5))
-	_prop(lean, BoxMesh.new(), Vector3(0, 0.75, 0.6), Vector3(2.6, 0.03, 1.6), canvas, Vector3(0.75, 0, 0.12))
-	# Spilled packs.
-	for i in 4:
-		var p := Vector3(randf_range(-3.5, 3.5), 0.18, randf_range(-3.5, 3.5))
-		if p.length() < 1.4:
-			p = p.normalized() * 1.8
-		_prop(root, SphereMesh.new(), p, Vector3(0.3, 0.22, 0.24), ArtStyle.toon(Color(0.4, 0.28, 0.17)), Vector3(0, randf() * TAU, 0))
-	return root
-
-
-func _prop(parent: Node3D, mesh: PrimitiveMesh, pos: Vector3, scl: Vector3, mat: Material, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.position = pos
-	mi.rotation = rot
-	mi.scale = scl
-	mi.material_override = mat
-	parent.add_child(mi)
-	return mi
+	var camp := LostCamp.new()
+	camp.name = "LostCamp"
+	camp.gen = gen
+	camp.beyond = beyond
+	camp.player = player
+	camp.biome = gen.biome_at(at.x, at.z) if gen else 0
+	add_child(camp)
+	camp.global_position = at
+	camp.raise()
+	return camp
 
 
 # ------------------------------------------------------------ the Beacon
@@ -647,54 +660,20 @@ func _vesper_glimpse() -> void:
 	var dir := to_player.normalized() if to_player.length() > 1.0 else Vector3.FORWARD
 	# Behind and to the side of the player, up a little if the ground rises.
 	var p := _ground(player.global_position + dir.rotated(Vector3.UP, 0.9) * 38.0)
-	var root := Node3D.new()
-	root.name = "LanternFigure"
-	add_child(root)
-	root.global_position = p
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.32
-	cap.height = 1.8
-	body.mesh = cap
-	body.position.y = 0.9
-	body.material_override = ArtStyle.toon(Color(0.08, 0.07, 0.1))
-	root.add_child(body)
-	var hood := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.5
-	cone.height = 2.0
-	hood.mesh = cone
-	hood.position.y = 1.0
-	hood.material_override = ArtStyle.cloth(Color(0.12, 0.1, 0.14), Color(0.55, 0.45, 0.25))
-	root.add_child(hood)
-	var lamp := MeshInstance3D.new()
-	var lm := SphereMesh.new()
-	lm.radius = 0.14
-	lm.height = 0.28
-	lamp.mesh = lm
-	lamp.position = Vector3(0.45, 1.0, 0)
-	lamp.material_override = ArtStyle.glow(Color(0.65, 0.95, 1.0), 6.0)
-	root.add_child(lamp)
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.6, 0.9, 1.0)
-	light.light_energy = 3.0
-	light.omni_range = 9.0
-	light.position = lamp.position
-	root.add_child(light)
-	var look := player.global_position - root.global_position
-	root.rotation.y = atan2(-look.x, -look.z)
+	var v := Vesper.make(self, p, player, true)
+	v.display_name = ""      # nobody here knows the name yet
+	v.name = "LanternFigure"
+	while is_instance_valid(v) and not v.visible:
+		await get_tree().process_frame
+	if not is_instance_valid(v):
+		return
 	thought(L.VESPER_GLIMPSE)
 	# She waits until you get close or a few seconds pass, then is gone.
 	var t := 0.0
-	while t < 7.0 and is_instance_valid(player) and player.global_position.distance_to(root.global_position) > 14.0:
+	while t < 7.0 and is_instance_valid(player) and player.global_position.distance_to(v.global_position) > 14.0:
 		await get_tree().create_timer(0.2).timeout
 		t += 0.2
-	var tw := create_tween().set_parallel()
-	tw.tween_property(light, "light_energy", 30.0, 0.25)
-	MainQuest.squash_out(tw, root, 0.35, 0.15)
-	await tw.finished
-	root.queue_free()
+	await Vesper.leave(v)
 	thought(L.VESPER_GONE)
 
 
@@ -878,7 +857,7 @@ const BOSS_LINES := {
 }
 
 var _light: Node3D
-var _vesper: Node3D
+var _vesper: Adventurer
 var _rivals: Array = []
 var _rivals_key := ""
 var _boss: Node
@@ -967,12 +946,10 @@ func _tick_lights(c: Dictionary, _temple: Vector3) -> void:
 
 func _tick_meet(c: Dictionary, temple: Vector3) -> void:
 	if not is_instance_valid(_vesper):
-		_vesper = make_vesper(self, _ground(temple + Vector3(0, 0, 6)))
-	if _vesper.global_position.distance_to(player.global_position) > 9.0:
+		_vesper = Vesper.make(self, _ground(temple + Vector3(0, 0, 6)), player)
+	if not _vesper.visible or _vesper.global_position.distance_to(player.global_position) > 9.0:
 		return
 	_run(func() -> void:
-		var look := player.global_position - _vesper.global_position
-		_vesper.rotation.y = atan2(-look.x, -look.z)
 		await dialogue.say(MainQuest.lines(L.VESPER_MEET))
 		var pick := await dialogue.ask(L.VESPER, MainQuest.fmt(L.VESPER_ASK), L.VESPER_OPTIONS)
 		var picks := [&"listened", &"accused", &"warned"]
@@ -980,63 +957,9 @@ func _tick_meet(c: Dictionary, temple: Vector3) -> void:
 		MainQuest.choose(&"vesper_offer", picks[pick], sway[pick])
 		await dialogue.say(MainQuest.lines([L.VESPER_HOW, L.VESPER_WICK, L.VESPER_WALL][pick]))
 		await dialogue.say(MainQuest.lines(L.VESPER_LEAVES))
-		await _vanish(_vesper)
+		await Vesper.leave(_vesper)
 		_vesper = null
 		Journey.complete_step(c["quest"], "meet_vesper"))
-
-
-## Vesper: a hooded figure in charcoal and old gold, with a lantern whose
-## light never flickers. Used beyond and (by StoryOutpost) at the Shrine.
-static func make_vesper(parent: Node, at: Vector3) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Vesper"
-	parent.add_child(root)
-	root.global_position = at
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.32
-	cap.height = 1.8
-	body.mesh = cap
-	body.position.y = 0.9
-	body.material_override = ArtStyle.toon(Color(0.08, 0.07, 0.1))
-	root.add_child(body)
-	var cloak := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.55
-	cone.height = 2.0
-	cloak.mesh = cone
-	cloak.position.y = 1.0
-	cloak.material_override = ArtStyle.cloth(Color(0.12, 0.1, 0.14), Color(0.62, 0.5, 0.26))
-	root.add_child(cloak)
-	var lamp := MeshInstance3D.new()
-	var lm := SphereMesh.new()
-	lm.radius = 0.14
-	lm.height = 0.28
-	lamp.mesh = lm
-	lamp.position = Vector3(0.45, 1.0, 0)
-	lamp.material_override = ArtStyle.glow(Color(0.7, 0.95, 1.0), 6.0)
-	root.add_child(lamp)
-	var light := OmniLight3D.new()
-	light.name = "Lamp"
-	light.light_color = Color(0.7, 0.95, 1.0)
-	light.light_energy = 3.0
-	light.omni_range = 10.0
-	light.position = lamp.position
-	root.add_child(light)
-	return root
-
-
-func _vanish(n: Node3D) -> void:
-	if not is_instance_valid(n):
-		return
-	var light := n.get_node_or_null("Lamp") as OmniLight3D
-	var tw := create_tween().set_parallel()
-	if light:
-		tw.tween_property(light, "light_energy", 30.0, 0.25)
-	MainQuest.squash_out(tw, n, 0.35, 0.15)
-	await tw.finished
-	n.queue_free()
 
 
 # --- Lanternbound -------------------------------------------------------------
@@ -1196,12 +1119,10 @@ func _tick_echo(c: Dictionary, ribs: Vector3, d: float) -> void:
 ## the Claim is invoked. The Claim is an ordinary duel from Combat: ring,
 ## yield at 1 HP, forfeit if you leave the ring.
 func _make_claimant(at: Vector3) -> Node3D:
-	var v := Lanternbound.spawn(self, at, null, Callable(), 6)
+	var v := Lanternbound.spawn(self, at, null, Callable(), 6, true)
 	if v == null:
 		return null
-	v.display_name = "Vesper the Lamplighter"
-	v.set_meta("lanternbound", false)
-	v.set_meta("vesper", true)
+	v.set_meta(Combat.KEPT, true)      # what roams the pass leaves the two of them alone
 	var cb := v.get_node_or_null("NpcCombatBrain")
 	if cb:
 		cb.aggression = 0.0
@@ -1211,10 +1132,7 @@ func _make_claimant(at: Vector3) -> Node3D:
 		h.max_health *= 1.5
 		h.health = h.max_health
 		# Killed outside the Claim (someone hit her before it was invoked).
-		h.died.connect(func(_k: Node) -> void: _on_claimant_killed(), CONNECT_ONE_SHOT)
-	var c := Combat.combatant_of(v)
-	if c:
-		c.equip(WeaponData.make("sword"))
+		h.died.connect(func(k: Node) -> void: _on_claimant_killed(k), CONNECT_ONE_SHOT)
 	return v
 
 
@@ -1222,7 +1140,7 @@ func _tick_claim(c: Dictionary, pass_pos: Vector3) -> void:
 	if _claim_settled:
 		return
 	if not is_instance_valid(_claimant):
-		_claimant = _make_claimant(pass_pos + Vector3(0, 0.5, 0))
+		_claimant = _make_claimant(_waits_at(pass_pos, 0.0, 6.0) + Vector3(0, 0.5, 0))
 		if _claimant == null:
 			# No fighter scene: the Claim can't be fought, so it is conceded.
 			_claim_result(true)
@@ -1230,13 +1148,13 @@ func _tick_claim(c: Dictionary, pass_pos: Vector3) -> void:
 	if Combat.duel_of(_claimant) or Combat.duel_of(player):
 		return
 	_claim_cooldown -= 0.25
-	if _claim_cooldown > 0.0 or Combat.is_dead(_claimant):
+	if _claim_cooldown > 0.0 or Combat.is_dead(_claimant) or not _claimant.visible:
 		return
 	if _claimant.global_position.distance_to(player.global_position) > 8.0:
 		return
 	_run(func() -> void:
 		var look := player.global_position - _claimant.global_position
-		_claimant.rotation.y = atan2(-look.x, -look.z)
+		create_tween().tween_property(_claimant, "rotation:y", _claimant.rotation.y + angle_difference(_claimant.rotation.y, atan2(-look.x, -look.z)), 0.35).set_trans(Tween.TRANS_SINE)
 		if not _claim_spoken:
 			_claim_spoken = true
 			await dialogue.say(MainQuest.lines(L.VESPER_PASS))
@@ -1270,8 +1188,11 @@ func _on_claim_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 			_claim_cooldown = 10.0)
 
 
-func _on_claimant_killed() -> void:
+func _on_claimant_killed(by: Node) -> void:
 	if _claim_settled or not MainQuest.at(&"mq10_highcrag", "win_claim"):
+		return
+	if not Combat.is_yours(by):      # a fall, the water: no doing of yours, and they come back
+		_claimant = null
 		return
 	_claim_settled = true
 	thought(L.CLAIM_BROKEN)
@@ -1290,12 +1211,7 @@ func _claim_result(won: bool) -> void:
 		MainQuest.choose(&"claim", &"won", {"vesper": 1, "hask": 1})
 		_return_spark()
 		if is_instance_valid(_claimant):
-			# Vanish the fighter the same way the story's Vesper always leaves.
-			var lamp := OmniLight3D.new()
-			lamp.name = "Lamp"
-			lamp.position.y = 1.0
-			_claimant.add_child(lamp)
-			await _vanish(_claimant)
+			await Vesper.leave(_claimant)
 		_claimant = null
 		Journey.complete_step(&"mq10_highcrag", "win_claim"))
 
@@ -1320,12 +1236,10 @@ const ENDING_SWAY := {
 
 func _tick_ending(c: Dictionary, beacon: Vector3) -> void:
 	if not is_instance_valid(_vesper):
-		_vesper = make_vesper(self, _ground(beacon + Vector3(4, 0, 8)))
-	if _vesper.global_position.distance_to(player.global_position) > 10.0:
+		_vesper = Vesper.make(self, _waits_at(beacon, 12.0, 2.0), player, true)
+	if not _vesper.visible or _vesper.global_position.distance_to(player.global_position) > 10.0:
 		return
 	_run(func() -> void:
-		var look := player.global_position - _vesper.global_position
-		_vesper.rotation.y = atan2(-look.x, -look.z)
 		await dialogue.say(MainQuest.lines(L.VESPER_BEACON))
 		var open := MainQuest.endings_open()
 		if open.has(&"home"):
@@ -1356,7 +1270,7 @@ func _tick_ending(c: Dictionary, beacon: Vector3) -> void:
 		if ctl:
 			ctl.set_physics_process(true)
 		await dialogue.say(MainQuest.lines(L.VESPER_AFTER[String(ending)]))
-		await _vanish(_vesper)
+		await Vesper.leave(_vesper)
 		_vesper = null
 		thought(L.ENDING_GO_HOME)
 		Journey.complete_step(c["quest"], String(c["step"]["id"])))

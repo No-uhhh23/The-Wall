@@ -22,6 +22,8 @@ uniform vec4 shadow_tint : source_color = vec4(0.30, 0.32, 0.52, 1.0);
 uniform vec4 rim_color : source_color = vec4(1.0, 0.95, 0.82, 1.0);
 uniform float glow_energy = 3.0;
 // Plain wool (armory.py WOOL, known by its hue) dyed per person; alpha 0 = as sculpted.
+// the whole piece washed darker (CharacterMaterials.finery_washed)
+uniform vec3 wash : source_color = vec3(1.0);
 instance uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 const vec3 WOOL = vec3(1.0, 0.607, 0.443);
 
@@ -67,7 +69,8 @@ void fragment() {
 		float shade = pow(top / 0.478, 2.2);
 		base = mix(base, dark_floor(dye.rgb * shade, 0.065), wool * dye.a);
 	}
-	vec3 trim = pow(max(v_trim.rgb, 0.0), vec3(2.2));
+	base *= wash;
+	vec3 trim = pow(max(v_trim.rgb, 0.0), vec3(2.2)) * wash;
 	float d = max(UV2.x, 0.0);   // edges sampled outside their triangle can run below zero
 	float tw = v_trim.a * 0.02;
 	float px = max(fwidth(d), 0.00002);

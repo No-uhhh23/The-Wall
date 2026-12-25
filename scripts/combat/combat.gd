@@ -210,11 +210,21 @@ static func display_name_of(node: Node) -> String:
 
 # --- the rules -------------------------------------------------------------
 
+## Somebody the story keeps for the player: only the player, or who crosses with them, may
+## lay a hand on this one, and creatures look past them (Mob._valid_target).
+const KEPT := &"kept_for_player"
+
+
+static func is_yours(attacker: Node) -> bool:
+	return attacker != null and is_instance_valid(attacker) and (is_local_player(attacker) or attacker.get_meta(&"party", "") == "you")
+
 ## May `attacker` hurt `target` right now?
 static func can_harm(attacker: Node, target: Node) -> bool:
 	if target == null or not is_instance_valid(target) or is_dead(target):
 		return false
 	if attacker == target:
+		return false
+	if target.has_meta(KEPT) and not is_yours(attacker):
 		return false
 	if attacker == null or not is_instance_valid(attacker):
 		return not in_safe_zone(target)   # falling rocks, traps
