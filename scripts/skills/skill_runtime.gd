@@ -425,7 +425,6 @@ static func _incoming(attacker: Node, target: Node, amount: float, info: Diction
 			info["evaded"] = true
 			if target is Node3D:
 				CombatFX.glint(target as Node3D, Color(0.75, 0.6, 1.0))
-				CombatFX.number((target as Node3D).get_parent() as Node3D, (target as Node3D).global_position + Vector3(0, 2.1, 0), "Evaded", Color(0.85, 0.8, 1.0))
 			return 0.0
 		# Mirror Plate: blows turned aside and sent back.
 		var mirror: Dictionary = state.get("mirror", {})

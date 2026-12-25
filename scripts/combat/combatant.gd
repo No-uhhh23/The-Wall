@@ -756,9 +756,7 @@ func _feint() -> void:
 	_set_state(State.IDLE)
 	_set_pose(CombatMoves.pose(CombatMoves.guard_pose(weapon)), 18.0)
 	CombatSounds.play("feint", body.global_position + Vector3(0, 1.2, 0))
-	if Combat.is_local_player(body):
-		CombatFX.number(body.get_parent() as Node3D, body.global_position + Vector3(0, 2.2, 0), "Feint", Color(0.8, 0.8, 0.9))
-	else:
+	if not Combat.is_local_player(body):
 		CombatDepth.bark(body, "feint")
 
 

@@ -67,6 +67,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Your story fights are yours** (`NpcBrain.keep_off`, `kept_at`, `way_round`; `Mob.fell_to_others`): while a story or side quest fight is owed, roaming travellers
   walk round within 55 m of it, don't appear there and pick no quarrel with someone inside. Whoever keeps such a fight says `keep_off` every moment. A creature
   a traveller (`stranger` meta, set by RivalSpawner) killed and neither you nor yours had hurt doesn't count, the next one comes. Test: `tests/travellers_test.gd`.
+- **What a fight writes on the screen** is laid out together by `FightMarks` (`scripts/combat/fight_marks.gd`, one Control in CombatHud): slim bars (`Mob._show_plate`
+  registers, `plate_due`, `plate_text`), a name on the one you face or just hit, damage figures (added up within .15 s) and the lock diamond. Each finds the nearest free
+  place clear of the HUD (`CombatHud.taken`, `Notices.taken`), the locked foe and your own head, and glides there. The bar at the top is always the locked foe's; a boss
+  has only its own (`boss_fight_bar.gd`, same forged look). In a fight news stands under the top bar and key hints under yours (`Notices.fight_top`, `fight_left`).
+  "Slash barely bites" is gone: the line under the bar shines when you learn it. Test and pictures: `tests/fight_marks_test.gd` (all sizes; `--shots=DIR` in Vulkan).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

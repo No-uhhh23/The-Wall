@@ -10,7 +10,7 @@ extends RefCounted
 ##    learned about a species is kept in the bestiary (SaveGame.extra) and
 ##    shown under its health bar.
 ##  - Stance and Exposed: breaking a foe's poise or parrying them leaves them
-##    Exposed for a moment (gold ring over their head). The next hit on an
+##    Exposed for a moment (gold ring on their body). The next hit on an
 ##    Exposed foe is a Riposte: double damage (x2.5 for heavies), always crits.
 ##  - Flanking: hits from behind do +30% and break stance harder. Companions
 ##    and skirmishers circle for it.
@@ -309,9 +309,8 @@ static func modify(attacker: Node, target: Node, amount: float, info: Dictionary
 			dmg *= tm
 			info["poise"] = float(info.get("poise", amount)) * (1.6 if tm > 1.0 else 0.6)
 			info["weak" if tm > 1.0 else "resisted"] = true
-		if Combat.is_local_player(attacker) and learn(target, type, tm):
-			Combat.events.notice.emit("%s: %s %s." % [Combat.display_name_of(target), TYPE_NAMES.get(type, type),
-					"cuts deep" if tm > 1.0 else "barely bites"])
+		if Combat.is_local_player(attacker):
+			learn(target, type, tm)      # shines up under its bar (CombatHud)
 	# Shields, guards and wards on monsters (Mob.incoming_damage_mult).
 	if target and target.has_method("incoming_damage_mult"):
 		dmg *= float(target.call("incoming_damage_mult", attacker, info))
@@ -411,14 +410,13 @@ static func _local_player(tree: SceneTree) -> Node3D:
 
 static var _mark_tex: Texture2D
 
-## A gold broken-crown star over the head (billboard, seen from anywhere).
+## A gold broken-crown star on the body (billboard, seen from anywhere), clear of the bars over it.
 static func _exposed_mark(node: Node3D, seconds: float) -> void:
 	var old := node.get_node_or_null("ExposedMark")
 	if old:
 		old.free()
 	if _mark_tex == null:
 		_mark_tex = _make_mark_tex()
-	var top := Combat.hit_span_of(node).y
 	var s := Sprite3D.new()
 	s.name = "ExposedMark"
 	s.texture = _mark_tex
@@ -426,10 +424,10 @@ static func _exposed_mark(node: Node3D, seconds: float) -> void:
 	s.no_depth_test = true
 	s.shaded = false
 	s.render_priority = 3
-	s.pixel_size = clampf(Combat.hit_radius_of(node) * 1.4, 0.55, 2.2) / 96.0
+	s.pixel_size = clampf(Combat.hit_radius_of(node) * 0.95, 0.38, 1.5) / 96.0
 	s.modulate = Color(1.0, 0.74, 0.22)
 	node.add_child(s)
-	s.position = Vector3(0, top + 0.95, 0)
+	s.position = node.to_local(Combat.aim_point_of(node))
 	s.scale = Vector3.ONE * 1.9
 	var tw := s.create_tween()
 	tw.tween_property(s, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

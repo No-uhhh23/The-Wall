@@ -9,6 +9,7 @@ var player: CharacterBody3D
 var _combatant: Combatant
 var _health: Health
 const VitalBar := preload("res://scripts/ui/vital_bar.gd")
+const BossBar := preload("res://scripts/bosses/boss_fight_bar.gd")
 const HP_COL := Color(0.74, 0.10, 0.13)
 const ST_COL := Color(0.86, 0.60, 0.16)
 const MP_COL := Color(0.10, 0.56, 0.60)
@@ -34,6 +35,9 @@ var _banner_tw: Tween
 var _target_stance: VitalBar
 var _target_tag: Label
 var _target_known: Label
+var _known_of: Node3D
+var _known_shine := 0.0
+var _marks: FightMarks
 
 
 func _ready() -> void:
@@ -118,12 +122,16 @@ func _build() -> void:
 	root.add_child(_danger)
 	root.move_child(_danger, 0)
 
-	# Crosshair and lock marker draw themselves.
+	# The crosshair draws itself.
 	_overlay = Control.new()
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
 	root.add_child(_overlay)
+
+	_marks = FightMarks.new()
+	_marks.hud = self
+	root.add_child(_marks)
 
 	# Top-centre: target.
 	_target_box = VBoxContainer.new()
@@ -142,10 +150,10 @@ func _build() -> void:
 	_target_box.add_child(_target_stance)
 	_target_tag = _font_label(16, ArtStyle.PALETTE.gold)
 	_target_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_target_box.add_child(_target_tag)
 	_target_known = _font_label(14, Color(ArtStyle.PALETTE.ivory, 0.85))
 	_target_known.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_box.add_child(_target_known)
+	_target_box.add_child(_target_tag)      # last: it comes and goes, and nothing moves for it
 
 	# Messages.
 	_banner = VBoxContainer.new()
@@ -214,8 +222,15 @@ func _process(delta: float) -> void:
 	var news := _weapon_label.text != wt       # a weapon switched, arrows found
 	_weapon_label.text = wt
 	_vitals.modulate.a = _calm.step(delta, news or CalmFade.fighting(_combatant), _combatant.arms_away())
-	if _target and is_instance_valid(_target) and (Time.get_ticks_msec() < _target_until or _combatant.lock_target == _target) and not Combat.is_dead(_target):
+	var eyes_on := locked()
+	if eyes_on != null and _target != eyes_on:
+		show_target(eyes_on)
+	if _target and is_instance_valid(_target) and (Time.get_ticks_msec() < _target_until or _combatant.lock_target == _target) and not Combat.is_dead(_target) and _target != BossBar.on_top():
 		_target_box.visible = true
+		var from := 54.0 if BossBar.on_top() == null else BossBar.rect().end.y + 4.0      # under the compass, or a boss
+		if _target_box.offset_top != from:
+			_target_box.offset_top = from
+			_target_box.offset_bottom = from + 94.0
 		_target_name.text = Combat.display_name_of(_target)
 		var th := Combat.health_of(_target)
 		if th:
@@ -234,12 +249,23 @@ func _process(delta: float) -> void:
 				tag = "Begging for mercy  -  [%s] spare" % Controls.key("duel_accept")
 		_target_tag.text = tag
 		_target_tag.modulate = Color(1.0, 0.35, 0.3) if tag.begins_with("!") else Color.WHITE
-		_target_known.text = CombatDepth.known_line(_target)
+		var known := CombatDepth.known_line(_target)
+		if known != _target_known.text:      # just found out: it shines for a moment
+			_known_shine = 1.0 if _known_of == _target else 0.0
+			_target_known.text = known
+			_target_known.visible = known != ""
+		_known_of = _target
+		_known_shine = maxf(_known_shine - delta * 0.45, 0.0)
+		_target_known.modulate = Color.WHITE.lerp(Color(1.7, 1.25, 0.55), smoothstep(0.0, 0.4, _known_shine))
 	else:
 		_target_box.visible = false
-		if _combatant.lock_target:
-			show_target(_combatant.lock_target)
+	Notices.fight_top = (top_ends() if _target_tag.text != "" else top_ends() + 27.0) if _target_box.visible or BossBar.on_top() != null or _combatant.in_combat() or _marks.busy() else 0.0
+	Notices.fight_left = 0.0 if PlayerData.ability_slots.all(func(a: Variant) -> bool: return String(a) == "") else 410.0
 	_overlay.queue_redraw()
+
+
+func _exit_tree() -> void:
+	Notices.fight_top = 0.0
 
 
 func _draw_overlay() -> void:
@@ -259,18 +285,48 @@ func _draw_overlay() -> void:
 		if _combatant.state == Combatant.State.RELOAD and _combatant.weapon:
 			var k := 1.0 - _combatant.reload_left / maxf(_combatant.weapon.reload_time, 0.01)
 			_overlay.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(ArtStyle.PALETTE.ivory, 0.4), 1.0, true)
+
+
+## The foe you keep your eyes on.
+func locked() -> Node3D:
 	var t := _combatant.lock_target
-	var cam := _overlay.get_viewport().get_camera_3d()
-	if t and is_instance_valid(t) and cam and not cam.is_position_behind(Combat.aim_point_of(t)):
-		var p := cam.unproject_position(Combat.aim_point_of(t))
-		var s := 9.0
-		var diamond := PackedVector2Array([p + Vector2(0, -s), p + Vector2(s, 0), p + Vector2(0, s), p + Vector2(-s, 0)])
-		_overlay.draw_colored_polygon(diamond, Color(ArtStyle.PALETTE.crimson, 0.85))
-		diamond.append(p + Vector2(0, -s))
-		_overlay.draw_polyline(diamond, gold, 1.5, true)
+	return t if t != null and is_instance_valid(t) and t.is_inside_tree() and not Combat.is_dead(t) else null
+
+
+## Whose health the bar at the top shows, if it is up.
+func top_target() -> Node3D:
+	return _target if _target_box.visible and is_instance_valid(_target) else BossBar.on_top()
+
+
+## The parts of the screen that are spoken for.
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _target_box.visible:
+		out.append(Rect2(_target_box.global_position.x, 0, _target_box.size.x, top_ends()))
+	if BossBar.on_top():
+		out.append(BossBar.rect())
+	if _vitals.modulate.a > 0.1:
+		out.append(Rect2(_vitals.global_position, Vector2(368, 112)))
+	out.append_array(Notices.taken())
+	return out
+
+
+## How far down the bar at the top reaches with all that is written under it now.
+func top_ends() -> float:
+	if not _target_box.visible:
+		return 60.0 if BossBar.on_top() == null else BossBar.rect().end.y      # the compass
+	for c: Control in [_target_tag, _target_known, _target_stance]:
+		if c is not Label or (c as Label).text != "":
+			return c.global_position.y + c.size.y
+	return 60.0
 
 
 func show_target(t: Node3D) -> void:
+	var eyes_on := locked()
+	if eyes_on != null and t != eyes_on:
+		return      # a blow that caught somebody else too
+	if t != _target and eyes_on == null and top_target() != null and not Combat.is_dead(_target) and Time.get_ticks_msec() < _target_until - 3400:
+		return      # one sweep through two of them: it stays with the first
 	if t != _target:
 		_target_bar.forget()
 		_target_stance.forget()
