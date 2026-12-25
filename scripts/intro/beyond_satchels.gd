@@ -17,7 +17,7 @@ const L := preload("res://scripts/intro/intro_lines.gd")
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 
-const ALONG: Array[float] = [25.0, 60.0, 100.0]    # metres of trail from the gate
+const ALONG: Array[float] = [26.0, 74.0, 112.0]    # metres of trail from the gate
 const MOST_SLOPE := 22.0                           # degrees
 const DRY := BeyondWorldGen.SEA_LEVEL + 0.6
 
@@ -67,6 +67,9 @@ func _spawn(beyond: Node3D) -> void:
 	if spots.size() > 1 and not (1 in _kept.taken) and not _kept.met:
 		_make_company(beyond, spots[1])
 	set_process(true)
+	Journey.ask_for_finds(spots.size())
+	_point()
+	Journey.quest_changed.connect(func(_q: StringName) -> void: _point())
 	if _kept.taken.is_empty():
 		Notices.say("", L.PACKS_HINT, 4.5)
 
@@ -197,13 +200,15 @@ func _make_company(beyond: Node3D, spot: Dictionary) -> void:
 	m.ground_height = beyond.gen.height_at
 	m.position = past
 	m.home = past
+	m.stay_put = true                    # by the pack, where you are sent
+	m.set_meta(Combat.KEPT, true)        # travellers on the trail killed it before you came
 	m.name = "PackThief"
 	m.died.connect(func(_m: Mob) -> void:
 		_kept.met = true
 		Journey.save())
 	var mobs := beyond.get_node_or_null("Mobs") as MobSpawner
 	if mobs:
-		mobs.let_in(m, Callable(), self)      # built out of sight, a piece a frame
+		mobs.let_in(m, Callable(), self, true)      # built out of sight, a piece a frame
 	else:
 		m.free()
 
@@ -321,7 +326,37 @@ func _paper(parent: Node3D, at: Vector3, size: Vector2) -> void:
 	parent.add_child(mi)
 
 
-const REACH := 2.2
+const REACH := 1.6
+
+## The compass shows the next one while the quest still wants something: the second has the first fight beside it.
+func _point() -> void:
+	var on: Dictionary = {} if String(Journey.current_step(Journey.QUEST).get("id", "")) not in ["cross", "loot"] or _satchels.is_empty() else _satchels[0]
+	for it: Dictionary in _satchels:
+		if it == on:
+			it.node.add_to_group("compass_markers")
+			it.node.set_meta("compass_kind", "quest")
+			it.node.set_meta("compass_label", "Lost pack")
+		elif it.node.is_in_group("compass_markers"):
+			it.node.remove_from_group("compass_markers")
+
+
+## A full pack stops you like anything its size.
+func _solid(it: Dictionary) -> void:
+	var pack: Node3D = it["node"].get_node("Pack")
+	var size := AABB()
+	for mi: MeshInstance3D in pack.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = (pack.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		size = size.merge(box) if size.size != Vector3.ZERO else box
+	var grown := pack.basis.get_scale()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = size.size * grown
+	shape.transform = Transform3D(pack.basis.orthonormalized(), pack.transform * size.get_center())
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	body.add_child(shape)
+	it["node"].add_child(body)
+
 
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_player):
@@ -336,6 +371,7 @@ func _process(_delta: float) -> void:
 		if not it["seated"] and away < 45.0:
 			it["seated"] = true
 			_seat(it)
+			_solid(it)
 		if away < REACH:
 			_satchels.remove_at(i)
 			_take(it)
@@ -372,6 +408,8 @@ func _take(it: Dictionary) -> void:
 	Journey.add_loot(it["id"], it["count"])
 	Journey.save()
 	LootFeed.took([it])
+	(it["node"] as Node).remove_from_group("compass_markers")
+	_point()
 	var tw := create_tween()
 	tw.tween_property(it["light"], "light_energy", 0.0, 0.8)
 	tw.parallel().tween_property(it["halo"], "scale", Vector3.ONE * 0.01, 0.8)
@@ -379,6 +417,8 @@ func _take(it: Dictionary) -> void:
 	tw.tween_callback((it["halo"] as Node).queue_free)
 	for l: Array in L.PACK_WORDS[it["words"]]:
 		Notices.say(l[0], l[1], 6.0)
+	if _kept.taken.size() == 1 and String(Journey.current_step(Journey.QUEST).get("id", "")) == "loot":
+		Notices.say("", L.PACK_ONE, 4.0)
 	if _satchels.is_empty():
 		for l: Array in L.PACKS_DONE:
 			Notices.say(l[0], l[1], 5.0)

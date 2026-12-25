@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 
 
 func _stick_look(delta: float) -> void:
-	if controller == null or not "_yaw" in controller or not InputMap.has_action("look_left"):
+	if controller == null or not "_yaw" in controller or not InputMap.has_action("look_left") or controller.get("look_held") == true:
 		return
 	var v := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if v == Vector2.ZERO:

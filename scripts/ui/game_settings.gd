@@ -46,6 +46,7 @@ const DEFAULTS := {
 	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
 	"invert_y": false,
 	"camera_shake": true,
+	"talk_camera": true,  # the camera shows the face of whoever talks to you
 	"aim_first_person": false,  # right mouse with a bow/crossbow/staff: look down the sights
 	"aim_zoom": 1.6,  # how far aiming zooms in (1 = none)
 }

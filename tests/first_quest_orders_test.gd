@@ -39,6 +39,10 @@ func _initialize() -> void:
 		for id: StringName in preload("res://scripts/items/weapon_upgrade.gd").reserved():
 			_only(id)
 		_usual()
+		for cls in ["metal", "shadow", "life", "water", "dragon", "apothecary"]:
+			for n in [1, 2, 3]:
+				_finds(cls, n)
+		await _count()
 	print("first quest: %d checks, %d failure(s)" % [checks, fails])
 	OS.kill(OS.get_process_id())
 
@@ -174,6 +178,72 @@ func _usual() -> void:
 	ok(_step() == "pay" and PlayerData.count_of(&"map_fragment_deepwood") == 1, "usual: pay, the map still in the bag")
 	J.pay_night()
 	ok(_step() == "done", "usual: done")
+
+
+## One find and straight home, the two it asks for, or all three: it ends well every time.
+func _finds(cls: String, n: int) -> void:
+	var name := "%s, %d found" % [cls, n]
+	_start(cls)
+	J.notify(&"entered_beyond")
+	for i in n:
+		ok(_step() == ("loot" if i < 2 else "return"), "%s: after %d the step is %s" % [name, i, _step()])
+		if i == 1:
+			ok("(1/2)" in J.step_label(J.current_step(J.QUEST)), "%s: it says so (%s)" % [name, J.step_label(J.current_step(J.QUEST))])
+			_reload()
+			ok("(1/2)" in J.step_label(J.current_step(J.QUEST)), "%s: and after loading too" % name)
+		J.add_loot([&"cinder_ore", &"frostpeak_pelt", &"map_fragment_deepwood"][i], [2, 1, 1][i])
+	J.notify(&"returned_home")
+	ok(_step() == "sell", "%s: home (%s)" % [name, _step()])
+	J.sell_all_loot()
+	J.pay_night()
+	ok(_step() == "done", "%s: done (%s)" % [name, _step()])
+
+
+## What counts as a find: a creature's whole drop once, your own pack back never; dying keeps the count.
+func _count() -> void:
+	_start("metal")
+	J.notify(&"entered_beyond")
+	await process_frame
+	PlayerData.add_item(&"glowmoss", 1)
+	PlayerData.add_item(&"meadow_bloom", 1)
+	ok(int(J.current_step(J.QUEST).get("count", 0)) == 1, "a creature's two things are one find")
+	await process_frame
+	PlayerData.add_item(&"minor_tonic", 1)
+	ok(int(J.current_step(J.QUEST).get("count", 0)) == 1, "a tonic is no find")
+	PlayerData.bag.clear()
+	PlayerData.notifier.changed.emit("all")
+	J.notify(&"returned_home")
+	ok(_step() == "loot" and int(J.current_step(J.QUEST).count) == 1, "dying keeps the count")
+	J.notify(&"entered_beyond")
+	await process_frame
+	PlayerData.getting_back = true
+	PlayerData.add_item(&"glowmoss", 1)
+	PlayerData.getting_back = false
+	ok(_step() == "loot", "your own pack back is no find")
+	await process_frame
+	PlayerData.add_item(&"glowmoss", 1)
+	ok(_step() == "return", "the second is (%s)" % _step())
+	# A way out with room for one pack asks for one; with one in the bag already it is done.
+	_start("metal")
+	J.notify(&"entered_beyond")
+	J.ask_for_finds(1)
+	ok(_step() == "loot" and not "2" in J.step_label(J.current_step(J.QUEST)), "room for one: one is asked for (%s)" % J.step_label(J.current_step(J.QUEST)))
+	J.add_loot(&"cinder_ore", 2)
+	ok(_step() == "return", "and is enough")
+	_start("metal")
+	J.notify(&"entered_beyond")
+	J.add_loot(&"cinder_ore", 2)
+	J.ask_for_finds(1)
+	ok(_step() == "return", "one found, then out by a gate with room for one: home")
+	# A save from the version that asked for one.
+	_start("metal")
+	J.notify(&"entered_beyond")
+	var s: Dictionary = J.current_step(J.QUEST)
+	s.erase("goal")
+	s.erase("count")
+	J.flags["packs"] = {"taken": [0]}
+	_reload()
+	ok("(1/2)" in J.step_label(J.current_step(J.QUEST)), "an old save carries on (%s)" % J.step_label(J.current_step(J.QUEST)))
 
 
 func _jam(dir: String) -> void:

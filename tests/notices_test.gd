@@ -61,8 +61,8 @@ func _run() -> void:
 	Notices.shout("Raider", "Get them!")
 	Notices.say("Hask", "Hold the plaza.", 1.0)
 	await _wait(0.3)
-	_check("the story speaks first", it._speech.text.contains("singing"))
-	await _wait(5.0)
+	_check("the story speaks first", it._said.text.contains("singing"))
+	await _wait(8.5)
 	_check("all of the story, and one shout", Notices.told.has("The shard is singing.") and Notices.told.has("Hold the plaza.") and not Notices.told.has("Over here!"))
 
 	var a := Node.new()

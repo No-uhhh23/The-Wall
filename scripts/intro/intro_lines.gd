@@ -293,4 +293,5 @@ const PACK_WORDS := [
 	[["", "A letter, not finished. \"Dear Nell, it isn't as bad as they say.\" That's as far as it goes."]],
 	[["", "A child's drawing of somebody with very long legs. On the back: \"so you can run\"."]],
 ]
+const PACK_ONE := "I could go home with just this. Two would be better."
 const PACKS_DONE := [["", "That's enough for a bed. I'll take it home for all of us."]]

@@ -27,9 +27,10 @@ var _panel: PanelContainer
 var _name_plate: PanelContainer
 var _name_label: Label
 var _text: RichTextLabel
-var _hint: Label
+var _hint: Control
 var _choices: VBoxContainer
 var _typing: Tween
+var _view: TalkView
 var _waiting_choice := false
 ## Held open: the panel and the player stay put between calls, for a scene that
 ## runs over many of them. show_panel() hides it for a moment; let go to close.
@@ -53,12 +54,16 @@ func _init() -> void:
 func _ready() -> void:
 	_build()
 	_root.visible = false
+	_view = TalkView.new()
+	_view.box = self
+	add_child(_view)
 
 
 ## Shows lines one after another. Each line is [who, text]; who "" = narration.
 func say(lines: Array) -> void:
 	_open()
 	for line in lines:
+		_view.line(line[0], lines.size() if line == lines[0] else 1)
 		_show_line(line[0], line[1])
 		await _advanced
 	_close()
@@ -68,10 +73,11 @@ func say(lines: Array) -> void:
 ## picture before some of the choices (index -> Texture2D).
 func ask(who: String, text: String, options: Array, icons := {}) -> int:
 	_open()
+	_view.line(who, 2)
 	_show_line(who, text)
 	_finish_typing()
 	_waiting_choice = true
-	_hint.visible = false
+	_hint.modulate.a = 0.0
 	for c in _choices.get_children():
 		c.queue_free()
 	for i in options.size():
@@ -85,12 +91,16 @@ func ask(who: String, text: String, options: Array, icons := {}) -> int:
 		b.pressed.connect(func() -> void: _picked.emit(i))
 		_choices.add_child(b)
 	_choices.visible = true
+	_hint.visible = false
+	_text.custom_minimum_size.y = 34.0      # the answers need the room
 	_prev_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	(_choices.get_child(0) as Button).grab_focus.call_deferred()
 	var idx: int = await _picked
 	_waiting_choice = false
 	_choices.visible = false
+	_hint.visible = true
+	_text.custom_minimum_size.y = 74.0
 	for c in _choices.get_children():
 		c.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -148,6 +158,7 @@ func _close() -> void:
 	_hush_hud(false)
 	box_closed.emit()
 	_root.visible = false
+	_view.done()
 	_set_player_frozen(false)
 
 
@@ -190,13 +201,13 @@ func _show_line(who: String, text: String) -> void:
 	_name_label.add_theme_color_override("font_color", NAME_COLORS.get(who.to_lower(), Color(0.98, 0.8, 0.45)))
 	_text.text = text if who != "" else "[i]%s[/i]" % text
 	_text.visible_characters = 0
-	_hint.visible = false
+	_hint.modulate.a = 0.0
 	if _typing:
 		_typing.kill()
 	var n := _text.get_total_character_count()
 	_typing = create_tween()
 	_typing.tween_property(_text, "visible_characters", n, n / CHARS_PER_SEC)
-	_typing.finished.connect(func() -> void: _hint.visible = not _waiting_choice)
+	_typing.finished.connect(func() -> void: _hint.modulate.a = 0.0 if _waiting_choice else 1.0)
 	line_shown.emit(who, text)
 
 
@@ -204,7 +215,12 @@ func _finish_typing() -> void:
 	if _typing:
 		_typing.kill()
 	_text.visible_characters = -1
-	_hint.visible = not _waiting_choice
+	_hint.modulate.a = 0.0 if _waiting_choice else 1.0
+
+
+## Where the box begins, from the top of the picture.
+func top() -> float:
+	return _panel.get_global_rect().position.y if _root.visible else get_viewport().get_visible_rect().size.y
 
 
 # --------------------------------------------------------------------- look
@@ -250,6 +266,7 @@ func _build() -> void:
 	_text.scroll_active = false
 	_text.custom_minimum_size = Vector2(860, 74)
 	_text.add_theme_font_size_override("normal_font_size", 23)
+	_text.add_theme_font_override("italics_font", UiTheme.font("italic"))
 	_text.add_theme_font_size_override("italics_font_size", 23)
 	_text.add_theme_color_override("default_color", Color(0.96, 0.92, 0.84))
 	_text.add_theme_constant_override("line_separation", 4)
@@ -260,11 +277,9 @@ func _build() -> void:
 	_choices.visible = false
 	col.add_child(_choices)
 
-	_hint = Label.new()
-	Controls.say(_hint, "{interact}  continue")
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.add_theme_font_size_override("font_size", 15)
-	_hint.add_theme_color_override("font_color", Color(0.85, 0.72, 0.5, 0.75))
+	_hint = UiTheme.key_hint("{interact}", "continue")
+	_hint.theme = UiTheme.get_theme()
+	(_hint as HBoxContainer).alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(_hint)
 
 	_name_plate = PanelContainer.new()
@@ -282,8 +297,18 @@ func _build() -> void:
 	_name_label.add_theme_font_size_override("font_size", 18)
 	_name_plate.add_child(_name_label)
 	_root.add_child(_name_plate)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	_panel.resized.connect(_place_name_plate)
 	_panel.item_rect_changed.connect(_place_name_plate)
+
+
+## With a large interface the picture is fewer points wide than the box likes to be.
+func _fit() -> void:
+	var half := minf(470.0, _root.get_viewport_rect().size.x * 0.5 - 16.0)
+	_text.custom_minimum_size.x = half * 2.0 - 80.0
+	_panel.offset_left = -half
+	_panel.offset_right = half
 
 
 func _place_name_plate() -> void:

@@ -87,6 +87,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   lids are one mesh of the Wall's rock with a blend shape "open" (also the blink, every 7 to 19 s); the ball is a sphere whose slit follows the camera. It writes its own thin fog, so storm and rain never hide it. Two draws and one light that reaches only the
   rock. `StoryOutpost._carve_eye` / `_open_eye`; endings change `colour`, the Warden's has none. Pictures and film: `tests/great_eye_shots.gd`.
 
+- **The first trip is a trip.** "Bring something back" now asks for two finds, or as many as there are packs (`Journey.ask_for_finds`); one is enough to go home with, and the first pack says so. The
+  packs (`beyond_satchels.gd`) stand 26, 74 and 112 m along the trail, are solid, and the compass and map point to the next one until it is taken. The first creature is `Combat.KEPT`: only the
+  player can hurt it and it goes for nobody else (travellers used to kill it before you came). What counts as a find is what comes into the bag, never your own fallen pack (`PlayerData.getting_back`). Old
+  saves are carried over in `Journey._unstick`. Tests: `tests/first_quest_orders_test.gd`, `tests/first_trip_test.gd` (a dagger, no rolls, home alive).
+- **In a talk the camera looks at whoever speaks** (`scripts/intro/talk_view.gd`, a child of `DialogueBox`): from two lines or a choice on, over your shoulder, round you and never through you. It moves the player's
+  own camera after `PlayerController`, looks the whole way over first (`_look_ahead`), changes sides when somebody walks in between, and lets go at once when you are hurt, mount, open a menu or turn the
+  view. Setting "Show faces in conversations"; without camera motion it cuts. Lily's own scenes, duels and visions are left alone. Test: `tests/talk_view_test.gd` (a room; `--town`, `--beyond`; close-ups in Vulkan
+  with `--cast=Odric,Vesper --shots=DIR`; `--cost`).
+- **What is said in passing has a dark band behind it**, as wide as the words, two rows at most (`notices.gd` `_speech`), under your feet while there are no ability slots, over the slots afterwards. A line stays at least 3 s
+  and as long as fifteen letters a second take (`Notices.stay`). Contrast on snow 8 to 1. Test and pictures: `tests/line_shots.gd`.
+
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
 From Noah's first play of b8b036f1 (`/mnt/project-files/perf/dec25_noah_play/`).

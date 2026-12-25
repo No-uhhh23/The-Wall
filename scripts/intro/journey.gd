@@ -160,6 +160,13 @@ func _unstick() -> void:
 	if String(current_step(QUEST).get("id", "")) == "pay" and (nights_paid() > 0 or (SaveGame.nights_slept > 1 and SaveGame.class_id != "apothecary")):
 		complete_step(QUEST, "pay")
 		fixed += 1
+	# Halfway through the first trip in a version that asked for one find.
+	var trip := current_step(QUEST)
+	if trip.get("id", "") == "loot" and not trip.has("goal"):
+		trip["goal"] = 2
+		trip["count"] = mini((flags.get("packs", {}).get("taken", []) as Array).size(), 1)
+		fixed += 1
+	_held = _worth()
 	# A quest whose steps are all done but was never closed: close it the
 	# normal way (rewards, next chapter) by re-completing its last step.
 	for id in quests.keys():
@@ -214,7 +221,9 @@ const SELLABLE_KINDS := ["loot", "map"]
 
 
 func add_loot(id: StringName, count := 1) -> void:
+	_in_hand = true      # one find, however many things are in it
 	PlayerData.add_item(id, count)
+	_in_hand = false
 	loot_changed.emit()
 	notify(&"found_loot")
 
@@ -268,14 +277,33 @@ func loot_value() -> int:
 	return total
 
 
-## The bag changed. A creature's loot counts as a find as much as a pack's, and the line on screen depends on whether
-## anything is in it.
+## How many finds the first trip can ask for: a way out with room for one pack only asks for one.
+func ask_for_finds(n: int) -> void:
+	var step := current_step(QUEST)
+	if step.get("id", "") != "loot" or int(step.get("goal", 1)) == clampi(n, 1, 2):
+		return
+	step["goal"] = clampi(n, 1, 2)
+	add_step_progress(QUEST, "loot", 0)      # done already, or only the line on screen changes
+
+
+var _in_hand := false
+var _held := 0             # things worth selling in the bag, as last seen
+var _found_at := -1        # the frame of the last find: a creature's whole drop is one
+
+## The bag changed. What a creature or a chest gave counts as a find as much as a pack does (your own pack back after a
+## death doesn't), and the line on screen depends on whether anything is in the bag.
 func _on_bag(section: String) -> void:
-	if section != "items" or not _loaded:
+	if not _loaded:
+		return
+	var had := _held
+	_held = _worth()
+	if section != "items":
 		return
 	var step := String(current_step(QUEST).get("id", ""))
-	if step == "loot" and has_loot():
-		notify(&"found_loot")
+	if step == "loot":
+		if _held > had and not _in_hand and not PlayerData.getting_back and _found_at != Engine.get_process_frames():
+			_found_at = Engine.get_process_frames()
+			notify(&"found_loot")
 	elif step in ["return", "sell"] and has_loot() != _carried:
 		_carried = not _carried
 		_publish(QUEST)
@@ -283,6 +311,15 @@ func _on_bag(section: String) -> void:
 
 
 var _carried := false
+
+
+func _worth() -> int:
+	var n := 0
+	for e in PlayerData.bag:
+		var it := PlayerData.item(e.id)
+		if it.kind in SELLABLE_KINDS and it.value > 0:
+			n += int(e.get("count", 1))
+	return n
 
 
 func has_loot() -> bool:
@@ -315,7 +352,7 @@ const QUEST_DEFS := {
 		"steps": [
 			["rest", "Sleep. The first night is free"],
 			["cross", "Go through the one open door, in the cave past the Wallwood"],
-			["loot", "Find something worth carrying home"],
+			["loot", "Find something worth carrying home", 2],
 			["return", "Get home alive"],
 			["sell", "Hear what Quillon says is wrong with it, and sell it"],
 			["pay", "Pay Ilsabet (%d gold) and get my key back"],
@@ -397,7 +434,7 @@ func step_label(step: Dictionary) -> String:
 			return EMPTY_HANDED
 		if step["id"] == "return" and get_tree().current_scene and get_tree().current_scene.scene_file_path == MAIN_SCENE:
 			return quests[String(QUEST)]["steps"].filter(func(s: Dictionary) -> bool: return s["id"] == "sell")[0]["text"]
-	if step.has("goal"):
+	if int(step.get("goal", 1)) > 1:
 		return "%s (%d/%d)" % [step["text"], int(step.get("count", 0)), int(step["goal"])]
 	return String(step["text"])
 
@@ -480,10 +517,12 @@ func notify(event: StringName) -> void:
 	var q := QUEST
 	match event:
 		&"entered_beyond":
+			_held = _worth()
 			complete_step(q, "cross")
 		&"found_loot":
 			complete_step(q, "cross")
-			complete_step(q, "loot")
+			add_step_progress(q, "loot")
+			save()
 		&"returned_home":
 			if has_loot():
 				complete_step(q, "loot")      # whatever it was and wherever it came from

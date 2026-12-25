@@ -178,8 +178,11 @@ func _exit_tree() -> void:
 ## frames (Mob.build_next): a whole pack or garrison at once stops the picture. Its model is read on another
 ## thread first. `ready` is called once it stands there. Until then it is not
 ## in the tree, so look at is_inside_tree() before asking where it is.
-func let_in(m: Mob, ready := Callable(), to: Node = self) -> void:
-	_waiting.append([m, ready, to])
+func let_in(m: Mob, ready := Callable(), to: Node = self, first := false) -> void:
+	if first:      # somebody is on the way to it
+		_waiting.push_front([m, ready, to])
+	else:
+		_waiting.append([m, ready, to])
 
 
 ## Nobody is on the way in any more.

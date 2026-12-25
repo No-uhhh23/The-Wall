@@ -792,6 +792,8 @@ func _valid_target(t) -> bool:
 		return false
 	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT):
 		return false
+	if has_meta(Combat.KEPT) and not Combat.is_local_player(t):      # the first fight is yours, not some traveller's
+		return false
 	if not Combat.duels.is_empty() and not Combat.duel_of(t).is_empty():      # nobody can touch them until it is settled
 		return false
 	if "in_safe_zone" in t and t.in_safe_zone:

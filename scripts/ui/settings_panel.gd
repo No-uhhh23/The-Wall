@@ -95,6 +95,7 @@ func _ready() -> void:
 		["check", "invert_y", "Invert vertical look"],
 		["slider", "fov", "Field of view", 55.0, 100.0, 1.0, "deg"],
 		["check", "camera_shake", "Camera shake on hits"],
+		["check", "talk_camera", "Show faces in conversations"],
 		["check", "aim_first_person", "First-person view when aiming (V switches)"],
 		["slider", "aim_zoom", "Aim zoom", 1.0, 2.5, 0.05, "x"],
 	])

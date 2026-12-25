@@ -435,7 +435,7 @@ func dream(lines: Array) -> void:
 func subtitle(lines: Array, per_line := 3.6) -> void:
 	for line in lines:
 		Notices.say(line[0], line[1], per_line)
-		await create_tween().tween_interval(per_line + 0.5).finished
+		await create_tween().tween_interval(Notices.stay(line[1], per_line) + 0.5).finished
 
 
 func toast(text: String) -> void:

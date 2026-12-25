@@ -193,7 +193,9 @@ func take(taker: Node3D) -> bool:
 			return false
 	if dropped_by_local_player and Combat.is_local_player(taker):
 		PlayerData.already_earned(gold)   # your own purse back is not new income
+	PlayerData.getting_back = dropped_by_local_player and Combat.is_local_player(taker)
 	Combat.give_loot(taker, items, gold)
+	PlayerData.getting_back = false
 	var taker_name := Combat.display_name_of(taker)
 	if dropped_by_local_player and not Combat.is_local_player(taker) and (not items.is_empty() or gold > 0):
 		Combat.add_grudge(taker_name, items.duplicate(), gold)

@@ -256,13 +256,21 @@ func _speaker_node(who: String) -> Node3D:
 		me = _box.get("player")
 	if me == null or not me.is_inside_tree():
 		return null
+	return body_of(who, me)
+
+
+## Whoever is called that and stands nearest to `me`, within hearing; or null. Lily's own lines are hers.
+static func body_of(who: String, me: Node3D, hosts := false) -> Node3D:
 	var key := PeopleRoster.key_for_name(who)
 	var low := who.to_lower()
 	var best: Node3D = null
 	var best_d := 14.0
 	if who == ShopPeople.LILY and str(me.get("class_id")) == "apothecary":
 		return me      # you are her
-	for n in me.get_tree().get_nodes_in_group("npcs") + me.get_tree().get_nodes_in_group("story_voice"):
+	var among := me.get_tree().get_nodes_in_group("npcs") + me.get_tree().get_nodes_in_group("story_voice")
+	if hosts:      # Odric, Maren and the others of the story
+		among += me.get_tree().get_nodes_in_group("story_npcs")
+	for n in among:
 		if not (n is Node3D) or n == me or not (n as Node3D).is_visible_in_tree():
 			continue
 		var match_name := (key != "" and str(n.get_meta("people_key", "")) == key) \
