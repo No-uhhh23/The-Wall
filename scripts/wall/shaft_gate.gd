@@ -154,6 +154,23 @@ static func region_for_spawn(spawn: StringName) -> String:
 	return SPAWN_REGION.get(spawn, "verdant")
 
 
+var _left: Array[Callable] = []      # what the drawing left for the main thread: nodes, shapes, materials
+
+
+## Runs `piece` on the main thread: now if this is it, or once the drawing is done.
+func _by_main(piece: Callable) -> void:
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		piece.call()
+	else:
+		_left.append(piece)
+
+
+## How high the top of the gate will be, known before it is built.
+func top_of(p_region: String) -> float:
+	_st = STYLES[p_region if STYLES.has(p_region) else "verdant"]
+	return _arch_top(mouth_width * 0.5, _spring()) + 4.2
+
+
 func build(p_region: String, p_seed: int) -> void:
 	region = p_region if STYLES.has(p_region) else "verdant"
 	gate_seed = p_seed
@@ -162,27 +179,32 @@ func build(p_region: String, p_seed: int) -> void:
 	var hw := mouth_width * 0.5
 	var spring := _spring()
 	var crown := _arch_top(hw, spring)
-	top_y = crown + 4.2
+	top_y = top_of(region)
 	var court := _court_args()
 	await Pace.on_worker(func() -> void: Cobbles.court.callv(court), "gate: court stones")   # nothing else is using Cobbles now
-	_forecourt(hw)
-	await Pace.rest("gate: forecourt")
-	_jambs(hw, spring)
-	_facade(hw, spring, crown)
-	await Pace.rest("gate: facade")
-	_arch(hw, spring)
-	_tympanum(hw, spring)
-	_tunnel(hw)
-	await Pace.rest("gate: arch and tunnel")
-	for side: float in [-1.0, 1.0]:
-		var broken := _rng.randf() < 0.28
-		_guardian(side, broken)
-		await Pace.rest("gate: figure")
-		_brazier(side)
-		await Pace.rest("gate: guardian")
-	_rubble(hw)
-	await _extras(hw, spring, crown)
-	await Pace.rest("gate: extras")
+	# All of it is only numbers until it is committed, so it is drawn beside the
+	# game (a guardian alone held a frame for 30 ms).
+	await Pace.on_worker(func() -> void:
+		_forecourt(hw)
+		_jambs(hw, spring)
+		_facade(hw, spring, crown)
+		_arch(hw, spring)
+		_tympanum(hw, spring)
+		_tunnel(hw)
+		for side: float in [-1.0, 1.0]:
+			var broken := _rng.randf() < 0.28
+			_guardian(side, broken)
+			_brazier(side)
+		_rubble(hw)
+		_extras(hw, spring, crown), "gate: drawn")
+	if not is_inside_tree():
+		return
+	for piece in _left:
+		piece.call()
+		await Pace.rest("gate: piece")
+		if not is_inside_tree():
+			return
+	_left.clear()
 	var mi := _tm.commit(self, "Stone")
 	if mi:
 		_apply_mats(mi)
@@ -245,9 +267,10 @@ func _piece(m: Mesh, at: Transform3D, mat := "g_rough") -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.transform = _tm.xf * at
-	mi.material_override = _mat(mat)
 	mi.visibility_range_end = 140.0
-	add_child(mi)
+	_by_main(func() -> void:
+		mi.material_override = _mat(mat)
+		add_child(mi))
 
 
 const STILL_RANGE := 260.0      # past this nobody sees its stones turn or its flames flicker
@@ -496,7 +519,7 @@ func _forecourt(hw: float) -> void:
 	_mound(r * 1.15, r * 0.75, cz)
 	# strip between the apron and the Wall
 	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-	_lay_stones(r * 1.15 * 1.04, r * 0.75 * 1.04, cz)
+	_by_main(_lay_stones.bind(r * 1.15 * 1.04, r * 0.75 * 1.04, cz))
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
 	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_medal", 28)
 	# a kerb of cut stones around it
@@ -509,6 +532,10 @@ func _forecourt(hw: float) -> void:
 func _kerb(c: Vector3) -> void:
 	var m := Masonry.new(gate_seed * 13 + 5)
 	m.ring(0.0, 0.185, 2.4, 2.86, 21, 0.03, 0.0, 0.035, 0.02, 0.012)
+	_by_main(_set_kerb.bind(m, c))
+
+
+func _set_kerb(m: Masonry, c: Vector3) -> void:
 	var mat := Masonry.stone()
 	mat.set_shader_parameter("stone_a", _st.stone)
 	mat.set_shader_parameter("stone_b", (_st.stone as Color).lerp(_st.groove, 0.35))
@@ -563,9 +590,7 @@ func _mound(rx: float, rz: float, cz: float) -> void:
 	for x: float in [-1.0, 1.0]:
 		pts.append(Vector3(x * rx, 0.1, -0.4))
 		pts.append(Vector3(x * rx, -MOUND_DROP, -0.4))
-	var hull := ConvexPolygonShape3D.new()
-	hull.points = pts
-	_tm.add_shape(hull, Transform3D.IDENTITY)
+	_tm.add_shape(TownMesh.hull_shape(pts), Transform3D.IDENTITY)
 
 
 func _disc(c: Vector3, nrm: Vector3, radius: float, mat: String, sides: int) -> void:
@@ -629,10 +654,8 @@ func _tapered_box(base: Vector3, bottom: Vector2, top: Vector2, h: float, mat: S
 	_far_tm.quad(c[7], c[6], c[5], c[4], mat)   # top
 
 
-func _box_shape(size: Vector3) -> BoxShape3D:
-	var s := BoxShape3D.new()
-	s.size = size
-	return s
+func _box_shape(size: Vector3) -> Variant:
+	return TownMesh.box_shape(size)
 
 
 func _facade(hw: float, spring: float, crown: float) -> void:
@@ -810,7 +833,7 @@ func K_light(pos: Vector3, color: Color, energy: float, reach: float) -> OmniLig
 	l.light_energy = energy
 	l.omni_range = reach
 	l.shadow_enabled = false
-	add_child(l)
+	_by_main(add_child.bind(l))
 	return l
 
 
@@ -905,9 +928,7 @@ func _guardian(side: float, broken: bool) -> void:
 		tm.pop()
 		tm.push_at(Vector3(side * 1.6, 0.0, 2.7), _rng.randf_range(0, 360), Vector3(70, 0, 20))
 		_head(Vector3(0, 0.0, 0), s * 0.95, false)
-		var ball := SphereShape3D.new()
-		ball.radius = 0.8 * s
-		tm.add_shape(ball, Transform3D.IDENTITY)
+		_solid_ball(0.8 * s, tm.xf, tm._last_key)
 		tm.pop()
 		tm.add_shape(_cyl_shape(1.3 * s, 5.2 * s), Transform3D(Basis(), Vector3(0, y0 + 2.6 * s, 0)))
 		tm.pop()
@@ -918,11 +939,15 @@ func _guardian(side: float, broken: bool) -> void:
 	tm.pop()
 
 
-func _cyl_shape(r: float, h: float) -> CylinderShape3D:
-	var c := CylinderShape3D.new()
-	c.radius = r
-	c.height = h
-	return c
+func _solid_ball(radius: float, at: Transform3D, sounds: String) -> void:
+	_by_main(func() -> void:
+		var ball := SphereShape3D.new()
+		ball.radius = radius
+		_tm._shapes.append([ball, at, sounds]))
+
+
+func _cyl_shape(r: float, h: float) -> Variant:
+	return TownMesh.cyl_shape(r, h)
 
 
 func K_light_world(pos: Vector3, color: Color, energy: float, reach: float) -> void:
@@ -1052,7 +1077,7 @@ func _rubble(hw: float) -> void:
 			var at := Transform3D(Basis(Vector3.UP, k * 2.1 + gate_seed).scaled(Vector3(sz, sz * 0.75, sz * 0.9)), Vector3(x, sz * 0.25, z))
 			_piece(rock, at)
 			if sz > 0.45:
-				tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY)
+				_by_main(func() -> void: _tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY))
 	# one great block of the cornice lying in the leaves
 	var sx2 := -1.0 if gate_seed % 2 == 0 else 1.0
 	_stone(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
@@ -1187,7 +1212,6 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					_moss_drape(top, length * 0.6)
 				else:
 					_ivy(top, length, k)
-				await Pace.rest("gate: creeper")
 			if region == "deepwood":
 				# Great roots pour over the gate and grip the ground.
 				for sx: float in [-1.0, 1.0]:
@@ -1196,7 +1220,6 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 						var b := Vector3(sx * (fw + 0.5 + r), top_y - 4.0, 1.8)
 						var c := Vector3(sx * (fw + 1.5 + r * 1.5), 2.5, 2.4 + r)
 						var d := Vector3(sx * (fw + 2.5 + r * 2.0), -0.2, 4.0 + r * 1.5)
-						await Pace.rest("gate: root")
 						_root([a, a.lerp(b, 0.5) + Vector3(0, 0.6, 0.6), b, c, d], r + int(sx) * 3 + gate_seed)
 				for k in 10:
 					var p := Vector3(_rng.randf_range(-fw - 3, fw + 3), 0, _rng.randf_range(1.5, 8.0))
@@ -1226,8 +1249,6 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					y = _intrados_y(x, hw, spring) - 0.02
 					z = 1.6
 				var l := _rng.randf_range(0.4, 1.6)
-				if k % 5 == 0:
-					await Pace.rest("gate: icicles")
 				tm.lathe(Vector3(x, y - l, z), [Vector2(0, 0), Vector2(0.12, l * 0.8), Vector2(0.14, l)], 5, "g_ice")
 			for sx: float in [-1.0, 1.0]:
 				tm.blob(Vector3(sx * (hw + 3.6), 0.0, 3.0), Vector3(2.2, 0.55, 1.6), "g_snow", 8, 4)
@@ -1272,11 +1293,12 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 			for sx: float in [-1.0, 1.0]:
 				var piv := Node3D.new()
 				piv.position = Vector3(sx * (hw + 7.0), 4.5 + _rng.randf() * 2.0, 5.0)
-				add_child(piv)
 				var fm := TownMesh.new()
 				fm.box(Vector3.ZERO, Vector3(1.4, 0.9, 1.1), "g_carved", Vector3(8, 20, 5), false)
 				fm.lathe(Vector3(0, -1.4, 0), [Vector2(0, 0), Vector2(0.55, 0.95), Vector2(0, 0.95)], 5, "g_rough")
-				_fix(fm.commit(piv, "Floater"))
+				_by_main(func() -> void:
+					add_child(piv)
+					_fix(fm.commit(piv, "Floater")))
 				_bob.append([piv, piv.position.y, sx * 2.0 + gate_seed])
 				_spin.append([piv, Vector3.UP, 0.15 * sx])
 		"stonehorn":
@@ -1317,9 +1339,10 @@ func _root(way: Array, seed_k: int) -> void:
 		bag.limb(PackedVector3Array([p0, p0 + dir * 0.6 + off * 0.5, p0 + dir * 1.5 + off * 0.8 - Vector3(0, 0.2, 0.1), p0 + dir * 2.6 + off * 0.7 - Vector3(0, 0.7, 0.3)]), [0.26, 0.2, 0.13, 0.03], 9, 0.2)
 	var mi := MeshInstance3D.new()
 	mi.mesh = bag.commit(true)
-	mi.material_override = NatureMats.bark("oak")
 	mi.visibility_range_end = 220.0
-	add_child(mi)
+	_by_main(func() -> void:
+		mi.material_override = NatureMats.bark("oak")
+		add_child(mi))
 
 
 func _intrados_y(x: float, hw: float, spring: float) -> float:

@@ -524,41 +524,44 @@ func _make_puzzle() -> void:
 				n.position = spots[i]
 				add_child(n)
 				var tm := TownMesh.new()
-				tm.lathe(Vector3.ZERO, [Vector2(0.44, 0), Vector2(0.43, 0.2), Vector2(0.38, 0.25), Vector2(0.24, 0.27), Vector2(0.0, 0.28)], 24, SecretShapes.Stones.cut_key(String(th.stone)))
-				# a stem twisted from three rods, opening into claws round a beaten bowl
-				for q in 3:
-					var rod: Array = []
-					var thick: Array = []
-					for j in 12:
-						var t := j / 11.0
-						var a := TAU * q / 3.0 + t * 5.0
-						rod.append(Vector3(cos(a), 0, sin(a)) * (0.075 + 0.14 * pow(absf(t - 0.45) * 1.9, 3.0)) + Vector3(0, 0.24 + t * 1.0, 0))
-						thick.append(0.036)
-					tm.tube(rod, thick, "brazier_iron" if def.theme != "deepwood" else "bark", 8)
-					var a2 := TAU * q / 3.0 + 5.0
-					var d2 := Vector3(cos(a2), 0, sin(a2))
-					tm.tube([d2 * 0.18 + Vector3(0, 1.2, 0), d2 * 0.46 + Vector3(0, 1.3, 0), d2 * 0.67 + Vector3(0, 1.55, 0), d2 * 0.62 + Vector3(0, 1.72, 0)], [0.036, 0.034, 0.028, 0.012], "brazier_iron", 7)
-				tm.lathe(Vector3(0, 1.2, 0), [Vector2(0.0, 0.03), Vector2(0.24, 0.05), Vector2(0.46, 0.17), Vector2(0.6, 0.36), Vector2(0.65, 0.43), Vector2(0.63, 0.46), Vector2(0.55, 0.38), Vector2(0.4, 0.24), Vector2(0.0, 0.2)], 28, "brazier_iron")
-				for q in 9:
-					var a3 := q * 2.4
-					tm.blob(Vector3(cos(a3) * 0.1 * sqrt(q), 1.5, sin(a3) * 0.1 * sqrt(q)), Vector3(0.12, 0.09, 0.1), "coal", 7, 5)
-				if def.theme == "highlands":
-					TownWares.skull(tm, Vector3(0, 1.72, -0.55), 180.0, 1.7)
-					for sx in [-1.0, 1.0]:
-						# a ram's horn: thick and ridged at the root, curling back, out and round
-						var hp: Array = []
-						var hr: Array = []
-						for k in 34:
-							var t := k / 33.0
-							var ang := t * PI * 1.75
-							var curl := lerpf(0.34, 0.2, t)
-							hp.append(Vector3(sx * (0.13 + 0.42 * t * t + 0.1 * t), 1.9 + sin(ang) * curl, -0.5 - (1.0 - cos(ang)) * curl * 0.8 + 0.1))
-							hr.append(lerpf(0.105, 0.016, pow(t, 0.9)) * (1.0 + (0.13 if k % 2 else -0.05) * (1.0 - t)))
-						tm.tube(hp, hr, "horn", 10)
-				# notches cut into the foot: how many tells the order
-				for k in int(order[i]):
-					var a: float = PI + (k - (int(order[i]) - 1) * 0.5) * 0.32
-					tm.box(Vector3(sin(a) * 0.43, 0.14, cos(a) * 0.43), Vector3(0.05, 0.18, 0.04), String(th.glow) if def.theme == "deepwood" else "stone_dark", Vector3(0, rad_to_deg(a), 0), false)
+				await Pace.on_worker(func() -> void:
+					tm.lathe(Vector3.ZERO, [Vector2(0.44, 0), Vector2(0.43, 0.2), Vector2(0.38, 0.25), Vector2(0.24, 0.27), Vector2(0.0, 0.28)], 24, SecretShapes.Stones.cut_key(String(th.stone)))
+					# a stem twisted from three rods, opening into claws round a beaten bowl
+					for q in 3:
+						var rod: Array = []
+						var thick: Array = []
+						for j in 12:
+							var t := j / 11.0
+							var a := TAU * q / 3.0 + t * 5.0
+							rod.append(Vector3(cos(a), 0, sin(a)) * (0.075 + 0.14 * pow(absf(t - 0.45) * 1.9, 3.0)) + Vector3(0, 0.24 + t * 1.0, 0))
+							thick.append(0.036)
+						tm.tube(rod, thick, "brazier_iron" if def.theme != "deepwood" else "bark", 8)
+						var a2 := TAU * q / 3.0 + 5.0
+						var d2 := Vector3(cos(a2), 0, sin(a2))
+						tm.tube([d2 * 0.18 + Vector3(0, 1.2, 0), d2 * 0.46 + Vector3(0, 1.3, 0), d2 * 0.67 + Vector3(0, 1.55, 0), d2 * 0.62 + Vector3(0, 1.72, 0)], [0.036, 0.034, 0.028, 0.012], "brazier_iron", 7)
+					tm.lathe(Vector3(0, 1.2, 0), [Vector2(0.0, 0.03), Vector2(0.24, 0.05), Vector2(0.46, 0.17), Vector2(0.6, 0.36), Vector2(0.65, 0.43), Vector2(0.63, 0.46), Vector2(0.55, 0.38), Vector2(0.4, 0.24), Vector2(0.0, 0.2)], 28, "brazier_iron")
+					for q in 9:
+						var a3 := q * 2.4
+						tm.blob(Vector3(cos(a3) * 0.1 * sqrt(q), 1.5, sin(a3) * 0.1 * sqrt(q)), Vector3(0.12, 0.09, 0.1), "coal", 7, 5)
+					if def.theme == "highlands":
+						TownWares.skull(tm, Vector3(0, 1.72, -0.55), 180.0, 1.7)
+						for sx in [-1.0, 1.0]:
+							# a ram's horn: thick and ridged at the root, curling back, out and round
+							var hp: Array = []
+							var hr: Array = []
+							for k in 34:
+								var t := k / 33.0
+								var ang := t * PI * 1.75
+								var curl := lerpf(0.34, 0.2, t)
+								hp.append(Vector3(sx * (0.13 + 0.42 * t * t + 0.1 * t), 1.9 + sin(ang) * curl, -0.5 - (1.0 - cos(ang)) * curl * 0.8 + 0.1))
+								hr.append(lerpf(0.105, 0.016, pow(t, 0.9)) * (1.0 + (0.13 if k % 2 else -0.05) * (1.0 - t)))
+							tm.tube(hp, hr, "horn", 10)
+					# notches cut into the foot: how many tells the order
+					for k in int(order[i]):
+						var a: float = PI + (k - (int(order[i]) - 1) * 0.5) * 0.32
+						tm.box(Vector3(sin(a) * 0.43, 0.14, cos(a) * 0.43), Vector3(0.05, 0.18, 0.04), String(th.glow) if def.theme == "deepwood" else "stone_dark", Vector3(0, rad_to_deg(a), 0), false), "secret: puzzle piece")
+				if not is_instance_valid(n):
+					return
 				_mesh(tm, n, "Brazier")
 				var cs := CollisionShape3D.new()
 				var cyl := CylinderShape3D.new()
@@ -594,30 +597,36 @@ func _make_puzzle() -> void:
 				add_child(n)
 				var tm := TownMesh.new()
 				var size := 0.32 + i * 0.12
-				for sx in [-1.0, 1.0]:
-					if def.theme == "mire":      # crooked bog oak
-						tm.tube([Vector3(sx * 0.95, -0.2, 0.05), Vector3(sx * 0.84, 0.9, -0.04), Vector3(sx * 0.88, 1.8, 0.05), Vector3(sx * 0.8, 2.75, 0)], [0.17, 0.13, 0.12, 0.1], "bark", 10)
-						tm.tube([Vector3(sx * 0.85, 1.9, 0.02), Vector3(sx * 0.6, 2.3, 0.0), Vector3(sx * 0.42, 2.58, 0.0)], [0.06, 0.055, 0.045], "bark", 8)
+				await Pace.on_worker(func() -> void:
+					for sx in [-1.0, 1.0]:
+						if def.theme == "mire":      # crooked bog oak
+							tm.tube([Vector3(sx * 0.95, -0.2, 0.05), Vector3(sx * 0.84, 0.9, -0.04), Vector3(sx * 0.88, 1.8, 0.05), Vector3(sx * 0.8, 2.75, 0)], [0.17, 0.13, 0.12, 0.1], "bark", 10)
+							tm.tube([Vector3(sx * 0.85, 1.9, 0.02), Vector3(sx * 0.6, 2.3, 0.0), Vector3(sx * 0.42, 2.58, 0.0)], [0.06, 0.055, 0.045], "bark", 8)
+						else:
+							tm.hewn(Vector3(sx * 0.85, 1.28, 0), Vector3(0.34, 2.56, 0.34), String(th.stone), Vector3(0, 0, sx * -1.2), false, 0.2)
+					if def.theme == "mire":
+						tm.tube([Vector3(-1.2, 2.62, 0.03), Vector3(-0.4, 2.68, -0.03), Vector3(0.4, 2.63, 0.03), Vector3(1.2, 2.7, 0)], [0.09, 0.12, 0.12, 0.08], "bark", 10)
 					else:
-						tm.hewn(Vector3(sx * 0.85, 1.28, 0), Vector3(0.34, 2.56, 0.34), String(th.stone), Vector3(0, 0, sx * -1.2), false, 0.2)
-				if def.theme == "mire":
-					tm.tube([Vector3(-1.2, 2.62, 0.03), Vector3(-0.4, 2.68, -0.03), Vector3(0.4, 2.63, 0.03), Vector3(1.2, 2.7, 0)], [0.09, 0.12, 0.12, 0.08], "bark", 10)
-				else:
-					tm.hewn(Vector3(0, 2.7, 0), Vector3(2.3, 0.3, 0.42), String(th.stone), Vector3(0, 0, _rng.randf_range(-1.5, 1.5)), false, 0.2)
+						tm.hewn(Vector3(0, 2.7, 0), Vector3(2.3, 0.3, 0.42), String(th.stone), Vector3(0, 0, _rng.randf_range(-1.5, 1.5)), false, 0.2), "secret: puzzle piece")
+				if not is_instance_valid(n):
+					return
 				_mesh(tm, n, "Frame")
 				var hang := Node3D.new()
 				hang.position = Vector3(0, 2.48, 0)
 				n.add_child(hang)
 				var bt := TownMesh.new()
 				var mat := "bronze" if def.theme != "shimmer" else ("prism" if i % 2 == 0 else "prism_teal")
-				if def.theme == "shimmer":
-					SecretBuilder.CrystalCluster.into_town_mesh(bt, Vector3(0, -0.05, 0), Vector3.DOWN, size * 0.5, size * 4.0, "violet" if i % 2 == 0 else "teal", i + 3)
-				else:
-					bt.lathe(Vector3(0, -size * 2.6, 0), [Vector2(size * 1.12, size * 0.06), Vector2(size * 1.27, 0), Vector2(size * 1.25, size * 0.1), Vector2(size * 1.1, size * 0.32), Vector2(size * 1.13, size * 0.38), Vector2(size * 1.07, size * 0.44),
-						Vector2(size * 0.86, size * 1.0), Vector2(size * 0.75, size * 1.5), Vector2(size * 0.78, size * 1.56), Vector2(size * 0.73, size * 1.62), Vector2(size * 0.66, size * 2.1), Vector2(size * 0.5, size * 2.42), Vector2(size * 0.2, size * 2.55), Vector2(0, size * 2.6)], 32, mat)
-					bt.tube([Vector3(0, -size * 0.6, 0), Vector3(0, -size * 2.55, 0)], [0.03, 0.02], "iron", 7)
-					bt.blob(Vector3(0, -size * 2.62, 0), Vector3.ONE * size * 0.2, "iron", 10, 7)
-					bt.tube([Vector3(-size * 0.2, -0.05, 0), Vector3(-size * 0.16, 0.14, 0), Vector3(size * 0.16, 0.14, 0), Vector3(size * 0.2, -0.05, 0)], [0.035, 0.035, 0.035, 0.035], "bronze", 7)
+				await Pace.on_worker(func() -> void:
+					if def.theme == "shimmer":
+						SecretBuilder.CrystalCluster.into_town_mesh(bt, Vector3(0, -0.05, 0), Vector3.DOWN, size * 0.5, size * 4.0, "violet" if i % 2 == 0 else "teal", i + 3)
+					else:
+						bt.lathe(Vector3(0, -size * 2.6, 0), [Vector2(size * 1.12, size * 0.06), Vector2(size * 1.27, 0), Vector2(size * 1.25, size * 0.1), Vector2(size * 1.1, size * 0.32), Vector2(size * 1.13, size * 0.38), Vector2(size * 1.07, size * 0.44),
+							Vector2(size * 0.86, size * 1.0), Vector2(size * 0.75, size * 1.5), Vector2(size * 0.78, size * 1.56), Vector2(size * 0.73, size * 1.62), Vector2(size * 0.66, size * 2.1), Vector2(size * 0.5, size * 2.42), Vector2(size * 0.2, size * 2.55), Vector2(0, size * 2.6)], 32, mat)
+						bt.tube([Vector3(0, -size * 0.6, 0), Vector3(0, -size * 2.55, 0)], [0.03, 0.02], "iron", 7)
+						bt.blob(Vector3(0, -size * 2.62, 0), Vector3.ONE * size * 0.2, "iron", 10, 7)
+						bt.tube([Vector3(-size * 0.2, -0.05, 0), Vector3(-size * 0.16, 0.14, 0), Vector3(size * 0.16, 0.14, 0), Vector3(size * 0.2, -0.05, 0)], [0.035, 0.035, 0.035, 0.035], "bronze", 7), "secret: puzzle piece")
+				if not is_instance_valid(n):
+					return
 				_mesh(bt, hang, "Bell")
 				_pieces.append(hang)
 				var idx := i
@@ -640,7 +649,11 @@ func _make_puzzle() -> void:
 				n.add_child(fig)
 				var ft := TownMesh.new()
 				var mat := String(th.stone) if def.theme != "shimmer" else "rock_lilac"
-				SecretShapes.watcher(ft, 2.65, SecretShapes.Stones.cut_key(mat), String(th.glow), false, i + 5)      # it points along +Z
+				# (it points along +Z)
+				await Pace.on_worker(func() -> void:
+					SecretShapes.watcher(ft, 2.65, SecretShapes.Stones.cut_key(mat), String(th.glow), false, i + 5), "secret: puzzle piece")
+				if not is_instance_valid(n):
+					return
 				_mesh(ft, fig, "Watcher")
 				var home := atan2(-spots[i].x, -spots[i].z)
 				var facing := 0 if solved else _rng.randi_range(1, 3)
@@ -660,11 +673,14 @@ func _make_puzzle() -> void:
 				n.rotation.y = atan2(-spots[i].x, -spots[i].z)
 				add_child(n)
 				var tm := TownMesh.new()
-				var front := SecretShapes.RuinStones.slab(tm, 2.3, 1.05, 0.55, 0, i * 7 + 2, SecretShapes.Stones.cut_key(String(th.stone)))
-				tm._shapes.clear()      # it has its own body below
-				_mesh(tm, n, "Stone")
 				var gt := TownMesh.new()      # the rune: dark in the stone until it is touched
-				SecretShapes.RuinStones.cut(gt, front, SecretShapes.RuinStones.sign_of([9, 8, 5, 10, 0][i % 5], Vector2(0, 1.4), 0.6), 0.06, "ember_dim")
+				await Pace.on_worker(func() -> void:
+					var front := SecretShapes.RuinStones.slab(tm, 2.3, 1.05, 0.55, 0, i * 7 + 2, SecretShapes.Stones.cut_key(String(th.stone)))
+					tm._shapes.clear()      # it has its own body below
+					SecretShapes.RuinStones.cut(gt, front, SecretShapes.RuinStones.sign_of([9, 8, 5, 10, 0][i % 5], Vector2(0, 1.4), 0.6), 0.06, "ember_dim"), "secret: puzzle piece")
+				if not is_instance_valid(n):
+					return
+				_mesh(tm, n, "Stone")
 				var face := _mesh(gt, n, "Rune", false)
 				face.material_override = SecretMats.get_mat("ember_seam" if solved else "ember_dim")
 				var cs := CollisionShape3D.new()

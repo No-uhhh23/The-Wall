@@ -43,12 +43,19 @@ var _top := 0.0    # top of the facade
 var _verts := PackedVector3Array()
 var _cols := PackedColorArray()
 var _idx := PackedInt32Array()
+var _faces := PackedVector3Array()
 
 
 ## spawn: BeyondTravel.SPAWNS key. gen: the world (ground colours).
 ## terrain_mat: the terrain's material (the crag is drawn with it).
 func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> void:
-	var seed_v := absi(hash(String(spawn))) % 100000
+	await build_crag(spawn, gen, terrain_mat)
+	await build_gate(spawn)
+
+
+## The rock alone, which is all there is to see of it from kilometres off.
+func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> void:
+	var seed_v := _seed_of(spawn)
 	_rng.seed = seed_v
 	_noise.seed = seed_v
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -66,7 +73,6 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 		_ground = s[2]
 		_rock = s[3]
 
-	# The gate itself.
 	gate = ShaftGate.new()
 	gate.name = "Gate"
 	gate.mouth_width = MOUTH_WIDTH
@@ -75,22 +81,34 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	gate.scale = Vector3.ONE * GATE_SCALE
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
 	add_child(gate)
-	await gate.build(ShaftGate.region_for_spawn(spawn), seed_v)
+	_hw = MOUTH_WIDTH * 0.5 * GATE_SCALE
+	_h = MOUTH_HEIGHT * GATE_SCALE
+	_d = TUNNEL_DEPTH * GATE_SCALE
+	_fw = (MOUTH_WIDTH * 0.5 + 4.4) * GATE_SCALE
+	_top = gate.top_of(ShaftGate.region_for_spawn(spawn)) * GATE_SCALE
+	await Pace.on_worker(_build_crag, "way back: crag")   # numbers only, half a second on slow machines
+	await _commit_crag(terrain_mat)
+
+
+static func _seed_of(spawn: StringName) -> int:
+	return absi(hash(String(spawn))) % 100000
+
+
+## The gate in it, the rock's collision and the way home.
+func build_gate(spawn: StringName) -> void:
+	await gate.build(ShaftGate.region_for_spawn(spawn), _seed_of(spawn))
+	if not is_inside_tree():
+		return
 	for l in gate.find_children("*", "OmniLight3D", true, false):
 		var ol := l as OmniLight3D
 		ol.distance_fade_enabled = true
 		ol.distance_fade_begin = 140.0
 		ol.distance_fade_length = 40.0
 
-	_hw = MOUTH_WIDTH * 0.5 * GATE_SCALE
-	_h = MOUTH_HEIGHT * GATE_SCALE
-	_d = TUNNEL_DEPTH * GATE_SCALE
-	_fw = (MOUTH_WIDTH * 0.5 + 4.4) * GATE_SCALE
-	_top = gate.top_y * GATE_SCALE
-
 	await Pace.rest("way back: gate")
-	await Pace.on_worker(_build_crag, "way back: crag")   # numbers only, half a second on slow machines
-	await _commit_crag(terrain_mat)
+	await _make_solid()
+	if not is_inside_tree():
+		return
 
 	# Trigger a few metres into the tunnel.
 	area = Area3D.new()
@@ -229,7 +247,7 @@ func _commit_crag(mat: Material) -> void:
 		return
 	var nrm: PackedVector3Array = out[0]
 	var cols: PackedColorArray = out[1]
-	var faces: PackedVector3Array = out[2]
+	_faces = out[2]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -249,13 +267,15 @@ func _commit_crag(mat: Material) -> void:
 		mi.material_override = sm
 	add_child(mi)
 	await Pace.rest("way back: crag mesh")
-	if not is_inside_tree():
-		return
+
+
+func _make_solid() -> void:
+	var faces := _faces
 	var body := StaticBody3D.new()
 	body.name = "CragBody"
 	add_child(body)
 	# Added whole, the engine builds all 27,000 triangles in one go (33 ms).
-	var each := 3000 * 3
+	var each := 1200 * 3
 	for from in range(0, faces.size(), each):
 		var cs := CollisionShape3D.new()
 		var shape := ConcavePolygonShape3D.new()

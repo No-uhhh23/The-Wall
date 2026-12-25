@@ -19,6 +19,9 @@ extends RefCounted
 ## small slices beside the game instead of all in one frame).
 const BUDGET_USEC := 15000
 const PLAY_BUDGET_USEC := 4000
+## Once the screen has lifted, a job on a worker is waited for inside a frame for
+## no longer than this: holding the game for a whole share gets nothing built.
+const PLAY_WAIT_USEC := 500
 
 static var active := false
 static var screen := false      # a loading screen is up
@@ -28,6 +31,8 @@ static var log: Array = []     # [usec, name] at the end of each piece, while re
 static var _probe := ArrayMesh.new()
 static var _frame := -1
 static var _t0 := 0
+static var _used := 0           # what this frame's builders have taken so far
+static var _debt := 0           # what they took over their share, still to be paid back
 static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
 static var jobs := 0            # on_worker() jobs running
@@ -92,14 +97,27 @@ static func mark(name: String) -> void:
 		log.append([Time.get_ticks_usec(), name])
 
 
-## True once this frame's share is used up.
+## True once this frame's share is used up. While the game is played a piece that
+## took longer than the share is paid back: the next frames build nothing until
+## the builders are down to their share again (a 20 ms piece used to be followed
+## by a full share in every frame after it, 7.7 ms a frame on the PC, not 4).
 static func over() -> bool:
 	var f := Engine.get_process_frames()
 	var now := Time.get_ticks_usec()
 	if f != _frame:
+		_debt = 0 if screen or _frame < 0 else clampi(_debt + _used - budget * (f - _frame), 0, budget * 10)
+		_used = 0
 		_frame = f
 		_t0 = now
-	return now - _t0 > budget
+	if _debt > 0:
+		return true
+	_used = now - _t0
+	return _used > budget
+
+
+## True once a worker's job has been waited for long enough in this frame.
+static func _waited_enough(since: int, pump: bool) -> bool:
+	return over() or (not screen and not pump and Time.get_ticks_usec() - since > PLAY_WAIT_USEC)
 
 
 static func rest(name: String = "") -> void:
@@ -195,7 +213,8 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 		# Most jobs take a few ms: while this frame's share lasts, wait for it
 		# here instead of a whole frame (hundreds of small jobs on the way
 		# beyond each cost a frame, seconds in all).
-		while not over() and not done[0]:
+		var here := Time.get_ticks_usec()
+		while not done[0] and not _waited_enough(here, pump):
 			if pump:
 				RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
 			else:
@@ -243,7 +262,8 @@ static func on_workers(job: Callable, count: int, name: String = "", pump := fal
 	waiting += 1
 	jobs += 1
 	while left[0] > 0:
-		while not over() and left[0] > 0:
+		var here := Time.get_ticks_usec()
+		while left[0] > 0 and not _waited_enough(here, pump):
 			if pump:
 				RenderingServer.mesh_get_surface_count(_probe.get_rid())
 			else:

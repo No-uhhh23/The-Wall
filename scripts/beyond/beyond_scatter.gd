@@ -187,7 +187,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 22
+const PLAN_VERSION := 23
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -263,7 +263,39 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.35, 0.9))
 					break
 	_fallen_rock(origin, cell)
+	cell.items = _share_shapes(cell.items)
 	return cell
+
+
+## A handful of one kind shares one shape: each shape of each square is a draw of
+## its own, once more in every ring of shadow, and turned and sized as they are
+## nobody tells five of the same stones apart. Two out of three crystals, vents
+## and glass trees used to be a draw each.
+const SHARE := 6      # as many to a shape, before the next one comes in
+
+func _share_shapes(items: Dictionary) -> Dictionary:
+	var out := {}
+	var squares := {}      # [kind, cut, square] -> {mesh key: its items}
+	for key: int in items:
+		var kind := key / 16
+		if kind == Kind.POOL:      # each has its own size
+			out[key] = items[key]
+			continue
+		var cut := key % 16 / BeyondRocks.PER_CUT if kind == Kind.BOULDER else 0      # slabs stay slabs
+		for item: Array in items[key]:
+			var at: Vector3 = (item[0] as Transform3D).origin
+			var square := Vector2i((Vector2(at.x, at.z) / FINE_SQUARE).floor()) if kind in FINE else Vector2i.ZERO
+			(squares.get_or_add([kind, cut, square], {}) as Dictionary).get_or_add(key, []).append(item)
+	for group: Dictionary in squares.values():
+		var keys: Array = group.keys()
+		keys.sort_custom(func(a: int, b: int) -> bool: return group[a].size() > group[b].size() or (group[a].size() == group[b].size() and a < b))
+		var all := 0
+		for key: int in keys:
+			all += group[key].size()
+		var stay := clampi(ceili(float(all) / SHARE), 1, keys.size())
+		for i in keys.size():
+			(out.get_or_add(keys[i % stay], []) as Array).append_array(group[keys[i]])
+	return out
 
 
 ## In the squares' open regions trees stand in woods with meadow between them, and thin out
@@ -953,21 +985,21 @@ func _make_north_meshes() -> void:
 	plain.vertex_color_use_as_albedo = true
 	var rock: Material = BeyondRocks.material("boulder") if NatureMats.available() else plain
 	var salt: Material = BeyondRocks.material("salt") if NatureMats.available() else plain
+	# made beside the game: one family of fungi alone held a frame for 28 ms
+	var glows: Array = range(3).map(func(k: int) -> Material: return GreatFungus.material(GreatFungus.GLOWS[k]))
 	var fungi := []
 	for k in 6:
-		fungi.append(GreatFungus.family(301 + k, GreatFungus.material(GreatFungus.GLOWS[k % 3])))
-		await Pace.rest("scatter: fungi")
+		await Pace.on_worker(func() -> void: fungi.append(GreatFungus.family(301 + k, glows[k % 3])), "scatter: fungi")
 	_meshes[Kind.FUNGUS] = fungi
 	var chimneys := []
 	for k in 5:
-		chimneys.append(BeyondNorthShapes.salt_chimney(330 + k, salt))
-		chimneys.append(BeyondNorthShapes.salt_plates(360 + k, salt))
-		await Pace.rest("scatter: salt")
+		await Pace.on_worker(func() -> void:
+			chimneys.append(BeyondNorthShapes.salt_chimney(330 + k, salt))
+			chimneys.append(BeyondNorthShapes.salt_plates(360 + k, salt)), "scatter: salt")
 	_meshes[Kind.SALT] = chimneys
 	var stacks := []
 	for k in 5:
-		stacks.append(BeyondNorthShapes.sea_stack(350 + k, rock))
-		await Pace.rest("scatter: sea stacks")
+		await Pace.on_worker(func() -> void: stacks.append(BeyondNorthShapes.sea_stack(350 + k, rock)), "scatter: sea stacks")
 	_meshes[Kind.STACK] = stacks
 
 

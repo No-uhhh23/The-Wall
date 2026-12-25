@@ -56,11 +56,11 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 		"grotto":
 			if place.get("deep", false):
 				await b._grotto(7.6, 1.6, String(place.get("seal", "open")), true)
-				await b._cavern_extras(Vector3(0, 0, -3.0), 7.6)
+				await b._beside(func() -> void: await b._cavern_extras(Vector3(0, 0, -3.0), 7.6), "secret: cavern extras")
 			else:
 				await b._grotto(5.6, 1.35, String(place.get("seal", "open")))
 		"ring": await b._ring()
-		"spire": await b._spire()
+		"spire": await b._beside(b._spire, "secret: spire")
 		"buried": await b._buried()
 		"vault": await b._vault()
 		"shelf": await b._shelf()
@@ -74,6 +74,9 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 	if not is_instance_valid(node):
 		return b.anchors
 	await Pace.rest("secret: stone mesh")
+	if not is_instance_valid(node):
+		return b.anchors
+	await b._pots(node)
 	if not is_instance_valid(node):
 		return b.anchors
 	await b.fine.commit_paced(node, "Fine", false, 45.0)
@@ -113,12 +116,43 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 	return b.anchors
 
 
+var _where := Transform3D()      # where the root stands, for a worker that may not ask it
+
+
+## Runs a piece that only draws into tm, fine and the lists beside the game. In
+## the outpost the ground is felt for with rays, which must stay on this thread.
+func _beside(piece: Callable, label: String) -> void:
+	if probe.is_valid():
+		await piece.call()
+		return
+	if is_instance_valid(root) and root.is_inside_tree():
+		_where = root.global_transform
+	await Pace.on_worker(piece, label, false, get_instance_id())
+
+
+## The pots of `fine`, turned on a worker (the largest piece of the small goods).
+func _pots(node: Node3D) -> void:
+	TownMats.get_mat("pottery")
+	for cell: Array in fine.pottery.cells():
+		var shelf := Node3D.new()
+		await Pace.on_worker(func() -> void: fine.pottery.commit_cell(shelf, "Fine", cell), "secret: pots", false, get_instance_id())
+		if is_instance_valid(node):
+			for pots in shelf.get_children():
+				shelf.remove_child(pots)
+				node.add_child(pots, true)
+		shelf.free()
+	fine.pottery.pots.clear()
+	await Pace.rest("secret: pots in")
+
+
 ## Ground under a local point, relative to the root.
 func _g(x: float, z: float) -> float:
-	if not is_instance_valid(root) or not root.is_inside_tree():
-		return 0.0 # the place was left mid-build; this work is thrown away
-	var w := root.global_transform * Vector3(x, 0, z)
-	return float(ground.call(w.x, w.z)) - root.global_position.y
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return 0.0 # the place was left mid-build; this work is thrown away
+		_where = root.global_transform
+	var w := _where * Vector3(x, 0, z)
+	return float(ground.call(w.x, w.z)) - _where.origin.y
 
 
 func _rock(p: Vector3, s: Vector3, mat: String = "", rough := 0.3) -> void:
@@ -189,9 +223,7 @@ func _ftri(a: Vector3, b: Vector3, d: Vector3, centre: Vector3, mat: String) -> 
 
 
 func _shape_box(c: Vector3, size: Vector3, yaw: float = 0.0) -> void:
-	var s := BoxShape3D.new()
-	s.size = size
-	tm.add_shape(s, Transform3D(Basis(Vector3.UP, yaw), c))
+	tm.add_shape(TownMesh.box_shape(size), Transform3D(Basis(Vector3.UP, yaw), c))
 
 
 ## A walkable slab from a to b (centres of its top edge ends), width w.
@@ -273,6 +305,34 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		loose.append([C + d + Vector3(0, 0.1, 0), Vector3(sz * 1.3, sz, sz), BeyondRocks.Cut.SPLIT])
 	# the hill over it all: one sweep of land with rock breaking through
 	await _knoll(C, R, top, mouth_z, hw)
+	await _beside(_grotto_face.bind(C, R, top, mouth_z, hw, seal), "secret: grotto face")
+	# illusory seal: rock that looks solid and isn't (no collision)
+	if seal == "illusory":
+		var fake := TownMesh.new()
+		var old := tm
+		tm = fake
+		var skin := _outcrop_mat()      # the very rock beside it
+		for sx in [-1.0, 0.0, 1.0]:
+			await Pace.rest("secret: grotto")
+			_crag(Vector3(sx * hw * 0.9, 1.7 + absf(sx) * 0.3, mouth_z + 0.7), Vector3(hw * 0.95, 2.4, 1.1), skin, 0.3)
+		_crag(Vector3(0.2, 3.6, mouth_z + 0.8), Vector3(hw + 1.2, 1.2, 1.2), skin, 0.34)
+		_crag(Vector3(-hw * 0.4, 0.5, mouth_z + 1.5), Vector3(hw * 0.7, 0.8, 0.6), skin, 0.34)
+		if th.dress in ["mushrooms", "ivy", "mire", "heather"]:
+			for k in 26:      # ivy hanging over it
+				var x := rng.randf_range(-hw - 0.6, hw + 0.6)
+				fine.herb("ivy", Vector3(x, rng.randf_range(1.9, 4.2) - absf(x) * 0.25, mouth_z + 1.85 - absf(x) * 0.12), rng.randf_range(1.1, 1.8), rng.randfn(0, 0.35))
+		await Pace.rest("secret: grotto")
+		if is_instance_valid(root):
+			SecretMats.commit(fake, root, "Illusion", true)
+		tm = old
+	elif seal == "falls":
+		_falls(Vector3(0, top + 3.6, mouth_z + 1.4), hw * 2.0 + 2.4, top + 3.6 - 0.05)
+		_basin(Vector3(0, 0, mouth_z + 3.0), 3.3)
+
+
+## The rock and the worn door at the mouth, what grows on the hill, the way up to
+## it and what stands inside.
+func _grotto_face(C: Vector3, R: float, top: float, mouth_z: float, hw: float, seal: String) -> void:
 	# broken rock either side of the mouth
 	var pz := C.z + R - 0.4
 	for sx in [-1.0, 1.0]:
@@ -318,8 +378,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		if gz < -0.25:
 			var a := Vector3(0, 0.05, mouth_z + 0.4)
 			var b := Vector3(0, gz + 0.05, far)
-			var sh := BoxShape3D.new()
-			sh.size = Vector3(hw * 2.0 + 0.6, 0.5, a.distance_to(b) + 0.1)
+			var sh: Variant = TownMesh.box_shape(Vector3(hw * 2.0 + 0.6, 0.5, a.distance_to(b) + 0.1))
 			var tilt := Basis(Vector3.RIGHT, atan2(a.y - b.y, b.z - a.z))
 			tm.add_shape(sh, Transform3D(tilt, (a + b) * 0.5 - tilt.y * 0.25), "stone")
 		for k in steps:
@@ -354,28 +413,6 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	anchors["approach"] = Vector3(0, gz, mouth_z + 9.0)
 	anchors["hw"] = hw
 	anchors["top"] = top
-	# illusory seal: rock that looks solid and isn't (no collision)
-	if seal == "illusory":
-		var fake := TownMesh.new()
-		var old := tm
-		tm = fake
-		var skin := _outcrop_mat()      # the very rock beside it
-		for sx in [-1.0, 0.0, 1.0]:
-			await Pace.rest("secret: grotto")
-			_crag(Vector3(sx * hw * 0.9, 1.7 + absf(sx) * 0.3, mouth_z + 0.7), Vector3(hw * 0.95, 2.4, 1.1), skin, 0.3)
-		_crag(Vector3(0.2, 3.6, mouth_z + 0.8), Vector3(hw + 1.2, 1.2, 1.2), skin, 0.34)
-		_crag(Vector3(-hw * 0.4, 0.5, mouth_z + 1.5), Vector3(hw * 0.7, 0.8, 0.6), skin, 0.34)
-		if th.dress in ["mushrooms", "ivy", "mire", "heather"]:
-			for k in 26:      # ivy hanging over it
-				var x := rng.randf_range(-hw - 0.6, hw + 0.6)
-				fine.herb("ivy", Vector3(x, rng.randf_range(1.9, 4.2) - absf(x) * 0.25, mouth_z + 1.85 - absf(x) * 0.12), rng.randf_range(1.1, 1.8), rng.randfn(0, 0.35))
-		await Pace.rest("secret: grotto")
-		if is_instance_valid(root):
-			SecretMats.commit(fake, root, "Illusion", true)
-		tm = old
-	elif seal == "falls":
-		_falls(Vector3(0, top + 3.6, mouth_z + 1.4), hw * 2.0 + 2.4, top + 3.6 - 0.05)
-		_basin(Vector3(0, 0, mouth_z + 3.0), 3.3)
 
 
 ## The hill over a grotto: one continuous sweep of land, not a heap of
@@ -662,10 +699,7 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 		drips.append([p, h, 1.0])
 		if rng.randf() < 0.6:
 			drips.append([p + Vector3(rng.randfn(0, 0.25), 0, rng.randfn(0, 0.25)), h * rng.randf_range(0.3, 0.6), 1.0])
-		var sh := CylinderShape3D.new()
-		sh.radius = h * 0.22
-		sh.height = h
-		tm.add_shape(sh, Transform3D(Basis(), p + Vector3(0, h * 0.5, 0)))
+		tm.add_shape(TownMesh.cyl_shape(h * 0.22, h), Transform3D(Basis(), p + Vector3(0, h * 0.5, 0)))
 	for k in 12:
 		await Pace.rest("secret: cavern_extras")
 		var a := rng.randf() * TAU
@@ -888,10 +922,14 @@ func _chamber_dressing(C: Vector3, R: float) -> void:
 # --- Ring --------------------------------------------------------------------
 
 func _ring() -> void:
-	var st := String(th.stone)
-	var fl := String(th.floor)
 	var lift := maxf(0.0, _max_ground(10.5)) 
 	root.position.y += lift
+	await _beside(_ring_stones, "secret: ring")
+
+
+func _ring_stones() -> void:
+	var st := String(th.stone)
+	var fl := String(th.floor)
 	tm.cyl(Vector3(0, -4.0, 0), 10.0, 4.3, fl, 32, -1.0, true)
 	for k in 32:      # one sheet of paving: the drum's own lid breaks the pattern at every wedge
 		var p := [Vector3(0, 0.305, 0), Vector3(sin(TAU * (k + 1) / 32.0) * 10.0, 0.305, cos(TAU * (k + 1) / 32.0) * 10.0), Vector3(sin(TAU * k / 32.0) * 10.0, 0.305, cos(TAU * k / 32.0) * 10.0)]
@@ -1017,10 +1055,7 @@ func _ring_dressing() -> void:
 				p.y = _g(p.x, p.z)
 				var tall := rng.randf_range(5.0, 8.0)
 				_shard(p, Vector3.UP + d * 0.25, tall, "violet" if k % 2 == 0 else "teal")
-				var sh := CylinderShape3D.new()
-				sh.radius = 0.8
-				sh.height = tall * 0.8
-				tm.add_shape(sh, Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.25).normalized())), p + Vector3(0, tall * 0.35, 0)))
+				tm.add_shape(TownMesh.cyl_shape(0.8, tall * 0.8), Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.25).normalized())), p + Vector3(0, tall * 0.35, 0)))
 		"heather":
 			for k in 9:
 				await Pace.rest("secret: ring dressing")
@@ -1049,10 +1084,7 @@ func _spire() -> void:
 		var r: float = radius.call(y)
 		_crag(Vector3(rng.randf_range(-0.5, 0.5), y + 1.6, rng.randf_range(-0.5, 0.5)), Vector3(r + 0.4, 2.6, r + 0.3), _outcrop_mat(), 0.3, 40, 24)
 		y += 2.4
-	var cs := CylinderShape3D.new()
-	cs.radius = 3.9
-	cs.height = 21.0
-	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, 9.5, 0)))
+	tm.add_shape(TownMesh.cyl_shape(3.9, 21.0), Transform3D(Basis(), Vector3(0, 9.5, 0)))
 	# footholds spiralling up (a jump each; 0.75 m up, 0.45 m gap)
 	var steps := 27
 	for k in steps:
@@ -1196,6 +1228,10 @@ func _buried() -> void:
 
 func _vault() -> void:
 	await _grotto(7.4, 1.8, "sigils", true)
+	await _beside(_vault_front, "secret: vault")
+
+
+func _vault_front() -> void:
 	var mouth: Vector3 = anchors.mouth
 	var st := String(th.stone)
 	var hw: float = anchors.hw
@@ -1308,10 +1344,7 @@ func _warden_statue(p: Vector3, yaw: float, h: float) -> void:
 	tm.push(Transform3D(Basis(Vector3.UP, yaw), p + Vector3(0, 0.55 * s, 0)))
 	SecretShapes.watcher(tm, h * 0.9, "ancient_statue", String(th.glow), true, int(absf(p.x) * 77.0) + 3)
 	tm.pop()
-	var cs := CylinderShape3D.new()
-	cs.radius = 0.8 * s
-	cs.height = h
-	tm.add_shape(cs, Transform3D(Basis(), p + Vector3(0, h * 0.5, 0)))
+	tm.add_shape(TownMesh.cyl_shape(0.8 * s, h), Transform3D(Basis(), p + Vector3(0, h * 0.5, 0)))
 
 
 # --- Outpost: the Smugglers' Shelf ------------------------------------------
