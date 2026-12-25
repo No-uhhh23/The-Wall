@@ -43,9 +43,12 @@ const STANDS := {
 		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
 		# basalt pillars in the western valley, where you first see the mountain
 ["buttress", 2066, 905, 231, 1.25], ["buttress", 2048, 938, 205, 1.0], ["buttress", 2090, 884, 210, 0.85],
-		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0],
+		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0], ["buttress", 2330, 742, 240, 1.1],
 		["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
+
+## Blocks of basalt stuck between the pillars, each in a notch one could not climb out of (tests/way_out_test.gd): [middle, size].
+const WEDGED := [[Vector3(2351.0, 135.8, 719.0), 1.0], [Vector3(2323.0, 128.7, 758.0), 1.6]]
 
 var land: BeyondRimLand
 var gen: BeyondWorldGen
@@ -91,6 +94,19 @@ func setup(on: BeyondRimLand) -> void:
 				return
 			_stand(region, s, body)
 			await Pace.rest("rim: great rocks")
+	for w: Array in WEDGED:
+		var mi := MeshInstance3D.new()
+		mi.name = "Wedged_%d" % get_child_count()
+		mi.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SPLIT, _look("volcano", "buttress"))
+		mi.transform = Transform3D(Basis.from_scale(Vector3.ONE * float(w[1])), w[0])
+		mi.visibility_range_end = 420.0
+		add_child(mi)
+		var cs := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = Transform3D(mi.transform.basis, Vector3.ZERO) * mi.mesh.get_faces()
+		cs.shape = hull
+		cs.position = w[0]
+		body.add_child(cs)
 	var strewn: Node3D = load("res://scripts/beyond/rim/rim_strewn.gd").new()
 	strewn.name = "Strewn"
 	add_child(strewn)
