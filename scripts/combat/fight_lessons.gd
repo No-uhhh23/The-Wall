@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 
 func _due() -> StringName:
 	if not EssentialsSettings.get_value("tips") or combatant.is_dead() or combatant.arms_away() \
-			or LESSONS.all(learned):
+			or LESSONS.all(learned) or Combat.duel_of(combatant.body).get("practice", false):
 		_fought = 0.0
 		return &""
 	if _shown == &"do_lock" and combatant.lock_target != null:

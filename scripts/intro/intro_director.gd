@@ -346,6 +346,22 @@ func _tour() -> void:
 			await _touch_the_stone(g)
 		_stops.append(stop)
 		_keep("tour")
+		if stop == "TourDuelRing":
+			await _bout()
+
+
+## Wooden swords in the Ring, if you like. Whatever comes of it, the tour goes on.
+func _bout() -> void:
+	if await hosts.dialogue.ask(L.BOUT_OFFER[0], L.BOUT_OFFER[1], L.BOUT_OPTIONS) != 0:
+		await hosts.dialogue.say([L.BOUT_DECLINED])
+		return
+	var bout := PracticeBout.new()
+	bout.hosts = hosts
+	add_child(bout)
+	await bout.fight()
+	bout.queue_free()
+	hosts.set_intro_objective(L.FOLLOW)
+	hosts.set_waypoint(hosts.guide, L.GUIDE)
 
 
 ## Once you have been let in and walk up into it, clear of the name over the gate.

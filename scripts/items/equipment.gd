@@ -73,6 +73,8 @@ func get_item_id(slot: String) -> String:
 
 
 func get_item(slot: String) -> Dictionary:
+	if slot == "main_hand" and not _lent.is_empty():
+		return _lent
 	var id: String = _items.get(slot, "")
 	return ItemCatalog.get_item(id) if id != "" else {}
 
@@ -156,6 +158,8 @@ func equip(item_id: String) -> bool:
 	if it.is_empty():
 		push_warning("Equipment: unknown item " + item_id)
 		return false
+	if it.get("slot", "") in ["main_hand", "off_hand"]:
+		give_back()
 	var slot: String = it.get("slot", "")
 	if slot not in SLOTS:
 		return false
@@ -170,6 +174,42 @@ func equip(item_id: String) -> bool:
 	_build(slot)
 	_after_change(slot)
 	return true
+
+
+var _lent: Dictionary = {}
+var _own: Dictionary = {}
+
+## Something in the hand that isn't theirs, nor a thing one can own (PracticeBout's wooden sword): an item like the
+## catalogue's, with "made" (a Callable giving its model) and "data" (its WeaponData). What they carry waits meanwhile.
+func lend(item: Dictionary) -> void:
+	give_back()
+	for slot in ["main_hand", "off_hand"]:
+		if _items.has(slot):
+			_own[slot] = _items[slot]
+			_clear(slot)
+	_lent = item
+	_items["main_hand"] = String(item.id)
+	_build("main_hand")
+	var c := get_parent().get_node_or_null("Combatant")
+	if c:
+		c.unequip_offhand()
+		c.equip(item.data)
+
+
+func give_back() -> void:
+	if _lent.is_empty():
+		return
+	_lent = {}
+	_clear("main_hand")
+	for slot: String in _own:
+		_items[slot] = _own[slot]
+		_build(slot)
+	_own = {}
+	_notify_combat("main_hand")
+
+
+func is_lent() -> bool:
+	return not _lent.is_empty()
 
 
 ## What somebody with only a kind of weapon (WeaponData.make) has in hand. Each
@@ -527,10 +567,10 @@ func _build(slot: String) -> void:
 		var nodes: Array[Node3D] = ArmorBuilder.build(it, _look)
 		_armor_nodes[slot] = nodes
 	elif it.kind == "weapon":
-		var model := WeaponBuilder.build(it)
+		var model: Node3D = it.made.call() if it.has("made") else WeaponBuilder.build(it)
 		model.name = "Weapon_" + slot
 		_weapon_nodes[slot] = model
-		if it.get("weapon_type", "") in HIP_BLADES and _look.get_slot("hip"):
+		if it.get("weapon_type", "") in HIP_BLADES and not it.has("made") and _look.get_slot("hip"):
 			var sheath := WeaponBuilder.scabbard(it)
 			sheath.name = "Scabbard_" + slot
 			sheath.transform = hip_carry(slot == "off_hand", _look.full_skirt())

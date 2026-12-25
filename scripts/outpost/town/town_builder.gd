@@ -1456,6 +1456,10 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 			step = TAU - a
 		var m := a + step * 0.5
 		var h := r.randf_range(0.36, 0.56)
+		# a way in at each end, between the seats: nobody climbs into a duel
+		if absf(angle_difference(m, 0.0)) < step * 0.5 + 0.11 or absf(angle_difference(m, PI)) < step * 0.5 + 0.11:
+			a += step
+			continue
 		var marker := fposmod(m * 8.0 / TAU, 1.0) < step * 8.0 / TAU
 		var at := Vector3(cos(m) * 13.0, h * 0.5, sin(m) * 13.0)
 		tm.push(Transform3D(Basis(Vector3.UP, -m), dr + at))

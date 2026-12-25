@@ -151,6 +151,19 @@ const TOUR := {
 		[GUIDE, "The stone by the gate fell off it, one winter. Go on. Everybody wants to. Put your hand on it."],
 	],
 }
+## After the Ring's story: a bout with wooden swords (PracticeBout). He counts, of course.
+const BOUT_OFFER := [GUIDE, "There's two wooden ones under the bench. I'm eighty-two, and I've lost to children. Humour me."]
+const BOUT_OPTIONS := ["Pick up a wooden sword.", "Another day."]
+const BOUT_DECLINED := [GUIDE, "They'll keep. They're only sticks."]
+const BOUT_OBJECTIVE := "Practise with Odric"
+const BOUT := {
+	"begin": [GUIDE, "Go on, then. Hit me."],
+	"struck": [GUIDE, "One. Now I'm ready for you, so that won't do twice."],
+	"heavy": [GUIDE, "Two. That was my good wrist. My turn."],
+	"blocked": [GUIDE, "Three. Now this one, don't be there."],
+	"rolled": [GUIDE, "Four. That's all there is. The rest is doing it frightened."],
+	"enough": [GUIDE, "That'll do."],
+}
 const TOUCH_OPTIONS := ["Lay a hand on the stone.", "Keep your hands to yourself."]
 const TOUCHED := [
 	["", "It's warm. Not on the side the sun was on. All the way round."],
