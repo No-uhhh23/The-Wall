@@ -67,6 +67,48 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if Controls.heard(event):
 		Controls.refresh(get_tree())
+	if event is InputEventJoypadButton:
+		_pad_button(event)
+
+
+var _held := {}       # controller button -> the action it stands for while LB is down
+
+
+func _pad_button(event: InputEventJoypadButton) -> void:
+	var b := event.button_index
+	if not event.pressed:
+		if _held.has(b):
+			_send(_held[b], false)
+			_held.erase(b)
+			get_viewport().set_input_as_handled()
+	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if Controls.HELD.has(b) and Input.is_joy_button_pressed(event.device, Controls.HOLD):
+			_held[b] = Controls.HELD[b]
+			_send(_held[b], true)
+			Controls.spend()
+			get_viewport().set_input_as_handled()
+	elif b in [JOY_BUTTON_A, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+		_first_focus()
+
+
+func _send(action: String, down: bool) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
+
+## A menu made for the mouse has nothing lit: the first press on a controller lights its first button.
+func _first_focus() -> void:
+	if get_viewport().gui_get_focus_owner():
+		return
+	for m in get_tree().get_nodes_in_group("modal_ui"):
+		if m.get("is_open"):
+			for c: Control in m.find_children("*", "Control", true, false):
+				if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and c.disabled):
+					c.grab_focus()
+					get_viewport().set_input_as_handled()
+					return
 
 
 func _exit_tree() -> void:

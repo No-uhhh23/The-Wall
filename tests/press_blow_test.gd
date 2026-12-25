@@ -396,6 +396,13 @@ func _rolling() -> void:
 	_check(blows.is_empty(), "roll: a tap, then a second roll: no blow (%d)" % blows.size())
 	await _roll("sword", 2)
 	await _tap()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE      # a menu opens
+	await _tick(4)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await _tick(90)
+	_check(blows.is_empty(), "roll: a tap, then a menu: no blow (%d)" % blows.size())
+	await _roll("sword", 2)
+	await _tap()
 	c.equip(WeaponData.make("mace"))
 	c.on_weapon_swap()
 	await _tick(90)

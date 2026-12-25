@@ -114,7 +114,7 @@ func _build_ui() -> void:
 
 	var hint := Label.new()
 	hint.theme_type_variation = &"HintLabel"
-	hint.text = "↑ ↓  choose      Enter  select      Esc  back"
+	Controls.say(hint, "{up_down}  choose      {pick}  select      {close}  back")
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)

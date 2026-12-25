@@ -221,7 +221,9 @@ func _paint_slot(r: Rect2, i: int, hf: Font, bf: Font) -> void:
 			var tsz := bf.get_string_size(dt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
 			_text(bf, Vector2(c.x - tsz.x * 0.5, r.position.y - 10), dt.text, 12, Color(C.bad.lightened(0.3), float(dt.t)))
 	# Key number.
-	var key := str(i + 1)
+	var key: String = "ABXY"[i] if Controls.on_pad else str(i + 1)
+	if i == 0 and Controls.on_pad:
+		_text(hf, Vector2(r.position.x - 30, r.get_center().y + 5), "LB", 14, C.gold)
 	_text(hf, Vector2(r.end.x - 12, r.end.y - 4), key, 12, C.gold)
 
 

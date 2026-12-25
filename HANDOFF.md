@@ -41,6 +41,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **A practice bout on the tour** (`practice_bout.gd`, called by `IntroDirector._bout` after the Duel Ring's story; words in `IntroLines.BOUT`, recorded): a blow, a held blow, a block, a roll with wooden swords, then on with the tour. Declining, Tab, walking
   off, drawing your own weapon or doing nothing for 16 s all end it. It is a duel with `practice` set (`Combat.start_duel`): blows land, nobody can lose, nothing is counted and no signal is sent. `Equipment.lend/give_back` puts a thing in the hand that is
   no item. The Ring's kerb has a way in at each end. Test: `tests/practice_bout_test.gd` (drawn with `--only=finish --shots=DIR` it plays with the real keys).
+- **A controller works everywhere a new player goes** (`Controls`, `Essentials._pad_button`): the engine gives `ui_accept`
+  and `ui_cancel` no controller button, so A and B did nothing in any menu; `Controls.PAD_UI` adds them. LB held is a second
+  set (`Controls.HELD`): A B X Y = abilities 1-4, D-pad up whistles for the mount, down the songbook, left the aim view; LB
+  no longer blocks (LT does). Menus made for the mouse: the first press lights their first button (`_first_focus`, group
+  "modal_ui"); a new one should use `Controls.leaves(event)` to close and `Controls.say` / `say_on` with `{close}`,
+  `{pick}` for its key names. A press that ended a talk calls `Controls.spend()`, so it isn't a jump too. View skips the
+  climb. Test, controller presses only from the title to an ability: `tests/pad_test.gd`.
+- A blow tapped in a roll is off when a menu opens before the roll ends (`Combatant.hands_off`).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

@@ -75,7 +75,8 @@ func _ready() -> void:
 	var t := UiTheme.label("The Notice Board", "HeadingLarge")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var leave := UiTheme.button("LEAVE  (Esc)", "GhostButton")
+	var leave := UiTheme.button("", "GhostButton")
+	Controls.say_on(leave, "LEAVE  ({close})")
 	leave.pressed.connect(close)
 	head.add_child(leave)
 	col.add_child(head)
@@ -123,7 +124,7 @@ func _freeze(on: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_open and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE, KEY_E]:
+	if is_open and (Controls.leaves(event) or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E)):
 		get_viewport().set_input_as_handled()
 		close()
 

@@ -426,6 +426,12 @@ func _take_intents() -> void:
 		_buffer = ""
 
 
+## A menu took the hands away: a blow waiting for the end of a roll is off.
+func hands_off() -> void:
+	if state == State.DODGE:
+		_forget_blow()
+
+
 func _forget_blow() -> void:
 	if _buffer != "dodge":
 		_buffer = ""
