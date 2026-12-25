@@ -28,8 +28,23 @@ var _autosave_t := 0.0
 var _scene: Node
 
 
+## F11 or Alt+Enter, wherever the player is. The window hears a key before anything in the game does, so the press is
+## emptied here: Enter must not also push a button or turn a page of talk.
+func _on_window_input(ev: InputEvent) -> void:
+	var k := ev as InputEventKey
+	if k == null or not k.pressed or not (k.keycode == KEY_F11 or (k.alt_pressed and k.keycode in [KEY_ENTER, KEY_KP_ENTER])):
+		return
+	if not k.echo:
+		GameSettings.toggle_full_screen.call_deferred()
+	k.pressed = false
+	k.keycode = KEY_NONE
+	k.physical_keycode = KEY_NONE
+	k.unicode = 0
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_window().window_input.connect(_on_window_input)
 	# One typeface everywhere: any label that names no font of its own
 	# (HUD, prompts, dialogue, name plates) gets the game's, not the engine's.
 	ThemeDB.fallback_font = UiTheme.font("body_bold")
