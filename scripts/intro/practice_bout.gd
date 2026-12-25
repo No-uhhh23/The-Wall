@@ -201,4 +201,4 @@ func _ask(action: String, words: String) -> void:
 func _say(what: String) -> void:
 	var line: Array = L.BOUT[what]
 	People.voice.say_at(line[0], line[1], _him)
-	Notices.say(line[0], line[1])
+	Notices.shout(line[0], line[1], 3.6)      # only the newest counts

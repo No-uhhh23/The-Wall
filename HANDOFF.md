@@ -38,6 +38,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   second. `Journey.flags["packs"]` = {seed, taken, met, gate, spots}: the places are kept, since land read back from the disk differs by a hair; so a save in between finds the rest and the creature never comes twice. Trails stop at a place and go on at its other side: never follow `links` across such a gap.
   Test: `tests/first_packs_test.gd` (walks to every pack at 16 gates; `--story` for the quest, `--plan` for a quick look).
 - **A blow pressed during a roll waits for its end** (`Combatant._take_intents`): however early, the latest press wins, one blow. A guard asked for after it, a stagger or another weapon forgets it (`_forget_blow`). Test: `tests/press_blow_test.gd`, last part.
+- **A practice bout on the tour** (`practice_bout.gd`, called by `IntroDirector._bout` after the Duel Ring's story; words in `IntroLines.BOUT`, recorded): a blow, a held blow, a block, a roll with wooden swords, then on with the tour. Declining, Tab, walking
+  off, drawing your own weapon or doing nothing for 16 s all end it. It is a duel with `practice` set (`Combat.start_duel`): blows land, nobody can lose, nothing is counted and no signal is sent. `Equipment.lend/give_back` puts a thing in the hand that is
+  no item. The Ring's kerb has a way in at each end. Test: `tests/practice_bout_test.gd` (drawn with `--only=finish --shots=DIR` it plays with the real keys).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

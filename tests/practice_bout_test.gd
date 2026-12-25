@@ -1,7 +1,8 @@
 extends SceneTree
 ## The practice bout with Odric in the Duel Ring, in the real town.
 ##   LOAD_PACE=0 godot --headless --fixed-fps 60 --path . --script res://tests/practice_bout_test.gd [-- --only=finish]
-## Drawn (xvfb-run, --rendering-driver opengl3): --shots=DIR saves a picture at each pass.
+## Drawn (xvfb-run, --rendering-driver opengl3), with --only=finish: --shots=DIR plays it with the real keys and saves
+## the player's own view as it goes.
 
 const L := preload("res://scripts/intro/intro_lines.gd")
 var fails := 0
@@ -72,8 +73,11 @@ func _bout(how: String) -> void:
 	var at: Vector3 = hosts.spot("TourDuelRing")
 	hosts.guide.global_position = at + Vector3(0, 0.2, 0)
 	p.global_position = at + Vector3(2, 0.3, 0)
-	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
-	c.get_parent().get_node("PlayerCombatInput").process_mode = Node.PROCESS_MODE_DISABLED
+	if shots == "":
+		p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+		p.get_node("PlayerCombatInput").process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var had: String = Equipment.of(p).get_item_id("main_hand")
 	var record := PlayerData.duel_record
 	var xp: int = PlayerData.xp
@@ -102,7 +106,13 @@ func _bout(how: String) -> void:
 		if bout._d.is_empty():
 			if ticks % 240 == 0:
 				print("      he %s, you %s" % [he.global_position.snappedf(0.1), p.global_position.snappedf(0.1)])
-			if to.length() > 3.0:
+			if shots != "":
+				var spot := Vector3(-42.5, p.global_position.y, -112) if not inside else he.global_position
+				inside = inside or p.global_position.distance_to(spot) < 1.0
+				var way := spot - p.global_position
+				p.get_node("PlayerController")._yaw = atan2(-way.x, -way.z)
+				_key("move_forward", to.length() > 3.0)
+			elif to.length() > 3.0:
 				var gap := Vector3(-42.5, p.global_position.y, -112) - p.global_position      # follows him round the seats
 				inside = inside or gap.length() < 1.0
 				p.move_intent = to.normalized() if inside or p.global_position.distance_to(he.global_position) < 4.0 else gap.normalized()
@@ -156,6 +166,9 @@ func _bout(how: String) -> void:
 ## A player who does what the key says, a moment late.
 func _play(bout: Node, to: Vector3, tick: int, seen: Dictionary) -> void:
 	var asked: String = Notices.asking()
+	if shots != "":
+		await _play_for_real(asked, to, tick, seen)
+		return
 	var he: Node = hosts.guide.get_node("Combatant")
 	if asked != "" and not seen.has(asked):
 		seen[asked] = tick
@@ -177,8 +190,33 @@ func _play(bout: Node, to: Vector3, tick: int, seen: Dictionary) -> void:
 			if he.is_winding_up() and he.time_to_strike() < 0.22:
 				p.move_intent = to.normalized().cross(Vector3.UP)
 				c.want_dodge = true
-	if shots != "" and he.state != 0 and tick % 12 == 0 and seen.get("shots", 0) < 16:
+
+
+func _key(action: String, on: bool) -> void:
+	if on:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _play_for_real(asked: String, to: Vector3, tick: int, seen: Dictionary) -> void:
+	var he: Node = hosts.guide.get_node("Combatant")
+	if asked != seen.get("last", ""):
+		seen["last"] = asked
+		seen["since"] = tick
+	var t: int = tick - seen.get("since", tick)          # reads the key first, as people do
+	var soon: bool = he.is_winding_up() and he.time_to_strike() < 0.2
+	_key("move_forward", to.length() > 2.4)
+	_key("block", asked == "block" and soon or (asked == "block" and c.state == Combatant.State.BLOCK and he.state == Combatant.State.ATTACK))
+	_key("attack", (asked == "strike" and t > 60 and t % 40 < 4) or (asked == "hold for a heavy blow" and t > 50 and t % 70 < 30))
+	if asked == "roll clear" and soon:
+		_key("move_left", true)
+		c.want_dodge = true
+	elif c.state != Combatant.State.DODGE:
+		_key("move_left", false)
+	if tick % 26 == 0 and seen.get("shots", 0) < 40:
 		seen["shots"] = seen.get("shots", 0) + 1
+		await process_frame
 		RenderingServer.force_draw(false)
 		RenderingServer.force_draw(false)
 		root.get_texture().get_image().save_png("%s/bout_%02d.png" % [shots, seen.shots])

@@ -126,7 +126,7 @@ func _build() -> void:
 
 	# Top-centre: target.
 	_target_box = VBoxContainer.new()
-	_place(_target_box, Vector4(0.5, 0, 0.5, 0), Vector4(-200, 26, 200, 120))
+	_place(_target_box, Vector4(0.5, 0, 0.5, 0), Vector4(-200, 54, 200, 148))      # under the compass
 	_target_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_target_box.visible = false
 	root.add_child(_target_box)
