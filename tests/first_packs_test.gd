@@ -160,7 +160,9 @@ func _story() -> void:
 	for i in 30:
 		await physics_frame
 	ok(_lying(it).size() == 2 and not _lying(it).has(0), "the first is taken")
+	was = _lying(it)
 	SaveGame.save()
+	# The land made anew from other numbers would lay them out elsewhere: they must come from the save.
 	J.flags = {}
 	SaveGame.load_game(SaveGame.slot)
 	flow._fresh_session(self, -1)          # what Continue does
@@ -168,7 +170,7 @@ func _story() -> void:
 	ok(back.get("taken", []) == [0], "and stays taken in the save")
 	it = await _enter()
 	var now := _lying(it)
-	ok(now.size() == 2 and now.keys().all(func(k: int) -> bool: return now[k].distance_to(was[k]) < 1.5), "the other two still lie where they lay")
+	ok(now.size() == 2 and now.keys().all(func(k: int) -> bool: return now[k].distance_to(was[k]) < 0.1), "the other two still lie where they lay (%s, were %s)" % [now, was])
 	thief = _company(it)
 	ok(thief.size() == 1, "the creature is there, once")
 	if not thief.is_empty():

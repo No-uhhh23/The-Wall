@@ -56,7 +56,11 @@ func _spawn(beyond: Node3D) -> void:
 	var words := _shuffled(range(L.PACK_WORDS.size()), rng)
 	var gate := beyond.spawns_root.get_node_or_null(String(beyond.spawn_name)) as Node3D
 	var from := gate.global_position if gate else _player.global_position
-	var spots := lay_out(beyond.trails, beyond.gen, Vector2(from.x, from.z), rng)
+	# Where they lie is kept, not worked out again: land read back from the disk differs by a hair from land just made.
+	if _kept.get("gate", "") != String(beyond.spawn_name) or not _kept.has("spots"):
+		_kept["gate"] = String(beyond.spawn_name)
+		_kept["spots"] = lay_out(beyond.trails, beyond.gen, Vector2(from.x, from.z), rng)
+	var spots: Array = _kept.spots
 	for k in spots.size():
 		if not (k in _kept.taken):
 			_make_satchel(spots[k].at, spots[k].up, finds[k], words[k], k, spots[k].trail)
@@ -370,11 +374,14 @@ func _seat(it: Dictionary) -> void:
 	for k: float in [1.0, 0.7, -1.0, -0.7, 0.4, 0.0]:
 		var p: Vector3 = it["trail"] + off * k
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4.0, p + Vector3.DOWN * 6.0, 1))
-		if hit.is_empty():
+		if hit.is_empty() or hit.collider is CharacterBody3D:
 			continue
 		clear.transform.origin = hit.position + (hit.normal as Vector3) * 1.0
-		if (hit.normal as Vector3).y > 0.9 and space.intersect_shape(clear, 1).is_empty():
+		# Whoever stands there will move; a pack that has been seen must not.
+		var there := space.intersect_shape(clear, 8).filter(func(o: Dictionary) -> bool: return not o.collider is CharacterBody3D)
+		if (hit.normal as Vector3).y > 0.9 and there.is_empty():
 			node.global_position = hit.position
+			_kept.spots[it["which"]].at = hit.position
 			return
 
 
