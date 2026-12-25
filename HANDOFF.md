@@ -55,6 +55,9 @@ After every arrival the land went on building for about a minute: trees and rock
 - **From 10 m on one mesh throws a person's shadow, from 31 m on one more is all there is to see** (`VrmBody._as_one`, `_far_lift`, `ONE_FROM`), in place of 15 pieces. Both are put together on a worker by `scripts/characters/far_folk.gd` from `models/people/far_people.res`, which holds the versions Godot itself would draw from 31, 50, 80 and 125 m. After new clothes,
   armour, hair or bodies run `tools/sculpt/bake_far_people.gd` (1 min, headless); a piece the file lacks is simply drawn by itself. Code that changes how somebody looks calls
   `VrmBody.apart()` (set_covered, hatted, gloved do); what is replaced meanwhile is on no layer, `visible` stays its owner's.
+  - Their drawing programs: `FarFolk.get_ready()` hangs a hidden triangle of each kind in the tree with the first person of the game, and nobody changes over
+    before the pipeline queue has got past those (`may_be_seen`). Before, the shadow (10 m) started the one clock that the seen mesh (31 m) went by too, so
+    the first of those was shown in the frame it asked for its programs: 1,955 ms on the PC just after the curtain (Dec 25). A new kind of far mesh needs a sample there too.
 - The seen one has two surfaces: the clothes in the real `finery.gdshader` with all their corner data (colours painted into the corners looked wrong on 13 of 36 people), and skin, face and hair in `folk_far.gdshader`. The
   shadow (`folk_shade.gdshader`) holds only the pieces that throw one near by: with the armour plates in it, legs and boots lay in their own shadow. Measured on 36 people at 31 m, 1080p: only heads in pilgrim hoods
   differ (the pieces show black spots there, the one mesh doesn't) and boots, whose shadow used to vanish at 31 m.
