@@ -32,7 +32,6 @@ static var _straight := {}
 static var _skins := {}
 static var _mat: ShaderMaterial
 static var _shade_mat: ShaderMaterial
-static var _seen_from := -1            # msec
 static var _left: Array[int] = []      # work nobody waits for any more
 
 
@@ -93,15 +92,38 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 	one.skeleton = NodePath("..")
 	look._skel.add_child(one)
 	look.add_hanging(one)
+	_made_first(0 if job.shade else 1)
 	return one
 
 
-## The first one ever stays unseen for a while: shown at once, the game would stop for its drawing programs
-## to be made. (FirstLook does this for things, but never keeps a person back.)
-static func may_be_seen() -> bool:
-	if _seen_from < 0:
-		_seen_from = Time.get_ticks_msec() + int(FirstLook.HOLD * 1000.0)
-	return Pace.screen or Time.get_ticks_msec() >= _seen_from
+## The first one of each kind (0 the shadow, 1 the whole person) stays unseen for a while: shown at once,
+## the game would stop for its drawing programs to be made (2 s on the PC, Dec 25). Held from when the first
+## mesh of that kind is in the tree, for FirstLook.HOLD and until the queue of drawing programs has got past
+## it (a low-priority task asked after it has started, as in FirstLook), FirstLook.MOST at most. Behind a
+## loading screen too: a frame waiting there stops the screen. The person's own pieces stay on meanwhile.
+static func may_be_seen(kind: int) -> bool:
+	var h: Array = _hold[kind]
+	if h[0] < 0:
+		return false   # none made yet
+	if h[1] < 0:
+		return true
+	var now := Time.get_ticks_msec()
+	if now >= h[0] + int(FirstLook.MOST * 1000.0) or (now >= h[0] + int(FirstLook.HOLD * 1000.0) and WorkerThreadPool.is_task_completed(h[1])):
+		WorkerThreadPool.wait_for_task_completion(h[1])   # started, so at most a moment
+		h[1] = -1
+		return true
+	return false
+
+
+## [msec the first was made, queue probe or -1 once passed] for the shadow and the whole person.
+static var _hold := [[-1, -1], [-1, -1]]
+
+
+static func _made_first(kind: int) -> void:
+	if _hold[kind][0] >= 0:
+		return
+	_hold[kind][0] = Time.get_ticks_msec()
+	_hold[kind][1] = WorkerThreadPool.add_task(func() -> void: pass, false, "far folk: queue probe")
 
 
 static func drop(job: Dictionary) -> void:

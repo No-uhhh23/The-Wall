@@ -1263,7 +1263,7 @@ func _as_one() -> void:
 		_far_one[k].visible = false
 		_far_instead[k] = _far_job[k].instead
 		_far_job[k] = {}
-	if not FarFolk.may_be_seen():
+	if (whole and not FarFolk.may_be_seen(1)) or (shade and not FarFolk.may_be_seen(0)):
 		return
 	_far_shown = true
 	if whole:
