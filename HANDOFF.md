@@ -39,6 +39,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   Test: `tests/first_packs_test.gd` (walks to every pack at 16 gates; `--story` for the quest, `--plan` for a quick look).
 - **A crash while saving can't lose the character** (`save_game.gd`): a save goes to `save_N.cfg.new`, is read back, and then takes the place of `save_N.cfg`; the one before stays as `.bak` (at least a minute old when replaced). Reading takes the
   first whole one of the three. Only go through `SaveGame.exists/peek/load_game/erase`, never at the file itself. Test: `tests/save_safety_test.gd`.
+- **A blow pressed during a roll waits for its end** (`Combatant._take_intents`): however early, the latest press wins, one blow. A guard asked for after it, a stagger or another weapon forgets it (`_forget_blow`). Test: `tests/press_blow_test.gd`, last part.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

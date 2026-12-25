@@ -106,6 +106,7 @@ func _initialize() -> void:
 	await _combo()
 	await _cancels()
 	await _reading()
+	await _rolling()
 	print("press to blow: %d failure(s)" % fails)
 	quit(1 if fails else 0)
 
@@ -300,3 +301,109 @@ func _reading() -> void:
 	_up()
 	await _tick(2)
 	_check(c.is_winding_up(), "reading: a light can be seen once let go")
+
+
+## A roll under way, `t` ticks old.
+func _roll(kind: String, t: int) -> void:
+	await _fresh(kind)
+	c.want_dodge = true
+	await _tick(2)
+	_check(c.state == Combatant.State.DODGE, "roll: %s, rolling" % kind)
+	await _tick(t)
+	blows.clear()
+
+
+func _tap(ticks := 3) -> void:
+	_down()
+	await _tick(ticks)
+	_up()
+
+
+func _rolling() -> void:
+	var lasts := int(Combatant.DODGE_TIME / TICK)
+	for kind: String in ["dagger", "sword", "hammer", "staff"]:
+		var missed := []
+		var late := 0
+		var due := 0
+		for t in range(0, lasts - 4, 3):
+			await _roll(kind, t)
+			var up_at := clock + lasts - t - 1
+			await _tap()
+			await _tick(100)
+			if blows.size() != 1 or blows[0].heavy:
+				missed.append([t, blows.size()])
+			else:
+				late = maxi(late, blows[0].at - up_at)
+				due = int(((CombatMoves.cast(c.weapon, false) if c.weapon.is_magic() else CombatMoves.light_combo(kind)[0]) as Dictionary).windup / c._speed() / TICK)
+		_check(missed.is_empty() and late <= due + 2, "roll: %s, a tap at any moment gives one light blow as it ends (%d ticks after at most, its windup is %d) %s" % [kind, late, due, missed])
+		await _roll(kind, 2)
+		_down()
+		await _tick(60)
+		_up()
+		await _tick(90)
+		_check(blows.size() == 1 and (blows[0].heavy or c.weapon.is_magic()), "roll: %s, held through it gives one heavy blow (%d)" % [kind, blows.size()])
+	# mashing
+	await _roll("sword", 1)
+	var rolled := 0
+	for k in 4:
+		await _tap(2)
+		await _tick(3)
+	for i in 90:
+		await _tick()
+		if c.state == Combatant.State.DODGE and c._state_time < TICK * 1.5:
+			rolled += 1
+	_check(blows.size() == 1 and rolled == 0, "roll: four taps in it, one blow and no roll more (%d, %d)" % [blows.size(), rolled])
+	await _roll("sword", 2)
+	await _tap()
+	_down()                # tapped, then pressed again and held: the last press counts
+	await _tick(60)
+	_up()
+	await _tick(60)
+	_check(blows.size() == 1 and blows[0].heavy, "roll: a tap, then a press held: only the heavy one (%d)" % blows.size())
+	# thought better of
+	for held in [false, true]:
+		await _roll("sword", 2)
+		_down()
+		await _tick(4)
+		if not held:
+			_up()
+		Input.action_press("block")
+		await _tick(40)
+		var guard := c.state == Combatant.State.BLOCK
+		_up()
+		await _tick(60)
+		_check(guard and blows.is_empty(), "roll: a press%s, then the guard: no blow (%d)" % [" still held" if held else "", blows.size()])
+		await _roll("sword", 2)
+		_down()
+		await _tick(4)
+		if not held:
+			_up()
+		c.stagger(0.2, Vector3.ZERO)
+		await _tick(30)
+		_up()
+		await _tick(60)
+		_check(blows.is_empty(), "roll: a press%s, then knocked off balance: no blow (%d)" % [" still held" if held else "", blows.size()])
+	await _roll("sword", 2)
+	Input.action_press("block")
+	await _tick(5)
+	await _tap()
+	await _tick(60)
+	_check(blows.size() == 1, "roll: guard held down already, then a tap: the blow comes (%d)" % blows.size())
+	await _roll("sword", 2)
+	await _tap()
+	c.want_dodge = true
+	await _tick(100)
+	_check(blows.is_empty(), "roll: a tap, then a second roll: no blow (%d)" % blows.size())
+	await _roll("sword", 2)
+	await _tap()
+	c.equip(WeaponData.make("mace"))
+	c.on_weapon_swap()
+	await _tick(90)
+	_check(blows.is_empty(), "roll: a tap, then another weapon: no blow (%d)" % blows.size())
+	PlayerData.add_item(PlayerData.ARROW, 20)
+	await _roll("bow", 2)
+	_down()
+	await _tick(60)
+	_check(c.state == Combatant.State.DRAW and c.draw_amount > 0.3, "roll: a bow held through it is being drawn (%.2f)" % c.draw_amount)
+	_up()
+	await _tick(60)

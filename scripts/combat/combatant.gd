@@ -96,6 +96,7 @@ var begging := false
 var held := false
 var _block_held_at_start := false
 var ready_spent := false    # a roll, a guard, a hit or another weapon ended READY: this press gives no blow any more
+var _blocked_before := false
 var _guard_kept := false    # drawn back from behind a raised guard, which stays up until the blow comes
 
 # --- pose ------------------------------------------------------------------
@@ -202,6 +203,8 @@ func equip(w: WeaponData) -> void:
 ## whatever was under way is dropped, and the arm pulls it from the hip, or from
 ## over the shoulder when it takes two hands, into the guard.
 func on_weapon_swap() -> void:
+	if state == State.DODGE:
+		_forget_blow()
 	if weapon == null or weapon.kind == "fists" or arms_away() or state not in [State.IDLE, State.BLOCK, State.DRAW, State.RELOAD, State.READY]:
 		return
 	draw_amount = 0.0
@@ -379,6 +382,7 @@ func _physics_process(delta: float) -> void:
 		State.DODGE:
 			if _state_time >= DODGE_TIME:
 				_set_state(State.IDLE)
+				_idle_or_block(delta)
 		State.STAGGER:
 			if _state_time >= _t:
 				held = false
@@ -409,9 +413,23 @@ func _take_intents() -> void:
 	want_dodge = false
 	want_heavy = false
 	want_light = false
+	if state == State.DODGE:
+		if want_block and not _blocked_before:
+			_forget_blow()         # a guard asked for after the blow: the guard it is
+		elif hold_ready and _buffer != "dodge":
+			_buffer = ""           # a new press takes the place of the one before it
+	_blocked_before = want_block
+	if state == State.DODGE and _buffer != "dodge":
+		return                     # a blow asked for in a roll waits until you are up, however early it was asked
 	_buffer_t -= get_physics_process_delta_time()
 	if _buffer_t <= 0.0:
 		_buffer = ""
+
+
+func _forget_blow() -> void:
+	if _buffer != "dodge":
+		_buffer = ""
+	ready_spent = true      # nor does the press still held down become one
 
 
 ## Rolling is all that's left, and whatever was under way is let go of: a drawn
@@ -1135,6 +1153,8 @@ func on_hit(dealt: float, _attacker: Node, info: Dictionary) -> void:
 func stagger(seconds: float, knockback: Vector3) -> void:
 	if state == State.DEAD or state == State.YIELD:
 		return
+	if state == State.DODGE:
+		_forget_blow()
 	_t = seconds
 	_push = knockback
 	_push_w = 1.0 if knockback.length() > 0.0 else 0.0
