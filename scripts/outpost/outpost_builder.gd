@@ -237,6 +237,7 @@ func _build_wall_and_shafts() -> void:
 	wall.fissure_hw0 = WallCavern.HW0
 	wall.fissure_top = WallCavern.TOP
 	wall.carved_gates = true
+	wall.carved_foot = true
 	add_child(wall)
 	await Pace.rest("outpost: the Wall")
 	# A solid band just behind the face keeps everyone out of the rock, except

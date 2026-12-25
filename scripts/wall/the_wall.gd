@@ -51,12 +51,17 @@ signal built
 @export var scene_fog: bool = false
 ## Great broken crags instead of fluting: for the side seen from far off.
 @export var crags: bool = false
+## Broken rock, buttresses and fallen blocks before the plain face, up to 130 m (the outpost's own Wall only:
+## carved for its shape and its fissure).
+@export var carved_foot: bool = false
 @export var rebuild_in_editor: bool = false:
 	set(v):
 		if v and is_inside_tree():
 			build()
 
-const MAT_ROCK := preload("res://scenes/wall/materials/wall_rock.gdshader")
+const MAT_ROCK := preload("res://scenes/wall/materials/wall_stone.gdshader")
+const MAT_CRAGS := preload("res://scenes/wall/materials/wall_rock.gdshader")      # the side toward the land beyond
+const FOOT := "res://scripts/wall/foot/"      # made by tools/wall/carve_foot.py
 const SH_CROW := preload("res://scenes/wall/materials/wall_crow.gdshader")
 const SH_PUFF := preload("res://scenes/wall/materials/wall_puff.gdshader")
 const P := preload("res://scripts/wall/wall_props.gd")
@@ -124,6 +129,7 @@ func build() -> void:
 	shape.plan()
 	_rock_mat = rock_material(Color.WHITE, height)
 	if crags:
+		_rock_mat.shader = MAT_CRAGS
 		_rock_mat.set_shader_parameter("streak_strength", 0.12)
 		_rock_mat.set_shader_parameter("macro_variation", 0.5)
 		_rock_mat.set_shader_parameter("rim_strength", 0.0)
@@ -134,10 +140,13 @@ func build() -> void:
 	# The face mesh is ~100k vertices: build it off the main thread.
 	var sh := shape
 	var ct := collide_top
+	var with_foot := carved_foot
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var r := sh.build_arrays(130.0, ct)
 		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
 			r[part] = r[part].map(_pack)
+		if with_foot:
+			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k))
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
@@ -168,7 +177,9 @@ func build() -> void:
 static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 1150.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = MAT_ROCK
-	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	BeyondTerrainTex.apply_to(m)
+	m.set_shader_parameter("albedo_height", load("res://art/textures/terrain/terrain_albedo_height.webp"))
+	m.set_shader_parameter("normal_rough", load("res://art/textures/terrain/terrain_normal_rough.webp"))
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("crest_height", crest)
 	m.set_shader_parameter("ledge_growth", 0.85)
@@ -421,6 +432,13 @@ func _add_face() -> void:
 			# leave the whole town in darkness.
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.add_child(mi, true)
+	for m: ArrayMesh in _result.get("foot", []):
+		var mi := MeshInstance3D.new()
+		mi.name = "Foot"
+		mi.mesh = m
+		mi.material_override = _rock_mat
+		g.add_child(mi, true)
+		(_result["strips"] as Array).append_array(m.get_meta("solid"))
 	var body := StaticBody3D.new()
 	body.name = "Collision"
 	g.add_child(body)

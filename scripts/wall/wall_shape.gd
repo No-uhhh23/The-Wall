@@ -336,9 +336,6 @@ func color(x: float, y: float, s: Vector3) -> Color:
 	c = c.lerp(WET, smoothstep(0.15, 0.45, streak) * 0.75)
 	# Cracks are dark.
 	c = c.lerp(WET * 0.8, s.y * 0.8)
-	# Sickly lichen near the foot.
-	var lich := _n_color.get_noise_2d(x * 0.8 + 900.0, y * 0.8)
-	c = c.lerp(LICHEN, smoothstep(0.1, 0.4, lich) * (1.0 - smoothstep(30.0, 140.0, y)) * 0.7)
 	# Pale ash and frost toward the crest.
 	var ash := _n_color.get_noise_2d(x * 0.5 + 77.0, y * 0.3)
 	c = c.lerp(ASH, smoothstep(650.0, 1050.0, y + ash * 160.0) * 0.6)

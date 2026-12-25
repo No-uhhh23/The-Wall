@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Carves broken rock for the foot of the Wall on the outpost's side: buttresses, leaning slabs, joints, beds that
+stand out as ledges, fallen blocks along the ground. Eight pieces side by side, from the ground to about 130 m.
+
+  godot --headless --path . --script res://tools/wall/dump_face.gd -- /tmp/wf
+  python3 tools/wall/carve_foot.py /tmp/wf
+  godot --headless --path . --script res://tools/wall/pack_foot.gd -- /tmp/wf
+
+The rock stands before the plain face (WallShape) and sinks back into it at its upper edge, its ends and round the
+great fissure, whose own rock belongs to the cave (tools/cave)."""
+import os, sys
+os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "1"      # or the four workers wait for each other for ever
+import multiprocessing as mp
+import numpy as np
+from scipy import ndimage as nd
+from skimage.measure import marching_cubes
+
+src = sys.argv[1]
+W, H = 801, 161
+F = np.fromfile(src + '/z.bin', 'f4').reshape(H, W).astype('f8')
+EDGE = np.fromfile(src + '/edge.bin', 'f4').reshape(H, W)
+COL = np.fromfile(src + '/col.bin', 'f4').reshape(H, W, 3)
+S = nd.gaussian_filter(F, (7, 9))            # what the rock is carved on
+STEP, X0, X1, TILES = 0.62, -372., 372., 8
+Y0, Y1, D0, D1 = -8., 138., -6., 15.
+
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+def rnd(n, k):
+    return np.modf(np.abs(np.sin(n * (12.9898 + k * 3.7) + k * 4.1)) * 43758.5453)[0]
+
+rng = np.random.default_rng(11)
+N2 = rng.random((128, 128))
+
+def noise(x, y, size, k=0):                  # -1..1, smooth
+    q = np.stack([x / size + 7.3 * k, y / size + 3.1 * k]); f = np.floor(q); t = q - f
+    return nd.map_coordinates(N2, f + t * t * (3 - 2 * t), order=1, mode='grid-wrap') * 2 - 1
+
+def at(f, x, y):
+    return nd.map_coordinates(f, [y + 10., x + 400.], order=1, mode='nearest')
+
+def broken(x, y, wide, tall, seed, tilt, soft):
+    """Rock split into pieces, each with a flat face of its own that leans its own way: (how far out, joint 0..1)."""
+    row = np.floor(y / tall)
+    best = [np.full(x.shape, 9e9), np.full(x.shape, 9e9)]; val = [np.zeros(x.shape), np.zeros(x.shape)]
+    i, j = np.floor(x / wide), row
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            n = (i + a) * 57. + (j + b) * 131. + seed * 17.
+            px, py = i + a + .12 + .76 * rnd(n, 1), j + b + .12 + .76 * rnd(n, 2)
+            dx, dy = (x / wide - px), (y / tall - py)
+            # rock splits along straight lines: a mixed norm keeps the pieces angular
+            d = np.maximum(np.abs(dx + dy * (rnd(n, 6) - .5) * .5), np.abs(dy)) * .65 + np.hypot(dx, dy) * .35
+            v = rnd(n, 3) * 2 - 1 + dx * (rnd(n, 4) - .5) * 2 * tilt + dy * (rnd(n, 5) - .5) * 2 * tilt
+            near = d < best[0]
+            best[1] = np.where(near, best[0], np.minimum(best[1], d)); val[1] = np.where(near, val[0], np.where(d <= best[1], v, val[1]))
+            best[0] = np.where(near, d, best[0]); val[0] = np.where(near, v, val[0])
+    gap = (best[1] - best[0]) * min(wide, tall)
+    k = .5 + .5 * ss(0., soft, gap)
+    return val[0] * k + val[1] * (1 - k), 1 - ss(0., soft * 1.4, gap)
+
+def out(x, y, tone=False):
+    n1, n2 = noise(x, y * .5, 61., 1), noise(x, y, 19., 2)
+    wx, wy = x + n1 * 7 + n2 * 1.6 + y * .10, y + n1 * 9 + n2 * 1.8 + x * .06
+    a, ja = broken(wx, wy + 40, 37., 104., 1, 1.5, 1.0)
+    b, jb = broken(wx, wy, 13.5, 27., 2, 2.0, .8)
+    c, jc = broken(wx * 1.0 + wy * .12, wy, 5.4, 9.0, 3, 2.0, .7)
+    e, je = broken(wx, wy - wx * .1, 2.6, 3.4, 4, 1.8, .7)
+    # beds: they dip along the Wall, no two as thick, each comes and goes
+    l = (wy + noise(x, y, 80., 12) * 13. + np.sin(wy * .11 + x * .008) * 8.) / 19.
+    i, f = np.floor(l), l - np.floor(l)
+    there = ss(.0, .45, noise(x + i * 911., i * 37., 38., 5))      # none runs far
+    ledge = (rnd(i, 1) ** 2 * 3.4 + .5) * there * ss(0., .09, f) * (1 - ss(.55, 1., f) * .8)
+    rough = .45 + .55 * ss(-.4, .5, noise(x, y, 33., 6))        # smooth sheets here, shattered rock there
+    o = 3.0 + a * 2.9 + b * 1.6 + (c * .85 + e * .34) * rough + ledge + n1 * .8
+    o -= ja * 1.5 + jb * .75 + jc * .3 * rough
+    if not tone: return o
+    # every piece broke off at another time and lies in its own bed: its own shade, and damp in the joints between
+    shade = 1 + a * .10 + b * .13 + c * .07 * rough + (rnd(i, 2) - .5) * .22 * there
+    return shade * (1 - .42 * ja) * (1 - .34 * jb) * (1 - .16 * jc * rough), np.clip(b * .5 + rnd(i, 3) - .5, -1, 1)
+
+def solid(x, y, d):
+    """Below 0: rock. d: metres before the smooth face."""
+    o = out(x, y + .32 * d)
+    f = at(F, x, y) - at(S, x, y)
+    edge = at(EDGE, x, y)
+    top = 96. + 22. * noise(x, y * 0, 47., 7) + 9. * noise(x, y * .3, 11., 8)
+    keep = ss(top + 16., top - 14., y) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(368., 330., np.abs(x) + 6. * noise(x, y, 15., 10))
+    o = np.maximum(o, f + .35) * keep + (f - 1.6) * (1 - keep)
+    return (d - o) * .8
+
+def boxes(x0, x1):
+    r = np.random.default_rng(int(x0) + 9000); made = []
+    for _ in range(int((x1 - x0) * .42)):
+        big = r.random() ** 3
+        s = (.5 + 1.9 * big) * np.array([1., r.uniform(.55, .95), r.uniform(.6, 1.)])
+        c = np.array([r.uniform(x0, x1), s[1] * r.uniform(-.25, .45), 2.6 + r.random() ** 1.6 * (3.6 + 2.6 * big)])
+        if abs(c[0]) < 25 + 2 * s.max(): continue
+        q, _ = np.linalg.qr(np.eye(3) + r.normal(0, .33, (3, 3)))
+        made.append((c, s, q))
+    return made
+
+def tile(k):
+    w = (X1 - X0) / TILES
+    x0, x1 = X0 + k * w, X0 + (k + 1) * w
+    xs = np.arange(round(x0 / STEP) - 1, round(x1 / STEP) + 2) * STEP          # one row over: the pieces meet on the same corners
+    ys, ds = np.arange(Y0, Y1 + STEP, STEP), np.arange(D0, D1 + STEP, STEP)
+    pad = 14
+    xp = np.arange(-pad, len(xs) + pad) * STEP + xs[0]
+    x, y, d = np.meshgrid(xp, ys, ds, indexing='ij')
+    v = solid(x, y, d)
+    base = at(S, xp, np.zeros(len(xp)))[:, None, None]
+    # what broke off lies at the foot
+    for c, s, q in [b for j in (k - 1, k, k + 1) for b in boxes(X0 + j * w, X0 + (j + 1) * w)]:
+        i0, i1 = np.searchsorted(xp, [c[0] - s.max() * 1.8, c[0] + s.max() * 1.8]); j1 = np.searchsorted(ys, c[1] + s.max() * 1.8)
+        if i1 <= i0: continue
+        sl = (slice(i0, i1), slice(0, j1), slice(None))
+        p = np.stack([x[sl] - c[0], y[sl] - c[1], d[sl] - c[2]], -1) @ q
+        g = np.abs(p) - s
+        r = np.linalg.norm(np.maximum(g, 0), axis=-1) + np.minimum(g.max(-1), 0)
+        cut = (np.abs(p / s).sum(-1) - 2.15) * s.min() * .55                    # corners knocked off
+        v[sl] = np.minimum(v[sl], np.maximum(r, cut))
+    occ = 1 - ss(-.5, .5, v)
+    pos, tri, _, _ = marching_cubes(v[pad:-pad], 0., allow_degenerate=False)
+    dark = (nd.gaussian_filter(occ, 2.4) + nd.gaussian_filter(occ, 6.5)) * .5
+    o = nd.map_coordinates(dark, (pos + [pad, 0, 0]).T, order=1)
+    o = np.clip(.62 - (o - .5) * 2.1, 0, 1)
+    pos = pos * STEP + [xs[0], ys[0], ds[0]]
+    # only this piece's own strip, and nothing that lies inside the plain face
+    mid = pos[tri].mean(1)
+    f = at(F, pos[:, 0], pos[:, 1]) - at(S, pos[:, 0], pos[:, 1])
+    hid = pos[:, 2] < f - .9
+    tri = tri[(mid[:, 0] >= xs[1]) & (mid[:, 0] < xs[-2]) & ~hid[tri].all(1)]
+    pos[:, 2] += at(S, pos[:, 0], pos[:, 1])
+    used = np.unique(tri); back = np.full(len(pos), -1); back[used] = np.arange(len(used))
+    face = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
+    n = np.stack([np.bincount(tri.ravel(), np.repeat(face[:, a], 3), len(pos)) for a in range(3)], 1)
+    n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
+    if (n[used, 2].mean()) < 0: n = -n; 
+    outward = (face[:, 2].mean() > 0)
+    pos, n, o, tri = pos[used], n[used], o[used], back[tri]
+    c = np.stack([at(COL[:, :, a], pos[:, 0], pos[:, 1]) for a in range(3)], 1)
+    d = pos[:, 2] - at(S, pos[:, 0], pos[:, 1])
+    shade, warm = out(pos[:, 0], pos[:, 1] + .32 * d, True)
+    keep = ss(118., 80., pos[:, 1])[:, None]
+    c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
+    if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
+    with open(f'{src}/foot_{k}.bin', 'wb') as h:
+        np.array([len(pos), len(tri)], 'i4').tofile(h)
+        for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
+    return len(tri), round(float(pos[:, 2].max()), 1)
+
+if __name__ == '__main__':
+    with mp.Pool(4) as pool:
+        print(pool.map(tile, range(TILES), 1))
