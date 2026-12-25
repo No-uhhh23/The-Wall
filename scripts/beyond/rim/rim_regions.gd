@@ -24,28 +24,31 @@ const STANDS := {
 	"tundra": [
 		["ice_wall", -3790, -345, 8, 1.78], ["ice_wall", -3695, -315, -28, 1.47], ["ice_wall", -3880, -300, 40, 1.40], ["seracs", -3760, -240, 60, 1.55],
 		["seracs", -3560, -40, 0, 1.40], ["ice_arch", -3470, -110, 60, 1.78], ["seracs", -3390, 30, 130, 1.08], ["nunatak", -3345, -205, 30, 1.0],
-		["nunatak", -3060, -330, 200, 1.1], ["seracs", -2960, 40, 200, 1.24], ["ice_arch", -2850, 5, 100, 1.24], ["ice_wall", -2700, -75, 175, 1.08],
-		["seracs", -3203, -350, 30, 0.75], ["seracs", -3160, -385, 100, 1.1], ["ice_arch", -3085, -455, 50, 1.4], ["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2860, -850, 10, 1.24],
+		["nunatak", -3060, -330, 200, 1.1], ["seracs", -2960, 40, 200, 1.24], ["ice_arch", -2850, 5, 100, 1.24], ["ice_wall", -2700, -40, 175, 1.08],
+		["seracs", -3203, -350, 30, 0.75], ["seracs", -3160, -385, 100, 1.1], ["ice_arch", -3085, -455, 50, 1.4], ["nunatak", -4130, -650, 70, 1.0], ["nunatak", -2590, -640, 130, 0.9], ["seracs", -2750, -815, 40, 1.55], ["ice_wall", -2880, -900, 5, 1.24],
 		["ice_arch", -2610, -870, 20, 1.40], ["seracs", -3180, -850, 0, 1.24], ["nunatak", -3980, -900, 0, 0.8], ["seracs", -4060, -720, 90, 1.24],
 				# smaller ones, so that no open slope is empty
-		["nunatak", -2432, -768, 0, 0.42], ["seracs", -2136, -24, 67, 0.62], ["nunatak", -4480, -752, 134, 0.55], ["nunatak", -3936, -488, 201, 0.34], ["seracs", -2232, -976, 268, 0.80], ["nunatak", -2176, -704, 335, 0.42], ["nunatak", -3664, -824, 42, 0.62], ["seracs", -4288, -872, 109, 0.55],
+		["nunatak", -2432, -768, 0, 0.42], ["seracs", -2136, -24, 67, 0.62], ["nunatak", -4480, -752, 134, 0.55], ["nunatak", -3936, -488, 201, 0.34], ["seracs", -2232, -976, 268, 0.80], ["nunatak", -2176, -704, 335, 0.42], ["nunatak", -3664, -824, 42, 0.62], ["seracs", -4288, -872, 120, 0.55],
 		["nunatak", -3128, 112, 176, 0.34], ["seracs", -3496, 176, 310, 0.42], ["nunatak", -3792, -48, 17, 0.62], ["nunatak", -3040, -88, 84, 0.55], ["seracs", -3896, -744, 151, 0.34], ["nunatak", -2864, -168, 218, 0.80], ["nunatak", -2448, -40, 285, 0.42]],
 	"headlands": [
-		["colonnade", -2890, -3985, 75, 1.0], ["colonnade", -2810, -4090, 160, 0.8], ["sea_gate", -3015, -4060, 20, 1.1], ["fang", -2690, -4015, 200, 1.0],
-		["fang", -2510, -4085, 160, 0.85], ["colonnade", -2600, -4400, 20, 0.9], ["sea_gate", -2700, -4310, 110, 0.8], ["colonnade", -3420, -4340, 100, 1.0],
+		["colonnade", -2890, -3985, 75, 1.0], ["colonnade", -2810, -4080, 160, 0.8], ["sea_gate", -3015, -4060, 20, 1.1], ["fang", -2690, -4015, 200, 1.0],
+		["fang", -2510, -4085, 160, 0.85], ["colonnade", -2600, -4400, 20, 0.9], ["sea_gate", -2700, -4310, 110, 0.8], ["colonnade", -3430, -4340, 100, 1.0],
 		["sea_gate", -3335, -4450, 80, 1.0], ["fang", -3560, -4470, 340, 1.1], ["colonnade", -3560, -3690, 10, 1.0], ["fang", -3420, -3925, 20, 0.95],
 		["sea_gate", -3180, -3800, 170, 0.9], ["colonnade", -3250, -4640, 40, 0.8], ["fang", -3850, -4300, 120, 0.8], ["colonnade", -3700, -4180, 60, 0.9],
-		["colonnade", -3980, -4000, 0, 1.0], ["fang", -4130, -3950, 45, 0.8]],
+		["colonnade", -3976, -4004, 0, 1.0], ["fang", -4130, -3950, 45, 0.8]],
 	"volcano": [
 		["dyke", 3420, 480, 130, 1.0], ["dyke", 2850, 420, 40, 1.1], ["dyke", 2790, 60, -20, 1.0], ["dyke", 3270, -170, 95, 1.0], ["dyke", 3690, 230, 5, 1.0],
 		["dyke", 3060, 640, 115, 0.9], ["dyke", 2560, 270, 10, 0.8], ["dyke", 3560, 10, -40, 0.9], ["fang", 2960, 820, 30, 0.8], ["fang", 3560, 690, 200, 0.9],
 		["glass", 2690, 480, 0, 1.0], ["glass", 2640, 520, 80, 0.7], ["glass", 3740, 560, 0, 1.1], ["glass", 3000, -300, 0, 0.9], ["glass", 2540, -60, 200, 1.0],
 		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
 		# basalt pillars in the western valley, where you first see the mountain
-["buttress", 2066, 905, 224, 1.25], ["buttress", 2048, 938, 213, 1.0], ["buttress", 2090, 884, 210, 0.85],
+["buttress", 2066, 905, 231, 1.25], ["buttress", 2048, 938, 205, 1.0], ["buttress", 2090, 884, 210, 0.85],
 		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0], ["buttress", 2330, 742, 240, 1.1],
 		["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
+
+## Blocks of basalt stuck between the pillars, each in a notch one could not climb out of (tests/way_out_test.gd): [middle, size].
+const WEDGED := [[Vector3(2351.0, 135.8, 719.0), 1.0], [Vector3(2323.0, 128.7, 758.0), 1.6]]
 
 var land: BeyondRimLand
 var gen: BeyondWorldGen
@@ -91,6 +94,27 @@ func setup(on: BeyondRimLand) -> void:
 				return
 			_stand(region, s, body)
 			await Pace.rest("rim: great rocks")
+	var a := BeyondRocks.boulder(77, BeyondRocks.Cut.SPLIT, null).surface_get_arrays(0)
+	var open := PackedColorArray()
+	open.resize(a[Mesh.ARRAY_VERTEX].size())
+	open.fill(Color(0.45, 0.45, 0.45))        # as shaded as the pillars round it
+	a[Mesh.ARRAY_COLOR] = open
+	var block := ArrayMesh.new()
+	block.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	for w: Array in WEDGED:
+		var mi := MeshInstance3D.new()
+		mi.name = "Wedged_%d" % get_child_count()
+		mi.mesh = block
+		mi.material_override = _look("volcano", "buttress")
+		mi.transform = Transform3D(Basis.from_scale(Vector3.ONE * float(w[1])), w[0])
+		mi.visibility_range_end = 420.0
+		add_child(mi)
+		var cs := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = Transform3D(mi.transform.basis, Vector3.ZERO) * mi.mesh.get_faces()
+		cs.shape = hull
+		cs.position = w[0]
+		body.add_child(cs)
 	var strewn: Node3D = load("res://scripts/beyond/rim/rim_strewn.gd").new()
 	strewn.name = "Strewn"
 	add_child(strewn)

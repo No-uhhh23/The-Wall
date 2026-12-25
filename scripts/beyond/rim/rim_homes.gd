@@ -297,7 +297,7 @@ func _stand(h: Array, mesh: ArrayMesh) -> Node3D:
 	var gen := land.gen
 	var n := piece(h[0], mesh)
 	n.transform = where(gen, h)
-	add_child(n)
+	add_child(n, true)          # two dens in sight: LynxDen and LynxDen2
 	if mesh.has_meta("land"):
 		var turn := Basis(Vector3.UP, deg_to_rad(float(h[3])))
 		var g := _ground(mesh.get_meta("land"), Transform3D(turn.scaled(Vector3.ONE * float(KINDS[h[0]].size)), n.position))
