@@ -265,6 +265,7 @@ func _take(delta: float, p: Vector3) -> void:
 		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(_dark)
+		Blackout.watch(_dark)
 		add_child(layer)
 	var was := _taken
 	_taken += delta

@@ -175,6 +175,7 @@ func take(m: Mob) -> Mount:
 	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dark.add_child(sheet)
+	Blackout.watch(sheet)
 	add_child(dark)
 	var tw := create_tween()
 	tw.tween_property(sheet, "color:a", 1.0, 0.55).set_trans(Tween.TRANS_SINE)

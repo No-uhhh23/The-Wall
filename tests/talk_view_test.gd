@@ -34,6 +34,8 @@ func _initialize() -> void:
 func _run() -> void:
 	if opts.has("town"):
 		await _town()
+	elif opts.has("odric"):
+		await _odric()
 	elif opts.has("beyond"):
 		await _beyond()
 	else:
@@ -361,6 +363,30 @@ func _open_menu() -> GDScript:
 	s.source_code = "extends Node\nvar is_open := true\n"
 	s.reload()
 	return s
+
+
+## --odric --film=DIR (opengl3, LOAD_PACE=0): the first talk at the top of the climb as it comes, 15 pictures a second.
+func _odric() -> void:
+	RenderingServer.render_loop_enabled = false
+	SaveGame.new_game("metal", "male")
+	var j := root.get_node("Journey")
+	j.reset_for_new_game()
+	j.intro_pending = true
+	j.skip_climb = true
+	change_scene_to_file("res://scenes/main.tscn")
+	await process_frame
+	for v in root.find_children("*", "SubViewport", true, false):
+		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+	while current_scene == null or DialogueBox.speaking == 0 or root.get_node("Loading")._curtain != null:
+		await process_frame
+	DirAccess.make_dir_recursive_absolute(opts.film)
+	var talk: DialogueBox = current_scene.get_node("OutpostHosts").dialogue
+	print("%s, the box says: %s" % [root.get_node("GameClock").time_text() if root.get_node("GameClock").has_method("time_text") else "", talk._text.text.left(60)])
+	for i in int(opts.get("frames", "260")):
+		await process_frame
+		if i % 4 == 0:
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg("%s/%03d.jpg" % [opts.film, i / 4], 0.9)
 
 
 ## Five talks out in the land, at five gates: slopes, rocks and trees as they come.

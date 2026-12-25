@@ -52,6 +52,7 @@ var _notice_t := 0.0             # how long it has been up
 var _line := {}                  # {who, text, for, shout, until}
 var _lines: Array[Dictionary] = []
 var _line_t := 0.0
+var _dark := false
 var _asks := {}                  # instance id -> [rank, key, words]
 var _scene: Node
 
@@ -154,6 +155,7 @@ func _process(delta: float) -> void:
 		_scene = get_tree().current_scene
 		if _scene:
 			_scene.tree_exiting.connect(_leave)
+	_in_the_dark(Blackout.is_dark())
 	var hidden := _covered()
 	_rows.visible = not hidden
 	_high.visible = not hidden
@@ -179,9 +181,29 @@ func _process(delta: float) -> void:
 		_high.offset_top = fight_top + 8.0
 	elif fight:      # once the fight is over the words stay where they are, off the compass, until they are gone
 		_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0)
-	_tick_notice(delta)
+	if _dark:      # news and key hints wait for the light; what somebody says does not
+		_card.modulate.a = 0.0
+		_prompt.modulate.a = 0.0
+	else:
+		_tick_notice(delta)
+		_show_ask()
 	_tick_line(delta)
-	_show_ask()
+
+
+## Words over a black screen: the box and what is said come out on top of it.
+func _in_the_dark(on: bool) -> void:
+	if on == _dark:
+		return
+	_dark = on
+	layer = Blackout.LAYER + 1 if on else 15
+	for box in get_tree().get_nodes_in_group("dialogue_boxes"):
+		(box as CanvasLayer).layer = Blackout.LAYER + 1 if on else 20
+
+
+## A key hint nobody can see can't be pressed. The key still turns the page of a talk.
+func _input(event: InputEvent) -> void:
+	if _dark and DialogueBox.speaking == 0 and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
 
 
 ## Words and offers belong to the place you left; news may still be news.

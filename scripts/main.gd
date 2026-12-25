@@ -171,11 +171,7 @@ func _on_shaft_reached(shaft: ShaftEntrance) -> void:
 		return
 	_travelling = true
 	Notices.tell("%s, to %s" % [shaft.shaft_name, shaft.destination_title])
-	var fade := ColorRect.new()
-	fade.color = Color(0, 0, 0, 0)
-	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$HUD.add_child(fade)
+	var fade := Blackout.sheet(self)
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.8)
 	await tw.finished

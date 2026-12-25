@@ -175,12 +175,9 @@ func _build() -> void:
 	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_sub)
 
-	_death = ColorRect.new()
-	_death.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death.color = Color(ArtStyle.PALETTE.ink, 0.0)
-	_death.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_death = Blackout.sheet(self, Color(ArtStyle.PALETTE.ink, 0.0))
+	_death.theme = root.theme
 	_death.visible = false
-	root.add_child(_death)
 	_death_label = _font_label(56, ArtStyle.PALETTE.crimson.lightened(0.25))
 	_death_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

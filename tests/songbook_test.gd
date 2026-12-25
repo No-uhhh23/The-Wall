@@ -95,6 +95,7 @@ func _run() -> void:
 	var player: Node3D = m._local_player()
 	player.global_position = stand.to_global(Vector3(0, 0.3, PlayersStand.R + 1.1))
 	await physics_frame
+	menu.hosts.set("_look", 0)
 	menu.hosts._update_prompt()
 	var cur: Dictionary = menu.hosts.get("_current")
 	ok(not cur.is_empty() and String(cur.text.call()) == "Choose the town's music", "the stand offers its prompt")

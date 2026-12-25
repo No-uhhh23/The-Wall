@@ -98,6 +98,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **What is said in passing has a dark band behind it**, as wide as the words, two rows at most (`notices.gd` `_speech`), under your feet while there are no ability slots, over the slots afterwards. A line stays at least 3 s
   and as long as fifteen letters a second take (`Notices.stay`). Contrast on snow 8 to 1. Test and pictures: `tests/line_shots.gd`.
 
+- **One black screen for all** (`scripts/ui/blackout.gd`): a night, a death, a gate, Moonwell, town beds beyond. `Blackout.sheet(self)` gives a sheet on layer 48, over the HUD and under menus; sheets on layers of their own are
+  reported with `Blackout.watch`. While it is dark `Notices` holds back news and key hints, swallows "interact" and lifts talk boxes and said lines over the sheet. New overlays over 48 must not show by themselves.
+  The music card is up 8 s after a new song and when the book closes, never in a talk or with a tip. Test: `tests/blackout_test.gd` (xvfb for the music card).
+
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
 From Noah's first play of b8b036f1 (`/mnt/project-files/perf/dec25_noah_play/`).

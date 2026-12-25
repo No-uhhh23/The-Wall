@@ -278,6 +278,7 @@ func _swallow(delta: float) -> void:
 		_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(_dark)
+		Blackout.watch(_dark)
 		add_child(layer)
 	var before := _gulp
 	_gulp += delta

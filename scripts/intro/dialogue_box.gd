@@ -49,6 +49,7 @@ var _prev_mouse := Input.MOUSE_MODE_CAPTURED
 
 func _init() -> void:
 	layer = 20
+	add_to_group("dialogue_boxes")
 
 
 func _ready() -> void:
