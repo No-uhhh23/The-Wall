@@ -79,6 +79,7 @@ func _physics_process(_delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, _yaw)
 	body.move_intent = dir
+	body.hands_on = Engine.get_physics_frames()
 	body.wants_sprint = Input.is_action_pressed("sprint")
 	if Input.is_action_just_pressed("jump"):
 		body.wants_jump = true
