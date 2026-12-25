@@ -1,12 +1,12 @@
 class_name BeyondSatchels
 extends Node3D
-## Loot for the first quest ("A Bed for the Night"): three packs near wherever the player comes out
-## of the shaft, dropped at a run, each with its owner's lantern still burning beside it. Walk up to
-## one to take what is worth carrying (real PlayerData items, sold later at the Loot Exchange), and
-## to read what else was in it.
+## Loot for the first quest ("A Bed for the Night"): three packs dropped at a run along the trail out of
+## the gate the player comes through, each with its owner's lantern still burning beside it and each in
+## sight of the one before. Something small noses about the second. Walk up to a pack to take what is
+## worth carrying (real PlayerData items, sold later at the Loot Exchange), and to read what else was in it.
 ##
-## Only spawns while the quest still needs loot, so it is a gentle first
-## crossing; mob drops and chests take over after that.
+## Journey.flags["packs"] = {seed, taken: [0..2], met}: a save made in between finds the ones still lying there.
+## Only until the loot is sold, so it is a gentle first crossing; mob drops and chests take over after that.
 
 ## [item id, count]. Ids from PlayerData / ItemCatalog, all kind "loot" or "map".
 const FINDS := [
@@ -17,13 +17,20 @@ const L := preload("res://scripts/intro/intro_lines.gd")
 const TimberBag := preload("res://scripts/intro/timber_bag.gd")
 const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 
+const ALONG: Array[float] = [25.0, 60.0, 100.0]    # metres of trail from the gate
+const MOST_SLOPE := 22.0                           # degrees
+const DRY := BeyondWorldGen.SEA_LEVEL + 0.6
+
 var _satchels: Array = []
 var _player: Node3D
+var _kept: Dictionary = {}
 
 
 func _ready() -> void:
+	set_process(false)
 	var step := Journey.current_step(Journey.QUEST)
-	if step.is_empty() or not (step["id"] in ["cross", "loot"]):
+	_kept = Journey.flags.get("packs", {})
+	if step.is_empty() or not (step["id"] in ["cross", "loot"] or (step["id"] == "return" and not _kept.is_empty() and _kept.taken.size() < 3)):
 		return
 	_wait_for_player()
 
@@ -36,30 +43,172 @@ func _wait_for_player() -> void:
 			return
 	_player = beyond.player
 	await get_tree().create_timer(1.0).timeout   # let terrain collision settle
-	_spawn()
+	_spawn(beyond)
 
 
-func _spawn() -> void:
-	var finds := FINDS.duplicate()
-	finds.shuffle()
-	var origin := _player.global_position
-	var space := get_world_3d().direct_space_state
-	var base_yaw := randf() * TAU
-	var words := range(L.PACK_WORDS.size())
-	words.shuffle()
-	for k in 3:
-		var a := base_yaw + k * TAU / 3.0 + randf_range(-0.4, 0.4)
-		var r := randf_range(16.0, 34.0)
-		var p := origin + Vector3(sin(a) * r, 0, cos(a) * r)
-		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 300, 0), p + Vector3(0, -300, 0))
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
+func _spawn(beyond: Node3D) -> void:
+	if _kept.is_empty():
+		_kept = {"seed": randi(), "taken": [], "met": false}
+		Journey.flags["packs"] = _kept
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_kept.seed)
+	var finds := _shuffled(FINDS, rng)
+	var words := _shuffled(range(L.PACK_WORDS.size()), rng)
+	var gate := beyond.spawns_root.get_node_or_null(String(beyond.spawn_name)) as Node3D
+	var from := gate.global_position if gate else _player.global_position
+	# Where they lie is kept, not worked out again: land read back from the disk differs by a hair from land just made.
+	if _kept.get("gate", "") != String(beyond.spawn_name) or not _kept.has("spots"):
+		_kept["gate"] = String(beyond.spawn_name)
+		_kept["spots"] = lay_out(beyond.trails, beyond.gen, Vector2(from.x, from.z), rng)
+	var spots: Array = _kept.spots
+	for k in spots.size():
+		if not (k in _kept.taken):
+			_make_satchel(spots[k].at, spots[k].up, finds[k], words[k], k, spots[k].trail)
+	if spots.size() > 1 and not (1 in _kept.taken) and not _kept.met:
+		_make_company(beyond, spots[1])
+	set_process(true)
+	if _kept.taken.is_empty():
+		Notices.say("", L.PACKS_HINT, 4.5)
+
+
+static func _shuffled(what: Array, rng: RandomNumberGenerator) -> Array:
+	var out := what.duplicate()
+	for i in range(out.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var was: Variant = out[i]
+		out[i] = out[j]
+		out[j] = was
+	return out
+
+
+## Where the three lie: [{at, up, trail (the trail beside it)}], beside the way that leads furthest from the gate.
+static func lay_out(trails: Node3D, gen: BeyondWorldGen, gate: Vector2, rng: RandomNumberGenerator) -> Array:
+	var way := _way_out(trails, gen, gate)
+	var out := []
+	var eye := Vector3(gate.x, gen.height_at(gate.x, gate.y) + 1.6, gate.y)
+	var after := 0.0
+	var fits := clampf((way.size() * 2.0 - 8.0) / ALONG[-1], 0.0, 1.0)      # a trail that ends early: closer together
+	for full in ALONG:
+		var want := full * fits
+		var best := {}
+		var least := INF
+		for i in range(1, way.size() - 1):
+			var s := i * 2.0
+			if absf(s - want) > 14.0 or s < after + 20.0 * fits:
+				continue
+			var along := (way[i + 1] - way[i - 1]).normalized()
+			for side: float in [-3.6, -2.6, 2.6, 3.6]:
+				var p := way[i] + along.orthogonal() * side
+				var h := gen.height_at(p.x, p.y)
+				var up := gen.normal_at(p.x, p.y)
+				var steep := rad_to_deg(up.angle_to(Vector3.UP))
+				var step := absf(h - gen.height_at(way[i].x, way[i].y))
+				if h < DRY or steep > MOST_SLOPE or step > 1.2:
+					continue
+				var at := Vector3(p.x, h, p.y)
+				var cost := absf(s - want) * 0.12 + steep * 0.08 + step * 2.0 + rng.randf() * 1.0 + (0.0 if _sees(gen, eye, at + Vector3.UP * 0.8) else 6.0)
+				if cost < least:
+					least = cost
+					best = {"at": at, "up": up, "trail": Vector3(way[i].x, h, way[i].y), "s": s}
+		if best.is_empty():
 			continue
-		_make_satchel(hit["position"], hit["normal"], finds[k], words[k])
-	Notices.say("", L.PACKS_HINT, 4.5)
+		after = best.s
+		eye = best.at + Vector3.UP * 1.6
+		out.append(best)
+	return out
 
 
-func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int) -> void:
+static func _sees(gen: BeyondWorldGen, a: Vector3, b: Vector3) -> bool:
+	for k in range(1, 12):
+		var p := a.lerp(b, k / 12.0)
+		if gen.height_at(p.x, p.z) > p.y:
+			return false
+	return true
+
+
+## The trail from the gate outwards, a point every two metres: of the ways it can be followed, the one that stays
+## dry and easy the longest and gets furthest away.
+static func _way_out(trails: Node3D, gen: BeyondWorldGen, gate: Vector2) -> PackedVector2Array:
+	var best := PackedVector2Array()
+	var most := -INF
+	var first: Dictionary = trails.nearest(gate)
+	if first.edge < 0:
+		return best
+	var starts: Array = [first]
+	for i in trails.edges.size():
+		var pts: PackedVector2Array = trails.edges[i].pts
+		for k in [0, pts.size() - 1]:
+			if i != first.edge and pts[k].distance_to(gate) < float(first.dist) + 25.0:
+				starts.append({"edge": i, "s": trails.edges[i].cum[k], "dist": pts[k].distance_to(gate)})
+	var tries: Array = []
+	for start: Dictionary in starts:
+		tries.append([start, true])
+		tries.append([start, false])
+	for each: Array in tries:
+		var near: Dictionary = each[0]
+		var forth: bool = each[1]
+		var pts := PackedVector2Array()
+		var gap := gate.distance_to(trails.point_at(near.edge, near.s))
+		for k in int(gap / 2.0):
+			pts.append(gate.lerp(trails.point_at(near.edge, near.s), k * 2.0 / gap))
+		var edge: int = near.edge
+		var s: float = near.s
+		var on := forth
+		while pts.size() < 62:
+			var e: Dictionary = trails.edges[edge]
+			if s < 0.0 or s > float(e.len):
+				var node: int = e.b if on else e.a
+				var way: Vector2 = trails.heading_at(edge, clampf(s, 2.0, float(e.len) - 2.0)) * (1.0 if on else -1.0)
+				var next := -1
+				var turn := -INF
+				for other: int in trails.links[node]:
+					if other == edge:
+						continue
+					var o: Dictionary = trails.edges[other]
+					var out: Vector2 = trails.heading_at(other, 2.0 if o.a == node else float(o.len) - 2.0) * (1.0 if o.a == node else -1.0)
+					if out.dot(way) > turn:
+						turn = out.dot(way)
+						next = other
+				if next < 0:
+					break
+				edge = next
+				on = trails.edges[next].a == node
+				s = 0.0 if on else float(trails.edges[next].len)
+			var p: Vector2 = trails.point_at(edge, s)
+			var h := gen.height_at(p.x, p.y)
+			if not pts.is_empty() and p.distance_to(pts[-1]) > 5.0:
+				break           # trails stop at the edge of a place and go on at its other side
+			if h < DRY or (not pts.is_empty() and absf(h - gen.height_at(pts[-1].x, pts[-1].y)) > 0.62 * maxf(p.distance_to(pts[-1]), 1.0)):
+				break
+			pts.append(p)
+			s += 2.0 if on else -2.0
+		var score := pts.size() * 2.0 + (0.4 * pts[-1].distance_to(gate) if not pts.is_empty() else 0.0)
+		if score > most:
+			most = score
+			best = pts
+	return best
+
+
+## One small creature, busy with the second pack: the first fight, in the open, with the gate in sight behind you.
+func _make_company(beyond: Node3D, spot: Dictionary) -> void:
+	var m := Mob.create(&"shardling", 1)
+	var past: Vector3 = spot.at + (spot.at - spot.trail).normalized() * 0.6 + Vector3(spot.at.x - _player.global_position.x, 0, spot.at.z - _player.global_position.z).normalized() * 1.8
+	past.y = beyond.gen.height_at(past.x, past.z) + 0.4
+	m.ground_height = beyond.gen.height_at
+	m.position = past
+	m.home = past
+	m.name = "PackThief"
+	m.died.connect(func(_m: Mob) -> void:
+		_kept.met = true
+		Journey.save())
+	var mobs := beyond.get_node_or_null("Mobs") as MobSpawner
+	if mobs:
+		mobs.let_in(m, Callable(), self)      # built out of sight, a piece a frame
+	else:
+		m.free()
+
+
+func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int, which: int, trail: Vector3) -> void:
 	var s := Node3D.new()
 	s.name = "LostPack%d" % words
 	add_child(s)
@@ -126,7 +275,7 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int) -> void:
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.position = lamp + Vector3(0, 0.10, 0)
 	s.add_child(halo)
-	_satchels.append({"node": s, "id": find[0], "count": find[1], "words": words, "light": light, "halo": halo, "seed": randf() * 9.0})
+	_satchels.append({"node": s, "id": find[0], "count": find[1], "words": words, "light": light, "halo": halo, "seed": randf() * 9.0, "which": which, "trail": trail, "seated": false})
 
 
 func _thing(parent: Node3D, what: String, look: String, params: Dictionary, xf: Transform3D, s: float) -> void:
@@ -202,14 +351,45 @@ func _process(_delta: float) -> void:
 		var f: float = 0.88 + 0.12 * sin(now * 6.1 + it["seed"]) * sin(now * 2.3 + it["seed"])
 		(it["light"] as OmniLight3D).light_energy = 1.6 * f
 		(it["halo"] as MeshInstance3D).scale = Vector3.ONE * f
-		if (it["node"] as Node3D).global_position.distance_to(_player.global_position) < REACH:
+		var away := (it["node"] as Node3D).global_position.distance_to(_player.global_position)
+		if not it["seated"] and away < 45.0:
+			it["seated"] = true
+			_seat(it)
+		if away < REACH:
 			_satchels.remove_at(i)
 			_take(it)
 
 
+## Down on the ground as it really is once that is near, and off any tree or stone that got there first.
+func _seat(it: Dictionary) -> void:
+	var node: Node3D = it["node"]
+	var space := get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.7
+	var clear := PhysicsShapeQueryParameters3D.new()
+	clear.shape = ball
+	clear.collision_mask = 1
+	clear.exclude = [(_player as CollisionObject3D).get_rid()]
+	var off: Vector3 = node.global_position - it["trail"]
+	for k: float in [1.0, 0.7, -1.0, -0.7, 0.4, 0.0]:
+		var p: Vector3 = it["trail"] + off * k
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 4.0, p + Vector3.DOWN * 6.0, 1))
+		if hit.is_empty() or hit.collider is CharacterBody3D:
+			continue
+		clear.transform.origin = hit.position + (hit.normal as Vector3) * 1.0
+		# Whoever stands there will move; a pack that has been seen must not.
+		var there := space.intersect_shape(clear, 8).filter(func(o: Dictionary) -> bool: return not o.collider is CharacterBody3D)
+		if (hit.normal as Vector3).y > 0.9 and there.is_empty():
+			node.global_position = hit.position
+			_kept.spots[it["which"]].at = hit.position
+			return
+
+
 ## What is worth something goes in your bag. The rest stays, and the lantern goes out.
 func _take(it: Dictionary) -> void:
+	_kept.taken.append(it["which"])
 	Journey.add_loot(it["id"], it["count"])
+	Journey.save()
 	LootFeed.took([it])
 	var tw := create_tween()
 	tw.tween_property(it["light"], "light_energy", 0.0, 0.8)

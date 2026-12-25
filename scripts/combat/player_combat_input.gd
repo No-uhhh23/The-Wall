@@ -34,6 +34,13 @@ var _pc: Node
 var _camera: Camera3D
 var _arm: SpringArm3D
 var _arm_length := 5.0
+const TURN_IN := 0.24        # turning to a foe just locked on to: never faster than all of it in this long
+var _locked: Node3D
+var _locked_for := 0.0
+var _view := Vector4.ZERO
+var _view_to := Vector4.ZERO
+var _turn_to := 0.0
+var _turn_pace := 0.0
 var _press_t := -1.0
 var _heavy_sent := false
 var _switch_ready_at := 0
@@ -239,6 +246,7 @@ func _process(delta: float) -> void:
 		_shake = move_toward(_shake, 0.0, delta * 2.8)
 		_punch_v += (-_punch * 420.0 - _punch_v * 26.0) * minf(delta, 0.03)
 		_punch += _punch_v * minf(delta, 0.03)
+		_lock_view(delta)
 		_update_aim_camera(delta)
 
 
@@ -279,6 +287,7 @@ func _update_aim_camera(delta: float) -> void:
 			k = minf(k, REST_ARM_K * 0.85)
 		if body is Adventurer and body.mount:      # further back from a dragon than from a pony
 			k *= body.mount.camera_room()
+		k *= 1.0 + _view.x
 		_arm.spring_length = lerpf(_arm.spring_length, _arm_length * k, 1.0 - exp(-6.0 * delta)) * (1.0 - fp)
 	if _pc:
 		if "aim_sens_scale" in _pc:
@@ -338,6 +347,8 @@ func _screen_aim_point() -> Vector3:
 
 func _steer_camera(delta: float) -> void:
 	var t := combatant.lock_target
+	if t == null:
+		_locked = null
 	if t == null or _pc == null or not ("_yaw" in _pc):
 		return
 	if t.global_position.distance_to(body.global_position) > LOCK_RANGE * 1.4:
@@ -345,7 +356,46 @@ func _steer_camera(delta: float) -> void:
 		return
 	var d := t.global_position - body.global_position
 	var yaw := atan2(-d.x, -d.z)
-	_pc._yaw = lerp_angle(_pc._yaw, yaw, 1.0 - exp(-7.0 * delta))
+	if t != _locked:
+		_locked = t
+		_locked_for = 0.0
+		_turn_pace = maxf(absf(angle_difference(_pc._yaw, yaw)) / TURN_IN, 1.45)
+	_locked_for += delta
+	# You asked for this turn, so it comes at once, but it starts softly and has a top speed; from then on the view
+	# stays with them, however fast they circle.
+	var off := angle_difference(_pc._yaw, yaw) * (1.0 - exp(-7.0 * delta))
+	var pace := _turn_pace * smoothstep(0.0, 0.1, _locked_for) + 18.0 * smoothstep(1.0, 1.8, _locked_for)
+	_pc._yaw += clampf(off, -pace * delta, pace * delta)
+
+
+## Locked on, your own back must not hide the foe: the view goes further aside and turns in, a little higher and
+## further back for a small one, back and up for one that towers. Eases there and back; walls keep the last word.
+func _lock_view(delta: float) -> void:
+	if _pc == null or not "lock_side" in _pc:
+		return
+	var t := combatant.lock_target
+	var to := Vector4.ZERO           # further back (share), aside, higher, tilt
+	var turn := 0.0
+	if t and is_instance_valid(t) and not combatant.is_dead() and _aim_k < 0.2 and not (body is Adventurer and body.mount):
+		var away := Vector2(t.global_position.x - body.global_position.x, t.global_position.z - body.global_position.z).length()
+		var tall := Combat.hit_span_of(t).y
+		var near := 1.0 - smoothstep(4.0, 9.0, Combat.gap_to(t, body.global_position))
+		var small := 1.0 - smoothstep(1.2, 2.2, tall)
+		_pc.lock_gap = lerpf(_pc.lock_gap, away, 1.0 - exp(-6.0 * delta)) if _pc.lock_turn > 0.01 else away
+		to = Vector4(0.12 * small + clampf((tall - 2.4) * 0.14, 0.0, 0.8), 0.35 + 0.6 * small, 0.45 * small, 0.0) * near
+		if tall > 2.6:
+			var back := _arm_length * REST_ARM_K * (1.0 + to.x)
+			var up := atan2(tall - 1.9, maxf(back + away - Combat.hit_radius_of(t), 1.0))
+			to.w = clampf(up + 0.25 - deg_to_rad(_camera.fov) * 0.5 + 0.1, 0.0, 0.6)
+		turn = near
+	var k := delta / 0.13                 # two gentle steps one after the other: no jerk at either end, there in about 0.4 s
+	_view_to = _view_to.lerp(to, 1.0 - exp(-k))
+	_view = _view.lerp(_view_to, 1.0 - exp(-k))
+	_turn_to = lerpf(_turn_to, turn, 1.0 - exp(-k))
+	_pc.lock_turn = lerpf(_pc.lock_turn, _turn_to, 1.0 - exp(-k))
+	_pc.lock_side = _view.y
+	_pc.lock_lift = _view.z
+	_pc.lock_tilt = _view.w
 
 
 func _targets() -> Array:

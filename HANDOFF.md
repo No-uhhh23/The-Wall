@@ -31,6 +31,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   skips the prologue and goes on there (`_take_up`). `SaveGame.intro_stage(extra)` tells the stage, also for the save list. Saves without it start with the prologue as before. Test: `tests/intro_resume_test.gd` (one process per quit).
 - **A crash while saving can't lose the character** (`save_game.gd`): a save goes to `save_N.cfg.new`, is read back, and then takes the place of `save_N.cfg`; the one before stays as `.bak` (at least a minute old when replaced). Reading takes the
   first whole one of the three. Only go through `SaveGame.exists/peek/load_game/erase`, never at the file itself. Test: `tests/save_safety_test.gd`.
+- **Locked on, your back no longer hides the foe** (`PlayerCombatInput._lock_view`, eased; read by `PlayerController` as `lock_side`, `lock_lift`, `lock_tilt`, `lock_turn`, `lock_gap`): the view goes aside and turns in, higher and further
+  back for a small foe, back and tilted up for a tall one. `_yaw` stays on the foe, so forward still leads to it. A new foe is faced within half a second, starting softly (`TURN_IN`). `CameraArm` also comes round in front of a thing that stands before you for longer
+  than `HIDDEN` seconds and never backs out through a post. Test and pictures: `tests/lock_view_test.gd` (also `--slope=20`).
+- **The first quest's packs lie along the trail** (`beyond_satchels.gd` `lay_out`, `_way_out`): about 25, 60 and 100 m out of the gate you came by, beside the trail, dry, under 22 degrees, in sight of one another. A level 1 shardling is at the
+  second. `Journey.flags["packs"]` = {seed, taken, met, gate, spots}: the places are kept, since land read back from the disk differs by a hair; so a save in between finds the rest and the creature never comes twice. Trails stop at a place and go on at its other side: never follow `links` across such a gap.
+  Test: `tests/first_packs_test.gd` (walks to every pack at 16 gates; `--story` for the quest, `--plan` for a quick look).
+- **A blow pressed during a roll waits for its end** (`Combatant._take_intents`): however early, the latest press wins, one blow. A guard asked for after it, a stagger or another weapon forgets it (`_forget_blow`). Test: `tests/press_blow_test.gd`, last part.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
