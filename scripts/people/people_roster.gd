@@ -219,6 +219,9 @@ const LOOKS := {
 	"tam": {"hair_style": 0, "beard": 0},                                                             # "the boy"
 	"madge": {"hair_style": 4, "hair_color": Color(0.36, 0.20, 0.12)},
 	"quillon": {"hair_style": 11, "beard": 4, "hair_color": Color(0.10, 0.10, 0.13), "skin": 1},        # an assessor's neatness
+	# eighty-two, and he has held a lantern up for most of it: thin silver hair, a full beard, a coat that has been out in the rain
+	"odric": {"hair_style": 4, "beard": 2, "hair_color": Color(0.62, 0.62, 0.64), "skin": 1, "lines": 1.7,
+		"garb": ["folk_coat", Color(0.13, 0.135, 0.155)]},
 	"aurel": {"hair_style": 12, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
 }
 

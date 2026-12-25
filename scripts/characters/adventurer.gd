@@ -160,6 +160,9 @@ func _setup_look() -> void:
 		look.features = get_meta("features")
 	else:                        # a regular or somebody from the story, wherever they are met
 		look.features = PeopleRoster.look_of(display_name)
+		if look.features.has("garb"):
+			look.set_garb(look.features.garb[0], look.features.garb[1])
+			look.set_cloak_visible(false)      # a coat, not the class's cloak as well
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	look.in_steps = built_in_steps
