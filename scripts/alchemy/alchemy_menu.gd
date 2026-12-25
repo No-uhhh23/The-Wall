@@ -863,6 +863,6 @@ func _build() -> void:
 	_note.position = Vector2(60, SIZE.y + 4)
 	_note.size = Vector2(760, 24)
 	_book.add_child(_note)
-	var hint := UiTheme.key_hint("Esc", "Close the book")
+	var hint := UiTheme.key_hint("{close}", "Close the book")
 	hint.position = Vector2(SIZE.x - 170, SIZE.y + 4)
 	_book.add_child(hint)

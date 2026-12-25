@@ -67,10 +67,9 @@ func close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_open and event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE or event.is_action("interact"):
-			get_viewport().set_input_as_handled()
-			close()
+	if is_open and (Controls.leaves(event) or (event is InputEventKey and event.is_action_pressed("interact"))):
+		get_viewport().set_input_as_handled()
+		close()
 
 
 func _process(delta: float) -> void:
@@ -162,7 +161,8 @@ func _build() -> void:
 	head.add_child(UiTheme.spacer())
 	_gold = UiTheme.label("", "StatValue")
 	head.add_child(_gold)
-	var x := UiTheme.button("Close  (Esc)", "GhostButton")
+	var x := UiTheme.button("", "GhostButton")
+	Controls.say_on(x, "Close  ({close})")
 	x.pressed.connect(close)
 	head.add_child(x)
 	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))

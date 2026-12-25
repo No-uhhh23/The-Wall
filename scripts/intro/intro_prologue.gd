@@ -46,7 +46,7 @@ func _ready() -> void:
 	_hint.offset_right = -24
 	_hint.offset_bottom = -16
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.text = "any key  faster      Tab  skip the climb"
+	Controls.say(_hint, "{any}  faster      {skip}  skip the climb")
 	_hint.add_theme_font_size_override("font_size", 15)
 	_hint.add_theme_color_override("font_color", Color(0.78, 0.68, 0.54, 0.62))
 	add_child(_hint)
@@ -57,6 +57,10 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_TAB:
+			_skip = true
+		_hurry = true
+	elif event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_BACK:
 			_skip = true
 		_hurry = true
 

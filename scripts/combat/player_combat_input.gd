@@ -179,10 +179,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				Notices.quick("Practice weapon: %s" % combatant.weapon.display_name)
 
 
+var _was_captured := false
+
+
 func _physics_process(delta: float) -> void:
 	if combatant == null:
 		return
 	var captured := _captured() and not combatant.is_dead()
+	if _was_captured and not captured:
+		combatant.hands_off()
+	_was_captured = captured
 	var away := combatant.arms_away()
 	if away:
 		if captured and Input.is_action_just_pressed("attack"):

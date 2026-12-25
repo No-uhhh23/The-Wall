@@ -420,7 +420,7 @@ func _build() -> void:
 	_note = UiTheme.label("", "")
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_note)
-	for h in [["Click", "Move one"], ["Shift / right-click", "Whole stack"], ["{favorite}", "Favourite"], ["Esc", "Leave"]]:
+	for h in [["{move_one}", "Move one"], ["{move_all}", "Whole stack"], ["{favorite}", "Favourite"], ["{close}", "Leave"]]:
 		foot.add_child(UiTheme.key_hint(h[0], h[1]))
 	col.add_child(foot)
 

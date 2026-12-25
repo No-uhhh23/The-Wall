@@ -148,6 +148,8 @@ func _input(event: InputEvent) -> void:
 		_queue_refresh()
 		get_viewport().set_input_as_handled()
 		return
+	if is_open and event is InputEventJoypadButton and event.pressed:
+		_pad_input(event)
 	if not is_open or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var k: int = event.physical_keycode
@@ -160,6 +162,21 @@ func _input(event: InputEvent) -> void:
 	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
 		_act(event.shift_pressed)
 		get_viewport().set_input_as_handled()
+
+
+## A trades one, X the whole stack, the shoulder buttons turn the page, B leaves. A on anything but goods presses it.
+func _pad_input(event: InputEventJoypadButton) -> void:
+	var on := _root.get_viewport().gui_get_focus_owner()
+	var goods := on != null and on.has_meta("side")
+	if Controls.leaves(event):
+		close()
+	elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] and _has_work():
+		_set_forging(event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
+	elif goods and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_X]:
+		_act(event.button_index == JOY_BUTTON_X)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 # --- The anvil --------------------------------------------------------------
@@ -888,7 +905,7 @@ func _build() -> void:
 	foot.add_child(_note)
 	_tab_hint = UiTheme.key_hint("U", "Turn the page")
 	foot.add_child(_tab_hint)
-	for h in [["Enter", "Buy / sell one"], ["Shift", "Whole stack"], ["{favorite}", "Favourite"], ["Esc", "Leave"]]:
+	for h in [["{pick}", "Buy / sell one"], ["{whole}", "Whole stack"], ["{favorite}", "Favourite"], ["{close}", "Leave"]]:
 		foot.add_child(UiTheme.key_hint(h[0], h[1]))
 	col.add_child(foot)
 

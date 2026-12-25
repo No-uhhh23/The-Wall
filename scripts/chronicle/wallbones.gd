@@ -272,6 +272,9 @@ func _fill_row(row: HBoxContainer, dice: Array, mine: bool) -> void:
 		d.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if mine else Control.CURSOR_ARROW
 		if mine:
 			d.gui_input.connect(_on_die_input.bind(row.get_child_count()))
+			d.focus_mode = Control.FOCUS_ALL
+			d.focus_entered.connect(d.queue_redraw)
+			d.focus_exited.connect(d.queue_redraw)
 		row.add_child(d)
 	for i in 5:
 		var d := row.get_child(i) as _Die
@@ -283,7 +286,7 @@ func _fill_row(row: HBoxContainer, dice: Array, mine: bool) -> void:
 func _on_die_input(event: InputEvent, i: int) -> void:
 	if _phase != "choose":
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_accept"):
 		_marked[i] = not _marked[i]
 		UiSfx.play("click", 1.2 if _marked[i] else 0.9)
 		_show()
@@ -292,7 +295,7 @@ func _on_die_input(event: InputEvent, i: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_open:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+	if Controls.leaves(event):
 		if _phase in ["stake", "done"]:
 			close()
 		get_viewport().set_input_as_handled()
@@ -403,6 +406,9 @@ class _Die:
 		sb.shadow_offset = Vector2(0, 3)
 		if marked:
 			sb.border_color = Color(0.80, 0.17, 0.20)
+			sb.set_border_width_all(4)
+		elif has_focus():
+			sb.border_color = Color(0.93, 0.72, 0.30)
 			sb.set_border_width_all(4)
 		draw_style_box(sb, r)
 		# a little worn shading, like old bone

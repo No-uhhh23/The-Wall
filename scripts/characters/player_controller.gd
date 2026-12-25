@@ -89,7 +89,7 @@ func _physics_process(_delta: float) -> void:
 	body.move_intent = dir
 	body.hands_on = Engine.get_physics_frames()
 	body.wants_sprint = Input.is_action_pressed("sprint")
-	if Input.is_action_just_pressed("jump"):
+	if Input.is_action_just_pressed("jump") and not Controls.is_spent():
 		body.wants_jump = true
 	body.wants_rise = Input.is_action_pressed("jump")
 

@@ -76,7 +76,7 @@ func ask(who: String, text: String, options: Array, icons := {}) -> int:
 		c.queue_free()
 	for i in options.size():
 		var b := Button.new()
-		b.text = "%d.  %s" % [i + 1, options[i]]
+		b.text = options[i] if Controls.on_pad else "%d.  %s" % [i + 1, options[i]]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_ALL
 		_style_choice(b)
@@ -113,6 +113,8 @@ func _input(event: InputEvent) -> void:
 		go = event.is_action("interact") or event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		go = true
+	elif event is InputEventJoypadButton and event.pressed:
+		go = event.is_action("interact") or event.button_index == JOY_BUTTON_A
 	if not go:
 		return
 	get_viewport().set_input_as_handled()
@@ -142,6 +144,7 @@ func _close() -> void:
 	if held:
 		return
 	is_open = false
+	Controls.spend()
 	_hush_hud(false)
 	box_closed.emit()
 	_root.visible = false

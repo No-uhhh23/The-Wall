@@ -26,7 +26,7 @@ const ACTIONS := [
 	["call_mount", "Whistle for your mount, or stroke it", "Moving", [["key", KEY_H]], []],
 	["interact", "Talk / use", "Moving", [["key", KEY_E]], [JOY_BUTTON_Y]],
 	["attack", "Attack (hold: heavy)", "Fighting", [["mouse", MOUSE_BUTTON_LEFT]], [JOY_BUTTON_RIGHT_SHOULDER, "+rt"]],
-	["block", "Block / parry / aim", "Fighting", [["mouse", MOUSE_BUTTON_RIGHT]], [JOY_BUTTON_LEFT_SHOULDER, "+lt"]],
+	["block", "Block / parry / aim", "Fighting", [["mouse", MOUSE_BUTTON_RIGHT]], ["+lt"]],
 	["dodge", "Dodge roll", "Fighting", [["key", KEY_CTRL], ["key", KEY_C]], [JOY_BUTTON_B]],
 	["aim_view", "Aim view: shoulder / first person", "Fighting", [["key", KEY_V]], []],
 	["lock_on", "Lock on / let go", "Fighting", [["key", KEY_Q], ["mouse", MOUSE_BUTTON_MIDDLE]], [JOY_BUTTON_RIGHT_STICK]],
@@ -64,6 +64,14 @@ const PAD_ONLY := {
 	"look_left": ["-rx"], "look_right": ["+rx"], "look_up": ["-ry"], "look_down": ["+ry"],
 }
 
+## Pressed while LB is held (Essentials sends the action; the button alone keeps its own job).
+const HOLD := JOY_BUTTON_LEFT_SHOULDER
+const HELD := {JOY_BUTTON_A: "skill_1", JOY_BUTTON_B: "skill_2", JOY_BUTTON_X: "skill_3", JOY_BUTTON_Y: "skill_4",
+		JOY_BUTTON_DPAD_UP: "call_mount", JOY_BUTTON_DPAD_DOWN: "songbook", JOY_BUTTON_DPAD_LEFT: "aim_view"}
+
+## Picks and leaves in every menu. The engine only gives these to the keyboard.
+const PAD_UI := {"ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B]}
+
 ## Actions that move the player: deadzone for sticks.
 const DEADZONE := 0.22
 
@@ -95,6 +103,8 @@ static func apply() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, DEADZONE)
 		_ensure_pad(action, PAD_ONLY[action])
+	for action in PAD_UI:
+		_ensure_pad(action, PAD_UI[action])
 
 
 ## The binding the player sees for an action (first keyboard/mouse event).
@@ -118,6 +128,9 @@ static func pad_text(action: String) -> String:
 	var names: Array = []
 	for p in pad:
 		names.append(_pad_name(p))
+	for b in HELD:
+		if HELD[b] == action:
+			names.append("%s + %s" % [_pad_name(HOLD), _pad_name(b)])
 	return " / ".join(names) if not names.is_empty() else ""
 
 
@@ -125,7 +138,8 @@ static func pad_text(action: String) -> String:
 ## tells it about every input (heard).
 static var on_pad := false
 const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{favorite}": ["F", "Y"], "{zoom}": ["Wheel", "Left stick"], "{close}": ["Esc", "B"],
-		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"]}
+		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"],
+		"{move_one}": ["Click", "A"], "{move_all}": ["Shift / right-click", "X"], "{pick}": ["Enter", "A"], "{whole}": ["Shift", "X"], "{skip}": ["Tab", "View"], "{any}": ["any key", "any button"], "{up_down}": ["↑ ↓", "D-pad"]}
 const FOLLOWS := &"key_words"      # labels that rewrite themselves (say)
 
 
@@ -143,6 +157,24 @@ static func heard(ev: InputEvent) -> bool:
 		if ev.relative.length_squared() > 9.0:     # a nudged desk doesn't count
 			on_pad = false
 	return on_pad != was
+
+
+## True for a press that leaves a menu: Esc, or B or Menu on a controller.
+static func leaves(ev: InputEvent) -> bool:
+	return (ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_ESCAPE) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_B, JOY_BUTTON_START])
+
+
+## A press that already did something (ended a talk, used an ability) must not make the player jump as well.
+static var _spent := -10
+
+
+static func spend() -> void:
+	_spent = Engine.get_physics_frames()
+
+
+static func is_spent() -> bool:
+	return Engine.get_physics_frames() - _spent <= 1
 
 
 ## The one key or button to show for an action right now: the controller's while
@@ -175,6 +207,11 @@ static func fill(text: String) -> String:
 ## Puts a text with {action} keys on a label that stays up, and keeps it right when
 ## the player rebinds a key or picks up a controller.
 static func say(label: Label, text: String) -> void:
+	say_on(label, text)
+
+
+## The same for a button.
+static func say_on(label: Control, text: String) -> void:
 	label.set_meta(FOLLOWS, text)
 	label.add_to_group(FOLLOWS)
 	label.text = fill(text)

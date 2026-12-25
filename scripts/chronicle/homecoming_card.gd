@@ -126,6 +126,7 @@ func _show() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") and _panel.modulate.a > 0.5:
+		Controls.spend()
 		close()
 
 
