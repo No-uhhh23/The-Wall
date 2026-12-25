@@ -17,12 +17,19 @@ from skimage.measure import marching_cubes
 
 src = sys.argv[1]
 W, H = 801, 161
-F = np.fromfile(src + '/z.bin', 'f4').reshape(H, W).astype('f8')
-EDGE = np.fromfile(src + '/edge.bin', 'f4').reshape(H, W)
-COL = np.fromfile(src + '/col.bin', 'f4').reshape(H, W, 3)
-S = nd.gaussian_filter(F, (7, 9))            # what the rock is carved on
-STEP, X0, X1, TILES = 0.62, -372., 372., 8
-Y0, Y1, D0, D1 = -8., 138., -6., 15.
+HIGH = 'high' in sys.argv[2:]                # the great face over the foot, in pieces two and a half times as big
+if HIGH:
+    GX, GY, G, PRE, Q = 680., -60., 2., 'h_', 2.5
+    STEP, X0, X1, TILES = 2.4, -604.8, 604.8, 6
+    Y0, Y1, D0, D1 = 84., 756., -42., 46.
+else:
+    GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
+    STEP, X0, X1, TILES = 0.62, -372., 372., 8
+    Y0, Y1, D0, D1 = -8., 138., -6., 15.
+W, H = int(2 * GX / G) + 1, 361 if HIGH else 161
+def grid(name, *more): return np.fromfile(f'{src}/{PRE}{name}.bin', 'f4').reshape(H, W, *more)
+F, EDGE, SUNK, CLAW, COL = grid('z').astype('f8'), grid('edge'), grid('sunk'), grid('claw'), grid('col', 3)
+S = nd.gaussian_filter(F + CLAW, (15, 11) if HIGH else (7, 9))            # what the rock is carved on
 
 def ss(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
@@ -39,7 +46,7 @@ def noise(x, y, size, k=0):                  # -1..1, smooth
     return nd.map_coordinates(N2, f + t * t * (3 - 2 * t), order=1, mode='grid-wrap') * 2 - 1
 
 def at(f, x, y):
-    return nd.map_coordinates(f, [y + 10., x + 400.], order=1, mode='nearest')
+    return nd.map_coordinates(f, [(y + GY) / G, (x + GX) / G], order=1, mode='nearest')
 
 def broken(x, y, wide, tall, seed, tilt, soft):
     """Rock split into pieces, each with a flat face of its own that leans its own way: (how far out, joint 0..1)."""
@@ -62,6 +69,12 @@ def broken(x, y, wide, tall, seed, tilt, soft):
     return val[0] * k + val[1] * (1 - k), 1 - ss(0., soft * 1.4, gap)
 
 def out(x, y, tone=False):
+    if HIGH:
+        o = piece(x / Q + 900., y / Q + 300., tone)
+        return o if tone else o * Q * .95 - 8. - at(CLAW, x, y)
+    return piece(x, y, tone)
+
+def piece(x, y, tone):
     n1, n2 = noise(x, y * .5, 61., 1), noise(x, y, 19., 2)
     wx, wy = x + n1 * 7 + n2 * 1.6 + y * .10, y + n1 * 9 + n2 * 1.8 + x * .06
     a, ja = broken(wx, wy + 40, 37., 104., 1, 1.5, 1.0)
@@ -85,14 +98,19 @@ def solid(x, y, d):
     """Below 0: rock. d: metres before the smooth face."""
     o = out(x, y + .32 * d)
     f = at(F, x, y) - at(S, x, y)
+    sunk = at(SUNK, x, y)
+    if HIGH:
+        keep = ss(.03, .55, sunk)
+        return (d - (o * keep + (f - 1.6) * (1 - keep))) * .8
     edge = at(EDGE, x, y)
-    top = 96. + 22. * noise(x, y * 0, 47., 7) + 9. * noise(x, y * .3, 11., 8)
-    keep = ss(top + 16., top - 14., y) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(368., 330., np.abs(x) + 6. * noise(x, y, 15., 10))
-    o = np.maximum(o, f + .35) * keep + (f - 1.6) * (1 - keep)
+    top = 110. + 30. * noise(x, y * .25, 58., 7) + 13. * noise(x, y * .4, 15., 8)    # ends in tongues, never along a line
+    keep = (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(368., 330., np.abs(x) + 6. * noise(x, y, 15., 10))
+    o = np.maximum(o, f + .35) * keep + (f - 1.6 - 50 * sunk) * (1 - keep)
     return (d - o) * .8
 
 def boxes(x0, x1):
     r = np.random.default_rng(int(x0) + 9000); made = []
+    if HIGH: return made
     for _ in range(int((x1 - x0) * .42)):
         big = r.random() ** 3
         s = (.5 + 1.9 * big) * np.array([1., r.uniform(.55, .95), r.uniform(.6, 1.)])
@@ -122,7 +140,7 @@ def tile(k):
         r = np.linalg.norm(np.maximum(g, 0), axis=-1) + np.minimum(g.max(-1), 0)
         cut = (np.abs(p / s).sum(-1) - 2.15) * s.min() * .55                    # corners knocked off
         v[sl] = np.minimum(v[sl], np.maximum(r, cut))
-    occ = 1 - ss(-.5, .5, v)
+    occ = 1 - ss(-.8 * STEP, .8 * STEP, v)
     pos, tri, _, _ = marching_cubes(v[pad:-pad], 0., allow_degenerate=False)
     dark = (nd.gaussian_filter(occ, 2.4) + nd.gaussian_filter(occ, 6.5)) * .5
     o = nd.map_coordinates(dark, (pos + [pad, 0, 0]).T, order=1)
@@ -131,7 +149,7 @@ def tile(k):
     # only this piece's own strip, and nothing that lies inside the plain face
     mid = pos[tri].mean(1)
     f = at(F, pos[:, 0], pos[:, 1]) - at(S, pos[:, 0], pos[:, 1])
-    hid = pos[:, 2] < f - .9
+    hid = pos[:, 2] < f - .9 - 50 * at(SUNK, pos[:, 0], pos[:, 1])
     tri = tri[(mid[:, 0] >= xs[1]) & (mid[:, 0] < xs[-2]) & ~hid[tri].all(1)]
     pos[:, 2] += at(S, pos[:, 0], pos[:, 1])
     used = np.unique(tri); back = np.full(len(pos), -1); back[used] = np.arange(len(used))
@@ -144,10 +162,12 @@ def tile(k):
     c = np.stack([at(COL[:, :, a], pos[:, 0], pos[:, 1]) for a in range(3)], 1)
     d = pos[:, 2] - at(S, pos[:, 0], pos[:, 1])
     shade, warm = out(pos[:, 0], pos[:, 1] + .32 * d, True)
-    keep = ss(118., 80., pos[:, 1])[:, None]
+    x, y = pos[:, 0], pos[:, 1]
+    keep = ss(0., .5, at(SUNK, x, y))[:, None] if HIGH else 1 - ss(62., 126., y + 34. * noise(x, y * .4, 41., 17) + 9. * noise(x, y, 12., 18))[:, None]
+    o = .63 + (o - .63) * (.45 + .55 * keep[:, 0])
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
-    with open(f'{src}/foot_{k}.bin', 'wb') as h:
+    with open(f'{src}/{'high' if HIGH else 'foot'}_{k}.bin', 'wb') as h:
         np.array([len(pos), len(tri)], 'i4').tofile(h)
         for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     return len(tri), round(float(pos[:, 2].max()), 1)

@@ -10,6 +10,7 @@ const VIEWS := {
 	"fissure": [Vector3(6, 9, -246), Vector3(0, 40, -300)],
 	"mid": [Vector3(-60, 6, -190), Vector3(-30, 55, -300)],
 	"town": [Vector3(30, 3, 0), Vector3(0, 130, -300)],
+	"home": [Vector3(67, 9, -179), Vector3(20, 60, -300)],
 	"wide": [Vector3(-150, 6, -120), Vector3(120, 60, -300)],
 }
 
@@ -57,6 +58,19 @@ func _run() -> void:
 	cam.fov = 70.0
 	world.add_child(cam)
 	cam.make_current()
+	# what the carved foot costs to draw
+	for v: String in ["home", "mid", "near", "town"] if opt.has("count") else []:
+		cam.look_at_from_position(VIEWS[v][0], VIEWS[v][1])
+		var n := []
+		for on in [false, true]:
+			for m in wall.find_children("Foot*", "MeshInstance3D", true, false):
+				m.visible = on
+			for i in 2:
+				await process_frame
+				RenderingServer.force_draw(false)
+			for what in [RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME, RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME]:
+				n.append(RenderingServer.get_rendering_info(what))
+		print("[count] %s: draws %d -> %d, triangles %dk -> %dk" % [v, n[0], n[2], n[1] / 1000, n[3] / 1000])
 	for v: String in VIEWS:
 		if opt.only != "" and not v in opt.only.split(","):
 			continue

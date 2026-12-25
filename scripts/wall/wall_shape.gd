@@ -350,6 +350,23 @@ func color(x: float, y: float, s: Vector3) -> Color:
 ## { upper: Array of mesh arrays, lower: Array of mesh arrays, strips: Array of [x centre, PackedVector3Array faces] }
 ## `lower` is the bottom band (casts shadows on the forest); `upper` is the
 ## rest (no cast shadows, or the town would sit in darkness all day).
+## How far the plain face stands back at (x, y), 0..1 of SUNK metres: there carved rock (scripts/wall/foot, made
+## by tools/wall/carve_foot.py) is what one sees. Not round the great eye, and not where the great fissure closes.
+const SUNK := 50.0
+var carved := false
+var eye_at := Vector2(0, -999)
+
+func sunk(x: float, y: float) -> float:
+	if y < 92.0 or y > 740.0 or absf(x) > 600.0:
+		return 0.0
+	var wave := _n_strata.get_noise_2d(x * 0.8, y * 0.4 + 700.0)
+	var k := smoothstep(92.0, 122.0, y) * (1.0 - smoothstep(560.0, 700.0, y + wave * 70.0)) * (1.0 - smoothstep(470.0, 580.0, absf(x) + wave * 40.0))
+	k *= smoothstep(105.0, 150.0, Vector2(x, y).distance_to(eye_at) + wave * 30.0)
+	if fissure_hw0 > 0.0:
+		k *= smoothstep(12.0, 40.0, Vector2(x - fissure_centre(fissure_top), y - fissure_top).length())
+	return k
+
+
 func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> Dictionary:
 	var xs := _columns()
 	var ys := _rows()
@@ -388,6 +405,9 @@ func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> D
 			var c := verts[maxi(j - 1, 0) * nx + i]
 			var d := verts[mini(j + 1, ny - 1) * nx + i]
 			norms[j * nx + i] = (b - a).cross(d - c).normalized()
+	if carved:
+		for k in nx * ny:
+			verts[k].z -= sunk(verts[k].x, verts[k].y) * SUNK
 	var split_row := 0
 	while split_row < ny - 1 and ys[split_row] < shadow_split_y:
 		split_row += 1
@@ -463,7 +483,12 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 			var o := (j - j0) * w + i - i0
 			pv[o] = verts[k]
 			pn[o] = norms[k]
-			pc[o] = cols[k]
+			# how open it lies, for the outpost side's rock: behind its neighbours is shade, before them a worn edge
+			var c := cols[k]
+			var l := clampi(i - 2, 0, nx - 1)
+			var r := clampi(i + 2, 0, nx - 1)
+			c.a = clampf(0.63 + (verts[k].z - (verts[j * nx + l].z + verts[j * nx + r].z) * 0.5) * 0.05, 0.25, 0.95)
+			pc[o] = c
 			puv[o] = Vector2(xs[i], ys[j])
 	var idx := PackedInt32Array()
 	var hw := shaft_width * 0.5

@@ -127,6 +127,9 @@ func build() -> void:
 	shape.crags = crags
 	shape.base_depth = base_depth
 	shape.plan()
+	shape.carved = carved_foot
+	if carved_foot:
+		shape.eye_at = great_eye_place()
 	_rock_mat = rock_material(Color.WHITE, height)
 	if crags:
 		_rock_mat.shader = MAT_CRAGS
@@ -147,6 +150,7 @@ func build() -> void:
 			r[part] = r[part].map(_pack)
 		if with_foot:
 			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k))
+			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
@@ -439,6 +443,13 @@ func _add_face() -> void:
 		mi.material_override = _rock_mat
 		g.add_child(mi, true)
 		(_result["strips"] as Array).append_array(m.get_meta("solid"))
+	for m: ArrayMesh in _result.get("high", []):
+		var mi := MeshInstance3D.new()
+		mi.name = "High"
+		mi.mesh = m
+		mi.material_override = _rock_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # as the plain face up there
+		g.add_child(mi, true)
 	var body := StaticBody3D.new()
 	body.name = "Collision"
 	g.add_child(body)
