@@ -99,31 +99,48 @@ static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
 ## The first one of each kind (0 the shadow, 1 the whole person) stays unseen for a while: shown at once,
 ## the game would stop for its drawing programs to be made (2 s on the PC, Dec 25). Held from when the first
 ## mesh of that kind is in the tree, for FirstLook.HOLD and until the queue of drawing programs has got past
-## it (a low-priority task asked after it has started, as in FirstLook), FirstLook.MOST at most. Behind a
-## loading screen too: a frame waiting there stops the screen. The person's own pieces stay on meanwhile.
+## it (a low-priority task asked after HOLD has started, then FirstLook.SETTLE more, as in FirstLook),
+## FirstLook.MOST at most. Behind a loading screen too: a frame waiting there stops the screen. The person's own pieces stay on meanwhile.
 static func may_be_seen(kind: int) -> bool:
-	var h: Array = _hold[kind]
+	var h: Array = _hold[kind]   # [msec the first was made, queue probe, msec the probe was seen started, passed]
+	if h[3]:
+		return true
 	if h[0] < 0:
 		return false   # none made yet
-	if h[1] < 0:
-		return true
 	var now := Time.get_ticks_msec()
-	if now >= h[0] + int(FirstLook.MOST * 1000.0) or (now >= h[0] + int(FirstLook.HOLD * 1000.0) and WorkerThreadPool.is_task_completed(h[1])):
-		WorkerThreadPool.wait_for_task_completion(h[1])   # started, so at most a moment
-		h[1] = -1
+	if now >= h[0] + int(FirstLook.MOST * 1000.0):
+		if h[1] >= 0:
+			_late.append(h[1])   # not waited for: collected once it has started
+		h[3] = true
 		return true
-	return false
+	if h[1] < 0:
+		# Asked only after HOLD: Godot asks for the drawing programs when it next prepares a frame,
+		# so a probe asked with the mesh could pass an empty queue before they are in it.
+		if now >= h[0] + int(FirstLook.HOLD * 1000.0):
+			h[1] = WorkerThreadPool.add_task(func() -> void: pass, false, "far folk: queue probe")
+		return false
+	if not WorkerThreadPool.is_task_completed(h[1]):
+		return false
+	if h[2] < 0:
+		h[2] = now
+	if now < h[2] + int(FirstLook.SETTLE * 1000.0):
+		return false
+	WorkerThreadPool.wait_for_task_completion(h[1])   # completed: returns at once
+	h[3] = true
+	for i in range(_late.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_late[i]):
+			WorkerThreadPool.wait_for_task_completion(_late[i])
+			_late.remove_at(i)
+	return true
 
 
-## [msec the first was made, queue probe or -1 once passed] for the shadow and the whole person.
-static var _hold := [[-1, -1], [-1, -1]]
+static var _hold := [[-1, -1, -1, false], [-1, -1, -1, false]]
+static var _late: Array[int] = []
 
 
 static func _made_first(kind: int) -> void:
-	if _hold[kind][0] >= 0:
-		return
-	_hold[kind][0] = Time.get_ticks_msec()
-	_hold[kind][1] = WorkerThreadPool.add_task(func() -> void: pass, false, "far folk: queue probe")
+	if _hold[kind][0] < 0:
+		_hold[kind][0] = Time.get_ticks_msec()
 
 
 static func drop(job: Dictionary) -> void:
