@@ -253,26 +253,7 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int, which: int
 	var wisp := TownFx.smoke(lamp + Vector3(0, 0.10, 0))      # its wick wants trimming, and that is how you find it
 	wisp.scale = Vector3(0.62, 0.95, 0.62)
 	s.add_child(wisp)
-	var halo := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 1.5
-	halo.mesh = q
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.disable_receive_shadows = true
-	var g := GradientTexture2D.new()
-	g.fill = GradientTexture2D.FILL_RADIAL
-	g.fill_from = Vector2(0.5, 0.5)
-	g.fill_to = Vector2(1.0, 0.5)
-	g.gradient = Gradient.new()
-	g.gradient.offsets = PackedFloat32Array([0.0, 0.08, 0.3, 1.0])
-	g.gradient.colors = PackedColorArray([Color(1.0, 0.86, 0.55, 0.95), Color(1.0, 0.70, 0.32, 0.55), Color(0.9, 0.45, 0.16, 0.13), Color(0, 0, 0, 0)])
-	m.albedo_texture = g
-	halo.material_override = m
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var halo := Wonder.glint(1.5)
 	halo.position = lamp + Vector3(0, 0.10, 0)
 	s.add_child(halo)
 	_satchels.append({"node": s, "id": find[0], "count": find[1], "words": words, "light": light, "halo": halo, "seed": randf() * 9.0, "which": which, "trail": trail, "seated": false})

@@ -73,6 +73,16 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   has only its own (`boss_fight_bar.gd`, same forged look). In a fight news stands under the top bar and key hints under yours (`Notices.fight_top`, `fight_left`).
   "Slash barely bites" is gone: the line under the bar shines when you learn it. Test and pictures: `tests/fight_marks_test.gd` (all sizes; `--shots=DIR` in Vulkan).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
+- **The lost camp** (`scripts/story/lost_camp.gd`, a `SmallWonder` raised in small steps by `StoryBeyond._build_camp`): a cold fire, a fallen canvas between two poles, three bedrolls left three ways, their things, boot prints away. `StoryBeyond.camp_xz` picks
+  the most level spot near the old one and `beyond.gd` keeps grass, trees and rocks off it. The journal and the castle's sigil are things now (`LostCamp.journal/sigil`, `_lay_out`), with a small light. `BeyondWorldGen.drawn_height_at` is the ground as drawn:
+  use it for anything thin that lies flat (`height_at` is up to a hand off in the middle of a square). Pictures: `tests/lost_camp_shots.gd` (empty stage).
+- **Vesper is a person** (`scripts/story/vesper.gd`: `Vesper.make(parent, at, player, flare)`, `await Vesper.leave(v)`), the same one on the ridge, at the temple, the Shrine, the pass and the end. Coat and face: `PeopleRoster.LOOKS.vesper` (`cloak` = another cut
+  from `CloakBuilder.SHEETS`, hood up); lantern, arm and turning head: `steady_lantern.gd` (its light skips their own body, `OWN_LAYER`). On the pass: `Lanternbound.spawn(..., 6, true)`. Built a piece a frame and hidden until ready, so check `visible` before
+  a talk. In the group "story_voice", not "npcs" (town grudges rename people there). Every Lanternbound carries the sculpted lantern at the hip. Pictures: `tests/vesper_shots.gd`.
+- A foe that dug under or was out of sight gets its bar back at once (`Mob._update_plate` tells `FightMarks`).
+- **The great eye at the end of Act I** (`scripts/story/great_eye.gd`, `art/shaders/great_eye.gdshader`; the story's one eye, Noah's "no small eyes" still holds): carved while Odric talks, a few rows a frame, then stone lids heave out of the face and part. The
+  lids are one mesh of the Wall's rock with a blend shape "open" (also the blink, every 7 to 19 s); the ball is a sphere whose slit follows the camera. It writes its own thin fog, so storm and rain never hide it. Two draws and one light that reaches only the
+  rock. `StoryOutpost._carve_eye` / `_open_eye`; endings change `colour`, the Warden's has none. Pictures and film: `tests/great_eye_shots.gd`.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

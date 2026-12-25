@@ -163,10 +163,32 @@ func _setup_look() -> void:
 		if look.features.has("garb"):
 			look.set_garb(look.features.garb[0], look.features.garb[1])
 			look.set_cloak_visible(false)      # a coat, not the class's cloak as well
+		if look.features.has("cloak"):
+			look.cloak_cut = look.features.cloak
+			look.set_cloak_visible(true)
+			look._covered["head"] = true       # the hood is up
+			look.rebuilt.connect(_hood_up)
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	look.in_steps = built_in_steps
 	add_child(look)
+
+
+func _hood_up() -> void:
+	var hood := Vesper.hood()
+	hood.set_meta("look_part", true)
+	look.get_slot("head").add_child(hood)
+	var worn := look.get_node_or_null("VrmBody")
+	if worn:
+		worn.hairline(hood, 0.92)
+		for h: MeshInstance3D in hood.find_children("Hairline", "MeshInstance3D", true, false):
+			var c: Color = look.features.hair_color      # the body is not dyed yet
+			(h.material_override as ShaderMaterial).set_shader_parameter("recolor", Color(c, 0.92))
+		worn.hood_shade(0.85)
+	var dark := CharacterMaterials.finery_washed("vesper", Color(0.42, 0.40, 0.44))
+	for g: Node in look.find_children("Garb", "MeshInstance3D", true, false):
+		if (g as MeshInstance3D).material_override == CharacterMaterials.finery():
+			(g as MeshInstance3D).material_override = dark
 
 
 var _lod := 1             # people far from the camera move in fewer, longer steps

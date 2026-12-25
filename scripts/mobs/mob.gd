@@ -1859,8 +1859,8 @@ func _show_plate() -> void:
 
 func _update_plate(delta: float) -> void:
 	if state in [State.ALERT, State.CHASE, State.ATTACK, State.STAGGER]:
-		if _plate_t <= 0.0:
-			FightMarks.watch(self)
+		if is_in_group("damageable"):
+			FightMarks.watch(self)      # it may have been under the ground just now
 		_plate_t = maxf(_plate_t, 3.0)
 	_plate_t -= delta
 

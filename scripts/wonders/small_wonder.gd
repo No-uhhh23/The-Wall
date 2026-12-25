@@ -55,8 +55,8 @@ func bare(at: Vector3, across: float, along: float, soil: Color, yaw := 0.0) -> 
 	add_child(mi)
 
 
-## Boot prints along a way. The last two stand side by side.
-func boots_walk(path: PackedVector3Array) -> void:
+## Boot prints along a way. The last two stand side by side. `in_dust`: another colour than the region's earth.
+func boots_walk(path: PackedVector3Array, in_dust := Color.TRANSPARENT) -> void:
 	var at: Array = []
 	for i in path.size():
 		var way := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
@@ -69,9 +69,9 @@ func boots_walk(path: PackedVector3Array) -> void:
 		at.append(Transform3D(Basis(x, up, x.cross(up)), on(q.x, q.z, 0.02)))
 	var patch := PlaneMesh.new()
 	patch.size = Vector2(0.30, 0.40)
-	var dust := earth()
-	var snow := dust.v > 0.6 and dust.s < 0.2
-	many(patch, look("boot_print%d" % biome, "wonder_print", {"boot": 1.0} if snow else {"boot": 1.0, "ground": dust.darkened(0.12), "pressed": dust.darkened(0.6)}), at, 60.0)
+	var dust := earth() if in_dust.a == 0.0 else in_dust
+	var snow := in_dust.a == 0.0 and dust.v > 0.6 and dust.s < 0.2
+	many(patch, look("boot_print%d%s" % [biome, "" if in_dust.a == 0.0 else in_dust.to_html()], "wonder_print", {"boot": 1.0} if snow else {"boot": 1.0, "ground": dust.darkened(0.12), "pressed": dust.darkened(0.6)}), at, 60.0)
 	(get_child(get_child_count() - 1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

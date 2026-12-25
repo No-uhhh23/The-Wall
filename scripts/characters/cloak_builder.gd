@@ -19,6 +19,8 @@ const SHEETS := {
 	"life": {"length": 0.9, "flare_x": 0.06, "flare_z": 0.24, "folds": 6.0, "fold_amp": 0.018, "span": 1.4},
 	"metal": {"length": 1.02, "flare_x": 0.04, "flare_z": 0.28, "folds": 5.0, "fold_amp": 0.012, "span": 1.35},
 	"water": {"length": 1.12, "flare_x": 0.07, "flare_z": 0.3, "folds": 9.0, "fold_amp": 0.022, "span": 1.45},
+	# not a class: Vesper
+	"vesper": {"length": 1.36, "flare_x": 0.15, "flare_z": 0.32, "folds": 9.0, "fold_amp": 0.026, "span": 1.72, "wide": 0.02},
 	"dragon": {"length": 1.08, "flare_x": 0.16, "flare_z": 0.3, "folds": 0.0, "fold_amp": 0.03, "span": 1.6},
 }
 
@@ -32,8 +34,8 @@ static func _cut(class_id: String, sex: String) -> Dictionary:
 	var sh: Vector3 = CharacterLook.DIMS[sex].shoulder
 	var p: Dictionary = SHEETS[class_id].duplicate()
 	p["top_y"] = sh.y + 0.02
-	p["top_rx"] = sh.x + 0.005
-	p["top_rz"] = 0.125
+	p["top_rx"] = sh.x + 0.005 + float(p.get("wide", 0.0))
+	p["top_rz"] = 0.125 + float(p.get("wide", 0.0)) * 0.5
 	if class_id == "dragon":
 		var span: float = p.span
 		p["folds"] = PI * (DRAGON_RIBS - 1) / (2.0 * span)
@@ -76,6 +78,8 @@ static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
 			sheet_params = {"stiffness": 1.4, "ribs": float(DRAGON_RIBS)}
 		"shadow":
 			sheet_params = {"flutter": 1.4}
+		"vesper":
+			sheet_params = {"stiffness": 1.6, "flutter": 0.6, "size": Vector2(p.span * (p.top_rx + p.flare_x + p.top_rz + p.flare_z), p.length)}
 	sheet_params["cloth_length"] = p.length
 	var mat := CharacterMaterials.cloak(class_id, sheet_params)
 	_mesh(cloak, "Sheet", _mesh_cache[key], mat).extra_cull_margin = 0.6

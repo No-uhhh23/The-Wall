@@ -544,6 +544,12 @@ func _breath(parent: Node3D, pos: Vector3) -> void:
 ## The deep crack high above the shafts where the story's great eye opens.
 ## Nothing glows there before that (Noah, Dec 19: no small eyes on the Wall).
 func great_eye_spot() -> Vector3:
+	var at := great_eye_place()
+	return fp(at.x, at.y, 1.5)
+
+
+## The same, on the face: x along it, y up.
+func great_eye_place() -> Vector2:
 	var best := Vector2(40.0, 560.0)
 	var best_c := -1.0
 	for k in 600:
@@ -553,7 +559,7 @@ func great_eye_spot() -> Vector3:
 		if c > best_c:
 			best_c = c
 			best = Vector2(x, y)
-	return fp(best.x, best.y, 1.5)
+	return best
 
 
 # ---------------------------------------------------------------- birds

@@ -592,10 +592,10 @@ func _after_change(slot: String) -> void:
 
 func _update_cloak() -> void:
 	if _look and is_instance_valid(_look):
-		_look.set_cloak_visible(not _items.has("chest") and _look.garb == "")     # work clothes go without
+		_look.set_cloak_visible(not _items.has("chest") and (_look.garb == "" or _look.cloak_cut != ""))     # work clothes go without
 		_look.hat_brim = float(ArmorBuilder.HATS.get(get_item("head").get("set", ""), 0.0)) if _items.has("head") else 0.0
 		for slot: String in ARMOR_SLOTS:
-			_look.set_covered(slot, _items.has(slot) and not (slot == "head" and ArmorBuilder.keeps_hair(get_item(slot))))
+			_look.set_covered(slot, (_items.has(slot) or (slot == "head" and _look.cloak_cut != "")) and not (slot == "head" and ArmorBuilder.keeps_hair(get_item(slot))))
 
 
 ## Hand-space grip shared by bows and crossbows: model +Y (up) across the

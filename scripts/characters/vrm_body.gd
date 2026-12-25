@@ -933,9 +933,19 @@ func _hair_fit(room: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis.from_scale(grow), head_box.get_center() - HAIR_HEAD.get_center() * grow)
 
 
+## Shade over the brow and eyes, as a deep hood throws it.
+func hood_shade(amount: float) -> void:
+	for mi: MeshInstance3D in model_meshes():
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m and (m.resource_name.contains("Face_00_SKIN") or m.resource_name.contains("FaceBrow")):
+				m.set_shader_parameter("hood_shade", amount)
+				m.set_shader_parameter("hood_y", _brow_y - 0.012)
+
+
 ## The hair that shows at the front of an open hood: a close cut in the person's
 ## own colour, hung on the hood (so it goes when the hood does).
-func hairline(hood: Node3D) -> void:
+func hairline(hood: Node3D, close := 0.97) -> void:
 	if _bald:
 		return
 	for mi: MeshInstance3D in model_meshes():
@@ -951,7 +961,7 @@ func hairline(hood: Node3D) -> void:
 				hood.add_child(g)
 				# pressed forward, so its back stays inside the hood
 				var front := Transform3D(Basis.from_scale(Vector3(1, 1, 0.84)), Vector3(0, 0, -0.016))
-				g.transform = hood.transform.affine_inverse() * front * _hair_fit(0.97)
+				g.transform = hood.transform.affine_inverse() * front * _hair_fit(close)
 				return
 
 

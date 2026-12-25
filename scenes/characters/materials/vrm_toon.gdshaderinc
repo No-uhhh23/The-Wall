@@ -30,6 +30,9 @@ uniform float grey = 0.0;
 uniform vec4 recolor = vec4(0.0);
 uniform float age_lines = 0.0;
 uniform float stubble = 0.0;
+// a hood's shade over the face, from the eyes up (hood_y, model units)
+uniform float hood_shade = 0.0;
+uniform float hood_y = 0.0;
 // Under a beard: where it shades the cheeks too (men_hair.gd beard_shade; black = none).
 uniform sampler2D beard_shade : hint_default_black, filter_linear_mipmap;
 uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
@@ -146,6 +149,10 @@ void fragment() {
 		// Fine hairs combed down the cheek, thinning out toward the edge.
 		float hairs = _hash(floor(UV * vec2(420.0, 46.0) + vec2(0.0, 7.0 * _hash(floor(UV.xx * 420.0)))));
 		c.rgb = mix(c.rgb, stubble_color.rgb, smoothstep(hairs * 0.75, hairs * 0.75 + 0.35, cheek) * 0.82 * cheek);
+	}
+	if (hood_shade > 0.0) {
+		float under = smoothstep(-0.016, 0.004, v_model.y - hood_y + abs(v_model.x) * 0.25);
+		c.rgb *= mix(vec3(1.0), vec3(0.46, 0.43, 0.55), under * hood_shade);
 	}
 	ALBEDO = c.rgb;
 	if (v_suit > 0.5) {

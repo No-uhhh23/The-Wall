@@ -25,10 +25,10 @@ var hask: Adventurer
 
 var _busy := false
 var _announce_queue: Array[StringName] = []
-var _eye: Node3D
+var _eye: GreatEye
 var _waypoint_key := ""
 var _waypoint_t := 0.0
-var _vesper: Node3D
+var _vesper: Adventurer
 var _raid_running := false
 var _raid_open := false   # the night has fallen and the first wave is out
 var _raid_done := false
@@ -444,6 +444,7 @@ func _outpost_builder() -> OutpostBuilder:
 # --------------------------------------------------------- Act I finale
 
 func _act_one_finale() -> void:
+	_carve_eye()      # while Odric talks
 	await _say(L.ODRIC_FINALE)
 	_open_eye(false)
 	_shake(2.6)
@@ -468,50 +469,32 @@ func _eye_position() -> Vector3:
 	return Vector3(40, 560, OutpostBuilder.WALL_Z + 20)
 
 
-## The great eye, wide open: a burning iris with a slit pupil over the old
-## half-closed one. Stays open after Act I (instant = already open on load).
+## The great eye (GreatEye), out of sight until it opens. Stays open after Act I
+## (instant = already open on load).
 func _open_eye(instant: bool, color := Color(1.0, 0.5, 0.12)) -> void:
+	await _carve_eye(color)
+	if is_instance_valid(_eye) and _eye.is_inside_tree():
+		_eye.open(instant)
+
+
+func _carve_eye(color := Color(1.0, 0.5, 0.12)) -> void:
+	if is_instance_valid(_eye):
+		while is_instance_valid(_eye) and not _eye.built:
+			await get_tree().process_frame
+		return
+	var ob := _outpost_builder()
+	var wall := ob.get_node_or_null("Wall") as TheWall if ob else null
+	while wall == null:              # coming back to a town that is still going up
+		await get_tree().create_timer(0.5).timeout
+		ob = _outpost_builder()
+		wall = ob.get_node_or_null("Wall") as TheWall if ob else null
 	if is_instance_valid(_eye):
 		return
-	_eye = Node3D.new()
-	_eye.name = "GreatEyeOpen"
+	_eye = GreatEye.new()
+	_eye.wall = wall
+	_eye.colour = color
 	main.add_child(_eye)
-	_eye.global_position = _eye_position() + Vector3(0, 0, 4)
-	var iris := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 32
-	sm.rings = 16
-	iris.mesh = sm
-	iris.scale = Vector3(30, 15, 4)
-	iris.material_override = ArtStyle.glow(color, 5.0)
-	iris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_eye.add_child(iris)
-	var pupil := MeshInstance3D.new()
-	var pm := SphereMesh.new()
-	pm.radius = 1.0
-	pm.height = 2.0
-	pupil.mesh = pm
-	pupil.scale = Vector3(3.2, 13.5, 1.0)
-	pupil.position.z = 3.4
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.03, 0.01, 0.0)
-	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pupil.material_override = dark
-	pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_eye.add_child(pupil)
-	var glow := OmniLight3D.new()
-	glow.light_color = color
-	glow.light_energy = 6.0
-	glow.omni_range = 120.0
-	glow.position.z = 30.0
-	_eye.add_child(glow)
-	if instant:
-		return
-	_eye.scale = Vector3(1, 0.02, 1)
-	var tw := create_tween()
-	tw.tween_property(_eye, "scale", Vector3.ONE, 3.0).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	await _eye.build()
 
 
 ## The ground hums: shake the player's camera for a moment.
@@ -705,7 +688,7 @@ func _tick_raid(delta: float) -> void:
 		if MainQuest.at(&"mq8_eyes_open", "hold_shrine"):
 			_start_raid()
 		elif MainQuest.at(&"mq8_eyes_open", "face_vesper") and not is_instance_valid(_vesper):
-			_vesper = StoryBeyond.make_vesper(main, _shrine_pos() + Vector3(-5, 0.1, 3))
+			_vesper = Vesper.make(main, _shrine_pos() + Vector3(-5, 0.1, 3), hosts.player, true)
 	if not _raid_running or _raid_done:
 		return
 	if sleep.shard > 0.0 and not sleep.drain(_raiders.size(), delta):
@@ -726,13 +709,10 @@ func _tick_raid(delta: float) -> void:
 		hosts.subtitle(L.SHRINE_LOST.map(func(l: Array) -> Array: return [l[0], String(l[1]).format({"who": PeopleRoster.display(lost)})]))
 		Journey.flags["raid_lost"] = lost
 	if not is_instance_valid(_vesper):
-		_vesper = StoryBeyond.make_vesper(main, _shrine_pos() + Vector3(-5, 0.1, 3))
+		_vesper = Vesper.make(main, _shrine_pos() + Vector3(-5, 0.1, 3), hosts.player, true)
 
 
 func _vesper_at_shrine() -> void:
-	if is_instance_valid(_vesper):
-		var to := hosts.player.global_position - _vesper.global_position
-		_vesper.rotation.y = atan2(-to.x, -to.z)
 	await _say(L.VESPER_SHRINE)
 	# The lantern takes the Frost spark (or whichever one you carry).
 	for id in [&"spark_frost", &"spark_dusk", &"spark_mere", &"spark_wyrm", &"spark_thorn"]:
@@ -743,10 +723,7 @@ func _vesper_at_shrine() -> void:
 			break
 	MainQuest.choose(&"vesper_shrine", &"faced", {"vesper": -1})
 	if is_instance_valid(_vesper):
-		var tw := create_tween().set_parallel()
-		MainQuest.squash_out(tw, _vesper, 0.4)
-		await tw.finished
-		_vesper.queue_free()
+		await Vesper.leave(_vesper)
 	for line in L.SHRINE_RELIGHTS:
 		await hosts.show_center(line, 1.8)
 	Combat.accord_failing = false

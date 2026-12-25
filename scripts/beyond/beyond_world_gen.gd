@@ -944,6 +944,21 @@ func height_at(x: float, z: float) -> float:
 	return lerpf(a, b, tz)
 
 
+## The height of the two triangles drawn for that square close by (beyond_terrain.gd), inside the two squares.
+func drawn_height_at(x: float, z: float) -> float:
+	if not inside(x, z, SPACING):
+		return height_at(x, z)
+	var fx := (x + HALF) / SPACING
+	var fz := (z + NORTH) / SPACING
+	var i := int(fz) * SIZE + int(fx)
+	var tx := fx - int(fx)
+	var tz := fz - int(fz)
+	if tx + tz < 1.0:
+		return heights[i] + tx * (heights[i + 1] - heights[i]) + tz * (heights[i + SIZE] - heights[i])
+	var d := heights[i + SIZE + 1]
+	return d + (1.0 - tx) * (heights[i + SIZE] - d) + (1.0 - tz) * (heights[i + 1] - d)
+
+
 ## Index of the sample nearest to a world position (heights, biome; x 3 for ground, rock).
 static func index_at(x: float, z: float) -> int:
 	return clampi(roundi((z + NORTH) / SPACING), 0, ROWS - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)

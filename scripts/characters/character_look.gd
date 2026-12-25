@@ -143,6 +143,7 @@ var _was_on_floor := true
 var _t := 0.0
 
 
+var cloak_cut := ""          # another cloak than the class's (CloakBuilder.SHEETS)
 var in_steps := false        # set before adding: nothing is built until build_in_steps()
 var _pieces: Array[Callable] = []   # what is left to build, in order
 
@@ -191,7 +192,7 @@ func _plan() -> void:
 	for slot: String in GARB_SLOTS:
 		_pieces.append(_build_garb.bind(slot))
 	_pieces.append(func() -> void:
-		_cloak = CloakBuilder.build(self, class_id, sex)
+		_cloak = CloakBuilder.build(self, cloak_cut if cloak_cut != "" else class_id, sex)
 		_cloak.visible = show_cloak
 		tall = 1.0)
 	_pieces.append(_plan_model)
