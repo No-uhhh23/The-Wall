@@ -189,6 +189,7 @@ func reset_for_new_game() -> void:
 	came_from_beyond = false
 	_loaded = true
 	SaveGame.extra.erase("journey")
+	SaveGame.extra.erase("intro")
 	PlayerData.started = false
 	PlayerData.ensure_started()   # honest starter kit for this save
 	PlayerData.gold = SaveGame.gold

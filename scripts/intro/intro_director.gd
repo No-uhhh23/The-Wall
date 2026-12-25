@@ -5,6 +5,8 @@ extends Node
 ## Journey adds it to main.tscn until SaveGame.intro_done is true.
 ##
 ## Stages: climb -> greet -> tour -> inn -> bed -> morning (intro done).
+## Each safe ledge, stage and stop of the tour is kept in SaveGame.extra["intro"], and Continue takes the evening up
+## there: {stage, ledge (Vector2: leg, metres), falls, skipped, stops (heard), toured, pos, yaw}.
 
 const L := preload("res://scripts/intro/intro_lines.gd")
 
@@ -20,6 +22,16 @@ var _beats_shown := {}
 var _stage := "climb"
 var _saved_fall_limit := -40.0
 var _zone_label: CanvasItem
+var _stops: Array = []         # of the tour, heard
+var _ledge_u := -INF           # the highest safe ledge kept
+
+
+const FOOT := Vector2(-1, 0)     # before the first ledge: where the trail begins
+
+func _keep(stage: String, ledge := FOOT) -> void:
+	SaveGame.extra["intro"] = {"stage": stage, "ledge": ledge, "falls": _falls, "skipped": skip_climb,
+		"stops": _stops.duplicate(), "toured": _toured, "pos": player.global_position, "yaw": player.rotation.y}
+	Journey.save()
 
 
 func _ready() -> void:
@@ -38,15 +50,52 @@ func _ready() -> void:
 	g.place(arrive + Vector3(0, 0, -9))
 	g.watch = null
 	g.town = hosts.town()   # lead along the streets, not through the houses
-	if skip_climb:
-		_start_at_top.call_deferred(arrive)
+	var kept: Dictionary = SaveGame.extra.get("intro", {}) if SaveGame.intro_stage(SaveGame.extra) != "" and SaveGame.loaded else {}
+	_falls = kept.get("falls", 0)
+	_stops = (kept.get("stops", []) as Array).duplicate()
+	_toured = kept.get("toured", false)
+	skip_climb = skip_climb or kept.get("skipped", false)
+	match kept.get("stage", ""):
+		"tour", "inn", "bed":
+			_take_up.call_deferred(kept)
+		"greet":
+			_start_at_top.call_deferred(arrive)
+		_:
+			if skip_climb:
+				_start_at_top.call_deferred(arrive)
+			else:
+				_start_climb.call_deferred(arrive, kept.get("ledge", FOOT))
+
+
+## Goes on with Odric where the two of you were.
+func _take_up(kept: Dictionary) -> void:
+	var gate := ClimbGate.of(get_tree())
+	if gate:
+		gate.shut_behind([player, hosts.guide])
+	_put_player(kept.pos + Vector3(0, 0.1, 0), kept.yaw)
+	var g := hosts.brain_of(hosts.guide)
+	var stage: String = kept.stage
+	_stage = stage
+	if stage == "tour":
+		g.place(hosts.spot(_stops.back()) if not _stops.is_empty() else hosts.spot("OutpostArrival") + Vector3(0, 0, -9))
+	elif stage == "inn" and _toured:
+		g.place(hosts.spot(L.TOUR_ORDER.back()))
+	elif stage == "bed":
+		g.place(hosts.spot("TourInn"))
+	g.watch = player
+	await preload("res://scripts/ui/loading/load_pace.gd").lifted()
+	if stage == "tour":
+		await _tour()
+	if stage == "bed":
+		_evening()
+		await _to_bed()
 	else:
-		_start_climb.call_deferred(arrive)
+		await _inn()
 
 
 # ------------------------------------------------------------------- climb
 
-func _start_climb(arrive: Vector3) -> void:
+func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
 	hosts.set_black(1.0)
 	var gate := ClimbGate.of(get_tree())
 	if gate:
@@ -69,7 +118,10 @@ func _start_climb(arrive: Vector3) -> void:
 		if not is_instance_valid(player):
 			return
 		player.process_mode = was
-	_put_player(trail.start_point, trail.start_yaw)
+	var from := trail.safe_spot(ledge)
+	_put_player(from.pos, from.yaw)
+	_ledge_u = from.u
+	_keep("climb", ledge)
 	trail.course.hazards.start(player)
 	_offer_mark()
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
@@ -77,6 +129,9 @@ func _start_climb(arrive: Vector3) -> void:
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
+	if ledge != FOOT:
+		_key(L.KEYS_WALK)
+		return
 	await hosts.show_title(L.CLIMB_TITLE, "", 1.4, false)
 	if _stage != "climb":
 		return
@@ -88,6 +143,7 @@ func _start_climb(arrive: Vector3) -> void:
 func _key(words: String) -> void:
 	if not _beats_shown.has(words):
 		_beats_shown[words] = true
+		Tips.mark("do_walk")
 		hosts.toast(Controls.fill(words))
 
 
@@ -149,6 +205,10 @@ const AHEAD := 5.0           # metres before a crossing where its keys are told
 ## What you notice on the way: the things others left, and how to get over what is ahead.
 func _think(leg: int, s: float) -> void:
 	_checkpoint = maxi(_checkpoint, leg)
+	var ledge: Dictionary = trail.safe_spot(Vector2(leg, s))
+	if ledge.u > maxf(_ledge_u, 0.0):
+		_ledge_u = ledge.u
+		_keep("climb", Vector2(leg, s))
 	var p := player.global_position
 	for f: Dictionary in trail.wayside.finds:
 		if not _beats_shown.has(f.key) and p.distance_to(f.pos) < NEAR_A_FIND:
@@ -208,6 +268,7 @@ func _arrive() -> void:
 	if _stage == "greet":
 		return
 	_stage = "greet"
+	_keep("greet")
 	if "fall_limit" in main:
 		main.fall_limit = _saved_fall_limit
 	if _zone_label:
@@ -265,10 +326,13 @@ func _wait_near(who: Node3D, dist: float) -> void:
 func _tour() -> void:
 	_stage = "tour"
 	_toured = true
+	_keep("tour")
 	var g := hosts.brain_of(hosts.guide)
 	hosts.set_intro_objective(L.FOLLOW)
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
 	for stop in L.TOUR_ORDER:
+		if stop in _stops:
+			continue
 		_chat(stop)
 		await _leave_building(g)
 		await g.go_to(hosts.spot(stop), player)
@@ -280,6 +344,8 @@ func _tour() -> void:
 			await _shard_leans()
 		elif stop == "TourWallGate":
 			await _touch_the_stone(g)
+		_stops.append(stop)
+		_keep("tour")
 
 
 ## Once you have been let in and walk up into it, clear of the name over the gate.
@@ -363,6 +429,7 @@ func _leave_building(g: GuideBrain) -> void:
 
 func _inn() -> void:
 	_stage = "inn"
+	_keep("inn")
 	var g := hosts.brain_of(hosts.guide)
 	hosts.set_intro_objective(L.FOLLOW + " to %s" % L.INN)
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
@@ -391,7 +458,12 @@ func _inn() -> void:
 		hosts.props.refresh()
 	# Odric heads back out and waits by the door for the morning.
 	g.go_to(hosts.spot("TourInn"))
+	await _to_bed()
+
+
+func _to_bed() -> void:
 	_stage = "bed"
+	_keep("bed")
 	hosts.set_intro_objective(L.GO_TO_BED)
 	# Waypoints up the stairs to Room 1 (markers from the outpost's inn).
 	for m in ["InnStairsFoot", "InnUpstairs", "FirstNightRoomDoor", "FirstNightBed"]:
@@ -428,6 +500,7 @@ func _sleep() -> void:
 	hosts.brain_of(hosts.guide).place(hosts.spot("TourInn"))
 	hosts.intro_active = false
 	player.fall.off = false
+	SaveGame.extra.erase("intro")
 	Journey.finish_intro()
 	hosts.set_intro_objective("")
 	hosts.set_waypoint(hosts.spot("TourWallGate"), "The Wallwood")

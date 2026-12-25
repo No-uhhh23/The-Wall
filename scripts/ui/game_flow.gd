@@ -4,8 +4,8 @@ extends RefCounted
 ## and intro don't hard-code each other's paths.
 ##
 ##   Title --New Journey--> Class select --begin_new_game()--> Intro --> Outpost
-##   Title --Continue / Load Journey--> Outpost (or the intro again if it was
-##   never finished)
+##   Title --Continue / Load Journey--> Outpost (or the prologue if the
+##   first evening never began)
 ## A new journey takes a free save slot; it never replaces another character.
 ## Heavy hops go through the loading screen (LoadingScreen, autoload "Loading").
 
@@ -51,7 +51,8 @@ static func continue_game(tree: SceneTree, slot: int = -1) -> bool:
 	if slot < 0 or not SaveGame.load_game(slot):
 		return false
 	_fresh_session(tree, last)
-	if not SaveGame.intro_done and intro_available():
+	# A first evening already begun goes on where it was left (IntroDirector); the prologue is for a fresh one.
+	if not SaveGame.intro_done and intro_available() and SaveGame.intro_stage(SaveGame.extra) == "":
 		LoadingScreen.go(tree, INTRO)
 	else:
 		LoadingScreen.go(tree, GAME)

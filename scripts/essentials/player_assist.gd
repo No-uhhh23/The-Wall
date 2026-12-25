@@ -22,7 +22,6 @@ var _sprint_on := false
 var _block_on := false
 var _idle_t := 0.0
 var _check_t := 0.0
-var _fight_seen := false
 
 
 func _ready() -> void:
@@ -200,9 +199,6 @@ func mark_spot() -> void:
 func _on_hit(attacker: Node, target: Node, amount: float, _info: Dictionary) -> void:
 	if target != body and attacker != body:
 		return
-	if not _fight_seen and hud:
-		_fight_seen = true
-		hud.tip("fight", Tips.title("fight"), Tips.text("fight"))
 	if target == body and amount > 0.0 and EssentialsSettings.get_value("vibration"):
 		for pad in Input.get_connected_joypads():
 			var k := clampf(amount / 40.0, 0.15, 1.0)

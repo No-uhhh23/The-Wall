@@ -60,14 +60,3 @@ offset_bottom = 50.0
 theme_override_font_sizes/font_size = 21
 text = "OUTPOST - SAFE ZONE"
 
-[node name="HelpLabel" type="Label" parent="HUD"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -84.0
-offset_right = 700.0
-offset_bottom = -50.0
-grow_vertical = 0
-modulate = Color(1, 1, 1, 0.7)
-text = "WASD move   Shift run   Space jump   Mouse look   Esc free mouse"

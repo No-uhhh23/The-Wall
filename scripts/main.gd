@@ -74,14 +74,11 @@ func _ready() -> void:
 		shaft.player_reached.connect(_on_shaft_reached)
 		_seal_if_locked(shaft)
 	await _spawn_npcs()
-	# The basic keys: for newcomers, and only for a little while.
-	var keys := $HUD.get_node_or_null("HelpLabel") as Label
-	if keys:
-		Controls.say(keys, "{move} move   {sprint} run   {jump} jump   {look} look   {menu} settings")
-		keys.visible = SaveGame.nights_slept <= 1
-		var tw := keys.create_tween()
-		tw.tween_interval(25.0)
-		tw.tween_property(keys, "modulate:a", 0.0, 2.0)
+	# The basic keys, once, for whoever starts in town without the climb that teaches them.
+	if SaveGame.loaded and SaveGame.intro_done and SaveGame.nights_slept <= 1 and not Tips.seen("do_walk"):
+		Tips.mark("do_walk")
+		Notices.tell(Controls.fill("{move} to walk   {look} to look around   {menu} for the menu"))
+		Notices.tell(Controls.fill("{jump} to jump   {sprint} to run"))
 	_apply_art_style()
 	await Pace.rest("main: art style")
 	preload("res://scripts/water/water_world.gd").attach(self, [outpost])   # water that reacts (stream, Moonwell, baths)

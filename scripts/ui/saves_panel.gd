@@ -120,6 +120,13 @@ func _row(parent: Control, s: Dictionary) -> Button:
 ## Where the character stands in the story.
 func _chapter(s: Dictionary) -> String:
 	if not s.intro_done:
+		match SaveGame.intro_stage(s.extra):
+			"greet":
+				return "At the top of the cliff"
+			"tour":
+				return "Being shown around the outpost"
+			"inn", "bed":
+				return "On the way to a bed at the inn"
 		return "On the climb to the outpost"
 	var journey: Dictionary = s.extra.get("journey", {})
 	var quests: Dictionary = journey.get("quests", {})
