@@ -19,8 +19,8 @@ const SHEETS := {
 	"life": {"length": 0.9, "flare_x": 0.06, "flare_z": 0.24, "folds": 6.0, "fold_amp": 0.018, "span": 1.4},
 	"metal": {"length": 1.02, "flare_x": 0.04, "flare_z": 0.28, "folds": 5.0, "fold_amp": 0.012, "span": 1.35},
 	"water": {"length": 1.12, "flare_x": 0.07, "flare_z": 0.3, "folds": 9.0, "fold_amp": 0.022, "span": 1.45},
-	# not a class: Vesper
-	"vesper": {"length": 1.36, "flare_x": 0.15, "flare_z": 0.32, "folds": 9.0, "fold_amp": 0.026, "span": 1.72, "wide": 0.02},
+	# not a class: Vesper; flat on the shoulders, the hood lies over it
+	"vesper": {"length": 1.36, "flare_x": 0.15, "flare_z": 0.32, "folds": 9.0, "fold_amp": 0.026, "span": 1.72, "wide": 0.02, "rise": -0.04, "neck": 0.75},
 	"dragon": {"length": 1.08, "flare_x": 0.16, "flare_z": 0.3, "folds": 0.0, "fold_amp": 0.03, "span": 1.6},
 }
 

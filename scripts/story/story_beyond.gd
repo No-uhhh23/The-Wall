@@ -416,6 +416,29 @@ func _open_ground(p: Vector3, at: Vector3, inside: bool) -> Vector3:
 	return g
 
 
+## Where someone waits for you at `at`: the nearest open ground on your side of it, from `off` metres out, with `room` metres
+## free all round. Never up on what is built there: the Beacon's own top is 120 m up, the gate on the pass 13.
+func _waits_at(at: Vector3, off: float, room: float) -> Vector3:
+	var to := player.global_position - at
+	var mine := atan2(to.z, to.x)
+	for need: float in [room, room * 0.5, 0.0]:
+		for r in range(int(off), 61, 3):
+			for k in 16:
+				var a := mine + (k + 1) / 2 * (1 if k % 2 else -1) * TAU / 16.0
+				var g := _open_ground(at + Vector3(cos(a), 0, sin(a)) * r, at, false)
+				if g == Vector3.INF:
+					continue
+				var free := true
+				for i in (8 if need > 0.0 else 0):
+					var beside := _open_ground(g + Vector3(cos(i * TAU / 8.0), 0, sin(i * TAU / 8.0)) * need, at, false)
+					if beside == Vector3.INF or absf(beside.y - g.y) > need * 0.5:
+						free = false
+						break
+				if free:
+					return g
+	return _ground(player.global_position + to.limit_length(1.0) * -6.0)
+
+
 ## Whether a creature gets from a to b in a straight run: no slope too steep, nothing solid in the way.
 func _clear_run(a: Vector3, b: Vector3, slope_only: bool) -> bool:
 	if gen == null:
@@ -1116,7 +1139,7 @@ func _tick_claim(c: Dictionary, pass_pos: Vector3) -> void:
 	if _claim_settled:
 		return
 	if not is_instance_valid(_claimant):
-		_claimant = _make_claimant(pass_pos + Vector3(0, 0.5, 0))
+		_claimant = _make_claimant(_waits_at(pass_pos, 0.0, 6.0) + Vector3(0, 0.5, 0))
 		if _claimant == null:
 			# No fighter scene: the Claim can't be fought, so it is conceded.
 			_claim_result(true)
@@ -1209,7 +1232,7 @@ const ENDING_SWAY := {
 
 func _tick_ending(c: Dictionary, beacon: Vector3) -> void:
 	if not is_instance_valid(_vesper):
-		_vesper = Vesper.make(self, _ground(beacon + Vector3(4, 0, 8)), player)
+		_vesper = Vesper.make(self, _waits_at(beacon, 12.0, 2.0), player, true)
 	if not _vesper.visible or _vesper.global_position.distance_to(player.global_position) > 10.0:
 		return
 	_run(func() -> void:

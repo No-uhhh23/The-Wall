@@ -180,7 +180,7 @@ func _hood_up() -> void:
 	look.get_slot("head").add_child(hood)
 	var worn := look.get_node_or_null("VrmBody")
 	if worn:
-		worn.hairline(hood, 0.92)
+		worn.hairline(hood, 1.0, Vesper.LOCKS)
 		for h: MeshInstance3D in hood.find_children("Hairline", "MeshInstance3D", true, false):
 			var c: Color = look.features.hair_color      # the body is not dyed yet
 			(h.material_override as ShaderMaterial).set_shader_parameter("recolor", Color(c, 0.92))
@@ -189,6 +189,7 @@ func _hood_up() -> void:
 	for g: Node in look.find_children("Garb", "MeshInstance3D", true, false):
 		if (g as MeshInstance3D).material_override == CharacterMaterials.finery():
 			(g as MeshInstance3D).material_override = dark
+			Vesper.take_collar(g)
 
 
 var _lod := 1             # people far from the camera move in fewer, longer steps

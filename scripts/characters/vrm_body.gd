@@ -945,7 +945,7 @@ func hood_shade(amount: float) -> void:
 
 ## The hair that shows at the front of an open hood: a close cut in the person's
 ## own colour, hung on the hood (so it goes when the hood does).
-func hairline(hood: Node3D, close := 0.97) -> void:
+func hairline(hood: Node3D, close := 0.97, locks := HOOD_HAIR) -> void:
 	if _bald:
 		return
 	for mi: MeshInstance3D in model_meshes():
@@ -954,13 +954,20 @@ func hairline(hood: Node3D, close := 0.97) -> void:
 			if m and m.resource_name.contains("Hair_00_HAIR"):
 				var g := MeshInstance3D.new()
 				g.name = "Hairline"
-				g.mesh = load(HOOD_HAIR)
+				g.mesh = load(locks)
 				g.material_override = m.duplicate()
 				(g.material_override as ShaderMaterial).set_shader_parameter("puff", 0.0)
-				(g.material_override as ShaderMaterial).next_pass = null
+				if locks == HOOD_HAIR or m.next_pass == null:
+					(g.material_override as ShaderMaterial).next_pass = null
+				else:
+					(g.material_override as ShaderMaterial).next_pass = m.next_pass.duplicate()
+					((g.material_override as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("puff", 0.0)
+					((g.material_override as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("ink", Color(0.05, 0.045, 0.06))
+					(g.material_override as ShaderMaterial).set_shader_parameter("hood_shade", 0.5)      # dark up under the cloth
+					(g.material_override as ShaderMaterial).set_shader_parameter("hood_y", 0.135)
 				hood.add_child(g)
 				# pressed forward, so its back stays inside the hood
-				var front := Transform3D(Basis.from_scale(Vector3(1, 1, 0.84)), Vector3(0, 0, -0.016))
+				var front := Transform3D(Basis.from_scale(Vector3(1, 1, 0.84)), Vector3(0, 0, -0.016)) if locks == HOOD_HAIR else Transform3D.IDENTITY
 				g.transform = hood.transform.affine_inverse() * front * _hair_fit(close)
 				return
 

@@ -3,7 +3,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
 ##     --resolution 900x900 --script res://tests/vesper_shots.gd -- --out=/tmp/vesper [--hour=12] [--film] [--claim]
 ## front, three quarters, side, back, face, 10 m and 30 m; --film: eight moments of leaving; --walk: eight of walking, from the side; --claim: as the
-## fighter on the pass. Says how long the longest piece of building them took.
+## fighter on the pass; --only=face,neck: just those. Says how long the longest piece of building them took.
 
 var opt := {"out": "/tmp/vesper", "hour": "12"}
 var world: Node3D
@@ -15,6 +15,8 @@ func _initialize() -> void:
 
 
 func _shot(what: String, from: Vector3, at: Vector3, fov := 40.0) -> void:
+	if opt.has("only") and not what in opt.only.split(","):
+		return
 	cam.fov = fov
 	cam.look_at_from_position(from, at)
 	for i in 30:
@@ -90,6 +92,9 @@ func _run() -> void:
 			cam.fov = 40.0
 			cam.look_at_from_position(v.global_position + Vector3(-3.4, 1.3, -0.3), v.global_position + Vector3(0, 0.95, 0))
 			_save("walk%d" % i)
+			cam.look_at_from_position(v.global_position + Vector3(-1.1 if i % 2 else 1.1, 1.75, 0.5), v.global_position + Vector3(0, 1.42, -0.25))
+			await process_frame
+			_save("walkneck%d" % i)
 	elif opt.has("film"):
 		cam.fov = 45.0
 		cam.look_at_from_position(Vector3(1.6, 1.7, -4.6), Vector3(0, 1.0, 0))
@@ -105,6 +110,10 @@ func _run() -> void:
 		await _shot("back", Vector3(1.0, 1.6, 3.3), Vector3(0, 0.95 + y, 0))
 		await _shot("face", Vector3(0.10, 1.55, -1.15), Vector3(0, 1.52 + y, 0))
 		await _shot("face_side", Vector3(-0.95, 1.5, -0.75), Vector3(0, 1.5 + y, 0))
+		await _shot("face_other", Vector3(0.95, 1.5, -0.75), Vector3(0, 1.5 + y, 0))
+		await _shot("face_34", Vector3(-0.62, 1.52, -1.0), Vector3(0, 1.5 + y, 0))
+		await _shot("face_34b", Vector3(0.62, 1.52, -1.0), Vector3(0, 1.5 + y, 0))
+		await _shot("neck", Vector3(-0.8, 1.6, 0.8), Vector3(0, 1.45 + y, 0))
 		await _shot("far10", Vector3(3, 1.7, -9.5), Vector3(0, 1.0, 0), 65.0)
 		await _shot("far30", Vector3(6, 2.2, -29.4), Vector3(0, 1.4, 0), 65.0)
 	OS.kill(OS.get_process_id())

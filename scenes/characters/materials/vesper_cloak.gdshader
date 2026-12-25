@@ -12,10 +12,21 @@ uniform vec3 lining : source_color = vec3(0.075, 0.06, 0.10);
 uniform vec2 size = vec2(1.6, 1.3);      // metres round and down
 uniform float hood = 0.0;                // 1: UV2.x says how near an edge is, UV2.y how far along it
 
+uniform float cape_lift = 0.0;                // metres: the hood's cape hides what lies this close beneath it, however they bend
+
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
+	float lap = cape_lift * smoothstep(-0.075, -0.105, VERTEX.y);
 	cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
+	vec4 at = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec4 clip = PROJECTION_MATRIX * at;
+	if (lap > 0.0 && !IN_SHADOW_PASS) {
+		// drawn where it is, but as if that much nearer
+		vec4 nearer = PROJECTION_MATRIX * vec4(at.xyz * (1.0 - min(lap / max(length(at.xyz), 0.3), 0.5)), 1.0);
+		clip.z = nearer.z / nearer.w * clip.w;
+	}
+	POSITION = clip;
 }
 
 void fragment() {

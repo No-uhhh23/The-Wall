@@ -19,6 +19,12 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Where you can walk up to them: not on top of the Beacon or of a gate.
+func _on_the_ground(sb: Node, who: Node3D) -> void:
+	var up: float = who.global_position.y - sb.gen.height_at(who.global_position.x, who.global_position.z)
+	_check(absf(up) < 1.2, "%s stands on the ground (%.1f m above it)" % [who.name, up])
+
+
 func _check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
@@ -148,6 +154,20 @@ func _run() -> void:
 		J.complete_step(J.QUEST, s)
 	_check(J.quests[String(J.QUEST)]["state"] == "done", "first quest done")
 	_check(_step() == "mq1_dimming_shard/talk_maren", "main questline starts after it (%s)" % _step())
+	if "--pass" in OS.get_cmdline_user_args():
+		for i in 200:
+			if _step() == "mq10_highcrag/ask_hask":
+				break
+			var now: Dictionary = MQ.current()
+			J.complete_step(StringName(now["quest"]), String(now["step"]["id"]))
+			await process_frame
+		_check(_step() == "mq10_highcrag/ask_hask", "went straight to the third act's pass")
+		J.story_choice.connect(func(id: StringName, pick: StringName, _sway: Dictionary) -> void: choices_seen.append("%s=%s" % [id, pick]))
+		MQ.choose(&"sleeper_promise", &"promised", {})
+		J.flags["act1_done"] = true
+		await _to_the_end(await _outpost())
+		print("story_test: %s (%d failures)" % ["OK" if _fail == 0 else "FAILED", _fail])
+		OS.kill(OS.get_process_id())
 	_check(MQ.crown()["castle"] == "Hollowmere Keep", "Tidebound follows the Crown of the Mere")
 	_check(PlayerData.get_quest(&"mq1_dimming_shard").get("category", "") == "main", "chapter 1 in the menus' quest log")
 	var shaft: String = MQ.shaft_for(&"glasswind_steppe")
@@ -492,6 +512,16 @@ func _act_three(story: Node) -> void:
 	hosts.player.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
 	await _talk(story, "odric")
 	_check(_step() == "mq10_highcrag/ask_hask", "chapter 10 starts (%s)" % _step())
+	await _to_the_end(story)
+
+
+## From the errand to Highcrag Pass on. Alone, two minutes instead of ten: --pass
+func _to_the_end(story: Node) -> void:
+	var hosts: Node = story.hosts
+	var combat: Script = load("res://scripts/combat/combat.gd")
+	hosts.player.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	var sb: Node
+	var n := 0
 	await _click_until(hosts.dialogue, func() -> bool: return story._announce_queue.is_empty() and not story._busy, 20.0)
 	await _talk(story, "hask")
 	_check(PlayerData.count_of(&"warden_token") == 1 and _step() == "mq10_highcrag/reach_pass", "Hask gives the Warden's token")
@@ -503,6 +533,7 @@ func _act_three(story: Node) -> void:
 	_check(_step() == "mq10_highcrag/win_claim", "climbed to Highcrag Pass")
 	await _wait(1.0)
 	_check(is_instance_valid(sb._claimant), "Vesper waits on the pass as a fighter")
+	_on_the_ground(sb, sb._claimant)
 	# First Claim: lose it.
 	combat.health_of(sb.player).invulnerable = false
 	sb.player.global_position = sb._claimant.global_position + Vector3(3, 1.0, 0)
@@ -538,6 +569,7 @@ func _act_three(story: Node) -> void:
 	_check(_step() == "mq11_beacon/choose", "back at the Beacon")
 	await _wait(1.0)
 	_check(is_instance_valid(sb._vesper), "Vesper waits at the Beacon")
+	_on_the_ground(sb, sb._vesper)
 	_check(MQ.endings_open().size() == 3, "the third ending is open (the Sleeper trusts you)")
 	var want := _ending_arg()
 	var pick: int = MQ.endings_open().find(want)

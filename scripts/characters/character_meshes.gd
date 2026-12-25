@@ -136,6 +136,8 @@ static func cloak_sheet(p: Dictionary) -> ArrayMesh:
 	var fold_amp: float = p.get("fold_amp", 0.03)
 	var z_off: float = p.get("z_off", 0.01)
 	var shoulder: float = p.get("shoulder", 0.12)
+	var rise: float = p.get("rise", 0.07)      # how far the top curls up, and in, toward the neck
+	var neck: float = p.get("neck", 0.5)
 	var fold_phase: float = p.get("fold_phase", 0.0)
 	var fold_abs: bool = p.get("fold_abs", false)
 
@@ -150,8 +152,8 @@ static func cloak_sheet(p: Dictionary) -> ArrayMesh:
 		if v < shoulder:
 			# Curl the top in and up over the shoulders toward the neck.
 			var k := v / shoulder
-			rf = lerpf(0.5, 1.0, sin(k * PI * 0.5))
-			y = top_y + 0.07 * cos(k * PI * 0.5) - length * v
+			rf = lerpf(neck, 1.0, sin(k * PI * 0.5))
+			y = top_y + rise * cos(k * PI * 0.5) - length * v
 		var drop := pow(v, 0.85)
 		var rx := (top_rx + flare_x * drop) * rf
 		var rz := (top_rz + flare_z * drop) * rf

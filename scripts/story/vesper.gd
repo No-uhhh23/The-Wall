@@ -12,6 +12,7 @@ extends RefCounted
 const Lamp := preload("res://scripts/story/steady_lantern.gd")
 const ADVENTURER := "res://scenes/characters/adventurer.tscn"
 const OWN_LAYER := 1 << 10      # what only their own small light falls on
+const LOCKS := "res://models/people/hair_hooded.res"
 const COLD := Color(0.70, 0.95, 1.0)
 
 
@@ -53,7 +54,7 @@ static var _files := {}      # kept, so that the next time costs nothing
 ## Reads and sews what they wear on other threads; built without it, the first one stopped the picture for 57 ms.
 static func read_ahead(tree: SceneTree) -> void:
 	var people := CharacterLook.PEOPLE
-	var need := [people + "body_female.res", people + "head_female.res", "res://models/people/hair_men_undercut.res", Wonder.DIR % "lantern", people + "patterns.res"]
+	var need := [people + "body_female.res", people + "head_female.res", LOCKS, Wonder.DIR % "lantern", people + "patterns.res"]
 	for slot: String in CharacterLook.GARB_SLOTS:
 		need.append(people + ("folk_%s_female.res" if slot in ["legs", "feet"] else "folk_coat_%s_female.res") % slot)
 	need = need.filter(func(p: String) -> bool: return not _files.has(p) and ResourceLoader.exists(p))
@@ -63,11 +64,43 @@ static func read_ahead(tree: SceneTree) -> void:
 			await tree.process_frame
 		_files[path] = ResourceLoader.load_threaded_get(path)
 	if _hood == null:
-		var id := WorkerThreadPool.add_task(func() -> void: _hood = _sew_hood(), false, "vesper's hood")
+		var id := WorkerThreadPool.add_task(func() -> void: _scarf = _sew_scarf(); _hood = _sew_hood(), false, "vesper's hood")
 		while not WorkerThreadPool.is_task_completed(id):
 			await tree.process_frame
 		WorkerThreadPool.wait_for_task_completion(id)
+	if _bare.is_empty():
+		var chest: Mesh = _files.get(people + CHEST)
+		if chest:
+			var id := WorkerThreadPool.add_task(func() -> void: _bare[chest] = _without_collar(chest), false, "vesper's coat")
+			while not WorkerThreadPool.is_task_completed(id):
+				await tree.process_frame
+			WorkerThreadPool.wait_for_task_completion(id)
 	await CloakBuilder.warm("vesper", "female")
+
+
+const CHEST := "folk_coat_chest_female.res"
+static var _bare := {}      # their coat, and the same without its stand-up collar
+
+## The scarf lies where the coat's collar stood; together they came through each other whenever the head moved.
+static func take_collar(garb: MeshInstance3D) -> void:
+	if _bare.has(garb.mesh):
+		garb.mesh = _bare[garb.mesh]
+
+
+static func _without_collar(coat: Mesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in coat.get_surface_count():
+		var arr := coat.surface_get_arrays(s)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var kept := PackedInt32Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in range(0, idx.size(), 3):
+			var mid := (verts[idx[i]] + verts[idx[i + 1]] + verts[idx[i + 2]]) / 3.0
+			if mid.y < COLLAR or absf(mid.x) > 0.11:
+				kept.append_array([idx[i], idx[i + 1], idx[i + 2]])
+		arr[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, coat.surface_get_format(s) & ~((1 << Mesh.ARRAY_FORMAT_CUSTOM_BASE) - 1))
+	return out
 
 
 static func _appear(v: Adventurer, flare: bool) -> void:
@@ -134,6 +167,7 @@ static func _bloom(v: Node3D, there: bool) -> void:
 
 ## The sculpted lantern with its flame, standing on its foot at the origin; the ring to hold it by is RING up.
 const RING := 0.352
+const COLLAR := 1.385      # metres up the coat, where its collar begins
 
 static func lantern(flame_col := COLD) -> Node3D:
 	var root := Node3D.new()
@@ -172,17 +206,62 @@ static func _flame_mesh() -> ArrayMesh:
 # --- the hood ------------------------------------------------------------------------------
 
 static var _hood: ArrayMesh
+static var _scarf: ArrayMesh
 
 ## A deep hood in the head's own space (CharacterLook.SCULPT_HEAD): over the crown, forward past the
 ## brow, close under the chin and out over the shoulders.
 static func hood() -> MeshInstance3D:
 	if _hood == null:
+		_scarf = _sew_scarf()
 		_hood = _sew_hood()
 	var mi := MeshInstance3D.new()
 	mi.name = "Hood"
 	mi.mesh = _hood
-	mi.material_override = CharacterMaterials.cloak("vesper", {"hood": 1.0, "flutter": 0.0, "cloth_length": 0.0001, "size": Vector2(0.9, 0.5)})
+	mi.material_override = CharacterMaterials.cloak("vesper", {"hood": 1.0, "cape_lift": 0.09, "flutter": 0.0, "cloth_length": 0.0001, "size": Vector2(0.9, 0.5)})
+	var scarf := MeshInstance3D.new()
+	scarf.name = "Scarf"
+	scarf.mesh = _scarf
+	scarf.material_override = mi.material_override.duplicate()
+	(scarf.material_override as ShaderMaterial).set_shader_parameter("wool", Color(0.20, 0.155, 0.17))
+	(scarf.material_override as ShaderMaterial).set_shader_parameter("rim_strength", 0.0)
+	(scarf.material_override as ShaderMaterial).set_shader_parameter("cape_lift", 0.0)
+	(scarf.material_override as ShaderMaterial).set_shader_parameter("worn", Color(0.31, 0.25, 0.26))
+	mi.add_child(scarf)
 	return mi
+
+
+## Wool wound twice round the throat, under the chin and behind the hood's edges, down over the top of the coat.
+static func _sew_scarf() -> ArrayMesh:
+	const COLS := 48
+	# height, half width, back, front: up the inside, over the first turn, a crease, over the second
+	const CUT := [
+		[-0.105, 0.056, 0.060, 0.040], [-0.066, 0.058, 0.062, 0.050], [-0.043, 0.069, 0.070, 0.070], [-0.047, 0.081, 0.080, 0.089],
+		[-0.080, 0.089, 0.088, 0.103], [-0.098, 0.089, 0.089, 0.105], [-0.106, 0.084, 0.086, 0.100], [-0.104, 0.092, 0.092, 0.110],
+		[-0.116, 0.103, 0.100, 0.124], [-0.140, 0.110, 0.106, 0.133], [-0.166, 0.110, 0.106, 0.133], [-0.186, 0.098, 0.096, 0.118]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	for i in CUT.size():
+		var c: Array = CUT[i]
+		var turn := 0.0 if i < 7 else 1.0
+		for j in COLS + 1:
+			var a := TAU * j / COLS      # 0 is straight behind
+			var ahead := maxf(-cos(a), 0.0)
+			var out := smoothstep(1.0, 4.0, float(i))
+			var soft := out * (0.0045 * sin(a * 5.0 + i * 1.1) + 0.0026 * sin(a * 11.0 - i * 1.7))
+			var p := Vector3(sin(a) * (c[1] + soft), c[0], cos(a) * (lerpf(c[2], c[3], smoothstep(0.0, 0.7, ahead)) + soft))
+			p.y += (0.010 * sin(a + 0.7) * (1.0 - 2.0 * turn) - 0.014 * ahead) * out      # wound aslant, lower before the throat
+			st.set_uv(Vector2(float(j) / COLS, float(i) / CUT.size()))
+			st.set_uv2(Vector2(0.2, 0.0))
+			st.set_custom(0, Color(p.x, p.y, p.z, 0.0))
+			st.add_vertex(p)
+	for i in CUT.size() - 1:
+		for j in COLS:
+			var a := i * (COLS + 1) + j
+			for q: int in [a, a + 1, a + COLS + 1, a + 1, a + COLS + 2, a + COLS + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	return st.commit()
 
 
 static func _sew_hood() -> ArrayMesh:
@@ -192,8 +271,8 @@ static func _sew_hood() -> ArrayMesh:
 	const CUT := [
 		[0.000, 0.306, 0.004, 0.066, 0.010, 0.00], [0.060, 0.300, 0.056, 0.116, 0.072, 0.00], [0.140, 0.272, 0.104, 0.154, 0.138, 0.00],
 		[0.225, 0.218, 0.130, 0.172, 0.190, 0.00], [0.300, 0.158, 0.140, 0.174, 0.208, 0.36], [0.400, 0.090, 0.141, 0.164, 0.200, 0.60],
-		[0.510, 0.018, 0.134, 0.144, 0.172, 0.64], [0.620, -0.040, 0.116, 0.112, 0.130, 0.56], [0.720, -0.082, 0.118, 0.108, 0.112, 0.26],
-		[0.840, -0.122, 0.168, 0.135, 0.122, 0.12], [1.000, -0.185, 0.215, 0.170, 0.142, 0.16]]
+		[0.510, 0.018, 0.134, 0.144, 0.172, 0.64], [0.620, -0.040, 0.116, 0.112, 0.130, 0.56], [0.720, -0.082, 0.124, 0.122, 0.112, 0.26],
+		[0.840, -0.122, 0.190, 0.185, 0.124, 0.12], [1.000, -0.185, 0.240, 0.225, 0.146, 0.16]]
 	var verts := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
