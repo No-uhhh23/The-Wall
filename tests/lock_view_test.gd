@@ -162,7 +162,8 @@ func _moves() -> void:
 	var turned := 0.0
 	var was := cam.global_position
 	var way := cam.global_basis.z
-	for step: Array in [[other, "locking"], [foe, "switching"], [null, "letting go"]]:
+	# A turn the player asked for has to be quick; what nobody asked for must stay small.
+	for step: Array in [[other, "locking", 0.12], [foe, "switching", 0.45], [null, "letting go", 0.12]]:
 		c.lock_target = step[0]
 		worst = 0.0
 		turned = 0.0
@@ -172,5 +173,17 @@ func _moves() -> void:
 			turned = maxf(turned, way.angle_to(cam.global_basis.z))
 			was = cam.global_position
 			way = cam.global_basis.z
-		ok(worst <= 0.1, "%s: the camera moves at most %.3f m and turns %.1f degrees in a frame" % [step[1], worst, rad_to_deg(turned)])
+		ok(worst <= step[2], "%s: the camera moves at most %.3f m and turns %.1f degrees in a frame" % [step[1], worst, rad_to_deg(turned)])
 	other.queue_free()
+	for each: Array in [[60, 0.4], [90, 0.45], [175, 0.6]]:
+		c.lock_target = null
+		await _frames(60)
+		p.get_node("PlayerController")._yaw = 0.0
+		var a := deg_to_rad(each[0])
+		foe.global_position = p.global_position + Vector3(sin(a), 0, -cos(a)) * 3.0
+		c.lock_target = foe
+		var n := 0
+		while n < 120 and absf(angle_difference(p.get_node("PlayerController")._yaw, -a)) > deg_to_rad(8.0):
+			await process_frame
+			n += 1
+		ok(n / 60.0 <= each[1], "a foe %d degrees to the side is faced within %.2f s" % [each[0], n / 60.0])

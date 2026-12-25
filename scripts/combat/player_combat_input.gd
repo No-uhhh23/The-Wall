@@ -34,12 +34,13 @@ var _pc: Node
 var _camera: Camera3D
 var _arm: SpringArm3D
 var _arm_length := 5.0
-const TURN_PACE := 1.45      # radians a second towards a foe just locked on to
+const TURN_IN := 0.24        # turning to a foe just locked on to: never faster than all of it in this long
 var _locked: Node3D
 var _locked_for := 0.0
 var _view := Vector4.ZERO
 var _view_to := Vector4.ZERO
 var _turn_to := 0.0
+var _turn_pace := 0.0
 var _press_t := -1.0
 var _heavy_sent := false
 var _switch_ready_at := 0
@@ -358,10 +359,12 @@ func _steer_camera(delta: float) -> void:
 	if t != _locked:
 		_locked = t
 		_locked_for = 0.0
+		_turn_pace = maxf(absf(angle_difference(_pc._yaw, yaw)) / TURN_IN, 1.45)
 	_locked_for += delta
-	# A new foe is turned to at a pace the eye can follow; from then on the view stays with it, however fast it circles.
+	# You asked for this turn, so it comes at once, but it starts softly and has a top speed; from then on the view
+	# stays with them, however fast they circle.
 	var off := angle_difference(_pc._yaw, yaw) * (1.0 - exp(-7.0 * delta))
-	var pace := TURN_PACE * smoothstep(0.0, 0.12, _locked_for) * (1.0 + 12.0 * smoothstep(1.0, 1.8, _locked_for))
+	var pace := _turn_pace * smoothstep(0.0, 0.1, _locked_for) + 18.0 * smoothstep(1.0, 1.8, _locked_for)
 	_pc._yaw += clampf(off, -pace * delta, pace * delta)
 
 
