@@ -40,7 +40,7 @@ static func read(outpost: Node) -> Dictionary:
 			continue
 		var round: bool = s.get("round", false)
 		out.houses.append({"at": Vector2(s.pos.x, s.pos.z), "half": Vector2(s.w, s.w if round else s.d) * 0.5, "yaw": deg_to_rad(s.yaw), "round": round,
-			"kind": s.get("trade", s.kind), "name": s.name, "front": s.get("gable_front", false), "path": t._door_path(s)})
+			"kind": s.get("trade", s.kind), "name": s.name, "title": String(s.get("title", "")), "front": s.get("gable_front", false), "path": t._door_path(s)})
 		var yard: Array = t._yard_of(s)
 		if not yard.is_empty():
 			out.yards.append(yard)

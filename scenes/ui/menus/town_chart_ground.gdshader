@@ -45,8 +45,22 @@ void fragment() {
 	// rock: the Wall to the north, the ridges at both ends
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
 	float into = max(wall_z + 2.0 - w.y + bite * 0.35, abs(w.x) - side + bite);
-	float hatch = smoothstep(0.35, 0.75, rough(vec2((w.x + w.y * 0.35) / 3.2, (w.y - w.x * 0.2) / 15.0)));
-	vec3 rock = mix(vec3(0.37, 0.31, 0.28), vec3(0.58, 0.51, 0.44), hatch * 0.75 + blot * 0.25);
+	// drawn as crags seen from above: facets, light on one side, and short ink strokes down them
+	vec2 q = w / 15.0 + (rough(w / 21.0) - 0.5) * 1.6;
+	vec2 cell = floor(q), best = vec2(9.0);
+	float who = 0.0;
+	vec2 toward = vec2(0.0);
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+		vec2 o = cell + vec2(float(i), float(j));
+		vec2 d = o + 0.15 + 0.7 * vec2(hash(o), hash(o + 41.0)) - q;
+		float l = length(d);
+		if (l < best.x) { best = vec2(l, best.x); who = hash(o + 9.0); toward = d; }
+		else if (l < best.y) best.y = l;
+	}
+	float lit = clamp(0.5 - 0.75 * dot(toward, vec2(-0.77, -0.64)), 0.0, 1.0);
+	float hatch = smoothstep(0.62, 0.70, noise(vec2((w.x - w.y) / 1.3, (w.x + w.y) / 11.0))) * (1.0 - lit);
+	vec3 rock = mix(vec3(0.40, 0.34, 0.30), vec3(0.66, 0.58, 0.49), lit * 0.8 + who * 0.2);
+	rock = mix(rock, INK, 0.45 * hatch + 0.5 * (1.0 - smoothstep(0.03, 0.09, best.y - best.x)));
 	c = mix(c, c * 0.72, smoothstep(-9.0, 0.0, into) * step(into, 0.0));
 	c = mix(c, rock, smoothstep(-m, m, into));
 	c = mix(c, INK, 0.85 * (1.0 - smoothstep(1.0, 1.0 + 1.5 * m, abs(into))));

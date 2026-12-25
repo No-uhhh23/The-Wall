@@ -1,5 +1,5 @@
 extends MenuTab
-## Map: two charts, The Outpost (a live straight-down photograph of the
+## Map: two charts, The Outpost (drawn from the plan of the
 ## plateau, inked) and The Beyond (a painted survey of the land past the
 ## Wall). Wheel to zoom, drag to pan, click a place in the list to find it.
 
@@ -148,7 +148,7 @@ func _set_mode(m: String) -> void:
 	else:
 		_title.text = "The Outpost"
 		_subtitle.text = "Safe ground between the Wall and the drop. No blood is spilled here, save in the Duel Ring."
-		_view.paper_mode(true)
+		_view.paper_mode(false)
 		if _in_beyond():
 			if MapCharts.outpost_texture:
 				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true)
@@ -206,10 +206,14 @@ func _fill_legend() -> void:
 		var outpost := _find_outpost()
 		var places := _outpost_places(outpost)
 		if not places.is_empty():
+			var cave := Vector2(0, -291)
+			places.push_front({"name": "The Cave", "sub": "the way beyond the Wall", "xz": cave, "sign": "cave"})
+			if Homestead.owns():
+				places.push_front({"name": Homestead.plot_info().name, "sub": "your land", "xz": Homestead.plot_info().at, "sign": "own"})
 			_legend_header("Places")
 			for p in places:
-				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place"})
-				_legend_row(p.name, p.sub, p.xz, "place")
+				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place", "sign": p.sign})
+				_legend_row(p.name, p.sub, p.xz, p.sign)
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
@@ -331,6 +335,12 @@ func _legend_row(title: String, sub: String, xz: Vector2, kind: String) -> void:
 	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.04), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if Signs.has(kind):
+		for state: String in ["normal", "hover", "pressed", "focus"]:
+			var box: StyleBox = b.get_theme_stylebox(state).duplicate()
+			box.content_margin_left = 34.0
+			b.add_theme_stylebox_override(state, box)
+		b.draw.connect(func() -> void: Signs.draw(b, kind, Vector2(17, b.size.y * 0.5), 9.5))
 	b.focus_entered.connect(func(): _view.highlight = title; _view.queue_redraw())   # pad / keys
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.clip_text = true
@@ -380,11 +390,23 @@ func _outpost_places(outpost: Node) -> Array:
 		if seen.get(name, []).any(func(q: Vector2) -> bool: return q.distance_to(xz) < 5.0):
 			continue
 		seen[name] = seen.get(name, []) + [xz]
-		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz})
-	out.sort_custom(func(a, b): return a.xz.y > b.xz.y)
+		# A house is marked on its roof, not where its sign hangs.
+		var sign := ""
+		var near := 25.0
+		for h: Dictionary in MapCharts.outpost_houses:
+			if h.title != "" and name.begins_with(String(h.title).get_slice("\n", 0).strip_edges()) and Vector2(p.x, p.z).distance_to(h.at) < near:
+				near = Vector2(p.x, p.z).distance_to(h.at)
+				sign = h.kind
+				xz = h.at
+		for k: String in Signs.OPEN_AIR:
+			if sign == "" and name.begins_with(k):
+				sign = Signs.OPEN_AIR[k]
+		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz, "sign": sign})
+	out.sort_custom(func(a, b): return Signs.rank(a.sign) < Signs.rank(b.sign) if a.sign != b.sign else a.xz.y > b.xz.y)
 	return out
 
 ## What people look for, where the sign says it in fancier words.
+const Signs := preload("res://scripts/ui/menus/map_signs.gd")
 const TRADES := {"Emberforge": "blacksmith", "Wallstone Armory": "armour & shields", "Cartographer": "maps", "The Loot Exchange": "sells & buys loot",
 	"Inkwell & Quill": "books & maps", "Vell the Runesmith": "runes on weapons", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
 const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
@@ -553,6 +575,8 @@ class MapView extends Control:
 class Overlay extends Control:
 	var view
 	var _taken: Array[Rect2] = []
+	var _dots: Array = []
+	var named: Array[String] = []      # what the last drawing wrote (for tests)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -565,11 +589,25 @@ class Overlay extends Control:
 		var bf := UiTheme.font("body_bold")
 		var z: float = view._zoom / (view._min_zoom * view.tall())
 		_taken.clear()
+		named.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "treasure"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "treasure", "town", "spawn", "shaft", "place"]))
+		# what a place is for: signs first, and no name may cover one
+		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
+		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
+		_dots = view.pins.filter(func(p): return p.kind == "place" and p.get("sign", "") == "").map(func(p): return view.to_screen(p.xz))
+		var stood: Array[Vector2] = []
+		var hidden := {}
+		for p in signs:      # (the first are what people look for most)
+			var s: Vector2 = view.to_screen(p.xz)
+			if p.name != view.highlight and stood.any(func(o: Vector2) -> bool: return o.distance_to(s) < big * 1.7):
+				hidden[p] = true
+				continue
+			stood.append(s)
+			_taken.append(Rect2(s - Vector2.ONE * big * 0.75, Vector2.ONE * big * 1.5))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
 			if p.kind == "wall" and s.y < size.y + 14:
@@ -587,6 +625,8 @@ class Overlay extends Control:
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
 					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
 				"spawn", "shaft":
+					if p.kind == "shaft" and not hl and z < 3.0:
+						continue      # all of them lie behind the one cave
 					var col: Color = C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12)
 					UiTheme.draw_diamond(self, s, 6.5 if hl else 5.0, Color(0.95, 0.88, 0.7))
 					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
@@ -611,6 +651,15 @@ class Overlay extends Control:
 				"treasure":
 					if p.key != view.unfinished:
 						_text_centered(bf, s + Vector2(0, -15 - p.rank * 2.5), p.name, 14 if not hl else 16, TreasureMaps.INK.darkened(0.25), Color(0.94, 0.88, 0.74, 0.9))
+				"place" when p.get("sign", "") != "":
+					if hidden.has(p):
+						continue
+					if hl:
+						big *= 1.25
+					Signs.draw(self, p.sign, s, big, hl)
+					_name_by(bf, s, big, p.name, int(clampf(13.0 * sqrt(sqrt(z)), 13, 17)) + (2 if hl else 0), hl or Signs.rank(p.sign) < 4)
+					if hl:
+						big /= 1.25
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
@@ -661,7 +710,34 @@ class Overlay extends Control:
 			var c := at + Vector2(sd * (w * 0.5 + 15), 0)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -way * 3), c + Vector2(0, way * 5), c + Vector2(5, -way * 3)]), UiTheme.C.crimson)
 
-	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> void:
+	## A place's name beside its sign: under it, over it, right or left, wherever there is room.
+	func _name_by(f: Font, s: Vector2, r: float, t: String, fs: int, must := false) -> void:
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var up := -r - fs * 0.55
+		var down := r + fs * 0.75
+		var beside := r + 5 + w * 0.5
+		var spots := [Vector2(0, down), Vector2(0, up), Vector2(beside, 0), Vector2(-beside, 0)]
+		for y: float in [up, down]:
+			for x: float in [-0.25, 0.25, -0.45, 0.45, -0.6, 0.6]:
+				spots.append(Vector2(w * x, y))
+		for clear: bool in [true, false]:      # off the market's little dots too, if it can be
+			for off: Vector2 in spots:
+				var at := s + off
+				if clear and _dots.any(func(d: Vector2) -> bool: return absf(d.x - at.x) < w * 0.5 + 5.0 and absf(d.y - at.y) < fs * 0.6 + 3.0):
+					continue
+				if _text_centered(f, at, t, fs, Color(0.16, 0.1, 0.08), Color(0.95, 0.90, 0.76, 0.92)):
+					return
+		if not must:
+			return
+		for far: float in [1.6, 2.6, 3.8, 5.0]:      # no room beside it: further off, with a line to it
+			for turn: float in [-1.0, 1.0, -2.2, 2.2, -0.4, 0.4, 0.0, PI]:
+				var way := Vector2.UP.rotated(turn)
+				var at := s + way * (r + fs * far) + Vector2(signf(way.x) * w * 0.4 if absf(way.x) > 0.3 else 0.0, 0)
+				if _text_centered(f, at, t, fs, Color(0.16, 0.1, 0.08), Color(0.95, 0.90, 0.76, 0.92)):
+					draw_line(s + way * r, s + way * (r + fs * (far - 0.75)), Color(0.16, 0.1, 0.08, 0.9), 1.6, true)
+					return
+
+	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> bool:
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		# Names stay on the paper.
 		var left: float = maxf(view.to_screen(view.world_rect.position).x, 0.0) + 8.0
@@ -673,10 +749,12 @@ class Overlay extends Control:
 		var r := Rect2(p.x - 3, p.y - fs * 0.9, w + 6, fs * 1.15)
 		for o in _taken:
 			if o.intersects(r):
-				return
+				return false
 		_taken.append(r)
+		named.append(t)
 		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, halo)
 		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		return true
 
 
 class MapTabPaths:

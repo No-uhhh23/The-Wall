@@ -71,7 +71,7 @@ vec3 paint_photo(vec2 uv) {
 	float edge = clamp((abs(dot(dx, vec3(0.333))) + abs(dot(dy, vec3(0.333)))) * 2.5 * level, 0.0, 1.0);
 	c = min(c * level, vec3(1.0));
 	c = mix(c, PAPER * (0.4 + 0.75 * dot(c, vec3(0.299, 0.587, 0.114))), 0.3);
-	return mix(c, INK, edge * 0.5);
+	return mix(c, INK, edge * 0.12);      // (the chart has its own ink)
 }
 
 void fragment() {
