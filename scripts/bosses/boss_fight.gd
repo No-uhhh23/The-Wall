@@ -578,7 +578,7 @@ func _aftershock(a: Dictionary, at: Vector3) -> void:
 		var w: Dictionary = a.wave
 		for i in int(w.get("count", 1)):
 			_haz().wave(at, float(w.get("speed", 9.0)), float(w.get("reach", 15.0)), i * float(w.get("gap", 0.6)),
-				float(w.get("damage", 20.0)) * mob._damage_mult, _hinfo(a))
+				float(w.get("damage", 20.0)) * mob._damage_mult, _hinfo(a).merged({"air": w.get("air", false)}))
 	if a.has("pool"):
 		_haz().pool(at, float(a.radius) * 0.75, float(a.pool), 5.0 * mob._damage_mult, a.get("type", &"magic"))
 

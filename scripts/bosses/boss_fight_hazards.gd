@@ -138,11 +138,12 @@ func _tick_wave(it: Dictionary, foes: Array) -> bool:
 	if r > it.reach:
 		return false
 	if not it.has("node"):
-		it["node"] = SpellArt.wall(self, it.at - Vector3(0, 0.1, 0), _col())
+		it["air"] = it.info.get("air", false)
+		it["node"] = SpellArt.gust_ring(self, it.at) if it.air else SpellArt.wall(self, it.at - Vector3(0, 0.1, 0), _col())
 		it["mark"] = SpellArt.floor_mark(self, it.at, it.reach, _col(), 0.45)
 	var far := r / float(it.reach)
 	(it.node as Node3D).scale = Vector3(maxf(r, 0.1), 1.35 - 0.45 * far, maxf(r, 0.1))
-	((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("power", 1.0 - smoothstep(0.88, 1.0, far))
+	((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade" if it.air else "power", 1.0 - smoothstep(0.88, 1.0, far))
 	if it.mark:
 		var m: ShaderMaterial = it.mark.material_override
 		m.set_shader_parameter("front", far)

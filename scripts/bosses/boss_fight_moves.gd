@@ -143,7 +143,7 @@ const FIGHTS := {
 			{"id": "thrust", "hold": 0.3, "recover": 1.2, "delay": [0.25, 0.4]},
 			{"id": "gust", "kind": "gust", "count": 1, "apart": 5.4, "radius": 2.1, "reach": 24.0, "aim": 0.4, "range": 24.0, "min_range": 0.0, "damage": 24.0,
 				"windup": 1.15, "hold": 0.7, "recover": 1.1, "cooldown": 7.5, "s2": {"count": 3, "gap": 0.12}},
-			{"id": "drop", "recover": 1.3, "s2": {"wave": {"damage": 20.0, "speed": 10.0, "reach": 15.0}}, "s3": {"wave": {"damage": 20.0, "speed": 10.0, "reach": 18.0, "count": 2, "gap": 0.65}}},
+			{"id": "drop", "recover": 1.3, "s2": {"wave": {"air": true, "damage": 20.0, "speed": 10.0, "reach": 15.0}}, "s3": {"wave": {"air": true, "damage": 20.0, "speed": 10.0, "reach": 18.0, "count": 2, "gap": 0.65}}},
 			{"id": "gone", "next": ["slash", "thrust"]},
 			{"id": "muster", "stage": 3, "max": 2, "cooldown": 600.0},
 		],

@@ -328,7 +328,7 @@ static func ground(near: Node3D, center: Vector3, radius: float, col: Color, sec
 ## once on a speck beside `near`. Called on arrival, behind the loading screen.
 static func warm(near: Node3D) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, gust_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
+	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, gust_mesh, gust_ring_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
 	for c: Color in preload("res://scripts/combat/impact.gd").COLORS.values():      # what flies off stone, wood and bone
 		jobs.append(MobFx.splinter_mat.bind(c))
 	for i in 3:
@@ -697,6 +697,38 @@ static func gust_mesh() -> ArrayMesh:
 					st.add_index(x)
 		_meshes["gust"] = st.commit()
 	return _meshes["gust"]
+
+
+## The same breath of air running outward all round: 1 m in radius and 1 m high.
+static func gust_ring(parent: Node3D, at: Vector3) -> MeshInstance3D:
+	return _add(parent, gust_ring_mesh(), _mat(GUST, {"fade": 1.0, "seed": randf() * 40.0}), at)
+
+
+static func gust_ring_mesh() -> ArrayMesh:
+	if not _meshes.has("gust_ring"):
+		var profile := Curve2D.new()
+		for p: Vector2 in [Vector2(-2.4, 0.05), Vector2(-1.3, 0.22), Vector2(-0.5, 0.62), Vector2(0.15, 0.95), Vector2(0.62, 0.86), Vector2(0.74, 0.56), Vector2(0.50, 0.36)]:
+			profile.add_point(p, Vector2(-0.18, 0.0), Vector2(0.18, 0.0))
+		const AROUND := 96
+		const ALONG := 16
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in AROUND + 1:
+			var a := TAU * i / AROUND
+			var tall := 0.82 + 0.13 * sin(a * 5.0) + 0.09 * sin(a * 11.0 + 1.0)
+			for j in ALONG + 1:
+				var p := profile.sample_baked(profile.get_baked_length() * j / ALONG)
+				var r := 1.0 + (p.x - 0.5) * 0.13 + 0.012 * sin(a * 7.0)
+				st.set_uv(Vector2(pingpong(i * 8.0 / AROUND, 1.0), float(j) / ALONG))      # there and back: no seam
+				st.set_color(Color.WHITE)
+				st.add_vertex(Vector3(cos(a) * r, p.y * tall, sin(a) * r))
+		for i in AROUND:
+			for j in ALONG:
+				var q := i * (ALONG + 1) + j
+				for x: int in [q, q + 1, q + ALONG + 1, q + 1, q + ALONG + 2, q + ALONG + 1]:
+					st.add_index(x)
+		_meshes["gust_ring"] = st.commit()
+	return _meshes["gust_ring"]
 
 
 ## Moving air, `wide` metres across and `tall` high, that its owner carries along its own -Z.

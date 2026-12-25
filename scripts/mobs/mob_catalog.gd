@@ -1456,7 +1456,7 @@ const MOBS := {
 		"temperament": "aggressive", "poise": 300.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"landmark": "Windhallow"}, "voice": "reeve",
 		"colors": {"skin": Color(0.62, 0.60, 0.58), "belly": Color(0.62, 0.60, 0.58), "detail": Color(0.25, 0.26, 0.30),
-			"eye": Color(0.72, 0.93, 1.0), "glow": Color(0.72, 0.93, 1.0), "metal": Color(0.62, 0.65, 0.66), "cape": Color(0.075, 0.15, 0.30)},
+			"eye": Color(0.72, 0.93, 1.0), "glow": Color(0.82, 0.93, 1.0), "metal": Color(0.62, 0.65, 0.66), "cape": Color(0.075, 0.15, 0.30)},
 		"shape": {"torso": Vector3(0.235, 0.39, 0.19), "leg_len": 1.02, "leg_r": 0.082,
 			"arm_len": 0.88, "arm_r": 0.060, "fist": 0.082, "head": 0.142, "hunch": 0.0, "proud": 1.0},
 		"features": ["armor", "blade", "cape"],
