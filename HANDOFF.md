@@ -34,6 +34,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Locked on, your back no longer hides the foe** (`PlayerCombatInput._lock_view`, eased; read by `PlayerController` as `lock_side`, `lock_lift`, `lock_tilt`, `lock_turn`, `lock_gap`): the view goes aside and turns in, higher and further
   back for a small foe, back and tilted up for a tall one. `_yaw` stays on the foe, so forward still leads to it. A new foe is turned to at `TURN_PACE`. `CameraArm` also comes round in front of a thing that stands before you for longer
   than `HIDDEN` seconds and never backs out through a post. Test and pictures: `tests/lock_view_test.gd` (also `--slope=20`).
+- **The first quest's packs lie along the trail** (`beyond_satchels.gd` `lay_out`, `_way_out`): about 25, 60 and 100 m out of the gate you came by, beside the trail, dry, under 22 degrees, in sight of one another. A level 1 shardling is at the
+  second. `Journey.flags["packs"]` = {seed, taken, met}, so a save in between finds the rest and the creature never comes twice. Trails stop at a place and go on at its other side: never follow `links` across such a gap.
+  Test: `tests/first_packs_test.gd` (walks to every pack at 16 gates; `--story` for the quest, `--plan` for a quick look).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
