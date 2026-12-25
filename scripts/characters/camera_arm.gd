@@ -12,6 +12,9 @@ extends RefCounted
 
 const AHEAD := 0.14
 const FEELERS: Array[float] = [0.4, 0.2]      # metres beside the arm; free there on both sides, a thing counts as thin
+const TRUNK := 1.8         # metres: nothing wider is one (or a pillar)
+const DODGE_FAST := 28.0   # metres a second while the lens is in it
+const DODGE := 0.12        # seconds to come in front of one that slipped in behind you unseen
 const OUT_TIME := 0.24     # smoothing going out
 const THIN_PACE := 4.8     # metres a second, stepping in front of a post
 const HIDDEN := 0.3        # seconds a thing may stand before the middle of your body
@@ -27,6 +30,7 @@ var length := 0.0          # metres from the pivot now
 var _free := true
 var _hid := 0.0
 var _speed := 0.0          # going out
+var _pull := 0.0           # coming in, in front of a trunk
 var _at := Vector3.INF
 var _rot := Vector3.ZERO
 var _moves := Vector3.ZERO
@@ -77,7 +81,9 @@ func place(delta: float, aside := 0.0) -> void:
 		_pass.append(body.get_rid())
 	var space := body.get_world_3d().direct_space_state
 	var most := want           # no further than this, at once
+	var trunk := false         # or in DODGE seconds, if it is one of those
 	var soon := want           # on the way to this
+	var in_time := AHEAD       # and there by then
 	var post := INF
 	var here := _look(space, at, Basis.from_euler(rot), want)
 	if here.x < want:
@@ -87,6 +93,7 @@ func place(delta: float, aside := 0.0) -> void:
 				post = here.x
 		else:
 			most = here.x
+			trunk = here.z > 0.0
 	var back := Basis.from_euler(rot)
 	var hides := ray(space, at - back.x * aside + Vector3.DOWN * 0.5, at + back.z * want) if want > 1.0 else {}
 	_hid = minf(_hid + delta, HIDDEN * 1.5) if not hides.is_empty() else maxf(_hid - delta, 0.0)
@@ -94,27 +101,41 @@ func place(delta: float, aside := 0.0) -> void:
 		var front := ((hides.position as Vector3) - at).dot(back.z) - SKIN - 0.06
 		if front > 0.3:      # nearer than that you would only see your own back
 			post = minf(post, front)
+	var inside := here.x < want and length > here.x and _holds(space, at + back.z * length)
 	if most == want and (_moves.length_squared() > 0.04 or _turns.length_squared() > 0.01):
-		var turn := (_turns * AHEAD).limit_length(0.9)
-		var ahead := _open(space, at, at + _moves * AHEAD)
-		var then := _look(space, ahead, Basis.from_euler(rot + turn), want)
-		if then.x < want:
-			if then.y > 0.0:
-				if _stands_in(space, ahead, rot + turn, want):
-					post = minf(post, then.x)
-			else:
-				soon = then.x
+		for early: float in [AHEAD, AHEAD * 2.0]:
+			var turn := (_turns * early).limit_length(0.9)
+			var ahead := _open(space, at, at + _moves * early)
+			var then := _look(space, ahead, Basis.from_euler(rot + turn), want)
+			if then.x < want:
+				if then.y > 0.0:
+					if _stands_in(space, ahead, rot + turn, want):
+						post = minf(post, then.x)
+				else:
+					soon = then.x
+					in_time = early
+				break
 
 	if _free and most >= want and soon >= want and post >= want:
 		_go(want)
 		return
 	_free = false
 	length = minf(length, want)
+	if length > most and trunk:
+		_pull = minf(maxf(_pull, (length - most) / DODGE), DODGE_FAST)
+		length = maxf(length - (DODGE_FAST if inside else _pull) * delta, most)
+		_speed = 0.0
+		_go(length)
+		return
+	_pull = 0.0
 	if length > most:
 		length = most
 		_speed = 0.0
+	elif inside:
+		length = maxf(length - DODGE_FAST * delta, here.x)
+		_speed = 0.0
 	elif length > soon:
-		length = lerpf(length, soon, 1.0 - exp(-delta / (AHEAD * 0.4)))
+		length = maxf(lerpf(length, soon, 1.0 - exp(-delta / (in_time * 0.4))), length - DODGE_FAST * delta)
 		_speed = 0.0
 	elif length > post:
 		length = move_toward(length, post, THIN_PACE * delta)
@@ -143,20 +164,21 @@ func _out(to: float, delta: float) -> void:
 	length = minf(to + (off + t) * e, to)
 
 
-## x: how far back it is clear. y: 1 if what stops it there is only something thin.
-func _look(space: PhysicsDirectSpaceState3D, from: Vector3, way: Basis, want: float) -> Vector2:
+## x: how far back it is clear. y: 1 if what stops it there is only something thin. z: 1 if it is no wider than a trunk.
+func _look(space: PhysicsDirectSpaceState3D, from: Vector3, way: Basis, want: float) -> Vector3:
 	var back := way.z
 	_cast.transform = Transform3D(Basis.IDENTITY, from)
 	_cast.motion = back * want
 	_ball.radius = SKIN
 	var clear := want
 	var edge := Vector3.ZERO      # from the middle of the arm to where it touches, and a little into the thing
+	var narrow := false
 	for i in 6:
 		_cast.exclude = _pass
 		var got := space.cast_motion(_cast)
 		clear = want * got[0]
 		if got[0] >= 1.0:
-			return Vector2(want, 0.0)
+			return Vector3(want, 0.0, 0.0)
 		_cast.transform.origin = from + back * want * got[1]
 		_cast.motion = Vector3.ZERO
 		var what := space.get_rest_info(_cast)
@@ -168,15 +190,30 @@ func _look(space: PhysicsDirectSpaceState3D, from: Vector3, way: Basis, want: fl
 			edge = (what.point as Vector3) - from
 			edge -= back * edge.dot(back)
 			edge += edge.limit_length(0.03)
+			narrow = _is_trunk(what)
 			break
 		_pass.append(what.rid)
 	if clear < 0.05:
-		return Vector2(clear, 0.0)
+		return Vector3(clear, 0.0, 1.0 if narrow else 0.0)
 	var reach := want + SKIN
 	var thin := _free_on(space, from, edge, way.x, back * reach) and _free_on(space, from, edge, -way.x, back * reach)
 	if not thin:
 		thin = _free_on(space, from, edge, way.y, back * reach) and _free_on(space, from, edge, -way.y, back * reach)
-	return Vector2(clear, 1.0 if thin else 0.0)
+	return Vector3(clear, 1.0 if thin else 0.0, 1.0 if thin or narrow else 0.0)
+
+
+## Upright and round, or square, and no wider than TRUNK.
+static func _is_trunk(what: Dictionary) -> bool:
+	if PhysicsServer3D.body_get_shape_count(what.rid) <= what.shape:
+		return false
+	var shape := PhysicsServer3D.body_get_shape(what.rid, what.shape)
+	var size: Variant = PhysicsServer3D.shape_get_data(shape)
+	match PhysicsServer3D.shape_get_type(shape):
+		PhysicsServer3D.SHAPE_CYLINDER, PhysicsServer3D.SHAPE_CAPSULE:
+			return size.radius * 2.0 < TRUNK
+		PhysicsServer3D.SHAPE_BOX:
+			return maxf(size.x, size.z) * 2.0 < TRUNK
+	return false
 
 
 static func _lets_through(what: Object) -> bool:
@@ -194,13 +231,14 @@ func _free_on(space: PhysicsDirectSpaceState3D, from: Vector3, edge: Vector3, si
 ## Whether the thin thing is right where the camera is, or where it wants to be again.
 func _stands_in(space: PhysicsDirectSpaceState3D, from: Vector3, rot: Vector3, want: float) -> bool:
 	var back := Basis.from_euler(rot).z
+	return (length < want - 0.01 and _holds(space, from + back * length)) or _holds(space, from + back * want)
+
+
+func _holds(space: PhysicsDirectSpaceState3D, lens: Vector3) -> bool:
 	_ball.radius = LENS
 	_cast.motion = Vector3.ZERO
-	for d: float in ([length, want] if length < want - 0.01 else [want]):
-		_cast.transform.origin = from + back * d
-		if not space.intersect_shape(_cast, 1).is_empty():
-			return true
-	return false
+	_cast.transform.origin = lens
+	return not space.intersect_shape(_cast, 1).is_empty()
 
 
 func _hits(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
