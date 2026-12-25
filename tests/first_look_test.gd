@@ -21,11 +21,15 @@ func ok(yes: bool, what: String) -> void:
 
 
 func thing(n: int, at: Vector3, to: Node = world) -> MeshInstance3D:
+	return wear(_new_kind(n), at, to)
+
+
+func _new_kind(n: int) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = "shader_type spatial;\nrender_mode unshaded;\nvoid fragment() { ALBEDO = vec3(1.0, 0.0, 0.0) + vec3(0.0, 0.0, %f); }" % (0.0001 * n)
 	var m := ShaderMaterial.new()
 	m.shader = sh
-	return wear(m, at, to)
+	return m
 
 
 func wear(m: Material, at: Vector3, to: Node = world) -> MeshInstance3D:
@@ -119,6 +123,23 @@ func _run() -> void:
 	await wait(0.3)
 	ok(look.holding() == 0, "emptied while it waits: let go")
 	many.free()
+	# Two stones 400 m apart, you between them: the field is wide and all round you, but nothing of it is near.
+	var field := MultiMeshInstance3D.new()
+	field.multimesh = MultiMesh.new()
+	field.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	field.multimesh.mesh = BoxMesh.new()
+	(field.multimesh.mesh as BoxMesh).material = _new_kind(8)
+	field.multimesh.instance_count = 2
+	field.multimesh.set_instance_transform(0, Transform3D(Basis(), Vector3(200, 0, -60)))
+	field.multimesh.set_instance_transform(1, Transform3D(Basis(), Vector3(-200, 0, 60)))
+	world.add_child(field)
+	await RenderingServer.frame_post_draw
+	ok(look.holding() == 1, "a wide field with nothing near waits")
+	cam.position = Vector3(194, 0, -60)
+	await wait(0.3)
+	ok(look.holding() == 0, "beside one of its stones: there at once")
+	cam.position = Vector3.ZERO
+	field.free()
 	# The first start after an update: the programs asked for earlier take longer than HOLD.
 	# (Busy workers would hold up the picture too, so only the task it goes by is a slow one.)
 	var stop := [false]

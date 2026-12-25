@@ -25,7 +25,8 @@ const SETTLE := 1.0          # the last programs asked for have been begun: this
 const MOST := 30.0           # whatever the queue says
 const NEAR := 25.0           # nearer than this it must not come late if you are looking
 const BESIDE := 8.0          # and this near never, wherever you look
-const LARGE := 200.0
+const LARGE := 200.0         # one mesh, not a field of many
+const MANY := 2000           # a field of more than that is not looked through, near is near
 
 var debug := false
 var _new: Array[GeometryInstance3D] = []
@@ -33,7 +34,7 @@ var _noted: Array[GeometryInstance3D] = []      # came behind a loading screen
 var _to_keep: Array[GeometryInstance3D] = []    # their materials are still to be shown to KeptLooks
 var _known := {}             # every kind seen so far
 var _pairs := {}             # Vector4i of ids -> kinds, so the same mesh is not looked at twice
-var _held: Array = []        # [node, its kinds]
+var _held: Array = []        # [node, its kinds, second it was last looked at]
 var _making := {}            # kind -> [second from which it may be seen, second it came], until its programs are made
 var _probe := -1             # a task that starts when all programs asked for before it have been begun
 var _probe_from := 0.0
@@ -148,7 +149,10 @@ func _look() -> void:
 			var waits := false
 			for kind: String in h[1]:
 				waits = not _made(kind, now) or waits
-			if waits and (cam == null or not _in_sight(h[0], cam)):
+			if waits and h[0] is MultiMeshInstance3D and now < float(h[2]) + 0.1:      # a field takes longer to look through
+				still.append(h)
+			elif waits and (cam == null or not _in_sight(h[0], cam)):
+				h[2] = now
 				still.append(h)
 			else:
 				_showed += "%s (%s), " % [h[0].name, h[1][0].get_file()]
@@ -180,7 +184,7 @@ func _look() -> void:
 			continue
 		if _may_wait(g, cam):
 			RenderingServer.instance_set_visible(g.get_instance(), false)
-			_held.append([g, waits])
+			_held.append([g, waits, now])
 			if debug:
 				print("FIRST LOOK keeps back %s for %.1f s or more: %s" % [g.get_path(), float(_making[waits[0]][0]) - now, waits])
 		else:
@@ -191,7 +195,9 @@ func _look() -> void:
 func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if cam == null or g.get_viewport() != cam.get_viewport():
 		return false
-	if _in_sight(g, cam) or (g.global_transform * g.get_aabb()).size.length() > LARGE:
+	if _in_sight(g, cam):
+		return false
+	if not g is MultiMeshInstance3D and (g.global_transform * g.get_aabb()).size.length() > LARGE:
 		return false
 	if g.material_override is ShaderMaterial and g.material_override.shader and "/fx_" in g.material_override.shader.resource_path:
 		return false                 # a spell or a warning on the ground must never come late
@@ -209,9 +215,31 @@ static func _in_sight(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if g is MultiMeshInstance3D and (g.multimesh == null or g.multimesh.mesh == null):
 		return true                  # its owner emptied it while it waited: nothing left to wait for
 	var box := g.global_transform * g.get_aabb()
+	if g is MultiMeshInstance3D:
+		return _one_in_sight(g, box, cam)
 	var mid := box.get_center()
 	var away := mid.distance_to(cam.global_position) - box.size.length() * 0.5
 	return away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid))
+
+
+## A field of stones may be 500 m wide with nothing near you, so each of them is asked, but only
+## once the field's own box is near.
+static func _one_in_sight(g: MultiMeshInstance3D, box: AABB, cam: Camera3D) -> bool:
+	var eye := cam.global_position
+	if eye.distance_to(eye.clamp(box.position, box.end)) > NEAR:
+		return false
+	var mm := g.multimesh
+	var many := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+	if many > MANY:
+		return true
+	var one := mm.mesh.get_aabb()
+	for i in many:
+		var at := g.global_transform * mm.get_instance_transform(i)
+		var mid := at * one.get_center()
+		var away := mid.distance_to(eye) - (at.basis.get_scale() * one.size).length() * 0.5
+		if away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid)):
+			return true
+	return false
 
 
 ## What decides which drawing programs a thing needs, for each of its surfaces:
