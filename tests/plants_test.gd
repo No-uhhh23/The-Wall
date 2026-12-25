@@ -14,11 +14,27 @@ func ok(c: bool, what: String) -> void:
 	print(("PASS  " if c else "FAIL  ") + what)
 
 
+## The corners of every triangle in turn.
+static func _corners(m: ArrayMesh) -> PackedVector3Array:
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	if a[Mesh.ARRAY_INDEX] == null:
+		return v
+	var out := PackedVector3Array()
+	for i: int in a[Mesh.ARRAY_INDEX]:
+		out.append(v[i])
+	return out
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
+	# The wild flowers beyond take their shapes from the garden's, whose triangles share corners.
+	for kind in ["meadow", "daisy", "bells"]:
+		var from: ArrayMesh = preload("res://scripts/plants/herbs.gd").mesh(kind, 0)
+		ok(_corners(from) == _corners(PM.ground_from(from, true)), "%s keep their triangles as ground plants" % kind)
 	for sp in PM.SPECIES:
 		var tris := []
 		for l in 3:

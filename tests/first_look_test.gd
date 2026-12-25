@@ -14,6 +14,7 @@ func _initialize() -> void:
 
 func ok(yes: bool, what: String) -> void:
 	checks += 1
+	print("  ", "ok   " if yes else "FAIL ", what)
 	if not yes:
 		failed += 1
 		print("FAIL ", what)
@@ -65,14 +66,14 @@ func _run() -> void:
 	var twin := wear(a.material_override, far + Vector3(0, 0, -20))
 	await RenderingServer.frame_post_draw
 	ok(look.holding() == 2, "a second of the same kind waits with it")
-	await wait(FirstLook.HOLD + 1.0)
+	await wait(FirstLook.HOLD + FirstLook.SETTLE + 1.0)
 	ok(await red() and look.holding() == 0, "both are there after the wait")
 	a.free(); twin.free()
 	var b := wear(_red(1), far)
 	b.free()
 	var known := thing(1, far)
 	var mat: Material = known.material_override
-	await wait(FirstLook.HOLD + 1.0)
+	await wait(FirstLook.HOLD + FirstLook.SETTLE + 1.0)
 	known.free()
 	known = wear(mat, far)
 	ok(await red() and look.holding() == 0, "a known kind is there at once")
@@ -88,7 +89,7 @@ func _run() -> void:
 	var c := thing(4, far)
 	await RenderingServer.frame_post_draw
 	c.visible = false
-	await wait(FirstLook.HOLD + 1.0)
+	await wait(FirstLook.HOLD + FirstLook.SETTLE + 1.0)
 	ok(not await red(), "hidden by its owner meanwhile: stays hidden")
 	c.visible = true
 	ok(await red(), "and shown by its owner: shown")
@@ -96,7 +97,7 @@ func _run() -> void:
 	var d := thing(5, far)
 	await RenderingServer.frame_post_draw
 	d.free()
-	await wait(FirstLook.HOLD + 1.0)
+	await wait(FirstLook.HOLD + FirstLook.SETTLE + 1.0)
 	ok(look.holding() == 0, "freed while it waits: forgotten")
 	var e := thing(6, far)
 	await RenderingServer.frame_post_draw
@@ -118,6 +119,22 @@ func _run() -> void:
 	await wait(0.3)
 	ok(look.holding() == 0, "emptied while it waits: let go")
 	many.free()
+	# The first start after an update: the programs asked for earlier take longer than HOLD.
+	# (Busy workers would hold up the picture too, so only the task it goes by is a slow one.)
+	var stop := [false]
+	while look._probe >= 0:
+		await process_frame
+	look._probe = WorkerThreadPool.add_task(func() -> void:
+		while not stop[0]:
+			OS.delay_msec(5))
+	var late := thing(7, far)
+	await RenderingServer.frame_post_draw
+	await wait(FirstLook.HOLD + 2.0)
+	ok(look.holding() == 1 and not await red(), "the programs are not made yet: still kept back")
+	stop[0] = true
+	await wait(FirstLook.SETTLE * 2.0 + 1.0)
+	ok(look.holding() == 0 and await red(), "there once they are made")
+	late.free()
 	print("first_look_test: %d checks, %d failed" % [checks, failed])
 	OS.kill(OS.get_process_id())
 

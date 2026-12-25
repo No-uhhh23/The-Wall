@@ -602,7 +602,10 @@ static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool) -> ArrayMesh:
 		var f := clampf(v[i].y / top, 0.0, 1.0)
 		var out := (n[i] + Vector3(v[i].x, 0.0, v[i].z) * 0.6).normalized()
 		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.55, 1.0, f), 15, 0, c[i].srgb_to_linear() if colors_are_srgb else c[i])
-		b.idx.append(i)
+	if a[Mesh.ARRAY_INDEX] == null:
+		b.idx.append_array(range(v.size()))
+	else:
+		b.idx.append_array(a[Mesh.ARRAY_INDEX])      # corners shared by several triangles (FarVersions)
 	var m := ArrayMesh.new()
 	b.add_to(m, ground_mat())
 	return m
