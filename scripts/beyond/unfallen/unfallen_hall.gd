@@ -695,10 +695,10 @@ func _drift() -> void:
 
 ## Eight people asleep where they were caught. Nobody has told them it is over.
 func _palm() -> void:
-	await get_tree().physics_frame
-	if not is_inside_tree():      # you left meanwhile
-		return
-	await get_tree().physics_frame
+	for k in 2:
+		if not is_inside_tree():      # you left meanwhile
+			return
+		await get_tree().physics_frame
 	var ids := [["life", "female"], ["metal", "male"], ["water", "female"], ["shadow", "male"], ["life", "male"], ["water", "female"], ["metal", "female"], ["life", "male"]]
 	var spots := [Vector2(-7.5, -4.2), Vector2(-6.8, 1.0), Vector2(-3.6, 4.4), Vector2(0.6, -4.8), Vector2(-9.4, -1.4), Vector2(3.0, 3.6), Vector2(4.6, -2.4), Vector2(-4.0, -6.4)]
 	for i in ids.size():
