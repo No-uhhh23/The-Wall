@@ -36,6 +36,7 @@ func _run() -> void:
 	world.add_child(load("res://art/lighting/sun_rig.tscn").instantiate())
 	DayNight.attach(world)
 	var wall := TheWall.new()
+	wall.carved_foot = true
 	wall.name = "Wall"
 	wall.position = Vector3(0, 7.0, OutpostBuilder.WALL_Z)
 	wall.shaft_xs = PackedFloat32Array()

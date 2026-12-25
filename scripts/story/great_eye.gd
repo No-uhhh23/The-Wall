@@ -65,7 +65,7 @@ func build() -> void:
 				open_.append(_at(u, b - 2, side == 0, 1.0, w))
 				# dark and wet along the edge, the Wall's own grey further back
 				var k: float = [0.10, 0.16, 0.30, 0.55, 0.80][b] if b < 5 else 1.0
-				tone.append(Color(k, k * 0.96, k * 0.93))
+				tone.append(Color(k, k * 0.96, k * 0.93, 0.63))      # as open as the plain face
 			if b % 4 == 3:
 				await get_tree().process_frame
 				if not is_inside_tree():
@@ -99,7 +99,7 @@ func build() -> void:
 	_lids = MeshInstance3D.new()
 	_lids.name = "Lids"
 	_lids.mesh = mesh
-	_lids.material_override = TheWall.rock_material(Color(0.60, 0.57, 0.61))
+	_lids.material_override = TheWall.rock_material(Color(0.60, 0.585, 0.58))
 	_lids.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lids)
 	var ball := SphereMesh.new()

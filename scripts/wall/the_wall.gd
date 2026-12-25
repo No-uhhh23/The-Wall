@@ -440,6 +440,7 @@ func _add_face() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Foot"
 		mi.mesh = m
+		mi.lod_bias = 0.5      # rock hides a coarser step well; with its shadows a near piece is drawn four times
 		mi.material_override = _rock_mat
 		g.add_child(mi, true)
 		(_result["strips"] as Array).append_array(m.get_meta("solid"))
