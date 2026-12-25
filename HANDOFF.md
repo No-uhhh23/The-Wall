@@ -14,6 +14,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `HEAVY_HOLD`: the heavy, landing when it always did. READY costs nothing and is no windup to anybody watching. A roll, guard, stagger, menu or other weapon ends it, and `ready_spent` keeps that press from
   striking later. Behind a raised guard the guard holds meanwhile, without a parry. The body waits wound up with `PoseDriver.swing(..., true)` and goes on with `let_go(t)`; the foot steps only then.
   Test: `tests/press_blow_test.gd` (needs xvfb: a headless run can't catch the mouse). Strips: `fight_film.gd --mode=moves --moves=tap|hold`.
+- **The camera glides past posts and stalls** (`scripts/characters/camera_arm.gd`, placed at the end of `PlayerController._process`; the SpringArm3D no longer moves the camera itself). It feels .14 s ahead,
+  lets thin things and people pass by, comes in in time for walls and eases back out. 4 to 35 us a frame. Test: `tests/camera_arm_test.gd`; a walk along the stalls in numbers or pictures: `tests/camera_walk.gd`.
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
