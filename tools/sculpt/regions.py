@@ -281,7 +281,7 @@ def drained(P, tops, land, step=1.):
     return np.where(tops > -99, np.maximum(tops, np.where(h > land, h, tops)), tops)
 
 
-def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None, land=None):
+def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None, land=None, step=1.):
     """Basalt cooled into pillars. foot(x, z) < 0 inside; tall(x, z, dice) = where a pillar broke off; bend(X, Y, Z) = where
     on the ground the pillar that passes here is rooted. land(x, z) = the ground it stands on: no pillar then ends in a pit
     between taller ones that one cannot jump out of (tests/way_out_test.gd)."""
@@ -292,7 +292,7 @@ def columns(seed, foot, tall, lo, hi, h=.42, size=3., cut=None, bend=None, land=
     P = A(P); ax = [np.arange(lo[i], hi[i] + h, h) for i in range(3)]
     GX, GZ = np.meshgrid(ax[0], ax[2], indexing='ij'); d, ix = cKDTree(P).query(np.stack([GX, GZ], -1), 2)
     edge = (d[..., 1] - d[..., 0]) * .5; dice = g.uniform(0, 1, len(P)); tops = np.where(foot(P[:, 0], P[:, 1]) < 0, tall(P[:, 0], P[:, 1], dice), -99)
-    if land is not None: tops = drained(P, tops, land(P[:, 0], P[:, 1]))
+    if land is not None: tops = drained(P, tops, land(P[:, 0], P[:, 1]), step)
     top = tops[ix[..., 0]]; dice = dice[ix[..., 0]]
     X, Y, Z = np.meshgrid(*ax, indexing='ij')
     if bend is None: E = edge[:, None, :]; T = top[:, None, :]; J = dice[:, None, :]
@@ -372,7 +372,7 @@ def buttress():
     foot = lambda x, z: np.maximum(z - 11 - 4 * np.sin(x * .23 + 1) - 2.5 * np.sin(x * .61), np.abs(x) - 31)
     tall = lambda x, z, r: 9.5 + 3.5 * np.sin(x * .19) - 1.6 * z - 15 * (np.abs(x) / 31) ** 2.5 + 9 * (np.round(r * 4) / 4 - .5) - 9 * (r > .84)
     # (the bake turns z round)
-    return columns(14, lambda x, z: foot(x, -z), lambda x, z, r: tall(x, -z, r), (-34, -34, -21), (34, 48, 14), .5, 3.3, land=lambda x, z: 1.6 * z)
+    return columns(14, lambda x, z: foot(x, -z), lambda x, z, r: tall(x, -z, r), (-34, -34, -21), (34, 48, 14), .5, 3.3, land=lambda x, z: 1.6 * z, step=-.3)
 
 
 def sea_gate():

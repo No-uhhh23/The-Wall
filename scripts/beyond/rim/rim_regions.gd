@@ -43,7 +43,7 @@ const STANDS := {
 		["glass", 3830, -40, 40, 1.0], ["glass", 3130, 760, 0, 0.8], ["fang", 2420, 90, 300, 0.7], ["glass", 2470, 420, 10, 0.8],
 		# basalt pillars in the western valley, where you first see the mountain
 ["buttress", 2066, 905, 231, 1.25], ["buttress", 2048, 938, 205, 1.0], ["buttress", 2090, 884, 210, 0.85],
-		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0], ["buttress", 2330, 742, 240, 1.1],
+		["buttress", 2034, 745, 51, 1.25], ["buttress", 2023, 792, 73, 1.0], ["buttress", 2050, 703, 44, 1.0],
 		["dyke", 2168, 842, 75, 0.55], ["dyke", 2238, 775, 160, 0.5]],
 }
 
