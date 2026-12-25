@@ -155,7 +155,7 @@ func _on_duel_ended(_w: Node, _l: Node, d: Dictionary) -> void:
 
 
 func _fight(t: Node3D) -> void:
-	if _spared_by.has(t) or mode == Mode.MERCY:
+	if _spared_by.has(t) or mode == Mode.MERCY or Combat.duel_of(body).get("practice", false):
 		return
 	var was := mode
 	target = t

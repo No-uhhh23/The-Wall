@@ -754,7 +754,7 @@ func _entrance(m: String) -> float:
 
 
 func _on_hit(attacker: Node, target: Node, _amount: float, _info: Dictionary) -> void:
-	if _involves_player(attacker) or _involves_player(target):
+	if (_involves_player(attacker) or _involves_player(target)) and not Combat.duel_of(target).get("practice", false):
 		_last_fight_msec = maxi(_last_fight_msec, Time.get_ticks_msec())
 		_foe = target if _involves_player(attacker) else attacker
 		if mood not in ["fight", "boss"] and not _on_beat:

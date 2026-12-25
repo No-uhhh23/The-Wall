@@ -1217,7 +1217,7 @@ func kneel(on: bool) -> void:
 
 func on_duel_started(d: Dictionary) -> void:
 	_duel = d
-	hold_attacks_until_msec = Combat.now_msec() + DUEL_COUNTDOWN_MSEC
+	hold_attacks_until_msec = Combat.now_msec() + (0 if d.practice else DUEL_COUNTDOWN_MSEC)
 	lock_target = d.b if d.a == body else d.a
 	_last_action_msec = Combat.now_msec()
 

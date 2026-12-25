@@ -262,6 +262,9 @@ static func deal_damage(attacker: Node, target: Node, amount: float, info: Dicti
 	var duel := duel_of(target)
 	if duel and are_dueling(attacker, target):
 		info["min_health"] = 1.0
+		if duel.practice:
+			dmg = minf(dmg, 3.0)
+			info["min_health"] = health_of(target).max_health * 0.5
 	var dealt := 0.0
 	var h := health_of(target)
 	if h:
@@ -409,12 +412,19 @@ static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictiona
 	return start_duel(challenger, target, offer.reclaim)
 
 
-static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false) -> Dictionary:
+## `practice`: wooden swords (PracticeBout). Blows land and can be blocked, but nobody can lose, nothing is counted or
+## remembered, and nobody is told.
+static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false, practice := false) -> Dictionary:
 	var d := {
 		"a": a, "b": b, "reclaim": reclaim, "grudge": {},
 		"center": (a.global_position + b.global_position) * 0.5,
-		"started_msec": Time.get_ticks_msec(),
+		"started_msec": Time.get_ticks_msec(), "practice": practice,
 	}
+	if practice:
+		duels.append(d)
+		for n in [a, b]:
+			combatant_of(n).on_duel_started(d)
+		return d
 	if reclaim:
 		d.grudge = grudge_against(display_name_of(b))
 	duels.append(d)
@@ -438,6 +448,11 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 	if not duels.has(d):
 		return
 	duels.erase(d)
+	if d.practice:
+		for n in [d.a, d.b]:
+			if is_instance_valid(n) and combatant_of(n):
+				combatant_of(n).on_duel_ended(d, true)
+		return
 	if d.has("ring") and is_instance_valid(d.ring):
 		CombatFX.duel_ring_end(d.ring)
 	if is_local_player(d.a) or is_local_player(d.b):
@@ -482,7 +497,8 @@ static func tick() -> void:
 			var flat: Vector3 = n.global_position - d.center
 			flat.y = 0.0
 			if flat.length() > DUEL_RADIUS * 1.35:
-				events.notice.emit("%s left the ring and forfeits." % display_name_of(n))
+				if not d.practice:
+					events.notice.emit("%s left the ring and forfeits." % display_name_of(n))
 				end_duel(d, pair[1], n)
 				break
 
