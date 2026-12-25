@@ -107,6 +107,12 @@ static func _bloom(v: Node3D, there: bool) -> void:
 	var halo := Wonder.glint(1.0, COLD)
 	parent.add_child(halo)
 	halo.global_position = v.global_position + Vector3(0, 1.0, 0)
+	var cam := v.get_viewport().get_camera_3d()
+	if cam:      # in front of them, whoever looks
+		halo.global_position += ((cam.global_position - halo.global_position) * Vector3(1, 0, 1)).normalized() * 0.8
+	var soft := halo.material_override as StandardMaterial3D
+	soft.proximity_fade_enabled = true
+	soft.proximity_fade_distance = 0.7
 	halo.scale = Vector3.ONE * 0.05
 	var light := v.find_child("Lamp", true, false) as OmniLight3D
 	var glow := light.light_energy if light else 0.0

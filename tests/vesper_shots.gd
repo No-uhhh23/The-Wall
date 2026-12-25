@@ -2,7 +2,7 @@ extends SceneTree
 ## Vesper as the story shows them, on an empty stage in the light players see:
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
 ##     --resolution 900x900 --script res://tests/vesper_shots.gd -- --out=/tmp/vesper [--hour=12] [--film] [--claim]
-## front, three quarters, side, back, face, 10 m and 30 m; --film: eight moments of leaving; --claim: as the
+## front, three quarters, side, back, face, 10 m and 30 m; --film: eight moments of leaving; --walk: eight of walking, from the side; --claim: as the
 ## fighter on the pass. Says how long the longest piece of building them took.
 
 var opt := {"out": "/tmp/vesper", "hour": "12"}
@@ -66,6 +66,7 @@ func _run() -> void:
 	var worst := 0.0
 	if opt.has("claim"):
 		v = Lanternbound.spawn(world, Vector3.ZERO, null, Callable(), 6, true)
+		v.get_node("NpcBrain").process_mode = Node.PROCESS_MODE_DISABLED
 	else:
 		v = Vesper.make(world, Vector3.ZERO, watch)
 	for i in 240:
@@ -79,12 +80,22 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	var y := v.global_position.y
-	if opt.has("film"):
+	if opt.has("walk"):
+		v.get_node("GuideBrain").process_mode = Node.PROCESS_MODE_DISABLED
+		for i in 8:
+			for k in 9:
+				v.rotation.y = 0.0
+				v.move_intent = Vector3(0, 0, -1)
+				await physics_frame
+			cam.fov = 40.0
+			cam.look_at_from_position(v.global_position + Vector3(-3.4, 1.3, -0.3), v.global_position + Vector3(0, 0.95, 0))
+			_save("walk%d" % i)
+	elif opt.has("film"):
 		cam.fov = 45.0
 		cam.look_at_from_position(Vector3(1.6, 1.7, -4.6), Vector3(0, 1.0, 0))
 		Vesper.leave(v)
 		for i in 8:
-			for k in 6:
+			for k in 5:
 				await process_frame
 			_save("film%d" % i)
 	else:

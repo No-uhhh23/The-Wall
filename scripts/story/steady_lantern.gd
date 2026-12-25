@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	var up := 0.0
 	var at: Vector3
 	if at_hip:
-		at = look.get_slot("hip").global_transform * Vector3(-0.21, 0.03, 0.03)
+		at = look.get_slot("hip").global_transform * Vector3(-0.23, 0.02, 0.17)
 	else:
 		var d := look.get_driver()
 		if d:

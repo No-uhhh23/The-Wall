@@ -319,6 +319,7 @@ static func glint(across: float, col := Color(1.0, 0.70, 0.32)) -> MeshInstance3
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
 	m.disable_receive_shadows = true
 	var g := GradientTexture2D.new()
 	g.fill = GradientTexture2D.FILL_RADIAL

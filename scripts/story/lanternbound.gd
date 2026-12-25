@@ -33,8 +33,9 @@ static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable 
 	npc.global_position = at + Vector3(0, 0.6, 0)
 	var brain := npc.get_node_or_null("NpcBrain")
 	if brain:
-		brain.area_min = Vector2(at.x - 25, at.z - 25)
-		brain.area_max = Vector2(at.x + 25, at.z + 25)
+		var room := 25.0 if not vesper else 0.6      # Vesper waits
+		brain.area_min = Vector2(at.x - room, at.z - room)
+		brain.area_max = Vector2(at.x + room, at.z + room)
 		brain.shaft_point = at
 	var c := Combat.combatant_of(npc)
 	if c:
