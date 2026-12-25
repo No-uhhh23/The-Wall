@@ -181,7 +181,8 @@ func _physics_process(delta: float) -> void:
 		if captured and Input.is_action_just_pressed("attack"):
 			_say_sheathed()
 		_press_t = -1.0
-	# Attack button: tap = light, hold past HEAVY_HOLD = heavy. Bows draw while held.
+	# Attack button: tap = light, hold past HEAVY_HOLD = heavy. Bows draw while held. The press itself already draws
+	# the weapon back (Combatant.State.READY); what is left to say here is which blow it becomes.
 	var held := captured and not away and Input.is_action_pressed("attack")
 	var w := combatant.weapon
 	if w and w.kind == "bow":
@@ -192,18 +193,23 @@ func _physics_process(delta: float) -> void:
 			if _press_t < 0.0:
 				_press_t = 0.0
 				_heavy_sent = false
+				combatant.ready_spent = false
 				if w and w.kind == "crossbow":
 					combatant.want_light = true
 					_heavy_sent = true
 			else:
 				_press_t += delta
 				if _press_t >= HEAVY_HOLD and not _heavy_sent:
-					combatant.want_heavy = true
+					combatant.want_heavy = not combatant.ready_spent
 					_heavy_sent = true
 		elif _press_t >= 0.0:
-			if not _heavy_sent:
+			# Let go. Not when a menu took the hands away: then the blow is off.
+			if not _heavy_sent and captured and not combatant.ready_spent:
 				combatant.want_light = true
 			_press_t = -1.0
+		elif captured and not away and Input.is_action_just_pressed("attack"):
+			combatant.want_light = true      # down and up again within one tick
+	combatant.hold_ready = _press_t >= 0.0 and not _heavy_sent
 	combatant.want_block = captured and not away and Input.is_action_pressed("block")
 	combatant.aim_point = _screen_aim_point()
 	_stick_switch(captured)

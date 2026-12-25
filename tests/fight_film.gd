@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --rendering-driver opengl3 --audio-driver Dummy --path . --fixed-fps 60 --resolution 640x640 --script res://tests/fight_film.gd -- --mode=grips
 ##
 ## --mode=grips    close-ups of the hands on each weapon (--items=a,b, --poses=guard,rest,block,<any pose>; default: one of each kind)
-## --mode=moves    every blow of a weapon as a strip, whole body (--items=, --moves=light|heavy, --step=3, --view=side|front|game)
+## --mode=moves    every blow of a weapon as a strip, whole body (--items=, --moves=light|heavy|tap|hold (a player's button, down for 6 or 19 frames), --step=3, --view=side|front|game)
 ## --mode=film     a real fight as numbered JPEGs and a list of its sounds (see _film)
 ## --sex=female, --class=metal, --out=<name>
 ## Saves in user://shots/.
@@ -173,8 +173,17 @@ func _moves(items: Array) -> void:
 		var images := []
 		var n := int(opt.get("cells", "24"))
 		var heavy: bool = opt.get("moves", "light") == "heavy"
+		var button := {"tap": 6, "hold": 19}.get(opt.get("moves", "light"), 0) as int
+		var ready := "hold_ready" in c      # older versions drew back only once it was let go
 		for i in n:
-			if heavy:
+			if button > 0:
+				if ready and i == 0:
+					c.hold_ready = true
+				if i == button / step:
+					if ready:
+						c.hold_ready = false
+					c.set("want_light" if button == 6 else "want_heavy", true)
+			elif heavy:
 				if i == 0:
 					c.want_heavy = true
 			elif c.state != Combatant.State.ATTACK or c._phase >= 2:
@@ -183,7 +192,7 @@ func _moves(items: Array) -> void:
 			var p := a.global_position
 			var from := {"side": Vector3(3.6, 1.3, -0.4), "front": Vector3(1.4, 1.5, -3.4), "game": Vector3(0.9, 1.9, 3.0)}[view] as Vector3
 			images.append(snap(p + from, p + Vector3(0, 1.05, -0.4 if view != "game" else -0.9), 45.0))
-		sheet(images, "moves_%s_%s_%s" % [it.replace("+", "_"), "heavy" if heavy else "light", view], 8, Vector2i(260, 260))
+		sheet(images, "moves_%s_%s_%s" % [it.replace("+", "_"), opt.get("moves", "light"), view], 8, Vector2i(260, 260))
 		a.queue_free()
 		foe.queue_free()
 		await frames(3)
