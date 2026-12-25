@@ -156,6 +156,7 @@ static func key_text() -> String:
 
 func _process(delta: float) -> void:
 	_duel = _duel_offered()
+	_panel.modulate.a = move_toward(_panel.modulate.a, 0.0 if Notices.crowded(_panel) else 1.0, delta * 4.0)
 	_t -= delta
 	if _t <= 0.0:       # a key bound anew, a controller picked up
 		_t = 0.5

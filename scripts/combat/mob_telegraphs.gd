@@ -58,7 +58,7 @@ static func _paint_ahead() -> void:
 					tex = _disc_tex()
 				"line", "projectile", "volley":
 					tex = _lane_tex()
-				"summon", "blink", "burrow", "rain", "halo", "spokes":
+				"summon", "blink", "burrow", "rain", "halo", "spokes", "gust":
 					continue
 				"beam", "breath", _:
 					tex = _wedge_tex(float(a.get("arc", 90.0)))
@@ -137,7 +137,7 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	var cs: Vector2 = mob.call("collision_size") if mob.has_method("collision_size") else Vector2(0.5, 1.8)
 	var size := float(mob.get("def").get("size", 1.0)) if mob.get("def") is Dictionary else 1.0
 	var e := {"mob": mob, "attack": a, "kind": kind, "flashed": false}
-	if kind in ["summon", "blink", "burrow", "rain"]:   # rain marks its own ground (boss_fight_hazards.gd)
+	if kind in ["summon", "blink", "burrow", "rain", "gust"]:   # rain and wind mark their own ground (boss_fight_hazards.gd)
 		if a.get("unblockable", false):
 			_peril_mark(mob, cs)
 		return e   # nothing lands where it stands: the follow-up is telegraphed
@@ -464,3 +464,4 @@ static func _lane_tex() -> Texture2D:
 			a *= smoothstep(0.0, 0.04, v) * (1.0 - smoothstep(0.96, 1.0, v))
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	return _keep("lane", img)
+

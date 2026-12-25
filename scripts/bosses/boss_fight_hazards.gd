@@ -1,6 +1,6 @@
 extends Node3D
 ## Things a boss leaves in the world: shockwave rings, falling blasts with
-## warning discs, lingering pools, halos and sweeping beams. One node per boss,
+## warning discs, lingering pools, halos, sweeping beams and gusts of wind. One node per boss,
 ## asleep while nothing is live. Every hit goes through the combat rules, so a
 ## roll's i-frames pass through all of it (pools just tick: don't stand there).
 
@@ -79,6 +79,18 @@ func halo(at: Vector3, inner: float, outer: float, dmg: float, info: Dictionary)
 			_hit(t, g, dmg, info, 8.0)
 
 
+## The wind itself, `count` lanes `apart` metres from each other: the ground shows where it
+## will run and which way, `delay` seconds ahead, then it comes and carries you along with it.
+## For the first `aim` seconds nothing shows yet but the cloak, and the lanes still follow whoever they are meant for.
+func gust(t: Node3D, dir: Vector3, o: Dictionary, dmg: float, info: Dictionary) -> void:
+	var n := int(o.get("count", 1))
+	var side := dir.cross(Vector3.UP)
+	for i in n:
+		_add({"k": "gust", "t": -float(o.get("gap", 0.0)) * i, "delay": float(o.delay), "aim": float(o.get("aim", 0.0)), "follow": t, "at": t.global_position,
+			"off": side * (float(i) - (n - 1) * 0.5) * float(o.get("apart", 0.0)), "dir": dir, "len": float(o.get("reach", 24.0)), "half": float(o.radius),
+			"speed": float(o.get("run", 24.0)), "dmg": dmg, "knock": float(o.knockback), "info": info, "n": int(o.get("_n", -1)), "hit": {}})
+
+
 ## A beam that swings across `arc` degrees in front over `dur` seconds.
 func beam(a: Dictionary, dmg: float, info: Dictionary) -> void:
 	var side := 1.0 if randf() < 0.5 else -1.0
@@ -105,6 +117,8 @@ func _physics_process(delta: float) -> void:
 				alive = _tick_pool(it, foes, delta)
 			"beam":
 				alive = _tick_beam(it, foes)
+			"gust":
+				alive = _tick_gust(it, foes)
 		if i >= _items.size() or not is_same(_items[i], it):
 			_free(it)          # a hit ended the fight and cleared the list
 			break
@@ -124,11 +138,12 @@ func _tick_wave(it: Dictionary, foes: Array) -> bool:
 	if r > it.reach:
 		return false
 	if not it.has("node"):
-		it["node"] = SpellArt.wall(self, it.at - Vector3(0, 0.1, 0), _col())
+		it["air"] = it.info.get("air", false)
+		it["node"] = SpellArt.gust_ring(self, it.at) if it.air else SpellArt.wall(self, it.at - Vector3(0, 0.1, 0), _col())
 		it["mark"] = SpellArt.floor_mark(self, it.at, it.reach, _col(), 0.45)
 	var far := r / float(it.reach)
 	(it.node as Node3D).scale = Vector3(maxf(r, 0.1), 1.35 - 0.45 * far, maxf(r, 0.1))
-	((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("power", 1.0 - smoothstep(0.88, 1.0, far))
+	((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade" if it.air else "power", 1.0 - smoothstep(0.88, 1.0, far))
 	if it.mark:
 		var m: ShaderMaterial = it.mark.material_override
 		m.set_shader_parameter("front", far)
@@ -209,6 +224,57 @@ func _tick_beam(it: Dictionary, foes: Array) -> bool:
 			it.hit[t] = it.t + 0.8
 			_hit(t, at, it.dmg, it.info, 6.0)
 	return true
+
+
+func _tick_gust(it: Dictionary, foes: Array) -> bool:
+	var t: float = it.t
+	# Knocked out of it before it came: there is no wind.
+	if t < it.delay and int(it.n) >= 0 and int(mob._attack.get("_n", -1)) != int(it.n):
+		return false
+	var dir: Vector3 = it.dir
+	if t < it.aim:                    # only the cloak tells, so far
+		if is_instance_valid(it.follow):
+			it.at = it.follow.global_position
+		return true
+	if not it.has("node"):
+		it["mid"] = _ground(it.at + it.off)
+		it["node"] = SpellArt.lane(self, it.mid, dir, it.half, it.len, MobTelegraphs.COL_HEAVY)
+		it["run"] = randf() * 4.0
+	var on: ShaderMaterial = (it.node as MeshInstance3D).material_override
+	var k := clampf((t - it.aim) / maxf(float(it.delay) - it.aim, 0.05), 0.0, 1.0)
+	it.run += get_physics_process_delta_time() * lerpf(5.0, 15.0, k)
+	on.set_shader_parameter("run", it.run)
+	on.set_shader_parameter("near", k)
+	if t < it.delay:
+		on.set_shader_parameter("fade", smoothstep(0.0, 0.18, t - it.aim))
+		return true
+	var gone: float = (t - it.delay) * it.speed
+	var from: Vector3 = it.mid - dir * float(it.len) * 0.5
+	if not it.has("mark"):
+		it["mark"] = SpellArt.gust(self, from, dir, float(it.half) * 2.3, 2.6)
+		var long: float = float(it.len) / float(it.speed)
+		SpellArt.puffs(self, from + Vector3(0, 0.7, 0), SpellArt.METAL, {"amount": 26, "life": long * 1.1, "seconds": 0.25, "slow": it.speed * 0.7, "speed": it.speed * 1.05,
+			"dir": dir, "spread": 3.0, "size": 0.05, "stretch": 5.0, "damping": 0.0, "box": Vector3(it.half * 0.8, 0.6, it.half * 0.8), "tint": _col()})
+		MobFx.dust(self, from + dir * 2.0, Color(0.66, 0.62, 0.55), float(it.half), 12)
+		CombatSounds.play("swing_great", it.mid + Vector3(0, 1.0, 0), {"pitch": 0.42, "volume_db": 5.0})      # a great slow blade of air
+	var far := gone / float(it.len)
+	var m: MeshInstance3D = it.mark
+	m.global_position = from + dir * gone
+	(m.material_override as ShaderMaterial).set_shader_parameter("fade", smoothstep(0.0, 0.12, far) * (1.0 - smoothstep(0.85, 1.0, far)))
+	on.set_shader_parameter("fade", 1.0 - smoothstep(0.1, 0.9, far))
+	for f in foes:
+		var to: Vector3 = f.global_position - from
+		if it.hit.has(f) or absf(to.y) > 2.5 or absf(to.dot(dir.cross(Vector3.UP))) > it.half or absf(to.dot(dir) - gone) > 1.4:
+			continue
+		it.hit[f] = true
+		var i: Dictionary = (it.info as Dictionary).duplicate()
+		i["knockback"] = dir * float(it.knock) + Vector3(0, 3.0, 0)
+		mob.deal_damage_to(f, it.dmg, i)
+		var c := Combat.combatant_of(f)
+		if c and not (i.get("dodged", false) or i.get("blocked", false) or i.get("parried", false) or i.get("refused", false)):
+			c._push = dir * float(it.knock)      # it does not strike and stop: it carries you
+			c._push_w = 1.4
+	return far < 1.0
 
 
 # --- helpers ---------------------------------------------------------------------

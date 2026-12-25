@@ -59,7 +59,8 @@ func _refresh() -> void:
 		show_it = _follow.visible
 	if _loading and is_instance_valid(_loading):
 		show_it = not _loading.visible
-	visible = show_it and DialogueBox.speaking == 0
+	# with a large interface there is no room beside a foe's bar at the top
+	visible = show_it and DialogueBox.speaking == 0 and not Notices.crowded(_plate)
 	var txt_day := "Day %d" % WorldTime.day()
 	var txt_time := "%s   %s" % [WorldTime.clock_text(), WorldTime.part_of_day()]
 	if _day.text != txt_day:

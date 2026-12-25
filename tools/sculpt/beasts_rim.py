@@ -598,7 +598,7 @@ def streamer(s, o, dv, ln, w, bone, col, tip, wave=.10, n=12, torn=.5, side=(0, 
         t = i / (n - 1); row = []
         for j in range(k): u = (j / (k - 1) - .5) * 2; tt = t * end[j]; q = o + dv * ln * tt + up_ * u * w * .5 * (1 + .5 * tt) + ou * wave * ln * np.sin(tt * 6.2 + ph + u * .7) * tt ** .7 + V3(0, -sag * ln * tt * tt, 0); row.append(q); cc = mix(col, tip, t) * (.74 + .34 * (.5 + .5 * np.cos(tt * 6.2 + ph + u * .7))); C.append(cc)
         G.append(row)
-    s.sheet(G, bone, col, cols=np.clip(A(C), 0, 1))
+    s.sheet(G, (lambda i: bone(i // k / (n - 1))) if callable(bone) else bone, col, cols=np.clip(A(C), 0, 1))
 
 
 def spiral(col, pale, dirt):
@@ -640,9 +640,20 @@ def ysolde_gale(d):
         for i in range(5): o = lerp(s.E, s.W_, .42 - .09 * i) - V3(0, 0, ar * 1.3); feather(s, o * m_, V3(.45 * m_[0], .55 + .1 * i, -1.0), V3(1, 0, .2) * m_, .30 + .035 * i, .036, "elbow_" + sd, light(steel, .1), light(gold, .1), mirror=False)
     for i in range(9):                                                                                                 # a riding coat, split before, down to the ankles
         a = lerp(.55, 5.73, i / 8); streamer(s, V3(np.sin(a) * tx * 1.10, s.H + .05, np.cos(a) * tz * 1.30), V3(np.sin(a) * .26, -1, np.cos(a) * .30) + W * .12, 1.02 + .06 * (i % 3), .23, "hips", dark(blue, .15 * (i % 2)), mix(blue, pale, .22), .035, 11, .16, (np.cos(a), 0, -np.sin(a)), .0)
+    # The wind turns (MobMotion._wind): hair and cloak hang on joints of their own, that swing round behind them.
+    root = B(1.50, -.95, 0); go = unit(V3(W[0], 0, W[2])); on = [("torso", 0)]
+    for key, far in (("gale0", 0), ("gale1", .30), ("gale2", .85), ("gale3", 1.50)): s.pivot(key, on[-1][0], root + go * far); on.append((key, far))
+    s.pivot("lock0", "head", H_(-.35, .1, 0)); s.pivot("lock1", "lock0", H_(-.35, .1, 0) + go * .30)
+    def chain(keys, at):                                                                                               # share of each joint at t: one hands over to the next
+        def f(t):
+            i = max([k for k, q in enumerate(at) if t >= q] or [0])
+            if i == len(at) - 1: return {keys[i]: 1.}
+            q = float(ss(at[i], at[i + 1], t)); return {keys[i]: 1 - q, keys[i + 1]: q}
+        return f
+    cloak = chain(("torso", "gale0", "gale1", "gale2", "gale3"), (.02, .12, .28, .52, .85)); lock = chain(("head", "lock0", "lock1"), (.0, .25, .65))
     for i in range(34):                                                                                                # white hair in heavy locks, all of it going the same way
-        a = r.uniform(1.7, 4.6); o = H_(np.cos(a) * .66 - .05, r.uniform(-.25, .65), np.sin(a) * .70); l = r.uniform(.55, 1.15); w = unit(W + r.normal(size=3) * [.08, .14, .10]); y = r.uniform(0, 6); q = r.uniform(.020, .034); s.tube([tuple(o) + (q * .8,), tuple(o + w * l * .25 + V3(0, -.05, -.05)) + (q,), tuple(o + w * l * .50 + V3(0, .045 * np.sin(y) - .02, .05 * np.cos(y))) + (q * .85,), tuple(o + w * l * .76 + V3(0, .07 * np.sin(y + 1.6), .05 * np.cos(y + 1.6))) + (q * .5,), tuple(o + w * l + V3(0, .09 * np.sin(y + 3) - .04, 0)) + (.0010,)], {"head": .8, "torso": .2}, dark(hair_, .30 * r.random()), light(hair_, .3), FUR, sides=4, n=12, surf="hair", flat=.42, up=(0, 1, .4))
-    for i in range(6): u = i / 5; streamer(s, B(1.58 - .10 * u, -.95 - .12 * np.sin(np.pi * u), lerp(.90, -1.0, u) * tx), W + V3(0, -.30 + .06 * i, -.25 + .10 * u), 2.35 + .45 * np.sin(np.pi * u), .44, "torso", dark(blue, .1) if i % 2 else blue, mix(blue, pale, .30), .065, 16, .35, (.3 * (u - .5), 1, -.55), .20, 7)                          # the cloak, six torn lengths of it
+        a = r.uniform(1.7, 4.6); o = H_(np.cos(a) * .66 - .05, r.uniform(-.25, .65), np.sin(a) * .70); l = r.uniform(.55, 1.15); w = unit(W + r.normal(size=3) * [.08, .14, .10]); y = r.uniform(0, 6); q = r.uniform(.020, .034); s.tube([tuple(o) + (q * .8,), tuple(o + w * l * .25 + V3(0, -.05, -.05)) + (q,), tuple(o + w * l * .50 + V3(0, .045 * np.sin(y) - .02, .05 * np.cos(y))) + (q * .85,), tuple(o + w * l * .76 + V3(0, .07 * np.sin(y + 1.6), .05 * np.cos(y + 1.6))) + (q * .5,), tuple(o + w * l + V3(0, .09 * np.sin(y + 3) - .04, 0)) + (.0010,)], lambda i: lock(i // 4 / 11), dark(hair_, .30 * r.random()), light(hair_, .3), FUR, sides=4, n=12, surf="hair", flat=.42, up=(0, 1, .4))
+    for i in range(6): u = i / 5; streamer(s, B(1.58 - .10 * u, -.95 - .12 * np.sin(np.pi * u), lerp(.90, -1.0, u) * tx), W + V3(0, -.30 + .06 * i, -.25 + .10 * u), 2.35 + .45 * np.sin(np.pi * u), .44, cloak, dark(blue, .1) if i % 2 else blue, mix(blue, pale, .30), .065, 16, .35, (.3 * (u - .5), 1, -.55), .20, 7)                          # the cloak, six torn lengths of it
     s.tube([tuple(B(1.60, -.80, x * tx)) + (.030,) for x in np.linspace(-1.05, 1.05, 7)], "torso", dark(blue, .3), None, SKIN, sides=7, n=14, ridge=.1); [s.ball(B(1.50, .80, sg * tx * .82), (.040, .040, .022), "torso", gold, METAL, seg=10, rings=6) for sg in (1, -1)]
     for i in range(7): a = lerp(-1.4, 1.4, i / 6); streamer(s, V3(np.sin(a) * tx * .95, s.H + .02, np.cos(a) * tz * 1.05), V3(np.sin(a) * .15, -1, np.cos(a) * .10) + W * .38, .62 + .10 * (i % 3), .17, "hips", mix(blue, pale, .12 * (i % 2)), dark(blue, .35), .05, 9, .30, (np.cos(a), 0, -np.sin(a)), .0)
     s.belt((.20, .16, .12), .024, buckle=gold); q0 = V3(-tx * 1.12, s.H + .04, tz * .30); dv = unit(V3(-.16, -.80, -.62)); s.tube([tuple(q0) + (.034,), tuple(q0 + dv * .45) + (.030,), tuple(q0 + dv * .95) + (.020,)], "hips", (.10, .13, .19), None, SKIN, sides=8, n=6, flat=2.0, up=(1, 0, 0)); [s.tube([tuple(q0 + dv * a_) + (w,), tuple(q0 + dv * b_) + (w * .95,)], "hips", gold, None, METAL, sides=8, n=3, flat=1.7, up=(1, 0, 0)) for a_, b_, w in ((-.02, .07, .044), (.50, .54, .038), (.88, .97, .028))]                              # an empty scabbard

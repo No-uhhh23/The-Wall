@@ -249,6 +249,10 @@ static func soul_release(parent: Node3D, at: Vector3, color: Color, size: float)
 static func spikes(parent: Node3D, at: Vector3, radius: float, color: Color, kind: String = "stone") -> void:
 	if parent == null:
 		return
+	if kind == "gust":      # nothing but air and what it picks up
+		SpellArt.puffs(parent, at + Vector3(0, 0.2, 0), SpellArt.METAL, {"amount": 9, "life": 0.45, "speed": 9.0, "spread": 24.0, "size": 0.05, "stretch": 5.0, "tint": color, "box": Vector3(radius * 0.6, 0.1, radius * 0.6)})
+		dust(parent, at, Color(0.66, 0.62, 0.55), radius * 0.8, 8)
+		return
 	var holder := Node3D.new()
 	parent.add_child(holder)
 	holder.global_position = at

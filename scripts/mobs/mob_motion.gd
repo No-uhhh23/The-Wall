@@ -26,6 +26,9 @@ var rig: MobRig
 var legs: Array[Dictionary] = []
 var variant := ""            # which way to perform the current attack
 var _shut := 0.0
+const WIND_REST := 1.15           # how far to its left the cloak streams as sculpted (radians from straight back)
+var _gale: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _gale_v := 0.0
 var left_turn := false       # swings alternate sides
 var beat := 0.0              # place in the stride, 0..1
 var stepping := 0.0          # 0 standing .. 1 moving
@@ -989,6 +992,33 @@ func biped(delta: float) -> void:
 	for i in rig._tail.size():
 		rig._pose(rig._tail[i], Vector3(0.15 * r - 0.1 * g, sin(t * 2.0 - i * 0.8) * 0.28 - sw * 0.12 * g + chest.y * 0.12, 0.0))
 	_plant()
+	if rig.pivots.has("gale0"):
+		_wind(delta)
+
+
+## The cloak and the hair of the last reeve stand on the wind, and swing round behind their
+## back when it turns: the root goes first, the hem comes after.
+func _wind(delta: float) -> void:
+	var goal := 0.0
+	if rig.blown != Vector3.ZERO:
+		var w := ((rig.pivots.torso as Node3D).global_basis.orthonormalized().inverse() * rig.blown)
+		goal = clampf(atan2(w.x, w.z), -1.9, 1.9) + WIND_REST       # 0 = straight back, + = to its right
+	var dt := minf(delta, 0.05)
+	_gale_v += ((goal - _gale[0]) * 150.0 - _gale_v * 17.0) * dt
+	_gale[0] += _gale_v * dt
+	for i in range(1, _gale.size()):
+		_gale[i] = lerpf(_gale[i], _gale[i - 1], 1.0 - exp(-dt * 17.0))
+	var fast := clampf(absf(_gale_v) * 0.15, 0.0, 1.0)
+	var t := rig._t
+	var was := 0.0
+	for i in 4:
+		var now := _gale[0] * 0.5 if i == 0 else _gale[i - 1]
+		var ripple := sin(t * (5.0 + 3.0 * fast) - i * 1.25) * (0.02 + 0.022 * i) * (1.0 + fast)
+		rig._pose("gale%d" % i, Vector3(ripple * 0.6, now - was + ripple, 0.0))
+		was = now
+	rig._pose("lock0", Vector3(0.0, _gale[0] * 0.5 + sin(t * 6.1) * 0.03, 0.0))
+	rig._pose("lock1", Vector3(0.0, _gale[1] - _gale[0] * 0.5 + sin(t * 6.1 - 1.4) * 0.07, 0.0))
+
 
 
 ## Feet wide and still.

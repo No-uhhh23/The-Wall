@@ -32,6 +32,14 @@ static var _it: Notices
 ## voices then go under that, and the keys to press under the bars, or right of `fight_left` beside them.
 static var fight_top := 0.0
 static var fight_left := 0.0
+static var fight_wide := 0.0      # how wide a foe's name and bar are at the top now; 0 = nobody's
+
+
+## A fight, and a large interface that leaves no room for what can wait: the clock and the quest panel stand aside.
+static func crowded(where: CanvasItem) -> bool:
+	return fight_top > 0.0 and where.get_viewport_rect().size.x < 900.0
+
+
 static var told: Array[String] = []      # tests: the last things shown, newest last
 
 var _notice := {}                # {text, title, for, quick, until, sound}

@@ -3,7 +3,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
 ##     --resolution 900x900 --script res://tests/vesper_shots.gd -- --out=/tmp/vesper [--hour=12] [--film] [--claim]
 ## front, three quarters, side, back, face, 10 m and 30 m; --film: eight moments of leaving; --walk: eight of walking, from the side; --claim: as the
-## fighter on the pass; --only=face,neck: just those. Says how long the longest piece of building them took.
+## fighter on the pass, with --swing eight moments of two blows; --only=face,neck: just those. Says how long the longest piece of building them took.
 
 var opt := {"out": "/tmp/vesper", "hour": "12"}
 var world: Node3D
@@ -82,7 +82,20 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	var y := v.global_position.y
-	if opt.has("walk"):
+	if opt.has("swing"):
+		var hands: Node = v.get_node("Combatant")
+		v.get_node("NpcCombatBrain").process_mode = Node.PROCESS_MODE_DISABLED
+		for i in 8:
+			if i % 4 == 0:
+				hands._start_attack(i == 4)
+			for k in 8:
+				await physics_frame
+			var side := -1.0 if i % 2 else 1.0
+			cam.fov = 45.0
+			cam.look_at_from_position(v.global_position + Vector3(side * 1.3, 1.8, 1.0 if i < 4 else -1.1), v.global_position + Vector3(0, 1.35, 0))
+			await process_frame
+			_save("swing%d" % i)
+	elif opt.has("walk"):
 		v.get_node("GuideBrain").process_mode = Node.PROCESS_MODE_DISABLED
 		for i in 8:
 			for k in 9:

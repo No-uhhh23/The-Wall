@@ -18,6 +18,8 @@ const RIBBON := preload("res://art/shaders/fx_ribbon.gdshader")
 const SKIN := preload("res://art/shaders/fx_skin.gdshader")
 const WAVE := preload("res://art/shaders/fx_wave.gdshader")
 const SPIKE := preload("res://art/shaders/fx_spike.gdshader")
+const GUST := preload("res://art/shaders/fx_gust.gdshader")
+const GUST_LANE := preload("res://art/shaders/fx_gust_lane.gdshader")
 const WALL := preload("res://art/shaders/fx_wall.gdshader")
 const SIGIL := preload("res://art/shaders/fx_sigil.gdshader")
 const MAX_GHOSTS := 3
@@ -240,6 +242,42 @@ static func floor_mark(parent: Node3D, center: Vector3, radius: float, col: Colo
 	return mi
 
 
+## The way a gust will run over the land from `center - dir * long / 2`: see fx_gust_lane.gdshader.
+static func lane(parent: Node3D, center: Vector3, dir: Vector3, half: float, long: float, col: Color) -> MeshInstance3D:
+	const STEPS := 10
+	var space := parent.get_world_3d().direct_space_state
+	var side := dir.cross(Vector3.UP)
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in STEPS + 1:
+		for j in 3:
+			var s := long * i / STEPS
+			var p := dir * (s - long * 0.5) + side * half * (j - 1)
+			var q := PhysicsRayQueryParameters3D.create(center + p + Vector3(0, 1.8, 0), center + p - Vector3(0, 3.0, 0), 1)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and not hit.collider is CharacterBody3D:
+				p.y = (hit.position as Vector3).y - center.y
+			v.append(p + Vector3(0, 0.08, 0))
+			uv.append(Vector2(j - 1, s))
+	for i in STEPS:
+		for j in 2:
+			var a := i * 3 + j
+			idx.append_array([a, a + 3, a + 1, a + 1, a + 3, a + 4])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := _mat(GUST_LANE, {"tint": col, "long_": long, "half_": half, "near": 0.0, "fade": 0.0, "run": 0.0})
+	mat.render_priority = -1
+	var mi := _add(parent, m, mat, center)
+	mi.sorting_offset = -4.0
+	return mi
+
+
 ## A low ring of the school's stuff, radius 1 and height 1: its owner scales it.
 static func wall(parent: Node3D, center: Vector3, col: Color) -> MeshInstance3D:
 	if not _meshes.has("wall"):
@@ -290,7 +328,7 @@ static func ground(near: Node3D, center: Vector3, radius: float, col: Color, sec
 ## once on a speck beside `near`. Called on arrival, behind the loading screen.
 static func warm(near: Node3D) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
+	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, gust_mesh, gust_ring_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
 	for c: Color in preload("res://scripts/combat/impact.gd").COLORS.values():      # what flies off stone, wood and bone
 		jobs.append(MobFx.splinter_mat.bind(c))
 	for i in 3:
@@ -302,7 +340,7 @@ static func warm(near: Node3D) -> void:
 		await tree.process_frame
 		job.call()
 	var specks := []
-	for shader: Shader in [PUFF, GROUND, RIBBON, SKIN, WAVE, SPIKE, WALL, SIGIL, LootBag.BEAM_SHADER, LootBag.SPARK_SHADER]:
+	for shader: Shader in [PUFF, GROUND, RIBBON, SKIN, WAVE, GUST, GUST_LANE, SPIKE, WALL, SIGIL, LootBag.BEAM_SHADER, LootBag.SPARK_SHADER]:
 		await tree.process_frame
 		if not is_instance_valid(near) or not near.is_inside_tree():
 			break
@@ -627,6 +665,77 @@ static func blade_mat() -> ShaderMaterial:
 	if not _mats.has("blade"):
 		_mats["blade"] = _mat(SPIKE, {"glow": Color(0.75, 0.88, 1.0), "energy": 1.1, "edge": 0.25})
 	return _mats["blade"]
+
+
+## A long breath of air that lifts and rolls over in front, 1 m wide and 1 m high, along -Z.
+static func gust_mesh() -> ArrayMesh:
+	if not _meshes.has("gust"):
+		var profile := Curve3D.new()
+		var points := [Vector2(-2.4, 0.05), Vector2(-1.3, 0.22), Vector2(-0.5, 0.62), Vector2(0.15, 0.95), Vector2(0.62, 0.86), Vector2(0.74, 0.56), Vector2(0.50, 0.36), Vector2(0.26, 0.46)]
+		for i in points.size():
+			var from: Vector2 = points[maxi(i - 1, 0)]
+			var to: Vector2 = points[mini(i + 1, points.size() - 1)]
+			var bend := (to - from) * 0.17
+			profile.add_point(Vector3(points[i].x, points[i].y, 0), Vector3(-bend.x, -bend.y, 0), Vector3(bend.x, bend.y, 0))
+		const ACROSS := 24
+		const ALONG := 30
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in ACROSS + 1:
+			var u := float(i) / ACROSS
+			var tall := pow(sin(PI * clampf(u, 0.001, 0.999)), 0.7) * (1.0 + 0.10 * sin(u * 11.0))
+			var lag := pow(absf(u - 0.5) * 2.0, 2.0) * 1.1 + 0.08 * sin(u * 9.0)
+			for j in ALONG + 1:
+				var p := profile.sample_baked(profile.get_baked_length() * j / ALONG, true)
+				st.set_uv(Vector2(u, float(j) / ALONG))
+				st.set_color(Color(sin(PI * u), 0, 0))
+				st.add_vertex(Vector3(u - 0.5, p.y * tall, -(p.x * (0.5 + 0.5 * tall) - lag)))
+		for i in ACROSS:
+			for j in ALONG:
+				var q := i * (ALONG + 1) + j
+				for x: int in [q, q + 1, q + ALONG + 1, q + 1, q + ALONG + 2, q + ALONG + 1]:
+					st.add_index(x)
+		_meshes["gust"] = st.commit()
+	return _meshes["gust"]
+
+
+## The same breath of air running outward all round: 1 m in radius and 1 m high.
+static func gust_ring(parent: Node3D, at: Vector3) -> MeshInstance3D:
+	return _add(parent, gust_ring_mesh(), _mat(GUST, {"fade": 1.0, "seed": randf() * 40.0}), at)
+
+
+static func gust_ring_mesh() -> ArrayMesh:
+	if not _meshes.has("gust_ring"):
+		var profile := Curve2D.new()
+		for p: Vector2 in [Vector2(-2.4, 0.05), Vector2(-1.3, 0.22), Vector2(-0.5, 0.62), Vector2(0.15, 0.95), Vector2(0.62, 0.86), Vector2(0.74, 0.56), Vector2(0.50, 0.36)]:
+			profile.add_point(p, Vector2(-0.18, 0.0), Vector2(0.18, 0.0))
+		const AROUND := 96
+		const ALONG := 16
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in AROUND + 1:
+			var a := TAU * i / AROUND
+			var tall := 0.82 + 0.13 * sin(a * 5.0) + 0.09 * sin(a * 11.0 + 1.0)
+			for j in ALONG + 1:
+				var p := profile.sample_baked(profile.get_baked_length() * j / ALONG)
+				var r := 1.0 + (p.x - 0.5) * 0.13 + 0.012 * sin(a * 7.0)
+				st.set_uv(Vector2(pingpong(i * 8.0 / AROUND, 1.0), float(j) / ALONG))      # there and back: no seam
+				st.set_color(Color.WHITE)
+				st.add_vertex(Vector3(cos(a) * r, p.y * tall, sin(a) * r))
+		for i in AROUND:
+			for j in ALONG:
+				var q := i * (ALONG + 1) + j
+				for x: int in [q, q + 1, q + ALONG + 1, q + 1, q + ALONG + 2, q + ALONG + 1]:
+					st.add_index(x)
+		_meshes["gust_ring"] = st.commit()
+	return _meshes["gust_ring"]
+
+
+## Moving air, `wide` metres across and `tall` high, that its owner carries along its own -Z.
+static func gust(parent: Node3D, at: Vector3, dir: Vector3, wide: float, tall: float) -> MeshInstance3D:
+	var mi := _add(parent, gust_mesh(), _mat(GUST, {"fade": 1.0, "seed": randf() * 40.0}), at)
+	mi.global_basis = Basis.looking_at(dir) * Basis.from_scale(Vector3(wide, tall, wide * 0.85))
+	return mi
 
 
 ## A curling wave, 1 m wide and 1 m high, that rolls along -Z.

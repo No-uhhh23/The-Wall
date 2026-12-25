@@ -1598,7 +1598,7 @@ func _blink(_a: Dictionary) -> void:
 		t_fwd = Vector3.FORWARD
 	var side := t_fwd.cross(Vector3.UP) * (1.0 if _rng.randf() < 0.5 else -1.0)
 	var then_range := float(_attack_by_id(String(_attack.get("then", ""))).get("range", 3.0))
-	var back := clampf(then_range * 0.6, 1.2, 3.2)
+	var back := clampf(then_range * 0.6, 1.2, 5.5 if String(_attack.get("then", "")) == "thrust" else 3.2)
 	var at := target.global_position - t_fwd * back + side * _rng.randf_range(0.3, back * 0.6)
 	if not flying:
 		at.y = _ground_y(at + Vector3(0, 4, 0))

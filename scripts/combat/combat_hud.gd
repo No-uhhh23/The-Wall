@@ -111,6 +111,8 @@ func _build() -> void:
 		forged.add_child(b)
 		y += b.custom_minimum_size.y - 1.0
 
+	_forged = forged
+
 	# Close to death the edges of the world go dark red, in time with the bar.
 	_danger = ColorRect.new()
 	_danger.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -155,6 +157,9 @@ func _build() -> void:
 	_target_box.add_child(_target_known)
 	_target_box.add_child(_target_tag)      # last: it comes and goes, and nothing moves for it
 
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
 	# Messages.
 	_banner = VBoxContainer.new()
 	_place(_banner, Vector4(0.5, 0.24, 0.5, 0.24), Vector4(-400, 0, 400, 120))
@@ -181,6 +186,29 @@ func _build() -> void:
 	_death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_death_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_death.add_child(_death_label)
+
+
+var _forged: Control
+var _wide := 350.0          # your health bar now
+
+## At a large interface size the picture is fewer points wide: the bars get shorter then, never lower, and
+## stop well before whoever you fight. Where they fit they are as drawn.
+func _fit() -> void:
+	var picture := _overlay.get_viewport_rect().size.x
+	_wide = 350.0 if 350.0 <= picture * 0.31 else picture * 0.30
+	for e: Array in [[_hp, 350.0], [_st, 276.0], [_mp, 238.0]]:
+		_long(e[0], float(e[1]) * _wide / 350.0)
+	_forged.custom_minimum_size.x = _wide
+	var foe := minf(400.0, picture * 0.45)
+	_long(_target_bar, foe)
+	_long(_target_stance, foe * 0.625)
+	_target_box.offset_left = -foe * 0.5
+	_target_box.offset_right = foe * 0.5
+
+
+func _long(bar: Control, w: float) -> void:
+	bar.custom_minimum_size.x = w
+	bar.size.x = w
 
 
 var _shaken := 0.0
@@ -261,11 +289,13 @@ func _process(delta: float) -> void:
 		_target_box.visible = false
 	Notices.fight_top = (top_ends() if _target_tag.text != "" else top_ends() + 27.0) if _target_box.visible or BossBar.on_top() != null or _combatant.in_combat() or _marks.busy() else 0.0
 	Notices.fight_left = 0.0 if PlayerData.ability_slots.all(func(a: Variant) -> bool: return String(a) == "") else 410.0
+	Notices.fight_wide = maxf(BossBar.rect().size.x + 50.0, 560.0) if BossBar.on_top() != null else _target_box.size.x if _target_box.visible else 0.0
 	_overlay.queue_redraw()
 
 
 func _exit_tree() -> void:
 	Notices.fight_top = 0.0
+	Notices.fight_wide = 0.0
 
 
 func _draw_overlay() -> void:
@@ -306,7 +336,7 @@ func taken() -> Array[Rect2]:
 	if BossBar.on_top():
 		out.append(BossBar.rect())
 	if _vitals.modulate.a > 0.1:
-		out.append(Rect2(_vitals.global_position, Vector2(368, 112)))
+		out.append(Rect2(_vitals.global_position, Vector2(_wide + 18.0, 112)))
 	out.append_array(Notices.taken())
 	return out
 

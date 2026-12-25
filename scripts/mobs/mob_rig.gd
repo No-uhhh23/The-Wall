@@ -68,6 +68,7 @@ var guest: RefCounted
 ## The sculpted skin, when this monster has one (null: a body of parts).
 var sculpt: MobBody
 var motion: MobMotion
+var blown := Vector3.ZERO      # the way the wind blows round it (world); zero: the way it was sculpted
 var _from := {}              # the pose an action started from, blended out
 var _carry := 0.0
 var _beaten := 0             # which of an attack's sound moments have passed

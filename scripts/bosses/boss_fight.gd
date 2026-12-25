@@ -185,6 +185,10 @@ func on_attack_start(a: Dictionary) -> void:
 		_hint()
 	elif not a.get("follow_only", false):
 		_since_peril += 1
+	if a.has("next"):       # what a blink turns into: any of these
+		a["then"] = String((a.next as Array).pick_random())
+	if a.kind == "gust":
+		_gust(a, float(a.windup), a)
 	_tell(&"telegraph", [&"grab" if a.get("grab", false) else StringName(a.kind), float(a.windup)])
 
 
@@ -209,7 +213,7 @@ func on_strike(a: Dictionary, dmg: float) -> bool:
 			_ring(a, dmg, 0.0)
 		"beam":
 			_haz().beam(a, dmg, _hinfo(a))
-		"volley":
+		"gust", "volley":
 			pass
 		_:
 			return false
@@ -388,7 +392,34 @@ func _ambient(delta: float) -> void:
 	if _ambient_t > 0.0 or mob.state == Mob.State.STAGGER or not _grab.is_empty():
 		return
 	_ambient_t = float(am.every) * randf_range(0.8, 1.2)
+	if am.get("kind", "") == "gust":
+		_gust(am, float(am.delay))
+		return
 	_haz().rain(mob.target, mob.target.global_position, am, float(am.damage) * mob._damage_mult, _hinfo(am))
+
+
+## Calls the wind across whoever it fights: from one side or the other, never out of the
+## arena. The cloak swings round first (MobRig.blown), then the ground shows the lanes.
+func _gust(o: Dictionary, delay: float, of := {}) -> void:
+	var t: Node3D = mob.target if mob._valid_target(mob.target) else null
+	if t == null:
+		return
+	var to := Mob._flat(t.global_position - mob.global_position)
+	var dir := (to.normalized() if to.length() > 0.5 else _fwd()).cross(Vector3.UP)
+	if randf() < 0.5:
+		dir = -dir
+	var in_ := Mob._flat(mob.home - t.global_position)
+	if in_.length() > 5.0 and absf(dir.dot(in_.normalized())) < 0.5:     # near the rim it blows inward, not along it
+		dir = (dir * signf(dir.dot(in_) + 0.001) + in_.normalized()).normalized()
+	elif dir.dot(in_) < 0.0 and in_.length() > 5.0:
+		dir = -dir
+	mob.rig.blown = dir
+	var g := o.duplicate()
+	g["delay"] = delay
+	var info := {"type": o.get("type", &"frost"), "poise": 14.0, "stagger": false}
+	if of.has("_n"):
+		g["_n"] = of._n
+	_haz().gust(t, dir, g, float(o.damage) * mob._damage_mult, info)
 
 
 ## You left the arena and stopped fighting: it goes home.
@@ -442,6 +473,7 @@ func _disengage() -> void:
 		if is_instance_valid(mob._aura):
 			mob._aura.queue_free()
 		mob._aura = null
+	mob.rig.blown = Vector3.ZERO
 	mob._poise = float(mob.def.get("poise", 100.0))
 	mob._cooldowns.clear()
 	mob._hazards.clear()
@@ -546,7 +578,7 @@ func _aftershock(a: Dictionary, at: Vector3) -> void:
 		var w: Dictionary = a.wave
 		for i in int(w.get("count", 1)):
 			_haz().wave(at, float(w.get("speed", 9.0)), float(w.get("reach", 15.0)), i * float(w.get("gap", 0.6)),
-				float(w.get("damage", 20.0)) * mob._damage_mult, _hinfo(a))
+				float(w.get("damage", 20.0)) * mob._damage_mult, _hinfo(a).merged({"air": w.get("air", false)}))
 	if a.has("pool"):
 		_haz().pool(at, float(a.radius) * 0.75, float(a.pool), 5.0 * mob._damage_mult, a.get("type", &"magic"))
 
