@@ -94,10 +94,18 @@ func setup(on: BeyondRimLand) -> void:
 				return
 			_stand(region, s, body)
 			await Pace.rest("rim: great rocks")
+	var a := BeyondRocks.boulder(77, BeyondRocks.Cut.SPLIT, null).surface_get_arrays(0)
+	var open := PackedColorArray()
+	open.resize(a[Mesh.ARRAY_VERTEX].size())
+	open.fill(Color(0.45, 0.45, 0.45))        # as shaded as the pillars round it
+	a[Mesh.ARRAY_COLOR] = open
+	var block := ArrayMesh.new()
+	block.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	for w: Array in WEDGED:
 		var mi := MeshInstance3D.new()
 		mi.name = "Wedged_%d" % get_child_count()
-		mi.mesh = BeyondRocks.boulder(77, BeyondRocks.Cut.SPLIT, _look("volcano", "buttress"))
+		mi.mesh = block
+		mi.material_override = _look("volcano", "buttress")
 		mi.transform = Transform3D(Basis.from_scale(Vector3.ONE * float(w[1])), w[0])
 		mi.visibility_range_end = 420.0
 		add_child(mi)
