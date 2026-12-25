@@ -19,6 +19,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **A calmer screen.** The key list and the "Fighting" card are gone: `scripts/combat/fight_lessons.gd` teaches strike, guard or roll, riposte and lock-on one at a time, when each is of use, until it was done once
   (kept with the tips as "do_..."; journeys that saw the old card know it all; it stops its own process when nothing is left). In the outpost the bars, weapon name and ability slots always fade when idle (`CalmFade.step(..., calm_place)`),
   beyond it is still the setting. The walking keys are told once, only to those who start without the climb. Tests: `tests/fight_lessons_test.gd` (xvfb), `tests/hud_agree_test.gd`.
+- **Quitting on the first evening keeps your place.** `IntroDirector._keep` writes `SaveGame.extra["intro"]` at every safe ledge, at the top, after each stop of the tour, at the inn and after the innkeeper; Continue then
+  skips the prologue and goes on there (`_take_up`). `SaveGame.intro_stage(extra)` tells the stage, also for the save list. Saves without it start with the prologue as before. Test: `tests/intro_resume_test.gd` (one process per quit).
 - In `--script` tests `await physics_frame` comes back *before* the bodies move in that tick: read what a press did one tick later.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

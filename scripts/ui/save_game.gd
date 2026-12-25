@@ -174,6 +174,13 @@ static func add_gold(amount: int) -> void:
 	save()
 
 
+## Where a character stands in the first evening, from a save's `extra` (IntroDirector keeps it there); "" when it
+## never began.
+static func intro_stage(of_extra: Dictionary) -> String:
+	var kept: Variant = of_extra.get("intro", {})
+	return String(kept.get("stage", "")) if kept is Dictionary else ""
+
+
 static func mark_intro_done() -> void:
 	intro_done = true
 	save()
