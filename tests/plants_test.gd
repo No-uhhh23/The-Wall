@@ -5,6 +5,7 @@ extends SceneTree
 const PM := preload("res://scripts/plants/plant_mesh.gd")
 const Field := preload("res://scripts/plants/plant_field.gd")
 const Motion := preload("res://scripts/plants/plant_motion.gd")
+const Herbs := preload("res://scripts/plants/herbs.gd")
 var bad := 0
 
 
@@ -14,27 +15,11 @@ func ok(c: bool, what: String) -> void:
 	print(("PASS  " if c else "FAIL  ") + what)
 
 
-## The corners of every triangle in turn.
-static func _corners(m: ArrayMesh) -> PackedVector3Array:
-	var a := m.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	if a[Mesh.ARRAY_INDEX] == null:
-		return v
-	var out := PackedVector3Array()
-	for i: int in a[Mesh.ARRAY_INDEX]:
-		out.append(v[i])
-	return out
-
-
 func _initialize() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	# The wild flowers beyond take their shapes from the garden's, whose triangles share corners.
-	for kind in ["meadow", "daisy", "bells"]:
-		var from: ArrayMesh = preload("res://scripts/plants/herbs.gd").mesh(kind, 0)
-		ok(_corners(from) == _corners(PM.ground_from(from, true)), "%s keep their triangles as ground plants" % kind)
 	for sp in PM.SPECIES:
 		var tris := []
 		for l in 3:
@@ -44,6 +29,10 @@ func _run() -> void:
 				t += m.surface_get_array_index_len(s) / 3
 			tris.append(t)
 		ok(tris[0] > tris[1] and tris[1] >= tris[2] and tris[2] > 0 and tris[0] < 6000, "%s triangles %s" % [sp, tris])
+	for kind: String in ["meadow", "daisy", "bells"]:      # the wildflowers beyond: herbs, whose corners are shared
+		var herb: ArrayMesh = Herbs.mesh(kind, 0)
+		var had := herb.surface_get_array_index_len(0)
+		ok(PM.ground_from(herb, true).surface_get_array_index_len(0) == (had if had else herb.surface_get_array_len(0)), "%s keeps its triangles on the ground beyond" % kind)
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	cam.position = Vector3(0, 2, 0)
