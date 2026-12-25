@@ -35,7 +35,7 @@ const DEFAULTS := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
 	"ambience_volume": 0.8,
-	"window_mode": 0,
+	"window_mode": 1,   # a player from before this keeps what they had: _load
 	"vsync": true,
 	"fps_limit": 0,
 	"render_scale": 1.0,
@@ -82,6 +82,8 @@ static func set_value(key: String, value: Variant) -> void:
 
 static func load_and_apply() -> void:
 	_load()
+	if not FileAccess.file_exists(PATH) and _first_start():
+		save()      # full screen from here on, also once there is a saved game
 	for k in _values:
 		_apply_one(k)
 
@@ -110,15 +112,79 @@ static func _load() -> void:
 	_values = DEFAULTS.duplicate()
 	var cf := ConfigFile.new()
 	if cf.load(PATH) != OK:
+		if not _first_start():
+			_values["window_mode"] = 0
 		return
 	for k in DEFAULTS:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is float and DEFAULTS[k] is int) or (v is int and DEFAULTS[k] is float):
 			_values[k] = v
+	if not cf.has_section_key("settings", "window_mode"):
+		_values["window_mode"] = 0
 
 
 static func _headless() -> bool:
 	return DisplayServer.get_name() == "headless"
+
+
+## Nobody has played or chosen anything here yet. Test scripts don't count as players.
+static func _first_start() -> bool:
+	if FileAccess.file_exists(PATH) or not _window_is_ours() \
+			or "--script" in OS.get_cmdline_args() or "-s" in OS.get_cmdline_args():
+		return false
+	for i in SaveGame.MAX_SLOTS:
+		if SaveGame.exists(i):
+			return false
+	return true
+
+
+## False without a screen, and inside the editor's own game view, which has no window to change.
+static func _window_is_ours() -> bool:
+	return not _headless() and not Engine.is_embedded_in_editor()
+
+
+static func is_full_screen() -> bool:
+	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+
+
+static var _full_kind := 1                    # the full screen to go back to: borderless unless the player chose the other
+static var _window_rect := Rect2i()           # the window before it filled the screen
+static var _was_maximized := false
+
+
+## F11 and Alt+Enter: full screen, or back to the window as it was. Remembered.
+static func toggle_full_screen() -> void:
+	if not _window_is_ours():
+		return
+	_ensure_loaded()
+	set_value("window_mode", 0 if is_full_screen() else _full_kind)
+	save()
+
+
+## 0 window, 1 borderless, 2 exclusive (WINDOW_MODES).
+static func _apply_window(want: int) -> void:
+	if want > 0:
+		_full_kind = want
+		if not is_full_screen():
+			_was_maximized = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED
+			# before the first picture the window is only the size the engine opens it at, not one anybody chose
+			_window_rect = Rect2i(DisplayServer.window_get_position(), DisplayServer.window_get_size()) \
+					if Engine.get_frames_drawn() > 10 and not _was_maximized else Rect2i()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if want == 1 else DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+	elif is_full_screen():
+		var on := DisplayServer.window_get_current_screen()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		if _was_maximized:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+			return
+		var rect := _window_rect
+		if not rect.has_area():
+			# three quarters of the screen, in the middle of it
+			var room := DisplayServer.screen_get_usable_rect(on)
+			rect.size = room.size * 3 / 4
+			rect.position = room.position + (room.size - rect.size) / 2
+		DisplayServer.window_set_size(rect.size)
+		DisplayServer.window_set_position(rect.position)
 
 
 static func _apply_one(key: String) -> void:
@@ -129,16 +195,8 @@ static func _apply_one(key: String) -> void:
 		"music_volume", "sfx_volume", "ambience_volume":
 			_set_bus_volume(BUSES[key], v)
 		"window_mode":
-			if _headless() or OS.has_feature("editor_hint"):
-				return
-			match int(v):
-				0:
-					if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
-						DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-				1:
-					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-				2:
-					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+			if _window_is_ours():
+				_apply_window(int(v))
 		"vsync":
 			if not _headless():
 				# "On" means mailbox: no tearing, but the newest finished frame is

@@ -58,7 +58,7 @@ func _build(it: Dictionary, from: String) -> void:
 	n.add_theme_color_override("font_color", col.lightened(0.2))
 	var r := UiTheme.label("%s  -  worth about %d gold" % [String(it.rarity).capitalize(), int(it.value)], "Caption")
 	var d := UiTheme.label(it.get("description", ""), "Italic", true)
-	var h := UiTheme.label("In your bag.   Click to go on", "Caption")
+	var h := UiTheme.label(Controls.fill("In your bag.   {Click} to go on"), "Caption")
 	parts = [a, g, n, r, d, h]
 	for p: Control in parts:
 		if p is Label:

@@ -139,7 +139,7 @@ static func pad_text(action: String) -> String:
 static var on_pad := false
 const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{favorite}": ["F", "Y"], "{zoom}": ["Wheel", "Left stick"], "{close}": ["Esc", "B"],
 		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"],
-		"{move_one}": ["Click", "A"], "{move_all}": ["Shift / right-click", "X"], "{pick}": ["Enter", "A"], "{whole}": ["Shift", "X"], "{skip}": ["Tab", "View"], "{any}": ["any key", "any button"], "{up_down}": ["↑ ↓", "D-pad"]}
+		"{move_one}": ["Click", "A"], "{move_all}": ["Shift / right-click", "X"], "{Click}": ["Click", "Press A"], "{click}": ["click", "choose"], "{pick}": ["Enter", "A"], "{whole}": ["Shift", "X"], "{skip}": ["Tab", "View"], "{any}": ["any key", "any button"], "{up_down}": ["↑ ↓", "D-pad"]}
 const FOLLOWS := &"key_words"      # labels that rewrite themselves (say)
 
 

@@ -81,7 +81,7 @@ func _ready() -> void:
 		["slider", "ambience_volume", "Ambience", 0.0, 1.0, 0.01, "pct"],
 	])
 	_pages["Display"] = _page(stack, [
-		["option", "window_mode", "Window", GameSettings.WINDOW_MODES],
+		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
 		["check", "vsync", "Vertical sync"],
 		["option", "fps_limit", "Frame rate limit", GameSettings.FPS_LIMITS.map(
 				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
@@ -121,10 +121,17 @@ func _ready() -> void:
 	back.visible = not embedded
 	footer.add_child(back)
 
+	GameSettings.changed().connect(_on_changed)
 	_tab_buttons["Audio"].button_pressed = true
 	_show_page("Audio")
 	if not embedded:
 		_tab_buttons["Audio"].grab_focus.call_deferred()
+
+
+## F11 may switch the window while this is open.
+func _on_changed(key: String, _value: Variant) -> void:
+	if key == "window_mode":
+		_controls[key].selected = _option_index(key)
 
 
 func close() -> void:
@@ -197,6 +204,11 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 					GameSettings.set_value(key, GameSettings.FPS_LIMITS[i] if key == "fps_limit" else i))
 				row.add_child(o)
 				_controls[key] = o
+				if r.size() > 4:      # the key that does the same
+					var by_key := Label.new()
+					by_key.text = r[4]
+					by_key.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+					row.add_child(by_key)
 	return page
 
 
