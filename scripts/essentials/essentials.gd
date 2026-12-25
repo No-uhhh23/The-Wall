@@ -45,6 +45,7 @@ func _on_window_input(ev: InputEvent) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_window().window_input.connect(_on_window_input)
+	PlayerData.notifier.changed.connect(_on_news)
 	# One typeface everywhere: any label that names no font of its own
 	# (HUD, prompts, dialogue, name plates) gets the game's, not the engine's.
 	ThemeDB.fallback_font = UiTheme.font("body_bold")
@@ -127,6 +128,7 @@ func _first_focus() -> void:
 
 
 func _exit_tree() -> void:
+	SaveGame.finish()         # a save still being written gets to its end
 	SecretSfx.finish_warm()   # a worker task must finish before the game frees things
 	SecretSfx.clear()
 	preload("res://scripts/polish/foley.gd").finish()
@@ -192,6 +194,8 @@ func _on_node_added(node: Node) -> void:
 func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 	_scene = scene
 	_autosave_t = 0.0
+	_news_t = -1.0
+	_calm_t = 0.0
 	# Let the scene's own scripts add their actions and the player first.
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -300,11 +304,16 @@ func _setup_songbook(scene: Node, beyond := false) -> void:
 
 func _process(delta: float) -> void:
 	var minutes := int(EssentialsSettings.get_value("autosave_minutes"))
-	if minutes <= 0 or _scene == null or not is_instance_valid(_scene) or _scene.scene_file_path != MAIN_SCENE:
+	if minutes <= 0 or _scene == null or not is_instance_valid(_scene):
 		return
 	if not SaveGame.loaded or not SaveGame.intro_done:
 		return
 	_autosave_t += delta
+	if _scene.scene_file_path == BEYOND_SCENE:
+		_save_beyond(delta, minutes * 60.0)
+		return
+	if _scene.scene_file_path != MAIN_SCENE:
+		return
 	if _autosave_t < minutes * 60.0:
 		return
 	if not _safe_to_save():
@@ -312,12 +321,87 @@ func _process(delta: float) -> void:
 	autosave()
 
 
-## Saves now (only in the outpost, where nothing can be lost) and shows the sign.
-func autosave() -> void:
+const SOON := 10.0           # seconds beyond from a find, a kill or a level to its save; what comes meanwhile goes with it
+const CALM := 2.0            # so long nothing may have been after you
+const HOPELESS := 25.0       # a creature that hunts you this long without a blow falling is no fight
+const PILE_WAIT := 20.0      # what a chest gave lies at your feet: so long the save waits for you to take it
+
+var _news_t := -1.0          # seconds since something worth keeping happened beyond; -1 when all is saved
+var _look_t := 0.0
+var _calm_t := 0.0
+var _hunt_t := 0.0           # seconds hunted since the last blow
+var _life := 0.0
+
+
+## Beyond the Wall a crash would cost everything since the crossing: saves soon after each find, but never in a fight,
+## so ending the game is no way out of one. Continue puts you in town with your pack, as it does after quitting there.
+func _save_beyond(delta: float, every: float) -> void:
+	if SaveGame.copying():
+		if _news_t >= 0.0:
+			SaveGame.drop_copy()      # something came or went meanwhile: another time, with that in it
+		else:
+			SaveGame.copy_on(700)
+			if not SaveGame.copying() and hud and is_instance_valid(hud):
+				hud.show_saving()
+	if _news_t >= 0.0:
+		_news_t += delta
+	_look_t += delta
+	if _look_t < 0.5:
+		return
+	var player := _scene.get("player") as Node3D
+	if player == null or not player.is_inside_tree():
+		return
+	if _threatened(player):
+		_calm_t = 0.0
+	else:
+		_calm_t += _look_t
+	_look_t = 0.0
+	if (_news_t >= SOON or _autosave_t >= every) and _calm_t >= CALM and _safe_to_save() and _settled(player):
+		autosave(true)
+
+
+func _threatened(player: Node3D) -> bool:
+	var life := Combat.health_of(player)
+	var me := Combat.combatant_of(player)
+	if Combat.is_dead(player) or me == null or me.in_duel():
+		return true
+	if life.health < _life - 0.5 or me.in_combat():      # a blow, given or taken
+		_hunt_t = 0.0
+		_life = life.health
+		return true
+	_life = life.health
+	if music == null or not music._hunted(player):
+		_hunt_t = 0.0
+		return false
+	_hunt_t += 0.5
+	return _hunt_t < HOPELESS
+
+
+## On your feet (or in the saddle), and nothing you were just given still on the ground.
+func _settled(player: Node3D) -> bool:
+	if player is CharacterBody3D and player.has_method("is_on_floor") and not player.is_on_floor() and player.velocity.y < -0.5:
+		return false
+	if _news_t < SOON + PILE_WAIT:
+		for bag in get_tree().get_nodes_in_group("loot_bags"):
+			if bag is Node3D and not bag.is_in_group("fallen_packs") and bag.global_position.distance_to(player.global_position) < 6.0:
+				return false
+	return true
+
+
+func _on_news(what: String) -> void:
+	if _news_t < 0.0 and what in ["items", "gold", "level", "skills", "equipment", "all"]:
+		_news_t = 0.0
+
+
+## Saves now, where nothing can be lost by it, and shows the sign. `slowly`: over a few frames, for the land beyond.
+func autosave(slowly := false) -> void:
 	_autosave_t = 0.0
+	_news_t = -1.0
 	var journey := get_node_or_null("/root/Journey")
 	if journey:
-		journey.save()
+		journey.save(slowly)
+		if slowly:
+			return
 	else:
 		PlayerData.save()
 	if hud and is_instance_valid(hud):
