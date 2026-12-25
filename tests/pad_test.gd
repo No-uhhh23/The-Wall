@@ -235,6 +235,8 @@ func _shop() -> void:
 
 ## The menus made for the mouse: the first press lights something, B leaves.
 func _others() -> void:
+	if get_nodes_in_group("modal_ui").all(func(m: Node) -> bool: return not m is MountShop):
+		current_scene.add_child(MountShop.new())       # the stables make theirs at the first visit
 	for m in get_nodes_in_group("modal_ui"):
 		var file: String = m.get_script().resource_path.get_file().get_basename()
 		match file:

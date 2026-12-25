@@ -8,7 +8,7 @@ const Bottles := preload("res://scripts/alchemy/bottles.gd")
 const NAMES := {"grind": "Grind", "add": "Add", "simmer": "Simmer", "stir": "Stir", "pour": "Pour"}
 const HOW := {
 	"grind": "Move the pestle in circles, not too fast, not too slow",
-	"add": "Click as the ring of light meets the rim",
+	"add": "{Click} as the ring of light meets the rim",
 	"simmer": "Hold to squeeze the bellows. Keep the fire in the gold",
 	"stir": "Keep the spoon on the light",
 	"pour": "Hold to pour. Let go at the line",
@@ -177,7 +177,7 @@ func _draw() -> void:
 		_draw_done(k, rec)
 		return
 	_text(Vector2(size.x * 0.5, 44 * k), rec.name if station.batch == 1 else "%s  x%d" % [rec.name, station.batch], int(28 * k), (rec.color as Color).lerp(PALE, 0.55))
-	_text(Vector2(size.x * 0.5, 74 * k), HOW[s], int(19 * k), Color(PALE, 0.95), _body)
+	_text(Vector2(size.x * 0.5, 74 * k), Controls.fill(HOW[s]), int(19 * k), Color(PALE, 0.95), _body)
 	if ready:
 		match s:
 			"grind": _draw_grind(k)
@@ -321,6 +321,6 @@ func _draw_done(k: float, rec: Dictionary) -> void:
 	for i in news.size():
 		_text(y4 + Vector2(0, i * 24 * k), news[i], int(16 * k), Color(1.0, 0.92, 0.68, t), _body, true)
 	if station.done_t > 1.0:
-		_text(Vector2(x, size.y - 40 * k), "Click to go on", int(17 * k), Color(PALE, 0.75 + 0.25 * sin(station.done_t * 3.0)), _body)
+		_text(Vector2(x, size.y - 40 * k), Controls.fill("{Click} to go on"), int(17 * k), Color(PALE, 0.75 + 0.25 * sin(station.done_t * 3.0)), _body)
 	if _said_t > 0.0:
 		_text(Vector2(x, size.y - 78 * k), "\"%s\"" % _said, int(20 * k), Color(PALE, minf(1.0, _said_t)), UiTheme.font("italic"))

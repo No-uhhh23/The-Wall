@@ -14,9 +14,9 @@ extends CanvasLayer
 
 signal closed
 
-const HINT := "Songs change every couple of minutes. Click one to hear it now, heart your favorites, switch off any you don't like."
+const HINT := "Songs change every couple of minutes. {Click} on one to hear it now, heart your favorites, switch off any you don't like."
 
-const WILD_HINT := "These come round while you walk. Fight music picks its own moment; click one here to hear it."
+const WILD_HINT := "These come round while you walk. Fight music picks its own moment; {click} one here to hear it."
 const PLATE_TIME := 9.0
 
 var is_open := false
@@ -262,7 +262,7 @@ func _song_row(s: Dictionary) -> Control:
 func _changed(note := "") -> void:
 	if music:
 		music.recheck()
-	_note.text = note if note != "" else (WILD_HINT if wild else HINT)
+	Controls.say(_note, note if note != "" else (WILD_HINT if wild else HINT))
 	_refresh()
 
 
@@ -302,7 +302,7 @@ func open(from_prompt := false) -> void:
 	_hold_player(true)
 	_plate.visible = false
 	_slider.set_value_no_signal(float(GameSettings.get_value("music_volume")))
-	_note.text = WILD_HINT if wild else HINT
+	Controls.say(_note, WILD_HINT if wild else HINT)
 	_refresh()
 	_root.visible = true
 	_root.modulate.a = 0.0

@@ -596,7 +596,8 @@ func _show_detail() -> void:
 		var hint := UiTheme.label("Pick something from either side to see it up close.", "Italic", true)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_detail.add_child(hint)
-		var hint2 := UiTheme.label("Double-click to buy or sell one. Hold Shift for the whole stack.", "Muted", true)
+		var hint2 := UiTheme.label("", "Muted", true)
+		Controls.say(hint2, "Press A to buy or sell one, X for the whole stack." if Controls.on_pad else "Double-click to buy or sell one. Hold Shift for the whole stack.")
 		hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_detail.add_child(hint2)
 		return
