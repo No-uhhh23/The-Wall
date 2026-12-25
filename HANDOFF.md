@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The first minutes beyond the Wall, lighter (Dec 25)
+
+- Pace (load_pace.gd), only after the curtain has lifted: a piece that overruns the 4 ms share is paid back (no building in the next frames), and a worker's job is waited for at most 0.5 ms inside a frame.
+- Hidden places (`SecretBuilder._beside`), gates (`ShaftGate.build`) and the north's fungi and salt are drawn on a worker. What needs the main thread there (nodes, shapes, materials) goes through `ShaftGate._by_main()`; shapes through `TownMesh.box_shape` and its sisters. In the outpost the hidden places stay on the main thread: they feel for the ground with rays.
+- The gates you did not arrive by: the crag goes up everywhere, the gate in it, the crag's collision and the way home only within `GATE_FROM` (1,800 m). `WayBack.area` is null until then. Fast travel waits for the gate itself.
+- `BeyondScatter._share_shapes`: a handful of one kind in one square shares one shape (SHARE). Places, sizes and collision are the same.
+- Cloud: builders 5.2 -> 0.9 s of main thread at the first gate, longest pieces 35 -> 3-9 ms; draws once filled in 1793/1937/2193/2551 -> 1679/1787/1891/2214 (yaw 0/90/180/270, OpenGL). Not timed on the PC.
+
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
 - **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
