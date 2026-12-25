@@ -1,6 +1,7 @@
 extends SceneTree
 ## F11 and Alt+Enter, and what a first start opens as.
-##   XDG_DATA_HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 3840x2160x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/full_screen_test.gd
+##   Needs a window manager, or the window never fills the screen (openbox does):
+##   XDG_DATA_HOME=$(mktemp -d) xvfb-run -a -s "-screen 0 3840x2160x24" bash -c "openbox & sleep 1; godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/full_screen_test.gd"
 
 var fails := 0
 var checks := 0

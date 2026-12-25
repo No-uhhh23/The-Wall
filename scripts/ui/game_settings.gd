@@ -179,12 +179,24 @@ static func _apply_window(want: int) -> void:
 			return
 		var rect := _window_rect
 		if not rect.has_area():
-			# three quarters of the screen, in the middle of it
-			var room := DisplayServer.screen_get_usable_rect(on)
-			rect.size = room.size * 3 / 4
-			rect.position = room.position + (room.size - rect.size) / 2
+			rect = _fair_window(on)
 		DisplayServer.window_set_size(rect.size)
 		DisplayServer.window_set_position(rect.position)
+	elif Engine.get_frames_drawn() <= 10 and not "--script" in OS.get_cmdline_args() \
+			and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
+		# the engine opens every window at the same few pixels: on a big screen that is a stamp in the middle
+		var engines := Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+		var fair := _fair_window(DisplayServer.window_get_current_screen())
+		if DisplayServer.window_get_size() == engines and fair.size.y > engines.y * 3 / 2:
+			DisplayServer.window_set_size(fair.size)
+			DisplayServer.window_set_position(fair.position)
+
+
+## Three quarters of the screen, in the middle of it.
+static func _fair_window(screen: int) -> Rect2i:
+	var room := DisplayServer.screen_get_usable_rect(screen)
+	var size := room.size * 3 / 4
+	return Rect2i(room.position + (room.size - size) / 2, size)
 
 
 static func _apply_one(key: String) -> void:
