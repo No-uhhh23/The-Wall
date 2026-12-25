@@ -193,6 +193,7 @@ static func latest_slot() -> int:
 ## select screen, and writes it to disk straight away (so Continue works even
 ## if the game is closed during the intro).
 static func new_game(p_class_id: String, p_sex: String, p_name := "", p_features := {}) -> void:
+	drop_copy()       # half a copy of the game before must never end up in this one
 	char_name = p_name.strip_edges()
 	features = p_features.duplicate()
 	class_id = p_class_id
@@ -216,6 +217,7 @@ static func new_game(p_class_id: String, p_sex: String, p_name := "", p_features
 
 ## Loads a slot (the one in use by default) and makes it the one in play.
 static func load_game(from_slot: int = slot) -> bool:
+	drop_copy()
 	var best := _best(from_slot)
 	if best.is_empty():
 		return false

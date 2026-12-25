@@ -144,6 +144,8 @@ func _run() -> void:
 				clock = now
 				t += 1.0 / 60.0
 				var there := _guards()
+				if site == "camp" and killed == 0 and int(t * 60.0) == 400:
+					ok(there.any(func(m) -> bool: return m.picks_over and m.rig.graze > 0.5), "camp run %d: one is over the bedrolls" % run)
 				if there.is_empty():
 					continue
 				if k == 1.0:

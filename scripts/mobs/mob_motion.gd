@@ -1032,6 +1032,16 @@ func arachnid(delta: float) -> void:
 	var b := blow()
 	var scythes: bool = "scythes" in rig.features
 	var strain := _strain()
+	if rig.graze > 0.0:      # head down in somebody's things, its front feet pulling at them by turns; then it looks up
+		var q := smoothstep(0.0, 1.0, rig.graze) * (1.0 - g) * smoothstep(-0.95, -0.7, sin(t * 0.45))
+		pos += Vector3(0.0, -0.16 * h + 0.02 * h * sin(t * 5.0), -0.12 * h) * q
+		rot.x -= (0.26 + 0.03 * sin(t * 2.6)) * q
+		head.x -= (0.30 + 0.08 * sin(t * 5.2)) * q
+		fang += 0.5 * q * maxf(sin(t * 5.2), 0.0)
+		for l in legs:
+			if l.along < 0.2:
+				var pull := sin(t * 4.0 + (PI if (l.hip as Vector3).x > 0.0 else 0.0))
+				_hold(l, q, Vector3(-signf((l.hip as Vector3).x) * 0.25, 0.22 * maxf(pull, 0.0), 0.30 * minf(pull, 0.0)) * h)
 
 	match rig.action:
 		&"pounce":

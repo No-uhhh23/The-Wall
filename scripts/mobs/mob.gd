@@ -53,6 +53,8 @@ var ai_enabled := true
 var stay_put := false
 ## Which way a guard looks at its post (rad); NAN: wherever it happens to.
 var post_yaw := NAN
+## Nose down in what lies before it while it stands idle (the lost camp).
+var picks_over := false
 ## 1: crouched at the fire until something comes (RimLife.make_camp).
 var at_ease := 0.0
 ## Those who get up with it when one of them sees you.
@@ -585,6 +587,8 @@ func _physics_step(delta: float) -> void:
 	match state if brain == null else State.DEAD:      # none of these: its brain steers it
 		State.IDLE:
 			rig.ease_goal = at_ease
+			if picks_over:
+				rig.graze_goal = 1.0
 			if is_finite(_watch):
 				rotation.y = lerp_angle(rotation.y, _watch, clampf(delta * 1.4, 0.0, 1.0))
 			if march != Vector3.INF and ai_enabled:

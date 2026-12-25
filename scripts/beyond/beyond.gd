@@ -241,6 +241,14 @@ func _build_north(clear: Array) -> void:
 	await Pace.lifted()
 	if not is_inside_tree():
 		return
+	# Held to the last tree: the loading screen stops slicing once all is quiet
+	# for a moment, and between two of these pieces it is.
+	Pace.build_in_play()
+	await _build_north_now(clear)
+	Pace.built_in_play()
+
+
+func _build_north_now(clear: Array) -> void:
 	near.viewer = player
 	await terrain.build_north()
 	if not is_inside_tree():
@@ -286,13 +294,17 @@ func _make_spawns() -> void:
 
 func _make_other_gates(here: Marker3D) -> void:
 	await Pace.lifted()
+	if not is_inside_tree():
+		return
+	Pace.build_in_play()
 	for marker: Marker3D in spawns_root.get_children():
 		if not is_inside_tree():
-			return
+			break
 		if marker == here or not is_instance_valid(marker):
 			continue
 		await _make_way_back(marker, near.by_distance)
 		await Pace.rest("beyond: way back")
+	Pace.built_in_play()
 
 
 const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into

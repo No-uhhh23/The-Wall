@@ -21,6 +21,9 @@ const Ways := preload("res://scripts/world/ways.gd")
 
 ## How close you must be for a site's guardians to appear.
 const GUARD_RANGE := 140.0
+## Where the camp's bedrolls lie round the fire (angles).
+const BED_FIRST := 0.6
+const BED_STEP := 1.6
 ## Monster level per site (the land's own monsters go 1 by the Wall to 6 far north).
 const SITE_LEVEL := {"camp": 1, "beacon": 2, "castle": 3}
 
@@ -243,8 +246,11 @@ func _build_ahead(site: String, count: int) -> void:
 		pool = [&"hollow_stalker"]
 	pool = EconomyBalance.fair_mobs(pool, Vector2(at.x, at.z))
 	var spawner := beyond.get_node_or_null("Mobs") as MobSpawner
+	var walkers := pool.filter(func(id: StringName) -> bool: return not MobCatalog.get_def(id).get("flying", false))
 	while _ahead.size() < count:
-		var m := Mob.create(pool[randi() % pool.size()], SITE_LEVEL.get(site, 2))
+		# at the camp the first one is on its feet, over the bedrolls (_over_the_beds)
+		var from: Array = walkers if site == "camp" and site != _guard_site and _ahead.is_empty() and not walkers.is_empty() else pool
+		var m := Mob.create(from[randi() % from.size()], SITE_LEVEL.get(site, 2))
 		m.set_meta("story", true)
 		if gen:
 			m.ground_height = gen.height_at
@@ -309,9 +315,30 @@ func _place_guards(site: String, count: int, quest: StringName, step_id: String)
 			elif MainQuest.at(quest, "reach_castle"):
 				Journey.complete_step(quest, "reach_castle")
 			Journey.add_step_progress(quest, step_id))
+		if not running and site == "camp" and not m.flying:
+			_over_the_beds(m)
 		if running:
 			m.startle_at(player, randf_range(0.5, 0.9))
 	return out
+
+
+var _beds_taken := 0
+
+
+## Head down in the lost crossers' things, back to the way you come from: "something is picking through it".
+func _over_the_beds(m: Mob) -> void:
+	var at := site_position("camp")
+	var a := BED_FIRST + (_beds_taken % 3) * BED_STEP
+	_beds_taken += 1
+	var out := Vector3(cos(a), 0, sin(a))
+	var g := _open_ground(at + out * (2.9 + m.collision_size().x), at, false)
+	if g == Vector3.INF or (g.distance_to(player.global_position) < 50.0 and _seen(g, get_viewport().get_camera_3d())):
+		return
+	m.global_position = g + Vector3(0, 0.1, 0)
+	m.rotation.y = atan2(out.x, out.z)
+	m.home = m.global_position
+	m.stay_put = true
+	m.picks_over = true
 
 
 ## Places on open ground for `count` guardians that nobody can see them appear at: 50 m away, or outside the picture.
@@ -519,7 +546,7 @@ func _build_camp(at: Vector3) -> Node3D:
 		_prop(root, CylinderMesh.new(), Vector3(0, 0.12, 0), Vector3(0.06, 0.45, 0.06), wood, Vector3(PI / 2, i * PI / 3, 0))
 	# Bedrolls around the fire.
 	for i in 3:
-		var a := 0.6 + i * 1.6
+		var a := BED_FIRST + i * BED_STEP
 		var p := Vector3(cos(a) * 2.6, 0.12, sin(a) * 2.6)
 		_prop(root, CapsuleMesh.new(), p, Vector3(0.32, 0.9, 0.32), ArtStyle.cloth(roll_cols[i]), Vector3(PI / 2, -a, 0))
 	# Lean-to of canvas over two poles, one snapped.

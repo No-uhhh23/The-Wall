@@ -30,10 +30,11 @@ func _run() -> void:
 	var tr: Node3D = scene.trails
 	if "--bake" in args:
 		var places: Array = TRAILS.gather_places(scene)
+		var key: int = TRAILS.places_key(places)   # before solving, which moves the ends of the trails
 		var t1 := Time.get_ticks_msec()
 		var d: Dictionary = TRAILS.solve(scene.gen, places, tr.avoid)
 		print("solved in %d ms" % (Time.get_ticks_msec() - t1))
-		d["key"] = TRAILS.places_key(places)
+		d["key"] = key
 		var f := FileAccess.open(TRAILS.BAKED, FileAccess.WRITE)
 		f.store_string(TRAILS._pack(d))
 		f.close()
