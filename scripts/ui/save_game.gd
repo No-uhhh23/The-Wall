@@ -5,6 +5,9 @@ extends RefCounted
 ## user://save_<slot>.cfg (a ConfigFile, easy to read by hand); everything
 ## below reads and writes the slot in `slot`.
 ##
+## A crash or a power cut can't lose the character: a save is written beside the old one (.new), read back, and only
+## then takes its place; the one before it stays as .bak. Reading takes the first whole one of the three.
+##
 ## Slots:     SaveGame.list() (newest first), first_free_slot(), erase(slot).
 ##            Looking never touches the character in play; load_game(slot) does.
 ##            To change character go through GameFlow (it also clears what the
@@ -49,7 +52,80 @@ static func path(of_slot: int = slot) -> String:
 
 
 static func exists(of_slot: int = slot) -> bool:
-	return FileAccess.file_exists(path(of_slot))
+	for tail in COPIES:
+		if FileAccess.file_exists(path(of_slot) + tail):
+			return true
+	return false
+
+
+# --- the copies on disk ---------------------------------------------------------
+
+## In the order they are trusted.
+const COPIES := ["", ".new", ".bak"]
+## The .bak is at least this old when it is replaced: what was written a moment ago may not have reached the disk yet
+## when the power goes, however well it reads back.
+const BACKUP_EVERY_MSEC := 60000
+
+static var _written := ""        # what the slot's file holds, as far as this session wrote or read it
+static var _written_slot := -1
+static var _backed_msec := 0
+
+
+## The save in a file's words, or null when they are cut short or spoilt.
+static func _whole(words: String) -> ConfigFile:
+	if words == "":
+		return null
+	var cf := ConfigFile.new()
+	if cf.parse(words) != OK or not cf.has_section("player"):
+		return null
+	# Cut between two lines a file still parses: newer ones say at the top that they have an end.
+	if cf.get_value("meta", "has_end", false) and not cf.has_section_key("end", "whole"):
+		return null
+	return cf
+
+
+static func _words_of(file: String) -> String:
+	if not FileAccess.file_exists(file):
+		return ""
+	var bytes := FileAccess.get_file_as_bytes(file)
+	return "" if bytes.has(0) else bytes.get_string_from_utf8()      # a power cut can leave a file full of zeros
+
+
+## The best copy a slot has: {cf, words, tail}, or {} when none is whole.
+static func _best(of_slot: int) -> Dictionary:
+	for tail in COPIES:
+		var words := _words_of(path(of_slot) + tail)
+		var cf := _whole(words)
+		if cf:
+			return {"cf": cf, "words": words, "tail": tail}
+	return {}
+
+
+static func _move(from: String, to: String) -> bool:
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to)) == OK
+
+
+## Puts `words` on disk as the slot's save. A stop at any point leaves a whole copy that is at most one save old.
+static func _write(words: String) -> void:
+	var file := path()
+	var there := _words_of(file)
+	var good := there != "" and ((_written_slot == slot and there == _written) or _whole(there) != null)
+	if not good and _whole(_words_of(file + ".new")) != null:
+		good = _move(file + ".new", file)      # the last session stopped just before this step
+	var f := FileAccess.open(file + ".new", FileAccess.WRITE)
+	if f:
+		f.store_string(words)
+		f.close()
+	if _words_of(file + ".new") != words:
+		push_error("The save could not be written (is the disk full?). The one before it is kept.")
+		return
+	if good and (_written_slot != slot or Time.get_ticks_msec() - _backed_msec > BACKUP_EVERY_MSEC \
+			or not FileAccess.file_exists(file + ".bak")):
+		if _move(file, file + ".bak"):
+			_backed_msec = Time.get_ticks_msec()
+	if _move(file + ".new", file):
+		_written = words
+		_written_slot = slot
 
 
 ## The first slot without a file, or -1 when all are taken.
@@ -75,8 +151,9 @@ static func list() -> Array[Dictionary]:
 
 ## What a slot holds, without loading it.
 static func peek(of_slot: int) -> Dictionary:
-	var cf := ConfigFile.new()
-	var ok := cf.load(path(of_slot)) == OK and cf.has_section("player")
+	var best := _best(of_slot)
+	var ok := not best.is_empty()
+	var cf: ConfigFile = best.cf if ok else ConfigFile.new()
 	return {
 		"slot": of_slot, "ok": ok,
 		"name": cf.get_value("player", "name", ""),
@@ -118,6 +195,7 @@ static func new_game(p_class_id: String, p_sex: String, p_name := "", p_features
 		created_unix += 1
 	play_seconds = 0.0
 	extra = {}
+	erase()      # no older copy may stand in for this one
 	loaded = true
 	_push_choice()
 	save()
@@ -125,9 +203,12 @@ static func new_game(p_class_id: String, p_sex: String, p_name := "", p_features
 
 ## Loads a slot (the one in use by default) and makes it the one in play.
 static func load_game(from_slot: int = slot) -> bool:
-	var cf := ConfigFile.new()
-	if cf.load(path(from_slot)) != OK:
+	var best := _best(from_slot)
+	if best.is_empty():
 		return false
+	var cf: ConfigFile = best.cf
+	if best.tail != "":
+		push_warning("save_%d.cfg could not be read, so its %s copy was taken." % [from_slot, best.tail])
 	slot = from_slot
 	class_id = cf.get_value("player", "class_id", "shadow")
 	sex = cf.get_value("player", "sex", "male")
@@ -153,6 +234,7 @@ static func save() -> void:
 		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", VERSION)
+	cf.set_value("meta", "has_end", true)
 	cf.set_value("meta", "created_unix", created_unix)
 	last_played_unix = int(Time.get_unix_time_from_system())
 	cf.set_value("meta", "last_played_unix", last_played_unix)
@@ -166,7 +248,8 @@ static func save() -> void:
 	cf.set_value("progress", "nights_slept", nights_slept)
 	cf.set_value("progress", "intro_done", intro_done)
 	cf.set_value("extra", "data", extra)
-	cf.save(path())
+	cf.set_value("end", "whole", true)
+	_write(cf.encode_to_text())
 
 
 static func add_gold(amount: int) -> void:
@@ -196,10 +279,13 @@ static func pay_night(cost: int = NIGHT_COST) -> bool:
 	return true
 
 
-## Removes a slot's file (the title screen asks first).
+## Removes a slot and its copies (the title screen asks first).
 static func erase(of_slot: int = slot) -> void:
-	if exists(of_slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path(of_slot)))
+	for tail in [".bak", ".new", ""]:
+		if FileAccess.file_exists(path(of_slot) + tail):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path(of_slot) + tail))
+	if of_slot == _written_slot:
+		_written_slot = -1
 	if of_slot == slot:
 		loaded = false
 
