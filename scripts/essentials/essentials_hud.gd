@@ -242,6 +242,8 @@ func _scan() -> void:
 	for n in get_tree().get_nodes_in_group("compass_markers"):
 		if n is Node3D and n.is_inside_tree():
 			var label := String(n.get_meta("compass_label", ""))
+			if n.get_meta("compass_kind", "pin") == "quest" and QuestCorner.hidden():
+				continue
 			# Two quests through the same gate, or to the same person: one mark will do.
 			if n.get_meta("compass_kind", "pin") == "pin" and label != "" and _markers.any(func(m: Dictionary) -> bool: return m.label == label):
 				continue

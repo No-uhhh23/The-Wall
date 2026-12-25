@@ -792,6 +792,8 @@ func _valid_target(t) -> bool:
 		return false
 	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT):
 		return false
+	if has_meta(Combat.KEPT) and not Combat.is_local_player(t):      # the first fight is yours, not some traveller's
+		return false
 	if not Combat.duels.is_empty() and not Combat.duel_of(t).is_empty():      # nobody can touch them until it is settled
 		return false
 	if "in_safe_zone" in t and t.in_safe_zone:
@@ -1215,7 +1217,7 @@ func deal_damage_to(t: Node, amount: float, info: Dictionary) -> float:
 		dealt = float(cs.call("deal_damage", self, t, amount, info))
 	elif t.has_method("take_damage"):
 		t.call("take_damage", amount, self, info)
-	if info.get("parried", false):
+	if info.get("parried", false) and not info.get("from_afar", false):      # wind turned aside leaves its caller standing
 		stagger(1.2 if not is_boss else 0.7)
 		if fight:
 			fight.on_parried()

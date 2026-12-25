@@ -10,6 +10,7 @@ var world: Node3D
 var a: Adventurer
 var c: Combatant
 var m: Mob
+var reeled := false
 
 
 func _initialize() -> void:
@@ -48,10 +49,14 @@ func _gust(at: Vector3, act := "", stage := 1) -> Dictionary:
 	var due: float = float(it.delay) + (float(it.len) * 0.5 - 1.4) / float(it.speed)
 	c.want_block = act == "block"
 	var rolled := false
+	reeled = false
 	for i in 150:
 		if act == "roll" and not rolled and float(it.t) > due - 0.08:
 			c._try_dodge()
 			rolled = true
+		if act == "parry":
+			c.want_block = float(it.t) > due - 0.06
+		reeled = reeled or m.state == Mob.State.STAGGER
 		await physics_frame
 	c.want_block = false
 	var way := (a.global_position - at) * Vector3(1, 0, 1)
@@ -85,6 +90,9 @@ func _run() -> void:
 	_ok(stand.hurt > 5.0 and stand.moved > 3.0 and stand.along > 0.9, "standing still: %.0f hurt, thrown %.1f m the way the ground showed (%.2f)" % [stand.hurt, stand.moved, stand.along])
 	var guard := await _gust(Vector3(0, 0.1, 8), "block")
 	_ok(guard.hurt < stand.hurt * 0.8, "behind a guard: %.0f hurt" % guard.hurt)
+	# A guard raised as it comes turns it aside, but whoever called it stands too far off to be thrown off balance.
+	var turned := await _gust(Vector3(0, 0.1, 8), "parry")
+	_ok(turned.hurt <= 0.0 and turned.moved < 1.0 and not reeled and not CombatDepth.is_exposed(m), "turned aside in time: %.0f hurt, moved %.1f m, Ysolde %s" % [turned.hurt, turned.moved, "reels" if reeled else "stands"])
 	var roll := await _gust(Vector3(0, 0.1, 8), "roll")
 	_ok(roll.hurt <= 0.0, "a roll goes through it (%.0f hurt)" % roll.hurt)
 	var out := 0.0

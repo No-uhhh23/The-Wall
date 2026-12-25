@@ -356,6 +356,9 @@ static func _know_it_all() -> void:
 			look_at(StringName(str(worn[hand])))
 
 
+static var getting_back := false      # while your own fallen pack is being taken up: nothing in it is new
+
+
 static func add_item(id: StringName, count := 1) -> void:
 	var it := item(id)
 	var stacks: bool = it.kind in STACKING

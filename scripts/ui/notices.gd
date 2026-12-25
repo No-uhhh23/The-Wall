@@ -16,9 +16,13 @@ extends CanvasLayer
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const LOW := -128.0              # above the ability slots
+const LOW_FREE := -34.0          # where those are still empty: below your feet, just over the level bar
 const OVER_TALK := -300.0        # above the dialogue box
 const TEXT_SIZE := 18
 const WIDEST := 460.0           # then it wraps
+const SPEECH_SIZE := 20
+const SPEECH_WIDEST := 720.0
+const TWO_ROWS := 64.0          # kept free for what is said, so no key hint jumps
 const FADE_IN := 0.2
 const FADE_OUT := 0.45
 const QUICK_LIFE := 1.6          # a quick answer older than this is not shown any more
@@ -57,7 +61,9 @@ var _card: PanelContainer
 var _plate: StyleBoxFlat
 var _title: Label
 var _text: Label
-var _speech: RichTextLabel
+var _speech: PanelContainer      # as wide as what is said, and no wider
+var _said: RichTextLabel
+var _room: VBoxContainer
 var _prompt: HBoxContainer
 var _prompt_key: Label
 var _prompt_words: Label
@@ -80,7 +86,12 @@ static func quick(text: String) -> void:
 
 static func say(who: String, text: String, seconds := 0.0) -> void:
 	if _it and text != "":
-		_it._lines.append({"who": who, "text": text, "for": seconds if seconds > 0.0 else 1.0 + _reading(text), "shout": false})
+		_it._lines.append({"who": who, "text": text, "for": stay(text, seconds), "shout": false})
+
+
+## How long a line is up: never shorter than it takes to read, fifteen letters a second.
+static func stay(text: String, seconds := 0.0) -> float:
+	return maxf(maxf(seconds, 3.0), 0.6 + text.length() / 15.0)
 
 
 static func shout(who: String, text: String, seconds := 3.2) -> void:
@@ -149,16 +160,25 @@ func _process(delta: float) -> void:
 	if hidden:
 		return
 	var fight := fight_top > 0.0 and DialogueBox.speaking == 0
-	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else (LOW_FIGHT if fight and fight_left == 0.0 else LOW)
+	var free := fight_left == 0.0      # no ability slots yet
+	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else (LOW if not free else LOW_FIGHT if fight else LOW_FREE)
+	if _room.get_parent() == _rows and _speech.modulate.a < 0.01:      # words under the keys, or over them where the slots are
+		var row := 2 if free else 1
+		if _room.get_index() != row:
+			_rows.move_child(_room, row)
 	_rows.offset_left = maxf(60.0, fight_left if fight else 0.0)
 	_rows.offset_right = -24.0 if fight and fight_left > 0.0 else -60.0
 	if fight != (_card.get_parent() == _high) and _card.modulate.a < 0.01 and _speech.modulate.a < 0.01:
-		for c: Control in [_card, _speech]:
+		for c: Control in [_card, _room]:
 			c.reparent(_high if fight else _rows, false)
 		if not fight:
 			_rows.move_child(_card, 0)
-			_rows.move_child(_speech, 1)
-	_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0) if _card.modulate.a + _speech.modulate.a > 0.01 else fight_top + 8.0
+			_rows.move_child(_room, 2 if free else 1)
+		_room.custom_minimum_size.y = 0.0 if fight else TWO_ROWS
+	if _card.modulate.a + _speech.modulate.a <= 0.01:
+		_high.offset_top = fight_top + 8.0
+	elif fight:      # once the fight is over the words stay where they are, off the compass, until they are gone
+		_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0)
 	_tick_notice(delta)
 	_tick_line(delta)
 	_show_ask()
@@ -204,7 +224,7 @@ func _tick_notice(delta: float) -> void:
 		var wide := _text.get_theme_font("font").get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x > WIDEST
 		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
 		_text.custom_minimum_size.x = WIDEST if wide else 0.0
-		_plate.bg_color.a = 0.85 if EssentialsSettings.get_value("text_contrast") else 0.45
+		_shade()
 		_remember(n.text)
 		if n.sound != &"":
 			UiSfx.play(n.sound, 0.8)
@@ -229,7 +249,14 @@ func _tick_line(delta: float) -> void:
 		_line = l
 		_line_t = 0.0
 		var words := String(l.text).replace("[", "(")
-		_speech.text = "[center]%s[/center]" % (words if l.who == "" else "[color=#e3b566]%s[/color]   %s" % [String(l.who).replace("[", ""), words])
+		var who := String(l.who).replace("[", "")
+		_said.text = "[center]%s[/center]" % (words if who == "" else "[color=#f0cb85]%s[/color]   %s" % [who, words])
+		var wide := _said.get_theme_font("normal_font").get_string_size(words if who == "" else who + "   " + words, HORIZONTAL_ALIGNMENT_LEFT, -1, SPEECH_SIZE).x + 4.0
+		var most := minf(SPEECH_WIDEST, get_viewport().get_visible_rect().size.x - 80.0)
+		if wide > most:      # two rows of much the same length
+			wide = clampf(wide * 0.56 + 20.0, minf(420.0, most), most)
+		_said.custom_minimum_size.x = wide
+		_shade()
 		_remember(l.text)
 		return
 	_speech.modulate.a = 0.0
@@ -317,12 +344,12 @@ func _ready() -> void:
 	_card = PanelContainer.new()
 	_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_plate = StyleBoxFlat.new()
-	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.45)
+	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.72)
 	_plate.set_corner_radius_all(6)
 	_plate.content_margin_left = 16
 	_plate.content_margin_right = 16
-	_plate.content_margin_top = 5
-	_plate.content_margin_bottom = 6
+	_plate.content_margin_top = 4
+	_plate.content_margin_bottom = 5
 	_card.add_theme_stylebox_override("panel", _plate)
 	_card.modulate.a = 0.0
 	_rows.add_child(_card)
@@ -334,19 +361,25 @@ func _ready() -> void:
 	_text = _words(TEXT_SIZE, UiTheme.C.ivory)
 	col.add_child(_text)
 
-	_speech = RichTextLabel.new()
-	_speech.bbcode_enabled = true
-	_speech.fit_content = true
-	_speech.scroll_active = false
-	_speech.custom_minimum_size = Vector2(720, 56)
-	_speech.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_speech = PanelContainer.new()
 	_speech.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_speech.add_theme_font_size_override("normal_font_size", 20)
-	_speech.add_theme_color_override("default_color", Color(1.0, 0.96, 0.86))
-	_speech.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
-	_speech.add_theme_constant_override("outline_size", 6)
+	_speech.add_theme_stylebox_override("panel", _plate)
 	_speech.modulate.a = 0.0
-	_rows.add_child(_speech)
+	_said = RichTextLabel.new()
+	_said.bbcode_enabled = true
+	_said.fit_content = true
+	_said.scroll_active = false
+	_said.add_theme_font_size_override("normal_font_size", SPEECH_SIZE)
+	_said.add_theme_color_override("default_color", Color(1.0, 0.96, 0.86))
+	_said.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
+	_said.add_theme_constant_override("outline_size", 6)
+	_said.add_theme_constant_override("line_separation", -3)
+	_speech.add_child(_said)
+	_room = VBoxContainer.new()
+	_room.alignment = BoxContainer.ALIGNMENT_END
+	_room.custom_minimum_size.y = TWO_ROWS
+	_room.add_child(_speech)
+	_rows.add_child(_room)
 
 	_prompt = UiTheme.hbox(9)
 	_prompt.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -372,6 +405,11 @@ func _ready() -> void:
 		k.add_theme_stylebox_override("normal", UiTheme.box(Color(0.05, 0.04, 0.05, 0.72), Color(UiTheme.C.gold, 0.8), 1, 3, Vector4(7, 2, 7, 2)))
 	for c: Control in _rows.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+## Dark enough behind the letters for snow at noon.
+func _shade() -> void:
+	_plate.bg_color.a = 0.85 if EssentialsSettings.get_value("text_contrast") else 0.72
 
 
 func _words(size: int, color: Color) -> Label:

@@ -74,6 +74,22 @@ func _ready() -> void:
 	_base_eye = mob.rig._eye_energy
 	mob.died.connect(_on_died)
 	mob.attack_landed.connect(func(_t: Node, _a: float) -> void: hits_on_players += 1)
+	for a: Dictionary in mob.def.attacks:
+		if a.get("kind", "") == "summon" and MobCatalog.has(StringName(a.get("into", ""))):
+			_read_ahead(MobBody.path_of(MobCatalog.get_def(StringName(a.into))))
+
+
+var _kept := []      # the bodies of those it will call up
+
+## Off the disk long before the call, so that no frame of the fight waits for it.
+func _read_ahead(path: String) -> void:
+	if not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
+		return
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await Engine.get_main_loop().process_frame
+	var res := ResourceLoader.load_threaded_get(path)
+	if is_instance_valid(self):
+		_kept.append(res)
 
 
 func _exit_tree() -> void:
@@ -416,7 +432,7 @@ func _gust(o: Dictionary, delay: float, of := {}) -> void:
 	mob.rig.blown = dir
 	var g := o.duplicate()
 	g["delay"] = delay
-	var info := {"type": o.get("type", &"frost"), "poise": 14.0, "stagger": false}
+	var info := {"type": o.get("type", &"frost"), "poise": 14.0, "stagger": false, "from_afar": true}
 	if of.has("_n"):
 		g["_n"] = of._n
 	_haz().gust(t, dir, g, float(o.damage) * mob._damage_mult, info)

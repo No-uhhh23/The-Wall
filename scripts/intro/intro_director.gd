@@ -148,7 +148,9 @@ func _key(words: String) -> void:
 
 
 func _start_at_top(arrive: Vector3) -> void:
-	_put_player(arrive + Vector3(0, 0.3, -1), PI if arrive.z > 0 else 0.0)
+	var at := arrive + Vector3(0, 0.3, -1)
+	var to := hosts.guide.global_position - at      # looking at who has come to meet you
+	_put_player(at, atan2(-to.x, -to.z))
 	_arrive()
 
 

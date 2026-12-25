@@ -21,6 +21,7 @@ var _cam_ready := false
 ## aim_sens_scale slows the mouse while zoomed in; eye_blend moves the camera
 ## pivot from over the shoulders (0) into the eyes (1) for first-person aim.
 var aim_sens_scale := 1.0
+var look_held := false       # somebody talks and their face is shown (TalkView): the view you had waits for you
 var eye_blend := 0.0
 ## And while locked on, eased there already: metres further aside and higher, radians of tilt, and how much (0 to 1)
 ## the view turns in to put a foe `lock_gap` metres away just right of the middle, with you on the left.
@@ -68,6 +69,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and look_held:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens: float = mouse_sensitivity * float(GameSettings.get_value("mouse_sensitivity")) * aim_sens_scale
 		var invert := -1.0 if GameSettings.get_value("invert_y") else 1.0
