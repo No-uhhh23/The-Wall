@@ -40,6 +40,7 @@ func _ready() -> void:
 	layer = 5
 	add_to_group(DialogueBox.HUD_GROUP)
 	_combatant = player.get_node("Combatant")
+	_combatant.winded.connect(_on_winded)
 	_health = Combat.health_of(player)
 	_build()
 	var lessons := FightLessons.new()
@@ -174,6 +175,18 @@ func _build() -> void:
 	_death.add_child(_death_label)
 
 
+var _shaken := 0.0
+var _st_x := 0.0
+
+
+## No breath for that blow or that roll: the bar shakes its head, and you hear it.
+func _on_winded() -> void:
+	if _shaken == 0.0:
+		_st_x = _st.position.x
+	_shaken = 1.0
+	CombatSounds.play_2d("winded", {"volume_db": -13.0, "pitch": 1.12 if str(player.get("sex")) == "female" else 0.96})
+
+
 func _process(delta: float) -> void:
 	if _combatant == null:
 		return
@@ -182,6 +195,9 @@ func _process(delta: float) -> void:
 	if _danger.visible:
 		(_danger.material as ShaderMaterial).set_shader_parameter("strength", _hp.warning)
 	_st.value = clampf(_combatant.stamina / _combatant.max_stamina, 0.0, 1.0)
+	if _shaken > 0.0:
+		_shaken = maxf(_shaken - delta * 3.2, 0.0)
+		_st.position.x = _st_x + sin(_shaken * 26.0) * 7.0 * _shaken
 	_mp.value = _combatant.mana / _combatant.max_mana
 	_mp.visible = _combatant.weapon != null and _combatant.weapon.is_magic() or _mp.value < 0.999
 	var w := _combatant.weapon

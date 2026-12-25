@@ -101,14 +101,18 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	await _all()
+	print("%s: %d failure(s)" % [get_script().resource_path.get_file().get_basename(), fails])
+	quit(1 if fails else 0)
+
+
+func _all() -> void:
 	for kind: String in ["sword", "greatsword", "hammer", "dagger", "spear", "mace", "fists", "staff"]:
 		await _timing(kind)
 	await _combo()
 	await _cancels()
 	await _reading()
 	await _rolling()
-	print("press to blow: %d failure(s)" % fails)
-	quit(1 if fails else 0)
 
 
 func _timing(kind: String) -> void:

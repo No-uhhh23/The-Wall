@@ -10,6 +10,7 @@ extends Node
 
 signal state_changed(state: int)
 signal weapon_changed(weapon: WeaponData)
+signal winded                     # a blow or a roll was refused for lack of breath (once, not at every click)
 signal struck(move: Dictionary)   # the strike frame of any attack or spell
 
 ## READY: the button is down and the weapon drawn back, but whether it will be a light or a heavy blow is not
@@ -24,6 +25,8 @@ const DODGE_TIME := 0.48
 const DODGE_SPEED := 10.5
 const DODGE_IFRAMES := Vector2(0.0, 0.34)   # from, to (seconds into the dodge)
 const DODGE_STAMINA := 20.0
+const LAST_BREATH := 1.0           # no blow takes it: a roll goes on whatever is left
+const WINDED_QUIET := 2500        # msec between two signs of being out of breath
 const DODGE_CANCEL := 0.45       # share of your own windup a roll can still cancel
 const DODGE_GETUP := 0.7         # share of a stagger after which a roll gets you out
 const BUFFER_TIME := 0.32
@@ -461,12 +464,43 @@ func _regen(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_stamina_wait -= delta
-	if _stamina_wait <= 0.0 and state != State.BLOCK:
-		stamina = minf(stamina + stamina_regen * delta, max_stamina)
-	elif state == State.BLOCK:
-		stamina = minf(stamina + stamina_regen * 0.25 * delta, max_stamina)
+	var back := 0.0
+	if state == State.BLOCK:
+		back = stamina_regen * 0.25 * delta
+	elif _stamina_wait <= 0.0:
+		back = stamina_regen * delta
+	if stamina >= max_stamina:
+		_owed = 0.0            # filled some other way: a night's sleep, a skill, coming round again
+	var paid := minf(_owed, back)
+	_owed -= paid
+	stamina = minf(stamina + back - paid, max_stamina)
 	mana = minf(mana + mana_regen * delta, max_mana)
 	poise = minf(poise + max_poise * 0.35 * delta, max_poise)
+
+
+## A blow, a shot or a feint. It may cost more than is left, as a big swing should, but never takes the last breath: what
+## is missing is owed and paid back before the bar fills again. So a player who clicks as fast as they can may still roll.
+func _spend_blow(amount: float) -> bool:
+	if stamina <= LAST_BREATH:
+		_refuse()
+		return false
+	var got := minf(amount, stamina - LAST_BREATH)
+	stamina -= got
+	_owed += amount - got
+	_stamina_wait = 0.7
+	return true
+
+
+var _owed := 0.0
+var _winded_again := 0       # msec, not before then
+
+
+## Says so at the first refusal, then not again for a while however often it is asked.
+func _refuse() -> void:
+	var now := Combat.now_msec()
+	if now >= _winded_again:
+		_winded_again = now + WINDED_QUIET
+		winded.emit()
 
 
 func _spend(amount: float) -> bool:
@@ -529,7 +563,7 @@ func _set_state(s: int) -> void:
 func _can_ready() -> bool:
 	if ready_spent or arms_away() or Combat.now_msec() < hold_attacks_until_msec or weapon.kind in ["bow", "crossbow"]:
 		return false
-	return mana >= weapon.mana_cost if weapon.is_magic() else stamina > 0.0
+	return mana >= weapon.mana_cost if weapon.is_magic() else stamina > LAST_BREATH
 
 
 ## The press itself draws the weapon back; let go and it is the light blow already under way, hold on and it
@@ -591,7 +625,7 @@ func _start_attack(heavy_: bool) -> void:
 			_combo = 0
 		move = combo[_combo % combo.size()]
 		_combo = (_combo + 1) % combo.size()
-	if not _spend(weapon.stamina_cost * float(move.stamina)):
+	if not _spend_blow(weapon.stamina_cost * float(move.stamina)):
 		return
 	_buffer = ""
 	_begin_move(move, State.ATTACK)
@@ -716,7 +750,7 @@ func _tick_move(delta: float) -> void:
 ## Cancels a heavy windup (press block during it). Anyone reading the windup
 ## flinches for nothing; you are back on guard at once.
 func _feint() -> void:
-	_spend(CombatDepth.FEINT_STAMINA)
+	_spend_blow(CombatDepth.FEINT_STAMINA)
 	_move = {}
 	_combo = 0
 	_set_state(State.IDLE)
@@ -948,7 +982,7 @@ func _fire_crossbow() -> void:
 	_buffer = ""
 	_use_arrow()
 	_face_target_now()
-	_spend(weapon.stamina_cost)
+	_spend_blow(weapon.stamina_cost)
 	var from := muzzle_position()
 	var binfo := {
 		"type": weapon.damage_type, "poise": weapon.poise, "projectile": true,
@@ -1000,7 +1034,7 @@ func _tick_draw(delta: float) -> void:
 	var from := muzzle_position()
 	var power := 0.35 + 0.65 * draw_amount
 	_use_arrow()
-	_spend(weapon.stamina_cost)
+	_spend_blow(weapon.stamina_cost)
 	var ainfo := {
 		"type": weapon.damage_type, "poise": weapon.poise * power, "projectile": true,
 		"crit": draw_amount >= 1.0 and randf() < weapon.crit_chance * 2.0,
@@ -1056,7 +1090,10 @@ func _release_spell(m: Dictionary) -> void:
 
 func _try_dodge() -> void:
 	_buffer = ""
-	if stamina <= 0.0 or state == State.DEAD:
+	if state == State.DEAD:
+		return
+	if stamina <= 0.0:
+		_refuse()
 		return
 	_spend(DODGE_STAMINA * SkillRuntime.dodge_cost_mult(body))
 	var dir: Vector3 = body.get("move_intent") if body.get("move_intent") != null else Vector3.ZERO

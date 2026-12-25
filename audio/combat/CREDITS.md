@@ -10,7 +10,7 @@ CC0 (public domain, no attribution required, credited with thanks):
 - "Swish - bamboo stick weapon swhoshes" by qubodup, OpenGameArt — https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
 - "80 CC0 RPG SFX" by rubberduck, OpenGameArt — https://opengameart.org/content/80-cc0-rpg-sfx
 - "RPG Sound Pack" by artisticdude, OpenGameArt — https://opengameart.org/content/rpg-sound-pack
-- The layers met_*, clash, stomp, effort_* and hurt_* (tools/sfx/impacts.py; swing_great and swing_thrust are made from noise), all CC0:
+- The layers met_*, clash, stomp, effort_* and hurt_* (tools/sfx/impacts.py; swing_great and swing_thrust are made from noise, and so is winded_*, tools/sfx/winded.py), all CC0:
   "75 CC0 breaking / falling / hit SFX" — https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
   "100 CC0 metal and wood SFX" — https://opengameart.org/content/100-cc0-metal-and-wood-sfx
   "20 Sword Sound Effects (Attacks and Clashes)" by StarNinjas — https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
