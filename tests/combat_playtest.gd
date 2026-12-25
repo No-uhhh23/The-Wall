@@ -8,6 +8,8 @@ extends SceneTree
 ##   --duels=<n>   n fights each of three weapon pairs: wins, length, rolls (to compare two versions; not in the full run)
 ##   --only=<id>   only these mob ids, comma separated (with --mobs)
 ##   --with=<type> only these weapon types, comma separated (with --mobs)
+##   --runs=<n>    each of those fights n times, and the means (with --mobs)
+##   --lives=<n>   bosses: how many lives' worth of health the stand-in has (6); a lot of them lets every fight run to its end
 ##   --style=<s>   fighting style for the stand-ins (NpcCombatBrain.STYLES; default brawler)
 ## No option runs all three. Each fight is a simulated adventurer (NpcCombatBrain)
 ## against a real Mob or Adventurer. It prints one line per fight (winner, time,
@@ -233,10 +235,24 @@ func _mob_matrix(only: String) -> void:
 		if only != "" and not (String(mid) in only.split(",")):
 			continue
 		for wt in weapons:
-			await _mob_fight(mid, weapon_for(wt), wt)
+			var sum := [0.0, 0.0, 0]
+			var runs := int(_opt("runs", 1.0))
+			for i in runs:
+				seed(i + 1)
+				var r := await _mob_fight(mid, weapon_for(wt), wt)
+				sum = [sum[0] + r.t, sum[1] + r.taken, sum[2] + int(r.won)]
+			if runs > 1:
+				rows.append("%-16s %-10s MEAN of %d: %5.1f s, %.0f hurt taken, won %d" % [mid, wt, runs, sum[0] / runs, sum[1] / runs, sum[2]])
 
 
-func _mob_fight(mid: StringName, weapon_id: String, label: String) -> void:
+func _opt(key: String, other: float) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key):
+			return float(a.get_slice("=", 1))
+	return other
+
+
+func _mob_fight(mid: StringName, weapon_id: String, label: String) -> Dictionary:
 	await clear_world()
 	var p := spawn_adv("Tester", Vector3(0, 0.1, 0), weapon_id)
 	var m := Mob.create(mid, 1)
@@ -246,11 +262,11 @@ func _mob_fight(mid: StringName, weapon_id: String, label: String) -> void:
 	if m.is_boss:
 		# Bosses are group content: give the tester a few lives' worth of health.
 		var h := Combat.health_of(p)
-		h.max_health *= 6.0
+		h.max_health *= _opt("lives", 6.0)
 		h.health = h.max_health
 	await physics_frame
 	brain_of(p)._fight(m)
-	var r := await fight(p, m, 150.0 if m.is_boss else FIGHT_SECONDS)
+	var r := await fight(p, m, 240.0 if m.is_boss else FIGHT_SECONDS)
 	var ps := _stats(p)
 	var ms := _stats(m)
 	var who := "player" if r.winner == p else ("mob" if r.winner == m else "none")
@@ -272,6 +288,7 @@ func _mob_fight(mid: StringName, weapon_id: String, label: String) -> void:
 		var bags := get_nodes_in_group("loot_bags")
 		if bags.is_empty() and not m.def.get("loot", []).is_empty():
 			pass   # loot is random; summarised in _loot_check
+	return {"t": r.t, "taken": float(ms.dmg), "won": who == "player"}
 
 
 func _weapon_matrix() -> void:

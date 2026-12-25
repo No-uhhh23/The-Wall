@@ -6,7 +6,7 @@ extends RefCounted
 ##   open     id of the move it opens the stage with, right after the roar
 ##   tempo    windup and cooldown multiplier (lower = faster), speed = movement
 ##   rest     [least, most] seconds between strings: your time to breathe or hit
-##   ambient  a "rain" that keeps falling every `every` seconds in this stage
+##   ambient  a "rain" (or, with kind "gust", the wind) that keeps falling every `every` seconds in this stage
 ##
 ## moves: same fields as MobCatalog attacks. The same id as a catalog attack
 ## patches it; a new id is a new move. On top of the catalog's kinds:
@@ -23,6 +23,8 @@ extends RefCounted
 ##   spokes  spikes run out along `spokes` lanes at once
 ##   ring    count shots in every direction, `waves` times
 ##   volley  count shots at you, `gap` apart
+##   gust    the wind crosses you from the side in `count` lanes, `apart` metres
+##           from each other: it follows you for `aim` seconds, then holds still
 ##   beam    sweeps arc degrees over dur seconds, `range` long
 ## Biped anims: smash swipe throw alert. Quadruped: bite gore tail breath alert.
 ## Serpent: strike alert. Blob: slam spit alert.
@@ -124,6 +126,26 @@ const FIGHTS := {
 			{"id": "last_verdict", "anim": "smash", "kind": "leap", "damage": 46.0, "range": 16.0, "min_range": 3.0, "radius": 5.0, "windup": 0.9,
 				"strike": 0.5, "hold": 0.3, "recover": 0.6, "cooldown": 9.0, "type": &"shadow", "knockback": 12.0, "stagger": true, "unblockable": true,
 				"then": "execution", "wave": {"damage": 20.0, "speed": 11.0, "reach": 16.0}, "stage": 4},
+		],
+	},
+	# The wind fights for her. Teaches: watch the cloak, it knows first.
+	&"ysolde_gale": {
+		"stages": [
+			{"at": 1.0, "rest": [1.0, 1.6]},
+			{"at": 0.68, "name": "The wind turns", "open": "drop", "tempo": 0.92, "speed": 1.1, "rest": [0.7, 1.1]},
+			{"at": 0.34, "name": "Until the wind drops", "open": "muster", "tempo": 0.84, "speed": 1.2, "rest": [0.5, 0.9],
+				"ambient": {"every": 7.0, "kind": "gust", "delay": 1.2, "count": 1, "radius": 2.4, "reach": 26.0, "damage": 20.0, "knockback": 15.0, "type": &"frost"}},
+		],
+		"moves": [
+			{"id": "slash", "combo": "backcut", "combo_chance": 0.65, "delay": [0.2, 0.35]},
+			{"id": "backcut", "anim": "swipe", "damage": 27.0, "range": 5.8, "arc": 170.0, "lunge": 1.6, "windup": 0.7, "hold": 0.2, "recover": 0.8,
+				"cooldown": 2.0, "type": &"slash", "knockback": 7.0, "follow_only": true, "combo": "thrust", "combo_stage": 2, "combo_chance": 0.45},
+			{"id": "thrust", "hold": 0.3, "recover": 1.2, "delay": [0.25, 0.4]},
+			{"id": "gust", "kind": "gust", "count": 1, "apart": 5.4, "radius": 2.1, "reach": 24.0, "aim": 0.4, "range": 24.0, "min_range": 0.0, "damage": 24.0,
+				"windup": 1.15, "hold": 0.7, "recover": 1.1, "cooldown": 7.5, "s2": {"count": 3, "gap": 0.12}},
+			{"id": "drop", "recover": 1.3, "s2": {"wave": {"damage": 20.0, "speed": 10.0, "reach": 15.0}}, "s3": {"wave": {"damage": 20.0, "speed": 10.0, "reach": 18.0, "count": 2, "gap": 0.65}}},
+			{"id": "gone", "next": ["slash", "thrust"]},
+			{"id": "muster", "stage": 3, "max": 2, "cooldown": 600.0},
 		],
 	},
 	# Knight with a burning sword: pressure, then the floor catches fire.
