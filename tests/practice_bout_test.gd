@@ -206,6 +206,11 @@ func _play_for_real(asked: String, to: Vector3, tick: int, seen: Dictionary) -> 
 		seen["since"] = tick
 	var t: int = tick - seen.get("since", tick)          # reads the key first, as people do
 	var soon: bool = he.is_winding_up() and he.time_to_strike() < 0.2
+	if c.lock_target == null and tick % 60 == 0 and to.length() < 6.0:
+		var e := InputEventAction.new()        # locked on, as the player learns to fight
+		e.action = "lock_on"
+		e.pressed = true
+		Input.parse_input_event(e)
 	_key("move_forward", to.length() > 2.4)
 	_key("block", asked == "block" and soon or (asked == "block" and c.state == Combatant.State.BLOCK and he.state == Combatant.State.ATTACK))
 	_key("attack", (asked == "strike" and t > 60 and t % 40 < 4) or (asked == "hold for a heavy blow" and t > 50 and t % 70 < 30))

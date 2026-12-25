@@ -318,6 +318,9 @@ func _ready() -> void:
 	_or_words = _words(20, Color(1, 0.93, 0.78))
 	_or_words.visible = false
 	_prompt.add_child(_or_words)
+	for k: Label in [_prompt_key, _or_key]:       # over the world, not over a page: dark enough for pale ground
+		k.add_theme_font_size_override("font_size", 13)
+		k.add_theme_stylebox_override("normal", UiTheme.box(Color(0.05, 0.04, 0.05, 0.72), Color(UiTheme.C.gold, 0.8), 1, 3, Vector4(7, 2, 7, 2)))
 	for c: Control in _rows.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
