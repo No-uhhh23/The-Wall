@@ -93,6 +93,7 @@ static func _words_of(file: String) -> String:
 
 ## The best copy a slot has: {cf, words, tail}, or {} when none is whole.
 static func _best(of_slot: int) -> Dictionary:
+	finish()
 	for tail in COPIES:
 		var words := _words_of(path(of_slot) + tail)
 		var cf := _whole(words)
@@ -105,11 +106,23 @@ static func _move(from: String, to: String) -> bool:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to)) == OK
 
 
+static var _behind: Thread      # writing a save. Its own thread: the shared workers may be seconds deep in building land
+
+
+## Waits for the save being written behind the game, if there is one. Everything that touches the files calls this
+## first, and so does the game as it ends.
+static func finish() -> void:
+	if _behind:
+		_behind.wait_to_finish()
+		_behind = null
+
+
 ## Puts `words` on disk as the slot's save. A stop at any point leaves a whole copy that is at most one save old.
-static func _write(words: String) -> void:
-	var file := path()
+## May run on a thread: only one at a time, and nothing else here runs until finish().
+static func _write(words: String, to_slot: int) -> void:
+	var file := path(to_slot)
 	var there := _words_of(file)
-	var good := there != "" and ((_written_slot == slot and there == _written) or _whole(there) != null)
+	var good := there != "" and ((_written_slot == to_slot and there == _written) or _whole(there) != null)
 	if not good and _whole(_words_of(file + ".new")) != null:
 		good = _move(file + ".new", file)      # the last session stopped just before this step
 	var f := FileAccess.open(file + ".new", FileAccess.WRITE)
@@ -119,13 +132,13 @@ static func _write(words: String) -> void:
 	if _words_of(file + ".new") != words:
 		push_error("The save could not be written (is the disk full?). The one before it is kept.")
 		return
-	if good and (_written_slot != slot or Time.get_ticks_msec() - _backed_msec > BACKUP_EVERY_MSEC \
+	if good and (_written_slot != to_slot or Time.get_ticks_msec() - _backed_msec > BACKUP_EVERY_MSEC \
 			or not FileAccess.file_exists(file + ".bak")):
 		if _move(file, file + ".bak"):
 			_backed_msec = Time.get_ticks_msec()
 	if _move(file + ".new", file):
 		_written = words
-		_written_slot = slot
+		_written_slot = to_slot
 
 
 ## The first slot without a file, or -1 when all are taken.
@@ -232,6 +245,12 @@ static func load_game(from_slot: int = slot) -> bool:
 static func save() -> void:
 	if not loaded:
 		return
+	drop_copy()
+	finish()
+	_write(_as_file(extra).encode_to_text(), slot)
+
+
+static func _as_file(with_extra: Dictionary) -> ConfigFile:
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", VERSION)
 	cf.set_value("meta", "has_end", true)
@@ -247,9 +266,69 @@ static func save() -> void:
 	cf.set_value("progress", "nights_paid", nights_paid)
 	cf.set_value("progress", "nights_slept", nights_slept)
 	cf.set_value("progress", "intro_done", intro_done)
-	cf.set_value("extra", "data", extra)
+	cf.set_value("extra", "data", with_extra)
 	cf.set_value("end", "whole", true)
-	_write(cf.encode_to_text())
+	return cf
+
+
+# --- saving in the middle of play -------------------------------------------------
+# Copying a long journey's save takes several milliseconds, so it is copied a little each frame, then turned into text
+# and written on a thread. If anything is gained or lost meanwhile the copy is dropped (Essentials), so what was found
+# and the place it was found in are always from the same moment.
+
+static var _copy := {}       # what is copied so far
+static var _to_copy: Array = []      # [from, into, its keys, next]: what is still to do, last first
+static var _copying := false
+
+
+static func begin_copy() -> void:
+	_copy = {}
+	_to_copy = [[extra, _copy, extra.keys(), 0]]
+	_copying = loaded
+
+
+static func drop_copy() -> void:
+	_copy = {}
+	_to_copy = []
+	_copying = false
+
+
+static func copying() -> bool:
+	return _copying
+
+
+## Goes on copying for about `usec`; the last time it hands the copy to the thread that writes it.
+static func copy_on(usec: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	while not _to_copy.is_empty():
+		var job: Array = _to_copy[-1]
+		if job[3] >= job[2].size():
+			_to_copy.pop_back()
+			continue
+		var k: Variant = job[2][job[3]]
+		job[3] += 1
+		if job[0] is Array:      # its entries were taken when it began
+			job[1].append(k.duplicate(true) if k is Dictionary or k is Array else k)
+		elif job[0].has(k):
+			var v: Variant = job[0][k]
+			if is_same(job[0], extra) and str(k) == "player_data":
+				_copy[k] = v      # made anew for each save (PlayerData.to_dict): nobody else holds it
+			elif is_same(job[0], extra) and (v is Dictionary or v is Array):
+				var into: Variant = v.duplicate()
+				into.clear()
+				_copy[k] = into
+				_to_copy.append([v, into, v.keys() if v is Dictionary else v.duplicate(), 0])
+			else:
+				job[1][k] = v.duplicate(true) if v is Dictionary or v is Array else v
+		if Time.get_ticks_usec() - t0 > usec:
+			return
+	var whole := _copy
+	drop_copy()
+	finish()
+	var cf := _as_file(whole)
+	var to_slot := slot
+	_behind = Thread.new()
+	_behind.start(func() -> void: _write(cf.encode_to_text(), to_slot))
 
 
 static func add_gold(amount: int) -> void:
@@ -281,6 +360,7 @@ static func pay_night(cost: int = NIGHT_COST) -> bool:
 
 ## Removes a slot and its copies (the title screen asks first).
 static func erase(of_slot: int = slot) -> void:
+	finish()
 	for tail in [".bak", ".new", ""]:
 		if FileAccess.file_exists(path(of_slot) + tail):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path(of_slot) + tail))

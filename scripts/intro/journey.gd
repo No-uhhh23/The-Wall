@@ -127,10 +127,14 @@ func finish_intro() -> void:
 	save()
 
 
-func save() -> void:
+## `slowly`: a little each frame, for saves in the middle of play (SaveGame.begin_copy; Essentials goes on with it).
+func save(slowly := false) -> void:
 	SaveGame.extra["journey"] = {"quests": quests, "flags": flags}
 	PlayerData.save(false)   # refresh SaveGame.extra["player_data"] (bag, gold) first
-	SaveGame.save()
+	if slowly:
+		SaveGame.begin_copy()
+	else:
+		SaveGame.save()
 
 
 ## Picks up quests from whatever SaveGame holds (a new game or a Continue).

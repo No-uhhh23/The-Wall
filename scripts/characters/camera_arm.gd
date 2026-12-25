@@ -92,7 +92,7 @@ func place(delta: float, aside := 0.0) -> void:
 	_hid = minf(_hid + delta, HIDDEN * 1.5) if not hides.is_empty() else maxf(_hid - delta, 0.0)
 	if _hid > HIDDEN and not hides.is_empty():
 		var front := ((hides.position as Vector3) - at).dot(back.z) - SKIN - 0.06
-		if front > 0.6:
+		if front > 0.3:      # nearer than that you would only see your own back
 			post = minf(post, front)
 	if most == want and (_moves.length_squared() > 0.04 or _turns.length_squared() > 0.01):
 		var turn := (_turns * AHEAD).limit_length(0.9)
