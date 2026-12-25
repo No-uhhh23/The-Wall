@@ -149,9 +149,11 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 	for kind in Kind.size():
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
-	var plan: Array = await Pace.cached("beyond_scatter" + String({"PlantsNorth": "_north", "PlantsRim": "_rim"}.get(title, "")),
+	var plan: Variant = await Pace.cached("beyond_scatter" + String({"PlantsNorth": "_north", "PlantsRim": "_rim"}.get(title, "")),
 			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, ACROSS, _plain(keep), sizes, hash(TRAILS._mask)],
-			func() -> Array: return _plan_all(cells), "scatter: plan")
+			func() -> Variant: return _plan_all(cells), "scatter: plan")
+	if plan == null:      # the game was ended while it was being worked out
+		return
 	for cell: Dictionary in plan:
 		if not is_inside_tree():      # you left while the far half was still being planted
 			return
@@ -193,7 +195,7 @@ const PLAN_VERSION := 23
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
 ## [[species, xf, colour]], shapes: [[shape key, scale, position, basis]]}.
 ## Pure data work: runs on the worker threads, one cell per task.
-func _plan_all(cells: Array[Vector2i]) -> Array:
+func _plan_all(cells: Array[Vector2i]) -> Variant:
 	var out: Array = []
 	out.resize(cells.size())
 	var lock := Mutex.new()       # one array filled from many threads
@@ -203,6 +205,9 @@ func _plan_all(cells: Array[Vector2i]) -> Array:
 		out[idx] = cell
 		lock.unlock()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), Pace.crew(), true, "scatter plan"))
+	for cell: Variant in out:      # cut short by quitting: null is worked out again, a plan with holes would be kept for good
+		if not cell is Dictionary or not cell.has("items"):
+			return null
 	return out
 
 
