@@ -138,7 +138,7 @@ static func commit_beside(tm: TownMesh, parent: Node, node_name: String) -> void
 		var n := 0
 		for sh in tm._shapes:
 			var cs := CollisionShape3D.new()
-			cs.shape = sh[0]
+			cs.shape = TownMesh.real_shape(sh[0])
 			cs.transform = sh[1]
 			TownMesh.Underfoot.tag(cs, sh[2])
 			body.add_child(cs)
@@ -181,7 +181,7 @@ static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: 
 		body.name = node_name + "Body"
 		for sh in tm._shapes:
 			var cs := CollisionShape3D.new()
-			cs.shape = sh[0]
+			cs.shape = TownMesh.real_shape(sh[0])
 			cs.transform = sh[1]
 			TownMesh.Underfoot.tag(cs, sh[2])
 			body.add_child(cs)

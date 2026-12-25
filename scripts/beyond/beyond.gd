@@ -291,14 +291,18 @@ func _make_other_gates(here: Marker3D) -> void:
 			return
 		if marker == here or not is_instance_valid(marker):
 			continue
-		await _make_way_back(marker)
+		await _make_way_back(marker, near.by_distance)
 		await Pace.rest("beyond: way back")
+
+
+const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into
 
 
 ## The way back: a grand carved gate cut into a crag of the land's own rock
 ## (scripts/beyond/beyond_arch.gd), behind the spawn point so the player
 ## walks out of it. Walk into the mouth to return.
-func _make_way_back(marker: Marker3D) -> void:
+## `later`: only the crag now, the gate in it once you come near.
+func _make_way_back(marker: Marker3D, later := false) -> void:
 	var arch_script := load("res://scripts/beyond/beyond_arch.gd") as GDScript
 	var root: Node3D = arch_script.new()
 	root.name = "WayBack"
@@ -307,8 +311,21 @@ func _make_way_back(marker: Marker3D) -> void:
 	root.rotation.y = PI
 	marker.add_child(root)
 	var spawn := StringName(marker.name)
-	await root.build(spawn, gen, terrain.material)
+	await root.build_crag(spawn, gen, terrain.material)
 	if not is_instance_valid(root):
+		return
+	if later:
+		near.add(Vector2(marker.global_position.x, marker.global_position.z), GATE_FROM, _make_gate.bind(marker, root))
+	else:
+		await _make_gate(marker, root)
+
+
+func _make_gate(marker: Marker3D, root: BeyondArch) -> void:
+	if not is_instance_valid(root):
+		return
+	var spawn := StringName(marker.name)
+	await root.build_gate(spawn)
+	if not is_instance_valid(root) or not root.is_inside_tree():
 		return
 	BeyondReach.fit(root, BeyondReach.GATE)
 	root.area.body_entered.connect(func(b: Node3D) -> void:
@@ -404,6 +421,11 @@ func fast_travel(spawn: StringName) -> bool:
 	return true
 
 
+func _gate_stands(marker: Marker3D) -> bool:
+	var way_back := marker.get_node_or_null("WayBack") as BeyondArch
+	return way_back != null and way_back.area != null
+
+
 ## Behind the black picture: what stands round the gate you go to, before you step out of it.
 func _build_round_gate(spawn: StringName) -> void:
 	var gate := spawns_root.get_node(String(spawn)) as Marker3D
@@ -415,6 +437,8 @@ func _build_round_gate(spawn: StringName) -> void:
 	Pace.budget = Pace.BUDGET_USEC
 	var until := Time.get_ticks_msec() + int(GATE_WAIT * 1000.0)
 	while Time.get_ticks_msec() < until and not (rim_ready and near.stands(at, ROUND_GATE)):
+		await get_tree().process_frame
+	while Time.get_ticks_msec() < until + 20000 and not _gate_stands(gate):      # the gate itself in any case
 		await get_tree().process_frame
 	Pace.budget = Pace.PLAY_BUDGET_USEC
 	near.viewer = player
