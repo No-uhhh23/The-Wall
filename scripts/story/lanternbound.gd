@@ -61,7 +61,7 @@ static func spawn(parent: Node, at: Vector3, target: Node3D, on_death: Callable 
 
 
 static func _dress(npc: Adventurer) -> void:
-	await npc.get_tree().process_frame
+	await Vesper.read_ahead(npc.get_tree())
 	if is_instance_valid(npc) and npc.is_inside_tree():
 		await npc.look.build_in_steps()
 	if is_instance_valid(npc) and npc.is_inside_tree():

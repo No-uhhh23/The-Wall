@@ -47,8 +47,31 @@ static func make(parent: Node, at: Vector3, watch: Node3D = null, flare := false
 	return v
 
 
+static var _files := {}      # kept, so that the next time costs nothing
+
+
+## Reads and sews what they wear on other threads; built without it, the first one stopped the picture for 57 ms.
+static func read_ahead(tree: SceneTree) -> void:
+	var people := CharacterLook.PEOPLE
+	var need := [people + "body_female.res", people + "head_female.res", "res://models/people/hair_men_undercut.res", Wonder.DIR % "lantern", people + "patterns.res"]
+	for slot: String in CharacterLook.GARB_SLOTS:
+		need.append(people + ("folk_%s_female.res" if slot in ["legs", "feet"] else "folk_coat_%s_female.res") % slot)
+	need = need.filter(func(p: String) -> bool: return not _files.has(p) and ResourceLoader.exists(p))
+	for path: String in need:
+		ResourceLoader.load_threaded_request(path)
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		_files[path] = ResourceLoader.load_threaded_get(path)
+	if _hood == null:
+		var id := WorkerThreadPool.add_task(func() -> void: _hood = _sew_hood(), false, "vesper's hood")
+		while not WorkerThreadPool.is_task_completed(id):
+			await tree.process_frame
+		WorkerThreadPool.wait_for_task_completion(id)
+	await CloakBuilder.warm("vesper", "female")
+
+
 static func _appear(v: Adventurer, flare: bool) -> void:
-	await v.get_tree().process_frame
+	await read_ahead(v.get_tree())
 	if not is_instance_valid(v) or not v.is_inside_tree():
 		return
 	await v.look.build_in_steps()
