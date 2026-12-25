@@ -63,6 +63,7 @@ func _ready() -> void:
 		for style: String in styles:
 			preload("res://scripts/characters/vrm_body.gd").warm(style)
 	get_tree().node_added.connect(_on_node_added)
+	PlayerData.notifier.changed.connect(_on_bag)
 
 
 # ----------------------------------------------------------------- save glue
@@ -151,6 +152,10 @@ func _load() -> void:
 ## step that is already behind the player (see MainQuest.repair).
 func _unstick() -> void:
 	var fixed := MainQuest.repair()
+	# Paid before selling, in a version that didn't count it. Whoever climbed up slept one free night: a second was paid for.
+	if String(current_step(QUEST).get("id", "")) == "pay" and (nights_paid() > 0 or (SaveGame.nights_slept > 1 and SaveGame.class_id != "apothecary")):
+		complete_step(QUEST, "pay")
+		fixed += 1
 	# A quest whose steps are all done but was never closed: close it the
 	# normal way (rewards, next chapter) by re-completing its last step.
 	for id in quests.keys():
@@ -228,7 +233,28 @@ func sellable() -> Array:
 		var n: int = int(e.count) - int(keep.get(StringName(str(e.id)), 0))
 		if it.kind in SELLABLE_KINDS and it.value > 0 and n > 0:
 			out.append({"id": e.id, "name": it.name, "count": n, "value": it.value * n})
-	return out
+	return out if not out.is_empty() or not _owes_a_sale() else _one_find()
+
+
+## The first quest is waiting for something to sell.
+func _owes_a_sale() -> bool:
+	return String(current_step(QUEST).get("id", "")) in ["loot", "return", "sell"]
+
+
+## With nothing in the bag but what would normally be kept (a map, a part for the next weapon level), Quillon still has
+## something to find fault with: one piece, the cheapest that pays for a bed, a map last.
+func _one_find() -> Array:
+	var best := {}
+	var rank := INF
+	for e in PlayerData.bag:
+		var it := PlayerData.item(e.id)
+		if not it.kind in SELLABLE_KINDS or it.value <= 0 or PlayerData.is_favorite(StringName(str(e.id))):
+			continue
+		var r: float = it.value + (0.0 if it.value >= night_cost() else 1000.0 - it.value * 2.0) + (10000.0 if TreasureMaps.is_map(StringName(str(e.id))) else 0.0)
+		if r < rank:
+			rank = r
+			best = {"id": e.id, "name": it.name, "count": 1, "value": it.value}
+	return [] if best.is_empty() else [best]
 
 
 func loot_value() -> int:
@@ -236,6 +262,23 @@ func loot_value() -> int:
 	for e in sellable():
 		total += int(e["value"])
 	return total
+
+
+## The bag changed. A creature's loot counts as a find as much as a pack's, and the line on screen depends on whether
+## anything is in it.
+func _on_bag(section: String) -> void:
+	if section != "items" or not _loaded:
+		return
+	var step := String(current_step(QUEST).get("id", ""))
+	if step == "loot" and has_loot():
+		notify(&"found_loot")
+	elif step in ["return", "sell"] and has_loot() != _carried:
+		_carried = not _carried
+		_publish(QUEST)
+		quest_changed.emit(QUEST)
+
+
+var _carried := false
 
 
 func has_loot() -> bool:
@@ -338,10 +381,18 @@ func add_step_progress(quest_id: StringName, step_id: String, amount := 1) -> vo
 		return
 
 
+const EMPTY_HANDED := "Find my pack, or something else worth carrying home"
+
+
 ## Step text with its count, for trackers: "Fight off the creatures (2/5)".
 func step_label(step: Dictionary) -> String:
 	if step.is_empty():
 		return ""
+	if step["id"] in ["return", "sell"] and _owes_a_sale():
+		if not has_loot():       # died over there, and the pack with everything in it stayed behind
+			return EMPTY_HANDED
+		if step["id"] == "return" and get_tree().current_scene and get_tree().current_scene.scene_file_path == MAIN_SCENE:
+			return quests[String(QUEST)]["steps"].filter(func(s: Dictionary) -> bool: return s["id"] == "sell")[0]["text"]
 	if step.has("goal"):
 		return "%s (%d/%d)" % [step["text"], int(step.get("count", 0)), int(step["goal"])]
 	return String(step["text"])
@@ -387,7 +438,7 @@ func _publish(id: StringName) -> void:
 		if st.has("goal"):
 			objectives.append({"text": st["text"], "progress": int(st.get("count", 0)), "goal": int(st["goal"])})
 		else:
-			objectives.append({"text": st["text"], "progress": 1 if st["done"] else 0, "goal": 1})
+			objectives.append({"text": step_label(st) if st == current_step(id) else st["text"], "progress": 1 if st["done"] else 0, "goal": 1})
 	var existing := PlayerData.get_quest(id)
 	if not existing.is_empty() and existing.state == "done":
 		return
@@ -431,13 +482,22 @@ func notify(event: StringName) -> void:
 			complete_step(q, "loot")
 		&"returned_home":
 			if has_loot():
+				complete_step(q, "loot")      # whatever it was and wherever it came from
 				complete_step(q, "return")
+			_publish(q)
 		&"sold_loot":
 			for s in ["cross", "loot", "return", "sell"]:
 				complete_step(q, s)
+			_paid_already()
 		&"paid_lodging":
-			if current_step(q).get("id", "") == "pay":
-				complete_step(q, "pay")
+			flags["paid"] = true
+			_paid_already()
+
+
+## Ilsabet has had her money, before or after Quillon had the loot: either way the key is back.
+func _paid_already() -> void:
+	if String(current_step(QUEST).get("id", "")) == "pay" and (flags.get("paid", false) or nights_paid() > 0):
+		complete_step(QUEST, "pay")
 
 
 # ------------------------------------------------------------ scene plug-ins
