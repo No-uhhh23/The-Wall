@@ -18,10 +18,10 @@ func step(delta: float, busy: bool, calm_place := false) -> float:
 	return alpha
 
 
-## Fighting, hurt, winded or low on mana.
+## Fighting, asked to a duel, hurt, winded or low on mana.
 static func fighting(c: Combatant) -> bool:
 	if c == null:
 		return false
 	var h := Combat.health_of(c.body)
-	return c.in_combat() or c.state != Combatant.State.IDLE or (h != null and h.ratio() < 0.995) \
+	return c.in_combat() or not Combat.offers.is_empty() or c.state != Combatant.State.IDLE or (h != null and h.ratio() < 0.995) \
 			or c.stamina < c.max_stamina - 0.5 or c.mana < c.max_mana - 0.5
