@@ -16,13 +16,21 @@ const SHOWN := 0.64            # half of what is seen at the speaker's distance,
 const ASIDE := 0.10            # how far off the middle the face is, of the picture's width
 const STEPS := 24              # the way there is looked over at so many places
 const HEAD := 0.17             # half a head with its hair, in metres
-## [metres from your head away from the speaker, metres aside, metres up]: over the shoulder first, then past it
-const PLACES := [[0.66, 0.60, 0.05], [0.45, 0.66, 0.10], [-0.35, 0.42, 0.04], [0.62, 0.45, 0.42], [-0.9, 0.45, 0.02]]
+## [metres from your head away from the speaker, metres aside, metres up]: over the shoulder first, then past it, some
+## lower, which sets a head against the town and the sky instead of the street. The dearer, the later in the row.
+const PLACES := [[0.66, 0.60, 0.0], [0.45, 0.66, 0.05], [-0.35, 0.50, -0.05], [-0.45, 0.62, -0.32], [-0.9, 0.45, -0.22], [0.62, 0.45, 0.42]]
+const DEARER := 0.05           # for each step along that row
+const OTHER_SIDE := 0.06       # and for going round behind you
+const AGAIN := 1.9             # seconds for the calm change of shoulder in a long talk
+const LONG_TALK := 4           # lines
+const LANE := 1.3              # metres that walkers keep from the two who talk
 
 ## The same for a thing far above: past your shoulder, so that nothing of you stands in front of it.
-const THING_PLACES := [[-0.45, 0.50, 0.15], [-0.45, 0.80, 0.30], [0.75, 0.75, 0.45], [-1.2, 0.30, 0.20]]
+const THING_PLACES := [[-0.45, 0.50, 0.15], [-0.45, 0.80, 0.30], [0.75, 0.75, 0.45], [-1.2, 0.30, 0.20], [-0.6, 1.5, 0.15], [-0.4, 2.3, 0.2]]
+const APART := 0.30            # radians between the thing and whoever shows it: from here on they are beside each other
 const THING_SHARE := 0.40      # of the picture's height
 const THING_FAR := 18.0
+const FIRE := 1 << 22           # physics layer 23: nothing but the bigger flames (TownMesh), for looking only
 
 var box: DialogueBox
 var on := false                # showing somebody, or on the way there
@@ -52,6 +60,11 @@ var _near := SphereShape3D.new()
 
 var _clear_to := PackedFloat32Array()    # how much of the way out is free, at each of the STEPS
 var _in := 1.0
+var _run := 0                  # lines by the same speaker, seen from the same side
+var _turned := false           # the one change of shoulder is made, or something was shown
+var _calm := 0.0               # this way takes at least so long
+var _reach := THING_FAR
+static var _lane := PackedVector2Array()    # from the lens to behind the speaker, while somebody talks
 
 
 func _ready() -> void:
@@ -65,11 +78,12 @@ func _exit_tree() -> void:
 	_let_go()
 
 
-## A line appears. `more`: how many come with it, or a question. `thing`: what the words are about.
-func line(who: String, more: int, thing: Node3D = null) -> void:
+## A line appears. `more`: how many come with it, or a question. `thing`: what the words are about. `left`: how many follow.
+func line(who: String, more: int, thing: Node3D = null, left := 0) -> void:
 	if Engine.get_process_frames() - _shut_at > 8 and not on:
 		_said = 0
 		_off = false
+		_turned = false
 	_said += more
 	if _off or _said < 2 or not GameSettings.get_value("talk_camera"):
 		return
@@ -82,11 +96,17 @@ func line(who: String, more: int, thing: Node3D = null) -> void:
 			_with = speaker
 		if on and _who == thing:
 			return
-		if thing.global_position.distance_to(me.global_position) < THING_FAR:
+		_reach = thing.get_meta("seen_from", THING_FAR)
+		if thing.global_position.distance_to(me.global_position) < _reach:
 			_show_thing(me, thing)
 		return
 	var them := speaker
-	if them == null or them == me or (on and them == _who):
+	if them == null or them == me:
+		return
+	if on and them == _who:
+		_run += 1
+		if not _turned and _said >= LONG_TALK and _run >= 3 and left >= 1 and _k >= 1.0:
+			_other_shoulder(me)
 		return
 	var to := (them.global_position - me.global_position)
 	if to.length() > 7.0 or to.length() < 0.5:
@@ -110,6 +130,7 @@ func _begin(me: Adventurer, them: Node3D, place: Array) -> void:
 		_now = _seen_from(me, ctl.camera.global_transform, ctl.camera.fov, them.global_position.distance_to(me.global_position))
 	on = true
 	_who = them
+	_run = 1
 	_place = place
 	_aim = {}
 	_hidden = 0.0
@@ -117,22 +138,46 @@ func _begin(me: Adventurer, them: Node3D, place: Array) -> void:
 	set_process(true)
 
 
+## Once in a long talk, as a new line begins, slowly.
+func _other_shoulder(me: Adventurer) -> void:
+	_turned = true
+	var place := _choose(me, _who, true)
+	if place.is_empty():
+		return
+	_place = place
+	_aim = {}
+	_set_out(me)
+	_calm = AGAIN
+
+
 ## Up to the shard, or whatever else somebody points at. If it can't be seen from here, the view stays where it is.
 func _show_thing(me: Adventurer, thing: Node3D) -> void:
 	var cam := _controller(me).camera
 	var to := (thing.global_position - me.global_position) * Vector3(1, 0, 1)
 	var side := signf((cam.global_position - me.global_position).dot(to.cross(Vector3.UP)))
-	for p: Array in THING_PLACES:
+	var best := []
+	var most := -INF
+	for i in THING_PLACES.size():
 		for s: float in [1.0, -1.0]:
-			var place := [s if side == 0.0 else s * side, p]
-			if _clear(me, thing, _spot(me, thing, place)):
-				_tall = _height_of(thing)
-				_begin(me, thing, place)
-				_hide_tag(_with if is_instance_valid(_with) else null)
-				return
+			var place := [s if side == 0.0 else s * side, THING_PLACES[i]]
+			var at := _spot(me, thing, place)
+			var worth := -0.03 * i - (0.0 if s > 0.0 else 0.04)
+			if is_instance_valid(_with):      # whoever shows it stands beside it in the picture, not in front
+				worth += minf((thing.global_position - at).angle_to(eyes(_with) - at), APART)
+			if worth > most and _clear(me, thing, at):
+				most = worth
+				best = place
+	if best.is_empty():
+		return
+	_turned = true
+	_tall = _height_of(thing)
+	_begin(me, thing, best)
+	_hide_tag(_with if is_instance_valid(_with) else null)
 
 
 static func _height_of(thing: Node3D) -> float:
+	if thing.has_meta("tall"):
+		return thing.get_meta("tall")
 	var box_ := AABB()
 	for m: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
 		var b := thing.global_transform.affine_inverse() * m.global_transform * m.get_aabb()
@@ -146,6 +191,7 @@ func done() -> void:
 	if not on:
 		return
 	on = false
+	_lane.clear()
 	_hide_tag(null)
 	var me := box.player as Adventurer
 	if me == null or not is_instance_valid(me) or _now.is_empty():
@@ -155,6 +201,36 @@ func done() -> void:
 	if ctl:
 		ctl.look_held = false
 	_set_out(me)
+
+
+## Other people's names fade while the view is on (NameTags asks).
+static func names_away() -> bool:
+	return not _lane.is_empty()
+
+
+## The way of somebody who walks at `at` toward `dir`: round the two who talk, not between them or through the lens.
+static func round_us(at: Vector3, dir: Vector3) -> Vector3:
+	if _lane.is_empty():
+		return dir
+	var p := Vector2(at.x, at.z)
+	var d := Vector2(dir.x, dir.z)
+	var near := Geometry2D.get_closest_point_to_segment(p, _lane[0], _lane[1])
+	var off := p - near
+	var far := off.length()
+	if far > LANE + 0.7 or far < 0.05 or d.dot(off) >= 0.0:
+		return dir
+	var cross := Geometry2D.get_closest_points_between_segments(p, p + d * 4.0, _lane[0], _lane[1])
+	if cross[0].distance_to(cross[1]) >= LANE:
+		return dir
+	off /= far
+	var along := off.orthogonal()
+	var end := _lane[0] - _lane[1]      # round the end that is nearer to where they would cross
+	if cross[1].distance_to(_lane[0]) > cross[1].distance_to(_lane[1]):
+		end = -end
+	if along.dot(end) < 0.0:
+		along = -along
+	var way := (along + off * clampf(LANE - far, 0.0, 1.0)).normalized() * d.length()
+	return Vector3(way.x, dir.y, way.y)
 
 
 func _hide_tag(of: Node3D) -> void:
@@ -169,6 +245,7 @@ func _hide_tag(of: Node3D) -> void:
 func _set_out(_me: Adventurer) -> void:
 	_from = _now.duplicate()
 	_k = 0.0
+	_calm = 0.0
 	_time = 0.0       # the first frame knows how far it is
 
 
@@ -193,6 +270,7 @@ func _may(me: Adventurer) -> bool:
 
 func _let_go() -> void:
 	on = false
+	_lane.clear()
 	_hide_tag(null)
 	_now = {}
 	_who = null
@@ -225,16 +303,22 @@ func _process(delta: float) -> void:
 	var home := _seen_from(me, cam.global_transform, _base_fov, 4.0)
 	var goal := home
 	if on:
-		if _who.global_position.distance_to(me.global_position) > (8.0 if _tall == 0.0 else THING_FAR + 2.0):
+		if _who.global_position.distance_to(me.global_position) > (8.0 if _tall == 0.0 else _reach + 2.0):
 			done()
 		else:
 			_face_each_other(me, delta)
 			goal = _wanted(me, delta)
 			_keep_clear(me, delta)
+			var from := _spot(me, _who, _place)
+			var to := _who.global_position
+			if _tall > 0.0 and to.distance_to(from) > 14.0:
+				to = (_with if is_instance_valid(_with) else me as Node3D).global_position
+			var past := Vector2(to.x - from.x, to.z - from.z).normalized() * 0.8
+			_lane = PackedVector2Array([Vector2(from.x, from.z) - past * 0.5, Vector2(to.x, to.z) + past])
 	if _time <= 0.0:
 		var turn := absf(wrapf(goal.turn - _from.turn, -PI, PI))
 		var way := Vector2(turn * maxf(goal.out, _from.out), Vector2(goal.out - _from.out, goal.up - _from.up).length()).length()
-		_time = clampf(way * 1.6 / FASTEST, EASE, 1.5)
+		_time = clampf(way * 1.6 / FASTEST, maxf(EASE, _calm), maxf(1.5, _calm))
 		if not GameSettings.get_value("camera_shake"):
 			_k = 1.0
 		_look_ahead(me, _from, goal)
@@ -284,7 +368,14 @@ func _spot(me: Adventurer, them: Node3D, place: Array) -> Vector3:
 	var to := (_face_of(them) - mine) * Vector3(1, 0, 1)
 	to = to.normalized()
 	var p: Array = place[1]
-	return mine - to * float(p[0]) + to.cross(Vector3.UP) * float(place[0]) * float(p[1]) + Vector3(0, p[2], 0)
+	var up: float = p[2]
+	if up < -0.1 and _tall_of(them) == 0.0:      # the low ones are low for the one who is looked at, also from a step above
+		up = clampf(_face_of(them).y - 0.2 - mine.y, up - 0.6, up)
+	return mine - to * float(p[0]) + to.cross(Vector3.UP) * float(place[0]) * float(p[1]) + Vector3(0, up, 0)
+
+
+static func _tall_of(them: Node3D) -> float:
+	return 0.0 if them is Adventurer or them.get("look") else 1.0
 
 
 func _wanted(me: Adventurer, delta: float) -> Dictionary:
@@ -310,7 +401,7 @@ func _framed(me: Adventurer, at: Vector3, face: Vector3, free: float) -> Diction
 	var far := maxf(at.distance_to(face), 0.4)
 	var size := get_viewport().get_visible_rect().size
 	var shown := maxf(SHOWN, HEAD * 1.25 / free) if _tall == 0.0 else _tall * 0.5 / THING_SHARE
-	var half := clampf(shown / far, tan(deg_to_rad(9.0)), tan(deg_to_rad(29.0)))
+	var half := clampf(shown / far, tan(deg_to_rad(9.0 if _tall == 0.0 else 5.0)), tan(deg_to_rad(29.0)))
 	var down := 1.0 - 2.0 * clampf(free * 0.5, HEAD / (half * far) * 0.5 + 0.02, 0.42)       # -1 at the bottom, 1 at the top
 	var side := float(_place[0]) * ASIDE * 2.0
 	var d := face - at
@@ -373,8 +464,10 @@ func _bodies(me: Adventurer) -> Array[RID]:
 	return out
 
 
-## The side the camera is on already, the other, further on; [] when a face can't be seen from any of them.
-func _choose(me: Adventurer, them: Node3D) -> Array:
+## Where to look from: the places a face can be seen from, by what stands behind the head there. The side the camera is
+## on already counts a little more, and so does an earlier place in the row. [] when there is none. `other`: from
+## behind the other shoulder only.
+func _choose(me: Adventurer, them: Node3D, other := false) -> Array:
 	var cam := _controller(me).camera
 	var to := (them.global_position - me.global_position) * Vector3(1, 0, 1)
 	var side := signf((cam.global_position - me.global_position).dot(to.cross(Vector3.UP)))
@@ -382,13 +475,57 @@ func _choose(me: Adventurer, them: Node3D) -> Array:
 		side = 1.0
 	if on and not _place.is_empty() and them == _who:
 		side = -float(_place[0])
-	for p: Array in PLACES:
+	var folk := _others(me, them)
+	var best := []
+	var most := -INF
+	for i in PLACES.size():
+		var p: Array = PLACES[i]
 		if -float(p[0]) > to.length() - 0.75:
 			continue      # nose to nose already
-		for s: float in [side, -side]:
-			if _clear(me, them, _spot(me, them, [s, p])):
-				return [s, p]
-	return []
+		for s: float in [side] if other else [side, -side]:
+			var worth := 1.0 - DEARER * i - (0.0 if s == side else OTHER_SIDE)
+			if worth <= most:
+				continue
+			var at := _spot(me, them, [s, p])
+			if not _clear(me, them, at):
+				continue
+			worth += _behind(me, them, at, folk) - 1.0
+			if worth > most:
+				most = worth
+				best = [s, p]
+	return best
+
+
+## Whoever stands near them, and could stand beside the head in the picture.
+func _others(me: Adventurer, them: Node3D) -> Array:
+	return get_tree().get_nodes_in_group("players").filter(func(n: Node) -> bool:
+		return n is Node3D and n != me and n != them and n.is_visible_in_tree() and n.global_position.distance_to(them.global_position) < 6.0)
+
+
+## What the head is seen against, 0 to 1: the street or a bank of grass is nothing, a wall right behind it little, a
+## street of houses, the Wall or the sky everything. Less with another head beside it.
+func _behind(me: Adventurer, them: Node3D, at: Vector3, folk: Array) -> float:
+	var space := me.get_world_3d().direct_space_state
+	var skip: Array[RID] = [me.get_rid()]
+	if them is CollisionObject3D:
+		skip.append((them as CollisionObject3D).get_rid())
+	var face := _face_of(them)
+	var to := (face - at).normalized()
+	var right := to.cross(Vector3.UP).normalized()
+	var good := 0.0
+	for y: float in [0.0, 0.16]:
+		for x: float in [-0.35, -0.16, 0.16, 0.35]:
+			var on_way := (to + right * x + Vector3.UP * y).normalized()
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + on_way * 60.0, 1, skip))
+			if hit.is_empty():
+				good += 1.0
+			elif (hit.normal as Vector3).y < 0.6:
+				good += clampf(at.distance_to(hit.position) / 12.0, 0.2, 1.0)
+	good /= 8.0
+	for n: Node3D in folk:
+		if (eyes(n) - at).normalized().dot(to) > 0.95:
+			good -= 0.35
+	return good
 
 
 func _clear(me: Adventurer, them: Node3D, at: Vector3) -> bool:
@@ -398,14 +535,15 @@ func _clear(me: Adventurer, them: Node3D, at: Vector3) -> bool:
 		skip.append((them as CollisionObject3D).get_rid())
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _ball
-	q.collision_mask = 1
+	q.collision_mask = 1 | FIRE
 	q.exclude = skip
 	q.transform.origin = at
 	if not space.intersect_shape(q, 1).is_empty():
 		return false
 	var face := _face_of(them)
 	for goal: Vector3 in [face + Vector3(0, 0.08, 0), face - Vector3(0, 0.22, 0)]:
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(at, goal, 1, skip)).is_empty():
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, goal, 1 | FIRE, skip))
+		if not hit.is_empty() and (them is Adventurer or hit.collider is Adventurer or (hit.position as Vector3).distance_to(goal) > float(them.get_meta("tall", 0.0))):
 			return false
 	# not through the wall your back is against
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes(me), at, 1, skip)).is_empty()
@@ -417,7 +555,7 @@ func _keep_clear(me: Adventurer, delta: float) -> void:
 		return
 	var skip := _bodies(me)
 	var at := _spot(me, _who, _place)
-	var hit := me.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, _face_of(_who), 1, skip))
+	var hit := me.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, _face_of(_who), 1 | FIRE, skip))
 	if hit.is_empty() and _hidden >= 0.0:      # a passer-by about to walk through the lens
 		var near := PhysicsShapeQueryParameters3D.new()
 		near.shape = _near

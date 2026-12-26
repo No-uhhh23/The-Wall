@@ -529,7 +529,13 @@ func flame(at: Vector3, width: float, height: float, mat := "flame") -> void:
 		s.v.append(p)
 		s.n.append(Vector3.UP)
 		s.uv.append(c)
+	if height >= BIG_FIRE and mat == "flame":
+		_fires.append([p + Vector3(0, height * 0.5, 0), maxf(w * 0.8, 0.2), height])
 
+
+## Flames from this size on hide a face: they get a body nobody bumps into, for whoever looks for a clear view (TalkView).
+const BIG_FIRE := 0.45
+var _fires: Array = []
 
 ## A clay pot standing at `at` (pottery.gd: shapes, options). Every seed is a
 ## different pot. Tall ones can be bumped into.
@@ -922,6 +928,18 @@ func _commit_nodes(parent: Node, node_name: String, cast_shadows: bool, goods_ra
 			Underfoot.tag(cs, sh[2])
 			body.add_child(cs)
 		parent.add_child(body)
+	if not _fires.is_empty():
+		var fires := StaticBody3D.new()
+		fires.name = node_name + "Flames"
+		fires.collision_layer = TalkView.FIRE
+		fires.collision_mask = 0
+		for f: Array in _fires:
+			var cs := CollisionShape3D.new()
+			cs.shape = cyl_shape(f[1], f[2])
+			cs.position = f[0]
+			fires.add_child(cs)
+		parent.add_child(fires)
+		_fires.clear()
 	commit_rugs(parent)
 	herbs.commit(parent)
 	pottery.commit(parent, node_name)

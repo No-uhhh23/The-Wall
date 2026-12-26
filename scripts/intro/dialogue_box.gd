@@ -64,18 +64,19 @@ func _ready() -> void:
 ## words are about: the view goes to it, and stays until a line without one is somebody's.
 func say(lines: Array) -> void:
 	_open()
-	for line in lines:
-		_view.line(line[0], lines.size() if line == lines[0] else 1, line[2] if line.size() > 2 else null)
+	for i in lines.size():
+		var line: Array = lines[i]
+		_view.line(line[0], lines.size() if i == 0 else 1, line[2] if line.size() > 2 else null, lines.size() - 1 - i)
 		_show_line(line[0], line[1])
 		await _advanced
 	_close()
 
 
 ## Shows one line with choices; returns the index picked. `icons`: a small
-## picture before some of the choices (index -> Texture2D).
-func ask(who: String, text: String, options: Array, icons := {}) -> int:
+## picture before some of the choices (index -> Texture2D). `thing`: what the question is about, as in say().
+func ask(who: String, text: String, options: Array, icons := {}, thing: Node3D = null) -> int:
 	_open()
-	_view.line(who, 2)
+	_view.line(who, 2, thing)
 	_show_line(who, text)
 	_finish_typing()
 	_waiting_choice = true

@@ -199,10 +199,27 @@ func _process(delta: float) -> void:
 	if _dark:      # news and key hints wait for the light; what somebody says does not
 		_card.modulate.a = 0.0
 		_prompt.modulate.a = 0.0
+	elif TalkView.names_away():
+		_off_the_face(delta)
+		return
 	else:
 		_tick_notice(delta)
 		_show_ask()
 	_tick_line(delta)
+
+
+## Somebody's face is in the picture, right where words would be: news waits until they have done talking, and
+## what a passer-by says is not worth keeping for long.
+func _off_the_face(delta: float) -> void:
+	for c: Control in [_card, _prompt, _speech]:
+		c.modulate.a = move_toward(c.modulate.a, 0.0, delta / FADE_OUT)
+	_notice_t = 0.0
+	_line_t = 0.0
+	for l: Dictionary in _lines + ([] if _line.is_empty() else [_line]):
+		if not l.has("until"):
+			l["until"] = _now() + 4.0
+	if not _line.is_empty() and _speech.modulate.a <= 0.0 and _now() > float(_line["until"]):
+		_line = {}
 
 
 ## On the climb no bars and slots are down there: words go to the lower edge, under your feet and off your back.

@@ -419,7 +419,7 @@ func _tour() -> void:
 		await _wait_near(hosts.guide, 6.0)
 		_hush()
 		g.face_point(player.global_position)
-		await hosts.dialogue.say(L.TOUR[stop] if stop != "TourWallGate" else L.TOUR[stop].slice(0, -1))
+		await hosts.dialogue.say(_seen_things(L.TOUR[stop] if stop != "TourWallGate" else L.TOUR[stop].slice(0, -1)))
 		if stop == "TourShrine":
 			await _shard_leans()
 		elif stop == "TourWallGate":
@@ -494,14 +494,25 @@ func _shard_leans() -> void:
 		tw.tween_method(follow, 1.0, 1.0, 9.0)
 		tw.tween_method(follow, 1.0, 0.0, 4.0)
 		await get_tree().create_timer(1.3).timeout
-	await hosts.dialogue.say(L.SHARD_LEANS)
+	await hosts.dialogue.say(_seen_things(L.SHARD_LEANS))
+
+
+## The lines with the things they name in place of their words for them.
+func _seen_things(lines: Array) -> Array:
+	return lines.map(func(line: Array) -> Array: return line if line.size() < 3 else [line[0], line[1], _thing(line[2])])
+
+
+func _thing(called: String) -> Node3D:
+	if called == "shrine":
+		return main.find_child("ShrineCrystal", true, false) as Node3D
+	return hosts.props.things.get(called) if hosts.props else null
 
 
 func _touch_the_stone(g: GuideBrain) -> void:
 	if hosts.props and hosts.props.stone_at.is_finite():
 		g.face_point(hosts.props.stone_at)
 	var last: Array = L.TOUR["TourWallGate"].back()
-	var pick := await hosts.dialogue.ask(last[0], last[1], L.TOUCH_OPTIONS)
+	var pick := await hosts.dialogue.ask(last[0], last[1], L.TOUCH_OPTIONS, {}, _thing(last[2]))
 	Journey.flags["touched_stone"] = pick == 0
 	if pick == 0 and hosts.props and hosts.props.stone_at.is_finite():
 		await hosts.props.lay_a_hand(player)
@@ -557,7 +568,7 @@ func _inn() -> void:
 	await _wait_near(hosts.innkeeper, 5.0)
 	hosts.brain_of(hosts.innkeeper).face_point(player.global_position)
 	var why: String = Journey.flags.get("choices", {}).get("why_climb", "gold")
-	await hosts.dialogue.say(L.INN_TALK + L.INN_WHY[why] + L.INN_CLASS.get(SaveGame.class_id, []) + L.INN_TERMS)
+	await hosts.dialogue.say(_seen_things(L.INN_TALK) + L.INN_WHY[why] + L.INN_CLASS.get(SaveGame.class_id, []) + L.INN_TERMS)
 	if hosts.props:
 		hosts.props.refresh()
 	# Odric heads back out and waits by the door for the morning.

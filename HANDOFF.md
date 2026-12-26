@@ -120,6 +120,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   per power in `IN_SHORT`. `tests/class_words_test.gd` holds all of it against a real body. The cloak's words are in the inventory where no item is chosen.
 - **A large interface on a small screen**: `UiTheme.keep_fit(root, room)` shrinks a whole page until it is on the screen (every full page: menu, title, class select, stables, songbook, keys,
   potion book, dice, gifts). New full page: call it after `add_child` and give it a line in `tests/large_interface_test.gd` (seconds), which looks for words and buttons off the screen at 1.5.
+- **What you see while somebody talks** (`intro/talk_view.gd`): among the places from which a face is free it takes the one with the best view behind the head (`_behind`: street and grass banks are worth
+  nothing, houses, Wall and sky a lot, another head beside it costs), low ones included. A talk of four lines or more changes shoulder once, slowly, as a line begins. Bigger flames have a body on physics
+  layer 23 (`TalkView.FIRE`, made by `TownMesh.flame`), which only looking feels. While it is on: other names fade (`NameTags`), news and passing remarks wait (`Notices._off_the_face`), walkers go
+  round (`round_us`, asked by both brains). Things a line names: third entry of the line, a word from `TourProps.things` (boot, ring, gate, stone, keys) or `shrine`; `IntroDirector._seen_things` turns it
+  into the node. New one: `_point(name, middle, height, seen from)`. Tests: `talk_view_test` (bare room), `first_talks_test` (every talk of the first day in the real town; `--shots=DIR --sex= --scale=`).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

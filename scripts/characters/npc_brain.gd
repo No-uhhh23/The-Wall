@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 			return
 		goal = way_round(body.global_position, _target)
 		to_target = (goal - body.global_position) * Vector3(1, 0, 1)
-	body.move_intent = to_target.normalized()
+	body.move_intent = TalkView.round_us(body.global_position, to_target.normalized())
 	body.nav_goal = goal
 	body.wants_sprint = false
 	# Walked into something: step up a ledge, go round or elsewhere otherwise.
