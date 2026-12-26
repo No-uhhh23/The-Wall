@@ -16,6 +16,7 @@ const MP_COL := Color(0.10, 0.56, 0.60)
 var _hp: VitalBar
 var _vitals: Control
 var _calm := CalmFade.new()
+var _coming_back := false
 var _was_quiet := false
 var _st: VitalBar
 var _mp: VitalBar
@@ -242,9 +243,13 @@ func _process(delta: float) -> void:
 	var quiet := RoadQuiet.on and not EssentialsSettings.chosen(CalmFade.KEY, false)      # the climb: only while you run or are hurt
 	if quiet and not _was_quiet:
 		_calm.put_away()
+	_coming_back = (_coming_back or _was_quiet) and not quiet
 	_was_quiet = quiet
 	_weapon_label.visible = not quiet
-	_vitals.modulate.a = _calm.step(delta, (news and not quiet) or CalmFade.fighting(_combatant), quiet or _combatant.arms_away(), 2.0 if quiet else CalmFade.LINGER)
+	var fight := CalmFade.fighting(_combatant)
+	var back := RoadQuiet.much("vitals") if _coming_back and not fight else 1.0      # after the greeting they come softly, stay a while, then rest as always
+	_coming_back = _coming_back and back < 1.0
+	_vitals.modulate.a = back * _calm.step(delta, (news and not quiet) or fight or _coming_back, quiet or _combatant.arms_away(), 2.0 if quiet else CalmFade.LINGER)
 	var eyes_on := locked()
 	if eyes_on != null and _target != eyes_on:
 		show_target(eyes_on)
