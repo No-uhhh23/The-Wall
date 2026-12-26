@@ -486,6 +486,7 @@ static func danger(quest := &"") -> Dictionary:
 	var site: String = c.target.site
 	var xz := site_xz(site)
 	var d := QuestDanger.way(xz)
+	d["own"] = site == "castle" and own_castle(String(crown()["castle"]))
 	if site.begins_with("lair:"):
 		d.level = maxi(d.level, EconomyBalance.boss_level(EconomyBalance.zone_t(xz)))
 	return d
