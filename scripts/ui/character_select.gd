@@ -70,6 +70,7 @@ var _name: LineEdit
 var _dice: Button
 var _panel_style: StyleBoxFlat
 var _begin: Button
+var _back: Button
 var _features: VBoxContainer   # hidden for Lily
 var _hers: Label               # shown instead
 var _style_value: Label
@@ -403,7 +404,7 @@ func _build_looks(parent: Control) -> void:
 	_begin.pressed.connect(_start_game)
 	_begin.focus_entered.connect(_look_at_face.bind(false))
 	v.add_child(_begin)
-	_small(v, "Back", func() -> void: GameFlow.to_title(get_tree()))
+	_back = _small(v, "Back", func() -> void: GameFlow.to_title(get_tree()))
 
 
 # --- pieces -----------------------------------------------------------------
@@ -661,7 +662,12 @@ func _refresh() -> void:
 		b.get_node("Level").text = "level %d" % ClassSkillTrees.ROW_LEVEL[powers[i].row]
 		b.get_node("Sign").queue_redraw()
 		b.focus_neighbor_left = b.get_path_to(_class_buttons[_class_index])
+		b.focus_neighbor_right = b.get_path_to(_begin)
 	_powers[0].focus_neighbor_top = _powers[0].get_path_to(_class_buttons[_class_index])
+	_powers[-1].focus_neighbor_bottom = NodePath(".")
+	for b: Button in [_begin, _back]:
+		b.focus_neighbor_left = b.get_path_to(_powers[-1])
+	_back.focus_neighbor_bottom = NodePath(".")
 	_panel_style.border_color = Color(info.accent, 0.6)
 	var lily := _is_lily()
 	if lily and _name.editable:

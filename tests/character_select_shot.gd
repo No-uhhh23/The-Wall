@@ -28,6 +28,22 @@ func _initialize() -> void:
 	ok(sel.features().is_empty() and not sel._name.editable and sel._name.text == "Lily", "Lily stays Lily")
 	sel._select_class(1)
 	ok(sel._name.editable and sel._name.text == "", "the name box comes back empty")
+	# by pad: every power can be reached, and coming back from them or from the looks never changes who you are
+	sel._in_classes = true
+	sel._class_buttons[2].grab_focus()
+	await _wait(60)
+	var been := []
+	for way in ["right", "down", "down", "right", "down", "left", "left"]:
+		for on in [true, false]:
+			var e := InputEventAction.new()
+			e.action = "ui_" + way
+			e.pressed = on
+			Input.parse_input_event(e)
+			await _wait(1)
+		been.append(root.gui_get_focus_owner())
+	ok(been.slice(0, 3) == sel._powers and been[3] == sel._begin, "the three powers, then on to the journey")
+	ok(been[-1] == sel._class_buttons[2] and sel._class_index == 2, "and back to the same class")
+	sel._select_class(1)
 	sel._select_sex("male")
 	sel._name.text = "  Rowan "
 	sel._step_style(1)

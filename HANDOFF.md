@@ -115,6 +115,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   line a few seconds (`QuestCorner.show_for`), no level, map or compass, one line at a time with key hints first (`Notices`, on the lower edge: `_go_low`). `lift()` brings the rest back one part after the other.
   Stand 20 s or go 14 m back and the marker stands 16 m up the road, with the compass (`IntroDirector._show_the_way`). `EssentialsSettings.chosen(key)` knows what somebody switched by hand (section
   `hand` in essentials.cfg; the file itself lists every option, so its values prove nothing): those stay. Tests: `climb_course_test`, `intro_test`, `intro_resume_test`.
+- **The class select says how each one plays** (`ui/character_select.gd`): one line on who they are, one sentence on fighting (`fights`), "Born with" and three powers with their signs from the skill
+  tree; focus or pointer on a power explains it in full in the same place. What a class is born with stands only in `ClassCatalog.BORN` (Combatant applies it, `born_with()` words it), the few words
+  per power in `IN_SHORT`. `tests/class_words_test.gd` holds all of it against a real body. The cloak's words are in the inventory where no item is chosen.
+- **A large interface on a small screen**: `UiTheme.fit(page, room)` shrinks a whole page until it is on the screen (class select, title, in-game menu; before, Quit and the item page were off it).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

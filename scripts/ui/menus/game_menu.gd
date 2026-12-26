@@ -57,7 +57,7 @@ var current := ""
 
 var _root: Control
 ## The pages need this much; a larger interface on a small screen stops growing there.
-const ROOM := Vector2(1080, 620)
+const ROOM := Vector2(1152, 648)
 var _backdrop: ColorRect
 var _sheet: Control
 var _content: Control
