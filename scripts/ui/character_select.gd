@@ -321,12 +321,12 @@ func _build_looks(parent: Control) -> void:
 	_panel_style.shadow_size = 16
 	_panel_style.content_margin_left = 22
 	_panel_style.content_margin_right = 22
-	_panel_style.content_margin_top = 16
-	_panel_style.content_margin_bottom = 18
+	_panel_style.content_margin_top = 11
+	_panel_style.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", _panel_style)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
+	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
 	_section(v, "Name")
@@ -365,7 +365,7 @@ func _build_looks(parent: Control) -> void:
 		_sex_buttons[s] = b
 
 	_features = VBoxContainer.new()
-	_features.add_theme_constant_override("separation", 5)
+	_features.add_theme_constant_override("separation", 3)
 	v.add_child(_features)
 	_style_value = _stepper(_features, "Hair", _step_style)
 	_swatch_row(_features, "hair_color", Body.HAIR, 10)
@@ -395,10 +395,11 @@ func _build_looks(parent: Control) -> void:
 	_hers.text = "Lily is her own person: her name, her face and her dress are hers alone."
 
 	var keep := _words(v, "italic", 15, TitleTheme.IVORY_DIM)
+	keep.add_theme_constant_override("line_spacing", -4)
 	keep.text = "You stay who you choose for this whole journey. Another journey can be somebody else."
 	v.add_child(HSeparator.new())
 	_begin = Button.new()
-	_begin.custom_minimum_size.y = 48
+	_begin.custom_minimum_size.y = 46
 	_begin.add_theme_font_override("font", TitleTheme.font("heading"))
 	_begin.add_theme_font_size_override("font_size", 20)
 	_begin.pressed.connect(_start_game)
