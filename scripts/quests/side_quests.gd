@@ -187,6 +187,21 @@ func unlocked(id: StringName) -> bool:
 	return after == &"" or state(after).get("state", "") == "done"
 
 
+## The notice board's three for today: drawn once, kept in the save, whatever you open or learn meanwhile.
+func jobs() -> Array:
+	var today := WorldTime.day()
+	var b: Dictionary = book().get("board", {})
+	if int(b.get("day", -1)) != today:
+		b = {"day": today, "ids": Contracts.pick(today, b.get("ids", [])).map(func(id: StringName) -> String: return String(id))}
+		book()["board"] = b
+	return b.ids.map(func(id: String) -> StringName: return StringName(id))
+
+
+## How dangerous what is left of it is for you now ({} when it never leaves town).
+func danger(id: StringName) -> Dictionary:
+	return QuestDanger.of(def(id), int(state(id).get("i", 0)))
+
+
 ## What this person would like to ask of you ("" = nothing).
 func offer_from(giver: String) -> StringName:
 	for id in Data.QUESTS:

@@ -46,7 +46,7 @@ func _all_ids() -> Array:
 	for k in SQ.Bounty.ROGUES:
 		ids.append(SQ.Bounty.quest_id(k))
 	for day in 40:
-		ids.append_array(SQ.Contracts.ids(day))
+		ids.append_array(SQ.Contracts.ids(day) + SQ.Contracts.pick(day))
 	return ids
 
 
@@ -209,7 +209,7 @@ func _beyond() -> void:
 	for m in spawner:
 		m.process_mode = Node.PROCESS_MODE_DISABLED
 	var hp := Combat.health_of(p)
-	for id in SQ.Data.QUESTS.keys() + SQ.Bounty.ROGUES.keys().map(func(k): return SQ.Bounty.quest_id(k)) + SQ.Contracts.ids(3):
+	for id in SQ.Data.QUESTS.keys() + SQ.Bounty.ROGUES.keys().map(func(k): return SQ.Bounty.quest_id(k)) + SQ.Contracts.ids(3) + SQ.Contracts.pick(3):
 		var steps: Array = SQ.def(id).steps
 		if not steps.any(func(st): return st.has("site")):
 			continue

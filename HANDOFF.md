@@ -133,6 +133,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   units of width. `MenuTab.step_back()` is what B does before it closes the menu, `first_focus()` where a controller starts. Test: `quest_page_test` (seconds; `--shots=DIR` with a window).
 - **The notice board holds nothing still** (`quests/bounty_board.gd`): sheets are pinned one a frame before it fades in, likenesses follow one after another (`build_in_steps`, then the person is freed and only the
   SubViewport's picture stays, `_prints`), taking a job changes its own sheet. In town, headless: opening 65 to 13 ms, taking 68 to 11 ms. Test: `notice_board_test` (seconds).
+- **Jobs that suit the hero** (`quests/contract_gen.gd` `pick`, `SideQuests.jobs`): each day one job within a level of you and under 1 km from an open gate, one 2 to 3 levels up, one a dare that pays 2.4 times
+  as much; drawn once, kept in the save (`flags.side.board`), nothing two days running. A job is wholly in its id (`ct_<day>_<slot>_<arch>_<kind>_<what>`); three-part ids are from older saves and stay
+  what they were. `QuestDanger` says how strong the creatures are at the spot and on the straight way from the nearest open gate, in the same words on the board, in the offer (`DialogueBox.ask(..., note)`)
+  and on the quest page. Side quests and posters ask for about two levels under their creatures (list: `jobs_test -- --list`). Test: `jobs_test` (seconds).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

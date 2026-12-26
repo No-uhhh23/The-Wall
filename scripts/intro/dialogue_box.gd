@@ -74,10 +74,12 @@ func say(lines: Array) -> void:
 
 ## Shows one line with choices; returns the index picked. `icons`: a small
 ## picture before some of the choices (index -> Texture2D). `thing`: what the question is about, as in say().
-func ask(who: String, text: String, options: Array, icons := {}, thing: Node3D = null) -> int:
+func ask(who: String, text: String, options: Array, icons := {}, thing: Node3D = null, note := "") -> int:
 	_open()
 	_view.line(who, 2, thing)
 	_show_line(who, text)
+	if note != "":      # not said by anybody: what you should know before you answer
+		_text.append_text("\n[font_size=18]%s[/font_size]" % note)
 	_finish_typing()
 	_waiting_choice = true
 	_hint.modulate.a = 0.0

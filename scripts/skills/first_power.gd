@@ -59,7 +59,8 @@ static func sign_of() -> String:
 
 
 func _hud() -> Node:
-	return get_node("/root/Essentials").hud      # by path: tests name this class before the autoloads are there
+	var hud: Variant = get_node("/root/Essentials").hud
+	return hud if is_instance_valid(hud) else null      # by path: tests name this class before the autoloads are there
 
 
 func calm() -> bool:

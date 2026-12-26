@@ -11,6 +11,7 @@ const Contracts := preload("res://scripts/quests/contract_gen.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const ADVENTURER := "res://scenes/characters/adventurer.tscn"
 const INK := Color(0.2, 0.12, 0.07)
+const BLOOD := Color(0.56, 0.07, 0.06)
 const PAPER := Color(0.87, 0.79, 0.61)
 
 const PRINT := """shader_type canvas_item;
@@ -177,7 +178,7 @@ func _fill(now: int) -> void:
 	if keys.is_empty():
 		_row.add_child(UiTheme.label("Every poster has been torn down. That was you.", "Italic"))
 	_jobs.add_child(UiTheme.label("TODAY'S JOBS", "Subheading"))
-	for id in Contracts.ids(WorldTime.day()):
+	for id: StringName in SideQuests.jobs():
 		_jobs.add_child(_job(id))
 		await get_tree().process_frame
 		if not _still(now):
@@ -231,6 +232,18 @@ func _ink(text: String, size: int, wrap := true, kind := "") -> Label:
 	return l
 
 
+## How strong it is out there for you, and how far. What you can't win stands out, in words and in red.
+func _say_danger(id: StringName, box: Control) -> void:
+	var d := SideQuests.danger(id)
+	if d.is_empty():
+		return
+	var l := _ink(QuestDanger.words(d), 16, false)
+	if d.level > PlayerData.level + QuestDanger.HARD:
+		l.add_theme_color_override("font_color", BLOOD)
+	box.add_child(l)
+	box.add_child(_ink(QuestDanger.road(d), 13))
+
+
 func _take(id: StringName, box: Control) -> void:
 	var s: String = SideQuests.state(id).get("state", "")
 	if s != "":
@@ -269,18 +282,20 @@ func _poster(key: String, i: int) -> Control:
 	var pay := SideQuests.rewards(id)
 	v.add_child(_ink("%d GOLD   ·   alive, %d" % [pay.gold, int(pay.gold * 1.25)], 18, false))
 	v.add_child(_ink("Last seen: %s" % r.place, 14, false))
+	_say_danger(id, v)
 	_take(id, v)
 	return sh[0]
 
 
 func _job(id: StringName) -> Control:
 	var d := SideQuests.def(id)
-	var sh := _sheet(0.0, 310)
+	var sh := _sheet(0.0, 460)
 	var v: VBoxContainer = sh[1]
 	v.add_child(_ink(d.title, 19))
 	v.add_child(_ink(d.summary, 14))
 	var pay := SideQuests.rewards(id)
-	v.add_child(_ink("%d gold   ·   %s" % [pay.gold, d.place], 15, false))
+	v.add_child(_ink(("%d gold, for the bold" if Contracts.is_dare(id) else "%d gold") % pay.gold, 17 if Contracts.is_dare(id) else 15, false))
+	_say_danger(id, v)
 	_take(id, v)
 	return sh[0]
 
