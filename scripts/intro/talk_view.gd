@@ -26,7 +26,8 @@ const LONG_TALK := 4           # lines
 const LANE := 1.3              # metres that walkers keep from the two who talk
 
 ## The same for a thing far above: past your shoulder, so that nothing of you stands in front of it.
-const THING_PLACES := [[-0.45, 0.50, 0.15], [-0.45, 0.80, 0.30], [0.75, 0.75, 0.45], [-1.2, 0.30, 0.20]]
+const THING_PLACES := [[-0.45, 0.50, 0.15], [-0.45, 0.80, 0.30], [0.75, 0.75, 0.45], [-1.2, 0.30, 0.20], [-0.6, 1.5, 0.15], [-0.4, 2.3, 0.2]]
+const APART := 0.30            # radians between the thing and whoever shows it: from here on they are beside each other
 const THING_SHARE := 0.40      # of the picture's height
 const THING_FAR := 18.0
 const FIRE := 1 << 22           # physics layer 23: nothing but the bigger flames (TownMesh), for looking only
@@ -154,15 +155,24 @@ func _show_thing(me: Adventurer, thing: Node3D) -> void:
 	var cam := _controller(me).camera
 	var to := (thing.global_position - me.global_position) * Vector3(1, 0, 1)
 	var side := signf((cam.global_position - me.global_position).dot(to.cross(Vector3.UP)))
-	for p: Array in THING_PLACES:
+	var best := []
+	var most := -INF
+	for i in THING_PLACES.size():
 		for s: float in [1.0, -1.0]:
-			var place := [s if side == 0.0 else s * side, p]
-			if _clear(me, thing, _spot(me, thing, place)):
-				_turned = true
-				_tall = _height_of(thing)
-				_begin(me, thing, place)
-				_hide_tag(_with if is_instance_valid(_with) else null)
-				return
+			var place := [s if side == 0.0 else s * side, THING_PLACES[i]]
+			var at := _spot(me, thing, place)
+			var worth := -0.03 * i - (0.0 if s > 0.0 else 0.04)
+			if is_instance_valid(_with):      # whoever shows it stands beside it in the picture, not in front
+				worth += minf((thing.global_position - at).angle_to(eyes(_with) - at), APART)
+			if worth > most and _clear(me, thing, at):
+				most = worth
+				best = place
+	if best.is_empty():
+		return
+	_turned = true
+	_tall = _height_of(thing)
+	_begin(me, thing, best)
+	_hide_tag(_with if is_instance_valid(_with) else null)
 
 
 static func _height_of(thing: Node3D) -> float:
