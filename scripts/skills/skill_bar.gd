@@ -113,7 +113,27 @@ static func telling() -> bool:
 	return not _owed.is_empty() or (_banner_tw != null and _banner_tw.is_valid())
 
 
+static var _over: Control      # the banner, while it is up
+
+
+## Marks over people's heads step aside for the news: call it every frame with the marks that are up.
+static func keep_clear(marks: Array, delta: float) -> void:
+	var up := is_instance_valid(_over) and _over.is_visible_in_tree() and _over.modulate.a > 0.01
+	var box := Rect2()
+	var cam: Camera3D = null
+	for m: Label3D in marks:
+		if not up and m.modulate.a == 1.0:
+			continue
+		if up and cam == null:
+			cam = m.get_viewport().get_camera_3d()
+			box = (_over.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, _over.size)).grow(24.0)
+		var under := up and cam != null and not cam.is_position_behind(m.global_position) and box.has_point(cam.unproject_position(m.global_position))
+		m.modulate.a = move_toward(m.modulate.a, 0.0 if under else 1.0, delta * 5.0)
+		m.outline_modulate.a = m.modulate.a
+
+
 func _show_banner(title: String, sub: String) -> void:
+	_over = _banner
 	_banner_title.text = title
 	_banner_sub.text = sub
 	if _banner_tw:

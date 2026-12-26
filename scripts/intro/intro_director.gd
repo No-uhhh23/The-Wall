@@ -395,6 +395,7 @@ var _toured := false
 func _hush() -> void:
 	_chatting = false
 	var mouth := hosts.guide.get_node_or_null("BarkVoice") as AudioStreamPlayer3D
+	People.voice.forget(mouth)
 	if mouth and mouth.playing:
 		create_tween().tween_property(mouth, "volume_db", -40.0, 0.3).finished.connect(func() -> void: mouth.stop())
 

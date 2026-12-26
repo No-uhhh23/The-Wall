@@ -157,8 +157,12 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 	for kind in Kind.size():
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
+	var stamp: Array = []
+	await Pace.on_worker(func() -> void: stamp.assign([PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, ACROSS, _plain(keep), sizes, hash(TRAILS._mask)]), "scatter: stamp")
+	if not is_inside_tree():
+		return
 	var plan: Variant = await Pace.cached("beyond_scatter" + String({"PlantsNorth": "_north", "PlantsRim": "_rim"}.get(title, "")),
-			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, ACROSS, _plain(keep), sizes, hash(TRAILS._mask)],
+			stamp,
 			func() -> Variant: return _plan_all(cells), "scatter: plan")
 	if plan == null:      # the game was ended while it was being worked out
 		return
@@ -177,6 +181,7 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 		var middle := (Vector2(cell.cx, cell.cz) + Vector2(0.5, 0.5)) * CELL - Vector2.ONE * BeyondWorldGen.HALF
 		near.add(middle, ROCKS_FROM, _build_rocks.bind(cell))
 		near.add(middle, REST_FROM, _build_rest.bind(cell, plants))
+	(plan as Array).clear()      # each cell goes when it is built: all of them at the end held up a frame
 	if near:
 		await near.whole(_from)
 
@@ -339,7 +344,6 @@ func _build_rest(cell: Dictionary, field: PlantField) -> void:
 		return
 	var body := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
-	PhysicsServer3D.body_set_space(body, get_world_3d().space)
 	_bodies.append(body)
 	var n_shapes := 0
 	for sh: Array in cell.shapes:
@@ -349,6 +353,8 @@ func _build_rest(cell: Dictionary, field: PlantField) -> void:
 			await Pace.rest("scatter: shapes")
 			if not is_inside_tree():      # you left meanwhile, and the body went with the land
 				return
+	# Last: Jolt builds a body that is in the space anew for every shape it gets (thousands: 30 slow frames).
+	PhysicsServer3D.body_set_space(body, get_world_3d().space)
 	for pl: Array in cell.plants:
 		field.add(pl[0], pl[1], pl[2])
 	instance_count += cell.plants.size()

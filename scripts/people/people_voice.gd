@@ -17,6 +17,9 @@ extends Node
 ## to be a made-up babble for those. It sounded awful; do not bring it back.)
 ## The dialogue box tells us each line (DialogueBox.line_shown); barks in the
 ## world come through say_at().
+## Nothing is read from disk on the main thread: the lists of all voices are read once
+## at the start, a clip on a worker when somebody speaks, one after the other. The words
+## never wait for it, and a clip whose line is over by then is dropped.
 
 const CFG := "user://people.cfg"
 const MODES := ["spoken", "off"]
@@ -49,6 +52,9 @@ const TALK_PAN := 0.55
 const VOICE_BUS_DB := -4.0
 ## Music dips this far while someone is speaking, as most games do.
 const MUSIC_DUCK_DB := -5.0
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const SHELF := 3 * 1024 * 1024      # bytes of clips kept for saying again
+const TOO_LATE := 1500              # ms after which a word in passing is let go
 
 var mode := "spoken"
 var volume := 0.9
@@ -58,7 +64,15 @@ var _player: AudioStreamPlayer
 var _speaking_tts := false
 var _line_serial := 0
 var _missing_logged := {}        # paths already written to MISSING_LOG this run
-var _packs := {}                 # voice -> {hash: [offset, length]} from audio/voices/<voice>.vpack (tools/voices/pack.py)
+var _packs := {}                 # voice -> {hash: Vector2i(offset, length)} from audio/voices/<voice>.vpack (tools/voices/pack.py)
+var _lists := {"done": false, "packs": {}, "loose": {}}      # filled on a worker
+var _bank := false
+var _shelf := {}                 # path -> clip: the last ones heard, oldest first
+var _shelf_bytes := {}           # path -> size
+var _asked: Array = []           # [player, paths, ticket, msec] still to be read
+var _now: Array = []             # the one being read
+var _read := {"done": true}      # its clips
+var _tickets := 0
 var _talk: AudioStreamPlayer3D   # the speaker's own mouth during a dialogue line
 var _box: Node                   # the DialogueBox we listen to
 var _duck: AudioEffectAmplify
@@ -73,6 +87,8 @@ func _ready() -> void:
 	add_child(_player)
 	_load_settings()
 	_find_tts_voices()
+	_bank = DirAccess.dir_exists_absolute(BANK_DIR)
+	Pace.background(_read_lists.bind(_lists), "voices: lists")
 
 
 func _load_settings() -> void:
@@ -124,7 +140,7 @@ func can_speak() -> bool:
 
 ## True when the rendered voice bank is in the game.
 func has_bank() -> bool:
-	return DirAccess.dir_exists_absolute(BANK_DIR)
+	return _bank
 
 
 func active_mode() -> String:
@@ -164,6 +180,8 @@ func _music_duck() -> AudioEffectAmplify:
 
 
 func _process(delta: float) -> void:
+	if not _now.is_empty() and _read.done:
+		_clips_read()
 	var speaking := (_player and _player.playing) or (_talk and is_instance_valid(_talk) and _talk.playing) or _speaking_tts
 	var want := MUSIC_DUCK_DB if speaking else 0.0
 	# Quick to dip, slow to come back.
@@ -421,36 +439,110 @@ func bank_clips(who: String, text: String) -> Array:
 ## The bank is packed, one file per voice (12,000 loose clips made every
 ## fresh import crawl). A loose clip, freshly rendered and not packed yet, wins.
 func _pack(voice: String) -> Dictionary:
-	if _packs.has(voice):
-		return _packs[voice]
+	if _lists.done:
+		return _lists.packs.get(voice, {})
+	if not _packs.has(voice):      # somebody speaks before the lists are in
+		_packs[voice] = _read_list("%s/%s.vpack" % [BANK_DIR, voice])
+	return _packs[voice]
+
+
+static func _read_list(path: String) -> Dictionary:
 	var idx := {}
-	var f := FileAccess.open("%s/%s.vpack" % [BANK_DIR, voice], FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f and f.get_buffer(4).get_string_from_ascii() == "VPK1":
 		var n := f.get_32()
+		var all := f.get_buffer(n * 24)
 		for i in n:
-			var h := f.get_buffer(16).get_string_from_ascii()
-			var off := f.get_32()
-			idx[h] = [off, f.get_32()]
-	_packs[voice] = idx
+			var o := i * 24
+			idx[all.slice(o, o + 16).get_string_from_ascii()] = Vector2i(all.decode_u32(o + 16), all.decode_u32(o + 20))
 	return idx
 
 
+## On a worker: files only, nothing here may ask the main thread for anything.
+static func _read_lists(into: Dictionary) -> void:
+	for name in DirAccess.get_files_at(BANK_DIR):
+		if name.ends_with(".vpack"):
+			into.packs[name.get_basename()] = _read_list(BANK_DIR + "/" + name)
+	for dir in DirAccess.get_directories_at(BANK_DIR):
+		for name in DirAccess.get_files_at(BANK_DIR + "/" + dir):
+			into.loose["%s/%s/%s" % [BANK_DIR, dir, name.trim_suffix(".import").trim_suffix(".remap")]] = true
+	into.done = true
+
+
+func _is_loose(path: String) -> bool:
+	return _lists.loose.has(path) if _lists.done else ResourceLoader.exists(path)
+
+
 func _has_clip(path: String) -> bool:
-	return ResourceLoader.exists(path) or _pack(path.get_base_dir().get_file()).has(path.get_file().get_basename())
+	return _is_loose(path) or _pack(path.get_base_dir().get_file()).has(path.get_file().get_basename())
 
 
-func _clip(path: String) -> AudioStream:
-	if ResourceLoader.exists(path):
-		return load(path)
-	var voice := path.get_base_dir().get_file()
-	var at: Array = _pack(voice).get(path.get_file().get_basename(), [])
-	if at.is_empty():
-		return null
-	var f := FileAccess.open("%s/%s.vpack" % [BANK_DIR, voice], FileAccess.READ)
-	if f == null:
-		return null
-	f.seek(at[0])
-	return AudioStreamOggVorbis.load_from_buffer(f.get_buffer(at[1]))
+## Starts reading what was asked for next, what is said to you before what is said in passing.
+func _read_next() -> void:
+	while _now.is_empty() and not _asked.is_empty():
+		var next := 0
+		for i in _asked.size():
+			if _asked[i][0] == _player or _asked[i][0] == _talk:
+				next = i
+		var ask: Array = _asked.pop_at(next)
+		if not _still_wanted(ask):
+			continue
+		var want: Array = []      # [path, file or "", offset, length]
+		for path: String in ask[1]:
+			if _shelf.has(path):
+				continue
+			var voice := path.get_base_dir().get_file()
+			var at: Vector2i = _pack(voice).get(path.get_file().get_basename(), Vector2i.ZERO)
+			want.append([path, "" if _is_loose(path) else "%s/%s.vpack" % [BANK_DIR, voice], at.x, at.y])
+		_now = ask
+		_read = {"done": false, "clips": {}}
+		Pace.background(_read_clips.bind(want, _read), "voices: clip")
+
+
+## On a worker.
+static func _read_clips(want: Array, into: Dictionary) -> void:
+	for w: Array in want:
+		if w[1] == "":
+			into.clips[w[0]] = [load(w[0]), 0]
+			continue
+		var f := FileAccess.open(w[1], FileAccess.READ)
+		if f and w[3] > 0:
+			f.seek(w[2])
+			into.clips[w[0]] = [AudioStreamOggVorbis.load_from_buffer(f.get_buffer(w[3])), w[3]]
+	into.done = true
+
+
+func _clips_read() -> void:
+	var ask := _now
+	_now = []
+	for path: String in _read.clips:
+		if _read.clips[path][0]:
+			_shelf[path] = _read.clips[path][0]
+			_shelf_bytes[path] = _read.clips[path][1]
+	if _still_wanted(ask):
+		_start(ask[0], ask[1])
+	var held := 0
+	for b: int in _shelf_bytes.values():
+		held += b
+	for path: String in _shelf.keys():
+		if held <= SHELF:
+			break
+		held -= int(_shelf_bytes[path])
+		_shelf.erase(path)
+		_shelf_bytes.erase(path)
+	_read_next()
+
+
+func _still_wanted(ask: Array) -> bool:
+	if not is_instance_valid(ask[0]) or not (ask[0] as Node).is_inside_tree() or int(ask[0].get_meta("ticket", -1)) != ask[2]:
+		return false
+	return ask[0] == _player or ask[0] == _talk or Time.get_ticks_msec() - int(ask[3]) < TOO_LATE
+
+
+## Whatever this mouth was about to say, it doesn't.
+func forget(mouth: Variant) -> void:
+	if is_instance_valid(mouth):
+		mouth.set_meta("ticket", -1)
 
 
 func _log_missing(voice: String, missing: Array) -> void:
@@ -475,9 +567,26 @@ func _play_clips(player: Node, paths: Array) -> void:
 	if player == _player and _speaking_tts:
 		DisplayServer.tts_stop()
 		_speaking_tts = false
+	_tickets += 1
+	player.set_meta("ticket", _tickets)
+	player.stop()
+	if paths.all(func(p: String) -> bool: return _shelf.has(p)):
+		_start(player, paths)
+		return
+	_asked.append([player, paths, _tickets, Time.get_ticks_msec()])
+	_read_next()
+
+
+func _start(player: Node, paths: Array) -> void:
+	for path: String in paths:
+		if not _shelf.has(path):
+			return
+		var clip: AudioStream = _shelf[path]      # now the newest on the shelf
+		_shelf.erase(path)
+		_shelf[path] = clip
 	var stream: AudioStream
 	if paths.size() == 1:
-		stream = _clip(paths[0])
+		stream = _shelf[paths[0]]
 	else:
 		var pl := AudioStreamPlaylist.new()
 		pl.loop = false
@@ -485,10 +594,8 @@ func _play_clips(player: Node, paths: Array) -> void:
 		pl.fade_time = 0.0
 		pl.stream_count = mini(paths.size(), AudioStreamPlaylist.MAX_STREAMS)
 		for i in pl.stream_count:
-			pl.set_list_stream(i, _clip(paths[i]))
+			pl.set_list_stream(i, _shelf[paths[i]])
 		stream = pl
-	if stream == null:
-		return
 	player.stream = stream
 	var db := linear_to_db(maxf(volume, 0.001))
 	if player is AudioStreamPlayer:
@@ -500,6 +607,8 @@ func _play_clips(player: Node, paths: Array) -> void:
 
 func stop() -> void:
 	_line_serial += 1
+	forget(_player)
+	forget(_talk)
 	if _player and _player.playing:
 		_player.stop()
 	if _talk and is_instance_valid(_talk) and _talk.playing:

@@ -71,6 +71,7 @@ func _process(delta: float) -> void:
 		return
 	for key in _held:
 		_keep(key)
+	SkillBar.keep_clear(_signs.values(), delta)
 	_t -= delta
 	if _t > 0.0:
 		return

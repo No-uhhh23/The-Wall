@@ -2320,6 +2320,16 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
+**Voices are read beside the game (Dec 26).** `PeopleVoice`: the lists of all voices (65, about 6 MB) are read on a worker at the
+start, clips on a worker one after the other (`_read_next`, `_clips_read`), the last 3 MB are kept. Words never wait. Each
+mouth carries a `ticket`; a clip whose ticket is old is dropped, so skipping never plays an old line. To silence a mouth that may
+not have begun yet: `voice.forget(mouth)`, then `stop()`. Test, alone: `tests/voice_read_test.gd`.
+
+**Solid things beyond the Wall (Dec 26).** Add all shapes to a body first and put it into the space last
+(`beyond_scatter._build_rest`): Jolt builds a body in the space anew for each shape. Work of several ms (hiding places, puzzle
+stones, stamps of stored plans) belongs in `Pace.on_worker`; a big array let go at once also holds up a frame.
+Tests: `tests/solid_in_time_test.gd`; slow frames of a walk: `/mnt/project-files/overnight/tools/spikes.gd`.
+
 **How the story opens (Dec 26).**
 - One thing at a time: act and chapter title (`TitleCard`, alone, other HUD layers step aside), then the level banner
   (`SkillBar` owes it), then tips (`EssentialsHud`). A talk, a fight or a menu holds all three back; nothing owed is lost.

@@ -214,8 +214,8 @@ static func _cave_floor(C: Vector3, R: float, hw: float, mouth_z: float, seed_va
 
 
 ## Turned earth lying on the land: a low heap `h` high whose edge runs out into
-## the ground, clods and all.
-static func earth(root: Node3D, c: Vector3, r: float, h: float, land: Callable, seed_value: int) -> void:
+## the ground, clods and all. Pure work, for a worker; lay_earth() puts it down.
+static func earth_mesh(c: Vector3, r: float, h: float, land: Callable, seed_value: int) -> Mesh:
 	var n := FastNoiseLite.new()
 	n.seed = seed_value
 	n.frequency = 1.4
@@ -240,7 +240,11 @@ static func earth(root: Node3D, c: Vector3, r: float, h: float, land: Callable, 
 				idx.append(q)
 	var m := BeyondRocks.Shell.new()
 	m.add(pts, idx, deep, 0.5, false)
-	_add(root, m.commit(null), material("floor", "dug"), "Earth")
+	return m.commit(null)
+
+
+static func lay_earth(root: Node3D, m: Mesh) -> void:
+	_add(root, m, material("floor", "dug"), "Earth")
 
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
