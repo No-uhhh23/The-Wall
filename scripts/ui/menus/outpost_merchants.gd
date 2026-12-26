@@ -145,7 +145,7 @@ func open_shop(shop: Dictionary, st: Dictionary = {}) -> void:
 		TurnTo.face_point(body, _player.global_position)
 	await shop_menu.trade(shop)
 	if body and is_instance_valid(body):
-		TurnTo.face(body, st.yaw)
+		TurnTo.back(body, st.yaw)
 
 
 static func after_hours(shop: Dictionary) -> bool:

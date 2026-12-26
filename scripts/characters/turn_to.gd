@@ -3,6 +3,8 @@ extends Node
 ## People turn to you like people: the head goes first, the body follows with soft ends (half round in about 0.6 s), and
 ## past 60 degrees the feet step. Whoever starts a talk calls face() and goes on: nothing waits for the turn.
 ##   TurnTo.face(body, yaw)          turns by itself and is gone when it is done (nothing runs while nobody turns)
+##   TurnTo.back(body, yaw)          the same after a breath: the talk or the trade is over
+## Who sits or is busy (`seated`, or the meta "planted") turns head and shoulders only.
 ##   TurnTo.track(body, yaw, delta)  one tick, for those who follow you with their eyes every tick anyway
 ## One of the two at a time for the same person; asking again on the way only moves the goal.
 
@@ -10,14 +12,16 @@ const QUICK := 11.0           # how hard the spring pulls
 const FASTEST := 9.5          # radians a second: 9 degrees a frame at 60
 const THERE := 0.004
 const STEPS_FROM := PI / 3.0
+const BREATH := 0.7
+const GLANCE := 8.0           # seconds somebody sitting keeps looking your way
 
 var goal := 0.0
 var _body: Node3D
+var _wait := 0.0
+var _glance := GLANCE
 
 
 static func face(body: Node3D, yaw: float) -> void:
-	if body is Adventurer and (body as Adventurer).look and (body as Adventurer).look.seated:
-		return
 	var t := at(body)
 	if t == null:
 		if absf(angle_difference(body.rotation.y, yaw)) < THERE:
@@ -27,6 +31,19 @@ static func face(body: Node3D, yaw: float) -> void:
 		t._body = body
 		body.add_child(t)
 	t.goal = yaw
+	t._wait = 0.0
+	t._glance = GLANCE
+
+
+static func back(body: Node3D, yaw: float) -> void:
+	face(body, yaw)
+	var t := at(body)
+	if t:
+		t._wait = BREATH
+
+
+static func stays_put(body: Node3D) -> bool:
+	return body.has_meta(&"planted") or (body is Adventurer and (body as Adventurer).look and (body as Adventurer).look.seated)
 
 
 static func face_point(body: Node3D, p: Vector3) -> void:
@@ -72,6 +89,17 @@ static func track(body: Node3D, yaw: float, delta: float) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if _wait > 0.0:
+		_wait -= delta
+		return
+	if stays_put(_body):
+		var aside := angle_difference(_body.rotation.y, goal)
+		_glance -= delta
+		if _glance <= 0.0 or absf(aside) < THERE or not _body is Adventurer:
+			queue_free()
+		elif (_body as Adventurer).look:
+			(_body as Adventurer).look.turning(aside)
+		return
 	if (_body is CharacterBody3D and (_body as CharacterBody3D).velocity.length() > 0.5) or track(_body, goal, delta):
 		if _body is Adventurer and (_body as Adventurer).look:
 			(_body as Adventurer).look.turn_speed = 0.0

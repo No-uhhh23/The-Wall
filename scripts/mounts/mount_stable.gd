@@ -186,4 +186,4 @@ func talk() -> void:
 
 func _reset_keeper() -> void:
 	if keeper and is_instance_valid(keeper):
-		TurnTo.face(keeper, keeper_yaw)
+		TurnTo.back(keeper, keeper_yaw)

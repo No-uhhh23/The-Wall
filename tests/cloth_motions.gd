@@ -22,7 +22,7 @@ static func world(root: Node) -> Node3D:
 	return w
 
 
-## who: "set:class:sex"; "garb" is the class's own clothes.
+## who: "set:class:sex"; "garb" is the class's own clothes, "folk_gown" and the like work clothes.
 static func person(w: Node3D, who: String, motion: String) -> Adventurer:
 	var p := who.split(":")
 	var a: Adventurer = load(ADV).instantiate()
@@ -36,7 +36,10 @@ static func person(w: Node3D, who: String, motion: String) -> Adventurer:
 		brain.set_physics_process(false)
 		brain.set_process(false)
 	var eq := Equipment.of(a)
-	if p[0] != "garb":
+	if p[0].begins_with("folk_"):
+		a.look.set_cloak_visible(false)
+		a.look.set_garb(p[0], Color(0.25, 0.36, 0.56))
+	elif p[0] != "garb":
 		for s in CharacterLook.GARB_SLOTS:
 			eq.equip("%s_%s" % [p[0], s])
 	if MOTIONS[motion][2] != "":
