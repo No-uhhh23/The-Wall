@@ -29,6 +29,7 @@ static var _showing: Node
 func _ready() -> void:
 	name = "BossFightBar"
 	layer = 5
+	add_to_group(DeathCard.ASIDE)
 	_box = Control.new()
 	_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_box.position = Vector2(-W * 0.5, TOP)

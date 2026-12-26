@@ -638,6 +638,7 @@ func _build_bar() -> void:
 	_bar = CanvasLayer.new()
 	_bar.name = "BossBar"
 	_bar.layer = 5
+	_bar.add_to_group(DeathCard.ASIDE)
 	add_child(_bar)
 	var box := Control.new()
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)

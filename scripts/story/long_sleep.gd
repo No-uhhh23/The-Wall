@@ -298,6 +298,7 @@ func end_raid() -> String:
 func _build_bar() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 6
+	layer.add_to_group(DeathCard.ASIDE)
 	add_child(layer)
 	_bar = Control.new()
 	_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)

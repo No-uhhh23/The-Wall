@@ -2320,6 +2320,12 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
+**Your own death (Dec 26).** `DeathCard` (`scripts/combat/death_card.gd`) draws the word, who did it and what it cost
+(`DeathCard.cost`, from `PlayerAssist`), all on a layer of its own. Every other layer in play gets a clear `CanvasModulate` for that time, so
+nothing on it is switched and nothing is lost: a new HUD layer needs `add_to_group(DeathCard.ASIDE)`. Notes, tips and titles wait
+(`DeathCard.up`). `PlayerController._lying` raises the camera over the body. A creature that is one of a kind: `"named": true` in
+MobCatalog (no "a"). Test and pictures: `tests/death_card_test.gd` (`--town`, `--shots=DIR`).
+
 **Voices are read beside the game (Dec 26).** `PeopleVoice`: the lists of all voices (65, about 6 MB) are read on a worker at the
 start, clips on a worker one after the other (`_read_next`, `_clips_read`), the last 3 MB are kept. Words never wait. Each
 mouth carries a `ticket`; a clip whose ticket is old is dropped, so skipping never plays an old line. To silence a mouth that may

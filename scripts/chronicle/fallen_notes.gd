@@ -350,6 +350,7 @@ func _read(n: Dictionary) -> void:
 func _build_card() -> void:
 	_card = CanvasLayer.new()
 	_card.layer = 43
+	_card.add_to_group(DeathCard.ASIDE)
 	add_child(_card)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)

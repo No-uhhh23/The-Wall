@@ -67,6 +67,7 @@ func _build_plate() -> void:
 	_plate.position = Vector2(28, 152)      # under the day and hour
 	var under := CanvasLayer.new()      # with the clock, not with the book: a black screen covers it
 	under.layer = 8
+	under.add_to_group(DeathCard.ASIDE)
 	add_child(under)
 	_holder = Control.new()
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE

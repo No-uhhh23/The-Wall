@@ -214,9 +214,14 @@ func _on_loot_dropped(bag: Node) -> void:
 		n += int(e.get("count", 1)) if e is Dictionary else 1
 	var gold := int(bag.get("gold"))
 	if n == 0 and gold == 0:
-		hud.recap("You carried nothing of value. Nothing was lost.")
+		DeathCard.cost("You carried nothing of value. Nothing is lost.")
 	else:
-		hud.recap("Left where you fell: %d item%s and %d gold.\nIt shows on your compass until someone takes it." % [n, "" if n == 1 else "s", gold])
+		var what: PackedStringArray = []
+		if n > 0:
+			what.append("%d item%s" % [n, "" if n == 1 else "s"])
+		if gold > 0:
+			what.append("%d gold" % gold)
+		DeathCard.cost("Left where you fell: %s." % " and ".join(what), true)
 
 
 func _on_died(_killer: Node) -> void:

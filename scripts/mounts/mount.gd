@@ -628,6 +628,7 @@ func _build() -> void:
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
+	_hud.add_to_group(DeathCard.ASIDE)
 	add_child(_hud)
 	_hint = _label(17)
 	_hint.anchor_top = 1.0      # over the skill slots, their XP bar and "Carrying ..."
