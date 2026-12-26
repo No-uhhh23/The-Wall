@@ -57,6 +57,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	visibility_changed.connect(func() -> void:      # a tip hidden by a talk or a title is read afterwards
+		if _tip_tw and _tip_tw.is_valid():
+			if visible:
+				_tip_tw.play()
+			else:
+				_tip_tw.pause())
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -419,7 +425,7 @@ func _next_tip() -> void:
 		return
 	_tip_busy = true
 	# One thing to read at a time, and the song's name stands where a long card would.
-	if Notices.busy() or Blackout.is_dark() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
+	if TitleCard.due > 0 or SkillBar.telling() or not visible or Notices.busy() or Blackout.is_dark() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)
 		return
 	var t: Array = _tip_queue.pop_front()

@@ -9,6 +9,7 @@ const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 const DRAW := 1.5             # seconds the sign takes
 const IN := 0.7
 const OUT := 0.9
+const CHANGE := 1.1           # from the first words to the next
 const INK := Color(0.055, 0.035, 0.03)
 const LIGHT := Color(1.0, 0.93, 0.78)
 const FIRE := Color(1.0, 0.70, 0.30)
@@ -19,6 +20,15 @@ var _under := ""
 var _hold := 2.0
 var _strokes: Array = []
 var _shade := true
+var _high := false             # in the upper third, smaller: over your head while you stand there
+var _next: Array = []          # [title, under]: comes up in place of the first words, under the same sign
+var _turn := -1.0              # seconds into that change
+var _alone: Array[CanvasLayer] = []
+
+## Titles of the story shown now or about to be: levels and tips wait for them (SkillBar, EssentialsHud).
+static var due := 0
+## One is up that has the screen to itself.
+static var alone := false
 var _big: FontVariation
 var _small: Font
 var _dusk: GradientTexture2D
@@ -60,7 +70,11 @@ static func soft_round(col: Color, much: float) -> GradientTexture2D:
 
 
 ## Without `dusk` there is no shade behind it: over open sky that is only a smudge.
-func play(title: String, under := "", hold := 2.0, dusk := true) -> void:
+func play(title: String, under := "", hold := 2.0, dusk := true, high := false, then: Array = []) -> void:
+	_high = high
+	_big.variation_embolden = 0.6 if high else 0.0
+	_next = then
+	_turn = -1.0
 	_shade = dusk
 	_title = title.to_upper()
 	_under = under
@@ -69,14 +83,51 @@ func play(title: String, under := "", hold := 2.0, dusk := true) -> void:
 	visible = true
 	set_process(true)
 	var tree := get_tree()      # asked once: the card may leave the tree with the scene while the title is up
+	if high:
+		_step_aside(true)
 	while visible:
 		await tree.process_frame
+	if high:
+		_step_aside(false)
+
+
+## Nothing else on the screen while it is up.
+func _step_aside(on: bool) -> void:
+	if on == alone:
+		return
+	alone = on
+	DialogueBox.speaking += 1 if on else -1      # the clock and the song's name go by this
+	if on:
+		for l: CanvasLayer in get_tree().get_nodes_in_group(DialogueBox.HUD_GROUP):
+			if l.visible:
+				l.visible = false
+				_alone.append(l)
+		return
+	for l in _alone:
+		if is_instance_valid(l):
+			l.visible = true
+	_alone.clear()
+
+
+func _exit_tree() -> void:
+	if visible and _high:
+		_step_aside(false)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
+	if not _next.is_empty() and _t > DRAW + IN + _hold:
+		_turn = maxf(_turn, 0.0) + delta
+		_t -= delta                      # the sign stays
+		if _turn >= CHANGE * 0.5 and _title != _next[0].to_upper():
+			_title = String(_next[0]).to_upper()
+			_under = _next[1]
+		if _turn >= CHANGE:
+			_next = []
+			_turn = -1.0
+			_t = DRAW + IN + 0.5
 	if _t > DRAW + IN + _hold + OUT:
 		visible = false
 	queue_redraw()
@@ -85,12 +136,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var gone := smoothstep(0.0, 1.0, (_t - DRAW - IN - _hold) / OUT)
 	var a := 1.0 - gone
-	var s := size.y / 900.0
-	var mid := Vector2(size.x * 0.5, size.y * 0.42)
+	var s := size.y / 900.0 * (0.74 if _high else 1.0)
+	var mid := Vector2(size.x * 0.5, size.y * (0.245 if _high else 0.42))
 	# a breath of dusk behind it, so it reads on snow and at noon
 	var wide := Vector2(1500.0, 760.0) * s
 	if _shade:
 		draw_texture_rect(_dusk, Rect2(mid - wide * 0.5 - Vector2(0, 40 * s), wide), false, Color(1, 1, 1, a * smoothstep(DRAW * 0.5, DRAW + IN, _t)))
+		if _high:      # it stands before whatever is there, a white wall too: the shade comes down from the top of the picture
+			draw_texture_rect(_dusk, Rect2(size.x * 0.5 - size.x * 0.75, mid.y - size.y * 0.42, size.x * 1.5, size.y * 0.84), false, Color(1, 1, 1, a * smoothstep(DRAW * 0.3, DRAW, _t)))
 	# the road, bend by bend
 	var foot := mid + Vector2(0, -40 * s)
 	var size_px := 168.0 * s
@@ -112,8 +165,10 @@ func _draw() -> void:
 			draw_colored_polygon(pts, Color(FIRE, a))
 		draw_polyline(pts, Color(LIGHT, a), 1.6 * s, true)
 	# the words
+	if _turn >= 0.0:
+		a *= absf(cos(PI * clampf(_turn / CHANGE, 0.0, 1.0)))
 	var up := smoothstep(DRAW * 0.55, DRAW + IN, _t)
-	var fs := int(58 * s)
+	var fs := int((72 if _high else 58) * s)
 	_big.spacing_glyph = int(lerpf(17.0, 9.0, up) * s)
 	var w := _big.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_words(_big, _title, Vector2(mid.x - w * 0.5, mid.y + 44 * s), fs, Color(LIGHT, up * a), s)
@@ -123,9 +178,9 @@ func _draw() -> void:
 		var y := mid.y + 66 * s
 		for sx: float in [-1.0, 1.0]:
 			draw_line(Vector2(mid.x + sx * 9.0 * s, y), Vector2(mid.x + sx * maxf(line, 9.0 * s), y), Color(LIGHT, 0.5 * a * up2), 1.2 * s, true)
-		var fs2 := int(30 * s)
+		var fs2 := int((40 if _high else 30) * s)
 		var w2 := _small.get_string_size(_under, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-		_words(_small, _under, Vector2(mid.x - w2 * 0.5, y + 34 * s), fs2, Color(LIGHT, 0.92 * up2 * a), s)
+		_words(_small, _under, Vector2(mid.x - w2 * 0.5, y + (44 if _high else 34) * s), fs2, Color(LIGHT, 0.92 * up2 * a), s)
 
 
 func _words(f: Font, text: String, at: Vector2, fs: int, col: Color, s: float) -> void:

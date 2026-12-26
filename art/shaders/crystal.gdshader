@@ -11,6 +11,8 @@ uniform vec4 bright : source_color = vec4(0.80, 0.97, 1.0, 1.0);
 uniform float glow = 0.9;
 uniform bool faceted = true;      // UV laid out by masonry.gd (edges, root to tip)
 uniform float inner_scale = 2.2;
+uniform float candle = 0.0;       // a small flame low inside the stone (FailingLight)
+uniform vec4 candle_at = vec4(0.0, 0.0, 0.0, 0.3);      // where in the stone, and how big
 uniform float level = -1.0;       // 0 to 1: a stone merged into a room's mesh, which can't tell root from tip
 uniform float tall = 0.0;   // a colossal crystal: the metres its glow takes to rise. Its foot, edges and veils then keep a walker's scale
 
@@ -106,6 +108,12 @@ void fragment() {
 	c = mix(c, deep.rgb * 0.5 + vec3(0.09, 0.08, 0.08), root * 0.75);
 	ALBEDO = c * 0.5;
 	EMISSION = c * glow * (0.22 + 0.45 * h + 0.35 * inside + 0.55 * heart) * (1.0 - 0.45 * clamp(milk, 0.0, 1.0)) * (1.0 - 0.8 * root) + bright.rgb * edge * (0.18 + 0.4 * facet) * glow * (1.0 - root);
+	if (candle > 0.0) {
+		// how near the line of sight passes it: it stays inside the stone as you move
+		float past = length(cross(dir, candle_at.xyz - v_o)) / candle_at.w;
+		float flame = exp(-past * past * 2.5) * 1.6 + exp(-past * 1.1) * 0.55 * (0.5 + inside);
+		EMISSION += mix(bright.rgb, vec3(1.0, 0.80, 0.46), 0.75) * candle * flame * (0.35 + 0.65 * into);
+	}
 	ROUGHNESS = mix(0.1, 0.55, max(etched, root));
 	SPECULAR = 0.6;
 	RIM = 0.0;

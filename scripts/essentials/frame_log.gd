@@ -124,10 +124,11 @@ func _summary() -> void:
 		if v > 50.0:
 			over += 1
 	var n := sorted.size()
-	print("[frames] %s: %.0f fps, 1%% low %.0f fps, worst %.0f ms, %d frames over 50 ms, gpu %.1f ms, %d draws, %d MB, window %s%s" % [
+	print("[frames] %s: %.0f fps, 1%% low %.0f fps, worst %.0f ms, %d frames over 50 ms, gpu %.1f ms, %d draws, %d MB, video memory %d MB, window %s%s" % [
 		_where(), n * 1000.0 / total, 1000.0 / sorted[int(n * 0.99)], sorted[n - 1], over,
 		_gpu / maxf(_gpu_n, 1), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, _sizes(), " (loading screen up)" if _loading() else ""])
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, _sizes(), " (loading screen up)" if _loading() else ""])
 	_ms.clear()
 	_gpu = 0.0
 	_gpu_n = 0

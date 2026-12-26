@@ -216,7 +216,7 @@ func _leave() -> void:
 
 ## A menu, a shop or the loading screen is in front.
 func _covered() -> bool:
-	if Pace.screen or _scene == null:
+	if Pace.screen or _scene == null or TitleCard.alone:
 		return true
 	for n in get_tree().get_nodes_in_group("modal_ui") + get_tree().get_nodes_in_group("game_menu"):
 		if n.get("is_open"):

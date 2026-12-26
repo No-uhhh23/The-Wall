@@ -420,6 +420,12 @@ func show_title(title: String, under := "", hold := 2.0, dusk := true) -> void:
 	await _card.play(title, under, hold, dusk)
 
 
+## The same while you stand in the middle of the picture: in the upper third, alone on the screen. `then`: the words
+## that follow under the same sign.
+func show_chapter(title: String, under: String, then: Array = []) -> void:
+	await _card.play(title, under, 1.8, true, true, then)
+
+
 ## The first night's dream (ShadowPlay), over the dark. The words come up one at a time.
 func dream(lines: Array) -> void:
 	var play := ShadowPlay.new()

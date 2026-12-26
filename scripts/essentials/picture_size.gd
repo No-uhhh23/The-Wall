@@ -69,7 +69,10 @@ func _process(delta: float) -> void:
 		var from := step
 		take()
 		GameSettings.set_auto_share(SHARES[step])
-		print("[picture] %d -> %d lines: %s%s" % [LINES[from], LINES[step], _why, " (behind a curtain or menu)" if hidden else ""])
+		var window := get_window().size
+		print("[picture] %d -> %d lines: %s%s | %d draws, video memory %d MB, window %dx%d, cap Automatic" % [LINES[from], LINES[step], _why,
+			" (behind a curtain or menu)" if hidden else "", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, window.x, window.y])
 
 
 ## One frame's graphics time. Decides `wanted` at the end of each look.
