@@ -58,7 +58,9 @@ void fragment() {
 	float sd = length(d);
 	vec3 glowc = mix(vec3(1.0, 0.88, 0.62), vec3(1.0, 0.48, 0.2), dusk);
 
-	// --- sky
+	// --- sky (each part only where it can be seen: this is a whole screen of pixels)
+	vec3 skycol = vec3(0.0);
+	if (sky > 0.0) {
 	vec3 zen = mix(vec3(0.2, 0.42, 0.86), vec3(0.24, 0.2, 0.48), dusk);
 	vec3 hor = mix(vec3(0.98, 0.88, 0.7), vec3(1.0, 0.5, 0.25), dusk);
 	zen = mix(zen, vec3(0.015, 0.025, 0.08), night);
@@ -68,22 +70,27 @@ void fragment() {
 	sc += glowc * (exp(-sd * 4.5) * 0.5 + exp(-sd * 18.0) * 0.55) * (1.0 - night * 0.85);
 	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45;
 	// stars come out
+	if (night > 0.0) {
 	vec2 sg = floor(uv * vec2(aspect, 1.0) * 220.0);
 	float st = step(0.993, hash(sg)) * (0.5 + 0.5 * sin(t * (1.0 + hash(sg + 3.1) * 3.0) + hash(sg) * 40.0));
 	sc += vec3(0.85, 0.9, 1.0) * st * night * up;
-	vec3 skycol = mix(col, sc, 0.82);
+	}
+	skycol = mix(col, sc, 0.82);
 	float disc = 1.0 - smoothstep(0.027, 0.031, sd);
 	skycol = mix(skycol, vec3(1.0), disc * (1.0 - night));
+	}
 
 	// --- land
-	vec3 land = col * mix(vec3(1.0), vec3(1.06, 0.8, 0.66), dusk * 0.85);
+	vec3 land = vec3(0.0);
+	if (sky < 1.0) {
+	land = col * mix(vec3(1.0), vec3(1.06, 0.8, 0.66), dusk * 0.85);
 	land *= mix(0.62, 1.04, smoothstep(-0.12, 0.45, e));
 	// the painted relief turned to the sun catches it, the rest falls back:
 	// light read off the painting's own brushwork, from the sun's side
 	vec2 sdir = normalize((sun - uv) * vec2(aspect, 1.0) + vec2(0.0001)) / vec2(aspect, 1.0);
 	vec2 px = sdir * 0.0012;
-	float lf = dot(texture(TEXTURE, uv + px).rgb, vec3(0.3333));
-	float lb = dot(texture(TEXTURE, uv - px).rgb, vec3(0.3333));
+	float lf = dot(textureLod(TEXTURE, uv + px, 0.0).rgb, vec3(0.3333));
+	float lb = dot(textureLod(TEXTURE, uv - px, 0.0).rgb, vec3(0.3333));
 	float relief = clamp((lf - lb) * 7.0, -1.0, 1.0);
 	land *= 1.0 + relief * 0.32 * (1.0 - night) * (0.5 + 0.5 * dusk);
 	// rims glow along the skyline nearest the sun
@@ -92,17 +99,21 @@ void fragment() {
 	// shadows thrown across the plain, away from the sun
 	float reach = mix(0.34, 0.025, smoothstep(0.0, 0.85, e));
 	float dir = sign(sun.x - uv.x);
-	float shade = 0.0;
+	float shade = (1.0 - body) * smoothstep(0.8, 0.84, uv.y) * (1.0 - night);
+	if (shade > 0.0) {
+	float most = 0.0;
 	for (int k = 1; k <= 16; k++) {
 		float f = float(k) / 16.0;
 		vec2 q = uv + vec2(dir * f * reach, -f * reach * 0.06);
-		float foot = texture(mask, q).b;
+		float foot = textureLod(mask, q, 0.0).b;
 		float stands = step(0.02, foot) * smoothstep(uv.y - 0.08, uv.y - 0.05, foot) * (1.0 - smoothstep(uv.y + 0.01, uv.y + 0.03, foot));
-		shade = max(shade, stands * (1.0 - f * 0.55));
+		most = max(most, stands * (1.0 - f * 0.55));
 	}
-	shade *= (1.0 - body) * smoothstep(0.8, 0.84, uv.y) * (1.0 - night);
+	shade *= most;
+	}
 	land *= 1.0 - shade * mix(0.5, 0.36, dusk);
 	land = mix(land, land * vec3(0.22, 0.27, 0.48), night);
+	}
 
 	COLOR = vec4(mix(land, skycol, sky), 1.0);
 }
