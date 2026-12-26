@@ -2320,6 +2320,11 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
+**Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
+default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines;
+the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
+Test: `tests/picture_size_test.gd`.
+
 **The ground beyond the Wall (Dec 26).**
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
   of eight ways; both lays are read only in the narrow strip where one passes into the other).

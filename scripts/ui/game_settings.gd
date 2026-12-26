@@ -19,8 +19,10 @@ const FPS_LIMITS := [0, 30, 60, 120, 144, 240]
 ## lines and upscaled (FSR) to the window. A 4K screen has 4x the pixels of
 ## 1080p, which costs the graphics card about 4x as much. The HUD and menus
 ## always stay sharp at full size.
-const RENDER_CAPS := [0, 1440, 1080, 720]
-const RENDER_CAP_NAMES := ["Native (no cap)", "1440p", "1080p", "720p"]
+## Automatic: 1080, and fewer while the graphics card is too slow for that (PictureSize).
+const RENDER_CAPS := [0, 1440, 1080, 720, 1080]
+const RENDER_CAP_NAMES := ["Native (no cap)", "1440p", "1080p", "720p", "Automatic"]
+const AUTOMATIC := 4
 ## How the 3D picture is brought up to the screen's size. FSR 2 builds a full
 ## resolution picture out of several frames, so far edges, leaves and dithered
 ## fades come out smooth and sharp. FSR 1 only stretches one frame: cheaper,
@@ -39,7 +41,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"fps_limit": 0,
 	"render_scale": 1.0,
-	"render_cap": 2,   # index into RENDER_CAPS: 1080p
+	"render_cap": AUTOMATIC,   # index into RENDER_CAPS
 	"upscaler": 0,   # index into UPSCALER_NAMES
 	"ao_quality": 1,   # index into AO_QUALITY_NAMES = RenderingServer.EnvironmentSSAOQuality
 	"fov": 70.0,
@@ -93,6 +95,7 @@ static func save() -> void:
 	var cf := ConfigFile.new()
 	for k in _values:
 		cf.set_value("settings", k, _values[k])
+	cf.set_value("settings", "knows_automatic", true)
 	cf.save(PATH)
 
 
@@ -120,6 +123,9 @@ static func _load() -> void:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is float and DEFAULTS[k] is int) or (v is int and DEFAULTS[k] is float):
 			_values[k] = v
+	# 1080p used to be what everybody had without choosing it.
+	if not cf.has_section_key("settings", "knows_automatic") and int(_values["render_cap"]) == 2:
+		_values["render_cap"] = AUTOMATIC
 	if not cf.has_section_key("settings", "window_mode"):
 		_values["window_mode"] = 0
 
@@ -233,6 +239,19 @@ static func _apply_one(key: String) -> void:
 
 
 static var _watching_size := false
+static var _auto_share := 1.0      # Automatic: how much of its height the picture keeps now
+
+
+static func automatic_size() -> bool:
+	return int(get_value("render_cap")) == AUTOMATIC
+
+
+## PictureSize only.
+static func set_auto_share(share: float) -> void:
+	if is_equal_approx(share, _auto_share):
+		return
+	_auto_share = share
+	_apply_scale()
 
 
 ## 3D scale = the player's render scale, lowered further so the world is drawn
@@ -246,10 +265,12 @@ static func _apply_scale() -> void:
 		_watching_size = true
 		root.size_changed.connect(_apply_scale)
 	var sc := clampf(float(_values.get("render_scale", 1.0)), 0.5, 1.0)
-	var cap: int = RENDER_CAPS[clampi(int(_values.get("render_cap", 2)), 0, RENDER_CAPS.size() - 1)]
+	var cap: int = RENDER_CAPS[clampi(int(_values.get("render_cap", AUTOMATIC)), 0, RENDER_CAPS.size() - 1)]
 	var h := root.size.y
 	if cap > 0 and h > cap:
 		sc = minf(sc, float(cap) / float(h))
+	if automatic_size():
+		sc *= _auto_share
 	sc = clampf(sc, 0.25, 1.0)
 	if absf(root.scaling_3d_scale - sc) > 0.001:
 		root.scaling_3d_scale = sc
