@@ -138,6 +138,17 @@ func _check_leveling() -> void:
 	ok(PlayerData.rank_of(&"metal_riveted") == 1, "learned survives a save")
 	ok(StringName(PlayerData.ability_slots[0]) == &"metal_mirror_plate", "ability bar survives a save")
 	ok(PlayerData.carried_xp == 33, "carried XP survives a save")
+	# Mirror Plate moved to level 1 (Dec 26): every older hero keeps what they had, and gets the right number back.
+	for had: Dictionary in [{&"metal_riveted": 1}, {&"metal_riveted": 3}, {&"metal_riveted": 1, &"metal_mirror_plate": 1}, {&"metal_mirror_plate": 1}]:
+		PlayerData._start_fresh(0)
+		PlayerData.level = 5
+		PlayerData.skill_points = 2
+		PlayerData.learned = had.duplicate()
+		var spent := PlayerData.points_spent()
+		PlayerData.from_dict(str_to_var(var_to_str(PlayerData.to_dict())))
+		var kept := had.keys().all(func(k: StringName) -> bool: return PlayerData.rank_of(k) == had[k])
+		ok(kept and PlayerData.skill_points == 2 and PlayerData.respec() and PlayerData.skill_points == 2 + spent, "older hero with %s: kept, and %d points back" % [had, spent])
+	PlayerData.from_dict(back)
 
 
 func _sum_to(lvl: int) -> int:

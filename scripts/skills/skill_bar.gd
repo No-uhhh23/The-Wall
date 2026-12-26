@@ -12,6 +12,8 @@ var _xp: VitalBar
 var caster: SkillCaster
 var _draw: Control
 var _banner: VBoxContainer
+var _badge: PanelContainer
+var _badge_text: Label
 var _banner_title: Label
 var _banner_sub: Label
 var _flash: Dictionary = {}     # skill id -> 0..1
@@ -52,6 +54,24 @@ func _ready() -> void:
 	_xp.position = Vector2(12, 22.0 + SLOT + 16.0 - 7.5)
 	_xp.size = _xp.custom_minimum_size
 	_draw.add_child(_xp)
+
+	# a point to spend: the key and a few words, still, for as long as it waits
+	_badge = PanelContainer.new()
+	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge.anchor_left = 0.5
+	_badge.anchor_right = 0.5
+	_badge.anchor_top = 1.0
+	_badge.anchor_bottom = 1.0
+	_badge.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_badge.offset_left = w * 0.5 - 4.0
+	_badge.offset_top = -118.0 + 22.0 + SLOT + 10.0      # clear of the lower edge
+	_badge.offset_bottom = _badge.offset_top
+	_badge.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.C.ink, 0.72), Color(UiTheme.C.gold, 0.5), 1, 4))
+	_badge_text = _label(15, UiTheme.C.ivory, "body")
+	_badge_text.add_theme_constant_override("outline_size", 0)
+	_badge.add_child(_badge_text)
+	_badge.modulate.a = 0.0
+	root.add_child(_badge)
 
 	_banner = VBoxContainer.new()
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,12 +190,23 @@ func _process(delta: float) -> void:
 	var c := caster.combatant if caster else null
 	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash()]
 	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c) or _cooling(), c != null and c.arms_away()) * RoadQuiet.much("level")
+	_show_badge(delta)
 	# Drawn afresh when there is something to see move; else ten times a second is plenty.
 	_redraw -= delta
 	if _redraw <= 0.0 or now != _last or not _flash.is_empty() or not _deny.is_empty() or _cooling():
 		_redraw = 0.1
 		_draw.queue_redraw()
 	_last = now
+
+
+func _show_badge(delta: float) -> void:
+	var points := PlayerData.skill_points
+	_badge.modulate.a = move_toward(_badge.modulate.a, 1.0 if points > 0 else 0.0, delta * 2.0) if RoadQuiet.much("level") >= 1.0 else minf(_badge.modulate.a, RoadQuiet.much("level"))
+	_badge.visible = _badge.modulate.a > 0.0
+	if _badge.visible and points > 0:
+		var t := "%s   %d skill point%s" % [FirstPower.sign_of(), points, "" if points == 1 else "s"]
+		if _badge_text.text != t:
+			_badge_text.text = t
 
 
 var _redraw := 0.0
@@ -222,9 +253,6 @@ func _paint() -> void:
 	_xp.value = k
 	var lv := "LV %d" % PlayerData.level
 	_text(hf, Vector2(x0 - 56, ly + 5), lv, 12, C.gold)
-	if PlayerData.skill_points > 0:
-		var sp := "+%d" % PlayerData.skill_points
-		_text(hf, Vector2(x0 + lw + 16, ly + 5), sp, 12, C.gold_bright.lerp(C.ivory, 0.5 + 0.5 * sin(_time * 4.0)))
 
 
 func _text(f: Font, p: Vector2, t: String, size: int, col: Color) -> void:

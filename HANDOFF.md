@@ -125,6 +125,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   layer 23 (`TalkView.FIRE`, made by `TownMesh.flame`), which only looking feels. While it is on: other names fade (`NameTags`), news and passing remarks wait (`Notices._off_the_face`), walkers go
   round (`round_us`, asked by both brains). Things a line names: third entry of the line, a word from `TourProps.things` (boot, ring, gate, stone, keys) or `shrine`; `IntroDirector._seen_things` turns it
   into the node. New one: `_point(name, middle, height, seen from)`. Tests: `talk_view_test` (bare room), `first_talks_test` (every talk of the first day in the real town; `--shots=DIR --sex= --scale=`).
+- **A new hero learns that there is a power to choose** (`skills/first_power.gd`, child of SkillCaster): one tip after 15 quiet seconds in town (Lily 45), one more beyond if the point is still there, silent for
+  good once a point is spent (a tip still standing then goes, `EssentialsHud.done_with`). The Skills page opens on the class's first power and names its key; beside the level stands "K  1 skill point"
+  (`SkillBar._badge`). In a fight beyond, `FightLessons` shows "key  use <power>" while it is ready and a foe is near, until it has gone off once (`Tips.mark("do_<id>")`, 3 fights at most). Every class
+  can now take a power with its first point: Argent's Mirror Plate moved to level 1. Test: `first_power_test` (needs a window, about 1 min; all six, by keys and controller, one with a moved key).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

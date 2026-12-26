@@ -423,6 +423,18 @@ func _next_tip() -> void:
 	_tip_tw.tween_callback(_next_tip)
 
 
+## A tip that has been followed goes at once: it would only be old news.
+func done_with(title: String) -> void:
+	_tip_queue = _tip_queue.filter(func(t: Array) -> bool: return t[0] != title)
+	if _tip_title.text != title.to_upper() or _tip.modulate.a < 0.05 or not _tip_tw or not _tip_tw.is_valid():
+		return
+	_tip_tw.kill()
+	_tip_tw = create_tween()
+	_tip_tw.tween_property(_tip, "modulate:a", 0.0, 0.4)
+	_tip_tw.tween_interval(0.4)
+	_tip_tw.tween_callback(_next_tip)
+
+
 func tip_visible() -> bool:
 	return _tip_busy
 

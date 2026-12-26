@@ -29,7 +29,7 @@ func build() -> void:
 	_wall_stone()
 	if stone_at.is_finite():
 		_point("stone", stone_at + Vector3(0, 1.3, 0), 3.4, 14.0)
-	_point("gate", hosts.spot("TourWallGate") + Vector3(0, 7.0, -14.0), 15.0, 60.0)      # the two posts, and the Wall over them
+	_point("gate", hosts.spot("TourWallGate") + Vector3(0, 11.0, -14.0), 24.0, 60.0)      # the two posts, and the Wall standing over them
 	if town:
 		_point("ring", Vector3(PracticeBout.RING.x, town._gy(PracticeBout.RING.x, PracticeBout.RING.z), PracticeBout.RING.z) + Vector3(0, 0.6, 0), 6.5, 30.0)
 	await Pace.rest("tour: stone")

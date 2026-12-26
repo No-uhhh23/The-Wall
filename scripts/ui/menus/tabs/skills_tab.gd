@@ -62,7 +62,7 @@ func _ready() -> void:
 	_tree_list = UiTheme.vbox(4)
 	left.add_child(_tree_list)
 
-	left.add_child(UiTheme.label("ABILITY BAR  ·  KEYS 1-4", "Subheading"))
+	left.add_child(UiTheme.label("ABILITY BAR", "Subheading"))
 	_slots = UiTheme.hbox(6)
 	left.add_child(_slots)
 	left.add_child(UiTheme.spacer(0))
@@ -97,7 +97,7 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Hover", "Read"], ["Click", "Learn"], ["1-4", "Use abilities in the field"]]
+	return ([["Stick", "Read"], ["A", "Learn"]] if Controls.on_pad else [["Hover", "Read"], ["Click", "Learn"]]) + [["%s to %s" % [Controls.key("skill_1"), Controls.key("skill_4").get_slice(" + ", 1) if Controls.on_pad else Controls.key("skill_4")], "Use powers in the field"]]
 
 
 func refresh() -> void:
@@ -120,7 +120,11 @@ func refresh() -> void:
 	_respec.text = "UNLEARN ALL  ·  FREE" if cost == 0 else "UNLEARN ALL  ·  %d GOLD" % cost
 	_respec.disabled = PlayerData.points_spent() == 0 or not _respec_allowed() or PlayerData.gold < cost
 	_respec.tooltip_text = "Only in the outpost." if not _respec_allowed() else ""
+	if _focus == &"" and not _on_mastery and _tree_index == 0 and PlayerData.points_spent() == 0 and PlayerData.skill_points > 0:
+		_focus = _first_power(trees[0])      # a new hero reads about a power first, and is free to choose another
 	_canvas.set_tree(trees[_tree_index])
+	if _focus != &"" and _canvas._pos.has(_focus):
+		_canvas._hover = _focus
 	_canvas.visible = not _on_mastery
 	_mastery.visible = _on_mastery
 	var p := SkillRuntime.player()
@@ -128,6 +132,18 @@ func refresh() -> void:
 	_mastery.held = WeaponMastery.family_of(String(c.weapon.kind)) if c and c.weapon else ""
 	_mastery.queue_redraw()
 	_show_detail()
+
+
+## With a controller, a new hero starts on the star the page has opened on.
+func first_focus() -> Control:
+	return _canvas if _focus != &"" and _canvas.visible and PlayerData.points_spent() == 0 else null
+
+
+func _first_power(tree: Dictionary) -> StringName:
+	for n: Dictionary in tree.nodes:
+		if n.has("ability") and SkillTreeData.can_learn(n.id):
+			return n.id
+	return &""
 
 
 func _respec_allowed() -> bool:
@@ -280,6 +296,12 @@ func _show_detail() -> void:
 		var ab: Dictionary = n.ability
 		var res := "mana" if ab.get("res", "mana") == "mana" else "stamina"
 		_detail.add_child(UiTheme.label("%d %s   ·   %d s cooldown" % [int(ab.cost), res, int(ab.cd)], "Caption"))
+		var slot := PlayerData.ability_slots.find(&"" if rank == 0 else _focus)
+		if slot >= 0:
+			var use := UiTheme.label(("You will use it with  %s" if rank == 0 else "You use it with  %s") % Controls.key("skill_%d" % (slot + 1)), "", true)
+			use.name = "UseWith"
+			use.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+			_detail.add_child(use)
 	var why := SkillTreeData.blocker(_focus)
 	if why != "" and why != "Mastered.":
 		var l := UiTheme.label(why, "Muted", true)

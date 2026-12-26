@@ -38,6 +38,10 @@ const TIPS := {
 		"Open your bag ({menu_inventory}) and put a second weapon in the new slot. {swap_weapon} switches between them, even in the middle of a fight."],
 	"pack_full": ["A full pack",
 		"What doesn't fit stays where it lies. Sell something or stash it, or have Bram at Furs & Hides sew you a bigger pack."],
+	"power": ["A power to choose",
+		"You have a skill point and no power yet. Press {skills} and choose your first one. You use it with {use}."],
+	"power_again": ["Your first power",
+		"It still waits to be chosen, and it helps in a fight. Press {skills} and pick one. You use it with {use}."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }
