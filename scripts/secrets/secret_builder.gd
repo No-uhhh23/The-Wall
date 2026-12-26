@@ -138,15 +138,7 @@ func _beside(piece: Callable, label: String) -> void:
 ## The pots of `fine`, turned on a worker (the largest piece of the small goods).
 func _pots(node: Node3D) -> void:
 	TownMats.get_mat("pottery")
-	for cell: Array in fine.pottery.cells():
-		var shelf := Node3D.new()
-		await Pace.on_worker(func() -> void: fine.pottery.commit_cell(shelf, "Fine", cell), "secret: pots", false, get_instance_id())
-		if is_instance_valid(node):
-			for pots in shelf.get_children():
-				shelf.remove_child(pots)
-				node.add_child(pots, true)
-		shelf.free()
-	fine.pottery.pots.clear()
+	await fine.pottery.flush(node, "Fine")
 	await Pace.rest("secret: pots in")
 
 
@@ -291,7 +283,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	tm.box(Vector3(0, -2.2, (C.z + R + mouth_z) * 0.5), Vector3(hw * 2.0 + 1.2, 4.0, mouth_z - C.z - R + 1.0), _outcrop_mat(), Vector3.ZERO, false)
 	_shape_box(Vector3(0, -1.9, (C.z + R + mouth_z) * 0.5), Vector3(hw * 2.0 + 1.2, 4.0, mouth_z - C.z - R + 1.0))
 	# the rock inside: one skin round chamber and passage, and a floor of earth
-	await SecretShapes.cave(root, C, R, top, hw, mouth_z, _noise.seed, String(def.get("theme", "vale")), _g)
+	await SecretShapes.cave(root, C, R, top, hw, mouth_z, _noise.seed, String(def.get("theme", "vale")), _g, not probe.is_valid())
 	var n := 16
 	for k in n:
 		var a := TAU * k / n
@@ -331,7 +323,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 			SecretMats.commit(fake, root, "Illusion", true)
 		tm = old
 	elif seal == "falls":
-		_falls(Vector3(0, top + 3.6, mouth_z + 1.4), hw * 2.0 + 2.4, top + 3.6 - 0.05)
+		await _falls(Vector3(0, top + 3.6, mouth_z + 1.4), hw * 2.0 + 2.4, top + 3.6 - 0.05)
 		_basin(Vector3(0, 0, mouth_z + 3.0), 3.3)
 
 
@@ -754,14 +746,21 @@ func _falls(top_centre: Vector3, width: float, height: float) -> void:
 			mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+		await Pace.rest("secret: falls")
+		if not is_instance_valid(root):
+			return
 	# the lip it pours over, and the rock that parts it
 	for sx in [-1.0, 1.0]:
 		_crag(top_centre + Vector3(sx * width * 0.58, -0.3, -0.7), Vector3(1.3, 1.1, 1.3), _outcrop_mat(), 0.34)
+		await Pace.rest("secret: falls")
 	_crag(top_centre + Vector3(0, -0.75, -1.0), Vector3(width * 0.6, 0.8, 1.0), _outcrop_mat(), 0.3)
 	if th.dress == "ice":
 		for k in 22:
 			var x := (rng.randf() - 0.5) * width * 1.35
 			SecretShapes.drip(tm, top_centre + Vector3(x, -0.7 - absf(x) * 0.12, 0.15 + rng.randfn(0, 0.12)), rng.randf_range(0.5, 1.2) + absf(x) * 0.5, -1.0, "ice_block", rng)
+			await Pace.rest("secret: falls")
+	if not is_instance_valid(root):
+		return
 	var motes := CPUParticles3D.new()
 	motes.position = Vector3(top_centre.x, 0.4, top_centre.z + 0.8)
 	motes.amount = 36

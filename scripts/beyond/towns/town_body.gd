@@ -40,6 +40,7 @@ var night := 0.0              # 0 by day .. 1
 var watcher: Node3D           # the player: a room they stand in is never put away
 var _rooms := {}              # house -> {"pieces": its inside, "box": AABB in town space, "door": TownDoor or null, "on": bool}
 var _heard: Array = []        # its sounds, kept from being read again
+var _loose: Array = []        # parts of the model still to be put in
 var _panes := {}              # house -> Mesh
 var _look := 0.0
 var street := 5.0             # how much further the lamps outside reach by night
@@ -62,7 +63,9 @@ func build() -> void:
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
 	await _breathe(true)
-	model = packed.instantiate()
+	model = await _made(packed, get_instance_id())
+	if not is_inside_tree():
+		return
 	Pace.mark("town beyond: instantiate")
 	await _breathe(true)
 	plan = model.get_meta("plan")
@@ -80,7 +83,8 @@ func build() -> void:
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
 	Pace.mark("town beyond: materials")
-	var pieces := model.get_children()     # one by one: whole, it would stop the game for a moment
+	var pieces := model.get_children()
+	_loose = pieces.duplicate()            # one by one: whole, it would stop the game for a moment
 	for n in pieces:
 		n.owner = null
 		model.remove_child(n)
@@ -92,6 +96,7 @@ func build() -> void:
 			for c in shapes:
 				c.owner = null
 				n.remove_child(c)
+			_loose.append_array(shapes)
 			model.add_child(n)
 			for c in shapes:
 				n.add_child(c)
@@ -110,13 +115,15 @@ func build() -> void:
 	Pace.mark("town beyond: carvings")
 	for s: Dictionary in plan.signs:
 		await _breathe(true)
-		_sign(s)
+		await _sign(s)
+		if not is_inside_tree():
+			return
 		Pace.mark("town beyond: sign")
 	for step: Callable in [_flames, _boxes, _doors, _people_lamps, _dress]:
 		await _breathe(true)
 		if not is_inside_tree():
 			return
-		step.call()
+		await step.call()
 		Pace.mark("town beyond: " + step.get_method())
 	_find_rooms()
 	show_state(BeyondTowns.state(id))
@@ -135,6 +142,24 @@ func build() -> void:
 	add_child(sound)
 	ready_to_use = true
 	built.emit()
+
+
+## Its model, made on a worker. (static: it goes on, and tidies up, when the town is freed meanwhile)
+static func _made(packed: PackedScene, town: int) -> Node3D:
+	var whole: Array = [null]
+	await Pace.on_worker(func() -> void: whole[0] = packed.instantiate(), "town beyond: instantiate")
+	if is_instance_id_valid(town) and not instance_from_id(town).is_queued_for_deletion():
+		return whole[0]
+	whole[0].free()
+	return null
+
+
+## Left half built: what has not yet gone in would stay behind.
+func _exit_tree() -> void:
+	for n: Variant in _loose + [model]:
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.queue_free()
+	_loose.clear()
 
 
 ## Lets the game draw a frame: when this one's share is used up, or in any case.
@@ -304,6 +329,9 @@ func _flames() -> void:
 		var mi := card(st.commit(), m, 0.0 if k.begins_with("Fire") else 58.0)
 		mi.name = k
 		add_child(mi)
+		await _breathe()
+		if not is_inside_tree():
+			return
 
 
 static func _flame_card(st: SurfaceTool, at: Vector3, h: float) -> void:
@@ -364,7 +392,9 @@ func keep_shut(_door: String) -> bool:
 
 func _sign(s: Dictionary) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
-	var board := Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	var board: Node3D = await Carving.board_paced(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	if board == null or not is_inside_tree():
+		return
 	# The town's model has the beam and two thin rods. A clasp holds each rod to the board, whose
 	# edge is chewed; Stillreed's gate hangs lower under its beam than its rods are long,
 	# and the Ember Hives' board is nailed to its two posts.

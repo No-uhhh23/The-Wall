@@ -21,6 +21,7 @@ const ALONG: Array[float] = [26.0, 74.0, 112.0]    # metres of trail from the ga
 const MOST_SLOPE := 22.0                           # degrees
 const DRY := BeyondWorldGen.SEA_LEVEL + 0.6
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var _satchels: Array = []
 var _player: Node3D
 var _kept: Dictionary = {}
@@ -63,7 +64,11 @@ func _spawn(beyond: Node3D) -> void:
 	var spots: Array = _kept.spots
 	for k in spots.size():
 		if not (k in _kept.taken):
-			_make_satchel(spots[k].at, spots[k].up, finds[k], words[k], k, spots[k].trail)
+			await _make_satchel(spots[k].at, spots[k].up, finds[k], words[k], k, spots[k].trail)
+			if is_inside_tree():
+				await get_tree().process_frame
+			if not is_inside_tree():
+				return
 	if spots.size() > 1 and not (1 in _kept.taken) and not _kept.met:
 		_make_company(beyond, spots[1])
 	set_process(true)
@@ -221,23 +226,24 @@ func _make_satchel(at: Vector3, up: Vector3, find: Array, words: int, which: int
 	var side := up.cross(Vector3(cos(fall), 0, sin(fall))).normalized()
 	s.global_transform = Transform3D(Basis(side, up, side.cross(up)).orthonormalized(), at)
 	# a big pack for a long way, set down in a hurry and slumped over, its blanket still strapped on top
+	if _strapped == null:       # the same leather and rope on all of them, made once and beside the game
+		await _make_harness()
+		if not is_inside_tree():
+			return
 	var pack := Node3D.new()
 	pack.name = "Pack"
 	pack.transform = Transform3D((Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, 0.24) * Basis(Vector3.BACK, 0.17)).scaled(Vector3.ONE * 1.55), Vector3(0.12, -0.03, 0.0))
 	s.add_child(pack)
 	_thing(pack, "pack", "lost_canvas", Wayside.CANVAS.merged({"base": Color(0.46, 0.35, 0.20), "deep": Color(0.13, 0.09, 0.05), "high": Color(0.68, 0.56, 0.37)}, true), Transform3D(), 1.0)
 	_thing(pack, "bedroll", "lost_blanket", Wayside.WOOL.merged({"base": Color(0.40, 0.085, 0.06), "deep": Color(0.13, 0.025, 0.02), "high": Color(0.62, 0.24, 0.16)}, true), Transform3D(), 1.0)
-	_harness(pack)
+	for part in _strapped.get_children():
+		pack.add_child(part.duplicate())
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# what fell out of it
-	var bag := TimberBag.new()
-	var coil := Vector3(-0.62, 0.0, -0.42)
-	for ring in 4:
-		var turn := PackedVector3Array()
-		for q in 13:
-			var a := TAU * q / 12.0 + ring
-			turn.append(coil + Vector3(cos(a) * (0.17 - 0.012 * ring), 0.022 + 0.030 * ring, sin(a) * (0.15 + 0.008 * (ring % 2))))
-		bag.tube(turn, 0.018, 0.018, 6, ClimbCourse.ROPE)
-	bag.commit(s, "Coil", 60.0)
+	for part in _coil.get_children():
+		s.add_child(part.duplicate())
 	_thing(s, "dish", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.UP, 2.1), Vector3(-0.15, 0.012, -0.80)), 0.85)
 	match words:
 		0: _thing(s, "bowl", "climb_tin", Wayside.TIN, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.62, 0.075, 0.20)), 0.10)
@@ -274,10 +280,56 @@ func _thing(parent: Node3D, what: String, look: String, params: Dictionary, xf: 
 	parent.add_child(mi)
 
 
+var _strapped: Node3D        # the straps, and the coil of rope: every pack gets a copy
+var _coil: Node3D
+
+
+func _exit_tree() -> void:
+	for made: Node3D in [_strapped, _coil]:
+		if made:
+			made.free()
+	_strapped = null
+	_coil = null
+
+
+func _make_harness() -> void:
+	var straps := Node3D.new()
+	var rope := Node3D.new()
+	await _harness(straps)
+	var bag := TimberBag.new()
+	var coil := Vector3(-0.62, 0.0, -0.42)
+	for ring in 4:
+		var turn := PackedVector3Array()
+		for q in 13:
+			var a := TAU * q / 12.0 + ring
+			turn.append(coil + Vector3(cos(a) * (0.17 - 0.012 * ring), 0.022 + 0.030 * ring, sin(a) * (0.15 + 0.008 * (ring % 2))))
+		bag.tube(turn, 0.018, 0.018, 6, ClimbCourse.ROPE)
+	bag.commit(rope, "Coil", 60.0)
+	if not is_inside_tree():
+		straps.free()
+		rope.free()
+		return
+	_strapped = straps
+	_coil = rope
+	await get_tree().process_frame
+
+
 ## The pack's leather: a flap buckled down over the front, a strap round the blanket at each end.
 func _harness(pack: Node3D) -> void:
 	var tm := TownMesh.new()
 	var brass := TownMesh.new()
+	await Pace.on_worker(_cut_leather.bind(tm, brass), "lost pack: leather")
+	for part: Array in [[tm, "lost_leather", {"base": Color(0.27, 0.145, 0.075), "deep": Color(0.12, 0.06, 0.032), "high": Color(0.60, 0.40, 0.24), "baked": 0.0}], [brass, "lost_brass", {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.28, 0.18, 0.07), "high": Color(0.85, 0.66, 0.32), "gloss": 0.6, "baked": 0.0}]]:
+		var node := Node3D.new()
+		node.name = part[1].to_pascal_case()
+		pack.add_child(node)
+		await (part[0] as TownMesh).commit_paced(node, "Mesh", false)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			mi.material_override = Wonder.look(part[1], "wonder_ware", Wayside.HIDE.merged(part[2], true))
+			mi.visibility_range_end = 60.0
+
+
+static func _cut_leather(tm: TownMesh, brass: TownMesh) -> void:
 	# the flap lies on the sack: over the top, round the edge, down the front to a rounded hem
 	var way := [Vector3(0.330, 0.514, 0.05), Vector3(0.334, 0.514, -0.06), Vector3(0.338, 0.506, -0.112), Vector3(0.338, 0.484, -0.146), Vector3(0.336, 0.450, -0.158), Vector3(0.334, 0.38, -0.155), Vector3(0.326, 0.315, -0.151), Vector3(0.296, 0.288, -0.150), Vector3(0.226, 0.268, -0.150)]
 	for k in way.size() - 1:
@@ -297,14 +349,6 @@ func _harness(pack: Node3D) -> void:
 			loop.append(Vector3(sx, 0.588 + sin(a) * 0.106, -0.010 + cos(a) * 0.103))
 			thick.append(0.012)
 		tm.tube(loop, thick, "leather", 6)
-	for part: Array in [[tm, "lost_leather", {"base": Color(0.27, 0.145, 0.075), "deep": Color(0.12, 0.06, 0.032), "high": Color(0.60, 0.40, 0.24), "baked": 0.0}], [brass, "lost_brass", {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.28, 0.18, 0.07), "high": Color(0.85, 0.66, 0.32), "gloss": 0.6, "baked": 0.0}]]:
-		var node := Node3D.new()
-		node.name = part[1].to_pascal_case()
-		pack.add_child(node)
-		(part[0] as TownMesh).commit(node, "Mesh", false)
-		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
-			mi.material_override = Wonder.look(part[1], "wonder_ware", Wayside.HIDE.merged(part[2], true))
-			mi.visibility_range_end = 60.0
 
 
 ## A sheet that has been folded in four and carried a long way.

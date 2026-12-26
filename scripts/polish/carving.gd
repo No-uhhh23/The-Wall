@@ -414,16 +414,40 @@ static func board(parent: Node, xf: Transform3D, size: Vector3, text: String, bo
 	root.transform = xf
 	parent.add_child(root)
 	var tm := TownMesh.new()
+	_plank(tm, size, surface, text)
+	tm.commit(root, "Board")
+	_words(root, size, text, both, look, reach)
+	return root
+
+
+## board() while somebody plays: the plank is shaped on a worker.
+static func board_paced(parent: Node, xf: Transform3D, size: Vector3, text: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Sign"
+	root.transform = xf
+	var tm := TownMesh.new()
+	await Pace.on_worker(func() -> void: _plank(tm, size, "signboard", text), "sign: plank", false, tm.get_instance_id())
+	await tm.commit_paced(root, "Board")
+	if not is_instance_valid(parent):
+		root.free()
+		return null
+	parent.add_child(root)
+	_words(root, size, text, true, "wood", REACH)
+	return root
+
+
+static func _plank(tm: TownMesh, size: Vector3, surface: String, text: String) -> void:
 	if surface.begins_with("sign"):
 		slab(tm, Transform3D(), size, surface, hash(text))
 	else:
 		tm.box(Vector3.ZERO, size, surface, Vector3.ZERO, false)
-	tm.commit(root, "Board")
+
+
+static func _words(root: Node3D, size: Vector3, text: String, both: bool, look: String, reach: float) -> void:
 	var room := room_on(Vector2(size.x, size.y))
 	for side in (2 if both else 1):
 		var b := Basis(Vector3.UP, PI * side)
 		cut(root, Transform3D(b, b * Vector3(0, 0, size.z * 0.5 + 0.002)), text, room, look, reach)
-	return root
 
 
 ## The room for words on a slab() this big.

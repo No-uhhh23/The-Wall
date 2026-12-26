@@ -401,12 +401,16 @@ func commit(parent: Node, node_name: String) -> void:
 	pots.clear()
 
 
-## The same, a square at a time, for places with many pots: call it before
-## TownMesh.commit while a loading screen may be up.
+## The same on a worker, a square at a time. TownMesh.commit_paced does it.
 func flush(parent: Node, node_name: String) -> void:
-	for cell in cells():
-		commit_cell(parent, node_name, cell)
-		await Pace.rest("pots")
+	for cell: Array in cells():
+		var shelf := Node3D.new()
+		await Pace.on_worker(func() -> void: commit_cell(shelf, node_name, cell), "pots")
+		if is_instance_valid(parent):
+			for mi in shelf.get_children():
+				shelf.remove_child(mi)
+				parent.add_child(mi, true)
+		shelf.free()
 	pots.clear()
 
 

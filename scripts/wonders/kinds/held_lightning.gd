@@ -25,8 +25,11 @@ func build() -> void:
 	var main := _crooked(Vector3(0, 0.15, 0), Vector3(14, TALL, -9), 46, 4.4)
 	main[1] = Vector3(0.12, 4.4, -0.08)              # up through the split before it wanders
 	var fine := _fray(main)
+	await breathe()
 	_tube(core, fine, 0.060, 0.085, 6, 0.55)
+	await breathe()
 	_tube(glow, fine, 0.42, 0.75, 10)
+	await breathe()
 	for i in 13:                                     # hair-thin forks, thickest low down
 		var from := fine[rng.randi_range(3, 60)]
 		var a := rng.randf() * TAU
@@ -34,6 +37,7 @@ func build() -> void:
 		var fork := _crooked(from, from + Vector3(cos(a), rng.randf_range(-0.9, 0.5), sin(a)) * l, 5 + int(l * 2.0), 0.24)
 		_tube(core, fork, 0.024, 0.003, 4, 0.4)
 		_tube(glow, fork, 0.16, 0.03, 6)
+		await breathe()
 	for i in 11:
 		var at := rng.randi_range(9, 42)
 		var p: Vector3 = main[at]
@@ -42,6 +46,7 @@ func build() -> void:
 		var side := _crooked(p, p + Vector3(cos(a) * l, -l * rng.randf_range(0.35, 0.95), sin(a) * l), int(6 + l * 0.35), 1.9)
 		_tube(core, side, 0.055, 0.012, 5)
 		_tube(glow, side, 0.55, 0.10, 6)
+		await breathe()
 		if l > 20.0:
 			var q: Vector3 = side[side.size() / 2]
 			var twig := _crooked(q, q + Vector3(cos(a + 1.0), -0.6, sin(a + 1.0)) * l * 0.4, 7, 1.1)
@@ -64,6 +69,7 @@ func build() -> void:
 		mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bolt.add_child(mi)
+		await breathe()
 	_light = lamp(Vector3(0, 2.6, 0), Color(0.62, 0.74, 1.0), 1.0, 17.0)
 	_light.distance_fade_begin = 300.0
 	for s: float in [-1.0, 1.0]:                     # and on the outside of the wood

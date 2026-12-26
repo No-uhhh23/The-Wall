@@ -93,6 +93,8 @@ func _build_plate() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _to_come.is_empty():
+		_next_row()
 	var up := _holder.modulate.a
 	if up != (1.0 if _wanted else 0.0):
 		up = move_toward(up, 1.0 if _wanted else 0.0, delta / (0.25 if _wanted or DialogueBox.speaking > 0 else 0.8))
@@ -220,7 +222,15 @@ func _add_songs(v: Control, songs: Array) -> void:
 	if wild:
 		list.add_theme_constant_override("v_separation", 0)
 	for s: Dictionary in songs:
-		list.add_child(_song_row(s))
+		_to_come.append([list, s])
+
+
+var _to_come: Array = []         # rows still to be made, one a frame: all at once held the game for 27 ms on arrival
+
+
+func _next_row() -> void:
+	var r: Array = _to_come.pop_front()
+	(r[0] as Control).add_child(_song_row(r[1]))
 
 
 func _song_row(s: Dictionary) -> Control:
@@ -313,6 +323,8 @@ func _now_playing() -> String:
 func open(from_prompt := false) -> void:
 	if not can_open(from_prompt):
 		return
+	while not _to_come.is_empty():
+		_next_row()
 	is_open = true
 	_saved_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

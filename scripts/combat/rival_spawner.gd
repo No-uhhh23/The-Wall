@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
 		elif (r as Node3D).global_position.distance_to(player.global_position) > despawn_distance and not Combat.is_dead(r):
 			rivals.erase(r)
 			r.queue_free()
-	if _next.is_empty():
+	if _next.is_empty() and _t < 3.5:       # not in the first moments, when the whole land comes up
 		_get_ready()
 	_t -= delta
 	if _t <= 0.0 and is_instance_valid(_waits):
@@ -100,6 +100,9 @@ func _read_files() -> void:
 		need.append(WeaponBuilder.BAKED + id + ".res")
 		need.append(WeaponBuilder.BAKED + id + "_scabbard.res")
 	need.append(VrmBody.HOOD_HAIR)
+	for table: Dictionary in [CharacterMaterials.BODY_SHADERS, CharacterMaterials.CLOAK_SHADERS]:
+		if table.has(_next.class_id):
+			need.append(CharacterMaterials.DIR + String(table[_next.class_id]))
 	if sex == "male":   # which hair and beard they draw shows only once they stand there
 		need.append_array(VrmBody.HAIR_STYLES.male.filter(func(p: String) -> bool: return p.ends_with(".res")))
 		need.append_array(VrmBody.BEARDS.slice(1))

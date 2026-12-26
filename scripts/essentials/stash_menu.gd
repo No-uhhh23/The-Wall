@@ -53,6 +53,9 @@ func _ready() -> void:
 	_yours = RowList.new(_pack)
 	_kept = RowList.new(_stash)
 	_root.visible = false
+	get_viewport().size_changed.connect(func() -> void:
+		if is_open:
+			_fit())
 	PlayerData.notifier.changed.connect(func(_s: String) -> void: _queue_refresh())
 
 
@@ -68,6 +71,14 @@ func _queue_refresh() -> void:
 
 var _refresh_queued := false
 var _yours: RowList
+var _margins: MarginContainer
+var _body: HBoxContainer
+var _tabs: HBoxContainer          # a large interface: both lists, or the gold between them
+var _on_gold := false
+var _tab_hint: Control
+var _clear_of_bar: MarginContainer
+var _loot_button: Button
+var _wide_hints: Array[Control] = []
 var _kept: RowList
 var _opening := 0              # on opening your side comes a frame later, what is in the chest another
 
@@ -88,6 +99,8 @@ func open(p_where := Stash.STASH) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_hold_player(true)
 	_root.visible = true
+	_on_gold = false
+	_fit()
 	_animate(true)
 	UiSfx.play("open")
 	_note.text = ""
@@ -119,9 +132,46 @@ func _input(event: InputEvent) -> void:
 		if event.physical_keycode in [KEY_ESCAPE, KEY_E, KEY_TAB]:
 			close()
 			get_viewport().set_input_as_handled()
+		elif event.physical_keycode == KEY_U and _tabs.visible:
+			_turn(not _on_gold)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.pressed and _tabs.visible and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		_turn(event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_START]:
 		close()
 		get_viewport().set_input_as_handled()
+
+
+# --- A large interface ------------------------------------------------------
+
+func _turn(to_gold: bool) -> void:
+	_on_gold = to_gold
+	_fit()
+	if to_gold:
+		_loot_button.grab_focus()
+	else:
+		_focus_first()
+
+
+func _fit() -> void:
+	var narrow := _root.get_viewport_rect().size.x < ShopMenu.ROOM_FOR_THREE
+	for side in ["left", "right"]:
+		_margins.add_theme_constant_override("margin_" + side, 20 if narrow else 54)
+	_margins.add_theme_constant_override("margin_top", 10 if narrow else 28)
+	_margins.add_theme_constant_override("margin_bottom", 8 if narrow else 14)
+	_subtitle.visible = not narrow
+	_clear_of_bar.add_theme_constant_override("margin_right", 16 if narrow else 0)
+	_tabs.visible = narrow
+	_tab_hint.visible = narrow
+	for c in _wide_hints:
+		c.visible = not narrow
+	_body.get_child(0).visible = not (narrow and _on_gold)
+	_body.get_child(1).visible = not narrow or _on_gold
+	_body.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
+	_body.get_child(2).visible = not (narrow and _on_gold)
+	for i in 2:
+		_tabs.get_child(i).set_pressed_no_signal((i == 1) == _on_gold)
 
 
 # --- Moving things ----------------------------------------------------------
@@ -179,7 +229,6 @@ func _refresh() -> void:
 	match where:
 		Stash.STASH: _lease.text = StorehouseLease.status_text()
 		Stash.WAKE: _lease.text = "Your own chest in Candlewake. Nobody here steals. It's too dark out for it."
-		Stash.WAKE: _lease.text = "Your own chest in Candlewake. Nobody steals here. It's too dark out for it."
 		Stash.LILY: _lease.text = "Your own chest, at home. It costs nothing and nobody else has the key."
 		_: _lease.text = Homestead.status_text()
 	_risk.text = "If you fall beyond the Wall you drop your pack and purse, worth about %d gold now. Worn gear stays on you." % Stash.at_risk_value()
@@ -370,6 +419,7 @@ func _build() -> void:
 	_root.add_child(_sheet)
 
 	var m := MarginContainer.new()
+	_margins = m
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		m.add_theme_constant_override("margin_" + side, 54)
@@ -387,10 +437,26 @@ func _build() -> void:
 	_subtitle = UiTheme.label("", "Italic")
 	_subtitle.add_theme_color_override("font_color", UiTheme.C.dim)
 	who.add_child(_subtitle)
-	col.add_child(who)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := UiTheme.hbox(16)
+	head.add_child(who)
+	_tabs = UiTheme.hbox(6)
+	var group := ButtonGroup.new()
+	for t in [["THINGS", false], ["GOLD", true]]:
+		var tb := UiTheme.button(t[0], "GhostButton")
+		tb.toggle_mode = true
+		tb.button_group = group
+		tb.focus_mode = Control.FOCUS_NONE
+		var gold: bool = t[1]
+		tb.pressed.connect(func(): _turn(gold))
+		_tabs.add_child(tb)
+	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_tabs)
+	col.add_child(head)
 	col.add_child(UiTheme.divider())
 
 	var body := UiTheme.hbox(18)
+	_body = body
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(body)
 	_pack_caption = UiTheme.label("", "Caption")
@@ -399,8 +465,16 @@ func _build() -> void:
 	var mid := UiTheme.panel("Card")
 	mid.custom_minimum_size.x = 330
 	body.add_child(mid)
+	var mid_scroll := ScrollContainer.new()
+	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid_scroll.follow_focus = true
+	mid.add_child(mid_scroll)
 	var mv := UiTheme.vbox(10)
-	mid.add_child(mv)
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_of_bar = MarginContainer.new()
+	_clear_of_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clear_of_bar.add_child(mv)
+	mid_scroll.add_child(_clear_of_bar)
 	mv.add_child(UiTheme.label("GOLD", "Subheading"))
 	mv.add_child(UiTheme.divider(false))
 	var g1 := UiTheme.hbox(8)
@@ -428,6 +502,7 @@ func _build() -> void:
 	mv.add_child(UiTheme.spacer(6))
 	var loot := UiTheme.button("Store all loot", "PrimaryButton")
 	loot.pressed.connect(_store_loot)
+	_loot_button = loot
 	mv.add_child(loot)
 	mv.add_child(UiTheme.spacer(6))
 	_risk = UiTheme.label("", "Caption", true)
@@ -444,9 +519,15 @@ func _build() -> void:
 	var foot := UiTheme.hbox(18)
 	_note = UiTheme.label("", "")
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	foot.add_child(_note)
+	_tab_hint = UiTheme.key_hint("U", "Turn the page")
+	foot.add_child(_tab_hint)
 	for h in [["{move_one}", "Move one"], ["{move_all}", "Whole stack"], ["{favorite}", "Favourite"], ["{close}", "Leave"]]:
-		foot.add_child(UiTheme.key_hint(h[0], h[1]))
+		var hint := UiTheme.key_hint(h[0], h[1])
+		foot.add_child(hint)
+		if h[0] in ["{move_all}", "{favorite}"]:
+			_wide_hints.append(hint)
 	col.add_child(foot)
 
 
@@ -458,8 +539,6 @@ func _set_titles() -> void:
 		_store_heading.text = "YOUR %s" % String(Homestead.stage_info().get("name", "storage")).to_upper()
 	elif where == Stash.WAKE:
 		_title.text = "YOUR HOUSE IN CANDLEWAKE"
-	elif where == Stash.WAKE:
-		_title.text = "YOUR HOUSE"
 		_subtitle.text = "The step is swept and the candle is lit. What you leave here is here when you come back."
 		_store_heading.text = "YOUR CHEST"
 	elif where == Stash.LILY:
