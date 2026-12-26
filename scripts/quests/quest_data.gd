@@ -32,6 +32,7 @@ const QUESTS := {
 	&"sq_fiddle": {
 		"title": "The Fiddle and the Bear", "giver": "pell", "place": "Deepwood Hollow",
 		"summary": "Pell Brightwater lost his fiddle the night a bear came to the campfire and Old Jory's dog went out to meet it. He would like it back. He would like Jory's forgiveness more, but he asked for the fiddle.",
+		"need": {"level": 4},
 		"offer": [["Pell", "You know the story. Everyone knows the story. I sang, the bear came, Jory's dog went out to meet it."],
 			["Pell", "What nobody knows is I dropped my fiddle running. It's still out there, Deepwood Hollow. I can't write a song to say sorry without it."]],
 		"ask": "Would you fetch it? I'd go, only... I go all wobbly at the trees.",
@@ -195,7 +196,7 @@ const QUESTS := {
 	&"sq_nameless": {
 		"title": "A Name for the Nameless", "giver": "hask", "place": "Ashen Verge",
 		"summary": "Eleven years ago a Warden patrol burned on the Ashen Verge and nobody brought the badges home. Warden Hask has four empty hooks on the lodge wall. He has stopped hanging his coat near them.",
-		"need": {"level": 2},
+		"need": {"level": 8},
 		"offer": [["Warden Hask", "There are four empty hooks on that wall. You'll have noticed. Everyone notices and nobody asks."],
 			["Warden Hask", "Third Patrol. Ashen Verge. I was the one who read the order out."]],
 		"ask": "Bring me their badges.",
@@ -228,6 +229,7 @@ const QUESTS := {
 	&"sq_parcel": {
 		"title": "Don't Open It", "giver": "kes", "place": "Mirefen Shallows",
 		"summary": "Kes needs a parcel carried to a man in the Mirefen. It is small, it rattles, and you are not to open it. She said that four times.",
+		"need": {"level": 8},
 		"offer": [["Kes", "Tiny job! Walk, hand over, walk back. There's a man in the Mirefen, stilt hut type, answers to Rook."],
 			["Kes", "Don't open the parcel. Not because it's bad! It's just rude. Don't open it. You won't open it, will you."]],
 		"ask": "Good money and my undying respect. Don't open it.",
@@ -264,7 +266,7 @@ const QUESTS := {
 	&"sq_glass_stag": {
 		"title": "Old Candlehorn", "giver": "jory", "place": "Shimmer Glade",
 		"summary": "Every trapper has one animal he never caught. Old Jory's is a shardhorn stag with antlers like a chandelier. He's too old to go. He says he isn't.",
-		"need": {"level": 2},
+		"need": {"level": 7},
 		"offer": [["Jory", "Candlehorn. Shimmer Glade. Antlers like a lit chandelier. Tracked him thirty years and never once loosed an arrow."],
 			["Jory", "My knees won't do the Glade now. Yours will."]],
 		"ask": "Find him. Follow the sign, don't rush. What you do after's your business.",
@@ -303,7 +305,7 @@ const QUESTS := {
 	&"sq_survey": {
 		"title": "Mapmaker's Courage", "giver": "wren", "place": "Old Root Grove",
 		"summary": "Grenn burned three months of Wren's maps to keep his hunting grounds secret. She wants to draw them again, better, and she has decided to be furious instead of frightened. It's a first draft of furious.",
-		"need": {"level": 3, "after": &"sq_riddle_stone"},
+		"need": {"level": 5, "after": &"sq_riddle_stone"},
 		"offer": [["Wren", "I'm going to make the map again. The one Grenn burned. I'm very angry. Can you tell? I've been practising."],
 			["Wren", "I need three survey lamps on the ground by Old Root Grove. From here I can take the angles. I only need someone who isn't... me. To go."]],
 		"ask": "Would you plant them?",
@@ -336,7 +338,7 @@ const QUESTS := {
 	&"sq_barrow_crown": {
 		"title": "The Weight of a Crown", "giver": "mordecai", "place": "Redrock Canyon",
 		"summary": "Mordecai Thrale has found a barrow in Redrock Canyon with a crown in it. Sister Ottoline would like the crown to stay with its owner. Its owner has opinions too.",
-		"need": {"level": 3},
+		"need": {"level": 7},
 		"offer": [["Mordecai", "A small thing. A barrow, in Redrock Canyon. A king nobody remembers, in a crown nobody has polished."],
 			["Mordecai", "I would go myself, but the dead and I have a professional relationship, and one does not shout at clients."]],
 		"ask": "Bring me the crown. I pay well for quiet work.",
@@ -368,7 +370,7 @@ const QUESTS := {
 	&"sq_signal_fire": {
 		"title": "Keep the Fire In", "giver": "ardan", "place": "Southmarch Fields",
 		"summary": "Two crossers are out past dark in the Southmarch with no light to walk home by. Somebody has to stand by the old signal fire until they see it. Everything else will see it too.",
-		"need": {"level": 3},
+		"need": {"level": 11},
 		"offer": [["Ardan", "Two of ours are late. Southmarch. There's an old signal fire near the arch. Lit, you can see it for miles."],
 			["Ardan", "That's the trouble with it. You can see it for miles."]],
 		"ask": "Light it. Hold it till they're in. Can you do that?",
@@ -389,7 +391,7 @@ const QUESTS := {
 	&"sq_corwen": {
 		"title": "Corwen's Last Letter", "giver": "ardan", "place": "Cinder Hollow",
 		"summary": "Grenn Halvard walked home from the Ashmaw with Corwen Vey's sword and without Corwen Vey. Ardan has hated him for it ever since. Nobody has ever gone back to look.",
-		"need": {"level": 5, "after": &"sq_signal_fire"},
+		"need": {"level": 11, "after": &"sq_signal_fire"},
 		"offer": [["Ardan", "You kept my brother's fire. So I'll ask you the other thing."],
 			["Ardan", "Corwen made camp below Cinder Hollow the night before. He wrote everything down, he couldn't help it. If there's a letter, it's still there. I can't read it there. I could read it here."]],
 		"ask": "Bring me what he wrote. Whatever it says.",
@@ -426,6 +428,7 @@ const QUESTS := {
 	&"sq_stew": {
 		"title": "The Last Hearth's Worst Stew", "giver": "ilsabet", "place": "Verdant Gate",
 		"summary": "Ilsabet's grandmother had a stew that could raise the dead or finish the living. The recipe needs three giggling mushrooms. Somebody then has to taste it.",
+		"need": {"level": 2},
 		"offer": [["Ilsabet", "It's my gran's birthday. Well, it would be. I want to make her stew. It's terrible, everyone hated it, and I miss it."],
 			["Ilsabet", "I need three gigglecaps. They grow out past Verdant Gate. They're easy to find. They laugh at you."]],
 		"ask": "Would you? I'll save you a bowl. That isn't the reward, that's a warning.",

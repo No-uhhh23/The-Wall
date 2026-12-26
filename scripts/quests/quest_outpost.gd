@@ -186,7 +186,10 @@ func _offer(id: StringName, key: String) -> void:
 	var d := SideQuests.def(id)
 	await hosts.dialogue.say(d.offer)
 	var who := PeopleRoster.short(key)
-	if await hosts.dialogue.ask(who, d.ask, [d.yes, d.no]) == 0:
+	var danger := SideQuests.danger(id)      # said before you say yes, in the same words as on the board
+	var note := "" if danger.is_empty() else "[color=#%s]%s.[/color]  %s." % [
+		(UiTheme.C.bad if danger.level > PlayerData.level + QuestDanger.HARD else UiTheme.C.gold).to_html(false), QuestDanger.words(danger), QuestDanger.road(danger)]
+	if await hosts.dialogue.ask(who, d.ask, [d.yes, d.no], {}, null, note) == 0:
 		SideQuests.accept(id)
 		if d.has("yes_lines"):
 			await hosts.dialogue.say(d.yes_lines)
