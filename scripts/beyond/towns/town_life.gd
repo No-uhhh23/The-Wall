@@ -7,6 +7,7 @@ extends Node3D
 ## beyond.gd: BeyondTownLife.attach(self) once the player is in.
 ## Tests: -- --no-towns skips it. Looks and shops: TownFolk. Words: TownLines.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BUILD := 900.0            # metres from the middle
 const FORGET := 1500.0          # and gone again
 const WAKE := 130.0
@@ -239,9 +240,14 @@ func _wake(id: String) -> void:
 	_named[id] = []
 	_walkers[id] = {}
 	_workers[id] = []
-	if not _walks.has(id):
-		_walks[id] = _read_walks(id)
 	var here: Array = _named[id]
+	if not _walks.has(id):                # on a worker: a large file, it held the picture for 70 ms at every town
+		var got := []
+		await Pace.on_worker(BeyondTownLife._read_walks.bind(id, got), "town: ways")
+		if not got.is_empty():
+			_walks[id] = got[0]
+		if not is_same(_named.get(id), here):
+			return
 	for key: String in BeyondTowns.TOWNS[id].people:
 		await get_tree().create_timer(BETWEEN).timeout
 		if not is_same(_named.get(id), here):
@@ -296,6 +302,8 @@ func _go_home(a: Adventurer) -> void:
 
 ## As many people about as the hour asks for.
 func _shift(id: String) -> void:
+	if not _walks.has(id):
+		return
 	var w: Dictionary = TownFolk.WALKERS[id]
 	var want: int = w.night if WorldTime.night_amount() > 0.45 else w.n
 	if id == "nevertide" and BeyondTowns.state(id) == "sea":
@@ -491,7 +499,7 @@ func _osk(a: Adventurer) -> void:
 
 # ---- walking about
 
-func _read_walks(id: String) -> Dictionary:
+static func _read_walks(id: String, got: Array) -> void:
 	var out := {}
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/beyond/towns/town_walks.json"))
 	for k: String in all.get(id, {}):
@@ -504,7 +512,7 @@ func _read_walks(id: String) -> Dictionary:
 		var back := pts.duplicate()
 		back.reverse()
 		out[ends[1] + ">" + ends[0]] = back
-	return out
+	got.append(out)
 
 
 func _stops(id: String) -> Dictionary:
