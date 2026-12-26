@@ -56,8 +56,6 @@ var is_open := false
 var current := ""
 
 var _root: Control
-## The pages need this much; a larger interface on a small screen stops growing there.
-const ROOM := Vector2(1152, 648)
 var _backdrop: ColorRect
 var _sheet: Control
 var _content: Control
@@ -454,8 +452,7 @@ func _build() -> void:
 	_root.name = "MenuRoot"
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
-	UiTheme.fit(_root, ROOM)
-	get_viewport().size_changed.connect(func() -> void: UiTheme.fit(_root, ROOM))
+	UiTheme.keep_fit(_root)
 
 	_backdrop = ColorRect.new()
 	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)

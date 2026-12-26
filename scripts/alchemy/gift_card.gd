@@ -28,9 +28,9 @@ func _init() -> void:
 func _build(it: Dictionary, from: String) -> void:
 	var col: Color = UiTheme.rarity_color(it.rarity)
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
+	UiTheme.keep_fit(_root, Vector2(760, 560))
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.03, 0.02, 0.05, 0.78)

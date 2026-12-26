@@ -825,9 +825,9 @@ func _page_tools() -> void:
 
 func _build() -> void:
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
+	UiTheme.keep_fit(_root)
 	_shade = ColorRect.new()
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.color = Color(0.05, 0.03, 0.04, 0.45)

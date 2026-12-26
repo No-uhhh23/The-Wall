@@ -132,9 +132,9 @@ func _on_buy() -> void:
 
 func _build() -> void:
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
+	UiTheme.keep_fit(_root)
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.03, 0.62)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
