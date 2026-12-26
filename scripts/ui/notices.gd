@@ -17,6 +17,7 @@ extends CanvasLayer
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const LOW := -128.0              # above the ability slots
 const LOW_FREE := -34.0          # where those are still empty: below your feet, just over the level bar
+const LOW_ROAD := -10.0         # on the climb, where nothing else is down there
 const OVER_TALK := -300.0        # above the dialogue box
 const TEXT_SIZE := 18
 const WIDEST := 460.0           # then it wraps
@@ -66,6 +67,7 @@ var _speech: PanelContainer      # as wide as what is said, and no wider
 var _said: RichTextLabel
 var _room: VBoxContainer
 var _prompt: HBoxContainer
+var _low := false
 var _prompt_key: Label
 var _prompt_words: Label
 var _or_key: Label
@@ -170,7 +172,14 @@ func _process(delta: float) -> void:
 	var fight := fight_top > 0.0 and DialogueBox.speaking == 0
 	var free := fight_left == 0.0      # no ability slots yet
 	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else (LOW if not free else LOW_FIGHT if fight else LOW_FREE)
-	if _room.get_parent() == _rows and _speech.modulate.a < 0.01:      # words under the keys, or over them where the slots are
+	if _low != RoadQuiet.on and _card.modulate.a + _speech.modulate.a < 0.01 and _card.get_parent() == _rows:
+		_go_low(RoadQuiet.on)
+	if _low:
+		if DialogueBox.speaking == 0:
+			_rows.offset_bottom = LOW_ROAD
+		_card.visible = not _notice.is_empty()
+		_speech.visible = not _line.is_empty()
+	elif _room.get_parent() == _rows and _speech.modulate.a < 0.01:      # words under the keys, or over them where the slots are
 		var row := 2 if free else 1
 		if _room.get_index() != row:
 			_rows.move_child(_room, row)
@@ -194,6 +203,15 @@ func _process(delta: float) -> void:
 		_tick_notice(delta)
 		_show_ask()
 	_tick_line(delta)
+
+
+## On the climb no bars and slots are down there: words go to the lower edge, under your feet and off your back.
+func _go_low(on: bool) -> void:
+	_low = on
+	_rows.move_child(_prompt, 0 if on else 1)
+	_room.custom_minimum_size.y = 0.0 if on else TWO_ROWS
+	_card.visible = true
+	_speech.visible = true
 
 
 ## Words over a black screen: the box and what is said come out on top of it.

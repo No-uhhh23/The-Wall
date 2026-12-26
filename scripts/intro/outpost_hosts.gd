@@ -477,6 +477,7 @@ func _update_waypoint() -> void:
 	else:
 		p = _waypoint_target + Vector3(0, 2.4, 0)
 	_waypoint.global_position = p
+	_waypoint.pixel_size = 0.0018 if RoadQuiet.on else 0.0009      # nothing else shows the way on the climb
 	_waypoint.text = "▼"   # the words are in the tracker and on the compass
 	_waypoint.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.003))
 

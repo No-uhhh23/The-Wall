@@ -183,6 +183,7 @@ func _watch_keys(delta: float) -> void:
 ## The road leads up by itself. Whoever stands still for long or walks back down is shown it again.
 const STILL := 20.0
 const BACK := 14.0
+const AHEAD_OF_YOU := 16.0
 var _still := 0.0
 var _stood := Vector3.INF
 var _furthest := 0.0
@@ -191,7 +192,7 @@ var _bend := -1
 
 
 func _show_the_way(leg: int, s: float, delta: float) -> void:
-	if leg != _bend:         # the marker stands at the next bend, never through the rock at the town
+	if leg != _bend and _lost_at < 0.0:         # for the compass of whoever keeps it on: the next bend
 		_bend = leg
 		hosts.set_waypoint(trail.road(leg, trail.leg_length) if leg < trail.legs - 1 else trail.top_point, "The road")
 	var p := player.global_position
@@ -202,12 +203,17 @@ func _show_the_way(leg: int, s: float, delta: float) -> void:
 	_furthest = maxf(_furthest, way)
 	if _lost_at < 0.0 and (_still > STILL or way < _furthest - BACK):
 		_lost_at = way
+		var on := way + AHEAD_OF_YOU      # a stretch up the road from here, round the bend too, never through the rock
+		var l := int(on / trail.leg_length)
+		hosts.set_waypoint(trail.road(l, on - l * trail.leg_length) if l < trail.legs else trail.top_point, "The road")
 		hosts.waypoint_needed = true
 		hosts.show_objective(6.0)
 	elif _lost_at >= 0.0 and way > _lost_at + 8.0:
 		_lost_at = -1.0
+		_bend = -1
 		_furthest = way
 		hosts.waypoint_needed = false
+	RoadQuiet.lost = move_toward(RoadQuiet.lost, 1.0 if _lost_at >= 0.0 else 0.0, delta / RoadQuiet.COMING)
 
 
 func _start_at_top(arrive: Vector3) -> void:

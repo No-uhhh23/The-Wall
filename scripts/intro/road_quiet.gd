@@ -9,11 +9,13 @@ const AFTER := {"compass": 0.0, "map": 0.5, "level": 1.0, "vitals": 1.5}      # 
 const COMING := 0.8
 
 static var on := false
+static var lost := 0.0        # you have stood about or gone back: the compass says where the road goes on
 static var _since := -1
 
 
 static func begin() -> void:
 	on = true
+	lost = 0.0
 	_since = -1
 
 
@@ -37,7 +39,7 @@ static func much(part: String, setting := "") -> float:
 	if setting != "" and EssentialsSettings.chosen(setting):
 		return 1.0
 	if on:
-		return 0.0
+		return lost if part == "compass" else 0.0
 	var t := (Time.get_ticks_msec() - _since) / 1000.0
 	if t > 4.0:
 		_since = -1
