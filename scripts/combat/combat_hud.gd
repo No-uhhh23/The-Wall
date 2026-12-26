@@ -16,6 +16,7 @@ const MP_COL := Color(0.10, 0.56, 0.60)
 var _hp: VitalBar
 var _vitals: Control
 var _calm := CalmFade.new()
+var _was_quiet := false
 var _st: VitalBar
 var _mp: VitalBar
 var _danger: ColorRect
@@ -238,7 +239,12 @@ func _process(delta: float) -> void:
 		wt += "  +  " + _combatant.offhand.display_name
 	var news := _weapon_label.text != wt       # a weapon switched, arrows found
 	_weapon_label.text = wt
-	_vitals.modulate.a = _calm.step(delta, news or CalmFade.fighting(_combatant), _combatant.arms_away())
+	var quiet := RoadQuiet.on and not EssentialsSettings.chosen(CalmFade.KEY, false)      # the climb: only while you run or are hurt
+	if quiet and not _was_quiet:
+		_calm.put_away()
+	_was_quiet = quiet
+	_weapon_label.visible = not quiet
+	_vitals.modulate.a = _calm.step(delta, (news and not quiet) or CalmFade.fighting(_combatant), quiet or _combatant.arms_away(), 2.0 if quiet else CalmFade.LINGER)
 	var eyes_on := locked()
 	if eyes_on != null and _target != eyes_on:
 		show_target(eyes_on)

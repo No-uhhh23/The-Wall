@@ -119,6 +119,12 @@ static func asking() -> String:
 	return _it._best_ask()[2] if _it and not _it._best_ask().is_empty() else ""
 
 
+## What this notice asked for has been done: it may go.
+static func done(text: String) -> void:
+	if _it and _it._notice.get("text", "") == text and _it._notice_t < float(_it._notice["for"]):
+		_it._notice["for"] = maxf(_it._notice_t, 1.5)
+
+
 ## Something is being told or said, or waits for its turn.
 static func busy() -> bool:
 	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
@@ -234,7 +240,7 @@ func _tick_notice(delta: float) -> void:
 		if _notice_t < stay + FADE_OUT:
 			return
 		_notice = {}
-	while not _notices.is_empty() and not DeathCard.up:
+	while not _notices.is_empty() and not DeathCard.up and not (RoadQuiet.on and not _line.is_empty()):
 		var n: Dictionary = _notices.pop_front()
 		if n.has("until") and _now() > n.until:
 			continue
@@ -255,6 +261,13 @@ func _tick_notice(delta: float) -> void:
 
 
 func _tick_line(delta: float) -> void:
+	if RoadQuiet.on and not (_notice.is_empty() and _notices.is_empty()):      # one line at a time, a key you need first
+		if _line.is_empty():
+			return
+		if _line_t < float(_line["for"]):
+			if _line_t < float(_line["for"]) * 0.6:      # not yet read: it comes again
+				_lines.push_front(_line.duplicate())
+			_line["for"] = _line_t
 	if not _line.is_empty():
 		_line_t += delta
 		var stay: float = _line["for"]

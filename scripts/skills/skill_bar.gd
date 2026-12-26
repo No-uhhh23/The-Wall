@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 			_deny.erase(k)
 	var c := caster.combatant if caster else null
 	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash()]
-	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c) or _cooling(), c != null and c.arms_away())
+	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c) or _cooling(), c != null and c.arms_away()) * RoadQuiet.much("level")
 	# Drawn afresh when there is something to see move; else ten times a second is plenty.
 	_redraw -= delta
 	if _redraw <= 0.0 or now != _last or not _flash.is_empty() or not _deny.is_empty() or _cooling():
