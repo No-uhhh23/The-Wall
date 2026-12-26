@@ -110,30 +110,58 @@ vec3 crust_edge(vec2 p) {
 	return edge;
 }
 
+// How a photo of the ground is laid on: where this pixel is in it, and which way its right and up lie in the world.
+struct Lay {
+	vec2 xz;
+	vec2 dx;
+	vec2 dy;
+	vec3 right;
+	vec3 up;
+};
+
+// From the side, facing one of eight ways (a turn is 8).
+Lay lay_side(float eighth, vec3 p, vec3 dpx, vec3 dpy) {
+	float q = eighth * 0.7853982;
+	vec2 t = vec2(sin(q), -cos(q));
+	return Lay(vec2(dot(p.xz, t), -p.y), vec2(dot(dpx.xz, t), -dpx.y), vec2(dot(dpy.xz, t), -dpy.y), vec3(t.x, 0.0, t.y), vec3(0.0, 1.0, 0.0));
+}
+
 // Ground layer: fine scale near, large scale far, crossfaded between.
 // k, kf: region numbers (see tex_free) for the two scales.
 // Normal map only when detail > 0.
-Surf ground_layer(int layer, vec2 xz, vec2 dx, vec2 dy, vec3 wn, float k, float kf, float detail, float far) {
+Surf ground_one(int layer, Lay lay, vec3 wn, float k, float kf, float detail, float far) {
 	float fl = float(layer);
 	Surf s;
 	s.albedo = vec3(0.0); s.height = 0.0; s.n = wn; s.rough = 0.85;
 	vec4 t;
 	if (far < 1.0) {
-		vec4 a = tex_free(fl, xz / ground_tile, dx / ground_tile, dy / ground_tile, k + fl * 3.0, TAU, detail > 0.0, t);
+		vec4 a = tex_free(fl, lay.xz / ground_tile, lay.dx / ground_tile, lay.dy / ground_tile, k + fl * 3.0, TAU, detail > 0.0, t);
 		s.albedo = a.rgb; s.height = a.a;
 		if (detail > 0.0) {
 			vec3 tn = unpack_n(t, normal_strength);
-			s.n = normalize(mix(wn, normalize(vec3(tn.x, 0.0, -tn.y) + wn * tn.z), detail));
+			s.n = normalize(mix(wn, normalize(lay.right * tn.x + lay.up * tn.y + wn * tn.z), detail));
 			s.rough = mix(0.85, t.b, detail);
 		}
 	}
 	if (far > 0.0) {
 		float ft = ground_tile * far_tile_mult;
-		vec4 af = tex_free(fl, xz / ft, dx / ft, dy / ft, kf + fl * 3.0, TAU, false, t);
+		vec4 af = tex_free(fl, lay.xz / ft, lay.dx / ft, lay.dy / ft, kf + fl * 3.0, TAU, false, t);
 		s.albedo = mix(s.albedo, af.rgb, far);
 		s.height = mix(s.height, af.a, far);
 	}
 	return s;
+}
+
+// lay_b, over: a second way to lay it on and how much of it shows. Both are read only where one passes into the other.
+Surf ground_layer(int layer, Lay lay_a, Lay lay_b, float over, vec3 wn, float k, float kf, float detail, float far) {
+	if (over <= 0.0) return ground_one(layer, lay_a, wn, k, kf, detail, far);
+	Surf b = ground_one(layer, lay_b, wn, k, kf, detail, far);
+	if (over >= 1.0) return b;
+	Surf a = ground_one(layer, lay_a, wn, k, kf, detail, far);
+	float t = smoothstep(0.0, 1.0, clamp(over + (b.height - a.height) * 0.8 * over * (1.0 - over) * 4.0, 0.0, 1.0));
+	a.albedo = mix(a.albedo, b.albedo, t); a.height = mix(a.height, b.height, t); a.rough = mix(a.rough, b.rough, t);
+	a.n = normalize(mix(a.n, b.n, t));
+	return a;
 }
 
 void vertex() {
@@ -200,6 +228,24 @@ void fragment() {
 	}
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
+	// The photos of soil and grass are laid on from above. On a bank they ran down it in streaks:
+	// from some 42 degrees they pass over to lying on it from the side, facing the nearest of eight ways.
+	// (Snow stays as it fell: it has no grain to run, and from the side it only looked rough and dark.)
+	Lay fallen = Lay(p.xz, dpx.xz, dpy.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0));
+	Lay lay_a = fallen;
+	Lay lay_b = fallen;
+	float over = smoothstep(0.75, 0.70, wn.y + (nf.b - 0.5) * 0.06);
+	if (over > 0.0) {
+		float way = atan(wn.z, wn.x) * 1.2732395;
+		if (over < 1.0) {
+			lay_b = lay_side(floor(way + 0.5), p, dpx, dpy);
+		} else {
+			lay_a = lay_side(floor(way), p, dpx, dpy);
+			lay_b = lay_side(floor(way) + 1.0, p, dpx, dpy);
+			over = smoothstep(0.42, 0.58, fract(way));
+		}
+	}
+
 	vec4 wa; vec4 wb; vec4 wc;
 	// Where a border runs must not depend on height: on a steep face that drew
 	// the two grounds as stripes along the contours.
@@ -225,9 +271,11 @@ void fragment() {
 	}
 	float jitter = (nm.g - 0.5);
 	if (side_on) jitter = noise4(face, 41.0).g - 0.5;
+	// A short steep bank in the old land is level ground to that blur: past 45 degrees it shows its earth all the same.
+	float bank_up = rim_beds > 0.0 ? up : min(up, wn.y + 0.11);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
 	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
-	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
+	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, bank_up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
 
 	// Ground: blend of the biomes present here.
@@ -241,7 +289,7 @@ void fragment() {
 		dirt_amt += DIRT_OF[i] * w;
 		rock_tint += ROCK_TINT[i] * w;
 		if (w < 0.03 || rockiness > 0.999) continue;
-		Surf s = ground_layer(GROUND_OF[i], p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		Surf s = ground_layer(GROUND_OF[i], lay_a, lay_b, over, wn, kg, kf, detail, far);
 		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
 		vec3 land = s.albedo * tint;
 		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
@@ -287,7 +335,7 @@ void fragment() {
 	worn *= 1.0 - smoothstep(14.0, 55.0, dist);
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
-		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		Surf d = ground_layer(L_DIRT, lay_a, lay_b, step(0.5, over), wn, kg, kf, detail, far);
 		// Bare earth on a slope is half grown over, not a pale ring round every hill: most of all from afar.
 		if (rim_beds == 0.0) d.albedo = mix(d.albedo * vec3(0.90, 0.87, 0.82), g.albedo * 1.08, 0.38 + 0.27 * afar);
 		d.albedo *= earth_of(wb, wc);
@@ -346,7 +394,7 @@ void fragment() {
 	if (rim_beds == 0.0) beach *= mix(0.42, 1.1, smoothstep(0.42, 0.60, nb.b * 0.6 + nm.r * 0.4));      // here the grass comes down to the water, there a beach opens
 	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
-		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		Surf sand = ground_layer(L_SAND, lay_a, lay_b, over, wn, kg, kf, detail, far);
 		sand.albedo *= beach_of(wb, wc);
 		// Grey grit under snow and glass: yellow sand only where the land is warm.
 		if (rim_beds == 0.0) sand.albedo = mix(sand.albedo, vec3(dot(sand.albedo, vec3(0.299, 0.587, 0.114))) * vec3(0.98, 1.0, 1.06), clamp(wa.z + wb.z, 0.0, 1.0) * 0.85);
@@ -480,7 +528,7 @@ void fragment() {
 			vec2 ls = textureLod(land_normal, (p.xz - world_min) / (world_size + land_texel), 2.6).rg * 2.0 - 1.0;
 			soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
 		}
-		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, soft_n, kg, kf, detail, far);
+		Surf sn = ground_one(L_SNOW, fallen, soft_n, kg, kf, detail, far);
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
@@ -501,7 +549,7 @@ void fragment() {
 	// Worn trails (off unless BeyondTrails turned them on).
 	vec4 trail = trail_cover(p, nm);
 	if (trail.x > 0.01) {
-		Surf earth = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		Surf earth = ground_layer(L_DIRT, lay_a, lay_b, over, wn, kg, kf, detail, far);
 		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
 		result = trail_blend(result, earth, trail, p, detail, far);
 	}

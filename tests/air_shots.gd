@@ -3,11 +3,12 @@ extends SceneTree
 ## without a graphics card: about 12 s a picture after 30 s of building. Needs mesa-vulkan-drivers.
 ## The opengl3 renderer mixes colours written to FOG differently: never judge haze by it.
 ##   xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . --script res://tests/air_shots.gd -- --out=/tmp/air --v=name,x,z,up,yaw,pitch,hour ...
+##   --cover=1   with the grass, flowers and stones near you (stand 1.7 m up);  --scatter=1  and the trees and rocks (a minute more the first time)
 ##   --film=name:id*n:x:z:yaw:far:hour[:come[:gap[:up]]]   a strip of six moments of a pack living there: the camera stands `far` m
 ##       from it, looking along yaw; from the third moment on you stand `come` m from the first of them (0: you stay away)
 ##   --place=halfwater   with that hand-made place (BeyondPlaces) standing there;  --use=N  and its Nth spot used, 9 seconds ago
 class Land extends Node3D:
-	var gen; var player; var ready_to_play := true
+	var gen; var player; var terrain; var rim_land; var scatter; var ready_to_play := true
 func _initialize(): go.call_deferred()
 func go():
 	root.size = Vector2i(800,450)
@@ -24,6 +25,7 @@ func go():
 	var rim := BeyondRimLand.new(); land.add_child(rim); await rim.setup(t); rim.viewer = p
 	if "--north=1" in OS.get_cmdline_user_args():      # the northern square's ground and the wave, 40 s more
 		await t.build_north()
+	land.terrain = t; land.rim_land = rim
 	var lakes := MeshInstance3D.new(); lakes.mesh = BeyondRimLand.water_mesh(land.gen.rim); land.add_child(lakes)
 	lakes.material_override = load("res://art/materials/water_lake.tres")
 	var wall := TheWall.attach_back(land, land.gen)
@@ -53,6 +55,12 @@ func go():
 		if a.begins_with("--use="):
 			(place.find_children("*", "SecretSpot", true, false)[int(a.substr(6))] as SecretSpot).use()
 	DirAccess.make_dir_recursive_absolute(out)
+	var cover: BeyondGroundCover
+	if "--cover=1" in OS.get_cmdline_user_args():
+		if "--scatter=1" in OS.get_cmdline_user_args():
+			var things := BeyondScatter.new(); things.name = "Scatter"; land.add_child(things); land.scatter = things
+			await things.build(land.gen, [], Vector3(float(shots[0][1]), 0, float(shots[0][2])))
+		cover = BeyondGroundCover.attach(land)
 	for s in shots:
 		var xz := Vector2(float(s[1]),float(s[2]))
 		WorldTime.set_time(5,float(s[6]))
@@ -64,14 +72,19 @@ func go():
 		for k in at._fx: at._fx[k].visible = false
 		if rim.has_node("Homes"): rim.get_node("Homes").stand_all(p.position)
 		for i in 4: await process_frame
+		if cover:
+			t.viewer = p
+			await t.refresh_now(p.position)      # fine ground under the grass
+			await cover.refresh_now()
 		wall.sync_with_scene()
 		var last := Time.get_ticks_msec()
 		root.disable_3d = false
 		# radiance of the sky takes a few frames
-		for i in frames if shots.find(s) > 0 and s[6] == shots[shots.find(s) - 1][6] else 26: await process_frame
+		for i in frames if shots.find(s) > 0 and s[6] == shots[shots.find(s) - 1][6] else (12 if cover else 26): await process_frame
 		wall.sync_with_scene()
 		for i in 2: await process_frame
 		root.get_texture().get_image().save_jpg(out + "/%s.jpg" % s[0],0.92)
+		if cover: print("AIR cost ", s[0], " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		root.disable_3d = true
 		print("AIR ",s[0]," ",Time.get_ticks_msec()-last)
 	for a in OS.get_cmdline_user_args():
