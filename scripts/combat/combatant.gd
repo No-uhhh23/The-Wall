@@ -151,29 +151,17 @@ func _ready() -> void:
 		look.rebuilt.connect(_remount)
 
 
-## Small class identities. Gear and skills stack on top.
+## Small class identities (ClassCatalog.BORN). Gear and skills stack on top.
 func _apply_class_traits() -> void:
-	match str(body.get("class_id")):
-		"metal":   # Argent: plated
-			health.max_health = 115.0
-			health.trait_armor = 0.08
-		"life":    # Verdant: heals
-			health.regen_per_second = 3.5
-			health.trait_resistances["nature"] = 0.3
-		"water":   # Tidebound: deep mana
-			max_mana = 140.0
-			mana_regen = 14.0
-			health.trait_resistances["frost"] = 0.3
-		"dragon":  # Wyrmkin: tough, fireproof
-			max_poise = 55.0
-			health.trait_resistances["fire"] = 0.4
-		"apothecary":  # Apothecary: hardy, knows her herbs
-			health.regen_per_second = 2.0
-			health.trait_resistances["nature"] = 0.25
-			health.trait_resistances["poison"] = 0.3
-		"shadow":  # Voidborn: slippery
-			max_stamina = 115.0
-			health.trait_resistances["shadow"] = 0.4
+	var born: Dictionary = ClassCatalog.BORN.get(str(body.get("class_id")), {})
+	health.max_health = born.get("max_health", health.max_health)
+	health.trait_armor = born.get("armor", health.trait_armor)
+	health.regen_per_second = born.get("regen", health.regen_per_second)
+	health.trait_resistances.merge(born.get("resist", {}), true)
+	max_mana = born.get("max_mana", max_mana)
+	mana_regen = born.get("mana_regen", mana_regen)
+	max_stamina = born.get("max_stamina", max_stamina)
+	max_poise = born.get("max_poise", max_poise)
 	health.health = health.max_health
 	mana = max_mana
 	stamina = max_stamina

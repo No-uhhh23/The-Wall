@@ -12,6 +12,7 @@ extends Node3D
 ## gold marker always shows the current choice.
 
 const SavesPanel := preload("res://scripts/ui/saves_panel.gd")
+const FOOT := 76.0       # the version and the keys, and air over them
 const VERSION_TEXT := "Prototype  ·  December 2026"
 
 var _ui: Control
@@ -31,6 +32,8 @@ func _ready() -> void:
 	backdrop.name = "Backdrop"
 	add_child(backdrop)
 	_build_ui()
+	_fit.call_deferred()
+	get_viewport().size_changed.connect(_fit)
 	_intro_animation()
 
 
@@ -40,7 +43,6 @@ func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_ui = Control.new()
-	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.theme = TitleTheme.get_theme()
 	layer.add_child(_ui)
 
@@ -130,6 +132,11 @@ func _build_ui() -> void:
 	_ui.add_child(_fade)
 
 
+## The largest interface on a small screen: the page shrinks until every entry is on it, clear of the lines at the foot.
+func _fit() -> void:
+	UiTheme.fit(_ui, Vector2(760, (_ui.get_node("Column") as Control).get_combined_minimum_size().y + FOOT))
+
+
 ## Builds the entries; again after a character was erased.
 func _fill_menu() -> void:
 	for c in _menu.get_children():
@@ -137,6 +144,7 @@ func _fill_menu() -> void:
 		c.queue_free()
 	_entries.clear()
 	_last_focus = null
+	_fit.call_deferred()
 	var saves := SaveGame.list()
 	var readable := saves.filter(func(s: Dictionary) -> bool: return s.ok)
 	if not readable.is_empty():
@@ -183,10 +191,10 @@ func _add_entry(text: String, action: Callable, sub: String = "") -> void:
 		sub_label = Label.new()
 		sub_label.text = sub
 		sub_label.add_theme_font_override("font", TitleTheme.font("italic"))
-		sub_label.add_theme_font_size_override("font_size", 18)
-		sub_label.add_theme_color_override("font_color", TitleTheme.MUTED)
+		sub_label.add_theme_font_size_override("font_size", 19)
+		sub_label.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
 		# It lies over the town's lights: a soft dark halo keeps it readable.
-		sub_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.85))
+		sub_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.95))
 		sub_label.add_theme_constant_override("shadow_offset_x", 0)
 		sub_label.add_theme_constant_override("shadow_offset_y", 0)
 		sub_label.add_theme_constant_override("shadow_outline_size", 14)
@@ -200,11 +208,11 @@ func _add_entry(text: String, action: Callable, sub: String = "") -> void:
 		_last_focus = b
 		_tween_marker(marker, 30.0, 1.0)
 		if sub_label:
-			sub_label.add_theme_color_override("font_color", TitleTheme.IVORY_DIM))
+			sub_label.add_theme_color_override("font_color", TitleTheme.IVORY))
 	b.focus_exited.connect(func() -> void:
 		_tween_marker(marker, 0.0, 0.0)
 		if sub_label:
-			sub_label.add_theme_color_override("font_color", TitleTheme.MUTED))
+			sub_label.add_theme_color_override("font_color", TitleTheme.IVORY_DIM))
 	b.pressed.connect(func() -> void:
 		if not _busy and _overlay == null:
 			action.call())

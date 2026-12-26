@@ -36,7 +36,7 @@ func _show_list() -> void:
 	scroll.follow_focus = true
 	# As tall as the rows, but the heading and buttons always stay on screen.
 	var wanted := saves.size() * 122.0 - 10.0
-	var room := get_viewport_rect().size.y - 370.0
+	var room := get_viewport_rect().size.y / get_global_transform_with_canvas().get_scale().y - 370.0      # the page may be shrunk (UiTheme.fit)
 	scroll.custom_minimum_size.y = minf(wanted, room)
 	v.add_child(scroll)
 	var beside := MarginContainer.new()   # keeps the rows clear of the scroll bar

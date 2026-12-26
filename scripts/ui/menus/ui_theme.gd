@@ -59,6 +59,16 @@ static var _theme: Theme
 static var _fonts: Dictionary = {}
 
 
+
+## A whole page on a screen with less than `room` for it (a large interface on a small screen): the page shrinks until
+## everything is on it. The page itself has no anchors; what is inside keeps its own. Call again when the view changes.
+static func fit(page: Control, room: Vector2) -> void:
+	var view := page.get_viewport_rect().size
+	var k := minf(1.0, minf(view.x / room.x, view.y / room.y))
+	page.scale = Vector2(k, k)
+	page.size = view / k
+
+
 static func get_theme() -> Theme:
 	if _theme == null:
 		_theme = _build()
