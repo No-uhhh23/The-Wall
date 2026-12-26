@@ -492,7 +492,7 @@ func set_covered(slot: String, on: bool) -> void:
 ## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,
 ## and hands rest beside it, not in it.
 func full_skirt() -> bool:
-	return class_id == "apothecary" and not _covered.has("chest")
+	return (class_id == "apothecary" or garb == "folk_gown") and not _covered.has("chest")
 
 
 # --- animation -------------------------------------------------------------
