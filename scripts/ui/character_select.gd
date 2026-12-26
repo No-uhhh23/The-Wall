@@ -571,9 +571,9 @@ func features() -> Dictionary:
 	return out
 
 
-## Coming back from the looks or the powers never changes who you are: only moves among the classes do.
+## Coming back from the looks or the powers by keys or pad never changes who you are: only moves among the classes do, or a click.
 func _on_class_focus(i: int) -> void:
-	if _from_classes or i == _class_index:
+	if _from_classes or i == _class_index or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_select_class(i)
 	else:
 		_class_buttons[_class_index].grab_focus.call_deferred()

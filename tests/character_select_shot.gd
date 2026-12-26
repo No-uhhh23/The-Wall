@@ -47,6 +47,18 @@ func _initialize() -> void:
 		been.append(root.gui_get_focus_owner())
 	ok(been.slice(0, 3) == sel._powers and been[3] == sel._begin, "the three powers, then on to the journey")
 	ok(been[-1] == sel._class_buttons[2] and sel._class_index == 2, "and back to the same class")
+	# by mouse: a class is a click away, wherever you were
+	sel._sex_buttons["male"].grab_focus()
+	await _wait(2)
+	for on in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = on
+		b.position = root.get_final_transform() * sel._class_buttons[4].get_global_rect().get_center()
+		b.global_position = b.position
+		Input.parse_input_event(b)
+		await _wait(3)
+	ok(sel._class_index == 4, "a click from the looks chooses another class")
 	sel._select_class(1)
 	sel._select_sex("male")
 	sel._name.text = "  Rowan "
