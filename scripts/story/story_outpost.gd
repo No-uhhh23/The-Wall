@@ -224,8 +224,7 @@ func _talk(npc: String) -> void:
 	if who and is_instance_valid(who) and who.has_node("GuideBrain"):
 		(who.get_node("GuideBrain") as GuideBrain).face_point(hosts.player.global_position)
 	elif who and is_instance_valid(who):
-		var to := hosts.player.global_position - who.global_position
-		who.rotation.y = atan2(-to.x, -to.z)
+		TurnTo.face_point(who, hosts.player.global_position)
 	var c := MainQuest.current()
 	var key: String = c.get("key", "") if _waiting_on(npc) else ""
 	match key:

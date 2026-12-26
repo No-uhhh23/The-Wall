@@ -81,14 +81,57 @@ func _run() -> void:
 		clock.skip_hours(fposmod(float(opt.hour) - WorldTime.hour(), 24.0))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await _frames(120)
-	if opt.get("only", "title") != "maren":
+	if opt.get("only", "") == "turn":      # shopkeepers and the stable keeper turn to you and back
+		await _turns()
+	elif opt.get("only", "title") != "maren":
 		await _title()
 	else:
 		await _frames(900)
-	if opt.get("only", "maren") != "title":
+	if opt.get("only", "maren") == "maren":
 		await _maren()
 	print("story opening: %d failure(s)" % fails)
 	OS.kill(OS.get_process_id())
+
+
+func _turns() -> void:
+	var m: OutpostMerchants = main.get_node("OutpostMerchants")
+	var stable := main.find_children("*", "MountStable", true, false)[0] as MountStable
+	p.set_physics_process(false)
+	var tried := 0
+	for st: Dictionary in m.stands:
+		if tried >= 4 or OutpostMerchants.after_hours(st.shop):
+			continue
+		var at: Vector3 = st.pos
+		p.global_position = at + Vector3(sin(float(st.yaw) + 0.6), 0.0, cos(float(st.yaw) + 0.6)) * 1.8      # behind them
+		await _frames(90)      # they come when you do
+		if not is_instance_valid(st.body):
+			continue
+		tried += 1
+		await _there_and_back(st.shop.keeper, st.body, float(st.yaw), func() -> void: m.open_shop(st.shop, st), m.shop_menu.close)
+	ok(tried == 4, "%d shopkeepers tried" % tried)
+	p.global_position = stable.keeper_pos + Vector3(sin(stable.keeper_yaw), 0.0, cos(stable.keeper_yaw)) * 1.8
+	await _frames(90)
+	await _there_and_back("the stable keeper", stable.keeper, stable.keeper_yaw, stable.talk, func() -> void: stable.shop.close())
+
+
+func _there_and_back(title: String, body: Node3D, home: float, open: Callable, close: Callable) -> void:
+	var most := [0.0]
+	var last := [body.rotation.y]
+	var watch := func() -> void:
+		most[0] = maxf(most[0], absf(rad_to_deg(angle_difference(last[0], body.rotation.y))))
+		last[0] = body.rotation.y
+	open.call()
+	for i in 70:
+		await get_tree().process_frame
+		watch.call()
+	var to := p.global_position - body.global_position
+	var off := absf(rad_to_deg(angle_difference(body.rotation.y, atan2(-to.x, -to.z))))
+	close.call()
+	for i in 90:
+		await get_tree().process_frame
+		watch.call()
+	ok(most[0] < 15.0 and off < 3.0 and absf(angle_difference(body.rotation.y, home)) < 0.05 and TurnTo.at(body) == null,
+		"%s: at most %.1f degrees a frame, %.1f off you, back in place" % [title, most[0], off])
 
 
 ## What E does (OutpostHosts._unhandled_input).

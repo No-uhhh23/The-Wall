@@ -453,7 +453,6 @@ func _talk() -> void:
 	var n: int = _talked.get(here.name, 0)
 	_talked[here.name] = n + 1
 	_greeted[here.name] = WorldTime.day()
-	a.rotation.y = _yaw_to(a.global_position, player.global_position)
 	await hosts.dialogue.say([[says.who, lines[n % lines.size()]]])
 
 
@@ -629,7 +628,7 @@ func _physics_process(delta: float) -> void:
 	if _way.is_empty() or (close and _step > 0):
 		a.move_intent = Vector3.ZERO
 		if to_me.length() < 7.0 and to_me.length() > 0.3:
-			a.rotation.y = lerp_angle(a.rotation.y, _yaw_to(a.global_position, me), 1.0 - exp(-6.0 * delta))
+			TurnTo.track(a, _yaw_to(a.global_position, me), delta)
 		return
 	var by := _way[0] - a.global_position
 	by.y = 0.0
