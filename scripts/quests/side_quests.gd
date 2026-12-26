@@ -70,10 +70,17 @@ func book() -> Dictionary:
 
 
 func def(id: StringName) -> Dictionary:
+	var rogue := Bounty.key_of(id)
+	if rogue != "" and Bounty.ROGUES.get(rogue, {}).has("was"):      # a poster taken before its rogue moved stays as it was
+		var s := state(id)
+		var old := not s.is_empty() and not s.has("moved")
+		if not _defs.has(id) or _defs[id].get("old", false) != old:
+			_defs[id] = Bounty.quest(rogue, old).merged({"old": old})
+		return _defs[id]
 	if not _defs.has(id):
 		var d: Dictionary = Data.QUESTS.get(id, {})
 		if d.is_empty():
-			d = Bounty.quest(Bounty.key_of(id))
+			d = Bounty.quest(rogue)
 		if d.is_empty():
 			d = Contracts.quest(id)
 		if d.is_empty():
@@ -231,6 +238,8 @@ func accept(id: StringName) -> void:
 	if book().q.has(String(id)):
 		return
 	book().q[String(id)] = {"state": "active", "i": 0, "n": 0, "found": [], "picks": {}, "reward": {}, "t": -1.0}
+	if Bounty.ROGUES.get(Bounty.key_of(id), {}).has("was"):
+		book().q[String(id)]["moved"] = true
 	book()["track"] = String(id)
 	_settle(id)
 	publish(id)

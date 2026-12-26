@@ -39,6 +39,7 @@ func _run() -> void:
 		var pays_less := 0
 		var past := 0
 		var kinds := {}
+		var alone := 0
 		for day in range(2, 2 + DAYS):
 			var ids: Array = sq.Contracts.pick(day, before)
 			var how: Array = ids.map(func(id: StringName) -> int: return int(sq.danger(id).level))
@@ -46,6 +47,7 @@ func _run() -> void:
 			stale += int(how[1] <= how[0] or how[2] < how[1])
 			twice += ids.filter(func(id: StringName) -> bool: return before.any(func(b: StringName) -> bool: return sq.def(b).title == sq.def(id).title and sq.def(b).place == sq.def(id).place)).size()
 			pays_less += int(sq.rewards(ids[2]).gold <= sq.rewards(ids[1]).gold or sq.rewards(ids[1]).gold <= sq.rewards(ids[0]).gold)
+			alone += int(level >= 12 and int(sq.def(ids[2]).steps[0].n) != 2)
 			past += int(level == 1 and how[0] >= 3)
 			for id: StringName in ids:
 				kinds["%s, %s" % [sq.def(id).title, sq.def(id).place]] = true
@@ -57,6 +59,7 @@ func _run() -> void:
 		ok(twice == 0, "level %d: nothing two days running (%d)" % [level, twice])
 		ok(pays_less == 0, "level %d: harder pays more (%d days not)" % [level, pays_less])
 		ok(past == 0, "level %d: the fit one never leads past anything stronger" % level)
+		ok(alone == 0, "level %d: the dare is two of them together from level 12 on (%d days not)" % [level, alone])
 		print("      %d different jobs in %d days" % [kinds.size(), DAYS])
 	# What a new hero may take on their first free day.
 	SaveGame.new_game("metal", "male")
@@ -78,6 +81,17 @@ func _run() -> void:
 		ok(d.is_empty() or int(d.level) <= need + QuestDanger.HARD + (QuestDanger.ELITE if d.level < 6 else 0), "%s from level %d meets level %s" % [id, need, d.get("level", "none")])
 		var after := StringName(sq.def(id).get("need", {}).get("after", &""))
 		ok(after == &"" or int(sq.def(after).get("need", {}).get("level", 1)) <= need, "%s can follow %s" % [id, after])
+	# Sable, the first poster: a new hero can take it, and whoever took it before she moved finds her where she was.
+	PlayerData.level = 1
+	var sable: StringName = sq.Bounty.quest_id("sable")
+	var there: Dictionary = sq.danger(sable)
+	print("      Sable: %s. %s" % [QuestDanger.words(there), QuestDanger.road(there)])
+	ok(sq.unlocked(sable) and int(there.level) <= 2, "a level 1 hero can take the first poster")
+	sq.accept(sable)
+	ok(sq.def(sable).place == "Stonehorn Rise", "taken now, she waits at Stonehorn Rise")
+	sq.book().q[String(sable)].erase("moved")
+	ok(sq.def(sable).place == "Deepwood Hollow" and sq.def(sable).steps[0].site.spawn == &"deepwood_hollow", "taken before, she stays in Deepwood Hollow")
+	sq.book().q.erase(String(sable))
 	# Drawn once: a level, a gate, a save and a load change nothing.
 	PlayerData.level = 1
 	var today: Array = sq.jobs()

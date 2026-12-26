@@ -44,8 +44,7 @@ var _greeted := false
 
 var _hud: CanvasLayer
 var _tracker: QuestCorner.Part
-var _vision: ColorRect
-var _vision_text: Label
+var _shielded := false         # nothing hurts you while you see something else
 var _waypoint: Label3D
 var dialogue: DialogueBox
 
@@ -173,7 +172,7 @@ func _ground(p: Vector3, from_above := 0.0) -> Vector3:
 
 func _process(delta: float) -> void:
 	_update_waypoint()
-	if player == null or _busy:
+	if player == null or _busy or Combat.is_dead(player):
 		return
 	_tick -= delta
 	if _tick > 0.0:
@@ -229,6 +228,7 @@ func _process(delta: float) -> void:
 func _run(f: Callable) -> void:
 	_busy = true
 	await f.call()
+	_shield(false)
 	_busy = false
 
 
@@ -308,6 +308,7 @@ func _clear_ahead() -> void:
 
 
 func _exit_tree() -> void:
+	_shield(false)
 	_clear_ahead()
 	_wings.free()
 
@@ -610,14 +611,7 @@ func _build_camp(at: Vector3) -> Node3D:
 # ------------------------------------------------------------ the Beacon
 
 func _beacon_vision() -> void:
-	var ctl := player.get_node_or_null("PlayerController")
-	if ctl:
-		ctl.set_physics_process(false)
-	if "move_intent" in player:
-		player.move_intent = Vector3.ZERO
-	await play_vision(L.VISION)
-	if ctl:
-		ctl.set_physics_process(true)
+	await play_vision(L.VISION, StoryVision.BEACON)
 	_tint_player(true)
 	await dialogue.say(MainQuest.lines(L.VISION_AFTER))
 	Journey.complete_step(&"mq2_wall_remembers", "reach_beacon")
@@ -625,33 +619,28 @@ func _beacon_vision() -> void:
 	Journey.quest_changed.connect(_on_defend_progress)
 
 
-## A full-screen vision: the screen fades to the vision colour and each line
-## fades in and out on it. Used at the Beacon, the Ribs and the ending.
-func play_vision(lines: Array, tint := Color(-1, 0, 0)) -> void:
-	var old := _vision.color
-	var old_text := _vision_text.get_theme_color("font_color")
-	if tint.r >= 0.0:
-		_vision.color = Color(tint.r, tint.g, tint.b, 0.0)
-		# Dark visions get pale text.
-		if tint.get_luminance() < 0.5:
-			_vision_text.add_theme_color_override("font_color", Color(0.95, 0.9, 0.8))
-	_vision.visible = true
-	var tw := create_tween()
-	tw.tween_property(_vision, "color:a", 1.0, 1.6)
-	await tw.finished
-	for line in lines:
-		_vision_text.text = MainQuest.fmt(line)
-		var t2 := create_tween()
-		t2.tween_property(_vision_text, "modulate:a", 1.0, 0.9)
-		t2.tween_interval(2.6 + String(line).length() * 0.025)
-		t2.tween_property(_vision_text, "modulate:a", 0.0, 0.8)
-		await t2.finished
-	var t3 := create_tween()
-	t3.tween_property(_vision, "color:a", 0.0, 1.8)
-	await t3.finished
-	_vision.visible = false
-	_vision.color = Color(old.r, old.g, old.b, 0.0)
-	_vision_text.add_theme_color_override("font_color", old_text)
+## A vision over the whole screen (StoryVision), at the Beacon, the Ribs and the ending. You stand where you are,
+## and nothing can hurt you until _run is through: until you can walk again.
+func play_vision(lines: Array, plates := [], colour := Color(0.008, 0.012, 0.03)) -> void:
+	_shield(true)
+	dialogue.hush_hud(true)          # the talk that follows brings it back
+	var ctl := player.get_node_or_null("PlayerController")
+	if ctl:
+		ctl.set_physics_process(false)
+	if "move_intent" in player:
+		player.move_intent = Vector3.ZERO
+		player.wants_sprint = false
+	await StoryVision.tell(self, lines, plates, colour)
+	if ctl:
+		ctl.set_physics_process(true)
+
+
+func _shield(on: bool) -> void:
+	var health := Combat.health_of(player) if is_instance_valid(player) else null
+	if health == null or on == _shielded:
+		return
+	_shielded = on
+	health.invulnerable = on
 
 
 ## When the last Beacon guardian falls: the lantern figure on the ridge.
@@ -720,20 +709,6 @@ func _build_hud() -> void:
 	dialogue = DialogueBox.new()
 	add_child(dialogue)
 
-	_vision = ColorRect.new()
-	_vision.color = Color(0.96, 0.97, 1.0, 0.0)
-	_vision.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vision.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vision.visible = false
-	_hud.add_child(_vision)
-	_vision_text = _label(38, Color(0.12, 0.14, 0.22))
-	_vision_text.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vision_text.offset_left = 160
-	_vision_text.offset_right = -160
-	_vision_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_vision_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_vision_text.modulate.a = 0.0
-	_vision.add_child(_vision_text)
 
 	_tracker = QuestCorner.of(get_parent()).part(Color(0.95, 0.76, 0.42), true)
 
@@ -1111,14 +1086,7 @@ func _tick_echo(c: Dictionary, ribs: Vector3, d: float) -> void:
 	if d > 40.0:
 		return
 	_run(func() -> void:
-		var ctl := player.get_node_or_null("PlayerController")
-		if ctl:
-			ctl.set_physics_process(false)
-		if "move_intent" in player:
-			player.move_intent = Vector3.ZERO
-		await play_vision(L.RIBS_ECHO, Color(0.16, 0.1, 0.08))
-		if ctl:
-			ctl.set_physics_process(true)
+		await play_vision(L.RIBS_ECHO, StoryVision.RIBS)
 		await dialogue.say(MainQuest.lines(L.SIBLING_ASKS))
 		var pick := await dialogue.ask(L.SIBLING, MainQuest.fmt(L.SIBLING_ASK), L.SIBLING_OPTIONS)
 		var picks := [&"promised", &"truth", &"refused"]
@@ -1271,19 +1239,12 @@ func _tick_ending(c: Dictionary, beacon: Vector3) -> void:
 		var ending: StringName = open[pick]
 		Journey.flags["ending"] = String(ending)
 		MainQuest.choose(&"ending", ending, ENDING_SWAY[ending])
-		var ctl := player.get_node_or_null("PlayerController")
-		if ctl:
-			ctl.set_physics_process(false)
-		if "move_intent" in player:
-			player.move_intent = Vector3.ZERO
 		var tint := {&"dawn": Color(0.22, 0.16, 0.05), &"warden": Color(0.04, 0.05, 0.09), &"home": Color(0.05, 0.12, 0.1)}
 		var vision: Array = L.ENDING_VISION[String(ending)].duplicate()
 		if not lying.is_empty():
 			var k := "dawn_one" if ending == &"dawn" and lying.size() == 1 else String(ending)
 			vision.append_array(L.VISION_SLEEPERS[k].map(func(s: String) -> String: return s.format(d)))
-		await play_vision(vision, tint[ending])
-		if ctl:
-			ctl.set_physics_process(true)
+		await play_vision(vision, [], tint[ending])
 		await dialogue.say(MainQuest.lines(L.VESPER_AFTER[String(ending)]))
 		await Vesper.leave(_vesper)
 		_vesper = null
