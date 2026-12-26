@@ -222,7 +222,7 @@ static func _life() -> Array:
 static func _metal() -> Array:
 	return [
 		# Bulwark: defence
-		_n("metal_riveted", "Riveted", "passive", 1, 0, 3, [],
+		_n("metal_riveted", "Riveted", "passive", 2, 0, 3, [],
 			"+{v}% armour.", 4, {"armor": 0.04}),
 		_n("metal_mirror_plate", "Mirror Plate", "active", 0, 0, 1, [],
 			"Your plates turn to mirror for 3 seconds: the next 3 blows are turned aside and 60% of each is sent back at the one who struck.", 0, {},

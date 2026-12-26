@@ -363,7 +363,7 @@ class SlotChip extends Button:
 			SkillGlyph.draw(self, r.get_center(), size.x * 0.26, String(skill), C.ivory, n.get("kind", ""))
 			draw_rect(r, acc.lerp(C.gold_bright, 0.3), false, 1.5)
 		var f := UiTheme.font("heading_bold")
-		draw_string(f, Vector2(size.x - 11, size.y - 4), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold)
+		draw_string(f, Vector2(size.x - 11, size.y - 4), Controls.key("skill_%d" % (index + 1)).get_slice(" + ", 1) if Controls.on_pad else str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold)
 
 
 ## The selected constellation.

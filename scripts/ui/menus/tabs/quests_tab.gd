@@ -1,7 +1,9 @@
 extends MenuTab
 ## Quests: a list on the left grouped by kind (the main story, Outpost
 ## errands, bounties from the Warden's Gate, finished ones), the chosen quest
-## told in full on the right with objectives and rewards.
+## told in full on the right with objectives and rewards. With a larger
+## interface than the menu has room for, the menu shrinks; this page grows by
+## as much again and shows the list and the chosen quest one at a time.
 
 const GROUPS := [["main", "The Crossing"], ["outpost", "Outpost Errands"], ["side", "Favours and Errands"], ["bounty", "Bounties"], ["contract", "Notice Board"]]
 
@@ -9,17 +11,29 @@ var _selected: StringName = &""
 var _list: VBoxContainer
 var _detail: VBoxContainer
 var _show_done := false
+const ROOM_FOR_TWO := 900.0
+var _row: HBoxContainer
+var _left: Control
+var _card: Control
+var _back: Button
+var _list_scroll: ScrollContainer
+var _scroll: ScrollContainer      # the chosen quest's
+var _narrow := false              # one at a time
+var _reading := false             # and this one is the quest
 var _away: Button        # quests off the screen while you explore
 
 
 func _ready() -> void:
 	var row := UiTheme.hbox(26)
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
+	_row = row
+	resized.connect(_fit)
+	get_viewport().size_changed.connect(_fit, CONNECT_DEFERRED)      # after the menu itself
 
 	var left := UiTheme.vbox(10)
 	left.custom_minimum_size.x = 340
 	row.add_child(left)
+	_left = left
 	var head := UiTheme.hbox(8)
 	var s := section("Journal")
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -40,7 +54,9 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	left.add_child(scroll)
+	_list_scroll = scroll
 	_list = UiTheme.vbox(2)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
@@ -48,6 +64,7 @@ func _ready() -> void:
 	var card := UiTheme.panel("Card")
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(card)
+	_card = card
 	var m := MarginContainer.new()
 	for side in ["left", "right"]:
 		m.add_theme_constant_override("margin_" + side, 26)
@@ -55,7 +72,18 @@ func _ready() -> void:
 	card.add_child(m)
 	var dscroll := ScrollContainer.new()
 	dscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	m.add_child(dscroll)
+	dscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dscroll.follow_focus = true
+	_scroll = dscroll
+	var told := UiTheme.vbox(14)
+	m.add_child(told)
+	_back = UiTheme.button("ALL QUESTS", "ChipButton")
+	Controls.say_on(_back, "{close}   ALL QUESTS")
+	_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_back.pressed.connect(_read.bind(false))
+	_back.gui_input.connect(_read_on)
+	told.add_child(_back)
+	told.add_child(dscroll)
 	var pad := MarginContainer.new()
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_theme_constant_override("margin_right", 18)
@@ -64,10 +92,91 @@ func _ready() -> void:
 	_detail = UiTheme.vbox(10)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(_detail)
+	_fit()
+
+
+## As large as the interface setting says, whatever the menu around it has had to shrink to.
+func _fit() -> void:
+	var k := clampf(menu._root.scale.x, 0.3, 1.0) if menu and menu._root else 1.0
+	_row.scale = Vector2.ONE / k
+	_row.size = size * k
+	_narrow = size.x * k < ROOM_FOR_TWO
+	_arrange()
+
+
+func _arrange() -> void:
+	_left.visible = not (_narrow and _reading)
+	_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL if _narrow else Control.SIZE_FILL
+	_card.visible = not _narrow or _reading
+	_back.visible = _narrow
+
+
+## One at a time: the chosen quest, or the list again.
+func _read(on: bool) -> void:
+	_reading = on
+	_arrange()
+	if not _narrow:
+		return
+	_scroll.scroll_vertical = 0
+	if on:
+		_back.grab_focus()
+	else:
+		_to_row()
+	if is_visible_in_tree():
+		menu._refresh_hints()
+
+
+func _to_row() -> void:
+	if _chosen_row():
+		_chosen_row().grab_focus()
+
+
+func _chosen_row() -> Control:
+	for b: Control in _list.get_children():
+		if b is Button and not b.is_queued_for_deletion() and b.button_pressed:
+			return b
+	return null
+
+
+func first_focus() -> Control:
+	return _back if _narrow and _reading else _chosen_row()
+
+
+func step_back() -> bool:
+	if not (_narrow and _reading and _several()):
+		return false
+	_read(false)
+	return true
+
+
+func _several() -> bool:
+	return PlayerData.quests.filter(func(q: Dictionary) -> bool: return (q.state == "done") == _show_done).size() > 1
+
+
+## Down turns the text before it goes on to the buttons under it.
+func _read_on(event: InputEvent) -> void:
+	var bar := _scroll.get_v_scroll_bar()
+	var by := 70 if event.is_action_pressed("ui_down", true) else (-70 if event.is_action_pressed("ui_up", true) else 0)
+	if by > 0 and _scroll.scroll_vertical < bar.max_value - bar.page - 1.0 or by < 0 and _scroll.scroll_vertical > 0:
+		_scroll.scroll_vertical += by
+		_back.accept_event()
+
+
+## With one quest there is nothing to choose from: straight to what it says.
+func on_shown() -> void:
+	_reading = PlayerData.quests.size() == 1 and not _show_done
+	_fit()
+	refresh()
+	_list_scroll.scroll_vertical = 0
+	await get_tree().process_frame      # once everything has its place
+	await get_tree().process_frame
+	if _chosen_row() and is_visible_in_tree():
+		_list_scroll.ensure_control_visible(_chosen_row())
 
 
 func hints() -> Array:
-	return [["Click", "Read"], ["T", "Track"], ["{%s}" % QuestCorner.ACTION, "Hide / show on screen"]]
+	var read: Array = [["A" if Controls.on_pad else "Click", "Read"]] if not (_narrow and _reading) else []
+	return read + ([] if Controls.on_pad else [["T", "Track"]]) + [["{%s}" % QuestCorner.ACTION, "Hide / show on screen"]]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -92,6 +201,9 @@ func refresh() -> void:
 	if _list == null:
 		return
 	_away.text = "SHOW ON SCREEN" if QuestCorner.hidden() else "HIDE FROM SCREEN"
+	var on := get_viewport().gui_get_focus_owner()
+	var was_row := on != null and _list.is_ancestor_of(on)
+	var was_track := on != null and on.name.begins_with("Track") and _detail.is_ancestor_of(on)
 	for c in _list.get_children():
 		c.queue_free()
 	var visible_quests: Array = PlayerData.quests.filter(func(q): return (q.state == "done") == _show_done)
@@ -113,6 +225,12 @@ func refresh() -> void:
 		_list.add_child(UiTheme.spacer(20))
 		_list.add_child(UiTheme.label("Nothing here yet." if _show_done else "No quests. Ask around the Outpost.", "Italic"))
 	_show_detail(PlayerData.get_quest(_selected))
+	if was_row:      # what was in your hand is there again
+		_to_row()
+	elif was_track:
+		for b: Control in _detail.find_children("Track*", "Button", true, false):
+			if not b.is_queued_for_deletion():
+				b.grab_focus()
 
 
 func _quest_row(q: Dictionary, group: ButtonGroup) -> Control:
@@ -124,7 +242,7 @@ func _quest_row(q: Dictionary, group: ButtonGroup) -> Control:
 	b.custom_minimum_size.y = 54
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	b.pressed.connect(func(): _selected = q.id; _show_detail(q))
+	b.pressed.connect(func(): _selected = q.id; _show_detail(q); _read(true))
 	var inner := UiTheme.hbox(12)
 	inner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	inner.offset_left = 12
@@ -235,6 +353,7 @@ func _show_detail(q: Dictionary) -> void:
 		var actions := UiTheme.hbox(10)
 		var tracked: bool = PlayerData.tracked_quest == q.id
 		var track := UiTheme.button("TRACKED" if tracked else "TRACK", "PrimaryButton" if not tracked else "GhostButton")
+		track.name = "Track"
 		track.pressed.connect(_track.bind(q.id))
 		actions.add_child(track)
 		if SideQuests.is_side(q.id):

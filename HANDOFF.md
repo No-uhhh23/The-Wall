@@ -129,6 +129,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   good once a point is spent (a tip still standing then goes, `EssentialsHud.done_with`). The Skills page opens on the class's first power and names its key; beside the level stands "K  1 skill point"
   (`SkillBar._badge`). In a fight beyond, `FightLessons` shows "key  use <power>" while it is ready and a foe is near, until it has gone off once (`Tips.mark("do_<id>")`, 3 fights at most). Every class
   can now take a power with its first point: Argent's Mirror Plate moved to level 1. Test: `first_power_test` (needs a window, about 1 min; all six, by keys and controller, one with a moved key).
+- **The quest page at a large interface**: the menu still shrinks as a whole (`UiTheme.keep_fit`), the quest page grows back by as much (`QuestsTab._fit`) and shows list and quest one at a time under 900
+  units of width. `MenuTab.step_back()` is what B does before it closes the menu, `first_focus()` where a controller starts. Test: `quest_page_test` (seconds; `--shots=DIR` with a window).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
