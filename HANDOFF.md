@@ -2334,7 +2334,7 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 - Test: `tests/story_opening_test.gd` (about 85 s headless; pictures with `--shots=DIR`, see its head).
 
 **Turning to you (Dec 26).** Never set `rotation.y` of somebody in sight: `TurnTo.face(body, yaw)` or `face_point` (turns by
-itself, then is gone), or `TurnTo.track(body, yaw, delta)` for those who follow you every tick (`scripts/characters/turn_to.gd`).
+itself, then is gone), `TurnTo.back` when a talk is over (a breath first; `seated` or `planted` people turn only the head), or `TurnTo.track(body, yaw, delta)` for those who follow you every tick (`scripts/characters/turn_to.gd`).
 Head first, body on a spring, feet step past 60 degrees (`CharacterLook.turning`). Tests: `tests/turn_to_test.gd` (30 and 60 fps),
 in town `tests/story_opening_test.gd -- --only=turn`.
 
@@ -2348,7 +2348,7 @@ Test: `tests/picture_size_test.gd`.
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
   of eight ways; both lays are read only in the narrow strip where one passes into the other).
 - Look: `tests/air_shots.gd -- --cover=1 [--scatter=1]` (Vulkan). Cost: `/mnt/project-files/overnight/landcost.gd`.
-- Not on main: Glasswind Steppe grass drawn into tufts (item 35, critic 7). Patches and what is wrong with each:
+- Not on main: Glasswind Steppe grass drawn into tufts, and moss on its ground (item 35, both critic 7). Patches and what is wrong with each:
   `/mnt/project-files/overnight/wip/steppe/`.
 
 **Carved rock on the outpost's side (Dec 25).** The plain face (`WallShape`) is only the bones there; what one
