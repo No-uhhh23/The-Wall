@@ -143,10 +143,14 @@ func first_focus() -> Control:
 
 
 func step_back() -> bool:
-	if not (_narrow and _reading and _several()):
+	if back_word() == "Close":
 		return false
 	_read(false)
 	return true
+
+
+func back_word() -> String:
+	return "All quests" if _narrow and _reading and _several() else "Close"
 
 
 func _several() -> bool:

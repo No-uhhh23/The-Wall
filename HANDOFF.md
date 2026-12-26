@@ -131,6 +131,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   can now take a power with its first point: Argent's Mirror Plate moved to level 1. Test: `first_power_test` (needs a window, about 1 min; all six, by keys and controller, one with a moved key).
 - **The quest page at a large interface**: the menu still shrinks as a whole (`UiTheme.keep_fit`), the quest page grows back by as much (`QuestsTab._fit`) and shows list and quest one at a time under 900
   units of width. `MenuTab.step_back()` is what B does before it closes the menu, `first_focus()` where a controller starts. Test: `quest_page_test` (seconds; `--shots=DIR` with a window).
+- **The notice board holds nothing still** (`quests/bounty_board.gd`): sheets are pinned one a frame before it fades in, likenesses follow one after another (`build_in_steps`, then the person is freed and only the
+  SubViewport's picture stays, `_prints`), taking a job changes its own sheet. In town, headless: opening 65 to 13 ms, taking 68 to 11 ms. Test: `notice_board_test` (seconds).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

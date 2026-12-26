@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## The notice board up close: wanted posters with a likeness drawn from the
-## rogue themselves, and the day's plain jobs pinned beside them.
+## rogue themselves, and the day's plain jobs pinned beside them. Paper and
+## words are there at once; the likenesses come one after another, a piece of
+## a person each frame, and stay as pictures as long as the board stands.
 
 signal closed
 
@@ -15,15 +17,21 @@ const PRINT := """shader_type canvas_item;
 // A cheap woodcut: the photo turned to brown ink on the poster's paper.
 uniform vec3 ink : source_color = vec3(0.2, 0.12, 0.07);
 uniform vec3 paper : source_color = vec3(0.87, 0.79, 0.61);
+uniform float come = 1.0;      // 0 bare paper, 1 printed
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	float lines = 0.5 + 0.5 * sin((UV.x * 0.6 + UV.y) * 420.0);
 	float v = smoothstep(0.0, 0.9, l + (lines - 0.5) * 0.22);
-	COLOR = vec4(mix(ink, paper, mix(1.0, v, c.a)), 1.0);
+	COLOR = vec4(mix(ink, paper, mix(1.0, v, c.a * smoothstep(0.0, 1.0, come))), 1.0);
 }"""
 
+static var _print: Shader      # one for all of them
+
 var is_open := false
+var _prints := {}              # what is on the picture -> the SubViewport that holds it
+var _printing := false
+var _time := 0                 # which opening this is: closed and opened again, the older one stops
 var _root: Control
 var _row: HBoxContainer
 var _jobs: VBoxContainer
@@ -95,11 +103,20 @@ func read(player: Node) -> void:
 	_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_freeze(true)
-	_fill()
-	_root.visible = true
-	_root.modulate.a = 0.0
-	create_tween().tween_property(_root, "modulate:a", 1.0, 0.15)
+	_show_up()
 	await closed
+
+
+## The sheets are pinned one a frame before anything is seen, then all of it fades in.
+func _show_up() -> void:
+	_root.modulate.a = 0.0
+	_root.visible = true
+	_time += 1
+	var now := _time
+	await _fill(now)
+	if _still(now):
+		create_tween().tween_property(_root, "modulate:a", 1.0, 0.15)
+		_print_all()
 
 
 func close() -> void:
@@ -144,23 +161,35 @@ static func posters() -> Array:
 	return (mine + open + locked).slice(0, 3)
 
 
-func _fill() -> void:
+func _still(now: int) -> bool:
+	return is_open and now == _time and is_inside_tree()
+
+
+func _fill(now: int) -> void:
 	for c in _row.get_children() + _jobs.get_children():
 		c.queue_free()
 	var keys := posters()
 	for i in keys.size():
 		_row.add_child(_poster(keys[i], i))
-	_settle.call_deferred()
+		await get_tree().process_frame
+		if not _still(now):
+			return
 	if keys.is_empty():
 		_row.add_child(UiTheme.label("Every poster has been torn down. That was you.", "Italic"))
 	_jobs.add_child(UiTheme.label("TODAY'S JOBS", "Subheading"))
 	for id in Contracts.ids(WorldTime.day()):
 		_jobs.add_child(_job(id))
+		await get_tree().process_frame
+		if not _still(now):
+			return
+	await _settle()
 
 
 ## Wrapped text only knows its height a frame later: shrink everything to fit then.
 func _settle() -> void:
 	for round in 2:
+		if not is_inside_tree():
+			return
 		await get_tree().process_frame
 		for pin in _row.get_children() + _jobs.get_children():
 			if not pin.is_queued_for_deletion() and pin.get_child_count() > 0 and pin.get_child(0) is PanelContainer:
@@ -214,8 +243,15 @@ func _take(id: StringName, box: Control) -> void:
 		return
 	var b := UiTheme.button("TAKE IT", "PrimaryButton")
 	b.pressed.connect(func() -> void:
+		var in_hand := b.has_focus()
+		var next := b.find_next_valid_focus()
 		SideQuests.accept(id)
-		_fill())
+		b.queue_free()
+		box.remove_child(b)
+		_take(id, box)
+		_settle()
+		if in_hand and next and next != b:
+			next.grab_focus())
 	box.add_child(b)
 
 
@@ -225,7 +261,7 @@ func _poster(key: String, i: int) -> Control:
 	var sh := _sheet([-0.014, 0.01, -0.006][i % 3], 300)
 	var v: VBoxContainer = sh[1]
 	v.add_child(_ink("WANTED", 34, false, "HeadingLarge"))
-	v.add_child(_portrait(r))
+	v.add_child(_portrait(key))
 	v.add_child(_ink("YOU" if r.get("you", false) else r.name, 22))
 	v.add_child(_ink(r.epithet if not r.get("you", false) else "yes, you", 15))
 	v.add_child(_ink(SideQuests.fmt(r.crime), 14))
@@ -249,13 +285,63 @@ func _job(id: StringName) -> Control:
 	return sh[0]
 
 
+## Where the likeness is printed: bare paper until it is there.
+func _portrait(key: String) -> Control:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(250, 190)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if _print == null:
+		_print = Shader.new()
+		_print.code = PRINT
+	var m := ShaderMaterial.new()
+	m.shader = _print
+	tr.material = m
+	tr.set_meta("of", key)
+	var who := _who(key)
+	if _prints.has(who):
+		tr.texture = (_prints[who] as SubViewport).get_texture()
+	return tr
+
+
+## Your own face can change (the barber), theirs don't.
+func _who(key: String) -> String:
+	if not Bounty.ROGUES[key].get("you", false):
+		return key
+	return "%s %s %s %s" % [key, SaveGame.class_id, SaveGame.sex, hash(SaveGame.features)]
+
+
+## The missing likenesses, one after another, for as long as somebody is reading.
+func _print_all() -> void:
+	if _printing:
+		return
+	_printing = true
+	while is_inside_tree() and is_open:
+		var spots := _row.find_children("*", "TextureRect", true, false).filter(func(t: TextureRect) -> bool:
+			return t.has_meta("of") and t.texture == null and not t.is_queued_for_deletion())
+		if spots.is_empty():
+			break
+		var key: String = spots[0].get_meta("of")
+		var who := _who(key)
+		if not _prints.has(who):
+			await _likeness(Bounty.ROGUES[key], who)
+			if not is_inside_tree():
+				return
+		for t: TextureRect in _row.find_children("*", "TextureRect", true, false):
+			if t.has_meta("of") and t.get_meta("of") == key and t.texture == null and _prints.has(who):
+				t.texture = (_prints[who] as SubViewport).get_texture()
+				t.material.set_shader_parameter("come", 0.0)
+				t.create_tween().tween_property(t.material, "shader_parameter/come", 1.0, 0.45)
+	_printing = false
+
+
 ## The rogue, dressed, in a little world of their own, printed as a woodcut.
-func _portrait(r: Dictionary) -> Control:
+func _likeness(r: Dictionary, who: String) -> void:
+	var you: bool = r.get("you", false)
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	vp.size = Vector2i(360, 300)
 	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var cam := Camera3D.new()
 	cam.fov = 17.0
 	cam.position = Vector3(0.5, 1.62, -2.1)
@@ -264,41 +350,43 @@ func _portrait(r: Dictionary) -> Control:
 	sun.rotation = Vector3(-0.6, PI + 0.9, 0)
 	sun.light_energy = 1.7
 	vp.add_child(sun)
+	add_child(vp)
+	cam.look_at(Vector3(0, 1.62, 0))
 	var a: Adventurer = load(ADVENTURER).instantiate()
 	a.display_name = r.name
-	a.class_id = SaveGame.class_id if r.get("you", false) else r.cls
-	a.sex = SaveGame.sex if r.get("you", false) else r.sex
-	if r.get("you", false):
-		a.ready.connect(func() -> void:
-			a.look.features = SaveGame.features
-			a.look.rebuild(), CONNECT_ONE_SHOT)
+	a.class_id = SaveGame.class_id if you else r.cls
+	a.sex = SaveGame.sex if you else r.sex
+	a.built_in_steps = true
+	a.process_mode = Node.PROCESS_MODE_DISABLED
 	vp.add_child(a)
 	a.remove_from_group("damageable")
 	a.remove_from_group("players")
-	a.ready.connect(func() -> void:
-		a.position = Vector3.ZERO
-		a.set_physics_process(false)
-		for c in a.get_children():
-			c.set_physics_process(false))
+	a.position = Vector3.ZERO
+	a.set_physics_process(false)
+	for c in a.get_children():
+		c.set_physics_process(false)
 	for l in a.find_children("*", "Label3D", true, false):
 		l.modulate.a = 0.0
 		l.outline_modulate.a = 0.0
-	var kit: Array = r.kit if not r.get("you", false) else ["traveler_chest"]
-	Wardrobe._put_on(a, PackedStringArray(kit))
-	var tr := TextureRect.new()
-	tr.texture = vp.get_texture()
-	tr.custom_minimum_size = Vector2(250, 190)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var m := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = PRINT
-	m.shader = sh
-	tr.material = m
-	tr.add_child(vp)
-	cam.look_at.call_deferred(Vector3(0, 1.62, 0))
-	# Still once the clothes are on: a poster doesn't breathe.
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
-		if is_instance_valid(vp):
-			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-			a.process_mode = Node.PROCESS_MODE_DISABLED)
-	return tr
+	if you:
+		a.look.features = SaveGame.features
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await a.look.build_in_steps()
+	if not is_inside_tree():
+		return
+	await Wardrobe._put_on(a, PackedStringArray(r.kit if not you else ["traveler_chest"]))
+	if not is_inside_tree():
+		return
+	a.process_mode = Node.PROCESS_MODE_INHERIT
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_prints[who] = vp
+	# Still once hair and cloth hang: a poster doesn't breathe. The picture stays, the person goes.
+	get_tree().create_timer(0.8).timeout.connect(_keep.bind(vp, a))
+	await get_tree().process_frame
+
+
+func _keep(vp: SubViewport, a: Node) -> void:
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	a.queue_free()

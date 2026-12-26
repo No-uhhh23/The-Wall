@@ -140,6 +140,24 @@ func _run() -> void:
 	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
 	ok(not menu.is_open, "Escape twice: closed")
+	# Abandon, by the button itself.
+	root.get_node("SideQuests").accept(&"bq_sable")
+	await _wait(4)
+	menu.open("quests")
+	await _wait(10)
+	tab._selected = &"bq_sable"
+	tab.refresh()
+	tab._read(true)
+	await _wait(6)
+	ok(menu._hint_box.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == "All quests"), "the key row says where Escape goes")
+	var drop: Array = tab._detail.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "ABANDON" and not x.is_queued_for_deletion())
+	ok(drop.size() == 1, "a side quest can be abandoned at 1.5")
+	if drop.size() == 1:
+		drop[0].pressed.emit()
+		await _wait(6)
+		ok(PlayerData.get_quest(&"bq_sable").is_empty() and tab._selected != &"bq_sable", "abandoned: gone from the page")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_ESCAPE)
 	PlayerData.quests = []
 	menu.open("quests")
 	await _wait(20)

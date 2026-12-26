@@ -27,6 +27,11 @@ func step_back() -> bool:
 	return false
 
 
+## What that key does now, for the bottom bar.
+func back_word() -> String:
+	return "Close"
+
+
 ## [[key, meaning], ...] for the bottom bar.
 func hints() -> Array:
 	return []
