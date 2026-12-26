@@ -24,7 +24,13 @@ run() {
 		grep -aq "^\[playtest\] [0-9]* FAILED" "$OUT/$1.log" || { echo "[playtest] FAIL  $1: crashed or hung, last lines:"; tail -n 8 "$OUT/$1.log" | cut -c1-300; }
 	fi
 }
+# Weapon models older than their code are shaped while the game runs, 25 to 55 ms each: tests/weapons_bake.gd makes them.
+{ timeout 300 "$GODOT" --headless --path . --script res://tests/weapons_bake.gd -- check > "$OUT/weapons.log" 2>&1; } 2>/dev/null &
 run play 2400 $1
+wait
+if ! grep -aq "^weapons_bake: .* 0 problems" "$OUT/weapons.log"; then
+	echo "[playtest] FAIL  weapon models: $(grep -am1 "^FAIL\|^weapons_bake" "$OUT/weapons.log" | cut -c1-200)"; bad=1
+fi
 [ -f "$XDG_DATA_HOME/godot/app_userdata/The Wall/playtest.json" ] && run reload 900 --reload
 
 if [ $bad = 0 ]; then echo "PLAYTEST PASSED"; rm -rf "$OUT"; else echo "PLAYTEST FAILED (full logs: $OUT)"; fi

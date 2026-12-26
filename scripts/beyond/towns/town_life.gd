@@ -201,6 +201,8 @@ func raise(id: String) -> void:
 	t.global_transform = BeyondTowns.frame(id)
 	t.watcher = player
 	await t.build()
+	if not is_inside_tree():      # the land was left meanwhile
+		return
 	await get_tree().physics_frame
 	if is_instance_valid(t) and t.is_inside_tree():
 		await PlaceFinds.fill(t, TownFinds.spots(id), {"gently": true})

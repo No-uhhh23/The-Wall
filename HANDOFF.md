@@ -2325,6 +2325,13 @@ down what should stand there, rows that say the same stay, the others are built 
 captured number. `ItemGlyph` reads icons on a worker (`ItemGlyph.fetch` to have them ready). `ShopCatalog.stock_for` is worked out once a day and
 shop; `_fact(id)` is for looking only, `PlayerData.item(id)` for a copy of your own. Never call `get_script_method_list()` per item (it made
 each look-up 0.47 ms). Test, alone: `tests/shop_cost_test.gd` (no frame over 14 ms, and trade adds up).
+- **Large interface (1.5) in shops and chests:** below `ShopMenu.ROOM_FOR_THREE` a shop shows one list and the middle, with pages in the header
+  (U or the pad's shoulders); a chest shows both lists, with the gold on a page of its own. At 1.0 nothing changes. Same test.
+- **The first walk beyond (item 47):** built beside the game now: the story camp's place, the lost packs' leather (one set, copied), Candlewake's
+  model and signs, every place's pots, cave floors. A town waits 2.5 s after arrival unless you arrive near it, travellers too. Menus come one a frame.
+  **After changing anything in `scripts/items/item_meshes.gd` or `weapons/`, run `tests/weapons_bake.gd` (18 s)**: all 107 models were older than the
+  code, and the editor then shapes each weapon in play (25 to 55 ms); the playtest now fails on it. `Pace.on_worker` must never be called from a job
+  that is itself on a worker. To name what a slow frame does: the script profiler, frame by frame (`tools/perf_cloud/profiler_server.gd` prints sums only).
 
 **Your own death (Dec 26).** `DeathCard` (`scripts/combat/death_card.gd`) draws the word, who did it and what it cost
 (`DeathCard.cost`, from `PlayerAssist`), all on a layer of its own. Every other layer in play gets a clear `CanvasModulate` for that time, so
