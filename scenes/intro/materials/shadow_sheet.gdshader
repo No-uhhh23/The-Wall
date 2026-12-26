@@ -7,6 +7,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec2 lamp = vec2(0.5, 0.6);
 uniform float dark : hint_range(0.0, 1.0) = 1.0;     // 1 = the lamp is down
 uniform float night : hint_range(0.0, 1.0) = 0.0;    // the dream: moonlight, not a lamp
+uniform float crystal : hint_range(0.0, 1.0) = 0.0;  // the visions: lit blue through the Beacon's crystal
 
 
 void fragment() {
@@ -43,6 +44,11 @@ void fragment() {
 	warm += vec3(0.24, 0.17, 0.10) * exp(-dot(to, to) * 14.0) * flick;
 	vec3 cold = mix(vec3(0.050, 0.085, 0.165), vec3(0.23, 0.35, 0.50), exp(-dot(to, to) * 1.1));
 	vec3 light = mix(warm, cold, night);
+	if (crystal > 0.5) {
+		light = mix(vec3(0.012, 0.026, 0.088), vec3(0.115, 0.235, 0.50), exp(-dot(to, to) * 1.25) * flick);
+		light += vec3(0.20, 0.18, 0.12) * exp(-dot(to, to) * 9.0) * flick;
+		flame = smoothstep(0.03, 0.42, c.r - c.b);
+	}
 	if (night > 0.5) {
 		// stars are drawn as dark specks on white: turn them to light
 		float sky = smoothstep(0.55, 0.9, dot(c, vec3(0.33)));

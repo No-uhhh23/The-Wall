@@ -137,6 +137,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   as much; drawn once, kept in the save (`flags.side.board`), nothing two days running. A job is wholly in its id (`ct_<day>_<slot>_<arch>_<kind>_<what>`); three-part ids are from older saves and stay
   what they were. `QuestDanger` says how strong the creatures are at the spot and on the straight way from the nearest open gate, in the same words on the board, in the offer (`DialogueBox.ask(..., note)`)
   and on the quest page. Side quests and posters ask for about two levels under their creatures (list: `jobs_test -- --list`). Test: `jobs_test` (seconds).
+  From level 12 the dare is two elites together (kind `pair`). A poster whose rogue moved (`was` in `bounty_data.gd`: Sable) stays as it was for whoever had taken it (`moved` in the quest's state).
+- **The visions are shadow plays** (`story/story_vision.gd`, pictures `story/vision_play.gd`, a `ShadowPlay` with the sheet's `crystal` light): the Beacon's five pictures, the Ribs' two; the endings are words on a
+  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` keeps you from harm until the whole
+  `_run` is through, also when the scene is left in the middle (`_shield`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
+  `vision_shots` (single pictures), `story_test` (the quest steps).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

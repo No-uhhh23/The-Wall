@@ -41,7 +41,7 @@ static func of(def: Dictionary, from_step := 0, level := -1) -> Dictionary:
 			continue
 		var w := way(xz, level)
 		if st.has("elite") or st.has("last"):
-			w.level += ELITE
+			w.level += ELITE * (int(st.get("n", 1)) if st.has("elite") else 1)      # two of them together count twice
 		if out.is_empty() or w.level > out.level:
 			out = w
 	return out

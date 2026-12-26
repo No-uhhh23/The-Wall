@@ -28,7 +28,8 @@ const ROGUES := {
 		"kit": ["rondel_dagger", "traveler_chest", "traveler_legs", "traveler_head"], "style": "skirmisher", "tough": 1.1,
 		"crime": "Robs sleeping crossers. Tucks their blankets back in and leaves a note of apology.",
 		"look": "Soft boots, soft voice, good handwriting.",
-		"place": "Deepwood Hollow", "site": {"spawn": &"deepwood_hollow", "off": Vector2(-130, 70)}, "level": 3,
+		"place": "Stonehorn Rise", "site": {"spawn": &"stonehorn_rise", "off": Vector2(115, -85)}, "level": 1,
+		"was": {"place": "Deepwood Hollow", "site": {"spawn": &"deepwood_hollow", "off": Vector2(-130, 70)}},      # for whoever took it before Dec 26
 		"yields": 0.3, "quiet": 1, "bribe": 45, "rewards": {"gold": 70, "xp": 150},
 		"taunts": ["Oh, I'm so sorry about this!", "Nothing personal, you've a lovely face.", "Do mind the roots."],
 		"low": ["Ow! That was my good arm.", "You're rather good, aren't you?"], "gloat": ["I'll leave your boots by the fire, dear."],
@@ -172,11 +173,13 @@ static func key_of(quest: StringName) -> String:
 	return s.substr(3) if s.begins_with("bq_") else ""
 
 
-## The bounty as a quest, in quest_data.gd's shape.
-static func quest(key: String) -> Dictionary:
+## The bounty as a quest, in quest_data.gd's shape. `before`: taken when they still camped somewhere else (their "was").
+static func quest(key: String, before := false) -> Dictionary:
 	var r: Dictionary = ROGUES.get(key, {})
 	if r.is_empty():
 		return {}
+	if before:
+		r = r.merged(r.was, true)
 	var full := "%s, %s" % [r.name, r.epithet]
 	var shaft := "Start at the arch at %s. %s" % [r.place, "They walk a loop out there; the marker follows their trail." if r.has("route") else "The camp smoke shows from the arch."]
 	var you: bool = r.get("you", false)

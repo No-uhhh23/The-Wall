@@ -148,7 +148,7 @@ func _open() -> void:
 		_root.visible = true
 		return
 	is_open = true
-	_hush_hud(true)
+	hush_hud(true)
 	_root.visible = true
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
@@ -160,14 +160,14 @@ func _close() -> void:
 		return
 	is_open = false
 	Controls.spend()
-	_hush_hud(false)
+	hush_hud(false)
 	box_closed.emit()
 	_root.visible = false
 	_view.done()
 	_set_player_frozen(false)
 
 
-func _hush_hud(on: bool) -> void:
+func hush_hud(on: bool) -> void:
 	if on == _hush:
 		return
 	_hush = on
@@ -185,7 +185,7 @@ func _hush_hud(on: bool) -> void:
 
 
 func _exit_tree() -> void:
-	_hush_hud(false)
+	hush_hud(false)
 
 
 func _set_player_frozen(frozen: bool) -> void:

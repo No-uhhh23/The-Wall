@@ -16,6 +16,7 @@ const FIT := 0
 const HARDER := 1
 const DARE := 2
 const NEAR_GATE := 1000.0
+const PAIRS := 12             # from this level on the dare is two of the big ones together
 const PAY := [1.0, 1.4, 2.4]      # the dare pays for being one
 
 
@@ -31,14 +32,14 @@ static func pick(day: int, before: Array = []) -> Array:
 	var all: Array = []      # [how far above you, metres from the gate, arch, kind]
 	for spawn: StringName in BeyondTravel.SPAWNS:
 		var w := QuestDanger.way(BeyondTravel.SPAWNS[spawn].xz + _off(day, spawn))
-		for kind: String in ["hunt", "goods", "herbs", "big"]:
+		for kind: String in ["hunt", "goods", "herbs", "big"] + (["pair"] if me >= PAIRS else []):
 			if not seen.has("%s %s" % [spawn, kind]):
-				all.append([w.level - me + (QuestDanger.ELITE if kind == "big" else 0), w.far, spawn, kind])
+				all.append([w.level - me + QuestDanger.ELITE * int({"big": 1, "pair": 2}.get(kind, 0)), w.far, spawn, kind])
 	var out: Array = [&"", &"", &""]
 	var used: Array = []
 	for slot: int in [FIT, DARE, HARDER]:      # the dare first: late in the game little is left that is harder
 		var fits := all.filter(func(a: Array) -> bool:
-			if a[2] in used or a[3] in used:
+			if a[2] in used or a[3] in used or (a[3] == "pair") != (slot == DARE and me >= PAIRS):
 				return false
 			match slot:
 				FIT: return absi(a[0]) <= QuestDanger.NEAR and a[1] < NEAR_GATE and a[3] != "big"
@@ -46,7 +47,7 @@ static func pick(day: int, before: Array = []) -> Array:
 			return a[0] > QuestDanger.HARD and a[3] != "herbs")
 		if fits.is_empty():      # nothing like it: the ones that come nearest to it
 			var want: int = [0, 2, 99][slot]
-			var rest := all.filter(func(a: Array) -> bool: return not (a[2] in used and a[3] in used))
+			var rest := all.filter(func(a: Array) -> bool: return not (a[2] in used and a[3] in used) and (a[3] == "pair") == (slot == DARE and me >= PAIRS))
 			rest.sort_custom(func(a: Array, b: Array) -> bool: return absi(a[0] - want) < absi(b[0] - want))
 			fits = rest.filter(func(a: Array) -> bool: return a[0] == rest[0][0])
 		var a: Array = fits[rng.randi() % fits.size()]
@@ -148,6 +149,12 @@ static func quest(id: StringName) -> Dictionary:
 			"rewards": _paid(70, 120, pay), "steps": [
 				{"id": "hunt", "kind": "kill", "n": 1, "mobs": [mob], "elite": "Cart-Sized %s" % mob_name, "text": "Bring down the great %s near %s" % [mob_name.to_lower(), place],
 					"site": site, "hint": "It's near the arch at %s." % place}, back]}
+	if kind == "pair":
+		return {"title": "Two Big %s" % _plural(mob_name), "giver": "finch", "place": place, "category": "contract",
+			"summary": "%s swears there are two %s near %s, each the size of a cart, and never one without the other. Finch has written 'doubtful' beside it, crossed that out, and put down his pen." % [who, _plural(mob_name).to_lower(), place],
+			"rewards": _paid(100, 170, pay), "steps": [
+				{"id": "hunt", "kind": "kill", "n": 2, "mobs": [mob], "elite": "Cart-Sized %s" % mob_name, "text": "Bring down both great %s near %s" % [_plural(mob_name).to_lower(), place],
+					"site": site, "hint": "They're near the arch at %s." % place}, back]}
 	return {"title": _hunt(rng.randi() % HUNTS.size(), mob_name), "giver": "finch", "place": place, "category": "contract",
 		"summary": "%s reports a pack of %s near %s, closer to the arch than anybody likes. Bring the number down." % [who, _plural(mob_name).to_lower(), place],
 		"rewards": _paid(50, 90, pay), "steps": [
