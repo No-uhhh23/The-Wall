@@ -365,6 +365,12 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		var hint2 := UiTheme.label("Drag gear onto your figure to wear it.", "Muted", true)
 		hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_detail.add_child(hint2)
+		var mine := ClassCatalog.get_info(SaveGame.class_id)
+		_detail.add_child(UiTheme.spacer(36))
+		for part: Array in [["Your " + mine.name + " cloak", "Caption"], [mine.cloak_name, "Heading"], [mine.cloak_description, "Italic"]]:
+			var l := UiTheme.label(part[0], part[1], true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_detail.add_child(l)
 		return
 	var rc := UiTheme.rarity_color(it.rarity)
 
