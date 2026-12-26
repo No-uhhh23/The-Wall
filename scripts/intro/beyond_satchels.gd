@@ -65,7 +65,8 @@ func _spawn(beyond: Node3D) -> void:
 	for k in spots.size():
 		if not (k in _kept.taken):
 			await _make_satchel(spots[k].at, spots[k].up, finds[k], words[k], k, spots[k].trail)
-			await get_tree().process_frame
+			if is_inside_tree():
+				await get_tree().process_frame
 			if not is_inside_tree():
 				return
 	if spots.size() > 1 and not (1 in _kept.taken) and not _kept.met:

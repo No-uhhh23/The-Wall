@@ -40,6 +40,7 @@ var night := 0.0              # 0 by day .. 1
 var watcher: Node3D           # the player: a room they stand in is never put away
 var _rooms := {}              # house -> {"pieces": its inside, "box": AABB in town space, "door": TownDoor or null, "on": bool}
 var _heard: Array = []        # its sounds, kept from being read again
+var _loose: Array = []        # parts of the model still to be put in
 var _panes := {}              # house -> Mesh
 var _look := 0.0
 var street := 5.0             # how much further the lamps outside reach by night
@@ -62,11 +63,8 @@ func build() -> void:
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
 	await _breathe(true)
-	var whole: Array = [null]
-	await Pace.on_worker(func() -> void: whole[0] = packed.instantiate(), "town beyond: instantiate", false, get_instance_id())
-	model = whole[0]
+	model = await _made(packed, get_instance_id())
 	if not is_inside_tree():
-		model.free()
 		return
 	Pace.mark("town beyond: instantiate")
 	await _breathe(true)
@@ -85,7 +83,8 @@ func build() -> void:
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
 	Pace.mark("town beyond: materials")
-	var pieces := model.get_children()     # one by one: whole, it would stop the game for a moment
+	var pieces := model.get_children()
+	_loose = pieces.duplicate()            # one by one: whole, it would stop the game for a moment
 	for n in pieces:
 		n.owner = null
 		model.remove_child(n)
@@ -97,6 +96,7 @@ func build() -> void:
 			for c in shapes:
 				c.owner = null
 				n.remove_child(c)
+			_loose.append_array(shapes)
 			model.add_child(n)
 			for c in shapes:
 				n.add_child(c)
@@ -142,6 +142,24 @@ func build() -> void:
 	add_child(sound)
 	ready_to_use = true
 	built.emit()
+
+
+## Its model, made on a worker. (static: it goes on, and tidies up, when the town is freed meanwhile)
+static func _made(packed: PackedScene, town: int) -> Node3D:
+	var whole: Array = [null]
+	await Pace.on_worker(func() -> void: whole[0] = packed.instantiate(), "town beyond: instantiate")
+	if is_instance_id_valid(town) and not instance_from_id(town).is_queued_for_deletion():
+		return whole[0]
+	whole[0].free()
+	return null
+
+
+## Left half built: what has not yet gone in would stay behind.
+func _exit_tree() -> void:
+	for n: Variant in _loose + [model]:
+		if is_instance_valid(n) and n.get_parent() == null:
+			n.queue_free()
+	_loose.clear()
 
 
 ## Lets the game draw a frame: when this one's share is used up, or in any case.
