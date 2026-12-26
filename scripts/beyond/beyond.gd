@@ -465,13 +465,15 @@ func _update_region(delta: float) -> void:
 		_region_timer = 1.5 if _region >= 0 else 0.0
 	if b != _region:
 		_region_timer -= delta
-		if _region_timer <= 0.0:
+		if _region_timer <= 0.0 and not Notices.card_on_high():      # one sign at a time up there
 			_region = b
+			Notices.land_title = region_label
 			region_label.text = title if title != "" else BeyondWorldGen.BIOME_NAMES[b]
 			var tw := create_tween()
 			tw.tween_property(region_label, "modulate:a", 1.0, 0.8)
 			tw.tween_interval(3.0)
 			tw.tween_property(region_label, "modulate:a", 0.0, 1.5)
+			tw.tween_callback(func() -> void: Notices.land_title = null)
 
 
 func _update_compass() -> void:

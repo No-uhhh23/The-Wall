@@ -128,6 +128,24 @@ static func done(text: String) -> void:
 
 
 ## Something is being told or said, or waits for its turn.
+## The name of the land you walk into, while it is up (beyond.gd). It and the card over a fight share one place on the
+## screen: longer news waits for it, a quick word goes under it, and it waits for a card that is there already.
+static var land_title: Label
+
+
+static func land_shown() -> bool:
+	return is_instance_valid(land_title) and land_title.is_visible_in_tree()
+
+
+static func card_on_high() -> bool:
+	return _it != null and not (_it._notice.is_empty() and _it._line.is_empty()) and _it._card.get_parent() == _it._high
+
+
+## How far down the top of the card over a fight is.
+func _under_all() -> float:
+	return maxf(fight_top, land_title.get_global_rect().end.y if land_shown() else 0.0) + 8.0
+
+
 static func busy() -> bool:
 	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
 
@@ -193,9 +211,9 @@ func _process(delta: float) -> void:
 			_rows.move_child(_room, 2 if free else 1)
 		_room.custom_minimum_size.y = 0.0 if fight else TWO_ROWS
 	if _card.modulate.a + _speech.modulate.a <= 0.01:
-		_high.offset_top = fight_top + 8.0
+		_high.offset_top = _under_all()
 	elif fight:      # once the fight is over the words stay where they are, off the compass, until they are gone
-		_high.offset_top = move_toward(_high.offset_top, fight_top + 8.0, delta * 160.0)
+		_high.offset_top = move_toward(_high.offset_top, _under_all(), delta * 160.0)
 	if _dark:      # news and key hints wait for the light; what somebody says does not
 		_card.modulate.a = 0.0
 		_prompt.modulate.a = 0.0
@@ -276,6 +294,8 @@ func _tick_notice(delta: float) -> void:
 			return
 		_notice = {}
 	while not _notices.is_empty() and not DeathCard.up and not (RoadQuiet.on and not _line.is_empty()):
+		if land_shown() and _card.get_parent() == _high and not _notices[0].quick:
+			break
 		var n: Dictionary = _notices.pop_front()
 		if n.has("until") and _now() > n.until:
 			continue

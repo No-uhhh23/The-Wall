@@ -264,7 +264,7 @@ func _talk(npc: String) -> void:
 			await _say(L.ODRIC_KINDLED)
 			Journey.complete_step(&"mq2_wall_remembers", "tell_odric")
 			# Chapter 3 starts with Odric still talking.
-			await _say(L.ODRIC_SENDS)
+			await _say(L.ODRIC_SENDS + _road_to_castle())
 		"mq3_wardens_oath/show_aurel":
 			await _say(L.AUREL_SEES)
 			PlayerData.remove_item(&"crown_sigil", 1)
@@ -312,7 +312,16 @@ func _idle_talk(npc: String) -> void:
 			if MainQuest.act_two_done():
 				await _say(L.ODRIC_WAITING_ACT3)
 			else:
-				await _say(L.ODRIC_AFTER_ACT if MainQuest.act_one_done() else L.ODRIC_WAITING)
+				await _say(L.ODRIC_AFTER_ACT if MainQuest.act_one_done() else L.ODRIC_WAITING + _road_to_castle())
+
+
+## How dangerous the way to your castle is, and which of your gates to take. Nothing once you have been there.
+func _road_to_castle() -> Array:
+	if not MainQuest.at(&"mq3_wardens_oath", "reach_castle"):
+		return []
+	var d := MainQuest.danger()
+	var gate: Array = L.ODRIC_GATE.map(func(l: Array) -> Array: return [l[0], l[1].format({"gate": GateLocks.title(d.gate)})])
+	return L.ODRIC_ROAD[QuestDanger.verdict(d)] + gate + (L.ODRIC_SHUT_GATE if MainQuest.shut_gate_nearer() else [])
 
 
 func _say(lines: Array) -> void:

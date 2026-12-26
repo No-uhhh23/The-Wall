@@ -478,6 +478,37 @@ static func current() -> Dictionary:
 	return {}
 
 
+## How dangerous the way to the waiting step is (QuestDanger.way), {} when nothing waits beyond the Wall.
+static func danger(quest := &"") -> Dictionary:
+	var c := current()
+	if c.is_empty() or (quest != &"" and c.quest != quest) or not c.target.has("site"):
+		return {}
+	var site: String = c.target.site
+	var xz := site_xz(site)
+	var d := QuestDanger.way(xz)
+	d["own"] = site == "castle" and own_castle(String(crown()["castle"]))
+	if site.begins_with("lair:"):
+		d.level = maxi(d.level, EconomyBalance.boss_level(EconomyBalance.zone_t(xz)))
+	return d
+
+
+## A shut gate that stands much nearer to the castle than the nearest open one: opening it makes the next journey shorter.
+static func shut_gate_nearer() -> bool:
+	var xz := site_xz("castle")
+	var far: float = QuestDanger.way(xz).far
+	return BeyondTravel.SPAWNS.keys().any(func(g: StringName) -> bool: return not GateLocks.is_open(g) and BeyondTravel.SPAWNS[g].xz.distance_to(xz) < far - 300.0)
+
+
+## Until you have its Sigil, those who guard your own crown's castle are no stronger than you: it half knows you.
+static func own_castle(landmark: String) -> bool:
+	if landmark != String(crown()["castle"]):
+		return false
+	for step: Dictionary in Journey.quests.get("mq3_wardens_oath", {}).get("steps", []):
+		if step["id"] == "take_sigil":
+			return not step["done"]
+	return Journey.quests.get("mq3_wardens_oath", {}).is_empty()
+
+
 ## True when the given step of the given quest is the one waiting.
 static func at(quest: StringName, step_id: String) -> bool:
 	var c := current()
