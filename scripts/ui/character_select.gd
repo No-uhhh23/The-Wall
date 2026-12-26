@@ -14,6 +14,9 @@ extends Node3D
 const Stage := preload("res://scripts/ui/select_stage.gd")
 const Body := preload("res://scripts/characters/vrm_body.gd")
 const NAME_MAX := 18
+const LEFT := 344.0
+## The page needs this much room; where the interface is set larger than fits, the whole page shrinks to it.
+const ROOM := Vector2(1060, 648)
 ## Offered to the player on top of what townsfolk draw from (VrmBody).
 const MORE_EYES := [Color(0.95, 0.3, 0.28), Color(0.3, 0.9, 0.88)]
 const MORE_SKIN := [Color(0.95, 0.855, 0.76), Color(0.885, 0.74, 0.605)]
@@ -56,11 +59,18 @@ var _sex_buttons: Dictionary = {}
 var _title: Label
 var _tagline: Label
 var _desc: Label
-var _cloak: Label
+var _fights: Label
+var _born: Label
+var _powers: Array[Button] = []
+var _shown_power := -1          # the power under the pointer or the focus, explained in place of the class
+var _page: Control
+var _in_classes := false        # the focus is on a class, and was before this move
+var _from_classes := false
 var _name: LineEdit
 var _dice: Button
 var _panel_style: StyleBoxFlat
 var _begin: Button
+var _back: Button
 var _features: VBoxContainer   # hidden for Lily
 var _hers: Label               # shown instead
 var _style_value: Label
@@ -87,6 +97,11 @@ func _ready() -> void:
 	_cam.current = true
 	_build_ui()
 	_refresh()
+	get_viewport().gui_focus_changed.connect(func(n: Control) -> void:
+		_from_classes = _in_classes
+		_in_classes = n in _class_buttons)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	_class_buttons[_class_index].grab_focus.call_deferred()
 
 
@@ -122,11 +137,14 @@ func _on_rebuilt() -> void:
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_page = Control.new()
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_page)
 	# Dusk down the left side, so the words hold over a bright sky or snow.
 	var dusk := TextureRect.new()
 	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	ramp.colors = PackedColorArray([Color(TitleTheme.INK, 0.78), Color(TitleTheme.INK, 0.6), Color(TitleTheme.INK, 0.0)])
+	ramp.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	ramp.colors = PackedColorArray([Color(TitleTheme.INK, 0.84), Color(TitleTheme.INK, 0.66), Color(TitleTheme.INK, 0.0)])
 	var shade := GradientTexture2D.new()
 	shade.gradient = ramp
 	shade.width = 128
@@ -134,9 +152,9 @@ func _build_ui() -> void:
 	dusk.texture = shade
 	dusk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dusk.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	dusk.offset_right = 430
+	dusk.offset_right = LEFT + 156.0
 	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(dusk)
+	_page.add_child(dusk)
 	var page := MarginContainer.new()
 	page.theme = TitleTheme.get_theme()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -145,7 +163,7 @@ func _build_ui() -> void:
 		page.add_theme_constant_override("margin_" + side, 32)
 	page.add_theme_constant_override("margin_top", 22)
 	page.add_theme_constant_override("margin_bottom", 20)
-	layer.add_child(page)
+	_page.add_child(page)
 	var cols := HBoxContainer.new()
 	cols.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(cols)
@@ -157,17 +175,21 @@ func _build_ui() -> void:
 	_build_looks(cols)
 
 
+func _fit() -> void:
+	UiTheme.fit(_page, ROOM)
+
+
 ## Left: the classes, and the chosen one in words.
 func _build_classes(parent: Control) -> void:
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 292
+	left.custom_minimum_size.x = LEFT
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_theme_constant_override("separation", 5)
+	left.add_theme_constant_override("separation", 4)
 	parent.add_child(left)
 	var heading := Label.new()
 	heading.theme_type_variation = &"HeadingLabel"
 	heading.text = "Who are you?"
-	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_font_size_override("font_size", 26)
 	left.add_child(heading)
 	var group := ButtonGroup.new()
 	for i in ClassCatalog.IDS.size():
@@ -176,7 +198,7 @@ func _build_classes(parent: Control) -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.text = info.name
-		b.custom_minimum_size = Vector2(250, 42)
+		b.custom_minimum_size = Vector2(268, 31)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", TitleTheme.font("heading"))
@@ -192,18 +214,98 @@ func _build_classes(parent: Control) -> void:
 		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		b.add_child(el)
-		b.pressed.connect(_select_class.bind(i))
-		b.focus_entered.connect(_select_class.bind(i))
+		b.pressed.connect(func() -> void:
+			_select_class(i)
+			b.grab_focus())
+		b.focus_entered.connect(_on_class_focus.bind(i))
 		left.add_child(b)
 		_class_buttons.append(b)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(spacer)
-	_title = _words(left, "heading", 32, TitleTheme.IVORY)
-	_tagline = _words(left, "italic", 20, TitleTheme.GOLD_BRIGHT)
-	_desc = _words(left, "body", 16, TitleTheme.IVORY)
-	_cloak = _words(left, "body", 16, TitleTheme.IVORY_DIM)
+	_title = _words(left, "heading", 30, TitleTheme.IVORY)
+	_tagline = _words(left, "italic", 19, TitleTheme.GOLD_BRIGHT)
+	var told := VBoxContainer.new()      # keeps its height, so nothing below moves when a power is explained here
+	told.custom_minimum_size.y = 122
+	told.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	told.add_theme_constant_override("separation", 1)
+	left.add_child(told)
+	_desc = _words(told, "body", 16, TitleTheme.IVORY_DIM)
+	_fights = _words(told, "body", 16, TitleTheme.IVORY)
+	_born = _words(told, "body", 15, TitleTheme.GOLD_BRIGHT)
+	for l: Label in [_desc, _fights, _born]:
+		l.add_theme_constant_override("line_spacing", -3)
+	for i in 3:
+		_powers.append(_power(left, i))
+	for i in _class_buttons.size():
+		_class_buttons[i].focus_neighbor_right = _class_buttons[i].get_path_to(_powers[0])
+	_class_buttons[-1].focus_neighbor_bottom = _class_buttons[-1].get_path_to(_powers[0])
+
+
+## One of the three powers: its sign from the skill tree, its name, a few words, and the level it opens at.
+func _power(parent: Control, i: int) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(LEFT, 41)
+	b.focus_mode = Control.FOCUS_ALL
+	var plain := StyleBoxFlat.new()
+	plain.bg_color = Color(TitleTheme.INK, 0.5)
+	plain.set_corner_radius_all(3)
+	var lit := plain.duplicate()
+	lit.bg_color = Color(TitleTheme.MIDNIGHT, 0.85)
+	for s in ["normal", "pressed"]:
+		b.add_theme_stylebox_override(s, plain)
+	b.add_theme_stylebox_override("hover", lit)
+	var sign_ := Control.new()
+	sign_.name = "Sign"
+	sign_.position = Vector2(4, 3)
+	sign_.size = Vector2(36, 36)
+	sign_.draw.connect(func() -> void:
+		var accent: Color = ClassCatalog.get_info(_class_id()).accent
+		sign_.draw_circle(Vector2(18, 18), 17.0, Color(accent.r * 0.2, accent.g * 0.2, accent.b * 0.2, 0.95))
+		sign_.draw_arc(Vector2(18, 18), 17.0, 0.0, TAU, 40, Color(accent, 0.8), 1.5, true)
+		SkillGlyph.draw(sign_, Vector2(18, 18), 11.0, String(ClassCatalog.powers(_class_id())[i].id), accent.lerp(Color.WHITE, 0.45)))
+	b.add_child(sign_)
+	var made := {}
+	for part: Array in [["Name", "heading", 15, TitleTheme.IVORY, 1.0, 20.0], ["Short", "body", 15, TitleTheme.IVORY_DIM, 19.0, 40.0]]:
+		var l := _words(b, part[1], part[2], part[3])
+		l.name = part[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.position = Vector2(50, part[4])
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		made[part[0]] = l
+	var level := _words(b, "italic", 15, TitleTheme.GOLD)
+	level.name = "Level"
+	level.autowrap_mode = TextServer.AUTOWRAP_OFF
+	level.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	level.offset_right = -10
+	level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sign_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(b)
+	b.focus_entered.connect(_explain.bind(i))
+	b.mouse_entered.connect(_explain.bind(i))
+	b.pressed.connect(_explain.bind(i))
+	for s: Signal in [b.focus_exited, b.mouse_exited]:
+		s.connect(func() -> void: _explain(_powers.find(get_viewport().gui_get_focus_owner())))
+	return b
+
+
+## A power in full, where the class was told; -1: the class again.
+func _explain(i: int) -> void:
+	_shown_power = i
+	var info := ClassCatalog.get_info(_class_id())
+	if i < 0:
+		_desc.text = info.description
+		_fights.text = info.fights
+		_desc.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+		_born.text = "Born with: " + ClassCatalog.born_with(_class_id()) + "."
+		return
+	_look_at_face(false)
+	var n: Dictionary = ClassCatalog.powers(_class_id())[i]
+	_desc.text = n.name
+	_desc.add_theme_color_override("font_color", TitleTheme.GOLD_BRIGHT)
+	_fights.text = n.text
+	_born.text = "Yours to learn from level %d." % ClassSkillTrees.ROW_LEVEL[n.row]
 
 
 ## Right: name, body and features, and the way on.
@@ -219,12 +321,12 @@ func _build_looks(parent: Control) -> void:
 	_panel_style.shadow_size = 16
 	_panel_style.content_margin_left = 22
 	_panel_style.content_margin_right = 22
-	_panel_style.content_margin_top = 16
-	_panel_style.content_margin_bottom = 18
+	_panel_style.content_margin_top = 11
+	_panel_style.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", _panel_style)
 	parent.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
+	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 
 	_section(v, "Name")
@@ -263,7 +365,7 @@ func _build_looks(parent: Control) -> void:
 		_sex_buttons[s] = b
 
 	_features = VBoxContainer.new()
-	_features.add_theme_constant_override("separation", 5)
+	_features.add_theme_constant_override("separation", 3)
 	v.add_child(_features)
 	_style_value = _stepper(_features, "Hair", _step_style)
 	_swatch_row(_features, "hair_color", Body.HAIR, 10)
@@ -292,15 +394,18 @@ func _build_looks(parent: Control) -> void:
 	_hers = _words(v, "italic", 18, TitleTheme.IVORY_DIM)
 	_hers.text = "Lily is her own person: her name, her face and her dress are hers alone."
 
+	var keep := _words(v, "italic", 15, TitleTheme.IVORY_DIM)
+	keep.add_theme_constant_override("line_spacing", -4)
+	keep.text = "You stay who you choose for this whole journey. Another journey can be somebody else."
 	v.add_child(HSeparator.new())
 	_begin = Button.new()
-	_begin.custom_minimum_size.y = 48
+	_begin.custom_minimum_size.y = 46
 	_begin.add_theme_font_override("font", TitleTheme.font("heading"))
 	_begin.add_theme_font_size_override("font_size", 20)
 	_begin.pressed.connect(_start_game)
 	_begin.focus_entered.connect(_look_at_face.bind(false))
 	v.add_child(_begin)
-	_small(v, "Back", func() -> void: GameFlow.to_title(get_tree()))
+	_back = _small(v, "Back", func() -> void: GameFlow.to_title(get_tree()))
 
 
 # --- pieces -----------------------------------------------------------------
@@ -466,6 +571,14 @@ func features() -> Dictionary:
 	return out
 
 
+## Coming back from the looks or the powers never changes who you are: only moves among the classes do.
+func _on_class_focus(i: int) -> void:
+	if _from_classes or i == _class_index:
+		_select_class(i)
+	else:
+		_class_buttons[_class_index].grab_focus.call_deferred()
+
+
 func _select_class(i: int) -> void:
 	i = wrapi(i, 0, ClassCatalog.IDS.size())
 	if i == _class_index and _title.text != "":
@@ -541,8 +654,21 @@ func _refresh() -> void:
 	_title.text = info.name
 	_title.add_theme_color_override("font_color", (info.accent as Color).lerp(Color.WHITE, 0.55))
 	_tagline.text = info.tagline
-	_desc.text = info.description
-	_cloak.text = "%s. %s" % [info.cloak_name, info.cloak_description]
+	_explain(-1)
+	var powers := ClassCatalog.powers(_class_id())
+	for i in _powers.size():
+		var b := _powers[i]
+		b.get_node("Name").text = powers[i].name
+		b.get_node("Short").text = ClassCatalog.IN_SHORT[powers[i].id]
+		b.get_node("Level").text = "level %d" % ClassSkillTrees.ROW_LEVEL[powers[i].row]
+		b.get_node("Sign").queue_redraw()
+		b.focus_neighbor_left = b.get_path_to(_class_buttons[_class_index])
+		b.focus_neighbor_right = b.get_path_to(_begin)
+	_powers[0].focus_neighbor_top = _powers[0].get_path_to(_class_buttons[_class_index])
+	_powers[-1].focus_neighbor_bottom = NodePath(".")
+	for b: Button in [_begin, _back]:
+		b.focus_neighbor_left = b.get_path_to(_powers[-1])
+	_back.focus_neighbor_bottom = NodePath(".")
 	_panel_style.border_color = Color(info.accent, 0.6)
 	var lily := _is_lily()
 	if lily and _name.editable:

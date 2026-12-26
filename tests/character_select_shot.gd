@@ -16,6 +16,8 @@ func _initialize() -> void:
 		OS.kill(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	root.size = Vector2i(1920, 1080)
+	if _headless:      # no window: a 16:9 page all the same
+		root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	change_scene_to_file("res://scenes/ui/character_select.tscn")
 	await _wait(5)
 	var sel: Node = current_scene
@@ -24,10 +26,28 @@ func _initialize() -> void:
 		sel._select_sex("female" if i % 2 else "male")
 		await _wait(4)
 		sel._stage._mix = 0.99
+		var foot: float = maxf(sel._powers[2].get_global_rect().end.y, sel._back.get_global_rect().end.y)
+		ok(foot <= root.get_visible_rect().size.y - 8.0, "%s: all of it on the screen (%d of %d)" % [ClassCatalog.IDS[i], foot, root.get_visible_rect().size.y])
 		await _shot("select_" + ClassCatalog.IDS[i])
 	ok(sel.features().is_empty() and not sel._name.editable and sel._name.text == "Lily", "Lily stays Lily")
 	sel._select_class(1)
 	ok(sel._name.editable and sel._name.text == "", "the name box comes back empty")
+	# by pad: every power can be reached, and coming back from them or from the looks never changes who you are
+	sel._in_classes = true
+	sel._class_buttons[2].grab_focus()
+	await _wait(60)
+	var been := []
+	for way in ["right", "down", "down", "right", "down", "left", "left"]:
+		for on in [true, false]:
+			var e := InputEventAction.new()
+			e.action = "ui_" + way
+			e.pressed = on
+			Input.parse_input_event(e)
+			await _wait(1)
+		been.append(root.gui_get_focus_owner())
+	ok(been.slice(0, 3) == sel._powers and been[3] == sel._begin, "the three powers, then on to the journey")
+	ok(been[-1] == sel._class_buttons[2] and sel._class_index == 2, "and back to the same class")
+	sel._select_class(1)
 	sel._select_sex("male")
 	sel._name.text = "  Rowan "
 	sel._step_style(1)
