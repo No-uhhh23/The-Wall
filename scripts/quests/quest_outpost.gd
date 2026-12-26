@@ -358,6 +358,7 @@ func _process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = 0.5
 		_put_signs()
+	SkillBar.keep_clear(_signs.values(), delta)
 	var id := SideQuests.tracked()
 	var st := SideQuests.step(id) if id != &"" else {}
 	var at := Vector3.INF
