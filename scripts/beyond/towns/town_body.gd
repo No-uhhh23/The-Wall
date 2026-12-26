@@ -62,7 +62,12 @@ func build() -> void:
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
 	await _breathe(true)
-	model = packed.instantiate()
+	var whole: Array = [null]
+	await Pace.on_worker(func() -> void: whole[0] = packed.instantiate(), "town beyond: instantiate", false, get_instance_id())
+	model = whole[0]
+	if not is_inside_tree():
+		model.free()
+		return
 	Pace.mark("town beyond: instantiate")
 	await _breathe(true)
 	plan = model.get_meta("plan")
@@ -110,13 +115,15 @@ func build() -> void:
 	Pace.mark("town beyond: carvings")
 	for s: Dictionary in plan.signs:
 		await _breathe(true)
-		_sign(s)
+		await _sign(s)
+		if not is_inside_tree():
+			return
 		Pace.mark("town beyond: sign")
 	for step: Callable in [_flames, _boxes, _doors, _people_lamps, _dress]:
 		await _breathe(true)
 		if not is_inside_tree():
 			return
-		step.call()
+		await step.call()
 		Pace.mark("town beyond: " + step.get_method())
 	_find_rooms()
 	show_state(BeyondTowns.state(id))
@@ -304,6 +311,9 @@ func _flames() -> void:
 		var mi := card(st.commit(), m, 0.0 if k.begins_with("Fire") else 58.0)
 		mi.name = k
 		add_child(mi)
+		await _breathe()
+		if not is_inside_tree():
+			return
 
 
 static func _flame_card(st: SurfaceTool, at: Vector3, h: float) -> void:
@@ -364,7 +374,9 @@ func keep_shut(_door: String) -> bool:
 
 func _sign(s: Dictionary) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
-	var board := Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	var board: Node3D = await Carving.board_paced(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	if board == null or not is_inside_tree():
+		return
 	# The town's model has the beam and two thin rods. A clasp holds each rod to the board, whose
 	# edge is chewed; Stillreed's gate hangs lower under its beam than its rods are long,
 	# and the Ember Hives' board is nailed to its two posts.

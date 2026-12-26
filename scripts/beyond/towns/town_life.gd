@@ -103,7 +103,11 @@ func _pin(id: String, on: Node3D = null) -> void:
 	m.add_to_group("compass_markers")
 
 
+var _since_arrival := 0.0
+
+
 func _process(delta: float) -> void:
+	_since_arrival += delta
 	if not is_instance_valid(player) or not beyond.get("ready_to_play"):
 		return
 	_hush -= delta
@@ -184,7 +188,7 @@ func _look_round() -> void:
 				_sleep(id)
 			elif _named.has(id):
 				_shift(id)
-		elif d < BUILD and not _busy:
+		elif d < BUILD and not _busy and (_since_arrival > 2.5 or d < 200.0):      # the land round you comes up first
 			raise(id)
 
 

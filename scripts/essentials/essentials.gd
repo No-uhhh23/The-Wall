@@ -227,8 +227,17 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		assist.name = "PlayerAssist"
 		assist.hud = hud
 		player.add_child(assist)
+		await get_tree().process_frame      # a frame for each: together they held the first picture for 45 ms
+		if not is_instance_valid(scene) or not is_instance_valid(player):
+			return
 		preload("res://scripts/polish/polish.gd").attach(scene, player, beyond)
+		await get_tree().process_frame
+		if not is_instance_valid(scene) or not is_instance_valid(player):
+			return
 		Chronicle.attach(scene, player, beyond)   # homecoming tally, ledger, deeds
+		await get_tree().process_frame
+		if not is_instance_valid(scene):
+			return
 	if beyond:
 		_beyond_tips(scene)
 		_setup_songbook(scene, true)

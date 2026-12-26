@@ -858,6 +858,9 @@ func commit_paced(parent: Node, node_name: String, cast_shadows: bool = true, go
 		await Pace.on_worker(func() -> void: out[0] = _meshes(goods_range), "town mesh: surfaces")
 		made = out[0]
 		_mats_ready.clear()
+	if is_instance_valid(parent) and not pottery.pots.is_empty():
+		TownMats.get_mat("pottery")
+		await pottery.flush(parent, node_name)
 	if not is_instance_valid(parent):
 		_surfaces.clear()
 		_shapes.clear()

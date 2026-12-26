@@ -70,7 +70,7 @@ static func _add(root: Node3D, mesh: Mesh, mat: Material, name_: String) -> Mesh
 
 ## The rock you stand inside: a chamber of radius R round C under a rough vault
 ## `top` high, and the passage to the mouth. Seen from within only.
-static func cave(root: Node3D, C: Vector3, R: float, top: float, hw: float, mouth_z: float, seed_value: int, theme: String, land: Callable) -> void:
+static func cave(root: Node3D, C: Vector3, R: float, top: float, hw: float, mouth_z: float, seed_value: int, theme: String, land: Callable, beside := false) -> void:
 	var data := []
 	await Pace.on_worker(func() -> void: data.append(_cave_skin(C, R, top, hw, mouth_z, seed_value).commit(null)), "secret: cave skin")
 	if data.is_empty() or not is_instance_valid(root):
@@ -79,8 +79,11 @@ static func cave(root: Node3D, C: Vector3, R: float, top: float, hw: float, mout
 	await Pace.rest("secret: cave rock")
 	if not is_instance_valid(root):
 		return
-	var ground := _cave_floor(C, R, hw, mouth_z, seed_value, land)
-	await Pace.on_worker(func() -> void: data.append(ground.commit(null)), "secret: cave floor")
+	var ground := [null if beside else _cave_floor(C, R, hw, mouth_z, seed_value, land)]      # beside: a worker may ask for the ground
+	await Pace.on_worker(func() -> void:
+		if beside:
+			ground[0] = _cave_floor(C, R, hw, mouth_z, seed_value, land)
+		data.append(ground[0].commit(null)), "secret: cave floor")
 	if not is_instance_valid(root):
 		return
 	_add(root, data[1], material("floor", theme), "CaveFloor")

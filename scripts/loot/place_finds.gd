@@ -70,7 +70,7 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 		await Pace.rest("finds: looked for a chest")
 		if not is_instance_valid(place) or not place.is_inside_tree():
 			return
-		spots = nooks(place, float(opts.get("radius", place.get_meta("poi_radius", 24.0))), int(opts.get("small", 3)) + int(chest), chest)
+		spots = await nooks(place, float(opts.get("radius", place.get_meta("poi_radius", 24.0))), int(opts.get("small", 3)) + int(chest), chest)
 		await Pace.rest("finds: nooks")
 		if not is_instance_valid(place) or not place.is_inside_tree():
 			return
@@ -141,6 +141,10 @@ static func nooks(place: Node3D, radius: float, count: int, chest := true) -> Ar
 	var found := []
 	var inv := place.global_transform.affine_inverse()
 	for k in 70:
+		if k % 5 == 4:              # up to nine rays a spot
+			await Pace.rest("finds: nooks")
+			if not is_instance_valid(place) or not place.is_inside_tree():
+				return []
 		var a := k * 2.39996 + rng.randf() * 0.4
 		var r := radius * sqrt((k + 1.0) / 70.0)
 		var p := place.global_position + Vector3(cos(a) * r, 0, sin(a) * r)

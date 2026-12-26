@@ -50,6 +50,9 @@ var _waypoint: Label3D
 var dialogue: DialogueBox
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 func _ready() -> void:
 	beyond = get_parent()
 	var sleep := LongSleep.new()
@@ -68,14 +71,25 @@ func _ready() -> void:
 	gen = beyond.gen
 	dialogue.player = player
 	await get_tree().create_timer(1.0).timeout   # let terrain collision settle
-	_find_sites()
+	await _find_sites()
+	if not is_inside_tree():
+		return
 	_refresh_tracker()
 
 
 # ------------------------------------------------------------------ sites
 
 func _find_sites() -> void:
+	var land := gen
+	if land:      # thousands of heights: 30 ms in one piece
+		var found := [Vector2.ZERO]
+		await Pace.on_worker(func() -> void: found[0] = camp_xz(land), "story: the camp's place")
+		if not is_inside_tree():
+			return
+		_sites["camp"] = _ground(Vector3(found[0].x, 0.0, found[0].y))
 	for site in ["camp", "beacon", "castle"]:
+		if _sites.has(site):
+			continue
 		_sites[site] = _site_ground(site)
 
 
