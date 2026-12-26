@@ -78,6 +78,7 @@ var _strips_pending: Array = []
 var _collision_body: StaticBody3D
 var _strip_check := 0.0
 const COLLIDE_RANGE := 260.0
+const STRIP_PIECE := 2700      # corners of a strip made solid in one frame (three to a triangle)
 var _built := false
 var _breathers: Array = []   # [GPUParticles3D, phase]
 var _rock_mat: ShaderMaterial
@@ -487,7 +488,13 @@ func _add_nearest_strip() -> void:
 	if best < 0 or best_d > COLLIDE_RANGE:
 		_strip_check = 0.5
 		return
-	_add_strip(_strips_pending[best])
+	var strip: Array = _strips_pending[best]
+	var faces: PackedVector3Array = strip[1]
+	if faces.size() > STRIP_PIECE * 1.5:      # a whole one is more than a frame's work
+		_add_strip([strip[0], faces.slice(0, STRIP_PIECE)])
+		_strips_pending[best] = [strip[0], faces.slice(STRIP_PIECE)]
+		return
+	_add_strip(strip)
 	_strips_pending.remove_at(best)
 
 

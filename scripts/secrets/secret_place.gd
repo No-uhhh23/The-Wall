@@ -562,7 +562,9 @@ func _make_puzzle() -> void:
 						tm.box(Vector3(sin(a) * 0.43, 0.14, cos(a) * 0.43), Vector3(0.05, 0.18, 0.04), String(th.glow) if def.theme == "deepwood" else "stone_dark", Vector3(0, rad_to_deg(a), 0), false), "secret: puzzle piece")
 				if not is_instance_valid(n):
 					return
-				_mesh(tm, n, "Brazier")
+				await SecretMats.commit_beside(tm, n, "Brazier")
+				if not is_instance_valid(n):
+					return
 				var cs := CollisionShape3D.new()
 				var cyl := CylinderShape3D.new()
 				cyl.radius = 0.5
@@ -610,7 +612,9 @@ func _make_puzzle() -> void:
 						tm.hewn(Vector3(0, 2.7, 0), Vector3(2.3, 0.3, 0.42), String(th.stone), Vector3(0, 0, _rng.randf_range(-1.5, 1.5)), false, 0.2), "secret: puzzle piece")
 				if not is_instance_valid(n):
 					return
-				_mesh(tm, n, "Frame")
+				await SecretMats.commit_beside(tm, n, "Frame")
+				if not is_instance_valid(n):
+					return
 				var hang := Node3D.new()
 				hang.position = Vector3(0, 2.48, 0)
 				n.add_child(hang)
@@ -627,7 +631,9 @@ func _make_puzzle() -> void:
 						bt.tube([Vector3(-size * 0.2, -0.05, 0), Vector3(-size * 0.16, 0.14, 0), Vector3(size * 0.16, 0.14, 0), Vector3(size * 0.2, -0.05, 0)], [0.035, 0.035, 0.035, 0.035], "bronze", 7), "secret: puzzle piece")
 				if not is_instance_valid(n):
 					return
-				_mesh(bt, hang, "Bell")
+				await SecretMats.commit_beside(bt, hang, "Bell")
+				if not is_instance_valid(n):
+					return
 				_pieces.append(hang)
 				var idx := i
 				_spot(Vector3(0, 1.2, 0.6), 2.4, func(): return "" if st.get("solved", false) else "Ring the %s bell" % BELL_WORDS[idx],
@@ -654,7 +660,9 @@ func _make_puzzle() -> void:
 					SecretShapes.watcher(ft, 2.65, SecretShapes.Stones.cut_key(mat), String(th.glow), false, i + 5), "secret: puzzle piece")
 				if not is_instance_valid(n):
 					return
-				_mesh(ft, fig, "Watcher")
+				await SecretMats.commit_beside(ft, fig, "Watcher")
+				if not is_instance_valid(n):
+					return
 				var home := atan2(-spots[i].x, -spots[i].z)
 				var facing := 0 if solved else _rng.randi_range(1, 3)
 				fig.rotation.y = home + facing * PI * 0.5
@@ -680,7 +688,9 @@ func _make_puzzle() -> void:
 					SecretShapes.RuinStones.cut(gt, front, SecretShapes.RuinStones.sign_of([9, 8, 5, 10, 0][i % 5], Vector2(0, 1.4), 0.6), 0.06, "ember_dim"), "secret: puzzle piece")
 				if not is_instance_valid(n):
 					return
-				_mesh(tm, n, "Stone")
+				await SecretMats.commit_beside(tm, n, "Stone")
+				if not is_instance_valid(n):
+					return
 				var face := _mesh(gt, n, "Rune", false)
 				face.material_override = SecretMats.get_mat("ember_seam" if solved else "ember_dim")
 				var cs := CollisionShape3D.new()

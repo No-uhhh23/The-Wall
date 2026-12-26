@@ -61,7 +61,12 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 				await b._grotto(5.6, 1.35, String(place.get("seal", "open")))
 		"ring": await b._ring()
 		"spire": await b._beside(b._spire, "secret: spire")
-		"buried": await b._buried()
+		"buried":
+			await b._beside(b._buried, "secret: buried")
+			for m in b._dug:
+				if is_instance_valid(node):
+					SecretShapes.lay_earth(node, m)
+				await Pace.rest("secret: earth")
 		"vault": await b._vault()
 		"shelf": await b._shelf()
 		"crack": await b._crack()
@@ -1155,6 +1160,9 @@ func _spire() -> void:
 
 # --- Buried ------------------------------------------------------------------
 
+var _dug: Array[Mesh] = []      # turned earth, laid down once everything is drawn
+
+
 func _buried() -> void:
 	var st := String(th.stone)
 	var cp := Vector3(2.4, 0, -1.4)
@@ -1169,13 +1177,11 @@ func _buried() -> void:
 		var a := TAU * (k + rng.randf()) / 5.0
 		loose.append([cp + Vector3(cos(a) * 0.75, 0.04, sin(a) * 0.75), Vector3.ONE * rng.randf_range(0.12, 0.26), BeyondRocks.Cut.SPLIT])
 	# marker: a leaning stake with a rag, or a crooked witch-stake with charms
-	await Pace.rest("secret: buried")
 	var mp := Vector3(-1.8, 0, -1.6)
 	mp.y = _g(mp.x, mp.z)
 	tm.push(Transform3D(Basis(Vector3.FORWARD, 0.16), mp))
 	tm.tube([Vector3(0, -0.3, 0), Vector3(0.05, 0.5, 0.02), Vector3(-0.03, 1.3, 0), Vector3(0.03, 2.1, 0.03)], [0.075, 0.068, 0.06, 0.045], "bark", 9)
 	tm.tube([Vector3(-0.02, 1.35, 0), Vector3(-0.14, 1.52, 0.03), Vector3(-0.18, 1.7, 0.02)], [0.03, 0.024, 0.012], "bark", 6)      # a snapped twig
-	await Pace.rest("secret: buried")
 	# the rag: knotted on, torn along the bottom
 	var rag := "old_cloth_red" if th.dress != "mire" else "old_cloth_green"
 	tm.tube([Vector3(-0.06, 1.86, 0.05), Vector3(0.0, 1.88, 0.09), Vector3(0.09, 1.86, 0.05)], [0.03, 0.05, 0.03], rag, 8)
@@ -1185,7 +1191,6 @@ func _buried() -> void:
 	tm.pop()
 	if th.dress == "mire":
 		for k in 11:
-			await Pace.rest("secret: buried")
 			var a := TAU * k / 11.0
 			var p := Vector3(sin(a), 0, cos(a)) * 3.2
 			p.y = _g(p.x, p.z)
@@ -1197,18 +1202,12 @@ func _buried() -> void:
 			p.y = _g(p.x, p.z)
 			loose.append([p + Vector3(0, 0.08, 0), Vector3(0.36, 0.26, 0.3), BeyondRocks.Cut.WORN])
 	# the dug patch
-	await Pace.rest("secret: buried")
-	if not is_instance_valid(root):
-		return
 	var g0 := _g(0, 0)
-	SecretShapes.earth(root, Vector3.ZERO, 1.6, 0.17, _g, _noise.seed)
-	await Pace.rest("secret: buried")
-	SecretShapes.earth(root, Vector3(1.35, 0, 1.0), 0.7, 0.34, _g, _noise.seed + 1)      # the spoil beside it
-	await Pace.rest("secret: buried")
+	_dug.append(SecretShapes.earth_mesh(Vector3.ZERO, 1.6, 0.17, _g, _noise.seed))
+	_dug.append(SecretShapes.earth_mesh(Vector3(1.35, 0, 1.0), 0.7, 0.34, _g, _noise.seed + 1))      # the spoil beside it
 	for k in 16:
 		var a := rng.randf() * TAU
 		loose.append([Vector3(cos(a) * rng.randf_range(0.5, 1.7), g0 + 0.08, sin(a) * rng.randf_range(0.5, 1.5)), Vector3.ONE * rng.randf_range(0.04, 0.1), BeyondRocks.Cut.SPLIT])
-	await Pace.rest("secret: buried")
 	# an old spade, left behind
 	tm.push(Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(-1.0, g0 + 0.5, 1.0)))
 	tm.tube([Vector3(0, -0.55, 0), Vector3(0.012, 0.0, 0), Vector3(0, 0.62, 0)], [0.024, 0.021, 0.023], "wood", 9)
