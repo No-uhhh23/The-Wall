@@ -246,6 +246,18 @@ static func automatic_size() -> bool:
 	return int(get_value("render_cap")) == AUTOMATIC
 
 
+## Lines the 3D picture has while PictureSize saves nothing.
+static func whole_lines() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	return roundi(tree.root.size.y * _whole_scale(tree.root.size.y)) if tree else 1080
+
+
+static func _whole_scale(h: int) -> float:
+	var sc := clampf(float(_values.get("render_scale", 1.0)), 0.5, 1.0)
+	var cap: int = RENDER_CAPS[clampi(int(_values.get("render_cap", AUTOMATIC)), 0, RENDER_CAPS.size() - 1)]
+	return minf(sc, float(cap) / float(h)) if cap > 0 and h > cap else sc
+
+
 ## PictureSize only.
 static func set_auto_share(share: float) -> void:
 	if is_equal_approx(share, _auto_share):
@@ -264,11 +276,7 @@ static func _apply_scale() -> void:
 	if not _watching_size:
 		_watching_size = true
 		root.size_changed.connect(_apply_scale)
-	var sc := clampf(float(_values.get("render_scale", 1.0)), 0.5, 1.0)
-	var cap: int = RENDER_CAPS[clampi(int(_values.get("render_cap", AUTOMATIC)), 0, RENDER_CAPS.size() - 1)]
-	var h := root.size.y
-	if cap > 0 and h > cap:
-		sc = minf(sc, float(cap) / float(h))
+	var sc := _whole_scale(root.size.y)
 	if automatic_size():
 		sc *= _auto_share
 	sc = clampf(sc, 0.25, 1.0)

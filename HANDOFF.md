@@ -2328,11 +2328,14 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 - `FailingLight` (`scripts/story/failing_light.gd`): while they look, the crystal darkens and a small flame gutters low in
   it (`candle`, `candle_at` in `crystal.gdshader`), then its own material comes back. Trap: `material_override` outranks
   a surface override, so a dimmed copy put on the surface is never drawn.
-- Maren is sixty-six: `PeopleRoster.LOOKS.maren` (`lines`, `stoop`); heavy lids for anyone with `lines` over 0.6.
+- Maren is sixty-six: `PeopleRoster.LOOKS.maren`. Keys: `lines`, `lids` (how heavy; 2.2 is shut), `hair_cut` (a hair file
+  of either sex), `stoop` (over 0.5 the body comes through a `folk_gown`), `garb` [outfit, wool colour, colour of shawl and
+  apron]. Heavy lids for anyone with `lines` over 0.6; past 0.7 the painted blush goes too.
 - Test: `tests/story_opening_test.gd` (about 85 s headless; pictures with `--shots=DIR`, see its head).
 
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
-default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines;
+default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
+never fewer (a 900-line window: 900 or 720; one under 792 stays whole);
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
 

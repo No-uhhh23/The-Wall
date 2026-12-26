@@ -222,8 +222,10 @@ const LOOKS := {
 	# eighty-two, and he has held a lantern up for most of it: thin silver hair, a full beard, a coat that has been out in the rain
 	"odric": {"hair_style": 4, "beard": 2, "hair_color": Color(0.62, 0.62, 0.64), "skin": 1, "lines": 1.7,
 		"garb": ["folk_coat", Color(0.13, 0.135, 0.155)]},
-	# sixty-six, thirty years of them bent over the shard: white hair, heavy lids, a bent back
-	"maren": {"hair_color": Color(0.80, 0.81, 0.84), "height": 0.96, "lines": 1.9, "stoop": 0.95},
+	# sixty-six, thirty years of them bent over the shard: white hair in a bun, narrow pale eyes, a bent back,
+	# a long gown in the Accord's blue and white
+	"maren": {"hair_color": Color(0.80, 0.81, 0.84), "hair_cut": "res://models/people/hair_men_topknot.res", "eye_color": Color(0.66, 0.76, 0.84),
+		"height": 0.96, "lines": 1.9, "lids": 1.85, "stoop": 0.35, "garb": ["folk_gown", Color(0.25, 0.36, 0.56), Color(0.86, 0.90, 0.94)]},
 	# the Lamplighter: ash hair, eyes like the last of a lamp (scripts/story/vesper.gd)
 	"vesper": {"hair_style": 0, "hair_color": Color(0.19, 0.175, 0.18), "eye_color": Color(0.95, 0.74, 0.34), "skin": 2, "height": 1.05, "garb": ["folk_coat", Color(0.16, 0.15, 0.18)], "cloak": "vesper"},
 	"aurel": {"hair_style": 12, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now

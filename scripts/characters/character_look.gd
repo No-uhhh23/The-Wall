@@ -449,6 +449,8 @@ func _build_garb(slot: String) -> void:
 	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
 	if garb != "":
 		mi.set_instance_shader_parameter(&"dye", garb_dye)
+		if slot == "chest" and (features.get("garb", []) as Array).size() > 2:
+			mi.material_override = CharacterMaterials.finery_second(features.garb[2])
 	if slot in ["chest", "head"]:
 		add_hanging(mi)
 	_garb[slot] = holder

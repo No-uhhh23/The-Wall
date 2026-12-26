@@ -1,15 +1,16 @@
 class_name PictureSize
 extends Node
 ## Keeps the game smooth when the graphics card gets slow (Display > Render resolution cap > Automatic).
-## The land is drawn at 1080, 900 or 720 lines, whichever the card has time for; menus stay sharp.
+## The land is drawn at 1080, 900 or 720 lines, whichever the card has time for; menus stay sharp. Never fewer
+## than 720: a 900-line window has two sizes, one of 720 lines or less is always drawn whole.
 ##   Smaller: the middle graphics time of ten seconds is over the frame's budget.
 ##   Larger again: thirty seconds with clear room. A size that proved too much waits 2 minutes, then 4, 8 ...
 ## A new size rebuilds the engine's pictures, so it comes behind a curtain or a menu, or in play at most once a
 ## minute and never in a fight. Every step is written to the log ([picture]).
 ## A frame costs one reading and one count.
 
-const SHARES := [1.0, 900.0 / 1080.0, 720.0 / 1080.0]
-const LINES := [1080, 900, 720]      # on a screen of 1080 lines or more
+const MOST := 1080
+const FEWEST := 720
 const LOOK := 10.0          # seconds in one look
 const LEAST := 120          # frames a look needs
 const CALM := 3             # good looks in a row before the picture grows
@@ -20,6 +21,7 @@ const FIRST_WAIT := 120.0
 const LONGEST_WAIT := 1920.0
 const BIN := 0.25           # ms
 
+var lines: Array[int] = sizes(MOST)      # the sizes this window can have, largest first
 var step := 0               # what is drawn now
 var wanted := 0
 var budget := 15.0          # ms a frame may take of the graphics card
@@ -68,9 +70,9 @@ func _process(delta: float) -> void:
 	if wanted != step and may_change(hidden, not hidden and _fighting()):
 		var from := step
 		take()
-		GameSettings.set_auto_share(SHARES[step])
+		GameSettings.set_auto_share(share(step))
 		var window := get_window().size
-		print("[picture] %d -> %d lines: %s%s | %d draws, video memory %d MB, window %dx%d, cap Automatic" % [LINES[from], LINES[step], _why,
+		print("[picture] %d -> %d lines: %s%s | %d draws, video memory %d MB, window %dx%d, cap Automatic" % [lines[from], lines[step], _why,
 			" (behind a curtain or menu)" if hidden else "", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, window.x, window.y])
 
@@ -92,12 +94,12 @@ func look(gpu_ms: float, delta: float) -> void:
 	_clear()
 	if mid > budget:
 		_good = 0
-		if step == SHARES.size() - 1:
+		if step == lines.size() - 1:
 			wanted = step
 			return
 		# the largest smaller picture that should fit
 		var to := step + 1
-		while to < SHARES.size() - 1 and mid * _cost(to, STILL) > budget:
+		while to < lines.size() - 1 and mid * _cost(to, STILL) > budget:
 			to += 1
 		wanted = to
 		_why = "the card needs %.1f ms of %.1f" % [mid, budget]
@@ -130,7 +132,7 @@ func take() -> void:
 
 ## What size `to` costs against the size now, if `still` of the time never shrinks.
 func _cost(to: int, still: float) -> float:
-	var r: float = SHARES[to] / SHARES[step]
+	var r := share(to) / share(step)
 	return still + (1.0 - still) * r * r
 
 
@@ -151,6 +153,7 @@ func _clear() -> void:
 
 ## The window or a setting changed: what was learnt no longer holds.
 func _fresh() -> void:
+	lines = sizes(GameSettings.whole_lines())
 	step = 0
 	wanted = 0
 	_good = 0
@@ -160,6 +163,21 @@ func _fresh() -> void:
 	_clear()
 	budget = budget_for(int(GameSettings.get_value("fps_limit")), DisplayServer.screen_get_refresh_rate())
 	GameSettings.set_auto_share(1.0)
+
+
+## The sizes for a picture that is `whole` lines when nothing is saved: five sixths of it, then FEWEST.
+static func sizes(whole: int) -> Array[int]:
+	var out: Array[int] = [whole]
+	var middle := roundi(whole * 5.0 / 6.0)
+	if middle >= FEWEST * 1.1:
+		out.append(middle)
+	if whole >= FEWEST * 1.1:      # a smaller step saves nothing worth the change
+		out.append(FEWEST)
+	return out
+
+
+func share(at: int) -> float:
+	return float(lines[at]) / float(lines[0])
 
 
 ## 15 ms for 60 pictures a second; more time where the player or the screen asks for fewer.

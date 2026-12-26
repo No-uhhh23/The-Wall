@@ -790,6 +790,7 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 	var path: String = styles[style]
 	# what a person chose for themselves (CharacterLook.features) beats the draw
 	var want: Dictionary = look.features
+	path = want.get("hair_cut", path)      # a cut from the other list, or one of their own
 	hair = want.get("hair_color", hair)
 	eyes = want.get("eye_color", eyes)
 	if want.has("skin"):
@@ -802,7 +803,7 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
 	_lines = smoothstep(38.0, 78.0, years) * float(want.get("lines", 1.0))      # some faces show it more
 	if face and _lines > 0.6:
-		var heavy := minf(_lines, 1.4)
+		var heavy := minf(_lines, 1.4) * float(want.get("lids", 1.0))
 		face.settle({"Fcl_EYE_Close": 0.20 * heavy, "Fcl_ALL_Sorrow": 0.12 * heavy})
 	_stubble = 0.0
 	_cheeks = false

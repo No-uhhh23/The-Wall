@@ -25,7 +25,7 @@ func play(p: PictureSize, minutes: float, full_ms: Callable, still := 0.3, curta
 	rng.seed = 7
 	while t < minutes * 60.0:
 		t += dt
-		var share: float = PictureSize.SHARES[p.step]
+		var share := p.share(p.step)
 		p.look(float(full_ms.call(t)) * (still + (1.0 - still) * share * share) * rng.randf_range(0.85, 1.15), dt)
 		var curtain := curtain_every > 0.0 and fmod(t, curtain_every) < dt
 		if p.wanted != p.step and p.may_change(curtain, fighting):
@@ -92,8 +92,21 @@ func _initialize() -> void:
 	cf.save(GameSettings.PATH)
 	GameSettings._load()
 	ok(int(GameSettings.get_value("render_cap")) == 1, "1440p chosen long ago stays")
+	for h: int in [480, 648, 720, 760, 900, 1080, 1440, 2160]:
+		root.size = Vector2i(h * 16 / 9, h)
+		GameSettings.set_value("render_cap", GameSettings.AUTOMATIC)
+		p = PictureSize.new()
+		p._fresh()
+		var seen: Array[int] = []
+		for i in p.lines.size():
+			GameSettings.set_auto_share(p.share(i))
+			seen.append(roundi(root.scaling_3d_scale * h))
+		var good := seen == p.lines and seen[-1] == (h if h < 792 else 720) and seen[0] == mini(h, 1080)
+		ok(good, "a window of %d lines: draws %s, as the log says" % [h, seen])
+		r = play(p, 10, func(_t: float) -> float: return 40.0)
+		ok(p.lines[p.step] == (h if h < 792 else 720) and r[0] == signi(p.lines.size() - 1), "   and with a slow card %d, after %d change(s)" % [p.lines[p.step], r[0]])
 	root.size = Vector2i(3840, 2160)
-	GameSettings.set_auto_share(PictureSize.SHARES[2])
+	GameSettings.set_auto_share(720.0 / 1080.0)
 	GameSettings.set_value("render_cap", 2)
 	ok(is_equal_approx(root.scaling_3d_scale, 0.5), "a chosen size is left alone (%.3f)" % root.scaling_3d_scale)
 	GameSettings.set_value("render_cap", GameSettings.AUTOMATIC)
