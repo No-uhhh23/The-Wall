@@ -33,6 +33,7 @@ var body: Node3D             # the Adventurer (or whoever holds the look)
 var mesh: MeshInstance3D
 var mood := ""
 var shut := false            # eyes held closed
+var rest := {}               # shapes that are always a little in: the heavy lids of the old (VrmBody.vary)
 var _at := {}                # shape -> index in the mesh
 var _now := {}               # shape -> how far in it is
 var _blink_in := 2.0
@@ -73,11 +74,22 @@ static func shut_eyes(who: Node, on_: bool) -> void:
 		f.shut = on_
 
 
+## Shapes this face never quite loses.
+func settle(shapes: Dictionary) -> void:
+	rest = shapes
+	for k: String in rest:
+		if _at.has(k) and is_instance_valid(mesh):
+			_now[k] = rest[k]
+			mesh.set_blend_shape_value(_at[k], rest[k])
+
+
 func tick(delta: float) -> void:
 	if not is_instance_valid(mesh):
 		return
 	var want: Dictionary = (MOODS.get(mood, {}) as Dictionary).duplicate()
 	var lids := _lids(delta)
+	for k: String in rest:
+		want[k] = maxf(float(want.get(k, 0.0)), rest[k])
 	want["Fcl_EYE_Close"] = maxf(float(want.get("Fcl_EYE_Close", 0.0)), lids * (0.55 if mood == "joy" else 1.0))
 	var talk := _mouth()
 	if not talk.is_empty():

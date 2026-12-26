@@ -158,6 +158,16 @@ static func finery_washed(id: String, wash: Color) -> Material:
 	return _cache[key]
 
 
+## The same clothes with everything that isn't dyed wool in one second colour (shawl, apron).
+static func finery_second(c: Color) -> Material:
+	var key := "finery_2_" + c.to_html()
+	if not _cache.has(key):
+		var mat: ShaderMaterial = finery().duplicate()
+		mat.set_shader_parameter("second", c)
+		_cache[key] = mat
+	return _cache[key]
+
+
 static func eyes(class_id: String) -> Material:
 	var key := "eyes_" + class_id
 	if not _cache.has(key):

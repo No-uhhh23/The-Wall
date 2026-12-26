@@ -24,6 +24,7 @@ var maren: Adventurer
 var hask: Adventurer
 
 var _busy := false
+var _title_due := false
 var _announce_queue: Array[StringName] = []
 var _eye: GreatEye
 var _waypoint_key := ""
@@ -229,10 +230,18 @@ func _talk(npc: String) -> void:
 	var key: String = c.get("key", "") if _waiting_on(npc) else ""
 	match key:
 		"mq1_dimming_shard/talk_maren":
-			var meet: Array = L.MAREN_MEET.duplicate()
+			var meet: Array = MainQuest.lines(L.MAREN_MEET)
+			var shard := main.find_child("ShrineCrystal", true, false) as Node3D
+			var low: FailingLight = null
+			if shard:
+				for i in [2, 3, 4]:      # she points at it: the view goes there, and its light sinks as she says
+					meet[i] = [meet[i][0], meet[i][1], shard]
+				low = FailingLight.on(shard, hosts.dialogue)
 			if Journey.flags.get("choices", {}).get("why_climb", "") == "candle":
-				meet = meet.slice(0, 4) + L.MAREN_CANDLE + meet.slice(4)       # right after you say so
-			await _say(meet)
+				meet = meet.slice(0, 5) + MainQuest.lines(L.MAREN_CANDLE) + meet.slice(5)       # right after you say so
+			await hosts.dialogue.say(meet)
+			if is_instance_valid(low):
+				low.let_go()
 			var pick := await hosts.dialogue.ask(L.MAREN, MainQuest.fmt(L.MAREN_ASK), L.MAREN_OPTIONS)
 			if pick == 1:
 				await _say(L.MAREN_WHY)
@@ -315,6 +324,9 @@ func _say(lines: Array) -> void:
 
 func _on_story_started(id: StringName) -> void:
 	_announce_queue.append(id)
+	if not _title_due:
+		_title_due = true
+		TitleCard.due += 1
 	_flush_announcements()
 
 
@@ -335,6 +347,13 @@ func _flush_announcements() -> void:
 			await _say(L.ILSABET_POINTS_TO_MAREN)
 		await _chapter_card(id)
 	_busy = false
+	_titles_done()
+
+
+func _titles_done() -> void:
+	if _title_due:
+		_title_due = false
+		TitleCard.due -= 1
 
 
 func _near(n: Node3D, r: float) -> bool:
@@ -345,9 +364,12 @@ func _chapter_card(id: StringName) -> void:
 	if QuestCorner.hidden():
 		return
 	var def := MainQuest.def(id)
+	var quest := [String(def.get("title", "")), String(def.get("chapter", ""))]
 	if MainQuest.ACT_STARTS.has(id):
-		await hosts.show_center(MainQuest.ACT_STARTS[id], 2.2, 52)
-	await hosts.show_center("%s\n%s" % [String(def.get("chapter", "")).to_upper(), def.get("title", "")], 2.0, 40)
+		var act: PackedStringArray = String(MainQuest.ACT_STARTS[id]).split("\n")
+		await hosts.show_chapter(act[1], act[0], quest)
+	else:
+		await hosts.show_chapter(quest[0], quest[1])
 	hosts.toast(MainQuest.fmt("New quest: %s" % Journey.current_step(id).get("text", "")))
 
 
@@ -738,6 +760,7 @@ func _set_shrine_light(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	_titles_done()
 	# Never leave the outpost unsafe behind a scene change.
 	Combat.accord_failing = false
 

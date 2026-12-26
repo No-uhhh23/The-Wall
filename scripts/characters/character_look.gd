@@ -449,6 +449,8 @@ func _build_garb(slot: String) -> void:
 	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
 	if garb != "":
 		mi.set_instance_shader_parameter(&"dye", garb_dye)
+		if slot == "chest" and (features.get("garb", []) as Array).size() > 2:
+			mi.material_override = CharacterMaterials.finery_second(features.garb[2])
 	if slot in ["chest", "head"]:
 		add_hanging(mi)
 	_garb[slot] = holder
@@ -490,7 +492,7 @@ func set_covered(slot: String, on: bool) -> void:
 ## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,
 ## and hands rest beside it, not in it.
 func full_skirt() -> bool:
-	return class_id == "apothecary" and not _covered.has("chest")
+	return (class_id == "apothecary" or garb == "folk_gown") and not _covered.has("chest")
 
 
 # --- animation -------------------------------------------------------------
@@ -828,7 +830,7 @@ func _process(delta: float) -> void:
 	var bear: Dictionary = BEARING.get(class_id, BEARING["shadow"])
 	if age > 50.0:
 		bear = bear.duplicate()
-		var stoop := smoothstep(50.0, 85.0, age)
+		var stoop := float(features.get("stoop", smoothstep(50.0, 85.0, age)))
 		# forward is minus: the back bends, the head comes up to look ahead
 		bear.spine = float(bear.spine) - stoop * 0.14
 		bear.chest = float(bear.chest) - stoop * 0.08

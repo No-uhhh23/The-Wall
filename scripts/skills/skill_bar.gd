@@ -14,7 +14,6 @@ var _draw: Control
 var _banner: VBoxContainer
 var _banner_title: Label
 var _banner_sub: Label
-var _banner_tw: Tween
 var _flash: Dictionary = {}     # skill id -> 0..1
 var _deny: Dictionary = {}      # skill id -> {t, text}
 var _time := 0.0
@@ -23,6 +22,12 @@ var _last := []
 
 
 func _ready() -> void:
+	visibility_changed.connect(func() -> void:      # a talk or a title hides the bar: the rest of the time comes after
+		if _banner_tw and _banner_tw.is_valid():
+			if visible:
+				_banner_tw.play()
+			else:
+				_banner_tw.pause())
 	layer = 5
 	add_to_group(DialogueBox.HUD_GROUP)
 	var root := Control.new()
@@ -77,7 +82,38 @@ func _label(size: int, col: Color, font: String) -> Label:
 	return l
 
 
+## A new level. Waits for a story title, and then for whatever talk or fight has begun meanwhile; two levels at once are
+## one banner, the last. What still waits when you leave comes up on the other side.
 func banner(title: String, sub: String) -> void:
+	_owed = [title, sub]
+	_held = not visible      # looked at in the next frame: the same news often begins a story as well
+
+
+static var _owed: Array = []
+static var _banner_tw: Tween
+var _held := false
+
+
+func _pay_owed() -> void:
+	_held = _held or TitleCard.due > 0
+	if _held and (TitleCard.due > 0 or not visible or _fighting()):
+		return
+	var b := _owed
+	_owed = []
+	_held = false
+	_show_banner(b[0], b[1])
+
+
+func _fighting() -> bool:
+	return caster != null and is_instance_valid(caster.body) and Combat.combatant_of(caster.body) != null and Combat.combatant_of(caster.body).in_combat()
+
+
+## Is a level being told, or about to be?
+static func telling() -> bool:
+	return not _owed.is_empty() or (_banner_tw != null and _banner_tw.is_valid())
+
+
+func _show_banner(title: String, sub: String) -> void:
 	_banner_title.text = title
 	_banner_sub.text = sub
 	if _banner_tw:
@@ -101,6 +137,8 @@ func deny(id: StringName, text: String) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if not _owed.is_empty():
+		_pay_owed()
 	for k in _flash.keys():
 		_flash[k] = float(_flash[k]) - delta * 2.5
 		if _flash[k] <= 0.0:

@@ -133,6 +133,13 @@ void fragment() {
 	if (age_lines > 0.0) {
 		c.rgb *= 1.0 - age_mask(UV) * 0.5 * age_lines;
 		c.rgb = mix(c.rgb, c.rgb * vec3(0.96, 0.92, 0.9), age_lines * 0.5);   // thinner, duller skin
+		// the blush painted on young cheeks goes: the plain skin of the nose bridge in its place
+		vec2 cheek = vec2((abs(UV.x - 0.5) - 0.19) / 0.13, (UV.y - 0.635) / 0.075);
+		float rosy = smoothstep(1.0, 0.45, length(cheek)) * smoothstep(0.7, 1.3, age_lines);
+		if (rosy > 0.0) {
+			vec3 plain = textureLod(tex, vec2(0.5, 0.60), 3.0).rgb * tint.rgb * vec3(0.98, 0.96, 0.95);
+			c.rgb = mix(c.rgb, plain * (1.0 - age_mask(UV) * 0.5 * age_lines), rosy * 0.9);
+		}
 	}
 	if (stubble > 0.0) {
 		vec2 j = vec2((UV.x - 0.5) / 0.2, (UV.y - 0.69) / 0.2);

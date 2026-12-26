@@ -60,11 +60,12 @@ func _ready() -> void:
 	add_child(_view)
 
 
-## Shows lines one after another. Each line is [who, text]; who "" = narration.
+## Shows lines one after another. Each line is [who, text]; who "" = narration. A third entry is a thing (Node3D) the
+## words are about: the view goes to it, and stays until a line without one is somebody's.
 func say(lines: Array) -> void:
 	_open()
 	for line in lines:
-		_view.line(line[0], lines.size() if line == lines[0] else 1)
+		_view.line(line[0], lines.size() if line == lines[0] else 1, line[2] if line.size() > 2 else null)
 		_show_line(line[0], line[1])
 		await _advanced
 	_close()
@@ -217,6 +218,11 @@ func _finish_typing() -> void:
 		_typing.kill()
 	_text.visible_characters = -1
 	_hint.modulate.a = 0.0 if _waiting_choice else 1.0
+
+
+## Is the view on this thing now?
+func shows(thing: Node) -> bool:
+	return is_open and _view.on and _view._who == thing
 
 
 ## Where the box begins, from the top of the picture.
