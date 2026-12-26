@@ -50,8 +50,10 @@ func _initialize() -> void:
 		var old := voice.mode
 		voice.mode = "spoken"
 		voice.speak("Odric", IntroLines.GREETING[0][1])
-		await process_frame
 		var p := voice.get_node("DialogueVoice") as AudioStreamPlayer
+		for i in 60:      # it is read on a worker
+			if p.stream == null:
+				await process_frame
 		print("playing: ", p.playing, "  stream: ", p.stream)
 		_eq(p.stream is AudioStreamPlaylist or p.stream is AudioStreamOggVorbis, true, "plays a bank clip")
 		voice.stop()
