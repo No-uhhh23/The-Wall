@@ -700,7 +700,7 @@ func _refresh_hints() -> void:
 	if _tabs.has(current):
 		list = _tabs[current].hints()
 	list.append(["{pages}", "Page"])
-	list.append(["{close}", "Close"])
+	list.append(["{close}", _tabs[current].back_word() if _tabs.has(current) else "Close"])
 	for h in list:
 		_hint_box.add_child(UiTheme.key_hint(h[0], h[1]))
 
