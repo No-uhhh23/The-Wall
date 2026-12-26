@@ -38,6 +38,8 @@ func _initialize() -> void:
 		var c: Dictionary = StoryLines.CROWNS[cls]
 		_story_extras.append({"crown": c["crown"], "castle": c["castle"], "sigil": c["sigil"],
 			"crown_line": c["line"], "shaft": shaft})
+	for g: StringName in BeyondTravel.SPAWNS:      # Odric names the nearest of them
+		_story_extras.append(_story_extras[0].merged({"gate": BeyondTravel.SPAWNS[g].title}))
 
 	# The regulars and story cast: people_lines + rivalries.
 	var pl: Dictionary = (PeopleLines as Script).get_script_constant_map()

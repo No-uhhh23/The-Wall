@@ -142,6 +142,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` keeps you from harm until the whole
   `_run` is through, also when the scene is left in the middle (`_shield`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
   `vision_shots` (single pictures), `story_test` (the quest steps).
+- **Your own crown's castle** (`MobSpawner.garrison_level`, `MainQuest.own_castle`): until you have its Sigil its garrison stands at your level (at least 3, never over what it was); land, other castles and
+  everything after the Sigil as before. `MainQuest.danger()` gives the way to the waiting story step in the board's words: on the quest page, and spoken by Odric (`_road_to_castle`; `ODRIC_ROAD`, `_GATE`,
+  `_SHUT_GATE`, all recorded). Test: `castle_level_test` (all six heroes; test fights, 3 minutes; `-- --runs=0` seconds).
+- **One sign at a time beyond the Wall** (`Notices.land_title`): longer news waits for the name of the land, a quick word goes under it, the name waits for a card already up there, the journal looks again
+  later. The compass drops the mark of a place where the story's own mark stands (`EssentialsHud.SAME_SPOT`). Test: `signs_test` (a minute, real land).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

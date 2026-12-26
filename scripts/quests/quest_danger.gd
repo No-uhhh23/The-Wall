@@ -49,9 +49,12 @@ static func of(def: Dictionary, from_step := 0, level := -1) -> Dictionary:
 
 ## "Level 10, far too strong for you"
 static func words(d: Dictionary) -> String:
+	return "Level %d, %s" % [d.level, {"easy": "easy for you", "fair": "a fair fight for you", "hard": "a hard fight for you", "far": "far too strong for you"}[verdict(d)]]
+
+
+static func verdict(d: Dictionary) -> String:
 	var over := int(d.level) - PlayerData.level
-	return "Level %d, %s" % [d.level, "easy for you" if over < -NEAR else "a fair fight for you" if over <= NEAR
-			else "a hard fight for you" if over <= HARD else "far too strong for you"]
+	return "easy" if over < -NEAR else "fair" if over <= NEAR else "hard" if over <= HARD else "far"
 
 
 ## "About 400 m from the gate at Glasswind Steppe"

@@ -161,6 +161,15 @@ const ODRIC_SENDS := [
 	[ODRIC, "Your crown's seat was {castle}. If anything of your bloodline is left, its Sigil will be there, by the old throne."],
 	[ODRIC, "Get it before whoever carries that lantern does. And if anything lives in those ruins now... remember it was somebody once. Then do what you have to."],
 ]
+## How the road there is for you as you are (QuestDanger.verdict).
+const ODRIC_ROAD := {
+	"easy": [[ODRIC, "The road there is easy for you. That's when people get careless."]],
+	"fair": [[ODRIC, "The road there is a fair fight for you. Nothing worse than you've met."]],
+	"hard": [[ODRIC, "The road there is a hard fight for you. What waits in the castle isn't. It half knows you."]],
+	"far": [[ODRIC, "The road there is far too strong for you. Go round what you can, or grow a little first. What waits in the castle isn't so bad. It half knows you."]],
+}
+const ODRIC_GATE := [[ODRIC, "The nearest gate you've opened is {gate}."]]
+const ODRIC_SHUT_GATE := [[ODRIC, "There's a nearer one, but it's sealed. Open it from the far side, and the next walk is shorter."]]
 const ODRIC_WAITING := [[ODRIC, "{Castle}. The Sigil. Go on, before I lose my nerve and start apologising again."]]
 
 const CASTLE_ARRIVE := [["", "{Castle}. I've never been here. I know which stair is cracked."]]

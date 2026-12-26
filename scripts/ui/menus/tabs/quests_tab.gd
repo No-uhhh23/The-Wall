@@ -299,7 +299,7 @@ func _show_detail(q: Dictionary) -> void:
 	_detail.add_child(UiTheme.label(q.title, "HeadingLarge", true))
 	var who := UiTheme.label("%s   ·   %s" % [q.giver, q.location], "Caption")
 	_detail.add_child(who)
-	var danger: Dictionary = SideQuests.danger(q.id) if q.state == "active" and SideQuests.is_side(q.id) else {}
+	var danger: Dictionary = {} if q.state != "active" else SideQuests.danger(q.id) if SideQuests.is_side(q.id) else MainQuest.danger(q.id)
 	if not danger.is_empty():
 		var how := UiTheme.label("%s.  %s." % [QuestDanger.words(danger), QuestDanger.road(danger)], "", true)
 		how.add_theme_color_override("font_color", UiTheme.C.bad if danger.level > PlayerData.level + QuestDanger.HARD else UiTheme.C.gold)

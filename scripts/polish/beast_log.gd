@@ -51,6 +51,8 @@ func _process(delta: float) -> void:
 	if _t > 0.0 or player == null or not is_instance_valid(player):
 		return
 	_t = 1.0
+	if Notices.land_shown():      # the name of the land first; whatever it is will still be there
+		return
 	for m in get_tree().get_nodes_in_group("mobs"):
 		if not m is Mob or (m as Node3D).global_position.distance_squared_to(player.global_position) > MEET * MEET:
 			continue

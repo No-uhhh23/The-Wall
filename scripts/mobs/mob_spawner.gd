@@ -49,6 +49,7 @@ var _tick := 0.0
 var _time := 0.0
 var landmarks_node: Node3D
 var _built_lairs := {}             # boss id -> true when its lair is a built place (floors, not terrain)
+const OWN_LEAST := 3
 var _garrisons: Array = []        # {name, pos: Vector3, spots: Array, mobs: Array, until: float}
 var _pois: Array = []             # smaller places (BeyondStructures): {name, pos, kind, radius, mobs, until}
 var _pois_read := false
@@ -449,9 +450,16 @@ func _update_garrisons(p: Vector3) -> void:
 				g.mobs = []
 
 
+## One above the land they stand in; at your own crown's castle no stronger than you, until you have its Sigil
+## (MainQuest is read at run time: it names autoloads).
+static func garrison_level(landmark: String, xz: Vector2) -> int:
+	var level := EconomyBalance.mob_level(EconomyBalance.zone_t(xz)) + 1
+	return mini(level, maxi(PlayerData.level, OWN_LEAST)) if load("res://scripts/story/main_quest.gd").own_castle(landmark) else level
+
+
 func _fill_garrison(g: Dictionary) -> void:
 	var c: Vector3 = g.pos
-	var level := level_at(Vector2(c.x, c.z)) + 1
+	var level := garrison_level(String(g.name), Vector2(c.x, c.z))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([String(g.name), int(_time / GARRISON_RESPAWN)])
 	var list: Array = []

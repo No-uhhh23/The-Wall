@@ -35,6 +35,7 @@ var pin = null               # Vector3 or null
 
 var _strip: Control
 var minimap: Minimap
+const SAME_SPOT := 30.0
 var _markers: Array = []      # [{kind, pos: Vector3, label}]
 var _scan_t := 0.0
 var _save_sign: Control
@@ -281,6 +282,11 @@ func _scan() -> void:
 	if minimap.beyond:      # the X marks from map fragments
 		for m: Dictionary in TreasureMaps.nearest(Vector2(p.x, p.z)):
 			_markers.append({"kind": "treasure", "pos": Vector3(m.x, p.y, m.z), "label": TreasureMaps.label(m)})
+	# Where the story waits, the sign of the place itself would only say it twice.
+	var goals := _markers.filter(func(m: Dictionary) -> bool: return m.kind == "quest")
+	_markers = _markers.filter(func(m: Dictionary) -> bool:
+		return not m.kind in ["beacon", "shaft", "stash", "home", "boss"] or not goals.any(func(q: Dictionary) -> bool:
+			return Vector2(q.pos.x - m.pos.x, q.pos.z - m.pos.z).length() < SAME_SPOT))
 	if pin is Vector3:
 		_markers.append({"kind": "pin", "pos": pin, "label": "Marked"})
 
