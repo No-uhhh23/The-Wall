@@ -149,6 +149,7 @@ func _set_zone(safe: bool) -> void:
 		return
 	_zone_words = words
 	zone_label.text = words
+	zone_label.position.y = 108.0 if zone_label.get_viewport_rect().size.x < 900.0 else 16.0      # large interface: under the clock, off the compass
 	zone_label.modulate = Color(0.6, 1.0, 0.6, 0.0) if safe else Color(1.0, 0.45, 0.4, 0.0)
 	_zone_age = 0.0
 	_zone_hold = ZONE_HOLD if safe else ZONE_HOLD_DANGER

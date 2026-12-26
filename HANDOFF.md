@@ -111,6 +111,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **One black screen for all** (`scripts/ui/blackout.gd`): a night, a death, a gate, Moonwell, town beds beyond. `Blackout.sheet(self)` gives a sheet on layer 48, over the HUD and under menus; sheets on layers of their own are
   reported with `Blackout.watch`. While it is dark `Notices` holds back news and key hints, swallows "interact" and lifts talk boxes and said lines over the sheet. New overlays over 48 must not show by themselves.
   The music card is up 8 s after a new song and when the book closes, never in a talk or with a tip. Test: `tests/blackout_test.gd` (xvfb for the music card).
+- **The climb shows the cliff, not the interface** (`intro/road_quiet.gd`, `RoadQuiet`): from the foot until Odric has greeted you, bars only while you run or are hurt (`CombatHud`, 2 s linger), quest
+  line a few seconds (`QuestCorner.show_for`), no level, map or compass, one line at a time with key hints first (`Notices`, on the lower edge: `_go_low`). `lift()` brings the rest back one part after the other.
+  Stand 20 s or go 14 m back and the marker stands 16 m up the road, with the compass (`IntroDirector._show_the_way`). `EssentialsSettings.chosen(key)` knows what somebody switched by hand (section
+  `hand` in essentials.cfg; the file itself lists every option, so its values prove nothing): those stay. Tests: `climb_course_test`, `intro_test`, `intro_resume_test`.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

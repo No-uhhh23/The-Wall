@@ -12,10 +12,16 @@ var alpha := 1.0
 var _calm := 0.0
 
 
-func step(delta: float, busy: bool, calm_place := false) -> float:
+func step(delta: float, busy: bool, calm_place := false, linger := LINGER) -> float:
 	_calm = 0.0 if busy or not (calm_place or EssentialsSettings.get_value(KEY)) else _calm + delta
-	alpha = move_toward(alpha, 0.0, delta / OUT) if _calm > LINGER else move_toward(alpha, 1.0, delta / 0.15)
+	alpha = move_toward(alpha, 0.0, delta / OUT) if _calm > linger else move_toward(alpha, 1.0, delta / 0.15)
 	return alpha
+
+
+## Out of sight at once: a screen that begins quiet.
+func put_away() -> void:
+	alpha = 0.0
+	_calm = LINGER + 1.0
 
 
 ## Fighting, asked to a duel, hurt, winded or low on mana.

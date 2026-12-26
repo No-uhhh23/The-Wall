@@ -36,6 +36,7 @@ const DEFAULTS := {
 
 static var _values: Dictionary = {}
 static var _bindings: Dictionary = {}    # action -> Array of event dicts (see Controls)
+static var _by_hand: Array = []           # keys somebody has switched themselves
 static var _loaded := false
 static var _notifier := _Notifier.new()
 
@@ -54,8 +55,16 @@ static func get_value(key: String) -> Variant:
 	return _values.get(key, DEFAULTS.get(key))
 
 
+## Set so by hand, not only so from the start.
+static func chosen(key: String, to := true) -> bool:
+	_ensure_loaded()
+	return key in _by_hand and _values[key] == to
+
+
 static func set_value(key: String, value: Variant) -> void:
 	_ensure_loaded()
+	if _values.get(key) != value and not key in _by_hand:
+		_by_hand.append(key)
 	_values[key] = value
 	_notifier.changed.emit(key, value)
 
@@ -76,6 +85,7 @@ static func save() -> void:
 	var cf := ConfigFile.new()
 	for k in _values:
 		cf.set_value("options", k, _values[k])
+	cf.set_value("hand", "keys", _by_hand)
 	for a in _bindings:
 		cf.set_value("bindings", a, _bindings[a])
 	cf.save(PATH)
@@ -83,6 +93,7 @@ static func save() -> void:
 
 static func reset_to_defaults() -> void:
 	_values = DEFAULTS.duplicate()
+	_by_hand.clear()
 	for k in _values:
 		_notifier.changed.emit(k, _values[k])
 
@@ -93,6 +104,7 @@ static func _ensure_loaded() -> void:
 	_loaded = true
 	_values = DEFAULTS.duplicate()
 	_bindings = {}
+	_by_hand = []
 	var cf := ConfigFile.new()
 	if cf.load(PATH) != OK:
 		return
@@ -100,6 +112,9 @@ static func _ensure_loaded() -> void:
 		var v: Variant = cf.get_value("options", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is float and DEFAULTS[k] is int) or (v is int and DEFAULTS[k] is float):
 			_values[k] = v
+	var hand: Variant = cf.get_value("hand", "keys", [])
+	if hand is Array:
+		_by_hand = hand
 	if cf.has_section("bindings"):
 		for a in cf.get_section_keys("bindings"):
 			var list: Variant = cf.get_value("bindings", a, [])

@@ -38,6 +38,7 @@ func _ready() -> void:
 	main = get_parent()
 	player = main.get_node("Player")
 	hosts.intro_active = true
+	RoadQuiet.end()
 	player.fall.off = true   # the climb and the tour have their own way of picking you up
 	if SaveGame.nights_paid <= 0 and not SaveGame.intro_done:
 		SaveGame.nights_paid = 1   # the free first night (running main.tscn directly)
@@ -95,7 +96,12 @@ func _take_up(kept: Dictionary) -> void:
 
 # ------------------------------------------------------------------- climb
 
+func _exit_tree() -> void:
+	RoadQuiet.end()
+
+
 func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
+	RoadQuiet.begin()
 	hosts.set_black(1.0)
 	var gate := ClimbGate.of(get_tree())
 	if gate:
@@ -125,17 +131,20 @@ func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
 	trail.course.hazards.start(player)
 	_offer_mark()
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
-	hosts.set_waypoint(trail.top_point, "Outpost")
+	hosts.set_waypoint(trail.top_point, "The road")
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
+	_seen = true
 	if ledge != FOOT:
 		_key(L.KEYS_WALK)
+		hosts.show_objective(7.0)
 		return
-	await hosts.show_title(L.CLIMB_TITLE, "", 1.4, false)
+	await hosts.show_title(L.CLIMB_TITLE, "", 1.4, false, true)
 	if _stage != "climb":
 		return
 	_key(L.KEYS_WALK)
+	hosts.show_objective(7.0)
 	await hosts.subtitle(L.CANDLE_THOUGHT, 6.0)
 
 
@@ -144,7 +153,69 @@ func _key(words: String) -> void:
 	if not _beats_shown.has(words):
 		_beats_shown[words] = true
 		Tips.mark("do_walk")
-		hosts.toast(Controls.fill(words))
+		var said := Controls.fill(words)
+		Notices.tell(said, 6.0)
+		_told[words] = {"text": said, "from": player.global_position, "yaw": _yaw(), "ran": 0.0}
+
+
+var _told := {}              # key hints still up: they go once you have done it
+
+
+func _yaw() -> float:
+	var ctl := player.get_node_or_null("PlayerController")
+	return float(ctl.get("_yaw")) if ctl and "_yaw" in ctl else 0.0
+
+
+func _watch_keys(delta: float) -> void:
+	for words: String in _told.keys():
+		var k: Dictionary = _told[words]
+		var flat := Vector2(player.velocity.x, player.velocity.z).length()
+		k.ran += delta if player.is_on_floor() and Input.is_action_pressed("sprint") and flat > 1.0 else 0.0
+		var did: bool = {
+			L.KEYS_WALK: player.global_position.distance_to(k.from) > 5.0 and absf(angle_difference(_yaw(), k.yaw)) > 0.25,
+			L.KEYS_RUN: k.ran > 1.0,
+			L.KEYS_JUMP: not player.is_on_floor() and player.velocity.y > 1.0,
+		}.get(words, false)
+		if did:
+			Notices.done(k.text)
+			_told.erase(words)
+
+
+## The road leads up by itself. Whoever stands still for long or walks back down is shown it again.
+const STILL := 20.0
+const BACK := 14.0
+const AHEAD_OF_YOU := 16.0
+var _still := 0.0
+var _stood := Vector3.INF
+var _furthest := 0.0
+var _lost_at := -1.0
+var _seen := false           # the loading screen is gone: from here on you can stand about
+var _bend := -1
+
+
+func _show_the_way(leg: int, s: float, delta: float) -> void:
+	if leg != _bend and _lost_at < 0.0:         # for the compass of whoever keeps it on: the next bend
+		_bend = leg
+		hosts.set_waypoint(trail.road(leg, trail.leg_length) if leg < trail.legs - 1 else trail.top_point, "The road")
+	var p := player.global_position
+	_still = 0.0 if p.distance_to(_stood) > 1.5 else _still + delta
+	if _still == 0.0:
+		_stood = p
+	var way := leg * trail.leg_length + s
+	_furthest = maxf(_furthest, way)
+	if _lost_at < 0.0 and (_still > STILL or way < _furthest - BACK):
+		_lost_at = way
+		var on := way + AHEAD_OF_YOU      # a stretch up the road from here, round the bend too, never through the rock
+		var l := int(on / trail.leg_length)
+		hosts.set_waypoint(trail.road(l, on - l * trail.leg_length) if l < trail.legs else trail.top_point, "The road")
+		hosts.waypoint_needed = true
+		hosts.show_objective(6.0)
+	elif _lost_at >= 0.0 and way > _lost_at + 8.0:
+		_lost_at = -1.0
+		_bend = -1
+		_furthest = way
+		hosts.waypoint_needed = false
+	RoadQuiet.lost = move_toward(RoadQuiet.lost, 1.0 if _lost_at >= 0.0 else 0.0, delta / RoadQuiet.COMING)
 
 
 func _start_at_top(arrive: Vector3) -> void:
@@ -177,6 +248,7 @@ func _physics_process(delta: float) -> void:
 	if _stage != "climb" or trail == null or not trail.is_built:
 		return
 	var p := player.global_position
+	_watch_keys(delta)
 	if not _footing.is_finite() or p.distance_to(_footing) > 60.0:   # just put here
 		_footing = p
 	if player.is_on_floor():
@@ -191,6 +263,8 @@ func _physics_process(delta: float) -> void:
 		if _astray == 0.0:
 			_footing = p
 			_think(int(at.x), at.y)
+		if _seen:
+			_show_the_way(int(at.x), clampf(at.y, 0.0, trail.leg_length), delta)
 	else:
 		_airborne += delta
 		if p.y < _footing.y - FALLS or _airborne > 3.0:
@@ -202,6 +276,7 @@ func _physics_process(delta: float) -> void:
 
 
 const NEAR_A_FIND := 3.4
+const RUN_FROM := 12.0       # metres up the road before running is told
 const AHEAD := 5.0           # metres before a crossing where its keys are told
 
 ## What you notice on the way: the things others left, and how to get over what is ahead.
@@ -211,6 +286,8 @@ func _think(leg: int, s: float) -> void:
 	if ledge.u > maxf(_ledge_u, 0.0):
 		_ledge_u = ledge.u
 		_keep("climb", Vector2(leg, s))
+	if leg == 0 and s > RUN_FROM:
+		_key(L.KEYS_RUN)
 	var p := player.global_position
 	for f: Dictionary in trail.wayside.finds:
 		if not _beats_shown.has(f.key) and p.distance_to(f.pos) < NEAR_A_FIND:
@@ -271,10 +348,11 @@ func _arrive() -> void:
 		return
 	_stage = "greet"
 	_keep("greet")
+	RoadQuiet.begin()
 	if "fall_limit" in main:
 		main.fall_limit = _saved_fall_limit
 	if _zone_label:
-		_zone_label.visible = true
+		_zone_label.visible = false        # the carved sign says it better
 	if trail:
 		trail.course.hazards.stop()
 	hosts.set_waypoint(hosts.guide, L.GUIDE)
@@ -373,7 +451,10 @@ func _bout() -> void:
 ## Once you have been let in and walk up into it, clear of the name over the gate.
 func _name_the_place() -> void:
 	await get_tree().create_timer(1.6).timeout
-	hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 1.8)
+	await hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 1.8, true, true)
+	if _zone_label:
+		_zone_label.visible = true
+	RoadQuiet.lift()
 
 
 ## Something he says on the way, if there is time to say it before the next stop.

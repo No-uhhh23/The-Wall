@@ -167,15 +167,28 @@ static func key_text() -> String:
 	return Controls.key(ACTION)
 
 
+var _shown_for := 0.0       # seconds the box is still up while the screen keeps quiet (RoadQuiet)
+
+
+## On the climb: up for a moment, then gone again.
+func show_for(seconds: float) -> void:
+	_shown_for = maxf(_shown_for, seconds)
+
+
 func _process(delta: float) -> void:
 	_duel = _duel_offered()
-	_panel.modulate.a = move_toward(_panel.modulate.a, 0.0 if Notices.crowded(_panel) else 1.0, delta * 4.0)
+	_shown_for = maxf(_shown_for - delta, 0.0)
+	_panel.modulate.a = move_toward(_panel.modulate.a, 0.0 if Notices.crowded(_panel) or _resting() else 1.0, delta * 4.0)
 	_t -= delta
 	if _t <= 0.0:       # a key bound anew, a controller picked up
 		_t = 0.5
 		var k := key_text()
 		if _key.text != k:
 			_key.text = k
+
+
+func _resting() -> bool:
+	return RoadQuiet.on and _shown_for <= 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -189,7 +202,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton and _duel:
 		return          # left on the D-pad accepts the duel then
 	get_viewport().set_input_as_handled()
+	if _resting() and not hidden():      # not away, only out of sight: the key brings it
+		show_for(6.0)
+		return
 	put_away(not hidden())
+	if not hidden():
+		show_for(6.0)
 	UiSfx.play("close" if hidden() else "open")
 
 

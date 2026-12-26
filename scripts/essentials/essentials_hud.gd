@@ -141,9 +141,11 @@ func _process(delta: float) -> void:
 		minimap.visible = false
 		return
 	var play := _gameplay_view()
-	var show: bool = EssentialsSettings.get_value("compass") and play
+	_strip.modulate.a = RoadQuiet.much("compass", "compass")
+	minimap.modulate.a = RoadQuiet.much("map", "minimap")
+	var show: bool = EssentialsSettings.get_value("compass") and play and _strip.modulate.a > 0.0
 	_strip.visible = show
-	minimap.visible = EssentialsSettings.get_value("minimap") and play
+	minimap.visible = EssentialsSettings.get_value("minimap") and play and minimap.modulate.a > 0.0
 	if _beyond_label == null:
 		var scene := get_tree().current_scene
 		_beyond_label = scene.get_node_or_null("HUD/CompassLabel") as Control if scene else null

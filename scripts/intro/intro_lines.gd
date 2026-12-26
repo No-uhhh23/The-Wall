@@ -45,7 +45,8 @@ const MARK_CUT := [["", "There. Now I have to get to the top, or it's a lie."]]
 
 # Keys, each where you first need it.
 const KEYS_WALK := "{move} to walk   {look} to look around"
-const KEYS_JUMP := "{jump} to jump   {sprint} to run, and a run carries you further"
+const KEYS_RUN := "Hold {sprint} to run"
+const KEYS_JUMP := "{jump} to jump   A run carries you further"
 const KEYS_LOOSE := "The pale boards give way. Keep moving."
 const KEYS_STONES := "Red rags mark where others have landed"
 

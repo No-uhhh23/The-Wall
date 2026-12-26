@@ -47,6 +47,7 @@ var props: TourProps              # the boot, the stone and the keys the tour ta
 var _fade: ColorRect
 var _waypoint: Label3D
 var _waypoint_target: Variant = null   # Node3D or Vector3
+var waypoint_needed := false           # on the climb the road leads: only for who seems lost
 var _waypoint_asked := false           # directions, not a quest: shown even with quests put away
 
 var _interactables: Array = []   # [{pos: Callable -> Vector3, radius, text: Callable, run: Callable, enabled: Callable, priority}]
@@ -416,8 +417,8 @@ func show_center(text: String, hold: float, size := 46) -> void:
 
 
 ## The card a new stretch of the story opens with.
-func show_title(title: String, under := "", hold := 2.0, dusk := true) -> void:
-	await _card.play(title, under, hold, dusk)
+func show_title(title: String, under := "", hold := 2.0, dusk := true, high := false) -> void:
+	await _card.play(title, under, hold, dusk, high)
 
 
 ## The same while you stand in the middle of the picture: in the upper third, alone on the screen. `then`: the words
@@ -460,7 +461,7 @@ func set_waypoint(target: Variant, label := "", asked := false) -> void:
 
 
 func _waypoint_wanted() -> bool:
-	return _waypoint_target != null and (_waypoint_asked or not QuestCorner.hidden())
+	return _waypoint_target != null and not (RoadQuiet.on and not waypoint_needed) and (_waypoint_asked or not QuestCorner.hidden())
 
 
 func _update_waypoint() -> void:
@@ -476,11 +477,16 @@ func _update_waypoint() -> void:
 	else:
 		p = _waypoint_target + Vector3(0, 2.4, 0)
 	_waypoint.global_position = p
+	_waypoint.pixel_size = 0.0018 if RoadQuiet.on else 0.0009      # nothing else shows the way on the climb
 	_waypoint.text = "▼"   # the words are in the tracker and on the compass
 	_waypoint.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.003))
 
 
 ## During the intro the tracker shows the director's objective instead.
+func show_objective(seconds: float) -> void:
+	_corner.show_for(seconds)
+
+
 func set_intro_objective(text: String) -> void:
 	_intro_objective = text
 	_refresh_tracker()

@@ -17,6 +17,7 @@ extends CanvasLayer
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const LOW := -128.0              # above the ability slots
 const LOW_FREE := -34.0          # where those are still empty: below your feet, just over the level bar
+const LOW_ROAD := -10.0         # on the climb, where nothing else is down there
 const OVER_TALK := -300.0        # above the dialogue box
 const TEXT_SIZE := 18
 const WIDEST := 460.0           # then it wraps
@@ -66,6 +67,7 @@ var _speech: PanelContainer      # as wide as what is said, and no wider
 var _said: RichTextLabel
 var _room: VBoxContainer
 var _prompt: HBoxContainer
+var _low := false
 var _prompt_key: Label
 var _prompt_words: Label
 var _or_key: Label
@@ -119,6 +121,12 @@ static func asking() -> String:
 	return _it._best_ask()[2] if _it and not _it._best_ask().is_empty() else ""
 
 
+## What this notice asked for has been done: it may go.
+static func done(text: String) -> void:
+	if _it and _it._notice.get("text", "") == text and _it._notice_t < float(_it._notice["for"]):
+		_it._notice["for"] = maxf(_it._notice_t, 1.5)
+
+
 ## Something is being told or said, or waits for its turn.
 static func busy() -> bool:
 	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
@@ -164,7 +172,14 @@ func _process(delta: float) -> void:
 	var fight := fight_top > 0.0 and DialogueBox.speaking == 0
 	var free := fight_left == 0.0      # no ability slots yet
 	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else (LOW if not free else LOW_FIGHT if fight else LOW_FREE)
-	if _room.get_parent() == _rows and _speech.modulate.a < 0.01:      # words under the keys, or over them where the slots are
+	if _low != RoadQuiet.on and _card.modulate.a + _speech.modulate.a < 0.01 and _card.get_parent() == _rows:
+		_go_low(RoadQuiet.on)
+	if _low:
+		if DialogueBox.speaking == 0:
+			_rows.offset_bottom = LOW_ROAD
+		_card.visible = not _notice.is_empty()
+		_speech.visible = not _line.is_empty()
+	elif _room.get_parent() == _rows and _speech.modulate.a < 0.01:      # words under the keys, or over them where the slots are
 		var row := 2 if free else 1
 		if _room.get_index() != row:
 			_rows.move_child(_room, row)
@@ -188,6 +203,15 @@ func _process(delta: float) -> void:
 		_tick_notice(delta)
 		_show_ask()
 	_tick_line(delta)
+
+
+## On the climb no bars and slots are down there: words go to the lower edge, under your feet and off your back.
+func _go_low(on: bool) -> void:
+	_low = on
+	_rows.move_child(_prompt, 0 if on else 1)
+	_room.custom_minimum_size.y = 0.0 if on else TWO_ROWS
+	_card.visible = true
+	_speech.visible = true
 
 
 ## Words over a black screen: the box and what is said come out on top of it.
@@ -234,7 +258,7 @@ func _tick_notice(delta: float) -> void:
 		if _notice_t < stay + FADE_OUT:
 			return
 		_notice = {}
-	while not _notices.is_empty() and not DeathCard.up:
+	while not _notices.is_empty() and not DeathCard.up and not (RoadQuiet.on and not _line.is_empty()):
 		var n: Dictionary = _notices.pop_front()
 		if n.has("until") and _now() > n.until:
 			continue
@@ -255,6 +279,13 @@ func _tick_notice(delta: float) -> void:
 
 
 func _tick_line(delta: float) -> void:
+	if RoadQuiet.on and not (_notice.is_empty() and _notices.is_empty()):      # one line at a time, a key you need first
+		if _line.is_empty():
+			return
+		if _line_t < float(_line["for"]):
+			if _line_t < float(_line["for"]) * 0.6:      # not yet read: it comes again
+				_lines.push_front(_line.duplicate())
+			_line["for"] = _line_t
 	if not _line.is_empty():
 		_line_t += delta
 		var stay: float = _line["for"]
