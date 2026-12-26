@@ -38,6 +38,8 @@ var _greeting: Label
 var _gold_box: HBoxContainer
 var _wares: VBoxContainer
 var _pack: VBoxContainer
+var _theirs: RowList
+var _yours: RowList
 var _sell_loot: Button
 var _more_for_loot: Label      # Quillon pays more
 var _detail: VBoxContainer
@@ -65,10 +67,21 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build()
+	_theirs = RowList.new(_wares, _is_picked)
+	_yours = RowList.new(_pack, _is_picked)
 	_root.visible = false
 	PlayerData.notifier.changed.connect(func(_s: String) -> void:
 		if is_open:
 			_queue_refresh())
+	var tree := get_tree()
+	var at := 0
+	while ShopCatalog.learn(at, 6):
+		at += 6
+		await tree.process_frame
+	for one: Dictionary in ShopCatalog.SHOPS:
+		await tree.process_frame
+		ShopCatalog.locked(one)
+		ShopCatalog.wares(one)
 
 
 ## A trade changes gold, the bag and the shop's stock at once: rebuild the
@@ -91,15 +104,8 @@ func _queue_refresh() -> void:
 
 
 func _focus_selected() -> void:
-	if _sel.is_empty():
+	if _sel.is_empty() or not (_theirs.focus(_sel.side, _sel.index) or _yours.focus(_sel.side, _sel.index)):
 		_focus_first()
-		return
-	for list in [_wares, _pack]:
-		for c in list.get_children():
-			if c is Button and c.get_meta("side") == _sel.side and c.get_meta("index") == _sel.index:
-				c.grab_focus()
-				return
-	_focus_first()
 
 
 ## Opens the screen for `which` and returns when the player leaves.
@@ -125,7 +131,8 @@ func open(which: Dictionary) -> void:
 		_root.visible = true
 		_animate(true)
 		UiSfx.play("open")
-	_refresh()
+	_refresh_wares()
+	_pack_due = true
 	_focus_first.call_deferred()
 
 
@@ -262,6 +269,10 @@ func _act(whole_stack := false) -> void:
 		_say(_unlock_text(int(_sel.index)), false)
 		UiSfx.play("deny")
 		return
+	if _sel.side == "pack" and _sel.index < PlayerData.bag.size() and StringName(PlayerData.bag[_sel.index].id) != _sel.id:
+		_keep_selection()      # the bag has moved under it: look again first
+		_queue_refresh()
+		return
 	var err := ""
 	var it := PlayerData.item(_sel.id)
 	match _sel.side:
@@ -344,11 +355,15 @@ func _side_ids(side: String) -> Array:
 # --- Refresh ----------------------------------------------------------------
 
 func _refresh() -> void:
+	_refresh_wares()
+	_refresh_pack()
+
+
+func _refresh_wares() -> void:
 	for c in _gold_box.get_children():
 		c.queue_free()
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 22))
 
-	_clear(_wares)
 	var can_forge := _has_work()
 	_tabs.get_child(1).text = {"arms": "HARNESSES", "pack": "PACKS"}.get(shop.get("outfits", ""), "UPGRADE")
 	_tabs.visible = can_forge
@@ -363,7 +378,13 @@ func _refresh() -> void:
 	else:
 		_fill_wares()
 
-	_clear(_pack)
+	_theirs.lay()
+	set_process(true)
+	_detail_due = true
+
+
+func _refresh_pack() -> void:
+	_pack_due = false
 	var sellable := 0
 	for i in PlayerData.bag.size():
 		var e: Dictionary = PlayerData.bag[i]
@@ -371,11 +392,13 @@ func _refresh() -> void:
 		var price := 0 if PlayerData.is_favorite(it.id) else ShopCatalog.sell_price(shop, it)
 		if price > 0:
 			sellable += 1
-		_pack.add_child(_row("pack", i, it, int(e.count), price, price > 0, true,
+		_line("pack", i, it, int(e.count), price, price > 0, true,
 				"best price" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
-				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
+				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else ""))
 	if PlayerData.bag.is_empty():
-		_pack.add_child(_empty("Your pack is empty."))
+		_yours.other(_empty.bind("Your pack is empty."))
+	_yours.lay()
+	set_process(true)
 	var loot := ShopCatalog.loot_for(shop)
 	_sell_loot.visible = not loot.is_empty()
 	var here: int = loot.reduce(func(sum: int, e: Dictionary) -> int: return sum + e.gold, 0)
@@ -386,14 +409,12 @@ func _refresh() -> void:
 	_pack_caption.text = "%d / %d slots  ·  %s" % [PlayerData.bag.size(), PlayerData.bag_capacity,
 			("%d %s will buy" % [sellable, "thing they" if sellable == 1 else "things they"]) if sellable > 0 else "nothing they want"]
 
-	_show_detail()
-
 
 ## Your weapons, worn ones first, for the anvil.
 func _fill_forge() -> void:
 	var list := WeaponUpgrade.owned()
 	if list.is_empty():
-		_wares.add_child(_empty("Bring a weapon, worn or in your pack, and %s will look at it." % shop.get("keeper", "the smith")))
+		_theirs.other(_empty.bind("Bring a weapon, worn or in your pack, and %s will look at it." % shop.get("keeper", "the smith")))
 	for i in list.size():
 		var id: StringName = list[i].id
 		var level := WeaponUpgrade.level_of(id)
@@ -403,7 +424,7 @@ func _fill_forge() -> void:
 		elif WeaponUpgrade.blocker(id) == "":
 			tag = "ready for +%d" % (level + 1)
 		var cost := int(WeaponUpgrade.needs(id).get("gold", 0))
-		_wares.add_child(_row("forge", i, PlayerData.item(id), 1, cost, PlayerData.gold >= cost, false, tag))
+		_line("forge", i, PlayerData.item(id), 1, cost, PlayerData.gold >= cost, false, tag)
 
 
 ## What Gideon and Bram sew: the ones you have, the next, and the rest.
@@ -413,10 +434,7 @@ func _fill_outfits() -> void:
 	for i in Outfitting.STEPS[kind].size():
 		var it := Outfitting.as_item(kind, i)
 		var tag := "yours" if i < have else ("ready to be sewn" if i == have and Outfitting.blocker(kind) == "" else "")
-		var row := _row("outfit", i, it, 1, 0 if i < have else int(it.value), i == have and PlayerData.gold >= int(it.value), false, tag)
-		if i > have:
-			row.modulate = Color(1, 1, 1, 0.55)
-		_wares.add_child(row)
+		_line("outfit", i, it, 1, 0 if i < have else int(it.value), i == have and PlayerData.gold >= int(it.value), false, tag, i > have)
 
 
 func _unlock_text(index: int) -> String:
@@ -431,19 +449,19 @@ func _fill_wares() -> void:
 	var wares := ShopCatalog.wares(shop)
 	var back := ShopCatalog.buyback(shop)
 	if wares.is_empty() and shop.get("sells", []).is_empty():
-		_wares.add_child(_empty("%s doesn't sell anything. Bring what you found beyond the Wall." % shop.get("keeper", "This merchant")))
+		_theirs.other(_empty.bind("%s doesn't sell anything. Bring what you found beyond the Wall." % shop.get("keeper", "This merchant")))
 	elif wares.is_empty():
-		_wares.add_child(_empty("Sold out for today. New stock arrives after a night's rest."))
+		_theirs.other(_empty.bind("Sold out for today. New stock arrives after a night's rest."))
 	for i in wares.size():
-		var it := PlayerData.item(StringName(wares[i].id))
+		var it := ShopCatalog._fact(StringName(wares[i].id))
 		var price := ShopCatalog.buy_price(it)
-		_wares.add_child(_row("wares", i, it, int(wares[i].count), price, PlayerData.gold >= price, wares[i].count > 1 or it.kind in ["consumable", "map"]))
+		_line("wares", i, it, int(wares[i].count), price, PlayerData.gold >= price, wares[i].count > 1 or it.kind in ["consumable", "map"])
 	if not back.is_empty():
-		_wares.add_child(UiTheme.spacer(8))
-		_wares.add_child(_section_label("Buy back"))
+		_theirs.other(UiTheme.spacer.bind(8))
+		_theirs.other(_section_label.bind("Buy back"))
 		for i in back.size():
 			var it := PlayerData.item(StringName(back[i].id))
-			_wares.add_child(_row("back", i, it, int(back[i].count), int(back[i].price), PlayerData.gold >= int(back[i].price), true))
+			_line("back", i, it, int(back[i].count), int(back[i].price), PlayerData.gold >= int(back[i].price), true)
 	# The racks still closed, each under what opens it.
 	var shut := ShopCatalog.locked(shop)
 	var last := -1
@@ -451,11 +469,52 @@ func _fill_wares() -> void:
 		if shut[i].rank != last:
 			last = shut[i].rank
 			var r: Dictionary = ShopCatalog.RANKS[last]
-			_wares.add_child(UiTheme.spacer(8))
-			_wares.add_child(_section_label("%s  ·  %d gold earned" % [r.name, r.earned]))
-			_wares.add_child(UiTheme.label("You have earned %d in all. Spending doesn't count against you." % PlayerData.gold_earned, "Caption", true))
-		var it := PlayerData.item(shut[i].id)
-		_wares.add_child(_row("locked", i, it, 1, ShopCatalog.buy_price(it), false, false, "locked"))
+			_theirs.other(UiTheme.spacer.bind(8))
+			_theirs.other(_section_label.bind("%s  ·  %d gold earned" % [r.name, r.earned]))
+			_theirs.other(UiTheme.label.bind("You have earned %d in all. Spending doesn't count against you." % PlayerData.gold_earned, "Caption", true))
+		var it := ShopCatalog._fact(shut[i].id)
+		_line("locked", i, it, 1, ShopCatalog.buy_price(it), false, false, "locked")
+
+
+# --- The two lists (RowList) ------------------------------------------------
+
+const BUILD_MS := 3.0          # for new rows, in one frame
+
+var _detail_due := false
+var _pack_due := false                # on opening your side follows a frame later
+
+
+func _line(side: String, index: int, it: Dictionary, count: int, price: int, ok: bool, show_count: bool, tag := "", faint := false) -> void:
+	var says := [it.name, count, price, ok, show_count, tag, faint]
+	if side in ["pack", "wares", "back"]:
+		says.append_array([PlayerData.is_favorite(it.id), GearCompare.beats_worn(it.id)])
+	(_yours if side == "pack" else _theirs).row(side, index, it.id, says, _row.bind(side, index, it, count, price, ok, show_count, tag, faint))
+
+
+func _is_picked(side: String, index: int) -> bool:
+	return not _sel.is_empty() and _sel.side == side and _sel.index == index
+
+
+func _process(_delta: float) -> void:
+	_theirs.take_down()
+	_yours.take_down()
+	if not is_open:
+		set_process(_theirs.busy() or _yours.busy())
+		return
+	if RowList.laid_now():
+		return      # enough for one frame
+	if _pack_due:
+		_refresh_pack()
+		if _sel.is_empty():      # nothing on the counter
+			_focus_first()
+		return
+	if _detail_due:      # a frame of its own
+		_detail_due = false
+		_show_detail()
+		return
+	RowList.build([_theirs, _yours], BUILD_MS)
+	if not _theirs.busy() and not _yours.busy():
+		set_process(false)
 
 
 func _clear(box: Container) -> void:
@@ -479,7 +538,7 @@ func _section_label(text: String) -> Control:
 
 
 ## One line in a list: icon, name, count, price.
-func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: bool, show_count: bool, tag := "") -> Button:
+func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: bool, show_count: bool, tag := "", faint := false) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = "ListButton"
 	b.toggle_mode = true
@@ -515,7 +574,7 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if tag.begins_with("best") or tag.begins_with("ready ") or tag == "yours":
 		sub.add_theme_color_override("font_color", UiTheme.C.gold)
-	if side == "locked":
+	if side == "locked" or faint:
 		b.modulate = Color(1, 1, 1, 0.55)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(sub)
@@ -533,11 +592,11 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 		no.add_theme_color_override("font_color", UiTheme.C.faint)
 		h.add_child(no)
 		b.modulate = Color(1, 1, 1, 0.6)
-	var key := "%s:%d" % [side, index]
-	b.button_pressed = not _sel.is_empty() and _sel.side == side and _sel.index == index
-	b.focus_entered.connect(func(): _select(side, index, it.id))
+	b.focus_entered.connect(func(): _select(side, b.get_meta("index"), it.id))
 	b.pressed.connect(func():
-		_select(side, index, it.id)
+		var at: int = b.get_meta("index")      # it may have moved up since
+		var key := "%s:%d" % [side, at]
+		_select(side, at, it.id)
 		var now := Time.get_ticks_msec()
 		if _last_click.key == key and now - int(_last_click.msec) < 400:
 			_act(Input.is_key_pressed(KEY_SHIFT))
@@ -546,7 +605,7 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 			_last_click = {"msec": now, "key": key})
 	b.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
-			_select(side, index, it.id)
+			_select(side, b.get_meta("index"), it.id)
 			_act(ev.shift_pressed))
 	return b
 
@@ -575,20 +634,42 @@ func _select(side: String, index: int, id: StringName) -> void:
 		for c in list.get_children():
 			if c is Button:
 				c.set_pressed_no_signal(c.get_meta("side") == side and c.get_meta("index") == index)
-	_show_detail()
+	_detail_due = true
+	set_process(true)
 
 
 func _focus_first() -> void:
-	for list in [_wares, _pack]:
-		for c in list.get_children():
-			if c is Button:
-				c.grab_focus()
-				return
+	for list: RowList in [_theirs, _yours]:
+		var e := list.first()
+		if not e.is_empty():
+			list.focus(e.side, e.index)
+			_select(e.side, e.index, e.id)      # it may have had the focus since the last visit
+			return
 
 
 # --- Detail -----------------------------------------------------------------
 
+## What the page in the middle was last written for: after a trade only its foot changes.
+var _shown := []
+var _actions: Control
+
+
 func _show_detail() -> void:
+	var worn_there: Array = PlayerData.equipment.values()
+	var now := [shop.get("id", ""), _sel.get("side", ""), _sel.get("id", &""), worn_there] if _sel.get("side", "") in ["wares", "back", "pack", "locked"] else []
+	if now.is_empty() or now != _shown or not is_instance_valid(_actions):
+		_shown = now
+		_write_detail()
+		if now.is_empty() or _sel.is_empty():
+			return
+	elif _actions:
+		_detail.remove_child(_actions)
+		_actions.queue_free()
+	_actions = _write_actions(PlayerData.item(_sel.id))
+	_detail.add_child(_actions)
+
+
+func _write_detail() -> void:
 	_clear(_detail)
 	_clear(_detail_foot)
 	if _sel.is_empty():
@@ -667,6 +748,8 @@ func _show_detail() -> void:
 		_detail.add_child(UiTheme.label(it.description, "Italic", true))
 	_detail.add_child(UiTheme.spacer(6))
 
+
+func _write_actions(it: Dictionary) -> Control:
 	var actions := UiTheme.vbox(6)
 	var count := _stack_count(_sel.side, _sel.index)
 	match _sel.side:
@@ -726,7 +809,7 @@ func _show_detail() -> void:
 					actions.add_child(all)
 				if price == ShopCatalog.SCRAP_PRICE and it.kind in ["weapon", "armor"]:
 					actions.add_child(UiTheme.label("Starter gear is worth scrap. Real coin comes from beyond the Wall.", "Muted", true))
-	_detail.add_child(actions)
+	return actions
 
 
 func _warn(text: String) -> Label:

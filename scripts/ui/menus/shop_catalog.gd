@@ -279,7 +279,7 @@ static func _rack(shop: Dictionary) -> Array:
 		types.append_array(f.get("weapon_types", []))
 	var out: Array = []
 	for id in ItemCatalog.ids_by_kind("weapon"):
-		var it := ItemCatalog.get_item(id)
+		var it := _fact(StringName(id))
 		var r := rank_of(it)
 		if r > 0 and it.weapon_type in types:
 			out.append({"id": StringName(id), "rank": r, "value": int(it.value)})
@@ -300,6 +300,41 @@ static func locked(shop: Dictionary) -> Array:
 ## shop; it changes each night (day = WorldTime.market_day(): every dawn
 ## and every night slept).
 static func stock_for(shop: Dictionary, day: int) -> Array:
+	var key := [shop.id, day]
+	if not _stock.has(key):
+		if _stock.size() > 80:
+			_stock.clear()
+		_stock[key] = _stock_up(shop, day)
+	return _stock[key].duplicate(true)
+
+
+static var _stock := {}      # [shop id, day] -> what stock_for gives: worked out once a day
+
+
+static var _facts := {}      # item id -> what it is. To look at, never to change or hand out
+
+
+static func _fact(id: StringName) -> Dictionary:
+	if not _facts.has(id):
+		_facts[id] = PlayerData.item(id)
+	return _facts[id]
+
+
+static func _catalog_ids() -> Array:
+	return Array(PlayerData.catalog().call("all_ids")) if PlayerData.catalog_has("all_ids") else []
+
+
+## Reads up on all that can be sold, so many ids from `from` on: ShopMenu does that ahead, a little every
+## frame, and the first counter of the day opens like any other. False when there is nothing left.
+static func learn(from: int, many: int) -> bool:
+	var ids := _catalog_ids() + PlayerData.SAMPLE_ITEMS.keys()
+	for id in ids.slice(from, from + many):
+		if _fact(StringName(id)).weapon_type != "":
+			GearCompare._power(StringName(id))
+	return from + many < ids.size()
+
+
+static func _stock_up(shop: Dictionary, day: int) -> Array:
 	var pool := _pool(shop)
 	var out: Array = []
 	if pool.is_empty():
@@ -307,7 +342,7 @@ static func stock_for(shop: Dictionary, day: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("%s:%d" % [shop.id, day])
 	# Supplies are always all there, in deep stacks.
-	var supplies := pool.filter(func(id): return PlayerData.item(id).kind in ["consumable", "ammo"])
+	var supplies := pool.filter(func(id): return _fact(id).kind in ["consumable", "ammo"])
 	for id in supplies:
 		if id == PlayerData.ARROW:
 			out.append({"id": id, "count": ARROWS_A_DAY})
@@ -323,21 +358,28 @@ static func stock_for(shop: Dictionary, day: int) -> Array:
 		var id = gear[rng.randi() % gear.size()]
 		if id in picked:
 			continue
-		var tier := int(PlayerData.item(id).get("tier", 1))
+		var tier := int(_fact(id).get("tier", 1))
 		if rng.randf() > 1.0 / float(tier):
 			continue
 		picked.append(id)
-	picked.sort_custom(func(a, b): return buy_price(PlayerData.item(a)) < buy_price(PlayerData.item(b)))
+	picked.sort_custom(func(a, b): return buy_price(_fact(a)) < buy_price(_fact(b)))
 	for id in picked:
 		out.append({"id": id, "count": 1})
 	return out
 
 
+static var _pools := {}      # shop id -> all it could ever have on the shelf
+
+
 static func _pool(shop: Dictionary) -> Array:
+	if not _pools.has(shop.id):
+		_pools[shop.id] = _all_for(shop)
+	return _pools[shop.id]
+
+
+static func _all_for(shop: Dictionary) -> Array:
 	var ids: Array = []
-	var catalog_ids: Array = []
-	if PlayerData.catalog_has("all_ids"):
-		catalog_ids = Array(PlayerData.catalog().call("all_ids"))
+	var catalog_ids := _catalog_ids()
 	var extra_ids: Array = PlayerData.SAMPLE_ITEMS.keys()
 	for f in shop.get("sells", []):
 		if f.has("ids"):
@@ -354,7 +396,7 @@ static func _pool(shop: Dictionary) -> Array:
 			if not catalog_ids.is_empty() and not sample.is_empty() and sample.kind in ["weapon", "armor"] \
 					and not sample.slot in ["ring", "amulet"]:
 				continue
-			if _matches(f, PlayerData.item(sid)):
+			if _matches(f, _fact(sid)):
 				ids.append(sid)
 	return ids
 

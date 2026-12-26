@@ -81,6 +81,10 @@ func _die(name: String, scale: float, killer: Node, gold: int, items: int, falli
 		if b.global_position.distance_to(player.global_position) < 12.0:
 			b.queue_free()
 	await _secs(1.2)
+	for i in 100:      # others may be ahead of it
+		if Notices.told.has("Held for %s." % name):
+			break
+		await _secs(0.1)
 	ok(Notices.told.has("Held for %s." % name), "%s: and is told afterwards" % name)
 	ok(before.all(func(l: Variant) -> bool: return not is_instance_valid(l) or not l.get_children().any(func(n: Node) -> bool: return n is CanvasModulate)) and not DeathCard.up, "%s: every panel is back" % name)
 	await _secs(2.0)

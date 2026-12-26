@@ -50,17 +50,26 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build()
+	_yours = RowList.new(_pack)
+	_kept = RowList.new(_stash)
 	_root.visible = false
-	PlayerData.notifier.changed.connect(func(_s: String) -> void:
-		if is_open and not _refresh_queued:
-			_refresh_queued = true   # one rebuild per frame, however many things changed
-			(func() -> void:
-				_refresh_queued = false
-				if is_open:
-					_refresh()).call_deferred())
+	PlayerData.notifier.changed.connect(func(_s: String) -> void: _queue_refresh())
+
+
+## One rebuild per frame, however many things changed.
+func _queue_refresh() -> void:
+	if not is_open or _refresh_queued:
+		return
+	_refresh_queued = true
+	(func() -> void:
+		_refresh_queued = false
+		_refresh()).call_deferred()
 
 
 var _refresh_queued := false
+var _yours: RowList
+var _kept: RowList
+var _opening := 0              # on opening your side comes a frame later, what is in the chest another
 
 
 func visit(p_where := Stash.STASH) -> void:
@@ -82,8 +91,8 @@ func open(p_where := Stash.STASH) -> void:
 	_animate(true)
 	UiSfx.play("open")
 	_note.text = ""
-	_refresh()
-	_focus_first.call_deferred()
+	_opening = 2
+	set_process(true)
 
 
 func close() -> void:
@@ -134,19 +143,19 @@ func _move(side: String, index: int, whole: bool) -> void:
 	if err != "":
 		_say(err, false)
 	_focus_key = "%s:%d" % [side, index]
-	_refresh()
+	_queue_refresh()
 
 
 func _store_loot() -> void:
 	var n := Stash.deposit_all_loot(where)
 	_say("Stored %d piece%s of loot." % [n, "" if n == 1 else "s"] if n > 0 else "No loot in your pack.", n > 0)
-	_refresh()
+	_queue_refresh()
 
 
 func _gold(store: bool, amount: int) -> void:
 	var err := Stash.deposit_gold(amount, where) if store else Stash.withdraw_gold(amount, where)
 	_say(err if err != "" else ("Gold stored." if store else "Gold taken."), err == "")
-	_refresh()
+	_queue_refresh()
 
 
 # --- Drawing ----------------------------------------------------------------
@@ -154,19 +163,15 @@ func _gold(store: bool, amount: int) -> void:
 func _refresh() -> void:
 	if not is_open:
 		return
-	_clear(_pack)
-	_clear(_stash)
 	for i in PlayerData.bag.size():
 		var e: Dictionary = PlayerData.bag[i]
-		_pack.add_child(_row("pack", i, PlayerData.item(e.id), int(e.count)))
+		_line(_yours, "pack", i, PlayerData.item(e.id), int(e.count))
 	if PlayerData.bag.is_empty():
-		_pack.add_child(_empty("Your pack is empty."))
-	var list := Stash.items(where)
-	for i in list.size():
-		var e: Dictionary = list[i]
-		_stash.add_child(_row("stash", i, PlayerData.item(StringName(e.id)), int(e.count)))
-	if list.is_empty():
-		_stash.add_child(_empty("Nothing stored yet. Leave here what you can't afford to lose."))
+		_yours.other(_empty.bind("Your pack is empty."))
+	_yours.lay()
+	if _opening == 0:
+		_refresh_kept()
+	set_process(true)
 	_pack_caption.text = "%d / %d" % [PlayerData.bag.size(), PlayerData.bag_capacity]
 	_stash_caption.text = "%d / %d" % [Stash.used(where), Stash.capacity(where)]
 	_set_gold(_purse_box, PlayerData.gold)
@@ -184,24 +189,50 @@ func _refresh() -> void:
 		_refocus.call_deferred(key)
 
 
+func _refresh_kept() -> void:
+	_opening = 0
+	var list := Stash.items(where)
+	for i in list.size():
+		var e: Dictionary = list[i]
+		_line(_kept, "stash", i, PlayerData.item(StringName(e.id)), int(e.count))
+	if list.is_empty():
+		_kept.other(_empty.bind("Nothing stored yet. Leave here what you can't afford to lose."))
+	_kept.lay()
+
+
 func _refocus(key: String) -> void:
 	var parts := key.split(":")
-	var box := _pack if parts[0] == "pack" else _stash
-	var n := box.get_child_count()
-	if n == 0:
-		return
-	var idx := clampi(int(parts[1]), 0, n - 1)
-	var c := box.get_child(idx)
-	if c is Button:
-		c.grab_focus()
+	var list := _yours if parts[0] == "pack" else _kept
+	list.focus(parts[0], clampi(int(parts[1]), 0, maxi(list.count() - 1, 0)))
 
 
 func _focus_first() -> void:
-	for box in [_pack, _stash]:
-		for c in box.get_children():
-			if c is Button:
-				c.grab_focus()
-				return
+	for list: RowList in [_yours, _kept]:
+		if list.focus("pack" if list == _yours else "stash", 0):
+			return
+
+
+func _line(list: RowList, side: String, index: int, it: Dictionary, count: int) -> void:
+	list.row(side, index, it.id, [it.name, count, it.get("value", 0), PlayerData.is_favorite(it.id), GearCompare.beats_worn(it.id)], _row.bind(side, it, count))
+
+
+func _process(_delta: float) -> void:
+	_yours.take_down()
+	_kept.take_down()
+	if is_open and not RowList.laid_now():
+		if _opening == 2:
+			_opening = 1
+			_refresh()
+			_focus_first()
+			return
+		if _opening == 1:
+			_refresh_kept()
+			if PlayerData.bag.is_empty():
+				_focus_first()
+			return
+		RowList.build([_yours, _kept], 3.0)
+	if not is_open or not (_yours.busy() or _kept.busy()):
+		set_process(false)
 
 
 func _set_gold(box: HBoxContainer, amount: int) -> void:
@@ -210,7 +241,7 @@ func _set_gold(box: HBoxContainer, amount: int) -> void:
 	box.add_child(UiTheme.gold_amount(amount, 22))
 
 
-func _row(side: String, index: int, it: Dictionary, count: int) -> Button:
+func _row(side: String, it: Dictionary, count: int) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = "ListButton"
 	b.custom_minimum_size = Vector2(0, 50)
@@ -247,19 +278,19 @@ func _row(side: String, index: int, it: Dictionary, count: int) -> Button:
 	arrow.add_theme_color_override("font_color", UiTheme.C.gold)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(arrow)
-	b.pressed.connect(func(): _move(side, index, Input.is_key_pressed(KEY_SHIFT)))
+	b.pressed.connect(func(): _move(side, b.get_meta("index"), Input.is_key_pressed(KEY_SHIFT)))
 	b.mouse_entered.connect(b.grab_focus)      # so the star key means the row under the mouse
 	b.gui_input.connect(func(ev: InputEvent):
 		if PlayerData.is_favorite_key(ev):
-			_focus_key = "%s:%d" % [side, index]
+			_focus_key = "%s:%d" % [side, b.get_meta("index")]
 			PlayerData.toggle_favorite(it.id)
-			_refresh()
+			_queue_refresh()
 			get_viewport().set_input_as_handled()
 			return
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
-			_move(side, index, true)
+			_move(side, b.get_meta("index"), true)
 		elif ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X:
-			_move(side, index, true))
+			_move(side, b.get_meta("index"), true))
 	return b
 
 
@@ -267,12 +298,6 @@ func _empty(text: String) -> Label:
 	var l := UiTheme.label(text, "Italic", true)
 	l.add_theme_color_override("font_color", UiTheme.C.dim)
 	return l
-
-
-func _clear(box: Container) -> void:
-	for c in box.get_children():
-		box.remove_child(c)
-		c.queue_free()
 
 
 func _say(text: String, good: bool) -> void:

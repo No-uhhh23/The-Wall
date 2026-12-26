@@ -245,6 +245,9 @@ static var _catalog_checked := false
 # --- Items ------------------------------------------------------------------
 
 ## The gear thread's ItemCatalog script, or null if it does not exist yet.
+static var _catalog_methods := {}
+
+
 static func catalog() -> Script:
 	if not _catalog_checked:
 		_catalog_checked = true
@@ -255,14 +258,15 @@ static func catalog() -> Script:
 	return _catalog_script
 
 
+## Asked with every single item: the list of methods is read once.
 static func catalog_has(method: String) -> bool:
-	var cat := catalog()
-	if cat == null:
-		return false
-	for m in cat.get_script_method_list():
-		if m.name == method:
-			return true
-	return false
+	if _catalog_methods.is_empty():
+		var cat := catalog()
+		if cat == null:
+			return false
+		for m in cat.get_script_method_list():
+			_catalog_methods[m.name] = true
+	return _catalog_methods.has(method)
 
 
 ## Full item dictionary for an id, with every key filled in.
