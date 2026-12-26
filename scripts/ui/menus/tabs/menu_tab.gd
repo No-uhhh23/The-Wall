@@ -22,6 +22,11 @@ func on_shown() -> void:
 	refresh()
 
 
+## B on a controller: true when the page had a step of its own to go back, or the menu closes.
+func step_back() -> bool:
+	return false
+
+
 ## [[key, meaning], ...] for the bottom bar.
 func hints() -> Array:
 	return []

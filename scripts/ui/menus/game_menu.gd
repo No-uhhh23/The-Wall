@@ -255,6 +255,8 @@ func _process(_delta: float) -> void:
 	# happens before layout, so place it once they have a size.
 	if is_open and _tab_marker and (_tab_marker as Rule).marker_x < 0.0:
 		_move_marker(false)
+	if is_open and _hints_for_pad != Controls.on_pad:      # the other thing is in your hands now
+		_refresh_hints()
 
 
 func step_tab(dir: int) -> void:
@@ -326,10 +328,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action("menu_close"):
-		if is_open:
-			close()
-		else:
+		if not is_open:
 			open("settings")
+		elif not _get_tab(current).step_back():
+			close()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action("menu_prev_tab"):
 		step_tab(-1)
@@ -352,7 +354,8 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 		else:
 			open("settings")
 	elif is_open and event.is_action("menu_back"):
-		close()
+		if not _get_tab(current).step_back():
+			close()
 	elif is_open and event.is_action("menu_prev_tab"):
 		step_tab(-1)
 	elif is_open and event.is_action("menu_next_tab"):
@@ -687,7 +690,10 @@ func _where_am_i() -> String:
 	return "The Outpost  ·  Safe zone"
 
 
+var _hints_for_pad := false
+
 func _refresh_hints() -> void:
+	_hints_for_pad = Controls.on_pad
 	for c in _hint_box.get_children():
 		c.queue_free()
 	var list: Array = []
