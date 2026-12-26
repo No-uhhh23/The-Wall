@@ -324,4 +324,4 @@ func _idle_turn(delta: float, forced := false) -> void:
 		if d < notice_range:
 			face_point(watch.global_position)
 	if not is_nan(_face_yaw):
-		body.rotation.y = lerp_angle(body.rotation.y, _face_yaw, clampf(6.0 * delta, 0.0, 1.0))
+		TurnTo.track(body, _face_yaw, delta)

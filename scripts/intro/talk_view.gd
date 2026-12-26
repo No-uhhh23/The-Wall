@@ -40,7 +40,6 @@ var _off := false              # not again in this talk
 var _yaw := 0.0
 var _health := 0.0
 var _hidden := 0.0
-var _turning := false
 var _tag: Label3D              # their name over their head: the box says it already
 var _tag_layers := 1
 var _said := 0
@@ -114,7 +113,6 @@ func _begin(me: Adventurer, them: Node3D, place: Array) -> void:
 	_place = place
 	_aim = {}
 	_hidden = 0.0
-	_turning = false
 	_set_out(me)
 	set_process(true)
 
@@ -444,7 +442,7 @@ func _keep_clear(me: Adventurer, delta: float) -> void:
 func _face_each_other(me: Adventurer, delta: float) -> void:
 	var to := _who.global_position - me.global_position
 	if me.look == null or not me.look.seated:
-		me.rotation.y = lerp_angle(me.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-7.0 * delta))
+		TurnTo.track(me, atan2(-to.x, -to.z), delta)
 	var them := (_who if _tall == 0.0 else _with if is_instance_valid(_with) else null) as Adventurer
 	if _tall > 0.0 and them:      # they look at it as well
 		to = them.global_position - _who.global_position
@@ -453,6 +451,5 @@ func _face_each_other(me: Adventurer, delta: float) -> void:
 	var brain := them.get_node_or_null("GuideBrain")
 	if brain:
 		brain.face_point(me.global_position if _tall == 0.0 else _who.global_position * Vector3(1, 0, 1) + Vector3(0, them.global_position.y, 0))
-	elif absf(wrapf(atan2(to.x, to.z) - them.rotation.y, -PI, PI)) > 0.5 or _turning:
-		_turning = true
-		them.rotation.y = lerp_angle(them.rotation.y, atan2(to.x, to.z), 1.0 - exp(-6.0 * delta))
+	elif absf(wrapf(atan2(to.x, to.z) - them.rotation.y, -PI, PI)) > 0.5 or TurnTo.at(them):
+		TurnTo.face(them, atan2(to.x, to.z))

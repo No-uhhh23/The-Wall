@@ -2333,6 +2333,11 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
   apron]. Heavy lids for anyone with `lines` over 0.6; past 0.7 the painted blush goes too.
 - Test: `tests/story_opening_test.gd` (about 85 s headless; pictures with `--shots=DIR`, see its head).
 
+**Turning to you (Dec 26).** Never set `rotation.y` of somebody in sight: `TurnTo.face(body, yaw)` or `face_point` (turns by
+itself, then is gone), or `TurnTo.track(body, yaw, delta)` for those who follow you every tick (`scripts/characters/turn_to.gd`).
+Head first, body on a spring, feet step past 60 degrees (`CharacterLook.turning`). Tests: `tests/turn_to_test.gd` (30 and 60 fps),
+in town `tests/story_opening_test.gd -- --only=turn`.
+
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
 never fewer (a 900-line window: 900 or 720; one under 792 stays whole);

@@ -525,6 +525,12 @@ var _yaw := 0.0
 var _yaw_rate := 0.0
 var _accel := 0.0          # forward acceleration, smoothed
 var _prev_fwd_speed := 0.0
+var turn_speed := 0.0      # of a turn on the spot, radians a second (TurnTo)
+var turn_steps := false    # far enough round that the feet must step
+var _turn_left := 0.0      # how much of it is left: the head is there already
+var _turn_tick := -9
+var _turn_head := 0.0
+var _turn_step := 0.0
 var _hip_yaw := 0.0        # lower body turned toward the travel direction
 var _backward := 0.0       # 0..1 backpedalling
 var _run := 0.0
@@ -561,6 +567,16 @@ func _enter_tree() -> void:
 var _tick_prev := Transform3D.IDENTITY
 var _tick_cur := Transform3D.IDENTITY
 var _ticks := 0
+
+
+## This much of a turn on the spot is left (TurnTo says so every tick of it).
+func turning(left: float) -> void:
+	_turn_left = left
+	_turn_tick = Engine.get_physics_frames()
+
+
+func is_turning() -> bool:
+	return Engine.get_physics_frames() - _turn_tick < 3
 
 
 func _physics_process(_delta: float) -> void:
@@ -826,6 +842,13 @@ func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * cadence * dir_sign * g, TAU * 64.0)
 	amp *= moving
 
+	# Turning on the spot (TurnTo): the head goes first, and on a wide turn the feet step.
+	var turns := is_turning()
+	_turn_head = move_toward(_turn_head, lerpf(_turn_head, clampf(_turn_left, -1.0, 1.0) if turns else 0.0, 1.0 - exp(-12.0 * delta)), 4.4 * delta)
+	_turn_step = move_toward(_turn_step, clampf(absf(turn_speed) * 0.4, 0.0, 1.0) if turns and turn_steps else 0.0, delta * 9.0)
+	_phase += delta * PI * 2.6 * _turn_step * (1.0 - moving)
+	var tread := 0.44 * _turn_step * (1.0 - moving)
+
 	# Idle life: breathing, weight shifting, looking around.
 	var bear: Dictionary = BEARING.get(class_id, BEARING["shadow"])
 	if age > 50.0:
@@ -888,6 +911,9 @@ func _process(delta: float) -> void:
 		thigh = lerpf(thigh, air_thigh, _air)
 		knee = lerpf(knee, air_knee, _air)
 		ankle = lerpf(ankle, lerpf(-0.35, 0.15, falling), _air)
+		thigh += tread * swing
+		knee -= tread * swing * 2.0
+		ankle += tread * swing
 		if _step > 0.0:
 			var w := smoothstep(0.0, 1.0, _step)
 			var up := clampf(_step_up / 0.55, 0.0, 1.0) if side == _step_foot else 0.0
@@ -947,11 +973,11 @@ func _process(delta: float) -> void:
 	lean -= _step * (0.12 + 0.3 * _step_high) * clampf(_step_up / 0.4, 0.0, 1.0)
 	var sway_z := sin(_t * 0.7) * 0.012 * sway * still
 	_pose_bone("spine", Vector3(lean, -_hip_yaw * 0.6 + sin(_phase) * 0.1 * amp, sway_z + bank * 0.3 - _shift * 0.03 * still))
-	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * 0.18 * amp
+	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * 0.18 * amp + _turn_head * 0.2
 	_pose_bone("chest", Vector3(breathe * 0.014 + float(bear.chest), chest_twist, 0))
 	_pose_bone("neck", Vector3.ZERO)
 	var head_pitch := -lean * 0.55 + float(bear.head) + sin(_t * 0.6) * 0.025 * still + _land * 0.25
-	_pose_bone("head", Vector3(head_pitch, _look_yaw - chest_twist * 0.8 - sin(_phase) * 0.06 * amp, -bank * 0.4))
+	_pose_bone("head", Vector3(head_pitch, _look_yaw * (1.0 - absf(_turn_head)) + _turn_head * 0.96 - chest_twist * 0.8 - sin(_phase) * 0.06 * amp, -bank * 0.4))
 
 	# Arms ---------------------------------------------------------------------------
 	var arm_ph := _phase - 0.3   # arms trail the legs a touch

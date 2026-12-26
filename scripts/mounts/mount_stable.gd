@@ -176,8 +176,7 @@ func _rail(at: Vector3, side: Vector3) -> void:
 ## Talking to the keeper opens the Stables screen (MountShop).
 func talk() -> void:
 	if keeper and is_instance_valid(keeper) and hosts.get("player"):
-		var to: Vector3 = (hosts.get("player") as Node3D).global_position - keeper.global_position
-		keeper.rotation.y = atan2(-to.x, -to.z)
+		TurnTo.face_point(keeper, (hosts.get("player") as Node3D).global_position)
 	if shop == null or not is_instance_valid(shop):
 		shop = MountShop.new()
 		add_child(shop)
@@ -187,4 +186,4 @@ func talk() -> void:
 
 func _reset_keeper() -> void:
 	if keeper and is_instance_valid(keeper):
-		keeper.rotation.y = keeper_yaw
+		TurnTo.face(keeper, keeper_yaw)
