@@ -828,7 +828,7 @@ func _process(delta: float) -> void:
 	var bear: Dictionary = BEARING.get(class_id, BEARING["shadow"])
 	if age > 50.0:
 		bear = bear.duplicate()
-		var stoop := smoothstep(50.0, 85.0, age)
+		var stoop := float(features.get("stoop", smoothstep(50.0, 85.0, age)))
 		# forward is minus: the back bends, the head comes up to look ahead
 		bear.spine = float(bear.spine) - stoop * 0.14
 		bear.chest = float(bear.chest) - stoop * 0.08

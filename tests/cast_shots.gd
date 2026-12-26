@@ -2,7 +2,7 @@ extends SceneTree
 ## Creatures, mounts and dressed people on an empty stage, in the light and the renderer players see
 ## (Vulkan, AgX, the day's own sun). opengl3 shows darker, harsher colours: never judge a colour there.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
-##     --resolution 640x480 --script res://tests/cast_shots.gd -- --out=/tmp/cast --who=bog_lurker,mount:pony,set:pilgrim:female,garb:shadow:male,person:Odric
+##     --resolution 640x480 --script res://tests/cast_shots.gd -- --out=/tmp/cast --who=bog_lurker,mount:pony,set:pilgrim:female,garb:shadow:male,person:Odric,person:Maren:water
 ## One picture each: three quarters, side, back, and the head from ahead and aside. About 2 s apiece.
 ## boss:sandmaw:2 is the boss in its second stage, boss:sandmaw:tell with a blow
 ## wound up, boss:sandmaw:dead2.5 that many seconds into its death.
@@ -138,7 +138,8 @@ func _person(p: PackedStringArray) -> Array:
 		var a: Adventurer = load("res://scenes/characters/adventurer.tscn").instantiate()
 		var key := PeopleRoster.key_for_name(p[1])
 		a.display_name = p[1]
-		a.class_id = PeopleRoster.info(key).cls
+		a.name = p[1]            # who somebody turns out to be is drawn from this
+		a.class_id = p[2] if p.size() > 2 else String(PeopleRoster.info(key).cls)      # person:Maren:water, as the story dresses her
 		a.sex = PeopleRoster.info(key).sex
 		b.free()
 		world.add_child(a)
