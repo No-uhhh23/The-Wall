@@ -52,6 +52,12 @@ var _forging := false     # the left list shows your weapons instead of the ware
 var _tabs: HBoxContainer
 var _wares_heading: Label
 var _tab_hint: Control
+var _body: HBoxContainer
+var _tab_home: HBoxContainer      # where the tabs stand when there is room
+var _narrow := false              # a large interface: one list and the middle; the tabs in the header turn to the other
+var _on_pack := false             # there, your side is up
+var _margins: MarginContainer
+var _wide_hints: Array[Control] = []
 var _tween: Tween
 var _note_tween: Tween
 var _controller: Node
@@ -70,6 +76,12 @@ func _ready() -> void:
 	_theirs = RowList.new(_wares, _is_picked)
 	_yours = RowList.new(_pack, _is_picked)
 	_root.visible = false
+	get_viewport().size_changed.connect(func() -> void:
+		if is_open:
+			_fit()
+			_shown = []
+			_detail_due = true
+			set_process(true))
 	PlayerData.notifier.changed.connect(func(_s: String) -> void:
 		if is_open:
 			_queue_refresh())
@@ -129,6 +141,8 @@ func open(which: Dictionary) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_hold_player(true)
 		_root.visible = true
+		_on_pack = _forging == false and shop.get("sells", []).is_empty()
+		_fit()
 		_animate(true)
 		UiSfx.play("open")
 	_refresh_wares()
@@ -163,8 +177,8 @@ func _input(event: InputEvent) -> void:
 	if k == KEY_ESCAPE or k == KEY_E or k == KEY_TAB:
 		close()
 		get_viewport().set_input_as_handled()
-	elif k == KEY_U and _has_work():
-		_set_forging(not _forging)
+	elif k == KEY_U and _pages().size() > 1:
+		_turn(1)
 		get_viewport().set_input_as_handled()
 	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
 		_act(event.shift_pressed)
@@ -177,8 +191,11 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	var goods := on != null and on.has_meta("side")
 	if Controls.leaves(event):
 		close()
-	elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] and _has_work():
-		_set_forging(event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
+	elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] and _pages().size() > 1:
+		if _narrow:
+			_turn(1 if event.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1)
+		else:
+			_set_forging(event.button_index == JOY_BUTTON_RIGHT_SHOULDER)
 	elif goods and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_X]:
 		_act(event.button_index == JOY_BUTTON_X)
 	else:
@@ -186,14 +203,81 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	get_viewport().set_input_as_handled()
 
 
+# --- A large interface ------------------------------------------------------
+
+const ROOM_FOR_THREE := 1010.0      # narrower than that, two parts at a time
+
+
+## What the tabs turn to: "wares", "work" (upgrades, harnesses, packs), and your side where it has no place of its own.
+func _pages() -> Array:
+	var out := []
+	if not _narrow or not shop.get("sells", []).is_empty():
+		out.append("wares")
+	if _has_work():
+		out.append("work")
+	if _narrow:
+		out.append("pack")
+	return out
+
+
+func _page() -> String:
+	return "pack" if _narrow and _on_pack else ("work" if _forging else "wares")
+
+
+func _turn(by: int) -> void:
+	var all := _pages()
+	_show_page(all[posmod(all.find(_page()) + by, all.size())])
+
+
+func _show_page(page: String) -> void:
+	var was := _on_pack
+	_on_pack = page == "pack"
+	if not _on_pack and _forging != (page == "work"):
+		_set_forging(page == "work")
+	_dress_tabs()
+	if was != _on_pack:
+		_focus_first()
+
+
+func _dress_tabs() -> void:
+	var all := _pages()
+	for b: Button in _tabs.get_children():
+		b.visible = b.get_meta("page") in all
+		b.set_pressed_no_signal(b.get_meta("page") == _page())
+	_tabs.visible = all.size() > 1
+	_tab_hint.visible = all.size() > 1
+	_wares_heading.visible = _narrow or not _has_work()
+	_wares_heading.text = "WARES" if not (_narrow and _forging) else "YOUR WEAPONS" if not shop.has("outfits") else "MADE FOR YOU"
+	_body.get_child(0).visible = not (_narrow and _on_pack)
+	_body.get_child(2).visible = not _narrow or _on_pack
+
+
+func _fit() -> void:
+	_narrow = _root.get_viewport_rect().size.x < ROOM_FOR_THREE
+	for side in ["left", "right"]:
+		_margins.add_theme_constant_override("margin_" + side, 20 if _narrow else 54)
+	_margins.add_theme_constant_override("margin_top", 10 if _narrow else 28)
+	_margins.add_theme_constant_override("margin_bottom", 8 if _narrow else 14)
+	_title.visible = not _narrow
+	_greeting.visible = not _narrow
+	_body.get_child(1).custom_minimum_size.x = 335.0 if _narrow else 380.0
+	for c in _wide_hints:
+		c.visible = not _narrow
+	var home := _keeper.get_parent().get_parent() if _narrow else _tab_home
+	if _tabs.get_parent() != home:
+		_tabs.reparent(home, false)
+		if _narrow:
+			home.move_child(_tabs, 1)
+	_dress_tabs()
+
+
 # --- The anvil --------------------------------------------------------------
 
 func _set_forging(on: bool) -> void:
 	if _forging == on:
-		_tabs.get_child(1 if on else 0).set_pressed_no_signal(true)
 		return
 	_forging = on
-	_tabs.get_child(1 if on else 0).button_pressed = true      # also when U was pressed, not the tab
+	_on_pack = false
 	_sel = {}
 	_refresh()
 	_focus_first()
@@ -364,13 +448,8 @@ func _refresh_wares() -> void:
 		c.queue_free()
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 22))
 
-	var can_forge := _has_work()
 	_tabs.get_child(1).text = {"arms": "HARNESSES", "pack": "PACKS"}.get(shop.get("outfits", ""), "UPGRADE")
-	_tabs.visible = can_forge
-	_tab_hint.visible = can_forge
-	_wares_heading.visible = not can_forge
-	for i in 2:
-		_tabs.get_child(i).set_pressed_no_signal((i == 1) == _forging)
+	_dress_tabs()
 	if _forging and shop.has("outfits"):
 		_fill_outfits()
 	elif _forging:
@@ -639,7 +718,7 @@ func _select(side: String, index: int, id: StringName) -> void:
 
 
 func _focus_first() -> void:
-	for list: RowList in [_theirs, _yours]:
+	for list: RowList in ([_yours] if _on_pack else [_theirs]) if _narrow else [_theirs, _yours]:
 		var e := list.first()
 		if not e.is_empty():
 			list.focus(e.side, e.index)
@@ -663,10 +742,10 @@ func _show_detail() -> void:
 		if now.is_empty() or _sel.is_empty():
 			return
 	elif _actions:
-		_detail.remove_child(_actions)
+		_actions.get_parent().remove_child(_actions)
 		_actions.queue_free()
 	_actions = _write_actions(PlayerData.item(_sel.id))
-	_detail.add_child(_actions)
+	(_detail_foot if _narrow else _detail).add_child(_actions)      # little room: the button stays in sight
 
 
 func _write_detail() -> void:
@@ -912,6 +991,7 @@ func _build() -> void:
 	_root.add_child(_sheet)
 
 	var m := MarginContainer.new()
+	_margins = m
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		m.add_theme_constant_override("margin_" + side, 54)
@@ -950,6 +1030,7 @@ func _build() -> void:
 
 	# Body: wares | detail | pack.
 	var body := UiTheme.hbox(18)
+	_body = body
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(body)
 	_wares = _list_panel(body, "Wares", null)
@@ -957,6 +1038,7 @@ func _build() -> void:
 	mid.custom_minimum_size.x = 380
 	var mid_scroll := ScrollContainer.new()
 	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid_scroll.follow_focus = true
 	mid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var mid_col := UiTheme.vbox(8)
 	mid.add_child(mid_col)
@@ -986,11 +1068,15 @@ func _build() -> void:
 	var foot := UiTheme.hbox(18)
 	_note = UiTheme.label("", "")
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	foot.add_child(_note)
 	_tab_hint = UiTheme.key_hint("U", "Turn the page")
 	foot.add_child(_tab_hint)
 	for h in [["{pick}", "Buy / sell one"], ["{whole}", "Whole stack"], ["{favorite}", "Favourite"], ["{close}", "Leave"]]:
-		foot.add_child(UiTheme.key_hint(h[0], h[1]))
+		var hint := UiTheme.key_hint(h[0], h[1])
+		foot.add_child(hint)
+		if h[0] in ["{whole}", "{favorite}"]:
+			_wide_hints.append(hint)
 	col.add_child(foot)
 
 
@@ -1008,14 +1094,17 @@ func _list_panel(parent: Control, heading: String, caption: Label) -> VBoxContai
 		# The wares side: at a forge the heading becomes two tabs.
 		_wares_heading = hl
 		_tabs = UiTheme.hbox(6)
+		_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var g := ButtonGroup.new()
-		for t in [["WARES", false], ["UPGRADE", true]]:
+		_tab_home = hrow
+		for t in [["WARES", "wares"], ["UPGRADE", "work"], ["YOUR PACK", "pack"]]:
 			var tb := UiTheme.button(t[0], "GhostButton")
 			tb.toggle_mode = true
 			tb.button_group = g
 			tb.focus_mode = Control.FOCUS_NONE
-			var on: bool = t[1]
-			tb.pressed.connect(func(): _set_forging(on))
+			var page: String = t[1]
+			tb.set_meta("page", page)
+			tb.pressed.connect(func(): _show_page(page))
 			_tabs.add_child(tb)
 		hrow.add_child(_tabs)
 	if caption:

@@ -92,6 +92,28 @@ func _trade_is_right(menu: ShopMenu) -> void:
 	menu.close()
 
 
+## The largest interface: two parts at a time, everything whole and in reach.
+func _large(menu: ShopMenu) -> void:
+	root.size = Vector2i(1280, 720)
+	root.content_scale_factor = 1.5
+	menu.open(ShopCatalog.get_shop("emberforge"))
+	for page: String in ["wares", "work", "pack"]:
+		for i in 60:
+			await process_frame
+		var view := menu._root.get_viewport_rect().grow(0.5)
+		ok(menu._page() == page and range(3).all(func(i: int) -> bool: return not menu._body.get_child(i).visible or view.encloses(menu._body.get_child(i).get_global_rect())), "interface 1.5: %s stands whole in the picture" % page)
+		ok(menu._sel.side == {"wares": "wares", "work": "forge", "pack": "pack"}[page] and root.gui_get_focus_owner().is_visible_in_tree(), "    and its first row has the focus")
+		var cut := menu._root.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+			return l.is_visible_in_tree() and l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_parent().get_parent().get_parent() is Button and l.get_index() == 0 \
+					and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x + 1.5)
+		ok(cut.is_empty(), "    and every name can be read %s" % [cut.map(func(l: Label) -> String: return l.text)])
+		menu._turn(1)
+	menu.close()
+	root.content_scale_factor = 1.0
+	for i in 60:
+		await process_frame
+
+
 ## A full chest and a full pack: moving things both ways.
 func _chest(world: Node) -> void:
 	var menu := StashMenu.new()
@@ -146,11 +168,15 @@ func _run() -> void:
 			if not ShopCatalog.wares(shop).is_empty():
 				menu._select("wares", 0, StringName(ShopCatalog.wares(shop)[0].id))
 				await _cost(n + ": buy", func() -> void: menu._act(false), 3)
+			if menu._has_work():
+				await _cost(n + ": upgrade page", func() -> void: menu._turn(1))
+				await _cost(n + ": back to the wares", func() -> void: menu._turn(-1))
 			menu._select("pack", 0, StringName(PlayerData.bag[0].id))
 			await _cost(n + ": sell", func() -> void: menu._act(false), 3)
 			await _cost(n + ": sell all", func() -> void: menu._sell_all_loot())
 			await _cost(n + ": close", func() -> void: menu.close())
 	await _trade_is_right(menu)
 	await _chest(world)
+	await _large(menu)
 	print("SHOP COST %s" % ("PASSED" if fails == 0 else "FAILED %d" % fails))
 	OS.kill(OS.get_process_id())
