@@ -2320,6 +2320,12 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
+**Counters and chests (Dec 26).** `RowList` (`scripts/ui/menus/row_list.gd`) keeps the rows of `ShopMenu` and `StashMenu`: a refresh writes
+down what should stand there, rows that say the same stay, the others are built 3 ms a frame. A row's place is its meta `index`, never a
+captured number. `ItemGlyph` reads icons on a worker (`ItemGlyph.fetch` to have them ready). `ShopCatalog.stock_for` is worked out once a day and
+shop; `_fact(id)` is for looking only, `PlayerData.item(id)` for a copy of your own. Never call `get_script_method_list()` per item (it made
+each look-up 0.47 ms). Test, alone: `tests/shop_cost_test.gd` (no frame over 14 ms, and trade adds up).
+
 **Your own death (Dec 26).** `DeathCard` (`scripts/combat/death_card.gd`) draws the word, who did it and what it cost
 (`DeathCard.cost`, from `PlayerAssist`), all on a layer of its own. Every other layer in play gets a clear `CanvasModulate` for that time, so
 nothing on it is switched and nothing is lost: a new HUD layer needs `add_to_group(DeathCard.ASIDE)`. Notes, tips and titles wait

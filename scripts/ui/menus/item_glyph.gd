@@ -8,7 +8,7 @@ extends Control
 var item: Dictionary = {}:
 	set(v):
 		item = v
-		_tex = _icon(item.get("icon", ""))
+		_ask(item.get("icon", ""))
 		queue_redraw()
 ## For empty slots: draw this shape faintly.
 var ghost_shape := "":
@@ -32,21 +32,64 @@ var tint := Color(0.95, 0.91, 0.82)
 var _tex: Texture2D
 
 
-## icon path -> Texture2D (or null when missing). Checking the disk for every
-## slot on every bag refresh cost ~0.5 ms a slot.
-static var _icons := {}
+## Icons are read beside the game, one after the other, and kept: a counter shows forty at once.
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+static var _icons := {}        # path -> Texture2D, or null when there is none
+static var _asked := {}        # path -> the glyphs waiting for it
+static var _queue: PackedStringArray = []
+static var _reading := false
+
+var _waits := false            # its picture is on the way: nothing is drawn, not the line drawing for a blink
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-static func _icon(p: String) -> Texture2D:
-	if p == "":
-		return null
-	if not _icons.has(p):
-		_icons[p] = load(p) if ResourceLoader.exists(p) else null
-	return _icons[p]
+func _ask(p: String) -> void:
+	_tex = _icons.get(p)
+	_waits = p != "" and not _icons.has(p)
+	if _waits:
+		fetch([p])
+		_asked[p].append(weakref(self))
+
+
+## Has these read, before anybody looks at them.
+static func fetch(paths: Array) -> void:
+	for p: String in paths:
+		if p == "" or _icons.has(p) or _asked.has(p):
+			continue
+		_asked[p] = []
+		_queue.append(p)
+	if not _reading and not _queue.is_empty():
+		_reading = true
+		_read_on.call_deferred()
+
+
+static func _read_on() -> void:
+	var paths := _queue
+	_queue = []
+	Pace.background(func() -> void:
+		for p in paths:
+			var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
+			_came.call_deferred(p, tex)
+		_read_all.call_deferred(), "icons")
+
+
+static func _came(p: String, tex: Texture2D) -> void:
+	_icons[p] = tex
+	for w: WeakRef in _asked.get(p, []):
+		var g := w.get_ref() as ItemGlyph
+		if g and g.item.get("icon", "") == p:
+			g._tex = tex
+			g._waits = false
+			g.queue_redraw()
+	_asked.erase(p)
+
+
+static func _read_all() -> void:
+	_reading = false
+	fetch([])
 
 
 static func shape_for(it: Dictionary) -> String:
@@ -114,6 +157,8 @@ func _draw_icon() -> void:
 	var o := (size - Vector2(s, s)) * 0.5
 	if _tex != null:
 		draw_texture_rect(_tex, Rect2(o, Vector2(s, s)), false)
+		return
+	if _waits:
 		return
 	var shape := ghost_shape
 	var col := tint
