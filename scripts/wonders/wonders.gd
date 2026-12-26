@@ -180,7 +180,7 @@ func _make(id: String) -> Wonder:
 		Pace.built_in_play()
 		return null
 	await w.build()
-	if is_instance_valid(w):
+	if is_instance_valid(w) and is_inside_tree():   # the land may have been left meanwhile
 		w.built = true
 		BeyondReach.fit(w)
 		if spots.has(id):   # no place without something to find

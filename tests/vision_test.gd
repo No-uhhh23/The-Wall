@@ -3,13 +3,15 @@ extends SceneTree
 ## early counts for nothing, Tab and View end it, nothing hurts you meanwhile and everything does afterwards, also
 ## when it is cut short. Without a window it times the frames; with one, --film=DIR writes a film sheet's pictures:
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/vision_test.gd
-##   xvfb-run -a godot --fixed-fps 60 --path . --script res://tests/vision_test.gd -- --film=/tmp/film --scale=1.5
+##   xvfb-run -a godot --fixed-fps 60 --path . --script res://tests/vision_test.gd -- --film=/tmp/film --only=dawn --scale=1.5
 
 var failed := 0
 var story: Node
 var hero: Node3D
 var health: Node
 var film := ""
+var lying := 0
+var only := ""
 
 
 func _initialize() -> void:
@@ -27,6 +29,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--film="):
 			film = a.trim_prefix("--film=")
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=")
 		if a.begins_with("--scale="):
 			scale = float(a.trim_prefix("--scale="))
 	for i in 40:
@@ -87,7 +91,10 @@ func _start(which: String) -> void:
 		elif which == "ribs":
 			await story.play_vision(L.RIBS_ECHO, V.RIBS)
 		else:
-			await story.play_vision(L.ENDING_VISION[which], [], Color(0.22, 0.16, 0.05))
+			var lines: Array = L.ENDING_VISION[which].duplicate()
+			if lying > 0:
+				lines.append_array(L.VISION_SLEEPERS["dawn_one" if which == "dawn" and lying == 1 else "warden_more" if which == "warden" and lying > 1 else which].map(func(s: String) -> String: return s.format({"who": "Edda and Tam", "first": "Edda"})))
+			await story.play_ending(lines, which, lying)
 		_done = true)
 
 
@@ -213,7 +220,9 @@ func _harm() -> void:
 
 
 func _whole() -> void:
-	for which in ["beacon", "ribs", "dawn"]:
+	for told: Array in [["beacon", 0], ["ribs", 0], ["dawn", 0], ["dawn", 1], ["dawn", 3], ["warden", 1], ["warden", 2], ["home", 3]]:
+		var which: String = told[0]
+		lying = told[1]
 		_start(which)
 		var worst := 0.0
 		var over := 0
@@ -230,6 +239,7 @@ func _whole() -> void:
 			over += 1 if ms > 16.0 else 0
 			t += 1.0 / 60.0
 		all.sort()
+		lying = 0
 		_check(_done, "%s runs through by itself in %.0f s" % [which, t])
 		_check(over == 0, "%s: worst frame %.1f ms, middle %.1f, 99 of 100 under %.1f" % [which, worst, all[all.size() / 2], all[int(all.size() * 0.99)]])
 
@@ -247,11 +257,14 @@ func _cut_short() -> void:
 
 func _film() -> void:
 	DirAccess.make_dir_recursive_absolute(film)
-	for which: String in ["beacon", "ribs", "dawn"]:
+	for which: String in ["beacon", "ribs", "dawn", "warden", "home"]:
+		if only != "" and which != only:
+			continue
+		lying = 2
 		_start(which)
 		var t := 0.0
 		var k := 0
-		var stop := 9.0 if which == "dawn" else 100.0
+		var stop := 100.0
 		RenderingServer.render_loop_enabled = false
 		while not _done and t < stop:
 			await process_frame

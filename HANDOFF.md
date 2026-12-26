@@ -147,6 +147,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   `_SHUT_GATE`, all recorded). Test: `castle_level_test` (all six heroes; test fights, 3 minutes; `-- --runs=0` seconds).
 - **One sign at a time beyond the Wall** (`Notices.land_title`): longer news waits for the name of the land, a quick word goes under it, the name waits for a card already up there, the journal looks again
   later. The compass drops the mark of a place where the story's own mark stands (`EssentialsHud.SAME_SPOT`). Test: `signs_test` (a minute, real land).
+- **The endings in pictures** (`EndingPlay`, twelve on top of `VisionPlay`; `StoryVision.ENDINGS`, `StoryBeyond.play_ending`): a picture for every line, each ending in its own light (`sun` in
+  shadow_sheet.gdshader), the last ones for those who sleep at the Shrine (`lying`). Tests: `vision_test` (`-- --film=DIR --only=warden`), `vision_shots` (`-- --ending=home --lying=2 --at=48:1:4`).
+- **People of the towns beyond** come up out of sight, one at a time and piece by piece (`BeyondTownLife._made_whole`, `TownFolk.make`): in no group and no list until they are dressed.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

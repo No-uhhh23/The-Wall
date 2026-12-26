@@ -9,17 +9,25 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := "user://vision"
+	var ending := "dawn"
+	var lying := 0
 	var at := "20:0:3.4,20:1:1.2,20:1:4,21:0:1,21:0:1.5,21:0:3.5,22:0:2.2,22:0:4.6,22:0:7,23:0:1,23:0:4,23:0:8,24:0:0.8,24:0:3,24:1:1.2,24:1:6,25:0:3,25:1:3.2,25:2:5,26:0:3.6,26:1:2.6,26:1:5.5,26:2:3"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 		if a.begins_with("--at="):
 			at = a.trim_prefix("--at=")
+		if a.begins_with("--ending="):
+			ending = a.trim_prefix("--ending=")
+		if a.begins_with("--lying="):
+			lying = int(a.trim_prefix("--lying="))
 	var drawn := DisplayServer.get_name() != "headless"
 	DirAccess.make_dir_recursive_absolute(out)
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
-	var play := VisionPlay.new()
+	var play := EndingPlay.new()
+	play.ending = ending
+	play.lying = lying
 	layer.add_child(play)
 	await process_frame
 	play.set_process(false)

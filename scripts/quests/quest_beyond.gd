@@ -540,7 +540,7 @@ func _prompts() -> void:
 				best = d
 				_near = u
 	for u in towns.uses.values() + [towns.home_use()]:
-		if u.is_empty() or not (u.get("who") == null or is_instance_valid(u.who)):
+		if u.is_empty() or u.has("who") and not is_instance_valid(u.who):      # a freed person equals null
 			continue
 		var d2 := player.global_position.distance_to(u.who.global_position if u.has("who") else u.at)
 		if d2 < u.r and d2 < best:

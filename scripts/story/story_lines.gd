@@ -426,6 +426,7 @@ const VISION_SLEEPERS := {
 	"dawn": ["At the Shrine of Accord, people sit up and ask what day it is.", "One of them does not. {first} slept the longest, and the Beacon was hungry."],
 	"dawn_one": ["At the Shrine of Accord, a candle goes out. {first} slept the longest, and the Beacon was hungry."],
 	"warden": ["At the Shrine of Accord, {who} wakes with your name in mind, and does not know why."],
+	"warden_more": ["At the Shrine of Accord, {who} wake with your name in mind, and do not know why."],
 	"home": ["On its way to sleep it stops at the Shrine of Accord and sets down what it has been carrying. {who}. Gently, one at a time."],
 }
 

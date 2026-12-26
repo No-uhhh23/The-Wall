@@ -8,6 +8,7 @@ uniform vec2 lamp = vec2(0.5, 0.6);
 uniform float dark : hint_range(0.0, 1.0) = 1.0;     // 1 = the lamp is down
 uniform float night : hint_range(0.0, 1.0) = 0.0;    // the dream: moonlight, not a lamp
 uniform float crystal : hint_range(0.0, 1.0) = 0.0;  // the visions: lit blue through the Beacon's crystal
+uniform float sun : hint_range(0.0, 1.0) = 0.0;      // the endings: how much of that is daylight
 
 
 void fragment() {
@@ -47,6 +48,7 @@ void fragment() {
 	if (crystal > 0.5) {
 		light = mix(vec3(0.012, 0.026, 0.088), vec3(0.115, 0.235, 0.50), exp(-dot(to, to) * 1.25) * flick);
 		light += vec3(0.20, 0.18, 0.12) * exp(-dot(to, to) * 9.0) * flick;
+		light = mix(light, warm * vec3(0.82, 0.86, 0.88), sun);
 		flame = smoothstep(0.03, 0.42, c.r - c.b);
 	}
 	if (night > 0.5) {
