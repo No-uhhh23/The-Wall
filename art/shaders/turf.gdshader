@@ -98,9 +98,9 @@ void vertex() {
 	bool steppe = silver > 0.25 + 0.5 * CUSTOM0.w;
 	vec4 tuft = vec4(0.0);
 	if (steppe) {
-		float full = smoothstep(0.32, 0.52, nm.b * 0.55 + nb.b * 0.45 + (COLOR.a - 0.5) * 0.6);
+		float full = smoothstep(0.28, 0.48, nm.b * 0.55 + nb.b * 0.45 + (COLOR.a - 0.5) * 0.6);
 		vec3 rel = VERTEX - root;
-		tuft = st_tuft(root.xz, mix(0.55, 1.0, full));
+		tuft = st_tuft(root.xz, mix(0.72, 1.0, full));
 		root.xz = st_root(root.xz, tuft);
 		root.y = land_at(root.xz) - 0.01;
 		VERTEX = root + rel;

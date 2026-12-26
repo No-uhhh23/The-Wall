@@ -59,7 +59,7 @@ Blade st_blade(vec2 root, vec3 rel, vec3 side, float t, vec4 tuft, float phase) 
 	// Old short leaves outside, young tall ones within; the outer ones hang over.
 	float lift = tall * mix(1.12, 0.55, rim * rim) * mix(0.6, 1.2, h2);
 	rel.y *= lift;
-	float hang = rel.y * t * (cushion ? 1.6 : mix(0.15, 0.95, rim) * mix(0.6, 1.3, h1));
+	float hang = rel.y * t * (cushion ? 1.6 : mix(0.15, 0.80, rim) * mix(0.6, 1.2, h1));
 	b.width = mix(0.60, 1.20, h2) * mix(0.6, 1.0, smoothstep(0.0, 0.3, t));
 	if (b.stalk > 0.5) {
 		// A seed head on a thin stem: the bend of the leaf moves up under the ear.
@@ -71,9 +71,12 @@ Blade st_blade(vec2 root, vec3 rel, vec3 side, float t, vec4 tuft, float phase) 
 		b.width = t < 0.5 ? 0.20 : t < 0.9 ? 0.95 : 0.0;
 	}
 	rel.xz += out_ * hang;
-	rel.y -= hang * t * 0.35;
+	rel.y -= hang * t * 0.62;
 	b.rel = rel;
+	// A leaf hangs over its flat side, never over its edge.
 	side.xz = r * side.xz;
+	vec2 across = vec2(-out_.y, out_.x) * length(side.xz);
+	side.xz = mix(side.xz, dot(across, side.xz) < 0.0 ? -across : across, smoothstep(0.0, 0.5, rim) * 0.85);
 	b.side = side;
 	b.tone = fract(tuft.z * 5.3);
 	b.light = mix(0.84, 1.14, h2) * mix(0.9, 1.1, b.tone) * (1.0 + 0.8 * b.stalk * step(0.5, t));
