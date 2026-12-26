@@ -19,6 +19,7 @@ stencil_mode write, compare_always, 2;
 #include "res://art/shaders/include/trail_mask.gdshaderinc"
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 #include "res://art/shaders/include/turf_life.gdshaderinc"
+#include "res://art/shaders/include/steppe_life.gdshaderinc"
 
 uniform float ground_tile = 3.5;
 // Height of every 4 m corner of the land, so each blade stands exactly on
@@ -92,6 +93,20 @@ void vertex() {
 	ground /= max(sum, 0.01);
 	ground *= 1.0 + (nb.r - 0.5) * 0.56 + (nm.r - 0.5) * 0.14;
 
+	// The steppe: its blades stand together in tufts, worn ground between.
+	// COLOR.a: how thick it grows here (0.5 = open ground; more at rocks and in hollows).
+	bool steppe = silver > 0.25 + 0.5 * CUSTOM0.w;
+	vec4 tuft = vec4(0.0);
+	if (steppe) {
+		float full = smoothstep(0.32, 0.52, nm.b * 0.55 + nb.b * 0.45 + (COLOR.a - 0.5) * 0.6);
+		vec3 rel = VERTEX - root;
+		tuft = st_tuft(root.xz, mix(0.55, 1.0, full));
+		root.xz = st_root(root.xz, tuft);
+		root.y = land_at(root.xz) - 0.01;
+		VERTEX = root + rel;
+		keep *= tuft.w;
+	}
+
 	float worn = smoothstep(0.645, 0.70, nm.r * 0.6 + nm.g * 0.4) * earth;   // where the earth really shows
 	float lush = 1.0 - worn * 0.8;
 	lush *= 1.0 - smoothstep(0.15, 0.55, trail_cover(root, nm).x);
@@ -101,8 +116,10 @@ void vertex() {
 
 	v_t = UV.y;
 	v_s = UV2.x;
-	Blade b = tl_blade(root.xz, VERTEX - root, NORMAL, UV.y, dry * (1.0 - away));
-	float wide = CUSTOM0.z * size * b.width * mix(1.1, 2.4, away) * sqrt(keep);
+	Blade b;
+	if (steppe) b = st_blade(root.xz, VERTEX - root, NORMAL, UV.y, tuft, CUSTOM0.w);
+	else b = tl_blade(root.xz, VERTEX - root, NORMAL, UV.y, dry * (1.0 - away));
+	float wide = CUSTOM0.z * size * b.width * mix(1.1, steppe ? 3.0 : 2.4, away) * sqrt(keep);
 	VERTEX = root + b.rel * tall + b.side * wide;
 	if (keep <= 0.001) {
 		VERTEX = root;
@@ -115,6 +132,8 @@ void vertex() {
 	vec3 warm = mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
 	warm *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
 	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass
+	// Glass grass: each tuft its own cold shade, and the ends catch the light.
+	if (steppe) v_col *= mix(vec3(0.90, 1.04, 1.02), vec3(1.08, 0.98, 1.10), b.tone) * mix(0.92, 1.32, UV.y);
 }
 
 void fragment() {
