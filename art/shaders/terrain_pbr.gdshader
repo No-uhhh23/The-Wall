@@ -228,10 +228,12 @@ void fragment() {
 	}
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
-	// The photos of soil, grass and snow are laid on from above. On a bank they ran down it in streaks:
+	// The photos of soil and grass are laid on from above. On a bank they ran down it in streaks:
 	// from some 42 degrees they pass over to lying on it from the side, facing the nearest of eight ways.
-	Lay lay_a = Lay(p.xz, dpx.xz, dpy.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0));
-	Lay lay_b = lay_a;
+	// (Snow stays as it fell: it has no grain to run, and from the side it only looked rough and dark.)
+	Lay fallen = Lay(p.xz, dpx.xz, dpy.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0));
+	Lay lay_a = fallen;
+	Lay lay_b = fallen;
 	float over = smoothstep(0.75, 0.70, wn.y + (nf.b - 0.5) * 0.06);
 	if (over > 0.0) {
 		float way = atan(wn.z, wn.x) * 1.2732395;
@@ -531,7 +533,7 @@ void fragment() {
 			vec2 ls = textureLod(land_normal, (p.xz - world_min) / (world_size + land_texel), 2.6).rg * 2.0 - 1.0;
 			soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
 		}
-		Surf sn = ground_layer(L_SNOW, lay_a, lay_b, over, soft_n, kg, kf, detail, far);
+		Surf sn = ground_one(L_SNOW, fallen, soft_n, kg, kf, detail, far);
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);

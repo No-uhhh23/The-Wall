@@ -2326,7 +2326,7 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
   cushions, bare grit between. No blade more than before. Thicker at rocks and in hollows (`BeyondGroundCover._shelter`
   puts that in the instance colour's alpha, rocks from `BeyondScatter.stones_near`). Its pebbles use
   `BeyondRocks.material("glass_pebble")`. Mats of low growth are painted by `terrain_pbr`.
-- Steep ground: `terrain_pbr` lays soil, grass and snow on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
+- Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
   of eight ways; both lays are read only in the narrow strip where one passes into the other).
 - Look: `tests/air_shots.gd -- --cover=1 [--scatter=1]` (Vulkan). Cost: `/mnt/project-files/overnight/landcost.gd`.
 
