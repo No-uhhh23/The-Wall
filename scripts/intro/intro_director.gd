@@ -135,6 +135,7 @@ func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
+	_seen = true
 	if ledge != FOOT:
 		_key(L.KEYS_WALK)
 		hosts.show_objective(7.0)
@@ -188,6 +189,7 @@ var _still := 0.0
 var _stood := Vector3.INF
 var _furthest := 0.0
 var _lost_at := -1.0
+var _seen := false           # the loading screen is gone: from here on you can stand about
 var _bend := -1
 
 
@@ -261,7 +263,8 @@ func _physics_process(delta: float) -> void:
 		if _astray == 0.0:
 			_footing = p
 			_think(int(at.x), at.y)
-		_show_the_way(int(at.x), clampf(at.y, 0.0, trail.leg_length), delta)
+		if _seen:
+			_show_the_way(int(at.x), clampf(at.y, 0.0, trail.leg_length), delta)
 	else:
 		_airborne += delta
 		if p.y < _footing.y - FALLS or _airborne > 3.0:

@@ -243,7 +243,7 @@ func _process(delta: float) -> void:
 	var quiet := RoadQuiet.on and not EssentialsSettings.chosen(CalmFade.KEY, false)      # the climb: only while you run or are hurt
 	if quiet and not _was_quiet:
 		_calm.put_away()
-	_coming_back = (_coming_back or _was_quiet) and not quiet
+	_coming_back = (_coming_back or _was_quiet) and not RoadQuiet.on      # switched on in the settings on the way: at once
 	_was_quiet = quiet
 	_weapon_label.visible = not quiet
 	var fight := CalmFade.fighting(_combatant)
