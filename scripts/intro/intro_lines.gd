@@ -123,20 +123,21 @@ const ON_THE_WAY := {
 }
 
 # --- The tour. One thing to look at in each place, and the rule is in the story.
+## A third entry names what is looked at while it is said (IntroDirector._seen_things).
 const TOUR := {
 	"TourMarket": [
 		[GUIDE, "Market Row. Everything on these tables came back through the Wall on somebody's back."],
-		[GUIDE, "See the boot on the end? One boot. Two years it's been for sale."],
+		[GUIDE, "See the boot on the end? One boot. Two years it's been for sale.", "boot"],
 		[GUIDE, "Wat Tarrant's. He'd taken it off to shake out a stone, over there, and then he had to run. He comes by every market day to see if it's gone."],
-		["", "It's a good boot. The left."],
+		["", "It's a good boot. The left.", "boot"],
 		[GUIDE, "I've told him to buy it back. He says he's not paying twice for a boot."],
 	],
 	"TourShrine": [
-		[GUIDE, "The Shrine of Accord. That's the first rule, and it's the short one. Nobody draws steel in the outpost."],
+		[GUIDE, "The Shrine of Accord. That's the first rule, and it's the short one. Nobody draws steel in the outpost.", "shrine"],
 		[GUIDE, "I saw it broken once. The whole market put down what it was holding and turned round. Nobody shouted. I still think about how quiet it was."],
 	],
 	"TourDuelRing": [
-		[GUIDE, "The Ring. I'll tell you about Sela Voss, and then you'll know how it works."],
+		[GUIDE, "The Ring. I'll tell you about Sela Voss, and then you'll know how it works.", "ring"],
 		[GUIDE, "A man called Brannock killed her on the far side, for a ring and a good coat. She woke in the Moonwell. Everybody does. She walked here in her wet shirt, stood where you're standing, and said his name."],
 		[GUIDE, "He didn't have to come. But this is a small town, and we remember who stays home. So he came. She won."],
 		[GUIDE, "If he'd won he'd have kept the lot. That's the rule. She took the ring back and let him have the coat. Said it never did fit her."],
@@ -148,8 +149,8 @@ const TOUR := {
 		[ASSESSOR, "So I see. Both boots."],
 	],
 	"TourWallGate": [
-		[GUIDE, "And there it is."],
-		[GUIDE, "The stone by the gate fell off it, one winter. Go on. Everybody wants to. Put your hand on it."],
+		[GUIDE, "And there it is.", "gate"],
+		[GUIDE, "The stone by the gate fell off it, one winter. Go on. Everybody wants to. Put your hand on it.", "stone"],
 	],
 }
 ## After the Ring's story: a bout with wooden swords (PracticeBout). He counts, of course.
@@ -181,7 +182,7 @@ const TOUR_ORDER := ["TourMarket", "TourShrine", "TourDuelRing", "TourExchange",
 const FOLLOW := "Follow %s" % GUIDE
 ## The Shrine's crystal, as you come past it. Nobody explains.
 const SHARD_LEANS := [
-	["", "The light in the crystal has moved. It's lying over on its side, the way the candle did. It's lying toward me."],
+	["", "The light in the crystal has moved. It's lying over on its side, the way the candle did. It's lying toward me.", "shrine"],
 	[GUIDE, "It does that."],
 	["", "He doesn't look like a man who has seen it do that."],
 ]
@@ -192,7 +193,7 @@ const INN_GUIDE := [
 ]
 const INN_TALK := [
 	[INNKEEPER, "Feet, love. Thank you. Sit. Eat that, it's hot. You too, Odric, you're dripping."],
-	["", "Behind her is a wall of keys, one to a hook. Some of them have dust on."],
+	["", "Behind her is a wall of keys, one to a hook. Some of them have dust on.", "keys"],
 	[INNKEEPER, "Those rooms are let. They'll want their keys when they come in."],
 	[GUIDE, "Some of those have been let since before the roof was..."],
 	[INNKEEPER, "They'll want them when they come in, Odric."],

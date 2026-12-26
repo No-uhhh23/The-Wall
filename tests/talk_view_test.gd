@@ -294,6 +294,63 @@ func _room() -> void:
 		await _frames(int(fps * 1.7))
 		_tell("interface size %.1f, four answers" % scale)
 	root.content_scale_factor = 1.0
+	# A fire where the view would stand first, and one before the face.
+	var fire := _block(Vector3(0.62, 1.2, 0.62), Vector3(0.7, 2.4, 0.5))
+	fire.collision_layer = TalkView.FIRE
+	await _frames(20)
+	await _talk(a, "a fire at your shoulder")
+	ok(p.global_position.distance_to(Vector3(0, p.global_position.y, 0)) < 0.1, "nobody bumps into the body of a flame")
+	fire.free()
+	# A long talk: from the other shoulder once, as a line begins; a stranger's name goes and comes back.
+	var c := _person("Maren", Vector3(-2.6, 0, -5.0))
+	c.get_node("NameLabel").text = "Maren"
+	await _frames(60)
+	var tag: Label3D = c.get_node("NameLabel")
+	var named := tag.modulate.a
+	_fresh()
+	var talk := []
+	for i in 7:
+		talk.append(["Odric", "Line %d of a long talk, long enough to be read for a moment." % i])
+	box.say(talk)
+	var sides := []
+	var moved := 0       # frames in the middle of a line in which the view set out again
+	for i in 7:
+		await process_frame
+		_look(a, false)
+		var side: float = box._view._place[0]
+		if sides.is_empty() or sides.back() != side:
+			sides.append(side)
+		for k in int(fps * 2.2):
+			await process_frame
+			_look(a, k > int(fps * 2.0))
+			moved += int(box._view._place[0] != side)
+		if i == 3:
+			ok(named > 0.5 and tag.modulate.a < 0.05, "a stranger's name fades while the face is shown (%.2f, then %.2f)" % [named, tag.modulate.a])
+			Notices.tell("News that can wait.")
+			await _frames(int(fps * 0.5))
+			ok(Notices._it._card.modulate.a < 0.05, "news stays off the face")
+		box._finish_typing()
+		box._advanced.emit()
+	ok(sides.size() == 2 and moved == 0 and stats.seen == stats.frames and stats.step <= 0.3, "seven lines: %d places, %d changes inside a line, face whole in %d of %d, biggest step %.2f m %s" % [sides.size(), moved, stats.seen, stats.frames, stats.step, stats.why])
+	await _frames(int(fps * 2.5))
+	ok(tag.modulate.a > 0.5 and Notices._it._card.modulate.a > 0.5, "afterwards the name and the news are there (%.2f, %.2f)" % [tag.modulate.a, Notices._it._card.modulate.a])
+	# Somebody whose way leads right between the two goes round them.
+	box.say([["Odric", "One."], ["Odric", "Two."]])
+	await _frames(int(fps))
+	var at := Vector3(-5, 0, -1.2)
+	var nearest := 9.0
+	for i in int(fps * 9.0):
+		var to := Vector3(5, 0, -1.2) - at
+		at += TalkView.round_us(at, to.normalized()) * 1.6 / fps
+		nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(Vector2(at.x, at.z), Vector2(0, 0), Vector2(0, -2.4)).distance_to(Vector2(at.x, at.z)))
+	ok(nearest > 1.0 and at.distance_to(Vector3(5, 0, -1.2)) < 1.0, "a passer-by goes round: never nearer than %.1f m, %.1f m from where they were going" % [nearest, at.distance_to(Vector3(5, 0, -1.2))])
+	for i in 2:
+		box._finish_typing()
+		box._advanced.emit()
+		await _frames(2)
+	ok(TalkView.round_us(Vector3(-2, 0, -1.2), Vector3.RIGHT) == Vector3.RIGHT, "after the talk everybody walks as before")
+	c.free()
+	await _frames(40)
 	# Two who take turns, skipped as fast as fingers go.
 	var b2 := _person("Maren", Vector3(1.9, 0, -1.6))
 	await _frames(30)

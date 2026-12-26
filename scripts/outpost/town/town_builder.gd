@@ -1556,7 +1556,7 @@ func _build_districts() -> void:
 		_banner_pole(tm, p + Vector3(0.9, 0, 0), i)
 	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
 	await Pace.rest("town: district piece")
-	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
+	marker_nodes["TourDuelRing"] = dr + Vector3(15.8, 0, 0)      # by the way in: the Ring behind him, no fire between
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: duel ring")
 	await Pace.rest("town: district piece")

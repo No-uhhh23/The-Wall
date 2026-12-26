@@ -15,6 +15,8 @@ var hosts: OutpostHosts
 ## The boulder by the Wall gate, and where to stand to touch it (INF when there was no room).
 var stone_at := Vector3.INF
 var boot_at := Vector3.INF
+## What Odric shows on the tour, by the names TOUR (intro_lines.gd) has for them. The view goes there (TalkView).
+var things := {}
 var _yours: Node3D
 var _shine: OmniLight3D
 
@@ -25,10 +27,26 @@ func build() -> void:
 		_boot(town)
 	await Pace.rest("tour: boot")
 	_wall_stone()
+	if stone_at.is_finite():
+		_point("stone", stone_at + Vector3(0, 1.3, 0), 3.4, 14.0)
+	_point("gate", hosts.spot("TourWallGate") + Vector3(0, 7.0, -14.0), 15.0, 60.0)      # the two posts, and the Wall over them
+	if town:
+		_point("ring", Vector3(PracticeBout.RING.x, town._gy(PracticeBout.RING.x, PracticeBout.RING.z), PracticeBout.RING.z) + Vector3(0, 0.6, 0), 6.5, 30.0)
 	await Pace.rest("tour: stone")
 	await get_tree().physics_frame
 	_keys()
 	refresh()
+
+
+## Something to look at: its middle, how tall the picture takes it to be, and from how far it is worth it.
+func _point(called: String, at: Vector3, tall: float, seen_from: float) -> void:
+	var n := Marker3D.new()
+	n.name = "Look_" + called
+	n.position = at
+	n.set_meta("tall", tall)
+	n.set_meta("seen_from", seen_from)
+	add_child(n)
+	things[called] = n
 
 
 const CRATE := 0.62
@@ -95,6 +113,7 @@ func _boot(town: TownBuilder) -> void:
 	boot.visibility_range_end = 60.0
 	add_child(boot)
 	boot_at = spot
+	_point("boot", spot + Vector3(0, 0.22, 0), 0.62, 14.0)
 
 
 ## It came down one winter and nobody could shift it, so the road goes round. A pale patch at the
@@ -260,6 +279,7 @@ func _keys() -> void:
 	root.transform = Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), k - out * (out.dot(k - (hit.position as Vector3))) + Vector3(0, 0.78, 0) + out * 0.03)
 	root.position += root.basis.x * 1.0      # between the windows, over the bottles
 	add_child(root)
+	_point("keys", root.position, 1.5, 9.0)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1204
 	var tm := TownMesh.new()
