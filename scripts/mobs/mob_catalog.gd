@@ -243,7 +243,7 @@ const MOBS := {
 	# Carries what it stole from everybody else, and runs (filch.gd steers it,
 	# filch_visits.gd brings it now and then). Never fights.
 	&"filch": {
-		"name": "Filch", "plan": "biped", "biomes": [], "size": 0.72, "model": "cinder_imp",
+		"name": "Filch", "named": true, "plan": "biped", "biomes": [], "size": 0.72, "model": "cinder_imp",
 		"tint": Color(1.35, 2.1, 1.45), "doused": true,
 		"death_fx": "dust",
 		"health": 60.0, "walk": 2.6, "run": 8.3, "aggro": 0.0, "leash": 400.0,

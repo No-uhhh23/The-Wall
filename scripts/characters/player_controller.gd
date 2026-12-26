@@ -30,6 +30,7 @@ var lock_lift := 0.0
 var lock_tilt := 0.0
 var lock_turn := 0.0
 var lock_gap := 0.0
+var _fallen := 0.0          # you lie there: the view rises over you, and you are in the middle of it
 var _eye := Vector3.INF
 const SIDE := 0.62           # metres to the right of your own back
 var _side := SIDE
@@ -130,14 +131,23 @@ func _process(delta: float) -> void:
 	else:
 		_eye = Vector3.INF
 		pivot.global_position = shoulder
+	_fallen = lerpf(_fallen, 1.0, 1.0 - exp(-2.2 * delta)) if body.is_dead() else 0.0
+	if _fallen > 0.0:
+		pivot.global_position = pivot.global_position.lerp(_lying(at), _fallen)
 	# Aiming may raise the pitch limit; ease back inside it afterwards.
 	var hi := deg_to_rad(max_pitch_deg)
 	if _pitch > hi:
 		_pitch = lerpf(_pitch, hi, 1.0 - exp(-8.0 * delta))
 	# The view turns, `_yaw` doesn't: forward still leads straight to the foe.
 	var turn := lock_turn * (atan(_side / (_arm.arm.spring_length + lock_gap)) + 0.03) if lock_turn > 0.001 else 0.0
-	pivot.rotation = Vector3(_pitch + lock_tilt, _yaw + turn, 0.0)
-	_arm.place(delta, _side * (1.0 - eye_blend))
+	pivot.rotation = Vector3(lerpf(_pitch + lock_tilt, clampf(_pitch, -0.9, -0.55), _fallen), _yaw + turn, 0.0)
+	_arm.place(delta, _side * (1.0 - eye_blend) * (1.0 - _fallen))
+
+
+## What the view turns about while you lie there: a little this side of you, so you and whoever stands over you are clear of the words.
+func _lying(at: Vector3) -> Vector3:
+	var hips: Node3D = body.look.get_slot("hips") if body.look and is_instance_valid(body.look) else null
+	return (hips.global_position if hips and hips.is_inside_tree() else at) + Vector3(0, 0.1, 0) + Basis(Vector3.UP, _yaw).z * 0.35
 
 
 ## How far right of you the camera can sit: less when a wall is in the way.

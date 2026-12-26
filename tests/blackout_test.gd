@@ -98,17 +98,6 @@ func _run() -> void:
 	hosts.fade_to(0.0, 0.2)
 	await _frames(40)
 	ok(hosts.dialogue.layer == 20, "then it is where it was")
-	# Dying, and the Moonwell after it.
-	var hud: CombatHud = root.find_children("*", "CombatHud", true, false)[0]
-	hud.death("a test")
-	root.find_children("*", "EssentialsHud", true, false)[0].recap("Your pack lies where you fell.")
-	await _frames(140)
-	ok("DeathWords" in str(_over()), "what became of your things is read over it")
-	root.find_children("DeathWords", "CanvasLayer", true, false)[0].name = "Blackout"
-	await _dark("a death")
-	hud.death_clear()
-	await _frames(20)
-	ok(not Blackout.is_dark() and Notices._it._prompt.modulate.a == 1.0, "back after it")
 	# The music card: some seconds, away in a talk, back when the book closes.
 	var book: Node = root.find_children("*", "SongbookMenu", true, false)[0]
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

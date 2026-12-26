@@ -29,8 +29,7 @@ var _target_bar: VitalBar
 var _target: Node3D
 var _target_until := 0
 var _overlay: Control
-var _death: ColorRect
-var _death_label: Label
+var _death: DeathCard
 var _banner_tw: Tween
 var _target_stance: VitalBar
 var _target_tag: Label
@@ -175,14 +174,7 @@ func _build() -> void:
 	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_child(_banner_sub)
 
-	_death = Blackout.sheet(self, Color(ArtStyle.PALETTE.ink, 0.0))
-	_death.theme = root.theme
-	_death.visible = false
-	_death_label = _font_label(56, ArtStyle.PALETTE.crimson.lightened(0.25))
-	_death_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_death_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_death.add_child(_death_label)
+	_death = DeathCard.on(self)
 
 
 var _forged: Control
@@ -384,13 +376,10 @@ func banner(title: String, sub: String) -> void:
 	tw.tween_property(_banner, "modulate:a", 0.0, 0.6)
 
 
-func death(killer_name: String, how := "") -> void:
-	_death.visible = true
-	_death_label.text = "Fallen" + ("\n\nSlain by %s" % killer_name if killer_name != "" else ("\n\n" + how if how != "" else ""))
-	_death_label.add_theme_font_size_override("font_size", 56)
-	_death.create_tween().tween_property(_death, "color:a", 0.72, 1.6)
+## You fell; `how` goes under the word. What you lost comes from PlayerAssist (DeathCard.cost).
+func death(how: String) -> void:
+	_death.fall(how)
 
 
 func death_clear() -> void:
-	_death.visible = false
-	_death.color.a = 0.0
+	_death.clear()

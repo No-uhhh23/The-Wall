@@ -294,6 +294,8 @@ func _update_aim_camera(delta: float) -> void:
 		if body is Adventurer and body.mount:      # further back from a dragon than from a pony
 			k *= body.mount.camera_room()
 		k *= 1.0 + _view.x
+		if not alive:
+			k = maxf(k, REST_ARM_K * 1.2)      # room for all of you, lying there
 		_arm.spring_length = lerpf(_arm.spring_length, _arm_length * k, 1.0 - exp(-6.0 * delta)) * (1.0 - fp)
 	if _pc:
 		if "aim_sens_scale" in _pc:
@@ -649,9 +651,11 @@ func _on_died(killer: Node) -> void:
 	_dead_t = 0.0
 	combatant.lock_target = null
 	if killer == null and body.fall and body.fall.killed_by_fall:
-		hud.death("", "The fall was too far." + ("\nYour pack is safe." if body.fall.keeps_pack() else ""))
+		hud.death("The fall was too far.")
+		if body.fall.keeps_pack():
+			DeathCard.cost("Your pack is safe.")
 	else:
-		hud.death(Combat.display_name_of(killer) if killer else "")
+		hud.death(DeathCard.by(killer))
 
 
 ## Shakes the camera (a hard landing).

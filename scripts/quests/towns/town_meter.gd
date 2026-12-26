@@ -22,6 +22,7 @@ var _black: ColorRect
 
 func _ready() -> void:
 	layer = 8
+	add_to_group(DeathCard.ASIDE)
 	_dark = _cover(Color.WHITE)
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()

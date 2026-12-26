@@ -202,7 +202,7 @@ func _in_the_dark(on: bool) -> void:
 
 ## A key hint nobody can see can't be pressed. The key still turns the page of a talk.
 func _input(event: InputEvent) -> void:
-	if _dark and DialogueBox.speaking == 0 and event.is_action_pressed("interact"):
+	if (_dark or DeathCard.up) and DialogueBox.speaking == 0 and event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 
 
@@ -216,7 +216,7 @@ func _leave() -> void:
 
 ## A menu, a shop or the loading screen is in front.
 func _covered() -> bool:
-	if Pace.screen or _scene == null or TitleCard.alone:
+	if Pace.screen or _scene == null or TitleCard.alone or DeathCard.alone():
 		return true
 	for n in get_tree().get_nodes_in_group("modal_ui") + get_tree().get_nodes_in_group("game_menu"):
 		if n.get("is_open"):
@@ -234,7 +234,7 @@ func _tick_notice(delta: float) -> void:
 		if _notice_t < stay + FADE_OUT:
 			return
 		_notice = {}
-	while not _notices.is_empty():
+	while not _notices.is_empty() and not DeathCard.up:
 		var n: Dictionary = _notices.pop_front()
 		if n.has("until") and _now() > n.until:
 			continue
@@ -264,7 +264,7 @@ func _tick_line(delta: float) -> void:
 		if _line_t < stay + FADE_OUT:
 			return
 		_line = {}
-	while not _lines.is_empty():
+	while not _lines.is_empty() and not DeathCard.up:
 		var l: Dictionary = _lines.pop_front()
 		if l.has("until") and _now() > l.until:
 			continue
@@ -346,6 +346,7 @@ func _show_ask() -> void:
 func _ready() -> void:
 	_it = self
 	layer = 15
+	add_to_group(DeathCard.ASIDE)
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_rows = VBoxContainer.new()
 	_rows.theme = UiTheme.get_theme()

@@ -117,6 +117,9 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	modulate.a = 0.0 if DeathCard.up else 1.0      # it waits until you are awake
+	if DeathCard.up:
+		return
 	_t += delta
 	if not _next.is_empty() and _t > DRAW + IN + _hold:
 		_turn = maxf(_turn, 0.0) + delta

@@ -46,7 +46,6 @@ var _tip_body: Label
 var _tip_tw: Tween
 var _tip_queue: Array = []
 var _tip_busy := false
-var _recap: Label
 var _beyond_label: Control
 
 
@@ -128,27 +127,6 @@ func _ready() -> void:
 	tv.add_child(_tip_body)
 	_tip.add_child(tv)
 	root.add_child(_tip)
-
-	_recap = UiTheme.label("", "Italic", true)
-	_recap.anchor_left = 0.5
-	_recap.anchor_right = 0.5
-	_recap.anchor_top = 0.5
-	_recap.anchor_bottom = 0.5
-	_recap.offset_left = -330
-	_recap.offset_right = 330
-	_recap.offset_top = 120
-	_recap.offset_bottom = 200
-	_recap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_recap.add_theme_font_size_override("font_size", 22)
-	_recap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_recap.add_theme_constant_override("outline_size", 6)
-	_recap.modulate.a = 0.0
-	_recap.theme = root.theme
-	var over := CanvasLayer.new()      # part of the death's own words
-	over.layer = Blackout.LAYER + 1
-	over.name = "DeathWords"
-	add_child(over)
-	over.add_child(_recap)
 
 	EssentialsSettings.changed().connect(func(k: String, _v: Variant) -> void:
 		if k == "compass":
@@ -425,7 +403,7 @@ func _next_tip() -> void:
 		return
 	_tip_busy = true
 	# One thing to read at a time, and the song's name stands where a long card would.
-	if TitleCard.due > 0 or SkillBar.telling() or not visible or Notices.busy() or Blackout.is_dark() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
+	if TitleCard.due > 0 or SkillBar.telling() or not visible or Notices.busy() or Blackout.is_dark() or DeathCard.up or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)
 		return
 	var t: Array = _tip_queue.pop_front()
@@ -445,17 +423,6 @@ func _next_tip() -> void:
 
 func tip_visible() -> bool:
 	return _tip_busy
-
-
-# --- Death recap --------------------------------------------------------------
-
-func recap(text: String) -> void:
-	_recap.text = text
-	var tw := create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_property(_recap, "modulate:a", 1.0, 0.8)
-	tw.tween_interval(6.0)
-	tw.tween_property(_recap, "modulate:a", 0.0, 1.0)
 
 
 class _Spinner:

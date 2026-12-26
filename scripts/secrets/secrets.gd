@@ -628,6 +628,7 @@ func _refresh_markers() -> void:
 func _build_ui() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 30
+	_layer.add_to_group(DeathCard.ASIDE)
 	add_child(_layer)
 	_status = _label(22, Color(1.0, 0.7, 0.4))
 	_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

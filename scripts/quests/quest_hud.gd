@@ -13,6 +13,7 @@ var _part: QuestCorner.Part
 
 func _ready() -> void:
 	layer = 9
+	add_to_group(DeathCard.ASIDE)
 	_part = QuestCorner.of(scene).part(COLOR)
 	marker = Label3D.new()
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED

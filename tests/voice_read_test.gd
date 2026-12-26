@@ -126,6 +126,6 @@ func _run() -> void:
 	if "--quit" in OS.get_cmdline_user_args():
 		for i in 5:
 			v._play_clips(v._player, ["%s/maren/%s.ogg" % [PeopleVoice.BANK_DIR, v._lists.packs["maren"].keys()[i]]])
-		quit()
+		LoadingScreen.quit_safely(self)      # as the game does
 		return
 	OS.kill(OS.get_process_id())

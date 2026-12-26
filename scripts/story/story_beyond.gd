@@ -701,6 +701,7 @@ func _tint_player(on: bool) -> void:
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 14
+	_hud.add_to_group(DeathCard.ASIDE)
 	add_child(_hud)
 	dialogue = DialogueBox.new()
 	add_child(dialogue)

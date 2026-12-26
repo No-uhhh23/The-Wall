@@ -17,6 +17,7 @@ var _loading: CanvasItem
 
 func _ready() -> void:
 	layer = 6
+	add_to_group(DeathCard.ASIDE)
 	_plate = Control.new()
 	_plate.position = POS
 	_plate.size = SIZE

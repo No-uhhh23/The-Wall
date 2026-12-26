@@ -84,7 +84,7 @@ script = ExtResource("4_landmarks")
 
 [node name="Spawns" type="Node3D" parent="."]
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." groups=["stands_aside_in_death"]]
 
 [node name="CompassLabel" type="Label" parent="HUD"]
 anchors_preset = 5
