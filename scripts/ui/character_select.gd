@@ -227,7 +227,7 @@ func _build_classes(parent: Control) -> void:
 	_title = _words(left, "heading", 30, TitleTheme.IVORY)
 	_tagline = _words(left, "italic", 19, TitleTheme.GOLD_BRIGHT)
 	var told := VBoxContainer.new()      # keeps its height, so nothing below moves when a power is explained here
-	told.custom_minimum_size.y = 122
+	told.custom_minimum_size.y = 128
 	told.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	told.add_theme_constant_override("separation", 1)
 	left.add_child(told)
@@ -304,7 +304,7 @@ func _explain(i: int) -> void:
 	var n: Dictionary = ClassCatalog.powers(_class_id())[i]
 	_desc.text = n.name
 	_desc.add_theme_color_override("font_color", TitleTheme.GOLD_BRIGHT)
-	_fights.text = n.text
+	_fights.text = RegEx.create_from_string("(\\d) (m|s)\\b").sub(n.text, "$1\u00a0$2", true)      # a number keeps its unit
 	_born.text = "Yours to learn from level %d." % ClassSkillTrees.ROW_LEVEL[n.row]
 
 
