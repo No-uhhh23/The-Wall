@@ -43,8 +43,36 @@ func _initialize() -> void:
 				strips[s] = PackedVector3Array()
 			strips[s].append_array([u, v, w])
 		mesh.set_meta("solid", strips.keys().map(func(s: int) -> Array: return [s * 24.0 + 12.0, strips[s]]))
+		if not high:
+			mesh.set_meta("shade", _shade(im, pos, norm, t))
 		ResourceSaver.save(mesh, OUT + ("high_%d.res" % (k - 8) if high else "%d.res" % k), ResourceSaver.FLAG_COMPRESS)
 		all += t
 		print(k, ": ", t, " triangles, coarser ones ", range(im.get_surface_lod_count(0)).map(func(i: int) -> int: return im.get_surface_lod_indices(0, i).size() / 3))
 	print("packed ", all)
 	OS.kill(OS.get_process_id())
+
+
+## What casts its shadow: the coarser step with about an eighth of the triangles, nothing but its shape,
+## drawn in a little, or it would throw blots of shade on the finer rock it stands for.
+## (One that stands at the foot is inside the piece's box, where the engine always takes the finest step.)
+func _shade(im: ImporterMesh, pos: PackedVector3Array, norm: PackedVector3Array, t: int) -> ArrayMesh:
+	var best := im.get_surface_lod_indices(0, 0)
+	for i in im.get_surface_lod_count(0):
+		var idx := im.get_surface_lod_indices(0, i)
+		if absf(idx.size() / 3.0 - t / 8.0) < absf(best.size() / 3.0 - t / 8.0):
+			best = idx
+	var new := {}
+	var v := PackedVector3Array()
+	var out := PackedInt32Array()
+	for i in best:
+		if not new.has(i):
+			new[i] = v.size()
+			v.append(pos[i] - norm[i].normalized() * 0.38)
+		out.append(new[i])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_INDEX] = out
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m

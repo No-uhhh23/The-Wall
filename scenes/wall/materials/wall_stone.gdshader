@@ -3,10 +3,10 @@ shader_type spatial;
 // Same soft toon light as the rest of the game (toon_lighting include), but darker, colder and wetter: vertex
 // colours carry the painted story (wet streaks, pale fresh rock inside the claw gouges), COLOR.a how open the
 // place lies to the sky. The grain is the same rock as in the land's cliffs, laid on at three sizes that take
-// over from each other with distance. (The side toward the land beyond has wall_rock.gdshader.)
+// over from each other with distance, one read of one picture (wall_grain) for each. (The side toward the land beyond has wall_rock.gdshader.)
 render_mode cull_back, depth_draw_opaque;
 
-#include "res://art/shaders/include/terrain_common.gdshaderinc"
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 
 // World xz direction that runs along the face: x for the Wall, z for the
 // ridges on either side of the outpost.
@@ -32,9 +32,10 @@ uniform vec3 bounce_dir = vec3(0.4, -0.3, 0.86);       // toward where it comes 
 group_uniforms grain;
 uniform float grain_strength : hint_range(0.0, 2.0) = 1.0;
 uniform float bump_strength : hint_range(0.0, 3.0) = 1.5;
-uniform float near_tile = 6.5;            // metres one picture of rock covers: close by, from the wood, from the town
-uniform float mid_tile = 29.0;
-uniform float far_tile = 130.0;
+uniform sampler2D wall_grain : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float near_tile = 13.0;           // metres one picture of rock covers: close by, from the wood, from the town
+uniform float mid_tile = 58.0;
+uniform float far_tile = 260.0;
 group_uniforms haze;
 // The Wall does its own haze instead of the scene fog (which would wash it
 // out to pale blue): darker, colder, thickening with height into the storm.
@@ -81,15 +82,23 @@ vec4 nz(vec2 uv) {
 
 float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
-// Rock at one size: how light it is (1 = as its mean), its hollows, and the lean of its surface.
-void rock_at(int layer, float tile, float w, vec3 p, vec3 dx, vec3 dy, vec3 nw, inout float light, inout float low, inout vec3 lean) {
-	if (w < 0.01) return;
-	Surf r = rock_tri(layer, p, dx, dy, nw, tile, vec2(tile * 3.7, tile * 1.3), 1.0, bump_strength);
-	const vec3 L = vec3(0.299, 0.587, 0.114);
-	float mean = dot(textureLod(albedo_height, vec3(0.5, 0.5, float(layer)), 9.0).rgb, L);
-	light *= mix(1.0, clamp(dot(r.albedo, L) / max(mean, 0.02), 0.25, 2.2), w * grain_strength);
-	low += (0.5 - r.height) * w;
-	lean += (r.n - nw) * w;
+// Rock at one size: lean x, lean y, light (0.4 = its mean), height (tools/wall/bake_grain.py).
+// Laid on the face from the front; only where the rock turns away from that, from the side or
+// from above (`turn`), and both only in the narrow strip between.
+void rock_at(float tile, vec2 slide, float w, float turn, vec4 front, vec4 fdx, vec4 fdy, inout float light, inout float low, inout vec2 lean, inout vec2 lean2) {
+	float k = 1.0 / tile;
+	vec4 t = vec4(0.0);
+	if (turn < 1.0) {
+		t = textureGrad(wall_grain, front.xy * k + slide, fdx.xy * k, fdy.xy * k);
+		lean += (t.rg - 0.5) * w * (1.0 - turn);
+	}
+	if (turn > 0.0) {
+		vec4 o = textureGrad(wall_grain, front.zw * k + slide.yx, fdx.zw * k, fdy.zw * k);
+		lean2 += (o.rg - 0.5) * w * turn;
+		t = mix(t, o, turn);
+	}
+	light *= mix(1.0, clamp(t.b * 2.5, 0.25, 2.2), w * grain_strength);
+	low += (0.5 - t.a) * w;
 }
 
 void fragment() {
@@ -125,12 +134,22 @@ void fragment() {
 	vec3 nw = normalize(v_world_normal);
 	vec3 dx = dFdx(wp), dy = dFdy(wp);
 	float away = length(VERTEX);
-	float to_mid = smoothstep(45.0, 130.0, away), to_far = smoothstep(260.0, 620.0, away);
+	float to_mid = smoothstep(40.0, 110.0, away), to_far = smoothstep(130.0, 420.0, away);
 	float light = 1.0, low = 0.0;
-	vec3 lean = vec3(0.0);
-	rock_at(L_ROCK, near_tile, 1.0 - to_mid, wp, dx, dy, nw, light, low, lean);
-	rock_at(L_ROCK, mid_tile, mix(0.55, 1.0, to_mid) * (1.0 - to_far), wp, dx, dy, nw, light, low, lean);
-	rock_at(L_ROCK, far_tile, mix(0.0, 1.0, smoothstep(90.0, 300.0, away)), wp, dx, dy, nw, light, low, lean);
+	vec2 lean = vec2(0.0), lean2 = vec2(0.0);
+	// Which way it is laid on: across the face, or (turn) along what sticks out of it: its flanks, its tops.
+	vec3 along = vec3(face_dir.x, 0.0, face_dir.y), outward = vec3(-face_dir.y, 0.0, face_dir.x);
+	float flank = abs(dot(nw, along)), top = abs(nw.y);
+	bool from_above = top > flank;
+	float turn = smoothstep(0.72, 0.78, max(top, flank));
+	vec3 su = from_above ? along : outward, sv = from_above ? outward : vec3(0.0, -1.0, 0.0);
+	vec4 uv = vec4(h, -wp.y, dot(wp, su), dot(wp, sv));
+	vec4 ux = vec4(dot(dx, along), -dx.y, dot(dx, su), dot(dx, sv));
+	vec4 uy = vec4(dot(dy, along), -dy.y, dot(dy, su), dot(dy, sv));
+	// Never more than two sizes at one pixel.
+	if (to_mid < 1.0) rock_at(near_tile, vec2(0.0), 1.0 - to_mid, turn, uv, ux, uy, light, low, lean, lean2);
+	if (to_far < 1.0) rock_at(mid_tile, vec2(0.37, 0.13), mix(0.55, 1.0, to_mid) * (1.0 - to_far), turn, uv, ux, uy, light, low, lean, lean2);
+	if (to_far > 0.0) rock_at(far_tile, vec2(0.71, 0.59), to_far, turn, uv, ux, uy, light, low, lean, lean2);
 	float open = COLOR.a;
 	float cavity = clamp(low * 0.8 + (0.55 - open) * 1.3, 0.0, 1.0);
 	c *= light * mix(0.36, 1.14, smoothstep(0.05, 0.95, open));
@@ -139,7 +158,7 @@ void fragment() {
 	float lies = smoothstep(0.42, 0.80, nw.y + low * 0.5 + (mid.b - 0.5) * 0.35) * ledge_growth;
 	vec3 soil = mix(vec3(0.052, 0.049, 0.045), mix(vec3(0.034, 0.037, 0.026), vec3(0.075, 0.092, 0.030), smoothstep(0.35, 0.7, mid.r)), smoothstep(520.0, 120.0, v_local.y));
 	c = mix(c, soil * (0.6 + 0.7 * light), lies);
-	nw = normalize(nw + lean);
+	nw = normalize(nw + (along * lean.x + vec3(0.0, lean.y, 0.0) + su * lean2.x - sv * lean2.y) * 2.0 * bump_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	c *= 1.0 - night_sink * night_amount;
 	ALBEDO = clamp(c, 0.0, 1.0);

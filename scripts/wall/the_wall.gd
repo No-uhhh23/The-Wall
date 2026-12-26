@@ -182,8 +182,7 @@ static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 
 	var m := ShaderMaterial.new()
 	m.shader = MAT_ROCK
 	BeyondTerrainTex.apply_to(m)
-	m.set_shader_parameter("albedo_height", load("res://art/textures/terrain/terrain_albedo_height.webp"))
-	m.set_shader_parameter("normal_rough", load("res://art/textures/terrain/terrain_normal_rough.webp"))
+	m.set_shader_parameter("wall_grain", load("res://scenes/wall/materials/wall_grain.webp"))
 	m.set_shader_parameter("base_color", color)
 	m.set_shader_parameter("crest_height", crest)
 	m.set_shader_parameter("ledge_growth", 0.85)
@@ -440,9 +439,16 @@ func _add_face() -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Foot"
 		mi.mesh = m
-		mi.lod_bias = 0.5      # rock hides a coarser step well; with its shadows a near piece is drawn four times
+		mi.lod_bias = 0.5      # rock hides a coarser step well
 		mi.material_override = _rock_mat
 		g.add_child(mi, true)
+		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := MeshInstance3D.new()
+		shade.name = "FootShade"
+		shade.mesh = m.get_meta("shade")
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		g.add_child(shade, true)
 		(_result["strips"] as Array).append_array(m.get_meta("solid"))
 	for m: ArrayMesh in _result.get("high", []):
 		var mi := MeshInstance3D.new()

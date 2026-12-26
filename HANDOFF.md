@@ -2328,9 +2328,12 @@ sees is carved: broken masses, leaning slabs, joints, beds that come and go, fal
   (1.5 min). **Run all of them again after any change to WallShape's shape, `sunk()` or the great eye's place.**
 - `WallShape.sunk()`: how far the plain mesh is set back behind the high rock. 0 round the great eye and at the top of
   the fissure, so both keep the face they were made for. `point()` and `sample()` know nothing of it.
-- `wall_stone.gdshader` (outpost side, ridges, eyelids): painted rock from the terrain texture arrays at three sizes,
-  nothing drawn on. COLOR.a = how open the rock lies (0.63 is plain). `wall_rock.gdshader` stays the far side's.
-- Cost: 22 more draws at most, 0.2-0.9 M triangles with shadows, 13+ MB of files.
+- `wall_stone.gdshader` (outpost side, ridges, eyelids): one read of `wall_grain.webp` (lean, light, height; made by
+  `tools/wall/bake_grain.py`, imported uncompressed) for each of two sizes of rock, never `rock_tri`: that cost twelve
+  times the old face in software Vulkan, this 0.8 to 1.5 times. Nothing drawn on. COLOR.a = how open the rock lies (0.63 is plain). `wall_rock.gdshader` stays the far side's.
+- Shadows of the foot come from a coarse mesh of their own (`shade` in each .res): a camera inside a piece's box always
+  gets its finest step, and that was drawn again for every shadow ring.
+- Cost: 22 more draws at most, 0.2-0.6 M triangles with shadows, 13+ MB of files.
 - Look at it: `tests/wall_look.gd` (Vulkan, `--count=1` for draws, `--film=0` for the walk to the fissure).
 
 The rock face between the outpost and the land beyond, built to be the most
