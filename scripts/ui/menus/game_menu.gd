@@ -276,6 +276,9 @@ func _focus_first_in(tab: Control) -> void:
 	var foc := _root.get_viewport().gui_get_focus_owner()
 	if foc and tab.is_ancestor_of(foc):
 		return
+	if tab.has_method("first_focus") and tab.first_focus() != null:
+		tab.first_focus().grab_focus()
+		return
 	var stack: Array = [tab]
 	while not stack.is_empty():
 		var n: Node = stack.pop_front()

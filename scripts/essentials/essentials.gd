@@ -265,7 +265,7 @@ func _beyond_tips(scene: Node) -> void:
 
 func _outpost_tips(scene: Node) -> void:
 	# Not during the intro: the guide explains the outpost himself.
-	for i in 200:
+	while true:
 		await get_tree().create_timer(1.0).timeout
 		if not is_instance_valid(scene) or hud == null or not is_instance_valid(hud):
 			return

@@ -47,6 +47,9 @@ func _ready() -> void:
 	bar.name = "SkillBar"
 	bar.caster = self
 	add_child(bar)
+	var first := FirstPower.new()
+	first.caster = self
+	add_child(first)
 	Combat.health_of(body).died.connect(_on_died)
 	Combat.events.killed.connect(_on_killed)
 	Combat.events.duel_ended.connect(_on_duel_ended)
@@ -147,6 +150,7 @@ func use_skill(id: StringName) -> bool:
 		Combat.events.notice.emit("The echo answers.")
 	combatant._last_action_msec = Combat.now_msec()
 	bar.flash(id)
+	Tips.mark("do_" + id)
 	return true
 
 
@@ -417,7 +421,7 @@ func _on_data_changed(section: String) -> void:
 
 func _level_up_fx() -> void:
 	var pts := PlayerData.skill_points
-	bar.banner("Level %d" % PlayerData.level, ("%d skill point to spend  ·  K" if pts == 1 else "%d skill points to spend  ·  K") % pts)
+	bar.banner("Level %d" % PlayerData.level, ("%d skill point to spend  ·  %s" if pts == 1 else "%d skill points to spend  ·  %s") % [pts, FirstPower.sign_of()])
 	if body.is_inside_tree():
 		SkillFx.burst(body, body.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.84, 0.5), 1.6)
 		SkillFx.ring(body, body.global_position, 3.0, Color(1.0, 0.84, 0.5))

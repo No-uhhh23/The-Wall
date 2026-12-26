@@ -164,7 +164,7 @@ static func hold(n: Node, seconds: float) -> void:
 		c.stagger(minf(seconds * 0.3, 0.5), Vector3.ZERO)
 		return
 	if n.has_method("stagger"):
-		n.call("stagger", seconds * (0.5 if bool(n.get("is_boss")) else 1.0))
+		n.call("stagger", seconds * (0.5 if n.get("is_boss") == true else 1.0))
 	n.set_meta("_skill_slow_until", SkillRuntime.now() + int((seconds + 1.0) * 1000.0))
 
 
@@ -183,7 +183,7 @@ static func slow(n: Node, seconds: float) -> void:
 static func drag(n: Node3D, dest: Vector3, time: float = 0.3) -> void:
 	if n == null or not is_instance_valid(n) or Combat.is_dead(n):
 		return
-	if bool(n.get("is_boss")):
+	if n.get("is_boss") == true:
 		dest = n.global_position.lerp(dest, 0.2)
 	dest.y = n.global_position.y
 	if n is CharacterBody3D:

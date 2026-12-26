@@ -246,6 +246,8 @@ static func _draw_beyond() -> void:
 	_beyond_image = img
 
 
+static var _read_for := 0
+
 ## Draws the outpost's chart (town_chart.gd). Call from a node in the outpost scene, once the town
 ## stands; takes two frames. Returns the texture (also stored).
 static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
@@ -257,6 +259,9 @@ static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
 			return null
 	if not is_instance_valid(outpost):
 		return null
+	if _read_for == outpost.get_instance_id() and DisplayServer.get_name() == "headless":
+		return null      # nothing gets drawn: no reason to read the town again for every look at the map
+	_read_for = outpost.get_instance_id()
 	var plan := TownChart.read(outpost)
 	outpost_houses = plan.houses
 	var vp := SubViewport.new()

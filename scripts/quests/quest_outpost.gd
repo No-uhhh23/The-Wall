@@ -424,5 +424,5 @@ func _put_signs() -> void:
 			add_child(l)
 			_signs[key] = l
 		_signs[key].text = want[key]
-		_signs[key].visible = present(key) and not hosts.intro_active and not QuestCorner.hidden()
+		_signs[key].visible = present(key) and not hosts.intro_active and not QuestCorner.hidden() and not TalkView.names_away()
 		_signs[key].global_position = where(key) + Vector3(0, 2.55, 0)
