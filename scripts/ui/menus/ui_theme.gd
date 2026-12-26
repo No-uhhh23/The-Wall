@@ -69,6 +69,16 @@ static func fit(page: Control, room: Vector2) -> void:
 	page.size = view / k
 
 
+## The same for as long as the page lives.
+static func keep_fit(page: Control, room := Vector2(1152, 648)) -> void:
+	page.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var again := func() -> void: fit(page, room)
+	var view := page.get_viewport()
+	view.size_changed.connect(again)
+	page.tree_exiting.connect(func() -> void: view.size_changed.disconnect(again), CONNECT_ONE_SHOT)
+	again.call()
+
+
 static func get_theme() -> Theme:
 	if _theme == null:
 		_theme = _build()

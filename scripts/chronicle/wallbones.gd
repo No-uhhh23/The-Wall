@@ -327,9 +327,9 @@ func _clear_buttons() -> void:
 
 func _build() -> void:
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.theme = UiTheme.get_theme()
 	add_child(_root)
+	UiTheme.keep_fit(_root, Vector2(760, 560))
 	var shade := ColorRect.new()
 	shade.color = Color(0.02, 0.015, 0.03, 0.55)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)

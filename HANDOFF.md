@@ -118,7 +118,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The class select says how each one plays** (`ui/character_select.gd`): one line on who they are, one sentence on fighting (`fights`), "Born with" and three powers with their signs from the skill
   tree; focus or pointer on a power explains it in full in the same place. What a class is born with stands only in `ClassCatalog.BORN` (Combatant applies it, `born_with()` words it), the few words
   per power in `IN_SHORT`. `tests/class_words_test.gd` holds all of it against a real body. The cloak's words are in the inventory where no item is chosen.
-- **A large interface on a small screen**: `UiTheme.fit(page, room)` shrinks a whole page until it is on the screen (class select, title, in-game menu; before, Quit and the item page were off it).
+- **A large interface on a small screen**: `UiTheme.keep_fit(root, room)` shrinks a whole page until it is on the screen (every full page: menu, title, class select, stables, songbook, keys,
+  potion book, dice, gifts). New full page: call it after `add_child` and give it a line in `tests/large_interface_test.gd` (seconds), which looks for words and buttons off the screen at 1.5.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
