@@ -30,7 +30,6 @@ uniform float lift = 1.0;         // brighter than the photo
 uniform float damp_height = 0.9; // metres of damp stone above the ground line
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
 uniform float waterline : hint_range(0.0, 1.0) = 0.0;   // stands in a lake (level at y = 0): wet and dark at the water, no sand on top
-uniform float glass : hint_range(0.0, 1.0) = 0.0;   // the steppe's small stones: half melted, pale and smooth
 uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
 
 // Ground on top of rocks per biome (moss on the grass ones).
@@ -182,13 +181,9 @@ void fragment() {
 		result.rough = mix(result.rough, 0.35, wet);
 	}
 
-	if (glass > 0.0) {
-		vec3 pale = dot(result.albedo, vec3(0.299, 0.587, 0.114)) * mix(vec3(0.98, 1.24, 1.32), vec3(1.26, 1.12, 1.36), UV.y);
-		result.albedo = mix(result.albedo, pale, glass);
-	}
 	ALBEDO = clamp(result.albedo, 0.0, 1.0);
-	ROUGHNESS = mix(clamp(result.rough, 0.35, 1.0), 0.22, glass);
-	SPECULAR = mix(0.35, 0.65, glass);
+	ROUGHNESS = clamp(result.rough, 0.35, 1.0);
+	SPECULAR = 0.35;
 	AO = mix(0.5, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);

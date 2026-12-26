@@ -57,8 +57,7 @@ static func material(kind: String) -> ShaderMaterial:
 	m.set_shader_parameter("piece_uv", true)
 	m.set_shader_parameter("own_up", true)
 	match kind:
-		"glass_pebble", "pebble":
-			m.set_shader_parameter("glass", 0.85 if kind == "glass_pebble" else 0.0)
+		"pebble":
 			m.set_shader_parameter("rock_tile", 1.3)
 			m.set_shader_parameter("ground_match", 0.65)
 			m.set_shader_parameter("bury_height", 0.07)

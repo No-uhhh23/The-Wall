@@ -50,7 +50,7 @@ const DENSITY := {
 	B.BADLANDS: {Item.GRASS: 0.14, Item.GRASS_TALL: 0.03, Item.PEBBLE: 0.07},
 	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
-	B.SHIMMER: {Item.GRASS: 0.62, Item.FLOWER_V: 0.09, Item.FLOWER_W: 0.04, Item.PEBBLE: 0.045, Item.SPROUT: 0.07},
+	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.09, Item.FLOWER_W: 0.04, Item.PEBBLE: 0.01, Item.SPROUT: 0.07},
 	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.03, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.03},
 	B.EVERFALL: {Item.GRASS: 0.32, Item.GRASS_TALL: 0.06, Item.FERN: 0.09, Item.MUSHROOM: 0.03, Item.PEBBLE: 0.012},
 	B.SALTMIRROR: {Item.PEBBLE: 0.018},
@@ -192,10 +192,7 @@ func _begin(c: Vector2i) -> Dictionary:
 	rng.seed = hash(Vector3i(c.x, c.y, BeyondWorldGen.SEED))
 	# Only the clearings that reach into this cell.
 	var near: Array = clearings.filter(func(cl: Array) -> bool: return (cl[0] as Vector2).distance_to(origin + Vector2(CELL, CELL) * 0.5) < cl[1] + CELL)
-	var stones := PackedVector3Array()
-	if scene.get("scatter") and gen.biome_at(origin.x + CELL * 0.5, origin.y + CELL * 0.5) == B.SHIMMER:
-		stones = (scene.scatter as BeyondScatter).stones_near(c)
-	return {"stones": stones, "near": near, "root": root, "origin": origin, "rng": rng, "row": steps if outside else 0, "items": {}}
+	return {"near": near, "root": root, "origin": origin, "rng": rng, "row": steps if outside else 0, "items": {}}
 
 
 ## Places the next rows; true when the cell is complete.
@@ -236,8 +233,6 @@ func _rows(job: Dictionary, count: int) -> bool:
 			# Turf is a carpet under everything else, not one choice among many.
 			if pick != Item.REEDS and rng.randf() < float(table.get(Item.GRASS, 0.0)) * 1.35:
 				_place(Item.GRASS, b, x, y, z, rng, items, job.near)
-				if b == B.SHIMMER and items.has(Item.GRASS):
-					(items[Item.GRASS] as Array).back()[1].a = _shelter(x, y, z, job.stones)
 			if pick >= 0 and pick != Item.GRASS:
 				_place(pick, b, x, y, z, rng, items, job.near)
 	return job.row >= steps
@@ -264,18 +259,6 @@ func _is_built(place: Node3D, p: Vector2, y: float) -> bool:
 	return hit
 
 
-## How thick the steppe's grass stands here: 0.5 in the open, up to 1 at the foot of
-## a rock and in a hollow, less on a crown (read by turf.gdshader).
-func _shelter(x: float, y: float, z: float, stones: PackedVector3Array) -> float:
-	var round_it := (gen.height_at(x - 5.0, z) + gen.height_at(x + 5.0, z) + gen.height_at(x, z - 5.0) + gen.height_at(x, z + 5.0)) * 0.25
-	var k := 0.5 + clampf((round_it - y) * 0.5, -0.25, 0.3)
-	for s in stones:
-		var d := Vector2(s.x - x, s.y - z).length() - s.z
-		if d < 2.5:
-			k = maxf(k, 1.0 - 0.4 * clampf(d / 2.5, 0.0, 1.0))
-	return clampf(k, 0.0, 1.0)
-
-
 ## Flowers, ferns and pebbles keep company: 0 on bare stretches, about 3 in
 ## the thick of a patch, 1 on average. Every kind has its own patches.
 static var _drifts: FastNoiseLite
@@ -294,8 +277,6 @@ func _finish(job: Dictionary) -> void:
 		return   # walked away from it meanwhile
 	var root: Node3D = job.root
 	var items: Dictionary = job.items
-	var middle: Vector2 = job.origin + Vector2(CELL, CELL) * 0.5
-	var glassy: Material = BeyondRocks.material("glass_pebble") if NatureMats.available() and gen.biome_at(middle.x, middle.y) == B.SHIMMER else null
 	for item in items:
 		var list: Array = items[item]
 		var mm := MultiMesh.new()
@@ -315,8 +296,6 @@ func _finish(job: Dictionary) -> void:
 		mmi.visibility_range_end_margin = 14.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		root.add_child(mmi)
-		if item % VARIANT == Item.PEBBLE:
-			mmi.material_override = glassy
 		if _far.has(item):
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			mmi.visibility_range_end = PEBBLE_NEAR
@@ -331,7 +310,6 @@ func _finish(job: Dictionary) -> void:
 				few.set_instance_color(n, list[n][1])
 			var away := MultiMeshInstance3D.new()
 			away.multimesh = few
-			away.material_override = mmi.material_override
 			away.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			away.visibility_range_begin = PEBBLE_NEAR
 			away.visibility_range_end = RADIUS - 6.0

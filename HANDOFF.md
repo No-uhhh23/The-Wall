@@ -2321,14 +2321,11 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
 **The ground beyond the Wall (Dec 26).**
-- Glasswind Steppe (Shimmerglass): the ordinary turf patch, its blades drawn together into tufts in the vertex shader
-  (`steppe_life.gdshaderinc`, used by `turf.gdshader` where the silver biome wins): tall tufts with seed heads, low
-  cushions, bare grit between. No blade more than before. Thicker at rocks and in hollows (`BeyondGroundCover._shelter`
-  puts that in the instance colour's alpha, rocks from `BeyondScatter.stones_near`). Its pebbles use
-  `BeyondRocks.material("glass_pebble")`. Mats of low growth are painted by `terrain_pbr`.
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
   of eight ways; both lays are read only in the narrow strip where one passes into the other).
 - Look: `tests/air_shots.gd -- --cover=1 [--scatter=1]` (Vulkan). Cost: `/mnt/project-files/overnight/landcost.gd`.
+- Not on main: Glasswind Steppe grass drawn into tufts (item 35, critic 7). Patches and what is wrong with each:
+  `/mnt/project-files/overnight/wip/steppe/`.
 
 **Carved rock on the outpost's side (Dec 25).** The plain face (`WallShape`) is only the bones there; what one
 sees is carved: broken masses, leaning slabs, joints, beds that come and go, fallen blocks at the foot.

@@ -293,12 +293,7 @@ void fragment() {
 		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
 		vec3 land = s.albedo * tint;
 		// Shimmerglass: the green has gone out of the turf, silver and a breath of violet are left.
-		if (i == 6) {
-			land = shimmer_turf(land, dryness);
-			// Low mats, grey-green and dusky, where the grass stands thick; pale grit between.
-			float mat_ = smoothstep(0.42, 0.58, nm.b * 0.55 + nb.b * 0.45 + (nf.b - 0.5) * 0.45) * smoothstep(0.80, 0.90, wn.y);
-			land *= mix(vec3(1.10, 1.09, 1.08), mix(vec3(0.70, 0.76, 0.70), vec3(0.76, 0.73, 0.82), smoothstep(0.4, 0.6, nf2.r)), mat_ * (1.0 - 0.45 * far));
-		}
+		if (i == 6) land = shimmer_turf(land, dryness);
 		else if (i == 11) land = shore_heath(land, dryness);
 		g.albedo += land * w;
 		g.height += s.height * w;

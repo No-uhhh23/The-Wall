@@ -76,7 +76,6 @@ var clearings: Array = []
 
 ## Cells far off wait here until you come near them (set by the scene). Without one all goes up at once.
 var near: BuildWhenNear
-var _stones := {}      # 24 m square -> PackedVector3Array: x, z and reach of the rocks and crystals in it
 var _from := Vector2.ZERO    # where you arrive
 ## How near the middle of a cell must be before it goes up: past where its parts
 ## are drawn (measured from the middle of each part, which with a few trees in one
@@ -167,8 +166,6 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 		if not is_inside_tree():      # you left while the far half was still being planted
 			return
 		for key in cell.items:
-			if key / 16 in ROCKS:
-				_note_stones(cell.items[key])
 			if key / 16 == Kind.POOL:
 				for it: Array in cell.items[key]:
 					var o: Vector3 = (it[0] as Transform3D).origin
@@ -182,26 +179,6 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 		near.add(middle, REST_FROM, _build_rest.bind(cell, plants))
 	if near:
 		await near.whole(_from)
-
-
-func _note_stones(list: Array) -> void:
-	for it: Array in list:
-		var t: Transform3D = it[0]
-		if gen.biome_at(t.origin.x, t.origin.z) != BeyondWorldGen.Biome.SHIMMER:
-			continue
-		var c := Vector2i(floori(t.origin.x / BeyondGroundCover.CELL), floori(t.origin.z / BeyondGroundCover.CELL))
-		var here: PackedVector3Array = _stones.get(c, PackedVector3Array())
-		here.append(Vector3(t.origin.x, t.origin.z, clampf(t.basis.x.length(), 0.5, 5.0)))
-		_stones[c] = here
-
-
-## x, z and reach of the steppe's rocks in a square of the ground cover and those round it.
-func stones_near(c: Vector2i) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			out.append_array(_stones.get(c + Vector2i(dx, dz), PackedVector3Array()))
-	return out
 
 
 ## The clearings without the nodes some of them carry: a node is a new object
