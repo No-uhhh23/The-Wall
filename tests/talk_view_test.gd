@@ -34,6 +34,8 @@ func _initialize() -> void:
 func _run() -> void:
 	if opts.has("town"):
 		await _town()
+	elif opts.has("odric"):
+		await _odric()
 	elif opts.has("beyond"):
 		await _beyond()
 	else:
@@ -246,6 +248,37 @@ func _room() -> void:
 		await _talk(a, w[0])
 		b.free()
 		await _frames(20)
+	# On stairs: they stand above you, then below.
+	for up: float in [1.2, -1.2]:
+		var steps := []
+		for i in 9:
+			var h := clampf(i * 0.2, 0.0, 1.2)      # from under you to under them
+			steps.append(_block(Vector3(0, (h if up > 0.0 else 1.2 - h) * 0.5, 0.45 - i * 0.36), Vector3(3, maxf(h if up > 0.0 else 1.2 - h, 0.01), 0.36 if i < 8 else 1.6)))
+		p.global_position = Vector3(0, 0.1 if up > 0.0 else 1.4, 0.3)
+		a.global_position = Vector3(0, 1.4 if up > 0.0 else 0.1, -2.4)
+		await _frames(40)
+		await _talk(a, "stairs, %s you" % ("above" if up > 0.0 else "below"))
+		for b in steps:
+			b.free()
+		p.global_position = Vector3(0, 0.1, 0)
+		a.global_position = Vector3(0, 0.1, -2.4)
+		await _frames(30)
+	# They walk off in the middle of it: along with them for a while, then calmly back.
+	_fresh()
+	box.say([["Odric", "One."], ["Odric", "Two."]])
+	await _frames(int(fps * 1.5))
+	_fresh()
+	for i in int(fps * 6.0):
+		a.global_position += Vector3(0.35, 0, -1).normalized() * 1.6 / fps
+		await process_frame
+		_look(a, false)
+	ok(stats.step <= 0.3 and not box._view.on and not box._view.is_processing(), "a speaker who walks off: biggest step %.2f m and %.1f degrees, and the old view is back" % [stats.step, stats.turn])
+	for i in 2:
+		box._finish_typing()
+		box._advanced.emit()
+		await process_frame
+	a.global_position = Vector3(0, 0.1, -2.4)
+	await _frames(int(fps))
 	for scale: float in [0.8, 1.5]:
 		root.content_scale_factor = scale
 		await _frames(20)
@@ -330,6 +363,30 @@ func _open_menu() -> GDScript:
 	s.source_code = "extends Node\nvar is_open := true\n"
 	s.reload()
 	return s
+
+
+## --odric --film=DIR (opengl3, LOAD_PACE=0): the first talk at the top of the climb as it comes, 15 pictures a second.
+func _odric() -> void:
+	RenderingServer.render_loop_enabled = false
+	SaveGame.new_game("metal", "male")
+	var j := root.get_node("Journey")
+	j.reset_for_new_game()
+	j.intro_pending = true
+	j.skip_climb = true
+	change_scene_to_file("res://scenes/main.tscn")
+	await process_frame
+	for v in root.find_children("*", "SubViewport", true, false):
+		(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
+	while current_scene == null or DialogueBox.speaking == 0 or root.get_node("Loading")._curtain != null:
+		await process_frame
+	DirAccess.make_dir_recursive_absolute(opts.film)
+	var talk: DialogueBox = current_scene.get_node("OutpostHosts").dialogue
+	print("%s, the box says: %s" % [root.get_node("GameClock").time_text() if root.get_node("GameClock").has_method("time_text") else "", talk._text.text.left(60)])
+	for i in int(opts.get("frames", "260")):
+		await process_frame
+		if i % 4 == 0:
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg("%s/%03d.jpg" % [opts.film, i / 4], 0.9)
 
 
 ## Five talks out in the land, at five gates: slopes, rocks and trees as they come.

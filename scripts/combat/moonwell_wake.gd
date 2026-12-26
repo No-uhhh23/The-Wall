@@ -138,6 +138,7 @@ func _build_fade(alpha: float) -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_fade)
+	Blackout.watch(_fade)
 
 
 func _play(s: AudioStream, db: float) -> void:

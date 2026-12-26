@@ -101,6 +101,7 @@ func _ready() -> void:
 	root.add_child(_save_sign)
 
 	_tip = UiTheme.panel("TooltipCard")
+	_tip.add_to_group("tip_card")
 	_tip.anchor_top = 0.5
 	_tip.anchor_bottom = 0.5
 	_tip.offset_left = 28
@@ -136,7 +137,12 @@ func _ready() -> void:
 	_recap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_recap.add_theme_constant_override("outline_size", 6)
 	_recap.modulate.a = 0.0
-	root.add_child(_recap)
+	_recap.theme = root.theme
+	var over := CanvasLayer.new()      # part of the death's own words
+	over.layer = Blackout.LAYER + 1
+	over.name = "DeathWords"
+	add_child(over)
+	over.add_child(_recap)
 
 	EssentialsSettings.changed().connect(func(k: String, _v: Variant) -> void:
 		if k == "compass":
@@ -413,7 +419,7 @@ func _next_tip() -> void:
 		return
 	_tip_busy = true
 	# One thing to read at a time, and the song's name stands where a long card would.
-	if Notices.busy() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
+	if Notices.busy() or Blackout.is_dark() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)
 		return
 	var t: Array = _tip_queue.pop_front()

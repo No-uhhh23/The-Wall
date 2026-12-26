@@ -71,6 +71,7 @@ func _ready() -> void:
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_dark)
+	Blackout.watch(_dark)
 	_layer.visible = false
 	set_process(false)
 

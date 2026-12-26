@@ -540,12 +540,6 @@ func _build_top_bar() -> Control:
 	e.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tabs_row.add_child(e)
 	bar.add_child(tabs_row)
-	tabs_row.resized.connect(func():
-		tabs_row.position.x = (bar.size.x - tabs_row.size.x) * 0.5
-		_move_marker(false))
-	bar.resized.connect(func():
-		tabs_row.position.x = (bar.size.x - tabs_row.size.x) * 0.5
-		_move_marker(false))
 
 	# Gold and place (right).
 	var right := UiTheme.vbox(0)
@@ -561,6 +555,17 @@ func _build_top_bar() -> Control:
 	_place_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_place_label)
 	bar.add_child(right)
+	# With a large interface the pages' names need the whole bar: who you are, your gold and the place make way.
+	var fit := func() -> void:
+		var room := bar.size.x - 68.0
+		var k := minf(1.0, room / maxf(tabs_row.size.x, 1.0))
+		tabs_row.scale = Vector2(k, k)
+		tabs_row.position.x = (bar.size.x - tabs_row.size.x * k) * 0.5
+		who.visible = tabs_row.position.x > who.position.x + _name_label.get_minimum_size().x + 8.0      # (the rest of it is lower down)
+		right.visible = tabs_row.position.x + tabs_row.size.x * k < bar.size.x - 34.0 - _place_label.get_minimum_size().x
+		_move_marker.call_deferred(false)      # once the names have found their places
+	for c: Control in [bar, tabs_row, who, right]:
+		c.resized.connect(fit)
 
 	# The long gold rule under the bar, with a diamond under the active tab.
 	var rule := Rule.new()
@@ -691,19 +696,26 @@ func _refresh_hints() -> void:
 		_hint_box.add_child(UiTheme.key_hint(h[0], h[1]))
 
 
+var _marker_tween: Tween
+
 func _move_marker(animate: bool) -> void:
 	if not _tab_buttons.has(current) or _tab_marker == null:
 		return
 	var b: Button = _tab_buttons[current]
 	if b.size.x <= 0.0:
 		return
-	var x := b.get_global_rect().get_center().x - _tab_marker.get_global_rect().position.x
 	var rule := _tab_marker as Rule
+	var under := func() -> float:
+		return (rule.get_global_transform().affine_inverse() * (b.get_global_transform() * (b.size * 0.5))).x
+	if _marker_tween:
+		_marker_tween.kill()
 	if animate:
-		create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT) \
-				.tween_property(rule, "marker_x", x, 0.28)
+		# (looked up as it goes: the bar may still be finding its place)
+		var from := rule.marker_x
+		_marker_tween = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_marker_tween.tween_method(func(t: float) -> void: rule.marker_x = lerpf(from, under.call(), t), 0.0, 1.0, 0.28)
 	else:
-		rule.marker_x = x
+		rule.marker_x = under.call()
 
 
 ## The gold rule under the tab bar. Fades at both ends; a diamond marks the

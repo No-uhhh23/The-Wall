@@ -1,23 +1,22 @@
 class_name SongbookMenu
 extends CanvasLayer
 ## Choosing the outpost's music. Two parts:
-##   * a small plate, top left under the clock, always there in the outpost: what is
-##     playing and the key that changes it,
+##   * a small plate, top left under the clock, for a few seconds when a song begins and
+##     when the book closes: what is playing and the key that changes it,
 ##   * the songbook itself: every song, one click (or Enter) to hear it now, a
 ##     heart for favorites, a switch to leave it out, repeat, next and volume.
 ## Opened with "songbook" (B) or at the Players' Stand (PlayersStand).
 ##
 ## Beyond the Wall (`wild`) it is another book, with the two playlists of BeyondSongs:
 ## pieces for the road, and pieces for a fight (a click lets you hear one, at full
-## heat, until you close the book). There the plate only shows for a few seconds when
-## a road piece begins.
+## heat, until you close the book).
 
 signal closed
 
 const HINT := "Songs change every couple of minutes. {Click} on one to hear it now, heart your favorites, switch off any you don't like."
 
 const WILD_HINT := "These come round while you walk. Fight music picks its own moment; {click} one here to hear it."
-const PLATE_TIME := 9.0
+const PLATE_TIME := 8.0
 
 var is_open := false
 var wild := false              # set before it joins the scene
@@ -26,6 +25,8 @@ var music: MusicDirector
 var hosts: Node
 
 var _plate: PanelContainer
+var _holder: Control           # fades it in and out
+var _wanted := false
 var _plate_title: Label
 var _plate_key: Label
 var _bars: SoundBars
@@ -64,7 +65,14 @@ func _build_plate() -> void:
 	_plate.theme = UiTheme.get_theme()
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.position = Vector2(28, 152)      # under the day and hour
-	add_child(_plate)
+	var under := CanvasLayer.new()      # with the clock, not with the book: a black screen covers it
+	under.layer = 8
+	add_child(under)
+	_holder = Control.new()
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_holder.modulate.a = 0.0
+	under.add_child(_holder)
+	_holder.add_child(_plate)
 	_plate.add_to_group("now_playing")
 	var h := UiTheme.hbox(12)
 	_plate.add_child(h)
@@ -84,13 +92,20 @@ func _build_plate() -> void:
 
 
 func _process(delta: float) -> void:
+	var up := _holder.modulate.a
+	if up != (1.0 if _wanted else 0.0):
+		up = move_toward(up, 1.0 if _wanted else 0.0, delta / (0.25 if _wanted or DialogueBox.speaking > 0 else 0.8))
+		_holder.modulate.a = up
+		_plate.visible = up > 0.0
 	_t -= delta
 	if _t > 0.0:
 		return
 	_t = 0.25
-	_plate.visible = _plate_wanted()
+	_wanted = _plate_wanted()
+	_plate.visible = _wanted or up > 0.0
 	_bars.playing = _plate.visible or is_open
-	_plate_t -= 0.25
+	if _wanted:
+		_plate_t -= 0.25      # its seconds count while it can be seen
 	var s := music.track if music and music.mood == ("wild" if wild else "calm") else ""
 	if wild and BeyondSongs.info(s).is_empty():
 		_shown_song = ""       # the land's own theme has no name to show
@@ -109,9 +124,10 @@ func _process(delta: float) -> void:
 	_refresh()
 
 
-## Only while you are walking about, and nothing more urgent is on.
+## Only while you are walking about, nobody talks to you, and nothing more urgent is on.
 func _plate_wanted() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_open() and music.track != "" and (not wild or _plate_t > 0.0)
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_open() and music.track != "" and _plate_t > 0.0 and DialogueBox.speaking == 0 and not Blackout.is_dark() \
+			and not get_tree().get_nodes_in_group("tip_card").any(func(t: Control) -> bool: return t.modulate.a > 0.02)
 
 
 func can_open(from_prompt := false) -> bool:
@@ -316,6 +332,7 @@ func close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	_plate_t = maxf(_plate_t, 4.0)      # what you chose
 	_stop_trying()
 	GameSettings.save()
 	Input.mouse_mode = _saved_mouse

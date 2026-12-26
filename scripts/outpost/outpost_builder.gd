@@ -157,7 +157,7 @@ func _build_ridges() -> void:
 	for k in 4:
 		var t := k / 3.0
 		# (kin of the Wall's black rock: in a warm brown of their own they looked like another place's cliffs set against it)
-		var rm := TheWall.rock_material(Color(0.40, 0.375, 0.365).lerp(Color(0.27, 0.265, 0.30), t))
+		var rm := TheWall.rock_material(Color(0.30, 0.28, 0.272).lerp(Color(0.20, 0.197, 0.225), t))      # as deep as the Wall beside them
 		rm.set_shader_parameter("face_dir", Vector2(0.0, 1.0))   # ridge faces run along z
 		mats.append(rm)
 	var rock_id := 0
@@ -237,6 +237,7 @@ func _build_wall_and_shafts() -> void:
 	wall.fissure_hw0 = WallCavern.HW0
 	wall.fissure_top = WallCavern.TOP
 	wall.carved_gates = true
+	wall.carved_foot = true
 	add_child(wall)
 	await Pace.rest("outpost: the Wall")
 	# A solid band just behind the face keeps everyone out of the rock, except

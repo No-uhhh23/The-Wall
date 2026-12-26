@@ -2,8 +2,8 @@ class_name MiniCharts
 extends RefCounted
 ## The grounds the round minimap turns under the player. Each is made once a
 ## session and kept; nothing here is drawn again while you play.
-##   Outpost: MapCharts' photograph, with a plan of the cave behind the Wall
-##   added north of it (the photograph only sees the rock above the cave).
+##   Outpost: MapCharts' chart of the town, with a plan of the cave behind the
+##   Wall added north of it.
 ##   Beyond: the land's height grid, ground colours and trails as textures;
 ##   minimap.gdshader paints them.
 
@@ -57,14 +57,7 @@ static func _join(photo: Image, air: PackedByteArray, out: Dictionary) -> void:
 	photo.clear_mipmaps()
 	var r := MapCharts.OUTPOST_RECT
 	var ppm := photo.get_width() / r.size.x
-	# A photograph taken at night is dark: work out how much to lift it.
-	var small := photo.duplicate() as Image
-	small.resize(32, 32, Image.INTERPOLATE_LANCZOS)
-	var sum := 0.0
-	for y in range(6, 28):
-		for x in range(4, 28):
-			sum += small.get_pixel(x, y).get_luminance()
-	out.level = clampf(0.42 / maxf(sum / (22 * 24), 0.02), 0.7, 6.0)
+	out.level = 1.0
 	if air.is_empty():
 		out.rect = r
 		photo.generate_mipmaps()

@@ -646,14 +646,7 @@ func _rest() -> void:
 		return
 	PlayerData.add_gold(-BED_PRICE)
 	if _fade == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 40
-		add_child(layer)
-		_fade = ColorRect.new()
-		_fade.color = Color(0.01, 0.01, 0.015, 0.0)
-		_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(_fade)
+		_fade = Blackout.sheet(self, Color(0.01, 0.01, 0.015, 0.0))
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.9)
 	await tw.finished

@@ -348,7 +348,7 @@ func sleep_sequence(lines: Array) -> void:
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
-	hud.layer = 15
+	hud.layer = Blackout.LAYER
 	add_child(hud)
 
 	_fade = ColorRect.new()
@@ -356,6 +356,7 @@ func _build_hud() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_fade)
+	Blackout.watch(_fade)
 
 	_center = _label(46, Color(0.98, 0.9, 0.74))
 	_center.set_anchors_preset(Control.PRESET_FULL_RECT)

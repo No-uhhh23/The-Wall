@@ -6,6 +6,16 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The town's map (Dec 25)
+
+`scripts/ui/menus/town_chart.gd` draws the town flat, once, from `TownBuilder`'s own plan (roads by width, stream,
+houses with roofs tinted by purpose, yards, stalls, every tree, hills from the height grid); the ground is
+`town_chart_ground.gdshader`. No photograph: same picture at any hour. `MapCharts.capture_outpost()` calls it, the
+corner map takes the same picture. `map_signs.gd` draws the little signs (inn, shrine, cave...) on the sheet and in
+the list; marks sit on the house, names find room beside their sign, the most wanted ones first. A new kind of house:
+add its roof to `ROOFS` and its sign to `map_signs.gd`. Test and pictures: `tests/town_map_shots.gd`.
+The menu's top bar shrinks and hides who/gold when the interface is large.
+
 ## The first minutes beyond the Wall, lighter (Dec 25)
 
 - Pace (load_pace.gd), only after the curtain has lifted: a piece that overruns the 4 ms share is paid back (no building in the next frames), and a worker's job is waited for at most 0.5 ms inside a frame.
@@ -97,6 +107,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   with `--cast=Odric,Vesper --shots=DIR`; `--cost`).
 - **What is said in passing has a dark band behind it**, as wide as the words, two rows at most (`notices.gd` `_speech`), under your feet while there are no ability slots, over the slots afterwards. A line stays at least 3 s
   and as long as fifteen letters a second take (`Notices.stay`). Contrast on snow 8 to 1. Test and pictures: `tests/line_shots.gd`.
+
+- **One black screen for all** (`scripts/ui/blackout.gd`): a night, a death, a gate, Moonwell, town beds beyond. `Blackout.sheet(self)` gives a sheet on layer 48, over the HUD and under menus; sheets on layers of their own are
+  reported with `Blackout.watch`. While it is dark `Notices` holds back news and key hints, swallows "interact" and lifts talk boxes and said lines over the sheet. New overlays over 48 must not show by themselves.
+  The music card is up 8 s after a new song and when the book closes, never in a talk or with a tip. Test: `tests/blackout_test.gd` (xvfb for the music card).
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
@@ -2306,6 +2320,22 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 
 ## The Wall itself (`scripts/wall/`, `scenes/wall/`)
 
+**Carved rock on the outpost's side (Dec 25).** The plain face (`WallShape`) is only the bones there; what one
+sees is carved: broken masses, leaning slabs, joints, beds that come and go, fallen blocks at the foot.
+- `scripts/wall/foot/0..7.res`: 0-130 m, 0.62 m fine, solid below 15 m, casts shadows. `high_0..5.res`: 90-700 m,
+  |x| < 600, 2.4 m fine, no shadows. Coarser versions inside. Loaded on the worker that builds the face (+0.1 s).
+- Made by `tools/wall/dump_face.gd` -> `carve_foot.py <dir>` and `carve_foot.py <dir> high` -> `pack_foot.gd`
+  (1.5 min). **Run all of them again after any change to WallShape's shape, `sunk()` or the great eye's place.**
+- `WallShape.sunk()`: how far the plain mesh is set back behind the high rock. 0 round the great eye and at the top of
+  the fissure, so both keep the face they were made for. `point()` and `sample()` know nothing of it.
+- `wall_stone.gdshader` (outpost side, ridges, eyelids): one read of `wall_grain.webp` (lean, light, height; made by
+  `tools/wall/bake_grain.py`, imported uncompressed) for each of two sizes of rock, never `rock_tri`: that cost twelve
+  times the old face in software Vulkan, this 0.8 to 1.5 times. Nothing drawn on. COLOR.a = how open the rock lies (0.63 is plain). `wall_rock.gdshader` stays the far side's.
+- Shadows of the foot come from a coarse mesh of their own (`shade` in each .res): a camera inside a piece's box always
+  gets its finest step, and that was drawn again for every shadow ring.
+- Cost: 22 more draws at most, 0.2-0.6 M triangles with shadows, 13+ MB of files.
+- Look at it: `tests/wall_look.gd` (Vulkan, `--count=1` for draws, `--film=0` for the walk to the fissure).
+
 The rock face between the outpost and the land beyond, built to be the most
 frightening thing in view. `OutpostBuilder._build_wall_and_shafts()` creates a
 `TheWall` node at (0, 0, WALL_Z) and passes it the shaft x positions; the
@@ -2690,7 +2720,7 @@ hidden (the blue diamond is the nearest open gate home). Switch: Keys &
 accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground
   once a session behind the loading curtain: the outpost is the Map page's
-  photograph plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
+  chart (`scripts/ui/menus/town_chart.gd`) plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
   changes); beyond is painted by
   `minimap.gdshader` from the height grid, ground colours and trails.
 - HUD panels in that corner call `Minimap.sit_below(panel)` after setting their

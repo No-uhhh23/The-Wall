@@ -5,17 +5,18 @@ extends RefCounted
 ## The Beyond: a painted survey of the land beyond the Wall, built from
 ## BeyondWorldGen (hill shading, water, contour lines, parchment tone),
 ## cached to user:// so it is only made once per world version.
-## The Outpost: a straight-down photograph of the live outpost, taken once
-## with an orthographic camera, then inked by the map shader.
+## The Outpost: drawn once from the town's own plan (town_chart.gd).
 
 const BEYOND_RES := 1100             # pixels from west to east: about 10 m each
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
+const TownChart := preload("res://scripts/ui/menus/town_chart.gd")
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
 
 static var beyond_texture: Texture2D
 static var beyond_regions: Array = []    # [{ name, xz }]
 static var outpost_texture: Texture2D
+static var outpost_houses: Array = []    # TownChart.read()'s: where each house stands, what it is for
 static var _beyond_task := -1
 static var _beyond_image: Image
 static var _beyond_regions_new: Array = []   # written by the worker, swapped in on the main thread
@@ -245,56 +246,37 @@ static func _draw_beyond() -> void:
 	_beyond_image = img
 
 
-## Takes the straight-down photograph of the outpost. Call from a node in
-## the outpost scene; awaits two frames. Returns the texture (also stored).
-static func capture_outpost(host: Node, px_width := 1536) -> Texture2D:
-	var tree := host.get_tree()
-	var world := host.get_viewport().world_3d
-	var r := OUTPOST_RECT
-	var vp := SubViewport.new()
-	vp.size = Vector2i(px_width, int(px_width * r.size.y / r.size.x))
-	vp.world_3d = world
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	vp.msaa_3d = Viewport.MSAA_4X
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.size = r.size.y
-	# Starts below the Wall's overhang, which would hide the forest and the trail
-	# to the fissure; nothing in the town stands this tall.
-	cam.near = 800.0 - 48.0
-	cam.far = 2500.0
-	cam.rotation_degrees = Vector3(-90, 0, 0)
-	cam.position = Vector3(r.get_center().x, 800.0, r.get_center().y)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.62, 0.64, 0.66)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.75, 0.82)
-	env.ambient_light_energy = 0.7
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	cam.environment = env
-	vp.add_child(cam)
-	# The whole town in one picture: every shader it uses must be ready, or
-	# this frame waits for them all (34 s on the PC after an update).
-	await preload("res://scripts/ui/loading/load_pace.gd").shaders_compiled()
-	if not is_instance_valid(host) or not host.is_inside_tree():
-		vp.free()
+## Draws the outpost's chart (town_chart.gd). Call from a node in the outpost scene, once the town
+## stands; takes two frames. Returns the texture (also stored).
+static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
+	var scene := host.get_tree().current_scene
+	var outpost := scene.find_child("Outpost", true, false) if scene else null
+	while is_instance_valid(outpost) and not outpost.is_built:
+		await host.get_tree().process_frame
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return null
+	if not is_instance_valid(outpost):
 		return null
+	var plan := TownChart.read(outpost)
+	outpost_houses = plan.houses
+	var vp := SubViewport.new()
+	vp.size = Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x))
+	vp.disable_3d = true
+	vp.msaa_2d = Viewport.MSAA_4X
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var sheet := TownChart.new()
+	sheet.setup(plan, OUTPOST_RECT, px_width / OUTPOST_RECT.size.x)
+	vp.add_child(sheet)
 	host.add_child(vp)
-	cam.current = true
-	# The painterly post quad lives in the world: hide it for this one frame.
-	var hidden: Array = []
-	for p in tree.root.find_children("PainterlyPost", "", true, false):
-		if p is Node3D and p.visible:
-			p.visible = false
-			hidden.append(p)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	for p in hidden:
-		if is_instance_valid(p):
-			p.visible = true
+	if not is_instance_valid(vp):
+		return null
 	var img := vp.get_texture().get_image()
 	vp.queue_free()
+	if img == null or img.is_empty():
+		return null      # headless: nothing was drawn
+	img.convert(Image.FORMAT_RGB8)
+	img.generate_mipmaps()
 	outpost_texture = ImageTexture.create_from_image(img)
 	return outpost_texture

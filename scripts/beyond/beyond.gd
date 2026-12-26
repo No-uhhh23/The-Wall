@@ -415,11 +415,7 @@ func fast_travel(spawn: StringName) -> bool:
 	if gate_at_player() == &"" or not GateLocks.is_open(spawn):
 		return false
 	ready_to_play = false
-	var fade := ColorRect.new()
-	fade.color = Color(0, 0, 0, 0)
-	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$HUD.add_child(fade)
+	var fade := Blackout.sheet(self)
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.5)
 	await tw.finished
