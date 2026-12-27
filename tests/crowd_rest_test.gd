@@ -57,14 +57,14 @@ func _run() -> void:
 	await _frames(60)
 	check(not a.look.resting, "in the picture at 45 m: awake")
 	cam.rotation.y = PI
-	await _frames(12)
+	await _frames(16)
 	check(a.look.resting and not a.look.is_processing(), "behind you at 45 m: resting")
 	a.move_intent = Vector3(1, 0, 0)
 	await _frames(120)
 	check(a.global_position.x > 2.0, "walks on meanwhile (%.1f m)" % a.global_position.x)
 	cam.rotation.y = 0.0
-	await _frames(6)
-	check(not a.look.resting, "awake six frames after you turn round")
+	await _frames(3)
+	check(not a.look.resting, "awake three frames after you turn round")
 	await _frames(6)
 	check(a.look.global_position.distance_to(a.global_position) < 0.4, "and in their place (%.2f m off)" % a.look.global_position.distance_to(a.global_position))
 	var eye := Eye.new()
@@ -76,11 +76,28 @@ func _run() -> void:
 	check(worst > 0.0 and worst < a.walk_speed / 60.0 * 2.5, "walks smoothly again (longest step %.2f m)" % worst)
 	a.move_intent = Vector3.ZERO
 	cam.rotation.y = PI
+	a.global_position = Vector3(0, 0.1, -6)
+	await _frames(16)
+	check(not a.look.resting, "behind you but near: awake")
 	a.global_position = Vector3(0, 0.1, -20)
-	await _frames(12)
-	check(not a.look.resting, "behind you but near: awake (their shadow may fall into view)")
+	await _frames(16)
+	check(a.look.resting, "behind you at 20 m, no shadow: resting")
+	WorldTime.shade = Vector3(0, 0, 8)      # a low sun behind them
+	await _frames(3)
+	check(not a.look.resting, "their long shadow falls past you into the picture: awake")
+	WorldTime.shade = Vector3(0, 0, -8)
+	await _frames(16)
+	check(a.look.resting, "it falls away from you: resting")
+	WorldTime.shade = Vector3(8, 0, 0)
+	await _frames(16)
+	check(a.look.resting, "it falls past behind you: resting")
+	CharacterLook.all_awake = true
+	await _frames(3)
+	check(not a.look.resting, "photo mode wakes everybody")
+	CharacterLook.all_awake = false
+	WorldTime.shade = Vector3.ZERO
 	a.global_position = Vector3(0, 0.1, -45)
-	await _frames(12)
+	await _frames(16)
 	check(a.look.resting, "far again: resting")
 	Combat.combatant_of(a)._last_action_msec = Combat.now_msec()
 	await _frames(8)

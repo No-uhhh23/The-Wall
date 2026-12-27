@@ -19,6 +19,18 @@ void vertex() {
 	v_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
+// Veins from the corner of the eye towards the iris, each thinning out where it ends: `many`
+// lanes over the height of the ball, that wind together and draw closer near the corner.
+float vein(vec2 p, float many, float seed, float thick) {
+	float x = abs(p.x);
+	float y = p.y * many / (1.45 - 0.75 * x) + (p.x < 0.0 ? 40.5 : 0.0) + seed * 7.0;
+	y += 1.5 * (sn_noise(vec2(x * 8.0 + seed, seed)) - 0.5) + 1.1 * (sn_noise(vec2(x * 21.0, y * 0.7)) - 0.5) + 0.4 * (sn_noise(vec2(x * 60.0, y)) - 0.5);
+	float start = mix(0.30, 0.62, sn_hash(vec2(floor(y), seed)));
+	float grown = clamp((x - start) / (0.80 - start), 0.0, 1.0);
+	float wide = thick * grown;
+	return (1.0 - smoothstep(wide * 0.45, wide + 0.02, abs(fract(y) - 0.5))) * smoothstep(0.0, 0.12, grown);
+}
+
 void fragment() {
 	vec3 p = normalize(v_p);
 	vec3 g = normalize(gaze);
@@ -36,11 +48,16 @@ void fragment() {
 	float fib = sn_noise(vec2(a * 14.0, d * 3.0)) * 0.55 + sn_noise(vec2(a * 37.0, d * 5.0 + 7.0)) * 0.45;
 	float knot = sn_noise(vec2(a * 5.0, d * 6.0) + fib);
 
-	// The white is not white: old, dark, with veins coming in from the corners.
+	// The white is not white: old and yellowed round the iris, raw towards the corners, stained
+	// in patches, with veins creeping in.
 	float n = sn_fbm(p.xy * 5.0);
-	float vein = 1.0 - smoothstep(0.0, 0.05, abs(sn_noise(vec2(p.x * 6.0 + n * 2.5, p.y * 17.0)) - 0.5));
-	vec3 white = mix(vec3(0.17, 0.115, 0.085), vec3(0.075, 0.048, 0.042), n);
-	white = mix(white, vec3(0.20, 0.030, 0.018), vein * 0.55 * smoothstep(0.30, 0.75, abs(p.x)));
+	float stain = sn_fbm(p.xy * vec2(15.0, 21.0) + 3.0);
+	float raw = smoothstep(0.34, 0.78, abs(p.x) + (n - 0.5) * 0.22);
+	vec3 white = mix(vec3(0.40, 0.29, 0.17), vec3(0.17, 0.095, 0.070), smoothstep(0.30, 0.72, n));
+	white *= 0.40 + 1.15 * stain;
+	white = mix(white, vec3(0.25, 0.050, 0.036) * (0.6 + 0.8 * stain), raw * 0.75);
+	float veins = max(vein(p.xy, 9.0, 1.0, 0.22), max(vein(p.xy, 17.0, 5.0, 0.20) * 0.9, vein(p.xy, 34.0, 11.0, 0.20) * 0.6));
+	white = mix(white, vec3(0.17, 0.006, 0.005), veins * mix(0.60, 1.0, raw));
 
 	// Amber: hot at the slit, deep and brown to the rim, spokes and a ragged collar round the hole.
 	float collar = smoothstep(0.30, 0.44, d + (fib - 0.5) * 0.34);
@@ -81,7 +98,7 @@ void fragment() {
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.6;
 	EMISSION = iris * on * mix(0.12, 1.0, shade) * 1.35
-		+ white * (1.0 - on) * shade * 0.35
+		+ white * (1.0 - on) * shade * 0.30
 		+ vec3(0.80, 0.90, 1.0) * ((gleam * smoothstep(3.0, 7.0, up) + wet * 0.35 + edge * shade) * 0.8);
 	// Its own thin haze: storm, rain and fog take the Wall round it, never the eye.
 	FOG = vec4(0.36, 0.36, 0.42, 0.10);

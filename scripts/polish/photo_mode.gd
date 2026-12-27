@@ -7,6 +7,7 @@ const HELP := "Move  WASD   ·   Up / down  E / Q   ·   Faster  Shift   ·   Zo
 
 var player: Node3D
 var active := false
+var _opening := false
 var cam: Camera3D
 var last_file := ""
 var _was: Camera3D
@@ -57,13 +58,23 @@ func _line(y: float) -> Label:
 
 
 func can_open() -> bool:
-	return player != null and is_instance_valid(player) and not Combat.is_dead(player) \
+	return not _opening and player != null and is_instance_valid(player) and not Combat.is_dead(player) \
 			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
 
 
 func open() -> void:
 	_was = get_viewport().get_camera_3d()
 	if _was == null:
+		return
+	_opening = true
+	CharacterLook.all_awake = true      # people behind you rest; the camera may go there
+	await get_tree().physics_frame
+	for i in 2:
+		if is_inside_tree():
+			await get_tree().process_frame
+	_opening = false
+	if not is_inside_tree() or not is_instance_valid(_was) or get_tree().paused:
+		CharacterLook.all_awake = false
 		return
 	active = true
 	get_tree().paused = true
@@ -105,12 +116,14 @@ func close() -> void:
 	_hidden.clear()
 	if is_instance_valid(_was):
 		_was.make_current()
+	CharacterLook.all_awake = false
 	if is_instance_valid(cam):
 		cam.queue_free()
 	get_tree().paused = false
 
 
 func _exit_tree() -> void:
+	CharacterLook.all_awake = false
 	if active:
 		get_tree().paused = false
 

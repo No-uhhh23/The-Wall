@@ -585,10 +585,12 @@ func _physics_process(_delta: float) -> void:
 	if p == null:
 		return
 	_watch += 1
-	if _watch % 5 == 0:
+	# Resting: looked after every tick, so a quick turn of the head meets nobody asleep.
+	if resting or _watch % 5 == 0:
 		var who := p as Adventurer
 		if who and who._is_npc:
-			rest(who.is_calm() and not could_be_seen())
+			_unseen = _unseen + 1 if who.is_calm() and not could_be_seen() else 0
+			rest(_unseen > 1)
 	if resting:
 		return
 	var t := p.global_transform
@@ -648,8 +650,12 @@ var _offscreen := false
 ## Out of the picture and not near, nobody sees a body move: it rests whole, with
 ## its clothes, hair, face and what it carries (_physics_process looks after
 ## this, and wakes it before it can come into view). Legs and mind go on.
-const REST_FROM := 30.0
+const REST_FROM := 8.0
 var resting := false
+var _unseen := 0               # looks in a row that found nobody could see them
+var _catch_up := false         # just woken: straight into the pose of the moment
+## Photo mode stops the world and lets the camera loose: nobody may be caught asleep.
+static var all_awake := false
 var _watch := randi() % 5
 
 
@@ -674,6 +680,15 @@ func rest(on: bool) -> void:
 	_anim_wait = 0
 	_anim_acc = 0.0
 	_ticks = 0
+	_catch_up = true
+	anim_frame = true         # whoever moves their hands (TownWork) does so before the pose is made
+	_yaw = global_rotation.y
+	if _driver:
+		_driver._skipped = 0.0
+		_driver.at_once = true
+	var worn := get_node_or_null("VrmBody")
+	if worn:
+		worn._far_check = 0
 	if get_parent() is Adventurer:
 		get_parent()._lod = 1
 	var cloth := get_node_or_null("ClothDriver")
@@ -682,18 +697,40 @@ func rest(on: bool) -> void:
 
 
 ## Whether this body, or the shadow it throws, could be in the picture: with a
-## good margin, as this is asked only a few times a second.
+## good margin, as people in the picture are asked only a few times a second.
 func could_be_seen() -> bool:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null:
+	if cam == null or all_awake:
 		return true
-	var at := cam.global_transform.affine_inverse() * (get_parent() as Node3D).global_position
+	var into := cam.global_transform.affine_inverse()
+	var at := into * (get_parent() as Node3D).global_position
 	if at.length_squared() < REST_FROM * REST_FROM:
 		return true
 	var size := get_viewport().get_visible_rect().size
-	var high := tan(deg_to_rad(cam.fov) * 0.5)
+	var high := tan(deg_to_rad(cam.fov) * 0.5) * 1.25
 	var wide := high * size.x / maxf(size.y, 1.0)
-	return at.z < 0.0 and absf(at.x) < -at.z * wide * 1.25 + 6.0 and absf(at.y) < -at.z * high * 1.25 + 6.0
+	if at.z < 0.0 and absf(at.x) < -at.z * wide + 6.0 and absf(at.y) < -at.z * high + 6.0:
+		return true
+	if WorldTime.shade == Vector3.ZERO:
+		return false
+	# The shadow lies on a line from the feet; is any stretch of it inside all five sides?
+	var way := into.basis * (WorldTime.shade * SHADE_HEIGHT).limit_length(SHADE_FAR)
+	var from := 0.0
+	var to := 1.0
+	for side: Vector3 in [Vector3(0, 0, -1), Vector3(1, 0, -wide), Vector3(-1, 0, -wide), Vector3(0, 1, -high), Vector3(0, -1, -high)]:
+		var here := at.dot(side) + (0.0 if side.x == 0.0 and side.y == 0.0 else 6.0)
+		var change := way.dot(side)
+		if here < 0.0 and change <= 0.0 or here < 0.0 and here + change < 0.0:
+			return false
+		if here < 0.0:
+			from = maxf(from, -here / change)
+		elif here + change < 0.0:
+			to = minf(to, -here / change)
+	return from <= to
+
+
+const SHADE_HEIGHT := 3.5      # a tall person with a hat, on a step above the street
+const SHADE_FAR := 40.0
 
 
 func _anim_interval() -> int:
@@ -716,10 +753,16 @@ func _anim_interval() -> int:
 	_offscreen = not cam.is_position_in_frustum(at)
 	if _offscreen:
 		return 3 if d2 < 900.0 else 8
-	# Breathing and looking about, no more: moves less than half a pixel a frame from 9 m on.
-	var calm := _speed < 0.1 and who != null and who.is_calm() and not who.has_meta(&"planted") and (_driver == null or _driver._seq == "")
+	# Breathing and looking about, no more: seen from 6 m that is slower than somebody
+	# walking at 15 m. Hands at quiet work are from 9 m on; a hammer is not.
+	var calm := _speed < 0.1 and who != null and who.is_calm() and (_driver == null or _driver._seq == "")
+	var works := calm and who.has_meta(&"planted")
+	if works:
+		calm = false
 	if d2 < 400.0:
-		return 2 if d2 > (81.0 if calm else 225.0) else 1
+		if works and (_driver == null or _driver._rate < 10.0):
+			return 2 if d2 > 81.0 else 1
+		return 1 if d2 < 225.0 and not calm else 2
 	if d2 < 1600.0:
 		return 3 if calm else 2
 	if d2 < 4900.0:
@@ -744,7 +787,8 @@ func _process(delta: float) -> void:
 	_anim_acc = 0.0
 	if not _built or not animate:
 		return
-	delta = minf(delta, 0.05 * _anim_every)
+	delta = 0.25 if _catch_up else minf(delta, 0.05 * _anim_every)
+	_catch_up = false
 	_t += delta
 	var p := get_parent()
 	var vel := Vector3.ZERO

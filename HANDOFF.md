@@ -149,6 +149,12 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   later. The compass drops the mark of a place where the story's own mark stands (`EssentialsHud.SAME_SPOT`). Test: `signs_test` (a minute, real land).
 - **The endings in pictures** (`EndingPlay`, twelve on top of `VisionPlay`; `StoryVision.ENDINGS`, `StoryBeyond.play_ending`): a picture for every line, each ending in its own light (`sun` in
   shadow_sheet.gdshader), the last ones for those who sleep at the Shrine (`lying`). Tests: `vision_test` (`-- --film=DIR --only=warden`), `vision_shots` (`-- --ending=home --lying=2 --at=48:1:4`).
+- **A crowd costs about half** (`tests/crowd_cost.gd -- --town=candlewake`; people of Candlewake 3.4 to 1.8 ms a frame without drawing). `CharacterLook.rest` from 8 m on (was 30), for
+  everybody who can't be in the picture, nor their shadow: `WorldTime.shade` is where a shadow one metre high ends (`DayNight` keeps it). Who rests is looked after every tick, so a quick
+  turn finds them awake on its first frame, straight in their pose (`PoseDriver.at_once`). `BeyondTownLife._pause` is gone. Photo mode wakes everybody first (`CharacterLook.all_awake`).
+  `Adventurer._glides`: between 8 and 40 m calm people ask the ground every other tick only; whoever waits and already faces the right way rests on their feet. `VrmBody._apply` keeps what
+  never changes per bone in `_pairs`. Test: `tests/crowd_rest_test.gd`.
+- **The great eye's white** has stains and veins (`vein()` in `great_eye.gdshader`); its lamp has no gleam of its own, which lay as an ember in the pupil. **Vesper's hood** ends in one line at the crown.
 - **People of the towns beyond** come up out of sight, one at a time and piece by piece (`BeyondTownLife._made_whole`, `TownFolk.make`): in no group and no list until they are dressed.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")

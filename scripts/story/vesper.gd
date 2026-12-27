@@ -294,6 +294,8 @@ static func _sew_hood() -> ArrayMesh:
 			var p := Vector3(sin(a) * (float(c[1]) + fold), c[0], cos(a) * (deep + fold))
 			p.y += 0.020 * ahead * smoothstep(0.36, 0.20, v) * smoothstep(0.0, 0.12, v)       # the brow's peak
 			p.y -= 0.030 * maxf(cos(a), 0.0) * smoothstep(0.7, 1.0, v)                        # longer behind
+			if i == 0:      # the crown is sewn shut: both sides end on one line, or the sky shows through it from below
+				p = Vector3(0.0, c[0], cos(a) * deep)
 			verts.append(p)
 			uv.append(Vector2(u, v))
 	for i in ROWS + 1:
