@@ -1250,11 +1250,11 @@ const MOBS := {
 			"arm_len": 0.76, "arm_r": 0.072, "fist": 0.095, "head": 0.142, "hunch": 0.22},
 		"features": ["armor", "blade", "cape"],
 		"attacks": [
-			{"id": "hook", "combo": "hook", "combo_chance": 0.4, "anim": "swipe", "damage": 19.0, "range": 3.6, "arc": 140.0, "windup": 0.55,
+			{"id": "hook", "combo": "hook", "combo_chance": 0.25, "anim": "swipe", "damage": 16.0, "range": 3.6, "arc": 140.0, "windup": 0.55,
 				"cooldown": 1.8, "type": &"pierce", "knockback": -5.0},
 			{"id": "beacon", "anim": "alert", "kind": "blink", "then": "hook", "range": 16.0, "min_range": 5.0, "windup": 0.8, "strike": 0.05,
 				"hold": 0.0, "recover": 0.1, "cooldown": 7.0},
-			{"id": "wreck", "anim": "smash", "kind": "slam", "damage": 27.0, "radius": 2.6, "offset": 2.0, "windup": 0.95, "cooldown": 5.0,
+			{"id": "wreck", "anim": "smash", "kind": "slam", "damage": 21.0, "radius": 2.6, "offset": 2.0, "windup": 0.95, "cooldown": 5.0,
 				"type": &"blunt", "knockback": 7.0, "stagger": true},
 		],
 		"loot": [["false_wick", 0.6], ["old_coin", 0.9]],
@@ -1289,7 +1289,7 @@ const MOBS := {
 			"arm_len": 0.76, "arm_r": 0.062, "fist": 0.09, "head": 0.140, "hunch": 0.10},
 		"features": ["armor", "bow", "cape"],
 		"attacks": [
-			{"id": "arrow", "anim": "throw", "kind": "projectile", "damage": 14.0, "range": 32.0, "min_range": 4.0, "speed": 32.0, "count": 2, "spread": 7.0,
+			{"id": "arrow", "anim": "throw", "kind": "projectile", "damage": 15.0, "range": 32.0, "min_range": 4.0, "speed": 32.0, "count": 2, "spread": 7.0,
 				"windup": 0.85, "cooldown": 2.6, "type": &"pierce", "projectile": "arrow"},
 			{"id": "bash", "anim": "smash", "damage": 11.0, "range": 2.4, "windup": 0.45, "cooldown": 2.5, "type": &"blunt", "knockback": 10.0},
 		],
