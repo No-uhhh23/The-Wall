@@ -258,7 +258,7 @@ static func _read_files(a: Adventurer) -> void:
 		VrmBody.warm(path)
 		if _files.has(path) or path.ends_with(".vrm") or not ResourceLoader.exists(path):
 			continue
-		if ResourceLoader.load_threaded_request(path) != OK:
+		if Reads.ask(path) != OK:
 			continue
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await tree.process_frame

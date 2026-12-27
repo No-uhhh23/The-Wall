@@ -131,6 +131,8 @@ static func rest(name: String = "") -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return   # work already on a worker (a castle being drawn) has no frames to give
 	mark(name)
+	if closing:   # quitting: nothing more is built
+		await _park()
 	if not active:
 		return
 	waiting += 1
@@ -147,6 +149,8 @@ static func next(name: String = "") -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return
 	mark(name)
+	if closing:   # quitting: nothing more is built
+		await _park()
 	if not active:
 		return
 	waiting += 1

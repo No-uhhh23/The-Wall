@@ -83,7 +83,7 @@ var _kept := []      # the bodies of those it will call up
 
 ## Off the disk long before the call, so that no frame of the fight waits for it.
 func _read_ahead(path: String) -> void:
-	if not ResourceLoader.exists(path) or ResourceLoader.load_threaded_request(path) != OK:
+	if not ResourceLoader.exists(path) or Reads.ask(path) != OK:
 		return
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await Engine.get_main_loop().process_frame

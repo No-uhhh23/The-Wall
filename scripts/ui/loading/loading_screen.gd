@@ -11,7 +11,7 @@ extends CanvasLayer
 ##      in over the old scene. One of 12, picked at random, favouring ones
 ##      that suit where you are going.
 ##   2. The next scene loads on a background thread
-##      (ResourceLoader.load_threaded_request) while the vignette plays.
+##      (Reads.ask) while the vignette plays.
 ##   3. The scene is swapped in behind the curtain. The big ones (outpost,
 ##      land beyond) build themselves a slice per frame (load_pace.gd) and say
 ##      when they are whole (`is_built` / `ready_to_play`).
@@ -156,14 +156,14 @@ func _start_warm() -> void:
 	_warm = Thread.new()
 	_warm.start(func() -> Array:
 		var out := _compile_scripts()
-		(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
+		if not Pace.closing:
+			(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
 		_scripts_ready = true
-		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
-			if f.ends_with(".res"):
-				out.append(load("res://models/people/" + f))
-		for f in ResourceLoader.list_directory("res://art/items/weapons/"):   # baked weapon shapes (loot beyond)
-			if f.ends_with(".res"):
-				out.append(load("res://art/items/weapons/" + f))
+		# bodies, clothes, armour, and baked weapon shapes (loot beyond)
+		for dir: String in ["res://models/people/", "res://art/items/weapons/"]:
+			for f in ResourceLoader.list_directory(dir):
+				if f.ends_with(".res") and not Pace.closing:
+					out.append(load(dir + f))
 		return out, Thread.PRIORITY_LOW)
 
 
@@ -172,6 +172,10 @@ func _exit_tree() -> void:
 		_toys.wait_to_finish()
 	if _warm:
 		_warm.wait_to_finish()
+
+
+func _reading() -> bool:
+	return (_toys and _toys.is_alive()) or (_warm and _warm.is_alive())
 
 
 static func _shader_paths(dir := "res://") -> Array:
@@ -205,7 +209,7 @@ func _warm_shaders() -> void:
 ## Picks the next trip's vignette now and reads its painting in the background,
 ## so the curtain can open at once, whole, the next time it is asked for.
 func _prepare_next() -> void:
-	if _preparing:
+	if _preparing or Pace.closing:
 		return
 	var pool := VIGNETTES.filter(func(n: String) -> bool: return not _last.has(n) and n != _prepared)
 	if pool.is_empty():
@@ -217,7 +221,7 @@ func _prepare_next() -> void:
 		return
 	# Asked of the engine, not loaded in a job of our own: closing the game while
 	# such a job ran crashed it (the engine clears up its own loads).
-	if ResourceLoader.load_threaded_request(art) != OK:
+	if Reads.ask(art) != OK:
 		return
 	_preparing = true
 	while ResourceLoader.load_threaded_get_status(art) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -273,7 +277,7 @@ static func _compile_scripts(dir := "res://scripts/") -> Array:
 	for f in ResourceLoader.list_directory(dir):
 		if f.ends_with("/"):
 			out.append_array(_compile_scripts(dir + f))
-		elif f.ends_with(".gd"):
+		elif f.ends_with(".gd") and not Pace.closing:
 			out.append(load(dir + f))
 	return out
 
@@ -328,7 +332,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_phase("curtain up")
 	# 2. load on a thread, now that the toy is up and moving
 	var packed: PackedScene = null
-	if ResourceLoader.load_threaded_request(path, "", true) != OK:
+	if Reads.ask(path, "", true) != OK:
 		push_warning("Loading: threaded load refused for %s, loading directly" % path)
 	while true:
 		var prog := []
@@ -343,6 +347,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 			push_error("Loading: could not load %s" % path)
 			break
 		await tree.process_frame
+	if Pace.closing:   # quitting: the new place isn't put up any more
+		return
 
 	# Scripts that scenes only ask for once they are running: compiled here, on a
 	# thread, and kept, so nothing has to compile in the middle of a frame.
@@ -782,6 +788,8 @@ func _notification(what: int) -> void:
 
 
 static var _quitting := false
+static var _last_word: Thread
+const LAST_WORD := 10000     # milliseconds; closing takes one to three seconds
 
 
 ## Quits once no worker is inside a builder's job (Pace.busy()). Quitting in the
@@ -793,10 +801,26 @@ static func quit_safely(tree: SceneTree) -> void:
 		return
 	_quitting = true
 	Pace.closing = true   # between two jobs, a builder would otherwise start its next one as the game shuts down
-	if Pace.busy():
+	# The two readers of the start count too: what they load can wait for a frame, and
+	# _exit_tree would wait for them without giving one (closing the game in its first seconds hung).
+	# So does whatever the engine still reads for us (Reads).
+	var ls: LoadingScreen = tree.root.get_node_or_null("Loading")
+	var at_work := func() -> bool: return Pace.busy() or (ls != null and ls._reading()) or Reads.under_way()
+	if at_work.call():
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		AudioServer.set_bus_mute(0, true)
 	var t0 := Time.get_ticks_msec()
-	while Pace.busy() and Time.get_ticks_msec() - t0 < 60000:
+	while at_work.call() and Time.get_ticks_msec() - t0 < 60000:
 		await tree.process_frame
+	# Nothing may be left in the engine's slow lane either (shaders it still compiles): a worker that
+	# finds a task there which it may not take yet is never counted as done, and the engine waits
+	# for it for good (WorkerThreadPool::_handle_runlevel, 4.8). So draw no more, which would ask
+	# for new ones, and leave once a task put in last has had its turn.
+	RenderingServer.render_loop_enabled = false
+	await Pace.shaders_compiled(30.0)
+	# The save is written first thing as the tree closes. Should the engine never get to its end, this ends it.
+	_last_word = Thread.new()
+	_last_word.start(func() -> void:
+		OS.delay_msec(LAST_WORD)
+		OS.kill(OS.get_process_id()))
 	tree.quit()

@@ -29,7 +29,7 @@ func raise() -> void:
 	Pace.build_in_play()
 	var wait := MODELS.map(func(n: String) -> String: return DIR % n)
 	for path: String in wait:
-		ResourceLoader.load_threaded_request(path)
+		Reads.ask(path)
 	while wait.any(func(path: String) -> bool: return ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 		await get_tree().process_frame
 	set_meta("models", wait.map(func(path: String) -> Resource: return ResourceLoader.load_threaded_get(path)))

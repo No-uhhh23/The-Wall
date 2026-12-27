@@ -201,7 +201,7 @@ func _let_one_in() -> void:
 		if not _models.has(path):
 			if _asked != path:
 				_asked = path
-				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
+				if ResourceLoader.exists(path) and Reads.ask(path) == OK:
 					return
 			elif ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return

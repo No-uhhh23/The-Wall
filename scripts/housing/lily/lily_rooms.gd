@@ -81,7 +81,7 @@ const RUGS := [[Vector3(-2.95, 0.08, 2.2), Vector2(0.9, 0.9)], [Vector3(0, 0.08,
 ## Starts reading the models while the town is still being built.
 static func warm() -> void:
 	for f: String in FLOORS:
-		ResourceLoader.load_threaded_request(DIR + f + ".scn", "", true)
+		Reads.ask(DIR + f + ".scn", "", true)
 
 
 func setup(p_home: Node3D) -> void:

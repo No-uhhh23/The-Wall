@@ -44,7 +44,7 @@ static func at_hand() -> bool:
 	match ResourceLoader.load_threaded_get_status(DATA):
 		ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			if ResourceLoader.exists(DATA):
-				ResourceLoader.load_threaded_request(DATA)
+				Reads.ask(DATA)
 		ResourceLoader.THREAD_LOAD_LOADED:
 			var got := ResourceLoader.load_threaded_get(DATA)
 			_straight = got.get_meta("straight")

@@ -248,7 +248,7 @@ func _process(delta: float) -> void:
 				_here[i] = _stand(h, mesh)
 				return                       # one at a time
 			elif ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(path)
+				Reads.ask(path)
 
 
 static func spots(kind: String) -> Array:

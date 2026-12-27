@@ -159,7 +159,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The Dimmed in Candlewake's ring** lead you back beside the last lamp you lit (`town_beyond.gd` `_back_to`, `_beside`), or to where the walk began, which counts as lit. The old spot, the town's
   middle, lay inside the great candle. `town_quests_test.gd -- town=candlewake rough` checks place and room (without `town=` it plays Stillreed).
 - **The loading tip on pages** is `{menu_keys}` (`Controls._menu_keys`): your own keys, nothing for a page without one, buttons on a controller. Tips about an action without a key are never picked
-  (`Controls.can_say`). Test: `key_words_test.gd`.
+  (`Controls.can_say`). Numpad keys are named as printed (`Controls.PRINTED`). Test: `key_words_test.gd`.
+- **Closing the game** (`LoadingScreen.quit_safely`) ends at any moment, also in its first seconds and while a trip loads, where it hung for good, most of all on Vulkan. It draws frames until the two
+  readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) are done; builders stop at their next `Pace.rest`.
+  Then it draws no more and waits for a last task in the engine's slow lane: with one left there Godot 4.8 never counts its workers as done. `LAST_WORD` ends the game 10 s after that in any case.
+  Tests: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 
