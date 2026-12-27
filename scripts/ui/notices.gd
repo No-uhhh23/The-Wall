@@ -89,6 +89,12 @@ static func tell(text: String, seconds := 0.0, title := "", sound := &"") -> voi
 		_it._add_notice({"text": text, "title": title, "for": seconds if seconds > 0.0 else _reading(text), "quick": false, "sound": sound})
 
 
+## News that must not wait behind the hints and deeds.
+static func first(text: String) -> void:
+	if _it and text != "":
+		_it._add_notice({"text": text, "title": "", "for": _reading(text), "quick": false, "first": true, "sound": &""})
+
+
 static func quick(text: String) -> void:
 	if _it and text != "":
 		_it._add_notice({"text": text, "title": "", "for": minf(_reading(text), 2.6), "quick": true, "until": _now() + QUICK_LIFE, "sound": &""})
@@ -157,6 +163,11 @@ static func busy() -> bool:
 	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
 
 
+## Somebody is speaking, or about to.
+static func speaking() -> bool:
+	return _it != null and not (_it._line.is_empty() and _it._lines.is_empty())
+
+
 static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -176,6 +187,8 @@ func _add_notice(n: Dictionary) -> void:
 			return
 	if n.quick:
 		_notices = _notices.filter(func(q: Dictionary) -> bool: return not q.quick)
+		_notices.push_front(n)
+	elif n.get("first", false):
 		_notices.push_front(n)
 	else:
 		_notices.append(n)
