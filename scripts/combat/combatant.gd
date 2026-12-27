@@ -85,6 +85,8 @@ var _stamina_wait := 0.0
 var _dodge_vel := Vector3.ZERO
 var _push := Vector3.ZERO
 var _push_w := 0.0
+const STEADY_MSEC := 4000      # after a bolt has staggered you, others don't for this long (breaking your poise still does)
+var _steady_until := 0
 var _last_action_msec := -100000
 var _duel: Dictionary = {}
 var _state_time := 0.0
@@ -1167,7 +1169,14 @@ func on_hit(dealt: float, _attacker: Node, info: Dictionary) -> void:
 	var kb: Vector3 = info.get("knockback", Vector3.ZERO)
 	var poise_before := poise
 	poise -= float(info.get("poise", dealt))
-	if poise <= 0.0 or (info.get("stagger", false) and state != State.ATTACK):
+	var thrown: bool = info.get("stagger", false) and state != State.ATTACK
+	if thrown and info.get("projectile", false) and Combat.is_local_player(body):
+		# One bolt may stop you; the next ones in a row may not, or nobody could run from a wand.
+		if Combat.now_msec() < _steady_until:
+			thrown = false
+		else:
+			_steady_until = Combat.now_msec() + STEADY_MSEC
+	if poise <= 0.0 or thrown:
 		# Worn down (not one blow from a full stance): an opening (CombatDepth).
 		if poise <= 0.0 and poise_before < max_poise * 0.98:
 			info["poise_broken"] = true

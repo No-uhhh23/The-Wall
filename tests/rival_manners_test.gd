@@ -101,5 +101,22 @@ func _run() -> void:
 		one.body.queue_free()
 		two.body.queue_free()
 		await _wait(0.1)
+	# From a wand, too, you can run.
+	for n in get_nodes_in_group("rivals"):
+		n.queue_free()
+	var c := Combat.combatant_of(you)
+	c.set_physics_process(true)
+	for i in 60 * 5:
+		await physics_frame
+	var stopped := []
+	for i in 7:
+		var bolt := {"projectile": true, "stagger": true, "poise": 0.0}
+		c.on_hit(1.0, null, bolt)
+		stopped.append(c.state == Combatant.State.STAGGER)
+		for f in 58:
+			await physics_frame
+	ok(stopped == [true, false, false, false, false, true, false] or stopped == [true, false, false, false, true, false, false], "of bolts a second apart only one in four or five stops you (%s)" % [stopped])
+	c.on_hit(1.0, null, {"projectile": true, "stagger": true, "poise": 999.0})
+	ok(c.state == Combatant.State.STAGGER, "but breaking your poise still does")
 	print("RESULT rival manners: %d failed" % fails)
 	OS.kill(OS.get_process_id())
