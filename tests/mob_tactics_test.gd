@@ -209,14 +209,17 @@ func _test_burrow() -> void:
 	m._start_attack(m._attack_by_id("burrow"))
 	var was_under := false
 	var untouchable := false
+	var up_at := INF      # how far off it came up; after its blow it steps back
 	for f in 60 * 6:
 		await physics_frame
+		if was_under and not m._burrowed and up_at == INF:
+			up_at = m.global_position.distance_to(p.global_position)
 		if m._burrowed:
 			was_under = true
 			untouchable = not m.is_in_group("damageable") and m.collision_layer == 0
 	_check(was_under and untouchable, "dunecarver goes under and can't be hit there")
 	_check(not m._burrowed and m.is_in_group("damageable"), "dunecarver surfaces")
-	_check(m.global_position.distance_to(p.global_position) < 4.0, "surfaced next to the player (%.1f m)" % m.global_position.distance_to(p.global_position))
+	_check(up_at < 2.5, "surfaced next to the player (%.1f m)" % up_at)
 	_check(p.hits > 0, "eruption hurt the player")
 	await _clear()
 
