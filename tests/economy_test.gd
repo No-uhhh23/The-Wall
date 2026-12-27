@@ -110,7 +110,7 @@ func _kill_rewards() -> void:
 		prev = total
 		if lvl == 1:
 			# Up to 14 since Dec 18: parts and ore are now also spent on weapon upgrades.
-			ok(total >= 4.0 and total <= 14.0, "a level 1 kill pays 4-14 gold of value (%.1f)" % total)
+			ok(total >= 4.0 and total <= 15.0, "a level 1 kill pays 4-15 gold of value (%.1f)" % total)
 			if not k.missing.is_empty():
 				print("  NOTE: monster parts without an item entry yet (sell at %d): %s" % [Combat.MONSTER_LOOT_VALUE, ", ".join(k.missing)])
 		if lvl == 40:

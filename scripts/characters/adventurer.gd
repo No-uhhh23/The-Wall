@@ -16,6 +16,10 @@ const KEEP_BACK := 1 << 20
 const PERSON := 1 << 21
 
 @export var display_name: String = "Adventurer"
+## Rivals beyond the Wall show theirs after the name, as monsters do; 0: nobody asks.
+var level := 0
+## Their bar and name show as a monster's do (FightMarks). RivalSpawner says when.
+var plate := false
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 9.0
@@ -97,7 +101,7 @@ var face := -1
 func _ready() -> void:
 	if collision_layer & 1:
 		collision_layer |= PERSON
-	_name_label.text = display_name
+	_name_label.text = display_name if level < 1 else plate_text()
 	if has_node("PlayerController"):
 		# You know who you are: nothing over your own head, ever.
 		_name_label.text = ""
@@ -115,6 +119,18 @@ func _ready() -> void:
 	elif collision_mask & 1:
 		collision_mask |= KEEP_BACK
 	_stuck_check_pos = global_position
+
+
+func plate_due() -> bool:
+	return plate
+
+
+func plate_text() -> String:
+	return "%s  ·  Lv %d" % [display_name, level]
+
+
+func plate_colour() -> Color:
+	return Color(1.0, 0.95, 0.88)
 
 
 ## Makes `zone` notice people, and only people.

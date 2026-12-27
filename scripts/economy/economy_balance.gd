@@ -236,6 +236,41 @@ static func mark_first_kill(mob: Node) -> void:
 	mob.set_meta("first_kill", not PlayerData.bosses_slain.has(kind))
 
 
+## How strong a rival adventurer is against the bare numbers of their class and kind of weapon: [level, health, blow].
+## Set by fights of a bot in gear of the level against them (tools: rivals.gd), even at every level.
+const RIVAL_STRENGTH := [[1, 0.8, 0.41], [5, 0.84, 0.43], [12, 1.16, 0.6], [20, 1.38, 0.69], [30, 1.83, 0.82], [40, 2.16, 0.95]]
+const RIVAL_LEVELS := 2        # as far from yours as they come
+
+
+static func rival_level(player_level: int = -1, first := false) -> int:
+	var lv := PlayerData.level if player_level < 1 else player_level
+	return clampi(lv - 1 if first else lv + randi_range(-RIVAL_LEVELS, RIVAL_LEVELS), 1, MAX_MOB_LEVEL)
+
+
+## x: health, y: blow.
+static func rival_strength(level: int) -> Vector2:
+	var low: Array = RIVAL_STRENGTH[0]
+	for high: Array in RIVAL_STRENGTH:
+		if level <= high[0]:
+			var k := inverse_lerp(low[0], high[0], level) if high[0] > low[0] else 1.0
+			return Vector2(lerpf(low[1], high[1], k), lerpf(low[2], high[2], k))
+		low = high
+	return Vector2(low[1], low[2])
+
+
+## People who cross with you, or who you meet out there, keep up with you some way: rivals and monsters do, too.
+## x: added health, y: what their blow is worth.
+static func regular_strength(own_level: int, player_level: int = -1) -> Vector2:
+	var lv := PlayerData.level if player_level < 1 else player_level
+	return Vector2(4.0 * maxi(own_level, lv - 8), 1.0 + 0.045 * maxi(lv - 8, 0))
+
+
+## A piece of gear in a rival's pack is the rarer the dearer it is: a pack stays about the same share of a trip's
+## loot (25 to 30 %) at every level.
+static func rival_gear_chance(level: int, value: int) -> float:
+	return minf((4.0 + 0.9 * level) / (0.35 * maxf(value, 1.0)), 1.0)
+
+
 static func rival_gold(player_level: int = -1) -> int:
 	if player_level < 1:
 		player_level = PlayerData.level

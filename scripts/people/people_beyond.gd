@@ -110,9 +110,12 @@ func _spawn(key: String, near: Vector3) -> Adventurer:
 	a.set_meta("people_key", key)
 	beyond.add_child(a)
 	a.global_position = _ground(near) + Vector3(0, 0.6, 0)
+	var by := EconomyBalance.regular_strength(int(info.get("level", 5)))
 	var c := Combat.combatant_of(a)
 	if c:
-		c.equip(WeaponData.make(info.get("kit", "sword")))
+		var hand := WeaponData.make(info.get("kit", "sword"))
+		hand.damage *= by.y
+		c.equip(hand)
 		if info.get("shield", false):
 			c.equip(WeaponData.make("shield"))
 		c.pack.gold = randi_range(5, 25)
@@ -120,7 +123,7 @@ func _spawn(key: String, near: Vector3) -> Adventurer:
 	var h := Combat.health_of(a)
 	if h:
 		# Veterans are sturdier: level shows a little in their health.
-		h.max_health = 90.0 + float(info.get("level", 5)) * 4.0
+		h.max_health = 90.0 + by.x
 		h.health = h.max_health
 	return a
 

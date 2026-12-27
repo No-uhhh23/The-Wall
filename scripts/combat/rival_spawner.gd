@@ -12,6 +12,12 @@ const VrmBody := preload("res://scripts/characters/vrm_body.gd")
 const NPC_SCENE := "res://scenes/characters/npc.tscn"
 const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear", "dagger", "crossbow", "bow", "staff", "wand"]
 
+const FIRST_WORTH := 0.8      # the first one a hero ever fights, on top of the level less
+const BLOW_MOST := 0.4         # of the health of whoever it hits
+## What the kind of weapon is worth in their hands, evened out: [health, blow].
+const KIT_WORTH := {"sword": [0.9, 0.88], "dagger": [0.84, 0.8], "spear": [0.92, 0.88], "greatsword": [1.0, 1.05], "axe": [1.0, 1.0], "hammer": [1.1, 1.1],
+	"mace": [1.03, 1.02], "wand": [0.7, 0.7], "staff": [0.88, 0.88], "bow": [1.25, 1.55], "crossbow": [1.25, 1.6]}
+
 @export var max_rivals: int = 3
 @export var spawn_every: float = 25.0
 @export var spawn_distance := Vector2(45.0, 75.0)
@@ -23,6 +29,15 @@ var _t := 6.0
 var _next := {}          # who comes next (_choose)
 var _waits: Adventurer   # and that person, whole, out of sight
 var _files := {}         # path -> Resource, kept so the next one finds it there
+
+
+func _ready() -> void:
+	Combat.events.killed.connect(_on_killed)
+
+
+func _on_killed(victim: Node, killer: Node) -> void:
+	if victim in rivals and Combat.is_local_player(killer) or killer in rivals and Combat.is_local_player(victim):
+		PlayerData.rival_fought = true
 
 
 func _physics_process(delta: float) -> void:
@@ -37,6 +52,11 @@ func _physics_process(delta: float) -> void:
 		elif (r as Node3D).global_position.distance_to(player.global_position) > despawn_distance and not Combat.is_dead(r):
 			rivals.erase(r)
 			r.queue_free()
+		else:      # who they are and how strong shows before they are on you
+			var far: float = (r as Node3D).global_position.distance_to(player.global_position)
+			r.plate = far < FightMarks.FAR and not Combat.is_dead(r)
+			if r.plate:
+				FightMarks.watch(r)
 	if _next.is_empty() and _t < 3.5:       # not in the first moments, when the whole land comes up
 		_get_ready()
 	_t -= delta
@@ -138,13 +158,47 @@ func _read_files() -> void:
 
 func _choose() -> Dictionary:
 	var kit: String = KITS.pick_random()
-	return {"name": NameTags.unused(NpcBrain.NAMES), "class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
-		"kit": kit, "shield": kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4, "wears": Wardrobe.fighter_kit(3),
-		"look": randi()}
+	return at_level({"first": not PlayerData.rival_fought, "name": NameTags.unused(NpcBrain.NAMES), "class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
+		"kit": kit, "shield": kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4, "look": randi()},
+		EconomyBalance.rival_level(-1, not PlayerData.rival_fought))
+
+
+## Gives `who` a level, and the weapon and clothes that go with it.
+static func at_level(who: Dictionary, level: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var tier := EconomyBalance.gear_tier_for_level(level)
+	who["level"] = level
+	if not who.has("wears"):
+		who["wears"] = Wardrobe.fighter_kit(tier, rng, maxi(tier - 1, 1))
+	who["arms"] = [_of_tier(who.kit, tier, rng)]
+	if who.get("shield", false):
+		who["arms"].append(_of_tier("shield", tier, rng))
+	return who
+
+
+## A weapon of this kind and tier, or of the nearest lower one there is.
+static func _of_tier(kit: String, tier: int, rng: RandomNumberGenerator) -> String:
+	var best := []
+	var best_tier := 0
+	for id: String in ItemCatalog.all_ids():
+		var it := ItemCatalog.get_item(id)
+		if it.kind != "weapon" or it.get("moveset", "") != kit or it.get("smith_only", false) or it.get("hidden", false):
+			continue
+		var t := int(it.tier)
+		if best.is_empty() or (t > best_tier and t <= tier) or (best_tier > tier and t < best_tier):
+			best_tier = t
+			best = [id]
+		elif t == best_tier:
+			best.append(id)
+	return best[rng.randi() % best.size()] if not best.is_empty() else ""
 
 
 ## The designs of what they carry.
 static func _arms(who: Dictionary) -> Array:
+	if who.has("arms"):
+		return who.arms.filter(func(id: String) -> bool: return id != "")
 	var out := [Equipment.carried(who.kit, who.name)]
 	if who.shield:
 		out.append(Equipment.carried("shield", who.name))
@@ -158,15 +212,28 @@ static func _new_person(who: Dictionary) -> Adventurer:
 	npc.sex = who.sex
 	npc.set_meta("who", who)
 	npc.face = who.look
+	npc.level = int(who.get("level", 0))
 	return npc
 
 
 static func _arm(npc: Adventurer, who: Dictionary) -> void:
 	var c := Combat.combatant_of(npc)
 	if c:
-		c.equip(WeaponData.make(who.kit))
+		var by := EconomyBalance.rival_strength(int(who.level)) if who.has("level") else Vector2.ONE
+		if who.has("level"):
+			var worth: Array = KIT_WORTH.get(who.kit, [1.0, 1.0])
+			by *= Vector2(worth[0], worth[1]) * (FIRST_WORTH if who.get("first", false) else 1.0)
+		var hand := WeaponData.make(who.kit)
+		hand.damage *= by.y
+		if who.has("arms"):
+			hand.display_name = ItemCatalog.get_item(who.arms[0]).get("name", hand.display_name)
+		c.equip(hand)
 		if who.shield:
-			c.equip(WeaponData.make("shield"))
+			var off := WeaponData.make("shield")
+			off.damage *= by.y
+			c.equip(off)
+		c.health.max_health *= by.x
+		c.health.health = c.health.max_health
 
 
 func spawn_one() -> Node3D:
@@ -195,8 +262,8 @@ func spawn_one() -> Node3D:
 	var c := Combat.combatant_of(npc)
 	if c:
 		for i in randi_range(1, 3):
-			c.pack.items.append(Combat.random_loot())
-		c.pack.gold = EconomyBalance.rival_gold()
+			c.pack.items.append(Combat.random_loot(npc.level))
+		c.pack.gold = EconomyBalance.rival_gold(npc.level)
 	var cb := npc.get_node_or_null("NpcCombatBrain")
 	if cb:
 		cb.style = ""      # they had bare fists when it was picked

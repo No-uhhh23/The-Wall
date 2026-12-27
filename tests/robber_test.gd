@@ -1,6 +1,6 @@
 extends SceneTree
 ## Who robbed you stands by the Duel Ring at home: the same person, nobody else renamed, marked while it is open,
-## gone the morning after. Run: godot --headless --path . --script res://tests/robber_test.gd -- --no-mobs   (own XDG_DATA_HOME)
+## gone the morning after. Run: godot --headless --fixed-fps 60 --path . --script res://tests/robber_test.gd -- --no-mobs   (own XDG_DATA_HOME)
 ## In a window it also saves the killer beyond and the one in town side by side: user://robber_*.png
 
 const Travel := preload("res://scripts/beyond/beyond_travel.gd")
@@ -121,7 +121,8 @@ func _run() -> void:
 		if n == null:
 			continue
 		ok(n.is_in_group("robbers") and n.is_in_group("compass_markers"), "marked")
-		ok(Standing.fits(n, n.global_position + Vector3.UP * 0.1) and at.all(func(p: Vector3) -> bool: return p.distance_to(n.global_position) > 2.5), "stands free, %.0f m from the ring" % n.global_position.distance_to(home._ring()))
+		var sits: bool = n.get_children().any(func(c: Node) -> bool: return c is RobberWait and c.seated)
+		ok((sits or Standing.fits(n, n.global_position + Vector3.UP * 0.1)) and at.all(func(p: Vector3) -> bool: return p.distance_to(n.global_position) > 2.5), "stands free, %.0f m from the ring" % n.global_position.distance_to(home._ring()))
 		at.append(n.global_position)
 		await _picture(n, "robber_%d_home" % whos.find(who))
 	var after := _names()
@@ -134,7 +135,6 @@ func _run() -> void:
 		if Notices.told.any(func(s: String) -> bool: return s.contains("Arming Sword")):
 			break
 		await _wait(0.5)
-	ok(Notices.told.filter(func(s: String) -> bool: return s.contains("your things and")).size() == 1, "one line says who is back")
 	ok(Notices.told.any(func(s: String) -> bool: return s.contains("Arming Sword")), "says what they took: %s" % [Notices.told.slice(-4)])
 	ok(foe.visible and Combat.challenge(player, foe, true) == "", "can be challenged at night")
 	for i in 600:
@@ -147,6 +147,34 @@ func _run() -> void:
 	await _wait(1.5)
 	ok(PlayerData.count_of(&"arming_sword") == 1 and not foe.is_in_group("robbers"), "won: the sword is back, the mark is gone")
 	ok(is_instance_valid(foe) and foe.is_inside_tree(), "they stay for the day")
+	var tells := func(s: String) -> bool: return s.contains("your things and") and whos.all(func(w: Dictionary) -> bool: return s.contains(w.name))
+	for i in 40:      # the one before it may still be up
+		if Notices.told.any(tells):
+			break
+		await _wait(0.5)
+	print("     told: ", Notices.told)
+	ok(Notices.told.filter(func(s: String) -> bool: return s.contains("your things and") and whos.any(func(w: Dictionary) -> bool: return s.contains(w.name))).size() == 1,
+			"one line says who is back, all three: %s" % [Notices.told])
+	# The others wait: in to the seats, down, and up again when you come.
+	player.global_position = home._ring() + Vector3(90, 30, 0)
+	var other: Adventurer = home._here[whos[1].name]
+	var wait: RobberWait = other.get_children().filter(func(n: Node) -> bool: return n is RobberWait)[0]
+	wait._left = 0.0
+	for i in 60:
+		await _wait(0.5)
+		if wait.seated and not wait._moving:
+			break
+	ok(wait.seated and other.global_position.distance_to(home._ring()) < 15.3, "sits down by the sand")
+	player.global_position = other.global_position + (home._ring() - other.global_position).normalized() * 5.0 + Vector3.UP * 0.3
+	await _wait(1.5)
+	ok(not wait.seated and other.is_on_floor() and Standing.fits(other, other.global_position + Vector3.UP * 0.1), "gets up when you come")
+	# All three settled the same day: there is room for the next one.
+	for who: Dictionary in whos:
+		Combat.settle_grudge(Combat.grudge_against(who.name), true)
+	Combat.add_grudge("Fenn Ashby", [{"id": &"iron_ore", "count": 1}], 0)
+	player.global_position = home._ring() + Vector3(90, 30, 0)
+	await _wait(12)
+	ok(home._here.has("Fenn Ashby") and home._here["Fenn Ashby"].is_in_group("robbers"), "the next one comes the same day")
 	WorldTime.set_time(WorldTime.day() + 1, 8.0)
 	player.global_position = home._ring() + Vector3(90, 30, 0)
 	await _wait(12)

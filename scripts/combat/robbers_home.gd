@@ -1,7 +1,7 @@
 class_name RobbersHome
 extends Node
 ## Whoever killed you beyond the Wall and walked off with your pack goes home, too: the same person, with the same
-## face and kit, stands by the Duel Ring until you have settled it, and until the morning after. PlayerCombatInput
+## face and kit, waits by the Duel Ring (RobberWait) until you have settled it, and until the morning after. PlayerCombatInput
 ## adds this to the outpost. Built in steps out of sight (RivalSpawner.build); steps in when you are not looking.
 ## One of the regulars has a life in town already: they only get the mark.
 
@@ -36,7 +36,8 @@ func _process(delta: float) -> void:
 	_t = EVERY
 	var wanted := PlayerData.grudges.filter(func(g: Dictionary) -> bool:
 		return is_open(g) or int(g.get("settled_day", -1)) == WorldTime.day())
-	wanted = wanted.slice(0, MOST)
+	var open := wanted.filter(is_open)      # who still has your things comes before who only stays for the day
+	wanted = (open + wanted.filter(func(g: Dictionary) -> bool: return not is_open(g))).slice(0, MOST)
 	for who: String in _here.keys():
 		var n: Node3D = _here[who]
 		var g := _of(wanted, who)
@@ -65,7 +66,7 @@ func _process(delta: float) -> void:
 			else:
 				_bring(g)
 				return
-	_tell(wanted.filter(func(g: Dictionary) -> bool: return is_open(g) and _here.has(g.killer)))
+	_tell(open.filter(func(g: Dictionary) -> bool: return _here.has(g.killer)))
 
 
 static func _of(list: Array, who: String) -> Dictionary:
@@ -93,7 +94,9 @@ static func looks_of(g: Dictionary) -> Dictionary:
 	if not who.get("kit", "") in RivalSpawner.KITS:
 		who["kit"] = "sword"
 	who["name"] = g.killer
-	who.merge({"shield": false, "wears": RivalSpawner.Wardrobe.fighter_kit(3, rng), "look": rng.randi()})
+	who.merge({"shield": false, "look": rng.randi()})
+	if not who.has("arms"):      # from before rivals had a level: yours of now, near enough
+		RivalSpawner.at_level(who, int(who.get("level", maxi(PlayerData.level - 1, 1))), rng)
 	return who
 
 
@@ -107,6 +110,10 @@ func _bring(g: Dictionary) -> void:
 			var brain: NpcBrain = npc.get_node("NpcBrain")
 			brain.post = at
 			npc.rotation.y = atan2(at.x - _ring().x, at.z - _ring().z) + PI
+			var wait := RobberWait.new()
+			wait.ring = _ring()
+			wait.player = player
+			npc.add_child(wait)
 			_here[g.killer] = npc
 			_mark(npc, is_open(g))
 			break
@@ -167,7 +174,7 @@ func _tell(open: Array) -> void:
 	if names.is_empty():
 		return
 	var last: String = names.pop_back()
-	Combat.events.notice.emit("%s %s your things and %s back in the outpost. Face them and press %s." % [
+	Notices.first("%s %s your things and %s back in the outpost. Face them and press %s." % [
 			last if names.is_empty() else ", ".join(names) + " and " + last, "has" if names.is_empty() else "have",
 			"is" if names.is_empty() else "are", Controls.key("duel_challenge")])
 
@@ -176,7 +183,7 @@ func _speak(n: Node3D, g: Dictionary) -> void:
 	var far := n.global_position.distance_to(player.global_position)
 	if far > NEAR * 3.0:
 		_spoke.erase(g.killer)
-	elif far < NEAR and not _spoke.has(g.killer) and n.visible and not Combat.duel_of(n) and not Combat.duel_of(player) and not Notices.busy():
+	elif far < NEAR and not _spoke.has(g.killer) and n.visible and not Combat.duel_of(n) and not Combat.duel_of(player) and not Notices.speaking():
 		_spoke[g.killer] = true
 		Notices.shout(g.killer, String(LINES[absi(hash(g.killer)) % LINES.size()]) % best_thing(g))
 

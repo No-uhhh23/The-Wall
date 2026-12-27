@@ -230,6 +230,7 @@ static var active_set := 0
 static var arrows_given := false
 static var gear_dry := 0            # your kills beyond since a creature last had a weapon or armour (GearFinds)
 static var first_find := false      # the hero has taken the one meant for them
+static var rival_fought := false    # to the end, with a rival beyond the Wall: the first is a little weaker (RivalSpawner)
 static var first_card := {}         # {id, why}: its card has not been shown yet
 static var quests: Array = []              # see add_quest()
 static var tracked_quest: StringName = &""
@@ -922,7 +923,7 @@ static func to_dict() -> Dictionary:
 		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
 		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
-		"arrows_given": arrows_given, "gear_dry": gear_dry, "first_find": first_find, "first_card": first_card.duplicate(), "looked": looked.duplicate(), "favorites": favorites.duplicate(),
+		"arrows_given": arrows_given, "gear_dry": gear_dry, "first_find": first_find, "rival_fought": rival_fought, "first_card": first_card.duplicate(), "looked": looked.duplicate(), "favorites": favorites.duplicate(),
 		"quests": quests.duplicate(true), "tracked_quest": tracked_quest,
 		"friends": friends.duplicate(true), "requests": requests.duplicate(),
 		"grudges": grudges.duplicate(true), "duel_record": duel_record,
@@ -969,6 +970,7 @@ static func from_dict(d: Dictionary) -> void:
 	arrows_given = bool(d.get("arrows_given", false))
 	gear_dry = int(d.get("gear_dry", 0))
 	first_find = bool(d.get("first_find", false))
+	rival_fought = bool(d.get("rival_fought", int(d.get("level", 1)) >= 8 or not d.get("grudges", []).is_empty()))
 	first_card = d.get("first_card", {}).duplicate()
 	favorites = d.get("favorites", {}).duplicate()
 	if d.has("looked"):
@@ -1009,6 +1011,7 @@ static func _start_fresh(start_gold: int) -> void:
 	arrows_given = false
 	gear_dry = 0
 	first_find = false
+	rival_fought = false
 	first_card = {}
 	duel_record = Vector2i.ZERO
 	if catalog_has("all_ids"):
@@ -1040,6 +1043,7 @@ static func _start_sample() -> void:
 	arrows_given = false
 	gear_dry = 0
 	first_find = false
+	rival_fought = false
 	first_card = {}
 	bag_capacity = Outfitting.BASE_ROOM
 	_seed_items()

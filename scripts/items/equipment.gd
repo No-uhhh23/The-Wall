@@ -232,7 +232,12 @@ static func carried(kind: String, who: String) -> String:
 
 
 func carry(kind: String) -> void:
-	var id := carried(kind, str(get_parent().get("display_name")) if get_parent() else "")
+	var who := get_parent()
+	var id := carried(kind, str(who.get("display_name")) if who else "")
+	if who and who.has_meta("who"):      # a rival carries what goes with their level
+		for own: String in who.get_meta("who").get("arms", []):
+			if ItemCatalog.get_item(own).get("moveset", "") == kind:
+				id = own
 	if id == "":
 		return
 	_show_only = true

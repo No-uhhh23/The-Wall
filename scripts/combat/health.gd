@@ -75,7 +75,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> f
 		var pierce := clampf(float(info.get("armor_pierce", 0.0)), 0.0, 1.0)
 		dmg *= 1.0 - clampf((armor + trait_armor) * (1.0 - pierce), 0.0, 0.85)
 		dmg *= 1.0 - clampf(float(resistances.get(t, 0.0)) + float(trait_resistances.get(t, 0.0)), -1.0, 0.9)
-	dmg = maxf(dmg, 0.0)
+	dmg = clampf(dmg, 0.0, float(info.get("most", INF)))
 	# A duel never kills: the loser yields on 1 hit point (Combat handles it).
 	var floor_hp := float(info.get("min_health", 0.0))
 	if health - dmg < floor_hp:
