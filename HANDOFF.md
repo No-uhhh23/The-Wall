@@ -161,7 +161,7 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The loading tip on pages** is `{menu_keys}` (`Controls._menu_keys`): your own keys, nothing for a page without one, buttons on a controller. Tips about an action without a key are never picked
   (`Controls.can_say`). Numpad keys are named as printed (`Controls.PRINTED`). Test: `key_words_test.gd`.
 - **Closing the game** (`LoadingScreen.quit_safely`) ends at any moment, also in its first seconds and while a trip loads, where it hung for good, most of all on Vulkan. It draws frames until the two
-  readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) are done; builders stop at their next `Pace.rest`.
+  readers of the start, the builders' jobs and all files asked for with `Reads.ask` (use it instead of `ResourceLoader.load_threaded_request`) and threads named to `Reads.watch` are done; builders stop at their next `Pace.rest`.
   Then it draws no more and waits for a last task in the engine's slow lane: with one left there Godot 4.8 never counts its workers as done. `LAST_WORD` ends the game 10 s after that in any case.
   Tests: `quit_early_test.gd`, `quit_mid_load_test.gd` (`--at=1 --beyond`); run both on Vulkan.
 - **Never stuck in something solid.** Veilstep, Charge and Wingbeat share `SkillAbilities._landing`: as far as the way is clear, then back half a metre at a time to where the whole body fits (`Standing`).

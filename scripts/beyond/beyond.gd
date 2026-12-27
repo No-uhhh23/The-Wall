@@ -73,6 +73,7 @@ func _ready() -> void:
 	trails.prepare()   # reads the stored trail network on a worker
 	_thread = Thread.new()
 	_thread.start(gen.load_or_generate)
+	Reads.watch(_thread)
 
 
 func _process(delta: float) -> void:

@@ -273,8 +273,13 @@ static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
 	sheet.setup(plan, OUTPOST_RECT, px_width / OUTPOST_RECT.size.x)
 	vp.add_child(sheet)
 	host.add_child(vp)
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	# Two drawn frames; none are drawn headless or in the hidden window of a game that is closing.
+	var drawn := Engine.get_frames_drawn() + 2
+	while Engine.get_frames_drawn() < drawn:
+		if DisplayServer.get_name() == "headless" or preload("res://scripts/ui/loading/load_pace.gd").closing:
+			vp.queue_free()
+			return null
+		await (Engine.get_main_loop() as SceneTree).process_frame
 	if not is_instance_valid(vp):
 		return null
 	var img := vp.get_texture().get_image()
