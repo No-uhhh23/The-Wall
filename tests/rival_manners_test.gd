@@ -90,8 +90,11 @@ func _run() -> void:
 				if i > 60:
 					nearest = minf(nearest, _far(two))
 			ok(two.mode == FIGHT and nearest > 4.5, "the first is beaten: a brave one leaves you some seconds (%.1f m)" % nearest)
-			await _wait(5.0)
-			ok(two.mode == FIGHT and _far(two) < 4.0, "and then comes (%.1f m)" % _far(two))
+			nearest = 99.0
+			for i in 300:
+				await physics_frame
+				nearest = minf(nearest, _far(two))
+			ok(two.mode == FIGHT and nearest < 3.0, "and then comes (%.1f m)" % nearest)
 			you.global_position = Vector3(0, 0.1, 60)
 			await _wait(0.5)
 			ok(two.mode != FIGHT, "lets you go when you are far away")
@@ -101,5 +104,37 @@ func _run() -> void:
 		one.body.queue_free()
 		two.body.queue_free()
 		await _wait(0.1)
+	# From a wand, too, you can run.
+	for n in get_nodes_in_group("rivals"):
+		n.queue_free()
+	var c := Combat.combatant_of(you)
+	c.set_physics_process(true)
+	for i in 60 * 5:
+		await physics_frame
+	var stopped := []
+	for i in 7:
+		var bolt := {"projectile": true, "stagger": true, "poise": 0.0}
+		c.on_hit(1.0, null, bolt)
+		stopped.append(c.state == Combatant.State.STAGGER)
+		for f in 58:
+			await physics_frame
+	ok(stopped == [true, false, false, false, false, true, false] or stopped == [true, false, false, false, true, false, false], "of bolts a second apart only one in four or five stops you (%s)" % [stopped])
+	c.on_hit(1.0, null, {"projectile": true, "stagger": true, "poise": 999.0})
+	ok(c.state == Combatant.State.STAGGER, "but breaking your poise still does")
+	for i in 60 * 2:      # still full of breath
+		c.stamina = c.max_stamina
+		you.move_intent = Vector3(0, 0, 1)
+		you.wants_sprint = true
+		await physics_frame
+	var fast := you.velocity.z
+	var slowest := fast
+	c.on_hit(1.0, null, {"projectile": true, "poise": 1.0, "knockback": Vector3(0, 0, 2)})
+	for i in 30:
+		c.stamina = c.max_stamina
+		you.move_intent = Vector3(0, 0, 1)
+		you.wants_sprint = true
+		await physics_frame
+		slowest = minf(slowest, you.velocity.z)
+	ok(fast > 5.0 and slowest > fast * 0.95, "a blow from behind doesn't brake a runner (%.1f, then %.1f m/s)" % [fast, slowest])
 	print("RESULT rival manners: %d failed" % fails)
 	OS.kill(OS.get_process_id())

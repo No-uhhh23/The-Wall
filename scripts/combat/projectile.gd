@@ -122,6 +122,8 @@ func _orient() -> void:
 func _physics_process(delta: float) -> void:
 	if _done:
 		return
+	if not is_instance_valid(shooter):
+		shooter = null   # gone while the shot was in the air
 	life -= delta
 	if life <= 0.0:
 		queue_free()
