@@ -188,12 +188,18 @@ func _add_notice(n: Dictionary) -> void:
 	if n.quick:
 		_notices = _notices.filter(func(q: Dictionary) -> bool: return not q.quick)
 		_notices.push_front(n)
-	elif n.get("first", false):
-		_notices.push_front(n)
+	elif n.get("first", false):      # before all the others, after what was put first earlier
+		var at := 0
+		while at < _notices.size() and (_notices[at].quick or _notices[at].get("first", false)):
+			at += 1
+		_notices.insert(at, n)
 	else:
 		_notices.append(n)
-		if _notices.size() > LONGEST_QUEUE:
-			_notices.pop_front()
+		if _notices.size() > LONGEST_QUEUE:      # the oldest goes, but never news that was put first
+			for i in _notices.size():
+				if not _notices[i].get("first", false):
+					_notices.remove_at(i)
+					break
 
 
 func _process(delta: float) -> void:

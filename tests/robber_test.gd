@@ -147,6 +147,12 @@ func _run() -> void:
 	await _wait(1.5)
 	ok(PlayerData.count_of(&"arming_sword") == 1 and not foe.is_in_group("robbers"), "won: the sword is back, the mark is gone")
 	ok(is_instance_valid(foe) and foe.is_inside_tree(), "they stay for the day")
+	var tells := func(s: String) -> bool: return s.contains("your things and") and whos.all(func(w: Dictionary) -> bool: return s.contains(w.name))
+	for i in 40:      # the one before it may still be up
+		if Notices.told.any(tells):
+			break
+		await _wait(0.5)
+	print("     told: ", Notices.told)
 	ok(Notices.told.filter(func(s: String) -> bool: return s.contains("your things and") and whos.any(func(w: Dictionary) -> bool: return s.contains(w.name))).size() == 1,
 			"one line says who is back, all three: %s" % [Notices.told])
 	# The others wait: in to the seats, down, and up again when you come.
