@@ -164,9 +164,11 @@ func _run() -> void:
 	_check(PlayerData.bag.size() < bag0 or PlayerData.gold < gold0, "something really went")
 	_check(not Combat.grudge_against("Kestrel Marrow").is_empty(), "and you can duel her to win it back")
 	var d: Dictionary = P.to_dict()
+	var pd := PlayerData.to_dict()
 	P.reset()
+	PlayerData.from_dict(pd)
 	P._from_dict(d)
-	_check(P.affinity("kes") == -60 and P.thefts.size() == 1, "bonds and thefts survive save and load")
+	_check(P.affinity("kes") == -60 and P._has_open_theft("kes"), "bonds and thefts survive save and load")
 
 	# ------------------------------------------------ gifts and peace
 	P.reset()

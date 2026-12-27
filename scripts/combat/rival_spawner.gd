@@ -51,9 +51,15 @@ func _physics_process(delta: float) -> void:
 ## 50 to 240 ms, and still for 20 to 60 on Noah's PC with everything read.
 func _get_ready() -> void:
 	_next = _choose()
+	_waits = await build(_next)
+
+
+## The whole person for `who` (_choose), out of sight and asleep, for release(). Null when the scene went meanwhile.
+func build(who: Dictionary) -> Adventurer:
+	_next = who
 	await _read_files()
 	if not is_inside_tree():
-		return
+		return null
 	for id: String in _arms(_next):
 		var it := ItemCatalog.get_item(id)
 		var type := str(it.get("weapon_type", ""))
@@ -63,7 +69,7 @@ func _get_ready() -> void:
 			WeaponBuilder.scabbard_design(id, type)
 			await get_tree().process_frame
 		if not is_inside_tree():
-			return
+			return null
 	var npc := _new_person(_next)
 	npc.built_in_steps = true
 	npc.visible = false
@@ -75,7 +81,7 @@ func _get_ready() -> void:
 		npc.remove_from_group(g)
 	await get_tree().process_frame
 	if not is_instance_valid(npc) or not npc.is_inside_tree():
-		return
+		return null
 	await npc.look.build_in_steps()
 	_arm(npc, _next)
 	Wardrobe.dress(npc, _next.wears)
@@ -83,9 +89,19 @@ func _get_ready() -> void:
 		if is_inside_tree():
 			await get_tree().process_frame
 	if not is_inside_tree() or not is_instance_valid(npc) or not npc.is_inside_tree():
-		return
+		return null
 	npc.set_meta("groups", groups)
-	_waits = npc
+	return npc
+
+
+## Into the world with somebody build() made.
+static func release(npc: Adventurer, at: Vector3) -> void:
+	for g: StringName in npc.get_meta("groups", []):
+		npc.add_to_group(g)
+	npc.remove_meta("groups")
+	npc.global_position = at
+	npc.visible = true
+	npc.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _read_files() -> void:
@@ -123,7 +139,8 @@ func _read_files() -> void:
 func _choose() -> Dictionary:
 	var kit: String = KITS.pick_random()
 	return {"name": NameTags.unused(NpcBrain.NAMES), "class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
-		"kit": kit, "shield": kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4, "wears": Wardrobe.fighter_kit(3)}
+		"kit": kit, "shield": kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4, "wears": Wardrobe.fighter_kit(3),
+		"look": randi()}
 
 
 ## The designs of what they carry.
@@ -139,6 +156,8 @@ static func _new_person(who: Dictionary) -> Adventurer:
 	npc.display_name = who.name
 	npc.class_id = who.class_id
 	npc.sex = who.sex
+	npc.set_meta("who", who)
+	npc.face = who.look
 	return npc
 
 
@@ -159,8 +178,6 @@ func spawn_one() -> Node3D:
 		npc = _waits
 		_waits = null
 		_next = {}
-		for g: StringName in npc.get_meta("groups"):
-			npc.add_to_group(g)
 	else:      # called before the next one was ready: all at once
 		var who := _choose()
 		npc = _new_person(who)
@@ -168,9 +185,7 @@ func spawn_one() -> Node3D:
 		_arm(npc, who)
 		Wardrobe.dress(npc, who.wears)
 	npc.set_meta("stranger", true)      # what they kill is not yours (Mob.fell_to_others)
-	npc.global_position = pos + Vector3(0, 0.6, 0)
-	npc.visible = true
-	npc.process_mode = Node.PROCESS_MODE_INHERIT
+	release(npc, pos + Vector3(0, 0.6, 0))
 	var brain := npc.get_node_or_null("NpcBrain")
 	if brain:
 		brain.area_min = Vector2(pos.x - 40, pos.z - 40)

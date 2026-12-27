@@ -204,6 +204,13 @@ func _fill_legend() -> void:
 				_legend_row(f.label, f.sub, f.xz, "fallen")
 	else:
 		var outpost := _find_outpost()
+		var robbers := get_tree().get_nodes_in_group("robbers")
+		if not robbers.is_empty():
+			_legend_header("They have your things")
+			for r: Node3D in robbers:
+				var xz := Vector2(r.global_position.x, r.global_position.z)
+				_view.pins.append({"name": Combat.display_name_of(r), "xz": xz, "kind": "robber"})
+				_legend_row(Combat.display_name_of(r), "", xz, "robber")
 		var places := _outpost_places(outpost)
 		if not places.is_empty():
 			var cave := Vector2(0, -291)
@@ -592,9 +599,9 @@ class Overlay extends Control:
 		named.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "treasure"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "robber", "treasure"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "treasure", "town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "robber", "treasure", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
 		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
@@ -632,6 +639,12 @@ class Overlay extends Control:
 					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
 					if hl or z > 1.8 or p.kind == "spawn":
 						_text_centered(bf, s + Vector2(0, -12), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+				"robber":
+					var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+					draw_circle(s, 10.0 + 8.0 * beat, Color(C.crimson, 0.28 * (1.0 - beat)))
+					draw_circle(s, 6.5, Color(0.95, 0.88, 0.7))
+					UiTheme.draw_diamond(self, s, 5.0, C.crimson)
+					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, C.crimson.darkened(0.25), Color(0.94, 0.88, 0.74, 0.9))
 				"fallen":
 					# Pulsing soul-blue ring around a dark pack mark: easy to spot.
 					var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)

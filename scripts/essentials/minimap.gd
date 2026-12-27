@@ -18,7 +18,7 @@ const RADIUS_TOWN := 65.0
 const RADIUS_CAVE := 48.0
 const RADIUS_BEYOND := 150.0
 ## Markers that wait on the rim when they are too far away to fit.
-const RIM_KINDS := ["quest", "pin", "fallen", "home", "treasure"]
+const RIM_KINDS := ["quest", "pin", "fallen", "robber", "home", "treasure"]
 
 var hud: EssentialsHud
 var beyond := false

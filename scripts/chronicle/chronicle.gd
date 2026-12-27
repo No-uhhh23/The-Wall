@@ -34,7 +34,7 @@ const DEEDS := {
 	"species_25": ["Specialist", "Fell twenty-five of one kind of creature.", "the Specialist"],
 	"duel_win": ["Steel at Dawn", "Win a duel.", "Duelist"],
 	"duel_10": ["Ring Champion", "Win ten duels.", "Champion of the Ring"],
-	"reclaim": ["What Was Mine", "Win back a stolen pack in a duel.", "Grudge-Settler"],
+	"reclaim": ["What Was Mine", "Get back what was taken from you.", "Grudge-Settler"],
 	"haul_100": ["Worth the Walk", "Bring home a haul worth 100 gold.", ""],
 	"haul_500": ["Heavy Pack", "Bring home a haul worth 500 gold.", "Packmule"],
 	"haul_2000": ["A King's Ransom", "Bring home a haul worth 2,000 gold.", "Wall-Baron"],

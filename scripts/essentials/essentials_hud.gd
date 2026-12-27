@@ -22,6 +22,7 @@ const MARKER_COLORS := {
 	"pack": Color(0.95, 0.75, 0.45),
 	"fallen": Color(0.55, 0.88, 1.0),
 	"boss": Color(0.85, 0.2, 0.22),
+	"robber": Color(0.93, 0.3, 0.26),
 	"pin": Color(0.96, 0.93, 0.85),
 	"land": Color(0.95, 0.78, 0.5),
 	"town": Color(1.0, 0.84, 0.42),
@@ -357,7 +358,7 @@ func _draw_strip() -> void:
 		else:
 			UiTheme.draw_diamond(_strip, Vector2(x, y), 8.0, Color(0.05, 0.04, 0.07, 0.9))
 			UiTheme.draw_diamond(_strip, Vector2(x, y), 6.0, col)
-		if absf(off) < 14.0 or m.kind in ["quest", "pin"]:
+		if absf(off) < 14.0 or m.kind in ["quest", "pin", "robber"]:
 			var txt := "%s  %d m" % [m.label, int(dist)] if m.label != "" else "%d m" % int(dist)
 			var tw := body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var row := -1

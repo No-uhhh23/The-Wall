@@ -87,6 +87,8 @@ var way_back: WayBack         # the player's only
 
 ## Set before adding: the body is not there until look.build_in_steps() is done.
 var built_in_steps := false
+## Whose face, hair and beard (CharacterLook.variant); -1: whatever falls to them.
+var face := -1
 
 @onready var _mesh: MeshInstance3D = $Body
 @onready var _name_label: Label3D = $NameLabel
@@ -174,6 +176,8 @@ func _setup_look() -> void:
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	look.in_steps = built_in_steps
+	if face >= 0:
+		look.variant = face
 	add_child(look)
 
 

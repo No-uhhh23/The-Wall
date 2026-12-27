@@ -30,7 +30,7 @@ func _initialize() -> void:
 	journey.flags["act1_done"] = true
 	journey.start_quest(&"a_bed_for_the_night")
 	people.aff[people.aff.keys()[0]] = 77.0
-	Combat.grudges.append({"killer_name": "Garrow", "items": [], "gold": 3, "msec": 0})
+	PlayerData.add_grudge({"killer": "Garrow", "items": [{"id": "iron_ore", "count": 3}], "gold": 3})
 	SkillRuntime.add_buff("test", 999.0, {"damage": 5.0})
 	WorldTime.set_time(6, 13.0)
 	root.get_node("GameClock").store()
@@ -47,13 +47,14 @@ func _initialize() -> void:
 	ok(PlayerData.duel_record == Vector2i.ZERO and PlayerData.bag_capacity == 42, "duels and bag size do not carry over")
 	ok(not journey.quests.has("a_bed_for_the_night") and not journey.flags.get("act1_done", false), "quests do not carry over")
 	ok(people.aff.values().max() < 77.0, "bonds do not carry over")
-	ok(Combat.grudges.is_empty() and SkillRuntime.buffs.is_empty(), "grudges and buffs do not carry over")
+	ok(PlayerData.grudges.is_empty() and SkillRuntime.buffs.is_empty(), "grudges and buffs do not carry over")
 	ok(WorldTime.day() == 1, "clock back to day one")
 	journey.save()
 	ok(FileAccess.get_file_as_string("user://save_0.cfg") == before, "playing the second leaves the first's file alone")
 
 	await _title()
 	ok(await _load(0), "load the first again")
+	ok(Combat.grudge_against("Garrow").get("items", []) == [{"id": &"iron_ore", "count": 3}], "and what was taken there can still be won back")
 	ok(SaveGame.class_id == "metal" and PlayerChoice.class_id == "metal", "first is Argent")
 	ok(PlayerData.level == 7 and PlayerData.gold == 500 and PlayerData.count_of(&"boar_hide") == 9, "level, gold and bag are back")
 	ok(PlayerData.duel_record == Vector2i(5, 2) and PlayerData.bag_capacity == 60, "duels and bag size are back")

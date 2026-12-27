@@ -58,14 +58,15 @@ static func moved(bag: LootBag) -> void:
 
 
 ## The pack was taken (by you or anyone) or carried off by a companion.
-static func forget(id: String) -> void:
+static func forget(id: String, to_disk := true) -> void:
 	if id == "":
 		return
 	var list := entries().filter(func(e): return str(e.get("id", "")) != id)
 	if list.size() == entries().size():
 		return
 	SaveGame.extra[KEY] = list
-	PlayerData.save(true)
+	if to_disk:
+		PlayerData.save(true)
 
 
 ## Lays every remembered pack back where it fell. Called when the land beyond
