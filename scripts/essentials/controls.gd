@@ -199,9 +199,28 @@ static func fill(text: String) -> String:
 		var ways: Array = ["move_forward", "move_left", "move_back", "move_right"].map(key)
 		var short := ways.all(func(w: String) -> bool: return w.length() == 1)
 		text = text.replace("{move}", ways[0] if on_pad else ("" if short else ", ").join(ways))
+	text = text.replace("{menu_keys}", _menu_keys())
 	for w: String in FIXED:
 		text = text.replace(w, FIXED[w][int(on_pad)])
 	return text
+
+
+## True if every {action} in a text has a key or button to show.
+static func can_say(text: String) -> bool:
+	return ACTIONS.all(func(a: Array) -> bool: return not text.contains("{%s}" % a[0]) or not key(a[0]) in ["", "-"])
+
+
+## "Tab opens your pack. J for quests, ..." with whatever has a key; on a controller the
+## pages are turned from the pack.
+static func _menu_keys() -> String:
+	if on_pad:
+		return "%s opens your pack, and %s turns to quests, skills, the map and friends." % [key("menu_inventory"), FIXED["{pages}"][1]]
+	var more: Array = []
+	for m: Array in [["menu_quests", "quests"], ["menu_skills", "skills"], ["menu_map", "the map"], ["menu_friends", "friends"]]:
+		if key(m[0]) != "-":
+			more.append("%s for %s" % [key(m[0]), m[1]])
+	var pack := "%s opens your pack." % key("menu_inventory") if key("menu_inventory") != "-" else ""
+	return " ".join([pack, ", ".join(more) + "." if not more.is_empty() else ""]).strip_edges()
 
 
 ## Puts a text with {action} keys on a label that stays up, and keeps it right when

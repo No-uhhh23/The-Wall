@@ -156,6 +156,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   never changes per bone in `_pairs`. Test: `tests/crowd_rest_test.gd`.
 - **The great eye's white** has stains and veins (`vein()` in `great_eye.gdshader`); its lamp has no gleam of its own, which lay as an ember in the pupil. **Vesper's hood** ends in one line at the crown.
 - **People of the towns beyond** come up out of sight, one at a time and piece by piece (`BeyondTownLife._made_whole`, `TownFolk.make`): in no group and no list until they are dressed.
+- **The Dimmed in Candlewake's ring** lead you back beside the last lamp you lit (`town_beyond.gd` `_back_to`, `_beside`), or to where the walk began, which counts as lit. The old spot, the town's
+  middle, lay inside the great candle. `town_quests_test.gd -- town=candlewake rough` checks place and room (without `town=` it plays Stillreed).
+- **The loading tip on pages** is `{menu_keys}` (`Controls._menu_keys`): your own keys, nothing for a page without one, buttons on a controller. Tips about an action without a key are never picked
+  (`Controls.can_say`). Test: `key_words_test.gd`.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

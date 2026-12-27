@@ -70,7 +70,7 @@ const TIPS := [
 	"Leave what you can't afford to lose in the Stash House before you head through the Wall.",
 	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",
 	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
-	"Tab opens your pack. J for quests, K for skills, M for the map, O for friends.",
+	"{menu_keys}",
 	"Sixteen doors stand in the cave in the Wall, each to a different part of the land beyond. All but the first must be unlocked from the far side.",
 	"Night beyond the Wall is darker and more dangerous. Lanterns help; company helps more.",
 	"Heavy weapons hit hard but leave you open. Know when to roll away.",
@@ -538,6 +538,8 @@ func _process(delta: float) -> void:
 func _input(e: InputEvent) -> void:
 	if _curtain == null:
 		return
+	if Controls.heard(e):          # nobody else hears what is pressed behind the curtain
+		Controls.refresh(get_tree())
 	if _waiting_key:
 		var pressed: bool = (e is InputEventKey and e.pressed and not e.echo) \
 				or (e is InputEventJoypadButton and e.pressed) \
@@ -667,7 +669,8 @@ func _build(path: String, info: Dictionary) -> void:
 	_lore_label.custom_minimum_size.x = 900 * s
 	left.add_child(_lore_label)
 
-	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, Controls.fill(TIPS[randi() % TIPS.size()]))
+	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, "")
+	Controls.say(_tip_label, TIPS.filter(func(t: String) -> bool: return Controls.can_say(t)).pick_random())
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tip_label.anchor_left = 1
