@@ -251,6 +251,7 @@ func spawn_one() -> Node3D:
 		get_parent().add_child(npc)
 		_arm(npc, who)
 		Wardrobe.dress(npc, who.wears)
+	npc.add_to_group("rivals")
 	npc.set_meta("stranger", true)      # what they kill is not yours (Mob.fell_to_others)
 	release(npc, pos + Vector3(0, 0.6, 0))
 	var brain := npc.get_node_or_null("NpcBrain")
