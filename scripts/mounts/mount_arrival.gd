@@ -27,6 +27,7 @@ const GLIDE_FROM := 12.0
 const WINGS := 4.0
 const STRAYED := 2.0                    # you have gone this far since it set out: it comes after you
 const AGAIN := 0.25                     # seconds between two looks at that
+const SLIT := 0.3                       # lower than the way was found: a gap between boards, not the ground
 const PATIENCE := 0.4                   # seconds it waits for somebody in its way
 
 var _m: Mount
@@ -255,7 +256,10 @@ func _take(way: PackedVector3Array, air: PackedFloat32Array = []) -> bool:
 	var far := 0.0
 	while far < _far[-1]:
 		var level := absf(_at(far).y - _at(minf(far + 1.0, _far[-1])).y) < 0.4
-		if not _m._has_room(_at(far), 0.9 if level else 1.3, Basis(Vector3.UP, _yaw(far))):
+		var turned := Basis(Vector3.UP, _yaw(far))
+		var you := (_m.player.global_position - _at(far)) * turned - Vector3(0, 0, _m.rig.middle)      # as the animal sees it
+		var in_you := absf(you.x) < _m._half.x + 0.45 and absf(you.z) < _m._half.z + 0.45 and _over(far) < 3.0
+		if in_you or not _m._has_room(_at(far), 0.9 if level else 1.3, turned):
 			_way = before[0]
 			_air = before[1]
 			_far = before[2]
@@ -305,7 +309,7 @@ func _run(delta: float) -> void:
 	var p := _at(_gone)
 	var over := _over(_gone)
 	if over < 0.6:
-		p.y = maxf(p.y, _m.ground_y(p.x, p.z, p.y)) if over > 0.05 else _m.ground_y(p.x, p.z, p.y)
+		p.y = maxf(p.y - (SLIT if over < 0.05 else 0.0), _m.ground_y(p.x, p.z, p.y))
 	if delta > 0.0 and over < 0.6:           # up a step in a stride, not at once
 		p.y = move_toward(was, p.y, maxf(_speed * 1.1, 3.0) * delta)
 	var yaw := _yaw(_gone)

@@ -55,6 +55,7 @@ func _run() -> void:
 				if id == &"":
 					continue
 				found += 1
+				GearFinds.taken(id)
 				if found == 1:
 					early = mini(early, k)
 					late = maxi(late, k)
@@ -123,6 +124,7 @@ func _run() -> void:
 		await _kill(boar, who[0])
 		ok(PlayerData.gear_dry == who[1], "kills counted after a stranger's, a friend's, your own: %d" % PlayerData.gear_dry)
 	PlayerData.gear_dry = 11
+	ok(PlayerData.first_card.is_empty(), "no card before there is a find")
 	boar._rng.seed = 7            # no ring in this one: that would beat an empty finger, too
 	var bag := await _kill(boar, hero)
 	bag.items.push_front({"id": "rough_garnet", "count": 1})
@@ -131,9 +133,41 @@ func _run() -> void:
 	while PlayerData.bag.size() < PlayerData.bag_capacity:
 		PlayerData.add_item(&"traveler_hands")
 	bag.gold = 0
+	ok(bag.find == piece and bag.tint == LootBag.RARITY_TINT.get(PlayerData.item(piece).rarity, LootBag.RARITY_TINT.uncommon), "the light of the first find has the colour of its rarity")
+	PlayerData.gear_dry = 11
+	GearFinds.on_kill(boar, rng)
+	ok(not GearFinds.gift, "no second one while it lies there")
 	ok(not bag.take(hero) and bag.items.any(func(e: Dictionary) -> bool: return StringName(str(e.id)) == piece), "a full pack leaves the find lying")
 	PlayerData.bag.pop_back()
 	ok(bag.take(hero) and PlayerData.count_of(piece) == 1, "with room for one thing it is the find that goes in")
+	ok(PlayerData.first_find and PlayerData.first_card.id == piece and PlayerData.first_card.why != "", "taking it brings its card: %s" % [PlayerData.first_card])
+	kept = str_to_var(var_to_str(PlayerData.to_dict()))
+	_hero("metal")
+	ok(PlayerData.first_card.is_empty(), "a new hero has no card waiting")
+	PlayerData.from_dict(kept)
+	ok(PlayerData.first_card.get("id") == piece, "a card not seen yet comes back with the save")
+	GearFinds.taken(&"wardens_halberd")
+	ok(PlayerData.first_card.id == piece, "only ever one")
+	# On the screen: after the fight, after what was up already, before a deed that falls with it, once.
+	var notes := Notices._it
+	var place := Node3D.new()
+	root.add_child(place)
+	current_scene = place
+	Notices.told.clear()
+	Notices.fight_top = 90.0
+	await _frames(30)
+	ok(Notices.told.is_empty(), "nothing while the fight is on")
+	Notices.fight_top = 0.0
+	Notices.tell("A deed.", 4.2, "Deed earned")
+	var from := Time.get_ticks_usec()
+	notes._process(0.0)
+	var cost := Time.get_ticks_usec() - from
+	ok(cost < 2000, "the card costs %d us when it comes" % cost)
+	await _frames(12)
+	ok(Notices.told == [str(PlayerData.item(piece).name)], "then the card, before the deed: %s" % [Notices.told])
+	ok(PlayerData.first_card.is_empty() and notes._find.visible and not notes._title.is_visible_in_tree(), "with its picture, in place of the words")
+	await create_timer(FindCard.STAY + 1.2).timeout
+	ok(Notices.told.size() == 2 and not notes._find.visible and notes._text.is_visible_in_tree(), "the deed after it: %s" % [Notices.told])
 	# Bosses keep their own.
 	var before := PlayerData.gear_dry
 	boar.is_boss = true
@@ -141,3 +175,8 @@ func _run() -> void:
 	print("RESULT gear finds: %d failed" % fails)
 	boar.free()
 	OS.kill(OS.get_process_id())
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame

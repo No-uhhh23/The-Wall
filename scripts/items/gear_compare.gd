@@ -35,6 +35,31 @@ static func _beats_weapon(id: StringName, it: Dictionary, slot: String) -> bool:
 	return slot == "main_hand" or main == &"" or not PlayerData.item(main).get("two_handed", false)
 
 
+## In a few words, what it does better than yours: "Damage 21, yours 14".
+static func why(id: StringName) -> String:
+	var it := PlayerData.item(id)
+	var mine := {}
+	if it.slot in PlayerData.HANDS:
+		var best := _best_ready(_family(it))
+		mine = PlayerData.item(_best_id) if best >= 0.0 else {}
+	elif PlayerData.equipment.has(it.slot):
+		mine = PlayerData.item(PlayerData.equipment[it.slot])
+	if not mine.is_empty():
+		for k: String in ["damage", "magic", "armor", "block", "speed", "crit", "range"]:
+			var now := float(it.stats.get(k, 0.0))
+			var was := float(mine.stats.get(k, 0.0))
+			if now > was and was > 0.0:
+				return "%s %s, yours %s" % [PlayerData.STAT_NAMES[k], _number(now), _number(was)]
+	return "Better than yours" if not mine.is_empty() else ""
+
+
+static func _number(v: float) -> String:
+	return str(roundi(v)) if absf(v - roundf(v)) < 0.01 else "%.2f" % v if v < 1.0 else "%.1f" % v
+
+
+static var _best_id := &""      # whose strength _best_ready gave last
+
+
 ## The strongest of a family in your weapon slots, -1 without one.
 static func _best_ready(family: String) -> float:
 	var best := -1.0
@@ -42,8 +67,9 @@ static func _best_ready(family: String) -> float:
 		var held := PlayerData.hands_of(i)
 		for hand in held:
 			var other := StringName(str(held[hand]))
-			if _family(PlayerData.item(other)) == family:
-				best = maxf(best, _power(other))
+			if _family(PlayerData.item(other)) == family and _power(other) > best:
+				best = _power(other)
+				_best_id = other
 	return best
 
 

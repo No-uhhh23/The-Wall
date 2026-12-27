@@ -33,6 +33,9 @@ extends Node3D
 
 const Arrival := preload("res://scripts/mounts/mount_arrival.gd")
 const RIDE_RANGE := 3.6
+## Where it may stand beside you: metres from you to its side, and how much slope it puts up with. Those from which you
+## can get on without another step come first.
+const PLACES: Array[Vector2] = [Vector2(2.2, 0.7), Vector2(3.1, 0.7), Vector2(2.2, 1.3), Vector2(3.1, 1.3), Vector2(5.0, 0.7), Vector2(5.0, 1.3)]
 ## Where it waits, in the spawn marker's space (x right, -z into the land,
 ## the way-back arch is behind you at about z = +7): off to your right, a
 ## step back toward the arch, so it is in view as you come out. The others
@@ -252,13 +255,14 @@ func _place_near(at: Vector3, side: Vector3, facing: Basis, turns := ROUND) -> V
 	_under_foot = false
 	_body.collision_layer = 1
 	_body.collision_mask = 1
-	for low: float in [0.7, 1.3]:
-		for off: float in [2.2, 3.4, 5.0]:
-			for turn: float in turns:
-				var p := at + side.rotated(Vector3.UP, -turn) * (off + _half.x)
-				p.y = ground_y(p.x, p.z, at.y)
-				if absf(p.y - at.y) < 1.8 + low and _has_room(p, low, facing) and sees(at, p):
-					return p
+	for spot: Vector2 in PLACES:
+		for turn: float in turns:
+			var p := at + side.rotated(Vector3.UP, -turn) * (spot.x + _half.x)
+			p.y = ground_y(p.x, p.z, at.y)
+			if absf(p.y - at.y) >= 1.8 + spot.y or (spot.x < RIDE_RANGE and p.distance_to(at) > RIDE_RANGE + _half.x - 0.15):
+				continue
+			if _has_room(p, spot.y, facing) and sees(at, p):
+				return p
 	if player and player.way_back:
 		for p in player.way_back.marks():
 			if _has_room(p, 0.7, facing) and sees(at, p):

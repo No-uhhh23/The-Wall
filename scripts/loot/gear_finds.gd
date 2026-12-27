@@ -5,9 +5,10 @@ extends RefCounted
 ##   GearFinds.on_kill(mob, rng) -> item id or &""
 ##
 ## The first find comes once per hero, between kill FIRST_FROM and FIRST_BY: a
-## weapon you fight with already, plainly better than any you own. After it every
+## weapon you fight with already, plainly better than any you own. Left lying, it
+## comes again; taking it brings the card (Notices, FindCard). After it every
 ## kill has a small chance, and nobody goes NO_LUCK kills with nothing at all.
-## Kept with the hero (PlayerData.gear_dry, first_find). Your kills and
+## Kept with the hero (PlayerData.gear_dry, first_find, first_card). Your kills and
 ## your companions' count, bosses don't: they bring their own (BossFight.bonus_loot).
 
 const FIRST_FROM := 6
@@ -32,16 +33,20 @@ const HANDY := {
 }
 
 
+static var gift := false            # what on_kill gave last is the first find
+
+
 static func on_kill(mob: Node, rng: RandomNumberGenerator) -> StringName:
+	gift = false
 	if bool(mob.get("is_boss")):
 		return &""
 	PlayerData.gear_dry += 1
 	var tier := EconomyBalance.gear_tier_for_level(int(mob.get("level")))
-	if not PlayerData.first_find:
+	if not PlayerData.first_find and not _lies_there():
 		# As likely at every kill from the first to the last of them.
 		if PlayerData.gear_dry < FIRST_FROM or rng.randf() * (FIRST_BY + 1 - PlayerData.gear_dry) >= 1.0:
 			return &""
-		PlayerData.first_find = true
+		gift = true
 		PlayerData.gear_dry = 0
 		var id := first_find(tier, rng)
 		return id if id != &"" else _any(tier, rng)
@@ -55,6 +60,21 @@ static func on_kill(mob: Node, rng: RandomNumberGenerator) -> StringName:
 		var other := _any(tier, rng)
 		return other if int(ItemCatalog.get_item(other).value) > int(ItemCatalog.get_item(got).value) else got
 	return got
+
+
+## It is yours now. Call it before it is in the pack: the card says what it does better than what you had.
+static func taken(id: StringName) -> void:
+	if PlayerData.first_find:
+		return
+	PlayerData.first_find = true
+	PlayerData.first_card = {"id": id, "why": GearCompare.why(id)}
+
+
+static func _lies_there() -> bool:
+	for b in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("loot_bags"):
+		if b is LootBag and (b as LootBag).find != &"":
+			return true
+	return false
 
 
 static func _any(tier: int, rng: RandomNumberGenerator) -> StringName:
