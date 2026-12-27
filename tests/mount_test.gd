@@ -147,8 +147,11 @@ func _initialize() -> void:
 	ev.action = "call_mount"
 	ev.pressed = true
 	mount._unhandled_input(ev)
-	await _frames(5)
-	_check(p.global_position.distance_to(mount.global_position) < 4.5, "whistling brings it over")
+	var called_at := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - called_at < 2500 and (mount._arrival.busy() or not mount.can_ride()):
+		await _frames(1)
+	_check(p.global_position.distance_to(mount.global_position) < 4.5, "whistling brings it over in %.1f s" % ((Time.get_ticks_msec() - called_at) / 1000.0))
+	_check(mount.can_ride(), "and you can get on")
 
 	# --- its nose, and a hand on its neck ----------------------------------------------
 	mount.rig._scent = 0.0
