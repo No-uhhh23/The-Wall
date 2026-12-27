@@ -433,7 +433,7 @@ func clear(st_id: String, l: Dictionary) -> void:
 	meter.hide_bar()
 	meter.dark(0.0)
 	_weight(false)
-	shows.eyes(0.0, [])
+	shows.eyes(0.0)
 	if _lamp:
 		_lamp.queue_free()
 		_lamp = null
@@ -549,13 +549,10 @@ func _lean_in(st: Dictionary, l: Dictionary, delta: float) -> void:
 		_lamp.position = Vector3(0.35, 1.25, -0.4)
 		p.add_child(_lamp)
 	var lit: Array = l.get("lit", [])
-	var safe := _flat(p.global_position, home) < safe_r
-	var nearest := home
+	var safe := _flat(p.global_position, home) < safe_r or (ring and _flat(p.global_position, l.at) < LIT)
 	for f: Vector3 in lit:
 		if _flat(p.global_position, f) < (LIT if ring else 4.5):
 			safe = true
-		if p.global_position.distance_to(f) < p.global_position.distance_to(nearest):
-			nearest = f
 	if not here or safe:
 		l.deep = move_toward(l.deep, 0.0, delta * 0.9)
 	else:
@@ -569,16 +566,64 @@ func _lean_in(st: Dictionary, l: Dictionary, delta: float) -> void:
 	elif l.get("bar", false):
 		l["bar"] = false
 		meter.hide_bar()
-	shows.eyes(l.deep if here else 0.0, lit + [home])
+	shows.eyes(l.deep if here else 0.0)
 	if l.deep > 0.35 and here:
 		var h := Combat.health_of(p)
 		if h and h.health > h.max_health * 0.15:
 			h.health -= h.max_health * 0.035 * delta * l.deep
 	if l.deep >= 1.0:
 		l.deep = 0.0
-		_put_back(nearest, [["", "Something takes you by the sleeve, quite politely, and starts to lead you away."],
-			["", "Then there's a light, and the sleeve is only cold. You're standing by the last lamp you lit, and you can't remember walking back to it."]] if ring else
-			[["", "The dark puts a hand over the lamp. Not roughly. The way you'd close someone's eyes."], ["", "You find the light again by feel."]])
+		if not ring:
+			_put_back(_back_to(st, l), [["", "The dark puts a hand over the lamp. Not roughly. The way you'd close someone's eyes."], ["", "You find the light again by feel."]])
+			return
+		_put_back(_back_to(st, l), [["", "Something takes you by the sleeve, quite politely, and starts to lead you away."],
+			["", "Then there's a light, and the sleeve is only cold. You're standing by the last lamp you lit, and you can't remember walking back to it."] if not lit.is_empty() else
+			["", "Then the sleeve is only cold. You're back where you started, and you can't remember walking there."]])
+
+
+## Where the dark leaves you: beside the last lamp you lit on the ring (or where the quest
+## starts), beside the nearest candle in a house (or where it starts).
+func _back_to(st: Dictionary, l: Dictionary) -> Vector3:
+	var p: Adventurer = q.player
+	var lit: Array = l.get("lit", [])
+	if lit.is_empty():
+		return _beside(l.at, Vector3.ZERO)
+	if st.has("ring"):
+		return _beside(lit[-1], BeyondTowns.frame(st.site.town).origin - lit[-1])
+	var nearest: Vector3 = l.at
+	for f: Vector3 in lit:
+		if p.global_position.distance_to(f) < p.global_position.distance_to(nearest):
+			nearest = f
+	return _beside(nearest, l.at - nearest)
+
+
+## Free ground a step and a half from `at`, on the side of `toward` if there is room to walk off
+## from there; on the very spot when no side is asked for.
+func _beside(at: Vector3, toward: Vector3) -> Vector3:
+	toward.y = 0.0
+	var spots: Array = [at] if toward.length() < 0.1 else []
+	var side := toward.normalized() if toward.length() >= 0.1 else Vector3.FORWARD
+	for off: float in [1.5, 2.6]:
+		for turn: float in [0.0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, PI]:
+			spots.append(at + side.rotated(Vector3.UP, turn) * off)
+	var best := at
+	var most := -1
+	for spot: Vector3 in spots:
+		var free: Vector3 = q.player._free_ground(spot)
+		if not free.is_finite() or _flat(free, at) > 3.0 or absf(free.y - at.y) > 1.2:
+			continue
+		var ways := 0
+		for i in 8:
+			var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0) * 4.0
+			ways += int([0.4, 1.3].all(func(high: float) -> bool:
+				var ray := PhysicsRayQueryParameters3D.create(free + Vector3.UP * high, free + Vector3.UP * high + out, 1)
+				return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()))
+		if ways > most:
+			most = ways
+			best = free
+		if ways >= 7:
+			break
+	return best
 
 
 # --------------------------------------------------- tide: a sea with no water in it

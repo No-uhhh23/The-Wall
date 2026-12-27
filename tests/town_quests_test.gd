@@ -406,13 +406,16 @@ func _spoil(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> bool:
 				return false                                   # wait for the night first
 			if not l.has("strayed"):
 				l["strayed"] = true
+				if not st.has("ring"):
+					_look_where_dark_leaves(s, p, st, l)
 				p.global_position = s.ground(out + Vector3(r, 0, 0)) + Vector3(0, 0.3, 0)
 			var gone: float = l.deep
 			if gone > 0.8:
+				l["was"] = gone
+			elif l.get("was", 0.0) > 0.8 and not s._busy:      # taken, told about it, and let go again
+				ok(_far(p, l.at) < 3.2, "the dark leaves you where %s starts (%.1f m)" % [st.id, _far(p, l.at)])
+				_look_where_dark_leaves(s, p, st, l)
 				spoilt[tag] = true
-			elif gone < 0.8 and l.has("was") and l.was > 0.8:
-				spoilt[tag] = true
-			l["was"] = gone
 		"tide":
 			if not WorldTime.is_night():
 				return false
@@ -445,6 +448,27 @@ func _spoil(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> bool:
 	if spoilt.has(tag):
 		spoilt[st.id] = true
 	return true
+
+
+## After every lamp or candle: beside the last one lit, in its light, and free to walk off.
+func _look_where_dark_leaves(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> void:
+	var was: Array = l.get("lit", [])
+	var stood := p.global_position
+	var bad: Array = []
+	for k in l.spots.size() + 1:
+		l["lit"] = l.spots.slice(0, k)
+		var by: Vector3 = l.spots[k - 1] if k > 0 else l.at
+		p.global_position = by + Vector3(0.4, 0.3, 0)
+		var to: Vector3 = s.towns._back_to(st, l)
+		p.global_position = to + Vector3(0, 0.6, 0)
+		var ways := 0
+		for i in 8:
+			ways += int(not p.test_move(p.global_transform, Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0) * 2.0))
+		if _far(p, by) > 3.0 or ways < (6 if st.has("ring") else 2):
+			bad.append("after %d: %.1f m off, %d ways" % [k, _far(p, by), ways])
+	l["lit"] = was
+	p.global_position = stood
+	ok(bad.is_empty(), "%s: led back beside the last light, with room to walk off %s" % [st.id, bad])
 
 
 ## Is there room to stand at each thing a step puts down, and does it stand free?

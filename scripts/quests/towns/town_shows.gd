@@ -130,7 +130,7 @@ func rear_up(at: Vector3) -> void:
 
 ## Pairs of eyes round you where the light ends, more of them the longer you
 ## are out of it. They do not come any closer. They don't have to.
-func eyes(amount: float, _lights: Array) -> void:
+func eyes(amount: float) -> void:
 	if amount <= 0.02:
 		for e in _eyes:
 			e[0].visible = false
@@ -435,10 +435,10 @@ func _candle_out(_l: Dictionary) -> void:
 	var steps := create_tween()
 	steps.tween_method(func(v: float) -> void:
 		side.meter.dark(v)
-		eyes(v, []), 0.0, 0.62, 1.6)
+		eyes(v), 0.0, 0.62, 1.6)
 	await steps.finished
 	await wait(1.6)
-	eyes(0.0, [])
+	eyes(0.0)
 	side.meter.dark(0.0)
 
 
