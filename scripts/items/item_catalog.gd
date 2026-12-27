@@ -228,6 +228,15 @@ static func rarity_color(rarity: String) -> Color:
 
 ## Random drop for loot tables: a tier and optional filter on kind.
 static func random_drop(tier: int, kind := "", rng: RandomNumberGenerator = null) -> String:
+	var pool := drops_of(tier, kind)
+	if pool.is_empty():
+		return ""
+	var i := rng.randi_range(0, pool.size() - 1) if rng else randi_range(0, pool.size() - 1)
+	return pool[i]
+
+
+## All that random_drop picks from.
+static func drops_of(tier: int, kind := "") -> PackedStringArray:
 	_ensure()
 	var pool := PackedStringArray()
 	for id in _order:
@@ -236,10 +245,7 @@ static func random_drop(tier: int, kind := "", rng: RandomNumberGenerator = null
 			continue
 		if int(it.tier) == tier or (int(it.tier) < tier and it.rarity == "common"):
 			pool.append(id)
-	if pool.is_empty():
-		return ""
-	var i := rng.randi_range(0, pool.size() - 1) if rng else randi_range(0, pool.size() - 1)
-	return pool[i]
+	return pool
 
 
 ## Builds the combat thread's WeaponData (scripts/combat/weapon_data.gd) for

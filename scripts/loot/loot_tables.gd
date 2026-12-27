@@ -22,7 +22,9 @@ const THEMES := {
 ## Bosses use BOSS_BONUS instead.
 ## Economy pass (EconomyBalance, tests/economy_test.gd): together with the
 ## monster's own parts a level 1 kill is worth ~10 gold, a level 40 one ~30.
-const MOB_BONUS := {"material": 0.025, "herb": 0.02, "ore": 0.04, "gem": 0.012, "treasure": 0.012,
+## (Dec 27: a little less material, gems and treasure, for the weapons and armour
+## creatures leave now, GearFinds; a kill is worth the same as before.)
+const MOB_BONUS := {"material": 0.015, "herb": 0.02, "ore": 0.04, "gem": 0.008, "treasure": 0.008,
 	"elixir": 0.01, "curio": 0.002, "trinket": 0.004, "map": 0.003, "relic": 0.0006}
 ## Ore carried by monsters made of, or living in, rock and steel: [id, chance a
 ## kill, most at once]. The Emberforge's upgrades (scripts/items/weapon_upgrade.gd)
@@ -40,7 +42,7 @@ const MOB_ORE := {
 ## Common ore from MOB_BONUS comes in handfuls of up to this many.
 const ORE_HANDFUL := 2
 ## Per-level growth of MOB_BONUS chances (level 10 => x1.23, level 40 => x1.98).
-const MOB_LEVEL_GAIN := 0.025
+const MOB_LEVEL_GAIN := 0.021
 ## Bosses respawn every 15 minutes, so their extras stay modest; their own
 ## relic is in MobCatalog (EconomyBalance: 50 % first kill, 6 % after).
 const BOSS_BONUS := {"gem": 0.8, "treasure": 0.8, "trinket": 0.25, "relic": 0.04, "curio": 0.2, "elixir": 0.5, "map": 0.15}
@@ -61,9 +63,9 @@ const RARITY_BY_TIER := {
 	4: [2, 4, 4, 1.2, 0.1],
 	5: [0, 2, 5, 3, 0.6],
 }
-## Chance a tier 3+ cache also holds one weapon or armour piece from ItemCatalog.
+## Chance a cache also holds one weapon or armour piece from ItemCatalog.
 ## Economy pass: average chest worth ~60 / 150 / 220 / 600 / 1,700 by tier.
-const GEAR_CHANCE := {1: 0.0, 2: 0.08, 3: 0.15, 4: 0.3, 5: 0.6}
+const GEAR_CHANCE := {1: 0.05, 2: 0.08, 3: 0.15, 4: 0.3, 5: 0.6}
 const GOLD := {1: Vector2i(4, 14), 2: Vector2i(10, 30), 3: Vector2i(20, 50), 4: Vector2i(40, 100), 5: Vector2i(90, 200)}
 
 const RARITIES := ["common", "uncommon", "rare", "epic", "legendary"]

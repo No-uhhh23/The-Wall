@@ -23,6 +23,7 @@ const SPARK_SHADER := preload("res://art/shaders/loot_spark.gdshader")
 
 const GOLD := Color(1.0, 0.74, 0.34)
 const RARITY_TINT := {
+	"uncommon": Color(0.5, 0.95, 0.45),      # only for something to wear that beats yours
 	"rare": Color(0.42, 0.66, 1.0),
 	"epic": Color(0.78, 0.46, 1.0),
 	"legendary": Color(1.0, 0.56, 0.16),
@@ -276,7 +277,8 @@ func _apply_fade(f: float) -> void:
 		_halo.size = Vector3(w, _halo.size.y, w)
 
 
-## Gold for ordinary finds; blue, violet or amber when something rare is inside.
+## Gold for ordinary finds; blue, violet or amber when something rare is inside,
+## green when it is a plain thing but better than what you wear.
 func _tint_for_contents() -> Color:
 	const ORDER := ["common", "uncommon", "rare", "epic", "legendary"]
 	var best := -1
@@ -288,6 +290,8 @@ func _tint_for_contents() -> Color:
 		best = maxi(best, r)
 	if best >= 2:
 		return RARITY_TINT[ORDER[best]]
+	if items.any(func(it: Dictionary) -> bool: return GearCompare.beats_worn(StringName(str(it.get("id", ""))))):
+		return RARITY_TINT.uncommon
 	return GOLD
 
 
