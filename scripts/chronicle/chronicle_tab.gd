@@ -115,7 +115,7 @@ func _deed_card(id: String) -> Control:
 		t.add_theme_color_override("font_color", UiTheme.C.ivory if got else UiTheme.C.faint)
 		v.add_child(t)
 	if not got:
-		card.modulate.a = 0.7
+		card.self_modulate.a = 0.7      # the card, not its words
 	return card
 
 

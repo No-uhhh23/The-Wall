@@ -529,7 +529,7 @@ class SkillCanvas extends Control:
 			var y := _top + _row_h * r
 			var open := PlayerData.level >= int(row_levels[r])
 			var lt := "LV %d" % int(row_levels[r])
-			draw_string(hf, Vector2(6, y + 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold if open else Color(C.faint, 0.6))
+			draw_string(hf, Vector2(6, y + 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold if open else C.faint)
 			_hline(46, size.x - 10, y, Color(C.gold, 0.05 if open else 0.025))
 		# Branch headers and dividers.
 		if is_class:
@@ -547,7 +547,7 @@ class SkillCanvas extends Control:
 				draw_string(hf, Vector2(cx - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, acc.lerp(C.ivory, 0.35))
 				var sub := "%d spent" % spent
 				var ssz := bf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-				draw_string(bf, Vector2(cx - ssz.x * 0.5, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C.faint)
+				draw_string(bf, Vector2(cx - ssz.x * 0.5, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C.dim)
 				if b > 0:
 					_vline(gutter + cw * (_col_x(b * 3) - 0.5 - BRANCH_GAP * 0.5), 14, _top + _row_h * 4.4, Color(C.gold, 0.14))
 		else:
@@ -642,7 +642,7 @@ class SkillCanvas extends Control:
 			var half := int(ceil(words.size() / 2.0))
 			lines = [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
 		var ny := c.y + r + (23.0 if mx > 1 else 15.0)
-		var ncol: Color = C.ivory if rank > 0 else (C.dim if level_ok else Color(C.faint, 0.6))
+		var ncol: Color = C.ivory if rank > 0 else (C.dim if level_ok else C.faint)      # far off shows in the ring and the rune: words stay readable
 		for li in lines.size():
 			var nsz := bf.get_string_size(lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			# a dark breath behind it, so the lines between the stars don't cross the letters
