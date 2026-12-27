@@ -15,6 +15,7 @@ var _marks: Array[Vector3] = []
 var _last := Vector3.INF
 var _held_at := Vector3.INF
 var _held := 0.0
+var _freeing := false
 
 
 func _init(who: Adventurer) -> void:
@@ -23,6 +24,8 @@ func _init(who: Adventurer) -> void:
 
 ## Every physics tick, after the move.
 func after_move(delta: float) -> void:
+	if _freeing:
+		return
 	var at := body.global_position
 	var gone := at.distance_squared_to(_last) if _last.is_finite() else INF
 	_last = at
@@ -52,6 +55,13 @@ func after_move(delta: float) -> void:
 			_marks.pop_front()
 
 
+## The ground walked on lately, newest first.
+func marks() -> Array[Vector3]:
+	var out := _marks.filter(func(m: Vector3) -> bool: return m.distance_to(body.global_position) < FAR)
+	out.reverse()
+	return out
+
+
 func _free() -> void:
 	var to := Vector3.INF
 	while not to.is_finite() and not _marks.is_empty():
@@ -62,7 +72,18 @@ func _free() -> void:
 		to = _near()
 	if not to.is_finite():
 		return
-	SkillFx.particles(body.get_parent(), body.global_position + Vector3.UP, SkillFx.VOID, 18, 0.6, 1.5)
+	_freeing = true
+	var dark := Blackout.sheet(body)
+	var fade := body.create_tween()
+	fade.tween_property(dark, "color:a", 1.0, 0.15)
+	fade.tween_callback(_set_down.bind(to))
+	fade.tween_interval(0.1)            # the camera is there before the light is
+	fade.tween_property(dark, "color:a", 0.0, 0.35)
+	fade.tween_callback(dark.get_parent().queue_free)
+
+
+func _set_down(to: Vector3) -> void:
+	_freeing = false
 	body.velocity = Vector3.ZERO
 	body.global_position = to + Vector3.UP * 0.05
 	body.reset_physics_interpolation()

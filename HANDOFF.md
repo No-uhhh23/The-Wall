@@ -167,6 +167,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **Never stuck in something solid.** Veilstep, Charge and Wingbeat share `SkillAbilities._landing`: as far as the way is clear, then back half a metre at a time to where the whole body fits (`Standing`).
   Without a spot a cast costs nothing and says "No room". A player caught all the same (pushing 3 s, getting nowhere, a slim body inside something that isn't a creature) is set back on the last
   ground they walked on (`WayBack`), so it skips no gate; only with no such ground within 40 m on the nearest open spot. Test: `stuck_test.gd`.
+  The rescue fades to dark for a moment. No skill ends over a drop that would kill (`_is_deadly`): it stops 0.6 m before the brink, or works on the spot; gaps with ground beyond and smaller drops are crossed.
+- **Mounts keep to where there is room** (`mount.gd`): a whistle puts it on your right, else round about where you see it (`_place_near`), on foot you can only get up with a clear line to it (`sees`), and you get
+  down left, right, behind or in front (`_step_off`). Without any room it stands where you are and lets you through (`_under_foot`) until you have stepped away.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

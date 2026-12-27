@@ -29,6 +29,55 @@ func _walk(way: Vector3, ticks: int) -> void:
 	p.move_intent = Vector3.ZERO
 
 
+## Slabs in the sky: a deadly drop ends the way before the brink, everything else goes on.
+func _drops(caster: SkillCaster) -> void:
+	var sky := Vector3(-450, 400, -180)
+	var here := _slab(sky, 10.0)
+	var there := _slab(sky + Vector3.DOWN * 40.0, 80.0)
+	await _walk(Vector3.ZERO, 2)
+	for id: String in SKILLS:
+		for start: float in [2.0, 4.6]:       # metres from the middle; the brink is at 5
+			var to := await _cast_east(caster, id, sky + Vector3.RIGHT * start)
+			_check(to.y > sky.y - 0.5 and to.x - sky.x > start - 0.2 and to.x - sky.x < 5.1,
+				"%s toward a deadly drop from %.1f m before it: stands %.1f m before it" % [id, 5.0 - start, sky.x + 5.0 - to.x])
+	var over := _slab(sky + Vector3.RIGHT * 14.0, 10.0)      # a gap of four metres
+	await _walk(Vector3.ZERO, 2)
+	for id: String in SKILLS:
+		var to := await _cast_east(caster, id, sky + Vector3.RIGHT * 3.0)
+		_check(to.x - sky.x > 9.0 and to.y > sky.y - 0.5, "%s over a deadly gap with ground beyond: %.1f m on" % [id, to.x - sky.x - 3.0])
+	over.free()
+	there.position.y = sky.y - 11.0                          # ten metres down: hurts, never kills
+	await _walk(Vector3.ZERO, 2)
+	for id: String in SKILLS:
+		var to := await _cast_east(caster, id, sky + Vector3.RIGHT * 3.0)
+		_check(to.x - sky.x > 6.0, "%s over a drop of 10 m goes on: %.1f m" % [id, to.x - sky.x - 3.0])
+	here.free()
+	there.free()
+
+
+func _slab(top: Vector3, wide: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(wide, 1.0, wide)
+	shape.shape = box
+	shape.position.y = -0.5
+	body.add_child(shape)
+	current_scene.add_child(body)
+	body.global_position = top
+	return body
+
+
+func _cast_east(caster: SkillCaster, id: String, from: Vector3) -> Vector3:
+	p.global_position = from + Vector3.UP * 0.05
+	p.velocity = Vector3.ZERO
+	await _walk(Vector3.ZERO, 3)
+	p.move_intent = Vector3.RIGHT
+	SkillAbilities.cast(caster, id)
+	await _walk(Vector3.ZERO, SKILLS[id])
+	return p.global_position
+
+
 func _run() -> void:
 	var n := 100
 	for a in OS.get_cmdline_user_args():
@@ -75,6 +124,8 @@ func _run() -> void:
 			await _walk(Vector3.ZERO, SKILLS[id])
 			inside += int(Standing.is_inside(p))
 		_check(cast > n / 3 and inside == 0, "%s: %d casts, %d end inside something" % [id, cast, inside])
+
+	await _drops(caster)
 
 	for at: Vector3 in TRAPS:
 		p.way_back._marks.clear()
