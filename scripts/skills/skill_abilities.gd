@@ -130,7 +130,7 @@ static func _ground(sc: SkillCaster, p: Vector3) -> Vector3:
 	return hit.position if hit else p
 
 
-## How far the body can travel along `dir` before a wall (minus a margin).
+## How far a straight line along `dir` goes before a wall (minus a margin).
 static func _clear_distance(sc: SkillCaster, dir: Vector3, want: float) -> float:
 	var space := sc.body.get_world_3d().direct_space_state
 	var from := sc.body.global_position + Vector3(0, 1.0, 0)
@@ -144,6 +144,41 @@ static func _clear_distance(sc: SkillCaster, dir: Vector3, want: float) -> float
 	if hit.is_empty():
 		return want
 	return maxf(from.distance_to(hit.position) - 0.6, 0.0)
+
+
+## Where a body that moves up to `want` along `dir` ends: as far as the way is clear, and
+## then back to where the whole body fits. Creatures don't stop it. INF: less than `least` is free.
+static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, drop: float) -> Vector3:
+	var ex: Array[RID] = [sc.body.get_rid()]
+	for n in sc.get_tree().get_nodes_in_group("damageable"):
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+	var from := sc.body.global_position
+	var chest := SphereShape3D.new()
+	chest.radius = 0.15             # slips past a post beside the way, but through no crack
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = chest
+	q.transform.origin = from + Vector3.UP * 1.15      # over all that is lower than a metre
+	q.motion = dir * want
+	q.exclude = ex
+	var part := sc.body.get_world_3d().direct_space_state.cast_motion(q)
+	var dist := want if part[1] >= 1.0 else maxf(part[0] * want - 0.45, 0.0)
+	while dist >= least:
+		var to := Standing.ground(sc.body, from + dir * dist, ex)
+		if to.is_finite() and from.y - to.y <= drop:
+			return to
+		to = from + dir * dist                         # over a drop: out into the air, as far as asked
+		if _is_drop(sc, to, drop, ex) and Standing.fits(sc.body, to, ex):
+			return to
+		if dist <= least:
+			break
+		dist = maxf(dist - 0.5, least)
+	return Vector3.INF
+
+
+static func _is_drop(sc: SkillCaster, p: Vector3, drop: float, ex: Array[RID]) -> bool:
+	return sc.body.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.35, p + Vector3.DOWN * drop, sc.body.collision_mask, ex)).is_empty()
 
 
 # --- effects on targets -------------------------------------------------------------
@@ -233,13 +268,10 @@ static func explode(sc: SkillCaster, at: Vector3, radius: float, mult: float, ty
 static func _veilstep(sc: SkillCaster) -> bool:
 	var body := sc.body
 	var dir := sc.move_or_aim_dir()
-	var dist := _clear_distance(sc, dir, 9.0)
-	if dist < 1.0:
-		return false
 	var from := body.global_position
-	var to := _ground(sc, from + dir * dist)
-	if absf(to.y - from.y) > 3.0:
-		to.y = from.y
+	var to := _landing(sc, dir, 9.0, 1.0, 3.0)
+	if not to.is_finite():
+		return false
 	SkillRuntime.state["veil_until"] = SkillRuntime.now() + 350
 	SkillFx.afterimage(body, SkillFx.VOID)
 	SkillFx.particles(SkillFx._parent(body), from + Vector3(0, 1, 0), SkillFx.VOID, 30, 0.7, 3.0)
@@ -423,13 +455,10 @@ static func _mirror_plate(sc: SkillCaster) -> bool:
 static func _charge(sc: SkillCaster, boost: float) -> bool:
 	var body := sc.body
 	var dir := sc.move_or_aim_dir()
-	var dist := _clear_distance(sc, dir, 8.0)
-	if dist < 1.5:
-		return false
 	var from := body.global_position
-	var to := _ground(sc, from + dir * dist)
-	if absf(to.y - from.y) > 3.0:
-		to.y = from.y
+	var to := _landing(sc, dir, 8.0, 1.5, 3.0)
+	if not to.is_finite():
+		return false
 	SkillRuntime.state["veil_until"] = SkillRuntime.now() + 250
 	var dmg := sc.power() * 1.2 * boost
 	var side := dir.cross(Vector3.UP).normalized()
@@ -602,18 +631,18 @@ static func _wingbeat(sc: SkillCaster, boost: float) -> bool:
 	var big := has(&"dragon_skyfall")
 	var dir := sc.move_or_aim_dir()
 	var max_d := 12.0 if big else 8.0
-	var dist := _clear_distance(sc, dir, max_d)
+	var dist := max_d
 	# Leap at whoever you face, landing just short of them.
 	var prey := target_in_front(sc, max_d + 1.5, 30.0)
 	if prey:
 		var to_prey := prey.global_position - body.global_position
 		to_prey.y = 0.0
 		dir = to_prey.normalized()
-		dist = minf(_clear_distance(sc, dir, max_d), maxf(to_prey.length() - 1.4 - Combat.hit_radius_of(prey), 1.0))
+		dist = clampf(to_prey.length() - 1.4 - Combat.hit_radius_of(prey), 1.0, max_d)
 	var from := body.global_position
-	var to := _ground(sc, from + dir * dist)
-	if absf(to.y - from.y) > 4.0:
-		to.y = from.y
+	var to := _landing(sc, dir, dist, 0.5, 4.0)
+	if not to.is_finite():
+		to = from      # no room ahead: up and down on the spot
 	SkillFx.ring(body, from, 3.0, SkillFx.FIRE)
 	SkillFx.particles(SkillFx._parent(body), from + Vector3(0, 0.5, 0), SkillFx.FIRE, 30, 0.6, 4.0)
 	CombatSounds.play("swing_heavy", from + Vector3(0, 1, 0), {"weight": 6.0})

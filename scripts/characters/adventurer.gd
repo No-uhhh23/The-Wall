@@ -82,6 +82,7 @@ var _aside_t := 0.0
 var _is_npc: bool = true
 ## What falls do to the player; null for everybody else.
 var fall: FallDamage
+var way_back: WayBack         # the player's only
 
 ## Set before adding: the body is not there until look.build_in_steps() is done.
 var built_in_steps := false
@@ -107,6 +108,7 @@ func _ready() -> void:
 		and not get_children().any(func(c): return c is PlayerController)
 	if not _is_npc:
 		fall = FallDamage.new(self)
+		way_back = WayBack.new(self)
 	elif collision_mask & 1:
 		collision_mask |= KEEP_BACK
 	_stuck_check_pos = global_position
@@ -326,6 +328,7 @@ func _physics_process(delta: float) -> void:
 		fall.before_move(delta)
 		move_and_slide()
 		fall.after_move()
+		way_back.after_move(delta)
 	else:
 		move_and_slide()
 		if _is_npc:

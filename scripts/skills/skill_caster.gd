@@ -135,6 +135,8 @@ func use_skill(id: StringName) -> bool:
 		boost = 1.4
 		free = true
 	if not SkillAbilities.cast(self, String(ab.id), boost):
+		if String(ab.id) in ["veilstep", "quicksilver_charge"]:
+			bar.deny(id, "No room")
 		return false
 	_casts += 1
 	if not free:
