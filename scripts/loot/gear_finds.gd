@@ -7,8 +7,8 @@ extends RefCounted
 ## The first find comes once per hero, between kill FIRST_FROM and FIRST_BY: a
 ## weapon you fight with already, plainly better than any you own. After it every
 ## kill has a small chance, and nobody goes NO_LUCK kills with nothing at all.
-## Kept with the hero (PlayerData.gear_dry, first_find). Only your own kills
-## count, and bosses don't: they bring their own (BossFight.bonus_loot).
+## Kept with the hero (PlayerData.gear_dry, first_find). Your kills and
+## your companions' count, bosses don't: they bring their own (BossFight.bonus_loot).
 
 const FIRST_FROM := 6
 const FIRST_BY := 12

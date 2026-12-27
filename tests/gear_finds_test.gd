@@ -24,6 +24,16 @@ func _hero(cls: String) -> void:
 	PlayerData.ensure_started()
 
 
+func _kill(mob: Mob, by: Node) -> LootBag:
+	for b in get_nodes_in_group("loot_bags"):
+		b.free()
+	mob.remove_meta("loot_dropped")
+	Combat.on_monster_death(mob, by)
+	await process_frame
+	var bags := get_nodes_in_group("loot_bags")
+	return bags.back() if not bags.is_empty() else null
+
+
 func _run() -> void:
 	await process_frame
 	rng.seed = 7
@@ -96,6 +106,34 @@ func _run() -> void:
 			got[id] = true
 			fits = fits and not it.is_empty() and (it.kind == "armor" or (GearCompare._family(it) == case[1] and GearCompare.gain(id) <= GearFinds.FIRST_AT_MOST))
 		ok(fits, "with a %s in hand: %s" % [case[0], got.keys()])
+	# Through a real kill: whose counts, and what a full pack does with the find.
+	var hero := CharacterBody3D.new()
+	var pc := Node.new()
+	pc.name = "PlayerController"
+	hero.add_child(pc)
+	root.add_child(hero)
+	var friend := Node3D.new()
+	friend.set_meta(&"party", "you")
+	root.add_child(friend)
+	var rival := Node3D.new()
+	root.add_child(rival)
+	SkillRuntime.beyond = true
+	_hero("metal")
+	for who: Array in [[rival, 0], [friend, 1], [hero, 2]]:
+		await _kill(boar, who[0])
+		ok(PlayerData.gear_dry == who[1], "kills counted after a stranger's, a friend's, your own: %d" % PlayerData.gear_dry)
+	PlayerData.gear_dry = 11
+	boar._rng.seed = 7            # no ring in this one: that would beat an empty finger, too
+	var bag := await _kill(boar, hero)
+	bag.items.push_front({"id": "rough_garnet", "count": 1})
+	var piece := StringName(str(bag.items.filter(func(e: Dictionary) -> bool: return PlayerData.item(StringName(str(e.id))).kind == "weapon")[0].id))
+	hero.global_position = bag.global_position
+	while PlayerData.bag.size() < PlayerData.bag_capacity:
+		PlayerData.add_item(&"traveler_hands")
+	bag.gold = 0
+	ok(not bag.take(hero) and bag.items.any(func(e: Dictionary) -> bool: return StringName(str(e.id)) == piece), "a full pack leaves the find lying")
+	PlayerData.bag.pop_back()
+	ok(bag.take(hero) and PlayerData.count_of(piece) == 1, "with room for one thing it is the find that goes in")
 	# Bosses keep their own.
 	var before := PlayerData.gear_dry
 	boar.is_boss = true
