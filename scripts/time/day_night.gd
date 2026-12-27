@@ -355,6 +355,7 @@ func update_now() -> void:
 		light.shadow_enabled = energy > 0.02
 		var up := Vector3.UP if absf(light_dir.y) < 0.98 else Vector3.FORWARD
 		light.global_transform.basis = Basis.looking_at(-light_dir, up)
+		WorldTime.shade = Vector3(-light_dir.x, 0.0, -light_dir.z) / maxf(light_dir.y, 0.04) if light.shadow_enabled else Vector3.ZERO
 
 
 # ---------------------------------------------------------- lamps and windows

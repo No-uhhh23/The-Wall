@@ -83,7 +83,7 @@ var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-on
 var grip: RefCounted         # HandGrip: closes the fingers (null on a hair-only model)
 var hair_only := false
 var skel: Skeleton3D
-var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms down) in skeleton space]
+var _pairs: Array = []      # [pivot Node3D, bone index, what turns the pivot's basis into the bone's, the bone above, whether that one is among these]
 var _scale := 1.0
 var _hips_rest := Vector3.ZERO
 var _hips_pivot: Node3D
@@ -555,6 +555,7 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 				(bones["head"] as Node3D).scale = Vector3.ONE * float(look._d.head_tall) / head_box.size.y
 		if not own or look._d.has("head_tall"):
 			skel.set_bone_pose_scale(head_i, (bones["head"] as Node3D).scale)
+	var hang := {}                       # an arm's hang turn carries down to the elbow and hand
 	for piv: String in MAP:
 		var bi := skel.find_bone(String(names.get(MAP[piv], "")))
 		if bi < 0 or not bones.has(piv):
@@ -578,7 +579,14 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 			if not kids.is_empty():
 				var dir := (skel.get_bone_global_rest(kids[0]).origin - skel.get_bone_global_rest(bi).origin).normalized()
 				rest = Basis(Quaternion(dir, Vector3(signf(dir.x) * sin(ARM_OUT), -cos(ARM_OUT), 0.0))) * rest
-		_pairs.append([bones[piv], bi, rest, own and MAP[piv] in ARMS])
+		var above := skel.get_bone_parent(bi)
+		if own and MAP[piv] in ARMS:
+			hang[bi] = rest * skel.get_bone_global_rest(bi).basis.orthonormalized().inverse()
+		elif hang.has(above):
+			rest = hang[above] * rest
+			hang[bi] = hang[above]
+		var was := (look._xf[bones[piv]] as Transform3D).basis.orthonormalized()
+		_pairs.append([bones[piv], bi, was.inverse() * FLIP * rest, above, _pairs.any(func(e: Array) -> bool: return e[1] == above)])
 	if not own and not hair_only:
 		_limbs(skel, names, look)
 		if look.sex == "male":
@@ -1485,29 +1493,23 @@ func _spring_wanted() -> bool:
 	return cam.is_position_in_frustum(at) or cam.global_position.distance_squared_to(at) < 9.0
 
 
+## Look space <-> model space: half a turn.
+const FLIP := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
+
+
 ## Each mapped bone: target global rotation = (pivot's turn from its rest,
 ## brought into the model's space) * the bone's own rest (arms hanging).
 func _apply() -> void:
-	var flip := Basis(Vector3.UP, PI)   # look space -> model space (rotation only)
 	var inv_look := look.global_transform.affine_inverse()
-	var arm_fix := {}                    # an arm's hang turn carries down to the elbow and hand
+	var turned := {}                     # bone -> its basis in the model's space
 	for e: Array in _pairs:
 		var piv: Node3D = e[0]
 		var bi: int = e[1]
-		var rest_g: Basis = e[2]
-		var now := (inv_look * piv.global_transform).basis.orthonormalized()
-		var was := (look._xf[piv] as Transform3D).basis.orthonormalized()
-		var turn := flip.inverse() * (now * was.inverse()) * flip
-		var parent := skel.get_bone_parent(bi)
-		var parent_g := skel.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
-		if not e[3] and arm_fix.has(parent):
-			rest_g = arm_fix[parent] * rest_g
-		var target := turn * rest_g
-		if e[3]:
-			arm_fix[bi] = rest_g * skel.get_bone_global_rest(bi).basis.orthonormalized().inverse()
-		elif arm_fix.has(parent):
-			arm_fix[bi] = arm_fix[parent]
-		skel.set_bone_pose_rotation(bi, (parent_g.inverse() * target).get_rotation_quaternion())
+		var here := inv_look * piv.global_transform
+		var target := FLIP * here.basis.orthonormalized() * (e[2] as Basis)
+		var above: int = e[3]
+		var over: Basis = turned[above] if e[4] else (skel.get_bone_global_pose(above).basis.orthonormalized() if above >= 0 else Basis.IDENTITY)
+		turned[bi] = target
+		skel.set_bone_pose_rotation(bi, (over.transposed() * target).get_rotation_quaternion())
 		if piv == _hips_pivot:
-			var moved := (inv_look * piv.global_transform).origin - (look._xf[piv] as Transform3D).origin
-			skel.set_bone_pose_position(bi, _hips_rest + flip.inverse() * moved / _scale)
+			skel.set_bone_pose_position(bi, _hips_rest + FLIP * (here.origin - (look._xf[piv] as Transform3D).origin) / _scale)

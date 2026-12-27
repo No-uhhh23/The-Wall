@@ -195,20 +195,30 @@ func _hood_up() -> void:
 var _lod := 1             # people far from the camera move in fewer, longer steps
 var _lod_t := 0
 var _rest := 0
+## Eight to forty metres off: every other tick they go on as in the one before, without
+## asking what is in the way (that was the dearest part of a walk).
+var _glides := false
+var _glide := Vector3.ZERO
 
 
 ## How many ticks this person may skip. Walking a crowd was the biggest cost in
 ## the outpost after posing it.
 func _physics_interval() -> int:
 	if push_weight > 0.0 or swimming or is_dead():
+		_glides = false
 		return 1
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
+		_glides = false
 		return 1
 	var d2 := cam.global_position.distance_squared_to(global_position)
+	_glides = false
 	if look and look.resting:
 		return 4 if d2 < 3600.0 else 6
-	return 1 if d2 < 1600.0 else (2 if d2 < 6400.0 else 4)
+	if d2 < 1600.0:
+		_glides = d2 > 64.0 and not composed and is_calm()
+		return 2 if _glides else 1
+	return 2 if d2 < 6400.0 else 4
 
 
 ## Not fighting, falling, swimming, riding or dead.
@@ -223,12 +233,17 @@ func is_calm() -> bool:
 var _fighter: Combatant
 
 
+## Nothing left to turn to.
+func _faces_there() -> bool:
+	return face_dir.length_squared() <= 0.01 or absf(angle_difference(rotation.y, atan2(-face_dir.x, -face_dir.z))) < 0.01
+
+
 func _physics_process(delta: float) -> void:
 	if _is_npc:
 		_lod_t += 1
 		# Standing still on the ground: look for the floor again now and then.
 		if move_intent == Vector3.ZERO and push_weight <= 0.0 and not wants_jump and not swimming \
-				and velocity.length_squared() < 0.0004 and is_on_floor() and face_dir.length_squared() <= 0.01:
+				and velocity.length_squared() < 0.0004 and is_on_floor() and _faces_there():
 			_rest += 1
 			if _rest % 12 != 0:
 				return
@@ -236,7 +251,12 @@ func _physics_process(delta: float) -> void:
 			_rest = 0
 			if _lod_t >= 1000000:
 				_lod_t = 0
+			if _glides and (push_weight > 0.0 or is_stepping() or not is_on_floor() or not is_calm()):
+				_glides = false
+				_lod = 1
 			if _lod_t % _lod != 0:
+				if _glides and _glide != Vector3.ZERO:
+					global_position += _glide
 				return
 			if _lod_t % 12 == 0:
 				_lod = _physics_interval()
@@ -288,7 +308,16 @@ func _physics_process(delta: float) -> void:
 		var yaw := atan2(-facing.x, -facing.z)
 		rotation.y = lerp_angle(rotation.y, yaw, clampf(turn_speed * delta, 0.0, 1.0))
 
-	if _is_npc and _lod > 1 and _rest == 0:
+	if _glides and _rest == 0:
+		var from := global_position
+		move_and_slide()
+		_kerb(delta)
+		_glide = global_position - from
+		var along := Vector2(_glide.x, _glide.z).length()
+		_glide.y = clampf(_glide.y, -along, along)
+		if is_on_wall() or is_stepping():
+			_glide = Vector3.ZERO
+	elif _is_npc and _lod > 1 and _rest == 0:
 		velocity *= _lod
 		move_and_slide()
 		velocity /= _lod
@@ -543,7 +572,7 @@ func _give_way(delta: float) -> void:
 		return
 	_aside_t = 0.15 + randf() * 0.05
 	_aside = Vector3.ZERO
-	if _lod > 1 or composed or is_stepping() or face_dir.length_squared() > 0.01 or move_intent.length_squared() < 0.04 or not is_calm():
+	if (_lod > 1 and not _glides) or composed or is_stepping() or face_dir.length_squared() > 0.01 or move_intent.length_squared() < 0.04 or not is_calm():
 		return
 	var dir := Vector3(move_intent.x, 0, move_intent.z).normalized()
 	var right := dir.cross(Vector3.UP)

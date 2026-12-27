@@ -3,6 +3,7 @@ extends SceneTree
 ## of their scripts takes it. No pictures and no graphics card: scripts, physics
 ## and skeletons only. One physics tick a frame, as on a 60 Hz screen.
 ## --view: look north from --at itself (the street picture of tools/perf_pc) instead of finding the fullest one.
+## --town=candlewake: stand in the middle of that town beyond the Wall instead, the mean of looking four ways.
 ##   LOAD_PACE=0 godot --headless --fixed-fps 60 --path . --script res://tests/crowd_cost.gd [-- --at=0,-20 --view --kinds --gather]
 
 var _people := []
@@ -16,22 +17,33 @@ func _run() -> void:
 	OS.low_processor_usage_mode = false
 	OS.low_processor_usage_mode_sleep_usec = 0
 	seed(3)
-	change_scene_to_file("res://scenes/main.tscn")
-	await _frames(5)
-	while root.get_node("Loading").get("busy"):
-		await process_frame
-	await _frames(500)
+	var town := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--town="):
+			town = a.substr(7)
+	if town != "":
+		await _go_beyond(town)
+	else:
+		change_scene_to_file("res://scenes/main.tscn")
+		await _frames(5)
+		while root.get_node("Loading").get("busy"):
+			await process_frame
+		await _frames(500)
 	var at := Vector2(0, -20)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--at="):
 			var v := a.substr(5).split_floats(",")
 			at = Vector2(v[0], v[1])
 	var me := current_scene.get_node("Player") as Node3D
-	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 120, at.y), Vector3(at.x, -50, at.y))
-	var hit: Dictionary = me.get_world_3d().direct_space_state.intersect_ray(q)
-	me.global_position = Vector3(at.x, (hit.position.y if hit else 0.0) + 0.3, at.y)
-	await _frames(240)
-	_people = get_nodes_in_group("npcs")
+	if town != "":
+		at = Vector2(me.global_position.x, me.global_position.z)
+		_people = get_nodes_in_group("town_people").filter(func(n: Node3D) -> bool: return n.global_position.distance_to(me.global_position) < 90.0)
+	else:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 120, at.y), Vector3(at.x, -50, at.y))
+		var hit: Dictionary = me.get_world_3d().direct_space_state.intersect_ray(q)
+		me.global_position = Vector3(at.x, (hit.position.y if hit else 0.0) + 0.3, at.y)
+		await _frames(240)
+		_people = get_nodes_in_group("npcs")
 	# the fullest picture there is: people within 25 m of an eye beside one of them
 	var cam := Camera3D.new()
 	cam.fov = 70.0
@@ -49,6 +61,8 @@ func _run() -> void:
 			if c > best:
 				best = c
 				from = cam.global_transform
+	if town != "":
+		from = Transform3D(Basis(), me.global_position + Vector3(0, 1.6, 0))
 	if "--view" in OS.get_cmdline_user_args():
 		from = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-3.0)), me.global_position + Vector3(0, 1.4, 0))
 	cam.global_transform = from
@@ -79,11 +93,25 @@ func _run() -> void:
 		for c: Node in [n] + n.find_children("*", "", true, false):
 			if c.get_script() and (c.has_method("_process") or c.has_method("_physics_process")):
 				busy.append([c, c.is_processing(), c.is_physics_processing()])
-	print("CROWD everything they do %5.2f ms a frame" % await _worth(func(on: bool) -> void:
+	var all := func(on: bool) -> void:
 		for e: Array in busy:
 			if is_instance_valid(e[0]):
 				e[0].set_process(on and e[1])
-				e[0].set_physics_process(on and e[2])))
+				e[0].set_physics_process(on and e[2])
+	if town != "":
+		var sum := 0.0
+		for i in 4:
+			cam.global_transform = Transform3D(Basis(Vector3.UP, i * PI / 2.0), from.origin)
+			await _frames(60)
+			for e: Array in busy:      # resting depends on where you look
+				e[1] = e[0].is_processing()
+				e[2] = e[0].is_physics_processing()
+			var one := await _worth(all)
+			print("CROWD   looking %3d degrees round  %5.2f ms" % [i * 90, one])
+			sum += one
+		print("CROWD everything they do %5.2f ms a frame" % (sum / 4.0))
+	else:
+		print("CROWD everything they do %5.2f ms a frame" % await _worth(all))
 	if "--kinds" in OS.get_cmdline_user_args():
 		var kinds := {}
 		for n: Node in _people:
@@ -110,6 +138,23 @@ func _run() -> void:
 		for r: Array in rows:
 			print("CROWD   %-26s %-5s x%-4d %5.2f ms" % [r[1], r[2], r[3], r[0]])
 	OS.kill(OS.get_process_id())
+
+
+## A new hero, through the Wall and into the middle of that town, until everybody is there.
+func _go_beyond(town: String) -> void:
+	SaveGame.new_game("metal", "male", "T")
+	var journey := root.get_node("Journey")
+	journey.reset_for_new_game()
+	journey.finish_intro()
+	PlayerData.started = false
+	PlayerData.ensure_started()
+	load("res://scripts/beyond/beyond_travel.gd").pending_spawn = &"glasswind_steppe"
+	load("res://scripts/ui/loading/loading_screen.gd").go(self, "res://scenes/beyond/beyond.tscn", {})
+	while not (current_scene and current_scene.get("ready_to_play") and not root.get_node("Loading").get("busy")):
+		await process_frame
+	var o: Vector3 = load("res://scripts/beyond/towns/beyond_towns.gd").frame(town).origin
+	current_scene.player.global_position = Vector3(o.x, current_scene.gen.height_at(o.x, o.z) + 1.0, o.z)
+	await _frames(3600)
 
 
 ## What a frame saves with this off: many short turns on and off, so a slow

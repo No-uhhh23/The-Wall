@@ -52,6 +52,9 @@ static var minutes: float = 9.0 * 60.0
 static var frozen := false
 ## Extra speed factor (tests, debug keys). 1 = normal.
 static var speed_scale := 1.0
+## Where the shadow of something one metre high ends, level with its foot, while
+## sun or moon throw any (DayNight). CharacterLook asks who may rest.
+static var shade := Vector3.ZERO
 
 
 static func day() -> int:

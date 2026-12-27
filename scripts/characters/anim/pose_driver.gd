@@ -231,6 +231,9 @@ func _rig() -> Node3D:
 # --- the loop -----------------------------------------------------------------
 
 var _skipped := 0.0
+## Somebody who rested out of sight (CharacterLook.rest) is seen again: straight into
+## the pose they should be in, not on the way there.
+var at_once := false
 
 
 func _process(delta: float) -> void:
@@ -241,12 +244,32 @@ func _process(delta: float) -> void:
 	if not look.get("anim_frame") and look.get("anim_frame") != null:
 		_skipped += delta
 		return
+	if at_once:
+		at_once = false
+		_settle()
 	delta = minf(delta + _skipped, 0.3)
 	_skipped = 0.0
 	while delta > 0.0001:
 		var step := minf(delta, 0.05)
 		_step(step)
 		delta -= step
+
+
+func _settle() -> void:
+	if _dead or _seq != "" or not _swing.is_empty():
+		return
+	_w = weight
+	_bw.clear()
+	_x.clear()
+	_v.clear()
+	_hand.clear()
+	for bone: String in _target:
+		if bone == "rh" or bone == "lh":
+			_hand[bone.left(1)] = {"w": 1.0, "x": _target[bone], "v": Vector3.ZERO, "pos": _from_cyl(_target[bone])}
+		elif not bone.begins_with("_") and bone != "drop" and look.get_slot(bone):
+			_bw[bone] = 1.0
+			_x[bone] = _target[bone]
+			_v[bone] = Vector3.ZERO
 
 
 var _aim_pitch := 0.0

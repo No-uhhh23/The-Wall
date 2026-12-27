@@ -122,6 +122,7 @@ func build() -> void:
 	_light = OmniLight3D.new()                 # on the rock round it, nowhere near the town
 	_light.light_color = colour
 	_light.light_energy = 0.0
+	_light.light_specular = 0.0               # or it lies as an ember in the wet pupil
 	_light.omni_range = 105.0
 	_light.position = frame * Vector3(0, -6, FRONT + 34.0)
 	add_child(_light)
