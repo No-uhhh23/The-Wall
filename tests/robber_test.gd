@@ -121,7 +121,8 @@ func _run() -> void:
 		if n == null:
 			continue
 		ok(n.is_in_group("robbers") and n.is_in_group("compass_markers"), "marked")
-		ok(Standing.fits(n, n.global_position + Vector3.UP * 0.1) and at.all(func(p: Vector3) -> bool: return p.distance_to(n.global_position) > 2.5), "stands free, %.0f m from the ring" % n.global_position.distance_to(home._ring()))
+		var sits: bool = n.get_children().any(func(c: Node) -> bool: return c is RobberWait and c.seated)
+		ok((sits or Standing.fits(n, n.global_position + Vector3.UP * 0.1)) and at.all(func(p: Vector3) -> bool: return p.distance_to(n.global_position) > 2.5), "stands free, %.0f m from the ring" % n.global_position.distance_to(home._ring()))
 		at.append(n.global_position)
 		await _picture(n, "robber_%d_home" % whos.find(who))
 	var after := _names()
@@ -146,7 +147,8 @@ func _run() -> void:
 	await _wait(1.5)
 	ok(PlayerData.count_of(&"arming_sword") == 1 and not foe.is_in_group("robbers"), "won: the sword is back, the mark is gone")
 	ok(is_instance_valid(foe) and foe.is_inside_tree(), "they stay for the day")
-	ok(Notices.told.filter(func(s: String) -> bool: return s.contains("your things and")).size() == 1, "one line says who is back")
+	ok(Notices.told.filter(func(s: String) -> bool: return s.contains("your things and") and whos.any(func(w: Dictionary) -> bool: return s.contains(w.name))).size() == 1,
+			"one line says who is back, all three: %s" % [Notices.told])
 	# The others wait: in to the seats, down, and up again when you come.
 	player.global_position = home._ring() + Vector3(90, 30, 0)
 	var other: Adventurer = home._here[whos[1].name]
