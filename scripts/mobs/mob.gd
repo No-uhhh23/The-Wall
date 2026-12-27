@@ -126,6 +126,9 @@ var holds_gold := 0
 var poses: MobPoses
 
 const MAX_ENGAGED := 2
+const SHOT_TURN := {"projectile": 1.0, "blink": 1.5}      # seconds between two such openings at one target
+const BLOW_GAP := 0.35          # two blows of a pack never land on one target closer together than this
+const BLOW_WAIT := 1.0          # longest a blow is held back for that
 const ENRAGE_AT := 0.4
 const ELITES := {
 	"frenzied": {"label": "Frenzied", "color": Color(1.0, 0.36, 0.18)},
@@ -940,6 +943,8 @@ func _choose_attack(dist: float) -> Dictionary:
 			continue
 		if dist > _farthest(a) or dist < float(a.min_range):
 			continue
+		if _from_afar(a) and _valid_target(target) and Combat.now_msec() < int(target.get_meta(&"shot_turn", 0)):
+			continue
 		ready.append(a)
 		total += _weight_of(a)
 	if ready.is_empty():
@@ -965,8 +970,62 @@ func _attack_by_id(id: String) -> Dictionary:
 	return {}
 
 
+## Shots and blinks at one target take turns, so that a pack never lands them all
+## in the same instant. Bosses keep their own time.
+func _from_afar(a: Dictionary) -> bool:
+	return not is_boss and String(a.kind) in SHOT_TURN
+
+
+## The others hold their fire until this one's turn is over. With more of them
+## about the turns get shorter, so nobody stands idle.
+func _take_turn(a: Dictionary) -> void:
+	var many := 0
+	for m in get_tree().get_nodes_in_group("mobs"):
+		if m is Mob and m.target == target and m.state != State.DEAD and m.def.attacks.any(m._from_afar):
+			many += 1
+	var turn: float = float(SHOT_TURN[String(a.kind)]) * minf(1.0, 3.0 / maxi(many, 1))
+	target.set_meta(&"shot_turn", Combat.now_msec() + int(maxf(turn, 0.3) * 1000.0))
+
+
+## How much longer to wind up so that this blow doesn't land in the same moment
+## as another one already on its way to the same target.
+func _held_back(a: Dictionary) -> float:
+	if is_boss or String(a.kind) in ["blink", "summon", "burrow"]:
+		return 0.0
+	var takes := float(a.windup)
+	var far := maxf(global_position.distance_to(target.global_position) - 1.8, 0.0)      # from its reach to your edge
+	if a.get("projectile", "") == "bomb":
+		takes += MobProjectile.BOMB_TIME
+	elif a.kind == "projectile":
+		takes += far / maxf(float(a.speed), 1.0)
+	elif a.kind == "line":
+		takes += far * 0.043      # its spikes come one after another, see _start_line()
+	elif a.kind == "leap":
+		takes += float(a.strike)
+	var now := Combat.now_msec()
+	var lands := now + int(takes * 1000.0)
+	var gap := int(BLOW_GAP * 1000.0)
+	# Whoever stands right beside you shares your list: what is meant for them may hit you.
+	var one: Node3D = target
+	for p in get_tree().get_nodes_in_group("players"):
+		if p is Node3D and p.global_position.distance_to(target.global_position) < 4.0:
+			one = p
+	var due: Array = one.get_meta(&"blows_due", []).filter(func(t: int) -> bool: return t > now - gap)
+	due.sort()
+	var at := lands
+	for t: int in due:
+		if absi(at - t) < gap:
+			at = t + gap
+	at = mini(at, lands + int(BLOW_WAIT * 1000.0))
+	due.append(at)
+	one.set_meta(&"blows_due", due)
+	return (at - lands) / 1000.0
+
+
 ## windup_scale < 1 for a follow-up in a combo (still telegraphed, quicker).
 func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
+	if _from_afar(src) and _valid_target(target):
+		_take_turn(src)
 	var a: Dictionary = src.duplicate()
 	a["windup"] = maxf(float(a.windup) * windup_scale * _tempo, 0.18)
 	a["recover"] = float(a.recover) * lerpf(1.0, _tempo, 0.5)
@@ -985,6 +1044,8 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 			a["offset"] = float(a.range) * 0.5
 	if fight:
 		fight.on_attack_start(a)
+	if _valid_target(target):
+		a["windup"] = float(a.windup) + _held_back(a)
 	_attack = a
 	_attack_t = 0.0
 	_attack_struck = false
@@ -1119,11 +1180,14 @@ func _on_strike() -> void:
 				var aim := _lead(target, from, float(a.speed), float(a.get("lead", 0.65)))
 				var n := int(a.get("count", 1))
 				var spread := deg_to_rad(float(a.get("spread", 0.0)))
+				var struck := {}
 				for i in n:
 					var off := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (n - 1))
 					var dir := (aim - from).rotated(Vector3.UP, off)
-					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), throws,
+					var shot := MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), throws,
 						def.colors.get("glow", def.colors.get("eye", Color(1, 0.6, 0.2))))
+					if not is_boss:
+						shot.struck = struck
 		"summon":
 			_summon(a)
 		"blink":

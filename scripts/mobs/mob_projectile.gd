@@ -14,6 +14,8 @@ var damage := 8.0
 var info: Dictionary = {}
 var kind := "fire"
 var life := 4.0
+var struck := {}                # shared by the missiles of one shot: whom it has hit already
+const AGAIN := 0.35             # what a second missile of the same shot still does
 var _target: Node3D
 var _color := Color(1, 0.5, 0.2)
 var _hit_radius := 0.6
@@ -149,7 +151,8 @@ func _physics_process(delta: float) -> void:
 				if kind not in ["seed", "bomb"]:  # these hurt through their burst instead
 					var i := info.duplicate()
 					i["knockback"] = velocity.normalized() * 3.0
-					owner_mob.deal_damage_to(t, damage, i)
+					owner_mob.deal_damage_to(t, damage * (AGAIN if struck.has(t.get_instance_id()) else 1.0), i)
+					struck[t.get_instance_id()] = true
 				_burst()
 				return
 	# Hit the ground or a wall?
