@@ -52,6 +52,11 @@ func _physics_process(delta: float) -> void:
 		elif (r as Node3D).global_position.distance_to(player.global_position) > despawn_distance and not Combat.is_dead(r):
 			rivals.erase(r)
 			r.queue_free()
+		else:      # who they are and how strong shows before they are on you
+			var far: float = (r as Node3D).global_position.distance_to(player.global_position)
+			r.plate = far < FightMarks.FAR and not Combat.is_dead(r)
+			if r.plate:
+				FightMarks.watch(r)
 	if _next.is_empty() and _t < 3.5:       # not in the first moments, when the whole land comes up
 		_get_ready()
 	_t -= delta

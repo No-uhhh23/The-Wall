@@ -6,7 +6,7 @@ extends Control
 ## One of them, made by CombatHud.
 ##
 ##   FightMarks.hit(target, attacker, 17, true, gold)   # figures, from CombatFX.on_hit
-##   FightMarks.watch(mob)                              # a Mob whose bar should show
+##   FightMarks.watch(mob)                              # a Mob whose bar should show, or a rival (Adventurer.plate)
 ##
 ## The locked foe (and whoever the bar at the top belongs to) has no bar of its own.
 
@@ -81,7 +81,8 @@ static func hit(target: Node3D, attacker: Node, amount: int, crit: bool, col: Co
 
 ## Some foe is roused.
 func busy() -> bool:
-	return not _bars.is_empty()
+	return _bars.values().any(func(b: Dictionary) -> bool:
+		return b.mob is Mob or (is_instance_valid(b.mob) and b.mob.get_node("NpcCombatBrain").mode == NpcCombatBrain.Mode.FIGHT))
 
 
 func _init() -> void:
@@ -232,7 +233,7 @@ func _place_bars(cam: Camera3D, _tall: float, now: float, delta: float, blocked:
 	for i in ids.size():
 		var b: Dictionary = _bars[ids[i]]
 		var mob: Variant = b.mob
-		if not is_instance_valid(mob) or not mob.is_inside_tree() or mob.is_dead():
+		if not is_instance_valid(mob) or not mob.is_inside_tree() or Combat.is_dead(mob):
 			_bars.erase(ids[i])
 			continue
 		if i == _look:
@@ -256,10 +257,11 @@ func _place_bars(cam: Camera3D, _tall: float, now: float, delta: float, blocked:
 	_named = best
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.d < y.d)
 	for b: Dictionary in order:
-		var mob: Mob = b.mob
-		var named: bool = b.up and (mob.get_instance_id() == _named or now - b.hit < NAMED_FOR or mob.is_boss)
+		var mob: Node3D = b.mob
+		var boss_like: bool = mob is Mob and (mob as Mob).is_boss
+		var named: bool = b.up and (mob.get_instance_id() == _named or now - b.hit < NAMED_FOR or boss_like)
 		b.name = move_toward(b.name, 1.0 if named else 0.0, delta * 7.0)
-		var bar := BAR * (1.0 if mob.is_boss else clampf(lerpf(1.0, 0.62, (b.d - 7.0) / 22.0), 0.62, 1.0)) * (Vector2(1.7, 1.1) if mob.is_boss else Vector2.ONE)
+		var bar := BAR * (1.0 if boss_like else clampf(lerpf(1.0, 0.62, (b.d - 7.0) / 22.0), 0.62, 1.0)) * (Vector2(1.7, 1.1) if boss_like else Vector2.ONE)
 		var size := bar
 		if b.name > 0.0:
 			b.text = mob.plate_text()
@@ -277,7 +279,7 @@ func _place_bars(cam: Camera3D, _tall: float, now: float, delta: float, blocked:
 			show = false      # on its way round something of the HUD: not over it
 		b.a = 1.0 if show and now - b.hit < 0.1 else move_toward(b.a, 1.0 if show else 0.0, delta * (25.0 if over else 8.0))
 		b.rect = Rect2(rect.position + b.off, size)
-		var r := clampf(mob.health / maxf(mob.max_health, 1.0), 0.0, 1.0)
+		var r := clampf(mob.health / maxf(mob.max_health, 1.0), 0.0, 1.0) if mob is Mob else Combat.health_of(mob).ratio()
 		if b.shown < 0.0:
 			b.trail = r
 		b.shown = r

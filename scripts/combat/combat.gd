@@ -730,8 +730,8 @@ static func random_loot(level := 0) -> Dictionary:
 	if randf() < 0.35 and ItemCatalog.all_ids().size() > 0:
 		var tier := EconomyBalance.gear_tier_for_level(level)
 		var gid := ItemCatalog.random_drop(randi_range(1, 3) if level < 1 else randi_range(maxi(tier - 1, 1), tier))
-		if gid != "":
-			var gi := ItemCatalog.get_item(gid)
+		var gi := ItemCatalog.get_item(gid) if gid != "" else {}
+		if gid != "" and (level < 1 or randf() < EconomyBalance.rival_gear_chance(level, int(gi.get("value", 0)))):
 			return {"id": gid, "count": 1, "name": gi.get("name", gid), "value": gi.get("value", 0)}
 	var loot_ids: Array = []
 	for id in PlayerData.SAMPLE_ITEMS:
