@@ -1358,6 +1358,12 @@ func _write_body_hooks(delta: float) -> void:
 			scale = 0.0
 	if _push_w > 0.0 and state != State.DODGE:
 		push = _push
+		if state == State.IDLE and Combat.is_local_player(body):
+			# A blow from behind or the side doesn't brake you when you run, only one from the front.
+			var way := Vector3(body.velocity.x, 0.0, body.velocity.z)
+			var along := push.dot(way.normalized())
+			if along >= 0.0 and along < way.length():
+				push += way.normalized() * (way.length() - along)
 		push_w = maxf(push_w, _push_w)
 		_push_w = move_toward(_push_w, 0.0, delta * 3.0)
 		_push = _push.move_toward(Vector3.ZERO, delta * 12.0)

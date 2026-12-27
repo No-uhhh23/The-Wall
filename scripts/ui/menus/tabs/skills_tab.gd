@@ -636,7 +636,7 @@ class SkillCanvas extends Control:
 		# Name under each star.
 		var fs := 11
 		var lines: Array = [String(n.name)]
-		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * 1.05 and " " in lines[0]:
+		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * (2.0 if kind == "keystone" else 1.05) and " " in lines[0]:   # nothing stands beside a keystone, and the ultimate sits close below
 			# Long names break onto two lines at the middle space.
 			var words: PackedStringArray = String(n.name).split(" ")
 			var half := int(ceil(words.size() / 2.0))
