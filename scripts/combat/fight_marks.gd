@@ -82,7 +82,7 @@ static func hit(target: Node3D, attacker: Node, amount: int, crit: bool, col: Co
 ## Some foe is roused.
 func busy() -> bool:
 	return _bars.values().any(func(b: Dictionary) -> bool:
-		return b.mob is Mob or (is_instance_valid(b.mob) and b.mob.get_node("NpcCombatBrain").mode == NpcCombatBrain.Mode.FIGHT))
+		return is_instance_valid(b.mob) and (b.mob is Mob or b.mob.get_node("NpcCombatBrain").mode == NpcCombatBrain.Mode.FIGHT))
 
 
 func _init() -> void:
