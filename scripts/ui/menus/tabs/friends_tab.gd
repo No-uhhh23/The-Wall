@@ -240,7 +240,9 @@ func _row(p: Dictionary, group: ButtonGroup) -> Control:
 	var info := ClassCatalog.get_info(p.class_id)
 	var line := ""
 	if p.has("grudge"):
-		line = "Slew you at %s  ·  %s" % [p.where, p.grudge.get("when", "")]
+		line = "Robbed you in the night" if p.grudge.get("how", "") == "theft" else "Slew you at %s" % p.where
+		if p.grudge.get("when", "") != "":
+			line += "  ·  " + p.grudge.when
 	else:
 		var st: Array = STATUS.get(p.status, STATUS.offline)
 		line = Romance.standing(p.suitor) if p.has("suitor") else "%s %d" % [info.get("name", ""), p.level]
@@ -385,17 +387,17 @@ func _show_detail(p: Dictionary) -> void:
 
 
 func _grudge_detail(g: Dictionary) -> void:
-	var told := UiTheme.label("%s killed you at %s and took:" % [g.killer, g.where], "", true)
+	var told := UiTheme.label("%s robbed you while you slept and took:" % g.killer if g.get("how", "") == "theft" else "%s killed you at %s and took:" % [g.killer, g.where], "", true)
 	_detail.add_child(told)
 	var loot := UiTheme.vbox(4)
-	for id in g.get("items", []):
-		var it := PlayerData.item(id)
+	for e: Dictionary in g.items:
+		var it := PlayerData.item(e.id)
 		var h := UiTheme.hbox(8)
 		var gl := ItemGlyph.new()
 		gl.item = it
 		gl.custom_minimum_size = Vector2(26, 26)
 		h.add_child(gl)
-		var l := UiTheme.label(it.name, "StatValue")
+		var l := UiTheme.label(it.name + ("  ×%d" % e.count if e.count > 1 else ""), "StatValue")
 		l.add_theme_color_override("font_color", UiTheme.rarity_color(it.rarity))
 		h.add_child(l)
 		loot.add_child(h)
@@ -417,8 +419,7 @@ func _grudge_detail(g: Dictionary) -> void:
 			_detail.add_child(b)
 			var f := UiTheme.button("LET IT GO", "GhostButton")
 			f.pressed.connect(func():
-				g.state = "lost"
-				PlayerData.notifier.changed.emit("friends"))
+				Combat.settle_grudge(g, false))
 			_detail.add_child(f)
 		"challenged":
 			_detail.add_child(UiTheme.label("Challenge sent. Meet them at the Duel Ring.", "Subheading"))

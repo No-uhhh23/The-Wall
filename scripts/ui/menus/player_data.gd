@@ -833,13 +833,43 @@ static func remove_friend(friend_name: String) -> void:
 	notifier.changed.emit("friends")
 
 
-## Someone killed and looted you. info: { "killer", "where", "items": [ids],
-## "gold": int, "class_id" }. By Outpost law you may challenge them to a duel:
-## win and the loot comes back, lose and they keep it.
-static func add_grudge(info: Dictionary) -> void:
-	info["state"] = info.get("state", "open")   # open | challenged | won | lost
+## Not won back yet, and not lost.
+const UNSETTLED := ["open", "challenged"]
+
+
+## Someone killed and looted you. info: { "killer", "where", "items": [{id, count}],
+## "gold": int, "who" }. By Outpost law you may challenge them to a duel:
+## win and the loot comes back, lose and they keep it. One who robs you twice has
+## it all in one record. Returns the record.
+static func add_grudge(info: Dictionary) -> Dictionary:
+	info = _whole_grudge(info)
+	for g: Dictionary in grudges:
+		if g.killer == info.killer and g.state in UNSETTLED:
+			g.items.append_array(info.items)
+			g.gold += info.gold
+			g.merge({"where": info.where, "who": info.get("who", g.get("who", {}))}, true)
+			notifier.changed.emit("friends")
+			return g
 	grudges.push_front(info)
 	notifier.changed.emit("friends")
+	return info
+
+
+## Saves from before Dec 27 list a grudge's things by id only: each of them once.
+static func _whole_grudge(d: Dictionary) -> Dictionary:
+	var g := d.duplicate(true)
+	g["killer"] = str(g.get("killer", "Someone"))
+	g["state"] = str(g.get("state", "open"))   # open | challenged | won | lost
+	g["where"] = str(g.get("where", "beyond the wall"))
+	g["gold"] = int(g.get("gold", 0))
+	var things: Array = []
+	for e: Variant in g.get("items", []):
+		if e is Dictionary:
+			things.append({"id": StringName(str(e.get("id", ""))), "count": maxi(int(e.get("count", 1)), 1)})
+		else:
+			things.append({"id": StringName(str(e)), "count": 1})
+	g["items"] = things.filter(func(t: Dictionary) -> bool: return t.id != &"")
+	return g
 
 
 # --- Start, save and load --------------------------------------------------
@@ -934,7 +964,7 @@ static func from_dict(d: Dictionary) -> void:
 	tracked_quest = StringName(d.get("tracked_quest", ""))
 	friends = d.get("friends", []).duplicate(true)
 	requests = d.get("requests", []).duplicate()
-	grudges = d.get("grudges", []).duplicate(true)
+	grudges = d.get("grudges", []).map(_whole_grudge)
 	duel_record = d.get("duel_record", Vector2i.ZERO)
 	arrows_given = bool(d.get("arrows_given", false))
 	gear_dry = int(d.get("gear_dry", 0))

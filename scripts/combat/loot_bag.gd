@@ -48,6 +48,8 @@ var fallen_id := ""
 ## The light waits a moment (the body is still falling), then grows in.
 var appear_delay := 0.35
 var appear_time := 1.6
+## Things somebody took from you are in it: whose grudges (Combat.HOLDS).
+var holds_yours: Array = []
 ## The hero's first find (GearFinds): a tall light, and a card when it is taken.
 var find := &""
 
@@ -206,12 +208,19 @@ func take(taker: Node3D) -> bool:
 	PlayerData.getting_back = false
 	var taker_name := Combat.display_name_of(taker)
 	if dropped_by_local_player and not Combat.is_local_player(taker) and (not items.is_empty() or gold > 0):
-		Combat.add_grudge(taker_name, items.duplicate(), gold)
+		FallenPack.forget(fallen_id, false)      # written together with the grudge
+		fallen_id = ""
+		Combat.add_grudge(taker_name, items, gold, {"who": Combat.person_of(taker)})
+		holds_yours.append(taker_name)
 		Combat.events.notice.emit("%s took your pack. Find them at the outpost and challenge them to win it back." % taker_name)
 	elif Combat.is_local_player(taker):
 		LootFeed.took(items, gold, find if first and not Notices.in_fight() else &"")
 		if owner_name == Combat.display_name_of(taker):
 			Combat.events.notice.emit("You have your pack back.")
+		Combat.got_back(holds_yours)
+		holds_yours = []
+	if not holds_yours.is_empty():
+		taker.set_meta(Combat.HOLDS, Combat.holds_yours(taker) + holds_yours)
 	Combat.events.loot_taken.emit(self, taker)
 	items = left
 	gold = 0

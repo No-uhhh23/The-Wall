@@ -71,8 +71,6 @@ static func _fresh_session(tree: SceneTree, last_character: int) -> void:
 	Combat.offers.clear()
 	Combat.player_pack = {"items": [], "gold": 0}
 	Combat._flags.clear()
-	if SaveGame.created_unix != last_character:
-		Combat.grudges.clear()   # not saved, so the same character keeps them
 	SkillRuntime.forget()
 	Chronicle.trip = {}
 	Chronicle.fresh_deeds = []

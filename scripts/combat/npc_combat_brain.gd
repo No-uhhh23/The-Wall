@@ -527,9 +527,15 @@ func spare(by: Node3D) -> Dictionary:
 		return {}
 	var ransom := {"items": [], "gold": 0}
 	var p := combatant.pack
-	ransom.gold = int(ceil(p.gold * 0.5))
+	var yours := Combat.holds_yours(body) if Combat.is_local_player(by) else []
+	ransom.gold = p.gold if yours else int(ceil(p.gold * 0.5))
 	p.gold -= ransom.gold
-	if p.items.size() > 0:
+	if yours:      # all of it, your own things too
+		ransom.items = p.items.duplicate()
+		p.items.clear()
+		body.remove_meta(Combat.HOLDS)
+		ransom.yours = yours
+	elif p.items.size() > 0:
 		ransom.items.append(p.items.pop_at(randi() % p.items.size()))
 	_spared_by[by] = true
 	combatant.kneel(false)

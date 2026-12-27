@@ -542,6 +542,7 @@ func _spare_nearest() -> void:
 	var who := best.body
 	var ransom := best.spare(body)
 	Combat.give_loot(body, ransom.get("items", []), int(ransom.get("gold", 0)))
+	Combat.got_back(ransom.get("yours", []))
 	var got: Array = []
 	if int(ransom.get("gold", 0)) > 0:
 		got.append("%d gold" % ransom.gold)
@@ -642,9 +643,9 @@ func _on_duel_ended(winner: Node, loser: Node, d: Dictionary) -> void:
 
 func _on_grudge_settled(g: Dictionary, won: bool) -> void:
 	if won:
-		hud.notice("Your pack is yours again (%d item%s, %d gold)." % [g.items.size(), "" if g.items.size() == 1 else "s", g.gold])
+		hud.notice("Your pack is yours again (%d item%s, %d gold)." % [g.items.size(), "" if g.items.size() == 1 else "s", int(g.gold)])
 	else:
-		hud.notice("%s keeps your pack. It's theirs now." % g.killer_name)
+		hud.notice("%s keeps your pack. It's theirs now." % g.killer)
 
 
 func _on_died(killer: Node) -> void:
@@ -696,20 +697,12 @@ func _after_arrival() -> void:
 		_rival_spawner.player = body
 		scene.add_child(_rival_spawner)
 		return
-	if Combat.grudges.is_empty():
-		return
-	var npcs := get_tree().get_nodes_in_group("npcs")
-	for g in Combat.grudges:
-		var present := false
-		for n in npcs:
-			if Combat.display_name_of(n) == g.killer_name:
-				present = true
-		if not present and not npcs.is_empty():
-			var n: Node = npcs.pick_random()
-			n.display_name = g.killer_name
-			var label := n.get_node_or_null("NameLabel") as Label3D
-			if label:
-				label.text = g.killer_name
-		await get_tree().create_timer(3.5).timeout
-		if is_inside_tree():
-			hud.notice("%s, who took your pack, is somewhere in the outpost. Face them and press %s." % [g.killer_name, Controls.key("duel_challenge")])
+	var town: Node = body      # not the current scene yet while a loading screen is up
+	while town and not town.get("outpost") is OutpostBuilder:
+		town = town.get_parent()
+	if town:
+		var home := RobbersHome.new()
+		home.name = "RobbersHome"
+		home.player = body
+		town.add_child(home)
+

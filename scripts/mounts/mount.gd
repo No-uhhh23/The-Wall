@@ -223,9 +223,16 @@ func your_view() -> float:
 
 
 ## Where it would come to stand now, a little ahead so that you see it come, or INF where there is only the place you are in.
-func place_beside_you() -> Vector3:
+## `lead`: seconds, beside where you will be by then if you run on like this.
+func place_beside_you(lead := 0.0) -> Vector3:
+	var at := player.global_position
+	if lead > 0.0:
+		at += Vector3(player.velocity.x, 0, player.velocity.z) * lead
+		at.y = ground_y(at.x, at.z, at.y)
+		if absf(at.y - player.global_position.y) > 2.0 or not sees(player.global_position, at):
+			return Vector3.INF
 	var layers := [_under_foot, _body.collision_layer, _body.collision_mask]
-	var to := _place_near(player.global_position, Vector3.RIGHT.rotated(Vector3.UP, your_view()), Basis(Vector3.UP, your_view()), IN_VIEW)
+	var to := _place_near(at, Vector3.RIGHT.rotated(Vector3.UP, your_view()), Basis(Vector3.UP, your_view()), IN_VIEW)
 	var none := _under_foot
 	_under_foot = layers[0]
 	_body.collision_layer = layers[1]

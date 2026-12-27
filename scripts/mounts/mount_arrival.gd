@@ -19,6 +19,7 @@ const LOOK_USEC := 600
 const LOOK_FRAMES := 24
 const CELL := 1.25                      # metres
 const CORNERED := 9.0                   # a way with corners may be this short
+const LONGEST := 34.0                   # nor longer than this
 const STEEP := 0.95                     # metres up or down on one metre of way
 const FAST := Vector2(14.0, 19.0)       # its own gallop, but in time and not a blur
 const SLOWS := 4.5                      # over the last metres
@@ -28,6 +29,8 @@ const WINGS := 4.0
 const STRAYED := 2.0                    # you have gone this far since it set out: it comes after you
 const AGAIN := 0.25                     # seconds between two looks at that
 const SLIT := 0.3                       # lower than the way was found: a gap between boards, not the ground
+const KEEPS_UP := 8.0                    # seconds from the whistle it runs after you for, if you run on
+const LEAD := 0.7                       # seconds: to where a running hero will be by then
 const PATIENCE := 0.4                   # seconds it waits for somebody in its way
 
 var _m: Mount
@@ -45,6 +48,8 @@ var _speed := 0.0
 var _held := 0.0
 var _you := Vector3.ZERO                # where you stood when the way was chosen
 var _again := 0.0
+var _since := 0.0                       # seconds since the whistle
+var _waits := false                     # at the end of its way, out of your reach, looking for the next one
 
 
 func _init(mount: Mount) -> void:
@@ -52,11 +57,11 @@ func _init(mount: Mount) -> void:
 
 
 func busy() -> bool:
-	return not _tries.is_empty() or not _edge.is_empty() or is_coming()
+	return not _tries.is_empty() or not _edge.is_empty() or is_coming() or _waits
 
 
 func is_coming() -> bool:
-	return not _way.is_empty()
+	return not _way.is_empty() or _waits
 
 
 func stop() -> void:
@@ -64,6 +69,7 @@ func stop() -> void:
 	_edge.clear()
 	_cells.clear()
 	_way.clear()
+	_waits = false
 
 
 ## To `goal`, where it will stand turned to `facing`.
@@ -72,6 +78,7 @@ func begin(goal: Vector3, facing: float) -> void:
 	_goal = goal
 	_facing = facing
 	_looks = 0
+	_since = 0.0
 	_you = _m.player.global_position
 	var cam := _m.get_viewport().get_camera_3d()
 	var back := Vector3.BACK.rotated(Vector3.UP, facing)
@@ -106,6 +113,10 @@ func _in_picture(cam: Camera3D, at: Vector3) -> bool:
 func step(delta: float) -> void:
 	if not is_instance_valid(_m.player):
 		stop()
+		return
+	_since += delta
+	if _waits:
+		_look_after_you(delta)
 		return
 	if is_coming():
 		_run(delta)
@@ -157,9 +168,16 @@ func _feel(cell: Vector2i) -> bool:
 			continue
 		var far: float = here[2] + step
 		_cells[to] = [p, cell, far]
+		if far > LONGEST:
+			continue
 		_edge.append(to)
-		if far >= CORNERED and (cam == null or not _in_picture(cam, p) or not _m.sees(cam.global_position - Vector3.UP * 1.2, p)):
-			var way: PackedVector3Array = [p]
+		var is_start := false
+		if _waits:
+			is_start = Vector2(p.x - _m.global_position.x, p.z - _m.global_position.z).length() < CELL * 0.75
+		elif far >= CORNERED:
+			is_start = cam == null or not _in_picture(cam, p) or not _m.sees(cam.global_position - Vector3.UP * 1.2, p)
+		if is_start:
+			var way: PackedVector3Array = [_m.global_position if _waits else p]
 			while to != Vector2i.ZERO:
 				to = _cells[to][1]
 				way.append(_cells[to][0])
@@ -256,10 +274,7 @@ func _take(way: PackedVector3Array, air: PackedFloat32Array = []) -> bool:
 	var far := 0.0
 	while far < _far[-1]:
 		var level := absf(_at(far).y - _at(minf(far + 1.0, _far[-1])).y) < 0.4
-		var turned := Basis(Vector3.UP, _yaw(far))
-		var you := (_m.player.global_position - _at(far)) * turned - Vector3(0, 0, _m.rig.middle)      # as the animal sees it
-		var in_you := absf(you.x) < _m._half.x + 0.45 and absf(you.z) < _m._half.z + 0.45 and _over(far) < 3.0
-		if in_you or not _m._has_room(_at(far), 0.9 if level else 1.3, turned):
+		if _is_on_you(far) or not _m._has_room(_at(far), 0.9 if level else 1.3, Basis(Vector3.UP, _yaw(far))):
 			_way = before[0]
 			_air = before[1]
 			_far = before[2]
@@ -268,21 +283,72 @@ func _take(way: PackedVector3Array, air: PackedFloat32Array = []) -> bool:
 	return true
 
 
+## There on its way it would touch you.
+func _is_on_you(far: float) -> bool:
+	var you := (_m.player.global_position - _at(far)) * Basis(Vector3.UP, _yaw(far)) - Vector3(0, 0, _m.rig.middle)      # as the animal sees it
+	return absf(you.x) < _m._half.x + 0.45 and absf(you.z) < _m._half.z + 0.45 and _over(far) < 3.0
+
+
 ## You have moved on: from where it is, bend round to where you are.
-func _follow() -> void:
+func _follow() -> bool:
 	_again = AGAIN
 	var was := [_goal, _facing]
 	_facing = _m.your_view()
-	_goal = _m.place_beside_you()
-	if _goal.is_finite():
-		var high := _over(_gone)
+	var high := 0.0 if _waits else _over(_gone)
+	for lead: float in ([LEAD, 0.0] if _runs() else [0.0]):
+		_goal = _m.place_beside_you(lead)
+		if not _goal.is_finite():
+			continue
 		for bend: bool in [true, false]:
 			if _is_free(_m.global_position, bend, high > 0.6, -_m.global_basis.z, high):
 				_gone = 0.0
 				_you = _m.player.global_position
-				return
+				_waits = false
+				return true
 	_goal = was[0]
 	_facing = was[1]
+	return false
+
+
+func _runs() -> bool:
+	return Vector2(_m.player.velocity.x, _m.player.velocity.z).length() > 1.5
+
+
+## You ran on, and from here there was no way after you: it looks again every moment, from a stand.
+func _look_after_you(delta: float) -> void:
+	_m.rig.move_speed = move_toward(_m.rig.move_speed, 0.0, delta * 30.0)
+	_m.rig.turn_rate = 0.0
+	if _m.can_ride() and not _runs() or _since > KEEPS_UP:
+		_stand()
+		return
+	if _m.can_ride():
+		return
+	_again -= delta
+	if _again <= 0.0:
+		if _follow():
+			_go_on()
+			return
+		if _edge.is_empty() or _m.player.global_position.distance_to(_you) > STRAYED * 2.0:      # among houses: a way with corners
+			_goal = _m.place_beside_you()
+			_you = _m.player.global_position
+			_cells = {Vector2i.ZERO: [_goal, Vector2i.ZERO, 0.0]}
+			_edge.clear()
+			if _goal.is_finite():
+				_edge.append(Vector2i.ZERO)
+	var until := Time.get_ticks_usec() + LOOK_USEC
+	while not _edge.is_empty() and Time.get_ticks_usec() < until:
+		if _feel(_edge.pop_front()):
+			_go_on()
+			return
+
+
+func _go_on() -> void:
+	_waits = false
+	_gone = 0.0
+	_held = 0.0
+	_speed = maxf(_m.rig.move_speed, LAST)
+	_cells.clear()
+	_edge.clear()
 
 
 func _run(delta: float) -> void:
@@ -294,12 +360,12 @@ func _run(delta: float) -> void:
 	# Somebody has walked into the way: it holds, and goes on when they are past.
 	var on := minf(_gone + 2.0, _far[-1])
 	var ahead := _at(on)
-	if delta > 0.0 and left > 0.3 and not _m._has_room(ahead, 1.3, Basis(Vector3.UP, _yaw(on))):
+	if delta > 0.0 and left > 0.3 and (_is_on_you(on) or _is_on_you(minf(_gone + 0.8, _far[-1])) or not _m._has_room(ahead, 1.3, Basis(Vector3.UP, _yaw(on)))):
 		_held += delta
 		goal_speed = 0.0
 		_speed = move_toward(_speed, 0.0, delta * 60.0)
 		if _held > PATIENCE:
-			_stand()
+			_end()
 			return
 	else:
 		_held = 0.0
@@ -325,7 +391,15 @@ func _run(delta: float) -> void:
 		if _m.player.global_position.distance_to(_you) > 0.7 and not _m.can_ride():
 			_follow()
 		if _gone >= _far[-1] - 0.02:
-			_stand()
+			_end()
+
+
+func _end() -> void:
+	if _since < KEEPS_UP and (_runs() or not _m.can_ride()):
+		_way.clear()
+		_waits = true
+	else:
+		_stand()
 
 
 func _stand() -> void:

@@ -6,6 +6,7 @@ extends CanvasLayer
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const MOST := 6                  # rows at once; the rest follow as these leave
+const ROW := 37.0
 const HOLD := 3.4
 const HOLD_BETTER := 6.0         # time to read what it is, and for the key to the pack
 const EVERY := 0.09              # one after the other
@@ -63,10 +64,25 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _queue.is_empty() or _wait > 0.0 or _rows.get_child_count() >= MOST or Pace.screen:
+	if _queue.is_empty() or _wait > 0.0 or _rows.get_child_count() >= _room() or Pace.screen:
 		return
 	_wait = EVERY
 	_show(_queue.pop_front())
+
+
+## How many rows there are places for, under the map and the quests. With a large interface they go down
+## beside the ability slots, as far as the skill points.
+func _room() -> int:
+	var high := _rows.get_viewport_rect().size.y
+	_rows.offset_bottom = -140.0 if high >= 600.0 else -60.0
+	var corner: QuestCorner = _corner()
+	var top := corner.ends() if corner else 0.0
+	return clampi(floori((high + _rows.offset_bottom - top) / ROW), 2, MOST)
+
+
+func _corner() -> QuestCorner:
+	var scene := get_tree().current_scene
+	return scene.get_meta("quest_corner") if scene and scene.has_meta("quest_corner") else null
 
 
 func _show(what: Dictionary) -> void:

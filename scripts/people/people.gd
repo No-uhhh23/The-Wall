@@ -92,7 +92,6 @@ var party: Array = []             # keys crossing the Wall with you
 var away: Dictionary = {}         # key -> day they come back
 var mood: Dictionary = {}         # key -> -1..1, rerolled daily
 var held_packs: Dictionary = {}   # key -> {items, gold}: your pack, kept safe by a friend
-var thefts: Array = []            # [{thief, items, gold}]: what foes took (re-armed as grudges on load)
 var flags: Dictionary = {}
 var last_gift_day: Dictionary = {}
 
@@ -570,15 +569,7 @@ func _on_duel_ended(winner: Node, loser: Node, d: Dictionary) -> void:
 		change(key, amount, "honor_duel", false)
 		if d.get("reclaim", false) and won:
 			change(key, -6.0, "", false)
-			_settle_theft(Combat.display_name_of(other))
 	reputation("honor_duel", 1.5 if won else 0.6)
-
-
-func _settle_theft(thief_name: String) -> void:
-	for t in thefts.duplicate():
-		if t.thief == thief_name:
-			thefts.erase(t)
-	_store()
 
 
 func _on_new_day(_day: int) -> void:
@@ -600,8 +591,7 @@ func _roll_day() -> void:
 
 
 func _has_open_theft(key: String) -> bool:
-	var n := PeopleRoster.display(key)
-	return thefts.any(func(t): return t.thief == n)
+	return not Combat.grudge_against(PeopleRoster.display(key)).is_empty()
 
 
 ## While you sleep, greedy foes may help themselves. Returns the toast text
@@ -631,8 +621,7 @@ func try_theft(force_key := "") -> String:
 	if took.items.is_empty() and took.gold <= 0:
 		return ""
 	var tname := PeopleRoster.display(thief)
-	thefts.append({"thief": tname, "items": took.items, "gold": took.gold})
-	Combat.add_grudge(tname, took.items, took.gold)
+	Combat.add_grudge(tname, took.items, took.gold, {"how": "theft"})
 	_store(true)
 	var what: String = took.items[0].get("name", "something") if not took.items.is_empty() else "%d gold" % took.gold
 	var line: String = PeopleLines.THEFT.pick_random()
@@ -720,7 +709,6 @@ func _fresh() -> void:
 	party.clear()
 	away.clear()
 	held_packs.clear()
-	thefts.clear()
 	flags.clear()
 	last_gift_day.clear()
 	for k in PeopleRoster.keys():
@@ -741,13 +729,12 @@ func _from_dict(d: Dictionary) -> void:
 	away = d.get("away", {}).duplicate()
 	mood = d.get("mood", mood).duplicate()
 	held_packs = d.get("held", {}).duplicate(true)
-	thefts = d.get("thefts", []).duplicate(true)
 	flags = d.get("flags", {}).duplicate()
 	last_gift_day = d.get("gifts", {}).duplicate()
-	# What foes stole can still be won back in a duel.
-	for t in thefts:
-		if Combat.grudge_against(t.thief).is_empty():
-			Combat.grudges.append({"killer_name": t.thief, "items": t.items, "gold": t.gold, "msec": 0})
+	# Saves from before Dec 27 kept what foes stole here, beside the grudge about it.
+	for t: Dictionary in d.get("thefts", []):
+		if not PlayerData.grudges.any(func(g: Dictionary) -> bool: return g.killer == t.thief):
+			PlayerData.add_grudge({"killer": t.thief, "items": t.items, "gold": t.gold, "how": "theft"})
 
 
 func to_dict() -> Dictionary:
@@ -755,7 +742,7 @@ func to_dict() -> Dictionary:
 		"slot": SaveGame.created_unix, "aff": aff.duplicate(), "rel": rel.duplicate(),
 		"memory": memory.duplicate(true), "talks": talks.duplicate(), "scenes": scenes_done.duplicate(),
 		"party": party.duplicate(), "away": away.duplicate(), "mood": mood.duplicate(),
-		"held": held_packs.duplicate(true), "thefts": thefts.duplicate(true),
+		"held": held_packs.duplicate(true),
 		"flags": flags.duplicate(), "gifts": last_gift_day.duplicate(),
 	}
 

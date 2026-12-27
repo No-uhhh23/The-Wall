@@ -34,11 +34,14 @@ static func add(tag: Label3D) -> void:
 		tag.get_tree().root.add_child.call_deferred(_keeper)
 
 
-## The names of everybody standing about, as {name: true}.
+## The names of everybody standing about, and of those who have your things, as {name: true}.
 static func taken() -> Dictionary:
 	var out := {}
 	for t in _tags:
 		out[t.text] = true
+	for g: Dictionary in PlayerData.grudges:
+		if g.state in PlayerData.UNSETTLED:
+			out[g.killer] = true
 	return out
 
 

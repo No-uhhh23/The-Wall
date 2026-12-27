@@ -108,6 +108,11 @@ func _fit() -> void:
 	_panel.reset_size()
 
 
+## How far down the screen it reaches.
+func ends() -> float:
+	return _panel.get_global_rect().end.y if visible and _panel.is_visible_in_tree() else 0.0
+
+
 func _on_setting(key: String, _v: Variant) -> void:
 	if key in ["quests_hidden", "text_contrast", "bindings"]:
 		_refresh()

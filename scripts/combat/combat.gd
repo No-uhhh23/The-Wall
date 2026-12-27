@@ -48,16 +48,13 @@ class Events:
 
 
 static var events := Events.new()
-## Live duels: {a, b, center: Vector3, reclaim: bool, grudge: Dictionary, started_msec}
+## Live duels: {a, b, center: Vector3, reclaim: bool, grudge: Dictionary (PlayerData.grudges), started_msec}
 static var duels: Array = []
 ## Pending offers: {challenger, target, reclaim, msec}
 static var offers: Array = []
 ## Fallback pack (the real one is PlayerData.bag / PlayerData.gold).
 ## Loot items are {"id", "count", "name", "value"}; ids are ItemCatalog / PlayerData ids.
 static var player_pack := {"items": [], "gold": 0}
-## People who killed the local player and took their pack.
-## {killer_name, items, gold, msec}
-static var grudges: Array = []
 static var _hitstop_until := 0
 static var _flags := {}
 
@@ -436,7 +433,7 @@ static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false, practice := 
 		for n in [a, b]:
 			combatant_of(n).on_duel_started(d)
 		return d
-	if reclaim:
+	if reclaim and is_local_player(a):
 		d.grudge = grudge_against(display_name_of(b))
 	duels.append(d)
 	if a.get_parent() is Node3D:
@@ -469,19 +466,16 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 	if is_local_player(d.a) or is_local_player(d.b):
 		CombatFX.set_combat_lighting(d.a.get_tree() if is_instance_valid(d.a) else null, false)
 	if d.reclaim and not d.grudge.is_empty():
-		var victim: Node = d.a
-		var won := winner == victim
+		var won: bool = winner == d.a
 		if won:
-			if is_local_player(victim):
-				PlayerData.already_earned(int(d.grudge.gold))   # your own purse back is not new income
-			give_loot(victim, d.grudge.items, d.grudge.gold)
-		grudges.erase(d.grudge)
-		for pg in PlayerData.grudges:
-			if pg.get("killer", "") == d.grudge.killer_name and pg.get("state", "open") in ["open", "challenged"]:
-				pg["state"] = "won" if won else "lost"
-				break
-		PlayerData.notifier.changed.emit("friends")
-		events.grudge_settled.emit(d.grudge, won)
+			PlayerData.already_earned(int(d.grudge.gold))   # your own purse back is not new income
+			PlayerData.getting_back = true
+			give_loot(d.a, d.grudge.items, int(d.grudge.gold))
+			PlayerData.getting_back = false
+			if is_instance_valid(d.b) and not holds_yours(d.b).is_empty():      # they had it on them
+				take_all_loot(d.b)
+				d.b.remove_meta(HOLDS)
+		settle_grudge(d.grudge, won)
 	if is_local_player(d.a) or is_local_player(d.b):
 		var you_won := is_local_player(winner)
 		PlayerData.duel_record += Vector2i(1, 0) if you_won else Vector2i(0, 1)
@@ -569,24 +563,58 @@ static func give_loot(node: Node, items: Array, gold: int) -> void:
 	p.gold += gold
 
 
-static func add_grudge(killer_name: String, items: Array, gold: int) -> Dictionary:
-	var g := {"killer_name": killer_name, "items": items, "gold": gold, "msec": Time.get_ticks_msec()}
-	grudges.append(g)
-	# Shown in the menus' Friends tab.
-	var ids: Array = []
-	for it in items:
-		ids.append(StringName(str(it.get("id", ""))))
-	PlayerData.add_grudge({"killer": killer_name, "items": ids, "gold": gold,
-			"where": str(_flags.get("region", "beyond the wall"))})
+## Somebody has your things. There is one record of it, in PlayerData.grudges, saved with your bag, so that
+## what is theirs and what is yours is never written apart. `more`: "who" (person_of), "how" ("theft").
+static func add_grudge(killer_name: String, items: Array, gold: int, more := {}) -> Dictionary:
+	var g := {"killer": killer_name, "items": items, "gold": gold, "where": str(_flags.get("region", "beyond the wall"))}
+	g.merge(more, true)
+	g = PlayerData.add_grudge(g)
+	PlayerData.save(true)
 	events.grudge_added.emit(g)
 	return g
 
 
+## The open grudge against somebody, or {}.
 static func grudge_against(name: String) -> Dictionary:
-	for g in grudges:
-		if g.killer_name == name:
+	for g: Dictionary in PlayerData.grudges:
+		if g.killer == name and g.state in PlayerData.UNSETTLED:
 			return g
 	return {}
+
+
+## Over, once and for all, and on disk with what came of it.
+static func settle_grudge(g: Dictionary, won: bool) -> void:
+	if not g.get("state", "") in PlayerData.UNSETTLED:
+		return
+	g["state"] = "won" if won else "lost"
+	g["settled_day"] = WorldTime.day()
+	PlayerData.notifier.changed.emit("friends")
+	PlayerData.save(true)
+	events.grudge_settled.emit(g, won)
+
+
+## They hold what was taken from you: whoever gets it from them gets that. Killer names of the grudges it is about.
+const HOLDS := &"holds_yours"
+
+
+static func holds_yours(node: Node) -> Array:
+	return node.get_meta(HOLDS, []) if node else []
+
+
+## You have it from their hands, or out of their pack: nothing is left to fight a duel over.
+static func got_back(names: Array) -> void:
+	for n: String in names:
+		settle_grudge(grudge_against(n), true)
+
+
+## What it takes to know somebody again: {name, class_id, sex, kit, shield, wears}, as RivalSpawner builds people from.
+static func person_of(node: Node) -> Dictionary:
+	if node.has_meta("who"):
+		return (node.get_meta("who") as Dictionary).duplicate(true)
+	var c := combatant_of(node)
+	return {"name": display_name_of(node), "class_id": str(node.get("class_id")), "sex": str(node.get("sex")),
+			"kit": c.weapon.kind if c and c.weapon else "sword", "shield": false, "wears": [],
+			"look": node.get("face") if int(node.get("face") if node.get("face") != null else -1) >= 0 else absi(String(node.name).hash())}
 
 
 ## Death of something with a Combatant (players, NPC stand-ins).
@@ -604,6 +632,7 @@ static func on_death(victim: Node3D, killer: Node) -> void:
 	bag.items = loot.items
 	bag.gold = loot.gold
 	bag.owner_name = display_name_of(victim)
+	bag.holds_yours = holds_yours(victim).duplicate()
 	bag.dropped_by_local_player = is_local_player(victim)
 	bag.killer_name = display_name_of(killer) if killer else ""
 	bag.core_height = 0.75   # rises out of the fallen body
