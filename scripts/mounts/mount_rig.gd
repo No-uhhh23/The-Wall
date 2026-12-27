@@ -142,6 +142,13 @@ func _toon(c: Color, outline: float, opts: Dictionary) -> ShaderMaterial:
 	return m
 
 
+## In the middle of a run from this moment on, not starting one.
+func at_speed(speed: float) -> void:
+	move_speed = speed
+	_speed = speed
+	_gallop = clampf((speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
+
+
 ## Pops the animal into view (a whistle).
 func spawn_in() -> void:
 	_spawn = 0.0

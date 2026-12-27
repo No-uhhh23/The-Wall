@@ -11,6 +11,8 @@ extends CanvasLayer
 ##                      forgotten if that takes too long.
 ##   ask(from, ...)     "E  Sit with Tam". One at a time, the most important one.
 ##
+## The first find beyond the Wall has a card of its own (FindCard). It comes when no fight is on and nothing else is up.
+##
 ## Notices wait while a menu, a shop or the loading screen would hide them, and
 ## move up out of the way of the dialogue box. Essentials owns the one instance.
 
@@ -45,6 +47,10 @@ static func crowded(where: CanvasItem) -> bool:
 	return fight_top > 0.0 and where.get_viewport_rect().size.x < 900.0
 
 
+static func in_fight() -> bool:
+	return fight_top > 0.0
+
+
 static var told: Array[String] = []      # tests: the last things shown, newest last
 
 var _notice := {}                # {text, title, for, quick, until, sound}
@@ -61,6 +67,7 @@ var _rows: VBoxContainer
 var _high: VBoxContainer         # under the bar at the top, in a fight
 var _card: PanelContainer
 var _plate: StyleBoxFlat
+var _find: FindCard              # in place of the words on the card
 var _title: Label
 var _text: Label
 var _speech: PanelContainer      # as wide as what is said, and no wider
@@ -287,12 +294,30 @@ func _tick_notice(delta: float) -> void:
 	if not _notice.is_empty():
 		_notice_t += delta
 		var stay: float = _notice["for"]
-		if not _notices.is_empty():         # others wait: only as long as it takes to read fast
+		if not _notices.is_empty() and not _notice.has("find"):         # others wait: only as long as it takes to read fast
 			stay = 0.0 if _notice.quick and _notices[0].quick else minf(stay, 1.0 + _notice.text.length() * 0.028)
 		_card.modulate.a = _alpha(_notice_t, stay)
 		if _notice_t < stay + FADE_OUT:
 			return
 		_notice = {}
+		_show_find(false)
+	if not PlayerData.first_card.is_empty() and _find.holds != StringName(str(PlayerData.first_card.id)):
+		_find.fill(StringName(str(PlayerData.first_card.id)), str(PlayerData.first_card.why))      # a frame of its own, long before it is shown
+		return
+	if _find_is_due():
+		var id := _find.holds
+		_notice = {"text": PlayerData.item(id).name, "title": "", "for": FindCard.STAY, "quick": false, "find": true}
+		_notice_t = 0.0
+		PlayerData.first_card = {}
+		_show_find(true)
+		_shade()
+		_remember(_notice.text)
+		UiSfx.play("equip", 0.9)
+		UiSfx.play("coin", 0.7)
+		return
+	if not PlayerData.first_card.is_empty() and not in_fight() and _card.get_parent() == _high:
+		_card.modulate.a = 0.0      # the next frame it is back down there, and the find comes first
+		return
 	while not _notices.is_empty() and not DeathCard.up and not (RoadQuiet.on and not _line.is_empty()):
 		if land_shown() and _card.get_parent() == _high and not _notices[0].quick:
 			break
@@ -313,6 +338,19 @@ func _tick_notice(delta: float) -> void:
 			UiSfx.play(n.sound, 0.8)
 		return
 	_card.modulate.a = 0.0
+
+
+## The hero has it, the fight is over and so is what was being said.
+func _find_is_due() -> bool:
+	return not PlayerData.first_card.is_empty() and not in_fight() and _line.is_empty() and _lines.is_empty() and not DeathCard.up \
+			and not RoadQuiet.on and not land_shown() and _card.get_parent() == _rows and PlayerData.owns(StringName(str(PlayerData.first_card.id)))
+
+
+func _show_find(on: bool) -> void:
+	if on:
+		_find.offer()
+	_find.visible = on
+	_title.get_parent().visible = not on
 
 
 func _tick_line(delta: float) -> void:
@@ -451,6 +489,9 @@ func _ready() -> void:
 	col.add_child(_title)
 	_text = _words(TEXT_SIZE, UiTheme.C.ivory)
 	col.add_child(_text)
+	_find = FindCard.new()
+	_find.visible = false
+	_card.add_child(_find)
 
 	_speech = PanelContainer.new()
 	_speech.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

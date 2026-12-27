@@ -19,13 +19,15 @@ var _rows: VBoxContainer
 var _wait := 0.0
 
 
-## `items`: [{"id", "count"}, ...] as in a pack.
-static func took(items: Array, gold := 0) -> void:
+## `items`: [{"id", "count"}, ...] as in a pack. `but`: one that gets a card of its own now.
+static func took(items: Array, gold := 0, but := &"") -> void:
 	if _it == null:
 		return
 	var new: Array[Dictionary] = []
 	for e: Dictionary in items:
 		var it := PlayerData.item(StringName(str(e.get("id", "loot"))))
+		if but != &"" and it.id == but:
+			continue
 		var same := new.filter(func(n: Dictionary) -> bool: return n.item.id == it.id)
 		if same.is_empty():
 			new.append({"item": it, "count": int(e.get("count", 1))})

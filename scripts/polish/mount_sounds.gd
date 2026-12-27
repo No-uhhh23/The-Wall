@@ -54,6 +54,7 @@ func _process(delta: float) -> void:
 					_mount = c
 					_mount.sensed.connect(_low_call)
 					_mount.stroked.connect(_low_call)
+					_mount.arrived.connect(_low_call)
 					if DisplayServer.get_name() != "headless":
 						Voices.warm(_voice())
 						Voices.warm("snort")

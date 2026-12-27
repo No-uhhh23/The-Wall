@@ -31,7 +31,11 @@ extends Node3D
 ##
 ## Run the beyond scene with  -- --no-mount  to leave it at home.
 
+const Arrival := preload("res://scripts/mounts/mount_arrival.gd")
 const RIDE_RANGE := 3.6
+## Where it may stand beside you: metres from you to its side, and how much slope it puts up with. Those from which you
+## can get on without another step come first.
+const PLACES: Array[Vector2] = [Vector2(2.2, 0.7), Vector2(3.1, 0.7), Vector2(2.2, 1.3), Vector2(3.1, 1.3), Vector2(5.0, 0.7), Vector2(5.0, 1.3)]
 ## Where it waits, in the spawn marker's space (x right, -z into the land,
 ## the way-back arch is behind you at about z = +7): off to your right, a
 ## step back toward the arch, so it is in view as you come out. The others
@@ -40,12 +44,16 @@ const WAIT_SPOTS := [Vector3(3.6, 0, 1.2), Vector3(-3.6, 0, 1.2), Vector3(3.8, 0
 	Vector3(-3.8, 0, -1.8), Vector3(2.8, 0, -4.8), Vector3(-2.8, 0, -4.8), Vector3(6.0, 0, -3.0)]
 const WAIT_TURN := 0.5   # turned a little toward you
 const CALL_DISTANCE := 7.0
+## Where round somebody it may stand, from their right hand, backwards positive.
+const ROUND := [0.0, 0.7, -0.7, PI, 1.4, -1.4, PI - 0.7, PI + 0.7]
+const IN_VIEW := [-0.6, PI + 0.6, -0.2, PI + 0.2, 0.7, PI - 0.7, -1.4, 1.4]
 const SCENT_RANGE := 60.0
 const SCENT_CLOSE := 5.0     # you are standing on it: enough said
 const PAT_TIME := 2.6
 
 signal sensed
 signal stroked
+signal arrived               # it came when it was whistled for
 const SUREFOOT_ANGLE := 68.0
 ## Highest a flyer goes above the ground under it.
 const FLY_CEILING := 320.0
@@ -73,6 +81,7 @@ var _takeoff_hold := 0.0
 var _land_t := 0.0
 var _off_floor := 0.0
 var _under_foot := false     # its body lets the player through until they have stepped away
+var _arrival: Arrival
 var _hud: CanvasLayer
 var _hint: Label
 var _scent_t := 0.0
@@ -137,6 +146,8 @@ func _ready() -> void:
 	_ensure_input()
 	_build()
 	_build_hud()
+	_arrival = Arrival.new(self)
+	_arrival.none.connect(_just_there)
 
 
 func ability() -> String:
@@ -188,27 +199,73 @@ func call_to(at: Vector3) -> void:
 	if player:
 		side = player.global_basis.x
 		rotation.y = player.global_rotation.y
-	global_position = _place_near(at, side)
+	global_position = _place_near(at, side, global_basis)
 	rig.spawn_in()
+
+
+## You whistled: it comes from out of your sight to stand beside you (MountArrival).
+func whistle() -> void:
+	if _arrival.busy():
+		return
+	var to := place_beside_you()
+	if to.is_finite():
+		rig.walk_speed = float(info.walk)
+		rig.gallop_speed = float(info.gallop)
+		_arrival.begin(to, your_view())
+	else:
+		_just_there()
+
+
+## The way you look, which is the way it will stand.
+func your_view() -> float:
+	var cam := get_viewport().get_camera_3d()
+	return cam.global_rotation.y if cam else player.global_rotation.y
+
+
+## Where it would come to stand now, a little ahead so that you see it come, or INF where there is only the place you are in.
+func place_beside_you() -> Vector3:
+	var layers := [_under_foot, _body.collision_layer, _body.collision_mask]
+	var to := _place_near(player.global_position, Vector3.RIGHT.rotated(Vector3.UP, your_view()), Basis(Vector3.UP, your_view()), IN_VIEW)
+	var none := _under_foot
+	_under_foot = layers[0]
+	_body.collision_layer = layers[1]
+	_body.collision_mask = layers[2]
+	return Vector3.INF if none else to
+
+
+## No free way to you: it stands there all at once, and nobody says that it ran.
+func _just_there() -> void:
+	call_to(player.global_position)
+	toast("%s is here." % MountCatalog.called(info))
+
+
+## At the end of its way. You may stand close: its body lets you through until you step off.
+func stands_now() -> void:
+	rig.move_speed = 0.0
+	rig.turn_rate = 0.0
+	rig.vert_speed = 0.0
+	_under_foot = true
+	arrived.emit()
 
 
 ## Room for the animal, seen from `at`: on the right if it can be, else round about, else on the
 ## way the player came. On a steep hill it stands closer to the ground. With no room anywhere it
 ## comes to stand where they are, and lets them through until they are up or have stepped away.
-func _place_near(at: Vector3, side: Vector3) -> Vector3:
+func _place_near(at: Vector3, side: Vector3, facing: Basis, turns := ROUND) -> Vector3:
 	_under_foot = false
 	_body.collision_layer = 1
 	_body.collision_mask = 1
-	for low: float in [0.7, 1.3]:
-		for off: float in [2.2, 3.4, 5.0]:
-			for turn: float in [0.0, 0.7, -0.7, PI, 1.4, -1.4, PI - 0.7, PI + 0.7]:
-				var p := at + side.rotated(Vector3.UP, -turn) * (off + _half.x)
-				p.y = ground_y(p.x, p.z, at.y)
-				if absf(p.y - at.y) < 1.8 + low and _has_room(p, low) and sees(at, p):
-					return p
+	for spot: Vector2 in PLACES:
+		for turn: float in turns:
+			var p := at + side.rotated(Vector3.UP, -turn) * (spot.x + _half.x)
+			p.y = ground_y(p.x, p.z, at.y)
+			if absf(p.y - at.y) >= 1.8 + spot.y or (spot.x < RIDE_RANGE and p.distance_to(at) > RIDE_RANGE + _half.x - 0.15):
+				continue
+			if _has_room(p, spot.y, facing) and sees(at, p):
+				return p
 	if player and player.way_back:
 		for p in player.way_back.marks():
-			if _has_room(p, 0.7) and sees(at, p):
+			if _has_room(p, 0.7, facing) and sees(at, p):
 				return p
 	_under_foot = true
 	_body.collision_layer = 0
@@ -217,12 +274,12 @@ func _place_near(at: Vector3, side: Vector3) -> Vector3:
 
 
 ## Nothing solid where the animal would stand. What is lower than `low` (stones, a slope) doesn't count.
-func _has_room(p: Vector3, low: float) -> bool:
+func _has_room(p: Vector3, low: float, facing: Basis) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(_half.x * 2.0, maxf(_half.y * 2.0 - low, 0.4), _half.z * 2.0)
 	q.shape = box
-	q.transform = Transform3D(global_basis, p + global_basis * Vector3(0, low + box.size.y * 0.5, rig.middle))
+	q.transform = Transform3D(facing, p + facing * Vector3(0, low + box.size.y * 0.5, rig.middle))
 	q.exclude = [_body.get_rid()] if player == null else [_body.get_rid(), player.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
@@ -290,6 +347,7 @@ func can_ride() -> bool:
 func ride(who: Adventurer = player) -> void:
 	if rider or who == null:
 		return
+	_arrival.stop()
 	rider = who
 	_saved = {"walk": who.walk_speed, "sprint": who.sprint_speed, "jump": who.jump_velocity,
 		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle}
@@ -536,6 +594,14 @@ func _process(delta: float) -> void:
 	if rider and is_instance_valid(rider):
 		_follow_rider(delta)
 		_look_for_loot()
+	elif rider == null and _arrival.busy():
+		var came := _arrival.is_coming()
+		_arrival.step(delta)
+		if _arrival.is_coming() and not came:
+			_body.collision_layer = 0        # nobody is pushed by it on its way
+			_body.collision_mask = 0
+			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if rig.fly > 0.5 else "comes at a run"])
+		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
 	elif rider == null:
 		rig.move_speed = 0.0
 		rig.turn_rate = 0.0
@@ -674,9 +740,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			ride()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):
-		if player.global_position.distance_to(global_position) > CALL_DISTANCE or not sees(player.global_position, global_position):
-			call_to(player.global_position)
-			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
+		if _arrival.busy():
+			pass                             # it has heard you
+		elif player.global_position.distance_to(global_position) > CALL_DISTANCE or not sees(player.global_position, global_position):
+			whistle()
 		else:
 			stroke()
 		get_viewport().set_input_as_handled()

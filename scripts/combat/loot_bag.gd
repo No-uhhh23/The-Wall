@@ -28,6 +28,7 @@ const RARITY_TINT := {
 	"epic": Color(0.78, 0.46, 1.0),
 	"legendary": Color(1.0, 0.56, 0.16),
 }
+const FIND_TALL := 2.6      # times the height of an ordinary light
 ## Beyond this the light's meshes fade out (the fallen pack's beacon never does).
 const VIEW_RANGE := 90.0
 
@@ -47,6 +48,8 @@ var fallen_id := ""
 ## The light waits a moment (the body is still falling), then grows in.
 var appear_delay := 0.35
 var appear_time := 1.6
+## The hero's first find (GearFinds): a tall light, and a card when it is taken.
+var find := &""
 
 var tint := GOLD
 var _carrier: Node3D     # the body it rises out of, until that lies still
@@ -195,6 +198,10 @@ func take(taker: Node3D) -> bool:
 	if dropped_by_local_player and Combat.is_local_player(taker):
 		PlayerData.already_earned(gold)   # your own purse back is not new income
 	PlayerData.getting_back = dropped_by_local_player and Combat.is_local_player(taker)
+	var first := find != &"" and Combat.is_local_player(taker) and not PlayerData.first_find \
+			and items.any(func(it: Dictionary) -> bool: return StringName(str(it.get("id", ""))) == find)
+	if first:
+		GearFinds.taken(find)
 	Combat.give_loot(taker, items, gold)
 	PlayerData.getting_back = false
 	var taker_name := Combat.display_name_of(taker)
@@ -202,7 +209,7 @@ func take(taker: Node3D) -> bool:
 		Combat.add_grudge(taker_name, items.duplicate(), gold)
 		Combat.events.notice.emit("%s took your pack. Find them at the outpost and challenge them to win it back." % taker_name)
 	elif Combat.is_local_player(taker):
-		LootFeed.took(items, gold)
+		LootFeed.took(items, gold, find if first and not Notices.in_fight() else &"")
 		if owner_name == Combat.display_name_of(taker):
 			Combat.events.notice.emit("You have your pack back.")
 	Combat.events.loot_taken.emit(self, taker)
@@ -282,6 +289,8 @@ func _apply_fade(f: float) -> void:
 ## Gold for ordinary finds; blue, violet or amber when something rare is inside,
 ## green when it is a plain thing but better than what you wear.
 func _tint_for_contents() -> Color:
+	if find != &"":
+		return RARITY_TINT.get(PlayerData.item(find).rarity, RARITY_TINT.uncommon)
 	const ORDER := ["common", "uncommon", "rare", "epic", "legendary"]
 	var best := -1
 	for it in items:
@@ -468,10 +477,13 @@ func _build_light() -> void:
 	if rare:
 		beam.scale = Vector3(1.1, 1.25, 1.1)
 		beam.position.y += 0.4
+	if find != &"":      # stands out over the grass and over every other light
+		beam.scale = Vector3(1.5, FIND_TALL, 1.5)
+		beam.position.y = core_height - 0.25 + 1.7 * FIND_TALL
 	_core = _fx(r.quad, r.core_mat, Vector3(0, core_height, 0))
 	_core.sorting_offset = 0.5
-	_add_motes(Vector3(0, core_height, 0), 16 if rare else 12, 45.0)
-	_add_light(Vector3(0, core_height + 0.4, 0), 4.5, 1.6 if rare else 1.2, 30.0)
+	_add_motes(Vector3(0, core_height, 0), 26 if find != &"" else 16 if rare else 12, 45.0)
+	_add_light(Vector3(0, core_height + 0.4, 0), 6.5 if find != &"" else 4.5, 2.4 if find != &"" else 1.6 if rare else 1.2, 30.0)
 
 
 func _build_fallen() -> void:

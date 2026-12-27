@@ -634,12 +634,15 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	# XP (bosses' first kills double; beyond the Wall it's carried home).
 	SkillRuntime.on_monster_kill(mob, killer, boss, max_hp)
 	var items: Array = []
+	var find := &""
 	if mob.has_method("roll_loot"):
 		var had: Array = mob.call("roll_loot")
 		if mob is Mob and is_yours(killer) and SkillRuntime.beyond:
 			var gear := GearFinds.on_kill(mob, (mob as Mob)._rng)
 			if gear != &"":
 				had.append({"id": gear, "count": 1})
+				if GearFinds.gift:
+					find = gear
 		for e in had:
 			var id := StringName(str(e.get("id", "")))
 			if id == &"":
@@ -664,6 +667,7 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	bag.gold = gold
 	bag.owner_name = display_name_of(mob)
 	bag.killer_name = display_name_of(killer) if killer else ""
+	bag.find = find
 	bag.core_height = 1.6 if boss else 0.85   # the light rises out of the body
 	parent.add_child(bag)
 	bag.global_position = _ground_below(mob as Node3D)
