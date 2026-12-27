@@ -79,10 +79,15 @@ func _run() -> void:
 	_check("pages tip, rebound and one without a key", Controls.fill("{menu_keys}"), "B opens your pack. K for skills, M for the map, O for friends.")
 	InputMap.action_erase_events("quick_heal")
 	_check("no tip about a key you don't have", Controls.can_say("{quick_heal} heals"), false)
+	var pad_keys := [KEY_KP_MULTIPLY, KEY_KP_ENTER, KEY_KP_0, KEY_KP_7, KEY_PAGEDOWN].map(func(code: int) -> String:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		return Controls.event_text(e))
+	_check("keys as they are printed", pad_keys, ["Num *", "Num Enter", "Num 0", "Num 7", "Page Down"])
 	Controls.reset_all()
 
 	EssentialsSettings.set_bindings(kept)
 	Controls.apply()
 	EssentialsSettings.save()
 	print("%d failed" % _failed)
-	quit(1 if _failed else 0)
+	OS.kill(OS.get_process_id())

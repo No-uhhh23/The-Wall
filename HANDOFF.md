@@ -159,7 +159,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The Dimmed in Candlewake's ring** lead you back beside the last lamp you lit (`town_beyond.gd` `_back_to`, `_beside`), or to where the walk began, which counts as lit. The old spot, the town's
   middle, lay inside the great candle. `town_quests_test.gd -- town=candlewake rough` checks place and room (without `town=` it plays Stillreed).
 - **The loading tip on pages** is `{menu_keys}` (`Controls._menu_keys`): your own keys, nothing for a page without one, buttons on a controller. Tips about an action without a key are never picked
-  (`Controls.can_say`). Test: `key_words_test.gd`.
+  (`Controls.can_say`). Numpad keys are named as printed (`Controls.PRINTED`). Test: `key_words_test.gd`.
+- **Closing the game in its first seconds** ends it. It hung for good: `_exit_tree` waited for the two threads that read scripts and shapes, and they waited for a frame. `quit_safely` now lets
+  frames go on until both are done (`_reading()`), and they start nothing new. Test: `quit_early_test.gd`.
 
 ## The 5.6 s stop after arriving beyond (Dec 25, thread "Make the land beyond run smoothly")
 

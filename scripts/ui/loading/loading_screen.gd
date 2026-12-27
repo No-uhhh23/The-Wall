@@ -156,14 +156,14 @@ func _start_warm() -> void:
 	_warm = Thread.new()
 	_warm.start(func() -> Array:
 		var out := _compile_scripts()
-		(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
+		if not Pace.closing:
+			(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
 		_scripts_ready = true
-		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
-			if f.ends_with(".res"):
-				out.append(load("res://models/people/" + f))
-		for f in ResourceLoader.list_directory("res://art/items/weapons/"):   # baked weapon shapes (loot beyond)
-			if f.ends_with(".res"):
-				out.append(load("res://art/items/weapons/" + f))
+		# bodies, clothes, armour, and baked weapon shapes (loot beyond)
+		for dir: String in ["res://models/people/", "res://art/items/weapons/"]:
+			for f in ResourceLoader.list_directory(dir):
+				if f.ends_with(".res") and not Pace.closing:
+					out.append(load(dir + f))
 		return out, Thread.PRIORITY_LOW)
 
 
@@ -172,6 +172,10 @@ func _exit_tree() -> void:
 		_toys.wait_to_finish()
 	if _warm:
 		_warm.wait_to_finish()
+
+
+func _reading() -> bool:
+	return (_toys and _toys.is_alive()) or (_warm and _warm.is_alive())
 
 
 static func _shader_paths(dir := "res://") -> Array:
@@ -273,7 +277,7 @@ static func _compile_scripts(dir := "res://scripts/") -> Array:
 	for f in ResourceLoader.list_directory(dir):
 		if f.ends_with("/"):
 			out.append_array(_compile_scripts(dir + f))
-		elif f.ends_with(".gd"):
+		elif f.ends_with(".gd") and not Pace.closing:
 			out.append(load(dir + f))
 	return out
 
@@ -793,10 +797,13 @@ static func quit_safely(tree: SceneTree) -> void:
 		return
 	_quitting = true
 	Pace.closing = true   # between two jobs, a builder would otherwise start its next one as the game shuts down
-	if Pace.busy():
+	# The two readers of the start count too: what they load can wait for a frame, and
+	# _exit_tree would wait for them without giving one (closing the game in its first seconds hung).
+	var ls: LoadingScreen = tree.root.get_node_or_null("Loading")
+	if Pace.busy() or (ls and ls._reading()):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MINIMIZED)
 		AudioServer.set_bus_mute(0, true)
 	var t0 := Time.get_ticks_msec()
-	while Pace.busy() and Time.get_ticks_msec() - t0 < 60000:
+	while (Pace.busy() or (ls and ls._reading())) and Time.get_ticks_msec() - t0 < 60000:
 		await tree.process_frame
 	tree.quit()

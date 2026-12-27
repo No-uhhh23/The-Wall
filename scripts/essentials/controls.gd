@@ -241,9 +241,18 @@ static func refresh(tree: SceneTree) -> void:
 		l.text = fill(l.get_meta(FOLLOWS))
 
 
+## What is printed on keys that the engine names in its own way.
+const PRINTED := {KEY_KP_MULTIPLY: "Num *", KEY_KP_DIVIDE: "Num /", KEY_KP_SUBTRACT: "Num -", KEY_KP_ADD: "Num +",
+	KEY_KP_PERIOD: "Num .", KEY_KP_ENTER: "Num Enter", KEY_PAGEUP: "Page Up", KEY_PAGEDOWN: "Page Down"}
+
+
 static func event_text(ev: InputEvent) -> String:
 	if ev is InputEventKey:
 		var code: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
+		if PRINTED.has(code):
+			return PRINTED[code]
+		if code >= KEY_KP_0 and code <= KEY_KP_9:
+			return "Num %d" % (code - KEY_KP_0)
 		var shown := DisplayServer.keyboard_get_label_from_physical(code) if DisplayServer.get_name() != "headless" else code
 		var s := OS.get_keycode_string(shown if shown != 0 else code)
 		return s if s != "" else "?"
