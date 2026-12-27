@@ -621,7 +621,15 @@ func _beacon_vision() -> void:
 
 ## A vision over the whole screen (StoryVision), at the Beacon, the Ribs and the ending. You stand where you are,
 ## and nothing can hurt you until _run is through: until you can walk again.
-func play_vision(lines: Array, plates := [], colour := Color(0.008, 0.012, 0.03)) -> void:
+func play_vision(lines: Array, plates := []) -> void:
+	await _kept_from_harm(StoryVision.tell.bind(self, lines, plates))
+
+
+func play_ending(lines: Array, which: String, lying: int) -> void:
+	await _kept_from_harm(StoryVision.tell_ending.bind(self, lines, which, lying))
+
+
+func _kept_from_harm(what: Callable) -> void:
 	_shield(true)
 	dialogue.hush_hud(true)          # the talk that follows brings it back
 	var ctl := player.get_node_or_null("PlayerController")
@@ -630,7 +638,7 @@ func play_vision(lines: Array, plates := [], colour := Color(0.008, 0.012, 0.03)
 	if "move_intent" in player:
 		player.move_intent = Vector3.ZERO
 		player.wants_sprint = false
-	await StoryVision.tell(self, lines, plates, colour)
+	await what.call()
 	if ctl:
 		ctl.set_physics_process(true)
 
@@ -1239,12 +1247,11 @@ func _tick_ending(c: Dictionary, beacon: Vector3) -> void:
 		var ending: StringName = open[pick]
 		Journey.flags["ending"] = String(ending)
 		MainQuest.choose(&"ending", ending, ENDING_SWAY[ending])
-		var tint := {&"dawn": Color(0.22, 0.16, 0.05), &"warden": Color(0.04, 0.05, 0.09), &"home": Color(0.05, 0.12, 0.1)}
 		var vision: Array = L.ENDING_VISION[String(ending)].duplicate()
 		if not lying.is_empty():
-			var k := "dawn_one" if ending == &"dawn" and lying.size() == 1 else String(ending)
+			var k := "dawn_one" if ending == &"dawn" and lying.size() == 1 else "warden_more" if ending == &"warden" and lying.size() > 1 else String(ending)
 			vision.append_array(L.VISION_SLEEPERS[k].map(func(s: String) -> String: return s.format(d)))
-		await play_vision(vision, [], tint[ending])
+		await play_ending(vision, String(ending), lying.size())
 		await dialogue.say(MainQuest.lines(L.VESPER_AFTER[String(ending)]))
 		await Vesper.leave(_vesper)
 		_vesper = null

@@ -7,13 +7,14 @@ extends Node3D
 ## beyond.gd: BeyondTownLife.attach(self) once the player is in.
 ## Tests: -- --no-towns skips it. Looks and shops: TownFolk. Words: TownLines.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BUILD := 900.0            # metres from the middle
 const FORGET := 1500.0          # and gone again
 const WAKE := 130.0
 const SLEEP := 190.0
 const SEEN := 60.0              # nobody further off than this is drawn
 const HIRE := 78.0              # somebody at work is made when you come this close to their place
-const BETWEEN := 0.28           # seconds between one person made and the next: each costs most of a frame
+const BETWEEN := 0.28           # seconds between one person made and the next
 const SHADOWS := 22.0           # nor do people further off than this cast one: half of what they cost to draw
 const APPRENTICES := 2
 const NEAR_TALK := 5.0
@@ -28,6 +29,7 @@ var _named := {}                # id -> Array[Adventurer]
 var _walkers := {}              # id -> {i: Adventurer}
 var _workers := {}              # id -> [Adventurer or null], one for each place of TownWork
 var _walks := {}                # id -> {"from>to": PackedVector3Array}
+var _making := false           # somebody is being built, out of sight
 var _made := 0                 # ms; nobody new before this
 var _busy := false
 const FACES := 6
@@ -238,22 +240,45 @@ func _wake(id: String) -> void:
 	_named[id] = []
 	_walkers[id] = {}
 	_workers[id] = []
-	if not _walks.has(id):
-		_walks[id] = _read_walks(id)
+	var here: Array = _named[id]
+	if not _walks.has(id):                # on a worker: a large file, it held the picture for 70 ms at every town
+		var got := []
+		await Pace.on_worker(BeyondTownLife._read_walks.bind(id, got), "town: ways")
+		if not got.is_empty():
+			_walks[id] = got[0]
+		if not is_same(_named.get(id), here):
+			return
 	for key: String in BeyondTowns.TOWNS[id].people:
 		await get_tree().create_timer(BETWEEN).timeout
-		if not _named.has(id):
+		if not is_same(_named.get(id), here):
 			return
 		var a := TownFolk.named(id, key)
 		add_child(a)
-		_named[id].append(a)
 		_go_home(a)
-		TownFolk.dress(a)
+		if not await _made_whole(a, func() -> bool: return is_same(_named.get(id), here)):
+			return
+		here.append(a)
 		_talk_spot(a)
 		_indoors(id, a)
 		_watch(id, a)
 	_bed(id)
 	_to_work(id)
+
+
+## Waits its turn (one person at a time), then builds them out of sight. False, and nobody there, once their town sleeps.
+func _made_whole(a: Adventurer, still: Callable) -> bool:
+	a.visible = false
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	while _making and is_inside_tree():
+		await get_tree().process_frame
+	_making = true
+	var whole: bool = is_inside_tree() and still.call() and await TownFolk.make(a)
+	_making = false
+	if whole and still.call():
+		return true
+	if is_instance_valid(a):
+		a.queue_free()
+	return false
 
 
 func _sleep(id: String) -> void:
@@ -277,6 +302,8 @@ func _go_home(a: Adventurer) -> void:
 
 ## As many people about as the hour asks for.
 func _shift(id: String) -> void:
+	if not _walks.has(id):
+		return
 	var w: Dictionary = TownFolk.WALKERS[id]
 	var want: int = w.night if WorldTime.night_amount() > 0.45 else w.n
 	if id == "nevertide" and BeyondTowns.state(id) == "sea":
@@ -285,7 +312,7 @@ func _shift(id: String) -> void:
 	for i in int(w.n) + APPRENTICES:
 		if i >= w.n:                        # the young ones, in bed by night
 			want = 0 if WorldTime.night_amount() > 0.45 else 99
-		if i < want and not all.has(i) and _workers.has(id) and _made < Time.get_ticks_msec():
+		if i < want and not all.has(i) and _workers.has(id) and not _making and _made < Time.get_ticks_msec():
 			var from := _any_stop(id, "")
 			if from == "":
 				return
@@ -295,7 +322,8 @@ func _shift(id: String) -> void:
 			a.global_position = BeyondTowns.frame(id) * at + Vector3(0, 0.05, 0)
 			a.set_meta("stop", from)
 			a.set_meta("wait", randf_range(0.0, 6.0))
-			TownFolk.dress(a)
+			if not await _made_whole(a, func() -> bool: return is_same(_walkers.get(id), all) and not all.has(i)):
+				return
 			TownWork.load_up(a, i)
 			all[i] = a
 			_made = Time.get_ticks_msec() + int(BETWEEN * 1000.0)
@@ -451,7 +479,8 @@ func _to_work(id: String) -> void:
 			var a := TownFolk.worker(id, near, jobs[near][0])
 			add_child(a)
 			a.global_transform = frame * (jobs[near][1] as Transform3D)
-			TownFolk.dress(a)
+			if not await _made_whole(a, func() -> bool: return is_same(_workers.get(id), all)):
+				return
 			TownWork.begin(a, jobs[near][0], frame * (jobs[near][1] as Transform3D), near)
 			all[near] = a
 			_made = Time.get_ticks_msec() + int(BETWEEN * 1000.0)
@@ -470,7 +499,7 @@ func _osk(a: Adventurer) -> void:
 
 # ---- walking about
 
-func _read_walks(id: String) -> Dictionary:
+static func _read_walks(id: String, got: Array) -> void:
 	var out := {}
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/beyond/towns/town_walks.json"))
 	for k: String in all.get(id, {}):
@@ -483,7 +512,7 @@ func _read_walks(id: String) -> Dictionary:
 		var back := pts.duplicate()
 		back.reverse()
 		out[ends[1] + ">" + ends[0]] = back
-	return out
+	got.append(out)
 
 
 func _stops(id: String) -> Dictionary:

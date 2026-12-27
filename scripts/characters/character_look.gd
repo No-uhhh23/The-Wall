@@ -178,6 +178,7 @@ func build_in_steps() -> void:
 		var t := Time.get_ticks_usec()
 		(_pieces.pop_front() as Callable).call()
 		longest_step = maxf(longest_step, (Time.get_ticks_usec() - t) / 1000.0)
+		Pace.mark("person: a piece")
 		await get_tree().process_frame
 
 

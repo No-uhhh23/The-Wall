@@ -138,6 +138,6 @@ func _new_creature(id: StringName) -> void:
 	var log_of: Node = land.find_children("*", "BeastLog", true, false)[0] if not land.find_children("*", "BeastLog", true, false).is_empty() else null
 	if log_of:
 		log_of.book().erase(String(id))
+	m.position = land.to_local(hero.global_position + Vector3(4, 0.5, 0))      # before it is added: that is its home
 	land.add_child(m)
-	m.global_position = hero.global_position + Vector3(4, 0.5, 0)
 	await process_frame

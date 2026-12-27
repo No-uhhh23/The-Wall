@@ -127,7 +127,6 @@ static func done(text: String) -> void:
 		_it._notice["for"] = maxf(_it._notice_t, 1.5)
 
 
-## Something is being told or said, or waits for its turn.
 ## The name of the land you walk into, while it is up (beyond.gd). It and the card over a fight share one place on the
 ## screen: longer news waits for it, a quick word goes under it, and it waits for a card that is there already.
 static var land_title: Label
@@ -146,6 +145,7 @@ func _under_all() -> float:
 	return maxf(fight_top, land_title.get_global_rect().end.y if land_shown() else 0.0) + 8.0
 
 
+## Something is being told or said, or waits for its turn.
 static func busy() -> bool:
 	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
 

@@ -3,7 +3,9 @@ extends RefCounted
 ## What the people of the three towns look like, and what their shops sell.
 ## Names, ages and trades: BeyondTowns.TOWNS. What they say: TownLines.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
+const VrmBody := preload("res://scripts/characters/vrm_body.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 
 ## key: [class (build), hair style, hair, eyes, skin 0-4, beard, height, clothes]
@@ -188,6 +190,7 @@ static func _body(town: String, who: String, sex: String, cls: String, age: floa
 	a.sex = sex
 	a.class_id = cls
 	a.walk_speed = WALKERS[town].pace
+	a.built_in_steps = true
 	a.set_meta("age", age)
 	a.set_meta("features", features)
 	a.set_meta("town_id", town)
@@ -196,12 +199,75 @@ static func _body(town: String, who: String, sex: String, cls: String, age: floa
 	return a
 
 
-static func dress(a: Adventurer) -> void:
-	if a.has_meta("garb") and a.look:
+## Builds and dresses somebody new (built_in_steps) piece by piece, a frame each: all at once cost a frame of up to 25 ms.
+## Nobody sees or finds them meanwhile. False if they were taken away before they were done.
+static func make(a: Adventurer) -> bool:
+	var tree := a.get_tree()
+	var groups := ["npcs", "town_people"]
+	for g: String in groups:
+		a.remove_from_group(g)
+	if a.has_meta("garb"):
 		a.look.set_cloak_visible(false)
-		a.look.set_garb(a.get_meta("garb")[0], a.get_meta("garb")[1])
-	Wardrobe.dress(a, a.get_meta("wear"))
+		a.look.set_garb(a.get_meta("garb")[0], a.get_meta("garb")[1])      # not built yet: only noted
+	await _read_files(a)
+	Pace.mark("townsperson: begun")
+	if not _there(a):
+		return false
+	await a.look.build_in_steps()
+	if not _there(a):
+		return false
+	await Wardrobe.dress(a, a.get_meta("wear"))
+	await tree.process_frame
+	if not _there(a):
+		return false
 	_light_shadow(a)
+	for g: String in groups:
+		a.add_to_group(g)
+	Pace.mark("townsperson: dressed")
+	return true
+
+
+static var _files := {}          # path -> what was read for them, kept for the next one
+
+
+## Clothes, hair and body from disk, on a thread: read inside a frame the first of a kind stopped the picture for 20 to 50 ms.
+static func _read_files(a: Adventurer) -> void:
+	var tree := a.get_tree()
+	var sex := a.sex
+	var people := CharacterLook.PEOPLE
+	var need := [people + "body_%s.res" % sex, people + "head_%s.res" % sex]
+	if a.has_meta("garb"):
+		need.append_array([people + "folk_legs_%s.res" % sex, people + "folk_feet_%s.res" % sex])
+		for slot: String in ["head", "chest", "hands"]:
+			need.append(people + "%s_%s_%s.res" % [a.get_meta("garb")[0], slot, sex])
+	else:
+		for slot: String in CharacterLook.GARB_SLOTS:
+			need.append(people + "garb_%s_%s_%s.res" % [a.class_id, slot, sex])
+	for piece: String in a.get_meta("wear"):
+		need.append(people + "%s_%s.res" % [piece, sex])
+	var looks: Dictionary = a.get_meta("features")
+	var styles: Array = VrmBody.HAIR_STYLES[sex]
+	need.append(styles[clampi(int(looks.get("hair_style", 0)), 0, styles.size() - 1)])
+	if int(looks.get("beard", 0)) > 0:
+		need.append_array([VrmBody.BEARDS[mini(int(looks.beard), VrmBody.BEARDS.size() - 1)], VrmBody.BEARD_SHADE])
+	for table: Dictionary in [CharacterMaterials.BODY_SHADERS, CharacterMaterials.CLOAK_SHADERS]:
+		if table.has(a.class_id):
+			need.append(CharacterMaterials.DIR + String(table[a.class_id]))
+	await tree.process_frame
+	for path: String in need:
+		VrmBody.warm(path)
+		if _files.has(path) or path.ends_with(".vrm") or not ResourceLoader.exists(path):
+			continue
+		if ResourceLoader.load_threaded_request(path) != OK:
+			continue
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		_files[path] = ResourceLoader.load_threaded_get(path)
+	await CloakBuilder.warm(a.class_id, sex)
+
+
+static func _there(a: Variant) -> bool:
+	return is_instance_valid(a) and a.is_inside_tree() and not a.is_queued_for_deletion()
 
 
 ## Clothes and hair throw the shadow: the face, and the skin under a shirt and

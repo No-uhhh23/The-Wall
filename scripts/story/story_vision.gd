@@ -26,6 +26,35 @@ const RIBS := [
 	[VisionPlay.WALKS, 1, 8.0, "wonders/chimes_all", 2.6],
 	[VisionPlay.WALKS, 2, 6.4, "wonders/hum_behind", 0.4],
 ]
+## The endings, a picture to every line; the last of them is for those who sleep at the Shrine, when anybody does.
+const ENDINGS := {
+	"dawn": [
+		[EndingPlay.FEED, 0, 6.6, "wonders/fire_lit", 2.7],
+		[EndingPlay.TREE, 0, 8.0, "wonders/chimes_all", 0.4],
+		[EndingPlay.RISE, 0, 6.0, "wonders/stone_fall", 1.4],
+		[EndingPlay.RISE, 1, 6.4, "wonders/drum_rumble", 0.8],
+		[EndingPlay.RISE, 2, 6.6, "wonders/summer_birds", 0.6],
+		[EndingPlay.SHRINE, 0, 5.4, "wonders/hush", 0.6],
+		[EndingPlay.SHRINE, 1, 5.6, "wonders/snuff", 1.0],
+	],
+	"warden": [
+		[EndingPlay.PALM, 0, 5.0, "wonders/hill_hum", 0.4],
+		[EndingPlay.PALM, 1, 7.0, "places/heart", 0.4],
+		[EndingPlay.LID, 0, 7.2, "wonders/breath_out", 3.6],
+		[EndingPlay.LID, 1, 7.4, "wonders/hum_behind", 0.4],
+		[EndingPlay.BENCH, 0, 9.0, "wonders/summer_birds", 0.4],
+		[EndingPlay.SHRINE, 0, 5.4, "wonders/hush", 0.6],
+	],
+	"home": [
+		[EndingPlay.CARRY, 0, 5.0, "wonders/hill_hum", 0.4],
+		[EndingPlay.FLOCK, 0, 7.6, "wonders/moths_up", 0.4],
+		[EndingPlay.CHEST, 0, 6.4, "wonders/breath_in", 1.2],
+		[EndingPlay.CHEST, 1, 6.6, "wonders/fire_lit", 0.9],
+		[EndingPlay.STAY, 0, 9.0, "wonders/breath_out", 4.8],
+		[EndingPlay.GRASS, 0, 8.0, "wonders/leaves_up", 0.9],
+		[EndingPlay.SHRINE, 0, 7.4, "wonders/chime", 2.6],
+	],
+}
 const VOLUME := -7.0
 
 var is_open := true
@@ -33,6 +62,8 @@ var play: VisionPlay
 var words: Label
 var hint: Label
 var line := -1                 # which line is up, -1 before and after
+var _which := ""
+var _lying := 0
 var _sheet: ColorRect
 var _next := false
 var _skip := false
@@ -40,8 +71,15 @@ var _mouse := Input.MOUSE_MODE_CAPTURED
 var _sounds: Array[AudioStreamPlayer] = []
 
 
-static func tell(on: Node, lines: Array, plates: Array, colour := Color(0.008, 0.012, 0.03)) -> void:
+## The pictures of an ending; `lying` is how many sleep at the Shrine.
+static func tell_ending(on: Node, lines: Array, which: String, lying: int) -> void:
+	await tell(on, lines, ENDINGS[which], Color(0.008, 0.012, 0.03), which, lying)
+
+
+static func tell(on: Node, lines: Array, plates: Array, colour := Color(0.008, 0.012, 0.03), which := "", lying := 0) -> void:
 	var v := StoryVision.new()
+	v._which = which
+	v._lying = lying
 	v.name = "StoryVision"
 	on.add_child(v)
 	await v._run(lines, plates, colour)
@@ -82,10 +120,13 @@ func _run(lines: Array, plates: Array, colour: Color) -> void:
 	_build_words(not plates.is_empty(), colour)
 	await _fade(_sheet, "color:a", 1.0, 0.9)
 	if not plates.is_empty():      # made in the dark, a frame before it is needed
-		play = VisionPlay.new()
+		play = VisionPlay.new() if _which == "" else EndingPlay.new()
+		if play is EndingPlay:
+			play.ending = _which
+			play.lying = _lying
 		_sheet.add_child(play)
 		_sheet.move_child(play, 0)
-		for p: Array in plates:
+		for p: Array in plates.slice(0, lines.size()):
 			if p[3] != "":
 				load("res://audio/%s.ogg" % p[3])
 				await get_tree().process_frame
@@ -156,7 +197,7 @@ func _build_words(low: bool, colour: Color) -> void:
 	words.offset_right = -90
 	if low:
 		words.offset_top = -high * 0.185
-		words.offset_bottom = -high * 0.045
+		words.offset_bottom = -maxf(high * 0.045, 36.0)      # clear of the keys
 		words.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
