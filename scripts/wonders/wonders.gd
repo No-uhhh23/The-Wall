@@ -172,7 +172,7 @@ func _make(id: String) -> Wonder:
 	# Read its sculpts from disk on a thread first.
 	var wait: Array = d.get("models", []).map(func(n: String) -> String: return Wonder.DIR % n)
 	for path: String in wait:
-		ResourceLoader.load_threaded_request(path)
+		Reads.ask(path)
 	while wait.any(func(path: String) -> bool: return ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 		await get_tree().process_frame
 	w.set_meta("models", wait.map(func(path: String) -> Resource: return ResourceLoader.load_threaded_get(path)))

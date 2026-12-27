@@ -227,7 +227,7 @@ func _loaded(file: String) -> Resource:
 		file = FOLDER + file
 	if ResourceLoader.has_cached(file):
 		return load(file)
-	ResourceLoader.load_threaded_request(file)
+	Reads.ask(file)
 	while ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	return ResourceLoader.load_threaded_get(file)

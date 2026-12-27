@@ -49,7 +49,7 @@ var closeness := 0.0
 
 func _ready() -> void:
 	for id: String in SETS:
-		ResourceLoader.load_threaded_request(_path(id))
+		Reads.ask(_path(id))
 	var we := WorldEnvironment.new()
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR

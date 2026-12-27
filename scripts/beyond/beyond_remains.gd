@@ -54,7 +54,7 @@ static func material(biome: int) -> ShaderMaterial:
 static func fetch() -> void:
 	for k: String in ROOM:
 		if not _kept.has(k):
-			ResourceLoader.load_threaded_request(DIR % k)
+			Reads.ask(DIR % k)
 
 
 static func _mesh(who: String) -> ArrayMesh:

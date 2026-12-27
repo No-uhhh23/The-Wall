@@ -59,7 +59,7 @@ static func read_ahead(tree: SceneTree) -> void:
 		need.append(people + ("folk_%s_female.res" if slot in ["legs", "feet"] else "folk_coat_%s_female.res") % slot)
 	need = need.filter(func(p: String) -> bool: return not _files.has(p) and ResourceLoader.exists(p))
 	for path: String in need:
-		ResourceLoader.load_threaded_request(path)
+		Reads.ask(path)
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await tree.process_frame
 		_files[path] = ResourceLoader.load_threaded_get(path)

@@ -223,7 +223,7 @@ func _loaded(names: Array) -> bool:
 			continue   # made in code, or a raw file read the old way
 		var st := ResourceLoader.load_threaded_get_status(f)
 		if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			ResourceLoader.load_threaded_request(f)
+			Reads.ask(f)
 			all = false
 		elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			all = false

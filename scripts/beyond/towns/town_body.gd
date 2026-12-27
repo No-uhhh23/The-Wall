@@ -56,9 +56,9 @@ func _init(town := "") -> void:
 
 ## Puts it together in slices.
 func build() -> void:
-	ResourceLoader.load_threaded_request("res://models/towns/%s.scn" % id)
+	Reads.ask("res://models/towns/%s.scn" % id)
 	for path: String in [EXTRAS] + _sounds():
-		ResourceLoader.load_threaded_request(path)
+		Reads.ask(path)
 	while ResourceLoader.load_threaded_get_status("res://models/towns/%s.scn" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)

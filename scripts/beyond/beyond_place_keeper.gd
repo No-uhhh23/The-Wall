@@ -115,7 +115,7 @@ func _fetch(key: StringName) -> Array:
 		for end: String in [".res", "_shape.res"]:
 			paths.append("res://models/beyond/place_" + what + end)
 	for p: String in paths:
-		ResourceLoader.load_threaded_request(p)
+		Reads.ask(p)
 	while paths.any(func(p: String) -> bool: return ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
 		await get_tree().process_frame
 	return paths.map(func(p: String) -> Resource: return ResourceLoader.load_threaded_get(p))

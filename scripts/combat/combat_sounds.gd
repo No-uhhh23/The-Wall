@@ -98,7 +98,7 @@ static func warm() -> void:
 		if not _paths.has(event):
 			_paths[event] = []
 		_paths[event].append(path)
-		if ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
+		if Reads.ask(path, "AudioStream") == OK:
 			_pending[path] = true
 	var bare := SYNTHESISED.filter(func(e: String) -> bool: return not _paths.has(e))
 	WorkerThreadPool.add_task(_synth_ahead.bind(bare), false, "combat sounds: synthesise")

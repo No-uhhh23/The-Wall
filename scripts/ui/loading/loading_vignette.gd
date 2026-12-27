@@ -276,7 +276,7 @@ func load_later(path: String, done: Callable) -> void:
 	if ResourceLoader.has_cached(path):
 		done.call(load(path))
 		return
-	ResourceLoader.load_threaded_request(path)
+	Reads.ask(path)
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	var res := ResourceLoader.load_threaded_get(path)
@@ -295,7 +295,7 @@ func _hang(tr: TextureRect, art: String) -> void:
 		tr.texture = load(art)
 		return
 	tr.modulate.a = 0.0
-	ResourceLoader.load_threaded_request(art)
+	Reads.ask(art)
 	while ResourceLoader.load_threaded_get_status(art) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 	var tex := ResourceLoader.load_threaded_get(art) as Texture2D   # always taken, or it stays queued
