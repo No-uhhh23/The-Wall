@@ -276,6 +276,8 @@ static func deal_damage(attacker: Node, target: Node, amount: float, info: Dicti
 	var dealt := 0.0
 	var h := health_of(target)
 	if h:
+		if attacker is Adventurer and attacker.level > 0:      # no single blow of a rival decides it
+			info["most"] = h.max_health * RivalSpawner.BLOW_MOST
 		dealt = h.take_damage(dmg, attacker, info)
 		if duel and are_dueling(attacker, target) and h.health <= 1.0:
 			info["yielded"] = true
@@ -723,10 +725,11 @@ static func _ground_below(n: Node3D) -> Vector3:
 
 ## Something worth carrying, for NPC packs. Uses the item catalogue
 ## (ItemCatalog.random_loot()) once the armour and weapons thread has one.
-static func random_loot() -> Dictionary:
+static func random_loot(level := 0) -> Dictionary:
 	# Mostly trade goods, sometimes a piece of gear from the armoury.
 	if randf() < 0.35 and ItemCatalog.all_ids().size() > 0:
-		var gid := ItemCatalog.random_drop(randi_range(1, 3))
+		var tier := EconomyBalance.gear_tier_for_level(level)
+		var gid := ItemCatalog.random_drop(randi_range(1, 3) if level < 1 else randi_range(maxi(tier - 1, 1), tier))
 		if gid != "":
 			var gi := ItemCatalog.get_item(gid)
 			return {"id": gid, "count": 1, "name": gi.get("name", gid), "value": gi.get("value", 0)}

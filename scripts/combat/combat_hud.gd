@@ -260,6 +260,8 @@ func _process(delta: float) -> void:
 			_target_box.offset_top = from
 			_target_box.offset_bottom = from + 94.0
 		_target_name.text = Combat.display_name_of(_target)
+		if _target is Adventurer and _target.level > 0:
+			_target_name.text += "  ·  Lv %d" % _target.level
 		var th := Combat.health_of(_target)
 		if th:
 			_target_bar.value = th.ratio()

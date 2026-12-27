@@ -16,6 +16,8 @@ const KEEP_BACK := 1 << 20
 const PERSON := 1 << 21
 
 @export var display_name: String = "Adventurer"
+## Rivals beyond the Wall show theirs after the name, as monsters do; 0: nobody asks.
+var level := 0
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
 @export var walk_speed: float = 5.0
 @export var sprint_speed: float = 9.0
@@ -97,7 +99,7 @@ var face := -1
 func _ready() -> void:
 	if collision_layer & 1:
 		collision_layer |= PERSON
-	_name_label.text = display_name
+	_name_label.text = display_name if level < 1 else "%s  ·  Lv %d" % [display_name, level]
 	if has_node("PlayerController"):
 		# You know who you are: nothing over your own head, ever.
 		_name_label.text = ""

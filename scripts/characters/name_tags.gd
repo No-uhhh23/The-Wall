@@ -38,7 +38,8 @@ static func add(tag: Label3D) -> void:
 static func taken() -> Dictionary:
 	var out := {}
 	for t in _tags:
-		out[t.text] = true
+		var who := t.get_parent()
+		out[String(who.display_name) if who is Adventurer else t.text] = true
 	for g: Dictionary in PlayerData.grudges:
 		if g.state in PlayerData.UNSETTLED:
 			out[g.killer] = true

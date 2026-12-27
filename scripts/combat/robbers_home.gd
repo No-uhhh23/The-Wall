@@ -94,7 +94,9 @@ static func looks_of(g: Dictionary) -> Dictionary:
 	if not who.get("kit", "") in RivalSpawner.KITS:
 		who["kit"] = "sword"
 	who["name"] = g.killer
-	who.merge({"shield": false, "wears": RivalSpawner.Wardrobe.fighter_kit(3, rng), "look": rng.randi()})
+	who.merge({"shield": false, "look": rng.randi()})
+	if not who.has("arms"):      # from before rivals had a level: yours of now, near enough
+		RivalSpawner.at_level(who, int(who.get("level", maxi(PlayerData.level - 1, 1))), rng)
 	return who
 
 

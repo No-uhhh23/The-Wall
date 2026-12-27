@@ -236,6 +236,28 @@ static func mark_first_kill(mob: Node) -> void:
 	mob.set_meta("first_kill", not PlayerData.bosses_slain.has(kind))
 
 
+## How strong a rival adventurer is against the bare numbers of their class and kind of weapon: [level, health, blow].
+## Set by fights of a bot in gear of the level against them (tools: rivals.gd), even at every level.
+const RIVAL_STRENGTH := [[1, 0.8, 0.53], [5, 0.86, 0.55], [12, 1.18, 0.75], [20, 1.4, 0.82], [30, 1.85, 0.97], [40, 2.16, 1.06]]
+const RIVAL_LEVELS := 2        # as far from yours as they come
+
+
+static func rival_level(player_level: int = -1, first := false) -> int:
+	var lv := PlayerData.level if player_level < 1 else player_level
+	return clampi(lv - 1 if first else lv + randi_range(-RIVAL_LEVELS, RIVAL_LEVELS), 1, MAX_MOB_LEVEL)
+
+
+## x: health, y: blow.
+static func rival_strength(level: int) -> Vector2:
+	var low: Array = RIVAL_STRENGTH[0]
+	for high: Array in RIVAL_STRENGTH:
+		if level <= high[0]:
+			var k := inverse_lerp(low[0], high[0], level) if high[0] > low[0] else 1.0
+			return Vector2(lerpf(low[1], high[1], k), lerpf(low[2], high[2], k))
+		low = high
+	return Vector2(low[1], low[2])
+
+
 static func rival_gold(player_level: int = -1) -> int:
 	if player_level < 1:
 		player_level = PlayerData.level
