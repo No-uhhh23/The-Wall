@@ -34,6 +34,14 @@ const STYLES := {
 @export var duel_willingness: float = 0.65
 @export var notice_range: float = 22.0
 
+## Rivals beyond the Wall fight you one at a time, and let you go.
+const WAITS_AT := 7.5          # metres from you, while another one has their turn
+const STRUCK_BACK := 4.0       # hit one who waits, and for this long they fight, too
+const LETS_GO := 25.0          # you are this far away
+const NEXT := 0.6              # braver than this and the next one still comes, once the one before is beaten
+const BREATH := 8.0            # and leaves you these seconds first
+const DRY := 15.0              # or this many seconds without a blow, and out of reach
+
 var body: CharacterBody3D
 var combatant: Combatant
 var mode: int = Mode.PEACE
@@ -61,6 +69,11 @@ var _flee_t := 0.0
 var _mercy_t := 0.0
 var _spared_by: Dictionary = {}   # node -> true: they let us live; we don't fight them again
 var _low_barked := false
+var _since := 0                # when this fight began, for whose turn it is (msec)
+var _dry := 0.0
+var _struck := 0.0
+var _waited := false           # for their turn
+var _breath := 0.0
 
 
 func _ready() -> void:
@@ -128,6 +141,10 @@ func _on_damaged(_amount: float, source: Node, _info: Dictionary) -> void:
 
 
 func _on_hit_landed(attacker: Node, target: Node, _amount: float, info: Dictionary) -> void:
+	if (attacker == body and target == self.target) or (target == body and attacker == self.target):
+		_dry = 0.0
+		if target == body:
+			_struck = STRUCK_BACK
 	# Parried them: strike back before they recover.
 	if target == body and info.get("parried", false) and attacker == self.target:
 		_riposte_now = true
@@ -162,6 +179,11 @@ func _fight(t: Node3D) -> void:
 	mode = Mode.FIGHT
 	_attack_cd = randf_range(0.3, 0.8)
 	_low_barked = false
+	_dry = 0.0
+	_waited = false
+	_breath = 0.0
+	if was != Mode.FIGHT:
+		_since = Combat.now_msec()
 	if was == Mode.PEACE and Combat.is_local_player(t) and not combatant.in_duel():
 		CombatDepth.bark(body, "taunt")
 
@@ -218,10 +240,40 @@ func _scan(delta: float) -> void:
 			continue
 		if not NpcBrain.kept_at((n as Node3D).global_position).is_empty():
 			continue      # in the middle of a fight that is theirs alone: later, perhaps
+		if _is_rival() and _first_on(n) != null:
+			continue      # somebody is at them already: later, perhaps
 		_decided[n] = true
 		if randf() < aggression:
 			_fight(n)
 			return
+
+
+func _is_rival() -> bool:
+	return body is Adventurer and (body as Adventurer).level > 0 and body.has_meta("stranger") and not combatant.in_duel()
+
+
+## The rival who has been fighting `who` the longest, other than this one.
+func _first_on(who: Node3D) -> NpcCombatBrain:
+	var first: NpcCombatBrain = null
+	for n in get_tree().get_nodes_in_group("rivals"):
+		var b := n.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
+		if b == null or b == self or b.mode != Mode.FIGHT or b.target != who or b.combatant.is_dead() or not b._is_rival():
+			continue
+		if n.global_position.distance_to(who.global_position) < LETS_GO and (first == null or b._since < first._since):
+			first = b
+	return first
+
+
+## Stands off and watches until it is their turn.
+func _wait_turn(dir: Vector3, dist: float, delta: float) -> void:
+	_strafe_t -= delta
+	if _strafe_t <= 0.0:
+		_strafe = [-1.0, 1.0, 0.0].pick_random()
+		_strafe_t = randf_range(1.6, 3.2)
+	combatant.want_block = false
+	combatant.hold_attack = false
+	body.wants_sprint = dist > WAITS_AT + 6.0
+	body.move_intent = (dir * clampf((dist - WAITS_AT) * 0.6, -0.8, 1.0) + dir.cross(Vector3.UP) * _strafe * 0.4).limit_length(1.0)
 
 
 func _range() -> float:
@@ -262,6 +314,31 @@ func _tick_fight(delta: float) -> void:
 	var dir := to / maxf(dist, 0.01)
 	combatant.lock_target = target
 	combatant.aim_point = Combat.aim_point_of(target)
+	if _is_rival() and Combat.faction_of(target) == &"player":
+		_struck = maxf(_struck - delta, 0.0)
+		var first := _first_on(target)
+		if first and _struck <= 0.0 and (first._since < _since or (first._since == _since and first.get_instance_id() < get_instance_id())):
+			_dry = 0.0
+			_waited = true
+			_wait_turn(dir, dist, delta)
+			return
+		if _waited and _struck <= 0.0:      # the one before is beaten, or has let go
+			_waited = false
+			if courage < NEXT:
+				_calm()
+				return
+			_breath = BREATH
+		if _struck > 0.0:
+			_waited = false
+			_breath = 0.0
+		if _breath > 0.0:
+			_breath -= delta
+			_wait_turn(dir, dist, delta)
+			return
+		_dry += delta
+		if dist > LETS_GO or (_dry > DRY and dist > _range() + 2.0):
+			_calm()
+			return
 	var want := _range()
 
 	_strafe_t -= delta
