@@ -159,6 +159,7 @@ func _run() -> void:
 	ok(Notices.told.is_empty(), "nothing while the fight is on")
 	Notices.fight_top = 0.0
 	Notices.tell("A deed.", 4.2, "Deed earned")
+	notes._card.reparent(notes._rows, false)      # what the end of any fight does, card or not
 	var from := Time.get_ticks_usec()
 	notes._process(0.0)
 	var cost := Time.get_ticks_usec() - from

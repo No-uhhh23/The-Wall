@@ -5,6 +5,8 @@ extends HBoxContainer
 
 const STAY := 7.0
 
+var holds := &""      # what it is filled with
+
 var _box: PanelContainer
 var _glyph: ItemGlyph
 var _name: Label
@@ -42,6 +44,7 @@ func _init() -> void:
 
 
 func fill(id: StringName, why: String) -> void:
+	holds = id
 	var it := PlayerData.item(id)
 	var edge := UiTheme.rarity_color(it.rarity)
 	_glyph.item = it
@@ -50,7 +53,11 @@ func fill(id: StringName, why: String) -> void:
 	_box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.05, 0.72), Color(edge, 0.75), 2, 4, Vector4(6, 6, 6, 6)))
 	_why.text = why
 	_why.visible = why != ""
-	_key.visible = PlayerData.count_of(id) > 0      # in your hand already: nothing left to do
+
+
+## In your hand already: no key, nothing left to do.
+func offer() -> void:
+	_key.visible = PlayerData.count_of(holds) > 0
 
 
 func _words(where: Node, size: int, color: Color) -> Label:

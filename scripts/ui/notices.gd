@@ -301,10 +301,13 @@ func _tick_notice(delta: float) -> void:
 			return
 		_notice = {}
 		_show_find(false)
+	if not PlayerData.first_card.is_empty() and _find.holds != StringName(str(PlayerData.first_card.id)):
+		_find.fill(StringName(str(PlayerData.first_card.id)), str(PlayerData.first_card.why))      # a frame of its own, long before it is shown
+		return
 	if _find_is_due():
-		_notice = {"text": PlayerData.item(StringName(str(PlayerData.first_card.id))).name, "title": "", "for": FindCard.STAY, "quick": false, "find": true}
+		var id := _find.holds
+		_notice = {"text": PlayerData.item(id).name, "title": "", "for": FindCard.STAY, "quick": false, "find": true}
 		_notice_t = 0.0
-		_find.fill(StringName(str(PlayerData.first_card.id)), str(PlayerData.first_card.why))
 		PlayerData.first_card = {}
 		_show_find(true)
 		_shade()
@@ -344,6 +347,8 @@ func _find_is_due() -> bool:
 
 
 func _show_find(on: bool) -> void:
+	if on:
+		_find.offer()
 	_find.visible = on
 	_title.get_parent().visible = not on
 
