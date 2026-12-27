@@ -32,6 +32,7 @@ extends RefCounted
 ## recordings: see audio/combat/CREDITS.md (and tools/sfx/ to rebuild them).
 ## ctx keys (all optional): weight (kg), weapon_type, volume_db, pitch.
 
+const Mix := preload("res://scripts/audio/mix.gd")
 const DIR := "res://audio/combat/"
 const RATE := 22050
 const MAX_VOICES := 24      # positional players
@@ -112,6 +113,8 @@ static func play(event: String, at: Vector3, ctx: Dictionary = {}) -> void:
 	if p == null:
 		return
 	p.stream = takes[randi() % takes.size()]
+	if event == "perilous" and AudioServer.get_bus_index(Mix.WARNING) >= 0:
+		p.bus = Mix.WARNING      # heard over any talk
 	p.volume_db = float(ctx.get("volume_db", _default_db(event)))
 	var pitch := float(ctx.get("pitch", 1.0))
 	if ctx.has("weight") and event.begins_with("swing"):
@@ -132,6 +135,8 @@ static func play_2d(event: String, ctx: Dictionary = {}) -> void:
 	if p == null:
 		return
 	p.stream = takes[randi() % takes.size()]
+	if event == "perilous" and AudioServer.get_bus_index(Mix.WARNING) >= 0:
+		p.bus = Mix.WARNING      # heard over any talk
 	p.volume_db = float(ctx.get("volume_db", _default_db(event) - 3.0))
 	p.pitch_scale = maxf(float(ctx.get("pitch", 1.0)) * randf_range(0.95, 1.05), 0.2)
 	p.play()

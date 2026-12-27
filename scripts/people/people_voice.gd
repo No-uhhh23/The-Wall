@@ -42,6 +42,8 @@ const BARK_RANGE := 26.0
 ## Full level out to this many metres, then -6 dB per doubling.
 const BARK_NEAR := 2.5
 const BARK_DB := -3.0
+## In a fight people shout.
+const SHOUT_DB := 4.0
 ## Conversation lines: closer range, gentler pan, no muffling.
 const TALK_NEAR := 3.5
 const TALK_DB := -1.0
@@ -50,8 +52,11 @@ const TALK_PAN := 0.55
 ## Rendered clips are mastered hot (about -19 dBFS RMS); games anchor speech
 ## nearer -23/-24 LUFS, so the Voice bus trims them.
 const VOICE_BUS_DB := -4.0
-## Music dips this far while someone is speaking, as most games do.
-const MUSIC_DUCK_DB := -5.0
+## The rest of the sound dips while someone is speaking, as in most games (Mix.DIPS):
+## in full for a conversation or a bark this near, not at all for one out of earshot.
+const Mix := preload("res://scripts/audio/mix.gd")
+const HEED_NEAR := 9.0
+const HEED_FAR := 14.0
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SHELF := 3 * 1024 * 1024      # bytes of clips kept for saying again
 const TOO_LATE := 1500              # ms after which a word in passing is let go
@@ -75,8 +80,8 @@ var _read := {"done": true}      # its clips
 var _tickets := 0
 var _talk: AudioStreamPlayer3D   # the speaker's own mouth during a dialogue line
 var _box: Node                   # the DialogueBox we listen to
-var _duck: AudioEffectAmplify
-var _duck_db := 0.0
+var _barks: Array[AudioStreamPlayer3D] = []      # words in passing, being said
+var _dip := 0.0                  # how far the rest is pushed down, 0..1
 
 
 func _ready() -> void:
@@ -150,7 +155,6 @@ func active_mode() -> String:
 
 
 ## Speech gets its own bus (trimmed to sit under the mix like game dialogue)
-## and a ducker on the Music bus.
 func _ensure_voice_bus() -> void:
 	var idx := AudioServer.get_bus_index(&"Voice")
 	if idx < 0:
@@ -161,34 +165,31 @@ func _ensure_voice_bus() -> void:
 	AudioServer.set_bus_volume_db(idx, VOICE_BUS_DB)
 
 
-func _music_duck() -> AudioEffectAmplify:
-	if _duck:
-		return _duck
-	var mi := AudioServer.get_bus_index(&"Music")
-	if mi < 0:
-		return null
-	for i in AudioServer.get_bus_effect_count(mi):
-		var e := AudioServer.get_bus_effect(mi, i)
-		if e is AudioEffectAmplify and e.resource_name == "VoiceDuck":
-			_duck = e
-			return _duck
-	_duck = AudioEffectAmplify.new()
-	_duck.resource_name = "VoiceDuck"
-	_duck.volume_db = 0.0
-	AudioServer.add_bus_effect(mi, _duck, 0)
-	return _duck
-
-
 func _process(delta: float) -> void:
 	if not _now.is_empty() and _read.done:
 		_clips_read()
 	var speaking := (_player and _player.playing) or (_talk and is_instance_valid(_talk) and _talk.playing) or _speaking_tts
-	var want := MUSIC_DUCK_DB if speaking else 0.0
+	var want := 1.0 if speaking else _heed()
 	# Quick to dip, slow to come back.
-	_duck_db = move_toward(_duck_db, want, delta * (20.0 if want < _duck_db else 4.0))
-	var d := _music_duck()
-	if d and absf(d.volume_db - _duck_db) > 0.01:
-		d.volume_db = _duck_db
+	var was := _dip
+	_dip = move_toward(_dip, want, delta * (4.0 if want > _dip else 0.8))
+	if _dip != was:
+		Mix.dip(_dip)
+
+
+## How much the barks around you are meant for your ears, 0..1.
+func _heed() -> float:
+	if _barks.is_empty():
+		return 0.0
+	var ear := get_viewport().get_camera_3d()
+	var most := 0.0
+	for i in range(_barks.size() - 1, -1, -1):
+		var p := _barks[i]
+		if not is_instance_valid(p) or not p.is_inside_tree() or not p.playing:
+			_barks.remove_at(i)
+		elif ear:
+			most = maxf(most, 1.0 - smoothstep(HEED_NEAR, HEED_FAR, ear.global_position.distance_to(p.global_position)))
+	return most
 
 
 static func _voice_bus() -> StringName:
@@ -602,6 +603,12 @@ func _start(player: Node, paths: Array) -> void:
 		(player as AudioStreamPlayer).volume_db = db
 	elif player is AudioStreamPlayer3D:
 		(player as AudioStreamPlayer3D).volume_db = db + float(player.get_meta("voice_db", BARK_DB))
+		if player != _talk:
+			var c := Combat.combatant_of(player.get_parent())
+			if c and c.in_combat():
+				player.volume_db += SHOUT_DB
+			if not _barks.has(player):
+				_barks.append(player)
 	player.play()
 
 

@@ -308,3 +308,4 @@ static func _set_bus_volume(bus_name: String, linear: float) -> void:
 		AudioServer.set_bus_send(idx, "Master")
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(linear, 0.0001)))
 	AudioServer.set_bus_mute(idx, linear <= 0.001)
+	preload("res://scripts/audio/mix.gd").dress(bus_name)

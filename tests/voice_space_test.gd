@@ -63,13 +63,12 @@ func _run() -> void:
 	voice.watch(box)
 	box.line_shown.emit("Kes", "Oh, it's you.")
 	_check(voice._talk != null and voice._talk.get_parent() == npc, "dialogue line plays from Kes herself")
-	var lr: Vector2 = await _peak(&"Voice")
+	var lr: Vector2 = await _peak(&"Voice", 0.5)
+	_check(voice._dip > 0.4, "everything else dips under speech (%.2f)" % voice._dip)
 	print("  dialogue L %.1f dB  R %.1f dB" % [lr.x, lr.y])
 	_check(lr.x > -60.0, "dialogue is audible")
 	_check(lr.x > lr.y + 1.0 and lr.y > lr.x - 12.0, "left of you sounds left, but not only in one ear")
 	_check(lr.x < -6.0, "dialogue is not hot (%.1f dBFS peak)" % lr.x)
-	var duck := voice._music_duck() as AudioEffectAmplify
-	_check(duck == null or duck.volume_db < -2.0, "music ducks under speech (%s)" % (str(duck.volume_db) if duck else "no music bus"))
 	voice.stop()
 	await create_timer(0.3).timeout
 
