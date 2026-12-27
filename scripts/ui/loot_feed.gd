@@ -7,6 +7,7 @@ extends CanvasLayer
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const MOST := 6                  # rows at once; the rest follow as these leave
 const HOLD := 3.4
+const HOLD_BETTER := 6.0         # time to read what it is, and for the key to the pack
 const EVERY := 0.09              # one after the other
 const SLIDE := 60.0
 const RARITY := ["legendary", "epic", "rare", "uncommon", "common"]
@@ -30,10 +31,15 @@ static func took(items: Array, gold := 0) -> void:
 			new.append({"item": it, "count": int(e.get("count", 1))})
 		else:
 			same[0].count += int(e.get("count", 1))
-	new.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return RARITY.find(a.item.rarity) < RARITY.find(b.item.rarity))
+	new.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _rank(a.item) < _rank(b.item))
 	if gold > 0:
 		new.append({"gold": gold})
 	_it._queue.append_array(new)
+
+
+## What beats your own first, then the rarest.
+static func _rank(it: Dictionary) -> int:
+	return -1 if GearCompare.beats_worn(it.id) else RARITY.find(it.rarity)
 
 
 func _ready() -> void:
@@ -77,7 +83,14 @@ func _show(what: Dictionary) -> void:
 	name_l.add_theme_font_size_override("font_size", 17)
 	name_l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.05, 0.85))
 	name_l.add_theme_constant_override("outline_size", 6)
-	row.add_child(name_l)
+	var lines := VBoxContainer.new()
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", -4)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lines)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lines.add_child(name_l)
+	var hold := HOLD
 	var box := PanelContainer.new()
 	box.custom_minimum_size = Vector2(32, 32)
 	row.add_child(box)
@@ -96,6 +109,31 @@ func _show(what: Dictionary) -> void:
 		g.item = what.item
 		g.mark(what.item.id)
 		box.add_child(g)
+		if g.better:
+			hold = HOLD_BETTER
+			holder.custom_minimum_size.y = 46.0
+			box.custom_minimum_size = Vector2(44, 44)
+			var up := UiTheme.label("")
+			up.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			up.add_theme_font_size_override("font_size", 14)
+			up.add_theme_color_override("font_color", UiTheme.C.good)
+			up.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.05, 0.85))
+			up.add_theme_constant_override("outline_size", 5)
+			up.text = "Better than yours"
+			var under := UiTheme.hbox(7)
+			under.alignment = BoxContainer.ALIGNMENT_END
+			under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lines.add_theme_constant_override("separation", 0)
+			lines.add_child(under)
+			under.add_child(up)
+			var cap := PanelContainer.new()          # the key to the pack
+			cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cap.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.05, 0.8), Color(UiTheme.C.ivory, 0.6), 1, 3, Vector4(6, 0, 6, 1)))
+			var key := UiTheme.label("")
+			key.add_theme_font_size_override("font_size", 13)
+			Controls.say(key, "{menu_inventory}")
+			cap.add_child(key)
+			under.add_child(cap)
 	name_l.add_theme_color_override("font_color", edge.lerp(UiTheme.C.ivory, 0.3))
 	box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.05, 0.72), Color(edge, 0.6), 1, 3, Vector4(4, 4, 4, 4)))
 
@@ -104,7 +142,7 @@ func _show(what: Dictionary) -> void:
 	var tw := holder.create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw.tween_property(row, "position:x", 0.0, 0.35)
 	tw.parallel().tween_property(row, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(HOLD)
+	tw.tween_interval(hold)
 	tw.tween_property(row, "modulate:a", 0.0, 0.4)
 	tw.tween_property(holder, "custom_minimum_size:y", 0.0, 0.15)      # the ones above come down gently
 	tw.tween_callback(holder.queue_free)

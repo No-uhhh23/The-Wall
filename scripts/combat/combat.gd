@@ -635,7 +635,12 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	SkillRuntime.on_monster_kill(mob, killer, boss, max_hp)
 	var items: Array = []
 	if mob.has_method("roll_loot"):
-		for e in mob.call("roll_loot"):
+		var had: Array = mob.call("roll_loot")
+		if mob is Mob and is_yours(killer) and SkillRuntime.beyond:
+			var gear := GearFinds.on_kill(mob, (mob as Mob)._rng)
+			if gear != &"":
+				had.append({"id": gear, "count": 1})
+		for e in had:
 			var id := StringName(str(e.get("id", "")))
 			if id == &"":
 				continue

@@ -26,7 +26,17 @@ static func beats_worn(id: StringName) -> bool:
 
 
 static func _beats_weapon(id: StringName, it: Dictionary, slot: String) -> bool:
-	var family := _family(it)
+	var best := _best_ready(_family(it))
+	if best >= 0.0:
+		return _power(id) > best * MARGIN
+	if PlayerData.equipment.has(slot):
+		return false             # another way of fighting, not a better one
+	var main := StringName(str(PlayerData.equipment.get("main_hand", "")))
+	return slot == "main_hand" or main == &"" or not PlayerData.item(main).get("two_handed", false)
+
+
+## The strongest of a family in your weapon slots, -1 without one.
+static func _best_ready(family: String) -> float:
 	var best := -1.0
 	for i in PlayerData.weapon_sets.size():
 		var held := PlayerData.hands_of(i)
@@ -34,12 +44,28 @@ static func _beats_weapon(id: StringName, it: Dictionary, slot: String) -> bool:
 			var other := StringName(str(held[hand]))
 			if _family(PlayerData.item(other)) == family:
 				best = maxf(best, _power(other))
-	if best >= 0.0:
-		return _power(id) > best * MARGIN
-	if PlayerData.equipment.has(slot):
-		return false             # another way of fighting, not a better one
-	var main := StringName(str(PlayerData.equipment.get("main_hand", "")))
-	return slot == "main_hand" or main == &"" or not PlayerData.item(main).get("two_handed", false)
+	return best
+
+
+## Better than everything of its place in the bag, too.
+static func beats_bag(id: StringName) -> bool:
+	var it := PlayerData.item(id)
+	for e: Dictionary in PlayerData.bag:
+		var other := PlayerData.item(StringName(str(e.id)))
+		if other.get("slot", "") != it.slot:
+			continue
+		if it.slot in PlayerData.HANDS:
+			if _family(other) == _family(it) and _power(id) <= _power(StringName(str(e.id))) * MARGIN:
+				return false
+		elif float(it.stats.get("armor", 0)) <= float(other.stats.get("armor", 0)):
+			return false
+	return true
+
+
+## How many times as strong as the best of its family you carry ready (1 = none to compare).
+static func gain(id: StringName) -> float:
+	var best := _best_ready(_family(PlayerData.item(id)))
+	return _power(id) / best if best > 0.0 else 1.0
 
 
 static func _family(it: Dictionary) -> String:

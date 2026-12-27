@@ -71,8 +71,10 @@ func _levels() -> void:
 func _kill_value(level: int, rolls := 60) -> Dictionary:
 	var gold := 0.0
 	var parts := 0.0
+	var gear := 0.0
 	var xp := 0.0
 	var n := 0
+	PlayerData.first_find = true      # that one is a gift, not a wage
 	var missing := {}
 	for id in MobCatalog.MOBS:
 		var d: Dictionary = MobCatalog.MOBS[id]
@@ -88,10 +90,12 @@ func _kill_value(level: int, rolls := 60) -> Dictionary:
 					missing[e.id] = true
 					v = Combat.MONSTER_LOOT_VALUE
 				parts += v * int(e.count) * 0.85
+			for i in 10:                  # rare and dear: more rolls for a steady number
+				gear += int(PlayerData.item(GearFinds.on_kill(m, m._rng)).get("value", 0)) * 0.085
 			xp += EconomyBalance.kill_xp(m.max_health, false)
 			n += 1
 		m.free()
-	return {"gold": gold / n, "parts": parts / n, "xp": xp / n, "missing": missing.keys()}
+	return {"gold": gold / n, "parts": parts / n, "gear": gear / n, "xp": xp / n, "missing": missing.keys()}
 
 
 func _kill_rewards() -> void:
@@ -99,8 +103,9 @@ func _kill_rewards() -> void:
 	var prev := 0.0
 	for lvl in [1, 10, 20, 30, 40]:
 		var k := _kill_value(lvl)
-		var total: float = k.gold + k.parts
-		print("    level %2d: gold %5.1f  parts %5.1f  = %5.1f   xp %5.1f   (~%d a run of 18 kills)" % [lvl, k.gold, k.parts, total, k.xp, int(total * 18)])
+		var total: float = k.gold + k.parts + k.gear
+		ok(k.gear < total * 0.11, "weapons and armour are about a tenth of what a level %d kill pays (%.1f of %.1f)" % [lvl, k.gear, total])
+		print("    level %2d: gold %5.1f  parts %5.1f  gear %4.1f  = %5.1f   xp %5.1f   (~%d a run of 18 kills)" % [lvl, k.gold, k.parts, k.gear, total, k.xp, int(total * 18)])
 		ok(total > prev, "kills pay more at level %d" % lvl)
 		prev = total
 		if lvl == 1:
