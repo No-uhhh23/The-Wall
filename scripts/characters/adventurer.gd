@@ -46,6 +46,7 @@ var gravity_scale: float = 1.0
 ## Water surface height for the current scene (-INF = no swimmable water).
 ## The land beyond sets this to its sea level; the outpost has none.
 static var water_level: float = -INF
+static var lake_at := Callable()      # (x, z) -> its level there, where the water ends somewhere (beyond.gd)
 const SWIM_DEPTH := 1.35    # feet this far under the surface = float, head above water
 var swimming: bool = false
 

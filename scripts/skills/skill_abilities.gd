@@ -147,7 +147,8 @@ static func _clear_distance(sc: SkillCaster, dir: Vector3, want: float) -> float
 
 
 ## Where a body that moves up to `want` along `dir` ends: as far as the way is clear, and
-## then back to where the whole body fits. Creatures don't stop it. INF: less than `least` is free.
+## then back to where the whole body fits, short of a deadly drop. Creatures don't stop it. INF:
+## less than `least` is free.
 static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, drop: float) -> Vector3:
 	var ex: Array[RID] = [sc.body.get_rid()]
 	for n in sc.get_tree().get_nodes_in_group("damageable"):
@@ -163,17 +164,47 @@ static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, d
 	q.exclude = ex
 	var part := sc.body.get_world_3d().direct_space_state.cast_motion(q)
 	var dist := want if part[1] >= 1.0 else maxf(part[0] * want - 0.45, 0.0)
+	var edge := false
 	while dist >= least:
 		var to := Standing.ground(sc.body, from + dir * dist, ex)
 		if to.is_finite() and from.y - to.y <= drop:
+			if edge:                                   # not on the very brink
+				var back := Standing.ground(sc.body, from + dir * maxf(dist - 0.6, 0.0), ex)
+				return back if back.is_finite() and absf(back.y - to.y) < 1.0 else to
 			return to
 		to = from + dir * dist                         # over a drop: out into the air, as far as asked
-		if _is_drop(sc, to, drop, ex) and Standing.fits(sc.body, to, ex):
+		if _is_deadly(sc, to, ex):
+			edge = true
+		elif _is_drop(sc, to, drop, ex) and Standing.fits(sc.body, to, ex):
 			return to
 		if dist <= least:
 			break
 		dist = maxf(dist - 0.5, least)
-	return Vector3.INF
+	return from if edge else Vector3.INF               # at the brink already: the skill still works, on the spot
+
+
+## A fall from here would kill. Ground too steep to stand on is no end of it: the look goes on
+## down the slope, to where a body comes to rest.
+static func _is_deadly(sc: SkillCaster, p: Vector3, ex: Array[RID]) -> bool:
+	if sc.body.fall == null:
+		return false
+	var space := sc.body.get_world_3d().direct_space_state
+	var stands := cos(sc.body.floor_max_angle) + 0.03
+	var at := p + Vector3.UP * 0.3
+	for i in 24:             # a metre further each: past DEADLY on anything that steep
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, Vector3(at.x, p.y - FallDamage.LOOK_DOWN, at.z), sc.body.collision_mask, ex))
+		var lake: float = Adventurer.water_level if Adventurer.lake_at.is_null() else Adventurer.lake_at.call(at.x, at.z)
+		if hit.is_empty():
+			return lake < p.y - FallDamage.LOOK_DOWN
+		if lake - hit.position.y >= Adventurer.SWIM_DEPTH:
+			return false
+		if p.y - hit.position.y >= FallDamage.DEADLY:
+			return true
+		var n: Vector3 = hit.normal
+		if n.y >= stands:
+			return false
+		at = hit.position + Vector3(n.x, 0.0, n.z).normalized() + Vector3.UP * 1.5      # over the foot of the next rise
+	return false
 
 
 static func _is_drop(sc: SkillCaster, p: Vector3, drop: float, ex: Array[RID]) -> bool:

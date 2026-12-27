@@ -72,6 +72,7 @@ var _climb_grace := 0.0
 var _takeoff_hold := 0.0
 var _land_t := 0.0
 var _off_floor := 0.0
+var _under_foot := false     # its body lets the player through until they have stepped away
 var _hud: CanvasLayer
 var _hint: Label
 var _scent_t := 0.0
@@ -187,17 +188,70 @@ func call_to(at: Vector3) -> void:
 	if player:
 		side = player.global_basis.x
 		rotation.y = player.global_rotation.y
-	var p := at + side * (2.2 + _half.x)
-	global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
+	global_position = _place_near(at, side)
 	rig.spawn_in()
 
 
-func ground_y(x: float, z: float) -> float:
+## Room for the animal, seen from `at`: on the right if it can be, else round about, else on the
+## way the player came. On a steep hill it stands closer to the ground. With no room anywhere it
+## comes to stand where they are, and lets them through until they are up or have stepped away.
+func _place_near(at: Vector3, side: Vector3) -> Vector3:
+	_under_foot = false
+	_body.collision_layer = 1
+	_body.collision_mask = 1
+	for low: float in [0.7, 1.3]:
+		for off: float in [2.2, 3.4, 5.0]:
+			for turn: float in [0.0, 0.7, -0.7, PI, 1.4, -1.4, PI - 0.7, PI + 0.7]:
+				var p := at + side.rotated(Vector3.UP, -turn) * (off + _half.x)
+				p.y = ground_y(p.x, p.z, at.y)
+				if absf(p.y - at.y) < 1.8 + low and _has_room(p, low) and sees(at, p):
+					return p
+	if player and player.way_back:
+		for p in player.way_back.marks():
+			if _has_room(p, 0.7) and sees(at, p):
+				return p
+	_under_foot = true
+	_body.collision_layer = 0
+	_body.collision_mask = 0
+	return at
+
+
+## Nothing solid where the animal would stand. What is lower than `low` (stones, a slope) doesn't count.
+func _has_room(p: Vector3, low: float) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(_half.x * 2.0, maxf(_half.y * 2.0 - low, 0.4), _half.z * 2.0)
+	q.shape = box
+	q.transform = Transform3D(global_basis, p + global_basis * Vector3(0, low + box.size.y * 0.5, rig.middle))
+	q.exclude = [_body.get_rid()] if player == null else [_body.get_rid(), player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## No wall between two places, at the height of a chest. People and animals don't count.
+func sees(from: Vector3, to: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from + Vector3.UP * 1.2, to + Vector3.UP * 1.2, player.collision_mask if player else 1)
+	var skip: Array[RID] = [_body.get_rid()]
+	if player:
+		skip.append(player.get_rid())
+	for i in 6:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return true
+		if not hit.collider is CharacterBody3D:
+			return false
+		skip.append(hit.rid)
+	return false
+
+
+## `from`: somebody stands or floats at this height, and what they stand on (boards
+## over a lake) is what is asked for, not the land far under it.
+func ground_y(x: float, z: float, from := -INF) -> float:
 	if gen:
 		# A floor laid over the land (an arch's court, a bridge) counts.
 		var land: float = gen.height_at(x, z)
 		if is_inside_tree():
-			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, land + 1.6, z), Vector3(x, land + 0.02, z), 1)
+			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
 			if _body:
 				fq.exclude = [_body.get_rid()]
 			if rider is CollisionObject3D:
@@ -230,7 +284,7 @@ func is_ridden() -> bool:
 
 func can_ride() -> bool:
 	return rider == null and rig.lying() < 0.1 and player != null and is_instance_valid(player) and not player.is_dead() \
-		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x
+		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x and sees(player.global_position, global_position)
 
 
 func ride(who: Adventurer = player) -> void:
@@ -248,7 +302,10 @@ func ride(who: Adventurer = player) -> void:
 		who.floor_max_angle = deg_to_rad(SUREFOOT_ANGLE)
 	_body.collision_layer = 0
 	_body.collision_mask = 0
-	who.global_position = Vector3(global_position.x, maxf(who.global_position.y, global_position.y) + 0.05, global_position.z)
+	# Up where it stands, if a rider fits there; else it comes under them.
+	var seat := Standing.rest(who, global_position, [_body.get_rid()])
+	if seat.is_finite():
+		who.global_position = Vector3(seat.x, maxf(who.global_position.y, seat.y) + 0.05, seat.z)
 	who.velocity = Vector3.ZERO
 	who.rotation.y = rotation.y
 	if who.look:
@@ -290,12 +347,13 @@ func dismount(step_off := true) -> void:
 			who.look.seated = false
 			rig.held_by(null)
 		if step_off:
-			# Down on the left, clear of the animal's flank.
-			var p := global_position - global_basis.x * (_half.x + 0.9)
-			who.global_position = Vector3(p.x, maxf(ground_y(p.x, p.z), global_position.y) + 0.1, p.z)
+			var down := _step_off(who)
+			_under_foot = not down.is_finite()      # no room round about: they stand where they sat
+			if not _under_foot:
+				who.global_position = down + Vector3.UP * 0.05
 			who.velocity = Vector3.ZERO
 	# If it was let go in the air or on a wall, it lands below.
-	global_position.y = ground_y(global_position.x, global_position.z)
+	global_position.y = ground_y(global_position.x, global_position.z, global_position.y)
 	rotation = Vector3(0, rotation.y, 0)
 	rig.rotation = Vector3.ZERO
 	rig.position = Vector3.ZERO
@@ -303,9 +361,24 @@ func dismount(step_off := true) -> void:
 	rig.fly = 0.0
 	rig.vert_speed = 0.0
 	rig.airborne = false
-	_body.collision_layer = 1
-	_body.collision_mask = 1
+	_body.collision_layer = 0 if _under_foot else 1
+	_body.collision_mask = 0 if _under_foot else 1
 	_hint.visible = false
+
+
+## Where a rider gets down: on the left, clear of the animal's flank, or on whichever side has room.
+func _step_off(who: Adventurer) -> Vector3:
+	var own: Array[RID] = [_body.get_rid()]
+	for way: Vector3 in [Vector3.LEFT * (_half.x + 0.9), Vector3.RIGHT * (_half.x + 0.9), Vector3.BACK * (_half.z + 0.9), Vector3.FORWARD * (_half.z + 0.9)]:
+		var p := global_position + global_basis * way
+		if not sees(global_position, p):
+			continue
+		var to := Standing.ground(who, p, own, 3.0)
+		if to.is_finite():
+			return to
+		if not who.is_on_floor() and Standing.fits(who, p, own):      # let go in the air
+			return p
+	return Vector3.INF
 
 
 ## The rider's own speeds changed while riding (Adventurer.set_foot_speeds):
@@ -347,6 +420,11 @@ func _seat_height_for(who: Adventurer) -> float:
 # ------------------------------------------------------------------ abilities
 
 func _physics_process(delta: float) -> void:
+	if _under_foot and (rider or player == null or player.global_position.distance_to(global_position) > _half.z + 0.8):
+		_under_foot = false
+		if rider == null:
+			_body.collision_layer = 1
+			_body.collision_mask = 1
 	if rider == null:
 		return
 	if not is_instance_valid(rider) or rider.is_dead():
@@ -596,7 +674,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			ride()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):
-		if player.global_position.distance_to(global_position) > CALL_DISTANCE:
+		if player.global_position.distance_to(global_position) > CALL_DISTANCE or not sees(player.global_position, global_position):
 			call_to(player.global_position)
 			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
 		else:
