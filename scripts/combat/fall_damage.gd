@@ -83,6 +83,13 @@ func after_move() -> void:
 			_slid += _sank * (1.0 - clampf(body.get_wall_normal().y, 0.0, 1.0))
 
 
+## Set down somewhere else by the game: whatever they fell so far is over.
+func moved() -> void:
+	_footing = false
+	_was = Vector3.INF
+	_clear()
+
+
 func _clear() -> void:
 	_height = 0.0
 	_slid = 0.0
