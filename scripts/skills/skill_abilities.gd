@@ -164,7 +164,6 @@ static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, d
 	q.exclude = ex
 	var part := sc.body.get_world_3d().direct_space_state.cast_motion(q)
 	var dist := want if part[1] >= 1.0 else maxf(part[0] * want - 0.45, 0.0)
-	var falling := _is_deadly(sc, from, ex)            # already over the abyss: any way on will do
 	var edge := false
 	while dist >= least:
 		var to := Standing.ground(sc.body, from + dir * dist, ex)
@@ -174,7 +173,7 @@ static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, d
 				return back if back.is_finite() and absf(back.y - to.y) < 1.0 else to
 			return to
 		to = from + dir * dist                         # over a drop: out into the air, as far as asked
-		if not falling and _is_deadly(sc, to, ex):
+		if _is_deadly(sc, to, ex):
 			edge = true
 		elif _is_drop(sc, to, drop, ex) and Standing.fits(sc.body, to, ex):
 			return to
@@ -184,15 +183,28 @@ static func _landing(sc: SkillCaster, dir: Vector3, want: float, least: float, d
 	return from if edge else Vector3.INF               # at the brink already: the skill still works, on the spot
 
 
-## A fall from here would kill.
+## A fall from here would kill. Ground too steep to stand on is no end of it: the look goes on
+## down the slope, to where a body comes to rest.
 static func _is_deadly(sc: SkillCaster, p: Vector3, ex: Array[RID]) -> bool:
 	if sc.body.fall == null:
 		return false
-	var hit := sc.body.get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, p + Vector3.DOWN * FallDamage.LOOK_DOWN, sc.body.collision_mask, ex))
-	if hit.is_empty():
-		return Adventurer.water_level < p.y - FallDamage.LOOK_DOWN
-	return p.y - hit.position.y >= FallDamage.DEADLY and Adventurer.water_level - hit.position.y < Adventurer.SWIM_DEPTH
+	var space := sc.body.get_world_3d().direct_space_state
+	var stands := cos(sc.body.floor_max_angle) + 0.03
+	var at := p + Vector3.UP * 0.3
+	for i in 24:             # a metre further each: past DEADLY on anything that steep
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, Vector3(at.x, p.y - FallDamage.LOOK_DOWN, at.z), sc.body.collision_mask, ex))
+		var lake: float = Adventurer.water_level if Adventurer.lake_at.is_null() else Adventurer.lake_at.call(at.x, at.z)
+		if hit.is_empty():
+			return lake < p.y - FallDamage.LOOK_DOWN
+		if lake - hit.position.y >= Adventurer.SWIM_DEPTH:
+			return false
+		if p.y - hit.position.y >= FallDamage.DEADLY:
+			return true
+		var n: Vector3 = hit.normal
+		if n.y >= stands:
+			return false
+		at = hit.position + Vector3(n.x, 0.0, n.z).normalized() + Vector3.UP * 1.5      # over the foot of the next rise
+	return false
 
 
 static func _is_drop(sc: SkillCaster, p: Vector3, drop: float, ex: Array[RID]) -> bool:

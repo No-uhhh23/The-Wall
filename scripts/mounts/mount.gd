@@ -203,7 +203,7 @@ func _place_near(at: Vector3, side: Vector3) -> Vector3:
 		for off: float in [2.2, 3.4, 5.0]:
 			for turn: float in [0.0, 0.7, -0.7, PI, 1.4, -1.4, PI - 0.7, PI + 0.7]:
 				var p := at + side.rotated(Vector3.UP, -turn) * (off + _half.x)
-				p.y = ground_y(p.x, p.z)
+				p.y = ground_y(p.x, p.z, at.y)
 				if absf(p.y - at.y) < 1.8 + low and _has_room(p, low) and sees(at, p):
 					return p
 	if player and player.way_back:
@@ -244,12 +244,14 @@ func sees(from: Vector3, to: Vector3) -> bool:
 	return false
 
 
-func ground_y(x: float, z: float) -> float:
+## `from`: somebody stands or floats at this height, and what they stand on (boards
+## over a lake) is what is asked for, not the land far under it.
+func ground_y(x: float, z: float, from := -INF) -> float:
 	if gen:
 		# A floor laid over the land (an arch's court, a bridge) counts.
 		var land: float = gen.height_at(x, z)
 		if is_inside_tree():
-			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, land + 1.6, z), Vector3(x, land + 0.02, z), 1)
+			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
 			if _body:
 				fq.exclude = [_body.get_rid()]
 			if rider is CollisionObject3D:
@@ -351,7 +353,7 @@ func dismount(step_off := true) -> void:
 				who.global_position = down + Vector3.UP * 0.05
 			who.velocity = Vector3.ZERO
 	# If it was let go in the air or on a wall, it lands below.
-	global_position.y = ground_y(global_position.x, global_position.z)
+	global_position.y = ground_y(global_position.x, global_position.z, global_position.y)
 	rotation = Vector3(0, rotation.y, 0)
 	rig.rotation = Vector3.ZERO
 	rig.position = Vector3.ZERO

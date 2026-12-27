@@ -56,6 +56,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
+	Adventurer.lake_at = _lake_at
 	_apply_art_style()
 	near.name = "BuildWhenNear"
 	near.by_distance = (Pace.screen or "--near" in OS.get_cmdline_user_args()) and not "--whole-land" in OS.get_cmdline_user_args()
@@ -94,9 +95,13 @@ func _physics_process(delta: float) -> void:
 	if player.global_position.y < (FALL_LIMIT if gen.rim.inside_by(player.global_position.x, player.global_position.z) > -4.0 else LEDGE_LIMIT):
 		_place_player(spawn_name)
 	# The lakes end at the rim: whoever goes over it falls, they do not swim in the air.
-	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL if gen.rim.inside_by(player.global_position.x, player.global_position.z) > 0.0 else -INF
+	Adventurer.water_level = _lake_at(player.global_position.x, player.global_position.z)
 	if rim_land.burns(player.global_position):
 		_burn(delta)
+
+
+func _lake_at(x: float, z: float) -> float:
+	return BeyondWorldGen.SEA_LEVEL if gen.rim.inside_by(x, z) > 0.0 else -INF
 
 
 ## The Cinder Horn's crater kills in about two seconds.
@@ -111,6 +116,7 @@ func _burn(delta: float) -> void:
 
 func _exit_tree() -> void:
 	Adventurer.water_level = -INF
+	Adventurer.lake_at = Callable()
 	if terrain._body:
 		Ways.clear_land(terrain._body.get_rid())
 	if _thread != null:
