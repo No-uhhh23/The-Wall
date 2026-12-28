@@ -19,6 +19,9 @@ func _run() -> void:
 	running = true
 	ok(await _sees(m, Vector3(0, 0, reach * 0.38)), "it hears you run behind it")
 	running = false
+	hero.clashed_ms = Time.get_ticks_msec()
+	ok(await _sees(m, Vector3(0, 0, reach * 0.38)), "and hears you fight")
+	hero.clashed_ms = -10000
 	m.poses = MobPoses.new(m.rig.motion)
 	m.poses.lie = 1.0
 	ok(not await _sees(m, Vector3(0, 0, -reach * 0.5)), "asleep it doesn't see you")
@@ -50,6 +53,30 @@ func _run() -> void:
 		await physics_frame
 	ok(pack[0].target == hero and pack[1].target == hero and pack[2].target == hero, "the pack comes together")
 	ok(pack[3].target == null, "one out of earshot goes on as before")
+	await _clear()
+	_hero()
+
+	# An archer on a castle's wall, 13 m up behind battlements of 1.8 m: it sees who comes, and its arrows get there.
+	var top := _box(Vector3(30, 1, 5), Vector3(0, 12.5, 0))
+	var rampart := _box(Vector3(30, 1.8, 0.5), Vector3(0, 13.9, -2.2))
+	var inner := _box(Vector3(30, 3, 0.5), Vector3(0, 14.5, 2.2))
+	var bow := await _mob(&"revenant_archer", Vector3(0, 13.1, -1.1))
+	bow.post_yaw = 0.0
+	bow.stay_put = true
+	hero.global_position = Vector3(3, 0.1, -16)
+	ok(not bow.notices(hero, 30.0), "behind battlements a creature sees nobody below")
+	bow.lookout = true
+	ok(bow.notices(hero, 30.0), "one posted there looks over them")
+	hero.global_position = Vector3(0, 0.1, 8)
+	ok(not bow.notices(hero, 30.0), "but not into the yard behind it")
+	hero.global_position = Vector3(3, 0.1, -16)
+	var had: float = Combat.health_of(hero).health
+	bow.ai_enabled = true
+	for i in 600:
+		await physics_frame
+	ok(Combat.health_of(hero).health < had, "and its arrows get over: %.0f health lost in 10 s" % (had - Combat.health_of(hero).health))
+	for n: Node in [top, rampart, inner]:
+		n.free()
 	await _clear()
 	_hero()
 
