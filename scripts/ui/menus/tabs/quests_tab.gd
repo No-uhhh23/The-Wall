@@ -95,6 +95,7 @@ func _ready() -> void:
 	# It grows as a whole (`_fit`), so its small letters need no floor of their own.
 	_row.set_meta(&"least", roundi(UiTheme.LEAST))
 	UiTheme.wear(_row)
+	_row.minimum_size_changed.connect(_fit)      # what was too wide for a moment comes back in
 	_fit()
 
 
