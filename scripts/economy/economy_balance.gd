@@ -57,8 +57,10 @@ const START_MOBS := {&"shardling": 3.0, &"mossling": 2.0, &"thornkin": 1.5, &"gl
 const START_PACK_MAX := 2
 ## The same limit close to the first gate from SEASONED_LEVEL to OPEN_LEVEL (level 5, 6, 7), for
 ## one monster and for a whole pack together, and how many a pack has at most.
-const EASING_THREAT := [150.0, 165.0, 190.0]
-const EASING_PACK := [3, 3, 4]
+const EASING_THREAT := [150.0, 165.0, 180.0]
+const EASING_PACK := 3
+## Two of these, or one beside another, beat a hero of their level nearly every time: they come alone until OPEN_LEVEL.
+const EASING_ALONE := [&"glassblade_mantis", &"revenant_archer"]
 ## The first levels come quickly: kill XP times this, by level (1, 2, 3, 4).
 const GREEN_XP := [2.5, 2.0, 1.6, 1.3]
 
@@ -169,11 +171,10 @@ static func fair_pack(pack: Array, xz: Vector2, player_level: int = -1) -> Array
 	if not is_easing(xz, lvl):
 		return pack
 	var left := threat_limit(xz, lvl)
-	var most: int = EASING_PACK[lvl - SEASONED_LEVEL]
 	var out: Array = []
 	for id: StringName in pack:
 		left -= float(MobCatalog.MOBS[id].get("health", 50.0))
-		if (left < 0.0 or out.size() >= most) and not out.is_empty():
+		if (left < 0.0 or out.size() >= EASING_PACK or id in EASING_ALONE) and not out.is_empty():
 			break
 		out.append(id)
 	return out

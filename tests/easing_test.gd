@@ -5,6 +5,7 @@ extends SceneTree
 
 const NEAR := 319.0
 var fails := 0
+var strikes := 0
 
 
 ## What SkillCaster knows the land beyond by.
@@ -43,19 +44,24 @@ func _land() -> void:
 	var small: Array = []
 	small.resize(5)
 	small.fill(&"frostwisp")
-	var sizes := {4: [4, 5], 5: [2, 3], 6: [2, 3], 7: [3, 4], 8: [4, 5]}
+	var sizes := {4: [4, 5], 5: [2, 3], 6: [2, 3], 7: [3, 3], 8: [4, 5]}
 	for lv: int in sizes:
 		var got := [EconomyBalance.fair_pack(wolves, near, lv).size(), EconomyBalance.fair_pack(small, near, lv).size()]
 		ok(got == sizes[lv], "level %d: of 4 wolves and 5 wisps come %s" % [lv, got])
 	ok(EconomyBalance.fair_pack(wolves, far, 5).size() == 4 and EconomyBalance.threat_limit(far, 5) == INF, "farther out nothing holds back at level 5")
+	ok(EconomyBalance.fair_pack([&"glassblade_mantis", &"glassblade_mantis"], near, 7).size() == 1, "mantises come one at a time")
 	ok(EconomyBalance.fair_pack([&"crag_sentinel"], near, 5).size() == 1, "a pack is never empty")
 	var calm := range(1, 10).map(func(lv: int) -> bool: return EconomyBalance.is_calm_area(near, lv))
 	ok(calm == [true, true, true, true, true, true, false, false, false], "no elites and warbands there before level %d" % EconomyBalance.ELITE_LEVEL)
 	ok(not EconomyBalance.is_calm_area(far, 5), "farther out they are about from level 5 on")
 
 
+## The game sends attackers into any land beyond the Wall, this one too: none may end the test.
 func _tick(n: int) -> void:
 	for i in n:
+		for stranger: Node in get_nodes_in_group("damageable"):
+			if stranger is CharacterBody3D and not stranger.is_in_group("players"):
+				stranger.queue_free()
 		await physics_frame
 
 
@@ -83,6 +89,7 @@ func _line() -> void:
 	hud.controller = p.get_node("PlayerController")
 	world.add_child(hud)
 	root.get_node("Essentials").hud = hud
+	Combat.health_of(p).invulnerable = true
 	await _tick(40)
 	var caster: SkillCaster = p.get_node_or_null("SkillCaster")
 	if caster:
@@ -92,6 +99,7 @@ func _line() -> void:
 	p.add_child(caster)
 	await _tick(20)
 	var c: Combatant = p.get_node("Combatant")
+	Combat.events.hit_landed.connect(func(_by: Variant, whom: Variant, _much: Variant, _how: Variant) -> void: strikes += int(whom == p))
 	ok(caster.find_children("*", "CarryHome", true, false).size() == 1, "somebody watches for the moment")
 	PlayerData.level = 4
 	PlayerData.carried_xp = 60      # a wonder, found early
@@ -105,7 +113,7 @@ func _line() -> void:
 	var fought := 0
 	for i in 60 * 6:
 		c._last_action_msec = Combat.now_msec()
-		await physics_frame
+		await _tick(1)
 		fought += int(c.in_combat())
 	ok(fought > 300 and not Tips.seen("carry_home"), "in a fight: it waits (%d of 360 steps fighting)" % fought)
 	var t := 0.0
@@ -123,3 +131,4 @@ func _line() -> void:
 	caster.find_children("*", "CarryHome", true, false)[0].set_process(true)
 	await _tick(60 * 6)
 	ok(hud._tip_body.text == "", "an older hero is not told")
+	ok(strikes == 0, "nobody disturbed it (%d blows)" % strikes)
