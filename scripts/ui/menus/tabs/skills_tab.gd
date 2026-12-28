@@ -94,6 +94,10 @@ func _ready() -> void:
 	_sky.add_child(sheet)
 	row.add_child(_sky)
 	_canvas.walked.connect(_show_star)
+	_sky.resized.connect(_canvas._layout)
+	_sky.draw.connect(_draw_more)
+	_sky.get_v_scroll_bar().value_changed.connect(func(_y: float) -> void: _sky.queue_redraw())
+	_sky.get_v_scroll_bar().changed.connect(_sky.queue_redraw)
 	_mastery = MasteryPage.new()
 	_mastery.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mastery.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -131,7 +135,7 @@ func refresh() -> void:
 	else:
 		_level.text = "Level %d  ·  %d / %d" % [PlayerData.level, PlayerData.xp, PlayerData.xp_to_next()]
 		_xpbar.value = float(PlayerData.xp) / maxf(PlayerData.xp_to_next(), 1)
-	_carried.text = ("%d XP at stake until you are home." % PlayerData.carried_xp) if PlayerData.carried_xp > 0 else ""
+	_carried.text = ("%d XP at stake until home" % PlayerData.carried_xp) if PlayerData.carried_xp > 0 else ""
 	_carried.visible = PlayerData.carried_xp > 0
 	var trees := SkillTreeData.trees()
 	_tree_index = clampi(_tree_index, 0, trees.size() - 1)
@@ -153,6 +157,17 @@ func refresh() -> void:
 	_mastery.held = WeaponMastery.family_of(String(c.weapon.kind)) if c and c.weapon else ""
 	_mastery.queue_redraw()
 	_show_detail()
+
+
+## There is more of the tree below: a small arrow at the foot of the page.
+func _draw_more() -> void:
+	var bar := _sky.get_v_scroll_bar()
+	if _on_mastery or bar.max_value - bar.page - bar.value < 8.0:
+		return
+	var at := Vector2(_sky.size.x * 0.5 + 22.0, _sky.size.y - 9.0)
+	for i in 2:
+		var c := at + Vector2(0, i * 6.0 - 3.0)
+		_sky.draw_polyline(PackedVector2Array([c + Vector2(-9, -4), c + Vector2(0, 3), c + Vector2(9, -4)]), Color(UiTheme.C.gold_bright, 0.55 + 0.4 * i), 1.6, true)
 
 
 ## A star chosen with keys or pad comes into view, its name too.
@@ -383,7 +398,7 @@ class SlotChip extends Button:
 		draw_rect(r, Color(C.ink, 0.8))
 		var n := SkillTreeData.get_node_info(skill) if skill != &"" else {}
 		if n.is_empty():
-			draw_rect(r, Color(C.faint, 0.4), false, 1.0)
+			draw_rect(r.grow(-0.5), Color(C.faint, 0.4), false, 1.0)
 		else:
 			var acc: Color = SkillTreeData.tree_of(skill).get("accent", C.gold)
 			draw_rect(r.grow(-2), Color(acc, 0.15))
@@ -494,7 +509,11 @@ class SkillCanvas extends Control:
 		_top = 92.0 if tree.get("is_class", false) else 70.0
 		# Two lines of a name need their room below a star: small ones find it, large ones make the tree taller.
 		_fs = UiTheme.least(self)
-		custom_minimum_size.y = _top + 64.0 + (52.0 + 2.0 * _fs) * (rows - 1) if _fs > 13 else 0.0
+		var view: float = (get_parent().get_parent() as Control).size.y if get_parent() else size.y
+		var row := 52.0 + 2.0 * _fs
+		if _top + 64.0 + row * (rows - 1) > view:
+			row = maxf(row, (view + 33.0 - _top) / maxf(rows - 1, 1))      # the page ends between two rows, not through a star
+		custom_minimum_size.y = _top + 64.0 + row * (rows - 1) if _fs > 13 else 0.0
 		_row_h = (maxf(size.y, custom_minimum_size.y) - _top - 64.0) / maxf(rows - 1, 1)
 		for n in tree.nodes:
 			var p: Vector2i = n.pos
@@ -672,7 +691,7 @@ class SkillCanvas extends Control:
 		# Name under each star.
 		var fs := _fs
 		var lines: Array = [String(n.name)]
-		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * (2.0 if kind == "keystone" else 1.05) and " " in lines[0]:   # nothing stands beside a keystone, and the ultimate sits close below
+		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * ((2.0 if fs < 14 else 3.0) if kind == "keystone" else 1.05) and " " in lines[0]:   # nothing stands beside a keystone, and the ultimate sits close below
 			# Long names break onto two lines at the middle space.
 			var words: PackedStringArray = String(n.name).split(" ")
 			var half := int(ceil(words.size() / 2.0))
