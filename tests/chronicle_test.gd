@@ -77,6 +77,24 @@ func _run() -> void:
 	await process_frame
 	ok(tab.get("_deeds").get_child_count() == Chronicle.DEEDS.size(), "page lists every deed")
 	ok(tab.get("_title_pick").item_count >= 3, "earned titles offered")
+	# The page keeps its cards: a new deed, a number and a trip still show, each in its place.
+	var fresh := ""
+	for id in Chronicle.DEEDS:
+		if not Chronicle.has_deed(id):
+			fresh = id
+	var before: Node = tab.get("_cards")[fresh]
+	var other: Node = tab.get("_deeds").get_child(0)
+	Chronicle.data().deeds[fresh] = true
+	Chronicle.add(Chronicle.LEDGER[0][0], 7777.0)
+	Chronicle.data().trips.push_front({"gate": "", "secs": 120, "kills": 41, "dead": true})
+	tab.call("refresh")
+	await process_frame
+	var now: Node = tab.get("_cards")[fresh]
+	ok(now != before and now.get_index() == Chronicle.DEEDS.keys().find(fresh) and tab.get("_deeds").get_child_count() == Chronicle.DEEDS.size(), "a deed just earned changes its card, in its place")
+	ok(tab.get("_deeds").get_child(0) == other or fresh == Chronicle.DEEDS.keys()[0], "the other cards stay")
+	ok(tab.get("_numbers")[Chronicle.LEDGER[0][0]].text == Chronicle.format_stat(Chronicle.stat(Chronicle.LEDGER[0][0]), Chronicle.LEDGER[0][2]), "the ledger's numbers follow")
+	ok("41 felled" in tab.get("_trips").get_child(0).text, "the last trip is on top")
+	Chronicle.data().trips.pop_front()
 	Chronicle.pending_card = {}
 
 	# --- Titles -------------------------------------------------------------------
