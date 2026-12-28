@@ -209,7 +209,7 @@ static func _is_deadly(sc: SkillCaster, p: Vector3, ex: Array[RID]) -> bool:
 	var at := p + Vector3.UP * 0.3
 	for i in 24:             # a metre further each: past DEADLY on anything that steep
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, Vector3(at.x, p.y - FallDamage.LOOK_DOWN, at.z), sc.body.collision_mask, ex))
-		var lake: float = Adventurer.water_level if Adventurer.lake_at.is_null() else Adventurer.lake_at.call(at.x, at.z)
+		var lake: float = Adventurer.water_at(at.x, at.z)
 		if hit.is_empty():
 			return lake < p.y - FallDamage.LOOK_DOWN
 		if lake - hit.position.y >= Adventurer.SWIM_DEPTH:
@@ -310,7 +310,7 @@ static func _pulled(body: CharacterBody3D, at: Vector3, step: Vector3, ex: Array
 
 
 static func _is_deep(p: Vector3) -> bool:
-	var lake: float = Adventurer.water_level if Adventurer.lake_at.is_null() else Adventurer.lake_at.call(p.x, p.z)
+	var lake: float = Adventurer.water_at(p.x, p.z)
 	return lake - p.y >= Adventurer.SWIM_DEPTH
 
 

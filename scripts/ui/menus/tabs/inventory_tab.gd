@@ -864,7 +864,7 @@ func _drop_selected() -> void:
 		pack.items = [{"id": String(it.id), "name": it.name, "count": count, "value": it.value}]
 		pack.owner_name = PlayerData.player_name
 		body.get_parent().add_child(pack)
-		pack.global_position = body.global_position + body.global_basis.z * -0.9
+		pack.lay(body.global_position + body.global_basis.z * -0.9)
 		_flash("Dropped %s. It's in a pack at your feet." % it.name)
 
 

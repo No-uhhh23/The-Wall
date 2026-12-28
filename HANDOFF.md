@@ -185,6 +185,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **A companion joins your fights and starts none** (`CompanionBrain._is_threat`): their business is a creature that is after you, them or another of the party (its state and target, not its
   distance), or that you hurt in the last 10 s. Your lock-on only chooses among those, also in the middle of a fight once their blow is done; a creature that lets go of you is let go. One that has
   noticed you but not attacked: they face it and wait. Tests: `tests/companion_test.gd`, `tools/companion_fights.gd` (every kind, 15 m off, with and without a companion).
+- **Loot stays where one can get it.** On water deeper than 1.1 m a light or your own pack floats and
+  rocks (`LootBag.lay`, `_within_reach`); `FallenPack.restore` lifts packs that older saves left on the bottom.
+  Over the brink of the world or in the crater it comes to the first ground one can stand on, towards the player,
+  or towards where they last walked (`Beyond._ashore`, set as `LootBag.ashore`). Place new bags with `lay(p)`, not
+  `global_position`. Test: `tests/afloat_test.gd`.
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
   pack somewhere else, or without one outward as far as the ground lets it, up to 26 m (`_as_far_as`), over no edge (`_walkable`, `_edge_ahead`, also while staggered). They come back when you step down, move 3 m, or after 8 s, later 12 and 16 s at the same rock.

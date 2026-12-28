@@ -91,7 +91,10 @@ static func restore(scene: Node) -> void:
 		bag.appear_delay = 0.0
 		bag.appear_time = 0.01
 		scene.add_child(bag)
-		bag.global_position = Vector3(float(e.x), float(e.y), float(e.z))
+		bag.style = "fallen"
+		bag.lay(Vector3(float(e.x), float(e.y), float(e.z)))      # up from the bottom, if it was left there once
+		if bag.global_position.distance_to(Vector3(float(e.x), float(e.y), float(e.z))) > 1.0:
+			moved(bag)
 		bag.lean(GroundRest.normal_at(bag, bag.global_position))
 
 
