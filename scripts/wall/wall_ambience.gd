@@ -44,6 +44,7 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.stream = gen
 	_player.volume_db = -6.0
+	_player.bus = &"Ambience" if AudioServer.get_bus_index("Ambience") >= 0 else &"Master"
 	add_child(_player)
 	_player.play()
 	_pb = _player.get_stream_playback()

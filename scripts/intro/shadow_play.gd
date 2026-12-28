@@ -36,6 +36,7 @@ var _curtain := 1.0           # 1 shut, 0 open
 
 
 func _ready() -> void:
+	add_to_group("shadow_play")            # the town is out of hearing meanwhile (OutpostSound)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view = SubViewport.new()
