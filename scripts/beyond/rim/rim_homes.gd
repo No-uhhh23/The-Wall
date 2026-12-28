@@ -420,7 +420,7 @@ static func _material(part: String, light: Color, lies := false, stony := false)
 						.replace("float mask = (v_code - kind * 16.0) / 15.0;", "float mask = v_code > 143.5 ? 0.0 : (v_code - kind * 16.0) / 15.0;")
 				# a creature must be seen at night; a heap of earth must not shine
 				for line in _hide.code.split("\n"):
-					if "exp(-9.0 * max(dot(COLOR.rgb" in line:
+					if "exp(-9.0 * max(dot(COLOR.rgb" in line or "moon_on_pale(" in line:
 						_hide.code = _hide.code.replace(line, "")
 			m.shader = _hide
 			if stony:
