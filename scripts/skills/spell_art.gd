@@ -56,6 +56,12 @@ static func _puff_mat(kind: int, stretch: float, tint: Color) -> ShaderMaterial:
 	return _mats[key]
 
 
+## A creature's breath: you stand in it, so it keeps clear of the eye, and it runs along the ground.
+## One for each creature, since each stands on its own ground (MobRig.set_breath).
+static func breath_mat(tint: Color, fire: bool) -> ShaderMaterial:
+	return _mat(PUFF, {"kind": FIRE if fire else BILLOW, "tint": tint, "clear": Vector2(2.0, 6.5), "lift": 0.5 if fire else 0.36})
+
+
 static func _quad() -> Mesh:
 	if not _meshes.has("quad"):
 		var q := QuadMesh.new()

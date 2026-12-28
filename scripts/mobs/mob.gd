@@ -1196,7 +1196,7 @@ func _update_attack(delta: float) -> Vector3:
 			_cone_damage(float(a.range), float(a.arc), float(a.damage) * _damage_mult)
 		if _valid_target(target):
 			_face(target.global_position, delta, 1.2)
-		rig.set_breath(true, a.ends, float(a.arc))
+		rig.set_breath(true, a.ends.x, float(a.arc), a.ends.y)
 	elif a.kind == "breath":
 		rig.set_breath(false)
 	# Combos: cut the recovery short and go straight into the next blow.
@@ -1359,21 +1359,27 @@ func _breath_reach(reach: float) -> float:
 	return reach * (float(def.get("size", 1.0)) / 3.0 + 0.7)
 
 
-## How far the flame gets: to a wall that fills its way, or as far as it burns.
-func _breath_ends(reach: float, arc_deg: float) -> float:
+## x: how far the flame gets, to a wall that fills its way or as far as it burns; y: how much
+## the land climbs over that way.
+func _breath_ends(reach: float, arc_deg: float) -> Vector2:
 	var from := rig.mouth.global_position
 	var throat := Vector3(global_position.x, from.y, global_position.z)
 	var fwd := _flat(-global_transform.basis.z).normalized()
 	var far := 0.0
+	var steep := 0.0
 	for turn: float in [0.0, -0.3, 0.3]:
 		var dir := fwd.rotated(Vector3.UP, deg_to_rad(arc_deg) * turn)
 		var end := _flat(from) + dir * reach
-		var q := PhysicsRayQueryParameters3D.create(throat, Vector3(end.x, _ground_y(end + Vector3(0, global_position.y, 0)) + 1.2, end.z), 1, [get_rid()])
+		var land := _ground_y(end + Vector3(0, global_position.y, 0))
+		if turn == 0.0:
+			steep = clampf((land - global_position.y) / reach, -0.35, 0.35)
+		var q := PhysicsRayQueryParameters3D.create(throat, Vector3(end.x, land + 1.2, end.z), 1, [get_rid()])
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit.is_empty() or _alive_thing(hit.collider):
-			return reach
+			return Vector2(reach, steep * reach)
 		far = maxf(far, _flat(hit.position - from).length())
-	return maxf(far, 1.0)
+	far = maxf(far, 1.0)
+	return Vector2(far, steep * far)
 
 
 func _cone_damage(reach: float, arc_deg: float, dmg: float) -> void:

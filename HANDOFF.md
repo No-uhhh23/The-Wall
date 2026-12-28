@@ -183,7 +183,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   the claws. `_think` asks the same: whoever is after a hidden hero starts no blow at the rock but walks round it (`_covered`, `_round_it`); blinks, burrows,
   spikes and rain still find you. A charge that ended at a rock isn't tried again until you have moved 2 m (`_balked`). Breath flames take length and width
   from the attack (`MobRig.set_breath`), stop at a wall that fills their way, and are drawn by `fx_puff` (fire, or kind 10 `SpellArt.BILLOW` in `colors.breath`);
-  they were untextured squares, 10 to 14 m long for everybody. Many rocks beyond are bodies without a node: a ray's `collider` can be null there.
+  they were untextured squares, 10 to 14 m long for everybody. They dive from the mouth to the ground, run along
+  it (also up or down a slope) and fade within 2 to 6.5 m of the camera and where they touch the land (`clear`, `lift`, `ground` in `fx_puff`). Many rocks beyond are bodies without a node: a ray's `collider` can be null there.
   Test: `tests/cover_test.gd` (2 min).
 - **A charge hurts where the beast arrives.** Charges, pounces and dives (`Mob._rushes`: a melee blow with a lunge of 3 m or more, 8 m for bosses)
   used to hurt anyone within the range they may START from: a rhino from 19 m off. Now the way is measured when the beast sets off (`_aim_rush`, at most
