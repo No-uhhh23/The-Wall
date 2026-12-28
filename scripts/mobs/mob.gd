@@ -705,6 +705,8 @@ func _physics_step(delta: float) -> void:
 		State.ATTACK:
 			desired = _update_attack(delta)
 		State.STAGGER:
+			if _hide_at.is_finite() and is_on_floor() and velocity.length() > 0.5 and _edge_ahead(_flat(velocity).normalized()):
+				velocity = Vector3(0, velocity.y, 0)      # hit on the way to its hiding place: it stumbles, but over no edge
 			if _state_t <= 0.0:
 				_set_state(State.CHASE if _valid_target(target) else State.RETURN)
 		State.RETURN:
@@ -1342,7 +1344,7 @@ func _mind_perch() -> void:
 	var there := target.global_position
 	if _hide_at.is_finite():
 		var on_perch := _flat(there - _perch).length() < 3.0 and there.y > _perch.y - TOO_HIGH
-		if _hide_t <= 0.0 or not on_perch or _flat(there - global_position).length() < 12.0 and _hide_t <= _hides:
+		if _hide_t <= 0.0 or not on_perch:
 			_hide_at = Vector3.INF
 			_vain_at = 0
 		elif _hide_t <= _hides - 1.5 and _hurt_t < 0.4:      # found: somewhere else, then
@@ -1389,27 +1391,43 @@ func _give_ground(taken: Array[Vector3]) -> void:
 	_hide_safe = false
 	_hide_round = 0.0
 	var turn := _rng.randf_range(-0.1, 0.1)
-	for i in 21:
-		var dir := out.rotated(Vector3.UP, (i - 10) * 0.2 + turn)
-		var p := _behind(_perch + Vector3(0, 1.5, 0), dir)
-		var safe := p.is_finite()
-		if not safe:
-			if i % 3 != 0:
-				continue
-			p = _perch + dir * 26.0
-			p.y = _ground_y(Vector3(p.x, global_position.y + 6.0, p.z))
-		var far := _flat(p - _perch).length()
-		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash:
+	for i in 28:      # cover first, and only without any the open ground
+		var safe := i < 21
+		if i == 21 and best > -INF:
+			break
+		var dir := out.rotated(Vector3.UP, ((i - 10) * 0.2 if safe else (i - 24) * 0.6) + turn)
+		var p := _behind(_perch + Vector3(0, 1.5, 0), dir) if safe else _as_far_as(dir, leash)
+		if not p.is_finite() or _flat(p - home).length() > leash:
 			continue
-		var worth := far * 0.3 - _flat(p - global_position).length() * 0.45 + (12.0 if safe else 0.0)
+		var far := _flat(p - _perch).length()
+		if not safe and far < _flat(global_position - _perch).length() + 2.0:
+			continue
+		var worth := far * (0.3 if safe else 1.0) - _flat(p - global_position).length() * 0.45
 		for t in taken:
 			worth -= maxf(8.0 - _flat(p - t).length(), 0.0) * (1.0 if safe else 2.0)
-		if worth > best and _walkable(p):      # last: it is the dear part
+		if worth > best and (not safe or _walkable(p)):      # last: it is the dear part
 			best = worth
 			_hide_at = p
 			_hide_safe = safe
 	if best == -INF:      # hemmed in: it stays where it is
 		_hide_at = global_position
+
+
+## As far that way as the ground lets it, up to 26 m from the rock: it stops short of any edge or bank.
+func _as_far_as(dir: Vector3, leash: float) -> Vector3:
+	var at := global_position
+	at.y = _ground_y(at)
+	var next := at + dir * 2.0
+	next.y = _ground_y(next + Vector3.UP * 2.0)
+	var beside := dir.cross(Vector3.UP) * 2.5
+	while absf(next.y - at.y) < 1.4 and _flat(next - _perch).length() < 27.0 and _flat(next - home).length() < leash:
+		var on := next + dir * 2.0
+		on.y = _ground_y(on + Vector3.UP * 2.0)
+		if on.y < next.y - 1.4 or minf(_ground_y(next + beside + Vector3.UP * 2.0), _ground_y(next - beside + Vector3.UP * 2.0)) < next.y - 2.0:
+			break
+		at = next
+		next = on
+	return at
 
 
 ## No step on the straight way to `p` steeper than 2 m in 3, and no edge beside it.
@@ -1430,7 +1448,8 @@ func _walkable(p: Vector3) -> bool:
 
 
 func _edge_ahead(dir: Vector3) -> bool:
-	return _ground_y(global_position + dir * 1.5) < global_position.y - 1.3 or _ground_y(global_position + dir * 4.0) < global_position.y - 3.0
+	var here := _ground_y(global_position)
+	return _ground_y(global_position + dir * 1.5) < here - 1.3 or _ground_y(global_position + dir * 4.0) < here - 3.0
 
 
 ## 0 with a clear way to `p`, else -1 or 1 for the side that is the shorter way round what stands
