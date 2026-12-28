@@ -333,7 +333,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 		_yours = true
 	_hurt_t = 0.0
 	if source is Adventurer:
-		(source as Adventurer).clashed_ms = Time.get_ticks_msec()
+		(source as Adventurer).clashed_ms = Combat.now_msec()
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
@@ -822,7 +822,7 @@ func notices(t: Node3D, reach: float) -> bool:
 	if is_boss or has_meta("story"):
 		return true
 	var who := t as Adventurer
-	var loud := who != null and (Time.get_ticks_msec() - who.clashed_ms < 1500 \
+	var loud := who != null and (Combat.now_msec() - who.clashed_ms < 1500 \
 			or (who.wants_sprint and _flat(who.velocity).length() > 4.0))
 	if d < reach * (HEARS_LOUD if loud else HEARS):
 		return not _floor_between(t)

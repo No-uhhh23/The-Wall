@@ -19,7 +19,7 @@ func _run() -> void:
 	running = true
 	ok(await _sees(m, Vector3(0, 0, reach * 0.38)), "it hears you run behind it")
 	running = false
-	hero.clashed_ms = Time.get_ticks_msec()
+	hero.clashed_ms = Combat.now_msec()
 	ok(await _sees(m, Vector3(0, 0, reach * 0.38)), "and hears you fight")
 	hero.clashed_ms = -10000
 	m.poses = MobPoses.new(m.rig.motion)

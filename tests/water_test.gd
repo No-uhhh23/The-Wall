@@ -201,9 +201,9 @@ func _beyond() -> void:
 	await _frames(60)
 	_check(_heard(&"enter", mount) >= 1, "a mount on its own disturbs the water")
 
-	# An arrow from the player into the lake.
+	# An arrow from the player into the lake, away from the pony.
 	log_.clear()
-	Projectile.fire(p, p.global_position + Vector3(0, 3, 0), Vector3(1, -0.6, 0.2), 40.0, 1.0, {}, "arrow")
+	Projectile.fire(p, p.global_position + Vector3(0, 3, 0), Vector3(-1, -0.6, -0.2), 40.0, 1.0, {}, "arrow")
 	await _frames(30)
 	_check(_heard(&"impact", null) == 1, "an arrow splashes once")
 
@@ -236,11 +236,16 @@ func _beyond() -> void:
 # ---------------------------------------------------------------------- outpost
 
 func _outpost() -> void:
+	root.get_node("Journey").finish_intro()      # or the first evening takes the player by the hand
 	var scene: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	current_scene = scene
 	await _frames(30)
 	var w: Node3D = scene.get_node_or_null("WaterWorld")
+	var until := Time.get_ticks_msec() + 150000      # an unbuilt town takes a while
+	while Time.get_ticks_msec() < until and (w == null or w.pools < 4 or not scene.is_built):
+		await _frames(30)
+		w = scene.get_node_or_null("WaterWorld")
 	_check(w != null and w.pools >= 4, "outpost water found: %d surfaces" % (w.pools if w else 0))
 	if w == null:
 		return
