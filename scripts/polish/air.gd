@@ -10,9 +10,7 @@ extends Node
 const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
 const Mix := preload("res://scripts/audio/mix.gd")
 const DIR := "res://audio/sfx/air/%s.ogg"
-const FILES := {"grass": DIR % "grass", "leaves": DIR % "leaves", "cold": DIR % "cold", "dry": DIR % "dry", "reeds": "res://audio/sfx/towns/reeds.ogg"}
-## Reeds are a louder file than the others.
-const TRIM := {"reeds": -6.0}
+const FILES := {"grass": DIR % "grass", "leaves": DIR % "leaves", "cold": DIR % "cold", "dry": DIR % "dry", "reeds": DIR % "reeds"}
 ## Per biome (BeyondWorldGen.Biome): bed, pitch, dB
 const LAND := [
 	["grass", 1.0, 0.0], ["leaves", 1.0, 0.0], ["cold", 1.0, 0.0], ["dry", 1.0, 0.0], ["reeds", 1.0, 0.0], ["dry", 0.8, -1.0],
@@ -92,7 +90,7 @@ func _process(delta: float) -> void:
 			continue
 		if not p.playing:
 			p.play(randf() * p.stream.get_length())
-		p.volume_db = db + linear_to_db(maxf(part, 0.001)) + float(p.get_meta("trim"))
+		p.volume_db = db + linear_to_db(maxf(part, 0.001))
 
 
 func _read() -> bool:
@@ -161,7 +159,6 @@ func _choose(here: String) -> void:
 	var p := _p[_on]
 	p.stream = _files[here]
 	p.pitch_scale = float(land[1]) if here == land[0] else 1.0
-	p.set_meta("trim", TRIM.get(here, 0.0))
 
 
 ## Most of what lies round here, so that a tongue of another land changes nothing.

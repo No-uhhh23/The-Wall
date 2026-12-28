@@ -61,6 +61,7 @@ func build() -> void:
 	var stream: AudioStreamOggVorbis = load("res://audio/garden/fountain.ogg")
 	stream.loop = true
 	s.stream = stream
+	s.bus = &"Ambience" if AudioServer.get_bus_index("Ambience") >= 0 else &"Master"
 	s.volume_db = -11.0
 	s.unit_size = 4.0
 	s.max_distance = 26.0

@@ -13,7 +13,7 @@ extends CanvasLayer
 
 signal closed
 
-const HINT := "Songs change every couple of minutes. {Click} on one to hear it now, heart your favorites, switch off any you don't like."
+const HINT := "Songs change every couple of minutes. {Click} on one to hear it now, heart your favourites, switch off any you don't like."
 
 const WILD_HINT := "These come round while you walk. Fight music picks its own moment; {click} one here to hear it."
 const PLATE_TIME := 8.0
@@ -275,7 +275,7 @@ func _song_row(s: Dictionary) -> Control:
 			BeyondSongs.set_favorite(id, not Songbook.is_favorite(id))
 		else:
 			Songbook.set_favorite(id, not Songbook.is_favorite(id))
-		_changed("A favorite now: it plays more often." if Songbook.is_favorite(id) else ""))
+		_changed("A favourite now: it plays more often." if Songbook.is_favorite(id) else ""))
 	row.add_child(heart)
 	var switch := Mark.new("switch")
 	switch.pressed.connect(func() -> void:
@@ -304,7 +304,7 @@ func _refresh() -> void:
 		(r.bars as SoundBars).playing = id == now
 		(r.bars as SoundBars).modulate.a = 1.0 if id == now else 0.0
 		(r.text as Control).modulate.a = 1.0 if on or id == now else 0.4
-		(r.heart as Mark).show_state(Songbook.is_favorite(id), "Favorite: plays more often" if Songbook.is_favorite(id) else "Make it a favorite")
+		(r.heart as Mark).show_state(Songbook.is_favorite(id), "Favourite: plays more often" if Songbook.is_favorite(id) else "Make it a favourite")
 		(r.switch as Mark).show_state(on, "On: in the playlist" if on else "Off: skipped")
 	_repeat.set_pressed_no_signal(Songbook.repeating() != "")
 	if wild:
