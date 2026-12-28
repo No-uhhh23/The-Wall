@@ -9,7 +9,7 @@ extends RefCounted
 ## (PoseDriver, "rh" and "lh").
 
 const VrmFace := preload("res://scripts/characters/vrm_face.gd")
-const SEATED := ["weave", "lap", "sit"]
+const SEATED := ["weave", "lap", "sit", "table"]
 const SIT := {"thigh_l": Vector3(1.5, 0, -0.07), "thigh_r": Vector3(1.5, 0, 0.07), "knee_l": Vector3(-1.5, 0, 0), "knee_r": Vector3(-1.5, 0, 0)}
 ## On the back, one arm flung out.
 const ASLEEP := {
@@ -121,6 +121,18 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			var beat := fposmod(t * 0.95, 1.0)
 			var up := 0.0 if fposmod(t * 0.95, 7.0) > 5.0 else (smoothstep(0.0, 0.62, beat) if beat < 0.62 else 1.0 - smoothstep(0.62, 0.74, beat))
 			p.merge({"rh": Vector3(-0.28 - 0.15 * up, 0.98 + 0.42 * up, 0.50 - 0.10 * up), "lh": Vector3(0.42, 0.92, 0.50), "spine": Vector3(-0.26 + 0.08 * up, 0, 0), "head": Vector3(-0.20, 0.05, 0)})
+		"smith":                            # the arm goes as OutpostWork says, so that it and the ring are one thing
+			var up: float = a.get_meta("arm", 0.0)
+			p.merge({"rh": Vector3(-0.24 - 0.22 * up, 1.055 + 0.565 * up, 0.50 - 0.12 * up), "lh": Vector3(0.42, 1.02, 0.46), "spine": Vector3(-0.24 + 0.14 * up, -0.10 * up, 0), "head": Vector3(-0.24, 0.05, 0)})
+		"saw":
+			var out: float = a.get_meta("arm", 0.0)
+			p.merge({"rh": Vector3(-0.22, 0.965 - 0.075 * out, 0.30 + 0.24 * out), "lh": Vector3(0.50, 0.84, 0.62), "spine": Vector3(-0.34 - 0.05 * out, 0.10 * out, 0), "head": Vector3(-0.22, 0.05, 0)})
+		"table":                            # a mug, a word, a hand that helps the word along
+			var turn := fposmod(t * 0.11, 1.0)
+			var sip := smoothstep(0.0, 0.05, turn) * (1.0 - smoothstep(0.13, 0.18, turn))
+			var talk := smoothstep(0.35, 0.40, turn) * (1.0 - smoothstep(0.62, 0.68, turn))
+			p.merge({"rh": Vector3(-0.34 + 0.20 * sip, 0.90 + 0.34 * sip, 0.46 - 0.22 * sip), "lh": Vector3(0.42, 0.88 + talk * (0.14 + 0.05 * sin(t * 4.3)), 0.44 + 0.05 * talk * sin(t * 2.9)), "spine": Vector3(-0.14 + 0.10 * sip, 0.05 * sin(t * 0.5), 0)})
+			p["head"] = Vector3(-0.04 + 0.16 * sip + 0.05 * talk * sin(t * 5.0), (1.0 - sip) * 0.6 * signf(sin(t * 0.37 + 0.6)) * smoothstep(0.1, 0.4, absf(sin(t * 0.37 + 0.6))), 0)
 		"stir":
 			p.merge({"rh": Vector3(-0.12 + 0.16 * c, 1.10, 0.50 + 0.05 * s), "shoulder_l": Vector3(-0.15, 0, -0.55), "elbow_l": Vector3(1.5, 0, 0), "spine": Vector3(-0.14, 0, 0), "head": Vector3(-0.24, 0, 0)})
 		"sweep":
@@ -150,7 +162,7 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 		if absf(yaw) < 1.5:
 			p["head"] = Vector3(0.02, clampf(yaw, -0.85, 0.85), 0)
 	d.weight = 1.0
-	d.set_pose(p, 7.0 if kind != "hammer" else 16.0)
+	d.set_pose(p, {"hammer": 16.0, "smith": 30.0, "saw": 22.0}.get(kind, 7.0))
 	_hold(a, kind, t)
 
 
@@ -170,6 +182,15 @@ static func _hold(a: Adventurer, kind: String, t: float) -> void:
 			var up := clampf((r.y - 0.98) / 0.42, 0.0, 1.0)
 			held.position = r + Vector3(0, -0.02, -0.03)
 			held.basis = Basis(Vector3.RIGHT, lerpf(-0.15, 1.15, up))
+		"smith":
+			held.position = r + Vector3(0, -0.02, -0.03)
+			held.basis = Basis(Vector3.RIGHT, lerpf(-0.15, 1.25, clampf((r.y - 1.19) / 0.52, 0.0, 1.0)))
+		"saw":
+			held.position = r + Vector3(0, -0.02, -0.04)
+			held.basis = Basis(Vector3.RIGHT, -0.30)
+		"table":
+			held.position = r + Vector3(0, -0.06, -0.05)
+			held.basis = Basis(Vector3.RIGHT, 0.9 * clampf((r.y - 1.0) / 0.24, 0.0, 1.0))
 		"stir":
 			_reach(held, r + Vector3(0, 0.12, 0.05), Vector3(0.06 * cos(t * 1.6), 0.70, -0.82 + 0.06 * sin(t * 1.6)))
 		"sweep":
@@ -238,6 +259,20 @@ static func _make(key: String) -> ArrayMesh:
 		"hammer":
 			rod.call([Vector3(0, 0, 0.10), Vector3(0, 0, -0.05), Vector3(0, 0, -0.25)], [0.016, 0.013, 0.015], WOOD)
 			rod.call([Vector3(0, 0.075, -0.24), Vector3(0, 0.06, -0.24), Vector3(0, -0.05, -0.24), Vector3(0, -0.085, -0.24)], [0.024, 0.030, 0.029, 0.034], WOOD.lightened(0.18), 9)
+		"smith":
+			rod.call([Vector3(0, 0, 0.12), Vector3(0, 0, -0.08), Vector3(0, 0, -0.31)], [0.018, 0.014, 0.016], WOOD)
+			rod.call([Vector3(0, 0.080, -0.30), Vector3(0, 0.03, -0.30), Vector3(0, -0.03, -0.30), Vector3(0, -0.035, -0.30), Vector3(0, -0.075, -0.30)], [0.013, 0.030, 0.029, 0.036, 0.034], IRON.lightened(0.10), 8)
+		"saw":                              # a bow saw: blade below, the frame over it, a cord to keep it taut
+			rod.call([Vector3(0, -0.02, 0.02), Vector3(0, -0.02, -0.34), Vector3(0, -0.02, -0.70)], [0.006, 0.012, 0.006], IRON.lightened(0.35), 4)
+			for z: float in [0.02, -0.70]:
+				rod.call([Vector3(0, -0.07, z), Vector3(0, 0.10, z * 0.99), Vector3(0, 0.27, z)], [0.013, 0.015, 0.012], WOOD.lightened(0.1))
+			rod.call([Vector3(0, 0.10, 0.02), Vector3(0, 0.10, -0.70)], [0.012, 0.012], WOOD.lightened(0.05))
+			rod.call([Vector3(0, 0.26, 0.02), Vector3(0, 0.25, -0.34), Vector3(0, 0.26, -0.70)], [0.004, 0.006, 0.004], ROPE, 5)
+		"table":                            # a mug of staves
+			rod.call([Vector3(0, -0.055, 0), Vector3(0, -0.05, 0), Vector3(0, 0.055, 0), Vector3(0, 0.06, 0), Vector3(0, 0.058, 0), Vector3(0, 0.02, 0)], [0.004, 0.046, 0.040, 0.040, 0.034, 0.004], WOOD.lightened(0.10), 12)
+			for y: float in [-0.03, 0.035]:
+				rod.call([Vector3(0, y - 0.006, 0), Vector3(0, y + 0.006, 0)], [0.0475 - 0.03 * (y + 0.05) * 0.6, 0.0475 - 0.03 * (y + 0.05) * 0.6], IRON, 12)
+			rod.call([Vector3(0.040, 0.035, 0), Vector3(0.075, 0.025, 0), Vector3(0.078, -0.015, 0), Vector3(0.045, -0.03, 0)], [0.008, 0.008, 0.008, 0.008], WOOD, 6)
 		"stir":
 			rod.call([Vector3(0, 0, 0), Vector3(0.008, 0, -0.3), Vector3(0, 0, -0.62)], [0.013, 0.010, 0.012], WOOD)
 			rod.call([Vector3(0, 0, -0.60), Vector3(0, 0, -0.64), Vector3(0, 0, -0.70), Vector3(0, 0, -0.73)], [0.012, 0.035, 0.036, 0.012], WOOD.lightened(0.08), 8)
