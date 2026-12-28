@@ -93,9 +93,8 @@ func _ready() -> void:
 	_pages["Display"] = _page(stack, [
 		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
 		["slider", "brightness", "Brightness", Brightness.LOWEST, Brightness.HIGHEST, 0.05, "pct"],
-		["check", "vsync", "Vertical sync"],
 		["option", "fps_limit", "Frame rate limit", GameSettings.FPS_LIMITS.map(
-				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
+				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f), "", "vsync", "Vertical sync"],
 		["slider", "render_scale", "Render scale", 0.5, 1.0, 0.05, "pct"],
 		["option", "render_cap", "Render resolution cap", GameSettings.RENDER_CAP_NAMES],
 		["option", "upscaler", "Upscaling", GameSettings.UPSCALER_NAMES],
@@ -252,7 +251,15 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 					_put(key, GameSettings.FPS_LIMITS[i] if key == "fps_limit" else i))
 				row.add_child(o)
 				_controls[key] = o
-				if r.size() > 4:      # the key that does the same
+				if r.size() > 6:      # an on and off that belongs to it, in the same row
+					o.custom_minimum_size.x = 200
+					var also := CheckBox.new()
+					also.text = r[6]
+					also.button_pressed = GameSettings.get_value(r[5])
+					also.toggled.connect(func(on: bool) -> void: GameSettings.set_value(r[5], on))
+					row.add_child(also)
+					_controls[r[5]] = also
+				elif r.size() > 4:      # the key that does the same
 					var by_key := Label.new()
 					by_key.text = r[4]
 					by_key.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
@@ -264,15 +271,15 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 ## right where the first can only just be made out. The title has no 3D picture to judge by.
 func _night_sample(s: HSlider) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(92, 24)
+	c.custom_minimum_size = Vector2(132, 44)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func() -> void:
 		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color.BLACK)
 		for i in 3:
 			var v := pow([9.0, 24.0, 60.0][i] / 255.0, 1.0 / s.value)
 			var at := Vector2(c.size.x * (0.5 + i) / 3.0, c.size.y * 0.5)
-			c.draw_circle(at, 8.0, Color(v * 0.85, v * 0.92, v), true, -1.0, true)
-			c.draw_circle(at + Vector2(4, -2), 7.0, Color.BLACK, true, -1.0, true))
+			c.draw_circle(at, 16.0, Color(v * 0.85, v * 0.92, v), true, -1.0, true)
+			c.draw_circle(at + Vector2(8, -4), 14.0, Color.BLACK, true, -1.0, true))
 	s.value_changed.connect(func(_x: float) -> void: c.queue_redraw())
 	return c
 
@@ -286,9 +293,21 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size.y = 24
 	s.value = _value(key)
-	row.add_child(s)
+	if key == "brightness":
+		var under := VBoxContainer.new()
+		under.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		under.add_theme_constant_override("separation", -2)
+		row.add_child(under)
+		under.add_child(s)
+		var how := Label.new()
+		how.text = "The first moon should barely show"
+		how.add_theme_font_size_override("font_size", 14)
+		how.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+		under.add_child(how)
+	else:
+		row.add_child(s)
 	var val := Label.new()
-	val.custom_minimum_size.x = 80
+	val.custom_minimum_size.x = 80 if key != "brightness" else 50
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	val.add_theme_color_override("font_color", TitleTheme.GOLD)

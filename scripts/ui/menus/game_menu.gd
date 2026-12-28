@@ -570,6 +570,10 @@ func _build_top_bar() -> Control:
 		tabs_row.scale = Vector2(k, k)
 		tabs_row.position.x = (bar.size.x - tabs_row.size.x * k) * 0.5
 		who.visible = tabs_row.position.x > who.position.x + _name_label.get_minimum_size().x + 8.0      # (the rest of it is lower down)
+		# Large letters make the page key tall enough to reach the line below the name; the bottom bar has the level then.
+		var key_ends := tabs_row.position.y + (q.position.y + q.size.y) * k
+		lv.visible = tabs_row.position.x > who.position.x + _level_label.get_minimum_size().x + 8.0 \
+				or key_ends <= who.position.y + _name_label.size.y + 3.0
 		right.visible = tabs_row.position.x + tabs_row.size.x * k < bar.size.x - 34.0 - _place_label.get_minimum_size().x
 		if _motto:
 			_motto.visible = right.visible
@@ -577,6 +581,7 @@ func _build_top_bar() -> Control:
 		_move_marker.call_deferred(false)      # once the names have found their places
 	for c: Control in [bar, tabs_row, who, right]:
 		c.resized.connect(fit)
+	q.item_rect_changed.connect(fit)      # it takes its place in the row after the row has its size
 	for c: Control in [tabs_row, who, right]:      # they shrink again too, when the letters do
 		c.minimum_size_changed.connect(c.reset_size)
 

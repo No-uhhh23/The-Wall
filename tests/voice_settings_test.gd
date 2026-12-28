@@ -26,6 +26,7 @@ func _ok(good: bool, what: String) -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")
+	root.size = Vector2i(1280, 720)      # headless the pages would have twice the room
 	SaveGame.new_game("apothecary", "female", "Lily")
 	PlayerData.started = false
 	PlayerData.ensure_started()
