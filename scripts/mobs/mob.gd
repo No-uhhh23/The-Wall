@@ -66,6 +66,7 @@ var _damage_mult := 1.0
 var _attack: Dictionary = {}
 var _attack_t := 0.0
 var _attack_struck := false
+var _rush_from := Vector3.ZERO      # where a charge was at the last look (_rush_meets)
 var _attack_hit := false
 var _breath_tick := 0.0
 var _cooldowns := {}
@@ -906,6 +907,44 @@ func _room_for(a: Dictionary) -> float:
 	return ahead - CHEST - _ahead(String(a.id)) + BITE
 
 
+const RUSH := 3.0         # m: from this lunge on it is a charge, a pounce or a dive, and hurts where it arrives
+const BOSS_RUSH := 8.0    # the shorter ones of bosses are sweeps with a step in them
+const RUSH_SPEED := 15.0  # m/s; a boss is faster by half
+const PAST := 1.4         # how far it runs on when nobody is in the way any more
+const BESIDE := 0.12      # it brushes you, no more
+
+func _rushes(a: Dictionary) -> bool:
+	return a.kind == "melee" and float(a.lunge) >= (BOSS_RUSH if is_boss else RUSH)
+
+
+## The way from here to its prey, at a speed one can still step aside from: a["lunge"] and
+## a["strike"] come from it. Asked once when it crouches and again when it sets off.
+func _aim_rush(a: Dictionary) -> void:
+	if not a.has("rush"):
+		a["rush"] = minf(float(a.lunge) / float(a.strike), RUSH_SPEED * (1.5 if is_boss else 1.0))
+		a["far"] = float(a.range) + collision_size().x * 0.5
+		a["beside"] = collision_size().x + CHEST + BESIDE
+	var way := 0.0
+	if _valid_target(target):
+		way = _flat(target.global_position - global_position).length() - CHEST - _ahead(String(a.id)) + BITE
+	way = clampf(way, 0.3, float(a.far) * 1.2)
+	a["way"] = way / float(a.rush)      # seconds until it is there
+	a["lunge"] = way + PAST
+	a["strike"] = float(a.lunge) / float(a.rush)
+	a["runs"] = float(a.lunge) + _ahead(String(a.id)) + CHEST      # how long and how wide (to each side) it is dangerous
+	_rush_from = global_position
+
+
+## A rush hurts whoever its head or chest meets on the way: the ground covered since the last look
+## counts too, or a fast one would jump over you between two frames.
+func _rush_meets(a: Dictionary, t: Node3D, fwd: Vector3) -> bool:
+	var to := _flat(t.global_position - global_position)
+	var ahead := to.dot(fwd)
+	var came := maxf(_flat(global_position - _rush_from).dot(fwd), 0.0)
+	return ahead <= _ahead(String(a.id)) + CHEST + 0.1 and ahead >= -came \
+			and (to - fwd * ahead).length() <= float(a.beside)
+
+
 ## The feet of a blow made with the body. Winding up it draws back when it
 ## stands too close, so there is a way to go; striking, it goes as far as its
 ## teeth or claws need and stops there, not in the middle of the other.
@@ -923,6 +962,8 @@ func _blow_step(a: Dictionary, fwd: Vector3, delta: float) -> Vector3:
 	var far := float(a.lunge) / float(a.strike)
 	if room == INF:
 		return fwd * far
+	if a.has("rush"):      # full speed until it is there
+		return fwd * clampf(room / delta, 0.0, far)
 	# A blow with no lunge of its own still takes the last half step.
 	return fwd * clampf(room / maxf(left, delta), 0.0, maxf(far, 0.6 * rig.size / float(a.strike)))
 
@@ -1002,6 +1043,8 @@ func _held_back(a: Dictionary) -> float:
 		takes += far * 0.043      # its spikes come one after another, see _start_line()
 	elif a.kind == "leap":
 		takes += float(a.strike)
+	elif a.has("way"):
+		takes += float(a.way)
 	var now := Combat.now_msec()
 	var lands := now + int(takes * 1000.0)
 	var gap := int(BLOW_GAP * 1000.0)
@@ -1044,6 +1087,8 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 			a["offset"] = float(a.range) * 0.5
 	if fight:
 		fight.on_attack_start(a)
+	if _rushes(a):
+		_aim_rush(a)
 	if _valid_target(target):
 		a["windup"] = float(a.windup) + _held_back(a)
 	_attack = a
@@ -1053,7 +1098,7 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 	_attack_landed = false
 	_breath_tick = 0.0
 	_set_state(State.ATTACK)
-	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
+	rig.play(StringName(a.anim), a.windup, a.get("way", a.strike), a.hold, a.recover, a)
 	if rig.halo and a.kind == "blink":       # the lamp is thrown wide open: look away
 		var tw := rig.halo.create_tween()
 		tw.tween_property(rig.halo, "flare", 1.0, float(a.windup)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -1088,6 +1133,10 @@ func _update_attack(delta: float) -> Vector3:
 			_face(target.global_position, delta, 10.0)
 	if not _attack_struck and _attack_t >= w:
 		_attack_struck = true
+		if a.has("rush"):
+			_aim_rush(a)
+			s = a.strike
+			rig.strike_takes(float(a.way))
 		_on_strike()
 		if _burrowed:
 			return Vector3.ZERO
@@ -1103,10 +1152,9 @@ func _update_attack(delta: float) -> Vector3:
 		vel = fwd * float(a.lunge) / s
 		if flying and a.anim == "dive" and _valid_target(target):
 			# Aim the dive at the target: end just past it, at chest height.
-			var left := maxf(w + s - _attack_t, delta)
-			var to := _flat(target.global_position - global_position)
-			vel = fwd * minf(float(a.lunge) / s, (to.length() + 0.6) / left)
-			vel.y = ((target.global_position.y + 0.8) - global_position.y) / left
+			var ahead := _flat(target.global_position - global_position).dot(fwd) - _ahead(String(a.id))
+			if ahead > 0.0:      # past you it flies on level
+				vel.y = ((target.global_position.y + 0.8) - global_position.y) / maxf(ahead / vel.length(), delta)
 		_lunging = true
 	if a.kind == "leap" and not _attack_landed and _attack_t >= w + s:
 		_attack_landed = true
@@ -1119,6 +1167,9 @@ func _update_attack(delta: float) -> Vector3:
 	# Melee connects during the strike and the first part of the hold.
 	if a.kind == "melee" and not _attack_hit and _attack_t >= w and _attack_t < w + s + h * 0.5 + 0.05:
 		_melee_check()
+		if _attack_hit and a.has("rush"):      # it has arrived
+			_attack_t = maxf(_attack_t, w + s)
+			vel = Vector3.ZERO
 	if a.kind == "breath" and _attack_t >= w and _attack_t < w + s + h:
 		rig.set_breath(true)
 		_breath_tick -= delta
@@ -1236,16 +1287,18 @@ func _melee_check() -> void:
 		if not _valid_target(t):
 			continue
 		var to := _flat(t.global_position - global_position)
-		if to.length() > reach + 0.4:
+		if absf(t.global_position.y - global_position.y) > collision_size().y + (0.9 if a.has("rush") else 2.0):
 			continue
-		if absf(t.global_position.y - global_position.y) > collision_size().y + 2.0:
-			continue
-		if to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
+		if a.has("rush"):
+			if not _rush_meets(a, t, fwd):
+				continue
+		elif to.length() > reach + 0.4 or to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
 			continue
 		_attack_hit = true
 		var dealt := _deal(t, float(a.damage) * _damage_mult * (0.4 if a.get("grab", false) else 1.0), to.normalized() * float(a.knockback) + Vector3(0, 1.5, 0))
 		if fight and dealt > 0.0:
 			fight.on_melee_hit(t, a)
+	_rush_from = global_position
 
 
 func _cone_damage(reach: float, arc_deg: float, dmg: float) -> void:
@@ -1576,11 +1629,12 @@ func _start_line(a: Dictionary, dmg: float) -> void:
 
 
 ## A bomb has come down: a blow to everybody close, then the ground burns for
-## three seconds and bites whoever stays in it.
-func burn_ground(at: Vector3, wide: float, dmg: float, info: Dictionary) -> void:
+## three seconds and bites whoever stays in it. `struck` is shared by the bombs of one volley:
+## the second and third do less to the same one, like the missiles of one shot.
+func burn_ground(at: Vector3, wide: float, dmg: float, info: Dictionary, struck := {}) -> void:
 	for i in 6:
 		_hazards.append({"at": at, "t": 0.0 if i == 0 else 0.1 + 0.5 * i, "radius": wide if i == 0 else wide * 0.85, "dmg": dmg if i == 0 else dmg * 0.2,
-			"knock": 5.0 if i == 0 else 0.0, "info": info if i == 0 else {"type": &"fire"}, "hit": {}, "fx": "none", "color": Color.WHITE})
+			"knock": 5.0 if i == 0 else 0.0, "info": info if i == 0 else {"type": &"fire"}, "hit": {}, "fx": "none", "color": Color.WHITE, "struck": struck, "beat": i})
 
 
 func _update_hazards(delta: float) -> void:
@@ -1608,7 +1662,12 @@ func _update_hazards(delta: float) -> void:
 				var push := _flat(t.global_position - at).normalized()
 				if float(hz.knock) > 0.0:
 					info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
-				deal_damage_to(t, float(hz.dmg), info)
+				var dmg := float(hz.dmg)
+				if hz.has("struck"):
+					var once := [t.get_instance_id(), hz.beat]
+					dmg *= MobProjectile.AGAIN if hz.struck.has(once) else 1.0
+					hz.struck[once] = true
+				deal_damage_to(t, dmg, info)
 	_hazards = keep
 
 

@@ -133,7 +133,7 @@ static func _kind_color(a: Dictionary) -> Color:
 
 
 func _make(mob: Node3D, a: Dictionary) -> Dictionary:
-	var kind := String(a.get("kind", "melee"))
+	var kind := "line" if a.has("rush") else String(a.get("kind", "melee"))     # a charge runs down a lane
 	var cs: Vector2 = mob.call("collision_size") if mob.has_method("collision_size") else Vector2(0.5, 1.8)
 	var size := float(mob.get("def").get("size", 1.0)) if mob.get("def") is Dictionary else 1.0
 	var e := {"mob": mob, "attack": a, "kind": kind, "flashed": false}
@@ -155,7 +155,7 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 			center_off = float(a.get("offset", 1.5))
 			tex = _disc_tex()
 		"line":
-			lane_len = float(a.get("range", 10.0)) + cs.x
+			lane_len = float(a.runs) if a.has("rush") else float(a.get("range", 10.0)) + cs.x
 			radius = lane_len * 0.5
 			center_off = lane_len * 0.5
 			tex = _lane_tex()
@@ -202,7 +202,7 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	if kind in ["projectile", "volley"]:
 		rim.size = Vector3(1.4, depth, lane_len)
 	elif kind == "line":
-		rim.size = Vector3(float(a.get("radius", 1.3)) * 2.0, depth, lane_len)
+		rim.size = Vector3(float(a.get("beside", a.get("radius", 1.3))) * 2.0, depth, lane_len)
 	else:
 		rim.size = Vector3(radius * 2.0, depth, radius * 2.0)
 	fill.size = rim.size * Vector3(0.02, 1, 0.02) if not kind in ["projectile", "volley", "line"] else rim.size * Vector3(1, 1, 0.02)
