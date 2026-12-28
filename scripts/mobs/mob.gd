@@ -152,6 +152,13 @@ const ELITES := {
 static var _combat_script: Script = null
 ## How far monsters see in this weather (scripts/polish/weather.gd).
 static var sight_scale := 1.0
+## Shares of its reach ("aggro") at which it notices somebody: see notices().
+const SEES_AHEAD := deg_to_rad(60.0)      # to each side of its face
+const SEES_BESIDE := 0.6
+const SEES_BEHIND := 0.35
+const HEARS := 0.25
+const HEARS_LOUD := 0.4
+const CALLS := 14.0                       # metres its cry carries to the rest of the pack
 static var _combat_checked := false
 
 
@@ -355,6 +362,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 		var was_calm := state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash())
 		target = source as Node3D
 		if was_calm:
+			_call_pack(target)
 			_set_state(State.CHASE)
 
 
@@ -783,7 +791,7 @@ func _think() -> void:
 		var best_d := reach
 		for t in _hostiles():
 			var dd := global_position.distance_to(t.global_position)
-			if dd < best_d and _valid_target(t):
+			if dd < best_d and _valid_target(t) and notices(t, reach):
 				best = t
 				best_d = dd
 		if best:
@@ -791,6 +799,7 @@ func _think() -> void:
 			for m in rouses:
 				if is_instance_valid(m) and m != self and m.state in [State.IDLE, State.WANDER]:
 					(m as Mob).startle_at(best, _rng.randf_range(0.6, 1.2))
+			_call_pack(best)
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
 			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
@@ -798,6 +807,50 @@ func _think() -> void:
 				rig.play(&"alert", 1.25, 0.08, 1.0, 0.4)
 			else:
 				rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+
+
+## Whether it sees or hears somebody within `reach`. It sees all of it ahead, less beside and behind it, and
+## nothing through a wall. It hears through walls, a galloping horse further than a walk, but nothing through a
+## floor. Bosses and creatures the story counts on know who is there.
+func notices(t: Node3D, reach: float) -> bool:
+	var d := global_position.distance_to(t.global_position)
+	if d > reach:
+		return false
+	if is_boss or has_meta("story"):
+		return true
+	var loud := t is Adventurer and (t as Adventurer).wants_sprint and _flat((t as Adventurer).velocity).length() > 4.0
+	if d < reach * (HEARS_LOUD if loud else HEARS):
+		return not _floor_between(t)
+	if poses and poses.lie > 0.5:      # eyes shut
+		return false
+	var to := _flat(t.global_position - global_position)
+	var off := _flat(-global_basis.z).angle_to(to) if to.length() > 0.1 else 0.0
+	var share := 1.0 if off < SEES_AHEAD else (SEES_BESIDE if off < PI - SEES_AHEAD else SEES_BEHIND)
+	return d < reach * share and not _shielded(t, _breast())
+
+
+## One of the two is under a floor, a bridge or the roof of a cave that the other stands on.
+func _floor_between(t: Node3D) -> bool:
+	var a := _breast()
+	var b := t.global_position + Vector3.UP
+	if absf(a.y - b.y) < 2.5:
+		return false
+	var low := a if a.y < b.y else b
+	return not get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(low, Vector3(low.x, maxf(a.y, b.y), low.z), 1, [get_rid()])).is_empty()
+
+
+## It cries out: those beside it look up too, if `who` is as near to them as they can see.
+func _call_pack(who: Node3D) -> void:
+	for n in get_tree().get_nodes_in_group("mobs"):
+		var m := n as Mob
+		if m == null or m == self or m.is_boss or m.state not in [State.IDLE, State.WANDER] or not m.ai_enabled:
+			continue
+		if m.global_position.distance_to(global_position) > CALLS or m.def.get("temperament", "aggressive") != "aggressive":
+			continue
+		if m.global_position.distance_to(who.global_position) < float(m.def.get("aggro", 20.0)) * sight_scale \
+				and m._valid_target(who) and not m._floor_between(who) and not m._floor_between(self):
+			m.startle_at(who, _rng.randf_range(0.5, 1.0))
 
 
 ## Woken by somebody this close (a mimic): it knows whom it is after at once.

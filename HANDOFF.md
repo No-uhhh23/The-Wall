@@ -190,6 +190,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   Over the brink of the world or in the crater it comes to the first ground one can stand on, towards the player,
   or towards where they last walked (`Beyond._ashore`, set as `LootBag.ashore`). Place new bags with `lay(p)`, not
   `global_position`. Test: `tests/afloat_test.gd`.
+- **Creatures have eyes and ears.** `Mob.notices(t, reach)`: all of its reach within 60 degrees of its face, 60 %
+  beside, 35 % behind, none through walls (`Cover.hides`); hearing 25 % (40 % when you sprint or gallop) through
+  walls, none through a floor. Bosses and creatures with the meta "story" know who is there, as before. One that
+  notices you or is hit while calm calls the calm ones within 14 m that have you in reach (`_call_pack`). Prey
+  that flees goes by the same rule. Test: `tests/notice_test.gd`; all kinds: overnight/tools/sneak.gd.
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
   pack somewhere else, or without one outward as far as the ground lets it, up to 26 m (`_as_far_as`), over no edge (`_walkable`, `_edge_ahead`, also while staggered). They come back when you step down, move 3 m, or after 8 s, later 12 and 16 s at the same rock.

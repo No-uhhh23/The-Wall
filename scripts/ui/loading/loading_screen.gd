@@ -72,6 +72,7 @@ const TIPS := [
 	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
 	"{menu_keys}",
 	"Sixteen doors stand in the cave in the Wall, each to a different part of the land beyond. All but the first must be unlocked from the far side.",
+	"Beasts see best what is in front of them. Walk softly behind one, and don't run.",
 	"Night beyond the Wall is darker and more dangerous. Lanterns help; company helps more.",
 	"Heavy weapons hit hard but leave you open. Know when to roll away.",
 	"Relics fetch the best prices in the outpost, and draw the most attention on the way home.",

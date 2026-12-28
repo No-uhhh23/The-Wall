@@ -114,7 +114,7 @@ func _tick() -> void:
 				k.get_node("Habits").alarm(_who)
 	match mode:
 		Mode.CALM:
-			if (shy or young) and (hurt or near < sees):
+			if (shy or young) and (hurt or (near < sees and mob.notices(_who, sees))):
 				_run()
 			elif lurk != "" and near > 38.0 and mob.state == Mob.State.IDLE and Mob._flat(mob.global_position - mob.home).length() < 6.0:
 				_hide()
