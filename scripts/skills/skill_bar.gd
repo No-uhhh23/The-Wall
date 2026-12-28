@@ -104,8 +104,8 @@ func _label(size: int, col: Color, font: String) -> Label:
 
 ## A new level. Waits for a story title, and then for whatever talk or fight has begun meanwhile; two levels at once are
 ## one banner, the last. What still waits when you leave comes up on the other side.
-func banner(title: String, sub: String) -> void:
-	_owed = [title, sub]
+func banner(title: String, sub: String, sound := "") -> void:
+	_owed = [title, sub, sound]
 	_held = not visible      # looked at in the next frame: the same news often begins a story as well
 
 
@@ -122,6 +122,8 @@ func _pay_owed() -> void:
 	_owed = []
 	_held = false
 	_show_banner(b[0], b[1])
+	if b[2] != "":
+		Moments.ring(b[2])
 
 
 func _fighting() -> bool:

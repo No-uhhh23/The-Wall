@@ -29,8 +29,8 @@ func _ready() -> void:
 	SideQuests.said.connect(note)
 
 
-func note(text: String) -> void:
-	Notices.tell(text)
+func note(text: String, sound := &"") -> void:
+	Notices.tell(text, 0.0, "", sound)
 
 
 ## Puts the marker over `at` (INF hides it) and fills in the tracker.

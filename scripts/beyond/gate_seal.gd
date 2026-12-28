@@ -8,6 +8,8 @@ signal touched
 
 const SHADER := preload("res://scenes/beyond/materials/gate_seal.gdshader")
 
+const CRACK := preload("res://audio/wonders/stones_down.ogg")
+
 var _mat: ShaderMaterial
 var _light: OmniLight3D
 var _body: StaticBody3D
@@ -64,6 +66,14 @@ func break_seal() -> void:
 	if _body:
 		_body.queue_free()
 		_body = null
+	var crack := AudioStreamPlayer3D.new()       # stone gives way, at the gate itself
+	crack.stream = CRACK
+	crack.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+	crack.unit_size = 12.0
+	crack.max_distance = 80.0
+	crack.pitch_scale = 0.8
+	add_child(crack)
+	crack.play()
 	var tw := create_tween().set_parallel(true)
 	tw.tween_method(func(v: float) -> void: _mat.set_shader_parameter("strength", v), 1.0, 0.0, 2.2)
 	tw.tween_property(_light, "light_energy", 4.0, 0.3)

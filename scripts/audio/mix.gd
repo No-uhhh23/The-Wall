@@ -15,6 +15,8 @@ const SQUEEZE := 2.5
 const DIPS := {&"Music": -5.0, &"SFX": -5.0, &"Ambience": -3.0}
 ## The warning of a blow you can't block. It has the effects' slider but never dips.
 const WARNING := &"Warning"
+## How far the music steps back while a great moment rings (Moments).
+const HUSH_DB := -3.0
 
 
 ## Called whenever a channel gets its volume.
@@ -44,6 +46,9 @@ static func dress(bus: StringName) -> void:
 				AudioServer.set_bus_send(w, &"Master")
 			AudioServer.set_bus_volume_db(w, AudioServer.get_bus_volume_db(i))
 			AudioServer.set_bus_mute(w, AudioServer.is_bus_mute(i))
+		&"Music":
+			if _find(i, "MomentHush") == null:
+				_put(i, AudioEffectAmplify.new(), "MomentHush")
 	# Behind the squeeze, which would undo it. From the start: putting an effect on a
 	# channel restarts the others there.
 	if DIPS.has(bus) and _find(i, "VoiceDuck") == null:
@@ -57,6 +62,14 @@ static func dip(much: float) -> void:
 		var d := _find(i, "VoiceDuck") as AudioEffectAmplify if i >= 0 else null
 		if d:
 			d.volume_db = DIPS[bus] * much
+
+
+## The music steps back for a great moment, 0 to 1.
+static func hush(much: float) -> void:
+	var i := AudioServer.get_bus_index(&"Music")
+	var d := _find(i, "MomentHush") as AudioEffectAmplify if i >= 0 else null
+	if d:
+		d.volume_db = HUSH_DB * much
 
 
 static func _find(bus: int, effect: String) -> AudioEffect:

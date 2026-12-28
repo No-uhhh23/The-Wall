@@ -91,6 +91,7 @@ var _rendered: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("music_director")
 	_ensure_bus()
 	for i in 2:
 		var p := AudioStreamPlayer.new()
@@ -434,6 +435,17 @@ func _bar_of(id: String) -> float:
 	return s.get_length() / float(BeyondSongs.info(id).get("bars", 1)) if s else 1.0
 
 
+## What is to be heard now, [song, seconds into it], or ["", 0.0]. For Moments.
+func sounding() -> Array:
+	if _sting.playing and _sting.has_meta("from"):
+		return _sting.get_meta("from")
+	var p := _players[_active]
+	if not p.playing or p.volume_db < -50.0:
+		return ["", 0.0]
+	var id := String(p.get_meta("track", ""))
+	return [id if id != "" else mood, p.get_playback_position()]
+
+
 ## The fight is over, on a barline: its last chord, in the key it had got to, and then
 ## nothing. If you lost, there is no chord.
 func _end_fight(want: String) -> void:
@@ -453,6 +465,7 @@ func _end_fight(want: String) -> void:
 			end.loop = false
 		_sting.stream = end
 		_sting.volume_db = _db(mood)
+		_sting.set_meta("from", [id, pos])
 		_sting.pitch_scale = pow(2.0, BeyondSongs.lift(id, int(pos / _bar_of(id))) / 12.0)
 		_sting.play()
 	if not s.is_empty() and not _tried:

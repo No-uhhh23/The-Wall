@@ -354,7 +354,10 @@ func _tick_notice(delta: float) -> void:
 		_shade()
 		_remember(n.text)
 		if n.sound != &"":
-			UiSfx.play(n.sound, 0.8)
+			if Moments.is_one(n.sound):
+				Moments.ring(String(n.sound))
+			else:
+				UiSfx.play(n.sound, 0.8)
 		return
 	_card.modulate.a = 0.0
 
