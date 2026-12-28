@@ -189,7 +189,7 @@ func _build_classes(parent: Control) -> void:
 	var heading := Label.new()
 	heading.theme_type_variation = &"HeadingLabel"
 	heading.text = "Who are you?"
-	heading.add_theme_font_size_override("font_size", 26)
+	UiTheme.letters(heading, 26)
 	left.add_child(heading)
 	var group := ButtonGroup.new()
 	for i in ClassCatalog.IDS.size():
@@ -202,12 +202,12 @@ func _build_classes(parent: Control) -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", TitleTheme.font("heading"))
-		b.add_theme_font_size_override("font_size", 18)
+		UiTheme.letters(b, 18)
 		_style_class_button(b, info.accent)
 		var el := Label.new()
 		el.text = info.element
 		el.add_theme_font_override("font", TitleTheme.font("italic"))
-		el.add_theme_font_size_override("font_size", 16)
+		UiTheme.letters(el, 16)
 		el.add_theme_color_override("font_color", (info.accent as Color).lerp(TitleTheme.IVORY, 0.25))
 		el.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		el.offset_right = -14
@@ -335,7 +335,7 @@ func _build_looks(parent: Control) -> void:
 	_name.max_length = NAME_MAX
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.custom_minimum_size.y = 38
-	_name.add_theme_font_size_override("font_size", 20)
+	UiTheme.letters(_name, 20)
 	_name.add_theme_color_override("font_color", TitleTheme.IVORY)
 	_name.add_theme_color_override("font_uneditable_color", TitleTheme.IVORY_DIM)
 	_name.add_theme_color_override("font_placeholder_color", Color(TitleTheme.MUTED, 0.9))
@@ -401,7 +401,7 @@ func _build_looks(parent: Control) -> void:
 	_begin = Button.new()
 	_begin.custom_minimum_size.y = 46
 	_begin.add_theme_font_override("font", TitleTheme.font("heading"))
-	_begin.add_theme_font_size_override("font_size", 20)
+	UiTheme.letters(_begin, 20)
 	_begin.pressed.connect(_start_game)
 	_begin.focus_entered.connect(_look_at_face.bind(false))
 	v.add_child(_begin)
@@ -414,7 +414,7 @@ func _words(parent: Control, kind: String, font_size: int, color: Color) -> Labe
 	var l := Label.new()
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_override("font", TitleTheme.font(kind))
-	l.add_theme_font_size_override("font_size", font_size)
+	UiTheme.letters(l, font_size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.45))
 	l.add_theme_constant_override("outline_size", 5)
@@ -426,7 +426,7 @@ func _section(parent: Control, text: String) -> Label:
 	var l := Label.new()
 	l.theme_type_variation = &"SectionLabel"
 	l.text = text
-	l.add_theme_font_size_override("font_size", 14)
+	UiTheme.letters(l, 14)
 	parent.add_child(l)
 	return l
 
@@ -442,7 +442,7 @@ func _small(parent: Control, text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size.y = 34
-	b.add_theme_font_size_override("font_size", 17)
+	UiTheme.letters(b, 17)
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBoxFlat = TitleTheme.get_theme().get_stylebox(s, "Button").duplicate()
 		box.content_margin_left = 12
@@ -464,7 +464,7 @@ func _stepper(parent: Control, title: String, step: Callable) -> Label:
 	var l := Label.new()
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 18)
+	UiTheme.letters(l, 18)
 	row.add_child(l)
 	var more := _small(row, "›", step.bind(1))
 	for b in [less, more]:

@@ -229,7 +229,7 @@ func _clear(box: Node) -> void:
 func _ink(text: String, px := 17, kind := "body", col := INK, wrap := false) -> Label:
 	var l := UiTheme.label(text, "", wrap)
 	l.add_theme_font_override("font", UiTheme.font(kind))
-	l.add_theme_font_size_override("font_size", px)
+	UiTheme.letters(l, px)
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_shadow_color", Color(1, 0.97, 0.85, 0.35))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -267,7 +267,7 @@ func _button(text: String, kind := "small") -> Button:
 	var pad := Vector4(8, 3, 8, 3) if kind == "line" else (Vector4(20, 8, 20, 8) if kind == "seal" else Vector4(11, 4, 11, 4))
 	var seal := kind == "seal"
 	b.add_theme_font_override("font", UiTheme.font("heading_bold" if seal else "body"))
-	b.add_theme_font_size_override("font_size", 16 if seal else 15)
+	UiTheme.letters(b, 16 if seal else 15)
 	var normal := UiTheme.box(Color(0.52, 0.09, 0.10) if seal else Color(INK, 0.0 if kind == "line" else 0.05), Color(0.30, 0.04, 0.05) if seal else Color(INK, 0.0 if kind == "line" else 0.5), 1, 4, pad)
 	var hover := UiTheme.box(Color(0.66, 0.14, 0.14) if seal else Color(INK, 0.10), Color(0.85, 0.62, 0.28) if seal else Color(INK, 0.55), 1, 4, pad)
 	var focus := UiTheme.box(Color(0, 0, 0, 0), Color(0.62, 0.38, 0.12), 2, 4)
@@ -395,7 +395,7 @@ func _fill_ribbons() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.add_theme_font_override("font", UiTheme.font("heading_bold"))
-		b.add_theme_font_size_override("font_size", 14)
+		UiTheme.letters(b, 14)
 		for s in ["normal", "hover", "pressed"]:
 			var sb := UiTheme.box((t[2] as Color).lightened(0.12 if s == "hover" and not on else 0.0).darkened(0.0 if on else 0.3), Color(0.9, 0.7, 0.36, 0.8 if on else 0.35), 1, 4)
 			sb.corner_radius_bottom_left = 0

@@ -8,6 +8,7 @@ const WeaponMastery := preload("res://scripts/skills/weapon_mastery.gd")
 const MasteryPage := preload("res://scripts/ui/menus/tabs/mastery_page.gd")
 
 var _canvas: SkillCanvas
+var _sky: ScrollContainer      # the tree scrolls when large letters make it taller than the page
 var _mastery: MasteryPage
 var _on_mastery := false
 var _family := ""
@@ -30,8 +31,16 @@ func _ready() -> void:
 
 	# Left: level, trees, ability bar, unlearn.
 	var left := UiTheme.vbox(10)
-	left.custom_minimum_size.x = 236
-	row.add_child(left)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var side_scroll := ScrollContainer.new()      # with experience at stake or large letters it is taller than the page
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.follow_focus = true
+	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_scroll.add_child(left)
+	var column := UiTheme.vbox(10)
+	column.custom_minimum_size.x = 236
+	column.add_child(side_scroll)
+	row.add_child(column)
 	var lv_card := UiTheme.panel("Card")
 	left.add_child(lv_card)
 	var lv := UiTheme.vbox(4)
@@ -65,26 +74,32 @@ func _ready() -> void:
 	left.add_child(UiTheme.label("ABILITY BAR", "Subheading"))
 	_slots = UiTheme.hbox(6)
 	left.add_child(_slots)
-	left.add_child(UiTheme.spacer(0))
-	var grow := Control.new()
-	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(grow)
 	_respec = UiTheme.button("UNLEARN ALL", "GhostButton")
 	_respec.pressed.connect(_on_respec)
-	left.add_child(_respec)
+	column.add_child(_respec)
 
 	_canvas = SkillCanvas.new()
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas.hovered.connect(func(id): _focus = id; _show_detail())
 	_canvas.clicked.connect(_try_learn)
-	row.add_child(_canvas)
+	_sky = ScrollContainer.new()
+	_sky.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sky.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sky.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var sheet := UiTheme.vbox(0)
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sheet.add_child(_canvas)
+	_sky.add_child(sheet)
+	row.add_child(_sky)
+	_canvas.walked.connect(_show_star)
 	_mastery = MasteryPage.new()
 	_mastery.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mastery.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_mastery.visible = false
 	_mastery.hovered.connect(func(f: String): _family = f; _show_detail())
-	row.add_child(_mastery)
+	sheet.add_child(_mastery)
 
 	var side := UiTheme.vbox(10)
 	side.custom_minimum_size.x = 280
@@ -93,7 +108,13 @@ func _ready() -> void:
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(card)
 	_detail = UiTheme.vbox(8)
-	card.add_child(_detail)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# In a box of its own height: a card being written would stretch the page for a moment and send the tree back to its top.
+	var card_scroll := ScrollContainer.new()
+	card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card_scroll.follow_focus = true
+	card_scroll.add_child(_detail)
+	card.add_child(card_scroll)
 
 
 func hints() -> Array:
@@ -110,7 +131,7 @@ func refresh() -> void:
 	else:
 		_level.text = "Level %d  ·  %d / %d" % [PlayerData.level, PlayerData.xp, PlayerData.xp_to_next()]
 		_xpbar.value = float(PlayerData.xp) / maxf(PlayerData.xp_to_next(), 1)
-	_carried.text = ("Carrying %d XP from beyond the Wall. Get home alive to keep it all." % PlayerData.carried_xp) if PlayerData.carried_xp > 0 else ""
+	_carried.text = ("%d XP at stake until you are home." % PlayerData.carried_xp) if PlayerData.carried_xp > 0 else ""
 	_carried.visible = PlayerData.carried_xp > 0
 	var trees := SkillTreeData.trees()
 	_tree_index = clampi(_tree_index, 0, trees.size() - 1)
@@ -132,6 +153,12 @@ func refresh() -> void:
 	_mastery.held = WeaponMastery.family_of(String(c.weapon.kind)) if c and c.weapon else ""
 	_mastery.queue_redraw()
 	_show_detail()
+
+
+## A star chosen with keys or pad comes into view, its name too.
+func _show_star(id: StringName) -> void:
+	var y: float = _canvas._pos[id].y
+	_sky.scroll_vertical = clampi(_sky.scroll_vertical, ceili(y + 70.0 - _sky.size.y), maxi(floori(y - 50.0), 0))
 
 
 ## With a controller, a new hero starts on the star the page has opened on.
@@ -362,14 +389,15 @@ class SlotChip extends Button:
 			draw_rect(r.grow(-2), Color(acc, 0.15))
 			SkillGlyph.draw(self, r.get_center(), size.x * 0.26, String(skill), C.ivory, n.get("kind", ""))
 			draw_rect(r, acc.lerp(C.gold_bright, 0.3), false, 1.5)
-		var f := UiTheme.font("heading_bold")
-		draw_string(f, Vector2(size.x - 11, size.y - 4), Controls.key("skill_%d" % (index + 1)).get_slice(" + ", 1) if Controls.on_pad else str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold)
+		var fs := UiTheme.least(self)
+		draw_string(UiTheme.font("heading_bold"), Vector2(size.x - fs, size.y - 4), Controls.key("skill_%d" % (index + 1)).get_slice(" + ", 1) if Controls.on_pad else str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C.gold)
 
 
 ## The selected constellation.
 class SkillCanvas extends Control:
 	signal hovered(id: StringName)
 	signal clicked(id: StringName)
+	signal walked(id: StringName)      # by keys or pad
 
 	var tree: Dictionary = {}
 	var _pos: Dictionary = {}        # id -> Vector2 (centre)
@@ -380,6 +408,7 @@ class SkillCanvas extends Control:
 	var _top := 86.0
 	var _row_h := 80.0
 	var _unit := 60.0
+	var _fs := 11                    # the letters under the stars
 	## Extra space between the class tree's branches, in columns.
 	const BRANCH_GAP := 0.7
 
@@ -413,6 +442,7 @@ class SkillCanvas extends Control:
 			return
 		_hover = id
 		hovered.emit(id)
+		walked.emit(id)
 		queue_redraw()
 
 	## The nearest star in a direction (within a 60 degree cone, favouring
@@ -462,11 +492,17 @@ class SkillCanvas extends Control:
 		var cw := w / (cols + gaps)
 		_unit = cw
 		_top = 92.0 if tree.get("is_class", false) else 70.0
-		_row_h = (size.y - _top - 64.0) / maxf(rows - 1, 1)
+		# Two lines of a name need their room below a star: small ones find it, large ones make the tree taller.
+		_fs = UiTheme.least(self)
+		custom_minimum_size.y = _top + 64.0 + (52.0 + 2.0 * _fs) * (rows - 1) if _fs > 13 else 0.0
+		_row_h = (maxf(size.y, custom_minimum_size.y) - _top - 64.0) / maxf(rows - 1, 1)
 		for n in tree.nodes:
 			var p: Vector2i = n.pos
 			_pos[n.id] = Vector2(x0 + cw * (_col_x(p.x)), _top + _row_h * p.y)
 		queue_redraw()
+
+	func _letters_changed() -> void:
+		_layout()
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
@@ -529,7 +565,7 @@ class SkillCanvas extends Control:
 			var y := _top + _row_h * r
 			var open := PlayerData.level >= int(row_levels[r])
 			var lt := "LV %d" % int(row_levels[r])
-			draw_string(hf, Vector2(6, y + 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold if open else C.faint)
+			draw_string(hf, Vector2(6 if _fs < 14 else 0, y + 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, C.gold if open else C.faint)
 			_hline(46, size.x - 10, y, Color(C.gold, 0.05 if open else 0.025))
 		# Branch headers and dividers.
 		if is_class:
@@ -543,17 +579,17 @@ class SkillCanvas extends Control:
 				for n in tree.nodes:
 					if int(n.pos.x) / 3 == b and n.get("kind", "") != "ultimate":
 						spent += PlayerData.rank_of(n.id)
-				var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
-				draw_string(hf, Vector2(cx - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, acc.lerp(C.ivory, 0.35))
+				var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(15, _fs))
+				draw_string(hf, Vector2(cx - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(15, _fs), acc.lerp(C.ivory, 0.35))
 				var sub := "%d spent" % spent
-				var ssz := bf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
-				draw_string(bf, Vector2(cx - ssz.x * 0.5, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C.dim)
+				var ssz := bf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(12, _fs))
+				draw_string(bf, Vector2(cx - ssz.x * 0.5, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(12, _fs), C.dim)
 				if b > 0:
 					_vline(gutter + cw * (_col_x(b * 3) - 0.5 - BRANCH_GAP * 0.5), 14, _top + _row_h * 4.4, Color(C.gold, 0.14))
 		else:
 			var title := String(tree.name).to_upper()
-			var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
-			draw_string(hf, Vector2(size.x * 0.5 + 22 - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, acc.lerp(C.ivory, 0.35))
+			var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(15, _fs))
+			draw_string(hf, Vector2(size.x * 0.5 + 22 - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(15, _fs), acc.lerp(C.ivory, 0.35))
 		# Threads first.
 		for n in tree.nodes:
 			var reqs: Array = n.requires
@@ -634,20 +670,20 @@ class SkillCanvas extends Control:
 		SkillGlyph.draw(self, c, r * 0.56, String(n.id), rune_col, kind)
 		var mx: int = n.max
 		# Name under each star.
-		var fs := 11
+		var fs := _fs
 		var lines: Array = [String(n.name)]
 		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * (2.0 if kind == "keystone" else 1.05) and " " in lines[0]:   # nothing stands beside a keystone, and the ultimate sits close below
 			# Long names break onto two lines at the middle space.
 			var words: PackedStringArray = String(n.name).split(" ")
 			var half := int(ceil(words.size() / 2.0))
 			lines = [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
-		var ny := c.y + r + (23.0 if mx > 1 else 15.0)
+		var ny := c.y + r + (23.0 if mx > 1 else 15.0) + (fs - 11) * 0.6
 		var ncol: Color = C.ivory if rank > 0 else (C.dim if level_ok else C.faint)      # far off shows in the ring and the rune: words stay readable
 		for li in lines.size():
 			var nsz := bf.get_string_size(lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			# a dark breath behind it, so the lines between the stars don't cross the letters
-			draw_string_outline(bf, Vector2(c.x - nsz.x * 0.5, ny + li * 12.0), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0.13, 0.145, 0.185, 0.96))
-			draw_string(bf, Vector2(c.x - nsz.x * 0.5, ny + li * 12.0), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ncol)
+			draw_string_outline(bf, Vector2(c.x - nsz.x * 0.5, ny + li * (fs + 1.0)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0.13, 0.145, 0.185, 0.96))
+			draw_string(bf, Vector2(c.x - nsz.x * 0.5, ny + li * (fs + 1.0)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ncol)
 		if mx > 1:
 			for i in mx:
 				var px := c + Vector2((i - (mx - 1) * 0.5) * 9.0, r + 9)

@@ -65,7 +65,7 @@ func _build_ui() -> void:
 	var kicker := Label.new()
 	kicker.text = "BEYOND THE OUTPOST"
 	kicker.add_theme_font_override("font", TitleTheme.font("heading"))
-	kicker.add_theme_font_size_override("font_size", 17)
+	UiTheme.letters(kicker, 17)
 	kicker.add_theme_color_override("font_color", TitleTheme.GOLD)
 	kicker.add_theme_constant_override("line_spacing", 0)
 	col.add_child(kicker)
@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	title.name = "Title"
 	title.text = "THE WALL"
 	title.add_theme_font_override("font", TitleTheme.font("heading_bold"))
-	title.add_theme_font_size_override("font_size", 112)
+	UiTheme.letters(title, 112)
 	title.add_theme_color_override("font_color", TitleTheme.IVORY)
 	title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06, 0.7))
 	title.add_theme_constant_override("outline_size", 10)
@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	var tag := Label.new()
 	tag.text = "Cross it. Take what you can. Come back alive."
 	tag.add_theme_font_override("font", TitleTheme.font("italic"))
-	tag.add_theme_font_size_override("font_size", 26)
+	UiTheme.letters(tag, 26)
 	tag.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
 	col.add_child(tag)
 
@@ -108,7 +108,7 @@ func _build_ui() -> void:
 	var version := Label.new()
 	version.theme_type_variation = &"HintLabel"
 	version.text = VERSION_TEXT
-	version.add_theme_font_size_override("font_size", 16)
+	UiTheme.letters(version, 16)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	version.offset_left = 110
 	version.offset_top = -52
@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	var hint := Label.new()
 	hint.theme_type_variation = &"HintLabel"
 	Controls.say(hint, "{up_down}  choose      {pick}  select      {close}  back")
-	hint.add_theme_font_size_override("font_size", 16)
+	UiTheme.letters(hint, 16)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.offset_left = -520
@@ -191,7 +191,7 @@ func _add_entry(text: String, action: Callable, sub: String = "") -> void:
 		sub_label = Label.new()
 		sub_label.text = sub
 		sub_label.add_theme_font_override("font", TitleTheme.font("italic"))
-		sub_label.add_theme_font_size_override("font_size", 19)
+		UiTheme.letters(sub_label, 19)
 		sub_label.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
 		# It lies over the town's lights: a soft dark halo keeps it readable.
 		sub_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.95))

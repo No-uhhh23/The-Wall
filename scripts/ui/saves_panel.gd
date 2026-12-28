@@ -95,7 +95,7 @@ func _row(parent: Control, s: Dictionary) -> Button:
 	var who := Label.new()
 	who.text = SaveGame.title(s) if s.ok else "Unreadable save"
 	who.add_theme_font_override("font", TitleTheme.font("heading"))
-	who.add_theme_font_size_override("font_size", 26)
+	UiTheme.letters(who, 26)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(who)
 	if s.ok:
@@ -184,14 +184,14 @@ func _heading(text: String) -> Label:
 func _text(text: String) -> Label:
 	var l := _line(text, TitleTheme.IVORY_DIM)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 22)
+	UiTheme.letters(l, 22)
 	return l
 
 
 func _line(text: String, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 19)
+	UiTheme.letters(l, 19)
 	l.add_theme_color_override("font_color", color)
 	return l
 

@@ -703,7 +703,7 @@ func _build(path: String, info: Dictionary) -> void:
 	_bar.draw.connect(_draw_bar.bind(s))
 	_curtain.add_child(_bar)
 
-	_status_label = _label("heading", 15 * s, TitleTheme.MUTED, "Gathering the road ahead")
+	_status_label = _label("heading", 18 * s, TitleTheme.MUTED, "Gathering the road ahead")
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_label.anchor_left = 1
 	_status_label.anchor_right = 1

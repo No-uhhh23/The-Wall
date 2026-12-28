@@ -348,7 +348,7 @@ func _build() -> void:
 	v.add_child(t)
 	var rules := UiTheme.label("Five bones each. Throw any of yours once more. Best hand takes the pot.", "Muted", true)
 	rules.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rules.add_theme_font_size_override("font_size", 14)
+	UiTheme.letters(rules, 14)
 	v.add_child(rules)
 	v.add_child(UiTheme.divider(false))
 	_their_hand = _row_head(v, "THEIRS")
@@ -416,4 +416,4 @@ class _Die:
 		for p in PIPS.get(face, []):
 			draw_circle(r.position + p * r.size, r.size.x * 0.085, Color(0.16, 0.1, 0.08))
 		if marked:
-			draw_string(ThemeDB.fallback_font, r.position + Vector2(r.size.x * 0.5 - 18, r.size.y + 18), "throw", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.9, 0.4, 0.4))
+			draw_string(ThemeDB.fallback_font, r.position + Vector2(r.size.x * 0.5 - 18, r.size.y + 18), "throw", HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(13, UiTheme.least(self)), Color(0.9, 0.4, 0.4))

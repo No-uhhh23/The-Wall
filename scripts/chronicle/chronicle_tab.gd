@@ -106,7 +106,7 @@ func _deed_card(id: String) -> Control:
 	var v := UiTheme.vbox(1)
 	card.add_child(v)
 	var name := UiTheme.label(("✦ " if got else "") + d[0], "Heading" if got else "")
-	name.add_theme_font_size_override("font_size", 18)
+	UiTheme.letters(name, 18)
 	name.add_theme_color_override("font_color", UiTheme.C.gold_bright if got else UiTheme.C.dim)
 	v.add_child(name)
 	v.add_child(UiTheme.label(d[1], "Muted", true))

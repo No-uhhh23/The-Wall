@@ -16,6 +16,15 @@ var _hover := ""
 
 func _init() -> void:
 	resized.connect(queue_redraw)
+	tree_entered.connect(_letters_changed)
+
+
+## Large letters make the cards taller; the page they are on scrolls.
+func _letters_changed() -> void:
+	var least := UiTheme.least(self)
+	var rows := ceili(WeaponMastery.FAMILIES.size() / float(COLS))
+	custom_minimum_size.y = rows * (50.0 + 3.0 * (least + 3.0)) + (rows - 1) * GAP if least > 13 else 0.0
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -34,6 +43,7 @@ func _draw() -> void:
 	var C := UiTheme.C
 	var hf := UiTheme.font("heading_bold")
 	var bf := UiTheme.font("body")
+	var least := UiTheme.least(self)
 	var ids: Array = WeaponMastery.FAMILIES.keys()
 	var rows := ceili(ids.size() / float(COLS))
 	var cw := (size.x - GAP * (COLS - 1)) / COLS
@@ -49,12 +59,12 @@ func _draw() -> void:
 		draw_rect(r, Color(accent, 0.9) if on else Color(C.faint, 0.28), false, 1.5 if on else 1.0)
 		var x := r.position.x + 12.0
 		var y := r.position.y + 21.0
-		draw_string(hf, Vector2(x, y), String(f.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C.ivory if rank > 0 or on else C.dim)
+		draw_string(hf, Vector2(x, y), String(f.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(13, least), C.ivory if rank > 0 or on else C.dim)
 		var tail := "mastered" if rank >= WeaponMastery.MAX_RANK else "%d / %d" % [p[1], p[2]]
 		if on:
 			tail = "in hand   " + tail
-		var tw := bf.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(bf, Vector2(r.end.x - 12.0 - tw, y), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, accent if on else C.faint)
+		var tw := bf.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(11, least)).x
+		draw_string(bf, Vector2(r.end.x - 12.0 - tw, y if least < 14 else y + 35.0), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(11, least), accent if on else C.faint)
 		# Ten notches; the one being worked on fills up.
 		var nw := (cw - 24.0 - 9.0 * 4.0) / 10.0
 		y += 9.0
@@ -71,6 +81,6 @@ func _draw() -> void:
 		for k in 3:
 			var have: bool = rank >= int(WeaponMastery.PERK_RANKS[k])
 			var col: Color = C.gold_bright if have else (C.dim if id == _hover else C.faint)
-			var ly := y + 4.0 + minf((r.end.y - y - 4.0) / 3.0, 18.0) * k
-			draw_string(bf, Vector2(x, ly), str(WeaponMastery.PERK_RANKS[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(col, 0.7))
-			draw_string(bf, Vector2(x + 22.0, ly), String(f.perks[k][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
+			var ly := y + 4.0 + minf((r.end.y - y - 4.0) / 3.0, maxf(18.0, least + 3.0)) * k
+			draw_string(bf, Vector2(x, ly), str(WeaponMastery.PERK_RANKS[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(12, least), Color(col, 0.7))
+			draw_string(bf, Vector2(x + 11.0 + least, ly), String(f.perks[k][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(13, least), col)

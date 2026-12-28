@@ -821,7 +821,7 @@ func _write_detail() -> void:
 		_detail.add_child(grid)
 		if not worn.is_empty() and worn.id != it.id:
 			var cmp := UiTheme.label("Compared with your %s" % worn.name, "Muted", true)
-			cmp.add_theme_font_size_override("font_size", 13)
+			UiTheme.letters(cmp, 13)
 			_detail.add_child(cmp)
 	if it.description != "":
 		_detail.add_child(UiTheme.label(it.description, "Italic", true))

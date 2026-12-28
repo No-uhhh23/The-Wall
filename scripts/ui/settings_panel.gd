@@ -66,7 +66,7 @@ func _ready() -> void:
 		b.button_group = group
 		b.custom_minimum_size = Vector2(150, 42)
 		if embedded:
-			b.theme = UiTheme.get_theme()
+			UiTheme.wear(b)
 			b.theme_type_variation = &"ChipButton"
 			b.custom_minimum_size = Vector2(130, 36)
 		b.pressed.connect(_show_page.bind(name))
@@ -118,7 +118,7 @@ func _ready() -> void:
 	reset.text = "Restore defaults"
 	reset.pressed.connect(_on_reset)
 	if embedded:
-		reset.theme = UiTheme.get_theme()
+		UiTheme.wear(reset)
 		reset.theme_type_variation = &"GhostButton"
 		reset.text = "RESTORE DEFAULTS"
 	footer.add_child(reset)

@@ -55,18 +55,35 @@ const RARITY := {
 	"legendary": Color(1.0, 0.70, 0.28),
 }
 
-static var _theme: Theme
 static var _fonts: Dictionary = {}
 
 
 
 ## A whole page on a screen with less than `room` for it (a large interface on a small screen): the page shrinks until
 ## everything is on it. The page itself has no anchors; what is inside keeps its own. Call again when the view changes.
+## The letters don't shrink with it below LEAST, the smallest there are at interface 1.0: at 1.5 they stand half as large
+## again on the screen. Everything on the page takes part by itself if it uses the theme; sizes of its own go through
+## `letters`, drawn ones through `least`, a page inside the page with a theme of its own through `wear`.
+const LEAST := 10.7
+static var _themes := {}      # smallest size -> theme
+
+
 static func fit(page: Control, room: Vector2) -> void:
 	var view := page.get_viewport_rect().size
 	var k := minf(1.0, minf(view.x / room.x, view.y / room.y))
 	page.scale = Vector2(k, k)
 	page.size = view / k
+	var small := roundi(LEAST / k)
+	if small == int(page.get_meta(&"least", 0)):
+		return
+	page.set_meta(&"least", small)
+	if page.theme and page.theme in _themes.values():
+		page.theme = get_theme(small)
+	for c: Node in page.find_children("*", "Control", true, false):
+		if c.has_meta(&"letters") or c.has_meta(&"wears"):
+			_grow(c)
+	page.propagate_call(&"queue_redraw")
+	page.propagate_call(&"_letters_changed")
 
 
 ## The same for as long as the page lives.
@@ -79,10 +96,54 @@ static func keep_fit(page: Control, room := Vector2(1152, 648)) -> void:
 	again.call()
 
 
-static func get_theme() -> Theme:
-	if _theme == null:
-		_theme = _build()
-	return _theme
+## The smallest letters allowed where this stands: 11 at interface 1.0 and off the fitted pages, up to 16 at 1.5.
+static func least(at: Node) -> int:
+	while at:
+		if at.has_meta(&"least"):
+			return at.get_meta(&"least")
+		at = at.get_parent()
+	return roundi(LEAST)
+
+
+## Letters of a size of their own, never smaller than the page allows. `what`: the theme's name for the size.
+static func letters(c: Control, size: int, what := &"font_size") -> void:
+	c.set_meta(&"letters", [what, size])
+	_keep_grown(c)
+
+
+## A theme set on something inside a page (the page's own follows by itself).
+static func wear(c: Control) -> void:
+	c.set_meta(&"wears", true)
+	_keep_grown(c)
+
+
+static func _keep_grown(c: Control) -> void:
+	_grow(c)
+	var again := _grow.bind(c)
+	if not c.tree_entered.is_connected(again):
+		c.tree_entered.connect(again)
+
+
+static func _grow(c: Control) -> void:
+	var small := least(c)
+	if c.has_meta(&"wears"):
+		c.theme = get_theme(small)
+	if c.has_meta(&"letters"):
+		var own: Array = c.get_meta(&"letters")
+		c.add_theme_font_size_override(own[0], maxi(own[1], small))
+
+
+static func get_theme(small := 0) -> Theme:
+	small = maxi(small, roundi(LEAST))
+	if not _themes.has(small):
+		var t := _build()
+		t.default_font_size = maxi(t.default_font_size, small)
+		for type in t.get_font_size_type_list():
+			for what in t.get_font_size_list(type):
+				if type != "ProgressBar":
+					t.set_font_size(what, type, maxi(t.get_font_size(what, type), small))
+		_themes[small] = t
+	return _themes[small]
 
 
 static func color(key: String) -> Color:
@@ -408,7 +469,7 @@ static func gold_amount(amount: int, size := 17) -> HBoxContainer:
 	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(coin)
 	var l := label(str(amount), "StatValue")
-	l.add_theme_font_size_override("font_size", size)
+	letters(l, size)
 	l.add_theme_color_override("font_color", C.gold_bright)
 	h.add_child(l)
 	return h

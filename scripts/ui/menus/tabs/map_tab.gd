@@ -264,7 +264,7 @@ func _travel_section() -> void:
 
 func _legend_note(text: String) -> void:
 	var l := UiTheme.label(text, "Italic", true)
-	l.add_theme_font_size_override("font_size", 14)
+	UiTheme.letters(l, 14)
 	_legend.add_child(l)
 	_legend.add_child(UiTheme.spacer(6))
 
@@ -337,7 +337,7 @@ func _legend_row(title: String, sub: String, xz: Vector2, kind: String) -> void:
 	b.text = shown if sub == "" else "%s   ·   %s" % [shown, sub]
 	b.tooltip_text = title.replace("\n", " ")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 15)
+	UiTheme.letters(b, 15)
 	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.04), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
@@ -716,15 +716,17 @@ class Overlay extends Control:
 			_signpost(f, Vector2(x, size.y - 24), "TOWARDS THE WALL", 1.0)
 
 	func _signpost(f: Font, at: Vector2, t: String, way: float) -> void:
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var fs := maxi(14, UiTheme.least(self))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_style_box(UiTheme.box(Color(0.94, 0.88, 0.74, 0.88), UiTheme.C.gold_line, 1, 3, Vector4.ZERO), Rect2(at.x - w * 0.5 - 30, at.y - 14, w + 60, 28))
-		draw_string(f, at + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.24, 0.16, 0.12))
+		draw_string(f, at + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.24, 0.16, 0.12))
 		for sd: float in [-1.0, 1.0]:
 			var c := at + Vector2(sd * (w * 0.5 + 15), 0)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -way * 3), c + Vector2(0, way * 5), c + Vector2(5, -way * 3)]), UiTheme.C.crimson)
 
 	## A place's name beside its sign: under it, over it, right or left, wherever there is room.
 	func _name_by(f: Font, s: Vector2, r: float, t: String, fs: int, must := false) -> void:
+		fs = maxi(fs, UiTheme.least(self))
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var up := -r - fs * 0.55
 		var down := r + fs * 0.75
@@ -751,6 +753,7 @@ class Overlay extends Control:
 					return
 
 	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> bool:
+		fs = maxi(fs, UiTheme.least(self))
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		# Names stay on the paper.
 		var left: float = maxf(view.to_screen(view.world_rect.position).x, 0.0) + 8.0

@@ -211,7 +211,9 @@ func _build_bag() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(section("Satchel"))
 
-	var chips := UiTheme.hbox(6)
+	var chips := HFlowContainer.new()      # two rows with large letters
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
 	var group := ButtonGroup.new()
 	for f in FILTERS:
 		var b := UiTheme.button(f[1].to_upper(), "ChipButton")
@@ -440,7 +442,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 			_detail.add_child(up)
 		if not other.is_empty():
 			var cmp := UiTheme.label("Compared with your %s" % other.name, "Muted", true)
-			cmp.add_theme_font_size_override("font_size", 13)
+			UiTheme.letters(cmp, 13)
 			_detail.add_child(cmp)
 
 	if it.description != "":
@@ -513,7 +515,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		_detail_actions.add_child(_slot_buttons(it.slot))
 	if not equipped and it.value > 0:
 		var worth := UiTheme.label("Merchants pay about %d" % maxi(int(it.value * 0.4), 1) if it.kind in ["weapon", "armor"] else "Worth %d at the Loot Exchange" % it.value if it.kind in ["loot", "map"] else "", "Muted")
-		worth.add_theme_font_size_override("font_size", 13)
+		UiTheme.letters(worth, 13)
 		if worth.text != "":
 			_detail.add_child(worth)
 	_detail_actions.add_child(actions)
