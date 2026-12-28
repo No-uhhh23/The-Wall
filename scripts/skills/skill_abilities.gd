@@ -128,6 +128,15 @@ static func target_in_front(sc: SkillCaster, range_: float, cone_deg: float = 40
 	return best
 
 
+## Why target_in_front() found nobody: the locked target may be close enough, but hidden.
+static func _why_none(sc: SkillCaster, range_: float, else_: String) -> String:
+	var lock := sc.combatant.lock_target
+	if is_instance_valid(lock) and not Combat.is_dead(lock) and Combat.can_harm(sc.body, lock) \
+			and lock.global_position.distance_to(sc.body.global_position) <= range_:
+		return "Something stands in the way."
+	return else_
+
+
 static func _ground(sc: SkillCaster, p: Vector3) -> Vector3:
 	var space := sc.body.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.5, 0), p - Vector3(0, 12, 0))
@@ -371,7 +380,7 @@ static func _veilstep(sc: SkillCaster) -> bool:
 static func _hollow_mark(sc: SkillCaster) -> bool:
 	var t := target_in_front(sc, 20.0)
 	if t == null:
-		Notices.quick("Nothing to mark.")
+		Notices.quick(_why_none(sc, 20.0, "Nothing to mark."))
 		return false
 	var deep := has(&"shadow_deep_mark")
 	var secs := 12.0 if deep else 8.0
@@ -625,7 +634,7 @@ static func colossus_shock(sc: SkillCaster) -> void:
 static func _undertow(sc: SkillCaster) -> bool:
 	var t := target_in_front(sc, 20.0)
 	if t == null:
-		Notices.quick("Nothing in reach.")
+		Notices.quick(_why_none(sc, 20.0, "Nothing in reach."))
 		return false
 	var body := sc.body
 	var grip := has(&"water_riptide_grip")
