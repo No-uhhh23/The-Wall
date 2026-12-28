@@ -31,7 +31,17 @@ static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 		heard.player = player
 		heard.work = work
 		scene.add_child(heard)
+		var cavern := scene.find_child("Cavern", true, false) as WallCavern
+		if cavern:
+			var cave := CaveSound.new()
+			cave.name = "CaveSound"
+			cave.cavern = cavern
+			scene.add_child(cave)
 	if beyond:
 		var atmo := scene.get_node_or_null("Atmosphere") as Node3D
 		if atmo:
 			load("res://scripts/polish/weather.gd").attach(atmo)
+			BeyondAir.attach(atmo)
+	var fire: Node3D = load("res://scripts/polish/fire_sound.gd").new()
+	fire.name = "FireSound"
+	scene.add_child(fire)

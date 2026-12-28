@@ -13,7 +13,7 @@ const DIR := "res://audio/sfx/moments/%s.ogg"
 ## How big a moment is, its dB, and how long until another one may begin (s).
 const ALL := {
 	"lost": [1, -11.0, 1.2], "home": [1, -13.0, 1.8], "quest": [2, -11.0, 1.1], "won": [3, -9.5, 1.2],
-	"level": [4, -10.0, 1.3], "seal": [5, -8.0, 2.6], "chapter": [5, -8.0, 2.6],
+	"level": [4, -10.0, 1.3], "seal": [5, -10.5, 2.6], "chapter": [5, -8.0, 2.6],
 }
 const DIPS_MUSIC := ["seal", "chapter"]      # by Mix.HUSH_DB, while they ring
 const HUSH := 3.0
@@ -86,7 +86,7 @@ static func _play() -> void:
 		if _dip:
 			_dip.kill()
 		_dip = tree.create_tween()
-		_dip.tween_method(Mix.hush, 0.0, 1.0, 0.25)
+		_dip.tween_method(Mix.hush, Mix.hushed(), 1.0, 0.25)
 		_dip.tween_interval(HUSH)
 		_dip.tween_method(Mix.hush, 1.0, 0.0, 1.2)
 

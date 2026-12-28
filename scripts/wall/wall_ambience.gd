@@ -11,6 +11,10 @@ extends Node
 ## _closeness / _gust_target and queues thunder and rock events.
 
 var wall: Node3D
+## How far the rock shuts the wind out, 0 to 1 (CaveSound).
+static var shut := 0.0
+const OPEN_DB := -6.0
+const SHUT_DB := -22.0
 
 const RATE := 22050.0
 var _player: AudioStreamPlayer
@@ -43,7 +47,7 @@ func _ready() -> void:
 	gen.buffer_length = 0.15
 	_player = AudioStreamPlayer.new()
 	_player.stream = gen
-	_player.volume_db = -6.0
+	_player.volume_db = OPEN_DB
 	_player.bus = &"Ambience" if AudioServer.get_bus_index("Ambience") >= 0 else &"Master"
 	add_child(_player)
 	_player.play()
@@ -78,6 +82,7 @@ func _process(delta: float) -> void:
 		var local := wall.to_local(cam.global_position)
 		var d := maxf(local.z, 0.0)
 		_closeness = lerpf(_closeness, 1.0 - clampf((d - 10.0) / 380.0, 0.0, 1.0), clampf(delta * 0.5, 0.0, 1.0))
+	_player.volume_db = lerpf(OPEN_DB, SHUT_DB, shut)
 	_gust_timer -= delta
 	if _gust_timer <= 0.0:
 		_gust_timer = randf_range(2.0, 7.0)   # not _rng: the audio thread owns it
