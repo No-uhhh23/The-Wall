@@ -51,6 +51,19 @@ def even(x, db=-26., peak=.8):
 def top(x, peak=.7): return x * peak / abs(x).max()
 
 
+def loudness(x, secs=.4):
+    """How loud the ear finds the start of x, dB (A-weighted)."""
+    x = x[:int(secs * SR)]; p = abs(np.fft.rfft(x)) ** 2 / len(x) ** 2 * 2; f = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1.) ** 2
+    a = 12194. ** 2 * f ** 2 / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194. ** 2))
+    return 10 * np.log10((p * a ** 2).sum() + 1e-12) + 2.
+
+
+def as_loud(x, db, peak=.85):
+    """x as loud to the ear as the others of its kind; only its first edge is rounded off."""
+    for _ in range(4): x = np.tanh(x * 10 ** ((db - loudness(x)) / 20) / peak) * peak
+    return x
+
+
 def hall(x, secs, dark=2500, wet=.3):
     t = np.arange(int(secs * SR)) / SR; ir = band(rng.normal(size=len(t)) * np.exp(-t * 6.9 / secs), 120, dark); ir /= np.sqrt((ir ** 2).sum())
     w = fftconvolve(x, ir); out = wet * w; out[:len(x)] += x; return out
@@ -96,7 +109,7 @@ def bell():
 
 def saw(beat=.42, strokes=11):
     """Runs of saw strokes, one every `beat` s to the sample, so that an arm can keep time with them (street_work.gd)."""
-    x = band(load(402557, 1.0, 16.2), 220, 9000); h = SR // 100; e = np.convolve(band(x, 800, 6000) ** 2, np.hanning(int(.09 * SR)), "same")[::h]
+    x = band(load(413155), 180, 11000); h = SR // 100; e = np.convolve(band(x, 800, 6000) ** 2, np.hanning(int(.09 * SR)), "same")[::h]
     low = [i for i in range(8, len(e) - 8) if e[i] == e[i - 8:i + 9].min()]; parts = []
     for i in low[:-1]:                                # from one turn of the blade to the next
         j = min((k for k in low if k > i), default=None); d = (j - i) / 100
@@ -124,8 +137,7 @@ def main():
     x = load(434339); hits = onsets(x); print("anvil", [round(h / SR, 2) for h in hits]); n = 0
     for h in hits:
         y = cut(x, h, 1.3)
-        if abs(y).max() > .35 * abs(x).max() and n < 6: save("anvil_%d" % n, top(band(y, 180, 9000), .7)); n += 1
-    y = load(386119); save("anvil_%d" % n, top(band(cut(y, int(np.argmax(abs(y) > .3 * abs(y).max())), 1.4), 180, 9000), .7))
+        if abs(y).max() > .35 * abs(x).max() and n < 6: save("anvil_%d" % n, as_loud(band(y, 180, 9000), -27.)); n += 1
     for n, run in enumerate(saw()): save("saw_%d" % n, even(run, -24.))
     save("cathedral_bell", top(bell(), .75))
 

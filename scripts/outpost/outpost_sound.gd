@@ -7,7 +7,7 @@ extends Node3D
 ## Everything is on Ambience, so it follows that slider and gives way to voices.
 
 const DIR := "res://audio/sfx/outpost/%s.ogg"
-const FILES := ["market_0", "market_1", "room", "room_wall", "anvil_0", "anvil_1", "anvil_2", "anvil_3", "anvil_4", "anvil_5", "anvil_6", "saw_0", "saw_1", "saw_2", "cathedral_bell"]
+const FILES := ["market_0", "market_1", "room", "room_wall", "anvil_0", "anvil_1", "anvil_2", "anvil_3", "anvil_4", "anvil_5", "saw_0", "saw_1", "saw_2", "cathedral_bell"]
 const SILENT := -60.0
 ## Talk in the open: file, how far it carries, dB with a street full of people.
 const MARKET_REACH := 46.0
@@ -25,7 +25,7 @@ const WALL_DB := -2.5
 const DOORWAY := 3.0           # metres over which the talk opens up
 const CEILING := 3.4
 const ANVIL_DB := -2.0
-const SAW_DB := -7.0
+const SAW_DB := -10.0
 const BELL := Vector3(0, 24, -2)      # in the cathedral's own space
 const BELL_DB := 3.0
 const BELL_NIGHT := -8.0
