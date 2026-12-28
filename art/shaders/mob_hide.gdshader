@@ -253,6 +253,7 @@ void fragment() {
 	// A breath of light along the edge of dark hides. Lost in daylight; at night
 	// it is what tells a black hound from black grass.
 	emit += vec3(0.62, 0.78, 1.0) * 0.05 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * exp(-9.0 * max(dot(COLOR.rgb * base_color.rgb, vec3(0.3, 0.6, 0.1)), 0.0));
+	emit += moon_on_pale(base_color.rgb * COLOR.rgb, clamp(c, 0.0, 1.0), dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
 	emit += sheen.rgb * sheen.a * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.8) * (0.55 + 0.45 * s.x);
 	emit += flare_color.rgb * flare * 0.45 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	ALBEDO = clamp(c, 0.0, 1.0);
