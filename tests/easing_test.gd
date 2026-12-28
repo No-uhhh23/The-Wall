@@ -2,7 +2,6 @@ extends SceneTree
 ## The step from the tame first land to the open one (levels 4 to 8 near the first gate): what may stand there, and
 ## the one line that says experience now has to be carried home. About 20 s:
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/easing_test.gd
-## With a renderer and --shots=<dir>: the card as the player sees it.
 
 const NEAR := 319.0
 var fails := 0
@@ -115,10 +114,6 @@ func _line() -> void:
 		t += 0.5
 	await _tick(60)
 	ok(hud.tip_visible() and "bring it home" in hud._tip_body.text, "%.1f s after it: %s" % [t, hud._tip_body.text])
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shots="):
-			RenderingServer.force_draw(false)
-			root.get_texture().get_image().save_png(a.trim_prefix("--shots=") + "/carry_home.png")
 	hud._tip_body.text = ""
 	PlayerData.add_xp(30, true)
 	await _tick(60 * 25)
