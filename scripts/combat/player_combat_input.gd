@@ -635,8 +635,10 @@ func _on_duel_ended(winner: Node, loser: Node, d: Dictionary) -> void:
 		return
 	if winner == body:
 		hud.banner("Victory", "%s yields." % Combat.display_name_of(loser))
+		Moments.ring("won")
 	elif loser == body:
 		hud.banner("Defeat", "You yield to %s." % Combat.display_name_of(winner))
+		Moments.ring("lost")
 	else:
 		hud.banner("Duel over", "")
 

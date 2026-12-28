@@ -78,6 +78,11 @@ func _run() -> void:
 		if GateLocks.state(target) == "broken":
 			break
 	_check(GateLocks.state(target) == "broken", "beating the wardens breaks the seal")
+	for i in 100:
+		if Moments.played.any(func(x: Array) -> bool: return x[0] == "seal"):
+			break
+		await create_timer(0.1).timeout
+	_check(Moments.played.filter(func(x: Array) -> bool: return x[0] == "seal").size() == 1, "and its bells ring once")
 	await create_timer(3.0).timeout
 	_check(m.find_children("Seal", "GateSeal", true, false).is_empty(), "the seal is gone from the arch")
 

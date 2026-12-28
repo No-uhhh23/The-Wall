@@ -462,6 +462,8 @@ func complete_step(quest_id: StringName, step_id: String) -> void:
 	if all_done:
 		PlayerData.complete_quest(quest_id)   # pays the rewards
 		_sync_gold()
+		if quest_id == QUEST:
+			Moments.ring("quest")      # the first one; a story chapter says so itself (StoryOutpost)
 	quest_changed.emit(quest_id)
 	save()
 	if all_done:

@@ -82,7 +82,7 @@ func _homecoming(fell: bool) -> void:
 	if fell:
 		bar.banner("What you remember", "+%d experience made it home" % amt)
 	else:
-		bar.banner("Home alive", "+%d experience  ·  25%% homecoming bonus" % amt)
+		bar.banner("Home alive", "+%d experience  ·  25%% homecoming bonus" % amt, "home")
 	if PlayerData.level > lvl:
 		_level_up_fx()
 
@@ -424,8 +424,7 @@ func _on_data_changed(section: String) -> void:
 
 func _level_up_fx() -> void:
 	var pts := PlayerData.skill_points
-	bar.banner("Level %d" % PlayerData.level, ("%d skill point to spend  ·  %s" if pts == 1 else "%d skill points to spend  ·  %s") % [pts, FirstPower.sign_of()])
+	bar.banner("Level %d" % PlayerData.level, ("%d skill point to spend  ·  %s" if pts == 1 else "%d skill points to spend  ·  %s") % [pts, FirstPower.sign_of()], "level")
 	if body.is_inside_tree():
 		SkillFx.burst(body, body.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.84, 0.5), 1.6)
 		SkillFx.ring(body, body.global_position, 3.0, Color(1.0, 0.84, 0.5))
-		CombatSounds.play("parry", body.global_position + Vector3(0, 1.4, 0))

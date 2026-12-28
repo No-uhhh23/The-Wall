@@ -395,7 +395,7 @@ func _on_quest_changed(id: StringName) -> void:
 			bits.append("+%d gold" % int(r["gold"]))
 		for it in r.get("items", []):
 			bits.append(PlayerData.item(it).name)
-		hosts.toast("Chapter complete: %s   %s" % [q["title"], "  ".join(bits)])
+		Notices.tell("Chapter complete: %s   %s" % [q["title"], "  ".join(bits)], 0.0, "", &"chapter")
 	_waypoint_key = ""   # re-point the waypoint
 
 

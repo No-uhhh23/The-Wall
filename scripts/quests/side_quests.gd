@@ -11,7 +11,7 @@ extends Node
 ##   back  [rogues who already came back to help]
 
 signal changed
-signal said(text: String)
+signal said(text: String)      # and, after it, a sound of Moments if there is one
 
 const Data := preload("res://scripts/quests/quest_data.gd")
 const Bounty := preload("res://scripts/quests/bounty_data.gd")
@@ -386,7 +386,7 @@ func _finish(id: StringName) -> void:
 		bits.append("%d experience" % r.xp)
 	for it in r.get("items", []):
 		bits.append(PlayerData.item(it).name)
-	said.emit("%s: done.\n%s" % [def(id).title, ", ".join(bits)])
+	said.emit("%s: done.\n%s" % [def(id).title, ", ".join(bits)], &"quest")
 
 
 func _drop_items(id: StringName) -> void:

@@ -53,6 +53,7 @@ func _ready() -> void:
 	CombatSounds.warm()   # load every combat take now, on loader threads, so no hit waits on disk
 	SecretSfx.warm()      # synthesise the hidden-place sounds off the main thread
 	UiSfx.warm()          # menu ticks / clicks / page turns, also off the main thread
+	Moments.warm()        # the bells of the best moments
 	music = MusicDirector.new()
 	music.name = "Music"
 	add_child(music)
