@@ -2290,7 +2290,7 @@ How it fits together:
 - `Quad.eye_at` only notes the eye; `go()` sets it on the finished skin, and `tufts` keeps hair away from it.
 - `mob_death.tint` with "embers": the body cools to dark ash within about 3.5 s of landing (`ash`, `heat` on `mob_hide`; the glow material goes out too).
 - Dust and spores use `art/shaders/dust_puff.gdshader` through `MobFx.puff_mat` (soft, lit). `_drop_arms` lays a dead biped's arms on the ground.
-- Dark hides at night: `moon_fill()` with the global `night_amount`; the material "wing" is thin skin that lets light through.
+- The material "wing" is thin skin that lets light through.
 - Pictures: `tests/look.gd --mobs=ids --meet=1` (4 m, eye height) or `--meet=20`; `tests/death_shots.gd --frames=0,1.4,3,5,8`; `tests/mob_strips.gd` for attacks. Run `mob_test` with `--fixed-fps 60` and also count "SCRIPT ERROR" in its log: it says PASS even when there are some.
 
 ### Deaths (`mob_death.gd`, Dec 17)
