@@ -99,7 +99,7 @@ func _physics_process(delta: float) -> void:
 			var d := squad_xz(q).distance_to(here)
 			# Warbands leave new players alone around the first gate.
 			if d < SHOW and d > TOO_CLOSE and live_squads() < MAX_LIVE \
-					and not (EconomyBalance.is_start_area(here) or EconomyBalance.is_start_area(squad_xz(q))):
+					and not (EconomyBalance.is_calm_area(here) or EconomyBalance.is_calm_area(squad_xz(q))):
 				_show(q)
 		else:
 			_lead(q, dt, here)

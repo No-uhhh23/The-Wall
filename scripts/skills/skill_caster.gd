@@ -50,6 +50,10 @@ func _ready() -> void:
 	var first := FirstPower.new()
 	first.caster = self
 	add_child(first)
+	if is_beyond:
+		var carry := CarryHome.new()
+		carry.caster = self
+		add_child(carry)
 	Combat.health_of(body).died.connect(_on_died)
 	Combat.events.killed.connect(_on_killed)
 	Combat.events.duel_ended.connect(_on_duel_ended)

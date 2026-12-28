@@ -40,8 +40,12 @@ const MAX_MOB_LEVEL := 42
 ## put the first gate in a level 8+ band.)
 const START_RADIUS := 320.0
 const FAR_RADIUS := 2600.0
-## From this level on nothing below holds back any more.
+## From this level on nothing below holds back any more, except close to the first gate:
+## there the dangers ease in until OPEN_LEVEL (threat_limit, fair_pack), without elites
+## or warbands before ELITE_LEVEL.
 const SEASONED_LEVEL := 5
+const ELITE_LEVEL := 7
+const OPEN_LEVEL := 8
 ## A green player meets only monsters with at most this much base health:
 ## THREAT_BASE + THREAT_PER_LEVEL a level + THREAT_PER_M per metre past START_RADIUS.
 const THREAT_BASE := 50.0
@@ -51,6 +55,10 @@ const THREAT_PER_M := 0.12
 ## Mostly things on foot, so any weapon can reach them.
 const START_MOBS := {&"shardling": 3.0, &"mossling": 2.0, &"thornkin": 1.5, &"glassmoth": 0.6, &"prism_wisp": 0.5}
 const START_PACK_MAX := 2
+## The same limit close to the first gate from SEASONED_LEVEL to OPEN_LEVEL (level 5, 6, 7), for
+## one monster and for a whole pack together, and how many a pack has at most.
+const EASING_THREAT := [150.0, 165.0, 190.0]
+const EASING_PACK := [3, 3, 4]
 ## The first levels come quickly: kill XP times this, by level (1, 2, 3, 4).
 const GREEN_XP := [2.5, 2.0, 1.6, 1.3]
 
@@ -115,11 +123,25 @@ static func is_start_area(xz: Vector2, player_level: int = -1) -> bool:
 	return is_green(player_level) and start_distance(xz) < START_RADIUS
 
 
+## A seasoned player close to the first gate, where the dangers still ease in.
+static func is_easing(xz: Vector2, player_level: int = -1) -> bool:
+	var lvl := PlayerData.level if player_level < 1 else player_level
+	return lvl >= SEASONED_LEVEL and lvl < OPEN_LEVEL and start_distance(xz) < START_RADIUS
+
+
+## Neither elites nor warbands there for this player yet.
+static func is_calm_area(xz: Vector2, player_level: int = -1) -> bool:
+	var lvl := PlayerData.level if player_level < 1 else player_level
+	return is_start_area(xz, lvl) or is_easing(xz, lvl) and lvl < ELITE_LEVEL
+
+
 ## The most base health a monster at `xz` may have for this player (INF once seasoned).
 static func threat_limit(xz: Vector2, player_level: int = -1) -> float:
-	if not is_green(player_level):
-		return INF
 	var lvl := PlayerData.level if player_level < 1 else player_level
+	if is_easing(xz, lvl):
+		return EASING_THREAT[lvl - SEASONED_LEVEL]
+	if not is_green(lvl):
+		return INF
 	return THREAT_BASE + THREAT_PER_LEVEL * (lvl - 1) + THREAT_PER_M * maxf(start_distance(xz) - START_RADIUS, 0.0)
 
 
@@ -137,6 +159,23 @@ static func fair_mobs(ids: Array, xz: Vector2, player_level: int = -1) -> Array:
 			if hp.call(id) < hp.call(weakest):
 				weakest = id
 		out = [weakest]
+	return out
+
+
+## `pack` cut short where the dangers ease in: its monsters together have at most the base
+## health one alone may have (at level 5 three shardlings, two wolves or one wyrm). Never empty.
+static func fair_pack(pack: Array, xz: Vector2, player_level: int = -1) -> Array:
+	var lvl := PlayerData.level if player_level < 1 else player_level
+	if not is_easing(xz, lvl):
+		return pack
+	var left := threat_limit(xz, lvl)
+	var most: int = EASING_PACK[lvl - SEASONED_LEVEL]
+	var out: Array = []
+	for id: StringName in pack:
+		left -= float(MobCatalog.MOBS[id].get("health", 50.0))
+		if (left < 0.0 or out.size() >= most) and not out.is_empty():
+			break
+		out.append(id)
 	return out
 
 

@@ -316,6 +316,11 @@ func _populate(c: Vector2i) -> void:
 		if int(pack[1]) > 1 or rng.randf() < 0.5:
 			n += 1
 		level += 1
+	var many: Array = []
+	many.resize(n)
+	many.fill(id)
+	n = EconomyBalance.fair_pack(many, centre).size()
+	var calm := EconomyBalance.is_calm_area(centre)
 	var home := Vector3(centre.x, gen.height_at(centre.x, centre.y), centre.y)
 	for i in n:
 		var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 4.0 + n * 2.0)
@@ -330,7 +335,7 @@ func _populate(c: Vector2i) -> void:
 		m.position = Vector3(xz.x, y, xz.y)
 		m.rotation.y = rng.randf() * TAU
 		m.home = home
-		m.elite = "" if start else roll_elite(rng, level, night)
+		m.elite = "" if calm else roll_elite(rng, level, night)
 		list.append(m)
 		m.died.connect(_on_died.bind(c))
 	if not round_land.is_empty():
@@ -566,7 +571,8 @@ func _fill_poi(g: Dictionary) -> void:
 	var biome := gen.biome_at(c.x, c.z)
 	var here := Vector2(c.x, c.z)
 	var start := EconomyBalance.is_start_area(here)
-	var ids := poi_keepers(String(g.kind), biome, rng, here)
+	var calm := EconomyBalance.is_calm_area(here)
+	var ids := EconomyBalance.fair_pack(poi_keepers(String(g.kind), biome, rng, here), here)
 	var level := level_at(here) + EconomyBalance.guard_levels(here, 1)
 	var night := night_amount()
 	var list: Array = []
@@ -582,7 +588,7 @@ func _fill_poi(g: Dictionary) -> void:
 		m.position = Vector3(xz.x, y, xz.y)
 		m.rotation.y = rng.randf() * TAU
 		m.home = Vector3(xz.x, y, xz.y)
-		if start:
+		if calm:
 			pass
 		elif i == 0 and rng.randf() < 0.35:
 			var keys := Mob.ELITES.keys()

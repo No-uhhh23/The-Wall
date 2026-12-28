@@ -42,6 +42,8 @@ const TIPS := {
 		"You have a skill point and no power yet. Press {skills} and choose your first one. You use it with {use}."],
 	"power_again": ["Your first power",
 		"It still waits to be chosen, and it helps in a fight. Press {skills} and pick one. You use it with {use}."],
+	"carry_home": ["Bring it home",
+		"From now on, what you learn out here is only yours once you bring it home. Fall, and half of it is lost."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }
