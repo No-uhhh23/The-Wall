@@ -92,6 +92,9 @@ func _ready() -> void:
 	_detail = UiTheme.vbox(10)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_child(_detail)
+	# It grows as a whole (`_fit`), so its small letters need no floor of their own.
+	_row.set_meta(&"least", roundi(UiTheme.LEAST))
+	UiTheme.wear(_row)
 	_fit()
 
 
@@ -263,11 +266,11 @@ func _quest_row(q: Dictionary, group: ButtonGroup) -> Control:
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := UiTheme.label(q.title, "")
-	t.add_theme_font_size_override("font_size", 17)
+	UiTheme.letters(t, 17)
 	t.add_theme_color_override("font_color", UiTheme.C.ivory if q.state != "done" else UiTheme.C.faint)
 	text.add_child(t)
 	var sub := UiTheme.label(q.location, "Muted")
-	sub.add_theme_font_size_override("font_size", 13)
+	UiTheme.letters(sub, 13)
 	text.add_child(sub)
 	inner.add_child(text)
 	var prog := UiTheme.label(_progress_text(q), "Caption")
@@ -314,7 +317,7 @@ func _show_detail(q: Dictionary) -> void:
 	_detail.add_child(UiTheme.divider(false))
 
 	var desc := UiTheme.label(q.description, "Italic", true)
-	desc.add_theme_font_size_override("font_size", 17)
+	UiTheme.letters(desc, 17)
 	desc.add_theme_color_override("font_color", UiTheme.C.text)
 	_detail.add_child(desc)
 

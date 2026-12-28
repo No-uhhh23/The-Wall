@@ -53,7 +53,7 @@ func _build(it: Dictionary, from: String) -> void:
 	g.custom_minimum_size = Vector2(230, 230)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	g.name = "Glyph"
-	a.add_theme_font_size_override("font_size", 24)
+	UiTheme.letters(a, 24)
 	var n := UiTheme.label(it.name, "HeadingLarge")
 	n.add_theme_color_override("font_color", col.lightened(0.2))
 	var r := UiTheme.label("%s  -  worth about %d gold" % [String(it.rarity).capitalize(), int(it.value)], "Caption")

@@ -132,9 +132,10 @@ func _draw() -> void:
 	if count > 1:
 		var f := UiTheme.font("body_bold")
 		var txt := str(count)
-		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.8))
-		draw_string(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C.ivory)
+		var fs := maxi(13, UiTheme.least(self))
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C.ivory)
 
 
 func _draw_lock(at: Vector2, s: float, col: Color) -> void:

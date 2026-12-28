@@ -30,6 +30,7 @@ func _run() -> void:
 	PlayerData.started = false
 	PlayerData.ensure_started()
 	_voice = root.get_node(^"People").voice
+	_ok(not _voice.bank_clips(SettingsPanel.SAMPLE[0], SettingsPanel.SAMPLE[1]).is_empty(), "the sample is a recorded line")
 	for scale: float in [1.0, 1.5]:
 		root.content_scale_factor = scale
 		change_scene_to_file("res://scenes/ui/title_menu.tscn")
@@ -79,6 +80,19 @@ func _page_works(where: String, scale: float, under: Node) -> void:
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("user://shots/%s_%s_%d.png" % [page, where, roundi(scale * 10)])
+	var top: Control = panel._controls["master_volume"]
+	for b: Button in panel._tab_buttons.values():
+		b.grab_focus()
+		await _key(KEY_DOWN)
+		_ok(root.gui_get_focus_owner() == top, at + "down from %s goes to the first row" % b.text)
+	bar.grab_focus()
+	var said: int = _voice._line_serial
+	for i in 3:
+		await _key(KEY_LEFT)
+	_ok(_voice._line_serial == said, at + "quiet while the keys move it")
+	await create_timer(0.6).timeout
+	_ok(_voice._line_serial == said + 1, at + "one sentence once it rests (%d)" % (_voice._line_serial - said))
+	_ok(_voice._player.playing or _voice._talk != null and _voice._talk.playing, at + "and it is heard")
 	var before: float = _voice.volume
 	await _click(bar, 0.3)
 	_ok(absf(_voice.volume - 0.3) < 0.04 and _voice.volume != before, at + "a click on the bar sets it (%.2f)" % _voice.volume)
@@ -97,6 +111,16 @@ func _scroll_of(c: Node) -> ScrollContainer:
 	while c and not c is ScrollContainer:
 		c = c.get_parent()
 	return c
+
+
+func _key(code: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _wait(2)
 
 
 func _click(c: Control, along: float) -> void:

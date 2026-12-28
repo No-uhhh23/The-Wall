@@ -69,6 +69,8 @@ var _level_label: Label
 var _name_label: Label
 var _xp_bar: ProgressBar
 var _place_label: Label
+var _motto: Label
+var _brief: HBoxContainer        # gold and level at the foot, when the names of the pages need the whole top bar
 var _tween: Tween
 var _tab_tween: Tween
 var _controller: Node
@@ -569,9 +571,14 @@ func _build_top_bar() -> Control:
 		tabs_row.position.x = (bar.size.x - tabs_row.size.x * k) * 0.5
 		who.visible = tabs_row.position.x > who.position.x + _name_label.get_minimum_size().x + 8.0      # (the rest of it is lower down)
 		right.visible = tabs_row.position.x + tabs_row.size.x * k < bar.size.x - 34.0 - _place_label.get_minimum_size().x
+		if _motto:
+			_motto.visible = right.visible
+			_brief.visible = not right.visible
 		_move_marker.call_deferred(false)      # once the names have found their places
 	for c: Control in [bar, tabs_row, who, right]:
 		c.resized.connect(fit)
+	for c: Control in [tabs_row, who, right]:      # they shrink again too, when the letters do
+		c.minimum_size_changed.connect(c.reset_size)
 
 	# The long gold rule under the bar, with a diamond under the active tab.
 	var rule := Rule.new()
@@ -595,9 +602,13 @@ func _build_bottom_bar() -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(row)
 	var motto := UiTheme.label("Cross.  Loot.  Return alive.", "Italic")
-	motto.add_theme_font_size_override("font_size", 14)
+	UiTheme.letters(motto, 14)
 	motto.add_theme_color_override("font_color", UiTheme.C.faint)
 	row.add_child(motto)
+	_motto = motto
+	_brief = UiTheme.hbox(14)
+	_brief.visible = false
+	row.add_child(_brief)
 	row.add_child(UiTheme.spacer())
 	_hint_box = UiTheme.hbox(18)
 	row.add_child(_hint_box)
@@ -676,6 +687,10 @@ func _refresh_header() -> void:
 		c.queue_free()
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 19))
 	_place_label.text = _where_am_i()
+	for c in _brief.get_children():
+		c.queue_free()
+	_brief.add_child(UiTheme.gold_amount(PlayerData.gold, 17))
+	_brief.add_child(UiTheme.label("Level %d" % PlayerData.level, "Caption"))
 
 
 ## For pages that change what the header shows (the Chronicle's title).

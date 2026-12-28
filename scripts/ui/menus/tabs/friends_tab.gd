@@ -234,7 +234,7 @@ func _row(p: Dictionary, group: ButtonGroup) -> Control:
 	txt.alignment = BoxContainer.ALIGNMENT_CENTER
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm := UiTheme.label(p.name, "")
-	nm.add_theme_font_size_override("font_size", 18)
+	UiTheme.letters(nm, 18)
 	nm.add_theme_color_override("font_color", UiTheme.C.ivory if p.status != "offline" else UiTheme.C.faint)
 	txt.add_child(nm)
 	var info := ClassCatalog.get_info(p.class_id)
@@ -251,7 +251,7 @@ func _row(p: Dictionary, group: ButtonGroup) -> Control:
 		elif p.get("last_seen", "") != "":
 			line += "   ·   last seen " + p.last_seen
 	var sub := UiTheme.label(line, "Muted")
-	sub.add_theme_font_size_override("font_size", 14)
+	UiTheme.letters(sub, 14)
 	txt.add_child(sub)
 	h.add_child(txt)
 	if p.has("grudge"):

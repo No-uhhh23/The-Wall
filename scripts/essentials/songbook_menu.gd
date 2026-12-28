@@ -269,6 +269,7 @@ func _song_row(s: Dictionary) -> Control:
 	t.add_theme_color_override("font_color", UiTheme.C.ivory)
 	v.add_child(t)
 	v.add_child(UiTheme.label(s.about, "Caption"))
+	h.minimum_size_changed.connect(func() -> void: b.custom_minimum_size.x = h.get_combined_minimum_size().x + 8.0)      # the book widens for large letters
 	var heart := Mark.new("heart")
 	heart.pressed.connect(func() -> void:
 		if wild:

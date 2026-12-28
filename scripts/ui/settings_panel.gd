@@ -18,8 +18,8 @@ signal closed
 @export var embedded := false
 
 const ROW_LABEL_WIDTH := 250.0
-## Said when the voices are changed, so that you hear what you chose.
-const SAMPLE := ["Odric", "Like this, then."]
+## Said when the voices are changed, so that you hear what you chose. A recorded line, or it stays silent.
+const SAMPLE := ["Odric", "Mind how you go."]
 
 var _pages: Dictionary = {}
 var _tab_buttons: Dictionary = {}
@@ -66,7 +66,7 @@ func _ready() -> void:
 		b.button_group = group
 		b.custom_minimum_size = Vector2(150, 42)
 		if embedded:
-			b.theme = UiTheme.get_theme()
+			UiTheme.wear(b)
 			b.theme_type_variation = &"ChipButton"
 			b.custom_minimum_size = Vector2(130, 36)
 		b.pressed.connect(_show_page.bind(name))
@@ -118,7 +118,7 @@ func _ready() -> void:
 	reset.text = "Restore defaults"
 	reset.pressed.connect(_on_reset)
 	if embedded:
-		reset.theme = UiTheme.get_theme()
+		UiTheme.wear(reset)
 		reset.theme_type_variation = &"GhostButton"
 		reset.text = "RESTORE DEFAULTS"
 	footer.add_child(reset)
@@ -203,6 +203,11 @@ func _show_page(name: String) -> void:
 	for k in _pages:
 		_pages[k].visible = k == name
 	_scroll.scroll_vertical = 0
+	# Down from any page button goes to the first row; the engine picks the nearest and skipped one in the game's menu.
+	var first := (_pages[name] as Control).find_next_valid_focus()
+	if first and _pages[name].is_ancestor_of(first):
+		for b: Button in _tab_buttons.values():
+			b.focus_neighbor_bottom = b.get_path_to(first)
 
 
 func _page(parent: Control, rows: Array) -> VBoxContainer:
@@ -280,9 +285,15 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 		show.call(x)
 		_put(key, x))
 	if key == "voice_volume":
-		s.drag_ended.connect(func(changed: bool) -> void:
-			if changed:
-				_voice().speak(SAMPLE[0], SAMPLE[1]))
+		# Heard once the bar rests, whether moved by mouse, keys or pad.
+		var rest := Timer.new()
+		rest.one_shot = true
+		rest.wait_time = 0.35
+		s.add_child(rest)
+		rest.timeout.connect(func() -> void: _voice().speak(SAMPLE[0], SAMPLE[1]))
+		s.value_changed.connect(func(_x: float) -> void:
+			if s.has_focus():      # not for "Restore defaults"
+				rest.start())
 	_controls[key] = s
 
 
