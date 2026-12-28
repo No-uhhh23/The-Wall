@@ -66,6 +66,14 @@ var _damage_mult := 1.0
 var _attack: Dictionary = {}
 var _attack_t := 0.0
 var _attack_struck := false
+var _vain_at := 0                  # msec: since when it can't get at somebody up on a rock (_mind_perch)
+var _vain_near := 0.0
+var _perch := Vector3.INF          # where they stood when it gave up
+var _hide_at := Vector3.INF        # where it waits, out of their sight if it can
+var _hide_t := 0.0
+var _hides := HIDES
+var _hide_safe := false
+var _hide_round := 0.0             # -1, 1: which way round the rock it hides behind
 var _covered := false              # its prey stands behind a rock (_think): walk round it
 var _balked := Vector3.INF         # where its prey stood when a charge ended at a wall: not again until it has moved
 var _rush_from := Vector3.ZERO      # where a charge was at the last look (_rush_meets)
@@ -572,6 +580,7 @@ func _physics_step(delta: float) -> void:
 		_update_hazards(delta)
 	_evade_t -= delta
 	_backoff_t -= delta
+	_hide_t -= delta
 	_hurt_t += delta
 	if elite == "warded" and _ward <= 0.0 and state != State.DEAD:
 		_ward_t -= delta
@@ -637,8 +646,9 @@ func _physics_step(delta: float) -> void:
 			else:
 				var to := _flat(target.global_position - global_position)
 				var dist := to.length()
-				var stalking := _stalks(dist)
-				var waiting := stalking or _must_wait(dist)
+				var hiding := _hide_at.is_finite()
+				var stalking := not hiding and _stalks(dist)
+				var waiting := hiding or stalking or _must_wait(dist)
 				var a: Dictionary = {} if (waiting or _backoff_t > 0.0 or (fight and fight.resting())) else _choose_attack(dist)
 				engaged = not waiting and dist < _closest_range() + 2.5
 				if not a.is_empty():
@@ -648,6 +658,14 @@ func _physics_step(delta: float) -> void:
 					# Stepping out after a blow: a gap to punish, or to breathe.
 					desired = (-to.normalized() + _tangent(to) * 0.6).normalized() * speed_walk * 1.6
 					face = target.global_position
+				elif hiding:
+					var away := _flat(_hide_at - global_position)
+					if away.length() > 0.5 and _hide_t > _hides:
+						desired = away.normalized().rotated(Vector3.UP, 1.1 * _hide_round) * speed_run
+					else:      # it paces there and never takes its eyes off you
+						_hide_t = minf(_hide_t, _hides)
+						desired = _tangent(to) * speed_walk * (0.0 if _hide_safe else 0.6 * signf(sin(_hide_t * 1.6)))
+						face = target.global_position
 				elif waiting:
 					desired = _circle(to, dist, _closest_range() + (4.5 if stalking else 3.2), speed_run * 0.62 if stalking else speed_walk * 1.5)
 					face = target.global_position
@@ -743,6 +761,8 @@ func _think() -> void:
 	if state == State.CHASE and _valid_target(target):
 		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _breast())
 		_maybe_evade()
+	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
+		_mind_perch()
 	if state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash()):
 		var temper: String = def.get("temperament", "aggressive")
 		if temper == "passive":
@@ -1298,6 +1318,127 @@ func _lead(t: Node3D, from: Vector3, speed: float, lead: float) -> Vector3:
 	return aim + v * time * lead * _rng.randf_range(0.7, 1.15)
 
 
+# --- Somebody shoots from a rock it can't climb --------------------------------
+
+const TOO_HIGH := 1.2      # m above its feet
+const IN_VAIN := 3.0       # s of trying; at the same rock again, half of it
+const HIDES := 8.0         # s in hiding before it tries again; longer each time at the same rock
+const FAR_THROWN := ["projectile", "volley", "line", "rain", "beam"]
+
+func _throws() -> bool:
+	return def.attacks.any(func(a: Dictionary) -> bool: return String(a.kind) in FAR_THROWN)
+
+
+## Called by _think() in a chase: no way up and arrows coming down is no place to stay. It gives
+## ground, the pack with it, and is back as soon as you step down, come near, or time has passed.
+func _mind_perch() -> void:
+	if is_boss or flying or brain:
+		return
+	var there := target.global_position
+	if _hide_at.is_finite():
+		var on_perch := _flat(there - _perch).length() < 3.0 and there.y > _perch.y - TOO_HIGH
+		if _hide_t <= 0.0 or not on_perch or _flat(there - global_position).length() < 12.0 and _hide_t <= _hides:
+			_hide_at = Vector3.INF
+			_vain_at = 0
+		elif _hide_t <= _hides - 1.5 and _hurt_t < 0.4:      # found: somewhere else, then
+			_give_ground([_hide_at])
+		elif _hide_t > _hides:
+			_hide_round = _side_past(_hide_at)
+		return
+	var up := there.y - global_position.y
+	var near := _flat(there - global_position).length()
+	if up < TOO_HIGH or up < near * 0.45 or ways != null and ways.is_walking():      # a slope is no perch
+		_vain_at = 0
+		return
+	var now := Combat.now_msec()
+	if _vain_at == 0 or near < _vain_near - 1.0:      # still getting nearer
+		_vain_at = now
+		_vain_near = near
+		return
+	var again := _perch.is_finite() and _flat(there - _perch).length() < 3.0
+	var tried := (now - _vain_at) / 1000.0
+	if tried < IN_VAIN * (0.5 if again else 1.0) and not (tried > 0.6 and _hurt_t < 1.0) and not (ways != null and ways.is_hopeless()) or _throws():
+		return
+	var taken: Array[Vector3] = []
+	_give_ground(taken)
+	for m in get_tree().get_nodes_in_group("mobs"):
+		if m is Mob and m != self and m.target == target and m.state in [State.CHASE, State.ATTACK, State.STAGGER] and not m._hide_at.is_finite() and not m.is_boss and not m.flying \
+				and m.brain == null and there.y - m.global_position.y > TOO_HIGH and _flat(m.global_position - there).length() < 15.0 and not m._throws():
+			m._give_ground(taken)
+
+
+## Away from the rock: behind whatever hides it, else far off; everyone somewhere else (`taken`).
+func _give_ground(taken: Array[Vector3]) -> void:
+	if not _hide_at.is_finite():
+		_hides = minf(_hides + 4.0, 16.0) if _perch.is_finite() and _flat(target.global_position - _perch).length() < 3.0 else HIDES
+	_perch = target.global_position
+	_vain_at = 0
+	_hide_t = _hides + 10.0     # at most so long on the way
+	var out := _flat(global_position - _perch)
+	out = out.normalized() if out.length() > 0.3 else global_transform.basis.z
+	var leash := float(def.get("leash", 40.0)) * 0.9
+	var best := -INF
+	_hide_safe = false
+	_hide_round = 0.0
+	var turn := _rng.randf_range(-0.1, 0.1)
+	for i in 21:
+		var dir := out.rotated(Vector3.UP, (i - 10) * 0.2 + turn)
+		var p := _behind(_perch + Vector3(0, 1.5, 0), dir)
+		var safe := p.is_finite()
+		if not safe:
+			if i % 3 != 0:
+				continue
+			p = _perch + dir * 26.0
+			p.y = _ground_y(Vector3(p.x, global_position.y + 6.0, p.z))
+		var far := _flat(p - _perch).length()
+		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash:
+			continue
+		var worth := far * 0.3 - _flat(p - global_position).length() * 0.45 + (12.0 if safe else 0.0)
+		for t in taken:
+			worth -= maxf(8.0 - _flat(p - t).length(), 0.0) * (1.0 if safe else 2.0)
+		if worth > best:
+			best = worth
+			_hide_at = p
+			_hide_safe = safe
+	if best == -INF:      # hemmed in: where it came from
+		_hide_at = home
+	taken.append(_hide_at)
+
+
+## 0 with a clear way to `p`, else -1 or 1 for the side that is the shorter way round what stands
+## in it. Once round one side it stays with it.
+func _side_past(p: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3(0, collision_size().y * 0.5, 0)
+	var way := _flat(p - global_position)
+	var skip: Array[RID] = [get_rid()]
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, 1, skip))
+	if hit.is_empty() or _alive_thing(hit.collider) or hit.normal.y > 0.6:
+		return 0.0
+	if _hide_round != 0.0:
+		return _hide_round
+	for wide: float in [0.25, 0.5, 0.8, 1.2]:
+		for side: float in [_strafe_dir, -_strafe_dir]:
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way.rotated(Vector3.UP, wide * side), 1, skip)).is_empty():
+				return side
+	return _strafe_dir
+
+
+## Just behind the first rock or trunk that stands 7 to 26 m out from `eye` in this direction, INF without one.
+func _behind(eye: Vector3, dir: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var end := eye + dir * 26.0
+	end.y = _ground_y(Vector3(end.x, global_position.y + 6.0, end.z)) + collision_size().y * 0.6
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, end, 1, [get_rid()]))
+	if hit.is_empty() or _alive_thing(hit.collider) or hit.normal.y > 0.6 or _flat(hit.position - eye).length() < 7.0:
+		return Vector3.INF
+	var low := Vector3(hit.position.x, global_position.y + collision_size().y * 0.6, hit.position.z)
+	var rear := space.intersect_ray(PhysicsRayQueryParameters3D.create(low + dir * 9.0, low, 1, [get_rid()]))
+	var p: Vector3 = (rear.position if rear else low + dir * 0.6) + dir * (collision_size().x + 0.4)
+	p.y = _ground_y(Vector3(p.x, global_position.y + 3.0, p.z))
+	return p
+
+
 ## Whether rock, wall or a thick trunk stands between a harm that starts at `from` and `t`: only when
 ## the head and both shoulders are behind it. People and creatures cover nobody. Asked about
 ## somebody who would be hit, and by _think(), so it costs one ray where nothing is in the way.
@@ -1349,6 +1490,7 @@ func _melee_check() -> void:
 		if _shielded(t, _breast()):
 			continue
 		_attack_hit = true
+		_vain_at = 0
 		var dealt := _deal(t, float(a.damage) * _damage_mult * (0.4 if a.get("grab", false) else 1.0), to.normalized() * float(a.knockback) + Vector3(0, 1.5, 0))
 		if fight and dealt > 0.0:
 			fight.on_melee_hit(t, a)
