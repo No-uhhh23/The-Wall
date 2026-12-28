@@ -57,17 +57,21 @@ static func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## Everything that can be hurt within `radius` of `center` (measured to bodies).
+const CHEST := Vector3(0, 1.1, 0)      # a burst or a charge starts this far over the ground
+const EYES := Vector3(0, 1.6, 0)       # what the hero aims at
+
+
+## Everything that can be hurt within `radius` of `center` (measured to bodies), with no wall or rock between.
 static func near(sc: SkillCaster, center: Vector3, radius: float) -> Array:
 	var out: Array = []
 	for n in _enemies(sc):
 		var p: Vector3 = (n as Node3D).global_position
-		if _flat_dist(p, center) - Combat.hit_radius_of(n, 0.4) <= radius and absf(p.y - center.y) < 4.0:
+		if _flat_dist(p, center) - Combat.hit_radius_of(n, 0.4) <= radius and absf(p.y - center.y) < 4.0 and not Cover.hides(n, center + CHEST, sc.body):
 			out.append(n)
 	return out
 
 
-## Everything in a cone in front.
+## Everything in a cone in front, short of walls and rocks.
 static func in_cone(sc: SkillCaster, dir: Vector3, length: float, angle_deg: float) -> Array:
 	var out: Array = []
 	var o := sc.body.global_position
@@ -80,6 +84,8 @@ static func in_cone(sc: SkillCaster, dir: Vector3, length: float, angle_deg: flo
 		if d - r > length or absf(dy) > 4.0:
 			continue
 		if d > 0.4 and rad_to_deg(dir.angle_to(to / d)) > angle_deg * 0.5 + rad_to_deg(atan2(r, d)):
+			continue
+		if Cover.hides(n, o + EYES, sc.body):
 			continue
 		out.append(n)
 	return out
@@ -97,17 +103,18 @@ static func on_line(sc: SkillCaster, a: Vector3, b: Vector3, width: float) -> Ar
 		ap.y = 0.0
 		var t := clampf(ap.dot(ab) / l2, 0.0, 1.0)
 		var closest := a + ab * t
-		if _flat_dist(p, closest) <= width + Combat.hit_radius_of(n, 0.4) and absf(p.y - a.y) < 4.0:
+		if _flat_dist(p, closest) <= width + Combat.hit_radius_of(n, 0.4) and absf(p.y - a.y) < 4.0 \
+				and not Cover.hides(n, Vector3(closest.x, lerpf(a.y, b.y, t), closest.z) + CHEST, sc.body):
 			out.append(n)
 	return out
 
 
-## The enemy you're locked on to, or the best one in front within `range_`.
+## The enemy you're locked on to (nobody, if a wall hides it), or the best one in front within `range_`.
 static func target_in_front(sc: SkillCaster, range_: float, cone_deg: float = 40.0) -> Node3D:
 	var lock := sc.combatant.lock_target
 	if lock and is_instance_valid(lock) and not Combat.is_dead(lock) and Combat.can_harm(sc.body, lock) \
 			and lock.global_position.distance_to(sc.body.global_position) <= range_:
-		return lock
+		return lock if not Cover.hides(lock, sc.body.global_position + EYES, sc.body) else null
 	var best: Node3D
 	var best_score := INF
 	var dir := sc.aim_dir()
@@ -245,17 +252,57 @@ static func slow(n: Node, seconds: float) -> void:
 	n.set_meta("_skill_slow_until", until)
 
 
-## Moves a target toward `dest` over `time` (bosses barely budge).
+const PULL_STEP := 0.4      # m
+
+
+## Pulls a target over the ground toward `dest` in `time` (bosses barely budge). It stops at walls and
+## rocks, at deep water and at any brink.
 static func drag(n: Node3D, dest: Vector3, time: float = 0.3) -> void:
-	if n == null or not is_instance_valid(n) or Combat.is_dead(n):
+	if not n is CharacterBody3D or Combat.is_dead(n):
 		return
-	if n.get("is_boss") == true:
-		dest = n.global_position.lerp(dest, 0.2)
-	dest.y = n.global_position.y
-	if n is CharacterBody3D:
-		(n as CharacterBody3D).velocity = Vector3.ZERO
-	var tw := n.create_tween()
-	tw.tween_property(n, "global_position", dest, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var body := n as CharacterBody3D
+	var way := dest - body.global_position
+	way.y = 0.0
+	var far := way.length() * (0.2 if n.get("is_boss") == true else 1.0)
+	if far < 0.05:
+		return
+	way = way.normalized()
+	var ex: Array[RID] = []
+	for other in body.get_tree().get_nodes_in_group("damageable"):
+		if other is CharacterBody3D:
+			ex.append((other as CharacterBody3D).get_rid())
+	var pull := {"at": body.global_position, "gone": 0.0, "wet": _is_deep(body.global_position)}
+	var tw := body.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_method(func(want: float) -> void:
+		while pull.gone < want and not Combat.is_dead(body):
+			var step := minf(want - float(pull.gone), PULL_STEP)
+			var next := _pulled(body, pull.at, way * step, ex)
+			if not next.is_finite() or not pull.wet and _is_deep(next):
+				pull.gone = INF      # as far as it goes
+				break
+			pull.at = next
+			pull.gone += step
+		if not Combat.is_dead(body):
+			body.global_position = pull.at
+			body.velocity = Vector3.ZERO, 0.0, far, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Where `body` is one step on: on the ground, or as high over it as before if it flies. INF: no way.
+static func _pulled(body: CharacterBody3D, at: Vector3, step: Vector3, ex: Array[RID]) -> Vector3:
+	if body.get("flying") != true:
+		return Standing.ground(body, at + step, ex, 1.0, 0.4)      # over a steep bit too, but down no cliff
+	var space := body.get_world_3d().direct_space_state
+	var next := at + step
+	var under: Array = [at, next].map(func(p: Vector3) -> Dictionary:
+		return space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP, p + Vector3.DOWN * 12.0, body.collision_mask, ex)))
+	if under[0] and under[1]:
+		next.y += clampf(under[1].position.y - under[0].position.y, -step.length(), step.length())
+	return next if Standing.fits(body, next, ex) else Vector3.INF
+
+
+static func _is_deep(p: Vector3) -> bool:
+	var lake: float = Adventurer.water_level if Adventurer.lake_at.is_null() else Adventurer.lake_at.call(p.x, p.z)
+	return lake - p.y >= Adventurer.SWIM_DEPTH
 
 
 ## Shove with knockback info and a stagger for monsters.
@@ -415,7 +462,7 @@ static func _spore_burst(sc: SkillCaster, boost: float) -> bool:
 	CombatSounds.play("cast", sc.body.global_position + Vector3(0, 1.4, 0))
 	for d in dirs:
 		var from := sc.body.global_position + Vector3(0, 1.5, 0)
-		var land := _ground(sc, sc.body.global_position + (d as Vector3) * reach)
+		var land := _pod_lands(sc, from, _ground(sc, sc.body.global_position + (d as Vector3) * reach))
 		_lob(sc, from, land, SkillFx.LIFE, func() -> void:
 			SkillFx.smoke_tinted(sc.body, land, 4.0, Color(0.55, 0.75, 0.3))
 			var dmg := sc.power() * 0.9 * boost
@@ -425,6 +472,27 @@ static func _spore_burst(sc: SkillCaster, boost: float) -> bool:
 			SkillFx.burst(sc.body, land + Vector3(0, 0.5, 0), SkillFx.LIFE, 1.2)
 			CombatSounds.play("nova", land))
 	return true
+
+
+const POD_RISE := 2.2
+
+
+static func _arc(from: Vector3, to: Vector3, k: float) -> Vector3:
+	return from.lerp(to, k) + Vector3(0, sin(k * PI) * POD_RISE, 0)
+
+
+## `to`, or the foot of the wall the pod would fly into on its way there.
+static func _pod_lands(sc: SkillCaster, from: Vector3, to: Vector3) -> Vector3:
+	var ex: Array[RID] = [sc.body.get_rid()]
+	for n in sc.get_tree().get_nodes_in_group("damageable"):
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+	for i in 9:      # the last stretch meets the ground anyway
+		var a := _arc(from, to, i / 10.0)
+		var hit := sc.body.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, _arc(from, to, (i + 1) / 10.0), 1, ex))
+		if hit:
+			return _ground(sc, hit.position + hit.normal * 0.4 - Vector3.UP * 2.0)
+	return to
 
 
 ## A glowing pod arcing from `from` to `to`, then `on_land`.
@@ -439,7 +507,7 @@ static func _lob(sc: SkillCaster, from: Vector3, to: Vector3, col: Color, on_lan
 	var tw := pod.create_tween()
 	tw.tween_method(func(k: float) -> void:
 		if is_instance_valid(pod):
-			pod.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 2.2, 0)
+			pod.global_position = _arc(from, to, k)
 			var way: Vector3 = pod.global_position - (last[0] as Vector3)
 			if way.length_squared() > 0.0001 and absf(way.normalized().y) < 0.99:
 				pod.look_at(pod.global_position + way)      # its tail follows

@@ -1057,7 +1057,7 @@ func _release_spell(m: Dictionary) -> void:
 				if n == body or not (n is Node3D):
 					continue
 				var to: Vector3 = (n as Node3D).global_position - center
-				if to.length() <= radius and absf(to.y) < 2.5:
+				if to.length() <= radius and absf(to.y) < 2.5 and not Cover.hides(n, center + Vector3.UP, body):
 					var i2 := info.duplicate()
 					i2["projectile"] = false
 					i2["knockback"] = Vector3(to.x, 0, to.z).normalized() * 6.0

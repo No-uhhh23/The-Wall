@@ -941,7 +941,6 @@ func _room_for(a: Dictionary) -> float:
 	return ahead - CHEST - _ahead(String(a.id)) + BITE
 
 
-const SHOULDER := 0.24     # m from the middle, see _shielded()
 const PAST_COVER := ["blink", "burrow", "summon", "rain", "line"]      # these find you behind a rock too
 const RUSH := 3.0         # m: from this lunge on it is a charge, a pounce or a dive, and hurts where it arrives
 const BOSS_RUSH := 8.0    # the shorter ones of bosses are sweeps with a step in them
@@ -1460,7 +1459,7 @@ func _side_past(p: Vector3) -> float:
 	var way := _flat(p - global_position)
 	var skip: Array[RID] = [get_rid()]
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way, 1, skip))
-	if hit.is_empty() or _alive_thing(hit.collider) or hit.normal.y > 0.6:
+	if hit.is_empty() or Cover.is_alive(hit.collider) or hit.normal.y > 0.6:
 		return 0.0
 	if _hide_round != 0.0:
 		return _hide_round
@@ -1477,7 +1476,7 @@ func _behind(eye: Vector3, dir: Vector3) -> Vector3:
 	var end := eye + dir * 26.0
 	end.y = _ground_y(Vector3(end.x, global_position.y + 6.0, end.z)) + collision_size().y * 0.6
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, end, 1, [get_rid()]))
-	if hit.is_empty() or _alive_thing(hit.collider) or hit.normal.y > 0.6 or _flat(hit.position - eye).length() < 7.0:
+	if hit.is_empty() or Cover.is_alive(hit.collider) or hit.normal.y > 0.6 or _flat(hit.position - eye).length() < 7.0:
 		return Vector3.INF
 	var low := Vector3(hit.position.x, global_position.y + collision_size().y * 0.6, hit.position.z)
 	var rear := space.intersect_ray(PhysicsRayQueryParameters3D.create(low + dir * 9.0, low, 1, [get_rid()]))
@@ -1486,31 +1485,8 @@ func _behind(eye: Vector3, dir: Vector3) -> Vector3:
 	return p
 
 
-## Whether rock, wall or a thick trunk stands between a harm that starts at `from` and `t`: only when
-## the head and both shoulders are behind it. People and creatures cover nobody. Asked about
-## somebody who would be hit, and by _think(), so it costs one ray where nothing is in the way.
 func _shielded(t: Node3D, from: Vector3) -> bool:
-	var space := get_world_3d().direct_space_state
-	var side := _flat(t.global_position - from).normalized().cross(Vector3.UP) * SHOULDER
-	var tall := 1.6 if not t is Mob else (t as Mob).collision_size().y * 0.9
-	var skip: Array[RID] = [get_rid()]
-	if t is CollisionObject3D:
-		skip.append((t as CollisionObject3D).get_rid())
-	for part: Vector3 in [Vector3(0, tall, 0), side + Vector3(0, tall * 0.7, 0), Vector3(0, tall * 0.7, 0) - side]:
-		var q := PhysicsRayQueryParameters3D.create(from, t.global_position + part, 1, skip)
-		q.hit_back_faces = false
-		var hit := space.intersect_ray(q)
-		while hit and _alive_thing(hit.collider) and skip.size() < 12:
-			skip.append(hit.rid)
-			q.exclude = skip
-			hit = space.intersect_ray(q)
-		if hit.is_empty() or _alive_thing(hit.collider):
-			return false
-	return true
-
-
-static func _alive_thing(c: Object) -> bool:      # null: rocks and trees that are bodies without a node
-	return c != null and (c is CharacterBody3D or c.is_in_group("damageable"))
+	return Cover.hides(t, from, self)
 
 
 ## Where its own blows start from: the middle of its body, never the claws, which may be past the wall.
@@ -1564,7 +1540,7 @@ func _breath_ends(reach: float, arc_deg: float) -> Vector2:
 			steep = clampf((land - global_position.y) / reach, -0.35, 0.35)
 		var q := PhysicsRayQueryParameters3D.create(throat, Vector3(end.x, land + 1.2, end.z), 1, [get_rid()])
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if hit.is_empty() or _alive_thing(hit.collider):
+		if hit.is_empty() or Cover.is_alive(hit.collider):
 			return Vector2(reach, steep * reach)
 		far = maxf(far, _flat(hit.position - from).length())
 	far = maxf(far, 1.0)
