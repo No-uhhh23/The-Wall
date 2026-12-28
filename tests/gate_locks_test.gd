@@ -48,12 +48,15 @@ func _run() -> void:
 	_check(await _ready_in("beyond"), "beyond loads")
 	var b := current_scene
 	_check(b.spawn_name == first, "a sealed gate can't be entered from home (arrived at %s)" % b.spawn_name)
-	var want := BeyondTravel.SPAWNS.size() - 1
-	for i in 900:   # the far arches go up in thin slices after the scene is up (up to ~90 s)
-		if _seals_in(b.get_node("Spawns")) >= want:
+	# from far off a gate is only its crag; the gate and its seal come together once you are near (GATE_FROM)
+	var here: Vector3 = b.player.global_position
+	var near_by: Array = b.get_node("Spawns").get_children().filter(func(m: Node3D) -> bool: return m.name != first and Vector2(m.global_position.x - here.x, m.global_position.z - here.z).length() < b.GATE_FROM - 50.0)
+	for i in 900:
+		if near_by.all(func(m: Node) -> bool: return _seals_in(m) == 1):
 			break
 		await create_timer(0.1).timeout
-	_check(_seals_in(b.get_node("Spawns")) == want, "every other arch beyond is sealed (%d)" % _seals_in(b.get_node("Spawns")))
+	_check(near_by.size() > 3 and near_by.all(func(m: Node) -> bool: return _seals_in(m) == 1), "every other gate near enough to stand is sealed (%d)" % near_by.size())
+	_check(b.get_node("Spawns").get_children().all(func(m: Node) -> bool: return m.name == first or _seals_in(m) == 1 or m.get_node("WayBack").area == null), "and none stands open")
 	_check(b.gate_at_player() == first, "standing at the arrival gate")
 	_check(not await b.fast_travel(&"stonehorn_rise"), "no fast travel to a sealed gate")
 
@@ -96,6 +99,8 @@ func _run() -> void:
 	_check(Vector2(pp.x - info.mouth.x, pp.z - info.mouth.z).length() < 8.0, "came out of that gate's shaft")
 
 	# From the outpost: straight to it. Beyond: hop between open gates at a gate only.
+	while root.get_node("Loading").get("busy"):      # nobody can travel behind the curtain
+		await process_frame
 	BeyondTravel.enter(self, target)
 	_check(await _ready_in("beyond"), "fast travel from the outpost")
 	b = current_scene

@@ -15,6 +15,9 @@ const SQUEEZE := 2.5
 const DIPS := {&"Music": -5.0, &"SFX": -5.0, &"Ambience": -3.0}
 ## The warning of a blow you can't block. It has the effects' slider but never dips.
 const WARNING := &"Warning"
+## The air beyond (BeyondAir): it goes through Ambience, dull under a roof.
+const AIR := &"Air"
+const ROOFED_HZ := 700.0
 ## How far the music steps back while a great moment rings (Moments).
 const HUSH_DB := -3.0
 
@@ -46,6 +49,15 @@ static func dress(bus: StringName) -> void:
 				AudioServer.set_bus_send(w, &"Master")
 			AudioServer.set_bus_volume_db(w, AudioServer.get_bus_volume_db(i))
 			AudioServer.set_bus_mute(w, AudioServer.is_bus_mute(i))
+		&"Ambience":
+			if AudioServer.get_bus_index(AIR) < 0:
+				AudioServer.add_bus()
+				var a := AudioServer.bus_count - 1
+				AudioServer.set_bus_name(a, AIR)
+				AudioServer.set_bus_send(a, bus)
+				var dull := AudioEffectLowPassFilter.new()
+				dull.cutoff_hz = 20500.0
+				_put(a, dull, "Roof")
 		&"Music":
 			if _find(i, "MomentHush") == null:
 				_put(i, AudioEffectAmplify.new(), "MomentHush")
@@ -70,6 +82,20 @@ static func hush(much: float) -> void:
 	var d := _find(i, "MomentHush") as AudioEffectAmplify if i >= 0 else null
 	if d:
 		d.volume_db = HUSH_DB * much
+
+
+static func hushed() -> float:
+	var i := AudioServer.get_bus_index(&"Music")
+	var d := _find(i, "MomentHush") as AudioEffectAmplify if i >= 0 else null
+	return d.volume_db / HUSH_DB if d else 0.0
+
+
+## How much roof is over the listener, 0 to 1.
+static func muffle(much: float) -> void:
+	var i := AudioServer.get_bus_index(AIR)
+	var d := _find(i, "Roof") as AudioEffectLowPassFilter if i >= 0 else null
+	if d:
+		d.cutoff_hz = 20500.0 * pow(ROOFED_HZ / 20500.0, much)
 
 
 static func _find(bus: int, effect: String) -> AudioEffect:
