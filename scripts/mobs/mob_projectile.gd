@@ -246,7 +246,7 @@ func _burst() -> void:
 				SpellArt.flash(parent, global_position, _color, 1.0)
 				SpellArt.splash(parent, global_position, _color, 16, 0.5, 3.6)
 		if kind == "bomb" and owner_mob and is_instance_valid(owner_mob):
-			owner_mob.burn_ground(global_position, BOMB_WIDE, damage, info)
+			owner_mob.burn_ground(global_position, BOMB_WIDE, damage, info, struck)
 		if kind == "seed" and owner_mob and is_instance_valid(owner_mob):
 			MobFx.shockwave(parent, global_position, 3.5, _color)
 			for t in owner_mob._hostiles():

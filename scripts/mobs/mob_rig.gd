@@ -170,6 +170,11 @@ func play(anim: StringName, windup: float, strike_t: float, hold: float, recover
 	motion.start(info)
 
 
+## A charge knows how long its way is only when it sets off: the head comes down as it arrives.
+func strike_takes(seconds: float) -> void:
+	_act_len.y = maxf(seconds, 0.01)
+
+
 ## A new action takes over from whatever pose the body is in, not from rest.
 func _blend_from() -> void:
 	_from.clear()
