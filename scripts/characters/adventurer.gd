@@ -51,6 +51,11 @@ var gravity_scale: float = 1.0
 ## The land beyond sets this to its sea level; the outpost has none.
 static var water_level: float = -INF
 static var lake_at := Callable()      # (x, z) -> its level there, where the water ends somewhere (beyond.gd)
+## How high the water stands at a spot; -INF where there is none.
+static func water_at(x: float, z: float) -> float:
+	return water_level if lake_at.is_null() else lake_at.call(x, z)
+
+
 const SWIM_DEPTH := 1.35    # feet this far under the surface = float, head above water
 var swimming: bool = false
 

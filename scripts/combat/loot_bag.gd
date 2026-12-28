@@ -54,6 +54,13 @@ var holds_yours: Array = []
 var find := &""
 
 var tint := GOLD
+## Where somebody can get at what lies at a spot: the spot itself, or the nearest ground if that is over the brink
+## of the world or in the fire. The land beyond sets it.
+static var ashore := Callable()
+const AFLOAT := Adventurer.SWIM_DEPTH - 0.25      # water this deep over it: it floats
+
+var _came_ashore := false
+var _water := -INF       # how high the water stands that it floats on
 var _carrier: Node3D     # the body it rises out of, until that lies still
 var _pack: Node3D
 var _lamp := Vector3.ZERO
@@ -110,8 +117,10 @@ func _process(delta: float) -> void:
 			_core.position.y = lerpf(core_height - 0.3, core_height, _fade)
 		if _motes and not _motes.emitting and _fade > 0.25:
 			_motes.emitting = true
-		if _fade >= 1.0 and _spin == null and _carrier == null:
+		if _fade >= 1.0 and _spin == null and _carrier == null and _water == -INF:
 			set_process(false)   # the shaders animate on their own from here
+	if _water > -INF:
+		_rock()
 	if _spin:
 		_spin.rotation.y += delta * 0.6
 		# Brighter the nearer you are, so it calls to you as you approach.
@@ -122,8 +131,35 @@ func _process(delta: float) -> void:
 			_light.light_energy = _light_energy * _fade * (0.8 + 0.5 * near + 0.15 * sin(_t * 2.2))
 
 
+## Lies at `p`, or where one can get at it: on deep water it floats.
+func lay(p: Vector3) -> void:
+	global_position = _within_reach(p)
+
+
+func _within_reach(p: Vector3) -> Vector3:
+	if ashore.is_valid():
+		var to: Vector3 = ashore.call(p)
+		_came_ashore = to != p
+		p = to
+	_water = Adventurer.water_at(p.x, p.z)
+	if _water - p.y < AFLOAT:
+		_water = -INF
+		return p
+	p.y = _water - (0.12 if style == "fallen" else 0.0)
+	return p
+
+
+## Up and down with the water. It is a hand's breadth, so what is saved and what is in reach stay as they are.
+func _rock() -> void:
+	global_position.y = _water - (0.12 if _pack else 0.0) + sin(_t * 1.7) * 0.05
+	if _pack:
+		lean(Vector3(sin(_t * 1.1) * 0.07, 1.0, cos(_t * 0.9) * 0.07))
+
+
 ## Stays with a body that is still falling or sliding, then lies where it lies.
 func follow(corpse: Node3D) -> void:
+	if _came_ashore:      # the body falls on without it
+		return
 	_carrier = corpse
 	set_process(true)
 
@@ -142,9 +178,10 @@ func _keep_up() -> void:
 	if rest.lying > 0.0:
 		# The light rises out of the middle of the body; your pack stands at its feet.
 		var at := rest.middle if style != "fallen" else rest.body.global_position
-		global_position = global_position.lerp(at + Vector3(0, 0.05, 0), rest.lying)
-		lean(Vector3.UP.slerp(rest.normal, rest.lying))
-	if rest.still:
+		var to := _within_reach(at + Vector3(0, 0.05, 0))
+		global_position = global_position.lerp(to, 1.0 if _came_ashore else rest.lying)
+		lean(Vector3.UP if _water > -INF else Vector3.UP.slerp(rest.normal, rest.lying))
+	if rest.still or _came_ashore:
 		_carrier = null
 		if fallen_id != "":
 			FallenPack.moved(self)

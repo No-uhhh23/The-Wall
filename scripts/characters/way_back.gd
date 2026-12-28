@@ -62,6 +62,14 @@ func marks() -> Array[Vector3]:
 	return out
 
 
+## The last ground walked on that `lost` doesn't refuse, however far off; INF if there is none.
+func last_ground(lost: Callable) -> Vector3:
+	for i in range(_marks.size() - 1, -1, -1):
+		if not lost.call(_marks[i]):
+			return _marks[i]
+	return Vector3.INF
+
+
 func _free() -> void:
 	var to := Vector3.INF
 	while not to.is_finite() and not _marks.is_empty():

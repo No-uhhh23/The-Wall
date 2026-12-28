@@ -57,6 +57,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	Adventurer.lake_at = _lake_at
+	LootBag.ashore = _ashore
 	_apply_art_style()
 	near.name = "BuildWhenNear"
 	near.by_distance = (Pace.screen or "--near" in OS.get_cmdline_user_args()) and not "--whole-land" in OS.get_cmdline_user_args()
@@ -104,6 +105,40 @@ func _lake_at(x: float, z: float) -> float:
 	return BeyondWorldGen.SEA_LEVEL if gen.rim.inside_by(x, z) > 0.0 else -INF
 
 
+## `p`, or if nobody gets there alive (over the brink, in the crater) ground that one can stand on: the
+## first on the way to the player, or to where they last walked; if nobody is about, the first inland.
+func _ashore(p: Vector3) -> Vector3:
+	if not _is_lost(p):
+		return p
+	if player:
+		var to := player.global_position
+		if player.way_back and (_is_lost(to) or not (player.is_on_floor() or player.swimming)):
+			to = player.way_back.last_ground(_is_lost)
+		if to.distance_to(p) < 150.0:
+			var way := Vector3(to.x - p.x, 0, to.z - p.z)
+			for i in range(1, int(way.length())):
+				var q := _footing(p + way.normalized() * i)
+				if q.is_finite():
+					return q
+			if not _is_lost(to):
+				return to
+	for ring in range(1, 40):
+		for k in 12:
+			var q := _footing(p + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 12.0) * ring * 8.0)
+			if q.is_finite():
+				return q
+	return p
+
+
+func _footing(at: Vector3) -> Vector3:
+	at.y = gen.height_at(at.x, at.z) + 0.05
+	return at if not _is_lost(at) and Ways.flatness(at.x, at.z) >= Ways.STAND else Vector3.INF
+
+
+func _is_lost(p: Vector3) -> bool:
+	return gen.rim.inside_by(p.x, p.z) < 3.0 or rim_land.burns(p)
+
+
 ## The Cinder Horn's crater kills in about two seconds.
 func _burn(delta: float) -> void:
 	_scald -= delta
@@ -117,6 +152,7 @@ func _burn(delta: float) -> void:
 func _exit_tree() -> void:
 	Adventurer.water_level = -INF
 	Adventurer.lake_at = Callable()
+	LootBag.ashore = Callable()
 	if terrain._body:
 		Ways.clear_land(terrain._body.get_rid())
 	if _thread != null:
