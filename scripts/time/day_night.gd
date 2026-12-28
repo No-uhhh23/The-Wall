@@ -19,6 +19,7 @@ const TownHours := preload("res://scripts/outpost/town/town_hours.gd")
 const SKY_SHADER := preload("res://scenes/time/day_night_sky.gdshader")
 const MOON_LIGHT := Color(0.58, 0.68, 1.0)
 const MOON_ENERGY := 0.42
+const MOON_SHADOW := 0.64      # how dark the moon's shadows are: under trees you still see where you tread
 const GOLDEN_ENV := "env_golden_hour"
 
 ## Lamps and lit windows: multiplier on their built energy by day / by night.
@@ -242,6 +243,7 @@ func _make_copy(src: Environment) -> Array:
 		"fog_density": src.fog_density,
 		"ambient_energy": src.ambient_light_energy,
 		"cloud_coverage": 0.45,
+		"contrast": src.adjustment_contrast,
 	}
 	if sm is ShaderMaterial and (sm as ShaderMaterial).get_shader_parameter("cloud_coverage") != null:
 		base["cloud_coverage"] = (sm as ShaderMaterial).get_shader_parameter("cloud_coverage")
@@ -337,6 +339,7 @@ func update_now() -> void:
 		env.fog_density = float(_base.get("fog_density", 0.001)) * float(k.get("fog_mult", 1.0))
 		if env.adjustment_enabled:
 			env.adjustment_saturation = float(k.get("saturation", 1.1))
+			env.adjustment_contrast = lerpf(float(_base.get("contrast", 1.0)), 1.0, WorldTime.night_amount(h))
 	# Sun / moon
 	if light and is_instance_valid(light):
 		var energy: float
@@ -353,6 +356,7 @@ func update_now() -> void:
 			energy *= 1.0 - gloom * 2.0
 		light.light_energy = energy
 		light.shadow_enabled = energy > 0.02
+		light.shadow_opacity = lerpf(1.0, MOON_SHADOW, WorldTime.night_amount(h))
 		var up := Vector3.UP if absf(light_dir.y) < 0.98 else Vector3.FORWARD
 		light.global_transform.basis = Basis.looking_at(-light_dir, up)
 		WorldTime.shade = Vector3(-light_dir.x, 0.0, -light_dir.z) / maxf(light_dir.y, 0.04) if light.shadow_enabled else Vector3.ZERO

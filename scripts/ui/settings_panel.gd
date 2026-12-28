@@ -92,6 +92,7 @@ func _ready() -> void:
 	] + _voice_rows())
 	_pages["Display"] = _page(stack, [
 		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
+		["slider", "brightness", "Brightness", Brightness.LOWEST, Brightness.HIGHEST, 0.05, "pct"],
 		["check", "vsync", "Vertical sync"],
 		["option", "fps_limit", "Frame rate limit", GameSettings.FPS_LIMITS.map(
 				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
