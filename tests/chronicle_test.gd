@@ -94,6 +94,7 @@ func _run() -> void:
 	ok(tab.get("_deeds").get_child(0) == other or fresh == Chronicle.DEEDS.keys()[0], "the other cards stay")
 	ok(tab.get("_numbers")[Chronicle.LEDGER[0][0]].text == Chronicle.format_stat(Chronicle.stat(Chronicle.LEDGER[0][0]), Chronicle.LEDGER[0][2]), "the ledger's numbers follow")
 	ok("41 felled" in tab.get("_trips").get_child(0).text, "the last trip is on top")
+	Chronicle.data().trips.pop_front()
 	Chronicle.pending_card = {}
 
 	# --- Titles -------------------------------------------------------------------
