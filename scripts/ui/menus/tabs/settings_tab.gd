@@ -50,8 +50,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 5)
 	for k in [["{move}", "Move"], ["{sprint}", "Sprint"], ["{jump}", "Jump"], ["{look}", "Look"],
 			["{menu_inventory}", "Inventory"], ["{menu_quests}", "Quests"], ["{menu_skills}", "Skills"], ["{menu_map}", "Map"], ["{menu_creatures}", "Creatures"],
-			["{menu_chronicle}", "Chronicle"], ["{menu_friends}", "Friends"], ["{pages}", "Switch tab"], ["1 - 8", "Jump to page"],
-			["{menu}", "This menu"]]:
+			["{menu_chronicle}", "Chronicle"], ["{menu_friends}", "Friends"], ["{pages}", "Switch tab"], ["1 - 8", "Go to page"],
+			["{menu}", "Menu"]]:
 		var cap := UiTheme.label("", "KeyCap")
 		Controls.say(cap, k[0])
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

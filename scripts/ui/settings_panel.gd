@@ -92,6 +92,7 @@ func _ready() -> void:
 	] + _voice_rows())
 	_pages["Display"] = _page(stack, [
 		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
+		["slider", "brightness", "Brightness", Brightness.LOWEST, Brightness.HIGHEST, 0.05, "pct"],
 		["check", "vsync", "Vertical sync"],
 		["option", "fps_limit", "Frame rate limit", GameSettings.FPS_LIMITS.map(
 				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
@@ -259,6 +260,23 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 	return page
 
 
+## Three moons in the dark, drawn with the curve the picture gets: the setting is
+## right where the first can only just be made out. The title has no 3D picture to judge by.
+func _night_sample(s: HSlider) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(92, 24)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func() -> void:
+		c.draw_rect(Rect2(Vector2.ZERO, c.size), Color.BLACK)
+		for i in 3:
+			var v := pow([9.0, 24.0, 60.0][i] / 255.0, 1.0 / s.value)
+			var at := Vector2(c.size.x * (0.5 + i) / 3.0, c.size.y * 0.5)
+			c.draw_circle(at, 8.0, Color(v * 0.85, v * 0.92, v), true, -1.0, true)
+			c.draw_circle(at + Vector2(4, -2), 7.0, Color.BLACK, true, -1.0, true))
+	s.value_changed.connect(func(_x: float) -> void: c.queue_redraw())
+	return c
+
+
 func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: float, fmt: String) -> void:
 	var s := HSlider.new()
 	s.min_value = lo
@@ -284,6 +302,8 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 	s.value_changed.connect(func(x: float) -> void:
 		show.call(x)
 		_put(key, x))
+	if key == "brightness":
+		row.add_child(_night_sample(s))
 	if key == "voice_volume":
 		# Heard once the bar rests, whether moved by mouse, keys or pad.
 		var rest := Timer.new()

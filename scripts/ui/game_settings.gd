@@ -44,6 +44,7 @@ const DEFAULTS := {
 	"render_cap": AUTOMATIC,   # index into RENDER_CAPS
 	"upscaler": 0,   # index into UPSCALER_NAMES
 	"ao_quality": 1,   # index into AO_QUALITY_NAMES = RenderingServer.EnvironmentSSAOQuality
+	"brightness": 1.0,   # Brightness: a curve over the 3D picture, 1 = none
 	"fov": 70.0,
 	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
 	"invert_y": false,
@@ -232,6 +233,8 @@ static func _apply_one(key: String) -> void:
 			# half size, adaptive target, blur passes, fade from/to: Godot's defaults
 			RenderingServer.environment_set_ssao_quality(
 					clampi(int(v), 0, 3) as RenderingServer.EnvironmentSSAOQuality, true, 0.5, 2, 50.0, 300.0)
+		"brightness":
+			Brightness.put(float(v))
 		"fov":
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree and tree.root.get_camera_3d() and tree.root.get_camera_3d().is_in_group("player_camera"):
