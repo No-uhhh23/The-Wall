@@ -8,6 +8,11 @@ var _trips: VBoxContainer
 var _deeds: VBoxContainer
 var _count: Label
 var _title_ids: Array = []
+## The page keeps what it built and changes only what is new: made afresh each time it was the slowest page to open.
+var _numbers := {}      # ledger key -> its Label
+var _cards := {}        # deed -> its card
+var _card_got := {}     # deed -> whether that card shows it as earned
+var _trips_shown: Variant = null
 
 
 func _ready() -> void:
@@ -66,20 +71,39 @@ func refresh() -> void:
 		return
 	Chronicle.check_levels()
 	_fill_titles()
-	for c in _ledger.get_children():
-		c.queue_free()
 	for e in Chronicle.LEDGER:
-		var k := UiTheme.label(e[1], "Muted")
-		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_ledger.add_child(k)
 		var key: String = e[0]
-		var val := Chronicle.stat(key)
-		var l := UiTheme.label(Chronicle.format_stat(val, e[2]), "StatValue")
-		l.custom_minimum_size.x = 120
-		_ledger.add_child(l)
+		if not _numbers.has(key):
+			var k := UiTheme.label(e[1], "Muted")
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_ledger.add_child(k)
+			var l := UiTheme.label("", "StatValue")
+			l.custom_minimum_size.x = 120
+			_ledger.add_child(l)
+			_numbers[key] = l
+		_numbers[key].text = Chronicle.format_stat(Chronicle.stat(key), e[2])
+	var trips: Array = Chronicle.data().trips
+	if trips != _trips_shown:
+		_trips_shown = trips.duplicate(true)
+		_fill_trips(trips)
+	_count.text = "DEEDS  %d / %d" % [Chronicle.deed_count(), Chronicle.DEEDS.size()]
+	var at := 0
+	for id in Chronicle.DEEDS:
+		var got := Chronicle.has_deed(id)
+		if not _cards.has(id) or _card_got[id] != got:
+			if _cards.has(id):
+				_deeds.remove_child(_cards[id])
+				_cards[id].queue_free()
+			_cards[id] = _deed_card(id)
+			_card_got[id] = got
+			_deeds.add_child(_cards[id])
+			_deeds.move_child(_cards[id], at)
+		at += 1
+
+
+func _fill_trips(trips: Array) -> void:
 	for c in _trips.get_children():
 		c.queue_free()
-	var trips: Array = Chronicle.data().trips
 	if trips.is_empty():
 		_trips.add_child(UiTheme.label("No trips yet. The shafts are in the cavern at the foot of the Wall.", "Muted", true))
 	for t in trips:
@@ -92,11 +116,6 @@ func refresh() -> void:
 		else:
 			l = UiTheme.label(text + "home with %s" % Chronicle.format_stat(float(t.get("value", 0)), "gold"), "")
 		_trips.add_child(l)
-	for c in _deeds.get_children():
-		c.queue_free()
-	_count.text = "DEEDS  %d / %d" % [Chronicle.deed_count(), Chronicle.DEEDS.size()]
-	for id in Chronicle.DEEDS:
-		_deeds.add_child(_deed_card(id))
 
 
 func _deed_card(id: String) -> Control:

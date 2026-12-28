@@ -30,6 +30,11 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## Fades take time, not frames: headless, 30 frames can be shorter than a fade.
+func _sec(s: float) -> void:
+	await create_timer(s).timeout
+
+
 func _ms(t0: int) -> float:
 	return (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -65,12 +70,16 @@ func _run() -> void:
 		ok(ms < BUDGET_MS, "open/show %s in %.1f ms" % [t, ms])
 	# Switching between pages that already exist.
 	var worst := 0.0
+	var slowest := ""
 	for i in 12:
 		var t0 := Time.get_ticks_usec()
 		menu.step_tab(1)
-		worst = maxf(worst, _ms(t0))
+		var took := _ms(t0)
+		if took > worst:
+			worst = took
+			slowest = menu.current
 		await _frames(1)
-	ok(worst < BUDGET_MS, "worst tab switch %.1f ms" % worst)
+	ok(worst < BUDGET_MS, "worst tab switch %.1f ms (%s)" % [worst, slowest])
 
 	# A data change while the bag is open should not rebuild everything.
 	menu.open("inventory")
@@ -110,17 +119,17 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	await _frames(2)
 	ok(not menu.is_open, "Esc closes")
-	await _frames(30)
+	await _sec(0.5)
 	ok(not menu._root.visible, "menu root hidden after the close fade")
 
 	# Reopen straight after closing (no stuck half-fade).
 	menu.open("inventory")
 	menu.close()
 	menu.open("skills")
-	await _frames(30)
+	await _sec(0.5)
 	ok(menu._root.visible and menu.is_open and menu._sheet.modulate.a > 0.99, "close then reopen ends fully visible")
 	menu.close()
-	await _frames(30)
+	await _sec(0.5)
 
 	# A pad player gets focus inside the page so the d-pad works at once.
 	var jb := InputEventJoypadButton.new()
