@@ -41,6 +41,7 @@ var look: CharacterLook
 var move_intent: Vector3 = Vector3.ZERO   # world-space direction, length 0..1
 var wants_jump: bool = false
 var wants_sprint: bool = false
+var clashed_ms := -10000        # when they last hurt a creature: it is heard (Mob.notices)
 ## The Mount being ridden, or null. It owns the speeds until you get down.
 var mount: Node3D = null
 var wants_rise: bool = false                # jump held: swim upward

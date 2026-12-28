@@ -480,6 +480,9 @@ func _fill_garrison(g: Dictionary) -> void:
 			id = &"revenant_shieldbearer"
 		var m := Mob.create(RimLife.garrison_kind(String(g.name), id), level)
 		spot = RimLife.elbow_room(self, spot, c)
+		if high:
+			spot = RimLife.at_parapet(self, spot, c)
+			m.lookout = true
 		m.position = spot + Vector3(0, 0.4, 0)
 		m.home = spot
 		RimLife.post(m, c, high, rng)

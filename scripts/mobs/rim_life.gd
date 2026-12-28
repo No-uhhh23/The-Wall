@@ -327,6 +327,17 @@ static func elbow_room(by: Node3D, spot: Vector3, castle: Vector3) -> Vector3:
 	return spot
 
 
+## The guards on a castle's walls stand close behind the battlements, not in the middle of the walk.
+static func at_parapet(by: Node3D, spot: Vector3, castle: Vector3) -> Vector3:
+	var out := Mob._flat(spot - castle).normalized()
+	var low := spot + Vector3.UP * 1.2
+	var hit := by.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(low, low + out * 6.0, 1))
+	if hit.is_empty() or absf(hit.normal.y) > 0.3:
+		return spot
+	var n := Mob._flat(hit.normal).normalized()
+	return spot - n * maxf((low - hit.position).dot(n) - 0.8, 0.0)
+
+
 ## Castle guards look out over the wall, not into it.
 static func post(m: Mob, castle: Vector3, high: bool, rng: RandomNumberGenerator) -> void:
 	var out := Mob._flat(m.position - castle)

@@ -53,6 +53,7 @@ var ai_enabled := true
 var stay_put := false
 ## Which way a guard looks at its post (rad); NAN: wherever it happens to.
 var post_yaw := NAN
+var lookout := false                # posted on a wall: it looks and shoots over the battlements
 ## Nose down in what lies before it while it stands idle (the lost camp).
 var picks_over := false
 ## 1: crouched at the fire until something comes (RimLife.make_camp).
@@ -152,6 +153,13 @@ const ELITES := {
 static var _combat_script: Script = null
 ## How far monsters see in this weather (scripts/polish/weather.gd).
 static var sight_scale := 1.0
+## Shares of its reach ("aggro") at which it notices somebody: see notices().
+const SEES_AHEAD := deg_to_rad(60.0)      # to each side of its face
+const SEES_BESIDE := 0.6
+const SEES_BEHIND := 0.35
+const HEARS := 0.25
+const HEARS_LOUD := 0.4
+const CALLS := 14.0                       # metres its cry carries to the rest of the pack
 static var _combat_checked := false
 
 
@@ -324,6 +332,8 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 	if is_instance_valid(source) and not _others:
 		_yours = true
 	_hurt_t = 0.0
+	if source is Adventurer:
+		(source as Adventurer).clashed_ms = Time.get_ticks_msec()
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
@@ -355,6 +365,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 		var was_calm := state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash())
 		target = source as Node3D
 		if was_calm:
+			_call_pack(target)
 			_set_state(State.CHASE)
 
 
@@ -766,7 +777,7 @@ func _past_leash() -> bool:
 func _think() -> void:
 	_covered = false
 	if state == State.CHASE and _valid_target(target):
-		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _breast())
+		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _outlook(target))
 		_maybe_evade()
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
 		_mind_perch()
@@ -783,7 +794,7 @@ func _think() -> void:
 		var best_d := reach
 		for t in _hostiles():
 			var dd := global_position.distance_to(t.global_position)
-			if dd < best_d and _valid_target(t):
+			if dd < best_d and _valid_target(t) and notices(t, reach):
 				best = t
 				best_d = dd
 		if best:
@@ -791,6 +802,7 @@ func _think() -> void:
 			for m in rouses:
 				if is_instance_valid(m) and m != self and m.state in [State.IDLE, State.WANDER]:
 					(m as Mob).startle_at(best, _rng.randf_range(0.6, 1.2))
+			_call_pack(best)
 			_set_state(State.ALERT)
 			_state_t = 0.75 if not is_boss else 1.4
 			if poses and poses.lie > 0.5:          # up on its feet first, then the roar
@@ -798,6 +810,52 @@ func _think() -> void:
 				rig.play(&"alert", 1.25, 0.08, 1.0, 0.4)
 			else:
 				rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+
+
+## Whether it sees or hears somebody within `reach`. It sees all of it ahead, less beside and behind it, and
+## nothing through a wall. It hears through walls, running and fighting further than a walk, but nothing through a
+## floor. Bosses and creatures the story counts on know who is there.
+func notices(t: Node3D, reach: float) -> bool:
+	var d := global_position.distance_to(t.global_position)
+	if d > reach:
+		return false
+	if is_boss or has_meta("story"):
+		return true
+	var who := t as Adventurer
+	var loud := who != null and (Time.get_ticks_msec() - who.clashed_ms < 1500 \
+			or (who.wants_sprint and _flat(who.velocity).length() > 4.0))
+	if d < reach * (HEARS_LOUD if loud else HEARS):
+		return not _floor_between(t)
+	if poses and poses.lie > 0.5:      # eyes shut
+		return false
+	var to := _flat(t.global_position - global_position)
+	var off := _flat(-global_basis.z).angle_to(to) if to.length() > 0.1 else 0.0
+	var share := 1.0 if off < SEES_AHEAD else (SEES_BESIDE if off < PI - SEES_AHEAD else SEES_BEHIND)
+	return d < reach * share and not _shielded(t, _outlook(t))
+
+
+## One of the two is under a floor, a bridge or the roof of a cave that the other stands on.
+func _floor_between(t: Node3D) -> bool:
+	var a := _breast()
+	var b := t.global_position + Vector3.UP
+	if absf(a.y - b.y) < 2.5:
+		return false
+	var low := a if a.y < b.y else b
+	return not get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(low, Vector3(low.x, maxf(a.y, b.y), low.z), 1, [get_rid()])).is_empty()
+
+
+## It cries out: those beside it look up too, if `who` is as near to them as they can see.
+func _call_pack(who: Node3D) -> void:
+	for n in get_tree().get_nodes_in_group("mobs"):
+		var m := n as Mob
+		if m == null or m == self or m.is_boss or m.state not in [State.IDLE, State.WANDER] or not m.ai_enabled:
+			continue
+		if m.global_position.distance_to(global_position) > CALLS or m.def.get("temperament", "aggressive") != "aggressive":
+			continue
+		if m.global_position.distance_to(who.global_position) < float(m.def.get("aggro", 20.0)) * sight_scale \
+				and m._valid_target(who) and not m._floor_between(who) and not m._floor_between(self):
+			m.startle_at(who, _rng.randf_range(0.5, 1.0))
 
 
 ## Woken by somebody this close (a mimic): it knows whom it is after at once.
@@ -1270,6 +1328,9 @@ func _on_strike() -> void:
 		"projectile":
 			if _valid_target(target):
 				var from := rig.mouth.global_position
+				if lookout:
+					var over := _outlook(target)
+					from = over if over != _breast() else from
 				var throws := String(a.get("projectile", "fire"))
 				if throws in ["quill", "bomb"]:      # off its back
 					from = global_position + Vector3(0, collision_size().y * 0.95, 0)
@@ -1492,6 +1553,23 @@ func _shielded(t: Node3D, from: Vector3) -> bool:
 ## Where its own blows start from: the middle of its body, never the claws, which may be past the wall.
 func _breast() -> Vector3:
 	return global_position + Vector3(0, 0.0 if flying else collision_size().y * 0.65, 0)
+
+
+## Where it looks and shoots from: its breast, or on a wall the top of the battlements before it.
+func _outlook(t: Node3D) -> Vector3:
+	var dir := _flat(t.global_position - global_position).normalized()
+	if not lookout or dir.dot(Vector3.FORWARD.rotated(Vector3.UP, post_yaw)) < 0.0:
+		return _breast()
+	var space := get_world_3d().direct_space_state
+	var low := global_position + Vector3.UP * 1.2
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(low, low + dir * 4.5, 1, [get_rid()]))
+	if hit.is_empty():      # a tower without battlements: over its edge
+		return low + dir * 3.5
+	if is_instance_valid(hit.collider) and Cover.is_alive(hit.collider):
+		return _breast()
+	var top := Vector3(hit.position.x, global_position.y + 2.2, hit.position.z) + dir
+	var clear := space.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.2, top, 1, [get_rid()]))
+	return top if clear.is_empty() else _breast()
 
 
 func _melee_check() -> void:
