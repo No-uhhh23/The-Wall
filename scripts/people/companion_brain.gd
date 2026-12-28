@@ -1,9 +1,14 @@
 class_name CompanionBrain
 extends Node
-## A regular crossing the Wall with you. Follows you, steps in against
-## whatever is attacking you (monsters, or adventurers who went for you),
-## and calls out. The fighting itself is NpcCombatBrain's; this only picks
-## who to fight and walks the body when there is nothing to fight.
+## A regular crossing the Wall with you. Follows you, and steps in against
+## whatever hunts you or your party, or whatever you have hurt: never first,
+## so that you can walk past a creature that minds its own business. The
+## fighting itself is NpcCombatBrain's; this only picks who to fight and
+## walks the body when there is nothing to fight.
+
+const REACH := 24.0             # m from the one we guard
+const GRUDGE := 10000           # msec that a blow of theirs makes a creature our business
+const BLOWS := [Combatant.State.ATTACK, Combatant.State.CAST, Combatant.State.DRAW]
 
 var key := ""
 var leader: Node3D
@@ -14,12 +19,21 @@ var combat: NpcCombatBrain
 var _scan_t := 0.0
 var _out_of_reach: Node3D       # a foe there was no way to, left alone for a while
 var _leave_t := 0.0
+var _hurt := {}                 # instance id -> msec at which the leader last hurt it
+var _wary: Mob                  # has noticed one of us, and may yet attack
+var _facing := false
 
 
 func _ready() -> void:
 	body = get_parent() as CharacterBody3D
 	combat = body.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
 	process_physics_priority = 5   # after NpcCombatBrain has had its say
+	Combat.events.hit_landed.connect(_on_hit_landed)
+
+
+func _on_hit_landed(attacker: Node, target: Node, amount: float, _info: Dictionary) -> void:
+	if attacker == leader and amount > 0.0 and target is Mob:
+		_hurt[target.get_instance_id()] = Combat.now_msec()
 
 
 func _physics_process(delta: float) -> void:
@@ -43,6 +57,9 @@ func _physics_process(delta: float) -> void:
 			body.ways.forget()
 		return
 	_follow()
+	if is_instance_valid(_wary):      # weapon in hand, eyes on it, and wait what it does
+		body.face_dir = _wary.global_position - body.global_position
+		_facing = true
 
 
 func _follow() -> void:
@@ -95,40 +112,59 @@ func _catch_up(lp: Vector3, back: Vector3, whatever: bool) -> bool:
 	return false
 
 
-## Whatever is closest to hurting the leader.
+func _is_party(n: Variant) -> bool:
+	return is_instance_valid(n) and (n == leader or n == body or n.get_meta(&"party", "") == "you")
+
+
+## Hunting one of us, or hurt by the leader a moment ago.
+func _is_threat(m: Node) -> bool:
+	if not m is Mob or m == _out_of_reach or not m.is_in_group("damageable") or Combat.is_dead(m) or not Combat.can_harm(body, m) \
+			or (m as Mob).global_position.distance_to(leader.global_position) > REACH:
+		return false
+	return m.state in [Mob.State.CHASE, Mob.State.ATTACK, Mob.State.STAGGER] and _is_party(m.target) \
+			or Combat.now_msec() - int(_hurt.get(m.get_instance_id(), -GRUDGE)) < GRUDGE
+
+
 func _find_threat() -> void:
-	if combat == null or combat.mode != NpcCombatBrain.Mode.PEACE:
+	if _facing:
+		body.face_dir = Vector3.ZERO
+		_facing = false
+	_wary = null
+	if combat == null or not combat.mode in [NpcCombatBrain.Mode.PEACE, NpcCombatBrain.Mode.FIGHT]:
 		return
-	var lp := leader.global_position
-	# Fight what the leader fights (their lock-on), then what's Exposed
-	# (CombatDepth riposte openings), then whatever is closest.
+	# Of those who are our business: what the leader fights (their lock-on), then what's Exposed
+	# (CombatDepth riposte openings), then whatever is closest to them.
 	var lc := Combat.combatant_of(leader)
-	if lc and is_instance_valid(lc.lock_target) and not Combat.is_dead(lc.lock_target) \
-			and Combat.can_harm(body, lc.lock_target) and lc.lock_target.global_position.distance_to(lp) < 24.0:
-		combat._fight(lc.lock_target)
-		return
-	for m in get_tree().get_nodes_in_group("damageable"):
-		if m is Node3D and CombatDepth.is_exposed(m) and Combat.can_harm(body, m) \
-				and (m as Node3D).global_position.distance_to(lp) < 16.0:
-			combat._fight(m)
+	var lock: Node3D = lc.lock_target if lc and is_instance_valid(lc.lock_target) and _is_threat(lc.lock_target) else null
+	if combat.mode == NpcCombatBrain.Mode.FIGHT:
+		if not is_instance_valid(combat.target) or not combat.target is Mob or Combat.is_dead(combat.target) or combat.combatant.state in BLOWS:
 			return
+		if lock and lock != combat.target:
+			combat._fight(lock)
+		elif not _is_threat(combat.target):      # it has let go of us: so do we
+			combat._calm()
+		return
+	if lock:
+		combat._fight(lock)
+		return
 	var best: Node3D = null
-	var best_d := 16.0
-	for m in get_tree().get_nodes_in_group("mobs"):
-		if not (m is Node3D) or m == _out_of_reach or Combat.is_dead(m) or not Combat.can_harm(body, m):
-			continue
-		var d := (m as Node3D).global_position.distance_to(lp)
-		if d < best_d:
-			best_d = d
-			best = m
+	var best_d := INF
+	for m: Node in get_tree().get_nodes_in_group("mobs"):
+		if _is_threat(m):
+			var d := (m as Node3D).global_position.distance_to(leader.global_position) - (1000.0 if CombatDepth.is_exposed(m) else 0.0)
+			if d < best_d:
+				best_d = d
+				best = m
+		elif m is Mob and m.state == Mob.State.ALERT and _is_party(m.target) and m.global_position.distance_to(leader.global_position) < REACH:
+			_wary = m
 	for n in get_tree().get_nodes_in_group("players"):
 		if n == leader or n == body or not (n is Node3D) or Combat.is_dead(n):
 			continue
 		var cb := n.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
-		if cb and cb.target == leader and cb.mode == NpcCombatBrain.Mode.FIGHT and Combat.can_harm(body, n):
-			var d := (n as Node3D).global_position.distance_to(lp)
-			if d < 30.0:
-				best = n
-				break
+		if cb and cb.target == leader and cb.mode == NpcCombatBrain.Mode.FIGHT and Combat.can_harm(body, n) \
+				and (n as Node3D).global_position.distance_to(leader.global_position) < 30.0:
+			best = n
+			break
 	if best:
+		_wary = null
 		combat._fight(best)
