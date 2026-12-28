@@ -122,6 +122,7 @@ func _class_powers(cls: String) -> void:
 		ok(wall.dealt == 0.0 and wall.over == 0, "%s stops at a wall: %.1f, %d pulled through" % [n.ability.id, wall.dealt, wall.over])
 		if n.ability.id == "undertow":
 			ok(not wall.used and wall.paid == 0.0, "nobody in reach behind a wall costs no mana")
+			ok(wall.why == "Something stands in the way.", "it says why: " + wall.why)
 
 
 func _power(n: Dictionary, walled: bool) -> Dictionary:
@@ -145,6 +146,7 @@ func _power(n: Dictionary, walled: bool) -> Dictionary:
 	var mana := c.mana
 	var used := sc.use_skill(n.id)
 	var paid := mana - c.mana
+	var why := SkillAbilities._why_none(sc, 20.0, "Nothing in reach.")
 	for i in 150:
 		await physics_frame
 	var over := 0
@@ -158,12 +160,14 @@ func _power(n: Dictionary, walled: bool) -> Dictionary:
 	SkillRuntime.buffs.clear()
 	SkillRuntime.state.clear()
 	await physics_frame
-	return {"used": used, "paid": paid, "dealt": had, "over": over}
+	return {"used": used, "paid": paid, "why": why, "dealt": had, "over": over}
 
 
 func _nova() -> void:
 	await _land(func(_x: float, _z: float) -> float: return 0.0)
 	await _hero("shadow")
+	c.lock_target = null
+	ok(SkillAbilities._why_none(sc, 20.0, "Nothing in reach.") == "Nothing in reach.", "with nobody there it says so")
 	for walled in [false, true]:
 		var ms := _mobs(1, 3.5)
 		var b := BoxShape3D.new()
