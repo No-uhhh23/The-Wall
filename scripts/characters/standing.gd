@@ -8,12 +8,12 @@ const LOWEST := 12.0
 
 
 ## Feet on the ground under `p`, with room for the whole body, or INF. `ignore`: bodies that don't count.
-static func ground(body: CollisionObject3D, p: Vector3, ignore: Array[RID] = [], lowest := LOWEST) -> Vector3:
+static func ground(body: CollisionObject3D, p: Vector3, ignore: Array[RID] = [], lowest := LOWEST, steepest := 0.6) -> Vector3:
 	var space := body.get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * HIGHEST, p + Vector3.DOWN * lowest, body.collision_mask, ignore + [body.get_rid()])
 	ray.hit_from_inside = true
 	var hit := space.intersect_ray(ray)
-	if hit.is_empty() or hit.normal.y < 0.6:      # nothing, too steep, or the look began inside something
+	if hit.is_empty() or hit.normal.y < steepest:      # nothing, too steep, or the look began inside something
 		return Vector3.INF
 	return rest(body, hit.position, ignore)
 
@@ -24,7 +24,7 @@ static func rest(body: CollisionObject3D, at: Vector3, ignore: Array[RID] = []) 
 	var space := body.get_world_3d().direct_space_state
 	var q := _shape(body, ignore)
 	for lift: float in [0.6, 0.3]:       # the lower one under a low lintel
-		q.transform.origin = at + body.get_node("CollisionShape3D").position + Vector3.UP * lift
+		q.transform.origin = at + _node(body).position + Vector3.UP * lift
 		q.motion = Vector3.ZERO
 		if not space.intersect_shape(q, 1).is_empty():
 			continue
@@ -35,7 +35,7 @@ static func rest(body: CollisionObject3D, at: Vector3, ignore: Array[RID] = []) 
 
 static func fits(body: CollisionObject3D, at: Vector3, ignore: Array[RID] = []) -> bool:
 	var q := _shape(body, ignore)
-	q.transform.origin = at + body.get_node("CollisionShape3D").position
+	q.transform.origin = at + _node(body).position
 	return body.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
@@ -53,7 +53,11 @@ static func is_inside(body: CollisionObject3D) -> bool:
 
 static func _shape(body: CollisionObject3D, ignore: Array[RID]) -> PhysicsShapeQueryParameters3D:
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = (body.get_node("CollisionShape3D") as CollisionShape3D).shape
+	q.shape = _node(body).shape
 	q.collision_mask = body.collision_mask
 	q.exclude = ignore + [body.get_rid()]
 	return q
+
+
+static func _node(body: CollisionObject3D) -> CollisionShape3D:
+	return body.get_node("Shape" if body is Mob else "CollisionShape3D")
