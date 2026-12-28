@@ -1399,12 +1399,12 @@ func _give_ground(taken: Array[Vector3]) -> void:
 			p = _perch + dir * 26.0
 			p.y = _ground_y(Vector3(p.x, global_position.y + 6.0, p.z))
 		var far := _flat(p - _perch).length()
-		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash or not _walkable(p):
+		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash:
 			continue
 		var worth := far * 0.3 - _flat(p - global_position).length() * 0.45 + (12.0 if safe else 0.0)
 		for t in taken:
 			worth -= maxf(8.0 - _flat(p - t).length(), 0.0) * (1.0 if safe else 2.0)
-		if worth > best:
+		if worth > best and _walkable(p):      # last: it is the dear part
 			best = worth
 			_hide_at = p
 			_hide_safe = safe

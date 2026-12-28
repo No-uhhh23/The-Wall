@@ -108,7 +108,7 @@ func _siege(pack: Array, high: float) -> void:
 	var share := near / (60.0 * 40 * ms.size())
 	var name := ", ".join(pack.map(func(s: StringName) -> String: return String(s)))
 	if high > 0.0:
-		# Without hiding all 102 find them; with it 46 to 66 over 18 sieges.
+		# Without hiding all 102 find them; with it 46 to 71 over 24 sieges.
 		ok(share < 0.4 and struck <= shots * 0.75, "%s: near the rock %.0f %% of the time, %d of %d arrows find them (%d from the middle of the rock)" % [name, share * 100, struck, shots, from_middle])
 		ok(ms.all(func(m: Mob) -> bool: return m.health < m.max_health), "no wound closes meanwhile")
 		hero.global_position = Vector3(0, 0.1, 4)
