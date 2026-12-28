@@ -45,5 +45,5 @@ void fragment() {
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = c * c * glow * smoothstep(0.08, 0.35, v_along) + moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+	EMISSION = c * c * glow * smoothstep(0.08, 0.35, v_along);
 }
