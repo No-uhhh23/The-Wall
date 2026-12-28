@@ -186,6 +186,7 @@ const MOBS := {
 	},
 	# --- The Mirefen -----------------------------------------------------
 	&"bog_lurker": {
+		"swims": true,
 		"name": "Bog Lurker", "plan": "blob", "biomes": [4, 11], "size": 1.5,
 		"death_fx": "splash",
 		"health": 110.0, "walk": 1.2, "run": 3.8, "aggro": 14.0, "leash": 30.0,
@@ -205,6 +206,7 @@ const MOBS := {
 		"loot": [["bog_jelly", 0.9], ["lurker_eye", 0.3]],
 	},
 	&"mire_serpent": {
+		"swims": true,
 		"name": "Mire Serpent", "plan": "serpent", "biomes": [4, 1, 11], "size": 1.2,
 		"death_fx": "splash",
 		"health": 80.0, "walk": 2.0, "run": 7.5, "aggro": 22.0, "leash": 45.0,
@@ -467,6 +469,7 @@ const MOBS := {
 		"loot": [["basilisk_scale", 0.8], ["chitin_plate", 0.3]],
 	},
 	&"fen_strider": {
+		"swims": true,
 		"name": "Fen Strider", "plan": "arachnid", "biomes": [4, 11], "size": 1.4,
 		"death_fx": "splash",
 		"health": 80.0, "walk": 2.4, "run": 7.5, "aggro": 22.0, "leash": 45.0,
@@ -712,6 +715,7 @@ const MOBS := {
 		"loot": [["rime_pelt", 0.6], ["rimefang_tooth", 0.4], ["frost_claw", 0.2]],
 	},
 	&"mudclaw_crab": {
+		"swims": true,
 		"pattern": "none",
 		"name": "Mudclaw Crab", "plan": "arachnid", "biomes": [4, 0, 11], "size": 1.2,
 		"health": 95.0, "walk": 1.6, "run": 5.0, "aggro": 14.0, "leash": 30.0,
@@ -943,6 +947,7 @@ const MOBS := {
 	},
 	# Sits half-sunk in the Mirefen pools; its glowing lure draws you in.
 	&"lantern_toad": {
+		"swims": true,
 		"name": "Lantern Toad", "plan": "quadruped", "biomes": [4, 10], "size": 1.1,
 		"death_fx": "splash",
 		"health": 75.0, "walk": 1.4, "run": 5.5, "aggro": 14.0, "leash": 30.0,
@@ -1098,6 +1103,7 @@ const MOBS := {
 		"loot": [["obsidian_horn", 0.25], ["ash_hide", 0.8]],
 	},
 	&"lakemaw": {
+		"swims": true,
 		"name": "Lakemaw", "plan": "quadruped", "biomes": [], "size": 1.9,
 		"lands": {"Wreckers' Lake": 1.0, "Hushed Lake": 1.0, "Pale Lake": 0.7, "Lake Shimmer": 0.7, "Moon Lake": 0.8, "Lake of Reeds": 1.3},
 		"lurk": "shore", "voice": "serpent", "death_fx": "splash", "deaths": ["slump", "topple"],
@@ -1240,6 +1246,7 @@ const MOBS := {
 		"loot": [["cobra_veil", 0.6], ["mire_venom", 0.4]],
 	},
 	&"false_lamp": {
+		"swims": true,
 		"name": "False Lamp", "plan": "biped", "biomes": [], "size": 1.2,
 		"lands": {"The Black Headlands": 0.9, "Wreckers' Lake": 0.8}, "hours": "night", "halo": {"size": 0.95, "far": 420.0, "day": 0.5}, "voice": "undead",
 		"health": 120.0, "walk": 1.3, "run": 4.8, "aggro": 20.0, "leash": 50.0,
@@ -1596,6 +1603,7 @@ const MOBS := {
 		"loot": [["wyrm_fang", 1.0], ["basilisk_scale", 1.0], ["relic_sunken_eye", 0.15]],
 	},
 	&"bog_mother": {
+		"swims": true,
 		"name": "The Bog Mother", "plan": "blob", "biomes": [4], "size": 4.0, "boss": true,
 		"health": 2300.0, "walk": 1.0, "run": 2.6, "aggro": 30.0, "leash": 45.0,
 		"temperament": "territorial", "poise": 520.0, "pack": [1, 1], "weight": 0.0,
@@ -1644,6 +1652,7 @@ const MOBS := {
 		"loot": [["forgebound_core", 1.0], ["molten_heart", 0.8], ["relic_forge_ember", 0.15]],
 	},
 	&"rimecoil": {
+		"swims": true,
 		"name": "Rimecoil, the Falls Wyrm", "plan": "serpent", "biomes": [2], "size": 4.4, "boss": true,
 		"health": 2300.0, "walk": 2.0, "run": 6.0, "aggro": 34.0, "leash": 60.0,
 		"temperament": "aggressive", "poise": 420.0, "pack": [1, 1], "weight": 0.0,
