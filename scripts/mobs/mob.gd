@@ -666,6 +666,11 @@ func _physics_step(delta: float) -> void:
 						_hide_t = minf(_hide_t, _hides)
 						desired = _tangent(to) * speed_walk * (0.0 if _hide_safe else 0.6 * signf(sin(_hide_t * 1.6)))
 						face = target.global_position
+					if desired != Vector3.ZERO and (_edge_ahead(desired.normalized()) or _edge_ahead(_flat(velocity).normalized())):
+						desired = Vector3.ZERO      # over no cliff for a few arrows
+						velocity = Vector3(0, velocity.y, 0)
+						_hide_t = minf(_hide_t, _hides)
+						_hide_at = global_position
 				elif waiting:
 					desired = _circle(to, dist, _closest_range() + (4.5 if stalking else 3.2), speed_run * 0.62 if stalking else speed_walk * 1.5)
 					face = target.global_position
@@ -1394,7 +1399,7 @@ func _give_ground(taken: Array[Vector3]) -> void:
 			p = _perch + dir * 26.0
 			p.y = _ground_y(Vector3(p.x, global_position.y + 6.0, p.z))
 		var far := _flat(p - _perch).length()
-		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash:
+		if absf(p.y - global_position.y) > far * 0.4 or _flat(p - home).length() > leash or not _walkable(p):
 			continue
 		var worth := far * 0.3 - _flat(p - global_position).length() * 0.45 + (12.0 if safe else 0.0)
 		for t in taken:
@@ -1403,8 +1408,29 @@ func _give_ground(taken: Array[Vector3]) -> void:
 			best = worth
 			_hide_at = p
 			_hide_safe = safe
-	if best == -INF:      # hemmed in: where it came from
-		_hide_at = home
+	if best == -INF:      # hemmed in: it stays where it is
+		_hide_at = global_position
+
+
+## No step on the straight way to `p` steeper than 2 m in 3, and no edge beside it.
+func _walkable(p: Vector3) -> bool:
+	for i in 4:
+		var side := p + Vector3(3.0, 0, 0).rotated(Vector3.UP, i * PI / 2.0)
+		if absf(_ground_y(Vector3(side.x, p.y + 4.0, side.z)) - p.y) > 2.2:
+			return false
+	var n := clampi(ceili(_flat(p - global_position).length() / 3.0), 1, 10)
+	var was := global_position.y
+	for i in range(1, n + 1):
+		var at := global_position.lerp(p, float(i) / n)
+		var y := _ground_y(Vector3(at.x, was + 2.0, at.z))
+		if absf(y - was) > _flat(p - global_position).length() / n * 0.67:
+			return false
+		was = y
+	return true
+
+
+func _edge_ahead(dir: Vector3) -> bool:
+	return _ground_y(global_position + dir * 1.5) < global_position.y - 1.3 or _ground_y(global_position + dir * 4.0) < global_position.y - 3.0
 
 
 ## 0 with a clear way to `p`, else -1 or 1 for the side that is the shorter way round what stands

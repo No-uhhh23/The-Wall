@@ -180,7 +180,7 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - `tests/gate_locks_test.gd` expected all 15 sealed arches beyond; since gates are built only within 1,800 m it now checks that every gate that stands is sealed.
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
-  pack somewhere else, 26 m off without one. They come back when you step down, move 3 m, come within 12 m, or after 8 s, later 12 and 16 s at the same rock.
+  pack somewhere else, 26 m off without one, over no edge (`_walkable`, `_edge_ahead`). They come back when you step down, move 3 m, come within 12 m, or after 8 s, later 12 and 16 s at the same rock.
   Wounds stay. Bosses, flyers and all who shoot or throw are left out. Tests: `tests/perch_test.gd` (90 s).
 - **Rock and wall protect you, and a breath looks like what it is.** `Mob._shielded(who, from)`: blow, breath, slam, bomb, ring wave and fire sweep do nothing
   to somebody whose head and both shoulders are behind something solid (rays, asked only about who would be hit). Blows start in the middle of the body, never at
