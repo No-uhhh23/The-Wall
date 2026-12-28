@@ -369,12 +369,15 @@ static func _shared() -> Dictionary:
 	mote.size = Vector2(1, 1)
 	var beam_mat := ShaderMaterial.new()
 	beam_mat.shader = BEAM_SHADER
+	beam_mat.render_priority = 1      # after a lake, whose middle may be nearer than the light
 	var haze_mat := ShaderMaterial.new()
 	haze_mat.shader = BEAM_SHADER
+	haze_mat.render_priority = 1
 	haze_mat.set_shader_parameter("energy", 0.4)
 	haze_mat.set_shader_parameter("streak_speed", 0.3)
 	var beacon_mat := ShaderMaterial.new()
 	beacon_mat.shader = BEAM_SHADER
+	beacon_mat.render_priority = 1
 	beacon_mat.set_shader_parameter("energy", 0.9)
 	beacon_mat.set_shader_parameter("streak_speed", 0.25)
 	beacon_mat.set_shader_parameter("sway", 0.0)
