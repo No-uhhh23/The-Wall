@@ -1341,7 +1341,7 @@ func _mind_perch() -> void:
 			_hide_at = Vector3.INF
 			_vain_at = 0
 		elif _hide_t <= _hides - 1.5 and _hurt_t < 0.4:      # found: somewhere else, then
-			_give_ground([_hide_at])
+			_give_ground([_hide_at] as Array[Vector3])
 		elif _hide_t > _hides:
 			_hide_round = _side_past(_hide_at)
 		return
@@ -1360,11 +1360,14 @@ func _mind_perch() -> void:
 	if tried < IN_VAIN * (0.5 if again else 1.0) and not (tried > 0.6 and _hurt_t < 1.0) and not (ways != null and ways.is_hopeless()) or _throws():
 		return
 	var taken: Array[Vector3] = []
-	_give_ground(taken)
 	for m in get_tree().get_nodes_in_group("mobs"):
-		if m is Mob and m != self and m.target == target and m.state in [State.CHASE, State.ATTACK, State.STAGGER] and not m._hide_at.is_finite() and not m.is_boss and not m.flying \
-				and m.brain == null and there.y - m.global_position.y > TOO_HIGH and _flat(m.global_position - there).length() < 15.0 and not m._throws():
-			m._give_ground(taken)
+		if m is Mob and m != self and m.target == target and not m.is_dead():
+			if m._hide_at.is_finite():
+				taken.append(m._hide_at)
+			elif there.y - m.global_position.y > TOO_HIGH and _flat(m.global_position - there).length() < 15.0:
+				m._vain_at = now - 10000      # the others see it too, each at its own next thought: never all in one frame
+				m._vain_near = 0.0
+	_give_ground(taken)
 
 
 ## Away from the rock: behind whatever hides it, else far off; everyone somewhere else (`taken`).
@@ -1402,7 +1405,6 @@ func _give_ground(taken: Array[Vector3]) -> void:
 			_hide_safe = safe
 	if best == -INF:      # hemmed in: where it came from
 		_hide_at = home
-	taken.append(_hide_at)
 
 
 ## 0 with a clear way to `p`, else -1 or 1 for the side that is the shorter way round what stands
