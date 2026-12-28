@@ -48,6 +48,9 @@ varying float v_gloss;
 #ifdef TOON_SHEEN   // with TOON_GLOSS: how small the highlight is, 8 leather .. 90 wet or polished
 varying float v_tight;
 #endif
+#ifdef TOON_RIM_BODY   // the shape under the relief, set in fragment() before NORMAL is bent
+varying vec3 v_body;
+#endif
 #ifdef TOON_RIM_SOME   // only part of the surface has the rim: 1 = here, 0 = not
 varying float v_rim;
 #endif
@@ -95,7 +98,11 @@ void light() {
 		spec += vec3(s * specular_strength * amount);
 	}
 #ifndef TOON_NO_RIM   // ground: every blade and pebble would catch it
+#ifdef TOON_RIM_BODY   // a rim on every hair and pore came out as rows of pale dots
+	float rim = 1.0 - clamp(dot(v_body, VIEW), 0.0, 1.0);
+#else
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+#endif
 	rim = smoothstep(1.0 - rim_width - rim_softness, 1.0 - rim_width + rim_softness, rim);
 	rim *= mix(dist_fade, amount, rim_sun_bias);
 #ifdef TOON_RIM_SOME

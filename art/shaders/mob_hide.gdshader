@@ -41,6 +41,8 @@ group_uniforms;
 
 #define TOON_GLOSS
 #define TOON_SHEEN
+#define TOON_RIM_BODY
+#define TOON_SELF_SHADE v_body
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_obj;
@@ -210,6 +212,7 @@ void fragment() {
 	v_paint = s.x;
 	v_gloss = s.z * mix(0.35, 1.0, smoothstep(0.02, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));      // black things glint less, or the glint is all one sees
 	v_tight = kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
+	v_body = NORMAL;
 	if (near > 0.01) {
 		// Bump from the height's own screen slope.
 		vec3 dpx = dFdx(VERTEX);
@@ -219,6 +222,7 @@ void fragment() {
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 slope = sign(det) * (dFdx(hs) * r1 + dFdy(hs) * r2);
+		slope *= smoothstep(0.05, 0.45, dot(NORMAL, VIEW));      // seen edge-on a hair is thinner than a pixel, and only flickers
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(slope, det));
 	}
 	vec3 emit = emission_color.rgb * emission_energy;

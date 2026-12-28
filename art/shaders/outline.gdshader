@@ -1,7 +1,8 @@
 shader_type spatial;
 // The Wall: thin ink outline (inverted hull). Use as next_pass on a
-// character or hero-prop material. Width is in screen pixels so it stays
-// thin at any distance, and it fades out far away so the landscape never
+// character or hero-prop material. Width is in pixels of a picture 1080 lines
+// high, so it looks the same however many lines are drawn (Automatic goes down
+// to 720) and stays thin at any distance, and it fades out far away so the landscape never
 // gets outlines (BotW keeps lines on characters only).
 // Colour is a dark warm violet, never pure black.
 render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled, shadows_disabled;
@@ -19,7 +20,8 @@ void vertex() {
 	float dist = -view_pos.z;
 	float fade = 1.0 - smoothstep(fade_start, fade_end, dist);
 	if (length(clip_n) > 0.0001) {
-		clip.xy += normalize(clip_n) * (outline_width_px * fade) / VIEWPORT_SIZE * 2.0 * clip.w;
+		float px = max(outline_width_px * VIEWPORT_SIZE.y / 1080.0, min(outline_width_px, 1.0));      // under a pixel it breaks up
+		clip.xy += normalize(clip_n) * (px * fade) / VIEWPORT_SIZE * 2.0 * clip.w;
 	}
 	POSITION = clip;
 }
