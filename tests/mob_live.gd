@@ -79,7 +79,6 @@ func _take(t: PackedStringArray) -> void:
 	m.position = Vector3(0, 0.1, 0)
 	world.add_child(m)
 	m.corpse_time = 8.0
-	m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
 	var tall: float = m.collision_size().y
 	if m.flying:
 		m.position.y = float(m.def.get("hover", 3.0))

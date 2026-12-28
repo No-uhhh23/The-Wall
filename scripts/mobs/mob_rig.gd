@@ -728,49 +728,47 @@ func _maybe_breath() -> void:
 	_breath = CPUParticles3D.new()
 	_breath.name = "Breath"
 	_breath.emitting = false
-	_breath.amount = 90
+	_breath.amount = 64
 	_breath.lifetime = 0.9
+	_breath.lifetime_randomness = 0.15
 	_breath.direction = Vector3(0, 0, -1)
-	_breath.spread = 14.0
-	_breath.initial_velocity_min = 11.0 / size
-	_breath.initial_velocity_max = 16.0 / size
-	_breath.gravity = Vector3(0, 1.5, 0)
-	_breath.scale_amount_min = 0.35
-	_breath.scale_amount_max = 0.8
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.3))
-	curve.add_point(Vector2(0.4, 1.0))
-	curve.add_point(Vector2(1, 0.0))
-	_breath.scale_amount_curve = curve
-	var grad := Gradient.new()
-	if def.colors.has("breath"):
-		# Not fire: e.g. a frost or spore breath, tinted from colors.breath.
-		var bc: Color = def.colors.breath
-		grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0).lerp(bc, 0.3))
-		grad.add_point(0.35, Color(bc, 0.85))
-		grad.set_color(grad.get_point_count() - 1, Color(bc.darkened(0.5), 0.0))
-	else:
-		grad.set_color(0, Color(1.0, 0.95, 0.7, 1.0))
-		grad.add_point(0.35, Color(1.0, 0.5, 0.15, 0.9))
-		grad.set_color(grad.get_point_count() - 1, Color(0.25, 0.12, 0.1, 0.0))
-	_breath.color_ramp = grad
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.6, 0.6)
-	var pm := StandardMaterial3D.new()  # particles only: unshaded billboards
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	pm.vertex_color_use_as_albedo = true
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	qm.material = pm
-	_breath.mesh = qm
+	_breath.flatness = 0.93      # a fan over the ground, not a cone into the sky
+	_breath.scale_amount_curve = SpellArt._curve([Vector2(0, 0.24), Vector2(0.4, 0.8), Vector2(1, 1.25)])
+	_breath.mesh = SpellArt._quad()
+	# Fire, or whatever colors.breath is: frost, spores, sand.
+	_breath.material_override = SpellArt.breath_mat(def.colors.get("breath", Color.WHITE), not def.colors.has("breath"))
+	_breath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_breath.local_coords = false
+	_breath.top_level = true     # the jaw throws its head about: set_breath() aims
 	mouth.add_child(_breath)
 
 
-func set_breath(on: bool) -> void:
-	if _breath:
-		_breath.emitting = on
+## `far` metres over the ground and `arc` degrees wide, the same as it burns (Mob._cone_damage).
+## The land climbs `rise` metres over that way.
+func set_breath(on: bool, far := 12.0, arc := 28.0, rise := 0.0) -> void:
+	if _breath == null:
+		return
+	if not on:
+		_breath.emitting = false
+		return
+	# Out of the mouth and down in a curve to the ground, along it, and up a little at the end:
+	# whoever it hurts stands in it, however high the head is, and whatever way the jaw points.
+	var high := maxf(mouth.global_position.y - global_position.y - 0.3, 0.0)
+	var down := _breath.lifetime * 0.62      # seconds until it is there
+	_breath.gravity = Vector3(0, 2.0 * high / (down * down), 0)
+	var fwd := -global_basis.z
+	fwd.y = 0.0
+	var way := fwd.normalized() * far + Vector3(0, rise - 2.0 * high / down * _breath.lifetime, 0)
+	_breath.global_transform = Transform3D(Basis.looking_at(way), mouth.global_position)
+	var up := (Vector3.UP * far - fwd.normalized() * rise).normalized()
+	(_breath.material_override as ShaderMaterial).set_shader_parameter("ground", Vector4(up.x, up.y, up.z, up.dot(global_position)))
+	var speed := way.length() / _breath.lifetime
+	_breath.initial_velocity_min = speed * 0.86
+	_breath.initial_velocity_max = speed
+	_breath.spread = arc * 0.5
+	_breath.scale_amount_min = far * 0.09
+	_breath.scale_amount_max = far * 0.17
+	_breath.emitting = true
 
 
 # --- Features shared by several plans --------------------------------------

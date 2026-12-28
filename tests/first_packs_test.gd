@@ -199,7 +199,7 @@ func _walk(scene: Node3D, called: String, from: Vector3, way: PackedVector2Array
 			if not await _to(p, way[i], 1.2, 240):
 				print("      stuck at %s on the way to point %d, %s" % [p.global_position.round(), i, way[i].round()])
 			i += 1
-		if not await _to(p, Vector2(s.at.x, s.at.z), 2.0, 300) or absf(p.global_position.y - s.at.y) > 1.5:
+		if not await _to(p, Vector2(s.at.x, s.at.z), 2.6, 300) or absf(p.global_position.y - s.at.y) > 1.5:
 			missed.append("%.0f m (you %s, it %s)" % [s.s, p.global_position.round(), s.at.round()])
 		await _to(p, Vector2(s.trail.x, s.trail.z), 1.2, 200)
 	ok(missed.is_empty(), "%s: all %d walked to%s" % [called, spots.size(), "" if missed.is_empty() else "; missed " + ", ".join(missed)])

@@ -10,7 +10,7 @@ extends RefCounted
 ## The middle of an effect stays clear: nothing here may hide who you fight.
 ## Look at them all: tests/fx_strips.gd.
 
-enum { FIRE, WATER, LIFE, VOID, METAL, LIGHT, BLOOD, FLASH, SLIME, WEB }
+enum { FIRE, WATER, LIFE, VOID, METAL, LIGHT, BLOOD, FLASH, SLIME, WEB, BILLOW }
 
 const PUFF := preload("res://art/shaders/fx_puff.gdshader")
 const GROUND := preload("res://art/shaders/fx_ground.gdshader")
@@ -50,10 +50,16 @@ static func _mat(shader: Shader, params: Dictionary) -> ShaderMaterial:
 
 
 static func _puff_mat(kind: int, stretch: float, tint: Color) -> ShaderMaterial:
-	var key := "%d %.1f %s" % [kind, stretch, tint.to_html(false) if kind in [LIGHT, FLASH, SLIME] else ""]
+	var key := "%d %.1f %s" % [kind, stretch, tint.to_html(false) if kind in [LIGHT, FLASH, SLIME, BILLOW] else ""]
 	if not _mats.has(key):
 		_mats[key] = _mat(PUFF, {"kind": kind, "stretch": stretch, "tint": tint})
 	return _mats[key]
+
+
+## A creature's breath: you stand in it, so it keeps clear of the eye, and it runs along the ground.
+## One for each creature, since each stands on its own ground (MobRig.set_breath).
+static func breath_mat(tint: Color, fire: bool) -> ShaderMaterial:
+	return _mat(PUFF, {"kind": FIRE if fire else BILLOW, "tint": tint, "clear": Vector2(2.0, 6.5), "lift": 0.5 if fire else 0.36})
 
 
 static func _quad() -> Mesh:

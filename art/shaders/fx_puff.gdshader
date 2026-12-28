@@ -4,9 +4,12 @@ shader_type spatial;
 // See SpellArt.puffs.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://art/shaders/include/fx_common.gdshaderinc"
-uniform int kind = 0;           // the school; 6 blood, 7 a flash of light, 8 slime, 9 web
+uniform int kind = 0;           // the school; 6 blood, 7 a flash of light, 8 slime, 9 web, 10 a cold, dusty or mouldy breath
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float stretch = 0.0;    // > 0: drawn out this much along its flight
+uniform vec2 clear = vec2(0.35, 1.6);   // metres from the eye: gone at the first, all there from the second
+uniform float lift = 0.0;       // how much of its own height it stands above where it is: no straight cut in the ground
+uniform vec4 ground = vec4(0.0, 1.0, 0.0, -1e6);   // the lie of the land (up.xyz, height along it): what touches it fades, instead of a straight cut
 varying flat vec3 v_own;        // two random numbers, its age
 
 void vertex() {
@@ -14,6 +17,7 @@ void vertex() {
 	v_own = vec3(fract(sin(n * 12.9898 + 1.3) * 43758.5), fract(sin(n * 78.233 + 0.7) * 12543.7), INSTANCE_CUSTOM.y);
 	float size = length(MODEL_MATRIX[0].xyz);
 	vec3 at = MODEL_MATRIX[3].xyz;
+	vec4 stands = MODEL_MATRIX[3] + vec4(0.0, size * lift, 0.0, 0.0);
 	if (stretch > 0.0) {
 		vec3 up = normalize(MODEL_MATRIX[1].xyz);
 		vec3 side = normalize(cross(up, CAMERA_POSITION_WORLD - at) + vec3(1e-4, 0.0, 0.0));
@@ -28,7 +32,7 @@ void vertex() {
 		float a = kind == 7 ? 0.0 : (v_own.x - 0.5) * (kind == 0 ? 1.2 : 6.28) + (v_own.y - 0.5) * 1.8 * v_own.z;
 		if (kind == 0) { a *= 0.45; VERTEX.xy *= vec2(1.15, 1.35); }      // flames stand up
 		VERTEX.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy;
-		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * size, INV_VIEW_MATRIX[1] * size, INV_VIEW_MATRIX[2] * size, MODEL_MATRIX[3]);
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * size, INV_VIEW_MATRIX[1] * size, INV_VIEW_MATRIX[2] * size, stands);
 	}
 }
 
@@ -103,6 +107,14 @@ void fragment() {
 		float rung = fx_line(fract(sag * 4.0) - 0.5, 0.16);
 		a = clamp(spoke + rung * 0.8 + (1.0 - smoothstep(0.0, 0.3, r)) * 0.8, 0.0, 1.0) * (1.0 - smoothstep(0.82, 0.98, sag)) * (1.0 - smoothstep(0.7, 1.0, age));
 		c = (fx_lit(vec3(0.86, 0.85, 0.90)) + 0.05) * a;
+	} else if (kind == 10) {
+		// a billow: lit from above, its edge torn and thinner than its middle
+		vec2 q = p + (sn_fbm(UV * 1.8 + seed.yx) - 0.5) * 0.9;
+		float n = sn_fbm(q * 1.5 + seed + vec2(TIME * 0.25, -TIME * 0.6));
+		float d = n + 0.22 - length(p) * length(p) * 0.62 - age * 0.32;
+		a = smoothstep(0.06, 0.38, d) * 0.62 * (1.0 - smoothstep(0.7, 1.0, age));
+		vec3 k = mix(tint.rgb * 0.55, mix(tint.rgb, vec3(1.0), 0.45), clamp(n * 0.9 + p.y * 0.35, 0.0, 1.0));
+		c = (fx_lit(k) + tint.rgb * 0.12) * a;
 	} else {
 		float r = length(p);
 		float ang = atan(p.y, p.x + 1e-5) + 0.35;
@@ -111,7 +123,8 @@ void fragment() {
 		c = (tint.rgb * (ray * 1.4 + (1.0 - smoothstep(0.0, 0.6, r)) * 0.8) + vec3(1.1, 1.05, 0.9) * (1.0 - smoothstep(0.0, 0.25, r))) * live;
 		a = clamp(ray * 0.5 + (1.0 - smoothstep(0.0, 0.5, r)) * 0.4, 0.0, 1.0) * live;
 	}
-	float near = smoothstep(0.35, 1.6, length(VERTEX));    // never a wall in front of your eyes
+	float near = smoothstep(clear.x, clear.y, length(VERTEX))
+			* smoothstep(0.02, 0.9, dot(ground.xyz, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz) - ground.w);    // never a wall in front of your eyes
 	ALBEDO = c * COLOR.a * near;
 	ALPHA = a * COLOR.a * near;
 }

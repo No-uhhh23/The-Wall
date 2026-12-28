@@ -66,6 +66,8 @@ var _damage_mult := 1.0
 var _attack: Dictionary = {}
 var _attack_t := 0.0
 var _attack_struck := false
+var _covered := false              # its prey stands behind a rock (_think): walk round it
+var _balked := Vector3.INF         # where its prey stood when a charge ended at a wall: not again until it has moved
 var _rush_from := Vector3.ZERO      # where a charge was at the last look (_rush_meets)
 var _attack_hit := false
 var _breath_tick := 0.0
@@ -649,6 +651,9 @@ func _physics_step(delta: float) -> void:
 				elif waiting:
 					desired = _circle(to, dist, _closest_range() + (4.5 if stalking else 3.2), speed_run * 0.62 if stalking else speed_walk * 1.5)
 					face = target.global_position
+				elif _covered:
+					desired = _round_it(to, dist) * speed_run * 0.8
+					face = target.global_position
 				elif def.has("kite"):
 					desired = _kite(to, dist, speed_run)
 					face = target.global_position
@@ -734,7 +739,9 @@ func _past_leash() -> bool:
 
 
 func _think() -> void:
+	_covered = false
 	if state == State.CHASE and _valid_target(target):
+		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _breast())
 		_maybe_evade()
 	if state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash()):
 		var temper: String = def.get("temperament", "aggressive")
@@ -907,6 +914,8 @@ func _room_for(a: Dictionary) -> float:
 	return ahead - CHEST - _ahead(String(a.id)) + BITE
 
 
+const SHOULDER := 0.24     # m from the middle, see _shielded()
+const PAST_COVER := ["blink", "burrow", "summon", "rain", "line"]      # these find you behind a rock too
 const RUSH := 3.0         # m: from this lunge on it is a charge, a pounce or a dive, and hurts where it arrives
 const BOSS_RUSH := 8.0    # the shorter ones of bosses are sweeps with a step in them
 const RUSH_SPEED := 15.0  # m/s; a boss is faster by half
@@ -976,6 +985,12 @@ func _choose_attack(dist: float) -> Dictionary:
 			continue
 		if a.get("follow_only", false):
 			continue
+		if _covered and not String(a.kind) in PAST_COVER:
+			continue
+		if _balked.is_finite() and _rushes(a):      # it has run into this rock once
+			if _flat(target.global_position - _balked).length() < 2.0:
+				continue
+			_balked = Vector3.INF
 		if fight and not fight.allows(a):
 			continue
 		if int(a.get("phase", 1)) >= 2 and not enraged:
@@ -1170,14 +1185,18 @@ func _update_attack(delta: float) -> Vector3:
 		if _attack_hit and a.has("rush"):      # it has arrived
 			_attack_t = maxf(_attack_t, w + s)
 			vel = Vector3.ZERO
+		elif a.has("rush") and is_on_wall() and _attack_t > w + 0.1 and _valid_target(target) \
+				and _flat(get_real_velocity()).length() / _steps < float(a.rush) * 0.2:
+			_balked = target.global_position
 	if a.kind == "breath" and _attack_t >= w and _attack_t < w + s + h:
-		rig.set_breath(true)
 		_breath_tick -= delta
-		if _breath_tick <= 0.0:
+		if _breath_tick <= 0.0 or not a.has("ends"):
 			_breath_tick = 0.25
+			a["ends"] = _breath_ends(_breath_reach(float(a.range)), float(a.arc))
 			_cone_damage(float(a.range), float(a.arc), float(a.damage) * _damage_mult)
 		if _valid_target(target):
 			_face(target.global_position, delta, 1.2)
+		rig.set_breath(true, a.ends.x, float(a.arc), a.ends.y)
 	elif a.kind == "breath":
 		rig.set_breath(false)
 	# Combos: cut the recovery short and go straight into the next blow.
@@ -1258,7 +1277,8 @@ func _on_strike() -> void:
 func _slam_at(centre: Vector3, radius: float, dmg: float, knock: float) -> void:
 	MobFx.shockwave(_fx_root(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
 	for t in _hostiles():
-		if _valid_target(t) and _flat(t.global_position - centre).length() <= radius:
+		if _valid_target(t) and _flat(t.global_position - centre).length() <= radius \
+				and not _shielded(t, _ground_point(centre) + Vector3(0, 0.5, 0)) and not _shielded(t, _breast()):
 			var push := _flat(t.global_position - centre).normalized()
 			if push == Vector3.ZERO:
 				push = -global_transform.basis.z
@@ -1278,6 +1298,38 @@ func _lead(t: Node3D, from: Vector3, speed: float, lead: float) -> Vector3:
 	return aim + v * time * lead * _rng.randf_range(0.7, 1.15)
 
 
+## Whether rock, wall or a thick trunk stands between a harm that starts at `from` and `t`: only when
+## the head and both shoulders are behind it. People and creatures cover nobody. Asked about
+## somebody who would be hit, and by _think(), so it costs one ray where nothing is in the way.
+func _shielded(t: Node3D, from: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var side := _flat(t.global_position - from).normalized().cross(Vector3.UP) * SHOULDER
+	var tall := 1.6 if not t is Mob else (t as Mob).collision_size().y * 0.9
+	var skip: Array[RID] = [get_rid()]
+	if t is CollisionObject3D:
+		skip.append((t as CollisionObject3D).get_rid())
+	for part: Vector3 in [Vector3(0, tall, 0), side + Vector3(0, tall * 0.7, 0), Vector3(0, tall * 0.7, 0) - side]:
+		var q := PhysicsRayQueryParameters3D.create(from, t.global_position + part, 1, skip)
+		q.hit_back_faces = false
+		var hit := space.intersect_ray(q)
+		while hit and _alive_thing(hit.collider) and skip.size() < 12:
+			skip.append(hit.rid)
+			q.exclude = skip
+			hit = space.intersect_ray(q)
+		if hit.is_empty() or _alive_thing(hit.collider):
+			return false
+	return true
+
+
+static func _alive_thing(c: Object) -> bool:      # null: rocks and trees that are bodies without a node
+	return c != null and (c is CharacterBody3D or c.is_in_group("damageable"))
+
+
+## Where its own blows start from: the middle of its body, never the claws, which may be past the wall.
+func _breast() -> Vector3:
+	return global_position + Vector3(0, 0.0 if flying else collision_size().y * 0.65, 0)
+
+
 func _melee_check() -> void:
 	var a := _attack
 	var reach := maxf(float(a.range) + collision_size().x * 0.6, _ahead(String(a.id)))
@@ -1294,6 +1346,8 @@ func _melee_check() -> void:
 				continue
 		elif to.length() > reach + 0.4 or to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
 			continue
+		if _shielded(t, _breast()):
+			continue
 		_attack_hit = true
 		var dealt := _deal(t, float(a.damage) * _damage_mult * (0.4 if a.get("grab", false) else 1.0), to.normalized() * float(a.knockback) + Vector3(0, 1.5, 0))
 		if fight and dealt > 0.0:
@@ -1301,14 +1355,42 @@ func _melee_check() -> void:
 	_rush_from = global_position
 
 
+func _breath_reach(reach: float) -> float:
+	return reach * (float(def.get("size", 1.0)) / 3.0 + 0.7)
+
+
+## x: how far the flame gets, to a wall that fills its way or as far as it burns; y: how much
+## the land climbs over that way.
+func _breath_ends(reach: float, arc_deg: float) -> Vector2:
+	var from := rig.mouth.global_position
+	var throat := Vector3(global_position.x, from.y, global_position.z)
+	var fwd := _flat(-global_transform.basis.z).normalized()
+	var far := 0.0
+	var steep := 0.0
+	for turn: float in [0.0, -0.3, 0.3]:
+		var dir := fwd.rotated(Vector3.UP, deg_to_rad(arc_deg) * turn)
+		var end := _flat(from) + dir * reach
+		var land := _ground_y(end + Vector3(0, global_position.y, 0))
+		if turn == 0.0:
+			steep = clampf((land - global_position.y) / reach, -0.35, 0.35)
+		var q := PhysicsRayQueryParameters3D.create(throat, Vector3(end.x, land + 1.2, end.z), 1, [get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or _alive_thing(hit.collider):
+			return Vector2(reach, steep * reach)
+		far = maxf(far, _flat(hit.position - from).length())
+	far = maxf(far, 1.0)
+	return Vector2(far, steep * far)
+
+
 func _cone_damage(reach: float, arc_deg: float, dmg: float) -> void:
 	var from := rig.mouth.global_position
+	var throat := Vector3(global_position.x, from.y, global_position.z)
 	var fwd := _flat(-global_transform.basis.z).normalized()
 	for t in _hostiles():
 		if not _valid_target(t):
 			continue
 		var to := _flat(t.global_position - from)
-		if to.length() <= reach * def.get("size", 1.0) / 3.0 + reach * 0.7 and fwd.angle_to(to.normalized()) <= deg_to_rad(arc_deg) * 0.5:
+		if to.length() <= _breath_reach(reach) and fwd.angle_to(to.normalized()) <= deg_to_rad(arc_deg) * 0.5 and not _shielded(t, throat):
 			_deal(t, dmg, to.normalized() * 1.5)
 
 
@@ -1576,6 +1658,13 @@ func _circle(to: Vector3, dist: float, radius: float, speed: float) -> Vector3:
 	return (_tangent(to) + radial).normalized() * speed
 
 
+## Round the rock its prey hides behind, the way it set out on; at a dead end, the other way.
+func _round_it(to: Vector3, dist: float) -> Vector3:
+	if is_on_wall() and _flat(get_real_velocity()).length() / _steps < 0.5 and _rng.randf() < 0.04:
+		_strafe_dir = -_strafe_dir
+	return (_tangent(to) + to.normalized() * clampf((dist - _stand_range()) * 0.3, 0.0, 1.0)).normalized()
+
+
 ## Ranged monsters with "kite": [near, far] keep their distance and strafe
 ## between shots.
 func _kite(to: Vector3, dist: float, speed_run: float) -> Vector3:
@@ -1656,7 +1745,7 @@ func _update_hazards(delta: float) -> void:
 		for t in _hostiles():
 			if not _valid_target(t) or (hz.hit as Dictionary).has(t.get_instance_id()):
 				continue
-			if _flat(t.global_position - at).length() <= float(hz.radius) and absf(t.global_position.y - at.y) < 2.5:
+			if _flat(t.global_position - at).length() <= float(hz.radius) and absf(t.global_position.y - at.y) < 2.5 and not _shielded(t, at + Vector3(0, 0.5, 0)):
 				(hz.hit as Dictionary)[t.get_instance_id()] = true
 				var info: Dictionary = (hz.info as Dictionary).duplicate()
 				var push := _flat(t.global_position - at).normalized()

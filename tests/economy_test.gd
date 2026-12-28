@@ -81,6 +81,8 @@ func _kill_value(level: int, rolls := 60) -> Dictionary:
 		if d.get("boss", false) or d.get("garrison", false):
 			continue
 		var m := _spawn(id, level)
+		m._rng.seed = 7      # the same throws in every run
+		seed(7)
 		for r in rolls:
 			gold += EconomyBalance.kill_gold(m)
 			for e in m.roll_loot():

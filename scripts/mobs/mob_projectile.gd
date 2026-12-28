@@ -250,7 +250,7 @@ func _burst() -> void:
 		if kind == "seed" and owner_mob and is_instance_valid(owner_mob):
 			MobFx.shockwave(parent, global_position, 3.5, _color)
 			for t in owner_mob._hostiles():
-				if owner_mob._valid_target(t) and t.global_position.distance_to(global_position) < 3.5:
+				if owner_mob._valid_target(t) and t.global_position.distance_to(global_position) < 3.5 and not owner_mob._shielded(t, global_position + Vector3(0, 0.5, 0)):
 					var i := info.duplicate()
 					i["knockback"] = (t.global_position - global_position).normalized() * 6.0 + Vector3(0, 3, 0)
 					owner_mob.deal_damage_to(t, damage * 0.6, i)
