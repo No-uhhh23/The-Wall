@@ -22,6 +22,8 @@ var _leave_t := 0.0
 var _hurt := {}                 # instance id -> msec at which the leader last hurt it
 var _wary: Mob                  # has noticed one of us, and may yet attack
 var _facing := false
+var _wish: Node3D               # fight this one instead
+var _let_go := false
 
 
 func _ready() -> void:
@@ -46,6 +48,8 @@ func _physics_process(delta: float) -> void:
 	if _scan_t <= 0.0:
 		_scan_t = 0.4
 		_find_threat()
+	if combat and combat.mode == NpcCombatBrain.Mode.FIGHT:
+		_change_over()
 	if combat and combat.mode != NpcCombatBrain.Mode.PEACE:
 		# Don't chase a fight too far from the one we're guarding.
 		if body.global_position.distance_to(leader.global_position) > 32.0:
@@ -125,7 +129,21 @@ func _is_threat(m: Node) -> bool:
 			or Combat.now_msec() - int(_hurt.get(m.get_instance_id(), -GRUDGE)) < GRUDGE
 
 
+## The change of mind waits for the first moment between two blows.
+func _change_over() -> void:
+	if not _wish and not _let_go or combat.combatant.state in BLOWS:
+		return
+	if is_instance_valid(_wish) and not Combat.is_dead(_wish):
+		combat._fight(_wish)
+	elif _let_go:
+		combat._calm()
+	_wish = null
+	_let_go = false
+
+
 func _find_threat() -> void:
+	_wish = null
+	_let_go = false
 	if _facing:
 		body.face_dir = Vector3.ZERO
 		_facing = false
@@ -137,12 +155,9 @@ func _find_threat() -> void:
 	var lc := Combat.combatant_of(leader)
 	var lock: Node3D = lc.lock_target if lc and is_instance_valid(lc.lock_target) and _is_threat(lc.lock_target) else null
 	if combat.mode == NpcCombatBrain.Mode.FIGHT:
-		if not is_instance_valid(combat.target) or not combat.target is Mob or Combat.is_dead(combat.target) or combat.combatant.state in BLOWS:
-			return
-		if lock and lock != combat.target:
-			combat._fight(lock)
-		elif not _is_threat(combat.target):      # it has let go of us: so do we
-			combat._calm()
+		if is_instance_valid(combat.target) and combat.target is Mob and not Combat.is_dead(combat.target):
+			_wish = lock if lock != combat.target else null
+			_let_go = not lock and not _is_threat(combat.target)      # it has let go of us: so do we
 		return
 	if lock:
 		combat._fight(lock)
