@@ -60,7 +60,7 @@ const START_PACK_MAX := 2
 const EASING_THREAT := [150.0, 165.0, 180.0]
 const EASING_PACK := 3
 ## Two of these, or one beside another, beat a hero of their level nearly every time: they come alone until OPEN_LEVEL.
-const EASING_ALONE := [&"glassblade_mantis", &"revenant_archer"]
+const EASING_ALONE := [&"glassblade_mantis", &"revenant_archer", &"crag_gryphon"]
 ## The first levels come quickly: kill XP times this, by level (1, 2, 3, 4).
 const GREEN_XP := [2.5, 2.0, 1.6, 1.3]
 
