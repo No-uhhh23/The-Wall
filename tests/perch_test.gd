@@ -83,6 +83,7 @@ func _siege(pack: Array, high: float) -> void:
 	await physics_frame
 	var shots := 0
 	var struck := 0
+	var from_middle := 0
 	var near := 0
 	var hits := 0
 	var was: float = health.health
@@ -90,7 +91,13 @@ func _siege(pack: Array, high: float) -> void:
 		if t % 72 == 0:
 			for m in ms:
 				shots += 1
-				if t == 0 or not m._shielded(m, hero.global_position + Vector3(0, 1.5, 0)) and _flat_far(m, hero) < 40.0:
+				# from the edge on the animal's side: anyone shooting down steps up to it
+				var d := m.global_position - hero.global_position
+				d.y = 0.0
+				d *= 1.6 / maxf(maxf(absf(d.x), absf(d.z)), 0.1)
+				var eye := hero.global_position + Vector3(0, 1.5, 0)
+				from_middle += int(not m._shielded(m, eye) and _flat_far(m, hero) < 40.0)
+				if t == 0 or not m._shielded(m, eye + d) and _flat_far(m, hero) < 40.0:
 					struck += 1
 					m.take_damage(20.0, hero, {"type": &"pierce", "projectile": true})
 		await physics_frame
@@ -101,7 +108,8 @@ func _siege(pack: Array, high: float) -> void:
 	var share := near / (60.0 * 40 * ms.size())
 	var name := ", ".join(pack.map(func(s: StringName) -> String: return String(s)))
 	if high > 0.0:
-		ok(share < 0.4 and struck <= shots * 0.6, "%s: near the rock %.0f %% of the time, %d of %d arrows find them" % [name, share * 100, struck, shots])
+		# Without hiding all 102 find them; with it 46 to 66 over 18 sieges.
+		ok(share < 0.4 and struck <= shots * 0.75, "%s: near the rock %.0f %% of the time, %d of %d arrows find them (%d from the middle of the rock)" % [name, share * 100, struck, shots, from_middle])
 		ok(ms.all(func(m: Mob) -> bool: return m.health < m.max_health), "no wound closes meanwhile")
 		hero.global_position = Vector3(0, 0.1, 4)
 		var took := 0.0

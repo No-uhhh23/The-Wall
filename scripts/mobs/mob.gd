@@ -1416,7 +1416,7 @@ func _give_ground(taken: Array[Vector3]) -> void:
 func _walkable(p: Vector3) -> bool:
 	for i in 4:
 		var side := p + Vector3(3.0, 0, 0).rotated(Vector3.UP, i * PI / 2.0)
-		if absf(_ground_y(Vector3(side.x, p.y + 4.0, side.z)) - p.y) > 2.2:
+		if _ground_y(Vector3(side.x, p.y + 4.0, side.z)) < p.y - 2.2:      # a rock beside it is welcome
 			return false
 	var n := clampi(ceili(_flat(p - global_position).length() / 3.0), 1, 10)
 	var was := global_position.y
