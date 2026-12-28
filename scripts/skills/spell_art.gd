@@ -10,7 +10,7 @@ extends RefCounted
 ## The middle of an effect stays clear: nothing here may hide who you fight.
 ## Look at them all: tests/fx_strips.gd.
 
-enum { FIRE, WATER, LIFE, VOID, METAL, LIGHT, BLOOD, FLASH, SLIME, WEB }
+enum { FIRE, WATER, LIFE, VOID, METAL, LIGHT, BLOOD, FLASH, SLIME, WEB, BILLOW }
 
 const PUFF := preload("res://art/shaders/fx_puff.gdshader")
 const GROUND := preload("res://art/shaders/fx_ground.gdshader")
@@ -50,7 +50,7 @@ static func _mat(shader: Shader, params: Dictionary) -> ShaderMaterial:
 
 
 static func _puff_mat(kind: int, stretch: float, tint: Color) -> ShaderMaterial:
-	var key := "%d %.1f %s" % [kind, stretch, tint.to_html(false) if kind in [LIGHT, FLASH, SLIME] else ""]
+	var key := "%d %.1f %s" % [kind, stretch, tint.to_html(false) if kind in [LIGHT, FLASH, SLIME, BILLOW] else ""]
 	if not _mats.has(key):
 		_mats[key] = _mat(PUFF, {"kind": kind, "stretch": stretch, "tint": tint})
 	return _mats[key]

@@ -152,7 +152,7 @@ func _tick_wave(it: Dictionary, foes: Array) -> bool:
 		var up: float = t.global_position.y - it.at.y
 		if it.hit.has(t) or up > WAVE_JUMP or up < -3.0:
 			continue
-		if absf(_dist(t, it.at) - r) < WAVE_HALF:
+		if absf(_dist(t, it.at) - r) < WAVE_HALF and not mob._shielded(t, it.at + Vector3(0, 0.5, 0)) and not mob._shielded(t, mob._breast()):
 			it.hit[t] = true       # rolled through or not, this ring is done with you
 			_hit(t, it.at, it.dmg, it.info, 7.0)
 	return true
@@ -220,7 +220,7 @@ func _tick_beam(it: Dictionary, foes: Array) -> bool:
 			continue
 		to.y = 0.0
 		var along := to.dot(dir)
-		if along > 0.0 and along < from + it.len and (to - dir * along).length() < 0.8:
+		if along > 0.0 and along < from + it.len and (to - dir * along).length() < 0.8 and not mob._shielded(t, at + Vector3(0, 0.9, 0)):
 			it.hit[t] = it.t + 0.8
 			_hit(t, at, it.dmg, it.info, 6.0)
 	return true

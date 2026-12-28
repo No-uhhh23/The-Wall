@@ -136,7 +136,6 @@ func _film(land: Land, p: Node3D, cam: Camera3D, air: Node, f: PackedStringArray
 	var cs := CollisionShape3D.new(); cs.shape = shape; floor_.add_child(cs); land.add_child(floor_)
 	for m: Mob in pack:
 		land.add_child(m)
-		m._plate.scale = Vector3.ONE * 0.001      # no name for the judge to read
 	for i in pack.size() if not band.is_empty() else 0:
 		var m: Mob = pack[i]
 		m.set_meta("from", m.position)

@@ -4,7 +4,7 @@ shader_type spatial;
 // See SpellArt.puffs.
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://art/shaders/include/fx_common.gdshaderinc"
-uniform int kind = 0;           // the school; 6 blood, 7 a flash of light, 8 slime, 9 web
+uniform int kind = 0;           // the school; 6 blood, 7 a flash of light, 8 slime, 9 web, 10 a cold, dusty or mouldy breath
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float stretch = 0.0;    // > 0: drawn out this much along its flight
 varying flat vec3 v_own;        // two random numbers, its age
@@ -103,6 +103,14 @@ void fragment() {
 		float rung = fx_line(fract(sag * 4.0) - 0.5, 0.16);
 		a = clamp(spoke + rung * 0.8 + (1.0 - smoothstep(0.0, 0.3, r)) * 0.8, 0.0, 1.0) * (1.0 - smoothstep(0.82, 0.98, sag)) * (1.0 - smoothstep(0.7, 1.0, age));
 		c = (fx_lit(vec3(0.86, 0.85, 0.90)) + 0.05) * a;
+	} else if (kind == 10) {
+		// a billow: lit from above, its edge torn and thinner than its middle
+		vec2 q = p + (sn_fbm(UV * 1.8 + seed.yx) - 0.5) * 0.9;
+		float n = sn_fbm(q * 1.5 + seed + vec2(TIME * 0.25, -TIME * 0.6));
+		float d = n + 0.22 - length(p) * length(p) * 0.62 - age * 0.32;
+		a = smoothstep(0.06, 0.38, d) * 0.62 * (1.0 - smoothstep(0.7, 1.0, age));
+		vec3 k = mix(tint.rgb * 0.55, mix(tint.rgb, vec3(1.0), 0.45), clamp(n * 0.9 + p.y * 0.35, 0.0, 1.0));
+		c = (fx_lit(k) + tint.rgb * 0.12) * a;
 	} else {
 		float r = length(p);
 		float ang = atan(p.y, p.x + 1e-5) + 0.35;
