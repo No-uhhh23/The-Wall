@@ -18,17 +18,20 @@ signal closed
 @export var embedded := false
 
 const ROW_LABEL_WIDTH := 250.0
+## Said when the voices are changed, so that you hear what you chose.
+const SAMPLE := ["Odric", "Like this, then."]
 
 var _pages: Dictionary = {}
 var _tab_buttons: Dictionary = {}
 var _controls: Dictionary = {}  # key -> control, for refresh after reset
 var _first_focus: Control
+var _scroll: ScrollContainer
 
 
 func _ready() -> void:
 	if apply_own_theme:
 		theme = TitleTheme.get_theme()
-	custom_minimum_size = Vector2(560, 420) if embedded else Vector2(760, 540)
+	custom_minimum_size = Vector2(560, 420) if embedded else Vector2(760, 640)
 	if embedded:
 		var bg := StyleBoxFlat.new()
 		bg.bg_color = Color(0.06, 0.055, 0.095, 0.55)
@@ -41,7 +44,7 @@ func _ready() -> void:
 		bg.content_margin_bottom = 20
 		add_theme_stylebox_override("panel", bg)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 10)
 	add_child(v)
 
 	var heading := Label.new()
@@ -71,15 +74,22 @@ func _ready() -> void:
 		_tab_buttons[name] = b
 	v.add_child(HSeparator.new())
 
-	var stack := Control.new()
-	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(stack)
+	# A page longer than the panel scrolls: its last rows used to lie under the buttons below.
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	v.add_child(_scroll)
+	var stack := MarginContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("margin_right", 12)
+	_scroll.add_child(stack)
 	_pages["Audio"] = _page(stack, [
 		["slider", "master_volume", "Master volume", 0.0, 1.0, 0.01, "pct"],
 		["slider", "music_volume", "Music", 0.0, 1.0, 0.01, "pct"],
 		["slider", "sfx_volume", "Effects", 0.0, 1.0, 0.01, "pct"],
 		["slider", "ambience_volume", "Ambience", 0.0, 1.0, 0.01, "pct"],
-	])
+	] + _voice_rows())
 	_pages["Display"] = _page(stack, [
 		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
 		["check", "vsync", "Vertical sync"],
@@ -158,20 +168,51 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_page(nxt)
 
 
+## Voices are kept by PeopleVoice, not by GameSettings: the same two rows, another place.
+func _voice() -> Node:
+	var people := get_node_or_null(^"/root/People")
+	return people.voice if people else null
+
+
+func _voice_rows() -> Array:
+	var v := _voice()
+	if v == null:
+		return []
+	var names: Array = v.MODES.map(func(m: String) -> String:
+		return v.MODE_NAMES[m] + (" (none installed)" if m == "spoken" and not v.can_speak() else ""))
+	return [["slider", "voice_volume", "Voices", 0.0, 1.0, 0.01, "pct"], ["option", "voice_mode", "Speech", names]]
+
+
+func _value(key: String) -> Variant:
+	match key:
+		"voice_volume": return _voice().volume
+		"voice_mode": return maxi(_voice().MODES.find(_voice().mode), 0)
+	return GameSettings.get_value(key)
+
+
+func _put(key: String, to: Variant) -> void:
+	match key:
+		"voice_volume": _voice().set_volume(to)
+		"voice_mode":
+			_voice().set_mode(_voice().MODES[to])
+			_voice().speak(SAMPLE[0], SAMPLE[1])
+		_: GameSettings.set_value(key, to)
+
+
 func _show_page(name: String) -> void:
 	for k in _pages:
 		_pages[k].visible = k == name
+	_scroll.scroll_vertical = 0
 
 
 func _page(parent: Control, rows: Array) -> VBoxContainer:
 	var page := VBoxContainer.new()
-	page.set_anchors_preset(Control.PRESET_FULL_RECT)
-	page.add_theme_constant_override("separation", 18)
+	page.add_theme_constant_override("separation", 14 if rows.size() < 7 else 4)
 	parent.add_child(page)
 	for r in rows:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
-		row.custom_minimum_size.y = 44
+		row.custom_minimum_size.y = 36
 		page.add_child(row)
 		var l := Label.new()
 		l.text = r[2]
@@ -202,7 +243,7 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 				o.custom_minimum_size.x = 300
 				o.selected = _option_index(key)
 				o.item_selected.connect(func(i: int) -> void:
-					GameSettings.set_value(key, GameSettings.FPS_LIMITS[i] if key == "fps_limit" else i))
+					_put(key, GameSettings.FPS_LIMITS[i] if key == "fps_limit" else i))
 				row.add_child(o)
 				_controls[key] = o
 				if r.size() > 4:      # the key that does the same
@@ -221,7 +262,7 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	s.custom_minimum_size.y = 24
-	s.value = GameSettings.get_value(key)
+	s.value = _value(key)
 	row.add_child(s)
 	var val := Label.new()
 	val.custom_minimum_size.x = 80
@@ -237,12 +278,16 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 	show.call(s.value)
 	s.value_changed.connect(func(x: float) -> void:
 		show.call(x)
-		GameSettings.set_value(key, x))
+		_put(key, x))
+	if key == "voice_volume":
+		s.drag_ended.connect(func(changed: bool) -> void:
+			if changed:
+				_voice().speak(SAMPLE[0], SAMPLE[1]))
 	_controls[key] = s
 
 
 func _option_index(key: String) -> int:
-	var v: Variant = GameSettings.get_value(key)
+	var v: Variant = _value(key)
 	if key == "fps_limit":
 		return maxi(GameSettings.FPS_LIMITS.find(int(v)), 0)
 	return int(v)
@@ -250,10 +295,13 @@ func _option_index(key: String) -> int:
 
 func _on_reset() -> void:
 	GameSettings.reset_to_defaults()
+	if _voice():
+		_voice().set_mode(_voice().FIRST_MODE)
+		_voice().set_volume(_voice().FIRST_VOLUME)
 	for key in _controls:
 		var c: Control = _controls[key]
 		if c is HSlider:
-			c.set_value_no_signal(GameSettings.get_value(key))
+			c.set_value_no_signal(_value(key))
 			c.value_changed.emit(c.value)
 		elif c is CheckBox:
 			c.button_pressed = GameSettings.get_value(key)

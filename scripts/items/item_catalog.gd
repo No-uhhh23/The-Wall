@@ -822,9 +822,9 @@ static func _shields() -> void:
 ## Armour sets. Each makes a head, chest, hands, legs and feet piece.
 ## look: materials and shape choices for ArmorBuilder.
 const ARMOR_SETS := [
-	{"id": "traveler", "name": "Traveler's", "tier": 1, "rarity": "common", "weight": "light", "affinity": "",
+	{"id": "traveler", "name": "Traveller's", "tier": 1, "rarity": "common", "weight": "light", "affinity": "",
 		"res": {}, "look": {"style": "leather", "base": "leather", "trim": "leather_dark", "cloth": "cloth_brown", "helm": "hood"},
-		"names": ["Traveler's Hood", "Traveler's Jerkin", "Traveler's Gloves", "Traveler's Leggings", "Traveler's Boots"],
+		"names": ["Traveller's Hood", "Traveller's Jerkin", "Traveller's Gloves", "Traveller's Leggings", "Traveller's Boots"],
 		"desc": "Oiled leather and wool, patched on the climb up. Better than nothing, just."},
 	{"id": "outrider", "name": "Outrider's", "tier": 2, "rarity": "uncommon", "weight": "medium", "affinity": "",
 		"res": {"pierce": 0.05}, "look": {"style": "chain", "base": "chain", "trim": "leather", "plate": "iron", "cloth": "cloth_brown", "helm": "nasal"},

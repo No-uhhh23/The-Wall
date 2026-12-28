@@ -61,8 +61,10 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SHELF := 3 * 1024 * 1024      # bytes of clips kept for saying again
 const TOO_LATE := 1500              # ms after which a word in passing is let go
 
-var mode := "spoken"
-var volume := 0.9
+const FIRST_MODE := "spoken"
+const FIRST_VOLUME := 0.9
+var mode := FIRST_MODE
+var volume := FIRST_VOLUME
 var _tts_voices: Array = []      # [{id, sex}]
 var _tts_ok := false
 var _player: AudioStreamPlayer

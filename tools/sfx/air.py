@@ -69,9 +69,11 @@ def save(name, x, q=.3):
     print(name, "%.1f s, %.0f kB, peak %.2f, %.1f dB(A)" % (len(x) / SR, os.path.getsize(f"{OUT}/{name}.ogg") / 1e3, abs(x).max(), loudness(x)))
 
 
-def bed(name, x, db=-30.):
+def bed(name, x, db=-30., breath=None):
     """All round you: the two ears hear the same air, half a loop apart, a little of each in the other."""
-    x = ring(level(unit(x))); y = np.roll(x, len(x) // 2); s = np.c_[x + .35 * y, y + .35 * x]
+    x = ring(level(unit(x)))
+    if breath is not None: x = x * breath[:len(x)]
+    y = np.roll(x, len(x) // 2); s = np.c_[x + .35 * y, y + .35 * x]
     s *= 10 ** ((db - loudness(s)) / 20); m = abs(s).max(); save(name, np.tanh(s / .9) * .9 if m > .9 else s)
 
 
@@ -92,6 +94,10 @@ def main():
     bed("leaves", .3 * unit(fill(field, 18)) + unit(band(np.resize(ring(leaf), (LONG + 2) * SR), 350, 12000)))
     bed("cold", unit(level(band(fill(a), 90, 950))) + .8 * unit(level(band(fill(b, 21, 6.), 90, 900))))
     bed("dry", .55 * unit(level(band(fill(sand), 110, 800))) + .75 * unit(hiss(2200, 9500, 9000)))
+    # reeds: only the dry top of them, stalks that tick against each other, and a slow breath through the whole bank
+    reed = band(load(411846), 3600, 13000); t = np.arange(LONG * SR) / SR / LONG * 2 * np.pi
+    slow = 10 ** ((3.2 * np.sin(2 * t + .4) + 1.6 * np.sin(3 * t + 2.)) / 20)
+    bed("reeds", unit(np.resize(ring(level(reed)), (LONG + 2) * SR)) + .22 * unit(hiss(2600, 7000, 45)) + .10 * unit(fill(field)), -31., slow)
     bed("cave", unit(hall(level(band(fill(b, 30), 45, 260)), 3., 400, 1.)[:(LONG + 2) * SR]), -38.)
     # three drips off one tape, and two of them again as heavier drops in a wider hall
     x = band(load(249806), 700, 12000); e = swell(x, .01); at = []

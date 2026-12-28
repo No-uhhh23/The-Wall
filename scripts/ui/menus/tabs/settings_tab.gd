@@ -58,37 +58,6 @@ func _ready() -> void:
 		grid.add_child(cap)
 		grid.add_child(UiTheme.label(k[1], "Caption"))
 	right.add_child(grid)
-	var people := get_node_or_null("/root/People")
-	if people:
-		# Voices for everyone who talks (scripts/people/people_voice.gd).
-		right.add_child(section("Voices"))
-		var vo := OptionButton.new()
-		var modes: Array = PeopleVoice.MODES
-		for i in modes.size():
-			vo.add_item(PeopleVoice.MODE_NAMES[modes[i]], i)
-			if modes[i] == "spoken" and not people.voice.can_speak():
-				vo.set_item_text(i, PeopleVoice.MODE_NAMES[modes[i]] + " (none installed)")
-		vo.selected = maxi(modes.find(people.voice.mode), 0)
-		vo.item_selected.connect(func(i: int): people.voice.set_mode(modes[i]); people.voice.speak("Odric", "Like this, then."))
-		right.add_child(vo)
-		var vrow := UiTheme.hbox(10)
-		right.add_child(vrow)
-		vrow.add_child(UiTheme.label("Volume", "Caption"))
-		var vs := HSlider.new()
-		vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		vs.min_value = 0.0
-		vs.max_value = 1.0
-		vs.step = 0.05
-		vs.value = people.voice.volume
-		var vpct := UiTheme.label("%d%%" % roundi(vs.value * 100.0), "StatValue")
-		vpct.custom_minimum_size.x = 48
-		vpct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		vs.value_changed.connect(func(v: float):
-			people.voice.set_volume(v)
-			vpct.text = "%d%%" % roundi(v * 100.0))
-		vrow.add_child(vs)
-		vrow.add_child(vpct)
 	right.add_child(UiTheme.spacer())
 	right.add_child(section("Leave"))
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
