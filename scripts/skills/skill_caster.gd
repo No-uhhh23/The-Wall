@@ -121,6 +121,11 @@ func use_skill(id: StringName) -> bool:
 		return false
 	if combatant == null or combatant.state in [Combatant.State.DEAD, Combatant.State.YIELD, Combatant.State.STAGGER, Combatant.State.DODGE]:
 		return false
+	if combatant.sip and combatant.sip.busy():      # the hands are full; after the swallow they are free
+		if combatant.sip.before_swallow():
+			bar.deny(id, "")
+			return false
+		combatant.sip.put_away()
 	var ab: Dictionary = n.ability
 	var left := cooldown_left(id)
 	if left > 0.0:

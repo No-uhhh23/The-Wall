@@ -296,6 +296,10 @@ func is_busy() -> bool:
 	return state in [State.ATTACK, State.CAST, State.DODGE, State.STAGGER, State.YIELD, State.DEAD, State.READY]
 
 
+const SIP_PACE := 0.5        # of your speed while you eat or drink
+var sip: Sip                 # the act of it (made when first needed)
+
+
 ## True during the windup of an attack: what NPCs watch to decide to block.
 func is_winding_up() -> bool:
 	return (state == State.ATTACK or state == State.CAST) and (_phase == 0 or (_phase == 1 and not _landed))
@@ -388,7 +392,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 		State.DEAD:
 			_lie(delta)
-	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and has_arrows() and not arms_away():
+	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and has_arrows() and not arms_away() and not (sip and sip.busy()):
 		_start_reload()
 	_write_body_hooks(delta)
 
@@ -411,6 +415,14 @@ func _take_intents() -> void:
 			_forget_blow()         # a guard asked for after the blow: the guard it is
 		elif hold_ready and _buffer != "dodge":
 			_buffer = ""           # a new press takes the place of the one before it
+	if sip and sip.waiting():      # a flask asked for goes before the next blow; a roll and a guard still win
+		if _buffer != "dodge":
+			_buffer = ""
+		hold_ready = false
+		hold_attack = false
+		if state in [State.READY, State.DRAW, State.RELOAD]:
+			draw_amount = 0.0
+			_set_state(State.IDLE)
 	_blocked_before = want_block
 	if state == State.DODGE and _buffer != "dodge":
 		return                     # a blow asked for in a roll waits until you are up, however early it was asked
@@ -503,6 +515,8 @@ func _spend(amount: float) -> bool:
 
 func _idle_or_block(_delta: float) -> void:
 	var blockable := weapon == null or not uses_aim() or offhand != null
+	if sip and sip.holds(_buffer == "dodge", want_block and blockable):
+		return
 	if _buffer == "dodge":
 		_try_dodge()
 		return
@@ -718,6 +732,10 @@ func _tick_move(delta: float) -> void:
 			# Combos chain from the recovery; a dodge cancels it.
 			if _buffer == "dodge":
 				_try_dodge()
+				return
+			if sip and sip.waiting() and _t > m.recover * 0.15:
+				_combo = 0
+				_set_state(State.IDLE)
 				return
 			if state == State.ATTACK and (_buffer == "light" or _buffer == "heavy") and _t > m.recover * 0.15:
 				_start_attack(_buffer == "heavy")
@@ -1367,6 +1385,8 @@ func _write_body_hooks(delta: float) -> void:
 		push_w = maxf(push_w, _push_w)
 		_push_w = move_toward(_push_w, 0.0, delta * 3.0)
 		_push = _push.move_toward(Vector3.ZERO, delta * 12.0)
+	if sip and sip.busy() and state == State.IDLE:
+		scale = SIP_PACE
 	# Locked on or aiming: always face the target while moving (strafe).
 	if face == Vector3.ZERO and state not in [State.DODGE, State.DEAD, State.YIELD, State.STAGGER]:
 		if lock_target and is_instance_valid(lock_target):

@@ -1499,6 +1499,15 @@ const FLIP := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))
 
 ## Each mapped bone: target global rotation = (pivot's turn from its rest,
 ## brought into the model's space) * the bone's own rest (arms hanging).
+## The model's bone that follows a pivot, or -1.
+func bone_of(slot: String) -> int:
+	var piv: Node3D = look.get_slot(slot)
+	for e: Array in _pairs:
+		if e[0] == piv:
+			return e[1]
+	return -1
+
+
 func _apply() -> void:
 	var inv_look := look.global_transform.affine_inverse()
 	var turned := {}                     # bone -> its basis in the model's space

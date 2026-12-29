@@ -10,14 +10,12 @@ extends Node
 ##   * the tips that depend on what happens to you (first fight, low health,
 ##     a pack nearby, death).
 
-const HEAL_COOLDOWN := 1.2
 const STICK_SPEED := 2.6      # radians per second at full tilt
 
 var body: Node3D
 var controller: Node
 var hud: EssentialsHud
 
-var _heal_ready_at := 0
 var _sprint_on := false
 var _block_on := false
 var _idle_t := 0.0
@@ -30,12 +28,21 @@ func _ready() -> void:
 	process_physics_priority = -20     # before PlayerController reads "sprint"
 	Combat.events.hit_landed.connect(_on_hit)
 	Combat.events.loot_dropped.connect(_on_loot_dropped)
+	Sip.warm(self)
+	PlayerData.notifier.changed.connect(_on_bag)
 	var h := Combat.health_of(body)
 	if h:
 		h.died.connect(_on_died)
 
 
+func _on_bag(what: String) -> void:
+	if what == "items":
+		Sip.warm(self)
+
+
 func _exit_tree() -> void:
+	if PlayerData.notifier.changed.is_connected(_on_bag):
+		PlayerData.notifier.changed.disconnect(_on_bag)
 	for s in [Combat.events.hit_landed, Combat.events.loot_dropped]:
 		for c in s.get_connections():
 			if c.callable.get_object() == self:
@@ -124,13 +131,16 @@ func _stick_look(delta: float) -> void:
 # --- Quick heal ---------------------------------------------------------------
 
 ## Picks the smallest healing item that covers the missing health, or the
-## biggest one if none does. Returns the amount healed (-1 if nothing used).
+## biggest one if none does, and drinks or eats it (Sip). Returns the health it gives (-1 if nothing is taken).
 func quick_heal() -> float:
 	var h := Combat.health_of(body)
 	if h == null:
 		return -1.0
-	var now := Combat.now_msec()
-	if now < _heal_ready_at:
+	var sip := Sip.of(body)
+	if sip.busy():
+		return -1.0
+	if sip.wait_left() > 0.0:
+		Notices.quick("Ready again in %d s." % ceili(sip.wait_left()))
 		return -1.0
 	var missing := h.max_health - h.health
 	if missing < 1.0:
@@ -159,15 +169,19 @@ func quick_heal() -> float:
 		if hud:
 			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
 		return -1.0
-	var name: String = PlayerData.item(PlayerData.bag[pick].id).name
-	var healed := PlayerData.use_item(pick, body)
-	_heal_ready_at = now + int(HEAL_COOLDOWN * 1000)
+	if not sip.swallowed.is_connected(_on_swallowed):
+		sip.swallowed.connect(_on_swallowed)
+	if sip.take(StringName(str(PlayerData.bag[pick].id))) != "":
+		return -1.0
+	return minf(best_heal if cover < 0 else cover_heal, missing)
+
+
+func _on_swallowed(id: StringName, healed: float) -> void:
 	var left := 0
 	for e in PlayerData.bag:
 		if PlayerData.item(e.id).kind == "consumable" and float(PlayerData.item(e.id).stats.get("heal", 0)) > 0.0:
 			left += int(e.count)
-	Notices.quick("%s  +%d health  (%d left)" % [name, int(round(healed)), left])
-	return healed
+	Notices.quick("%s  +%d health  (%d left)" % [PlayerData.item(id).name, int(round(healed)), left])
 
 
 # --- Marking a spot -----------------------------------------------------------
@@ -196,9 +210,20 @@ func mark_spot() -> void:
 
 # --- Things that happen to you ------------------------------------------------
 
-func _on_hit(attacker: Node, target: Node, amount: float, _info: Dictionary) -> void:
+## A blow shuts a shop, the stash, a page of settings: whatever stands between you and your hands (GameMenu shuts itself).
+func _shut_counters() -> void:
+	for n in get_tree().get_nodes_in_group("modal_ui"):
+		if (n is ShopMenu or n is StashMenu or n is MountShop or n is SongbookMenu or n is EssentialsPanel) and n.get("is_open"):
+			n.close()
+			for m: GameMenu in get_tree().get_nodes_in_group("game_menu"):
+				m.struck()
+
+
+func _on_hit(attacker: Node, target: Node, amount: float, info: Dictionary) -> void:
 	if target != body and attacker != body:
 		return
+	if target == body and amount > 0.0 and not info.get("dot", false):
+		_shut_counters()
 	if target == body and amount > 0.0 and EssentialsSettings.get_value("vibration"):
 		for pad in Input.get_connected_joypads():
 			var k := clampf(amount / 40.0, 0.15, 1.0)

@@ -95,6 +95,33 @@ func _run() -> void:
 	menu.open("inventory")
 	ok(menu._sheet.visible, "and it opens again")
 
+	# What was pressed for the page is no swing, no block, no spell; a dodge gets through.
+	menu.open("map")
+	menu._burning = false
+	Input.action_press("attack")
+	h.take_damage(1.0, null, {})
+	ok(not menu.is_open and not Input.is_action_pressed("attack"), "a button held on the page is no swing")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var one := InputEventKey.new()
+	one.physical_keycode = KEY_1
+	one.pressed = true
+	var walk := InputEventKey.new()
+	walk.physical_keycode = KEY_W
+	walk.pressed = true
+	ok(menu._late(click) and menu._late(one) and not menu._late(walk), "clicks and numbers wait, walking doesn't")
+	for e in InputMap.action_get_events("dodge"):
+		var d: InputEvent = e.duplicate()
+		d.set("pressed", true)
+		ok(not menu._late(d), "a dodge gets through: " + e.as_text())
+	menu._shut_msec -= 260
+	menu._shut_frame -= 4
+	ok(not menu._late(click) and menu._late(esc), "a quarter of a second on, a click is a swing again")
+	menu._shut_msec -= 200
+	ok(not menu._late(esc), "and Esc is Esc")
+	menu.open("inventory")
+
 	# The window in the background.
 	GameMenu.heeds_window = true
 	menu.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)

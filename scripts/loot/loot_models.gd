@@ -39,11 +39,14 @@ static var _mats: Dictionary = {}
 static var _meshes: Dictionary = {}
 
 
-static func build(id: StringName) -> Node3D:
+## `open`: a flask as it is drunk from, without its cork, cloth or stopper.
+static func build(id: StringName, open := false) -> Node3D:
 	var key := String(id)
+	if open and shape_name(id) in CORKED:
+		key += OPEN
 	if not _meshes.has(key):
 		var baked := DIR + key + ".res"
-		_meshes[key] = load(baked) if ResourceLoader.exists(baked) else shape_mesh(id)
+		_meshes[key] = load(baked) if ResourceLoader.exists(baked) else shape_mesh(StringName(key))
 	var n := _stand(_meshes[key])
 	n.name = key
 	return n
@@ -93,10 +96,22 @@ static func shape_part(id: String) -> ArrayMesh:
 
 
 ## Shapes an item from its design, without looking for a baked copy.
+const OPEN := "_open"
+const CORKED := ["potion", "vial", "jar", "phoenix_tears"]
+
+static func shape_name(id: StringName) -> String:
+	if id == &"phoenix_tears":
+		return "phoenix_tears"
+	return Sip.TOWN[id][0] if Sip.TOWN.has(id) else LootCatalog.art_of(id, PlayerData.item(id))[0]
+
+
 static func shape_mesh(id: StringName) -> ArrayMesh:
+	var open := String(id).ends_with(OPEN)
+	if open:
+		id = StringName(String(id).trim_suffix(OPEN))
 	var it := PlayerData.item(id) if not LootCatalog.has_item(id) else LootCatalog.get_item(id)
-	var a := LootCatalog.art_of(id, it)
-	return _forge(String(id), a[0], a[1], a[2], a[3])
+	var a: Array = Sip.TOWN[id] + [""] if Sip.TOWN.has(id) else LootCatalog.art_of(id, it)
+	return _forge(String(id), a[0], a[1], a[2], a[3], Smith, open)
 
 
 ## Another bench than Smith's: loot_outfits.gd, for the pictures of harnesses and packs.
@@ -104,9 +119,10 @@ static func build_on(bench: Script, id: String) -> Node3D:
 	return _stand(_forge(id, "", "#ffffff", "#ffffff", "", bench))
 
 
-static func _forge(id: String, shape: String, c1s: String, c2s: String, glows: String, bench: Script = Smith) -> ArrayMesh:
+static func _forge(id: String, shape: String, c1s: String, c2s: String, glows: String, bench: Script = Smith, open := false) -> ArrayMesh:
 	var smith: Object = bench.new()
 	smith.setup(id, Color(c1s), Color(c2s), Color(glows) if glows != "" else Color.WHITE, glows != "")
+	smith.open = open
 	smith.make(shape)
 	# One surface per finish; what gives light keeps its colour in its material.
 	var by_finish := {}
