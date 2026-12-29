@@ -276,7 +276,8 @@ func _situation_tips() -> void:
 		return
 	if Mob.turned_from == body:
 		Mob.turned_from = null
-		hud.tip("from_water", Tips.title("from_water"), Tips.text("from_water"))
+		var tip := Mob.turned_tip
+		hud.tip(tip, Tips.title(tip), Tips.text(tip))
 		return
 	if Notices.in_fight() or hud.tip_visible():
 		return

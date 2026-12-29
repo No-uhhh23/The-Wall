@@ -808,7 +808,7 @@ func _think() -> void:
 		_covered = _flat(_at(target) - global_position).length() < 40.0 and _shielded(target, _outlook(target))
 		_maybe_evade()
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
-		if not _swims_from_me():
+		if not _is_beyond_me():
 			_swum_at = 0
 		elif _swum_at == 0:
 			_swum_at = Combat.now_msec()
@@ -1097,7 +1097,7 @@ func _blow_step(a: Dictionary, fwd: Vector3, delta: float) -> Vector3:
 
 
 func _choose_attack(dist: float) -> Dictionary:
-	var swum := _swims_from_me()
+	var swum := _is_beyond_me()
 	var ready: Array = []
 	var total := 0.0
 	for a: Dictionary in def.attacks:
@@ -1437,7 +1437,7 @@ func _throws() -> bool:
 ## Called by _think() in a chase: no way up and arrows coming down is no place to stay. It gives
 ## ground, the pack with it, and is back as soon as you step down, come near, or time has passed.
 func _mind_perch() -> void:
-	if is_boss or flying or brain:
+	if is_boss or flying or brain or _is_aloft(target):
 		return
 	var there := target.global_position
 	if _hide_at.is_finite():
@@ -2385,10 +2385,23 @@ func _swims_from_me() -> bool:
 			and _deep_at(target.global_position, collision_size().y * WADES)
 
 
+## Its prey is up in the air, on wings: higher than it can bite.
+func _is_aloft(who: Node3D) -> bool:
+	if flying or not who is CharacterBody3D or (who as CharacterBody3D).is_on_floor() or who.global_position.y - global_position.y < collision_size().y + 2.5:
+		return false
+	return who.global_position.y - _ground_y(who.global_position) > collision_size().y + 2.0
+
+
+func _is_beyond_me() -> bool:
+	return _swims_from_me() or _valid_target(target) and _is_aloft(target)
+
+
 const GIVES_UP := 8.0      # s with its prey out in the water and none of its blows landing
 const BOWSHOT := 60.0
+const WINGSHOT := 78.0     # from up in the air one shoots farther
 const KEEPS_OFF := 15.0    # s it stays away for, longer while it is still shot at
-static var turned_from: Node3D      # who last shot at one that turned its back (the tip "from_water")
+static var turned_from: Node3D      # who last shot at one that turned its back
+static var turned_tip := "from_water"      # and the tip for it, or "from_air"
 var _shunned: Node3D       # the swimmer it has turned its back on
 var _shun_t := 0.0
 var _swum_at := 0          # since when it has been swimming from it
@@ -2414,30 +2427,32 @@ func _turn_away() -> void:
 	_shunned = target
 	if _hurt_t < 3.0:
 		turned_from = target
+		turned_tip = "from_air" if _is_aloft(target) else "from_water"
 	_shun_t = KEEPS_OFF
 	for m in get_tree().get_nodes_in_group("mobs"):      # the pack goes, too, each at its own next thought
 		if m is Mob and m != self and m.target == target and m._swum_at > 0 and not m._throws():
 			m._swum_at = -100000
 	if not is_boss:
 		_give_ground([] as Array[Vector3])
-		_refuge = _hide_at if _hide_safe else _far_off()
+		_refuge = _hide_at if _hide_safe and not _is_aloft(_shunned) else _far_off()      # wings look behind any rock
 		_hide_at = Vector3.INF
 	target = null
 	_set_state(State.RETURN)
 
 
-## As far inland as it gets, up to BOWSHOT from the swimmer.
+## As far inland as it gets, out of bowshot from the swimmer (or flyer).
 func _far_off() -> Vector3:
 	var out := _flat(global_position - _perch).normalized()
+	var reach := WINGSHOT if _is_aloft(_shunned) else BOWSHOT
 	var best := global_position
 	var most := 0.0
 	for a: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
-		var p := _as_far_as(out.rotated(Vector3.UP, a), INF, BOWSHOT)
+		var p := _as_far_as(out.rotated(Vector3.UP, a), INF, reach)
 		var far := _flat(p - _perch).length()
 		if far > most:
 			most = far
 			best = p
-		if far > BOWSHOT - 6.0:
+		if far > reach - 6.0:
 			break
 	return best
 
@@ -2449,8 +2464,14 @@ func _shuns(t: Node3D) -> bool:
 func _stay_away(delta: float) -> void:
 	_shun_t -= delta
 	health = minf(max_health, health + max_health * 0.2 * delta)
-	if not is_instance_valid(_shunned) or not _shunned.get("swimming") or (_shun_t <= 0.0 and _hurt_t > 5.0):
+	var up := is_instance_valid(_shunned) and _is_aloft(_shunned)
+	if not is_instance_valid(_shunned) or not (_shunned.get("swimming") or up) or (_shun_t <= 0.0 and _hurt_t > 5.0):
 		_shunned = null
+	elif up and not is_boss and _hurt_t < 1.0 and _shun_t < KEEPS_OFF - 2.0 and _flat(global_position - _shunned.global_position).length() < BOWSHOT + 4.0:
+		_shun_t = KEEPS_OFF      # wings come after it: off again, away from where they are now
+		_perch = _shunned.global_position
+		_refuge = _far_off()
+		_set_state(State.RETURN)
 	elif state == State.IDLE or state == State.WANDER:
 		_set_state(State.IDLE)
 		_state_t = 1.0

@@ -13,6 +13,7 @@ func _up(id: String) -> void:
 	p = _spawn_player("metal")
 	await physics_frame
 	(p.get_node("PlayerCombatInput") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	p.get_node("PlayerController").set_physics_process(false)      # it would write over move_intent
 	c = Combat.combatant_of(p)
 	c.equip(WeaponData.make("sword"))
 	var h := Combat.health_of(p)
@@ -86,7 +87,7 @@ func _run() -> void:
 		await physics_frame
 	ok(m2.global_position.z > -4.6, "a creature between horse and wall stays this side of it (%.1f)" % m2.global_position.z)
 	var before := p.global_position
-	for i in 180:      # the bear hits meanwhile, which slows it
+	for i in 90:
 		p.move_intent = Vector3(0, 0, 1)
 		await physics_frame
 	ok(p.global_position.distance_to(before) > 3.0, "and the horse gets away again (%.1f m)" % p.global_position.distance_to(before))
