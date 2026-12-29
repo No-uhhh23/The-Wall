@@ -1124,7 +1124,7 @@ static func hides(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, n: int, 
 
 ## A chart on the wall: thumbed, curling, one corner gone. Coast, hills, a road
 ## of dashes and the place somebody marked.
-static func chart(tm: TownMesh, p: Vector3, size: Vector2, rng: RandomNumberGenerator) -> void:
+static func chart(tm: TownMesh, p: Vector3, size: Vector2, rng: RandomNumberGenerator, nailed := true) -> void:
 	tm.push_at(p, 0.0, Vector3(0, 0, rng.randf_range(-3, 3)))
 	var grid := []
 	for i in 15:
@@ -1168,7 +1168,7 @@ static func chart(tm: TownMesh, p: Vector3, size: Vector2, rng: RandomNumberGene
 	ink.call(rose, 0.0018)
 	ink.call([Vector2(0.33, -0.42), Vector2(0.33, -0.19)], 0.0025)
 	ink.call([Vector2(0.26, -0.31), Vector2(0.40, -0.31)], 0.0018)
-	for sx: float in [-1.0, 1.0]:
+	for sx: float in ([-1.0, 1.0] if nailed else []):
 		tm.blob(Vector3(sx * size.x * 0.45, size.y * 0.44, 0.045), Vector3(0.012, 0.012, 0.012), "iron", 5, 3)
 	tm.pop()
 

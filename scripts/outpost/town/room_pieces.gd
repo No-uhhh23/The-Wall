@@ -319,19 +319,20 @@ static func _cup(t: TownMesh, c: Vector3, tall: float) -> void:
 
 ## Patchwork from whatever wore out: every patch its own cloth, thin ties at
 ## the corners. `lay` is where a point (across 0..1, along 0..1) of it lies.
-static func quilt(t: TownMesh, across: float, along: float, seed_value: int, lay: Callable) -> void:
+static func quilt(t: TownMesh, across: float, along: float, seed_value: int, lay: Callable, worn := []) -> void:
 	var r := J.dice(seed_value)
+	var stuffs: Array = worn.slice(1) if not worn.is_empty() else Art.STUFFS
 	var nu := roundi(across / 0.21)
 	var nv := roundi(along / 0.21)
 	var last := -1
 	for j in nv:
 		for i in nu:
-			var pick := r.randi() % Art.STUFFS.size()
+			var pick := r.randi() % stuffs.size()
 			if pick == last:
-				pick = (pick + 1) % Art.STUFFS.size()
+				pick = (pick + 1) % stuffs.size()
 			last = pick
 			var border := i == 0 or j == nv - 1 or i == nu - 1
-			var stuff: String = Art.STUFFS[seed_value % 3] if border else Art.STUFFS[pick]
+			var stuff: String = (worn[0] if not worn.is_empty() else Art.STUFFS[seed_value % 3]) if border else stuffs[pick]
 			var weave: int = 0 if border else [0, 1, 4, 0, 2, 0][r.randi() % 6]
 			J.cloth(t, 3, 3, stuff, weave, Vector2(0.21, 0.21), func(u: float, v: float) -> Vector3:
 				var p: Vector3 = lay.call((i + u) / nu, (j + v) / nv)

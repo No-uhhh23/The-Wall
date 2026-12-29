@@ -9,6 +9,7 @@ const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
+const Arms := preload("res://scripts/story/sleeper_arms.gd")
 const Wares := preload("res://scripts/outpost/town/town_wares.gd")
 const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
@@ -18,25 +19,28 @@ const LEDGE := 0.40            # the top of the stone
 const BED := 0.545             # the top of the mattress
 const WIDE := 1.36
 const LONG := 2.56
+## Worn quilts: a border, two cloths, and the oat they were eked out with.
+const STUFFS := [["cloth_slate", "cloth_brown", "cloth_slate", "cloth_oat", "cloth_brown"], ["cloth_brown", "cloth_moss", "cloth_oat", "cloth_moss", "cloth_brown"],
+	["cloth_moss", "cloth_slate", "cloth_moss", "cloth_oat", "cloth_slate"], ["cloth_wine", "cloth_brown", "cloth_oat", "cloth_wine", "cloth_brown"],
+	["cloth_slate", "cloth_rust", "cloth_oat", "cloth_slate", "cloth_rust"]]
+const QUILT_FROM := -0.10
 const SEAT := Vector3(-1.34, 0, -0.42)       # where you sit down beside them
 const REST := 1.5              # s between two looks after them, and how many frames one takes
 const LOOK_AFTER := 3
 const NEAR := 24.0             # m: from here on they breathe
-## On the back, both hands folded on the blanket.
+## On the back. The arms are each one's own (SleeperArms).
 const LIE := {
 	"spine": Vector3(0.0, 0, 0), "chest": Vector3(-0.04, 0, 0), "head": Vector3(-0.16, 0.0, 0.0),
 	"thigh_l": Vector3(1.52, 0, -0.02), "thigh_r": Vector3(1.52, 0, 0.02), "knee_l": Vector3(-0.04, 0, 0), "knee_r": Vector3(-0.04, 0, 0),
-	"shoulder_l": Vector3(0.12, -0.85, -0.2), "shoulder_r": Vector3(0.14, 0.95, 0.2), "elbow_l": Vector3(1.22, 0, 0), "elbow_r": Vector3(1.0, 0, 0),
-	"hand_l": Vector3(0.12, 0, 0), "hand_r": Vector3(0.12, 0, 0),
 }
-## Kes: both hands in plain sight.
-const LIE_OPEN := {"shoulder_l": Vector3(0.18, 0, -0.34), "shoulder_r": Vector3(0.18, 0, 0.34), "elbow_l": Vector3(0.35, 0, 0), "elbow_r": Vector3(0.35, 0, 0)}
 
 var key := ""
 var body: Adventurer
 var _blanket: Node3D
 var _watch: Node3D
 var _look_t := 0.0
+var tops: Array = [0.86, 0.86, 0.86, 0.86, 0.84, 0.80, 0.78, 0.78, 0.76, 0.75, 0.74, 0.73, 0.74, 0.78, 0.80]      # SleeperArms
+var arms := {}
 var close := false             # you sit beside them
 var _deep := 0.0
 var _near := true
@@ -47,6 +51,8 @@ var _awake := true             # their driver runs
 ## Comes back when all of it stands. `watch`: whose nearness lets them breathe.
 func build(p_key: String, watch: Node3D) -> void:
 	key = p_key
+	arms = Arms.OF.get(key, {})
+	tops = arms.get("tops", tops)
 	_watch = watch
 	set_process(false)
 	_stone()
@@ -100,22 +106,70 @@ func _linen() -> void:
 	_blanket.name = "Blanket"
 	add_child(_blanket)
 	var q := TownMesh.new()
-	Pieces.quilt(q, 1.26, 1.26, absi(key.hash()) % 16 * 3 + maxi(PeopleRoster.REGULARS.keys().find(key), 0) % 3, _cover)
+	var n := maxi(PeopleRoster.REGULARS.keys().find(key), 0)
+	Pieces.quilt(q, 1.26, 1.40, absi(key.hash()) % 16 * 3, _cover, STUFFS[n % STUFFS.size()])
 	q.commit(_blanket, "Quilt")
+	var on := TownMesh.new()
+	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
+	if key == "wren":                    # her last map under her hands, the right way up for her
+		Stall.chart(on, Vector3.ZERO, Vector2(0.40, 0.30), J.dice(5), false)
+		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.014, 0.14)))
+	elif key == "jory":                  # the dog's place, at his feet
+		Stall.hide(on, Transform3D.IDENTITY, 0.80, "fur", J.dice(3))
+		_spread(on, Transform3D(Basis(Vector3.UP, 0.5) * flat, Vector3(0.04, 0.016, 0.66)))
+
+
+## Lays a flat thing on the quilt, following it.
+func _spread(tm: TownMesh, at: Transform3D) -> void:
+	var made := Node3D.new()
+	tm.commit(made, "OnQuilt")
+	for mi: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):
+		var laid := ArrayMesh.new()
+		for k in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(k)
+			var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for n in points.size():
+				var p := at * (mi.transform * points[n])
+				points[n] = p + Vector3(0, quilt_at(p.x, p.z).y, 0)
+			a[Mesh.ARRAY_VERTEX] = points
+			for slot: int in [Mesh.ARRAY_NORMAL]:
+				var turned: PackedVector3Array = a[slot]
+				for n in turned.size():
+					turned[n] = at.basis * turned[n]
+				a[slot] = turned
+			laid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			laid.surface_set_material(k, mi.mesh.surface_get_material(k))
+		var on := MeshInstance3D.new()
+		on.mesh = laid
+		on.material_override = mi.material_override
+		_blanket.add_child(on)
+	made.free()
 
 
 ## Where the quilt lies, from under their hands to the feet: over them and the mattress, and down to the stone.
 func _cover(u: float, v: float) -> Vector3:
-	var broad := 1.14 if key == "grenn" else 1.0
 	var s := (u - 0.5) * 2.0
-	var z := lerpf(-0.02, 1.26, v)
-	var x := s * 0.62
-	var high := (0.33 * broad - 0.10 * exp(-pow((z - 0.45) / 0.28, 2.0))) * smoothstep(1.265, 1.17, z)
-	var y := BED + 0.02 + high * exp(-pow(absf(x) / (lerpf(0.36, 0.27, v) * broad), 3.0))
-	y += (0.010 * sin(z * 10.0 + x * 8.0) + 0.008 * sin(x * 25.0 - z * 5.0)) * smoothstep(0.0, 0.12, minf(u, 1.0 - u))
-	var over := smoothstep(0.76, 1.0, absf(s))      # over the side of the mattress
-	x = signf(s) * minf(absf(x), 0.475 + 0.035 * over + 0.008 * sin(z * 21.0))
-	return Vector3(x, lerpf(y, LEDGE + 0.012, over), z)
+	var z := lerpf(QUILT_FROM, 1.272, v)
+	var side := smoothstep(0.76, 1.0, absf(s))
+	var over := maxf(side, smoothstep(1.235, 1.272, z))      # over the side of the mattress, and its foot
+	var x := signf(s) * minf(absf(s * 0.62), 0.475 + 0.035 * side + 0.008 * sin(z * 21.0))
+	var ruck := (0.010 * sin(z * 10.0 + x * 8.0) + 0.008 * sin(x * 25.0 - z * 5.0)) * smoothstep(0.0, 0.12, minf(u, 1.0 - u)) * smoothstep(0.12, 0.40, z)
+	return Vector3(x, lerpf(quilt_at(x, z).y + ruck, LEDGE + 0.012, over), z)
+
+
+## The quilt over the body itself, without its rucks.
+func quilt_at(x: float, z: float) -> Vector3:
+	var k := clampf((z + 0.2) / 0.1, 0.0, tops.size() - 1.001)
+	var i := int(k)
+	var top := lerpf(tops[i], tops[i + 1], smoothstep(0.0, 1.0, k - i)) + 0.018
+	var high := maxf(top - BED - 0.02, 0.0) * smoothstep(1.272, 1.235, z)
+	var wide := lerpf(0.34, 0.27, clampf(z / 1.2, 0.0, 1.0)) * (1.14 if key == "grenn" else 1.0)
+	return Vector3(x, BED + 0.02 + high * exp(-pow(absf(x) / wide, 3.0)), z)
+
+
+func quilt_up(x: float, z: float) -> Vector3:
+	var e := 0.03
+	return (quilt_at(x, z + e) - quilt_at(x, z - e)).cross(quilt_at(x + e, z) - quilt_at(x - e, z)).normalized()
 
 
 ## What lies beside them, and what somebody brought.
@@ -133,18 +187,11 @@ func _things(tm: TownMesh) -> void:
 		"madge":
 			for c: Array in [[-0.55, 0.02], [-0.42, 0.10], [-0.30, 0.0]]:
 				Wares.coins(tm, Vector3(-side + float(c[1]) * 0.4, LEDGE, c[0]), r, 1)
-		"jory":
-			tm.push(Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3(-0.98, 0.0, 0.55)))
-			Wares.pelt(tm, Vector3.ZERO, 20.0, "fur", 1.0, r)
-			tm.pop()
 		"dorran":
 			Wares.helmet(tm, Vector3(-side + 0.02, LEDGE, 0.55), 90.0)
 		"ardan":
 			Wares.boots(tm, Vector3(0.05, 0.0, LONG * 0.5 + 0.24), 180.0)
 		"wren":                             # her last map, held the right way up
-			tm.push(Transform3D(Basis.from_euler(Vector3(-PI * 0.5 + 0.16, 0, 0)), Vector3(0, BED + 0.368, 0.11)))
-			Stall.chart(tm, Vector3.ZERO, Vector2(0.44, 0.32), r)
-			tm.pop()
 			Wares.scroll(tm, Vector3(-side, LEDGE + 0.03, -0.1), 80.0, 0.34)
 		"kes":
 			tm.push(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-side, LEDGE + 0.012, -0.2)))
@@ -207,7 +254,8 @@ func _lay_down() -> void:
 		return
 	var d: PoseDriver = body.look.get_driver()
 	if d:
-		d.lie = LIE.merged(LIE_OPEN, true) if key == "kes" else LIE
+		d.lie = LIE.merged(arms, true)
+		d.lie.erase("tops")
 		d.begin_wake(true)
 	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.45, 0.80)       # over the pillow
 	body.visible = true
@@ -224,6 +272,8 @@ func _process(delta: float) -> void:
 		_near = not is_instance_valid(_watch) or _watch.global_position.distance_to(global_position) < NEAR
 		_moment = LOOK_AFTER if _near else 0
 		shut_eyes(body)                    # their face is a new one each time they change clothes
+	elif _moment > 0:
+		shut_eyes(body)
 	var wake := _near and (close or _moment > 0)
 	_moment -= 1
 	if wake != _awake:
@@ -244,6 +294,6 @@ func _process(delta: float) -> void:
 
 static func shut_eyes(who: Adventurer) -> void:
 	var f := VrmFace.of(who)
-	if f and not f.shut:
+	if f and not (f.shut and f._now.get("Fcl_EYE_Close", 0.0) == 1.0):
 		f.shut = true
 		f.tick(1.0)
