@@ -133,7 +133,7 @@ func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
 	hosts.set_waypoint(trail.top_point, "The road")
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	hosts.fade_to(0.0, 2.5)
 	_seen = true
 	if ledge != FOOT:
@@ -333,7 +333,7 @@ func _respawn() -> void:
 	_footing = spot["pos"]
 	_airborne = 0.0
 	_astray = 0.0
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.15, false).timeout
 	_stage = "climb"
 	hosts.fade_to(0.0, 0.45)
 	_falls += 1
@@ -450,7 +450,7 @@ func _bout() -> void:
 
 ## Once you have been let in and walk up into it, clear of the name over the gate.
 func _name_the_place() -> void:
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	await hosts.show_title(L.ARRIVAL_TITLE, L.ARRIVAL_SUBTITLE, 1.8, true, true)
 	if _zone_label:
 		_zone_label.visible = true
@@ -462,7 +462,7 @@ func _chat(stop: String) -> void:
 	var line: Array = L.ON_THE_WAY[stop][0]
 	var to := hosts.spot(stop)
 	_chatting = true
-	await get_tree().create_timer(7.0 if stop == "TourMarket" else 2.0).timeout
+	await get_tree().create_timer(7.0 if stop == "TourMarket" else 2.0, false).timeout
 	var secs: float = String(line[1]).length() / 13.0
 	if not _chatting or not is_instance_valid(hosts.guide) or hosts.dialogue.is_open or hosts.guide.global_position.distance_to(to) < secs * 4.0:
 		return
@@ -493,7 +493,7 @@ func _shard_leans() -> void:
 		tw.tween_method(follow, 0.0, 1.0, 2.4)
 		tw.tween_method(follow, 1.0, 1.0, 9.0)
 		tw.tween_method(follow, 1.0, 0.0, 4.0)
-		await get_tree().create_timer(1.3).timeout
+		await get_tree().create_timer(1.3, false).timeout
 	await hosts.dialogue.say(_seen_things(L.SHARD_LEANS))
 
 
@@ -626,6 +626,6 @@ func _sleep() -> void:
 	hosts.toast("Quest started: %s" % Journey.QUEST_DEFS[Journey.QUEST]["title"])
 	# Drop the waypoint once the player is through the gate.
 	while is_inside_tree() and player.global_position.distance_to(hosts.spot("TourWallGate")) > 10.0:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	hosts.set_waypoint(null)
 	queue_free()

@@ -693,7 +693,7 @@ func cut_yours(cls: String) -> void:
 			var tex := _mark_img.duplicate() as Image
 			tex.generate_mipmaps()
 			mat.set_shader_parameter("cut_tex", ImageTexture.create_from_image(tex))
-			await t.get_tree().create_timer(0.11).timeout
+			await t.get_tree().create_timer(0.11, false).timeout
 
 
 ## The five signs, as a knife would do them.

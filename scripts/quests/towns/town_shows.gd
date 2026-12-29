@@ -22,7 +22,7 @@ func blink(f: Callable) -> void:
 
 
 func wait(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 # --------------------------------------------------------------------- water

@@ -683,7 +683,7 @@ func _respawn() -> void:
 
 ## On entering a scene: wake-up message, grudge holders in town, rivals beyond.
 func _after_arrival() -> void:
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if not is_inside_tree():
 		return
 	var scene := get_tree().current_scene

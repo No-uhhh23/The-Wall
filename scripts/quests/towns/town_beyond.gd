@@ -514,7 +514,7 @@ func _listen_for_you(st: Dictionary, l: Dictionary, delta: float) -> void:
 		shows.rear_up(q.ground(p.global_position + Vector3(side.x, 0, side.z)))
 		var back := BeyondTowns.spot(st.site.town, "gate").origin
 		q._run(func() -> void:
-			await get_tree().create_timer(1.5).timeout
+			await get_tree().create_timer(1.5, false).timeout
 			await shows.blink(func() -> void:
 				p.global_position = back + Vector3(0, 0.6, 0)
 				p.velocity = Vector3.ZERO)
@@ -716,7 +716,7 @@ func _teach(id: StringName, st: Dictionary, l: Dictionary) -> void:
 	for i: int in _phrase(id, st):
 		var n: Node3D = l.reeds[i]
 		shows.flare(n)
-		await get_tree().create_timer(Sounds.play(voice, i, n)).timeout
+		await get_tree().create_timer(Sounds.play(voice, i, n), false).timeout
 	l.heard = true
 
 
@@ -726,14 +726,14 @@ func _touch(id: StringName, st: Dictionary, l: Dictionary, i: int) -> void:
 	l.played.append(i)
 	var want := _phrase(id, st)
 	if want[l.played.size() - 1] != i:
-		await get_tree().create_timer(wait).timeout
+		await get_tree().create_timer(wait, false).timeout
 		l.heard = false
 		await _say(st.wrong_lines)
 		await _teach(id, st, l)
 		return
 	if l.played.size() < want.size():
 		return
-	await get_tree().create_timer(wait + 0.3).timeout
+	await get_tree().create_timer(wait + 0.3, false).timeout
 	var k := int(SideQuests.state(id).n)
 	var last := SideQuests.progress(id)
 	l.heard = false
@@ -784,7 +784,7 @@ func _after_duel(id: StringName, st: Dictionary, l: Dictionary, a: Node3D, was: 
 	Combat.events.duel_ended.disconnect(over)
 	if not is_inside_tree() or not is_instance_valid(a):
 		return
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	var h := Combat.health_of(a)
 	h.max_health = was
 	h.health = was

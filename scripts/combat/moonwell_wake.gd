@@ -73,7 +73,7 @@ func _run(at: Vector3, from_black: bool) -> void:
 		await get_tree().process_frame
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	if _driver and is_instance_valid(_driver):
 		_driver.release_wake()
 	else:
@@ -84,7 +84,7 @@ func _on_cue(what: String) -> void:
 	match what:
 		"gasp":
 			_play(_gasp_sound(), -15.0)
-			get_tree().create_timer(0.9).timeout.connect(_splash)   # rising onto the elbows
+			get_tree().create_timer(0.9, false).timeout.connect(_splash)   # rising onto the elbows
 		"cough":
 			_play(_cough_sound(), -17.0 + randf_range(-1.5, 1.5))
 		"done":

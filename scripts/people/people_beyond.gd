@@ -201,7 +201,7 @@ func _shout(key: String, line: String) -> void:
 
 ## You fell. The nearest companion decides what happens to your pack.
 func _handle_fallen_pack() -> void:
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	if not is_inside_tree():
 		return
 	var bag: LootBag = null
@@ -253,7 +253,7 @@ func _send_away(key: String) -> void:
 
 func _walk_off(c: Adventurer, dir: Vector3) -> void:
 	for i in 20:
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 		if not is_instance_valid(c) or not is_inside_tree():
 			return
 		var fight := c.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
@@ -327,7 +327,7 @@ func _ambush() -> void:
 			c.pack.items.append(Combat.random_loot())
 	var fight := a.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
 	hud.notice("%s followed you through the Wall." % info.short, 5.0)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	if not is_instance_valid(a):
 		return
 	PeopleHud.bubble(a, PeopleLines.RAID.ambush.pick_random().format({"you": "Kindled"}))

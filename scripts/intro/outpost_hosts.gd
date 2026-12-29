@@ -257,7 +257,7 @@ func welcome_home() -> void:
 	set_waypoint(guide, L.GUIDE)
 	var left := 240.0
 	while left > 0.0:
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		if not is_inside_tree() or not is_instance_valid(guide):
 			return
 		left -= 0.3

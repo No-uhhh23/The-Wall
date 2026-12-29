@@ -161,7 +161,7 @@ func pick() -> void:
 	hosts.toast("+%d %s  (%d in store)" % [got.size(), Items.HERBS[herb].name, Brewing.stored(herb)])
 	_near_spot = -1
 	_look_t = 0.2
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 
 
 ## Yesterday's picking has grown back; today's has not.

@@ -27,7 +27,7 @@ var _last_focus: Control
 func _ready() -> void:
 	GameSettings.load_and_apply()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().paused = false
+	WorldHold.let_go()
 	var backdrop := TitleBackdrop.new()
 	backdrop.name = "Backdrop"
 	add_child(backdrop)

@@ -89,7 +89,7 @@ func blink(f: Callable, slow := 0.35) -> void:
 	tw.tween_property(_black, "modulate:a", 1.0, slow)
 	await tw.finished
 	f.call()
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	var back := create_tween()
 	back.tween_property(_black, "modulate:a", 0.0, slow * 1.6)
 	await back.finished

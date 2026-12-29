@@ -63,13 +63,13 @@ func _ready() -> void:
 	Journey.story_started.connect(func(id: StringName) -> void:
 		toast("New chapter: %s" % MainQuest.def(id).get("title", "")))
 	while not ("ready_to_play" in beyond and beyond.ready_to_play and is_instance_valid(beyond.player)):
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		if not is_inside_tree():
 			return
 	player = beyond.player
 	gen = beyond.gen
 	dialogue.player = player
-	await get_tree().create_timer(1.0).timeout   # let terrain collision settle
+	await get_tree().create_timer(1.0, false).timeout   # let terrain collision settle
 	await _find_sites()
 	if not is_inside_tree():
 		return
@@ -530,7 +530,7 @@ func _check_pickup(c: Dictionary, site: String) -> void:
 	if not is_instance_valid(_pickup):
 		return
 	# Let the glow be seen before it can be taken (you may be standing on it).
-	if Time.get_ticks_msec() < int(_pickup.get_meta("ready_at", 0)):
+	if Combat.now_msec() < int(_pickup.get_meta("ready_at", 0)):
 		return
 	if _pickup.global_position.distance_to(player.global_position) > 2.6:
 		return
@@ -554,7 +554,7 @@ func _check_pickup(c: Dictionary, site: String) -> void:
 ## A real thing to take, there to be looked at a moment before it can be.
 func _lay_out(thing: Node3D, at: Vector3) -> Node3D:
 	thing.name = "StoryPickup"
-	thing.set_meta("ready_at", Time.get_ticks_msec() + 2500)
+	thing.set_meta("ready_at", Combat.now_msec() + 2500)
 	add_child(thing)
 	thing.global_position = at
 	return thing
@@ -563,7 +563,7 @@ func _lay_out(thing: Node3D, at: Vector3) -> Node3D:
 func _make_glow_pickup(at: Vector3, color: Color) -> Node3D:
 	var s := Node3D.new()
 	s.name = "StoryPickup"
-	s.set_meta("ready_at", Time.get_ticks_msec() + 2500)
+	s.set_meta("ready_at", Combat.now_msec() + 2500)
 	add_child(s)
 	s.global_position = at
 	var gem := MeshInstance3D.new()
@@ -663,7 +663,7 @@ func _on_defend_progress(id: StringName) -> void:
 
 ## A figure with a steady lantern on the high ground nearby, gone in a flare.
 func _vesper_glimpse() -> void:
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
 	thought(L.BEACON_CLEARED)
 	var at := site_position("beacon")
 	var to_player := (player.global_position - at)
@@ -682,7 +682,7 @@ func _vesper_glimpse() -> void:
 	# She waits until you get close or a few seconds pass, then is gone.
 	var t := 0.0
 	while t < 7.0 and is_instance_valid(player) and player.global_position.distance_to(v.global_position) > 14.0:
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		t += 0.2
 	await Vesper.leave(v)
 	thought(L.VESPER_GONE)
@@ -1066,7 +1066,7 @@ func _tick_pickup(c: Dictionary, site_pos: Vector3) -> void:
 		if int(t.get("rivals", 0)) > 0:
 			_tick_rivals(c, at, int(t["rivals"]), false)
 		return
-	if Time.get_ticks_msec() < int(_pickup.get_meta("ready_at", 0)):
+	if Combat.now_msec() < int(_pickup.get_meta("ready_at", 0)):
 		return
 	if _pickup.global_position.distance_to(player.global_position) > 2.6:
 		return
@@ -1173,7 +1173,7 @@ func _on_claim_ended(winner: Node, _loser: Node, d: Dictionary) -> void:
 		_claim_result(true)
 	else:
 		_run(func() -> void:
-			await get_tree().create_timer(1.2).timeout
+			await get_tree().create_timer(1.2, false).timeout
 			await dialogue.say(MainQuest.lines(L.CLAIM_LOST))
 			Journey.flags["claims_lost"] = int(Journey.flags.get("claims_lost", 0)) + 1
 			_claim_cooldown = 10.0)
@@ -1197,7 +1197,7 @@ func _claim_result(won: bool) -> void:
 		return
 	_claim_settled = true
 	_run(func() -> void:
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		await dialogue.say(MainQuest.lines(L.CLAIM_WON))
 		MainQuest.choose(&"claim", &"won", {"vesper": 1, "hask": 1})
 		_return_spark()

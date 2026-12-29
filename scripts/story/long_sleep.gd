@@ -255,7 +255,7 @@ func bell(times: int) -> void:
 		add_child(p)
 		p.play()
 		p.finished.connect(p.queue_free)
-		await get_tree().create_timer(2.4).timeout
+		await get_tree().create_timer(2.4, false).timeout
 		if not is_inside_tree():
 			return
 

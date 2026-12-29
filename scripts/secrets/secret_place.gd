@@ -275,7 +275,7 @@ func _open_chest() -> void:
 	_secrets().notice("You open the cache. Take what you can carry (%s)." % Controls.key("loot_pickup"))
 	_secrets().save_soon()
 	if first and def.has("guards"):
-		get_tree().create_timer(1.2).timeout.connect(_release_guards)
+		get_tree().create_timer(1.2, false).timeout.connect(_release_guards)
 
 
 func _release_guards() -> void:
@@ -444,7 +444,7 @@ func _use_door() -> void:
 	SecretSfx.play("rune", _seal, 1.0)
 	if int(st.sockets) >= SecretCatalog.SIGIL_COUNT:
 		_secrets().notice("The seventh sigil catches. Deep in the hill, something heavy begins to move.")
-		get_tree().create_timer(1.2).timeout.connect(_open_door.bind(4.4))
+		get_tree().create_timer(1.2, false).timeout.connect(_open_door.bind(4.4))
 	else:
 		_secrets().notice("The sigils sink into their sockets and glow. %d of 7." % int(st.sockets))
 	_secrets().save_soon()
@@ -759,7 +759,7 @@ func _ring_bell(i: int) -> void:
 	if int(seq[_progress]) == i:
 		_progress += 1
 		if _progress >= seq.size():
-			get_tree().create_timer(1.0).timeout.connect(_solve)
+			get_tree().create_timer(1.0, false).timeout.connect(_solve)
 	else:
 		_progress = 1 if int(seq[0]) == i else 0
 
@@ -772,7 +772,7 @@ func _turn_statue(i: int) -> void:
 	for s in _piece_state:
 		if int(s) != 0:
 			return
-	get_tree().create_timer(0.9).timeout.connect(_solve)
+	get_tree().create_timer(0.9, false).timeout.connect(_solve)
 
 
 func _touch_rune(i: int) -> void:

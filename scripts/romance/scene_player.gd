@@ -460,7 +460,7 @@ func _sit_down() -> void:
 		_turn(a, a.global_position + _bench.look)
 		a.reset_physics_interpolation()
 		_pose(a, {})
-	await get_tree().create_timer(0.8).timeout      # until they are down, and the camera can find their eyes
+	await get_tree().create_timer(0.8, false).timeout      # until they are down, and the camera can find their eyes
 	if playing:
 		_frame("two", actor)
 

@@ -150,7 +150,7 @@ func _watch() -> void:
 					_waiting.erase(w)
 					await raise_waiting(w)
 					break
-		await get_tree().create_timer(0.7).timeout
+		await get_tree().create_timer(0.7, false).timeout
 
 
 func raise_waiting(w: Array) -> void:

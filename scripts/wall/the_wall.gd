@@ -755,4 +755,4 @@ func _dust_burst(pos: Vector3, size: float) -> void:
 	p.position = pos
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(6.0).timeout.connect(p.queue_free)
+	get_tree().create_timer(6.0, false).timeout.connect(p.queue_free)

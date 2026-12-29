@@ -97,10 +97,10 @@ func _run() -> void:
 			return
 		if scene.get("ready_to_play") == true:
 			break
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 	if not _gathered:
 		build_near()
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	if not is_inside_tree():
 		return
 	for n in _later:
@@ -114,7 +114,7 @@ func _run() -> void:
 	_done = true
 	_later = _later.filter(func(n: Dictionary) -> bool: return n.has("place"))
 	while not _later.is_empty():
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		if not is_inside_tree():
 			return
 		for n: Dictionary in _later.filter(func(m: Dictionary) -> bool: return m.place.is_processing()):

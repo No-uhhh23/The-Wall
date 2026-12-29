@@ -59,7 +59,7 @@ func _exit_tree() -> void:
 
 func _on_notice(text: String) -> void:
 	# Thefts happen in the dark: show it once the screen is back.
-	await get_tree().create_timer(2.5 if text.contains("\n") else 0.1).timeout
+	await get_tree().create_timer(2.5 if text.contains("\n") else 0.1, false).timeout
 	if is_inside_tree():
 		hud.notice(text, 7.0 if text.contains("\n") else 4.5)
 
@@ -264,7 +264,7 @@ func _barks() -> void:
 		_bark_cd[pair[0]] = BARK_COOLDOWN
 		_bark_cd[pair[1]] = BARK_COOLDOWN
 		_say_over(pair[0], PeopleMind.snipe(pair[0], pair[1]))
-		await get_tree().create_timer(2.2).timeout
+		await get_tree().create_timer(2.2, false).timeout
 		if is_instance_valid(b):
 			_say_over(pair[1], PeopleMind.snipe(pair[1], pair[0]))
 		return
@@ -471,7 +471,7 @@ func _dispute(id: String) -> void:
 		var ob := on.get_node("GuideBrain") as GuideBrain
 		var near: Adventurer = npcs[_talking_to]
 		ob.go_to(near.global_position + (player.global_position - near.global_position).normalized().rotated(Vector3.UP, 1.2) * 2.0)
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 	var names := {"@a": PeopleRoster.short(a_key), "@b": PeopleRoster.short(b_key)}
 	await _say(people._fill(d.lines, names))
 	var opts: Array = []
@@ -502,7 +502,7 @@ func _after_raid() -> void:
 	if r.is_empty():
 		return
 	people._last_raid = {}
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(2.0, false).timeout
 	for key in people.held_packs:
 		hud.notice("%s kept your pack safe. Talk to them to get it back." % PeopleRoster.short(key))
 	var came_home: Array = r.get("home", [])
@@ -526,9 +526,9 @@ func _after_raid() -> void:
 		return
 	# They come to you.
 	(a.get_node("GuideBrain") as GuideBrain).go_to(player.global_position + player.global_basis.z * -2.0)
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	while hosts.dialogue.is_open:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 	var half := gained / 2 / maxi(came_home.size(), 1)
 	var more := int(half * 1.5)
 	var opts: Array = []

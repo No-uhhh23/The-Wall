@@ -215,7 +215,7 @@ static func start_trip(gate: String) -> void:
 		return   # a second beyond scene in one trip (should not happen)
 	fresh_deeds.clear()
 	trip = {
-		"gate": gate, "start_msec": Time.get_ticks_msec(), "start_hold": holdings(),
+		"gate": gate, "start_msec": Combat.now_msec(), "start_hold": holdings(),
 		"start_gold": PlayerData.gold, "kills": 0, "felled": {}, "bosses": [],
 		"walked": 0.0, "health": 1.0, "dead": false,
 	}
@@ -270,7 +270,7 @@ static func note_death() -> void:
 	if stat("deaths") >= 5:
 		award("died_5")
 	data().stats["streak"] = 0
-	var secs := (Time.get_ticks_msec() - int(trip.start_msec)) / 1000.0
+	var secs := (Combat.now_msec() - int(trip.start_msec)) / 1000.0
 	add("time_out", secs)
 	_remember({"gate": trip.gate, "secs": secs, "kills": trip.kills, "value": 0, "dead": true,
 			"unix": Time.get_unix_time_from_system()})
@@ -293,7 +293,7 @@ static func end_trip_home() -> void:
 	trip = {}
 	if t.dead:
 		return
-	var secs := (Time.get_ticks_msec() - int(t.start_msec)) / 1000.0
+	var secs := (Combat.now_msec() - int(t.start_msec)) / 1000.0
 	var start: Dictionary = t.start_hold
 	var now := holdings()
 	var found: Array = []   # [{id, name, count, value, rarity}]

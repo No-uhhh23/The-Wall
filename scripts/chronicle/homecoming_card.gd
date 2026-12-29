@@ -107,7 +107,7 @@ func _build() -> VBoxContainer:
 
 
 func _show() -> void:
-	await get_tree().create_timer(1.8).timeout   # let the loading curtain lift
+	await get_tree().create_timer(1.8, false).timeout   # let the loading curtain lift
 	if not is_inside_tree():
 		return
 	UiSfx.play("open", 0.9)
@@ -120,7 +120,7 @@ func _show() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.5)
 	tw.tween_property(_panel, "position:x", _panel.position.x - 40.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	await get_tree().create_timer(STAY).timeout
+	await get_tree().create_timer(STAY, false).timeout
 	close()
 
 

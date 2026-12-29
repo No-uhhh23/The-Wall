@@ -433,4 +433,4 @@ func lay_a_hand(player: Adventurer) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = atan2(-to.x, -to.z)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
