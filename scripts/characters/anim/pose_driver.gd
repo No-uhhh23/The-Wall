@@ -308,6 +308,7 @@ func _step(delta: float) -> void:
 	if not _swing.is_empty():
 		_swing_layer(delta)
 	_pose_layer(delta)
+	_turn_in_saddle(delta)
 	if _swing.is_empty():
 		_hand_layer(delta)
 	else:
@@ -319,6 +320,25 @@ func _step(delta: float) -> void:
 	_additive_layer(delta)
 	_grip_layer(delta)
 	_sip_layer(delta)
+
+
+var _twist := 0.0      # in the saddle: how far chest and arms are turned to the foe
+
+
+func _turn_in_saddle(delta: float) -> void:
+	var goal := 0.0
+	if combatant and look.get("seated") == true and not _swing.is_empty() and combatant.has_method("saddle_twist"):
+		goal = combatant.saddle_twist()
+	elif _twist == 0.0:
+		return
+	_twist = lerp_angle(_twist, goal, 1.0 - exp(-(16.0 if goal != 0.0 else 7.0) * delta))
+	if absf(_twist) < 0.005 and goal == 0.0:
+		_twist = 0.0
+		return
+	for part: Array in [["spine", 0.35], ["chest", 0.45]]:
+		var n: Node3D = look.get_slot(part[0])
+		if n:
+			n.rotation.y += _twist * float(part[1])
 
 
 func _pose_layer(delta: float) -> void:
@@ -1188,7 +1208,7 @@ func _place_hand(s: String, at: Vector3, turn: Basis, w: float, haft := Vector3.
 	var d := clampf(to.length(), absf(upper - fore) + 0.01, (upper + fore) * 0.998)
 	var n := to.normalized().normalized()
 	var side := -1.0 if s == "l" else 1.0
-	var flat := look.global_basis.orthonormalized() * Basis(Vector3.UP, _spin)
+	var flat := look.global_basis.orthonormalized() * Basis(Vector3.UP, _spin + _twist)
 	var rest := flat * Vector3(side * 0.7, -1.0, 0.35).lerp(Vector3(side * 1.6, -0.25, 0.3), _elbow_out)
 	rest = (rest - n * rest.dot(n)).normalized()
 	var ease := turn.y - n * turn.y.dot(n)
@@ -1500,7 +1520,7 @@ func _swing_layer(delta: float) -> void:
 	var now := Swings.sample(sw.name, s, _weapon_node("off_hand") != null)
 	sw.now = now
 	sw["side"] = now._hand
-	_spin = now._spin
+	_spin = now._spin if look.get("seated") != true else 0.0
 	_target = now
 
 
@@ -1511,7 +1531,7 @@ func _swing_rig() -> void:
 		return
 	var hop: float = _swing.now._hop
 	var up := 0.0
-	if hop > 0.0:
+	if hop > 0.0 and look.get("seated") != true:
 		var a: float = _swing.wind * 0.3
 		var b: float = _swing.wind + _swing.cut * Swings.contact(_swing.name) * 0.95
 		var u := clampf((_swing.t - a) / maxf(b - a, 0.01), 0.0, 1.0)
@@ -1624,7 +1644,7 @@ func _swing_hand(delta: float) -> void:
 	var now: Dictionary = _swing.now
 	var s: String = now._hand
 	var other := "l" if s == "r" else "r"
-	var root := look.global_transform * Transform3D(Basis(Vector3.UP, _spin), Vector3(0, _swing.get("up", 0.0), 0))
+	var root := look.global_transform * Transform3D(Basis(Vector3.UP, _spin + _twist), Vector3(0, _swing.get("up", 0.0), 0))
 	var cutting: bool = _swing.s >= 0.0
 	var pos := _follow_hand(s, now.at, cutting, root, delta)
 	var w: float = float(_hand[s].w) * _w
