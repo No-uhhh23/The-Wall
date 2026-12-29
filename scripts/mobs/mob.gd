@@ -925,7 +925,7 @@ func _hostiles() -> Array:
 func _valid_target(t) -> bool:
 	if t == null or not is_instance_valid(t) or not (t is Node3D) or not t.is_inside_tree():
 		return false
-	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT):
+	if t == self or t.is_in_group("mobs") or t.has_meta(Combat.KEPT) or t.has_meta(Combat.DOWN):
 		return false
 	if has_meta(Combat.KEPT) and not Combat.is_local_player(t):      # the first fight is yours, not some traveller's
 		return false

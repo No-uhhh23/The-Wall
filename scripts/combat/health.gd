@@ -46,6 +46,8 @@ var invulnerable: bool = false
 ## Who hit us last and when (Combat.now_msec()). Used for kill credit.
 var last_attacker: Node
 var last_hit_msec: int = -100000
+## Asked before they would die, with whoever did it: true when they are down but not dead (FriendDown).
+var last_stand := Callable()
 
 
 func _ready() -> void:
@@ -86,6 +88,9 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> f
 	damaged.emit(dmg, source, info)
 	if health <= 0.0:
 		health = 0.0
+		if last_stand.is_valid() and last_stand.call(source):
+			health = 1.0
+			return dmg
 		dead = true
 		died.emit(source)
 	return dmg

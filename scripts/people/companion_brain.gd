@@ -98,6 +98,13 @@ func _follow() -> void:
 		body.step_up(to / d, 1.4)
 
 
+## Over some brink: back behind the leader, seen or not.
+func bring_back() -> void:
+	var back := leader.global_basis.z
+	back.y = 0.0
+	_catch_up(leader.global_position, back.normalized() if back.length() > 0.1 else Vector3.BACK, true)
+
+
 ## Lost: puts them somewhere behind the leader (a real player would run; we spare everyone
 ## the wait). Not under your eyes, unless they are hopelessly far.
 func _catch_up(lp: Vector3, back: Vector3, whatever: bool) -> bool:

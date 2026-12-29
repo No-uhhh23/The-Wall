@@ -291,7 +291,7 @@ func _range() -> float:
 
 
 func _tick_fight(delta: float) -> void:
-	if target == null or not is_instance_valid(target):
+	if target == null or not is_instance_valid(target) or target.has_meta(Combat.DOWN):
 		_calm()
 		return
 	if Combat.is_dead(target):

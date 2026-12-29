@@ -39,6 +39,7 @@ var _target_known: Label
 var _known_of: Node3D
 var _known_shine := 0.0
 var _marks: FightMarks
+var friends: FriendMarks      # beyond the Wall, with companions
 
 
 func _ready() -> void:
@@ -341,6 +342,8 @@ func taken() -> Array[Rect2]:
 		out.append(BossBar.rect())
 	if _vitals.modulate.a > 0.1:
 		out.append(Rect2(_vitals.global_position, Vector2(_wide + 18.0, 112)))
+	if is_instance_valid(friends) and friends.rows.has_area():
+		out.append(friends.rows)
 	out.append_array(Notices.taken())
 	return out
 

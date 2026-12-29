@@ -230,6 +230,8 @@ static func display_name_of(node: Node) -> String:
 ## Somebody the story keeps for the player: only the player, or who crosses with them, may
 ## lay a hand on this one, and creatures look past them (Mob._valid_target).
 const KEPT := &"kept_for_player"
+## On a companion who is on their knees: nothing hurts them and nothing hunts them (FriendDown).
+const DOWN := &"down"
 
 
 static func is_yours(attacker: Node) -> bool:
@@ -241,7 +243,7 @@ static func can_harm(attacker: Node, target: Node) -> bool:
 		return false
 	if attacker == target:
 		return false
-	if target.has_meta(KEPT) and not is_yours(attacker):
+	if target.has_meta(DOWN) or target.has_meta(KEPT) and not is_yours(attacker):
 		return false
 	if attacker == null or not is_instance_valid(attacker):
 		return not in_safe_zone(target)   # falling rocks, traps
