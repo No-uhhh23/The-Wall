@@ -290,6 +290,8 @@ func _process(delta: float) -> void:
 	else:
 		_target_box.visible = false
 	Notices.fight_top = (top_ends() if _target_tag.text != "" else top_ends() + 27.0) if _target_box.visible or BossBar.on_top() != null or _combatant.in_combat() or _marks.busy() else 0.0
+	if Notices.fight_top > 0.0:
+		Notices.fought_msec = Combat.now_msec()
 	Notices.fight_left = 0.0 if PlayerData.ability_slots.all(func(a: Variant) -> bool: return String(a) == "") else 410.0
 	Notices.fight_wide = maxf(BossBar.rect().size.x + 50.0, 560.0) if BossBar.on_top() != null else _target_box.size.x if _target_box.visible else 0.0
 	_overlay.queue_redraw()

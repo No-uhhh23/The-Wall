@@ -2,6 +2,7 @@ extends MenuTab
 ## Settings: the start menu's SettingsPanel (shared, so options live in one
 ## place) when it exists, the controls at a glance, and the way out.
 
+var _waits: Label
 var _holder: Control
 
 
@@ -60,7 +61,9 @@ func _ready() -> void:
 	right.add_child(grid)
 	right.add_child(UiTheme.spacer())
 	right.add_child(section("Leave"))
-	right.add_child(UiTheme.label("The world waits while you are here.", "Italic"))
+	_waits = UiTheme.label("", "Italic", true)
+	right.add_child(_waits)
+	say_pad_lost(false)
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
 	resume.pressed.connect(func(): menu.close())
 	right.add_child(resume)
@@ -79,6 +82,13 @@ func _ready() -> void:
 	var quit := UiTheme.button("QUIT THE GAME", "GhostButton")
 	quit.pressed.connect(func(): LoadingScreen.quit_safely(get_tree()))
 	right.add_child(quit)
+
+
+## The controller dropped out: the page came by itself and says why.
+func say_pad_lost(lost: bool) -> void:
+	if _waits:
+		_waits.text = "Controller lost. The world waits." if lost else "The world waits while you are here."
+		_waits.modulate = Color(1.5, 1.2, 0.6) if lost else Color.WHITE
 
 
 static func _global_script(n: StringName) -> Script:

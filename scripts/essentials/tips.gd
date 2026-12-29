@@ -63,6 +63,10 @@ static func mark(id: String) -> void:
 	_store()[id] = true
 
 
+static func unmark(id: String) -> void:
+	_store().erase(id)
+
+
 static func reset() -> void:
 	_store().clear()
 
