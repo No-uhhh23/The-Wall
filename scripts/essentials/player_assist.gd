@@ -222,6 +222,8 @@ func _shut_counters() -> void:
 func _on_hit(attacker: Node, target: Node, amount: float, info: Dictionary) -> void:
 	if target != body and attacker != body:
 		return
+	if target == body and info.get("hasty_guard", false) and hud:
+		hud.tip("hasty_guard", Tips.title("hasty_guard"), Tips.text("hasty_guard"))
 	if target == body and amount > 0.0 and not info.get("dot", false):
 		_shut_counters()
 	if target == body and amount > 0.0 and EssentialsSettings.get_value("vibration"):
