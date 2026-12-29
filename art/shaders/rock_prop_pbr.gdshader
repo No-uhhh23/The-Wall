@@ -193,7 +193,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 	if (v_wet > 0.0) {
 		ALBEDO *= mix(1.0, 0.66, v_wet);
-		ROUGHNESS *= mix(1.0, 0.6, v_wet);
-		SPECULAR = max(SPECULAR, 0.5 * v_wet);
+		ROUGHNESS *= mix(1.0, 0.75, v_wet);
+		SPECULAR = max(SPECULAR, (1.0 - smoothstep(25.0, 60.0, length(VERTEX))) * 0.45 * v_wet);
 	}
 }

@@ -53,6 +53,11 @@ func _run() -> void:
 	await _wait(60.0)
 	ok(we.wet == Vector2.ONE, "after 90 s all is wet, the puddles are full")
 	ok(air.weather.gloom > 0.9, "the sky is closed")
+	w.remove_child(air)      # home, while the land is kept
+	var home: Vector2 = we._set_wet
+	w.add_child(air)
+	await _wait(0.1)
+	ok(home == Vector2.ZERO and we._set_wet.x > 0.9, "at home nothing is wet, back there all is")
 
 	air.at.x = 10.0
 	await _wait(2.0)

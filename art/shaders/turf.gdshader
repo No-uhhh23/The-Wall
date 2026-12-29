@@ -134,7 +134,7 @@ void fragment() {
 	BACKLIGHT = ALBEDO * leaf_glow * v_t;
 	if (v_wet > 0.0) {
 		ALBEDO *= mix(1.0, 0.8, v_wet);
-		ROUGHNESS *= mix(1.0, 0.6, v_wet);
-		SPECULAR = max(SPECULAR, 0.4 * v_wet);
+		ROUGHNESS = mix(ROUGHNESS, 0.85, v_wet);
+		SPECULAR = mix(SPECULAR, 0.12, v_wet);
 	}
 }
