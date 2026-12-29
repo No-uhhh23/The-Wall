@@ -298,6 +298,11 @@ const CLOTHS := {
 	"cloth_oat": [Color(0.76, 0.68, 0.53), Color(0.55, 0.3, 0.2)],
 	"cloth_brown": [Color(0.52, 0.40, 0.29), Color(0.8, 0.68, 0.48)],
 	"cloth_wine": [Color(0.52, 0.26, 0.26), Color(0.8, 0.66, 0.42)],
+	"cloth_deep_slate": [Color(0.17, 0.24, 0.33), Color(0.62, 0.55, 0.42)],      # worn quilts that lie in the sun
+	"cloth_deep_moss": [Color(0.22, 0.27, 0.13), Color(0.62, 0.55, 0.42)],
+	"cloth_deep_wine": [Color(0.34, 0.11, 0.12), Color(0.62, 0.50, 0.32)],
+	"cloth_deep_rust": [Color(0.42, 0.18, 0.09), Color(0.62, 0.55, 0.42)],
+	"cloth_deep_brown": [Color(0.29, 0.19, 0.12), Color(0.60, 0.48, 0.32)],
 	"cloth_stripe": [Color(0.86, 0.8, 0.66), Color(0.68, 0.18, 0.15)],
 	"minster_cloth": [Color(0.36, 0.13, 0.12), Color(0.56, 0.45, 0.27)],
 	"cloth_gauze": [Color(0.97, 0.95, 0.93), Color(0.95, 0.82, 0.86)],

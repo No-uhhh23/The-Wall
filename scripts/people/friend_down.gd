@@ -9,7 +9,9 @@ signal went_down
 signal got_up(helped: bool)
 
 const REACH := 2.6            # m, from you to them
+const ARM := 1.08
 const HELP := 2.5             # s of holding the key
+const FADES := 0.25          # a try broken off is lost so much slower than it came: short gaps between blows add up
 const HELPED := 0.4           # share of their health
 const ALONE := 0.25
 const QUIET := 8.0            # s without a hunter near until they manage alone
@@ -250,9 +252,11 @@ func _help(delta: float) -> void:
 			to.y = 0.0
 			leader.face_dir = to
 			body.face_dir = -to
+			if to.length() > ARM and not leader.swimming:      # close enough to take hold of them
+				you.nudge(to.normalized() * minf((to.length() - ARM) * 6.0, 2.2))
 			helping = minf(helping + delta / HELP, 1.0)
 			if helping >= 1.0:
 				rise(HELPED, true)
 				host.shout(key, PeopleLines.RAID.up.pick_random())
 			return
-	helping = maxf(helping - delta / HELP, 0.0)
+	helping = maxf(helping - delta / HELP * FADES, 0.0)

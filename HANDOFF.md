@@ -226,6 +226,22 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The dead float.** (item 100) Killed while swimming, a person goes limp, sinks a little and rises onto their back (`PoseDriver._drift`, about 1.7 s), rocking with the same swell as the pack, which lies a metre beside them (`Combat` on death). Cloth in the water trails along the body (`ClothDriver.AFLOAT`). Reviving there blends back (`_come_round`). Dead creatures float too (`Mob._physics_dead`), those of stone sink (`DEAD_SINK`). The blow makes rings and a splash (`WaterWorld.stir`). Test: `tests/afloat_test.gd`.
 - **Locked-on shots lead their target.** (item 101) `Combatant.lead_point()` aims the player's bolts, arrows, orbs and lances where the locked foe will be: its ground speed smoothed over 0.15 s, at most 0.8 s ahead, not for a stagger or shove, stopped by walls. Orbs steer to that point too (`Projectile`), and the body follows it all the time instead of snapping at each shot (`_to_foe`, `FOLLOWS`). Free aim, rivals, companions and archers aim as before. Test: `tests/lead_test.gd`; hits by speed and range: `/mnt/project-files/overnight/tools/lead2.gd`.
 - **Fighting from the saddle.** (item 102) A ridden animal is a long shape (`Mount.edge`). `Combat.stand_in()` gives the edge of it in place of the rider: creatures measure their way and their reach from there (`Mob._at`), and give way when they are inside (`_stand_off`); the rider's reach starts there too, so blows landed and taken stay as on foot. With a melee weapon and a lock the horse keeps a near foe about 41 degrees off its neck on the sword side (`FOE_OFF_NECK`), the rider turns in the saddle (`Combatant.saddle_twist`, `PoseDriver._turn_in_saddle`); without a lock the blow goes where the player looks. New code that asks how far a player is should use `Combat.stand_in`. Test: `tests/saddle_fight_test.gd`; pictures: `/mnt/project-files/overnight/tools/saddle_shots2.gd`.
+- **Those who don't wake lie in beds, and you can sit with them.** `scripts/story/sleeper_bed.gd` (a carved bier in the
+  Shrine's stone, mattress, pillow, patchwork quilt, hands folded, breathing within 24 m, each one's own thing from
+  their `VIGIL` line), six places on the quiet north-east side of the fountain (`LongSleep.PLACES`, order of filling).
+  `LongSleep.prepare()` decides who fell asleep and builds the beds behind the loading curtain; `homecoming()` only tells.
+  `sleeper_company.gd`: a neighbour sits with them by day, Ottoline by night (while she wakes and isn't out herself);
+  gone during the raid; they change only while you are over 34 m away. `bedside.gd` (the fountain bench's sitting,
+  `fountain_seat.gd`, with another place, picture and words): "Sit with" really sits you down, camera on the face.
+  `OutpostHosts.show_center` has a soft dark band under the words. Eyes stay shut lying down (`VrmBody._face_lod`).
+  How each one's arms lie is worked out per body by `tools/sleepers/fold_hands.gd` (writes `sleeper_arms.gd`: arm turns and
+  how high the body is under the quilt): run it again after bodies, clothes or the bed change.
+  Nobody is drawn below the waist: legs shrink away and coat hems are drawn in (`_only_what_shows`, `_draw_in`), the quilt has one
+  shape for all from the hips down (`LEGS`). `VrmBody.lies` keeps body and clothes together lying down: without it the clothes sit
+  7 cm beside the body (true for anyone else who lies: fallen, asleep, swimming; not changed there).
+  Cost: a full body each frame was 3.2 ms for all seven, so only the one you sit with is worked out like anyone; the
+  others get three frames every 1.5 s and rise and sink every eighth frame (tools/sleepers_cost.gd there measures it).
+  Test: `tests/long_sleep_test.gd`; pictures: /mnt/project-files/overnight/tools/sleepers.gd.
 - **A companion who falls can be helped up.** At zero a companion beyond the Wall goes down on their knees (`FriendDown`, child of each
   companion; `Health.last_stand` asks it before anyone dies). `Combat.DOWN` on their body: nothing hits or hunts them. Hold "Talk / use" 2.5 s
   beside them (a blow, a roll or letting go breaks it off): up with 40 %. Quiet for 8 s: up alone with 25 %. The second time in a trip they go

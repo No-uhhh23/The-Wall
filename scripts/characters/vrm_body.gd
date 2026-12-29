@@ -80,6 +80,7 @@ static var _shaders := {} # render_mode + defines -> Shader
 var look: CharacterLook
 var own := true
 var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-only model)
+var lies := false            # somebody lying down: the body's hips and those of the clothes are a hand apart in height, and that turns with them
 var grip: RefCounted         # HandGrip: closes the fingers (null on a hair-only model)
 var hair_only := false
 var skel: Skeleton3D
@@ -1476,7 +1477,8 @@ func _face_lod(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		var at := look.global_position + Vector3(0, 1.5, 0)
 		_face_near = cam != null and look.is_visible_in_tree() \
-				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR and cam.is_position_in_frustum(at)
+				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR \
+				and (face.shut or cam.is_position_in_frustum(at))      # who sleeps lies down: the head isn't up there
 	if _face_near:
 		face.tick(delta)
 
@@ -1521,4 +1523,9 @@ func _apply() -> void:
 		turned[bi] = target
 		skel.set_bone_pose_rotation(bi, (over.transposed() * target).get_rotation_quaternion())
 		if piv == _hips_pivot:
-			skel.set_bone_pose_position(bi, _hips_rest + FLIP * (here.origin - (look._xf[piv] as Transform3D).origin) / _scale)
+			var stood: Transform3D = look._xf[piv]
+			if lies:
+				var apart := _hips_rest - FLIP * stood.origin / _scale
+				skel.set_bone_pose_position(bi, FLIP * here.origin / _scale + FLIP * (here.basis.orthonormalized() * stood.basis.orthonormalized().inverse()) * FLIP.inverse() * apart)
+			else:
+				skel.set_bone_pose_position(bi, _hips_rest + FLIP * (here.origin - stood.origin) / _scale)

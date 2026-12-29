@@ -18,7 +18,6 @@ extends Node
 ## Preload it: const LongSleep := preload("res://scripts/story/long_sleep.gd")
 
 const Foley := preload("res://scripts/polish/foley.gd")
-const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 ## Who the story takes first, if they can be spared, and after which chapter.
 const BEATS := [[&"mq4_lantern_mirefen", ["pell", "wren", "madge"]], [&"mq6_ash_and_oath", ["tam", "jory", "dorran"]]]
 const MOST := 6
@@ -27,7 +26,7 @@ const MAREN := "Maren"
 ## What people say of each of them, standing at the Shrine.
 const VIGIL := {
 	"pell": "Pell Brightwater. The Ledge has been quiet for days. Nobody had the heart to tell him he sang flat, and now nobody would mind.",
-	"tam": "Tam Fennick. First season. His pack is under the bench, buckled twice so nobody can take it again.",
+	"tam": "Tam Fennick. First season. His pack is under the bed, buckled twice so nobody can take it again.",
 	"wren": "Wren Ashdown. Ink on her fingers still. Somebody has put her last map in her hands, the right way up.",
 	"madge": "Margery Coyle. Three people have left coins beside her. She would have counted them by now.",
 	"jory": "Old Jory Thistle. He never trusted a bed he hadn't made himself. There is dog hair on the blanket.",
@@ -36,14 +35,29 @@ const VIGIL := {
 	"kes": "Kestrel Marrow. Both hands in plain sight, for once. It looks wrong.",
 	"ottoline": "Sister Ottoline. She sat up with the others, every night. Now they take turns sitting up with her.",
 	"mordecai": "Mordecai Thrale. He sold relics for thirty years. Somebody has put one back.",
-	"grenn": "Grenn Halvard. He takes up most of the bench. Nobody has asked him to move. Nobody ever did.",
+	"grenn": "Grenn Halvard. He takes up most of the bed. Nobody has asked him to move. Nobody ever did.",
 	"seraphine": "Seraphine Duval. Her sword is laid beside her, edge out, the way she would have insisted.",
 }
+
+const SleeperBed := preload("res://scripts/story/sleeper_bed.gd")
+const Bedside := preload("res://scripts/story/bedside.gd")
+const Company := preload("res://scripts/story/sleeper_company.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+## Round the quiet north-east side of the fountain, clear of its rune stones, the board and every road: degrees, in the
+## order they fill, so that few lie close together and many make a ring.
+const PLACES := [-56.0, -72.0, -40.0, -88.0, -24.0, -104.0]
+const ROUND := 12.7
 
 var hosts: OutpostHosts       # outpost only
 var beyond := false
 var shard := -1.0             # the light on the night of the raid, 100..0; below 0 = no raid
-var _lying: Dictionary = {}   # key -> Node3D
+var _lying: Dictionary = {}   # key -> SleeperBed
+var _places: Dictionary = {}  # key -> which of PLACES
+var _fresh: Array = []        # who fell asleep, not yet told
+var _owed := false            # ... one of them for your own deaths
+var _first := false           # ... and nobody slept before
+var _company: Node3D
+var _seat: Node
 var _kept: Dictionary = {}    # key -> their own body, hidden while they sleep
 var _tremor_t := 60.0
 var _bar: Control
@@ -133,100 +147,130 @@ func _on_killed(victim: Node, _killer: Node) -> void:
 		Journey.flags["sleep_debt"] = int(Journey.flags.get("sleep_debt", 0)) + 1
 
 
-## Called by StoryOutpost when the outpost has loaded: who did not wake while
-## you were gone? Returns the new sleepers.
+## Before the curtain lifts: who did not wake while you were gone, and a bed for everyone who sleeps. So nobody sees
+## them taken off the street, and none of it is built while you play.
+func prepare() -> void:
+	_owed = int(Journey.flags.get("sleep_debt", 0)) > 0
+	_first = sleepers().is_empty()
+	_fresh = _who_sleeps()
+	for i in 240:                      # the town's ground is there a moment after the town
+		if sleepers().is_empty() or not _ground(_place(0)).is_empty():
+			break
+		await Pace.next("sleepers: ground")
+		if is_inside_tree():
+			await get_tree().physics_frame
+		if not is_inside_tree():
+			return
+	for key: String in sleepers():
+		await lay_out(key)
+		if not is_inside_tree():
+			return
+
+
+## Called by StoryOutpost when the outpost has loaded. Returns the new sleepers.
 func homecoming() -> Array:
-	var fresh: Array = []
-	if not MainQuest.act_three_done():
-		var done: Array = Journey.flags.get("sleep_beats", [])
-		for beat: Array in BEATS:
-			var q: Dictionary = Journey.quests.get(String(beat[0]), {})
-			if q.get("state", "") != "done" or String(beat[0]) in done:
-				continue
-			done = done + [String(beat[0])]
-			for key: String in beat[1]:
-				if can_take(key) and take(key):
-					fresh.append(key)
-					break
-		Journey.flags["sleep_beats"] = done
-		if int(Journey.flags.get("sleep_debt", 0)) > 0:
-			Journey.flags["sleep_debt"] = 0    # one death or five, one person
-			var who := dearest()
-			if take(who):
-				fresh.append(who)
-	for key in sleepers():
+	if _fresh.is_empty():
+		_owed = int(Journey.flags.get("sleep_debt", 0)) > 0
+		_first = sleepers().is_empty()
+	var fresh := _fresh + _who_sleeps()
+	_fresh = []
+	for key: String in sleepers():
 		lay_out(key)
 	_dim_shrine()
 	return fresh
 
 
-## Puts a sleeper on a bier by the Shrine and takes them off the streets.
+func _who_sleeps() -> Array:
+	var fresh: Array = []
+	if MainQuest.act_three_done():
+		return fresh
+	var done: Array = Journey.flags.get("sleep_beats", [])
+	for beat: Array in BEATS:
+		var q: Dictionary = Journey.quests.get(String(beat[0]), {})
+		if q.get("state", "") != "done" or String(beat[0]) in done:
+			continue
+		done = done + [String(beat[0])]
+		for key: String in beat[1]:
+			if can_take(key) and take(key):
+				fresh.append(key)
+				break
+	Journey.flags["sleep_beats"] = done
+	if int(Journey.flags.get("sleep_debt", 0)) > 0:
+		Journey.flags["sleep_debt"] = 0    # one death or five, one person
+		var who := dearest()
+		if take(who):
+			fresh.append(who)
+	return fresh
+
+
+## The n-th place by the fountain, before the ground is known.
+func _place(n: int) -> Vector3:
+	var a := deg_to_rad(PLACES[n % PLACES.size()])
+	return hosts.spot("TourShrine") + Vector3(0, 0, -8.5) + Vector3(cos(a), 0, sin(a)) * ROUND
+
+
+func _ground(at: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 6, 0), at - Vector3(0, 6, 0), 1)
+	return hosts.get_parent().get_viewport().world_3d.direct_space_state.intersect_ray(q)
+
+
+## Puts a sleeper to bed by the Shrine and takes them off the streets. Comes back when the bed stands.
 func lay_out(key: String) -> void:
 	if beyond or _lying.has(key) or hosts == null:
 		return
 	var folk: Node = hosts.get_parent().get_node_or_null("PeopleOutpost")
 	if folk:
 		var npcs: Dictionary = folk.get("npcs")
-		var body: Variant = npcs.get(key)
-		if is_instance_valid(body):
-			folk.call("_set_present", body, false)   # kept, not freed: prompts still point at it
-			_kept[key] = body
+		var own: Variant = npcs.get(key)
+		if is_instance_valid(own):
+			folk.call("_set_present", own, false)   # kept, not freed: prompts still point at it
+			_kept[key] = own
 		npcs.erase(key)
-	var n := _lying.size()
-	var root := Node3D.new()
-	root.name = "Sleeper_" + key
-	add_child(root)
-	_lying[key] = root
-	# In two rows on the south side of the fountain, feet toward the crystal.
-	var c: Vector3 = hosts.spot("TourShrine") + Vector3(0, 0, -8.5)
-	var a := PI * 0.5 + (float(n % 3) - 1.0) * 0.42 + (0.21 if n >= 3 else 0.0)
-	var at := c + Vector3(cos(a), 0, sin(a)) * (11.6 if n < 3 else 14.6)
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 6, 0), at - Vector3(0, 6, 0), 1)
-	var hit := hosts.get_parent().get_viewport().world_3d.direct_space_state.intersect_ray(q)
-	root.global_position = hit.position if not hit.is_empty() else at
-	root.rotation.y = atan2(cos(a), sin(a))
-	var tm := TownMesh.new()
-	tm.box(Vector3(0, 0.28, 0), Vector3(0.95, 0.56, 2.2), "stone_big")
-	tm.box(Vector3(0, 0.6, 0), Vector3(0.86, 0.08, 2.1), "cloth_bed", Vector3.ZERO, false)
-	for s: Array in [[-0.62, -0.9, 0.26], [0.64, -0.5, 0.18], [-0.66, 0.7, 0.2], [0.6, 0.95, 0.3]]:
-		tm.cyl(Vector3(s[0], 0.0, s[1]), 0.05, s[2], "parchment", 7)
-		tm.blob(Vector3(s[0], float(s[2]) + 0.05, s[1]), Vector3(0.03, 0.06, 0.03), "candle", 6, 4)
-	tm.commit(root, "Bier")
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.72, 0.4)
-	light.light_energy = 0.9
-	light.omni_range = 3.5
-	light.position = Vector3(0, 1.1, 0)
-	root.add_child(light)
-	var i := PeopleRoster.info(key)
-	var b: Adventurer = load("res://scenes/characters/npc.tscn").instantiate()
-	b.display_name = i.name
-	b.class_id = i.cls
-	b.sex = i.sex
-	root.add_child(b)
-	b.remove_from_group("damageable")
-	b.position = Vector3(0, 0.78, 0.95)
-	b.rotation = Vector3(-PI * 0.5, 0, 0)
-	Wardrobe.regular(b, key)
-	var col := b.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if col:
-		col.disabled = true
-	b.process_mode = Node.PROCESS_MODE_DISABLED
-	hosts.add_interaction(func() -> Vector3: return root.global_position if is_instance_valid(root) else Vector3(0, -999, 0), 2.6,
+	var n := 0
+	while n in _places.values():
+		n += 1
+	_places[key] = n
+	var bed: Node3D = SleeperBed.new()
+	bed.name = "Sleeper_" + key
+	add_child(bed)
+	_lying[key] = bed
+	var at := _place(n)
+	var hit := _ground(at)
+	bed.global_position = hit.position if not hit.is_empty() else at
+	var a := deg_to_rad(PLACES[n % PLACES.size()])
+	bed.rotation.y = atan2(-cos(a), -sin(a))       # feet toward the crystal
+	var seat := bed.to_global(SleeperBed.SEAT * Vector3(0.8, 1, 1))
+	hosts.add_interaction(func() -> Vector3: return seat if _lying.has(key) else Vector3(0, -999, 0), 2.1,
 		func() -> String: return "Sit with %s" % PeopleRoster.short(key),
-		func() -> void: await hosts.dialogue.say([["", VIGIL.get(key, "%s, breathing, and not waking." % i.name)]]),
-		func() -> bool: return is_instance_valid(root) and asleep(key) and not hosts.intro_active)
+		func() -> void: await sit_with(key),
+		func() -> bool: return _lying.has(key) and asleep(key) and shard < 0.0 and not hosts.intro_active and not (_seat and _seat.is_open))
+	if _company == null:
+		_company = Company.new()
+		_company.name = "Company"
+		_company.sleep = self
+		add_child(_company)
+	await bed.build(key, hosts.player)
 
 
-## Everyone who woke gets off the bier and goes back to their day.
+## You sit down by them, look at their face, and stay as long as you like.
+func sit_with(key: String) -> void:
+	if _seat == null:
+		_seat = Bedside.new()
+		_seat.name = "Bedside"
+		add_child(_seat)
+	await _seat.sit_by(_lying[key], hosts, VIGIL.get(key, "%s, breathing, and not waking." % PeopleRoster.info(key).name))
+
+
+## Everyone who woke gets out of bed and goes back to their day.
 func rise() -> void:
 	var folk: Node = hosts.get_parent().get_node_or_null("PeopleOutpost") if hosts else null
 	for key: String in _lying.keys():
 		if asleep(key):
 			continue
 		if is_instance_valid(_lying[key]):
-			(_lying[key] as Node3D).visible = false
+			_lying[key].queue_free()
 		_lying.erase(key)
+		_places.erase(key)
 		if folk and is_instance_valid(_kept.get(key)):
 			(folk.get("npcs") as Dictionary)[key] = _kept[key]
 			folk.call("_set_present", _kept[key], true)
