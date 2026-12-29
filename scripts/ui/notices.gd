@@ -62,6 +62,7 @@ static var told: Array[String] = []      # tests: the last things shown, newest 
 
 var _notice := {}                # {text, title, for, quick, until, sound}
 var _notices: Array[Dictionary] = []
+var _later: Array[Dictionary] = []      # praise, for when the fight is over
 var _notice_t := 0.0             # how long it has been up
 var _line := {}                  # {who, text, for, shout, until}
 var _lines: Array[Dictionary] = []
@@ -94,6 +95,14 @@ var _or_words: Label
 static func tell(text: String, seconds := 0.0, title := "", sound := &"") -> void:
 	if _it and text != "":
 		_it._add_notice({"text": text, "title": title, "for": seconds if seconds > 0.0 else _reading(text), "quick": false, "sound": sound})
+
+
+const FIGHT_OVER := 3.0          # seconds without one
+
+## Praise and the like: not over a fight, but once it has been over for a moment.
+static func after_fight(text: String, seconds: float, title := "", sound := &"") -> void:
+	if _it and text != "":
+		_it._later.append({"text": text, "title": title, "for": seconds, "quick": false, "sound": sound})
 
 
 ## News that must not wait behind the hints and deeds.
@@ -317,6 +326,10 @@ func _covered() -> bool:
 
 
 func _tick_notice(delta: float) -> void:
+	if not _later.is_empty() and quiet_for() >= FIGHT_OVER:
+		for n in _later:
+			_add_notice(n)
+		_later.clear()
 	if not _notice.is_empty():
 		_notice_t += delta
 		var stay: float = _notice["for"]

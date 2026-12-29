@@ -55,7 +55,31 @@ func _run() -> void:
 	await _sec(2.6)
 	ok(_shows("beyond") and Tips.seen("beyond"), "then it comes")
 
+	# A deed earned in a fight.
+	await _sec(12.0)
+	if Notices._it == null:
+		var own := Notices.new()
+		root.add_child(own)
+	current_scene = world
+	await _sec(1.0)
+	Notices.told.clear()
+	_bite()
+	await _sec(0.1)
+	Notices.after_fight("A deed.", 4.2, "Deed earned")
+	await _fight(3.0)
+	ok(Notices.told.is_empty() and not Notices.busy(), "a deed waits too, and holds nothing else up")
+	while Notices.in_fight(): await process_frame
+	await _sec(2.0)
+	ok(Notices.told.is_empty(), "a breath")
+	await _sec(1.5)
+	ok("A deed." in Notices.told, "then it is told")
+	await _sec(6.0)
+
 	# A fight begins under it.
+	Tips.reset()
+	hud.tip("beyond", Tips.title("beyond"), Tips.text("beyond"))
+	await _sec(2.0)
+	ok(_shows("beyond"), "no fight: a card comes at once")
 	await _fight(1.0)
 	ok(hud._tip.modulate.a < 0.05 and not hud.card_up() and not Tips.seen("beyond"), "a fight begins: it goes")
 	await _fight(3.0)

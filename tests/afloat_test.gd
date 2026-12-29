@@ -7,6 +7,7 @@ const KINDS := [&"duskwing_bat", &"crag_gryphon", &"cinder_imp", &"lakemaw"]
 
 func _run() -> void:
 	_learn_all("metal")
+	await _drowned()
 	for deep: float in [8.0, 1.0, 0.0]:      # m of water over the ground
 		await _place(deep)
 		for id: StringName in KINDS:
@@ -70,6 +71,52 @@ func _run() -> void:
 	LootBag.ashore = Callable()
 	print("RESULT %d checks, %d failed" % [checks, fails.size()])
 	OS.kill(OS.get_process_id())
+
+
+## The body floats: face up at the surface, the pack beside it; and comes round from there without a jump.
+func _drowned() -> void:
+	await _place(8.0)
+	var p := _spawn_player("metal")
+	p.global_position = Vector3(0, -1.35, 0)
+	await _wait(1.0)
+	ok(p.swimming, "it swims before the blow")
+	PlayerData.gold = 40
+	var hips: Node3D = p.look.get_slot("hips")
+	var last := hips.global_position
+	var far := 0.0
+	Combat.deal_damage(null, p, 99999.0, {"true_damage": true})
+	for i in 150:
+		await physics_frame
+		await process_frame
+		far = maxf(far, hips.global_position.distance_to(last))
+		last = hips.global_position
+	ok(far < 0.12, "the body rises without a jump (most in a frame %.3f m)" % far)
+	ok(absf(hips.global_position.y + 0.1) < 0.12, "the hips are just under the surface (%.2f)" % hips.global_position.y)
+	ok(hips.global_basis.z.normalized().y < -0.85, "it lies on its back (%.2f)" % hips.global_basis.z.normalized().y)
+	var bag := _bag()
+	if bag:
+		ok(Vector2(bag.global_position.x - last.x, bag.global_position.z - last.z).length() > 0.7, "the pack drifts beside it")
+	far = 0.0
+	p.get_node("Health").revive()
+	for i in 90:
+		await physics_frame
+		await process_frame
+		far = maxf(far, hips.global_position.distance_to(last))
+		last = hips.global_position
+	ok(far < 0.15, "it comes round without a jump (most in a frame %.3f m)" % far)
+	ok(hips.global_basis.y.y > 0.7, "and treads water again")
+	# A creature floats, one of stone sinks.
+	for id: StringName in [&"thornback_boar", &"slag_golem"]:
+		var m := Mob.create(id, 5)
+		m.position = Vector3(3, 1.0, 0)
+		m.ground_height = func(_x: float, _z: float) -> float: return -8.0
+		world.add_child(m)
+		await _wait(0.5)
+		m.global_position = Vector3(3, -1.5, 0)
+		Combat.deal_damage(null, m, 99999.0, {"true_damage": true})
+		await _wait(4.0)
+		ok((m.global_position.y > -1.0) == (id == &"thornback_boar"), "%s lies at %.1f" % [id, m.global_position.y])
+		m.queue_free()
 
 
 func _place(deep: float) -> void:

@@ -2,7 +2,7 @@ extends MenuTab
 ## Settings: the start menu's SettingsPanel (shared, so options live in one
 ## place) when it exists, the controls at a glance, and the way out.
 
-var _waits: Label
+var _lost: Label
 var _holder: Control
 
 
@@ -14,6 +14,13 @@ func _ready() -> void:
 	var left := UiTheme.vbox(10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
+	_lost = UiTheme.label("Controller lost. The world waits.")
+	_lost.add_theme_font_override("font", UiTheme.font("heading_bold"))
+	_lost.add_theme_font_size_override("font_size", 26)
+	_lost.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+	_lost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lost.hide()
+	left.add_child(_lost)
 	var panel_script := _global_script(&"SettingsPanel")
 	if panel_script:
 		var scroll := ScrollContainer.new()
@@ -61,9 +68,7 @@ func _ready() -> void:
 	right.add_child(grid)
 	right.add_child(UiTheme.spacer())
 	right.add_child(section("Leave"))
-	_waits = UiTheme.label("", "Italic", true)
-	right.add_child(_waits)
-	say_pad_lost(false)
+	right.add_child(UiTheme.label("The world waits while you are here.", "Italic"))
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
 	resume.pressed.connect(func(): menu.close())
 	right.add_child(resume)
@@ -86,9 +91,7 @@ func _ready() -> void:
 
 ## The controller dropped out: the page came by itself and says why.
 func say_pad_lost(lost: bool) -> void:
-	if _waits:
-		_waits.text = "Controller lost. The world waits." if lost else "The world waits while you are here."
-		_waits.modulate = Color(1.5, 1.2, 0.6) if lost else Color.WHITE
+	_lost.visible = lost
 
 
 static func _global_script(n: StringName) -> Script:

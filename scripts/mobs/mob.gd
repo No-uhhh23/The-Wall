@@ -474,7 +474,9 @@ func _on_death_beat(kind: StringName, strength: float) -> void:
 	var ground := global_position
 	match kind:
 		&"impact", &"land":
-			if rig.death_fx != &"shatter" or kind == &"impact":
+			if _drifts:      # rolls over in the water: no dust there
+				WaterWorld.stir(self, clampf(cs.x * 0.4 * strength, 0.3, 1.0))
+			elif rig.death_fx != &"shatter" or kind == &"impact":
 				var spread := minf(cs.x, cs.y * 0.6) * 1.4 * strength
 				if flying:
 					spread *= 0.5
@@ -2453,6 +2455,11 @@ func _face(point: Vector3, delta: float, rate: float) -> void:
 	rotation.y = lerp_angle(rotation.y, yaw, clampf(rate * delta, 0.0, 1.0))
 
 
+const WaterWorld := preload("res://scripts/water/water_world.gd")
+const DEAD_DEEP := 0.55       # of its width, under the surface
+const DEAD_SINK: Array[StringName] = [&"slag_golem", &"crag_sentinel", &"hoodoo_gargant", &"shardling"]      # stone
+var _drifts := false
+
 func _physics_dead(delta: float) -> void:
 	if poses:
 		_move(Vector3.ZERO, null, delta)
@@ -2461,9 +2468,24 @@ func _physics_dead(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 	# Everything falls: it may have been flying, or skid off over a drop.
 	# There is no collision layer now, so stop at the ground.
-	velocity += get_gravity() * delta
 	global_position += Vector3(velocity.x, 0, velocity.z) * delta
 	var gy := GroundRest.height_under(self, global_position, ground_height)
+	# In deep water it comes up and floats, as its loot does (LootBag), most of it under the surface.
+	var float_y := Adventurer.water_at(global_position.x, global_position.z) - collision_size().x * DEAD_DEEP
+	if float_y > gy + 0.3 and global_position.y < float_y + 0.4 and not mob_id in DEAD_SINK:
+		if not _drifts:
+			_drifts = true
+			if global_position.y < float_y - 0.2 or rig.lying_down() < 0.1:
+				WaterWorld.stir(self, clampf(collision_size().x * 0.4, 0.3, 1.0))
+			if flying:
+				rig.landed()
+		velocity.y = lerpf(velocity.y, clampf((float_y - global_position.y) * 1.6, -1.5, 1.2), 1.0 - exp(-5.0 * delta))
+		global_position.y += velocity.y * delta
+		rotation.x = sin(_state_t * 1.1) * 0.04
+		rotation.z = sin(_state_t * 1.7) * 0.05
+		_dead_wait()
+		return
+	velocity += get_gravity() * delta
 	var stood := global_position.y - gy < 0.35 and velocity.y <= 0.0 and not (flying and rig._landed_at < 0.0)
 	if stood or global_position.y + velocity.y * delta <= gy:
 		global_position.y = gy
@@ -2472,9 +2494,14 @@ func _physics_dead(delta: float) -> void:
 		global_position.y += velocity.y * delta
 	rest.tick(delta, rig.lying_down(), rig.spots(), collision_size().x * 0.45)
 	rig.move_speed = 0.0
-	var t := -_state_t
 	if flying and rig and global_position.y <= gy + 0.05:
 		rig.landed()
+	_dead_wait()
+
+
+## It lies there for a while, and is gone.
+func _dead_wait() -> void:
+	var t := -_state_t
 	if not _hazards.is_empty():
 		return
 	if rig and rig.is_gone() and rig._beats.is_empty() and t > 1.2:

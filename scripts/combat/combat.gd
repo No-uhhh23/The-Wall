@@ -643,7 +643,10 @@ static func on_death(victim: Node3D, killer: Node) -> void:
 	if bag.dropped_by_local_player:
 		bag.appear_delay = 1.0
 	victim.get_parent().add_child(bag)
-	bag.lay(_ground_below(victim))
+	var at := _ground_below(victim)
+	if victim.get("swimming") == true and victim.get("look") is Node3D:      # floats beside the body, not through it
+		at = victim.global_position + (victim.look as Node3D).global_basis.x.normalized() * 1.0
+	bag.lay(at)
 	bag.follow(victim)
 	# Your own pack beyond the Wall stays where you fell (saved, on the map)
 	# until you or someone else takes it (scripts/combat/fallen_pack.gd).
