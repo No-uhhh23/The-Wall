@@ -7,6 +7,7 @@ extends Node3D
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
+const Mats := preload("res://scripts/outpost/town/town_mats.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const Arms := preload("res://scripts/story/sleeper_arms.gd")
@@ -20,13 +21,19 @@ const BED := 0.545             # the top of the mattress
 const WIDE := 1.36
 const LONG := 2.56
 ## Worn quilts: a border, two cloths, and the oat they were eked out with.
-const STUFFS := [["cloth_slate", "cloth_brown", "cloth_slate", "cloth_oat", "cloth_brown"], ["cloth_brown", "cloth_moss", "cloth_oat", "cloth_moss", "cloth_brown"],
-	["cloth_moss", "cloth_slate", "cloth_moss", "cloth_oat", "cloth_slate"], ["cloth_wine", "cloth_brown", "cloth_oat", "cloth_wine", "cloth_brown"],
-	["cloth_slate", "cloth_rust", "cloth_oat", "cloth_slate", "cloth_rust"]]
+const STUFFS := [["cloth_deep_slate", "cloth_deep_brown", "cloth_deep_slate", "cloth_oat", "cloth_deep_brown"], ["cloth_deep_brown", "cloth_deep_moss", "cloth_oat", "cloth_deep_moss", "cloth_deep_brown"],
+	["cloth_deep_moss", "cloth_deep_slate", "cloth_deep_moss", "cloth_oat", "cloth_deep_slate"], ["cloth_deep_wine", "cloth_deep_brown", "cloth_oat", "cloth_deep_wine", "cloth_deep_brown"],
+	["cloth_deep_slate", "cloth_deep_rust", "cloth_oat", "cloth_deep_slate", "cloth_deep_rust"]]
 const QUILT_FROM := -0.10
 const SEAT := Vector3(-1.34, 0, -0.42)       # where you sit down beside them
 const REST := 1.5              # s between two looks after them, and how many frames one takes
 const LOOK_AFTER := 3
+## Sleeves are wide stiff tubes, and from the foot of the bed you look right into them: how wide each one's are at the
+## wrist, and the lining that closes round it.
+const CUFFS := {"tam": [0.037, "cloth_brown"], "madge": [0.043, "cloth_deep_wine"], "mordecai": [0.044, "cloth_deep_slate"], "ottoline": [0.040, "cloth_deep_brown"],
+	"jory": [0.036, "cloth_brown"], "wren": [0.031, "cloth_purple"], "pell": [0.036, "cloth_deep_brown"], "dorran": [0.034, "cloth_deep_slate"]}
+const SKIRTS := ["kes", "ottoline", "wren", "seraphine", "madge", "jory"]      # coat tails and skirts: the quilt lies wider over the legs
+const LEATHER := [0.034, "cloth_deep_brown"]
 const NEAR := 24.0             # m: from here on they breathe
 ## On the back. The arms are each one's own (SleeperArms).
 const LIE := {
@@ -113,7 +120,7 @@ func _linen() -> void:
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
 	if key == "wren":                    # her last map under her hands, the right way up for her
 		Stall.chart(on, Vector3.ZERO, Vector2(0.40, 0.30), J.dice(5), false)
-		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.014, 0.14)))
+		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.007, 0.15)))
 	elif key == "jory":                  # the dog's place, at his feet
 		Stall.hide(on, Transform3D.IDENTITY, 0.80, "fur", J.dice(3))
 		_spread(on, Transform3D(Basis(Vector3.UP, 0.5) * flat, Vector3(0.04, 0.016, 0.66)))
@@ -128,9 +135,10 @@ func _spread(tm: TownMesh, at: Transform3D) -> void:
 		for k in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_arrays(k)
 			var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var lift := 0.010 if k > 0 and key == "wren" else 0.0      # the ink stays on top of the paper
 			for n in points.size():
 				var p := at * (mi.transform * points[n])
-				points[n] = p + Vector3(0, quilt_at(p.x, p.z).y, 0)
+				points[n] = p + Vector3(0, quilt_at(p.x, p.z).y + lift, 0)
 			a[Mesh.ARRAY_VERTEX] = points
 			for slot: int in [Mesh.ARRAY_NORMAL]:
 				var turned: PackedVector3Array = a[slot]
@@ -163,7 +171,7 @@ func quilt_at(x: float, z: float) -> Vector3:
 	var i := int(k)
 	var top := lerpf(tops[i], tops[i + 1], smoothstep(0.0, 1.0, k - i)) + 0.018
 	var high := maxf(top - BED - 0.02, 0.0) * smoothstep(1.272, 1.235, z)
-	var wide := lerpf(0.34, 0.27, clampf(z / 1.2, 0.0, 1.0)) * (1.14 if key == "grenn" else 1.0)
+	var wide := lerpf(0.34, 0.27 if key not in SKIRTS else 0.40, clampf(z / 0.7, 0.0, 1.0) if key in SKIRTS else clampf(z / 1.2, 0.0, 1.0)) * (1.14 if key == "grenn" else 1.0)
 	return Vector3(x, BED + 0.02 + high * exp(-pow(absf(x) / wide, 3.0)), z)
 
 
@@ -257,9 +265,41 @@ func _lay_down() -> void:
 		d.lie = LIE.merged(arms, true)
 		d.lie.erase("tops")
 		d.begin_wake(true)
+	_cuffs()
 	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.45, 0.80)       # over the pillow
 	body.visible = true
 	body.reset_physics_interpolation()
+
+
+func _cuffs() -> void:
+	var how: Array = CUFFS.get(key, LEATHER)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [Vector2(how[0], -0.005), Vector2(how[0] * 0.9, -0.012), Vector2(0.026, -0.019), Vector2(0.014, -0.022), Vector2(0.0, -0.023)]     # inwards, round the wrist
+	for j in rings.size():
+		for i in 21:
+			var round_ := Vector3(cos(TAU * i / 20.0), 0, sin(TAU * i / 20.0))
+			var slope: Vector2 = rings[mini(j + 1, 4)] - rings[maxi(j - 1, 0)]
+			st.set_normal((round_ * slope.y - Vector3.UP * slope.x).normalized())
+			st.set_uv(Vector2(0.4 + 0.004 * i, 0.4 + 0.02 * j))       # the middle of the cloth: no trim
+			st.add_vertex(round_ * rings[j].x + Vector3.UP * rings[j].y)
+	for j in rings.size() - 1:
+		for i in 20:
+			var k := j * 21 + i
+			for n: int in [k, k + 1, k + 21, k + 1, k + 22, k + 21]:
+				st.add_index(n)
+	st.set_material(Mats.get_mat(how[1]))
+	var cuff := st.commit()
+	for side: String in ["l", "r"]:
+		var arm: Node3D = body.look.get_slot("elbow_" + side)
+		var hand: Vector3 = arm.to_local((body.look.get_slot("hand_" + side) as Node3D).global_position)
+		var on := MeshInstance3D.new()
+		on.name = "Cuff"
+		on.mesh = cuff
+		on.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		on.visibility_range_end = 14.0
+		arm.add_child(on)
+		on.transform = Transform3D(Basis(Quaternion(Vector3.UP, hand.normalized())), hand)
 
 
 ## They breathe while somebody is near enough to see it. A whole body worked out every frame is dear, and six of them

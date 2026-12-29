@@ -42,6 +42,7 @@ func _run() -> void:
 		await _lie(base.merged(APART, true))
 		var tops := _tops()
 		bed.tops = tops
+		_over_hems(tops)
 		var pose := {}
 		for round_ in 3:                 # the wrists move a little with everything above them
 			for side: String in ["l", "r"]:
@@ -51,6 +52,7 @@ func _run() -> void:
 		for side: String in ["l", "r"]:
 			off.append("%.3f" % _at("hand_" + side).distance_to(_goal(key, side)[0]))
 		print("ARMS %s tops %s wrists off %s elbows %s %s" % [key, tops, off, _at("elbow_l").snapped(Vector3.ONE * 0.01), _at("elbow_r").snapped(Vector3.ONE * 0.01)])
+		tops = _round(tops)
 		out += "\t\"%s\": {\"tops\": %s,\n" % [key, tops]
 		for s: String in pose:
 			var v: Vector3 = pose[s]
@@ -93,9 +95,9 @@ func _finger(side: String) -> Vector3:
 	return _at("hand_" + side)
 
 
-## How high the body is along its middle, arms out of the way.
-func _tops() -> Array:
-	var tops := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+## Every other point of the body and its clothes, in the bed's frame.
+func _points() -> PackedVector3Array:
+	var all := PackedVector3Array()
 	for m: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
 		if not m.is_visible_in_tree() or m.mesh == null or m.skin == null:
 			continue
@@ -121,12 +123,44 @@ func _tops() -> Array:
 					var w := weights[n * per + j]
 					if w > 0.0:
 						p += binds[bones[n * per + j]] * points[n] * w
-				var k := floori((p.z + 0.25) / 0.1)
-				if absf(p.x) < 0.14 and k >= 0 and k < tops.size() and p.y < 1.3:
-					tops[k] = maxf(tops[k], p.y)
+				all.append(p)
+	return all
+
+
+## How high the body is along its middle, arms out of the way.
+func _tops() -> Array:
+	var tops := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for p in _points():
+		var k := floori((p.z + 0.25) / 0.1)
+		if absf(p.x) < 0.14 and k >= 0 and k < tops.size() and p.y < 1.3:
+			tops[k] = maxf(tops[k], p.y)
 	for k in range(tops.size() - 1, 0, -1):       # the quilt falls a hand past their toes, not on them
 		if tops[k] < tops[k - 1] and (k == tops.size() - 1 or tops[k] < 0.5):
 			tops[k] = tops[k - 1]
+	return _round(tops)
+
+
+## Coat tails and skirts spread wider than the body: where one comes through, the quilt lies a little fuller there.
+func _over_hems(tops: Array) -> void:
+	var all := _points()
+	for again in 6:
+		var through := []
+		through.resize(tops.size() + 1)
+		through.fill(0.0)
+		for p in all:
+			if p.z > 0.15 and p.z < 1.2 and absf(p.x) < 0.42:
+				var k := floori((p.z + 0.2) / 0.1)
+				var over: float = p.y + 0.008 - bed.quilt_at(p.x, p.z).y
+				through[k] = maxf(through[k], over)
+				through[k + 1] = maxf(through[k + 1], over)
+		if through.max() < 0.001:
+			return
+		for k in tops.size():
+			tops[k] = tops[k] + through[k]
+	print("ARMS  still through the quilt somewhere")
+
+
+func _round(tops: Array) -> Array:
 	return tops.map(func(y: float) -> float: return snappedf(y, 0.001))
 
 
