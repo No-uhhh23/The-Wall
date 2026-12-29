@@ -134,12 +134,17 @@ func _run() -> void:
 	check(story.hosts.dialogue.is_open and Vector2(p.global_position.x - seat_at.x, p.global_position.z - seat_at.z).length() < 0.4, "you sit on the stool beside them while it is said")
 	await wait(3.0)
 	await shot("sit")
+	check(not story.sleep._seat.is_processing_input(), "the keys belong to the words meanwhile")
 	while story.hosts.dialogue.is_open:
 		story.hosts.dialogue._advanced.emit()
 		await wait(0.2)
 	await wait(1.0)
 	check(story.sleep._seat.is_open and story.sleep._seat.seated, "and stay as long as you like")
-	story.sleep._seat._leave = true
+	check(story.sleep._seat.is_processing_input(), "and to you afterwards")
+	var e := InputEventAction.new()
+	e.action = "interact"
+	e.pressed = true
+	Input.parse_input_event(e)
 	for i in 40:
 		if not story.sleep._seat.is_open:
 			break

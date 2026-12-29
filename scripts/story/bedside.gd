@@ -13,11 +13,15 @@ var _words := ""
 var _low := 1.0           # 1 while the words stand at the foot of the picture: their face is kept clear above them
 
 
+func _ready() -> void:
+	add_to_group("modal_ui")
+	set_process(false)
+	set_process_input(false)       # the first presses belong to the words
+
+
 func sit_by(bed: Node3D, p_hosts: Node, words: String) -> void:
 	if is_open:
 		return
-	if not is_in_group("modal_ui"):
-		add_to_group("modal_ui")
 	court = bed
 	hosts = p_hosts
 	player = hosts.player
@@ -57,6 +61,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(court):       # they woke
 		_leave = true
 		return
+	if hosts.dialogue.is_open:
+		_stay = minf(_stay, 0.5)           # nobody walks off in the middle of a sentence
 	super(delta)
 	if seated and _k >= 1.0 and not hosts.dialogue.is_open:
 		_low = move_toward(_low, 0.0, delta * 0.4)
