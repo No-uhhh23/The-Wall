@@ -33,7 +33,7 @@ const LOOK_AFTER := 3
 ## wrist, and the lining that closes round it.
 const CUFFS := {"tam": [0.037, "cloth_brown"], "madge": [0.043, "cloth_deep_wine"], "mordecai": [0.044, "cloth_purple"], "ottoline": [0.040, "cloth_deep_brown"],
 	"jory": [0.036, "cloth_brown"], "wren": [0.031, "cloth_purple"], "pell": [0.036, "cloth_deep_brown"], "dorran": [0.034, "cloth_deep_slate"]}
-const SLIM := {"madge": 0.84, "mordecai": 0.84, "ottoline": 0.84, "tam": 0.90}
+const SLIM := {"madge": 0.84, "mordecai": 0.84, "ottoline": 0.84, "tam": 0.90, "wren": 0.62}
 const LEATHER := [0.034, "cloth_deep_brown"]
 const NEAR := 24.0             # m: from here on they breathe
 ## On the back. The arms are each one's own (SleeperArms).
@@ -121,7 +121,7 @@ func _linen() -> void:
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
 	if key == "wren":                    # her last map under her hands, the right way up for her
 		Stall.chart(on, Vector3.ZERO, Vector2(0.40, 0.30), J.dice(5), false)
-		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.004, 0.17)))
+		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.014, 0.17)))
 	elif key == "jory":                  # the dog's place, at his feet
 		Stall.hide(on, Transform3D.IDENTITY, 0.80, "fur", J.dice(3))
 		_spread(on, Transform3D(Basis(Vector3.UP, 0.5) * flat, Vector3(0.04, 0.016, 0.66)))
