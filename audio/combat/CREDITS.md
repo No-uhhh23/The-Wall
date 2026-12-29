@@ -18,6 +18,9 @@ CC0 (public domain, no attribution required, credited with thanks):
   "Metal impact sounds" — https://opengameart.org/content/metal-impact-sounds
   "15 vocal male strain/hurt/pain/jump sounds" — https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds
   "Female hurt grunts groans" — https://opengameart.org/content/female-hurt-grunts-groans
+- Eating and drinking (`swallow_*`, `uncork_*`): "Liquid bottle drink set" by qubodup, OpenGameArt — https://opengameart.org/content/liquid-bottle-drink-set
+- `bite_1` to `bite_3`: "7 eating crunches", OpenGameArt — https://opengameart.org/content/7-eating-crunches
+- `bite_4`: "Apple bite", OpenGameArt — https://opengameart.org/content/apple-bite
 
 OGA-BY 3.0 (attribution required, keep this line in the game's credits):
 - "Fleshy Fight Sounds" by Will Leamon, OpenGameArt — https://opengameart.org/content/fleshy-fight-sounds

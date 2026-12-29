@@ -968,21 +968,30 @@ func _sip_layer(delta: float) -> void:
 	var k := _tall()
 	var head: Node3D = look.get_slot("head")
 	var tip := smoothstep(0.55, 1.0, _sip_k)
-	head.rotation.x += (0.06 if _sip_eats else 0.24) * tip * _sip_w
+	# Seen from behind the hero the body would hide it all: the head turns over that shoulder and goes back, the elbow is out.
+	var turned := -sx * 0.55 * tip * _sip_w
+	head.rotation.y += turned
+	head.rotation.x += (0.08 if _sip_eats else 0.34) * tip * _sip_w
+	var chest: Node3D = look.get_slot("chest")
+	if chest:
+		chest.rotation.y += turned * 0.3
 	var off: Array[Vector3] = _seen_off(_sip_side)          # Lily's own body: her hand is not where the pivots have it
 	var mouth := head.global_transform.orthonormalized() * (SIP_MOUTH * k) + off[1]
 	var hips: Node3D = look.get_slot("hips")
 	var belt := hips.global_position + flat * (Vector3(SIP_BELT.x * sx, SIP_BELT.y, SIP_BELT.z) * k)
 	var neck := Vector3.UP
-	var at := mouth + flat * Vector3(sx * 0.01, -0.055, -0.035) * k
+	var face := flat * Basis(Vector3.UP, turned * 1.3)
+	var at := mouth + face * Vector3(sx * 0.01, -0.055, -0.035) * k
 	if not _sip_eats:
 		# The neck of the flask points at the lips; its foot rises as it empties.
-		neck = (flat * Vector3(-sx * 0.3, lerpf(1.0, -0.06, tip), 0.95 * tip + 0.15)).normalized()
+		neck = (face * Vector3(-sx * 0.3, lerpf(1.0, -0.06, tip), 0.95 * tip + 0.15)).normalized()
 		at = mouth - neck * 0.115
 	at = belt.lerp(at, _sip_k) + flat * Vector3(sx * 0.02, 0.0, -0.13) * sin(_sip_k * PI) * k
 	var to := belt + flat * Vector3(sx * 0.12, 0.1, 0.05) - at
 	var hand: Node3D = look.get_slot("hand_" + _sip_side)
+	_elbow_out = tip * _sip_w
 	_place_hand(_sip_side, at - off[0], _round_haft(_sip_side, neck, to if to.length_squared() > 0.01 else Vector3.DOWN), _sip_w)
+	_elbow_out = 0.0
 	_sip_was = [flat.inverse() * (hand.global_position - look.global_position), flat.inverse() * (head.global_position - look.global_position)]
 	if s and is_instance_valid(s.thing) and off[0] != Vector3.ZERO:
 		s.thing.position = (s.thing.get_meta(&"at") as Vector3) + hand.global_basis.inverse() * (off[0] as Vector3)
@@ -1106,7 +1115,7 @@ func _place_hand(s: String, at: Vector3, turn: Basis, w: float, haft := Vector3.
 	var n := to.normalized().normalized()
 	var side := -1.0 if s == "l" else 1.0
 	var flat := look.global_basis.orthonormalized() * Basis(Vector3.UP, _spin)
-	var rest := flat * Vector3(side * 0.7, -1.0, 0.35)
+	var rest := flat * Vector3(side * 0.7, -1.0, 0.35).lerp(Vector3(side * 1.6, -0.25, 0.3), _elbow_out)
 	rest = (rest - n * rest.dot(n)).normalized()
 	var ease := turn.y - n * turn.y.dot(n)
 	var perp := rest + ease * 1.3
@@ -1151,6 +1160,7 @@ func _place_hand(s: String, at: Vector3, turn: Basis, w: float, haft := Vector3.
 	_set_forearm(el, hand, goal_sh * Basis(Vector3.RIGHT, u.angle_to(f)), turn, u.angle_to(f), w)
 
 
+var _elbow_out := 0.0    # 1: the elbow is lifted to the side (drinking)
 var _elbow_at := {}      # "l"/"r" -> how far the elbow is raised from hanging (radians)
 var _roll_at := {}       # ...and how far the fist is turned round the haft
 

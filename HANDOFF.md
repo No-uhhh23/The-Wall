@@ -203,6 +203,15 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   (`_deep_at`). Creatures steered by a brain (MobHabits: otters) see to it themselves. Test: `tests/shore_test.gd`;
   all kinds: overnight/tools/swimmer.gd, real lakes: overnight/tools/lakes.gd.
 - **A real pause (item 96).** Esc's settings page holds the world still, in town and beyond. Everything that pauses goes through `WorldHold` (scripts/essentials/world_hold.gd): `hold(who, on)`; `alone()` is where an online game says no. The game clock (`Combat.now_msec`) stands still too. **Timers in play code must be `create_timer(seconds, false)`**, or they run on through a pause (`tests/pause_test.gd` looks through all scripts). Losing the window beyond the Wall opens the settings page (not in talks, loading or scripted runs: `GameMenu.heeds_window`); any page that is open holds the world while the window is away. The other pages stay live, and the first blow that hurts shuts them in its own frame (`GameMenu._on_hurt`; poison already at work doesn't; menu keys are ignored for 0.4 s after it; nothing is written to disk). The sound bars play a sample once they rest, since the world is silent. The first time a creature turns its back on a swimmer a tip says why.
+- **Eating and drinking you can see (item 97).** `Sip` (`scripts/combat/sip.gd`, child "Sip" of the player) is the one way to
+  use a healing item, from the quick heal key and from the pack: the free hand takes the thing from the belt to the mouth,
+  walking pace, no blow or power meanwhile. Swallow after 0.68 s: only then is the item used up (`PlayerData.use_up`), and
+  health flows back over 0.6 s; the next one 3 s after the last. A roll or a new guard before the swallow breaks it off and
+  costs nothing, a blow does not. Swimming and riding: same times, no motion. The motion is `PoseDriver._sip_layer` (elbow out
+  and head over the shoulder, so it reads from behind); a shield goes to the back meanwhile (`Equipment.tuck`). Things to eat are
+  baked (`tests/loot_bake.gd`: run it after adding one). A blow also shuts shops, stash, mount shop and songbook beyond
+  (`PlayerAssist._shut_counters`), and clicks and page keys pressed just after a blow shut a page are swallowed
+  (`GameMenu._late`). Tests: `tests/sip_test.gd`; `tests/fight_lessons_test.gd` needs a window (headless it fails 9 checks).
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
   pack somewhere else, or without one outward as far as the ground lets it, up to 26 m (`_as_far_as`), over no edge (`_walkable`, `_edge_ahead`, also while staggered). They come back when you step down, move 3 m, or after 8 s, later 12 and 16 s at the same rock.
