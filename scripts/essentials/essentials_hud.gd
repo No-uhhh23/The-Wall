@@ -395,7 +395,7 @@ func show_saving() -> void:
 # --- Tips ---------------------------------------------------------------------
 
 ## What helps in the fight itself comes in the fight. Every other card waits until it is over.
-const FIGHT_TIPS := ["heal", "no_heal", "hasty_guard", "from_water"]
+const FIGHT_TIPS := ["heal", "no_heal", "hasty_guard", "from_water", "from_air"]
 
 
 ## Shows a tip card unless it was seen before in this save (or tips are off). It counts as seen once it is up.

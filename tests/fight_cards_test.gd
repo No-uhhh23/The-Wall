@@ -109,7 +109,9 @@ func _run() -> void:
 			"no_heal":
 				PlayerData.bag = []
 				Combat.health_of(p).health = 1000.0
-			"from_water": Mob.turned_from = p
+			"from_water", "from_air":
+				Mob.turned_tip = id
+				Mob.turned_from = p
 			"hasty_guard":
 				var c := Combat.combatant_of(p)
 				p.get_node("PlayerCombatInput").process_mode = Node.PROCESS_MODE_DISABLED

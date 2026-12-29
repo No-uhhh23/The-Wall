@@ -48,6 +48,8 @@ const TIPS := {
 		"A guard raised again right away only blocks. Let it rest, then raise it just before the blow lands."],
 	"from_water": ["It turns its back",
 		"Creatures that can't get at you in the water run off and close their wounds. Fight them on land."],
+	"from_air": ["It turns its back",
+		"Creatures that can't get at you up there run off and close their wounds. Come down to fight them."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }

@@ -21,10 +21,11 @@ var leap := false            # off the ground but not flying: a jump
 var lie := 0.0
 var heave := 0.0             # how far the wing beat lifts the body, rig metres
 
-const FOLD_ARM := 82.0       # degrees back from straight out, each part folded
-const FOLD_FORE := -66.0
-const FOLD_HAND := 84.0
-const FOLD_ROLL := 1.02      # the folded wing stands up against the flank
+const FOLD_ARM := 86.0       # degrees back from straight out, each part folded
+const FOLD_FORE := -72.0
+const FOLD_HAND := 86.0
+const FOLD_PITCH := 0.27      # its tip down over the rump
+const FOLD_ROLL := 1.38      # the folded wing lies flat against the flank
 
 var _m: MobMotion
 var _rig: MobRig
@@ -134,12 +135,12 @@ func _pose_wings(delta: float, down: float) -> void:
 		&"alert": want = maxf(want, maxf(r, b))
 		&"gore": want = maxf(want, maxf(r * 0.7, _m.arc()))
 		&"tail": want = maxf(want, maxf(r, b) * 0.45)
-	want = maxf(want, 0.10 * _m._gallop * _m.stepping)
+	want = maxf(want, 0.04 * _m._gallop * _m.stepping)
 	_open = lerpf(_open, clampf(want, 0.0, 1.0) * (1.0 - down), 1.0 - exp(-7.0 * delta))
 	var t := _rig._t
 	var flap := sin(_beat + 0.35 * sin(_beat))
 	var lift := maxf(cos(_beat), 0.0) * _amp          # on the way up the hand draws in
-	var fold := clampf((1.0 - _open) * (1.0 - fly), 0.0, 1.0)
+	var fold := clampf((1.0 - _open) * (1.0 - minf(fly * 1.5, 1.0)), 0.0, 1.0)      # open well before it has left the ground behind
 	var fanning: float = sin(t * 7.0) * 0.10 * _open * (1.0 - fly)
 	for sk: String in ["l", "r"]:
 		var sg := 1.0 if sk == "r" else -1.0
@@ -151,7 +152,7 @@ func _pose_wings(delta: float, down: float) -> void:
 		up += flap * 0.62 * _amp + 0.12 * fly + 0.10 * _glide * fly + 0.42 * _open * (1.0 - fly) + fanning
 		up += _bank * sg * 0.25 * fly
 		var root := "wing_" + sk
-		_turn(root, Basis(Vector3.BACK, sg * up) * Basis(Vector3.RIGHT, -0.10 * cos(_beat) * _amp) * Basis(Vector3.UP, -sg * deg_to_rad(arm)))
+		_turn(root, Basis(Vector3.RIGHT, FOLD_PITCH * fold) * Basis(Vector3.BACK, sg * up) * Basis(Vector3.RIGHT, -0.10 * cos(_beat) * _amp) * Basis(Vector3.UP, -sg * deg_to_rad(arm)))
 		_turn(root + "_arm", Basis(Vector3.BACK, sg * (sin(_beat - 0.7) * 0.22 * _amp - 0.10 * _open)) * Basis(Vector3.UP, -sg * deg_to_rad(fore - arm)))
 		_turn(root + "_tip", Basis(Vector3.BACK, sg * (sin(_beat - 1.2) * 0.34 * _amp - 0.12 * _open)) * Basis(Vector3.UP, -sg * deg_to_rad(hand - fore)))
 		for i in 4:

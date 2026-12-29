@@ -729,9 +729,13 @@ func _physics_step(delta: float) -> void:
 			if _hurt_t > 4.0 and _shunned == null:
 				# Heals on the way home, but never while someone is still shooting it.
 				health = minf(max_health, health + max_health * 0.15 * delta)
-			if to.length() < 2.0:
-				_set_state(State.IDLE)
-				_state_t = _rng.randf_range(1.0, 3.0)
+			if to.length() < (2.0 if _legs.is_empty() else 3.0):
+				if _shunned != null and not _legs.is_empty():
+					_refuge = _legs[0]
+					_legs.remove_at(0)
+				else:
+					_set_state(State.IDLE)
+					_state_t = _rng.randf_range(1.0, 3.0)
 			else:
 				desired = to.normalized() * speed_run * (0.8 if _shunned == null else 1.0)
 
@@ -808,7 +812,7 @@ func _think() -> void:
 		_covered = _flat(_at(target) - global_position).length() < 40.0 and _shielded(target, _outlook(target))
 		_maybe_evade()
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
-		if not _swims_from_me():
+		if not _is_beyond_me():
 			_swum_at = 0
 		elif _swum_at == 0:
 			_swum_at = Combat.now_msec()
@@ -1097,7 +1101,7 @@ func _blow_step(a: Dictionary, fwd: Vector3, delta: float) -> Vector3:
 
 
 func _choose_attack(dist: float) -> Dictionary:
-	var swum := _swims_from_me()
+	var swum := _is_beyond_me()
 	var ready: Array = []
 	var total := 0.0
 	for a: Dictionary in def.attacks:
@@ -1437,7 +1441,7 @@ func _throws() -> bool:
 ## Called by _think() in a chase: no way up and arrows coming down is no place to stay. It gives
 ## ground, the pack with it, and is back as soon as you step down, come near, or time has passed.
 func _mind_perch() -> void:
-	if is_boss or flying or brain:
+	if is_boss or flying or brain or _is_aloft(target):
 		return
 	var there := target.global_position
 	if _hide_at.is_finite():
@@ -2195,7 +2199,7 @@ func _heading_for() -> Vector3:
 		State.WANDER:
 			return _wander_to
 		State.RETURN:
-			return home
+			return Vector3.INF if _shunned != null and not is_boss else home      # it has its own way there (_way_out); no climbing
 		State.CHASE:
 			if _backoff_t <= 0.0 and _valid_target(target) and _flat(_at(target) - global_position).length() > _stand_range() + 1.0:
 				return target.global_position
@@ -2236,7 +2240,7 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 				if ways == null:
 					ways = Ways.new(self)
 				dv = ways.steer(goal, dv.normalized(), dv.length(), delta) * dv.length()
-				if state == State.RETURN and ways.is_hopeless():      # down a cliff there is no way back up: it settles here
+				if state == State.RETURN and _shunned == null and ways.is_hopeless():      # down a cliff there is no way back up: it settles here
 					home = global_position
 					ways.forget()
 				if ways.is_walking():
@@ -2385,15 +2389,35 @@ func _swims_from_me() -> bool:
 			and _deep_at(target.global_position, collision_size().y * WADES)
 
 
+## Its prey is up in the air, on wings: higher than it can bite.
+func _is_aloft(who: Node3D) -> bool:
+	if flying or not who is CharacterBody3D or (who as CharacterBody3D).is_on_floor():
+		return false
+	var off := who.global_position - global_position
+	if off.y < collision_size().y + 2.5 and _flat(off).length() < 10.0:      # it stands on a rise right beside them
+		return false
+	return who.global_position.y - _ground_y(who.global_position) > collision_size().y + 2.0
+
+
+func _is_beyond_me() -> bool:
+	return _swims_from_me() or _valid_target(target) and _is_aloft(target)
+
+
 const GIVES_UP := 8.0      # s with its prey out in the water and none of its blows landing
 const BOWSHOT := 60.0
+const WINGSHOT := 78.0     # from up in the air one shoots farther
 const KEEPS_OFF := 15.0    # s it stays away for, longer while it is still shot at
-static var turned_from: Node3D      # who last shot at one that turned its back (the tip "from_water")
+static var turned_from: Node3D      # who last shot at one that turned its back
+static var turned_tip := "from_water"      # and the tip for it, or "from_air"
 var _shunned: Node3D       # the swimmer it has turned its back on
 var _shun_t := 0.0
 var _swum_at := 0          # since when it has been swimming from it
 var bit_ms := -100000      # when it last hurt somebody (Combat.deal_damage)
 var _refuge := Vector3.INF
+var _legs := PackedVector3Array()      # the rest of the way there, round what is too steep
+var _barred := {}          # places on it where it got stuck
+var _held_at := Vector3.INF
+var _held_t := 0.0
 
 
 ## It has tried long enough and hurt nobody, or (with nothing to throw) it is being shot at for its trouble.
@@ -2412,34 +2436,132 @@ func _is_a_dive(a: Dictionary) -> bool:
 ## Out of bowshot, a boss to its lair, and it closes its wounds there: nobody is killed from the water for free.
 func _turn_away() -> void:
 	_shunned = target
+	_barred.clear()
+	_legs.clear()
 	if _hurt_t < 3.0:
 		turned_from = target
+		turned_tip = "from_air" if _is_aloft(target) else "from_water"
 	_shun_t = KEEPS_OFF
 	for m in get_tree().get_nodes_in_group("mobs"):      # the pack goes, too, each at its own next thought
 		if m is Mob and m != self and m.target == target and m._swum_at > 0 and not m._throws():
 			m._swum_at = -100000
 	if not is_boss:
 		_give_ground([] as Array[Vector3])
-		_refuge = _hide_at if _hide_safe else _far_off()
+		_refuge = _hide_at if _hide_safe and not _is_aloft(_shunned) else _far_off()      # wings look behind any rock
 		_hide_at = Vector3.INF
 	target = null
 	_set_state(State.RETURN)
 
 
-## As far inland as it gets, up to BOWSHOT from the swimmer.
+## As far inland as it gets, out of bowshot from the swimmer (or flyer).
 func _far_off() -> Vector3:
+	_legs.clear()
 	var out := _flat(global_position - _perch).normalized()
+	var reach := WINGSHOT if _is_aloft(_shunned) else BOWSHOT
 	var best := global_position
 	var most := 0.0
 	for a: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
-		var p := _as_far_as(out.rotated(Vector3.UP, a), INF, BOWSHOT)
+		var p := _as_far_as(out.rotated(Vector3.UP, a), INF, reach)
 		var far := _flat(p - _perch).length()
 		if far > most:
 			most = far
 			best = p
-		if far > BOWSHOT - 6.0:
-			break
+		if far > reach - 6.0:
+			return best
+	_legs = _way_out(reach)
+	if _legs.is_empty():
+		return best
+	best = _legs[0]
+	_legs.remove_at(0)
 	return best
+
+
+## No straight way far enough: the way over walkable ground, past its enemy's feet too if need be, that ends out
+## of `reach`. Hemmed in, the way to the farthest place that isn't here. Looks at LOOKS places at most.
+func _way_out(reach: float) -> PackedVector3Array:
+	var way := _way_over(reach, 1.0)
+	if way.size() > 0 and _flat(way[-1] - _perch).length() > reach * 0.5:
+		return way
+	var steep := _way_over(reach, 1.7)      # a scramble, then
+	if steep.size() > 0 and (way.is_empty() or _flat(steep[-1] - _perch).length() > _flat(way[-1] - _perch).length() + 8.0):
+		return steep
+	if way.is_empty() and _is_aloft(_shunned):      # over the edge rather than stand there
+		way.append(global_position + _flat(global_position - _perch).normalized().rotated(Vector3.UP, _rng.randf_range(-1.0, 1.0)) * 12.0)
+	return way
+
+
+func _way_over(reach: float, steep: float) -> PackedVector3Array:
+	const LOOKS := 220
+	const STEP := 4.0
+	var from := global_position
+	var from_y := _ground_y(from)
+	var heights := {Vector2i.ZERO: from_y}
+	var came := {Vector2i.ZERO: Vector2i.ZERO}
+	var gone := {Vector2i.ZERO: 0.0}
+	var open: Array = [[0.0, Vector2i.ZERO]]
+	var end := Vector2i.ZERO
+	var most := -INF
+	for look in LOOKS:
+		if open.is_empty():
+			break
+		var c: Vector2i = open.pop_back()[1]
+		var y: float = heights[c]
+		var at := Vector3(from.x + c.x * STEP, y, from.z + c.y * STEP)
+		var far := _flat(at - _perch).length()
+		if far > most and c.length() >= 3.0:
+			most = far
+			end = c
+		if far > reach - 6.0:
+			break
+		for i in 8:
+			var n := c + _AROUND[i]
+			if came.has(n) or _barred.has(_spot(at + Vector3(_AROUND[i].x, 0, _AROUND[i].y) * STEP)):
+				continue
+			var there := Vector3(at.x + _AROUND[i].x * STEP, y + 2.0, at.z + _AROUND[i].y * STEP)
+			var run := STEP * Vector2(_AROUND[i]).length()
+			if not heights.has(n):
+				heights[n] = _ground_y(there)
+			var ny: float = heights[n]
+			if absf(ny - y) > run * 0.65 * steep:
+				continue
+			var half := _ground_y(Vector3((at.x + there.x) * 0.5, maxf(y, ny) + 2.0, (at.z + there.z) * 0.5))
+			if absf(half - y) > run * 0.36 * steep or absf(ny - half) > run * 0.36 * steep or Adventurer.water_at(there.x, there.z) - ny > collision_size().y * WADES:
+				continue
+			came[n] = c
+			gone[n] = float(gone[c]) + run
+			var worth := [_flat(there - _perch).length() - 0.35 * float(gone[n]), n]
+			open.insert(open.bsearch(worth), worth)
+	var way := PackedVector3Array()
+	while end != Vector2i.ZERO:
+		way.append(Vector3(from.x + end.x * STEP, heights[end], from.z + end.y * STEP))
+		end = came[end]
+	way.reverse()
+	return way
+
+
+const _AROUND: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
+
+
+static func _spot(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x / 4.0), roundi(at.z / 4.0))
+
+
+## Running off and not getting on, against a tree or a rock: another way from here.
+func _mind_the_way(delta: float) -> void:
+	if state != State.RETURN or _flat(global_position - _held_at).length() > 1.2:
+		_held_at = global_position
+		_held_t = 0.0
+		return
+	_held_t += delta
+	if _held_t < 0.8:
+		return
+	_held_t = 0.0
+	var to := _flat(_refuge - global_position)
+	_barred[_spot(global_position + to.limit_length(3.0))] = true
+	_barred[_spot(_refuge)] = true
+	_legs = _way_out(WINGSHOT if _is_aloft(_shunned) else BOWSHOT)
+	if not _legs.is_empty():
+		_refuge = _legs[0]
 
 
 func _shuns(t: Node3D) -> bool:
@@ -2449,11 +2571,21 @@ func _shuns(t: Node3D) -> bool:
 func _stay_away(delta: float) -> void:
 	_shun_t -= delta
 	health = minf(max_health, health + max_health * 0.2 * delta)
-	if not is_instance_valid(_shunned) or not _shunned.get("swimming") or (_shun_t <= 0.0 and _hurt_t > 5.0):
+	var up := is_instance_valid(_shunned) and _is_aloft(_shunned)
+	if not is_instance_valid(_shunned) or not (_shunned.get("swimming") or up) \
+			or (_shun_t <= 0.0 and _hurt_t > 5.0 and (is_boss or not up or _flat(global_position - _shunned.global_position).length() > 100.0)):
 		_shunned = null
+	elif up and not is_boss and _hurt_t < 1.0 and _shun_t < KEEPS_OFF - 2.0 and _flat(global_position - _shunned.global_position).length() < BOWSHOT + 4.0 \
+			and (state != State.RETURN or _flat(_shunned.global_position - _perch).length() > 15.0):      # one on its way goes on, unless they moved
+		_shun_t = KEEPS_OFF      # wings come after it: off again, away from where they are now
+		_perch = _shunned.global_position
+		_refuge = _far_off()
+		_set_state(State.RETURN)
 	elif state == State.IDLE or state == State.WANDER:
 		_set_state(State.IDLE)
 		_state_t = 1.0
+	elif not is_boss:
+		_mind_the_way(delta)
 
 
 func _way_ashore() -> Vector3:
