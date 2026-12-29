@@ -15,6 +15,7 @@ var id := ""
 var c1 := Color.WHITE
 var c2 := Color.WHITE
 var g := Color.WHITE
+var open := false                 # a flask without its cork, to drink from
 var lit := false                  # the item glows
 var rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()

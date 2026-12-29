@@ -934,7 +934,7 @@ func _grip_layer(delta: float) -> void:
 # --- eating and drinking (Sip) ---------------------------------------------------
 
 const SIP_BELT := Vector3(0.2, 0.02, -0.12)       # where the flask hangs, from the hips joint (x to that hand's side)
-const SIP_MOUTH := Vector3(0.0, 0.025, -0.115)    # the lips, from the head joint
+const SIP_MOUTH := Vector3(0.0, 0.0, -0.062)     # the lips, from the head joint
 var _sip_w := 0.0
 var _sip_k := 0.0         # 0 at the belt, 1 at the mouth
 var _sip_side := "l"
@@ -976,16 +976,21 @@ func _sip_layer(delta: float) -> void:
 	if chest:
 		chest.rotation.y += turned * 0.3
 	var off: Array[Vector3] = _seen_off(_sip_side)          # Lily's own body: her hand is not where the pivots have it
-	var mouth := head.global_transform.orthonormalized() * (SIP_MOUTH * k) + off[1]
+	var lips := SIP_MOUTH + Vector3(sx * 0.016, 0.0, 0.0)          # every body has its lips a little elsewhere
+	if off[0] != Vector3.ZERO:
+		lips += Vector3(0.0, 0.016, -0.03)
+	else:
+		lips.y += 0.012 if str(look.get("sex")) == "female" else -0.004
+	var mouth := head.global_transform.orthonormalized() * (lips * k) + off[1]
 	var hips: Node3D = look.get_slot("hips")
 	var belt := hips.global_position + flat * (Vector3(SIP_BELT.x * sx, SIP_BELT.y, SIP_BELT.z) * k)
 	var neck := Vector3.UP
 	var face := flat * Basis(Vector3.UP, turned * 1.3)
-	var at := mouth + face * Vector3(sx * 0.01, -0.055, -0.035) * k
+	var at := mouth + face * Vector3(sx * 0.01, -0.045, -0.075) * k
 	if not _sip_eats:
 		# The neck of the flask points at the lips; its foot rises as it empties.
 		neck = (face * Vector3(-sx * 0.3, lerpf(1.0, -0.06, tip), 0.95 * tip + 0.15)).normalized()
-		at = mouth - neck * 0.115
+		at = mouth - neck * s.lip * k if s else mouth - neck * 0.09 * k
 	at = belt.lerp(at, _sip_k) + flat * Vector3(sx * 0.02, 0.0, -0.13) * sin(_sip_k * PI) * k
 	var to := belt + flat * Vector3(sx * 0.12, 0.1, 0.05) - at
 	var hand: Node3D = look.get_slot("hand_" + _sip_side)

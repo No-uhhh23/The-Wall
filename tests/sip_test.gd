@@ -89,6 +89,40 @@ func _run() -> void:
 	await _ticks(1.0)
 	ok(drunk[0] == 0 and not s.busy(), "whoever falls before the swallow has not drunk it")
 
+	# Whoever keeps striking still gets the flask: it goes before the next blow.
+	for gap in [6, 15, 25]:
+		for how in ["light", "heavy", "held"]:
+			await _hero()
+			var began := -1
+			for i in 300:
+				if i % gap == 0:
+					c.set("want_heavy" if how == "heavy" else "want_light", true)
+				if how == "held":
+					c.hold_ready = true
+				if i == 60:
+					s.take(FLASK)
+				await physics_frame
+				if began < 0 and s.busy() and not s.waiting():
+					began = i - 60
+			c.hold_ready = false
+			ok(began >= 0 and began < 75 and _left() == 4, "blows (%s) every %d ticks: the flask comes after %d ticks" % [how, gap, began])
+	for kind in ["bow", "crossbow", "staff"]:
+		await _hero()
+		Equipment.of(p).equip(ItemCatalog.ids_where("weapon_type", kind)[0])
+		await _ticks(0.5)
+		var began := -1
+		for i in 240:
+			c.hold_attack = true
+			if i % 15 == 0:
+				c.want_light = true
+			if i == 60:
+				s.take(FLASK)
+			await physics_frame
+			if began < 0 and s.busy() and not s.waiting():
+				began = i - 60
+		c.hold_attack = false
+		ok(began >= 0 and began < 75 and _left() == 4, "%s in full use: the flask comes after %d ticks" % [kind, began])
+
 	# The key and the bag are one act; a shop shuts at a blow.
 	await _hero("life")
 	var a: PlayerAssist = load("res://scripts/essentials/player_assist.gd").new()

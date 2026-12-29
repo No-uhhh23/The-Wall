@@ -29,12 +29,20 @@ func _ready() -> void:
 	Combat.events.hit_landed.connect(_on_hit)
 	Combat.events.loot_dropped.connect(_on_loot_dropped)
 	Sip.warm(self)
+	PlayerData.notifier.changed.connect(_on_bag)
 	var h := Combat.health_of(body)
 	if h:
 		h.died.connect(_on_died)
 
 
+func _on_bag(what: String) -> void:
+	if what == "items":
+		Sip.warm(self)
+
+
 func _exit_tree() -> void:
+	if PlayerData.notifier.changed.is_connected(_on_bag):
+		PlayerData.notifier.changed.disconnect(_on_bag)
 	for s in [Combat.events.hit_landed, Combat.events.loot_dropped]:
 		for c in s.get_connections():
 			if c.callable.get_object() == self:

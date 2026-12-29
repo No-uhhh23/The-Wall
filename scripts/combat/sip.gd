@@ -37,6 +37,7 @@ var t := 0.0
 var eaten := false            # food, not drink
 var side := "l"               # the hand that does it
 var thing: Node3D
+var lip := 0.09               # from the middle of the fist to the rim of the flask
 
 var _waiting := false         # asked for in the middle of a blow
 var _guard_was := false       # the guard was up when it was asked for: that one doesn't break it
@@ -78,6 +79,11 @@ func wait_left() -> float:
 
 func busy() -> bool:
 	return id != &""
+
+
+## Asked for, and the running blow or roll is not over yet.
+func waiting() -> bool:
+	return id != &"" and _waiting
 
 
 ## Is the hand still on its way to the swallow?
@@ -151,6 +157,8 @@ func _physics_process(delta: float) -> void:
 			_begin()
 		elif t > WAITS:
 			put_away()
+			if Combat.is_local_player(body):
+				UiSfx.play("deny")       # never dropped without a word
 		return
 	if t >= OUT and thing == null and t < DOWN:
 		_take_out()
@@ -204,6 +212,7 @@ func _take_out() -> void:
 	var hold := Node3D.new()
 	hold.name = "SipHold"
 	hold.transform = Transform3D(Basis(out.cross(up).normalized(), up, out).orthonormalized(), HandGrip.seat(side, 0.03, 0.075))
+	lip = (tall * 0.6) * size
 	thing.position = -(box.position + Vector3(box.size.x * 0.5, tall * (0.4 if not eaten else 0.2), box.size.z * 0.5)) * size
 	hold.add_child(thing)
 	hand.add_child(hold)
@@ -245,10 +254,13 @@ static func _shape(item_id: StringName) -> Array:
 	return LootCatalog.art_of(item_id, PlayerData.item(item_id))
 
 
+static var _warmed := {}
+
 ## Shapes what is in the pack ahead of time, a piece a frame: Lily's bottles take 10 to 17 ms the first time.
 static func warm(b: Node) -> void:
 	for e in PlayerData.bag.duplicate():
-		if Bottles.Items.RECIPES.has(str(e.id)):
+		if Bottles.Items.RECIPES.has(str(e.id)) and not _warmed.has(str(e.id)):
+			_warmed[str(e.id)] = true
 			await Pace.rest("sip: " + str(e.id))
 			if not is_instance_valid(b) or not b.is_inside_tree():
 				return
@@ -264,4 +276,4 @@ static func eatables() -> Array:
 static func _model(item_id: StringName) -> Node3D:
 	if Bottles.Items.RECIPES.has(str(item_id)):
 		return Bottles.make(str(item_id), 1, 0.7, false)
-	return LootModels.build(item_id)      # baked: tests/loot_bake.gd makes everything on eatables()
+	return LootModels.build(item_id, true)      # the cork is out; baked: tests/loot_bake.gd makes everything on eatables()

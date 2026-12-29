@@ -207,7 +207,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   use a healing item, from the quick heal key and from the pack: the free hand takes the thing from the belt to the mouth,
   walking pace, no blow or power meanwhile. Swallow after 0.68 s: only then is the item used up (`PlayerData.use_up`), and
   health flows back over 0.6 s; the next one 3 s after the last. A roll or a new guard before the swallow breaks it off and
-  costs nothing, a blow does not. Swimming and riding: same times, no motion. The motion is `PoseDriver._sip_layer` (elbow out
+  costs nothing, a blow does not. Asked for in the middle of a blow it goes before the next one (`Combatant._take_intents`),
+  however fast the player clicks. Flasks are drawn open (`LootModels.build(id, true)`, baked as `*_open.res`). Swimming and riding: same times, no motion. The motion is `PoseDriver._sip_layer` (elbow out
   and head over the shoulder, so it reads from behind); a shield goes to the back meanwhile (`Equipment.tuck`). Things to eat are
   baked (`tests/loot_bake.gd`: run it after adding one). A blow also shuts shops, stash, mount shop and songbook beyond
   (`PlayerAssist._shut_counters`), and clicks and page keys pressed just after a blow shut a page are swallowed

@@ -415,6 +415,14 @@ func _take_intents() -> void:
 			_forget_blow()         # a guard asked for after the blow: the guard it is
 		elif hold_ready and _buffer != "dodge":
 			_buffer = ""           # a new press takes the place of the one before it
+	if sip and sip.waiting():      # a flask asked for goes before the next blow; a roll and a guard still win
+		if _buffer != "dodge":
+			_buffer = ""
+		hold_ready = false
+		hold_attack = false
+		if state in [State.READY, State.DRAW, State.RELOAD]:
+			draw_amount = 0.0
+			_set_state(State.IDLE)
 	_blocked_before = want_block
 	if state == State.DODGE and _buffer != "dodge":
 		return                     # a blow asked for in a roll waits until you are up, however early it was asked
@@ -724,6 +732,10 @@ func _tick_move(delta: float) -> void:
 			# Combos chain from the recovery; a dodge cancels it.
 			if _buffer == "dodge":
 				_try_dodge()
+				return
+			if sip and sip.waiting() and _t > m.recover * 0.15:
+				_combo = 0
+				_set_state(State.IDLE)
 				return
 			if state == State.ATTACK and (_buffer == "light" or _buffer == "heavy") and _t > m.recover * 0.15:
 				_start_attack(_buffer == "heavy")

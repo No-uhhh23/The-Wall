@@ -18,6 +18,11 @@ func _bottle(prof: Array, fill: int, liquid: String, sides := 28) -> void:
 
 
 func _cork(y: float, r: float) -> void:
+	if open:
+		for i in 10:
+			rng.randf()        # the bubbles stay where they were
+		turn(K(CORK.darkened(0.8)), y, [[r * 0.9, -0.6], [0.0, -0.6]], 14)      # the dark of the neck
+		return
 	turn(K(CORK), y, [[r * 0.86, -1.2], [r * 0.95, 0.0], [r * 1.12, 0.3], [r * 1.18, 1.5], [r, 1.9], [0.0, 2.0]], 14)
 	for i in 5:
 		var o := Vector3.BACK.rotated(UP, rng.randf_range(-1, 1))
@@ -55,7 +60,7 @@ func phoenix_tears() -> void:
 	at(Vector3.ZERO, turnm(0.05, 0.2, 0), func():
 		var m := K(GOLD, "metal")
 		cut(K(c1.darkened(0.1), "gem"), Vector3(0, -1.2, 0), UP, 5.4, 8, {"crown": 0.6, "deep": 1.2, "turn": 0.0})
-		turn(m, 0.0, [[3.0, 1.9], [2.2, 2.6], [1.2, 3.4], [1.0, 5.0], [1.5, 5.3], [1.5, 5.9], [1.0, 6.2], [1.4, 7.0], [0.8, 8.2], [0.0, 8.6]], 16)
+		turn(m, 0.0, [[3.0, 1.9], [2.2, 2.6], [1.2, 3.4], [1.0, 5.0], [1.5, 5.3], [1.5, 5.9]] + ([[1.0, 5.9], [0.9, 5.4], [0.0, 5.4]] if open else [[1.0, 6.2], [1.4, 7.0], [0.8, 8.2], [0.0, 8.6]]), 16)
 		both_x(func():
 			for i in 4:
 				leaf(m, Vector3(1.6, 2.6 + i * 0.3, 0.2), Vector3(1.0, 0.9 - i * 0.55, 0.0), Vector3(0, 0.3, 1), 6.6 - i * 0.7, 1.9, {"n": 7, "curl": 0.12}))
@@ -67,6 +72,9 @@ func phoenix_tears() -> void:
 func s_jar() -> void:
 	turn(K(Color("#b88850"), "gloss"), 0.0, [[4.2, -7.6], [5.4, -7.0], [6.4, -4.0], [6.4, 0.6], [5.6, 3.4], [4.7, 4.4], [4.7, 5.2], [5.3, 5.5], [5.3, 6.1], [4.6, 6.2]], 28)
 	turn(K(Color("#6a4326"), "gloss"), 0.0, [[6.46, -2.6], [6.54, -2.2], [6.54, 0.0], [6.46, 0.4]], 28)
+	if open:
+		turn(A("gem"), 0.0, [[4.6, 5.0], [0.0, 5.0]], 28)       # what is in it, close under the rim
+		return
 	surf(B(), 10, 48, func(u: float, v: float) -> Vector3:
 		var a := v * TAU
 		var top := minf(u * 1.7, 1.0)
