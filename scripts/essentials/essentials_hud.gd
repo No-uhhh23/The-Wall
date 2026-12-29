@@ -396,7 +396,6 @@ func show_saving() -> void:
 
 ## What helps in the fight itself comes in the fight. Every other card waits until it is over.
 const FIGHT_TIPS := ["heal", "no_heal", "hasty_guard", "from_water"]
-const FIGHT_OVER := 3.0       # seconds without one
 
 
 ## Shows a tip card unless it was seen before in this save (or tips are off). It counts as seen once it is up.
@@ -422,7 +421,7 @@ func _next_tip() -> void:
 	var at := -1
 	if not busy:
 		at = _tip_queue.find_custom(func(t: Array) -> bool: return t[2] in FIGHT_TIPS)
-		if at < 0 and Notices.quiet_for() >= FIGHT_OVER:
+		if at < 0 and Notices.quiet_for() >= Notices.FIGHT_OVER:
 			at = 0
 	if at < 0:
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)

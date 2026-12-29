@@ -149,7 +149,7 @@ func _run() -> void:
 		menu.close()
 		ok(_lives() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "and gives the world and the mouse back")
 		# The controller drops out.
-		var waits = menu._get_tab("settings")._waits
+		var lost: Label = menu._get_tab("settings")._lost
 		Controls.on_pad = false
 		Input.joy_connection_changed.emit(0, false)
 		ok(not menu.is_open, "a controller nobody holds may go")
@@ -158,10 +158,10 @@ func _run() -> void:
 		Input.joy_connection_changed.emit(0, false)
 		ok(not menu.is_open, "nor does another one matter")
 		Input.joy_connection_changed.emit(1, false)
-		ok(menu.is_open and menu.current == "settings" and paused and "Controller lost" in waits.text, "the one in use drops out: the world waits, and the page says why")
+		ok(menu.is_open and menu.current == "settings" and paused and lost.is_visible_in_tree(), "the one in use drops out: the world waits, and the page says why")
 		ok(not Controls.on_pad, "the keys shown are the keyboard's now")
 		Input.joy_connection_changed.emit(1, true)
-		ok(paused and not "lost" in waits.text, "it is back: the page waits for you")
+		ok(paused and not lost.visible, "it is back: the page waits for you")
 		menu.close()
 		ok(_lives(), "and the world goes on")
 		menu.open("map")

@@ -219,7 +219,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   lowering it. Same for people who fight you. The tip "hasty_guard" says it once. Tests: `tests/guard_test.gd`.
 - **Reading cards wait for the end of a fight (item 99).** `EssentialsHud.tip` holds every card but `FIGHT_TIPS` until 3 s after
   the last fight (`Notices.quiet_for`); one that is up when a fight begins goes and comes back whole. A card counts as seen once it
-  is up, not when it is asked for. A new tip that helps in the fight itself goes into `FIGHT_TIPS`. A controller that drops out
+  is up, not when it is asked for. A new tip that helps in the fight itself goes into `FIGHT_TIPS`. Praise goes through
+  `Notices.after_fight`, which waits the same way. A controller that drops out
   beyond the Wall opens the settings page, which stops the world (`GameMenu._on_pad`). Tests: `tests/fight_cards_test.gd`,
   `tests/pause_test.gd` (the controller part needs a window).
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground

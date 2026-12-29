@@ -280,6 +280,9 @@ func _situation_tips() -> void:
 		return
 	if Notices.in_fight() or hud.tip_visible():
 		return
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path == BeyondTravel.BEYOND_SCENE and not Tips.seen("beyond"):
+		return                 # the way home first (Essentials brings that card in a moment)
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:
 			hud.tip("pack", Tips.title("pack"), Tips.text("pack"))
