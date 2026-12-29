@@ -247,6 +247,10 @@ func _situation_tips() -> void:
 		else:
 			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
 		return
+	if Mob.turned_from == body:
+		Mob.turned_from = null
+		hud.tip("from_water", Tips.title("from_water"), Tips.text("from_water"))
+		return
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:
 			hud.tip("pack", Tips.title("pack"), Tips.text("pack"))

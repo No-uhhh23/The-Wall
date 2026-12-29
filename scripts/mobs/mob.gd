@@ -2362,6 +2362,7 @@ func _swims_from_me() -> bool:
 const GIVES_UP := 8.0      # s with its prey out in the water and none of its blows landing
 const BOWSHOT := 60.0
 const KEEPS_OFF := 15.0    # s it stays away for, longer while it is still shot at
+static var turned_from: Node3D      # who last shot at one that turned its back (the tip "from_water")
 var _shunned: Node3D       # the swimmer it has turned its back on
 var _shun_t := 0.0
 var _swum_at := 0          # since when it has been swimming from it
@@ -2385,6 +2386,8 @@ func _is_a_dive(a: Dictionary) -> bool:
 ## Out of bowshot, a boss to its lair, and it closes its wounds there: nobody is killed from the water for free.
 func _turn_away() -> void:
 	_shunned = target
+	if _hurt_t < 3.0:
+		turned_from = target
 	_shun_t = KEEPS_OFF
 	for m in get_tree().get_nodes_in_group("mobs"):      # the pack goes, too, each at its own next thought
 		if m is Mob and m != self and m.target == target and m._swum_at > 0 and not m._throws():

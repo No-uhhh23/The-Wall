@@ -44,6 +44,8 @@ const TIPS := {
 		"It still waits to be chosen, and it helps in a fight. Press {skills} and pick one. You use it with {use}."],
 	"carry_home": ["Bring it home",
 		"From now on, what you learn out here is only yours once you bring it home. Fall, and half of it is lost."],
+	"from_water": ["It turns its back",
+		"Creatures that can't get at you in the water run off and close their wounds. Fight them on land."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }
