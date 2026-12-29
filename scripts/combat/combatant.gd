@@ -369,6 +369,8 @@ func _physics_process(delta: float) -> void:
 		_keep_peace()
 	if lock_target and (not is_instance_valid(lock_target) or Combat.is_dead(lock_target)):
 		lock_target = null
+	if _lead_of or lock_target:
+		_watch_foe(delta)
 
 	match state:
 		State.IDLE, State.BLOCK:
@@ -966,10 +968,66 @@ func _slash_fx(m: Dictionary, reach: float) -> void:
 
 # --- ranged and magic ----------------------------------------------------------
 
+# Locked on, the game aims for you, so it must aim as a good archer would: where the foe will be when the shot
+# arrives. Only for the player: those who shoot at you go on aiming at where you are.
+const LEAD_MOST := 0.8            # s ahead: beyond that it is a guess
+const LEAD_SMOOTH := 0.15         # s: a foe that turns gets away from the shot in the air, that is its dodge
+const LEAD_FASTEST := 14.0        # m/s: anything above is a teleport or a shove
+var _lead_of: Node3D
+var _lead_v := Vector3.ZERO
+var _lead_at := Vector3.ZERO
+
+
+## Watches how the locked foe moves over the ground.
+func _watch_foe(delta: float) -> void:
+	if lock_target != _lead_of:
+		_lead_of = lock_target
+		_lead_v = Vector3.ZERO
+		if lock_target:
+			_lead_at = lock_target.global_position
+			var going: Variant = lock_target.get("velocity")
+			if going is Vector3:
+				_lead_v = Vector3(going.x, 0, going.z).limit_length(LEAD_FASTEST)
+		return
+	if lock_target == null:
+		return
+	var v := (lock_target.global_position - _lead_at) / delta
+	_lead_at = lock_target.global_position
+	v.y = 0.0
+	if v.length_squared() > LEAD_FASTEST * LEAD_FASTEST or _reels(lock_target):
+		v = Vector3.ZERO
+	_lead_v = _lead_v.lerp(v, 1.0 - exp(-delta / LEAD_SMOOTH))
+
+
+## Thrown back or staggering: that isn't where it is going.
+static func _reels(who: Node3D) -> bool:
+	if who is Mob:
+		return who.state == Mob.State.STAGGER
+	var c := Combat.combatant_of(who)
+	return c != null and c.state == State.STAGGER
+
+
+## Where a shot from `from` at `speed` m/s meets the locked foe; without a speed, where the foe is.
+func lead_point(from: Vector3, speed: float) -> Vector3:
+	var at := Combat.aim_point_of(lock_target)
+	if speed <= 0.0 or lock_target != _lead_of or _lead_v.length_squared() < 0.09 or not Combat.is_local_player(body):
+		return at
+	var to := at
+	for i in 2:
+		to = at + _lead_v * minf(from.distance_to(to) / speed, LEAD_MOST)
+	# It won't walk through a wall either.
+	var q := PhysicsRayQueryParameters3D.create(at, to, 1)
+	q.exclude = [(lock_target as CollisionObject3D).get_rid()] if lock_target is CollisionObject3D else []
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		to = (hit.position as Vector3).move_toward(at, Combat.hit_radius_of(lock_target))
+	return to
+
+
 func _aim_dir(from: Vector3, speed := 0.0, drop := 0.0) -> Vector3:
 	var target := aim_point
 	if lock_target and is_instance_valid(lock_target):
-		target = Combat.aim_point_of(lock_target)
+		target = lead_point(from, speed)
 	if target == Vector3.INF:
 		return forward()
 	var d := target - from
@@ -1109,11 +1167,11 @@ func _release_spell(m: Dictionary) -> void:
 					WeaponEffects.after_hit(body, n, weapon, nd, i2)
 		"lance":
 			var from := muzzle_position()
-			Projectile.fire(body, from, _aim_dir(from), weapon.bolt_speed * float(m.get("speed", 2.0)),
+			Projectile.fire(body, from, _aim_dir(from, weapon.bolt_speed * float(m.get("speed", 2.0))), weapon.bolt_speed * float(m.get("speed", 2.0)),
 				dmg, info.merged({"heavy": true, "stagger": true}), "lance", weapon.spell_color)
 		_:
 			var from2 := muzzle_position()
-			Projectile.fire(body, from2, _aim_dir(from2), weapon.bolt_speed, dmg, info, "orb", weapon.spell_color, lock_target)
+			Projectile.fire(body, from2, _aim_dir(from2, weapon.bolt_speed), weapon.bolt_speed, dmg, info, "orb", weapon.spell_color, lock_target)
 
 
 # --- defence -------------------------------------------------------------------
@@ -1322,6 +1380,8 @@ func _face_target_now() -> void:
 	var dir := Vector3.ZERO
 	if lock_target and is_instance_valid(lock_target):
 		dir = lock_target.global_position - body.global_position
+		if uses_aim() and Combat.is_local_player(body):
+			dir = lead_point(body.global_position, weapon.bolt_speed) - body.global_position
 	elif uses_aim() and aim_point != Vector3.INF:
 		dir = aim_point - body.global_position
 	else:
