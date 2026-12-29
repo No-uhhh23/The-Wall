@@ -22,6 +22,7 @@ const HEM_Z := 0.30
 const DRAG := 0.072            # sideways pull per m/s, in units of the cloth's weight
 const WIND := 0.15             # the same, for a fresh breeze
 const MOST := 1.1              # lean never beyond about 48 degrees
+const AFLOAT := 2.6            # the same for somebody lying in the water
 const COLLIDE2 := 22.0 * 22.0  # legs, ground and weapons: nearer than this
 const SWING2 := 45.0 * 45.0    # swinging: nearer than this
 
@@ -134,8 +135,17 @@ func step(dt: float) -> void:
 	angle += 0.35 * sin(_t * 0.47)
 	var w := WIND * blow * gust
 	var goal := Vector3(-_vel.x * DRAG + cos(angle) * w, clampf(-_vel.y * 0.07, -0.1, 0.75), -_vel.z * DRAG + sin(angle) * w)
-	if goal.length_squared() > MOST * MOST:
-		goal = goal.normalized() * MOST
+	# Lying in the water, cloth is carried by it: it trails along the body and only sags a little.
+	var most := MOST
+	var who := look.get_parent()
+	if who is Adventurer and who.swimming:
+		var feet := -world.basis.y.normalized()
+		feet.y = 0.0
+		var flat := feet.length()
+		most = lerpf(MOST, AFLOAT, flat)
+		goal = goal * (1.0 - 0.6 * flat) + feet * AFLOAT * flat
+	if goal.length_squared() > most * most:
+		goal = goal.normalized() * most
 
 	var n := ceili(dt * 60.0)
 	var h := dt / n
@@ -144,8 +154,8 @@ func step(dt: float) -> void:
 		lean += _lean_v * h
 		_hem_v += ((lean * 1.12 - hem) * HEM_W - _hem_v * 2.0 * HEM_Z) * HEM_W * h
 		hem += _hem_v * h
-	lean = lean.limit_length(MOST * 1.2)
-	hem = hem.limit_length(MOST * 1.35)
+	lean = lean.limit_length(most * 1.2)
+	hem = hem.limit_length(most * 1.35)
 
 
 ## Gives every hanging garment its numbers for this frame.

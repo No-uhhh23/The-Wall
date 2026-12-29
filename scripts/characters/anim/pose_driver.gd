@@ -23,6 +23,8 @@ extends Node
 
 ## How long the whole-body moves last (seconds). The dodge matches Combatant.DODGE_TIME.
 const ROLL_TIME := 0.48
+const WaterWorld := preload("res://scripts/water/water_world.gd")
+const AFLOAT_LOW := 0.1       # the hips of a floating body are this far under the surface
 const DEATH_BUCKLE := 0.32
 const DEATH_FALL := 0.55
 
@@ -208,6 +210,10 @@ func _on_died(_killer: Node) -> void:
 	_dead = true
 	_seq = "death"
 	_seq_t = 0.0
+	_adrift = 0.0
+	_drowned = _in_water()
+	if _drowned:
+		WaterWorld.stir(body, 0.4)
 	_seq_dir = _last_hit_dir
 
 
@@ -215,7 +221,18 @@ func _on_revived() -> void:
 	_dead = false
 	_seq = ""
 	clear()
-	_reset_rig()
+	var rig := _rig()
+	if rig and _adrift > 0.0 and _in_water():      # from floating back to treading water
+		create_tween().tween_method(_come_round.bind(rig, rig.transform), 0.0, 1.0, 0.7)
+	else:
+		_reset_rig()
+	_adrift = 0.0
+
+
+func _come_round(k: float, rig: Node3D, from: Transform3D) -> void:
+	if _dead:
+		return
+	rig.transform = from.interpolate_with(Transform3D.IDENTITY, smoothstep(0.0, 1.0, k)) if _in_water() else Transform3D.IDENTITY
 
 
 func _reset_rig() -> void:
@@ -464,7 +481,7 @@ func _sequence_layer(delta: float) -> void:
 		"backstep":
 			_do_backstep(rig)
 		"death":
-			_do_death(rig)
+			_do_death(rig, delta)
 		"wake":
 			_do_wake(rig)
 
@@ -524,7 +541,57 @@ static func level(rig: Node3D) -> Transform3D:
 	return rig.get_meta(&"level", rig.transform)
 
 
-func _do_death(rig: Node3D) -> void:
+var _adrift := 0.0         # 0..1: how far a dead body in deep water has come up to float
+var _drowned := false      # killed while swimming: there is no ground to fall on
+
+
+func _in_water() -> bool:
+	return body != null and body.get("swimming") == true
+
+
+## Killed in deep water, or fallen into it: limp at once, a little down, then up to the surface on the back, hips and legs
+## hanging lower, rocking with the same swell as a pack that floats. Turns slowly.
+func _drift(rig: Node3D, from: Transform3D) -> void:
+	var up := smoothstep(0.0, 1.0, _adrift)
+	var limp := smoothstep(0.0, 0.35, _adrift)
+	var t := _seq_t
+	var sway := sin(t * 1.1) * 0.06
+	_set_bone("spine", Vector3(0.06 + sway * 0.5, 0, 0.05), limp)
+	_set_bone("chest", Vector3(0.08, 0.05, 0), limp)
+	_set_bone("neck", Vector3.ZERO, limp)
+	_set_bone("head", Vector3(0.16 + sway, 0.35, 0.06), limp)
+	_set_bone("thigh_l", Vector3(-0.12 + sway, 0, -0.16), limp)
+	_set_bone("thigh_r", Vector3(0.06 - sway, 0, 0.24), limp)
+	_set_bone("knee_l", Vector3(-0.3 - sway, 0, 0), limp)
+	_set_bone("knee_r", Vector3(-0.62 + sway, 0, 0), limp)
+	_set_bone("ankle_l", Vector3(-0.5, 0, 0), limp)
+	_set_bone("ankle_r", Vector3(-0.4, 0, 0), limp)
+	_set_bone("shoulder_l", Vector3(-0.12 + sway, 0, -1.15 + sway), limp)
+	_set_bone("shoulder_r", Vector3(-0.2 - sway, 0, 0.8 + sway), limp)
+	_set_bone("elbow_l", Vector3(0.4, 0, 0), limp)
+	_set_bone("elbow_r", Vector3(0.65, 0, 0), limp)
+	_set_bone("hand_l", Vector3(-0.2, 0, 0), limp)
+	_set_bone("hand_r", Vector3(-0.2, 0, 0), limp)
+	var hips: Vector3 = (look.get_slot("hips") as Node3D).position
+	var k := _tall()
+	var top: float = (Adventurer.water_at(body.global_position.x, body.global_position.z) - body.global_position.y) / k
+	var y := top - AFLOAT_LOW + sin(t * 1.7) * 0.05 / k
+	var b := Basis(Vector3.UP, 0.07 * t * up) * Basis(Vector3.RIGHT, 1.36 + sway * 0.5) * Basis(Vector3.UP, sin(t * 0.9) * 0.08)
+	var to := Transform3D(b, Vector3(0, y, 0)) * Transform3D(Basis(), -hips)
+	var now := from.interpolate_with(to, up)
+	# Interpolated round the hips, or the head would cut the corner.
+	now.origin = (from * hips).lerp(to * hips, up) - now.basis * hips
+	now.origin.y -= 0.22 * sin(PI * smoothstep(0.0, 0.8, _adrift))
+	rig.transform = now
+	rig.set_meta(&"level", now)
+
+
+func _do_death(rig: Node3D, delta: float) -> void:
+	if _in_water():
+		_adrift = minf(_adrift + delta / 1.7, 1.0)
+	if _drowned:
+		_drift(rig, Transform3D.IDENTITY)
+		return
 	# Which way to fall: away from the killing blow.
 	var push := -_seq_dir
 	if push.length_squared() < 0.01:
@@ -585,6 +652,8 @@ func _do_death(rig: Node3D) -> void:
 	if rest and rest.body.is_inside_tree():      # on a slope: lie along it
 		level = Transform3D(rest.local_tilt(), Vector3(0, rest.local_lift(), 0)) * level
 	rig.transform = level
+	if _adrift > 0.0:
+		_drift(rig, level)
 
 
 # --- waking in the Moonwell ---------------------------------------------------

@@ -223,6 +223,7 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   `Notices.after_fight`, which waits the same way. A controller that drops out
   beyond the Wall opens the settings page, which stops the world (`GameMenu._on_pad`). Tests: `tests/fight_cards_test.gd`,
   `tests/pause_test.gd` (the controller part needs a window).
+- **The dead float.** (item 100) Killed while swimming, a person goes limp, sinks a little and rises onto their back (`PoseDriver._drift`, about 1.7 s), rocking with the same swell as the pack, which lies a metre beside them (`Combat` on death). Cloth in the water trails along the body (`ClothDriver.AFLOAT`). Reviving there blends back (`_come_round`). Dead creatures float too (`Mob._physics_dead`), those of stone sink (`DEAD_SINK`). The blow makes rings and a splash (`WaterWorld.stir`). Test: `tests/afloat_test.gd`.
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
   pack somewhere else, or without one outward as far as the ground lets it, up to 26 m (`_as_far_as`), over no edge (`_walkable`, `_edge_ahead`, also while staggered). They come back when you step down, move 3 m, or after 8 s, later 12 and 16 s at the same rock.

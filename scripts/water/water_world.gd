@@ -511,6 +511,12 @@ func surge(at: Vector3, strength: float) -> void:
 	_voice("splash", _on(at, level), -7.5)
 
 
+## Somebody is struck down in the water: a few rings and a small splash.
+static func stir(who: Node3D, strength: float) -> void:
+	if is_instance_valid(current) and who.is_inside_tree():
+		current.surge(who.global_position, strength)
+
+
 # ----------------------------------------------------------------- the surface
 
 func _ring(at: Vector3, strength: float) -> void:
