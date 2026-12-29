@@ -168,6 +168,7 @@ const MEMORY := {
 	"fun": {"pleased": "That was a good night, wasn't it?", "cross": "Waste of a night, that."},
 	"flattery": {"pleased": "You said kind things. I remember kind things.", "cross": ""},
 	"reckless": {"pleased": "", "cross": "Dying out there and walking home like it's nothing. It's not nothing."},
+	"sent_home": {"pleased": "Twice on my knees in one trip. Next time I stay standing, you'll see.", "cross": ""},
 	"betrayed": {"pleased": "", "cross": "We're done. You know why."},
 }
 
@@ -207,6 +208,11 @@ const RAID := {
 	"start": ["Stay close. Watch the treeline.", "Right. Let's earn our supper.", "I'll take the left. Don't die on the right."],
 	"kill": ["Down it goes!", "That's one.", "Next!", "Ha! Did you see that?"],
 	"hurt": ["I'm hit! Cover me!", "Bleeding here!", "That one bites!"],
+	"down": ["I'm down! Help me up!", "My legs won't hold me. Over here!", "I can't stand. Give me a hand!"],
+	"up": ["I thought that was it. Thank you.", "On my feet. I owe you one.", "Good hands, those. Let's finish this."],
+	"alone": ["I'm up. Slowly.", "Still in one piece. Just about."],
+	"out": "That's twice. I'm done for today. See this through, then I'm going home.",
+	"goes_home": ["I'll walk back while I still can. See you at the outpost.", "No more for me today. Come home in one piece."],
 	"you_hurt": ["You're hurt! Fall back to me!", "Drink something, you look grey!", "On your left, I've got you!"],
 	"pack_safe": "I've got your pack. Wake up at the outpost and come find me, I'll hand it back.",
 	"pack_stolen": "Sorry, {you}. A pack's a pack. Nothing personal.",

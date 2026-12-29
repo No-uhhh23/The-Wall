@@ -230,12 +230,17 @@ func _apply(key: String, amount: float, tag: String) -> void:
 	var v := clampf(float(aff.get(key, 0.0)) + amount, -100.0, 100.0)
 	aff[key] = v
 	if tag != "" and absf(amount) >= 2.0:
-		var m: Array = memory.get(key, [])
-		m.push_front({"tag": tag, "delta": roundi(amount), "day": WorldTime.day()})
-		if m.size() > 8:
-			m.resize(8)
-		memory[key] = m
+		remember(key, tag, roundi(amount))
 	bond_changed.emit(key, roundi(v))
+
+
+## What they will bring up when you next talk, with no change in how they feel about you.
+func remember(key: String, tag: String, delta: int) -> void:
+	var m: Array = memory.get(key, [])
+	m.push_front({"tag": tag, "delta": delta, "day": WorldTime.day()})
+	if m.size() > 8:
+		m.resize(8)
+	memory[key] = m
 
 
 func _check_tier(key: String, old: StringName) -> void:

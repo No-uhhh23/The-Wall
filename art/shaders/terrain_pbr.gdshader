@@ -602,10 +602,15 @@ void fragment() {
 		if (rain_wet.y > 0.0 && dist < 90.0) {
 			vec4 dip = texture(noise_tex, p.xz / 13.0);
 			float low = dip.r * 0.62 + dip.b * 0.30 + (1.0 - result.height) * 0.10 + trail.x * 0.05;
-			pool = smoothstep(0.0, 0.035, low - mix(0.80, 0.665, rain_wet.y)) * smoothstep(0.9925, 0.9986, min(up, wn.y)) * soaked * (1.0 - rockiness) * (1.0 - smoothstep(55.0, 90.0, dist));
+			float deep = low - mix(0.80, 0.665, rain_wet.y);
+			float lies = smoothstep(0.9925, 0.9986, min(up, wn.y)) * soaked * (1.0 - rockiness) * (1.0 - smoothstep(55.0, 90.0, dist));
+			pool = smoothstep(0.004, 0.018, deep) * lies;
+			// Soft dark mud round it, and the ground below lost in brown water where it is deeper.
+			ALBEDO *= 1.0 - 0.45 * smoothstep(-0.034, 0.002, deep) * lies;
+			ALBEDO = mix(ALBEDO, vec3(0.085, 0.070, 0.050), smoothstep(0.004, 0.05, deep) * lies * 0.85);
 		}
 		float earth = clamp(max(trail.x, max(dirt_t, rockiness)), 0.0, 1.0);
-		ALBEDO *= mix(1.0, mix(0.64, 0.54, earth), soaked) * mix(vec3(1.0), vec3(0.42, 0.45, 0.48), pool);
+		ALBEDO *= mix(1.0, mix(0.64, 0.54, earth), soaked) * mix(1.0, 0.6, pool);
 		// Grass only darkens: with a gloss on it whole meadows turned white against the sun. Earth and stone shine a little, near you.
 		float bare = earth * (1.0 - smoothstep(25.0, 60.0, dist)) * soaked;
 		ROUGHNESS = mix(mix(max(ROUGHNESS, 0.85 * soaked), 0.70, bare), 0.06, pool);

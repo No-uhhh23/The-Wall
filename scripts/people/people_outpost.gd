@@ -505,11 +505,17 @@ func _after_raid() -> void:
 	await get_tree().create_timer(2.0, false).timeout
 	for key in people.held_packs:
 		hud.notice("%s kept your pack safe. Talk to them to get it back." % PeopleRoster.short(key))
+	for k in r.get("went", []):
+		people.remember(k, "sent_home", 1)
+	for k in r.get("left", []):
+		people.change(k, -5.0, "abandoned", false)
 	var came_home: Array = r.get("home", [])
 	if came_home.is_empty():
 		return
 	for k in came_home:
 		people.change(k, 5.0, "fought_together")
+		if k in r.get("helped", []):
+			people.change(k, 3.0, "saved", false)
 	var gained := int(r.get("gained", 0))
 	if gained < 20:
 		return

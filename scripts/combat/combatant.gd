@@ -1377,8 +1377,8 @@ func _on_revived() -> void:
 	_pose_target = {}
 
 
-## Down on one knee, begging (true) or back on their feet (false).
-func kneel(on: bool) -> void:
+## Down on one knee, begging (true) or back on their feet (false). In deep water there is nothing to kneel on.
+func kneel(on: bool, pose := "yield") -> void:
 	if state == State.DEAD:
 		return
 	begging = on
@@ -1386,7 +1386,8 @@ func kneel(on: bool) -> void:
 		lock_target = null
 		_move = {}
 		_set_state(State.YIELD)
-		_set_pose(CombatMoves.pose("yield"), 10.0)
+		if body.get("swimming") != true:
+			_set_pose(CombatMoves.pose(pose), 10.0)
 	elif state == State.YIELD:
 		_set_state(State.IDLE)
 

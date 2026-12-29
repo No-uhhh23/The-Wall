@@ -2,6 +2,7 @@ class_name PeopleBeyond
 extends Node
 ## The regulars beyond the Wall:
 ##   * Your party (People.party) crosses with you and fights at your side.
+##   * If one of them falls, you can help them up (FriendDown).
 ##   * If you fall, one of them deals with your pack: a loyal friend carries
 ##     it home for you; a greedy one with shallow loyalty takes it and runs
 ##     (you get a grudge: duel them in the outpost to win it back).
@@ -26,7 +27,11 @@ var _cavalry_used := false
 var _pack_handled := false
 var _hurt_cd := 0.0
 var _bark_cd := 0.0
+var _cry_cd := 0.0
 var _guests: Array = []          # sworn friends who came running (not in the party)
+var _helped := {}                # key -> true: you helped them up on this trip
+var _went := {}                  # key -> true: had enough and went home
+var _marks: FriendMarks
 
 
 func _ready() -> void:
@@ -56,14 +61,23 @@ func _exit_tree() -> void:
 		people.party_changed.disconnect(_on_party_changed)
 	if Combat.events.killed.is_connected(_on_killed):
 		Combat.events.killed.disconnect(_on_killed)
+	if is_instance_valid(_marks):
+		_marks.queue_free()
 	# What PeopleOutpost needs for the share-the-haul talk.
 	var home: Array = []
+	var left: Array = []
 	for k in companions:
 		var c = companions[k]
 		if is_instance_valid(c) and not Combat.is_dead(c) and people.in_party(k):
-			home.append(k)
+			if not _is_down(c):
+				home.append(k)
+			elif FriendDown.of(c).is_done():
+				_went[k] = true
+			elif is_instance_valid(player) and not Combat.is_dead(player) and not _pack_handled:
+				left.append(k)      # on their knees out there, and you went home
 	if player and is_instance_valid(player):
-		people._last_raid = {"home": home, "gained": maxi(_carried_value() - _start_value, 0) if not Combat.is_dead(player) else 0}
+		people._last_raid = {"home": home, "gained": maxi(_carried_value() - _start_value, 0) if not Combat.is_dead(player) else 0,
+				"left": left, "went": _went.keys(), "helped": _helped.keys()}
 	people.save_now()
 
 
@@ -91,11 +105,12 @@ func _spawn_party() -> void:
 		cb.leader = player
 		cb.slot = i
 		a.add_child(cb)
+		_stands_again(a, key)
 		companions[key] = a
 		i += 1
 	if not companions.is_empty():
 		var first: String = companions.keys()[0]
-		_shout(first, PeopleLines.RAID.start.pick_random())
+		shout(first, PeopleLines.RAID.start.pick_random())
 
 
 func _spawn(key: String, near: Vector3) -> Adventurer:
@@ -128,6 +143,50 @@ func _spawn(key: String, near: Vector3) -> Adventurer:
 	return a
 
 
+## This one goes down on their knees, not dead.
+func _stands_again(a: Adventurer, key: String) -> void:
+	var fd := FriendDown.new()
+	fd.name = "FriendDown"
+	fd.key = key
+	fd.leader = player
+	fd.host = self
+	a.add_child(fd)
+	fd.got_up.connect(func(by_you: bool) -> void:
+		if by_you:
+			_helped[key] = true)
+	if _marks == null:
+		var input := player.get_node_or_null("PlayerCombatInput") as PlayerCombatInput
+		if input and input.hud:
+			_marks = FriendMarks.new()
+			_marks.host = self
+			input.hud.friends = _marks
+			input.hud.add_child(_marks)
+
+
+static func _is_down(who: Variant) -> bool:
+	var fd := FriendDown.of(who)
+	return fd != null and fd.down
+
+
+## Badly hurt, and says so.
+func hurt(key: String) -> void:
+	if _cry_cd <= 0.0:
+		_cry_cd = 14.0
+		_bark_cd = maxf(_bark_cd, 3.0)
+		shout(key, PeopleLines.RAID.hurt.pick_random())
+
+
+## Down twice: up, a word, and off home. They stay your companion for the next trip.
+func goes_home(key: String) -> void:
+	var c = companions.get(key)
+	_went[key] = true
+	FriendDown.of(c).rise(FriendDown.ALONE)
+	shout(key, PeopleLines.RAID.goes_home.pick_random())
+	hud.notice("%s goes home to the outpost." % PeopleRoster.short(key), 5.0)
+	Combat.health_of(c).invulnerable = true      # out of it now
+	_send_away(key)
+
+
 func _ground(p: Vector3) -> Vector3:
 	var space := beyond.get_viewport().world_3d.direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 200, 0), p - Vector3(0, 300, 0))
@@ -143,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_hurt_cd = maxf(_hurt_cd - delta, 0.0)
 	_bark_cd = maxf(_bark_cd - delta, 0.0)
+	_cry_cd = maxf(_cry_cd - delta, 0.0)
 	if _ambush_t > 0.0:
 		_ambush_t -= delta
 		if _ambush_t <= 0.0:
@@ -157,7 +217,7 @@ func _physics_process(delta: float) -> void:
 		_hurt_cd = 14.0
 		var near := _nearest_companion()
 		if near != "":
-			_shout(near, PeopleLines.RAID.you_hurt.pick_random())
+			shout(near, PeopleLines.RAID.you_hurt.pick_random())
 		elif not _cavalry_used:
 			_cavalry()
 
@@ -167,7 +227,7 @@ func _nearest_companion() -> String:
 	var bd := 40.0
 	for k in companions:
 		var c = companions[k]   # untyped: a fallen companion may be freed already
-		if is_instance_valid(c) and not Combat.is_dead(c):
+		if is_instance_valid(c) and not Combat.is_dead(c) and not _is_down(c):
 			var d: float = c.global_position.distance_to(player.global_position)
 			if d < bd:
 				bd = d
@@ -181,12 +241,12 @@ func _on_killed(victim: Node, killer: Node) -> void:
 	var k := String(killer.get_meta("people_key"))
 	if companions.has(k) and _bark_cd <= 0.0 and Combat.faction_of(victim) == &"monster":
 		_bark_cd = 6.0
-		_shout(k, PeopleLines.RAID.kill.pick_random())
+		shout(k, PeopleLines.RAID.kill.pick_random())
 	if victim == player and k == _ambush_key:
 		people.change(k, 6.0, "", false)   # satisfied, for now
 
 
-func _shout(key: String, line: String) -> void:
+func shout(key: String, line: String) -> void:
 	var a = companions.get(key)
 	if a == null:
 		a = beyond.get_node_or_null("Regular_" + key) as Node3D
@@ -217,7 +277,7 @@ func _handle_fallen_pack() -> void:
 	if randf() < people.betrayal_chance(key):
 		# A pack's a pack.
 		c.global_position = bag.global_position + Vector3(0.8, 0.4, 0)
-		_shout(key, PeopleLines.RAID.pack_stolen)
+		shout(key, PeopleLines.RAID.pack_stolen)
 		bag.take(c)
 		people.leave_party(key)
 		people.change(key, -(people.affinity(key) + 45.0), "betrayed", false)
@@ -230,7 +290,7 @@ func _handle_fallen_pack() -> void:
 	bag.gold = 0
 	bag.queue_free()
 	people.change(key, 3.0, "saved", false)
-	_shout(key, PeopleLines.RAID.pack_safe)
+	shout(key, PeopleLines.RAID.pack_safe)
 	hud.notice("%s picked up your pack and will hand it back at the outpost." % PeopleRoster.short(key), 6.0)
 	people.save_now()
 
@@ -274,6 +334,8 @@ func _on_party_changed() -> void:
 		if not is_instance_valid(c):
 			companions.erase(k)
 			continue
+		if _is_down(c):
+			FriendDown.of(c).rise(FriendDown.ALONE)
 		if people.affinity(k) < -10 and PeopleRoster.trait_of(k, "temper") > 0.5:
 			companions.erase(k)
 			c.remove_meta("party")
@@ -281,12 +343,12 @@ func _on_party_changed() -> void:
 			if cb:
 				cb.enabled = false
 			var fight := c.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
-			_shout(k, PeopleLines.RAID.turn.pick_random())
+			shout(k, PeopleLines.RAID.turn.pick_random())
 			if fight:
 				fight.aggression = 1.0
 				fight._fight(player)
 		else:
-			_shout(k, PeopleLines.RAID.turn.pick_random())
+			shout(k, PeopleLines.RAID.turn.pick_random())
 			_send_away(k)
 
 
@@ -359,8 +421,9 @@ func _cavalry() -> void:
 	cb.leader = player
 	cb.slot = companions.size() % 2
 	a.add_child(cb)
+	_stands_again(a, k)
 	companions[k] = a
 	_guests.append(k)
 	hud.notice("%s heard the fighting and came running." % PeopleRoster.short(k), 5.0)
-	_shout(k, PeopleLines.RAID.cavalry.pick_random())
+	shout(k, PeopleLines.RAID.cavalry.pick_random())
 	people.change(k, 2.0, "fought_together", false)
