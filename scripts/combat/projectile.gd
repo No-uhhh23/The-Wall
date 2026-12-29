@@ -129,7 +129,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	if homing > 0.0 and homing_target and is_instance_valid(homing_target) and not Combat.is_dead(homing_target):
-		var want := (Combat.aim_point_of(homing_target) - global_position).normalized() * velocity.length()
+		var at := Combat.aim_point_of(homing_target)
+		var c := Combat.combatant_of(shooter) if shooter else null
+		if c and c.lock_target == homing_target:
+			at = c.lead_point(global_position, velocity.length())
+		var want := (at - global_position).normalized() * velocity.length()
 		velocity = velocity.lerp(want, clampf(homing * delta, 0.0, 1.0))
 	velocity.y -= gravity * delta
 	var from := global_position
