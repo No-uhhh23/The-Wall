@@ -19,6 +19,8 @@ enum State { IDLE, ATTACK, CAST, DRAW, RELOAD, BLOCK, DODGE, STAGGER, YIELD, DEA
 
 const Impact := preload("res://scripts/combat/impact.gd")
 const PARRY_WINDOW_MSEC := 170
+const GUARD_RESTS_MSEC := 450     # a guard raised again sooner than this only blocks: a parry is timed, not hammered
+const GUARD_SPARED_MSEC := 1200   # but one that stood that long may be let go and raised again for the blow, once in this time
 ## The roll: untouchable from the press (DODGE_IFRAMES), then a short tail where
 ## you can be hit. Goes where you push the stick; no input = a hop back.
 const DODGE_TIME := 0.48
@@ -81,6 +83,12 @@ var _combo := 0
 var _buffer := ""
 var _buffer_t := 0.0
 var _block_msec := 0
+var _guard_ended := -100000    # when the last guard that parried nothing came down
+var _guard_rested := true      # this guard may parry
+var _guard_parried := false
+var _guard_raised := -100000
+var _guard_stood := false      # the last guard was held, not tapped
+var _guard_spared := -100000   # when one was last raised again without a rest
 var _stamina_wait := 0.0
 var _dodge_vel := Vector3.ZERO
 var _push := Vector3.ZERO
@@ -203,7 +211,9 @@ func on_weapon_swap() -> void:
 	draw_amount = 0.0
 	_combo = 0
 	if state != State.IDLE:
+		var last := _guard_ended
 		_set_state(State.IDLE)
+		_guard_ended = last          # the arms came to the hand, not the guard down
 	_pulling_until = Combat.now_msec() + 130
 	_set_pose(CombatMoves.pose("pull_back" if weapon.two_handed or weapon.kind == "bow" else "pull_hip"), 34.0)
 
@@ -555,6 +565,20 @@ func _set_state(s: int) -> void:
 		_stop_trail()
 		if state == State.READY:
 			ready_spent = true
+	if s == State.BLOCK and state != State.BLOCK:
+		var now := Combat.now_msec()
+		if state == State.READY and _guard_kept:
+			_guard_rested = false        # it never came down
+		else:
+			_guard_rested = now - _guard_ended >= GUARD_RESTS_MSEC
+			if not _guard_rested and _guard_stood and now - _guard_spared >= GUARD_SPARED_MSEC:
+				_guard_rested = true
+				_guard_spared = now
+		_guard_parried = false
+		_guard_raised = now
+	elif s != State.BLOCK and (state == State.BLOCK or (state == State.READY and _guard_kept)):
+		_guard_ended = -100000 if _guard_parried else Combat.now_msec()
+		_guard_stood = state == State.BLOCK and Combat.now_msec() - _guard_raised >= GUARD_RESTS_MSEC
 	state = s
 	_state_time = 0.0
 	if s != State.IDLE:
@@ -1147,8 +1171,12 @@ func defend(amount: float, attacker: Node, info: Dictionary) -> float:
 		return 0.0
 	if (state == State.BLOCK or (state == State.READY and _guard_kept)) and not unblockable and _facing(attacker):
 		var parry_ok: bool = state == State.BLOCK and (not info.get("projectile", false) or offhand != null)
-		if parry_ok and _state_time * 1000.0 <= PARRY_WINDOW_MSEC + SkillRuntime.parry_bonus_ms(body):
+		var in_time: bool = parry_ok and _state_time * 1000.0 <= PARRY_WINDOW_MSEC + SkillRuntime.parry_bonus_ms(body)
+		if in_time and not _guard_rested:
+			info["hasty_guard"] = true
+		elif in_time:
 			info["parried"] = true
+			_guard_parried = true
 			stamina = minf(stamina + 15.0, max_stamina)
 			_last_action_msec = now
 			_set_pose(CombatMoves.pose("parry"), 40.0)
