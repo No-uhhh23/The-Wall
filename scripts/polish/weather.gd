@@ -81,6 +81,7 @@ func _bed(name: String) -> AudioStreamPlayer:
 func _exit_tree() -> void:
 	Mob.sight_scale = 1.0
 	RenderingServer.global_shader_parameter_set(&"rain_wet", Vector2.ZERO)
+	_set_wet = Vector2.ZERO      # the land may be kept, and come back
 	var m: Node = PlantMotion._me
 	if is_instance_valid(m):
 		m.set("wind", 1.0)
