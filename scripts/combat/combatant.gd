@@ -842,13 +842,14 @@ func _land_blow(m: Dictionary) -> void:
 		if dy + span.y < -1.2 or dy + span.x > 2.4 + float(m.reach) * 0.5:
 			continue
 		var d := to.length()
-		if Combat.gap_to(n, body.global_position) > reach + 0.15:
+		var from := Combat.stand_in(body, (n as Node3D).global_position)      # in the saddle: past the horse's skin
+		if Combat.gap_to(n, from) > reach + 0.15:
 			continue
 		if d > 0.35 and not _in_arc(to / d, float(m.arc), atan2(r, d)):
 			# Its middle is out of the way of this blow; the head it bites with may not be.
 			if not n.has_method("nearest_part"):
 				continue
-			var part: Vector2 = n.call("nearest_part", body.global_position)
+			var part: Vector2 = n.call("nearest_part", from)
 			if part.x > reach + 0.15 or not _in_arc(Vector3(sin(part.y), 0, cos(part.y)), float(m.arc), 0.2):
 				continue
 		if not _clear_line(n as Node3D):
@@ -856,7 +857,7 @@ func _land_blow(m: Dictionary) -> void:
 		hit_set[n] = true
 		_hit(n, base, m, to.normalized() if d > 0.01 else forward())
 	if m.has("shockwave"):
-		var center := body.global_position + forward() * 1.2
+		var center := body.global_position + blow_dir() * 1.2
 		CombatFX.shockwave(body, center, float(m.shockwave))
 		for n in get_tree().get_nodes_in_group("damageable"):
 			if n == body or not (n is Node3D) or hit_set.has(n) or Combat.is_dead(n):
@@ -869,8 +870,43 @@ func _land_blow(m: Dictionary) -> void:
 				_hit(n, base * 0.55, m, Vector3(to2.x, 0, to2.z).normalized())
 
 
+# --- striking from the saddle: the horse stays put, the rider turns in it -------------------------------------------
+
+const FOE_OFF_NECK := 0.72      # rad: how far off the neck, on the sword side, the horse keeps a foe that is near
+const SADDLE_TWIST := Vector2(-1.9, 1.0)      # rad: the farthest the rider reaches round, right and left
+
+func _rides() -> bool:
+	return body.get("mount") != null and weapon != null and weapon.is_melee()
+
+
+func _saddle_lift() -> float:
+	var on: Variant = body.get("mount") if _rides() else null
+	return float(on.seat_y()) * 0.6 if on else 0.0
+
+
+## How far the rider turns in the saddle for this blow: to the locked foe, else to the side the player looks to.
+func saddle_twist() -> float:
+	if not _rides():
+		return 0.0
+	var to := Vector3.ZERO
+	if lock_target and is_instance_valid(lock_target):
+		to = lock_target.global_position - body.global_position
+	elif Combat.is_local_player(body) and aim_point != Vector3.INF:
+		to = aim_point - body.global_position
+	to.y = 0.0
+	if to.length_squared() < 0.04:
+		return 0.0
+	return clampf(forward().signed_angle_to(to, Vector3.UP), SADDLE_TWIST.x, SADDLE_TWIST.y)
+
+
+## Which way a blow goes: ahead, or from the saddle where the rider turns to.
+func blow_dir() -> Vector3:
+	var turn := saddle_twist()
+	return forward().rotated(Vector3.UP, turn) if turn != 0.0 else forward()
+
+
 func _in_arc(dir: Vector3, arc: float, wide: float) -> bool:
-	return forward().angle_to(dir) <= deg_to_rad(arc) * 0.5 + wide
+	return blow_dir().angle_to(dir) <= deg_to_rad(arc) * 0.5 + wide
 
 
 ## False when a wall, rock or the Wall itself stands between us and the target
@@ -956,11 +992,11 @@ func _hit(n: Node, base: float, m: Dictionary, dir: Vector3) -> bool:
 func _slash_fx(m: Dictionary, reach: float) -> void:
 	if not weapon.is_melee() or weapon.kind == "fists":
 		return
-	var basis := Basis.looking_at(forward(), Vector3.UP)
+	var basis := Basis.looking_at(blow_dir(), Vector3.UP)
 	basis = basis * Basis(Vector3.BACK, deg_to_rad(float(m.roll)))
 	var arc_scale := clampf(reach / 1.6, 0.6, 1.8)
 	basis = basis.scaled(Vector3.ONE * arc_scale)
-	var origin := body.global_position + Vector3(0, 1.15 - (0.25 if m.heavy else 0.0), 0) + forward() * 0.15
+	var origin := body.global_position + Vector3(0, 1.15 - (0.25 if m.heavy else 0.0) + _saddle_lift(), 0) + blow_dir() * 0.15
 	var parent := body.get_parent() as Node3D
 	if parent:
 		CombatFX.slash(parent, Transform3D(basis, origin), weapon, m)
@@ -1392,6 +1428,8 @@ func _face_target_now() -> void:
 		# Shooting while locked on, the body follows them all the time (face_dir): no jerk at every shot.
 		if lock_target and uses_aim() and Combat.is_local_player(body) and absf(angle_difference(body.rotation.y, yaw)) < FOLLOWS:
 			return
+		if _rides():      # nor does the horse spin on the spot: it comes round, the rider turns in the saddle
+			return
 		body.rotation.y = yaw
 
 
@@ -1403,7 +1441,11 @@ func _to_foe() -> Vector3:
 	var at := lock_target.global_position
 	if uses_aim() and Combat.is_local_player(body):
 		at = lead_point(body.global_position, weapon.bolt_speed)
-	return at - body.global_position
+	var to := at - body.global_position
+	if _rides():      # near, beside the neck: a blade over the horse's own head hits nobody
+		var gap := Combat.gap_to(lock_target, Combat.stand_in(body, lock_target.global_position))
+		to = to.rotated(Vector3.UP, FOE_OFF_NECK * (1.0 - smoothstep(3.0, 7.0, gap)))
+	return to
 
 
 var _foe: Node3D      # who this blow is meant for
@@ -1414,7 +1456,7 @@ var _foe: Node3D      # who this blow is meant for
 func _room() -> float:
 	if _foe == null or not is_instance_valid(_foe) or not weapon.is_melee():
 		return 10.0
-	return Combat.gap_to(_foe, body.global_position) + 0.45 - fighting_distance()
+	return Combat.gap_to(_foe, Combat.stand_in(body, _foe.global_position)) + 0.45 - fighting_distance()
 
 
 ## From the middle of one fighter to the middle of the other: a body and most
@@ -1434,8 +1476,8 @@ func _find_foe() -> Node3D:
 			continue
 		var to: Vector3 = (n as Node3D).global_position - body.global_position
 		to.y = 0.0
-		var d := Combat.gap_to(n, body.global_position)
-		if d < near and to.normalized().dot(forward()) > 0.5:
+		var d := Combat.gap_to(n, Combat.stand_in(body, (n as Node3D).global_position))
+		if d < near and to.normalized().dot(blow_dir()) > 0.5:
 			near = d
 			best = n
 	return best
@@ -1451,14 +1493,15 @@ func _write_body_hooks(delta: float) -> void:
 	match state:
 		State.ATTACK, State.CAST:
 			scale = 0.12
-			face = forward()
+			face = _to_foe() if _rides() and lock_target and is_instance_valid(lock_target) else forward()
+			face.y = 0.0
 			var lunge: float = _move.get("lunge", 0.0)
 			var room := _room()
 			if _phase == 1 and lunge != 0.0 and room > 0.0:
-				push = forward() * minf(lunge * 2.2, room / maxf(delta, 0.01))
+				push = blow_dir() * minf(lunge * 2.2, room / maxf(delta, 0.01))
 				push_w = 1.0
 			elif _phase == 0 and room < -0.15 and state == State.ATTACK:      # chest to chest nobody can swing: a step back
-				push = forward() * maxf(room * 6.0, -2.6)
+				push = blow_dir() * maxf(room * 6.0, -2.6)
 				push_w = 0.9
 			elif _phase >= 2:
 				scale = 0.0 if _phase == 2 else 0.35

@@ -342,6 +342,22 @@ func camera_room() -> float:
 	return 1.0 + clampf((_half.z - 1.15) * 0.45, 0.0, 0.7) if rig.kind == "beast" else 1.0
 
 
+## Metres on the ground from the saddle to the animal's skin, towards `dir` (world): a long shape with round corners.
+func edge(dir: Vector3) -> float:
+	var yaw := rider.global_rotation.y if rider else global_rotation.y
+	var d := dir.rotated(Vector3.UP, -yaw)
+	var long := (_half.z - rig.middle + CHEST_OUT) if d.z < 0.0 else (_half.z + rig.middle)
+	var x := absf(d.x) / _half.x
+	var z := absf(d.z) / maxf(long, 0.3)
+	return pow(x * x * x + z * z * z, -1.0 / 3.0) if x + z > 0.001 else 0.0
+
+
+const CHEST_OUT := 0.3      # forelegs and neck stand out this far before the trunk
+
+func seat_y() -> float:
+	return _seat_y
+
+
 func is_ridden() -> bool:
 	return rider != null
 

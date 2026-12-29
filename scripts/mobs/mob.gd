@@ -659,7 +659,7 @@ func _physics_step(delta: float) -> void:
 				target = null
 				_set_state(State.RETURN)
 			else:
-				var to := _flat(target.global_position - global_position)
+				var to := _flat(_at(target) - global_position)
 				var dist := to.length()
 				var hiding := _hide_at.is_finite()
 				var stalking := not hiding and _stalks(dist)
@@ -748,6 +748,9 @@ func _physics_step(delta: float) -> void:
 func _shoulder_out(delta: float) -> void:
 	if _burrowed or not _valid_target(target) or not target is CharacterBody3D:
 		return
+	if target.get("mount") != null:
+		_stand_off(delta)
+		return
 	var fwd := -global_transform.basis.z
 	var to := _flat(target.global_position - global_position)
 	var along := to.dot(fwd)
@@ -761,6 +764,27 @@ func _shoulder_out(delta: float) -> void:
 	if c and c.state == Combatant.State.DODGE:
 		return
 	(target as CharacterBody3D).move_and_collide(fwd * minf(inside * 6.0, 3.5) * delta)
+
+
+## Its prey, or the edge of the animal under it (Combat.stand_in).
+func _at(who: Node3D) -> Vector3:
+	return Combat.stand_in(who, global_position)
+
+
+## From a rider's mount it is the one that gives way: neither its head nor its body stands in the horse.
+func _stand_off(delta: float) -> void:
+	if absf(target.global_position.y - global_position.y) > collision_size().y + 1.0 or (state == State.ATTACK and _attack.has("rush")):
+		return
+	var out := _flat(global_position - target.global_position)
+	if out.length() < 0.05:
+		out = target.global_basis.x
+	var way := out.normalized()
+	var rim := Combat.rim(target, way) + CHEST
+	var deep := rim + collision_size().x * 0.85 - out.length()
+	if way.dot(global_transform.basis.z) > 0.5:      # it faces the rider: its head too
+		deep = maxf(deep, rim + _ahead("rest") * 0.9 - out.length())
+	if deep > 0.05:
+		move_and_collide(way * minf(deep * 6.0, 5.0) * delta)
 
 
 ## Led past its leash. A monster that is still being hurt keeps after the one
@@ -781,7 +805,7 @@ func _past_leash() -> bool:
 func _think() -> void:
 	_covered = false
 	if state == State.CHASE and _valid_target(target):
-		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _outlook(target))
+		_covered = _flat(_at(target) - global_position).length() < 40.0 and _shielded(target, _outlook(target))
 		_maybe_evade()
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
 		if not _swims_from_me():
@@ -1003,7 +1027,7 @@ func _farthest(a: Dictionary) -> float:
 func _room_for(a: Dictionary) -> float:
 	if not _valid_target(target):
 		return INF
-	var to := _flat(target.global_position - global_position)
+	var to := _flat(_at(target) - global_position)
 	var ahead := to.dot(-global_transform.basis.z)
 	if ahead <= 0.0 or to.length_squared() - ahead * ahead > 0.8:
 		return INF
@@ -1030,7 +1054,7 @@ func _aim_rush(a: Dictionary) -> void:
 		a["beside"] = collision_size().x + CHEST + BESIDE
 	var way := 0.0
 	if _valid_target(target):
-		way = _flat(target.global_position - global_position).length() - CHEST - _ahead(String(a.id)) + BITE
+		way = _flat(_at(target) - global_position).length() - CHEST - _ahead(String(a.id)) + BITE
 	way = clampf(way, 0.3, float(a.far) * 1.2)
 	a["way"] = way / float(a.rush)      # seconds until it is there
 	a["lunge"] = way + PAST
@@ -1042,7 +1066,7 @@ func _aim_rush(a: Dictionary) -> void:
 ## A rush hurts whoever its head or chest meets on the way: the ground covered since the last look
 ## counts too, or a fast one would jump over you between two frames.
 func _rush_meets(a: Dictionary, t: Node3D, fwd: Vector3) -> bool:
-	var to := _flat(t.global_position - global_position)
+	var to := _flat(_at(t) - global_position)
 	var ahead := to.dot(fwd)
 	var came := maxf(_flat(global_position - _rush_from).dot(fwd), 0.0)
 	return ahead <= _ahead(String(a.id)) + CHEST + 0.1 and ahead >= -came \
@@ -1190,7 +1214,7 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 			# Land where the target stands now: the telegraph disc goes there.
 			var d := 0.0
 			if _valid_target(target):
-				d = _flat(target.global_position - global_position).length()
+				d = _flat(_at(target) - global_position).length()
 				# It comes down in front of its prey, not on the same spot.
 				d -= minf(_ahead("rest") + CHEST, float(a.radius) * 0.6)
 			d = clampf(d, float(a.min_range) * 0.5, float(a.range))
@@ -1265,7 +1289,7 @@ func _update_attack(delta: float) -> Vector3:
 		vel = fwd * float(a.lunge) / s
 		if flying and a.anim == "dive" and _valid_target(target):
 			# Aim the dive at the target: end just past it, at chest height.
-			var ahead := _flat(target.global_position - global_position).dot(fwd) - _ahead(String(a.id))
+			var ahead := _flat(_at(target) - global_position).dot(fwd) - _ahead(String(a.id))
 			if ahead > 0.0:      # past you it flies on level
 				vel.y = ((target.global_position.y + 0.8) - global_position.y) / maxf(ahead / vel.length(), delta)
 		_lunging = true
@@ -1305,7 +1329,7 @@ func _update_attack(delta: float) -> Vector3:
 		if enraged:
 			chance = minf(chance + 0.25, 1.0)
 		if not nxt.is_empty() and _rng.randf() < chance:
-			var dist := _flat(target.global_position - global_position).length()
+			var dist := _flat(_at(target) - global_position).length()
 			if dist <= float(nxt.range) + collision_size().x + 1.0 or a.has("then"):
 				_cooldowns[a.id] = float(a.cooldown) * _tempo * _rng.randf_range(0.85, 1.2)
 				_start_attack(nxt, 0.6)
@@ -1378,7 +1402,7 @@ func _on_strike() -> void:
 func _slam_at(centre: Vector3, radius: float, dmg: float, knock: float) -> void:
 	MobFx.shockwave(_fx_root(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
 	for t in _hostiles():
-		if _valid_target(t) and _flat(t.global_position - centre).length() <= radius \
+		if _valid_target(t) and _flat(Combat.stand_in(t, centre) - centre).length() <= radius \
 				and not _shielded(t, _ground_point(centre) + Vector3(0, 0.5, 0)) and not _shielded(t, _breast()):
 			var push := _flat(t.global_position - centre).normalized()
 			if push == Vector3.ZERO:
@@ -1595,7 +1619,7 @@ func _melee_check() -> void:
 	for t in _hostiles():
 		if not _valid_target(t):
 			continue
-		var to := _flat(t.global_position - global_position)
+		var to := _flat(_at(t) - global_position)
 		if absf(t.global_position.y - global_position.y) > collision_size().y + (0.9 if a.has("rush") else 2.0):
 			continue
 		if a.has("rush"):
@@ -1647,7 +1671,7 @@ func _cone_damage(reach: float, arc_deg: float, dmg: float) -> void:
 	for t in _hostiles():
 		if not _valid_target(t):
 			continue
-		var to := _flat(t.global_position - from)
+		var to := _flat(Combat.stand_in(t, from) - from)
 		if to.length() <= _breath_reach(reach) and fwd.angle_to(to.normalized()) <= deg_to_rad(arc_deg) * 0.5 and not _shielded(t, throat):
 			_deal(t, dmg, to.normalized() * 1.5)
 
@@ -2173,7 +2197,7 @@ func _heading_for() -> Vector3:
 		State.RETURN:
 			return home
 		State.CHASE:
-			if _backoff_t <= 0.0 and _valid_target(target) and _flat(target.global_position - global_position).length() > _stand_range() + 1.0:
+			if _backoff_t <= 0.0 and _valid_target(target) and _flat(_at(target) - global_position).length() > _stand_range() + 1.0:
 				return target.global_position
 	return Vector3.INF
 

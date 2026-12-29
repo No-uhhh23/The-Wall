@@ -131,11 +131,30 @@ static func hit_radius_of(node: Node, fallback: float = 0.45) -> float:
 	return fallback
 
 
+## How far a mount's flank or chest stands out past its rider's own body, towards `dir` (flat). 0 on foot.
+static func rim(node: Node3D, dir: Vector3) -> float:
+	var on: Node3D = node.mount if node is Adventurer else null
+	if on == null or dir.length_squared() < 0.0001:
+		return 0.0
+	return maxf(on.edge(dir.normalized()) - 0.22, 0.0)
+
+
+## Where somebody stands for anyone at `from`: in the saddle it is the edge of the animal, so that whoever
+## fights a rider keeps outside the horse, with the same reach as ever.
+static func stand_in(node: Node3D, from: Vector3) -> Vector3:
+	var at := node.global_position
+	if not node is Adventurer or node.mount == null:
+		return at
+	var to := Vector3(from.x - at.x, 0, from.z - at.z)
+	return at + to.normalized() * minf(rim(node, to), maxf(to.length() - 0.05, 0.0))
+
+
 ## Metres on the ground from `from` to the nearest part of something's body.
 static func gap_to(node: Node3D, from: Vector3) -> float:
 	if node.has_method("nearest_part"):
 		return (node.call("nearest_part", from) as Vector2).x
-	return Vector2(node.global_position.x - from.x, node.global_position.z - from.z).length() - hit_radius_of(node)
+	var at := stand_in(node, from)
+	return Vector2(at.x - from.x, at.z - from.z).length() - hit_radius_of(node)
 
 
 ## Vertical extent of something's body, relative to its origin: (bottom, top).
