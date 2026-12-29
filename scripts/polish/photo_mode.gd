@@ -77,7 +77,7 @@ func open() -> void:
 		CharacterLook.all_awake = false
 		return
 	active = true
-	get_tree().paused = true
+	WorldHold.hold(self, true)
 	cam = Camera3D.new()
 	cam.process_mode = Node.PROCESS_MODE_ALWAYS
 	cam.fov = _was.fov
@@ -119,13 +119,13 @@ func close() -> void:
 	CharacterLook.all_awake = false
 	if is_instance_valid(cam):
 		cam.queue_free()
-	get_tree().paused = false
+	WorldHold.hold(self, false)
 
 
 func _exit_tree() -> void:
 	CharacterLook.all_awake = false
 	if active:
-		get_tree().paused = false
+		WorldHold.hold(self, false)
 
 
 func _input(event: InputEvent) -> void:

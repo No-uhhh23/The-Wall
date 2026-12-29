@@ -182,7 +182,7 @@ func ride(down: bool) -> void:
 		a.volume_db = -6.0
 		add_child(a)
 		a.play()
-		get_tree().create_timer(RIDE_SECONDS).timeout.connect(a.queue_free)
+		get_tree().create_timer(RIDE_SECONDS, false).timeout.connect(a.queue_free)
 	var length := _curve.get_baked_length()
 	var t := 0.0
 	var from := to_local(b.global_position)

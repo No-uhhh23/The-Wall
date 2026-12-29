@@ -121,11 +121,11 @@ func _finish() -> void:
 		Combat.events.hit_landed.disconnect(_on_hit)
 	if is_instance_valid(_mine) and _mine.state_changed.is_connected(_on_state):
 		_mine.state_changed.disconnect(_on_state)
-	await get_tree().create_timer(1.4 if made.size() == 4 else 0.4).timeout
+	await get_tree().create_timer(1.4 if made.size() == 4 else 0.4, false).timeout
 	if not is_inside_tree():
 		return
 	_put_away()
-	await get_tree().create_timer(1.6 if made.size() == 4 else 0.6).timeout
+	await get_tree().create_timer(1.6 if made.size() == 4 else 0.6, false).timeout
 
 
 func _put_away() -> void:

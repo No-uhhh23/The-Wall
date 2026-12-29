@@ -754,7 +754,7 @@ func _tell() -> void:
 			"Its arm points north, against the wave. Everyone else was running south.",
 			"The mountain that lies in the Ashen Reach was not running away. It had come back for them."]:
 		Secrets.notice(line, 6.0)
-		await get_tree().create_timer(6.6).timeout
+		await get_tree().create_timer(6.6, false).timeout
 		if not is_inside_tree():
 			return
 
@@ -765,7 +765,7 @@ func _one_breath() -> void:
 		if is_instance_valid(b):
 			b.process_mode = Node.PROCESS_MODE_INHERIT
 			b.set_physics_process(false)
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	for b in _sleepers:
 		if is_instance_valid(b):
 			b.process_mode = Node.PROCESS_MODE_DISABLED

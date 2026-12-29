@@ -39,11 +39,11 @@ func _ready() -> void:
 func _wait_for_player() -> void:
 	var beyond := get_parent()
 	while not ("ready_to_play" in beyond and beyond.ready_to_play and is_instance_valid(beyond.player)):
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		if not is_inside_tree():
 			return
 	_player = beyond.player
-	await get_tree().create_timer(1.0).timeout   # let terrain collision settle
+	await get_tree().create_timer(1.0, false).timeout   # let terrain collision settle
 	_spawn(beyond)
 
 

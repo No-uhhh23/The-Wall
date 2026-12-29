@@ -252,14 +252,14 @@ func _beyond_tips(scene: Node) -> void:
 	for i in 600:
 		if not is_instance_valid(scene) or scene.get("ready_to_play") == true:
 			break
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # not a tip nobody can see
 	if not is_instance_valid(scene) or hud == null:
 		return
-	await get_tree().create_timer(2.5).timeout
+	await get_tree().create_timer(2.5, false).timeout
 	if is_instance_valid(hud) and hud.is_node_ready():
 		hud.tip("beyond", Tips.title("beyond"), Tips.text("beyond"))
-	await get_tree().create_timer(70.0).timeout
+	await get_tree().create_timer(70.0, false).timeout
 	if is_instance_valid(hud) and hud.is_node_ready() and is_instance_valid(scene) and scene == get_tree().current_scene:
 		hud.tip("mark", Tips.title("mark"), Tips.text("mark"))
 
@@ -267,14 +267,14 @@ func _beyond_tips(scene: Node) -> void:
 func _outpost_tips(scene: Node) -> void:
 	# Not during the intro: the guide explains the outpost himself.
 	while true:
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(1.0, false).timeout
 		if not is_instance_valid(scene) or hud == null or not is_instance_valid(hud):
 			return
 		if scene.get_node_or_null("IntroDirector") == null and SaveGame.intro_done or not SaveGame.loaded:
 			break
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(3.0, false).timeout
 	while is_instance_valid(scene) and Combat.accord_failing:      # "nobody can hurt you here", on the one night it is not so
-		await get_tree().create_timer(5.0).timeout
+		await get_tree().create_timer(5.0, false).timeout
 	if is_instance_valid(hud) and is_instance_valid(scene):
 		hud.tip("outpost", Tips.title("outpost"), Tips.text("outpost"))
 		hud.tip("music", Tips.title("music"), Tips.text("music"))
@@ -317,7 +317,7 @@ func _process(delta: float) -> void:
 	var minutes := int(EssentialsSettings.get_value("autosave_minutes"))
 	if minutes <= 0 or _scene == null or not is_instance_valid(_scene):
 		return
-	if not SaveGame.loaded or not SaveGame.intro_done:
+	if not SaveGame.loaded or not SaveGame.intro_done or get_tree().paused:
 		return
 	_autosave_t += delta
 	if _scene.scene_file_path == BEYOND_SCENE:

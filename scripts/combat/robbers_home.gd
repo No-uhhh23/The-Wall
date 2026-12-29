@@ -117,7 +117,7 @@ func _bring(g: Dictionary) -> void:
 			_here[g.killer] = npc
 			_mark(npc, is_open(g))
 			break
-		await get_tree().create_timer(EVERY).timeout
+		await get_tree().create_timer(EVERY, false).timeout
 	_busy = false
 
 

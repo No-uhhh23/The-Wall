@@ -5,8 +5,10 @@ extends CanvasLayer
 ##
 ## Add it once to any game scene:  add_child(GameMenu.new())
 ## (main.gd does this). It finds the local player's PlayerController and
-## pauses its input while open. The world keeps running: the game is meant
-## to go online, so nothing pauses.
+## pauses its input while open. The settings page (Esc) holds the world still
+## (WorldHold), and so does any page while the game's window is in the
+## background; losing the window beyond the Wall opens the settings page. On
+## the other pages the world runs on, and the first blow that hurts shuts them.
 ##
 ## Keys: Tab / I inventory, J quests, K skills, M map, O friends,
 ## Esc settings (or close), Q / E previous / next tab, 1-8 jump to a tab.
@@ -53,6 +55,7 @@ const PAD := {
 const BACKDROP_SHADER := "res://scenes/ui/menus/menu_backdrop.gdshader"
 
 var is_open := false
+static var heeds_window := false     # tests (whose windows come and go) set it to try what losing the window does
 var current := ""
 
 var _root: Control
@@ -60,6 +63,11 @@ var _backdrop: ColorRect
 var _sheet: Control
 var _content: Control
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+var leaving := false                 # on the way out to the title: the world stays held
+var _away := false                   # the window is in the background
+var _burning := false                # poison or fire was at work when the page opened: its ticks do not shut it
+var _shut_msec := -1000              # when a blow shut it (real time)
+var _feels: Health
 var _tabs: Dictionary = {}          # id -> MenuTab (built on first open)
 var _tab_buttons: Dictionary = {}   # id -> Button
 var _tab_marker: Control
@@ -191,20 +199,73 @@ func open(tab_id := "") -> void:
 		opened.emit()
 		current = ""   # so show_tab plays the page in, but quietly
 		show_tab(tab_id, false)
+		_watch_health(true)
 		return
 	show_tab(tab_id)
 
 
-func close() -> void:
+func close(struck := false) -> void:
 	if not is_open:
 		return
 	is_open = false
-	PlayerData.save()
+	_mind_world()
+	_watch_health(false)
+	PlayerData.save(not struck)          # nothing is written to disk in the middle of a fight
 	_hold_player(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _saved_mouse == Input.MOUSE_MODE_CAPTURED else _saved_mouse
 	_animate(false)
+	if struck:
+		_sheet.visible = false             # gone in this very frame, and in nobody's way
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiSfx.play("close")
 	closed.emit()
+
+
+## Holds the world while it should stand still, and lets it go again.
+func _mind_world() -> void:
+	WorldHold.hold(self, leaving or is_open and (current == "settings" or _away))
+
+
+func _watch_health(on: bool) -> void:
+	if _feels and is_instance_valid(_feels):
+		_feels.damaged.disconnect(_on_hurt)
+	_feels = Combat.health_of(_controller.get_parent()) if on and is_instance_valid(_controller) else null
+	if _feels:
+		_feels.damaged.connect(_on_hurt)
+		_burning = Combat.now_msec() - _feels.last_hit_msec < 1500
+
+
+## Something hurt you while you read: the page shuts and your hands are yours again, in the same frame.
+func _on_hurt(amount: float, _source: Node, info: Dictionary) -> void:
+	if not is_open or amount <= 0.0 or (_burning and info.get("dot", false)):
+		return
+	_shut_msec = Time.get_ticks_msec()
+	get_viewport().gui_cancel_drag()
+	close(true)
+
+
+## The window went to the background. An open page holds the world until it is back; in play beyond the Wall the
+## settings page opens, so nobody dies while the phone rings.
+func _lost_window() -> void:
+	_away = true
+	if is_open:
+		_mind_world()
+	elif _playing_beyond():
+		open("settings")
+
+
+func _playing_beyond() -> bool:
+	var tree := get_tree()
+	if tree.current_scene == null or tree.current_scene.scene_file_path != BeyondTravel.BEYOND_SCENE or tree.paused \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or _blocked():
+		return false
+	var loading := tree.root.get_node_or_null("Loading")
+	if loading and loading.get("busy"):
+		return false
+	if tree.get_nodes_in_group("dialogue_boxes").any(func(n: Node) -> bool: return n.get("is_open") == true):
+		return false
+	var ctl := tree.current_scene.find_child("PlayerController", true, false)
+	return ctl != null and ctl.process_mode != Node.PROCESS_MODE_DISABLED and not ctl.get("look_held") and not Combat.is_dead(ctl.get_parent())
 
 
 func toggle(tab_id: String) -> void:
@@ -224,6 +285,7 @@ func show_tab(tab_id: String, sound := true) -> void:
 	for id in _tabs:
 		_tabs[id].visible = id == tab_id
 	current = tab_id
+	_mind_world()
 	for id in _tab_buttons:
 		_tab_buttons[id].button_pressed = id == tab_id
 	tab.on_shown()
@@ -250,6 +312,13 @@ func show_tab(tab_id: String, sound := true) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
 		PlayerData.save()
+	if what == NOTIFICATION_EXIT_TREE:
+		WorldHold.hold(self, false)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and (heeds_window or get_tree().get_script() == null):
+		_lost_window()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and _away:
+		_away = false
+		_mind_world()
 
 
 func _process(_delta: float) -> void:
@@ -312,6 +381,9 @@ func _input(event: InputEvent) -> void:
 			focus.release_focus()
 			get_viewport().set_input_as_handled()
 		return
+	if not is_open and Time.get_ticks_msec() - _shut_msec < 400 and _is_menu_key(event):
+		get_viewport().set_input_as_handled()      # meant for the page a blow has just shut
+		return
 	for t in TABS:
 		if t.action != "" and event.is_action(t.action):
 			toggle(t.id)
@@ -343,10 +415,14 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _is_menu_key(event: InputEvent) -> bool:
+	return event.is_action("menu_close") or TABS.any(func(t: Dictionary) -> bool: return t.action != "" and event.is_action(t.action))
+
+
 func _pad_input(event: InputEventJoypadButton) -> void:
 	if not event.pressed:
 		return
-	if not is_open and _blocked():
+	if not is_open and (_blocked() or (Time.get_ticks_msec() - _shut_msec < 400 and _is_menu_key(event))):
 		return
 	if event.is_action("menu_inventory"):
 		toggle("inventory")
@@ -441,6 +517,8 @@ func _animate(showing: bool) -> void:
 	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var mat := _backdrop.material as ShaderMaterial
 	if showing:
+		_sheet.visible = true
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		_sheet.modulate.a = 0.0
 		_sheet.scale = Vector2(1.015, 1.015)
 		mat.set_shader_parameter("fade", 0.0)

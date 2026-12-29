@@ -77,7 +77,7 @@ static func take_meta_flag(key: String) -> bool:
 ## Game clock in milliseconds: physics frames, so it matches real time in
 ## play but stays consistent in fixed-step simulations and tests.
 static func now_msec() -> int:
-	return int(Engine.get_physics_frames() * 1000 / maxi(Engine.physics_ticks_per_second, 1))
+	return int(WorldHold.ticks() * 1000 / maxi(Engine.physics_ticks_per_second, 1))
 
 
 # --- who is who ------------------------------------------------------------

@@ -96,7 +96,7 @@ func sleep_until(hour: float, night: bool) -> void:
 	lay_down.emit()
 	await hosts.fade_to(0.0, 1.3)
 	Sfx.play(self, "chime", 0.5, -20.0)
-	await get_tree().create_timer(1.4).timeout
+	await get_tree().create_timer(1.4, false).timeout
 	var from := WorldTime.minutes
 	var span := fposmod(hour - WorldTime.hour(), 24.0) * 60.0
 	var tw := create_tween()

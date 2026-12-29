@@ -189,7 +189,7 @@ func take(m: Mob) -> Mount:
 	var at := m.global_transform
 	m.queue_free()
 	var mount := Mount.tamed(beyond, id, at)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	tw = create_tween()
 	tw.tween_property(sheet, "color:a", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 	await tw.finished

@@ -159,7 +159,7 @@ func _say_with(lines: Array, d: Dictionary) -> void:
 
 ## Coming home: who did not wake while you were away.
 func _bell() -> void:
-	await get_tree().create_timer(1.0).timeout   # the regulars take their places first
+	await get_tree().create_timer(1.0, false).timeout   # the regulars take their places first
 	if not is_inside_tree():
 		return
 	var owed := int(Journey.flags.get("sleep_debt", 0)) > 0
@@ -168,7 +168,7 @@ func _bell() -> void:
 	if fresh.is_empty():
 		return
 	while _busy or hosts.dialogue.is_open or hosts._busy or hosts.intro_active:
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		if not is_inside_tree():
 			return
 	_busy = true
@@ -343,7 +343,7 @@ func _flush_announcements() -> void:
 		return
 	# Wait for whatever conversation is on screen (paying Ilsabet, a talk) to end.
 	while hosts.dialogue.is_open or hosts._busy:
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		if not is_inside_tree():
 			return
 	if _busy:
@@ -480,7 +480,7 @@ func _act_one_finale() -> void:
 	_shake(2.6)
 	_look_at_eye()
 	await hosts.show_center(L.FINALE[0], 3.0)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	await _say(L.ODRIC_AFTER_EYE)
 	Journey.flags["act1_done"] = true
 	Journey.complete_step(&"mq3_wardens_oath", "tell_odric")
@@ -515,7 +515,7 @@ func _carve_eye(color := Color(1.0, 0.5, 0.12)) -> void:
 	var ob := _outpost_builder()
 	var wall := ob.get_node_or_null("Wall") as TheWall if ob else null
 	while wall == null:              # coming back to a town that is still going up
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		ob = _outpost_builder()
 		wall = ob.get_node_or_null("Wall") as TheWall if ob else null
 	if is_instance_valid(_eye):

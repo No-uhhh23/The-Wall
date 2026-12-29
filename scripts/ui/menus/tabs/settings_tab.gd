@@ -67,6 +67,7 @@ func _ready() -> void:
 	if title_scene != "" and get_tree().current_scene and title_scene != get_tree().current_scene.scene_file_path:
 		var to_title := UiTheme.button("RETURN TO TITLE", "GhostButton")
 		to_title.pressed.connect(func():
+			menu.leaving = true       # the world stays still until the curtain has it
 			menu.close()
 			var flow := _global_script(&"GameFlow")
 			if flow:

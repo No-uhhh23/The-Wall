@@ -249,7 +249,7 @@ func _wake(id: String) -> void:
 		if not is_same(_named.get(id), here):
 			return
 	for key: String in BeyondTowns.TOWNS[id].people:
-		await get_tree().create_timer(BETWEEN).timeout
+		await get_tree().create_timer(BETWEEN, false).timeout
 		if not is_same(_named.get(id), here):
 			return
 		var a := TownFolk.named(id, key)
@@ -471,7 +471,7 @@ func _to_work(id: String) -> void:
 			all[near] = a
 			_made = Time.get_ticks_msec() + int(BETWEEN * 1000.0)
 			_watch(id, a)
-		await get_tree().create_timer(BETWEEN * 2.0 if near >= 0 else 0.7).timeout      # the others come in between (_shift)
+		await get_tree().create_timer(BETWEEN * 2.0 if near >= 0 else 0.7, false).timeout      # the others come in between (_shift)
 
 
 ## Osk leaves his place empty when a story takes him away (Journey flag).
@@ -676,6 +676,6 @@ func _rest() -> void:
 	var h := Combat.health_of(player)
 	if h:
 		h.health = h.max_health
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	tw = create_tween()
 	tw.tween_property(_fade, "color:a", 0.0, 1.4)

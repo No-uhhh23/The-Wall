@@ -90,6 +90,5 @@ static func to_title(tree: SceneTree) -> void:
 	if SaveGame.loaded and here in [GAME, BeyondTravel.BEYOND_SCENE]:
 		tree.root.get_node("People").save_now()
 		tree.root.get_node("Journey").save()
-	tree.paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	LoadingScreen.go(tree, TITLE)

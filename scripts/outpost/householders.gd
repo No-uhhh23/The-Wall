@@ -462,7 +462,7 @@ func _show_out() -> void:
 	var h := here
 	var dark := night()
 	say("out")
-	await get_tree().create_timer(1.7).timeout
+	await get_tree().create_timer(1.7, false).timeout
 	if not is_inside_tree() or not is_instance_valid(player):
 		return
 	if not private_at(h, player.global_position):      # gone by themselves after all
@@ -498,7 +498,7 @@ func _show_out() -> void:
 			(d as TownDoor).bar(_refuse.bind(h))
 	if shut:
 		_barred[h.name] = _morning()
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await hosts.fade_to(0.0, 0.6)
 	if shut:
 		hosts.toast("%s has bolted the door until morning." % h.says.who)

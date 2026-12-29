@@ -879,7 +879,7 @@ func _morning() -> void:
 	var h: Array = helps[WorldTime.day() % helps.size()]
 	Brewing.stock(h[0], h[1])
 	var what: String = AlchemyItems.HERBS[h[0]].name if AlchemyItems.HERBS.has(h[0]) else PlayerData.item(StringName(h[0])).name
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	if is_inside_tree():
 		people.notice.emit("%s left something for you in the shop: %d %s" % [Suitors.named(key), h[1], what])
 
@@ -901,7 +901,7 @@ func _welcome() -> void:
 	var brain := a.get_node("GuideBrain") as GuideBrain
 	brain.place(_down(player.global_position + f * 9.0))
 	for i in 60:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		if not is_inside_tree() or hosts.dialogue.is_open:
 			break
 		var to := player.global_position - a.global_position
@@ -911,7 +911,7 @@ func _welcome() -> void:
 		brain.stop()
 		_call(key, Romance.LINES[key].HOME.pick_random())
 		Romance.warm(key, 1.0)
-		await get_tree().create_timer(6.0).timeout
+		await get_tree().create_timer(6.0, false).timeout
 		break
 	if _busy_with == key:
 		_busy_with = ""

@@ -432,15 +432,14 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# waits until they let it be for a moment (or press a key); the new place
 	# holds still meanwhile. Someone who played earlier and stopped isn't kept.
 	if _vignette.busy_for() < PLAY_GRACE:
-		var was_paused := tree.paused
-		tree.paused = true
+		WorldHold.hold(self, true)
 		_waiting_key = true
 		_prompt_label.visible = true
 		while not _key_pressed and _vignette.busy_for() < PLAY_GRACE:
 			await tree.process_frame
 		_waiting_key = false
 		_prompt_label.visible = false
-		tree.paused = was_paused
+		WorldHold.hold(self, false)
 	Pace.end()
 	_hold_mouse = false
 	# the new scene may have set the mouse mode itself; otherwise restore it

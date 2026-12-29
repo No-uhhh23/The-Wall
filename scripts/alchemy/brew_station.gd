@@ -924,7 +924,7 @@ func _finish() -> void:
 		var y := top.position.y
 		top.position.y = y + 0.09
 		create_tween().tween_property(top, "position:y", y, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	if not is_instance_valid(_bottle) or step != "done":
 		return
 	home.brew_flash(_r.color)

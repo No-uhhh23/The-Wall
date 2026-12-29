@@ -129,7 +129,7 @@ func quick_heal() -> float:
 	var h := Combat.health_of(body)
 	if h == null:
 		return -1.0
-	var now := Time.get_ticks_msec()
+	var now := Combat.now_msec()
 	if now < _heal_ready_at:
 		return -1.0
 	var missing := h.max_health - h.health
@@ -226,7 +226,7 @@ func _on_loot_dropped(bag: Node) -> void:
 
 func _on_died(_killer: Node) -> void:
 	if hud and not (body.get("fall") and body.fall.keeps_pack()):
-		get_tree().create_timer(9.0).timeout.connect(func():
+		get_tree().create_timer(9.0, false).timeout.connect(func():
 			if is_instance_valid(hud):
 				hud.tip("died", Tips.title("died"), Tips.text("died")))
 
@@ -246,6 +246,10 @@ func _situation_tips() -> void:
 			hud.tip("heal", Tips.title("heal"), Tips.text("heal"))
 		else:
 			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
+		return
+	if Mob.turned_from == body:
+		Mob.turned_from = null
+		hud.tip("from_water", Tips.title("from_water"), Tips.text("from_water"))
 		return
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:

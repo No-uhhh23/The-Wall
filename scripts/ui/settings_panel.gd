@@ -20,6 +20,12 @@ signal closed
 const ROW_LABEL_WIDTH := 250.0
 ## Said when the voices are changed, so that you hear what you chose. A recorded line, or it stays silent.
 const SAMPLE := ["Odric", "Mind how you go."]
+const HEARD := {                       # what a sound bar plays once it rests
+	"master_volume": ["res://audio/combat/hit_slash_1.wav", &"Master"],
+	"sfx_volume": ["res://audio/combat/hit_slash_1.wav", &"SFX"],
+	"ambience_volume": ["res://audio/wonders/bird_sing.ogg", &"Ambience"],
+}
+var _heard: AudioStreamPlayer
 
 var _pages: Dictionary = {}
 var _tab_buttons: Dictionary = {}
@@ -323,17 +329,30 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 		_put(key, x))
 	if key == "brightness":
 		row.add_child(_night_sample(s))
-	if key == "voice_volume":
+	if key == "voice_volume" or HEARD.has(key):
 		# Heard once the bar rests, whether moved by mouse, keys or pad.
 		var rest := Timer.new()
 		rest.one_shot = true
 		rest.wait_time = 0.35
 		s.add_child(rest)
-		rest.timeout.connect(func() -> void: _voice().speak(SAMPLE[0], SAMPLE[1]))
+		rest.timeout.connect(_let_hear.bind(key))
 		s.value_changed.connect(func(_x: float) -> void:
 			if s.has_focus():      # not for "Restore defaults"
 				rest.start())
 	_controls[key] = s
+
+
+## What the bar just set: the world is held still behind this page, so its own sounds can't tell.
+func _let_hear(key: String) -> void:
+	if key == "voice_volume":
+		_voice().speak(SAMPLE[0], SAMPLE[1])
+		return
+	if _heard == null:
+		_heard = AudioStreamPlayer.new()
+		add_child(_heard)
+	_heard.stream = load(HEARD[key][0])
+	_heard.bus = HEARD[key][1] if AudioServer.get_bus_index(HEARD[key][1]) >= 0 else &"Master"
+	_heard.play()
 
 
 func _option_index(key: String) -> int:

@@ -67,7 +67,7 @@ func _walk(b: Adventurer) -> void:
 		var on := surface_under(b)
 		var hard := clampf(linear_to_db(-fell / 9.0), -12.0, 0.0) - 1.0
 		_step(on, b, hard, 0.82)
-		get_tree().create_timer(0.05).timeout.connect(func() -> void:
+		get_tree().create_timer(0.05, false).timeout.connect(func() -> void:
 			if is_instance_valid(b) and is_inside_tree():
 				_step(on, b, hard - 3.0, 0.9))
 	var v := Vector2(b.velocity.x, b.velocity.z).length()

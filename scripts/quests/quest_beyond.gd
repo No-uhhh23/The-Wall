@@ -35,7 +35,7 @@ var _saved := false    # a spared rogue has already come back this trip
 func _ready() -> void:
 	beyond = get_parent()
 	while not ("ready_to_play" in beyond and beyond.ready_to_play and is_instance_valid(beyond.player)):
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 		if not is_inside_tree():
 			return
 	player = beyond.player
@@ -51,7 +51,7 @@ func _ready() -> void:
 	towns.q = self
 	towns.name = "Towns"
 	add_child(towns)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	SideQuests.changed.connect(func() -> void: _t = 0.0)
 	set_process(true)
 	_started = true
@@ -352,7 +352,7 @@ func _keep_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
 
 
 func _after_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.6, false).timeout
 	if Combat.is_dead(player):
 		# The last one fell, and so did you. It still counts.
 		SideQuests.complete_step(id)
@@ -483,7 +483,7 @@ func _old_friend() -> void:
 	if _saved or Combat.is_dead(player):
 		return
 	var h := Combat.health_of(player)
-	if h == null or h.ratio() > 0.3 or Time.get_ticks_msec() - h.last_hit_msec > 4000:
+	if h == null or h.ratio() > 0.3 or Combat.now_msec() - h.last_hit_msec > 4000:
 		return
 	var book: Dictionary = SideQuests.book()
 	for key in book.fates:
@@ -501,7 +501,7 @@ func _old_friend() -> void:
 		a.add_child(cb)
 		shout(a, r.returns)
 		SideQuests.said.emit("%s owed you one." % r.name)
-		get_tree().create_timer(75.0).timeout.connect(func() -> void:
+		get_tree().create_timer(75.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(a) and not Combat.is_dead(a):
 				_leave(a))
 		return

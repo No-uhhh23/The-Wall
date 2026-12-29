@@ -154,7 +154,7 @@ func _on_hit_landed(attacker: Node, target: Node, _amount: float, info: Dictiona
 func _on_challenge(challenger: Node, t: Node, reclaim: bool) -> void:
 	if t != body:
 		return
-	await get_tree().create_timer(randf_range(0.8, 1.6)).timeout
+	await get_tree().create_timer(randf_range(0.8, 1.6), false).timeout
 	if not is_inside_tree() or not is_instance_valid(challenger):
 		return
 	var yes := reclaim or (randf() < duel_willingness and mode == Mode.PEACE)
@@ -484,7 +484,7 @@ func _attack(dist: float, want: float, delta: float) -> void:
 
 func _find_bag_near(at: Vector3) -> void:
 	_bag = null
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	_looking = false
 	if not is_inside_tree():
 		return
