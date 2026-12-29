@@ -283,9 +283,6 @@ func _lay_down() -> void:
 ## And hands that rest lie nearly flat.
 func _only_what_shows() -> void:
 	var vb: Node = body.look.get_node_or_null("VrmBody")
-	for model: String in ["VrmBody", "VrmHair"]:
-		if body.look.has_node(model):
-			body.look.get_node(model).lies = true
 	for slot: String in ["thigh_l", "thigh_r"]:
 		(body.look.get_slot(slot) as Node3D).scale = Vector3.ONE * 0.02
 		if vb and vb.skel:

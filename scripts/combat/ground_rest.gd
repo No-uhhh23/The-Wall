@@ -49,11 +49,16 @@ func _init(who: Node3D, height := Callable()) -> void:
 	middle = who.global_position
 
 
+## At rest, and still where it came to rest.
+func settled() -> bool:
+	return still and body.global_position.distance_to(_stood) < 0.02
+
+
 ## `spots`: joints of the body in the body's own level space (metres, y ignored).
 ## `thick`: half the width of what lies between them.
 func tick(delta: float, down: float, spots: PackedVector3Array, thick: float) -> void:
 	lying = down
-	if still and body.global_position.distance_to(_stood) < 0.02:
+	if settled():
 		return
 	if still:              # shoved or slipped on after all (people keep their collision)
 		still = false

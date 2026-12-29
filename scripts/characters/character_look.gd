@@ -640,6 +640,12 @@ var _put_shift := Vector3.ZERO
 ## close and on screen still update every frame. Position stays smooth
 ## every frame either way (_follow_smoothly). PoseDriver follows anim_frame.
 var anim_frame := true
+## A dead body that has come to rest: posed once a second, in case somebody undresses it (PoseDriver).
+var lain := false:
+	set(v):
+		if lain and not v:
+			_anim_wait = 0
+		lain = v
 var _anim_wait := 0
 var _anim_acc := 0.0
 var _anim_every := 1
@@ -748,6 +754,8 @@ func _anim_interval() -> int:
 	var who := get_parent() as Adventurer
 	if who:
 		who.size_name(sqrt(d2))
+	if lain:
+		return 60
 	if d2 < 36.0:
 		return 1
 	_offscreen = not cam.is_position_in_frustum(at)

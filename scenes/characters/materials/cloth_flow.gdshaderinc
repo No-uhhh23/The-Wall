@@ -12,6 +12,8 @@
 //               hip_r.w > 0 = astride a mount with flanks this far out (metres)
 //               knee_l.w > 0 = on a bench: its back is this far behind the hips,
 //               knee_r.w the height of its seat (world)
+//               Lying on the ground: knee_l.w = minus how far it has settled, ankle_l.w and ankle_r.w = the ground's
+//               normal (world x and z), cloth_body.w = the ground's distance along that normal.
 //   cloth_strap_a/b  a weapon on the back, from a to b: a.w half its width,
 //               b.w gap to keep. Cloaks pass under it. b.w < 0: the weapon is
 //               at the hip; cloth passes between it and the body.
@@ -51,6 +53,20 @@ vec3 cloth_clear(vec3 p, vec3 to, vec3 up, vec3 a, vec3 b, float ra, float rb, f
 	// Cloth on the far side of the limb belongs there: only lift what is near.
 	float on = 1.0 - smoothstep(1.1 / wide, 1.0, lat2);
 	return o * max(need, 0.0) * on;
+}
+
+// Lying: how high cloth rests here over the limb a-b (heights along g, from the ground), falling off like a tent.
+float cloth_over(vec3 p, vec3 g, vec3 a, vec3 b, float ra, float rb) {
+	vec3 ab = b - a;
+	vec3 flat_ab = ab - g * dot(ab, g);
+	vec3 ap = p - a;
+	float t = clamp(dot(ap - g * dot(ap, g), flat_ab) / max(dot(flat_ab, flat_ab), 1e-4), 0.0, 1.0);
+	vec3 q = ap - ab * t;
+	q -= g * dot(q, g);
+	float r = mix(ra, rb, t);
+	float x = length(q) / r;
+	float top = x < 0.7 ? sqrt(1.0 - x * x) : 0.714 - (x - 0.7) * 0.98;
+	return dot(a + ab * t - p, g) + r * top;      // against where p is now
 }
 
 // Where a leg has gone, `d` metres down from the hip, against hanging straight.
@@ -240,6 +256,33 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 			float sunk = cloth_knee_r.w + 0.010 + gap * 0.3 - (model * vec4(v, 1.0)).y;
 			v += vec3(model[0].y, model[1].y, model[2].y) * max(sunk, 0.0) * smoothstep(-0.10, 0.02, aft);
 			v -= back * max(aft - cloth_knee_l.w + gap * 0.3, 0.0);
+		}
+		// Somebody lying: it settles over the body, and what is under the body lies flat on the ground.
+		float down = -cloth_knee_l.w;
+		if (down > 0.0) {
+			vec3 N = vec3(cloth_ankle_l.w, 0.0, cloth_ankle_r.w);
+			N.y = sqrt(max(1.0 - dot(N, N), 0.0));
+			vec3 g = vec3(dot(model[0].xyz, N), dot(model[1].xyz, N), dot(model[2].xyz, N));
+			float h = dot((model * vec4(v, 1.0)).xyz, N) - cloth_body.w;
+			float thick = (kind > 1.5 ? 0.046 : 0.018) + (dot(n, to) < 0.0 ? 0.0 : 0.004);
+			float under = (kind > 1.5 ? 0.006 : 0.014) + (dot(n, to) < 0.0 ? 0.004 : 0.0);
+			float cover = -h;
+			cover = max(cover, cloth_over(v, g, cloth_hip_l.xyz, cloth_knee_l.xyz, 0.105, 0.078));
+			cover = max(cover, cloth_over(v, g, cloth_hip_r.xyz, cloth_knee_r.xyz, 0.105, 0.078));
+			cover = max(cover, cloth_over(v, g, cloth_knee_l.xyz, cloth_ankle_l.xyz, 0.076, 0.064));
+			cover = max(cover, cloth_over(v, g, cloth_knee_r.xyz, cloth_ankle_r.xyz, 0.076, 0.064));
+			cover = max(cover, cloth_over(v, g, cloth_hip_l.xyz, cloth_hip_l.xyz + up * 0.42, 0.125, 0.120));
+			cover = max(cover, cloth_over(v, g, cloth_hip_r.xyz, cloth_hip_r.xyz + up * 0.42, 0.125, 0.120));
+			float lit = kind > 1.5 ? smoothstep(-0.35, 0.2, dot(back, g)) : smoothstep(-0.75, 0.0, dot(to, g));
+			// Pressed together, not cut off: what lay outside stays outside.
+			float top = h + cover + thick;
+			float off_top = h - top;
+			float most = off_top > 0.0 ? 0.045 : 0.012;
+			float pressed = top + sign(off_top) * most * (1.0 - exp(-abs(off_top) * 0.7 / most));
+			float rest_h = mix(under + 0.05 * max(h, 0.0), off_top > 0.0 ? pressed : mix(h, pressed, smoothstep(0.45, 0.85, dot(to, g))), lit);
+			v += g * (max(rest_h, under) - h) * down * smoothstep(0.0, 0.12, free);
+			n = normalize(mix(n, dot(n, to) < 0.0 ? -g : g, 0.55 * lit * down));
+			return;
 		}
 		// On the ground it piles up instead of sinking in.
 		float high = (model * vec4(v, 1.0)).y - cloth_body.w - 0.015 - gap * 0.3;

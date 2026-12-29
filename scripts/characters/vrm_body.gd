@@ -80,7 +80,6 @@ static var _shaders := {} # render_mode + defines -> Shader
 var look: CharacterLook
 var own := true
 var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-only model)
-var lies := false            # somebody lying down: the body's hips and those of the clothes are a hand apart in height, and that turns with them
 var grip: RefCounted         # HandGrip: closes the fingers (null on a hair-only model)
 var hair_only := false
 var skel: Skeleton3D
@@ -1446,7 +1445,38 @@ var _spring_on := true
 var _spring_check := 0
 
 
+## Hair of a body that lies still (CharacterLook.lain): it stays the way it fell, and nothing works on it any more.
+var _hair_lies := {}           # bone -> its turn
+
+
+func _let_hair_lie() -> void:
+	if _springs == null or not look.lain or not _hair_lies.is_empty():
+		return
+	for i in _springs.setting_count:
+		for j in _springs.get_joint_count(i):
+			var bone := _springs.get_joint_bone(i, j)
+			if bone >= 0:
+				_hair_lies[bone] = skel.get_bone_pose_rotation(bone)
+	_hold_hair.call_deferred()
+
+
+func _hold_hair() -> void:
+	_springs.active = false
+	for bone: int in _hair_lies:
+		skel.set_bone_pose_rotation(bone, _hair_lies[bone])
+
+
 func _spring_lod(delta: float) -> void:
+	if look.lain and _springs.active and _springs.influence >= 1.0:
+		if not _springs.modification_processed.is_connected(_let_hair_lie):
+			_springs.modification_processed.connect(_let_hair_lie, CONNECT_ONE_SHOT)
+		return
+	if not _hair_lies.is_empty():
+		if look.lain:
+			return
+		for bone: int in _hair_lies:
+			skel.reset_bone_pose(bone)
+		_hair_lies.clear()
 	_spring_check -= 1
 	if _spring_check <= 0:
 		_spring_check = 10 + get_instance_id() % 5
@@ -1524,8 +1554,6 @@ func _apply() -> void:
 		skel.set_bone_pose_rotation(bi, (over.transposed() * target).get_rotation_quaternion())
 		if piv == _hips_pivot:
 			var stood: Transform3D = look._xf[piv]
-			if lies:
-				var apart := _hips_rest - FLIP * stood.origin / _scale
-				skel.set_bone_pose_position(bi, FLIP * here.origin / _scale + FLIP * (here.basis.orthonormalized() * stood.basis.orthonormalized().inverse()) * FLIP.inverse() * apart)
-			else:
-				skel.set_bone_pose_position(bi, _hips_rest + FLIP * (here.origin - stood.origin) / _scale)
+			# The body's hips and those of the clothes stand at different heights: what lies between them turns with the hips
+			var apart := _hips_rest - FLIP * stood.origin / _scale
+			skel.set_bone_pose_position(bi, FLIP * here.origin / _scale + FLIP * (here.basis.orthonormalized() * stood.basis.orthonormalized().inverse()) * FLIP.inverse() * apart)
