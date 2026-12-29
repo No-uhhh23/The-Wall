@@ -49,6 +49,7 @@ func _ready() -> void:
 	sleep.name = "LongSleep"
 	sleep.hosts = hosts
 	add_child(sleep)
+	sleep.prepare()
 	_bell.call_deferred()
 	Journey.story_started.connect(_on_story_started)
 	Journey.quest_changed.connect(_on_quest_changed)
@@ -162,9 +163,9 @@ func _bell() -> void:
 	await get_tree().create_timer(1.0, false).timeout   # the regulars take their places first
 	if not is_inside_tree():
 		return
-	var owed := int(Journey.flags.get("sleep_debt", 0)) > 0
-	var first := LongSleep.sleepers().is_empty()
 	var fresh := sleep.homecoming()
+	var owed: bool = sleep._owed
+	var first: bool = sleep._first
 	if fresh.is_empty():
 		return
 	while _busy or hosts.dialogue.is_open or hosts._busy or hosts.intro_active:

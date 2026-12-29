@@ -1,0 +1,75 @@
+extends "res://scripts/housing/garden/fountain_seat.gd"
+## Sitting with one of those who don't wake (LongSleep.sit_with). You walk over to the stool, sit down beside the bed,
+## the picture comes round to their face, somebody says who they are, and then it is quiet for as long as you stay.
+## All of the sitting is the fountain bench's; here are only the place, the picture and the words.
+
+const SleeperBed := preload("res://scripts/story/sleeper_bed.gd")
+
+const EYE := Vector3(1.02, 1.30, 0.62)          # over the far side of the bed, their face and yours in one picture
+const FACE := Vector3(-0.32, 0.80, -0.66)
+const FOV := 40.0
+
+var _words := ""
+
+
+func sit_by(bed: Node3D, p_hosts: Node, words: String) -> void:
+	if is_open:
+		return
+	if not is_in_group("modal_ui"):
+		add_to_group("modal_ui")
+	court = bed
+	hosts = p_hosts
+	player = hosts.player
+	_words = words
+	await sit(0.0)
+
+
+## The bench's measures, on a line from the bed's middle out over the stool.
+func spot(_a: float, r: float, up := 0.0) -> Vector3:
+	if not is_instance_valid(court):
+		return player.global_position + Vector3(0, up, 0)
+	var x := SleeperBed.SEAT.x + (SEAT_R - r) * 0.44
+	return court.to_global(Vector3(x, up, SleeperBed.SEAT.z))
+
+
+func _settled() -> void:
+	while _k < 0.8 and is_inside_tree():
+		await get_tree().process_frame
+	if is_inside_tree() and is_instance_valid(court):
+		await hosts.dialogue.say([["", _words]])
+	_stay = 0.0
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(court):       # they woke
+		_leave = true
+		return
+	super(delta)
+	if get_parent().shard >= 0.0:          # the raid
+		_leave = true
+
+
+func _through(on: bool) -> void:
+	if is_instance_valid(court):
+		super(on)
+
+
+func _pose(turn: float, rate: float, nod := 0.0) -> void:
+	super(clampf(turn, -0.42, 0.42) * 0.4 + 0.18, rate, nod - 0.16)       # down at the face on the pillow
+
+
+func _want() -> Array:
+	if _hand > 0.0 or _shot < 0 or not is_instance_valid(court):
+		return super()
+	var creep := 0.5 - 0.5 * cos(_stay * 0.09)       # it never quite stands still
+	var eye: Vector3 = court.to_global(EYE + Vector3(-0.16, -0.05, 0.16) * creep)
+	return [Transform3D(Basis.looking_at(court.to_global(FACE) - eye), eye), FOV - 3.0 * creep]
+
+
+func _say_keys() -> void:
+	Controls.say(_hint, "{interact}  stand up")
+	_hint.modulate = Color(0.95, 0.91, 0.82, 0.0)
+	var tw := _hint.create_tween()
+	tw.tween_property(_hint, "modulate:a", 0.85, 1.2)
+	tw.tween_interval(5.0)
+	tw.tween_property(_hint, "modulate:a", 0.0, 2.0)

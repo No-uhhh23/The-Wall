@@ -1476,7 +1476,8 @@ func _face_lod(delta: float) -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 		var at := look.global_position + Vector3(0, 1.5, 0)
 		_face_near = cam != null and look.is_visible_in_tree() \
-				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR and cam.is_position_in_frustum(at)
+				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR \
+				and (face.shut or cam.is_position_in_frustum(at))      # who sleeps lies down: the head isn't up there
 	if _face_near:
 		face.tick(delta)
 

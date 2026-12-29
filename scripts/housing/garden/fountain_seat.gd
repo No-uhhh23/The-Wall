@@ -136,6 +136,9 @@ func sit(a: float) -> void:
 	VrmFace.set_mood(player, "soft")
 	seated = true
 	_look_t = 5.0
+	await _settled()
+	if not is_inside_tree():
+		return
 	set_process_input(true)
 	_say_keys()
 	while not _leave and is_inside_tree():
@@ -143,6 +146,11 @@ func sit(a: float) -> void:
 	if not is_inside_tree():
 		return
 	await _stand()
+
+
+## Down, before their hands are their own again (bedside.gd has something to say here).
+func _settled() -> void:
+	pass
 
 
 func _stand() -> void:
@@ -286,7 +294,7 @@ func _process(delta: float) -> void:
 	if _look_t <= 0.0:                      # up at the cranes, along the flowers, down at the fish
 		_look_t = _rng.randf_range(4.0, 8.0)
 		_pose(_rng.randf_range(-0.42, 0.42), 1.6, _rng.randf_range(-0.14, 0.12))
-	var hours: bool = Input.is_action_pressed("jump") and not hosts.intro_active
+	var hours: bool = court.has_method("_dusk") and Input.is_action_pressed("jump") and not hosts.intro_active
 	if hours:
 		WorldTime.advance(delta * HOURS)
 		court._dusk()                        # (its lamps and the water's glow come up smoothly with it)

@@ -93,6 +93,16 @@ func _run() -> void:
 	check(LS.sleepers() == ["pell", "tam"], "Pell and Tam did not wake %s" % str(LS.sleepers()))
 	check(not folk.npcs.has("pell") and root.get_node("People").is_away("pell"), "Pell is off the streets")
 	check(is_instance_valid(story.sleep._lying.get("tam")), "Tam lies at the Shrine")
+	for i in 60:
+		if story.sleep._company != null and story.sleep._company.body != null:
+			break
+		await wait(0.25)
+	var bed: Node3D = story.sleep._lying["pell"]
+	var asleep_there: Adventurer = bed.body
+	check(asleep_there != null and asleep_there.visible and asleep_there.look.get_driver().lie.has("knee_l"), "Pell lies in the bed")
+	var heart: Vector3 = (story.hosts.spot("TourShrine") + Vector3(0, 0, -8.5) - bed.global_position) * Vector3(1, 0, 1)
+	check(bed.global_basis.z.dot(heart.normalized()) > 0.98 and heart.length() > 12.0, "feet toward the crystal, on the ground (%s)" % str(bed.global_position))
+	check(story.sleep._company.body != null and story.sleep._company.body.visible, "somebody sits with them by day: %s" % story.sleep._company.who)
 	var quests := root.get_node("SideQuests")
 	var blocked := true
 	for id in load("res://scripts/quests/quest_data.gd").QUESTS:
@@ -112,6 +122,30 @@ func _run() -> void:
 	await wait(1.5)
 	await shot("vigil")
 
+	print("sitting with Pell")
+	var seat_at: Vector3 = bed.to_global(bed.SEAT)
+	p.global_position = bed.to_global(Vector3(-2.2, 0.3, 0.6))
+	await wait(1.0)
+	story.sleep.sit_with("pell")
+	for i in 80:
+		if story.hosts.dialogue.is_open:
+			break
+		await wait(0.1)
+	check(story.hosts.dialogue.is_open and Vector2(p.global_position.x - seat_at.x, p.global_position.z - seat_at.z).length() < 0.4, "you sit on the stool beside them while it is said")
+	await wait(3.0)
+	await shot("sit")
+	while story.hosts.dialogue.is_open:
+		story.hosts.dialogue._advanced.emit()
+		await wait(0.2)
+	await wait(1.0)
+	check(story.sleep._seat.is_open and story.sleep._seat.seated, "and stay as long as you like")
+	story.sleep._seat._leave = true
+	for i in 40:
+		if not story.sleep._seat.is_open:
+			break
+		await wait(0.1)
+	check(not story.sleep._seat.is_open and p.get_node("PlayerController").is_physics_processing(), "then get up again")
+
 	print("the night of the raid")
 	finish(7)
 	j.complete_step(&"mq8_eyes_open", "talk_maren")
@@ -120,6 +154,7 @@ func _run() -> void:
 			break
 		await wait(0.5)
 	await wait(2.0)   # the raid starts by itself when a save is picked up here
+	check(not story.sleep._company.body.visible, "whoever sat there has gone home")
 	check(story._raid_running and story.sleep.shard > 0.0, "the raid runs and the shard burns (%.0f)" % story.sleep.shard)
 	p.global_position = story._shrine_pos() + Vector3(0, 0.5, 9)
 	await wait(1.0)
