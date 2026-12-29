@@ -333,7 +333,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 		_yours = true
 	_hurt_t = 0.0
 	if source is Adventurer:
-		(source as Adventurer).clashed_ms = Time.get_ticks_msec()
+		(source as Adventurer).clashed_ms = Combat.now_msec()
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
@@ -361,7 +361,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 	if fight:
 		fight.on_damaged()
 	# Being hit always gets attention.
-	if source is Node3D and _valid_target(source as Node3D):
+	if source is Node3D and _valid_target(source as Node3D) and not _shuns(source as Node3D):
 		var was_calm := state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash())
 		target = source as Node3D
 		if was_calm:
@@ -609,6 +609,8 @@ func _physics_step(delta: float) -> void:
 		_think_t = _rng.randf_range(0.2, 0.35)
 		_think()
 
+	if _shunned != null:
+		_stay_away(delta)
 	var desired := Vector3.ZERO
 	var speed_walk: float = def.get("walk", 2.0)
 	var speed_run: float = def.get("run", 6.0)
@@ -721,15 +723,15 @@ func _physics_step(delta: float) -> void:
 			if _state_t <= 0.0:
 				_set_state(State.CHASE if _valid_target(target) else State.RETURN)
 		State.RETURN:
-			var to := _flat(home - global_position)
-			if _hurt_t > 4.0:
+			var to := _flat((_refuge if _shunned != null and not is_boss else home) - global_position)
+			if _hurt_t > 4.0 and _shunned == null:
 				# Heals on the way home, but never while someone is still shooting it.
 				health = minf(max_health, health + max_health * 0.15 * delta)
 			if to.length() < 2.0:
 				_set_state(State.IDLE)
 				_state_t = _rng.randf_range(1.0, 3.0)
 			else:
-				desired = to.normalized() * speed_run * 0.8
+				desired = to.normalized() * speed_run * (0.8 if _shunned == null else 1.0)
 
 	if brain:
 		desired = brain.steer(delta)
@@ -780,6 +782,13 @@ func _think() -> void:
 		_covered = _flat(target.global_position - global_position).length() < 40.0 and _shielded(target, _outlook(target))
 		_maybe_evade()
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and _valid_target(target):      # biting at the rock is trying, too
+		if not _swims_from_me():
+			_swum_at = 0
+		elif _swum_at == 0:
+			_swum_at = Combat.now_msec()
+		elif _is_shut_out():
+			_turn_away()
+			return
 		_mind_perch()
 	if state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash()):
 		var temper: String = def.get("temperament", "aggressive")
@@ -794,7 +803,7 @@ func _think() -> void:
 		var best_d := reach
 		for t in _hostiles():
 			var dd := global_position.distance_to(t.global_position)
-			if dd < best_d and _valid_target(t) and notices(t, reach):
+			if dd < best_d and _valid_target(t) and not _shuns(t) and notices(t, reach):
 				best = t
 				best_d = dd
 		if best:
@@ -819,10 +828,10 @@ func notices(t: Node3D, reach: float) -> bool:
 	var d := global_position.distance_to(t.global_position)
 	if d > reach:
 		return false
-	if is_boss or has_meta("story"):
+	if is_boss or has_meta("story") or (state == State.RETURN and _hurt_t < 20.0):      # it was at your throat just now
 		return true
 	var who := t as Adventurer
-	var loud := who != null and (Time.get_ticks_msec() - who.clashed_ms < 1500 \
+	var loud := who != null and (Combat.now_msec() - who.clashed_ms < 1500 \
 			or (who.wants_sprint and _flat(who.velocity).length() > 4.0))
 	if d < reach * (HEARS_LOUD if loud else HEARS):
 		return not _floor_between(t)
@@ -1062,6 +1071,7 @@ func _blow_step(a: Dictionary, fwd: Vector3, delta: float) -> Vector3:
 
 
 func _choose_attack(dist: float) -> Dictionary:
+	var swum := _swims_from_me()
 	var ready: Array = []
 	var total := 0.0
 	for a: Dictionary in def.attacks:
@@ -1082,6 +1092,8 @@ func _choose_attack(dist: float) -> Dictionary:
 		if a.kind == "summon" and _live_summons() >= int(a.get("max", 4)):
 			continue
 		if dist > _farthest(a) or dist < float(a.min_range):
+			continue
+		if swum and _is_a_dive(a):
 			continue
 		if _from_afar(a) and _valid_target(target) and Combat.now_msec() < int(target.get_meta(&"shot_turn", 0)):
 			continue
@@ -1473,17 +1485,18 @@ func _give_ground(taken: Array[Vector3]) -> void:
 		_hide_at = global_position
 
 
-## As far that way as the ground lets it, up to 26 m from the rock: it stops short of any edge or bank.
-func _as_far_as(dir: Vector3, leash: float) -> Vector3:
+## As far that way as the ground lets it, up to `reach` from the rock: it stops short of any edge or bank, and of water.
+func _as_far_as(dir: Vector3, leash: float, reach := 27.0) -> Vector3:
 	var at := global_position
 	at.y = _ground_y(at)
 	var next := at + dir * 2.0
 	next.y = _ground_y(next + Vector3.UP * 2.0)
 	var beside := dir.cross(Vector3.UP) * 2.5
-	while absf(next.y - at.y) < 1.4 and _flat(next - _perch).length() < 27.0 and _flat(next - home).length() < leash:
+	while absf(next.y - at.y) < 1.4 and _flat(next - _perch).length() < reach and _flat(next - home).length() < leash:
 		var on := next + dir * 2.0
 		on.y = _ground_y(on + Vector3.UP * 2.0)
-		if on.y < next.y - 1.4 or minf(_ground_y(next + beside + Vector3.UP * 2.0), _ground_y(next - beside + Vector3.UP * 2.0)) < next.y - 2.0:
+		if on.y < next.y - 1.4 or minf(_ground_y(next + beside + Vector3.UP * 2.0), _ground_y(next - beside + Vector3.UP * 2.0)) < next.y - 2.0 \
+				or Adventurer.water_at(on.x, on.z) - on.y > collision_size().y * WADES:
 			break
 		at = next
 		next = on
@@ -2221,6 +2234,8 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 				_stuck_t = 0.7
 		else:
 			_side = 0.0
+		if brain == null:
+			dv = _mind_water(dv, delta)
 		if _lunging:
 			# A lunge, pounce or leap is committed: take its speed at once
 			# (accelerating into it left short strikes moving a few cm).
@@ -2230,7 +2245,9 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 			hv = hv.move_toward(dv, accel * delta)
 		velocity.x = hv.x
 		velocity.z = hv.z
-		if not is_on_floor():
+		if _afloat:
+			velocity.y = move_toward(velocity.y, clampf((_float_y - global_position.y) * 4.0, -3.0, 3.0), 20.0 * delta)
+		elif not is_on_floor():
 			velocity += get_gravity() * delta
 		elif velocity.y < 0.0:
 			velocity.y = -0.5
@@ -2248,6 +2265,181 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 		rig.move_dir = (global_basis.inverse() * going).normalized()
 	rig.turn_rate = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
 	_last_yaw = rotation.y
+
+
+# --- Water -------------------------------------------------------------------
+
+const WADES := 0.6         # of its height: the deepest water a land creature walks into
+const SWIMS_AT := 0.55     # of its height under water, for those that live in it (MobCatalog "swims")
+const PADDLES_AT := 0.72   # and for those that ended up in it: the head is out
+
+var _afloat := false
+var _float_y := 0.0
+var _bank_side := 0.0      # which way round the water it goes
+var _bank_t := 0.0         # s it has been held up by water
+var _shore_way := Vector3.ZERO
+var _shore_t := 0.0
+
+
+## What it makes of the water where it is and where it is going: `dv`, changed. A land creature stops where it
+## could no longer stand, walks round or paces the bank; whoever is in deep water already makes for the shore.
+func _mind_water(dv: Vector3, delta: float) -> Vector3:
+	var level := Adventurer.water_at(global_position.x, global_position.z)
+	if global_position.y > level + 2.5:
+		_afloat = false
+		_bank_t = 0.0
+		return dv
+	var tall := collision_size().y
+	if def.get("swims", false):
+		_afloat = global_position.y < level - tall * SWIMS_AT + 0.15 and not is_on_floor() or _deep_at(global_position, tall * SWIMS_AT + 0.1)
+		_float_y = level - tall * SWIMS_AT
+		if _afloat and global_position.y > level:      # in a leap
+			_afloat = false
+		return dv * 0.75 if _afloat else dv
+	if global_position.y < level - tall * WADES - 0.25 and _deep_at(global_position, tall * WADES):
+		_afloat = true
+		_float_y = level - tall * PADDLES_AT
+		_lunging = false
+		if state == State.ATTACK:
+			_attack = {}
+			_set_state(State.CHASE)
+		_shore_t -= delta
+		if _shore_t <= 0.0:
+			_shore_t = 0.6
+			_shore_way = _way_ashore()
+		return _shore_way * float(def.get("run", 6.0)) * 0.5
+	_afloat = false
+	if dv.length() < 0.1:
+		return dv
+	var dir := dv.normalized()
+	var ahead := collision_size().x * 0.6 + clampf(dv.length() * 0.2, 0.3, 2.0)
+	if not _deep_at(global_position + dir * ahead, tall * WADES):
+		_bank_t = maxf(_bank_t - delta * 0.5, 0.0)
+		if _bank_t <= 0.0:
+			_bank_side = 0.0
+		return dv
+	_bank_t += delta
+	if _lunging or state == State.ATTACK:
+		return Vector3.ZERO
+	if state == State.WANDER:
+		_set_state(State.IDLE)
+		_state_t = _rng.randf_range(1.0, 3.0)
+		return Vector3.ZERO
+	if state == State.RETURN and _bank_t > 8.0:      # no way home but through the lake: it settles here
+		home = global_position
+		return Vector3.ZERO
+	if state == State.CHASE and _swims_from_me():      # up and down the bank, its eyes on you
+		var along := dir.cross(Vector3.UP) * signf(sin(_bank_t * 1.3 + _hover_t))
+		return along * float(def.get("walk", 2.0)) if not _deep_at(global_position + along * ahead, tall * WADES) else Vector3.ZERO
+	if _bank_side == 0.0:
+		_bank_side = 1.0 if _rng.randf() < 0.5 else -1.0
+		if _deep_at(global_position + dir.rotated(Vector3.UP, _bank_side * 1.2) * ahead * 2.0, tall * WADES):
+			_bank_side = -_bank_side
+	for a: float in [0.5, 1.0, 1.5, 2.0]:
+		var w := dir.rotated(Vector3.UP, a * _bank_side)
+		if not _deep_at(global_position + w * ahead, tall * WADES):
+			return w * dv.length()
+	_bank_side = -_bank_side
+	return Vector3.ZERO
+
+
+## More than `most` metres of water there, and nothing to stand on in it: a pier, a bridge, a rock.
+func _deep_at(p: Vector3, most: float) -> bool:
+	var level := Adventurer.water_at(p.x, p.z)
+	if level == -INF or level - _ground_y(p) <= most:
+		return false
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(p.x, maxf(global_position.y, level) + 1.0, p.z), Vector3(p.x, level - most, p.z), 1, [get_rid()]))
+	return hit.is_empty() or Cover.is_alive(hit.collider)
+
+
+## Its prey is out in water that is too deep for it.
+func _swims_from_me() -> bool:
+	return not flying and not def.get("swims", false) and _valid_target(target) and "swimming" in target and target.swimming \
+			and _deep_at(target.global_position, collision_size().y * WADES)
+
+
+const GIVES_UP := 8.0      # s with its prey out in the water and none of its blows landing
+const BOWSHOT := 60.0
+const KEEPS_OFF := 15.0    # s it stays away for, longer while it is still shot at
+var _shunned: Node3D       # the swimmer it has turned its back on
+var _shun_t := 0.0
+var _swum_at := 0          # since when it has been swimming from it
+var bit_ms := -100000      # when it last hurt somebody (Combat.deal_damage)
+var _refuge := Vector3.INF
+
+
+## It has tried long enough and hurt nobody, or (with nothing to throw) it is being shot at for its trouble.
+func _is_shut_out() -> bool:
+	if brain != null or state == State.ATTACK:
+		return false
+	var tried := (Combat.now_msec() - maxi(_swum_at, bit_ms)) / 1000.0
+	return tried > GIVES_UP or (tried > 1.0 and _hurt_t < 1.5 and not is_boss and not _throws())
+
+
+## An attack that would take it in after a swimmer.
+func _is_a_dive(a: Dictionary) -> bool:
+	return String(a.kind) in ["blink", "burrow", "leap"] or _rushes(a)
+
+
+## Out of bowshot, a boss to its lair, and it closes its wounds there: nobody is killed from the water for free.
+func _turn_away() -> void:
+	_shunned = target
+	_shun_t = KEEPS_OFF
+	for m in get_tree().get_nodes_in_group("mobs"):      # the pack goes, too, each at its own next thought
+		if m is Mob and m != self and m.target == target and m._swum_at > 0 and not m._throws():
+			m._swum_at = -100000
+	if not is_boss:
+		_give_ground([] as Array[Vector3])
+		_refuge = _hide_at if _hide_safe else _far_off()
+		_hide_at = Vector3.INF
+	target = null
+	_set_state(State.RETURN)
+
+
+## As far inland as it gets, up to BOWSHOT from the swimmer.
+func _far_off() -> Vector3:
+	var out := _flat(global_position - _perch).normalized()
+	var best := global_position
+	var most := 0.0
+	for a: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
+		var p := _as_far_as(out.rotated(Vector3.UP, a), INF, BOWSHOT)
+		var far := _flat(p - _perch).length()
+		if far > most:
+			most = far
+			best = p
+		if far > BOWSHOT - 6.0:
+			break
+	return best
+
+
+func _shuns(t: Node3D) -> bool:
+	return t == _shunned and _shunned != null
+
+
+func _stay_away(delta: float) -> void:
+	_shun_t -= delta
+	health = minf(max_health, health + max_health * 0.2 * delta)
+	if not is_instance_valid(_shunned) or not _shunned.get("swimming") or (_shun_t <= 0.0 and _hurt_t > 5.0):
+		_shunned = null
+	elif state == State.IDLE or state == State.WANDER:
+		_set_state(State.IDLE)
+		_state_t = 1.0
+
+
+func _way_ashore() -> Vector3:
+	for r: float in [3.0, 6.0, 12.0, 24.0, 45.0]:
+		var best := Vector3.ZERO
+		var high := -INF
+		for i in 12:
+			var w := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0)
+			var y := _ground_y(global_position + w * r)
+			if y > high:
+				high = y
+				best = w
+		if Adventurer.water_at(global_position.x + best.x * r, global_position.z + best.z * r) - high < collision_size().y * WADES:
+			return best
+	return _flat(home - global_position).normalized()
 
 
 func _face(point: Vector3, delta: float, rate: float) -> void:
