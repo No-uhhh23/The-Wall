@@ -53,6 +53,21 @@ func _run() -> void:
 	await _press(true, 0.08)
 	ok(_blow().get("parried", false), "after a rest it parries again")
 
+	# Held between the blows, let go and raised again for the next one: that is timing too.
+	await _hero()
+	for k in 3:
+		await _press(true, 1.2)
+		await _press(false, 0.1)
+		await _press(true, 0.08)
+		ok(_blow().get("parried", false), "held, let go and raised for blow %d" % (k + 1))
+	await _hero()
+	await _press(true, 0.6)
+	await _press(false, 0.1)
+	await _press(true, 0.5)
+	await _press(false, 0.1)
+	await _press(true, 0.08)
+	ok(not _blow().get("parried", false), "but not twice in a row, blindly")
+
 	# Out from behind the guard with a blow half drawn, and back: the guard never came down.
 	await _hero()
 	await _press(true, 0.5)

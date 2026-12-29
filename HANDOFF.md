@@ -214,7 +214,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   (`PlayerAssist._shut_counters`), and clicks and page keys pressed just after a blow shut a page are swallowed
   (`GameMenu._late`). Tests: `tests/sip_test.gd`; `tests/fight_lessons_test.gd` needs a window (headless it fails 9 checks).
 - **A parry is timed, not hammered (item 98).** A guard raised again less than 0.45 s after the last one came down only blocks
-  (`Combatant.GUARD_RESTS_MSEC`, `_guard_rested`); a parry clears the wait, and drawing the weapon into the guard doesn't count as
+  (`Combatant.GUARD_RESTS_MSEC`, `_guard_rested`); a parry clears the wait; a guard that
+  stood 0.45 s may be let go and raised again at once, but only once in 1.2 s (`GUARD_SPARED_MSEC`); and drawing the weapon into the guard doesn't count as
   lowering it. Same for people who fight you. The tip "hasty_guard" says it once. Tests: `tests/guard_test.gd`.
 - **No free target practice from a rock.** Animals that can't get at somebody more than 1.2 m above them (steeper than a slope, `Mob._mind_perch`) give ground
   after 3 s of trying, or at once when they are hurt at its foot: `_give_ground` looks for a rock or trunk to hide behind (`_behind`, 21 directions, once), each of the
