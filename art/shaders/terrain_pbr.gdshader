@@ -77,6 +77,7 @@ uniform float vein_energy = 0.55;
 group_uniforms;
 
 global uniform float night_amount;
+global uniform vec2 rain_wet;      // how wet the ground is, how full its puddles (weather.gd)
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -594,5 +595,20 @@ void fragment() {
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
+	if (rain_wet.x > 0.0) {
+		// Only where it rains, not in the sand or snow next door.
+		float soaked = rain_wet.x * clamp(wa.x + wa.y + wb.x + wb.w + wc.x + wc.w, 0.0, 1.0) * (1.0 - snow) * (1.0 - wet);
+		float pool = 0.0;
+		if (rain_wet.y > 0.0 && dist < 90.0) {
+			vec4 dip = texture(noise_tex, p.xz / 13.0);
+			float low = dip.r * 0.62 + dip.b * 0.30 + (1.0 - result.height) * 0.10 + trail.x * 0.05;
+			pool = smoothstep(0.0, 0.035, low - mix(0.80, 0.665, rain_wet.y)) * smoothstep(0.965, 0.990, min(up, wn.y)) * soaked * (1.0 - rockiness) * (1.0 - smoothstep(55.0, 90.0, dist));
+		}
+		ALBEDO *= mix(1.0, 0.64, soaked) * mix(vec3(1.0), vec3(0.42, 0.45, 0.48), pool);
+		ROUGHNESS = mix(mix(ROUGHNESS, ROUGHNESS * 0.62, soaked), 0.06, pool);
+		SPECULAR = mix(mix(SPECULAR, 0.42, soaked), 0.55, pool);
+		AO = mix(AO, 1.0, pool);
+		result.n = normalize(mix(result.n, vec3(0.0, 1.0, 0.0), pool * 0.96));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
 }

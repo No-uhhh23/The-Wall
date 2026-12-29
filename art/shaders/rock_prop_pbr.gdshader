@@ -52,6 +52,9 @@ float hash13(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
+global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
+varying flat float v_wet;
+
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -85,6 +88,7 @@ void vertex() {
 		v_match *= mix(vec3(1.0), own / max(oth, vec3(0.02)), 0.8);
 	}
 	v_snow = max(bw_at(wa, wb, wc, 2), smoothstep(185.0, 235.0, v_origin.y));
+	v_wet = rain_wet.x * clamp(wa.x + wa.y + wb.x + wb.w + wc.x + wc.w, 0.0, 1.0);      // only in the lands where it rains
 }
 
 void fragment() {
@@ -187,4 +191,9 @@ void fragment() {
 	AO = mix(0.5, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
+	if (v_wet > 0.0) {
+		ALBEDO *= mix(1.0, 0.66, v_wet);
+		ROUGHNESS *= mix(1.0, 0.6, v_wet);
+		SPECULAR = max(SPECULAR, 0.5 * v_wet);
+	}
 }

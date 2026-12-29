@@ -3,6 +3,7 @@ extends SceneTree
 ## with you and three monster-sized shapes at 9, 18 and 30 m, but none of the plants (~1 min).
 ##   LOAD_PACE=0 xvfb-run -a -s "-screen 0 1280x720x24" godot --audio-driver Dummy --resolution 1280x720 --path . \
 ##     --script res://tests/weather_shots.gd -- <out dir> <kind@hour[@view],...>
+## A fourth part is how wet the rain has made the ground: rain@14@ground@1.
 ## view: "side" (default, wind across), "down" (looking with the wind), "into", "ground"; kind "clear" = none.
 
 const VIEWS := {"side": 0.0, "down": 1.35, "into": -1.8, "ground": 0.25}
@@ -57,7 +58,11 @@ func _initialize() -> void:
 		var kind := part[0]
 		var view := part[2] if part.size() > 2 else "side"
 		WorldTime.set_time(2, float(part[1]))
-		var at := _spot(world.gen, maxi(weather.BY_BIOME.find(kind), 0) if kind != "clear" else 3)
+		var at := Vector3.ZERO
+		if OS.has_environment("AT"):
+			var xz := OS.get_environment("AT").split_floats(",")
+			at = Vector3(xz[0], world.gen.height_at(xz[0], xz[1]), xz[1])
+		else: at = _spot(world.gen, maxi(weather.BY_BIOME.find(kind), 0) if kind != "clear" else 3)
 		p.global_position = at
 		var yaw: float = VIEWS[view]
 		var ahead := Vector3(sin(yaw), 0, -cos(yaw))
@@ -71,6 +76,10 @@ func _initialize() -> void:
 		await terrain.refresh_now(at)
 		atmo._cur = atmo._mood_at(at)
 		weather.kind = ""
+		weather._mix = {}
+		weather._fx.stop()
+		atmo.weather = {}
+		weather.wet = Vector2.ONE * (float(part[3]) if part.size() > 3 else 0.0)
 		weather.amount = 0.0
 		weather._goal = 0.0
 		if kind != "clear":
