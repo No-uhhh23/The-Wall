@@ -1379,9 +1379,7 @@ func on_duel_ended(_d: Dictionary, won: bool) -> void:
 func _face_target_now() -> void:
 	var dir := Vector3.ZERO
 	if lock_target and is_instance_valid(lock_target):
-		dir = lock_target.global_position - body.global_position
-		if uses_aim() and Combat.is_local_player(body):
-			dir = lead_point(body.global_position, weapon.bolt_speed) - body.global_position
+		dir = _to_foe()
 	elif uses_aim() and aim_point != Vector3.INF:
 		dir = aim_point - body.global_position
 	else:
@@ -1390,7 +1388,22 @@ func _face_target_now() -> void:
 			dir = mi
 	dir.y = 0.0
 	if dir.length_squared() > 0.01:
-		body.rotation.y = atan2(-dir.x, -dir.z)
+		var yaw := atan2(-dir.x, -dir.z)
+		# Shooting while locked on, the body follows them all the time (face_dir): no jerk at every shot.
+		if lock_target and uses_aim() and Combat.is_local_player(body) and absf(angle_difference(body.rotation.y, yaw)) < FOLLOWS:
+			return
+		body.rotation.y = yaw
+
+
+const FOLLOWS := 1.6      # rad
+
+
+## Towards the locked foe; for the player's bows and spells towards where the shot will meet it.
+func _to_foe() -> Vector3:
+	var at := lock_target.global_position
+	if uses_aim() and Combat.is_local_player(body):
+		at = lead_point(body.global_position, weapon.bolt_speed)
+	return at - body.global_position
 
 
 var _foe: Node3D      # who this blow is meant for
@@ -1478,7 +1491,7 @@ func _write_body_hooks(delta: float) -> void:
 	# Locked on or aiming: always face the target while moving (strafe).
 	if face == Vector3.ZERO and state not in [State.DODGE, State.DEAD, State.YIELD, State.STAGGER]:
 		if lock_target and is_instance_valid(lock_target):
-			face = lock_target.global_position - body.global_position
+			face = _to_foe()
 		elif uses_aim() and want_block and aim_point != Vector3.INF:
 			face = aim_point - body.global_position
 		elif state in [State.DRAW] and aim_point != Vector3.INF:
