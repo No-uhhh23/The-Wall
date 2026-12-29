@@ -296,6 +296,10 @@ func is_busy() -> bool:
 	return state in [State.ATTACK, State.CAST, State.DODGE, State.STAGGER, State.YIELD, State.DEAD, State.READY]
 
 
+const SIP_PACE := 0.5        # of your speed while you eat or drink
+var sip: Sip                 # the act of it (made when first needed)
+
+
 ## True during the windup of an attack: what NPCs watch to decide to block.
 func is_winding_up() -> bool:
 	return (state == State.ATTACK or state == State.CAST) and (_phase == 0 or (_phase == 1 and not _landed))
@@ -388,7 +392,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 		State.DEAD:
 			_lie(delta)
-	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and has_arrows() and not arms_away():
+	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and has_arrows() and not arms_away() and not (sip and sip.busy()):
 		_start_reload()
 	_write_body_hooks(delta)
 
@@ -503,6 +507,8 @@ func _spend(amount: float) -> bool:
 
 func _idle_or_block(_delta: float) -> void:
 	var blockable := weapon == null or not uses_aim() or offhand != null
+	if sip and sip.holds(_buffer == "dodge", want_block and blockable):
+		return
 	if _buffer == "dodge":
 		_try_dodge()
 		return
@@ -1367,6 +1373,8 @@ func _write_body_hooks(delta: float) -> void:
 		push_w = maxf(push_w, _push_w)
 		_push_w = move_toward(_push_w, 0.0, delta * 3.0)
 		_push = _push.move_toward(Vector3.ZERO, delta * 12.0)
+	if sip and sip.busy() and state == State.IDLE:
+		scale = SIP_PACE
 	# Locked on or aiming: always face the target while moving (strafe).
 	if face == Vector3.ZERO and state not in [State.DODGE, State.DEAD, State.YIELD, State.STAGGER]:
 		if lock_target and is_instance_valid(lock_target):

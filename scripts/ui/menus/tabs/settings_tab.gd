@@ -60,6 +60,7 @@ func _ready() -> void:
 	right.add_child(grid)
 	right.add_child(UiTheme.spacer())
 	right.add_child(section("Leave"))
+	right.add_child(UiTheme.label("The world waits while you are here.", "Italic"))
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
 	resume.pressed.connect(func(): menu.close())
 	right.add_child(resume)

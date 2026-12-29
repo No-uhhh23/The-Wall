@@ -18,6 +18,8 @@ func _initialize() -> void:
 				ids[id] = true
 	for id: String in LootModels.PARTS:
 		ids[id] = true
+	for id: StringName in Sip.eatables():      # held in the hand while they are taken
+		ids[String(id)] = true
 	for id: String in ids:
 		var made := LootModels.shape_part(id) if id in LootModels.PARTS else LootModels.shape_mesh(StringName(id))
 		var im := ImporterMesh.new()

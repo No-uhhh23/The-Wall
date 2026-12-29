@@ -377,7 +377,7 @@ var _shield_w := 0.0
 func _face_shield(c: Node, delta: float) -> void:
 	var model: Node3D = _weapon_nodes.get("off_hand")
 	if model == null or not is_instance_valid(model) or not model.is_inside_tree() or not _drawn \
-			or get_item("off_hand").get("weapon_type", "") != "shield":
+			or _tucked == "off_hand" or get_item("off_hand").get("weapon_type", "") != "shield":
 		_shield_w = 0.0
 		return
 	var blocking := c != null and int(c.get("state")) == 5   # Combatant.State.BLOCK
@@ -637,6 +637,15 @@ static func hip_carry(right := false, full_skirt := false) -> Transform3D:
 	return Transform3D(_aim(Vector3(0.22 * s, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235 * s, 0.02, -0.04))
 
 
+var _tucked := ""      # the slot whose weapon hangs at its rest place though the other is drawn
+
+
+## Frees a hand for a moment (Sip): what it held goes to the back or the belt, and comes again.
+func tuck(slot: String, on: bool) -> void:
+	_tucked = slot if on else ""
+	_place_weapon(slot)
+
+
 ## Where each weapon type hangs when sheathed and how it sits in the hand.
 func _place_weapon(slot: String) -> void:
 	var model: Node3D = _weapon_nodes.get(slot)
@@ -646,7 +655,7 @@ func _place_weapon(slot: String) -> void:
 	var type: String = it.get("weapon_type", "")
 	var bone_name := ""
 	var xf := Transform3D.IDENTITY
-	if _drawn:
+	if _drawn and slot != _tucked:
 		# In the fist: the haft lies in the palm, not through the hand, and the edge
 		# is on the knuckles' side.
 		var thick := thickness(it)

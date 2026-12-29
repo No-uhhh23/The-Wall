@@ -67,6 +67,7 @@ var leaving := false                 # on the way out to the title: the world st
 var _away := false                   # the window is in the background
 var _burning := false                # poison or fire was at work when the page opened: its ticks do not shut it
 var _shut_msec := -1000              # when a blow shut it (real time)
+var _shut_frame := -10
 var _feels: Health
 var _tabs: Dictionary = {}          # id -> MenuTab (built on first open)
 var _tab_buttons: Dictionary = {}   # id -> Button
@@ -239,9 +240,18 @@ func _watch_health(on: bool) -> void:
 func _on_hurt(amount: float, _source: Node, info: Dictionary) -> void:
 	if not is_open or amount <= 0.0 or (_burning and info.get("dot", false)):
 		return
-	_shut_msec = Time.get_ticks_msec()
-	get_viewport().gui_cancel_drag()
+	struck()
 	close(true)
+
+
+## A blow shuts a page: from now on, for a moment, what was meant for the page is swallowed (_late).
+func struck() -> void:
+	_shut_msec = Time.get_ticks_msec()
+	_shut_frame = Engine.get_process_frames()
+	get_viewport().gui_cancel_drag()
+	for a in ["attack", "block"]:                  # a button held down on the page is no swing
+		if InputMap.has_action(a):
+			Input.action_release(a)
 
 
 ## The window went to the background. An open page holds the world until it is back; in play beyond the Wall the
@@ -367,6 +377,12 @@ func _input(event: InputEvent) -> void:
 			_pad_last = true
 	elif event is InputEventMouseButton or event is InputEventKey:
 		_pad_last = false
+	if not is_open and _late(event):
+		get_viewport().set_input_as_handled()
+		for a in ["attack", "block"]:              # both are also asked for by state, not only by event
+			if event.is_action(a):
+				Input.action_release(a)
+		return
 	if event is InputEventJoypadButton:
 		_pad_input(event)
 		return
@@ -380,9 +396,6 @@ func _input(event: InputEvent) -> void:
 		if event.is_action("menu_close"):
 			focus.release_focus()
 			get_viewport().set_input_as_handled()
-		return
-	if not is_open and Time.get_ticks_msec() - _shut_msec < 400 and _is_menu_key(event):
-		get_viewport().set_input_as_handled()      # meant for the page a blow has just shut
 		return
 	for t in TABS:
 		if t.action != "" and event.is_action(t.action):
@@ -415,6 +428,26 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Pressed for the page that a blow has just shut: a click, a number, a turn of the page. None of it may become a
+## swing or a spell. Walking, jumping and dodging always get through.
+func _late(event: InputEvent) -> bool:
+	var ago := Time.get_ticks_msec() - _shut_msec
+	if Engine.get_process_frames() - _shut_frame < 4:
+		ago = mini(ago, 100)      # a long frame hands over late what was pressed early
+	if ago >= 400 or not event.is_pressed() or event.is_action("dodge"):
+		return false
+	if _is_menu_key(event):
+		return true
+	if ago >= 250:
+		return false
+	if event is InputEventKey:
+		var k: int = event.physical_keycode
+		if (k >= KEY_1 and k <= KEY_9) or (k >= KEY_KP_1 and k <= KEY_KP_9):
+			return true
+	return event is InputEventMouseButton or event.is_action("menu_prev_tab") or event.is_action("menu_next_tab") \
+			or (event is InputEventJoypadButton and event.is_action("ui_accept"))
+
+
 func _is_menu_key(event: InputEvent) -> bool:
 	return event.is_action("menu_close") or TABS.any(func(t: Dictionary) -> bool: return t.action != "" and event.is_action(t.action))
 
@@ -422,7 +455,7 @@ func _is_menu_key(event: InputEvent) -> bool:
 func _pad_input(event: InputEventJoypadButton) -> void:
 	if not event.pressed:
 		return
-	if not is_open and (_blocked() or (Time.get_ticks_msec() - _shut_msec < 400 and _is_menu_key(event))):
+	if not is_open and _blocked():
 		return
 	if event.is_action("menu_inventory"):
 		toggle("inventory")

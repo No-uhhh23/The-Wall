@@ -824,12 +824,26 @@ func _use_selected() -> void:
 	var it := _selected_item()
 	if it.is_empty() or _selected_role != "bag":
 		return
-	var healed := PlayerData.use_item(_selected_key, _player_body())
-	if healed > 0.0:
-		_flash("+%d health" % roundi(healed))
-	elif healed == 0.0:
-		_flash("Eaten. You were already whole.")
-	if _selected_key >= PlayerData.bag.size() or PlayerData.bag[_selected_key].id != it.id:
+	var body := _player_body()
+	var h := Combat.health_of(body)
+	if h == null:
+		return
+	if h.health > h.max_health - 1.0:
+		UiSfx.play("deny")
+		_flash("You are not hurt.")
+		return
+	var sip := Sip.of(body)
+	var no := sip.take(StringName(str(it.id)))
+	if no != "":
+		UiSfx.play("deny")
+		_flash(no)
+	elif not sip.swallowed.is_connected(_on_swallowed):
+		sip.swallowed.connect(_on_swallowed)
+
+
+func _on_swallowed(id: StringName, healed: float) -> void:
+	_flash("+%d health" % roundi(healed))
+	if _selected_role == "bag" and (_selected_key >= PlayerData.bag.size() or StringName(str(PlayerData.bag[_selected_key].id)) != id):
 		_selected_role = ""
 
 

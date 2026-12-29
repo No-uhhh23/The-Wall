@@ -95,7 +95,7 @@ static func shape_part(id: String) -> ArrayMesh:
 ## Shapes an item from its design, without looking for a baked copy.
 static func shape_mesh(id: StringName) -> ArrayMesh:
 	var it := PlayerData.item(id) if not LootCatalog.has_item(id) else LootCatalog.get_item(id)
-	var a := LootCatalog.art_of(id, it)
+	var a: Array = Sip.TOWN[id] + [""] if Sip.TOWN.has(id) else LootCatalog.art_of(id, it)
 	return _forge(String(id), a[0], a[1], a[2], a[3])
 
 

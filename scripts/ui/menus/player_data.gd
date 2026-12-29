@@ -599,20 +599,26 @@ static func use_item(bag_index: int, user: Node = null) -> float:
 	var it := item(bag[bag_index].id)
 	if it.kind != "consumable":
 		return -1.0
-	var amount := float(it.stats.get("heal", 0))
+	var amount := use_up(bag_index)
 	var healed := 0.0
 	if user != null and amount > 0.0:
 		var h = Combat.health_of(user)
 		if h != null and h.has_method("heal"):
 			var before: float = h.health
-			h.heal(amount * SkillRuntime.heal_item_mult())
+			h.heal(amount)
 			healed = h.health - before
+	return healed
+
+
+## One of a consumable is gone from the bag. Returns the health it gives back (Sip lets it flow).
+static func use_up(bag_index: int) -> float:
+	var amount := float(item(bag[bag_index].id).stats.get("heal", 0)) * SkillRuntime.heal_item_mult()
 	var e: Dictionary = bag[bag_index]
 	e.count -= 1
 	if e.count <= 0:
 		bag.remove_at(bag_index)
 	notifier.changed.emit("items")
-	return healed
+	return amount
 
 
 # --- Gold and progress ------------------------------------------------------
