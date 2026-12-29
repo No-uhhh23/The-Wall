@@ -74,6 +74,8 @@ func _place(k: String, c: Node3D) -> void:
 	var mid := size * 0.5
 	var out := cam.is_position_behind(at)
 	var p := cam.unproject_position(at) if not out else Vector2.INF
+	if not out and p.y < 90.0 and p.y > -size.y and p.x > 24.0 and p.x < size.x - 24.0:
+		p.y = 90.0      # their head is above the picture, they are not: under the compass
 	if not out and Rect2(0, 0, size.x, size.y * 0.7).grow(-24.0).has_point(p):
 		places[k] = [p, NAN]
 		return

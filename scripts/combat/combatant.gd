@@ -1377,6 +1377,12 @@ func _on_revived() -> void:
 	_pose_target = {}
 
 
+## Moved along at this speed for a moment, whatever they are doing.
+func nudge(v: Vector3) -> void:
+	_push = v
+	_push_w = 1.0
+
+
 ## Down on one knee, begging (true) or back on their feet (false). In deep water there is nothing to kneel on.
 func kneel(on: bool, pose := "yield") -> void:
 	if state == State.DEAD:
