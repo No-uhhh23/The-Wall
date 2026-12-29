@@ -51,6 +51,13 @@ static func in_fight() -> bool:
 	return fight_top > 0.0
 
 
+static var fought_msec := -100000     # game time of the last frame of a fight (CombatHud)
+
+## Seconds since the last fight.
+static func quiet_for() -> float:
+	return 0.0 if in_fight() else (Combat.now_msec() - fought_msec) / 1000.0
+
+
 static var told: Array[String] = []      # tests: the last things shown, newest last
 
 var _notice := {}                # {text, title, for, quick, until, sound}

@@ -137,6 +137,7 @@ static func pad_text(action: String) -> String:
 ## True while the last thing the player touched was a controller. Essentials
 ## tells it about every input (heard).
 static var on_pad := false
+static var pad := -1               # which one
 const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{favorite}": ["F", "Y"], "{zoom}": ["Wheel", "Left stick"], "{close}": ["Esc", "B"],
 		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"],
 		"{move_one}": ["Click", "A"], "{move_all}": ["Shift / right-click", "X"], "{Click}": ["Click", "Press A"], "{click}": ["click", "choose"], "{pick}": ["Enter", "A"], "{whole}": ["Shift", "X"], "{skip}": ["Tab", "View"], "{any}": ["any key", "any button"], "{up_down}": ["↑ ↓", "D-pad"]}
@@ -148,9 +149,11 @@ static func heard(ev: InputEvent) -> bool:
 	var was := on_pad
 	if ev is InputEventJoypadButton:
 		on_pad = true
+		pad = ev.device
 	elif ev is InputEventJoypadMotion:
 		if absf(ev.axis_value) > 0.5:
 			on_pad = true
+			pad = ev.device
 	elif ev is InputEventKey or ev is InputEventMouseButton:
 		on_pad = false
 	elif ev is InputEventMouseMotion:

@@ -48,6 +48,7 @@ var _tip_body: Label
 var _tip_tw: Tween
 var _tip_queue: Array = []
 var _tip_busy := false
+var _tip_now: Array = []       # the card that is up
 var _beyond_label: Control
 
 
@@ -393,18 +394,23 @@ func show_saving() -> void:
 
 # --- Tips ---------------------------------------------------------------------
 
-## Shows a tip card unless it was seen before in this save (or tips are off).
+## What helps in the fight itself comes in the fight. Every other card waits until it is over.
+const FIGHT_TIPS := ["heal", "no_heal", "hasty_guard", "from_water"]
+const FIGHT_OVER := 3.0       # seconds without one
+
+
+## Shows a tip card unless it was seen before in this save (or tips are off). It counts as seen once it is up.
 func tip(id: String, title: String, body: String, force := false) -> bool:
-	if not force and (not EssentialsSettings.get_value("tips") or Tips.seen(id)):
+	if not force and (not EssentialsSettings.get_value("tips") or Tips.seen(id)) or _tip_queue.any(func(t: Array) -> bool: return t[2] == id):
 		return false
-	Tips.mark(id)
-	_tip_queue.append([title, body])
+	_tip_queue.append([title, body, id])
 	if not _tip_busy:
 		_next_tip()
 	return true
 
 
 func _next_tip() -> void:
+	_tip_now = []
 	if not is_inside_tree():
 		return
 	if _tip_queue.is_empty():
@@ -412,21 +418,49 @@ func _next_tip() -> void:
 		return
 	_tip_busy = true
 	# One thing to read at a time, and the song's name stands where a long card would.
-	if TitleCard.due > 0 or SkillBar.telling() or not visible or Notices.busy() or Blackout.is_dark() or DeathCard.up or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
+	var busy: bool = TitleCard.due > 0 or SkillBar.telling() or not visible or Notices.busy() or Blackout.is_dark() or DeathCard.up or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree())
+	var at := -1
+	if not busy:
+		at = _tip_queue.find_custom(func(t: Array) -> bool: return t[2] in FIGHT_TIPS)
+		if at < 0 and Notices.quiet_for() >= FIGHT_OVER:
+			at = 0
+	if at < 0:
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)
 		return
-	var t: Array = _tip_queue.pop_front()
+	var t: Array = _tip_queue.pop_at(at)
+	_tip_now = t
+	Tips.mark(t[2])
 	_tip_title.text = t[0].to_upper()
 	_tip_body.text = t[1]
 	if _tip_tw:
 		_tip_tw.kill()
 	_tip.position.x = 8
+	var long := clampf(4.0 + t[1].length() * 0.045, 6.0, 11.0)
 	_tip_tw = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	_tip_tw.tween_property(_tip, "modulate:a", 1.0, 0.35)
 	_tip_tw.parallel().tween_property(_tip, "position:x", 28.0, 0.45)
-	_tip_tw.tween_interval(clampf(4.0 + t[1].length() * 0.045, 6.0, 11.0))
+	if t[2] in FIGHT_TIPS:
+		_tip_tw.tween_interval(long)
+	else:
+		for i in ceili(long / 0.25):
+			_tip_tw.tween_interval(0.25)
+			if i * 0.25 < long * 0.7:       # who has had it that long has read it
+				_tip_tw.tween_callback(_yield_to_fight)
 	_tip_tw.tween_property(_tip, "modulate:a", 0.0, 0.6)
 	_tip_tw.tween_interval(0.4)
+	_tip_tw.tween_callback(_next_tip)
+
+
+## A fight begins under a card that has nothing to do with it: it goes, and comes back whole when that is over.
+func _yield_to_fight() -> void:
+	if not Notices.in_fight() or _tip_now.is_empty():
+		return
+	Tips.unmark(_tip_now[2])
+	_tip_queue.push_front(_tip_now)
+	_tip_now = []
+	_tip_tw.kill()
+	_tip_tw = create_tween()
+	_tip_tw.tween_property(_tip, "modulate:a", 0.0, 0.25)
 	_tip_tw.tween_callback(_next_tip)
 
 
@@ -444,6 +478,11 @@ func done_with(title: String) -> void:
 
 func tip_visible() -> bool:
 	return _tip_busy
+
+
+## Is one up now? (tip_visible is also true while one waits for the end of a fight.)
+func card_up() -> bool:
+	return not _tip_now.is_empty()
 
 
 class _Spinner:

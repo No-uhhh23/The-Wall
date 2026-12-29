@@ -259,7 +259,7 @@ func _on_died(_killer: Node) -> void:
 
 
 func _situation_tips() -> void:
-	if hud == null or hud.tip_visible():
+	if hud == null or hud.card_up():
 		return
 	var h := Combat.health_of(body)
 	if h and h.ratio() < 0.35 and not Combat.is_dead(body):
@@ -277,6 +277,8 @@ func _situation_tips() -> void:
 	if Mob.turned_from == body:
 		Mob.turned_from = null
 		hud.tip("from_water", Tips.title("from_water"), Tips.text("from_water"))
+		return
+	if Notices.in_fight() or hud.tip_visible():
 		return
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:

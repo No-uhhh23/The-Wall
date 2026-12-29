@@ -120,6 +120,7 @@ func _ready() -> void:
 	Pace.mark("menu frame")
 	_root.visible = false
 	PlayerData.notifier.changed.connect(_on_data_changed)
+	Input.joy_connection_changed.connect(_on_pad)
 	_sync_gear.call_deferred()
 	_add_merchants.call_deferred()
 	_prewarm()
@@ -211,6 +212,8 @@ func close(struck := false) -> void:
 	is_open = false
 	_mind_world()
 	_watch_health(false)
+	if _tabs.has("settings"):
+		_tabs.settings.say_pad_lost(false)
 	PlayerData.save(not struck)          # nothing is written to disk in the middle of a fight
 	_hold_player(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _saved_mouse == Input.MOUSE_MODE_CAPTURED else _saved_mouse
@@ -262,6 +265,22 @@ func _lost_window() -> void:
 		_mind_world()
 	elif _playing_beyond():
 		open("settings")
+
+
+## The controller in use dropped out (empty, out of reach): beyond the Wall the page that stops the world opens.
+func _on_pad(device: int, there: bool) -> void:
+	if there:
+		if _tabs.has("settings"):
+			_tabs.settings.say_pad_lost(false)
+		return
+	if not Controls.on_pad or device != Controls.pad:
+		return
+	Controls.on_pad = false          # the keys to press are the keyboard's until another one is heard
+	Controls.refresh(get_tree())
+	var beyond: bool = get_tree().current_scene != null and get_tree().current_scene.scene_file_path == BeyondTravel.BEYOND_SCENE
+	if _playing_beyond() or (is_open and beyond):
+		open("settings")
+		_get_tab("settings").say_pad_lost(true)
 
 
 func _playing_beyond() -> bool:
