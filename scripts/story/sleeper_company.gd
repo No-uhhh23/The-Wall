@@ -9,6 +9,7 @@ const TownMesh := preload("res://scripts/outpost/town/town_mesh.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const TownFurniture := preload("res://scripts/outpost/town/town_furniture.gd")
 const SEAT := Vector3(1.36, 0, -0.30)      # in the bed's own frame, across from your stool
+const HAIR := [Color(0.32, 0.2, 0.11), Color(0.62, 0.44, 0.22), Color(0.2, 0.15, 0.12), Color(0.55, 0.52, 0.5)]
 const NEAR := 24.0
 const FAR := 34.0                          # m: from here on they may change places
 
@@ -94,14 +95,15 @@ func _change() -> void:
 	else:
 		a.display_name = ""
 		a.sex = "female" if dice.randf() < 0.5 else "male"
+		a.set_meta("features", {"hair_color": HAIR[dice.randi() % HAIR.size()]})
 	a.composed = true
 	a.built_in_steps = true
 	a.visible = false
 	a.position = SEAT
 	a.rotation.y = PI * 0.5                  # facing the bed
 	add_child(a)
-	a.remove_from_group("damageable")
 	a.set_physics_process(false)
+	a.remove_from_group("damageable")
 	await Pace.next("company: made")
 	if is_instance_valid(a) and a.is_inside_tree():
 		await a.look.build_in_steps()
@@ -111,11 +113,15 @@ func _change() -> void:
 	if who == "ottoline":
 		Wardrobe.regular(a, who)
 	else:
-		Wardrobe.plain(a, dice, "folk_gown" if a.sex == "female" else "")
+		Wardrobe.plain(a, dice, "folk_coat")
 	await Pace.next("company: dressed")
 	_making = false
 	if not is_instance_valid(a) or not a.is_inside_tree():
 		return
+	a.set_meta(&"planted", true)
+	var fighter := a.get_node_or_null("Combatant")      # it drops any pose it didn't ask for
+	if fighter:
+		fighter.process_mode = Node.PROCESS_MODE_DISABLED
 	var d: Node = a.look.get_driver()
 	if d:
 		var p := Pose.SIT.duplicate()

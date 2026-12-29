@@ -10,6 +10,7 @@ const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const Wares := preload("res://scripts/outpost/town/town_wares.gd")
+const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 
@@ -23,7 +24,7 @@ const NEAR := 24.0             # m: from here on they breathe
 const LIE := {
 	"spine": Vector3(0.0, 0, 0), "chest": Vector3(-0.04, 0, 0), "head": Vector3(-0.16, 0.0, 0.0),
 	"thigh_l": Vector3(1.52, 0, -0.02), "thigh_r": Vector3(1.52, 0, 0.02), "knee_l": Vector3(-0.04, 0, 0), "knee_r": Vector3(-0.04, 0, 0),
-	"shoulder_l": Vector3(0.12, -0.85, -0.2), "shoulder_r": Vector3(0.20, 0.85, 0.2), "elbow_l": Vector3(1.22, 0, 0), "elbow_r": Vector3(1.12, 0, 0),
+	"shoulder_l": Vector3(0.12, -0.85, -0.2), "shoulder_r": Vector3(0.14, 0.95, 0.2), "elbow_l": Vector3(1.22, 0, 0), "elbow_r": Vector3(1.0, 0, 0),
 	"hand_l": Vector3(0.12, 0, 0), "hand_r": Vector3(0.12, 0, 0),
 }
 ## Kes: both hands in plain sight.
@@ -92,7 +93,7 @@ func _linen() -> void:
 	_blanket.name = "Blanket"
 	add_child(_blanket)
 	var q := TownMesh.new()
-	Pieces.quilt(q, 1.26, 1.26, absi(key.hash()) % 50, _cover)
+	Pieces.quilt(q, 1.26, 1.26, absi(key.hash()) % 16 * 3 + maxi(PeopleRoster.REGULARS.keys().find(key), 0) % 3, _cover)
 	q.commit(_blanket, "Quilt")
 
 
@@ -100,9 +101,9 @@ func _linen() -> void:
 func _cover(u: float, v: float) -> Vector3:
 	var broad := 1.14 if key == "grenn" else 1.0
 	var s := (u - 0.5) * 2.0
-	var z := lerpf(-0.02, 1.22, v)
+	var z := lerpf(-0.02, 1.26, v)
 	var x := s * 0.62
-	var high := (0.33 * broad - 0.10 * exp(-pow((z - 0.45) / 0.28, 2.0))) * smoothstep(1.23, 1.06, z)
+	var high := (0.33 * broad - 0.10 * exp(-pow((z - 0.45) / 0.28, 2.0))) * smoothstep(1.265, 1.17, z)
 	var y := BED + 0.02 + high * exp(-pow(absf(x) / (lerpf(0.36, 0.27, v) * broad), 3.0))
 	y += (0.010 * sin(z * 10.0 + x * 8.0) + 0.008 * sin(x * 25.0 - z * 5.0)) * smoothstep(0.0, 0.12, minf(u, 1.0 - u))
 	var over := smoothstep(0.76, 1.0, absf(s))      # over the side of the mattress
@@ -126,7 +127,7 @@ func _things(tm: TownMesh) -> void:
 			for c: Array in [[-0.55, 0.02], [-0.42, 0.10], [-0.30, 0.0]]:
 				Wares.coins(tm, Vector3(-side + float(c[1]) * 0.4, LEDGE, c[0]), r, 1)
 		"jory":
-			tm.push(Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3(0.84, 0.0, 0.62)))
+			tm.push(Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3(-0.98, 0.0, 0.55)))
 			Wares.pelt(tm, Vector3.ZERO, 20.0, "fur", 1.0, r)
 			tm.pop()
 		"dorran":
@@ -134,8 +135,9 @@ func _things(tm: TownMesh) -> void:
 		"ardan":
 			Wares.boots(tm, Vector3(0.05, 0.0, LONG * 0.5 + 0.24), 180.0)
 		"wren":                             # her last map, held the right way up
-			J.sheet(tm, 6, 5, "parchment", Vector3.UP, Vector2(0.44, 0.34), func(u: float, v: float) -> Vector3:
-				return Vector3((u - 0.5) * 0.44, BED + 0.375 + 0.035 * v - 0.05 * pow(absf(u - 0.5) * 2.0, 2.0), 0.06 + v * 0.30))
+			tm.push(Transform3D(Basis.from_euler(Vector3(-PI * 0.5 + 0.16, 0, 0)), Vector3(0, BED + 0.368, 0.11)))
+			Stall.chart(tm, Vector3.ZERO, Vector2(0.44, 0.32), r)
+			tm.pop()
 			Wares.scroll(tm, Vector3(-side, LEDGE + 0.03, -0.1), 80.0, 0.34)
 		"kes":
 			tm.push(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(-side, LEDGE + 0.012, -0.2)))
@@ -181,6 +183,10 @@ func _lay_down() -> void:
 	body.built_in_steps = true
 	body.visible = false
 	add_child(body)
+	body.set_physics_process(false)       # at once: the bed would push them off itself
+	var col := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if col:
+		col.disabled = true
 	await Pace.next("sleeper: made")
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return
@@ -188,11 +194,7 @@ func _lay_down() -> void:
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return
 	body.remove_from_group("damageable")
-	body.set_physics_process(false)
 	Wardrobe.regular(body, key)
-	var col := body.get_node_or_null("CollisionShape3D") as CollisionShape3D
-	if col:
-		col.disabled = true
 	await Pace.next("sleeper: body")
 	if not is_instance_valid(body) or not body.is_inside_tree():
 		return
@@ -200,6 +202,7 @@ func _lay_down() -> void:
 	if d:
 		d.lie = LIE.merged(LIE_OPEN, true) if key == "kes" else LIE
 		d.begin_wake(true)
+	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.72, 0.80)       # over the pillow
 	body.visible = true
 	body.reset_physics_interpolation()
 

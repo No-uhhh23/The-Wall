@@ -367,7 +367,7 @@ func _build_hud() -> void:
 	_center.modulate.a = 0.0
 	hud.add_child(_center)
 	_center_dusk = TextureRect.new()       # a soft dark band under the words: they stand before a bright sky too
-	_center_dusk.texture = TitleCard.soft_round(Color(0.03, 0.02, 0.05), 0.78)
+	_center_dusk.texture = TitleCard.soft_band(Color(0.03, 0.02, 0.05), 0.66)
 	_center_dusk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_center_dusk.stretch_mode = TextureRect.STRETCH_SCALE
 	_center_dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -420,7 +420,7 @@ func show_center(text: String, hold: float, size := 46) -> void:
 	var room := _center.size
 	var wide := minf(_center.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, room.x)
 	var tall := _center.get_line_count() * _center.get_line_height()
-	_center_dusk.size = Vector2(wide + size * 9.0, tall + size * 4.2)
+	_center_dusk.size = Vector2(wide + size * 8.0, tall + size * 2.6)
 	_center_dusk.position = (room - _center_dusk.size) * 0.5
 	var tw := create_tween()
 	tw.tween_property(_center, "modulate:a", 1.0, 0.7)

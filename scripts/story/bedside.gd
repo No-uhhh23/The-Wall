@@ -10,6 +10,7 @@ const FACE := Vector3(-0.32, 0.80, -0.66)
 const FOV := 40.0
 
 var _words := ""
+var _low := 1.0           # 1 while the words stand at the foot of the picture: their face is kept clear above them
 
 
 func sit_by(bed: Node3D, p_hosts: Node, words: String) -> void:
@@ -21,6 +22,7 @@ func sit_by(bed: Node3D, p_hosts: Node, words: String) -> void:
 	hosts = p_hosts
 	player = hosts.player
 	_words = words
+	_low = 1.0
 	await sit(0.0)
 
 
@@ -45,6 +47,8 @@ func _process(delta: float) -> void:
 		_leave = true
 		return
 	super(delta)
+	if seated and _k >= 1.0 and not hosts.dialogue.is_open:
+		_low = move_toward(_low, 0.0, delta * 0.4)
 	if get_parent().shard >= 0.0:          # the raid
 		_leave = true
 
@@ -63,7 +67,8 @@ func _want() -> Array:
 		return super()
 	var creep := 0.5 - 0.5 * cos(_stay * 0.09)       # it never quite stands still
 	var eye: Vector3 = court.to_global(EYE + Vector3(-0.16, -0.05, 0.16) * creep)
-	return [Transform3D(Basis.looking_at(court.to_global(FACE) - eye), eye), FOV - 3.0 * creep]
+	var low := smoothstep(0.0, 1.0, _low)
+	return [Transform3D(Basis.looking_at(court.to_global(FACE - Vector3(0, 0.36, 0) * low) - eye), eye), FOV - 3.0 * creep + 13.0 * low]
 
 
 func _say_keys() -> void:

@@ -69,6 +69,16 @@ static func soft_round(col: Color, much: float) -> GradientTexture2D:
 	return tex
 
 
+## A soft band behind a line of words: even along the line, gone before its ends, above it and below.
+static func soft_band(col: Color, much: float) -> ImageTexture:
+	var img := Image.create_empty(128, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		var up := smoothstep(0.0, 0.42, 0.5 - absf((y + 0.5) / 32.0 - 0.5))
+		for x in 128:
+			img.set_pixel(x, y, Color(col, much * up * smoothstep(0.0, 0.17, 0.5 - absf((x + 0.5) / 128.0 - 0.5))))
+	return ImageTexture.create_from_image(img)
+
+
 ## Without `dusk` there is no shade behind it: over open sky that is only a smudge.
 func play(title: String, under := "", hold := 2.0, dusk := true, high := false, then: Array = []) -> void:
 	_high = high
