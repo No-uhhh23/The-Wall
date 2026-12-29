@@ -24,15 +24,16 @@ const LONG := 2.56
 const STUFFS := [["cloth_deep_slate", "cloth_deep_brown", "cloth_deep_slate", "cloth_oat", "cloth_deep_brown"], ["cloth_deep_brown", "cloth_deep_moss", "cloth_oat", "cloth_deep_moss", "cloth_deep_brown"],
 	["cloth_deep_moss", "cloth_deep_slate", "cloth_deep_moss", "cloth_oat", "cloth_deep_slate"], ["cloth_deep_wine", "cloth_deep_brown", "cloth_oat", "cloth_deep_wine", "cloth_deep_brown"],
 	["cloth_deep_slate", "cloth_deep_rust", "cloth_oat", "cloth_deep_slate", "cloth_deep_rust"]]
-const QUILT_FROM := -0.10
+const QUILT_FROM := -0.20
+const LEGS := [0.735, 0.722, 0.712, 0.708, 0.704, 0.690, 0.668, 0.656, 0.694, 0.704, 0.690, 0.66]      # the quilt over legs and feet, every 10 cm from z = 0.20
 const SEAT := Vector3(-1.34, 0, -0.42)       # where you sit down beside them
 const REST := 1.5              # s between two looks after them, and how many frames one takes
 const LOOK_AFTER := 3
 ## Sleeves are wide stiff tubes, and from the foot of the bed you look right into them: how wide each one's are at the
 ## wrist, and the lining that closes round it.
-const CUFFS := {"tam": [0.037, "cloth_brown"], "madge": [0.043, "cloth_deep_wine"], "mordecai": [0.044, "cloth_deep_slate"], "ottoline": [0.040, "cloth_deep_brown"],
+const CUFFS := {"tam": [0.037, "cloth_brown"], "madge": [0.043, "cloth_deep_wine"], "mordecai": [0.044, "cloth_purple"], "ottoline": [0.040, "cloth_deep_brown"],
 	"jory": [0.036, "cloth_brown"], "wren": [0.031, "cloth_purple"], "pell": [0.036, "cloth_deep_brown"], "dorran": [0.034, "cloth_deep_slate"]}
-const SKIRTS := ["kes", "ottoline", "wren", "seraphine", "madge", "jory"]      # coat tails and skirts: the quilt lies wider over the legs
+const SLIM := {"madge": 0.84, "mordecai": 0.84, "ottoline": 0.84, "tam": 0.90}
 const LEATHER := [0.034, "cloth_deep_brown"]
 const NEAR := 24.0             # m: from here on they breathe
 ## On the back. The arms are each one's own (SleeperArms).
@@ -120,7 +121,7 @@ func _linen() -> void:
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
 	if key == "wren":                    # her last map under her hands, the right way up for her
 		Stall.chart(on, Vector3.ZERO, Vector2(0.40, 0.30), J.dice(5), false)
-		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.007, 0.15)))
+		_spread(on, Transform3D(Basis(Vector3.UP, PI) * flat * Basis.from_scale(Vector3(1, 1, 0.4)), Vector3(0.0, 0.004, 0.17)))
 	elif key == "jory":                  # the dog's place, at his feet
 		Stall.hide(on, Transform3D.IDENTITY, 0.80, "fur", J.dice(3))
 		_spread(on, Transform3D(Basis(Vector3.UP, 0.5) * flat, Vector3(0.04, 0.016, 0.66)))
@@ -161,18 +162,24 @@ func _cover(u: float, v: float) -> Vector3:
 	var side := smoothstep(0.76, 1.0, absf(s))
 	var over := maxf(side, smoothstep(1.235, 1.272, z))      # over the side of the mattress, and its foot
 	var x := signf(s) * minf(absf(s * 0.62), 0.475 + 0.035 * side + 0.008 * sin(z * 21.0))
-	var ruck := (0.010 * sin(z * 10.0 + x * 8.0) + 0.008 * sin(x * 25.0 - z * 5.0)) * smoothstep(0.0, 0.12, minf(u, 1.0 - u)) * smoothstep(0.12, 0.40, z)
+	var ruck := (0.010 * sin(z * 10.0 + x * 8.0) + 0.008 * sin(x * 25.0 - z * 5.0)) * smoothstep(0.0, 0.12, minf(u, 1.0 - u)) * (smoothstep(0.12, 0.40, z) if key != "wren" else smoothstep(0.36, 0.60, z))      # (her map lies flat)
 	return Vector3(x, lerpf(quilt_at(x, z).y + ruck, LEDGE + 0.012, over), z)
 
 
-## The quilt over the body itself, without its rucks.
+## The quilt over the body itself, without its rucks. Over the belly it follows them (`tops`); below that everyone gets the
+## same quiet shape of two legs and two feet, for nothing is drawn down there (`_only_what_shows`).
 func quilt_at(x: float, z: float) -> Vector3:
-	var k := clampf((z + 0.2) / 0.1, 0.0, tops.size() - 1.001)
+	var k := clampf((z + 0.2) / 0.1, 0.0, 14.0)
 	var i := int(k)
-	var top := lerpf(tops[i], tops[i + 1], smoothstep(0.0, 1.0, k - i)) + 0.018
-	var high := maxf(top - BED - 0.02, 0.0) * smoothstep(1.272, 1.235, z)
-	var wide := lerpf(0.34, 0.27 if key not in SKIRTS else 0.40, clampf(z / 0.7, 0.0, 1.0) if key in SKIRTS else clampf(z / 1.2, 0.0, 1.0)) * (1.14 if key == "grenn" else 1.0)
-	return Vector3(x, BED + 0.02 + high * exp(-pow(absf(x) / wide, 3.0)), z)
+	var top := cubic_interpolate(_top(i), _top(i + 1), _top(i - 1), _top(i + 2), k - i) + 0.012
+	var legs := smoothstep(0.10, 0.55, z)
+	var wide := lerpf(0.385, 0.265, legs) * (1.08 if key == "grenn" else 1.0)
+	var high := maxf(top - BED - 0.02, 0.0) * smoothstep(1.272, 1.20, z) * (1.0 - 0.17 * legs * exp(-pow(x / 0.055, 2.0)))
+	return Vector3(x, BED + 0.02 + high * exp(-pow(absf(x) / wide, 3.4)), z)
+
+
+func _top(i: int) -> float:
+	return tops[maxi(i, 0)] if i < tops.size() else LEGS[mini(i - tops.size(), LEGS.size() - 1)]
 
 
 func quilt_up(x: float, z: float) -> Vector3:
@@ -240,7 +247,7 @@ func _lay_down() -> void:
 	body.class_id = i.cls
 	body.sex = i.sex
 	body.composed = true
-	body.position = Vector3(0, BED - 0.05, 0)
+	body.position = Vector3(0, BED - 0.097, -0.048)
 	body.rotation.y = PI
 	body.built_in_steps = true
 	body.visible = false
@@ -265,14 +272,72 @@ func _lay_down() -> void:
 		d.lie = LIE.merged(arms, true)
 		d.lie.erase("tops")
 		d.begin_wake(true)
+	_only_what_shows()
 	_cuffs()
 	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.45, 0.80)       # over the pillow
 	body.visible = true
 	body.reset_physics_interpolation()
 
 
+## Nobody sees them below the waist: legs, skirts and coat tails shrink away under the quilt, so nothing comes through it.
+## And hands that rest lie nearly flat.
+func _only_what_shows() -> void:
+	var vb: Node = body.look.get_node_or_null("VrmBody")
+	for model: String in ["VrmBody", "VrmHair"]:
+		if body.look.has_node(model):
+			body.look.get_node(model).lies = true
+	for slot: String in ["thigh_l", "thigh_r"]:
+		(body.look.get_slot(slot) as Node3D).scale = Vector3.ONE * 0.02
+		if vb and vb.skel:
+			vb.skel.set_bone_pose_scale(vb.bone_of(slot), Vector3.ONE * 0.02)
+	var cloak := body.look.find_child("Cloak", true, false) as Node3D
+	if cloak:
+		cloak.hide()
+	var clothes: Node = body.look.get_node("Rig/Skeleton")
+	clothes.child_entered_tree.connect(func(_n: Node) -> void: _draw_in.call_deferred(clothes))      # (armour is put on over some frames)
+	_draw_in(clothes)
+	if vb == null or vb.skel == null:
+		return
+	for slot: String in ["hand_l", "hand_r"]:
+		for f: int in vb.skel.get_bone_children(vb.bone_of(slot)):
+			while not vb.skel.get_bone_name(f).contains("Thumb"):
+				var rest: Quaternion = vb.skel.get_bone_rest(f).basis.get_rotation_quaternion()
+				vb.skel.set_bone_pose_rotation(f, vb.skel.get_bone_pose_rotation(f).slerp(rest, 0.65))
+				if vb.skel.get_bone_children(f).is_empty():
+					break
+				f = vb.skel.get_bone_children(f)[0]
+
+
+## Coats hang stiffly from the hips: that part is drawn in to the waist, trousers and boots stay off.
+## Wide sleeves lie close round the wrist.
+func _draw_in(clothes: Node) -> void:
+	var slim: float = SLIM.get(key, 1.0)
+	for m: MeshInstance3D in clothes.find_children("*", "MeshInstance3D", true, false):
+		var holder: Node = m.get_parent()
+		if holder.name.contains("_legs") or holder.name.contains("_feet"):
+			(holder as Node3D).hide()
+		elif m.skin and not holder.name.contains("_hands") and not m.has_meta("drawn_in"):
+			var skin: Skin = m.skin.duplicate()
+			for i in skin.get_bind_count():
+				if skin.get_bind_bone(i) == 0 or skin.get_bind_name(i) == &"hips":
+					skin.set_bind_pose(i, Transform3D(Basis.from_scale(Vector3(0.75, 0.10, 0.55)), Vector3.ZERO) * skin.get_bind_pose(i))
+				elif slim < 1.0 and (skin.get_bind_name(i) if skin.get_bind_bone(i) < 0 else _bone_name(m, skin.get_bind_bone(i))).begins_with("elbow_"):
+					skin.set_bind_pose(i, Transform3D(Basis.from_scale(Vector3(slim, 1.0, slim)), Vector3.ZERO) * skin.get_bind_pose(i))
+			m.skin = skin
+			m.set_meta("drawn_in", true)
+			body.look._hanging.erase(m)        # and it lies still: the swinging cloth would look for legs and a floor
+			for hold: String in ["cloth_sway", "cloth_hem", "cloth_hip_l", "cloth_hip_r", "cloth_strap_a"]:
+				m.set_instance_shader_parameter(hold, Vector4.ZERO)
+			m.set_instance_shader_parameter("cloth_body", Vector4(0, 1, 0, -1000))
+
+
+func _bone_name(m: MeshInstance3D, bone: int) -> String:
+	return (m.get_node(m.skeleton) as Skeleton3D).get_bone_name(bone)
+
+
 func _cuffs() -> void:
-	var how: Array = CUFFS.get(key, LEATHER)
+	var how: Array = CUFFS.get(key, LEATHER).duplicate()
+	how[0] *= SLIM.get(key, 1.0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := [Vector2(how[0], -0.005), Vector2(how[0] * 0.9, -0.012), Vector2(0.026, -0.019), Vector2(0.014, -0.022), Vector2(0.0, -0.023)]     # inwards, round the wrist

@@ -13,6 +13,7 @@ var skel: Skeleton3D
 var vb: Node
 var look: Node3D
 var d: Node
+var bends := {}
 
 
 func _initialize() -> void:
@@ -28,7 +29,7 @@ func _run() -> void:
 	cam.position = Vector3(0, 2, 1)
 	world.add_child(cam)
 	cam.make_current()
-	var out := "extends RefCounted\n## Made by tools/sleepers/fold_hands.gd, not by hand: how each of those who don't wake holds their arms, and how high\n## they are under the quilt every 10 cm from z = -0.20 on.\n\nconst OF := {\n"
+	var out := "extends RefCounted\n## Made by tools/sleepers/fold_hands.gd, not by hand: how each of those who don't wake holds their arms, and how high\n## they are under the quilt every 10 cm from z = -0.20 to 0.10.\n\nconst OF := {\n"
 	for key: String in PeopleRoster.REGULARS:
 		bed = load("res://scripts/story/sleeper_bed.gd").new()
 		world.add_child(bed)
@@ -42,7 +43,6 @@ func _run() -> void:
 		await _lie(base.merged(APART, true))
 		var tops := _tops()
 		bed.tops = tops
-		_over_hems(tops)
 		var pose := {}
 		for round_ in 3:                 # the wrists move a little with everything above them
 			for side: String in ["l", "r"]:
@@ -51,7 +51,7 @@ func _run() -> void:
 		var off := []
 		for side: String in ["l", "r"]:
 			off.append("%.3f" % _at("hand_" + side).distance_to(_goal(key, side)[0]))
-		print("ARMS %s tops %s wrists off %s elbows %s %s" % [key, tops, off, _at("elbow_l").snapped(Vector3.ONE * 0.01), _at("elbow_r").snapped(Vector3.ONE * 0.01)])
+		print("ARMS %s tops %s wrists off %s bends %s elbows %s %s" % [key, tops, off, bends.values().map(func(b: float) -> int: return roundi(b)), _at("elbow_l").snapped(Vector3.ONE * 0.01), _at("elbow_r").snapped(Vector3.ONE * 0.01)])
 		tops = _round(tops)
 		out += "\t\"%s\": {\"tops\": %s,\n" % [key, tops]
 		for s: String in pose:
@@ -88,9 +88,6 @@ func _finger(side: String) -> Vector3:
 	var hand: int = vb.bone_of("hand_" + side)
 	for b in skel.get_bone_children(hand):
 		if skel.get_bone_name(b).contains("Middle"):
-			for last in 2:                 # to the end of the finger: the hand as a whole lies level
-				if not skel.get_bone_children(b).is_empty():
-					b = skel.get_bone_children(b)[0]
 			return bed.to_local(skel.global_transform * skel.get_bone_global_pose(b).origin)
 	return _at("hand_" + side)
 
@@ -127,37 +124,16 @@ func _points() -> PackedVector3Array:
 	return all
 
 
-## How high the body is along its middle, arms out of the way.
+## How high the belly is from z = -0.20 on, arms out of the way; the bed itself knows the legs.
 func _tops() -> Array:
-	var tops := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var tops := [0.0, 0.0, 0.0, 0.0]
 	for p in _points():
-		var k := floori((p.z + 0.25) / 0.1)
-		if absf(p.x) < 0.14 and k >= 0 and k < tops.size() and p.y < 1.3:
-			tops[k] = maxf(tops[k], p.y)
-	for k in range(tops.size() - 1, 0, -1):       # the quilt falls a hand past their toes, not on them
-		if tops[k] < tops[k - 1] and (k == tops.size() - 1 or tops[k] < 0.5):
-			tops[k] = tops[k - 1]
-	return _round(tops)
-
-
-## Coat tails and skirts spread wider than the body: where one comes through, the quilt lies a little fuller there.
-func _over_hems(tops: Array) -> void:
-	var all := _points()
-	for again in 6:
-		var through := []
-		through.resize(tops.size() + 1)
-		through.fill(0.0)
-		for p in all:
-			if p.z > 0.15 and p.z < 1.2 and absf(p.x) < 0.42:
-				var k := floori((p.z + 0.2) / 0.1)
-				var over: float = p.y + 0.008 - bed.quilt_at(p.x, p.z).y
-				through[k] = maxf(through[k], over)
-				through[k + 1] = maxf(through[k + 1], over)
-		if through.max() < 0.001:
-			return
 		for k in tops.size():
-			tops[k] = tops[k] + through[k]
-	print("ARMS  still through the quilt somewhere")
+			if absf(p.x) < 0.16 and absf(p.z - (k * 0.1 - 0.2)) < 0.07 and p.y < 1.3:
+				tops[k] = maxf(tops[k], p.y)
+	for k in tops.size():
+		tops[k] = maxf(tops[k], 0.72)
+	return _round(tops)
 
 
 func _round(tops: Array) -> Array:
@@ -168,11 +144,11 @@ func _round(tops: Array) -> Array:
 func _goal(key: String, side: String) -> Array:
 	var s := signf(_at("shoulder_" + side).x)
 	var back := 0.0                        # short arms fold theirs a little higher up
-	while back < 0.16 and _at("shoulder_" + side).distance_to(bed.quilt_at(s * (0.17 if key == "kes" else 0.085), 0.08 - back) + Vector3(0, PALM + OVER, 0)) > _reach(side) * 0.93:
+	while back < 0.16 and _at("shoulder_" + side).distance_to(bed.quilt_at(s * (0.15 if key == "kes" else 0.085), 0.08 - back) + Vector3(0, PALM + OVER, 0)) > _reach(side) * 0.93:
 		back += 0.01
 	if key == "kes":                       # both in plain sight, flat on the quilt
-		var x := s * 0.17
-		var z := 0.08 - back
+		var x := s * 0.15
+		var z := 0.02 - back
 		var up: Vector3 = bed.quilt_up(x, z)
 		var on: Vector3 = bed.quilt_at(x, z)
 		return [on + up * PALM, Vector3(-s * 0.18, 0, 1).slide(up).normalized(), up]
@@ -181,7 +157,7 @@ func _goal(key: String, side: String) -> Array:
 	var up := Vector3(0, 1, 0)
 	var on: Vector3 = bed.quilt_at(0, z)
 	var to := Vector3(-s, 0.22 if upper else 0.10, 1.25).normalized()
-	return [Vector3(s * 0.066, on.y + PALM + (OVER if upper else 0.0), z), to, up]
+	return [Vector3(s * 0.066, on.y + PALM + (0.016 if key == "wren" else 0.0) + (OVER if upper else 0.0), z), to, up]
 
 
 ## The turns of shoulder, elbow and hand for one arm.
@@ -203,13 +179,15 @@ func _arm(key: String, side: String, _so_far: Dictionary) -> Dictionary:
 	var out := sqrt(maxf(l1 * l1 - x * x, 0.0))
 	var s := signf(a.x)
 	var elbow := Vector3.ZERO
-	for turn in 40:                        # from hanging down out to the side, until the forearm lies nearly level
+	for turn in 48:                        # from hanging down out to the side, until the forearm lies level on the quilt
 		var pole := Vector3(s * sin(turn * 0.05), -cos(turn * 0.05), 0.0).slide(along).normalized()
 		elbow = a + along * x + pole * out
-		if elbow.y > maxf(bed.BED + 0.045, wrist.y - 0.095):
+		if elbow.y > wrist.y - 0.04:
 			break
 	var up_arm := (elbow - a).normalized()
 	var fore := (wrist - elbow).normalized()
+	var on_in_line := fore.slerp(goal[1], minf(1.0, deg_to_rad(20.0) / maxf(fore.angle_to(goal[1]), 0.01)))      # a wrist at rest hardly bends
+	bends[side] = rad_to_deg(fore.angle_to(on_in_line))
 	var hinge := up_arm.cross(fore).normalized()
 	var res := {}
 	var b1 := _turned("shoulder_" + side, (b - a).normalized(), up_arm, hinge, Vector3.ZERO)
@@ -217,7 +195,7 @@ func _arm(key: String, side: String, _so_far: Dictionary) -> Dictionary:
 	res["shoulder_" + side] = (parent.inverse() * b1).get_euler()
 	# the palm: down on the quilt; half of that turn is already in the forearm
 	var palm: Vector3 = -(goal[2] as Vector3)
-	var hand := _turned("hand_" + side, (tip - c).normalized(), goal[1], Vector3.ZERO, palm)
+	var hand := _turned("hand_" + side, (tip - c).normalized(), on_in_line, Vector3.ZERO, palm)
 	var e1 := _turned("elbow_" + side, (c - b).normalized(), fore, hinge, Vector3.ZERO)
 	var e2 := _turned("elbow_" + side, (c - b).normalized(), fore, Vector3.ZERO, palm)
 	var turn := (e2 * e1.inverse()).get_rotation_quaternion()

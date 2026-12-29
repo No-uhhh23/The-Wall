@@ -236,7 +236,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   `OutpostHosts.show_center` has a soft dark band under the words. Eyes stay shut lying down (`VrmBody._face_lod`).
   How each one's arms lie is worked out per body by `tools/sleepers/fold_hands.gd` (writes `sleeper_arms.gd`: arm turns and
   how high the body is under the quilt): run it again after bodies, clothes or the bed change.
-  Skirts lie wide: `SKIRTS` spreads the quilt, `_cuffs` lines the sleeves so nobody looks into a hollow one.
+  Nobody is drawn below the waist: legs shrink away and coat hems are drawn in (`_only_what_shows`, `_draw_in`), the quilt has one
+  shape for all from the hips down (`LEGS`). `VrmBody.lies` keeps body and clothes together lying down: without it the clothes sit
+  7 cm beside the body (true for anyone else who lies: fallen, asleep, swimming; not changed there).
   Cost: a full body each frame was 3.2 ms for all seven, so only the one you sit with is worked out like anyone; the
   others get three frames every 1.5 s and rise and sink every eighth frame (tools/sleepers_cost.gd there measures it).
   Test: `tests/long_sleep_test.gd`; pictures: /mnt/project-files/overnight/tools/sleepers.gd.
