@@ -19,6 +19,8 @@ const BED := 0.545             # the top of the mattress
 const WIDE := 1.36
 const LONG := 2.56
 const SEAT := Vector3(-1.34, 0, -0.42)       # where you sit down beside them
+const REST := 1.5              # s between two looks after them, and how many frames one takes
+const LOOK_AFTER := 3
 const NEAR := 24.0             # m: from here on they breathe
 ## On the back, both hands folded on the blanket.
 const LIE := {
@@ -35,6 +37,10 @@ var body: Adventurer
 var _blanket: Node3D
 var _watch: Node3D
 var _look_t := 0.0
+var close := false             # you sit beside them
+var _deep := 0.0
+var _near := true
+var _moment := 90
 var _awake := true             # their driver runs
 
 
@@ -52,6 +58,7 @@ func build(p_key: String, watch: Node3D) -> void:
 	if not is_inside_tree():
 		return
 	await _lay_down()
+	_look_t = REST + 0.21 * get_index()
 	set_process(true)
 
 
@@ -202,21 +209,41 @@ func _lay_down() -> void:
 	if d:
 		d.lie = LIE.merged(LIE_OPEN, true) if key == "kes" else LIE
 		d.begin_wake(true)
-	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.72, 0.80)       # over the pillow
+	(body.get_node("NameLabel") as Node3D).position = Vector3(0, 0.45, 0.80)       # over the pillow
 	body.visible = true
 	body.reset_physics_interpolation()
 
 
-## They breathe while somebody is near enough to see it.
+## They breathe while somebody is near enough to see it. A whole body worked out every frame is dear, and six of them
+## lie here: so the one you sit with is worked out like anyone (`close`), and the others are looked after for a moment
+## now and then, and rise and sink a little between.
 func _process(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
-		_look_t = 0.5
-		VrmFace.shut_eyes(body, true)      # their face is a new one each time they change clothes
-		var near := not is_instance_valid(_watch) or _watch.global_position.distance_to(global_position) < NEAR
-		if near != _awake:
-			_awake = near
-			body.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
-	if _awake:
-		var breath := sin(Time.get_ticks_msec() * 0.0013)      # PoseDriver._do_bed's
-		_blanket.position.y = 0.006 + breath * 0.006
+		_look_t = REST
+		_near = not is_instance_valid(_watch) or _watch.global_position.distance_to(global_position) < NEAR
+		_moment = LOOK_AFTER if _near else 0
+		shut_eyes(body)                    # their face is a new one each time they change clothes
+	var wake := _near and (close or _moment > 0)
+	_moment -= 1
+	if wake != _awake:
+		_awake = wake
+		body.process_mode = Node.PROCESS_MODE_INHERIT if wake else Node.PROCESS_MODE_DISABLED
+	if not _near:
+		return
+	if not close and _deep == 0.0 and (Engine.get_process_frames() + get_index()) % 8 != 0:
+		return                             # a tenth of a millimetre a step: nobody sees it, and moving a body is dear
+	_deep = move_toward(_deep, 1.0 if close else 0.0, delta * 0.5)
+	var d: Node = body.look.get_driver()
+	if d:
+		d.lie_breath = 0.012 * _deep
+	var breath := sin(Time.get_ticks_msec() * 0.0013)      # PoseDriver._do_bed's
+	_blanket.position.y = 0.006 + breath * 0.006
+	body.position.y = BED - 0.05 + breath * 0.004 * (1.0 - _deep)
+
+
+static func shut_eyes(who: Adventurer) -> void:
+	var f := VrmFace.of(who)
+	if f and not f.shut:
+		f.shut = true
+		f.tick(1.0)

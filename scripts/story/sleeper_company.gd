@@ -3,14 +3,14 @@ extends Node3D
 ## Sister Ottoline by night, while she still wakes and isn't walking about somewhere else. They say nothing, and they go
 ## home when the raid comes. They change places only while nobody is looking.
 
+const SleeperBed := preload("res://scripts/story/sleeper_bed.gd")
 const Pose := preload("res://scripts/romance/scene_player.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TownMesh := preload("res://scripts/outpost/town/town_mesh.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const TownFurniture := preload("res://scripts/outpost/town/town_furniture.gd")
-const SEAT := Vector3(1.36, 0, -0.30)      # in the bed's own frame, across from your stool
+const SEAT := Vector3(1.36, 0, 0.78)      # in the bed's own frame, across from your stool
 const HAIR := [Color(0.32, 0.2, 0.11), Color(0.62, 0.44, 0.22), Color(0.2, 0.15, 0.12), Color(0.55, 0.52, 0.5)]
-const NEAR := 24.0
 const FAR := 34.0                          # m: from here on they may change places
 
 var sleep: Node                            # LongSleep
@@ -18,6 +18,9 @@ var body: Adventurer
 var who := ""                              # "ottoline", or a day's neighbour
 var _t := 0.0
 var _making := false
+var _near := false
+var _moment := 0
+var _awake := true
 
 
 func _ready() -> void:
@@ -27,18 +30,28 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t -= delta
+	_moment -= 1
+	if is_instance_valid(body) and not _making:
+		var wake := _near and _moment > 0
+		if wake != _awake:                     # (as SleeperBed does)
+			_awake = wake
+			body.process_mode = Node.PROCESS_MODE_INHERIT if wake else Node.PROCESS_MODE_DISABLED
+		if _near and body.visible and Engine.get_process_frames() % 8 == 0:
+			var t := Time.get_ticks_msec() * 0.001
+			body.rotation.x = 0.007 * sin(t * 0.9) + 0.004 * sin(t * 0.37)      # nobody sits quite still
 	if _t > 0.0 or _making:
 		return
-	_t = 1.0
+	_t = SleeperBed.REST
+	_moment = SleeperBed.LOOK_AFTER
 	var bed := _bed()
 	var you: Node3D = sleep.hosts.player
-	var far := not is_instance_valid(you) or bed == null or you.global_position.distance_to(bed.global_position) > FAR
+	var away := you.global_position.distance_to(bed.global_position) if is_instance_valid(you) and bed != null else INF
+	_near = away < SleeperBed.NEAR
+	var far := away > FAR
 	if is_instance_valid(body):
 		var here: bool = bed != null and sleep.shard < 0.0
 		if body.visible != here and (far or not here):
 			_show(here)
-		var near := here and is_instance_valid(you) and you.global_position.distance_to(bed.global_position) < NEAR
-		body.process_mode = Node.PROCESS_MODE_INHERIT if near else Node.PROCESS_MODE_DISABLED
 	if far and bed != null and (who != _whose_turn() or bed != get_meta("bed", null)):
 		_change()
 
@@ -100,7 +113,7 @@ func _change() -> void:
 	a.built_in_steps = true
 	a.visible = false
 	a.position = SEAT
-	a.rotation.y = PI * 0.5                  # facing the bed
+	a.rotation.y = 1.12                      # turned to the face on the pillow
 	add_child(a)
 	a.set_physics_process(false)
 	a.remove_from_group("damageable")
@@ -143,5 +156,9 @@ func _change() -> void:
 		cloth.seat_y = a.global_position.y + 0.48
 		cloth.seat_back = 0.13
 	body = a
+	_awake = true
+	_near = true
+	_t = SleeperBed.REST * 1.4
+	_moment = 90
 	_show(sleep.shard < 0.0)
 	a.reset_physics_interpolation()

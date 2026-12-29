@@ -5,7 +5,7 @@ extends "res://scripts/housing/garden/fountain_seat.gd"
 
 const SleeperBed := preload("res://scripts/story/sleeper_bed.gd")
 
-const EYE := Vector3(1.02, 1.30, 0.62)          # over the far side of the bed, their face and yours in one picture
+const EYE := Vector3(0.95, 1.45, 0.34)          # over the far side of the bed, their face and yours in one picture
 const FACE := Vector3(-0.32, 0.80, -0.66)
 const FOV := 40.0
 
@@ -23,7 +23,18 @@ func sit_by(bed: Node3D, p_hosts: Node, words: String) -> void:
 	player = hosts.player
 	_words = words
 	_low = 1.0
+	bed.close = true
+	_names(false)             # the words say it already
 	await sit(0.0)
+	_names(true)
+	if is_instance_valid(bed):
+		bed.close = false
+
+
+func _names(on: bool) -> void:
+	for bed: Variant in get_parent()._lying.values():
+		if is_instance_valid(bed) and is_instance_valid(bed.body):
+			(bed.body.get_node("NameLabel") as Node3D).visible = on
 
 
 ## The bench's measures, on a line from the bed's middle out over the stool.
@@ -68,7 +79,7 @@ func _want() -> Array:
 	var creep := 0.5 - 0.5 * cos(_stay * 0.09)       # it never quite stands still
 	var eye: Vector3 = court.to_global(EYE + Vector3(-0.16, -0.05, 0.16) * creep)
 	var low := smoothstep(0.0, 1.0, _low)
-	return [Transform3D(Basis.looking_at(court.to_global(FACE - Vector3(0, 0.36, 0) * low) - eye), eye), FOV - 3.0 * creep + 13.0 * low]
+	return [Transform3D(Basis.looking_at(court.to_global(FACE - Vector3(0, 0.21, 0) * low) - eye), eye), FOV - 3.0 * creep + 14.0 * low]
 
 
 func _say_keys() -> void:

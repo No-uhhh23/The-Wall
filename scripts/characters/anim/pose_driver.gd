@@ -869,13 +869,14 @@ const BED_SIT := {
 	"shoulder_l": Vector3(-0.45, 0.1, -0.3), "shoulder_r": Vector3(-0.45, -0.1, 0.3), "elbow_l": Vector3(0.2, 0, 0), "elbow_r": Vector3(0.2, 0, 0),
 	"hand_l": Vector3(0.5, 0, 0), "hand_r": Vector3(0.5, 0, 0),
 }
+var lie_breath := 0.012  # how far a breath moves them
 var lie := BED_LIE       # another way to lie, for somebody not in a bed
 const BED_UP := 1.7      # seconds from lying down to sitting
 
 
 func _do_bed(rig: Node3D) -> void:
 	var k := 0.0 if wake_holding else smoothstep(0.0, BED_UP, _seq_t)
-	var breath := sin(Time.get_ticks_msec() * 0.0013) * 0.012 * (1.0 - k)
+	var breath := sin(Time.get_ticks_msec() * 0.0013) * lie_breath * (1.0 - k)
 	var ang := lerpf(1.5, 0.12, k) + breath
 	var pivot := Vector3(0, _wake_hip, 0)
 	var b := Basis(Vector3.RIGHT, ang)
