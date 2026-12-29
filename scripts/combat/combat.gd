@@ -293,6 +293,8 @@ static func deal_damage(attacker: Node, target: Node, amount: float, info: Dicti
 			on_monster_death(target, attacker)
 	if defender and dealt > 0.0:
 		defender.on_hit(dealt, attacker, info)
+	if attacker is Mob and dealt > 0.0:
+		(attacker as Mob).bit_ms = now_msec()
 	CombatDepth.after_hit(attacker, target, dealt, info, state_before)
 	SkillRuntime.after_damage(attacker, target, dealt, info)
 	events.hit_landed.emit(attacker, target, dealt, info)

@@ -26,13 +26,32 @@ func _run() -> void:
 			Combat.health_of(p).health = Combat.health_of(p).max_health
 			under += int(m.global_position.y + m.collision_size().y < -0.05)
 			near = minf(near, m.global_position.distance_to(p.global_position))
-			gave_up = gave_up or m._hide_at.is_finite()
+			gave_up = gave_up or m._shunned != null or m._throws()
 		ok(under == 0, "%s never goes under" % id)
 		if swims:
 			ok(near < 4.0, "%s swims out to you: %.1f m" % [id, near])
 		else:
 			ok(near > 8.0, "%s stays at the bank: %.1f m" % [id, near])
-			ok(gave_up or m._throws(), "%s gives up after a while" % id)
+			ok(gave_up, "%s gives up after a while" % id)
+		await _clear()
+	# Shot at from the water: an animal runs out of bowshot, a boss goes home, and both close their wounds.
+	for id: StringName in [&"rimefang_wolf", &"umbrel"]:
+		await _hero("metal")
+		p.global_position = Vector3(0, -1.3, -14)
+		var m := _put(id, Vector3(0, 1.0, 5))
+		await physics_frame
+		m.startle_at(p, 0.1)
+		for i in 60 * 30:
+			await physics_frame
+			p.global_position = Vector3(0, p.global_position.y, -14)
+			Combat.health_of(p).health = Combat.health_of(p).max_health
+			if i % 72 == 0 and not m.is_dead() and m.global_position.distance_to(p.global_position) < 45.0:
+				m.take_damage(12.0, p, {"type": &"pierce"})
+		ok(not m.is_dead() and m.health > m.max_health * 0.85, "%s shot at from the water for 30 s: %.0f of %.0f health" % [id, m.health, m.max_health])
+		p.global_position = Vector3(0, 0.7, 4)
+		for i in 60 * 8:
+			await physics_frame
+		ok(m._shunned == null, "%s forgets it once you are ashore" % id)
 		await _clear()
 	# Thrown in: it paddles back to dry land, its head out.
 	for id: StringName in [&"rimefang_wolf", &"revenant_shieldbearer"]:

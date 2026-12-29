@@ -197,7 +197,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   that flees goes by the same rule. Guards on castle walls (`lookout`) stand at the battlements
   (`RimLife.at_parapet`) and look and shoot over them (`_outlook`). Test: `tests/notice_test.gd`; all kinds: overnight/tools/sneak.gd.
 - **Creatures and deep water.** `Mob._mind_water`: a land creature wades to 0.6 of its height, then walks round or
-  paces the bank, and gives a swimmer up after 8 s (item 90's hiding). Kinds with `"swims": true` in MobCatalog swim
+  paces the bank. If none of its blows lands on a swimmer for 8 s, or it is shot at and has nothing to throw, it
+  turns its back (`_turn_away`): out of bowshot, a boss to its lair, and its wounds close (`_stay_away`). Kinds with `"swims": true` in MobCatalog swim
   at the surface. Whoever ends up in deep water paddles ashore, its head out. Piers and bridges carry them
   (`_deep_at`). Creatures steered by a brain (MobHabits: otters) see to it themselves. Test: `tests/shore_test.gd`;
   all kinds: overnight/tools/swimmer.gd, real lakes: overnight/tools/lakes.gd.
