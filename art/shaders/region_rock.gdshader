@@ -43,6 +43,8 @@ void vertex() {
 	v_up = v_w.y - textureLod(land_height, (v_w.xz - land_from + 4.0) / land_size, 0.0).r;
 }
 
+global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
+
 void fragment() {
 	vec3 p = v_w;
 	vec3 n = normalize(v_n);
@@ -124,4 +126,9 @@ void fragment() {
 		EMISSION += vein * lit * vein_power * (0.75 + 0.25 * sin(TIME * 0.6 + wide.r * 30.0));
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
+	if (rain_wet.x > 0.0) {
+		ALBEDO *= mix(1.0, 0.66, rain_wet.x);
+		ROUGHNESS *= mix(1.0, 0.75, rain_wet.x);
+		SPECULAR = max(SPECULAR, (1.0 - smoothstep(25.0, 60.0, length(VERTEX))) * 0.45 * rain_wet.x);
+	}
 }

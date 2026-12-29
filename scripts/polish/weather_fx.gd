@@ -29,16 +29,18 @@ var _height_tex: ImageTexture
 static var _noise: NoiseTexture2D
 
 
-## Every frame while something is blowing. `strength` 0..1, `at` the viewer.
-func drive(kind: String, at: Vector3, strength: float, light: Vector3, delta: float) -> void:
-	if not _layers.has(kind):
-		_layers[kind] = _build(kind)
-	if kind == "sandstorm" or kind == "rain":
+## Every frame while something is blowing. `kinds`: each one's share (two while one passes into the other). `all` 0..1, `at` the viewer.
+func drive(kinds: Dictionary, at: Vector3, all: float, light: Vector3, delta: float) -> void:
+	for kind: String in kinds:
+		if not _layers.has(kind):
+			_layers[kind] = _build(kind)
+	if kinds.has("sandstorm") or kinds.has("rain"):
 		_follow_ground(at)
 	_gust_travel = fmod(_gust_travel + delta * 17.0, 11000.0)
-	var tint := SAND if kind == "sandstorm" else Vector3.ONE
 	for k: String in _layers:
-		var on := k == kind and strength > 0.03
+		var strength: float = all * float(kinds.get(k, 0.0))
+		var on := strength > 0.03
+		var tint := SAND if k == "sandstorm" else Vector3.ONE
 		for n: GeometryInstance3D in _layers[k]:
 			var mat := n.get_meta("mat") as ShaderMaterial
 			if n is GPUParticles3D:
@@ -53,7 +55,7 @@ func drive(kind: String, at: Vector3, strength: float, light: Vector3, delta: fl
 				n.global_position = at + n.get_meta("from")
 			if n.has_meta("opacity"):
 				mat.set_shader_parameter("opacity", float(n.get_meta("opacity")) * strength)
-			if kind == "sandstorm":
+			if k == "sandstorm":
 				mat.set_shader_parameter("gust_travel", _gust_travel)
 			if n.has_meta("runs"):
 				n.set_meta("ran", fmod(float(n.get_meta("ran", 0.0)) + delta * float(n.get_meta("runs")), 10948.0))

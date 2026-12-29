@@ -51,6 +51,9 @@ varying vec3 v_out;
 varying float v_t;
 varying float v_s;
 
+global uniform vec2 rain_wet;      // x: how wet the rain has made it (weather.gd)
+varying flat float v_wet;
+
 void vertex() {
 	float size = length(MODEL_MATRIX[1].xyz);
 	vec3 up = MODEL_MATRIX[1].xyz / size;
@@ -69,6 +72,7 @@ void vertex() {
 	vec4 nm = noise_patch(root.xz, nb);
 	vec4 wa; vec4 wb; vec4 wc;
 	biome_weights(root.xz, (nm.rg - 0.5) * 40.0, wa, wb, wc);
+	v_wet = rain_wet.x * clamp(wa.x + wa.y + wb.x + wb.w + wc.x + wc.w, 0.0, 1.0);      // only in the lands where it rains
 	float dry = smoothstep(0.42, 0.68, nb.g) * 0.55;
 	vec3 ground = vec3(0.0);
 	float earth = 0.0;
@@ -128,4 +132,9 @@ void fragment() {
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.25;
 	BACKLIGHT = ALBEDO * leaf_glow * v_t;
+	if (v_wet > 0.0) {
+		ALBEDO *= mix(1.0, 0.8, v_wet);
+		ROUGHNESS = mix(ROUGHNESS, 0.85, v_wet);
+		SPECULAR = mix(SPECULAR, 0.12, v_wet);
+	}
 }

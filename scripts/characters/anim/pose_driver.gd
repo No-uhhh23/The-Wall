@@ -1711,7 +1711,11 @@ func _swing_blade(root: Transform3D, at: Vector3, cutting: bool, delta: float) -
 	var om: float = 95.0 if cutting else float(_swing.om) * 0.9
 	if blade.dot(goal) < -0.4 and not cutting:      # the long way round goes over the top
 		goal = (goal + Vector3(0, 1.6, -0.4)).normalized()
-	blade = blade.slerp(goal, 1.0 - exp(-om * delta)).normalized() if blade.dot(goal) > -0.999 else goal
+	var w := 1.0 - exp(-om * delta)
+	if blade.dot(goal) > 0.9999:      # as good as there: slerp finds no clean axis between the two
+		blade = blade.lerp(goal, w).normalized()
+	else:
+		blade = blade.slerp(goal, w).normalized() if blade.dot(goal) > -0.999 else goal
 	_blade_x = blade
 	var edge: Vector3 = now.re
 	edge -= blade * edge.dot(blade)

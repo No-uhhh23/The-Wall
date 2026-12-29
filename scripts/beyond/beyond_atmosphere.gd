@@ -65,6 +65,7 @@ var _sample_timer := 0.0
 ## Set by scripts/polish/weather.gd while something is blowing: "fog" density to
 ## add and its "tint", "sun" and "ambient" multipliers, "cloud" cover, "amount" 0..1.
 var weather: Dictionary = {}
+var _lid := -1.0          # the lid of cloud as last set in the sky
 
 
 static func attach(beyond: Node3D) -> BeyondAtmosphere:
@@ -247,6 +248,11 @@ func _apply() -> void:
 			var hz2 = sky.get_shader_parameter("haze_color")
 			if hz2 is Color:
 				sky.set_shader_parameter("haze_color", _put("haze", _base("haze", hz2), fog_tint))
+			var lid := float(weather.get("gloom", 0.0))
+			if lid > 0.0 or lid != _lid:
+				_lid = lid
+				sky.set_shader_parameter("overcast", lid)
+				sky.set_shader_parameter("overcast_tint", (weather.get("lid", Vector3.ONE) as Vector3) * lerpf(1.0, 4.0, night))      # by night never a black hole
 			var cc: Variant = sky.get_shader_parameter("cloud_coverage")
 			if cc is float:
 				var clear: float = maxf(float(_base("cloud", cc)), 0.05)

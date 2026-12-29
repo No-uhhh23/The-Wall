@@ -41,6 +41,8 @@ uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.45;
 uniform float cloud_softness : hint_range(0.01, 0.5) = 0.12;
 uniform float cloud_scale = 1.2;
 uniform float cloud_speed = 0.004;
+uniform float overcast : hint_range(0.0, 1.0) = 0.0;      // rain and ash beyond the Wall: one heavy lid over it all
+uniform vec3 overcast_tint = vec3(0.7);                   // of the clouds' own shade at this hour
 group_uniforms;
 
 float sky_hash(vec2 p) {
@@ -110,7 +112,7 @@ void sky() {
 
 	// Stars and the star river, behind everything else. Not in the
 	// radiance cubemap (they would only speckle the ambient light).
-	if (!AT_CUBEMAP_PASS && star_amount > 0.001 && h > -0.02) {
+	if (!AT_CUBEMAP_PASS && star_amount > 0.001 && h > -0.02 && overcast < 0.999) {
 		vec3 sd = rotate_axis(d, normalize(star_axis), star_rotation);
 		float s = star_layer(sd, 80.0, 0.2, 0.0) * 1.4 + star_layer(sd, 150.0, 0.22, 31.7) * 0.8;
 		// Star river: a soft band across the sky with dust lanes.
@@ -159,6 +161,7 @@ void sky() {
 		vec2 uv = d.xz / (h + 0.12) * cloud_scale;
 		uv += vec2(TIME * cloud_speed, TIME * cloud_speed * 0.4);
 		float n = sky_fbm(uv);
+		if (overcast < 0.999) {      // under a closed lid nobody sees them
 		float c = smoothstep(1.0 - cloud_coverage, 1.0 - cloud_coverage + cloud_softness, n);
 		vec2 to_light = normalize(light_dir.xz + vec2(0.0001)) * 0.06;
 		float n2 = sky_fbm(uv + to_light);
@@ -166,6 +169,13 @@ void sky() {
 		vec3 cc = mix(cloud_shade.rgb, cloud_color.rgb, lit) + sun_color.rgb * sun_amt * 0.4;
 		float fade = smoothstep(0.0, 0.15, h);
 		col = mix(col, cc, c * fade);
+		}
+		if (overcast > 0.0) {      // long sagging bellies, paler towards the horizon
+			float belly = sky_fbm(uv * vec2(0.45, 0.8) + 7.0);
+			vec3 lid = cloud_shade.rgb * overcast_tint * mix(0.62, 1.12, smoothstep(0.28, 0.72, belly * 0.75 + n * 0.25));
+			lid = mix(haze_color.rgb, lid, smoothstep(0.0, 0.22, h));
+			col = mix(col, lid, overcast);
+		}
 	}
 	COLOR = col;
 }
