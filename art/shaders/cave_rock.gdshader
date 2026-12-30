@@ -18,6 +18,9 @@ varying vec3 v_n;
 varying vec4 v_w;
 #ifdef MOUTH      // the pieces at the way in (CaveModel): out here the sun and moon fall on the rock too
 varying float v_out;
+varying float v_face;      // how far this is the Wall's own face, not yet the cave
+varying float v_paint;
+#include "res://art/shaders/include/wall_look.gdshaderinc"
 #endif
 
 const float ROCK = 0.0;
@@ -118,9 +121,9 @@ void fragment() {
 	}
 	vec3 col = s.c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b);
 #ifdef MOUTH
-	// Where it comes round the edge it takes on the cold, sooty look of the Wall's face.
-	float face = smoothstep(-305.0, -299.0, v_p.z + (mid.b - 0.5) * 3.0) * (1.0 - fl) * smoothstep(-6.0, 18.0, v_p.y + (mid.r - 0.5) * 14.0);
-	col = mix(col, (dot(col, vec3(0.33)) * 0.8 + col * 0.2) * vec3(0.50, 0.47, 0.60), face * 0.9);
+	// Where it comes round the edge it is the Wall's rock: the same colours, grain, light and haze (wall_look).
+	float face = smoothstep(-307.5, -301.5, v_p.z + (mid.b - 0.5) * 5.0 + (mid.r - 0.5) * 3.0) * (1.0 - fl);
+	v_face = face;
 #endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;
@@ -144,11 +147,37 @@ void fragment() {
 	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
 	FOG = vec4(fog.rgb, 1.0 - exp(-length(VERTEX) * fog.a));
 	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
+#ifdef MOUTH
+	AO = 0.0;                    // the cave has its light in its points; only the face takes the sky's
+	AO_LIGHT_AFFECT = 0.0;
+	v_paint = 0.5;
+	if (face > 0.0) {
+		vec3 wp = (MODEL_MATRIX * vec4(v_p, 1.0)).xyz;
+		WallLook r = wall_look(wp, normalize(mat3(MODEL_MATRIX) * n), v_p.y, vec4(0.268, 0.251, 0.272, clamp(0.45 + 0.3 * s.cav + 0.25 * (mid.g - 0.5), 0.0, 1.0)), length(VERTEX), CAMERA_POSITION_WORLD);
+		// Round the edge it sinks into the dark, so that the way in stands as wide and black in the Wall as ever.
+		float sink = mix(from_town * 0.8, 1.0, smoothstep(-303.0, -298.3, v_p.z + (mid.b - 0.5) * 2.0));
+		r.albedo *= sink;
+		r.emission *= sink;
+		v_paint = r.paint;
+		ALBEDO = mix(col, r.albedo, face);
+		NORMAL = normalize((VIEW_MATRIX * vec4(mix(fine, r.normal, face), 0.0)).xyz);
+		EMISSION = mix(EMISSION, r.emission, face);
+		AO = r.ao * face;
+		ROUGHNESS = mix(ROUGHNESS, 0.75, face);
+		SPECULAR = mix(SPECULAR, r.specular, face);
+		FOG = mix(FOG, r.fog, face);
+	}
+#endif
 }
 
 #ifdef MOUTH
 void light() {
 	float to = max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? v_out : 1.0);
-	DIFFUSE_LIGHT += to * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += to * LIGHT_COLOR / PI * (1.0 - v_face);
+	if (LIGHT_IS_DIRECTIONAL && v_face > 0.0) {      // the Wall's light (toon_lighting with TheWall.light_like_rock)
+		float x = dot(NORMAL, LIGHT) - 0.05 + (v_paint - 0.5) * 0.04;
+		float amount = max(smoothstep(-0.22, 0.22, x), smoothstep(-0.67, -0.23, x) * 0.5) * smoothstep(0.299, 0.701, ATTENUATION);
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (vec3(amount) + vec3(0.1070, 0.0891, 0.1559) * 0.26 * (1.0 - amount)) * v_face;
+	}
 }
 #endif

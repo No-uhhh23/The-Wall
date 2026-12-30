@@ -103,7 +103,12 @@ static func rubble(tm: TownMesh, h: Callable, at: Vector2, spread: float, n: int
 	for k in n:
 		var s := big * (1.0 if k == 0 else r.randf_range(0.2, 0.62))
 		var p := at + Vector2.from_angle(r.randf() * TAU) * (0.0 if k == 0 else big * 0.55 + absf(r.randfn(0, spread * 0.5)))
-		Stones.block(tm, on(h, p.x, p.y, s * 0.16), Vector3(s, s * r.randf_range(0.5, 0.75), s * r.randf_range(0.65, 0.95)), key,
+		var at_ := on(h, p.x, p.y, s * 0.16)
+		var low := at_.y      # on a slope it sits in the ground on the upper side, not over it on the lower
+		for d: Vector2 in [Vector2(0.4, 0), Vector2(-0.4, 0), Vector2(0, 0.4), Vector2(0, -0.4)]:
+			low = minf(low, on(h, p.x + d.x * s, p.y + d.y * s, s * 0.24).y)
+		at_.y = maxf(low, at_.y - s * 0.3)
+		Stones.block(tm, at_, Vector3(s, s * r.randf_range(0.5, 0.75), s * r.randf_range(0.65, 0.95)), key,
 			Vector3(r.randf_range(-14, 14), r.randf() * 360.0, r.randf_range(-14, 14)), 4, 0.12)
 
 

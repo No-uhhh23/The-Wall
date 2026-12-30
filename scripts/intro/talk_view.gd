@@ -79,8 +79,10 @@ func _exit_tree() -> void:
 
 
 ## A line appears. `more`: how many come with it, or a question. `thing`: what the words are about. `left`: how many follow.
-func line(who: String, more: int, thing: Node3D = null, left := 0) -> void:
-	if Engine.get_process_frames() - _shut_at > 8 and not on:
+## `opens`: the box opens with it. Only then may a new talk begin: a first line told by nobody, or by somebody the view
+## finds no place for, doesn't cost the rest of the talk its faces.
+func line(who: String, more: int, thing: Node3D = null, left := 0, opens := true) -> void:
+	if opens and Engine.get_process_frames() - _shut_at > 8 and not on:
 		_said = 0
 		_off = false
 		_turned = false
