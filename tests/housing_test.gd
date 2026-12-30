@@ -200,6 +200,15 @@ func _run() -> void:
 	housing.stash_menu.close()
 	var player: Adventurer = main.get_node("Player")
 	player.get_node("PlayerController").set_physics_process(false)
+	# Nothing wild grows on a manor's land. (Headless keeps no MultiMesh places: ask the plan.)
+	var wild: Dictionary = load("res://scripts/outpost/town/places/meadow.gd").begin(main.get_node("Outpost/Town"))
+	var grown := [0, 0]
+	for beds: Dictionary in wild.plants.values():
+		for bed: Array in beds.values():
+			for e: Array in bed:
+				var p: Vector3 = (e[0] as Transform3D).origin
+				grown[int(Homestead.on_land(Vector2(p.x, p.z)))] += 1
+	ok(grown[0] > 1000 and grown[1] == 0, "wild flowers keep off the plots: %d outside, %d on them" % grown)
 	# Every plot is free of other things, and one can walk to it from the street.
 	for i in 7:
 		_plot_free(main, site, i)
@@ -399,7 +408,7 @@ func _plot_free(main: Node, site: HomesteadSite, i: int) -> void:
 	var c: Vector2 = Homestead.PLOTS[i].at
 	for n: Node in main.find_children("*", "Node3D", true, false):
 		var at := (n as Node3D).global_position
-		if site.is_ancestor_of(n) or n is Adventurer or n is Marker3D or n is CollisionShape3D or absf(at.x - c.x) > 14.4 or absf(at.z - c.y) > 14.4 or n.get_parent() is Node3D and (n.get_parent() as Node3D).global_position.distance_to(at) < 0.5:
+		if site.is_ancestor_of(n) or n is Adventurer or n is Marker3D or n is CollisionShape3D or "/Meadow/" in str(n.get_path()) or absf(at.x - c.x) > 14.4 or absf(at.z - c.y) > 14.4 or n.get_parent() is Node3D and (n.get_parent() as Node3D).global_position.distance_to(at) < 0.5:
 			continue
 		bad.append("%s %s" % [main.get_path_to(n), at])
 	ok(bad.is_empty(), "%s is free: %s" % [Homestead.PLOTS[i].name, bad.slice(0, 12)])
