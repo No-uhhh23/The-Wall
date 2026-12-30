@@ -512,12 +512,12 @@ static func difference(text: String, better: bool) -> Control:
 	l.add_theme_color_override("font_color", col)
 	row.add_child(l)
 	var arrow := Control.new()
-	arrow.custom_minimum_size = Vector2(9, 10)
+	arrow.custom_minimum_size = Vector2(14, 10)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arrow.draw.connect(func() -> void:
 		var up := 1.0 if better else -1.0
-		var at := arrow.size * 0.5
+		var at := Vector2(5, arrow.size.y * 0.5)
 		var pts := PackedVector2Array()
 		for p: Vector2 in [Vector2(0, -5), Vector2(4.5, 0), Vector2(1.7, 0), Vector2(1.7, 5), Vector2(-1.7, 5), Vector2(-1.7, 0), Vector2(-4.5, 0)]:
 			pts.append(at + p * Vector2(1, up))
