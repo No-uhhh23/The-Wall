@@ -117,6 +117,13 @@ func _instance(mesh: Mesh, n: int, lie := false) -> MultiMeshInstance3D:
 	return mmi
 
 
+## The land was raised after planting (Rise.lift moves the far cells): the near plants, and the trunks one hits, go up too.
+func settle() -> void:
+	for i in _xf.size():
+		_xf[i].origin.y += ground.call(_xf[i].origin.x, _xf[i].origin.z)
+	_last = Vector3.INF
+
+
 ## Called every frame by PlantMotion with the camera's place.
 func follow(eye: Vector3) -> void:
 	eye = to_local(eye)

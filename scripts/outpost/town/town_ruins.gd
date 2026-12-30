@@ -438,12 +438,21 @@ func _gates() -> void:
 				prev = d
 
 
+## Would a gate post at q stand on somebody's way from the road to their door?
+func _on_way_in(q: Vector2) -> bool:
+	return town.buildings.any(func(b: Dictionary) -> bool:
+		var out: Vector3 = (b.node as Node3D).global_basis.z
+		var door := Vector2(b.door.x + out.x * 1.2, b.door.z + out.z * 1.2)
+		var road: Vector2 = town.nearest_road(door).p
+		return Geometry2D.get_closest_point_to_segment(q, door, road).distance_to(q) < 1.8)
+
+
 func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 	var n := Vector2(-dir.y, dir.x)
 	var off := w * 0.5 + 1.7
 	for sx in [-1.0, 1.0]:
 		var q: Vector2 = p + n * sx * off
-		if blocked.call(q, 1.3) or ground._cell(ground.carve, q.x, q.y) > 0.01:
+		if blocked.call(q, 1.3) or ground._cell(ground.carve, q.x, q.y) > 0.01 or _on_way_in(q):
 			return false
 	var gy := ground.height(p.x, p.y)
 	var yaw := rad_to_deg(atan2(dir.x, dir.y))
