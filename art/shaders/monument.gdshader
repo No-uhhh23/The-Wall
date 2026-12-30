@@ -18,6 +18,7 @@ uniform float bed_size = 1.6;     // metres
 uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light caught in the lowest creases
 uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-coloured crusts on old stone
 uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark cracks
+uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -44,13 +45,14 @@ void fragment() {
 	w *= w;
 	w /= w.x + w.y + w.z;
 	float dist = length(VERTEX);
-	float near = 1.0 - smoothstep(30.0, 90.0, dist);
+	float near = 1.0 - smoothstep(mix(30.0, 60.0, weathered), mix(90.0, 190.0, weathered), dist);
 	float broad = tri(v_o * 0.17, w);
 	float mid = tri(v_o * 0.8 + 4.0, w);
 	float fine = near > 0.0 ? tri(v_o * 5.0, w) : 0.5;
 	float grit = near > 0.0 ? tri(v_o * 17.0, w) : 0.5;
 	float cav = COLOR.r;
 	float line = abs(tri(v_o * vec3(0.5, 0.22, 0.5) + 20.0 + fine * 0.05, w) - 0.5);
+	float chisel = weathered > 0.0 ? abs(tri(v_o * vec3(1.7, 0.5, 1.7) + 7.0, w) - 0.5) * 2.0 : 0.0;
 	float crack = (1.0 - smoothstep(0.0, 0.022, line)) * smoothstep(0.45, 0.62, broad) * cracked;
 
 	// Stone: soft and hard beds, lying level however the piece leans.
@@ -93,6 +95,13 @@ void fragment() {
 		c = mix(c, crust * (0.75 + 0.5 * grit), patch_ * 0.75);
 		c = mix(c, vec3(0.62, 0.62, 0.54), rim * 0.5);
 	}
+	if (weathered > 0.0) {
+		// Rain has run down it for an age: dark streaks under every ledge, pale where it washed clean.
+		float run = sn_noise(vec2((v_o.x + v_o.z * 0.8) * 1.9, v_w.y * 0.09)) * 0.65 + sn_noise(vec2((v_o.x - v_o.z) * 5.3, v_w.y * 0.16)) * 0.35;
+		c *= mix(1.0, mix(0.70, 1.15, smoothstep(0.30, 0.68, run)), weathered * (1.0 - abs(n.y)));
+		c *= mix(1.0, 0.86 + 0.26 * chisel, weathered);
+		c *= mix(1.0, smoothstep(0.05, 0.75, cav) * 0.75 + 0.42, weathered);
+	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
@@ -110,11 +119,12 @@ void fragment() {
 	}
 
 	float h = mid * 0.35 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 - d * 0.6) * near, det));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
 }

@@ -10,6 +10,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const Ways := preload("res://scripts/world/ways.gd")
+const GateSights := preload("res://scripts/beyond/gate_sights.gd")
 const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways.res covers
 const TOWN_REACH := 58.0
 const FALL_LIMIT := -290.0      # just above the cloud under the rim (BeyondRim.CLOUDS)
@@ -41,6 +42,7 @@ signal north_built
 var rim_ready := false              # trees and rocks stand on the land round the squares too
 ## What goes up only when you come near. The two flags above then mean that it is known where all of it goes.
 var near := BuildWhenNear.new()
+var _sights := {}          # what looms before each gate: {spawn: GateSights.plan()}
 
 var _thread: Thread
 var _region := -1
@@ -185,7 +187,9 @@ func _finish_loading() -> void:
 	await _make_spawns()
 	var clear := []
 	for m in spawns_root.get_children():
-		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
+		clear.append([Vector2(m.position.x, m.position.z), 30.0, 0.1])   # third: how far grass and flowers stay away; the court keeps its own round
+		var court: Vector3 = m.transform * Vector3(0, 0, BeyondWorldGen.GATE_BACK)
+		clear.append([Vector2(court.x, court.z), 12.2, 12.2])
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0, 0.0, l])   # fourth: trees stay out, but grass and flowers grow up to its walls
@@ -219,8 +223,12 @@ func _finish_loading() -> void:
 	clear.append([StoryBeyond.camp_xz(gen), 9.0, 5.6])      # where Wick and the others slept
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
+	var around := clear.map(func(c: Array) -> Array: return c.slice(0, 2))
+	await Pace.on_worker(func() -> void: _sights = GateSights.lay_out(gen, around), "beyond: gate sights")
+	clear.append_array(GateSights.clearings(_sights, gen))
+	await _raise_sights()
 	scatter.near = near
-	await scatter.build(gen, clear + lying, spawn_position(spawn_name))
+	await scatter.build(gen, clear + lying + GateSights.openings(_sights, gen), spawn_position(spawn_name))
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
@@ -336,6 +344,20 @@ func _make_spawns() -> void:
 	_make_other_gates(here)
 
 
+## What looms before each gate: the arrival's behind the curtain, the others once one comes near.
+func _raise_sights() -> void:
+	for spawn: StringName in _sights:
+		var sight := GateSights.new()
+		sight.name = "Sight_" + spawn
+		add_child(sight)
+		var job := sight.raise.bind(_sights[spawn], ShaftGate.region_for_spawn(spawn), gen, spawn)
+		if spawn == spawn_name:
+			await job.call()
+		else:
+			var at: Vector3 = gen.arrivals[spawn][0]
+			near.add(Vector2(at.x, at.z), GateSights.RAISED, job)
+
+
 func _make_other_gates(here: Marker3D) -> void:
 	await Pace.lifted()
 	if not is_inside_tree():
@@ -351,6 +373,7 @@ func _make_other_gates(here: Marker3D) -> void:
 	Pace.built_in_play()
 
 
+const FIRST_LOOK := 0.13       # radians up: out over the land, not down at the paving as in the town
 const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into
 
 
@@ -427,6 +450,8 @@ func _place_player(spawn: StringName) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = m.rotation.y
+		if "_pitch" in ctl:
+			ctl._pitch = FIRST_LOOK
 	await terrain.refresh_now(pos)
 	_region = -1
 	_region_candidate = -1

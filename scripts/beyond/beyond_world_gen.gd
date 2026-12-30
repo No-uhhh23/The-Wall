@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 23
+const VERSION := 24
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -231,6 +231,7 @@ func generate(passes := true) -> void:
 	if passes:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
+			_open_view(arrivals[s][0], arrivals[s][1])
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
@@ -275,6 +276,28 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 			var bank := 0.35 * d + 0.03 * d * d
 			var i := zi * SIZE + xi
 			heights[i] = clampf(heights[i], y - bank, y + bank)
+
+
+## The court lies on a lip and the land falls away before it, so that the first look out goes far:
+## a shallow vale, 70 m of it, opening like a fan. Only ever takes ground away.
+func _open_view(pos: Vector3, yaw: float) -> void:
+	var out := Basis(Vector3.UP, yaw)
+	const REACH := 130
+	var cx := roundi((pos.x + HALF) / SPACING)
+	var cz := roundi((pos.z + NORTH) / SPACING)
+	var n := int(REACH / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
+			var w := Vector3(xi * SPACING - HALF - pos.x, 0, zi * SPACING - NORTH - pos.z)
+			var ahead := -w.dot(out.z)
+			if ahead < 12.0:
+				continue
+			var side := maxf(absf(w.dot(out.x) + 5.0 * sin(ahead * 0.045)) - 9.0 - ahead * 0.32, 0.0)
+			var floor_ := pos.y - 3.4 * smoothstep(12.0, 38.0, ahead) - 0.035 * maxf(ahead - 38.0, 0.0)
+			floor_ += 0.30 * maxf(ahead - 78.0, 0.0) + 0.22 * side + 0.012 * side * side
+			floor_ += _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7) * 0.9 * smoothstep(16.0, 34.0, ahead)
+			var i := zi * SIZE + xi
+			heights[i] = minf(heights[i], maxf(floor_, minf(pos.y - 0.5, 4.8)))
 
 
 ## The hill a castle stands on (see CASTLES). only_top: just the level top

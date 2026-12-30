@@ -6,6 +6,25 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
+Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
+- Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
+  pass right after the post pass. Exact, no noise per pixel, so no grain. It lies on the land's own height, blurred to 32 m. The lake shader calls the same code.
+- Each land's air: `AIR` in `beyond_atmosphere.gd` (mist, its colour in sun and in shade, zenith, cloud). `SUN_PUNCH`, `SHADE_DEPTH` set sun against shade everywhere beyond.
+- Sights: `scripts/beyond/gate_sights.gd`. Before each gate stands something enormous (robed watchers, a skull, planted swords, hands from the fen,
+  a horned skull and its chain, people of ash, floating masks, giants holding a doorway). The table `SIGHTS` says what and where; a land's second gate
+  has it mirrored and in other sizes. `lay_out` finds ground off the trails that no hill hides; trees keep the line of sight open.
+  With them: `GLOWS` (the light in a skull, a hood, a doorway), `ELDERS` (giant trees framing the view), `MARKERS` (graves, swords, ribs along the
+  old paved way), nine circling birds. The rocks hanging in the air at the two Shimmer gates are meant to.
+- The land falls away before every gate: `BeyondWorldGen._open_view` (VERSION 24, trails baked again). `FIRST_LOOK` in `beyond.gd`: you arrive looking
+  out over the land, not down at the paving.
+- Blind critic: 5, 5.5, 5.8, 6, 6.8 of 10 over five rounds (fen 8, ash, forest and frost at dusk 7.5). What it still wants: the Wall's far side reads as stretched streaks (Shimmer, Ashen),
+  bare brown hills, more ruins at middle distance. Compare `/mnt/project-files/beyond_look/`.
+- The court's emblem (`ancient_stone.gdshader`, `medal_size`) is measured in metres now; it was one texture stretched over 5 m, the flat green disc.
+- Ground relief from the open sky: `shade_relief` in `terrain_pbr.gdshader`.
+- Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);
+  about 30 s a picture after the first. No towns, castles or mobs in it: the whole land does not fit in the cloud's memory.
+- Not timed on a real graphics card.
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
 31,000 stones laid by `tools/bath/mosaic.py` (`art/textures/bath/`): each part of the drawing gets its own stones, so none
@@ -133,8 +152,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
-- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout, cause not
-  found. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
+- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout. Most
+  likely the bot leaned on a wall 6 to 9 m from him (overnight/tools or tools/tour_corner.gd); the bot is led round now. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
   over him, you are put beside him. It prints "[intro] ... stood still" with everybody's place. Test: tour_guard_test (3 min).
 - Item 124: nothing hangs beside the gates beyond. The crag reads the land (`BeyondArch.land`): boulders and spurs stand on it
   (`_laid`), the big masses' feet go down after it (`rooted`). Slates' piles are stacked flat by each stone's own size, the geode's

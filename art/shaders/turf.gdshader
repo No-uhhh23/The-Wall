@@ -132,7 +132,7 @@ void fragment() {
 	AO = mix(0.45, 1.0, v_t);
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = 0.78;
-	SPECULAR = 0.25;
+	SPECULAR = 0.10;
 	BACKLIGHT = ALBEDO * leaf_glow * v_t;
 	if (v_wet > 0.0) {
 		ALBEDO *= mix(1.0, 0.8, v_wet);
