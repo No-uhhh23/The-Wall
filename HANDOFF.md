@@ -152,8 +152,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
-- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout, cause not
-  found. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
+- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout. Most
+  likely the bot leaned on a wall 6 to 9 m from him (overnight/tools or tools/tour_corner.gd); the bot is led round now. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
   over him, you are put beside him. It prints "[intro] ... stood still" with everybody's place. Test: tour_guard_test (3 min).
 - Item 124: nothing hangs beside the gates beyond. The crag reads the land (`BeyondArch.land`): boulders and spurs stand on it
   (`_laid`), the big masses' feet go down after it (`rooted`). Slates' piles are stacked flat by each stone's own size, the geode's

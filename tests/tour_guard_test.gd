@@ -1,6 +1,6 @@
 extends "res://tests/playtest.gd"
 ## Odric's tour can't stand still for ever (IntroDirector._keep_going). A new game up to his greeting, then
-## the way from the Ring to the next stop three times over: he is halted from outside, his mind stops, you are
+## the way from the Ring to the next stop four times over: he is halted from outside, his mind stops, you are
 ## under the street while he waits for you. Without the guard the first leaves the tour stuck for good.
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/tour_guard_test.gd        (about 3 min)
 
@@ -14,7 +14,7 @@ func _tour() -> bool:
 	while director._stage != "tour":      # his greeting
 		_click(talk)
 		await wait(0.05)
-	var ways: Array = ["halted", "asleep", "you under the street"]
+	var ways: Array = ["halted", "asleep", "you under the street", "you stand off"]
 	for a in OS.get_cmdline_user_args():      # -- --way=2
 		if a.begins_with("--way="):
 			ways = [ways[a.trim_prefix("--way=").to_int()]]
@@ -37,7 +37,18 @@ func _tour() -> bool:
 		var t := 0.0
 		var hurt := false
 		while t < 90.0 and not done[0]:
-			if t > 2.0 and not hurt and way != "you under the street":
+			if way == "you stand off" and t < 60.0:      # nothing is wrong: he waits, however long
+				hurt = true
+				if t > 2.0:
+					put(hosts.guide.global_position + Vector3(-1, 0, 0) * (7.5 if t < 30.0 else 25.0) + Vector3(0, 0.5, 0))
+					player().move_intent = Vector3.ZERO
+					_click(talk)
+					await wait(0.05)
+					t += 0.05
+					if done[0]:
+						t = -1.0
+					continue
+			if t > 2.0 and not hurt and way in ["halted", "asleep"]:
 				hurt = true
 				g.set_physics_process(way != "asleep")
 				if way == "halted":
@@ -57,7 +68,7 @@ func _tour() -> bool:
 			await wait(0.05)
 			t += 0.05
 		g.set_physics_process(true)
-		var fine: bool = done[0] and hurt and director._guide_carried == before + 1
+		var fine: bool = done[0] and hurt and director._guide_carried == before + (0 if way == "you stand off" else 1) and t >= 0.0
 		print("%s  %s: the tour goes on (%.0f s, helped %d times)" % ["ok  " if fine else "FAIL", way, t, director._guide_carried - before])
 		bad += 0 if fine else 1
 	print("RESULT tour guard: %d failures" % bad)
