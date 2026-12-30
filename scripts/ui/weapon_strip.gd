@@ -36,6 +36,7 @@ func refresh() -> void:
 		return
 	while _glyphs.size() < n:
 		var g := ItemGlyph.new()
+		g.pips = false
 		add_child(g)
 		_glyphs.append(g)
 		_sizes.append(SMALL)

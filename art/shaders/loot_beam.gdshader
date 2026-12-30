@@ -7,6 +7,7 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 
 instance uniform float fade : hint_range(0.0, 1.0) = 1.0;
 instance uniform vec4 tint : source_color = vec4(1.0, 0.78, 0.38, 1.0);
+instance uniform float pips = 0.0;      // diamonds standing in the light: how rare it is, without its colour
 uniform float energy = 1.5;
 uniform float streak_speed = 0.55;
 uniform float sway = 0.04;
@@ -19,9 +20,11 @@ float vnoise(vec2 p) {
 }
 
 varying float h;
+varying vec2 metres;      // across from the middle, up from the foot
 
 void vertex() {
 	h = 1.0 - UV.y;
+	metres = vec2(VERTEX.x * length(MODEL_MATRIX[0].xyz), h * 3.4 * length(MODEL_MATRIX[1].xyz));
 	float t = TIME * 0.9 + NODE_POSITION_WORLD.x * 0.37;
 	// Turn about the upright axis only.
 	vec3 up = vec3(0.0, length(MODEL_MATRIX[1].xyz), 0.0);
@@ -47,5 +50,16 @@ void fragment() {
 	float streaks = 0.55 + 0.75 * vnoise(q * vec2(1.0, 3.0)) * vnoise(q * vec2(2.0, 1.3) + 7.0);
 	float a = edge * vertical * grow * streaks * fade;
 	vec3 col = mix(tint.rgb, vec3(1.0, 0.97, 0.9), edge * 0.35 * (1.0 - h));
-	ALBEDO = col * a * energy;
+	vec3 light = col * a * energy;
+	if (pips > 0.5) {
+		float up = (metres.y - 0.95) / 0.36;
+		float nth = floor(up);
+		if (nth >= 0.0 && nth < pips) {
+			float d = abs(metres.x) / 0.115 + abs(up - nth - 0.5) * 0.36 / 0.155;
+			float w = fwidth(d) + 0.04;
+			float body = 1.0 - smoothstep(1.0 - w, 1.0 + w * 0.5, d);
+			light = mix(light, mix(tint.rgb, vec3(1.0), 0.55) * 1.7 * fade, body);
+		}
+	}
+	ALBEDO = light;
 }

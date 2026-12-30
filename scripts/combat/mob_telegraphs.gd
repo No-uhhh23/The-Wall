@@ -4,10 +4,11 @@ extends Node
 ## blow can be read and answered: a shape on the ground (Decal, follows the
 ## terrain) that fills as the windup runs out, then flashes as it strikes.
 ##
-##   ivory   ordinary blow: block it, parry it on the flash, or step out
-##   gold    heavy blow (staggers or knocks you flying): parry or roll
-##   crimson perilous, can't be blocked or parried: roll out. A crimson "!"
-##           pops over the monster's head with a warning ring.
+##   ivory, plain line     ordinary blow: block it, parry it on the flash, or step out
+##   gold, double line     heavy blow (staggers or knocks you flying): parry or roll
+##   crimson, barbed line  perilous, can't be blocked or parried: roll out. A crimson "!"
+##                         stands over the monster's head until it strikes.
+## The line alone says which it is, so nobody has to tell the colours apart.
 ##
 ## Shapes: melee = a wedge of the attack's reach and arc, slam = a disc,
 ## breath = a long cone, projectiles = a lane toward their target.
@@ -21,6 +22,7 @@ const ATTACK_STATE := 4   # Mob.State.ATTACK
 const COL_NORMAL := Color(1.0, 0.94, 0.82)
 const COL_HEAVY := Color(1.0, 0.72, 0.25)
 const COL_PERIL := Color(0.95, 0.12, 0.16)
+enum Line { PLAIN, DOUBLE, BARBED }
 
 ## Off in the Settings later if anyone wants a purist mode.
 static var enabled := true
@@ -47,21 +49,23 @@ func _ready() -> void:
 ## Every shape and colour a monster in the catalogue can ask for, but those cut to the size of
 ## one boss's blow. Painted on the spot each cost 8 to 10 ms in the middle of a fight.
 static func _paint_ahead() -> void:
-	_disc_tex()
-	_lane_tex()
+	for line: int in Line.values():
+		_disc_tex(line)
+		_lane_tex(line)
 	for id: StringName in MobCatalog.ids():
 		var def := MobCatalog.get_def(id)
 		for a: Dictionary in def.attacks:
 			var tex: Texture2D
+			var line := _line_of(a)
 			match String(a.get("kind", "melee")):
 				"slam", "leap", "ring":
-					tex = _disc_tex()
+					tex = _disc_tex(line)
 				"line", "projectile", "volley":
-					tex = _lane_tex()
+					tex = _lane_tex(line)
 				"summon", "blink", "burrow", "rain", "halo", "spokes", "gust":
 					continue
 				"beam", "breath", _:
-					tex = _wedge_tex(float(a.get("arc", 90.0)))
+					tex = _wedge_tex(float(a.get("arc", 90.0)), line)
 			_glow_tex(tex, _kind_color(a))
 
 
@@ -132,6 +136,11 @@ static func _kind_color(a: Dictionary) -> Color:
 	return COL_NORMAL
 
 
+static func _line_of(a: Dictionary) -> Line:
+	var col := _kind_color(a)
+	return Line.BARBED if col == COL_PERIL else (Line.DOUBLE if col == COL_HEAVY else Line.PLAIN)
+
+
 func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	var kind := "line" if a.has("rush") else String(a.get("kind", "melee"))     # a charge runs down a lane
 	var cs: Vector2 = mob.call("collision_size") if mob.has_method("collision_size") else Vector2(0.5, 1.8)
@@ -139,9 +148,10 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	var e := {"mob": mob, "attack": a, "kind": kind, "flashed": false}
 	if kind in ["summon", "blink", "burrow", "rain", "gust"]:   # rain and wind mark their own ground (boss_fight_hazards.gd)
 		if a.get("unblockable", false):
-			_peril_mark(mob, cs)
+			e.mark = _peril_mark(mob, cs)
 		return e   # nothing lands where it stands: the follow-up is telegraphed
 	var col := _kind_color(a)
+	var line := _line_of(a)
 	var parent := mob.get_parent() as Node3D
 	if parent == null:
 		return e
@@ -153,27 +163,27 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 		"slam", "leap":
 			radius = float(a.get("radius", 3.0))
 			center_off = float(a.get("offset", 1.5))
-			tex = _disc_tex()
+			tex = _disc_tex(line)
 		"line":
 			lane_len = float(a.runs) if a.has("rush") else float(a.get("range", 10.0)) + cs.x
 			radius = lane_len * 0.5
 			center_off = lane_len * 0.5
-			tex = _lane_tex()
+			tex = _lane_tex(line)
 		"breath":
 			radius = float(a.get("range", 6.0)) * size / 3.0 + float(a.get("range", 6.0)) * 0.7
-			tex = _wedge_tex(float(a.get("arc", 40.0)))
+			tex = _wedge_tex(float(a.get("arc", 40.0)), line)
 		"halo":
 			radius = float(a.radius)
-			tex = _halo_tex(float(a.inner) / radius)
+			tex = _halo_tex(float(a.inner) / radius, line)
 		"spokes":
 			radius = float(a.range) + cs.x
-			tex = _spokes_tex(int(a.spokes), float(a.radius) / radius)
+			tex = _spokes_tex(int(a.spokes), float(a.radius) / radius, line)
 		"ring":
 			radius = cs.x + 2.5
-			tex = _disc_tex()
+			tex = _disc_tex(line)
 		"beam":
 			radius = float(a.range) + cs.x * 0.6
-			tex = _wedge_tex(float(a.arc))
+			tex = _wedge_tex(float(a.arc), line)
 		"projectile", "volley":
 			var t = mob.get("target")
 			var d := 18.0
@@ -182,10 +192,10 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 			lane_len = clampf(d + 2.0, 4.0, 36.0)
 			radius = lane_len * 0.5
 			center_off = lane_len * 0.5
-			tex = _lane_tex()
+			tex = _lane_tex(line)
 		_:
 			radius = float(a.get("range", 2.2)) + cs.x * 0.6 + float(a.get("lunge", 0.0)) * 0.6
-			tex = _wedge_tex(float(a.get("arc", 90.0)))
+			tex = _wedge_tex(float(a.get("arc", 90.0)), line)
 	# Shallow box: paints the ground (slopes within ~1 m), not the bodies on it.
 	var depth := 1.8
 	var rim := Decal.new()
@@ -213,7 +223,7 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	e.lane = lane_len
 	_place(e)
 	if a.get("unblockable", false):
-		_peril_mark(mob, cs)
+		e.mark = _peril_mark(mob, cs)
 		CombatSounds.play("perilous", mob.global_position + Vector3(0, cs.y, 0))
 	return e
 
@@ -272,6 +282,7 @@ func _update(e: Dictionary) -> void:
 
 func _flash(e: Dictionary) -> void:
 	e["flashed"] = true
+	_unmark(e)
 	if not e.has("rim"):
 		return
 	var rim: Decal = e.rim
@@ -292,7 +303,19 @@ func _flash(e: Dictionary) -> void:
 			fill.queue_free())
 
 
+## It has struck, or never will: the "!" goes.
+func _unmark(e: Dictionary) -> void:
+	var l: Variant = e.get("mark")
+	if is_instance_valid(l):
+		var tw := (l as Label3D).create_tween()
+		tw.tween_property(l, "modulate:a", 0.0, 0.18)
+		tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.18)
+		tw.tween_callback((l as Label3D).queue_free)
+	e.erase("mark")
+
+
 func _drop(e: Dictionary) -> void:
+	_unmark(e)
 	for key in ["rim", "fill"]:
 		if e.has(key) and is_instance_valid(e[key]):
 			(e[key] as Node).queue_free()
@@ -305,7 +328,7 @@ func _exit_tree() -> void:
 
 
 ## A crimson "!" over the monster's head: this one can't be blocked.
-func _peril_mark(mob: Node3D, cs: Vector2) -> void:
+func _peril_mark(mob: Node3D, cs: Vector2) -> Label3D:
 	var l := Label3D.new()
 	l.text = "!"
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -320,9 +343,7 @@ func _peril_mark(mob: Node3D, cs: Vector2) -> void:
 	l.scale = Vector3.ONE * 2.2
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.45)
-	tw.tween_property(l, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(l.queue_free)
+	return l
 
 
 ## Makes a warning read on any ground, at any hour: its line glows by itself
@@ -362,77 +383,110 @@ static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
 
 
 # --- textures (made once, white; the decal's modulate colours them) ----------
+# Every shape is told as distances: how far inside its line a point lies, and how far along it.
 
-static func _wedge_tex(arc_deg: float) -> Texture2D:
+## The line at `inside` (0 on the edge, in halves of the picture) and `along` it: x how strong, y 1 bright to 0 black.
+## DOUBLE: a second line within the first. BARBED: teeth that point into the ground it takes. The gap between the
+## two lines and the teeth's flanks are black: red on grass is no lighter than the grass.
+static func _edge(line: int, inside: float, along: float) -> Vector2:
+	if line == Line.DOUBLE:
+		var a := maxf(1.0 - smoothstep(0.055, 0.08, inside), smoothstep(0.12, 0.14, inside) * (1.0 - smoothstep(0.18, 0.20, inside)))
+		var gap := smoothstep(0.055, 0.08, inside) * (1.0 - smoothstep(0.12, 0.14, inside))
+		return Vector2(maxf(a, 0.75 * gap), 1.0 - gap)
+	if line == Line.BARBED:
+		var tooth := 1.0 - absf(fposmod(along, 1.0) * 2.0 - 1.0)      # 1 at its point
+		var past := inside - (0.05 + 0.20 * tooth)
+		var flank := smoothstep(-0.03, 0.0, past) * (1.0 - smoothstep(0.035, 0.06, past))
+		return Vector2(maxf(1.0 - smoothstep(-0.025, 0.015, past), 0.85 * flank), 1.0 - flank)
+	return Vector2(1.0 - smoothstep(0.06, 0.12, inside), 1.0)
+
+
+const TOOTH := 0.21            # along the line, in halves of the picture
+
+
+static func _wedge_tex(arc_deg: float, line := Line.PLAIN) -> Texture2D:
 	var arc := clampf(roundf(arc_deg / 10.0) * 10.0, 10.0, 360.0)
-	var key := "wedge_%d" % int(arc)
+	var key := "wedge_%d_%d" % [int(arc), line]
 	var tex := _have(key)
 	if tex:
 		return tex
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	var half := deg_to_rad(arc) * 0.5
+	var teeth := maxf(roundf(half * 2.0 / TOOTH), 2.0) / (half * 2.0)
 	for y in n:
 		for x in n:
 			# Centre of the image = the monster; up in the image (-Z) = forward.
 			var p := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5) / (n * 0.5)
 			var r := p.length()
-			var ang := absf(atan2(p.x, -p.y))
+			var turn := atan2(p.x, -p.y)
+			var ang := absf(turn)
 			var a := 0.0
+			var ink := 1.0 - smoothstep(0.955, 0.965, r)      # a black edge outside the bright line
 			if r <= 1.0 and ang <= half:
-				var edge_r := smoothstep(0.88, 0.94, r)            # bright outer rim
+				var edge := _edge(line, 1.0 - r, (turn + half) * teeth)            # bright outer rim
+				var edge_r := edge.x
+				ink *= edge.y
 				var edge_a := smoothstep(half - 0.12, half, ang) if arc < 359.0 else 0.0
 				a = 0.32 + 0.68 * maxf(edge_r, edge_a)
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				a *= smoothstep(0.0, 0.12, r)                     # clear under the monster's feet
-			var ink := 1.0 - smoothstep(0.955, 0.965, r)      # a black edge outside the bright line
 			img.set_pixel(x, y, Color(ink, ink, ink, a))
 	return _keep(key, img)
 
 
-static func _disc_tex() -> Texture2D:
-	var tex := _have("disc")
+static func _disc_tex(line := Line.PLAIN) -> Texture2D:
+	var key := "disc_%d" % line
+	var tex := _have(key)
 	if tex:
 		return tex
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
-			var r := (Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE).length()
+			var p := Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE
+			var r := p.length()
 			var a := 0.0
+			var ink := 1.0 - smoothstep(0.955, 0.965, r)
 			if r <= 1.0:
-				a = 0.3 + 0.7 * smoothstep(0.86, 0.93, r)
+				var edge := _edge(line, 1.0 - r, atan2(p.x, -p.y) * 24.0 / TAU)
+				a = 0.3 + 0.7 * edge.x
+				ink *= edge.y
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				# Faint inner ring at half radius: reads as a target.
 				a = maxf(a, 0.55 * (1.0 - smoothstep(0.0, 0.03, absf(r - 0.5))))
-			var ink := 1.0 - smoothstep(0.955, 0.965, r)
 			img.set_pixel(x, y, Color(ink, ink, ink, a))
-	return _keep("disc", img)
+	return _keep(key, img)
 
 
 ## A ring with a clear middle: the safe spot is inside it.
-static func _halo_tex(inner: float) -> Texture2D:
-	return _plot("halo_%d" % int(inner * 20.0), func(p: Vector2) -> float:
+static func _halo_tex(inner: float, line := Line.PLAIN) -> Texture2D:
+	return _plot("halo_%d_%d" % [int(inner * 20.0), line], func(p: Vector2) -> Vector2:
 		var r := p.length()
 		if r > 1.0 or r < inner:
-			return 0.0
-		return 0.32 + 0.68 * maxf(smoothstep(0.9, 0.98, r), 1.0 - smoothstep(inner + 0.02, inner + 0.08, r)))
+			return Vector2.ZERO
+		var edge := _edge(line, 1.0 - r, atan2(p.x, -p.y) * 24.0 / TAU)
+		return Vector2(0.32 + 0.68 * maxf(edge.x, 1.0 - smoothstep(inner + 0.02, inner + 0.08, r)), edge.y))
 
 
 ## Lanes running out from the middle, the first one straight ahead.
-static func _spokes_tex(n: int, half: float) -> Texture2D:
-	return _plot("spokes_%d_%d" % [n, int(half * 50.0)], func(p: Vector2) -> float:
+static func _spokes_tex(n: int, half: float, line := Line.PLAIN) -> Texture2D:
+	return _plot("spokes_%d_%d_%d" % [n, int(half * 50.0), line], func(p: Vector2) -> Vector2:
 		var r := p.length()
 		if r > 1.0 or r < 0.08:
-			return 0.0
+			return Vector2.ZERO
 		var step := TAU / n
 		var off := absf(wrapf(atan2(p.x, -p.y), -PI, PI))
 		off = absf(fposmod(off + step * 0.5, step) - step * 0.5)
 		var d := r * sin(minf(off, PI * 0.5))
-		return 0.0 if d > half else 0.35 + 0.65 * smoothstep(half * 0.65, half * 0.95, d))
+		if d > half:
+			return Vector2.ZERO
+		# as wide as a lane is, its line keeps the same share of it
+		var edge := _edge(line, (half - d) / half * 0.45, r / (half * 1.6))
+		return Vector2(0.35 + 0.65 * edge.x, edge.y))
 
 
-## 128 px texture from a function of the point (-1..1, up = forward) -> alpha.
+## 128 px texture from a function of the point (-1..1, up = forward) -> alpha, brightness.
 static func _plot(key: String, f: Callable) -> Texture2D:
 	var tex := _have(key)
 	if tex == null:
@@ -440,28 +494,30 @@ static func _plot(key: String, f: Callable) -> Texture2D:
 		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 		for y in n:
 			for x in n:
-				img.set_pixel(x, y, Color(1, 1, 1, float(f.call(Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE))))
+				var c: Vector2 = f.call(Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE)
+				img.set_pixel(x, y, Color(c.y, c.y, c.y, c.x))
 		tex = _keep(key, img)
 	return tex
 
 
-static func _lane_tex() -> Texture2D:
-	var tex := _have("lane")
+static func _lane_tex(line := Line.PLAIN) -> Texture2D:
+	var key := "lane_%d" % line
+	var tex := _have(key)
 	if tex:
 		return tex
-	var w := 32
+	var w := 32 if line == Line.PLAIN else 64
 	var h := 128
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in h:
 		for x in w:
 			var u := absf((x + 0.5) / w * 2.0 - 1.0)
-			var a := 0.25 + 0.75 * smoothstep(0.7, 0.9, u)
+			var v := (y + 0.5) / h
+			var edge := _edge(line, maxf(0.95 - u, 0.0) * 0.45, v * 14.0)
+			var a := 0.25 + 0.75 * edge.x
 			a *= 1.0 - smoothstep(0.95, 1.0, u)
 			# Chevrons pointing along the lane.
-			var v := (y + 0.5) / h
 			var chev := fposmod(v * 8.0 + u * 0.6, 1.0)
 			a = maxf(a, 0.5 * (1.0 - smoothstep(0.0, 0.12, absf(chev - 0.5))) * (1.0 - u))
 			a *= smoothstep(0.0, 0.04, v) * (1.0 - smoothstep(0.96, 1.0, v))
-			img.set_pixel(x, y, Color(1, 1, 1, a))
-	return _keep("lane", img)
-
+			img.set_pixel(x, y, Color(edge.y, edge.y, edge.y, a))
+	return _keep(key, img)
