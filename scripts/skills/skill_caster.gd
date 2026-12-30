@@ -143,6 +143,10 @@ func use_skill(id: StringName) -> bool:
 	if SkillRuntime.has(&"life_heart_wild") and (_casts + 1) % 4 == 0:
 		boost = 1.4
 		free = true
+	if SkillAbilities.too_high(self, String(ab.id)):
+		bar.deny(id, "Too high")
+		Notices.quick("Too high up.")
+		return false
 	if not SkillAbilities.cast(self, String(ab.id), boost):
 		if String(ab.id) in ["veilstep", "quicksilver_charge"]:
 			bar.deny(id, "No room")

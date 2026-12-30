@@ -36,6 +36,7 @@ static var _debt := 0           # what they took over their share, still to be p
 static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
 static var jobs := 0            # on_worker() jobs running
+static var must := 0            # what the player is about to stand on and is not there yet: the curtain waits for it
 static var in_play := 0         # places going up while the game is played
 ## Which load this is. A builder left behind in the old land counts itself off after
 ## the counts above began anew, and must not take from the new land's.
@@ -51,6 +52,7 @@ static func begin() -> void:
 	budget = BUDGET_USEC
 	_frame = -1
 	waiting = 0
+	must = 0
 	jobs = 0
 	in_play = 0
 	_loads += 1

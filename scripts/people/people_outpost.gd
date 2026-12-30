@@ -10,6 +10,7 @@ extends Node
 
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const LongSleep := preload("res://scripts/story/long_sleep.gd")
 const Whispers := preload("res://scripts/outpost/town/town_whispers.gd")
 const ADVENTURER := "res://scenes/characters/adventurer.tscn"
 const BARK_RANGE := 9.0
@@ -299,6 +300,10 @@ func _talk(key: String) -> void:
 	brain.face_point(player.global_position)
 	people.note_talk(key)
 	var who := PeopleRoster.short(key)
+	var woken := LongSleep.woken_words(key)
+	if not woken.is_empty():      # they were asleep at the Shrine: that comes first, once
+		await _say(woken)
+		LongSleep.woken_said(key)
 	if people.is_foe(key):
 		await _talk_foe(key)
 	else:
