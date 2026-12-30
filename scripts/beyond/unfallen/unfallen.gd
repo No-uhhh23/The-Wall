@@ -250,13 +250,21 @@ func _follow_sky() -> void:
 	if not is_instance_valid(_day_night):
 		_day_night = get_parent().get_node_or_null("DayNight")
 	if not is_instance_valid(_air):
-		_air = get_parent().get_node_or_null("BeyondAtmosphere")
+		_air = get_parent().get_node_or_null("Atmosphere")
 	_afar("flow_time", _flow)
-	_afar("night", WorldTime.night_amount())
+	# Over the Nightfold it is midnight at any hour ("gloom"): the wave seen from there too.
+	_afar("night", maxf(WorldTime.night_amount(), _day_night.gloom if _day_night else 0.0))
 	var sky: ShaderMaterial = _day_night.sky_mat if _day_night else null
 	if sky:
 		var horizon: Color = (sky.get_shader_parameter("horizon_color") as Color).srgb_to_linear()
 		var zenith: Color = (sky.get_shader_parameter("zenith_color") as Color).srgb_to_linear()
+		for stop: Array in [["behind_low", 0.0], ["behind_mid", 0.12], ["behind_high", 0.45]]:
+			var c := _fogged(_sky_at(sky, stop[1], horizon, zenith))
+			_afar(stop[0], Vector3(c.r, c.g, c.b))
+		# Under a lid of cloud no blue sky lights it.
+		var lid := _of(sky, "overcast", 0.0)
+		horizon = horizon.lerp(_sky_at(sky, 0.05, horizon, zenith), lid)
+		zenith = zenith.lerp(_sky_at(sky, 0.6, horizon, zenith), lid)
 		_afar("haze_color", Vector3(horizon.r, horizon.g, horizon.b))
 		_afar("sky_top", Vector3(zenith.r, zenith.g, zenith.b))
 	var s := sun()
@@ -268,6 +276,40 @@ func _follow_sky() -> void:
 	var amount := float(w.get("amount", 0.0))
 	_afar("wet", amount)
 	_afar("haze_max", 0.62 + 0.2 * amount)
+	_afar("storm", clampf(float(w.get("fog", 0.0)) / 0.0032, 0.0, 1.0))
+
+
+static func _of(sky: ShaderMaterial, what: String, or_else: float) -> float:
+	var v: Variant = sky.get_shader_parameter(what)
+	return float(v) if v != null else or_else
+
+
+## The colour day_night_sky.gdshader paints at a height (0 horizon .. 1 overhead),
+## without sun, moon and stars and with its clouds evened out. Linear.
+func _sky_at(sky: ShaderMaterial, h: float, horizon: Color, zenith: Color) -> Color:
+	var haze := (sky.get_shader_parameter("haze_color") as Color).srgb_to_linear()
+	var shade := (sky.get_shader_parameter("cloud_shade") as Color).srgb_to_linear()
+	var bright := (sky.get_shader_parameter("cloud_color") as Color).srgb_to_linear()
+	var out := horizon.lerp(zenith, pow(h, 0.55))
+	out = out.lerp(haze, (1.0 - smoothstep(0.0, 0.08, h)) * _of(sky, "haze_strength", 0.5))
+	var cover := smoothstep(0.25, 0.75, _of(sky, "cloud_coverage", 0.45)) * smoothstep(0.0, 0.15, h)
+	out = out.lerp(shade.lerp(bright, 0.5), cover)
+	var lid := _of(sky, "overcast", 0.0)
+	if lid > 0.0:
+		var t: Variant = sky.get_shader_parameter("overcast_tint")
+		var tint: Vector3 = t if t is Vector3 else Vector3.ONE * 0.7
+		var under := Color(shade.r * tint.x, shade.g * tint.y, shade.b * tint.z) * 0.87
+		out = out.lerp(haze.lerp(under, smoothstep(0.0, 0.22, h)), lid)
+	return out
+
+
+## The land's fog lies over the sky too, thick in a storm.
+func _fogged(c: Color) -> Color:
+	var env := get_world_3d().environment
+	if env == null or not env.fog_enabled:
+		return c
+	var fog := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	return c.lerp(fog, (1.0 - env.fog_aerial_perspective) * env.fog_sky_affect)
 
 
 ## Wave, crown and spray stand in the same air.

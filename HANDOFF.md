@@ -828,6 +828,7 @@ The flood of light from the broken Beacon ran north and came back as a wave. One
 - Inside, the camera has its own air (`_keep_that_day`), no weather comes in (`Unfallen.covers`), and things are lit by the hall's lights only (layers INSIDE_LAYER, SHELL_LAYER).
 - Nobody falls fast near it: stepping off the crest is a slow way down.
 - Tests: `tests/unfallen_test.gd` (30 s, headless: walks road, street, palm, ride, crest, fall, checks chests). Pictures: `tests/unfallen_shots.gd` (without the land, under a minute), `tests/look.gd --view=door:-176,-1905,1.8,2,12` (in the land).
+- Night, dusk and storms (Dec 30): `unfallen_air.gdshaderinc` is the air before wave and spray. After dark and in a storm it goes to the colour of the sky behind (`_sky_at` in `unfallen.gd` repeats `day_night_sky.gdshader` in short: change both together), so the foot melts away; rain veils it. Its own glow sits in threads and swells (`pool`), never evenly. Judge it with `tests/unfallen_far_shots.gd` in Vulkan (20 s); opengl3 turns its dark colours black.
 
 ## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
 
