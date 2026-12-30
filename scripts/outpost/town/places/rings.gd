@@ -227,8 +227,8 @@ static func _shut(tm: TownMesh, tall: float, r: RandomNumberGenerator) -> void:
 	tm.box(Vector3(0, 0.115, 0), Vector3(1.08, 0.022, 0.05), "lantern", Vector3.ZERO, false)
 	tm.add_shape(TownMesh.box_shape(Vector3(1.2, tall, 0.12)), Transform3D(Basis(), Vector3(0, tall * 0.5, 0)), "wood")
 	# left on the step: milk, bread, a note under a stone. It is always gone in the morning
-	J.turned(tm, Vector3(-0.42, 0.06, 0.62), [Vector2(0, 0.01), Vector2(0.09, 0), Vector2(0.13, 0.05), Vector2(0.135, 0.07), Vector2(0.12, 0.065), Vector2(0.07, 0.03), Vector2(0, 0.045)], 16, "clay")
-	tm.blob(Vector3(0.1, 0.1, 0.66), Vector3(0.13, 0.065, 0.09), "crust", 12, 7)
+	J.turned(tm, Vector3(-0.38, 0.07, 0.22), [Vector2(0, 0.01), Vector2(0.09, 0), Vector2(0.13, 0.05), Vector2(0.135, 0.07), Vector2(0.12, 0.065), Vector2(0.07, 0.03), Vector2(0, 0.045)], 16, "clay")
+	tm.blob(Vector3(0.1, 0.09, 0.24), Vector3(0.13, 0.065, 0.09), "crust", 12, 7)
 
 
 static func finish(root: Node3D, h: Callable) -> void:
