@@ -13,7 +13,8 @@ extends Node
 ##   * the mountain shakes, more often as the story goes on.
 ##
 ## One of these sits in both play scenes (StoryOutpost / StoryBeyond add it).
-## State is in Journey.flags: sleepers [keys], sleep_debt, falls, sleep_beats.
+## State is in Journey.flags: sleepers [keys], sleep_debt, falls, sleep_beats,
+## sat_with [keys] and woke [keys who still have a word to say about it].
 ## Nobody in your party or in an open side quest is ever taken.
 ## Preload it: const LongSleep := preload("res://scripts/story/long_sleep.gd")
 
@@ -64,6 +65,37 @@ var _bar: Control
 var _player: Node3D
 
 
+## What each of them says the first time you talk after waking, and what they
+## add if you sat at their bed. Said once (people_outpost.gd _talk).
+const WOKEN := {
+	"pell": [["Pell", "I dreamt I sang the whole of it in tune. Don't tell me I didn't."],
+		["Pell", "Somebody kept coming by. I'd know those boots anywhere."]],
+	"tam": [["Tam", "My pack was still under the bed. Buckled twice! Who does that?"],
+		["Tam", "You came. I couldn't open my eyes, but I knew."]],
+	"wren": [["Wren", "I woke up holding a map I hadn't finished. Now I know what goes in the corner."],
+		["Wren", "You read to me. No? Then you breathed very loudly. It helped."]],
+	"madge": [["Madge", "Three coins by my pillow. I've had worse nights' takings."],
+		["Madge", "I heard you sit down. I'd have charged you for the stool."]],
+	"jory": [["Jory", "Worst bed I ever lay in. The dog says otherwise."],
+		["Jory", "You sat there and said nothing. Best company I've had in years."]],
+	"dorran": [["Dorran", "Asleep on watch. Not once in all my years, and now this. Who polished my badge?"],
+		["Dorran", "You stood my watch for me. I won't forget it."]],
+	"ardan": [["Ardan", "Forty-one. It counts. I came back, didn't I?"],
+		["Ardan", "I've sat by beds like that one. Nobody ever sat by mine."]],
+	"kes": [["Kes", "They left my hands on top of the blanket. Like a saint. I've never been so insulted."],
+		["Kes", "You didn't go through my pockets while you sat there. I'd have gone through yours."]],
+	"ottoline": [["Ottoline", "So that is what it's like from the other side. The stools are too hard. I'll see to it."],
+		["Ottoline", "I counted the breaths beside mine. One set was yours."]],
+	"mordecai": [["Mordecai", "Someone put a relic back. I would like the name. I only want to shake their hand."],
+		["Mordecai", "You sat with me and took nothing. How unusual."]],
+	"grenn": [["Grenn", "Slept. Woke. Hungry. What are you looking at?"],
+		["Grenn", "You sat there. Next to me. Huh."]],
+	"seraphine": [["Seraphine", "They laid my sword edge out. Someone here has manners."],
+		["Seraphine", "You kept my sword company. I noticed."]],
+}
+## For the one who sleeps on when the others are up.
+const STILL := "{name}. The others are up and about. {short} sleeps on, and nobody has stopped saying good morning."
+
 # --- state ----------------------------------------------------------------------
 
 static func sleepers() -> Array:
@@ -113,7 +145,22 @@ static func wake_all(ending: String) -> Array:
 		left = [woke.pop_front()]
 	Journey.flags["sleepers"] = left
 	Journey.flags["sleep_debt"] = 0
+	Journey.flags["woke"] = woke.duplicate()
 	return woke
+
+
+## The words somebody still has for you about having slept; [] once said.
+static func woken_words(key: String) -> Array:
+	if not key in Journey.flags.get("woke", []) or not WOKEN.has(key):
+		return []
+	return WOKEN[key] if key in Journey.flags.get("sat_with", []) else WOKEN[key].slice(0, 1)
+
+
+static func woken_said(key: String) -> void:
+	var l: Array = Journey.flags.get("woke", []).duplicate()
+	l.erase(key)
+	Journey.flags["woke"] = l
+	Journey.save()
 
 
 static func names(keys: Array) -> String:
@@ -258,7 +305,14 @@ func sit_with(key: String) -> void:
 		_seat = Bedside.new()
 		_seat.name = "Bedside"
 		add_child(_seat)
-	await _seat.sit_by(_lying[key], hosts, VIGIL.get(key, "%s, breathing, and not waking." % PeopleRoster.info(key).name))
+	var words: String = VIGIL.get(key, "%s, breathing, and not waking." % PeopleRoster.info(key).name)
+	if MainQuest.act_three_done():
+		words = STILL.format({"name": PeopleRoster.info(key).name, "short": PeopleRoster.short(key)})
+	var sat: Array = Journey.flags.get("sat_with", [])
+	if not key in sat:
+		Journey.flags["sat_with"] = sat + [key]
+		Journey.save()
+	await _seat.sit_by(_lying[key], hosts, words)
 
 
 ## Everyone who woke gets out of bed and goes back to their day.
