@@ -36,6 +36,7 @@ func drive(kinds: Dictionary, at: Vector3, all: float, light: Vector3, delta: fl
 			_layers[kind] = _build(kind)
 	if kinds.has("sandstorm") or kinds.has("rain"):
 		_follow_ground(at)
+	var night := WorldTime.night_amount(WorldTime.hour())
 	_gust_travel = fmod(_gust_travel + delta * 17.0, 11000.0)
 	for k: String in _layers:
 		var strength: float = all * float(kinds.get(k, 0.0))
@@ -49,7 +50,8 @@ func drive(kinds: Dictionary, at: Vector3, all: float, light: Vector3, delta: fl
 				n.visible = on and _middle != Vector2.INF
 			if not on:
 				continue
-			mat.set_shader_parameter("light", light * tint * (n.get_meta("hue", Vector3.ONE) as Vector3) * float(n.get_meta("bright", 1.0)) + (n.get_meta("glint", Vector3.ZERO) as Vector3))
+			mat.set_shader_parameter("light", light * tint * (n.get_meta("hue", Vector3.ONE) as Vector3) * float(n.get_meta("bright", 1.0)) + (n.get_meta("glint", Vector3.ZERO) as Vector3)
+					+ (n.get_meta("night_glint", Vector3.ZERO) as Vector3) * night)
 			if n is GPUParticles3D:
 				n.amount_ratio = clampf(strength, 0.02, 1.0)
 				n.global_position = at + n.get_meta("from")
@@ -119,6 +121,7 @@ func _build(kind: String) -> Array:
 			var snow := _specks(5500, 1.8, Vector3(18, 8, 18), Vector3(1, -0.42, 0.35), 9.0, Vector2(9, 15), Vector2(0.075, 0.13),
 					Color.WHITE, {"opacity": 0.85, "near_from": 1.2, "near_to": 4.0, "flake": 0.6})
 			snow.set_meta("bright", 1.9)
+			snow.set_meta("night_glint", Vector3(0.10, 0.105, 0.10))   # whiter than the snow behind it, by the moon too
 			return [snow]
 		"sandstorm":
 			var way := Vector3(SAND_WIND.x, 0.02, SAND_WIND.y)
