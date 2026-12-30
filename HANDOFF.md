@@ -307,6 +307,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   With nobody locked on a look down counts only off the ground; on foot the aim is level. Where the ground rises in the way of the level aim, it follows
   the slope to the target, locked or not. At a locked foe it takes the first of level, middle and head whose way is clear (item 117; why a lance
   misses on real land: `overnight/tools/lance_misses.gd`).
+- **The stone that fell off the Wall is a piece of the Wall.** (item 118) `scripts/wall/foot/stone.res`, carved by `tools/wall/carve_stone.py` and
+  `pack_stone.gd` the way the foot is; it wears `TheWall.rock_material`. Its metas: `solid` (collision), `shade` (casts the shadow, drawn in, or
+  cracks speckle), `chip`. No coarser steps on purpose: thinning drops the worn, paler place. The hero now steps up and lays the right palm on it:
+  `PoseDriver.touch(at, out)`, INF lets go; good for anything a hand is laid on. Test: `tests/stone_touch_test.gd`. Vulkan pictures of the whole
+  town in the cloud: `tests/tour_shots.gd` at 960x540 with the swap file on (OpenGL crashes there now).
 - **Carved numbers are whole.** (item 116) `Cinzel-Bold.ttf`'s 8 was one stroke crossing itself, which TextMesh drops without a word; its
   overlap is united in the font file (fontTools `removeOverlaps`, same look). A sign line with a 3 uses curve_step 5. The sale boards' posts
   stand clear of the words. After changing the font or `Carving._straight`: `tests/carved_letters_test.gd`, a few seconds.
