@@ -896,6 +896,19 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var z := b.hd + b.jetty + 0.04
 	var cy := b.h1 + b.hu * 0.58
 	_arms(p, Vector3(b.door_x, cy, z))
+	# a long banner down each side of it, on a pole, ending in two tails
+	for sx: float in [-1.0, 1.0]:
+		var top := Vector3(b.door_x + sx * 1.95, cy + 1.15, z + 0.22)
+		p.tube([top + Vector3(-0.50, 0.03, 0), top + Vector3(0.50, 0.03, 0)], [0.028, 0.028], "timber_old", 6)
+		for e: float in [-0.52, 0.52]:
+			p.blob(top + Vector3(e, 0.03, 0), Vector3(0.045, 0.045, 0.045), "brass", 6, 4)
+			p.tube([top + Vector3(e * 0.8, 0.03, 0), top + Vector3(e * 0.8, 0.09, -0.24)], [0.014, 0.014], "iron", 5)
+		var wave := r.randf() * TAU
+		for part: Array in [["cloth_deep_wine" if sx < 0 else "cloth_deep_slate", 0.0, 1.0, 0.0], ["cloth_gold", 0.05, 0.11, 0.006], ["cloth_gold", 0.89, 0.95, 0.006]]:
+			J.cloth(p, 6 if part[0] != "cloth_gold" else 1, 14, part[0], 0, Vector2(0.86 * (part[2] - part[1]), 2.7), func(u: float, v: float) -> Vector3:
+				var across := lerpf(part[1], part[2], u)
+				var long := 2.35 + 0.40 * absf(across - 0.5) * 2.0
+				return top + Vector3((across - 0.5) * 0.86, -v * long, 0.035 * sin(across * 7.0 + wave + v * 2.0) * v + 0.02 + part[3]), "lrb")
 	# a row of shields along the first floor's foot
 	var paints := ["shutter_clay", "shutter_slate", "boards_grey", "shutter_moss"]
 	for k in 7:
@@ -933,7 +946,7 @@ static func _arms(p: TownMesh, c: Vector3) -> void:
 		p.tube([hilt - side * 0.17, hilt + side * 0.17], [0.026, 0.026], "verdigris", 5)
 		p.blob(c + d * 0.97 + Vector3(0, 0, 0.13), Vector3(0.05, 0.05, 0.05), "verdigris", 6, 4)
 	# the shield swells toward you: a rim, a ridge down the middle, a tower on it
-	J.sheet(p, 12, 12, "stone_warm_cut", Vector3.BACK, Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
+	J.sheet(p, 12, 12, "shutter_clay", Vector3.BACK, Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
 		var half := 0.5 * (1.0 if v < 0.42 else sqrt(maxf(1.0 - pow((v - 0.42) / 0.58, 2.0), 0.0)))
 		var x := (u - 0.5) * 2.0
 		var rim := 0.05 if maxf(absf(x), absf(v - 0.5) * 2.0) > 0.82 else 0.0

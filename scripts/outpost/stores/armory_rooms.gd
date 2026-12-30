@@ -46,6 +46,12 @@ func _floors() -> void:
 	cs.shape = slope
 	cs.transform = Transform3D(tilt, (foot + head) * 0.5 - tilt.y * 0.10)
 	body.add_child(cs)
+	var rail := BoxShape3D.new()      # its banister
+	rail.size = Vector3(0.10, 1.0, way.length())
+	var by := CollisionShape3D.new()
+	by.shape = rail
+	by.transform = Transform3D(tilt, (foot + head) * 0.5 + Vector3(-0.54, 0.5, 0))
+	body.add_child(by)
 	add_child(body)
 	TownMesh.Underfoot.patch(self, Transform3D(Basis(), Vector3(0, UP, -2.98)), Vector2(5.1, 1.13), "wood")
 	TownMesh.Underfoot.patch(self, Transform3D(Basis(), Vector3(-4.08, UP, 1.13)), Vector2(1.03, 2.98), "wood")
@@ -60,3 +66,11 @@ func _alive(_delta: float) -> void:
 	glow("Coals", COALS * 0.28)
 	glow("Heart", HEART * (0.85 + 0.25 * sin(_t * 0.9)))
 	_fire.set_shader_parameter("level", 0.72)
+
+
+## The shield in one's own hands, seen from its dark side: the eye gets used to it.
+func _set_light() -> void:
+	super()
+	for m: ShaderMaterial in _own.get("Guard", {}).values():
+		m.set_shader_parameter("lamp_light", (m.get_shader_parameter("lamp_light") as Vector3) * 2.4)
+		m.set_shader_parameter("sky_light", (m.get_shader_parameter("sky_light") as Vector3) * 1.8)

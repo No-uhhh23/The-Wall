@@ -169,7 +169,7 @@ func _land() -> void:
 
 
 func _dust(at: Vector3) -> void:
-	var p: CPUParticles3D = rooms.sparks(12, 0.5, 0.022, Color(0.75, 0.62, 0.45))
+	var p: CPUParticles3D = rooms.sparks(18, 0.45, 0.009, Color(0.42, 0.33, 0.22))      # splinters
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.direction = Vector3(0, 0.4, 1)

@@ -291,8 +291,8 @@ def anvil(k):
 def trough(k):
     """A quenching trough cut from one stone, and what waits beside it."""
     with k.at((2.20, FLOOR, -1.62), yaw=6):
-        for z in (-.26, .26): k.block((0, .24, z), (1.20, .48, .10), 'plaster', tint=(.30, .29, .29), r=.035, cross=4, step=.06, gloss=.5); k.block((0, .485, z), (1.21, .035, .108), 'plaster', tint=(.13, .13, .14), r=.017, cross=3, step=.06, gloss=2.2)
-        for x in (-.56, .56): k.block((x, .24, 0), (.11, .48, .50), 'plaster', tint=(.31, .30, .30), along=2, r=.035, cross=4, step=.06, gloss=.5); k.block((x, .485, 0), (.118, .035, .50), 'plaster', tint=(.13, .13, .14), along=2, r=.017, cross=3, step=.06, gloss=2.2)
+        for z in (-.26, .26): k.block((0, .24, z), (1.20, .48, .10), 'plaster', tint=(.30, .29, .29), r=.035, cross=4, step=.06, gloss=.5); k.block((0, .485, z), (1.21, .035, .108), 'plaster', tint=(.215, .21, .215), r=.017, cross=3, step=.06, gloss=2.2)
+        for x in (-.56, .56): k.block((x, .24, 0), (.11, .48, .50), 'plaster', tint=(.31, .30, .30), along=2, r=.035, cross=4, step=.06, gloss=.5); k.block((x, .485, 0), (.118, .035, .50), 'plaster', tint=(.215, .21, .215), along=2, r=.017, cross=3, step=.06, gloss=2.2)
         k.block((0, .09, 0), (1.1, .1, .46), 'cutstone', tint=(.2, .2, .22), cross=0)      # (the water is the game's: EmberforgeRooms)
         for x in (-.35, .35): k.block((x, .02, 0), (.14, .10, .66), 'oldwood', tint=OAK * .7, along=2)
         k.spot('steam', (.1, .42, 0)); k.spot('water', (0, .40, 0)); k.box((-.62, 0, -.32), (.62, .55, .32)); strap(k, [(-.40, .10, .312), (-.40, .505, .312)], .05, .008, BLACK, 3); strap(k, [(.40, .10, .312), (.40, .505, .312)], .05, .008, BLACK, 3)

@@ -18,5 +18,5 @@ void fragment() {
 	float across = 1.0 - smoothstep(0.45, 1.0, abs(UV.x));
 	float along = pow(1.0 - UV.y, 1.4) * smoothstep(0.0, 0.06, UV.y);
 	float drift = 0.75 + 0.25 * sin(UV.x * 5.0 + UV.y * 9.0 + TIME * 0.25 + v_seed.y * 20.0) * sin(UV.y * 5.0 - TIME * 0.17 + v_seed.x * 8.0);
-	ALBEDO = light * across * along * drift * smoothstep(0.10, 0.55, v_in) * 0.055;
+	ALBEDO = light * across * along * drift * smoothstep(0.05, 0.40, v_in) * 0.13;
 }

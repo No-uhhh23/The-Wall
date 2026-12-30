@@ -6,8 +6,9 @@ sys.path += [os.path.join(HERE, '..', 'emberforge'), os.path.join(HERE, '..', 'l
 from smithing import *
 from kit import decimate
 
-BLUE, OCHRE, CHALK, WINE, MOSSY, TAR = A(.15, .25, .44), A(.60, .40, .13), A(.56, .52, .45), A(.36, .11, .12), A(.22, .31, .17), A(.10, .10, .12)
+BLUE, OCHRE, CHALK, WINE, MOSSY, TAR = A(.13, .19, .31), A(.60, .40, .13), A(.56, .52, .45), A(.31, .10, .10), A(.19, .25, .15), A(.10, .10, .12)
 SUITS = ['wallwarden', 'argent_bastion', 'sunforged', 'outrider', 'gravewatch', 'bogiron', 'stormcrag']
+MAIL = A(.215, .215, .225)
 MATS = {0: 'metal', 1: 'linen', 2: 'leather', 3: 'glaze', 4: 'linen', 5: 'glaze', 6: 'wax', 7: 'damask'}      # tailor.KIND
 _book = None
 
@@ -30,6 +31,7 @@ def suit(k, name, parts=('head', 'chest', 'hands', 'legs', 'feet'), keep=.6, bri
         for kd in np.unique(kind):
             f = F[kind == kd]; u, j = np.unique(f, return_inverse=True); f = j.reshape(-1, 3); V = P[u]; o = np.einsum('ij,ij->i', np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]), g('N')[u][f].sum(1)) < 0; f = np.where(o[:, None], f[:, ::-1], f); c = col[u] ** 1.15; mat = MATS[int(kd)]
             if kd == 0: c = c * .80
+            else: g_ = c.mean(1, keepdims=True); c = g_ + (c - g_) * .72; c = c * np.minimum(1, .34 / np.maximum(c.max(1, keepdims=True), 1e-4))      # cloth and hide that have hung in a shop, not on a stage
             k.add(V, f, UV[u], mat, np.clip(c * bright * (1. if kd == 0 else 1.05), .02, .85), N=g('N')[u], flip=False, emit=np.clip(X[u, 2], 0, 1) * .5, gloss={0: 1.5, 5: 1.6, 2: .6}.get(int(kd), .5))
 
 

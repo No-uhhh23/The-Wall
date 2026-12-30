@@ -175,7 +175,7 @@ def stair(k):
         z -= l
     k.block((mid, 1.0, .74), (w, 1.86, .10), 'cutstone', tint=STONES[1] * .8, cross=3)
     P = [A(STX, line(z) - .02, z) for z in np.linspace(ST0 - .02, ST1 + .02, 26)]; a, b = P[0] + [0, .98, 0], P[-1] + [0, .98, 0]; k.board(a, b, .12, .075, 'oldwood', up=(0, 1, 0), wear=1.5, tint=OAK * .95, cross=2); [turned(k, p + [0, .05, 0], .90) for p in P[1:-1]]; newel(k, STX, ST0 + .06, FL, FL + 1.16)
-    k.box((STX - .06, 0, .70), (STX + .10, 1.9, ST0 + .12)); k.box((STX, 0, .69), (W, 1.9, .82)); k.spot('stair', (mid, FL, ST0)); k.spot('stair', (mid, UP, ST1))
+    k.box((STX - .06, 0, .70), (STX + .10, 1.9, ST0 + .12)); k.box((STX, 0, .69), (W, 1.62, .82)); k.spot('stair', (mid, FL, ST0)); k.spot('stair', (mid, UP, ST1))
 
 
 # ------------------------------------------------------------------ under the gallery
@@ -252,7 +252,7 @@ def mailbench(k):
         for x in (-L / 2 + .14, L / 2 - .14): [k.board((x, 0, z), (x, h - .08, z), .11, .11, 'oldwood', up=(0, 0, 1), wear=1.9, tint=OAK * .75) for z in (-.24, .24)]
         k.board((-L / 2 + .1, .30, 0), (L / 2 - .1, .30, 0), .54, .035, 'oldwood', tint=OAK * .7, cross=3); k.box((-L / 2, 0, -.36), (L / 2, h, .37))
         # a shirt half made, laid over the bench and off its edge
-        u, v = np.meshgrid(np.linspace(-.34, .34, 26), np.linspace(0, .84, 34)); lay = np.clip(v - .46, 0, 9); y = h + .010 + .010 * np.sin(u * 23) * np.sin(v * 17) - lay * (lay > 0); z = np.minimum(v, .46) - .10 + .014 * np.sin(u * 26) * (lay > .02); k.sheet(np.dstack([u + .10 + .05 * np.sin(v * 7) * (np.abs(u) / .34), y, z]), 'knit', tint=STEEL * .85, gloss=1.7)
+        u, v = np.meshgrid(np.linspace(-.34, .34, 26), np.linspace(0, .84, 34)); lay = np.clip(v - .46, 0, 9); y = h + .010 + .010 * np.sin(u * 23) * np.sin(v * 17) - lay * (lay > 0); z = np.minimum(v, .46) - .10 + .014 * np.sin(u * 26) * (lay > .02); k.sheet(np.dstack([u + .10 + .05 * np.sin(v * 7) * (np.abs(u) / .34), y, z]), 'knit', tint=MAIL, gloss=2.0)
         for x, t in ((-.55, STEEL), (-.82, BRASS * 1.2), (.72, STEEL * .8)):
             with k.at((x, h, .12 if t is not STEEL else -.02)): k.lathe([(0, 0), (.055, 0), (.095, .03), (.105, .055), (.098, .056), (.088, .034), (.05, .010), (0, .010)], 'oldwood', 20, OAK * 1.1, flip=None); rings(k, (0, .022, 0), 26, .030, t)
         rings(k, (-.25, h + .004, .20), 20, .07); [k.tube([(x_, h + .02, .16), (x_ + .16, h + .02, .20 + .02 * i)], .011, 'oldwood', 7, n=4, tint=[OX * 1.6, OAK][i % 2]) for i, x_ in enumerate((-1.20, -1.16, -1.12))]
@@ -263,7 +263,7 @@ def mailbench(k):
         a = np.linspace(0, 6.283 * 26, 320); k.tube(np.c_[.55 + a * .0021, h + .17 + .018 * np.cos(a), -.18 + .018 * np.sin(a)], .0035, 'metal', 4, n=320, tint=STEEL); k.tube([(.46, h + .17, -.18), (1.0, h + .17, -.18)], .013, 'metal', 8, n=3, tint=SOOT * 1.5); [k.block((x_, h + .09, -.18), (.05, .18, .07), 'oldwood', along=1, tint=OAK) for x_ in (.48, .98)]
         lantern(k, (-1.18, h, -.20), 1.3, SOOT * 1.6, power=13); lantern(k, (.20, h, -.24), 1.1, BRASS, power=9)
         z = -.40 + .10; k.board((-1.30, 3.02, z + .20), (1.30, 3.02, z + .20), .09, .07, 'oldwood', tint=OAK * .8); [k.board((x_, 3.02, z - .06), (x_, 3.02, z + .24), .06, .06, 'oldwood', tint=OAK * .8) for x_ in (-1.2, 1.2)]
-        for i, (x_, t, tr) in enumerate(((.12, STEEL * .9, BRASS), (.92, BLUED * 1.1, STEEL))):
+        for i, (x_, t, tr) in enumerate(((.12, MAIL, BRASS), (.92, MAIL * .62, BRASS))):
             with k.at((x_, 2.74, z + .22), yaw=[-10, 14][i]): hauberk(k, .50, [.98, .84][i], tint=t, trim=tr); k.tube([(0, .02, 0), (0, .26, 0)], .006, 'metal', 6, n=3, tint=SOOT * 1.4)
     with k.at((-4.12, FL, -1.72), yaw=62): barrel(k)
 
@@ -345,10 +345,12 @@ def practice(k):
             with k.at((0, 3.08, -.02)): k.lathe([(0, -.17), (.07, -.165), (.12, -.11), (.135, 0), (.12, .11), (.07, .165), (0, .17)], 'leather', 20, OCHRE * 1.1, wob=.03, gloss=.7); [k.lathe([(.122, y - .014), (.136, y - .012), (.136, y + .012), (.122, y + .014)], 'leather', 20, HIDE, flip=None) for y in (-.08, .08)]
         k.spot('arm', (0, 1.36, 0)); k.box((-.32, 0, -.32), (.32, 2.1, .32))
         # the shield one holds, only there while somebody holds it: face away from its bearer (-Z), arm behind
-        with k.group('Guard', (0, 0, 0)):
-            with k.at((0, 0, -.05), yaw=180): shield(k, .74, .74, 'round', BLUE, OCHRE, 'tower', 'paint', SOOT * 1.5, boss=True, wear=2.6, seed=77, res=.02)
-            for z_, w in ((-.13, .16), (.12, .13)): q = np.linspace(-1, 1, 15); k.sweep(np.c_[np.full(15, z_), w * .62 * q, .0 + .085 * (1 - q ** 2)], A([(-.022, -.003), (.022, -.003), (.022, .003), (-.022, .003)]), 'leather', (0, 0, 1), HIDE * 1.1)
-            with k.at((-.13, 0, .045), roll=0): glove(k, 0., .015, (.40, -.10, .17), HIDE * 1.1) if False else None
+        with k.group('Guard', (0, 1.25, 1.30)), k.at((0, 1.25, 1.30)):      # modelled where it is held, so that it is lit as it will be
+            with k.at((0, 0, -.05), yaw=180): shield(k, .64, .64, 'round', BLUE, OCHRE, 'tower', 'paint', SOOT * 1.5, boss=True, wear=2.6, seed=77, res=.018)
+            for y in (-.17, .17): k.board((-.27, y, .015), (.27, y, .015), .055, .022, 'oldwood', up=(0, 0, 1), tint=OAK * .95, r=.006)      # battens, and the bar one holds it by
+            for x in (-.11, .15): k.board((x, -.20, .040), (x, .20, .040), .040, .030, 'oldwood', up=(0, 0, 1), tint=OAK * .8, r=.006)
+            k.tube([(-.13, 0, .066), (.17, 0, .066)], .015, 'oldwood', 10, n=4, tint=OAK * 1.1, rough=.05)
+            with k.at((.02, 0, .066)): glove(k, 0., .016, (-.34, -.42, .42), HIDE * 1.15)
         k.spot('guard', (0, 1.36, 1.25))
     # a rack beside it with the shields they lend
     with k.at((2.72, FL, 1.92), yaw=-128):
@@ -395,7 +397,7 @@ def upstairs(k):
         lantern(k, (.0, .815, .20), 1.0, BRASS, power=9); [k.block((x, .33, 0), (.36, .18, .30), 'oldwood', tint=OAK * k.u(.7, 1.)) for x in (-.8, -.3, .35, .85)]
     for name, x, z, yaw in (('sunforged', 1.85, -DU + .52, 0), ('argent_bastion', -WU + .52, 2.75 + .5, 118)):
         with k.at((x + (.72 if name == 'sunforged' else 0), UP, z), yaw=yaw): k.block((0, .07, 0), (.78, .14, .70), 'oldwood', wear=2., tint=OAK * .75, r=.02, cross=4); k.box((-.40, 0, -.35), (.40, 1.9, .35))
-        with k.at((x + (.72 if name == 'sunforged' else 0), UP + .14, z), yaw=yaw): dummy(k, base=False); suit(k, name, keep=.5, bright=1.12)
+        with k.at((x + (.72 if name == 'sunforged' else 0), UP + .14, z), yaw=yaw): dummy(k, base=False); suit(k, name, keep=.5, bright=.72 if name == 'sunforged' else 1.)
     # chests with quilted coats folded on them
     for x, z, yaw, t in ((3.62, -DU + .36, 0, OAK * .8), (-WU + .36, 1.35, 90, OAK * .9)):
         with k.at((x, UP, z), yaw=yaw):
