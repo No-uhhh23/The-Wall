@@ -341,7 +341,7 @@ static func _stable(tm: TownMesh, low: Callable) -> void:
 		var x := (u - 0.5) * 2.8
 		var z := (v - 0.5) * 2.2
 		var y := float(top.call(x, z))
-		return heap + Vector3(x, y - 0.05 - 0.4 * (1.0 - smoothstep(0.0, 0.05, y)), z))      # the sheet's corners go under
+		return heap + Vector3(x, y - 0.05 - 0.7 * (1.0 - smoothstep(0.0, 0.05, y)), z))      # the sheet's corners go under
 	for k in 60:      # clods, most of them rolled down to the foot
 		var a := r.randf() * TAU
 		var d := sqrt(r.randf()) * 1.15

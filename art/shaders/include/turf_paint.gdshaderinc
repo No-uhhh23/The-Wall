@@ -82,6 +82,22 @@ float tp_heath(vec2 xz) {
 	return (1.0 - smoothstep(wide, wide + 17.0, abs(xz.x))) * (1.0 - smoothstep(-160.0, -140.0, xz.y));
 }
 
+// How high the land and the brook stand on the climb: Rise.at() and Rise.brook() (rise.gd), change both together.
+float tp_climb(float z) {
+	float u = -80.0 - max(z, -120.0);
+	float v = clamp(-252.0 - z, 0.0, 24.0);
+	return z >= -80.0 ? 0.0 : 0.145 * (u * u / 80.0 + max(-120.0 - max(z, -252.0), 0.0) + v - v * v / 48.0);
+}
+
+float tp_brook(float z) {
+	if (z >= -80.0) {
+		return 0.0;
+	}
+	float u = (-80.0 - z) / 9.0;
+	float k = floor(u);
+	return mix(tp_climb(-80.0 - k * 9.0), tp_climb(-80.0 - (k + 1.0) * 9.0), 0.25 * (u - k) + 0.75 * smoothstep(0.0, 0.24, u - k));
+}
+
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
 // Tongues and islands over some ninety metres, so there is no line anywhere.
 float tp_wood(vec2 xz) {

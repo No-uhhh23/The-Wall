@@ -223,7 +223,7 @@ func _place_undergrowth() -> void:
 			var pos := Vector3(p.x, 0, p.y)
 			var lie := Basis(Vector3.RIGHT, Rise.lean(p.y))      # logs and rocks lie along the hill
 			var open := Rise.heath(p.x, p.y)
-			if r >= 0.44 and r < 0.6025 and open > 0.2 and (r < 0.475 or r >= 0.56) and _heath.randf() < open * (0.45 if r < 0.475 else 1.2):
+			if r >= 0.44 and r < 0.6025 and open > 0.2 and (r < 0.475 or r >= 0.56) and _heath.randf() < open * (0.45 if r < 0.475 else 3.0):
 				continue      # (few boulders and hardly a log out on the heath)
 			if r < 0.34:
 				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(rng.randf_range(-0.1, 0.1))
