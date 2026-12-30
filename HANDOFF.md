@@ -71,7 +71,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   damage until home from the next trip, once a day (`SaveGame.extra["rune_charm"]`). Test `tests/rune_slate_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> runesmith`.
   Critic: 5.5, then 6.5 (composition 7.5, props and activity 7, materials, light and outside 5.5); midday made brighter after that. Left: clean, evenly jointed walls, a flat hanging crystal, grass meeting the front in a hard line,
   a nearly empty table outside, little dust from the cutting.
-- **To do:** Needle & Hem the same way.
+- **Needle & Hem** (`tools/needle/`, `needle_rooms.gd`), the last of the six: rose limewash over painted boards, four dyed cloths under the rafters, the turret's foot hung with thread reels, a loft with a loom and
+  a bed. `sewing.py` has what tailors make and use; `dye(t)` goes round the dyer's wheel. Traps: `lathe` smooths its profile into many rows (a reel fell from 1,800 to 130 triangles without it); the game
+  brightens and saturates cloth, so mix its colour towards grey; dark wood beside pale plaster turns black at night, so keep their tints close; a gap between boards shows white where nothing dark lies behind.
+- **Sewing a strap there** (`seam_station.gd`, `seam_hud.gd`; group "seam_station"): hold the button, let go when the stitch is snug. `strap_gift.gd`: up to 10 stamina until home from the next trip, once a day
+  (`SaveGame.extra["sewn_strap"]`). `slab_station.gd` is what it shares with Vell's slate. Test `tests/strap_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> needle`.
+  Critic: 6, then 6.5 (composition 7.5, props 7, materials, activity and outside 6, light 5.5). Left: lamps outshine the midday windows, stock too even on its shelves, stiff white stitches, the front meeting the grass in a
+  hard line. Nobody minds a visitor upstairs yet (householders.gd has no "Tailor"; Mirelle's lines would have to be recorded).
 
 ## The town's map (Dec 25)
 
