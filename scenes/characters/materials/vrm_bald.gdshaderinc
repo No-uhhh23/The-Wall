@@ -54,7 +54,7 @@ vec3 press_in(vec3 p) {
 	float room = 1.0 + press_r.w * smoothstep(press_y + 0.01, press_y + 0.07, p.y);
 	if (l <= FROM) return vec3(0.0);
 	float to = FROM + (room - FROM) * (1.0 - exp(-(l - FROM) / (room - FROM)));
-	float k = smoothstep(press_y - 0.045, press_y - 0.005, p.y + d.z * 0.25);
+	float k = smoothstep(press_y - 0.045, press_y - 0.005, p.y - min(d.z, 0.0) * 0.5);   // the band sits lower behind
 	return d * (to / l - 1.0) * k;
 }
 
