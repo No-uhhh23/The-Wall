@@ -2561,21 +2561,29 @@ How it fits together:
 - The material "wing" is thin skin that lets light through.
 - Pictures: `tests/look.gd --mobs=ids --meet=1` (4 m, eye height) or `--meet=20`; `tests/death_shots.gd --frames=0,1.4,3,5,8`; `tests/mob_strips.gd` for attacks. Run `mob_test` with `--fixed-fps 60` and also count "SCRIPT ERROR" in its log: it says PASS even when there are some.
 
-### Deaths (`mob_death.gd`, Dec 17)
+### Deaths (`mob_death.gd`, `mob_limp.gd`; Dec 17, redone Dec 30)
 
-Every monster dies one of several ways for its body plan, picked at random and
-leaning on the killing blow (heavy hits pick violent deaths, a blow from
-behind never throws a biped backwards, it falls away from the killer and the
-corpse skids a little):
+Noah, Dec 30: dying monsters that "turn over" look goofy; they should go limp.
+So nothing tips over stiff, spins in the air or flips onto its back.
+`MobDeath` moves only the trunk (the weight comes straight down about its
+middle as the legs give, then settles). `MobLimp` hangs every leg, arm, neck,
+tail, wing and held weapon from it as points that fall, swing, drag and stop on
+the ground; after the body is still it only copies the last pose. Which death is
+picked at random, leaning on the killing blow (it falls away from the killer):
 
 | Plan | Deaths |
 |---|---|
-| quadruped | topple, buckle (front legs give), rear (rears up, falls back), slump (legs fold under) |
-| biped | forward, backward (blown off its feet), kneel (to the knees, sways, topples), spin, crumble (strings cut) |
+| quadruped | topple (all legs at once), buckle (front first), rear (haunches first), slump (stays on its belly), sink/fold (knees, haunches, side). Broad, low or shelled bodies always stay on the belly (`side_roll`) |
+| biped | forward, backward (sits down hard, goes over), kneel (knees, then sideways), spin (half turned as it drops), crumble (strings cut) |
 | blob | melt, burst (swells and pops), deflate |
-| flyer | spiral, plummet, flutter (lands sprawled, a last few flaps); prism wisp shatters |
-| serpent | thrash (rolls belly-up), coil, rear_fall |
-| arachnid | flip (onto its back, legs curl), splay, crumple |
+| flyer | spiral (one wing still catches air), plummet, flutter; slack wings trail up as it falls; prism wisp shatters |
+| serpent | thrash (one last writhe), coil, rear_fall |
+| arachnid | splay, crumple (one side first); legs slide out, then slowly draw in |
+
+After changing a death, a body or adding a monster run `tests/death_rest.gd`
+(headless, 40 s): it measures the skin of every monster in every death and names
+those that sink in or hang above the ground. Bodies thicker than their `torso`
+go in `MobDeath.DEEPER`, long things in a hand in `MobLimp.HELD_THINGS`.
 
 Bosses get a long death: stagger and shudder, a last roar (eyes flare), drop
 to the knees, the final crash (shockwave, camera shake for players within
@@ -2603,7 +2611,8 @@ The Sun-Scorned Warlord (Sunscar Bastion). New rig features: serpent
 flyer style `bat`, quadruped `shell`, biped `hammer`.
 
 Death filmstrips: `godot --audio-driver Dummy --path . --script res://tests/death_shots.gd --
---mob=thornback_boar:rear --mob=kharzul` (needs a renderer).
+--mob=thornback_boar:rear --mob=kharzul` (needs a renderer and `--fixed-fps 30`;
+`--front`, `--near`, `--frames=0.2,1,3`).
 
 Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
 (`MobSpawner.lair_positions()`, landmarks group), opening the reliquary chests.
