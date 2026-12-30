@@ -285,6 +285,10 @@ func _apply() -> void:
 		env.fog_aerial_perspective = lerpf(lerpf(0.65, 0.95, night), 0.1, veil)
 		env.fog_sun_scatter = 0.45 * (1.0 - smoothstep(0.0, 0.45, night))
 		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
+		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
+		var by_day := 1.0 - night
+		env.ambient_light_sky_contribution = _put("ambient_sky", _base("ambient_sky", env.ambient_light_sky_contribution), lerpf(1.0, 0.55, by_day))
+		env.ambient_light_color = _put("ambient_tint", _base("ambient_tint", env.ambient_light_color), Color.WHITE.lerp(Color(1.28, 1.10, 0.84), by_day))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")

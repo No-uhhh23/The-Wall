@@ -599,7 +599,7 @@ void fragment() {
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
-	SPECULAR = mix(0.22, 0.6, wet);
+	SPECULAR = mix(0.04, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;

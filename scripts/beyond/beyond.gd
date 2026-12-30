@@ -223,7 +223,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: wonders")
 	var around := clear.map(func(c: Array) -> Array: return c.slice(0, 2))
 	await Pace.on_worker(func() -> void: _sights = GateSights.lay_out(gen, around), "beyond: gate sights")
-	clear.append_array(GateSights.clearings(_sights))
+	clear.append_array(GateSights.clearings(_sights, gen))
 	await _raise_sights()
 	scatter.near = near
 	await scatter.build(gen, clear + lying + GateSights.openings(_sights, gen), spawn_position(spawn_name))

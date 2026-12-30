@@ -106,7 +106,7 @@ func stand_at(spawn: StringName) -> void:
 	await arch.build(spawn, land.gen, _t.material)
 	var clear := [[Vector2(marker.position.x, marker.position.z), 30.0, 9.5]]
 	var ahead := {spawn: Sights.plan(spawn, land.gen, [])}
-	clear.append_array(Sights.clearings(ahead))
+	clear.append_array(Sights.clearings(ahead, land.gen))
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)

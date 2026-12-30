@@ -13,7 +13,7 @@ const SEEN := 1500.0        # metres
 const RAISED := 1700.0      # and from where they are built
 
 ## Each piece: [sculpt, metres ahead of the gate, metres to the right, size, turn from facing the gate (degrees),
-## leaning (degrees), sunk (share of its height), lifted off the ground (metres), true to stand exactly there].
+## leaning (degrees), sunk (share of its height), lifted off the ground (metres), true to stand exactly there (hanging in the air from 2 m up: measured from the gate)].
 const SIGHTS := {
 	# Two robed watchers with bowed heads, and a hand that did not make it out of the hill.
 	"verdant": [["wonder_onlooker0", 70.0, -31.0, 15.0, 16.0, Vector2(2, -3), 0.05, 0.0],
@@ -56,17 +56,20 @@ const SIGHTS := {
 		["place_ash_ahead", 46.0, 8.6, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
 		["place_ash_shield", 53.0, 7.2, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_kneel", 61.0, 9.0, 1.7, 20.0, Vector2(0, 0), 0.05, 0.0]],
-	# Faces hanging in the air, each looking at whoever comes out.
-	"shimmer": [["place_mask0", 56.0, -19.0, 8.5, 14.0, Vector2(-6, 8), 0.0, 15.0],
-		["place_mask1", 78.0, 21.0, 13.0, -9.0, Vector2(-8, -5), 0.0, 22.0],
-		["place_mask2", 110.0, -2.0, 11.0, 4.0, Vector2(-4, 12), 0.0, 34.0],
-		["place_mask0", 124.0, 60.0, 14.0, -14.0, Vector2(-6, -10), 0.0, 28.0]],
+	# Broken ground that never fell, a stair of it, and one who climbed to the top and stayed.
+	"shimmer": [["wonder_sky_stone", 40.0, 15.0, 0.85, 30.0, Vector2(4, -7), 0.0, 5.5, true],
+		["wonder_sky_stone", 52.0, 7.5, 1.2, 110.0, Vector2(-3, 5), 0.0, 10.5, true],
+		["wonder_sky_stone", 66.0, -2.0, 1.6, 200.0, Vector2(5, 3), 0.0, 16.5, true],
+		["wonder_sky_stone", 84.0, -12.0, 2.1, 290.0, Vector2(-2, -4), 0.0, 23.0, true],
+		["wonder_sky_stone", 112.0, 6.0, 4.6, 40.0, Vector2.ZERO, 0.0, 31.0, true],
+		["wonder_onlooker2", 112.0, 6.0, 9.5, -4.0, Vector2(2, 0), 0.0, 31.5, true],
+		["wonder_onlooker1", 86.0, -11.0, 1.8, 165.0, Vector2(6, 0), 0.0, 23.2, true],
+		["wonder_sky_stone", 100.0, 48.0, 1.8, 70.0, Vector2(8, 5), 0.0, 24.0, true],
+		["wonder_sky_stone", 128.0, -52.0, 2.6, 160.0, Vector2(-5, 7), 0.0, 38.0, true]],
 	# Two giants who hold up a doorway with nothing behind it.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 7.0, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hammer", 58.0, 27.0, 6.5, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
-
-const FLOATING: Array[String] = ["place_mask0", "place_mask1", "place_mask2"]
 
 var _solid := PackedVector3Array()
 
@@ -87,9 +90,9 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 	for p: Array in SIGHTS[region]:
 		i += 1
 		var size: float = float(p[3]) * ([0.85, 1.2, 1.0][i % 3] if again else 1.0)
-		var wide := size * (3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" else 1.0) + 0.6
+		var wide := size * (3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" or p[0] == "wonder_sky_stone" else 1.0) + 0.6
 		var want := at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
-		var spot := Vector3(want.x, gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, float(p[7]) > 4.0, size)
+		var spot := Vector3(want.x, at.y if float(p[7]) > 2.0 else gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, size)
 		if not spot.is_finite():
 			continue
 		var turn := face * Basis(Vector3.UP, PI + deg_to_rad(-float(p[4]) - 6.0 if again else float(p[4]))) * Basis.from_euler(Vector3(deg_to_rad(p[5].x), 0, deg_to_rad(p[5].y)))
@@ -98,7 +101,7 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 
 
 ## The best ground near `want`: level, dry, off the trails and clear of what stands there.
-static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float, clear: Array, floats: bool, size: float) -> Vector3:
+static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float, clear: Array, size: float) -> Vector3:
 	var best := Vector3.INF
 	var least := INF
 	for i in 110:
@@ -112,9 +115,9 @@ static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float
 			var h := gen.height_at(q.x + cos(k * TAU / 8.0) * r, q.z + sin(k * TAU / 8.0) * r)
 			low = minf(low, h)
 			high = maxf(high, h)
-		if low < 0.6 or (not floats and Trails.near_trail(q.x, q.z, wide + 3.0)):
+		if low < 0.6 or Trails.near_trail(q.x, q.z, wide + 3.0):
 			continue
-		var bad := (0.0 if floats else (high - low) / wide) * 22.0 + sqrt(i) * 1.2
+		var bad := (high - low) / wide * 22.0 + sqrt(i) * 1.2
 		for c: Array in clear:
 			var d := (c[0] as Vector2).distance_to(Vector2(q.x, q.z))
 			if d < float(c[1]) + wide and (c[0] as Vector2).distance_to(Vector2(gate.x, gate.z)) > 6.0:
@@ -141,11 +144,11 @@ static func lay_out(gen: BeyondWorldGen, clear: Array) -> Dictionary:
 
 
 ## Bare ground under the pieces, in the form the trees and the grass want it.
-static func clearings(all: Dictionary) -> Array:
+static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 	var out := []
 	for spawn in all:
 		for p: Array in all[spawn]:
-			if p[0] not in FLOATING:
+			if p[1].origin.y - gen.height_at(p[1].origin.x, p[1].origin.z) < 4.0:
 				out.append([Vector2(p[1].origin.x, p[1].origin.z), float(p[2]) + 1.5, float(p[2]) * 0.5])
 	return out
 
@@ -193,7 +196,7 @@ static func stone(region: String) -> ShaderMaterial:
 			"deepwood": [Color(0.36, 0.39, 0.34), Color(0.28, 0.31, 0.26), Color(0.15, 0.22, 0.09), 0.9],
 			"mire": [Color(0.33, 0.35, 0.29), Color(0.25, 0.27, 0.20), Color(0.17, 0.21, 0.07), 0.9],
 			"ashen": [Color(0.17, 0.16, 0.165), Color(0.12, 0.11, 0.115), Color(0.40, 0.38, 0.37), 0.5],
-			"shimmer": [Color(0.72, 0.68, 0.80), Color(0.52, 0.48, 0.66), Color(0.86, 0.82, 0.94), 0.3],
+			"shimmer": [Color(0.80, 0.77, 0.76), Color(0.66, 0.60, 0.66), Color(0.52, 0.40, 0.66), 0.45],
 			"stonehorn": [Color(0.47, 0.46, 0.44), Color(0.37, 0.36, 0.35), Color(0.33, 0.35, 0.18), 0.6]}.get(region, [Color(0.5, 0.48, 0.44), Color(0.4, 0.38, 0.35), Color(0.3, 0.3, 0.25), 0.4])
 		m.set_shader_parameter("base", c[0])
 		m.set_shader_parameter("band", c[1])
