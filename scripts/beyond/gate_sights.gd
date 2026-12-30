@@ -123,14 +123,30 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 	for p: Array in SIGHTS[region]:
 		i += 1
 		var size: float = float(p[3]) * ([0.85, 1.2, 1.0][i % 3] if again else 1.0)
-		var wide := size * (3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" or p[0] == "wonder_sky_stone" else 1.0) + 0.6
+		var round_: float = 3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" or p[0] == "wonder_sky_stone" else 1.4 if p[0] == "place_leviathan_skull" else 1.05
+		var wide := size * round_ + 0.6
 		var want := at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
 		var spot := Vector3(want.x, at.y if float(p[7]) > 2.0 else gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, size)
+		for smaller in 2:      # no room between the trails: a smaller one still fits
+			if spot.is_finite():
+				break
+			size *= 0.72
+			wide = size * round_ + 0.6
+			spot = _spot(gen, at, want, wide, clear, size)
 		if not spot.is_finite():
 			continue
 		var turn := face * Basis(Vector3.UP, PI + deg_to_rad(-float(p[4]) - 6.0 if again else float(p[4]))) * Basis.from_euler(Vector3(deg_to_rad(p[5].x), 0, deg_to_rad(p[5].y)))
 		out.append([p[0], Transform3D(turn.scaled_local(Vector3.ONE * size), spot + Vector3.UP * (float(p[7]) - float(p[6]) * size * 3.0)), wide])
 	return out
+
+
+## Does a trail run through this round? (Trails.near_trail alone only sees 6 m.)
+static func _on_way(q: Vector3, wide: float) -> bool:
+	for i in maxi(ceili(wide * wide / 14.0), 1):
+		var r := wide * sqrt((i + 0.5) / maxf(ceilf(wide * wide / 14.0), 1.0))
+		if Trails.near_trail(q.x + cos(i * 2.4) * r, q.z + sin(i * 2.4) * r, 4.0):
+			return true
+	return false
 
 
 ## The best ground near `want`: level, dry, off the trails and clear of what stands there.
@@ -148,13 +164,14 @@ static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float
 			var h := gen.height_at(q.x + cos(k * TAU / 8.0) * r, q.z + sin(k * TAU / 8.0) * r)
 			low = minf(low, h)
 			high = maxf(high, h)
-		if low < 0.6 or Trails.near_trail(q.x, q.z, wide + 3.0):
+		if low < 0.6 or _on_way(q, wide + 2.0):
 			continue
 		var bad := (high - low) / wide * 22.0 + sqrt(i) * 1.2
 		for c: Array in clear:
 			var d := (c[0] as Vector2).distance_to(Vector2(q.x, q.z))
-			if d < float(c[1]) + wide and (c[0] as Vector2).distance_to(Vector2(gate.x, gate.z)) > 6.0:
-				bad += 60.0
+			var over := float(c[1]) + wide - d      # a landmark's wide round may be entered a little, a camp's hardly
+			if over > 0.0 and (c[0] as Vector2).distance_to(Vector2(gate.x, gate.z)) > 6.0:
+				bad += 60.0 * minf(over / (float(c[1]) * 0.45), 1.0)
 		if bad < least and size > 2.0:      # a hill between it and the gate would hide it
 			var eye := gate.y + 2.0
 			var steepest := -INF
