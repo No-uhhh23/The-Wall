@@ -176,6 +176,13 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout. Most
+  likely the bot leaned on a wall 6 to 9 m from him (overnight/tools or tools/tour_corner.gd); the bot is led round now. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
+  over him, you are put beside him. It prints "[intro] ... stood still" with everybody's place. Test: tour_guard_test (3 min).
+- Item 124: nothing hangs beside the gates beyond. The crag reads the land (`BeyondArch.land`): boulders and spurs stand on it
+  (`_laid`), the big masses' feet go down after it (`rooted`). Slates' piles are stacked flat by each stone's own size, the geode's
+  fallen crystal lies on the ground. Test: beyond_arch_test (`_hanging`). Pictures without the whole land, 1.5 min:
+  overnight/tools/studio124.gd.
 - Item 123: the cragback goes faster by longer strides (`MountSprawl.stride`, at most 3.4 a second instead of 4.6), its feet
   sound when they really land (`MountSprawl.offset`), one heavy thump for each pair. The "!" over a perilous attacker grows with
   its height and has a pale edge outside the dark one; the plain attack mark has a dark outer line, so it shows on snow; a

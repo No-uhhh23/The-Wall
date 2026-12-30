@@ -9,6 +9,8 @@ extends Node
 
 signal arrived
 
+var awaited := false         # somebody waits for them to arrive
+
 ## Turn to face this node when idle and it is within `notice_range`.
 var watch: Node3D
 var notice_range := 9.0
@@ -61,7 +63,16 @@ func go_to(point: Vector3, leading: Node3D = null) -> void:
 	_last_pos = body.global_position
 	_best_dist = INF
 	_best_t = 0.0
+	awaited = true
 	await arrived
+	awaited = false
+
+
+## They got stuck in a way nobody thought of: put where they were going, and whoever waits for them goes on.
+func give_up() -> void:
+	place(_final)
+	stop()
+	arrived.emit()
 
 
 ## No bumping into each other until they are apart again.

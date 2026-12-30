@@ -240,6 +240,8 @@ func _tour() -> bool:
 	var lines := 0
 	var inside := false
 	var t := 0.0
+	var near := INF      # how close to where it is going it has come, and for how long no closer
+	var held := 0.0
 	drive(true)
 	while t < 500.0 and director._stage != "bed":
 		var mark = hosts._waypoint_target
@@ -255,7 +257,13 @@ func _tour() -> bool:
 		to.y = 0.0
 		inside = inside or (door and to.length() < 0.8)
 		player().move_intent = to.normalized() if to.length() > (0.6 if door else 3.0) else Vector3.ZERO
-		if to.length() > 9.0:
+		held = held + 0.05 if to.length() > 3.0 and to.length() > near - 0.2 else 0.0
+		near = minf(near, to.length()) if held > 0.0 else to.length()
+		if to.length() > 9.0 or held > 3.0:      # it walks straight on, and can lean on a wall for ever
+			if to.length() <= 9.0:
+				print("[playtest] led round a wall %.1f m from %s at %s" % [to.length(), goal, player().global_position])
+			held = 0.0
+			near = INF
 			put(goal - to.normalized() * 2.5 + Vector3(0, 0.5, 0))
 		if talk.is_open:
 			if talk._waiting_choice:
@@ -266,7 +274,7 @@ func _tour() -> bool:
 				lines += 1
 		await wait(0.05)
 		t += 0.05
-	if director._stage != "bed":      # happened once in 26 tours (Dec 30), after the practice bout, cause not found
+	if director._stage != "bed":      # once in 26 tours (Dec 30): most likely it leaned on a wall 6 to 9 m from Odric
 		var g: Node = hosts.brain_of(hosts.guide)
 		print("[playtest] tour stuck: you %s, guide %s (walking %s to %s), stops %s, talk open %s, asked %s, busy %s, mark %s, duel %s, paused %s" % [player().global_position,
 			hosts.guide.global_position, g._moving, g._final, director._stops, talk.is_open, talk._waiting_choice, hosts._busy, hosts._waypoint_target, Combat.duels.size(), paused])
