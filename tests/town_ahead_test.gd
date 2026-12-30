@@ -57,6 +57,8 @@ func _run() -> void:
 	for m: MultiMeshInstance3D in town.find_children("*", "MultiMeshInstance3D", true, false):
 		kept += int(m.multimesh != null and m.multimesh.has_meta(Strewn.KEPT))
 	check(kept == 0, "grass, stones and flowers got their places back (%d did not)" % kept)
+	var meadow := root.find_child("Meadow", true, false)
+	check(meadow != null and meadow.get_child_count() > 100, "the stored town has its meadow")
 	print("RESULT town_ahead_test: %d failures" % fails)
 	OS.kill(OS.get_process_id())
 

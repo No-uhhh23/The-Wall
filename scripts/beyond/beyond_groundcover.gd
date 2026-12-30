@@ -32,26 +32,36 @@ const MUSHROOMS := 6          # troops of their own; every third is red
 
 const SPROUTS := 6            # crystal shoots pushing up through the Shimmerglass
 
-enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, GLOWCAP, PEBBLE, SPROUT }
+enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, GLOWCAP, PEBBLE, SPROUT, WEED }
 
-## What grows for each flower: [Herbs kind, petal colour]
+## What grows for each flower: [Herbs kind, petal colour]. One kind holds a patch, with a few strays from
+## the others (_kind_at), so a meadow changes as you walk and never by the square.
 const FLOWERS := {
-	Item.FLOWER_Y: [["meadow", Color(0.98, 0.76, 0.14)], ["meadow", Color(0.95, 0.52, 0.16)], ["daisy", Color(0.97, 0.80, 0.28)]],
-	Item.FLOWER_W: [["daisy", Color(0.95, 0.94, 0.89)], ["bells", Color(0.88, 0.90, 0.95)], ["daisy", Color(0.94, 0.82, 0.86)]],
-	Item.FLOWER_V: [["bells", Color(0.52, 0.42, 0.90)], ["bells", Color(0.72, 0.40, 0.82)], ["meadow", Color(0.46, 0.52, 0.93)]],
+	Item.FLOWER_Y: [["meadow", Color(0.98, 0.76, 0.14)], ["poppy", Color(0.86, 0.15, 0.08)], ["daisy", Color(0.97, 0.80, 0.28)],
+		["spire", Color(0.95, 0.80, 0.30)], ["meadow", Color(0.95, 0.52, 0.16)], ["globe", Color(0.96, 0.70, 0.12)]],
+	Item.FLOWER_W: [["daisy", Color(0.88, 0.87, 0.80)], ["umbel", Color(0.86, 0.85, 0.75)], ["globe", Color(0.92, 0.60, 0.70)],
+		["bells", Color(0.88, 0.90, 0.95)], ["carpet", Color(0.86, 0.86, 0.84)], ["daisy", Color(0.94, 0.76, 0.84)]],
+	Item.FLOWER_V: [["bells", Color(0.52, 0.42, 0.90)], ["spire", Color(0.74, 0.34, 0.66)], ["carpet", Color(0.34, 0.46, 0.92)],
+		["globe", Color(0.62, 0.30, 0.72)], ["meadow", Color(0.46, 0.52, 0.93)], ["spire", Color(0.40, 0.42, 0.88)]],
 }
+## Tall grasses, a stand of each: see _tall_grass().
+const TALL := ["fescue", "oat", "broad", "foxtail", "rush"]
+const TALL_FAR := [Color(1.0, 0.98, 0.72), Color(1.15, 1.02, 0.72), Color(0.8, 0.95, 0.6), Color(1.0, 0.95, 0.66), Color(0.80, 0.93, 0.62)]      # their colours past PEBBLE_NEAR
+## Where only some of them grow: nothing lush on dry ground.
+const TALL_IN := {BeyondWorldGen.Biome.BADLANDS: [0, 1, 3], BeyondWorldGen.Biome.EVERFALL: [0, 1, 2, 3], BeyondWorldGen.Biome.HIGHLANDS: [0, 1, 2, 3]}
+const WEEDS := ["dock", "nettle", "dock", "nettle"]
 
 const B := BeyondWorldGen.Biome
 ## Per biome: { Item: chance per attempt }
 const DENSITY := {
-	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.07, Item.FLOWER_W: 0.07, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.01},
-	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
+	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.10, Item.FLOWER_Y: 0.085, Item.FLOWER_W: 0.085, Item.FLOWER_V: 0.07, Item.WEED: 0.05, Item.PEBBLE: 0.03},
+	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.WEED: 0.03, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
 	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.018},
 	B.BADLANDS: {Item.GRASS: 0.14, Item.GRASS_TALL: 0.03, Item.PEBBLE: 0.07},
 	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
 	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.09, Item.FLOWER_W: 0.04, Item.PEBBLE: 0.01, Item.SPROUT: 0.07},
-	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.03, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.03},
+	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.03, Item.FLOWER_V: 0.05, Item.WEED: 0.02, Item.PEBBLE: 0.03},
 	B.EVERFALL: {Item.GRASS: 0.32, Item.GRASS_TALL: 0.06, Item.FERN: 0.09, Item.MUSHROOM: 0.03, Item.PEBBLE: 0.012},
 	B.SALTMIRROR: {Item.PEBBLE: 0.018},
 	B.NIGHTFOLD: {Item.GRASS: 0.42, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.02, Item.GLOWCAP: 0.10, Item.FERN: 0.05, Item.PEBBLE: 0.012},
@@ -73,7 +83,8 @@ var _recheck := 0.0
 var _job := {}                # the cell being built: its key and state
 var _refreshing := 0          # refresh_now() still going over several frames
 var _turf_far: Mesh
-var _far := {}         # item key -> the plain mesh for a distance
+var _far := {}         # item key -> the plain mesh for a distance, shared by kinds that look alike from there
+var _dye := {}         # item key -> the colour that shared mesh takes
 var _turf_mat: ShaderMaterial
 var _turf_rim: ShaderMaterial      # the same turf on the ground round the squares (BeyondRimLand)
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
@@ -235,7 +246,27 @@ func _rows(job: Dictionary, count: int) -> bool:
 				_place(Item.GRASS, b, x, y, z, rng, items, job.near)
 			if pick >= 0 and pick != Item.GRASS:
 				_place(pick, b, x, y, z, rng, items, job.near)
+				_company(pick, b, x, z, rng, items, job.near)
 	return job.row >= steps
+
+
+## Seedlings stand by the plant they came from, chips by the stone they broke off.
+func _company(item: int, b: int, x: float, z: float, rng: RandomNumberGenerator, items: Dictionary, near: Array) -> void:
+	var n := 0
+	var reach := 0.7
+	if item in FLOWERS:
+		n = rng.randi_range(0, 4)
+	elif item == Item.GRASS_TALL:
+		n = rng.randi_range(0, 2)
+	elif item == Item.PEBBLE:
+		n = int(6.0 * pow(rng.randf(), 1.6))
+		reach = 0.9
+	for k in n:
+		var a := rng.randf() * TAU
+		var d := reach * (0.35 + rng.randf())
+		var px := x + cos(a) * d
+		var pz := z + sin(a) * d
+		_place(item, b, px, gen.height_at(px, pz), pz, rng, items, near, rng.randf_range(0.35, 0.8))
 
 
 ## Does a wall, floor or stone of a landmark cover this square metre? Asked of
@@ -269,14 +300,50 @@ static func _drift(item: int, x: float, z: float) -> float:
 		_drifts.seed = BeyondWorldGen.SEED
 		_drifts.frequency = 0.075
 		_drifts.fractal_octaves = 2
-	return smoothstep(-0.12, 0.42, _drifts.get_noise_2d(x + item * 911.0, z - item * 577.0)) * 3.0
+	var n := _drifts.get_noise_2d(x + item * 911.0, z - item * 577.0)
+	if item == Item.GRASS_TALL or item in FLOWERS:
+		return smoothstep(-0.04, 0.24, n) * 4.4      # drifts you can see from afar, and open lawn between them
+	return smoothstep(-0.12, 0.42, n) * 3.0
+
+
+## Which of `count` kinds holds the ground here: ragged patches some 15 m wide.
+static var _patches: FastNoiseLite
+
+static func _kind_at(item: int, x: float, z: float, count: int) -> int:
+	if _patches == null:
+		_patches = FastNoiseLite.new()
+		_patches.seed = BeyondWorldGen.SEED + 9
+		_patches.noise_type = FastNoiseLite.TYPE_CELLULAR
+		_patches.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+		_patches.frequency = 0.065
+		_patches.fractal_type = FastNoiseLite.FRACTAL_NONE
+		_patches.domain_warp_enabled = true
+		_patches.domain_warp_amplitude = 9.0
+		_patches.domain_warp_frequency = 0.09
+	return posmod(int((_patches.get_noise_2d(x + item * 313.0, z + item * 701.0) + 1.0) * 5000.0), count)
+
+
+## Every kind in a square is a draw of its own: the two most common of each sort stay, and the odd ones
+## out become the commonest.
+static func _few_kinds(items: Dictionary) -> Dictionary:
+	var sorts := {}
+	for key: int in items:
+		sorts.get_or_add(key % VARIANT, []).append(key)
+	for keys: Array in sorts.values():
+		keys.sort_custom(func(a: int, b: int) -> bool: return items[a].size() > items[b].size() or (items[a].size() == items[b].size() and a < b))
+		for k in range(1, keys.size()):
+			if k > 1 or items[keys[k]].size() < 4:
+				items[keys[0]].append_array(items[keys[k]])
+				items.erase(keys[k])
+	return items
 
 
 func _finish(job: Dictionary) -> void:
 	if not is_instance_valid(job.root):
 		return   # walked away from it meanwhile
 	var root: Node3D = job.root
-	var items: Dictionary = job.items
+	var items: Dictionary = _few_kinds(job.items)
+	var afar := {}      # plain mesh -> what it stands in for: from a distance the kinds of a square share theirs
 	for item in items:
 		var list: Array = items[item]
 		var mm := MultiMesh.new()
@@ -300,20 +367,12 @@ func _finish(job: Dictionary) -> void:
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			mmi.visibility_range_end = PEBBLE_NEAR
 			mmi.visibility_range_end_margin = 0.0
-			var few := MultiMesh.new()
-			few.transform_format = MultiMesh.TRANSFORM_3D
-			few.use_colors = true
-			few.mesh = _far[item]
-			few.instance_count = mm.instance_count
-			for n in list.size():
-				few.set_instance_transform(n, list[n][0])
-				few.set_instance_color(n, list[n][1])
-			var away := MultiMeshInstance3D.new()
-			away.multimesh = few
-			away.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			away.visibility_range_begin = PEBBLE_NEAR
-			away.visibility_range_end = RADIUS - 6.0
-			root.add_child(away)
+			if not afar.has(_far[item]):
+				afar[_far[item]] = []
+			var dye: Color = _dye.get(item, Color.WHITE)
+			var petals: bool = FLOWERS.has(item % VARIANT)      # their stems stay green (plant_card_body)
+			for e: Array in list:
+				afar[_far[item]].append([e[0], e[1], dye] if petals else [e[0], e[1] * dye])
 		if item == Item.GRASS and _turf_far:
 			var round_it := _rim_turf_for(job.origin)
 			mmi.material_override = round_it
@@ -335,9 +394,27 @@ func _finish(job: Dictionary) -> void:
 			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			far.visibility_range_begin = TURF_NEAR
 			root.add_child(far)
+	for mesh: Mesh in afar:
+		var few := MultiMesh.new()
+		few.transform_format = MultiMesh.TRANSFORM_3D
+		few.use_colors = true
+		few.use_custom_data = afar[mesh][0].size() > 2
+		few.mesh = mesh
+		few.instance_count = afar[mesh].size()
+		for n in few.instance_count:
+			few.set_instance_transform(n, afar[mesh][n][0])
+			few.set_instance_color(n, (afar[mesh][n][1] as Color).srgb_to_linear())
+			if few.use_custom_data:
+				few.set_instance_custom_data(n, (afar[mesh][n][2] as Color).srgb_to_linear())
+		var away := MultiMeshInstance3D.new()
+		away.multimesh = few
+		away.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		away.visibility_range_begin = PEBBLE_NEAR
+		away.visibility_range_end = RADIUS - 6.0
+		root.add_child(away)
 
 
-func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGenerator, items: Dictionary, near: Array) -> void:
+func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGenerator, items: Dictionary, near: Array, share := 1.0) -> void:
 	var p := Vector2(x, z)
 	for cl in near:
 		if cl.size() > 3:
@@ -384,10 +461,16 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			elif b == B.SHORE:
 				col = g.lerp(Color(0.5, 0.52, 0.4), 0.5)   # grey, salt-bitten
 			if item == Item.GRASS_TALL:
-				col = col.lightened(0.3)   # its thin blades drink up the light
+				s = rng.randf_range(0.7, 1.6)
+				col = col.lightened(0.3) * rng.randf_range(0.82, 1.12)
+				if b == B.BADLANDS:
+					col *= Color(1.12, 0.90, 0.92)      # nothing green left in it
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
-			s = rng.randf_range(0.6, 1.4)
-			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
+			s = rng.randf_range(0.8, 1.75)
+			col = Color(1, 1, 1).lerp([Color(1.0, 0.82, 0.84), Color(0.84, 0.88, 1.0), Color(0.80, 0.78, 0.74)][rng.randi() % 3], rng.randf())
+		Item.WEED:
+			s = rng.randf_range(0.6, 1.6)
+			col = Color(0.95, 1.0, 0.85).lerp(Color(0.78, 0.68, 0.5), pow(rng.randf(), 2.0))
 		Item.FERN:
 			s = rng.randf_range(0.7, 1.4)
 			col = Color(0.3, 0.42, 0.18).lerp(Color(0.46, 0.46, 0.2), rng.randf())
@@ -405,20 +488,28 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			basis = _basis_up(nrm.lerp(Vector3.UP, 0.5).normalized()) * Basis(Vector3.UP, rng.randf() * TAU)
 		Item.PEBBLE:
 			# Mostly small, now and then a big one; the shader colours them.
-			s = 0.35 + 1.5 * pow(rng.randf(), 3.0)
+			s = 0.3 + 1.6 * pow(rng.randf(), 2.4)
+			var hue := rng.randf()
+			col = Color(1.0, 0.90, 0.78).lerp(Color(0.86, 0.95, 1.0), hue) if rng.randf() < 0.8 else Color(1.0, 0.84, 0.74)
 			basis = _basis_up(nrm) * Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15)))
-			basis = basis * Basis.from_scale(Vector3(rng.randf_range(0.8, 1.25), rng.randf_range(0.75, 1.2), rng.randf_range(0.8, 1.25)))
+			basis = basis * Basis.from_scale(Vector3(rng.randf_range(0.7, 1.4), rng.randf_range(0.55, 1.35), rng.randf_range(0.7, 1.4)))
+	s *= share
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - (0.0 if item in [Item.GRASS, Item.PEBBLE] else 0.05), z))
 	# Two sculpts a cell keep it to a couple of draws; neighbours use others.
 	var key := item
 	if item == Item.PEBBLE:
-		key += VARIANT * BeyondRocks.variant_for(b, posmod(floori(x / CELL) * 7 + floori(z / CELL) * 3, 1000) + rng.randi() % 2)
+		key += VARIANT * BeyondRocks.pebble_for(b, _kind_at(item, x, z, 64), floori(x / CELL) * 7 + floori(z / CELL) * 3 + rng.randi() % 2)
 	elif item == Item.SPROUT:
 		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 7, SPROUTS)
 	elif item == Item.REEDS:
 		key += VARIANT * posmod(floori(x / CELL) * 3 + floori(z / CELL) * 5 + rng.randi() % 2, REED_STANDS)
 	elif item in FLOWERS:
-		key += VARIANT * posmod(floori(x / CELL) * 3 + floori(z / CELL) * 5 + item, FLOWERS[item].size())
+		key += VARIANT * ((_kind_at(item, x, z, FLOWERS[item].size()) + (1 if rng.randf() < 0.1 else 0)) % FLOWERS[item].size())
+	elif item == Item.GRASS_TALL:
+		var here: Array = TALL_IN.get(b, range(TALL.size()))
+		key += VARIANT * int(here[(_kind_at(item, x, z, here.size()) + (1 if rng.randf() < 0.1 else 0)) % here.size()])
+	elif item == Item.WEED:
+		key += VARIANT * _kind_at(item, x, z, WEEDS.size())
 	elif item == Item.MUSHROOM:
 		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 3, MUSHROOMS)
 	if not items.has(key):
@@ -473,13 +564,18 @@ func _make_meshes() -> void:
 	rng.seed = BeyondWorldGen.SEED + 501
 	_meshes[Item.GRASS] = _grass(rng, 8, 0.28, 0.6, 0.55, plant)
 	var land: ShaderMaterial = scene.terrain.material if _art and scene.get("terrain") else null
-	_meshes[Item.GRASS_TALL] = _grass(rng, 30, 0.45, 1.05, 0.75, plant, 0.4)
+	for k in TALL.size():
+		_meshes[Item.GRASS_TALL + VARIANT * k] = _tall_grass(rng, TALL[k], plant)
+	var tuft := _grass(rng, 9, 0.45, 0.95, 0.7, plant, 0.55)
 	# Wild flowers with real petals near by, plain stars further off.
+	var star: Mesh = _flower(rng, Color.WHITE, Color(0.9, 0.75, 0.5), plant)
+	var candle: Mesh = _flower(rng, Color.WHITE, Color.WHITE, plant, true)
 	for item: int in FLOWERS:
 		for k in FLOWERS[item].size():
-			var tint: Color = FLOWERS[item][k][1]
-			_meshes[item + VARIANT * k] = _wildflower(FLOWERS[item][k][0], k + item, tint, plant)
-			_far[item + VARIANT * k] = _flower(rng, tint, Color(0.9, 0.62, 0.2), plant)
+			_meshes[item + VARIANT * k] = Herbs.dyed(FLOWERS[item][k][0], k + item, FLOWERS[item][k][1], plant)
+		await Pace.rest("ground cover meshes")
+	for k in WEEDS.size():
+		_meshes[Item.WEED + VARIANT * k] = Herbs.dyed(WEEDS[k], k, Color.WHITE, plant)
 	for k in SPROUTS:
 		await Pace.rest("ground cover meshes")
 		var druse := CrystalCluster.build(8100 + k * 13, 0.55, [0.4, 1.0, 0.8][k % 3])
@@ -500,14 +596,20 @@ func _make_meshes() -> void:
 	if NatureMats.available():
 		stone = BeyondRocks.material("pebble")
 	for cut in BeyondRocks.Cut.size():
-		for k in BeyondRocks.PER_CUT:
-			var key: int = Item.PEBBLE + VARIANT * (cut * BeyondRocks.PER_CUT + k)
+		for k in BeyondRocks.PEBBLES:
+			var key: int = Item.PEBBLE + VARIANT * (cut * BeyondRocks.PEBBLES + k)
 			_meshes[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone)
-			_far[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone, true)
+			_far[key] = BeyondRocks.pebble(500 + cut * 10, cut, stone, true) if k == 0 else _far[key - VARIANT * k]
 		await Pace.rest("ground cover meshes")
 	await Pace.rest("ground cover meshes")
 	if _art:
-		_meshes[Item.GRASS_TALL] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL], false)
+		tuft = PlantMesh.ground_from(tuft, false)
+		star = PlantMesh.ground_from(star, true, true)
+		candle = PlantMesh.ground_from(candle, true, true)
+		for k in TALL.size():
+			_meshes[Item.GRASS_TALL + VARIANT * k] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL + VARIANT * k], true)
+		for k in WEEDS.size():
+			_meshes[Item.WEED + VARIANT * k] = PlantMesh.ground_from(_meshes[Item.WEED + VARIANT * k], true)
 		if land:
 			await Pace.rest("ground cover meshes")
 			await _make_turf(land)
@@ -521,9 +623,18 @@ func _make_meshes() -> void:
 			for k in FLOWERS[item].size():
 				var key: int = item + VARIANT * k
 				_meshes[key] = PlantMesh.ground_from(_meshes[key], true)
-				_far[key] = PlantMesh.ground_from(_far[key], true)
 				await Pace.rest("ground cover meshes")
 		_meshes[Item.FERN] = PlantMesh.ground_fern()
+	for k in TALL.size():
+		_far[Item.GRASS_TALL + VARIANT * k] = tuft
+		_dye[Item.GRASS_TALL + VARIANT * k] = TALL_FAR[k]
+	for k in WEEDS.size():
+		_far[Item.WEED + VARIANT * k] = tuft
+		_dye[Item.WEED + VARIANT * k] = Color(0.38, 0.5, 0.26)
+	for item: int in FLOWERS:
+		for k in FLOWERS[item].size():
+			_far[item + VARIANT * k] = candle if FLOWERS[item][k][0] == "spire" else star
+			_dye[item + VARIANT * k] = FLOWERS[item][k][1]
 
 
 ## Null for a cell of the squares: the turf's own material does.
@@ -564,22 +675,6 @@ func _make_turf(land: ShaderMaterial) -> void:
 	_turf_far.surface_set_material(0, _turf_mat)
 
 
-## A plant from the herb garden with its petals dyed, for the ground's own material.
-static func _wildflower(kind: String, variant: int, tint: Color, mat: Material) -> ArrayMesh:
-	var a := Herbs.mesh(kind, variant).surface_get_arrays(0)
-	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	for i in c.size():
-		var t := c[i].a
-		c[i] = c[i].lightened(0.16 * (1.0 - t))   # out in the sun the greens stand paler
-		c[i] = Color(c[i].r * lerpf(1.0, tint.r, t), c[i].g * lerpf(1.0, tint.g, t), c[i].b * lerpf(1.0, tint.b, t))
-	a[Mesh.ARRAY_COLOR] = c
-	a[Mesh.ARRAY_TEX_UV] = null
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, mat)
-	return m
-
-
 ## One tapered, slightly curved blade from `base` leaning toward `lean`.
 static func _blade(st: SurfaceTool, base: Vector3, lean: Vector3, h: float, w: float, c0: Color, c1: Color) -> void:
 	var side := Vector3(-lean.z, 0, lean.x).normalized() * w * 0.5
@@ -615,16 +710,111 @@ static func _grass(rng: RandomNumberGenerator, blades: int, hmin: float, hmax: f
 	return m
 
 
-static func _flower(rng: RandomNumberGenerator, petal: Color, heart: Color, mat: Material) -> ArrayMesh:
+## Five grasses that share no outline. Colours are times the ground's own (_place).
+static func _tall_grass(rng: RandomNumberGenerator, kind: String, mat: Material) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stem := Color(0.28, 0.45, 0.2)
+	# blades, height, spread, how far they fall outward, width, foot and tip colour
+	var plan: Array = {
+		"fescue": [34, Vector2(0.30, 0.62), 0.30, Vector2(0.5, 1.5), 0.020, Color(0.50, 0.56, 0.34), Color(0.98, 0.98, 0.70)],
+		"oat": [16, Vector2(0.28, 0.55), 0.34, Vector2(0.4, 1.0), 0.030, Color(0.46, 0.54, 0.30), Color(0.92, 0.94, 0.60)],
+		"broad": [20, Vector2(0.24, 0.55), 0.42, Vector2(0.5, 1.4), 0.056, Color(0.28, 0.42, 0.20), Color(0.58, 0.80, 0.42)],
+		"foxtail": [18, Vector2(0.25, 0.6), 0.40, Vector2(0.3, 0.9), 0.034, Color(0.44, 0.52, 0.28), Color(0.88, 0.94, 0.58)],
+		"rush": [26, Vector2(0.45, 0.95), 0.22, Vector2(0.05, 0.45), 0.017, Color(0.36, 0.46, 0.29), Color(0.64, 0.78, 0.48)],
+	}[kind]
+	for k: int in plan[0]:
+		var a := rng.randf() * TAU
+		var base := Vector3(cos(a), 0, sin(a)) * sqrt(rng.randf()) * float(plan[2]) * 0.5
+		a += rng.randfn(0.0, 0.5)
+		var tip: Color = (plan[6] as Color).lerp(Color(1.12, 0.96, 0.62), pow(rng.randf(), 3.0)) * rng.randf_range(0.85, 1.1)
+		_arc(st, base, Vector3(cos(a), 0, sin(a)) * rng.randf_range(plan[3].x, plan[3].y), rng.randf_range(plan[1].x, plan[1].y), float(plan[4]) * rng.randf_range(0.7, 1.2), plan[5], tip)
+	var straw := Color(1.18, 1.02, 0.66)
+	if kind == "oat":      # long stalks bowed by loose, hanging ears
+		for k in 7:
+			var a := k * 2.4 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a))
+			var h := rng.randf_range(0.75, 1.15)
+			var lean := d * rng.randf_range(0.25, 0.6)
+			_arc(st, d * 0.05, lean, h, 0.011, plan[5], straw)
+			for j in 9:
+				var t := 0.62 + 0.38 * j / 8.0
+				var at := d * 0.05 + _arc_at(lean, h, t, true)
+				var b := a + (1.0 if j % 2 else -1.0) * rng.randf_range(0.5, 1.5)
+				_blade(st, at + Vector3(cos(b), -2.2, sin(b)) * 0.02, Vector3(cos(b), 0, sin(b)) * -0.7, 0.062, 0.02, straw * 0.8, straw * 1.08)
+	elif kind == "foxtail":      # upright stalks with a soft round tail
+		for k in 8:
+			var a := k * 2.4 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a))
+			var h := rng.randf_range(0.55, 0.95)
+			var lean := d * rng.randf_range(0.05, 0.3)
+			var tail := Color(1.02, 0.84, 0.62).lerp(Color(0.86, 0.80, 0.58), rng.randf())
+			_arc(st, d * 0.08, lean, h, 0.011, plan[5], straw)
+			for j in 3:
+				var b := a + j * PI / 3.0
+				var s := Vector3(cos(b), 0, sin(b)) * 0.013
+				var p0 := d * 0.08 + _arc_at(lean, h, 0.86, true)
+				var p1 := d * 0.08 + _arc_at(lean, h, 1.0) + Vector3(0, 0.03, 0)
+				var m := p0.lerp(p1, 0.4)
+				for v: Array in [[p0, 0.7], [m + s, 1.0], [p1, 1.12], [p0, 0.7], [p1, 1.12], [m - s, 1.0]]:
+					st.set_color(tail * float(v[1]))
+					st.set_normal(Vector3.UP)
+					st.add_vertex(v[0])
+	elif kind == "rush":      # a brown tuft on the side of some of them
+		for k in 7:
+			var a := k * 2.4 + rng.randf()
+			var at := Vector3(cos(a) * 0.09, rng.randf_range(0.5, 0.75), sin(a) * 0.09)
+			for j in 4:
+				_blade(st, at, Vector3(cos(a + j), 0, sin(a + j)) * 0.9, 0.05, 0.016, Color(0.62, 0.42, 0.26), Color(0.9, 0.66, 0.40))
+	var out := st.commit()
+	out.surface_set_material(0, mat)
+	return out
+
+
+static func _arc_at(lean: Vector3, h: float, t: float, on_blade := false) -> Vector3:
+	if on_blade:      # on the three straight pieces the blade is made of
+		var k := minf(floorf(t * 3.0), 2.0)
+		return _arc_at(lean, h, k / 3.0).lerp(_arc_at(lean, h, (k + 1.0) / 3.0), t * 3.0 - k)
+	return Vector3(0, h * (t - 0.22 * lean.length() * t * t * t), 0) + lean * h * t * t * 0.6
+
+
+## A blade in three pieces that bows over: `lean` is how far and which way.
+static func _arc(st: SurfaceTool, base: Vector3, lean: Vector3, h: float, w: float, c0: Color, c1: Color) -> void:
+	var side := Vector3(-lean.z, 0, lean.x).normalized() * w * 0.5
+	var last := [base - side, base + side, c0]
+	for k in range(1, 4):
+		var t := k / 3.0
+		var p := base + _arc_at(lean, h, t)
+		var s: Vector3 = side * float([1.0, 1.0, 0.75, 0.0][k])
+		var c := c0.lerp(c1, t)
+		var tri := [[last[0], last[2]], [last[1], last[2]], [p + s, c]]
+		if k < 3:
+			tri.append_array([[last[0], last[2]], [p + s, c], [p - s, c]])
+		for v: Array in tri:
+			st.set_color(v[1])
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v[0])
+		last = [p - s, p + s, c]
+
+
+## From a distance: four flowers as stars, or (`tall`) two candles.
+static func _flower(rng: RandomNumberGenerator, petal: Color, heart: Color, mat: Material, tall := false) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stem := Color(0.28, 0.45, 0.2, 0.0)      # alpha: how much it takes the flower's colour
+	heart.a = 0.0
 	for k in 4:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.0, 0.25)
 		var base := Vector3(cos(a) * r, 0, sin(a) * r)
 		var h := rng.randf_range(0.3, 0.5)
 		var lean := Vector3(cos(a), 0, sin(a)) * 0.15
+		if tall:
+			if k < 2:
+				h = rng.randf_range(0.6, 0.9)
+				_blade(st, base * 0.4, lean, h * 0.5, 0.035, stem.darkened(0.2), stem)
+				for turn: float in [0.0, PI * 0.5]:
+					_blade(st, base * 0.4 + Vector3(0, h * 0.4, 0), Vector3(cos(a + turn), 0, sin(a + turn)) * 0.04, h * 0.6, 0.1, petal.darkened(0.15), petal)
+			continue
 		_blade(st, base, lean, h, 0.035, stem.darkened(0.2), stem)
 		# Head: a small flat star of petals facing up.
 		var top := base + Vector3(0, h, 0) + lean * h * 0.5
