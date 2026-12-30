@@ -11,15 +11,20 @@ const Fx := preload("res://scripts/polish/weather_fx.gd")
 const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
 const BY_BIOME := ["rain", "rain", "blizzard", "sandstorm", "rain", "ashfall", "glassfall", "rain", "rain", "glassfall", "ashfall", "rain"]
 ## fog density added, fog tint, sun and ambient multipliers, cloud cover, wind, monster sight, sound beds,
-## the lid of cloud over the whole sky ("gloom") and its colour ("lid", of the clouds' own shade)
+## the lid of cloud over the whole sky ("gloom") and its colour ("lid", of the clouds' own shade).
+## "veil": a storm so thick that after dark it hides the land as it does by day, in air of its own colour, "night_air"
+## (linear, times the veil), and "glow" is what that air adds to the light on the ground: snow under a moon, ash over
+## embers. The others melt into the night sky behind them.
 const KINDS := {
 	"rain": {"gloom": 1.0, "lid": Vector3(0.54, 0.58, 0.52), "fog": 0.0032, "tint": Color(0.62, 0.68, 0.73), "sun": 0.38, "ambient": 0.92, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
 		"say": "Rain comes in. It hides your steps, and theirs."},
 	"blizzard": {"gloom": 0.35, "lid": Vector3(1.0, 1.0, 0.95), "fog": 0.026, "tint": Color(1.12, 1.10, 1.04), "sun": 0.45, "ambient": 0.95, "cloud": 1.0, "wind": 2.6, "sight": 0.55, "rain": 0.0, "gale": 1.0,
+		"veil": 1.0, "night_air": Vector3(0.042, 0.070, 0.165),
 		"say": "A blizzard closes over the peaks. Nothing sees far in this."},
 	"sandstorm": {"gloom": 0.0, "lid": Vector3.ONE, "fog": 0.02, "tint": Color(1.25, 0.92, 0.62), "sun": 0.6, "ambient": 0.9, "cloud": 0.6, "wind": 2.6, "sight": 0.55, "rain": 0.0, "gale": 1.0,
 		"say": "The wind picks up the desert. Keep the sun on one side."},
 	"ashfall": {"gloom": 1.0, "lid": Vector3(0.62, 0.47, 0.34), "fog": 0.009, "tint": Color(0.62, 0.50, 0.46), "sun": 0.42, "ambient": 0.8, "cloud": 0.95, "wind": 1.2, "sight": 0.75, "rain": 0.0, "gale": 0.45,
+		"veil": 0.8, "night_air": Vector3(0.062, 0.034, 0.026), "glow": 0.7,
 		"say": "Ash begins to fall, soft as snow and still warm."},
 	"glassfall": {"gloom": 0.0, "lid": Vector3.ONE, "fog": 0.0016, "tint": Color(1.0, 0.95, 1.08), "sun": 0.85, "ambient": 1.1, "cloud": 0.7, "wind": 1.2, "sight": 0.9, "rain": 0.25, "gale": 0.2,
 		"say": "The sky sheds splinters of light. They melt before they land."},
@@ -129,7 +134,8 @@ func _process(delta: float) -> void:
 	var a := smoothstep(0.0, 1.0, amount)
 	_lightning(delta, at, a)
 	atmosphere.set("weather", {"fog": float(k.fog) * a * a, "tint": k.tint, "sun": lerpf(1.0, k.sun, a) + _flash * 2.5, "ambient": lerpf(1.0, k.ambient, a) + _flash,
-			"cloud": k.cloud, "gloom": float(k.gloom) * a, "lid": k.lid * (1.0 + _flash * 2.0), "amount": a})
+			"cloud": k.cloud, "gloom": float(k.gloom) * a, "lid": k.lid * (1.0 + _flash * 2.0), "amount": a,
+			"veil": float(k.get("veil", 0.0)) * a, "night_air": k.get("night_air", Vector3.ZERO) * a, "glow": float(k.get("glow", 0.0)) * a})
 	_fx.drive(_mix, at, a * (1.0 - _cover * 0.92), _air_light(), delta)
 	_sound(_rain, float(k.rain) * a, -9.0)
 	_sound(_gale, float(k.gale) * a, -8.0)
