@@ -348,6 +348,8 @@ func _draw_strip() -> void:
 		var r := 11.0 if star else 9.0
 		var off := wrapf(bearing(p, m.pos) - head, -180.0, 180.0)
 		var edge := absf(off) > FIELD * 0.5 - 12.0
+		if edge and not star and not m.kind in CompassChoice.GUIDES and m.kind != "home":
+			continue      # a castle behind you is no news
 		var dir := -1.0 if off < 0 else 1.0
 		var x := cx + clampf(off, -FIELD * 0.5 + 12.0, FIELD * 0.5 - 12.0) * px_per_deg
 		if edge:
