@@ -128,8 +128,8 @@ func _run() -> void:
 	var a: PlayerAssist = load("res://scripts/essentials/player_assist.gd").new()
 	p.add_child(a)
 	a.body = p
-	ok(a.quick_heal() > 0.0 and s.busy(), "the key starts it")
-	ok(a.quick_heal() < 0.0, "once")
+	ok(a.quick_use() > 0.0 and s.busy(), "the key starts it")
+	ok(a.quick_use() < 0.0, "once")
 	await _ticks(1.5)
 	ok(_left() == 4 and h.health > 40.0, "and it heals")
 	var shop := StashMenu.new()

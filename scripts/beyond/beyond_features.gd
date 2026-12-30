@@ -83,6 +83,7 @@ class Coat extends BeyondRocks.Shell:
 			im.generate_lods(60.0, 25.0, [])
 		var out := im.get_mesh()
 		out.surface_set_material(0, mat)
+		out.set_meta("feet", feet)
 		return out
 
 	## A tapering limb along `pts`. `ribs` > 0 pleats it like a cactus: pale

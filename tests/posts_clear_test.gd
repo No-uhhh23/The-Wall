@@ -3,7 +3,7 @@ extends SceneTree
 ## the street and their poles, the corner posts of stalls, and tree trunks, each against every mesh of the town. (headless, about a minute)
 ##   godot --headless --path . --script res://tests/posts_clear_test.gd
 
-const SKIP := ["Ground", "Cobbles", "Grass", "Anim", "Lamps", "PlantList", "Markers", "SkyLanterns", "Stream", "Meadow", "Flowers", "Litter"]
+const SKIP := ["Ground", "Cobbles", "Grass", "Anim", "Lamps", "PlantList", "Markers", "Stream", "Meadow", "Flowers", "Litter"]
 const LOW := 0.55       # the foot may touch a step, a stone or a bush
 
 var bars: Array = []    # [name, from, to, radius, box, {mesh: [hits, where]}]

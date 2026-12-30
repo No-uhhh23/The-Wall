@@ -44,6 +44,7 @@ varying flat int v_alt;
 varying float v_seed;
 varying float v_snow;
 varying vec3 v_up;
+varying float v_above;           // over its own ground line
 varying flat vec3 v_match;
 
 float hash13(vec3 p) {
@@ -70,6 +71,8 @@ void vertex() {
 	v_seed = hash13(floor(v_origin * 3.0) + 0.5);
 	v_alt = v_seed > 0.7 && !one_rock && !(ground_match > 0.0 && best == L_ASH) ? 1 : 0;   // no red strata loose on black ash
 	v_up = own_up ? normalize(MODEL_MATRIX[1].xyz) : vec3(0.0, 1.0, 0.0);
+	// Along its own upright, so a stand of columns sheared to a slope has its line along the slope.
+	v_above = own_up ? VERTEX.y * length(MODEL_MATRIX[1].xyz) : v_world_pos.y - v_origin.y;
 	v_match = vec3(1.0);
 	if (ground_match > 0.0) {
 		// Average colour of the ground here over that of the rock (last mips).
@@ -141,12 +144,13 @@ void fragment() {
 	else if (waterline > 0.0) { cap *= smoothstep(0.9, 2.4, p.y); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }
 	if (cap_force >= 0) { cap_layer = cap_force; }
-	float above = dot(p - v_origin, v_up);
+	float above = v_above;
+	float even = own_up ? COLOR.a : 1.0;      // 0 on a slope: there one height is no ground line
 	vec3 cap_n = wn;
 	if (bury_height > 0.0) {
 		float heap = 1.0 - smoothstep(0.0, bury_height, above + (nm.b - 0.5) * bury_height * 1.2);
 		// Where a slope falls away from under it, the rock shows again.
-		heap *= smoothstep(-bury_height * 3.5, -bury_height * 1.5, above);
+		heap *= smoothstep(-bury_height * 3.5, -bury_height * 1.5, above) * even;
 		cap = max(cap, heap);
 		cap_n = normalize(mix(wn, v_up, heap * 0.75));   // heaped ground catches the light like the ground
 	}
@@ -172,6 +176,7 @@ void fragment() {
 
 	// Damp, darker stone near the ground line.
 	float damp = 1.0 - smoothstep(0.0, damp_height, above + (nm.b - 0.5) * damp_height * 0.67);
+	damp *= even;
 	result.albedo *= 1.0 - damp * 0.3;
 	result.rough = mix(result.rough, 0.6, damp * 0.5);
 

@@ -110,6 +110,8 @@ func _initialize() -> void:
 	await _frames(20)
 	_check(mount.can_ride(), "can ride when standing beside it")
 	mount.ride()
+	while p.look.vault:      # until they sit
+		await process_frame
 	await _frames(5)
 	_check(mount.is_ridden() and p.look.seated and p.look.seat_height > 0.2, "seated on the saddle (seat %.2f m)" % p.look.seat_height)
 	# Loot from the saddle: E takes the pack and keeps you mounted.
@@ -183,6 +185,8 @@ func _initialize() -> void:
 	# --- flying ---------------------------------------------------------------------------
 	mount = await _swap_mount(scene, mount, "griffin")
 	mount.ride()
+	while p.look.vault:      # until they sit
+		await process_frame
 	await _frames(5)
 	var y0 := p.global_position.y
 	p.wants_jump = true
@@ -219,6 +223,8 @@ func _initialize() -> void:
 	# --- climbing ---------------------------------------------------------------------------
 	mount = await _swap_mount(scene, mount, "cragback")
 	mount.ride()
+	while p.look.vault:      # until they sit
+		await process_frame
 	await _frames(5)
 	var wall := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -248,6 +254,8 @@ func _initialize() -> void:
 	# --- sure-footed -------------------------------------------------------------------------
 	mount = await _swap_mount(scene, mount, "ram")
 	mount.ride()
+	while p.look.vault:      # until they sit
+		await process_frame
 	await _frames(3)
 	_check(absf(rad_to_deg(p.floor_max_angle) - Mount.SUREFOOT_ANGLE) < 0.5, "the ram takes slopes up to %d degrees" % int(Mount.SUREFOOT_ANGLE))
 	mount.dismount()

@@ -1,6 +1,6 @@
 class_name Sip
 extends Node
-## Eating and drinking what heals, for the quick heal key and the bag alike: the free hand takes the flask from the
+## Eating and drinking what heals or gives mana, for the quick slot's key and the bag alike: the free hand takes the flask from the
 ## belt and brings it to the mouth, the swallow (TAKES) is where the thing is used up and health starts to flow back.
 ## Meanwhile you walk, and don't strike. A roll or a raised guard before the swallow breaks it off, and nothing is lost;
 ## a blow doesn't break it. PoseDriver moves the hand (_sip_layer), Combatant asks holds() before it does anything.
@@ -21,6 +21,7 @@ const FLOWS := 0.6           # seconds in which the health comes back
 const EVERY := 3.0           # from one to the next
 const WAITS := 2.0           # so long a press in the middle of a blow or a roll is remembered
 const WARM := Color(0.5, 0.34, 0.17)
+const COOL := Color(0.17, 0.32, 0.55)
 const EATEN := ["bread", "bundle", "fish", "meat", "mushroom", "fruit"]
 ## Food and drink of the towns beyond that has no picture of its own.
 const TOWN := {
@@ -44,6 +45,8 @@ var _guard_was := false       # the guard was up when it was asked for: that one
 var _next_at := 0
 var _flow := 0.0              # health still on its way
 var _flow_rate := 0.0
+var _mana_flow := 0.0         # mana still on its way
+var gave_mana := 0.0          # what the last swallow gave (for whoever hears `swallowed`)
 var _sounded := 0
 var _tucked := false          # what that hand carried hangs at its rest place meanwhile
 
@@ -69,6 +72,7 @@ func _ready() -> void:
 	if h:
 		h.died.connect(func(_k: Node) -> void:
 			_flow = 0.0
+			_mana_flow = 0.0
 			put_away())
 
 
@@ -89,6 +93,16 @@ func waiting() -> bool:
 ## Is the hand still on its way to the swallow?
 func before_swallow() -> bool:
 	return id != &"" and t < TAKES
+
+
+## Why this one would be wasted now, or "".
+func no_need(item_id: StringName) -> String:
+	var st: Dictionary = PlayerData.item(item_id).stats
+	var h := Combat.health_of(body)
+	if float(st.get("heal", 0)) > 0.0:
+		return "You are not hurt." if h and h.max_health - h.health < 1.0 else ""
+	var missing := combatant.max_mana - combatant.mana if combatant else INF
+	return "Your mana is full." if missing < 1.0 else "Your mana is almost full." if missing < 10.0 else ""      # it comes back by itself, 10 a second
 
 
 func take(item_id: StringName) -> String:
@@ -136,7 +150,7 @@ func put_away() -> void:
 		var eq := body.get_node_or_null("Equipment") as Equipment
 		if eq:
 			eq.tuck("off_hand", false)
-	if _flow <= 0.0:
+	if _flow <= 0.0 and _mana_flow <= 0.0:
 		set_physics_process(false)
 
 
@@ -147,8 +161,13 @@ func _physics_process(delta: float) -> void:
 		var h := Combat.health_of(body)
 		if h:
 			h.heal(part, _flow <= 0.0)
+	if _mana_flow > 0.0:
+		var some := minf(delta / FLOWS * gave_mana, _mana_flow)
+		_mana_flow -= some
+		if combatant:
+			combatant.mana = minf(combatant.mana + some, combatant.max_mana)
 	if id == &"":
-		if _flow <= 0.0:
+		if _flow <= 0.0 and _mana_flow <= 0.0:
 			set_physics_process(false)
 		return
 	t += delta
@@ -228,19 +247,24 @@ func _swallow() -> void:
 			break
 	if at < 0:
 		return
+	gave_mana = float(PlayerData.item(id).stats.get("mana", 0)) if combatant else 0.0
+	if gave_mana > 0.0:
+		gave_mana = minf(gave_mana, combatant.max_mana - combatant.mana)
+		_mana_flow = gave_mana
+		_glow(COOL)
 	var amount := PlayerData.use_up(at)
 	var h := Combat.health_of(body)
 	if h and amount > 0.0:
 		_flow = minf(amount, h.max_health)
 		_flow_rate = _flow / FLOWS
-		_glow()
+		_glow(WARM)
 	swallowed.emit(id, minf(amount, h.max_health - h.health) if h else 0.0)
 
 
-func _glow() -> void:
+func _glow(tint: Color) -> void:
 	if not body.is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
-	SkillFx.aura(body, WARM, 1.0, 0.7, true, 0.0)
+	SkillFx.aura(body, tint, 1.0, 0.7, true, 0.0)
 
 
 func _sound(what: String, db: float) -> void:
@@ -267,9 +291,9 @@ static func warm(b: Node) -> void:
 			_model(StringName(str(e.id))).free()
 
 
-## Everything that heals and is no bottle of Lily's.
+## Everything that heals or gives mana and is no bottle of Lily's.
 static func eatables() -> Array:
-	return TOWN.keys() + [&"marsh_glow", &"hearthbread", &"minor_tonic", &"greater_tonic", &"trail_rations"] \
+	return TOWN.keys() + [&"marsh_glow", &"hearthbread", &"minor_tonic", &"greater_tonic", &"minor_mana_vial", &"greater_mana_vial", &"trail_rations"] \
 			+ LootCatalog.ITEMS.keys().filter(func(id: StringName) -> bool: return float(LootCatalog.get_item(id).get("stats", {}).get("heal", 0)) > 0.0)
 
 

@@ -13,7 +13,7 @@ extends Node3D
 ##   z = +38   cliff lip: drystone wall, lookout (x = 0), arrival trailhead (x = -70),
 ##             the stream's waterfall (x = +140)
 ##   z = +28   Cliff Walk, a wavy promenade along the edge; The Ledge tavern, bathhouse
-##   z = +36 .. -80   Lantern Way: the market street, stalls and shops, bunting, sky lanterns
+##   z = +36 .. -80   Lantern Way: the market street, stalls and shops, bunting
 ##   z = -95   Shrine Plaza: the Heart Tree, the shrine fountain, Loot Exchange (E), inn (NE)
 ##   west      Forge Lane: smithy, armory, runesmith, training yard, duel ring, windmill
 ##   east      Hearth Lane: bunkhouses, stream with bridges, east hamlet
@@ -206,7 +206,7 @@ func build(shaft_xs: Array) -> void:
 	for l in old.lights:
 		TownFx.light(self, l[0], l[1], l[2], l[3])
 	await Pace.rest("town: ruins")
-	await _build_lamps_and_lanterns()
+	await _build_lamps()
 	await Pace.rest("town: lamps")
 	await Places.build(self)
 	await Pace.rest("town: places")
@@ -1836,7 +1836,7 @@ func _build_cliff_edge() -> void:
 	tm.commit(self, "CliffEdge")
 
 
-func _build_lamps_and_lanterns() -> void:
+func _build_lamps() -> void:
 	var tm := TownMesh.new()
 	var lights := []
 	for name in roads:
@@ -1877,54 +1877,10 @@ func _build_lamps_and_lanterns() -> void:
 	for i in lights.size():
 		if i % 2 == 0:
 			TownFx.light(self, lights[i], Color(1, 0.7, 0.4), 1.2, 9.0)
-	# sky lanterns drifting over Lantern Way and the plaza
-	# (folded paper, three shapes: a pleated drum, a lotus bud, a tall one like a pear)
-	var paper: Array[Mesh] = []
-	for kind in 3:
-		var lm := TownMesh.new()
-		_paper_lantern(lm, kind)
-		var holder := Node3D.new()
-		paper.append(lm.commit(holder, "L", false).mesh)
-		holder.free()
-	var root := Node3D.new()
-	root.name = "SkyLanterns"
-	add_child(root)
-	for i in 34:
-		var p: Vector2
-		if i < 22:
-			var rp := road_point("lantern_way", _rng.randf_range(6, 118))
-			p = rp.p + Vector2(_rng.randf_range(-5, 5), _rng.randf_range(-3, 3))
-		else:
-			p = Vector2(_rng.randf_range(-22, 22), _rng.randf_range(-112, -80))
-		var l := MeshInstance3D.new()
-		l.mesh = paper[i % 3]
-		l.position = Vector3(p.x, _gy(p.x, p.y) + _rng.randf_range(7.5, 12.0), p.y)
-		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var sc := _rng.randf_range(0.8, 1.3)
-		l.scale = Vector3(sc, sc, sc)
-		root.add_child(l)
-		anim.bob(l, _rng.randf_range(0.2, 0.5), _rng.randf_range(0.4, 0.8), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3))
-
-
-func _paper_lantern(t: TownMesh, kind: int) -> void:
-	var prof: Array = [[Vector2(0.13, 0.0), Vector2(0.25, 0.1), Vector2(0.28, 0.26), Vector2(0.25, 0.42), Vector2(0.12, 0.52)],
-		[Vector2(0.09, 0.0), Vector2(0.27, 0.12), Vector2(0.24, 0.3), Vector2(0.11, 0.46), Vector2(0.02, 0.56)],
-		[Vector2(0.15, 0.0), Vector2(0.24, 0.16), Vector2(0.18, 0.38), Vector2(0.13, 0.55), Vector2(0.07, 0.62)]][kind]
-	const N := 16
-	for k in prof.size() - 1:
-		for i in N:
-			var pt := func(j: int, row: int) -> Vector3:
-				var a := TAU * j / N
-				var rad: float = (prof[row] as Vector2).x * (0.86 if j % 2 else 1.0)      # the pleats
-				return Vector3(cos(a) * rad, (prof[row] as Vector2).y, sin(a) * rad)
-			t.quad(pt.call(i + 1, k), pt.call(i, k), pt.call(i, k + 1), pt.call(i + 1, k + 1), "lantern_paper")
-	for row in [0, prof.size() - 1]:      # a sheet across each end, or you look right through it
-		var rim: Vector2 = prof[row]
-		var up := Vector3.UP if row else Vector3.DOWN
-		for i in 8:
-			var a := TAU * i / 8.0
-			var c := TAU * (i + 1) / 8.0
-			t.tri(Vector3(0, rim.y, 0), Vector3(cos(a) * rim.x, rim.y, sin(a) * rim.x), Vector3(cos(c) * rim.x, rim.y, sin(c) * rim.x), "lantern_paper", [], [up, up, up])
+	# Paper lanterns used to float over the street here (Noah had them taken out).
+	# Their throws of the dice stay, or every tree and bush in town would move.
+	for i in 294:
+		_rng.randf()
 
 
 var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are

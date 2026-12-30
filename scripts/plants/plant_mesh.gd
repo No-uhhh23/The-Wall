@@ -243,8 +243,14 @@ static func _broadleaf(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGe
 		var mid := start.lerp(tip, 0.5) + Vector3(0, reach * 0.1, 0) + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * reach * (0.16 if bare else 0.08)
 		var phase := rng.randf()
 		var pts := PackedVector3Array([start, start.lerp(mid, 0.6), mid, mid.lerp(tip, 0.55) + Vector3(0, reach * 0.03, 0), tip])
+		# no limb is straight: it bows one way and then the other
+		var bow := Vector3(-out.z, 0, out.x) * reach * 0.05 * sin(phase * TAU)
+		pts[1] += bow
+		pts[3] -= bow * 1.3
 		var r0: float = maxf(sp.r * lerpf(0.5, 0.22, f), 0.05)
-		if level == 0 or (level == 1 and (b % 2 == 0 or bare)) or (level == 2 and bare and b % 2 == 0):
+		if level == 0 and b < n:
+			_limb(bark, trunk, radii, pts, r0, phase)
+		elif level == 0 or (level == 1 and (b % 2 == 0 or bare)) or (level == 2 and bare and b % 2 == 0):
 			_tube(bark, pts, PackedFloat32Array([r0, r0 * 0.72, r0 * 0.52, r0 * 0.34, r0 * 0.12]), [6, 4, 3][level], phase, 0.0, 0.6, 1 if level == 0 else 2)
 		var seeds: int = sp.subs + 2
 		for s in seeds:
@@ -256,7 +262,9 @@ static func _broadleaf(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGe
 			var end: Vector3 = at + twig_dir * twig
 			var sway := 0.35 + 0.5 * u
 			if level == 0:
-				_tube(bark, PackedVector3Array([at, at.lerp(end, 0.5) + Vector3(0, twig * 0.08, 0), end]), PackedFloat32Array([r0 * 0.34, r0 * 0.2, 0.012]), 4, phase, sway * 0.6, sway, 1)
+				# it leaves along the limb first, so it slides out of the bark at a slant
+				var root := at - (at - _along(pts, u - 0.1)).normalized() * minf(r0 * 1.1, twig * 0.3)
+				_tube(bark, PackedVector3Array([root, at.lerp(end, 0.5) + Vector3(0, twig * 0.08, 0), end]), PackedFloat32Array([r0 * 0.34, r0 * 0.2, 0.012]), 4, phase, sway * 0.6, sway, 1)
 			var card: float = sp.card * rng.randf_range(0.85, 1.2)
 			var seed_a := rng.randf() * TAU
 			if bare:
@@ -356,10 +364,15 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 	for k in n:
 		ways.append(turn + TAU * (k + rng.randf_range(-0.3, 0.3)) / n)
 		size.append(rng.randf_range(0.6, 1.25))
-	var foot := func(y: float) -> Vector3:      # the trunk's middle at height y, its radius in w
-		return _along(trunk, clampf((y - trunk[0].y) / (trunk[-1].y - trunk[0].y), 0.0, 1.0))
+	var rung := func(y: float) -> float:        # how many points up the trunk height y is
+		var i := 0
+		while i < trunk.size() - 2 and y > trunk[i + 1].y:
+			i += 1
+		return i + clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0)
+	var foot := func(y: float) -> Vector3:      # the trunk's middle at height y
+		return _along(trunk, float(rung.call(y)) / (trunk.size() - 1))
 	var girth := func(y: float) -> float:       # the trunk's own radius there
-		var f := clampf((y - trunk[0].y) / (trunk[-1].y - trunk[0].y), 0.0, 1.0) * (radii.size() - 1)
+		var f: float = rung.call(y)
 		var i := mini(int(f), radii.size() - 2)
 		return lerpf(radii[i], radii[i + 1], f - i)
 	# --- the swollen foot
@@ -367,6 +380,14 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 	var rings: int = 9 if level == 0 else 4
 	var first := bark.v.size()
 	var around := maxf(1.0, roundf(radii[0] * TAU / 1.3))
+	var skin := func(a: float, y: float) -> float:      # how far out the swollen foot stands
+		var f := clampf((y + 0.3) / (up + 0.3), 0.0, 1.0)
+		var ridge := 0.0
+		for k in n:
+			var near := maxf(cos(a - ways[k] - f * 0.25 * float(st.wander)), 0.0)
+			ridge = maxf(ridge, pow(near, float(st.sharp) * 4.0) * size[k])
+		var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * pow(1.0 - f, 2.2) * (1.0 if arch < 1.0 else 0.6)
+		return out * (1.0 + 0.05 * sin(a * 3.0 + y * 4.0 / maxf(r, 0.1) * 0.3 + turn) * (1.0 - f))
 	for q in rings + 1:
 		var f := pow(float(q) / rings, 1.5)            # closer rings near the ground
 		var y := lerpf(-0.3, up, f)
@@ -407,7 +428,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 		var bend := rng.randf_range(-1.0, 1.0) * float(st.wander)
 		var wave := rng.randf() * TAU
 		var lift := r * arch * rng.randf_range(0.55, 1.25)
-		var steps := 15 if level == 0 else 5
+		var steps := 13 if level == 0 else 5
 		var pts := PackedVector3Array()
 		var rad := PackedFloat32Array()
 		var at: Vector3 = foot.call(0.1)
@@ -428,7 +449,10 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 				y += lift * maxf(0.0, 1.0 - pow(f / 0.62, 2.0)) * (1.0 if arch >= 1.0 else sin(PI * clampf(f / 0.62, 0.0, 1.0)))
 			pts.append(Vector3(at.x, y, at.z))
 			rad.append(fat)
-		_tube(bark, pts, rad, 9 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
+		var root := bark.v.size()
+		_tube(bark, pts, rad, 8 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
+		if level == 0 and arch < 1.0:
+			_melt(bark, root, 9, pts, rad, way, foot, skin, around, r)
 		if level == 0 and rng.randf() < float(st.fork):
 			var q0 := rng.randi_range(7, 9) if arch < 1.0 else 11      # never in mid-air
 			var from := pts[q0]
@@ -478,6 +502,163 @@ static func _low_plant(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, le
 
 
 # ---------------------------------------------------------------- pieces
+
+## Lets the first rings of a root rise out of the swollen foot instead of poking through it: they
+## start flush with its skin, and share its shading and its bark (see _join) until they stand clear.
+static func _melt(b: Buf, first: int, w: int, pts: PackedVector3Array, rad: PackedFloat32Array, way: float, foot: Callable, skin: Callable, around: float, r: float) -> void:
+	for q in pts.size():
+		var mid: Vector3 = foot.call(pts[q].y)
+		var clear := Vector2(pts[q].x - mid.x, pts[q].z - mid.z).length() - float(skin.call(way, pts[q].y))
+		var free := smoothstep(-rad[q], rad[q], clear)      # 0 = still in the foot, 1 = out of it
+		var own := smoothstep(-rad[q], rad[q] * 2.0, clear)
+		for s in w:
+			var i := first + q * w + s
+			var p := b.v[i]
+			var c: Vector3 = foot.call(p.y)
+			var o := Vector3(p.x - c.x, 0, p.z - c.z)
+			var a := way + wrapf(atan2(o.z, o.x) - way, -PI, PI)
+			var edge: float = skin.call(a, p.y)
+			var over := o.length() - edge
+			if over > 0.0:
+				over *= lerpf(0.12, 1.0, free)
+				b.v[i] = c + o.normalized() * (edge + over)
+			var hold := (1.0 - smoothstep(0.0, r * 0.4, over)) * (1.0 - own)
+			if hold <= 0.0:
+				_join(b, i, Vector2(-around * a / TAU, p.y + 0.3), 0.0)
+				continue
+			# the way the foot's skin faces here
+			var d := Vector3(cos(a), 0, sin(a))
+			var side := (float(skin.call(a + 0.12, p.y)) - float(skin.call(a - 0.12, p.y))) / (0.24 * maxf(edge, 0.01))
+			var rise := (float(skin.call(a, p.y + 0.06)) - float(skin.call(a, p.y - 0.06))) / 0.12
+			var face := (d - Vector3(-d.z, 0, d.x) * side - Vector3.UP * rise).normalized()
+			b.n[i] = b.n[i].lerp(face, hold).normalized()
+			_join(b, i, Vector2(-around * a / TAU, p.y + 0.3), hold)
+		if own >= 1.0:
+			return
+
+
+## Vertex i wears the bark of what it grows from, by `hold` (plant_bark_body.gdshaderinc). `uv` takes the
+## place of the sway, so only for bark that holds still.
+static func _join(b: Buf, i: int, uv: Vector2, hold: float) -> void:
+	b.uv2[i] = uv
+	b.c0[i * 4 + 3] = clampi(int(hold * 255.0), 1, 255)
+
+
+## A main branch, near shape. It starts on the trunk's own skin as a wide collar, facing as the trunk
+## does and wearing its bark, and bends out of it into the limb: nothing is stuck through anything.
+static func _limb(b: Buf, trunk: PackedVector3Array, radii: PackedFloat32Array, pts: PackedVector3Array, r0: float, phase: float) -> void:
+	var sides := 8 if r0 > 0.15 else 6      # thin ones need fewer
+	const BENDS := [0.0, 0.3, 0.62, 1.0]
+	const TAPER := [1.0, 0.74, 0.52, 0.34, 0.1]
+	var low := trunk[0].y
+	var tall := trunk[-1].y - low
+	var around_trunk := maxf(1.0, roundf(radii[0] * TAU / 1.3))
+	var axis := func(y: float) -> Vector4:      # the trunk's middle at that height, and its radius
+		var f := clampf((y - low) / tall, 0.0, 1.0) * (trunk.size() - 1)
+		var i := mini(int(f), trunk.size() - 2)
+		var c := trunk[i].lerp(trunk[i + 1], f - i)
+		return Vector4(c.x, y, c.z, lerpf(radii[i], radii[i + 1], f - i) * 0.985)
+	var on := func(p: Vector3) -> Vector3:      # the trunk's skin beside p
+		var c: Vector4 = axis.call(p.y)
+		var o := Vector2(p.x - c.x, p.z - c.z).normalized() * c.w
+		return Vector3(c.x + o.x, p.y, c.z + o.y)
+	var climb := PackedFloat32Array([0.0])      # metres of bark up the trunk, as _tube counts them
+	for i in range(1, trunk.size()):
+		climb.append(climb[-1] + trunk[i].distance_to(trunk[i - 1]))
+	var at := func(p: float) -> Vector3:        # the limb's middle, a smooth line through pts
+		var i := clampi(int(p), 0, 3)
+		var before := pts[i - 1] if i > 0 else pts[0] * 2.0 - pts[1]
+		var after := pts[i + 2] if i < 3 else pts[4] * 2.0 - pts[3]
+		return pts[i].cubic_interpolate(pts[i + 1], before, after, p - i)
+	# --- where the limb is clear of the trunk
+	var here: Vector4 = axis.call(pts[0].y)
+	r0 = minf(r0, here.w * 0.78)
+	var dir := (pts[1] - pts[0]).normalized()
+	var flat := maxf(Vector2(dir.x, dir.z).length(), 0.3)
+	var clear := (here.w + r0 * (dir.y + 0.7)) / flat
+	var long := 0.0
+	for i in 4:
+		long += pts[i].distance_to(pts[i + 1])
+	clear = minf(clear, long * 0.42)
+	var from := 0.0
+	while from < 2.0 and pts[0].distance_to(at.call(from)) < clear:
+		from += 0.04
+	var mid: Vector3 = at.call(from)
+	dir = ((at.call(from + 0.05) as Vector3) - (at.call(from - 0.05) as Vector3)).normalized()
+	var ref := dir.cross(dir.cross(Vector3.UP)).normalized()      # straight down, where the bark's seam hides
+	if ref.y > 0.0:
+		ref = -ref
+	var over := dir.cross(ref)
+	var girth := r0 * lerpf(TAPER[int(from)], TAPER[int(from) + 1], from - int(from))
+	var around := maxf(1.0, roundf(r0 * TAU / 1.3))
+	var first := b.v.size()
+	var w := sides + 1
+	# --- the collar: from the trunk's skin, along it, round the bend and out along the limb
+	var foot := PackedVector3Array()
+	var bend := PackedVector3Array()
+	var ends := PackedVector3Array()
+	var heart := Vector3.ZERO
+	for s in sides:
+		var d := ref * cos(TAU * s / sides) + over * sin(TAU * s / sides)
+		var e := mid + d * girth
+		# back along the limb to where it meets the trunk, taken as a round post of the girth it has there
+		var far := 0.0
+		var run_flat := Vector2(dir.x, dir.z)
+		for k in 3:
+			var c: Vector4 = axis.call(e.y - dir.y * far)
+			var o := Vector2(e.x - c.x, e.z - c.z)
+			var half := o.dot(run_flat)
+			var rest := half * half - run_flat.length_squared() * (o.length_squared() - c.w * c.w)
+			far = clampf((half - sqrt(maxf(rest, 0.0))) / maxf(run_flat.length_squared(), 0.01), 0.0, clear * 1.7)
+		ends.append(e)
+		bend.append(on.call(e - dir * far))
+		heart += bend[s] / sides
+	for s in sides:
+		var off := bend[s] - heart
+		var wide := off.normalized() * (girth * (0.55 if off.y > 0.0 else 0.75))      # a deeper swelling below, as real limbs have
+		foot.append(on.call(bend[s] + wide))
+	var way := atan2(heart.z - here.z, heart.x - here.x)
+	for q in BENDS.size():
+		var u: float = BENDS[q]
+		for s in w:
+			var m := s % sides
+			var p := foot[m] * (1.0 - u) * (1.0 - u) + bend[m] * 2.0 * u * (1.0 - u) + ends[m] * u * u
+			var c: Vector4 = axis.call(p.y)
+			b.vert(p, Vector3(p.x - c.x, 0, p.z - c.z).normalized(), Vector2(around * s / sides, -(1.0 - u) * clear), 0.0, 0.0, 0.0, 1.0, 0, 0, Color.WHITE)
+			var i := first + q * w + s
+			var f := clampf((p.y - low) / tall, 0.0, 1.0) * (trunk.size() - 1)
+			var j := mini(int(f), trunk.size() - 2)
+			var a := way + wrapf(atan2(p.z - c.z, p.x - c.x) - way, -PI, PI)
+			_join(b, i, Vector2(-around_trunk * a / TAU, lerpf(climb[j], climb[j + 1], f - j)), 1.0 - smoothstep(0.0, 1.0, u))
+	# --- the limb itself
+	var ring := BENDS.size()
+	var run := 0.0
+	var last := mid
+	for k in range(1, 5):
+		var p := lerpf(from, 4.0, k / 4.0)
+		var c: Vector3 = at.call(p)
+		var t := ((at.call(minf(p + 0.05, 4.0)) as Vector3) - (at.call(p - 0.05) as Vector3)).normalized()
+		ref = (ref - t * ref.dot(t)).normalized()
+		var up := t.cross(ref)
+		var i := mini(int(p), 3)
+		var fat: float = r0 * lerpf(TAPER[i], TAPER[i + 1], p - i) * (1.0 + 0.07 * sin(k * 2.3 + phase * 40.0))
+		run += c.distance_to(last) * clampf(around * 1.3 / (TAU * maxf(fat, 0.01)), 1.0, 4.0)
+		last = c
+		for s in w:
+			var d := ref * cos(TAU * s / sides) + up * sin(TAU * s / sides)
+			b.vert(c + d * fat, d, Vector2(around * s / sides, run), phase, 0.15 * p, 0.0, 1.0, 0, 0, Color.WHITE)
+		ring += 1
+	for q in ring - 1:
+		for s in sides:
+			var i := first + q * w + s
+			b.idx.append_array(PackedInt32Array([i, i + w, i + 1, i + 1, i + w, i + w + 1]))
+	# round the bend, the shape says which way it faces; the first ring faces as the trunk does
+	for q in range(1, BENDS.size()):
+		for s in w:
+			var i := first + q * w
+			var across := b.v[i + (s + 1) % sides] - b.v[i + posmod(s - 1, sides)]
+			var along := b.v[i + w + s] - b.v[i - w + s]
+			b.n[i + s] = across.cross(along).normalized()
 
 static func _along(pts: PackedVector3Array, t: float) -> Vector3:
 	var f := clampf(t, 0.0, 1.0) * (pts.size() - 1)
