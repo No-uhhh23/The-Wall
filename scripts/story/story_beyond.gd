@@ -44,9 +44,15 @@ var _greeted := false
 
 var _hud: CanvasLayer
 var _tracker: QuestCorner.Part
-var _shielded := false         # nothing hurts you while you see something else
+var _shielded := false         # nothing hurts you while you see something else, or can't move for talking
+var _grace := 0.0              # and for so many seconds after a vision, until you have looked round
+var _lull := 0.0               # seconds before the light draws anything
 var _waypoint: Label3D
 var dialogue: DialogueBox
+
+
+const GRACE := 3.0
+const LULL := 5.0
 
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -172,6 +178,11 @@ func _ground(p: Vector3, from_above := 0.0) -> Vector3:
 
 func _process(delta: float) -> void:
 	_update_waypoint()
+	if _grace > 0.0 and not _busy:
+		_grace -= delta
+		if _grace <= 0.0:
+			_shield(false)
+	_lull = maxf(_lull - delta, 0.0)
 	if player == null or _busy or Combat.is_dead(player):
 		return
 	_tick -= delta
@@ -225,10 +236,15 @@ func _process(delta: float) -> void:
 			_act_two_step(c, site, p, d)
 
 
-func _run(f: Callable) -> void:
+## A talk or a vision: you can't move, so nothing can hurt you until it is through. `free` when you can walk meanwhile.
+func _run(f: Callable, free := false) -> void:
 	_busy = true
+	if not free:
+		_shield(true)
 	await f.call()
-	_shield(false)
+	_hold_world(false)
+	if _grace <= 0.0:
+		_shield(false)
 	_busy = false
 
 
@@ -248,7 +264,7 @@ func _keep_guards(site: String, c: Dictionary, dist: float, step_id := "") -> vo
 	var step: Dictionary = Journey.quests[String(quest)]["steps"].filter(func(st: Dictionary) -> bool: return st["id"] == step_id)[0]
 	var owed := int(step.get("goal", 1)) - int(step.get("count", 0)) - _guards.size()
 	_build_ahead(site, mini(owed, 3))
-	if not _guards.is_empty() or owed <= 0:
+	if not _guards.is_empty() or owed <= 0 or _lull > 0.0:
 		return
 	var want := mini(owed, 3)
 	if _ready_ahead() < want:
@@ -308,6 +324,7 @@ func _clear_ahead() -> void:
 
 
 func _exit_tree() -> void:
+	_hold_world(false)
 	_shield(false)
 	_clear_ahead()
 	_wings.free()
@@ -615,22 +632,29 @@ func _beacon_vision() -> void:
 	_tint_player(true)
 	await dialogue.say(MainQuest.lines(L.VISION_AFTER))
 	Journey.complete_step(&"mq2_wall_remembers", "reach_beacon")
-	# The guardians arrive on the next tick (defend_beacon).
+	# The guardians are called out now and arrive once you had time to draw (defend_beacon).
+	_lull = LULL
+	_guard_site = "beacon"
+	toast(L.BEACON_SWARM)
 	Journey.quest_changed.connect(_on_defend_progress)
 
 
-## A vision over the whole screen (StoryVision), at the Beacon, the Ribs and the ending. You stand where you are,
-## and nothing can hurt you until _run is through: until you can walk again.
+## A vision over the whole screen (StoryVision), at the Beacon, the Ribs and the ending. The world stands still behind
+## it and behind the talk that follows, until _run is through: what was near you is where you left it. Nothing can hurt
+## you until GRACE seconds later.
 func play_vision(lines: Array, plates := []) -> void:
 	await _kept_from_harm(StoryVision.tell.bind(self, lines, plates))
 
 
+## An ending: somebody who is there has the word after it, so the world goes on with the picture.
 func play_ending(lines: Array, which: String, lying: int) -> void:
 	await _kept_from_harm(StoryVision.tell_ending.bind(self, lines, which, lying))
+	_hold_world(false)
 
 
 func _kept_from_harm(what: Callable) -> void:
 	_shield(true)
+	_grace = GRACE
 	dialogue.hush_hud(true)          # the talk that follows brings it back
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl:
@@ -638,9 +662,17 @@ func _kept_from_harm(what: Callable) -> void:
 	if "move_intent" in player:
 		player.move_intent = Vector3.ZERO
 		player.wants_sprint = false
+	_hold_world(true)
 	await what.call()
 	if ctl:
 		ctl.set_physics_process(true)
+
+
+## The words go on while the world is held.
+func _hold_world(on: bool) -> void:
+	WorldHold.hold(self, on)
+	if is_instance_valid(dialogue):
+		dialogue.process_mode = Node.PROCESS_MODE_ALWAYS if on else Node.PROCESS_MODE_INHERIT
 
 
 func _shield(on: bool) -> void:
@@ -658,7 +690,7 @@ func _on_defend_progress(id: StringName) -> void:
 	if Journey.quest_changed.is_connected(_on_defend_progress):
 		Journey.quest_changed.disconnect(_on_defend_progress)
 	_tint_player(false)
-	_run(_vesper_glimpse)
+	_run(_vesper_glimpse, true)
 
 
 ## A figure with a steady lantern on the high ground nearby, gone in a flare.
