@@ -83,6 +83,9 @@ static func land(x: float, z: float) -> float:
 	_noise()
 	var a := absf(x)
 	var h := (_n.get_noise_2d(x, z) * 0.5 + 0.5) * 7.5 + (_m.get_noise_2d(x, z) * 0.5 + 0.5) * 1.7
+	# long hills with hollows between them: what stands behind the next one is not seen before its crest
+	var swell := _n.get_noise_2d(x * 1.9 + 500.0, z * 2.3 - 800.0)
+	h += 15.0 * smoothstep(-0.22, 0.34, swell) * smoothstep(10.0, 95.0, edge(x) - z) * smoothstep(WALL_Z + 4.0, WALL_Z + 46.0, z)
 	h *= smoothstep(FROM, FROM + 90.0, a)
 	# the brink: turf runs over it, a little lower than the land behind
 	var in_by := edge(x) - z
@@ -101,7 +104,7 @@ static func height(x: float, z: float) -> float:
 		var off := absf(z - float(r[0]))
 		if off < float(r[2]) + float(r[1]):
 			# across the road the ground is level, along it it goes with the land
-			h = lerpf(h, (land(x, r[0]) + land(x - 6.0, r[0]) + land(x + 6.0, r[0])) / 3.0, 1.0 - smoothstep(r[1], float(r[1]) + float(r[2]), off))
+			h = lerpf(h, (land(x, r[0]) + land(x - 7.0, r[0]) + land(x + 7.0, r[0])) / 3.0, 1.0 - smoothstep(r[1], float(r[1]) + float(r[2]), off))
 	for p: Array in pads():
 		if absf(x - p[0]) > 60.0:
 			continue

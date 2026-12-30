@@ -345,7 +345,9 @@ static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("vigil")
 	const SIZE := 5.2
 	var at := Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.5, c.y - 3.0)
-	var mat: ShaderMaterial = preload("res://scripts/beyond/beyond_monuments.gd").stone_material()
+	var mat: ShaderMaterial = preload("res://scripts/beyond/beyond_monuments.gd").stone_material().duplicate()
+	for q: Array in [["form", 1.0], ["base", Color(0.46, 0.44, 0.40)], ["band", Color(0.29, 0.285, 0.275)], ["deep", Color(0.10, 0.10, 0.11)], ["dust", Color(0.33, 0.38, 0.19)], ["dust_amount", 0.75], ["lichen", 0.45], ["cracked", 0.6]]:
+		mat.set_shader_parameter(q[0], q[1])      # the grey of the graves, not the desert's; moss where it is level
 	for e: Array in [["far_keeper0", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SIZE), at)], ["far_keeper_arms0", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SIZE), at)],
 			["far_keeper_head0", Transform3D(Basis(Vector3.UP, PI) * Basis.from_euler(Vector3(-0.22, 0.1, 0.05)).scaled(Vector3.ONE * SIZE), at + Vector3(0, 3.05, 1.0) * SIZE)]]:
 		var mi := MeshInstance3D.new()
@@ -363,6 +365,16 @@ static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	body.add_child(cs)
 	root.add_child(body)
 	TownFx.light(root, at + Vector3(0, 1.6, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
+	for e: Array in [[Vector3(-13, 8, 17), Color(1.0, 0.86, 0.68), 5.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
+		var o := OmniLight3D.new()
+		o.position = at + e[0]
+		o.light_color = e[1]
+		o.light_energy = e[2]
+		o.omni_range = 30.0
+		o.light_specular = 0.2
+		o.distance_fade_enabled = true
+		o.distance_fade_begin = 180.0
+		root.add_child(o)
 	Carving.place(root, "The Kneeling Keeper", at)
 
 

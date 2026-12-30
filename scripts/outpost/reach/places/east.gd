@@ -13,6 +13,9 @@ const Carving := preload("res://scripts/polish/carving.gd")
 const Shipwright := preload("res://scripts/beyond/shipwright.gd")
 const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const West := preload("res://scripts/outpost/reach/places/west.gd")
+const Camps := preload("res://scripts/outpost/town/places/camps.gd")
+const Yard := preload("res://scripts/outpost/town/places/market_yard.gd")
+const Street := preload("res://scripts/outpost/town/street_props.gd")
 const DYES := ["cloth_oat", "cloth_rust", "cloth_oat", "cloth_slate", "cloth_cream", "cloth_moss", "cloth_wine"]
 
 
@@ -141,6 +144,11 @@ static func draw_sail_loft(tm: TownMesh, h: Callable) -> void:
 			var over := smoothstep(0.0, 0.35, v)
 			return Vector3(p.x, lerpf(y + 0.56, float(low.call(p.x, p.y)) + 0.05 + 0.05 * sin(u * 9.0 + k) * v, over), p.y + 0.1), "lrtb")
 	F.lantern(tm, Vector3(-3.0, float(low.call(-3.0, 5.0)) + 0.1, 5.0), "lantern", 1.1)
+	Camps._wagon(tm, Vector3(11.5, float(low.call(11.5, 3.0)), 3.0), 70.0, "timber", "cloth_wine", 5350, false)      # the menders', and their fire
+	TownProps.campfire(tm, Vector3(8.2, float(low.call(8.2, 7.0)), 7.0))
+	Yard._cart(tm, Vector3(-9.5, float(low.call(-9.5, 4.5)), 4.5), -30.0, J.dice(5351))
+	for k in 4:
+		W.basket(tm, Vector3(-6.4 + k * 0.7, float(low.call(-6.4 + k * 0.7, 5.6)), 5.6 + 0.3 * (k % 2)), "bread" if k == 2 else "apples", r, 1.2)
 	tm.pop()
 
 
@@ -229,6 +237,26 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 		tm.add_shape(TownMesh.box_shape(Vector3(1.6, 1.0, 4.2)), Transform3D(Basis(), Vector3(0, 0.45, 0)), "timber")
 		tm.pop()
 	TownProps.campfire(tm, Vector3(-14.5, 0.0, 9.6))
+	# where Marit lives, and what a yard gathers round itself (roadside: +x)
+	Camps._wagon(tm, Vector3(17.5, 0, -19.0), 200.0, "timber", "cloth_rust", 5760, true)
+	Camps._patch_awning(tm, Vector3(16.0, 0, -13.0), J.dice(5761))
+	TownProps.campfire(tm, Vector3(12.5, 0, -17.5))
+	F.bench(tm, Vector3(10.6, 0, -18.8), 60.0, 1.8)
+	Yard._cart(tm, Vector3(19.5, 0, -2.0), 25.0, J.dice(5762))
+	for k in 4:
+		F.barrel(tm, Vector3(20.0 - 0.8 * (k % 2), 0, -6.0 + 0.85 * (k / 2)))
+		F.crate(tm, Vector3(18.5 + (k % 2) * 1.05, 0.0 if k < 3 else 0.9, 9.5 + (k / 2) * 1.0), 0.95, 8.0 * k)
+	for k in 3:      # new ribs, shaped and stood ready
+		J.sweep(tm, Kit.curve([Vector3(20.5, 0.1, 1.2 + k * 0.5), Vector3(22.6, 0.8, 1.2 + k * 0.5), Vector3(23.6, 2.6, 1.3 + k * 0.5), Vector3(23.4, 4.4, 1.4 + k * 0.5)], 5), 0.26, 0.3, "timber", 5770 + k, {"arris": 0.03})
+	for k in 26:      # shavings and offcuts
+		var a := k * 2.39996
+		J.plank(tm, Vector3(-13.5 + cos(a) * (0.5 + k * 0.09), 0.03, 6.0 + sin(a) * (0.5 + k * 0.16)), Vector3(0.1 + 0.05 * (k % 3), 0.03, 0.4), "timber", 5780 + k, {"arris": 0.006, "yaw": a})
+	for k in 5:      # sailcloth drying between two poles
+		J.cloth(tm, 4, 8, DYES[(k * 3) % DYES.size()], 0, Vector2(1.6, 2.4), func(u: float, v: float) -> Vector3:
+			return Vector3(13.6 + 0.35 * sin(v * 2.2 + k) * v, 3.1 - 0.12 * sin((k + u) / 5.0 * PI) - v * 2.3, 17.5 + (k + u * 0.92) * 1.7), "lrb")
+	for z: float in [17.3, 26.1]:
+		Kit.limb(tm, [Vector3(13.6, -0.3, z), Vector3(13.6, 1.6, z), Vector3(13.6, 3.4, z)], 0.11, 0.07, "timber_old", 5790 + int(z), 9)
+	Kit.rope(tm, Vector3(13.6, 3.2, 17.3), Vector3(13.6, 3.2, 26.1), 0.12, 0.02)
 	for k in 5:
 		F.barrel(tm, Vector3(8.6 + 0.85 * (k % 3), 0, 13.0 + 0.8 * (k / 3)))
 	for k in 4:
@@ -456,8 +484,8 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 
 
 static func _kite(tm: TownMesh, k: int) -> void:
-	var a: String = ["cloth_rust", "cloth_wine", "cloth_slate", "cloth_gold", "cloth_moss", "cloth_rust", "cloth_wine"][k]
-	var b: String = ["cloth_cream", "cloth_gold", "cloth_rust", "cloth_wine", "cloth_cream", "cloth_slate", "cloth_cream"][k]
+	var a: String = ["cloth_red", "cloth_teal", "cloth_orange", "cloth_crimson", "cloth_gold", "cloth_teal", "cloth_red"][k]
+	var b: String = ["cloth_gold", "cloth_orange", "cloth_red", "cloth_gold", "cloth_crimson", "cloth_gold", "cloth_teal"][k]
 	match k % 3:
 		0:      # a bird
 			for s: float in [-1.0, 1.0]:
@@ -560,13 +588,50 @@ static func _mill(tm: TownMesh, h: Callable, k: int) -> void:
 	tm.pop()
 
 
+## What the mills grind: a strip of rye beside each, sheaves stood up where it is cut, a fence against the deer.
+static func _field(tm: TownMesh, h: Callable, k: int) -> void:
+	var c := ReachPlaces.at(["mill_a", "mill_b", "mill_c"][k])
+	var r := J.dice(6440 + k)
+	var mid := c + Vector2(23.0, 0.0)
+	var half := Vector2(11.0, 8.0)
+	for row in 26:
+		for i in 34:
+			var p := mid + Vector2((row / 25.0 - 0.5) * 2.0 * half.x + r.randfn(0, 0.05), (i / 33.0 - 0.5) * 2.0 * half.y + r.randfn(0, 0.1))
+			if row < 9 + 2 * sin(i * 0.4):
+				continue
+			var at := Kit.on(h, p.x, p.y)
+			var tall := r.randf_range(0.85, 1.25)
+			for s in 2:      # a tuft: two crossed leaves of stalks, heavy at the head
+				var d := Vector3(cos(r.randf() * PI), 0, sin(r.randf() * PI)) * 0.2
+				var lean := Vector3(0.10, 0, 0.16) + Vector3(r.randfn(0, 0.05), 0, r.randfn(0, 0.05))
+				tm.tube([at + d * 0.4, at + d * 0.8 + Vector3(0, tall * 0.7, 0) + lean * 0.4, at + d + Vector3(0, tall, 0) + lean, at + d + Vector3(0, tall * 1.02, 0) + lean * 1.9], [0.012, 0.012, 0.045, 0.008], "straw", 4)
+	for q in 7:      # sheaves
+		var p := mid + Vector2(-half.x + 0.8 + (q % 3) * 2.2, -half.y + 1.6 + q * 2.1)
+		var at := Kit.on(h, p.x, p.y)
+		for b in 5:
+			var d := Vector3(cos(TAU * b / 5.0), 0, sin(TAU * b / 5.0))
+			tm.tube([at + d * 0.42, at + d * 0.12 + Vector3(0, 0.75, 0), at + d * 0.34 + Vector3(0, 1.35, 0)], [0.17, 0.10, 0.20], "straw", 8)
+	var o := half + Vector2(1.4, 1.4)
+	Street.fence(tm, [mid + Vector2(-o.x, -o.y), mid + Vector2(o.x, -o.y), mid + Vector2(o.x, o.y), mid + Vector2(-o.x, o.y), mid + Vector2(-o.x, 2.0)], h, true)
+	var cart := mid + Vector2(-o.x - 3.2, 5.0)
+	Yard._cart(tm, Kit.on(h, cart.x, cart.y), 60.0 + 40.0 * k, r)
+	for q in 5:
+		W.sack(tm, Kit.on(h, c.x + 3.4 + 0.5 * (q % 3), c.y - 1.0 + 0.6 * (q / 3)), q * 50.0)
+
+
 static func mill_turn(k: int) -> float:
 	return [12.0, 18.0, 5.0][k]      # they all look down the wind, over the cliff
 
 
-static func draw_mill_a(tm: TownMesh, h: Callable) -> void: _mill(tm, h, 0)
-static func draw_mill_b(tm: TownMesh, h: Callable) -> void: _mill(tm, h, 1)
-static func draw_mill_c(tm: TownMesh, h: Callable) -> void: _mill(tm, h, 2)
+static func draw_mill_a(tm: TownMesh, h: Callable) -> void:
+	_mill(tm, h, 0)
+	_field(tm, h, 0)
+static func draw_mill_b(tm: TownMesh, h: Callable) -> void:
+	_mill(tm, h, 1)
+	_field(tm, h, 1)
+static func draw_mill_c(tm: TownMesh, h: Callable) -> void:
+	_mill(tm, h, 2)
+	_field(tm, h, 2)
 
 
 static func _sails(root: Node3D, reach: Reach, k: int) -> void:

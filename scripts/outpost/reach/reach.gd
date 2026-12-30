@@ -110,6 +110,7 @@ func build() -> void:
 		for k in n:
 			var mid := side * (S.FROM + WOODS * (k + 0.5))
 			near.add(Vector2(mid, -150.0), 1500.0, _woods.bind(side, k))
+			near.add(Vector2(mid, -149.0), 1000.0, _strew.bind(side, k))
 	for n: String in ReachPlaces.SPOTS:
 		near.add(ReachPlaces.at(n), SEE + 60.0, _place.bind(n))
 	# Loaded here, not named: it knows the people and the save, and tools that only want the land have neither.
@@ -140,6 +141,7 @@ func _process(delta: float) -> void:
 		return
 	near.viewer = cam
 	_tend_grass(cam.global_position)
+	_tend_flowers(cam.global_position)
 
 
 # ---------------------------------------------------------------- what you stand on
@@ -293,6 +295,148 @@ var _graves: Array = []       ## the designs of West.stones(), as meshes with co
 var _turf: ArrayMesh
 
 
+## Pieces of the Wall that came down long before anybody lived here, in twos and threes, half sunk and mossed over.
+var _crags: Array = []       ## [mesh, shape]
+var _crag_look: ShaderMaterial
+
+static func crags_of(side: float, k: int) -> Array:      ## -> [[design, transform]...] of one stretch
+	var r := RandomNumberGenerator.new()
+	r.seed = 5200 + k * 2 + int(side > 0.0)
+	var out: Array = []
+	for g in 5:
+		var a := S.FROM + 40.0 + WOODS * k + r.randf() * WOODS
+		var x := side * a
+		if a > S.TIP - 220.0:
+			continue
+		var z := lerpf(S.WALL_Z + 40.0, ReachShape.edge(x) - 24.0, r.randf())
+		var big := r.randf_range(0.65, 1.35)
+		for q in r.randi_range(2, 5):
+			var p := Vector2(x, z) + Vector2.from_angle(r.randf() * TAU) * (0.0 if q == 0 else r.randf_range(7.0, 15.0) * big)
+			var s := big * (1.0 if q == 0 else r.randf_range(0.18, 0.5))
+			if ReachShape.off_road(p.x, p.y) < 5.0 + 8.0 * s or ReachShape.edge(p.x) - p.y < 9.0 + 7.0 * s or ReachPlaces.clears(p, 8.0 * s):
+				continue
+			var low := INF
+			for e in 6:
+				var c := p + Vector2.from_angle(TAU * e / 6.0) * 5.0 * s
+				low = minf(low, S.ground(c.x, c.y))
+			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.16), r.randf() * TAU, r.randfn(0, 0.16)))
+			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(p.x, low + 2.6 * s, p.y))])
+	return out
+
+
+func _strew(side: float, k: int) -> void:
+	if _crags.is_empty():
+		var made: Array = []
+		await Pace.on_worker(func() -> void:
+			for q in 4:
+				var m := WallProps.crag_mesh([Vector3(11, 9, 9), Vector3(8, 12, 8), Vector3(14, 7.5, 9), Vector3(9, 10, 12)][q], 930 + q, 0.3, 1.5)
+				made.append([_with_lods(m), m.create_trimesh_shape()]), "reach: crags")
+		_crag_look = preload("res://scripts/beyond/beyond_monuments.gd").stone_material().duplicate()
+		for q: Array in [["base", Color(0.46, 0.45, 0.43)], ["band", Color(0.30, 0.30, 0.31)], ["deep", Color(0.09, 0.09, 0.10)], ["dust", Color(0.33, 0.38, 0.19)], ["dust_amount", 0.95], ["buried", 1.2], ["lichen", 0.6], ["form", 0.6]]:
+			_crag_look.set_shader_parameter(q[0], q[1])
+		_crags = made
+	var list: Array = []
+	await Pace.on_worker(func() -> void: list.append_array(crags_of(side, k)), "reach: where crags lie")
+	if list.is_empty() or not is_inside_tree():
+		return
+	var body := StaticBody3D.new()
+	body.name = "Boulders"
+	for q in 4:
+		var mine: Array = list.filter(func(e: Array) -> bool: return e[0] == q).map(func(e: Array) -> Transform3D: return e[1])
+		if not mine.is_empty():
+			_many(self, _crags[q][0], mine, 900.0).material_override = _crag_look
+		for t: Transform3D in mine:
+			var cs := CollisionShape3D.new()
+			cs.shape = _crags[q][1]
+			cs.transform = t
+			body.add_child(cs)
+	add_child(body, true)
+
+
+# ---------------------------------------------------------------- flowers
+
+const Meadow := preload("res://scripts/outpost/town/places/meadow.gd")
+const BED := 28.0
+const BLOOM := 62.0
+var _beds := {}              ## Vector2i -> Node3D, or null while it is being planted
+
+func _tend_flowers(eye: Vector3) -> void:
+	var here := Vector2(eye.x, eye.z)
+	for c: Vector2i in _beds.keys():
+		if _beds[c] and ((Vector2(c) + Vector2(0.5, 0.5)) * BED).distance_to(here) > BLOOM + BED * 1.5:
+			(_beds[c] as Node).queue_free()
+			_beds.erase(c)
+	if absf(eye.x) < S.FROM - BLOOM or _beds.values().has(null):
+		return
+	var best := Vector2i.ZERO
+	var near_ := BLOOM
+	for j in range(-3, 4):
+		for i in range(-3, 4):
+			var c := Vector2i(floori(eye.x / BED) + i, floori(eye.z / BED) + j)
+			var d := ((Vector2(c) + Vector2(0.5, 0.5)) * BED).distance_to(here)
+			if d < near_ and not _beds.has(c):
+				best = c
+				near_ = d
+	if near_ < BLOOM:
+		_beds[best] = null
+		_plant_bed(best)
+
+
+func _plant_bed(c: Vector2i) -> void:
+	var out := [{}]
+	await Pace.on_worker(func() -> void: out[0] = _bed(c), "reach: flowers")
+	var root := Node3D.new()
+	root.name = "Flowers"
+	if not is_inside_tree():
+		root.free()
+		return
+	add_child(root, true)
+	if not (out[0] as Dictionary).is_empty():
+		await Meadow._draw(root, c, out[0])
+	_beds[c] = root
+
+
+## Drifts of one kind, as on the town's lawns (meadow.gd), broader and with more tall grass between.
+static func _bed(c: Vector2i) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(c) + 5
+	var drift := FastNoiseLite.new()
+	drift.seed = 611
+	drift.frequency = 0.028
+	drift.fractal_octaves = 2
+	var kinds := {}
+	const STEP := 1.6
+	var n := int(BED / STEP)
+	for i in n * n:
+		var p := Vector2((c.x + (i % n + r.randf()) / n) * BED, (c.y + (i / n + r.randf()) / n) * BED)
+		var many := smoothstep(-0.02, 0.30, drift.get_noise_2d(p.x, p.y)) * 0.55
+		var tall := smoothstep(0.0, 0.32, drift.get_noise_2d(p.x + 900.0, p.y)) * 0.55
+		var roll := r.randf()
+		if roll > many + tall + 0.02 or absf(p.x) < S.FROM or absf(p.x) > S.TIP - 80.0 or p.y < S.WALL_Z + 30.0 or p.y > ReachShape.edge(p.x) - 3.4 or ReachShape.off_road(p.x, p.y) < 2.8 or bare(p):
+			continue
+		var worn := false
+		for w: Array in ReachPlaces.WAYS:
+			if absf(ReachPlaces.at(w[0]).x - p.x) < 60.0:
+				for q: Vector2 in ReachPlaces.way(w):
+					worn = worn or q.distance_squared_to(p) < 3.0
+		if worn or ReachPlaces.at("shipyard").distance_to(p) < 29.0:
+			continue
+		var flower := roll < many
+		var kind := posmod(floori(p.x / 85.0 + 0.3 * sin(p.y * 0.05)) * 3 + floori(p.y / 90.0), Meadow.FLOWERS.size())
+		if r.randf() < 0.07:
+			kind = r.randi() % Meadow.FLOWERS.size()
+		var f: Array = Meadow.FLOWERS[kind] if flower else []
+		var g: Array = Meadow.GREENS[kind % Meadow.GREENS.size()]
+		var name_: String = f[0] if flower else g[0]
+		var size := lerpf(f[2], f[3], pow(r.randf(), 1.4)) * 1.15 if flower else lerpf(g[1], g[2], pow(r.randf(), 1.3)) * 1.1
+		var tint := (f[1][0] as Color).lerp(f[1][1], pow(r.randf(), 2.0)) * r.randf_range(0.86, 1.08) if flower else Color(0.74, 0.62, 0.42)
+		if not kinds.has(name_):
+			kinds[name_] = []
+		kinds[name_].append([Transform3D(Basis.from_euler(Vector3(r.randfn(0.0, 0.07), r.randf() * TAU, r.randfn(0.0, 0.07))).scaled(Vector3(size, size * r.randf_range(0.82, 1.2), size)),
+			Vector3(p.x, S.ground(p.x, p.y) - 0.015, p.y)), tint])
+	return kinds
+
+
 func _place(n: String) -> void:
 	var from: GDScript = West if ReachPlaces.at(n).x < 0.0 else East
 	var root := Node3D.new()
@@ -410,34 +554,34 @@ func _woods(side: float, k: int) -> void:
 static func _wood_at(x: float, z: float, clump: float) -> Array:
 	var a := absf(x)
 	var wallward := smoothstep(-205.0, -262.0, z)
-	var share := 0.07 + 0.75 * smoothstep(0.12, 0.5, clump)
-	var kinds := ["oak", "elm", "aspen", "pine"]
+	var share := 0.012 + 0.85 * smoothstep(0.26, 0.44, clump)      # groves, and open land between them
+	var kinds := ["oak", "elm", "aspen"]
 	if x < 0.0:
 		if a < 780.0:
 			kinds = ["oak", "poplar", "spruce", "elm"]
 			share *= 0.7
 		elif a < 1100.0:
-			kinds = ["pine", "dead", "aspen"]
-			share *= 0.4
+			kinds = ["spruce", "aspen", "spruce"]
+			share *= 0.6
 		elif a < 1480.0:
-			kinds = ["pine", "oak"]
-			share *= 0.3
+			kinds = ["oak", "spreading"]
+			share *= 0.5
 		else:
 			kinds = ["elm", "aspen", "spreading", "mossy"]
 			share *= 1.1
 	elif a < 820.0:
-		kinds = ["pine", "fir", "fir", "aspen"]      # mast timber
+		kinds = ["spruce", "spruce", "aspen"]      # mast timber
 	elif a < 1100.0:
 		kinds = ["aspen", "oak"]
-		share *= 0.35
+		share *= 0.5
 	elif a < 1460.0:
 		kinds = ["blossom", "blossom", "spreading", "elm"]
 		share *= 0.9
 	else:
-		kinds = ["poplar", "pine", "aspen"]
-		share *= 0.4
+		kinds = ["poplar", "aspen"]
+		share *= 0.6
 	if wallward > 0.3:
-		kinds = ["spruce", "spruce", "fir", "pine", "mossy"]
+		kinds = ["spruce", "mossy", "spruce"]
 	return [lerpf(share, 0.85, wallward * (1.0 - smoothstep(1500.0, 1900.0, a))), kinds]
 
 
@@ -447,6 +591,9 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 	var clumps := FastNoiseLite.new()
 	clumps.seed = 77
 	clumps.frequency = 0.012
+	var kin := FastNoiseLite.new()      # a grove is of one kind, with a stranger here and there
+	kin.seed = 78
+	kin.frequency = 0.009
 	var ways: Array = []
 	for w: Array in ReachPlaces.WAYS:
 		if absf(absf(ReachPlaces.at(w[0]).x) - a0 - WOODS * 0.5) < WOODS and ReachPlaces.at(w[0]).x * side > 0.0:
@@ -481,7 +628,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 				continue
 			var at := Vector3(x, S.ground(x, p.y) - 0.06, p.y)
 			if roll < share:
-				var sp: String = what[1][kind % (what[1] as Array).size()]
+				var sp: String = what[1][(kind if kind % 9 == 0 else int((kin.get_noise_2dv(p) + 1.0) * 6.0)) % (what[1] as Array).size()]
 				if inby < 26.0:
 					size *= 0.72      # the wind keeps them low
 				var c := Color(0.27, 0.40, 0.18).lerp(Color(0.44, 0.50, 0.23), hue)
@@ -493,7 +640,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 					c = Color(0.72, 0.58, 0.24)
 				list.append([sp, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at), c])
 				trunks.append([at, 0.4 * size])
-			elif roll < share + 0.10 + 0.25 * share:
+			elif roll < share + 0.035 + 0.55 * share + 0.30 * smoothstep(0.10, 0.27, clumps.get_noise_2dv(p) + 0.12) * smoothstep(0.42, 0.28, clumps.get_noise_2dv(p) + 0.12):      # thick at a grove's edge
 				var sp: String = ["shrub", "fern", "shrub", "heather", "flower_shrub"][kind % 5]
 				if sp == "fern" and share < 0.3:
 					sp = "heather"
