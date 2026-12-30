@@ -86,6 +86,9 @@ func _set_light() -> void:
 	lamp_strength = lerpf(0.75, 1.25, dark)
 	day_strength = 1.9
 	super()
+	for part: String in ["BowHand", "PullHand"]:      # the arms at the sill, no brighter than the wood they rest on
+		for m: ShaderMaterial in _own.get(part, {}).values():
+			m.set_shader_parameter("sky_light", (m.get_shader_parameter("sky_light") as Vector3) * 0.7)
 
 
 func _alive(delta: float) -> void:

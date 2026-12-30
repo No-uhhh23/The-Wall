@@ -186,7 +186,7 @@ def sleeping_goose(k):
         for j in range(19):
             x = .25 - i * .030; q = np.radians(-118 + j * 13.1 + (i % 2) * 6.5); h_ = np.sqrt(max(1 - ((x - .06) / .235) ** 2, .02)); p = A(x, .142 + np.cos(q) * .134 * h_, np.sin(q) * .150 * h_); n_ = unit(A((x - .06) * 1.5, np.cos(q), np.sin(q)))
             if p[1] < .03 or np.min(np.linalg.norm(N - p, axis=1)) < .070: continue
-            plume(k, p + n_ * .004, (-1, -.18, 0), n_, .062, .042, lerp(GREY, PALE, k.u(.25, .75)), DOWN, bend=.10, rows=4, mat='linen')
+            plume(k, p + n_ * .004, (-1, -.18, 0), n_, .062, .042, GREY * k.u(.85, 1.15), GREY * 1.45, bend=.10, rows=4, mat='linen')
     k.ball((-.062, .291, .084), (.052, .020, .021), 'wax', 2, A(.86, .36, .10)); k.tube([(-.030, .312, .104), (-.012, .309, .109), (.004, .312, .106)], .0036, 'wax', 5, n=8, tint=HORN)
     for sz in (-1, 1):                                                           # the folded wing, tier on tier, tips crossed over the tail
         for n, x0, x1, y, l, w, tn, tip, off in ((7, -.02, -.10, .205, .30, .060, HORN * 1.8, GREY, .000), (8, .08, -.08, .185, .20, .060, GREY, PALE, .006), (8, .14, -.05, .165, .14, .060, GREY * 1.25, DOWN, .012), (7, .17, .0, .205, .10, .055, GREY * 1.35, DOWN, .016)):

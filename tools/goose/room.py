@@ -182,9 +182,9 @@ def hands(k):
         def skin(t0, t1, n, grow, fold, mat, t, sc=2.4):
             T, Q = np.meshgrid(np.linspace(t0, t1, n), q, indexing='ij'); f = np.sin(T * 95 + 1.6 * np.sin(Q * 2 + T * 20)) * (.55 + .45 * np.cos(Q - 1.2)) + .7 * np.sin(T * 47 + Q * 2.); R_ = .043 + .062 * T / L * .8 + grow + fold * f * np.interp(T, [t0, t0 + .02, t1], [.3, 1, 1.2]); P = a + d * T[..., None] + (u_ * np.cos(Q)[..., None] + v_ * np.sin(Q)[..., None]) * R_[..., None]
             k.sheet(P, mat, uv=np.dstack([Q * .05 * sc, T * sc]), tint=np.clip(A(t) * (1 + .22 * f)[..., None], 0, 1), thick=.002)
-        skin(.075, L, 90, .004, .0042, 'linen', A(.33, .36, .28))
+        skin(.075, L, 90, .004, .0042, 'linen', A(.225, .235, .205))
         if bracer:
-            skin(.13, .33, 40, .0115, .0006, 'leather', A(.34, .20, .12), 1.5)
+            skin(.13, .33, 40, .0115, .0006, 'leather', A(.21, .145, .10), 1.5)
             for t in (.165, .23, .295): c = a + d * t; R_ = .043 + .0496 * t / L + .0135; k.tube([c + (u_ * np.cos(w) + v_ * np.sin(w)) * R_ for w in q], .0042, 'leather', 6, n=40, tint=A(.20, .12, .08), caps=False)
     p = (.12, 1.50, -4.31)
     with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): arm(0., .015, (-.24, -.30, .52), A(.40, .33, .25), True)
