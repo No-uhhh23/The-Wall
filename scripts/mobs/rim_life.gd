@@ -50,14 +50,21 @@ static func weights(gen: BeyondWorldGen, xz: Vector2, night: float) -> Dictionar
 	var n := names_at(gen, xz)
 	if n[0] == "":
 		return {}
-	var out := {}
-	# By a lake its own animals come first, the land's now and then.
-	_add(out, n[0], 0.25 if n[1] != "" else 1.0, night)
-	if n[1] != "":
-		_add(out, n[1], 1.0, night)
+	var out := weights_in(n[0], n[1], night)
 	for id: StringName in out:         # who has a home close by is mostly found there
 		if not RimHomes.home_near(id, xz, HOME_REACH).is_empty():
 			out[id] *= 5.0
+	return out
+
+
+## The same by name (names_at), without the homes.
+static func weights_in(land: String, lake: String, night: float) -> Dictionary:
+	var out := {}
+	# By a lake its own animals come first, the land's now and then.
+	if land != "":
+		_add(out, land, 0.25 if lake != "" else 1.0, night)
+	if lake != "":
+		_add(out, lake, 1.0, night)
 	return out
 
 
