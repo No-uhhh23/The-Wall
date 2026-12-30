@@ -6,6 +6,13 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
+
+- A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the
+  notice board) the view stayed up to 139 degrees off: you out of the picture, and the horizon tilting as you looked up or down. Now it sets the whole transform every frame.
+- `PlayerController._be_seen`: once keys and view are the player's again, a body left hidden is shown after 0.4 s, with a warning in the log. Photo mode's H no longer outlasts photo mode.
+- Test: `tests/view_comes_back_test.gd` (15 s). `tests/talk_view_test.gd` now checks the turn too, not only the place.
+
 ## Grass, stones and flowers that differ (Dec 30, thread "Add variety to grass, stones and flowers")
 
 - **Beyond** (`beyond_groundcover.gd`, `beyond_rocks.gd`): 18 wild flowers (6 per color group), five tall grasses, weeds, five pebble shapes. `_kind_at` gives each kind its own ragged patch, `_company` puts seedlings and chips round a parent. Same seed, so the same every time. Each kind in a cell is a draw call: `_few_kinds` allows 2 per sort and cell, and far cells share meshes. Cover alone, before to after (draws, triangles): gate 68/640k to 59/721k, meadow 81/921k to 71/1,032k, field 89/1,101k to 74/1,197k, straight down 19/1,216k to 23/1,283k, stones 28/284k to 31/329k; so 285 to 258 over five views. The draw count of one and the same view now and then reads some 115 higher (gate 61, then 175; lawn in town 291, then 344), cause unknown: compare several runs, and don't trust a single jump. Far flowers share a star and a candle whose petals take their colour from the MultiMesh's custom data (accent on layer 15, `plant_card_body`), so stems stay green. Which tall grass grows where: `TALL_IN`.
