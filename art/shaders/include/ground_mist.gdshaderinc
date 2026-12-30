@@ -48,13 +48,13 @@ vec4 ground_mist(vec3 eye, vec3 dir, float dist) {
 		float e1 = mist_log(eye + dir * t1);
 		float d = e1 - e0;
 		float mean = abs(d) > 0.01 ? (exp(e1) - exp(e0)) / d : exp(e0);
-		sum += mean * (t1 - t0) * smoothstep(0.0, 70.0, (t0 + t1) * 0.5 - mist_near);
+		sum += mean * (t1 - t0) * smoothstep(0.0, 120.0, (t0 + t1) * 0.5 - mist_near);
 		t0 = t1;
 		e0 = e1;
 	}
 	float a = (1.0 - exp(-sum * mist_amount)) * mist_most;
 	float s = max(dot(dir, mist_sun_dir), 0.0);
 	float s2 = s * s;
-	vec3 c = mist_shade + mist_sun * (0.16 + 0.34 * s2 + 0.9 * s2 * s2 * s2 * s2);
+	vec3 c = mist_shade + mist_sun * (0.16 + 0.30 * s2 + 0.6 * s2 * s2 * s2 * s2);
 	return vec4(c, a);
 }

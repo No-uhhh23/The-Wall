@@ -10,6 +10,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const Ways := preload("res://scripts/world/ways.gd")
+const GateSights := preload("res://scripts/beyond/gate_sights.gd")
 const CASTLE_REACH := 64.0      # metres from a castle's middle that castle_ways.res covers
 const TOWN_REACH := 58.0
 const FALL_LIMIT := -290.0      # just above the cloud under the rim (BeyondRim.CLOUDS)
@@ -41,6 +42,7 @@ signal north_built
 var rim_ready := false              # trees and rocks stand on the land round the squares too
 ## What goes up only when you come near. The two flags above then mean that it is known where all of it goes.
 var near := BuildWhenNear.new()
+var _sights := {}          # what looms before each gate: {spawn: GateSights.plan()}
 
 var _thread: Thread
 var _region := -1
@@ -219,8 +221,12 @@ func _finish_loading() -> void:
 	clear.append([StoryBeyond.camp_xz(gen), 9.0, 5.6])      # where Wick and the others slept
 	clear.append_array(HiddenMounts.clearings())   # far from every trail (scripts/mounts/hidden_mounts.gd)
 	await Pace.rest("beyond: wonders")
+	var around := clear.map(func(c: Array) -> Array: return c.slice(0, 2))
+	await Pace.on_worker(func() -> void: _sights = GateSights.lay_out(gen, around), "beyond: gate sights")
+	clear.append_array(GateSights.clearings(_sights))
+	await _raise_sights()
 	scatter.near = near
-	await scatter.build(gen, clear + lying, spawn_position(spawn_name))
+	await scatter.build(gen, clear + lying + GateSights.openings(_sights, gen), spawn_position(spawn_name))
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
@@ -334,6 +340,20 @@ func _make_spawns() -> void:
 		await _make_way_back(here)
 		await Pace.rest("beyond: way back")
 	_make_other_gates(here)
+
+
+## What looms before each gate: the arrival's behind the curtain, the others once one comes near.
+func _raise_sights() -> void:
+	for spawn: StringName in _sights:
+		var sight := GateSights.new()
+		sight.name = "Sight_" + spawn
+		add_child(sight)
+		var job := sight.raise.bind(_sights[spawn], ShaftGate.region_for_spawn(spawn))
+		if spawn == spawn_name:
+			await job.call()
+		else:
+			var at: Vector3 = gen.arrivals[spawn][0]
+			near.add(Vector2(at.x, at.z), GateSights.RAISED, job)
 
 
 func _make_other_gates(here: Marker3D) -> void:

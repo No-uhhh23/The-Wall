@@ -11,6 +11,8 @@ extends SceneTree
 class Land extends Node3D:
 	var gen; var player; var terrain; var rim_land; var scatter; var spawns_root; var ready_to_play := true
 
+const Sights := preload("res://scripts/beyond/gate_sights.gd")
+
 var args := {"gate": "amber_meadow", "hours": "17.3", "out": "/tmp/arrive", "views": "out,down,on,back", "size": "960x540"}
 var land: Land
 var cam: Camera3D
@@ -78,11 +80,19 @@ func go() -> void:
 	marker.add_child(arch)
 	await arch.build(spawn, land.gen, t.material)
 	var clear := [[Vector2(marker.position.x, marker.position.z), 30.0, 9.5]]
+	var ahead := {spawn: Sights.plan(spawn, land.gen, [])}
+	clear.append_array(Sights.clearings(ahead))
+	var sight := Sights.new()
+	sight.name = "Sights"
+	land.add_child(sight)
+	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn))
+	for piece: Array in ahead[spawn]:
+		print("SIGHT %s %.0f m off" % [piece[0], piece[1].origin.distance_to(marker.position)])
 	var things := BeyondScatter.new()
 	things.name = "Scatter"
 	land.add_child(things)
 	land.scatter = things
-	await things.build(land.gen, clear, marker.position)
+	await things.build(land.gen, clear + Sights.openings(ahead, land.gen), marker.position)
 	DayNight.attach(land)
 	air = BeyondAtmosphere.attach(land)
 	cover = BeyondGroundCover.attach(land, clear)
