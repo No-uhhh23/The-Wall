@@ -171,7 +171,7 @@ func _keep_post(delta: float) -> void:
 		body.nav_goal = post
 		return
 	_idle_look(delta)
-	if is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 12.0:
+	if _errand < 0 and is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 12.0:
 		var you := _player.global_position - body.global_position
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-you.x, -you.z), 1.0 - exp(-3.0 * delta))
 
@@ -187,7 +187,7 @@ func _idle_look(delta: float) -> void:
 	if stillness <= 0.0 and _errand < 0:
 		return
 	var at := _stare
-	if is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 5.0:
+	if _errand < 0 and is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 5.0:
 		at = _player.global_position
 	if at == Vector3.INF:
 		return
@@ -200,6 +200,11 @@ func _idle_look(delta: float) -> void:
 func _free_errand() -> int:
 	if not shopper or WorldTime.hour() < MARKET_FROM or WorldTime.hour() > MARKET_UNTIL:
 		return -1
+	for at in _taken:      # somebody waits there for a word with somebody
+		if is_instance_valid(_taken[at]) and Yard.ERRANDS[at][2] in ["chat", "answer"]:
+			var other: int = at + (1 if Yard.ERRANDS[at][2] == "chat" else -1)
+			if not is_instance_valid(_taken.get(other)):
+				return other
 	var i := randi() % Yard.ERRANDS.size()
 	for k in Yard.ERRANDS.size():
 		var at := (i + k) % Yard.ERRANDS.size()
@@ -227,9 +232,12 @@ func _browse() -> void:
 	_wait = randf_range(20.0, 70.0)
 	var p: Vector2 = Yard.ERRANDS[_errand][1]
 	_stare = Vector3(p.x, body.global_position.y, p.y)
+	body.set_meta("browsing", true)
 	_put_to_work(_kind_now())
 	var other := _partner()
-	if other:
+	if other:      # they stay together for as long as one of them has time
+		_wait = maxf(_wait, other._wait)
+		other._wait = _wait + 1.0
 		other._put_to_work(other._kind_now())
 
 
@@ -270,7 +278,12 @@ func _put_to_work(kind: String) -> void:
 		return
 	body.set_meta("work", kind)
 	body.set_meta("beat", fposmod(get_instance_id() * 0.618, 1.0) * 60.0)
-	var held := TownWork._held(kind, "market" if kind == "carry" else "candlewake") if kind in ["carry", "shoulder"] else null
+	var goods: String = Yard.ERRANDS[_errand][3] if _errand >= 0 and kind == Yard.ERRANDS[_errand][2] else ""
+	var held: MeshInstance3D = null
+	if kind in ["carry", "shoulder"]:
+		held = TownWork._held(kind, "market" if kind == "carry" else "candlewake")
+	elif goods != "":
+		held = TownWork._held("goods_" + goods, "")
 	if held:
 		body.add_child(held)
 		body.set_meta("held", held)
@@ -311,7 +324,9 @@ func _pick_target() -> void:
 		_put_to_work(burden)
 		if left:      # nobody left to talk to
 			left._put_to_work(left._kind_now())
+			left._wait = minf(left._wait, randf_range(2.0, 5.0))
 	_errand = -1
+	body.remove_meta("browsing")
 	if town != null and is_instance_valid(town):
 		var goal := shaft_point
 		var errand := _free_errand() if randf() < 0.85 else -1
