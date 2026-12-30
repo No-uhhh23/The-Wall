@@ -18,6 +18,7 @@ const VistaFront := preload("res://scripts/vista/vista_front.gd")
 const FLAG := "--town-ahead="
 const FORSAKEN := 60.0
 const STUCK := 45.0
+const ROOM := 5 << 30         # bytes that must be free: the copy takes up to 3.7 GB, and the title must not be swapped out
 const QUIET_CREW := 2          # workers a group job of the copy may take while somebody looks at the title
 
 static var wanted := false     # the title is up, and would like to know whether the town is there
@@ -38,6 +39,10 @@ static func begin(tree: SceneTree) -> void:
 		await tree.process_frame
 	var ls: LoadingScreen = tree.root.get_node_or_null(^"Loading")
 	if not missing or Pace.closing or (ls and ls.busy):      # pressed straight through: the game is as quick by itself
+		return
+	var free: int = OS.get_memory_info().get("available", -1)
+	if free >= 0 and free < ROOM:
+		print("Town ahead: only %d MB free, the loading builds it" % (free >> 20))
 		return
 	var dir := ProjectSettings.globalize_path(TownBuilder.CACHE_DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -73,7 +78,11 @@ static func wait() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	var dir := ProjectSettings.globalize_path(TownBuilder.CACHE_DIR)
 	_say(dir, "ahead_go", "2")
-	if FileAccess.get_file_as_string(dir + "/ahead_at").to_int() == 0:
+	var at := FileAccess.get_file_as_string(dir + "/ahead_at")
+	if at == "":      # on Windows the old one is gone for a moment while it is replaced
+		await tree.create_timer(0.1, true, false, true).timeout
+		at = FileAccess.get_file_as_string(dir + "/ahead_at")
+	if at.to_int() == 0:
 		stop()       # still waking up: as above
 		return
 	var got := 0
@@ -100,9 +109,11 @@ static func stop() -> void:
 
 
 static func _say(dir: String, file: String, what: String) -> void:
-	var f := FileAccess.open(dir + "/" + file, FileAccess.WRITE)
+	var f := FileAccess.open(dir + "/" + file + ".part", FileAccess.WRITE)
 	if f:
 		f.store_string(what)
+		f.close()
+		DirAccess.rename_absolute(dir + "/" + file + ".part", dir + "/" + file)      # never read half written
 
 
 # ---------------------------------------------------------------- the copy
