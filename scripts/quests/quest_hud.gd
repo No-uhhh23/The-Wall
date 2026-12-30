@@ -52,7 +52,7 @@ func point(at: Vector3, label: String, eye: Vector3) -> void:
 		return
 	if not marker.visible:
 		marker.visible = true
-		marker.set_meta("compass_kind", "pin")
+		marker.set_meta("compass_kind", "side")
 		marker.add_to_group("compass_markers")
 	marker.set_meta("compass_label", label)
 	marker.set_meta("compass_at", at)      # far off, the arrow itself floats much nearer

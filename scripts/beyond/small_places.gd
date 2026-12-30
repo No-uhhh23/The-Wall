@@ -15,6 +15,7 @@ const Hewn := preload("res://scripts/beyond/hewn.gd")
 const GREEN := [B.VALE, B.DEEPWOOD, B.MIREFEN, B.HIGHLANDS, B.EVERFALL, B.SHORE]
 
 var finds: Array = []
+var round_one := false            # a watchtower that is round
 var _pillars: Array = []        # [transform, width, height, seed]
 var _houses: Array = []         # specs for TownBuilding.build
 
@@ -105,6 +106,7 @@ func _decking(x0: float, x1: float, y: float, z0: float, z1: float, mat := "boar
 ## climbs the wall to what is left of the upper floor.
 func _watchtower() -> void:
 	if rng.randf() < 0.45:
+		round_one = true
 		_round_tower()
 		return
 	const W := 6.4
@@ -264,12 +266,12 @@ func _round_tower() -> void:
 		var u := (k + 0.5) * l / 14.0
 		if (top.call(u) as float) >= high:
 			_corbel(ring.call(u, high - 0.75))
-	# a stair winding up the inside
+	# a stair winding up the inside, from beside the door and away from it: the other way round it hung across the doorway
 	var floor_y := foot + sill + 0.05
 	tm.cyl(Vector3(0, floor_y - 1.2, 0), R - 0.3, 1.2, "rubble", 18, -1.0, true)
 	var r := R - T * 0.5 - 0.5
 	for k in 24:
-		var a := PI * 0.5 - 1.9 - k * 0.17
+		var a := PI * 0.5 - 1.9 + k * 0.17
 		var y := floor_y + 0.24 + k * 0.27
 		if k in [15, 20]:
 			continue

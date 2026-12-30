@@ -238,7 +238,7 @@ func _mark(key: String, h: float) -> void:
 		_marks.erase(key)
 		return
 	var mk := Marker3D.new()
-	mk.set_meta("compass_kind", "pin")
+	mk.set_meta("compass_kind", "heart")
 	mk.set_meta("compass_label", Suitors.named(key))
 	mk.add_to_group("compass_markers")
 	main.add_child(mk)

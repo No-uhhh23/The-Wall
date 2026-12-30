@@ -77,17 +77,22 @@ const MOB_DMG_PER_LEVEL := 0.075
 const KILL_XP := 0.15
 const BOSS_XP := 0.13
 ## Kill gold = level-1 health x KILL_GOLD x (1 + GOLD_PER_LEVEL x (level - 1)),
-## +-40 % random. Bosses: BOSS_GOLD x max health.
+## +-40 % random. Bosses: BOSS_GOLD x max health. Only for PURSES.
 const KILL_GOLD := 0.03
 const GOLD_PER_LEVEL := 0.15
 const BOSS_GOLD := 0.04
+## Who has gold on them (Noah, Dec 30: only people, dragons and whoever carries a
+## bag; never a common creature). Everybody else pays in hides and parts.
+const PURSES: Array[StringName] = [&"filch", &"mimic", &"sandscale_raider", &"fen_witch", &"false_lamp", &"gale_guard", &"gale_bowman",
+	&"revenant", &"revenant_shieldbearer", &"revenant_archer", &"ysolde_gale", &"hollow_king", &"varkhul", &"kharzul", &"sun_scorned",
+	&"hrimgar", &"ashmaw", &"aldervane"]
 ## Monster part drop chances in MobCatalog are multiplied by this (bosses'
-## own tables are not). Extra second part: EXTRA_PART_BASE + EXTRA_PART_PER_LEVEL
-## x level, at most EXTRA_PART_MAX.
-const PART_CHANCE := 0.35
-const EXTRA_PART_BASE := 0.1
-const EXTRA_PART_PER_LEVEL := 0.01
-const EXTRA_PART_MAX := 0.5
+## own tables are not). When nothing falls, one of the parts listed at
+## SURE_PART or more does after all: no creature worth skinning leaves nothing.
+## Extra parts on average: EXTRA_PART_PER_LEVEL x level.
+const PART_CHANCE := 0.25
+const SURE_PART := 0.35
+const EXTRA_PART_PER_LEVEL := 0.03
 ## Boss relics ("relic_*" in a boss's table): your first kill of that boss
 ## kind, then every later kill.
 const RELIC_FIRST := 0.5
@@ -241,8 +246,14 @@ static func kill_xp(max_hp: float, boss: bool) -> int:
 	return maxi(int(round(max_hp * (BOSS_XP if boss else KILL_XP))), 1)
 
 
-## Gold a dead monster drops in its pack.
+static func has_purse(mob_id: StringName) -> bool:
+	return mob_id in PURSES
+
+
+## Gold a dead monster drops in its pack: none, unless it is one to carry any.
 static func kill_gold(mob: Node, rng_roll: float = -1.0) -> int:
+	if mob is Mob and not has_purse((mob as Mob).mob_id):
+		return 0
 	if rng_roll < 0.0:
 		rng_roll = randf()
 	var roll := lerpf(0.6, 1.4, rng_roll)
@@ -263,8 +274,35 @@ static func loot_chance(mob: Node, item_id: String, p: float) -> float:
 	return p
 
 
-static func extra_part_chance(level: int) -> float:
-	return minf(EXTRA_PART_BASE + EXTRA_PART_PER_LEVEL * level, EXTRA_PART_MAX)
+## The part an ordinary monster leaves when its table gave nothing, or "".
+static func sure_part(loot: Array, roll: float) -> String:
+	var sure := loot.filter(func(e: Array) -> bool: return float(e[1]) >= SURE_PART)
+	var x := roll * _weight(sure)
+	for e: Array in sure:
+		x -= float(e[1])
+		if x <= 0.0:
+			return String(e[0])
+	return ""
+
+
+static func _weight(parts: Array) -> float:
+	return parts.reduce(func(sum: float, e: Array) -> float: return sum + float(e[1]), 0.0)
+
+
+## [[item id, chance a kill]] of an ordinary monster's own table, as it really falls.
+static func part_chances(loot: Array) -> Array:
+	var none := 1.0
+	for e: Array in loot:
+		none *= 1.0 - float(e[1]) * PART_CHANCE
+	var all := _weight(loot.filter(func(e: Array) -> bool: return float(e[1]) >= SURE_PART))
+	return loot.map(func(e: Array) -> Array:
+		var p := float(e[1])
+		return [String(e[0]), p * PART_CHANCE + (none * p / all if p >= SURE_PART else 0.0)])
+
+
+## How many of a part fall at once.
+static func part_count(level: int, roll: float) -> int:
+	return 1 + int(EXTRA_PART_PER_LEVEL * level + roll)
 
 
 ## Combat calls this when a boss dies, before XP is given (which records the

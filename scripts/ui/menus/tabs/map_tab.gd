@@ -211,6 +211,7 @@ func _fill_legend() -> void:
 		_habitat_legend()
 		_view.queue_redraw()
 		return
+	_quest_pin()
 	_travel_section()
 	if _mode == "beyond":
 		TreasureMaps.sweep()
@@ -278,11 +279,25 @@ func _fill_legend() -> void:
 	_view.queue_redraw()
 
 
+## Where the tracked quest leads: the compass's star, on the chart of the land you are in.
+func _quest_pin() -> void:
+	var scene := get_tree().current_scene
+	var hud: Node = scene.get_node_or_null("EssentialsHud") if scene else null
+	if hud == null or (_mode == "beyond") != _in_beyond():
+		return
+	for m: Dictionary in hud._markers:
+		if m.kind == "quest":
+			var title: String = m.label if m.label != "" else "Your quest"
+			_view.pins.append({"name": title, "xz": Vector2(m.pos.x, m.pos.z), "kind": "quest"})
+			_legend_header("Your quest")
+			_legend_row(title, "", Vector2(m.pos.x, m.pos.z), "quest")
+
+
 func _habitat_legend() -> void:
 	var id := StringName(_habitat)
 	_title.text = String(MobCatalog.MOBS[id].name)
 	var note := Habitats.note(id)
-	_subtitle.text = note if note != "" else "Where it is found. The deeper the red, the likelier."
+	_subtitle.text = note if note != "" else "Hatched where it is found, cross-hatched where it is likeliest."
 	for w: Array in [["Back to creatures", func() -> void: step_back()], ["Show the whole map", _leave_habitat]]:
 		var b := UiTheme.button(w[0], "GhostButton")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -452,12 +467,17 @@ func _legend_row(title: String, sub: String, xz: Vector2, kind: String) -> void:
 	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.04), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if Signs.has(kind):
+	var plain := MarkSigns.has(kind)
+	if plain or Signs.has(kind):
 		for state: String in ["normal", "hover", "pressed", "focus"]:
 			var box: StyleBox = b.get_theme_stylebox(state).duplicate()
 			box.content_margin_left = 34.0
 			b.add_theme_stylebox_override(state, box)
-		b.draw.connect(func() -> void: Signs.draw(b, kind, Vector2(17, b.size.y * 0.5), 9.5))
+		b.draw.connect(func() -> void:
+			if plain:
+				MarkSigns.draw(b, kind, Vector2(17, b.size.y * 0.5), 7.5)
+			else:
+				Signs.draw(b, kind, Vector2(17, b.size.y * 0.5), 9.5))
 	b.focus_entered.connect(func(): _view.highlight = title; _view.queue_redraw())   # pad / keys
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.clip_text = true
@@ -524,6 +544,9 @@ func _outpost_places(outpost: Node) -> Array:
 
 ## What people look for, where the sign says it in fancier words.
 const Signs := preload("res://scripts/ui/menus/map_signs.gd")
+const MarkSigns := preload("res://scripts/ui/mark_signs.gd")      # the compass's own signs
+const SIGN_INK := Color(0.2, 0.11, 0.09)
+const SIGN_PAPER := Color(0.96, 0.90, 0.74)
 const TRADES := {"Emberforge": "blacksmith", "Wallstone Armory": "armour & shields", "Cartographer": "maps", "The Loot Exchange": "sells & buys loot",
 	"Inkwell & Quill": "books & letters", "Vell the Runesmith": "staffs, rings & amulets", "Needle & Hem": "clothes, harnesses & backpacks", "Grey Goose": "bows & arrows", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
 const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
@@ -734,9 +757,9 @@ class Overlay extends Control:
 		named.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "robber", "treasure", "den"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["quest", "fallen", "robber", "treasure", "den"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["quest", "fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
 		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
@@ -772,24 +795,19 @@ class Overlay extends Control:
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and z < 3.0:
 						continue      # all of them lie behind the one cave
-					var col: Color = Color(0.1, 0.36, 0.62) if p.get("home", false) else (C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12))
-					UiTheme.draw_diamond(self, s, 6.5 if hl else 5.0, Color(0.95, 0.88, 0.7))
-					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
+					var near: bool = p.get("home", false)      # the nearest to you is ringed
+					MarkSigns.draw(self, "gate", s, 9.5 if hl else 7.5, SIGN_INK, SIGN_PAPER, near)
 					if hl or z > 1.8 or p.kind == "spawn":
-						_text_centered(bf, s + Vector2(0, -12), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+						_text_centered(bf, s + Vector2(0, -23 if near else -17), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
 				"robber":
 					var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
 					draw_circle(s, 10.0 + 8.0 * beat, Color(C.crimson, 0.28 * (1.0 - beat)))
-					draw_circle(s, 6.5, Color(0.95, 0.88, 0.7))
-					UiTheme.draw_diamond(self, s, 5.0, C.crimson)
+					MarkSigns.draw(self, "robber", s, 8.5, C.crimson, SIGN_PAPER)
 					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, C.crimson.darkened(0.25), Color(0.94, 0.88, 0.74, 0.9))
+				"quest":
+					_text_centered(bf, s + Vector2(0, -23), p.name, 15 if not hl else 17, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"den":
-					var r := 5.0 if p.main else 3.5
-					if hl:
-						r += 2.0
-					draw_circle(s, r + 2.0, Color(0.95, 0.88, 0.7))
-					draw_circle(s, r, C.crimson.darkened(0.35))
-					draw_circle(s, r * 0.4, Color(0.95, 0.88, 0.7))
+					MarkSigns.draw(self, "den", s, (9.0 if p.main else 6.0) + (2.0 if hl else 0.0), SIGN_INK, SIGN_PAPER)
 					if hl or p.main or z > 1.4:
 						_text_centered(bf, s + Vector2(0, -15), p.name, 14 if not hl else 16, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"fallen":
@@ -797,16 +815,10 @@ class Overlay extends Control:
 					var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
 					var soul := FallenPack.SOUL
 					draw_circle(s, 10.0 + 8.0 * pulse, Color(soul, 0.28 * (1.0 - pulse)))
-					draw_arc(s, 8.5, 0, TAU, 28, Color(soul, 0.95), 2.2, true)
-					draw_circle(s, 5.5, Color(0.1, 0.14, 0.2))
-					UiTheme.draw_diamond(self, s, 3.6, soul)
+					MarkSigns.draw(self, "fallen", s, 9.0, Color(0.1, 0.14, 0.2), SIGN_PAPER)
 					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, Color(0.08, 0.16, 0.26), Color(0.94, 0.88, 0.74, 0.9))
 				"town":
-					# Three little roofs, and the name always shown.
-					for k: Vector2 in [Vector2(-6, 1), Vector2(6, 1), Vector2(0, -2)]:
-						var c := s + k
-						draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -7), c + Vector2(5, 0), c + Vector2(4, 6), c + Vector2(-4, 6)]), Color(0.95, 0.88, 0.7))
-						draw_colored_polygon(PackedVector2Array([c + Vector2(-3.6, 0.4), c + Vector2(0, -4.8), c + Vector2(3.6, 0.4), c + Vector2(2.8, 4.8), c + Vector2(-2.8, 4.8)]), C.crimson if hl else Color(0.42, 0.2, 0.1))
+					MarkSigns.draw(self, "town", s, 11.0 if hl else 9.5, SIGN_INK, SIGN_PAPER)      # the name always shown
 					_text_centered(hf, s + Vector2(0, -17), p.name, 15 if not hl else 17, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"treasure":
 					if p.key != view.unfinished:
@@ -829,6 +841,10 @@ class Overlay extends Control:
 			if p.kind == "treasure":
 				TreasureMaps.draw_x(self, view.to_screen(p.xz), 6.0 + p.rank * 2.0 + (2.0 if p.name == view.highlight else 0.0),
 						TreasureMaps.INK, Color(0.95, 0.88, 0.7, 0.9), 1.0 if p.key != view.unfinished else view.drawn)
+		for p in ordered:
+			if p.kind == "quest":      # the star, over everything
+				var at: Vector2 = view.to_screen(p.xz)
+				MarkSigns.draw(self, "quest", at, 13.0 if p.name == view.highlight else 11.0)
 		_more_land(hf)
 		var pl: Node3D = view.player
 		if pl and is_instance_valid(pl):

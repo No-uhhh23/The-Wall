@@ -68,13 +68,7 @@ void fragment() {
 	bool iron = kind > 0.5 && kind < 0.7;
 	bool brass = kind > 0.3 && kind < 0.5;
 	bool glass = kind < 0.3;
-	if (painted && v_inside > 0.5) {      // nobody paints the back of a door
-		tint = vec3(0.24, 0.145, 0.085);
-		painted = false;
-		wood = true;
-	} else if (wood && v_inside > 0.5) {
-		tint *= 1.35;
-	}
+	if (wood && v_inside > 0.5) tint *= 1.2;      // no rain in here to darken it
 	bool old_paint = painted;
 	if (old_paint) {      // earth pigments, years of sun
 		float grey = dot(tint, vec3(0.3, 0.55, 0.15));
@@ -132,7 +126,7 @@ void fragment() {
 		if (painted) {
 			// paint goes first from edges, ridges, the foot and where hands push
 			float chip = sn_fbm(vec2(UV.x * 7.0, UV.y * 34.0)) * 0.62 + sn_noise(UV * 60.0) * 0.14 + big * 0.24;
-			float thin = wear * 0.42 + proud * 0.1 + (1.0 - smoothstep(0.1, 0.7, v_local.y)) * 0.16 + late * 0.06;
+			float thin = (wear * 0.42 + proud * 0.1 + (1.0 - smoothstep(0.1, 0.7, v_local.y)) * 0.16 + late * 0.06) * (1.0 - 0.5 * v_inside);
 			float on = 1.0 - smoothstep(0.66, 0.72, chip + thin - (in_motif || in_band ? 0.12 : 0.0));
 			vec3 coat = tint * (0.86 + 0.26 * streak) * (1.0 - late * 0.1);
 			col = mix(col, coat, on);

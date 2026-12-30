@@ -112,6 +112,7 @@ var _rng := RandomNumberGenerator.new()
 
 # Death state (see MobDeath).
 var death_style: StringName = &""
+var limp: MobLimp              # its limbs, hanging
 var death_fx: StringName = &"dust"
 var fall_side := 1.0           # +1 topples to its left, -1 to its right
 var _beats: Array = []         # [time, kind, strength], fired in order
@@ -270,6 +271,7 @@ func die(style: StringName = &"", side := 0.0, heavy := false, from_front := tru
 	death_style = style if style != &"" else MobDeath.pick(self, heavy, from_front)
 	death_fx = StringName(def.get("death_fx", MobDeath.default_fx(def)))
 	_beats = MobDeath.beats(self)
+	limp = MobLimp.new(self) if guest == null and plan in ["quadruped", "biped", "arachnid", "serpent"] else null
 	_land_t = 0.8
 	for b: Array in _beats:
 		if b[1] == &"land":
@@ -391,6 +393,8 @@ func _process(delta: float) -> void:
 		position.y += rest.local_lift()
 		basis = rest.local_tilt() * Basis.from_scale(scale)
 
+	if dead and limp:
+		limp.reset()
 	match plan if guest == null else "":
 		"": guest.pose(delta)
 		"quadruped":
@@ -405,7 +409,7 @@ func _process(delta: float) -> void:
 	_blend(delta)
 	_beat_attack()
 	if dead and guest == null:
-		MobDeath.pose(self)
+		MobDeath.pose(self, delta)
 	if sculpt:
 		sculpt.follow()
 
