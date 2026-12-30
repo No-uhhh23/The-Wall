@@ -17,30 +17,30 @@ const RAISED := 1700.0      # and from where they are built
 ## leaning (degrees), sunk (share of its height), lifted off the ground (metres), true to stand exactly there (hanging in the air from 2 m up: measured from the gate)].
 const SIGHTS := {
 	# Two robed watchers with bowed heads, and a hand that did not make it out of the hill.
-	"verdant": [["wonder_onlooker0", 70.0, -31.0, 15.0, 16.0, Vector2(2, -3), 0.05, 0.0],
-		["wonder_onlooker2", 88.0, 24.0, 19.0, -14.0, Vector2(4, 4), 0.09, 0.0],
-		["giant_hand", 128.0, -12.0, 11.0, 30.0, Vector2(-14, 9), 0.18, 0.0],
+	"verdant": [["wonder_onlooker0", 70.0, -31.0, 20.2, 16.0, Vector2(2, -3), 0.05, 0.0],
+		["wonder_onlooker2", 88.0, 24.0, 25.7, -14.0, Vector2(4, 4), 0.09, 0.0],
+		["giant_hand", 128.0, -12.0, 14.9, 30.0, Vector2(-14, 9), 0.18, 0.0],
 		["wonder_onlooker1", 25.0, -11.5, 1.7, -70.0, Vector2(9, -6), 0.06, 0.0],
 		["wonder_onlooker3", 27.0, 12.0, 1.6, 75.0, Vector2(-4, 5), 0.05, 0.0],
 		["wonder_onlooker3", 39.0, -11.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
 		["wonder_onlooker1", 43.0, 12.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
-	"deepwood": [["far_beast_skull", 88.0, 6.0, 5.6, -10.0, Vector2(8, 4), 0.09, 0.0],
+	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.09, 0.0],
 		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
 		["wonder_onlooker3", 60.0, -14.0, 3.1, 165.0, Vector2(0, -2), 0.03, 0.0],
 		["wonder_onlooker2", 54.0, 20.0, 3.9, 200.0, Vector2(2, 0), 0.03, 0.0]],
 	# Swords, one for each of a rank that never came back down.
-	"frost": [["giant_sword", 58.0, -20.0, 8.0, 25.0, Vector2(7, -8), 0.12, 0.0],
-		["giant_sword", 82.0, 18.0, 9.5, -20.0, Vector2(-5, 6), 0.10, 0.0],
-		["giant_sword", 104.0, -8.0, 8.5, 60.0, Vector2(4, 13), 0.16, 0.0],
-		["giant_sword", 126.0, 36.0, 12.5, 5.0, Vector2(-3, -5), 0.08, 0.0]],
+	"frost": [["giant_sword", 58.0, -20.0, 10.8, 25.0, Vector2(7, -8), 0.12, 0.0],
+		["giant_sword", 82.0, 18.0, 12.8, -20.0, Vector2(-5, 6), 0.10, 0.0],
+		["giant_sword", 104.0, -8.0, 11.5, 60.0, Vector2(4, 13), 0.16, 0.0],
+		["giant_sword", 126.0, 36.0, 16.9, 5.0, Vector2(-3, -5), 0.08, 0.0]],
 	# Hands, reaching up out of the fen.
-	"mire": [["giant_hand", 50.0, 19.0, 6.5, 20.0, Vector2(-10, 12), 0.10, 0.0],
-		["giant_hand", 72.0, -20.0, 11.0, -35.0, Vector2(12, -8), 0.14, 0.0],
-		["giant_hand", 98.0, 12.0, 15.0, 70.0, Vector2(-16, -6), 0.12, 0.0],
-		["giant_hand", 80.0, 46.0, 7.0, -80.0, Vector2(22, 4), 0.10, 0.0]],
+	"mire": [["giant_hand", 50.0, 19.0, 8.8, 20.0, Vector2(-10, 12), 0.10, 0.0],
+		["giant_hand", 72.0, -20.0, 14.9, -35.0, Vector2(12, -8), 0.14, 0.0],
+		["giant_hand", 98.0, 12.0, 20.2, 70.0, Vector2(-16, -6), 0.12, 0.0],
+		["giant_hand", 80.0, 46.0, 9.5, -80.0, Vector2(22, 4), 0.10, 0.0]],
 	# A chain nobody could have forged, running off under the sand, and the one who wore it.
-	"sunscar": [["place_leviathan_skull", 74.0, -4.0, 17.0, 12.0, Vector2(4, -7), 0.14, 0.0],
+	"sunscar": [["place_leviathan_skull", 74.0, -4.0, 20.4, 12.0, Vector2(4, -7), 0.14, 0.0],
 		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
@@ -48,7 +48,7 @@ const SIGHTS := {
 		["wonder_link", 37.0, -10.1, 5.0, 82.0, Vector2(14, 36), 0.0, 0.8, true],
 		["wonder_link", 40.0, -9.2, 5.0, 24.0, Vector2(80, 6), 0.0, 0.7, true]],
 	# A line of people turned to cinder on their way to the gate. The last one is very large.
-	"ashen": [["place_ash_kneel", 66.0, -21.0, 15.0, 0.0, Vector2(6, 0), 0.10, 0.0],
+	"ashen": [["place_ash_kneel", 66.0, -21.0, 20.2, 0.0, Vector2(6, 0), 0.10, 0.0],
 		["place_ash_trudge", 24.0, 6.6, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, 8.2, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
 		["place_ash_carry", 30.0, 7.0, 1.7, 14.0, Vector2(3, 2), 0.05, 0.0],
@@ -63,13 +63,13 @@ const SIGHTS := {
 		["wonder_sky_stone", 56.0, -5.0, 2.0, 200.0, Vector2(5, 3), 0.0, 20.0, true],
 		["wonder_sky_stone", 74.0, -20.0, 2.8, 290.0, Vector2(-2, -4), 0.0, 27.0, true],
 		["wonder_sky_stone", 98.0, 6.0, 6.4, 40.0, Vector2.ZERO, 0.0, 35.0, true],
-		["wonder_onlooker2", 98.0, 6.0, 14.0, -4.0, Vector2(2, 0), 0.0, 36.0, true],
+		["wonder_onlooker2", 98.0, 6.0, 18.9, -4.0, Vector2(2, 0), 0.0, 36.0, true],
 		["wonder_onlooker1", 75.0, -19.0, 2.6, 165.0, Vector2(6, 0), 0.0, 27.4, true],
 		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 24.0, true],
 		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 42.0, true]],
 	# Two giants who hold up a doorway with nothing behind it.
-	"stonehorn": [["place_door_frame", 92.0, 4.0, 7.0, 0.0, Vector2(3, 2), 0.05, 0.0],
-		["giant_hammer", 58.0, 27.0, 6.5, 40.0, Vector2(0, 14), 0.10, 0.0]],
+	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
+		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
@@ -164,7 +164,7 @@ static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float
 		if bad < least:
 			least = bad
 			best = Vector3(q.x, lerpf(low, gen.height_at(q.x, q.z), 0.4), q.z)
-	return best if least < 40.0 else Vector3.INF
+	return best if least < 55.0 else Vector3.INF
 
 
 ## Every gate's pieces: {spawn: plan()}. Slow enough for a worker.

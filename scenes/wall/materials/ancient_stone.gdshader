@@ -535,7 +535,7 @@ void fragment() {
 	// so recesses sink in, rims hide what is behind them and the motif shifts
 	// with the camera like real cut stone. Only close up (it costs a few taps).
 	// (a medallion's UVs run once across it, about 4 m, so its depth shrinks)
-	float depth_m = carve_depth * relief * (style == 4 ? 0.3 : 1.0);
+	float depth_m = carve_depth * relief * (style == 4 ? (medal_size > 3.0 ? 0.12 : 0.3) : 1.0);
 	vec3 v = normalize(-VERTEX);
 	vec3 vt = vec3(dot(v, T), dot(v, B), dot(v, NORMAL));
 	// flattens out at grazing angles, where the layers would show as stripes

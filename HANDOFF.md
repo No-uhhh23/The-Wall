@@ -14,6 +14,12 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
 - Sights: `scripts/beyond/gate_sights.gd`. Before each gate stands something enormous (robed watchers, a skull, planted swords, hands from the fen,
   a horned skull and its chain, people of ash, floating masks, giants holding a doorway). The table `SIGHTS` says what and where; a land's second gate
   has it mirrored and in other sizes. `lay_out` finds ground off the trails that no hill hides; trees keep the line of sight open.
+  With them: `GLOWS` (the light in a skull, a hood, a doorway), `ELDERS` (giant trees framing the view), `MARKERS` (graves, swords, ribs along the
+  old paved way), nine circling birds. The rocks hanging in the air at the two Shimmer gates are meant to.
+- The land falls away before every gate: `BeyondWorldGen._open_view` (VERSION 24, trails baked again). `FIRST_LOOK` in `beyond.gd`: you arrive looking
+  out over the land, not down at the paving.
+- Blind critic: 5, 5.5, 5.8, 6 of 10 over four rounds. What it still wants: the Wall's far side reads as stretched streaks (Shimmer, Ashen),
+  bare brown hills, more ruins at middle distance. Compare `/mnt/project-files/beyond_look/`.
 - The court's emblem (`ancient_stone.gdshader`, `medal_size`) is measured in metres now; it was one texture stretched over 5 m, the flat green disc.
 - Ground relief from the open sky: `shade_relief` in `terrain_pbr.gdshader`.
 - Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);

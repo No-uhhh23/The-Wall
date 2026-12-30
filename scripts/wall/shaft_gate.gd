@@ -357,6 +357,10 @@ func _mat(kind: String) -> Material:
 					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
 					sm.set_shader_parameter("glow_energy", st.glow_energy * 0.7)
 					sm.set_shader_parameter("medal_size", 4.9)
+					# Trodden dark, and swept: it lies under the first view of a land and must not outshine it.
+					sm.set_shader_parameter("base_color", (st.stone as Color).darkened(0.30))
+					sm.set_shader_parameter("cover_amount", (st.cover as float) * 0.3)
+					sm.set_shader_parameter("lichen_amount", 0.0)
 				"g_inner":
 					sm.set_shader_parameter("style", 1)
 					sm.set_shader_parameter("motifs", Vector3i(3, 3, (st.motifs as Vector3i).x))
@@ -566,7 +570,7 @@ func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
 	for k: String in ["face_relief", "face_paint"]:
 		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
-	m.set_shader_parameter("stone", _st.stone)
+	m.set_shader_parameter("stone", (_st.stone as Color).darkened(0.2))
 	m.set_shader_parameter("joint", _st.groove)
 	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	m.set_shader_parameter("moss", _st.moss)

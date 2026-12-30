@@ -57,9 +57,9 @@ const AIR := {
 	B.VALE: {"mist": 0.010, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
 	B.DEEPWOOD: {"mist": 0.016, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.95, 0.95, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
 	B.FROSTPEAKS: {"mist": 0.011, "thin": 0.16, "banks": 0.9, "shade": Color(0.82, 1.0, 1.20), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.62, 0.86, 1.10), "cloud": 0.9},
-	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(1.12, 0.80, 0.66), "warm": Color(1.0, 0.68, 0.36), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
+	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
 	B.MIREFEN: {"mist": 0.030, "thin": 0.20, "banks": 0.75, "shade": Color(0.72, 0.92, 0.62), "warm": Color(0.92, 0.88, 0.46), "own": Color(0.03, 0.06, 0.02), "zenith": Color(0.78, 0.86, 0.66), "cloud": 1.35},
-	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.90, 0.62, 0.56), "warm": Color(1.0, 0.42, 0.18), "own": Color(0.10, 0.025, 0.01), "zenith": Color(1.05, 0.60, 0.50), "cloud": 1.45},
+	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.66, 0.58, 0.68), "warm": Color(1.0, 0.42, 0.18), "own": Color(0.10, 0.025, 0.01), "zenith": Color(0.80, 0.50, 0.50), "cloud": 1.45},
 	B.SHIMMER: {"mist": 0.013, "thin": 0.14, "banks": 0.85, "shade": Color(0.92, 0.84, 1.22), "warm": Color(1.0, 0.72, 0.86), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.98, 0.80, 1.16), "cloud": 1.0},
 	B.HIGHLANDS: {"mist": 0.011, "thin": 0.10, "banks": 0.9, "shade": Color(0.82, 0.96, 1.06), "warm": Color(1.0, 0.86, 0.64), "own": Color(0.02, 0.03, 0.04), "zenith": Color(0.76, 0.88, 1.0), "cloud": 1.25},
 	B.EVERFALL: {"mist": 0.013, "thin": 0.11, "banks": 0.8, "shade": Color(0.98, 0.86, 1.0), "warm": Color(1.0, 0.70, 0.40), "own": Color(0.04, 0.02, 0.03), "zenith": Color(0.95, 0.86, 1.0), "cloud": 1.0},
@@ -288,7 +288,7 @@ func _apply() -> void:
 		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
 		var by_day := 1.0 - night
 		env.ambient_light_sky_contribution = _put("ambient_sky", _base("ambient_sky", env.ambient_light_sky_contribution), lerpf(1.0, 0.55, by_day))
-		env.ambient_light_color = _put("ambient_tint", _base("ambient_tint", env.ambient_light_color), Color.WHITE.lerp(Color(1.28, 1.10, 0.84), by_day))
+		env.ambient_light_color = _put("ambient_tint", _base("ambient_tint", env.ambient_light_color), Color.WHITE.lerp(Color(1.14, 1.05, 0.95), by_day))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")
