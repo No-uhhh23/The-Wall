@@ -108,6 +108,8 @@ func _lift_north() -> void:
 			continue
 		Rise._lift(c)
 		await Pace.rest("outpost: rise")
+	for sheet: GeometryInstance3D in [_north_ground, _forest_floor]:      # (its folds drew slivers of shadow on the trail, two centimetres over it)
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Rise._bend_mesh(_north_ground, true)
 	await Pace.rest("outpost: rise ground")
 	Rise._bend_mesh(_forest_floor as MeshInstance3D, true)
