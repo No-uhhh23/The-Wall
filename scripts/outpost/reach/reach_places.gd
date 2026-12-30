@@ -34,7 +34,7 @@ const NAMES := {
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {
 	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 34.0], "vigil": [12.0, 34.0],
-	"barrow_0": [2.5, 13.0, 6.2], "barrow_1": [2.5, 13.0, 5.4], "barrow_2": [3.0, 14.0, 7.2], "barrow_3": [2.5, 13.0, 5.0], "barrow_4": [2.5, 13.0, 5.8],
+	"barrow_0": [4.5, 12.5, 9.4], "barrow_1": [4.5, 12.5, 8.6], "barrow_2": [5.0, 13.5, 11.5], "barrow_3": [4.5, 12.5, 8.2], "barrow_4": [4.5, 12.5, 9.0],
 	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
 	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [7.0, 14.0, 1.2], "mill_b": [7.0, 14.0, 1.2], "mill_c": [7.0, 14.0, 1.2], "beacon": [6.0, 8.0],
 }
@@ -80,6 +80,14 @@ static func way(w: Array) -> PackedVector2Array:
 
 
 ## Free of trees and tall things here?
+## How far round the nearest place is kept free of trees; 0 out in the open.
+static func keep(p: Vector2) -> float:
+	for n: String in SPOTS:
+		if at(n).distance_to(p) < float(SPOTS[n][2]):
+			return float(SPOTS[n][2])
+	return 0.0
+
+
 static func clears(p: Vector2, margin := 0.0) -> bool:
 	for n: String in SPOTS:
 		if absf(p.x - float(SPOTS[n][0])) < 60.0 and p.distance_to(at(n)) < float(SPOTS[n][2]) + margin:

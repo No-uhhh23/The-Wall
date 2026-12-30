@@ -55,6 +55,19 @@ static func draw_harbour_gate(tm: TownMesh, h: Callable) -> void:
 				W._hoop(tm, Vector3(x, 1.0 + q * 0.07, z), 0.27, 0.035, "rope", 16)
 			J.cloth(tm, 5, 14, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_cream"][k * 2 + (1 if s > 0.0 else 0)], 0, Vector2(1.1, 3.6), func(u: float, v: float) -> Vector3:
 				return Vector3(x + s * 0.3, tall - 0.25 - u * (1.15 - v * 0.5) - v * v * 1.3, z) + Vector3(s * (0.15 + v * 2.6), 0, 0.30 * sin(v * 7.0 + u + k * 2.0) * v), "rb")
+	# straight on through it: the great mooring mast, still flying the harbour's colours
+	var m: Vector3 = tm.xf.affine_inverse() * Kit.on(h, c.x + 36.0, c.y - 12.5)
+	Kit.limb(tm, [m - Vector3(0, 0.5, 0), m + Vector3(0.1, 9.0, 0), m + Vector3(0.0, 19.0, 0.1), m + Vector3(0.15, 27.0, 0)], 0.62, 0.2, "timber_old", 5060, 14, 0.04, 0.4)
+	tm.add_shape(TownMesh.cyl_shape(0.6, 6.0), Transform3D(Basis(), m + Vector3(0, 2.5, 0)), "timber")
+	for q in 3:
+		var y := 12.0 + q * 5.2
+		var half := 4.6 - q * 1.1
+		J.beam(tm, m + Vector3(-half, y - 0.25, 0.4), m + Vector3(half, y + 0.2, 0.4), 0.3, 0.26, "timber_old", 5064 + q, {"arris": 0.05})
+		for s: float in [-1.0, 1.0]:
+			Kit.rope(tm, m + Vector3(s * half, y, 0.4), m + Vector3(0.05, y + 4.4, 0), 0.1, 0.03)
+			Kit.rope(tm, m + Vector3(s * half, y, 0.4), m + Vector3(s * (6.5 + q), -0.1, 3.0 - q * 3.0), 0.5, 0.03)
+			J.cloth(tm, 5, 12, ["cloth_crimson", "cloth_gold", "cloth_teal"][q], 0, Vector2(1.5, 4.2), func(u: float, v: float) -> Vector3:
+				return m + Vector3(s * (half - 0.4 - u * 1.5), y - 0.2 - v * 3.9, 0.45 + 0.35 * sin(v * 4.0 + q + u) * v + v * 0.8), "lrb")
 	tm.push(Transform3D(Basis(Vector3.UP, PI), Vector3(0, 8.55, -0.35)))
 	StreetArt._beast_head(tm, Transform3D(), 2.6, "timber_old", 1)
 	tm.pop()
@@ -520,8 +533,8 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 	for k in 7:
 		var p := kite_peg(k)
 		var tm := TownMesh.new()
-		var up := Vector3(sin(k * 1.7) * 6.0, 19.0 + 4.0 * (k % 3), -13.0 - 2.0 * (k % 4))
-		Kit.rope(tm, Vector3.ZERO, up, 1.6, 0.012, "rope", 14)
+		var up := Vector3((k - 3) * 5.0, 15.0 + 5.5 * ((k * 2) % 5), -12.0 - 2.5 * (k % 3))
+		Kit.rope(tm, Vector3.ZERO, up, 1.6, 0.028, "rope", 14)
 		var face := Basis.looking_at(up.normalized(), Vector3.UP)
 		tm.push(Transform3D((face * Basis(Vector3.RIGHT, 0.5)).scaled_local(Vector3.ONE * (1.7 + 0.25 * (k % 3))), up))
 		_kite(tm, k)
@@ -598,11 +611,11 @@ static func _wreck(tm: TownMesh, h: Callable, name: String, lean: float, turn: f
 			continue
 		TownProps.tree(tm, Kit.on(h, p.x, p.y, -0.05), r, "blossom", r.randf_range(0.85, 1.3))
 	TownProps.tree(tm, at * Vector3(0.6, -3.2, 2.5), r, "blossom", 1.35)      # and one through her deck
-	for k in 1500:      # fallen blossom, in drifts where the wind leaves it
+	for k in 3600:      # fallen blossom, in drifts where the wind leaves it
 		var heap := k % 30
-		var p := Vector2(c.x, c.y) + Vector2.from_angle(heap * 2.39996) * (3.5 + heap * 0.62) + Vector2(r.randfn(0, 1.5), r.randfn(0, 0.8))
-		var g := Kit.on(h, p.x, p.y, 0.05 + 0.04 * r.randf())
-		var e := Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.05, 0.10)
+		var p := Vector2(c.x, c.y) + Vector2.from_angle(heap * 2.39996) * (3.5 + heap * 0.72) + Vector2(r.randfn(0, 1.9), r.randfn(0, 1.1))
+		var g := Kit.on(h, p.x, p.y, 0.06 + 0.16 * r.randf())
+		var e := Vector2.from_angle(r.randf() * TAU) * r.randf_range(0.035, 0.075)
 		var f := Vector3(e.x, r.randfn(0, 0.02), e.y)
 		var q := Vector3(-e.y, r.randfn(0, 0.02), e.x) * 0.75
 		tm.tri(g - f, g + q, g + f, "leaf_blossom", [], [])
@@ -756,6 +769,27 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 		tm.tube([Vector3(cos(a) * 1.1, 13.9, sin(a) * 1.1), Vector3(-cos(a) * 0.2, 15.0, -sin(a) * 0.2)], [0.14, 0.09], "timber_old", 8)
 	for q in 3:
 		tm.flame(Vector3(cos(q * 2.1) * 0.5, 14.1, sin(q * 2.1) * 0.5), 1.5, 2.8 + q * 0.5)
+	for ring in 3:      # it stands on the living rock, cut into steps on the side one comes from
+		var n := 17 + ring * 6
+		for q in n:
+			var a := TAU * (q + 0.5 * (ring % 2)) / n
+			var rad := 4.3 + ring * 1.25
+			if absf(angle_difference(a, PI * 0.5)) < 0.42 - ring * 0.07:
+				continue
+			Stones.block(tm, Vector3(cos(a) * rad, 0.85 - ring * 0.42 + r.randfn(0, 0.09), sin(a) * rad), Vector3(1.75, r.randf_range(1.0, 1.5), 1.6), "ancient_cut" if q % 3 else "stone_dark_cut", Vector3(r.randfn(0, 7), 90.0 - rad_to_deg(a) + r.randfn(0, 9), r.randfn(0, 7)), 6, 0.2)
+	tm.add_shape(TownMesh.cyl_shape(5.2, 1.5), Transform3D(Basis(), Vector3(0, 0.0, 0)), "stone")
+	for q in 4:      # wood for the fire, more than one winter of it, under a lean-to against the drum
+		var x := -5.2 - (q % 2) * 0.1
+		for w in 7 - q:
+			tm.tube([Vector3(x - 1.4, 0.25 + q * 0.3, -2.2 + w * 0.32 + q * 0.16), Vector3(x + 0.6, 0.25 + q * 0.3, -2.2 + w * 0.32 + q * 0.16)], [0.15, 0.15], "timber_old", 8)
+	for z: float in [-2.9, 0.4]:
+		J.beam(tm, Vector3(-6.9, -0.3, z), Vector3(-6.9, 2.1, z), 0.18, 0.18, "timber_old", 6560 + int(z * 3), {"arris": 0.03})
+		J.beam(tm, Vector3(-7.2, 2.05, z), Vector3(-3.2, 3.1, z), 0.16, 0.14, "timber_old", 6565 + int(z * 3), {"arris": 0.03})
+	for q in 11:
+		J.beam(tm, Vector3(-7.3, 2.12, -3.1 + q * 0.37), Vector3(-3.1, 3.24, -3.1 + q * 0.37), 0.38, 0.06, "timber_old", 6570 + q, {"arris": 0.012})
+	F.barrel(tm, Vector3(-4.6, 0.0, 4.2))
+	F.crate(tm, Vector3(-5.6, 0.0, 3.4), 0.9, 24.0)
+	W.rope_coil(tm, Vector3(4.6, 0.75, 3.4), 0.5, 8)
 	# the keeper's door, deep in the stone, and slits up the stair behind it
 	for f: float in [0.0, PI * 0.5]:      # one side looks at the Long Walk, one at the land it lights
 		tm.push(Transform3D(Basis(Vector3.UP, f), Vector3.ZERO))
@@ -775,7 +809,7 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 				Stones.block(tm, Vector3(s * 0.42, y, z), Vector3(0.3, 1.3, 0.4), "stone_warm_cut", Vector3.ZERO, 4, 0.08)
 			for s: float in [-1.0, 1.0]:
 				Stones.block(tm, Vector3(0, y + s * 0.75, z), Vector3(1.3, 0.28, 0.46), "stone_warm_cut", Vector3.ZERO, 4, 0.08)
-			tm.box(Vector3(0, y, z + 0.03), Vector3(0.56, 1.24, 0.1), "window", Vector3.ZERO, false)
+			tm.box(Vector3(0, y, z + 0.03), Vector3(0.40, 1.24, 0.1), "glass_amber", Vector3.ZERO, false)
 		tm.pop()
 	for q in 60:      # ivy up the side the weather leaves alone
 		var a := r.randfn(2.6, 0.5)

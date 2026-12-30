@@ -321,6 +321,36 @@ static func crags_of(side: float, k: int) -> Array:      ## -> [[design, transfo
 				low = minf(low, S.ground(c.x, c.y))
 			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.16), r.randf() * TAU, r.randfn(0, 0.16)))
 			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(p.x, low + 2.6 * s, p.y))])
+	for t: Array in tufts(side, S.FROM + WOODS * k):      # a stone or two in the heart of a tuft of scrub
+		var c: Vector2 = t[0]
+		for q in int(t[2] * 4.0):
+			var s := r.randf_range(0.05, 0.10) if q else r.randf_range(0.09, 0.17)
+			var p := c + Vector2.from_angle(r.randf() * TAU) * (0.0 if q == 0 else r.randf_range(0.9, 2.4))
+			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.3), r.randf() * TAU, r.randfn(0, 0.3)))
+			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(p.x, S.ground(p.x, p.y) + 1.6 * s, p.y))])
+	return out
+
+
+## Low tufts of scrub and stone all over the open turf, so that no lawn lies bare: [middle, kind, 0..1].
+static func tufts(side: float, a0: float) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = 9100 + int(a0) * int(side)
+	var out: Array = []
+	const STEP := 13.0
+	var a := a0
+	while a < minf(a0 + WOODS, S.TIP - 40.0):
+		var z := S.WALL_Z + 30.0
+		while z < S.FRONT:
+			var p := Vector2(side * (a + r.randf() * STEP), z + r.randf() * STEP)
+			var kind := r.randf()
+			var rich := r.randf()
+			z += STEP
+			if rich < 0.35 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
+				continue
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.4 * ReachPlaces.keep(p)):
+				continue
+			out.append([p, kind, rich])
+		a += STEP
 	return out
 
 
@@ -347,6 +377,8 @@ func _strew(side: float, k: int) -> void:
 			_many(self, _crags[q][0], mine, 900.0).material_override = _crag_look
 		for t: Transform3D in mine:
 			var cs := CollisionShape3D.new()
+			if t.basis.y.length() < 0.12:
+				continue      # one steps over it
 			cs.shape = _crags[q][1]
 			cs.transform = t
 			body.add_child(cs)
@@ -647,6 +679,20 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 				list.append([sp, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * 0.85), at),
 					Color(0.62, 0.42, 0.62) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.42, 0.48, 0.22), hue))])
 		a += STEP
+	for t: Array in tufts(side, a0):
+		var c: Vector2 = t[0]
+		var on_way := false
+		for q: Vector2 in ways:
+			on_way = on_way or q.distance_squared_to(c) < 16.0
+		if on_way:
+			continue
+		var main_kind: String = ["shrub", "heather", "fern", "flower_shrub", "shrub"][int(t[1] * 4.99)]
+		for q in 2 + int(t[2] * 7.0):
+			var p: Vector2 = c + Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf()) * (1.0 + 2.2 * t[2])
+			var sp := main_kind if q % 4 else ("shrub" if main_kind != "shrub" else "fern")
+			var hue := r.randf()
+			list.append([sp, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.45, 0.95)), Vector3(p.x, S.ground(p.x, p.y) - 0.05, p.y)),
+				Color(0.62, 0.42, 0.62) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
 
 
 # ---------------------------------------------------------------- grass
