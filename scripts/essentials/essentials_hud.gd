@@ -1,9 +1,9 @@
 class_name EssentialsHud
 extends CanvasLayer
 ## The small HUD pieces every game in the genre has and The Wall lacked:
-##   * a compass strip at the top with markers (quest waypoint, the Stash
-##     House, the nearest shaft, the way home beyond the Wall, dropped packs,
-##     bosses nearby, and your own marked spot),
+##   * a compass strip at the top with a few signs, told apart by shape
+##     (MarkSigns): the tracked quest's star, the gate home, a town, a castle.
+##     CompassChoice keeps them to none or one most of the time,
 ##   * the round minimap in the top right corner (Minimap),
 ##   * a "Saving" sign when the game autosaves,
 ##   * first-time tips (one card at a time, each shown once per save),
@@ -12,22 +12,10 @@ extends CanvasLayer
 
 const STRIP_W := 560.0
 const STRIP_H := 40.0
+const TOWN_NEAR := 300.0      # m: a town beyond is on the compass only from this near (the map has them all)
 const FIELD := 200.0          # degrees visible across the strip
-const MARKER_COLORS := {
-	"quest": Color(1.0, 0.82, 0.42),
-	"stash": Color(0.62, 0.86, 0.72),
-	"shaft": Color(0.78, 0.74, 0.95),
-	"home": Color(0.55, 0.8, 1.0),
-	"beacon": Color(1.0, 0.7, 0.45),
-	"pack": Color(0.95, 0.75, 0.45),
-	"fallen": Color(0.55, 0.88, 1.0),
-	"boss": Color(0.85, 0.2, 0.22),
-	"robber": Color(0.93, 0.3, 0.26),
-	"pin": Color(0.96, 0.93, 0.85),
-	"land": Color(0.95, 0.78, 0.5),
-	"town": Color(1.0, 0.84, 0.42),
-	"treasure": Color(0.93, 0.25, 0.2),
-}
+const MarkSigns := preload("res://scripts/ui/mark_signs.gd")      # what each mark looks like
+const CompassChoice := preload("res://scripts/essentials/compass_choice.gd")      # which few of them the compass shows
 
 var player: Node3D
 var controller: Node
@@ -37,7 +25,8 @@ var pin = null               # Vector3 or null
 var _strip: Control
 var minimap: Minimap
 const SAME_SPOT := 30.0
-var _markers: Array = []      # [{kind, pos: Vector3, label}]
+var _markers: Array = []      # [{kind, pos: Vector3, label}]: all there are, for the minimap
+var shown: Array = []         # the few of them on the compass
 var _scan_t := 0.0
 var _save_sign: Control
 var _save_label: Label
@@ -237,10 +226,12 @@ func _scan() -> void:
 	for n in get_tree().get_nodes_in_group("compass_markers"):
 		if n is Node3D and n.is_inside_tree():
 			var label := String(n.get_meta("compass_label", ""))
+			if n.get_meta("compass_kind", "pin") == "town" and (n as Node3D).global_position.distance_to(p) > TOWN_NEAR:
+				continue
 			if n.get_meta("compass_kind", "pin") == "quest" and QuestCorner.hidden():
 				continue
 			# Two quests through the same gate, or to the same person: one mark will do.
-			if n.get_meta("compass_kind", "pin") == "pin" and label != "" and _markers.any(func(m: Dictionary) -> bool: return m.label == label):
+			if n.get_meta("compass_kind", "pin") in ["pin", "side"] and label != "" and _markers.any(func(m: Dictionary) -> bool: return m.label == label):
 				continue
 			_markers.append({"kind": String(n.get_meta("compass_kind", "pin")),
 				"pos": n.get_meta("compass_at", (n as Node3D).global_position), "label": label})
@@ -252,8 +243,9 @@ func _scan() -> void:
 			if d < best_d:
 				best_d = d
 				best = s
-	if best and best_d < 400.0:
-		_markers.append({"kind": "shaft", "pos": best.global_position, "label": GateLocks.title((best as ShaftEntrance).spawn)})
+	# A quest that goes through the same shaft has marked it already.
+	if best and best_d < 400.0 and not _markers.any(func(m: Dictionary) -> bool: return m.label == (best as ShaftEntrance).shaft_name):
+		_markers.append({"kind": "shaft", "pos": best.global_position, "label": (best as ShaftEntrance).shaft_name})
 	# Beyond the Wall: the nearest open gate home by its name, the beacon, packs and bosses.
 	var gate := GateLocks.nearest_open(get_tree(), p)
 	if gate:
@@ -262,6 +254,9 @@ func _scan() -> void:
 	var beacon = scene.get("_beacon")
 	if beacon is Node3D and is_instance_valid(beacon) and not QuestCorner.hidden():
 		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})
+	for l in get_tree().get_nodes_in_group("beyond_landmarks"):
+		if l is Node3D and l.get_meta("landmark_kind", "") == "castle":
+			_markers.append({"kind": "castle", "pos": (l as Node3D).global_position, "label": String(l.get_meta("landmark_name", "Castle"))})
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		if not b is Node3D or b is PlaceFind:      # small finds are for the eye, not the compass
 			continue
@@ -277,13 +272,33 @@ func _scan() -> void:
 	if minimap.beyond:      # the X marks from map fragments
 		for m: Dictionary in TreasureMaps.nearest(Vector2(p.x, p.z)):
 			_markers.append({"kind": "treasure", "pos": Vector3(m.x, p.y, m.z), "label": TreasureMaps.label(m)})
+	_one_star()
 	# Where the story waits, the sign of the place itself would only say it twice.
 	var goals := _markers.filter(func(m: Dictionary) -> bool: return m.kind == "quest")
 	_markers = _markers.filter(func(m: Dictionary) -> bool:
-		return not m.kind in ["beacon", "shaft", "stash", "home", "boss"] or not goals.any(func(q: Dictionary) -> bool:
+		return not m.kind in ["beacon", "shaft", "stash", "home", "boss", "town", "castle"] or not goals.any(func(q: Dictionary) -> bool:
 			return Vector2(q.pos.x - m.pos.x, q.pos.z - m.pos.z).length() < SAME_SPOT))
 	if pin is Vector3:
 		_markers.append({"kind": "pin", "pos": pin, "label": "Marked"})
+	var hp := Combat.health_of(player)
+	var on := get_node_or_null("/root/Journey")
+	# (what you carry is only counted beside the Stash House, with nothing else to follow)
+	var loot: bool = not minimap.beyond and goals.is_empty() and stash_door != null and stash_door.global_position.distance_to(p) < 200.0 and on != null and on.loot_value() > 0
+	shown = CompassChoice.pick(_markers, p, {"beyond": minimap.beyond, "health": hp.ratio() if hp else 1.0, "loot": loot}, shown)
+
+
+## One star: the quest tracked in the journal. The story's when that is no side quest, else the side quest's.
+func _one_star() -> void:
+	var story := _markers.filter(func(m: Dictionary) -> bool: return m.kind == "quest")
+	var side := _markers.filter(func(m: Dictionary) -> bool: return m.kind == "side")
+	if story.is_empty() and side.is_empty():
+		return
+	var quests := get_node_or_null("/root/SideQuests")
+	var by_side: bool = not side.is_empty() and (story.is_empty() or (quests != null and quests.is_active(PlayerData.tracked_quest)))
+	var star: Dictionary = side[0] if by_side else story[-1]      # (a lost pack of the first trip comes after the waypoint)
+	_markers = _markers.filter(func(m: Dictionary) -> bool: return not m.kind in ["quest", "side"])
+	star.kind = "quest"
+	_markers.push_front(star)
 
 
 func _draw_strip() -> void:
@@ -324,51 +339,54 @@ func _draw_strip() -> void:
 		d += 15
 	# Centre notch.
 	UiTheme.draw_diamond(_strip, Vector2(cx, h + 1), 4.0, gold)
-	# Markers, nearest drawn last so it sits on top.
 	var p := player.global_position
-	_markers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return a.pos.distance_to(p) > b.pos.distance_to(p))
 	var body := UiTheme.font("body")
 	var rows: Array = [[], []]   # label spans already drawn, so labels never sit on each other
 	if Notices.fight_wide > 0.0:      # a foe's name and bar stand there
 		for row: Array in rows:
 			row.append(Vector2(cx - Notices.fight_wide * 0.5, cx + Notices.fight_wide * 0.5))
-	_markers.reverse()           # nearest first for the labels
-	for m in _markers:
+	var y := h * 0.5
+	var stood: Array[float] = []      # the first in `shown` matter most: later ones make way
+	for m: Dictionary in shown:
+		var star: bool = m.kind == "quest"
+		var r := 11.0 if star else 9.0
 		var off := wrapf(bearing(p, m.pos) - head, -180.0, 180.0)
-		var edge := absf(off) > FIELD * 0.5 - 6.0
-		off = clampf(off, -FIELD * 0.5 + 6.0, FIELD * 0.5 - 6.0)
-		var x := cx + off * px_per_deg
-		var col: Color = MARKER_COLORS.get(m.kind, UiTheme.C.ivory)
-		var dist := Vector2(m.pos.x - p.x, m.pos.z - p.z).length()
-		var y := h * 0.5
+		var edge := absf(off) > FIELD * 0.5 - 12.0
+		if edge and not star and not m.kind in CompassChoice.GUIDES and m.kind != "home":
+			continue      # a castle behind you is no news
+		var dir := -1.0 if off < 0 else 1.0
+		var x := cx + clampf(off, -FIELD * 0.5 + 12.0, FIELD * 0.5 - 12.0) * px_per_deg
 		if edge:
-			var dir := -1.0 if off < 0 else 1.0
-			var tri := PackedVector2Array([Vector2(x + dir * 7, y), Vector2(x - dir * 3, y - 7), Vector2(x - dir * 3, y + 7)])
-			_strip.draw_colored_polygon(tri, Color(col, 0.75))
+			while stood.any(func(o: float) -> bool: return absf(o - x) < 27.0):
+				x -= dir * 4.0
+		else:      # two the same way: the lesser stands beside, on the side it is really on
+			for o: float in stood:
+				if absf(o - x) < 25.0:
+					x = o + (25.0 if x >= o else -25.0)
+		stood.append(x)
+		MarkSigns.draw(_strip, m.kind, Vector2(x, y), r * (0.85 if edge else 1.0))
+		if edge:      # behind you: an arrow says which way to turn
+			var tip := x + dir * 19.0
+			_strip.draw_colored_polygon(PackedVector2Array([Vector2(tip, y), Vector2(tip - dir * 6, y - 6), Vector2(tip - dir * 6, y + 6)]), MarkSigns.STAR if star else MarkSigns.LIGHT)
 			continue
-		if m.kind == "treasure":
-			TreasureMaps.draw_x(_strip, Vector2(x, y), 7.0, col, Color(0.05, 0.04, 0.07, 0.9))
-		else:
-			UiTheme.draw_diamond(_strip, Vector2(x, y), 8.0, Color(0.05, 0.04, 0.07, 0.9))
-			UiTheme.draw_diamond(_strip, Vector2(x, y), 6.0, col)
 		if absf(off) < 14.0 or m.kind in ["quest", "pin", "robber"]:
+			var dist := Vector2(m.pos.x - p.x, m.pos.z - p.z).length()
 			var txt := "%s  %d m" % [m.label, int(dist)] if m.label != "" else "%d m" % int(dist)
 			var tw := body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			var row := -1
-			for r in rows.size():
+			for i in rows.size():
 				var free := true
-				for span: Vector2 in rows[r]:
+				for span: Vector2 in rows[i]:
 					free = free and (x + tw * 0.5 + 8.0 < span.x or x - tw * 0.5 - 8.0 > span.y)
 				if free:
-					row = r
+					row = i
 					break
 			if row < 0:
 				continue
 			(rows[row] as Array).append(Vector2(x - tw * 0.5, x + tw * 0.5))
 			var ly := h + 17.0 + row * 17.0
 			_strip.draw_string_outline(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
-			_strip.draw_string(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+			_strip.draw_string(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, MarkSigns.STAR if star else MarkSigns.LIGHT)
 
 
 # --- Autosave sign ------------------------------------------------------------

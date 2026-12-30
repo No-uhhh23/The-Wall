@@ -206,22 +206,31 @@ static func monster_bonus(mob: Node, rng: RandomNumberGenerator = null) -> Array
 	var level := int(mob.get("level")) if mob.get("level") != null else 1
 	var boss := bool(mob.get("is_boss"))
 	var tier := EconomyBalance.gear_tier_for_level(level)
+	var purse := EconomyBalance.has_purse(StringName(str(mob.get("mob_id"))))
 	if boss:
 		tier = clampi(tier + 2, 3, 5)
 		for cat in BOSS_BONUS:
 			if rng.randf() < float(BOSS_BONUS[cat]):
-				_add(out, pick(region, cat, tier, rng))
+				_add(out, _on_body(region, cat, tier, rng, purse))
 		return out
 	var gain := 1.0 + MOB_LEVEL_GAIN * float(maxi(level - 1, 0))
 	for cat in MOB_BONUS:
 		if rng.randf() < float(MOB_BONUS[cat]) * gain:
-			var id := pick(region, cat, tier, rng)
+			var id := _on_body(region, cat, tier, rng, purse)
 			var n := rng.randi_range(1, ORE_HANDFUL) if cat == "ore" and PlayerData.item(id).rarity == "common" else 1
 			_add(out, id, n)
 	for e in MOB_ORE.get(str(mob.get("mob_id")), []):
 		if rng.randf() < float(e[1]):
 			_add(out, StringName(str(e[0])), rng.randi_range(1, int(e[2])))
 	return out
+
+
+## Like pick(), but a beast has no coins or goblets on it: a gem instead.
+static func _on_body(region: int, cat: String, tier: int, rng: RandomNumberGenerator, purse: bool) -> StringName:
+	var id := pick(region, cat, tier, rng)
+	if not purse and LootCatalog.has_item(id) and LootCatalog.ITEMS[id][1] == "treasure":
+		id = pick(region, "gem", tier, rng)
+	return id
 
 
 ## The land-beyond region a node stands in, or -1.

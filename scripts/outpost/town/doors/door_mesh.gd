@@ -22,15 +22,30 @@ var _along := Vector2(0, 1)      # the way the grain runs
 var _shift := Vector2.ZERO
 var _motif := -1                 # cell of the motif sheet
 var _frame := Rect2()            # where in the door that picture is
+## Laid over every piece as it is cut: face_inside() turns the joiner round to the room's side.
+var turn := Transform3D.IDENTITY
 
 
 static func ink(c: Color, kind: String) -> Color:
 	return Color(c.r, c.g, c.b, KIND[kind])
 
 
+## From here on z = 0 is the plane at `z` seen from the room, +z into the room, x still between x0 and x1.
+func face_inside(x0: float, x1: float, z := 0.0) -> void:
+	turn = Transform3D(Basis(Vector3.UP, PI), Vector3(x0 + x1, 0, z))
+
+
+## An outline as it looks from the other side.
+static func turned(shape: PackedVector2Array, x0: float, x1: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for k in range(shape.size() - 1, -1, -1):
+		out.append(Vector2(x0 + x1 - shape[k].x, shape[k].y))
+	return out
+
+
 func _corner(p: Vector3, nn: Vector3, wear: float, u2 := Vector2(-1, 0)) -> void:
-	v.append(p)
-	n.append(nn)
+	v.append(turn * p)
+	n.append(turn.basis * nn)
 	col.append(_color)
 	var q := Vector2(p.x, p.y) if absf(nn.z) > 0.3 else (Vector2(p.z, p.y) if absf(nn.x) > absf(nn.y) else Vector2(p.x, p.z))
 	uv.append(Vector2(q.dot(_along), q.dot(Vector2(-_along.y, _along.x))) + _shift)

@@ -333,7 +333,7 @@ func _bedchamber() -> void:
 		var t: Variant = spot(1.75, true, false, func(u: float, k: int) -> float: return -absf(u - 0.5) + (0.2 if walls[k].len > 7.8 else 0.0))
 		bed = t if t != null else _facing_wall()
 	book(bed.origin, 1.85, true, true, 0.5)
-	p["bed"] = bed * Vector3(0, 0, 1.15)
+	p["bed"] = bed * Transform3D(Basis(), Vector3(0, 0, 1.15))
 	_in(bed, _alcove)
 	F.rug(tm, bed * Vector3(0, 0, 3.2), Vector2(3.2, 1.9), "rug_blue", rad_to_deg(bed.basis.get_euler().y))
 	var fire := _fire(1.8, bed.origin if long < 12.0 else Vector3.ZERO)
@@ -404,7 +404,7 @@ static func hall(on_house, taken: Array) -> void:
 	me._cornice()
 	var fire: Vector3 = Vector3(3.3, y0, 3.2)
 	me._settle_at(Transform3D(Basis(Vector3.UP, PI * 0.93), Vector3(2.35, y0, 5.35)), "cloth_deep_wine")
-	me.against(0.75, false, me._coats.bind(), me.near(Vector3(-1.2, y0, 7.8)))
+	me.against(0.75, true, me._coats.bind(), me.near(Vector3(-1.2, y0, 7.8)))
 	F.rug(me.tm, Vector3(0.1, y0, 6.3), Vector2(1.5, 2.4), "rug_red", 90.0 if on_house.upper else 0.0)
 	if on_house.upper:      # the corner under the stairs is where everything ends up
 		me.tm.push_at(Vector3(-2.75, y0, 5.6), 90.0)
