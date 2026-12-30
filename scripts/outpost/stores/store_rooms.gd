@@ -16,7 +16,7 @@ const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const RANGE := 38.0             # beyond this the town's lit panes stand in the windows (TownBuilding.ROOMS_RANGE, less a margin)
 ## Where each store's keeper stands (room.py's spot "keeper"), for TownBuilding.
-const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92), "armory": Vector3(-2.72, 0.06, 0.62), "runesmith": Vector3(2.55, 0.06, 0.28), "goose": Vector3(3.05, 0.06, -0.05)}
+const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92), "armory": Vector3(-2.72, 0.06, 0.62), "runesmith": Vector3(2.55, 0.06, 0.28), "goose": Vector3(3.05, 0.06, -0.05), "needle": Vector3(-2.02, 0.06, -0.32)}
 ## Stores with an upper floor: where its owner sleeps and stands, and the way up (Householders).
 const UPSTAIRS := {"armory": {
 	"marks": {"Upstairs": Vector3(3.0, 3.95, -2.6), "OwnerBed": Vector3(-4.47, 3.95, -3.07), "OwnerBedHead": Vector3(-4.47, 3.95, -3.95), "OwnerSpot": Vector3(-3.55, 3.95, -2.45)},
@@ -24,6 +24,9 @@ const UPSTAIRS := {"armory": {
 }, "runesmith": {
 	"marks": {"Upstairs": Vector3(-2.4, 3.95, -2.6), "OwnerBed": Vector3(3.97, 3.95, -3.07), "OwnerBedHead": Vector3(3.97, 3.95, -3.95), "OwnerSpot": Vector3(3.05, 3.95, -2.45)},
 	"ways": [[Vector3(-3.6, 0.06, 3.25), Vector3(-3.6, 0.06, 2.95), Vector3(-3.6, 3.95, -1.85), Vector3(-3.6, 3.95, -2.3), Vector3(-2.4, 3.95, -2.6)]],
+}, "needle": {
+	"marks": {"Upstairs": Vector3(2.05, 3.95, -2.6), "OwnerBed": Vector3(-3.47, 3.95, -3.07), "OwnerBedHead": Vector3(-3.47, 3.95, -3.95), "OwnerSpot": Vector3(-2.55, 3.95, -2.45)},
+	"ways": [[Vector3(3.1, 0.06, 3.25), Vector3(3.1, 0.06, 2.95), Vector3(3.1, 3.95, -1.85), Vector3(3.1, 3.95, -2.3), Vector3(2.05, 3.95, -2.6)]],
 }}
 ## hour, daylight at the windows, how bright the lamps are
 const HOURS := [

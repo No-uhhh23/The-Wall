@@ -1,4 +1,4 @@
-extends "res://scripts/outpost/stores/store_station.gd"
+extends "res://scripts/outpost/stores/slab_station.gd"
 ## Cutting three runes into a slate at Vell's table. A light runs along each chalk line;
 ## keep the point of the cutter on it, and the stone opens behind it. Mouse, stick or keys
 ## move the point, nothing needs to be held down, and the light waits at every new line.
@@ -19,7 +19,6 @@ const RUNES := [
 ]
 const TALL := 0.088             # from a rune's middle to its top, metres
 const APART := 0.168
-const TILT := -53.0             # how the slate leans (room.py, table)
 const PACE := [0.082, 0.098, 0.115]      # metres a second, first rune to last
 const ON := 0.0085              # this near the light is true
 const OFF := 0.024              # this far, the cut is nobody's idea of a line
@@ -40,7 +39,6 @@ var told := ""
 var _true := 0.0
 var _went := 0.0
 var _cut := PackedVector2Array()
-var _slate: Node3D              # on the face of the slate, x across, y up it, z out
 var _groove: MeshInstance3D
 var _glow: MeshInstance3D
 var _spark: MeshInstance3D
@@ -109,9 +107,7 @@ func _choose() -> void:
 func _lay_out() -> void:
 	_hand_rest = rooms.parts.Hand.transform
 	rooms.parts.Hand.visible = true
-	_slate = Node3D.new()
-	_slate.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TILT)), rooms.spots.slab[0])
-	rooms.add_child(_slate)
+	_lay_slab()
 	var chalk := _sheet(Color(0.80, 0.84, 0.90, 0.30), false, 0.0012)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -136,41 +132,6 @@ func _lay_out() -> void:
 	_dust.initial_velocity_max = 0.42
 	_dust.gravity = Vector3(0, -2.2, 0)
 	rooms.add_child(_dust)
-
-
-func _sheet(c: Color, light: bool, off: float) -> MeshInstance3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = c
-	m.disable_fog = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.render_priority = int(off * 1000.0)
-	if light:
-		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var mi := MeshInstance3D.new()
-	mi.material_override = m
-	mi.position.z = off
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_slate.add_child(mi)
-	return mi
-
-
-## A flat band along pts, `side` shifts it across itself.
-func _ribbon(st: SurfaceTool, pts: PackedVector2Array, half: float, c: Color, side := 0.0, tail := Color(0, 0, 0, 0)) -> void:
-	for i in pts.size() - 1:
-		var a := pts[i]
-		var b := pts[i + 1]
-		if a.distance_squared_to(b) < 1e-10:
-			continue
-		var d := (b - a).normalized()
-		var n := Vector2(-d.y, d.x)
-		var ca := c if tail.a == 0.0 else tail.lerp(c, float(i) / pts.size())
-		for q: Array in [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]]:
-			st.set_color(ca)
-			var p: Vector2 = q[0] + n * (half * q[1] + side)
-			st.add_vertex(Vector3(p.x, p.y, 0))
 
 
 func _put_down() -> void:

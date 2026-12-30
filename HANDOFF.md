@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Grass, stones and flowers that differ (Dec 30, thread "Add variety to grass, stones and flowers")
+
+- **Beyond** (`beyond_groundcover.gd`, `beyond_rocks.gd`): 18 wild flowers (6 per color group), five tall grasses, weeds, five pebble shapes. `_kind_at` gives each kind its own ragged patch, `_company` puts seedlings and chips round a parent. Same seed, so the same every time. Each kind in a cell is a draw call: `_few_kinds` allows 2 per sort and cell, and far cells share meshes. Cover alone, before to after (draws, triangles): gate 68/640k to 59/721k, meadow 81/921k to 71/1,032k, field 89/1,101k to 74/1,197k, straight down 19/1,216k to 23/1,283k, stones 28/284k to 31/329k; so 285 to 258 over five views. The draw count of one and the same view now and then reads some 115 higher (gate 61, then 175; lawn in town 291, then 344), cause unknown: compare several runs, and don't trust a single jump. Far flowers share a star and a candle whose petals take their colour from the MultiMesh's custom data (accent on layer 15, `plant_card_body`), so stems stay green. Which tall grass grows where: `TALL_IN`.
+- **Town** (`town/places/meadow.gd`): flower drifts, tall grass, weeds and stone spills on open lawn, at most 4 kinds per 28 m, seen to 46 m, no shadows. Planned on a worker while the paving is laid (`begin`, no node calls inside `_plan`), then set (`lay`). It isn't stored: the stored `PlantList` carries `built_on`, so a stored town gets exactly the meadow of a fresh one. Full town 1 to 2 % more draws and triangles (west 925 to 940, lane 2,184 to 2,209); stored load 18.3 s before, 17 to 21 s after.
+- **Grass height and tint patches**: `turf.gdshader`, `town_grass.gdshader`. The Steppe's silver grass is left exactly as it was.
+- **Wallwood**: six woodland flowers in small groups. The dice burnt there keep the rest of the wood in place.
+- **Pictures in the renderer players use**, about 2 min each: `tests/cover_shots.gd` (beyond), `tests/meadow_shots.gd` (town land without houses), `tests/rock_gallery.gd -- tall`. Commands at the top of each file.
+
 ## Market booths into big stores (Dec 30, thread "Consolidate market booths into main stores")
 - Noah: far too many booths; five or six main stores as rich as Lily's, a few small houses beside them, some booths stay for their
   looks with somebody to talk to. **No stall sells anything any more.** Five stand (plate, relics, gems, charms, rations);
@@ -63,7 +71,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   damage until home from the next trip, once a day (`SaveGame.extra["rune_charm"]`). Test `tests/rune_slate_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> runesmith`.
   Critic: 5.5, then 6.5 (composition 7.5, props and activity 7, materials, light and outside 5.5); midday made brighter after that. Left: clean, evenly jointed walls, a flat hanging crystal, grass meeting the front in a hard line,
   a nearly empty table outside, little dust from the cutting.
-- **To do:** Needle & Hem the same way.
+- **Needle & Hem** (`tools/needle/`, `needle_rooms.gd`), the last of the six: rose limewash over painted boards, four dyed cloths under the rafters, the turret's foot hung with thread reels, a loft with a loom and
+  a bed. `sewing.py` has what tailors make and use; `dye(t)` goes round the dyer's wheel. Traps: `lathe` smooths its profile into many rows (a reel fell from 1,800 to 130 triangles without it); the game
+  brightens and saturates cloth, so mix its colour towards grey; dark wood beside pale plaster turns black at night, so keep their tints close; a gap between boards shows white where nothing dark lies behind.
+- **Sewing a strap there** (`seam_station.gd`, `seam_hud.gd`; group "seam_station"): hold the button, let go when the stitch is snug. `strap_gift.gd`: up to 10 stamina until home from the next trip, once a day
+  (`SaveGame.extra["sewn_strap"]`). `slab_station.gd` is what it shares with Vell's slate. Test `tests/strap_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> needle`.
+  Critic: 6, then 6.5 (composition 7.5, props 7, materials, activity and outside 6, light 5.5). Left: lamps outshine the midday windows, stock too even on its shelves, stiff white stitches, the front meeting the grass in a
+  hard line. Nobody minds a visitor upstairs yet (householders.gd has no "Tailor"; Mirelle's lines would have to be recorded).
 
 ## The town's map (Dec 25)
 

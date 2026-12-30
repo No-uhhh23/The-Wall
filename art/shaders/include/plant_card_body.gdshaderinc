@@ -6,7 +6,8 @@
 //   CUSTOM0  flutter, ao, layer / 16, accent colour / 8
 //   NORMAL   points out of the crown, so a cloud of cards shades as one
 //   COLOR    vertex colour x MultiMesh instance colour = leaf colour
-// Layer 15 = plain geometry (grass blades): no texture read.
+// Layer 15 = plain geometry (grass blades): no texture read. An accent there marks petals: they take the
+// MultiMesh's custom data as their colour, so one mesh serves every flower and its stem stays green.
 //
 // PLANT_WHOLE: a far tree drawn in one go (PlantMesh.whole). Layer 14 is its bark,
 // with UV as in plant_bark_body. The mesh holds both shapes of the kind, and the
@@ -39,6 +40,9 @@ void vertex() {
 	v_fade = plant_lod(origin);
 	v_layer = vec2(floor(CUSTOM0.b * 16.0 + 0.5), floor(CUSTOM0.a * 8.0 + 0.5));
 	v_shade = vec2(CUSTOM0.g, fract(dot(origin.xz, vec2(0.371, 0.593))) - 0.5);
+	if (v_layer.x > 14.5 && v_layer.y > 0.5) {
+		COLOR.rgb *= INSTANCE_CUSTOM.rgb;
+	}
 	v_out = NORMAL;
 	bool gone = v_fade.x * v_fade.y <= 0.0;   // another LOD draws this plant
 	float flutter = CUSTOM0.r;
