@@ -49,6 +49,8 @@ func build(body: StaticBody3D) -> void:
 	things.shader = preload("res://art/shaders/cave_things.gdshader")
 	var mouth := rock.duplicate() as ShaderMaterial
 	mouth.shader = with_define(rock.shader, "MOUTH")
+	mouth.shader.code = mouth.shader.code.replace("ambient_light_disabled, ", "")      # its outer edge is the Wall's rock and takes the sky's light
+	TheWall.wear_face(mouth)
 	_mats = [rock, mouth, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))

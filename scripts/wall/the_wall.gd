@@ -189,9 +189,22 @@ static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 
 	m.set_shader_parameter("ledge_growth", 0.85)
 	m.set_shader_parameter("night_sink", 0.35)
 	light_like_rock(m)
+	_follow_light(m)
+	return m
+
+
+## For a material that shows the Wall's own face beside something else (the cave's rim, wall_look.gdshaderinc).
+static func wear_face(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("wall_grain", load("res://scenes/wall/materials/wall_grain.webp"))
+	m.set_shader_parameter("ledge_growth", 0.85)
+	m.set_shader_parameter("night_sink", 0.35)
+	m.set_meta(&"face", true)
+	_follow_light(m)
+
+
+static func _follow_light(m: ShaderMaterial) -> void:
 	_kin = _kin.filter(func(w: WeakRef) -> bool: return w.get_ref() != null)
 	_kin.append(weakref(m))
-	return m
 
 
 ## The light on the rock, shared with everything that hangs on it.
@@ -366,7 +379,7 @@ func sync_with_scene() -> void:
 		var m: ShaderMaterial = all[i]
 		if m:
 			# the ridges stand face to face with the sunny town
-			m.set_shader_parameter("bounce_color", glow * (1.7 if i > own else 1.0))
+			m.set_shader_parameter("bounce_color", glow * (1.7 if i > own and not m.has_meta(&"face") else 1.0))
 			m.set_shader_parameter("bounce_dir", from)
 			m.set_shader_parameter("haze_color", haze)
 			if not scene_fog and env.fog_enabled:
