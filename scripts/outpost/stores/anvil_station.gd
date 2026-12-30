@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends "res://scripts/outpost/stores/store_station.gd"
 ## Working the anvil in the Emberforge with your own hands, when Holt improves a
 ## weapon: blow the fire until the steel is gold, strike where the ring closes,
 ## twice over, then into the water. The weapon is already better and paid for
@@ -6,7 +6,6 @@ extends CanvasLayer
 ##
 ##   var ore: int = await station.work(weapon_id, ore_id, ore_used)
 
-const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const Hud := preload("res://scripts/outpost/stores/anvil_hud.gd")
 const Rooms := preload("res://scripts/outpost/stores/emberforge_rooms.gd")
 const HEATS := 2
@@ -24,28 +23,15 @@ const MARKS := [0.02, 0.20, 0.10, 0.29]      # where the blows fall, along the b
 
 signal finished(ore: int)
 
-var rooms: Rooms
-var player: Node
-var is_open := false            # for the menus ("modal_ui")
-var step := ""                  # heat, strike, quench, done
+# step: heat, strike, quench, done. judge: "Clean", "Good", "Early", "Late", "Too hot"
 var heats := 0
 var blow := 0
 var warmth := 0.0               # of the steel, 0..1
 var ring := 0.0                 # 0 wide .. 1 closed on the mark; past 1 it is late
-var judge := ""                 # "Clean", "Good", "Early", "Late", "Too hot"
-var judge_t := 0.0
-var scores: Array[float] = []
 var weapon := {}
 var ore_id := &""
 var ore_back := 0
 var hold_test := false          # tests hold the bellows with this
-var done_t := 0.0
-var cam: Camera3D
-var _hud: Hud
-var _was_cam: Camera3D
-var _view_from := Transform3D()
-var _view_to := Transform3D()
-var _view_t := 1.0
 var _ore_used := 0
 var _pump := 0.0
 var _pumping := false
@@ -56,82 +42,37 @@ var _flash: CPUParticles3D
 var _shown: Node3D
 var _hammer_rest := Transform3D()
 var _hot_rest := Transform3D()
-var _hid: Array[Node] = []
-var _controller: Node
-var _mouse := Input.MOUSE_MODE_CAPTURED
 var _ring_player: AudioStreamPlayer
 var _anvils: Array[AudioStream] = []
-var _shake := 0.0
-var _leaving := false
 
 
-func _init() -> void:
-	layer = 52
-	process_priority = 50        # last: some of what it hides turns itself back on every frame
-	add_to_group("modal_ui")
-
-
-func setup(p_rooms: Rooms, p_player: Node) -> void:
-	rooms = p_rooms
-	player = p_player
+func setup(p_rooms: Node3D, p_player: Node) -> void:
 	name = "AnvilStation"
 	_hud = Hud.new()
-	_hud.station = self
-	add_child(_hud)
+	super(p_rooms, p_player)
 	_ring_player = AudioStreamPlayer.new()
 	_ring_player.bus = Sfx._bus()
 	_ring_player.max_polyphony = 3
 	add_child(_ring_player)
-	set_process(false)
-	set_process_input(false)
 
 
 func work(id: StringName, p_ore: StringName, used: int) -> int:
 	if is_open:
 		return 0
-	is_open = true
-	_leaving = false
 	weapon = ItemCatalog.get_item(id)
 	ore_id = p_ore
 	_ore_used = used
 	ore_back = 0
-	scores.clear()
 	heats = 0
-	judge = ""
-	_enter()
+	_enter(50.0)
+	_take_up()
 	_begin_heat()
-	set_process(true)
-	set_process_input(true)
 	return await finished
-
-
-## 0..1 over everything done so far.
-func total() -> float:
-	var s := 0.0
-	for v in scores:
-		s += v
-	return s / maxi(1, scores.size())
 
 
 # --------------------------------------------------------------- coming and going
 
-func _enter() -> void:
-	_mouse = Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-	_hold(true)
-	_was_cam = get_viewport().get_camera_3d()
-	cam = Camera3D.new()
-	cam.near = 0.03
-	cam.far = 400.0
-	rooms.add_child(cam)
-	if _was_cam:
-		cam.global_transform = _was_cam.global_transform
-		cam.environment = _was_cam.environment
-		cam.attributes = _was_cam.attributes
-	cam.fov = 50.0
-	cam.make_current()
-	if is_instance_valid(player) and player.get("look") is Node3D:
-		player.look.visible = false      # one's own body would stand in the way of one's hands
+func _take_up() -> void:
 	_hammer_rest = rooms.parts.Hammer.transform
 	_hot_rest = rooms.parts.Hot.transform
 	if _anvils.is_empty():
@@ -166,99 +107,37 @@ func _enter() -> void:
 	_flash.gravity = Vector3.ZERO
 	_flash.initial_velocity_max = 0.0
 	rooms.add_child(_flash)
-	_hud.visible = true
-	_hud.modulate.a = 0.0
-	create_tween().tween_property(_hud, "modulate:a", 1.0, 0.4).set_delay(0.3)
 
 
-func _leave() -> void:
-	if _leaving:
-		return
-	_leaving = true
-	set_process_input(false)
-	step = ""
+func _put_down() -> void:
 	rooms.blaze = 0.0
 	rooms.close = 0.0
 	rooms.heat = 0.0
-	create_tween().tween_property(_hud, "modulate:a", 0.0, 0.25)
-	if is_instance_valid(_was_cam):
-		var from := cam.global_transform
-		var tw := create_tween()
-		tw.tween_method(func(k: float) -> void:
-			if is_instance_valid(_was_cam):
-				cam.global_transform = from.interpolate_with(_was_cam.global_transform, k), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		await tw.finished
-		if is_instance_valid(_was_cam):
-			_was_cam.make_current()
-	_tidy()
-	finished.emit(ore_back)
-
-
-func _tidy() -> void:
-	if is_instance_valid(player) and player.get("look") is Node3D:
-		player.look.visible = true
-	set_process(false)
-	_hud.visible = false
-	for n: Node in [cam, _spray, _flash, _shown]:
+	for n: Node in [_spray, _flash, _shown]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_shown = null
-	if is_instance_valid(rooms):
-		rooms.parts.Hammer.transform = _hammer_rest
-		rooms.parts.Hot.transform = _hot_rest
-		rooms.parts.Hot.visible = false
-		rooms.parts.Hand.visible = false
-		_stir(0.0)
-		rooms.bellows(1.0)
-	_hold(false)
-	Input.mouse_mode = _mouse
-	is_open = false
+	rooms.parts.Hammer.transform = _hammer_rest
+	rooms.parts.Hot.transform = _hot_rest
+	rooms.parts.Hot.visible = false
+	rooms.parts.Hand.visible = false
+	_stir(0.0)
+	rooms.bellows(1.0)
 
 
-func _exit_tree() -> void:
-	if is_open:
-		_tidy()
-
-
-## The player stands still, and the bars, the clock and the compass step aside.
-func _hold(on: bool) -> void:
-	for n: Node in _hid:
-		if is_instance_valid(n):
-			n.set("visible", true)
-	_hid.clear()
-	var scene := get_tree().current_scene
-	if on:
-		for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
-			if l != self and l.visible and l.layer > 0 and l.layer < 100 and l.name != "Captions":
-				_hid.append(l)
-				l.visible = false
-	if not is_instance_valid(_controller):
-		_controller = scene.find_child("PlayerController", true, false) if scene else null
-	if _controller == null:
-		return
-	_controller.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
-	var body := _controller.get_parent()
-	if on and "move_intent" in body:
-		body.move_intent = Vector3.ZERO
-		body.wants_sprint = false
+func _left() -> void:
+	finished.emit(ore_back)
 
 
 # ------------------------------------------------------------------------ the hands
 
-func _input(ev: InputEvent) -> void:
-	if not is_open:
-		return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_ESCAPE or ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_B:
-		get_viewport().set_input_as_handled()
-		_leave()
-		return
+func _press(ev: InputEvent) -> bool:
 	var press: bool = (ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT) \
 		or (ev is InputEventKey and ev.physical_keycode in [KEY_SPACE, KEY_E, KEY_ENTER] and not ev.echo) \
 		or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_A)
 	if press and ev.is_pressed():
 		tap()
-	if press or ev is InputEventKey or ev is InputEventMouse or ev is InputEventJoypadButton:
-		get_viewport().set_input_as_handled()
+	return press
 
 
 func _held() -> bool:
@@ -283,16 +162,6 @@ func tap() -> void:
 
 
 # ------------------------------------------------------------------------- the work
-
-func _place(part: String, at: Transform3D) -> void:
-	(rooms.parts[part] as Node3D).transform = at
-
-
-func _look(eye: Vector3, to: Vector3) -> void:
-	_view_from = cam.transform
-	_view_to = Transform3D(Basis.looking_at(to - eye), eye)
-	_view_t = 0.0
-
 
 func _begin_heat() -> void:
 	step = "heat"
@@ -363,17 +232,7 @@ func _struck(value: float, word: String) -> void:
 	blow += 1
 
 
-func _process(delta: float) -> void:
-	for n: Node in _hid:
-		if is_instance_valid(n):
-			n.set("visible", false)
-	_view_t = minf(1.0, _view_t + delta / 0.7)
-	var k := smoothstep(0.0, 1.0, _view_t)
-	if not _leaving:
-		_shake = move_toward(_shake, 0.0, delta * 5.0)
-		cam.transform = _view_from.interpolate_with(_view_to, k)
-		cam.position += Vector3(0, -0.006 * _shake, 0)
-	judge_t += delta
+func _work(delta: float) -> void:
 	match step:
 		"heat":
 			_do_heat(delta)
@@ -385,8 +244,8 @@ func _process(delta: float) -> void:
 			done_t += delta
 			if is_instance_valid(_shown):
 				_shown.position.y = (rooms.spots.anvil[0] as Vector3).y + 0.10 + 0.012 * sin(done_t * 1.4)
-	rooms.heat = warmth
-	_hud.queue_redraw()
+	if not _leaving:
+		rooms.heat = warmth
 
 
 func in_gold() -> bool:

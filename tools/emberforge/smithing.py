@@ -5,6 +5,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lily_house'))
 from shell import *
 
+from textures import INDEX
 STEEL, BLUED, SOOT, BLACK = A(.50, .51, .54), A(.31, .37, .48), A(.27, .26, .26), A(.12, .12, .13)
 OAK, CHAR, HIDE, OX = A(.50, .45, .40), A(.24, .21, .20), A(.38, .27, .18), A(.36, .13, .10)
 EMBER = A(1., .42, .12)
@@ -179,13 +180,44 @@ def cask(k, p, r=.24, h=.72, tint=OAK, open_=True, bands=4):
         k.lathe([(0, h * (.93 if not open_ else .10)), (r * .87, h * (.93 if not open_ else .10))], 'walnut', 18, tint * .6, flip=False)
 
 
-def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.09, .08, .08)):
-    """A heap of coal; glow(u): how hot a piece at u (0 middle, 1 rim) is."""
+def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.10, .09, .09)):
+    """A heap of burning coal: lumps under a crust of ash, alight in their cracks and white where the air gets in.
+    glow(u): how hot a piece at u (0 middle, 1 rim) is."""
+    ash = A(.27, .25, .24); n = int(n * .62)
     for i in range(n):
-        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); q = k.u(*r); y = h * (1 - u ** 2) + k.u(-.012, .012); e = glow(u) * (k.u(.40, 1.15) if k.u(0, 1) > .42 else k.u(.0, .22))
-        k.ball(A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], (q * k.u(.8, 1.25), q * k.u(.55, .85), q * k.u(.7, 1.1)), 'stone', 1, lerp(tint, A(.62, .17, .05), min(1., e * 1.4)), cut=1.6, lump=.10, f=6., power=3.4, crease=12., emit=float(np.clip(e, 0, 1)), gloss=.5, sway=k.u(.2, 1.) if e > 0 else 0.)
+        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); big = i % 3 == 0; q = k.u(*r) * (1.45 if big else .95); y = h * (1 - u ** 2) + k.u(-.012, .012); heat = float(np.clip(glow(u) * k.u(.55, 1.15), 0, 1))
+        P, F = ico(2 if big else 1); sd = k.seed(); g = np.random.default_rng(sd)
+        for _ in range(9): d = unit(g.normal(size=3)); P = P - d * (np.maximum(P @ d - g.uniform(.66, .92), 0))[:, None] * .9
+        P = P * (1 + .16 * noise3(P + sd % 31, sd, 2.4))[:, None]; m = noise3(P * 1. + sd % 17, sd + 1, 2.2 if big else 1.6); top = np.clip(P[:, 1] * .9 + .25 + .5 * m, 0, 1)
+        crack = np.clip(np.exp(-(m / .30) ** 2) * 1.1 + np.clip(-P[:, 1] * 1.2, 0, 1) * .8, 0, 1.2); e = np.clip(heat * (.10 + 1.05 * crack) * (1 - .55 * top * (1 - heat)), 0, 1)
+        t = lerp(np.broadcast_to(tint, (len(P), 3)), ash, np.clip(top * (.25 + .6 * heat), 0, .75)[:, None]); t = lerp(t, A(.80, .24, .06), np.clip(e * 1.3, 0, 1)[:, None])
+        k.add(P * A(q * k.u(.8, 1.3), q * k.u(.55, .85), q * k.u(.7, 1.15)) + A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], F, P[:, [0, 2]] * q, 'cutstone', np.clip(t, 0, 1), flip=None, crease=28., emit=e, gloss=.4, sway=k.u(.2, 1.) if heat > .05 else 0.)
+    ang = np.linspace(0, 6.283, 41)[:-1]                                         # the bed of ash they lie in
+    V = np.vstack([[[0, h * .45, 0]]] + [np.c_[np.cos(ang) * rx * s, np.full(40, h * .45 * (1 - s) - .004), np.sin(ang) * rz * s] for s in (.5, 1.0, 1.25)]) + A(c); V[1:] += noise3(V[1:], 5, 9.)[:, None] * [0, .010, 0]
+    F = [[0, 1 + (i + 1) % 40, 1 + i] for i in range(40)] + [f for b in (0, 1) for i in range(40) for f in ([1 + b * 40 + i, 1 + b * 40 + (i + 1) % 40, 41 + b * 40 + i], [1 + b * 40 + (i + 1) % 40, 41 + b * 40 + (i + 1) % 40, 41 + b * 40 + i])]
+    k.add(V, F, V[:, [0, 2]], 'cutstone', A(.30, .27, .26), flip=False, crease=80., gloss=.3)
 
 
 def ore(k, p, r, kind=0):
     k.ball(p, (r, r * .75, r * .9), 'stone', 2, (A(.34, .24, .19), A(.26, .30, .30), A(.30, .27, .24))[kind], lump=.2, cut=.5)
     for _ in range(4): d = unit(k.r.normal(size=3) + [0, .8, 0]); k.ball(A(p) + d * r * .78, r * k.u(.16, .30), 'metal', 1, (COPPER * 1.3, A(.45, .52, .60), BRASS * 1.3)[kind], cut=.4, gloss=1.5)
+
+
+def age(k, soot=(), path=None, wall=.26):
+    """Years on what stands still: stains in broad patches, dirt gathered along the floor, soot round every fire.
+    soot: (place, reach, how much) each, rising; path: ((x, z), ...) trodden pale through the dirt."""
+    old = {INDEX[m]: a for m, a in (('cutstone', 1.), ('plaster', .8), ('oldwood', .75))}
+    for (cur, surf), parts in k.groups.items():
+        if cur != 'main': continue
+        for q in parts:
+            if q.mat not in old: continue
+            P = q.P; d = np.clip(noise3(P * [1., .55, 1.], 91, 1.5) * .9 + .25 * noise3(P, 92, 6.) - .05, 0, 1) * wall
+            up = np.abs(q.N[:, 1]) < .6; d = d + np.where(up, .34 * np.exp(-np.maximum(P[:, 1], 0) / .22), 0) * (.7 + .5 * noise3(P, 93, 3.))
+            if path is not None:      # the floor: dark where nobody walks
+                low = (P[:, 1] < .10) & (q.N[:, 1] > .5)
+                if low.any():
+                    L = A(path); r = np.min([np.linalg.norm(P[:, [0, 2]] - a - np.clip(((P[:, [0, 2]] - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)[:, None] * (b - a), axis=1) for a, b in zip(L[:-1], L[1:])], 0)
+                    d = np.where(low, d * .6 + .20 * np.clip((r - .45) / 1.1, 0, 1) - .10 * np.exp(-(r / .4) ** 2), d)
+            for c, reach, much in soot:
+                v = (P - A(c)) * [1, .55, 1]; v[:, 1] = np.where(P[:, 1] < c[1], v[:, 1] * 3, v[:, 1]); d = d + much * np.exp(-(np.linalg.norm(v, axis=1) / reach) ** 2) * (.85 + .35 * noise3(P, 94, 4.))
+            d = np.clip(d * old[q.mat], -.12, .82)[:, None]; q.tint = np.clip(q.tint * (1 - d) * (1 - d * A(0, .05, .10)), 0, 1)

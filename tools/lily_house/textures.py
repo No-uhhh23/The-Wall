@@ -20,7 +20,7 @@ LAYERS = [('wood', 1.0), ('walnut', 1.0), ('bark', 1.2), ('plaster', 2.4), ('pai
           ('leather', .5), ('parchment', .5), ('stone', .8), ('metal', .45), ('leaf', 0), ('petal', 0), ('runner', 0), ('roundrug', 0),
           ('moss', .5), ('glaze', .5), ('wicker', .3), ('wax', .4), ('spines', 0), ('wallpaper', 1.15), ('damask', .5), ('slice', 0),
           ('fleece', .45), ('tiles', .9), ('embroidery', .6), ('starcloth', .7),
-          ('leftpage', 0), ('rightpage', 0)]
+          ('leftpage', 0), ('rightpage', 0), ('cutstone', 1.15), ('oldwood', 1.25)]      # the last two are the stores' own: worn, calm from afar, crisp up close
 INDEX = {n: i for i, (n, _) in enumerate(LAYERS)}
 SCALE = {n: s for n, s in LAYERS}
 Y, X = np.mgrid[0:N, 0:N] / N
@@ -645,6 +645,46 @@ def starcloth():
     p = tile_mask(draw); g = .8 + .2 * np.sin((X - Y) * 2 * np.pi * 110)
     col = mix(col, C('f0cd7c') * g[..., None], p)
     return finish(col, .3 + .25 * th + .25 * p, .1 + .55 * p, .5, 0)
+
+
+def strokes(seed, n, l, w, ang, spread=.25):
+    """Short cuts of a tool, tiling: how deep each point lies in one, 0..1. l, w in tiles."""
+    r = np.random.default_rng(seed); im = Image.new('L', (N, N)); d = ImageDraw.Draw(im)
+    for _ in range(n):
+        x, y = r.random(2) * N; a = ang + r.normal() * spread; q = l * N * r.uniform(.4, 1.5) / 2; c, z = np.cos(a) * q, np.sin(a) * q; k = max(1, int(w * N * r.uniform(.6, 1.5))); v = int(r.uniform(90, 255))
+        for i in (-N, 0, N):
+            for j in (-N, 0, N):
+                if -q - 9 < x + i < N + q + 9 and -q - 9 < y + j < N + q + 9: d.line([(x + i - c, y + j - z), (x + i + c, y + j + z)], fill=v, width=k)
+    return blur(np.asarray(im, float) / 255, 1.1)
+
+
+def cutstone():
+    """Building stone dressed with a chisel: broad flat planes, tool marks in patches, chips with sharp rims, a few cracks."""
+    big = noise(301, 2.6, 0, 6); w1, w2 = .035 * noise(302, 2.2, 2, 14), .035 * noise(303, 2.2, 2, 14)
+    f1, f2, k, _ = cells(304, 5, .95); r = np.random.default_rng(305); tilt = r.normal(size=(k.max() + 1, 3))
+    k = nd.map_coordinates(k, np.stack([(Y + w2) * N, (X + w1) * N]), order=0, mode='grid-wrap'); f1, f2 = warp(f1, w1, w2), warp(f2, w1, w2); rim = 1 - S(.0, .10, f2 - f1)
+    plane = blur(tilt[k, 0], 34) * 1.3                                                 # every hewn face a tone and a height of its own
+    chis = strokes(306, 520, .055, .0045, .9, .16) * S(-.1, .7, noise(307, 2.2, 1, 7)) + strokes(308, 260, .045, .004, -.5, .2) * S(.1, .8, noise(309, 2.2, 1, 7))
+    c1, c2, ck, cp = cells(310, 9, .95); on = np.random.default_rng(311).random(ck.max() + 1)[ck] > .72; chip = on * S(.40, .14, c1 + .10 * noise(312, 1.7, 6, 70)); bite = chip * (1 - .9 * S(0, .33, c1))
+    crack = np.exp(-(warp(noise(313, 2.5, 1, 9), .02 * noise(314, 1.8, 5, 80), 0 * X) / .009) ** 2) * S(1.3, 1.9, noise(315, 2.3, 1, 5))
+    grit = noise(316, .9, 60, 420); pits = S(2.1, 2.9, noise(317, 1.1, 24, 170))
+    tone = .54 + .050 * big + .060 * plane + .05 * chis + .012 * grit
+    col = ramp(tone, (0, '5a5452'), (.3, '877f78'), (.5, 'a89f94'), (.7, 'c3b8a8'), (1, 'e2d8c6'))
+    col = mix(col, 'd3cabb', chip * .75 * (1 - bite * .5)); col = mix(col, '6b625c', np.clip(crack * .8 + pits * .55, 0, 1)); col = mix(col, '8c7a63', S(.8, 2., noise(318, 2.1, 1, 14)) * .30)
+    h = .55 + .05 * plane + .06 * big - .055 * chis - .10 * chip * (.55 + .45 * bite) - .16 * crack - .10 * pits + .004 * grit
+    return finish(col, h, .10 + .08 * S(.2, 1.4, noise(319, 2.3, 0, 8)) - .05 * chip, .8, 2)
+
+
+def oldwood():
+    """A board that has worked for forty years: quiet grain, dark in the pores, dented, cut and polished by hands."""
+    late, fib, kn = grain(331, 5, .45, 2, 9); worn = S(-.3, 1.4, noise(332, 2.4, 0, 7, 1, 2.5))
+    tone = .50 + .05 * noise(333, 2.4, 0, 7, 1, 4) - .13 * late + .030 * fib + .06 * worn
+    col = ramp(tone, (0, '3b281c'), (.3, '674931'), (.5, '8a6646'), (.7, 'ab855c'), (1, 'd3b083'))
+    split = S(2.0, 3.0, noise(334, 1.5, 5, 200, 1, 34)); cuts = strokes(335, 70, .11, .0022, .35, .9); r = np.random.default_rng(336); dent = np.zeros((N, N), np.float32); np.add.at(dent, tuple(r.integers(0, N, (2, 13))), 1); dent = blur(dent, 17); dent = np.clip(dent / dent.max() * 1.4, 0, 1)
+    stain = S(.9, 1.7, noise(337, 2.4, 1, 9))
+    col = mix(col, '2a1a11', np.clip(kn * .7 + split * .75 + cuts * .40 + dent * .12, 0, 1)); col = mix(col, '4a3425', stain * .45)
+    h = .55 - .09 * late + .014 * fib - .15 * kn - .30 * split - .14 * cuts - .22 * dent
+    return finish(col, h, .26 + .30 * worn - .12 * late - .1 * stain, .7, 2)
 
 
 FN = {n: globals()['slice_' if n == 'slice' else n] for n, _ in LAYERS}
