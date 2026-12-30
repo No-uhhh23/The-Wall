@@ -2,17 +2,27 @@ extends SceneTree
 ## Turns bake.py's output into models/lily/ground.scn, upper.scn (one MeshInstance3D
 ## per piece, with levels of detail) and house.json (lamps, flames, spots, boxes).
 ## Run: godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/lily_bake
+## Another house: ... -- /tmp/ember_bake emberforge   (into models/emberforge/, its room pictures too)
 
 const MATS := {"solid": "house", "leaf": "leaf", "glass": "glass", "picture": "picture"}
 
 
+var _into := "res://models/lily/"
+
+
 func _initialize() -> void:
-	var dir: String = OS.get_cmdline_user_args()[0]
-	for floor: String in ["ground", "upper"]:
+	var args := OS.get_cmdline_user_args()
+	var dir: String = args[0]
+	var pictures := "res://art/lily/"
+	if args.size() > 1:
+		_into = "res://models/%s/" % args[1]
+		pictures = _into
+		DirAccess.make_dir_recursive_absolute(_into)
+	var floors: Array = JSON.parse_string(FileAccess.get_file_as_string(dir + "/house.json")).keys()
+	for floor: String in floors:
 		_floor(dir, floor)
-	DirAccess.copy_absolute(dir + "/house.json", ProjectSettings.globalize_path("res://models/lily/house.json"))
-	for floor: String in ["ground", "upper"]:
-		DirAccess.copy_absolute(dir + "/room_%s.png" % floor, ProjectSettings.globalize_path("res://art/lily/room_%s.png" % floor))
+		DirAccess.copy_absolute(dir + "/room_%s.png" % floor, ProjectSettings.globalize_path(pictures + "room_%s.png" % floor))
+	DirAccess.copy_absolute(dir + "/house.json", ProjectSettings.globalize_path(_into + "house.json"))
 	OS.kill(OS.get_process_id())      # (a plain quit can hang here with nothing to draw on)
 
 
@@ -67,4 +77,4 @@ func _floor(dir: String, floor: String) -> void:
 		mi.owner = root
 	var ps := PackedScene.new()
 	ps.pack(root)
-	print(floor, " ", tris, " triangles, saved: ", ResourceSaver.save(ps, "res://models/lily/%s.scn" % floor, ResourceSaver.FLAG_COMPRESS))
+	print(floor, " ", tris, " triangles, saved: ", ResourceSaver.save(ps, _into + "%s.scn" % floor, ResourceSaver.FLAG_COMPRESS))

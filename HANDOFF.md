@@ -18,7 +18,18 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   a customer stands), or `at` in the house's frame. Changed words: tools/voices dump + render. A filter's `at_least` keeps a trade on the shelf.
 - Ids still begin with `stall_`: saves and clothes go by them.
 - Pictures: `tests/market_shots.gd` (street and stores with everybody in place). Tests: `shops_test`, `night_town_test`, `apothecary_test`.
-- **To do:** give each store Lily's level of detail and something to do there, Emberforge first as the example for the rest.
+- **Emberforge has its own modelled room and an anvil to work** (the example for the rest). To give another store one:
+  1. `tools/<store>/room.py` with `make(k)` (Kit of `tools/lily_house/kit.py`; smith's shapes in `tools/emberforge/smithing.py`). Quick pictures:
+     `python look.py door,back day 800x450` in that folder. Blender's python: `pip install bpy`; textures cut out of art/lily/surfaces.webp.
+  2. Bake (8 min): `HOUSE=<store> python ../lily_house/bake.py 96 /tmp/<store>_bake`; `... bake.py like <old> <new>` (1 min) when only tints or a few
+     things moved. Then `godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/<store>_bake <store>` writes models/<store>/.
+  3. A class on `scripts/outpost/stores/store_rooms.gd` (light by the hour, what one bumps into, people's lamps), its keeper's place in KEEPERS, `"rooms": "<store>"`
+     in the house's spec in town_builder.gd (raise CACHE_VERSION), and a line in main.gd `_open_stores()`.
+  - `k.group('Name', pivot)` makes a part that moves (`rooms.parts.Name`), `k.spot('name', p)` a place the game reads (`rooms.spots.name`).
+  - Break walls up (stone below, limewash and timber above): one wall of nothing but stones scored 6 of 10 with the critic, twice.
+- The anvil (`anvil_station.gd`): Holt's forge page has WORK THE ANVIL YOURSELF. The upgrade is made and paid before the first blow, so leaving costs nothing;
+  clean work gives back up to half the ore. Test `tests/anvil_test.gd` (needs --fixed-fps 60), pictures `tests/store_shots.gd`.
+- **To do:** the other stores the same way: Wallstone Armory, Grey Goose (with a range), Vell, Needle & Hem.
 
 ## The town's map (Dec 25)
 

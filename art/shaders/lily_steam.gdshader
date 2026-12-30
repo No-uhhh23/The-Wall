@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 color : source_color = vec3(1.0);
 uniform float thick = 0.4;
+uniform vec3 below = vec3(0.0);      // light from something hot under it
 uniform vec2 size = vec2(0.5, 1.0);
 
 varying vec2 v_p;
@@ -36,5 +37,5 @@ void fragment() {
 	float body = smoothstep(w, w * 0.15, abs(p.x));
 	float n = vn(vec2(p.x * 2.6 + v_seed, p.y * 2.4 - t * 2.4)) * 0.6 + vn(vec2(p.x * 5.5 + v_seed, p.y * 5.0 - t * 4.0)) * 0.4;
 	ALPHA = body * smoothstep(0.38, 0.85, n) * smoothstep(0.0, 0.12, p.y) * pow(1.0 - p.y, 1.3) * thick;
-	ALBEDO = color;
+	ALBEDO = color + below * pow(1.0 - p.y, 4.0);
 }

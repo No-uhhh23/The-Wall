@@ -756,11 +756,11 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var side := signf(b._stack_at.x)
 	var at := Vector3(b._stack_at.x, 0, b._stack_at.y)
 	var ry: float = (b.markers._ridge as Vector3).y
-	at.x += side * 0.55
-	tm.lathe(at, [Vector2(2.0, 0), Vector2(1.9, 2.6), Vector2(1.35, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_dark", Vector3.ZERO, true)
+	at.x += side * 1.0      # clear of the room behind the wall (EmberforgeRooms)
+	tm.lathe(at, [Vector2(1.45, 0), Vector2(1.42, 2.6), Vector2(1.25, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_dark", Vector3.ZERO, true)
 	for y: float in [2.6, 4.4, 6.2, 8.0]:
 		if y < ry + 1.0:
-			var rr := lerpf(1.35, 1.0, clampf((y - 4.4) / (ry - 2.8), 0, 1)) if y >= 4.4 else 1.9
+			var rr := lerpf(1.25, 1.0, clampf((y - 4.4) / (ry - 2.8), 0, 1)) if y >= 4.4 else 1.42
 			tm.cyl(at + Vector3(0, y, 0), rr + 0.05, 0.16, "iron", 10, -1.0, false, false)
 	for k in 3:
 		var a := TAU * k / 3.0
@@ -804,12 +804,12 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			_unzoom(p)
 	tm.pop()
 	p.pop()
-	# the anvil on the ridge, a hammer across it
+	# the gilded anvil on the ridge, a hammer across it
 	var an := Vector3(-side * 1.6, ry - 0.3, 0)
-	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "iron", Vector3.ZERO, false, 1.0, PI / 4)
-	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "iron", Vector3.ZERO, false)
+	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "brass", Vector3.ZERO, false, 1.0, PI / 4)
+	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "brass", Vector3.ZERO, false)
 	tm.push(Transform3D(Basis(Vector3.BACK, -PI / 2), an + Vector3(0.98, 1.36, 0)))
-	tm.lathe(Vector3.ZERO, [Vector2(0.4, 0), Vector2(0.33, 0.5), Vector2(0.12, 1.1), Vector2(0, 1.2)], 9, "iron", Vector3(-0.14, 0, 0))
+	tm.lathe(Vector3.ZERO, [Vector2(0.4, 0), Vector2(0.33, 0.5), Vector2(0.12, 1.1), Vector2(0, 1.2)], 9, "brass", Vector3(-0.14, 0, 0))
 	tm.pop()
 	# a hammer left lying on it
 	tm.tube([an + Vector3(-1.9, 1.72, 0.25), an + Vector3(0.35, 1.86, -0.05)], [0.09, 0.08], "timber", 6)
@@ -819,6 +819,27 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	W.ingots(p, Vector3.ZERO, 0, "iron", 5)
 	_unzoom(p)
 	TownDetails.cart_wheel(p, Vector3(b.door_x - side * 3.2, 0, b.hd + 0.3), Vector3(1, 0, 0))
+	# a fire basket on either side of the porch, so the front says what is done inside
+	for s: float in [-1.0, 1.0]:
+		var f := Vector3(b.door_x + s * 2.05, 0, b.hd + 0.62)
+		for k in 3:
+			var a := TAU * k / 3.0 + 0.4
+			tm.tube([f + Vector3(cos(a) * 0.30, 0, sin(a) * 0.30), f + Vector3(cos(a) * 0.07, 0.55, sin(a) * 0.07), f + Vector3(cos(a) * 0.27, 1.02, sin(a) * 0.27)], [0.022, 0.024, 0.018], "iron", 5)
+		tm.lathe(f + Vector3(0, 0.80, 0), [Vector2(0.10, 0), Vector2(0.24, 0.10), Vector2(0.29, 0.26), Vector2(0.26, 0.26), Vector2(0.20, 0.12), Vector2(0, 0.08)], 10, "iron")
+		W.coal_pile(p, f + Vector3(0, 0.93, 0), r, 0.24)
+		p.flame(f + Vector3(0, 1.02, 0), 0.42, 0.55)
+		b.lights.append([f + Vector3(0, 1.35, 0.15), Color(1.0, 0.55, 0.25), 1.1, 5.5])
+		# and a long red cloth behind it with the house's anvil and flame
+		var c := Vector3(b.door_x + s * 2.42, 3.55, b.hd + 0.16)
+		J.cloth(p, 5, 9, "cloth_wine", 0, Vector2(0.86, 2.0), func(u: float, v: float) -> Vector3:
+			return c + Vector3((u - 0.5) * 0.86, -v * (2.0 - 0.42 * absf(u - 0.5) * 2.0), 0.03 * sin(v * 5.0 + s) * v + 0.02 * sin(u * 9.0)), "b")
+		tm.tube([c + Vector3(-0.52, 0.02, 0.0), c + Vector3(0.52, 0.02, 0.0)], [0.028, 0.028], "iron", 6)
+		var g := c + Vector3(0, -1.0, 0.075)
+		p.box(g + Vector3(0.02, 0, 0), Vector3(0.46, 0.12, 0.03), "brass", Vector3.ZERO, false)
+		p.box(g + Vector3(0, -0.12, 0), Vector3(0.16, 0.14, 0.03), "brass", Vector3.ZERO, false)
+		p.box(g + Vector3(0, -0.22, 0), Vector3(0.34, 0.07, 0.03), "brass", Vector3.ZERO, false)
+		for k in 3:
+			p.box(g + Vector3((k - 1) * 0.11, 0.20 + 0.07 * (1 - absi(k - 1)), 0), Vector3(0.10, 0.20 + 0.12 * (1 - absi(k - 1)), 0.03), "brass", Vector3(0, 0, (1 - k) * -14.0), false)
 
 
 ## Wallstone Armory: a little keep. Battlements for a roof, bartizans on the

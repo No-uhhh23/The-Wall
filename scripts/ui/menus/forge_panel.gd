@@ -8,7 +8,8 @@ const WeaponUpgrade := preload("res://scripts/items/weapon_upgrade.gd")
 
 
 ## Everything under the item's heading. on_upgrade runs when the button is pressed.
-static func fill(box: VBoxContainer, id: StringName, on_upgrade: Callable) -> void:
+## by_hand: the same, and then the player works the anvil (AnvilStation); left out where there is none.
+static func fill(box: VBoxContainer, id: StringName, on_upgrade: Callable, by_hand := Callable()) -> void:
 	var now := ItemCatalog.get_item(id)
 	var level := WeaponUpgrade.level_of(id)
 	box.add_child(_pips(level))
@@ -29,6 +30,12 @@ static func fill(box: VBoxContainer, id: StringName, on_upgrade: Callable) -> vo
 	b.pressed.connect(on_upgrade)
 	box.add_child(UiTheme.spacer(4))
 	box.add_child(b)
+	if by_hand.is_valid() and why == "":
+		var own := UiTheme.button("WORK THE ANVIL YOURSELF", "GhostButton")
+		own.tooltip_text = "The same upgrade for the same price, by your own hand. Clean work leaves ore over."
+		own.pressed.connect(by_hand)
+		box.add_child(own)
+		box.add_child(UiTheme.label("Clean work leaves ore over.", "Caption", true))
 	if why != "":
 		box.add_child(_coloured(why, "Caption", UiTheme.C.bad))
 
