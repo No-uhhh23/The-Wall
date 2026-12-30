@@ -77,15 +77,19 @@ static func heath(x: float, z: float) -> float:
 
 
 ## The lie of the land north of the ring road, over at(): long swells and hollows, and a shallow
-## valley up the middle that runs to the fissure. Nothing at the road, nor before the Wall.
+## valley up the middle that runs to the fissure. Nothing at the road, nor before the fissure; to either
+## side of it the land heaps up against the Wall, on what has come down from it.
 static func _swell(x: float, z: float) -> float:
 	var m := smoothstep(-200.0, -224.0, z) * (1.0 - smoothstep(-272.0, -290.0, z))
+	var a := absf(x)
+	var heap := 3.6 * smoothstep(17.0, 30.0, a) * (1.0 - smoothstep(66.0, 82.0, a)) * (0.62 + 0.38 * sin(x * 0.19 + 1.1))
+	heap *= pow(smoothstep(-281.0, -301.0, z), 1.4)
 	if m <= 0.0:
-		return 0.0
+		return heap
 	var side := smoothstep(6.0, 34.0, absf(x))
-	var s := 0.95 * sin(x * 0.087 + z * 0.049 + 0.7) + 0.7 * sin(z * 0.118 - x * 0.036 + 2.1)
-	s += 0.26 * sin(x * 0.27 + 1.3 * sin(z * 0.09)) * sin(z * 0.23 + 0.8)
-	return m * (lerpf(0.42, 1.0, side) * s + lerpf(-0.45, 1.5, side))
+	var s := 1.2 * sin(x * 0.087 + z * 0.049 + 0.7) + 1.05 * sin(z * 0.118 - x * 0.036 + 2.1)
+	s += 0.42 * sin(x * 0.27 + 1.3 * sin(z * 0.09)) * sin(z * 0.23 + 0.8)
+	return m * (lerpf(0.5, 1.0, side) * s + lerpf(-0.6, 1.8, side)) + heap
 
 
 ## The same as the ground sheets draw it: flat between their corners (OutpostBuilder lays both on this
@@ -97,7 +101,7 @@ static var _grid := PackedFloat32Array()
 
 
 static func swell(x: float, z: float) -> float:
-	if z >= -200.0 or z <= -290.0:
+	if z >= -200.0 or z <= -302.5:      # (behind that is the cave)
 		return 0.0
 	if _grid.is_empty():
 		var g := PackedFloat32Array()

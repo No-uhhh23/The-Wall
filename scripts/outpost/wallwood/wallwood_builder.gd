@@ -226,6 +226,8 @@ func _place_undergrowth() -> void:
 			var open := Rise.heath(p.x, p.y)
 			if r >= 0.44 and r < 0.6025 and open > 0.2 and _heath.randf() < open * 3.0:
 				continue      # (boulders, toadstools and logs belong to the wood: the heath has its own, _dress_heath)
+			if r < 0.44 and _heath.randf() < open * 1.1:
+				continue      # (nor a fern here and a fern there: they stand in drifts)
 			if r < 0.34:
 				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(rng.randf_range(-0.1, 0.1))
 				_field.add("fern", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)), pos), c)
@@ -282,42 +284,71 @@ func _dress_heath() -> void:
 			var far := 0.0 if k == 0 else (1.0 if k % 2 else -1.0) * _heath.randf_range(0.5, 1.7)
 			var q := p + run * far * great * 1.7 + run.orthogonal() * (0.0 if k == 0 else _heath.randf_range(-1.3, 1.3)) * great
 			var big := great * (_heath.randf_range(1.7, 2.3) if k == 0 else _heath.randf_range(0.45, 1.35))
-			_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, -along + _heath.randf_range(-0.5, 0.5)) * Basis(Vector3.BACK, _heath.randf_range(-0.34, -0.1)) * Basis.from_scale(Vector3(_heath.randf_range(1.1, 1.5), _heath.randf_range(0.6, 0.95), 0.9) * big), big * _heath.randf_range(-0.12, 0.08))
+			_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, -along + _heath.randf_range(-0.5, 0.5)) * Basis(Vector3.BACK, _heath.randf_range(-0.34, -0.1)) * Basis.from_scale(Vector3(_heath.randf_range(1.1, 1.5), _heath.randf_range(0.6, 0.95), 0.9) * big), big * _heath.randf_range(-0.28, -0.08))
 		for k in _heath.randi_range(6, 11):      # small stones, more of them down the hill
 			var q := p + Vector2(_heath.randfn(0.0, 2.4), _heath.randfn(1.6, 2.2)) * great
 			_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.65, 0.85) * _heath.randf_range(0.12, 0.4)), 0.0)
 		for k in _heath.randi_range(7, 12):
 			var q := p + Vector2.from_angle(_heath.randf() * TAU) * _heath.randf_range(1.0, 3.8) * great
 			_low(["fern", "heather", "heather", "shrub"][_heath.randi() % 4], q, _heath.randf_range(0.45, 0.95))
-	# drifts of heather, thorn and flowers
-	for k in 44:
-		var c := Vector2(_heath.randf_range(-44.0, 44.0), _heath.randf_range(-286.0, -198.0))
-		var open := Rise.heath(c.x, c.y)
-		if open < 0.1:
+	# drifts, thick in the middle and frayed at the edge, with open turf between: heather, bracken, thorn, flowers
+	for k in 58:
+		var c := Vector2(_heath.randf_range(-46.0, 46.0), _heath.randf_range(-288.0, -198.0))
+		if Rise.heath(c.x, c.y) < 0.1:
 			continue
-		var flowery := k % 3 != 0
-		var kind := [5, 4, 0, 5, 3, 1][k % 6] as int
 		await Pace.rest("wallwood: heath")
-		for i in _heath.randi_range(9, 20):
-			var q := c + Vector2(_heath.randfn(0.0, 3.4), _heath.randfn(0.0, 2.1)).rotated(0.4)
+		var wide := _heath.randf_range(1.6, 4.2)
+		var turn := _heath.randf() * PI
+		var sort := k % 4
+		for i in int(wide * (13.0 if sort == 0 else 8.0)):
+			var o := Vector2(_heath.randfn(0.0, 1.0), _heath.randfn(0.0, 0.5))
+			if i % 4 == 0:
+				o *= _heath.randf_range(1.3, 2.6)      # stragglers
+			var q := c + o.rotated(turn) * wide
+			var s := lerpf(1.25, 0.4, minf(o.length() * 0.45, 1.0)) * _heath.randf_range(0.65, 1.2)
 			if _near_path(q, 1.9):
 				continue
-			if flowery:
-				_put(flowers[kind], Transform3D(Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3.ONE * _heath.randf_range(0.8, 1.5)), Vector3(q.x, 0, q.y)), Color.WHITE.darkened(_heath.randf() * 0.15))
-			else:
-				_low("heather" if i % 5 else "shrub", q, _heath.randf_range(0.4, 0.9))
+			match sort:
+				0, 1:
+					_low("heather" if i % 6 else ["shrub", "fern"][i % 2], q, s * 0.85)
+				2:
+					_low("fern" if i % 6 else "flower_shrub", q, s)
+				3:
+					var kind: int = [5, 4, 0, 5, 1, 3][(k / 4) % 6]
+					for n in 2:
+						var p := q + Vector2(_heath.randfn(0.0, 0.5), _heath.randfn(0.0, 0.5))
+						_put(flowers[kind], Transform3D(Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3.ONE * s * 1.05), Vector3(p.x, 0, p.y)), Color.WHITE.darkened(_heath.randf() * 0.15))
+	# stones that came down long ago, all over it, deep in the grass
+	for k in 190:
+		var q := Vector2(_heath.randf_range(-46.0, 46.0), _heath.randf_range(-290.0, -200.0))
+		if Rise.heath(q.x, q.y) > 0.15 and not _near_path(q, 2.2):
+			_rock(rocks[k % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.6, 0.85) * pow(_heath.randf(), 2.5) * 0.75 + Vector3.ONE * 0.1), -0.04)
 	# the Wall's foot: great pieces against it, smaller ones the further they rolled
-	for k in 210:
+	var blocks: Array[Vector2] = []
+	for tries in 200:
+		var p := Vector2(_heath.randf_range(-66.0, 66.0), wall_z + _heath.randf_range(4.0, 17.0))
+		if blocks.size() >= 9 or absf(p.x) < 17.0 or _near_path(p, 7.0) or blocks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 9.0):
+			continue
+		blocks.append(p)
+		var big := _heath.randf_range(1.8, 3.8)
+		_rock(rocks[_heath.randi() % 5], p, Basis(Vector3.UP, _heath.randf() * TAU) * Basis(Vector3.RIGHT, _heath.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(1.15, _heath.randf_range(0.8, 1.15), 0.9) * big), -big * 0.1)
+		for i in 9:
+			var q := p + Vector2.from_angle(_heath.randf() * TAU) * big * _heath.randf_range(1.0, 1.7)
+			if i % 2:
+				_low("fern" if i % 3 else "shrub", q, _heath.randf_range(0.7, 1.3))
+			else:
+				_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 0.85) * _heath.randf_range(0.25, 0.8)), 0.0)
+	for k in 700:
 		var x := _heath.randf_range(-78.0, 78.0)
 		var fan := 0.5 + 0.5 * sin(x * 0.19 + 1.1) * sin(x * 0.071)      # it lies in fans below the clefts
-		var out := absf(_heath.randfn(0.0, 1.0)) * lerpf(2.5, 8.0, fan)
-		var q := Vector2(x, wall_z + 2.0 + out)
+		var out := absf(_heath.randfn(0.0, 1.0)) * lerpf(3.5, 10.0, fan)
+		var q := Vector2(x, wall_z + 4.0 + out)
 		if absf(x) < 10.5 or _near_path(q, 3.0) or _heath.randf() > 0.35 + fan:
 			continue
-		if k % 16 == 0:
+		if k % 24 == 0:
 			await Pace.rest("wallwood: heath")
-		var big := _heath.randf_range(0.3, 1.0) * lerpf(2.4, 0.45, clampf(out / 9.0, 0.0, 1.0))
-		_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis(Vector3.RIGHT, _heath.randf_range(-0.4, 0.4)) * Basis.from_scale(Vector3(1.1, 0.8, 0.9) * big), big * 0.1)
+		var big := _heath.randf_range(0.3, 1.0) * lerpf(2.6, 0.4, clampf(out / 11.0, 0.0, 1.0))
+		_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis(Vector3.RIGHT, _heath.randf_range(-0.4, 0.4)) * Basis.from_scale(Vector3(1.1, 0.8, 0.9) * big), -big * 0.12)
 		if k % 4 == 0:
 			_low("fern" if k % 8 else "shrub", q + Vector2(_heath.randf_range(-1.5, 1.5), big + 0.6), _heath.randf_range(0.6, 1.2))
 

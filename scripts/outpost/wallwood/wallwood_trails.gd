@@ -349,7 +349,7 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	match kind:
 		0:
 			# a great mossy boulder with a spiral carved in it
-			for r: Array in [[0, Vector3(0, 0.55, 0), Vector3(1.9, 1.5, 1.5), 0.3], [2, Vector3(1.7, 0.1, 0.7), Vector3(0.9, 0.6, 0.7), 1.4],
+			for r: Array in [[0, Vector3(0, 0.2, 0), Vector3(1.8, 1.0, 1.25), 0.3], [2, Vector3(1.7, 0.1, 0.7), Vector3(0.9, 0.6, 0.7), 1.4],
 					[4, Vector3(-1.4, 0.05, 1.0), Vector3(0.65, 0.45, 0.6), 2.6], [1, Vector3(-0.9, 0.1, -1.5), Vector3(0.8, 0.5, 0.6), 4.0]]:
 				var mi := MeshInstance3D.new()
 				mi.mesh = Block.boulder(r[0])
