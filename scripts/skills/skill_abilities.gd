@@ -75,13 +75,15 @@ static func near(sc: SkillCaster, center: Vector3, radius: float) -> Array:
 static func in_cone(sc: SkillCaster, dir: Vector3, length: float, angle_deg: float) -> Array:
 	var out: Array = []
 	var o := sc.body.global_position
+	var steep := absf(dir.y) > 0.01      # then the cone is a real one, from the chest
 	for n in _enemies(sc):
-		var to: Vector3 = (n as Node3D).global_position - o
+		var to: Vector3 = Combat.aim_point_of(n) - o - Vector3(0, 1.3, 0) if steep else (n as Node3D).global_position - o
 		var dy := to.y
-		to.y = 0.0
+		if not steep:
+			to.y = 0.0
 		var d := to.length()
 		var r := Combat.hit_radius_of(n, 0.4)
-		if d - r > length or absf(dy) > 4.0:
+		if d - r > length or not steep and absf(dy) > 4.0:
 			continue
 		if d > 0.4 and rad_to_deg(dir.angle_to(to / d)) > angle_deg * 0.5 + rad_to_deg(atan2(r, d)):
 			continue
@@ -95,15 +97,19 @@ static func in_cone(sc: SkillCaster, dir: Vector3, length: float, angle_deg: flo
 static func on_line(sc: SkillCaster, a: Vector3, b: Vector3, width: float) -> Array:
 	var out: Array = []
 	var ab := b - a
-	ab.y = 0.0
+	var steep := absf(ab.y) > STEEP
+	if not steep:
+		ab.y = 0.0
 	var l2 := maxf(ab.length_squared(), 0.001)
 	for n in _enemies(sc):
 		var p: Vector3 = (n as Node3D).global_position
 		var ap := p - a
-		ap.y = 0.0
+		if not steep:
+			ap.y = 0.0
 		var t := clampf(ap.dot(ab) / l2, 0.0, 1.0)
 		var closest := a + ab * t
-		if _flat_dist(p, closest) <= width + Combat.hit_radius_of(n, 0.4) and absf(p.y - a.y) < 4.0 \
+		var off := p.distance_to(closest) if steep else _flat_dist(p, closest)
+		if off <= width + Combat.hit_radius_of(n, 0.4) and (steep or absf(p.y - a.y) < 4.0) \
 				and not Cover.hides(n, Vector3(closest.x, lerpf(a.y, b.y, t), closest.z) + CHEST, sc.body):
 			out.append(n)
 	return out
@@ -137,6 +143,77 @@ static func _why_none(sc: SkillCaster, range_: float, else_: String) -> String:
 	return else_
 
 
+# --- from the air -------------------------------------------------------------------
+
+const HIGH := 4.0         # metres over the ground: from here on it is out of reach for what works around you
+const STEEP := 3.0        # a target this much higher or lower is aimed at in three dimensions
+
+
+## Metres of air under the hero, 60 at most.
+static func height_up(sc: SkillCaster) -> float:
+	var from := sc.body.global_position + Vector3(0, 0.5, 0)
+	var ex: Array[RID] = [sc.body.get_rid()]
+	var space := sc.body.get_world_3d().direct_space_state
+	for i in 6:      # past creatures, the one ridden among them
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 60.0, 1, ex))
+		if hit.is_empty():
+			break
+		if not Cover.is_alive(hit.collider):
+			return minf(maxf(sc.body.global_position.y - hit.position.y, 0.0), sc.body.global_position.y - Adventurer.water_at(from.x, from.z))
+		ex.append(hit.rid)
+	return minf(60.0, sc.body.global_position.y - Adventurer.water_at(from.x, from.z))
+
+
+## Where the hero aims: level, unless the target lies well above or below, or the ground rises in the way
+## to it. At a locked foe: the first of level, its middle and its head with a clear way. With nobody locked
+## on a look down counts only from the air: on foot the view often ends on a slope far below, and would
+## drag the aim into the grass.
+static func aim_dir_steep(sc: SkillCaster) -> Vector3:
+	var level := sc.aim_dir()
+	var chest := sc.body.global_position + Vector3(0, 1.3, 0)
+	var lock := sc.combatant.lock_target
+	var locked := lock != null and is_instance_valid(lock)
+	var d := (Combat.aim_point_of(lock) if locked else sc.combatant.aim_point) - chest
+	if not d.is_finite() or not locked and d.length() > 40.0:
+		return level
+	if not locked and d.y < -STEEP and not sc.body.is_on_floor():
+		return d.normalized()
+	var far := Vector2(d.x, d.z).length()
+	if locked and d.length() < 26.0:
+		var enough := 1.2 + Combat.hit_radius_of(lock, 0.4)      # short of it by less still hits
+		var head: Vector3 = lock.global_position + Vector3(0, Cover.head_height(lock), 0) - chest
+		for way: Vector3 in [level * far, d, head]:
+			if (way.y != 0.0 or absf(d.y) <= STEEP) and _clear_distance(sc, way.normalized(), way.length()) > way.length() - enough:
+				return way.normalized() if way.y != 0.0 else level
+	if absf(d.y) > STEEP and locked:
+		return d.normalized()
+	if d.y > 0.5 and far < 25.0 and _clear_distance(sc, level, far) < far - 1.5:      # a foe uphill
+		return d.normalized()
+	return level
+
+
+## Up in the air, with nobody the power could reach: it is kept, and costs nothing.
+static func too_high(sc: SkillCaster, id: String) -> bool:
+	if sc.body.is_on_floor() or height_up(sc) <= HIGH:
+		return false
+	if id in ["quicksilver_charge", "wingbeat"] and sc.body.mount == null:      # a leap: on foot it always carries you
+		return false
+	var at := sc.body.global_position
+	var dir := sc.aim_dir()
+	match id:
+		"umbral_grasp": return near(sc, at, 7.0 if has(&"shadow_hungering_dark") else 5.0).is_empty()
+		"rootgrasp": return in_cone(sc, dir, 8.0, 50.0).is_empty()
+		"spore_burst": return _spore_foes(sc).is_empty()
+		"worldbloom", "wyrms_wrath": return near(sc, at, 7.0).is_empty()
+		"quicksilver_charge": return on_line(sc, at, at + sc.move_or_aim_dir() * 8.0, 1.4).is_empty()
+		"shrapnel_burst": return in_cone(sc, dir, 8.0, 85.0 if has(&"metal_hailstorm") else 60.0).is_empty()
+		"tidal_lance": return _lance_foes(sc, aim_dir_steep(sc)).is_empty()
+		"riptide_deluge": return in_cone(sc, dir, 12.0, 120.0).is_empty()
+		"ember_breath": return in_cone(sc, aim_dir_steep(sc), 9.0 if has(&"dragon_dragonfire") else 6.0, 75.0 if has(&"dragon_dragonfire") else 50.0).is_empty()
+		"wingbeat": return target_in_front(sc, 13.5 if has(&"dragon_skyfall") else 9.5, 30.0) == null
+	return false
+
+
 static func _ground(sc: SkillCaster, p: Vector3) -> Vector3:
 	var space := sc.body.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.5, 0), p - Vector3(0, 12, 0))
@@ -149,7 +226,7 @@ static func _ground(sc: SkillCaster, p: Vector3) -> Vector3:
 ## How far a straight line along `dir` goes before a wall (minus a margin).
 static func _clear_distance(sc: SkillCaster, dir: Vector3, want: float) -> float:
 	var space := sc.body.get_world_3d().direct_space_state
-	var from := sc.body.global_position + Vector3(0, 1.0, 0)
+	var from := sc.body.global_position + Vector3(0, 1.3, 0)      # where the lance is drawn from
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * want)
 	var ex: Array[RID] = [sc.body.get_rid()]
 	for n in sc.get_tree().get_nodes_in_group("damageable"):
@@ -461,17 +538,28 @@ static func _rootgrasp(sc: SkillCaster, boost: float) -> bool:
 	return true
 
 
+## Where a pod thrown along `d` comes down: from the air it flies its usual reach, then drops.
+static func _spore_lands(sc: SkillCaster, d: Vector3) -> Vector3:
+	var at := sc.body.global_position
+	return _pod_lands(sc, at + Vector3(0, 1.5, 0), _ground(sc, at + d * clampf(sc.aim_distance(), 4.0, 14.0)))
+
+
+## Whom the pods would reach from up here: no farther than from the ground, reach and burst together.
+static func _spore_foes(sc: SkillCaster) -> Array:
+	return near(sc, _spore_lands(sc, aim_dir_steep(sc)), 4.0).filter(func(n: Node3D) -> bool:
+		return n.global_position.distance_to(sc.body.global_position) <= 18.0 + Combat.hit_radius_of(n, 0.4))
+
+
 static func _spore_burst(sc: SkillCaster, boost: float) -> bool:
-	var dir := sc.aim_dir()
+	var dir := aim_dir_steep(sc)
 	var dirs: Array = [dir]
 	if has(&"life_overgrowth"):
 		dirs = [dir.rotated(Vector3.UP, 0.42), dir, dir.rotated(Vector3.UP, -0.42)]
-	var reach := clampf(sc.aim_distance(), 4.0, 14.0)
 	sc.pose("cast_strike", 0.3)
 	CombatSounds.play("cast", sc.body.global_position + Vector3(0, 1.4, 0))
 	for d in dirs:
 		var from := sc.body.global_position + Vector3(0, 1.5, 0)
-		var land := _pod_lands(sc, from, _ground(sc, sc.body.global_position + (d as Vector3) * reach))
+		var land := _spore_lands(sc, d)
 		_lob(sc, from, land, SkillFx.LIFE, func() -> void:
 			SkillFx.smoke_tinted(sc.body, land, 4.0, Color(0.55, 0.75, 0.3))
 			var dmg := sc.power() * 0.9 * boost
@@ -662,8 +750,18 @@ static func _undertow(sc: SkillCaster) -> bool:
 	return true
 
 
+static func _level(d: Vector3) -> Vector3:
+	return Vector3(d.x, 0, d.z).normalized() if absf(d.y) < 0.98 else Vector3.FORWARD
+
+
+## Everybody the lance goes through.
+static func _lance_foes(sc: SkillCaster, d: Vector3, length := -1.0) -> Array:
+	var a := sc.body.global_position
+	return on_line(sc, a, a + d * (length if length >= 0.0 else _clear_distance(sc, d, 25.0) + 0.6), 0.8)
+
+
 static func _tidal_lance(sc: SkillCaster, boost: float) -> bool:
-	var dir := sc.aim_dir()
+	var dir := aim_dir_steep(sc)
 	var dirs: Array = [dir]
 	if has(&"water_trident"):
 		dirs = [dir.rotated(Vector3.UP, 0.21), dir, dir.rotated(Vector3.UP, -0.21)]
@@ -677,11 +775,11 @@ static func _tidal_lance(sc: SkillCaster, boost: float) -> bool:
 		var to := from + (d as Vector3) * len_
 		SkillFx.streak(sc.body, from, to, SkillFx.WATER, 0.22, 0.45)
 		SkillFx.particles(SkillFx._parent(sc.body), to, SkillFx.WATER, 16, 0.5, 3.0)
-		for n in on_line(sc, from - Vector3(0, 1.3, 0), to - Vector3(0, 1.3, 0), 0.8):
+		for n in _lance_foes(sc, d, len_):
 			if hit_once.has(n):
 				continue
 			hit_once[n] = true
-			hit(sc, n, dmg, "frost", shove_info(d, 3.0, true))
+			hit(sc, n, dmg, "frost", shove_info(_level(d), 3.0, true))
 	return true
 
 
@@ -719,7 +817,7 @@ static func _deluge(sc: SkillCaster, boost: float) -> bool:
 # --- Wyrmkin -------------------------------------------------------------------------------------
 
 static func _ember_breath(sc: SkillCaster, boost: float) -> bool:
-	var dir := sc.aim_dir()
+	var dir := aim_dir_steep(sc)
 	var big := has(&"dragon_dragonfire")
 	var length := 9.0 if big else 6.0
 	var ang := 75.0 if big else 50.0

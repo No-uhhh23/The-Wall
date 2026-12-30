@@ -70,6 +70,7 @@ func _queue_refresh() -> void:
 
 
 var _refresh_queued := false
+var _many := {"pack": false, "stash": false}      # whether the piles came folded, settled on opening
 var _yours: RowList
 var _margins: MarginContainer
 var _body: HBoxContainer
@@ -94,6 +95,7 @@ func open(p_where := Stash.STASH) -> void:
 		return
 	where = p_where
 	is_open = true
+	_many = {"pack": PlayerData.bag.size() > ItemPiles.MANY, "stash": Stash.used(where) > ItemPiles.MANY}
 	_set_titles()
 	_saved_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -192,7 +194,26 @@ func _move(side: String, index: int, whole: bool) -> void:
 			_say("Took %s." % it.name, true)
 	if err != "":
 		_say(err, false)
-	_focus_key = "%s:%d" % [side, index]
+	_focus_key = "%s:%d" % [side, (_yours if side == "pack" else _kept).place_of(side, index)]
+	_queue_refresh()
+
+
+## A whole pile over to the other side.
+func _move_pile(side: String, pile: String) -> void:
+	var n := Stash.deposit_pile(pile, where) if side == "pack" else Stash.withdraw_pile(pile, where)
+	var what: String = String(ItemPiles.NAMES[pile]).to_lower()
+	if n > 0:
+		var left := ItemPiles.sort(PlayerData.bag if side == "pack" else Stash.items(where)).any(func(p: Dictionary) -> bool: return p.pile == pile)
+		_say("%s %d from %s.%s" % ["Stored" if side == "pack" else "Took", n, what, " The rest stays where it is." if left else ""], true)
+	else:
+		var no := Stash.access_error(where)
+		_say(no if no != "" else "Nothing could be moved: favourites stay, or there is no room.", false)
+	_queue_refresh()
+
+
+func _fold(side: String, pile: String) -> void:
+	ItemPiles.fold(side, pile, _many[side])
+	UiSfx.play("click")
 	_queue_refresh()
 
 
@@ -213,9 +234,7 @@ func _gold(store: bool, amount: int) -> void:
 func _refresh() -> void:
 	if not is_open:
 		return
-	for i in PlayerData.bag.size():
-		var e: Dictionary = PlayerData.bag[i]
-		_line(_yours, "pack", i, PlayerData.item(e.id), int(e.count))
+	_piles(_yours, "pack", PlayerData.bag)
 	if PlayerData.bag.is_empty():
 		_yours.other(_empty.bind("Your pack is empty."))
 	_yours.lay()
@@ -241,9 +260,7 @@ func _refresh() -> void:
 func _refresh_kept() -> void:
 	_opening = 0
 	var list := Stash.items(where)
-	for i in list.size():
-		var e: Dictionary = list[i]
-		_line(_kept, "stash", i, PlayerData.item(StringName(e.id)), int(e.count))
+	_piles(_kept, "stash", list)
 	if list.is_empty():
 		_kept.other(_empty.bind("Nothing stored yet. Leave here what you can't afford to lose."))
 	_kept.lay()
@@ -252,13 +269,38 @@ func _refresh_kept() -> void:
 func _refocus(key: String) -> void:
 	var parts := key.split(":")
 	var list := _yours if parts[0] == "pack" else _kept
-	list.focus(parts[0], clampi(int(parts[1]), 0, maxi(list.count() - 1, 0)))
+	list.focus_place(int(parts[1]))
 
 
 func _focus_first() -> void:
 	for list: RowList in [_yours, _kept]:
-		if list.focus("pack" if list == _yours else "stash", 0):
+		if list.focus_place(0):
 			return
+
+
+func _piles(list: RowList, side: String, goods: Array) -> void:
+	for p: Dictionary in ItemPiles.sort(goods):
+		var open := ItemPiles.is_open(side, p.pile, _many[side])
+		list.heading(p.pile, [open, p.entries.map(func(e: Array) -> Array: return [e[1].id, e[2], PlayerData.is_new(e[1].id)])], _heading.bind(side, p.pile, p.entries, open))
+		if open:
+			for e: Array in p.entries:
+				_line(list, side, e[0], e[1], e[2])
+
+
+func _heading(side: String, pile: String, entries: Array, open: bool) -> Button:
+	var h := ItemPiles.Heading.new()
+	h.show_pile(pile, entries, open, 4)
+	h.add_action("STORE ALL" if side == "pack" else "TAKE ALL", _move_pile.bind(side, pile))
+	h.pressed.connect(func() -> void:
+		if Input.is_key_pressed(KEY_SHIFT):
+			_move_pile(side, pile)
+		else:
+			_fold(side, pile))
+	h.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT) \
+				or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X):
+			_move_pile(side, pile))
+	return h
 
 
 func _line(list: RowList, side: String, index: int, it: Dictionary, count: int) -> void:
@@ -331,7 +373,7 @@ func _row(side: String, it: Dictionary, count: int) -> Button:
 	b.mouse_entered.connect(b.grab_focus)      # so the star key means the row under the mouse
 	b.gui_input.connect(func(ev: InputEvent):
 		if PlayerData.is_favorite_key(ev):
-			_focus_key = "%s:%d" % [side, b.get_meta("index")]
+			_focus_key = "%s:%d" % [side, (_yours if side == "pack" else _kept).place_of(side, b.get_meta("index"))]
 			PlayerData.toggle_favorite(it.id)
 			_queue_refresh()
 			get_viewport().set_input_as_handled()

@@ -76,7 +76,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 			else:      # an eaten bank: sods hang over the edge, roots under them, a stone that has slid
 				if r.randf() < 0.5:
 					var p := at + out * r.randf_range(0.2, 0.5)
-					tm.herb(["meadow", "daisy", "iris", "spikes"][r.randi() % 4], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.8, 1.1), r.randf() * TAU, TownMesh.Herbs.petal(r))
+					tm.herb(["meadow", "daisy", "iris", "spikes", "umbel", "tussock", "globe"][r.randi() % 7], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.8, 1.1), r.randf() * TAU, TownMesh.Herbs.petal(r))
 				if r.randf() < 0.45:
 					var p := at + out * r.randf_range(-0.15, 0.25)
 					var size := r.randf_range(0.35, 0.85)

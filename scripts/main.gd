@@ -9,6 +9,7 @@ const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var npc_count: int = 24
+const SHOPPERS := 9      # of them, those with errands on Market Row by day
 @export var fall_limit: float = -40.0
 
 @onready var player: Adventurer = $Player
@@ -28,8 +29,12 @@ const EmberforgeRooms := preload("res://scripts/outpost/stores/emberforge_rooms.
 const AnvilStation := preload("res://scripts/outpost/stores/anvil_station.gd")
 const ArmoryRooms := preload("res://scripts/outpost/stores/armory_rooms.gd")
 const GuardStation := preload("res://scripts/outpost/stores/guard_station.gd")
+const RunesmithRooms := preload("res://scripts/outpost/stores/runesmith_rooms.gd")
+const RuneStation := preload("res://scripts/outpost/stores/rune_station.gd")
 const GooseRooms := preload("res://scripts/outpost/stores/goose_rooms.gd")
 const RangeStation := preload("res://scripts/outpost/stores/range_station.gd")
+const NeedleRooms := preload("res://scripts/outpost/stores/needle_rooms.gd")
+const SeamStation := preload("res://scripts/outpost/stores/seam_station.gd")
 
 var _zone_seen := false
 var _zone_still := 0.0
@@ -50,14 +55,18 @@ func _enter_tree() -> void:
 	ApothecaryHome.LilyRooms.warm()
 	StoreRooms.warm("emberforge")
 	StoreRooms.warm("armory")
+	StoreRooms.warm("runesmith")
 	StoreRooms.warm("goose")
+	StoreRooms.warm("needle")
 
 
 ## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).
 func _open_stores() -> void:
 	await _open_store("Emberforge", EmberforgeRooms.new(), AnvilStation.new(), "anvil_station")
 	await _open_store("WallstoneArmory", ArmoryRooms.new(), GuardStation.new(), "guard_station")
+	await _open_store("Runesmith", RunesmithRooms.new(), RuneStation.new(), "rune_station")
 	await _open_store("Fletcher", GooseRooms.new(), RangeStation.new(), "range_station")
+	await _open_store("Tailor", NeedleRooms.new(), SeamStation.new(), "seam_station")
 
 
 ## One store's inside, and what one can do there with one's own hands.
@@ -155,6 +164,10 @@ func _spawn_npcs() -> void:
 		brain.shaft_point = outpost.random_trail_start()
 		brain.town = town
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
+		brain.shopper = i < SHOPPERS
+		var errand := brain.begin_errand()
+		if errand.is_finite():
+			npc.position = errand + Vector3(0, 0.1, 0)
 		$NPCs.add_child(npc)
 		await Pace.next("main: townsperson")
 
@@ -252,9 +265,12 @@ func _apply_art_style() -> void:
 		ArtStyle.add_post(cam)
 
 
-## Coming back from the land beyond: step out of the shaft you went in by.
+## Coming back from the land beyond: step out of the shaft you went in by, or before your own door if you
+## chose to arrive there (Homestead.arrives_home; also when the game is loaded).
 func _place_returning_player() -> void:
 	if BeyondTravel.last_spawn == &"":
+		if Homestead.arrives_home():      # the game was loaded
+			go_home()
 		return
 	var info := outpost.return_point(BeyondTravel.last_spawn)
 	BeyondTravel.last_spawn = &""
@@ -264,14 +280,23 @@ func _place_returning_player() -> void:
 		return
 	if info.is_empty():
 		return
-	var out: Vector3 = info.get("out", Vector3.BACK)
-	player.global_position = info["mouth"] + Vector3(0, 0.5, 0)
-	player.get_node("PlayerController")._yaw = atan2(-out.x, -out.z)   # face out of the doorway
+	var home := Homestead.arrives_home()
+	if home:
+		go_home(false)
+	else:
+		_step_out(info)
 	if GateLocks.just_opened != &"":
 		GateLocks.just_opened = &""
 		_flash("%s is open now. You can travel to %s from anywhere in the Outpost." % [info["name"], info["title"]])
 	else:
-		_flash("Back through %s. You made it home." % info["name"])
+		_flash("Back through %s. %s" % [info["name"], "%s, and your own front door." % Homestead.manor_name() if home else "You made it home."])
+
+
+## Out of the doorway of a shaft (OutpostBuilder.return_point).
+func _step_out(info: Dictionary) -> void:
+	var out: Vector3 = info.get("out", Vector3.BACK)
+	player.global_position = info["mouth"] + Vector3(0, 0.5, 0)
+	player.get_node("PlayerController")._yaw = atan2(-out.x, -out.z)   # face out of the doorway
 
 
 ## From the map: a blink, and you are at your own front door.
@@ -284,8 +309,8 @@ func travel_home() -> void:
 		await hosts.fade_to(0.0, 0.7)
 
 
-## Before the player's own front door, looking at it (fast travel, map_tab.gd).
-func go_home() -> void:
+## Before the player's own front door, looking at it (fast travel, map_tab.gd; arriving).
+func go_home(tell := true) -> void:
 	var door := Homestead.doorstep()
 	var at: Vector3 = outpost.town.to_global(door.origin)
 	at.y = outpost.town.ground.height(at.x, at.z) + 0.4
@@ -293,7 +318,8 @@ func go_home() -> void:
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
 	player.get_node("PlayerController")._yaw = door.basis.get_euler().y
-	_flash("%s. Home." % Homestead.manor_name())
+	if tell:
+		_flash("%s. Home." % Homestead.manor_name())
 
 
 func _flash(text: String) -> void:

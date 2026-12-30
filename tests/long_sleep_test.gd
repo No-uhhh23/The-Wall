@@ -68,6 +68,35 @@ func outpost() -> Node:
 	return current_scene.get_node("StoryOutpost")
 
 
+## Talks to them and says goodbye; how many of their WOKEN words were heard.
+func talk(folk: Node, story: Node, key: String) -> int:
+	if not folk.npcs.has(key):
+		folk._spawn(key)
+		await wait(0.3)
+	var heard: Array = []
+	var box: Node = story.hosts.dialogue
+	var note := func(_who: String, text: String) -> void:
+		if LS.WOKEN[key].any(func(l: Array) -> bool: return l[1] == text):
+			heard.append(text)
+	box.line_shown.connect(note)
+	var over := [false]
+	(func() -> void:
+		await folk._talk(key)
+		over[0] = true).call()
+	for i in 400:
+		if over[0]:
+			break
+		if box.is_open:
+			if box._waiting_choice:
+				box._picked.emit(box._choices.get_child_count() - 1)
+			else:
+				box._advanced.emit()
+		await process_frame
+	box.line_shown.disconnect(note)
+	check(over[0], "the talk with %s ends" % key)
+	return heard.size()
+
+
 func _run() -> void:
 	await process_frame
 	MQ = load("res://scripts/story/main_quest.gd")
@@ -200,5 +229,46 @@ func _run() -> void:
 	await wait(0.5)
 	folk = current_scene.get_node("PeopleOutpost")
 	check(LS.sleepers().is_empty() and folk.npcs.has("tam") and story.sleep._lying.is_empty(), "home: everyone wakes and Tam is back")
+
+	print("what the woken say")
+	var clips: PeopleVoice = root.get_node("People").voice
+	check(j.flags.get("sat_with", []) == ["pell"], "you sat with Pell %s" % str(j.flags.get("sat_with", [])))
+	for key: String in PeopleRoster.REGULARS:
+		check(LS.WOKEN.has(key) and LS.WOKEN[key].size() == 2 and LS.WOKEN[key][0][0] == PeopleRoster.short(key), "%s has words" % key)
+		for l: Array in LS.WOKEN.get(key, []):
+			for part: String in PeopleVoice.sentences(l[1]):
+				if not clips._has_clip(PeopleVoice.bank_path(key, part)):
+					check(false, "%s has recorded: %s" % [key, part])
+	root.get_node("People").change("grenn", -200.0, "test")
+	check(root.get_node("People").is_foe("grenn"), "Grenn is a foe, and has his word too")
+	for ending: String in ["warden", "dawn", "home"]:
+		j.flags["sleepers"] = ["pell", "tam", "grenn"]
+		LS.wake_all(ending)
+		var up: Array = ["tam", "grenn"] if ending == "dawn" else ["pell", "tam", "grenn"]
+		check(j.flags.woke == up, "%s: %s have a word to say" % [ending, str(up)])
+		for key: String in ["pell", "tam", "grenn", "wren"]:
+			var said: Array = []
+			for turn in 2:
+				said.append(await talk(folk, story, key))
+				if turn == 0:      # saved, quit, picked up again
+					j.save()
+					SaveGame.load_game()
+					j._loaded = false
+					j._load()
+			var want: int = 0 if not key in up else (2 if key == "pell" else 1)
+			check(said[0] == want and said[1] == 0, "%s: %s says %d, then nothing more %s" % [ending, key, want, str(said)])
+	await shot("woken")
+	j.flags["sleepers"] = ["pell"]
+	j.flags["act3_done"] = true
+	story.sleep.lay_out("pell")
+	await wait(1.0)
+	var told: Array = []
+	story.hosts.dialogue.line_shown.connect(func(_w: String, t: String) -> void: told.append(t))
+	story.sleep.sit_with("pell")
+	for i in 80:
+		if not told.is_empty():
+			break
+		await wait(0.1)
+	check(told.size() == 1 and "sleeps on" in told[0], "at dawn the last one's bedside knows it: %s" % str(told))
 	print("long_sleep_test: ", "PASS" if fails == 0 else "FAILED (%d)" % fails)
 	quit(1 if fails else 0)

@@ -161,6 +161,7 @@ void fragment() {
 		float hollow;
 		float wood = tp_wood(xz);      // the Wallwood's floor creeping in
 		c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, hollow);
+		c = tp_lawn_hue(c, xz, tp_mown(xz));
 		// Worn thin beside the streets and on a few spots where people stand about.
 		float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
 		worn = max(worn, hollow * 0.75 * wood);

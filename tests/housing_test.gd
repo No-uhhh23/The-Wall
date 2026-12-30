@@ -200,6 +200,15 @@ func _run() -> void:
 	housing.stash_menu.close()
 	var player: Adventurer = main.get_node("Player")
 	player.get_node("PlayerController").set_physics_process(false)
+	# Nothing wild grows on a manor's land. (Headless keeps no MultiMesh places: ask the plan.)
+	var wild: Dictionary = load("res://scripts/outpost/town/places/meadow.gd").begin(main.get_node("Outpost/Town"))
+	var grown := [0, 0]
+	for beds: Dictionary in wild.plants.values():
+		for bed: Array in beds.values():
+			for e: Array in bed:
+				var p: Vector3 = (e[0] as Transform3D).origin
+				grown[int(Homestead.on_land(Vector2(p.x, p.z)))] += 1
+	ok(grown[0] > 1000 and grown[1] == 0, "wild flowers keep off the plots: %d outside, %d on them" % grown)
 	# Every plot is free of other things, and one can walk to it from the street.
 	for i in 7:
 		_plot_free(main, site, i)
@@ -288,12 +297,44 @@ func _run() -> void:
 	main._place_returning_player()
 	await _frames(20)
 	ok(site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2 and not Homestead.going_home and BeyondTravel.last_spawn == &"", "and so does travelling from beyond")
+	# Arriving there by choice: the switch at the gate, coming back through a gate, loading.
+	await _flow(housing.plot_gate.bind(3), [1])
+	ok(Homestead.arrives_home(), "choose to arrive at the manor")
+	for from: StringName in [GateLocks.FIRST_GATE, &""]:
+		player.global_position = site._on(0, 0, 12)
+		BeyondTravel.last_spawn = from
+		main._place_returning_player()
+		await _frames(20)
+		ok(_at_door(site, player) and BeyondTravel.last_spawn == &"", "arrive at your door " + ("after loading" if from == &"" else "through a gate"))
+	await _flow(housing.plot_gate.bind(3), [1])
+	ok(not Homestead.arrives_home(), "and switch it off")
+	BeyondTravel.last_spawn = GateLocks.FIRST_GATE
+	main._place_returning_player()
+	await _frames(5)
+	ok(not _at_door(site, player), "then you step out of the gate again")
+	# The real thing: the town built from nothing with the switch on.
+	Homestead.set_arrival(true)
+	BeyondTravel.last_spawn = &""
+	main.free()
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	while not main.is_built or main.get_node_or_null("Housing") == null or main.get_node("Housing").site == null or main.get_node("Housing").site.home == null:
+		await process_frame
+	site = main.get_node("Housing").site
+	await _built(site)
+	await _frames(60)
+	ok(_at_door(site, main.player) and absf(site.home.to_local(main.player.global_position).y) < 0.6 and main.player.is_on_floor(), "loading the game puts you on the ground at your door (%s)" % site.home.to_local(main.player.global_position))
 	# Compass.
 	var hud: EssentialsHud = main.get_node_or_null("EssentialsHud")
 	if hud:
 		hud._scan()
 		ok(hud._markers.any(func(m): return m.kind == "land" and m.label == "Oathstone Manor"), "compass marks your manor")
 	_done()
+
+
+func _at_door(site: HomesteadSite, player: Node3D) -> bool:
+	return site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2
 
 
 func _build(kind: String, slot: String) -> void:
@@ -367,7 +408,7 @@ func _plot_free(main: Node, site: HomesteadSite, i: int) -> void:
 	var c: Vector2 = Homestead.PLOTS[i].at
 	for n: Node in main.find_children("*", "Node3D", true, false):
 		var at := (n as Node3D).global_position
-		if site.is_ancestor_of(n) or n is Adventurer or n is Marker3D or n is CollisionShape3D or absf(at.x - c.x) > 14.4 or absf(at.z - c.y) > 14.4 or n.get_parent() is Node3D and (n.get_parent() as Node3D).global_position.distance_to(at) < 0.5:
+		if site.is_ancestor_of(n) or n is Adventurer or n is Marker3D or n is CollisionShape3D or "/Meadow/" in str(n.get_path()) or absf(at.x - c.x) > 14.4 or absf(at.z - c.y) > 14.4 or n.get_parent() is Node3D and (n.get_parent() as Node3D).global_position.distance_to(at) < 0.5:
 			continue
 		bad.append("%s %s" % [main.get_path_to(n), at])
 	ok(bad.is_empty(), "%s is free: %s" % [Homestead.PLOTS[i].name, bad.slice(0, 12)])

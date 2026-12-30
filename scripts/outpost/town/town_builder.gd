@@ -47,7 +47,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 38
+const CACHE_VERSION := 41
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -75,6 +75,7 @@ const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a m
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
+const Meadow := preload("res://scripts/outpost/town/places/meadow.gd")
 ## Headless Godot forgets where the pieces of a MultiMesh stand, so a town built there is saved without its grass
 ## and cobbles. Such runs (tests) keep a cache of their own and never touch the one that is played.
 static var CACHE_DIR := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
@@ -159,7 +160,9 @@ func build(shaft_xs: Array) -> void:
 		cache_status = "cached"
 		_grow_plants()
 		await Pace.rest("town: plants")
+		var wild := Meadow.begin(self)
 		await Cobbles.lay(self, ground)
+		await Meadow.lay(self, wild)
 		_stalls = _stalls.filter(_standing)
 		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
@@ -222,7 +225,9 @@ func build(shaft_xs: Array) -> void:
 		return
 	await _grow_plants()
 	await Pace.rest("town: plants")
+	var wild := Meadow.begin(self)
 	await Cobbles.lay(self, ground)
+	await Meadow.lay(self, wild)
 	_stalls = _stalls.filter(_standing)
 	await _prepare_nav()
 
@@ -818,7 +823,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Bakery", "title": "Crust & Crumb\nbakery", "at": Vector2(-20, 14), "w": 9, "d": 7.5, "floors": 2, "kind": "bakery",
 		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true, "trade_look": "baker", "yard": 3.0})
 	B.append({"name": "Tailor", "title": "Needle & Hem\nclothes, harnesses, packs", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
-		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4})
+		"wall": "stone_warm", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4, "rooms": "needle", "hall": true, "chimney": false})
 	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
@@ -834,7 +839,7 @@ func _building_specs() -> Array:
 	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
 		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124), "trade_look": "inn", "stack": 1.7, "vane": true, "banners": false, "pitch": 1.15})
 	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nstaffs, rings, amulets", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
-		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
+		"wall": "stone_rune", "turret_wall": "stone_rune", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "rooms": "runesmith", "hall": true, "chimney": false, "floor_mat": "floor_stone", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
 		"wall": "stone_smoked", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "rooms": "emberforge", "floor_mat": "floor_stone", "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
@@ -1324,7 +1329,8 @@ func _build_market() -> void:
 	await tm.pottery.flush(self, "Market")
 	tm.one_shadow = true
 	tm.commit(self, "Market")
-	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+	const Yard := preload("res://scripts/outpost/town/places/market_yard.gd")
+	marker_nodes["TourMarket"] = Vector3(Yard.STOP.x, 0, Yard.STOP.y)
 
 
 ## Does the straight line from a to b come within r of this house, seen from above?
@@ -2050,6 +2056,7 @@ func _build_nature() -> void:
 	var list := Node3D.new()
 	list.name = "PlantList"
 	list.set_meta("plants", _plants)
+	list.set_meta("built_on", footprints)      # with the terraces and ruins, which a town read from the cache does not know of (meadow.gd)
 	add_child(list)
 	await _build_grass()
 

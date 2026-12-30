@@ -72,7 +72,7 @@ func _run() -> void:
 		await _frames(40 if t == "map" else 20)
 		if t == "inventory":
 			var inv = menu._tabs["inventory"]
-			var first = inv._grid.get_child(1)
+			var first = inv.bag_slots()[1] if inv.bag_slots().size() > 1 else inv.reveal(0)
 			inv._on_slot_selected(first)
 			await _frames(5)
 		if t == "map":

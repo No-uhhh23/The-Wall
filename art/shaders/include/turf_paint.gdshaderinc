@@ -101,6 +101,21 @@ vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float pa
 	return c;
 }
 
+// The grass of the manor that is yours is kept short (homestead_site.gd): x, z, half its side, 1 when there is one.
+global uniform vec4 manor_lawn;
+
+float tp_mown(vec2 xz) {
+	vec2 q = abs(xz - manor_lawn.xy);
+	return manor_lawn.w * (1.0 - smoothstep(manor_lawn.z - 0.5, manor_lawn.z, max(q.x, q.y)));
+}
+
+// ... and greener, in the bands the scythe left.
+vec3 tp_lawn_hue(vec3 c, vec2 xz, float mown) {
+	float band = smoothstep(-0.25, 0.25, sin((xz.x + xz.y * 0.12) * 2.6 + 0.4 * sn_noise(xz * 0.5)));
+	float lum = dot(c, vec3(0.3, 0.6, 0.1));
+	return mix(c, mix(c, vec3(0.62, 1.0, 0.42) * lum, 0.62) * mix(0.86, 1.08, band), mown);
+}
+
 // Small things lying about, drawn by tools/gen_litter.py: 64 pictures, eight
 // by eight. Rows 0-2 leaves, 3 twigs, 4-5 clover, 6 flowers, 7 pebbles.
 // R light, G accent (ribs, a flower's eye), A shape.
@@ -239,6 +254,7 @@ void tp_flowers(inout vec3 c, vec2 xz, vec2 dx, vec2 dy, float many, float show)
 		float kind = floor(fract(sn_noise(b.mid * 0.21 + 7.0) * 3.0 + b.h.x * 0.25) * 4.0);   // neighbours are mostly alike
 		vec4 t = tp_picture(b, 48.0 + kind * 2.0 - step(2.5, kind), 2.0, dx, dy);
 		vec3 fc = kind < 0.5 ? vec3(0.92, 0.89, 0.80) : (kind < 1.5 ? vec3(0.88, 0.80, 0.62) : (kind < 2.5 ? vec3(0.90, 0.66, 0.14) : vec3(0.56, 0.42, 0.80)));
+		fc = mix(fc, kind < 1.5 ? vec3(0.90, 0.60, 0.70) : (kind < 2.5 ? vec3(0.90, 0.40, 0.12) : vec3(0.36, 0.48, 0.88)), smoothstep(0.55, 0.62, sn_noise(b.mid * 0.27 + 51.0)));      // the same flower in another colour
 		c = mix(c, c * 0.7, t.a * show * 0.5);
 		c = mix(c, mix(fc, vec3(0.75, 0.48, 0.08), t.g) * t.r * 1.05, t.a * show);
 	}

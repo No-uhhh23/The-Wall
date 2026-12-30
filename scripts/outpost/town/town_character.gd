@@ -361,6 +361,34 @@ static func _tailor(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var t := k / 12.0
 		loose.append(eye + Vector3(0.3 * sin(t * 7.0) + 0.35 * t, -2.6 * t, 0.12 * sin(t * 5.0)))
 	p.tube(loose, _even(13, 0.035), "rug_red", 5)
+	# the week's colours hung down the turret, each length with its pole through the hem
+	for k in 5:
+		var mid_a := deg_to_rad(8.0 + k * 33.0)      # from the street round to the yard side
+		var high := y0 - 0.35 - 0.22 * (k % 2)
+		var long := 3.0 + 0.55 * ((k * 2) % 3)
+		var half := 0.40 / tr
+		var flap := k * 1.7
+		J.cloth(tm, 18, 9, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_blue", "cloth_purple"][k], 0, Vector2(0.80, long), func(u: float, v: float) -> Vector3:
+			var a := mid_a - (u - 0.5) * 2.0 * half * (1.0 - 0.10 * v)
+			var fall := 0.35 + 0.65 * smoothstep(0.0, 0.5, v)
+			var rr := tr + 0.10 + 0.10 * v * v + fall * (0.040 * sin(u * 15.0 + flap + 0.6 * v) + 0.022 * sin(u * 31.0 + flap * 2.0))
+			return c + Vector3(cos(a) * rr, high - long * v - 0.05 * sin(u * PI) * v, sin(a) * rr))
+		var bar := []
+		for q in 5:
+			var a := mid_a + (q / 4.0 - 0.5) * 2.4 * half
+			bar.append(c + Vector3(cos(a) * (tr + 0.08), high + 0.02, sin(a) * (tr + 0.08)))
+		tm.tube(bar, _even(5, 0.035), "timber_old", 6)
+	_tailor_front(b, r)
+	# the great shears on the upper wall, and a quilt airing out of the window
+	var wall := b.hd + b.jetty
+	var pin := Vector3(b.door_x + 0.15, 4.70, wall + 0.12)
+	for s: float in [-1.0, 1.0]:
+		var way := Vector3(sin(0.30) * s, cos(0.30), 0)
+		var over := Vector3(way.y, -way.x, 0)
+		p.tube([pin - way * 0.15, pin + way * 0.10, pin + way * 0.55, pin + way * 1.05], [0.07, 0.085, 0.06, 0.012], "steel", 6)
+		p.tube([pin, pin - way * 0.30, pin - way * 0.42 - over * s * 0.03], [0.06, 0.045, 0.04], "brass", 7)
+		_hoop(p, pin - way * 0.62 - over * s * 0.05, 0.20, 0.042, "brass", 2, 6, 16)
+	_disc(p, pin + Vector3(0, 0, 0.05), 0.07, 0.05, "brass", 12)
 	# the dye yard behind the turret
 	p.push_at(Vector3(-b.hw, 0, 0), -90.0)
 	tm.push_at(Vector3(-b.hw, 0, 0), -90.0)
@@ -389,6 +417,38 @@ static func _tailor(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		for h2 in 4:
 			var ha := TAU * h2 / 4.0 + 0.78
 			p.blob(q + Vector3(cos(ha) * 0.06, sin(ha) * 0.06, 0.065), Vector3(0.02, 0.02, 0.01), "coal", 5, 2)
+
+
+## Before the door of Needle & Hem: rolls of cloth in a cask, folded wool on a table under the
+## window, a cloak on a figure, a pack and a pair of straps on the wall.
+static func _tailor_front(b: TownBuilding, r: RandomNumberGenerator) -> void:
+	var p := b.trade
+	var out := b.hd + 0.55
+	_trodden(p, b, r)
+	var cask := Vector3(b.door_x - 1.25, 0, out)
+	TownFurniture.barrel(p, cask)
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.4
+		var lean := Vector3(cos(a), 0, sin(a))
+		p.tube([cask + lean * 0.10 + Vector3(0, 0.6, 0), cask + lean * (0.18 + 0.04 * (k % 2)) + Vector3(0, 1.45 + 0.13 * (k % 3), 0)], [0.075, 0.075], ["cloth_crimson", "cloth_teal", "cloth_gold", "cloth_blue", "cloth_rose", "cloth_moss"][k], 9)
+		p.tube([cask + lean * (0.18 + 0.04 * (k % 2)) + Vector3(0, 1.44 + 0.13 * (k % 3), 0), cask + lean * (0.184 + 0.04 * (k % 2)) + Vector3(0, 1.47 + 0.13 * (k % 3), 0)], [0.022, 0.022], "wood", 6)
+	var at := Vector3(b.door_x + 2.15, 0, out + 0.05)
+	_wares_table(p, at, r, 1.7)
+	for k in 4:      # piles, each of another height
+		for j in 3 + (k * 2) % 3:
+			p.box(at + Vector3(-0.60 + k * 0.38 + r.randf_range(-0.012, 0.012), 0.862 + j * 0.062, r.randf_range(-0.02, 0.02)), Vector3(0.30, 0.056, 0.36), ["cloth_blue", "cloth_cream", "cloth_crimson", "cloth_gold", "cloth_teal", "cloth_oat"][(k + j * 2) % 6], Vector3(0, r.randf_range(-4, 4), 0), false)
+	J.cloth(p, 7, 7, "cloth_crimson", 0, Vector2(0.5, 0.9), func(u: float, v: float) -> Vector3:
+		return at + Vector3(0.50 + (u - 0.5) * 0.46, 0.845 - maxf(v - 0.35, 0.0) * 0.80, 0.02 + minf(v, 0.35) * 0.98 + 0.03 * sin(u * 9.0) * maxf(v - 0.35, 0.0)))
+	# the cloak: a figure on one leg, wool falling from its shoulders
+	var f := Vector3(b.door_x + 3.45, 0, out + 0.10)
+	p.tube([f, f + Vector3(0, 1.0, 0)], [0.04, 0.03], "timber_old", 7)
+	p.cyl(f, 0.24, 0.05, "wood_dark", 12)
+	p.lathe(f + Vector3(0, 0.95, 0), [Vector2(0.0, 0.0), Vector2(0.15, 0.02), Vector2(0.13, 0.2), Vector2(0.17, 0.42), Vector2(0.16, 0.5), Vector2(0.06, 0.58), Vector2(0.055, 0.68), Vector2(0.0, 0.70)], 14, "cloth_oat")
+	J.cloth(p, 26, 9, "cloth_green", 0, Vector2(2.0, 1.4), func(u: float, v: float) -> Vector3:
+		var a := lerpf(0.45, TAU - 0.45, u)
+		var rr := lerpf(0.10, 0.215, smoothstep(0.0, 0.14, v)) + 0.17 * v + (0.012 + 0.035 * v) * sin(a * 9.0)
+		return f + Vector3(sin(a) * rr, 1.54 - 1.30 * v - 0.05 * smoothstep(0.0, 0.14, v), cos(a) * rr * 0.86))
+	p.blob(f + Vector3(0, 1.47, 0.13), Vector3(0.03, 0.03, 0.015), "brass", 7, 4)
 
 
 ## Moss & Wildflower: Lily's house stays as Noah shaped it. Only a garland of
@@ -686,6 +746,86 @@ static func _runesmith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_rune(p, Vector3(0, 0.55, 0.02), r, 0.4)
 		p.pop()
 	_yard_crystals(b, p, r)
+	_runesmith_front(b, r)
+
+
+## What stands and hangs before Vell's door: a slate with one great rune on an iron arm, uncut
+## staffs in a cask, a table of stones, crystals pushing up beside the slabs, charms under the jetty.
+static func _runesmith_front(b: TownBuilding, r: RandomNumberGenerator) -> void:
+	var tm := b.tm
+	var p := b.trade
+	var out := b.hd + b.jetty
+	var hang := Vector3(b.door_x - 1.95, 2.55, out + 0.75)
+	tm.tube([hang + Vector3(0, 1.15, -0.75), hang + Vector3(0, 1.20, -0.2), hang + Vector3(0, 1.12, 0.5)], [0.04, 0.034, 0.02], "iron", 7)
+	tm.tube([hang + Vector3(0, 0.55, -0.75), hang + Vector3(0, 0.72, -0.4), hang + Vector3(0, 1.14, -0.1)], [0.02, 0.02, 0.02], "iron", 6)
+	for s: float in [-0.26, 0.26]:
+		tm.tube([hang + Vector3(0, 1.14, s), hang + Vector3(0, 0.60, s)], [0.013, 0.013], "iron", 5)
+	# the slate is a thick disc, a rune of light let into both faces, a rim of verdigris
+	tm.push(Transform3D(Basis(Vector3.BACK, PI * 0.5), hang))
+	tm.cyl(Vector3(0, -0.05, 0), 0.60, 0.10, "stone_dark", 22)
+	tm.pop()
+	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5), hang))
+	_ring_flat(tm, 0.60, 0.045, "verdigris")
+	tm.pop()
+	for s: float in [-1.0, 1.0]:
+		p.push(Transform3D(Basis(Vector3.UP, s * PI * 0.5), hang + Vector3(s * 0.062, 0, 0)))
+		p.box(Vector3.ZERO, Vector3(0.075, 0.82, 0.03), "rune_old", Vector3.ZERO, false)
+		for q: float in [-1.0, 1.0]:
+			p.box(Vector3(q * 0.15, 0.24, 0), Vector3(0.065, 0.40, 0.03), "rune_old", Vector3(0, 0, q * 48.0), false)
+			p.box(Vector3(q * 0.15, -0.24, 0), Vector3(0.065, 0.40, 0.03), "rune_old", Vector3(0, 0, -q * 48.0), false)
+		p.pop()
+	_raw_shard(tm, hang + Vector3(0, -0.62, 0), 0.09, -0.5, r)
+	b.lights.append([hang + Vector3(0.7, 0.0, 0.3), Color(0.55, 0.74, 1.0), 0.5, 4.5])
+	# staffs still in their bark
+	var cask := Vector3(b.door_x - 3.15, 0, out + 0.12)
+	TownFurniture.barrel(p, cask)
+	for k in 7:
+		var a := TAU * k / 7.0 + r.randf() * 0.5
+		var lean := Vector3(cos(a), 0, sin(a))
+		p.tube([cask + lean * 0.06 + Vector3(0, 0.75, 0), cask + lean * 0.16 + Vector3(0, 1.35, 0), cask + lean * r.randf_range(0.2, 0.34) + Vector3(0, r.randf_range(1.75, 2.15), 0)], [0.026, 0.022, 0.016], ["timber_old", "wood_dark", "timber"][k % 3], 6)
+	# a table with what the miners brought today
+	var at := Vector3(b.door_x - 4.45, 0, out + 0.20)
+	_wares_table(p, at, r, 1.5)
+	for k in 4:
+		W.crystal_cluster(p, at + Vector3(-0.54 + k * 0.36, 0.83, r.randf_range(-0.12, 0.12)), r, r.randf_range(0.42, 0.7), ["gem_clear", "crystal"][k % 2])
+	# crystals that came up by themselves where the slabs lie
+	for e: Array in [[-1.15, 2.7, 0.8], [1.25, 3.3, 0.65], [-1.35, 4.3, 0.5]]:
+		_raw_cluster(tm, Vector3(b.door_x + e[0], -0.05, b.hd + e[1]), e[2], r)
+	_trodden(p, b, r)
+	# charms on cords under the jetty
+	for k in 6:
+		var from := Vector3(b.door_x - 4.0 + k * 1.05 + r.randf_range(-0.15, 0.15), b.h1 - 0.28, out - 0.05)
+		if absf(from.x - hang.x) < 0.35 or absf(from.x - b.door_x) < 0.3:
+			continue
+		var long := r.randf_range(0.35, 0.7)
+		p.tube([from, from - Vector3(0, long, 0)], [0.006, 0.006], "timber_old", 4)
+		if k % 2:
+			_raw_shard(p, from - Vector3(0, long, 0), 0.045, -0.26, r)
+		else:
+			p.push(Transform3D(Basis(Vector3.UP, r.randf_range(-0.5, 0.5)), from - Vector3(0, long + 0.15, 0)))
+			_ring_flat(p, 0.15, 0.016, "timber_old")
+			for q in 4:
+				p.box(Vector3.ZERO, Vector3(0.008, 0.29, 0.008), "cloth_cream", Vector3(0, 0, 45.0 * q), false)
+			p.pop()
+
+
+## A hoop standing in XY.
+static func _ring_flat(tm: TownMesh, rad: float, thick: float, mat: String) -> void:
+	var pts := []
+	var radii := []
+	for k in 25:
+		pts.append(Vector3(cos(TAU * k / 24.0), sin(TAU * k / 24.0), 0) * rad)
+		radii.append(thick)
+	tm.tube(pts, radii, mat, 6)
+
+
+static func _raw_cluster(tm: TownMesh, at: Vector3, s: float, r: RandomNumberGenerator) -> void:
+	for k in 5:
+		var a := TAU * k / 5.0 + r.randf() * 0.6
+		var lean := Vector3(cos(a), 0, sin(a))
+		tm.push(Transform3D(Basis(Vector3.UP.cross(lean).normalized(), 0.0 if k == 0 else r.randf_range(0.25, 0.6)), at + (Vector3.ZERO if k == 0 else lean * 0.10 * s)))
+		_raw_shard(tm, Vector3.ZERO, 0.10 * s * (1.0 if k == 0 else r.randf_range(0.5, 0.8)), 0.95 * s * (1.0 if k == 0 else r.randf_range(0.4, 0.75)), r)
+		tm.pop()
 
 
 ## One long crystal as the miners find them: uneven faces, a tip that broke once.

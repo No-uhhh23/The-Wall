@@ -870,6 +870,7 @@ void fragment() {
 			c = mix(c, c * vec3(0.84, 0.76, 0.64), (1.0 - smoothstep(0.0, 0.5, abs(height - 1.0))) * smoothstep(0.4, 0.7, sn_noise(uv * vec2(1.1, 3.0) + 9.0)) * 0.5);
 			// thin places where the straw and clay under the wash look through
 			float thin = sn_fbm(uv * 1.25 + 31.0) + (sn_noise(uv * 23.0) - 0.5) * 0.12;
+			if (crack_amount <= 0.0) thin = 0.0;      // new plaster is whole
 			float bare = smoothstep(0.765, 0.785, thin);
 			vec3 cob = vec3(0.36, 0.265, 0.17) * (0.75 + 0.5 * sn_noise(uv * vec2(30.0, 34.0)));
 			cob = mix(cob, vec3(0.56, 0.45, 0.26), smoothstep(0.72, 0.8, sn_noise(vec2(uv.x * 70.0 + uv.y * 30.0, uv.y * 14.0 - uv.x * 9.0))) * 0.8);

@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Grass, stones and flowers that differ (Dec 30, thread "Add variety to grass, stones and flowers")
+
+- **Beyond** (`beyond_groundcover.gd`, `beyond_rocks.gd`): 18 wild flowers (6 per color group), five tall grasses, weeds, five pebble shapes. `_kind_at` gives each kind its own ragged patch, `_company` puts seedlings and chips round a parent. Same seed, so the same every time. Each kind in a cell is a draw call: `_few_kinds` allows 2 per sort and cell, and far cells share meshes. Cover alone, before to after (draws, triangles): gate 68/640k to 59/721k, meadow 81/921k to 71/1,032k, field 89/1,101k to 74/1,197k, straight down 19/1,216k to 23/1,283k, stones 28/284k to 31/329k; so 285 to 258 over five views. The draw count of one and the same view now and then reads some 115 higher (gate 61, then 175; lawn in town 291, then 344), cause unknown: compare several runs, and don't trust a single jump. Far flowers share a star and a candle whose petals take their colour from the MultiMesh's custom data (accent on layer 15, `plant_card_body`), so stems stay green. Which tall grass grows where: `TALL_IN`.
+- **Town** (`town/places/meadow.gd`): flower drifts, tall grass, weeds and stone spills on open lawn, at most 4 kinds per 28 m, seen to 46 m, no shadows. Planned on a worker while the paving is laid (`begin`, no node calls inside `_plan`), then set (`lay`). It isn't stored: the stored `PlantList` carries `built_on`, so a stored town gets exactly the meadow of a fresh one. Full town 1 to 2 % more draws and triangles (west 925 to 940, lane 2,184 to 2,209); stored load 18.3 s before, 17 to 21 s after.
+- **Grass height and tint patches**: `turf.gdshader`, `town_grass.gdshader`. The Steppe's silver grass is left exactly as it was.
+- **Wallwood**: six woodland flowers in small groups. The dice burnt there keep the rest of the wood in place.
+- **Pictures in the renderer players use**, about 2 min each: `tests/cover_shots.gd` (beyond), `tests/meadow_shots.gd` (town land without houses), `tests/rock_gallery.gd -- tall`. Commands at the top of each file.
+
 ## Market booths into big stores (Dec 30, thread "Consolidate market booths into main stores")
 - Noah: far too many booths; five or six main stores as rich as Lily's, a few small houses beside them, some booths stay for their
   looks with somebody to talk to. **No stall sells anything any more.** Five stand (plate, relics, gems, charms, rations);
@@ -46,7 +54,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Anything done with one's own hands: extend `store_station.gd` (camera, hiding the interface, Esc) and `station_hud.gd` (words, closing ring). Things held in the hand must be
   modelled where they are held, or they carry the dark of the floor they were baked on.
 - Stone and wood of the stores: layers `cutstone` and `oldwood` (textures.py). Windows let sun shafts in (`_sunrays`, store_rays.gdshader).
-- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|goose>`.
+- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|runesmith|goose>`.
 - **Grey Goose** (`tools/goose/`: `bowyer.py` the shapes, `room.py` the hall; `goose_rooms.gd`; bake 14 min). Its back wall is open over a sill (spec `"range": true`), and
   `goose_yard.gd` makes everything outside: the opening, oak gables, the front with its goose, the lane. `TownBuilder._stamp_all` levels the lane, `_on_lane` keeps trees off it.
 - **Trying a bow there** (`range_station.gd`, `range_hud.gd`; group "range_station", offered by OutpostHosts): ten lent arrows, three butts (10, 17, 24 paces) and a wooden goose on a line.
@@ -55,7 +63,21 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   Critic on the Goose: 6.6, 6.6 (day 7.1, evening 7.0, front and yard 6.2, range 5.8); merged so, left for a later pass:
   gloves without real fingers, and two forearms crossing when the bow is at rest; the sleeping goose hard to read; wood still one orange, blurry grain (take over Vell's
   less glossy look if it scores better); the back wall bare, its flap and staves thin and black; evening lit too evenly, the door dark under its lanterns; pots, price tags and the counter's feather crude.
-- **To do:** Vell, Needle & Hem the same way.
+- **Vell the Runesmith** (`tools/runesmith/`, `runesmith_rooms.gd`): a hall with a book loft (Vell's bed is up there, `UPSTAIRS`), a shard of the Wall turning over the round table. `room.py` takes the Armory's
+  `room.py` as module `H` (walls, rails, windows) with its own sizes, woods and stones. Spec `turret_wall` = another stone for a corner tower ("stone_rune" in town_mats.gd). `props.book` is set to the light `tome`.
+  Traps: the town's own tower wall stands 1.66 m round the tower's middle and hides anything deeper; the door's leaf opens over the front wall on the right, so nothing stands there; stones of two hues look like a chequerboard
+  under warm lamps (one hue, small steps); red-brown tints on `oldwood` look like plastic. `store_shots.gd` shows no town, so sand outside the door is only in the pictures.
+- **Cutting runes there** (`rune_station.gd`, `rune_hud.gd`; group "rune_station"): three runes, a light runs along the chalk and the point is kept on it (mouse, stick, keys). `rune_charm.gd`: up to +3 % ability
+  damage until home from the next trip, once a day (`SaveGame.extra["rune_charm"]`). Test `tests/rune_slate_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> runesmith`.
+  Critic: 5.5, then 6.5 (composition 7.5, props and activity 7, materials, light and outside 5.5); midday made brighter after that. Left: clean, evenly jointed walls, a flat hanging crystal, grass meeting the front in a hard line,
+  a nearly empty table outside, little dust from the cutting.
+- **Needle & Hem** (`tools/needle/`, `needle_rooms.gd`), the last of the six: rose limewash over painted boards, four dyed cloths under the rafters, the turret's foot hung with thread reels, a loft with a loom and
+  a bed. `sewing.py` has what tailors make and use; `dye(t)` goes round the dyer's wheel. Traps: `lathe` smooths its profile into many rows (a reel fell from 1,800 to 130 triangles without it); the game
+  brightens and saturates cloth, so mix its colour towards grey; dark wood beside pale plaster turns black at night, so keep their tints close; a gap between boards shows white where nothing dark lies behind.
+- **Sewing a strap there** (`seam_station.gd`, `seam_hud.gd`; group "seam_station"): hold the button, let go when the stitch is snug. `strap_gift.gd`: up to 10 stamina until home from the next trip, once a day
+  (`SaveGame.extra["sewn_strap"]`). `slab_station.gd` is what it shares with Vell's slate. Test `tests/strap_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> needle`.
+  Critic: 6, then 6.5 (composition 7.5, props 7, materials, activity and outside 6, light 5.5). Left: lamps outshine the midday windows, stock too even on its shelves, stiff white stitches, the front meeting the grass in a
+  hard line. Nobody minds a visitor upstairs yet (householders.gd has no "Tailor"; Mirelle's lines would have to be recorded).
 
 ## The town's map (Dec 25)
 
@@ -77,6 +99,15 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
+  so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
+  `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
+- Market Row's heart (item 119): Odric's first stop stood on a lawn since the booths went. It is now where Needle & Hem,
+  Grey Goose and the gem booth face each other: `town/places/market_yard.gd` (STOP, handcart, weighing beam, goods, and
+  ERRANDS: where townspeople stand and what they look at). The paving reaches the doors through `Places.PAVED`. Nine of the
+  24 strangers (`main.gd` SHOPPERS) do errands there from 8:30 to 18:30 (`npc_brain.gd`, `_free_errand`). His line changed and
+  is recorded. After moving anything there also run `street_clear_test`. Test: `tests/market_stop_test.gd` (stop, boot, street, doors, standing places, how many people).
+  `doors_test` run with `--fixed-fps 60` fails its last check on main too; run it without.
 - **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
   press needs `hands_on` (PlayerController ran this very tick), so nothing jumps after a menu, talk, stun or scene. Test: `tests/jump_forgiven_test.gd`.
 - **The attack press itself draws the weapon back** (`Combatant.State.READY`, `hold_ready`; the player's hands only). Let go: the light blow already under way, with the time held counted off its windup. Held for
@@ -277,6 +308,42 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **The dead float.** (item 100) Killed while swimming, a person goes limp, sinks a little and rises onto their back (`PoseDriver._drift`, about 1.7 s), rocking with the same swell as the pack, which lies a metre beside them (`Combat` on death). Cloth in the water trails along the body (`ClothDriver.AFLOAT`). Reviving there blends back (`_come_round`). Dead creatures float too (`Mob._physics_dead`), those of stone sink (`DEAD_SINK`). The blow makes rings and a splash (`WaterWorld.stir`). Test: `tests/afloat_test.gd`.
 - **Locked-on shots lead their target.** (item 101) `Combatant.lead_point()` aims the player's bolts, arrows, orbs and lances where the locked foe will be: its ground speed smoothed over 0.15 s, at most 0.8 s ahead, not for a stagger or shove, stopped by walls. Orbs steer to that point too (`Projectile`), and the body follows it all the time instead of snapping at each shot (`_to_foe`, `FOLLOWS`). Free aim, rivals, companions and archers aim as before. Test: `tests/lead_test.gd`; hits by speed and range: `/mnt/project-files/overnight/tools/lead2.gd`.
 - **Fighting from the saddle.** (item 102) A ridden animal is a long shape (`Mount.edge`). `Combat.stand_in()` gives the edge of it in place of the rider: creatures measure their way and their reach from there (`Mob._at`), and give way when they are inside (`_stand_off`); the rider's reach starts there too, so blows landed and taken stay as on foot. With a melee weapon and a lock the horse keeps a near foe about 41 degrees off its neck on the sword side (`FOE_OFF_NECK`), the rider turns in the saddle (`Combatant.saddle_twist`, `PoseDriver._turn_in_saddle`); without a lock the blow goes where the player looks. New code that asks how far a player is should use `Combat.stand_in`. Test: `tests/saddle_fight_test.gd`; pictures: `/mnt/project-files/overnight/tools/saddle_shots2.gd`.
+- **Powers from the air hit or are kept.** The lance, the spores and the ember breath aim in three dimensions at a target more than 3 m
+  higher or lower (`SkillAbilities.aim_dir_steep`; nobody locked on: only at a near point below), with their usual reach. Whatever needs
+  foes round you refuses when you are over 4 m up and nobody is in its reach: `too_high()`, "Too high up.", no mana, no cooldown. Wingbeat and
+  Charge are leaps: only a rider is refused, on foot they carry you off any ledge. A new
+  power that hurts gets a line there. Test: `powers_from_air_test.gd`; on a real griffin over real hills: `overnight/tools/griffin_powers.gd`.
+  With nobody locked on a look down counts only off the ground; on foot the aim is level. Where the ground rises in the way of the level aim, it follows
+  the slope to the target, locked or not. At a locked foe it takes the first of level, middle and head whose way is clear (item 117; why a lance
+  misses on real land: `overnight/tools/lance_misses.gd`).
+- **The stone that fell off the Wall is a piece of the Wall.** (item 118) `scripts/wall/foot/stone.res`, carved by `tools/wall/carve_stone.py` and
+  `pack_stone.gd` the way the foot is; it wears `TheWall.rock_material`. Its metas: `solid` (collision), `shade` (casts the shadow, drawn in, or
+  cracks speckle), `chip`. The ground it lies in (bare earth, a heaped rim of the painted ground, tufts) is `town/places/fallen_stone.gd`. No coarser steps on purpose: thinning drops the worn, paler place. The hero now steps up and lays the right palm on it:
+  `PoseDriver.touch(at, out)`, INF lets go; good for anything a hand is laid on. Test: `tests/stone_touch_test.gd`. Vulkan pictures of the whole
+  town in the cloud: `tests/tour_shots.gd` at 960x540 with the swap file on (OpenGL crashes there now).
+- **Carved numbers are whole.** (item 116) `Cinzel-Bold.ttf`'s 8 was one stroke crossing itself, which TextMesh drops without a word; its
+  overlap is united in the font file (fontTools `removeOverlaps`, same look). A sign line with a 3 uses curve_step 5. The sale boards' posts
+  stand clear of the words. After changing the font or `Carving._straight`: `tests/carved_letters_test.gd`, a few seconds.
+- **The first climb waits for its cliff.** The loading picture lifted 2.5 s after the scene stood, though the cliff could still be building: black
+  screen and a hero not yet placed. `Pace.must` counts work the player cannot start without; the picture stays while it is above 0 (90 s at most).
+- **The woken say a word.** Those the ending wakes say one line of their own the first time you talk to them, friend or foe, and a
+  second if you sat at their bed: `LongSleep.WOKEN`, said by `people_outpost.gd _talk`, flags `woke` and `sat_with` in Journey. The one
+  still asleep at dawn has new words at the bedside (`STILL`). Recorded. Saves already past the ending stay silent. Test: `long_sleep_test.gd`.
+- **The manor you save up for feels like one.** `scripts/housing/`: `manor_dress.gd` furnishes the eight
+  rooms, the hall and the landing. A room may stand in any of four sizes, so it keeps a book of what every
+  wall holds (`book`, `spot`, `against`) and pieces ask it for a free stretch; chests, stands and boards come
+  first, from `Rooms.plan()`, whose numbering the saves rely on: never make `places` shorter or reorder it.
+  `manor_front.gd` has the bays, the balcony (its door is `BalconyDoor`) and the terrace behind the back door,
+  which goes to the room that needs its walls least (`minds_door`); a stand or board in its way keeps its number
+  and moves to the middle. `manor_garden.gd` has the walk, the beds and one thing for each plot. The lawn is
+  the town's own grass, kept short by the global `manor_lawn` (turf_paint.gdshaderinc). `manor_sight.gd` draws
+  only rooms one can see, by looking through two doorways in line: over 31 viewpoints 31% fewer triangles than
+  before with far more in the rooms. New plaster is whole: a plaster with `crack_amount` 0 has no thin places.
+  The house stands 2 m nearer the road (`HOUSE_AT` -3) to make room for the terrace. Test:
+  `tests/manor_reach_test.gd` (1 min, no town): every kind of room in every slot, all chests, stands, beds and
+  doors in reach. Pictures without a town: `/mnt/project-files/overnight/tools/manor.gd` (OUT, VIEWS, ROOMS, ONLY);
+  `manor_walk.gd` beside it walks a hero through with real keys. It found that chimney hoods were not solid,
+  so the camera went behind them: `F.fireplace` now has a shape for the hood, in the town too.
 - **The first loading is short.** After an install or an update the town has to be built once (101 to 112 s of loading in the cloud, now 10 s when the title and story took long enough). `scripts/ui/loading/town_ahead.gd`: the title starts a second copy of the game (`--headless -- --town-ahead=<cache folder>`, no window, no sound), which builds the town and the land under the cliff (`VistaFront.keep`) into `user://` and ends itself. `TownBuilder.build()` waits for what is left of it (`TownAhead.wait`), or builds as before when it is not yet awake, gets stuck for 45 s or was never started (somebody pressed straight through). Quitting ends it; after a crash of the game it ends itself within a minute. It takes at most two workers for group jobs while the title is up. Its log: `ahead.log` in the cache folder; `AHEAD_LOG=1` adds the dearest pieces. Everything it writes is written as `.part` and renamed, or counts only with the town's `done`. Rule: every MultiMesh in the town is filled through `scripts/outpost/town/strewn.gd` (`at`, `tint`, `data`, `box`), because Godot without a renderer forgets where the pieces stand; one that isn't makes the copy give up with an error that names it. Test, with an empty user folder: `tests/town_ahead_test.gd`. A MultiMesh with custom data needs `use_colors` too: without it the Compatibility renderer drew the cliff wall's stones white once they came from the cache (Vulkan never did).
 - **A blizzard at night is white, an ash storm has a glow.** After dark the haze takes 95 % of its colour from the sky, which is black, and the
   flakes take theirs from the haze. Kinds in `weather.gd` may now have a "veil": at night their air has its own colour ("night_air") and its
@@ -636,7 +703,7 @@ Noah: buildings of two or three stories must have those stories inside, all of i
 - **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
   `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
   Every room has something of its own in the middle (`centre()`, `tea()`), some a curtained bed (`bed(..., {"curtains": cloth})`) or a `screen()`.
-  The inn's landings: `inn_landing()`. Carved signs can't hold a 3 (the font's glyph breaks), so that room is called Corner.
+  The inn's landings: `inn_landing()`.
   Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
 - **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
   upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
@@ -3406,6 +3473,9 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
+  first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
+  back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
 - The ground: `TownGround.level_plots()` levels the plots after everything else.
   `without_plots()` gives the land as it was; terraces and the planting dice look at
   that, so nothing else in town moved. Trees that fell on a plot are thrown away
@@ -5162,3 +5232,13 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Why shelved: at the homestead view after a death beyond, GPU was 43 vs 22 ms with identical draws, objects and primitives, over 3+3 alternating runs. Resting SubViewports and GPU particles didn't change it. Cause unknown: something in the kept land costs the GPU without being drawn.
 - Test: load_stall_test --only=keep [--trips=N --town-frames --kinds --names]. PC scripts: tools/perf_pc/run_keep.sh, run_homestead.sh (smoother thread).
 - Dec 23 follow-up: the town after a death beyond is not heavier than after a fresh load. A death wakes you at the homestead facing the whole town, about 4,000 draws against 1,800 at the arrival spot. tests/town_census_test.gd [--draws] is on the prototype branch.
+
+## Seven piles for everything you own (Dec 30, thread "Declutter the inventory with categories")
+- Noah: too much stuff in the bag all the time, pile it into categories. scripts/ui/menus/item_piles.gd sorts every item into Weapons, Armour & jewellery, Supplies, Ore & gems, Herbs & hides, Loot & relics, Maps & keepsakes. Only how things are shown: PlayerData.bag and the stores keep their order and format, so old saves need nothing.
+- The bag, every chest (StashMenu) and your side of a counter (ShopMenu) use the same headings (ItemPiles.Heading). Up to 14 different things lie open, more come folded. What the player folds by hand is kept in SaveGame.extra["piles"]. At a counter the piles that keeper buys from lie open and the rest is folded, anew on each visit.
+- The bag shows the same thing twice as one square with a number, and no empty squares. tab.bag_slots() = squares in sight, tab.reveal(bag_index) = unfolds the pile and gives its square (tests use these).
+- Chests: "Store all" / "Take all" on each heading (X on a controller), Stash.deposit_pile / withdraw_pile. Favourites and quest things stay.
+- A new item category needs a line in ItemPiles (_OF_CATEGORY or _OF_KIND), else it lands in Loot & relics.
+- Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
+- Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
+- Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".

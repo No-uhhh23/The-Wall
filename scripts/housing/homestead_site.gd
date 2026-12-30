@@ -12,6 +12,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const House := preload("res://scripts/housing/manor_house.gd")
 const Rooms := preload("res://scripts/housing/manor_rooms.gd")
+const Garden := preload("res://scripts/housing/manor_garden.gd")
 const PlotStories := preload("res://scripts/housing/plot_stories.gd")
 const Trophies := preload("res://scripts/housing/trophies.gd")
 const FENCE := Homestead.HALF - 0.4
@@ -47,6 +48,8 @@ func setup(p_town: Node3D, p_hosts: Node) -> void:
 
 ## Builds again whatever no longer looks like Homestead's state. Await it.
 func refresh() -> void:
+	if not Homestead.owns():
+		RenderingServer.global_shader_parameter_set(&"manor_lawn", Vector4.ZERO)
 	if _busy:
 		return
 	_busy = true
@@ -157,13 +160,13 @@ func _for_sale(tm: TownMesh, i: int, rng: RandomNumberGenerator, root: Node3D) -
 	await Pace.rest("manor: a plot nobody owns yet")
 	# the board: two posts and a slab, facing the road
 	tm.push(Transform3D(Homestead.frame(i).basis, _on(i, 2.6, FENCE)))
-	for s: float in [-0.7, 0.7]:
+	for s: float in [-0.87, 0.87]:      # clear of the words
 		Stall.pole(tm, Vector3(s, -0.3, 0), Vector3(s * 1.04, 1.95, 0), 0.075, 0.06, rng, "timber_old", 1.2)
 	tm.box(Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "sign_slab", Vector3.ZERO, false)
 	var board := tm.xf
 	tm.pop()
 	var text := "%s\n%s" % [info.name, "plot for sale" if Homestead.owns() else "FOR SALE\n%d gold" % int(info.price)]
-	await _carve(root, board * Transform3D(Basis(), Vector3(0, 1.45, 0)), text, Vector2(1.6, 0.68), 0.042)
+	await _carve(root, board * Transform3D(Basis(), Vector3(0, 1.45, 0)), text, Vector2(1.5, 0.68), 0.042)
 
 
 func _garden(tm: TownMesh, i: int, rng: RandomNumberGenerator, root: Node3D) -> void:
@@ -190,18 +193,14 @@ func _garden(tm: TownMesh, i: int, rng: RandomNumberGenerator, root: Node3D) -> 
 	await _carve(root, board * Transform3D(Basis(), Vector3(0, 2.56, 0)), "%s\nManor" % Homestead.PLOTS[i].name, Vector2(1.9, 0.52), 0.037)
 	if not is_instance_valid(root):
 		return
-	# stepping stones to the door
-	var z := f - 0.6
-	while z > Homestead.HOUSE_AT + 9.6:
-		var p := _on(i, rng.randf_range(-0.2, 0.2), z, 0.02)
-		tm.hewn(p, Vector3(rng.randf_range(1.0, 1.35), 0.12, 0.66), "flagstone", Vector3(0, float(Homestead.PLOTS[i].yaw) + rng.randf_range(-8, 8), 0), false)
-		z -= 0.88
+	Garden.draw(tm, i, Homestead.frame(i), func(x: float, z: float, up: float) -> Vector3: return _on(i, x, z, up))
+	RenderingServer.global_shader_parameter_set(&"manor_lawn", Vector4(Homestead.PLOTS[i].at.x, Homestead.PLOTS[i].at.y, f, 1.0))
 	# two trees in the front corners, bushes along the fence and the path
 	TownProps.tree(tm, _on(i, -11.3, 10.6), rng, "blossom", 0.85)
 	TownProps.tree(tm, _on(i, 11.6, 11.2), rng, "gold", 0.8)
-	for p: Array in [[-13.2, -13.0], [13.2, -13.0], [-13.4, 3.0], [13.4, 4.5], [-6.0, 13.2], [6.4, 13.3], [-2.4, 12.6], [2.4, 12.6], [-13.4, -4.0], [13.4, -5.0]]:
+	for p: Array in [[-13.2, -13.0], [13.2, -13.0], [-13.4, 3.0], [13.4, 4.5], [-6.0, 13.2], [6.4, 13.3], [-3.2, 13.4], [3.2, 13.4], [-13.4, -4.0], [13.4, -5.0]]:
 		TownProps.bush(tm, _on(i, p[0], p[1]), rng, rng.randf_range(0.6, 0.85), ["leaf_blossom", "leaf_gold", "leaf_autumn"][rng.randi() % 3])
-	TownFurniture.bench(tm, _on(i, -8.2, 8.6), float(Homestead.PLOTS[i].yaw), 1.8)
+	TownFurniture.bench(tm, _on(i, -8.2, 9.6), float(Homestead.PLOTS[i].yaw), 1.8)
 	var mk := Marker3D.new()
 	mk.name = "HomeCompass"
 	mk.position = _on(i, 0, f)

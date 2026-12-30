@@ -44,9 +44,7 @@ func _initialize() -> void:
 	await _wait(0.6)
 	var tab := menu._get_tab("inventory")
 	var at := PlayerData.bag.size() - 1
-	for s: ItemSlot in tab._grid.get_children():
-		if s.key is int and s.key == at:
-			tab._on_slot_selected(s)
+	tab._on_slot_selected(tab.reveal(at))
 	await _shot("1_bag")
 	tab._read_selected()
 	await _wait(0.95)

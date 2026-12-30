@@ -68,18 +68,14 @@ func _run() -> void:
 		_give(e[0], e[1])
 	_give(&"iron_greatsword")
 	await _frames(12)
-	inv._on_slot_selected(inv._grid.get_child(PlayerData.bag.size() - 1))
+	inv._on_slot_selected(inv.reveal(PlayerData.bag.size() - 1))
 	await _frames(12)
 	await _shot("bag_slots")
 	inv._on_slot_selected(inv._set_slots[1].main_hand)
 	await _frames(12)
 	await _shot("bag_slot_two")
-	for s in inv._grid.get_children():
-		if s.locked:
-			inv._on_slot_selected(s)
-			s.grab_focus()
-			(inv._grid.get_parent().get_parent() as ScrollContainer).ensure_control_visible(s)
-			break
+	inv._bigger.grab_focus()
+	inv._bigger.pressed.emit()
 	await _frames(12)
 	await _shot("bag_pack_row")
 	menu.close()

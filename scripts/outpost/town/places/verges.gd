@@ -42,7 +42,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 				if r.randf() < 0.34 + 0.4 * thick:
 					var p := pts[i] + way.orthogonal() * s * (half + r.randf_range(0.2, 0.8))
 					if not _blocked(town, p, 0.9):
-						weeds.herb(["meadow", "daisy", "meadow", "box", "meadow", "spikes", "bells"][r.randi() % 7], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.55, 0.95), r.randf() * TAU, TownMesh.Herbs.petal(r))
+						weeds.herb(["meadow", "daisy", "tussock", "globe", "dock", "poppy", "plume", "carpet", "umbel", "nettle"][r.randi() % 10], Vector3(p.x, town._gy(p.x, p.y), p.y), r.randf_range(0.55, 0.95), r.randf() * TAU, TownMesh.Herbs.petal(r))
 			if r.randf() < 0.30:      # set in the lane itself, worn level
 				var p := pts[i] + way.orthogonal() * r.randf_range(-0.35, 0.35) * (1.0 if r.randf() < 0.6 else half * 2.2)
 				_stone(chunks, town, r, p, r.randf_range(0.08, 0.2), 0.1, true)
@@ -52,7 +52,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 
 
 static func _blocked(town: Node3D, p: Vector2, margin: float) -> bool:
-	if town.ground._cell(town.ground.carve, p.x, p.y) > 0.05 or town.in_house(p, margin):
+	if town.ground._cell(town.ground.carve, p.x, p.y) > 0.05 or town.in_house(p, margin) or Homestead.on_land(p, margin) or town.Places.bare(p):      # nothing wild comes up through a manor's floor
 		return true
 	var k := ((roundi(p.y) - int(TownGround.Z0)) * TownGround.SX + roundi(p.x) - int(TownGround.X0)) * 4
 	return k < 0 or k + 3 >= town.ground.paint.size() or maxi(town.ground.paint[k + 1], town.ground.paint[k + 2]) > 60
