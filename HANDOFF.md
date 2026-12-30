@@ -5292,6 +5292,8 @@ Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. Th
   rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
 - `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
 Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
+- The sun's `light_angular_distance` is 0 (sun_rig.tscn): any more and Godot draws shadows that widen with distance through a
+  dither, which speckles wide shade under a low sun and costs more. `shadow_blur` keeps the edges soft.
 - Noah then chose to lose the dark outlines too, on people, creatures, things and buildings. `ArtStyle.INK_LINES` is off, so
   `ArtStyle.outline()` gives null and no second pass is drawn; older notes about ink lines describe that switch turned on.
   The finishing pass has no lines at all (they and its turf pass were taken out). The Voidborn's glowing rim stays: it is not ink.
