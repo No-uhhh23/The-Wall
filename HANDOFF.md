@@ -4091,6 +4091,9 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 
+- Ways in (Dec 30): `tests/tower_way_in_test.gd` (headless, ~1 min) puts up every watchtower and fort on real ground and checks one can walk
+  in, reach the chest, and that no stone is pulled out of shape. Run it after changing towers, stairs or `Stones`. The arrays `Stones.shape()`
+  returns are shared: duplicate one before changing it (the arch stones were not, and grew into long slabs the more arches were built).
 - `small_places.gd` models the nine kinds (farmstead, watchtower, shrine, camp, fort ruin, lumber camp, cairns, dig site, stilt hut) with the tools in `place_kit.gd` (stone walls, log walls, thatch, tents, fences, stumps...). Three steps per kind: `plan` (where things go), `shape` (geometry, runs on a worker), `dress` (nodes, lights, collision). Every place is seeded: no two farms alike.
 - Each kind also lists its `finds`: spots for things to find, `[position, yaw, "main" | "small" | "hidden"]`.
 - Fast pictures: `tests/beyond_gallery.gd -- --only=farmstead,camp`. In the land: `tests/look.gd -- --site=StiltHut --hours=12,23` (sites and small places both). `tests/beyond_structures_test.gd` builds all of them headless.
