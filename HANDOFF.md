@@ -1898,9 +1898,9 @@ the ring road. The header comment in `town_builder.gd` has the map.
   bushes, rocks, mushrooms, lamp posts, bunting, fences, market stalls,
   well, tents, campfires, bridges.
 - Magic and life: the Heart Tree and the Shrine of Accord (floating crystal,
-  spinning rune rings) on the plaza, sky lanterns over Lantern Way, the
+  spinning rune rings) on the plaza, the
   Moonwell with standing stones and motes, chimney smoke (`TownFx`), windmill
-  sails and bobbing lanterns (`TownAnim`).
+  sails (`TownAnim`).
 - Places: Market (14 stalls + bakery, apothecary, scribe, fletcher),
   plaza (Loot Exchange, The Last Hearth inn, runesmith), forge quarter
   (Emberforge, Wallstone Armory, Stash House, training yard, duel ring,
@@ -4874,7 +4874,7 @@ lie over the legs and stay out of the body, the ground and back weapons.
   shows a gap on a slope. `-- --near=x,z` for one place. It found and we fixed: stall
   braids, garlic and hams hanging from nothing, watchtower braces, roofs and lanterns
   that touched no leg, Moonwell mushrooms, shards and pots on slopes, the colossus'
-  broken knee, arch piers on a bank. Sky lanterns and the shrine's rune rings float
+  broken knee, arch piers on a bank. The shrine's rune rings float
   on purpose (`SKIP`).
 - **Stacked floors**: `stacked_floor_test` is at 0 (was 10). The one at (12, -30) was
   a joint between two courses inside an arch pier at the ground's height: never seen,
