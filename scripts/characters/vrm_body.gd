@@ -46,12 +46,12 @@ const MEN_HANDS := 1.0
 const TUCK := 0.026
 ## How far below the neck joint the skin still shows, in metres.
 const THROAT := 0.085
-## The same for the scalp under a helm: its low, round back is deeper than helms are cut.
-const SCALP_TUCK := {"male": 0.03, "female": 0.042}
+## The same for the scalp under a helm. Helms are cut round it (tailor.py, _round_skull), so only a little.
+const SCALP_TUCK := {"male": 0.012, "female": 0.010}
 ## ...and the bare skull under it goes in deeper still, or it would stand out of the scalp and the helm.
 const SKULL_UNDER := 0.01
 ## The skin behind the ears and jaw, under a helm.
-const JAW_TUCK := 0.02
+const JAW_TUCK := 0.01
 ## A bald man's fringe ends this far above his brows, at the sides.
 const BALD_LINE := 0.035
 
@@ -998,8 +998,8 @@ var _grown: MeshInstance3D
 var _dyed := false   # vary() has given this body its own copies of the hair materials
 
 
-## Under a helm or hood every kind of hair is put away: helms are cut close to the
-## skull. What shows at an opening is the hair painted on the scalp (HairBack).
+## Under a masked helm every kind of hair is put away. In an open one (CharacterLook.open_faced) and under a
+## crown the person's own hair stays, drawn in to the skull the head pieces are cut round (press_in, vrm_bald.gdshaderinc).
 ## Under a wide hat (CharacterLook.hat_brim > 0) the hair stays and ends inside the crown.
 func hatted(on: bool) -> void:
 	apart()
@@ -1017,13 +1017,25 @@ func hatted(on: bool) -> void:
 			if m:
 				m.set_shader_parameter("hat_y", HAIR_HEAD.position.y + HAIR_HEAD.size.y * brim if brim > 0.0 else 0.0)
 	on = on and brim <= 0.0
-	if _grown:
-		_grown.visible = not on
+	var crown: float = look.crown_band if _dyed and not on else 0.0
+	var pressed := _dyed and (crown > 0.0 or (on and look.open_faced))
+	_press(self, model_meshes(), pressed, crown)
 	if beside:
-		beside.visible = not on
+		beside._press(self, beside.model_meshes(), pressed, crown)
+	if _grown:
+		var bone := skel.get_bone_global_rest(_head_i)
+		var to := _grown.transform.affine_inverse() * bone.affine_inverse() * Transform3D(Basis.IDENTITY, bone.origin)
+		for m: ShaderMaterial in [_grown.material_override, _grown.material_override.next_pass]:
+			if m:
+				_press_mat(m, self, to, pressed, crown)
+	var away := on and not look.open_faced
+	if _grown:
+		_grown.visible = not away
+	if beside:
+		beside.visible = not away
 	for mi: MeshInstance3D in model_meshes():
 		if mi.name.contains("Hair"):
-			mi.visible = not on and _grown == null and beside == null and not _bald
+			mi.visible = not away and _grown == null and beside == null and not _bald
 		for i in mi.get_surface_override_material_count():
 			var m := mi.get_surface_override_material(i) as ShaderMaterial
 			if m and m.resource_name.contains("HairBack") and _dyed:
@@ -1038,6 +1050,39 @@ func hatted(on: bool) -> void:
 						part.set_shader_parameter("helm_tuck", JAW_TUCK / _scale if on else 0.0)
 
 
+## Draws this model's hair in to the skull of `of`, all of it or (crown > 0) only from the band up.
+func _press(of: Node3D, meshes: Array, on: bool, crown: float) -> void:
+	if _head_i < 0 or skel == null:
+		return
+	var to := Transform3D(Basis.IDENTITY, skel.get_bone_global_rest(_head_i).origin)
+	for mi: MeshInstance3D in meshes:
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m == null or not m.resource_name.contains("Hair_00_HAIR"):
+				continue
+			if on and m.next_pass and not m.next_pass.has_meta("hat"):
+				m.next_pass = m.next_pass.duplicate()
+				m.next_pass.set_meta("hat", true)
+			for part: ShaderMaterial in [m, m.next_pass]:
+				if part and (on or part.get_shader_parameter("press_c") != null):
+					_press_mat(part, of, to, on, crown)
+					if on:
+						_hat_mats.append(part)
+
+
+## to: from metres round the head bone, less the model's scale, into the hair mesh's own space.
+func _press_mat(m: ShaderMaterial, of: Node3D, to: Transform3D, on: bool, crown: float) -> void:
+	var box := AABB(of.head_box.position / of._scale, of.head_box.size / of._scale)
+	var c := to * box.get_center()
+	var r := (to.basis.get_scale() * box.size * 0.5)
+	m.set_shader_parameter("press_c", Vector4(c.x, c.y, c.z, 1.0 if on else 0.0))
+	m.set_shader_parameter("press_r", Vector4(r.x, r.y, r.z, CROWN_ROOM if crown > 0.0 else 0.03))
+	m.set_shader_parameter("press_y", (to * (box.position + Vector3(0, box.size.y * crown, 0))).y if crown > 0.0 else -100.0)
+	m.set_shader_parameter("press_end", (to * box.position).y if crown <= 0.0 else -100.0)
+
+
+## How far the hair stands off the skull above a crown's band, as a share of the skull's size.
+const CROWN_ROOM := 0.2
 var _hat_mats: Array = []   # hair under a hat: the cut line follows the head
 
 
