@@ -44,14 +44,14 @@ static func gable(tm: TownMesh, hd: float, yaw: float, half: float, eave: float,
 	tm.push_at(Vector3.ZERO, yaw)
 	var z := hd + 0.03
 	var opts := {"arris": 0.03, "rough": 0.008}
-	J.beam(tm, Vector3(-half, eave, z), Vector3(half, eave, z), 0.24, 0.13, "timber", 300, opts)
+	J.beam(tm, Vector3(-half, eave, z), Vector3(half, eave, z), 0.27, 0.24, "timber", 300, opts)
 	var top := eave + half * pitch
-	J.beam(tm, Vector3(0, eave + 0.1, z), Vector3(0, top - 0.35, z), 0.22, 0.12, "timber", 301, opts)
+	J.beam(tm, Vector3(0, eave + 0.1, z), Vector3(0, top - 0.35, z), 0.25, 0.22, "timber", 301, opts)
 	var mid := eave + half * pitch * 0.48
 	var reach := (top - mid) / pitch - 0.15
-	J.beam(tm, Vector3(-reach, mid, z), Vector3(reach, mid, z), 0.20, 0.12, "timber", 302, opts)
+	J.beam(tm, Vector3(-reach, mid, z), Vector3(reach, mid, z), 0.23, 0.22, "timber", 302, opts)
 	for s: float in [-1.0, 1.0]:
-		J.beam(tm, Vector3(s * half * 0.62, eave + 0.1, z), Vector3(s * reach * 0.35, mid - 0.08, z), 0.17, 0.11, "timber", 304 + int(s), opts)
+		J.beam(tm, Vector3(s * half * 0.62, eave + 0.1, z), Vector3(s * reach * 0.35, mid - 0.08, z), 0.19, 0.19, "timber", 304 + int(s), opts)
 	tm.pop()
 
 
@@ -76,6 +76,13 @@ static func front(tm: TownMesh, far: TownMesh, hd: float) -> void:
 	tm.pop()
 	for s: float in [-1.0, 1.0]:
 		J.beam(tm, Vector3(s * 2.15, LOW - 0.02, z - 0.16), hinge + tilt * Vector3(s * 2.15, -0.07, -1.24), 0.06, 0.06, "timber", 80 + int(s), {"arris": 0.014, "rough": 0.004})
+	# staves stacked against the wall to season, more laid ready beside the lane
+	for k in 13:
+		var x := 2.95 + k * 0.095 + 0.02 * sin(k * 5.0)
+		J.beam(tm, Vector3(x, 0.0, z - 0.42 - 0.05 * sin(k * 3.1)), Vector3(x + 0.08 * sin(k * 2.2), 1.95 + 0.22 * sin(k * 1.7), z - 0.06), 0.055, 0.045, ["timber", "wood", "wood_dark"][k % 3], 240 + k, {"arris": 0.01})
+	for k in 9:
+		var row := 0 if k < 4 else (1 if k < 7 else 2)
+		J.beam(tm, Vector3(-4.35, 0.07 + row * 0.12, z - 0.35 - (k % 4) * 0.14 - row * 0.05), Vector3(-2.75 + 0.1 * sin(k * 4.0), 0.07 + row * 0.12, z - 0.35 - (k % 4) * 0.14 - row * 0.05), 0.11, 0.11, "timber", 260 + k, {"arris": 0.03})
 	far.xf = tm.xf
 	far.glass = tm.glass
 	far.box(Vector3(0, (LOW + HIGH) / 2.0, -hd + 0.10), Vector3(WIDE, HIGH - LOW, 0.02), "pane", Vector3.ZERO, false)
@@ -89,9 +96,13 @@ static func shopfront(tm: TownMesh, hd: float, rng: RandomNumberGenerator) -> vo
 	J.beam(tm, Vector3(-1.95, 3.42, z - 0.10), Vector3(1.95, 3.42, z - 0.10), 0.16, 0.14, "timber", 210, {"arris": 0.02, "rough": 0.006})
 	for x: float in [-1.2, 1.2]:
 		J.beam(tm, Vector3(x, 3.38, z - 0.10), Vector3(x * 0.9, 4.15, z - 0.05), 0.09, 0.08, "timber", 212 + int(x * 2), {"arris": 0.016})
-	tm.push(Transform3D(Basis(Vector3.BACK, 0.10).scaled(Vector3.ONE * 1.75), Vector3(0.05, 4.0, z + 0.02)))
-	paint_goose(tm)
+	tm.push(Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3.BACK, 0.12), Vector3(-0.05, 4.45, z + 0.05)))
+	carved_goose(tm)
 	tm.pop()
+	for x: float in [-1.62, 1.62]:
+		J.beam(tm, Vector3(x, 3.42, z - 0.10), Vector3(x, 4.02, z - 0.02), 0.07, 0.07, "timber", 216 + int(x), {"arris": 0.014})
+		J.beam(tm, Vector3(x, 3.98, z - 0.08), Vector3(x, 4.02, z + 0.42), 0.05, 0.05, "timber", 219 + int(x), {"arris": 0.012})
+		F.lantern(tm, Vector3(x, 3.98, z + 0.36))
 	# bows to try, on a rail
 	tm.push_at(Vector3(-2.95, 0, hd + 1.15), 10.0)
 	_rack(tm, 1.7, 1.72, 220)
@@ -106,6 +117,47 @@ static func shopfront(tm: TownMesh, hd: float, rng: RandomNumberGenerator) -> vo
 		W.spear_bundle(tm, Vector3.ZERO, rng, 4)
 		tm.pop()
 	tm.pop()
+
+
+## The sign: a goose in the round, neck out, wings up, every quill its own slat. Beak along +X.
+static func carved_goose(tm: TownMesh) -> void:
+	tm.tube([Vector3(-0.95, 0.10, 0), Vector3(-0.62, 0.05, 0), Vector3(-0.20, 0.0, 0), Vector3(0.25, 0.02, 0), Vector3(0.55, 0.10, 0), Vector3(0.68, 0.16, 0)],
+			[0.05, 0.16, 0.25, 0.23, 0.13, 0.085], "slab_stone", 16)
+	tm.tube([Vector3(-0.60, -0.05, 0), Vector3(-0.18, -0.10, 0), Vector3(0.22, -0.08, 0), Vector3(0.48, 0.02, 0)], [0.08, 0.185, 0.17, 0.08], "limewash", 14)
+	tm.tube([Vector3(0.52, 0.10, 0), Vector3(0.82, 0.22, 0), Vector3(1.12, 0.33, 0), Vector3(1.36, 0.36, 0)], [0.125, 0.078, 0.064, 0.060], "feather_dark", 12)
+	tm.blob(Vector3(1.44, 0.37, 0), Vector3(0.125, 0.085, 0.078), "feather_dark", 14, 9)
+	tm.tube([Vector3(1.52, 0.365, 0), Vector3(1.64, 0.345, 0), Vector3(1.75, 0.325, 0)], [0.052, 0.036, 0.012], "paint_ochre", 10)
+	for s: float in [-1.0, 1.0]:
+		tm.blob(Vector3(1.48, 0.40, 0.066 * s), Vector3(0.018, 0.018, 0.012), "limewash", 8, 5)
+		# each wing: long quills behind, short ones over them
+		for row in 2:
+			var many := 11 if row == 0 else 9
+			for k in many:
+				var t := k / float(many - 1)
+				var root := Vector3(0.32 - t * 0.34, 0.12 + t * 0.42, s * (0.17 + t * 0.30 + 0.025 * row))
+				var way := Vector3(-0.92 + t * 0.30, 0.10 + t * 0.95, s * (0.10 + t * 0.42)).normalized()
+				var long := lerpf(0.55, 1.12, sin(t * 2.3)) * (1.0 if row == 0 else 0.55)
+				var flat := Vector3(0, 0, s).cross(way).normalized()
+				var tip := root + way * long
+				var w := 0.060 if row == 0 else 0.052
+				var out := way.cross(flat).normalized() * 0.012
+				var mid := root + way * long * 0.72
+				var mat: String = ("feather_dark" if k % 3 else "slab_stone") if row == 0 else ("slab_stone" if k % 2 else "limewash")
+				for f: float in [-1.0, 1.0]:
+					var o := out * f
+					var n := out.normalized() * f
+					var a := [root - flat * w * 0.6 + o, mid - flat * w + o, mid + flat * w + o, root + flat * w * 0.6 + o]
+					if f < 0.0:
+						a.reverse()
+					tm.quad(a[0], a[1], a[2], a[3], mat, [], [n, n, n, n])
+					var b := [mid - flat * w + o, tip + flat * w * 0.2 + o, mid + flat * w + o]
+					if f < 0.0:
+						b.reverse()
+					tm.tri(b[0], b[1], b[2], mat, [], [n, n, n])
+		tm.tube([Vector3(0.36, 0.10, s * 0.17), Vector3(0.20, 0.34, s * 0.32), Vector3(0.00, 0.60, s * 0.50)], [0.055, 0.045, 0.02], "slab_stone", 9)
+	for k in 5:      # tail
+		var t := (k - 2) * 0.20
+		tm.box(Vector3(-1.08, 0.12, t * 0.35), Vector3(0.42, 0.020, 0.085), "limewash" if k % 2 else "feather_dark", Vector3(0, rad_to_deg(t), -8), false)
 
 
 static func _rack(tm: TownMesh, wide: float, high: float, s: int) -> void:

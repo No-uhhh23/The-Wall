@@ -52,6 +52,15 @@ func _furnish() -> void:
 		l.distance_fade_length = 8.0
 		out.add_child(l)
 		_line.append(l)
+	var sign_ := OmniLight3D.new()      # on the goose over the porch
+	sign_.position = Vector3(0, 4.4, 8.1)
+	sign_.omni_range = 3.6
+	sign_.light_color = LAMP
+	sign_.distance_fade_enabled = true
+	sign_.distance_fade_begin = 42.0
+	sign_.distance_fade_length = 8.0
+	out.add_child(sign_)
+	_line.append(sign_)
 	_fly(0.0)
 
 
@@ -69,6 +78,14 @@ func low(x: float, z: float) -> float:
 func _own_light() -> Array:
 	var f := 1.0 + 0.05 * sin(_t * 8.1) * sin(_t * 4.3) + 0.03 * sin(_t * 13.1)
 	return [FIRE * 1.15 * f, STRING * (0.55 + 0.12 * sin(_t * 0.8))]
+
+
+## By day the open back lights the hall, and most lamps are turned down.
+func _set_light() -> void:
+	var dark := WorldTime.night_amount(hour if hour >= 0.0 else WorldTime.hour())
+	lamp_strength = lerpf(0.75, 1.25, dark)
+	day_strength = 1.9
+	super()
 
 
 func _alive(delta: float) -> void:

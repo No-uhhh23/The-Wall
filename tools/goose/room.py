@@ -112,6 +112,7 @@ def floor(k):
 
 
 def roof(k):
+    OAK = globals()['OAK'] * .82
     """Boards on rafters; two great ties with staves laid up to season on them."""
     zs = np.linspace(-D, D, 2); xs = [W + .02]
     while xs[-1] > .02: xs.append(xs[-1] - k.u(.20, .28))
@@ -176,10 +177,19 @@ def hands(k):
     """One's own, only there while one shoots (range_station.gd): the left round the bow, the right on the string.
     Modelled where they are held, so that they are lit as they will be."""
     from smithing import glove
+    def arm(x, r, to, tint, bracer):
+        a, b, d = glove(k, x, r, to, tint, .95, False); L = np.linalg.norm(b - a); u_, v_ = unit(np.cross(d, A(0, 1, .2))), None; v_ = np.cross(d, u_); q = np.linspace(0, 2 * np.pi, 41)
+        def skin(t0, t1, n, grow, fold, mat, t, sc=2.4):
+            T, Q = np.meshgrid(np.linspace(t0, t1, n), q, indexing='ij'); f = np.sin(T * 95 + 1.6 * np.sin(Q * 2 + T * 20)) * (.55 + .45 * np.cos(Q - 1.2)) + .7 * np.sin(T * 47 + Q * 2.); R_ = .043 + .062 * T / L * .8 + grow + fold * f * np.interp(T, [t0, t0 + .02, t1], [.3, 1, 1.2]); P = a + d * T[..., None] + (u_ * np.cos(Q)[..., None] + v_ * np.sin(Q)[..., None]) * R_[..., None]
+            k.sheet(P, mat, uv=np.dstack([Q * .05 * sc, T * sc]), tint=np.clip(A(t) * (1 + .22 * f)[..., None], 0, 1), thick=.002)
+        skin(.075, L, 90, .004, .0042, 'linen', A(.33, .36, .28))
+        if bracer:
+            skin(.13, .33, 40, .0115, .0006, 'leather', A(.34, .20, .12), 1.5)
+            for t in (.165, .23, .295): c = a + d * t; R_ = .043 + .0496 * t / L + .0135; k.tube([c + (u_ * np.cos(w) + v_ * np.sin(w)) * R_ for w in q], .0042, 'leather', 6, n=40, tint=A(.20, .12, .08), caps=False)
     p = (.12, 1.50, -4.31)
-    with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): glove(k, 0., .015, (-.24, -.30, .52), A(.40, .33, .25), .5)
+    with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): arm(0., .015, (-.24, -.30, .52), A(.40, .33, .25), True)
     p = (.12, 1.50, -3.86)
-    with k.group('PullHand', p), k.at(p, roll=90): glove(k, 0., .006, (-.12, -.30, .36), A(.40, .30, .22), .5)
+    with k.group('PullHand', p), k.at(p, roll=90): arm(0., .006, (-.12, -.30, .36), A(.40, .30, .22), False)
     k.spot('bow', (.12, 1.50, -4.31))
 
 
@@ -292,7 +302,10 @@ def hearth(k):
         for j in range(n): t = (j - 3) / 3; k.board((t * .56, 1.06 + .07 * (1 - t * t), .30), (t * .68, 1.38 + .09 * (1 - t * t), .30), .20, .50, 'cutstone', up=(0, 0, 1), tint=STONES[j % 5] * 1.04, r=.018, step=.1, cross=3)
         k.board((-.92, 1.52, .32), (.92, 1.52, .32), .62, .11, 'oldwood', wear=2.4, tint=OAK * .72, cross=5, step=.1, r=.02)
         y = 1.58; tp = EAVES - .02 - FL
-        while y < tp: h = min(k.u(.24, .36), tp - y); g = lerp(.66, .46, (y - 1.58) / 2.1); d = lerp(.44, .30, (y - 1.58) / 2.1); c = k.u(-.2, .2); [k.block(((a + b) / 2, y + h / 2, d / 2), (b - a - .008, h - .008, d), 'cutstone', r=.022, cross=3, tint=STONES[int(k.u(0, 5))] * k.u(.95, 1.05)) for a, b in ((-g, c), (c, g))]; y += h
+        while tp - y > .02:                                                      # small stones, no two alike, blackened over the fire
+            h = min(k.u(.13, .23), tp - y); g = lerp(.66, .46, (y - 1.58) / 2.1); d = lerp(.44, .30, (y - 1.58) / 2.1); c = np.sort(np.r_[-g, g, k.r.permutation(np.linspace(-g, g, 6)[1:-1])[:int(k.u(2, 4))] + k.r.normal() * .04]); sm = 1 - .34 * np.exp(-((y - 1.58) / .7) ** 2)
+            for a, b in zip(c[:-1], c[1:]): e = k.u(-.008, .022); k.block(((a + b) / 2, y + h / 2, (d + e) / 2), (b - a - .010, h - .010, d + e), 'cutstone', r=.026, cross=3, tint=STONES[int(k.u(0, 5))] * k.u(.82, 1.12) * sm)
+            y += h
         for i, (yy, zz, r, a) in enumerate(((.15, .22, .052, 4), (.15, .35, .048, -5), (.24, .28, .045, 9))): q = np.radians(a); k.limb([(-.34, yy, zz - .4 * q), (0, yy + .01, zz), (.34, yy, zz + .4 * q)], r, 10, tint=(.20, .16, .14) if i < 2 else (.34, .28, .23))
         with k.group('Coals', (0, .07, .28)): coals(k, (0, .06, .28), .34, .19, .06, 200, lambda u: float(np.clip(1.3 - 1.2 * u, 0, 1)), (.013, .036))
         k.spot('coals', (0, .20, .28)); [k.lamp((dx, .42, .34), (1, 1, 1), 24, kind='brew', size=.14) for dx in (-.18, .18)]; k.lamp((0, .85, 1.0), (1, 1, 1), 44, kind='brew', size=.25)
@@ -322,9 +335,11 @@ def steambox(k):
     x = -W + .40
     with k.at((x, FL, 1.52)):
         for y0, y1, z, up in ((.94, .94, 0, (0, 1, 0)),):
-            for sx in (-1, 1): k.board((sx * .135, y0, -.80), (sx * .135, y0, .86), .27, .035, 'oldwood', up=(sx, 0, 0), wear=1.8, tint=OAK * .70, cross=2)
-            for sy in (-1, 1): k.board((0, y0 + sy * .135, -.80), (0, y0 + sy * .135, .86), .30, .035, 'oldwood', wear=1.8, tint=OAK * .74, cross=2)
-        for z in (-.62, 0, .66): [k.tube([(-.165, .80, z), (.165, .80, z), (.165, 1.10, z), (-.165, 1.10, z), (-.165, .80, z)], .011, 'metal', 6, n=22, tint=BLACK * 1.5, caps=False) for _ in (0,)]
+            wet = lambda q: setattr(q, 'tint', np.clip(q.tint * (1 - .50 * np.exp(-((q.P[:, 2:] - q.P[:, 2].max()) / .22) ** 2) - .22 * (1 + noise3(q.P, 57, 5.)[:, None])), 0, 1))
+            for h_ in (-.070, .070):
+                for sx in (-1, 1): wet(k.board((sx * .135, y0 + h_, -.80 - k.u(0, .03)), (sx * .135, y0 + h_, .86), .128, .036, 'oldwood', up=(sx, 0, 0), wear=2.2, tint=OAK * k.u(.58, .74), cross=2, step=.12))
+                for sy in (-1, 1): wet(k.board((h_ * 1.1, y0 + sy * .137, -.80 - k.u(0, .03)), (h_ * 1.1, y0 + sy * .137, .86), .146, .036, 'oldwood', wear=2.2, tint=OAK * k.u(.60, .78), cross=2, step=.12))
+        for z in (-.62, 0, .66): [k.tube([(-.165, .80, z), (.165, .80, z), (.165, 1.10, z), (-.165, 1.10, z), (-.165, .80, z)], .015, 'metal', 6, n=22, tint=BLACK * 1.5, caps=False) for _ in (0,)]
         k.block((0, .94, .872), (.25, .25, .03), 'linen', tint=A(.36, .30, .23), r=.012, cross=2)
         for i in range(3): k.board((-.06 + i * .06, .90 + .04 * (i % 2), .70), (-.06 + i * .07, .90 + .05 * (i % 2), 1.18 + .1 * i), .034, .022, 'oldwood', tint=ASH, wear=1.6)
         for z in (-.5, .55): [k.board((sx * .22, 0, z), (sx * .10, .80, z), .07, .06, 'oldwood', up=(0, 0, 1), wear=1.8, tint=OAK * .66) for sx in (-1, 1)]; k.board((-.18, .30, z), (.18, .30, z), .06, .045, 'oldwood', tint=OAK * .66)
@@ -401,7 +416,14 @@ def horse(k):
 def runner(k):
     """Along the counter, felted wool, trodden thin where people stand and haggle."""
     n, m = 34, 13; u, v = np.meshgrid(np.linspace(-.50, .50, m), np.linspace(-1.55, 1.45, n)); P = np.dstack([1.13 + u + .014 * np.sin(v * 3), FL + .010 + .006 * noise3(np.dstack([u, u * 0, v]).reshape(-1, 3), 5, 2.).reshape(u.shape) + .004, v]); e = (np.abs(u) > .40) | (np.abs(v + .05) > 1.38); band = (np.abs(np.abs(u) - .33) < .045) | (np.abs(np.abs(v + .05) - 1.27) < .05)
-    t = np.where(e[..., None], A(.33, .35, .36), np.where(band[..., None], A(.62, .57, .47), A(.29, .33, .26))); t = lerp(t, A(.42, .41, .36), (.40 * np.exp(-(u / .25) ** 2) * (1 + .5 * np.sin(v * 5)))[..., None]); k.sheet(P, 'damask', tint=np.clip(t, 0, 1), thick=.008)
+    t = lerp(np.broadcast_to(A(.29, .33, .26), P.shape), A(.42, .41, .36), (.30 * np.exp(-(u / .25) ** 2) * (1 + .5 * np.sin(v * 5)))[..., None]); k.sheet(P, 'damask', tint=np.clip(t, 0, 1), thick=.008)
+    def band(x0, x1, z0, z1, tint, up=.004): nn, mm = max(2, int((z1 - z0) / .08)), max(2, int((x1 - x0) / .08)); U, V_ = np.meshgrid(np.linspace(x0, x1, mm), np.linspace(z0, z1, nn)); k.sheet(np.dstack([1.13 + U + .014 * np.sin(V_ * 3), FL + .015 + up + .006 * noise3(np.dstack([U, U * 0, V_]).reshape(-1, 3), 5, 2.).reshape(U.shape), V_]), 'damask', tint=tint)
+    for g, w_, tn in ((.0, .07, A(.27, .30, .33)), (.085, .018, A(.60, .55, .45)), (.115, .008, A(.60, .55, .45))):
+        a_, b_, c_, d_ = -.50 + g, .50 - g, -1.55 + g, 1.45 - g
+        band(a_, a_ + w_, c_, d_, tn); band(b_ - w_, b_, c_, d_, tn); band(a_ + w_, b_ - w_, c_, c_ + w_, tn, .0042); band(a_ + w_, b_ - w_, d_ - w_, d_, tn, .0042)
+    for q in range(7):                                                           # arrowheads down the middle
+        zc = -1.15 + q * .37
+        for s_ in (-1, 1): k.sheet(np.stack([A([(1.13 + s_ * t_ * .17 + .014 * np.sin(zc * 3), FL + .021, zc + t_ * .16 + o_) for t_ in np.linspace(0, 1, 5)]) for o_ in (0, .035)]), 'damask', tint=A(.55, .33, .22))
     for s in (-1.56, 1.46): [k.tube([(1.13 + x, FL + .012, s), (1.13 + x + k.u(-.01, .01), FL + .006, s + np.sign(s) * .06)], .004, 'linen', 4, n=3, tint=DOWN) for x in np.linspace(-.48, .48, 25)]
 
 
@@ -492,7 +514,12 @@ def litter(k):
 
 
 def make(k):
-    shell(k); gallery(k); bowwall(k); counter(k); corner(k); hearth(k); steambox(k); bench(k); goose_bed(k); horse(k); runner(k); speartree(k); arrowstand(k); arbalest(k); front(k); overhead(k); litter(k)
+    global OAK
+    lantern_ = globals()['lantern']; globals()['lantern'] = lambda k, *a, power=9, **kw: lantern_(k, *a, power=power * (.62 if power < 20 else .9), **kw)
+    base = OAK; woods = dict(shell=(.66, .70, .74), gallery=(.80, .80, .80), counter=(1.02, .96, .84), bowwall=(.86, .82, .74), bench=(1.02, 1.04, 1.02), hearth=(.62, .60, .60), speartree=(.70, .62, .56), arrowstand=(.80, .70, .60), overhead=(.62, .64, .66), steambox=(.78, .80, .80), front=(.80, .74, .66))      # smoke-dark over one's head, silvered posts, honey where hands go
+    for f in (shell, gallery, bowwall, counter, corner, hearth, steambox, bench, goose_bed, horse, runner, speartree, arrowstand, arbalest, front, overhead, litter): OAK = base * A(woods.get(f.__name__, (1, 1, 1))); f(k)
+    OAK = base
+    if False: shell(k); gallery(k); bowwall(k); counter(k); corner(k); hearth(k); steambox(k); bench(k); goose_bed(k); horse(k); runner(k); speartree(k); arrowstand(k); arbalest(k); front(k); overhead(k); litter(k)
     from smithing import age
     age(k, soot=[((-3.9, 1.35, HEARTH), .7, .30), ((-3.2, .05, HEARTH), 1.0, .10)], path=((0, 4.4), (0, 1.6), (.75, .2), (.3, -1.6), (0, -3.6)), wall=.20)
     hands(k); k.spot('keeper', (3.05, FL, -.05)); k.spot('range', (0, FL, -D + .80))

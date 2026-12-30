@@ -80,7 +80,7 @@ def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
         k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
 
 
-def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22), worn=1.5):
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22), worn=1.5, sleeve=True):
     """A smith's gauntlet shut round a haft along X (right hand at +Z, fingers under it, thumb over it), modelled as one
     skin: rounded bones melted together, the wrist strapped, a stiff flared cuff, the sleeve going back to `arm`."""
     from skimage.measure import marching_cubes
@@ -113,6 +113,7 @@ def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22), worn=
     n = np.abs(N); ax = n.argmax(1); uv = np.where((ax == 0)[:, None], V[:, [2, 1]], np.where((ax == 1)[:, None], V[:, [0, 2]], V[:, [0, 1]]))
     k.add(V, F, uv, 'wax', np.clip(t, 0, 1), flip=None, crease=70., gloss=.30)
     k.ball(a + d * .026 + [0, .036, .010], (.010, .006, .010), 'metal', 2, BRASS)
+    if not sleeve: return a, b, d
     k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
 
 
