@@ -22,7 +22,6 @@ const ERRANDS := [
 	[Vector2(1.3, -48.6), Vector2(2.4, -49.3), "chat"], [Vector2(2.4, -49.3), Vector2(1.3, -48.6), "answer"],
 	[Vector2(-2.3, -47.6), Vector2(-2.9, -48.7), "reach"], [Vector2(-2.1, -50.85), Vector2(-2.9, -51.5), "weigh"],
 	[Vector2(1.15, -46.75), Vector2(0.3, -46.1), "reach"], [Vector2(0.9, -42.1), Vector2(0.0, -41.8), "look"],
-	[Vector2(10.6, -42.2), Vector2(12.0, -41.8), "look"],
 	[Vector2(9.0, -36.6), Vector2(8.5, -37.8), "chat"], [Vector2(8.5, -37.8), Vector2(9.0, -36.6), "answer"],
 ]
 
