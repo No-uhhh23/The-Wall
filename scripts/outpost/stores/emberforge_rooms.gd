@@ -11,6 +11,9 @@ const STONE := Vector3(0.52, 0.38, 1.0)
 var blaze := 0.0                # 0 the everyday fire, 1 with the bellows full on (AnvilStation)
 var heat := 0.0                 # how hot the piece on the anvil is: 0 black, 1 white
 var _blaze := 0.0
+## 1 while someone leans over the coals: eyes get used to the glare.
+var close := 0.0
+var _close := 0.0
 var _fire: ShaderMaterial
 var _embers: CPUParticles3D
 var _crackle: AudioStreamPlayer3D
@@ -131,15 +134,16 @@ static func iron(h: float) -> Vector3:
 
 func _own_light() -> Array:
 	var f := (1.0 + 0.12 * _blaze) * (1.0 + 0.05 * sin(_t * 9.1) * sin(_t * 4.3) + 0.04 * sin(_t * 14.7))
-	return [FIRE * f, STONE * (0.85 + 0.15 * sin(_t * 0.8))]
+	return [FIRE * f * (1.0 - 0.45 * _close), STONE * (0.85 + 0.15 * sin(_t * 0.8))]
 
 
 func _alive(delta: float) -> void:
 	_blaze = lerpf(_blaze, blaze, 1.0 - exp(-delta * 5.0))
-	glow("Coals", COALS * (0.46 + 0.16 * _blaze))
+	_close = lerpf(_close, close, 1.0 - exp(-delta * 4.0))
+	glow("Coals", COALS * (0.46 + 0.16 * _blaze) * (1.0 - 0.5 * _close))
 	glow("Stone", STONE * (0.75 + 0.25 * sin(_t * 0.8)))
 	glow("Hot", iron(heat) * 0.9)
-	_fire.set_shader_parameter("level", 0.75 + 0.3 * _blaze)
+	_fire.set_shader_parameter("level", (0.75 + 0.3 * _blaze) * (1.0 - 0.4 * _close))
 	_hearth_lamp.light_color = Color(1.0, 0.52 + 0.1 * _blaze, 0.22)
 	_crackle.volume_db = -13.0 + 6.0 * _blaze
 

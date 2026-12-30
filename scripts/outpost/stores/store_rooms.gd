@@ -169,6 +169,11 @@ func _set_light() -> void:
 		(e[0] as OmniLight3D).light_energy = e[1] * lamp
 
 
+## For something that goes away again, such as a puff of steam.
+func forget(piece: Node) -> void:
+	_pieces.erase(piece)
+
+
 ## From afar, nothing in here is seen.
 func _see() -> void:
 	var cam := get_viewport().get_camera_3d()

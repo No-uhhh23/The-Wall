@@ -157,6 +157,7 @@ func _leave() -> void:
 	set_process_input(false)
 	step = ""
 	rooms.blaze = 0.0
+	rooms.close = 0.0
 	rooms.heat = 0.0
 	create_tween().tween_property(_hud, "modulate:a", 0.0, 0.25)
 	if is_instance_valid(_was_cam):
@@ -272,6 +273,7 @@ func _look(eye: Vector3, to: Vector3) -> void:
 
 func _begin_heat() -> void:
 	step = "heat"
+	rooms.close = 1.0
 	warmth = 0.22 if heats == 0 else 0.42
 	_pumping = false
 	var c: Vector3 = rooms.spots.coals[0]
@@ -284,6 +286,7 @@ func _begin_heat() -> void:
 
 func _begin_strikes() -> void:
 	step = "strike"
+	rooms.close = 0.0
 	blow = 0
 	ring = 0.0
 	_gap = 0.75
@@ -431,46 +434,18 @@ func _do_quench(delta: float) -> void:
 		_done()
 
 
+## Steam off the water: three sheets of wisps that swell up and thin out.
 func _cloud(at: Vector3) -> void:
-	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2.ONE * 0.5
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	var soft := GradientTexture2D.new()
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.0)
-	soft.gradient = Gradient.new()
-	soft.gradient.set_color(0, Color(1, 1, 1, 0.5))
-	soft.gradient.set_color(1, Color(1, 1, 1, 0))
-	m.albedo_texture = soft
-	q.material = m
-	p.mesh = q
-	p.amount = 34
-	p.lifetime = 1.8
-	p.one_shot = true
-	p.explosiveness = 0.75
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.3, 0.02, 0.1)
-	p.direction = Vector3.UP
-	p.spread = 25.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 1.4
-	p.gravity = Vector3(0, 0.3, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.5
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.95, 0.90, 0.86, 0.30))
-	ramp.set_color(1, Color(0.8, 0.8, 0.85, 0.0))
-	p.color_ramp = ramp
-	p.position = at
-	rooms.add_child(p)
-	p.emitting = true
-	p.finished.connect(p.queue_free)
+	for i in 3:
+		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.2 * i, -0.03, 0.06 - 0.06 * i), Vector2(0.34, 0.9 + 0.2 * i), Color(0.90, 0.88, 0.88), 0.0)
+		var sheet: Node = rooms.get_child(-1)
+		var tw := create_tween()
+		tw.tween_interval(0.06 * i)
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 0.0, 0.75, 0.25)
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 0.75, 0.0, 2.2)
+		tw.tween_callback(func() -> void:
+			rooms.forget(sheet)
+			sheet.queue_free())
 
 
 ## How much of the ore clean work leaves over.

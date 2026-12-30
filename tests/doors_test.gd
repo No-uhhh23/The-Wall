@@ -39,7 +39,7 @@ func _initialize() -> void:
 		q.yaw = 0.0
 		n += 1
 		var b: Dictionary = await Building.build(world, q)
-		if s.has("rooms"):
+		if s.get("rooms", "") == "lily":      # they bring their own (LilyDoors)
 			continue
 		var d := b.node.get_node_or_null("Door") as Node3D
 		if d == null:
