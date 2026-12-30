@@ -99,6 +99,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
+  so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
+  `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
 - Market Row's heart (item 119): Odric's first stop stood on a lawn since the booths went. It is now where Needle & Hem,
   Grey Goose and the gem booth face each other: `town/places/market_yard.gd` (STOP, handcart, weighing beam, goods, and
   ERRANDS: where townspeople stand and what they look at). The paving reaches the doors through `Places.PAVED`. Nine of the
