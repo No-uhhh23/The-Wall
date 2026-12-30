@@ -334,7 +334,6 @@ const FOLIAGE := {
 	"leaf_autumn": [Color(0.75, 0.42, 0.18), Color(0.95, 0.72, 0.3)],
 	"leaf_gold": [Color(0.78, 0.62, 0.22), Color(0.98, 0.88, 0.45)],
 	"leaf_silver": [Color(0.5, 0.62, 0.55), Color(0.8, 0.9, 0.85)],
-	"ivy_shade": [Color(0.12, 0.21, 0.1), Color(0.18, 0.29, 0.13)],
 	"ivy": [Color(0.24, 0.42, 0.2), Color(0.42, 0.6, 0.28)],
 	"hedge": [Color(0.26, 0.44, 0.22), Color(0.5, 0.62, 0.3)],
 }

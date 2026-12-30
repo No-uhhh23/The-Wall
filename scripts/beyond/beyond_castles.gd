@@ -1744,7 +1744,7 @@ func _region() -> void:
 			TownProps.bush(tm, p + Vector3(rng.randf_range(-1.3, 1.3), 0.5, rng.randf_range(-1.3, 1.3)), rng, 0.5, "flowers" if theme != "frost" else "")
 	var ivy := float(th.ivy)
 	if ivy > 0.0:
-		_ivy(int(34 * ivy))
+		_ivy(int(26 * ivy))
 	await Pace.rest("castle: region")
 	match theme:
 		"frost":
@@ -1858,29 +1858,29 @@ func _ivy(n: int) -> void:
 			var x := 0.25 * size
 			while true:
 				_ivy_patch(post + side * (from + x + rng.randf_range(-0.12, 0.12) * size), y + rng.randf_range(-0.2, 0.2) * size, size * rng.randf_range(0.85, 1.1), inside, 0.0)
-				x += 0.58 * size
+				x += 0.74 * size
 				if x > w:
 					break
 			# young shoots feeling their way out over bare stone
-			if rng.randf() < 0.8:
+			if rng.randf() < 0.6:
 				var reach := x - 0.2 * size
-				for q in rng.randi_range(1, 3):
+				for q in rng.randi_range(1, 2):
 					var small := size * rng.randf_range(0.3, 0.5) * (1.0 - 0.15 * q)
-					_ivy_patch(post + side * (from + reach + rng.randf_range(0.0, 0.1)), y + size * 0.25 + q * small * 0.5, small, inside, 0.0, false)
+					_ivy_patch(post + side * (from + reach + rng.randf_range(0.0, 0.1)), y + size * 0.25 + q * small * 0.5, small, inside, 0.0)
 					reach += small * 0.55
 			if not inside and i != 7 and t < 0.65:      # round the corner onto the buttress
 				_ivy_patch(post + side * rng.randf_range(0.05, 0.35), y, size * 0.8, false, 1.2)
-				tm.herb("ivy", Vector3(post + side * 0.78, y + 0.2, -T * 0.5 - 0.7), size * 0.8, side * PI * 0.5)
-			y += 0.5 * size
-		for q in 4:      # and up
-			var small := size * (0.55 - 0.09 * q)
-			_ivy_patch(post + side * (from + 0.3 * size + 0.25 * sin(sway + q)), y - 0.1 * size, small, inside, 0.0, false)
+				tm.herb("ivy_wall", Vector3(post + side * 0.78, y + 0.3, -T * 0.5 - 0.7), size * 0.8, side * PI * 0.5)
+			y += 0.64 * size
+		for q in 3:      # and up
+			var small := size * (0.55 - 0.12 * q)
+			_ivy_patch(post + side * (from + 0.3 * size + 0.25 * sin(sway + q)), y - 0.1 * size, small, inside, 0.0)
 			y += small * 0.7
 		_pop()
 
 
 ## One patch flat on the curtain wall, `stands_out` metres before it (on a buttress).
-func _ivy_patch(x: float, y: float, size: float, inside: bool, stands_out: float, backed := true) -> void:
+func _ivy_patch(x: float, y: float, size: float, inside: bool, stands_out: float) -> void:
 	var z := -T * 0.5 - 0.02
 	if not inside:
 		if stands_out > 0.0:
@@ -1891,14 +1891,7 @@ func _ivy_patch(x: float, y: float, size: float, inside: bool, stands_out: float
 			z -= 0.42                          # the moulding
 	var lean := 13.0 if not inside and y < 3.2 and z < -T * 0.5 - stands_out - 0.03 else 0.0
 	tm.push_at(Vector3(x, y, z), 180.0, Vector3(-lean, 0, 0))
-	if backed:
-		var rim: Array[Vector3] = []
-		for k in 9:
-			var r := size * rng.randf_range(0.26, 0.42)
-			rim.append(Vector3(cos(TAU * k / 9.0) * r, sin(TAU * k / 9.0) * r, 0.0))
-		for k in 9:
-			tm.tri(Vector3.ZERO, rim[k], rim[(k + 1) % 9], "ivy_shade")
-	tm.herb("ivy", Vector3.ZERO, size, 0.0)
+	tm.herb("ivy_wall", Vector3.ZERO, size, 0.0)
 	tm.pop()
 
 
