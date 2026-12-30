@@ -16,7 +16,7 @@ GZ, GX = -1.85, -3.05                # the gallery's edges: along the back, alon
 STX, ST0, ST1 = 3.56, 2.95, GZ       # the stair: its open side, foot and head
 ARM = A(2.0, 0, .62)                # the practice arm
 CNT = (-2.72, 1.30, 2.5, .62, 1.02)  # the counter: middle x, z, length, depth, height
-STONES = [A(.455, .435, .41), A(.42, .415, .41), A(.475, .45, .41), A(.40, .40, .41), A(.44, .42, .39)]
+STONES = [A(.445, .425, .40), A(.425, .41, .392), A(.46, .437, .405), A(.41, .40, .388), A(.435, .418, .39)]
 
 
 def holes(side, up=False):
@@ -59,7 +59,7 @@ def glazing(k, i, h, badge=False):
             with k.surface('glass'): k.add(np.c_[q, np.full(4, z)], [[0, 1, 2], [0, 2, 3]], q, 'glaze', c, N=np.repeat(n[None], 4, 0), flip=False, gloss=.45)
     reveal(k, WW, h, WW + .20, h + .20, .37, 'cutstone', A(.42, .41, .40)); k.block((0, -h / 2 - .13, .40), (WW + .40, .10, .26), 'cutstone', tint=(.47, .45, .43), r=.018, cross=3)
     n = 7                                                                        # a flat arch of cut stones over it
-    for j in range(n): t = (j - (n - 1) / 2) / ((n - 1) / 2); k.board((t * .52, h / 2 + .11, .40), (t * .64, h / 2 + .37 + .03 * (j == 3), .40), .165, .10, 'cutstone', up=(0, 0, 1), tint=STONES[(i + j) % 5] * k.u(.95, 1.12), r=.016, step=.1, cross=2)
+    for j in range(n): t = (j - (n - 1) / 2) / ((n - 1) / 2); k.board((t * .52, h / 2 + .11, .40), (t * .64, h / 2 + .37 + .03 * (j == 3), .40), .180, .10, 'cutstone', taper=1.2, up=(0, 0, 1), tint=STONES[(i + j) % 5] * k.u(.95, 1.12), r=.016, step=.1, cross=2)
 
 
 def shell(k):
@@ -91,7 +91,7 @@ def shell(k):
         for sx in (-1, 1):
             y = FL
             while y < DH - .02: h = min(k.u(.26, .42), DH - y); k.block((sx * (DW / 2 + .055), y + h / 2, .20), (.13 + k.u(0, .02), h - .008, .40), 'cutstone', tint=STONES[int(k.u(0, 5))] * k.u(.95, 1.12), along=2, r=.018, cross=2); y += h
-        for j in range(9): t = (j - 4) / 4; k.board((t * 1.02, DH + .02, .30), (t * 1.20, DH + .40 + .05 * (j == 4), .30), .255, .24, 'cutstone', up=(0, 0, 1), tint=STONES[j % 5] * 1.08, r=.02, step=.1, cross=2)
+        for j in range(9): t = (j - 4) / 4; k.board((t * 1.02, DH + .02, .30), (t * 1.20, DH + .40 + .05 * (j == 4), .30), .262, .24, 'cutstone', taper=1.16, up=(0, 0, 1), tint=STONES[j % 5] * 1.08, r=.02, step=.1, cross=2)
         k.block((0, DH + .02, .10), (DW + .1, .04, .20), 'oldwood', tint=CHAR); k.block((0, FL - .02, .16), (DW, .06, .42), 'cutstone', tint=(.44, .42, .40), r=.012, cross=3); k.lamp((0, 1.35, .10), (1, 1, 1), DW * 2.4, kind='sky:front:%.2f:2.50' % (DW - .1))
 
 
@@ -184,12 +184,12 @@ def harness(k):
     """The first warden's own, in the alcove at the end of the hall, the stone in its breast still awake."""
     with k.at((0, FL, -2.92)):
         k.block((0, .09, 0), (1.62, .18, 1.10), 'cutstone', r=.03, cross=5, tint=STONES[2] * 1.05); k.block((0, .25, -.05), (1.22, .15, .84), 'cutstone', r=.03, cross=4, tint=A(.30, .32, .37))
-        with k.at((0, .33, -.02), scale=1.12): dummy(k, base=False); suit(k, 'wallwarden', keep=.8, bright=1.15)
+        with k.at((0, .33, -.02), scale=1.12): dummy(k, base=False); suit(k, 'wallwarden', keep=.8, bright=.80)
         with k.group('Heart', (0, 1.80, .2)): k.ball((0, 1.83, .165), (.042, .052, .020), 'glaze', 3, hexc('7fb4ff'), emit=.9, gloss=1.8)
         k.tube([(.086, 1.83, .150), (.06, 1.90, .158), (0, 1.925, .160), (-.06, 1.90, .158), (-.086, 1.83, .150), (-.055, 1.755, .160), (0, 1.735, .163), (.055, 1.755, .160), (.086, 1.83, .150)], .009, 'metal', 8, n=40, tint=BRASS, caps=False, flip=None)
-        with k.at((-.74, .18, .20), yaw=16, pitch=-9): k.tube([(0, 0, 0), (0, 2.35, 0)], .019, 'oldwood', 10, n=10, tint=OAK * .8)
-        with k.at((-.74, 2.48, -.17), yaw=16, pitch=-9, roll=90): blade(k, .46, .10, tip=.5, tint=STEEL, belly=.4, fuller=False)
-        with k.at((.66, .62, .30), yaw=-20, pitch=-14): shield(k, .62, .84, heater, BLUE, OCHRE, 'tower', 'paint', BRASS, wear=1.5, seed=9)
+        with k.at((-.74, .18, .20), yaw=16, pitch=-9): k.tube([(0, 0, 0), (0, 2.12, 0)], .019, 'oldwood', 10, n=10, tint=OAK * .8); k.lathe([(.021, 1.98), (.027, 2.0), (.024, 2.14), (0, 2.16)], 'metal', 12, BRASS)
+        with k.at((-.74, .18, .20), yaw=16, pitch=-9), k.at((0, 2.10, 0), roll=90): blade(k, .46, .10, tip=.5, tint=STEEL, belly=.4, fuller=False)
+        with k.at((.66, .62, .30), yaw=-20, pitch=-14): shield(k, .62, .84, heater, BLUE, OCHRE, 'tower', 'paint', BRASS, wear=.7, seed=9, res=.009)
         for sx in (-1, 1):                                                       # chain across the front
             with k.at((sx * .74, 0, .78)): k.lathe([(0, 0), (.085, 0), (.088, .02), (.035, .05), (.022, .10), (.018, .70), (.032, .74), (.036, .78), (.022, .82), (0, .835)], 'metal', 14, BRASS * .8)
         chain(k, (-.74, .74, .78), (.74, .74, .78), .020, .0048, BRASS * .8, .16); k.box((-.82, 0, -.60), (.82, 1.9, .84)); k.spot('harness', (0, 1.5, .8))
@@ -439,5 +439,9 @@ def clutter(k):
     n, m = 56, 13; u, v = np.meshgrid(np.linspace(-.56, .56, m), np.linspace(2.55, -2.25, n)); P = np.dstack([u + .012 * np.sin(v * 3), FL + .010 + .006 * noise3(np.dstack([u, u * 0, v]).reshape(-1, 3), 5, 2.).reshape(u.shape) + .004, v]); e = np.abs(u) > .44; t = np.where(e[..., None], OCHRE * .85, BLUE * 1.15); t = lerp(t, A(.36, .37, .40), (.38 * np.exp(-(u / .22) ** 2) * (1 + .5 * np.sin(v * 5)))[..., None]); k.sheet(P, 'damask', tint=t, thick=.008)
 
 
+def k_fire(k): return A(k.spots['coals'][0]) + [0, .9, 0]
+
+
 def make(k):
     shell(k); gallery(k); stair(k); harness(k); fire(k); mailbench(k); counter(k); shieldwall(k); standing(k); practice(k); hangings(k); upstairs(k); clutter(k)
+    f = k_fire(k); age(k, soot=[(f, 1.0, .65)], path=((0, 3.6), (0, -1.2), (-1.5, -1.2), (-1.4, .6), (.2, 1.2), (2.0, 2.2), (4.1, 3.2)), wall=.22)

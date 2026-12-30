@@ -68,7 +68,7 @@ static func iron(h: float) -> Vector3:
 
 func _own_light() -> Array:
 	var f := (1.0 + 0.12 * _blaze) * (1.0 + 0.05 * sin(_t * 9.1) * sin(_t * 4.3) + 0.04 * sin(_t * 14.7))
-	return [FIRE * 1.35 * f * (1.0 - 0.45 * _close), STONE * (0.85 + 0.15 * sin(_t * 0.8))]
+	return [FIRE * 2.1 * f * (1.0 - 0.45 * _close), STONE * (0.85 + 0.15 * sin(_t * 0.8))]
 
 
 func _alive(delta: float) -> void:

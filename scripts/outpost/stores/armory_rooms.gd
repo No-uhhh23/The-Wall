@@ -13,7 +13,7 @@ var _fire: ShaderMaterial
 
 func _init() -> void:
 	store = "armory"
-	warmth_seen = 0.56
+	warmth_seen = 0.74
 	lamp_strength = 1.15
 	day_strength = 1.7
 
@@ -59,7 +59,7 @@ func _floors() -> void:
 
 func _own_light() -> Array:
 	var f := 1.0 + 0.05 * sin(_t * 8.3) * sin(_t * 4.1) + 0.03 * sin(_t * 13.9)
-	return [FIRE * 1.2 * f, HEART * (0.85 + 0.15 * sin(_t * 0.9))]
+	return [FIRE * 2.0 * f, HEART * (0.85 + 0.15 * sin(_t * 0.9))]
 
 
 func _alive(_delta: float) -> void:
