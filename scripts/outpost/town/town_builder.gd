@@ -818,7 +818,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Bakery", "title": "Crust & Crumb\nbakery", "at": Vector2(-20, 14), "w": 9, "d": 7.5, "floors": 2, "kind": "bakery",
 		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true, "trade_look": "baker", "yard": 3.0})
 	B.append({"name": "Tailor", "title": "Needle & Hem\nclothes, harnesses, packs", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
-		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4, "rooms": "needle", "hall": true, "chimney": false})
+		"wall": "stone_warm", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4, "rooms": "needle", "hall": true, "chimney": false})
 	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,

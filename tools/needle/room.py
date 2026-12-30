@@ -310,7 +310,7 @@ def loftlife(k):
         for i in range(9): x = -.70 + i * .175; k.tube([(x, 1.29, .05), (x + .01, 1.16, .065), (x + .005, 1.02 - .04 * (i % 3), .065)], .003, 'linen', 4, n=6, tint=dye(i / 9) * 1.3); k.ball((x + .005, .99 - .04 * (i % 3), .067), (.013, .040, .013), 'linen', 1, dye(i / 9) * 1.4)
         k.lamp((-.9, 1.95, .75), (1., .70, .42), 10, size=.08)
     stool(k, (.15, UP, -DU + 1.12), cushion=ROSEC)
-    with k.at((1.62, UP, -2.55), yaw=-30):                                        # the spinning wheel
+    with k.at((1.95, UP, -3.42), yaw=-18):                                        # the spinning wheel
         c = A(.12, .62, 0); r = .37; [k.tube([(c[0] + np.cos(t) * r * q, c[1] + np.sin(t) * r * q, 0) for t in np.linspace(0, 6.283, 37)], w, 'oldwood', 8, n=37, tint=HONEYW * .9, caps=False, flip=None) for q, w in ((1., .020), (.97, .012))]; k.tube([c - [0, 0, .06], c + [0, 0, .06]], .035, 'oldwood', 10, n=3, tint=HONEYW * .7)
         for i in range(10): a = i / 10 * 6.283; k.tube([c + A(np.cos(a), np.sin(a), 0) * .03, c + A(np.cos(a), np.sin(a), 0) * r * .5, c + A(np.cos(a), np.sin(a), 0) * r], [.007, .012, .007], 'oldwood', 7, n=8, tint=HONEYW * .9)
         k.board((-.55, .26, 0), (.40, .18, 0), .16, .05, 'oldwood', wear=1.6, tint=HONEYW * .8, cross=2); [k.tube([(x, y, z * .3), (x + dx, 0, z)], [.020, .014], 'oldwood', 8, n=4, tint=HONEYW * .75) for x, y, z, dx in ((-.48, .24, .10, -.06), (-.48, .24, -.10, -.06), (.32, .18, .16, .10), (.32, .18, -.16, .10))]; [k.tube([(.12, .20, s * .07), (.12, .64, s * .07)], .016, 'oldwood', 8, n=3, tint=HONEYW * .8) for s in (-1, 1)]
