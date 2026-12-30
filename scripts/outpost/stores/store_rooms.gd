@@ -114,8 +114,11 @@ func _material(kind: String) -> ShaderMaterial:
 	m.set_shader_parameter("room", load("res://models/%s/room_ground.png" % store))
 	m.set_shader_parameter("house_basis", global_basis.orthonormalized())
 	m.set_shader_parameter("lamp_tone", warmth_seen)
+	m.set_shader_parameter("tame", 0.55)
+	m.set_shader_parameter("floor_light", Vector3(0.075, 0.070, 0.082))
 	if kind == "house":
-		m.set_shader_parameter("calm_stone", 0.6)
+		m.set_shader_parameter("calm_stone", 0.7)
+		m.set_shader_parameter("quiet", 0.42)
 	if kind == "picture":
 		m.set_shader_parameter("pictures", preload("res://art/lily/pictures.webp"))
 	_mats.append(m)
@@ -217,6 +220,7 @@ func _flames() -> void:
 		return
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/candle_flame.gdshader")
+	m.set_shader_parameter("level", 0.6)
 	add_child(card(st.commit(), m, "Flames"))
 
 

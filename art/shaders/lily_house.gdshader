@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 #include "res://art/shaders/include/lily_house.gdshaderinc"
 
+uniform float quiet = 0.0;           // how far every pattern but metal's gives way to its own broad tone (the stores)
 uniform float calm_stone = 0.0;      // 1 = big quiet planes in place of a rough hide (the stores)
 
 void vertex() {
@@ -14,11 +15,16 @@ void fragment() {
 	float calm = abs(v_layer - STONE) < 0.5 ? calm_stone : 0.0;
 	rel.xyz = mix(rel.xyz, vec3(0.5), vec3(calm, calm, calm * 0.7));
 	vec3 col = lifted(texture(surfaces, vec3(UV, v_layer), calm * 3.0).rgb * v_tint);
+	if (quiet > 0.0 && abs(v_layer - METAL) > 0.5) {
+		vec3 broad = lifted(textureLod(surfaces, vec3(UV, v_layer), 5.5).rgb * v_tint);
+		col = mix(col, broad, quiet);
+		rel.xyz = mix(rel.xyz, vec3(0.5), quiet * 0.8);
+	}
 	if (abs(v_layer - PLASTER) < 0.5) {      // a second, finer coat, so the walls stay crisp up close
 		vec2 at = UV * 5.3 + 0.37;
 		vec4 grit = textureGrad(relief, vec3(at, v_layer), dFdx(at), dFdy(at));
-		rel.xy += (grit.xy - 0.5) * 0.28;
-		rel.b += (grit.b - 0.5) * 0.35;
+		rel.xy += (grit.xy - 0.5) * 0.28 * (1.0 - quiet);
+		rel.b += (grit.b - 0.5) * 0.35 * (1.0 - quiet);
 		col *= 0.97 + 0.06 * grit.b;
 	}
 	vec3 n = normalize(NORMAL);
@@ -27,6 +33,7 @@ void fragment() {
 	float gloss = clamp(rel.a * v_own.z, 0.0, 1.0);
 	vec3 way = normalize(v_way);
 	vec3 lit = baked(n, fine, way) * (0.72 + 0.56 * rel.b);
+	lit = tamed(lit);
 	vec3 world_r = transpose(house_basis) * (INV_VIEW_MATRIX * vec4(reflect(-VIEW, fine), 0.0)).xyz;
 	float f = pow(1.0 - clamp(dot(fine, VIEW), 0.0, 1.0), 5.0);
 	vec4 r = reflected(world_r, metal ? 2.0 + 2.5 * (1.0 - gloss) : 5.5 - 4.0 * gloss);

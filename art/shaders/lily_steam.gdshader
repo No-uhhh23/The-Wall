@@ -5,6 +5,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform vec3 color : source_color = vec3(1.0);
 uniform float thick = 0.4;
+uniform float fine = 1.0;            // more and smaller billows for a wide cloud
 uniform vec3 below = vec3(0.0);      // light from something hot under it
 uniform vec2 size = vec2(0.5, 1.0);
 
@@ -35,7 +36,7 @@ void fragment() {
 	p.x += (vn(vec2(v_seed, p.y * 1.7 - t * 1.6)) - 0.5) * 0.9 * p.y;
 	float w = mix(0.42, 0.95, p.y);
 	float body = smoothstep(w, w * 0.15, abs(p.x));
-	float n = vn(vec2(p.x * 2.6 + v_seed, p.y * 2.4 - t * 2.4)) * 0.6 + vn(vec2(p.x * 5.5 + v_seed, p.y * 5.0 - t * 4.0)) * 0.4;
+	float n = vn(vec2(p.x * 2.6 * fine + v_seed, p.y * 2.4 * fine - t * 2.4)) * 0.6 + vn(vec2(p.x * 5.5 * fine + v_seed, p.y * 5.0 * fine - t * 4.0)) * 0.4;
 	ALPHA = body * smoothstep(0.38, 0.85, n) * smoothstep(0.0, 0.12, p.y) * pow(1.0 - p.y, 1.3) * thick;
 	ALBEDO = color + below * pow(1.0 - p.y, 4.0);
 }

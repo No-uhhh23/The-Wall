@@ -67,6 +67,13 @@ vec3 baked(vec3 n_soft, vec3 n_fine, vec3 way) {
 	return (v_lamps * lamp_light + v_other.x * sky_light + v_other.y * brew_light + v_other.z * magic_light) * detail + floor_light;
 }
 
+// Right beside a flame the bake runs far past white: with `tame` it bends over instead (the stores).
+uniform float tame = 0.0;
+vec3 tamed(vec3 l) {
+	float m = max(l.r, max(l.g, l.b));
+	return l / (1.0 + tame * max(m - 0.8, 0.0));
+}
+
 // The surface's own relief, without needing tangents in the mesh.
 vec3 perturbed(vec3 n, vec3 p, vec2 uv, vec2 r) {
 	vec3 dpx = dFdx(p);
