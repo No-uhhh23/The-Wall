@@ -2,15 +2,9 @@ extends SceneTree
 ## Pictures of a big store's inside without the town round it, and of the work one
 ## can do there (about 30 s to load, then a second or two each).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --fixed-fps 60 \
-<<<<<<< HEAD
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|runesmith]
+##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|runesmith|goose]
 
-const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "runesmith": "Runesmith"}
-=======
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|goose]
-
-const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "goose": "Fletcher"}
->>>>>>> origin/main
+const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "runesmith": "Runesmith", "goose": "Fletcher"}
 const VIEWS := {"emberforge": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.4, 1.4, -1.0)],
 	"out": [Vector3(0.6, 1.8, 8.2), Vector3(0.4, 1.4, -1.0)],
@@ -36,7 +30,6 @@ const VIEWS := {"emberforge": {
 	"harness": [Vector3(0.0, 1.6, -0.4), Vector3(0.0, 1.35, -3.0)],
 	"gallery": [Vector3(3.2, 5.65, -2.4), Vector3(-3.6, 4.9, -2.9)],
 	"over": [Vector3(-3.4, 5.65, -2.2), Vector3(2.2, 2.2, 2.6)],
-<<<<<<< HEAD
 }, "runesmith": {
 	"door": [Vector3(0.0, 1.75, 3.5), Vector3(0.0, 1.9, -2.0)],
 	"out": [Vector3(0.5, 1.8, 8.0), Vector3(0.3, 1.6, -1.0)],
@@ -50,7 +43,6 @@ const VIEWS := {"emberforge": {
 	"loft": [Vector3(-2.4, 5.6, -2.3), Vector3(3.9, 4.8, -3.0)],
 	"over": [Vector3(3.2, 5.65, -2.3), Vector3(-2.0, 2.4, 2.4)],
 	"furnace": [Vector3(1.6, 1.6, -1.6), Vector3(3.3, 0.9, -3.2)],
-=======
 }, "goose": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.0, 2.0, -2.0)],
 	"out": [Vector3(0.5, 1.8, 9.2), Vector3(0.0, 2.2, 0.0)],
@@ -64,7 +56,6 @@ const VIEWS := {"emberforge": {
 	"lane": [Vector3(3.8, 2.2, -29.0), Vector3(0.0, 2.0, -5.0)],
 	"front": [Vector3(-3.5, 2.0, 14.5), Vector3(0.2, 3.0, 4.0)],
 	"yard": [Vector3(-6.0, 2.6, -13.0), Vector3(0.5, 1.8, -5.0)],
->>>>>>> origin/main
 }}
 
 var out := ""
@@ -124,13 +115,10 @@ func _initialize() -> void:
 		if k == "work":
 			if store == "emberforge":
 				await _work(rooms)
-<<<<<<< HEAD
 			elif store == "runesmith":
 				await _runes(rooms)
-=======
 			elif store == "goose":
 				await _range(rooms)
->>>>>>> origin/main
 			else:
 				await _guard(rooms)
 			continue
