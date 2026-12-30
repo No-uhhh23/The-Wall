@@ -128,6 +128,13 @@ static func _settle(place: Node3D, f: Node3D) -> void:
 		f.position = place.global_transform.affine_inverse() * (hit.position as Vector3)
 
 
+static func _inside(place: Node3D, at: Vector3) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = at + Vector3.UP * 0.5
+	q.collision_mask = 1
+	return not place.get_world_3d().direct_space_state.intersect_point(q, 1).is_empty()
+
+
 static func _ray(place: Node3D, from: Vector3, to: Vector3) -> Dictionary:
 	return place.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
 
@@ -159,6 +166,8 @@ static func nooks(place: Node3D, radius: float, count: int, chest := true) -> Ar
 		if gen and y < 0.4:
 			continue        # under water
 		var at := Vector3(p.x, y, p.z)
+		if _inside(place, at):      # a ray that starts within a column does not see it
+			continue
 		var score := rng.randf() * 0.5
 		var back := 0.0
 		var blocked := 0

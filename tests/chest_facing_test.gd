@@ -78,7 +78,14 @@ func _run() -> void:
 			for k in 16:
 				all.append(snappedf(c._room_before(space, c.global_rotation.y - c.turned + TAU * k / 16.0, skip), 0.1))
 			print("turned %4d  %s, now %.1f m free; as put, all round: %s" % [rad_to_deg(c.turned), where, free, all])
-	print("chest facing: %d chests, %d failed" % [checks, fails])
+	for site: Node3D in get_nodes_in_group("beyond_landmarks"):      # nor would a place without a chest of its own get one inside its walls
+		if site.has_meta("site_kind"):
+			for n: Array in await PlaceFinds.nooks(site, float(site.get_meta("poi_radius", 24.0)), 4):
+				checks += 1
+				if PlaceFinds._inside(site, n[3]):
+					fails += 1
+					print("FAIL a find of %s would lie inside it, at %s" % [site.name, n[3]])
+	print("chest facing: %d checks, %d failed" % [checks, fails])
 	OS.kill(OS.get_process_id()) if fails == 0 else quit(1)
 
 
