@@ -4,7 +4,7 @@ extends Node
 ## its back and down into the saddle; and the other way about, a leg over, a drop and a landing.
 ##
 ## Only the picture. The rider's body is in the saddle (or on the ground beside it) from the first tick, as the
-## rest of the game expects; for a second the look is drawn on its way there (CharacterLook.vault), and `hold`
+## rest of the game expects; for a second the look is drawn on its way there (CharacterLook.vault), and _physics_process
 ## keeps the keys off the animal meanwhile. PoseDriver._vault_layer asks for the pose and the hands and feet.
 ##
 ## Written for the animal's left flank and mirrored for the right: "n" is the leg and hand nearest the

@@ -4651,7 +4651,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 ## Getting on a mount and hopping off (Dec 30, `scripts/mounts/mount_vault.gd`)
 
 - E: a few quick steps round to its flank (whichever side they stand on), a foot in the stirrup, the far leg over its back, down into the saddle: 0.7 to 1.2 s and the steps. Off: a leg over, a drop, knees give: 0.6 to 1.1 s, taller animals longer.
-- **Only the picture.** `Mount.ride()` / `dismount()` still put the body in its place at once (`mount`, `look.seated`, speeds). `CharacterLook.vault` draws the look on its way there and is null when it is over; `MountVault.hold` (its physics step) keeps moves, jumps and blows waiting. Code and tests that ride and then move at once wait for `look.vault == null`, or set `MountVault.skipped`.
+- **Only the picture.** `Mount.ride()` / `dismount()` still put the body in its place at once (`mount`, `look.seated`, speeds). `CharacterLook.vault` draws the look on its way there and is null when it is over; its physics step keeps moves, jumps and blows waiting. Code and tests that ride and then move at once wait for `look.vault == null`, or set `MountVault.skipped`.
 - The path is `UP` / `DOWN`, the limbs `UP_POSES` / `DOWN_POSES`, written for the left flank and mirrored; `PoseDriver._vault_layer` lays the pose and puts foot and palms on the animal. The reins are taken near the end. `MountRig.give()` makes the animal dip and lean under the weight.
 - No vault: killed or let go in the air or water, and an animal that stands on the very spot of its rider.
 - The camera follows `look.footing()` and `saddle_lift()`, so it glides up instead of jumping.
