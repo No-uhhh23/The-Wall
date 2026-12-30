@@ -257,17 +257,17 @@ func _build_cairn(n: Dictionary) -> void:
 	var slate := MeshInstance3D.new()
 	slate.mesh = load(DIR % "stone3")
 	slate.material_override = mats[0]
-	slate.scale = Vector3(0.7, 0.85, 0.09)
-	slate.position = Vector3(0, 0.3, 0.47)
+	slate.scale = Vector3(2.1, 0.75, 0.3)      # wide enough for what is written on it
+	slate.position = Vector3(0, 0.12, 0.5)
 	slate.rotation = Vector3(-0.3, 0, rng.randf_range(-0.1, 0.1))
 	slate.visibility_range_end = SEE
 	root.add_child(slate)
 	var chalk := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.56, 0.42)
+	q.size = Vector2(0.48, 0.38)
 	chalk.mesh = q
 	chalk.material_override = _chalk_mat(int(n.seed))
-	chalk.position = Vector3(0, 0.42, 0.55)
+	chalk.position = slate.position + slate.basis.orthonormalized() * Vector3(0, 0.36, 0.034)
 	chalk.rotation = slate.rotation
 	chalk.visibility_range_end = SEE
 	chalk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
