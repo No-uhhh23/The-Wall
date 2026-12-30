@@ -218,6 +218,7 @@ func _begin(i: int) -> void:
 
 ## The place that far along a line.
 static func at(pts: PackedVector2Array, far: float) -> Vector2:
+	far = maxf(far, 0.0)
 	for i in pts.size() - 1:
 		var l := pts[i].distance_to(pts[i + 1])
 		if far <= l:
@@ -244,7 +245,10 @@ func _work(delta: float) -> void:
 		else:
 			along += float(PACE[l.rune]) * delta
 			guide = at(l.pts, along)
-			var off := tip.distance_to(guide)
+			# across the line counts in full, a little ahead or behind counts half
+			var away := tip - guide
+			var d := (at(l.pts, along + 0.004) - at(l.pts, along - 0.004)).normalized()
+			var off := Vector2(away.dot(d) * 0.5, away.dot(Vector2(-d.y, d.x))).length() if d != Vector2.ZERO else away.length()
 			_went += delta
 			_true += delta * clampf(1.0 - (off - ON) / (OFF - ON), 0.0, 1.0)
 			# the cut goes where the point is, as far as Vell lets it stray
@@ -301,7 +305,7 @@ func _draw_cut() -> void:
 		_ribbon(groove, pts, 0.0068, Color(0.045, 0.055, 0.08, 0.95))      # the far wall in shadow, the near one catching the lamps
 		_ribbon(groove, pts, 0.0016, Color(0.52, 0.55, 0.60, 0.75), 0.0062)
 		var whole: bool = step == "done" or lines[i].rune != lines[line].rune
-		var c := Color(0.42, 0.66, 1.0) * (1.1 if whole else 0.42)
+		var c := Color(0.22, 0.46, 1.0) * (0.95 if whole else 0.42)
 		_ribbon(lit, pts, 0.0024, c, 0.0, Color(0, 0, 0, 0) if whole or i < line else c * 0.8)
 		_ribbon(lit, pts, 0.0095, c * (0.24 if whole else 0.10))
 	if any:

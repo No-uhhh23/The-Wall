@@ -18,9 +18,9 @@ GZ, STX, ST0, ST1 = -1.85, -3.06, 2.95, -1.85       # the loft's edge; the stair
 TOWER = (4.75, 3.80, 1.75)
 TAB = A(-.80, 0, -.35)              # the table, and the middle of the floor's rings
 CNT = (2.55, .96, 2.2, .60, 1.02)
-STONES = [A(.345, .42, .52), A(.32, .395, .50), A(.38, .44, .52), A(.325, .38, .46), A(.375, .415, .47)]
+STONES = [A(.375, .41, .455), A(.345, .385, .435), A(.41, .43, .455), A(.345, .375, .415), A(.40, .405, .415)]
 # four woods, so that nothing looks sawn from one tree: pale ash, silvered driftwood, near-black walnut, red cherry
-ASH, DRIFT, WALN, CHERRY = A(.74, .82, .90), A(.50, .62, .82), A(.27, .29, .33), A(.50, .33, .31)
+ASH, DRIFT, WALN, CHERRY = A(.76, .80, .84), A(.54, .62, .74), A(.27, .29, .33), A(.44, .33, .31)
 GLOW, SILVER, DEEP = hexc('9fb8ff'), A(.55, .57, .60), A(.12, .13, .26)
 H.W, H.D, H.WU, H.DU, H.TOP, H.WINDOWS, H.UPPER, H.GZ, H.STONES, H.OAK, H.R, H.U = W, D, WU, DU, TOP, WINDOWS, UPPER, GZ, STONES, ASH * .62, Room(W, D, 311, FL - .07, UP + .02, bulge=.012, cove=0), Room(WU, DU, 312, UP - .10, TOP, bulge=.014, cove=0)
 R, U = H.R, H.U
@@ -79,7 +79,7 @@ def shell(k):
 
 
 def rune_at(k, p, i, s, yaw=0., r=None, emit=.55):
-    with k.at(p, yaw=yaw): rune(k, i, s, 'glaze', GLOW, r or s * .10, .003, emit * .7)
+    with k.at(p, yaw=yaw): rune(k, i, s, 'glaze', hexc('6f9cff'), r or s * .10, .003, emit)
 
 
 def floor(k):
@@ -106,7 +106,7 @@ def floor(k):
 def sky(k):
     """Boards painted as the night over the Wall, between dark beams; the stars are its own."""
     k.block((0, TOP + .06, 0), (2 * WU + .1, .02, 2 * DU + .1), 'oldwood', tint=(.05, .045, .045), cross=0, step=3., wear=0); z = -DU
-    while z < DU: w = min(k.u(.30, .42), DU - z); k.board((-WU - .02, TOP + .025, z + w / 2), (WU + .02, TOP + .025, z + w / 2), w - .005, .04, 'starcloth', up=(0, -1, 0), tint=A(.56, .58, .66) * k.u(.88, 1.1), step=.4, cross=1, back=False); z += w
+    while z < DU: w = min(k.u(.30, .42), DU - z); k.board((-WU - .02, TOP + .025, z + w / 2), (WU + .02, TOP + .025, z + w / 2), w - .005, .04, 'starcloth', up=(0, -1, 0), tint=A(.40, .37, .33) * k.u(.85, 1.1), step=.4, cross=1, back=False); z += w
     for x in (-3.7, -1.85, .25, 2.1, 3.7):
         H.beam(k, (x, TOP - .17, -DU - .05), (x, TOP - .17, DU + .05), .24, .30, 'oldwood', WALN * 1.3)
         for s in (-1, 1):
@@ -137,11 +137,12 @@ def tower(k):
     T, Y = np.meshgrid(np.linspace(a0 - .1, a1 + .1, 24), A([FL - .05, 1.0, 1.95, TOP])); V = np.stack([cx + (r - .025) * np.cos(T), Y, cz + (r - .025) * np.sin(T)], -1); F = quads(4, 24); f_ = V.reshape(-1, 3)[F]; m = f_.mean(1); ok = ~((np.abs((np.arctan2(m[:, 2] - cz, m[:, 0] - cx) % (2 * np.pi) - np.radians(224)) * r) < .30) & (m[:, 1] > 1.) & (m[:, 1] < 1.95)); k.add(V.reshape(-1, 3), F[ok], np.stack([T * r, -Y], -1).reshape(-1, 2), 'cutstone', A(.19, .205, .225), flip=bool(np.cross(f_[0][1] - f_[0][0], f_[0][2] - f_[0][0]) @ (m[0] - [cx, m[0][1], cz]) < 0))
     yaw = np.degrees(np.arctan2(np.cos(np.radians(224)), np.sin(np.radians(224))))
     with k.at((N[0], 0, N[2]), yaw=yaw):                                          # the niche: a stone box behind a dressed arch
-        for sx in (-1, 1): k.block((sx * .33, 1.42, -.19), (.08, .86, .42), 'cutstone', along=1, tint=A(.24, .26, .29), cross=1); k.block((sx * .36, 1.33, .02), (.13, .68, .12), 'cutstone', along=1, r=.02, cross=3, tint=STONES[2] * 1.12)
-        k.block((0, 1.42, -.40), (.70, .95, .05), 'cutstone', tint=A(.20, .22, .27), cross=3); k.block((0, 1.90, -.18), (.72, .06, .44), 'cutstone', tint=A(.2, .22, .25)); k.block((0, .975, -.06), (.92, .10, .52), 'cutstone', r=.025, cross=4, tint=STONES[2] * 1.12)
+        for sx in (-1, 1): k.block((sx * .36, 1.33, .02), (.13, .68, .14), 'cutstone', along=1, r=.02, cross=3, tint=STONES[2] * 1.12)
+        k.block((0, 1.42, -.045), (.70, .95, .03), 'cutstone', tint=A(.17, .18, .21), cross=3); k.block((0, .975, .12), (.92, .10, .46), 'cutstone', r=.025, cross=4, tint=STONES[2] * 1.12)
+        for sx in (-1, 1): k.board((sx * .28, .93, .20), (sx * .28, .62, .02), .13, .16, 'cutstone', up=(1, 0, 0), taper=.6, r=.02, cross=2, step=.06, tint=STONES[1] * 1.1)
         for j in range(7): a = np.pi * (j + .5) / 7; k.board((.30 * np.cos(a), 1.64 + .24 * np.sin(a), .03), (.46 * np.cos(a), 1.64 + .42 * np.sin(a), .03), .145 + .03 * abs(np.sin(a)), .12, 'cutstone', up=(0, 0, 1), taper=1.35, r=.012, step=.05, cross=2, tint=STONES[j % 5] * 1.12)
-        geode(k, (0, 1.03, -.14), .25)
-        k.lamp((0, 1.5, .12), (1, 1, 1), 5, kind='magic', size=.08)
+        geode(k, (0, 1.02, .16), .235)
+        k.lamp((0, 1.42, .50), (1, 1, 1), 5, kind='magic', size=.08)
     with k.group('Runes'):
         for i in range(17):
             t = i / 16; a = np.radians(lerp(188, 262, (t * 3.2) % 1)); y = lerp(.55, TOP - .5, t)
@@ -245,7 +246,7 @@ def table(k):
             with k.at((.40 + .012 * i, .945, -.22 + i * .065), yaw=168 + 5 * i, roll=0): burin(k, i)
         with k.at((-.42, .945, .12), yaw=70): k.tube([(-.08, 0, 0), (.06, 0, 0)], .009, 'oldwood', 8, n=4, tint=ASH * .7); k.tube([(.06, 0, 0), (.11, 0, 0)], [.014, .019], 'fleece', 10, n=4, tint=(.42, .36, .28))
         for i in range(46): a, q = k.u(0, 6.283), k.u(.32, .54); k.ball((np.cos(a) * q, .934, np.sin(a) * q), k.u(.003, .011), 'cutstone', 1, A(.27, .29, .33), cut=.4)
-        crystal(k, (-.44, .93, -.18), .13, GLOW, 4, .3); candle(k, (-.36, .93, -.34), .12, .024, True, dish=BRASS); k.lamp((-.36, 1.22, -.34), (1., .66, .34), 7, size=.05)
+        crystal(k, (-.44, .93, -.18), .13, GLOW, 4, .12); candle(k, (-.36, .93, -.34), .12, .024, True, dish=BRASS); k.lamp((-.36, 1.22, -.34), (1., .66, .34), 7, size=.05)
         k.lamp((.25, 1.75, .35), (1., .72, .42), 13, size=.09)
     # the shard, its claws, and the rings that go round it
     with k.group('Shard', (x, 3.55, z)):
@@ -274,9 +275,9 @@ def burin(k, i=0, l=.15):
 def hand(k):
     """The hand that cuts, as it lies on the slate; the station shows and moves it."""
     c = A(TAB[0], FL + 1.10, TAB[2] + .03)
-    with k.group('Hand', c), k.at(c, pitch=-53), k.at((0, 0, .002), yaw=123, roll=23.6), k.at((0, 0, 0), roll=0):
-        burin(k, 0, .235)
-        with k.at((-.155, 0, 0)): glove(k, x=0., r=.013, arm=(-.40, -.02, .16), tint=A(.30, .25, .24), sleeve=A(.12, .10, .20))
+    with k.group('Hand', c), k.at(c, pitch=-53), k.at((0, 0, .002), yaw=142.6, roll=24.8), k.at((0, 0, 0), roll=0):
+        burin(k, 0, .25)
+        with k.at((-.17, 0, 0)): glove(k, x=0., r=.013, arm=(-.40, -.02, .16), tint=A(.40, .34, .31), sleeve=A(.22, .19, .30))
 
 
 # ------------------------------------------------------------------ the trade
@@ -354,7 +355,7 @@ def counter(k):
         k.box((-L / 2, 0, -d / 2), (L / 2, h, d / 2 + .10)); y = h + .001
         with k.at((.28, y, .12), yaw=-6): ringtray(k, .42, .26, (7, 3))
         with k.at((-.55, y, -.02), yaw=8): openbook(k, (0, 0, 0), s=1.05); 
-        lantern(k, (-.96, y, .05), 1.15, BRASS, power=9); crystal(k, (.98, y, -.06), .20, GLOW, 5, .35)
+        lantern(k, (-.96, y, .05), 1.15, BRASS, power=9); crystal(k, (.98, y, -.06), .20, GLOW, 5, .14)
         with k.at((.72, y, -.10)):                                               # a branch hung with amulets
             k.lathe([(.07, 0), (.075, .012), (.03, .03), (0, .03)], 'metal', 16, BRASS * .8); k.limb([(0, .02, 0), (.01, .22, .01), (-.02, .40, 0), (.01, .52, 0)], [.015, .012, .009, .004], 9, tint=DRIFT, ridge=.05)
             for i in range(8): a = i * 2.4; yy = .24 + i * .036; e = A(np.cos(a) * (.17 - .012 * i), yy + .06, np.sin(a) * (.12 - .008 * i)); k.limb([(0, yy, 0), e * [.5, 1, .5] + [0, -.01, 0], e], [.007, .005, .003], 7, tint=DRIFT, ridge=.05); amulet(k, e, .10, i)
@@ -385,7 +386,7 @@ def cabinets(k):
         with k.surface('glass'): k.add([(-L / 2, .875, .25), (L / 2, .875, .25), (L / 2, 1.13, .05), (-L / 2, 1.13, .05)], [[0, 1, 2], [0, 2, 3]], [(0, 0), (1, 0), (1, .3), (0, .3)], 'glaze', hexc('eef4ff'), flip=False, gloss=.3)
         for i in range(4):
             with k.at((-.58 + i * .39, .885, .03), pitch=14): ringtray(k, .34, .24, (6, 3), [A(.20, .10, .26), A(.10, .14, .28), A(.30, .09, .12), A(.10, .20, .18)][i])
-        k.board((-L / 2, 1.14, -.10), (L / 2, 1.14, -.10), .26, .03, 'oldwood', tint=ASH * .62); lantern(k, (.62, 1.155, -.12), 1.0, BRASS, power=9); crystal(k, (-.62, 1.155, -.12), .15, LILAC, 4, .3)
+        k.board((-L / 2, 1.14, -.10), (L / 2, 1.14, -.10), .26, .03, 'oldwood', tint=ASH * .62); lantern(k, (.62, 1.155, -.12), 1.0, BRASS, power=9); crystal(k, (-.62, 1.155, -.12), .15, LILAC, 4, .12)
     # amulets on a rail across the window's foot
     k.tube([(-3.28, 1.30 + 1.45, -D + .20), (-1.40, 1.30 + 1.45, -D + .20)], .010, 'metal', 8, n=5, tint=BRASS); [amulet(k, (-3.18 + i * .155, 2.75, -D + .20), .16 + .07 * ((i * 5) % 3), i) for i in range(12)]
 
@@ -414,27 +415,23 @@ def furnace(k):
 
 
 def front(k):
-    """Left of the door the raw wood, a settle and a cloak; right of it a stand of charms in the window."""
-    with k.at((-1.62, FL, D - .38)): cask(k, (0, 0, 0), .23, .62, WALN * 1.8, True); [k.limb([(.10 * np.cos(i * 2.4) * (i / 8) ** .5, .05, .10 * np.sin(i * 2.4) * (i / 8) ** .5), (.17 * np.cos(i * 2.4) * (i / 8) ** .5, .8, .15 * np.sin(i * 2.4)), (.20 * np.cos(i * 2.4 + .3), 1.35 + .09 * (i % 4), .17 * np.sin(i * 2.4 + .3))], [.020, .017, .012], 9, tint=[ASH * .6, DRIFT * .8, CHERRY, WALN * 1.8][i % 4], mat='bark', ridge=.1) for i in range(9)]; k.box((-.25, 0, -.25), (.25, 1.2, .25))
-    with k.at((-2.52, FL, D - .34), yaw=180):
-        L = 1.05; k.board((-L / 2, .42, 0), (L / 2, .42, 0), .42, .05, 'oldwood', wear=1.6, tint=DRIFT * .8, cross=3); [k.board((s * .46, 0, 0), (s * .46, .40, 0), .36, .05, 'oldwood', up=(1, 0, 0), wear=1.5, tint=DRIFT * .7) for s in (-1, 1)]; k.box((-L / 2, 0, -.22), (L / 2, .46, .22))
-        with k.at((-.22, .445, 0)): k.cushion(.50, .38, .10, 'damask', A(.22, .13, .30), piping=BRASS)
-        stack(k, (.32, .446, -.02), 4, .24, 14)
-    with k.at((1.95, FL, D - .34), yaw=180):
+    """Left of the door the raw wood and a table of stones under the window, charms above it. Right of it the open leaf stands."""
+    with k.at((-1.32, FL, D - .36)): cask(k, (0, 0, 0), .23, .62, WALN * 1.8, True); [k.limb([(.10 * np.cos(i * 2.4) * (i / 8) ** .5, .05, .10 * np.sin(i * 2.4) * (i / 8) ** .5), (.17 * np.cos(i * 2.4) * (i / 8) ** .5, .8, .15 * np.sin(i * 2.4)), (.20 * np.cos(i * 2.4 + .3), 1.35 + .09 * (i % 4), .17 * np.sin(i * 2.4 + .3))], [.020, .017, .012], 9, tint=[ASH * .6, DRIFT * .8, CHERRY, WALN * 1.8][i % 4], mat='bark', ridge=.1) for i in range(9)]; k.box((-.25, 0, -.25), (.25, 1.2, .25))
+    with k.at((-2.34, FL, D - .34), yaw=180):
         L = 1.3; k.board((-L / 2, .86, 0), (L / 2, .86, 0), .40, .05, 'oldwood', wear=1.5, tint=CHERRY * .95, cross=2); [k.board((s * .55, 0, 0), (s * .55, .84, 0), .32, .06, 'oldwood', up=(1, 0, 0), taper=.7, wear=1.4, tint=CHERRY * .8) for s in (-1, 1)]; k.board((-.55, .34, 0), (.55, .34, 0), .28, .035, 'oldwood', tint=CHERRY * .8); k.box((-L / 2, 0, -.22), (L / 2, .92, .22)); y = .887
         shardform(k, (-.42, y + .01, 0), .055, .30, 77, LILAC, .3); shardform(k, (-.31, y + .01, .04), .035, .19, 78, GLOW, .3); [k.ball((-.40 + .035 * i, y + .01, .10 + .01 * (i % 2)), k.u(.012, .022), 'cutstone', 1, A(.26, .28, .32), cut=.4) for i in range(6)]
         with k.at((.02, y, 0)): k.lathe([(.07, 0), (.075, .02), (.035, .04), (.030, .07)], 'metal', 16, BRASS, flip=None); k.ball((0, .155, 0), .095, 'glaze', 3, hexc('b9c8f4'), emit=.18, gloss=1.9)
         with k.at((.40, y, 0), yaw=12): ringtray(k, .30, .24, (5, 3), A(.10, .20, .18)); 
         for i in range(5): stack(k, (-.40 + i * .2, .358, 0), 2 + i % 3, .19, k.u(-20, 20))
-    for i in range(9): amulet(k, (1.40 + i * .135, 2.86, D - .16), .14 + .06 * ((i * 7) % 4), i + 1)
-    k.tube([(1.30, 2.86, D - .16), (2.60, 2.86, D - .16)], .009, 'metal', 8, n=4, tint=BRASS)
+    for i in range(9): amulet(k, (-2.80 + i * .135, 2.86, D - .16), .14 + .06 * ((i * 7) % 4), i + 1)
+    k.tube([(-2.90, 2.86, D - .16), (-1.60, 2.86, D - .16)], .009, 'metal', 8, n=4, tint=BRASS)
 
 
 def hangings(k):
     """High up: a chart of the night on the stair wall, charms turning on threads, lanterns on long chains."""
     n, m = 26, 34; u, v = np.meshgrid(np.linspace(-1, 1, m), np.linspace(0, 1, n)); w = 1.15; X = u * w; Y = 6.42 - v * 1.75 + .03 * np.cos(u * 9) * v; Z = .03 + .025 * np.sin(u * 7 + v * 2) * (.3 + v)
     with k.at((-WU + .06, 0, 0), yaw=90):
-        e = (np.abs(u) > .93) | (v > .955) | (v < .04); k.sheet(np.dstack([X, Y, Z]), 'starcloth', tint=np.where(e[..., None], BRASS * .9, A(.52, .52, .60)), thick=.012); k.tube([(-1.28, 6.45, .05), (1.28, 6.45, .05)], .020, 'oldwood', 10, n=5, tint=CHERRY); [k.ball((s * 1.30, 6.45, .05), .036, 'metal', 2, BRASS) for s in (-1, 1)]
+        e = (np.abs(u) > .93) | (v > .955) | (v < .04); k.sheet(np.dstack([X, Y, Z]), 'starcloth', tint=np.where(e[..., None], BRASS * .9, A(.40, .37, .34)), thick=.012); k.tube([(-1.28, 6.45, .05), (1.28, 6.45, .05)], .020, 'oldwood', 10, n=5, tint=CHERRY); [k.ball((s * 1.30, 6.45, .05), .036, 'metal', 2, BRASS) for s in (-1, 1)]
         for r in (.62, .44, .26): k.tube([(np.cos(t) * r, 5.56 + np.sin(t) * r, .085) for t in np.linspace(0, 6.283, 49)], .006, 'metal', 5, n=49, tint=BRASS, caps=False, flip=None)
         for i, (r, a) in enumerate(((.62, .5), (.62, 3.4), (.44, 2.0), (.26, 5.0), (.44, 5.6))): k.ball((np.cos(a) * r, 5.56 + np.sin(a) * r, .09), .036 - .003 * i, 'metal', 2, [BRASS, SILVER, COPPER, SILVER, BRASS][i])
         k.ball((0, 5.56, .085), (.10, .10, .02), 'metal', 3, BRASS); [k.board((np.cos(a) * .12, 5.56 + np.sin(a) * .12, .085), (np.cos(a) * .20, 5.56 + np.sin(a) * .20, .085), .025, .008, 'metal', up=(0, 0, 1), taper=.2, tint=BRASS, wear=0) for a in np.arange(12) * np.pi / 6]
@@ -456,7 +453,7 @@ def upstairs(k):
                 y = .06 + i * .385; k.board((0, y, .13), (L, y, .13), .27, .032, 'oldwood', wear=1.3, tint=CHERRY * .85, step=.4)
                 if i < 6: books(k, (.04, y + .016, .12), L - .10, h=(.20, .32), d=(.13, .18), pal=pal)
     with k.at((-.05, UP, -DU + .46)):
-        k.board((-.72, .76, 0), (.72, .76, 0), .62, .05, 'oldwood', wear=1.6, tint=CHERRY, cross=3); [k.board((s * .62, 0, zz), (s * .62, .74, zz), .06, .06, 'oldwood', up=(0, 0, 1), tint=CHERRY * .8) for s in (-1, 1) for zz in (-.22, .22)]; k.box((-.72, 0, -.3), (.72, .8, .3)); openbook(k, (-.08, .786, .06), 5, 1.); stack(k, (.46, .786, -.05), 4, .22, 10); lantern(k, (-.52, .786, -.10), 1.0, BRASS, power=9); crystal(k, (.24, .786, -.18), .12, GLOW, 3, .3)
+        k.board((-.72, .76, 0), (.72, .76, 0), .62, .05, 'oldwood', wear=1.6, tint=CHERRY, cross=3); [k.board((s * .62, 0, zz), (s * .62, .74, zz), .06, .06, 'oldwood', up=(0, 0, 1), tint=CHERRY * .8) for s in (-1, 1) for zz in (-.22, .22)]; k.box((-.72, 0, -.3), (.72, .8, .3)); openbook(k, (-.08, .786, .06), 5, 1.); stack(k, (.46, .786, -.05), 4, .22, 10); lantern(k, (-.52, .786, -.10), 1.0, BRASS, power=9); crystal(k, (.24, .786, -.18), .12, GLOW, 3, .12)
     stool(k, (-.05, UP, -DU + 1.05), cushion=PLUM)
     with k.at((WU - .62, UP, -DU + 1.02)):                                       # the bed
         for x in (-.46, .46): k.board((x, .30, -.95), (x, .30, .95), .20, .06, 'oldwood', up=(1, 0, 0), tint=DRIFT * .8, wear=1.6)
