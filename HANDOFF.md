@@ -126,6 +126,12 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Nothing told by colour alone (item 122; Noah is colour-blind): attack marks differ by their line (`MobTelegraphs.Line`: plain =
+  block, double = parry or roll, barbed = roll away; `_edge` paints it, `_line_of` picks it) and the "!" stands until the blow.
+  Rarity is 0 to 4 small diamonds (`UiTheme.draw_pips`, drawn by every ItemGlyph; `UiTheme.pips` beside plain text) and the same
+  diamonds stand in the light over loot, with the bag's arrow under them for "better than yours" (`pips` in loot_beam.gdshader).
+  Better or worse in a comparison is an arrow (`UiTheme.difference`). New things of either kind must do the same.
+  Pictures in 1 min: /mnt/project-files/overnight/tools/marks122.gd, bag122.gd, fight122.gd. Test: combat_depth_test.
 - People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
   the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
   (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,
@@ -5284,6 +5290,9 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - `LootKit.surf()` picks one outward side for the whole surface (round things by the room inside, sheets toward +Z). After changing anything in
   `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
 - `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
+- A dark sheet that makes a recess look deep (`ancient_dark`, `coal`, `void` at the back of shelves, hearths, doorways) needs stone BEHIND it when one
+  can walk round: from outside it is a flat black panel (Dec 30, the old library's shelves, a chimney, the grave doors). hole_check can't see
+  this, since nothing is open. Beyond the Wall all such sheets sit inside something solid.
 - **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
   round (`--scene=outpost|inside|items|beyond|castles|climb`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
   narrows beyond; two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
