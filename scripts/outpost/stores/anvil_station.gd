@@ -52,6 +52,7 @@ var _pumping := false
 var _swing := 1.0               # 0 the hammer is down .. 1 back up
 var _gap := 0.0                 # a breath between two blows
 var _spray: CPUParticles3D
+var _flash: CPUParticles3D
 var _shown: Node3D
 var _hammer_rest := Transform3D()
 var _hot_rest := Transform3D()
@@ -144,7 +145,26 @@ func _enter() -> void:
 	_spray.initial_velocity_min = 0.8
 	_spray.initial_velocity_max = 3.2
 	_spray.gravity = Vector3(0, -7.0, 0)
+	# drawn out along their flight
+	var streak := BoxMesh.new()
+	streak.size = Vector3(0.0035, 0.034, 0.0035)
+	var glowing := StandardMaterial3D.new()
+	glowing.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glowing.vertex_color_use_as_albedo = true
+	glowing.albedo_color = Color(2.6, 1.7, 0.8)
+	glowing.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glowing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	streak.material = glowing
+	_spray.mesh = streak
+	_spray.particle_flag_align_y = true
+	_spray.scale_amount_min = 0.5
+	_spray.scale_amount_max = 1.5
 	rooms.add_child(_spray)
+	_flash = rooms.sparks(1, 0.16, 0.42, Color(1.0, 0.72, 0.36))
+	_flash.one_shot = true
+	_flash.gravity = Vector3.ZERO
+	_flash.initial_velocity_max = 0.0
+	rooms.add_child(_flash)
 	_hud.visible = true
 	_hud.modulate.a = 0.0
 	create_tween().tween_property(_hud, "modulate:a", 1.0, 0.4).set_delay(0.3)
@@ -178,7 +198,7 @@ func _tidy() -> void:
 		player.look.visible = true
 	set_process(false)
 	_hud.visible = false
-	for n: Node in [cam, _spray, _shown]:
+	for n: Node in [cam, _spray, _flash, _shown]:
 		if is_instance_valid(n):
 			n.queue_free()
 	_shown = null
@@ -186,6 +206,8 @@ func _tidy() -> void:
 		rooms.parts.Hammer.transform = _hammer_rest
 		rooms.parts.Hot.transform = _hot_rest
 		rooms.parts.Hot.visible = false
+		rooms.parts.Hand.visible = false
+		_stir(0.0)
 		rooms.bellows(1.0)
 	_hold(false)
 	Input.mouse_mode = _mouse
@@ -281,6 +303,7 @@ func _begin_heat() -> void:
 	# its tip in the fire, its tang toward the smith
 	_place("Hot", Transform3D(Basis(Vector3.UP, deg_to_rad(14.0)) * Basis(Vector3.BACK, deg_to_rad(-7.0)), c + Vector3(-0.30, 0.075, 0.02)))
 	_place("Hammer", _hammer_rest)
+	(rooms.parts.Hand as Node3D).visible = false
 	_look(c + Vector3(-1.28, 0.70, 0.62), c + Vector3(0.05, 0.02, -0.12))
 
 
@@ -309,7 +332,10 @@ func _pose_hammer() -> void:
 	# the handle runs from the smith (+Z) to the head; the head is 0.29 along it, and strikes with its flat end
 	var lean := Basis(Vector3.UP, deg_to_rad(68.0)) * Basis(Vector3.BACK, deg_to_rad(lerpf(4.0, 58.0, up)))
 	var head := lean * Vector3(0.29, -0.095, 0.0)
-	_place("Hammer", Transform3D(lean * _in_hand, at - head + Vector3(0, 0.004 + 0.12 * up, 0.04 * up)))
+	(rooms.parts.Hand as Node3D).visible = true
+	var held := Transform3D(lean * _in_hand, at - head + Vector3(0, 0.004 + 0.12 * up, 0.04 * up))
+	_place("Hammer", held)
+	_place("Hand", held)
 
 
 func _struck(value: float, word: String) -> void:
@@ -322,8 +348,12 @@ func _struck(value: float, word: String) -> void:
 	warmth = maxf(0.45, warmth - 0.07)
 	var at := mark(blow)
 	_spray.position = at
-	_spray.amount = int(18 + 44 * value)
+	_spray.amount = int(30 + 60 * value)
 	_spray.restart()
+	_flash.position = at + Vector3(0, 0.03, 0)
+	_flash.scale_amount_min = 0.5 + 0.5 * value
+	_flash.scale_amount_max = 0.5 + 0.5 * value
+	_flash.restart()
 	_shake = 0.35 + 0.65 * value
 	_ring_player.stream = _anvils.pick_random()
 	_ring_player.pitch_scale = randf_range(0.97, 1.04) * (1.0 if value > 0.5 else 0.88)
@@ -412,6 +442,7 @@ func _do_strike(delta: float) -> void:
 
 func _begin_quench() -> void:
 	step = "quench"
+	(rooms.parts.Hand as Node3D).visible = false
 	done_t = 0.0
 	_place("Hammer", _hammer_rest)
 	var s: Vector3 = rooms.spots.steam[0]
@@ -423,26 +454,33 @@ func _do_quench(delta: float) -> void:
 	done_t += delta
 	var s: Vector3 = rooms.spots.steam[0]
 	var down := smoothstep(0.45, 0.8, done_t)
-	_place("Hot", Transform3D(Basis(Vector3.BACK, deg_to_rad(lerpf(-20.0, -4.0, down))), s + Vector3(-0.12, lerpf(0.42, -0.02, down), 0.0)))
+	_place("Hot", Transform3D(Basis(Vector3.BACK, deg_to_rad(lerpf(-24.0, -15.0, down))), s + Vector3(-0.12, lerpf(0.46, 0.035, down), 0.0)))
 	if before < 0.7 and done_t >= 0.7:
 		Sfx.play(self, "pour", 1.7, -5.0)
 		Sfx.play(self, "boil", 1.8, -9.0)
 		_cloud(s)
 	if done_t > 0.7:
-		warmth = maxf(0.0, warmth - delta * 0.9)
+		warmth = maxf(0.0, warmth - delta * 0.45)
+	_stir(smoothstep(0.65, 0.85, done_t) * (1.0 - smoothstep(1.4, 2.6, done_t)))
 	if done_t > 2.3:
 		_done()
 
 
-## Steam off the water: three sheets of wisps that swell up and thin out.
+## How hard the water boils round the blade, and the blade's red in it.
+func _stir(boil: float) -> void:
+	rooms.water.set_shader_parameter("boil", boil)
+	rooms.water.set_shader_parameter("hot", Rooms.iron(warmth) * boil)
+
+
+## Steam off the water: sheets of wisps that swell up and thin out.
 func _cloud(at: Vector3) -> void:
-	for i in 3:
-		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.2 * i, -0.03, 0.06 - 0.06 * i), Vector2(0.34, 0.9 + 0.2 * i), Color(0.90, 0.88, 0.88), 0.0)
+	for i in 6:
+		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.15 + 0.09 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.30 + 0.04 * (i % 2), 0.75 + 0.13 * (i % 4)), Color(0.95, 0.90, 0.85), 0.0)
 		var sheet: Node = rooms.get_child(-1)
 		var tw := create_tween()
-		tw.tween_interval(0.06 * i)
-		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 0.0, 0.75, 0.25)
-		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 0.75, 0.0, 2.2)
+		tw.tween_interval(0.05 * i)
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 0.0, 1.6, 0.2)
+		tw.tween_method(func(v: float) -> void: m.set_shader_parameter("thick", v), 1.6, 0.0, 2.4)
 		tw.tween_callback(func() -> void:
 			rooms.forget(sheet)
 			sheet.queue_free())

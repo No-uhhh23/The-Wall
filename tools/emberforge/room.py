@@ -18,13 +18,13 @@ def roofline(z): return np.interp(np.abs(z), [D - SLOPE, D], [TOP, EAVES])
 def openings(side): return [(u - WW / 2 - .10, u + WW / 2 + .10, WY - WH / 2 - .10, WY + WH / 2 + .10) for s, u in WINDOWS if s == side] + ([(-DW / 2 - .02, DW / 2 + .02, FLOOR, DH + .02)] if side == 'front' else [])
 def soot(V):
     """How black things are, nearest the hearth and up under the roof."""
-    V = A(V).reshape(-1, 3); q = np.exp(-(((V - [4.6, 2.6, .3]) / [1.5, 2.2, 1.6]) ** 2).sum(1)); return np.clip(1 - .62 * q - .22 * np.clip((V[:, 1] - 3.4) / 2.4, 0, 1), .25, 1)[:, None]
+    V = A(V).reshape(-1, 3); q = np.exp(-(((V - [4.6, 2.6, .3]) / [1.5, 2.2, 1.6]) ** 2).sum(1)); return np.clip(1 - .80 * q - .26 * np.clip((V[:, 1] - 3.4) / 2.4, 0, 1), .25, 1)[:, None]
 
 
 def masonry(k, side, y0, y1, holes, seed):
     """Cut stones laid in courses, each a little proud of its mortar and dressed by hand."""
     g = np.random.default_rng(seed); W_ = R.hd if side in ('left', 'right') else R.hw; y = y0; i = 0; o = R.inward(side)
-    tones = [A(.47, .44, .41), A(.42, .40, .39), A(.51, .47, .43), A(.44, .40, .37), A(.40, .385, .385)]
+    tones = [A(.455, .425, .39), A(.43, .405, .38), A(.475, .44, .40), A(.44, .405, .37), A(.425, .40, .385)]
     while y < y1 - .05:
         h = min(g.uniform(.20, .34), y1 - y); h = y1 - y if y1 - y - h < .12 else h; i += 1; u = -W_ + .02 - g.uniform(0, .4)
         spans = [(-W_ + .02, W_ - .02)]
@@ -39,7 +39,7 @@ def masonry(k, side, y0, y1, holes, seed):
                 X, Y = np.meshgrid(p + .006 + (q - p - .012) * np.clip(e(n + 1, q - p), 0, 1), y + .006 + (h - .012) * np.clip(e(m + 1, h), 0, 1)); nx, ny = X.shape[1], X.shape[0]
                 rim = np.zeros_like(X); rim[1:-1, 1:-1] = 1.; sd = int(g.integers(9999)); lift = g.uniform(.014, .042); V0 = np.stack([X, Y, X * 0], -1).reshape(-1, 3)
                 off = rim * (lift + .016 * noise3(V0 + [sd % 97, 0, 0], sd, 5.).reshape(X.shape) + .007 * noise3(V0, sd + 1, 13.).reshape(X.shape)); V = R.pt(side, X, Y, off - .004).reshape(-1, 3)
-                F = quads(ny, nx); a_, b_, c_ = V[F[len(F) // 2]]; t = tones[int(g.integers(5))] * g.uniform(.84, 1.12) * soot(V) * (1 - .25 * np.clip(.9 - V[:, 1:2], 0, 1))
+                F = quads(ny, nx); a_, b_, c_ = V[F[len(F) // 2]]; t = tones[int(g.integers(5))] * g.uniform(.93, 1.06) * soot(V) * (1 - .25 * np.clip(.9 - V[:, 1:2], 0, 1))
                 k.add(V, F, np.stack([X, -Y], -1).reshape(-1, 2), 'stone', t, flip=bool(np.cross(b_ - a_, c_ - a_) @ o < 0), crease=50.)
         y += h
 
@@ -99,8 +99,8 @@ def floor(k):
             if b - a < .06: continue
             n, m = max(4, int((b - a) / .14) + 2), max(4, int(d / .14) + 2); e = lambda n_, L: np.r_[0, .014 / L, np.linspace(0, 1, n_)[1:-1], 1 - .014 / L, 1]
             X, Z = np.meshgrid(a + .006 + (b - a - .012) * e(n, b - a), z + .006 + (d - .012) * e(m, d)); rim = np.zeros_like(X); rim[1:-1, 1:-1] = 1; P = np.stack([X, X * 0, Z], -1).reshape(-1, 3); sd = k.seed()
-            y = FLOOR - .022 + rim * (.022 + k.u(-.003, .003) + .0035 * noise3(P, sd, 4.).reshape(X.shape)); P[:, 1] = y.ravel(); black = np.exp(-(((P - [3.6, 0, .3]) / [1.5, 9, 1.7]) ** 2).sum(1))[:, None]
-            k.add(P, quads(*X.shape), P[:, [0, 2]], 'stone', A([(.44, .41, .385), (.40, .38, .37), (.48, .44, .40)][int(k.u(0, 3))]) * k.u(.86, 1.12) * (1 - .55 * black), flip=True, crease=50., gloss=1.4)
+            y = FLOOR - .022 + rim * (.022 + k.u(-.003, .003) + .0035 * noise3(P, sd, 4.).reshape(X.shape)); P[:, 1] = y.ravel(); black = np.exp(-(((P - [3.3, 0, .3]) / [1.5, 9, 1.8]) ** 2).sum(1))[:, None]; a_ = np.exp(-((np.hypot(P[:, 0] - 1.95, P[:, 2] - .15) - .55) / .38) ** 2)[:, None]; black = np.clip(black + a_ * (.55 + .45 * noise3(P, 17, 5.)[:, None]), 0, 1); path = np.exp(-((P[:, 0] - .15 * P[:, 2]) / .62) ** 2)[:, None] * np.clip((P[:, 2:] + 2.2) / 1.5, 0, 1)
+            k.add(P, quads(*X.shape), P[:, [0, 2]], 'stone', A([(.44, .41, .385), (.40, .38, .37), (.48, .44, .40)][int(k.u(0, 3))]) * k.u(.92, 1.07) * (1 - .46 * black) * (1 + .20 * path), flip=True, crease=50., gloss=1.4)
         z += d
 
 
@@ -250,9 +250,11 @@ def anvil(k):
             with k.at((0, .255, .079)): k.relief(.085, .085, H * .35, 'metal', SOOT * 2.0, res=.004, keep=.6, cut=.001)
         for sg in (-1, 1): strap(k, [(sg * .15, .52, .15), (sg * .18, .515, .26), (sg * .185, .30, .325)], .04, .007, SOOT, 0, (0, .4, 1))
         k.spot('anvil', (0, .505 + .309, 0)); k.box((-.36, 0, -.32), (.36, .82, .32))
-        with k.group('Hammer', (.13, .845, .02)), k.at((.13, .845, .02), yaw=62, pitch=90): hammer(k, .44, 1.25, STEEL * .85, OX)
+        with k.group('Hammer', (.13, .845, .02)), k.at((.13, .845, .02), yaw=62, pitch=90): sledge(k)
+        with k.group('Hand', (.13, .845, .02)), k.at((.13, .845, .02), yaw=62, pitch=90): glove(k)
         # the piece being worked on, only there while somebody works it
         with k.group('Hot', (0, .826, 0)), k.at((.02, .826, 0), yaw=4, pitch=90): blade(k, .62, .060, x0=-.22, t=.016, tint=hexc('ffb060'), emit=lambda q: np.clip(1.05 - .5 * q, 0, 1), fuller=False); k.block((-.30, 0, 0), (.20, .024, .012), 'metal', tint=SOOT)
+        with k.group('Hot', (0, .826, 0)), k.at((-.56, .826, .004), roll=-3): tongs(k, .72, SOOT * 1.5); glove(k, -.30, .030, (-.60, -.10, .30))
     # hammers in a rail round the stump, a swage block and tongs on the floor
     for i, a in enumerate((205, 235, 268, 300)):
         d = A(np.cos(np.radians(a)), 0, np.sin(np.radians(a))); p = A(ax, FLOOR + .34, az) + d * .37
@@ -265,10 +267,10 @@ def trough(k):
     with k.at((2.20, FLOOR, -1.62), yaw=6):
         for z in (-.26, .26): k.block((0, .25, z), (1.20, .50, .10), 'stone', tint=(.40, .39, .41), r=.03, cross=3, step=.08)
         for x in (-.56, .56): k.block((x, .25, 0), (.11, .50, .50), 'stone', tint=(.42, .40, .41), along=2, r=.03, cross=3, step=.08)
-        k.block((0, .09, 0), (1.1, .1, .46), 'stone', tint=(.2, .2, .22), cross=0); X, Z = np.meshgrid(np.linspace(-.52, .52, 16), np.linspace(-.22, .22, 8)); V = np.stack([X, .40 + .003 * np.sin(X * 23 + Z * 11), Z], -1).reshape(-1, 3); k.add(V, quads(8, 16), V[:, [0, 2]], 'glaze', (.07, .10, .13), flip=True, crease=80., gloss=2.)
+        k.block((0, .09, 0), (1.1, .1, .46), 'stone', tint=(.2, .2, .22), cross=0)      # (the water is the game's: EmberforgeRooms)
         for x in (-.35, .35): k.block((x, .02, 0), (.14, .10, .66), 'walnut', tint=OAK * .7, along=2)
-        k.spot('steam', (.1, .42, 0)); k.box((-.62, 0, -.32), (.62, .55, .32)); strap(k, [(-.40, .10, .312), (-.40, .505, .312)], .05, .008, BLACK, 3); strap(k, [(.40, .10, .312), (.40, .505, .312)], .05, .008, BLACK, 3)
-        with k.at((-.12, .50, .02), yaw=70, roll=0, pitch=0), k.at(roll=-32): tongs(k, .70, SOOT * 1.3)
+        k.spot('steam', (.1, .42, 0)); k.spot('water', (0, .40, 0)); k.box((-.62, 0, -.32), (.62, .55, .32)); strap(k, [(-.40, .10, .312), (-.40, .505, .312)], .05, .008, BLACK, 3); strap(k, [(.40, .10, .312), (.40, .505, .312)], .05, .008, BLACK, 3)
+        with k.at((-.50, .50, .02), yaw=70, roll=0, pitch=0), k.at(roll=-32): tongs(k, .70, SOOT * 1.3)
     with k.at((1.25, FLOOR, -1.75)): cask(k, (0, 0, 0), .21, .52); k.box((-.22, 0, -.22), (.22, .55, .22))
     for i in range(7):                                                          # bar stock standing in the cask
         a = i * 2.4; d = A(np.cos(a), 0, np.sin(a)) * .11; k.tube([A(1.25, FLOOR + .08, -1.75) + d * .6, A(1.25, FLOOR + k.u(.95, 1.35), -1.75) + d * 1.7], k.u(.008, .013), 'metal', 6, tint=SOOT * k.u(1., 1.8))
@@ -287,7 +289,7 @@ def counter(k):
             k.board((sx * (L / 2 - .05), 0, dp / 2 - .04), (sx * (L / 2 - .05), h - .06, dp / 2 - .04), .13, .13, 'walnut', up=(0, 0, 1), wear=2., tint=OAK * .8)
         for y in (.13, .80): strap(k, [(-L / 2 - .02, y, dp / 2 - .020), (L / 2 + .02, y, dp / 2 - .020)], .065, .009, BLACK * 1.2, 21)
         k.board((-L / 2 + .02, .45, -dp / 2 + .16), (L / 2 - .02, .45, -dp / 2 + .16), .34, .035, 'wood', tint=OAK * .8)
-        k.board((-L / 2 - .10, h - .03, 0), (L / 2 + .10, h - .03, 0), dp + .12, .085, 'stone', tint=(.30, .29, .33), wear=1.6, r=.022, step=.09, cross=6, gloss=1.8, round=(.10, .10))
+        k.board((-L / 2 - .10, h - .03, 0), (L / 2 + .10, h - .03, 0), dp + .12, .085, 'stone', tint=(.36, .33, .31), wear=1.6, r=.022, step=.09, cross=6, gloss=1.8, round=(.10, .10))
         H = flamemark(.46, .46)
         with k.at((0, .465, dp / 2 - .026)): k.lathe([(0, 0), (.275, 0), (.285, .012), (.275, .022), (.25, .022), (.245, .016), (0, .016)], 'metal', 40, SOOT * 1.2, flip=None) if False else None; k.relief(.52, .52, H, 'metal', BRASS * 1.25, res=.007, keep=.5, cut=.002, gloss=1.4)
         for sx in (-1, 1):
@@ -494,6 +496,29 @@ def overhead(k):
         with k.at((x, 3.42, -D + .142)): k.relief(.56, .56, flamemark(.56, .56) * .35, 'linen', hexc('e8b04c'), res=.008, keep=.5, cut=.0008)
 
 
+def litter(k):
+    """What a day's work leaves: scale round the stump, sacks of coal, a crate of scrap, blades waiting their turn."""
+    ax, _, az = ANVIL
+    for i in range(90):
+        a = k.u(0, 6.283); q = .42 + abs(k.r.normal()) * .30; p = (ax + np.cos(a) * q, FLOOR + .004, az + np.sin(a) * q)
+        with k.at(p, yaw=k.u(0, 360)): k.block((0, 0, 0), (k.u(.012, .034), .003, k.u(.008, .018)), 'metal', tint=SOOT * k.u(.7, 1.3), cross=0, step=1.)
+    for x, z, h, y in ((2.72, 1.98, .46, 20), (2.36, 2.22, .38, -35)):
+        with k.at((x, FLOOR, z), yaw=y):
+            k.lathe([(0, 0), (.17, .0), (.215, .06), (.225, h * .5), (.20, h * .82), (.185, h * .93), (.215, h), (.205, h + .012), (.17, h * .95), (.10, h * .92), (0, h * .92)], 'linen', 26, (.27, .235, .20), wob=.09)
+            for i in range(26): a = i * 2.4; q = .155 * np.sqrt(i / 26); k.ball((np.cos(a) * q, h * .99 + .07 * (1 - q / .16), np.sin(a) * q), (k.u(.022, .04),) * 3, 'stone', 1, A(.17, .165, .17) * k.u(.8, 1.4), lump=.2, f=9., gloss=1.6)
+            k.box((-.2, 0, -.2), (.2, h, .2))
+    for i in range(22): k.ball((2.5 + k.r.normal() * .26, FLOOR + .015, 1.72 + k.r.normal() * .16), (k.u(.012, .03),) * 3, 'stone', 1, A(.10, .09, .09) * k.u(.8, 1.4), lump=.2, f=9.)
+    with k.at((.62, FLOOR, -1.62), yaw=-12):                                     # the scrap crate: offcuts, shoes, a snapped blade
+        for y in (.07, .20):
+            for s_ in (-1, 1): k.board((-.29, y, s_ * .20), (.29, y, s_ * .20), .115, .022, 'wood', up=(0, 0, 1), wear=2., tint=OAK * k.u(.7, .95)); k.board((s_ * .29, y, -.20), (s_ * .29, y, .20), .115, .022, 'wood', up=(1, 0, 0), wear=2., tint=OAK * k.u(.7, .95))
+        k.block((0, .03, 0), (.56, .03, .38), 'wood', tint=OAK * .5)
+        for i in range(14):
+            with k.at((k.u(-.2, .2), .10 + .012 * i, k.u(-.12, .12)), yaw=k.u(0, 360), pitch=k.u(60, 120), roll=k.u(-14, 14)): [lambda: horseshoe(k, .062, SOOT * 1.6), lambda: k.block((0, 0, 0), (k.u(.12, .3), .022, .022), 'metal', tint=SOOT * k.u(1.2, 2.)), lambda: blade(k, .30, .05, tint=STEEL * .6, tip=.4)][i % 3]()
+        k.box((-.31, 0, -.22), (.31, .34, .22))
+    for i in range(3):                                                          # rough blades leaning on the hearth's end, still black
+        with k.at((2.98 - .02 * i, FLOOR + .02, 1.02 + .17 * i), roll=77 + 2 * i): blade(k, .74, .058, tint=SOOT * (1.5 + .4 * i), fuller=False)
+
+
 def make(k):
-    shell(k); hearth(k); bellows(k); anvil(k); trough(k); counter(k); weaponwall(k); backbench(k); grindstone(k); splitstone(k); corner(k); polearms(k); overhead(k)
+    shell(k); hearth(k); bellows(k); anvil(k); trough(k); counter(k); weaponwall(k); backbench(k); grindstone(k); splitstone(k); corner(k); polearms(k); overhead(k); litter(k)
     k.spot('keeper', (-2.05, FLOOR, 1.02)); k.spot('smith', (ANVIL[0], FLOOR, ANVIL[2] + .72))

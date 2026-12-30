@@ -13,6 +13,7 @@ var heat := 0.0                 # how hot the piece on the anvil is: 0 black, 1 
 var _blaze := 0.0
 ## 1 while someone leans over the coals: eyes get used to the glare.
 var close := 0.0
+var water: ShaderMaterial
 var _close := 0.0
 var _fire: ShaderMaterial
 var _embers: CPUParticles3D
@@ -28,8 +29,10 @@ func _init() -> void:
 
 func _furnish() -> void:
 	(parts.Hot as Node3D).visible = false
+	(parts.Hand as Node3D).visible = false
+	_fill_trough()
 	_burn()
-	_hearth_lamp = people_lamp(Vector3(2.9, 1.5, 0.3), 6.5, Color(1.0, 0.52, 0.22), 1.9)
+	_hearth_lamp = people_lamp(Vector3(2.9, 1.5, 0.3), 6.5, Color(1.0, 0.52, 0.22), 2.6)
 	people_lamp(Vector3(-1.5, 2.7, 1.9), 5.0, Color(1.0, 0.76, 0.50), 1.2)
 	people_lamp(Vector3(-2.6, 2.4, -1.6), 4.6, Color(1.0, 0.76, 0.50), 0.8)
 	people_lamp(Vector3(3.4, 1.3, 2.4), 2.6, Color(0.60, 0.46, 1.0), 0.9)
@@ -50,6 +53,21 @@ func _furnish() -> void:
 	_crackle.position = spots.coals[0]
 	add_child(_crackle)
 	_crackle.play()
+
+
+## Water in the quenching trough. AnvilStation stirs it (water: "hot", "boil").
+func _fill_trough() -> void:
+	water = ShaderMaterial.new()
+	water.shader = preload("res://art/shaders/forge_water.gdshader")
+	water.set_shader_parameter("room", load("res://models/emberforge/room_ground.png"))
+	water.set_shader_parameter("house_basis", global_basis.orthonormalized())
+	var q := PlaneMesh.new()
+	q.size = Vector2(1.02, 0.42)
+	var mi := card(q, water, "Water")
+	mi.position = spots.water[0]
+	mi.rotation.y = deg_to_rad(6.0)
+	add_child(mi)
+	_mats.append(water)      # lamps and sky reach it like everything else
 
 
 ## Flames standing in the coals, and embers going up under the hood.

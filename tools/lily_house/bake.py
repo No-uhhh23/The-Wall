@@ -124,7 +124,7 @@ def main(spp=96, out='/tmp/lily_bake', like=None):
     for f, d in obs.items():
         for (g, s), o in d.items():
             if g in ('QuiltTucked',): o.hide_render = True
-            if g in ('Hot', 'Hammer', 'ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
+            if g in ('Hot', 'Hammer', 'Hand', 'ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
     sc.cycles.samples = max(spp // 3, 1); sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.sample_clamp_indirect = 3; sc.cycles.use_adaptive_sampling = False
     b = sc.render.bake; b.target = 'VERTEX_COLORS'; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; sc.world.light_settings.distance = .10
     print('scene %.0f s' % (time.time() - t0), flush=True); res = {}

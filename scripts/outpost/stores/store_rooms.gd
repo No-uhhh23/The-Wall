@@ -113,6 +113,8 @@ func _material(kind: String) -> ShaderMaterial:
 	m.set_shader_parameter("room", load("res://models/%s/room_ground.png" % store))
 	m.set_shader_parameter("house_basis", global_basis.orthonormalized())
 	m.set_shader_parameter("lamp_tone", warmth_seen)
+	if kind == "house":
+		m.set_shader_parameter("calm_stone", 0.6)
 	if kind == "picture":
 		m.set_shader_parameter("pictures", preload("res://art/lily/pictures.webp"))
 	_mats.append(m)

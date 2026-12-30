@@ -3,13 +3,17 @@ shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 #include "res://art/shaders/include/lily_house.gdshaderinc"
 
+uniform float calm_stone = 0.0;      // 1 = big quiet planes in place of a rough hide (the stores)
+
 void vertex() {
 	#include "res://art/shaders/include/lily_vertex.gdshaderinc"
 }
 
 void fragment() {
 	vec4 rel = texture(relief, vec3(UV, v_layer));
-	vec3 col = lifted(texture(surfaces, vec3(UV, v_layer)).rgb * v_tint);
+	float calm = abs(v_layer - STONE) < 0.5 ? calm_stone : 0.0;
+	rel.xyz = mix(rel.xyz, vec3(0.5), vec3(calm, calm, calm * 0.7));
+	vec3 col = lifted(texture(surfaces, vec3(UV, v_layer), calm * 3.0).rgb * v_tint);
 	if (abs(v_layer - PLASTER) < 0.5) {      // a second, finer coat, so the walls stay crisp up close
 		vec2 at = UV * 5.3 + 0.37;
 		vec4 grit = textureGrad(relief, vec3(at, v_layer), dFdx(at), dFdy(at));

@@ -69,6 +69,28 @@ def hammer(k, l=.42, s=1., tint=SOOT, wrap=HIDE, face=True):
     with k.at((x, 0, 0)): k.lathe(prof, 'metal', 8, tint, crease=32., gloss=1.2)
 
 
+def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
+    """The forging hammer: a squared head with a wide face, drawn in to a blunt peen."""
+    haft(k, l, .016, wrap=wrap, x0=-l * .32); x = l * .66; h = .095
+    with k.at((x, 0, 0)):
+        k.block((0, -.012, 0), (.056, .085, .056), 'metal', tint=tint * .62, along=1, r=.008, cross=3, step=.03, gloss=1.1)
+        k.block((0, -.072, 0), (.066, .046, .066), 'metal', tint=tint * .95, along=1, r=.010, cross=3, step=.02, gloss=1.6)
+        k.board((0, .028, 0), (0, h, 0), .056, .050, 'metal', up=(0, 0, 1), tint=tint * .62, taper=.55, r=.008, cross=3, step=.02, gloss=1.1)
+        k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
+
+
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.33, .235, .165)):
+    """A leather glove shut round a haft that runs along X, its forearm going back to `arm`."""
+    k.ball((x, .004, .030), (.054, .044, .026), 'linen', 3, tint, lump=.05, f=9., power=2.4)
+    for i in range(4):                                                          # fingers shut round the wood
+        a = np.linspace(np.radians(60), np.radians(-215), 14); q = r + .013; px = x + .037 - i * .0245
+        k.tube(np.c_[np.full(14, px) + .003 * np.sin(a), np.sin(a) * q, np.cos(a) * q], np.r_[np.full(12, .0132 - .0008 * i), .0115, .008], 'linen', 9, n=26, tint=tint * (1.04 - .05 * (i % 2)), tips=True)
+    k.tube([(x - .035, .024, .030), (x + .005, .036, .012), (x + .038, .030, -.010), (x + .052, .020, -.018)], [.016, .0155, .0135, .010], 'linen', 9, n=16, tint=tint * 1.06, tips=True)
+    a, b = A(x - .040, -.004, .030), A(arm); d = b - a
+    k.tube([a, a + d * .18, a + d * .42], [.032, .037, .050], 'linen', 16, n=10, tint=tint * .94, tips=True); k.tube([a + d * .39, a + d * .43], [.052, .053], 'linen', 16, n=3, tint=tint * .6)
+    k.tube([a + d * .36, a + d * .6, b], [.043, .050, .056], 'linen', 16, n=14, tint=(.52, .47, .40), rough=.05)
+
+
 def maul(k, l=1.0, s=1., tint=BLUED, fit=BRASS):
     haft(k, l, .021, wrap=OX); x = l - .19
     k.block((x, 0, 0), (.13 * s, .25 * s, .13 * s), 'metal', tint=tint, along=1, r=.022, cross=3, step=.05, gloss=1.2)

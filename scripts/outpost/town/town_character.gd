@@ -819,6 +819,16 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	W.ingots(p, Vector3.ZERO, 0, "iron", 5)
 	_unzoom(p)
 	TownDetails.cart_wheel(p, Vector3(b.door_x - side * 3.2, 0, b.hd + 0.3), Vector3(1, 0, 0))
+	# a fire basket on either side of the porch, so the front says what is done inside
+	for s: float in [-1.0, 1.0]:
+		var f := Vector3(b.door_x + s * 2.05, 0, b.hd + 0.62)
+		for k in 3:
+			var a := TAU * k / 3.0 + 0.4
+			tm.tube([f + Vector3(cos(a) * 0.30, 0, sin(a) * 0.30), f + Vector3(cos(a) * 0.07, 0.55, sin(a) * 0.07), f + Vector3(cos(a) * 0.27, 1.02, sin(a) * 0.27)], [0.022, 0.024, 0.018], "iron", 5)
+		tm.lathe(f + Vector3(0, 0.80, 0), [Vector2(0.10, 0), Vector2(0.24, 0.10), Vector2(0.29, 0.26), Vector2(0.26, 0.26), Vector2(0.20, 0.12), Vector2(0, 0.08)], 10, "iron")
+		W.coal_pile(p, f + Vector3(0, 0.93, 0), r, 0.24)
+		p.flame(f + Vector3(0, 1.02, 0), 0.42, 0.55)
+		b.lights.append([f + Vector3(0, 1.35, 0.15), Color(1.0, 0.55, 0.25), 1.1, 5.5])
 
 
 ## Wallstone Armory: a little keep. Battlements for a roof, bartizans on the
