@@ -3153,6 +3153,8 @@ still plays it.
   "?" signs, quest/beacon/romance marks, chapter titles. Kept: Stash, gates, way
   home, own marks, map-fragment X's, land the player asked the way to
   (`OutpostHosts.set_waypoint(..., asked = true)`).
+- Gold is not a quest matter: it stands on the day and hour's plate, top left
+  (`ClockHud`), with the inn nights paid ahead (Noah, Dec 30).
 - Test: `tests/quest_corner_test.gd -- town|beyond [OUTDIR]` (xvfb, ~3 min).
 
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
