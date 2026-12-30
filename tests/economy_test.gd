@@ -36,6 +36,7 @@ func _run() -> void:
 	PlayerData.level = 1
 	_levels()
 	_kill_rewards()
+	_who_pays_how()
 	_relics()
 	_chests()
 	_prices()
@@ -111,12 +112,50 @@ func _kill_rewards() -> void:
 		ok(total > prev, "kills pay more at level %d" % lvl)
 		prev = total
 		if lvl == 1:
-			# Up to 14 since Dec 18: parts and ore are now also spent on weapon upgrades.
-			ok(total >= 4.0 and total <= 15.0, "a level 1 kill pays 4-15 gold of value (%.1f)" % total)
+			# Up to 18 since Dec 30: every kill leaves a part, no gold. The average is over all kinds; the ones a
+			# level 1 hero really meets have the cheapest parts.
+			ok(total >= 4.0 and total <= 18.0, "a level 1 kill pays 4-18 gold of value (%.1f)" % total)
 			if not k.missing.is_empty():
 				print("  NOTE: monster parts without an item entry yet (sell at %d): %s" % [Combat.MONSTER_LOOT_VALUE, ", ".join(k.missing)])
 		if lvl == 40:
 			ok(total >= 15.0 and total <= 45.0, "a level 40 kill pays 15-45 gold of value (%.1f)" % total)
+
+
+## Hides from beasts, gold from people: what falls, and what the Creatures page says falls.
+func _who_pays_how() -> void:
+	for id: StringName in EconomyBalance.PURSES:
+		ok(MobCatalog.MOBS.has(id), "%s, who carries gold, exists" % id)
+	for id: StringName in MobCatalog.MOBS:
+		if EconomyBalance.has_purse(id):
+			continue
+		var m := _spawn(id, 30)
+		var gold := 0
+		var coins := false
+		for i in 400:
+			gold += EconomyBalance.kill_gold(m)
+			coins = coins or m.roll_loot().any(func(e: Dictionary) -> bool:
+				return e.id == "old_coin" or LootCatalog.ITEMS.get(StringName(e.id), ["", ""])[1] == "treasure" and not m.is_boss and not m.def.loot.any(func(l: Array) -> bool: return l[0] == e.id))
+		ok(gold == 0 and not coins, "%s has no gold on it" % id)
+		m.free()
+	var boar := _spawn(&"thornback_boar", 1)
+	var n := 4000
+	var empty := 0
+	var got := {"boar_hide": 0, "thorn_tusk": 0}
+	for i in n:
+		var ids := boar.roll_loot().map(func(e: Dictionary) -> String: return e.id)
+		empty += 0 if "boar_hide" in ids or "thorn_tusk" in ids else 1
+		for k: String in got:
+			got[k] += 1 if k in ids else 0
+	ok(empty == 0, "every boar leaves a hide or a tusk (%d of %d did not)" % [empty, n])
+	for c: Array in EconomyBalance.part_chances(boar.def.loot):
+		print("  boar: %s %.0f%%, listed as %.0f%%" % [c[0], 100.0 * got[c[0]] / n, 100.0 * c[1]])
+		ok(absf(float(got[c[0]]) / n - c[1]) < 0.04, "%s falls as often as the Creatures page says" % c[0])
+	Combat.on_monster_death(boar, null)
+	var bag := get_first_node_in_group("loot_bags") as LootBag
+	ok(bag != null and bag.gold == 0 and not bag.items.is_empty(), "a dead boar's light holds parts and no gold")
+	if bag:
+		bag.free()
+	boar.free()
 
 
 func _relics() -> void:

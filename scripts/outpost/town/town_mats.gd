@@ -421,6 +421,9 @@ static func get_mat(key: String) -> Material:
 		gm.shader = load("res://art/shaders/%s.gdshader" % key)
 		if key in ["spill", "splash", "rapid"]:
 			gm.render_priority = 1      # after the pool it falls into, which would cover it
+		elif key == "bath_water":
+			for sheet: String in ["koi_paint", "koi_relief", "glaze"]:
+				gm.set_shader_parameter(sheet, load("res://art/textures/bath/%s.png" % sheet))
 		m = gm
 	elif key == "still_water":
 		# a bath or a trough: knee deep, green-blue, hardly a ripple

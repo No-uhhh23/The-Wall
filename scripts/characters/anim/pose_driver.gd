@@ -333,6 +333,7 @@ func _step(delta: float) -> void:
 	_sip_layer(delta)
 	_touch_layer(delta)
 	_push_layer(delta)
+	_vault_layer()
 
 
 var _twist := 0.0      # in the saddle: how far chest and arms are turned to the foe
@@ -1125,6 +1126,35 @@ func _touch_layer(delta: float) -> void:
 	var turn := Basis(_touch_out, -up, _touch_out.cross(-up))          # the right palm faces -X, fingers -Y, thumb -Z
 	var wrist := _touch_place + _touch_out * (0.035 * k + 0.12 * (1.0 - _touch_w)) - up * 0.075 * k
 	_place_hand("r", wrist + turn * _seat("r") * k, turn, _touch_w)
+
+
+## On the way into a saddle or out of it (MountVault): over everything else.
+func _vault_layer() -> void:
+	var v: MountVault = look.get("vault")
+	if v == null or _dead:
+		return
+	var w := v.weight()
+	if w < 0.004:
+		return
+	var now := v.pose()
+	for bone: String in now:
+		_set_bone(bone, now[bone], w)
+	var foot := v.foothold()
+	if foot[1] > 0.004:
+		_solve_leg(v.near(), foot[0], foot[1])
+	var k := _tall()
+	for s: String in ["l", "r"]:
+		if _weapon_node("main_hand") and _main_side() == s or s == "l" and _weapon_node("off_hand"):
+			continue
+		var h := v.handhold(s)
+		if h[3] < 0.004:
+			continue
+		var sx := 1.0 if s == "r" else -1.0
+		var fingers: Vector3 = h[1]
+		var back: Vector3 = h[2]
+		var turn := Basis(back * sx, -fingers, (back * sx).cross(-fingers))
+		var wrist: Vector3 = h[0] + back * 0.03 * k - fingers * 0.075 * k
+		_place_hand(s, wrist + turn * _seat(s) * k, turn, h[3])
 
 
 var _push := {}          # "l"/"r" -> {spot: where the palm goes, w, at and out: the last of them, in the look's space}

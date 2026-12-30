@@ -163,7 +163,9 @@ func _plant(title: String, cells: Array[Vector2i]) -> void:
 		return
 	var plan: Variant = await Pace.cached("beyond_scatter" + String({"PlantsNorth": "_north", "PlantsRim": "_rim"}.get(title, "")),
 			stamp,
-			func() -> Variant: return _plan_all(cells), "scatter: plan")
+			func() -> Variant:
+				_find_feet()
+				return _plan_all(cells), "scatter: plan")
 	if plan == null:      # the game was ended while it was being worked out
 		return
 	for cell: Dictionary in plan:
@@ -202,7 +204,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 24
+const PLAN_VERSION := 25
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -286,7 +288,64 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 	_settle_pools(cell)
 	_fallen_rock(origin, cell)
 	cell.items = _share_shapes(cell.items)
+	_settle_rocks(cell)
 	return cell
+
+
+## How much further a rock may be let down so that no piece of it hangs over falling ground, at scale 1.
+## Where that is not enough it is not there at all.
+const SETTLE := {Kind.BOULDER: 0.6, Kind.OUTCROP: 1.1, Kind.SPIRE: 8.0, Kind.HOODOO: 5.0, Kind.BASALT: 2.5, Kind.SALT: 1.5}
+var _feet := {}      # mesh key -> the lowest points of its pieces (BeyondRocks.Shell.feet)
+
+
+func _find_feet() -> void:
+	for kind: int in SETTLE:
+		for v in (_meshes[kind] as Array).size() if _meshes.has(kind) else 0:
+			_feet[kind * 16 + v] = (_meshes[kind][v] as Mesh).get_meta("feet", PackedVector3Array())
+
+
+## Puts every rock down until each of its pieces, the ones fallen beside it too, is in the ground. Done once the
+## shapes are shared out, because only then is it known which shape stands where. The colour's alpha tells the
+## rock shader how even the ground is there: soil heaped round the foot at one height is a stripe on a slope.
+func _settle_rocks(cell: Dictionary) -> void:
+	if _feet.is_empty():
+		return
+	var moved := {}      # where it stands -> how far it came down (INF: gone)
+	for key: int in cell.items.keys():
+		var feet: PackedVector3Array = _feet.get(key, PackedVector3Array())
+		if feet.is_empty():
+			continue
+		var kept: Array = []
+		for it: Array in cell.items[key]:
+			var xf: Transform3D = it[0]
+			var hang := 0.0
+			var into := 0.05 + (0.15 * xf.basis.y.length() if key / 16 in [Kind.BOULDER, Kind.OUTCROP] else 0.0)      # broad undersides: not just touching
+			for p in feet:
+				var w := xf * p
+				hang = maxf(hang, w.y + into - gen.drawn_height_at(w.x, w.z))
+			var at := Vector2(xf.origin.x, xf.origin.z)
+			if hang > float(SETTLE[key / 16]) * xf.basis.y.length():
+				moved[at] = INF
+				continue
+			if hang > 0.0:
+				moved[at] = hang
+				xf.origin.y -= hang
+			var bare := 0.0      # how far its own ground line stands over the real ground
+			for p in feet:
+				var w := xf * Vector3(p.x, 0.0, p.z)
+				bare = maxf(bare, w.y - gen.drawn_height_at(w.x, w.z))
+			var color: Color = it[1]
+			color.a = 1.0 - smoothstep(0.3, 0.9, bare)
+			kept.append([xf, color])
+		if kept.is_empty():
+			cell.items.erase(key)
+		else:
+			cell.items[key] = kept
+	cell.shapes = (cell.shapes as Array).filter(func(sh: Array) -> bool:
+		var at: Vector3 = sh[2]
+		var down: float = moved.get(Vector2(at.x, at.z), 0.0)
+		sh[2] = at - Vector3.UP * (down if is_finite(down) else 0.0)
+		return is_finite(down))
 
 
 ## Moves every pool into the nearest hollow that really holds it, and drops it where there is none. Done once
@@ -699,6 +758,10 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		Kind.BASALT:
 			s = _rng.randf_range(0.8, 1.4)
 			color = Color(0.90, 0.95, 0.98)   # the photo is brown; basalt is grey
+			# The columns stay upright, their feet, tops and fallen drums follow the slope.
+			# Not all the way on a steep one, or the tops turn into blades: _settle_rocks lets it down for the rest.
+			var lie := _fall(x, z, 4.0 * s).limit_length(0.5)
+			basis = Basis(Vector3(1, lie.x, 0), Vector3.UP, Vector3(0, lie.y, 1)) * basis
 			shape_key = "basalt"
 		Kind.VENT:
 			s = size if size > 0.0 else lerpf(0.55, 1.7, pow(_rng.randf(), 1.6))
@@ -793,8 +856,8 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 		"basalt":
 			var q := snappedf(s, 0.2)
 			shape = _shape("basalt_%s" % q, func():
-				var c := CylinderShape3D.new(); c.radius = 3.0 * q; c.height = 5.0 * q; return c)
-			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 2.2 * q, z))
+				var c := CylinderShape3D.new(); c.radius = 3.0 * q; c.height = 8.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 0.7 * q, z))
 		"salt":
 			var q := snappedf(s, 0.2)
 			shape = _shape("salt_%s" % q, func():

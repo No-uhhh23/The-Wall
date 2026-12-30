@@ -476,6 +476,56 @@ static func gold_amount(amount: int, size := 17) -> HBoxContainer:
 
 
 ## Draws a diamond (lozenge) shape, used as bullets, markers and checkboxes.
+## An item's worth without its colour: nothing for a common thing, one diamond for an uncommon one, up to four for a
+## legendary one. Drawn in a row from `at`, the middle of the first. Loot's light carries the same (loot_beam.gdshader).
+const RANK := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4}
+
+
+static func draw_pips(ci: CanvasItem, at: Vector2, rarity: String, r: float) -> void:
+	var n: int = RANK.get(rarity, 0)
+	if n == 0:
+		return
+	var col := rarity_color(rarity).lerp(Color.WHITE, 0.35)
+	for i in n:
+		draw_diamond(ci, at + Vector2(i * r * 2.5, 0), r + 1.5, Color(0.03, 0.025, 0.05, 0.92))
+	for i in n:
+		draw_diamond(ci, at + Vector2(i * r * 2.5, 0), r, col)
+
+
+## The same as a thing of its own, for lines of text without a picture.
+static func pips(rarity: String, r := 3.2) -> Control:
+	var c := Control.new()
+	var n: int = RANK.get(rarity, 0)
+	c.custom_minimum_size = Vector2(n * r * 2.5, r * 2.0)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.visible = n > 0
+	c.draw.connect(func() -> void: draw_pips(c, Vector2(r * 1.25, c.size.y * 0.5), rarity, r))
+	return c
+
+
+## A difference of a stat, after an arrow: up for better, down for worse, whatever its sign.
+static func difference(text: String, better: bool) -> Control:
+	var col: Color = C.good if better else C.bad
+	var row := hbox(4)
+	var l := label(text, "Caption")
+	l.add_theme_color_override("font_color", col)
+	var arrow := Control.new()
+	arrow.custom_minimum_size = Vector2(14, 10)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.draw.connect(func() -> void:
+		var up := 1.0 if better else -1.0
+		var at := Vector2(5, arrow.size.y * 0.5)
+		var pts := PackedVector2Array()
+		for p: Vector2 in [Vector2(0, -5), Vector2(4.5, 0), Vector2(1.7, 0), Vector2(1.7, 5), Vector2(-1.7, 5), Vector2(-1.7, 0), Vector2(-4.5, 0)]:
+			pts.append(at + p * Vector2(1, up))
+		arrow.draw_colored_polygon(pts, col))
+	row.add_child(arrow)
+	row.add_child(l)
+	return row
+
+
 static func draw_diamond(ci: CanvasItem, center: Vector2, r: float, col: Color, filled := true, w := 1.0) -> void:
 	var pts := PackedVector2Array([center + Vector2(0, -r), center + Vector2(r, 0),
 			center + Vector2(0, r), center + Vector2(-r, 0)])

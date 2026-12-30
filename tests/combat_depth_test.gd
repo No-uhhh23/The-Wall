@@ -280,6 +280,20 @@ func _run() -> void:
 	# Perilous attacks are crimson.
 	var peril := {"kind": "melee", "unblockable": true, "range": 2.0, "arc": 90.0, "windup": 0.6}
 	check("unblockable reads crimson", tele._kind_color(peril) == MobTelegraphs.COL_PERIL)
+	# And told apart without their colours: the line, and the "!" that stays until the blow.
+	check("three kinds, three lines", [MobTelegraphs._line_of({"kind": "melee"}), MobTelegraphs._line_of({"kind": "slam"}), MobTelegraphs._line_of(peril)]
+			== [MobTelegraphs.Line.PLAIN, MobTelegraphs.Line.DOUBLE, MobTelegraphs.Line.BARBED])
+	var warned := slam.duplicate()
+	warned["unblockable"] = true
+	warned["windup"] = 2.0
+	m.ai_enabled = false
+	m._start_attack(warned)
+	var marked := func() -> bool: return m.find_children("*", "Label3D", true, false).any(func(l: Label3D) -> bool: return l.text == "!")
+	await frames(100)
+	check("the ! stands until the blow", marked.call())
+	m.ai_enabled = true
+	await frames(60)
+	check("and goes with it", not marked.call())
 	await clear()
 
 	# 9. Styles from who people are.

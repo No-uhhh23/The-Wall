@@ -33,18 +33,18 @@ func _run() -> void:
 	ok(_has_pad_button("quick_heal", JOY_BUTTON_DPAD_UP), "quick heal on D-pad up")
 	ok(_has_pad_axis("attack", JOY_AXIS_TRIGGER_RIGHT), "attack on RT")
 	ok(InputMap.has_action("look_left") and _has_pad_axis("look_left", JOY_AXIS_RIGHT_X), "right stick look action")
-	ok(Controls.binding_text("quick_heal") == "R", "quick heal shows R (got %s)" % Controls.binding_text("quick_heal"))
+	ok(Controls.binding_text("quick_heal") == "5 / R", "the quick slot shows 5 / R (got %s)" % Controls.binding_text("quick_heal"))
 	var ev := InputEventKey.new()
-	ev.physical_keycode = KEY_F
-	ok(Controls.conflicts("quick_heal", ev).is_empty(), "F is free")
+	ev.physical_keycode = KEY_F9
+	ok(Controls.conflicts("quick_heal", ev).is_empty(), "F9 is free")
 	Controls.rebind("quick_heal", ev)
-	ok(Controls.binding_text("quick_heal") == "F", "rebound quick heal to F (got %s)" % Controls.binding_text("quick_heal"))
+	ok(Controls.binding_text("quick_heal") == "F9", "rebound the quick slot to F9 (got %s)" % Controls.binding_text("quick_heal"))
 	ok(_has_pad_button("quick_heal", JOY_BUTTON_DPAD_UP), "rebinding keeps the gamepad button")
 	var g := InputEventKey.new()
 	g.physical_keycode = KEY_G
 	ok(Controls.conflicts("quick_heal", g).has("Challenge to a duel"), "G clash is reported")
 	Controls.reset_all()
-	ok(Controls.binding_text("quick_heal") == "R", "reset brings R back")
+	ok(Controls.binding_text("quick_heal") == "5 / R", "reset brings 5 and R back")
 	ok(Controls.binding_text("dodge") == "Ctrl / C", "dodge defaults intact (got %s)" % Controls.binding_text("dodge"))
 
 	# --- Stash ------------------------------------------------------------------
@@ -77,7 +77,7 @@ func _run() -> void:
 	ok(not Tips.seen("beyond"), "tip not seen yet")
 	Tips.mark("beyond")
 	ok(Tips.seen("beyond") and SaveGame.extra.get("tips_seen", {}).has("beyond"), "tip remembered in the save")
-	ok(Tips.text("heal").contains("R"), "tip text shows the heal key")
+	ok(Tips.text("heal").contains("Press 5 "), "tip text shows the heal key")
 
 	# --- Settings panel button ------------------------------------------------
 	var sp := SettingsPanel.new()
@@ -144,9 +144,9 @@ func _run() -> void:
 	if h:
 		PlayerData.add_item(&"hearthbread", 2)
 		h.health = h.max_health * 0.5
-		var healed := assist.quick_heal()
+		var healed := assist.quick_use()
 		ok(healed > 0.0, "quick heal heals (%.1f)" % healed)
-		ok(assist.quick_heal() == -1.0, "quick heal has a cooldown")
+		ok(assist.quick_use() == -1.0, "quick heal has a cooldown")
 		h.health = h.max_health
 	# Music mood.
 	var music: MusicDirector = ess.music
