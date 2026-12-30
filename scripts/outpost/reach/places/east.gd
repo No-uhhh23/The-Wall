@@ -536,7 +536,7 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 		var up := Vector3((k - 3) * 5.0, 15.0 + 5.5 * ((k * 2) % 5), -12.0 - 2.5 * (k % 3))
 		Kit.rope(tm, Vector3.ZERO, up, 1.6, 0.028, "rope", 14)
 		var face := Basis.looking_at(up.normalized(), Vector3.UP)
-		tm.push(Transform3D((face * Basis(Vector3.RIGHT, 0.5)).scaled_local(Vector3.ONE * (1.7 + 0.25 * (k % 3))), up))
+		tm.push(Transform3D((face * Basis(Vector3.RIGHT, 0.5)).scaled_local(Vector3.ONE * (2.5 + 0.35 * (k % 3))), up))
 		_kite(tm, k)
 		tm.pop()
 		var n := Node3D.new()
@@ -750,6 +750,7 @@ static func finish_mill_c(root: Node3D, reach: Reach) -> void: _sails(root, reac
 
 static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 	var c := ReachPlaces.at("beacon")
+	West.hut(tm, h, c + Vector2(-13.5, -4.0), -70.0)
 	Towers._in(tm, h, c, -90.0)
 	var r := J.dice(6501)
 	Towers._drum(tm, -0.6, 13.5, 3.5, 2.4, 26, "ancient_cut", 6500, 0.0, 0.0)

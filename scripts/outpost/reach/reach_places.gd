@@ -40,7 +40,7 @@ const LEVEL := {
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
-	["barrow_0", 16.0, 0.6], ["barrow_1", 16.0, 0.6], ["barrow_2", 17.0, 0.7], ["barrow_3", 16.0, 0.6], ["barrow_4", 16.0, 0.6], ["willows", 10.0, 0.8],
+	["barrow_0", 16.0, 0.6], ["barrow_1", 16.0, 0.6], ["barrow_2", 17.0, 0.7], ["barrow_3", 16.0, 0.6], ["barrow_4", 16.0, 0.6], ["willows", 19.0, 0.8],
 	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 24.0, 2.0], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
 	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
 
@@ -62,6 +62,10 @@ static func pads() -> Array:
 			out.append([c.x, c.y, l[0], l[1], l[2] if l.size() > 2 else 0.0])
 		_pads = out
 	return _pads
+
+
+static func pool() -> Vector2:
+	return at("willows") + Vector2(0.0, -9.5)      # from the great willow toward the Long Walk
 
 
 ## A way as points about a metre apart.

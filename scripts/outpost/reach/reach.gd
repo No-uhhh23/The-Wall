@@ -336,7 +336,7 @@ static func tufts(side: float, a0: float) -> Array:
 	var r := RandomNumberGenerator.new()
 	r.seed = 9100 + int(a0) * int(side)
 	var out: Array = []
-	const STEP := 13.0
+	const STEP := 10.5
 	var a := a0
 	while a < minf(a0 + WOODS, S.TIP - 40.0):
 		var z := S.WALL_Z + 30.0
@@ -345,9 +345,9 @@ static func tufts(side: float, a0: float) -> Array:
 			var kind := r.randf()
 			var rich := r.randf()
 			z += STEP
-			if rich < 0.35 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
+			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
-			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.4 * ReachPlaces.keep(p)):
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
@@ -442,9 +442,9 @@ static func _bed(c: Vector2i) -> Dictionary:
 	for i in n * n:
 		var p := Vector2((c.x + (i % n + r.randf()) / n) * BED, (c.y + (i / n + r.randf()) / n) * BED)
 		var many := smoothstep(-0.02, 0.30, drift.get_noise_2d(p.x, p.y)) * 0.55
-		var tall := smoothstep(0.0, 0.32, drift.get_noise_2d(p.x + 900.0, p.y)) * 0.55
+		var tall := smoothstep(-0.14, 0.28, drift.get_noise_2d(p.x + 900.0, p.y)) * 0.62
 		var roll := r.randf()
-		if roll > many + tall + 0.02 or absf(p.x) < S.FROM or absf(p.x) > S.TIP - 80.0 or p.y < S.WALL_Z + 30.0 or p.y > ReachShape.edge(p.x) - 3.4 or ReachShape.off_road(p.x, p.y) < 2.8 or bare(p):
+		if roll > many + tall + 0.02 or absf(p.x) < S.FROM or absf(p.x) > S.TIP - 34.0 or p.y < S.WALL_Z + 22.0 or p.y > ReachShape.edge(p.x) - 3.4 or ReachShape.off_road(p.x, p.y) < 2.8 or bare(p):
 			continue
 		var worn := false
 		for w: Array in ReachPlaces.WAYS:
@@ -677,7 +677,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 				if sp == "fern" and share < 0.3:
 					sp = "heather"
 				list.append([sp, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * 0.85), at),
-					Color(0.62, 0.42, 0.62) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.42, 0.48, 0.22), hue))])
+					Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.42, 0.48, 0.22), hue))])
 		a += STEP
 	for t: Array in tufts(side, a0):
 		var c: Vector2 = t[0]
@@ -692,7 +692,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 			var sp := main_kind if q % 4 else ("shrub" if main_kind != "shrub" else "fern")
 			var hue := r.randf()
 			list.append([sp, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.45, 0.95)), Vector3(p.x, S.ground(p.x, p.y) - 0.05, p.y)),
-				Color(0.62, 0.42, 0.62) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
+				Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
 
 
 # ---------------------------------------------------------------- grass
@@ -783,6 +783,8 @@ func _sow(c: Vector2i) -> void:
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
 const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 3.6]}
 static func bare(p: Vector2) -> bool:
+	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
+		return true
 	for n: String in FLOORS:
 		var d := (p - ReachPlaces.at(n)).abs()
 		var f: Array = FLOORS[n]

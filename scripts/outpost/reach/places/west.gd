@@ -141,8 +141,12 @@ static func finish_lychgate(root: Node3D, reach: Reach) -> void:
 
 ## A house half sunk in the hill, turf on its roof, its long side open to the south: bench, stones waiting for names, spades.
 static func draw_lodge(tm: TownMesh, h: Callable) -> void:
-	var c := ReachPlaces.at("lodge")
-	var low := Towers._in(tm, h, c, 14.0)
+	hut(tm, h, ReachPlaces.at("lodge"), 14.0)
+
+
+## A keeper's hut of field stone with turf and flowers on its roof, open to the side one comes from.
+static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float) -> void:
+	Towers._in(tm, h, c, facing)
 	var r := J.dice(4720)
 	for wall: Array in [[Vector2(-3.6, -2.2), Vector2(3.6, -2.2)], [Vector2(-3.6, -2.2), Vector2(-3.6, 2.0)], [Vector2(3.6, -2.2), Vector2(3.6, 2.0)]]:
 		var a: Vector2 = wall[0]
@@ -243,12 +247,12 @@ static func draw_kindled(tm: TownMesh, h: Callable) -> void:
 	for k in 2:
 		tm.flame(Vector3(0.18 - k * 0.36, 1.6 + TOP, 0), 0.95, 2.1 + k * 0.3)
 	tm.add_shape(TownMesh.cyl_shape(2.2, 1.1), Transform3D(Basis(), Vector3(0, 0.4, 0)), "stone")
-	for k in 9:      # nine tall stones stand round it: the first Kindled
-		var a := TAU * k / 9.0 + 0.42
+	for k in 13:      # thirteen tall stones stand round it: the first Kindled
+		var a := TAU * k / 13.0 + 0.36
 		tm.push(Transform3D(Basis(Vector3.UP, -a - PI * 0.5), Vector3(cos(a) * 15.5, float(low.call(cos(a) * 15.5, sin(a) * 15.5)) - 0.2, sin(a) * 15.5)))
 		if k == 2:      # one has gone over
 			tm.push(Transform3D(Basis(Vector3.RIGHT, 1.38), Vector3(0, 0.25, 0.6)))
-		Old.menhir(tm, r.randf_range(2.6, 3.6), 4840 + k, k, k % 3 == 0)
+		Old.menhir(tm, r.randf_range(3.6, 5.0), 4840 + k, k % 9, k % 3 == 0)
 		if k == 2:
 			tm.pop()
 		tm.pop()
@@ -450,7 +454,22 @@ static func draw_barrow_3(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 3)
 static func draw_barrow_4(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 4)
 
 
+## The bowls light the door, so that the writing on it can be read.
+static func _door_light(root: Node3D, k: int) -> void:
+	var c := ReachPlaces.at("barrow_%d" % k)
+	var south := 1.0 if float(ReachPlaces.SPOTS["barrow_%d" % k][1]) < 0.0 else -1.0
+	var p := c + Vector2(0, 16.6 * south)
+	TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.66, 0.36), 4.5, 13.0)
+
+
+static func finish_barrow_0(root: Node3D, _reach: Reach) -> void: _door_light(root, 0)
+static func finish_barrow_1(root: Node3D, _reach: Reach) -> void: _door_light(root, 1)
+static func finish_barrow_3(root: Node3D, _reach: Reach) -> void: _door_light(root, 3)
+static func finish_barrow_4(root: Node3D, _reach: Reach) -> void: _door_light(root, 4)
+
+
 static func finish_barrow_2(root: Node3D, reach: Reach) -> void:
+	_door_light(root, 2)
 	var c := Vector2(-1120.0, ReachShape.road(-1120.0) + 5.0)
 	Carving.place(Carving.stone(root, Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.05, c.y), 90.0, "The Five Crowns"), "The Five Crowns", Vector3(-1272, 0, ReachShape.road(-1272.0)))
 
@@ -460,11 +479,37 @@ static func finish_barrow_2(root: Node3D, reach: Reach) -> void:
 ## Old willows in a hollow, a light in them for each name somebody still says.
 static func willow_spots() -> Array:
 	var c := ReachPlaces.at("willows")
-	return [[c, 1.75], [c + Vector2(-17, -8), 1.05], [c + Vector2(15, -11), 1.35], [c + Vector2(-9, 15), 0.85], [c + Vector2(14, 12), 1.15], [c + Vector2(-28, 6), 1.3], [c + Vector2(28, 2), 0.8]]
+	return [[c, 1.75], [c + Vector2(-13, -8), 1.05], [c + Vector2(12.5, -13), 1.3], [c + Vector2(-10, 13), 0.85], [c + Vector2(13, 8), 1.15], [c + Vector2(-23, 3), 1.3], [c + Vector2(24, -3), 0.85], [c + Vector2(-13, -21), 0.9]]
 
 
 static func draw_willows(tm: TownMesh, h: Callable) -> void:
 	var r := J.dice(4960)
+	# a still pool in the hollow: the lights hang over it, and the old graves came down to its edge
+	var pool := ReachPlaces.pool()
+	var wet := Vector3(pool.x, float(h.call(pool.x, pool.y + 8.0)) - 0.10, pool.y)
+	var shore := func(a: float) -> float: return 6.4 + 0.9 * sin(a * 2.0 + 0.6) + 0.5 * sin(a * 3.0 + 2.0)
+	for q in 48:
+		var a := TAU * q / 48.0
+		var b := TAU * (q + 1) / 48.0
+		var pa := wet + Vector3(cos(a), 0, sin(a)) * float(shore.call(a))
+		var pb := wet + Vector3(cos(b), 0, sin(b)) * float(shore.call(b))
+		tm.tri(wet, pa, pb, "stream", [], [])
+		var out := Vector3(cos(a), 0, sin(a))
+		var rim := float(shore.call(a)) + 0.25
+		Stones.block(tm, Kit.on(h, wet.x + out.x * rim, wet.z + out.z * rim, 0.08), Vector3(r.randf_range(0.8, 1.15), r.randf_range(0.35, 0.6), r.randf_range(0.6, 0.95)), "ancient_cut" if q % 4 else "stone_dark_cut", Vector3(r.randfn(0, 6), 90.0 - rad_to_deg(a) + r.randfn(0, 12), r.randfn(0, 6)), 5, 0.22)
+		if q % 2 == 0:
+			var p := Kit.on(h, wet.x + out.x * (rim + 0.8), wet.z + out.z * (rim + 0.8))
+			tm.herb(["bells", "meadow", "spikes", "flowers"][r.randi() % 4], p, r.randf_range(0.9, 1.5), r.randf() * TAU, Color(0.93, 0.92, 0.9))
+	for q in 7:      # lights set down on the stones
+		var a := q * 2.39996
+		F.lantern(tm, Kit.on(h, wet.x + cos(a) * (float(shore.call(a)) + 1.1), wet.z + sin(a) * (float(shore.call(a)) + 1.1), 0.34), ["lantern", "lantern_blue", "lantern_rose"][q % 3], 0.9)
+	for q in 26:      # graves among the roots
+		var a := q * 2.39996 + 0.5
+		var rad := 9.8 + 0.62 * q + r.randf()
+		var p := Kit.on(h, wet.x + cos(a) * rad, wet.z + sin(a) * rad, -0.08)
+		tm.push(Transform3D(Basis(Vector3.UP, -a + PI * 0.5 + PI) * Basis(Vector3.RIGHT, r.randfn(-0.06, 0.09)), p))
+		Old.slab(tm, r.randf_range(0.7, 1.15), r.randf_range(0.5, 0.68), 0.16, q % 3, 4990 + q)
+		tm.pop()
 	for e: Array in willow_spots():
 		var p: Vector2 = e[0]
 		var s: float = e[1]
@@ -486,11 +531,11 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 				var on := (fork.lerp(peak, 0.4 + t * 1.5) + Vector3(0, 0.30 * s, 0) if t < 0.4 else peak.lerp(tip, (t - 0.4) / 0.6)) + Vector3(r.randfn(0, 0.07), 0.12, r.randfn(0, 0.07)) * s
 				var drop := maxf(on.y - float(h.call(on.x, on.z)) - r.randf_range(0.25, 1.5), 0.8)
 				_withy(tm, on, drop, d, r)
-				for n in 5:      # and the short young leaf that hides the bough itself
+				for n in 7:      # and the short young leaf that hides the bough itself
 					var way := Vector3(r.randfn(0, 1), r.randf_range(0.1, 1.4), r.randfn(0, 1)).normalized()
 					var root := on + way * 0.08 + d * r.randfn(0, 0.2)
-					var wide := way.cross(Vector3(r.randfn(0, 1), 0.3, r.randfn(0, 1))).normalized() * 0.055
-					var end := root + way * r.randf_range(0.35, 0.7) + d * 0.1 - Vector3(0, 0.12, 0)
+					var wide := way.cross(Vector3(r.randfn(0, 1), 0.3, r.randfn(0, 1))).normalized() * 0.03
+					var end := root + way * r.randf_range(0.22, 0.42) + d * 0.08 - Vector3(0, 0.12, 0)
 					var dye := "leaf_dark" if n % 3 else "leaf"
 					tm.tri(root, root.lerp(end, 0.45) + wide, end, dye, [], [])
 					tm.tri(root, end, root.lerp(end, 0.45) - wide, dye, [], [])
