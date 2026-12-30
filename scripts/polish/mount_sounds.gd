@@ -7,6 +7,7 @@ signal heard(what: AudioStream, db: float, pitch: float)     # every sound a foo
 const Voices := preload("res://scripts/polish/voices.gd")
 const Foley := preload("res://scripts/polish/foley.gd")
 const Gait := preload("res://scripts/mounts/mount_gait.gd")
+const Sprawl := preload("res://scripts/mounts/mount_sprawl.gd")
 const LEGS := ["fl", "fr", "hl", "hr"]
 const VOICE := {"kirin": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
 const HARD := ["stone", "cobble", "rock", "wood", "bridge", "metal", "ice"]
@@ -16,13 +17,14 @@ const HOLLOW := ["wood", "bridge", "metal", "ice"]
 ## Under everything else you do, like Footsteps.LEVEL.
 const LEVEL := -11.0
 ## How deep a foot sounds next to the recordings.
-const DEEP := {"drake": 0.72, "lizard": 0.85, "griffin": 0.9}
+const DEEP := {"drake": 0.72, "lizard": 0.76, "griffin": 0.9}
 
 var player: Node3D
 var beats := 0                 # footfalls so far (tests)
 var _mount: Mount
 var _was := [0.0, 0.0, 0.0, 0.0]     # each leg's place in its stride
 var _rest := [0.0, 0.0, 0.0, 0.0]
+var _thump := 0.0              # a lizard's two feet landing this close are one thump
 var _ground := "dirt"
 var _flap := 0.0
 var _ridden := false
@@ -115,12 +117,13 @@ func _steps(rig: MountRig, delta: float) -> void:
 	if rate >= 0.0 and rate < 8.0:      # not the wrap, not a mount just mounted
 		_rate = lerpf(_rate, rate, 0.4)
 	var ahead := rig._phase + _rate * _lead      # where the legs are when a sound started now is heard
+	_thump -= delta
 	for leg in 4:
 		var at: float
 		if rig._gait:
 			at = ahead + Gait.offset(LEGS[leg], rig.hooved, rig._trot, rig._gallop)
-		else:                                # a lizard's diagonal pairs land as one
-			at = ahead + (0.0 if leg in [0, 3] else 0.5) - 0.25
+		else:
+			at = ahead + Sprawl.offset(LEGS[leg], rig._gallop)
 		var down: bool = floori(at) > floori(_was[leg]) and at - _was[leg] < 0.5
 		if at > _was[leg] or _was[leg] - at > 0.5:      # slowing down pulls it back: no new step
 			_was[leg] = at
@@ -129,14 +132,16 @@ func _steps(rig: MountRig, delta: float) -> void:
 			continue
 		_rest[leg] = 0.12
 		beats += 1
-		if rig._gait == null and leg > 1:
-			continue
-		if leg < 2:
+		if rig._gait == null:                # its feet land in pairs: one heavy thump each
+			if _thump > 0.0:
+				continue
+			_thump = 0.08
+		if leg < 2 or rig._gait == null:
 			var feet: Node = get_parent().get_node_or_null("Footsteps")
 			_ground = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
 		if _ground == "water":      # WaterWorld splashes for it
 			continue
-		_land(rig, _ground, lerpf(-9.0, -6.5, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
+		_land(rig, _ground, lerpf(-9.0, -6.5, rig._gallop) + randf_range(-1.5, 0.5), leg < 2 or rig._gait == null)
 
 
 func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
