@@ -4648,6 +4648,16 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Arch courts and tunnels have solid floors (`ShaftGate._mound`, `_tunnel`); `tests/arch_floor_test.gd` drops the player at all 16.
 - The camera rides 0.62 m right of the back (`PlayerController.SIDE`), less beside a wall.
 
+## Getting on a mount and hopping off (Dec 30, `scripts/mounts/mount_vault.gd`)
+
+- E: a few quick steps round to its flank (whichever side they stand on), a foot in the stirrup, the far leg over its back, down into the saddle: 0.7 to 1.2 s and the steps. Off: a leg over, a drop, knees give: 0.6 to 1.1 s, taller animals longer.
+- **Only the picture.** `Mount.ride()` / `dismount()` still put the body in its place at once (`mount`, `look.seated`, speeds). `CharacterLook.vault` draws the look on its way there and is null when it is over; its physics step keeps moves, jumps and blows waiting. Code and tests that ride and then move at once wait for `look.vault == null`, or set `MountVault.skipped`.
+- The path is `UP` / `DOWN`, the limbs `UP_POSES` / `DOWN_POSES`, written for the left flank and mirrored; `PoseDriver._vault_layer` lays the pose and puts foot and palms on the animal. The reins are taken near the end. `MountRig.give()` makes the animal dip and lean under the weight.
+- No vault: killed or let go in the air or water, and an animal that stands on the very spot of its rider.
+- The camera follows `look.footing()` and `saddle_lift()`, so it glides up instead of jumping.
+- The cloak is told a drawn-up knee hangs lower than it does (`ClothDriver`), or `cloth_flow`'s "tuck" pulls it through the chest.
+- `tests/vault_test.gd`: every mount, broken off, killed half way (20 s). Pictures: `tests/vault_shots.gd -- --out=DIR --id=courser,ram --from=x,z --view=x,y,z`.
+
 ## Cobblestones (Dec 18)
 
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
