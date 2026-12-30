@@ -10,6 +10,7 @@ extends RefCounted
 ## Foot at the origin, +Y up. "ivy" grows in the XY plane and faces +Z;
 ## "trail" and "bundle" hang down from the origin.
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const SHADER := preload("res://art/shaders/herbs.gdshader")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const VARIANTS := 3
@@ -98,11 +99,11 @@ func commit(parent: Node) -> void:
 		mm.mesh = mesh(kind, int(key.get_slice(" ", 1)))
 		mm.instance_count = _list[key].size()
 		for i in _list[key].size():
-			mm.set_instance_transform(i, _list[key][i][0])
-			mm.set_instance_color(i, Color.WHITE)
+			Strewn.at(mm, i, _list[key][i][0])
+			Strewn.tint(mm, i, Color.WHITE)
 			var tint: Color = _list[key][i][1]
 			tint.a = 0.0 if kind == "ivy" else 1.0        # (what climbs a wall doesn't lie down when you pass)
-			mm.set_instance_custom_data(i, tint)
+			Strewn.data(mm, i, tint)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = material()
@@ -113,7 +114,7 @@ func commit(parent: Node) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var shade := mmi.duplicate() as MultiMeshInstance3D
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.visibility_range_end = SHADE.get(kind, 22.0) + mm.get_aabb().size.length() * 0.5
+		shade.visibility_range_end = SHADE.get(kind, 22.0) + Strewn.box(mm).size.length() * 0.5
 		shade.visibility_range_end_margin = 0.0
 		root.add_child(shade)
 	_list.clear()
