@@ -217,6 +217,7 @@ static func _body(body: Node3D, look: CharacterLook, instead: Array[MeshInstance
 	# a bald man keeps a fringe (vrm_bald.gdshaderinc): above this the scalp shows
 	var bare: float = (body._brow_y + body.BALD_LINE) * body._scale if body._bald else INF
 	var out: Array[Callable] = [_add_body.bind(_pieces["body_%s%s" % [look.sex, "_helm" if on and hat <= 0.0 else ""]], [skin, glove, suit, eyes], scalp, dye_tint, body._grey, bare, body._head_z * body._scale)]
+	hair = hair and not (on and hat <= 0.0)      # from here only the helm shows
 	var key := "hair_%s_%d" % [look.sex, body._style]
 	if hair and _pieces.has(key):
 		out.append(_add_hair.bind(_pieces[key], dye, dye_tint, body._grey, top))

@@ -125,7 +125,15 @@ static func glow(color: Color, energy: float = 3.0) -> ShaderMaterial:
 	return toon(color.darkened(0.6), {"emission_color": color, "emission_energy": energy, "rim_color": color, "rim_strength": 1.2, "rim_sun_bias": 0.0})
 
 
+## Dark ink lines round people, creatures and things. Off since Dec 30: Noah chose the look without them.
+## (The lines on buildings came from the finishing pass and are gone from it. The Voidborn's glowing rim is not ink.)
+const INK_LINES := false
+
+
+## Null while INK_LINES is off, so `m.next_pass = ArtStyle.outline()` draws nothing more.
 static func outline(width_px: float = 1.6, color: Color = PALETTE.ink) -> ShaderMaterial:
+	if not INK_LINES:
+		return null
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_OUTLINE
 	m.set_shader_parameter("outline_width_px", width_px)

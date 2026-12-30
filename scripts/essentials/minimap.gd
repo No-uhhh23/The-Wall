@@ -3,7 +3,7 @@ extends Control
 ## The round minimap in the top right corner (Noah, Dec 21). It turns with the
 ## camera: up is where you look, the red N on the rim shows north. EssentialsHud
 ## makes it and hands it the compass markers; gates come from GateLocks, so ones
-## you haven't found stay hidden. The ground under it is MiniCharts.
+## you haven't unlocked stay hidden. The ground under it is MiniCharts.
 ##
 ## HUD panels that live in this corner call Minimap.sit_below(panel): they slide
 ## under the minimap while it is on, and back up when it is switched off.
@@ -145,24 +145,16 @@ func _make_ground() -> void:
 func rescan() -> void:
 	_gates.clear()
 	if beyond:
-		var p := _here()
-		var home := {}
-		var best := INF
+		var home := GateLocks.nearest_open(get_tree(), hud.player.global_position)
 		for k: StringName in BeyondTravel.SPAWNS:
-			if not GateLocks.is_known(k):
+			if not GateLocks.is_open(k):
 				continue
 			var at: Vector3 = _arrivals[k][0] if _arrivals.has(k) else Vector3.ZERO
 			var xz: Vector2 = Vector2(at.x, at.z) if _arrivals.has(k) else BeyondTravel.SPAWNS[k].xz
-			var g := {"kind": "shaft", "xz": xz}
-			_gates.append(g)
-			if GateLocks.is_open(k) and xz.distance_to(p) < best:
-				best = xz.distance_to(p)
-				home = g
-		if not home.is_empty():
-			home.kind = "home"
+			_gates.append({"kind": "home" if home and home.name == k else "shaft", "xz": xz})
 	else:
 		for s in _shafts:
-			if GateLocks.is_known(s.spawn):
+			if GateLocks.is_open(s.spawn):
 				_gates.append({"kind": "shaft", "xz": Vector2(s.mouth.x, s.mouth.z)})
 	_seen = []
 
@@ -223,7 +215,7 @@ func _draw_over() -> void:
 	for i in range(hud._markers.size() - 1, -1, -1):
 		var m: Dictionary = hud._markers[i]
 		if m.kind in ["shaft", "home"]:
-			continue   # the compass points at the nearest gate, found or not
+			continue   # _gates has them already
 		_mark(c, Vector2(m.pos.x, m.pos.z) - p, turn, m.kind)
 	var font := UiTheme.font("heading_bold")
 	var north := c + Vector2(0, -1).rotated(turn) * r

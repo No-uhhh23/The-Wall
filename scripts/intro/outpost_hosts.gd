@@ -520,12 +520,9 @@ func set_intro_objective(text: String) -> void:
 func _refresh_tracker() -> void:
 	if intro_active:
 		_tracker.put("Arrival", _intro_objective)
-		_corner.purse("")
 		return
 	var id := Journey.active_quest_id()
 	if id == &"":
 		_tracker.put("", "")
 		return
 	_tracker.put(Journey.quests[String(id)]["title"], Journey.step_label(Journey.current_step(id)))
-	var nights := Journey.nights_paid()
-	_corner.purse("%d gold" % Journey.gold() + ("  ·  %d %s paid" % [nights, "night" if nights == 1 else "nights"] if nights > 0 else ""))

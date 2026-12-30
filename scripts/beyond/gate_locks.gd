@@ -9,10 +9,12 @@ extends RefCounted
 ## then on it is open from the outpost too.
 ##
 ## States per spawn (BeyondTravel.SPAWNS key), kept in SaveGame.extra["gates"]:
-##   (none)    never seen: hidden from every map
+##   (none)    never seen
 ##   "found"   seen beyond the Wall, still sealed and kept
 ##   "broken"  wardens beaten, seal gone, not walked through yet
 ##   "open"    walked through: usable from the outpost and for fast travel
+##
+## Only open gates show on the map, the minimap and the compass (Noah, Dec 30).
 ##
 ## Fast travel (map tab): from anywhere in the outpost to the far side of any
 ## open gate; beyond the Wall only while standing at an open gate, to another
@@ -46,7 +48,7 @@ static func is_open(spawn: StringName) -> bool:
 	return state(spawn) == "open"
 
 
-## Shows on maps (found, broken or open).
+## Seen by the player (found, broken or open). Maps ask is_open.
 static func is_known(spawn: StringName) -> bool:
 	return state(spawn) != ""
 
@@ -74,6 +76,19 @@ static func open_list() -> Array:
 			out.append(s)
 	out.sort_custom(func(a, b): return String(BeyondTravel.SPAWNS[a].title) < String(BeyondTravel.SPAWNS[b].title))
 	return out
+
+
+## Beyond the Wall: the marker of the open gate nearest to `at`, the way home
+## that the compass, the minimap and the map all name. Null in the outpost.
+static func nearest_open(tree: SceneTree, at: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	for m: Node3D in tree.get_nodes_in_group("beyond_spawns"):
+		var d := Vector2(m.global_position.x - at.x, m.global_position.z - at.z).length()
+		if d < best_d and is_open(StringName(m.name)):
+			best_d = d
+			best = m
+	return best
 
 
 static func title(spawn: StringName) -> String:

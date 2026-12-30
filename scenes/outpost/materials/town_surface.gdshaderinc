@@ -147,10 +147,11 @@ group_uniforms painterly;
 uniform float paint_scale : hint_range(0.01, 20.0) = 0.5;
 group_uniforms;
 
+varying vec3 v_world_normal;
+#define TOON_SHAPE normalize(mat3(VIEW_MATRIX) * v_world_normal)
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;
-varying vec3 v_world_normal;
 varying float v_local_y;   // height above the mesh origin: a building on a terrace still has a damp, mossy foot
 
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }

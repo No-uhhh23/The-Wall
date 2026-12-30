@@ -14,6 +14,7 @@ uniform vec4 grass_shade : source_color = vec4(0.23, 0.31, 0.20, 1.0);
 uniform float forest_z = -196.0;
 uniform float wall_z = -300.0;
 #define TOON_NO_RIM
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world;

@@ -66,8 +66,17 @@ void light() {
 	float shadow = LIGHT_IS_DIRECTIONAL
 		? smoothstep(0.5 - cast_shadow_softness - 0.001, 0.5 + cast_shadow_softness + 0.001, ATTENUATION)
 		: ATTENUATION;
-#ifdef TOON_SELF_SHADE   // people: what faces away from the sun is in its own shade. The shadow map alone let the sun through in dots.
+	// What faces away from the sun is in its own shade. The shadow map alone let the sun through there in a
+	// weave of dots, most of all where light only grazes: walls at noon, helmets, statues, capes.
+#ifdef TOON_SELF_SHADE   // people: by the shape of the body
 	if (LIGHT_IS_DIRECTIONAL) shadow *= smoothstep(-0.5, -0.1, dot(TOON_SELF_SHADE, LIGHT));
+#elif !defined(TOON_THIN)   // not for leaves and blades (they glow through), ground and rough rock
+#ifdef TOON_SHAPE   // the shape under the relief, in view space
+	float turned = dot(TOON_SHAPE, LIGHT);
+#else
+	float turned = ndl;
+#endif
+	if (LIGHT_IS_DIRECTIONAL) shadow *= smoothstep(0.02, 0.26, turned);
 #endif
 	float amount = ramp * shadow;
 

@@ -19,7 +19,6 @@ const WIDTH := 250.0
 var _panel: PanelContainer
 var _col: VBoxContainer
 var _parts: VBoxContainer
-var _purse: Label
 var _key: Label
 var _what: Label
 var _plate: StyleBoxFlat
@@ -76,9 +75,7 @@ func _init() -> void:
 	_col.add_child(_parts)
 	var foot := UiTheme.hbox(6)
 	_col.add_child(foot)
-	_purse = _line(12, Color(UiTheme.C.gold, 0.9))
-	_purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(_purse)
+	foot.alignment = BoxContainer.ALIGNMENT_END
 	var hint := UiTheme.key_hint("{%s}" % ACTION, "Hide quests")
 	_key = hint.get_child(0)
 	_what = hint.get_child(1)
@@ -137,10 +134,6 @@ func part(color: Color, first := false) -> Part:
 	return p
 
 
-func purse(text: String) -> void:
-	_purse.text = text
-
-
 func _line(size: int, color: Color) -> Label:
 	var l := UiTheme.label("", "")
 	l.add_theme_font_override("font", UiTheme.font("body_bold"))
@@ -157,7 +150,6 @@ func _refresh() -> void:
 	for p: Part in _parts.get_children():
 		any = any or p.visible
 	_parts.visible = any and not away
-	_purse.visible = _parts.visible
 	_panel.visible = any or away
 	var strong: bool = EssentialsSettings.get_value("text_contrast")
 	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.0 if away else (0.85 if strong else 0.42))

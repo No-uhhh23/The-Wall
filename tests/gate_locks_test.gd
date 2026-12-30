@@ -72,6 +72,7 @@ func _run() -> void:
 		if not band.is_empty() and w.spawner.all_in():   # they arrive one each frame
 			break
 	_check(GateLocks.state(target) == "found", "coming near finds the gate")
+	_check(GateLocks.nearest_open(self, b.player.global_position).name == first, "but the way home is still the gate that is open")
 	_check(band.size() >= 2, "a band of wardens gathers (%d)" % band.size())
 	for mob in band:
 		print("    warden ", mob.mob_id, " lvl ", mob.level, " ", mob.elite)
@@ -105,6 +106,7 @@ func _run() -> void:
 	_check(await _ready_in("beyond"), "fast travel from the outpost")
 	b = current_scene
 	_check(b.spawn_name == target, "arrived at the opened gate")
+	_check(GateLocks.nearest_open(self, b.player.global_position).name == target, "which is now the way home")
 	b.player.global_position += Vector3(80, 0, 0)
 	_check(not await b.fast_travel(first), "no fast travel away from a gate")
 	await b._place_player(target)

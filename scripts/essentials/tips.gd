@@ -15,7 +15,7 @@ const TIPS := {
 	"stash": ["Your stash",
 		"Anything you carry beyond the Wall drops when you die there. Leave valuables and spare gold here first. Rent is paid by the week; if it runs out your space is locked (never emptied) until you settle up. A manor of your own needs no rent at all."],
 	"beyond": ["Beyond the Wall",
-		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest way home."],
+		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest gate you have unlocked: your way home."],
 	"heal": ["Hurt",
 		"Press {quick_heal} to eat or drink the best healing item in your pack."],
 	"no_heal": ["Hurt, and nothing to heal with",
