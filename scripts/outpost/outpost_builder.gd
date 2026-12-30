@@ -108,15 +108,33 @@ func _lift_north() -> void:
 			continue
 		Rise._lift(c)
 		await Pace.rest("outpost: rise")
-	Rise._bend_mesh(_north_ground)
-	Rise._bend_mesh(_forest_floor as MeshInstance3D)
+	Rise._bend_mesh(_north_ground, true)
+	await Pace.rest("outpost: rise ground")
+	Rise._bend_mesh(_forest_floor as MeshInstance3D, true)
 	var body := StaticBody3D.new()
 	body.name = "RiseBody"
 	var cs := CollisionShape3D.new()
 	cs.shape = _north_ground.mesh.create_trimesh_shape()
 	body.add_child(cs)
 	_north_ground.add_child(body)
+	_sink_under_wood()
 	await Pace.rest("outpost: rise ground")
+
+
+## The forest floor is what one sees there; the sheet below carries one's feet, and must not show through it.
+func _sink_under_wood() -> void:
+	var m := _north_ground.mesh as ArrayMesh
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var o := _north_ground.global_position
+	for i in v.size():
+		if absf(v[i].x + o.x) < HALF_WIDTH - 3.0 and v[i].z + o.z < FOREST_NEAR_Z - 3.0 and v[i].z + o.z > WALL_Z + 2.0:
+			v[i].y -= 0.5
+	arr[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.surface_set_material(0, m.surface_get_material(0))
+	_north_ground.mesh = out
 
 
 func _build_ground() -> void:
@@ -133,16 +151,16 @@ func _build_ground() -> void:
 	# The rise toward the Wall (Rise): a ground sheet built flat here and bent
 	# onto the slope with the Wallwood in _lift_north().
 	var pm := PlaneMesh.new()
-	var z0 := TownGround.Z0 + 1.0
+	var z0 := TownGround.Z0 + 2.0      # (its corners, and the floor's below, lie on Rise.GRID)
 	pm.size = Vector2(HALF_WIDTH * 2 + 120, z0 - (WALL_Z - 30.0))
-	pm.subdivide_depth = 48
-	pm.subdivide_width = 2
+	pm.subdivide_depth = roundi(pm.size.y / Rise.GRID.y) - 1
+	pm.subdivide_width = roundi(pm.size.x / Rise.GRID.x) - 1
 	_north_ground = K._place(g, pm, Vector3(0, 0.0, (z0 + WALL_Z - 30.0) / 2), "ground", Vector3.ZERO)
 	# Darker forest floor so the Wallwood reads as its own place.
 	var fm := PlaneMesh.new()
 	fm.size = Vector2(HALF_WIDTH * 2, FOREST_NEAR_Z - WALL_Z + 2)
-	fm.subdivide_depth = 40
-	fm.subdivide_width = 2
+	fm.subdivide_depth = roundi(fm.size.y / Rise.GRID.y) - 1
+	fm.subdivide_width = roundi(fm.size.x / Rise.GRID.x) - 1
 	_forest_floor = K._place(g, fm, Vector3(0, 0.02, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), "ground_dark", Vector3.ZERO)
 
 

@@ -14,6 +14,7 @@ extends RefCounted
 ## fireflies drifting over the path.
 
 const SHADER := preload("res://scenes/outpost/materials/wallwood_trail.gdshader")
+const Block := preload("res://scripts/wall/carved_block.gd")
 const SAMPLE_STEP := 0.8
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
@@ -348,9 +349,13 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	match kind:
 		0:
 			# a great mossy boulder with a spiral carved in it
-			TownProps.boulder(tm, p + Vector3(0, 0.7, 0), Vector3(1.8, 1.6, 1.5), ti * 31 + 5)
-			TownProps.boulder(tm, p + Vector3(1.7, 0.15, 0.7), Vector3(0.75, 0.5, 0.6), ti * 31 + 6)
-			TownProps.boulder(tm, p + Vector3(-1.3, 0.1, 1.0), Vector3(0.5, 0.36, 0.45), ti * 31 + 7)
+			for r: Array in [[0, Vector3(0, 0.55, 0), Vector3(1.9, 1.5, 1.5), 0.3], [2, Vector3(1.7, 0.1, 0.7), Vector3(0.9, 0.6, 0.7), 1.4],
+					[4, Vector3(-1.4, 0.05, 1.0), Vector3(0.65, 0.45, 0.6), 2.6], [1, Vector3(-0.9, 0.1, -1.5), Vector3(0.8, 0.5, 0.6), 4.0]]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = Block.boulder(r[0])
+				mi.material_override = Block.mossy_rock()
+				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.16) * Basis.from_scale(r[2]), p + r[1])
+				_root.add_child(mi)
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:
 			# an old hollow stump crowned with glowing mushrooms

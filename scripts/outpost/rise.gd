@@ -76,6 +76,58 @@ static func heath(x: float, z: float) -> float:
 	return (1.0 - smoothstep(half, half + 17.0, absf(x))) * smoothstep(-140.0, -160.0, z)
 
 
+## The lie of the land north of the ring road, over at(): long swells and hollows, and a shallow
+## valley up the middle that runs to the fissure. Nothing at the road, nor before the Wall.
+static func _swell(x: float, z: float) -> float:
+	var m := smoothstep(-200.0, -224.0, z) * (1.0 - smoothstep(-272.0, -290.0, z))
+	if m <= 0.0:
+		return 0.0
+	var side := smoothstep(6.0, 34.0, absf(x))
+	var s := 0.95 * sin(x * 0.087 + z * 0.049 + 0.7) + 0.7 * sin(z * 0.118 - x * 0.036 + 2.1)
+	s += 0.26 * sin(x * 0.27 + 1.3 * sin(z * 0.09)) * sin(z * 0.23 + 0.8)
+	return m * (lerpf(0.42, 1.0, side) * s + lerpf(-0.45, 1.5, side))
+
+
+## The same as the ground sheets draw it: flat between their corners (OutpostBuilder lays both on this
+## grid), so that a trail or a stone put at this height never sinks through one.
+const GRID := Vector2(2.5, 2.0)
+const _COLS := 481      # x -600 to 600
+const _ROWS := 53       # z -302 to -198
+static var _grid := PackedFloat32Array()
+
+
+static func swell(x: float, z: float) -> float:
+	if z >= -200.0 or z <= -290.0:
+		return 0.0
+	if _grid.is_empty():
+		var g := PackedFloat32Array()
+		g.resize(_COLS * _ROWS)
+		for j in _ROWS:
+			for i in _COLS:
+				g[j * _COLS + i] = _swell(i * GRID.x - 600.0, j * GRID.y - 302.0)
+		_grid = g
+	var u := clampf((x + 600.0) / GRID.x, 0.0, _COLS - 1.001)
+	var v := clampf((z + 302.0) / GRID.y, 0.0, _ROWS - 1.001)
+	var k := int(v) * _COLS + int(u)
+	u -= floorf(u)
+	v -= floorf(v)
+	var b := _grid[k + 1]
+	var c := _grid[k + _COLS]
+	if u + v <= 1.0:
+		return _grid[k] * (1.0 - u - v) + b * u + c * v
+	return _grid[k + _COLS + 1] * (u + v - 1.0) + c * (1.0 - u) + b * (1.0 - v)
+
+
+## The land north of the ring road.
+static func north(x: float, z: float) -> float:
+	return at(z) + swell(x, z)
+
+
+## How it falls: metres of rise per metre toward +x and +z.
+static func slope(x: float, z: float) -> Vector2:
+	return Vector2(_swell(x + 0.5, z) - _swell(x - 0.5, z), _swell(x, z + 0.5) - _swell(x, z - 0.5) + at(z + 0.5) - at(z - 0.5))
+
+
 ## Puts everything under `root` that was built at y 0 onto the rise. Small
 ## things move whole (by the middle of their bounds); big merged meshes and
 ## trimesh colliders are bent vertex by vertex; MultiMesh instances move
@@ -86,11 +138,13 @@ static func lift_tree(root: Node) -> void:
 
 
 static func _lift(n: Node) -> void:
+	if n.has_method(&"settle"):
+		n.call(&"settle")
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		var box := mi.global_transform * mi.get_aabb()
-		if mi.mesh == null or box.size.z < 14.0:
-			_move(mi, box.get_center().z)
+		if mi.mesh == null or maxf(box.size.x, box.size.z) < 14.0:
+			_move(mi, box.get_center())
 			return
 		_bend_mesh(mi)
 	elif n is MultiMeshInstance3D:
@@ -100,7 +154,7 @@ static func _lift(n: Node) -> void:
 			var inv := mmi.global_transform.affine_inverse()
 			for i in mm.instance_count:
 				var xf := mmi.global_transform * mm.get_instance_transform(i)
-				xf.origin.y += at(xf.origin.z)
+				xf.origin.y += north(xf.origin.x, xf.origin.z)
 				mm.set_instance_transform(i, inv * xf)
 		return
 	elif n is CollisionShape3D:
@@ -111,29 +165,29 @@ static func _lift(n: Node) -> void:
 			var inv := xf.affine_inverse()
 			for i in faces.size():
 				var w := xf * faces[i]
-				w.y += at(w.z)
+				w.y += north(w.x, w.z)
 				faces[i] = inv * w
 			var shp := ConcavePolygonShape3D.new()
 			shp.backface_collision = (cs.shape as ConcavePolygonShape3D).backface_collision
 			shp.set_faces(faces)
 			cs.shape = shp
 		else:
-			_move(cs, cs.global_position.z)
+			_move(cs, cs.global_position)
 		return
 	elif n is Node3D and not (n is CollisionObject3D) and n.get_child_count() == 0:
-		_move(n as Node3D, (n as Node3D).global_position.z)   # lights, particles, sounds, markers
+		_move(n as Node3D, (n as Node3D).global_position)   # lights, particles, sounds, markers
 		return
 	for c in n.get_children():
 		_lift(c)
 
 
-static func _move(n: Node3D, z: float) -> void:
-	var r := at(z)
+static func _move(n: Node3D, p: Vector3) -> void:
+	var r := north(p.x, p.z)
 	if r != 0.0:
 		n.global_position.y += r
 
 
-static func _bend_mesh(mi: MeshInstance3D) -> void:
+static func _bend_mesh(mi: MeshInstance3D, ground := false) -> void:
 	var src := mi.mesh
 	var out := ArrayMesh.new()
 	var xf := mi.global_transform
@@ -141,10 +195,16 @@ static func _bend_mesh(mi: MeshInstance3D) -> void:
 	for s in src.get_surface_count():
 		var arr := src.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if ground else PackedVector3Array()
 		for i in v.size():
 			var w := xf * v[i]
-			w.y += at(w.z)
+			if ground:
+				var d := slope(w.x, w.z)
+				nrm[i] = Vector3(-d.x, 1.0, -d.y).normalized()
+			w.y += north(w.x, w.z)
 			v[i] = inv * w
+		if ground:
+			arr[Mesh.ARRAY_NORMAL] = nrm
 		arr[Mesh.ARRAY_VERTEX] = v
 		out.add_surface_from_arrays((src as ArrayMesh).surface_get_primitive_type(s) if src is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES, arr)
 		out.surface_set_material(s, src.surface_get_material(s))

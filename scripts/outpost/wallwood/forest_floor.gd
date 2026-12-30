@@ -84,7 +84,14 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 					continue
 				if px[clampi(int(z - z0), 0, h - 1) * w + clampi(int(x - x0), 0, w - 1)] > 200:
 					continue
-				xf.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, 0.01, z)))
+				# drifts of long grass out on the heath, and every tuft lies with the land
+				var drift := smoothstep(0.1, 0.9, sin(x * 0.21 + 1.7 * sin(z * 0.11)) * sin(z * 0.17 + 0.9 * sin(x * 0.13)) + 0.35 * rng.randf())
+				var tall := 1.0 + Rise.heath(x, z) * (0.1 + 0.75 * drift)
+				var b := Basis(Vector3.UP, yaw).scaled(Vector3(size, size * tall, size))
+				var fall := Rise.slope(x, z)
+				b.x.y += b.x.x * fall.x + b.x.z * fall.y
+				b.z.y += b.z.x * fall.x + b.z.z * fall.y
+				xf.append(Transform3D(b, Vector3(x, 0.01, z)))
 			if xf.is_empty():
 				continue
 			for far in 2:
