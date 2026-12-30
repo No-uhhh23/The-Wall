@@ -7,26 +7,32 @@ extends RefCounted
 ## Every MultiMesh in the town goes through here; the cache is not finished when one did not (whole()).
 
 const KEPT := &"strewn"
-static var _blind := DisplayServer.get_name() == "headless"
+static var _blind := TownAhead.is_copy()      # writes the list down
 
 
 static func at(mm: MultiMesh, i: int, t: Transform3D) -> void:
 	mm.set_instance_transform(i, t)
 	if _blind:
-		var b := t.basis
-		_write(mm, i, 0, [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z])
+		var r := _rows(mm)
+		var k := i * _wide(mm)
+		for row in 3:      # as the renderer keeps them: three rows of the matrix, each with its part of the place
+			r[k] = t.basis.x[row]
+			r[k + 1] = t.basis.y[row]
+			r[k + 2] = t.basis.z[row]
+			r[k + 3] = t.origin[row]
+			k += 4
 
 
 static func tint(mm: MultiMesh, i: int, c: Color) -> void:
 	mm.set_instance_color(i, c)
 	if _blind:
-		_write(mm, i, 12, [c.r, c.g, c.b, c.a])
+		_put(_rows(mm), i * _wide(mm) + 12, c)
 
 
 static func data(mm: MultiMesh, i: int, c: Color) -> void:
 	mm.set_instance_custom_data(i, c)
 	if _blind:
-		_write(mm, i, 16 if mm.use_colors else 12, [c.r, c.g, c.b, c.a])
+		_put(_rows(mm), i * _wide(mm) + (16 if mm.use_colors else 12), c)
 
 
 ## The space all pieces take up: MultiMesh.get_aabb(), which is empty without a screen.
@@ -60,12 +66,17 @@ static func _wide(mm: MultiMesh) -> int:
 	return 12 + (4 if mm.use_colors else 0) + (4 if mm.use_custom_data else 0)
 
 
-static func _write(mm: MultiMesh, i: int, from: int, what: Array) -> void:
-	var wide := _wide(mm)
+## The list itself, not a copy of it: a packed array inside an Array is handed on by reference.
+static func _rows(mm: MultiMesh) -> PackedFloat32Array:
 	if not mm.has_meta(KEPT):
 		var fresh := PackedFloat32Array()
-		fresh.resize(wide * mm.instance_count)
+		fresh.resize(_wide(mm) * mm.instance_count)
 		mm.set_meta(KEPT, [fresh])
-	var held: Array = mm.get_meta(KEPT)
-	for k in what.size():
-		held[0][i * wide + from + k] = what[k]
+	return mm.get_meta(KEPT)[0]
+
+
+static func _put(r: PackedFloat32Array, k: int, c: Color) -> void:
+	r[k] = c.r
+	r[k + 1] = c.g
+	r[k + 2] = c.b
+	r[k + 3] = c.a
