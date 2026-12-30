@@ -1046,12 +1046,12 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			J.cloth(p, 7, 3, ["cloth_wine", "cloth_slate"][int(sx * sz) % 2], 0, Vector2(long, 0.46), func(u: float, v: float) -> Vector3:
 				return mast + lean + Vector3(u * long, 1.62 - 0.22 * u - (0.46 * v + 0.0) * (1.0 - 0.72 * u) - 0.12 * u * u, 0.13 * sin(u * 5.0 + ph) * u), "rtb")
 	Landmarks.keep(b, r)
-	# portcullis teeth in the head of the door
+	# portcullis teeth over the head of the door, drawn up high enough for it to open under them
 	for k in 6:
 		var x := b.door_x + (k - 2.5) * 0.31
-		p.box(Vector3(x, DH + 0.12, b.hd + 0.12), Vector3(0.07, 0.8, 0.07), "iron", Vector3.ZERO, false)
-		p.lathe(Vector3(x, DH - 0.46, b.hd + 0.12), [Vector2(0, 0), Vector2(0.05, 0.18), Vector2(0, 0.18)], 4, "iron")
-	for y: float in [0.0, 0.3]:
+		p.box(Vector3(x, DH + 0.5, b.hd + 0.12), Vector3(0.07, 0.8, 0.07), "iron", Vector3.ZERO, false)
+		p.lathe(Vector3(x, DH - 0.08, b.hd + 0.12), [Vector2(0, 0), Vector2(0.05, 0.18), Vector2(0, 0.18)], 4, "iron")
+	for y: float in [0.38, 0.68]:
 		p.box(Vector3(b.door_x, DH + y, b.hd + 0.12), Vector3(DW, 0.07, 0.05), "iron", Vector3.ZERO, false)
 	# carved over the way in: a warden's shield with his two blades behind it
 	var z := b.hd + b.jetty + 0.04

@@ -285,6 +285,7 @@ func boulders(all: Array) -> void:
 		mi.position = Vector3(r[0], g(r[0], r[1]) - 0.1 * float(r[2]), r[1])
 		mi.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
 		mi.scale = Vector3(rng.randf_range(0.85, 1.2), rng.randf_range(0.7, 1.05), rng.randf_range(0.85, 1.2)) * float(r[2])
+		mi.position.y -= minf(BeyondRocks.hang(mi.mesh, mi.transform, g), 0.5 * float(r[2]))
 		mi.visibility_range_end = 380.0
 		add_child(mi)
 		if float(r[2]) > 0.6:

@@ -233,7 +233,7 @@ func _beacon_foot() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Rubble"
 	mi.mesh = made[0]
-	mi.material_override = BeyondRocks.material("boulder")
+	mi.material_override = BeyondRocks.material("boulder_bare")
 	mi.visibility_range_end = 260.0
 	root.add_child(mi)
 	# young crystals: a few taller than a house against the big one, shoots further out

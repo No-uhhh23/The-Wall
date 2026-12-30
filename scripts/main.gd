@@ -9,6 +9,7 @@ const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var npc_count: int = 24
+const BURDENS := ["carry", "", "", "shoulder", "", "", "", "carry"]
 const SHOPPERS := 9      # of them, those with errands on Market Row by day
 @export var fall_limit: float = -40.0
 
@@ -165,6 +166,7 @@ func _spawn_npcs() -> void:
 		brain.town = town
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
 		brain.shopper = i < SHOPPERS
+		brain.burden = BURDENS[i] if i < BURDENS.size() else ""
 		var errand := brain.begin_errand()
 		if errand.is_finite():
 			npc.position = errand + Vector3(0, 0.1, 0)

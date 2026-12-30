@@ -687,7 +687,7 @@ static func _west_front(b) -> void:
 			_zigzag(tm, g, -0.09, z1 + 0.09, TRIM, 15, 0.07, 0.05)
 	# the stone over the door, and the sun that has shone on it longest
 	tm.box(Vector3(0, 3.9, 11.92), Vector3(2.9, 0.86, 0.3), TRIM, Vector3.ZERO, false)
-	var head := [0.0, 1.27, 2.35, 2.44, 0.93]
+	var head := [0.0, 1.33, 2.35, 2.58, 0.84]      # clear of the leaves as they open
 	_face(tm, -1.36, 1.36, 2.4, 4.3, head, 12.15, 1.0, TRIM)
 	_band(tm, _outline(head), 12.15, _outline(head), 12.05, TRIM, false)
 	_roll(tm, _outline(head, 0.03), 12.15, 0.035, TRIM, 6, false)

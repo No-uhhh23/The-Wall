@@ -542,9 +542,17 @@ func _split() -> void:
 func roll_loot() -> Array:
 	var out: Array = []
 	for roll in (2 if elite != "" else 1):     # elites roll their table twice
-		for entry in def.get("loot", []):
+		var table: Array = def.get("loot", [])
+		var parts: Array = []
+		for entry in table:
 			if _rng.randf() < EconomyBalance.loot_chance(self, String(entry[0]), float(entry[1])):
-				out.append({"id": String(entry[0]), "count": 1 + (1 if _rng.randf() < EconomyBalance.extra_part_chance(level) else 0)})
+				parts.append(String(entry[0]))
+		if parts.is_empty() and not is_boss:
+			var sure := EconomyBalance.sure_part(table, _rng.randf())
+			if sure != "":
+				parts.append(sure)
+		for part: String in parts:
+			out.append({"id": part, "count": EconomyBalance.part_count(level, _rng.randf())})
 		out.append_array(LootTables.monster_bonus(self, _rng))  # region loot (scripts/loot/)
 	out.append_array(holds)
 	for more: Node in [fight, brain]:

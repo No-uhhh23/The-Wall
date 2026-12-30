@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders death filmstrips (needs a renderer, not --headless):
 ##   godot --audio-driver Dummy --path . --script res://tests/death_shots.gd -- --mob=boar[:style] ...
 ## Each --mob=id or id:style saves user://shots/death_<id>_<style>.png, a row
-## of frames through the death. Without args: one strip per body plan style.
+## of frames through the death. --front looks from ahead, --near from close by. Without args: one strip per body plan style.
 
 const FRAMES := [0.0, 0.25, 0.5, 0.75, 1.0, 1.4, 2.2]
 const BOSS_FRAMES := [0.0, 0.6, 1.3, 2.0, 2.7, 3.4, 4.4]
@@ -38,6 +38,7 @@ func _run() -> void:
 	ground.mesh = plane
 	ground.material_override = load("res://art/materials/ground_grass.tres")
 	stage.add_child(ground)
+	RenderingServer.render_loop_enabled = false
 	cam = Camera3D.new()
 	cam.fov = 50
 	stage.add_child(cam)
@@ -64,9 +65,12 @@ func _strip(id: StringName, style: StringName) -> void:
 	stage.add_child(m)
 	var cs := m.collision_size()
 	m.global_position = Vector3(0, (float(m.def.get("hover", 2.5)) * m.def.get("size", 1.0) if m.flying else 0.0), 0)
-	var d := (1.2 + cs.y * 1.3 + cs.x * 1.8) * (1.6 if m.is_boss else 1.0)
+	var d := (1.4 + cs.y * 1.7 + cs.x * 2.0) * (1.6 if m.is_boss else 1.0)
+	if "--near" in OS.get_cmdline_user_args():      # a close look at how it lies
+		d *= 0.62
 	var target := Vector3(0, cs.y * 0.45 + (m.global_position.y * 0.45 if m.flying else 0.0), 0)
-	cam.global_position = target + Vector3(sin(-0.75), 0.45, cos(-0.75)).normalized() * d
+	var turned := 2.5 if "--front" in OS.get_cmdline_user_args() else -0.75
+	cam.global_position = target + Vector3(sin(turned), 0.45, cos(turned)).normalized() * d
 	cam.look_at(target)
 	await _wait(0.6)
 	m.corpse_time = 30.0
@@ -75,11 +79,10 @@ func _strip(id: StringName, style: StringName) -> void:
 		m.rig.die(style, 1.0)
 	var times: Array = frames_asked if not frames_asked.is_empty() else (BOSS_FRAMES if m.is_boss else FRAMES)
 	var imgs: Array = []
-	var last := 0.0
 	var style_name := String(m.rig.death_style)
 	for t: float in times:
-		await _wait(maxf(t - last, 0.0))
-		last = t
+		while m.rig._death_t < t:      # its own clock: taking a picture takes frames too
+			await process_frame
 		imgs.append(await _grab())
 	var w: int = imgs[0].get_width() / 2
 	var h: int = imgs[0].get_height() / 2
@@ -101,6 +104,11 @@ func _wait(t: float) -> void:
 	await create_timer(t).timeout
 
 
+## Draws only the frames that are kept (needs --fixed-fps; no GPU particles here).
 func _grab() -> Image:
-	await RenderingServer.frame_post_draw
-	return root.get_texture().get_image()
+	RenderingServer.render_loop_enabled = true
+	for i in (1 if frames_asked.size() > 12 else 3):      # many moments: a film
+		await RenderingServer.frame_post_draw
+	var im := root.get_texture().get_image()
+	RenderingServer.render_loop_enabled = false
+	return im
