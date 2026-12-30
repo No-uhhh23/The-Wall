@@ -138,6 +138,7 @@ func _ready() -> void:
 	if TownAhead.is_copy():
 		TownAhead.be_builder(self)
 		return
+	PipelineStore.guard()
 	get_tree().auto_accept_quit = false   # closing the window goes through quit_safely()
 	# The toys compile while the title is up, so the first one opens at once.
 	_toys = Thread.new()
