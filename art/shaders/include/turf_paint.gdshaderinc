@@ -72,6 +72,16 @@ vec3 tp_forest(vec2 xz, float d, out float patches, out float bare) {
 	return c;
 }
 
+// The open heath up the middle of the climb: the same sum as Rise.heath() (rise.gd), change both together.
+float tp_heath(vec2 xz) {
+	if (xz.y > -140.0 || abs(xz.x) > 60.0) {
+		return 0.0;
+	}
+	float side = sign(xz.x) * 1.7;
+	float wide = 25.0 + 5.0 * sin(xz.y * 0.061 + side) + 3.0 * sin(xz.y * 0.143 + side * 2.3) + 7.0 * (1.0 - smoothstep(-285.0, -235.0, xz.y));
+	return (1.0 - smoothstep(wide, wide + 17.0, abs(xz.x))) * (1.0 - smoothstep(-160.0, -140.0, xz.y));
+}
+
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
 // Tongues and islands over some ninety metres, so there is no line anywhere.
 float tp_wood(vec2 xz) {
@@ -80,6 +90,8 @@ float tp_wood(vec2 xz) {
 	}
 	float f = (-146.0 - xz.y) / 92.0;
 	f += (sn_fbm(xz * 0.031 + 50.0) - 0.5) * 1.3 + (sn_noise(xz * 0.21 + 9.0) - 0.5) * 0.28;
+	// (grass all the way up the heath, thinning on the last metres of stony ground before the Wall)
+	f -= tp_heath(xz) * mix(1.5, 0.55, 1.0 - smoothstep(-294.0, -266.0, xz.y));
 	return smoothstep(0.18, 0.82, f) * (1.0 - smoothstep(-136.0, -112.0, xz.y));
 }
 

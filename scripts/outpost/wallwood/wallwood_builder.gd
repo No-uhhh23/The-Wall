@@ -24,6 +24,7 @@ var clear_paths: Array = [] ## more polylines kept clear of trees (forks, gate f
 var _all_paths: Array = []
 var rng := RandomNumberGenerator.new()
 
+var _heath := RandomNumberGenerator.new()
 var _root: Node3D
 var _species := {}          # name -> Array of variant meshes
 const PlantField := preload("res://scripts/plants/plant_field.gd")
@@ -39,6 +40,7 @@ func build(parent: Node3D, p_paths: Array, seed_value: int) -> Node3D:
 	paths = p_paths
 	_all_paths = paths + clear_paths
 	rng.seed = seed_value * 13 + 7
+	_heath.seed = seed_value + 61
 	_root = Node3D.new()
 	_root.name = "Wallwood"
 	parent.add_child(_root)
@@ -151,6 +153,12 @@ func _place_trees() -> void:
 			var sp := _pick_species(t)
 			var names: Array = PLANTS[sp]
 			var s := rng.randf_range(0.8, 1.3) * lerpf(0.85, 1.25, sqrt(t))
+			# the heath up to the fissure: the wood draws back from it, lower and thinner towards its edge
+			var open := Rise.heath(p.x, p.y)
+			if open > 0.0:
+				if _heath.randf() < open * 1.25:
+					continue
+				s *= lerpf(1.0, 0.45, open)
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * s)
 			# Foliage tint: fresh and warm at the road, dark and cold by the Wall.
 			var col := Color.WHITE
@@ -213,16 +221,21 @@ func _place_undergrowth() -> void:
 			var r := rng.randf()
 			var b := Basis(Vector3.UP, rng.randf() * TAU)
 			var pos := Vector3(p.x, 0, p.y)
+			var lie := Basis(Vector3.RIGHT, Rise.lean(p.y))      # logs and rocks lie along the hill
+			var open := Rise.heath(p.x, p.y)
+			if r >= 0.44 and r < 0.6025 and open > 0.2 and (r < 0.475 or r >= 0.56) and _heath.randf() < open * (0.45 if r < 0.475 else 1.2):
+				continue      # (few boulders and hardly a log out on the heath)
 			if r < 0.34:
 				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(rng.randf_range(-0.1, 0.1))
 				_field.add("fern", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)), pos), c)
 			elif r < 0.44:
 				var c := Color(0.36, 0.52, 0.24).lerp(Color(0.2, 0.32, 0.22), t)
-				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6)), pos), c)
+				var low := lerpf(1.0, 0.6, open)
+				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6) * low), pos), c)
 			elif r < 0.475:
 				var big := rng.randf_range(0.5, 2.2)
 				var rock := rocks[rng.randi() % 5]
-				var at := Transform3D(b * Basis.from_scale(Vector3(1.0, 0.72, 0.85) * big), pos + Vector3(0, big * 0.18, 0))
+				var at := Transform3D(lie * b * Basis.from_scale(Vector3(1.0, 0.72, 0.85) * big), pos + Vector3(0, big * 0.18, 0))
 				_put(rock, at)
 				if big > 0.75:
 					_solid(Block.hull(rock, at), p.x, Vector3.ZERO)
@@ -241,7 +254,7 @@ func _place_undergrowth() -> void:
 					var s := (1.35 - 0.16 * k) * (0.9 + 0.25 * sin(p.y * 7.0 + k))
 					_put(flowers[kind], Transform3D(b.rotated(Vector3.UP, k * 1.9).scaled(Vector3.ONE * s), pos + o), Color.WHITE.darkened(0.05 * k))
 			elif r < 0.6025:
-				_put(log_mesh, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.4)), pos))
+				_put(log_mesh, Transform3D(lie * b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.4)), pos))
 		z -= rng.randf_range(1.8, 3.2)
 
 

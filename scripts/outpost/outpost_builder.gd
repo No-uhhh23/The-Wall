@@ -299,7 +299,7 @@ func _add_shaft(door: CarvedDoorway, shaft_name: String, spawn: StringName) -> v
 		"name": shaft_name, "spawn": spawn, "title": title,
 		"mouth": door.global_position + out * 2.0 + Vector3(0, 0.5, 0),
 		"out": out,
-		"trail_start": Vector3(FISSURE_X, 0.5, RING_ROAD_Z),
+		"trail_start": Vector3(FISSURE_X, Rise.at(RING_ROAD_Z) + 0.5, RING_ROAD_Z),
 	})
 
 

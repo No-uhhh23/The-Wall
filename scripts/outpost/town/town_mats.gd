@@ -416,10 +416,10 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		brook(m)
-	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill", "splash"]:
+	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill", "splash", "rapid"]:
 		var gm := ShaderMaterial.new()
 		gm.shader = load("res://art/shaders/%s.gdshader" % key)
-		if key in ["spill", "splash"]:
+		if key in ["spill", "splash", "rapid"]:
 			gm.render_priority = 1      # after the pool it falls into, which would cover it
 		m = gm
 	elif key == "still_water":

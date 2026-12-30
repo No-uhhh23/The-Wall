@@ -79,7 +79,7 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 				var z := wall_z + cz * CHUNK + (i / n + rng.randf()) * STEP
 				var yaw := rng.randf() * TAU
 				var size := rng.randf_range(0.8, 1.25)
-				var deep := (near_z - z) / (near_z - wall_z)
+				var deep := (near_z - z) / (near_z - wall_z) * (1.0 - 0.8 * Rise.heath(x, z))
 				if z > near_z - 0.5 or z < wall_z + 1.0 or rng.randf() < deep * 0.55:
 					continue
 				if px[clampi(int(z - z0), 0, h - 1) * w + clampi(int(x - x0), 0, w - 1)] > 200:
