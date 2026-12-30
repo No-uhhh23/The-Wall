@@ -646,9 +646,9 @@ func _trade(town: String, key: String, a: Adventurer) -> void:
 func _bed(id: String) -> void:
 	var s := SecretSpot.new()
 	s.name = "Bed_" + id
-	s.radius = 1.7
+	s.radius = 1.5
 	s.text = func() -> String:
-		if _shop_open() or (WorldTime.night_amount() < 0.05 and not _hurt()):
+		if _shop_open() or not BedSide.towards(player, s.global_position) or (WorldTime.night_amount() < 0.05 and not _hurt()):
 			return ""
 		return "Take a bed until morning  (%d gold)" % BED_PRICE
 	s.action = func() -> void: _rest()
