@@ -1329,7 +1329,8 @@ func _build_market() -> void:
 	await tm.pottery.flush(self, "Market")
 	tm.one_shadow = true
 	tm.commit(self, "Market")
-	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+	const Yard := preload("res://scripts/outpost/town/places/market_yard.gd")
+	marker_nodes["TourMarket"] = Vector3(Yard.STOP.x, 0, Yard.STOP.y)
 
 
 ## Does the straight line from a to b come within r of this house, seen from above?

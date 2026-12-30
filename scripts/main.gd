@@ -9,6 +9,7 @@ const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var npc_count: int = 24
+const SHOPPERS := 9      # of them, those with errands on Market Row by day
 @export var fall_limit: float = -40.0
 
 @onready var player: Adventurer = $Player
@@ -163,6 +164,10 @@ func _spawn_npcs() -> void:
 		brain.shaft_point = outpost.random_trail_start()
 		brain.town = town
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
+		brain.shopper = i < SHOPPERS
+		var errand := brain.begin_errand()
+		if errand.is_finite():
+			npc.position = errand + Vector3(0, 0.1, 0)
 		$NPCs.add_child(npc)
 		await Pace.next("main: townsperson")
 
