@@ -48,8 +48,8 @@ def courses(k, room, side, y0, y1, hs, seed, big=1., keep=None, tones=STONES):
 def glazing(k, i, h, badge=False):
     """Iron bars and small thick panes in a deep stone opening; the hall's own blue and amber here and there."""
     iw, ih = WW - .10, h - .10; z = .12; nx, ny = 4, 5; X, Y = np.linspace(-iw / 2, iw / 2, nx + 1), np.linspace(-ih / 2, ih / 2, ny + 1)
-    for sx in (-1, 1): k.board((sx * (WW / 2 - .03), -h / 2, z), (sx * (WW / 2 - .03), h / 2, z), .07, .07, 'oldwood', up=(0, 0, 1), tint=CHAR * 1.8)
-    for sy in (-1, 1): k.board((-WW / 2, sy * (h / 2 - .03), z), (WW / 2, sy * (h / 2 - .03), z), .07, .075, 'oldwood', up=(0, 0, 1), tint=CHAR * 1.8)
+    for sx in (-1, 1): k.board((sx * (WW / 2 - .03), -h / 2, z), (sx * (WW / 2 - .03), h / 2, z), .07, .07, 'oldwood', up=(0, 0, 1), tint=CHAR * 1.8, step=.3, cross=1)
+    for sy in (-1, 1): k.board((-WW / 2, sy * (h / 2 - .03), z), (WW / 2, sy * (h / 2 - .03), z), .07, .075, 'oldwood', up=(0, 0, 1), tint=CHAR * 1.8, step=.3, cross=1)
     for x in X[1:-1]: k.block((x, 0, z), (.014, ih, .024), 'metal', tint=SOOT, along=1, step=.4, cross=0)
     for y in Y[1:-1]: k.block((0, y, z), (iw, .014, .024), 'metal', tint=SOOT, step=.4, cross=0)
     for a in range(nx):
@@ -367,7 +367,7 @@ def hangings(k):
         for i in range(8):
             q = i * np.pi / 4; d = A(np.cos(q), 0, np.sin(q)); lantern(k, d * .95 + [0, .04, 0], 1.15, SOOT * 1.8, power=15); k.tube([d * .95, d * .68 + [0, .05, 0], d * .42 + [0, .30, 0]], .010, 'metal', 6, n=9, tint=BLACK * 1.6)
             q += np.pi / 8; d = A(np.cos(q), 0, np.sin(q))
-            with k.at(d * .975 + [0, -.10, 0], yaw=90 - np.degrees(q)): shield(k, .24, .30, heater, [BLUE, OCHRE, WINE, MOSSY][i % 4], [OCHRE, BLUE, CHALK, OCHRE][i % 4], ['tower', 'chevron', 'cross', 'bend'][i % 4], 'paint', BRASS, curve=.03, wear=.6, res=.014)
+            with k.at(d * .975 + [0, -.10, 0], yaw=90 - np.degrees(q)): shield(k, .24, .30, heater, [BLUE, OCHRE, WINE, MOSSY][i % 4], [OCHRE, BLUE, CHALK, OCHRE][i % 4], ['tower', 'chevron', 'cross', 'bend'][i % 4], 'paint', BRASS, curve=.03, wear=.6, res=.022)
             if i % 2 == 0: chain(k, d * .42 + [0, .32, 0], (0, 1.35, 0), .015, .0036)
         k.ball((0, 1.36, 0), .05, 'metal', 2, BRASS); chain(k, (0, 1.38, 0), (-.30, 1.62, 0), .02, .0045)
     for x, z, f, m_ in ((-2.0, 1.2, WINE, OCHRE), (2.0, -.6, BLUE, OCHRE)):         # hung from the beams, seen from the door and from the gallery
