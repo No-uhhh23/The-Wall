@@ -10,7 +10,7 @@ sky_material = SubResource("SkyMat")
 radiance_size = 2
 
 [resource]
-; Outpost, midday. Warm hard sun against cool deep shade, dusty haze down the streets.
+; Outpost, midday. Warm hard sun against cool deep shade, thin haze: more of it, or more sun in it, washes out the shaded side of tall buildings seen towards the sun (tests/cathedral_shots.gd).
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 3
@@ -31,8 +31,8 @@ glow_bloom = 0.06
 glow_hdr_threshold = 1.1
 fog_enabled = true
 fog_light_color = Color(0.8, 0.76, 0.7, 1)
-fog_sun_scatter = 0.45
-fog_density = 0.0021
+fog_sun_scatter = 0.12
+fog_density = 0.0013
 fog_aerial_perspective = 0.7
 fog_sky_affect = 0.0
 adjustment_enabled = true

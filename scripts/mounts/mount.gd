@@ -379,6 +379,7 @@ func ride(who: Adventurer = player) -> void:
 	if rider or who == null:
 		return
 	_arrival.stop()
+	MountVault.get_on(who, self)
 	rider = who
 	_saved = {"walk": who.walk_speed, "sprint": who.sprint_speed, "jump": who.jump_velocity,
 		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle}
@@ -400,7 +401,10 @@ func ride(who: Adventurer = player) -> void:
 	if who.look:
 		who.look.seat_height = _seat_height_for(who)
 		who.look.seated = true
-		rig.held_by(who.look)
+		who.look.placed()
+		who.look._follow_smoothly()
+		if who.look.vault == null:      # else once they sit
+			rig.held_by(who.look)
 	_yaw_prev = rotation.y
 	flying = false
 	climbing = false
@@ -418,6 +422,8 @@ func dismount(step_off := true) -> void:
 	_fly_w = 0.0
 	_climb_w = 0.0
 	if is_instance_valid(who):
+		var sat := who.look.global_transform if who.look else Transform3D()
+		var hops := step_off and who.is_on_floor() and not who.is_dead() and not who.swimming
 		who.mount = null
 		who.walk_speed = _saved.get("walk", 5.0)
 		who.sprint_speed = _saved.get("sprint", 9.0)
@@ -434,12 +440,18 @@ func dismount(step_off := true) -> void:
 			who.look.seat_roll = 0.0
 			who.look.seat_shift = Vector3.ZERO
 			who.look.seated = false
+			MountVault.stop(who.look)
 			rig.held_by(null)
 		if step_off:
 			var down := _step_off(who)
 			_under_foot = not down.is_finite()      # no room round about: they stand where they sat
 			if not _under_foot:
 				who.global_position = down + Vector3.UP * 0.05
+				if who.look:
+					who.look.placed()
+					if hops:
+						MountVault.get_off(who, self, sat)
+						who.look._follow_smoothly()
 			who.velocity = Vector3.ZERO
 	# If it was let go in the air or on a wall, it lands below.
 	global_position.y = ground_y(global_position.x, global_position.z, global_position.y)
@@ -753,7 +765,9 @@ func _look_for_loot() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
-		if rider:
+		if player and is_instance_valid(player) and player.look and player.look.vault:
+			get_viewport().set_input_as_handled()      # one thing after the other
+		elif rider:
 			if _within_reach != "":
 				# Loot first: whatever lies by the animal is taken from the saddle.
 				var bag := _bag_in_reach()
