@@ -1777,7 +1777,8 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
   (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
   a fade and `_place_player`, no reload). Never beyond -> outpost.
-  Beyond map lists only found gates; outpost map marks sealed shafts.
+  Only open gates show on the maps, minimap and compass; the way home is named
+  after the nearest one (`GateLocks.nearest_open`; Noah, Dec 30).
 - Test: `tests/gate_locks_test.gd` (headless).
 - Shaft positions (Noah, Dec 20: "scattered, no signs, players memorize"):
   `OutpostBuilder.SHAFT_XS` = -248, -226, -188, -167, -112, -52, -18, 4, 40,
@@ -1785,7 +1786,7 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   west to east in the order of `_spawns_west_to_east()`. Everything follows
   them (Wall holes, tunnel rock, ring road, trails, town cache key, the
   secret crack between the 5th and 6th). Ring-road signposts removed. The
-  outpost map lists only shafts whose gate you have found. For the forest
+  outpost map lists only shafts whose gate is open. For the forest
   and town blending (PC thread): keep ~13 m clear in front of each mouth.
 - Ideas not done: a seal-break sound and burst, a sealed icon on the map,
   blocking outpost fast travel during a duel.
@@ -3090,7 +3091,7 @@ thread is adding those on its side with `WorldTime.is_night()`).
 
 Top right corner, in the outpost, the cave and beyond. Turns with the camera
 (up = where you look, red N = north). `EssentialsHud` makes it and shares its
-compass markers; gates come from `GateLocks.is_known`, so unfound ones stay
+compass markers; gates come from `GateLocks.is_open`, so locked ones stay
 hidden (the blue diamond is the nearest open gate home). Switch: Keys &
 accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground

@@ -187,12 +187,15 @@ func _fill_legend() -> void:
 		_legend_header("Gates")
 		var names: Array = BeyondTravel.SPAWNS.keys()
 		names.sort_custom(func(a, b): return BeyondTravel.SPAWNS[a].title < BeyondTravel.SPAWNS[b].title)
+		var me := _find_player() if _in_beyond() else null
+		var home := GateLocks.nearest_open(get_tree(), me.global_position) if me else null
 		for k in names:
-			if not GateLocks.is_known(k):
-				continue   # gates you haven't found stay off the map
+			if not GateLocks.is_open(k):
+				continue   # gates you haven't unlocked stay off the map
 			var sp: Dictionary = BeyondTravel.SPAWNS[k]
-			var sub := "" if GateLocks.is_open(k) else ("sealed" if GateLocks.is_sealed(k) else "seal broken")
-			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn"})
+			var nearest: bool = home != null and home.name == k
+			var sub := "nearest to you" if nearest else ""
+			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn", "home": nearest})
 			_legend_row(sp.title, sub, sp.xz, "spawn")
 		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
 		# Where you died and left your pack (scripts/combat/fallen_pack.gd).
@@ -224,10 +227,10 @@ func _fill_legend() -> void:
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
-				if not GateLocks.is_known(s.spawn):
-					continue   # unfound shafts stay off the map: players learn where they are
+				if not GateLocks.is_open(s.spawn):
+					continue   # locked shafts stay off the map: players learn where they are
 				var xz := Vector2(s.mouth.x, maxf(s.mouth.z, -292.0))   # inside the cavern: pinned at the fissure on the chart
-				var sub: String = ("to " + s.title) if GateLocks.is_open(s.spawn) else "sealed"
+				var sub: String = "to " + s.title
 				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub})
 				_legend_row(s.name, sub, xz, "shaft")
 	_secret_pins()
@@ -245,7 +248,9 @@ func _travel_section() -> void:
 	if _in_beyond():
 		at = scene.gate_at_player() if scene and scene.has_method("gate_at_player") else &""
 		if at == &"":
-			_legend_note("Stand at an open gate to travel to another. The way home is on foot, through a gate.")
+			var me := _find_player()
+			var gate := GateLocks.nearest_open(get_tree(), me.global_position) if me else null
+			_legend_note("Stand at an open gate to travel to another.%s" % (" The nearest is %s." % GateLocks.title(StringName(gate.name)) if gate else ""))
 			return
 	else:
 		_legend_note("From anywhere in the Outpost, step out of any open gate beyond the Wall.")
@@ -659,7 +664,7 @@ class Overlay extends Control:
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and z < 3.0:
 						continue      # all of them lie behind the one cave
-					var col: Color = C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12)
+					var col: Color = Color(0.1, 0.36, 0.62) if p.get("home", false) else (C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12))
 					UiTheme.draw_diamond(self, s, 6.5 if hl else 5.0, Color(0.95, 0.88, 0.7))
 					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
 					if hl or z > 1.8 or p.kind == "spawn":
