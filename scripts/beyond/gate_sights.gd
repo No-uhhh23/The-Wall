@@ -77,7 +77,7 @@ const GLOWS := {
 	"verdant": {"wonder_onlooker0": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false],
 		"wonder_onlooker2": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false]},
 	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 0.9, false]},
-	"sunscar": {"place_leviathan_skull": [Vector3(0, 0.95, 0.0), Vector2(0.85, 0.85), Color(1.0, 0.36, 0.08), 1.8, false]},
+	"sunscar": {"place_leviathan_skull": [Vector3(0, 0.95, 0.0), Vector2(1.0, 1.0), Color(1.0, 0.44, 0.12), 3.2, false]},
 	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
 	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
 	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},

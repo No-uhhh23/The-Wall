@@ -130,7 +130,7 @@ func ground(x: float, z: float) -> float:
 func shoot(nm: String, view: String, hour: float) -> void:
 	var ahead := -marker.global_basis.z
 	var at := marker.global_position
-	var look := ahead + Vector3.UP * 0.07      # as the player's own camera stands (beyond.gd FIRST_LOOK)
+	var look := ahead + Vector3.UP * 0.13      # as the player's own camera stands (beyond.gd FIRST_LOOK)
 	var eye := at + Vector3.UP * 1.5 - look * 5.0
 	var to := eye + look * 10.0
 	match view:
