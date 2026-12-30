@@ -103,8 +103,8 @@ void vertex() {
 	keep *= smoothstep(0.12, 0.5, lush + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.3);
 	float tall = keep * mix(0.7, 1.3, nm.b) * mix(0.7, 1.0, lush);
 	// Grazed lawn here, a deep stand there, some twenty metres across (not in the silver grass).
-	float deep = mix(smoothstep(0.34, 0.66, nb.b * 0.45 + nm.a * 0.55), 0.5, silver);
-	tall *= mix(0.55, 1.35, deep);
+	float deep = smoothstep(0.34, 0.66, nb.b * 0.45 + nm.a * 0.55);
+	tall *= mix(mix(0.55, 1.35, deep), 1.0, silver);
 
 	v_t = UV.y;
 	v_s = UV2.x;
@@ -119,7 +119,7 @@ void vertex() {
 	vec3 face = normalize(cross(b.side, up));
 	v_out = normalize(up + face * 0.28 * (CUSTOM0.w > 0.5 ? 1.0 : -1.0) * (1.0 - away));
 	v_col = mix(ground, COLOR.rgb, 0.3) * b.light;
-	v_col *= mix(vec3(1.10, 1.04, 0.90), vec3(0.88, 0.98, 0.94), deep) * mix(1.0, 1.02, silver);
+	v_col *= mix(mix(vec3(1.10, 1.04, 0.90), vec3(0.88, 0.98, 0.94), deep), vec3(1.0), silver);
 	vec3 warm = mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
 	warm *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
 	v_col *= mix(warm, vec3(dot(warm, vec3(0.34))), silver);      // no straw in silver grass
