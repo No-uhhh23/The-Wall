@@ -5,6 +5,7 @@ render_mode fog_disabled, cull_disabled;
 // Mesh COLOR: r = shade in the crown, g = 1 leaf / 0 bark. INSTANCE_CUSTOM = tint.
 
 #include "res://scenes/vista/materials/vista_common.gdshaderinc"
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 uniform vec2 reach = vec2(8500.0, 10000.0);

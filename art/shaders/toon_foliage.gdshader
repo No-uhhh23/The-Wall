@@ -30,6 +30,7 @@ uniform float paint_strength : hint_range(0.0, 1.0) = 0.18;
 uniform float paint_scale : hint_range(0.01, 20.0) = 0.8;
 group_uniforms;
 
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

@@ -1,16 +1,19 @@
 class_name ClockHud
 extends CanvasLayer
 ## Small time-of-day plate, top left under the zone label: a half dial with
-## the sun or moon riding across it, "Day 3" and "18:40  Evening".
+## the sun or moon riding across it, "Day 3" and "18:40  Evening", and under a
+## thin line what you carry in coin and how many inn nights are paid ahead.
 ## Added by DayNight. Hides while the main HUD's zone label is hidden (the
 ## intro's climb) so it never clutters a cutscene.
 
-const SIZE := Vector2(236, 50)
+const SIZE := Vector2(236, 78)
 const POS := Vector2(20, 54)
 
 var _plate: Control
 var _day: Label
 var _time: Label
+var _gold: Label
+var _nights: Label
 var _follow: CanvasItem
 var _loading: CanvasItem
 
@@ -26,6 +29,14 @@ func _ready() -> void:
 	add_child(_plate)
 	_day = _label(Vector2(66, 4), 19, UiTheme.font("heading_bold"), UiTheme.color("gold_bright"))
 	_time = _label(Vector2(66, 25), 17, UiTheme.font("body"), UiTheme.color("text"))
+	var coin := UiTheme.Coin.new()
+	coin.position = Vector2(13, 57)
+	coin.size = Vector2(14, 14)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_child(coin)
+	_gold = _label(Vector2(34, 53), 16, UiTheme.font("body_bold"), UiTheme.color("gold_bright"))
+	_nights = _label(Vector2(34, 54), 14, UiTheme.font("body"), UiTheme.color("text"))
+	_nights.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var p := get_parent().get_parent() if get_parent() else null
 	if p:
 		_follow = p.get_node_or_null("HUD/ZoneLabel") as CanvasItem
@@ -68,6 +79,13 @@ func _refresh() -> void:
 		_day.text = txt_day
 	if _time.text != txt_time:
 		_time.text = txt_time
+	var txt_gold := "%d gold" % PlayerData.gold
+	if _gold.text != txt_gold:
+		_gold.text = txt_gold
+	var n := SaveGame.nights_paid
+	var txt_nights := "" if n <= 0 else "%d inn %s paid" % [n, "night" if n == 1 else "nights"]
+	if _nights.text != txt_nights:
+		_nights.text = txt_nights
 	var now := int(WorldTime.hour() * 60.0)      # sun and moon move a tenth of a pixel in two of these
 	if now != _drawn:
 		_drawn = now
@@ -78,6 +96,7 @@ func _draw_plate() -> void:
 	var ci := _plate
 	var r := Rect2(Vector2.ZERO, SIZE)
 	ci.draw_style_box(UiTheme.box(UiTheme.color("glass"), UiTheme.color("gold_line"), 1, 4), r)
+	ci.draw_line(Vector2(12, 50), Vector2(SIZE.x - 12, 50), UiTheme.color("gold_line"), 1.0)
 	# Half dial: horizon line, arc, and the sun or moon on it.
 	var c := Vector2(32, 38)
 	var rad := 22.0

@@ -486,6 +486,7 @@ After every arrival the land went on building for about a minute: trees and rock
 - `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
   (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
 - `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Bog pools and frozen ponds: `_settle_pools()` moves each into the nearest hollow that holds it all the way round (`BeyondFeatures.pool_near`, up to 20 m, its own size) and drops it where there is none, so 135 stand where 315 did (277 of those spilled). `tests/pool_test.gd` checks every one (30 s); run it after changing the ground. Pictures: `beyond_gallery.gd -- --only=pool,ice`.
 - Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
 - Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
 
@@ -827,6 +828,7 @@ The flood of light from the broken Beacon ran north and came back as a wave. One
 - Inside, the camera has its own air (`_keep_that_day`), no weather comes in (`Unfallen.covers`), and things are lit by the hall's lights only (layers INSIDE_LAYER, SHELL_LAYER).
 - Nobody falls fast near it: stepping off the crest is a slow way down.
 - Tests: `tests/unfallen_test.gd` (30 s, headless: walks road, street, palm, ride, crest, fall, checks chests). Pictures: `tests/unfallen_shots.gd` (without the land, under a minute), `tests/look.gd --view=door:-176,-1905,1.8,2,12` (in the land).
+- Night, dusk and storms (Dec 30): `unfallen_air.gdshaderinc` is the air before wave and spray. After dark and in a storm it goes to the colour of the sky behind (`_sky_at` in `unfallen.gd` repeats `day_night_sky.gdshader` in short: change both together), so the foot melts away; rain veils it. Its own glow sits in threads and swells (`pool`), never evenly. Judge it with `tests/unfallen_far_shots.gd` in Vulkan (20 s); opengl3 turns its dark colours black.
 
 ## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
 
@@ -3151,6 +3153,8 @@ still plays it.
   "?" signs, quest/beacon/romance marks, chapter titles. Kept: Stash, gates, way
   home, own marks, map-fragment X's, land the player asked the way to
   (`OutpostHosts.set_waypoint(..., asked = true)`).
+- Gold is not a quest matter: it stands on the day and hour's plate, top left
+  (`ClockHud`), with the inn nights paid ahead (Noah, Dec 30).
 - Test: `tests/quest_corner_test.gd -- town|beyond [OUTDIR]` (xvfb, ~3 min).
 
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
@@ -4756,6 +4760,18 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## What clothes are made of (Dec 30)
+
+Noah: "the clothes are pretty untextured aside from the helmet". Plain cloth and leather were one flat colour.
+- `tools/sculpt/fabrics.py` draws seven seamless tiles (wool twill, linen, leather grain, plate, hanging folds, worn cloth, worn
+  leather): slope, height, tone. `bake_fabrics.gd` packs them as `models/people/fabrics.res` (BPTC, 2.3 MB). Commands: top of the .py.
+- `finery.gdshader` picks by what the mesh already says: kind (cloth, leather, satin, metal) and whether it hangs (UV2.y >= 16).
+  Pale, uncoloured cloth is linen, the rest wool. No mesh was rebaked, nothing new needs marking for new outfits.
+- Also there: braided trim and a row of stitches inside it, laid along the edge; dusty hems on hanging cloth; soft shading round folds.
+  Tones average 0.5, so from afar every coat keeps its own colour. Rim light goes by the shape, not the weave (`v_edge`).
+- `made` = 0 switches it all off: Lily's own dress (`CharacterMaterials.finery_plain`).
+- Two more texture reads per point of cloth; not timed on a real graphics card.
+
 ## Flowing clothes (Dec 19)
 
 Coats, robes, skirts, tabards, cloaks, capes, tassels and hair swing, ripple,
@@ -5038,6 +5054,15 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
 
 ### Men's clothes, shields, and what this check leaves open (Dec 22)
+- **Helmets and foreheads, Dec 30 (Noah: head and helmet "nowhere near similar", foreheads too big). What the next lines say about tucks and room is older.**
+  Head pieces of armour are now cut for the VRoid heads: `Cut.worn` (tools/sculpt/tailor.py) carries heights drawn for the sculpted face to where
+  the worn face has eyes and brows, `_round_skull` widens the surface to the worn skull. Both live in one box, `CharacterLook.SCULPT_HEAD`, which
+  `ArmorBuilder.helm_fit` stretches over the head, so a new head model only needs `Cut.FACE` checked. Wide hats (`HATS`) keep the old cut and `HAT_ROOM`.
+  Rebuild: `bash tools/sculpt/bake_people.sh <set> --slot=head`, then `bake_far_people.gd` and `tests/items_icons.gd`.
+  The wearer's own hair shows in open helms (`ArmorBuilder.OPEN_FACED`) and under crowns (`CROWNS`, with the band's height): `press_in` in
+  vrm_bald.gdshaderinc draws it in to the same skull shape. Tidescale and sunforged lost their built-in wigs for it.
+  Hairlines of the seven grown men's cuts start at `FRONT` in men_hair.gd (8, was 18); the parted ponytail was lowered with `tools/lower_parting.py`;
+  a man of 52 to 74 is bald 1 time in 8. Look: `tests/head_shots.gd` (every haircut, or `--sets=all`; ~1 min).
 - Helmets: look at them with `tests/helm_shots.gd` (all sets, four sides, any hairstyle, both sexes). Under a helm the scalp, the skull and the
   skin behind the jaw are drawn in (`VrmBody.hatted`: SCALP_TUCK, SKULL_UNDER, JAW_TUCK); helm width is `ArmorBuilder.HELM_ROOM`. A helm that is
   wrapped only up to v .985 has a hole on top: end it with `o.close(...)` in `armory.py`.
@@ -5256,3 +5281,20 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
 - Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
 - Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".
+
+## A clean picture: no grain, no dots in the shade (Dec 30, thread "Clean up the grainy shadows")
+Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. There were two causes:
+- The finishing pass added film grain to everything. It is gone; do not add any back.
+- Where sunlight only grazes a surface, or it faces away, the shadow map let the sun through in a weave of dots.
+  `toon_lighting.gdshaderinc` now puts such surfaces in their own shade. `TOON_SHAPE` = the shape's normal without
+  its relief (view space); `TOON_SELF_SHADE` = bodies; `TOON_THIN` = left out (leaves, blades, ground, the Wall's rough
+  rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
+- `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
+Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute; `--lines=0` shows it without ink lines).
+
+## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
+- Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).
+- `scripts/ui/menus/habitats.gd` works it out from what the spawner uses (MobCatalog biomes/lands, RimLife, RimHomes, castles, lairs), so a new or moved creature needs nothing here. One with no country of its own goes in `Habitats.ANYWHERE`.
+- Which land lies where: `MapCharts.life`, a byte per 30 m cell (`Habitats.code_at`), painted with the chart and kept beside it in user://. After changing code_at raise the `_r8` in `MapCharts._cache_path()`; the chart is then drawn once more.
+- The map: `map_tab.show_habitat(id)`, red wash `map_habitat.gdshader`, `_habitat_legend()`. Back (Esc / B) returns to the creature. Only open gates are drawn or named.
+- Test: `tests/habitats_test.gd` (headless; with a renderer and a folder it saves pictures).

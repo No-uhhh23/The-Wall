@@ -66,6 +66,7 @@ instance uniform float gate_seed = 0.0;
 // geometry itself (vertex()), so there is nothing left for parallax to fake.
 instance uniform float sculpted = 0.0;
 
+#define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

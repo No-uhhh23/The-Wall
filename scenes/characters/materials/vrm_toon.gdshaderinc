@@ -67,16 +67,21 @@ void vertex() {
 	v_hand = UV2;
 	VERTEX += NORMAL * 0.0011 * step(0.5, UV2.x) * step(0.5, glove.a);
 	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b + helm_tuck * (1.0 - COLOR.a));
+	if (puff > 0.0) {
+		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
+		VERTEX += NORMAL * puff * w;
+	}
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
 	if (hat_y > 0.0 && hat_z - v_model.z > 0.10) {
 		VERTEX += transpose(mat3(bald_xf)) * under_hat(v_model, hat_y, hat_z);
 		v_model += under_hat(v_model, hat_y, hat_z);
 	}
-	if (bald_y > 0.0) VERTEX -= NORMAL * bald_lie(v_model, bald_y, bald_z);
-	if (puff > 0.0) {
-		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
-		VERTEX += NORMAL * puff * w;
+	if (press_c.w > 0.5) {
+		vec3 by = press_in(v_model);
+		VERTEX += transpose(mat3(bald_xf)) * by;
+		v_model += by;
 	}
+	if (bald_y > 0.0) VERTEX -= NORMAL * bald_lie(v_model, bald_y, bald_z);
 }
 
 float _crease(float d, float w) { return 1.0 - smoothstep(0.0, w, abs(d)); }
@@ -118,6 +123,7 @@ void fragment() {
 	v_paint = 0.5;
 	vec4 c = texture(tex, UV) * tint;
 	if (bald_y > 0.0 && bald_over(v_model, bald_y, bald_z) > bald_locks(v_model, bald_z)) discard;
+	if (press_c.w > 0.5 && press_gone(v_model)) discard;
 	if (hat_y > 0.0 && v_model.y > hat_y - smoothstep(0.05, 0.10, hat_z - v_model.z) * HAT_DIP) discard;
 	if (recolor.a > 0.0) {
 		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));

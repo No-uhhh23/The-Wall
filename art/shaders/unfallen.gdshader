@@ -32,10 +32,7 @@ uniform float held_deep = 110.0;
 uniform vec3 old_day : source_color = vec3(1.0, 0.66, 0.30);
 uniform float old_day_strength = 1.0;
 group_uniforms haze;
-uniform vec3 haze_color = vec3(0.45, 0.60, 0.80);   // linear
-uniform vec3 sky_top = vec3(0.10, 0.25, 0.60);      // linear, for the sheen
-uniform float haze_density = 0.00016;
-uniform float haze_max = 0.62;
+#include "res://art/shaders/include/unfallen_air.gdshaderinc"
 uniform vec3 sun_dir = vec3(0.0, 0.7, -0.7);        // toward the sun or the moon
 uniform vec3 sun_light = vec3(1.0);                 // its colour times strength
 
@@ -148,13 +145,15 @@ void fragment() {
 	lit += glow * through * sun_light * (0.16 + 0.62 * toward);
 	lit += glow * through * sky_fill * 0.5;
 	// It was light once, and has not quite stopped: by night it shows its own edge.
-	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.09 + 0.50 * t0 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
+	// The light sits in the threads and the thin places and dies in the thick water: spread evenly it was a flat green cut-out.
+	float swell = nz(uv * vec2(0.83, 0.19)).r * 0.65 + nz(uv * vec2(1.9, 0.31) + 0.4).g * 0.35;
+	float pool = 0.18 + 0.82 * smoothstep(0.34, 0.66, swell);
+	lit += night * pool * (glow * through * 0.15 + mix(body_color, thin_color, 0.25) * (0.025 + 0.42 * t0 * t0 * t0) + foam_color * foam * 0.07 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
 	// Underfoot that day's gold shows through, in drifts.
 	lit += calm * aloft * old_day * (0.05 + 0.42 * smoothstep(0.42, 0.72, nz(uv * 100.0 / 21.0 + 0.3).r) * (0.5 + 0.5 * t0)) * mix(1.0, 0.45, night) * 0.8;
 	// By day the foot shows the same long threads, paler, with the sky in them.
 	lit += (1.0 - night) * (1.0 - smoothstep(180.0, 520.0, v_world.y)) * mix(body_color, thin_color, 0.35) * (0.05 + mix(0.85, 0.30, smoothstep(500.0, 1500.0, dist)) * t0 * t0 * t0 * t0) * clamp(0.35 + bright, 0.0, 1.0);
 	// From afar the threads run together, and the great swells in its back show.
-	float swell = nz(uv * vec2(0.83, 0.19)).r * 0.65 + nz(uv * vec2(1.9, 0.31) + 0.4).g * 0.35;
 	lit *= mix(1.0, 0.35 + 1.3 * smoothstep(0.30, 0.70, swell), 0.75 * smoothstep(700.0, 1900.0, dist) * (1.0 - n_front * 0.6));
 	// From afar by day: deep water under a white crest, or it is lost against the sky.
 	float offing = (1.0 - night) * smoothstep(900.0, 2000.0, dist);
@@ -164,8 +163,8 @@ void fragment() {
 	float afar = night * smoothstep(800.0, 2100.0, dist);
 	float high = smoothstep(380.0, 1270.0, v_world.y);
 	float curtain = 0.55 + 0.9 * smoothstep(0.30, 0.75, t0);
-	lit += afar * (mix(body_color, thin_color, 0.45 + 0.35 * high) * (0.11 + 0.52 * high * high) * curtain * curtain
-			+ mix(thin_color, edge_color, 0.22) * (pow(1.0 - facing, 2.5) * 0.6 + 1.0 * foam * high + 0.20 * high * high * curtain));
+	lit += afar * pool * (mix(body_color, thin_color, 0.30 + 0.35 * high) * (0.02 + 0.20 * high * high) * curtain * curtain
+			+ mix(thin_color, edge_color, 0.30) * (pow(1.0 - facing, 2.5) * 0.45 + 0.22 * foam * high));
 
 	// --- what is inside. Looked at through the surface, so it slides past
 	// behind it as you walk.
@@ -179,6 +178,7 @@ void fragment() {
 	float old = smoothstep(0.50, 0.86, day_a * 0.62 + day_b * 0.48) * thick * facing;
 	lit += old_day * old * old_day_strength * mix(0.05, 0.10, night);
 	// What it carried: the held day, a hundred metres in behind the face.
+	float gold = 0.0;
 	if (n_front > 0.0) {
 		vec3 deep_at = v_world - v * held_deep / max(facing, 0.35);
 		vec2 h_uv = vec2((deep_at.x - held_rect.x) / (held_rect.z - held_rect.x), 1.0 - (deep_at.y - held_rect.y) / (held_rect.w - held_rect.y));
@@ -190,7 +190,8 @@ void fragment() {
 		float pulse = 0.82 + 0.18 * sin(flow_time * 0.21) + slip_glow * 0.8;
 		float shown = rim.x * rim.y * n_front * (0.72 + 0.28 * smoothstep(0.25, 0.7, t0)) * pulse;
 		lit = mix(lit, lit * 0.45, shown * smoothstep(0.02, 0.25, dot(held, vec3(0.4))));
-		lit += held * shown * old_day_strength * mix(1.05, 0.95, night);
+		gold = shown * smoothstep(0.02, 0.25, dot(held, vec3(0.4)));
+		lit += held * shown * old_day_strength * mix(1.05, mix(0.80, 0.30, smoothstep(600.0, 2000.0, dist)), night);
 	}
 	// Motes of the light it was made of.
 	vec2 m1 = uv * 100.0;
@@ -203,7 +204,7 @@ void fragment() {
 	float fo = smoothstep(0.98 - foam, 1.20 - foam * 0.72, torn + 0.28);
 	vec3 white_sky = mix(sky_fill, vec3(dot(sky_fill, vec3(0.30, 0.55, 0.15))), 0.6);   // foam is white, whatever the sky
 	vec3 foam_lit = foam_color * (white_sky * 1.35 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
-	foam_lit += night * mix(thin_color, foam_color, 0.35) * 0.30;      // by night it keeps its own light
+	foam_lit += night * mix(thin_color, foam_color, 0.35) * (0.03 + 0.21 * pool * smoothstep(0.35, 0.75, torn));      // by night it keeps its own light
 	lit = mix(lit, foam_lit, fo * mix(0.85, 0.5, calm));
 
 	// --- sheen: sky mirrored in the glassy skin, and the sun's track.
@@ -252,9 +253,10 @@ void fragment() {
 	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 3.2 * low))) * haze_max / 0.62 * 0.9;
 	fog = min(fog, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
-	lit = mix(lit, dot(lit, vec3(0.45, 0.40, 0.15)) * vec3(0.30, 1.20, 1.75) * 1.45, 0.82 * ember * (1.0 - fo) * (1.0 - 0.7 * thin));
+	lit = mix(lit, dot(lit, vec3(0.45, 0.40, 0.15)) * vec3(0.30, 1.20, 1.75) * 1.45, 0.82 * ember * (1.0 - gold) * (1.0 - fo) * (1.0 - 0.7 * thin));
 	air = mix(air, dot(air, vec3(0.33)) * vec3(0.95, 0.90, 1.15), 0.5 * ember);
-	lit = mix(lit, air, clamp(fog * (1.0 - 0.35 * ember), 0.0, 0.92));
+	lit = mix(lit, air, clamp(fog * (1.0 - 0.35 * ember), 0.0, 0.92) * (1.0 - max(night, storm)));
+	lit = mix(lit, sky_behind(-v), dark_air(dist, v_world.y, night));
 
 	ALBEDO = vec3(0.0);
 	EMISSION = lit;

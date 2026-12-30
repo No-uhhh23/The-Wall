@@ -33,8 +33,9 @@ def creases(a, x, lean=.5):
 
 
 class Outfit:
-    def __init__(s, cut):
-        s.c, s.H = cut, cut.H; s.T, s.A, s.G, s.F, s.Hd, s.Hm = cut.torso, cut.arm, cut.leg, cut.foot, cut.head, cut.helm
+    def __init__(s, cut, armor=False):
+        s.armor = armor      # head pieces fitted to the worn head (ArmorBuilder.helm_fit); class clothes, townsfolk's and wide hats are not
+        s.c, s.H = cut, cut.H; s.T, s.A, s.G, s.F, s.Hd, s.Hm = cut.torso, cut.arm, cut.leg, cut.foot, cut.head, cut.worn_helm if armor else cut.helm
         s.head, s.chest, s.hands, s.legs, s.feet = [Piece(cut, k, "head" if k == "head" else None) for k in SLOTS]; s.girl = cut.H.F
         s.SK = skirt_weights(cut.H)
 
@@ -223,8 +224,8 @@ class Outfit:
             s.head.blade(rows, (j[0] * 8, .3, -1), n=16, col=col, col2=col2, kind=kind, sway=np.tile(sway * np.linspace(0, 1, 16) ** 1.5, 8))
 
     def hd(s, x, y, f):
-        """A point about the head: metres from the middle of the skull."""
-        return (x, s.H.head + .105 + y, f)
+        """A point about the head: metres from the middle of the skull, on armour carried to the worn face (Cut.worn)."""
+        return (x, s.H.head + (float(s.c.worn(.105 + y)) if s.armor else .105 + y), f)
 
     def mane(s, col, col2, sides=.0, back=.05, fringe=.8, part=0., w=.019, lift=.006, n=17, spike=0., seed=3, fall=0.):
         """A head of hair combed from a parting: locks round the sides and back, then a fringe.
