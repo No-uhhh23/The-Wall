@@ -957,6 +957,7 @@ func _turret(side: int) -> void:
 	var h := top_y + rng.randf_range(1.8, 3.2)
 	turret_top = h
 	var wall_mat := "stone" if rng.randf() < 0.6 else "plaster"
+	wall_mat = spec.get("turret_wall", wall_mat)
 	tm.lathe(c, [Vector2(0, 0), Vector2(r + 0.1, 0), Vector2(r, h * 0.3), Vector2(r * 0.95, h), Vector2(0, h)], 14, wall_mat, Vector3.ZERO, true, 1.0)
 	# corbel ring and windows
 	tm.cyl(c + Vector3(0, h - 0.3, 0), r + 0.2, 0.3, "stone_dark", 14)
