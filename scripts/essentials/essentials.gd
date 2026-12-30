@@ -286,7 +286,7 @@ func _setup_stash(scene: Node) -> void:
 	stash_menu = StashMenu.new()
 	stash_menu.name = "StashMenu"
 	scene.add_child(stash_menu)
-	# Renting at the Stash House and land on Cliffside Row (scripts/housing/).
+	# Renting at the Stash House and the manors (scripts/housing/).
 	housing = Housing.new()
 	housing.name = "Housing"
 	housing.hud = hud

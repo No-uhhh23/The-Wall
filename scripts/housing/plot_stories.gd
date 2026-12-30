@@ -1,6 +1,6 @@
 extends RefCounted
-## What stands on a plot of Cliffside Row while nobody owns it. Each has been somebody's plan.
-## It goes the day the plot is bought. Local frame: middle of the future house, road on +Z.
+## What stands on some of the manor plots while nobody owns them. Each has been somebody's plan.
+## It goes the day the plot is bought. Local frame: middle of the plot, road on +Z.
 
 const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 const J := Kit.J
@@ -11,9 +11,11 @@ const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 
 
 ## h is height(x, z) in the world.
-static func draw(tm: TownMesh, id: String, at: Vector2, h: Callable) -> void:
-	tm.push(Transform3D(Basis(), Vector3(at.x, 0, at.y)))
-	var low := func(x: float, z: float) -> float: return h.call(at.x + x, at.y + z)
+static func draw(tm: TownMesh, id: String, at: Transform3D, h: Callable) -> void:
+	tm.push(at)
+	var low := func(x: float, z: float) -> float:
+		var p := at * Vector3(x, 0, z)
+		return h.call(p.x, p.z)
 	match id:
 		"hillcrest": _only_the_door(tm, low)
 		"millside": _what_burned(tm, low)

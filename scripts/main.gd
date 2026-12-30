@@ -226,6 +226,10 @@ func _place_returning_player() -> void:
 		return
 	var info := outpost.return_point(BeyondTravel.last_spawn)
 	BeyondTravel.last_spawn = &""
+	if Homestead.going_home:
+		Homestead.going_home = false
+		go_home()
+		return
 	if info.is_empty():
 		return
 	var out: Vector3 = info.get("out", Vector3.BACK)
@@ -236,6 +240,28 @@ func _place_returning_player() -> void:
 		_flash("%s is open now. You can travel to %s from anywhere in the Outpost." % [info["name"], info["title"]])
 	else:
 		_flash("Back through %s. You made it home." % info["name"])
+
+
+## From the map: a blink, and you are at your own front door.
+func travel_home() -> void:
+	var hosts := get_node_or_null("OutpostHosts")
+	if hosts:
+		await hosts.fade_to(1.0, 0.5)
+	go_home()
+	if hosts:
+		await hosts.fade_to(0.0, 0.7)
+
+
+## Before the player's own front door, looking at it (fast travel, map_tab.gd).
+func go_home() -> void:
+	var door := Homestead.doorstep()
+	var at: Vector3 = outpost.town.to_global(door.origin)
+	at.y = outpost.town.ground.height(at.x, at.z) + 0.4
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	player.get_node("PlayerController")._yaw = door.basis.get_euler().y
+	_flash("%s. Home." % Homestead.manor_name())
 
 
 func _flash(text: String) -> void:

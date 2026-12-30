@@ -4,12 +4,13 @@ extends RefCounted
 ## Whatever you carry beyond the Wall can be lost when you die (the loot
 ## rule); what sits in storage cannot.
 ##
-## Four stores share this code:
+## These stores share this code:
 ##   STASH  your rented space at the Stash House (StorehouseLease: weekly
 ##          rent, size by tier, sealed while the rent is unpaid),
 ##          SaveGame.extra["stash"] = {"items": [{id, count}], "gold": int}
-##   HOME   the storage on your own plot of land (Homestead: strongbox,
-##          shed, storehouse), SaveGame.extra["home_store"], same shape.
+##   HOME   the trunk in the hall of your manor (Homestead), SaveGame.extra["home_store"], same shape.
+##          Without a manor it only gives back what an old plot held.
+##   "manor/<slot>/<n>"   a chest bought for a room of the manor (Homestead.has_chest).
 ##   LILY   the chest at the foot of Lily's bed (Apothecary only,
 ##          scripts/housing/lily/lily_life.gd), SaveGame.extra["lily_chest"].
 ##   WAKE   the chest in your house in Candlewake, beyond the Wall (a reward,
@@ -28,7 +29,7 @@ const LILY := "lily"
 const LILY_ROOM := 30        # stacks her own chest holds
 const WAKE := "wake"
 const WAKE_ROOM := 40
-## The most any store can hold (a strongroom holds 70, a storehouse 100).
+## The most any store can hold (a strongroom holds 70).
 const CAPACITY := 100
 const LOOT_KINDS := ["loot", "map", "relic"]
 
@@ -49,6 +50,8 @@ static func used(where := STASH) -> int:
 static func capacity(where := STASH) -> int:
 	if where == HOME:
 		return Homestead.capacity()
+	if where.begins_with("manor/"):
+		return Homestead.CHEST if Homestead.has_chest(where) else 0
 	if where == LILY:
 		return LILY_ROOM
 	if where == WAKE:
@@ -59,7 +62,9 @@ static func capacity(where := STASH) -> int:
 ## "" if you may use the store now, else why not.
 static func access_error(where := STASH) -> String:
 	if where == HOME:
-		return "" if Homestead.capacity() > 0 else "You have nowhere to keep things on your land yet."
+		return "" if Homestead.owns() or used(HOME) > 0 or gold(HOME) > 0 else "You have no manor to keep things in yet."
+	if where.begins_with("manor/"):
+		return "" if Homestead.has_chest(where) else "There is no chest here."
 	if where == LILY or where == WAKE:
 		return ""
 	if not StorehouseLease.has_lease():
@@ -200,6 +205,12 @@ static func relics(where := STASH) -> Array:
 	return out
 
 
+## Puts an item in the trunk at home whether or not there is room (a room was refitted).
+static func put_away(id: StringName) -> void:
+	_add(id, 1, HOME)
+	_changed()
+
+
 static func _stacks(id: StringName) -> bool:
 	return PlayerData.item(id).kind in PlayerData.STACKING
 
@@ -226,7 +237,7 @@ static func _add(id: StringName, n: int, where := STASH) -> void:
 
 
 static func _data(where := STASH) -> Dictionary:
-	var key: String = {HOME: "home_store", LILY: "lily_chest", WAKE: "wake_chest"}.get(where, "stash")
+	var key: String = {HOME: "home_store", LILY: "lily_chest", WAKE: "wake_chest"}.get(where, where if where.begins_with("manor/") else "stash")
 	if not SaveGame.extra.has(key) or not SaveGame.extra[key] is Dictionary:
 		SaveGame.extra[key] = {"items": [], "gold": 0}
 	var d: Dictionary = SaveGame.extra[key]

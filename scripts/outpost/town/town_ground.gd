@@ -31,6 +31,7 @@ var paint := PackedByteArray()      # RGBA8
 var carve := PackedFloat32Array()   # 0..1 stream carve
 var lvl := PackedFloat32Array()     # street level per cell (ramps and building pads)
 var hgt := PackedFloat32Array()     # final height per cell, filled by finish()
+var before: Array = []              # [flat, hgt] as they were without the manors' plots (level_plots)
 var _pads: Array = []               # [center, half, yaw, level, feather, yields]
 var _noise := FastNoiseLite.new()
 var _fine_chunks := {}              # chunk start -> does it use the 1 m grid?
@@ -152,11 +153,34 @@ func finish() -> void:
 			hgt[k] = h - Levels.pit(x, z) - carve[k] * STREAM_DEPTH
 
 
+## Levels a plot for every manor (Homestead.PLOTS) at the mean height of the land there, after finish().
+func level_plots() -> void:
+	before = [flat.duplicate(), hgt.duplicate()]
+	for i in Homestead.PLOTS.size():
+		var at: Vector2 = Homestead.PLOTS[i].at
+		var sum := 0.0
+		for k in 121:
+			sum += height(at.x + (k % 11 - 5) * 2.4, at.y + (k / 11 - 5) * 2.4)
+		stamp_pad(at, Vector2.ONE * (Homestead.HALF - 0.5), 0.0, sum / 121.0, 7.0, true)
+	finish()
+
+
+## relief() and the flat mask at a point, as they were without the manors.
+func before_plots(x: float, z: float) -> Vector2:
+	var now := [flat, hgt]
+	flat = before[0]
+	hgt = before[1]
+	var out := Vector2(_cell(flat, x, z), relief(x, z))
+	flat = now[0]
+	hgt = now[1]
+	return out
+
+
 ## The baked grids, kept in user://cache so a normal start skips the stamping.
 func save_grids(path: String) -> void:
 	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f:
-		f.store_var([flat, carve, paint, hgt])
+		f.store_var([flat, carve, paint, hgt, before])
 
 
 func load_grids(path: String) -> bool:
@@ -166,12 +190,13 @@ func load_grids(path: String) -> bool:
 	if f == null:
 		return false
 	var v = f.get_var()
-	if not (v is Array) or v.size() != 4 or not (v[3] is PackedFloat32Array) or v[3].size() != SX * SZ:
+	if not (v is Array) or v.size() != 5 or not (v[3] is PackedFloat32Array) or v[3].size() != SX * SZ:
 		return false
 	flat = v[0]
 	carve = v[1]
 	paint = v[2]
 	hgt = v[3]
+	before = v[4]
 	return true
 
 

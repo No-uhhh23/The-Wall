@@ -21,6 +21,7 @@ func _run() -> void:
 	var with := PackedStringArray()
 	var houses := PackedStringArray()      # built too; a view named House/x is in that house's own frame
 	var level := ""
+	var manor := ""      # with --with=plots: plot id, then how far it is built (0 to 9), then things on show: stormlee,9,full
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dir="): dir = a.substr(6)
 		elif a.begins_with("--only="): only = a.substr(7).split(",")
@@ -29,6 +30,7 @@ func _run() -> void:
 		elif a.begins_with("--heights="): level = a.substr(10)
 		elif a.begins_with("--houses="): houses = a.substr(9).split(",")
 		elif a == "--grass": grass = true
+		elif a.begins_with("--manor="): manor = a.substr(8)
 	DirAccess.make_dir_recursive_absolute(dir)
 	await process_frame
 	var world := Node3D.new()
@@ -68,15 +70,14 @@ func _run() -> void:
 		await town.Cobbles.lay(town, town.ground)
 	await town._grow_plants()
 	if "plots" in with:
-		var plots := Node3D.new()
-		plots.name = "Places"
-		town.add_child(plots)
-		for info: Dictionary in Homestead.PLOTS:
-			var tm := TownMesh.new()
-			tm.plants = []
-			preload("res://scripts/housing/plot_stories.gd").draw(tm, info.id, info.at, town._gy)
-			tm.commit(plots, info.id)
-			TownProps.grow(plots, tm.plants)
+		var site := HomesteadSite.new()
+		town.add_child(site)
+		if manor != "":
+			_own(manor)
+		await site.setup(town, null)
+		if site.home:
+			frames["Manor"] = site.home.global_transform
+			print("[studio] manor %d ms" % (Time.get_ticks_msec() - t0))
 	print("[studio] places %d ms" % (Time.get_ticks_msec() - t0))
 	for mi: MeshInstance3D in town.find_children("*", "MeshInstance3D", true, false):
 		if str(town.get_path_to(mi)).begins_with("Places") and mi.mesh and mi.name != "Shadow":
@@ -119,3 +120,38 @@ func _run() -> void:
 		root.get_texture().get_image().save_jpg("%s/%s.jpg" % [dir, v[0].replace("/", "_")], 0.9)
 	print("[studio] done %d ms" % (Time.get_ticks_msec() - t0))
 	OS.kill(OS.get_process_id())
+
+
+## Owns a plot, built up to a stage: 0 the cottage, 1-4 rooms round the hall, 5 the second storey, 6-8 rooms
+## upstairs. "work": the next step is being built.
+func _own(what: String) -> void:
+	var w := what.split(",")
+	PlayerData.gold = 1000000
+	for i in Homestead.PLOTS.size():
+		if Homestead.PLOTS[i].id == w[0]:
+			Homestead.buy(i)
+	for k in int(w[1]) + (1 if "work" in w else 0):
+		if k == 4:
+			Homestead.order_upper()
+		else:
+			var slots := Homestead.free_slots()
+			Homestead.order_room(Homestead.free_kinds()[0], slots[0])
+		if k < int(w[1]):
+			WorldTime.minutes = Homestead.ready_at() + 1.0
+			Homestead.update()
+	if not "full" in w:
+		return
+	for slot: String in Homestead.rooms():
+		var r := Homestead.room(slot)
+		r.chests = 3
+		var ids := Array(ItemCatalog.all_ids()).filter(func(id: String) -> bool: return Homestead.fits(r.kind, id)) if r.kind != "relics" else LootCatalog.ITEMS.keys()
+		if r.kind == "armor":
+			var sets := {}
+			for id in ids:
+				var it := ItemCatalog.get_item(id)
+				sets[it.set] = sets.get(it.set, []) + [String(id)]
+			for k in mini(sets.size(), 20):
+				r.shown[str(k)] = sets.values()[k]
+		elif r.kind in ["weapons", "relics"]:
+			for k in mini(ids.size(), 24):
+				r.shown[str(k)] = [String(ids[(k * 7) % ids.size()])]

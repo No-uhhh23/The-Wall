@@ -534,9 +534,14 @@ func _build() -> void:
 func _set_titles() -> void:
 	if where == Stash.HOME:
 		var info := Homestead.plot_info()
-		_title.text = String(info.get("name", "Your land")).to_upper()
+		_title.text = Homestead.manor_name().to_upper() if not info.is_empty() else "FROM YOUR OLD PLOT"
 		_subtitle.text = "Your own walls, your own lock. No rent, and nothing here leaves town."
-		_store_heading.text = "YOUR %s" % String(Homestead.stage_info().get("name", "storage")).to_upper()
+		_store_heading.text = "YOUR TRUNK"
+	elif where.begins_with("manor/"):
+		var parts := where.split("/")
+		_title.text = Homestead.manor_name().to_upper()
+		_subtitle.text = "Your own walls, your own lock. No rent, and nothing here leaves town."
+		_store_heading.text = "%s, CHEST %d" % [String(Homestead.ROOMS[Homestead.room(parts[1]).kind].name).to_upper(), int(parts[2]) + 1]
 	elif where == Stash.WAKE:
 		_title.text = "YOUR HOUSE IN CANDLEWAKE"
 		_subtitle.text = "The step is swept and the candle is lit. What you leave here is here when you come back."
