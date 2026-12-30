@@ -10,12 +10,12 @@ const SPOTS := {
 	# west
 	"lychgate": [-318.0, 0.0, 9.0], "lodge": [-366.0, 27.0, 15.0],
 	"rows_a": [-480.0, 38.0, 33.0], "rows_b": [-575.0, -44.0, 32.0], "kindled": [-655.0, 46.0, 24.0],
-	"cairns": [-930.0, 74.0, 44.0], "vigil": [-1010.0, -62.0, 34.0],
+	"cairns": [-930.0, 74.0, 44.0], "vigil": [-1010.0, -62.0, 44.0],
 	"barrow_0": [-1150.0, 46.0, 21.0], "barrow_1": [-1208.0, -44.0, 21.0], "barrow_2": [-1272.0, 44.0, 21.0], "barrow_3": [-1330.0, -46.0, 21.0], "barrow_4": [-1392.0, 40.0, 21.0],
 	"willows": [-1690.0, 28.0, 38.0], "last_bell": [-2126.0, 6.0, 9.0],
 	# east
 	"harbour_gate": [322.0, 0.0, 10.0], "ropewalk": [395.0, -34.0, 24.0], "sail_loft": [455.0, 40.0, 17.0],
-	"shipyard": [655.0, 54.0, 40.0], "kites": [940.0, 48.0, 30.0],
+	"shipyard": [655.0, 54.0, 56.0], "kites": [940.0, 48.0, 30.0],
 	"wreck_a": [1200.0, 52.0, 27.0], "wreck_b": [1330.0, -52.0, 26.0],
 	"mill_a": [1545.0, 34.0, 15.0], "mill_b": [1625.0, -34.0, 15.0], "mill_c": [1700.0, 34.0, 15.0], "beacon": [2118.0, 6.0, 9.0],
 	# wagons (ReachWorks.STOPS)
@@ -33,10 +33,10 @@ const NAMES := {
 }
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {
-	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 14.0], "vigil": [12.0, 14.0],
+	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 34.0], "vigil": [12.0, 34.0],
 	"barrow_0": [2.5, 13.0, 6.2], "barrow_1": [2.5, 13.0, 5.4], "barrow_2": [3.0, 14.0, 7.2], "barrow_3": [2.5, 13.0, 5.0], "barrow_4": [2.5, 13.0, 5.8],
 	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
-	"shipyard": [31.0, 18.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [7.0, 14.0, 1.2], "mill_b": [7.0, 14.0, 1.2], "mill_c": [7.0, 14.0, 1.2], "beacon": [6.0, 8.0],
+	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [7.0, 14.0, 1.2], "mill_b": [7.0, 14.0, 1.2], "mill_c": [7.0, 14.0, 1.2], "beacon": [6.0, 8.0],
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],

@@ -344,7 +344,7 @@ static func draw_vigil(tm: TownMesh, h: Callable) -> void:
 static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("vigil")
 	const SIZE := 5.2
-	var at := Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.5, c.y - 3.0)
+	var at := Vector3(c.x, ReachShape.ground(c.x, c.y) - 4.1, c.y - 3.0)      # to the knees in the ground
 	var mat: ShaderMaterial = preload("res://scripts/beyond/beyond_monuments.gd").stone_material().duplicate()
 	for q: Array in [["form", 1.0], ["base", Color(0.46, 0.44, 0.40)], ["band", Color(0.29, 0.285, 0.275)], ["deep", Color(0.10, 0.10, 0.11)], ["dust", Color(0.33, 0.38, 0.19)], ["dust_amount", 0.75], ["lichen", 0.45], ["cracked", 0.6]]:
 		mat.set_shader_parameter(q[0], q[1])      # the grey of the graves, not the desert's; moss where it is level
@@ -361,11 +361,11 @@ static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(11, 16, 15)
 	cs.shape = box
-	cs.position = at + Vector3(0, 8, -1)
+	cs.position = at + Vector3(0, 11.5, -1)
 	body.add_child(cs)
 	root.add_child(body)
-	TownFx.light(root, at + Vector3(0, 1.6, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
-	for e: Array in [[Vector3(-13, 8, 17), Color(1.0, 0.86, 0.68), 5.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
+	TownFx.light(root, at + Vector3(0, 5.2, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
+	for e: Array in [[Vector3(-13, 11, 17), Color(1.0, 0.86, 0.68), 5.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
 		var o := OmniLight3D.new()
 		o.position = at + e[0]
 		o.light_color = e[1]
@@ -459,9 +459,9 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 			var peak := fork + d * reach_out * 0.55 + Vector3(0, r.randf_range(1.6, 3.0) * s, 0)
 			var tip := fork + d * reach_out + Vector3(0, r.randf_range(0.6, 1.6) * s, 0)
 			Kit.limb(tm, [fork - Vector3(0, 0.3, 0), fork.lerp(peak, 0.55) + Vector3(0, 0.4 * s, 0), peak, tip], 0.2 * s, 0.04, "bark", 4970 + k, 8, 0.2, 0.7)
-			for q in 9:      # curtains of leaf
-				var t := 0.35 + 0.65 * (q + r.randf()) / 9.0
-				var on := peak.lerp(tip, (t - 0.35) / 0.65) + Vector3(r.randfn(0, 0.5), 0, r.randfn(0, 0.5)) * s
+			for q in 15:      # curtains of leaf, from the crown to the last twig
+				var t := (q + r.randf()) / 15.0
+				var on := (fork.lerp(peak, 0.4 + t * 1.5) + Vector3(0, 0.35 * s, 0) if t < 0.4 else peak.lerp(tip, (t - 0.4) / 0.6)) + Vector3(r.randfn(0, 0.42), 0, r.randfn(0, 0.42)) * s
 				var drop := maxf(on.y - float(h.call(on.x, on.z)) - r.randf_range(0.7, 2.0), 0.8)
 				_withy(tm, on, drop, d, r)
 			if k % 2 == 0:
@@ -473,19 +473,28 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 ## One hanging withy: a thin stem with narrow leaves down its length.
 static func _withy(tm: TownMesh, top: Vector3, drop: float, out: Vector3, r: RandomNumberGenerator) -> void:
 	var sway := out * r.randf_range(0.1, 0.5)
-	var n := maxi(int(drop / 0.16), 4)
+	var n := maxi(int(drop / 0.24), 4)
 	var side := out.cross(Vector3.UP)
+	for w: Vector3 in [side * 0.045, out * 0.045]:      # the switch itself, wide enough to hold together from afar
+		for k in 3:
+			var a := top + sway * sin(k * 0.6) - Vector3(0, drop * k / 3.0, 0)
+			var b := top + sway * sin((k + 1) * 0.6) - Vector3(0, drop * (k + 1) / 3.0, 0)
+			var wa := w * (1.0 - k * 0.28)
+			var wb := w * (0.72 - k * 0.28)
+			for flip in 2:
+				tm.tri(a - wa, a + wa, b + wb, "leaf", [], []) if flip == 0 else tm.tri(a + wa, a - wa, b + wb, "leaf", [], [])
+				tm.tri(a - wa, b + wb, b - wb, "leaf", [], []) if flip == 0 else tm.tri(a - wa, b - wb, b + wb, "leaf", [], [])
 	for k in n:
 		var t := float(k) / n
 		var p := top + sway * sin(t * 1.8) - Vector3(0, drop * t, 0)
 		for s: float in [-1.0, 1.0]:
 			var turn := r.randf() * TAU
-			var d := (side * cos(turn) + out * sin(turn)) * s * 0.09
+			var d := (side * cos(turn) + out * sin(turn)) * s * 0.15
 			var a := p + Vector3(0, 0.02, 0)
-			var b := p + d + Vector3(0, -0.2, 0)
-			var w := d.cross(Vector3.UP).normalized() * 0.022
-			tm.tri(a, b, p + d * 0.45 + w + Vector3(0, -0.08, 0), "leaf", [], [])
-			tm.tri(a, p + d * 0.45 + w + Vector3(0, -0.08, 0), b, "leaf", [], [])
+			var b := p + d + Vector3(0, -0.36, 0)
+			var w := d.cross(Vector3.UP).normalized() * 0.055
+			tm.tri(a, b, p + d * 0.45 + w + Vector3(0, -0.14, 0), "leaf", [], [])
+			tm.tri(a, p + d * 0.45 + w + Vector3(0, -0.14, 0), b, "leaf", [], [])
 
 
 static func finish_willows(root: Node3D, reach: Reach) -> void:
