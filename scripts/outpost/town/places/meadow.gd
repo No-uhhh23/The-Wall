@@ -103,6 +103,8 @@ static func _plan(town: Node3D, job: Dictionary) -> void:
 				for k in r.randi_range(1, 4):
 					var f: Array = FLOWERS[kind]
 					var q := p + Vector2.from_angle(r.randf() * TAU) * (0.0 if k == 0 else r.randf_range(0.2, 0.8))
+					if k > 0 and not _lawn(town, built, q):
+						continue
 					var tint: Color = (f[1][0] as Color).lerp(f[1][1], pow(r.randf(), 2.0)) * r.randf_range(0.86, 1.08)
 					_plant(plants, town, r, f[0], q, lerpf(f[2], f[3], pow(r.randf(), 1.4)) * (1.0 if k == 0 else 0.8), tint)
 			else:
@@ -119,7 +121,9 @@ static func _plan(town: Node3D, job: Dictionary) -> void:
 			if r.randf() < 0.7 and _lawn(town, built, here):
 				var g: Array = GREENS[r.randi() % GREENS.size()]
 				for k in r.randi_range(1, 3):
-					_plant(plants, town, r, g[0], here + Vector2.from_angle(r.randf() * TAU) * big * 0.95, r.randf_range(0.6, 1.2), Color(0.74, 0.62, 0.42))
+					var q := here + Vector2.from_angle(r.randf() * TAU) * big * 0.95
+					if _lawn(town, built, q):
+						_plant(plants, town, r, g[0], q, r.randf_range(0.6, 1.2), Color(0.74, 0.62, 0.42))
 		elif e[0] in ["shrub", "flower_shrub", "fern"] and r.randf() < 0.45:
 			var g: Array = GREENS[2 + r.randi() % 2]
 			for k in r.randi_range(1, 4):

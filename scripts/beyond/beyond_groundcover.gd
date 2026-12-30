@@ -46,7 +46,9 @@ const FLOWERS := {
 }
 ## Tall grasses, a stand of each: see _tall_grass().
 const TALL := ["fescue", "oat", "broad", "foxtail", "rush"]
-const TALL_FAR := [Color(1.0, 0.98, 0.72), Color(1.15, 1.02, 0.72), Color(0.8, 0.95, 0.6), Color(1.0, 0.95, 0.66), Color(0.66, 0.82, 0.62)]      # their colours past PEBBLE_NEAR
+const TALL_FAR := [Color(1.0, 0.98, 0.72), Color(1.15, 1.02, 0.72), Color(0.8, 0.95, 0.6), Color(1.0, 0.95, 0.66), Color(0.80, 0.93, 0.62)]      # their colours past PEBBLE_NEAR
+## Where only some of them grow: nothing lush on dry ground.
+const TALL_IN := {BeyondWorldGen.Biome.BADLANDS: [0, 1, 3], BeyondWorldGen.Biome.EVERFALL: [0, 1, 2, 3], BeyondWorldGen.Biome.HIGHLANDS: [0, 1, 2, 3]}
 const WEEDS := ["dock", "nettle", "dock", "nettle"]
 
 const B := BeyondWorldGen.Biome
@@ -368,8 +370,9 @@ func _finish(job: Dictionary) -> void:
 			if not afar.has(_far[item]):
 				afar[_far[item]] = []
 			var dye: Color = _dye.get(item, Color.WHITE)
+			var petals: bool = FLOWERS.has(item % VARIANT)      # their stems stay green (plant_card_body)
 			for e: Array in list:
-				afar[_far[item]].append([e[0], e[1] * dye])
+				afar[_far[item]].append([e[0], e[1], dye] if petals else [e[0], e[1] * dye])
 		if item == Item.GRASS and _turf_far:
 			var round_it := _rim_turf_for(job.origin)
 			mmi.material_override = round_it
@@ -395,11 +398,14 @@ func _finish(job: Dictionary) -> void:
 		var few := MultiMesh.new()
 		few.transform_format = MultiMesh.TRANSFORM_3D
 		few.use_colors = true
+		few.use_custom_data = afar[mesh][0].size() > 2
 		few.mesh = mesh
 		few.instance_count = afar[mesh].size()
 		for n in few.instance_count:
 			few.set_instance_transform(n, afar[mesh][n][0])
 			few.set_instance_color(n, (afar[mesh][n][1] as Color).srgb_to_linear())
+			if few.use_custom_data:
+				few.set_instance_custom_data(n, (afar[mesh][n][2] as Color).srgb_to_linear())
 		var away := MultiMeshInstance3D.new()
 		away.multimesh = few
 		away.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -457,6 +463,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			if item == Item.GRASS_TALL:
 				s = rng.randf_range(0.7, 1.6)
 				col = col.lightened(0.3) * rng.randf_range(0.82, 1.12)
+				if b == B.BADLANDS:
+					col *= Color(1.12, 0.90, 0.92)      # nothing green left in it
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
 			s = rng.randf_range(0.8, 1.75)
 			col = Color(1, 1, 1).lerp([Color(1.0, 0.82, 0.84), Color(0.84, 0.88, 1.0), Color(0.80, 0.78, 0.74)][rng.randi() % 3], rng.randf())
@@ -498,7 +506,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 	elif item in FLOWERS:
 		key += VARIANT * ((_kind_at(item, x, z, FLOWERS[item].size()) + (1 if rng.randf() < 0.1 else 0)) % FLOWERS[item].size())
 	elif item == Item.GRASS_TALL:
-		key += VARIANT * ((_kind_at(item, x, z, TALL.size()) + (1 if rng.randf() < 0.1 else 0)) % TALL.size())
+		var here: Array = TALL_IN.get(b, range(TALL.size()))
+		key += VARIANT * int(here[(_kind_at(item, x, z, here.size()) + (1 if rng.randf() < 0.1 else 0)) % here.size()])
 	elif item == Item.WEED:
 		key += VARIANT * _kind_at(item, x, z, WEEDS.size())
 	elif item == Item.MUSHROOM:
@@ -595,8 +604,8 @@ func _make_meshes() -> void:
 	await Pace.rest("ground cover meshes")
 	if _art:
 		tuft = PlantMesh.ground_from(tuft, false)
-		star = PlantMesh.ground_from(star, true)
-		candle = PlantMesh.ground_from(candle, true)
+		star = PlantMesh.ground_from(star, true, true)
+		candle = PlantMesh.ground_from(candle, true, true)
 		for k in TALL.size():
 			_meshes[Item.GRASS_TALL + VARIANT * k] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL + VARIANT * k], true)
 		for k in WEEDS.size():
@@ -711,7 +720,7 @@ static func _tall_grass(rng: RandomNumberGenerator, kind: String, mat: Material)
 		"oat": [16, Vector2(0.28, 0.55), 0.34, Vector2(0.4, 1.0), 0.030, Color(0.46, 0.54, 0.30), Color(0.92, 0.94, 0.60)],
 		"broad": [20, Vector2(0.24, 0.55), 0.42, Vector2(0.5, 1.4), 0.056, Color(0.28, 0.42, 0.20), Color(0.58, 0.80, 0.42)],
 		"foxtail": [18, Vector2(0.25, 0.6), 0.40, Vector2(0.3, 0.9), 0.034, Color(0.44, 0.52, 0.28), Color(0.88, 0.94, 0.58)],
-		"rush": [26, Vector2(0.45, 0.95), 0.22, Vector2(0.05, 0.45), 0.017, Color(0.26, 0.38, 0.28), Color(0.46, 0.64, 0.46)],
+		"rush": [26, Vector2(0.45, 0.95), 0.22, Vector2(0.05, 0.45), 0.017, Color(0.36, 0.46, 0.29), Color(0.64, 0.78, 0.48)],
 	}[kind]
 	for k: int in plan[0]:
 		var a := rng.randf() * TAU
@@ -791,7 +800,8 @@ static func _arc(st: SurfaceTool, base: Vector3, lean: Vector3, h: float, w: flo
 static func _flower(rng: RandomNumberGenerator, petal: Color, heart: Color, mat: Material, tall := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stem := Color(0.28, 0.45, 0.2)
+	var stem := Color(0.28, 0.45, 0.2, 0.0)      # alpha: how much it takes the flower's colour
+	heart.a = 0.0
 	for k in 4:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.0, 0.25)
