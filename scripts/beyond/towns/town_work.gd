@@ -181,8 +181,10 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			p.merge({"rh": Vector3(lerpf(0.10, -0.34, telling), 1.10 + 0.16 * h, lerpf(0.24, 0.40, telling)), "lh": Vector3(lerpf(-0.06, 0.36, telling), 1.05 + 0.12 * absf(sin(t * 1.3)) * telling, lerpf(0.27, 0.38, telling)), "spine": Vector3(-0.02 - 0.04 * telling, 0.06 * sin(t * 0.7) * telling, 0)})
 			p["head"] = Vector3(0.03 - 0.10 * (1.0 - telling) * maxf(sin(t * 2.6), 0.0) * float(fposmod(t, 5.0) < 2.2) + 0.03 * telling * sin(t * 3.1), 0.10 * telling * sin(t * 0.9), 0.05 * (1.0 - telling))
 		"shoulder":
-			p.merge({"rh": Vector3(-0.75, 1.52, 0.27), "spine": Vector3(-0.05, 0, -0.05)})
+			p.merge({"rh": Vector3(-0.68, 1.39, 0.31), "spine": Vector3(-0.10, 0, 0)})
 			_browsing(a, p, t)
+			p["spine"] = (p["spine"] as Vector3) * 0.6 + Vector3(-0.05, 0, 0.05)      # bent under it, the head out of its way
+			p["head"] = (p.get("head", Vector3.ZERO) as Vector3) * 0.7 + Vector3(0.03, 0, 0.13)
 	if look_to != Vector3.INF and kind in ["sit", "lap", "fish", "stir", "weave"]:
 		var to := a.global_basis.inverse() * (look_to - a.global_position)
 		var yaw := atan2(-to.x, -to.z)
@@ -251,7 +253,7 @@ static func _hold(a: Adventurer, kind: String, t: float) -> void:
 			held.position = (r + l) * 0.5 + Vector3(0, -0.02, -0.04)
 		"shoulder":
 			var top: Vector3 = back * (a.look.get_slot("shoulder_r") as Node3D).global_position
-			held.position = top + Vector3(0.03, 0.14, 0.0)
+			held.position = top + (Vector3(0.03, 0.065, 0.0) if String(a.get_meta("town_id", "candlewake")) == "candlewake" else Vector3(0.03, 0.14, 0.0))
 
 
 static func _along(x: Vector3, up: Vector3) -> Basis:
@@ -374,7 +376,23 @@ static func _make(key: String) -> ArrayMesh:
 			var flax := Color(0.62, 0.54, 0.40)
 			parts.append([BeyondShapes.lathe([[-0.09, 0.07, flax.darkened(0.2)], [-0.07, 0.115, flax.darkened(0.08)], [0.0, 0.13, flax], [0.07, 0.10, flax], [0.115, 0.035, flax.darkened(0.15)], [0.125, 0.032, ROPE], [0.16, 0.06, flax.lightened(0.05)]], 16, 4, 0.08, 7, 0.04, false), Vector3.ZERO, _paint()])
 		"carry_market":                     # apples in a basket
-			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.3)], [-0.04, 0.18, REED], [0.05, 0.205, REED.darkened(0.12)], [0.10, 0.21, REED.lightened(0.1)], [0.115, 0.19, REED.darkened(0.2)]], 18, 5, 0.05, 9, 0.03, false), Vector3.ZERO, _paint()])
+			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.45)], [-0.04, 0.175, REED.darkened(0.35)], [0.05, 0.20, REED.darkened(0.35)], [0.10, 0.205, REED.darkened(0.3)], [0.115, 0.19, REED.darkened(0.4)]], 18, 5, 0.02, 0, 0.0, false), Vector3.ZERO, _paint()])
+			for row in 8:                     # withies in and out of the stakes, every row the other way about
+				var y := -0.092 + row * 0.027
+				var wide := lerpf(0.137, 0.203, sqrt(clampf((y + 0.10) / 0.18, 0.0, 1.0)))
+				var withy := []
+				for k in 33:
+					withy.append(Vector3(cos(k * TAU / 32.0), 0, sin(k * TAU / 32.0)) * (wide + 0.007 * (1.0 if (k / 2 + row) % 2 == 0 else -1.0)) + Vector3(0, y, 0))
+				rod.call(withy, withy.map(func(_p: Vector3) -> float: return 0.0125), REED.lightened(0.10 if row % 2 == 0 else -0.06), 5)
+			for ring: Array in [[0.118, 0.212, 0.015], [-0.10, 0.135, 0.012]]:
+				var hoop := []
+				for k in 25:
+					hoop.append(Vector3(cos(k * TAU / 24.0) * ring[1], ring[0], sin(k * TAU / 24.0) * ring[1]))
+				rod.call(hoop, hoop.map(func(_p: Vector3) -> float: return ring[2]), REED.darkened(0.15), 6)
+			var bow := []
+			for k in 13:
+				bow.append(Vector3(0, 0.10 + sin(k * PI / 12.0) * 0.20, -cos(k * PI / 12.0) * 0.205))
+			rod.call(bow, bow.map(func(_p: Vector3) -> float: return 0.011), REED.darkened(0.2), 7)
 			for i in 17:
 				var a := i * 2.4
 				var q := 0.15 * sqrt(i / 17.0)
@@ -399,24 +417,28 @@ static func _make(key: String) -> ArrayMesh:
 				rod.call(ring, rr, ROPE.darkened(0.10 * (j % 2) + rng.randf() * 0.06), 7)
 			for x: float in [-0.19, 0.19]:
 				rod.call([Vector3(x, -0.09, 0.03), Vector3(x * 1.18, 0.02, 0.03), Vector3(x, 0.12, 0.03)], [0.012, 0.012, 0.012], ROPE.lightened(0.15), 5)
-		"shoulder_candlewake":             # a full sack lying over the shoulder, its neck tied
+		"shoulder_candlewake":             # a full sack thrown over the shoulder: its tied neck in the hand before it, its weight down the back
 			var flax := Color(0.50, 0.42, 0.30)
+			var way := Curve3D.new()
+			for p: Array in [[Vector3(0.0, -0.10, -0.27), Vector3(0, 0.05, 0.03)], [Vector3(0.0, 0.035, -0.07), Vector3(0, 0.035, 0.08)], [Vector3(-0.02, -0.07, 0.17), Vector3(-0.01, -0.09, 0.06)],
+					[Vector3(-0.05, -0.33, 0.265), Vector3(-0.005, -0.09, 0.01)], [Vector3(-0.055, -0.58, 0.25), Vector3(0, -0.05, -0.01)]]:
+				way.add_point(p[0], -p[1], p[1])
 			var pts := []
 			var rr := []
 			var cols := []
-			for k in 25:
-				var t := k / 24.0
-				var z := lerpf(-0.50, 0.40, t)
-				var body := pow(clampf((1.0 - t) / 0.22, 0.0, 1.0), 0.42) * smoothstep(0.10, 0.36, t)      # round bottom, drawn in to the neck
-				var ruff := smoothstep(0.13, 0.0, t) * 0.060
-				pts.append(Vector3(0.012 * sin(t * 9.0), 0.03 - 0.62 * z * z, z))                          # hangs down before and behind
-				rr.append(maxf(0.030 + ruff + 0.135 * body * (1.0 + 0.05 * sin(t * 21.0)), 0.004) if k < 24 else 0.004)
+			for k in 29:
+				var t := k / 28.0
+				var full := smoothstep(0.16, 0.72, t) * pow(clampf((1.0 - t) / 0.20, 0.0, 1.0), 0.45)      # drawn in to the neck, round below
+				var ruff := smoothstep(0.10, 0.0, t) * 0.045
+				pts.append(way.sample_baked(t * way.get_baked_length(), true) + Vector3(0.010 * sin(t * 9.0), 0, 0))
+				rr.append(maxf(0.030 + ruff + 0.145 * full * (1.0 + 0.05 * sin(t * 21.0)), 0.004) if k < 28 else 0.004)
 				cols.append(flax.darkened(0.30 * (1.0 - smoothstep(0.08, 0.34, t)) + 0.10 * (0.5 + 0.5 * sin(t * 33.0))))
 			parts.append([BeyondShapes.tube(pts, rr, 22, cols, 5, 0.09), Vector3.ZERO, _paint()])
 			var tie := []
+			var at := way.sample_baked(0.11 * way.get_baked_length(), true)
 			for k in 13:
 				var a := k * TAU / 12.0
-				tie.append(Vector3(cos(a) * 0.043, -0.075 + sin(a) * 0.043, -0.395))
+				tie.append(at + Vector3(cos(a) * 0.042, sin(a) * 0.030, -sin(a) * 0.030))
 			rod.call(tie, tie.map(func(_p: Vector3) -> float: return 0.009), ROPE, 5)
 		"shoulder_nevertide":              # a rolled sail
 			var col := Color(0.62, 0.30, 0.22)

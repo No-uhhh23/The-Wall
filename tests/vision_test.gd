@@ -200,6 +200,8 @@ func _ends(pad: bool) -> void:
 
 
 func _harm() -> void:
+	for i in 200:
+		await process_frame          # the last vision's three seconds are over
 	var full: float = health.health
 	health.take_damage(5.0)
 	_check(health.health < full, "a blow hurts before")
@@ -212,10 +214,50 @@ func _harm() -> void:
 	health.take_damage(5.0)
 	_check(health.health == before, "nor while the words stand")
 	_check(DialogueBox.speaking == 1, "bars and hints stand aside")
+	_check(paused, "the world stands still behind it")
+	var steps := [0]
+	var beast := Timer.new()          # anything that lives in the world
+	beast.wait_time = 0.05
+	beast.timeout.connect(func() -> void: steps[0] += 1)
+	hero.get_parent().add_child(beast)
+	beast.start()
+	for i in 60:
+		await process_frame
+	_check(steps[0] == 0, "nothing in it takes a step")
 	_key(KEY_TAB)
 	await _wait_done()
+	_check(not paused, "it goes on when the vision is through")
 	health.take_damage(5.0)
-	_check(health.health < before, "and it does afterwards")
+	_check(health.health == before, "no blow in the first moment after it")
+	for i in 200:
+		await process_frame
+	_check(steps[0] > 0, "what lives in it moves again")
+	beast.queue_free()
+	health.take_damage(5.0)
+	_check(health.health < before, "and blows hurt again after three seconds")
+	# the words after a vision go on although the world is held
+	var said := [false]
+	story._run(func() -> void:
+		await story.play_vision(["One line."], [])
+		await story.dialogue.say([["", "What am I?"]])
+		said[0] = true)
+	await _wait_line(0)
+	_key(KEY_TAB)
+	for i in 240:
+		if story.dialogue.is_open:
+			break
+		await process_frame
+	_check(story.dialogue.is_open and paused, "still held while you think about it")
+	for i in 60:
+		if said[0]:
+			break
+		_key(KEY_E)
+		_key(KEY_E, false)
+		await process_frame
+	await process_frame
+	_check(said[0] and not paused, "the words can be answered, then the world goes on")
+	for i in 200:
+		await process_frame
 	story.dialogue.hush_hud(false)
 
 
@@ -251,6 +293,7 @@ func _cut_short() -> void:
 	story.queue_free()
 	await process_frame
 	await process_frame
+	_check(not paused, "the world is let go when the place is left in the middle")
 	_check(not health.invulnerable, "and not for good when the place is left in the middle")
 	_check(DialogueBox.speaking == 0, "bars are back")
 

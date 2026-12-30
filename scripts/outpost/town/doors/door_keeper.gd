@@ -61,6 +61,12 @@ static func use() -> void:
 		d.open(_it._player.global_position, true)
 
 
+## Does the player look at the door they could work now?
+static func looked_at() -> bool:
+	var d := at_hand()
+	return d != null and BedSide.towards(_it._player, d.global_transform * Vector3(0, 0, d.hang))
+
+
 func _pick() -> Node3D:
 	if not is_instance_valid(_player):
 		return null
