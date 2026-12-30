@@ -4,6 +4,8 @@ import os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path += [os.path.join(HERE, '..', 'emberforge'), os.path.join(HERE, '..', 'lily_house')]
 from smithing import *
+import fast_simplification      # pip
+from scipy.spatial import cKDTree
 from kit import decimate
 
 BLUE, OCHRE, CHALK, WINE, MOSSY, TAR = A(.13, .19, .31), A(.60, .40, .13), A(.56, .52, .45), A(.31, .10, .10), A(.19, .25, .15), A(.10, .10, .12)
@@ -22,7 +24,7 @@ def suits():
     return _book
 
 
-def suit(k, name, parts=('head', 'chest', 'hands', 'legs', 'feet'), keep=.6, bright=1., spread=0.):
+def suit(k, name, parts=('head', 'chest', 'hands', 'legs', 'feet'), keep=.6, bright=1., spread=0., thin=.42):
     """A set as it is worn, standing at the origin, looking along +Z."""
     b = suits()
     for part in parts:
@@ -32,7 +34,10 @@ def suit(k, name, parts=('head', 'chest', 'hands', 'legs', 'feet'), keep=.6, bri
             f = F[kind == kd]; u, j = np.unique(f, return_inverse=True); f = j.reshape(-1, 3); V = P[u]; o = np.einsum('ij,ij->i', np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]), g('N')[u][f].sum(1)) < 0; f = np.where(o[:, None], f[:, ::-1], f); c = col[u] ** 1.15; mat = MATS[int(kd)]
             if kd == 0: c = c * .80
             else: g_ = c.mean(1, keepdims=True); c = g_ + (c - g_) * .72; c = c * np.minimum(1, .34 / np.maximum(c.max(1, keepdims=True), 1e-4))      # cloth and hide that have hung in a shop, not on a stage
-            k.add(V, f, UV[u], mat, np.clip(c * bright * (1. if kd == 0 else 1.05), .02, .85), N=g('N')[u], flip=False, emit=np.clip(X[u, 2], 0, 1) * .5, gloss={0: 1.5, 5: 1.6, 2: .6}.get(int(kd), .5))
+            n_, uv, x = g('N')[u], UV[u], X[u, 2]
+            if thin < 1 and len(f) > 60:      # fewer, larger faces where the plate is smooth; every point keeps the look of the nearest old one
+                V2, f = fast_simplification.simplify(V.astype(np.float32), f.astype(np.int32), target_reduction=1 - thin, agg=4); near = cKDTree(V).query(V2)[1]; V, c, n_, uv, x = V2.astype(float), c[near], n_[near], uv[near], x[near]
+            k.add(V, f, uv, mat, np.clip(c * bright * (1. if kd == 0 else 1.05), .02, .85), N=n_, flip=False, emit=np.clip(x, 0, 1) * .5, gloss={0: 1.5, 5: 1.6, 2: .6}.get(int(kd), .5))
 
 
 def dummy(k, h=1.45, base=True, tint=None):
