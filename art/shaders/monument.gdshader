@@ -19,6 +19,7 @@ uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light c
 uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-coloured crusts on old stone
 uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark cracks
 uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
+uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -118,7 +119,21 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
 	}
 
-	float h = mid * 0.35 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float seam = 0.0;
+	if (embers > 0.0) {
+		// Plates of crust with fire between them: wide seams low down and where it is hollow, dead ones elsewhere.
+		vec3 q = v_o * vec3(0.42, 0.30, 0.42) + (vec3(mid, fine, broad) - 0.5) * 0.55;
+		float a = abs(tri(q, w) - 0.5);
+		float b = abs(tri(q * 2.3 + 11.0, w) - 0.5);
+		float alive = smoothstep(0.40, 0.66, tri(v_o * 0.11 + 31.0, w) + (0.6 - cav) * 0.25);
+		float wide = max(1.0 - smoothstep(0.0, 0.050, a), (1.0 - smoothstep(0.0, 0.045, b)) * 0.7);
+		seam = wide * embers;
+		float hot = pow(wide, 2.5) * alive * embers * (0.75 + 0.25 * sin(TIME * 0.7 + broad * 20.0));
+		ALBEDO = mix(ALBEDO * mix(1.0, 0.75 + 0.6 * sn_noise(v_o.xy * 2.0 + v_o.z), embers), deep * 0.4, seam * 0.9);
+		EMISSION += mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.46, 0.10), hot) * hot * 2.6;
+	}
+
+	float h = mid * 0.35 - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
 	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

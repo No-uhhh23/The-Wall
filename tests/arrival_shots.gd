@@ -5,6 +5,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json LOAD_PACE=0 xvfb-run -a godot --rendering-driver vulkan \
 ##     --audio-driver Dummy --path . --script res://tests/arrival_shots.gd -- --gate=amber_meadow --hours=17.3,12 --out=/tmp/arrive
 ##   --views=out,down,on,back,side   ahead over your shoulder; down at the court; 45 m along; back at the gate; along the crag
+##                   walk: a third of the way to the greatest sight, looking at it
 ##   --size=960x540
 ##   --serve=DIR   stays open: reads DIR/jobs.txt, one a line, and writes DIR/done:
 ##                 shoot NAME VIEW HOUR | at NAME X,Z,UP,YAW,PITCH HOUR | gate SPAWN (moves there) | shader res://... (reads it again) | run /tmp/x.gd (its static run(tree)) | quit
@@ -22,6 +23,7 @@ var wall: TheWall
 var marker: Marker3D
 var _t: BeyondTerrain
 var _hour := -1.0
+var _goal := Vector3.INF      # the greatest sight before this gate
 
 
 func _initialize() -> void:
@@ -107,8 +109,16 @@ func stand_at(spawn: StringName) -> void:
 	var clear := [[Vector2(marker.position.x, marker.position.z), 30.0, 0.1]]
 	var court: Vector3 = marker.transform * Vector3(0, 0, BeyondWorldGen.GATE_BACK)
 	clear.append([Vector2(court.x, court.z), 12.2, 12.2])
-	var ahead := {spawn: Sights.plan(spawn, land.gen, [])}
+	# Trails and landmarks are not here, and both push the sights about: --plan=FILE has where the game put them
+	# (FileAccess.store_var of the land's _sights).
+	var ahead := {spawn: FileAccess.open(args.plan, FileAccess.READ).get_var()[spawn] if args.has("plan") else Sights.plan(spawn, land.gen, [])}
 	clear.append_array(Sights.clearings(ahead, land.gen))
+	_goal = Vector3.INF
+	var most := 0.0
+	for piece: Array in ahead[spawn]:
+		if float(piece[2]) > most:
+			most = piece[2]
+			_goal = piece[1].origin + Vector3.UP * most * 0.8
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)
@@ -141,6 +151,10 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye = at + ahead * 45.0
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = eye + ahead.rotated(Vector3.UP, 0.5) * 10.0 + Vector3.DOWN * 0.4
+		"walk":
+			eye = at.lerp(_goal, 0.36)
+			eye.y = ground(eye.x, eye.z) + 1.9
+			to = _goal
 		"back":
 			eye = at + ahead * 26.0
 			eye.y = ground(eye.x, eye.z) + 2.2

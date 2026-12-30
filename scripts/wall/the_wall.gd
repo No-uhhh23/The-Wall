@@ -60,7 +60,6 @@ signal built
 			build()
 
 const MAT_ROCK := preload("res://scenes/wall/materials/wall_stone.gdshader")
-const MAT_CRAGS := preload("res://scenes/wall/materials/wall_rock.gdshader")      # the side toward the land beyond
 const FOOT := "res://scripts/wall/foot/"      # made by tools/wall/carve_foot.py
 const SH_CROW := preload("res://scenes/wall/materials/wall_crow.gdshader")
 const SH_PUFF := preload("res://scenes/wall/materials/wall_puff.gdshader")
@@ -133,7 +132,11 @@ func build() -> void:
 		shape.eye_at = great_eye_place()
 	_rock_mat = rock_material(Color.WHITE, height)
 	if crags:
-		_rock_mat.shader = MAT_CRAGS
+		# Seen across kilometres and by a raking sun: the same rock as in town, in greater slabs.
+		_rock_mat.set_shader_parameter("base_color", Color(0.82, 0.81, 0.84))
+		_rock_mat.set_shader_parameter("iron", 0.3)
+		_rock_mat.set_shader_parameter("bump_strength", 2.0)
+		_rock_mat.set_shader_parameter("far_tile", 520.0)
 		_rock_mat.set_shader_parameter("streak_strength", 0.12)
 		_rock_mat.set_shader_parameter("macro_variation", 0.5)
 		_rock_mat.set_shader_parameter("rim_strength", 0.0)
