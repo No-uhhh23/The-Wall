@@ -315,7 +315,7 @@ func _ground(p: Vector3) -> Vector3:
 
 func _disc(at: Vector3, radius: float, col: Color) -> Decal:
 	var d := Decal.new()
-	d.texture_albedo = MobTelegraphs._disc_tex()
+	d.texture_albedo = MobTelegraphs._disc_tex(MobTelegraphs.Line.BARBED if Color(col, 1.0) == PERIL else MobTelegraphs.Line.DOUBLE)
 	d.modulate = col
 	d.size = Vector3(radius * 2.0, 2.0, radius * 2.0)
 	MobTelegraphs.light_up(d)
