@@ -291,8 +291,8 @@ def anvil(k):
 def trough(k):
     """A quenching trough cut from one stone, and what waits beside it."""
     with k.at((2.20, FLOOR, -1.62), yaw=6):
-        for z in (-.26, .26): k.block((0, .25, z), (1.20, .50, .10), 'cutstone', tint=(.40, .39, .41), r=.03, cross=3, step=.08)
-        for x in (-.56, .56): k.block((x, .25, 0), (.11, .50, .50), 'cutstone', tint=(.42, .40, .41), along=2, r=.03, cross=3, step=.08)
+        for z in (-.26, .26): k.block((0, .24, z), (1.20, .48, .10), 'plaster', tint=(.30, .29, .29), r=.035, cross=4, step=.06, gloss=.5); k.block((0, .485, z), (1.21, .035, .108), 'plaster', tint=(.13, .13, .14), r=.017, cross=3, step=.06, gloss=2.2)
+        for x in (-.56, .56): k.block((x, .24, 0), (.11, .48, .50), 'plaster', tint=(.31, .30, .30), along=2, r=.035, cross=4, step=.06, gloss=.5); k.block((x, .485, 0), (.118, .035, .50), 'plaster', tint=(.13, .13, .14), along=2, r=.017, cross=3, step=.06, gloss=2.2)
         k.block((0, .09, 0), (1.1, .1, .46), 'cutstone', tint=(.2, .2, .22), cross=0)      # (the water is the game's: EmberforgeRooms)
         for x in (-.35, .35): k.block((x, .02, 0), (.14, .10, .66), 'oldwood', tint=OAK * .7, along=2)
         k.spot('steam', (.1, .42, 0)); k.spot('water', (0, .40, 0)); k.box((-.62, 0, -.32), (.62, .55, .32)); strap(k, [(-.40, .10, .312), (-.40, .505, .312)], .05, .008, BLACK, 3); strap(k, [(.40, .10, .312), (.40, .505, .312)], .05, .008, BLACK, 3)
@@ -305,7 +305,7 @@ def trough(k):
 # ------------------------------------------------------------------ the shop
 
 def counter(k):
-    """Holt's counter: oak, iron and a slab of the Wall's dark stone."""
+    """Holt's counter: oak worn dark by a thousand hands, and iron."""
     cx, cz, L, dp, h = -2.05, 1.72, 2.9, .66, 1.00
     with k.at((cx, FLOOR, cz)):
         n = 11
@@ -315,7 +315,7 @@ def counter(k):
             k.board((sx * (L / 2 - .05), 0, dp / 2 - .04), (sx * (L / 2 - .05), h - .06, dp / 2 - .04), .13, .13, 'oldwood', up=(0, 0, 1), wear=2., tint=OAK * .8)
         for y in (.13, .80): strap(k, [(-L / 2 - .02, y, dp / 2 - .020), (L / 2 + .02, y, dp / 2 - .020)], .065, .009, BLACK * 1.2, 21)
         k.board((-L / 2 + .02, .45, -dp / 2 + .16), (L / 2 - .02, .45, -dp / 2 + .16), .34, .035, 'oldwood', tint=OAK * .8)
-        k.board((-L / 2 - .10, h - .03, 0), (L / 2 + .10, h - .03, 0), dp + .12, .085, 'cutstone', tint=(.36, .33, .31), wear=1.6, r=.022, step=.09, cross=6, gloss=1.8, round=(.10, .10))
+        k.board((-L / 2 - .10, h - .03, 0), (L / 2 + .10, h - .03, 0), dp + .12, .085, 'oldwood', tint=OAK * .88, wear=2.4, r=.022, step=.09, cross=6, gloss=1.5, round=(.05, .05))
         H = flamemark(.46, .46)
         with k.at((0, .465, dp / 2 - .026)): k.lathe([(0, 0), (.275, 0), (.285, .012), (.275, .022), (.25, .022), (.245, .016), (0, .016)], 'metal', 40, SOOT * 1.2, flip=None) if False else None; k.relief(.52, .52, H, 'metal', BRASS * 1.25, res=.007, keep=.5, cut=.002, gloss=1.4)
         for sx in (-1, 1):

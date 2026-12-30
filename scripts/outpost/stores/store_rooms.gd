@@ -12,14 +12,20 @@ extends Node3D
 ## A store of its own: extend this, name its folder in `store`, and fill in
 ## _furnish() (what moves), _own_light() and _alive().
 
+const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const RANGE := 38.0             # beyond this the town's lit panes stand in the windows (TownBuilding.ROOMS_RANGE, less a margin)
 ## Where each store's keeper stands (room.py's spot "keeper"), for TownBuilding.
-const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92)}
+const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92), "armory": Vector3(-2.72, 0.06, 0.62)}
+## Stores with an upper floor: where its owner sleeps and stands, and the way up (Householders).
+const UPSTAIRS := {"armory": {
+	"marks": {"Upstairs": Vector3(3.0, 3.95, -2.6), "OwnerBed": Vector3(-4.47, 3.95, -3.07), "OwnerBedHead": Vector3(-4.47, 3.95, -3.95), "OwnerSpot": Vector3(-3.55, 3.95, -2.45)},
+	"ways": [[Vector3(4.1, 0.06, 3.25), Vector3(4.1, 0.06, 2.95), Vector3(4.1, 3.95, -1.85), Vector3(4.1, 3.95, -2.3), Vector3(3.0, 3.95, -2.6)]],
+}}
 ## hour, daylight at the windows, how bright the lamps are
 const HOURS := [
-	[0.0, Color(0.10, 0.15, 0.34), 1.0], [4.8, Color(0.10, 0.15, 0.34), 1.0], [6.0, Color(1.10, 0.86, 0.98), 0.95],
-	[7.5, Color(2.90, 2.65, 2.45), 0.85], [12.0, Color(4.00, 3.95, 3.90), 0.8], [16.5, Color(3.70, 3.35, 2.80), 0.85],
+	[0.0, Color(0.10, 0.15, 0.34), 1.0], [4.8, Color(0.10, 0.15, 0.34), 1.0], [6.0, Color(1.10, 0.90, 1.05), 0.95],
+	[7.5, Color(3.30, 3.10, 3.10), 0.62], [12.0, Color(5.00, 5.05, 5.30), 0.42], [16.5, Color(4.60, 4.20, 3.70), 0.55],
 	[18.8, Color(2.60, 1.50, 0.95), 0.95], [20.2, Color(0.34, 0.38, 0.80), 1.0], [24.0, Color(0.10, 0.15, 0.34), 1.0],
 ]
 
@@ -39,6 +45,7 @@ var _pieces: Array[Node3D] = []
 var _lamps: Array = []          # [light, energy]
 var _t := 0.0
 var _look_t := 0.0
+var _rays: ShaderMaterial
 
 
 ## Starts reading the model while the town is still being built.
@@ -56,6 +63,7 @@ func setup(p_house: Node3D) -> void:
 	await _model()
 	_collide()
 	_flames()
+	_sunrays()
 	_furnish()
 	_set_light()
 	_see()
@@ -171,6 +179,10 @@ func _set_light() -> void:
 		m.set_shader_parameter("sky_light", Vector3(sky.r, sky.g, sky.b) * day_strength)
 		m.set_shader_parameter("brew_light", own[0])
 		m.set_shader_parameter("magic_light", own[1])
+	if _rays:
+		var to_sun := global_basis.inverse() * WorldTime.sun_direction()
+		_rays.set_shader_parameter("ray", -to_sun)
+		_rays.set_shader_parameter("light", Vector3(1.0, lerpf(0.62, 0.90, clampf(to_sun.y * 2.0, 0.0, 1.0)), lerpf(0.34, 0.72, clampf(to_sun.y * 2.0, 0.0, 1.0))) * smoothstep(0.02, 0.2, to_sun.y) * clampf(sky.r / 3.0, 0.0, 1.0))
 	for e: Array in _lamps:
 		(e[0] as OmniLight3D).light_energy = e[1] * lamp
 
@@ -204,6 +216,32 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- things to put in
+
+## Sunlight standing in the air behind the windows: sheets drawn out along the sun's own way (store_rays.gdshader).
+func _sunrays() -> void:
+	if not house.has_meta("town_windows"):
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e: Array in house.get_meta("town_windows"):
+		var c := to_local(e[0])
+		var out := (global_basis.inverse() * (e[1] as Vector3)).normalized()
+		var side := Vector3.UP.cross(out)
+		c -= out * 0.42
+		for k in 6:
+			var x := (k - 2.5) / 6.0 * 0.86
+			var high := 0.52 - 0.05 * (k % 2)
+			for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
+				st.set_normal(-out)
+				st.set_uv(q)
+				st.set_uv2(Vector2(k / 5.0, fposmod(c.x * 1.7 + c.z * 2.3, 1.0)))
+				st.add_vertex(c + side * (x + 0.05 * q.x) + Vector3(0, high * q.x, 0))
+	_rays = ShaderMaterial.new()
+	_rays.shader = preload("res://art/shaders/store_rays.gdshader")
+	var mi := card(st.commit(), _rays, "Rays")
+	mi.extra_cull_margin = 5.0
+	add_child(mi)
+
 
 ## All the lamps' and candles' flames in one mesh.
 func _flames() -> void:
@@ -295,3 +333,94 @@ func motes(count: int, tall: float, tint: Color) -> void:
 	mi.visibility_range_end = 20.0
 	_pieces.append(mi)
 	add_child(mi)
+
+
+## Flames standing in coals round `c`, spread that wide, and embers going up from them. Returns the flames' material ("level").
+func burn(c: Vector3, wide: Vector2, many: int, tall: float) -> ShaderMaterial:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in many:
+		var a := i * 2.4
+		var r := sqrt(i / float(many))
+		var at := c + Vector3(cos(a) * r * wide.x, -0.03, sin(a) * r * wide.y)
+		var big := lerpf(1.0, 0.5, r) * rng.randf_range(0.85, 1.15)
+		for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
+			st.set_uv(q)
+			st.set_uv2(Vector2(0.27, 0.60) * big * tall)
+			st.set_color(Color(rng.randf(), 0, 0))
+			st.add_vertex(at)
+	var flames := ShaderMaterial.new()
+	flames.shader = preload("res://art/shaders/lily_fire.gdshader")
+	add_child(card(st.commit(), flames, "Fire"))
+	var embers := sparks(int(26 * tall), 2.2, 0.016, Color(1.0, 0.55, 0.18))
+	embers.position = c
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	embers.emission_box_extents = Vector3(wide.x, 0.02, wide.y)
+	embers.direction = Vector3.UP
+	embers.spread = 14.0
+	embers.initial_velocity_min = 0.35
+	embers.initial_velocity_max = 0.9
+	embers.gravity = Vector3(0.1, 0.12, 0)
+	embers.emitting = true
+	add_child(embers)
+	return flames
+
+
+## Glowing specks, for the fire and for the hammer.
+func sparks(count: int, life: float, size: float, c: Color) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = c * 1.6
+	var dot := GradientTexture2D.new()
+	dot.width = 32
+	dot.height = 32
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+	dot.gradient = Gradient.new()
+	dot.gradient.set_color(0, Color.WHITE)
+	dot.gradient.set_color(1, Color(1, 1, 1, 0))
+	m.albedo_texture = dot
+	q.material = m
+	p.mesh = q
+	p.amount = count
+	p.lifetime = life
+	p.randomness = 0.6
+	p.lifetime_randomness = 0.5
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_range_end = 25.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 0.95, 0.8, 1))
+	ramp.set_color(1, Color(0.9, 0.2, 0.05, 0))
+	p.color_ramp = ramp
+	return p
+
+
+## A fire's own sound, going round.
+func crackle(at: Vector3, pitch: float, db: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	var s := Sfx._pick("fire")
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		s.loop = true
+	p.stream = s
+	p.pitch_scale = pitch
+	p.volume_db = db
+	p.unit_size = 2.6
+	p.max_distance = 13.0
+	p.bus = Sfx._bus()
+	p.position = at
+	add_child(p)
+	p.play()
+	return p

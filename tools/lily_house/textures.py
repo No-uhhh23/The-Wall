@@ -663,16 +663,16 @@ def cutstone():
     big = noise(301, 2.6, 0, 6); w1, w2 = .035 * noise(302, 2.2, 2, 14), .035 * noise(303, 2.2, 2, 14)
     f1, f2, k, _ = cells(304, 5, .95); r = np.random.default_rng(305); tilt = r.normal(size=(k.max() + 1, 3))
     k = nd.map_coordinates(k, np.stack([(Y + w2) * N, (X + w1) * N]), order=0, mode='grid-wrap'); f1, f2 = warp(f1, w1, w2), warp(f2, w1, w2); rim = 1 - S(.0, .10, f2 - f1)
-    plane = blur(tilt[k, 0], 5)                                                 # every hewn face a tone and a height of its own
+    plane = blur(tilt[k, 0], 34) * 1.3                                                 # every hewn face a tone and a height of its own
     chis = strokes(306, 520, .055, .0045, .9, .16) * S(-.1, .7, noise(307, 2.2, 1, 7)) + strokes(308, 260, .045, .004, -.5, .2) * S(.1, .8, noise(309, 2.2, 1, 7))
-    c1, c2, ck, cp = cells(310, 9, .95); on = np.random.default_rng(311).random(ck.max() + 1)[ck] > .72; chip = on * S(.33, .29, c1 + .10 * noise(312, 1.7, 6, 70)); bite = chip * (1 - .9 * S(0, .33, c1))
-    crack = np.exp(-(warp(noise(313, 2.5, 1, 9), .02 * noise(314, 1.8, 5, 80), 0 * X) / .013) ** 2) * S(.5, 1.1, noise(315, 2.3, 1, 5))
+    c1, c2, ck, cp = cells(310, 9, .95); on = np.random.default_rng(311).random(ck.max() + 1)[ck] > .72; chip = on * S(.40, .14, c1 + .10 * noise(312, 1.7, 6, 70)); bite = chip * (1 - .9 * S(0, .33, c1))
+    crack = np.exp(-(warp(noise(313, 2.5, 1, 9), .02 * noise(314, 1.8, 5, 80), 0 * X) / .009) ** 2) * S(1.3, 1.9, noise(315, 2.3, 1, 5))
     grit = noise(316, .9, 60, 420); pits = S(2.1, 2.9, noise(317, 1.1, 24, 170))
-    tone = .54 + .050 * big + .060 * plane + .05 * chis + .012 * grit - .05 * rim
+    tone = .54 + .050 * big + .060 * plane + .05 * chis + .012 * grit
     col = ramp(tone, (0, '5a5452'), (.3, '877f78'), (.5, 'a89f94'), (.7, 'c3b8a8'), (1, 'e2d8c6'))
     col = mix(col, 'd3cabb', chip * .75 * (1 - bite * .5)); col = mix(col, '6b625c', np.clip(crack * .8 + pits * .55, 0, 1)); col = mix(col, '8c7a63', S(.8, 2., noise(318, 2.1, 1, 14)) * .30)
-    h = .55 + .10 * plane + .07 * big - .10 * chis - .28 * chip * (.55 + .45 * bite) - .30 * crack - .14 * pits + .0035 * grit - .07 * rim
-    return finish(col, h, .16 + .10 * S(.2, 1.4, noise(319, 2.3, 0, 8)) - .08 * chip, 1.0, 2)
+    h = .55 + .05 * plane + .06 * big - .055 * chis - .10 * chip * (.55 + .45 * bite) - .16 * crack - .10 * pits + .004 * grit
+    return finish(col, h, .10 + .08 * S(.2, 1.4, noise(319, 2.3, 0, 8)) - .05 * chip, .8, 2)
 
 
 def oldwood():

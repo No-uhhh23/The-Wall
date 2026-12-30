@@ -179,11 +179,22 @@ def cask(k, p, r=.24, h=.72, tint=OAK, open_=True, bands=4):
         k.lathe([(0, h * (.93 if not open_ else .10)), (r * .87, h * (.93 if not open_ else .10))], 'walnut', 18, tint * .6, flip=False)
 
 
-def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.09, .08, .08)):
-    """A heap of coal; glow(u): how hot a piece at u (0 middle, 1 rim) is."""
+def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.10, .09, .09)):
+    """A heap of burning coal: lumps under a crust of ash, alight in their cracks and white where the air gets in.
+    glow(u): how hot a piece at u (0 middle, 1 rim) is."""
+    ash = A(.46, .43, .41); n = int(n * .62)
     for i in range(n):
-        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); q = k.u(*r); y = h * (1 - u ** 2) + k.u(-.012, .012); e = glow(u) * (k.u(.40, 1.15) if k.u(0, 1) > .42 else k.u(.0, .22))
-        k.ball(A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], (q * k.u(.8, 1.25), q * k.u(.55, .85), q * k.u(.7, 1.1)), 'stone', 1, lerp(tint, A(.62, .17, .05), min(1., e * 1.4)), cut=1.6, lump=.10, f=6., power=3.4, crease=12., emit=float(np.clip(e, 0, 1)), gloss=.5, sway=k.u(.2, 1.) if e > 0 else 0.)
+        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); big = i % 3 == 0; q = k.u(*r) * (1.45 if big else .95); y = h * (1 - u ** 2) + k.u(-.012, .012); heat = float(np.clip(glow(u) * k.u(.55, 1.15), 0, 1))
+        P, F = ico(2 if big else 1); sd = k.seed(); g = np.random.default_rng(sd)
+        for _ in range(9): d = unit(g.normal(size=3)); P = P - d * (np.maximum(P @ d - g.uniform(.66, .92), 0))[:, None] * .9
+        P = P * (1 + .16 * noise3(P + sd % 31, sd, 2.4))[:, None]; m = noise3(P * 1. + sd % 17, sd + 1, 2.2 if big else 1.6); top = np.clip(P[:, 1] * .9 + .25 + .5 * m, 0, 1)
+        crack = np.clip(np.exp(-(m / .30) ** 2) * 1.1 + np.clip(-P[:, 1] * 1.2, 0, 1) * .8, 0, 1.2); e = np.clip(heat * (.10 + 1.05 * crack) * (1 - .55 * top * (1 - heat)), 0, 1)
+        t = lerp(np.broadcast_to(tint, (len(P), 3)), ash, np.clip(top * (.25 + .6 * heat), 0, .75)[:, None]); t = lerp(t, A(.80, .24, .06), np.clip(e * 1.3, 0, 1)[:, None])
+        k.add(P * A(q * k.u(.8, 1.3), q * k.u(.55, .85), q * k.u(.7, 1.15)) + A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], F, P[:, [0, 2]] * q, 'cutstone', np.clip(t, 0, 1), flip=None, crease=28., emit=e, gloss=.4, sway=k.u(.2, 1.) if heat > .05 else 0.)
+    ang = np.linspace(0, 6.283, 41)[:-1]                                         # the bed of ash they lie in
+    V = np.vstack([[[0, h * .45, 0]]] + [np.c_[np.cos(ang) * rx * s, np.full(40, h * .45 * (1 - s) - .004), np.sin(ang) * rz * s] for s in (.5, 1.0, 1.25)]) + A(c); V[1:] += noise3(V[1:], 5, 9.)[:, None] * [0, .010, 0]
+    F = [[0, 1 + (i + 1) % 40, 1 + i] for i in range(40)] + [f for b in (0, 1) for i in range(40) for f in ([1 + b * 40 + i, 1 + b * 40 + (i + 1) % 40, 41 + b * 40 + i], [1 + b * 40 + (i + 1) % 40, 41 + b * 40 + (i + 1) % 40, 41 + b * 40 + i])]
+    k.add(V, F, V[:, [0, 2]], 'cutstone', A(.30, .27, .26), flip=False, crease=80., gloss=.3)
 
 
 def ore(k, p, r, kind=0):

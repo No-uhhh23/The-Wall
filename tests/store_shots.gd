@@ -1,10 +1,11 @@
 extends SceneTree
-## Pictures of the Emberforge's inside without the town round it, and of the
-## work at its anvil (about 30 s to load, then a second or two each).
+## Pictures of a big store's inside without the town round it, and of the work one
+## can do there (about 30 s to load, then a second or two each).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --fixed-fps 60 \
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour]
+##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory]
 
-const VIEWS := {
+const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory"}
+const VIEWS := {"emberforge": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.4, 1.4, -1.0)],
 	"out": [Vector3(0.6, 1.8, 8.2), Vector3(0.4, 1.4, -1.0)],
 	"forge": [Vector3(0.3, 1.75, 1.6), Vector3(4.4, 1.3, 0.2)],
@@ -16,9 +17,23 @@ const VIEWS := {
 	"glass": [Vector3(1.2, 1.7, -1.2), Vector3(4.0, 1.6, -3.9)],
 	"keeper": [Vector3(-3.4, 1.75, -0.6), Vector3(0.6, 1.3, 3.2)],
 	"roof": [Vector3(-4.6, 1.7, 3.6), Vector3(1.5, 3.0, -1.0)],
-}
+}, "armory": {
+	"door": [Vector3(0.0, 1.75, 3.5), Vector3(0.0, 1.9, -2.0)],
+	"out": [Vector3(0.5, 1.8, 8.0), Vector3(0.3, 1.6, -1.0)],
+	"up": [Vector3(-0.2, 1.7, 3.3), Vector3(0.3, 4.2, -2.0)],
+	"counter": [Vector3(0.4, 1.75, 2.9), Vector3(-3.4, 1.4, 0.2)],
+	"shields": [Vector3(-1.6, 1.75, 0.2), Vector3(-4.6, 1.9, 0.2)],
+	"arm": [Vector3(0.6, 1.7, 2.6), Vector3(2.2, 1.3, 0.3)],
+	"suits": [Vector3(1.6, 1.7, 0.3), Vector3(4.2, 1.1, -1.0)],
+	"fire": [Vector3(0.9, 1.65, 0.2), Vector3(1.9, 1.3, -3.6)],
+	"back": [Vector3(-0.4, 1.7, -1.2), Vector3(0.2, 2.6, 3.6)],
+	"harness": [Vector3(0.0, 1.6, -0.4), Vector3(0.0, 1.35, -3.0)],
+	"gallery": [Vector3(3.2, 5.65, -2.4), Vector3(-3.6, 4.9, -2.9)],
+	"over": [Vector3(-3.4, 5.65, -2.2), Vector3(2.2, 2.2, 2.6)],
+}}
 
 var out := ""
+var store := "emberforge"
 
 
 func _initialize() -> void:
@@ -26,7 +41,9 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0]
 	DirAccess.make_dir_recursive_absolute(out)
-	var only: Array = VIEWS.keys() if args[1] == "all" else Array(args[1].split(","))
+	store = args[3] if args.size() > 3 else store
+	var views: Dictionary = VIEWS[store]
+	var only: Array = views.keys() if args[1] == "all" else Array(args[1].split(","))
 	WorldTime.frozen = true
 	WorldTime.set_time(2, float(args[2]) if args.size() > 2 else 21.5)
 	var world := Node3D.new()
@@ -44,12 +61,12 @@ func _initialize() -> void:
 	world.add_child(ground)
 	var spec := {}
 	for s: Dictionary in TownBuilder.new()._building_specs():
-		if s.name == "Emberforge":
+		if s.name == STORES[store]:
 			spec = s.duplicate()
 	spec.pos = Vector3.ZERO
 	var r: Dictionary = await TownBuilding.build(world, spec)
 	var t := Time.get_ticks_msec()
-	var rooms: Node3D = load("res://scripts/outpost/stores/emberforge_rooms.gd").new()
+	var rooms: Node3D = load("res://scripts/outpost/stores/%s_rooms.gd" % store).new()
 	await rooms.setup(r.node)
 	print("rooms up in %d ms" % (Time.get_ticks_msec() - t))
 	var cam := Camera3D.new()
@@ -70,10 +87,13 @@ func _initialize() -> void:
 	for k: String in only:
 		cam.make_current()
 		if k == "work":
-			await _work(rooms)
+			if store == "emberforge":
+				await _work(rooms)
+			else:
+				await _guard(rooms)
 			continue
-		cam.global_position = r.node.to_global(VIEWS[k][0])
-		cam.look_at(r.node.to_global(VIEWS[k][1]))
+		cam.global_position = r.node.to_global(views[k][0])
+		cam.look_at(r.node.to_global(views[k][1]))
 		rooms._look_t = 0.0
 		for i in 5:
 			await process_frame
@@ -123,3 +143,32 @@ func _work(rooms: Node3D) -> void:
 			await _save("work_" + shot)
 			RenderingServer.render_loop_enabled = false
 	print("ore back ", st.ore_back, "  score ", st.total())
+
+
+## Holds the shield well, a picture of each kind of blow.
+func _guard(rooms: Node3D) -> void:
+	var st: CanvasLayer = load("res://scripts/outpost/stores/guard_station.gd").new()
+	root.add_child(st)
+	st.setup(rooms, null)
+	st.bout()
+	var got := {}
+	RenderingServer.render_loop_enabled = false
+	while st.is_open:
+		await process_frame
+		var shot := ""
+		if st.step == "guard":
+			if not st._settled and st._met == "" and st.left() <= 0.03:
+				st.raise(st.side)
+			if st._t > st._long * 0.8 and not st._settled:
+				shot = "coming_" + st.side
+			elif st._settled and st._back > 0.03 and st._back < 0.09:
+				shot = "met_" + st.side
+		elif st.step == "done" and st.done_t > 1.2:
+			shot = "done"
+			if got.has("done"):
+				st.raise("high")
+		if shot != "" and not got.has(shot):
+			got[shot] = true
+			await _save("guard_" + shot)
+			RenderingServer.render_loop_enabled = false
+	print("score ", st.total())
