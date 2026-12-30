@@ -5,6 +5,7 @@ extends RefCounted
 ## something else: a cairn, a post with a coat, a cradle-board, a boat. One mound is dug and not filled.
 ## A yew older than the cathedral has the middle, its trunk split wide enough to sit in, bells in its boughs.
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const Kit := preload("res://scripts/outpost/town/places/kit.gd")
 const J := Kit.J
 const Stones := Kit.Stones
@@ -405,7 +406,7 @@ static func _grow(root: Node3D, h: Callable) -> void:
 	mm.mesh = patch
 	mm.instance_count = tufts.size()
 	for i in tufts.size():
-		mm.set_instance_transform(i, tufts[i])
+		Strewn.at(mm, i, tufts[i])
 	var grass := MultiMeshInstance3D.new()
 	grass.name = "GraveGrass"
 	grass.multimesh = mm

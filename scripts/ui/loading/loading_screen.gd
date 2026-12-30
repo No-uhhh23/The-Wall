@@ -134,6 +134,9 @@ static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if TownAhead.is_copy():
+		TownAhead.be_builder(self)
+		return
 	get_tree().auto_accept_quit = false   # closing the window goes through quit_safely()
 	# The toys compile while the title is up, so the first one opens at once.
 	_toys = Thread.new()
@@ -159,6 +162,7 @@ func _start_warm() -> void:
 		var out := _compile_scripts()
 		if not Pace.closing:
 			(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
+			TownAhead.look()
 		_scripts_ready = true
 		# bodies, clothes, armour, and baked weapon shapes (loot beyond)
 		for dir: String in ["res://models/people/", "res://art/items/weapons/"]:
@@ -800,6 +804,7 @@ static func quit_safely(tree: SceneTree) -> void:
 	if _quitting:
 		return
 	_quitting = true
+	TownAhead.stop()
 	Pace.closing = true   # between two jobs, a builder would otherwise start its next one as the game shuts down
 	# The two readers of the start count too: what they load can wait for a frame, and
 	# _exit_tree would wait for them without giving one (closing the game in its first seconds hung).

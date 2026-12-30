@@ -3,6 +3,7 @@ extends RefCounted
 ## hard and hardly at all where it is soft, and the weeds that come up between them.
 ## Too low to stumble over, so nothing here is solid. No class_name on purpose: preload it.
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CHUNK := 28.0
@@ -84,8 +85,8 @@ static func _draw(root: Node3D, list: Array) -> void:
 		for i in list.size():
 			var x: Transform3D = list[i][0]
 			x.origin -= mid
-			mm.set_instance_transform(i, x)
-			mm.set_instance_custom_data(i, list[i][1])
+			Strewn.at(mm, i, x)
+			Strewn.data(mm, i, list[i][1])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.position = mid
