@@ -82,5 +82,28 @@ func _run() -> void:
 		low = mini(low, count.call(15.0))
 	print("fewest in the next three minutes: %d" % low)
 	ok("and it stays so", low >= 4)
+	# what they do with their hands, and that they put it down for a duel
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
+	var kinds := {}
+	var one: Node = null
+	for br in root.find_children("NpcBrain", "", true, false):
+		if br._busy != "" and br.body.global_position.distance_to(at) < 20.0:
+			kinds[br._busy] = int(kinds.get(br._busy, 0)) + 1
+			if br.body.has_meta("held") or one == null:
+				one = br
+	print("busy with: ", kinds)
+	ok("their hands are busy", kinds.values().reduce(func(a: int, b: int) -> int: return a + b, 0) >= 4 and kinds.size() >= 2)
+	if one:
+		var hero: Node3D = current_scene.get_node("Player")
+		hero.global_position = one.body.global_position + Vector3(1.5, 0.1, 0)
+		var rules: GDScript = load("res://scripts/combat/combat.gd")
+		for c in one.body.get_children():
+			if "duel_willingness" in c:
+				c.duel_willingness = 1.0
+		print("challenge: ", rules.challenge(hero, one.body))
+		await create_timer(6.0).timeout
+		ok("a duel is on", rules.duel_of(one.body).size() > 0)
+		ok("hands free for it", one._busy == "" and not one.body.has_meta("held") and one.body.get_node("Combatant").is_processing())
 	print("RESULT %d failed" % _failed)
 	OS.kill(OS.get_process_id())

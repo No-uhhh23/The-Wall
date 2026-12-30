@@ -74,7 +74,8 @@ func _outpost() -> void:
 			tally[s] = int(tally.get(s, 0)) + 1
 			if String((y.collider as Node).name) == "TerrainBody" and s != "water":
 				want[g.surface_at(x, z)] += 1
-				right[g.surface_at(x, z)] += int(s == g.surface_at(x, z) or s == "gravel")   # (the pebble path in Lily's garden)
+				right[g.surface_at(x, z)] += int(s == g.surface_at(x, z) or s == "gravel"   # (the pebble path in Lily's garden)
+					or s == "stone" and Vector2(x, z).distance_to(TownBuilder.COURT_AT) < 6.0)   # (the flagstones round Lily's fountain)
 	print("town: ", tally)
 	for s: String in want:
 		check(want[s] == right[s], "town %s %d/%d" % [s, right[s], want[s]])
