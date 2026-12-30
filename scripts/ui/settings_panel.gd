@@ -95,6 +95,7 @@ func _ready() -> void:
 		["slider", "music_volume", "Music", 0.0, 1.0, 0.01, "pct"],
 		["slider", "sfx_volume", "Effects", 0.0, 1.0, 0.01, "pct"],
 		["slider", "ambience_volume", "Ambience", 0.0, 1.0, 0.01, "pct"],
+		["slider", "speaker_delay", "Wireless speaker delay (footsteps)", 0.0, 0.3, 0.01, "ms"],
 	] + _voice_rows())
 	_pages["Display"] = _page(stack, [
 		["option", "window_mode", "Window", GameSettings.WINDOW_MODES, "F11"],
@@ -322,6 +323,7 @@ func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: fl
 		match fmt:
 			"pct": val.text = "%d%%" % roundi(x * 100.0)
 			"deg": val.text = "%d°" % roundi(x)
+			"ms": val.text = "%d ms" % roundi(x * 1000.0)
 			_: val.text = "%.2f×" % x
 	show.call(s.value)
 	s.value_changed.connect(func(x: float) -> void:

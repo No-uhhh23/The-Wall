@@ -13,6 +13,8 @@ const HARD := ["stone", "cobble", "rock", "wood", "bridge", "metal", "ice"]
 ## Hard ground with a voice of its own under the foot. Stone has none: a shoe on
 ## stone laid under a hoof is a knock too many.
 const HOLLOW := ["wood", "bridge", "metal", "ice"]
+## Under everything else you do, like Footsteps.LEVEL.
+const LEVEL := -11.0
 ## How deep a foot sounds next to the recordings.
 const DEEP := {"drake": 0.72, "lizard": 0.85, "griffin": 0.9}
 
@@ -29,6 +31,12 @@ var _idle := 6.0
 var _find := 0.0
 var _feet: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _own: Array[AudioStreamPlayer] = []      # the feet of the one you ride
+var _own_next := 0
+var _lead := 0.03
+var _lead_in := 0.0
+var _phase := 0.0
+var _rate := 0.0               # strides a second
 var _mouth: AudioStreamPlayer3D
 
 
@@ -38,8 +46,11 @@ func _ready() -> void:
 		p.bus = Foley.bus()
 		p.unit_size = 7.0
 		p.max_distance = 45.0
+		p.attenuation_filter_db = -8.0
 		add_child(p)
 		_feet.append(p)
+	for i in 6:
+		_own.append(Foley.close_player(self))
 	_mouth = _feet.pop_back()
 	_mouth.unit_size = 9.0
 
@@ -95,14 +106,24 @@ func _voice() -> String:
 ## Every leg, as its foot comes down: the foot itself, and the ground answering
 ## under the forefeet (a second one under the hinds is only clutter).
 func _steps(rig: MountRig, delta: float) -> void:
+	_lead_in -= delta
+	if _lead_in <= 0.0:
+		_lead_in = 1.0
+		_lead = Foley.lead()
+	var rate := (rig._phase - _phase) / maxf(delta, 0.001)
+	_phase = rig._phase
+	if rate >= 0.0 and rate < 8.0:      # not the wrap, not a mount just mounted
+		_rate = lerpf(_rate, rate, 0.4)
+	var ahead := rig._phase + _rate * _lead      # where the legs are when a sound started now is heard
 	for leg in 4:
 		var at: float
 		if rig._gait:
-			at = rig._phase + Gait.offset(LEGS[leg], rig.hooved, rig._trot, rig._gallop)
+			at = ahead + Gait.offset(LEGS[leg], rig.hooved, rig._trot, rig._gallop)
 		else:                                # a lizard's diagonal pairs land as one
-			at = rig._phase + (0.0 if leg in [0, 3] else 0.5) - 0.25
+			at = ahead + (0.0 if leg in [0, 3] else 0.5) - 0.25
 		var down: bool = floori(at) > floori(_was[leg]) and at - _was[leg] < 0.5
-		_was[leg] = at
+		if at > _was[leg] or _was[leg] - at > 0.5:      # slowing down pulls it back: no new step
+			_was[leg] = at
 		_rest[leg] -= delta
 		if not down or _rest[leg] > 0.0:
 			continue
@@ -115,7 +136,7 @@ func _steps(rig: MountRig, delta: float) -> void:
 			_ground = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
 		if _ground == "water":      # WaterWorld splashes for it
 			continue
-		_land(rig, _ground, lerpf(-9.0, -5.0, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
+		_land(rig, _ground, lerpf(-9.0, -6.5, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
 
 
 func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
@@ -139,12 +160,21 @@ func _wings(rig: MountRig) -> void:
 	if beat != _flap:
 		_flap = beat
 		if rig._flap_amp > 0.25 and DisplayServer.get_name() != "headless":
-			_foot(Foley.stream("wing"), -5.0 + 4.0 * rig._flap_amp, randf_range(0.85, 1.0))
+			_foot(Foley.stream("wing"), -5.0 - LEVEL + 4.0 * rig._flap_amp, randf_range(0.85, 1.0))
 
 
 func _foot(s: AudioStream, db: float, pitch: float) -> void:
 	heard.emit(s, db, pitch)
 	if DisplayServer.get_name() == "headless":
+		return
+	db += LEVEL
+	if _ridden:
+		var o := _own[_own_next]
+		_own_next = (_own_next + 1) % _own.size()
+		o.stream = s
+		o.volume_db = db
+		o.pitch_scale = pitch
+		o.play()
 		return
 	var p := _feet[_next]
 	_next = (_next + 1) % _feet.size()
