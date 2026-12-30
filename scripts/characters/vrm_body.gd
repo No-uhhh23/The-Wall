@@ -434,7 +434,7 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 		m.set_shader_parameter("cast_shadow_softness", 0.4)   # the edge of a shadow stays soft instead of breaking into dots
 		m.set_shader_parameter("rim_strength", 0.0 if face else 0.15)
 		m.render_priority = clampi(int(mt.get("renderQueueOffsetNumber", 0)), -9, 9)
-		if String(mt.get("outlineWidthMode", "none")) != "none" and mode != "BLEND":
+		if ArtStyle.INK_LINES and String(mt.get("outlineWidthMode", "none")) != "none" and mode != "BLEND":
 			var ink := ShaderMaterial.new()
 			ink.shader = preload("res://scenes/characters/materials/vrm_outline.gdshader")
 			var oc: Array = mt.get("outlineColorFactor", [0.06, 0.01, 0.015])
@@ -892,7 +892,7 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	mat.set_shader_parameter("recolor", Color(dye.r, dye.g, dye.b, 0.92))
 	mat.set_shader_parameter("grey", _grey)
 	mat.set_shader_parameter("tint", (from.get_shader_parameter("tint") as Color) * Color(0.86, 0.86, 0.86))
-	if what == "Hair":   # an ink line in the hair's own dark, so each lock reads
+	if ArtStyle.INK_LINES and what == "Hair":   # an ink line in the hair's own dark, so each lock reads
 		var ink := ShaderMaterial.new()
 		ink.shader = preload("res://scenes/characters/materials/vrm_outline.gdshader")
 		var dark := dye.lerp(Color(0.6, 0.6, 0.62), _grey)

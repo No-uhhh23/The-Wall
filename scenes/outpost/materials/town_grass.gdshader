@@ -6,8 +6,6 @@ shader_type spatial;
 // off paths, cobbles and wet banks by reading the same mask.
 // UV = rank, height along the blade. CUSTOM0 = root x, z, half width, phase.
 render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
-// Marks its pixels, so the finishing pass draws no ink lines on it.
-stencil_mode write, compare_always, 2;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/turf_paint.gdshaderinc"
