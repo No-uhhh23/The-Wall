@@ -115,7 +115,7 @@ static func height(x: float, z: float) -> float:
 			h = lerpf(h, _pad(p), 1.0 - smoothstep(p[2], out, d))
 	var wet := ReachPlaces.pool()      # the willows' pool lies in a bowl of its own
 	if absf(x - wet.x) < 7.0:
-		h -= 1.5 * (1.0 - smoothstep(3.6, 6.4, Vector2(x, z).distance_to(wet)))
+		h -= 1.15 * (1.0 - smoothstep(3.4, 6.4, Vector2(x, z).distance_to(wet)))
 	return h
 
 
