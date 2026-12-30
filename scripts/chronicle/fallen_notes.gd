@@ -236,35 +236,38 @@ func _build_cairn(n: Dictionary) -> void:
 	root.rotation.y = n.yaw
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(n.seed)
-	# three stones, biggest at the bottom, each a little askew
-	var y := 0.0
-	for i in 3:
-		var s: float = [1.05, 0.8, 0.55][i] * rng.randf_range(0.9, 1.1)
+	# four slabs laid flat, biggest at the bottom, each a little askew on the one below
+	var y := -0.1
+	for i in 4:
+		var s: float = [1.05, 0.88, 0.7, 0.5][i] * rng.randf_range(0.94, 1.06)
 		var mi := MeshInstance3D.new()
 		mi.mesh = load(DIR % ("stone%d" % rng.randi_range(0, 4)))
 		mi.material_override = mats[0]
-		mi.rotation = Vector3(rng.randf_range(-0.2, 0.2) + PI * 0.5, rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
-		mi.scale = Vector3(s * 1.2, s * 0.55, s)
-		mi.position = Vector3(rng.randf_range(-0.06, 0.06), y, rng.randf_range(-0.06, 0.06))
-		y += s * 0.4
+		var box := mi.mesh.get_aabb()      # a tall thin stone: its length lies across the pile, its thickness up
+		var size := Vector3(0.78, 0.7, 0.3) * s
+		var by := size / Vector3(box.size.x, box.size.y, box.size.z)
+		var lie := Basis(Vector3.UP, (PI if rng.randf() < 0.5 else 0.0) + rng.randf_range(-0.4, 0.4)) * Basis.from_euler(Vector3(PI * 0.5 + rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07), 0))
+		mi.basis = lie.scaled_local(by)
+		mi.position = Vector3(rng.randf_range(-0.05, 0.05), y + size.z * 0.5, rng.randf_range(-0.05, 0.05)) - mi.basis * box.get_center()
+		y += size.z * 0.8      # rough faces: each a little way into the one below
 		mi.visibility_range_end = SEE
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if i == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if i == 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
 	# the slate, leaning on the cairn, scratched with pale chalk
 	var slate := MeshInstance3D.new()
 	slate.mesh = load(DIR % "stone3")
 	slate.material_override = mats[0]
-	slate.scale = Vector3(0.7, 0.85, 0.09)
-	slate.position = Vector3(0, 0.3, 0.72)
+	slate.scale = Vector3(2.1, 0.75, 0.3)      # wide enough for what is written on it
+	slate.position = Vector3(0, 0.12, 0.5)
 	slate.rotation = Vector3(-0.3, 0, rng.randf_range(-0.1, 0.1))
 	slate.visibility_range_end = SEE
 	root.add_child(slate)
 	var chalk := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.56, 0.42)
+	q.size = Vector2(0.48, 0.38)
 	chalk.mesh = q
 	chalk.material_override = _chalk_mat(int(n.seed))
-	chalk.position = Vector3(0, 0.42, 0.8)
+	chalk.position = slate.position + slate.basis.orthonormalized() * Vector3(0, 0.36, 0.034)
 	chalk.rotation = slate.rotation
 	chalk.visibility_range_end = SEE
 	chalk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

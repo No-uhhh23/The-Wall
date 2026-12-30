@@ -44,6 +44,12 @@ var _verts := PackedVector3Array()
 var _cols := PackedColorArray()
 var _idx := PackedInt32Array()
 var _faces := PackedVector3Array()
+# The land round the crag in this frame, every LAND_STEP metres (empty: flat).
+var _land := PackedFloat32Array()
+var _land_x := 0.0     # half its width; it runs from -_land_x to _land_x
+const LAND_STEP := 3.0
+const LAND_BACK := 57.0
+const LAND_AHEAD := 33.0
 
 
 ## spawn: BeyondTravel.SPAWNS key. gen: the world (ground colours).
@@ -86,6 +92,8 @@ func build_crag(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -
 	_d = TUNNEL_DEPTH * GATE_SCALE
 	_fw = (MOUTH_WIDTH * 0.5 + 4.4) * GATE_SCALE
 	_top = gate.top_of(ShaftGate.region_for_spawn(spawn)) * GATE_SCALE
+	if gen != null and is_inside_tree():
+		_read_land(gen)
 	await Pace.on_worker(_build_crag, "way back: crag")   # numbers only, half a second on slow machines
 	await _commit_crag(terrain_mat)
 
@@ -125,6 +133,34 @@ func build_gate(spawn: StringName) -> void:
 
 # ------------------------------------------------------------------ the crag
 
+func _read_land(gen: BeyondWorldGen) -> void:
+	_land_x = ceilf((_fw + 33.0) / LAND_STEP) * LAND_STEP
+	var at := global_transform
+	for z in range(int((LAND_BACK + LAND_AHEAD) / LAND_STEP) + 1):
+		for x in range(int(_land_x * 2.0 / LAND_STEP) + 1):
+			var w := at * Vector3(x * LAND_STEP - _land_x, 0.0, z * LAND_STEP - LAND_BACK)
+			_land.append(gen.drawn_height_at(w.x, w.z) - w.y)
+
+
+## Height of the land at a place in this frame.
+func land(x: float, z: float) -> float:
+	if _land.is_empty():
+		return 0.0
+	var wide := int(_land_x * 2.0 / LAND_STEP) + 1
+	var fx := clampf((x + _land_x) / LAND_STEP, 0.0, wide - 1.001)
+	var fz := clampf((z + LAND_BACK) / LAND_STEP, 0.0, float(_land.size() / wide) - 1.001)
+	var i := int(fz) * wide + int(fx)
+	return lerpf(lerpf(_land[i], _land[i + 1], fx - int(fx)), lerpf(_land[i + wide], _land[i + wide + 1], fx - int(fx)), fz - int(fz))
+
+
+## A rock that stands by itself: `c.y` counted from the lowest land under it, not from the gate.
+func _laid(c: Vector3, radii: Vector3) -> Vector3:
+	var low := land(c.x, c.z)
+	for k in 4:
+		var d := Vector2.from_angle(k * PI * 0.5) * 0.7
+		low = minf(low, land(c.x + d.x * radii.x, c.z + d.y * radii.z))
+	return c + Vector3(0, low, 0)
+
 func _build_crag() -> void:
 	var fw := _fw
 	var top := _top
@@ -137,13 +173,14 @@ func _build_crag() -> void:
 		_mass(Vector3(sx * (fw + 13.0), top * 0.28 * lean, -4.0), Vector3(10.0, top * 0.62 * lean, 13.0), 4, 1.0)
 		_mass(Vector3(sx * (fw + 15.0), top * 0.12, 9.0), Vector3(7.0, top * 0.34 * lean, 8.0), 3, 0.9)
 		# lower spur reaching furthest out, breaking into the grass
-		_mass(Vector3(sx * (fw + 13.0 + _rng.randf_range(-2, 2)), 0.5, 18.0), Vector3(4.5, 4.5, 5.5), 3, 0.8)
+		var spur := Vector3(4.5, 4.5, 5.5)
+		_mass(_laid(Vector3(sx * (fw + 13.0 + _rng.randf_range(-2, 2)), 0.5, 18.0), spur), spur, 3, 0.8)
 	# Spires behind and above: the silhouette you see from far away.
 	var n_spires := _rng.randi_range(2, 3)
 	for k in n_spires:
 		var x := lerpf(-fw - 4.0, fw + 4.0, (k + 0.5) / n_spires) + _rng.randf_range(-3, 3)
 		var ht := top * _rng.randf_range(0.55, 0.85)
-		_mass(Vector3(x, top * 0.95 + ht * 0.4, -d * 0.6 - _rng.randf_range(2, 9)), Vector3(_rng.randf_range(5, 7.5), ht, _rng.randf_range(5, 7.5)), 3, 1.1)
+		_mass(Vector3(x, top * 0.95 + ht * 0.4, -d * 0.6 - _rng.randf_range(2, 9)), Vector3(_rng.randf_range(5, 7.5), ht, _rng.randf_range(5, 7.5)), 3, 1.1, false)
 	# Boulders spilled around the outside of the forecourt.
 	for k in _rng.randi_range(9, 13):
 		var sx := -1.0 if k % 2 == 0 else 1.0
@@ -152,12 +189,14 @@ func _build_crag() -> void:
 		if absf(x) < fw + 8.0 and z > -1.0:
 			x = sx * (fw + 8.0 + _rng.randf_range(0, 6))
 		var r := _rng.randf_range(0.8, 2.6)
-		_mass(Vector3(x, r * 0.25, z), Vector3(r * 1.2, r * 0.8, r), 2, 0.6)
+		var size := Vector3(r * 1.2, r * 0.8, r)
+		_mass(_laid(Vector3(x, r * 0.25, z), size), size, 2, 0.6)
 
 
 ## One rock mass: a subdivided icosahedron pushed about by noise, cut into
 ## ledges, then carved clear of the gate.
-func _mass(c: Vector3, radii: Vector3, detail: int, rough: float) -> void:
+## `rooted`: where the land falls away under it, its foot goes down after it.
+func _mass(c: Vector3, radii: Vector3, detail: int, rough: float, rooted := true) -> void:
 	var ico := _icosphere(detail)
 	var pts: PackedVector3Array = ico[0]
 	var tris: PackedInt32Array = ico[1]
@@ -181,10 +220,14 @@ func _mass(c: Vector3, radii: Vector3, detail: int, rough: float) -> void:
 			var frac := absf(v.y / step - roundf(v.y / step))
 			v.x -= p.x * frac * 0.6
 			v.z -= p.z * frac * 0.6
+		var under := land(v.x, v.z)
+		var deep := minf(under, 0.0) - 1.5
+		if rooted and p.y < 0.0:
+			v.y = minf(v.y, lerpf(v.y, deep, smoothstep(0.0, -0.6, p.y)))
 		v = _carve(v)
-		v.y = maxf(v.y, -4.0)
+		v.y = maxf(v.y, minf(-4.0, deep))
 		_verts.append(v)
-		_cols.append(Color(n * 0.5 + 0.5, rd * 0.5 + 0.5, 0))   # stash for shading
+		_cols.append(Color(n * 0.5 + 0.5, rd * 0.5 + 0.5, v.y - under))   # stash for shading
 	for t in range(0, tris.size(), 3):
 		var ta := _verts[base + tris[t]]
 		var tb := _verts[base + tris[t + 1]]
@@ -312,7 +355,7 @@ static func _crag_arrays(verts: PackedVector3Array, stash_cols: PackedColorArray
 		rk = rk.lerp(rock.lightened(0.25), clampf(stash.g - 0.55, 0.0, 1.0) * 0.8)
 		var cover := smoothstep(0.62, 0.8, wn.y + (stash.r - 0.5) * 0.25)
 		# the foot of the rock fades into the ground it stands in
-		cover = maxf(cover, smoothstep(1.2, -0.6, verts[i].y) * 0.85)
+		cover = maxf(cover, smoothstep(1.2, -0.6, stash.b) * 0.85)
 		var col := rk.lerp(ground, cover)
 		cols[i] = Color(col.r, col.g, col.b).srgb_to_linear()
 	var faces := PackedVector3Array()

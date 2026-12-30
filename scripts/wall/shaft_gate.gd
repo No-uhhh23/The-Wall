@@ -308,7 +308,7 @@ func _mat(kind: String) -> Material:
 	var st: Dictionary = _st
 	var m: Material
 	match kind:
-		"g_carved", "g_ashlar", "g_frieze", "g_rough", "g_medal", "g_inner", "g_floor", "g_tymp":
+		"g_carved", "g_ashlar", "g_frieze", "g_rough", "g_medal", "g_court_medal", "g_inner", "g_floor", "g_tymp":
 			var sm := ShaderMaterial.new()
 			sm.shader = SHADER
 			sm.set_shader_parameter("base_color", st.stone)
@@ -350,6 +350,19 @@ func _mat(kind: String) -> Material:
 					sm.set_shader_parameter("motifs", Vector3i(st.medal, st.medal, st.medal))
 					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
 					sm.set_shader_parameter("glow_energy", st.glow_energy * 1.4)
+					sm.set_shader_parameter("medal_size", 1.5)
+				"g_court_medal":
+					sm.set_shader_parameter("style", 4)
+					# The frost gates' cut crystal reads as a blank slab this large: a frozen sun lies here instead.
+					var sign_of: int = 4 if st.medal == 6 else st.medal
+					sm.set_shader_parameter("motifs", Vector3i(sign_of, sign_of, sign_of))
+					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
+					sm.set_shader_parameter("glow_energy", st.glow_energy * 0.7)
+					sm.set_shader_parameter("medal_size", 4.9)
+					# Trodden dark, and swept: it lies under the first view of a land and must not outshine it.
+					sm.set_shader_parameter("base_color", (st.stone as Color).darkened(0.30))
+					sm.set_shader_parameter("cover_amount", (st.cover as float) * 0.3)
+					sm.set_shader_parameter("lichen_amount", 0.0)
 				"g_inner":
 					sm.set_shader_parameter("style", 1)
 					sm.set_shader_parameter("motifs", Vector3i(3, 3, (st.motifs as Vector3i).x))
@@ -521,7 +534,7 @@ func _forecourt(hw: float) -> void:
 	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	_by_main(_lay_stones.bind(r * 1.15 * 1.04, r * 0.75 * 1.04, cz))
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
-	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_medal", 28)
+	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_court_medal", 40)
 	# a kerb of cut stones around it
 	_kerb(Vector3(0, 0, cz + 3.2))
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).
@@ -559,7 +572,7 @@ func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
 	for k: String in ["face_relief", "face_paint"]:
 		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
-	m.set_shader_parameter("stone", _st.stone)
+	m.set_shader_parameter("stone", (_st.stone as Color).darkened(0.2))
 	m.set_shader_parameter("joint", _st.groove)
 	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	m.set_shader_parameter("moss", _st.moss)

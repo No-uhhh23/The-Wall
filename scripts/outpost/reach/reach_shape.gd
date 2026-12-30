@@ -90,7 +90,8 @@ static func land(x: float, z: float) -> float:
 	# the brink: turf runs over it, a little lower than the land behind
 	var in_by := edge(x) - z
 	h *= smoothstep(-2.0, 34.0, in_by) * 0.92 + 0.08
-	return Rise.over(h, z)
+	# (the swells against the Wall come from the town's side; farther out these hills take over)
+	return Rise.over(h, z) + Rise.swell(x, z) * (1.0 - smoothstep(330.0, 460.0, a))
 
 
 static func _pad(p: Array) -> float:
