@@ -759,7 +759,8 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			s = _rng.randf_range(0.8, 1.4)
 			color = Color(0.90, 0.95, 0.98)   # the photo is brown; basalt is grey
 			# The columns stay upright, their feet, tops and fallen drums follow the slope.
-			var lie := _fall(x, z, 4.0 * s)
+			# Not all the way on a steep one, or the tops turn into blades: _settle_rocks lets it down for the rest.
+			var lie := _fall(x, z, 4.0 * s).limit_length(0.5)
 			basis = Basis(Vector3(1, lie.x, 0), Vector3.UP, Vector3(0, lie.y, 1)) * basis
 			shape_key = "basalt"
 		Kind.VENT:

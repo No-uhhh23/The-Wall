@@ -5,7 +5,7 @@ extends SceneTree
 ## Left out: sea stacks (they stand in water), crystals and vents (they have their own feet, BeyondScatter.FEET).
 
 const KINDS := ["BOULDER", "OUTCROP", "SPIRE", "HOODOO", "BASALT", "SALT"]
-const SLACK := 0.03      # m
+const SLACK := 0.1       # m, less than the grass hides
 
 
 func _initialize() -> void:
