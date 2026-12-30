@@ -4757,6 +4757,18 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## What clothes are made of (Dec 30)
+
+Noah: "the clothes are pretty untextured aside from the helmet". Plain cloth and leather were one flat colour.
+- `tools/sculpt/fabrics.py` draws seven seamless tiles (wool twill, linen, leather grain, plate, hanging folds, worn cloth, worn
+  leather): slope, height, tone. `bake_fabrics.gd` packs them as `models/people/fabrics.res` (BPTC, 2.3 MB). Commands: top of the .py.
+- `finery.gdshader` picks by what the mesh already says: kind (cloth, leather, satin, metal) and whether it hangs (UV2.y >= 16).
+  Pale, uncoloured cloth is linen, the rest wool. No mesh was rebaked, nothing new needs marking for new outfits.
+- Also there: braided trim and a row of stitches inside it, laid along the edge; dusty hems on hanging cloth; soft shading round folds.
+  Tones average 0.5, so from afar every coat keeps its own colour. Rim light goes by the shape, not the weave (`v_edge`).
+- `made` = 0 switches it all off: Lily's own dress (`CharacterMaterials.finery_plain`).
+- Two more texture reads per point of cloth; not timed on a real graphics card.
+
 ## Flowing clothes (Dec 19)
 
 Coats, robes, skirts, tabards, cloaks, capes, tassels and hair swing, ripple,
