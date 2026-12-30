@@ -504,13 +504,10 @@ static func pips(rarity: String, r := 3.2) -> Control:
 	return c
 
 
-## A difference of a stat, after an arrow: up for better, down for worse. Where the number goes the other
-## way (a cost that rises), the word says it too.
+## A difference of a stat, after an arrow: up for better, down for worse, whatever its sign.
 static func difference(text: String, better: bool) -> Control:
 	var col: Color = C.good if better else C.bad
 	var row := hbox(4)
-	if text.begins_with("+") != better:
-		text += " better" if better else " worse"
 	var l := label(text, "Caption")
 	l.add_theme_color_override("font_color", col)
 	var arrow := Control.new()
