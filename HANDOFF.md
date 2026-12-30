@@ -5173,3 +5173,13 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Why shelved: at the homestead view after a death beyond, GPU was 43 vs 22 ms with identical draws, objects and primitives, over 3+3 alternating runs. Resting SubViewports and GPU particles didn't change it. Cause unknown: something in the kept land costs the GPU without being drawn.
 - Test: load_stall_test --only=keep [--trips=N --town-frames --kinds --names]. PC scripts: tools/perf_pc/run_keep.sh, run_homestead.sh (smoother thread).
 - Dec 23 follow-up: the town after a death beyond is not heavier than after a fresh load. A death wakes you at the homestead facing the whole town, about 4,000 draws against 1,800 at the arrival spot. tests/town_census_test.gd [--draws] is on the prototype branch.
+
+## Seven piles for everything you own (Dec 30, thread "Declutter the inventory with categories")
+- Noah: too much stuff in the bag all the time, pile it into categories. scripts/ui/menus/item_piles.gd sorts every item into Weapons, Armour & jewellery, Supplies, Ore & gems, Herbs & hides, Loot & relics, Maps & keepsakes. Only how things are shown: PlayerData.bag and the stores keep their order and format, so old saves need nothing.
+- The bag, every chest (StashMenu) and your side of a counter (ShopMenu) use the same headings (ItemPiles.Heading). Up to 14 different things lie open, more come folded. What the player folds by hand is kept in SaveGame.extra["piles"]. At a counter the piles that keeper buys from lie open and the rest is folded, anew on each visit.
+- The bag shows the same thing twice as one square with a number, and no empty squares. tab.bag_slots() = squares in sight, tab.reveal(bag_index) = unfolds the pile and gives its square (tests use these).
+- Chests: "Store all" / "Take all" on each heading (X on a controller), Stash.deposit_pile / withdraw_pile. Favourites and quest things stay.
+- A new item category needs a line in ItemPiles (_OF_CATEGORY or _OF_KIND), else it lands in Loot & relics.
+- Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
+- Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
+- Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".

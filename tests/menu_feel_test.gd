@@ -85,7 +85,10 @@ func _run() -> void:
 	menu.open("inventory")
 	await _frames(3)
 	var inv = menu._tabs["inventory"]
-	var first_slot = inv._grid.get_child(0)
+	for pile: String in ItemPiles.ORDER:      # a big bag comes folded
+		if inv._piles[pile].box.visible and not inv._piles[pile].grid.visible:
+			inv._fold(pile)
+	var first_slot = inv.bag_slots()[0]
 	var t1 := Time.get_ticks_usec()
 	PlayerData.gold += 1
 	PlayerData.notifier.changed.emit("gold")
@@ -98,8 +101,11 @@ func _run() -> void:
 	await process_frame
 	ok(_ms(t2) < BUDGET_MS + 20.0, "three changes in one frame refresh once (%.1f ms incl. the frame)" % _ms(t2))
 	await _frames(2)
-	ok(is_instance_valid(first_slot) and first_slot.get_parent() == inv._grid, "bag slots are reused, not rebuilt")
-	ok(inv._grid.get_child_count() >= PlayerData.bag_capacity, "bag grid shows every slot (%d)" % inv._grid.get_child_count())
+	ok(is_instance_valid(first_slot) and first_slot in inv.bag_slots(), "bag slots are reused, not rebuilt")
+	var ids := {}
+	for e in PlayerData.bag:
+		ids[e.id] = true
+	ok(inv.bag_slots().size() == ids.size(), "the open bag shows each kind of thing once (%d)" % ids.size())
 
 	# Keys: number keys jump to pages, Q/E step, Esc closes.
 	menu.close()

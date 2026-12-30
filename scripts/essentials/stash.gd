@@ -161,6 +161,38 @@ static func deposit_all_loot(where := STASH) -> int:
 	return moved
 
 
+## Stores one pile of the bag (ItemPiles) as far as there is room; favourites and
+## story things stay. Returns how many items moved.
+static func deposit_pile(pile: String, where := STASH) -> int:
+	if access_error(where) != "":
+		return 0
+	var moved := 0
+	for i in range(PlayerData.bag.size() - 1, -1, -1):
+		var e: Dictionary = PlayerData.bag[i]
+		var it := PlayerData.item(e.id)
+		if it.kind == "quest" or ItemPiles.of(it) != pile:
+			continue
+		var n := int(e.count)
+		if deposit(i, n, where) == "":
+			moved += n
+	return moved
+
+
+## Takes one pile out of the store, as far as the pack has room.
+static func withdraw_pile(pile: String, where := STASH) -> int:
+	if access_error(where) != "":
+		return 0
+	var moved := 0
+	for i in range(items(where).size() - 1, -1, -1):
+		var e: Dictionary = items(where)[i]
+		if ItemPiles.of(PlayerData.item(StringName(e.id))) != pile:
+			continue
+		var n := int(e.count)
+		if withdraw(i, n, where) == "":
+			moved += n
+	return moved
+
+
 ## Moves everything that fits (and all the gold) from one store to another,
 ## without going through the pack. Returns how many items moved.
 static func move_all(from: String, to: String) -> int:
