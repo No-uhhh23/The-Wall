@@ -51,6 +51,7 @@ func _init() -> void:
 	_glyph.offset_top = 8
 	_glyph.offset_right = -8
 	_glyph.offset_bottom = -8
+	_glyph.pips_low = 4.5
 	add_child(_glyph)
 	_dot = Control.new()          # above the icon, which is a child too
 	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -118,8 +119,6 @@ func _draw() -> void:
 			var y0 := size.y * (0.45 + 0.55 * t)
 			draw_rect(Rect2(2, y0, size.x - 4, size.y * 0.055 + 1), Color(rc, 0.11 * t), true)
 		draw_style_box(UiTheme.box(Color(0, 0, 0, 0), Color(rc, 0.55 if item.rarity != "common" else 0.18), 1, 3), r)
-		if item.rarity in ["epic", "legendary"]:
-			UiTheme.draw_diamond(self, Vector2(size.x - 7, 7), 2.5, rc)
 	if _hover or _drop_ok:
 		draw_style_box(UiTheme.box(Color(C.gold, 0.08), Color(C.gold, 0.8), 1, 3), r)
 	if is_selected:

@@ -27,6 +27,9 @@ var better := false:
 		if v != better:
 			better = v
 			queue_redraw()
+## Its rarity in small diamonds along the lower edge (UiTheme.draw_pips); `pips_low` moves them down into a frame.
+var pips := true
+var pips_low := 0.0
 var tint := Color(0.95, 0.91, 0.82)
 
 var _tex: Texture2D
@@ -134,6 +137,9 @@ func _draw() -> void:
 		_draw_star(Vector2(size.x - 1.0, 1.0), 6.0 * k)
 	if better:
 		_draw_arrow(Vector2(1.0, size.y - 3.0), 5.5 * k)
+	if pips and not item.is_empty() and not _waits:
+		var r := 2.7 * k
+		UiTheme.draw_pips(self, Vector2(9.0 * k + r if better else r * 0.4, size.y - r * 0.6 + pips_low), item.get("rarity", "common"), r)
 
 
 func _draw_star(at: Vector2, r: float) -> void:
