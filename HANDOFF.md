@@ -52,6 +52,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Trying a bow there** (`range_station.gd`, `range_hud.gd`; group "range_station", offered by OutpostHosts): ten lent arrows, three butts (10, 17, 24 paces) and a wooden goose on a line.
   Bows draw and fly with their own `ItemCatalog.weapon_data`; its arrows are not Projectiles and hurt nobody. `range_prize.gd`: 5, 10 or 15 arrows for 40, 65, 90 points, once a day
   (`SaveGame.extra["goose_range"]`). Test `tests/range_test.gd` (--fixed-fps 60), pictures `store_shots.gd -- <dir> work <hour> goose`.
+  Critic on the Goose: 6.6, 6.6; stopped there. What it names: gloves without real fingers, the sleeping goose hard to read, wood still one orange grain, bare back wall, evening lit too evenly, crude small pots.
 - **To do:** Vell, Needle & Hem the same way.
 
 ## The town's map (Dec 25)

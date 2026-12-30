@@ -30,8 +30,7 @@ func _furnish() -> void:
 	crackle(c, 1.05, -18.0)
 	steam(spots.steam[0], Vector2(0.30, 0.9), Color(0.92, 0.92, 0.88), 0.30)
 	people_lamp(c + Vector3(1.0, 0.9, 0), 5.0, Color(1.0, 0.55, 0.25), 1.6)
-	people_lamp(Vector3(2.2, 2.4, 0.4), 5.0, Color(1.0, 0.76, 0.50), 1.2)
-	people_lamp(Vector3(-0.6, 3.0, 1.8), 6.0, Color(1.0, 0.76, 0.50), 1.1)
+	people_lamp(Vector3(1.3, 2.8, 1.0), 6.5, Color(1.0, 0.76, 0.50), 1.35)
 	people_lamp(Vector3(0.4, 2.7, -3.0), 4.5, Color(1.0, 0.78, 0.54), 1.1)
 	((get_node("Flames") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("level", 1.4)
 	motes(80, 5.6, Color(1.0, 0.80, 0.54))
@@ -40,11 +39,11 @@ func _furnish() -> void:
 	out.name = "Range"
 	add_child(out)
 	flyer = Yard.lane(out, low)
-	for i in Yard.BUTTS.size():
+	for i in 2:      # one for the near butt, one for the two behind it
 		var f := Yard.face(i, low)
 		var l := OmniLight3D.new()
 		l.position = f.origin + f.basis.z.normalized() * 1.5 + Vector3(0, 0.9, 0)
-		l.omni_range = 4.2
+		l.omni_range = 4.2 if i == 0 else 11.0
 		l.light_color = LAMP
 		l.shadow_enabled = false
 		l.distance_fade_enabled = true
