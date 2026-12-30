@@ -123,7 +123,9 @@ func _material(kind: String) -> ShaderMaterial:
 	m.set_shader_parameter("house_basis", global_basis.orthonormalized())
 	m.set_shader_parameter("lamp_tone", warmth_seen)
 	m.set_shader_parameter("tame", 0.55)
-	m.set_shader_parameter("floor_light", Vector3(0.075, 0.070, 0.082))
+	m.set_shader_parameter("floor_light", Vector3(0.064, 0.059, 0.068))
+	m.set_shader_parameter("lamp_curve", 0.78)      # a lamp lights its own corner and leaves the next one dark (Lily's 0.60 fills in)
+	m.set_shader_parameter("lamp_gain", 2.35)
 	if kind == "house":
 		m.set_shader_parameter("calm_stone", 0.7)
 		m.set_shader_parameter("quiet", 0.42)

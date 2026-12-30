@@ -583,4 +583,5 @@ def finishing(k):
 
 def make(k):
     shell(k); hearth(k); bellows(k); anvil(k); trough(k); counter(k); weaponwall(k); backbench(k); grindstone(k); splitstone(k); corner(k); polearms(k); overhead(k); litter(k); finishing(k)
+    age(k, soot=[((4.4, 1.2, .1), 1.7, .60), ((3.2, .05, .1), 1.4, .12), ((2.2, .5, -1.62), .8, .25)], path=((0, 4.1), (0, 2.6), (-.4, 1.0), (1.4, 1.0), (1.2, -1.0), (-1.6, -2.6)))
     k.spot('keeper', (-2.05, FLOOR, 1.02)); k.spot('smith', (ANVIL[0], FLOOR, ANVIL[2] + .72))

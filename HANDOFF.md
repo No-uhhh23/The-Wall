@@ -29,7 +29,9 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   - The look's switches are in `store_rooms.gd` `_material`: `quiet` and `calm_stone` flatten the patterns, `tame` bends what the bake burns out beside flames,
     `floor_light` is the darkest dark. Lily's rooms leave them at 0. Additive cards need `fog_disabled`, or day fog draws them as pale squares.
   - Hands and other soft shapes: one skin from a distance field (`glove()` in smithing.py, needs scikit-image); separate tubes read as sausages.
-  - Critic, Emberforge: 6, 6, 6.7, 6.8, 7, 7, then 6.7 with the first chipped stone (cracks too alike), since redrawn softer.
+  - Critic, Emberforge: 6, 6, 6.7, 6.8, 7, 7, 6.7, 6.5, 6.5. Armory 6.5, 6.5. Stopped there. What it names each time now: the plain fronts (5 to 6:
+    no trade sign one can read, no smoke, clean stone, straight onto grass), wood and stone of one glossy finish, midday too like night beside the forge, coals and hands up close.
+  - `age(k, soot, path)` in smithing.py lays stains, soot and a trodden path over a whole room. `lamp_curve` in store_rooms.gd: nearer 1 = darker corners, warmer pools.
   - Break walls up (stone below, limewash and timber above): one wall of nothing but stones scored 6 of 10 with the critic, twice.
 - The anvil (`anvil_station.gd`): Holt's forge page has WORK THE ANVIL YOURSELF. The upgrade is made and paid before the first blow, so leaving costs nothing;
   clean work gives back up to half the ore. Test `tests/anvil_test.gd` (needs --fixed-fps 60), pictures `tests/store_shots.gd`.
