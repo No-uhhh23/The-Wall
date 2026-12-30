@@ -308,7 +308,7 @@ func _mat(kind: String) -> Material:
 	var st: Dictionary = _st
 	var m: Material
 	match kind:
-		"g_carved", "g_ashlar", "g_frieze", "g_rough", "g_medal", "g_inner", "g_floor", "g_tymp":
+		"g_carved", "g_ashlar", "g_frieze", "g_rough", "g_medal", "g_court_medal", "g_inner", "g_floor", "g_tymp":
 			var sm := ShaderMaterial.new()
 			sm.shader = SHADER
 			sm.set_shader_parameter("base_color", st.stone)
@@ -350,6 +350,13 @@ func _mat(kind: String) -> Material:
 					sm.set_shader_parameter("motifs", Vector3i(st.medal, st.medal, st.medal))
 					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
 					sm.set_shader_parameter("glow_energy", st.glow_energy * 1.4)
+					sm.set_shader_parameter("medal_size", 1.5)
+				"g_court_medal":
+					sm.set_shader_parameter("style", 4)
+					sm.set_shader_parameter("motifs", Vector3i(st.medal, st.medal, st.medal))
+					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
+					sm.set_shader_parameter("glow_energy", st.glow_energy * 0.7)
+					sm.set_shader_parameter("medal_size", 4.9)
 				"g_inner":
 					sm.set_shader_parameter("style", 1)
 					sm.set_shader_parameter("motifs", Vector3i(3, 3, (st.motifs as Vector3i).x))
@@ -521,7 +528,7 @@ func _forecourt(hw: float) -> void:
 	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	_by_main(_lay_stones.bind(r * 1.15 * 1.04, r * 0.75 * 1.04, cz))
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
-	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_medal", 28)
+	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_court_medal", 40)
 	# a kerb of cut stones around it
 	_kerb(Vector3(0, 0, cz + 3.2))
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).

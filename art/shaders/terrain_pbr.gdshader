@@ -57,6 +57,7 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_range.gdshaderinc"
 uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies, g how little of beds it shows; COLOR.b, on all land round the squares, 1 past the rim
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
+uniform float shade_relief : hint_range(0.0, 1.0) = 0.8;     // how much of the ground's own relief shows out of the sun
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
@@ -583,6 +584,14 @@ void fragment() {
 		float old_ash = wb.y * smoothstep(1600.0, 1900.0, p.x);
 		rim_regions(c, result.n, result.rough, p, normalize(v_world_normal), nb, nm, vec4(0.0), vec4(0.0, old_ash, 0.0, 0.0), vec4(0.0), 0.0, dist);
 		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
+	}
+
+	// In the shade everything was lit alike from all round and the ground went flat. The open sky lies to the
+	// north, away from the Wall: what faces it is paler, and the hollows between blades and stones are darker.
+	if (detail > 0.0) {
+		const vec3 OPEN = vec3(-0.40, 0.55, -0.73);
+		c *= 1.0 + clamp(dot(result.n - wn, OPEN), -0.45, 0.45) * shade_relief * detail;
+		c *= mix(1.0, mix(1.0 - 0.42 * shade_relief, 1.0 + 0.16 * shade_relief, smoothstep(0.12, 0.78, result.height)), detail * (1.0 - wet) * (1.0 - snow * 0.7));
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
