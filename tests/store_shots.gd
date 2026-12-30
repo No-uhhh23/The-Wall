@@ -41,6 +41,7 @@ const VIEWS := {"emberforge": {
 	"back": [Vector3(0.2, 1.7, -2.8), Vector3(0.0, 2.2, 4.2)],
 	"range": [Vector3(0.0, 1.75, -2.2), Vector3(0.0, 1.8, -10.0)],
 	"lane": [Vector3(3.8, 2.2, -29.0), Vector3(0.0, 2.0, -5.0)],
+	"front": [Vector3(-3.5, 2.0, 14.5), Vector3(0.2, 3.0, 4.0)],
 	"yard": [Vector3(-6.0, 2.6, -13.0), Vector3(0.5, 1.8, -5.0)],
 }}
 
@@ -201,7 +202,7 @@ func _range(rooms: Node3D) -> void:
 		var shot := ""
 		if st.step == "shoot":
 			st.aim_at(st.shot % 4)
-			st.hold_test = st.state == 0 or st._drawn_for < st.draw_time() + 0.5
+			st.hold_test = st.state == 0 and not st._need_let_go or st.state == 3 and st._drawn_for < st.draw_time() + 0.5
 			if st.state == 0 and st._up >= 1.0 and st.shot == 0:
 				shot = "ready"
 			elif st.state == 3 and st._drawn_for > st.draw_time() + 0.3:

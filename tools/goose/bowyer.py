@@ -182,7 +182,7 @@ def sleeping_goose(k):
     f = melt(body, neck, .035); f = melt(f, ell((-.015, .300, .070), (.056, .042, .040)), .012); f = f + .0022 * noise3(G.reshape(-1, 3), 3, 45.).reshape(f.shape)
     V, F, _, _ = marching_cubes(f, 0., spacing=(st,) * 3); V = V + lo; c = lerp(np.tile(GREY * 1.35, (len(V), 1)), PALE * 1.05, np.clip((.12 - V[:, 1]) / .08, 0, 1)[:, None]); d = np.min(np.linalg.norm(V[:, None] - N[None], axis=-1), 1); c = np.where((d < .062)[:, None], GREY * 1.15, c); c = np.where((V[:, 0] < -.30)[:, None], DOWN, c) * (1 + .06 * np.sin(V[:, :1] * 260 + 9 * noise3(V, 4, 8.)[:, None]))
     k.add(V, F, V[:, [0, 2]] + V[:, 1:2] * .5, 'fleece', np.clip(c, 0, 1), flip=None, crease=80., gloss=.3)
-    k.ball((-.055, .290, .080), (.040, .017, .018), 'wax', 2, A(.60, .30, .17)); k.tube([(-.030, .312, .104), (-.012, .309, .109), (.004, .312, .106)], .0022, 'wax', 5, n=8, tint=HORN)
+    k.ball((-.062, .291, .084), (.052, .020, .021), 'wax', 2, A(.78, .40, .17)); k.tube([(-.030, .312, .104), (-.012, .309, .109), (.004, .312, .106)], .0036, 'wax', 5, n=8, tint=HORN)
     for sz in (-1, 1):                                                           # the folded wing, tier on tier, tips crossed over the tail
         for n, x0, x1, y, l, w, tn, tip, off in ((7, -.02, -.10, .205, .30, .060, HORN * 1.8, GREY, .000), (8, .08, -.08, .185, .20, .060, GREY, PALE, .006), (8, .14, -.05, .165, .14, .060, GREY * 1.25, DOWN, .012), (7, .17, .0, .205, .10, .055, GREY * 1.35, DOWN, .016)):
             for i in range(n):

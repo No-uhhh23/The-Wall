@@ -15,7 +15,7 @@ R = Room(W, D, 331, FL - .07, TOP, bulge=.012, cove=0)
 HEARTH = -.234                       # under the house's chimney
 CNT = (2.10, -.05, 2.9, .62, 1.0)    # the counter: middle x, z, length, depth, height
 TIES = (-2.35, 2.35)
-STONES = [A(.455, .425, .39), A(.43, .405, .38), A(.475, .44, .40), A(.44, .405, .37), A(.425, .40, .385)]
+STONES = [A(.455, .425, .39) * 1.42, A(.43, .405, .38) * 1.38, A(.475, .44, .40) * 1.45, A(.44, .405, .37) * 1.36, A(.425, .40, .385) * 1.42]
 
 
 def roofline(x):
@@ -143,9 +143,9 @@ def gallery(k):
         x = -OW + (i + .5) * 2 * OW / 12; k.board((x, FL, -D + .13), (x, O0 - .06, -D + .13), 2 * OW / 12 - .006, .04, 'oldwood', up=(0, 0, 1), tint=OAK * k.u(.60, .82), wear=1.4, step=.2, cross=2)
     p = k.board((-OW - .02, O0 - .035, -D + .02), (OW + .02, O0 - .035, -D + .02), .78, .075, 'oldwood', wear=1.7, tint=OAK * .84, step=.10, cross=8, r=.020, gloss=1.5); p.tint = np.clip(p.tint * (1 + .22 * np.exp(-((p.P[:, 2:] - (-D + .30)) / .12) ** 2) * (1 + .5 * noise3(p.P, 4, 5.)[:, None])), 0, 1)
     k.box((-OW - .2, 0, -HZ), (OW + .2, O0, -D + .42)); y = O0 + .005
-    for x in (-1.15, 1.15):                                                      # leather to rest an elbow on
+    for x in (-.52, .62):                                                      # leather to rest an elbow on
         with k.at((x, y, -D + .22)): k.cushion(.62, .24, .035, 'leather', HIDE * 1.15, puff=.3); [k.ball((sx * .27, .022, sz * .085), .009, 'metal', 1, BRASS) for sx in (-1, 0, 1) for sz in (-1, 1)]
-    with k.at((-.72, y, -D + .10)):                                              # the block the ten arrows stand in
+    with k.at((-1.42, y, -D + .10)):                                              # the block the ten arrows stand in
         k.block((0, .045, 0), (.52, .09, .13), 'oldwood', wear=1.6, tint=OAK * .7, r=.012, cross=3)
         for i in range(10):
             with k.group('Arrow%d' % i, ((i - 4.5) * .048, .06, 0)), k.at(((i - 4.5) * .048, .84, k.u(-.01, .01)), roll=-90 + k.u(-2, 2), pitch=k.u(-2, 2)): arrow(k, .78, PALE, RUST * 1.2, head=False, band=RUST)
@@ -177,9 +177,9 @@ def hands(k):
     Modelled where they are held, so that they are lit as they will be."""
     from smithing import glove
     p = (.12, 1.50, -4.31)
-    with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): glove(k, 0., .015, (-.24, -.30, .52), A(.33, .29, .22))
+    with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): glove(k, 0., .015, (-.24, -.30, .52), A(.40, .33, .25), .5)
     p = (.12, 1.50, -3.86)
-    with k.group('PullHand', p), k.at(p, roll=90): glove(k, 0., .006, (-.12, -.30, .36), HIDE * 1.15)
+    with k.group('PullHand', p), k.at(p, roll=90): glove(k, 0., .006, (-.12, -.30, .36), A(.40, .30, .22), .5)
     k.spot('bow', (.12, 1.50, -4.31))
 
 
@@ -188,7 +188,7 @@ def hands(k):
 def bowwall(k):
     """Green boards from end to end, nine bows on them, drawers under."""
     x = W - .03; z0, z1 = -2.95, 2.02; n = 22; w = (z1 - z0) / n
-    for i in range(n): z = z0 + (i + .5) * w; p = k.board((x, .92, z), (x, 3.52, z), w - .005, .045, 'oldwood', up=(-1, 0, 0), wear=1.2, tint=A(.33, .41, .29) * k.u(.92, 1.10), step=.2, cross=2); q = noise3(p.P, 7, 5.)[:, None]; p.tint = np.clip(lerp(p.tint, OAK * .8, np.clip(q * 2.2 - 1.25, 0, .8)), 0, 1)      # the paint has worn off its edges
+    for i in range(n): z = z0 + (i + .5) * w; p = k.board((x, .92, z), (x, 3.52, z), w - .005, .045, 'oldwood', up=(-1, 0, 0), wear=1.2, tint=A(.36, .41, .34) * k.u(.90, 1.10), step=.2, cross=2); q = noise3(p.P, 7, 5.)[:, None]; p.tint = np.clip(lerp(p.tint, OAK * .8, np.clip(q * 2.2 - 1.25, 0, .8)), 0, 1)      # the paint has worn off its edges
     for y, t in ((3.50, .13), (.95, .10)): k.board((x - .04, y, z0 - .05), (x - .04, y, z1 + .05), t, .07, 'oldwood', up=(-1, 0, 0), wear=1.7, tint=OAK * .78, cross=2)
     for z in (z0 - .03, z1 + .03): k.board((x - .04, .92, z), (x - .04, 3.55, z), .12, .07, 'oldwood', up=(-1, 0, 0), wear=1.7, tint=OAK * .78)
     show = [(1.50, 'short', YEW, HIDE, None), (1.86, 'long', YEW, OX, None), (1.55, 'recurve', ELM * 1.2, HIDE, BONE), (1.90, 'long', ELM, A(.20, .23, .30), RUST), (1.40, 'horn', A(.30, .13, .08), HIDE, None), (1.72, 'flat', ASH, GREEN * 1.4, None), (1.55, 'recurve', HORN * 1.7, OX, BRASS), (1.90, 'long', A(.50, .36, .22), HIDE, SLATE), (1.45, 'horn', A(.42, .36, .25), OX, None), (1.62, 'recurve', YEW * 1.1, A(.17, .16, .16), None)]
@@ -401,13 +401,13 @@ def horse(k):
 def runner(k):
     """Along the counter, felted wool, trodden thin where people stand and haggle."""
     n, m = 34, 13; u, v = np.meshgrid(np.linspace(-.50, .50, m), np.linspace(-1.55, 1.45, n)); P = np.dstack([1.13 + u + .014 * np.sin(v * 3), FL + .010 + .006 * noise3(np.dstack([u, u * 0, v]).reshape(-1, 3), 5, 2.).reshape(u.shape) + .004, v]); e = (np.abs(u) > .40) | (np.abs(v + .05) > 1.38); band = (np.abs(np.abs(u) - .33) < .045) | (np.abs(np.abs(v + .05) - 1.27) < .05)
-    t = np.where(e[..., None], SLATE * 1.25, np.where(band[..., None], DOWN * .95, A(.24, .31, .21))); t = lerp(t, A(.42, .41, .36), (.40 * np.exp(-(u / .25) ** 2) * (1 + .5 * np.sin(v * 5)))[..., None]); k.sheet(P, 'damask', tint=np.clip(t, 0, 1), thick=.008)
+    t = np.where(e[..., None], A(.33, .35, .36), np.where(band[..., None], A(.62, .57, .47), A(.29, .33, .26))); t = lerp(t, A(.42, .41, .36), (.40 * np.exp(-(u / .25) ** 2) * (1 + .5 * np.sin(v * 5)))[..., None]); k.sheet(P, 'damask', tint=np.clip(t, 0, 1), thick=.008)
     for s in (-1.56, 1.46): [k.tube([(1.13 + x, FL + .012, s), (1.13 + x + k.u(-.01, .01), FL + .006, s + np.sign(s) * .06)], .004, 'linen', 4, n=3, tint=DOWN) for x in np.linspace(-.48, .48, 25)]
 
 
 def speartree(k):
     """Spears and halberds in a ring round a post, heads up."""
-    with k.at((-2.35, FL, 2.25)):
+    with k.at((-2.58, FL, 3.52)):
         k.lathe([(0, 0), (.42, 0), (.43, .02), (.42, .08), (.36, .10), (0, .10)], 'oldwood', 32, OAK * .74); k.lathe([(.055, .1), (.05, 1.2), (.06, 1.24), (.03, 1.34), (0, 1.36)], 'oldwood', 14, OAK * .7); a = np.linspace(0, 6.283, 41); k.sweep(np.c_[np.cos(a) * .27, a * 0 + 1.12, np.sin(a) * .27], A([(-.05, -.018), (.05, -.018), (.05, .018), (-.05, .018)]), 'oldwood', (0, 1, 0), OAK * .80, crease=40.); [k.board((0, 1.12, 0), (np.cos(q) * .24, 1.12, np.sin(q) * .24), .05, .03, 'oldwood', tint=OAK * .7) for q in np.linspace(0, 6.283, 5)[:-1]]
         for i, (kd, l, t) in enumerate((('leaf', 1.95, ASH), ('halberd', 1.80, ELM * 1.2), ('boar', 1.85, OAK * .9), ('trident', 1.80, YEW), ('leaf', 2.05, ELM), ('glaive', 1.70, ASH * .9), ('boar', 1.80, YEW), ('halberd', 1.90, OAK), ('leaf', 1.90, HORN * 2))):
             q = i * 2 * np.pi / 9 + .2; d = A(np.cos(q), 0, np.sin(q)); k.tube([d * .30 + [0, 1.10, 0], d * .345 + [0, 1.10, 0]], .010, 'leather', 6, n=3, tint=HIDE)
@@ -494,5 +494,5 @@ def litter(k):
 def make(k):
     shell(k); gallery(k); bowwall(k); counter(k); corner(k); hearth(k); steambox(k); bench(k); goose_bed(k); horse(k); runner(k); speartree(k); arrowstand(k); arbalest(k); front(k); overhead(k); litter(k)
     from smithing import age
-    age(k, soot=[((-3.9, 1.35, HEARTH), .9, .50), ((-3.2, .05, HEARTH), 1.0, .14)], path=((0, 4.4), (0, 1.6), (.75, .2), (.3, -1.6), (0, -3.6)), wall=.20)
+    age(k, soot=[((-3.9, 1.35, HEARTH), .7, .30), ((-3.2, .05, HEARTH), 1.0, .10)], path=((0, 4.4), (0, 1.6), (.75, .2), (.3, -1.6), (0, -3.6)), wall=.20)
     hands(k); k.spot('keeper', (3.05, FL, -.05)); k.spot('range', (0, FL, -D + .80))

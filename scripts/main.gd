@@ -50,6 +50,7 @@ func _enter_tree() -> void:
 	ApothecaryHome.LilyRooms.warm()
 	StoreRooms.warm("emberforge")
 	StoreRooms.warm("armory")
+	StoreRooms.warm("goose")
 
 
 ## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).

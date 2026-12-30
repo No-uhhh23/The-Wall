@@ -312,6 +312,8 @@ func _shell() -> void:
 		if spec.get("range", false):      # the Grey Goose shoots out of its back wall
 			holes.append(GooseYard.hole(hd))
 			GooseYard.front(tm, far_panes, hd)
+			for turn: float in [0.0, 180.0]:
+				GooseYard.gable(tm, hd, turn, hw, h1, float(spec.get("pitch", 1.0)))
 		_ring_walls(0.0, h1, hw, hd, T, wall, true, holes)
 	else:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true)

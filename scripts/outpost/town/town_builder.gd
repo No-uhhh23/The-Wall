@@ -791,7 +791,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, ink, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue", "trade_look": "scribe", "gable_front": true, "pitch": 1.25, "lean": 0.0, "sag": 0.0, "hood": false, "green": false})
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 9, "d": 9.5, "old": [8, 7], "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher", "rooms": "goose", "range": true, "blind_yard": true,
-		"wall": "boards", "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "lean": 0.0, "sag": 0.0, "yard": 2.6, "green": false, "flowers": false})
+		"wall": "plaster", "timber": true, "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "lean": 0.0, "sag": 0.0, "yard": 2.6, "green": false, "flowers": false})
 	# --- around the plaza
 	B.append({"name": "LootExchange", "floor_mat": "floor_dark", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
 		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100), "trade_look": "exchange", "hood": false, "green": false, "flowers": false})
@@ -924,6 +924,12 @@ func _stamp_all(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
+		if s.get("range", false):      # a lane to shoot down, level with the floor, the green rising either side of it
+			var back := Vector2(0, -1).rotated(-deg_to_rad(s.yaw))
+			ground.stamp_pad(c2 + back * 18.6, Vector2(5.0, 13.2), deg_to_rad(s.yaw), s.pos.y, 4.0)
+			for k in 24:
+				var on: Vector2 = c2 + back * (6.5 + k) + Vector2(0.5 * sin(k * 1.7), 0).rotated(-deg_to_rad(s.yaw))
+				ground.stamp_paint(on.x, on.y, 1.5 + 0.4 * sin(k * 2.3), 0, 0.7)
 		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
 		if s.name in GONE:      # the path goes on to the bench

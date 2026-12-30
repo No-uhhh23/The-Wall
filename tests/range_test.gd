@@ -63,7 +63,7 @@ func _initialize() -> void:
 					st._yaw = 0.3
 				if st.state == 0 and st.shot == 5:
 					st.swap(1 if st.which == 0 else 0)
-				st.hold_test = st.state == 0 or st._drawn_for < st.draw_time() + 0.15
+				st.hold_test = st.state == 0 and not st._need_let_go or st.state == 3 and st._drawn_for < st.draw_time() + 0.15
 			elif st.step == "done" and st.done_t > 1.0:
 				st._leave()
 		_check(frames < 6000, "%s: it ends (%.0f s)" % [how, frames / 60.0])

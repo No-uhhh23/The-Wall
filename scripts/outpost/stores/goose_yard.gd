@@ -8,6 +8,7 @@ extends RefCounted
 const Props := preload("res://scripts/outpost/town/street_props.gd")
 const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
+const W := preload("res://scripts/outpost/town/town_wares.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 
 const WIDE := 4.7
@@ -38,6 +39,22 @@ static func on_lane(x: float, z: float, r: float) -> bool:
 	return absf(x) < HALF + r and z < 0.0 and z > END - 1.0 - r
 
 
+## Oak in the gable over it, on whichever end of the house (yaw 0 or 180).
+static func gable(tm: TownMesh, hd: float, yaw: float, half: float, eave: float, pitch: float) -> void:
+	tm.push_at(Vector3.ZERO, yaw)
+	var z := hd + 0.03
+	var opts := {"arris": 0.03, "rough": 0.008}
+	J.beam(tm, Vector3(-half, eave, z), Vector3(half, eave, z), 0.24, 0.13, "timber", 300, opts)
+	var top := eave + half * pitch
+	J.beam(tm, Vector3(0, eave + 0.1, z), Vector3(0, top - 0.35, z), 0.22, 0.12, "timber", 301, opts)
+	var mid := eave + half * pitch * 0.48
+	var reach := (top - mid) / pitch - 0.15
+	J.beam(tm, Vector3(-reach, mid, z), Vector3(reach, mid, z), 0.20, 0.12, "timber", 302, opts)
+	for s: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(s * half * 0.62, eave + 0.1, z), Vector3(s * reach * 0.35, mid - 0.08, z), 0.17, 0.11, "timber", 304 + int(s), opts)
+	tm.pop()
+
+
 ## What the opening wears outside: posts, a head, a sill, its long flap propped up.
 static func front(tm: TownMesh, far: TownMesh, hd: float) -> void:
 	var z := -hd - 0.04
@@ -62,6 +79,41 @@ static func front(tm: TownMesh, far: TownMesh, hd: float) -> void:
 	far.xf = tm.xf
 	far.glass = tm.glass
 	far.box(Vector3(0, (LOW + HIGH) / 2.0, -hd + 0.10), Vector3(WIDE, HIGH - LOW, 0.02), "pane", Vector3.ZERO, false)
+
+
+## What stands before the shop: a goose in full flight over the porch, drawn like an arrow on
+## a bow, a rack of bows one may try and one of spears. hd: the front wall.
+static func shopfront(tm: TownMesh, hd: float, rng: RandomNumberGenerator) -> void:
+	var z := hd + 2.02
+	# the sign: bow, string and goose, read from across the street
+	J.beam(tm, Vector3(-1.95, 3.42, z - 0.10), Vector3(1.95, 3.42, z - 0.10), 0.16, 0.14, "timber", 210, {"arris": 0.02, "rough": 0.006})
+	for x: float in [-1.2, 1.2]:
+		J.beam(tm, Vector3(x, 3.38, z - 0.10), Vector3(x * 0.9, 4.15, z - 0.05), 0.09, 0.08, "timber", 212 + int(x * 2), {"arris": 0.016})
+	tm.push(Transform3D(Basis(Vector3.BACK, 0.10).scaled(Vector3.ONE * 1.75), Vector3(0.05, 4.0, z + 0.02)))
+	paint_goose(tm)
+	tm.pop()
+	# bows to try, on a rail
+	tm.push_at(Vector3(-2.95, 0, hd + 1.15), 10.0)
+	_rack(tm, 1.7, 1.72, 220)
+	for k in 6:
+		W.bow(tm, Vector3(-0.68 + k * 0.27, 0.98, 0.09), 90.0, Vector3(0, 0, 0), [1.45, 1.6, 1.3, 1.65, 1.4, 1.55][k], k % 3 == 1, ["wood", "wood_dark", "timber"][k % 3])
+	tm.pop()
+	# spears, heads up
+	tm.push_at(Vector3(3.05, 0, hd + 1.05), -10.0)
+	_rack(tm, 1.3, 1.25, 230)
+	for x: float in [-0.36, 0.30]:
+		tm.push_at(Vector3(x, 0.1, 0.10))
+		W.spear_bundle(tm, Vector3.ZERO, rng, 4)
+		tm.pop()
+	tm.pop()
+
+
+static func _rack(tm: TownMesh, wide: float, high: float, s: int) -> void:
+	for x: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(x * wide / 2, 0, 0.16), Vector3(x * wide / 2, high, -0.03), 0.08, 0.07, "timber", s + int(x), {"arris": 0.016, "rough": 0.005})
+		J.beam(tm, Vector3(x * wide / 2, 0, -0.34), Vector3(x * wide / 2, high * 0.86, -0.04), 0.07, 0.06, "timber", s + 3 + int(x), {"arris": 0.014, "rough": 0.005})
+	for y: float in [0.34, high - 0.12]:
+		J.beam(tm, Vector3(-wide / 2 - 0.10, y, 0.02), Vector3(wide / 2 + 0.10, y, 0.02), 0.07, 0.06, "timber", s + 6 + int(y * 3), {"arris": 0.014, "rough": 0.005})
 
 
 ## Where the face of butt i is, +Z out of it.
@@ -142,6 +194,14 @@ static func _goose(parent: Node3D) -> Node3D:
 	n.name = "WoodenGoose"
 	parent.add_child(n)
 	var tm := TownMesh.new()
+	paint_goose(tm)
+	for x: float in [-0.30, 0.34]:      # its cords
+		tm.tube([Vector3(x, 0.15, 0), Vector3(x * 0.8, 1.10, 0)], [0.007, 0.007], "rope", 4)
+	tm.commit(n, "Board")
+	return n
+
+
+static func paint_goose(tm: TownMesh) -> void:
 	_cutout(tm, GOOSE, 0.030, "feather_dark")
 	_cutout(tm, [Vector2(-0.42, 0.00), Vector2(0.0, 0.04), Vector2(0.34, -0.01), Vector2(0.58, 0.07), Vector2(0.34, -0.09), Vector2(0.0, -0.16), Vector2(-0.40, -0.11)], 0.036, "cloth_oat")
 	_cutout(tm, [Vector2(0.94, 0.172), Vector2(0.93, 0.262), Vector2(1.09, 0.19)], 0.037, "paint_ochre")
@@ -151,10 +211,6 @@ static func _goose(parent: Node3D) -> Node3D:
 		_cutout(tm, [a, a + Vector2(0.05, 0.0), a + Vector2(-0.17, 0.32 - k * 0.055), a + Vector2(-0.23, 0.30 - k * 0.055)], 0.038 + 0.001 * k, "cloth_oat" if k % 2 else "feather")
 	for s: float in [-1.0, 1.0]:
 		tm.lathe(Vector3(0.85, 0.245, 0.032 * s), [Vector2(0.018, -0.006), Vector2(0.018, 0.006), Vector2(0, 0.008)], 8, "iron")
-	for x: float in [-0.30, 0.34]:      # its cords
-		tm.tube([Vector3(x, 0.15, 0), Vector3(x * 0.8, 1.10, 0)], [0.007, 0.007], "rope", 4)
-	tm.commit(n, "Board")
-	return n
 
 
 static func _cutout(tm: TownMesh, outline: Array, half: float, mat: String) -> void:

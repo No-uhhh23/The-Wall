@@ -538,11 +538,12 @@ static func _fletcher(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			W.arrow(p, Vector3(x + r.randf_range(-0.4, 0.4), 1.35 + r.randf_range(-0.35, 0.35), 2.0), Vector3(0, -0.08, -1).normalized(), 0.8, "feather_red" if j == 0 else "feather")
 	p.pop()
 	for sx: float in [-1.0, 1.0]:
-		var at := Vector3(sx * (b.hw - 0.75), 0, b.hd + 0.6)
+		var at := Vector3(sx * (b.hw - 0.42), 0, b.hd + 0.75)
 		F.barrel(p, at)
 		_zoom(p, at + Vector3(0, 0.75, 0), 0, 1.5)
 		W.arrow_sheaf(p, Vector3.ZERO, r, 12, "feather" if sx < 0 else "feather_red")
 		_unzoom(p)
+	preload("res://scripts/outpost/stores/goose_yard.gd").shopfront(p, b.hd, r)
 	# goose feathers strung along the eave
 	var l := _line(p, Vector3(-b.hw + 0.2, b.h1 - 0.35, b.hd + 0.12), Vector3(-1.7, b.h1 - 0.35, b.hd + 0.12), 0.1)
 	for k in 7:
