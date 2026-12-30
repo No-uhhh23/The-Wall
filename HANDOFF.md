@@ -304,6 +304,10 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   foes round you refuses when you are over 4 m up and nobody is in its reach: `too_high()`, "Too high up.", no mana, no cooldown. Wingbeat and
   Charge are leaps: only a rider is refused, on foot they carry you off any ledge. A new
   power that hurts gets a line there. Test: `powers_from_air_test.gd`; on a real griffin over real hills: `overnight/tools/griffin_powers.gd`.
+  With nobody locked on a look down counts only off the ground; on foot the aim is level. Where the ground rises in the way of the level aim, it follows
+  the slope to the target, locked or not.
+- **The first climb waits for its cliff.** The loading picture lifted 2.5 s after the scene stood, though the cliff could still be building: black
+  screen and a hero not yet placed. `Pace.must` counts work the player cannot start without; the picture stays while it is above 0 (90 s at most).
 - **The woken say a word.** Those the ending wakes say one line of their own the first time you talk to them, friend or foe, and a
   second if you sat at their bed: `LongSleep.WOKEN`, said by `people_outpost.gd _talk`, flags `woke` and `sat_with` in Journey. The one
   still asleep at dawn has new words at the bedside (`STILL`). Recorded. Saves already past the ending stay silent. Test: `long_sleep_test.gd`.

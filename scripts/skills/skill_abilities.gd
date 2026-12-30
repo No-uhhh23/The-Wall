@@ -164,18 +164,23 @@ static func height_up(sc: SkillCaster) -> float:
 	return minf(60.0, sc.body.global_position.y - Adventurer.water_at(from.x, from.z))
 
 
-## Where the hero aims: level, unless the target lies well above or below. With nobody locked on only a
-## near point below counts: a look into the sky or a far valley must not lift the aim off who stands in front.
+## Where the hero aims: level, unless the target lies well above or below, or the ground rises in the way
+## to it. With nobody locked on a look down counts only from the air: on foot the view often ends on a slope
+## far below, and would drag the aim into the grass.
 static func aim_dir_steep(sc: SkillCaster) -> Vector3:
 	var level := sc.aim_dir()
 	var chest := sc.body.global_position + Vector3(0, 1.3, 0)
 	var lock := sc.combatant.lock_target
-	var d := sc.combatant.aim_point - chest
-	if lock and is_instance_valid(lock):
-		d = Combat.aim_point_of(lock) - chest
-	elif not d.is_finite() or d.y > 0.0 or d.length() > 40.0:
+	var locked := lock != null and is_instance_valid(lock)
+	var d := (Combat.aim_point_of(lock) if locked else sc.combatant.aim_point) - chest
+	if not d.is_finite() or not locked and d.length() > 40.0:
 		return level
-	return d.normalized() if absf(d.y) > STEEP else level
+	if absf(d.y) > STEEP and (locked or d.y < 0.0 and not sc.body.is_on_floor()):
+		return d.normalized()
+	var far := Vector2(d.x, d.z).length()
+	if d.y > 0.5 and far < 25.0 and _clear_distance(sc, level, far) < far - 1.5:      # a foe uphill
+		return d.normalized()
+	return level
 
 
 ## Up in the air, with nobody the power could reach: it is kept, and costs nothing.

@@ -38,6 +38,7 @@ const FADE_OUT := 0.6
 const SETTLE_FRAMES := 6       # calm frames in a row before the curtain lifts
 const SMOOTH_MS := 28.0        # what counts as smooth
 const SETTLE_MAX := 2.5        # seconds: after this it lifts anyway (what is left goes on in thin slices)
+const MUST_MAX := 90.0         # seconds: for ground the player needs (Pace.must)
 const PLAY_GRACE := 1.5        # a player busy with the toy gets this long after their last touch
 
 ## Beyond spawns -> region tag used to pick a fitting vignette.
@@ -416,7 +417,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# player's first seconds otherwise.
 	var smooth := 0
 	var waited := Time.get_ticks_msec()
-	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
+	var held := waited
+	while Pace.must > 0 and Time.get_ticks_msec() - held < MUST_MAX * 1000.0 or smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
+		if Pace.must > 0:      # the cliff of the first climb: lifting before it stands shows a black screen
+			waited = Time.get_ticks_msec()
 		var t := Time.get_ticks_usec()
 		var p0 := Pace.pieces
 		await tree.process_frame

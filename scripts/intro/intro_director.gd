@@ -9,6 +9,7 @@ extends Node
 ## there: {stage, ledge (Vector2: leg, metres), falls, skipped, stops (heard), toured, pos, yaw}.
 
 const L := preload("res://scripts/intro/intro_lines.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 var hosts: OutpostHosts
 var skip_climb := false
@@ -120,7 +121,9 @@ func _start_climb(arrive: Vector3, ledge: Vector2) -> void:
 		# the player still until its ground exists.
 		var was: Node.ProcessMode = player.process_mode
 		player.process_mode = Node.PROCESS_MODE_DISABLED
+		Pace.must += 1
 		await trail.built
+		Pace.must -= 1
 		if not is_instance_valid(player):
 			return
 		player.process_mode = was

@@ -30,6 +30,34 @@ func _run() -> void:
 		var leap: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == e[1])[0]
 		var r := await _cast(e[0], leap, 6.0, Vector3(0, 0.3, 60), false)
 		ok(r.used and r.went > 3.0, "%s on foot in the air carries you %.0f m" % [e[1], r.went])
+		# From one roof, 8 m up, to the next, 7 m of air between, used in mid-jump.
+		for z: float in [3.0, -11.0]:
+			var roof := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			cs.shape = BoxShape3D.new()
+			(cs.shape as BoxShape3D).size = Vector3(8, 8, 7)
+			roof.add_child(cs)
+			world.add_child(roof)
+			roof.add_to_group("roofs")
+			roof.position = Vector3(0, 4, z)
+		await _hunt(&"rimefang_wolf")
+		PlayerChoice.class_id = e[0]
+		SkillRuntime.mark_dirty()
+		m.queue_free()
+		p.global_position = Vector3(0, 9.2, -1.2)
+		p.velocity = Vector3(0, 1.0, -3.0)
+		var hero := p as Adventurer
+		hero.move_intent = Vector3.FORWARD
+		Combat.combatant_of(p).mana = 500.0
+		(p.find_children("*", "SkillCaster", true, false)[0] as SkillCaster).use_skill(leap.id)
+		var landed := false
+		for i in 90:
+			await physics_frame
+			if i > 5 and hero.is_on_floor():
+				landed = true
+				hero.move_intent = Vector3.ZERO
+		ok(landed and p.global_position.y > 7.5 and p.global_position.z < -7.5, "%s in mid-jump reaches the next roof: %s" % [e[1], p.global_position])
+		get_nodes_in_group("roofs").map(func(n: Node) -> void: n.free())
 	# With somebody beside you up there they work.
 	_learn_all("shadow")
 	var grasp: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == "umbral_grasp")[0]
@@ -45,6 +73,26 @@ func _run() -> void:
 		p.global_position = Vector3(0, e[1] + 0.05, 0)
 		who.aim_point = e[0]
 		ok((absf(SkillAbilities.aim_dir_steep(caster).y) < 0.001) == e[2], "without a lock, looking %s: %s" % [e[3], "level" if e[2] else "down"])
+	# A foe up a slope: the level way runs into the ground, so the lance follows the slope, with and without a lock.
+	var hill := StaticBody3D.new()
+	var slope := CollisionShape3D.new()
+	slope.shape = BoxShape3D.new()
+	(slope.shape as BoxShape3D).size = Vector3(20, 2, 40)
+	hill.add_child(slope)
+	world.add_child(hill)
+	hill.rotation.x = deg_to_rad(17.0)
+	hill.position = Vector3(0, tan(deg_to_rad(17.0)) * 20.0 - 1.0 / cos(deg_to_rad(17.0)), -20)
+	for lock: bool in [true, false]:
+		p.global_position = Vector3(0, 0.05, 0)
+		m.ai_enabled = false
+		m.global_position = Vector3(0, tan(deg_to_rad(17.0)) * 9.0 + 0.1, -9)
+		for i in 5:
+			await physics_frame
+		who.lock_target = m if lock else null
+		who.aim_point = Combat.aim_point_of(m)
+		var level := SkillAbilities._lance_foes(caster, caster.aim_dir()).has(m)
+		ok(not level and SkillAbilities._lance_foes(caster, SkillAbilities.aim_dir_steep(caster)).has(m), "a wolf 9 m off up a slope is in the lance's way, %s" % ("locked on" if lock else "without a lock"))
+	hill.free()
 	# The lance again and again from above: as with arrows the wolf leaves and heals.
 	_learn_all("water")
 	var lance: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == "tidal_lance")[0]
