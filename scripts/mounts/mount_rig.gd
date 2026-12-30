@@ -253,6 +253,26 @@ func _far_off() -> bool:
 			or not cam.is_position_in_frustum(global_position + Vector3.UP) and cam.global_position.distance_squared_to(global_position) > 64.0)
 
 
+## Somebody's weight comes on it or leaves it: metres a second down (-), and radians a second over to its left (+).
+var _dip := Vector2.ZERO
+var _dip_v := Vector2.ZERO
+
+
+func give(down: float, over: float) -> void:
+	_dip_v += Vector2(down, over)
+
+
+## It gives under them and stands up straight again.
+func _settle(delta: float) -> void:
+	if _dip == Vector2.ZERO and _dip_v == Vector2.ZERO:
+		return
+	_dip_v += (-_dip * 130.0 - _dip_v * 15.0) * delta
+	_dip += _dip_v * delta
+	if _dip.length() < 0.0003 and _dip_v.length() < 0.003:
+		_dip = Vector2.ZERO
+		_dip_v = Vector2.ZERO
+
+
 func _process(delta: float) -> void:
 	_saved += delta
 	_skip -= 1
@@ -263,6 +283,7 @@ func _process(delta: float) -> void:
 	_saved = 0.0
 	delta = minf(delta, 0.05)
 	_t += delta
+	_settle(delta)
 	if _spawn < 1.0:
 		_spawn = minf(_spawn + delta * 1.8, 1.0)
 		var e := 1.0 + 2.70158 * pow(_spawn - 1.0, 3.0) + 1.70158 * pow(_spawn - 1.0, 2.0)
@@ -275,6 +296,7 @@ func _process(delta: float) -> void:
 		_ray.swim(_speed, vert_speed if fly > 0.1 else 0.0, turn_rate, clampf(fly, 0.0, 1.0), delta)
 		_phase = fmod(_phase + delta * _speed / 5.0, 1000.0)
 		_pitch = _ray.rotation.x
+		_ray.rotation.z += _dip.y
 		_reins.follow(delta)
 		return
 	if _beast:
@@ -328,6 +350,8 @@ func _process(delta: float) -> void:
 	if _sprawl:      # low and swinging at a walk; at a run the whole back arches and stretches
 		body.position.y += (0.09 * sin(_phase * TAU - 1.9) - 0.02) * _gallop * moving - bob * (1.0 - _gallop)
 		body.rotation = Vector3(sin(_phase * TAU + 0.5) * 0.15 * _gallop, sin(_phase * TAU + 0.8) * 0.13 * (1.0 - _gallop), sin(_phase * TAU) * 0.03 * (1.0 - _gallop)) * moving
+	body.position.y += _dip.x
+	body.rotation.z += _dip.y
 	body.scale = Vector3(1.0 + breath * 0.008, 1.0 + breath * 0.012, 1.0)
 
 	# Neck and head: counter the rock, nod in the walk, look about at rest.

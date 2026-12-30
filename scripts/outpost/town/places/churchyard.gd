@@ -265,6 +265,7 @@ static func _door(tm: TownMesh, k: int, r: RandomNumberGenerator) -> void:
 	Stones.block(tm, Vector3(0, tall + 0.1, 0), Vector3(1.16, 0.24, 0.36), mat, Vector3(0, r.randfn(0, 2), r.randfn(0, 2)), 6, 0.07)
 	Stones.block(tm, Vector3(0, 0.0, 0.04), Vector3(0.95, 0.12, 0.5), mat, Vector3.ZERO, 5, 0.06)
 	tm.box(Vector3(0, tall * 0.5, -0.06), Vector3(0.6, tall, 0.12), "ancient_dark", Vector3.ZERO, false)
+	Stones.block(tm, Vector3(0, tall * 0.5 - 0.05, -0.15), Vector3(0.66, tall + 0.1, 0.12), mat, Vector3(0, 0, 0.5), 5, 0.04)      # and its back: from behind it is a stone, not a hole
 	tm.push(Transform3D(Basis(Vector3.UP, -r.randf_range(0.45, 0.8)), Vector3(-0.27, 0, 0.11)))
 	J.plank(tm, Vector3(0.265, tall * 0.5 + 0.03, 0), Vector3(0.53, tall - 0.08, 0.06), "ancient_smooth", 95 + k, {"arris": 0.012})
 	for q in 2:

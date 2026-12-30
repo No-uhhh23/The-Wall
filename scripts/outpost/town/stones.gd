@@ -168,6 +168,7 @@ static func _lay(tm: TownMesh, key: String, sh: Array, at: Transform3D, shift: T
 	var s := tm._surf(key)
 	var pts: PackedVector3Array = sh[0]
 	if taper != 0.0:      # a voussoir: wider at the top
+		pts = pts.duplicate()      # the shape is shared: changed in place, every arch built pulled it further out of shape
 		for i in pts.size():
 			pts[i].x *= 1.0 + taper * pts[i].y / tall
 	s.v.append_array(at * pts)
