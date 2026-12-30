@@ -40,7 +40,7 @@ const SIGHTS := {
 		["giant_hand", 98.0, 12.0, 15.0, 70.0, Vector2(-16, -6), 0.12, 0.0],
 		["giant_hand", 80.0, 46.0, 7.0, -80.0, Vector2(22, 4), 0.10, 0.0]],
 	# A chain nobody could have forged, running off under the sand, and the one who wore it.
-	"sunscar": [["place_leviathan_skull", 72.0, -6.0, 12.0, 12.0, Vector2(8, -6), 0.10, 0.0],
+	"sunscar": [["place_leviathan_skull", 74.0, -4.0, 17.0, 12.0, Vector2(4, -7), 0.14, 0.0],
 		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
@@ -79,9 +79,9 @@ const GLOWS := {
 	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 0.9, false]},
 	"sunscar": {"place_leviathan_skull": [Vector3(0, 0.95, 0.0), Vector2(0.85, 0.85), Color(1.0, 0.36, 0.08), 1.8, false]},
 	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
-	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(0.9, 1.3), Color(0.30, 0.62, 1.0), 0.55, false]},
-	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(1.5, 1.5), Color(1.0, 0.62, 0.95), 0.9, false]},
-	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 1.0, true]},
+	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
+	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},
+	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 0.75, true]},
 }
 
 ## Trees grown out of all measure, framing the view from a gate: [metres ahead, to the right, size], and their kind and leaf.
@@ -94,6 +94,14 @@ const ELDERS := {
 }
 const ELDER_KIND := {"deepwood": ["oak", Color(0.17, 0.27, 0.12)], "verdant": ["oak", Color(0.36, 0.44, 0.14)], "mire": ["mossy", Color(0.27, 0.33, 0.12)],
 	"ashen": ["dead", Color(0.12, 0.10, 0.10)], "stonehorn": ["pine", Color(0.20, 0.29, 0.15)]}
+
+## What stands along the old way, to its left and right: [sculpt, smallest and largest size, how many, sunk (metres)].
+const MARKERS := {
+	"verdant": ["wonder_grave", 0.9, 1.5, 16, 0.05], "deepwood": ["wonder_grave", 0.9, 1.6, 18, 0.1],
+	"mire": ["wonder_grave", 0.9, 1.5, 16, 0.25], "stonehorn": ["wonder_grave", 1.0, 1.7, 14, 0.05],
+	"shimmer": ["wonder_grave", 1.0, 1.6, 14, 0.05], "ashen": ["wonder_grave", 1.0, 1.7, 16, 0.15],
+	"frost": ["giant_sword", 0.55, 1.05, 24, 0.3], "sunscar": ["rib", 1.6, 3.2, 18, 0.3],
+}
 
 var _solid := PackedVector3Array()
 
@@ -213,7 +221,12 @@ static func _material(what: String, region: String) -> Material:
 			_stones["steel"] = steel
 		return _stones["steel"]
 	if what == "place_leviathan_skull":
-		return Monuments.bone_material()
+		if not _stones.has("horned"):
+			var old: ShaderMaterial = Monuments.stone_material().duplicate()
+			for k: Array in [["base", Color(0.52, 0.41, 0.29)], ["band", Color(0.40, 0.28, 0.18)], ["dust", Color(0.66, 0.42, 0.24)], ["dust_amount", 0.85], ["buried", 7.0], ["weathered", 1.0]]:
+				old.set_shader_parameter(k[0], k[1])
+			_stones["horned"] = old
+		return _stones["horned"]
 	if what == "far_beast_skull":      # it has lain there long enough for the wood to start on it
 		if not _stones.has("skull"):
 			var bone: ShaderMaterial = stone("deepwood").duplicate()
@@ -234,7 +247,7 @@ static func stone(region: String) -> ShaderMaterial:
 			"deepwood": [Color(0.36, 0.39, 0.34), Color(0.28, 0.31, 0.26), Color(0.15, 0.22, 0.09), 0.9],
 			"mire": [Color(0.33, 0.35, 0.29), Color(0.25, 0.27, 0.20), Color(0.17, 0.21, 0.07), 0.9],
 			"ashen": [Color(0.17, 0.16, 0.165), Color(0.12, 0.11, 0.115), Color(0.40, 0.38, 0.37), 0.5],
-			"shimmer": [Color(0.80, 0.77, 0.76), Color(0.66, 0.60, 0.66), Color(0.52, 0.40, 0.66), 0.45],
+			"shimmer": [Color(0.42, 0.36, 0.52), Color(0.31, 0.26, 0.44), Color(0.45, 0.30, 0.62), 0.6],
 			"stonehorn": [Color(0.47, 0.46, 0.44), Color(0.37, 0.36, 0.35), Color(0.33, 0.35, 0.18), 0.6]}.get(region, [Color(0.5, 0.48, 0.44), Color(0.4, 0.38, 0.35), Color(0.3, 0.3, 0.25), 0.4])
 		m.set_shader_parameter("base", c[0])
 		m.set_shader_parameter("band", c[1])
@@ -339,10 +352,11 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 			var side := up.cross(Vector3.FORWARD).normalized()
 			var size := rng.randf_range(1.15, 1.6)
 			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.15, size * rng.randf_range(0.8, 1.1)))
-			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.115, q.y)))      # the shader lifts every stone 11 cm
+			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.135, q.y)))      # the shader lifts every stone 11 cm
+	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.42))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:
@@ -391,3 +405,74 @@ func _grow_elders(region: String, gen: BeyondWorldGen, spawn: StringName) -> voi
 		body.add_child(cs)
 	add_child(body)
 	await wood.finish()
+
+
+func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, region: String, gen: BeyondWorldGen, rng: RandomNumberGenerator) -> void:
+	if what.is_empty():
+		return
+	var spots: Array[Transform3D] = []
+	for i in int(what[3]):
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var d := lerpf(5.0, run + 4.0, (i + rng.randf()) / float(what[3]))
+		var q := from + on * d + over * side * (4.0 + 11.0 * pow(rng.randf(), 1.6) + sin(d * 0.075) * 5.0 * side * 0.6)
+		if Trails.near_trail(q.x, q.y, 1.5):
+			continue
+		var in_ := -over * side      # ribs curve over the way; graves and swords face it any old how
+		var yaw := atan2(-in_.x, -in_.y) + (rng.randf_range(-0.25, 0.25) if what[0] == "rib" else rng.randf_range(-1.2, 1.2))
+		var b := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.2, 0.2)))
+		spots.append(Transform3D(b.scaled_local(Vector3.ONE * rng.randf_range(what[1], what[2])), Vector3(q.x, gen.drawn_height_at(q.x, q.y) - float(what[4]), q.y)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = load(DIR % what[0])
+	mm.instance_count = spots.size()
+	var body := StaticBody3D.new()
+	body.name = "MarkerBody"
+	body.set_meta("surface", "stone")
+	for i in spots.size():
+		mm.set_instance_transform(i, spots[i])
+		var cs := CollisionShape3D.new()
+		var post := CylinderShape3D.new()
+		var size := spots[i].basis.x.length()
+		post.radius = 0.22 * size
+		post.height = 1.4 * size
+		cs.shape = post
+		cs.position = spots[i].origin + Vector3.UP * 0.5 * size
+		body.add_child(cs)
+	add_child(body)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Markers"
+	mi.multimesh = mm
+	mi.material_override = _material("place_leviathan_skull" if what[0] == "rib" else what[0], region)
+	mi.visibility_range_end = 190.0
+	add_child(mi)
+	if region in ["ashen", "shimmer"]:
+		return
+	# Something is always circling over it.
+	var flock := MultiMesh.new()
+	flock.transform_format = MultiMesh.TRANSFORM_3D
+	flock.mesh = load(DIR % "wonder_crow_fly")
+	flock.instance_count = 9
+	for i in 9:
+		var a := TAU * i / 9.0 + rng.randf()
+		var r := rng.randf_range(9.0, 24.0)
+		var lean := Basis(Vector3.UP, -a + PI) * Basis(Vector3.BACK, 0.35)
+		flock.set_instance_transform(i, Transform3D(lean.scaled_local(Vector3.ONE * rng.randf_range(1.7, 2.6)), Vector3(cos(a) * r, rng.randf_range(-3.0, 9.0), sin(a) * r)))
+	_birds = MultiMeshInstance3D.new()
+	_birds.name = "Birds"
+	_birds.multimesh = flock
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.03, 0.03, 0.04)
+	black.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_birds.material_override = black
+	_birds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_birds.visibility_range_end = 420.0
+	var over_it := from + on * (run + 6.0)
+	_birds.position = Vector3(over_it.x, gen.height_at(over_it.x, over_it.y) + 34.0, over_it.y)
+	add_child(_birds)
+
+
+var _birds: MultiMeshInstance3D
+
+func _process(delta: float) -> void:
+	if _birds:
+		_birds.rotate_y(delta * 0.22)

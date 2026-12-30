@@ -373,6 +373,7 @@ func _make_other_gates(here: Marker3D) -> void:
 	Pace.built_in_play()
 
 
+const FIRST_LOOK := 0.07       # radians up: out over the land, not down at the paving as in the town
 const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into
 
 
@@ -449,6 +450,8 @@ func _place_player(spawn: StringName) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = m.rotation.y
+		if "_pitch" in ctl:
+			ctl._pitch = FIRST_LOOK
 	await terrain.refresh_now(pos)
 	_region = -1
 	_region_candidate = -1

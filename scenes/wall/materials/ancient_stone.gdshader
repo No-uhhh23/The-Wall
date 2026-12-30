@@ -145,6 +145,25 @@ float m_vine(vec2 p, float id) {
 	return h;
 }
 
+// The ring round a great court: staves with two or three arms each, cut fine, so that they read as
+// writing from a standing man's height. x: along the ring in runes, y: 0 inside .. 1 outside.
+float m_staves(vec2 p, out float g) {
+	float id = floor(p.x);
+	vec2 f = vec2((fract(p.x) - 0.5) * 1.15, p.y - 0.5);
+	float d = seg(f, vec2(0.0, -0.36), vec2(0.0, 0.36));
+	for (int k = 0; k < 3; k++) {
+		float r1 = h1(id * 7.31 + float(k) * 3.7);
+		float r2 = h1(id * 3.17 + float(k) * 9.1);
+		if (k == 2 && r1 > 0.5) continue;
+		float side = r2 > 0.5 ? 0.24 : -0.24;
+		float y = mix(-0.30, 0.30, floor(r1 * 4.99) / 4.0);
+		d = min(d, seg(f, vec2(0.0, y), vec2(side, clamp(y + (h1(id + float(k) * 5.3) > 0.5 ? 0.2 : -0.2), -0.36, 0.36))));
+	}
+	if (h1(id * 13.9) > 0.8) d = min(d, abs(length(f - vec2(0.0, 0.02)) - 0.13));
+	g = 1.0 - smoothstep(0.018, 0.042, d);
+	return mix(0.62, 0.46, 1.0 - smoothstep(0.030, 0.060, d));
+}
+
 float m_glyphs(vec2 p, float id, out float g) {
 	// 2 columns x 4 rows of glyphs, each a few strokes on a 3x3 lattice.
 	vec2 cell = vec2(0.24, 0.22);
@@ -345,7 +364,7 @@ vec3 carve(vec2 uv) {
 			h = mix(h, 0.62, smoothstep(0.325, 0.33, r));
 			h = max(h, band(abs(r - 0.335), 0.012));
 			if (r > 0.35) {
-				h = m_glyphs(vec2(atan(p.y, p.x) / (2.0 * PI) * 26.0 * 0.24, clamp((r - 0.355) / 0.085, 0.01, 0.99) * 0.22), 0.6, g);
+				h = m_staves(vec2((atan(p.y, p.x) / (2.0 * PI) + 0.5) * 28.0, clamp((r - 0.355) / 0.085, 0.0, 1.0)), g);
 			}
 		} else {
 			h = motif(motifs.x, p * 1.12, 0.37, g);
