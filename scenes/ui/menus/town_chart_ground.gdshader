@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // The bare ground of the town's chart (scripts/ui/menus/town_chart.gd): hills shaded from the north-west with
-// contour lines, the wood along the Wall, the Wall's rock, the ridges at both ends and the drop to the south.
+// contour lines, the wood along the Wall, the Wall's rock, and the drop to the south.
 // The same paper, ink and light as the chart of the land beyond (map_charts.gd).
 
 uniform sampler2D heights : filter_linear, repeat_disable;     // metres
@@ -11,7 +11,9 @@ uniform vec2 rect_size;
 uniform float wall_z = -300.0;
 uniform float wood_z = -197.0;
 uniform float cliff_z = 40.0;
-uniform float side = 270.0;
+uniform float side = 9000.0;    // where the Wall's end comes round (none in the town's own chart)
+uniform sampler2D brink : filter_linear, repeat_disable;     // z of the edge from west to east, where it is no straight line
+uniform bool has_brink = false;
 
 const vec3 PAPER = vec3(0.86, 0.78, 0.62);
 const vec3 INK = vec3(0.25, 0.17, 0.12);
@@ -42,9 +44,10 @@ void fragment() {
 	// contour lines every two metres
 	float line = abs(fract(h / 2.0 + 0.5) - 0.5) * 2.0 / max(length(vec2(dFdx(h), dFdy(h))) , 0.002);
 	c = mix(c, INK, 0.20 * (1.0 - smoothstep(0.5, 1.5, line)) * (1.0 - wood));
-	// rock: the Wall to the north, the ridges at both ends
+	// rock: the Wall to the north
 	float bite = (rough(w / 13.0) - 0.5) * 15.0;
-	float into = max(wall_z + 2.0 - w.y + bite * 0.35, abs(w.x) - side + bite);
+	float end = has_brink ? 2236.0 - abs(w.x) + bite * 0.4 : 9000.0;      // the mountain's end
+	float into = min(wall_z + 2.0 - w.y + bite * 0.35, end);
 	// drawn as crags seen from above: facets, light on one side, and short ink strokes down them
 	vec2 q = w / 15.0 + (rough(w / 21.0) - 0.5) * 1.6;
 	vec2 cell = floor(q), best = vec2(9.0);
@@ -65,7 +68,8 @@ void fragment() {
 	c = mix(c, rock, smoothstep(-m, m, into));
 	c = mix(c, INK, 0.85 * (1.0 - smoothstep(1.0, 1.0 + 1.5 * m, abs(into))));
 	// the drop: a hatched edge that sinks into cloud
-	float past = w.y - cliff_z + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
+	float past = w.y - (has_brink ? textureLod(brink, vec2(UV.x, 0.5), 0.0).r : cliff_z) + (noise(vec2(w.x / 9.0, 3.0)) - 0.5) * 3.0;
+	past = max(past, -end);
 	if (past > 0.0 && into < 0.0) {
 		float strokes = smoothstep(0.52, 0.72, noise(vec2(w.x / 1.5, past / 34.0))) * smoothstep(26.0 + 12.0 * noise(vec2(w.x / 2.3, 9.0)), 2.0, past);
 		vec3 cloud = mix(vec3(0.90, 0.86, 0.77), vec3(0.80, 0.77, 0.70), rough(w / vec2(46.0, 13.0)));

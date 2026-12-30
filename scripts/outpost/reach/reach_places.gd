@@ -22,6 +22,15 @@ const SPOTS := {
 	"wagon_w0": [-292.0, 5.6, 5.0], "wagon_w1": [-1238.0, 5.6, 5.0], "wagon_w2": [-2098.0, 6.2, 5.0],
 	"wagon_e0": [292.0, 5.6, 5.0], "wagon_e1": [706.0, 5.6, 5.0], "wagon_e2": [2090.0, 6.2, 5.0],
 }
+## What the map calls them, what they are, and their sign there (MapSigns).
+const NAMES := {
+	"lychgate": ["The Long Rest", "graveyards", ""], "lodge": ["Gravekeeper's Lodge", "Ivo Sallow", "warden"], "kindled": ["Kindled's Row", "a stone for each time you fell", "shrine"],
+	"cairns": ["Climbers' Cairns", "", "lookout"], "vigil": ["The Kneeling Keeper", "", ""], "barrow_2": ["The Five Crowns", "royal barrows", ""],
+	"willows": ["The Lantern Willows", "", ""], "last_bell": ["Land's End, west", "the last bell", ""],
+	"harbour_gate": ["The Moorings", "the old sky-ship harbour", ""], "ropewalk": ["The Ropewalk", "", ""], "sail_loft": ["The Sail Loft", "", ""],
+	"shipyard": ["The Last Shipyard", "Marit Keel, shipwright", "yard"], "kites": ["Kite Meadow", "", ""], "wreck_a": ["Wreck Orchard", "", ""],
+	"mill_b": ["The Cloth Mills", "", ""], "beacon": ["The Far Beacon", "Land's End, east", "warden"],
+}
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {
 	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 14.0], "vigil": [12.0, 14.0],

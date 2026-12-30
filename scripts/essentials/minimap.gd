@@ -141,8 +141,29 @@ func _make_ground() -> void:
 	_ground.visible = true
 
 
+var _on_side := -1      # which side of the town the ground is drawn from
+
+## Out of town the ground comes from the sheets of the land beside it (MapCharts.capture_sides).
+func _side_ground() -> void:
+	if beyond or MiniCharts.outpost_chart == null:
+		return
+	var x := _here().x
+	if absf(x) > 170.0 and MapCharts.side_textures.is_empty():
+		MapCharts.capture_sides(self)
+	var want := -1 if absf(x) < 285.0 or MapCharts.side_textures.is_empty() else int(x > 0.0)
+	if want == _on_side:
+		return
+	_on_side = want
+	var r: Rect2 = MiniCharts.outpost_rect if want < 0 else MapCharts.SIDE_RECTS[want]
+	_mat.set_shader_parameter("chart", MiniCharts.outpost_chart if want < 0 else MapCharts.side_textures[want])
+	_mat.set_shader_parameter("level", MiniCharts.outpost_level if want < 0 else 1.0)
+	_mat.set_shader_parameter("rect_pos", r.position)
+	_mat.set_shader_parameter("rect_size", r.size)
+
+
 ## Called with the compass's own scan, twice a second.
 func rescan() -> void:
+	_side_ground()
 	_gates.clear()
 	if beyond:
 		var home := GateLocks.nearest_open(get_tree(), hud.player.global_position)

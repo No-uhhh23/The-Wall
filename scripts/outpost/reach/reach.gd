@@ -95,9 +95,12 @@ func build() -> void:
 	for side: float in [-1.0, 1.0]:
 		var x := S.FROM
 		while x < S.TO:
+			var out := -INF
+			for q in 17:
+				out = maxf(out, ReachShape.edge(side * (x + TILE * q / 16.0)))
 			for q in 3:
 				var c := Vector2(side * (x + TILE * 0.5), S.BACK + TILE * (q + 0.5))
-				if c.y - TILE * 0.5 < ReachShape.edge(side * x) + 4.0 or c.y - TILE * 0.5 < ReachShape.edge(side * (x + TILE)) + 4.0:
+				if c.y - TILE * 0.5 < out + 4.0:
 					near.add(c, 260.0, _solid_tile.bind(side, x, c))
 			x += TILE
 		for k in S.PIECES:

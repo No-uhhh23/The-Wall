@@ -60,7 +60,6 @@ func _ready() -> void:
 	add_child(_ship)
 	var c := ReachPlaces.at("shipyard")
 	reach.near.add(c, 1400.0, func() -> void: await _raise(false))
-	reach.place_up.connect(_people)
 	_meet_hosts()
 
 
@@ -76,6 +75,8 @@ func _meet_hosts() -> void:
 			return
 	if hosts == null:
 		return
+	reach.near.add(ReachPlaces.at("lodge"), 130.0, func() -> void: _people(true))
+	reach.near.add(_wright_spot(), 130.0, func() -> void: _people(false))
 	var free := func() -> bool: return not hosts.intro_active and not _flying
 	for n: String in STOPS:
 		var p := ReachPlaces.at(n)
@@ -115,15 +116,13 @@ static func _barrow_door(k: int) -> Vector2:
 
 # ---------------------------------------------------------------- the people
 
-func _people(place: String, _root: Node3D) -> void:
+func _people(keeper: bool) -> void:
 	if hosts == null or not is_instance_valid(hosts.player):
 		return
-	if place == "lodge" and _keeper == null:
-		var c := ReachPlaces.at("lodge") + Vector2(1.0, -4.6)
-		_keeper = _someone(KEEPER, "water", "male", c, 0.0, "Talk to %s" % KEEPER, _talk_keeper)
-	elif place == "shipyard" and _wright == null:
-		var c := _wright_spot()
-		_wright = _someone(WRIGHT, "metal", "female", c, PI, "Talk to %s" % WRIGHT, _talk_wright)
+	if keeper:
+		_keeper = _someone(KEEPER, "water", "male", ReachPlaces.at("lodge") + Vector2(1.0, -4.6), 0.0, "Talk to %s" % KEEPER, _talk_keeper)
+	else:
+		_wright = _someone(WRIGHT, "metal", "female", _wright_spot(), PI, "Talk to %s" % WRIGHT, _talk_wright)
 
 
 static func _wright_spot() -> Vector2:
@@ -135,10 +134,23 @@ func _someone(who: String, cls: String, sex: String, at: Vector2, yaw: float, te
 	var here := Vector3(at.x, ReachShape.ground(at.x, at.y) + 0.1, at.y)
 	var a := hosts._make_npc(who, cls, sex, here)
 	hosts.brain_of(a).place(here, yaw)
+	_hold(a, here)
 	var ref: WeakRef = weakref(a)
 	hosts.add_interaction(func() -> Vector3: return OutpostHosts.place_of(ref), 3.0, func() -> String: return text, run,
 		func() -> bool: return not hosts.intro_active and not _flying, 1)
 	return a
+
+
+## Nobody falls through a floor that is not there yet.
+func _hold(a: Adventurer, here: Vector3) -> void:
+	a.set_physics_process(false)
+	while is_instance_valid(a) and is_inside_tree():
+		await get_tree().create_timer(0.3).timeout
+		if not is_instance_valid(a) or not is_inside_tree():
+			return
+		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(here + Vector3(0, 1, 0), here - Vector3(0, 1, 0), 1, [a.get_rid()])):
+			a.set_physics_process(true)
+			return
 
 
 func _talk_keeper() -> void:
