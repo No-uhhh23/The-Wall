@@ -79,21 +79,40 @@ def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
         k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
 
 
-def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.185, .155, .13)):
-    """A smith's leather gauntlet shut round a haft that runs along X, its forearm going back to `arm`."""
-    m = 'wax'; g = dict(gloss=.25)
-    k.ball((x - .004, .000, .034), (.060, .047, .026), m, 3, tint, power=2.7, **g)       # the back of the hand
-    k.ball((x + .034, .004, .036), (.022, .043, .020), m, 3, tint * 1.05, power=2.6, **g)      # and its knuckles
-    for i in range(4):                                                          # fingers shut round the wood, lying against each other
-        a = np.linspace(np.radians(78), np.radians(-205), 16); q = r + .0145; px = x + .036 - i * .0215; w = [.0148, .0154, .0150, .0136][i]
-        rr = np.full(16, w); rr[-2:] *= [.95, .75]
-        k.tube(np.c_[np.full(16, px), np.sin(a) * q, np.cos(a) * q], rr, m, 11, n=36, tint=tint * (1.03 - .03 * (i % 2)), tips=True, **g)
-    k.tube([(x - .040, .026, .034), (x - .012, .043, .020), (x + .024, .041, -.004), (x + .050, .030, -.020)], [.021, .0195, .017, .0125], m, 11, n=20, tint=tint * 1.08, tips=True, **g)
-    k.tube([(x - .034, .030, .052), (x + .000, .010, .0605), (x + .030, -.022, .054)], .0022, 'linen', 5, n=12, tint=(.62, .52, .38))      # a seam across the back
-    a, b = A(x - .044, -.002, .034), A(arm); d = b - a
-    k.tube([a, a + d * .08, a + d * .20, a + d * .44], [.037, .036, .050, .072], m, 20, n=14, tint=tint * .92, tips=True, **g); k.tube([a + d * .40, a + d * .45], [.072, .0745], m, 20, n=3, tint=tint * .62, **g)
-    k.tube([a + d * .095, a + d * .13], [.040, .043], m, 18, n=3, tint=tint * .5, **g); k.ball(a + d * .15 + [0, .034, .022], (.012, .008, .012), 'metal', 2, BRASS)      # a strap at the wrist
-    k.tube([a + d * .44, a + d * .7, b], [.050, .054, .058], 'linen', 16, n=14, tint=(.52, .47, .40), rough=.05)
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22)):
+    """A smith's gauntlet shut round a haft along X (right hand at +Z, fingers under it, thumb over it), modelled as one
+    skin: rounded bones melted together, the wrist strapped, a stiff flared cuff, the sleeve going back to `arm`."""
+    from skimage.measure import marching_cubes
+    from scipy.ndimage import laplace, gaussian_filter, map_coordinates
+    st = .0027; lo = A(x - .20, -.105, -.075); hi = A(x + .085, .085, .135); g = [np.arange(l, h, st) for l, h in zip(lo, hi)]; G = np.stack(np.meshgrid(*g, indexing='ij'), -1)
+    def bone(p, q, ra, rb):
+        p, q = A(p), A(q); d = q - p; t = np.clip(((G - p) @ d) / (d @ d), 0, 1); return np.linalg.norm(G - p - t[..., None] * d, axis=-1) - (ra + (rb - ra) * t)
+    def melt(a, b, h): t = np.clip(.5 + .5 * (b - a) / h, 0, 1); return b * (1 - t) + a * t - h * t * (1 - t)
+    def run(P, R, h=.004):
+        f = None
+        for i in range(len(P) - 1): e = bone(P[i], P[i + 1], R[i], R[i + 1]); f = e if f is None else melt(f, e, h)
+        return f
+    q = r + .013; hand = None
+    for i in range(4):
+        px = x + .040 - i * .0235; w = [.0128, .0136, .0132, .0118][i]; out = [.000, .004, .002, -.004][i]
+        f = run([(px - .008, .010, q + .012), (px, -.012, q + .010 + out), (px, -q - .004, q * .45), (px, -q - .002, -q * .5), (px, -.006, -q - .002), (px - .001, .014, -q * .72)], [w * 1.12, w * 1.10, w, w * .97, w * .98, w * .86])
+        hand = f if hand is None else melt(hand, f, .0028)      # joined, with a groove left between them
+    wrist = A(x - .066, .002, q + .006)
+    back = melt(run([(x + .034, .010, q + .008), (x - .020, .010, q + .010), wrist], [.0165, .021, .026], .01), run([(x + .012, -.012, q + .010), (x - .030, -.012, q + .008), wrist], [.017, .020, .026], .01), .014)
+    hand = melt(hand, back, .007)
+    hand = melt(hand, run([(x - .050, .016, q + .004), (x - .022, .034, q - .010), (x + .010, q + .010, .004), (x + .034, q + .004, -.013), (x + .048, q - .010, -.024)], [.020, .0172, .0148, .0138, .0108]), .006)
+    a, b = wrist, A(arm); d = unit(b - a); u = (G - a) @ d; rad = np.linalg.norm((G - a) - u[..., None] * d, axis=-1)
+    hand = melt(hand, np.maximum(rad - .029, np.maximum(-u, u - .05)), .012)
+    hand += .0011 * noise3(G.reshape(-1, 3), 7, 60.).reshape(u.shape) + .0009 * np.sin(u * 330) * np.exp(-((u - .012) / .016) ** 2)      # creases at the wrist
+    bell = np.interp(u, [.018, .040, .085, .125], [.032, .036, .056, .064]); cuff = np.maximum(np.abs(rad - bell) - .0032, np.maximum(.020 - u, u - .118)); lip = np.hypot(rad - .0625, u - .117) - .0058
+    band = np.maximum(np.abs(rad - .0345) - .0042, np.abs(u - .026) - .0085)
+    f = np.minimum(np.minimum(hand, melt(cuff, lip, .003)), band); cav = gaussian_filter(laplace(gaussian_filter(f, 1.2)), 1.) / st
+    V, F, N, _ = marching_cubes(f, 0., spacing=(st,) * 3); c = np.clip(map_coordinates(cav, (V / st).T, order=1), -.4, .4)[:, None]; V = V + lo; u_ = (V - a) @ d
+    t = A(tint) * (1 + 1.5 * np.clip(-c, -.45, .30)) * np.where(np.abs(u_ - .026) < .0095, .55, 1.)[:, None] * np.where(u_ > .108, 1.35, 1.)[:, None]
+    n = np.abs(N); ax = n.argmax(1); uv = np.where((ax == 0)[:, None], V[:, [2, 1]], np.where((ax == 1)[:, None], V[:, [0, 2]], V[:, [0, 1]]))
+    k.add(V, F, uv, 'wax', np.clip(t, 0, 1), flip=None, crease=70., gloss=.30)
+    k.ball(a + d * .026 + [0, .036, .010], (.010, .006, .010), 'metal', 2, BRASS)
+    k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
 
 
 def maul(k, l=1.0, s=1., tint=BLUED, fit=BRASS):

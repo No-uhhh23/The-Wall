@@ -18,7 +18,7 @@ def roofline(z): return np.interp(np.abs(z), [D - SLOPE, D], [TOP, EAVES])
 def openings(side): return [(u - WW / 2 - .10, u + WW / 2 + .10, WY - WH / 2 - .10, WY + WH / 2 + .10) for s, u in WINDOWS if s == side] + ([(-DW / 2 - .02, DW / 2 + .02, FLOOR, DH + .02)] if side == 'front' else [])
 def soot(V):
     """How black things are, nearest the hearth and up under the roof."""
-    V = A(V).reshape(-1, 3); q = np.exp(-(((V - [4.6, 2.6, .3]) / [1.5, 2.2, 1.6]) ** 2).sum(1)); return np.clip(1 - .80 * q - .26 * np.clip((V[:, 1] - 3.4) / 2.4, 0, 1), .25, 1)[:, None]
+    V = A(V).reshape(-1, 3); n = noise3(V, 61, 1.4) + .5 * noise3(V, 62, 3.7); lick = np.exp(-((V[:, 2] - .3) / (1.0 + .30 * V[:, 1])) ** 2) * np.clip((V[:, 0] - 3.2) / 1.6, 0, 1) * np.clip((V[:, 1] - .8) / .8, 0, 1) * (1 + .5 * n); q = np.maximum(np.exp(-(((V - [4.6, 2.6, .3]) / [1.5, 2.2, 1.6]) ** 2).sum(1)), lick); return np.clip(1 - .84 * np.clip(q, 0, 1) - .06 * n - .26 * np.clip((V[:, 1] - 3.4) / 2.4, 0, 1), .25, 1)[:, None]
 
 
 RAIL = 1.62                          # stone below it, limewash and timber above
@@ -275,7 +275,7 @@ def anvil(k):
         with k.group('Hammer', (.13, .845, .02)), k.at((.13, .845, .02), yaw=62, pitch=90): sledge(k)
         with k.group('Hand', (.13, .845, .02)), k.at((.13, .845, .02), yaw=62, pitch=90): glove(k)
         # the piece being worked on, only there while somebody works it
-        with k.group('Hot', (0, .826, 0)), k.at((.02, .826, 0), yaw=4, pitch=90): blade(k, .62, .060, x0=-.22, t=.016, tint=hexc('ffb060'), emit=lambda q: np.clip(1.05 - .5 * q, 0, 1), fuller=False); k.block((-.30, 0, 0), (.20, .024, .012), 'metal', tint=SOOT)
+        with k.group('Hot', (0, .826, 0)), k.at((.02, .826, 0), yaw=4, pitch=90): blade(k, .62, .060, x0=-.22, t=.016, tint=hexc('ffb060'), emit=lambda q: np.clip(.10 + 2.6 * q, 0, 1) * np.clip(1.25 - .55 * q, 0, 1), fuller=False); k.block((-.30, 0, 0), (.20, .024, .012), 'metal', tint=SOOT)
         with k.group('Hot', (0, .826, 0)), k.at((-.56, .826, .004), roll=-3): tongs(k, .72, SOOT * 1.5); glove(k, -.30, .030, (-.60, -.10, .30))
     # hammers in a rail round the stump, a swage block and tongs on the floor
     for i, a in enumerate((205, 235, 268, 300)):

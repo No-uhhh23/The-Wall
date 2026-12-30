@@ -791,6 +791,20 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_unzoom(p)
 	W.hammer(p, Vector3(ax + 0.35, 0.72, 2.0), 0, Vector3(0, 0, 80), 0.5, 0.08)
 	F.barrel(p, Vector3(ax + (0.9 if ax > 0 else -0.9), 0, 0.7))
+	# work waiting at the street end: the grindstone, a cask of blades, bars and coal
+	var e := _along(b, 0.80)
+	var inward := signf(-e)
+	TownDetails.grindstone(p, Vector3(e + inward * 0.5, 0, 2.3), 70)
+	F.barrel(p, Vector3(e + inward * 0.1, 0, 0.75))
+	for k in 5:
+		var a := TAU * k / 5.0
+		W.sword(p, Vector3(e + inward * 0.1 + cos(a) * 0.14, 1.32, 0.75 + sin(a) * 0.14), rad_to_deg(a), Vector3(180, 0, 9), 0.85)
+	_zoom(p, Vector3(e + inward * 1.1, 0, 0.6), 25, 1.7)
+	W.ingots(p, Vector3.ZERO, 0, "copper", 5)
+	_unzoom(p)
+	W.coal_pile(p, Vector3(e + inward * 1.0, 0, 2.9), r, 0.55)
+	for k in 3:
+		W.round_shield(p, Vector3(e + inward * (0.35 + 0.85 * k), 1.75, 0.08), 0, ["red", "gold", "blue"][k], 0.36)
 	# tools and shoes hung on the wall
 	for k in 7:
 		var q := Vector3(lerpf(ax - 1.2, ax + 1.2, k / 6.0), 1.95 + 0.12 * (k % 2), 0.06)
