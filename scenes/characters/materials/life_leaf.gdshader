@@ -6,6 +6,7 @@ uniform vec3 color : source_color = vec3(0.3, 0.6, 0.15);
 uniform vec3 tip : source_color = vec3(0.65, 0.8, 0.2);
 uniform float sway = 1.0;
 
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {

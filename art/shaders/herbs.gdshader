@@ -7,6 +7,7 @@ render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 #include "res://art/shaders/include/plant_wake.gdshaderinc"
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_col;

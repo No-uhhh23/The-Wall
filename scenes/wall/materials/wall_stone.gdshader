@@ -8,6 +8,7 @@ render_mode cull_back, depth_draw_opaque;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 #include "res://art/shaders/include/wall_look.gdshaderinc"
+#define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

@@ -15,7 +15,7 @@ func _ready(): ArtStyle.toonify_tree(self)
 # Lighting
 $WorldEnvironment.environment = ArtStyle.environment("beyond_day")  # outpost_day, golden_hour, combat
 add_child(load("res://art/lighting/sun_rig.tscn").instantiate())   # tuned sun + soft shadows
-# Finishing pass (ink lines on near objects, colour grade, grain)
+# Finishing pass (ink lines on near objects, colour grade, no grain)
 ArtStyle.add_post(camera)
 # Combat flair
 ArtStyle.spawn_slash(self, Transform3D(basis, position))

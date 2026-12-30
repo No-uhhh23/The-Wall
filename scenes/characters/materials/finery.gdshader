@@ -183,6 +183,7 @@ void light() {
 	float amount = max(smoothstep(-0.08, 0.08, x), smoothstep(-0.53, -0.37, x) * 0.45);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	amount *= LIGHT_IS_DIRECTIONAL ? smoothstep(0.299, 0.701, ATTENUATION) : ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) amount *= smoothstep(0.02, 0.26, ndl);   // own shade, as in toon_lighting: the shadow map alone leaves a weave of dots
 	vec3 lc = LIGHT_COLOR / PI;
 	DIFFUSE_LIGHT += lc * (vec3(amount) + shadow_tint.rgb * 0.25 * fade * (1.0 - amount));
 	float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), v_gloss);

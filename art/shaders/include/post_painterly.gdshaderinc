@@ -17,7 +17,6 @@ uniform float grade_strength : hint_range(0.0, 1.0) = 0.6;
 uniform float saturation : hint_range(0.0, 2.0) = 1.08;
 group_uniforms finish;
 uniform float vignette : hint_range(0.0, 1.0) = 0.22;
-uniform float grain : hint_range(0.0, 0.2) = 0.025;
 uniform bool enabled = true;
 group_uniforms;
 
@@ -57,8 +56,6 @@ void fragment() {
 
 		vec2 c = SCREEN_UV - 0.5;
 		col *= 1.0 - dot(c, c) * vignette * 1.6;
-		float g = fract(sin(dot(SCREEN_UV * VIEWPORT_SIZE, vec2(12.9898, 78.233))) * 43758.5453);
-		col += (g - 0.5) * grain * (0.3 + l);
 	}
 	ALBEDO = max(col, vec3(0.0));
 }

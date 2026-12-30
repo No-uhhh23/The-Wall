@@ -3,7 +3,7 @@ shader_type spatial;
 // under the active Camera3D (ArtStyle.add_post(camera) does this).
 // - thin ink lines from depth edges on nearby objects, fading with distance
 // - colour grade: cool lifted shadows, warm highlights (BotW / E33 light)
-// - gentle saturation boost, vignette and canvas grain
+// - gentle saturation boost and vignette (no grain: Noah wants a clean picture)
 // The quad has render_priority -128 so every transparent object (water,
 // the water class, slashes, Label3D) draws AFTER it, on top. They get no
 // lines or grade, which is intended. Do not raise that priority: anything
