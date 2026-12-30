@@ -821,7 +821,7 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 	if years > 0.0:
 		look.scale *= 1.0 - smoothstep(55.0, 85.0, years) * 0.035
 	look.tall = look.scale.y
-	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.35) and not want.has("hair_style")
+	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.12) and not want.has("hair_style")
 	var beard := 0
 	if look.sex == "male":
 		if more.randf() < 0.38 + smoothstep(30.0, 60.0, years) * 0.4:
@@ -865,7 +865,7 @@ func vary(seed: int, class_id: String) -> Array[Callable]:
 					for i in mi.get_surface_override_material_count():
 						var m := mi.get_surface_override_material(i) as ShaderMaterial
 						if m and m.resource_name.contains("HairBack"):
-							var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.62) * 0.62
+							var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.34) * 0.66
 							m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
 			_dyed = true
 			hatted(look._covered.has("head"))]
@@ -934,6 +934,8 @@ func _on_skull(g: MeshInstance3D, beard: bool) -> void:
 	var box := AABB(head_box.position / _scale, head_box.size / _scale)
 	var grow := box.size / HAIR_HEAD.size
 	var fit := Transform3D(Basis.from_scale(grow), box.get_center() - HAIR_HEAD.get_center() * grow)
+	if look.sex == "female" and not beard:      # a woman's brow is rounder: the cut sits further forward, or it leaves a tall forehead
+		fit = Transform3D(Basis.IDENTITY, box.get_center()) * Transform3D(Basis(Vector3.RIGHT, 0.2), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -box.get_center()) * fit
 	g.transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, bone.origin + (BEARD_ROOT if beard else HAIR_ROOT)) * fit
 
 
@@ -1041,12 +1043,12 @@ func hatted(on: bool) -> void:
 			if m and m.resource_name.contains("HairBack") and _dyed:
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
-						part.set_shader_parameter("tuck", SCALP_TUCK[look.sex] / _scale if on else 0.0)
+						part.set_shader_parameter("tuck", SCALP_TUCK[look.sex] / _scale if on or brim > 0.0 else 0.0)
 			if m and m.resource_name.contains("Body_00_SKIN") and _dyed:
 				var bare := 0.0 if _bald else TUCK
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
-						part.set_shader_parameter("skull_tuck", (SCALP_TUCK[look.sex] + SKULL_UNDER if on else bare) / _scale)
+						part.set_shader_parameter("skull_tuck", (SCALP_TUCK[look.sex] + SKULL_UNDER if on or brim > 0.0 else bare) / _scale)
 						part.set_shader_parameter("helm_tuck", JAW_TUCK / _scale if on else 0.0)
 
 

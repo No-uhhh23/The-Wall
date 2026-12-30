@@ -5037,6 +5037,15 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
 
 ### Men's clothes, shields, and what this check leaves open (Dec 22)
+- **Helmets and foreheads, Dec 30 (Noah: head and helmet "nowhere near similar", foreheads too big). What the next lines say about tucks and room is older.**
+  Head pieces of armour are now cut for the VRoid heads: `Cut.worn` (tools/sculpt/tailor.py) carries heights drawn for the sculpted face to where
+  the worn face has eyes and brows, `_round_skull` widens the surface to the worn skull. Both live in one box, `CharacterLook.SCULPT_HEAD`, which
+  `ArmorBuilder.helm_fit` stretches over the head, so a new head model only needs `Cut.FACE` checked. Wide hats (`HATS`) keep the old cut and `HAT_ROOM`.
+  Rebuild: `bash tools/sculpt/bake_people.sh <set> --slot=head`, then `bake_far_people.gd` and `tests/items_icons.gd`.
+  The wearer's own hair shows in open helms (`ArmorBuilder.OPEN_FACED`) and under crowns (`CROWNS`, with the band's height): `press_in` in
+  vrm_bald.gdshaderinc draws it in to the same skull shape. Tidescale and sunforged lost their built-in wigs for it.
+  Hairlines of the seven grown men's cuts start at `FRONT` in men_hair.gd (8, was 18); the parted ponytail was lowered with `tools/lower_parting.py`;
+  a man of 52 to 74 is bald 1 time in 8. Look: `tests/head_shots.gd` (every haircut, or `--sets=all`; ~1 min).
 - Helmets: look at them with `tests/helm_shots.gd` (all sets, four sides, any hairstyle, both sexes). Under a helm the scalp, the skull and the
   skin behind the jaw are drawn in (`VrmBody.hatted`: SCALP_TUCK, SKULL_UNDER, JAW_TUCK); helm width is `ArmorBuilder.HELM_ROOM`. A helm that is
   wrapped only up to v .985 has a hole on top: end it with `o.close(...)` in `armory.py`.
