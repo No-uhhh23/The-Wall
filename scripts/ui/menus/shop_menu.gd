@@ -874,6 +874,7 @@ func _write_detail() -> void:
 				if absf(d) > 0.001:
 					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
 					diff.add_theme_color_override("font_color", UiTheme.C.good if (d < 0) == (k in InventoryTab.LOWER_IS_BETTER) else UiTheme.C.bad)
+					diff.text += " better" if (d < 0) == (k in InventoryTab.LOWER_IS_BETTER) else " worse"
 			grid.add_child(diff)
 		_detail.add_child(grid)
 		if not worn.is_empty() and worn.id != it.id:

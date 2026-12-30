@@ -92,6 +92,9 @@ static func _read_all() -> void:
 	fetch([])
 
 
+const PIPS := ["common", "uncommon", "rare", "epic", "legendary"]
+
+
 static func shape_for(it: Dictionary) -> String:
 	var wt: String = it.get("weapon_type", "")
 	if wt != "":
@@ -130,6 +133,11 @@ func mark(id: StringName, mine := true) -> void:
 func _draw() -> void:
 	_draw_icon()
 	var k := clampf(minf(size.x, size.y) / 38.0, 0.8, 1.4)
+	# How rare it is, by count as well as by colour: none for common, four for legendary.
+	for i in PIPS.find(item.get("rarity", "common")) if not item.is_empty() else 0:
+		var at := Vector2(1.5, 2.0 + i * 7.0) * k
+		UiTheme.draw_diamond(self, at, 4.0 * k, Color(0.03, 0.025, 0.05, 0.9))
+		UiTheme.draw_diamond(self, at, 2.7 * k, UiTheme.rarity_color(item.rarity).lerp(UiTheme.C.ivory, 0.3))
 	if starred:
 		_draw_star(Vector2(size.x - 1.0, 1.0), 6.0 * k)
 	if better:

@@ -18,7 +18,7 @@ const RADIUS_TOWN := 65.0
 const RADIUS_CAVE := 48.0
 const RADIUS_BEYOND := 150.0
 ## Markers that wait on the rim when they are too far away to fit.
-const RIM_KINDS := ["quest", "pin", "fallen", "robber", "home", "treasure"]
+const RIM_KINDS := ["quest", "pin", "fallen", "robber", "home", "treasure", "heart"]
 
 var hud: EssentialsHud
 var beyond := false
@@ -203,6 +203,11 @@ func _draw_over() -> void:
 	var rim_col: Color = UiTheme.C.crimson_bright if _danger else gold
 	_over.draw_arc(c, r, 0, TAU, 96, rim_col, 3.2 if _danger else 1.6, true)
 	_over.draw_arc(c, r - 3.5, 0, TAU, 96, Color(rim_col, 0.3), 1.0, true)
+	if _danger:      # and teeth all round it, for who can't tell the red
+		for i in 24:
+			var d := Vector2.from_angle(TAU * i / 24.0)
+			var n := d.orthogonal() * 3.6
+			_over.draw_colored_polygon(PackedVector2Array([c + d * (r - 1.0) + n, c + d * (r - 8.0), c + d * (r - 1.0) - n]), rim_col)
 	var turn := deg_to_rad(-hud.heading())
 	for i in 4:
 		var d := Vector2(0, -1).rotated(turn + i * PI * 0.5)
@@ -232,15 +237,10 @@ func _draw_over() -> void:
 func _mark(c: Vector2, offset: Vector2, turn: float, kind: String) -> void:
 	var at := to_map(offset, turn)
 	var rim := SIZE * 0.5 - 9.0
-	var col: Color = EssentialsHud.MARKER_COLORS.get(kind, UiTheme.C.ivory)
-	var s := 5.0
+	var s := 8.0 if kind == "quest" else 6.5
 	if at.length() > rim:
 		if not kind in RIM_KINDS:
 			return
 		at = at.normalized() * rim
-		s = 4.0
-	if kind == "treasure":
-		TreasureMaps.draw_x(_over, c + at, s + 1.0, col, Color(0.05, 0.04, 0.07, 0.9))
-		return
-	UiTheme.draw_diamond(_over, c + at, s + 2.0, Color(0.05, 0.04, 0.07, 0.9))
-	UiTheme.draw_diamond(_over, c + at, s, col)
+	# The nearest gate wears a ring, so it is told from the others without its colour.
+	EssentialsHud.MarkSigns.draw(_over, kind, c + at, s, EssentialsHud.MarkSigns.LIGHT, EssentialsHud.MarkSigns.DARK, kind == "home")
