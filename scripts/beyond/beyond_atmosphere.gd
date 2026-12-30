@@ -63,7 +63,8 @@ var _cur := {}             # blended mood
 var _target := {}
 var _sample_timer := 0.0
 ## Set by scripts/polish/weather.gd while something is blowing: "fog" density to
-## add and its "tint", "sun" and "ambient" multipliers, "cloud" cover, "amount" 0..1.
+## add and its "tint", "sun" and "ambient" multipliers, "cloud" cover, "amount" 0..1,
+## "veil" and "night_air": how much of the night it fills with air of its own colour.
 var weather: Dictionary = {}
 var _lid := -1.0          # the lid of cloud as last set in the sky
 
@@ -230,16 +231,26 @@ func _apply() -> void:
 	if not weather.is_empty():
 		fog_tint = fog_tint.lerp(weather.tint, float(weather.amount) * 0.7)
 	if env:
-		env.fog_light_color = _put("fog", _base("fog", env.fog_light_color), fog_tint)
-		env.fog_density = _put("density", _base("density", env.fog_density), (_cur.density + float(weather.get("fog", 0.0))) / NEUTRAL.density)
+		# After dark the far land melts into the sky behind it, and the moon does not light up the fog.
+		var night := maxf(WorldTime.night_amount(WorldTime.hour()), _cur.dark) if _clock else 0.0
+		var veil := float(weather.get("veil", 0.0)) * night
+		var fog_color: Color = _base("fog", env.fog_light_color)
+		var fog_light := fog_tint
+		var thick: float = (_cur.density + float(weather.get("fog", 0.0))) / NEUTRAL.density
+		var density: float = _base("density", env.fog_density)
+		if veil > 0.0:      # a snowstorm is as thick by night as by day, and lit by its own snow
+			var air: Vector3 = weather.night_air / maxf(float(weather.veil), 0.001) / maxf(env.fog_light_energy, 0.01)
+			var own := Color(air.x, air.y, air.z).linear_to_srgb()
+			fog_light = fog_light.lerp(Color(own.r / maxf(fog_color.r, 0.01), own.g / maxf(fog_color.g, 0.01), own.b / maxf(fog_color.b, 0.01)), veil)
+			thick = lerpf(thick, maxf(thick, (_cur.density + float(weather.fog)) / maxf(density, 0.00001)), veil)
+		env.fog_light_color = _put("fog", fog_color, fog_light)
+		env.fog_density = _put("density", density, thick)
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
-		# After dark the far land melts into the sky behind it, and the moon does not light up the fog.
-		var night := maxf(WorldTime.night_amount(WorldTime.hour()), _cur.dark) if _clock else 0.0
-		env.fog_aerial_perspective = lerpf(0.65, 0.95, night)
+		env.fog_aerial_perspective = lerpf(lerpf(0.65, 0.95, night), 0.1, veil)
 		env.fog_sun_scatter = 0.45 * (1.0 - smoothstep(0.0, 0.45, night))
-		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)))
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")
