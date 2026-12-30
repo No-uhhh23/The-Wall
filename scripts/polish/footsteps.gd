@@ -6,6 +6,12 @@ extends Node
 const Foley := preload("res://scripts/polish/foley.gd")
 const Underfoot := preload("res://scripts/polish/ground_underfoot.gd")
 const NEAR := 13.0
+## Where in its half turn a foot meets the ground, walking and running (tests/step_contact.gd):
+## PI/2 is the leg furthest forward, still in the air at a run.
+const DOWN_WALK := 0.62 * PI
+const DOWN_RUN := 0.78 * PI
+## Under everything else you do (Noah, Dec 30: steps drowned the rest).
+const LEVEL := -12.0
 
 var player: Node3D
 var last_surface := ""
@@ -17,6 +23,10 @@ var _patches: Array = []      # rugs and paths close to you
 var _scan := 0.0
 var _pool: Array[AudioStreamPlayer3D] = []
 var _next := 0
+var _own: Array[AudioStreamPlayer] = []     # your own feet
+var _own_next := 0
+var _turn: Dictionary = {}    # body id -> [phase, seconds since it last moved, radians a second]
+var _lead := 0.03
 
 
 func _ready() -> void:
@@ -26,8 +36,11 @@ func _ready() -> void:
 		p.unit_size = 5.0
 		p.max_distance = 22.0
 		p.max_polyphony = 1
+		p.attenuation_filter_db = -8.0      # far steps lose a little air, not all of it
 		add_child(p)
 		_pool.append(p)
+	for i in 4:
+		_own.append(Foley.close_player(self))
 
 
 func _process(delta: float) -> void:
@@ -36,6 +49,7 @@ func _process(delta: float) -> void:
 	_scan -= delta
 	if _scan <= 0.0:
 		_scan = 0.7
+		_lead = Foley.lead()
 		_who = [player]
 		for n in get_tree().get_nodes_in_group("npcs"):
 			if n is Adventurer and (n as Node3D).global_position.distance_squared_to(player.global_position) < NEAR * NEAR:
@@ -49,12 +63,28 @@ func _process(delta: float) -> void:
 		if _foot.size() > 40:
 			_foot.clear()
 			_air.clear()
+			_turn.clear()
 	for b in _who:
 		if is_instance_valid(b) and b is Adventurer:
-			_walk(b as Adventurer)
+			_walk(b as Adventurer, delta)
 
 
-func _walk(b: Adventurer) -> void:
+## Where the legs will be when a sound started now is heard.
+func _ahead(id: int, phase: float, delta: float) -> float:
+	var t: Array = _turn.get_or_add(id, [phase, 0.0, 0.0])
+	t[1] += delta
+	if phase != t[0]:       # people further off move their legs only every few frames
+		var rate: float = (phase - float(t[0])) / maxf(float(t[1]), 0.001)
+		if absf(rate) < 30.0:      # not the wrap
+			t[2] = lerpf(t[2], rate, 0.5)
+		t[0] = phase
+		t[1] = 0.0
+	elif t[1] > 0.2:
+		t[2] = 0.0
+	return phase + (float(t[1]) + _lead) * float(t[2])
+
+
+func _walk(b: Adventurer, delta: float) -> void:
 	var id := b.get_instance_id()
 	var grounded := b.is_on_floor()
 	if not grounded and not b.swimming:
@@ -62,7 +92,13 @@ func _walk(b: Adventurer) -> void:
 		return
 	var fell := float(_air.get(id, 0.0))
 	_air[id] = 0.0
+	if b.look == null:
+		return
+	# The left foot comes down first in its turn, the right half a turn later.
+	var at := _ahead(id, b.look._phase, delta)
+	var half := floori((at - lerpf(DOWN_WALK, DOWN_RUN, b.look._run)) / PI)
 	if grounded and fell < -4.0:
+		_foot[id] = half
 		# Both feet, one just after the other, heavier the longer the fall.
 		var on := surface_under(b)
 		var hard := clampf(linear_to_db(-fell / 9.0), -12.0, 0.0) - 1.0
@@ -71,12 +107,13 @@ func _walk(b: Adventurer) -> void:
 			if is_instance_valid(b) and is_inside_tree():
 				_step(on, b, hard - 3.0, 0.9))
 	var v := Vector2(b.velocity.x, b.velocity.z).length()
-	if b.look == null or v < 0.9:
+	if v < 0.9:
 		return
-	# The left foot comes down at PI/2, when its leg is furthest forward, the right half a turn later.
-	var half := floori((b.look._phase - PI * 0.5) / PI)
-	if half == int(_foot.get(id, half)):
-		_foot[id] = half
+	var on_by := half - int(_foot.get_or_add(id, half))
+	if on_by == 0:
+		return
+	# Slowing down pulls the look ahead back over a foot already heard: that is no step.
+	if absi(on_by) <= 2 and signf(on_by) != signf(float(_turn[id][2])):
 		return
 	_foot[id] = half
 	if not grounded:
@@ -96,10 +133,19 @@ func _step(on: String, b: Node3D, db: float, pitch: float) -> void:
 	var take := Foley.step(on)
 	if take == null:
 		return
+	db += LEVEL + float(Foley.GROUND.get(on, 0.0))
+	if b == player:
+		var o := _own[_own_next]
+		_own_next = (_own_next + 1) % _own.size()
+		o.stream = take
+		o.volume_db = db
+		o.pitch_scale = pitch
+		o.play()
+		return
 	var p := _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	p.stream = take
-	p.volume_db = db + float(Foley.GROUND.get(on, 0.0))
+	p.volume_db = db
 	p.pitch_scale = pitch
 	p.global_position = b.global_position
 	p.play()

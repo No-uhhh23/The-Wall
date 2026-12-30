@@ -4447,8 +4447,14 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
-- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
-  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+- Dec 30, Noah: steps and hooves far too loud, late, "like from underwater". They were nearly all bass
+  (nothing over 500 Hz on wood, stone, hooves), so `build.py` now opens dull recordings up (`TONE`) and
+  makes the heel the loudest moment. Sounds start `Foley.lead()` before the foot lands; the slider "Wireless
+  speaker delay" (`speaker_delay`) adds to it. Your own feet and mount use plain players: a 3D one waits for
+  the physics tick and cuts the highs. Volume: `LEVEL` in footsteps.gd and mount_sounds.gd. Check:
+  `tests/step_contact.gd` + `.py` (records a walk and a ride; how loud, how clear, how late).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, effects at 90%): steps -51 (slow walk) to
+  -40 (sprint), hooves -44 to -37 (Dec 30); water steps about -42 to -38, wading -40 to -36, strokes -32 to -28, jumping in -27
   to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.

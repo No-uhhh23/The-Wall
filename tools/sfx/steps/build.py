@@ -36,38 +36,49 @@ BONES = "bones-rattle/%d.ogg"
 SURFACES = {
     "grass":  [8, .42, 90, 11000, ["fsd/413036.wav"] + ["@" + OGA_GRASS % n for n in (1, 2, 3, 8, 9)]],
     "straw":  [7, .42, 110, 12000, ["fsd/370931.wav", "fsd/319206.wav"]],
-    "dirt":   [6, .40, 70, 6500, ["fsd/353799.wav"]],
+    "dirt":   [6, .40, 70, 12000, ["fsd/353799.wav"]],
     "leaves": [8, .48, 110, 13000, ["fsd/207125.wav"]],
     "forest": [8, .45, 80, 13000, ["fsd/264470.wav"]],
     "gravel": [8, .42, 100, 12000, ["fsd/398778.wav"]],
     "cobble": [6, .33, 80, 9000, ["@" + STONE % n for n in ("L1", "L2", "L3", "R1", "R2", "R3")]],
-    "stone":  [8, .32, 70, 8000, ["fsd/403167.wav"]],
+    "stone":  [8, .32, 70, 13000, ["fsd/403167.wav"]],
     "rock":   [8, .34, 80, 9000, ["fsd/166295.wav", "fsd/166306.wav"]],
-    "wood":   [8, .34, 60, 8000, ["fsd/405112.wav"]],
-    "bridge": [8, .42, 55, 8000, ["fsd/152785.wav"]],
-    "carpet": [8, .30, 60, 5000, ["fsd/234855.wav"]],
+    "wood":   [8, .34, 60, 13000, ["fsd/405112.wav"]],
+    "bridge": [8, .42, 55, 13000, ["fsd/152785.wav"]],
+    "carpet": [8, .30, 60, 8000, ["fsd/234855.wav"]],
     "snow":   [8, .48, 80, 11000, ["fsd/215137.wav"]],
     "ice":    [8, .40, 100, 12000, ["fsd/379019.wav"]],
     "sand":   [6, .36, 90, 8000, ["@" + SAND % n for n in ("L1", "L2", "L3", "R1", "R2", "R3")]],
     "mud":    [8, .50, 80, 9000, ["fsd/30934.wav", "fsd/85604.wav"]],
-    "ash":    [8, .42, 70, 3200, ["fsd/187381.wav"]],
+    "ash":    [8, .42, 70, 7000, ["fsd/187381.wav"]],
     "glass":  [8, .34, 200, 13000, ["fsd/336622.wav"]],
     "bone":   [8, .25, 120, 9000, ["@" + BONES % n for n in range(10)]],
-    "metal":  [5, .40, 70, 8000, ["@fsd/421134.wav", "@fsd/421147.wav", "fsd/50724.wav"]],
+    "metal":  [5, .40, 70, 12000, ["@fsd/421134.wav", "@fsd/421147.wav", "fsd/50724.wav"]],
     "water":  [6, .55, 90, 11000, ["@fsd/204014.wav", "@fsd/204013.wav", "@fsd/204018.wav", "@fsd/204017.wav", "@fsd/270423.wav", "fsd/249911.wav"]],
     "wade":   [6, .85, 80, 5500, ["fsd/256316.wav"]],
     # What a mount brings to any ground (scripts/polish/mount_sounds.gd): a hoof on earth, a hoof
-    # on stone (high cut low, or it knocks like a stick on bone), a soft paw, and claws.
-    "hoof":      [8, .20, 55, 4000, ["fsd/237309.wav", "fsd/41180.wav"]],
-    "hoof_hard": [8, .20, 80, 2600, ["fsd/23500.wav", "fsd/173159.wav"]],
-    "paw":       [8, .22, 60, 2600, ["fsd/414350.wav", "fsd/231419.wav"]],
+    # on stone (never sharper than HOOF, or it knocks like a stick on bone), a soft paw, and claws.
+    "hoof":      [8, .20, 55, 8000, ["fsd/237309.wav", "fsd/41180.wav"]],
+    "hoof_hard": [8, .20, 80, 7000, ["fsd/23500.wav", "fsd/173159.wav"]],
+    "paw":       [8, .22, 60, 8000, ["fsd/414350.wav", "fsd/231419.wav"]],
     "claw":      [8, .16, 400, 6500, ["fsd/398731.wav"]],
 }
 # Laid under a surface: (other surface, dB). Crushed crystal still has a floor under it.
 # One beat each: the takes with the least of a second foot in them.
 SINGLE = ("hoof", "hoof_hard", "paw", "claw")
-UNDER = {"hoof_hard": ("hoof", 0.0), "paw": ("hoof", -5.0), "glass": ("stone", -5.0), "bone": ("dirt", -4.0), "rock": ("cobble", -9.0)}
+UNDER = {"hoof_hard": ("hoof", -4.0), "paw": ("hoof", -8.0), "glass": ("stone", -5.0), "bone": ("dirt", -4.0), "rock": ("cobble", -9.0)}
 OUT_NAME = {"water": "audio/water/step_%d.ogg", "wade": "audio/water/wade_%d.ogg", **{n: "audio/foley/hooves/" + n + "_%d.ogg" for n in SINGLE}}
+
+
+# How a footfall's sound is spread, dB per octave band from 40 Hz to 16 kHz. A
+# recording duller than this is opened up: its boom goes down, its touch comes up
+# (Noah, Dec 30: "like listening to them from underwater"; hooves, wood and stone had
+# nothing over 500 Hz). One that is clear already keeps its own colour.
+BANDS = [40, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+CLEAR = [-18, -11, -8, -6, -6, -8, -11, -17]
+SOFT = [-18, -11, -7, -6, -7, -10, -15, -24]          # carpet, ash, snow
+HOOF = [-14, -8, -6, -6, -8, -11, -16, -26]
+TONE = {**{n: SOFT for n in ("carpet", "ash", "snow")}, **{n: HOOF for n in ("hoof", "hoof_hard", "paw")}}
 
 
 def load(path):
@@ -146,7 +157,7 @@ def shape(x, longest):
     """Trims the silence, ends the take softly."""
     db, n = env(x)
     # Starts at the touch, not at the rustle before it: the sound must meet the foot.
-    a = max(0, np.argmax(db > db.max() - 9) * n - int(.008 * SR))
+    a = max(0, np.argmax(db > db.max() - 6) * n - int(.004 * SR))
     end = np.argmax(db)                              # up to the first real silence
     for i in range(end, len(db)):
         if db[i] > db.max() - 30:
@@ -155,10 +166,31 @@ def shape(x, longest):
             break
     b = min(len(x), (end + 1) * n + int(.03 * SR), a + int(longest * SR))
     x = x[a:b].copy()
-    i, o = int(.003 * SR), min(int(.09 * SR), len(x) // 2)
+    # The heel is the beat. A toe that lands louder after it makes the whole step sound late.
+    k = int(.06 * SR)
+    if len(x) > k + 800:
+        late = min(1.0, .55 * abs(x[:k]).max() / (abs(x[k:]).max() + 1e-9))
+        x[k:] *= np.interp(np.arange(len(x) - k), [0, .02 * SR], [1, late])
+    i, o = int(.002 * SR), min(int(.09 * SR), len(x) // 2)
     x[:i] *= np.linspace(0, 1, i)
     x[-o:] *= np.cos(np.linspace(0, np.pi / 2, o)) ** 2
     return x
+
+
+def clear(got, tone):
+    """The same filter on all takes of a surface, so that together they are as clear as `tone`."""
+    f = np.fft.rfftfreq(65536, 1 / SR)
+    P = sum(abs(np.fft.rfft(x, 65536)) ** 2 / (x ** 2).sum() for x in got)
+    have = [10 * np.log10(P[(f >= a) & (f < b)].sum() / P[(f >= 40) & (f < 16000)].sum() + 1e-9) for a, b in zip(BANDS, BANDS[1:])]
+    d = np.array(tone) - np.array(have)
+    mid = np.sqrt(np.array(BANDS[:-1]) * np.array(BANDS[1:]))
+    d = np.where(mid < 500, np.clip(d, -16, 0), np.clip(d, 0, 15))
+    out = []
+    for x in got:
+        n = 2 * len(x) + 4096
+        g = np.interp(np.log(np.fft.rfftfreq(n, 1 / SR) + 1), np.log(mid), d)
+        out.append(np.fft.irfft(np.fft.rfft(x, n) * 10 ** (g / 20), n)[:len(x)])
+    return out
 
 
 def look(x):
@@ -203,7 +235,13 @@ def takes(name):
         x = band(load(r.lstrip("@")), lo, hi)
         x = clean(x)
         x /= abs(x).max() + 1e-9
-        got += [shape(y, longest) for y in ([x] if single else footfalls(x, longest))]
+        got += [x] if single else footfalls(x, longest)
+    # First the tone, then the cut: what is loud, and so where the touch is, depends on it.
+    if name not in ("water", "wade", "claw"):
+        got = clear(got, TONE.get(name, CLEAR))
+    got = [shape(y, longest) for y in got]
+    if name not in SINGLE:
+        got = [g for g in got if len(g) > .1 * SR]
     if name in SINGLE:
         got = [one(g) for g in got]
         got = sorted(got, key=len)[-max(want, len(got) // 2):]
@@ -211,6 +249,8 @@ def takes(name):
         L = np.array([look(g) for g in got])
         far = (abs(L - np.median(L, 0)) / (np.median(abs(L - np.median(L, 0)), 0) + .05)).max(1)
         got = [got[i] for i in sorted(np.argsort(far)[:want])]
+    if name in SINGLE and name in TONE:              # the takes kept are duller than all of them were
+        got = clear(got, TONE[name])
     return [even(g) for g in got]
 
 

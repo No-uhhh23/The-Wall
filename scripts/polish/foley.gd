@@ -104,6 +104,22 @@ static func stream(name: String) -> AudioStream:
 	return s
 
 
+## How long before a foot comes down its sound must start, to be heard with it (s): the
+## way to the speaker, the take's own rise, and what the player says a wireless speaker adds.
+static func lead() -> float:
+	return minf(AudioServer.get_output_latency(), 0.1) + 0.012 + float(GameSettings.get_value("speaker_delay"))
+
+
+## Your own feet, and those of the mount under you, are not somewhere in the world but
+## with you: a plain player starts at once (one in 3D waits for the next physics tick)
+## and takes nothing off the top, where a step is clear.
+static func close_player(parent: Node) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus()
+	parent.add_child(p)
+	return p
+
+
 static func bus() -> StringName:
 	return &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
 

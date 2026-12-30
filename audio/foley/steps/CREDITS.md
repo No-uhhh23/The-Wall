@@ -1,6 +1,6 @@
 # Footstep recordings
 
-Real footsteps, cut into single steps, cleaned, filtered and made equally loud by
+Real footsteps, cut into single steps, cleaned, filtered, made clearer and made equally loud by
 `tools/sfx/steps/build.py`. The freesound clips come from the FSD50K dataset; each keeps
 its own licence. The `water` steps are `audio/water/step_*.ogg`, and `wade_*.ogg` lie beside them.
 
