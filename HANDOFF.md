@@ -103,7 +103,7 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   Grey Goose and the gem booth face each other: `town/places/market_yard.gd` (STOP, handcart, weighing beam, goods, and
   ERRANDS: where townspeople stand and what they look at). The paving reaches the doors through `Places.PAVED`. Nine of the
   24 strangers (`main.gd` SHOPPERS) do errands there from 8:30 to 18:30 (`npc_brain.gd`, `_free_errand`). His line changed and
-  is recorded. Test: `tests/market_stop_test.gd` (stop, boot, street, doors, standing places, how many people).
+  is recorded. After moving anything there also run `street_clear_test`. Test: `tests/market_stop_test.gd` (stop, boot, street, doors, standing places, how many people).
   `doors_test` run with `--fixed-fps 60` fails its last check on main too; run it without.
 - **Jump presses are forgiven** (`adventurer.gd` `_late_jump`, `_early_jump`; the player on foot only): up to 7 ticks after an edge, up to 9 before landing. Counted in physics ticks, and an early
   press needs `hands_on` (PlayerController ran this very tick), so nothing jumps after a menu, talk, stun or scene. Test: `tests/jump_forgiven_test.gd`.
