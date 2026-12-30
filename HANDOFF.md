@@ -114,6 +114,12 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Nothing told by colour alone (item 122; Noah is colour-blind): attack marks differ by their line (`MobTelegraphs.Line`: plain =
+  block, double = parry or roll, barbed = roll away; `_edge` paints it, `_line_of` picks it) and the "!" stands until the blow.
+  Rarity is 0 to 4 small diamonds (`UiTheme.draw_pips`, drawn by every ItemGlyph; `UiTheme.pips` beside plain text) and the same
+  diamonds stand in the light over loot, with the bag's arrow under them for "better than yours" (`pips` in loot_beam.gdshader).
+  Better or worse in a comparison is an arrow (`UiTheme.difference`). New things of either kind must do the same.
+  Pictures in 1 min: /mnt/project-files/overnight/tools/marks122.gd, bag122.gd, fight122.gd. Test: combat_depth_test.
 - People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
   the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
   (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,

@@ -440,7 +440,7 @@ static func _disc_tex(line := Line.PLAIN) -> Texture2D:
 	var tex := _have(key)
 	if tex:
 		return tex
-	var n := 128
+	var n := 256      # the widest marks there are, seen from close by
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in n:
 		for x in n:
