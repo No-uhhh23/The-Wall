@@ -1779,7 +1779,8 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
   (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
   a fade and `_place_player`, no reload). Never beyond -> outpost.
-  Beyond map lists only found gates; outpost map marks sealed shafts.
+  Only open gates show on the maps, minimap and compass; the way home is named
+  after the nearest one (`GateLocks.nearest_open`; Noah, Dec 30).
 - Test: `tests/gate_locks_test.gd` (headless).
 - Shaft positions (Noah, Dec 20: "scattered, no signs, players memorize"):
   `OutpostBuilder.SHAFT_XS` = -248, -226, -188, -167, -112, -52, -18, 4, 40,
@@ -1787,7 +1788,7 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   west to east in the order of `_spawns_west_to_east()`. Everything follows
   them (Wall holes, tunnel rock, ring road, trails, town cache key, the
   secret crack between the 5th and 6th). Ring-road signposts removed. The
-  outpost map lists only shafts whose gate you have found. For the forest
+  outpost map lists only shafts whose gate is open. For the forest
   and town blending (PC thread): keep ~13 m clear in front of each mouth.
 - Ideas not done: a seal-break sound and burst, a sealed icon on the map,
   blocking outpost fast travel during a duel.
@@ -3092,7 +3093,7 @@ thread is adding those on its side with `WorldTime.is_night()`).
 
 Top right corner, in the outpost, the cave and beyond. Turns with the camera
 (up = where you look, red N = north). `EssentialsHud` makes it and shares its
-compass markers; gates come from `GateLocks.is_known`, so unfound ones stay
+compass markers; gates come from `GateLocks.is_open`, so locked ones stay
 hidden (the blue diamond is the nearest open gate home). Switch: Keys &
 accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground
@@ -5290,7 +5291,12 @@ Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. Th
   its relief (view space); `TOON_SELF_SHADE` = bodies; `TOON_THIN` = left out (leaves, blades, ground, the Wall's rough
   rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
 - `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
-Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute; `--lines=0` shows it without ink lines).
+Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
+- The sun's `light_angular_distance` is 0 (sun_rig.tscn): any more and Godot draws shadows that widen with distance through a
+  dither, which speckles wide shade under a low sun and costs more. `shadow_blur` keeps the edges soft.
+- Noah then chose to lose the dark outlines too, on people, creatures, things and buildings. `ArtStyle.INK_LINES` is off, so
+  `ArtStyle.outline()` gives null and no second pass is drawn; older notes about ink lines describe that switch turned on.
+  The finishing pass has no lines at all (they and its turf pass were taken out). The Voidborn's glowing rim stays: it is not ink.
 
 ## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
 - Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).

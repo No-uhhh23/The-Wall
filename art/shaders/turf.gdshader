@@ -12,8 +12,6 @@ shader_type spatial;
 // UV.y    height along the blade         NORMAL   direction of this edge
 // CUSTOM0 blade root x, z, half width, phase
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx, world_vertex_coords;
-// Marks its pixels, so the finishing pass draws no ink lines on it.
-stencil_mode write, compare_always, 2;
 
 #include "res://art/shaders/include/terrain_common.gdshaderinc"
 #include "res://art/shaders/include/trail_mask.gdshaderinc"
