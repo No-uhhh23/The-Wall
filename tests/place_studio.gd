@@ -73,7 +73,7 @@ func _run() -> void:
 		var site := HomesteadSite.new()
 		town.add_child(site)
 		if manor != "":
-			_own(manor)
+			own(manor)
 		await site.setup(town, null)
 		if site.home:
 			frames["Manor"] = site.home.global_transform
@@ -124,7 +124,7 @@ func _run() -> void:
 
 ## Owns a plot, built up to a stage: 0 the cottage, 1-4 rooms round the hall, 5 the second storey, 6-8 rooms
 ## upstairs. "work": the next step is being built.
-func _own(what: String) -> void:
+static func own(what: String) -> void:
 	var w := what.split(",")
 	PlayerData.gold = 1000000
 	for i in Homestead.PLOTS.size():
