@@ -57,7 +57,7 @@ func _run() -> void:
 			break
 	var st: Dictionary = {}
 	for s in om.stands:
-		if s.shop.id == "stall_plate":
+		if s.shop.id == "fletcher":
 			st = s
 	if st.is_empty():
 		print("stands: ", om.stands.map(func(s: Dictionary) -> String: return s.shop.id))

@@ -1257,14 +1257,34 @@ func _build_market() -> void:
 		var ya := 4.6
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
-		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
-		posts.append(["string", Vector3(pa.x, ga, pa.y), ya, Vector3(pb.x, gb + ya, pb.y)])
-		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
+		var on := tm
+		if _through_house("Tailor", Vector3(pa.x, 0, pa.y), Vector3(pb.x, 0, pb.y), 1.3):
+			on = TownMesh.new()      # drawn and thrown away: the dice again
+		TownProps.MarketStall.pole(on, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
+		if on == tm:
+			posts.append(["string", Vector3(pa.x, ga, pa.y), ya, Vector3(pb.x, gb + ya, pb.y)])
+		TownProps.bunting(on, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
 	tm.one_shadow = true
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+
+
+## Does the straight line from a to b come within r of this house, seen from above?
+func _through_house(named: String, a: Vector3, b: Vector3, r: float) -> bool:
+	var home := building_named(named)
+	if home.is_empty():
+		return false
+	for f: Array in footprints:
+		if (f[0] as Vector2).distance_to(Vector2(home.node.position.x, home.node.position.z)) > 0.1:
+			continue
+		for k in 21:
+			var p := a.lerp(b, k / 20.0)
+			var d := (Vector2(p.x, p.z) - (f[0] as Vector2)).rotated(f[2])
+			if absf(d.x) < f[1].x + r and absf(d.y) < f[1].y + r:
+				return true
+	return false
 
 
 static func _standing(st: Dictionary) -> bool:

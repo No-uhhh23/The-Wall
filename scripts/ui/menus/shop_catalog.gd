@@ -12,7 +12,7 @@ extends RefCounted
 ## Shop keys:
 ##   id, keeper (name), title (shown under the name), greeting,
 ##   building (marker prefix) or stall (sign text),
-##   staff: true = not the one behind the counter: stands somewhere free in the same room,
+##   staff: true = not the one behind the counter: stands somewhere free in the same room, or `at` (in the house's own frame),
 ##   sex, class, features (face, hair, height; see VrmBody), wear (armour ids):
 ##     how the keeper looks. Left out, they follow from the name and id.
 ##   woken: what they say when rung for at night, instead of OutpostMerchants.WOKEN.
@@ -123,7 +123,7 @@ const SHOPS := [
 		"sells": [], "stock_size": 0,
 		"buys": ["loot", "map"], "buy_rate": 1.0},
 	# Lily's help in the shop. When you are Lily she is the one who still sells tonics.
-	{"id": "stall_brews", "keeper": "Linnet", "title": "Moss & Wildflower  ·  tonics", "building": "Apothecary", "staff": true,
+	{"id": "stall_brews", "keeper": "Linnet", "title": "Moss & Wildflower  ·  tonics", "building": "Apothecary", "staff": true, "at": Vector3(-2.0, 0.06, 2.2),      # by the window seat, out of Lily's way
 		"greeting": "Two for the road, one for the way back.",
 		"sells": [{"ids": [&"minor_tonic", &"greater_tonic"]}], "stock_size": 2,
 		"buys": ["consumable"], "buy_rate": 0.5},

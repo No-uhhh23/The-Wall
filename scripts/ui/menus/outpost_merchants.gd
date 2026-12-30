@@ -20,6 +20,8 @@ const Foley := preload("res://scripts/polish/foley.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
+## The same for those beside the counter, so that they never come before whoever is behind it.
+const STAFF_RANGE := 2.0
 ## How far behind their stall's mark (1.2 m out from its middle) a keeper stands.
 const STALL_STEP := 1.12
 ## Counters close for the night, but a bell on them wakes the keeper: nobody
@@ -90,7 +92,7 @@ func _find_stands() -> void:
 			var home := _find_building(town, shop.building)
 			if home.is_empty():
 				continue
-			var spot := _free_spot(home)
+			var spot: Vector3 = (home.node as Node3D).global_transform * (shop.at as Vector3) if shop.has("at") else _free_spot(home)
 			if spot == Vector3.INF:
 				push_warning("no room for %s in %s" % [shop.keeper, shop.building])
 				continue
@@ -119,7 +121,7 @@ func _find_building(town: Node, named: String) -> Dictionary:
 
 
 ## Somewhere on the ground floor for one more to stand: nothing solid there, out of the way between the door and
-## the counter, not on top of anybody, and near enough to the door's side to be seen on coming in.
+## the counter, not on top of anybody, and in sight of whoever comes in.
 func _free_spot(home: Dictionary) -> Vector3:
 	var node: Node3D = home.node
 	var marks: Dictionary = node.get_meta("town_markers", {})
@@ -136,6 +138,7 @@ func _free_spot(home: Dictionary) -> Vector3:
 	inward.y = 0.0
 	inward = inward.normalized()
 	var side := inward.cross(Vector3.UP)
+	var customer := counter - inward * 1.6
 	var body := CapsuleShape3D.new()
 	body.radius = 0.42
 	body.height = 1.5
@@ -161,9 +164,12 @@ func _free_spot(home: Dictionary) -> Vector3:
 			var near := INF
 			for t: Vector3 in taken:
 				near = minf(near, t.distance_to(p))
-			if near < 1.7:
+			if near < 1.7 or p.distance_to(customer) < 2.2:      # (E is for the counter there)
 				continue
-			var worth := minf(near, 3.0) - 0.25 * p.distance_to(door)
+			# best a step to the side of the counter's front, with nothing hiding them from who comes in
+			var worth := minf(near, 2.4) - 0.5 * p.distance_to(counter - inward * 1.2)
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(door + inward * 1.2 + Vector3(0, 1.5, 0), p + Vector3(0, 1.0, 0), 1)).is_empty():
+				worth -= 3.0
 			if worth > most:
 				most = worth
 				best = p
@@ -203,14 +209,15 @@ func _yaw_to_door(building: String, at: Vector3) -> float:
 
 func _register(st: Dictionary) -> void:
 	var shop: Dictionary = st.shop
+	var reach := STAFF_RANGE if shop.get("staff", false) else TRADE_RANGE
 	if shop.has("lines"):
-		hosts.call("add_interaction", func() -> Vector3: return st.pos, TRADE_RANGE, func() -> String: return "Talk to %s" % shop.keeper,
+		hosts.call("add_interaction", func() -> Vector3: return st.pos, reach, func() -> String: return "Talk to %s" % shop.keeper,
 			func() -> void: await talk(st),
 			func() -> bool: return not hosts.get("intro_active") and is_instance_valid(st.body))
 		return
 	hosts.call("add_interaction",
 		func() -> Vector3: return st.pos,
-		TRADE_RANGE,
+		reach,
 		func() -> String:
 			if asleep(st):
 				return "Ring for %s" % shop.keeper
