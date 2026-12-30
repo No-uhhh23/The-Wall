@@ -331,10 +331,11 @@ static func cache_store(what: String, fingerprint: Variant, value: Variant) -> v
 	for f in DirAccess.get_files_at(CACHE_DIR):
 		if f.begins_with(what + "_") and CACHE_DIR + "/" + f != path:
 			DirAccess.remove_absolute(CACHE_DIR + "/" + f)
-	var fa := FileAccess.open(path, FileAccess.WRITE)
+	var fa := FileAccess.open(path + ".part", FileAccess.WRITE)
 	if fa:
 		fa.store_buffer(var_to_bytes(value))
 		fa.close()
+		DirAccess.rename_absolute(path + ".part", path)      # whole, or not there
 
 
 ## A job of its own on a worker that no one awaits (started early, read later),
@@ -395,9 +396,12 @@ static func busy() -> bool:
 ## Never all of them (-1): Godot also sorts out what is in view on the workers, so
 ## the picture stands still until the job is done (tests/crew_test.gd). In play a
 ## third of them, the rest is needed for the game.
+static var crew_most := 0      # town_ahead.gd: fewer while somebody looks at the title
+
 static func crew() -> int:
 	var all := OS.get_processor_count()
-	return maxi(all - 2 if screen else all / 3, 1)
+	var most := maxi(all - 2 if screen else all / 3, 1)
+	return mini(most, crew_most) if crew_most > 0 else most
 
 
 ## True while a worker is inside one of this object's methods: freeing it now

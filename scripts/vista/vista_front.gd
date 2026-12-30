@@ -56,6 +56,12 @@ var _bend: FastNoiseLite             # flutes and buttresses: pushes the slopes 
 
 
 func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
+	_prepare(v, mat, detail)
+	if not TownAhead.running() or is_kept():      # or _process() starts it, once the copy of the game has made it
+		_task = WorkerThreadPool.add_task(_work, false, "Vista front")
+
+
+func _prepare(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	vista = v
 	material = mat
 	_ratio = 1.0 + deg_to_rad(HALF_ANGLE * 2.0) / COLS
@@ -77,7 +83,27 @@ func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	_bend.fractal_type = FastNoiseLite.FRACTAL_FBM
 	_bend.fractal_octaves = 3      # nothing finer than the mesh can carry: that made paper triangles
 	_bend.fractal_gain = 0.58
-	_task = WorkerThreadPool.add_task(_work, false, "Vista front")
+
+
+static func is_kept() -> bool:
+	var v := CliffVista.new()
+	var at := path_for(v.world_seed)
+	v.free()
+	return FileAccess.file_exists(at)
+
+
+## Works the land out and keeps it on disk, nothing else (town_ahead.gd, on a thread).
+static func keep() -> void:
+	if is_kept():
+		return
+	var v := CliffVista.new()
+	v._make_noise()
+	v._make_textures()
+	var f: Node3D = (load("res://scripts/vista/vista_front.gd") as GDScript).new()
+	f._prepare(v, null, v._detail_tex)
+	f._work()
+	f.free()
+	v.free()
 
 
 func _exit_tree() -> void:
@@ -88,6 +114,8 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _task == -1 and not _done and (is_kept() or not TownAhead.running()):
+		_task = WorkerThreadPool.add_task(_work, false, "Vista front")
 	if _task != -1:
 		if not WorkerThreadPool.is_task_completed(_task):
 			return
@@ -148,7 +176,11 @@ func sights() -> Array:
 # ---------------------------------------------------------------- worker
 
 func _cache_path() -> String:
-	return "user://vista_front_v%d_%d_%d_%d.bin" % [VERSION, CliffVista.CACHE_VERSION, vista.world_seed, COLS]
+	return path_for(vista.world_seed)
+
+
+static func path_for(world_seed: int) -> String:
+	return "user://vista_front_v%d_%d_%d_%d.bin" % [VERSION, CliffVista.CACHE_VERSION, world_seed, COLS]
 
 
 func _work() -> void:
@@ -185,9 +217,11 @@ func _work() -> void:
 			return
 		_trees.append(_sector_trees(s))
 	if vista.use_cache:
-		var f := FileAccess.open(_cache_path(), FileAccess.WRITE)
+		var f := FileAccess.open(_cache_path() + ".part", FileAccess.WRITE)
 		if f:
 			f.store_var({"h": _h, "sectors": _sectors, "trees": _trees})
+			f.close()
+			DirAccess.rename_absolute(_cache_path() + ".part", _cache_path())      # whole, or not there
 
 
 func _radius(i: int) -> float:
