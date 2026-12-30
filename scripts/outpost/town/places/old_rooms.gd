@@ -350,7 +350,29 @@ static func _shelf(tm: TownMesh, at: Vector3, turn: Basis, nx: int, ny: int, r: 
 					var lean := r.randf_range(-0.16, -0.05) if r.randf() < 0.25 else 0.0
 					_book(tm, Transform3D(Basis(Vector3.BACK, lean) * Basis.from_scale(Vector3(t / 0.07, r.randf_range(0.85, 1.12), 1.0)), Vector3(x0 + i * W + x + t * 0.5, 0.145 + j * H + 0.18, 0.05)), r)
 				x += t + 0.012
-	tm.add_shape(TownMesh.box_shape(Vector3(nx * W, ny * H, D)), Transform3D(Basis(), Vector3(0, ny * H * 0.5, 0)), "stone")
+	# walled up behind, stone on stone: without it the dark inside of the holes is what one sees from outside
+	var back := J.dice(3100 + nx * 7 + ny + roundi(at.x * 10.0))      # dice of its own, so the books stay where they are
+	for j in ny:
+		var i := 0
+		while i < nx:
+			if ny - int(gone[i]) <= j:
+				i += 1
+				continue
+			var first := i
+			while i < nx and ny - int(gone[i]) > j:
+				i += 1
+			var x := x0 + first * W - 0.05
+			var end := x0 + i * W + 0.05
+			while x < end - 0.01:
+				var long := back.randf_range(0.45, 1.05)
+				if end - x - long < 0.35:
+					long = end - x
+				var foot := 0.1 + j * H if j else -0.05
+				var tall := 0.1 + (j + 1) * H - foot
+				Stones.block(tm, Vector3(x + long * 0.5, foot + tall * 0.5, -D * 0.5 - 0.06), Vector3(long - 0.008, tall - 0.008, 0.16 + back.randf_range(-0.02, 0.03)), "ancient_cut",
+					Vector3(back.randfn(0, 0.4), back.randfn(0, 0.6), back.randfn(0, 0.4)), 3, 0.04)
+				x += long
+	tm.add_shape(TownMesh.box_shape(Vector3(nx * W, ny * H, D + 0.12)), Transform3D(Basis(), Vector3(0, ny * H * 0.5, -0.06)), "stone")
 	tm.pop()
 
 
