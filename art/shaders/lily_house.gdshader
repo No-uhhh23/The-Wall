@@ -15,7 +15,7 @@ void fragment() {
 	float calm = abs(v_layer - STONE) < 0.5 ? calm_stone : 0.0;
 	rel.xyz = mix(rel.xyz, vec3(0.5), vec3(calm, calm, calm * 0.7));
 	vec3 col = lifted(texture(surfaces, vec3(UV, v_layer), calm * 3.0).rgb * v_tint);
-	if (quiet > 0.0 && abs(v_layer - METAL) > 0.5) {
+	if (quiet > 0.0 && abs(v_layer - METAL) > 0.5 && v_layer < 29.5) {      // (30 and up were painted for the stores)
 		vec3 broad = lifted(textureLod(surfaces, vec3(UV, v_layer), 5.5).rgb * v_tint);
 		col = mix(col, broad, quiet);
 		rel.xyz = mix(rel.xyz, vec3(0.5), quiet * 0.8);

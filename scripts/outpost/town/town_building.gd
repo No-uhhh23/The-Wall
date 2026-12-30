@@ -182,7 +182,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# kept on the node so a town loaded from the build cache can rebuild this result
 	node.set_meta("town_door", door)
 	node.set_meta("town_markers", gm)
-	if not flights.is_empty():
+	if not flights.is_empty() or spec.get("hall", false):
 		node.set_meta("house", _house_facts())
 	var ws := []
 	for e: Array in window_spots:
@@ -493,7 +493,10 @@ func _railing(a: Vector3, b: Vector3, f: int) -> void:
 func _hidden_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool) -> void:
 	var t := 0.15
 	var parts := [Rect2(-ihw, -ihd, ihw * 2, ihd * 2)]
-	if stair_hole:
+	if spec.get("hall", false) and y > 0.0:      # open to the roof: only what closes the walls where they step out
+		var rim := 0.40 + jetty
+		parts = [Rect2(-ihw, -ihd, ihw * 2, rim), Rect2(-ihw, ihd - rim, ihw * 2, rim), Rect2(-ihw, -ihd, rim, ihd * 2), Rect2(ihw - rim, -ihd, rim, ihd * 2)]
+	elif stair_hole:
 		var sr := _stair_rect()
 		var x1 := minf(sr.x1, ihw)
 		parts = [Rect2(-ihw, sr.z1, ihw * 2, ihd - sr.z1), Rect2(-ihw, -ihd, ihw * 2, sr.z0 + ihd),
@@ -517,7 +520,7 @@ func _house_facts() -> Dictionary:
 		ys.append(floor_y(f))
 		half.append(Vector2(hw + jetty * f - T, hd + jetty * f - T))
 	return {"floors": ys, "half": half, "top": top_y, "round": spec.get("round", false), "rooms": private_rooms,
-		"ways": flights.slice(0, floors - 1).map(func(fl: Dictionary) -> Array: return Stairs.path(self, fl))}
+		"ways": preload("res://scripts/outpost/stores/store_rooms.gd").UPSTAIRS[spec.rooms].ways if spec.get("hall", false) else flights.slice(0, floors - 1).map(func(fl: Dictionary) -> Array: return Stairs.path(self, fl))}
 
 
 func _plan_stairs() -> void:
@@ -1385,7 +1388,9 @@ func _interior() -> void:
 	var kind: String = spec.get("kind", "home")
 	tm.set_meta("trade", preload("res://scripts/outpost/town/room_art.gd").trade(spec))
 	if _open and spec.rooms != "lily":      # a store with rooms of its own (StoreRooms, which knows where its keeper stands)
-		markers["Shopkeeper"] = preload("res://scripts/outpost/stores/store_rooms.gd").KEEPERS[spec.rooms]
+		const Stores := preload("res://scripts/outpost/stores/store_rooms.gd")
+		markers["Shopkeeper"] = Stores.KEEPERS[spec.rooms]
+		markers.merge(Stores.UPSTAIRS.get(spec.rooms, {}).get("marks", {}))
 		return
 	if _open:      # furnished by LilyRooms: only what one stands on is here
 		var rise := h1 + 0.15

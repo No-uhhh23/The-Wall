@@ -29,7 +29,7 @@ void fragment() {
 	float r = length(d * vec2(0.55, 1.0));
 	vec2 slope = 0.035 * vec2(cos(v_m.x * 21.0 + v_m.y * 9.0 + t * 1.3), cos(v_m.y * 27.0 - v_m.x * 7.0 + t * 1.7));
 	slope += 0.03 * vec2(cos(v_m.x * 47.0 - t * 2.1 + v_m.y * 31.0), sin(v_m.y * 53.0 + t * 1.9));
-	slope += d / max(r, 0.02) * cos(r * 95.0 - t * 17.0) * exp(-r * 6.0) * 0.30 * boil;
+	slope += d / max(r, 0.02) * cos(r * 95.0 - t * 17.0) * exp(-r * 5.0) * 0.42 * boil;
 	vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 	vec3 vn = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	vec3 w = transpose(house_basis) * (INV_VIEW_MATRIX * vec4(reflect(-VIEW, vn), 0.0)).xyz;
@@ -37,10 +37,10 @@ void fragment() {
 	vec4 c = textureLod(room, uv, 1.5);
 	c = c * c * 4.0;
 	float f = 0.22 + 0.75 * pow(1.0 - clamp(dot(vn, VIEW), 0.0, 1.0), 4.0);
-	vec3 col = vec3(0.030, 0.062, 0.070) * (lamp_light + sky_light * 0.4) + (c.rgb * lamp_light + c.a * sky_light * 0.35) * f * 2.2;
+	vec3 col = vec3(0.038, 0.080, 0.088) * (lamp_light + sky_light * 0.4) + (c.rgb * lamp_light + c.a * sky_light * 0.35) * f * 2.2;
 	// the blade's glow, broken up by the ripples
 	float glow = exp(-dot(d * vec2(3.2, 9.0), d * vec2(3.2, 9.0))) * (0.8 + 2.2 * slope.y + 1.6 * slope.x);
-	col += hot * max(glow, 0.0) * 0.75;
+	col += hot * (max(glow, 0.0) * 0.9 + 0.10 * exp(-r * 4.0) * max(0.0, 1.0 + 9.0 * slope.y));
 	// bubbles round it, each with a bright rim
 	vec2 g = v_m * 30.0;
 	float froth = 0.0;
@@ -58,5 +58,5 @@ void fragment() {
 	vec2 edge = size * 0.5 - abs(v_m);
 	col *= 0.55 + 0.45 * smoothstep(0.0, 0.05, min(edge.x, edge.y));
 	ALBEDO = col;
-	ALPHA = clamp(0.55 + froth + f * 0.35 + 0.2 * (1.0 - boil), 0.0, 1.0);
+	ALPHA = clamp(0.62 + froth + f * 0.35 + 0.2 * (1.0 - boil), 0.0, 1.0);
 }

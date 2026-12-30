@@ -26,6 +26,8 @@ const ZONE_GRACE := 0.4
 const StoreRooms := preload("res://scripts/outpost/stores/store_rooms.gd")
 const EmberforgeRooms := preload("res://scripts/outpost/stores/emberforge_rooms.gd")
 const AnvilStation := preload("res://scripts/outpost/stores/anvil_station.gd")
+const ArmoryRooms := preload("res://scripts/outpost/stores/armory_rooms.gd")
+const GuardStation := preload("res://scripts/outpost/stores/guard_station.gd")
 
 var _zone_seen := false
 var _zone_still := 0.0
@@ -45,19 +47,26 @@ func _enter_tree() -> void:
 	_setup_input()
 	ApothecaryHome.LilyRooms.warm()
 	StoreRooms.warm("emberforge")
+	StoreRooms.warm("armory")
 
 
 ## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).
 func _open_stores() -> void:
-	var forge: Dictionary = outpost.town.building_named("Emberforge")
-	if forge.is_empty():
+	await _open_store("Emberforge", EmberforgeRooms.new(), AnvilStation.new(), "anvil_station")
+	await _open_store("WallstoneArmory", ArmoryRooms.new(), GuardStation.new(), "guard_station")
+
+
+## One store's inside, and what one can do there with one's own hands.
+func _open_store(house: String, rooms: StoreRooms, station: Node, group: String) -> void:
+	var b: Dictionary = outpost.town.building_named(house)
+	if b.is_empty():
+		rooms.free()
+		station.free()
 		return
-	var rooms := EmberforgeRooms.new()
-	await rooms.setup(forge.node)
-	var station := AnvilStation.new()
+	await rooms.setup(b.node)
 	add_child(station)
 	station.setup(rooms, player)
-	station.add_to_group("anvil_station")
+	station.add_to_group(group)      # OutpostHosts and the shops look for it there
 
 
 ## The middle of the Lookout (TownBuilder space): where every visit starts.

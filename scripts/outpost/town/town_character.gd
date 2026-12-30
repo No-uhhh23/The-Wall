@@ -818,8 +818,14 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			_unzoom(p)
 	tm.pop()
 	p.pop()
-	# the gilded anvil on the ridge, a hammer across it
-	var an := Vector3(-side * 1.6, ry - 0.3, 0)
+	# the gilded anvil hung over the way in, on an iron arm
+	var an := Vector3(b.door_x + 1.95, 2.72, b.hd + 1.0)
+	tm.tube([an + Vector3(0, 0.95, -1.0), an + Vector3(0, 1.02, -0.4), an + Vector3(0, 0.98, 0.45)], [0.035, 0.032, 0.022], "iron", 7)
+	tm.tube([an + Vector3(0, 0.35, -1.0), an + Vector3(0, 0.55, -0.55), an + Vector3(0, 0.95, -0.25)], [0.02, 0.02, 0.02], "iron", 6)
+	for s: float in [-0.2, 0.2]:
+		tm.tube([an + Vector3(0, 0.98, s), an + Vector3(0, 0.6, s)], [0.012, 0.012], "iron", 5)
+	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 0.40), an))
+	an = Vector3.ZERO
 	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "brass", Vector3.ZERO, false, 1.0, PI / 4)
 	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "brass", Vector3.ZERO, false)
 	tm.push(Transform3D(Basis(Vector3.BACK, -PI / 2), an + Vector3(0.98, 1.36, 0)))
@@ -828,6 +834,7 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	# a hammer left lying on it
 	tm.tube([an + Vector3(-1.9, 1.72, 0.25), an + Vector3(0.35, 1.86, -0.05)], [0.09, 0.08], "timber", 6)
 	tm.box(an + Vector3(0.4, 1.86, -0.05), Vector3(0.42, 0.5, 1.0), "iron", Vector3(0, -8, 4), false)
+	tm.pop()
 	# ingots and scrap by the door
 	_zoom(p, Vector3(b.door_x + side * 3.0, 0, b.hd + 0.7), 10, 2.2)
 	W.ingots(p, Vector3.ZERO, 0, "iron", 5)
@@ -889,6 +896,19 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var z := b.hd + b.jetty + 0.04
 	var cy := b.h1 + b.hu * 0.58
 	_arms(p, Vector3(b.door_x, cy, z))
+	# a long banner down each side of it, on a pole, ending in two tails
+	for sx: float in [-1.0, 1.0]:
+		var top := Vector3(b.door_x + sx * 1.95, cy + 1.15, z + 0.22)
+		p.tube([top + Vector3(-0.50, 0.03, 0), top + Vector3(0.50, 0.03, 0)], [0.028, 0.028], "timber_old", 6)
+		for e: float in [-0.52, 0.52]:
+			p.blob(top + Vector3(e, 0.03, 0), Vector3(0.045, 0.045, 0.045), "brass", 6, 4)
+			p.tube([top + Vector3(e * 0.8, 0.03, 0), top + Vector3(e * 0.8, 0.09, -0.24)], [0.014, 0.014], "iron", 5)
+		var wave := r.randf() * TAU
+		for part: Array in [["cloth_crimson" if sx < 0 else "cloth_blue", 0.0, 1.0, 0.0], ["cloth_gold", 0.05, 0.11, 0.006], ["cloth_gold", 0.89, 0.95, 0.006]]:
+			J.cloth(p, 6 if part[0] != "cloth_gold" else 1, 14, part[0], 0, Vector2(0.86 * (part[2] - part[1]), 2.7), func(u: float, v: float) -> Vector3:
+				var across := lerpf(part[1], part[2], u)
+				var long := 2.35 + 0.40 * absf(across - 0.5) * 2.0
+				return top + Vector3((across - 0.5) * 0.86, -v * long, 0.035 * sin(across * 7.0 + wave + v * 2.0) * v + 0.02 + part[3]), "lrb")
 	# a row of shields along the first floor's foot
 	var paints := ["shutter_clay", "shutter_slate", "boards_grey", "shutter_moss"]
 	for k in 7:
@@ -926,7 +946,7 @@ static func _arms(p: TownMesh, c: Vector3) -> void:
 		p.tube([hilt - side * 0.17, hilt + side * 0.17], [0.026, 0.026], "verdigris", 5)
 		p.blob(c + d * 0.97 + Vector3(0, 0, 0.13), Vector3(0.05, 0.05, 0.05), "verdigris", 6, 4)
 	# the shield swells toward you: a rim, a ridge down the middle, a tower on it
-	J.sheet(p, 12, 12, "stone_warm_cut", Vector3.BACK, Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
+	J.sheet(p, 12, 12, "boards_blue", Vector3.BACK, Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
 		var half := 0.5 * (1.0 if v < 0.42 else sqrt(maxf(1.0 - pow((v - 0.42) / 0.58, 2.0), 0.0)))
 		var x := (u - 0.5) * 2.0
 		var rim := 0.05 if maxf(absf(x), absf(v - 0.5) * 2.0) > 0.82 else 0.0
