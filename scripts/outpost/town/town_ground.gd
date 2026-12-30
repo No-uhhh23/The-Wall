@@ -190,9 +190,11 @@ func with_plots(now: Array) -> void:
 
 ## The baked grids, kept in user://cache so a normal start skips the stamping.
 func save_grids(path: String) -> void:
-	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open_compressed(path + ".part", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f:
 		f.store_var([flat, carve, paint, hgt, before])
+		f.close()
+		DirAccess.rename_absolute(path + ".part", path)      # whole, or not there
 
 
 func load_grids(path: String) -> bool:

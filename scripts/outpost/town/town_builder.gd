@@ -25,6 +25,7 @@ extends Node3D
 ## group "tour_stops" (TourMarket, TourShrine, TourDuelRing, TourExchange,
 ## TourWallGate, TourInn).
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const Joinery := preload("res://scripts/outpost/town/joinery.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
@@ -46,7 +47,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 35
+const CACHE_VERSION := 37
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -134,6 +135,8 @@ func build(shaft_xs: Array) -> void:
 	var standing := specs.filter(func(s: Dictionary) -> bool: return not s.name in GONE)
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
+	if use_cache and not only_keep:
+		await TownAhead.wait()      # begun on the title: what is left of it goes on beside the screen
 	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
 	if not use_cache or not ground.load_grids(grids):
 		await _stamp_all(specs)
@@ -215,6 +218,8 @@ func build(shaft_xs: Array) -> void:
 		await _save_cache(key)
 		await Pace.rest("town: save cache")
 		print_verbose("Town: cache saved in %d ms" % (Time.get_ticks_msec() - t3))
+	if only_keep:
+		return
 	await _grow_plants()
 	await Pace.rest("town: plants")
 	await Cobbles.lay(self, ground)
@@ -237,6 +242,21 @@ func _plan() -> Array:
 		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
 	return specs
+
+
+## Built only to be kept on disk (town_ahead.gd).
+var only_keep := false
+
+
+## Is the town as it would be built now on disk? Safe on a thread as long as nobody builds a town.
+static func is_kept(shaft_xs: Array) -> bool:
+	var t := TownBuilder.new()
+	t._shaft_xs = shaft_xs
+	t._rng.seed = t.town_seed
+	t.ground = TownGround.new(t.town_seed)
+	var key := t._cache_key(await t._plan())
+	t.free()
+	return FileAccess.file_exists("%s/town_%s/done" % [CACHE_DIR, key])
 
 
 ## The plan and the ground alone, for tests/place_studio.gd.
@@ -500,6 +520,10 @@ func _save_cache(key: String) -> void:
 	for c in get_children():
 		if c == anim:
 			continue
+		for m: MultiMeshInstance3D in c.find_children("*", "MultiMeshInstance3D", true, false) + ([c] if c is MultiMeshInstance3D else []):
+			if not Strewn.whole(m.multimesh):
+				push_error("Town cache: %s in %s would lose its pieces, see strewn.gd" % [m.name, c.name])
+				return
 		for k in c.get_children():
 			_set_owner(k, c)
 		var ps := PackedScene.new()
@@ -514,7 +538,16 @@ func _save_cache(key: String) -> void:
 	# Saved one after another behind the loading screen, whose pump answers the
 	# mesh reads. (Saved after it lifted, each read waited for a frame of play,
 	# the save took minutes, and quitting meanwhile hung: critic, PR 388.)
-	for p: Array in packs:
+	# The copy of the game that builds ahead has no picture to keep moving, and saves side by side.
+	if only_keep:
+		var bad := []
+		await Pace.on_workers(func(i: int) -> void:
+			if ResourceSaver.save(packs[i][0], packs[i][1], ResourceSaver.FLAG_COMPRESS) != OK:
+				bad.append(i), packs.size(), "town: save cache", true)
+		if not bad.is_empty():
+			push_warning("Town cache: %d parts not saved" % bad.size())
+			return
+	for p: Array in packs if not only_keep else []:
 		var err := [OK]
 		await Pace.on_worker(func() -> void: err[0] = ResourceSaver.save(p[0], p[1], ResourceSaver.FLAG_COMPRESS), "town: save cache", true)
 		if err[0] != OK:
@@ -523,6 +556,7 @@ func _save_cache(key: String) -> void:
 	var done := FileAccess.open(dir + "/done", FileAccess.WRITE)
 	if done:
 		done.store_string(str(packs.size()))
+		done.close()       # at once: the copy of the game that builds ahead ends right after this
 
 
 ## The plain shapes that cast the houses' and street things' shadows (TownMesh.cast_as_one) get coarser
@@ -602,6 +636,8 @@ func _clear_owner(n: Node) -> void:
 ## Cached meshes carry copies of the town materials; point them back at the
 ## shared ones in TownMats so a change there (or at runtime) reaches every building.
 func _relink_materials(n: Node) -> void:
+	if n is MultiMeshInstance3D:
+		Strewn.settle((n as MultiMeshInstance3D).multimesh)
 	if n.has_meta("town_mat"):
 		(n as GeometryInstance3D).material_override = TownMats.get_mat(n.get_meta("town_mat"))
 	elif n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
@@ -801,9 +837,9 @@ func _building_specs() -> Array:
 		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
-		"wall": "stone_dark", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "rooms": "emberforge", "floor_mat": "floor_stone", "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
+		"wall": "stone_smoked", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "rooms": "emberforge", "floor_mat": "floor_stone", "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
 	B.append({"name": "WallstoneArmory", "title": "Wallstone Armory\nplate, mail & shields", "at": Vector2(-90, -30), "w": 10, "d": 8, "floors": 2, "kind": "armory",
-		"wall": "stone", "upper": "stone", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "rooms": "armory", "hall": true, "floor_mat": "floor_stone", "door_mat": "boards_grey", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
+		"wall": "stone_keep", "upper": "stone_keep", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "rooms": "armory", "hall": true, "floor_mat": "floor_stone", "door_mat": "boards_grey", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
 		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 6.4, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
@@ -1517,7 +1553,7 @@ func _stream_stones(across: Callable) -> void:
 			mm.mesh = shapes[k]
 			mm.instance_count = lay[k].size()
 			for i in lay[k].size():
-				mm.set_instance_transform(i, lay[k][i])
+				Strewn.at(mm, i, lay[k][i])
 			var node := MultiMeshInstance3D.new()
 			node.name = "StreamStones_%d_%d" % [from, k]
 			node.multimesh = mm
@@ -2122,7 +2158,7 @@ func _build_grass() -> void:
 				mm.mesh = meshes[far]
 				mm.instance_count = xf.size()
 				for i in xf.size():
-					mm.set_instance_transform(i, xf[i])
+					Strewn.at(mm, i, xf[i])
 				var mmi := MultiMeshInstance3D.new()
 				mmi.multimesh = mm
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

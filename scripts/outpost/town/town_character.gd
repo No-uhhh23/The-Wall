@@ -758,7 +758,7 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var at := Vector3(b._stack_at.x, 0, b._stack_at.y)
 	var ry: float = (b.markers._ridge as Vector3).y
 	at.x += side * 1.0      # clear of the room behind the wall (EmberforgeRooms)
-	tm.lathe(at, [Vector2(1.45, 0), Vector2(1.42, 2.6), Vector2(1.25, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_dark", Vector3.ZERO, true)
+	tm.lathe(at, [Vector2(1.45, 0), Vector2(1.42, 2.6), Vector2(1.25, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_smoked", Vector3.ZERO, true)
 	for y: float in [2.6, 4.4, 6.2, 8.0]:
 		if y < ry + 1.0:
 			var rr := lerpf(1.25, 1.0, clampf((y - 4.4) / (ry - 2.8), 0, 1)) if y >= 4.4 else 1.42
@@ -775,8 +775,8 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var depth := 3.6
 	_lean_to(b, 0, b.d - 0.6, depth, b.h1 - 0.35, 2.75, "slate")
 	var fx := _along(b, -0.45)
-	tm.box(Vector3(fx, 0.5, 0.95), Vector3(2.0, 1.0, 1.4), "stone_dark")
-	tm.box(Vector3(fx, 2.35, 0.55), Vector3(1.5, 1.3, 0.9), "stone_dark", Vector3.ZERO, false)
+	tm.box(Vector3(fx, 0.5, 0.95), Vector3(2.0, 1.0, 1.4), "stone_smoked")
+	tm.box(Vector3(fx, 2.35, 0.55), Vector3(1.5, 1.3, 0.9), "stone_smoked", Vector3.ZERO, false)
 	tm.box(Vector3(fx, 1.62, 0.75), Vector3(2.0, 0.24, 1.3), "iron", Vector3.ZERO, false)
 	W.coal_pile(p, Vector3(fx, 1.0, 1.0), r, 0.6)
 	for k in 2:
@@ -825,7 +825,7 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	tm.tube([an + Vector3(0, 0.35, -1.0), an + Vector3(0, 0.55, -0.55), an + Vector3(0, 0.95, -0.25)], [0.02, 0.02, 0.02], "iron", 6)
 	for s: float in [-0.2, 0.2]:
 		tm.tube([an + Vector3(0, 0.98, s), an + Vector3(0, 0.6, s)], [0.012, 0.012], "iron", 5)
-	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 0.40), an))
+	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 0.52), an))
 	an = Vector3.ZERO
 	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "brass", Vector3.ZERO, false, 1.0, PI / 4)
 	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "brass", Vector3.ZERO, false)
@@ -862,6 +862,49 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		p.box(g + Vector3(0, -0.22, 0), Vector3(0.34, 0.07, 0.03), "brass", Vector3.ZERO, false)
 		for k in 3:
 			p.box(g + Vector3((k - 1) * 0.11, 0.20 + 0.07 * (1 - absi(k - 1)), 0), Vector3(0.10, 0.20 + 0.12 * (1 - absi(k - 1)), 0.03), "brass", Vector3(0, 0, (1 - k) * -14.0), false)
+	# the trade said large, on the beam of the porch: a gilded anvil between two hammers on a black board
+	var bd := Vector3(b.door_x, 3.62, b.hd + 2.12)
+	for k in 4:
+		J.plank(p, bd + Vector3(0, (k - 1.5) * 0.25, 0), Vector3(2.7 - 0.12 * absf(k - 1.5), 0.24, 0.07), "wood_dark", 40 + k)
+	for sy: float in [-0.53, 0.53]:
+		p.box(bd + Vector3(0, sy, 0.02), Vector3(2.72, 0.05, 0.10), "iron", Vector3.ZERO, false)
+	var g2 := bd + Vector3(0, -0.02, 0.07)
+	p.box(g2 + Vector3(0.0, 0.18, 0), Vector3(0.74, 0.17, 0.09), "brass", Vector3.ZERO, false)
+	p.box(g2 + Vector3(-0.46, 0.215, 0), Vector3(0.26, 0.09, 0.08), "brass", Vector3(0, 0, -8), false)
+	p.box(g2 + Vector3(0.0, 0.0, 0), Vector3(0.28, 0.22, 0.08), "brass", Vector3.ZERO, false)
+	p.box(g2 + Vector3(0.0, -0.17, 0), Vector3(0.40, 0.10, 0.09), "brass", Vector3.ZERO, false)
+	p.box(g2 + Vector3(0.0, -0.27, 0), Vector3(0.58, 0.09, 0.10), "brass", Vector3.ZERO, false)
+	for s: float in [-1.0, 1.0]:
+		var lean := Vector3(0, 0, s * 24.0)
+		p.box(g2 + Vector3(s * 0.94, -0.06, 0), Vector3(0.07, 0.62, 0.06), "brass", lean, false)
+		p.box(g2 + Vector3(s * 0.94 - s * 0.12, 0.22, 0.01), Vector3(0.34, 0.17, 0.10), "brass", lean, false)
+		p.tube([bd + Vector3(s * 1.2, 0.5, 0), Vector3(b.door_x + s * 1.2, 4.45, b.hd + 0.05)], [0.02, 0.02], "iron", 5)
+	# what is for sale and what waits to be worked, out where people pass
+	_wares_table(p, Vector3(b.door_x + side * 3.75, 0, b.hd + 1.05), r, 1.9)
+	for k in 4:
+		W.sword(p, Vector3(b.door_x + side * 3.75 + (k - 1.5) * 0.42, 0.90, b.hd + 1.02), 90, Vector3(90, 0, 4 * (k - 1)), 0.62 + 0.08 * (k % 2))
+	W.axe(p, Vector3(b.door_x + side * 4.95, 0.45, b.hd + 0.55), 20, Vector3(-14, 0, 0), 0.95)
+	TownDetails.crates(p, Vector3(b.door_x - side * 4.3, 0, b.hd + 0.95), r)
+	TownDetails.sacks(p, Vector3(b.door_x - side * 3.1, 0, b.hd + 1.25), r)
+	W.coal_pile(p, Vector3(b.door_x - side * 4.3, 0, b.hd + 1.9), r, 0.5)
+	_trodden(p, b, r)
+
+
+## A trestle of old boards for goods out of doors, its long side to the street.
+static func _wares_table(p: TownMesh, at: Vector3, r: RandomNumberGenerator, long: float) -> void:
+	for k in 3:
+		J.plank(p, at + Vector3(0, 0.80, (k - 1) * 0.23), Vector3(long, 0.06, 0.22), "wood_dark", r.randi() % 900)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			p.tube([at + Vector3(s * (long * 0.5 - 0.18), 0.78, 0), at + Vector3(s * (long * 0.5 - 0.10), 0, z * 0.33)], [0.035, 0.035], "timber_old", 6)
+		p.box(at + Vector3(s * (long * 0.5 - 0.14), 0.4, 0), Vector3(0.05, 0.05, 0.42), "timber_old", Vector3.ZERO, false)
+
+
+## Old slabs sunk in the ground from the door to the street, no two alike.
+static func _trodden(p: TownMesh, b: TownBuilding, r: RandomNumberGenerator) -> void:
+	for k in 7:
+		var at := Vector3(b.door_x + (0.42 if k % 2 else -0.42) + r.randf_range(-0.12, 0.12), -0.02, b.hd + 1.35 + k * 0.46)
+		Stones.block(p, at, Vector3(r.randf_range(0.72, 0.95), 0.12, r.randf_range(0.55, 0.75)), "ancient_smooth", Vector3(0, r.randf_range(-14, 14), 0), 1, 0.05)
 
 
 ## Wallstone Armory: a little keep. Battlements for a roof, bartizans on the
@@ -872,7 +915,7 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0]:
 			var c := Vector3(sx * b.top_hw, 0, sz * b.top_hd)
-			tm.lathe(c + Vector3(0, b.top_y - 2.6, 0), [Vector2(0, 0), Vector2(0.25, 0.1), Vector2(0.95, 1.1), Vector2(0.95, 3.6), Vector2(1.1, 3.7), Vector2(1.1, 3.95), Vector2(0, 3.95)], 12, "stone")
+			tm.lathe(c + Vector3(0, b.top_y - 2.6, 0), [Vector2(0, 0), Vector2(0.25, 0.1), Vector2(0.95, 1.1), Vector2(0.95, 3.6), Vector2(1.1, 3.7), Vector2(1.1, 3.95), Vector2(0, 3.95)], 12, "stone_keep")
 			tm.cone_roof(c + Vector3(0, b.top_y + 1.4, 0), 1.05, 2.3, "slate", 12, Vector3.ZERO, 0.2)
 			for k in 3:
 				var a := atan2(sz, sx) + (k - 1) * 0.8
@@ -924,6 +967,27 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		p.box(at + Vector3(0, 0.05, 0), Vector3(0.7, 0.1, 0.5), "wood_dark", Vector3.ZERO, false)
 		W.cuirass(p, at + Vector3(0, 0.85, 0), 0, "steel")
 		W.helmet(p, at + Vector3(0, 1.5, 0), 0, "steel", "cloth_slate" if sx < 0 else "cloth_wine")
+	# the trade said large: a helm over two blades, on a shield that hangs out over the street
+	var arm := Vector3(b.door_x - 1.75, b.h1 - 0.15, b.hd)
+	p.tube([arm + Vector3(0, 0.30, 0), arm + Vector3(0, 0.40, 0.8), arm + Vector3(0, 0.32, 1.75)], [0.045, 0.04, 0.026], "iron", 7)
+	p.tube([arm + Vector3(0, -0.45, 0), arm + Vector3(0, -0.10, 0.55), arm + Vector3(0, 0.36, 0.95)], [0.026, 0.024, 0.022], "iron", 6)
+	for out: float in [0.85, 1.45]:
+		p.tube([arm + Vector3(0, 0.36, out), arm + Vector3(0, 0.02, out)], [0.013, 0.013], "iron", 5)
+	for s: float in [-1.0, 1.0]:
+		_zoom(p, arm + Vector3(s * 0.04, -0.42, 1.15), 90.0 * s, 1.75)
+		W.heater_shield(p, Vector3.ZERO, 0, "boards_blue" if s > 0 else "shutter_clay", 1.0)
+		_unzoom(p)
+	W.helmet(p, arm + Vector3(0, 0.40, 1.15), 90, "steel", "cloth_crimson")
+	# a trestle of helms and a row of shields set out under the windows
+	_wares_table(p, Vector3(b.door_x + 3.3, 0, b.hd + 0.95), r, 1.7)
+	for k in 3:
+		W.helmet(p, Vector3(b.door_x + 2.78 + k * 0.52, 0.95, b.hd + 0.95), r.randf_range(-25, 25), ["steel", "iron", "steel"][k], ["cloth_slate", "", "cloth_wine"][k])
+	for k in 3:
+		_zoom(p, Vector3(b.door_x - 2.6 - k * 0.62, 0.52, b.hd + 0.42), 0, 1.25, Vector3(-14, 0, 0))
+		W.heater_shield(p, Vector3.ZERO, 0, ["boards_blue", "shutter_clay", "shutter_moss"][k], 1.0)
+		_unzoom(p)
+	TownDetails.crates(p, Vector3(b.door_x - 3.6, 0, b.hd + 1.5), r)
+	_trodden(p, b, r)
 	_yard(b, p)
 	W.spear_bundle(p, Vector3(_along(b, 0.6), 0, 0.5), r, 7)
 	for k in 3:
