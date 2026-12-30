@@ -133,6 +133,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Item 123: the cragback goes faster by longer strides (`MountSprawl.stride`, at most 3.4 a second instead of 4.6), its feet
+  sound when they really land (`MountSprawl.offset`), one heavy thump for each pair. The "!" over a perilous attacker grows with
+  its height and has a pale edge outside the dark one; the plain attack mark has a dark outer line, so it shows on snow; a
+  comparison has its arrow (better, worse) in front of the number.
+  Pictures: overnight/tools crag123.gd, fight123.gd, marks122.gd. Test: mount_sounds_test.
 - Nothing told by colour alone (item 122; Noah is colour-blind): attack marks differ by their line (`MobTelegraphs.Line`: plain =
   block, double = parry or roll, barbed = roll away; `_edge` paints it, `_line_of` picks it) and the "!" stands until the blow.
   Rarity is 0 to 4 small diamonds (`UiTheme.draw_pips`, drawn by every ItemGlyph; `UiTheme.pips` beside plain text) and the same

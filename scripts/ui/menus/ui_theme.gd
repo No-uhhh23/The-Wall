@@ -504,13 +504,12 @@ static func pips(rarity: String, r := 3.2) -> Control:
 	return c
 
 
-## A difference of a stat, with an arrow after it: up for better, down for worse, whatever its sign.
+## A difference of a stat, after an arrow: up for better, down for worse, whatever its sign.
 static func difference(text: String, better: bool) -> Control:
 	var col: Color = C.good if better else C.bad
 	var row := hbox(4)
 	var l := label(text, "Caption")
 	l.add_theme_color_override("font_color", col)
-	row.add_child(l)
 	var arrow := Control.new()
 	arrow.custom_minimum_size = Vector2(14, 10)
 	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -523,6 +522,7 @@ static func difference(text: String, better: bool) -> Control:
 			pts.append(at + p * Vector2(1, up))
 		arrow.draw_colored_polygon(pts, col))
 	row.add_child(arrow)
+	row.add_child(l)
 	return row
 
 
