@@ -36,7 +36,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Wallstone Armory** (`tools/armory/`, `armory_rooms.gd`): a hall open to the roof with a gallery. `"hall": true` in the house's spec leaves the upper floor out (only a rim
   that closes the walls), and `StoreRooms.UPSTAIRS` says where its owner sleeps and the way up (Householders). The suits are the game's own armour sets (`suits.py`, cached in /tmp).
 - **A bout with its practice arm** (`guard_station.gd`): twelve blows from left, right and above, met with the shield. Good for `armory_fit.gd`: up to +3 % armour until home from the
-  next trip, once a day (in SkillRuntime beside the Moonwell's gift). Offered by OutpostHosts for whoever is in the group "guard_station". Test `tests/guard_test.gd`.
+  next trip, once a day (in SkillRuntime beside the Moonwell's gift). Offered by OutpostHosts for whoever is in the group "guard_station". Test `tests/shield_bout_test.gd` (--fixed-fps 60).
 - Anything done with one's own hands: extend `store_station.gd` (camera, hiding the interface, Esc) and `station_hud.gd` (words, closing ring). Things held in the hand must be
   modelled where they are held, or they carry the dark of the floor they were baked on.
 - Stone and wood of the stores: layers `cutstone` and `oldwood` (textures.py). Windows let sun shafts in (`_sunrays`, store_rays.gdshader).
