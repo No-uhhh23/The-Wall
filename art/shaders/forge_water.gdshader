@@ -36,8 +36,8 @@ void fragment() {
 	vec2 uv = vec2(atan(w.x, -w.z) / TAU + 0.5, acos(clamp(w.y, -1.0, 1.0)) / PI);
 	vec4 c = textureLod(room, uv, 1.5);
 	c = c * c * 4.0;
-	float f = 0.10 + 0.75 * pow(1.0 - clamp(dot(vn, VIEW), 0.0, 1.0), 4.0);
-	vec3 col = vec3(0.012, 0.026, 0.030) * (lamp_light + sky_light) + (c.rgb * lamp_light + c.a * sky_light) * f * 2.2;
+	float f = 0.22 + 0.75 * pow(1.0 - clamp(dot(vn, VIEW), 0.0, 1.0), 4.0);
+	vec3 col = vec3(0.030, 0.062, 0.070) * (lamp_light + sky_light * 0.4) + (c.rgb * lamp_light + c.a * sky_light * 0.35) * f * 2.2;
 	// the blade's glow, broken up by the ripples
 	float glow = exp(-dot(d * vec2(3.2, 9.0), d * vec2(3.2, 9.0))) * (0.8 + 2.2 * slope.y + 1.6 * slope.x);
 	col += hot * max(glow, 0.0) * 0.75;

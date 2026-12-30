@@ -5,7 +5,7 @@ extends "res://scripts/outpost/stores/store_rooms.gd"
 
 const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const FIRE := Vector3(1.0, 0.40, 0.12)
-const COALS := Vector3(1.0, 0.30, 0.06)
+const COALS := Vector3(1.0, 0.36, 0.05)
 const STONE := Vector3(0.52, 0.38, 1.0)
 
 var blaze := 0.0                # 0 the everyday fire, 1 with the bellows full on (AnvilStation)
@@ -79,14 +79,14 @@ func _burn() -> void:
 	rng.seed = 5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 13:
+	for i in 19:
 		var a := i * 2.4
-		var r := sqrt(i / 13.0)
+		var r := sqrt(i / 19.0)
 		var at := c + Vector3(cos(a) * r * 0.34, -0.03, sin(a) * r * 0.62)
 		var big := lerpf(1.0, 0.5, r) * rng.randf_range(0.85, 1.15)
 		for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
 			st.set_uv(q)
-			st.set_uv2(Vector2(0.24, 0.52) * big)
+			st.set_uv2(Vector2(0.27, 0.60) * big)
 			st.set_color(Color(rng.randf(), 0, 0))
 			st.add_vertex(at)
 	_fire = ShaderMaterial.new()
@@ -114,6 +114,7 @@ func sparks(count: int, life: float, size: float, c: Color) -> CPUParticles3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = c * 1.6
@@ -154,13 +155,13 @@ static func iron(h: float) -> Vector3:
 
 func _own_light() -> Array:
 	var f := (1.0 + 0.12 * _blaze) * (1.0 + 0.05 * sin(_t * 9.1) * sin(_t * 4.3) + 0.04 * sin(_t * 14.7))
-	return [FIRE * f * (1.0 - 0.45 * _close), STONE * (0.85 + 0.15 * sin(_t * 0.8))]
+	return [FIRE * 1.35 * f * (1.0 - 0.45 * _close), STONE * (0.85 + 0.15 * sin(_t * 0.8))]
 
 
 func _alive(delta: float) -> void:
 	_blaze = lerpf(_blaze, blaze, 1.0 - exp(-delta * 5.0))
 	_close = lerpf(_close, close, 1.0 - exp(-delta * 4.0))
-	glow("Coals", COALS * (0.36 + 0.14 * _blaze) * (1.0 - 0.62 * _close))
+	glow("Coals", COALS * (0.27 + 0.13 * _blaze) * (1.0 - 0.62 * _close))
 	glow("Stone", STONE * (0.75 + 0.25 * sin(_t * 0.8)))
 	glow("Hot", iron(heat) * 0.9)
 	_fire.set_shader_parameter("level", (0.75 + 0.3 * _blaze) * (1.0 - 0.4 * _close))

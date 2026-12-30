@@ -152,6 +152,7 @@ func _enter() -> void:
 	glowing.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glowing.vertex_color_use_as_albedo = true
 	glowing.albedo_color = Color(2.6, 1.7, 0.8)
+	glowing.disable_fog = true
 	glowing.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glowing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	streak.material = glowing
@@ -315,7 +316,7 @@ func _begin_strikes() -> void:
 	_gap = 0.75
 	var a: Vector3 = rooms.spots.anvil[0]
 	_place("Hot", _hot_rest)
-	_look(a + Vector3(0.10, 0.66, 0.86), a + Vector3(0.09, 0.0, -0.04))
+	_look(a + Vector3(0.12, 0.62, 0.92), a + Vector3(0.08, -0.075, 0.0))
 	_pose_hammer()
 
 
@@ -474,9 +475,12 @@ func _stir(boil: float) -> void:
 
 ## Steam off the water: sheets of wisps that swell up and thin out.
 func _cloud(at: Vector3) -> void:
-	for i in 9:
-		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.065 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.38 + 0.12 * (i % 3), 0.55 + 0.16 * (i % 5)), Color(0.95, 0.90, 0.85), 0.0)
-		m.set_shader_parameter("below", Vector3(1.0, 0.36, 0.08))
+	for i in 8:
+		var wide := i % 2 == 0      # a broad cloud over all the water, and thin jets where the steel goes in
+		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.20 + 0.055 * i, -0.02, 0.10 - 0.07 * (i % 3)),
+			Vector2(0.62 + 0.05 * i, 0.70 + 0.08 * i) if wide else Vector2(0.20, 0.45 + 0.07 * i), Color(0.80, 0.77, 0.74), 0.0)
+		m.set_shader_parameter("fine", 1.9 if wide else 1.0)
+		m.set_shader_parameter("below", Vector3(1.3, 0.46, 0.10))
 		var sheet: Node = rooms.get_child(-1)
 		var tw := create_tween()
 		tw.tween_interval(0.05 * i)
