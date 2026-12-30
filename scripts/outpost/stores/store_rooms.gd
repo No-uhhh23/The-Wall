@@ -228,14 +228,14 @@ func _sunrays() -> void:
 		var out := (global_basis.inverse() * (e[1] as Vector3)).normalized()
 		var side := Vector3.UP.cross(out)
 		c -= out * 0.42
-		for k in 6:
-			var x := (k - 2.5) / 6.0 * 0.86
-			var high := 0.52 - 0.05 * (k % 2)
+		for k in 9:      # four upright, for whoever looks across the light, and five lying, for whoever looks into it
+			var lies := k >= 4
+			var off := (k - 1.5) / 4.0 * 0.86 if not lies else (k - 6.0) / 5.0 * 0.96
 			for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
 				st.set_normal(-out)
 				st.set_uv(q)
-				st.set_uv2(Vector2(k / 5.0, fposmod(c.x * 1.7 + c.z * 2.3, 1.0)))
-				st.add_vertex(c + side * (x + 0.05 * q.x) + Vector3(0, high * q.x, 0))
+				st.set_uv2(Vector2(k / 8.0, fposmod(c.x * 1.7 + c.z * 2.3, 1.0)))
+				st.add_vertex(c + (side * 0.42 * q.x + Vector3(0, off, 0) if lies else side * off + Vector3(0, 0.50 * q.x, 0)))
 	_rays = ShaderMaterial.new()
 	_rays.shader = preload("res://art/shaders/store_rays.gdshader")
 	var mi := card(st.commit(), _rays, "Rays")
