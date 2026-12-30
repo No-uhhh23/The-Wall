@@ -46,7 +46,11 @@ func _ready() -> void:
 	card.add_child(fold)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fold.add_child(_detail)
+	var clear := MarginContainer.new()      # off the scroll bar
+	clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clear.add_theme_constant_override("margin_right", 14)
+	clear.add_child(_detail)
+	fold.add_child(clear)
 	_build_view()
 
 
