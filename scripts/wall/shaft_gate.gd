@@ -353,7 +353,9 @@ func _mat(kind: String) -> Material:
 					sm.set_shader_parameter("medal_size", 1.5)
 				"g_court_medal":
 					sm.set_shader_parameter("style", 4)
-					sm.set_shader_parameter("motifs", Vector3i(st.medal, st.medal, st.medal))
+					# The frost gates' cut crystal reads as a blank slab this large: a frozen sun lies here instead.
+					var sign_of: int = 4 if st.medal == 6 else st.medal
+					sm.set_shader_parameter("motifs", Vector3i(sign_of, sign_of, sign_of))
 					sm.set_shader_parameter("panel_size", Vector2(1.0, 1.0))
 					sm.set_shader_parameter("glow_energy", st.glow_energy * 0.7)
 					sm.set_shader_parameter("medal_size", 4.9)
