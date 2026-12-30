@@ -102,7 +102,17 @@ func _fit() -> void:
 	for p: Part in _parts.get_children():
 		p.title.custom_minimum_size.x = _wide
 		p.text.custom_minimum_size.x = _wide
-	_panel.reset_size()
+	_pin()
+
+
+## Holds the panel by its right edge: it grows and shrinks to the left. (Never
+## reset_size() here, that holds the left edge and leaves the key adrift.) Put
+## away, only the key is left, and it goes right up to the edge of the screen.
+func _pin() -> void:
+	var edge := -8.0 if hidden() else -20.0
+	_panel.offset_right = edge
+	_panel.offset_left = edge
+	_panel.offset_bottom = _panel.offset_top
 
 
 ## How far down the screen it reaches.
@@ -155,6 +165,8 @@ func _refresh() -> void:
 	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.0 if away else (0.85 if strong else 0.42))
 	_plate.border_color = Color(UiTheme.C.gold, 0.55)
 	_plate.border_width_left = 0 if away else 2
+	_plate.content_margin_right = 0 if away else 10
+	_pin()
 	_key.text = key_text()
 	_what.text = "Quests" if away else "Hide quests"
 	_key.get_parent().modulate.a = 0.8 if away else 1.0
