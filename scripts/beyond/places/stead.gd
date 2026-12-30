@@ -58,3 +58,8 @@ func carved(what: String, mat: Material, xf: Transform3D, far := 600.0, parent: 
 	shape.set_faces(Transform3D(Basis.from_scale(xf.basis.get_scale()), Vector3.ZERO) * (load(BONES % (what + "_shape")) as ConcavePolygonShape3D).get_faces())
 	body_of(shape, Transform3D(xf.basis.orthonormalized(), xf.origin), parent)
 	return mi
+
+
+## Steads give turns in degrees, as everywhere in their kit.
+func chest(where: Vector3, tier: int, yaw := 0.0) -> LootCache:
+	return super(where, tier, deg_to_rad(yaw))

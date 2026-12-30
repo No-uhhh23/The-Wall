@@ -51,7 +51,9 @@ func _slab(x: float, z: float, w := 1.75, d := 1.3) -> void:
 func _bedded(x: float, z: float, s: Vector3, detail := 3, cut := BeyondRocks.Cut.SPLIT, solid := true) -> void:
 	var low := _span(Vector3(x, 0, z), s.x * 1.5, s.z * 1.5).x
 	var p := Vector3(x, low + s.y * 0.62, z)
-	loose(p, s, detail, cut)
+	# lies the way it was measured: turned any way, a long one behind the chest swallowed it
+	var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.12), (PI if rng.randf() < 0.5 else 0.0) + rng.randfn(0, 0.1), rng.randfn(0, 0.12)))
+	BeyondRocks._stone(rocks, rng, detail, cut, Transform3D(turn * Basis.from_scale(s), p))
 	if solid:
 		_block(p, s * 1.5)
 

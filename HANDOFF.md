@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
+
+- `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
+- `Stead.chest` takes degrees, `Wonder.chest`/`BeyondPlace.chest` radians. Before, steads' degrees were read as radians.
+- `LootCache._face_out`: a chest whose front looks into something solid or over an edge turns to open ground, its back to what shelters it. `keep_facing` stops that (hidden places, cave niches).
+- `stash_pieces._bedded` stones lie as measured; turned any way, the stone behind could swallow the chest.
+- Test: `tests/chest_facing_test.gd` (4 min; `--list` names those that turned themselves).
+
 ## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
 
 - A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the
@@ -5292,6 +5300,8 @@ Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. Th
   rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
 - `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
 Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
+- The sun's `light_angular_distance` is 0 (sun_rig.tscn): any more and Godot draws shadows that widen with distance through a
+  dither, which speckles wide shade under a low sun and costs more. `shadow_blur` keeps the edges soft.
 - Noah then chose to lose the dark outlines too, on people, creatures, things and buildings. `ArtStyle.INK_LINES` is off, so
   `ArtStyle.outline()` gives null and no second pass is drawn; older notes about ink lines describe that switch turned on.
   The finishing pass has no lines at all (they and its turf pass were taken out). The Voidborn's glowing rim stays: it is not ink.
