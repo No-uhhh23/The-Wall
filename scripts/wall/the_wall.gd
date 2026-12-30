@@ -674,6 +674,9 @@ func _build_foot_mist() -> void:
 	m.set_shader_parameter("drift", Vector2(0.03, 0.0))
 	m.set_shader_parameter("edge_fade", 0.3)
 	m.set_shader_parameter("near_fade", 12.0)
+	if not is_nan(fissure_x):      # the way into the cave is never lost in it
+		var mouth := to_global(fp(fissure_x, 2.0, 0.0))
+		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z, 20.0, 38.0))
 	for layer in 3:
 		var depth := 3.0 + layer * 7.0
 		var mesh := WallStorm.ribbon(shape, -shape.flat_half - 80.0, shape.flat_half + 80.0, 8.0, -2.0, 9.0 + layer * 4.0, depth, 0.0, 40)

@@ -1,6 +1,7 @@
 shader_type spatial;
 // The storm that never leaves the Wall's crest, and the mist at its foot.
-// Big transparent sheets of scrolling noise. `flash` brightens the clouds
+// Big transparent sheets of scrolling noise. A sheet fades where it nears what
+// stands behind it, or the ground and the trees would cut a hard line into it. `flash` brightens the clouds
 // around `flash_pos` when lightning strikes.
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 
@@ -24,6 +25,12 @@ uniform vec4 haze_color : source_color = vec4(0.36, 0.38, 0.47, 1.0);
 uniform float haze_density = 0.00035;
 uniform float haze_max = 0.6;   // fade when the camera is close (no hard sheet edges)
 
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform float soft = 3.0;                    // metres
+// A place that must stay in sight, the cave's mouth: [x, z, thinned inside, full outside].
+uniform vec4 keep_clear = vec4(0.0, 0.0, -2.0, -1.0);
+uniform float clear_left : hint_range(0.0, 1.0) = 0.2;
+
 varying vec3 v_world;
 
 void vertex() {
@@ -41,6 +48,9 @@ void fragment() {
 	a *= ex * ey;
 	float d = length(v_world - CAMERA_POSITION_WORLD);
 	a *= smoothstep(near_fade * 0.3, near_fade, d);
+	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	a *= smoothstep(0.0, soft, VERTEX.z - back.z / back.w);
+	a *= mix(clear_left, 1.0, smoothstep(keep_clear.z, keep_clear.w, length(v_world.xz - keep_clear.xy)));
 	vec3 c = mix(cloud_color.rgb, lit_color.rgb, smoothstep(0.5, 0.9, n));
 	float fl = flash * exp(-pow(length(v_world - flash_pos) / flash_radius, 2.0));
 	ALBEDO = c + flash_color.rgb * fl * 1.6;

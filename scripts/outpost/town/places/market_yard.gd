@@ -18,7 +18,7 @@ const BEAM := Vector2(-3.4, -52.8)
 ## Where people stand on an errand, and what they look at: [spot, looked at].
 const ERRANDS := [
 	[Vector2(6.0, -49.6), Vector2(8.8, -49.7)], [Vector2(5.6, -51.2), Vector2(8.4, -50.8)],
-	[Vector2(-1.3, -47.3), Vector2(-2.9, -48.7)], [Vector2(-2.7, -50.9), Vector2(-2.1, -52.1)],
+	[Vector2(-1.3, -47.3), Vector2(-2.9, -48.7)], [Vector2(-1.6, -50.8), Vector2(-2.9, -51.5)],
 	[Vector2(1.5, -43.2), Vector2(0.0, -42.0)], [Vector2(2.2, -41.0), Vector2(0.7, -41.4)],
 	[Vector2(10.2, -42.0), Vector2(12.0, -41.6)], [Vector2(9.7, -37.4), Vector2(8.9, -38.6)],
 	[Vector2(1.3, -48.0), Vector2(2.6, -48.5)], [Vector2(2.6, -48.5), Vector2(1.3, -48.0)],
@@ -28,7 +28,7 @@ const ERRANDS := [
 static func draw(tm: TownMesh, h: Callable) -> void:
 	var r := J.dice(1190)
 	_cart(tm, Kit.on(h, CART.x, CART.y), 27.0, r)
-	_weigh_beam(tm, Kit.on(h, BEAM.x, BEAM.y), 62.0, r)
+	_weigh_beam(tm, Kit.on(h, BEAM.x, BEAM.y), 20.0, r)
 	_by_the_tailor(tm, h, r)
 	_by_the_goose(tm, h, r)
 	# straw and scraps where things are carried
