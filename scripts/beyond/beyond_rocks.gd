@@ -34,6 +34,7 @@ const CUTS := {
 }
 ## Sculpts of each cut; a mesh list is ordered cut by cut.
 const PER_CUT := 3
+const PEBBLES := 5      # loose stones have more
 
 static var _spheres := {}   # subdivisions -> [directions, triangle indices]
 static var _spheres_lock := Mutex.new()      # stones are cut on workers too
@@ -44,6 +45,12 @@ static var _mats := {}
 static func variant_for(biome: int, n: int) -> int:
 	var cuts: Array = CUTS[biome]
 	return int(cuts[n % cuts.size()]) * PER_CUT + (n / cuts.size()) % PER_CUT
+
+
+## The same for the loose stones: `patch` picks the cut (stones of one spill are of one rock), `n` the sculpt.
+static func pebble_for(biome: int, patch: int, n: int) -> int:
+	var cuts: Array = CUTS[biome]
+	return int(cuts[patch % cuts.size()]) * PEBBLES + posmod(n, PEBBLES)
 
 
 # --- Materials ---------------------------------------------------------------
@@ -64,7 +71,7 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("damp_height", 0.1)
 			m.set_shader_parameter("cap_amount", 0.35)
 			m.set_shader_parameter("detail_end", 40.0)
-			m.set_shader_parameter("instance_tint", 0.0)
+			m.set_shader_parameter("instance_tint", 0.6)
 		"boulder":
 			m.set_shader_parameter("rock_tile", 3.2)
 			m.set_shader_parameter("ground_match", 0.35)

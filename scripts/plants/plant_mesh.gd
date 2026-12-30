@@ -591,7 +591,8 @@ static func ground_fern() -> ArrayMesh:
 
 
 ## Plain coloured geometry (blades, petals) turned into the card vertex layout.
-static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool) -> ArrayMesh:
+## With `petals`, what has full alpha takes its colour from the MultiMesh's custom data.
+static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool, petals := false) -> ArrayMesh:
 	var a := mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -601,7 +602,7 @@ static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool) -> ArrayMesh:
 	for i in v.size():
 		var f := clampf(v[i].y / top, 0.0, 1.0)
 		var out := (n[i] + Vector3(v[i].x, 0.0, v[i].z) * 0.6).normalized()
-		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.55, 1.0, f), 15, 0, c[i].srgb_to_linear() if colors_are_srgb else c[i])
+		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.55, 1.0, f), 15, int(petals and c[i].a > 0.5), c[i].srgb_to_linear() if colors_are_srgb else c[i])
 	if a[Mesh.ARRAY_INDEX]:      # corners shared (the herbs' are): the triangles are in here, not in the order of the corners
 		b.idx.append_array(a[Mesh.ARRAY_INDEX])
 	else:

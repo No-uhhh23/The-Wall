@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Grass, stones and flowers that differ (Dec 30, thread "Add variety to grass, stones and flowers")
+
+- **Beyond** (`beyond_groundcover.gd`, `beyond_rocks.gd`): 18 wild flowers (6 per color group), five tall grasses, weeds, five pebble shapes. `_kind_at` gives each kind its own ragged patch, `_company` puts seedlings and chips round a parent. Same seed, so the same every time. Each kind in a cell is a draw call: `_few_kinds` allows 2 per sort and cell, and far cells share meshes. Cover alone, before to after (draws, triangles): gate 68/640k to 59/721k, meadow 81/921k to 71/1,032k, field 89/1,101k to 74/1,197k, straight down 19/1,216k to 23/1,283k, stones 28/284k to 31/329k; so 285 to 258 over five views. The draw count of one and the same view now and then reads some 115 higher (gate 61, then 175; lawn in town 291, then 344), cause unknown: compare several runs, and don't trust a single jump. Far flowers share a star and a candle whose petals take their colour from the MultiMesh's custom data (accent on layer 15, `plant_card_body`), so stems stay green. Which tall grass grows where: `TALL_IN`.
+- **Town** (`town/places/meadow.gd`): flower drifts, tall grass, weeds and stone spills on open lawn, at most 4 kinds per 28 m, seen to 46 m, no shadows. Planned on a worker while the paving is laid (`begin`, no node calls inside `_plan`), then set (`lay`). It isn't stored: the stored `PlantList` carries `built_on`, so a stored town gets exactly the meadow of a fresh one. Full town 1 to 2 % more draws and triangles (west 925 to 940, lane 2,184 to 2,209); stored load 18.3 s before, 17 to 21 s after.
+- **Grass height and tint patches**: `turf.gdshader`, `town_grass.gdshader`. The Steppe's silver grass is left exactly as it was.
+- **Wallwood**: six woodland flowers in small groups. The dice burnt there keep the rest of the wood in place.
+- **Pictures in the renderer players use**, about 2 min each: `tests/cover_shots.gd` (beyond), `tests/meadow_shots.gd` (town land without houses), `tests/rock_gallery.gd -- tall`. Commands at the top of each file.
+
 ## Market booths into big stores (Dec 30, thread "Consolidate market booths into main stores")
 - Noah: far too many booths; five or six main stores as rich as Lily's, a few small houses beside them, some booths stay for their
   looks with somebody to talk to. **No stall sells anything any more.** Five stand (plate, relics, gems, charms, rations);
@@ -3414,6 +3422,9 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
+  first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
+  back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
 - The ground: `TownGround.level_plots()` levels the plots after everything else.
   `without_plots()` gives the land as it was; terraces and the planting dice look at
   that, so nothing else in town moved. Trees that fell on a plot are thrown away
@@ -5170,3 +5181,13 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Why shelved: at the homestead view after a death beyond, GPU was 43 vs 22 ms with identical draws, objects and primitives, over 3+3 alternating runs. Resting SubViewports and GPU particles didn't change it. Cause unknown: something in the kept land costs the GPU without being drawn.
 - Test: load_stall_test --only=keep [--trips=N --town-frames --kinds --names]. PC scripts: tools/perf_pc/run_keep.sh, run_homestead.sh (smoother thread).
 - Dec 23 follow-up: the town after a death beyond is not heavier than after a fresh load. A death wakes you at the homestead facing the whole town, about 4,000 draws against 1,800 at the arrival spot. tests/town_census_test.gd [--draws] is on the prototype branch.
+
+## Seven piles for everything you own (Dec 30, thread "Declutter the inventory with categories")
+- Noah: too much stuff in the bag all the time, pile it into categories. scripts/ui/menus/item_piles.gd sorts every item into Weapons, Armour & jewellery, Supplies, Ore & gems, Herbs & hides, Loot & relics, Maps & keepsakes. Only how things are shown: PlayerData.bag and the stores keep their order and format, so old saves need nothing.
+- The bag, every chest (StashMenu) and your side of a counter (ShopMenu) use the same headings (ItemPiles.Heading). Up to 14 different things lie open, more come folded. What the player folds by hand is kept in SaveGame.extra["piles"]. At a counter the piles that keeper buys from lie open and the rest is folded, anew on each visit.
+- The bag shows the same thing twice as one square with a number, and no empty squares. tab.bag_slots() = squares in sight, tab.reveal(bag_index) = unfolds the pile and gives its square (tests use these).
+- Chests: "Store all" / "Take all" on each heading (X on a controller), Stash.deposit_pile / withdraw_pile. Favourites and quest things stay.
+- A new item category needs a line in ItemPiles (_OF_CATEGORY or _OF_KIND), else it lands in Loot & relics.
+- Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
+- Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
+- Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".
