@@ -129,8 +129,25 @@ func _take(i: int) -> void:
 	rooms.add_child(_bow)
 	var s: Node3D = _bow.get_node_or_null("String")
 	_nock = s.position.z if s else 0.2
+	# seen from so near, the string and its arrow are drawn as thin as they are
+	var string := _bow.get_node("BowString") as BowString
+	string._make()
+	for half in string._half:
+		half.material_override = _thread()
+		half.scale = Vector3.ONE
+		(half.mesh as CylinderMesh).top_radius = 0.0016
+		(half.mesh as CylinderMesh).bottom_radius = 0.0016
+	for c: Node3D in string._arrow.get_children():
+		c.transform = Transform3D(Basis.from_scale(Vector3(0.5, 0.5, 1.0)), Vector3.ZERO) * c.transform
 	_up = 0.0
 	_let_down()
+
+
+func _thread() -> Material:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.80, 0.73, 0.60)
+	m.roughness = 0.8
+	return m
 
 
 func bow_name() -> String:

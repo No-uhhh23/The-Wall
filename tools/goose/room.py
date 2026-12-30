@@ -15,7 +15,7 @@ R = Room(W, D, 331, FL - .07, TOP, bulge=.012, cove=0)
 HEARTH = -.234                       # under the house's chimney
 CNT = (2.10, -.05, 2.9, .62, 1.0)    # the counter: middle x, z, length, depth, height
 TIES = (-2.35, 2.35)
-STONES = [A(.455, .425, .39) * 1.42, A(.43, .405, .38) * 1.38, A(.475, .44, .40) * 1.45, A(.44, .405, .37) * 1.36, A(.425, .40, .385) * 1.42]
+STONES = [A(.51, .475, .42), A(.47, .445, .40), A(.54, .50, .44), A(.48, .445, .39), A(.45, .43, .395)]
 
 
 def roofline(x):
