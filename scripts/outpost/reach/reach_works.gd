@@ -6,14 +6,10 @@ extends Node3D
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const East := preload("res://scripts/outpost/reach/places/east.gd")
 const West := preload("res://scripts/outpost/reach/places/west.gd")
-const KEEPER := "Ivo Sallow"
-const WRIGHT := "Marit Keel"
-## What each stage costs, and what it is.
-const STAGES := [
-	[300, "plank her hull", "Her hull is whole. The rain will have to find somebody else."],
-	[800, "lay her deck and raise the cabin", "She has a deck. Go up and stamp on it, I did."],
-	[1800, "step her masts and spread her wings", "Look at those wings. I had only ever seen them drawn."],
-	[4000, "sew the great bag and light her fire", "She is off her blocks. She is off her blocks! Go up. Somebody has to say where to."]]
+const L := preload("res://scripts/outpost/reach/reach_lines.gd")
+const KEEPER := L.KEEPER
+const WRIGHT := L.WRIGHT
+const STAGES := [300, 800, 1800, 4000]      ## what each stage costs: hull, deck and cabin, masts and wings, the bag and its fire
 const PART_WORTH := 1.5       ## a monster part counts for more here than any shop would give
 const STOPS := {
 	"wagon_w0": "The edge of town", "wagon_w1": "The barrows", "wagon_w2": "Land's End, by the last bell",
@@ -155,15 +151,12 @@ func _hold(a: Adventurer, here: Vector3) -> void:
 
 func _talk_keeper() -> void:
 	hosts.brain_of(_keeper).face_point(hosts.player.global_position)
-	var pick := await hosts.dialogue.ask(KEEPER, "Mind the edges. They are new, some of them.",
+	var pick := await hosts.dialogue.ask(KEEPER, L.KEEPER_ASKS[1],
 		["Who lies here?", "What are the stones in Kindled's Row?", "What is in the barrows?", "I was only walking."])
 	match pick:
-		0: await hosts.dialogue.say([[KEEPER, "Everybody who went over the Wall and came home lighter than they left. Some came home as a boot. We bury the boot."],
-			[KEEPER, "There is a place for everyone. I pace it out every spring, and every spring there is still room. That is what frightens me."]])
-		1: await hosts.dialogue.say([[KEEPER, "Those are for your kind. The Kindled go down, and get up, and go back out. Somebody ought to keep count."],
-			[KEEPER, "Each time you fall out there I set one up. There are %s with your name on. The candles are already lit when I get to them." % _count(int(Chronicle.stat("deaths")))]])
-		2: await hosts.dialogue.say([[KEEPER, "The five crowns of Aster, one hill each. The doors are carved, and a door is meant to be read. Go and see."],
-			[KEEPER, "Do not knock at the last one."]])
+		0: await hosts.dialogue.say(L.WHO_LIES_HERE)
+		1: await hosts.dialogue.say(L.KINDLED)
+		2: await hosts.dialogue.say(L.BARROWS)
 
 
 static func _count(n: int) -> String:
@@ -176,15 +169,12 @@ func _talk_wright() -> void:
 	hosts.brain_of(_wright).face_point(hosts.player.global_position)
 	var k := kept()
 	if int(k.ship) >= STAGES.size():
-		await hosts.dialogue.say([[WRIGHT, "Why are you down here with me? She is up there, with her fire lit, waiting on you."]])
+		await hosts.dialogue.say([L.FLIES])
 		return
 	if not k.get("met", false):
 		k["met"] = true
-		await hosts.dialogue.say([[WRIGHT, "Forty of these used to come in here on a good evening. Lanterns all along the brink. My grandmother caught their ropes."],
-			[WRIGHT, "This is the Heron. She is the last one, and she is mostly ribs. I have the drawings and two hands. What I do not have is money."],
-			[WRIGHT, "Bring me gold, or bring me what you cut off those things over the Wall. Hide, horn, sinew. A ship is made of whatever holds."]])
-	var stage: Array = STAGES[int(k.ship)]
-	var left := int(stage[0]) - int(k.paid)
+		await hosts.dialogue.say(L.MET)
+	var left := int(STAGES[int(k.ship)]) - int(k.paid)
 	var parts := _parts()
 	var worth := 0
 	for e: Array in parts:
@@ -192,7 +182,7 @@ func _talk_wright() -> void:
 	var options := ["Give %d gold (you have %d)" % [mini(left, PlayerData.gold), PlayerData.gold] if PlayerData.gold > 0 else "I have no gold on me."]
 	options.append("Give monster parts, worth %d to her" % mini(worth, left) if worth > 0 else "What sort of parts?")
 	options.append("Not today.")
-	var pick: int = await hosts.dialogue.ask(WRIGHT, "To %s I need %d gold's worth%s." % [stage[1], left, " more" if int(k.paid) > 0 else ""], options)
+	var pick: int = await hosts.dialogue.ask(WRIGHT, L.NEXT[int(k.ship)][1], options, {}, null, "Still needed: %d gold, or monster parts worth as much." % left)
 	if pick == 0 and PlayerData.gold > 0:
 		var give := mini(left, PlayerData.gold)
 		if PlayerData.spend_gold(give):
@@ -210,7 +200,7 @@ func _talk_wright() -> void:
 		Notices.tell("Gave " + ", ".join(named.slice(0, 5)) + (" and more" if named.size() > 5 else ""))
 		await _pay(given)
 	elif pick == 1:
-		await hosts.dialogue.say([[WRIGHT, "Pelts, claws, plate, tusks. Anything you would have to fight for. I pay it better than the shops do, only not in coin."]])
+		await hosts.dialogue.say([L.WHAT_PARTS])
 
 
 ## The monster parts in the bag, cheapest first: [id, how many, what one counts for]. Not what is marked to keep.
@@ -232,9 +222,10 @@ static func _parts() -> Array:
 func _pay(amount: int) -> void:
 	var k := kept()
 	k.paid = int(k.paid) + amount
-	var stage: Array = STAGES[int(k.ship)]
-	if int(k.paid) < int(stage[0]):
-		await hosts.dialogue.say([[WRIGHT, "That is %d of %d. I will not lose a nail of it." % [int(k.paid), int(stage[0])]]])
+	var needs := int(STAGES[int(k.ship)])
+	if int(k.paid) < needs:
+		await hosts.dialogue.say([L.SOME])
+		hosts.toast("%d of %d gold toward the Heron" % [int(k.paid), needs])
 	
 		return
 	k.paid = 0
@@ -243,7 +234,7 @@ func _pay(amount: int) -> void:
 	await _raise(true)
 	await hosts.show_center("Hammers, for a day and most of a night.", 2.2)
 	await hosts.fade_to(0.0, 1.0)
-	await hosts.dialogue.say([[WRIGHT, stage[2]]])
+	await hosts.dialogue.say([L.DONE[int(k.ship) - 1]])
 	if int(k.ship) >= STAGES.size():
 		Chronicle.award("heron")
 

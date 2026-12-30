@@ -326,6 +326,8 @@ static func sounds_female(who: String) -> bool:
 	var sex := ShopCatalog.keeper_sex(who)
 	if sex == "":
 		sex = preload("res://scripts/outpost/householders_lines.gd").sex_of(who)
+	if sex == "":
+		sex = {"Ivo Sallow": "male", "Marit Keel": "female"}.get(who, "")      # on the long ground (reach_works.gd)
 	return sex == "female" if sex != "" else (absi(who.hash()) % 2) == 1
 
 
