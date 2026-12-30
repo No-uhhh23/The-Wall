@@ -23,6 +23,7 @@ const UP := 3.8              # top of the upper floor
 const H2 := 3.2              # height of the upper walls
 const EAVES := UP + H2
 const CEIL := EAVES - 0.24   # the boards one sees upstairs, just under the roof's own
+const SHUTTER_CLEAR := 2.27  # from the middle of a door to the middle of the next window
 const DOOR_Z := 0.75         # the doorways into the wings
 const DOOR_X := 1.75         # ... and into the rooms behind the hall
 const STAIR := {"x0": -3.32, "x1": -2.05, "z0": 1.75, "z1": 6.75}      # foot at z0
@@ -243,6 +244,9 @@ func _wall_between(w: Array, standing: Array, y0: float, h: float, mat: String) 
 			var u := (k + 0.5) * length / n
 			if holes.any(func(o: Array) -> bool: return absf(u - o[0]) < o[1] * 0.5 + 0.75):
 				continue
+			for o: Array in holes:      # its shutter folds back beside the door, not into it: an open door would cut through
+				if o[4] in ["front", "back"] and absf(u - o[0]) < SHUTTER_CLEAR and absf(o[0] + signf(u - o[0]) * SHUTTER_CLEAR - length * 0.5) < length * 0.5 - 1.2:
+					u = o[0] + signf(u - o[0]) * SHUTTER_CLEAR
 			var small := have.size() == 1 and y0 == 0.0
 			holes.append([u, 0.8 if small else 1.0, 1.15, 2.2 if small else 2.55, "window"])
 			windows[inner] = windows.get(inner, []) + [a + dir * u]
@@ -579,8 +583,8 @@ func _plinth_and_porch() -> void:
 		tm.add_shape(TownMesh.cyl_shape(0.17, 2.8), Transform3D(Basis(), Vector3(s * 1.75, 1.4, z + 1.9)), "timber")
 		tm.box(Vector3(s * 1.75, 2.93, z + 1.0), Vector3(0.18, 0.18, 2.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(0, 2.93, z + 1.9), Vector3(3.9, 0.2, 0.2), "timber", Vector3.ZERO, false)
-	tm.push_at(Vector3(0, 0, z + 1.0), 90)
-	tm.gable_roof(Vector3.ZERO, 2.1, 3.7, 3.03, 0.42, style.roof, 0.3, 0.03, 0.05, 0.14, "timber", false)
+	tm.push_at(Vector3(0, 0, z + 1.1), 90)      # its back edge ends inside the wall: any further and it shows in the hall
+	tm.gable_roof(Vector3.ZERO, 1.9, 3.7, 3.03, 0.42, style.roof, 0.3, 0.03, 0.05, 0.14, "timber", false)
 	tm.pop()
 
 
