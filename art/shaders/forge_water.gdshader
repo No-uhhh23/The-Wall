@@ -40,23 +40,23 @@ void fragment() {
 	vec3 col = vec3(0.012, 0.026, 0.030) * (lamp_light + sky_light) + (c.rgb * lamp_light + c.a * sky_light) * f * 2.2;
 	// the blade's glow, broken up by the ripples
 	float glow = exp(-dot(d * vec2(3.2, 9.0), d * vec2(3.2, 9.0))) * (0.8 + 2.2 * slope.y + 1.6 * slope.x);
-	col += hot * max(glow, 0.0) * 0.55;
+	col += hot * max(glow, 0.0) * 0.75;
 	// bubbles round it, each with a bright rim
-	vec2 g = v_m * 46.0;
+	vec2 g = v_m * 30.0;
 	float froth = 0.0;
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 3; i++) {
 		vec2 q = floor(g);
 		float life = fract(cell(q) * 7.0 + t * (1.5 + cell(q + 3.0)));
 		vec2 o = fract(g) - 0.5 - 0.22 * (vec2(cell(q + 1.0), cell(q + 2.0)) - 0.5);
 		float rad = 0.34 * life * (0.5 + 0.5 * cell(q + 5.0));
 		float l = length(o);
-		froth += (smoothstep(rad, rad - 0.10, l) * 0.25 + smoothstep(0.08, 0.0, abs(l - rad)) * 0.8) * step(cell(q + 9.0), 0.75) * (1.0 - life * life);
-		g = g * 0.61 + 17.3;
+		froth += (smoothstep(rad, rad - 0.10, l) * 0.25 + smoothstep(0.08, 0.0, abs(l - rad)) * 0.8) * step(cell(q + 9.0), 0.75) * (1.0 - life * life) * 1.1;
+		g = g * 1.57 + 17.3;
 	}
-	froth *= boil * smoothstep(0.24, 0.04, r);
+	froth *= boil * smoothstep(0.26, 0.06, r + 0.05 * sin(v_m.x * 40.0 + t * 3.0));
 	col += froth * (vec3(0.16, 0.15, 0.14) * lamp_light + hot * 0.30);
 	vec2 edge = size * 0.5 - abs(v_m);
 	col *= 0.55 + 0.45 * smoothstep(0.0, 0.05, min(edge.x, edge.y));
 	ALBEDO = col;
-	ALPHA = clamp(0.80 + froth + f * 0.2, 0.0, 1.0);
+	ALPHA = clamp(0.55 + froth + f * 0.35 + 0.2 * (1.0 - boil), 0.0, 1.0);
 }

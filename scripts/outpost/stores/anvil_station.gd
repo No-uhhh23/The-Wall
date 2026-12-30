@@ -454,7 +454,7 @@ func _do_quench(delta: float) -> void:
 	done_t += delta
 	var s: Vector3 = rooms.spots.steam[0]
 	var down := smoothstep(0.45, 0.8, done_t)
-	_place("Hot", Transform3D(Basis(Vector3.BACK, deg_to_rad(lerpf(-24.0, -15.0, down))), s + Vector3(-0.12, lerpf(0.46, 0.035, down), 0.0)))
+	_place("Hot", Transform3D(Basis(Vector3.BACK, deg_to_rad(lerpf(-24.0, -13.0, down))), s + Vector3(-0.10, lerpf(0.46, -0.035, down), 0.0)))
 	if before < 0.7 and done_t >= 0.7:
 		Sfx.play(self, "pour", 1.7, -5.0)
 		Sfx.play(self, "boil", 1.8, -9.0)
@@ -474,8 +474,8 @@ func _stir(boil: float) -> void:
 
 ## Steam off the water: sheets of wisps that swell up and thin out.
 func _cloud(at: Vector3) -> void:
-	for i in 6:
-		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.15 + 0.09 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.30 + 0.04 * (i % 2), 0.75 + 0.13 * (i % 4)), Color(0.95, 0.90, 0.85), 0.0)
+	for i in 9:
+		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.065 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.30 + 0.08 * (i % 3), 0.55 + 0.16 * (i % 5)), Color(0.95, 0.90, 0.85), 0.0)
 		var sheet: Node = rooms.get_child(-1)
 		var tw := create_tween()
 		tw.tween_interval(0.05 * i)

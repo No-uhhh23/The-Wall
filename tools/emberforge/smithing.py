@@ -79,7 +79,7 @@ def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
         k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
 
 
-def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .235, .15)):
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.27, .195, .14)):
     """A smith's leather gauntlet shut round a haft that runs along X, its forearm going back to `arm`."""
     m = 'wax'; g = dict(gloss=.35)
     k.ball((x - .004, .000, .034), (.060, .047, .026), m, 3, tint, power=2.7, **g)       # the back of the hand

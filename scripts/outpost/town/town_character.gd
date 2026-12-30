@@ -829,6 +829,17 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		W.coal_pile(p, f + Vector3(0, 0.93, 0), r, 0.24)
 		p.flame(f + Vector3(0, 1.02, 0), 0.42, 0.55)
 		b.lights.append([f + Vector3(0, 1.35, 0.15), Color(1.0, 0.55, 0.25), 1.1, 5.5])
+		# and a long red cloth behind it with the house's anvil and flame
+		var c := Vector3(b.door_x + s * 2.42, 3.55, b.hd + 0.16)
+		J.cloth(p, 5, 9, "cloth_wine", 0, Vector2(0.86, 2.0), func(u: float, v: float) -> Vector3:
+			return c + Vector3((u - 0.5) * 0.86, -v * (2.0 - 0.42 * absf(u - 0.5) * 2.0), 0.03 * sin(v * 5.0 + s) * v + 0.02 * sin(u * 9.0)), "b")
+		tm.tube([c + Vector3(-0.52, 0.02, 0.0), c + Vector3(0.52, 0.02, 0.0)], [0.028, 0.028], "iron", 6)
+		var g := c + Vector3(0, -1.0, 0.075)
+		p.box(g + Vector3(0.02, 0, 0), Vector3(0.46, 0.12, 0.03), "brass", Vector3.ZERO, false)
+		p.box(g + Vector3(0, -0.12, 0), Vector3(0.16, 0.14, 0.03), "brass", Vector3.ZERO, false)
+		p.box(g + Vector3(0, -0.22, 0), Vector3(0.34, 0.07, 0.03), "brass", Vector3.ZERO, false)
+		for k in 3:
+			p.box(g + Vector3((k - 1) * 0.11, 0.20 + 0.07 * (1 - absi(k - 1)), 0), Vector3(0.10, 0.20 + 0.12 * (1 - absi(k - 1)), 0.03), "brass", Vector3(0, 0, (1 - k) * -14.0), false)
 
 
 ## Wallstone Armory: a little keep. Battlements for a roof, bartizans on the

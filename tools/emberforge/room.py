@@ -55,7 +55,7 @@ def masonry(k, side, y0, y1, holes, seed, big=1., ragged=False):
                 X, Y = np.meshgrid(p + .006 + (q - p - .012) * np.clip(e(n + 1, q - p), 0, 1), y + .006 + (h - .012) * np.clip(e(m + 1, h), 0, 1)); nx, ny = X.shape[1], X.shape[0]
                 rim = np.zeros_like(X); rim[1:-1, 1:-1] = 1.; sd = int(g.integers(9999)); lift = g.uniform(.014, .042); V0 = np.stack([X, Y, X * 0], -1).reshape(-1, 3)
                 off = rim * (lift + .016 * noise3(V0 + [sd % 97, 0, 0], sd, 5.).reshape(X.shape) + .007 * noise3(V0, sd + 1, 13.).reshape(X.shape)); V = R.pt(side, X, Y, off - .004).reshape(-1, 3)
-                F = quads(ny, nx); a_, b_, c_ = V[F[len(F) // 2]]; t = tones[int(g.integers(5))] * g.uniform(.93, 1.06) * soot(V) * (1 - .25 * np.clip(.9 - V[:, 1:2], 0, 1))
+                F = quads(ny, nx); a_, b_, c_ = V[F[len(F) // 2]]; t = tones[int(g.integers(5))] * g.uniform(.93, 1.06) * soot(V) * (1 - .60 * np.clip(.75 - V[:, 1:2], 0, 1) * (1 + .5 * noise3(V, 55, 1.3)[:, None]))
                 k.add(V, F, np.stack([X, -Y], -1).reshape(-1, 2), 'stone', t, flip=bool(np.cross(b_ - a_, c_ - a_) @ o < 0), crease=50.)
         y += h
 
@@ -113,7 +113,7 @@ def window_(k, i):
 
 def floor(k):
     """Flagstones, worn hollow between the door and the counter, black round the hearth."""
-    k.block((0, FLOOR - .045, 0), (10.98, .02, 8.98), 'stone', wear=0, tint=(.10, .09, .09), step=3., cross=0); z = -D; i = 0
+    k.block((0, FLOOR - .045, 0), (10.98, .02, 8.98), 'stone', wear=0, tint=(.17, .155, .14), step=3., cross=0); z = -D; i = 0
     while z < D - .02:
         d = min(k.u(.48, .78), D - z); d = D - z if D - z - d < .25 else d; x = -W - k.u(0, .5); i += 1
         while x < W:
@@ -121,8 +121,8 @@ def floor(k):
             if b - a < .06: continue
             n, m = max(4, int((b - a) / .14) + 2), max(4, int(d / .14) + 2); e = lambda n_, L: np.r_[0, .014 / L, np.linspace(0, 1, n_)[1:-1], 1 - .014 / L, 1]
             X, Z = np.meshgrid(a + .006 + (b - a - .012) * e(n, b - a), z + .006 + (d - .012) * e(m, d)); rim = np.zeros_like(X); rim[1:-1, 1:-1] = 1; P = np.stack([X, X * 0, Z], -1).reshape(-1, 3); sd = k.seed()
-            y = FLOOR - .022 + rim * (.022 + k.u(-.003, .003) + .0035 * noise3(P, sd, 4.).reshape(X.shape)); P[:, 1] = y.ravel(); black = np.exp(-(((P - [3.3, 0, .3]) / [1.5, 9, 1.8]) ** 2).sum(1))[:, None]; a_ = np.exp(-((np.hypot(P[:, 0] - 1.95, P[:, 2] - .15) - .55) / .38) ** 2)[:, None]; black = np.clip(black + a_ * (.55 + .45 * noise3(P, 17, 5.)[:, None]), 0, 1); path = np.exp(-((P[:, 0] - .15 * P[:, 2]) / .62) ** 2)[:, None] * np.clip((P[:, 2:] + 2.2) / 1.5, 0, 1)
-            k.add(P, quads(*X.shape), P[:, [0, 2]], 'stone', A([(.44, .41, .385), (.40, .38, .37), (.48, .44, .40)][int(k.u(0, 3))]) * k.u(.92, 1.07) * (1 - .46 * black) * (1 + .20 * path), flip=True, crease=50., gloss=1.4)
+            y = FLOOR - .022 + rim * (.022 + k.u(-.003, .003) + .0035 * noise3(P, sd, 4.).reshape(X.shape)); P[:, 1] = y.ravel(); black = np.exp(-(((P - [3.3, 0, .3]) / [1.5, 9, 1.8]) ** 2).sum(1))[:, None]; a_ = np.exp(-((np.hypot(P[:, 0] - 1.95, P[:, 2] - .15) - .55) / .38) ** 2)[:, None]; black = np.clip(black + a_ * (.55 + .45 * noise3(P, 17, 5.)[:, None]), 0, 1); way = lambda ax, az, bx, bz, w: (lambda t: np.exp(-(np.hypot(P[:, 0] - ax - (bx - ax) * t, P[:, 2] - az - (bz - az) * t) / w) ** 2))(np.clip(((P[:, 0] - ax) * (bx - ax) + (P[:, 2] - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1)); n_ = noise3(P, 23, 2.2)[:, None]; path = np.clip((np.maximum(way(0, 4.1, -.5, 1.2, .62), way(-.5, 1.2, 1.7, .9, .55)) [:, None]) * (1.05 + .35 * n_), 0, 1); wet = np.exp(-(np.hypot((P[:, 0] - 2.1) / 1.3, (P[:, 2] + 1.25) / .75)) ** 2)[:, None] * (1 + .4 * n_); edge = np.clip(1 - np.minimum(W - np.abs(P[:, 0]), D - np.abs(P[:, 2])) / .8, 0, 1)[:, None] * (1 + .5 * n_)
+            k.add(P, quads(*X.shape), P[:, [0, 2]], 'stone', A([(.44, .41, .385), (.40, .38, .37), (.48, .44, .40)][int(k.u(0, 3))]) * k.u(.92, 1.07) * np.clip(1 - .50 * black, .3, 1) * (1 + .42 * path) * (1 - .42 * np.clip(wet, 0, 1)) * (1 - .38 * np.clip(edge, 0, 1)), flip=True, crease=50., gloss=1.4 + 1.2 * float(np.clip(wet, 0, 1).mean()))
         z += d
 
 
@@ -541,6 +541,42 @@ def litter(k):
         with k.at((2.98 - .02 * i, FLOOR + .02, 1.02 + .17 * i), roll=77 + 2 * i): blade(k, .74, .058, tint=SOOT * (1.5 + .4 * i), fuller=False)
 
 
+def heap(k, n, rx, rz, kinds, y=.012):
+    """Work lying over and under itself."""
+    for i in range(n):
+        with k.at((k.u(-rx, rx), y + .010 * i, k.u(-rz, rz)), yaw=k.u(-35, 35) + 180 * (i % 2), pitch=-90 + k.u(-5, 5), roll=k.u(-2, 2)):
+            j = kinds[i % len(kinds)]
+            if j == 'blade': blade(k, k.u(.45, .72), .055, tint=SOOT * k.u(1.3, 2.3), x0=-.25, fuller=False)
+            elif j == 'sword': sword(k, .68, .052, i % 4, STEEL * k.u(.8, 1.1), [BRASS, COPPER][i % 2], WRAPS[i % 5])
+            elif j == 'tongs': tongs(k, .5)
+            elif j == 'hammer': hammer(k, .34, .9, SOOT * 1.5, WRAPS[i % 5])
+            else: k.block((0, 0, 0), (k.u(.15, .35), .02, .02), 'metal', tint=SOOT * k.u(1.2, 2.2))
+
+
+def finishing(k):
+    """A heavy bench out on the floor where blades get their edge and their grip, never cleared; heaps on the other benches."""
+    with k.at((-1.05, FLOOR, -1.72), yaw=-7):
+        for i in range(3): k.board((-.80, .80, -.25 + i * .25), (.80, .80, -.25 + i * .25), .245, .10, 'wood', wear=2.6, tint=OAK * k.u(.72, .95), cross=4, step=.10)
+        for x in (-.66, .66):
+            for z in (-.26, .26): k.limb([(x * 1.06, 0, z * 1.1), (x, .40, z), (x, .76, z * .95)], [.075, .064, .068], 12, tint=OAK * .8, ridge=.05, mat='walnut')
+            k.board((x, .22, -.30), (x, .22, .30), .09, .07, 'walnut', tint=OAK * .7)
+        k.board((-.74, .28, 0), (.74, .28, 0), .42, .04, 'wood', wear=2., tint=OAK * .65, cross=3); k.box((-.82, 0, -.40), (.82, .86, .40))
+        with k.at((-.25, .855, -.02)): heap(k, 9, .22, .14, ('blade', 'bar', 'sword', 'blade', 'tongs'))
+        with k.at((.46, .855, .06)): heap(k, 5, .10, .10, ('hammer', 'bar', 'blade'))
+        with k.at((0, .30, 0)): heap(k, 9, .30, .08, ('bar', 'blade', 'bar', 'tongs'))
+        # a rag thrown over the corner, a whetstone in its puddle, a horn cup of oil
+        u, v = np.meshgrid(np.linspace(-.17, .17, 14), np.linspace(0, .46, 16)); y = np.where(v < .16, .858 + .012 * np.sin(u * 40 + v * 30), .858 - (v - .16)); z = np.where(v < .16, .24 + v, .40 + .018 * np.sin(u * 32) * (v - .1) * 5)
+        k.sheet(np.dstack([u - .56, y, z]), 'linen', tint=OX * 1.1, thick=.004)
+        with k.at((.18, .858, .24), yaw=14): k.block((0, .02, 0), (.21, .04, .065), 'stone', tint=(.42, .44, .46), r=.008, cross=2)
+        with k.at((.66, .858, -.20)): k.lathe([(0, 0), (.040, 0), (.046, .07), (.044, .10), (.037, .10), (.036, .06), (0, .05)], 'wax', 18, HIDE * 1.2, flip=None, gloss=.8)
+        lantern(k, (.68, .858, .14), .95, SOOT * 1.7, power=8)
+    with k.at((-3.15, FLOOR + .925, -D + .34)): heap(k, 7, .22, .14, ('blade', 'hammer', 'sword', 'bar'))
+    with k.at((-1.45, FLOOR + .925, -D + .22)): heap(k, 5, .18, .08, ('blade', 'tongs', 'bar'))
+    # shavings and offcuts under it all
+    for i in range(46):
+        with k.at((-1.05 + k.r.normal() * .75, FLOOR + .004, -1.6 + k.r.normal() * .55), yaw=k.u(0, 360)): k.block((0, 0, 0), (k.u(.02, .06), .004, k.u(.006, .016)), 'metal' if i % 3 else 'wood', tint=SOOT * k.u(1., 2.) if i % 3 else OAK * 1.3, cross=0, step=1.)
+
+
 def make(k):
-    shell(k); hearth(k); bellows(k); anvil(k); trough(k); counter(k); weaponwall(k); backbench(k); grindstone(k); splitstone(k); corner(k); polearms(k); overhead(k); litter(k)
+    shell(k); hearth(k); bellows(k); anvil(k); trough(k); counter(k); weaponwall(k); backbench(k); grindstone(k); splitstone(k); corner(k); polearms(k); overhead(k); litter(k); finishing(k)
     k.spot('keeper', (-2.05, FLOOR, 1.02)); k.spot('smith', (ANVIL[0], FLOOR, ANVIL[2] + .72))
