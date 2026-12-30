@@ -152,6 +152,7 @@ func _enter() -> void:
 	glowing.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glowing.vertex_color_use_as_albedo = true
 	glowing.albedo_color = Color(2.6, 1.7, 0.8)
+	glowing.disable_fog = true
 	glowing.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	glowing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	streak.material = glowing

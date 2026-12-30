@@ -143,9 +143,9 @@ def horseshoe(k, r=.062, tint=SOOT):
 def ingot(k, p, tint, yaw=0., s=1.):
     with k.at(p, yaw=yaw, scale=s):
         o = A([(-.10, -.032, 0), (.10, -.032, 0), (.10, .032, 0), (-.10, .032, 0)]); V = []
-        for y, g in ((0, 1.), (.036, .84), (.042, .76)): V.append(np.c_[o[:, 0] * (g + (1 - g) * .55), np.full(4, y), o[:, 1] * g])
-        V = np.vstack(V + [[[0, .040, 0]], [[0, 0, 0]]]); F = [[r * 4 + i, r * 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(2) for i in range(4)] + [[r * 4 + (i + 1) % 4, r * 4 + 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(2) for i in range(4)] + [[8 + i, 8 + (i + 1) % 4, 12] for i in range(4)] + [[(i + 1) % 4, i, 13] for i in range(4)]
-        k.add(V, F, V[:, [0, 2]] + V[:, 1:2], 'metal', tint, flip=None, crease=20., gloss=1.2)
+        for y, g in ((0, .96), (.005, 1.), (.034, .82), (.039, .74)): V.append(np.c_[o[:, 0] * (g + (1 - g) * .55), np.full(4, y), o[:, 1] * g])
+        V = np.vstack(V + [[[0, .0385, 0]], [[0, 0, 0]]]); F = [[r * 4 + i, r * 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(3) for i in range(4)] + [[r * 4 + (i + 1) % 4, r * 4 + 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(3) for i in range(4)] + [[12 + i, 12 + (i + 1) % 4, 16] for i in range(4)] + [[(i + 1) % 4, i, 17] for i in range(4)]
+        k.add(V, F, (V[:, [0, 2]] + V[:, 1:2]) * .35, 'metal', tint, flip=None, crease=20., gloss=1.2)
 
 
 def ingots(k, p, n, tint, yaw=0., s=1.):
@@ -182,8 +182,8 @@ def cask(k, p, r=.24, h=.72, tint=OAK, open_=True, bands=4):
 def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.09, .08, .08)):
     """A heap of coal; glow(u): how hot a piece at u (0 middle, 1 rim) is."""
     for i in range(n):
-        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); q = k.u(*r); y = h * (1 - u ** 2) + k.u(-.012, .012); e = glow(u) * (k.u(.55, 1.2) if k.u(0, 1) > .38 else k.u(.0, .22))
-        k.ball(A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], (q * k.u(.8, 1.25), q * k.u(.55, .85), q * k.u(.7, 1.1)), 'stone', 1, lerp(tint, hexc('ff7a2a'), min(1., e * 1.4)), cut=.9, lump=.18, f=7., power=3., emit=float(np.clip(e, 0, 1)), gloss=.5, sway=k.u(.2, 1.) if e > 0 else 0.)
+        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); q = k.u(*r); y = h * (1 - u ** 2) + k.u(-.012, .012); e = glow(u) * (k.u(.40, 1.15) if k.u(0, 1) > .42 else k.u(.0, .22))
+        k.ball(A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], (q * k.u(.8, 1.25), q * k.u(.55, .85), q * k.u(.7, 1.1)), 'stone', 1, lerp(tint, A(.62, .17, .05), min(1., e * 1.4)), cut=1.6, lump=.10, f=6., power=3.4, crease=12., emit=float(np.clip(e, 0, 1)), gloss=.5, sway=k.u(.2, 1.) if e > 0 else 0.)
 
 
 def ore(k, p, r, kind=0):

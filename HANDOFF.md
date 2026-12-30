@@ -26,6 +26,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   3. A class on `scripts/outpost/stores/store_rooms.gd` (light by the hour, what one bumps into, people's lamps), its keeper's place in KEEPERS, `"rooms": "<store>"`
      in the house's spec in town_builder.gd (raise CACHE_VERSION), and a line in main.gd `_open_stores()`.
   - `k.group('Name', pivot)` makes a part that moves (`rooms.parts.Name`), `k.spot('name', p)` a place the game reads (`rooms.spots.name`).
+  - The look's switches are in `store_rooms.gd` `_material`: `quiet` and `calm_stone` flatten the patterns, `tame` bends what the bake burns out beside flames,
+    `floor_light` is the darkest dark. Lily's rooms leave them at 0. Additive cards need `fog_disabled`, or day fog draws them as pale squares.
+  - Hands and other soft shapes: one skin from a distance field (`glove()` in smithing.py, needs scikit-image); separate tubes read as sausages.
+  - Critic: 6, 6, 6.7, 6.8, 7, 7. Still named every time: stone surface (blurry when quiet, noisy when not: it needs its own chipped-stone texture), the hearth's
+    light reaching too little of the floor at night, the quench, the grey front.
   - Break walls up (stone below, limewash and timber above): one wall of nothing but stones scored 6 of 10 with the critic, twice.
 - The anvil (`anvil_station.gd`): Holt's forge page has WORK THE ANVIL YOURSELF. The upgrade is made and paid before the first blow, so leaving costs nothing;
   clean work gives back up to half the ore. Test `tests/anvil_test.gd` (needs --fixed-fps 60), pictures `tests/store_shots.gd`.

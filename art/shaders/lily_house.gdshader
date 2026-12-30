@@ -33,6 +33,7 @@ void fragment() {
 	float gloss = clamp(rel.a * v_own.z, 0.0, 1.0);
 	vec3 way = normalize(v_way);
 	vec3 lit = baked(n, fine, way) * (0.72 + 0.56 * rel.b);
+	lit = tamed(lit);
 	vec3 world_r = transpose(house_basis) * (INV_VIEW_MATRIX * vec4(reflect(-VIEW, fine), 0.0)).xyz;
 	float f = pow(1.0 - clamp(dot(fine, VIEW), 0.0, 1.0), 5.0);
 	vec4 r = reflected(world_r, metal ? 2.0 + 2.5 * (1.0 - gloss) : 5.5 - 4.0 * gloss);
