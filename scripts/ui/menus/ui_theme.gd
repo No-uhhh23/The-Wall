@@ -504,6 +504,28 @@ static func pips(rarity: String, r := 3.2) -> Control:
 	return c
 
 
+## A difference of a stat, with an arrow after it: up for better, down for worse, whatever its sign.
+static func difference(text: String, better: bool) -> Control:
+	var col: Color = C.good if better else C.bad
+	var row := hbox(4)
+	var l := label(text, "Caption")
+	l.add_theme_color_override("font_color", col)
+	row.add_child(l)
+	var arrow := Control.new()
+	arrow.custom_minimum_size = Vector2(9, 10)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.draw.connect(func() -> void:
+		var up := 1.0 if better else -1.0
+		var at := arrow.size * 0.5
+		var pts := PackedVector2Array()
+		for p: Vector2 in [Vector2(0, -5), Vector2(4.5, 0), Vector2(1.7, 0), Vector2(1.7, 5), Vector2(-1.7, 5), Vector2(-1.7, 0), Vector2(-4.5, 0)]:
+			pts.append(at + p * Vector2(1, up))
+		arrow.draw_colored_polygon(pts, col))
+	row.add_child(arrow)
+	return row
+
+
 static func draw_diamond(ci: CanvasItem, center: Vector2, r: float, col: Color, filled := true, w := 1.0) -> void:
 	var pts := PackedVector2Array([center + Vector2(0, -r), center + Vector2(r, 0),
 			center + Vector2(0, r), center + Vector2(-r, 0)])

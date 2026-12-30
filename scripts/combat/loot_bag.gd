@@ -77,7 +77,8 @@ var _core_size := 1.0
 var _leaving := false
 var _halo: Decal
 var _halo_size := 2.4
-var _rank := 0             # 0 plain, 1 uncommon .. 4 legendary
+var _rank := 0             # 0 common .. 4 legendary, as UiTheme.RANK
+var _better := false       # something in it beats what you wear
 
 # Shared, built once: every light uses the same meshes and materials, with
 # fade and tint set per instance.
@@ -338,7 +339,8 @@ func _apply_fade(f: float) -> void:
 ## green when it is a plain thing but better than what you wear.
 func _tint_for_contents() -> Color:
 	if find != &"":
-		_rank = maxi(UiTheme.RANK.get(PlayerData.item(find).rarity, 1), 1)
+		_rank = UiTheme.RANK.get(PlayerData.item(find).rarity, 0)
+		_better = GearCompare.beats_worn(find)
 		return RARITY_TINT.get(PlayerData.item(find).rarity, RARITY_TINT.uncommon)
 	const ORDER := ["common", "uncommon", "rare", "epic", "legendary"]
 	var best := -1
@@ -348,11 +350,11 @@ func _tint_for_contents() -> Color:
 			continue
 		var r := ORDER.find(str(PlayerData.item(id).get("rarity", "common")))
 		best = maxi(best, r)
+	_rank = maxi(best, 0)
+	_better = items.any(func(it: Dictionary) -> bool: return GearCompare.beats_worn(StringName(str(it.get("id", "")))))
 	if best >= 2:
-		_rank = best
 		return RARITY_TINT[ORDER[best]]
-	if items.any(func(it: Dictionary) -> bool: return GearCompare.beats_worn(StringName(str(it.get("id", ""))))):
-		_rank = 1
+	if _better:
 		return RARITY_TINT.uncommon
 	return GOLD
 
@@ -528,7 +530,7 @@ func _build_light() -> void:
 	var beam := _fx(r.beam, r.beam_mat, Vector3(0, core_height + 1.45, 0))
 	var haze := _fx(r.beam, r.haze_mat, Vector3(0, core_height + 0.9, 0))
 	haze.scale = Vector3(1.9, 0.62, 1.9)   # a wide soft glow around the column
-	beam.set_instance_shader_parameter("pips", float(_rank))
+	beam.set_instance_shader_parameter("pips", _rank + (10.0 if _better else 0.0))
 	if rare:
 		beam.scale = Vector3(1.1, TALLER[_rank], 1.1)
 		beam.position.y = core_height - 0.25 + 1.7 * TALLER[_rank]
