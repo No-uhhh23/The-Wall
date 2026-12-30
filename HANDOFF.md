@@ -3799,8 +3799,14 @@ get rich; other systems call it instead of keeping their own formulas.
   Noticed, not fixed: a few packs stand on ledges that are hard to reach.
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
-  +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35
-  (bosses' tables untouched), second part 10 % + 1 %/level (max 50 %).
+  +-40 %; bosses 0.04 x health. **Only `EconomyBalance.PURSES` have gold** (Noah,
+  Dec 30: people, dragons, bag carriers; never a common creature, which has no
+  `old_coin` in its table and no "treasure" bonus either). A new person-like
+  monster must be added there. Everybody else pays in parts: chances in
+  MobCatalog x0.25, and when nothing fell, one part listed at `SURE_PART` or
+  more falls after all (a boar: hide 71 %, tusk 31 %, never neither); 0.03 x
+  level extra ones. `part_chances` gives the true odds (Creatures page).
+  Bosses' tables untouched. Check: `tests/economy_test.gd`.
   Boss relics: 50 % on your first kill of that boss, 6 % after
   (`mark_first_kill` from Combat.on_monster_death). Rival purses 8-16 + 3/level.
 - Loot thread's `LootTables` consts were trimmed to fit: extra drops ~x0.4,
