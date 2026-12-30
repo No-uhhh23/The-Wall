@@ -95,6 +95,13 @@ func _run() -> void:
 	await _talk(a)
 	await _frames(150)
 	_right("a talk that ends by itself")
+	# And it stays right wherever you look afterwards: up, down and all the way round.
+	for yaw: float in [0.0, 1.6, 3.1, -1.6]:
+		for pitch: float in [-1.1, -0.25, 0.5]:
+			ctl._yaw = yaw
+			ctl._pitch = pitch
+			await _frames(20)
+			_right("after that talk, looking %.1f and %.1f" % [yaw, pitch])
 	box.say([["Odric", "One."], ["Odric", "Two."]])
 	await _frames(12)
 	ctl._yaw += 0.3
