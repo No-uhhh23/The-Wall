@@ -1,7 +1,8 @@
 extends Node
 ## Minds every TownDoor in the scene. The player opens and shuts them with E
 ## (OutpostHosts and QuestBeyond show the prompt), or just walks into one and
-## shoulders it open. Townspeople open the doors they walk up to. Doors swing
+## pushes it open: a hand goes out to it on the way, it gives slowly under the
+## palm for a moment and then swings ahead of them. Townspeople open the doors they walk up to. Doors swing
 ## shut again once nobody is near. Only doors close to the player do any work.
 ##
 ## Lives on the root, made by the first door that needs it.
@@ -59,6 +60,13 @@ static func use() -> void:
 		d.refuse()
 	else:
 		d.open(_it._player.global_position, true)
+		_it._reach(d)
+
+
+## Does the player look at the door they could work now?
+static func looked_at() -> bool:
+	var d := at_hand()
+	return d != null and BedSide.towards(_it._player, d.global_transform * Vector3(0, 0, d.hang))
 
 
 func _pick() -> Node3D:
@@ -84,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_look_round()
-	_shoulder(delta)
+	_push(delta)
 
 
 func _find_player() -> void:
@@ -152,30 +160,124 @@ static func _heading(b: CharacterBody3D) -> Vector3:
 	return v.normalized() if v.length() > 0.3 else Vector3.ZERO
 
 
-## Walking into a shut door for a moment opens it, so it never stops anybody.
-func _shoulder(delta: float) -> void:
-	if not is_instance_valid(_player) or _near.is_empty():
+const ARM := 0.66                # a door gives when they are this close
+const HEAVY := 0.45              # how much of their pace is left when it starts to give
+const GIVES := 0.4               # seconds until they have it all back
+
+var _hands: Array = []           # [side, leaf, how far along it, from the street +1] of each palm on _on
+var _on: Node3D                  # the door those hands are on or going to
+var _since := INF                # since it began to give
+
+
+## Walking at a shut door opens it, with a moment's weight and no stop.
+func _push(delta: float) -> void:
+	if not is_instance_valid(_player):
 		return
-	var want: Vector3 = (_player as Adventurer).move_intent
-	want.y = 0.0
-	if want.length() < 0.2:
-		_lean = 0.0
-		return
-	for d in _near:
-		if d.is_open:
-			continue
-		var q: Vector3 = d.to_local(_player.global_position) - Vector3(0, 0, d.hang)
-		if absf(q.x) < d.half + 0.15 and absf(q.z) < 0.85 and absf(q.y) < 1.6:
-			if (d.global_basis.inverse() * want).z * -signf(q.z) > 0.55 * want.length():
-				_lean += delta
-				if _lean > 0.22:
-					_lean = 0.0
-					if d.barred():
+	var me := _player as Adventurer
+	_since += delta
+	me.door_drag = lerpf(HEAVY, 1.0, smoothstep(0.0, GIVES, _since)) if _since < GIVES else 1.0
+	var want := Vector3(me.move_intent.x, 0, me.move_intent.z)
+	var ahead: Node3D = null
+	var lean := false
+	if want.length() >= 0.2:
+		want = want.normalized()
+		for d in _near:
+			if d.is_open:
+				continue
+			var q: Vector3 = d.to_local(me.global_position) - Vector3(0, 0, d.hang)
+			var dist := absf(q.z)
+			if dist > 3.4 or absf(q.y) > 1.6 or absf(q.x) > d.half + 3.0:
+				continue
+			var way: Vector3 = d.global_basis.inverse() * want
+			var into := -way.z * signf(q.z)
+			if into < 0.55:
+				continue
+			var meets := q.x + way.x / into * maxf(dist - ARM, 0.0)       # where they get to it
+			if absf(meets) > d.half + 0.1:
+				continue
+			var pace := maxf(Vector3(me.velocity.x, 0, me.velocity.z).dot(want), 0.0) * into
+			if dist > ARM + pace * 0.3:
+				continue
+			ahead = d
+			if d.barred():
+				if dist < 0.85:
+					lean = true
+					_lean += delta
+					if _lean > 0.22:
+						_lean = 0.0
 						d.refuse()
-						return
-					d.open(_player.global_position, true)
-				return
-	_lean = 0.0
+			# one that comes towards them has to start sooner
+			elif dist < (ARM + pace * 0.035 if d.opens_from(me) else 1.3 + pace * 0.12):
+				d.open(me.global_position, true, me)
+				if me.mount == null:
+					_since = 0.0
+			break
+	if not lean:
+		_lean = 0.0
+	if ahead and ahead != _on:
+		_reach(ahead)
+	elif _on and not ahead and not _still_on():
+		_let_go()
+
+
+func _driver() -> Node:
+	var look: Node3D = (_player as Adventurer).look if is_instance_valid(_player) else null
+	return look.get_driver() if is_instance_valid(look) else null
+
+
+## The hand on the handle's side goes out to the door beside it; both hands to a pair.
+func _reach(d: Node3D) -> void:
+	_let_go()
+	var me := _player as Adventurer
+	var driver := _driver()
+	if driver == null or me.mount or me.swimming:
+		return
+	var q: Vector3 = d.to_local(me.global_position) - Vector3(0, 0, d.hang)
+	var side := 1.0 if q.z > 0.0 else -1.0
+	var hung: Array = d.hung()
+	for i in hung.size():
+		var s: float = hung[i][0]
+		var wide: float = hung[i][1]
+		var hand := "r" if s * side * (1.0 if hung.size() > 1 else -1.0) > 0.0 else "l"
+		if not driver.hand_free(hand):
+			hand = "l" if hand == "r" else "r"
+			if hung.size() > 1 or not driver.hand_free(hand):
+				continue
+		# in front of that shoulder, or nearer the handle where the arm is long enough
+		var x := clampf(q.x, -d.half, d.half) + side * (0.2 if hand == "r" else -0.2)
+		var along := clampf(move_toward(d.half - s * x, wide - 0.16, 0.2), 0.2, wide - 0.1)
+		_hands.append([hand, i, along, side])
+		driver.push(hand, _palm.bind(d, i, along, side))
+	if not _hands.is_empty():
+		_on = d
+
+
+## Asked by PoseDriver in every frame it draws.
+func _palm(d: Node3D, leaf: int, along: float, side: float) -> Array:
+	if not is_instance_valid(d) or not d.is_inside_tree():
+		return []
+	return d.spot(leaf, along, 1.16, side)
+
+
+## Until the arm no longer gets to it, or they are through.
+func _still_on() -> bool:
+	if not is_instance_valid(_on) or not _on.is_inside_tree() or not _on.is_open or not _on.opens_from(_player) and _on._t > 0.12:
+		return false
+	var h: Array = _hands[0]
+	var q: Vector3 = _on.to_local(_player.global_position) - Vector3(0, 0, _on.hang)
+	if q.z * float(h[3]) < -0.35 or _on._t > 0.9:
+		return false
+	var p: Vector3 = _palm(_on, h[1], h[2], h[3])[0] - _player.global_position
+	return Vector2(p.x, p.z).length() < 1.0 and p.dot(-_player.global_basis.z) > 0.0
+
+
+func _let_go() -> void:
+	var driver := _driver()
+	if driver:
+		for h: Array in _hands:
+			driver.push(h[0], Callable())
+	_hands.clear()
+	_on = null
 
 
 # --------------------------------------------------------------------- sound

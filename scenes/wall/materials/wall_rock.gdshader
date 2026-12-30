@@ -70,6 +70,7 @@ uniform float ledge_growth : hint_range(0.0, 1.0) = 0.0;
 global uniform float night_amount;
 uniform float night_sink : hint_range(0.0, 1.0) = 0.0;
 
+#define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

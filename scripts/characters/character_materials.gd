@@ -84,7 +84,7 @@ static func body(class_id: String) -> Material:
 		_apply(mat, BODY_TOON.get(class_id, {}))
 		if class_id == "shadow":
 			mat.next_pass = _shader_mat("shadow_outline.gdshader")
-		elif ResourceLoader.exists(ART_OUTLINE):
+		elif ArtStyle.INK_LINES:
 			var outline := ShaderMaterial.new()
 			outline.shader = load(ART_OUTLINE)
 			outline.set_shader_parameter("outline_color", OUTLINE.get(class_id, Color(0.1, 0.07, 0.12)))
@@ -110,9 +110,10 @@ static func face(class_id: String) -> Material:
 	if not _cache.has(key):
 		var mat := _shader_mat("%s_face.gdshader" % class_id)
 		_apply(mat, BODY_TOON.get(class_id, {}))
-		var line := _shader_mat("%s_face_outline.gdshader" % class_id)
-		line.set_shader_parameter("outline_color", OUTLINE[class_id])
-		mat.next_pass = line
+		if ArtStyle.INK_LINES:
+			var line := _shader_mat("%s_face_outline.gdshader" % class_id)
+			line.set_shader_parameter("outline_color", OUTLINE[class_id])
+			mat.next_pass = line
 		_cache[key] = mat
 	return _cache[key]
 
@@ -143,9 +144,24 @@ static func finery() -> Material:
 		var tex := Texture2DArray.new()
 		tex.create_from_images(layers)
 		mat.set_shader_parameter("patterns", tex)
-		mat.next_pass = _shader_mat("finery_outline.gdshader")
+		var stuff: Array[Image] = []
+		stuff.assign(load("res://models/people/fabrics.res").get_meta("layers"))
+		var weave := Texture2DArray.new()
+		weave.create_from_images(stuff)
+		mat.set_shader_parameter("fabrics", weave)
+		if ArtStyle.INK_LINES:
+			mat.next_pass = _shader_mat("finery_outline.gdshader")
 		_cache["finery"] = mat
 	return _cache["finery"]
+
+
+## The same clothes without weave or wear: Lily's dress is painted, and stays as Noah drew it.
+static func finery_plain() -> Material:
+	if not _cache.has("finery_plain"):
+		var mat: ShaderMaterial = finery().duplicate()
+		mat.set_shader_parameter("made", 0.0)
+		_cache["finery_plain"] = mat
+	return _cache["finery_plain"]
 
 
 ## The same clothes, everything in them washed towards `wash`.

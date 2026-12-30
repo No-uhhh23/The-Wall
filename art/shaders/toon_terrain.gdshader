@@ -29,6 +29,7 @@ uniform float snow_height = 100000.0;
 uniform float snow_blend = 40.0;
 group_uniforms;
 
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

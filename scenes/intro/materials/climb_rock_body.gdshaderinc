@@ -28,6 +28,7 @@ uniform vec3 falls = vec3(9000.0, 9000.0, 0.0);   // x of the two waterfalls, y 
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #define TOON_NO_RIM   // the bumps would catch it as hard white flecks
+#define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_wp;

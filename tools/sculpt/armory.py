@@ -278,7 +278,6 @@ def argent_bastion(o):
 def tidescale(o):
     """Shoaling scale cut close as a swimmer, with clear fins at brow, forearm and calf."""
     T, D, A1, F = "#2f8f9c", "#164a5c", "#a8f0ee", "#8fe8e6"
-    o.mane("#1f6a7c", "#a8f0ee", sides=.06, back=.16, fringe=.0, part=0, w=.018, seed=9, fall=.1)
     def fin(p, root, dirs, w, up, **kw):
         for q, d in zip(root, dirs): q, d = A(q), A(d); p.blade([tuple(q) + (w * .6, .003), tuple(q + d * .5) + (w, .0022), tuple(q + d) + (.001, .0008)], up, n=7, col=T, col2=F, gp=.8, kind="gem", glow=0., glow2=.22, **kw)
     o.head.wrap(o.Hm, lambda a: .62 - .16 * ss(30, 100, np.abs(a)), lambda a: .78 + .14 * point(a, 0, 30), -116, 116, off=.018, nu=32, nv=4, col=D, tc=SILVER, tw=.004, kind="metal", pat="wave", back=True); o.head.gem(o.hd(0, .072, .108), (0, .25, 1), r=.012, col="#8ff0ff", setting=SILVER)
@@ -320,7 +319,6 @@ def sunforged(o):
     for i in range(9): a = np.radians(-84 + 21 * i); l = .080 if i % 2 == 0 else .048; q, n = o.Hm.at(np.degrees(a), .72, .022); q = q[0]; o.head.blade([tuple(q) + (.009, .004), tuple(q + A([np.sin(a) * .3, 1, np.cos(a) * .15]) * l * .5) + (.008, .004), tuple(q + A([np.sin(a) * .45, 1, np.cos(a) * .1]) * l) + (.0008, .0008)], (np.sin(a), 0, np.cos(a)), n=7, col=G, col2="#fff2c0", kind="metal")
     c = A(o.hd(0, .035, -.125)); t = np.linspace(0, 2 * np.pi, 33); o.head.tube([(c[0] + np.cos(x) * .150, c[1] + np.sin(x) * .150, c[2], .0042) for x in t], 6, 48, up=(0, 0, 1), col=G, kind="metal"); o.head.tube([(c[0] + np.cos(x) * .134, c[1] + np.sin(x) * .134, c[2], .0018) for x in t], 4, 40, up=(0, 0, 1), col=H, kind="glow", glow=.9)
     for i in range(16): x = i * np.pi / 8 + .2; d = A([np.cos(x), np.sin(x), 0]); l = .075 if i % 2 else .040; o.head.blade([tuple(c + d * .152) + (.008, .003), tuple(c + d * (.152 + l * .35)) + (.007, .003), tuple(c + d * (.152 + l)) + (.0006, .0006)], (0, 0, 1), n=5, col=G, col2="#fff2c0", kind="metal")
-    o.mane("#e8c878", "#fff4d8", sides=.05, back=.30 if o.girl else .10, fringe=.5, part=0, w=.018, seed=13, fall=.08)
     o.shirt(W, kind="cloth", pat="brocade", tc=G); o.sleeves(W, kind="satin", puff=.006); o.breast(G, W, tm=0, ridge=.010, tw=.005, high=.86)
     for i in range(7): a = np.radians(-60 + 20 * i); o.chest.line(o.T, [(np.sin(a) * 8, .62 + np.cos(a) * .04), (np.sin(a) * 30, .62 + np.cos(a) * .17)], off=.021, r=.0026, r1=.0008, col="#fff2c0", kind="metal")
     o.chest.gem_on(o.T, 0, .62, off=.024, r=.018, col=H, setting=W, glow=1.5, sides=10); o.collar(G, h=.12, gap=30, lean=.45, tc=W, tm=0, kind="metal", pat="filigree", back=.35, peak=.2)
@@ -735,4 +733,4 @@ SETS = {f.__name__: f for f in (folk, folk_smith, folk_vest, folk_gown, folk_coa
                                 pilgrim, crowfoot, gravewatch, bogiron, listener, tollkeeper, stormcrag, hollow_choir, hushweave, wakeglass, reefbound)}
 
 
-def make(cut, name): o = Outfit(cut); SETS[name](o); return o.pieces()
+def make(cut, name): o = Outfit(cut, armor=not name.startswith(("garb_", "folk", "who_", "hushweave", "reefbound"))); SETS[name](o); return o.pieces()

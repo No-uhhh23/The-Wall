@@ -9,9 +9,12 @@ const J := Kit.J
 const Stones := Kit.Stones
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
+const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
 const GATE := Vector2(-1.0, -186.4)
 const WIDE := 5.1          # from the middle of the road to the middle of each stone
 const MID := [Vector2(5.6, -146), Vector2(3, -152), Vector2(-1.4, -159), Vector2(-5, -166), Vector2(-4.4, -173), Vector2(-2, -180), Vector2(-0.9, -186.4), Vector2(0, -191)]
+
+static var _board := Transform3D()      # where the board hangs on the right stone: draw() finds it, finish() hangs it
 
 
 static func draw(tm: TownMesh, h: Callable) -> void:
@@ -28,43 +31,90 @@ static func _tally(tm: TownMesh, h: Callable) -> void:
 		var tall := 5.7 if s < 0.0 else 5.2
 		# +Z looks back at the town; both lean in over the road, one more than the other
 		tm.push(Transform3D(Basis(Vector3.UP, s * -0.16) * Basis(Vector3.BACK, s * (0.085 if s < 0.0 else 0.05)) * Basis(Vector3.RIGHT, 0.02), foot))
-		Stones.block(tm, Vector3(0, tall * 0.5 - 0.5, 0), Vector3(1.75, tall + 1.0, 0.95), "ancient_cut", Vector3.ZERO, 16, 0.085, 0.3)
+		var skin := Kit.block_skin(tm, Vector3(0, tall * 0.5 - 0.5, 0), Vector3(1.75, tall + 1.0, 0.95), "ancient_cut", Vector3.ZERO, 16, 0.085)
+		var face := PackedVector3Array()      # what looks at the town: only this is cut
+		for i in range(0, skin.size(), 3):
+			var n: Vector3 = (skin[i + 2] - skin[i]).cross(skin[i + 1] - skin[i]).normalized()
+			if n.z > 0.8:
+				face.append_array(skin.slice(i, i + 3))
+		# (Carved.cut lays its strokes 13 mm out; on a face this flat 4 are enough)
+		var front := func(x: float, y: float) -> Vector3:
+			var p: Variant = Kit.touch(face, Vector3(x, y, 3.0), Vector3.FORWARD)
+			return (p if p != null else Vector3(x, y, 0.0)) - Vector3(0, 0, 0.009)
+		var sides := func(y: float) -> Vector2:      # how far the face reaches left and right at a height
+			var out := Vector2(1.0, -1.0)
+			for k in 47:
+				var x := -0.92 + k * 0.04
+				if Kit.touch(face, Vector3(x, y, 3.0), Vector3.FORWARD) != null:
+					out = Vector2(minf(out.x, x), maxf(out.y, x))
+			return out
 		# the head of each: a sun going down on the one, coming up on the other
-		var top := Vector3(0, tall - 1.0, 0.52 if s < 0.0 else 0.46)
+		var lo: Vector2 = sides.call(tall - 1.0)
+		var hi: Vector2 = sides.call(tall - 1.0 - s * 0.5)
+		var wide := Vector2(maxf(lo.x, hi.x), minf(lo.y, hi.y))
+		var top := Vector2((wide.x + wide.y) * 0.5, tall - 1.0)
+		var big := clampf((wide.y - wide.x) * 0.5 / 0.64, 0.6, 1.0)
 		for ring in 3:
-			var pts := []
-			var th := []
+			var line := []
 			for k in 15:
 				var a := PI * k / 14.0
-				pts.append(top + Vector3(cos(a) * (0.17 + ring * 0.1), sin(a) * (0.17 + ring * 0.1) * -s, 0.03))
-				th.append(0.026)
-			tm.tube(pts, th, "ancient_dark", 5)
+				line.append(top + Vector2(cos(a), sin(a) * -s) * (0.17 + ring * 0.1) * big)
+			Carved.cut(tm, front, [line], 0.045 * big)
 		for k in 7:
 			var a := PI * (k + 0.5) / 7.0
-			var d := Vector3(cos(a), sin(a) * -s, 0)
-			tm.tube([top + d * 0.44 + Vector3(0, 0, 0.035), top + d * 0.58 + Vector3(0, 0, 0.03)], [0.024, 0.012], "ancient_dark", 4)
+			var d := Vector2(cos(a), sin(a) * -s) * big
+			Carved.cut(tm, front, [[top + d * 0.44, top + d * 0.5, top + d * 0.58]], 0.045 * big)
 		# the tally: four strokes and one across, row after row, cut by different hands
 		var rows := 13 if s < 0.0 else 9
 		for row in rows:
 			var y := tall - 1.62 - row * 0.235
-			var x := -0.6 + r.randf_range(0, 0.06)
-			var groups := 5 if not (s > 0.0 and row == rows - 1) else 2
+			var up: Vector2 = sides.call(y + 0.08)
+			var low: Vector2 = sides.call(y - 0.08)
+			var x := maxf(up.x, low.x) + 0.07 + r.randf_range(0, 0.05)
+			var end := minf(up.y, low.y) - 0.05
+			var groups := 6 if not (s > 0.0 and row == rows - 1) else 2
 			for g in groups:
+				if x + 0.17 > end:
+					break
 				if r.randf() < 0.05:
 					x += 0.24
 					continue
 				var tilt := r.randf_range(-0.02, 0.02)
 				for q in 4:
-					var p := Vector3(x + q * 0.043, y + r.randf_range(-0.008, 0.008), 0.485 - 0.0 * row)
-					tm.tube([p + Vector3(tilt, 0.07, 0), p + Vector3(-tilt, -0.07, 0.004)], [0.012, 0.008], "ancient_dark", 3)
-				tm.tube([Vector3(x - 0.03, y - 0.05, 0.492), Vector3(x + 0.16, y + 0.05, 0.488)], [0.011, 0.008], "ancient_dark", 3)
+					var p := Vector2(x + q * 0.043, y + r.randf_range(-0.008, 0.008))
+					Carved.cut(tm, front, [[p + Vector2(tilt, 0.07), p + Vector2(tilt * 0.4, 0.03), p + Vector2(-tilt, -0.07)]], 0.02)
+				Carved.cut(tm, front, [[Vector2(x - 0.03, y - 0.05), Vector2(x + 0.02, y - 0.024), Vector2(x + 0.16, y + 0.05)]], 0.018)
 				x += 0.245
-		# an iron band where it split once, and the staple that holds the line
-		var band := []
-		for q: Array in [[-0.83, 0.5], [0.83, 0.5], [0.83, -0.5], [-0.83, -0.5], [-0.83, 0.5]]:
-			band.append(Vector3(q[0] * 0.86, tall * 0.78, q[1]))
-		for i in 4:
-			J.beam(tm, band[i], band[i + 1], 0.11, 0.03, "iron_rust", 40 + i, {"arris": 0.008, "up": Vector3.UP.cross((band[i + 1] - band[i]).normalized())})
+		# an iron band where it split once, bent to the stone all the way round
+		var belt := tall * (0.78 if s < 0.0 else 0.85)
+		var girth := PackedVector2Array()
+		for k in 96:
+			var d := Vector3(cos(TAU * k / 96.0), 0, sin(TAU * k / 96.0))
+			for y: float in [belt - 0.055, belt + 0.055]:
+				var p: Variant = Kit.touch(skin, Vector3(0, y, 0) + d * 3.0, -d)
+				if p != null:
+					girth.append(Vector2(p.x, p.z))
+		girth = Geometry2D.convex_hull(girth)      # closed; iron is stretched over a hollow, not pressed into it
+		J.sheet(tm, girth.size() - 1, 5, "iron_rust", Vector3.UP, Vector2(4.6, 0.16), func(u: float, v: float) -> Vector3:
+			var q := girth[roundi(u * (girth.size() - 1))]
+			var k := roundi(v * 5.0)
+			q += q.normalized() * [-0.06, 0.014, 0.024, 0.024, 0.014, -0.06][k]
+			return Vector3(q.x, belt + [0.055, 0.055, 0.045, -0.045, -0.055, -0.055][k], q.y))
+		if s > 0.0:      # the board hangs flat on the face, clear of its bumps
+			var at := Vector2(0.0, 1.2)
+			var span: Vector2 = sides.call(at.y)
+			at.x = (span.x + span.y) * 0.5
+			var l: Vector3 = front.call(at.x - 0.4, at.y)
+			var ri: Vector3 = front.call(at.x + 0.4, at.y)
+			var u: Vector3 = front.call(at.x, at.y + 0.2)
+			var dn: Vector3 = front.call(at.x, at.y - 0.2)
+			var out := (ri - l).cross(u - dn).normalized()
+			var mid: Vector3 = front.call(at.x, at.y)
+			var proud := 0.0
+			for q: Vector3 in [l, ri, u, dn]:
+				proud = maxf(proud, (q - mid).dot(out))
+			var right := Vector3.UP.cross(out).normalized()
+			_board = tm.xf * Transform3D(Basis(right, out.cross(right), out) * Basis(Vector3.BACK, 0.03), mid + out * (proud + 0.036))
 		tm.add_shape(TownMesh.box_shape(Vector3(1.7, tall, 0.95)), Transform3D(Basis(), Vector3(0, tall * 0.5, 0)), "stone")
 		tm.pop()
 		# packing stones, moss, and what is laid down there: candles, a cup, somebody's flowers
@@ -207,4 +257,4 @@ static func _kerb(tm: TownMesh, h: Callable) -> void:
 
 static func finish(root: Node3D, h: Callable) -> void:
 	TownFx.light(root, Kit.on(h, GATE.x, GATE.y + 0.8, 3.6), Color(1.0, 0.72, 0.44), 1.7, 12.0)
-	Carving.board(root, Transform3D(Basis(Vector3.UP, -0.2) * Basis(Vector3.BACK, 0.03), Kit.on(h, GATE.x + WIDE + 0.05, GATE.y + 0.66, 1.1)), Vector3(1.15, 0.46, 0.05), "Light one when you go\nput it out when you are home", false)
+	Carving.board(root, _board, Vector3(1.15, 0.46, 0.05), "Light one when you go\nput it out when you are home", false)

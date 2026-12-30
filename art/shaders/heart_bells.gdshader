@@ -4,6 +4,7 @@ shader_type spatial;
 // b 0 at a bell's throat, 1 at its rim (stems: a = 0).
 render_mode cull_disabled;
 #define TOON_NO_RIM
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 #include "res://art/shaders/include/heart_beat.gdshaderinc"
 uniform float emission_energy = 1.0;

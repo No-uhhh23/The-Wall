@@ -6,6 +6,26 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Compass, minimap and map: told by shape, few at a time (Dec 30)
+Noah is colour-blind: nothing may be told by colour alone, anywhere. `scripts/ui/mark_signs.gd` (MarkSigns) holds one
+cut-out per kind of mark (gate, town, castle, chest, key, pack, skull, mask, flag, heart, ?, X, flame, sack), used by the
+compass, the minimap and the map's pins and list. The tracked quest is the only star and the only gold; nothing else may
+look like it. A new mark: add its shape there and its kind to the marker.
+`scripts/essentials/compass_choice.gd` (CompassChoice) decides which marks the compass shows: none or one mostly, two at
+most when something is near, never more than MOST (5). Beyond with no quest, the gate home stands alone; with a quest the
+star does, and the gate joins it within 300 m or when you are badly hurt. `EssentialsHud._markers` is everything (for the
+minimap), `EssentialsHud.shown` what the compass has. Only the quest tracked in the journal gets the star (`_one_star`).
+On the map and minimap the nearest open gate wears a ring; creature country is hatched, crossed where likeliest.
+Test and picture sheet: `tests/compass_signs_test.gd`. (`hud_agree_test` fails "the rim is red" on main too, older than this.)
+
+## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
+
+- `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
+- `Stead.chest` takes degrees, `Wonder.chest`/`BeyondPlace.chest` radians. Before, steads' degrees were read as radians.
+- `LootCache._face_out`: a chest whose front looks into something solid or over an edge turns to open ground, its back to what shelters it. `keep_facing` stops that (hidden places, cave niches).
+- `stash_pieces._bedded` stones lie as measured; turned any way, the stone behind could swallow the chest.
+- Test: `tests/chest_facing_test.gd` (4 min; `--list` names those that turned themselves).
+
 ## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
 
 - A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the
@@ -106,6 +126,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
+  the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
+  (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,
+  main.gd). A duel or a fight frees their hands. Test: market_stop_test. Close film of every movement in 1 min:
+  /mnt/project-files/overnight/tools/work_studio.gd. In any such film set `CharacterLook.all_awake`, or people rest unposed.
 - Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
   so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
   `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
@@ -228,8 +253,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   and on the quest page. Side quests and posters ask for about two levels under their creatures (list: `jobs_test -- --list`). Test: `jobs_test` (seconds).
   From level 12 the dare is two elites together (kind `pair`). A poster whose rogue moved (`was` in `bounty_data.gd`: Sable) stays as it was for whoever had taken it (`moved` in the quest's state).
 - **The visions are shadow plays** (`story/story_vision.gd`, pictures `story/vision_play.gd`, a `ShadowPlay` with the sheet's `crystal` light): the Beacon's five pictures, the Ribs' two; the endings are words on a
-  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` keeps you from harm until the whole
-  `_run` is through, also when the scene is left in the middle (`_shield`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
+  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` holds the
+  world (`WorldHold`) through the vision and the talk after it, and keeps you from harm until 3 s after `_run` is through, also when the scene is left in the middle (`_shield`). Story talks beyond keep you from
+  harm too. The Beacon's guardians are announced first and sent 5 s later (`_lull`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
   `vision_shots` (single pictures), `story_test` (the quest steps).
 - **Your own crown's castle** (`MobSpawner.garrison_level`, `MainQuest.own_castle`): until you have its Sigil its garrison stands at your level (at least 3, never over what it was); land, other castles and
   everything after the Sigil as before. `MainQuest.danger()` gives the way to the waiting story step in the board's words: on the quest page, and spoken by Odric (`_road_to_castle`; `ODRIC_ROAD`, `_GATE`,
@@ -486,6 +512,7 @@ After every arrival the land went on building for about a minute: trees and rock
 - `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
   (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
 - `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Bog pools and frozen ponds: `_settle_pools()` moves each into the nearest hollow that holds it all the way round (`BeyondFeatures.pool_near`, up to 20 m, its own size) and drops it where there is none, so 135 stand where 315 did (277 of those spilled). `tests/pool_test.gd` checks every one (30 s); run it after changing the ground. Pictures: `beyond_gallery.gd -- --only=pool,ice`.
 - Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
 - Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
 
@@ -592,6 +619,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - `props_seated_test` also reports 19 things on main (Heart Tree twigs, stream lip, chimney smoke): not new. Do not save scripts while a picture run is loading: it stores the old town under the new files' key.
 - **Houses remade** in `town_landmarks.gd`: mushroom house, armory, stash, windmill, map tower, stargazer, backs of the bunkhouses. **Indoors**: `rails.gd` (each owner's own stair rail), `tower_things.gd` (map tower and windmill floors), `cathedral.gd` `_altar`.
 - **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
+- **Cutting into or strapping onto a hewn block** (Dec 30): `Stones.block` never has the flat faces of the size asked for, so marks set at half its depth hang in the air. Use `Kit.block_skin` and `Kit.touch` (see `lantern_road.gd` `_tally`).
 - Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
 
 - **`draw()` of a town place runs on a worker** (`places.gd`, `TownMesh.commit_in_squares_paced`): no nodes in there, they go into `finish()`. On the main thread rings, old giants, old rooms and gardens held the loading picture 0.8 to 1 s each at the first start after an update. Longest stop there now: 0.27 s (letters cut into signs, the cliff wall's gate).
@@ -826,6 +854,7 @@ The flood of light from the broken Beacon ran north and came back as a wave. One
 - Inside, the camera has its own air (`_keep_that_day`), no weather comes in (`Unfallen.covers`), and things are lit by the hall's lights only (layers INSIDE_LAYER, SHELL_LAYER).
 - Nobody falls fast near it: stepping off the crest is a slow way down.
 - Tests: `tests/unfallen_test.gd` (30 s, headless: walks road, street, palm, ride, crest, fall, checks chests). Pictures: `tests/unfallen_shots.gd` (without the land, under a minute), `tests/look.gd --view=door:-176,-1905,1.8,2,12` (in the land).
+- Night, dusk and storms (Dec 30): `unfallen_air.gdshaderinc` is the air before wave and spray. After dark and in a storm it goes to the colour of the sky behind (`_sky_at` in `unfallen.gd` repeats `day_night_sky.gdshader` in short: change both together), so the foot melts away; rain veils it. Its own glow sits in threads and swells (`pool`), never evenly. Judge it with `tests/unfallen_far_shots.gd` in Vulkan (20 s); opengl3 turns its dark colours black.
 
 ## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
 
@@ -1723,11 +1752,12 @@ timer) and fails on main as well now and then.
 Noah: "openable/closable and decorative, each house door slightly different, Lily's completely unique."
 - `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs are bare wood with ledges and braces.
 - `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
-- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
+- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; running at a shut door pushes it open without a stop (see Pushing); townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
 - Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
 - Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
 - Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
+- Pushing (Dec 30, Noah: a bit of resistance, no wait, a hand out by the handle): `DoorKeeper._push()` sends the hand out 0.3 s ahead (`PoseDriver.push(side, spot)`, both hands for a pair, none if both are full), opens the door at arm's length (`ARM`), and `Adventurer.door_drag` cuts the pace to `HEAVY` and gives it back over `GIVES` seconds: those two are the resistance. `TownDoor._clear_of()` keeps the leaf an arm ahead however fast they come. Doors that only swing towards you start sooner. Check: `tests/door_push.gd` (15 s; also takes pictures).
 - Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
@@ -1776,7 +1806,8 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
   (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
   a fade and `_place_player`, no reload). Never beyond -> outpost.
-  Beyond map lists only found gates; outpost map marks sealed shafts.
+  Only open gates show on the maps, minimap and compass; the way home is named
+  after the nearest one (`GateLocks.nearest_open`; Noah, Dec 30).
 - Test: `tests/gate_locks_test.gd` (headless).
 - Shaft positions (Noah, Dec 20: "scattered, no signs, players memorize"):
   `OutpostBuilder.SHAFT_XS` = -248, -226, -188, -167, -112, -52, -18, 4, 40,
@@ -1784,7 +1815,7 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
   west to east in the order of `_spawns_west_to_east()`. Everything follows
   them (Wall holes, tunnel rock, ring road, trails, town cache key, the
   secret crack between the 5th and 6th). Ring-road signposts removed. The
-  outpost map lists only shafts whose gate you have found. For the forest
+  outpost map lists only shafts whose gate is open. For the forest
   and town blending (PC thread): keep ~13 m clear in front of each mouth.
 - Ideas not done: a seal-break sound and burst, a sealed icon on the map,
   blocking outpost fast travel during a duel.
@@ -3089,7 +3120,7 @@ thread is adding those on its side with `WorldTime.is_night()`).
 
 Top right corner, in the outpost, the cave and beyond. Turns with the camera
 (up = where you look, red N = north). `EssentialsHud` makes it and shares its
-compass markers; gates come from `GateLocks.is_known`, so unfound ones stay
+compass markers; gates come from `GateLocks.is_open`, so locked ones stay
 hidden (the blue diamond is the nearest open gate home). Switch: Keys &
 accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground
@@ -3150,6 +3181,8 @@ still plays it.
   "?" signs, quest/beacon/romance marks, chapter titles. Kept: Stash, gates, way
   home, own marks, map-fragment X's, land the player asked the way to
   (`OutpostHosts.set_waypoint(..., asked = true)`).
+- Gold is not a quest matter: it stands on the day and hour's plate, top left
+  (`ClockHud`), with the inn nights paid ahead (Noah, Dec 30).
 - Test: `tests/quest_corner_test.gd -- town|beyond [OUTDIR]` (xvfb, ~3 min).
 
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
@@ -3480,6 +3513,8 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- "Sleep" at any bed: `scripts/housing/bed_side.gd` (`BedSide.meets`): within 0.8 m of the bed and looking at it.
+  In a manor a door you look at comes before the chests and stands beside it (`DoorKeeper.looked_at`).
 - Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
   first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
   back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
@@ -4755,6 +4790,18 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## What clothes are made of (Dec 30)
+
+Noah: "the clothes are pretty untextured aside from the helmet". Plain cloth and leather were one flat colour.
+- `tools/sculpt/fabrics.py` draws seven seamless tiles (wool twill, linen, leather grain, plate, hanging folds, worn cloth, worn
+  leather): slope, height, tone. `bake_fabrics.gd` packs them as `models/people/fabrics.res` (BPTC, 2.3 MB). Commands: top of the .py.
+- `finery.gdshader` picks by what the mesh already says: kind (cloth, leather, satin, metal) and whether it hangs (UV2.y >= 16).
+  Pale, uncoloured cloth is linen, the rest wool. No mesh was rebaked, nothing new needs marking for new outfits.
+- Also there: braided trim and a row of stitches inside it, laid along the edge; dusty hems on hanging cloth; soft shading round folds.
+  Tones average 0.5, so from afar every coat keeps its own colour. Rim light goes by the shape, not the weave (`v_edge`).
+- `made` = 0 switches it all off: Lily's own dress (`CharacterMaterials.finery_plain`).
+- Two more texture reads per point of cloth; not timed on a real graphics card.
+
 ## Flowing clothes (Dec 19)
 
 Coats, robes, skirts, tabards, cloaks, capes, tassels and hair swing, ripple,
@@ -5037,6 +5084,15 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
 
 ### Men's clothes, shields, and what this check leaves open (Dec 22)
+- **Helmets and foreheads, Dec 30 (Noah: head and helmet "nowhere near similar", foreheads too big). What the next lines say about tucks and room is older.**
+  Head pieces of armour are now cut for the VRoid heads: `Cut.worn` (tools/sculpt/tailor.py) carries heights drawn for the sculpted face to where
+  the worn face has eyes and brows, `_round_skull` widens the surface to the worn skull. Both live in one box, `CharacterLook.SCULPT_HEAD`, which
+  `ArmorBuilder.helm_fit` stretches over the head, so a new head model only needs `Cut.FACE` checked. Wide hats (`HATS`) keep the old cut and `HAT_ROOM`.
+  Rebuild: `bash tools/sculpt/bake_people.sh <set> --slot=head`, then `bake_far_people.gd` and `tests/items_icons.gd`.
+  The wearer's own hair shows in open helms (`ArmorBuilder.OPEN_FACED`) and under crowns (`CROWNS`, with the band's height): `press_in` in
+  vrm_bald.gdshaderinc draws it in to the same skull shape. Tidescale and sunforged lost their built-in wigs for it.
+  Hairlines of the seven grown men's cuts start at `FRONT` in men_hair.gd (8, was 18); the parted ponytail was lowered with `tools/lower_parting.py`;
+  a man of 52 to 74 is bald 1 time in 8. Look: `tests/head_shots.gd` (every haircut, or `--sets=all`; ~1 min).
 - Helmets: look at them with `tests/helm_shots.gd` (all sets, four sides, any hairstyle, both sexes). Under a helm the scalp, the skull and the
   skin behind the jaw are drawn in (`VrmBody.hatted`: SCALP_TUCK, SKULL_UNDER, JAW_TUCK); helm width is `ArmorBuilder.HELM_ROOM`. A helm that is
   wrapped only up to v .985 has a hole on top: end it with `o.close(...)` in `armory.py`.
@@ -5255,3 +5311,25 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
 - Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
 - Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".
+
+## A clean picture: no grain, no dots in the shade (Dec 30, thread "Clean up the grainy shadows")
+Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. There were two causes:
+- The finishing pass added film grain to everything. It is gone; do not add any back.
+- Where sunlight only grazes a surface, or it faces away, the shadow map let the sun through in a weave of dots.
+  `toon_lighting.gdshaderinc` now puts such surfaces in their own shade. `TOON_SHAPE` = the shape's normal without
+  its relief (view space); `TOON_SELF_SHADE` = bodies; `TOON_THIN` = left out (leaves, blades, ground, the Wall's rough
+  rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
+- `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
+Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
+- The sun's `light_angular_distance` is 0 (sun_rig.tscn): any more and Godot draws shadows that widen with distance through a
+  dither, which speckles wide shade under a low sun and costs more. `shadow_blur` keeps the edges soft.
+- Noah then chose to lose the dark outlines too, on people, creatures, things and buildings. `ArtStyle.INK_LINES` is off, so
+  `ArtStyle.outline()` gives null and no second pass is drawn; older notes about ink lines describe that switch turned on.
+  The finishing pass has no lines at all (they and its turf pass were taken out). The Voidborn's glowing rim stays: it is not ink.
+
+## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
+- Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).
+- `scripts/ui/menus/habitats.gd` works it out from what the spawner uses (MobCatalog biomes/lands, RimLife, RimHomes, castles, lairs), so a new or moved creature needs nothing here. One with no country of its own goes in `Habitats.ANYWHERE`.
+- Which land lies where: `MapCharts.life`, a byte per 30 m cell (`Habitats.code_at`), painted with the chart and kept beside it in user://. After changing code_at raise the `_r8` in `MapCharts._cache_path()`; the chart is then drawn once more.
+- The map: `map_tab.show_habitat(id)`, red wash `map_habitat.gdshader`, `_habitat_legend()`. Back (Esc / B) returns to the creature. Only open gates are drawn or named.
+- Test: `tests/habitats_test.gd` (headless; with a renderer and a folder it saves pictures).

@@ -26,7 +26,7 @@ func build() -> void:
 		return
 	var back := Vector3(rng.randf_range(-2.5, 2.5), 0, _r * 0.86)
 	back.y = g(back.x, back.z)
-	chest(back, 5 if key == &"aldervane" else 4, 0.0)
+	chest(back, 5 if key == &"aldervane" else 4, PI)
 	set_meta("finds", [])
 	await PlaceFinds.fill(self, [], {"main": false, "small": 3, "radius": _r, "tier": 4})
 	BeyondReach.fit(self)
