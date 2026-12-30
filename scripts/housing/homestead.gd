@@ -21,7 +21,7 @@ extends RefCounted
 ## The house itself: manor_house.gd, manor_rooms.gd. The plot round it: homestead_site.gd. Talking: housing.gd.
 
 const HALF := 15.0            # half the side of a plot
-const HOUSE_AT := -5.0        # the middle of the house in the plot's own frame (z; the road is on +Z)
+const HOUSE_AT := -3.0        # the middle of the house in the plot's own frame (z; the road is on +Z)
 const HOUSE_HALF := Vector2(11.4, 8.4)     # the whole house, its walls and all
 
 ## at: middle of the plot (x, z). yaw: which way the front looks (0 = the cliff). way: the path from the

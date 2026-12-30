@@ -98,7 +98,7 @@ static func _free(b, tm: TownMesh, half: float, plan: Dictionary, wall: int) -> 
 static func hanging(tm: TownMesh, plan: Dictionary, n: int) -> void:
 	var w: float = plan.w
 	var h: float = plan.h
-	J.stamp(tm, "hanging/%s/%d" % [plan.sign, n % 3], Transform3D(Basis(Vector3.BACK, 0.012 * (n % 3 - 1)), Vector3.ZERO), n, func(t: TownMesh) -> void:
+	J.stamp(tm, "hanging/%s/%s/%d" % [plan.sign, plan.dye, n % 3], Transform3D(Basis(Vector3.BACK, 0.012 * (n % 3 - 1)), Vector3.ZERO), n, func(t: TownMesh) -> void:
 		var ph := float(n % 3) * 2.1
 		var points: int = [3, 1, 2][n % 3]
 		var at := func(u: float, v: float) -> Vector3:

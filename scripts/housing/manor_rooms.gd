@@ -8,18 +8,19 @@ const Trophies := preload("res://scripts/housing/trophies.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+const Dress := preload("res://scripts/housing/manor_dress.gd")
 const SEEN := 24.0           # metres: things on show
 ## kind -> [wall, panelling, floor]
 const LOOK := {
-	"": ["limewash", "wood", "floor"],
-	"armor": ["limewash_sky", "boards_grey", "floor_stone"],
-	"weapons": ["limewash_ochre", "wood_dark", "floor_dark"],
-	"relics": ["plaster_lilac", "wood_dark", "floor_stone"],
-	"trophies": ["limewash_ochre", "wood_dark", "floor_dark"],
-	"great_hall": ["limewash", "wood", "floor"],
-	"library": ["limewash_sage", "wood_dark", "floor_dark"],
-	"bedchamber": ["limewash_rose", "wood", "floor"],
-	"garden_room": ["limewash_sage", "boards_green", "floor_stone"],
+	"": ["wash_cream", "wood", "floor"],
+	"armor": ["wash_slate", "boards_grey", "floor_stone"],
+	"weapons": ["wash_ochre", "wood_dark", "floor_dark"],
+	"relics": ["wash_plum", "wood_dark", "floor_stone"],
+	"trophies": ["wash_moss", "wood_dark", "floor_dark"],
+	"great_hall": ["wash_cream", "wood", "floor"],
+	"library": ["wash_sage", "wood_dark", "floor_dark"],
+	"bedchamber": ["wash_cream", "boards_blue", "floor"],
+	"garden_room": ["wash_cream", "boards_green", "floor_stone"],
 }
 ## How far apart things stand along the walls, and how far off them.
 const SPACING := {"armor": [1.25, 0.5], "weapons": [1.3, 0.02], "relics": [1.45, 0.45], "trophies": [1.6, 0.0], "library": [1.75, 0.0]}
@@ -43,12 +44,20 @@ static func wants_walls(kind: String) -> bool:
 	return kind in ["weapons", "trophies", "library"]
 
 
+## How badly a room can spare the wall a door takes up.
+static func minds_door(kind: String) -> int:
+	return ["great_hall", "garden_room", "bedchamber", "", "library", "relics", "armor", "weapons", "trophies"].find(kind)
+
+
+## out_doors: a door to the garden. It came later than the saves, so a place it takes is given back at
+## the same number in the middle of the room.
 ## {rect, y, chests: [4 places], places: [where things are shown], walls: [places left along the walls]}
 ## A place: origin on the floor, +Z into the room.
-static func plan(kind: String, rect: Rect2, y: float, doors: Array, windows: Array) -> Dictionary:
+static func plan(kind: String, rect: Rect2, y: float, doors: Array, windows: Array, out_doors := []) -> Dictionary:
 	var spot: Array = SPACING.get(kind, [1.5, 0.45])
 	var out := {"rect": rect, "y": y, "chests": [], "places": [], "walls": []}
 	var c := rect.get_center()
+	var moved := []      # numbers of the places that go to the middle
 	# the chests: one in every corner, moved along its wall when a doorway is there
 	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		for far: float in [0.75, 1.9, 3.0]:
@@ -70,19 +79,49 @@ static func plan(kind: String, rect: Rect2, y: float, doors: Array, windows: Arr
 				continue
 			if wants_walls(kind) and windows.any(func(v: Vector2) -> bool: return absf((v - p).dot(w[1])) < 1.15 and absf((v - p).dot(w[3])) < 1.0):
 				continue
+			if out_doors.any(func(d: Vector2) -> bool: return absf((d - p).dot(w[1])) < 1.45 and absf((d - p).dot(w[3])) < 1.0):
+				if kind in ["armor", "relics", "weapons"]:
+					moved.append(out.walls.size())
+					out.walls.append(_facing(p, w[3], y))
+				continue
 			out.walls.append(_facing(p, w[3], y))
 	match kind:
 		"armor", "relics":
-			out.places = out.walls
-			# a row down the middle, turned to either side in turns
-			var long := Vector2(1, 0) if rect.size.x > rect.size.y else Vector2(0, 1)
+			out.places = out.walls.duplicate()
+			# the rest stand round the piece in the middle, their backs to it
 			var room := maxf(rect.size.x, rect.size.y) - 4.6
 			var n := int(room / 1.9) + 1
-			for k in n:
-				var side := Vector2(long.y, long.x) * (1.0 if k % 2 else -1.0)
-				out.places.append(_facing(c + long * ((k - (n - 1) * 0.5) * 1.9), side, y))
+			var ring := _ring(rect, n + moved.size(), y)
+			for k in moved.size():
+				out.places[moved[k]] = ring[n + k]
+			out.places = out.places + ring.slice(0, n)
+			for k in moved:
+				out.walls[k] = null
+			out.walls = out.walls.filter(func(t: Variant) -> bool: return t != null)
 		"weapons":
-			out.places = out.walls
+			out.places = out.walls.duplicate()
+			var ring := _ring(rect, moved.size(), y)
+			for k in moved.size():
+				out.places[moved[k]] = ring[k]
+			out["loose"] = moved      # these boards stand on feet of their own
+	return out
+
+
+## n places on an oval in the middle, looking outwards.
+static func _ring(rect: Rect2, n: int, y: float) -> Array:
+	var c := rect.get_center()
+	var long_x := rect.size.x > rect.size.y
+	var a := clampf(n * 0.42, 1.3, 3.0)
+	var b := 1.3 if n < 5 else 1.5
+	var out := []
+	for k in n:
+		var u := TAU * k / n
+		var d := Vector2(cos(u) * a, sin(u) * b)
+		var into := Vector2(cos(u) / a, sin(u) / b).normalized()
+		if not long_x:
+			d = Vector2(-d.y, d.x)
+			into = Vector2(-into.y, into.x)
+		out.append(_facing(c + d, into, y))
 	return out
 
 
@@ -91,133 +130,14 @@ static func _facing(p: Vector2, into: Vector2, y: float) -> Transform3D:
 
 
 ## Everything in the room that never changes. `house`: manor_house.gd at work.
-static func furnish(house, kind: String, p: Dictionary, seed_value: int) -> void:
-	var tm: TownMesh = house.inside
-	var rect: Rect2 = p.rect
-	var y: float = p.y
-	var c := Vector3(rect.get_center().x, y, rect.get_center().y)
-	var long_x := rect.size.x > rect.size.y
-	var turn := 0.0 if long_x else 90.0
-	var r := J.dice(seed_value)
-	var ceiling: float = (house.EAVES if y > 1.0 else house.H1) - 0.95
-	if kind == "":
-		# the builders have been, the joiners haven't
-		for k in 5:
-			J.plank(tm, c + Vector3(r.randf_range(-0.1, 0.1), 0.05 + 0.055 * k, (k % 2) * 0.24 - 0.12), Vector3(2.6, 0.05, 0.22), "wood", k)
-		F.crate(tm, c + Vector3(1.9, 0, 0.7), 0.6, 20.0)
-		return
-	for s: float in ([-1.0, 1.0] if maxf(rect.size.x, rect.size.y) > 8.8 else [0.0]):
-		var off := Vector3(s, 0, 0) if long_x else Vector3(0, 0, s)
-		off *= maxf(rect.size.x, rect.size.y) * 0.25
-		F.candle_ring(tm, Vector3(c.x, ceiling, c.z) + off, 0.5)
-		house.lights.append([Vector3(c.x, ceiling + 0.15, c.z) + off, Color(1.0, 0.78, 0.5) if kind != "relics" else Color(0.95, 0.8, 0.72), 1.35, 7.5])
-	for t: Transform3D in p.chests:      # a low stand in every corner, waiting for its chest
-		tm.push(t)
-		for z: float in [-0.2, 0.2]:
-			tm.box(Vector3(0, 0.03, z), Vector3(1.16, 0.06, 0.1), "wood_dark", Vector3.ZERO, false)
-		for k in 3:
-			J.plank(tm, Vector3(0, 0.08, (k - 1) * 0.21), Vector3(1.24, 0.04, 0.2), "wood", k)
-		tm.pop()
-	match kind:
-		"armor":
-			for t: Transform3D in p.places:
-				_stand(tm, t)
-		"weapons":
-			for i in p.places.size():
-				_board(tm, p.places[i], i)
-			F.rug(tm, c, Vector2(4.2, 2.4), "rug_red", turn)
-			F.table(tm, c, turn, Vector2(2.2, 0.95))
-			W.candle(tm, c + Vector3(0.1, 0.8, 0.1), 0.18)
-		"relics":
-			for t: Transform3D in p.places:
-				_plinth(tm, t)
-		"trophies":
-			F.rug(tm, c, Vector2(4.6, 2.6), "rug_red", turn)
-			for s: float in [-1.0, 1.0]:
-				var b := Vector3(0, 0, s * 1.0) if long_x else Vector3(s * 1.0, 0, 0)
-				F.bench(tm, c + b, turn, 2.2)
-		"great_hall":
-			var size := maxf(rect.size.x, rect.size.y)
-			var length := minf(size - 4.4, 5.6)
-			F.rug(tm, c, Vector2(length + 1.6, 3.0), "rug_red", turn)
-			var n := 2 if length > 3.4 else 1
-			for k in n:
-				var off := (k - (n - 1) * 0.5) * length / n
-				var o := Vector3(off, 0, 0) if long_x else Vector3(0, 0, off)
-				F.table(tm, c + o, turn, Vector2(length / n + 0.02, 1.05))
-				for s: float in [-1.0, 1.0]:
-					F.bench(tm, c + o + (Vector3(0, 0, s) if long_x else Vector3(s, 0, 0)) * 0.95, turn + (0.0 if s > 0.0 else 180.0), length / n - 0.2)
-				for m in 3:
-					var a := (m - 1) * 0.7
-					var on := c + o + Vector3(0, 0.79, 0)
-					W.goblet(tm, on + (Vector3(a, 0, 0.3) if long_x else Vector3(0.3, 0, a)))
-					W.candle(tm, on + (Vector3(a + 0.3, 0, 0) if long_x else Vector3(0, 0, a + 0.3)), 0.16)
-			_fire(house, p, 2.2)
-		"library":
-			for i in p.walls.size():
-				var t: Transform3D = p.walls[i]
-				F.shelf(tm, t.origin, rad_to_deg(t.basis.get_euler().y), 1.6, "books", r)
-			F.rug(tm, c, Vector2(4.0, 3.0), "rug_green", turn)
-			F.map_table(tm, c, turn)
-			F.chair(tm, c + (Vector3(0, 0, 1.25) if long_x else Vector3(1.25, 0, 0)), 180.0 if long_x else -90.0)
-		"bedchamber":
-			var t := _best_wall(p, Vector3.ZERO)
-			F.bed(tm, t * Vector3(0, 0, 0.75), rad_to_deg(t.basis.get_euler().y), "rug_blue", true)
-			p["bed"] = t * Vector3(0, 0, 0.75)
-			F.rug(tm, t * Vector3(0, 0, 2.6), Vector2(3.0, 2.0), "rug_blue", rad_to_deg(t.basis.get_euler().y))
-			_fire(house, p, 1.7, t.origin)
-			var k := 0
-			for q: Transform3D in p.walls:
-				if q.origin.distance_to(t.origin) < 1.7 or q.origin.distance_to(p.get("fire", Vector3.INF)) < 2.2:
-					continue
-				if k == 0:
-					F.shelf(tm, q * Vector3(0, 0, -0.43), rad_to_deg(q.basis.get_euler().y), 1.3, "books", r)
-				elif k % 3 == 1:
-					F.pot_plant(tm, q.origin)
-				k += 1
-		"garden_room":
-			var i := 0
-			for q: Transform3D in p.walls:
-				if i % 4 == 3:
-					F.bench(tm, q.origin, rad_to_deg(q.basis.get_euler().y), 1.3)
-				else:
-					F.pot_plant(tm, q.origin, ["leaf", "leaf_blossom", "leaf_gold"][i % 3])
-				i += 1
-			for s: float in [-1.0, 0.0, 1.0]:      # a planting bench down the middle
-				var o := Vector3(s * 0.85, 0, 0) if long_x else Vector3(0, 0, s * 0.85)
-				F.pot_plant(tm, c + o + Vector3(0, 0.8, 0), ["leaf_blossom", "leaf", "leaf_gold"][int(s) + 1])
-			F.table(tm, c, turn, Vector2(2.6, 0.9))
-
-
-## The wall place nearest the middle of a long wall and farthest from the doors' side.
-static func _best_wall(p: Dictionary, away: Vector3) -> Transform3D:
-	var c: Vector2 = (p.rect as Rect2).get_center()
-	var best := Transform3D(Basis(), Vector3(c.x, p.y, c.y))
-	var score := -INF
-	for t: Transform3D in p.walls:
-		# with room to both sides, looking down the length of the room
-		var side := absf(t.basis.x.dot(t.origin - Vector3(c.x, p.y, c.y)))
-		var s := -side
-		if away != Vector3.ZERO:
-			s += minf(t.origin.distance_to(away), 5.0) * 1.5
-		if s > score:
-			score = s
-			best = t
-	return best
-
-
-static func _fire(house, p: Dictionary, wide: float, away := Vector3.ZERO) -> void:
-	var t := _best_wall(p, away)
-	var off := 0.45      # the plan's distance from the wall
-	var at := t * Vector3(0, 0, -off)
-	p["fire"] = t.origin
-	house.lights.append([F.fireplace(house.inside, at, rad_to_deg(t.basis.get_euler().y), wide), Color(1.0, 0.55, 0.25), 1.7, 6.5])
+static func furnish(house, slot: String, kind: String, p: Dictionary, seed_value: int) -> void:
+	Dress.new(house, slot, kind, p, seed_value).draw()
 
 
 # ---------------------------------------------------------------- what things are shown on
 
 ## A turned stand with a crossbar for shoulders.
-static func _stand(tm: TownMesh, t: Transform3D) -> void:
+static func stand(tm: TownMesh, t: Transform3D) -> void:
 	tm.push(t)
 	J.stamp(tm, "manor/stand", Transform3D.IDENTITY, 0, func(m: TownMesh) -> void:
 		J.turned(m, Vector3.ZERO, [Vector2(0, 0), Vector2(0.33, 0), Vector2(0.34, 0.04), Vector2(0.3, 0.07), Vector2(0.11, 0.09), Vector2(0.045, 0.13), Vector2(0.034, 0.5), Vector2(0.034, 1.66), Vector2(0.06, 1.7), Vector2(0.0, 1.76)], 16, "wood_dark")
@@ -227,7 +147,7 @@ static func _stand(tm: TownMesh, t: Transform3D) -> void:
 
 
 ## A felt-backed board on the wall with two pegs.
-static func _board(tm: TownMesh, t: Transform3D, i: int) -> void:
+static func board(tm: TownMesh, t: Transform3D, i: int) -> void:
 	tm.push(t)
 	tm.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "cloth_deep_wine" if i % 2 else "cloth_oat", Vector3.ZERO, false)
 	for s: float in [-1.0, 1.0]:
@@ -237,7 +157,7 @@ static func _board(tm: TownMesh, t: Transform3D, i: int) -> void:
 	tm.pop()
 
 
-static func _plinth(tm: TownMesh, t: Transform3D) -> void:
+static func plinth(tm: TownMesh, t: Transform3D) -> void:
 	tm.push(t)
 	J.stamp(tm, "manor/plinth", Transform3D.IDENTITY, 0, func(m: TownMesh) -> void:
 		m.hewn(Vector3(0, 0.07, 0), Vector3(0.62, 0.14, 0.62), "minster_step", Vector3.ZERO, false)
@@ -265,6 +185,7 @@ static func show(root: Node3D, slot: String, p: Dictionary) -> void:
 		old.queue_free()
 	if is_instance_valid(on):
 		on.visible = true
+		on.set_meta("ready", true)      # manor_sight.gd may hide it now
 
 
 static func _fill(on: Node3D, slot: String, p: Dictionary) -> void:
