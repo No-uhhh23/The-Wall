@@ -111,7 +111,7 @@ func _people(group: String) -> Array:
 					p.features = w.features
 				out.append(p)
 		"keepers":
-			for s: Dictionary in ShopCatalog.SHOPS:
+			for s: Dictionary in ShopCatalog.everybody():
 				var classes: Array = load("res://scripts/ui/menus/outpost_merchants.gd").CLASSES
 				var p := {"name": s.keeper, "sex": ShopCatalog.keeper_sex(s.keeper),
 					"cls": s.get("class", classes[absi(String(s.id).hash()) % classes.size()]),

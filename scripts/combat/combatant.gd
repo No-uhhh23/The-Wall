@@ -1099,7 +1099,7 @@ func _out_of_arrows() -> void:
 		return
 	_dry_until_msec = Combat.now_msec() + 2500
 	UiSfx.play("deny")
-	Combat.events.notice.emit("Out of arrows. The Grey Goose and Bolts & Strings sell them for 1 gold each.")
+	Combat.events.notice.emit("Out of arrows. The Grey Goose sells them for 1 gold each.")
 
 
 func _fire_crossbow() -> void:

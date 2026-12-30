@@ -55,9 +55,14 @@ const STALLS := [
 	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
 	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
 ]
+## Stalls whose keepers moved into the big stores (Noah, Dec 30 2026: far too many booths). Still planned, so that
+## nothing else moves; a seat, a tree or a few crates stand there instead (_plant_pitch). To bring one back take it
+## out here and give it somebody in ShopCatalog.FOLK. The stalls that are left sell nothing either: they are there to
+## look at, and their keepers to talk to.
+const STALLS_GONE: Array[String] = ["blades", "loot", "maps", "brews", "furs", "bolts", "rope", "cloth", "shields"]
 ## Houses taken out of town at Noah's wish. Their plot is still counted while the town is planned, so that
 ## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
-const GONE: Array[String] = ["Tailor"]
+const GONE: Array[String] = []
 const PLOT_NAMES := {"Tailor": "LanternGarden"}
 ## The fountain court at the end of Lily's garden (scripts/housing/garden/fountain_court.gd): the round of it and
 ## the neck to the garden's end wall. It came after the trees, so it only takes away what stood on it.
@@ -150,6 +155,7 @@ func build(shaft_xs: Array) -> void:
 		_grow_plants()
 		await Pace.rest("town: plants")
 		await Cobbles.lay(self, ground)
+		_stalls = _stalls.filter(_standing)
 		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
 		return
@@ -207,6 +213,7 @@ func build(shaft_xs: Array) -> void:
 	await _grow_plants()
 	await Pace.rest("town: plants")
 	await Cobbles.lay(self, ground)
+	_stalls = _stalls.filter(_standing)
 	await _prepare_nav()
 
 
@@ -768,14 +775,14 @@ func _building_specs() -> Array:
 	# --- Lantern Way: shops between the stalls
 	B.append({"name": "Bakery", "title": "Crust & Crumb\nbakery", "at": Vector2(-20, 14), "w": 9, "d": 7.5, "floors": 2, "kind": "bakery",
 		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true, "trade_look": "baker", "yard": 3.0})
-	B.append({"name": "Tailor", "title": "Needle & Hem\ntailor & dyer", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
+	B.append({"name": "Tailor", "title": "Needle & Hem\nclothes, harnesses, packs", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
 		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4})
 	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
 		"stairs": true, "stairs_side": true, "rooms": "lily", "lean": 0.0,
 		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true, "trade_look": "herbalist"})
-	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
+	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, ink, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue", "trade_look": "scribe", "gable_front": true, "pitch": 1.25, "lean": 0.0, "sag": 0.0, "hood": false, "green": false})
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
 		"wall": "boards", "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "yard": 2.6, "green": false, "flowers": false})
@@ -784,7 +791,7 @@ func _building_specs() -> Array:
 		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100), "trade_look": "exchange", "hood": false, "green": false, "flowers": false})
 	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
 		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124), "trade_look": "inn", "stack": 1.7, "vane": true, "banners": false, "pitch": 1.15})
-	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nrelics bound to steel", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
+	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nstaffs, rings, amulets", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
 		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
@@ -1211,6 +1218,9 @@ func _build_market() -> void:
 		var n: Vector2 = st.n
 		var yaw: float = st.yaw
 		var sy := _gy(p.x, p.y)
+		if not _standing(st):
+			_plant_pitch(tm, st, i)
+			continue
 		# half a second of work each: off the main thread, or the loading screen stutters
 		var dice := RandomNumberGenerator.new()
 		dice.seed = hash(st.wares)
@@ -1255,6 +1265,41 @@ func _build_market() -> void:
 	tm.one_shadow = true
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+
+
+static func _standing(st: Dictionary) -> bool:
+	return not st.wares in STALLS_GONE
+
+
+## What stands where a stall was: by turns a seat under a small tree, a seat among flowers, and goods waiting to be
+## carried in to a store. The street side stays open.
+func _plant_pitch(tm: TownMesh, st: Dictionary, i: int) -> void:
+	var r := RandomNumberGenerator.new()      # its own, so nothing else in town moves
+	r.seed = hash(st.title) + town_seed
+	var turn := deg_to_rad(st.yaw)
+	var at := func(x: float, z: float) -> Vector3:
+		var p: Vector2 = (st.at as Vector2) + Vector2(x, z).rotated(-turn)
+		return Vector3(p.x, _gy(p.x, p.y), p.y)
+	var kind := i % 3
+	var before: Variant = tm.plants
+	tm.plants = _plants      # real trees and bushes, grown at the end
+	if kind < 2:
+		TownFurniture.bench(tm, at.call(0.0, 0.2), st.yaw, 2.0)
+	if kind == 0:
+		TownProps.tree(tm, at.call(-1.9, -0.9), r, ["blossom", "gold"][i % 2], 0.7)
+		TownProps.bush(tm, at.call(1.7, -0.9), r, 0.8, "leaf_blossom")
+		TownDetails.flower_clump(tm, at.call(2.3, -0.1), r)
+	elif kind == 1:
+		for x: float in [-2.2, -0.8, 0.8, 2.2]:
+			TownDetails.flower_clump(tm, at.call(x, -0.9 + r.randf_range(-0.25, 0.25)), r)
+		TownProps.rock(tm, at.call(-1.9, 0.3), r, 0.4)
+	else:
+		TownDetails.crates(tm, at.call(-1.0, -0.5), r)
+		TownFurniture.barrel(tm, at.call(0.9, -0.6))
+		TownFurniture.barrel(tm, at.call(1.7, -0.3))
+		TownProps.bush(tm, at.call(-2.3, -0.9), r, 0.8, "leaf_gold")
+		TownDetails.flower_clump(tm, at.call(2.6, -0.9), r)
+	tm.plants = before
 
 
 ## The words on a stall's board, and its lamp. Merchants find their stall by the words.

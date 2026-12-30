@@ -86,7 +86,7 @@ func _initialize() -> void:
 				surfaces += 1
 				tris += m.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX].size() / 3
 		print("STALL %-8s %3d surfaces %7d tris %4d ms" % [st[0], surfaces, tris, Time.get_ticks_msec() - t0])
-		for shop: Dictionary in ShopCatalog.SHOPS:
+		for shop: Dictionary in ShopCatalog.everybody():
 			if shop.get("stall", "") == st[1]:
 				var om = MERCHANTS.new()
 				om._main = world

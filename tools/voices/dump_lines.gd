@@ -80,6 +80,12 @@ func _initialize() -> void:
 		for l: String in shop.get("woken", OutpostMerchants.WOKEN):
 			_add_line([PeopleVoice.bank_voice(shop.keeper)], l)
 
+	# Those of the market who only talk.
+	for f: Dictionary in ShopCatalog.FOLK:
+		for t: Array in f.lines:
+			for l: String in t:
+				_add_line([PeopleVoice.bank_voice(f.keeper)], l)
+
 	# Whoever's house you walk into.
 	for l: Array in (load("res://scripts/outpost/householders_lines.gd") as Script).call("spoken"):
 		_add_line([PeopleVoice.bank_voice(l[0])], l[1])

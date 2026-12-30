@@ -415,7 +415,7 @@ func _outpost_places(outpost: Node) -> Array:
 ## What people look for, where the sign says it in fancier words.
 const Signs := preload("res://scripts/ui/menus/map_signs.gd")
 const TRADES := {"Emberforge": "blacksmith", "Wallstone Armory": "armour & shields", "Cartographer": "maps", "The Loot Exchange": "sells & buys loot",
-	"Inkwell & Quill": "books & maps", "Vell the Runesmith": "runes on weapons", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
+	"Inkwell & Quill": "books & letters", "Vell the Runesmith": "staffs, rings & amulets", "Needle & Hem": "clothes, harnesses & backpacks", "Grey Goose": "bows & arrows", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
 const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
 
 

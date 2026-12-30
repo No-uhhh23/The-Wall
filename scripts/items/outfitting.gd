@@ -1,8 +1,7 @@
 extends RefCounted
 ## What lets you carry more: harnesses (each opens one more weapon slot) and
-## backpacks (each adds rows to the pack). Sewn in the market from gold and
-## monster parts: harnesses by Gideon (Rope & Climbing Gear), packs by Bram
-## (Furs & Hides). The later harnesses also ask for bosses you have beaten.
+## backpacks (each adds rows to the pack). Sewn at Needle & Hem from gold and
+## monster parts: harnesses by Gideon, packs by Bram. The later harnesses also ask for bosses you have beaten.
 ## They are sewn on for good: never dropped, sold or lost when you die.
 ##
 ##   Outfitting.level("arms") / level("pack")   how many you own
@@ -53,8 +52,8 @@ const STEPS := {
 
 ## Who sews which, for the pointers in the menus.
 const KEEPERS := {
-	"arms": ["stall_rope", "Gideon", "Rope & Climbing Gear"],
-	"pack": ["stall_furs", "Bram", "Furs & Hides"],
+	"arms": ["stall_rope", "Gideon", "Needle & Hem"],
+	"pack": ["stall_furs", "Bram", "Needle & Hem"],
 }
 
 
@@ -91,7 +90,7 @@ static func _sum(key: String) -> int:
 	return n
 
 
-## "Gideon at Rope & Climbing Gear"
+## "Gideon at Needle & Hem"
 static func keeper_text(kind: String) -> String:
 	return "%s at %s" % [KEEPERS[kind][1], KEEPERS[kind][2]]
 
