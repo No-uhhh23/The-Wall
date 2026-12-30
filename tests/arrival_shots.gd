@@ -110,7 +110,7 @@ func stand_at(spawn: StringName) -> void:
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)
-	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn))
+	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn), land.gen, spawn)
 	for piece: Array in ahead[spawn]:
 		print("SIGHT %s %.0f m off" % [piece[0], piece[1].origin.distance_to(marker.position)])
 	var things := BeyondScatter.new()
@@ -163,6 +163,9 @@ func picture(nm: String, eye: Vector3, to: Vector3, hour: float) -> void:
 	await land.terrain.refresh_now(land.player.position)
 	await cover.refresh_now()
 	wall.sync_with_scene()
+	for kind in air._fx:      # embers, motes: as if they had been drifting for a while
+		air._fx[kind].preprocess = air._fx[kind].lifetime
+		air._fx[kind].restart()
 	root.disable_3d = false
 	for i in 4 if hour == _hour else 9:      # the sky's light takes a few frames
 		await process_frame

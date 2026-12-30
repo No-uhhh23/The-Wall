@@ -71,7 +71,7 @@ const AIR := {
 ## By day the sun is this much stronger and the light in the shade this much weaker than the hour's
 ## plain look: the two were so alike that nothing had a lit side and a dark one.
 const SUN_PUNCH := 1.35
-const SHADE_DEPTH := 0.86
+const SHADE_DEPTH := 1.0
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
 ## the sun rig): a mood equal to this changes nothing.

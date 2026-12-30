@@ -348,7 +348,7 @@ func _raise_sights() -> void:
 		var sight := GateSights.new()
 		sight.name = "Sight_" + spawn
 		add_child(sight)
-		var job := sight.raise.bind(_sights[spawn], ShaftGate.region_for_spawn(spawn))
+		var job := sight.raise.bind(_sights[spawn], ShaftGate.region_for_spawn(spawn), gen, spawn)
 		if spawn == spawn_name:
 			await job.call()
 		else:

@@ -170,6 +170,13 @@ static func openings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 
 static func _material(what: String, region: String) -> Material:
 	if what in ["giant_sword", "wonder_link", "giant_hammer"]:
+		if what == "wonder_link":      # sand has scoured it dull: no blue sky in it
+			if not _stones.has("chain"):
+				var dull: ShaderMaterial = Monuments.iron_material(Color(0.62, 0.42, 0.26)).duplicate()
+				for k: Array in [["metal", 0.35], ["base", Color(0.24, 0.15, 0.10)], ["band", Color(0.38, 0.19, 0.09)], ["dust_amount", 0.8]]:
+					dull.set_shader_parameter(k[0], k[1])
+				_stones["chain"] = dull
+			return _stones["chain"]
 		if region != "frost":
 			return Monuments.iron_material({"sunscar": Color(0.72, 0.60, 0.46)}.get(region, Color(0.34, 0.36, 0.26)))
 		if not _stones.has("steel"):      # rimed steel: no rust in this cold
@@ -202,12 +209,16 @@ static func stone(region: String) -> ShaderMaterial:
 		m.set_shader_parameter("band", c[1])
 		m.set_shader_parameter("dust", c[2])
 		m.set_shader_parameter("dust_amount", c[3])
+		m.set_shader_parameter("lichen", 0.22 if region in ["verdant", "stonehorn", "deepwood"] else 0.0)
+		m.set_shader_parameter("weathered", 1.0)
 		_stones[region] = m
 	return _stones[region]
 
 
 ## Builds them. This node stands at the world's origin.
-func raise(pieces: Array, region: String) -> void:
+func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+	_lay_way(pieces, region, gen, spawn)
+	await Pace.rest("gate sight: way")
 	for p: Array in pieces:
 		var path: String = DIR % p[0]
 		var got := []
@@ -239,3 +250,65 @@ func raise(pieces: Array, region: String) -> void:
 	body.set_meta("surface", "stone")
 	body.add_child(cs)
 	add_child(body)
+
+
+## What is left of the paved way from the court to the greatest of them: broad old slabs, close at first,
+## then in ones and twos, in the gate's own stone.
+func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var goal := Vector3.INF
+	var most := 0.0
+	for p: Array in pieces:
+		var far := Vector2(p[1].origin.x - gate.x, p[1].origin.z - gate.z).length()
+		if far > 38.0 and far < 120.0 and float(p[2]) > most:
+			most = p[2]
+			goal = p[1].origin
+	if not goal.is_finite():
+		return
+	var from := Vector2(gate.x, gate.z) - Vector2(sin(gen.arrivals[spawn][1]), cos(gen.arrivals[spawn][1])) * 9.0
+	var to := Vector2(goal.x, goal.z)
+	var run := from.distance_to(to) - minf(most, 14.0)
+	var on := (to - from).normalized()
+	var over := Vector2(-on.y, on.x)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(spawn)
+	var lots: Array[Array] = [[], [], []]
+	var d := 0.0
+	while d < run:
+		d += rng.randf_range(1.0, 1.35)
+		var left := 1.0 - d / run      # how much of it time has left
+		if sin(d * 0.21 + rng.seed % 7) < -0.35 - left * 0.6:
+			continue
+		var mid := from + on * d + over * (sin(d * 0.075) * 5.0 * smoothstep(0.0, 14.0, d) * (1.0 - smoothstep(run - 18.0, run, d)))
+		for lane in [-1.0, 0.0, 1.0]:
+			if rng.randf() > 0.42 + left * 0.55:
+				continue
+			var q: Vector2 = mid + over * (lane * 1.25 + rng.randf_range(-0.22, 0.22)) + on * rng.randf_range(-0.3, 0.3)
+			var up := gen.normal_at(q.x, q.y).lerp(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)), 0.05).normalized()
+			var side := up.cross(Vector3.FORWARD).normalized()
+			var size := rng.randf_range(1.15, 1.6)
+			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.5, size * rng.randf_range(0.8, 1.1)))
+			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.015, q.y)))
+	var st: Dictionary = ShaftGate.STYLES[region]
+	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
+	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.42))      # trodden, earth in every pore
+	m.set_shader_parameter("joint", st.groove)
+	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
+	for k: String in ["moss", "cover_color", "cover"]:
+		m.set_shader_parameter(k, st[k])
+	for k in 3:
+		if lots[k].is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = WallwoodTrails._stone_mesh(k)
+		mm.instance_count = lots[k].size()
+		for i in lots[k].size():
+			mm.set_instance_transform(i, lots[k][i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Way%d" % k
+		mi.multimesh = mm
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 170.0
+		add_child(mi)
