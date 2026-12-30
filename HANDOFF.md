@@ -46,8 +46,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Anything done with one's own hands: extend `store_station.gd` (camera, hiding the interface, Esc) and `station_hud.gd` (words, closing ring). Things held in the hand must be
   modelled where they are held, or they carry the dark of the floor they were baked on.
 - Stone and wood of the stores: layers `cutstone` and `oldwood` (textures.py). Windows let sun shafts in (`_sunrays`, store_rays.gdshader).
-- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory>`.
-- **To do:** the other stores the same way: Grey Goose (with a range), Vell, Needle & Hem.
+- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|goose>`.
+- **Grey Goose** (`tools/goose/`: `bowyer.py` the shapes, `room.py` the hall; `goose_rooms.gd`; bake 14 min). Its back wall is open over a sill (spec `"range": true`), and
+  `goose_yard.gd` makes everything outside: the opening, oak gables, the front with its goose, the lane. `TownBuilder._stamp_all` levels the lane, `_on_lane` keeps trees off it.
+- **Trying a bow there** (`range_station.gd`, `range_hud.gd`; group "range_station", offered by OutpostHosts): ten lent arrows, three butts (10, 17, 24 paces) and a wooden goose on a line.
+  Bows draw and fly with their own `ItemCatalog.weapon_data`; its arrows are not Projectiles and hurt nobody. `range_prize.gd`: 5, 10 or 15 arrows for 40, 65, 90 points, once a day
+  (`SaveGame.extra["goose_range"]`). Test `tests/range_test.gd` (--fixed-fps 60), pictures `store_shots.gd -- <dir> work <hour> goose`.
+- **To do:** Vell, Needle & Hem the same way.
 
 ## The town's map (Dec 25)
 

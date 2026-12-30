@@ -520,6 +520,7 @@ static func _fletcher(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		W.arrow_sheaf(p, Vector3.ZERO, r, 12, "feather" if sx < 0 else "feather_red")
 		_unzoom(p)
 	preload("res://scripts/outpost/stores/goose_yard.gd").shopfront(p, b.hd, r)
+	_trodden(p, b, r)
 	# goose feathers strung along the eave
 	var l := _line(p, Vector3(-b.hw + 0.2, b.h1 - 0.35, b.hd + 0.12), Vector3(-1.7, b.h1 - 0.35, b.hd + 0.12), 0.1)
 	for k in 7:
