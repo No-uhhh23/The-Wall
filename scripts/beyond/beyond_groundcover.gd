@@ -422,7 +422,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 				return   # the paths people wore here show their earth
 			continue
 		# Short turf grows right up to the gate you arrive by.
-		if p.distance_to(cl[0]) < (cl[2] if item == Item.GRASS and cl.size() > 2 else cl[1] * 0.85):
+		if p.distance_to(cl[0]) < (cl[2] if item != Item.PEBBLE and cl.size() > 2 else cl[1] * 0.85):
 			return
 	if item != Item.PEBBLE and item != Item.GRASS and TRAILS.near_trail(x, z, 1.2 + rng.randf() * 0.7):
 		return   # worn bare; the edge stays ragged
@@ -451,7 +451,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = g.lightened(0.12).lerp(Color(0.44, 0.56, 0.28), 0.15)
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.SHIMMER:
-				col = Color(0.39, 0.42, 0.53).lerp(Color(0.54, 0.53, 0.63), rng.randf())   # silver sage, gone to seed
+				col = Color(0.60, 0.58, 0.62).lerp(Color(0.77, 0.71, 0.75), rng.randf())   # silver sage, gone to seed
 			elif b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
 			elif b == B.EVERFALL:

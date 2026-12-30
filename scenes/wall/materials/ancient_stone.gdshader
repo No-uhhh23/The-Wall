@@ -40,6 +40,9 @@ uniform float relief : hint_range(0.0, 4.0) = 1.0;
 // parallax occlusion (the recess really sinks in and hides behind its rim).
 // Deeper than about 0.14 the motifs start to swim as you walk past.
 uniform float carve_depth = 0.11;
+// A medallion's UVs run once across it: how many metres that is, so its grain, moss and cracks keep the size
+// they have on every other stone.
+uniform float medal_size = 1.0;
 uniform float wear : hint_range(0.0, 1.0) = 0.45;
 group_uniforms weathering;
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.4;
@@ -140,6 +143,25 @@ float m_vine(vec2 p, float id) {
 		h = max(h, 0.45 + 0.5 * leaf * (0.75 + 0.25 * (1.0 - e)));
 	}
 	return h;
+}
+
+// The ring round a great court: staves with two or three arms each, cut fine, so that they read as
+// writing from a standing man's height. x: along the ring in runes, y: 0 inside .. 1 outside.
+float m_staves(vec2 p, out float g) {
+	float id = floor(p.x);
+	vec2 f = vec2((fract(p.x) - 0.5) * 1.15, p.y - 0.5);
+	float d = seg(f, vec2(0.0, -0.36), vec2(0.0, 0.36));
+	for (int k = 0; k < 3; k++) {
+		float r1 = h1(id * 7.31 + float(k) * 3.7);
+		float r2 = h1(id * 3.17 + float(k) * 9.1);
+		if (k == 2 && r1 > 0.5) continue;
+		float side = r2 > 0.5 ? 0.24 : -0.24;
+		float y = mix(-0.30, 0.30, floor(r1 * 4.99) / 4.0);
+		d = min(d, seg(f, vec2(0.0, y), vec2(side, clamp(y + (h1(id + float(k) * 5.3) > 0.5 ? 0.2 : -0.2), -0.36, 0.36))));
+	}
+	if (h1(id * 13.9) > 0.8) d = min(d, abs(length(f - vec2(0.0, 0.02)) - 0.13));
+	g = 1.0 - smoothstep(0.018, 0.042, d);
+	return mix(0.62, 0.46, 1.0 - smoothstep(0.030, 0.060, d));
 }
 
 float m_glyphs(vec2 p, float id, out float g) {
@@ -325,7 +347,28 @@ vec3 carve(vec2 uv) {
 		// medallion: one motif centred on the UV origin, raised rim
 		vec2 p = uv / panel_size.y;
 		float r = length(p);
-		float h = motif(motifs.x, p * 1.12, 0.37, g);
+		float h;
+		if (medal_size > 3.0) {      // the great one in the court: the sign within a ring of runes that still glow
+			h = motif(motifs.x, p * 1.5, 0.37, g);
+			float turn = atan(p.y, p.x) / (2.0 * PI) + 0.5;      // the field behind it: a mosaic laid in rings
+			float ring = floor(r / 0.042);
+			float many = 7.0 + ring * 6.0;
+			float k = fract(turn * many + ring * 0.37);
+			vec2 gap = vec2(min(k, 1.0 - k) * 2.0 * PI * max(r, 0.02) / many, (0.5 - abs(fract(r / 0.042) - 0.5)) * 0.042);
+			float tile = h2(vec2(floor(turn * many + ring * 0.37), ring));
+			float lost = step(0.93, tile);
+			if (h < 0.6 && r < 0.325) {
+				h = 0.34 + (0.26 + 0.12 * tile) * smoothstep(0.001, 0.0055, min(gap.x, gap.y)) * (1.0 - lost);
+				return vec3(h, tile, 0.0);
+			}
+			h = mix(h, 0.62, smoothstep(0.325, 0.33, r));
+			h = max(h, band(abs(r - 0.335), 0.012));
+			if (r > 0.35) {
+				h = m_staves(vec2((atan(p.y, p.x) / (2.0 * PI) + 0.5) * 28.0, clamp((r - 0.355) / 0.085, 0.0, 1.0)), g);
+			}
+		} else {
+			h = motif(motifs.x, p * 1.12, 0.37, g);
+		}
 		float rim = band(abs(r - 0.47), 0.03);
 		h = max(h * (1.0 - smoothstep(0.44, 0.45, r)), rim);
 		h = mix(h, 0.95, smoothstep(0.49, 0.5, r));
@@ -398,6 +441,7 @@ vec3 carve(vec2 uv) {
 // Worn-away relief: the carving fades into plain weathered stone in patches.
 // x: how far it is worn, y: the height it is worn to.
 vec2 erosion(vec2 uv) {
+	if (style == 4) uv *= medal_size;
 	float e = smoothstep(0.35, 0.85, sn_fbm(uv * 0.45 + gate_seed * 7.0) + (wear - 0.5) * 0.8);
 	return vec2(e * wear, 0.7 + 0.25 * sn_fbm(uv * 3.0));
 }
@@ -483,6 +527,7 @@ void fragment() {
 	// they can shimmer
 	vec2 fw = style == 3 ? vec2(length(fwidth(v_world_pos)) * 0.6) : fwidth(UV);
 	float px = max(fw.x, fw.y);
+	float metre = style == 4 ? 1.0 / medal_size : 1.0;      // a metre, in this stone's UVs
 	vec3 T;
 	vec3 B;
 	uv_frame(VERTEX, NORMAL, UV, T, B);
@@ -490,7 +535,7 @@ void fragment() {
 	// so recesses sink in, rims hide what is behind them and the motif shifts
 	// with the camera like real cut stone. Only close up (it costs a few taps).
 	// (a medallion's UVs run once across it, about 4 m, so its depth shrinks)
-	float depth_m = carve_depth * relief * (style == 4 ? 0.3 : 1.0);
+	float depth_m = carve_depth * relief * (style == 4 ? (medal_size > 3.0 ? 0.12 : 0.3) : 1.0);
 	vec3 v = normalize(-VERTEX);
 	vec3 vt = vec3(dot(v, T), dot(v, B), dot(v, NORMAL));
 	// flattens out at grazing angles, where the layers would show as stripes
@@ -520,12 +565,13 @@ void fragment() {
 		uv = mix(cuv, cuv + duv, clamp(w, 0.0, 1.0));
 	}
 	vec2 er = erosion(uv);
+	vec2 gu = uv / metre;      // grain, moss, cracks and lichen go by metres
 	vec3 cv = aged(uv, er);
 	if (style == 3) {
 		cv.x = 0.5 + 0.5 * (sn_triplanar(v_world_pos * 1.3 + gate_seed, v_world_normal) * 0.6 + sn_triplanar(v_world_pos * 4.3, v_world_normal) * 0.4);
 	}
 	float raw = cv.x;
-	float soft = 1.0 - smoothstep(0.012, 0.05, px);
+	float soft = 1.0 - smoothstep(0.012, 0.05, px / metre);
 	cv.x = mix(0.8, cv.x, 0.35 + 0.65 * soft);
 	cv.z *= soft;
 	float hgt = cv.x;
@@ -537,15 +583,15 @@ void fragment() {
 	float vertical = 1.0 - smoothstep(0.3, 0.6, abs(wn.y));
 
 	vec3 c = base_color.rgb;
-	float t = (id - 0.5) * 2.0 * tint_variation;
+	float t = (id - 0.5) * 2.0 * tint_variation * (style == 4 && medal_size > 3.0 ? 3.0 : 1.0);
 	c *= 1.0 + t;
-	c *= 0.9 + 0.2 * sn_fbm(uv * 0.7 + 5.0);
-	float fine = sn_fbm(uv * 9.0 + id * 40.0);
+	c *= 0.9 + 0.2 * sn_fbm(gu * 0.7 + 5.0);
+	float fine = sn_fbm(gu * 9.0 + id * 40.0);
 	c *= 1.0 + (fine - 0.5) * 0.25 * near;
 
 	float recess = 1.0 - smoothstep(0.4, 0.85, hgt);
 	// faded pigment left in the recesses
-	float pig = pigment_amount * recess * smoothstep(0.35, 0.7, sn_fbm(uv * 0.9 + 13.0 + gate_seed));
+	float pig = pigment_amount * recess * smoothstep(0.35, 0.7, sn_fbm(gu * 0.9 + 13.0 + gate_seed));
 	c = mix(c, pigment_color.rgb, pig * 0.38);
 	// grime in the recesses: a little colour, the rest is light (AO, normals)
 	c = mix(c, groove_color.rgb, recess * 0.22);
@@ -567,13 +613,13 @@ void fragment() {
 	// a fresh break is paler and has lost its paint
 	c = mix(c, base_color.rgb * 1.16, v_chip * 0.7);
 	// pits in the worn face
-	c *= 1.0 - smoothstep(0.62, 0.75, sn_noise(uv * 26.0 + 3.0)) * 0.14 * wear * near * soft;
+	c *= 1.0 - smoothstep(0.62, 0.75, sn_noise(gu * 26.0 + 3.0)) * 0.14 * wear * near * soft;
 	// worn, pale raised edges
 	float crest = smoothstep(0.85, 1.0, hgt);
 	c = mix(c, c * 1.12 + 0.03, crest * 0.4 * (1.0 - wear * 0.3));
 
 	if (crack_amount > 0.0) {
-		float ck = cracks(uv) * crack_amount;
+		float ck = cracks(gu) * crack_amount;
 		c *= 1.0 - ck * 0.6;
 		hgt -= ck * 0.25;
 		gm = max(gm, ck * step(0.01, crack_glow) * 0.8);
@@ -581,15 +627,15 @@ void fragment() {
 	// moss in the grooves, low down and on top faces
 	float low = 1.0 - smoothstep(0.0, 3.5, v_world_pos.y);
 	if (moss_amount > 0.0) {
-		float mn = sn_fbm(v_world_pos.xz * 0.3 + v_world_pos.y * 0.35 + (style == 3 ? vec2(0.0) : uv * 0.5));
-		float spread = clamp(moss_amount * (0.35 + recess * 0.28 + low * 0.45 + up * 0.55) + (mn - 0.5) * 1.1, 0.0, 1.0);
-		vec3 moss = moss_color.rgb * (0.78 + 0.4 * sn_noise(uv * 17.0));
+		float mn = sn_fbm(v_world_pos.xz * 0.3 + v_world_pos.y * 0.35 + (style == 3 ? vec2(0.0) : gu * 0.5));
+		float spread = clamp(moss_amount * (0.35 + recess * 0.28 + low * 0.45 + up * 0.55) * (style == 4 ? 0.45 : 1.0) + (style == 4 ? recess * 0.16 : 0.0) + (mn - 0.5) * 1.1, 0.0, 1.0);
+		vec3 moss = moss_color.rgb * (0.78 + 0.4 * sn_noise(gu * 17.0));
 		c = mix(c, moss, smoothstep(0.42, 0.7, spread) * 0.8);
 	}
 	if (lichen_amount > 0.0) {
-		vec2 lq = uv * 6.0 + id * 3.0;
+		vec2 lq = gu * 6.0 + id * 3.0;
 		float spot = smoothstep(0.72 - lichen_amount * 0.2, 0.8 - lichen_amount * 0.2, sn_noise(lq) * 0.6 + sn_noise(lq * 3.1) * 0.4);
-		spot *= smoothstep(0.4, 0.75, sn_fbm(uv * 0.5 + 11.0));
+		spot *= smoothstep(0.4, 0.75, sn_fbm(gu * 0.5 + 11.0));
 		// lichen lives on the weathered faces, not in the cuts, and is muted
 		c = mix(c, mix(c, lichen_color.rgb, 0.55) * (0.85 + 0.3 * fine), spot * 0.45 * (1.0 - recess));
 	}
@@ -601,7 +647,7 @@ void fragment() {
 	}
 	// cover: snow / sand / ash on top faces and caught in carvings
 	if (cover_amount > 0.0) {
-		float cn = sn_fbm(v_world_pos.xz * 0.6 + uv * 0.8);
+		float cn = sn_fbm(v_world_pos.xz * 0.6 + gu * 0.8);
 		float cov = clamp(cover_amount * (up * 1.3 + recess * vertical * 0.35) + (cn - 0.5) * 0.8, 0.0, 1.0);
 		c = mix(c, cover_color.rgb * (0.92 + 0.12 * cn), smoothstep(0.35, 0.6, cov));
 	}
@@ -625,14 +671,14 @@ void fragment() {
 		vec3 g3 = sn_tilt(sign(det) * (dFdx(raw) * r1 + dFdy(raw) * r2) * 0.09 * relief * fade, det);
 		NORMAL = normalize(abs(det) * NORMAL - g3);
 	} else if (relief > 0.0 && fade > 0.0) {
-		float e = max(0.014, px);
+		float e = max(0.014 * metre, px);
 		float hx = aged(uv + vec2(e, 0.0), er).x;
 		float hy = aged(uv + vec2(0.0, e), er).x;
 		vec2 slope = vec2(hx - raw, hy - raw) / e * depth_m * fade * soft;
 		slope /= max(1.0, length(slope) / 1.3);
 		// a little tooth from the chisel
-		float tooth = sn_noise(uv * 21.0);
-		slope += (vec2(sn_noise(uv * 21.0 + vec2(0.4, 0.0)), sn_noise(uv * 21.0 + vec2(0.0, 0.4))) - tooth) * 0.22 * near * soft;
+		float tooth = sn_noise(gu * 21.0);
+		slope += (vec2(sn_noise(gu * 21.0 + vec2(0.4, 0.0)), sn_noise(gu * 21.0 + vec2(0.0, 0.4))) - tooth) * 0.22 * near * soft;
 		NORMAL = normalize(NORMAL - (T * slope.x + B * slope.y));
 	}
 	ROUGHNESS = 1.0;
@@ -645,6 +691,6 @@ void fragment() {
 	EMISSION = glow_color.rgb * gm * glow_energy * 0.5 * pulse;
 	ALBEDO = mix(ALBEDO, ALBEDO * 0.45 + glow_color.rgb * 0.08, gm * step(0.01, glow_energy) * 0.6);
 	if (crack_glow > 0.0) {
-		EMISSION += glow_color.rgb * cracks(uv) * crack_glow * pulse;
+		EMISSION += glow_color.rgb * cracks(gu) * crack_glow * pulse;
 	}
 }

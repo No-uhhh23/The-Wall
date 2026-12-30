@@ -57,6 +57,7 @@ uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks
 #include "res://art/shaders/include/rim_range.gdshaderinc"
 uniform float rim_carved : hint_range(0.0, 1.0) = 0.0;       // the modelled rock on them (rim_cliffs.gd): COLOR.r is how open to the sky it lies, g how little of beds it shows; COLOR.b, on all land round the squares, 1 past the rim
 uniform float rim_beds : hint_range(0.0, 1.0) = 0.0;         // great beds of rock in the cliffs at the rim of the world (BeyondRimLand)
+uniform float shade_relief : hint_range(0.0, 1.0) = 0.8;     // how much of the ground's own relief shows out of the sun
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
@@ -585,12 +586,20 @@ void fragment() {
 		c *= ash_tint(p, rim_burnt(p, nb, old_ash, 0.0));
 	}
 
+	// In the shade everything was lit alike from all round and the ground went flat. The open sky lies to the
+	// north, away from the Wall: what faces it is paler, and the hollows between blades and stones are darker.
+	if (detail > 0.0) {
+		const vec3 OPEN = vec3(-0.40, 0.55, -0.73);
+		c *= 1.0 + clamp(dot(result.n - wn, OPEN), -0.45, 0.45) * shade_relief * detail;
+		c *= mix(1.0, mix(1.0 - 0.42 * shade_relief, 1.0 + 0.16 * shade_relief, smoothstep(0.12, 0.78, result.height)), detail * (1.0 - wet) * (1.0 - snow * 0.7));
+	}
+
 	ALBEDO = clamp(c, 0.0, 1.0);
 	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
-	SPECULAR = mix(0.22, 0.6, wet);
+	SPECULAR = mix(0.04, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
