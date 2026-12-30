@@ -15,6 +15,34 @@ func _check(ok: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 
+## The crag's rocks that touch no ground (each rock is a mesh of its own within the crag's).
+func _hanging(arch: Node3D, verts: PackedVector3Array, idx: PackedInt32Array, gen: BeyondWorldGen) -> Array[String]:
+	var head := range(verts.size())
+	var find := func(i: int) -> int:
+		while head[i] != i:
+			head[i] = head[head[i]]
+			i = head[i]
+		return i
+	for t in range(0, idx.size(), 3):
+		var a: int = find.call(idx[t])
+		head[find.call(idx[t + 1])] = a
+		head[find.call(idx[t + 2])] = a
+	var low := {}
+	var box := {}
+	for i in verts.size():
+		var h: int = find.call(i)
+		var w: Vector3 = arch.global_transform * verts[i]
+		low[h] = minf(low.get(h, INF), w.y - gen.drawn_height_at(w.x, w.z))
+		box[h] = (box[h] as AABB).expand(verts[i]) if box.has(h) else AABB(verts[i], Vector3.ZERO)
+	var out: Array[String] = []
+	for h: int in low:
+		var b: AABB = box[h]
+		if low[h] > -0.1 and b.size.length() > 0.5 and b.end.y < arch._top \
+				and not (absf(b.get_center().x) < arch._hw + 1.0 and b.get_center().z > -arch._d - 2.0 and b.get_center().z < 0.0):      # spires stand on the crag; flakes left by the tunnel are inside it
+			out.append("a rock %.1f m wide hangs %.1f m over the ground at %s" % [b.size.x, low[h], b.get_center().snappedf(0.1)])
+	return out
+
+
 func _initialize() -> void:
 	var t0 := Time.get_ticks_msec()
 	var scene: Node = load(BeyondTravel.BEYOND_SCENE).instantiate()
@@ -53,11 +81,17 @@ func _initialize() -> void:
 			if fn.dot(nrms[idx[t]] + nrms[idx[t + 1]] + nrms[idx[t + 2]]) > 0.0:
 				agree += 1
 		_check(agree > idx.size() / 3 * 0.9, "%s: winding agrees with normals (%d/%d)" % [m.name, agree, idx.size() / 3])
+		# No rock of the crag hangs in the air: each reaches into the ground, or into the rock below it.
+		for hang: String in _hanging(arch, verts, idx, scene.gen):
+			_check(false, "%s: %s" % [m.name, hang])
 		# Clear walk: from the spawn, chest high, straight into the mouth.
 		var from := m.global_position + Vector3(0, 1.2, 0)
 		var to: Vector3 = arch.to_global(Vector3(0, 1.2, -4.5))
 		var q := PhysicsRayQueryParameters3D.create(from, to)
 		q.exclude = [scene.player.get_rid()]
+		var seal: Node = arch.get_node_or_null("Seal")      # shut until its wardens fall
+		if seal:
+			q.exclude += seal.find_children("*", "CollisionObject3D", true, false).map(func(b: CollisionObject3D) -> RID: return b.get_rid())
 		q.collide_with_areas = false
 		var hit := space.intersect_ray(q)
 		_check(hit.is_empty(), "%s: walk into the mouth blocked by %s at %s" % [m.name, (hit.get("collider") as Node).get_path() if not hit.is_empty() else "", hit.get("position")])
