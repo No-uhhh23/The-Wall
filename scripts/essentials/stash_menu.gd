@@ -535,7 +535,8 @@ func _build() -> void:
 	gb.columns = 2
 	gb.add_theme_constant_override("h_separation", 8)
 	gb.add_theme_constant_override("v_separation", 8)
-	for spec in [["Store 10", true, 10], ["Take 10", false, 10], ["Store all", true, 1 << 30], ["Take all", false, 1 << 30]]:
+	for spec in [["Store 10", true, 10], ["Take 10", false, 10], ["Store 100", true, 100], ["Take 100", false, 100],
+			["Store all", true, 1 << 30], ["Take all", false, 1 << 30]]:
 		var b := UiTheme.button(spec[0], "GhostButton")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_gold.bind(spec[1], spec[2]))

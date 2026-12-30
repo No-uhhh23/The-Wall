@@ -28,6 +28,8 @@ const TIER_NAMES := {1: "Lost satchel", 2: "Old chest", 3: "Ornate chest", 4: "R
 ## How far above its spot to look for the floor: low where there is a roof or a
 ## loft overhead.
 var settle_from := 2.5
+## Its place was made round it and knows the way out: never turn it (_face_out).
+var keep_facing := false
 ## Its save key, for a chest that rides on something that moves (its place would not do).
 var saved_as := ""
 
@@ -52,6 +54,7 @@ var _slide := Vector3.ZERO
 var _lid_rest := Vector3.ZERO
 
 
+## `yaw` is the way its front looks in the world (0 = +Z), however the parent is turned.
 static func spawn(parent: Node, pos: Vector3, cache_theme: String, cache_tier: int, yaw := 0.0, no_model := false, chest_kind := "") -> LootCache:
 	var c := LootCache.new()
 	c.kind = chest_kind
@@ -61,7 +64,7 @@ static func spawn(parent: Node, pos: Vector3, cache_theme: String, cache_tier: i
 	c.name = "LootCache"
 	parent.add_child(c)
 	c.global_position = pos
-	c.rotation.y = yaw
+	c.global_rotation.y = yaw
 	if Pace.screen and not no_model:
 		c._build()      # now, so the builder's share of the frame counts it
 	return c
@@ -223,6 +226,59 @@ func _settle() -> void:
 			y = (hit.position as Vector3).y
 			global_position += back
 	global_position.y = y
+	if not keep_facing:
+		_face_out(space)
+
+
+## Turns the chest when its front looks into a wall, a trunk, a rock or over an
+## edge: to where one can stand before it, with whatever shelters it at its back.
+## It stays as it was put when there is room enough before it.
+func _face_out(space: PhysicsDirectSpaceState3D) -> void:
+	var skip: Array[RID] = []
+	for b in find_children("*", "CollisionObject3D", true, false):
+		skip.append((b as CollisionObject3D).get_rid())
+	var room := []
+	for k in 16:
+		room.append(_room_before(space, global_rotation.y + TAU * k / 16.0, skip))
+	var front := func(k: int) -> float:      # what it opens to, a little to each side too
+		return minf(room[k], minf(room[(k + 1) % 16], room[(k + 15) % 16]) + 0.4)
+	if front.call(0) >= 1.1:
+		return
+	var best := 0
+	var best_score := -INF
+	for k in 16:
+		# what it opens to, what is behind it, and how it was put
+		var score: float = front.call(k) + (FREE - float(room[(k + 8) % 16])) * 0.35 + 0.5 * cos(TAU * k / 16.0)
+		if score > best_score:
+			best_score = score
+			best = k
+	if best != 0:
+		turned = wrapf(TAU * best / 16.0, -PI, PI)
+		global_rotation.y += turned
+
+
+## How far that was, for the test.
+var turned := 0.0
+const FREE := 3.0      # metres before a chest that count
+
+
+## How many metres lie free before the chest in one direction, up to FREE, with
+## ground to stand on.
+func _room_before(space: PhysicsDirectSpaceState3D, yaw: float, skip: Array[RID]) -> float:
+	var way := Vector3(sin(yaw), 0, cos(yaw))
+	var free := FREE
+	for up: float in [0.5, 1.2]:
+		var from := global_position + Vector3(0, up, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + way * FREE, 1, skip)
+		q.hit_from_inside = true
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and not (hit.collider is CharacterBody3D):
+			free = minf(free, from.distance_to(hit.position))
+	for far: float in [1.0, 1.6]:
+		var at := global_position + way * far
+		if free > far and space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.7, 0), at - Vector3(0, 0.9, 0), 1, skip)).is_empty():
+			free = far - 0.4      # an edge
+	return free
 
 
 ## Which way, and how far, the chest must move so that no corner hangs in the air.

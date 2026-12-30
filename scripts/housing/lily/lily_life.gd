@@ -43,7 +43,7 @@ func _wire() -> void:
 	if hosts == null:
 		return
 	player = main.get_node("Player")
-	hosts.add_interaction(func() -> Vector3: return at(Plan.BED) - Vector3(0, 0.6, 0), 1.9, bed_prompt, use_bed, func() -> bool: return not asleep)
+	hosts.add_interaction(_bed_at, 1.5, bed_prompt, use_bed, func() -> bool: return not asleep)
 	hosts.add_interaction(func() -> Vector3: return at(Plan.CHEST), 1.7, func() -> String: return "Open your chest", use_chest, func() -> bool: return not asleep)
 
 
@@ -65,6 +65,10 @@ func use_chest() -> void:
 
 
 # --------------------------------------------------------------------- the bed
+
+func _bed_at() -> Vector3:
+	return BedSide.meets(player, Transform3D(home.global_basis, at(Plan.BED) - Vector3(0, 0.6, 0)), Plan.BED_HALF)
+
 
 static func bedtime() -> bool:
 	return WorldTime.hour() >= EVENING - 0.5 or WorldTime.hour() < 5.0

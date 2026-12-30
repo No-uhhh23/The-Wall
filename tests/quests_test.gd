@@ -177,6 +177,19 @@ func _outpost() -> void:
 	ok(await _until(hosts.dialogue, func(): return SQ.is_active(&"sq_fiddle"), 0), "Pell asks, you accept")
 	await _frames(30)
 	ok(s.hud.marker.visible, "a marker shows the way (%s)" % s.hud.marker.text.replace("\n", " "))
+	# A quest in a town beyond marks the shaft that leads there, by the shaft's name and once.
+	var tq := &"tq_candle_1"
+	SQ.accept(tq)
+	PlayerData.tracked_quest = tq
+	await _frames(40)
+	var compass: Node = main.get_node("EssentialsHud")
+	current_scene = main
+	compass._scan()
+	current_scene = null
+	var names: Array = compass._markers.map(func(m: Dictionary) -> String: return m.label)
+	var way: String = s.hud.marker.get_meta("compass_label")
+	ok(SQ.tracked() == tq and names.count(way) == 1 and way in main.outpost.shafts.map(func(x: Dictionary) -> String: return x.name) and not "Candlewake" in names, "a quest in Candlewake marks the shaft there, once: %s of %s" % [way, names])
+	ok(main.outpost.shafts.all(func(x: Dictionary) -> bool: return x.name == load("res://scripts/story/main_quest.gd").shaft_for(x.spawn)), "quests and the map call each shaft the same")
 	s._read_board()
 	await _frames(20)
 	ok(s.board.is_open and s.board._row.get_child_count() == 3, "the board shows three posters")
