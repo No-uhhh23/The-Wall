@@ -315,10 +315,13 @@ static func _hang(w: Node3D) -> void:
 	b[thin] = 1.0
 	var from := Basis(a.cross(b), a, b)      # columns: where the wall's x, y, z are in the weapon
 	var turn := from.transposed()
-	var s := minf(1.0, 1.75 / maxf(box.size[up], 0.01))
-	var lean := Basis(Vector3.BACK, deg_to_rad(18.0 if box.size[up] * s < 1.35 else 0.0))
+	var tall := maxf(box.size[up], 0.01)
+	var s := minf(1.0, 1.75 / tall)
+	var short := clampf(0.95 / tall, 1.0, 1.6)      # a dagger or wand has to be told apart from the middle of the room
+	s *= short
+	var lean := Basis(Vector3.BACK, deg_to_rad(38.0 if short > 1.3 else (18.0 if box.size[up] * s < 1.35 else 0.0)))
 	var basis := (lean * turn).scaled(Vector3.ONE * s)
-	w.transform = Transform3D(basis, Vector3(0, 1.62, 0.1 + box.size[thin] * s * 0.5) - basis * box.get_center())
+	w.transform = Transform3D(basis, Vector3(0, 1.62 - (short - 1.0) * 0.3, 0.1 + box.size[thin] * s * 0.5) - basis * box.get_center())
 
 
 static func _heads(on: Node3D, p: Dictionary) -> void:

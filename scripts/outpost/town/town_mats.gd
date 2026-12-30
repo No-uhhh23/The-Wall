@@ -151,6 +151,8 @@ const SURFACES := {
 	"verdigris": [P.PLAIN, Color(0.37, 0.47, 0.40), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.2, "roughness": 0.75, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.4}],
 	"bronze_old": [P.PLAIN, Color(0.235, 0.18, 0.115), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.45, "roughness": 0.55, "specular_strength": 0.45, "reflectivity": 0.15, "grime": 0.35}],
 	"brass": [P.PLAIN, Color(0.74, 0.59, 0.33), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.9, "reflectivity": 0.4, "grime": 0.0}],
+	"felt_sand": [P.PLAIN, Color(0.70, 0.62, 0.48), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],      # behind weapons on show
+	"felt_sage": [P.PLAIN, Color(0.52, 0.55, 0.45), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"muck": [P.PLASTER, Color(0.31, 0.215, 0.12), Color(0.18, 0.12, 0.07), Vector2(0.5, 0.5), {"crack_amount": 0.0, "patch_amount": 0.0, "moss_amount": 0.0, "streak_amount": 0.0, "grime": 0.5, "bump_strength": 1.8}],
 	"straw_old": [P.THATCH, Color(0.40, 0.29, 0.14), Color(0.25, 0.18, 0.09), Vector2(0.6, 0.15), {"grime": 0.2, "indoor": true}],

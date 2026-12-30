@@ -188,7 +188,7 @@ func _armor() -> void:
 
 
 func _weapons() -> void:
-	_lamps(["inn"], 0.62)
+	_lamps(["inn"], 0.62, Color(1.0, 0.86, 0.68), 2.3)      # steel wants light
 	for i in p.places.size():
 		_in(p.places[i], board.bind(i, i in p.get("loose", [])))
 		book((p.places[i] as Transform3D).origin, 0.62, true, true)
@@ -471,13 +471,13 @@ func _arcade(along: float) -> void:
 	tm.pop()
 
 
-func _lamps(style: Array, radius: float, glow := Color(1.0, 0.78, 0.5), shift := 0.0) -> void:
+func _lamps(style: Array, radius: float, glow := Color(1.0, 0.78, 0.5), power := 1.35) -> void:
 	var before: String = tm.get_meta("trade") if tm.has_meta("trade") else "home"
 	tm.set_meta("trade", style[0])
 	for s: float in ([-1.0, 1.0] if long > 8.8 else [0.0]):
-		var q := at(s * long * 0.25 + shift * 0.0, 0, top - 0.95)
+		var q := at(s * long * 0.25, 0, top - 0.95)
 		F.candle_ring(tm, q, radius)
-		house.lights.append([q + Vector3(0, 0.15, 0), glow, 1.35, 7.5])
+		house.lights.append([q + Vector3(0, 0.15, 0), glow, power, 7.5])
 	tm.set_meta("trade", before)
 
 
@@ -926,7 +926,7 @@ func stand() -> void:
 ## A felt-backed board on the wall with two pegs; a loose one stands on feet.
 func board(i: int, loose := false) -> void:
 	J.stamp(tm, "manor/board/%d" % (i % 2), Transform3D.IDENTITY, i, func(m: TownMesh) -> void:
-		m.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "cloth_deep_wine" if i % 2 else "cloth_deep_slate", Vector3.ZERO, false)
+		m.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "felt_sand" if i % 2 else "felt_sage", Vector3.ZERO, false)
 		for s: float in [-1.0, 1.0]:
 			J.plank(m, Vector3(s * 0.55, 1.62, 0.06), Vector3(0.075, 2.02, 0.085), "wood_dark", 3 + int(s), {"arris": 0.014})
 			J.plank(m, Vector3(0, 1.62 + s * 0.97, 0.062), Vector3(1.22, 0.09, 0.1), "wood_dark", 6 + int(s), {"arris": 0.018})
