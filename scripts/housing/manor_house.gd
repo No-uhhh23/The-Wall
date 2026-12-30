@@ -150,6 +150,9 @@ func build(p_root: Node3D) -> bool:
 			return false
 		if mi:
 			mi.visibility_range_end = 45.0
+		if r != "hall":      # behind walls no pot needs a shadow from the sun
+			for g: GeometryInstance3D in on.find_children("*", "GeometryInstance3D", true, false):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(sight)
 	var look := DoorDesigns.look("" if have.size() > 1 else "woodcutter", Homestead.plot_info().name)
 	if have.size() > 1:
@@ -378,7 +381,7 @@ static func _well() -> Rect2:
 func _ceiling(c: Rect2, y: float, well: bool) -> void:
 	var m := c.get_center()
 	if not well:
-		inside.box(Vector3(m.x, y + 0.05, m.y), Vector3(c.size.x, 0.1, c.size.y), "floor" if y > UP else "boards", Vector3.ZERO, false)
+		inside.box(Vector3(m.x, y + 0.05, m.y), Vector3(c.size.x, 0.1, c.size.y), "ceiling_boards" if y > UP else "boards", Vector3.ZERO, false)
 	var along := c.size.x >= c.size.y
 	var n := int((c.size.x if along else c.size.y) / 1.5)
 	for k in range(1, n):

@@ -77,6 +77,7 @@ const SURFACES := {
 	"limewash_dado_slate": [P.PLASTER, Color(0.43, 0.47, 0.49), Color(0.3, 0.33, 0.35), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.25}],
 	"limewash_dado_ochre": [P.PLASTER, Color(0.66, 0.51, 0.30), Color(0.45, 0.35, 0.22), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.25}],
 	# the manors (manor_house.gd): built this year, so the plaster is whole, inside and out
+	"ceiling_boards": [P.PLANKS, Color(0.40, 0.30, 0.21), Color(0.17, 0.12, 0.08), Vector2(2.6, 0.27), {"indoor": true, "bump_strength": 0.12, "gap_width": 0.06, "tint_variation": 0.2}],
 	"wash_cream": [P.PLASTER, Color(0.84, 0.79, 0.69), Color(0.56, 0.49, 0.42), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_ochre": [P.PLASTER, Color(0.72, 0.60, 0.43), Color(0.52, 0.42, 0.3), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],
 	"wash_sage": [P.PLASTER, Color(0.60, 0.62, 0.53), Color(0.42, 0.45, 0.37), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.06}],

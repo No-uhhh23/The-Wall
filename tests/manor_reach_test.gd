@@ -80,11 +80,24 @@ func _house(rooms: Dictionary, called: String) -> void:
 			for i in plan[what].size():
 				var t: Transform3D = plan[what][i]
 				var front := t * Vector3(0, 0, 0.7)
-				_ok(_near(free, Vector2(front.x, front.z), REACH - 0.7), "%s: %s in %s: %s %d" % [called, kind, r, what, i])
+				var there := _near(free, Vector2(front.x, front.z), REACH - 0.7)
+				_ok(there, "%s: %s in %s: %s %d" % [called, kind, r, what, i])
+				if not there:
+					_draw(free, HOUSE.CELLS[r], Vector2(front.x, front.z))
 		if plan.has("bed"):
 			_ok(_near(free, Vector2(plan.bed.x, plan.bed.z), 1.6), "%s: bed in %s" % [called, r])
 	on.queue_free()
 	await process_frame
+
+
+## The room as the body finds it: . free, # taken, X where one would stand.
+func _draw(free: Dictionary, c: Rect2, at: Vector2) -> void:
+	for z in range(floori(c.position.y / STEP), ceili(c.end.y / STEP) + 1):
+		var line := ""
+		for x in range(floori(c.position.x / STEP), ceili(c.end.x / STEP) + 1):
+			var k := Vector2i(x, z)
+			line += "X" if k == Vector2i((at / STEP).round()) else ("." if free.has(k) else "#")
+		print("  ", line)
 
 
 func _near(free: Dictionary, p: Vector2, d: float) -> bool:

@@ -62,7 +62,7 @@ func _init(p_house, slot: String, p_kind: String, plan: Dictionary, seed_value: 
 		book(Vector3(v.x, y, v.y), 0.78, false, true, 0.6)
 	for t: Transform3D in p.get("chests", []):
 		book(t.origin, 0.85, true, false, 1.5)
-		book(t * Vector3(0, 0, 0.8), 0.6, true, false, 1.5)      # and where one stands to open it
+		book(t * Vector3(0, 0, 0.9), 0.95, true, false, 1.5)      # and where one stands to open it
 
 
 # ---------------------------------------------------------------- the book of the walls
@@ -405,6 +405,17 @@ static func hall(on_house, taken: Array) -> void:
 	var fire: Vector3 = Vector3(3.3, y0, 3.2)
 	me._settle_at(Transform3D(Basis(Vector3.UP, PI * 0.93), Vector3(2.35, y0, 5.35)), "cloth_deep_wine")
 	me.against(0.75, false, me._coats.bind(), me.near(Vector3(-1.2, y0, 7.8)))
+	F.rug(me.tm, Vector3(0.1, y0, 6.3), Vector2(1.5, 2.4), "rug_red", 90.0 if on_house.upper else 0.0)
+	if on_house.upper:      # the corner under the stairs is where everything ends up
+		me.tm.push_at(Vector3(-2.75, y0, 5.6), 90.0)
+		F.barrel(me.tm, Vector3(-0.55, 0, 0.0))
+		F.crate(me.tm, Vector3(0.2, 0, 0.05), 0.62, 8.0)
+		W.basket(me.tm, Vector3(0.2, 0.62, 0.05), "apples", me.r, 0.9)
+		W.sack(me.tm, Vector3(0.75, 0, 0.1), 20.0)
+		W.broom(me.tm, Vector3(-1.05, 0, -0.1), 0.0)
+		me.tm.pop()
+	else:
+		me.against(0.95, true, me._sideboard)
 	me._over_the_fire(Transform3D(Basis(Vector3.UP, -PI / 2), fire + Vector3(0.0, 0, 0)))
 	me._hangings(3, 2.9)
 	me._sconces(2)
@@ -550,7 +561,7 @@ func _facing_wall() -> Transform3D:
 func _by_the_fire(fire: Transform3D, cloth: String, chairs := false) -> void:
 	for s: float in [-1.0, 1.0]:
 		var q := fire * Vector3(s * 1.55, 0, 1.05)
-		if not rect.grow(-0.55).has_point(Vector2(q.x, q.z)) or p.get("chests", []).any(func(t: Transform3D) -> bool: return t.origin.distance_to(q) < 1.25):
+		if not rect.grow(-0.55).has_point(Vector2(q.x, q.z)) or p.get("chests", []).any(func(t: Transform3D) -> bool: return (t * Vector3(0, 0, 0.8)).distance_to(q) < (1.2 if chairs else 1.75)):
 			continue
 		if chairs:
 			_chair(q, fire * Vector3(0, 0, 1.2), cloth)
