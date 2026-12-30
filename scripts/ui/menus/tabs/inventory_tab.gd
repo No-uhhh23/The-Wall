@@ -487,7 +487,6 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 				if absf(d) > 0.001:
 					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
 					var better := (d < 0) if k in LOWER_IS_BETTER else (d > 0)
-					diff.text += " better" if better else " worse"
 					diff.add_theme_color_override("font_color", UiTheme.C.good if better else UiTheme.C.bad)
 			grid.add_child(diff)
 		_detail.add_child(grid)
@@ -662,7 +661,7 @@ func refresh() -> void:
 	_weight_bar.max_value = PlayerData.carry_limit
 	_weight_bar.value = w
 	_weight_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.bad if w > PlayerData.carry_limit else UiTheme.C.gold, Color(0, 0, 0, 0), 0, 2, Vector4.ZERO))
-	_weight_label.text = "%.1f / %d%s" % [w, int(PlayerData.carry_limit), "  too heavy" if w > PlayerData.carry_limit else ""]
+	_weight_label.text = "%.1f / %d" % [w, int(PlayerData.carry_limit)]
 	_count_label.text = "%d / %d slots" % [PlayerData.bag.size(), PlayerData.bag_capacity]
 
 	if _stats_box.get_child_count() == 0:
