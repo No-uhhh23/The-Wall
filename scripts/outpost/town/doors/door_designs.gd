@@ -142,12 +142,12 @@ static func _outline(curve: PackedVector2Array, y0: float) -> PackedVector2Array
 ## `hinge` (-1 left, +1 right). far = the plain stand-in for the distance.
 static func leaf(m: DoorMesh, d: Dictionary, c: float, h: float, x0: float, x1: float, hinge: float, far := false) -> void:
 	var whole := _outline(head(d.top, c, h), 0.075)
-	var gap := 0.008
+	var gap := 0.003      # no daylight round a shut door
 	var parts := Geometry2D.intersect_polygons(whole, DoorMesh.rect(x0 + gap, 0, x1 - gap, 3.2))
 	if parts.is_empty():
 		return
 	var shape: PackedVector2Array = parts[0]
-	var shrunk := Geometry2D.offset_polygon(shape, -0.006)
+	var shrunk := Geometry2D.offset_polygon(shape, -0.003)
 	if not shrunk.is_empty():
 		shape = shrunk[0]
 	var wood: Color = d.wood
@@ -172,15 +172,7 @@ static func leaf(m: DoorMesh, d: Dictionary, c: float, h: float, x0: float, x1: 
 	if d.make in ["boards", "planks", "herring", "rays", "logs", "daubs"]:      # tongues between the boards: no daylight through the joints
 		m.slab(Geometry2D.offset_polygon(shape, -0.012)[0], 0.014, 0.026, DoorMesh.ink(wood.darkened(0.6), "wood"), 0.002)
 	_body(m, d, shape, x0, x1, h, face, wood)
-	# the back: ledges and a brace, as a joiner would (planked doors only hold with them)
 	var z := 0.05
-	for y: float in [0.38, 1.28, h - 0.66]:
-		var tilt := m.dice.randf_range(-0.012, 0.012)
-		m.cut(DoorMesh.bar(Vector2(x0 + 0.06, y - tilt), Vector2(x1 - 0.06, y + tilt), 0.17, 0.15), shape, -0.032, 0.0, bare, 0.01, Vector2(1, 0))
-	var bx0 := x0 + 0.14 if hinge < 0 else x1 - 0.14
-	var bx1 := x1 - 0.14 if hinge < 0 else x0 + 0.14
-	for e: Array in [[0.47, 1.19], [1.37, h - 0.75]]:
-		m.cut(DoorMesh.bar(Vector2(bx0, e[0]), Vector2(bx1, e[1]), 0.12, 0.13), shape, -0.028, 0.0, bare, 0.01, Vector2(bx1 - bx0, e[1] - e[0]))
 	# --- the street side
 	var extra: Array = d.extra
 	if "lattice" in extra:
@@ -209,6 +201,103 @@ static func leaf(m: DoorMesh, d: Dictionary, c: float, h: float, x0: float, x1: 
 				m.stud(at + Vector2(cos(a), sin(a)) * (size * 0.5 + 0.023), z + 0.026, 0.014, metal)
 	_pull(m, d, x1 - 0.15 if hinge < 0 else x0 + 0.15, -hinge, z, metal, iron)
 	_extras(m, d, shape, at, size, x0, x1, h, hinge, z, metal, trim_k)
+	_inside(m, d, shape, x0, x1, h, hinge, wood, face, metal, iron, trim_k)
+
+
+## The room's side, as finished as the street's: a frame of stiles and rails that follows the arch, a carved
+## belt, the house's picture above it, one of four fields below, a lock, a bolt and hinge plates.
+static func _inside(m: DoorMesh, d: Dictionary, street: PackedVector2Array, x0: float, x1: float, h: float, hinge: float, wood: Color, face: Color, metal: Color, iron: Color, trim: Color) -> void:
+	m.face_inside(x0, x1)
+	var shape := DoorMesh.turned(street, x0, x1)
+	var side := -hinge      # where the hinges are, seen from here
+	var wide := x1 - x0
+	var mid := (x0 + x1) * 0.5
+	var s := 0.2 if wide > 1.0 else 0.13
+	var z := 0.03
+	var plated: bool = d.make == "plate"
+	var frame_k := iron if plated else DoorMesh.ink(wood.darkened(0.06), "wood")
+	var tone := func(c: Color) -> Color:
+		var k := 1.0 + m.dice.randf_range(-0.07, 0.07)
+		return Color(clampf(c.r * k, 0, 1), clampf(c.g * k, 0, 1), clampf(c.b * k, 0, 1), c.a)
+	var hole: PackedVector2Array = Geometry2D.offset_polygon(shape, -s)[0]
+	const LOW := 0.31
+	const BELT := 0.86
+	const OVER := 1.05
+	for box: Array in [[x0, 0.0, x0 + s, 3.2, true], [x1 - s, 0.0, x1, 3.2, true], [x0 + s + 0.003, 0.0, x1 - s - 0.003, LOW, false],
+			[x0 + s + 0.003, BELT, x1 - s - 0.003, OVER, false], [x0 + s + 0.003, 1.4, x1 - s - 0.003, 3.2, false]]:
+		var piece := DoorMesh.rect(box[0], box[1], box[2], box[3])
+		for g: PackedVector2Array in (Geometry2D.clip_polygons(piece, hole) if box[1] > 1.2 else [piece]):
+			m.cut(g, shape, 0.0, z, tone.call(frame_k), 0.013, Vector2(0, 1) if box[4] else Vector2(1, 0), -1, Rect2(), false)
+	m.border(PackedVector2Array([Vector2(x0 + s + 0.02, (BELT + OVER) * 0.5), Vector2(x1 - s - 0.02, (BELT + OVER) * 0.5)]), 0.12, z + 0.012, d.band, trim, 0.012)
+	# --- the field below
+	var a := Vector2(x0 + s, LOW)
+	var b := Vector2(x1 - s, BELT)
+	var c := (a + b) * 0.5
+	match posmod(hash(String(d.motif) + String(d.make)), 4) if wide > 1.0 else 0:
+		1:      # crossed braces with a boss where they meet
+			for e: Array in [[a, b, 0.0], [Vector2(a.x, b.y), Vector2(b.x, a.y), 0.004]]:
+				m.cut(DoorMesh.bar(e[0], e[1], 0.105), DoorMesh.rect(a.x, a.y, b.x, b.y), 0.0, 0.021 + e[2], tone.call(frame_k), 0.009, (e[1] as Vector2) - (e[0] as Vector2), -1, Rect2(), false)
+			m.slab(DoorMesh.disc(c, 0.085, 8, 1.0, PI / 8.0), 0.02, 0.036, trim, 0.008, Vector2(1, 0), -1, Rect2(), false)
+			m.stud(c, 0.036, 0.024, metal, 10)
+		2:      # a raised lozenge in a sunk frame
+			var r := (b - a) * 0.5 - Vector2(0.045, 0.045)
+			for k: Array in [[1.0, 0.0, 0.016, face], [0.72, 0.016, 0.03, trim]]:
+				var f: float = k[0]
+				m.slab(PackedVector2Array([c + Vector2(-r.x * f, 0), c + Vector2(0, -r.y * f), c + Vector2(r.x * f, 0), c + Vector2(0, r.y * f)]), k[1], k[2], tone.call(k[3]), 0.012, Vector2(1, 0), -1, Rect2(), false)
+			m.stud(c, 0.03, 0.022, metal, 10)
+		3:      # three tall panels with round heads
+			for k in 3:
+				var w := (b.x - a.x) / 3.0
+				var cx := a.x + w * (k + 0.5)
+				var rr := w * 0.5 - 0.022
+				var p := PackedVector2Array([Vector2(cx - rr, a.y + 0.03), Vector2(cx + rr, a.y + 0.03)])
+				for j in 11:
+					var t := PI * j / 10.0
+					p.append(Vector2(cx + cos(t) * rr, b.y - 0.03 - rr + sin(t) * rr))
+				m.slab(p, 0.0, 0.02, tone.call(face), 0.013, Vector2(0, 1), -1, Rect2(), false)
+		_:      # two raised panels and the post between them
+			m.slab(DoorMesh.rect(c.x - 0.035, a.y + 0.003, c.x + 0.035, b.y - 0.003), 0.0, z, tone.call(frame_k), 0.012, Vector2(0, 1), -1, Rect2(), false)
+			for f: Array in [[a.x, c.x - 0.035], [c.x + 0.035, b.x]]:
+				m.slab(DoorMesh.rect(f[0] + 0.03, a.y + 0.03, f[1] - 0.03, b.y - 0.03), 0.0, 0.02, tone.call(face), 0.015, Vector2(0, 1), -1, Rect2(), false)
+	# --- the picture above, under whatever window the door has
+	var roof := h - s
+	for e: Array in [["light", 0.66], ["slit", 0.62]]:
+		if e[0] in d.extra:
+			roof = minf(roof, h - e[1])
+	var size := minf(minf(float(d.size) * 0.85, b.x - a.x - 0.14), roof - OVER - 0.18)
+	var at := Vector2(mid, (OVER + roof) * 0.5 if roof < h - s else minf(OVER + (roof - OVER) * 0.46, 1.62))
+	if d.shape != "none" and size > 0.2:
+		m.cut(_plaque(d.shape, at, size + 0.08), hole, 0.0, 0.024, DoorMesh.ink(wood.darkened(0.2), "wood"), 0.011, Vector2(1, 0), -1, Rect2(), false)
+		m.cut(_plaque(d.shape, at, size), hole, 0.024, 0.038, trim, 0.006, Vector2(0, 1), MOTIFS.find(d.motif), _around(at, size), false)
+	var own := d.duplicate()
+	for e: Array in [[["light", "slit"], 0.0], [["catflap"], z]]:
+		own.extra = (d.extra as Array).filter(func(x: String) -> bool: return x in e[0])
+		_extras(m, own, shape, at, size, x0, x1, h, side, e[1], metal, trim)
+	# --- iron: the lock and its handle over against the one outside, a bolt, the hinges' plates
+	var lx := x1 - 0.15 if side < 0.0 else x0 + 0.15
+	var edge := -side      # towards the jamb it locks into
+	m.slab(DoorMesh.rect(lx - 0.075, 1.0, lx + 0.075, 1.25), z, z + 0.012, iron if d.metal == "iron" else metal, 0.005, Vector2(0, 1), -1, Rect2(), false)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		m.stud(Vector2(lx + q.x * 0.058, 1.125 + q.y * 0.107), z + 0.012, 0.008, metal, 6)
+	_pull(m, d, lx, edge, z + 0.012, metal, iron)
+	var by := 1.6 if h > 2.3 else 1.5
+	m.slab(DoorMesh.rect(lx - 0.05, by - 0.035, lx + 0.12, by + 0.035) if edge > 0.0 else DoorMesh.rect(lx - 0.12, by - 0.035, lx + 0.05, by + 0.035), z, z + 0.008, metal, 0.003, Vector2(1, 0), -1, Rect2(), false)
+	m.rod([Vector3(lx - edge * 0.07, by, z + 0.022), Vector3(lx + edge * 0.135, by, z + 0.022)], 0.012, iron, 8)
+	m.rod([Vector3(lx - edge * 0.02, by, z + 0.03), Vector3(lx - edge * 0.02, by - 0.012, z + 0.06)], [0.008, 0.012], iron, 7)
+	for q: float in [0.02, 0.09]:
+		m.slab(DoorMesh.rect(lx + edge * q - 0.01, by - 0.03, lx + edge * q + 0.01, by + 0.03), z + 0.008, z + 0.038, metal, 0.004, Vector2(0, 1), -1, Rect2(), false)
+	var hx := x0 if side < 0.0 else x1
+	for y: float in [0.42, h - 0.72]:
+		var in_ := -side
+		var l := s * 0.86
+		m.cut(PackedVector2Array([Vector2(hx + in_ * 0.01, y - 0.075), Vector2(hx + in_ * l * 0.55, y - 0.045), Vector2(hx + in_ * l, y), Vector2(hx + in_ * l * 0.55, y + 0.045), Vector2(hx + in_ * 0.01, y + 0.075)]) if in_ > 0.0
+			else PackedVector2Array([Vector2(hx + in_ * 0.01, y + 0.075), Vector2(hx + in_ * l * 0.55, y + 0.045), Vector2(hx + in_ * l, y), Vector2(hx + in_ * l * 0.55, y - 0.045), Vector2(hx + in_ * 0.01, y - 0.075)]),
+			shape, z, z + 0.009, metal, 0.004, Vector2(1, 0), -1, Rect2(), false)
+		for q: Vector2 in [Vector2(0.16, -0.042), Vector2(0.16, 0.042), Vector2(0.66, 0.0)]:
+			m.stud(Vector2(hx + in_ * l * q.x, y + q.y), z + 0.009, 0.0105, metal, 7)
+	if "studs" in d.extra or plated:
+		_studs(m, {"extra": []}, shape, x0, x1, h, z, metal)
+	m.turn = Transform3D.IDENTITY
 
 
 static func _around(at: Vector2, size: float) -> Rect2:
@@ -498,9 +587,6 @@ static func _pull(m: DoorMesh, d: Dictionary, x: float, s: float, z: float, meta
 			m.slab(PackedVector2Array([at + Vector2(-0.035, -0.15), at + Vector2(0.035, -0.15), at + Vector2(0.045, 0.0), at + Vector2(0.035, 0.1), at + Vector2(0, 0.14), at + Vector2(-0.035, 0.1), at + Vector2(-0.045, 0.0)]), z, z + 0.009, metal, 0.004, Vector2(0, 1), -1, Rect2(), false)
 			m.knob(at, z + 0.009, [Vector2(0, 0.03), Vector2(0.012, 0.018), Vector2(0.03, 0.017), Vector2(0.042, 0.036), Vector2(0.058, 0.044), Vector2(0.074, 0.036), Vector2(0.082, 0.018), Vector2(0.084, 0.0)], metal)
 			m.slab(DoorMesh.bar(at + Vector2(0, -0.115), at + Vector2(0, -0.075), 0.012, 0.016), z + 0.009, z + 0.0105, DoorMesh.ink(Color(0.05, 0.05, 0.05), "wood"), 0.001, Vector2(0, 1), -1, Rect2(), false)
-	# the latch on the inside
-	m.slab(DoorMesh.bar(Vector2(x - s * 0.1, 1.06), Vector2(x + s * 0.12, 1.06), 0.035), -0.02, -0.008 + 0.008, iron, 0.004, Vector2(1, 0))
-	m.rod([Vector3(x - s * 0.04, 1.0, -0.005), Vector3(x - s * 0.04, 1.0, -0.06), Vector3(x - s * 0.04, 1.14, -0.06), Vector3(x - s * 0.04, 1.14, -0.005)], 0.01, iron, 6)
 
 
 static func _extras(m: DoorMesh, d: Dictionary, shape: PackedVector2Array, at: Vector2, size: float, x0: float, x1: float, h: float, hinge: float, z: float, metal: Color, trim: Color) -> void:
@@ -604,6 +690,7 @@ static func frame(m: DoorMesh, d: Dictionary, c: float, h: float, outer: float, 
 		p.append(Vector2(0, _crown(curve)))
 		m.slab(p, back, front, wood, 0.012, Vector2(1, 0))
 	m.slab(DoorMesh.rect(-outer, -0.02, outer, 0.066), back, front - 0.03, DoorMesh.ink((d.wood as Color).darkened(0.25), "wood"), 0.012, Vector2(1, 0))
+	var metal := DoorMesh.ink(BRASS, "brass") if d.metal == "brass" else DoorMesh.ink(IRON, "iron")
 	var w := minf(outer - c - 0.012, 0.115)
 	if w > 0.045:
 		var o := (outer - c) * 0.5
@@ -628,6 +715,26 @@ static func frame(m: DoorMesh, d: Dictionary, c: float, h: float, outer: float, 
 		line.append(Vector2(-c - o, 0.12))
 		line.reverse()
 		m.border(line, w, front + 0.012, d.band, DoorMesh.ink(trim, "paint"), 0.014)
+		# the room's side: the same border, a rosette in each corner over the arch, a lintel that covers the joint
+		m.face_inside(-c, c, back)
+		m.border(line, w, 0.012, d.band, DoorMesh.ink(trim, "paint"), 0.014)
+		m.slab(DoorMesh.rect(-outer - 0.07, top - 0.035, outer + 0.07, top + 0.06), -0.02, 0.05, wood, 0.016, Vector2(1, 0))
+		m.slab(DoorMesh.rect(-outer - 0.1, top + 0.06, outer + 0.1, top + 0.095), -0.02, 0.075, DoorMesh.ink((d.wood as Color).darkened(0.05), "wood"), 0.012, Vector2(1, 0))
+		var rr := minf((top - spring) * 0.17, 0.085)
+		if rr > 0.055:
+			for s: float in [-1.0, 1.0]:
+				var q := Vector2(s * (outer - rr - 0.035), top - rr - 0.06)
+				var over := INF      # clear of the border
+				for p in line:
+					over = minf(over, p.distance_to(q))
+				if over < rr + w * 0.5:
+					continue
+				m.slab(DoorMesh.disc(q, rr, 16), 0.0, 0.014, DoorMesh.ink(trim, "paint"), 0.006, Vector2(1, 0), -1, Rect2(), false)
+				for k in 8:
+					var t := TAU * k / 8.0
+					m.slab(DoorMesh.bar(q + Vector2(cos(t), sin(t)) * rr * 0.28, q + Vector2(cos(t), sin(t)) * rr * 0.86, rr * 0.18, rr * 0.42), 0.014, 0.022, wood, 0.004, Vector2(cos(t), sin(t)), -1, Rect2(), false)
+				m.stud(q, 0.016, rr * 0.27, metal, 8)
+		m.turn = Transform3D.IDENTITY
 
 
 static func _crown(curve: PackedVector2Array) -> float:
