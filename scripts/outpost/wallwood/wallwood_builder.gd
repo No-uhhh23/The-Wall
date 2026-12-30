@@ -196,7 +196,9 @@ func _place_undergrowth() -> void:
 		await Pace.rest("wallwood: rock mesh")
 	var shroom := _mushroom_mesh(true)
 	var shroom_red := _mushroom_mesh(false)
-	var flowers := _flower_mesh()
+	var flowers := _flower_meshes()
+	for k in 24:
+		rng.randf()      # (dice a flower mesh used to take: without them everything in the wood would stand elsewhere)
 	var log_mesh := _log_mesh()
 	var z := near_z
 	while z > wall_z + 2.0:
@@ -231,8 +233,13 @@ func _place_undergrowth() -> void:
 			elif r < 0.56 and t < 0.5:
 				_put(shroom_red, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.6, 1.1)), pos), Color(1, 1, 1))
 			elif r < 0.62 and t < 0.35:
-				var fc: Color = [Color(0.95, 0.85, 0.4), Color(0.9, 0.45, 0.55), Color(0.6, 0.6, 1.0), Color(1, 1, 0.95)][rng.randi() % 4]
-				_put(flowers, Transform3D(b, pos), fc)
+				# a glade keeps to one kind, with a stranger now and then; seedlings stand round the first
+				var own := rng.randi() % 4
+				var kind := (absi(floori(p.x / 13.0 + 0.4 * sin(p.y * 0.3)) * 5 + floori(p.y / 11.0) * 3) + (own if own == 3 else 0)) % flowers.size()
+				for k in 2 + own:
+					var o := Vector3(cos(k * 2.4 + p.x), 0, sin(k * 2.4 + p.x)) * 0.38 * sqrt(k)
+					var s := (1.35 - 0.16 * k) * (0.9 + 0.25 * sin(p.y * 7.0 + k))
+					_put(flowers[kind], Transform3D(b.rotated(Vector3.UP, k * 1.9).scaled(Vector3.ONE * s), pos + o), Color.WHITE.darkened(0.05 * k))
 			elif r < 0.6025:
 				_put(log_mesh, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.4)), pos))
 		z -= rng.randf_range(1.8, 3.2)
@@ -281,15 +288,13 @@ func _take_mesh(tm: TownMesh) -> ArrayMesh:
 	return m
 
 
-func _flower_mesh() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 6:
-		var o := Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.25, 0.5), rng.randf_range(-0.6, 0.6))
-		_puff(st, o, Vector3(0.09, 0.05, 0.09), 0.1)
-	var m := st.commit()
-	m.surface_set_material(0, _mat("flower"))
-	return m
+## Flowers that like a light wood: foxglove, bluebell, wood anemone, campion, cow parsley, primrose.
+func _flower_meshes() -> Array[ArrayMesh]:
+	var out: Array[ArrayMesh] = []
+	for f: Array in [["spire", Color(0.78, 0.36, 0.66)], ["bells", Color(0.50, 0.48, 0.95)], ["carpet", Color(0.90, 0.90, 0.88)],
+			["globe", Color(0.90, 0.42, 0.58)], ["umbel", Color(0.88, 0.88, 0.80)], ["meadow", Color(0.96, 0.88, 0.45)]]:
+		out.append(preload("res://scripts/plants/herbs.gd").dyed(f[0], 1, f[1], _mat("flower")))
+	return out
 
 
 func _log_mesh() -> ArrayMesh:

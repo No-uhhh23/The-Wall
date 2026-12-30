@@ -2,9 +2,9 @@ extends SceneTree
 ## Pictures of a big store's inside without the town round it, and of the work one
 ## can do there (about 30 s to load, then a second or two each).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --fixed-fps 60 \
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|runesmith|goose]
+##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|runesmith|goose|needle]
 
-const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "runesmith": "Runesmith", "goose": "Fletcher"}
+const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "runesmith": "Runesmith", "goose": "Fletcher", "needle": "Tailor"}
 const VIEWS := {"emberforge": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.4, 1.4, -1.0)],
 	"out": [Vector3(0.6, 1.8, 8.2), Vector3(0.4, 1.4, -1.0)],
@@ -43,6 +43,17 @@ const VIEWS := {"emberforge": {
 	"loft": [Vector3(-2.4, 5.6, -2.3), Vector3(3.9, 4.8, -3.0)],
 	"over": [Vector3(3.2, 5.65, -2.3), Vector3(-2.0, 2.4, 2.4)],
 	"furnace": [Vector3(1.6, 1.6, -1.6), Vector3(3.3, 0.9, -3.2)],
+}, "needle": {
+	"door": [Vector3(0.0, 1.75, 3.5), Vector3(0.0, 1.9, -2.0)],
+	"up": [Vector3(1.2, 1.7, 1.9), Vector3(-1.0, 4.7, -1.0)],
+	"counter": [Vector3(0.2, 1.75, 2.6), Vector3(-3.2, 1.4, 0.2)],
+	"stair": [Vector3(-0.7, 1.7, 1.2), Vector3(3.0, 1.4, -0.2)],
+	"table": [Vector3(0.75, 1.95, 1.05), Vector3(0.6, 0.95, -0.35)],
+	"back": [Vector3(-0.2, 1.7, -0.6), Vector3(0.3, 1.4, -3.6)],
+	"tower": [Vector3(0.3, 1.7, 0.9), Vector3(-2.6, 2.1, 2.9)],
+	"front": [Vector3(0.3, 1.7, -1.4), Vector3(-0.3, 1.7, 3.6)],
+	"loft": [Vector3(2.4, 5.6, -2.3), Vector3(-3.0, 4.8, -3.2)],
+	"over": [Vector3(-2.4, 5.65, -2.3), Vector3(1.4, 2.2, 2.4)],
 }, "goose": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.0, 2.0, -2.0)],
 	"out": [Vector3(0.5, 1.8, 9.2), Vector3(0.0, 2.2, 0.0)],
@@ -117,6 +128,8 @@ func _initialize() -> void:
 				await _work(rooms)
 			elif store == "runesmith":
 				await _runes(rooms)
+			elif store == "needle":
+				await _seam(rooms)
 			elif store == "goose":
 				await _range(rooms)
 			else:
@@ -194,6 +207,35 @@ func _runes(rooms: Node3D) -> void:
 		elif st.step == "done" and st.done_t > 1.4:
 			shot = "runes"
 			if got.has("runes"):
+				st._leave()
+		if shot != "" and not got.has(shot):
+			got[shot] = true
+			await _save("work_" + shot)
+			RenderingServer.render_loop_enabled = false
+	print("score %.2f %s" % [st.total(), st.told])
+
+
+func _seam(rooms: Node3D) -> void:
+	var st: CanvasLayer = load("res://scripts/outpost/stores/seam_station.gd").new()
+	root.add_child(st)
+	st.setup(rooms, null)
+	st.sew()
+	var got := {}
+	RenderingServer.render_loop_enabled = false      # drawn only for the pictures; needs --fixed-fps 60
+	while st.is_open:
+		await process_frame
+		var shot := ""
+		if st.step == "draw":
+			st.take()
+			if st.stitch == 3 and st.slack < 0.62:
+				shot = "draw"
+			elif st.stitch == 6 and st.slack < 0.12:
+				shot = "snug"
+			if st.slack <= [0.0, 0.05, 0.0, -0.02, 0.0, 0.34, 0.02, -0.3, 0.0][st.stitch]:      # one left loose, one too tight, to see them
+				st.let_go()
+		elif st.step == "done" and st.done_t > 1.4:
+			shot = "sewn"
+			if got.has("sewn"):
 				st._leave()
 		if shot != "" and not got.has(shot):
 			got[shot] = true

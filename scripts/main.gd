@@ -32,6 +32,8 @@ const RunesmithRooms := preload("res://scripts/outpost/stores/runesmith_rooms.gd
 const RuneStation := preload("res://scripts/outpost/stores/rune_station.gd")
 const GooseRooms := preload("res://scripts/outpost/stores/goose_rooms.gd")
 const RangeStation := preload("res://scripts/outpost/stores/range_station.gd")
+const NeedleRooms := preload("res://scripts/outpost/stores/needle_rooms.gd")
+const SeamStation := preload("res://scripts/outpost/stores/seam_station.gd")
 
 var _zone_seen := false
 var _zone_still := 0.0
@@ -54,6 +56,7 @@ func _enter_tree() -> void:
 	StoreRooms.warm("armory")
 	StoreRooms.warm("runesmith")
 	StoreRooms.warm("goose")
+	StoreRooms.warm("needle")
 
 
 ## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).
@@ -62,6 +65,7 @@ func _open_stores() -> void:
 	await _open_store("WallstoneArmory", ArmoryRooms.new(), GuardStation.new(), "guard_station")
 	await _open_store("Runesmith", RunesmithRooms.new(), RuneStation.new(), "rune_station")
 	await _open_store("Fletcher", GooseRooms.new(), RangeStation.new(), "range_station")
+	await _open_store("Tailor", NeedleRooms.new(), SeamStation.new(), "seam_station")
 
 
 ## One store's inside, and what one can do there with one's own hands.

@@ -254,6 +254,7 @@ void tp_flowers(inout vec3 c, vec2 xz, vec2 dx, vec2 dy, float many, float show)
 		float kind = floor(fract(sn_noise(b.mid * 0.21 + 7.0) * 3.0 + b.h.x * 0.25) * 4.0);   // neighbours are mostly alike
 		vec4 t = tp_picture(b, 48.0 + kind * 2.0 - step(2.5, kind), 2.0, dx, dy);
 		vec3 fc = kind < 0.5 ? vec3(0.92, 0.89, 0.80) : (kind < 1.5 ? vec3(0.88, 0.80, 0.62) : (kind < 2.5 ? vec3(0.90, 0.66, 0.14) : vec3(0.56, 0.42, 0.80)));
+		fc = mix(fc, kind < 1.5 ? vec3(0.90, 0.60, 0.70) : (kind < 2.5 ? vec3(0.90, 0.40, 0.12) : vec3(0.36, 0.48, 0.88)), smoothstep(0.55, 0.62, sn_noise(b.mid * 0.27 + 51.0)));      // the same flower in another colour
 		c = mix(c, c * 0.7, t.a * show * 0.5);
 		c = mix(c, mix(fc, vec3(0.75, 0.48, 0.08), t.g) * t.r * 1.05, t.a * show);
 	}
