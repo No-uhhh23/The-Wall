@@ -693,13 +693,14 @@ func _vine(p: Vector3, r: float, h: float) -> void:
 			fd.lathe(Vector3.ZERO, [Vector2(0.13, 0), Vector2(0, rng.randf_range(0.5, 1.0))], 3, "bark")
 			fd.pop()
 			# leaves in sprays, a rose here and there
-			for q in 5:
-				var c: Vector3 = pts[k] + out * rng.randf_range(0.1, 0.45) + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.7, 0.7), rng.randf_range(-0.8, 0.8))
-				var sz := rng.randf_range(0.22, 0.42)
-				tm.push(Transform3D(Basis(Quaternion(Vector3.FORWARD, out)) * Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5), rng.randf() * TAU)), c))
-				var f := Vector3(0, 0.3, -1).normalized()
-				tm.quad(Vector3(-sz, 0, 0), Vector3(0, -sz * 0.8, -0.05), Vector3(sz, 0, 0), Vector3(0, sz, -0.12), "ivy", [Vector2(0, 0.5), Vector2(0.5, 0), Vector2(1, 0.5), Vector2(0.5, 1)], [f, f, f, f])
-				tm.pop()
+			for q in 7:      # each on the cane it grows from
+				var d: Vector3 = (out * rng.randf_range(0.2, 1.0) + Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.6, 0.9), rng.randf_range(-0.9, 0.9))).normalized()
+				var at: Vector3 = (pts[k - 1] as Vector3).lerp(pts[k], rng.randf()) + d * float(radii[k]) * 0.8
+				var l := rng.randf_range(0.35, 0.6)
+				var wide := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized() * l * 0.3
+				var up := wide.cross(d).normalized()
+				up *= signf(up.y) if up.y != 0.0 else 1.0
+				tm.quad(at, at + d * l * 0.5 + wide, at + d * l + Vector3(0, -0.08, 0), at + d * l * 0.5 - wide, "ivy", [], [up, up, up, up])
 			if rng.randf() < 0.14:
 				_briar_rose(pts[k] + out * 0.45, out)
 
@@ -1823,32 +1824,82 @@ func _fissure(sx: float, zc: float, long: float) -> void:
 		tm.blob(q + Vector3(0, 0.03, 0), Vector3(rng.randf_range(0.15, 0.4), 0.07, rng.randf_range(0.25, 0.5)), "basalt", 7, 4)
 
 
+## Real ivy (Herbs) up the curtain walls: thick at the foot, thinning as it climbs, by preference along a buttress.
+## Behind the leaves lies a dark patch of its shape, which is what is left of it from further than leaves are drawn.
 func _ivy(n: int) -> void:
+	var gaps: Array = th.gaps
 	for k in n:
-		var i := rng.randi() % RING.size()
+		var i := k * 3 % RING.size()      # every wall its share
 		var a: Vector2 = RING[i]
 		var b: Vector2 = RING[(i + 1) % RING.size()]
-		var t := rng.randf_range(0.15, 0.85)
-		if i == 7 and t > 0.3 and t < 0.7:
-			continue
-		var q := a.lerp(b, t)
 		var out := (b - a).orthogonal().normalized()
 		if out.dot((a + b) * 0.5) < 0.0:
 			out = -out
-		var inside := rng.randf() < 0.45
-		_push(_at(q, 0.0), _facing(-out if inside else out))
-		var top := rng.randf_range(4.0, WH * 0.85)
-		var z := -T * 0.5 - (0.15 if inside else 0.5)
-		for s in 26:         # a climbing spray of leaves, thicker at the foot
-			var y := top * pow(rng.randf(), 1.3)
-			var w := lerpf(2.4, 0.5, y / top)
-			var c := Vector3(rng.randf_range(-w, w), y, z - (0.0 if inside else maxf(0.0, (3.4 - y) * 0.25)) - rng.randf() * 0.12)
-			var sz := rng.randf_range(0.28, 0.55)
-			tm.push_at(c, rng.randf_range(-25, 25), Vector3(rng.randf_range(-25, 10), 0, rng.randf() * 360.0))
-			var f := Vector3(0, 0.3, -1).normalized()
-			tm.quad(Vector3(-sz, 0, 0), Vector3(0, -sz * 0.8, -0.05), Vector3(sz, 0, 0), Vector3(0, sz, -0.12), "ivy", [Vector2(0, 0.5), Vector2(0.5, 0), Vector2(1, 0.5), Vector2(0.5, 1)], [f, f, f, f])
-			tm.pop()
+		var inside := k >= RING.size() and rng.randf() < 0.5 and not i in [0, 6]      # (the stairs to the walk are there)
+		var half := a.distance_to(b) * 0.5
+		var bays := maxi(int(half * 2.0 / 7.5), 1)
+		var post := 0.0      # the buttress it climbs beside
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		if bays > 1 and i != 7:
+			post = -half + rng.randi_range(1, bays - 1) * half * 2.0 / bays
+		else:
+			post = rng.randf_range(0.55, 0.8) * half * side
+			if absf(post) < 15.0 and i == 7:
+				continue
+		_push(_at((a + b) * 0.5, 0.0), _facing(-out if inside else out))
+		var top := rng.randf_range(6.5, WH * 0.92) * (0.4 if i in gaps else 1.0)
+		var size := rng.randf_range(1.35, 1.8)
+		var from := 0.0 if inside else 0.75      # where the buttress ends
+		var y := 0.1
+		var sway := rng.randf() * TAU
+		while y < top:
+			var t := y / top
+			var w := lerpf(3.2, 0.5, pow(t, 0.6)) * rng.randf_range(0.8, 1.15) + 0.5 * sin(sway + y * 0.9) * (1.0 - t)
+			var x := 0.25 * size
+			while true:
+				_ivy_patch(post + side * (from + x + rng.randf_range(-0.12, 0.12) * size), y + rng.randf_range(-0.2, 0.2) * size, size * rng.randf_range(0.85, 1.1), inside, 0.0)
+				x += 0.58 * size
+				if x > w:
+					break
+			# young shoots feeling their way out over bare stone
+			if rng.randf() < 0.8:
+				var reach := x - 0.2 * size
+				for q in rng.randi_range(1, 3):
+					var small := size * rng.randf_range(0.3, 0.5) * (1.0 - 0.15 * q)
+					_ivy_patch(post + side * (from + reach + rng.randf_range(0.0, 0.1)), y + size * 0.25 + q * small * 0.5, small, inside, 0.0, false)
+					reach += small * 0.55
+			if not inside and i != 7 and t < 0.65:      # round the corner onto the buttress
+				_ivy_patch(post + side * rng.randf_range(0.05, 0.35), y, size * 0.8, false, 1.2)
+				tm.herb("ivy", Vector3(post + side * 0.78, y + 0.2, -T * 0.5 - 0.7), size * 0.8, side * PI * 0.5)
+			y += 0.5 * size
+		for q in 4:      # and up
+			var small := size * (0.55 - 0.09 * q)
+			_ivy_patch(post + side * (from + 0.3 * size + 0.25 * sin(sway + q)), y - 0.1 * size, small, inside, 0.0, false)
+			y += small * 0.7
 		_pop()
+
+
+## One patch flat on the curtain wall, `stands_out` metres before it (on a buttress).
+func _ivy_patch(x: float, y: float, size: float, inside: bool, stands_out: float, backed := true) -> void:
+	var z := -T * 0.5 - 0.02
+	if not inside:
+		if stands_out > 0.0:
+			z -= maxf(stands_out, 0.25 + (3.4 - y) * 0.229)
+		elif y < 3.2:
+			z -= 0.25 + (3.4 - y) * 0.229      # the battered foot
+		elif y < 4.0:
+			z -= 0.42                          # the moulding
+	var lean := 13.0 if not inside and y < 3.2 and z < -T * 0.5 - stands_out - 0.03 else 0.0
+	tm.push_at(Vector3(x, y, z), 180.0, Vector3(-lean, 0, 0))
+	if backed:
+		var rim: Array[Vector3] = []
+		for k in 9:
+			var r := size * rng.randf_range(0.26, 0.42)
+			rim.append(Vector3(cos(TAU * k / 9.0) * r, sin(TAU * k / 9.0) * r, 0.0))
+		for k in 9:
+			tm.tri(Vector3.ZERO, rim[k], rim[(k + 1) % 9], "ivy_shade")
+	tm.herb("ivy", Vector3.ZERO, size, 0.0)
+	tm.pop()
 
 
 func _crystals(spots: Array, palettes: Array, size: float) -> void:
