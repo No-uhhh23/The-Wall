@@ -27,6 +27,7 @@ uniform vec2 thin = vec2(12.0, 25.0);
 uniform vec2 edge = vec2(50.0, 76.0);
 
 #define TOON_NO_RIM   // it would turn the whole field pale at a low angle
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_col;

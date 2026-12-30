@@ -65,6 +65,7 @@ void light() {
 	if (LIGHT_IS_DIRECTIONAL) {
 		float shade = smoothstep(0.3, 0.7, ATTENUATION);
 		float d = dot(NORMAL, LIGHT);
+		shade *= smoothstep(0.02, 0.26, d);   // own shade, as in toon_lighting
 		float lit = max(smoothstep(-0.10, 0.16, d + 0.02), smoothstep(-0.55, -0.35, d) * 0.22) * mix(0.55, 1.0, clamp(d * 1.2, 0.0, 1.0)) * shade;
 		vec3 fill = vec3(0.30, 0.32, 0.52) * 0.34 * (1.0 - lit) * v_ao;
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (vec3(lit) + fill);

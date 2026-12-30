@@ -10,6 +10,7 @@ uniform vec4 stone : source_color = vec4(0.63, 0.52, 0.41, 1.0);
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #define TOON_NO_RIM
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_wp;

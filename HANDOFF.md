@@ -5282,6 +5282,16 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
 - Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".
 
+## A clean picture: no grain, no dots in the shade (Dec 30, thread "Clean up the grainy shadows")
+Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. There were two causes:
+- The finishing pass added film grain to everything. It is gone; do not add any back.
+- Where sunlight only grazes a surface, or it faces away, the shadow map let the sun through in a weave of dots.
+  `toon_lighting.gdshaderinc` now puts such surfaces in their own shade. `TOON_SHAPE` = the shape's normal without
+  its relief (view space); `TOON_SELF_SHADE` = bodies; `TOON_THIN` = left out (leaves, blades, ground, the Wall's rough
+  rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
+- `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
+Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute; `--lines=0` shows it without ink lines).
+
 ## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
 - Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).
 - `scripts/ui/menus/habitats.gd` works it out from what the spawner uses (MobCatalog biomes/lands, RimLife, RimHomes, castles, lairs), so a new or moved creature needs nothing here. One with no country of its own goes in `Habitats.ANYWHERE`.

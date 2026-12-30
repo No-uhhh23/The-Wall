@@ -1,6 +1,6 @@
 shader_type spatial;
 // The Wall: the finishing pass (post_painterly.gdshader) for blades of turf:
-// the same grade, vignette and grain, without ink lines.
+// the same grade and vignette, without ink lines.
 render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_disabled;
 stencil_mode read, compare_equal, 2;
 

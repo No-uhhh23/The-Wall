@@ -264,6 +264,7 @@ void light() {
 	float amount = max(smoothstep(-0.08, 0.08, x), smoothstep(-0.53, -0.37, x) * 0.45);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	amount *= LIGHT_IS_DIRECTIONAL ? smoothstep(0.299, 0.701, ATTENUATION) : ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) amount *= smoothstep(0.02, 0.26, ndl);   // own shade, as in toon_lighting: the shadow map alone leaves a weave of dots
 	// Cloth shades softly round every fold, on top of the drawn edge between light and shade.
 	amount *= mix(1.0, 0.62 + 0.50 * clamp(ndl, 0.0, 1.0), v_round);
 	vec3 lc = LIGHT_COLOR / PI;

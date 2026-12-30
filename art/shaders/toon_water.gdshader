@@ -26,6 +26,7 @@ uniform float ripple_normal_strength = 0.25;
 uniform float ripple_band_strength = 0.08;
 group_uniforms;
 
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;
