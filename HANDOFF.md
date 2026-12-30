@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
+
+- `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
+- `Stead.chest` takes degrees, `Wonder.chest`/`BeyondPlace.chest` radians. Before, steads' degrees were read as radians.
+- `LootCache._face_out`: a chest whose front looks into something solid or over an edge turns to open ground, its back to what shelters it. `keep_facing` stops that (hidden places, cave niches).
+- `stash_pieces._bedded` stones lie as measured; turned any way, the stone behind could swallow the chest.
+- Test: `tests/chest_facing_test.gd` (4 min; `--list` names those that turned themselves).
+
 ## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
 
 - A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the

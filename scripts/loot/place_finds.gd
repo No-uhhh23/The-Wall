@@ -128,6 +128,13 @@ static func _settle(place: Node3D, f: Node3D) -> void:
 		f.position = place.global_transform.affine_inverse() * (hit.position as Vector3)
 
 
+static func _inside(place: Node3D, at: Vector3) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = at + Vector3.UP * 0.5
+	q.collision_mask = 1
+	return not place.get_world_3d().direct_space_state.intersect_point(q, 1).is_empty()
+
+
 static func _ray(place: Node3D, from: Vector3, to: Vector3) -> Dictionary:
 	return place.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
 
@@ -159,6 +166,8 @@ static func nooks(place: Node3D, radius: float, count: int, chest := true) -> Ar
 		if gen and y < 0.4:
 			continue        # under water
 		var at := Vector3(p.x, y, p.z)
+		if _inside(place, at):      # a ray that starts within a column does not see it
+			continue
 		var score := rng.randf() * 0.5
 		var back := 0.0
 		var blocked := 0
@@ -187,8 +196,11 @@ static func nooks(place: Node3D, radius: float, count: int, chest := true) -> Ar
 				var role := "main" if chest and out.is_empty() else ("hidden" if out.size() == count - 1 else "small")
 				out.append([inv * (f[1] as Vector3), rad_to_deg(float(f[2]) - place.global_rotation.y), role, f[1]])
 		apart *= 0.6
-	if out.is_empty():
-		out.append([Vector3.ZERO, 0.0, "main" if chest else "small", place.global_position])
+	if out.is_empty():      # built up all over (the Giant's Stair): on top of it, not inside
+		var o := place.global_position
+		var top := _ray(place, o + Vector3.UP * 60.0, o + Vector3.DOWN * 4.0)
+		var p: Vector3 = top.position if not top.is_empty() else o
+		out.append([inv * p, 0.0, "main" if chest else "small", p])
 	return out
 
 
