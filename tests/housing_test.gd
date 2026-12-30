@@ -1,10 +1,11 @@
 extends SceneTree
 ## Headless check of storage and land (scripts/housing/): renting at the
 ## Stash House (tiers, rent, sealing, arrears, credit, the free week, old
-## saves), Cliffside Row (buying, building overnight, home storage, carting
-## things over) and the outpost side (keeper desk and plot prompts, the
-## dialogue flows, plots built and walkable, compass marker, relic shelf).
-##   godot --headless --path . --script res://tests/housing_test.gd
+## saves), the seven manors (buying, rooms, the second storey, chests, things on
+## show, paying back the plots of before) and the outpost side (prompts, dialogue
+## flows, every plot free and reachable, every room walkable, sleeping, travel).
+##   godot --headless --path . --script res://tests/housing_test.gd [-- --rules]
+## --rules: only the first part, without the town (5 s).
 ## Uses (and erases) the save slot, like the other save tests.
 
 var fails := 0
@@ -91,35 +92,74 @@ func _run() -> void:
 	ok(StorehouseLease.tier() == 0 and StorehouseLease.days_left() == 7, "old stash gets a week on a shelf")
 	ok(Stash.withdraw(0, 1) == "", "and stays usable")
 
-	# --- Land -------------------------------------------------------------------
+	# --- Manors -----------------------------------------------------------------
+	ok(Homestead.PLOTS.size() == 7, "seven plots")
+	var prices := Homestead.PLOTS.map(func(i: Dictionary) -> int: return i.price)
+	ok(prices.all(func(v: int) -> bool: return prices.count(v) == 1), "seven different prices")
+	_fresh(800)
+	ok(Homestead.buy(0) != "", "can't buy Stormlee with 800")
 	_fresh(1000)
-	ok(Homestead.buy(0) != "", "can't buy Hillcrest with 1000")
-	_fresh(1250)
-	ok(Homestead.buy(2) == "", "buy Lanternview")
-	ok(PlayerData.gold == 350 and Homestead.owns() and Homestead.stage() == 0, "paid 900, plot fenced")
+	ok(Homestead.buy(0) == "" and PlayerData.gold == 100 and Homestead.manor_name() == "Stormlee Manor", "bought Stormlee for 900")
 	ok(Homestead.buy(1) != "", "one plot only")
-	ok(Homestead.capacity() == 12, "strongbox holds 12")
+	ok(Homestead.capacity() == 30, "the trunk holds 30")
 	PlayerData.add_item(&"cinder_ore", 2)
 	ok(Stash.deposit(_bag_index(&"cinder_ore"), 2, Stash.HOME) == "", "store at home")
 	WorldTime.set_time(3, 14.0)
-	ok(Homestead.order_next() != "", "can't afford the shed (450) with 350")
-	PlayerData.gold = 550
-	ok(Homestead.order_next() == "" and PlayerData.gold == 100, "order the shed (450)")
-	ok(Homestead.building() == 1 and Homestead.capacity() == 12, "still a strongbox while building")
-	ok(Homestead.order_next() != "", "one job at a time")
+	ok(Homestead.order_room("armor", "west") != "", "can't afford a room with 100")
+	PlayerData.gold = 100000
+	ok(Homestead.order_upper() != "", "no second storey before the ground floor is whole")
+	ok(Homestead.order_room("armor", "up_west") != "", "no room upstairs without a second storey")
+	ok(Homestead.order_room("armor", "west") == "" and PlayerData.gold == 99500, "order the armor room (500)")
+	ok(Homestead.order_room("weapons", "east") != "", "one job at a time")
 	WorldTime.set_time(4, 5.5)
-	ok(not Homestead.update(), "not done before dawn")
+	ok(Homestead.update() == "", "not done before dawn")
 	WorldTime.set_time(4, 6.0)
-	ok(Homestead.update() and Homestead.stage() == 1 and Homestead.capacity() == 40, "shed stands at dawn")
-	ok(Stash.items(Stash.HOME).size() == 1, "things at home kept through the build")
+	ok(Homestead.update() == "armor room" and Homestead.room("west").kind == "armor", "armor room stands at dawn")
+	ok(Homestead.order_room("armor", "east") != "", "no two armor rooms")
+	# chests
+	ok(Stash.access_error("manor/west/0") != "", "no chest yet")
+	for k in 4:
+		ok(Homestead.buy_chest("west") == "", "chest %d" % (k + 1))
+	ok(Homestead.buy_chest("west") != "", "no fifth chest")
+	PlayerData.add_item(&"cinder_ore", 5)
+	ok(Stash.deposit(_bag_index(&"cinder_ore"), 5, "manor/west/3") == "" and Stash.used("manor/west/3") == 1 and Stash.used("manor/west/2") == 0, "every chest keeps its own things")
+	ok(Stash.capacity("manor/west/3") == 20 and Stash.capacity("manor/west/4") == 0, "20 spaces, no fifth chest")
+	# all of it
+	for k in 3:
+		_build(["weapons", "relics", "trophies"][k], ["east", "northwest", "northeast"][k])
+	ok(Homestead.ground_done() and not Homestead.can_travel(), "ground floor whole, no fast travel yet")
+	ok(Homestead.order_upper() == "", "order the second storey")
+	WorldTime.minutes = Homestead.ready_at() + 1.0
+	ok(Homestead.update() == "second storey" and Homestead.can_travel() and Homestead.free_slots().size() == 3, "second storey: three empty rooms, and the way home on the map")
+	for k in 3:
+		_build(["great_hall", "library", "bedchamber"][k], Homestead.UPSTAIRS[k])
+	ok(Homestead.finished(), "the whole manor")
+	# on show, and turning a room into another
+	Homestead.put_up("east", 0, &"arming_sword")
+	ok(Homestead.shown("east", 0) == ["arming_sword"], "a sword on the wall")
+	var copy: Dictionary = str_to_var(var_to_str(SaveGame.extra))
+	SaveGame.extra = copy
+	ok(Homestead.shown("east", 0) == ["arming_sword"] and Homestead.finished(), "kept through a save")
+	ok(Homestead.refit("east", "garden_room") == "" and Homestead.room("east").kind == "garden_room", "weapon room becomes a garden room")
+	ok(Stash.items(Stash.HOME).any(func(e: Dictionary) -> bool: return e.id == "arming_sword"), "and the sword is in the trunk")
 	# The keeper's cart.
 	StorehouseLease.start_free_week()
 	PlayerData.add_item(&"cinder_ore", 5)
 	Stash.deposit(_bag_index(&"cinder_ore"), 5)
 	Stash.deposit_gold(30)
-	ok(Stash.move_all(Stash.STASH, Stash.HOME) == 5, "cart moves the ore")
-	ok(Stash.used(Stash.STASH) == 0 and Stash.gold(Stash.STASH) == 0 and Stash.gold(Stash.HOME) == 30, "and the gold")
-	ok(int(Stash.items(Stash.HOME)[0].count) == 7, "ore stacked at home")
+	ok(Stash.move_all(Stash.STASH, Stash.HOME) == 5 and Stash.gold(Stash.HOME) == 30, "cart moves the ore and the gold")
+	# A save from before the manors: paid back in full, nothing stored is lost.
+	_fresh(10)
+	SaveGame.extra["homestead"] = {"plot": 0, "stage": 1, "building": 2, "ready_at": 0.0}
+	SaveGame.extra["home_store"] = {"items": [{"id": "cinder_ore", "count": 4}], "gold": 7}
+	ok(Homestead.settle_old() == 1400 + 450 + 1400 and PlayerData.gold == 3260, "old plot, shed and storehouse paid back")
+	ok(Homestead.settle_old() == 0 and PlayerData.gold == 3260, "once")
+	ok(not Homestead.owns() and Housing.old_goods() and Stash.access_error(Stash.HOME) == "", "Maud has what was stored there")
+	ok(Stash.deposit(0, 1, Stash.HOME) != "" or PlayerData.bag.is_empty(), "but takes nothing more")
+	ok(Stash.withdraw(0, 4, Stash.HOME) == "" and Stash.withdraw_gold(7, Stash.HOME) == "" and not Housing.old_goods(), "all of it comes back")
+	if "--rules" in OS.get_cmdline_user_args():
+		_done()
+		return
 
 	# --- The outpost --------------------------------------------------------------
 	_fresh(5000)
@@ -140,9 +180,10 @@ func _run() -> void:
 	var main := current_scene
 	var hosts: Node = main.get_node("OutpostHosts")
 	var site := housing.site
-	ok(site.plots.size() == 4, "four plots on Cliffside Row")
+	ok(site.plots.size() == 7, "seven plots in town")
 	ok(_has_interaction(hosts, "Rent storage space"), "keeper offers storage")
-	ok(_has_interaction(hosts, "Look at Hillcrest (1400 gold)"), "plot sign offers Hillcrest")
+	for i: Dictionary in Homestead.PLOTS:
+		ok(_has_interaction(hosts, "Look at %s (%d gold)" % [i.name, i.price]), "sign of " + i.name)
 	ok(housing.keeper_spot != Vector3.ZERO, "keeper stands behind the Stash House counter")
 	# Free week through the keeper's dialogue, then the screen opens.
 	await _flow(housing.stash_desk, [0])
@@ -155,77 +196,118 @@ func _run() -> void:
 	await _flow(housing.stash_desk, [2, 1, 0])
 	ok(StorehouseLease.tier() == 1 and PlayerData.gold < g2, "dialogue: rented a bay")
 	housing.stash_menu.close()
-	# Buy Oakshade at its sign.
-	await _flow(housing.plot_gate.bind(3), [0])
-	ok(Homestead.plot() == 3, "dialogue: bought Oakshade")
-	await _frames(2)
-	ok(site.plots[3].storage is Vector3, "strongbox placed")
-	ok(_has_interaction(hosts, "Open your storage"), "storage prompt at home")
-	ok(_has_interaction(hosts, "Plan building work"), "gate offers building work")
-	ok(_has_interaction(hosts, "Read the sign (Hillcrest)"), "other plots no longer for sale to you")
-	# Order the shed; scaffolding until dawn.
-	await _flow(housing.plot_gate.bind(3), [0])
-	ok(Homestead.building() == 1, "dialogue: builders hired")
-	ok(site.plots[3].node.find_child("*", true, false) != null, "scaffolding up")
-	WorldTime.minutes = Homestead.ready_at() + 1.0
-	await _wait(1.3)
-	ok(Homestead.stage() == 1, "shed finished by Housing at dawn")
-	ok(site.plots[3].node.find_child("Home_oakshade", true, false) != null, "shed built")
-	# Walk from the gate into the shed to the storage spot.
 	var player: Adventurer = main.get_node("Player")
 	player.get_node("PlayerController").set_physics_process(false)
-	ok(await _walk(player, [site.plots[3].gate + Vector3(0, 0, 1.0), site.plots[3].gate, site.plots[3].storage]), "walk gate -> into the shed")
-	# Then the storehouse, with a relic on the counter.
-	SaveGame.extra["homestead"].stage = 2
-	var relic_id := _a_relic()
-	if relic_id != &"":
-		Stash._add(relic_id, 1, Stash.HOME)
-	site.rebuild(3, true)
-	await _frames(3)
-	var house := site.plots[3].node.find_child("Home_oakshade", true, false) as Node3D
-	ok(house != null, "storehouse built")
-	ok(relic_id == &"" or site.plots[3].node.find_child("Relic0", true, false) != null, "relic glows on the counter")
-	ok(await _walk(player, [site.plots[3].gate + Vector3(0, 0, 1.0), site.plots[3].gate, site.plots[3].storage]), "walk gate -> up the steps -> into the storehouse")
-	ok(_footprint_clear(main, site, 3), "storehouse doesn't overlap the town")
-	for i in 4:
-		ok(_footprint_clear(main, site, i, true), "%s yard is clear of town buildings" % Homestead.PLOTS[i].name)
-	# The heads of beaten bosses hang by the door, and only of those beaten.
-	PlayerData.bosses_slain = ["ashmaw", "azkar", "sandmaw"]
-	SaveGame.extra["homestead"].stage = 2
-	site.rebuild_all()
-	var hung := []
-	for i in 200:
+	# Every plot is free of other things, and one can walk to it from the street.
+	for i in 7:
+		_plot_free(main, site, i)
+		var way: Array = Homestead.PLOTS[i].way.duplicate()
+		way.reverse()
+		ok(await _walk(player, way.map(func(p: Vector2) -> Vector3: return Vector3(p.x, site.gy(p.x, p.y), p.y)) + [site._on(i, 0, 11)]), "walk from the street onto " + Homestead.PLOTS[i].name)
+	# Buy one at its sign, build a room.
+	PlayerData.gold = 100000
+	await _flow(housing.plot_gate.bind(3), [0])
+	ok(Homestead.plot() == 3, "dialogue: bought Oathstone")
+	await _built(site)
+	ok(site.home != null and site.house.have == ["hall"], "the cottage stands")
+	ok(_has_interaction(hosts, "Plan building work"), "gate offers building work")
+	ok(_has_interaction(hosts, "Read the sign (Stormlee)"), "other plots no longer for sale to you")
+	ok(await _walk(player, [site._on(3, 0, 16.5), site._on(3, 0, 12), _in(site, 0, 9.4), _in(site, 0, 6.0), _in(site, -1.2, 1.6), _in(site, 0, 0.6)]), "walk through the front door to the trunk")
+	ok(_prompt_here(site, "trunk") and site.prompt("trunk") == "Open your trunk", "trunk in reach")
+	await _flow(housing.use.bind("trunk", 3, "", 0), [])
+	ok(housing.stash_menu.is_open and housing.stash_menu._title.text == "OATHSTONE MANOR", "trunk screen")
+	housing.stash_menu.close()
+	await _flow(housing.plot_gate.bind(3), [0, 0, 0])
+	ok(Homestead.work().get("kind", "") == "armor" and Homestead.work().slot == "west", "dialogue: armor room ordered")
+	await _built(site)
+	ok(site._work != null, "scaffolding up")
+	# Sleep: the night passes and the room stands.
+	var nights := SaveGame.nights_slept
+	WorldTime.frozen = false
+	WorldTime.set_time(WorldTime.day(), 22.0)
+	housing.use_bed()
+	for f in 900:
 		await process_frame
-		hung = site.find_children("Trophy_*", "Node3D", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
-		if hung.size() == 2:
+		if Homestead.rooms().size() == 1 and not site._busy:
 			break
-	ok(hung.size() == 2, "two trophies for two beaten bosses (%d)" % hung.size())
+	ok(SaveGame.nights_slept == nights + 1 and Homestead.rooms().size() == 1, "slept in your own bed, the armor room stands")
+	await _frames(100)
+	await _built(site)
+	ok("west" in site.house.have and site._work == null, "house grown, scaffold gone")
+	# Armor on a stand, and back on.
+	PlayerData.equipment.erase("chest")
+	var plate := ""
+	for id: String in ItemCatalog.ids_by_kind("armor"):
+		if ItemCatalog.get_item(StringName(id)).slot == "chest":
+			plate = id
+			break
+	PlayerData.equipment["chest"] = StringName(plate)
+	await _flow(housing.use.bind("place", 3, "west", 0), [0])
+	ok(plate in Homestead.shown("west", 0) and not PlayerData.equipment.has("chest"), "what you wear goes on the stand")
+	await _built(site)
+	var on: Node = site.home.get_node_or_null("Shown_west")
+	ok(on != null and on.find_children("Plates*", "MeshInstance3D", true, false).size() >= 1, "and is seen there")
+	await _flow(housing.use.bind("place", 3, "west", 0), [0])
+	ok(PlayerData.equipment.get("chest", &"") == StringName(plate) and Homestead.shown("west", 0).is_empty(), "change back into it")
+	await _flow(housing.use.bind("chest", 3, "west", 0), [0])
+	await _built(site)
+	ok(site.home.get_node_or_null("Shown_west/Chest0") != null, "a chest bought in the room")
+	# The whole house: every room can be walked into, up the stairs too.
+	for k in 3:
+		_build(["weapons", "relics", "trophies"][k], ["east", "northwest", "northeast"][k])
+	Homestead.order_upper()
+	WorldTime.minutes = Homestead.ready_at() + 1.0
+	Homestead.update()
+	for k in 3:
+		_build(["great_hall", "library", "bedchamber"][k], Homestead.UPSTAIRS[k])
+	Homestead.put_up("east", 0, &"arming_sword")
+	PlayerData.bosses_slain = ["ashmaw", "azkar", "sandmaw"]
+	await _built(site)
+	ok(site.house.upper and site.home.find_children("Trophy_*", "Node3D", true, false).size() == 2, "two storeys, two trophies for two beaten bosses")
 	PlayerData.bosses_slain = []
-
-	# Every plot, every stage: you can walk from the gate to the storage.
-	for i in 4:
-		for st in [0, 1, 2]:
-			SaveGame.extra["homestead"].plot = i
-			SaveGame.extra["homestead"].stage = st
-			site.rebuild_all()
-			await _frames(3)
-			ok(await _walk(player, [site.plots[i].gate + Vector3(0, 0, 1.0), site.plots[i].gate, site.plots[i].gate - Vector3(0, 0, 2.2), site.plots[i].storage]),
-				"walk to the storage at %s, stage %d" % [Homestead.PLOTS[i].name, st])
-			if st == 2:
-				ok(_footprint_clear(main, site, i), "%s storehouse doesn't overlap the town" % Homestead.PLOTS[i].name)
-	SaveGame.extra["homestead"].plot = 3
-	site.rebuild_all()
-	await _frames(3)
+	var hall := _in(site, 0, 6.4)
+	for r: Array in [["west", -5, 0.75], ["east", 5, 0.75], ["northwest", -1.75, -2.4], ["northeast", 1.75, -2.4]]:
+		var before_it := _in(site, r[1], 0.6) if String(r[0]).begins_with("north") else _in(site, signf(r[1]) * 1.4, 0.75)
+		ok(await _walk(player, [hall, _in(site, -1.2, 3.4), before_it, _in(site, r[1], r[2])]) and site.room_at(player.global_position) == r[0], "walk into the room " + r[0])
+	var foot := _in(site, -2.68, 1.2)
+	for r: Array in [["up_west", -5, 0.75], ["up_north", 0, -2.4], ["up_east", 5, 0.75]]:
+		ok(await _walk(player, [_in(site, -1.2, 1.0), foot, _in(site, -2.68, 7.2, 3.8), _in(site, 0.2, 7.2, 3.8), _in(site, 0.2, 0.75, 3.8), _in(site, r[1], r[2], 3.8)]) and site.room_at(player.global_position) == r[0], "up the stairs into " + r[0])
+	# Something to do in every room.
+	for slot: String in Homestead.SLOTS:
+		ok(site.house.plans[slot].chests.size() == 4, "four places for chests in " + slot)
+	ok(site.house.plans.west.places.size() >= 12 and site.house.plans.east.places.size() >= 10, "plenty to fill (%d stands, %d boards)" % [site.house.plans.west.places.size(), site.house.plans.east.places.size()])
+	# Home from the map.
+	main.go_home()
+	await _frames(20)
+	ok(site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2, "travel puts you before your door")
 	# Compass.
 	var hud: EssentialsHud = main.get_node_or_null("EssentialsHud")
 	if hud:
 		hud._scan()
-		ok(hud._markers.any(func(m): return m.kind == "land" and m.label == "Oakshade"), "compass marks your land")
-	# Home storage screen.
-	housing.open_store(Stash.HOME)
-	ok(housing.stash_menu.is_open and housing.stash_menu._title.text == "OAKSHADE", "home storage screen")
-	housing.stash_menu.close()
+		ok(hud._markers.any(func(m): return m.kind == "land" and m.label == "Oathstone Manor"), "compass marks your manor")
 	_done()
+
+
+func _build(kind: String, slot: String) -> void:
+	PlayerData.gold = 100000
+	ok(Homestead.order_room(kind, slot) == "", "order %s %s" % [kind, slot])
+	WorldTime.minutes = Homestead.ready_at() + 1.0
+	Homestead.update()
+
+
+func _built(site: HomesteadSite) -> void:
+	await site.settled()
+	await site.refresh()
+	await _frames(3)
+
+
+## A spot of the house in the world.
+func _in(site: HomesteadSite, x: float, z: float, y := 0.1) -> Vector3:
+	return site.home.global_transform * Vector3(x, y, z)
+
+
+func _prompt_here(site: HomesteadSite, what: String) -> bool:
+	return site.nearest(what).distance_to(site._player_at()) < 1.9
 
 
 func _done() -> void:
@@ -259,33 +341,28 @@ func _flow(fn: Callable, answers: Array) -> void:
 	await process_frame
 
 
-func _footprint_clear(main: Node, site: HomesteadSite, i: int, yard := false) -> bool:
-	var c: Vector2 = Homestead.PLOTS[i].at
+## Nothing of the town stands on plot i.
+func _plot_free(main: Node, site: HomesteadSite, i: int) -> void:
 	var space := main.get_viewport().world_3d.direct_space_state
 	var box := BoxShape3D.new()
-	box.size = Vector3(13.0, 2.0, float(Homestead.PLOTS[i].road) + 4.0) if yard else Vector3(9.0, 2.5, 7.5)
+	box.size = Vector3(28.6, 5.0, 28.6)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	var zc := c.y + (float(Homestead.PLOTS[i].road) - 7.5) * 0.5 if yard else c.y
-	var base := site.gy(c.x, c.y)
-	q.transform = Transform3D(Basis(), Vector3(c.x, base + 1.6, zc))
+	q.transform = Homestead.frame(i).translated(Vector3(0, site._on(i, 0, 0).y + 2.8, 0))
 	var bad := []
 	for h in space.intersect_shape(q, 64):
 		var col: Node = h.collider
-		if col == null or site.is_ancestor_of(col) or col.name == "TerrainBody" or col.get_parent() is Adventurer or col is Adventurer:
+		if col is Area3D or site.is_ancestor_of(col) or col.name == "TerrainBody" or col is Adventurer or col.get_parent() is Adventurer:
 			continue
-		if col.name.contains("Nature"):
-			# Tree trunks would be a real problem; the town keeps them apart from plots.
-			bad.append(col.name)
+		bad.append(str(main.get_path_to(col)) + str(col.shape_owner_get_owner(col.shape_find_owner(h.shape)).position if col is CollisionObject3D else ""))
+	# things without a body, by where they stand
+	var c: Vector2 = Homestead.PLOTS[i].at
+	for n: Node in main.find_children("*", "Node3D", true, false):
+		var at := (n as Node3D).global_position
+		if site.is_ancestor_of(n) or n is Adventurer or n is Marker3D or n is CollisionShape3D or absf(at.x - c.x) > 14.4 or absf(at.z - c.y) > 14.4 or n.get_parent() is Node3D and (n.get_parent() as Node3D).global_position.distance_to(at) < 0.5:
 			continue
-		bad.append(str(col.get_path()))
-	if not bad.is_empty():
-		print("  overlaps at %s: %s" % [Homestead.PLOTS[i].name, bad])
-	return bad.is_empty()
-
-
-func _a_relic() -> StringName:
-	return &"glacial_heart" if PlayerData.item(&"glacial_heart").get("kind", "") == "relic" else &""
+		bad.append("%s %s" % [main.get_path_to(n), at])
+	ok(bad.is_empty(), "%s is free: %s" % [Homestead.PLOTS[i].name, bad.slice(0, 12)])
 
 
 func _walk(p: Adventurer, pts: Array) -> bool:

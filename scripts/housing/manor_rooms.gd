@@ -229,7 +229,7 @@ static func _stand(tm: TownMesh, t: Transform3D) -> void:
 ## A felt-backed board on the wall with two pegs.
 static func _board(tm: TownMesh, t: Transform3D, i: int) -> void:
 	tm.push(t)
-	tm.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "cloth_deep_wine" if i % 2 else "cloth_deep_slate", Vector3.ZERO, false)
+	tm.box(Vector3(0, 1.62, 0.05), Vector3(1.08, 1.9, 0.05), "cloth_deep_wine" if i % 2 else "cloth_oat", Vector3.ZERO, false)
 	for s: float in [-1.0, 1.0]:
 		tm.box(Vector3(s * 0.55, 1.62, 0.06), Vector3(0.07, 2.0, 0.08), "wood_dark", Vector3.ZERO, false)
 		tm.box(Vector3(0, 1.62 + s * 0.96, 0.06), Vector3(1.17, 0.08, 0.09), "wood_dark", Vector3.ZERO, false)
@@ -273,11 +273,14 @@ static func show(root: Node3D, slot: String, p: Dictionary) -> Node3D:
 	if room.kind == "trophies":
 		await _heads(on, p)
 		return on
+	var body: CharacterLook = null
+	if room.kind == "armor" and not room.shown.is_empty():
+		body = _body(on)
 	for key: String in room.shown:
 		if int(key) >= p.places.size():
 			continue
 		var t: Transform3D = p.places[int(key)]
-		for thing: Node3D in _things(room.kind, room.shown[key]):
+		for thing: Node3D in _things(room.kind, room.shown[key], body):
 			var stand := Node3D.new()
 			stand.transform = t
 			on.add_child(stand)
@@ -286,6 +289,8 @@ static func show(root: Node3D, slot: String, p: Dictionary) -> Node3D:
 		await Pace.rest("manor: a thing on show")
 		if not is_instance_valid(on) or not on.is_inside_tree():
 			return on
+	if body:
+		body.free()
 	return on
 
 
@@ -313,11 +318,11 @@ static func _only_near(n: Node) -> void:
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-static func _things(kind: String, ids: Array) -> Array:
+static func _things(kind: String, ids: Array, body: CharacterLook) -> Array:
 	var out := []
 	match kind:
 		"armor":
-			out = _suit(ids)
+			out = _suit(ids, body)
 		"weapons":
 			for id: String in ids:
 				var w := ItemVisuals.build(id)
@@ -335,15 +340,22 @@ static func _things(kind: String, ids: Array) -> Array:
 	return out
 
 
-## The pieces of one suit in the shape they are worn, from one reference body.
-static func _suit(ids: Array) -> Array:
-	var out := []
+## The body that suits are fitted on before they go to their stands. Not to be seen.
+static func _body(on: Node3D) -> CharacterLook:
 	var look := CharacterLook.new()
 	look.sex = "male"
 	look.class_id = "metal"
 	look.show_cloak = false
 	look.animate = false
+	look.visible = false
+	on.add_child(look)
 	look.rebuild()
+	return look
+
+
+## The pieces of one suit in the shape they are worn.
+static func _suit(ids: Array, look: CharacterLook) -> Array:
+	var out := []
 	for id: String in ids:
 		var it := ItemCatalog.get_item(StringName(id))
 		if it.is_empty():
@@ -357,7 +369,6 @@ static func _suit(ids: Array) -> Array:
 					c.skin = null
 					c.skeleton = NodePath()
 			out.append(n)
-	look.free()
 	return out
 
 

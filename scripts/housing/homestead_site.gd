@@ -317,7 +317,12 @@ func _scaffolding() -> void:
 		_poles(tm, c.grow(0.45), 4.6, rng, home.transform)
 		for k in 2:      # the first courses of stone
 			for s: float in [-1.0, 1.0]:
+				if _indoors(c.get_center() + Vector2(s * (c.size.x * 0.5 + 0.4), 0.0)):
+					continue
 				tm.hewn(Vector3(c.get_center().x + s * (c.size.x * 0.5), 0.25 + k * 0.48, c.get_center().y), Vector3(0.35, 0.47, c.size.y), "stone")
+			for s: float in [-1.0, 1.0]:
+				if _indoors(c.get_center() + Vector2(0.0, s * (c.size.y * 0.5 + 0.4))):
+					continue
 				tm.hewn(Vector3(c.get_center().x, 0.25 + k * 0.48, c.get_center().y + s * (c.size.y * 0.5)), Vector3(c.size.x, 0.47, 0.35), "stone")
 	elif w.what == "upper":
 		_poles(tm, Rect2(-11, -8, 22, 16).grow(1.0), 7.4, rng, home.transform)
@@ -331,6 +336,10 @@ func _scaffolding() -> void:
 		Carving.post(_work, Vector3(3.2, 0.0, 14.2), 0.0, "Builders at work\nready at dawn")
 
 
+func _indoors(p: Vector2) -> bool:
+	return house.have.any(func(r: String) -> bool: return (House.CELLS[r] as Rect2).has_point(p))
+
+
 ## Poles, ledgers and planks round a part of the house.
 func _poles(tm: TownMesh, r: Rect2, h: float, rng: RandomNumberGenerator, at: Transform3D) -> void:
 	var foot := func(x: float, z: float) -> Vector3:
@@ -341,12 +350,14 @@ func _poles(tm: TownMesh, r: Rect2, h: float, rng: RandomNumberGenerator, at: Tr
 		var along := side < 2
 		var s := 1.0 if side % 2 else -1.0
 		var long := r.size.x if along else r.size.y
+		if _indoors(c + (Vector2(0, s * r.size.y * 0.5) if along else Vector2(s * r.size.x * 0.5, 0))):
+			continue
 		var n := maxi(2, int(long / 3.0))
 		for k in n + 1:
 			var u := (float(k) / n - 0.5) * long
 			var x := c.x + (u if along else s * r.size.x * 0.5)
 			var z := c.y + (s * r.size.y * 0.5 if along else u)
-			if absf(x) < 1.6 and z > 8.0:
+			if absf(x) < 1.6 and z > 8.0 or _indoors(Vector2(x, z)):
 				continue      # the front door stays free
 			var f: Vector3 = foot.call(x, z)
 			House.J.beam(tm, f - Vector3(0, 0.2, 0), f + Vector3(rng.randf_range(-0.08, 0.08), h, rng.randf_range(-0.08, 0.08)), 0.12, 0.12, "log", side * 20 + k)

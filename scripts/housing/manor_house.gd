@@ -390,24 +390,24 @@ func _corners() -> void:
 			at[p] = true
 	var plain := have.size() == 1
 	for p: Vector2 in at:
-		# only where the open air reaches the corner
-		var open := false
-		for q: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-			if not have.any(func(r: String) -> bool: return (CELLS[r] as Rect2).has_point(p + q * 0.3)):
-				open = true
-		if not open:
+		# only corners that stick out: one quarter of what is round them is indoors
+		var into := [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)].filter(func(q: Vector2) -> bool:
+			return have.any(func(r: String) -> bool: return (CELLS[r] as Rect2).has_point(p + q * 0.3)))
+		if into.size() != 1:
 			continue
 		if plain:
 			J.beam(tm, Vector3(p.x, -0.2, p.y), Vector3(p.x, H1, p.y), T + 0.1, T + 0.1, "timber_old", int(p.x * 3 + p.y))
 			continue
-		var y := 0.0
-		var k := 0
-		while y < H1 - 0.05:
-			var h := minf(0.45, H1 - y)
-			var wide := 0.62 if k % 2 else 0.46
-			tm.hewn(Vector3(p.x, y + h * 0.5, p.y), Vector3(wide, h - 0.012, 1.08 - wide), "stone_big", Vector3.ZERO, false)
-			y += h
-			k += 1
+		_quoins(p, into[0], 0.0, H1)
+
+
+## Cut stones up a corner, long and short in turns, no deeper than the wall. into: which way the room is.
+func _quoins(p: Vector2, into: Vector2, y0: float, h: float) -> void:
+	var n := int(h / 0.45)
+	for k in n:
+		var size := Vector2(0.64, T + 0.02) if k % 2 else Vector2(T + 0.02, 0.64)
+		var at := p - into * (T * 0.5 + 0.06) + into * size * 0.5
+		tm.hewn(Vector3(at.x, y0 + (k + 0.5) * h / n, at.y), Vector3(size.x, h / n - 0.012, size.y), "stone_big", Vector3.ZERO, false)
 
 
 ## The upper storey's dark timbers: posts, a middle rail and braces.
@@ -415,9 +415,7 @@ func _timber_frame() -> void:
 	if String(style.upper).begins_with("stone"):
 		for x: float in [-11.0, 11.0]:
 			for z: float in [-8.0, 8.0]:
-				for k in 7:
-					var wide := 0.62 if k % 2 else 0.46
-					tm.hewn(Vector3(x, UP + 0.1 + k * 0.45, z), Vector3(wide, 0.438, 1.08 - wide), "stone_big", Vector3.ZERO, false)
+				_quoins(Vector2(x, z), Vector2(-signf(x), -signf(z)), UP, H2)
 		return
 	for f: Array in [[Vector3(0, UP, 8), 0.0, 22.0], [Vector3(0, UP, -8), 180.0, 22.0], [Vector3(11, UP, 0), 90.0, 16.0], [Vector3(-11, UP, 0), -90.0, 16.0]]:
 		tm.push_at(f[0], f[1])
@@ -453,6 +451,11 @@ func _roofs() -> void:
 		return
 	for r: String in have:
 		var c: Rect2 = CELLS[r]
+		# no eaves over a wall that another room stands behind: they would hang in there
+		for side in 4:
+			var out: Vector2 = c.get_center() + [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0, 1)][side] * (c.size * 0.5 + Vector2(0.3, 0.3)) + Vector2(0.4, 0.0) * (side % 2)
+			if have.any(func(q: String) -> bool: return q != r and (CELLS[q] as Rect2).has_point(out)):
+				c = c.grow_side(side, -0.75)
 		var m := Vector3(c.get_center().x, 0, c.get_center().y)
 		if r == "hall":
 			tm.push_at(m, 90)

@@ -239,6 +239,7 @@ func lay_out(shaft_xs: Array) -> void:
 	standing_specs = await _plan()
 	await _stamp_all(standing_specs)
 	ground.finish()
+	ground.level_plots()
 
 
 ## The streets as a graph, for the townspeople: 80 ms, so on a worker.
