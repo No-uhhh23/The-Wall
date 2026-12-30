@@ -165,8 +165,9 @@ static func height_up(sc: SkillCaster) -> float:
 
 
 ## Where the hero aims: level, unless the target lies well above or below, or the ground rises in the way
-## to it. With nobody locked on a look down counts only from the air: on foot the view often ends on a slope
-## far below, and would drag the aim into the grass.
+## to it. At a locked foe: the first of level, its middle and its head with a clear way. With nobody locked
+## on a look down counts only from the air: on foot the view often ends on a slope far below, and would
+## drag the aim into the grass.
 static func aim_dir_steep(sc: SkillCaster) -> Vector3:
 	var level := sc.aim_dir()
 	var chest := sc.body.global_position + Vector3(0, 1.3, 0)
@@ -175,9 +176,17 @@ static func aim_dir_steep(sc: SkillCaster) -> Vector3:
 	var d := (Combat.aim_point_of(lock) if locked else sc.combatant.aim_point) - chest
 	if not d.is_finite() or not locked and d.length() > 40.0:
 		return level
-	if absf(d.y) > STEEP and (locked or d.y < 0.0 and not sc.body.is_on_floor()):
+	if not locked and d.y < -STEEP and not sc.body.is_on_floor():
 		return d.normalized()
 	var far := Vector2(d.x, d.z).length()
+	if locked and d.length() < 26.0:
+		var enough := 1.2 + Combat.hit_radius_of(lock, 0.4)      # short of it by less still hits
+		var head: Vector3 = lock.global_position + Vector3(0, Cover.head_height(lock), 0) - chest
+		for way: Vector3 in [level * far, d, head]:
+			if (way.y != 0.0 or absf(d.y) <= STEEP) and _clear_distance(sc, way.normalized(), way.length()) > way.length() - enough:
+				return way.normalized() if way.y != 0.0 else level
+	if absf(d.y) > STEEP and locked:
+		return d.normalized()
 	if d.y > 0.5 and far < 25.0 and _clear_distance(sc, level, far) < far - 1.5:      # a foe uphill
 		return d.normalized()
 	return level
@@ -217,7 +226,7 @@ static func _ground(sc: SkillCaster, p: Vector3) -> Vector3:
 ## How far a straight line along `dir` goes before a wall (minus a margin).
 static func _clear_distance(sc: SkillCaster, dir: Vector3, want: float) -> float:
 	var space := sc.body.get_world_3d().direct_space_state
-	var from := sc.body.global_position + Vector3(0, 1.0, 0)
+	var from := sc.body.global_position + Vector3(0, 1.3, 0)      # where the lance is drawn from
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * want)
 	var ex: Array[RID] = [sc.body.get_rid()]
 	for n in sc.get_tree().get_nodes_in_group("damageable"):

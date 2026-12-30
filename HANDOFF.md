@@ -305,7 +305,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   Charge are leaps: only a rider is refused, on foot they carry you off any ledge. A new
   power that hurts gets a line there. Test: `powers_from_air_test.gd`; on a real griffin over real hills: `overnight/tools/griffin_powers.gd`.
   With nobody locked on a look down counts only off the ground; on foot the aim is level. Where the ground rises in the way of the level aim, it follows
-  the slope to the target, locked or not.
+  the slope to the target, locked or not. At a locked foe it takes the first of level, middle and head whose way is clear (item 117; why a lance
+  misses on real land: `overnight/tools/lance_misses.gd`).
 - **Carved numbers are whole.** (item 116) `Cinzel-Bold.ttf`'s 8 was one stroke crossing itself, which TextMesh drops without a word; its
   overlap is united in the font file (fontTools `removeOverlaps`, same look). A sign line with a 3 uses curve_step 5. The sale boards' posts
   stand clear of the words. After changing the font or `Carving._straight`: `tests/carved_letters_test.gd`, a few seconds.
