@@ -161,7 +161,7 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			var up := smoothstep(0.18, 0.30, turn) * (1.0 - smoothstep(0.66, 0.78, turn))
 			var low := 1.0 if kind == "pick" else 0.0
 			var spin := sin(t * 1.7) * up
-			p.merge({"rh": Vector3(-0.42 + 0.26 * down + 0.26 * up + 0.07 * spin, 0.98 + 0.34 * up - (0.04 + 0.22 * low) * down, 0.34 + 0.22 * down + 0.02 * up),
+			p.merge({"rh": Vector3(-0.42 + 0.26 * down + 0.26 * up + 0.07 * spin, 0.98 + 0.34 * up - (0.04 + 0.32 * low) * down, 0.34 + 0.22 * down + 0.02 * up),
 				"lh": Vector3(0.40 - 0.18 * up, 0.96 - 0.06 * low * down + 0.24 * up, 0.40 - 0.06 * up),
 				"spine": Vector3(-0.08 - (0.20 + 0.28 * low) * down + 0.05 * up, 0.10 * sin(t * 0.4) * (1.0 - up), 0),
 				"head": Vector3(-0.20 - 0.10 * down + 0.02 * up, 0.38 * sin(t * 0.75) * (1.0 - up) * (1.0 - down), 0.14 * spin)})
