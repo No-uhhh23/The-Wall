@@ -306,6 +306,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   power that hurts gets a line there. Test: `powers_from_air_test.gd`; on a real griffin over real hills: `overnight/tools/griffin_powers.gd`.
   With nobody locked on a look down counts only off the ground; on foot the aim is level. Where the ground rises in the way of the level aim, it follows
   the slope to the target, locked or not.
+- **Carved numbers are whole.** (item 116) `Cinzel-Bold.ttf`'s 8 was one stroke crossing itself, which TextMesh drops without a word; its
+  overlap is united in the font file (fontTools `removeOverlaps`, same look). A sign line with a 3 uses curve_step 5. The sale boards' posts
+  stand clear of the words. After changing the font or `Carving._straight`: `tests/carved_letters_test.gd`, a few seconds.
 - **The first climb waits for its cliff.** The loading picture lifted 2.5 s after the scene stood, though the cliff could still be building: black
   screen and a hero not yet placed. `Pace.must` counts work the player cannot start without; the picture stays while it is above 0 (90 s at most).
 - **The woken say a word.** Those the ending wakes say one line of their own the first time you talk to them, friend or foe, and a
@@ -685,7 +688,7 @@ Noah: buildings of two or three stories must have those stories inside, all of i
 - **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
   `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
   Every room has something of its own in the middle (`centre()`, `tea()`), some a curtained bed (`bed(..., {"curtains": cloth})`) or a `screen()`.
-  The inn's landings: `inn_landing()`. Carved signs can't hold a 3 (the font's glyph breaks), so that room is called Corner.
+  The inn's landings: `inn_landing()`.
   Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
 - **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
   upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
