@@ -808,6 +808,8 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
   the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
 - Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 18 draws at 200 m.
 - The four statues are `_saint()` (hood, face, hands; sword or lantern); pillars are four jointed drums each (`_drum`).
+- It looked washed out towards the afternoon sun (Noah, Dec 30): the town's haze (`env_outpost_day.tres`) held too much sun. Now density 0.0013
+  (was 0.0021), sun in it 0.12 (was 0.45); the Wall's foot follows by itself. Pictures: `tests/cathedral_shots.gd` (Vulkan, one building, 90 s).
 - Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
 
 ## The town drawn cheaper; fires redrawn (Dec 22)
