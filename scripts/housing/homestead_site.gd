@@ -160,13 +160,13 @@ func _for_sale(tm: TownMesh, i: int, rng: RandomNumberGenerator, root: Node3D) -
 	await Pace.rest("manor: a plot nobody owns yet")
 	# the board: two posts and a slab, facing the road
 	tm.push(Transform3D(Homestead.frame(i).basis, _on(i, 2.6, FENCE)))
-	for s: float in [-0.7, 0.7]:
+	for s: float in [-0.87, 0.87]:      # clear of the words
 		Stall.pole(tm, Vector3(s, -0.3, 0), Vector3(s * 1.04, 1.95, 0), 0.075, 0.06, rng, "timber_old", 1.2)
 	tm.box(Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "sign_slab", Vector3.ZERO, false)
 	var board := tm.xf
 	tm.pop()
 	var text := "%s\n%s" % [info.name, "plot for sale" if Homestead.owns() else "FOR SALE\n%d gold" % int(info.price)]
-	await _carve(root, board * Transform3D(Basis(), Vector3(0, 1.45, 0)), text, Vector2(1.6, 0.68), 0.042)
+	await _carve(root, board * Transform3D(Basis(), Vector3(0, 1.45, 0)), text, Vector2(1.5, 0.68), 0.042)
 
 
 func _garden(tm: TownMesh, i: int, rng: RandomNumberGenerator, root: Node3D) -> void:
