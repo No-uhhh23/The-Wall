@@ -100,7 +100,7 @@ void fragment() {
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
-	c *= mix(1.0, 0.30 + 0.95 * smoothstep(-0.55, 0.95, dot(n, vec3(-0.50, 0.62, 0.60))), form);
+	c *= mix(vec3(1.0), (0.42 + 1.30 * smoothstep(-0.55, 0.95, dot(n, vec3(-0.50, 0.62, 0.60)))) * vec3(1.15, 1.0, 0.82), form);
 	ALBEDO = c;
 	METALLIC = shine * (1.0 - d);
 	ROUGHNESS = mix(rough, 0.95, d);

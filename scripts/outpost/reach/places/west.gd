@@ -493,7 +493,7 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 		var b := TAU * (q + 1) / 48.0
 		var pa := wet + Vector3(cos(a), 0, sin(a)) * float(shore.call(a))
 		var pb := wet + Vector3(cos(b), 0, sin(b)) * float(shore.call(b))
-		tm.tri(wet, pa, pb, "stream", [], [])
+		tm.tri(wet, pa, pb, "still", [], [])
 		var out := Vector3(cos(a), 0, sin(a))
 		var rim := float(shore.call(a)) + 0.25
 		if sin(a * 2.0 + 0.9) < 0.55:
