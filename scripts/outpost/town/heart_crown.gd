@@ -9,6 +9,7 @@ extends RefCounted
 ##   hangs  [x, y, z, kind]     a spot on a limb that something can hang from
 ## Colours at night: "emission_energy" of each material, see TownMats.
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const Roots := preload("res://scripts/outpost/town/heart_roots.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const LANTERNS := 32
@@ -108,7 +109,7 @@ static func _strands(tree: Node3D, pads: Array, rng: RandomNumberGenerator, take
 		mm.mesh = _strand([2.2, 3.1, 4.0][kind], kind)
 		mm.instance_count = at[kind].size()
 		for i in at[kind].size():
-			mm.set_instance_transform(i, at[kind][i])
+			Strewn.at(mm, i, at[kind][i])
 		var m := MultiMeshInstance3D.new()
 		m.name = "Flowers%d" % kind
 		m.multimesh = mm

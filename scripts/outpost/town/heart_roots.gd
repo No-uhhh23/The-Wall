@@ -5,6 +5,7 @@ extends RefCounted
 ## The paving itself makes room in cobbles.gdshader, which reads MAP: how far
 ## each stone is lifted and which ones are gone.
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const AT := Vector2(-12, -98)
 const HALF := 10.4        # heart_tree.py's R: half the width of the piece and its map
@@ -63,11 +64,13 @@ static func build(parent: Node3D, base: Vector3) -> Node3D:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
+			mm.use_colors = true      # or the Compatibility renderer draws them white once they come from the cache
 			mm.mesh = Stones.mesh("flat", v, lod)
 			mm.instance_count = at.size()
 			for i in at.size():
-				mm.set_instance_transform(i, at[i])
-				mm.set_instance_custom_data(i, Color(num[i], 0.40 + num[i] * 0.3, 1.0, 0.0))
+				Strewn.at(mm, i, at[i])
+				Strewn.tint(mm, i, Color.WHITE)
+				Strewn.data(mm, i, Color(num[i], 0.40 + num[i] * 0.3, 1.0, 0.0))
 			var m := MultiMeshInstance3D.new()
 			m.multimesh = mm
 			m.material_override = TownMats.get_mat("drystone")

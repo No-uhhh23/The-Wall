@@ -25,6 +25,9 @@ var _last_focus: Control
 
 
 func _ready() -> void:
+	if TownAhead.is_copy():
+		return
+	TownAhead.begin(get_tree())
 	GameSettings.load_and_apply()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	WorldHold.let_go()

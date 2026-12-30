@@ -11,6 +11,7 @@ extends RefCounted
 ## fallen: nobody walks off the cliff by accident. Nor may it look as if they
 ## could: every opening is closed by cliff_guard.gd (gate, hurdles, water gate).
 
+const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")      # (town_builder.gd asks for it here)
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -226,13 +227,15 @@ func _draw(list: Array, mesh: Mesh, mid: Vector3, from: float, to: float) -> voi
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true      # or the Compatibility renderer draws them white once they come from the cache
 	mm.mesh = mesh
 	mm.instance_count = list.size()
 	for i in list.size():
 		var x: Transform3D = list[i][0]
 		x.origin -= mid
-		mm.set_instance_transform(i, x)
-		mm.set_instance_custom_data(i, list[i][1])
+		Strewn.at(mm, i, x)
+		Strewn.tint(mm, i, Color.WHITE)
+		Strewn.data(mm, i, list[i][1])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.position = mid
