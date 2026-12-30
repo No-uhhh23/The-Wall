@@ -15,7 +15,7 @@ func _ready(): ArtStyle.toonify_tree(self)
 # Lighting
 $WorldEnvironment.environment = ArtStyle.environment("beyond_day")  # outpost_day, golden_hour, combat
 add_child(load("res://art/lighting/sun_rig.tscn").instantiate())   # tuned sun + soft shadows
-# Finishing pass (ink lines on near objects, colour grade, no grain)
+# Finishing pass (colour grade and vignette; no ink lines, no grain)
 ArtStyle.add_post(camera)
 # Combat flair
 ArtStyle.spawn_slash(self, Transform3D(basis, position))
@@ -33,7 +33,7 @@ Preview everything: open `res://art/scenes/style_showcase.tscn`, press F6. Keys 
 | `shaders/toon_terrain` | Ground and rock. Drop-in for `scenes/beyond/materials/terrain.gdshader` |
 | `shaders/toon_foliage` | Trees, bushes, grass cards. Soft "cloud" canopies + wind |
 | `shaders/toon_water` | Lakes and rivers. Drop-in for `scenes/beyond/materials/water.gdshader` |
-| `shaders/outline` | Thin ink outline (next_pass). Characters and hero props only |
+| `shaders/outline` | Thin ink outline (next_pass). Off everywhere since Dec 30 (`ArtStyle.INK_LINES`) |
 | `shaders/stylized_sky` | Painted sky with horizon haze and brushed clouds |
 | `shaders/post_painterly` | Full-screen finish |
 | `shaders/fx_slash` | Combat slash trail |
@@ -48,7 +48,7 @@ Preview everything: open `res://art/scenes/style_showcase.tscn`, press F6. Keys 
 2. **Shadows are coloured, never grey.** Cool blue-violet in shadow, warm gold in light. That temperature split is most of the look.
 3. **Albedo is calm, light is loud.** Base colours sit in the middle (0.3 to 0.85), slightly desaturated. Saturation comes from sun, rim, glow and the grade. No pure black or pure white albedo.
 4. **Big shapes, few details.** Read the silhouette at 50 m. Paint variation comes from `paint_strength`, not from noisy textures. If you add a texture, keep it soft and low-frequency.
-5. **Outlines only on characters and hero props.** Landscape, buildings and foliage get none (the post pass adds faint lines up close; it fades out by ~70 m).
+5. **No outlines** (Noah, Dec 30): none on people, creatures, props or landscape. Shapes read by light and shade alone.
 6. **Distance is blue.** Use the environments' aerial perspective. Far ranges should stack in lighter, bluer layers. Exception: the cliff vista (3 to 24 km) disables scene fog and applies its own aerial haze coloured from the sky's horizon_color and the environment fog colour (see HANDOFF.md, "The view off the cliff"). Anything else far away keeps scene fog on.
 7. **Gold and crimson are jewellery.** The Belle Époque accents (`PALETTE.gold`, `crimson`, `ivory`, `midnight`) go on trims, banners, relics, UI and combat effects. Not on whole buildings.
 8. **Magic glows, nothing else does.** Emission is reserved for portals, relics, the shadow class edge, combat effects and fire.

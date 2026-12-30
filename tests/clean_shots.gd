@@ -3,7 +3,6 @@ extends "res://tests/cast_shots.gd"
 ## drawn as players see it (Vulkan, FSR 2, the finishing pass and the town's sun). About a minute:
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x960x24" godot --rendering-driver vulkan \
 ##     --audio-driver Dummy --path . --resolution 1280x960 --script res://tests/clean_shots.gd -- --out=/tmp/clean
-##   --lines=0     strength of the ink lines (0: people lose theirs too)
 ##   --sun=x,y,z   the way the light travels
 ##   --scale=0.5   share of the height that is really drawn (1: all of it)
 
@@ -48,10 +47,6 @@ func _run() -> void:
 	world.add_child(cam)
 	cam.make_current()
 	ArtStyle.add_post(cam)
-	if opt.has("lines"):
-		(cam.get_node("PainterlyPost") as MeshInstance3D).mesh.material.set_shader_parameter("line_strength", float(opt.lines))
-		if float(opt.lines) == 0.0:
-			_no_ink(who[0])
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
 	root.scaling_3d_scale = float(opt.get("scale", "0.5"))
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 50.0, 300.0)
@@ -65,18 +60,3 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("%s/%s.png" % [opt.out, v[0]])
 		print("saved ", v[0])
 	OS.kill(OS.get_process_id())
-
-
-func _no_ink(n: Node) -> void:
-	for g: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		var mats: Array = [g.material_override]
-		if g.mesh:
-			for i in g.mesh.get_surface_count():
-				mats.append(g.get_active_material(i))
-		for m: Material in mats:
-			while m:
-				var next := m.next_pass as ShaderMaterial
-				if next and next.shader.resource_path.contains("outline"):
-					m.next_pass = next.next_pass
-				else:
-					m = next

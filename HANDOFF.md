@@ -5291,7 +5291,10 @@ Noah saw grain, worst in shadow, and wants a cleaner look, nearer Elden Ring. Th
   its relief (view space); `TOON_SELF_SHADE` = bodies; `TOON_THIN` = left out (leaves, blades, ground, the Wall's rough
   rock, which came out grittier with it). A new shader with its own `light()` needs the same line: see finery.gdshader.
 - `TownMesh.blob` is smooth along its height for every material; flat rings showed as bands once the dots were gone.
-Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute; `--lines=0` shows it without ink lines).
+Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
+- Noah then chose to lose the dark outlines too, on people, creatures, things and buildings. `ArtStyle.INK_LINES` is off, so
+  `ArtStyle.outline()` gives null and no second pass is drawn; older notes about ink lines describe that switch turned on.
+  The finishing pass has no lines at all (they and its turf pass were taken out). The Voidborn's glowing rim stays: it is not ink.
 
 ## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
 - Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).
