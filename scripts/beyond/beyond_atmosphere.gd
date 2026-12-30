@@ -32,7 +32,7 @@ const MOODS := {
 		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 0.85, "fx": {"fireflies": 1.0}},
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
-	B.SHIMMER: {"fog": Color(0.74, 0.80, 0.90), "density": 0.0005, "horizon": Color(0.82, 0.86, 0.94),
+	B.SHIMMER: {"fog": Color(0.60, 0.54, 0.88), "density": 0.0007, "horizon": Color(0.80, 0.70, 0.95),
 		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.3, "ambient": 1.5, "fx": {"motes": 1.0}},
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},

@@ -8,6 +8,7 @@ extends Node3D
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Trails := preload("res://scripts/beyond/beyond_trails.gd")
+const PlantField := preload("res://scripts/plants/plant_field.gd")
 const DIR := "res://models/beyond/%s.res"
 const SEEN := 1500.0        # metres
 const RAISED := 1700.0      # and from where they are built
@@ -19,10 +20,10 @@ const SIGHTS := {
 	"verdant": [["wonder_onlooker0", 70.0, -31.0, 15.0, 16.0, Vector2(2, -3), 0.05, 0.0],
 		["wonder_onlooker2", 88.0, 24.0, 19.0, -14.0, Vector2(4, 4), 0.09, 0.0],
 		["giant_hand", 128.0, -12.0, 11.0, 30.0, Vector2(-14, 9), 0.18, 0.0],
-		["wonder_onlooker1", 25.0, -8.5, 1.7, -70.0, Vector2(9, -6), 0.06, 0.0],
-		["wonder_onlooker3", 27.0, 8.0, 1.6, 75.0, Vector2(-4, 5), 0.05, 0.0],
-		["wonder_onlooker3", 39.0, -7.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
-		["wonder_onlooker1", 43.0, 9.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
+		["wonder_onlooker1", 25.0, -11.5, 1.7, -70.0, Vector2(9, -6), 0.06, 0.0],
+		["wonder_onlooker3", 27.0, 12.0, 1.6, 75.0, Vector2(-4, 5), 0.05, 0.0],
+		["wonder_onlooker3", 39.0, -11.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
+		["wonder_onlooker1", 43.0, 12.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
 	"deepwood": [["far_beast_skull", 88.0, 6.0, 5.6, -10.0, Vector2(8, 4), 0.09, 0.0],
 		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
@@ -70,6 +71,29 @@ const SIGHTS := {
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 7.0, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hammer", 58.0, 27.0, 6.5, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
+
+## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
+const GLOWS := {
+	"verdant": {"wonder_onlooker0": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false],
+		"wonder_onlooker2": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false]},
+	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 0.9, false]},
+	"sunscar": {"place_leviathan_skull": [Vector3(0, 0.95, 0.0), Vector2(0.85, 0.85), Color(1.0, 0.36, 0.08), 1.8, false]},
+	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
+	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(0.9, 1.3), Color(0.30, 0.62, 1.0), 0.55, false]},
+	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(1.5, 1.5), Color(1.0, 0.62, 0.95), 0.9, false]},
+	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 1.0, true]},
+}
+
+## Trees grown out of all measure, framing the view from a gate: [metres ahead, to the right, size], and their kind and leaf.
+const ELDERS := {
+	"deepwood": [[13.0, -17.0, 3.0], [18.0, 17.5, 3.3], [36.0, -25.0, 3.7], [42.0, 26.0, 3.4], [62.0, -38.0, 3.6], [0.0, 24.0, 2.8]],
+	"verdant": [[14.0, -18.5, 2.3], [34.0, 31.0, 2.9]],
+	"mire": [[13.0, 17.5, 2.6], [24.0, -20.0, 3.2], [52.0, 34.0, 3.0]],
+	"ashen": [[13.0, 17.0, 2.6], [30.0, -29.0, 3.0]],
+	"stonehorn": [[13.0, -18.0, 2.2], [22.0, 21.0, 2.7], [44.0, -31.0, 2.5]],
+}
+const ELDER_KIND := {"deepwood": ["oak", Color(0.17, 0.27, 0.12)], "verdant": ["oak", Color(0.36, 0.44, 0.14)], "mire": ["mossy", Color(0.27, 0.33, 0.12)],
+	"ashen": ["dead", Color(0.12, 0.10, 0.10)], "stonehorn": ["pine", Color(0.20, 0.29, 0.15)]}
 
 var _solid := PackedVector3Array()
 
@@ -188,8 +212,15 @@ static func _material(what: String, region: String) -> Material:
 			steel.set_shader_parameter("buried", 6.0)
 			_stones["steel"] = steel
 		return _stones["steel"]
-	if what in ["far_beast_skull", "place_leviathan_skull"]:
+	if what == "place_leviathan_skull":
 		return Monuments.bone_material()
+	if what == "far_beast_skull":      # it has lain there long enough for the wood to start on it
+		if not _stones.has("skull"):
+			var bone: ShaderMaterial = stone("deepwood").duplicate()
+			for k: Array in [["base", Color(0.50, 0.49, 0.38)], ["band", Color(0.39, 0.38, 0.27)], ["dust", Color(0.17, 0.25, 0.09)], ["dust_amount", 0.95]]:
+				bone.set_shader_parameter(k[0], k[1])
+			_stones["skull"] = bone
+		return _stones["skull"]
 	return stone(region)
 
 
@@ -219,6 +250,10 @@ static func stone(region: String) -> ShaderMaterial:
 func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
 	_lay_way(pieces, region, gen, spawn)
 	await Pace.rest("gate sight: way")
+	if ELDERS.has(region):
+		await _grow_elders(region, gen, spawn)
+		if not is_inside_tree():
+			return
 	for p: Array in pieces:
 		var path: String = DIR % p[0]
 		var got := []
@@ -235,6 +270,22 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		mi.transform = p[1]
 		mi.visibility_range_end = SEEN if (p[1] as Transform3D).basis.x.length() > 1.6 else 260.0
 		add_child(mi, true)
+		var glow: Array = GLOWS.get(region, {}).get(p[0], [])
+		if not glow.is_empty() and mi.scale.x > 3.0:
+			var light := MeshInstance3D.new()
+			light.name = "Light"
+			light.mesh = QuadMesh.new()
+			(light.mesh as QuadMesh).size = glow[1] * 2.0
+			var g := ShaderMaterial.new()
+			g.shader = preload("res://art/shaders/sight_glow.gdshader")
+			g.set_shader_parameter("colour", glow[2])
+			g.set_shader_parameter("strength", glow[3])
+			g.set_shader_parameter("veil", glow[4])
+			light.material_override = g
+			light.position = glow[0]
+			light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			light.visibility_range_end = SEEN
+			mi.add_child(light)
 		_solid.append_array(got[1])
 		await Pace.rest("gate sight")
 		if not is_inside_tree():
@@ -287,8 +338,8 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 			var up := gen.normal_at(q.x, q.y).lerp(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)), 0.05).normalized()
 			var side := up.cross(Vector3.FORWARD).normalized()
 			var size := rng.randf_range(1.15, 1.6)
-			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.5, size * rng.randf_range(0.8, 1.1)))
-			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.015, q.y)))
+			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.15, size * rng.randf_range(0.8, 1.1)))
+			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.115, q.y)))      # the shader lifts every stone 11 cm
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
 	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.42))      # trodden, earth in every pore
@@ -312,3 +363,31 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 170.0
 		add_child(mi)
+
+
+func _grow_elders(region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
+	var wood := PlantField.new()
+	wood.name = "Elders"
+	wood.ground = gen.height_at
+	add_child(wood)
+	var body := StaticBody3D.new()
+	body.name = "Trunks"
+	body.set_meta("surface", "wood")
+	for t: Array in ELDERS[region]:
+		var at: Vector3 = gate + face * Vector3(t[1], 0, -float(t[0]))
+		if Trails.near_trail(at.x, at.z, 3.5):
+			continue
+		at.y = gen.height_at(at.x, at.z) - 0.5
+		var turn := Basis(Vector3.UP, at.x).scaled(Vector3.ONE * float(t[2]))
+		wood.add(ELDER_KIND[region][0], Transform3D(turn, at), ELDER_KIND[region][1])
+		var cs := CollisionShape3D.new()
+		var trunk := CylinderShape3D.new()
+		trunk.radius = 0.34 * float(t[2])
+		trunk.height = 12.0
+		cs.shape = trunk
+		cs.position = at + Vector3.UP * 5.0
+		body.add_child(cs)
+	add_child(body)
+	await wood.finish()

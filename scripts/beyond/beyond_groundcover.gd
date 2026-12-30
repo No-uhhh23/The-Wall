@@ -422,7 +422,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 				return   # the paths people wore here show their earth
 			continue
 		# Short turf grows right up to the gate you arrive by.
-		if p.distance_to(cl[0]) < (cl[2] if item == Item.GRASS and cl.size() > 2 else cl[1] * 0.85):
+		if p.distance_to(cl[0]) < (cl[2] if item != Item.PEBBLE and cl.size() > 2 else cl[1] * 0.85):
 			return
 	if item != Item.PEBBLE and item != Item.GRASS and TRAILS.near_trail(x, z, 1.2 + rng.randf() * 0.7):
 		return   # worn bare; the edge stays ragged

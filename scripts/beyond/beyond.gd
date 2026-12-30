@@ -187,7 +187,9 @@ func _finish_loading() -> void:
 	await _make_spawns()
 	var clear := []
 	for m in spawns_root.get_children():
-		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
+		clear.append([Vector2(m.position.x, m.position.z), 30.0, 0.1])   # third: how far grass and flowers stay away; the court keeps its own round
+		var court: Vector3 = m.transform * Vector3(0, 0, BeyondWorldGen.GATE_BACK)
+		clear.append([Vector2(court.x, court.z), 12.2, 12.2])
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0, 0.0, l])   # fourth: trees stay out, but grass and flowers grow up to its walls
