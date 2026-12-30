@@ -83,7 +83,7 @@ static func _swell(x: float, z: float) -> float:
 	var m := smoothstep(-200.0, -224.0, z) * (1.0 - smoothstep(-272.0, -290.0, z))
 	var a := absf(x)
 	var heap := 3.6 * smoothstep(17.0, 30.0, a) * (1.0 - smoothstep(66.0, 82.0, a)) * (0.62 + 0.38 * sin(x * 0.19 + 1.1))
-	heap *= pow(smoothstep(-281.0, -301.0, z), 1.4)
+	heap *= pow(smoothstep(-272.0, -295.0, z), 1.4)
 	if m <= 0.0:
 		return heap
 	var side := smoothstep(6.0, 34.0, absf(x))

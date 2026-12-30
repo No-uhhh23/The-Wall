@@ -93,14 +93,14 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 				if px[clampi(int(z - z0), 0, h - 1) * w + clampi(int(x - x0), 0, w - 1)] > 200:
 					continue
 				# drifts of long grass out on the heath, and every tuft lies with the land
-				var drift := smoothstep(0.1, 0.9, sin(x * 0.21 + 1.7 * sin(z * 0.11)) * sin(z * 0.17 + 0.9 * sin(x * 0.13)) + 0.35 * rng.randf())
+				var drift := smoothstep(-0.05, 0.75, sin(x * 0.21 + 1.7 * sin(z * 0.11)) * sin(z * 0.17 + 0.9 * sin(x * 0.13)) + 0.35 * rng.randf())
 				var open := Rise.heath(x, z)
-				var tall := 1.0 + open * (0.3 + 0.75 * drift)
+				var tall := 1.0 + open * (0.35 + 0.85 * drift)
 				if open > 0.0:
 					var away := 9.0
 					for tx in runs.get(int(floorf(z)), PackedFloat32Array()) as PackedFloat32Array:
 						away = minf(away, absf(x - tx))
-					tall *= lerpf(0.45, 1.0, smoothstep(2.0, 8.0, away))
+					tall *= lerpf(0.5, 1.0, smoothstep(1.8, 4.6, away))
 				var b := Basis(Vector3.UP, yaw).scaled(Vector3(size, size * tall, size))
 				var fall := Rise.slope(x, z)
 				b.x.y += b.x.x * fall.x + b.x.z * fall.y

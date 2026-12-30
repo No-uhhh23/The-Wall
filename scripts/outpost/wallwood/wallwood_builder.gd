@@ -312,22 +312,27 @@ func _dress_heath() -> void:
 				0, 1:
 					_low("heather" if i % 6 else ["shrub", "fern"][i % 2], q, s * 0.85)
 				2:
-					_low("fern" if i % 6 else "flower_shrub", q, s)
+					_low("fern" if i % 13 else "flower_shrub", q, s)
 				3:
 					var kind: int = [5, 4, 0, 5, 1, 3][(k / 4) % 6]
 					for n in 2:
 						var p := q + Vector2(_heath.randfn(0.0, 0.5), _heath.randfn(0.0, 0.5))
 						_put(flowers[kind], Transform3D(Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3.ONE * s * 1.05), Vector3(p.x, 0, p.y)), Color.WHITE.darkened(_heath.randf() * 0.15))
 	# stones that came down long ago, all over it, deep in the grass
-	for k in 190:
-		var q := Vector2(_heath.randf_range(-46.0, 46.0), _heath.randf_range(-290.0, -200.0))
+	var at := Vector2.ZERO
+	var reach := 1.0
+	for k in 230:
+		if k % 10 == 0:      # in trains, each from a bigger one, with clear turf between
+			at = Vector2(_heath.randf_range(-46.0, 46.0), _heath.randf_range(-290.0, -200.0))
+			reach = _heath.randf_range(1.0, 3.2)
+		var q := at + Vector2(_heath.randfn(0.0, 0.7), absf(_heath.randfn(0.0, 1.5))) * reach
 		if Rise.heath(q.x, q.y) > 0.15 and not _near_path(q, 2.2):
-			_rock(rocks[k % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.6, 0.85) * pow(_heath.randf(), 2.5) * 0.75 + Vector3.ONE * 0.1), -0.04)
+			_rock(rocks[k % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.6, 0.85) * (_heath.randf_range(0.7, 1.2) if k % 10 == 0 else 0.45 * pow(_heath.randf(), 2.0)) + Vector3.ONE * 0.1), -0.04)
 	# the Wall's foot: great pieces against it, smaller ones the further they rolled
 	var blocks: Array[Vector2] = []
 	for tries in 200:
-		var p := Vector2(_heath.randf_range(-66.0, 66.0), wall_z + _heath.randf_range(4.0, 17.0))
-		if blocks.size() >= 9 or absf(p.x) < 17.0 or _near_path(p, 7.0) or blocks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 9.0):
+		var p := Vector2(_heath.randf_range(-66.0, 66.0), wall_z + _heath.randf_range(8.0, 19.0))
+		if blocks.size() >= 14 or absf(p.x) < 14.0 or _near_path(p, 6.0) or blocks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 6.5):
 			continue
 		blocks.append(p)
 		var big := _heath.randf_range(1.8, 3.8)
@@ -338,12 +343,12 @@ func _dress_heath() -> void:
 				_low("fern" if i % 3 else "shrub", q, _heath.randf_range(0.7, 1.3))
 			else:
 				_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 0.85) * _heath.randf_range(0.25, 0.8)), 0.0)
-	for k in 700:
-		var x := _heath.randf_range(-78.0, 78.0)
+	for k in 760:
+		var x := _heath.randf_range(-78.0, 78.0) * (1.0 if k % 2 else 0.5)      # (thickest beside the fissure)
 		var fan := 0.5 + 0.5 * sin(x * 0.19 + 1.1) * sin(x * 0.071)      # it lies in fans below the clefts
 		var out := absf(_heath.randfn(0.0, 1.0)) * lerpf(3.5, 10.0, fan)
-		var q := Vector2(x, wall_z + 4.0 + out)
-		if absf(x) < 10.5 or _near_path(q, 3.0) or _heath.randf() > 0.35 + fan:
+		var q := Vector2(x, wall_z + 6.0 + out)
+		if absf(x) < 10.5 or _near_path(q, 3.0) or _heath.randf() > 0.45 + fan:
 			continue
 		if k % 24 == 0:
 			await Pace.rest("wallwood: heath")
