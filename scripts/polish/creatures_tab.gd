@@ -1,11 +1,13 @@
 extends MenuTab
 ## The Creatures page: every beast beyond the Wall, by region. Those you have
 ## not met are only a shape. Meeting one shows it; fighting it teaches what
-## it is weak to; felling it enough tells what it carries.
+## it is weak to; felling one tells what it drops. Once met, the map can show
+## where it lives (Habitats).
 
 const Log := preload("res://scripts/polish/beast_log.gd")
 const REGIONS: Array = BeyondWorldGen.BIOME_NAMES
-const KNOW_LOOT := 3
+## From this chance a kill on (after EconomyBalance), and the word for it.
+const OFTEN := [[0.95, "always"], [0.2, "often"], [0.08, "sometimes"], [0.0, "rarely"]]
 
 var _list: VBoxContainer
 var _detail: VBoxContainer
@@ -38,8 +40,13 @@ func _ready() -> void:
 	var card := UiTheme.panel("Card")
 	card.custom_minimum_size.x = 400
 	row.add_child(card)
+	var fold := ScrollContainer.new()
+	fold.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	fold.follow_focus = true
+	card.add_child(fold)
 	_detail = UiTheme.vbox(8)
-	card.add_child(_detail)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fold.add_child(_detail)
 	_build_view()
 
 
@@ -163,14 +170,26 @@ func _show_detail() -> void:
 	var place: Array = []
 	for b in d.get("biomes", []):
 		place.append(REGIONS[clampi(int(b), 0, REGIONS.size() - 1)])
-	var where := ", ".join(place) if not place.is_empty() else "Castles and ruins"
-	_detail.add_child(UiTheme.label(("A lord of " if d.get("boss", false) else "Lives in ") + where, "Muted", true))
+	if place.is_empty():
+		place = Habitats.places(StringName(_selected)).slice(0, 3).map(func(p: Array) -> String: return p[0])
+	if place.is_empty() and (d.get("garrison", false) or d.get("boss", false)):
+		place = ["Windhallow"] if Habitats.dens(StringName(_selected)).any(func(s: Dictionary) -> bool: return s.name == "Windhallow") else ["Castles and ruins"]
+	if not place.is_empty():
+		_detail.add_child(UiTheme.label(("A lord of " if d.get("boss", false) else "Lives in ") + ", ".join(place), "Muted", true))
 	if not met:
 		return
+	var id := StringName(_selected)
+	if Habitats.has_place(id):
+		var show := UiTheme.button("Show on map")
+		show.pressed.connect(_show_on_map)
+		_detail.add_child(show)
+	else:
+		_detail.add_child(UiTheme.label(Habitats.note(id), "Italic", true))
+	var n := Log.killed(_selected)
+	_drops(d, n)
 	_detail.add_child(UiTheme.divider(false))
 	var temper: Dictionary = {"passive": "Leaves you alone until you strike it.", "territorial": "Attacks if you come too close.", "aggressive": "Hunts you on sight."}
 	_detail.add_child(UiTheme.label(temper.get(String(d.get("temperament", "aggressive")), temper.aggressive), "", true))
-	var n := Log.killed(_selected)
 	_detail.add_child(UiTheme.label("You have felled %d." % n if n > 0 else "You have never felled one.", "", true))
 	var weak: Array = []
 	var res: Array = []
@@ -182,13 +201,67 @@ func _show_detail() -> void:
 			res.append(CombatDepth.TYPE_NAMES.get(t, t))
 	_detail.add_child(UiTheme.label("Weak to  " + (", ".join(weak) if not weak.is_empty() else "you have not found out"), "", true))
 	_detail.add_child(UiTheme.label("Resists  " + (", ".join(res) if not res.is_empty() else "you have not found out"), "", true))
-	if n >= (1 if d.get("boss", false) else KNOW_LOOT):
-		var names: Array = []
-		for l: Array in d.get("loot", []):
-			names.append(String(PlayerData.item(StringName(l[0])).get("name", l[0])))
-		_detail.add_child(UiTheme.label("Carries  " + ", ".join(names), "", true))
-	elif not d.get("loot", []).is_empty():
-		_detail.add_child(UiTheme.label("Fell %d more to learn what it carries." % ((1 if d.get("boss", false) else KNOW_LOOT) - n), "Muted", true))
+
+
+## What it leaves behind, once you have felled one.
+func _drops(d: Dictionary, felled: int) -> void:
+	_detail.add_child(UiTheme.spacer(4))
+	_detail.add_child(section("Drops"))
+	if felled < 1:
+		_detail.add_child(UiTheme.label("Fell one to learn what it drops.", "Muted", true))
+		return
+	for l: Array in drops_of(d):
+		var it := PlayerData.item(StringName(l[0]))
+		var row := UiTheme.hbox(10)
+		var glyph := ItemGlyph.new()
+		glyph.item = it
+		glyph.custom_minimum_size = Vector2(34, 34)
+		row.add_child(glyph)
+		var name := UiTheme.label(String(it.get("name", l[0])), "", true)
+		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		name.add_theme_color_override("font_color", UiTheme.rarity_color(String(it.get("rarity", "common"))).lerp(UiTheme.C.ivory, 0.25))
+		row.add_child(name)
+		var word := UiTheme.label(OFTEN.filter(func(o: Array) -> bool: return l[1] >= o[0])[0][1], "Muted")
+		word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(word)
+		_detail.add_child(row)
+	var more := "Now and then also a weapon, armour or something from its region."
+	if d.id == &"filch":
+		more = "Everything in its sack: whatever a chest nearby might hold."
+	elif d.id == &"mimic":
+		more = "Whatever the chest it pretended to be was holding."
+	elif d.get("boss", false):
+		more = "Also gems, elixirs and treasure, and often a weapon or armour."
+	_detail.add_child(UiTheme.label(more, "Italic", true))
+
+
+## [[item id, chance a kill]], likeliest first: its own parts, and the ore some of them are made of.
+static func drops_of(d: Dictionary) -> Array:
+	var out: Array = []
+	for l: Array in d.get("loot", []):
+		var p := float(l[1])
+		if not d.get("boss", false):
+			p *= EconomyBalance.PART_CHANCE
+		elif String(l[0]).begins_with("relic_"):
+			p = EconomyBalance.RELIC_REPEAT
+		out.append([String(l[0]), p])
+	for l: Array in LootTables.MOB_ORE.get(String(d.id), []):
+		var same := out.filter(func(o: Array) -> bool: return o[0] == l[0])
+		if same.is_empty():
+			out.append([String(l[0]), float(l[1])])
+		else:
+			same[0][1] = 1.0 - (1.0 - float(same[0][1])) * (1.0 - float(l[1]))
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	return out
+
+
+func _show_on_map() -> void:
+	if menu == null:
+		return
+	var id := _selected
+	menu.show_tab("map")
+	menu._get_tab("map").show_habitat(id)
 
 
 func _portrait(d: Dictionary, met: bool) -> void:
@@ -196,7 +269,7 @@ func _portrait(d: Dictionary, met: bool) -> void:
 		_pic = TextureRect.new()
 		_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_pic.custom_minimum_size = Vector2(360, 260)
+		_pic.custom_minimum_size = Vector2(360, 170)
 		_pic.texture = _view.get_texture()
 	_detail.add_child(_pic)
 	_pic.modulate = Color.WHITE if met else Color(0.0, 0.0, 0.0, 0.85)
