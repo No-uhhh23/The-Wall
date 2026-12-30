@@ -241,22 +241,22 @@ static func keep(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var rad := 1.42
 		var high := top + (3.1 if s > 0 else 1.0)
 		# from the inside corner nothing shows; the shaft leans in as it goes up
-		tm.lathe(c - Vector3(0, 0.6, 0), [Vector2(0, 0), Vector2(rad + 0.34, 0), Vector2(rad + 0.26, 1.1), Vector2(rad + 0.03, 2.0), Vector2(rad - 0.05, high + 0.6), Vector2(0, high + 0.6)], 18, "stone", Vector3.ZERO, true, 1.0)
-		_ring(tm, 0.18, rad + 0.27, Vector3(0.66, 0.62, 0.42), "stone_cut", r, [], -8.0, c)
-		_ring(tm, 0.76, rad + 0.17, Vector3(0.58, 0.5, 0.36), "stone_cut", r, [], -10.0, c)
+		tm.lathe(c - Vector3(0, 0.6, 0), [Vector2(0, 0), Vector2(rad + 0.34, 0), Vector2(rad + 0.26, 1.1), Vector2(rad + 0.03, 2.0), Vector2(rad - 0.05, high + 0.6), Vector2(0, high + 0.6)], 18, "stone_keep", Vector3.ZERO, true, 1.0)
+		_ring(tm, 0.18, rad + 0.27, Vector3(0.66, 0.62, 0.42), "stone_keep_cut", r, [], -8.0, c)
+		_ring(tm, 0.76, rad + 0.17, Vector3(0.58, 0.5, 0.36), "stone_keep_cut", r, [], -10.0, c)
 		_ring(tm, b.h1 + 0.1, rad + 0.04, Vector3(0.62, 0.22, 0.3), "stone_warm_cut", r, [], 0.0, c)
 		# brackets, and the wall walk they carry
 		for k in 11:
 			var a := TAU * k / 11.0
 			var d := _way(a)
-			Stones.block(tm, c + d * (rad + 0.1) + Vector3(0, high - 0.42, 0), Vector3(0.24, 0.3, 0.5), "stone_cut", Vector3(0, rad_to_deg(a), 0), 2, 0.05)
-			Stones.block(tm, c + d * (rad + 0.2) + Vector3(0, high - 0.16, 0), Vector3(0.26, 0.26, 0.74), "stone_cut", Vector3(0, rad_to_deg(a), 0), 2, 0.05)
-		tm.lathe(c + Vector3(0, high - 0.03, 0), [Vector2(rad - 0.2, 0), Vector2(rad + 0.52, 0), Vector2(rad + 0.54, 0.22), Vector2(0, 0.22)], 18, "stone")
+			Stones.block(tm, c + d * (rad + 0.1) + Vector3(0, high - 0.42, 0), Vector3(0.24, 0.3, 0.5), "stone_keep_cut", Vector3(0, rad_to_deg(a), 0), 2, 0.05)
+			Stones.block(tm, c + d * (rad + 0.2) + Vector3(0, high - 0.16, 0), Vector3(0.26, 0.26, 0.74), "stone_keep_cut", Vector3(0, rad_to_deg(a), 0), 2, 0.05)
+		tm.lathe(c + Vector3(0, high - 0.03, 0), [Vector2(rad - 0.2, 0), Vector2(rad + 0.52, 0), Vector2(rad + 0.54, 0.22), Vector2(0, 0.22)], 18, "stone_keep")
 		for k in 10:      # the crown: some gaps wider, one stone gone
 			if s < 0 and k in [1, 2]:
 				continue
 			var a := TAU * (k + 0.5) / 10.0
-			Stones.block(tm, c + _way(a) * (rad + 0.34) + Vector3(0, high + 0.6 + r.randfn(0, 0.03), 0), Vector3(0.62, 0.86, 0.34), "stone_cut", Vector3(0, rad_to_deg(a), r.randfn(0, 1.0)), 3, 0.05)
+			Stones.block(tm, c + _way(a) * (rad + 0.34) + Vector3(0, high + 0.6 + r.randfn(0, 0.03), 0), Vector3(0.62, 0.86, 0.34), "stone_keep_cut", Vector3(0, rad_to_deg(a), r.randfn(0, 1.0)), 3, 0.05)
 			Stones.block(tm, c + _way(a) * (rad + 0.34) + Vector3(0, high + 1.07, 0), Vector3(0.7, 0.14, 0.44), "stone_dark_cut", Vector3(0, rad_to_deg(a), r.randfn(0, 1.0)), 2, 0.05)
 		for e: Array in [[0.5 * s, 1.9], [1.5 * s, b.h1 + 1.5], [0.2 * s, b.h1 + 1.9]]:      # arrow slits
 			var d := _way(e[0])
@@ -284,10 +284,10 @@ static func keep(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	# the wall between them comes forward on brackets under its battlements
 	var x := -b.hw + 1.1
 	while x < b.hw - 0.9:
-		Stones.block(tm, Vector3(x, top - 0.62, b.hd + b.jetty + 0.14), Vector3(0.26, 0.28, 0.36), "stone_cut", Vector3.ZERO, 2, 0.05)
-		Stones.block(tm, Vector3(x, top - 0.34, b.hd + b.jetty + 0.24), Vector3(0.28, 0.28, 0.6), "stone_cut", Vector3.ZERO, 2, 0.05)
+		Stones.block(tm, Vector3(x, top - 0.62, b.hd + b.jetty + 0.14), Vector3(0.26, 0.28, 0.36), "stone_keep_cut", Vector3.ZERO, 2, 0.05)
+		Stones.block(tm, Vector3(x, top - 0.34, b.hd + b.jetty + 0.24), Vector3(0.28, 0.28, 0.6), "stone_keep_cut", Vector3.ZERO, 2, 0.05)
 		x += 0.78
-	Stones.solid(tm, Vector3(0, top - 0.07, b.hd + b.jetty + 0.27), Vector3(b.hw * 2.0 - 1.0, 0.3, 0.7), "stone", Vector3.ZERO, false)
+	Stones.solid(tm, Vector3(0, top - 0.07, b.hd + b.jetty + 0.27), Vector3(b.hw * 2.0 - 1.0, 0.3, 0.7), "stone_keep", Vector3.ZERO, false)
 	# arch stones over the gate, and round the back two stepped buttresses with a drain between
 	for k in 9:
 		var a := PI * (k + 0.5) / 9.0

@@ -57,6 +57,7 @@ const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", 
 const TRADE_RANGE := 150.0
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
+const GooseYard := preload("res://scripts/outpost/stores/goose_yard.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const DW := 1.9          # doorway width
 const DH := 2.75         # doorway height
@@ -307,7 +308,13 @@ func _shell() -> void:
 		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor"), false)
 		var mark := window_spots.size()
 		_windows(0.0, h1, hw, hd, true)
-		_ring_walls(0.0, h1, hw, hd, T, wall, true, _holes(mark, 1.25))
+		var holes := _holes(mark, 1.25)
+		if spec.get("range", false):      # the Grey Goose shoots out of its back wall
+			holes.append(GooseYard.hole(hd))
+			GooseYard.front(tm, far_panes, hd)
+			for turn: float in [0.0, 180.0]:
+				GooseYard.gable(tm, hd, turn, hw, h1, float(spec.get("pitch", 1.0)))
+		_ring_walls(0.0, h1, hw, hd, T, wall, true, holes)
 	else:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true)
 		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor_stone" if spec.get("stone_floor", false) else "floor"), false)
@@ -564,6 +571,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 			continue
 		if ground and spec.get("blind_yard", false) and f[1] == yard_side() * 90.0:
 			continue      # something hangs or is painted there
+		if ground and spec.get("range", false) and f[1] == 180.0:
+			continue
 		tm.push_at(f[0], f[1])
 		for i in n:
 			var x := -length / 2 + (i + 0.5) * length / n

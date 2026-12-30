@@ -31,6 +31,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   - Hands and other soft shapes: one skin from a distance field (`glove()` in smithing.py, needs scikit-image); separate tubes read as sausages.
   - Critic, Emberforge: 6, 6, 6.7, 6.8, 7, 7, 6.7, 6.5, 6.5. Armory 6.5, 6.5. Stopped there. What it names each time now: the plain fronts (5 to 6:
     no trade sign one can read, no smoke, clean stone, straight onto grass), wood and stone of one glossy finish, midday too like night beside the forge, coals and hands up close.
+  - After new fronts: Emberforge 6.8, Armory 6.5. Left: wood too orange and glossy, midday too like night, window arches of loose wedges, the practice arm's blow not seen landing,
+    cobbles ending hard at the grass.
+  - **`thin.py` between bake and pack** drops every face nobody can see (`python thin.py <bake> <out> x0 x1 z0 z1 y0 y1`, 20 s, needs embreex): 12 % for nothing. Armour suits are simplified in `suit(thin=.42)`.
+  - Fronts: `_smith` and `_armourer` in town_character.gd (`_wares_table`, `_trodden`); weathered walls "stone_keep" and "stone_smoked" in town_mats.gd (grime, streaks, moss are options of any stone).
   - `age(k, soot, path)` in smithing.py lays stains, soot and a trodden path over a whole room. `lamp_curve` in store_rooms.gd: nearer 1 = darker corners, warmer pools.
   - Break walls up (stone below, limewash and timber above): one wall of nothing but stones scored 6 of 10 with the critic, twice.
 - The anvil (`anvil_station.gd`): Holt's forge page has WORK THE ANVIL YOURSELF. The upgrade is made and paid before the first blow, so leaving costs nothing;
@@ -42,8 +46,16 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Anything done with one's own hands: extend `store_station.gd` (camera, hiding the interface, Esc) and `station_hud.gd` (words, closing ring). Things held in the hand must be
   modelled where they are held, or they carry the dark of the floor they were baked on.
 - Stone and wood of the stores: layers `cutstone` and `oldwood` (textures.py). Windows let sun shafts in (`_sunrays`, store_rays.gdshader).
-- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory>`.
-- **To do:** the other stores the same way: Grey Goose (with a range), Vell, Needle & Hem.
+- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|goose>`.
+- **Grey Goose** (`tools/goose/`: `bowyer.py` the shapes, `room.py` the hall; `goose_rooms.gd`; bake 14 min). Its back wall is open over a sill (spec `"range": true`), and
+  `goose_yard.gd` makes everything outside: the opening, oak gables, the front with its goose, the lane. `TownBuilder._stamp_all` levels the lane, `_on_lane` keeps trees off it.
+- **Trying a bow there** (`range_station.gd`, `range_hud.gd`; group "range_station", offered by OutpostHosts): ten lent arrows, three butts (10, 17, 24 paces) and a wooden goose on a line.
+  Bows draw and fly with their own `ItemCatalog.weapon_data`; its arrows are not Projectiles and hurt nobody. `range_prize.gd`: 5, 10 or 15 arrows for 40, 65, 90 points, once a day
+  (`SaveGame.extra["goose_range"]`). Test `tests/range_test.gd` (--fixed-fps 60), pictures `store_shots.gd -- <dir> work <hour> goose`.
+  Critic on the Goose: 6.6, 6.6 (day 7.1, evening 7.0, front and yard 6.2, range 5.8); merged so, left for a later pass:
+  gloves without real fingers, and two forearms crossing when the bow is at rest; the sleeping goose hard to read; wood still one orange, blurry grain (take over Vell's
+  less glossy look if it scores better); the back wall bare, its flap and staves thin and black; evening lit too evenly, the door dark under its lanterns; pots, price tags and the counter's feather crude.
+- **To do:** Vell, Needle & Hem the same way.
 
 ## The town's map (Dec 25)
 
