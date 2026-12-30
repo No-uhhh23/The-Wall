@@ -10,12 +10,9 @@ uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable, h
 uniform float night = 0.0;
 uniform float wet = 0.0;
 uniform float flow_time = 0.0;
-uniform vec3 haze_color = vec3(0.45, 0.60, 0.80);   // linear
-uniform vec3 sky_top = vec3(0.10, 0.25, 0.60);
+#include "res://art/shaders/include/unfallen_air.gdshaderinc"
 uniform vec3 sun_dir = vec3(0.0, 0.7, -0.7);
 uniform vec3 sun_light = vec3(1.0);
-uniform float haze_density = 0.00016;
-uniform float haze_max = 0.62;
 
 varying vec3 v_world;
 
@@ -56,11 +53,12 @@ void fragment() {
 	sky = mix(sky, vec3(grey(sky)), 0.65);
 	float through = pow(clamp(dot(-v, sun_dir) * 0.5 + 0.5, 0.0, 1.0), 4.0);
 	vec3 lit = vec3(0.96, 0.98, 1.0) * (sky * 0.95 + sun_light * (0.30 + 0.42 * through));
-	lit += night * mix(vec3(0.10, 0.34, 0.33), vec3(0.42, 0.40, 0.28), h * 0.5) * mix(0.45, 0.55, fringe);
+	lit += night * mix(vec3(0.10, 0.34, 0.33), vec3(0.42, 0.40, 0.28), h * 0.5) * 0.20;
 
 	float low = exp(-max(v_world.y, 0.0) / 260.0);
 	float fog = min((1.0 - exp(-dist * haze_density * (1.0 + 1.6 * low))) * haze_max / 0.62 * 0.9, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
-	ALBEDO = mix(lit, air, clamp(fog * mix(0.8, 0.55, fringe), 0.0, 0.92));
+	lit = mix(lit, air, clamp(fog * mix(0.8, 0.55, fringe), 0.0, 0.92) * (1.0 - max(night, storm)));
+	ALBEDO = mix(lit, sky_behind(-v), dark_air(dist, v_world.y, night));
 	ALPHA = a * mix(smoothstep(250.0, 750.0, dist), smoothstep(3.0, 40.0, dist), fringe) * (1.0 - 0.3 * wet * (1.0 - fringe));
 }
