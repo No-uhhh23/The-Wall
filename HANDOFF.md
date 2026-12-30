@@ -4725,7 +4725,8 @@ Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_si
   become one surface with vertex colours; with a range they and `SMALL` go into
   "<name>Goods", without shadows and not drawn past it (45 m for buildings).
   New plain wares: add the colour to `SURFACES` and the key to `GOODS`.
-- Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`.
+- Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`. Four fields (guls, lozenges, medallions, trellis) picked by the size; repeats are fitted
+  to whole numbers and drawn as smooth distances, never in square steps (Noah, Dec 30). Pictures: `tests/rug_shots.gd` (Vulkan, 15 s).
 - A stall whose spot is taken moves to the nearest free one on the street.
 - Counter goods on stalls are drawn `STALL_DISPLAY` (1.3x) larger than life
   about their own foot (`_zoom`), so they read from the street; shelf and wall
