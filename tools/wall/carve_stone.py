@@ -65,7 +65,7 @@ def face(x, y):
     o = a * .095 + b * .034 * (.5 + .5 * rough) + c * .015 * rough + ledge - ja * .045 - jb * .022 - jc * .010 * rough
     shade = (1 + a * .10 + b * .13 + c * .06 * rough + (rnd(i, 2) - .5) * .18 * there) * (1 - .38 * ja) * (1 - .30 * jb) * (1 - .12 * jc)
     w = worn(x, y)
-    return o * (1 - w) + .035 * w, shade * (1 - w) + 2.25 * w
+    return o * (1 - w) + .035 * w, shade * (1 - w) + 1.6 * w
 
 # the block: planes it broke along (normal, distance from the middle), none of them square to another
 PLANES = [((.98, -.04, .10), 1.02, 21), ((-.97, .06, -.14), 1.02, 22), ((-.70, .68, .10), 1.24, 23), ((.10, .06, -1.), .60, 24),
@@ -103,7 +103,7 @@ old = ss(-.06, -.01, pos[:, 2] - (.66 + f - .05 * (pos[:, 1] - 1.2)))      # the
 w = worn(pos[:, 0], pos[:, 1]) * old
 fresh = .98 + .10 * noise(pos[:, 0] + pos[:, 2], pos[:, 1], .5, 14)
 c = COL * (shade * old + fresh * (1 - old))[:, None]
-o = o * (1 - w) + .85 * w
+o = o * (1 - w) + .70 * w
 with open(f'{out_dir}/stone.bin', 'wb') as h:
     np.array([len(pos), len(tri)], 'i4').tofile(h)
     for a, t in ((pos, 'f4'), (nm, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
