@@ -3406,6 +3406,9 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
+  first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
+  back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
 - The ground: `TownGround.level_plots()` levels the plots after everything else.
   `without_plots()` gives the land as it was; terraces and the planting dice look at
   that, so nothing else in town moved. Trees that fell on a plot are thrown away

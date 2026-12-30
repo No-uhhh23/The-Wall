@@ -381,23 +381,27 @@ func plot_gate(i: int) -> void:
 	if Homestead.plot() != i:
 		await _for_sale(i, info)
 		return
-	if not Homestead.work().is_empty():
-		await _narrate("The builders are at work on your %s. It will stand at dawn (about %d hours)." % [Homestead.work_name(), ceili(Homestead.hours_left())])
-		return
 	var labels := []
 	var acts: Array[Callable] = []
-	if not Homestead.free_slots().is_empty():
+	var busy := not Homestead.work().is_empty()
+	if busy:
+		pass      # one thing at a time
+	elif not Homestead.free_slots().is_empty():
 		labels.append("Build a room (%d gold)" % Homestead.room_cost())
 		acts.append(_add_room)
 	elif not Homestead.has_upper():
 		labels.append("Raise a second storey (%d gold)" % Homestead.UPPER_COST)
 		acts.append(_raise)
-	if not Homestead.rooms().is_empty() and not Homestead.free_kinds().is_empty():
+	if not busy and not Homestead.rooms().is_empty() and not Homestead.free_kinds().is_empty():
 		labels.append("Turn a room into something else (%d gold)" % Homestead.REFIT_COST)
 		acts.append(_refit)
+	labels.append("Arrive at the gates again" if Homestead.arrives_home() else "Arrive here from now on")
+	acts.append(_switch_arrival)
 	labels.append("Not now")
 	var text := "%s. " % Homestead.manor_name()
-	if Homestead.finished():
+	if busy:
+		text += "The builders are at work on your %s. It will stand at dawn (about %d hours)." % [Homestead.work_name(), ceili(Homestead.hours_left())]
+	elif Homestead.finished():
 		text += "Every room is built. What you do with them is up to you."
 	elif Homestead.has_upper():
 		text += "%d of 3 rooms upstairs are done." % Homestead.built(Homestead.UPSTAIRS)
@@ -408,6 +412,16 @@ func plot_gate(i: int) -> void:
 	var pick: int = await hosts.dialogue.ask("", text, labels)
 	if pick < acts.size():
 		await acts[pick].call()
+
+
+## Where you step out when you come home from beyond the Wall, or load the game.
+func _switch_arrival() -> void:
+	Homestead.set_arrival(not Homestead.arrives_home())
+	_save()
+	if Homestead.arrives_home():
+		await _narrate("From now on every gate brings you home to this door, and so does loading your game. Only the Moonwell keeps its own: if you fall beyond the Wall, you wake there.")
+	else:
+		await _narrate("You will step out of the gate you came through again, as before.")
 
 
 func _for_sale(i: int, info: Dictionary) -> void:
@@ -427,7 +441,7 @@ func _for_sale(i: int, info: Dictionary) -> void:
 	if hosts.has_method("set_waypoint"):
 		hosts.call("set_waypoint", null)
 	site.refresh()
-	await _narrate("%s is yours, for good. It isn't much of a manor yet, but the door opens and the roof is tight." % Homestead.manor_name())
+	await _narrate("%s is yours, for good. It isn't much of a manor yet, but the door opens and the roof is tight. At the gate you can also choose to arrive here whenever you come back from beyond the Wall." % Homestead.manor_name())
 
 
 func _add_room() -> void:
