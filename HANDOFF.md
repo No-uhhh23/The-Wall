@@ -1394,6 +1394,12 @@ where it left the published `main`), not with a plain `git merge`.
       (no elbows or cut ends). TownMesh keys `bark` / `bark_pale` now use
       `great_bark.gdshader` (were plank patterns): Elder Tree, stumps, hollow logs. Isle
       trees are real PlantField trees.
+      Joins (Dec 30, Noah: "tree branches dont blend in"): near shapes only. `PlantMesh._limb`
+      starts a branch on the trunk's skin as a collar that bends out into the limb; `_melt` lets
+      roots rise out of the foot. Both wear the trunk's bark there and fade to their own: weight in
+      CUSTOM0.a, the trunk's UV in UV2 instead of the sway (`_join`, plant_bark_body). Vertices next
+      to a joined one need a valid UV2 too, or the bark streaks. Pines' feet now sit at the right
+      height. Triangles about as before. Pictures: tests/tree_join_shots.gd.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
       blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
       (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
