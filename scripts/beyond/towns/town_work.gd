@@ -253,7 +253,7 @@ static func _hold(a: Adventurer, kind: String, t: float) -> void:
 			held.position = (r + l) * 0.5 + Vector3(0, -0.02, -0.04)
 		"shoulder":
 			var top: Vector3 = back * (a.look.get_slot("shoulder_r") as Node3D).global_position
-			held.position = top + (Vector3(0.03, 0.065, 0.0) if String(a.get_meta("town_id", "candlewake")) == "candlewake" else Vector3(0.03, 0.14, 0.0))
+			held.position = top + Vector3(0.03, 0.065, 0.0)
 
 
 static func _along(x: Vector3, up: Vector3) -> Basis:
