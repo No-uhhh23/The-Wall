@@ -1,6 +1,6 @@
 class_name WeaponSwap
 extends Node
-## Changes between your weapon slots in the field: X for the next one, 5 to 8
+## Changes between your weapon slots in the field: X for the next one, 6 to 9
 ## (or the d-pad, to the right) for a slot of your choice. Sits under the
 ## player's body; GameMenu adds it. The slots themselves are PlayerData's
 ## (switch_set), opened by harnesses (scripts/items/outfitting.gd).
@@ -12,7 +12,7 @@ extends Node
 signal switched(index: int)
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
-const KEYS := {"swap_weapon": KEY_X, "weapon_slot_1": KEY_5, "weapon_slot_2": KEY_6, "weapon_slot_3": KEY_7, "weapon_slot_4": KEY_8}
+const KEYS := {"swap_weapon": KEY_X, "weapon_slot_1": KEY_6, "weapon_slot_2": KEY_7, "weapon_slot_3": KEY_8, "weapon_slot_4": KEY_9}
 const WAIT := 1.6          # seconds a press is remembered while your hands are busy
 const GAP := 0.3           # shortest time between two changes
 

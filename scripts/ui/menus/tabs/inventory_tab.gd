@@ -4,6 +4,7 @@ extends MenuTab
 ## selected item, compared with what you have on.
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
+const QuickSlot := preload("res://scripts/ui/quick_slot.gd")
 const OutfitPanel := preload("res://scripts/ui/menus/outfit_panel.gd")
 const LEFT_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 const RIGHT_SLOTS := ["main_hand", "off_hand", "back", "ring", "amulet"]
@@ -539,6 +540,13 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _use_selected())
 		actions.add_child(b)
+		if QuickSlot.heals(it.id) > 0.0 or QuickSlot.mana_of(it.id) > 0.0:
+			var here := StringName(PlayerData.quick_item) == StringName(it.id)
+			var q := UiTheme.button("IN QUICK SLOT" if here else "PUT IN QUICK SLOT", "GhostButton")
+			q.tooltip_text = Controls.fill("{quick_heal} uses it while you play. {quick_next} puts the next one in.")
+			q.disabled = here
+			q.pressed.connect(func(): QuickSlot.put(StringName(it.id)))
+			_detail_actions.add_child(q)
 	elif TreasureMaps.is_map(it.id):
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _read_selected())
@@ -910,12 +918,10 @@ func _use_selected() -> void:
 	var h := Combat.health_of(body)
 	if h == null:
 		return
-	if h.health > h.max_health - 1.0:
-		UiSfx.play("deny")
-		_flash("You are not hurt.")
-		return
 	var sip := Sip.of(body)
-	var no := sip.take(StringName(str(it.id)))
+	var no := sip.no_need(StringName(str(it.id)))
+	if no == "":
+		no = sip.take(StringName(str(it.id)))
 	if no != "":
 		UiSfx.play("deny")
 		_flash(no)
@@ -924,7 +930,7 @@ func _use_selected() -> void:
 
 
 func _on_swallowed(id: StringName, healed: float) -> void:
-	_flash("+%d health" % roundi(healed))
+	_flash("+%d mana" % roundi(Sip.of(_player_body()).gave_mana) if QuickSlot.mana_of(id) > 0.0 else "+%d health" % roundi(healed))
 	if _selected_role == "bag" and (_selected_key >= PlayerData.bag.size() or StringName(str(PlayerData.bag[_selected_key].id)) != id):
 		_selected_role = ""
 

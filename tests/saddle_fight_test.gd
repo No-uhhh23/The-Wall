@@ -24,7 +24,8 @@ func _up(id: String) -> void:
 		await physics_frame
 	mt.player = p
 	mt.ride(p)
-	await physics_frame
+	while p.look.vault:      # until they sit
+		await physics_frame
 
 
 func _foe(id: StringName, at: Vector3, awake := true) -> Mob:

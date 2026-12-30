@@ -2,11 +2,17 @@ shader_type spatial;
 // The bath at Steamhollow: clear warm water over a tiled basin. The basin is not
 // there: the shader follows the eye's ray down through the ripples to walls and a
 // floor `deep` below the water. UV: metres from the middle of the pool.
+// Sides, floor and the band round it are one grid of hand-cut glazed tiles, whole
+// tiles from wall to wall; the colour is chosen per tile, so no line can cut one.
+// The round picture and the tile sheet: tools/bath/mosaic.py.
 render_mode unshaded, shadows_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
 uniform vec2 half_pool = vec2(4.0, 3.0);
 uniform float deep = 1.25;
+uniform sampler2D koi_paint : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
+uniform sampler2D koi_relief : hint_default_black, repeat_disable, filter_linear_mipmap_anisotropic;
+uniform sampler2D glaze : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 roof : source_color = vec3(0.34, 0.24, 0.16);
 
 varying vec3 v_p;
@@ -15,10 +21,14 @@ void vertex() {
 	v_p = VERTEX;
 }
 
-float swell(vec2 p) {
-	float h = sn_noise(p * 1.7 + TIME * vec2(0.21, 0.13)) * 0.6 + sn_noise(p * 3.9 - TIME * vec2(0.24, -0.31)) * 0.28 + sn_noise(p * 8.3 + TIME * vec2(-0.4, 0.33)) * 0.09;
+const float TILE = 0.058;
+const float SHEET = 32.0;      // tiles along the sheet
+const float KOI_HALF = 1.88;
+
+float swell(vec2 p) {      // long and slow, so the picture sways but never breaks up
+	float h = sn_noise(p * 1.1 + TIME * vec2(0.17, 0.11)) * 0.6 + sn_noise(p * 2.3 - TIME * vec2(0.19, -0.24)) * 0.26;
 	float r = length(p - vec2(0.0, -half_pool.y + 0.31));      // rings from the spout
-	return h * 0.055 + 0.012 * sin(r * 15.0 - TIME * 6.0) * exp(-r * 0.75) / (0.6 + r);
+	return h * 0.034 + 0.010 * sin(r * 15.0 - TIME * 6.0) * exp(-r * 1.1) / (0.6 + r);
 }
 
 float net(vec2 p) {      // light gathered by the ripples
@@ -28,11 +38,28 @@ float net(vec2 p) {      // light gathered by the ripples
 	return pow(1.0 - min(a, b) * 2.0, 9.0);
 }
 
-vec3 tiles(vec2 q, float blur, vec3 a, vec3 b) {
-	vec2 i = floor(q / 0.115);
-	vec2 f = abs(fract(q / 0.115) - 0.5);
-	float joint = smoothstep(0.43 - blur, 0.47 + blur, max(f.x, f.y)) * (1.0 - min(blur * 1.5, 0.8));
-	return mix(mix(a, b, sn_hash(i)), vec3(0.62, 0.66, 0.60), joint * 0.6);
+// One glazed tile: its colour from a and b by its place in the grid, some paler.
+vec3 fired(vec2 id, vec3 a, vec3 b) {
+	float h = sn_hash(id + 7.0);
+	vec3 c = mix(a, b, h);
+	return c * (0.90 + 0.22 * sn_hash(id * 1.7 + 3.0)) + step(0.94, h) * vec3(0.05, 0.07, 0.06);
+}
+
+// The band round the floor: `row` tiles from the wall, `along` tiles from the middle.
+vec3 band(float row, float along, float corner, vec3 field) {
+	const vec3 gold = vec3(0.72, 0.46, 0.13);
+	const vec3 cream = vec3(0.80, 0.77, 0.66);
+	const vec3 cobalt = vec3(0.030, 0.110, 0.330);
+	const vec3 sky = vec3(0.22, 0.56, 0.66);
+	float r = row - 4.0;
+	if (r < 0.0 || r > 7.0) return field;
+	if (r == 0.0 || r == 7.0) return cream;
+	if (r == 1.0 || r == 6.0) return cobalt;
+	vec2 m = vec2(abs(mod(along + 4.0, 8.0) - 3.5), abs(r - 3.5));      // diamonds
+	if (along > corner - 4.0) m.x = abs(corner - along + 0.5);      // one of its own in the corner
+	float d = m.x + m.y;
+	if (along > corner - 4.0 && along < corner - 1.0) return cobalt;
+	return d < 1.5 ? gold : (d < 2.5 ? cream : (d < 3.5 ? sky : cobalt));
 }
 
 void fragment() {
@@ -43,49 +70,65 @@ void fragment() {
 	float h = swell(p);
 	vec3 n = normalize(vec3((h - swell(p + vec2(e, 0.0))) / e, 1.0, (h - swell(p + vec2(0.0, e))) / e));
 	vec3 r = refract(d, n, 0.75);
-	vec2 side = (sign(r.xz) * half_pool - p) / (r.xz + vec2(1e-5));
+	vec2 to = vec2(r.x < 0.0 ? -1.0 : 1.0, r.z < 0.0 ? -1.0 : 1.0);
+	vec2 side = (half_pool - p * to) / (abs(r.xz) + vec2(1e-5));      // never by zero: that burns white spots
 	float t_floor = deep / max(-r.y, 0.05);
 	float t = min(t_floor, min(side.x, side.y));
 	vec3 at = vec3(p.x, 0.0, p.y) + r * t;
 	float far = length(v_p - eye);
-	float blur = clamp((far + t) * 0.022 - 0.05, 0.0, 0.5);
+	// how much of the bed one pixel covers, free of the jump at the foot of the walls
+	float reach = 1.0 + t * 0.75 / max(far, 0.2);
+	vec2 px = dFdx(p) * reach;
+	vec2 py = dFdy(p) * reach;
+	vec2 n_tiles = round(half_pool / TILE);
+	vec2 cell = half_pool / n_tiles;
 	vec3 bed;
-	if (t < t_floor) {      // the side of the basin, a dark band under the rim
-		vec2 q = vec2(side.x < side.y ? at.z : at.x, at.y);
-		bed = tiles(q, blur, vec3(0.16, 0.44, 0.46), vec3(0.25, 0.55, 0.53));
-		bed = mix(bed, vec3(0.05, 0.14, 0.30), step(abs(at.y + 0.17), 0.058));
-		bed *= 0.78;
-	} else {      // the floor, a sun laid in the middle of it
-		bed = tiles(at.xz, blur, vec3(0.30, 0.60, 0.57), vec3(0.42, 0.70, 0.64));
-		vec2 m = floor(at.xz / 0.0575) * 0.0575 + 0.029;
-		// two carp chasing each other round a lotus, laid by a patient hand
-		float c = length(m);
-		float jit = 0.78 + 0.44 * sn_hash(m * 17.0);
-		vec3 deep_ = vec3(0.13, 0.27, 0.33);
-		if (c < 1.50) bed = mix(deep_, vec3(0.19, 0.36, 0.40), step(0.62, sn_noise(m * 3.0 + 5.0))) * jit;
-		float a = atan(m.y, m.x);
-		for (int k = 0; k < 2; k++) {
-			float s = fract((a / 6.2832) + 0.5 * float(k));         // along the fish, tail to nose
-			float body = 0.17 * sqrt(max(sin(clamp((s - 0.10) / 0.36, 0.0, 1.0) * 3.1416), 0.0)) * (0.65 + 0.35 * smoothstep(0.1, 0.36, s));
-			float off = c - 1.02 - 0.09 * sin(s * 17.0);
-			vec3 fish = k == 0 ? vec3(0.72, 0.36, 0.20) : vec3(0.74, 0.66, 0.50);
-			if (s > 0.02 && s < 0.12 && abs(off) < 0.20 * (0.13 - s) / 0.11 && abs(off) > 0.05 * (0.10 - s) / 0.08) bed = fish * 0.85 * jit;
-			if (abs(off) < body) {
-				bed = mix(fish, vec3(0.80, 0.73, 0.58), step(0.60, sn_noise(m * 9.0 + float(k) * 7.0))) * jit;
-				if (fract(s * 38.0 + abs(off) * 5.0) < 0.28 && s < 0.36) bed *= 0.72;
-			}
-			if (abs(off - 0.05) < 0.032 && abs(s - 0.415) < 0.007) bed = vec3(0.05);
-			if (off > body && off < body + 0.09 * smoothstep(0.2, 0.27, s) * smoothstep(0.36, 0.30, s)) bed = fish * 0.7 * jit;
+	vec4 sheet;
+	vec3 up_n;      // the way the glaze leans, x and z along the pool
+	if (t < t_floor) {      // the side of the basin
+		bool on_x = side.x < side.y;
+		vec2 q = vec2(on_x ? at.z / cell.y : at.x / cell.x, -at.y / TILE);
+		vec2 g = vec2(max(length(px), length(py))) / TILE / SHEET;
+		sheet = textureGrad(glaze, q / SHEET + (on_x ? 0.37 : 0.0), vec2(g.x, 0.0), vec2(0.0, g.y));
+		vec2 id = floor(q);
+		float low = id.y * TILE / deep;
+		bed = fired(id + (on_x ? 211.0 : 0.0), mix(vec3(0.16, 0.50, 0.52), vec3(0.06, 0.29, 0.38), low), mix(vec3(0.30, 0.64, 0.60), vec3(0.11, 0.40, 0.46), low));
+		if (id.y == 2.0 || id.y == 6.0) bed = vec3(0.80, 0.77, 0.66);
+		else if (id.y > 2.0 && id.y < 6.0) bed = abs(mod(id.x, 6.0) - 2.5) + abs(id.y - 4.0) < 1.6 ? vec3(0.72, 0.46, 0.13) : vec3(0.03, 0.11, 0.33);
+		if (id.y >= 2.0 && id.y <= 6.0) bed *= 0.88 + 0.24 * sn_hash(id * 1.7 + 3.0);
+		vec2 lean = sheet.xy * 2.0 - 1.0;
+		up_n = on_x ? vec3(-sign(r.x), -lean.y, lean.x) : vec3(lean.x, -lean.y, -sign(r.z));
+	} else {
+		vec2 q = at.xz / cell;
+		vec2 id = floor(q);
+		sheet = textureGrad(glaze, q / SHEET, px / cell / SHEET, py / cell / SHEET);
+		vec2 from_wall = n_tiles - 1.0 - floor(abs(q));
+		bed = fired(id, vec3(0.24, 0.56, 0.55), vec3(0.40, 0.70, 0.65));
+		float row = min(from_wall.x, from_wall.y);
+		if (row >= 4.0 && row <= 11.0) {
+			bool runs_z = from_wall.x < from_wall.y;
+			float along = floor(abs(runs_z ? q.y : q.x));
+			float corner = (runs_z ? n_tiles.y : n_tiles.x) - 1.0 - 7.5;
+			bed = band(row, along, corner, bed) * (0.88 + 0.24 * sn_hash(id * 1.7 + 3.0));
 		}
-		float petal = 0.30 + 0.17 * abs(cos(a * 4.0));
-		if (c < petal) bed = mix(vec3(0.72, 0.52, 0.47), vec3(0.80, 0.74, 0.64), smoothstep(0.12, 0.42, c)) * jit;
-		if (c < 0.12) bed = vec3(0.70, 0.52, 0.24) * jit;
-		if (abs(c - 1.52) < 0.045) bed = vec3(0.74, 0.68, 0.54) * jit;
-		if (abs(c - 1.65) < 0.05 && fract(a * 9.0) < 0.5) bed = vec3(0.55, 0.32, 0.22) * jit;
-		vec2 rim = half_pool - abs(at.xz);
-		if (abs(min(rim.x, rim.y) - 0.34) < 0.06) bed = vec3(0.06, 0.18, 0.36);
+		up_n = vec3(sheet.x * 2.0 - 1.0, 1.0, sheet.y * 2.0 - 1.0);
 	}
-	bed *= 0.76 + 0.5 * net(at.xz + at.y);
+	bed = mix(vec3(0.42, 0.47, 0.44), bed * (0.80 + 0.40 * sheet.a), sheet.b);
+	float stone = sheet.b;
+	if (t >= t_floor && length(at.xz) < KOI_HALF) {      // two carp round a lotus, stone by stone
+		vec2 m = at.xz / KOI_HALF * 0.5 + 0.5;
+		vec4 paint = textureGrad(koi_paint, m, px / KOI_HALF * 0.5, py / KOI_HALF * 0.5);
+		vec3 rel = textureGrad(koi_relief, m, px / KOI_HALF * 0.5, py / KOI_HALF * 0.5).xyz;
+		bed = mix(bed, paint.rgb, paint.a);
+		up_n = mix(up_n, vec3(rel.x * 2.0 - 1.0, 1.0, rel.y * 2.0 - 1.0), paint.a);
+		stone = mix(stone, rel.z * 0.7, paint.a);
+	}
+	up_n = normalize(up_n);
+	// light through the roof, and what the glaze gives back of it
+	const vec3 sun = vec3(0.36, 0.84, 0.41);
+	bed *= t < t_floor ? 0.62 + 0.45 * max(dot(up_n, sun), 0.0) : 0.25 + 0.90 * max(dot(up_n, sun), 0.0);
+	bed += vec3(0.80, 0.92, 0.88) * pow(max(dot(reflect(r, up_n), sun), 0.0), 40.0) * 0.30 * stone;
+	bed *= 0.84 + 0.42 * net(at.xz + at.y);
 	vec3 col = mix(vec3(0.07, 0.27, 0.29), bed, exp(-t * vec3(0.30, 0.10, 0.10))) * 0.85;
 	// the room in it: rafters, and the candles at its corners
 	vec3 m = reflect(d, n);
