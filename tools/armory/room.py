@@ -350,7 +350,7 @@ def practice(k):
             for y in (-.17, .17): k.board((-.27, y, .015), (.27, y, .015), .055, .022, 'oldwood', up=(0, 0, 1), tint=OAK * .95, r=.006)      # battens, and the bar one holds it by
             for x in (-.11, .15): k.board((x, -.20, .040), (x, .20, .040), .040, .030, 'oldwood', up=(0, 0, 1), tint=OAK * .8, r=.006)
             k.tube([(-.13, 0, .066), (.17, 0, .066)], .015, 'oldwood', 10, n=4, tint=OAK * 1.1, rough=.05)
-            with k.at((.02, 0, .066)): glove(k, 0., .016, (-.34, -.42, .42), HIDE * 1.15)
+            with k.at((.02, 0, .066)): glove(k, 0., .016, (-.50, -.72, .68), HIDE * 1.15)
         k.spot('guard', (0, 1.36, 1.25))
     # a rack beside it with the shields they lend
     with k.at((2.72, FL, 1.92), yaw=-128):
