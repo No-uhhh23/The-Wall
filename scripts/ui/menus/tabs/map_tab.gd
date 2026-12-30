@@ -216,7 +216,7 @@ func _fill_legend() -> void:
 			var cave := Vector2(0, -291)
 			places.push_front({"name": "The Cave", "sub": "the way beyond the Wall", "xz": cave, "sign": "cave"})
 			if Homestead.owns():
-				places.push_front({"name": Homestead.plot_info().name, "sub": "your land", "xz": Homestead.plot_info().at, "sign": "own"})
+				places.push_front({"name": Homestead.manor_name(), "sub": "home", "xz": Homestead.plot_info().at, "sign": "own"})
 			_legend_header("Places")
 			for p in places:
 				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place", "sign": p.sign})
@@ -249,6 +249,11 @@ func _travel_section() -> void:
 			return
 	else:
 		_legend_note("From anywhere in the Outpost, step out of any open gate beyond the Wall.")
+	if Homestead.can_travel():
+		var h := UiTheme.button("Home to %s" % Homestead.manor_name(), "GhostButton")
+		h.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		h.pressed.connect(_travel_home)
+		_legend.add_child(h)
 	var any := false
 	for k: StringName in open:
 		if k == at:
@@ -280,6 +285,26 @@ func _travel(spawn: StringName) -> void:
 		scene.fast_travel(spawn)
 	else:
 		BeyondTravel.enter(get_tree(), spawn)
+
+
+## To your own front door, once the manor has its second storey: from anywhere in the Outpost, or through
+## the open gate you stand at.
+func _travel_home() -> void:
+	var menu: Node = self
+	while menu and not menu is GameMenu:
+		menu = menu.get_parent()
+	if menu:
+		menu.close()
+	var scene := get_tree().current_scene
+	if _in_beyond():
+		var gate: StringName = scene.gate_at_player() if scene.has_method("gate_at_player") else &""
+		if gate == &"":
+			return
+		Homestead.going_home = true
+		BeyondTravel.last_spawn = gate
+		BeyondTravel.return_to_outpost(get_tree())
+		return
+	scene.travel_home()
 
 
 ## Hidden places you've found, or that a chart marked (scripts/secrets/).

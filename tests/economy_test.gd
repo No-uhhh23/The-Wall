@@ -173,18 +173,24 @@ func _prices() -> void:
 	var cheapest := 1 << 30
 	for p in Homestead.PLOTS:
 		cheapest = mini(cheapest, int(p.price))
-	var full := cheapest
-	for s in Homestead.STAGES:
-		full += int(s.cost)
-	print("  land: cheapest plot %d, finished storehouse from %d" % [cheapest, full])
+	var dearest: int = Homestead.PLOTS.map(func(p: Dictionary) -> int: return p.price).max()
+	var ground := 0
+	for k in 4:
+		ground += int(Homestead.ROOM_COST[k])
+	var full := cheapest + ground
+	var all := full + Homestead.UPPER_COST
+	for k in range(4, 7):
+		all += int(Homestead.ROOM_COST[k])
+	print("  land: plots %d to %d, whole ground floor from %d, the whole manor from %d" % [cheapest, dearest, full, all])
 	ok(cheapest >= 600 and cheapest <= 1500, "cheapest plot is a few hours of runs")
-	ok(full >= 1800 and full <= 4000, "a finished storehouse is a mid-game goal")
+	ok(full >= 3000 and full <= 6000, "a whole ground floor is a mid-game goal")
+	ok(all >= 10000 and all <= 18000, "the whole manor is what gold is for late in the game")
 	var weeks: Array = StorehouseLease.TIERS.map(func(t): return int(t.week))
 	ok(weeks[0] < weeks[1] and weeks[1] < weeks[2], "bigger spaces cost more")
-	ok(weeks[2] * 26 > full * 0.5, "half a year of strongroom rent is worth a fair share of land")
+	ok(weeks[2] * 26 > cheapest, "half a year of strongroom rent is worth a plot")
 	var t3 := ItemCatalog.TIER_VALUE[3] * ItemCatalog.RARITY_VALUE["rare"]
 	var t5 := ItemCatalog.TIER_VALUE[5] * ItemCatalog.RARITY_VALUE["legendary"]
-	ok(t3 < cheapest and t5 > full * 0.5, "a tier 3 blade costs less than land, a legendary is a fortune")
+	ok(t3 < cheapest and t5 > cheapest, "a tier 3 blade costs less than land, a legendary is a fortune")
 
 
 func _people() -> void:

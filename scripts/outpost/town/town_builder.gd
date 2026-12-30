@@ -139,7 +139,9 @@ func build(shaft_xs: Array) -> void:
 		await _stamp_all(specs)
 		await Pace.rest("town: stamp ground")
 		var g := ground
-		await Pace.on_worker(func() -> void: g.finish(), "town: level the ground")
+		await Pace.on_worker(func() -> void:
+			g.finish()
+			g.level_plots(), "town: level the ground")
 		await Pace.rest("town: finish ground")
 		if use_cache:
 			DirAccess.make_dir_recursive_absolute(CACHE_DIR)
@@ -182,7 +184,10 @@ func build(shaft_xs: Array) -> void:
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
 	_stairs_gone.clear()
-	for st in await terraces.build(self, ground, _hits_footprint):
+	var levelled := ground.without_plots()      # the walls follow the land as it was; none are drawn on a manor's plot
+	var steps: Array = await terraces.build(self, ground, _hits_footprint)
+	ground.with_plots(levelled)
+	for st: Dictionary in steps:
 		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
 			_stairs_gone.append(footprints.size())
 			_stairs_gone.append(footprints.size() + 1)
@@ -190,7 +195,7 @@ func build(shaft_xs: Array) -> void:
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
 	var old := Ruins.new()
-	footprints.append_array(await old.build(self, ground, _hits_footprint))
+	footprints.append_array(await old.build(self, ground, func(p: Vector2, r: float) -> bool: return _hits_footprint(p, r) or Homestead.on_land(p, r)))
 	for l in old.lights:
 		TownFx.light(self, l[0], l[1], l[2], l[3])
 	await Pace.rest("town: ruins")
@@ -244,6 +249,7 @@ func lay_out(shaft_xs: Array) -> void:
 	standing_specs = await _plan()
 	await _stamp_all(standing_specs)
 	ground.finish()
+	ground.level_plots()
 
 
 ## The streets as a graph, for the townspeople: 80 ms, so on a worker.
@@ -293,7 +299,7 @@ static func in_open_front(p: Vector2) -> bool:
 
 func _cache_key(specs: Array) -> String:
 	var parts := PackedStringArray([str(CACHE_VERSION), Engine.get_version_info().string, str(town_seed),
-		str(grass_density), str(_shaft_xs), var_to_str(specs)])
+		str(grass_density), str(_shaft_xs), var_to_str(specs), var_to_str(Homestead.PLOTS)])
 	for path in CACHE_HASHED:
 		if path.ends_with("/"):
 			var files := Array(DirAccess.get_files_at(path))
@@ -943,6 +949,14 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
 	Places.paint(ground)
+	for i: Dictionary in Homestead.PLOTS:      # the way from every manor's gate to the street
+		for k in range(1, i.way.size()):
+			var a: Vector2 = i.way[k - 1]
+			var b: Vector2 = i.way[k]
+			var n := ceili(a.distance_to(b))
+			for m in n + 1:
+				var on := a.lerp(b, float(m) / n)
+				ground.stamp_paint(on.x, on.y, 1.2, 0, 0.85)
 	for br: Dictionary in bridges:
 		ground.stamp_abutments(br.a, br.b, br.width / 2)
 
@@ -1870,12 +1884,15 @@ func _built_over(p: Vector2, r: float) -> bool:
 
 ## ... or a place that is kept clear of trees and bushes?
 func _taken(p: Vector2, r: float) -> bool:
-	return _built_over(p, r) or Places.clears(p, r)
+	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5))
 
 
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
 func _no_planting(x: float, z: float, most: float) -> bool:
 	var p := Vector2(x, z)
+	if Homestead.on_land(p, 11.0) and not _built_over(p, 11.0):      # as if nobody had levelled the plots
+		var was := ground.before_plots(x, z)
+		return was.x > most or was.y > 1.1
 	if not _built_over(p, 11.0):
 		return ground._cell(ground.flat, x, z) > most or ground.relief(x, z) > 1.1
 	# beside a grown house: as flat as its old plot and the street would make it
@@ -2015,7 +2032,8 @@ func _plant_plot(tm: TownMesh, s: Dictionary) -> void:
 	marker_nodes[here.name + "_Door"] = at.call(0.0, 1.2)
 
 
-## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
+## Where the four plots of Cliffside Row were. Kept because the dice for trees and bushes saw them:
+## without this every plant in town would move. The manors' plots: Homestead.on_land (_taken).
 func _in_homestead(p: Vector2) -> bool:
 	for c in [Vector2(-213, 17), Vector2(-194, 11), Vector2(-167, 8), Vector2(-139, 12)]:
 		if absf(p.x - c.x) < 9.0 and p.y > c.y - 9.0 and p.y < c.y + 14.0:
@@ -2068,7 +2086,7 @@ func _build_grass() -> void:
 					continue
 				# Level ground is a street (the mask keeps blades off it) or the land
 				# round a house, which wants grass right up to the wall.
-				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or _in_homestead(Vector2(x, z))):
+				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or Homestead.on_house(Vector2(x, z))):
 					continue
 				if in_court(Vector2(x, z), -0.5) or Places.bare(Vector2(x, z)):
 					continue

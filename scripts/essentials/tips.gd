@@ -13,7 +13,7 @@ const TIPS := {
 	"music": ["Pick the music",
 		"The town's players take requests. Press {songbook} anywhere in the outpost, or walk up to the Players' Stand on the plaza, to choose a song, mark your favourites and switch off the ones you don't like."],
 	"stash": ["Your stash",
-		"Anything you carry beyond the Wall drops when you die there. Leave valuables and spare gold here first. Rent is paid by the week; if it runs out your space is locked (never emptied) until you settle up. Land of your own on Cliffside Row needs no rent at all."],
+		"Anything you carry beyond the Wall drops when you die there. Leave valuables and spare gold here first. Rent is paid by the week; if it runs out your space is locked (never emptied) until you settle up. A manor of your own needs no rent at all."],
 	"beyond": ["Beyond the Wall",
 		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest way home."],
 	"heal": ["Hurt",

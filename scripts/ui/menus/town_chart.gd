@@ -191,10 +191,10 @@ func _places() -> void:
 	for i in 28:
 		var p := Vector2(-35.4 + (i % 7) * 2.6, -67.4 + (i / 7) * 3.7)
 		draw_circle(p, 0.7, [Color(0.80, 0.36, 0.42), Color(0.92, 0.80, 0.42), Color(0.62, 0.48, 0.72), PAPER][(i * 5 + i / 7) % 4], true, -1.0, true)
-	# land to be had along the cliff: fenced squares
+	# the manors' land: fenced squares
 	for p: Dictionary in plan.plots:
-		_box(p.at, Vector2(8.5, 7.5), 0.0, Color(0.76, 0.74, 0.50), 0.0)
-		var c := [Vector2(-8.5, -7.5), Vector2(8.5, -7.5), Vector2(8.5, 7.5), Vector2(-8.5, 7.5)]
+		_box(p.at, Vector2.ONE * 14.6, 0.0, Color(0.76, 0.74, 0.50), 0.0)
+		var c := [Vector2(-14.6, -14.6), Vector2(14.6, -14.6), Vector2(14.6, 14.6), Vector2(-14.6, 14.6)]
 		for i in 4:
 			draw_dashed_line(p.at + c[i], p.at + c[(i + 1) % 4], INK, 0.7, 2.2, true, true)
 	# the great fissure in the Wall: the way into the cave
