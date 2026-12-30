@@ -170,6 +170,9 @@ func _register_interactions() -> void:
 	for guard: Node in get_tree().get_nodes_in_group("guard_station"):      # the Armory's practice arm
 		add_interaction(guard.spot, 1.3, func() -> String: return "Hold a shield against the practice arm", guard.bout,
 			func() -> bool: return not intro_active and not guard.is_open, -1)
+	for table: Node in get_tree().get_nodes_in_group("rune_station"):      # the slate on Vell's table
+		add_interaction(table.spot, 1.2, func() -> String: return "Cut runes into the slate", table.cut,
+			func() -> bool: return not intro_active and not table.is_open, -1)
 	for lane: Node in get_tree().get_nodes_in_group("range_station"):       # the Grey Goose's butts
 		add_interaction(lane.spot, 1.4, func() -> String: return "Try a bow on the range", lane.round_,
 			func() -> bool: return not intro_active and not lane.is_open, -1)

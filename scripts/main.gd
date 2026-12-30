@@ -28,6 +28,8 @@ const EmberforgeRooms := preload("res://scripts/outpost/stores/emberforge_rooms.
 const AnvilStation := preload("res://scripts/outpost/stores/anvil_station.gd")
 const ArmoryRooms := preload("res://scripts/outpost/stores/armory_rooms.gd")
 const GuardStation := preload("res://scripts/outpost/stores/guard_station.gd")
+const RunesmithRooms := preload("res://scripts/outpost/stores/runesmith_rooms.gd")
+const RuneStation := preload("res://scripts/outpost/stores/rune_station.gd")
 const GooseRooms := preload("res://scripts/outpost/stores/goose_rooms.gd")
 const RangeStation := preload("res://scripts/outpost/stores/range_station.gd")
 
@@ -50,6 +52,7 @@ func _enter_tree() -> void:
 	ApothecaryHome.LilyRooms.warm()
 	StoreRooms.warm("emberforge")
 	StoreRooms.warm("armory")
+	StoreRooms.warm("runesmith")
 	StoreRooms.warm("goose")
 
 
@@ -57,6 +60,7 @@ func _enter_tree() -> void:
 func _open_stores() -> void:
 	await _open_store("Emberforge", EmberforgeRooms.new(), AnvilStation.new(), "anvil_station")
 	await _open_store("WallstoneArmory", ArmoryRooms.new(), GuardStation.new(), "guard_station")
+	await _open_store("Runesmith", RunesmithRooms.new(), RuneStation.new(), "rune_station")
 	await _open_store("Fletcher", GooseRooms.new(), RangeStation.new(), "range_station")
 
 

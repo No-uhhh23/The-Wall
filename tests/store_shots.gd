@@ -2,9 +2,9 @@ extends SceneTree
 ## Pictures of a big store's inside without the town round it, and of the work one
 ## can do there (about 30 s to load, then a second or two each).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --fixed-fps 60 \
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|goose]
+##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|runesmith|goose]
 
-const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "goose": "Fletcher"}
+const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "runesmith": "Runesmith", "goose": "Fletcher"}
 const VIEWS := {"emberforge": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.4, 1.4, -1.0)],
 	"out": [Vector3(0.6, 1.8, 8.2), Vector3(0.4, 1.4, -1.0)],
@@ -30,6 +30,19 @@ const VIEWS := {"emberforge": {
 	"harness": [Vector3(0.0, 1.6, -0.4), Vector3(0.0, 1.35, -3.0)],
 	"gallery": [Vector3(3.2, 5.65, -2.4), Vector3(-3.6, 4.9, -2.9)],
 	"over": [Vector3(-3.4, 5.65, -2.2), Vector3(2.2, 2.2, 2.6)],
+}, "runesmith": {
+	"door": [Vector3(0.0, 1.75, 3.5), Vector3(0.0, 1.9, -2.0)],
+	"out": [Vector3(0.5, 1.8, 8.0), Vector3(0.3, 1.6, -1.0)],
+	"up": [Vector3(1.2, 1.7, 1.9), Vector3(-1.6, 4.6, -1.0)],
+	"counter": [Vector3(-0.3, 1.75, 2.7), Vector3(3.2, 1.4, 0.3)],
+	"stair": [Vector3(0.6, 1.7, 0.9), Vector3(-4.0, 1.5, 0.1)],
+	"table": [Vector3(-0.1, 1.75, 1.3), Vector3(-0.9, 1.0, -0.6)],
+	"stone": [Vector3(-0.2, 1.7, -0.9), Vector3(0.1, 1.3, -3.6)],
+	"tower": [Vector3(0.6, 1.7, 1.0), Vector3(3.6, 1.9, 2.8)],
+	"back": [Vector3(0.4, 1.7, -1.4), Vector3(-0.3, 1.7, 3.6)],
+	"loft": [Vector3(-2.4, 5.6, -2.3), Vector3(3.9, 4.8, -3.0)],
+	"over": [Vector3(3.2, 5.65, -2.3), Vector3(-2.0, 2.4, 2.4)],
+	"furnace": [Vector3(1.6, 1.6, -1.6), Vector3(3.3, 0.9, -3.2)],
 }, "goose": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.0, 2.0, -2.0)],
 	"out": [Vector3(0.5, 1.8, 9.2), Vector3(0.0, 2.2, 0.0)],
@@ -102,6 +115,8 @@ func _initialize() -> void:
 		if k == "work":
 			if store == "emberforge":
 				await _work(rooms)
+			elif store == "runesmith":
+				await _runes(rooms)
 			elif store == "goose":
 				await _range(rooms)
 			else:
@@ -161,6 +176,32 @@ func _work(rooms: Node3D) -> void:
 
 
 ## Holds the shield well, a picture of each kind of blow.
+func _runes(rooms: Node3D) -> void:
+	var st: CanvasLayer = load("res://scripts/outpost/stores/rune_station.gd").new()
+	root.add_child(st)
+	st.setup(rooms, null)
+	st._rng.seed = 4
+	st.cut()
+	var got := {}
+	RenderingServer.render_loop_enabled = false      # drawn only for the pictures; needs --fixed-fps 60
+	while st.is_open:
+		await process_frame
+		var shot := ""
+		if st.step == "cut":
+			st.move((st.guide - st.tip) * (0.10 if st.line < 2 else 0.3))
+			if st.along > st.lines[st.line].long * 0.55:
+				shot = ["cut", "cut2", "cut3"][mini(st.line, 2)] if st.line < 2 or st.lines[st.line].rune == 2 else ""
+		elif st.step == "done" and st.done_t > 1.4:
+			shot = "runes"
+			if got.has("runes"):
+				st._leave()
+		if shot != "" and not got.has(shot):
+			got[shot] = true
+			await _save("work_" + shot)
+			RenderingServer.render_loop_enabled = false
+	print("score %.2f %s" % [st.total(), st.told])
+
+
 func _guard(rooms: Node3D) -> void:
 	var st: CanvasLayer = load("res://scripts/outpost/stores/guard_station.gd").new()
 	root.add_child(st)

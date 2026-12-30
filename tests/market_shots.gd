@@ -65,7 +65,8 @@ func _initialize() -> void:
 				st.body = om._spawn(st)
 		var x: Transform3D = b.node.global_transform
 		var door: Vector3 = x.affine_inverse() * (b.door as Vector3)
-		await _shot(name + "_front", x * Vector3(-3.2, 1.9, door.z + 7.4), x * Vector3(0.3, 2.5, 0))
+		var up := 1.6 if name == "Runesmith" else 0.0      # (the ground before it climbs)
+		await _shot(name + "_front", x * Vector3(-3.2, 1.9 + up, door.z + 7.4 - up), x * Vector3(0.3, 2.5, 0))
 		await _shot(name + "_in", x * Vector3(0, 1.8, door.z - 1.7), x * Vector3(0, 1.1, -1.0))
 		await _shot(name + "_back", x * Vector3(1.0, 2.0, -0.3), x * Vector3(0, 1.0, door.z - 1.2))
 	print("done")

@@ -40,6 +40,7 @@ extends RefCounted
 
 const WellGifts := preload("res://scripts/polish/well_gifts.gd")
 const ArmoryFit := preload("res://scripts/outpost/stores/armory_fit.gd")
+const RuneCharm := preload("res://scripts/outpost/stores/rune_charm.gd")
 const WeaponMastery := preload("res://scripts/skills/weapon_mastery.gd")
 const UNHURT_MSEC := 8000
 const DODGE_STRIKE_MSEC := 1600
@@ -115,7 +116,7 @@ static func _recompute() -> void:
 			for k in mods:
 				_totals[k] = float(_totals.get(k, 0.0)) + float(mods[k]) * r
 	LootCatalog.add_worn_mods(_totals)  # worn rings and amulets (scripts/loot/)
-	for gift: Dictionary in [WellGifts.mods(), ArmoryFit.mods()]:      # a coin in the Moonwell, straps set at the Armory
+	for gift: Dictionary in [WellGifts.mods(), ArmoryFit.mods(), RuneCharm.mods()]:      # a coin in the Moonwell, straps set at the Armory, a slate cut at Vell's
 		for k in gift:
 			_totals[k] = float(_totals.get(k, 0.0)) + float(gift[k])
 	_dirty = false
@@ -682,6 +683,7 @@ static func on_arrive(is_beyond: bool) -> void:
 	beyond = is_beyond
 	WellGifts.crossed(is_beyond)
 	ArmoryFit.crossed(is_beyond)
+	RuneCharm.crossed(is_beyond)
 	_dirty = true
 	buffs.clear()
 	var keep := {}
