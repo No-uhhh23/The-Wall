@@ -27,8 +27,28 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   won all three views (7:5, 6.5:6, 6.5:5.5). Its open wishes: more scree and broken rock where the Wall meets the grass,
   richer middle distance from the town, the boulder island in the trail. The stick-like shadows on the trail near
   z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
-- Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 were not seated before, 23 now, the two
-  new ones a few cm), town_test. They now ask Rise/ground for heights; write new ones the same way.
+- Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
+  pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
+
+## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
+Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
+- Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
+  pass right after the post pass. Exact, no noise per pixel, so no grain. It lies on the land's own height, blurred to 32 m. The lake shader calls the same code.
+- Each land's air: `AIR` in `beyond_atmosphere.gd` (mist, its colour in sun and in shade, zenith, cloud). `SUN_PUNCH`, `SHADE_DEPTH` set sun against shade everywhere beyond.
+- Sights: `scripts/beyond/gate_sights.gd`. Before each gate stands something enormous (robed watchers, a skull, planted swords, hands from the fen,
+  a horned skull and its chain, people of ash, floating masks, giants holding a doorway). The table `SIGHTS` says what and where; a land's second gate
+  has it mirrored and in other sizes. `lay_out` finds ground off the trails that no hill hides; trees keep the line of sight open.
+  With them: `GLOWS` (the light in a skull, a hood, a doorway), `ELDERS` (giant trees framing the view), `MARKERS` (graves, swords, ribs along the
+  old paved way), nine circling birds. The rocks hanging in the air at the two Shimmer gates are meant to.
+- The land falls away before every gate: `BeyondWorldGen._open_view` (VERSION 24, trails baked again). `FIRST_LOOK` in `beyond.gd`: you arrive looking
+  out over the land, not down at the paving.
+- Blind critic: 5, 5.5, 5.8, 6, 6.8 of 10 over five rounds (fen 8, ash, forest and frost at dusk 7.5). What it still wants: the Wall's far side reads as stretched streaks (Shimmer, Ashen),
+  bare brown hills, more ruins at middle distance. Compare `/mnt/project-files/beyond_look/`.
+- The court's emblem (`ancient_stone.gdshader`, `medal_size`) is measured in metres now; it was one texture stretched over 5 m, the flat green disc.
+- Ground relief from the open sky: `shade_relief` in `terrain_pbr.gdshader`.
+- Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);
+  about 30 s a picture after the first. No towns, castles or mobs in it: the whole land does not fit in the cloud's memory.
+- Not timed on a real graphics card.
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
 31,000 stones laid by `tools/bath/mosaic.py` (`art/textures/bath/`): each part of the drawing gets its own stones, so none
