@@ -17,7 +17,7 @@ func _init() -> void:
 	store = "runesmith"
 	warmth_seen = 0.92
 	lamp_strength = 1.35
-	day_strength = 2.1
+	day_strength = 3.6
 
 
 func _furnish() -> void:
@@ -69,7 +69,7 @@ func _alive(delta: float) -> void:
 	glow("Runes", RUNE * 0.75 * _breath())
 	glow("RingA", RUNE * 0.85 * _breath())
 	glow("RingB", RUNE * 0.85 * _breath())
-	glow("Shard", RUNE * 0.80 * _breath())
+	glow("Shard", RUNE * 1.25 * _breath())
 	_fire.set_shader_parameter("level", 0.6)
 	# the rings go round the shard, each its own way and a little out of level
 	for e: Array in [["RingA", 0.22, 0.16, 0.0], ["RingB", -0.15, 0.24, 1.7], ["Shard", 0.05, 0.0, 0.0]]:
