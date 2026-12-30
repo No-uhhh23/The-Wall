@@ -493,4 +493,6 @@ def litter(k):
 
 def make(k):
     shell(k); gallery(k); bowwall(k); counter(k); corner(k); hearth(k); steambox(k); bench(k); goose_bed(k); horse(k); runner(k); speartree(k); arrowstand(k); arbalest(k); front(k); overhead(k); litter(k)
+    from smithing import age
+    age(k, soot=[((-3.9, 1.35, HEARTH), .9, .50), ((-3.2, .05, HEARTH), 1.0, .14)], path=((0, 4.4), (0, 1.6), (.75, .2), (.3, -1.6), (0, -3.6)), wall=.20)
     hands(k); k.spot('keeper', (3.05, FL, -.05)); k.spot('range', (0, FL, -D + .80))
