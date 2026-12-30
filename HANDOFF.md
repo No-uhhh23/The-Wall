@@ -6,6 +6,18 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Compass, minimap and map: told by shape, few at a time (Dec 30)
+Noah is colour-blind: nothing may be told by colour alone, anywhere. `scripts/ui/mark_signs.gd` (MarkSigns) holds one
+cut-out per kind of mark (gate, town, castle, chest, key, pack, skull, mask, flag, heart, ?, X, flame, sack), used by the
+compass, the minimap and the map's pins and list. The tracked quest is the only star and the only gold; nothing else may
+look like it. A new mark: add its shape there and its kind to the marker.
+`scripts/essentials/compass_choice.gd` (CompassChoice) decides which marks the compass shows: none or one mostly, two at
+most when something is near, never more than MOST (5). Beyond with no quest, the gate home stands alone; with a quest the
+star does, and the gate joins it within 300 m or when you are badly hurt. `EssentialsHud._markers` is everything (for the
+minimap), `EssentialsHud.shown` what the compass has. Only the quest tracked in the journal gets the star (`_one_star`).
+On the map and minimap the nearest open gate wears a ring; creature country is hatched, crossed where likeliest.
+Test and picture sheet: `tests/compass_signs_test.gd`. (`hud_agree_test` fails "the rim is red" on main too, older than this.)
+
 ## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
 
 - `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
@@ -114,6 +126,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
+  the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
+  (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,
+  main.gd). A duel or a fight frees their hands. Test: market_stop_test. Close film of every movement in 1 min:
+  /mnt/project-files/overnight/tools/work_studio.gd. In any such film set `CharacterLook.all_awake`, or people rest unposed.
 - Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
   so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
   `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
@@ -1733,13 +1750,15 @@ timer) and fails on main as well now and then.
 ## Doors (Dec 22, `scripts/outpost/town/doors/`)
 
 Noah: "openable/closable and decorative, each house door slightly different, Lily's completely unique."
-- `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs are bare wood with ledges and braces.
+- `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs (`_inside()`, since Dec 30) are as finished as the street side: stiles and rails, carved belt, the house's picture, one of four lower fields, lock, bolt, the same handle at the same height. `DoorMesh.face_inside()` turns the joiner round; draw there as if from the street.
 - `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
-- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
+- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; running at a shut door pushes it open without a stop (see Pushing); townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
 - Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
 - Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
 - Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
+- Pushing (Dec 30, Noah: a bit of resistance, no wait, a hand out by the handle): `DoorKeeper._push()` sends the hand out 0.3 s ahead (`PoseDriver.push(side, spot)`, both hands for a pair, none if both are full), opens the door at arm's length (`ARM`), and `Adventurer.door_drag` cuts the pace to `HEAVY` and gives it back over `GIVES` seconds: those two are the resistance. `TownDoor._clear_of()` keeps the leaf an arm ahead however fast they come. Doors that only swing towards you start sooner. Check: `tests/door_push.gd` (15 s; also takes pictures).
+- Nothing may hang where an open leaf goes: `tests/door_fit.gd` (headless, 60 s) measures every town door and the manor at three sizes, and takes pictures with `--dir=`. Windows beside a manor door keep `SHUTTER_CLEAR`. A roof butted against a wall must end inside it (the manor porch once showed in the hall as a dark arch).
 - Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
@@ -3808,8 +3827,14 @@ get rich; other systems call it instead of keeping their own formulas.
   Noticed, not fixed: a few packs stand on ledges that are hard to reach.
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
-  +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35
-  (bosses' tables untouched), second part 10 % + 1 %/level (max 50 %).
+  +-40 %; bosses 0.04 x health. **Only `EconomyBalance.PURSES` have gold** (Noah,
+  Dec 30: people, dragons, bag carriers; never a common creature, which has no
+  `old_coin` in its table and no "treasure" bonus either). A new person-like
+  monster must be added there. Everybody else pays in parts: chances in
+  MobCatalog x0.25, and when nothing fell, one part listed at `SURE_PART` or
+  more falls after all (a boar: hide 71 %, tusk 31 %, never neither); 0.03 x
+  level extra ones. `part_chances` gives the true odds (Creatures page).
+  Bosses' tables untouched. Check: `tests/economy_test.gd`.
   Boss relics: 50 % on your first kill of that boss, 6 % after
   (`mark_first_kill` from Combat.on_monster_death). Rival purses 8-16 + 3/level.
 - Loot thread's `LootTables` consts were trimmed to fit: extra drops ~x0.4,
@@ -5324,3 +5349,6 @@ Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
 - Which land lies where: `MapCharts.life`, a byte per 30 m cell (`Habitats.code_at`), painted with the chart and kept beside it in user://. After changing code_at raise the `_r8` in `MapCharts._cache_path()`; the chart is then drawn once more.
 - The map: `map_tab.show_habitat(id)`, red wash `map_habitat.gdshader`, `_habitat_legend()`. Back (Esc / B) returns to the creature. Only open gates are drawn or named.
 - Test: `tests/habitats_test.gd` (headless; with a renderer and a folder it saves pictures).
+
+## Rocks stand in the ground (Dec 30)
+Every sculpted rock keeps the lowest points of its pieces on its mesh as meta "feet" (BeyondRocks.Shell). BeyondScatter._settle_rocks lets each planted rock down until all of them are under the ground, or leaves it out (SETTLE); basalt stands are also sheared to the slope. The instance colour's alpha is 0 where the ground is uneven: rock_prop_pbr then heaps no soil and no damp at the rock's own ground line, which on a slope was a stripe in mid air. For one mesh of many stones use BeyondRocks.material("boulder_bare"). Bump PLAN_VERSION after changing a rock's shape. Check: tests/rocks_grounded_test.gd (40 s).

@@ -34,6 +34,9 @@ var opened_by_player := false
 var _refused: Callable
 var _way := 1.0                  # +1 swung into the house, -1 out to the street
 var _t := 0.0                    # 0 shut .. 1 open
+var pusher: Node3D               # who is pushing it open: it keeps ahead of them, however fast they come
+var _push_age := INF             # seconds since a push began; it gives slowly at first
+var _hung: Array = []            # see hung()
 var _pivots: Array[Node3D] = []
 var _stop: CollisionShape3D
 var _ajar: Array = []            # adopted leaves only: [Node3D, its open Transform3D, radians from open to shut]
@@ -136,7 +139,7 @@ func _add_stop(h: float) -> void:
 
 ## How far (degrees) a leaf can turn into the room before it meets something.
 func _room_to_swing(where: Transform3D, side: float, wide: float, o: Dictionary) -> float:
-	var most: float = o.get("swing", 165.0)
+	var most: float = o.get("swing", 155.0)      # past this its inner face would meet the wall
 	var solids: Array = o.get("solids", [])
 	var room: Rect2 = o.get("room", Rect2())
 	var good := 0.0
@@ -168,14 +171,18 @@ func _ready() -> void:
 
 
 ## Somebody at `from` opens it: the leaves go the other way.
-func open(from: Vector3, by_player := false) -> void:
+## `by`: they walk into it, so it starts under their hand and goes with them.
+func open(from: Vector3, by_player := false, by: Node3D = null) -> void:
 	if is_open:
 		opened_by_player = opened_by_player or by_player
 		return
 	if _t < 0.02:
 		_way = 1.0 if to_local(from).z > hang else -1.0
+	_t = 1.0 - pow(1.0 - _swung(), 1.0 / 2.6)      # caught while shutting: on from where it is
 	is_open = true
 	opened_by_player = by_player
+	pusher = by
+	_push_age = 0.0 if by else INF
 	if _stop:
 		_stop.set_deferred("disabled", true)
 	Keeper.sound(self, "open", -9.0 if by_player else -15.0)
@@ -186,7 +193,9 @@ func open(from: Vector3, by_player := false) -> void:
 func close(quiet := false) -> void:
 	if not is_open:
 		return
+	_t = pow(_swung(), 1.0 / 1.5)
 	is_open = false
+	pusher = null
 	if quiet:
 		_t = 0.0
 		_pose()
@@ -228,7 +237,13 @@ func in_the_way(p: Vector3) -> bool:
 
 
 func _process(delta: float) -> void:
-	_t = move_toward(_t, 1.0 if is_open else 0.0, delta / (0.85 if is_open else 0.7))
+	var pace := 1.0
+	if _push_age < 0.35:
+		pace = lerpf(0.15, 1.0, smoothstep(0.0, 0.35, _push_age)) if opens_from(pusher) else 1.8
+		_push_age += delta
+	_t = move_toward(_t, 1.0 if is_open else 0.0, pace * delta / (0.85 if is_open else 0.7))
+	if is_open and is_instance_valid(pusher):
+		_t = maxf(_t, 1.0 - pow(1.0 - _clear_of(pusher.global_position), 1.0 / 2.6))
 	_pose()
 	if is_open and _t >= 1.0:
 		set_process(false)
@@ -245,7 +260,7 @@ func _shut() -> void:
 
 func _pose() -> void:
 	# a push that runs out, and a swing that gathers before the latch
-	var e := 1.0 - pow(1.0 - _t, 2.6) if is_open else pow(_t, 1.5)
+	var e := _swung()
 	for i in _ajar.size():
 		var a: Array = _ajar[i]
 		var shut := 1.0 - clampf(e * 1.06 - 0.06 * i, 0.0, 1.0)
@@ -255,3 +270,66 @@ func _pose() -> void:
 		var lag := clampf(e * 1.06 - 0.06 * i, 0.0, 1.0)      # the second of a pair follows
 		var deg: float = float(l[2]) if _way > 0.0 else -float(l[3])
 		_pivots[i].rotation.y = deg_to_rad(-float(l[1]) * deg * lag)
+
+
+## How far round it is, 0..1.
+func _swung() -> float:
+	return 1.0 - pow(1.0 - _t, 2.6) if is_open else pow(_t, 1.5)
+
+
+## Its leaves in the door's own space: [side of the hinge, width, degrees it opens inward,
+## outward; 0: it does not go that way], whoever made them.
+func hung() -> Array:
+	if _hung.is_empty():
+		for l: Array in leaves:
+			_hung.append([float(l[1]), half * (2.0 if leaves.size() == 1 else 1.0), float(l[2]), float(l[3])])
+		for a: Array in _ajar:
+			var s := signf(to_local((a[0] as Node3D).global_position).x)
+			var inward := s * sin(-float(a[2]) * 0.5) < 0.0
+			var deg := absf(rad_to_deg(float(a[2])))
+			_hung.append([s, half * (2.0 if _ajar.size() == 1 else 1.0), deg if inward else 0.0, 0.0 if inward else deg])
+	return _hung
+
+
+## Does it swing away from them? Leaves modelled elsewhere go one way only.
+func opens_from(them: Node3D) -> bool:
+	if not is_instance_valid(them) or hung().is_empty():
+		return false
+	return float(hung()[0][2 if to_local(them.global_position).z > hang else 3]) > 0.0
+
+
+func _angle(i: int) -> float:
+	var l: Array = hung()[i]
+	var way := _way if _ajar.is_empty() else (1.0 if float(l[2]) > 0.0 else -1.0)
+	return deg_to_rad(float(l[2 if way > 0.0 else 3])) * clampf(_swung() * 1.06 - 0.06 * i, 0.0, 1.0)
+
+
+## How far round (0..1) it must be to stay an arm's bend ahead of someone at p.
+func _clear_of(p: Vector3) -> float:
+	const ARM := 0.5
+	var q := to_local(p)
+	var way := _way if _ajar.is_empty() else (1.0 if float(hung()[0][2]) > 0.0 else -1.0)
+	var deep := (hang - q.z) * way
+	if deep < -ARM * 1.5 or deep > 2.0 or absf(q.x) > half + 0.3 or absf(q.y) > 2.0:
+		return 0.0
+	var e := 0.0
+	for i in hung().size():
+		var l: Array = _hung[i]
+		var most := float(l[2 if way > 0.0 else 3])
+		if most <= 0.0:
+			continue
+		var along := maxf(half - float(l[0]) * q.x, 0.05)
+		var need := rad_to_deg(atan2(deep, along) + asin(minf(ARM / Vector2(deep, along).length(), 1.0)))
+		e = maxf(e, (clampf(minf(need, 95.0) / most, 0.0, 1.0) + 0.06 * i) / 1.06 if need > 0.0 else 0.0)
+	return minf(e, 0.99)
+
+
+## The spot on leaf i, `along` metres from its hinge and `up` from the sill, on the side of
+## whoever pushes (side: +1 from the street): [where, which way it faces], in the world.
+func spot(i: int, along: float, up: float, side: float) -> Array:
+	var s := float(hung()[i][0])
+	var a := _angle(i)
+	var way := _way if _ajar.is_empty() else (1.0 if float(_hung[i][2]) > 0.0 else -1.0)
+	var tip := Vector3(-s * cos(a), 0, -way * sin(a))
+	var out := Vector3(-s * sin(a) * way * side, 0, cos(a) * side)
+	return [to_global(Vector3(s * half, up, hang) + tip * along + out * 0.045), (global_basis * out).normalized()]

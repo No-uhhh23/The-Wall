@@ -18,7 +18,7 @@ ASSUME = dict(
     night_cost=10, game_day_min=40, homecoming=1.25,
     tonics=lambda lvl: 24 if lvl < 12 else 60,
     rival_chance=0.6, rival_gold=lambda lvl: 12 + 3 * lvl,
-    boss_every=5, boss_from=10, boss_hp=2300, boss_xp=0.13, boss_gold=0.04,
+    boss_every=5, boss_from=10, boss_hp=2300, boss_xp=0.13, boss_gold=0.02,
     relic_first=0.5, relic_repeat=0.06, relic_value=1100, bosses=9,
     hp_per_level=0.08,
     quests=[(120, 0), (260, 40), (340, 60), (480, 90), (520, 70), (650, 0), (800, 110), (1200, 160), (900, 120), (0, 400)],
