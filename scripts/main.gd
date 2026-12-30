@@ -28,8 +28,13 @@ const EmberforgeRooms := preload("res://scripts/outpost/stores/emberforge_rooms.
 const AnvilStation := preload("res://scripts/outpost/stores/anvil_station.gd")
 const ArmoryRooms := preload("res://scripts/outpost/stores/armory_rooms.gd")
 const GuardStation := preload("res://scripts/outpost/stores/guard_station.gd")
+<<<<<<< HEAD
 const RunesmithRooms := preload("res://scripts/outpost/stores/runesmith_rooms.gd")
 const RuneStation := preload("res://scripts/outpost/stores/rune_station.gd")
+=======
+const GooseRooms := preload("res://scripts/outpost/stores/goose_rooms.gd")
+const RangeStation := preload("res://scripts/outpost/stores/range_station.gd")
+>>>>>>> origin/main
 
 var _zone_seen := false
 var _zone_still := 0.0
@@ -50,14 +55,22 @@ func _enter_tree() -> void:
 	ApothecaryHome.LilyRooms.warm()
 	StoreRooms.warm("emberforge")
 	StoreRooms.warm("armory")
+<<<<<<< HEAD
 	StoreRooms.warm("runesmith")
+=======
+	StoreRooms.warm("goose")
+>>>>>>> origin/main
 
 
 ## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).
 func _open_stores() -> void:
 	await _open_store("Emberforge", EmberforgeRooms.new(), AnvilStation.new(), "anvil_station")
 	await _open_store("WallstoneArmory", ArmoryRooms.new(), GuardStation.new(), "guard_station")
+<<<<<<< HEAD
 	await _open_store("Runesmith", RunesmithRooms.new(), RuneStation.new(), "rune_station")
+=======
+	await _open_store("Fletcher", GooseRooms.new(), RangeStation.new(), "range_station")
+>>>>>>> origin/main
 
 
 ## One store's inside, and what one can do there with one's own hands.
