@@ -126,7 +126,7 @@ const ON_THE_WAY := {
 ## A third entry names what is looked at while it is said (IntroDirector._seen_things).
 const TOUR := {
 	"TourMarket": [
-		[GUIDE, "Market Row. Everything on these tables came back through the Wall on somebody's back."],
+		[GUIDE, "Market Row. It was all tables once. Then they got roofs, and prices. It still all comes through the Wall on somebody's back."],
 		[GUIDE, "See the boot on the end? One boot. Two years it's been for sale.", "boot"],
 		[GUIDE, "Wat Tarrant's. He'd taken it off to shake out a stone, over there, and then he had to run. He comes by every market day to see if it's gone."],
 		["", "It's a good boot. The left.", "boot"],

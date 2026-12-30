@@ -23,6 +23,14 @@ var town: TownBuilder
 ## 0..1: how often they stop and stare at something old instead of walking on.
 var stillness := 0.0
 
+const Yard := preload("res://scripts/outpost/town/places/market_yard.gd")
+## Some have errands on Market Row by day: they stand at a door, by the cart, at the scales.
+const MARKET_FROM := 8.5
+const MARKET_UNTIL := 18.5
+static var _taken := {}      # place in Yard.ERRANDS -> who has it
+var shopper := false
+var _errand := -1
+
 ## Somebody waiting for you stands here, walks back after a fight, and minds no kept place.
 var post := Vector3.INF
 var _homeward := false
@@ -82,7 +90,11 @@ static func way_round(p: Vector3, goal: Vector3) -> Vector3:
 
 
 func _ready() -> void:
-	_pick_target()
+	if _errand >= 0:
+		_target = body.position
+		_browse()
+	else:
+		_pick_target()
 
 
 func _physics_process(delta: float) -> void:
@@ -105,8 +117,11 @@ func _physics_process(delta: float) -> void:
 		_target = _path[0]
 		_give_up = 20.0
 		return
-	if to_target.length() < 1.5 or _give_up <= 0.0:
+	if to_target.length() < (0.5 if _errand >= 0 else 1.5) or _give_up <= 0.0:
 		body.move_intent = Vector3.ZERO
+		if _errand >= 0 and _give_up > 0.0:
+			_browse()
+			return
 		_wait = randf_range(1.5, 6.0)
 		_stare = Vector3.INF
 		if randf() < stillness:
@@ -163,7 +178,7 @@ func _idle_look(delta: float) -> void:
 		_look_t = 0.25
 		if not is_instance_valid(_player):
 			_player = get_tree().get_first_node_in_group("player") as Node3D
-	if stillness <= 0.0:
+	if stillness <= 0.0 and _errand < 0:
 		return
 	var at := _stare
 	if is_instance_valid(_player) and _player.global_position.distance_to(body.global_position) < 5.0:
@@ -173,6 +188,39 @@ func _idle_look(delta: float) -> void:
 	var to := at - body.global_position
 	if Vector2(to.x, to.z).length() > 0.3:
 		body.rotation.y = lerp_angle(body.rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-2.5 * delta))
+
+
+## An errand on Market Row nobody else is on, or -1.
+func _free_errand() -> int:
+	if not shopper or WorldTime.hour() < MARKET_FROM or WorldTime.hour() > MARKET_UNTIL:
+		return -1
+	var i := randi() % Yard.ERRANDS.size()
+	for k in Yard.ERRANDS.size():
+		var at := (i + k) % Yard.ERRANDS.size()
+		if not is_instance_valid(_taken.get(at)):
+			return at
+	return -1
+
+
+func _errand_at(i: int) -> Vector3:
+	var p: Vector2 = Yard.ERRANDS[i][0]
+	return Vector3(p.x, town._gy(p.x, p.y), p.y)
+
+
+## Already about their business when the town opens: where they stand, or INF.
+func begin_errand() -> Vector3:
+	var i := _free_errand()
+	if i < 0:
+		return Vector3.INF
+	_errand = i
+	_taken[i] = self
+	return _errand_at(i)
+
+
+func _browse() -> void:
+	_wait = randf_range(20.0, 70.0)
+	var p: Vector2 = Yard.ERRANDS[_errand][1]
+	_stare = Vector3(p.x, body.global_position.y, p.y)
 
 
 func _something_old() -> Vector3:
@@ -188,9 +236,17 @@ func _something_old() -> Vector3:
 
 func _pick_target() -> void:
 	_path = PackedVector3Array()
+	if _errand >= 0:
+		_taken.erase(_errand)
+	_errand = -1
 	if town != null and is_instance_valid(town):
 		var goal := shaft_point
-		if randf() >= 0.15:
+		var errand := _free_errand() if randf() < 0.85 else -1
+		if errand >= 0:
+			_errand = errand
+			_taken[errand] = self
+			goal = _errand_at(errand)
+		elif randf() >= 0.15:
 			var old := get_tree().get_nodes_in_group("town_steles")
 			if not old.is_empty() and randf() < stillness:
 				goal = (old[randi() % old.size()] as Node3D).global_position + Vector3(randf_range(-2.5, 2.5), 0, 2.2)
