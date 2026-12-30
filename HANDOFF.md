@@ -6,6 +6,13 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
+
+- A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the
+  notice board) the view stayed up to 139 degrees off: you out of the picture, and the horizon tilting as you looked up or down. Now it sets the whole transform every frame.
+- `PlayerController._be_seen`: once keys and view are the player's again, a body left hidden is shown after 0.4 s, with a warning in the log. Photo mode's H no longer outlasts photo mode.
+- Test: `tests/view_comes_back_test.gd` (15 s). `tests/talk_view_test.gd` now checks the turn too, not only the place.
+
 ## Grass, stones and flowers that differ (Dec 30, thread "Add variety to grass, stones and flowers")
 
 - **Beyond** (`beyond_groundcover.gd`, `beyond_rocks.gd`): 18 wild flowers (6 per color group), five tall grasses, weeds, five pebble shapes. `_kind_at` gives each kind its own ragged patch, `_company` puts seedlings and chips round a parent. Same seed, so the same every time. Each kind in a cell is a draw call: `_few_kinds` allows 2 per sort and cell, and far cells share meshes. Cover alone, before to after (draws, triangles): gate 68/640k to 59/721k, meadow 81/921k to 71/1,032k, field 89/1,101k to 74/1,197k, straight down 19/1,216k to 23/1,283k, stones 28/284k to 31/329k; so 285 to 258 over five views. The draw count of one and the same view now and then reads some 115 higher (gate 61, then 175; lawn in town 291, then 344), cause unknown: compare several runs, and don't trust a single jump. Far flowers share a star and a candle whose petals take their colour from the MultiMesh's custom data (accent on layer 15, `plant_card_body`), so stems stay green. Which tall grass grows where: `TALL_IN`.
@@ -585,6 +592,7 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - `props_seated_test` also reports 19 things on main (Heart Tree twigs, stream lip, chimney smoke): not new. Do not save scripts while a picture run is loading: it stores the old town under the new files' key.
 - **Houses remade** in `town_landmarks.gd`: mushroom house, armory, stash, windmill, map tower, stargazer, backs of the bunkhouses. **Indoors**: `rails.gd` (each owner's own stair rail), `tower_things.gd` (map tower and windmill floors), `cathedral.gd` `_altar`.
 - **Look at one place in seconds**: `tests/place_studio.gd` builds only what you name: `--only=churchyard --houses=Windmill --with=cliff,ruins,stream,districts,plan,plots --grass "--view=name:x,y,z:x,y,z:fov"`; a view called `Windmill/a` is in the house's own frame. The whole town: `tests/outpost_tour.gd`.
+- **Cutting into or strapping onto a hewn block** (Dec 30): `Stones.block` never has the flat faces of the size asked for, so marks set at half its depth hang in the air. Use `Kit.block_skin` and `Kit.touch` (see `lantern_road.gd` `_tally`).
 - Traps: a material key that does not exist shows magenta in the studio; `TownMesh.hewn` does not take the `_cut` keys (use `Stones.block`); opengl3 pictures in the cloud show some flowers black.
 
 - **`draw()` of a town place runs on a worker** (`places.gd`, `TownMesh.commit_in_squares_paced`): no nodes in there, they go into `finish()`. On the main thread rings, old giants, old rooms and gardens held the loading picture 0.8 to 1 s each at the first start after an update. Longest stop there now: 0.27 s (letters cut into signs, the cliff wall's gate).
@@ -4440,8 +4448,14 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
-- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
-  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+- Dec 30, Noah: steps and hooves far too loud, late, "like from underwater". They were nearly all bass
+  (nothing over 500 Hz on wood, stone, hooves), so `build.py` now opens dull recordings up (`TONE`) and
+  makes the heel the loudest moment. Sounds start `Foley.lead()` before the foot lands; the slider "Wireless
+  speaker delay" (`speaker_delay`) adds to it. Your own feet and mount use plain players: a 3D one waits for
+  the physics tick and cuts the highs. Volume: `LEVEL` in footsteps.gd and mount_sounds.gd. Check:
+  `tests/step_contact.gd` + `.py` (records a walk and a ride; how loud, how clear, how late).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, effects at 90%): steps -51 (slow walk) to
+  -40 (sprint), hooves -44 to -37 (Dec 30); water steps about -42 to -38, wading -40 to -36, strokes -32 to -28, jumping in -27
   to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.

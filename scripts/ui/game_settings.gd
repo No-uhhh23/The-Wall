@@ -37,6 +37,7 @@ const DEFAULTS := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
 	"ambience_volume": 0.8,
+	"speaker_delay": 0.0,   # s a wireless speaker is late: steps and hooves start that much sooner (Foley.lead)
 	"window_mode": 1,   # a player from before this keeps what they had: _load
 	"vsync": true,
 	"fps_limit": 0,

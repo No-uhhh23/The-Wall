@@ -132,3 +132,24 @@ static func steps(tm: TownMesh, h: Callable, from: Vector2, to: Vector2, wide: f
 			Stones.block(tm, on(h, p.x, p.y, -0.055 + r.randf_range(-0.015, 0.015)), Vector3(l - 0.03, 0.24, 0.5 + r.randf_range(-0.06, 0.08)), key,
 				Vector3(r.randfn(0, 1.4), turn + r.randfn(0, 3.0), r.randfn(0, 1.4)), 5, 0.09)
 			x += l
+
+
+## Stones.block() that also hands back the stone's skin: its triangles in the current frame. No hewn block has
+## the flat, square faces of the size asked for, so whatever is cut in or strapped to one goes by touch().
+static func block_skin(tm: TownMesh, c: Vector3, size: Vector3, key: String, rot_deg: Vector3, rows: int, uneven: float) -> PackedVector3Array:
+	var to: TownMesh = tm if tm.stones == null else tm.stones
+	var from := (to._surf(key).v as PackedVector3Array).size()
+	Stones.block(tm, c, size, key, rot_deg, rows, uneven)
+	return tm.xf.affine_inverse() * (to._surf(key).v as PackedVector3Array).slice(from)
+
+
+## Where a line from `from` along `way` first meets a skin: the point, or null where it goes past.
+static func touch(skin: PackedVector3Array, from: Vector3, way: Vector3) -> Variant:
+	var best: Variant = null
+	var near := INF
+	for i in range(0, skin.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, way, skin[i], skin[i + 1], skin[i + 2])
+		if hit != null and from.distance_squared_to(hit) < near:
+			near = from.distance_squared_to(hit)
+			best = hit
+	return best

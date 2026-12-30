@@ -114,6 +114,8 @@ func close() -> void:
 		if is_instance_valid(n):
 			n.set("visible", true)
 	_hidden.clear()
+	if is_instance_valid(player):
+		player.visible = true      # H hid you for the picture only
 	if is_instance_valid(_was):
 		_was.make_current()
 	CharacterLook.all_awake = false
