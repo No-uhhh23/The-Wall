@@ -6,6 +6,18 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Compass, minimap and map: told by shape, few at a time (Dec 30)
+Noah is colour-blind: nothing may be told by colour alone, anywhere. `scripts/ui/mark_signs.gd` (MarkSigns) holds one
+cut-out per kind of mark (gate, town, castle, chest, key, pack, skull, mask, flag, heart, ?, X, flame, sack), used by the
+compass, the minimap and the map's pins and list. The tracked quest is the only star and the only gold; nothing else may
+look like it. A new mark: add its shape there and its kind to the marker.
+`scripts/essentials/compass_choice.gd` (CompassChoice) decides which marks the compass shows: none or one mostly, two at
+most when something is near, never more than MOST (5). Beyond with no quest, the gate home stands alone; with a quest the
+star does, and the gate joins it within 300 m or when you are badly hurt. `EssentialsHud._markers` is everything (for the
+minimap), `EssentialsHud.shown` what the compass has. Only the quest tracked in the journal gets the star (`_one_star`).
+On the map and minimap the nearest open gate wears a ring; creature country is hatched, crossed where likeliest.
+Test and picture sheet: `tests/compass_signs_test.gd`. (`hud_agree_test` fails "the rim is red" on main too, older than this.)
+
 ## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
 
 - `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
@@ -114,6 +126,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
+  the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
+  (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,
+  main.gd). A duel or a fight frees their hands. Test: market_stop_test. Close film of every movement in 1 min:
+  /mnt/project-files/overnight/tools/work_studio.gd. In any such film set `CharacterLook.all_awake`, or people rest unposed.
 - Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
   so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
   `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
@@ -236,8 +253,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   and on the quest page. Side quests and posters ask for about two levels under their creatures (list: `jobs_test -- --list`). Test: `jobs_test` (seconds).
   From level 12 the dare is two elites together (kind `pair`). A poster whose rogue moved (`was` in `bounty_data.gd`: Sable) stays as it was for whoever had taken it (`moved` in the quest's state).
 - **The visions are shadow plays** (`story/story_vision.gd`, pictures `story/vision_play.gd`, a `ShadowPlay` with the sheet's `crystal` light): the Beacon's five pictures, the Ribs' two; the endings are words on a
-  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` keeps you from harm until the whole
-  `_run` is through, also when the scene is left in the middle (`_shield`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
+  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` holds the
+  world (`WorldHold`) through the vision and the talk after it, and keeps you from harm until 3 s after `_run` is through, also when the scene is left in the middle (`_shield`). Story talks beyond keep you from
+  harm too. The Beacon's guardians are announced first and sent 5 s later (`_lull`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
   `vision_shots` (single pictures), `story_test` (the quest steps).
 - **Your own crown's castle** (`MobSpawner.garrison_level`, `MainQuest.own_castle`): until you have its Sigil its garrison stands at your level (at least 3, never over what it was); land, other castles and
   everything after the Sigil as before. `MainQuest.danger()` gives the way to the waiting story step in the board's words: on the quest page, and spoken by Odric (`_road_to_castle`; `ODRIC_ROAD`, `_GATE`,
@@ -1734,11 +1752,12 @@ timer) and fails on main as well now and then.
 Noah: "openable/closable and decorative, each house door slightly different, Lily's completely unique."
 - `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs are bare wood with ledges and braces.
 - `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
-- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
+- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; running at a shut door pushes it open without a stop (see Pushing); townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
 - Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
 - Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
 - Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
+- Pushing (Dec 30, Noah: a bit of resistance, no wait, a hand out by the handle): `DoorKeeper._push()` sends the hand out 0.3 s ahead (`PoseDriver.push(side, spot)`, both hands for a pair, none if both are full), opens the door at arm's length (`ARM`), and `Adventurer.door_drag` cuts the pace to `HEAVY` and gives it back over `GIVES` seconds: those two are the resistance. `TownDoor._clear_of()` keeps the leaf an arm ahead however fast they come. Doors that only swing towards you start sooner. Check: `tests/door_push.gd` (15 s; also takes pictures).
 - Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
@@ -3494,6 +3513,8 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- "Sleep" at any bed: `scripts/housing/bed_side.gd` (`BedSide.meets`): within 0.8 m of the bed and looking at it.
+  In a manor a door you look at comes before the chests and stands beside it (`DoorKeeper.looked_at`).
 - Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
   first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
   back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
