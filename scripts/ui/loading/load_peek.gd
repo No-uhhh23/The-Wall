@@ -19,6 +19,7 @@ const WARM_FRAMES := 12   # a reflection probe draws one side a frame
 ## Milliseconds between two pictures during a load. Each costs a few ms, and the
 ## builders wait from frame to frame: one in every frame made the load 2 s longer.
 const EVERY := 100
+var _probe := -1   # low-priority task: done once the shader queue has got past it
 ## Pixels across, counted before the upscaler. FSR 2 needs 64 (it halves the picture six times): with fewer
 ## every picture fails and prints "p_job.uavMip[i] >= mip_slice_rids.size()".
 const ACROSS := 72
@@ -94,9 +95,21 @@ func start() -> void:
 
 
 func _process(_delta: float) -> void:
-	if Time.get_ticks_msec() >= _next:
+	if Time.get_ticks_msec() < _next:
+		return
+	# A picture drawn while shaders are still being compiled waits for them, and the
+	# loading screen with it: 13.7 s on Noah's first start after an update (Dec 30).
+	# So only once the queue has got past what was asked for before (as in
+	# Pace.shaders_compiled): the work then waits on the workers, not on the screen.
+	if _probe >= 0:
+		if not WorkerThreadPool.is_task_completed(_probe):
+			return
+		WorkerThreadPool.wait_for_task_completion(_probe)
+		_probe = -1
 		render_target_update_mode = SubViewport.UPDATE_ONCE
 		_next = Time.get_ticks_msec() + EVERY
+		return
+	_probe = WorkerThreadPool.add_task(func() -> void: pass, false, "peek: queue probe")
 
 
 ## One more picture, so that the pieces put up last are in it too.
