@@ -188,7 +188,7 @@ def stair(k):
         z = ST0 - (i + .5) * run; y = FL + (i + 1) * rise
         k.board((-W, y - .03, z - .012), (STX + .03, y - .03, z - .012), run + .045, .06, 'oldwood', wear=1.8, tint=ASH * k.u(.52, .66), cross=2, step=.25); k.block((mid, y - rise / 2 - .03, z + run / 2 - .02), (w, rise - .04, .025), 'oldwood', tint=WALN * 1.4, cross=1, step=.4)
     for x in (STX, -W + .03): k.board((x, FL + .02, ST0 + .04), (x, UP - .06, ST1 - .02), .28, .05, 'oldwood', up=(1, 0, 0), wear=1.6, tint=WALN * 1.5, cross=2)
-    P = [A(STX, line(z) - .02, z) for z in np.linspace(ST0 - .02, ST1 + .02, 24)]; k.board(P[0] + [0, .98, 0], P[-1] + [0, .98, 0], .11, .07, 'oldwood', up=(0, 1, 0), wear=1.5, tint=CHERRY * 1.1, cross=2); [H.turned(k, p + [0, .05, 0], .90) for p in P[1:-1]]; H.newel(k, STX, ST0 + .06, FL, FL + 1.16)
+    P = [A(STX, line(z) - .02, z) for z in np.linspace(ST0 - .02, ST1 + .02, 24)]; k.board(P[0] + [0, .98, 0], P[-1] + [0, .98, 0], .11, .07, 'oldwood', up=(0, 1, 0), wear=1.5, tint=CHERRY * .62, cross=2); [H.turned(k, p + [0, .05, 0], .90) for p in P[1:-1]]; H.newel(k, STX, ST0 + .06, FL, FL + 1.16)
     for z, y in ((1.1, 2.9), (-.55, 3.1)): k.board((-W, y - .02, z), (-W + .20, y - .02, z), .16, .04, 'oldwood', tint=WALN * 1.5); lantern(k, (-W + .13, y, z), 1.2, BRASS, power=12)
     k.spot('stair', (mid, FL, ST0)); k.spot('stair', (mid, UP, ST1)); k.box((STX - .10, 0, -1.85), (STX + .04, 1.9, 2.05)); k.box((-W, 0, 1.0), (STX, 1.55, 1.12))
     zs = np.linspace(2.02, -1.80, 6); pal = [NIGHT, PLUM, TEAL, INK, CLAY, HONEY, CREAM, A(.30, .13, .12), A(.17, .20, .30)]
@@ -233,7 +233,7 @@ def table(k):
         k.box((-.50, 0, -.50), (.50, 1.0, .50))
         k.lathe([(.30, .925), (.305, .94), (.295, .955), (0, .957)], 'metal', 36, SOOT * 1.6)
         for sx in (-1, 1): k.board((sx * .20, .955, -.20), (sx * .20, 1.19, -.115), .045, .03, 'oldwood', up=(0, 0, 1), tint=CHERRY); k.board((sx * .20, .965, -.19), (sx * .20, .965, .19), .045, .025, 'oldwood', tint=CHERRY)
-        k.board((-.26, .985, .175), (.26, .985, .175), .045, .035, 'oldwood', tint=CHERRY * 1.1)
+        k.board((-.26, .985, .175), (.26, .985, .175), .045, .035, 'oldwood', tint=CHERRY * .7)
         # the slate on its rest: its face is what the station draws on
         c = A(0, 1.10, .03); k.spot('slab', c)
         with k.at(c, pitch=-53):

@@ -15,8 +15,8 @@ var _seen := 0.0
 
 func _init() -> void:
 	store = "runesmith"
-	warmth_seen = 0.66
-	lamp_strength = 1.5
+	warmth_seen = 0.80
+	lamp_strength = 1.9
 	day_strength = 2.1
 
 

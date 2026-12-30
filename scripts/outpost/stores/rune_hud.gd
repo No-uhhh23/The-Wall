@@ -7,7 +7,7 @@ func _draw() -> void:
 		return
 	var k := size.y / 720.0
 	var mid := size.x * 0.5
-	_shade(0.0, 130 * k, 0.75, 0.0)
+	_shade(0.0, 150 * k, 0.95 if station.step == "done" else 0.75, 0.0)
 	_shade(size.y - 150 * k, size.y, 0.0, 0.8)
 	var n: int = station.lines.size()
 	for i in n:
