@@ -363,8 +363,8 @@ func burn(c: Vector3, wide: Vector2, many: int, tall: float) -> ShaderMaterial:
 	embers.initial_velocity_min = 0.35
 	embers.initial_velocity_max = 0.9
 	embers.gravity = Vector3(0.1, 0.12, 0)
-	embers.emitting = true
 	add_child(embers)
+	embers.emitting = true
 	return flames
 
 

@@ -8,7 +8,7 @@ from kit import decimate
 
 BLUE, OCHRE, CHALK, WINE, MOSSY, TAR = A(.13, .19, .31), A(.60, .40, .13), A(.56, .52, .45), A(.31, .10, .10), A(.19, .25, .15), A(.10, .10, .12)
 SUITS = ['wallwarden', 'argent_bastion', 'sunforged', 'outrider', 'gravewatch', 'bogiron', 'stormcrag']
-MAIL = A(.215, .215, .225)
+MAIL = A(.37, .37, .385)
 MATS = {0: 'metal', 1: 'linen', 2: 'leather', 3: 'glaze', 4: 'linen', 5: 'glaze', 6: 'wax', 7: 'damask'}      # tailor.KIND
 _book = None
 
