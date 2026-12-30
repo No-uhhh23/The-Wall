@@ -341,6 +341,12 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   baked (`tests/loot_bake.gd`: run it after adding one). A blow also shuts shops, stash, mount shop and songbook beyond
   (`PlayerAssist._shut_counters`), and clicks and page keys pressed just after a blow shut a page are swallowed
   (`GameMenu._late`). Tests: `tests/sip_test.gd`; `tests/fight_lessons_test.gd` needs a window (headless it fails 9 checks).
+- **The quick slot (Dec 30, Noah's ask).** One potion or food ready at a key, right of the four ability slots: `scripts/ui/quick_slot.gd`
+  (what is in it: `current`, `choices`, `next`, `put`; and its picture, drawn by `SkillBar.quick`). 5 (or R, d-pad up) uses it
+  (`PlayerAssist.quick_use`, action still named `quick_heal`), F (LB + d-pad right) puts the next one in, the pack has a button for it.
+  Weapon slots moved from 5-8 to 6-9 for it. Saved as `PlayerData.quick_item`; empty = the healing item that fits the wound, as before.
+  A picked one that is used up is stood in for by the best of the same sort. New: mana vials (`"mana"` in an item's stats, `Sip` lets it flow back),
+  sold wherever both tonics are. Heart or star plus a word, never colour alone. Test: `tests/quick_slot_test.gd`.
 - **A parry is timed, not hammered (item 98).** A guard raised again less than 0.45 s after the last one came down only blocks
   (`Combatant.GUARD_RESTS_MSEC`, `_guard_rested`); a parry clears the wait; a guard that
   stood 0.45 s may be let go and raised again at once, but only once in 1.2 s (`GUARD_SPARED_MSEC`); and drawing the weapon into the guard doesn't count as
@@ -5218,7 +5224,7 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - `PlayerData.weapon_sets` / `active_set`: the worn set lives in `equipment`, its own entry stays `{}`; use `hands_of()`,
   `switch_set()`, `owns()` and `has_room()` instead of reading the arrays. Old saves get one set and the 42 spaces; a bag
   that is already over-full keeps everything.
-- `WeaponSwap` (on the player, X or 5 to 8, d-pad right) waits for a swing, roll or stagger to end. It calls
+- `WeaponSwap` (on the player, X or 6 to 9, d-pad right) waits for a swing, roll or stagger to end. It calls
   `Combatant.on_weapon_swap()` if that exists. `WeaponStrip` is the row over the health bar, hidden with one slot.
 - Waiting weapons hang on the body: `Equipment.set_ready_weapons()`, one on the back and one at the hip where free.
 - A full pack is really full: loot that does not fit stays lying in the light (`loot_bag.gd`). Your own fallen pack always

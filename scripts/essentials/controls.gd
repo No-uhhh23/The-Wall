@@ -32,16 +32,17 @@ const ACTIONS := [
 	["lock_on", "Lock on / let go", "Fighting", [["key", KEY_Q], ["mouse", MOUSE_BUTTON_MIDDLE]], [JOY_BUTTON_RIGHT_STICK]],
 	["lock_prev", "Locked on: target to the left", "Fighting", [["mouse", MOUSE_BUTTON_WHEEL_UP]], ["-rx"]],
 	["lock_next", "Locked on: target to the right", "Fighting", [["mouse", MOUSE_BUTTON_WHEEL_DOWN]], ["+rx"]],
-	["quick_heal", "Quick heal", "Fighting", [["key", KEY_R]], [JOY_BUTTON_DPAD_UP]],
+	["quick_heal", "Use the quick slot (potion)", "Fighting", [["key", KEY_5], ["key", KEY_R]], [JOY_BUTTON_DPAD_UP]],
+	["quick_next", "Next potion in the quick slot", "Fighting", [["key", KEY_F]], []],
 	["skill_1", "Ability 1", "Fighting", [["key", KEY_1]], []],
 	["skill_2", "Ability 2", "Fighting", [["key", KEY_2]], []],
 	["skill_3", "Ability 3", "Fighting", [["key", KEY_3]], []],
 	["skill_4", "Ability 4", "Fighting", [["key", KEY_4]], []],
 	["swap_weapon", "Next weapon", "Fighting", [["key", KEY_X]], [JOY_BUTTON_DPAD_RIGHT]],
-	["weapon_slot_1", "Weapon slot I", "Fighting", [["key", KEY_5]], []],
-	["weapon_slot_2", "Weapon slot II", "Fighting", [["key", KEY_6]], []],
-	["weapon_slot_3", "Weapon slot III", "Fighting", [["key", KEY_7]], []],
-	["weapon_slot_4", "Weapon slot IV", "Fighting", [["key", KEY_8]], []],
+	["weapon_slot_1", "Weapon slot I", "Fighting", [["key", KEY_6]], []],
+	["weapon_slot_2", "Weapon slot II", "Fighting", [["key", KEY_7]], []],
+	["weapon_slot_3", "Weapon slot III", "Fighting", [["key", KEY_8]], []],
+	["weapon_slot_4", "Weapon slot IV", "Fighting", [["key", KEY_9]], []],
 	["loot_pickup", "Take a pack", "Fighting", [["key", KEY_E]], [JOY_BUTTON_Y]],
 	["duel_challenge", "Challenge to a duel", "Duels", [["key", KEY_G]], [JOY_BUTTON_X]],
 	["duel_accept", "Accept a duel", "Duels", [["key", KEY_Y]], [JOY_BUTTON_DPAD_LEFT]],
@@ -67,7 +68,7 @@ const PAD_ONLY := {
 ## Pressed while LB is held (Essentials sends the action; the button alone keeps its own job).
 const HOLD := JOY_BUTTON_LEFT_SHOULDER
 const HELD := {JOY_BUTTON_A: "skill_1", JOY_BUTTON_B: "skill_2", JOY_BUTTON_X: "skill_3", JOY_BUTTON_Y: "skill_4",
-		JOY_BUTTON_DPAD_UP: "call_mount", JOY_BUTTON_DPAD_DOWN: "songbook", JOY_BUTTON_DPAD_LEFT: "aim_view"}
+		JOY_BUTTON_DPAD_UP: "call_mount", JOY_BUTTON_DPAD_DOWN: "songbook", JOY_BUTTON_DPAD_LEFT: "aim_view", JOY_BUTTON_DPAD_RIGHT: "quick_next"}
 
 ## Picks and leaves in every menu. The engine only gives these to the keyboard.
 const PAD_UI := {"ui_accept": [JOY_BUTTON_A], "ui_cancel": [JOY_BUTTON_B]}

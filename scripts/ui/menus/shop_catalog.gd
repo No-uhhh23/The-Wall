@@ -81,7 +81,7 @@ const SHOPS := [
 	{"id": "apothecary", "keeper": "Lily", "title": "Moss & Wildflower  ·  apothecary", "building": "Apothecary",
 		"class": "apothecary", "sex": "female",
 		"greeting": "Drink it slowly. Or quickly, if something is chewing on you.",
-		"sells": [{"ids": [&"minor_tonic", &"greater_tonic", &"hearthbread"]}], "stock_size": 3,
+		"sells": [{"ids": [&"minor_tonic", &"greater_tonic", &"minor_mana_vial", &"greater_mana_vial", &"hearthbread"]}], "stock_size": 5,
 		"buys": ["consumable", "loot"], "buy_rate": 0.5},
 	{"id": "bakery", "keeper": "Pell", "title": "Crust & Crumb  ·  bakery", "building": "Bakery",
 		"greeting": "Fresh this morning. Well. This morning somewhere.",
@@ -125,7 +125,7 @@ const SHOPS := [
 	# Lily's help in the shop. When you are Lily she is the one who still sells tonics.
 	{"id": "stall_brews", "keeper": "Linnet", "title": "Moss & Wildflower  ·  tonics", "building": "Apothecary", "staff": true, "at": Vector3(-2.0, 0.06, 2.2),      # by the window seat, out of Lily's way
 		"greeting": "Two for the road, one for the way back.",
-		"sells": [{"ids": [&"minor_tonic", &"greater_tonic"]}], "stock_size": 2,
+		"sells": [{"ids": [&"minor_tonic", &"greater_tonic", &"minor_mana_vial", &"greater_mana_vial"]}], "stock_size": 4,
 		"buys": ["consumable"], "buy_rate": 0.5},
 ]
 
