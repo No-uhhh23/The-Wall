@@ -145,7 +145,7 @@ def gallery(k):
     k.box((-OW - .2, 0, -HZ), (OW + .2, O0, -D + .42)); y = O0 + .005
     for x in (-1.15, 1.15):                                                      # leather to rest an elbow on
         with k.at((x, y, -D + .22)): k.cushion(.62, .24, .035, 'leather', HIDE * 1.15, puff=.3); [k.ball((sx * .27, .022, sz * .085), .009, 'metal', 1, BRASS) for sx in (-1, 0, 1) for sz in (-1, 1)]
-    with k.at((0, y, -D + .16)):                                                 # the block the ten arrows stand in
+    with k.at((-.72, y, -D + .10)):                                              # the block the ten arrows stand in
         k.block((0, .045, 0), (.52, .09, .13), 'oldwood', wear=1.6, tint=OAK * .7, r=.012, cross=3)
         for i in range(10):
             with k.group('Arrow%d' % i, ((i - 4.5) * .048, .06, 0)), k.at(((i - 4.5) * .048, .84, k.u(-.01, .01)), roll=-90 + k.u(-2, 2), pitch=k.u(-2, 2)): arrow(k, .78, PALE, RUST * 1.2, head=False, band=RUST)
@@ -170,6 +170,17 @@ def gallery(k):
         k.tube([(i, .39 + .0 * i, 0) for i in np.linspace(-.13, .13, 20)], .058 * (1 + .05 * np.sin(np.arange(20) * 2.2)), 'leather', 16, n=20, tint=RUST * .9)
         with k.group('String', (0, .2, .03)): k.tube([(x[1], yy[1], .03), (0, yy[1] - .02, .035), (x[-2], yy[-2], .03)], .0075, 'glaze', 8, n=24, tint=hexc('dff7e6'), emit=1., gloss=1.5)
         for x_ in (-1.2, -.4, .4, 1.2): k.lamp((x_, .12, .28), (1, 1, 1), 5, kind='magic', size=.10)
+
+
+def hands(k):
+    """One's own, only there while one shoots (range_station.gd): the left round the bow, the right on the string.
+    Modelled where they are held, so that they are lit as they will be."""
+    from smithing import glove
+    p = (.12, 1.50, -4.31)
+    with k.group('BowHand', p), k.at(p, roll=90, scale=(1, -1, 1)): glove(k, 0., .015, (-.24, -.30, .52), A(.33, .29, .22))
+    p = (.12, 1.50, -3.86)
+    with k.group('PullHand', p), k.at(p, roll=90): glove(k, 0., .006, (-.12, -.30, .36), HIDE * 1.15)
+    k.spot('bow', (.12, 1.50, -4.31))
 
 
 # ------------------------------------------------------------------ right: what is for sale
@@ -482,4 +493,4 @@ def litter(k):
 
 def make(k):
     shell(k); gallery(k); bowwall(k); counter(k); corner(k); hearth(k); steambox(k); bench(k); goose_bed(k); horse(k); runner(k); speartree(k); arrowstand(k); arbalest(k); front(k); overhead(k); litter(k)
-    k.spot('keeper', (3.05, FL, -.05)); k.spot('range', (0, FL, -D + .80))
+    hands(k); k.spot('keeper', (3.05, FL, -.05)); k.spot('range', (0, FL, -D + .80))
