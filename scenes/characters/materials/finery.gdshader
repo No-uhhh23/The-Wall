@@ -40,6 +40,7 @@ varying float v_gloss;   // highlight tightness
 varying float v_spec;    // highlight strength
 varying float v_rim;
 varying float v_round;   // how much the light turns with the folds
+varying float v_edge;    // how far the cloth itself turns away, whatever its weave does
 varying flat float v_fine;
 varying flat float v_wear;
 varying flat float v_hang;
@@ -88,6 +89,7 @@ float relief(vec2 uv, float d, float tw, int pat) {
 }
 
 void fragment() {
+	v_edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
 	vec3 base = dark_floor(pow(max(COLOR.rgb, 0.0), vec3(2.2)), 0.065);
@@ -269,7 +271,7 @@ void light() {
 	float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), v_gloss);
 	// Metal, gems and hard leather glint in a crisp shape; cloth only lightens softly.
 	s = mix(s * s * 0.5, smoothstep(0.42, 0.58, s), smoothstep(0.2, 0.5, v_spec)) * v_spec * amount;
-	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim = mix(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), v_edge, v_round);   // or every thread at the rim lights up by itself
 	rim = smoothstep(0.74, 0.88, rim) * mix(fade, amount, 0.7) * v_rim;
 	SPECULAR_LIGHT += lc * (vec3(s) + rim_color.rgb * rim);
 }
