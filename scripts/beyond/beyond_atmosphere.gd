@@ -115,9 +115,6 @@ func _ready() -> void:
 		# triangles (Dec 22 count) for shadows smaller than a pixel through the haze.
 		# Splits end at 21, 60, 150 and 300 m, so near shadows stay as sharp as before.
 		sun.directional_shadow_max_distance = 300.0
-		# A sun of any width makes the engine blur shadows by distance with a dither: with the sun low
-		# whole shaded courts turned into speckle, half lit. Tests: arrival_shots --gate=sunscar_mesa.
-		sun.light_angular_distance = 0.0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_split_1 = 0.07
 		sun.directional_shadow_split_2 = 0.2
