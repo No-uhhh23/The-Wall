@@ -257,7 +257,7 @@ static func _straight(line: String, hand: bool) -> Array:
 	t.font_size = 100
 	t.pixel_size = 0.01
 	t.depth = 1.0
-	# Few, straight strokes: cut with a chisel. (The heavy 3 loses its face at 4: carved_digits_test.gd tries every letter.)
+	# Few, straight strokes: cut with a chisel. (The heavy 3 loses its face at 4: carved_letters_test.gd tries every letter.)
 	t.curve_step = 5.0 if hand and "3" in line else 4.0
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var arrays := t.get_mesh_arrays()
