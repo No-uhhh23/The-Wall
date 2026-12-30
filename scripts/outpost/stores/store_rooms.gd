@@ -26,6 +26,7 @@ const HOURS := [
 var store := ""
 var warmth_seen := 0.42         # how much of the lamps' own colour the eye takes in (lamp_tone; Lily's 0.42)
 var lamp_strength := 1.0
+var day_strength := 1.0         # how much daylight the windows let in
 var house: Node3D               # the town's house this is the inside of
 var spots := {}                 # name -> Array of Vector3, in this space
 var parts := {}                 # name -> Node3D that moves by itself
@@ -164,7 +165,7 @@ func _set_light() -> void:
 	var own := _own_light()
 	for m in _mats:
 		m.set_shader_parameter("lamp_light", Vector3.ONE * lamp * lamp_strength)
-		m.set_shader_parameter("sky_light", Vector3(sky.r, sky.g, sky.b))
+		m.set_shader_parameter("sky_light", Vector3(sky.r, sky.g, sky.b) * day_strength)
 		m.set_shader_parameter("brew_light", own[0])
 		m.set_shader_parameter("magic_light", own[1])
 	for e: Array in _lamps:

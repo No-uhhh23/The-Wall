@@ -25,6 +25,7 @@ func _init() -> void:
 	store = "emberforge"
 	warmth_seen = 0.62
 	lamp_strength = 1.25
+	day_strength = 1.9
 
 
 func _furnish() -> void:
@@ -36,6 +37,7 @@ func _furnish() -> void:
 	people_lamp(Vector3(-1.5, 2.7, 1.9), 5.0, Color(1.0, 0.76, 0.50), 1.2)
 	people_lamp(Vector3(-2.6, 2.4, -1.6), 4.6, Color(1.0, 0.76, 0.50), 0.8)
 	people_lamp(Vector3(3.4, 1.3, 2.4), 2.6, Color(0.60, 0.46, 1.0), 0.9)
+	people_lamp(Vector3(0.6, 2.2, 2.6), 3.6, Color(1.0, 0.76, 0.50), 1.0)      # and the inside of the front door
 	steam(spots.steam[0], Vector2(0.5, 0.5), Color(0.85, 0.88, 0.95), 0.16)
 	motes(70, 3.8, Color(1.0, 0.72, 0.42))
 	TownMesh.Underfoot.patch(self, Transform3D(Basis(), Vector3(0, 0.07, 0)), Vector2(5.1, 4.1), "stone")
@@ -158,7 +160,7 @@ func _own_light() -> Array:
 func _alive(delta: float) -> void:
 	_blaze = lerpf(_blaze, blaze, 1.0 - exp(-delta * 5.0))
 	_close = lerpf(_close, close, 1.0 - exp(-delta * 4.0))
-	glow("Coals", COALS * (0.46 + 0.16 * _blaze) * (1.0 - 0.5 * _close))
+	glow("Coals", COALS * (0.46 + 0.16 * _blaze) * (1.0 - 0.62 * _close))
 	glow("Stone", STONE * (0.75 + 0.25 * sin(_t * 0.8)))
 	glow("Hot", iron(heat) * 0.9)
 	_fire.set_shader_parameter("level", (0.75 + 0.3 * _blaze) * (1.0 - 0.4 * _close))

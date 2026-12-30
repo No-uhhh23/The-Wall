@@ -21,20 +21,36 @@ def soot(V):
     V = A(V).reshape(-1, 3); q = np.exp(-(((V - [4.6, 2.6, .3]) / [1.5, 2.2, 1.6]) ** 2).sum(1)); return np.clip(1 - .80 * q - .26 * np.clip((V[:, 1] - 3.4) / 2.4, 0, 1), .25, 1)[:, None]
 
 
-def masonry(k, side, y0, y1, holes, seed):
+RAIL = 1.62                          # stone below it, limewash and timber above
+BARE = {'back': [(1.05, 2.35, 3.05, 4.1), (-4.9, -4.35, 1.7, 2.5)], 'left': [(-.62, .5, 3.5, 4.15), (3.0, 4.0, 1.68, 2.35)], 'front': [(-2.2, -1.2, 2.9, 3.75), (1.2, 2.5, 1.68, 2.3)]}
+
+
+def studs(k, side):
+    """The rail on top of the stones, posts up to the plate, and a brace here and there."""
+    o = R.inward(side); L = D if side == 'left' else W; H = openings(side); T_ = CHAR * 1.9
+    cuts = sorted((a, b) for a, b, c, d in H if c < RAIL < d); u = -L
+    for a, b in cuts + [(L, L)]:
+        if a - u > .1: q = R.pt(side, [u, a], [RAIL, RAIL], .035); k.board(q[0], q[1], .17, .11, 'walnut', up=o, wear=2.2, tint=T_, cross=2)
+        u = b
+    posts = {'back': (-4.98, -2.55, -.88, .92, 2.62, 4.72), 'left': (-3.98, -1.35, 1.35, 3.98), 'front': (-4.98, -2.58, -1.12, 1.12, 2.58, 4.98)}[side]
+    for i, p in enumerate(posts): q = R.pt(side, [p, p + k.u(-.02, .02)], [RAIL + .08, 4.20], .03); k.board(q[0], q[1], k.u(.15, .19), .10, 'walnut', up=o, wear=2.2, tint=T_ * k.u(.9, 1.1), cross=2)
+    for a, b in {'back': ((-2.5, -1.9),), 'left': ((1.4, 1.25 + .7),), 'front': ((2.64, 3.05),)}[side]: q = R.pt(side, [a, b], [3.35, 4.18], .03); k.board(q[0], q[1], .13, .08, 'walnut', up=o, wear=2.2, tint=T_, cross=2)
+
+
+def masonry(k, side, y0, y1, holes, seed, big=1., ragged=False):
     """Cut stones laid in courses, each a little proud of its mortar and dressed by hand."""
     g = np.random.default_rng(seed); W_ = R.hd if side in ('left', 'right') else R.hw; y = y0; i = 0; o = R.inward(side)
     tones = [A(.455, .425, .39), A(.43, .405, .38), A(.475, .44, .40), A(.44, .405, .37), A(.425, .40, .385)]
     while y < y1 - .05:
-        h = min(g.uniform(.20, .34), y1 - y); h = y1 - y if y1 - y - h < .12 else h; i += 1; u = -W_ + .02 - g.uniform(0, .4)
+        h = min(g.uniform(.20, .34) * big * (1 if g.random() > .25 else .72), y1 - y); h = y1 - y if y1 - y - h < .12 else h; i += 1; u = -W_ + .02 - g.uniform(0, .4)
         spans = [(-W_ + .02, W_ - .02)]
         for a, b, c, d in holes:
             if y + h > c + .02 and y < d - .02: spans = [q for s in spans for q in ((s[0], min(s[1], a)), (max(s[0], b), s[1])) if q[1] - q[0] > .04]
         while u < W_:
-            l = g.uniform(.30, .72) * (1.25 if h > .28 else 1.); lo, hi = u, u + l; u += l
+            l = g.uniform(.26, .78) * (1.3 if h > .30 else 1.) * big ** .5; lo, hi = u, u + l; u += l
             for a, b in spans:
                 p, q = max(lo, a), min(hi, b)
-                if q - p < .035: continue
+                if q - p < .035 or ragged and g.random() < .30: continue
                 n, m = max(4, int((q - p) / .17) + 3), 4; e = lambda n_, L: np.r_[0, .016 / L, np.linspace(.12, .88, n_ - 4) if n_ > 4 else [.5], 1 - .016 / L, 1]
                 X, Y = np.meshgrid(p + .006 + (q - p - .012) * np.clip(e(n + 1, q - p), 0, 1), y + .006 + (h - .012) * np.clip(e(m + 1, h), 0, 1)); nx, ny = X.shape[1], X.shape[0]
                 rim = np.zeros_like(X); rim[1:-1, 1:-1] = 1.; sd = int(g.integers(9999)); lift = g.uniform(.014, .042); V0 = np.stack([X, Y, X * 0], -1).reshape(-1, 3)
@@ -45,10 +61,16 @@ def masonry(k, side, y0, y1, holes, seed):
 
 
 def shell(k):
-    mortar = lambda V: np.clip(A(.27, .245, .23) * soot(V), 0, 1)
+    def mortar(V):
+        V = A(V).reshape(-1, 3); lime = np.clip((V[:, 1:2] - RAIL + .1) * 9, 0, 1) * (V[:, 0:1] < W - .3); n = noise3(V, 91, 1.1)[:, None]; m = noise3(V, 92, 3.1)[:, None]
+        wash = A(.56, .52, .455) * (1 + .10 * n + .07 * m) * (1 - .22 * np.clip(1 - (V[:, 1:2] - RAIL) / .5, 0, 1)); return np.clip(lerp(A(.27, .245, .23), wash, lime) * soot(V), 0, 1)
     for i, s in enumerate(('front', 'back', 'left', 'right')):
         gable = s in ('left', 'right'); R.wall(k, s, openings(s), 'plaster', mortar, step=.22, top=roofline if gable else (lambda u: np.full_like(u, EAVES)))
-        masonry(k, s, FLOOR, 4.18, openings(s), 300 + i)
+        if s == 'right': masonry(k, s, FLOOR, 4.18, openings(s), 300 + i)
+        else:
+            masonry(k, s, FLOOR, RAIL - .06, openings(s), 300 + i, 1.45)
+            for j, (u0, u1, y0, y1) in enumerate(BARE.get(s, [])): masonry(k, s, y0, y1, openings(s) + [(-9, u0, 0, 9), (u1, 9, 0, 9)], 330 + i * 7 + j, 1., True)      # where the limewash has come away
+            studs(k, s)
         q = R.pt(s, [-D if gable else -W, D if gable else W], [4.27, 4.27], .05); k.board(q[0], q[1], .20, .13, 'walnut', up=R.inward(s), wear=2.4, tint=CHAR * 1.5, cross=2)      # the wall plate
         if gable:                                                               # boards up into the gable
             u = -D + .03
@@ -157,7 +179,7 @@ def hearth(k):
     k.block((x1 - .10, top + .16, z), (.22, .52, 2.3), 'stone', tint=(.16, .14, .14), along=2, cross=2); strap(k, [(x0 - .103, top + .06, z0 - .07), (x0 - .103, top + .06, z1 + .07)], .06, .009, BLACK, 15, (-1, 0, 0))
     k.block((x, top - .02, z), (1.7, .05, 2.2), 'stone', tint=(.09, .08, .08), cross=0)
     hot = lambda u: float(np.clip(1.25 - 1.35 * u, 0, 1)); 
-    with k.group('Coals', (x, top, z)): coals(k, (x, top + .015, z), .62, .92, .135, 520, hot); coals(k, (x, top + .10, z), .30, .42, .07, 90, lambda u: 1., (.018, .034))
+    with k.group('Coals', (x, top, z)): coals(k, (x, top + .015, z), .62, .92, .135, 620, hot, (.014, .046)); coals(k, (x, top + .10, z), .30, .42, .07, 90, lambda u: 1., (.018, .034))
     k.spot('coals', (x, top + .13, z)); k.box((x0 - .12, 0, z0 - .06), (x1, 1.0, z1 + .06))
     for dx, dz, e in ((-.1, -.3, 30), (-.12, .3, 30), (.12, 0, 38)): k.lamp((x + dx, top + .34, z + dz), (1, 1, 1), e * 1.5, kind='brew', size=.16)
     k.lamp((x0 - .10, 1.22, z), (1, 1, 1), 34, kind='brew', size=.2)
@@ -233,18 +255,18 @@ def bellows(k):
 def anvil(k):
     ax, _, az = ANVIL
     with k.at((ax, FLOOR, az), yaw=0):
-        g = np.linspace(0, 2 * np.pi, 40, endpoint=False); k.limb([(0, 0, 0), (0, .28, 0), (.0, .50, 0)], [.335, .315, .305], 30, tint=(.40, .35, .31), ridge=.05); k.lathe([(0, .498), (.30, .498), (.312, .492)], 'slice', 30, (.50, .44, .38)) if False else None
-        k.lathe([(0, .505), (.285, .505), (.308, .492), (.312, .47)], 'walnut', 30, OAK * .95, flip=None)
+        g = np.linspace(0, 2 * np.pi, 40, endpoint=False); k.lathe([(.345, 0), (.335, .06), (.318, .28), (.312, .47)], 'wood', 30, OAK * .80, wob=.05, flip=None)
+        q = np.linspace(0, 2 * np.pi, 37); C = np.r_[[[0, .505, 0]], np.c_[np.cos(q) * .296, q * 0 + .503, np.sin(q) * .296], np.c_[np.cos(q) * .312, q * 0 + .47, np.sin(q) * .312]]; k.add(C, [[0, j + 2, j + 1] for j in range(36)] + [[1 + j, 2 + j, 38 + j] for j in range(36)] + [[2 + j, 39 + j, 38 + j] for j in range(36)], .5 + C[:, [0, 2]] * 1.5, 'slice', (.62, .54, .46), flip=None, crease=40.)
         for y in (.10, .40): k.lathe([(.322, y - .022), (.330, y - .018), (.330, y + .018), (.322, y + .022), (.29, y + .02), (.29, y - .02), (.322, y - .022)], 'metal', 36, SOOT, flip=None); k.ball((.33, y, 0), (.02, .03, .03), 'metal', 1, SOOT * 1.4)
         with k.at((0, .505, 0), yaw=8):                                        # face along X, horn toward -X... the smith stands at +Z
-            def loft(rows, mat='metal', tint=SOOT * 1.55, **kw):
+            def loft(rows, mat='metal', tint=SOOT * 1.15, **kw):
                 V = []
                 for y, x0, x1, w, r in rows:
                     c = [(x0 + r, -w), (x1 - r, -w), (x1, -w + r), (x1, w - r), (x1 - r, w), (x0 + r, w), (x0, w - r), (x0, -w + r)]; V.append([(p[0], y, p[1]) for p in c])
-                V = A(V); V = np.concatenate([V, V[:, :1]], 1); n, m = V.shape[:2]; per = np.linspace(0, 1.1, m); k.add(V.reshape(-1, 3), quads(n, m), np.stack(np.broadcast_arrays(per[None], np.cumsum(np.r_[0, np.linalg.norm(np.diff(V, axis=0), axis=2).mean(1)])[:, None]), -1).reshape(-1, 2), mat, tint, flip=None, crease=38., gloss=1.2, **kw)
+                V = A(V); V = np.concatenate([V, V[:, :1]], 1); n, m = V.shape[:2]; per = np.linspace(0, 1.1, m); k.add(V.reshape(-1, 3), quads(n, m), np.stack(np.broadcast_arrays(per[None], np.cumsum(np.r_[0, np.linalg.norm(np.diff(V, axis=0), axis=2).mean(1)])[:, None]), -1).reshape(-1, 2), mat, tint, flip=None, crease=38., gloss=.55, **kw)
                 T_ = np.vstack([V[-1, :8], [V[-1, :8].mean(0)]]); return k.add(T_, [[i, 8, (i + 1) % 8] for i in range(8)], T_[:, [0, 2]], mat, lerp(A(tint), STEEL, .75), flip=True if False else None, N=np.repeat([[0, 1., 0]], 9, 0), gloss=1.7)
             loft([(0, -.17, .17, .13, .02), (.035, -.17, .17, .13, .02), (.055, -.14, .14, .105, .03), (.10, -.105, .105, .07, .03), (.14, -.10, .10, .062, .03), (.18, -.125, .13, .07, .025), (.215, -.20, .20, .078, .012), (.300, -.215, .235, .080, .010), (.306, -.21, .23, .075, .010)])
-            q = np.linspace(0, 1, 16); k.tube(np.c_[-.205 - q * .27, .262 + .022 * q ** 1.6, q * 0], .066 * np.sqrt(np.clip(1 - q ** 1.7, .015, 1)), 'metal', 18, n=20, tint=SOOT * 1.9, gloss=1.5)
+            q = np.linspace(0, 1, 16); k.tube(np.c_[-.205 - q * .27, .262 + .022 * q ** 1.6, q * 0], .066 * np.sqrt(np.clip(1 - q ** 1.7, .015, 1)), 'metal', 18, n=20, tint=SOOT * 1.4, gloss=.7)
             k.block((.262, .288, 0), (.09, .030, .13), 'metal', tint=SOOT * 1.7, r=.006); k.block((.265, .3035, .03), (.022, .003, .022), 'metal', tint=(.03, .03, .03))
             H = flamemark(.10, .10); 
             with k.at((0, .255, .079)): k.relief(.085, .085, H * .35, 'metal', SOOT * 2.0, res=.004, keep=.6, cut=.001)
