@@ -35,6 +35,7 @@ var _eye := Vector3.INF
 const SIDE := 0.62           # metres to the right of your own back
 var _side := SIDE
 var _arm: CameraArm
+var _unseen := 0.0           # seconds you walk about hidden
 
 
 func _ready() -> void:
@@ -142,6 +143,23 @@ func _process(delta: float) -> void:
 	var turn := lock_turn * (atan(_side / (_arm.arm.spring_length + lock_gap)) + 0.03) if lock_turn > 0.001 else 0.0
 	pivot.rotation = Vector3(lerpf(_pitch + lock_tilt, clampf(_pitch, -0.9, -0.55), _fallen), _yaw + turn, 0.0)
 	_arm.place(delta, _side * (1.0 - eye_blend) * (1.0 - _fallen))
+	_be_seen(delta)
+
+
+## Some work and scenes hide you while another camera looks. Whatever goes wrong there: once the keys and the view are
+## yours again, so is your body.
+func _be_seen(delta: float) -> void:
+	var look: Node3D = body.look if is_instance_valid(body.look) else null
+	if (body.visible and (look == null or look.visible)) or not is_physics_processing() or not camera.is_current():
+		_unseen = 0.0
+		return
+	_unseen += delta
+	if _unseen > 0.4:
+		_unseen = 0.0
+		push_warning("The player was left hidden: shown again.")
+		body.visible = true
+		if look:
+			look.visible = true
 
 
 ## What the view turns about while you lie there: a little this side of you, so you and whoever stands over you are clear of the words.
