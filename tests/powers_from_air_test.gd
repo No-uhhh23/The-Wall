@@ -93,6 +93,29 @@ func _run() -> void:
 		var level := SkillAbilities._lance_foes(caster, caster.aim_dir()).has(m)
 		ok(not level and SkillAbilities._lance_foes(caster, SkillAbilities.aim_dir_steep(caster)).has(m), "a wolf 9 m off up a slope is in the lance's way, %s" % ("locked on" if lock else "without a lock"))
 	hill.free()
+	# A hump that leaves only the locked foe's head free: the lance goes for the head.
+	var bump := StaticBody3D.new()
+	var lump := CollisionShape3D.new()
+	lump.shape = BoxShape3D.new()
+	(lump.shape as BoxShape3D).size = Vector3(6, 4, 0.4)
+	bump.add_child(lump)
+	world.add_child(bump)
+	p.global_position = Vector3(0, 0.05, 0)
+	m.global_position = Vector3(0, 1.0, -9)
+	who.lock_target = m
+	var eye := p.global_position.y + 1.3
+	var at_middle := lerpf(eye, Combat.aim_point_of(m).y, 1.0 / 3.0)
+	var at_head := lerpf(eye, m.global_position.y + load("res://scripts/combat/cover.gd").head_height(m), 1.0 / 3.0)
+	bump.position = Vector3(0, (at_middle + at_head) / 2.0 - 2.0, -3)
+	await physics_frame
+	await physics_frame
+	m.global_position = Vector3(0, 1.0, -9)
+	ok(SkillAbilities._lance_foes(caster, SkillAbilities.aim_dir_steep(caster)).has(m), "a wolf of which only the head shows is hit")
+	bump.position.y += 3.0
+	await physics_frame
+	await physics_frame
+	ok(not SkillAbilities._lance_foes(caster, SkillAbilities.aim_dir_steep(caster)).has(m), "a wolf wholly behind the hump is not")
+	bump.free()
 	# The lance again and again from above: as with arrows the wolf leaves and heals.
 	_learn_all("water")
 	var lance: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == "tidal_lance")[0]
