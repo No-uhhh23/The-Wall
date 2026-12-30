@@ -301,6 +301,40 @@ func _room() -> void:
 	await _talk(a, "a fire at your shoulder")
 	ok(p.global_position.distance_to(Vector3(0, p.global_position.y, 0)) < 0.1, "nobody bumps into the body of a flame")
 	fire.free()
+	# A first line that nobody says: the face comes with the first one that somebody does, and stays with what you think.
+	box.say([["", "It's warm."], ["Odric", "Must have been the sun."], ["", "He says it before I can."]])
+	var shown := []
+	for i in 3:
+		await _frames(int(fps))
+		shown.append(box._view.on)
+		box._finish_typing()
+		box._advanced.emit()
+	ok(shown == [false, true, true], "a talk that begins with nobody's line shows the face from the second on: %s" % [shown])
+	await _frames(int(fps * 2.0))
+	# One line, and then one more after a pause, is no talk.
+	shown = []
+	for i in 2:
+		box.say([["Odric", "Mind the step."]])
+		await _frames(int(fps))
+		shown.append(box._view.on)
+		box._finish_typing()
+		box._advanced.emit()
+		await _frames(int(fps))
+	ok(shown == [false, false], "single lines leave the view alone: %s" % [shown])
+	# The mouse takes the view back, for the whole of the talk.
+	box.say([["Odric", "One."], ["Odric", "Two."], ["Odric", "Three."]])
+	await _frames(int(fps))
+	ctl._yaw += 0.2
+	await _frames(3)
+	shown = [box._view.on]
+	for i in 3:
+		box._finish_typing()
+		box._advanced.emit()
+		await _frames(int(fps * 0.5))
+		shown.append(box._view.on)
+	ok(not true in shown, "looking round yourself ends it for this talk: %s" % [shown])
+	ctl._yaw = 0.0
+	await _frames(int(fps * 1.5))
 	# A long talk: from the other shoulder once, as a line begins; a stranger's name goes and comes back.
 	var c := _person("Maren", Vector3(-2.6, 0, -5.0))
 	c.get_node("NameLabel").text = "Maren"

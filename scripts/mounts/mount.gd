@@ -315,24 +315,32 @@ func ground_y(x: float, z: float, from := -INF) -> float:
 		# A floor laid over the land (an arch's court, a bridge) counts.
 		var land: float = gen.height_at(x, z)
 		if is_inside_tree():
-			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
-			if _body:
-				fq.exclude = [_body.get_rid()]
-			if rider is CollisionObject3D:
-				fq.exclude = fq.exclude + [(rider as CollisionObject3D).get_rid()]
-			var on := get_world_3d().direct_space_state.intersect_ray(fq)
-			if on and (on.normal as Vector3).y > 0.75 and not (on.collider is CharacterBody3D):
+			var on := _floor_hit(Vector3(x, maxf(land + 1.6, from + 1.3), z), Vector3(x, land + 0.02, z), 1)
+			if on and (on.normal as Vector3).y > 0.75:
 				return on.position.y
 		return land
-	var space := get_world_3d().direct_space_state if is_inside_tree() else null
-	if space:
-		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 500, z), Vector3(x, -500, z))
-		if _body:
-			q.exclude = [_body.get_rid()]
-		var hit := space.intersect_ray(q)
+	if is_inside_tree():
+		var hit := _floor_hit(Vector3(x, 500, z), Vector3(x, -500, z))
 		if hit:
 			return hit.position.y
 	return global_position.y
+
+
+## What lies below, past everybody who stands or lies there: a mount whose rider dies would else climb onto them.
+func _floor_hit(from: Vector3, to: Vector3, mask := 0xFFFFFFFF) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, mask)
+	var past: Array[RID] = []
+	if _body:
+		past.append(_body.get_rid())
+	if rider is CollisionObject3D:
+		past.append((rider as CollisionObject3D).get_rid())
+	for i in 6:
+		q.exclude = past
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty() or not (hit.collider is CharacterBody3D):
+			return hit
+		past.append(hit.rid)
+	return {}
 
 
 # ------------------------------------------------------------------ riding

@@ -66,7 +66,7 @@ func say(lines: Array) -> void:
 	_open()
 	for i in lines.size():
 		var line: Array = lines[i]
-		_view.line(line[0], lines.size() if i == 0 else 1, line[2] if line.size() > 2 else null, lines.size() - 1 - i)
+		_view.line(line[0], lines.size() if i == 0 else 1, line[2] if line.size() > 2 else null, lines.size() - 1 - i, i == 0)
 		_show_line(line[0], line[1])
 		await _advanced
 	_close()

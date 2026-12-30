@@ -243,6 +243,8 @@ func _many(mi: MultiMeshInstance3D) -> void:
 	var bb := mm.mesh.get_aabb()
 	var xf := mi.global_transform
 	var name := "%s/%s" % [mi.get_parent().name, mi.name]
+	if mm.instance_count > 0 and mm.get_instance_transform(0) == Transform3D():
+		return      # without a renderer the engine keeps no places for these: they would all lie in the middle of their square
 	for i in mm.instance_count:
 		var x := xf * mm.get_instance_transform(i)
 		var b := _body(name, false)
