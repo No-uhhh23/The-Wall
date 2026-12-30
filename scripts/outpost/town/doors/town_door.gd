@@ -139,7 +139,7 @@ func _add_stop(h: float) -> void:
 
 ## How far (degrees) a leaf can turn into the room before it meets something.
 func _room_to_swing(where: Transform3D, side: float, wide: float, o: Dictionary) -> float:
-	var most: float = o.get("swing", 165.0)
+	var most: float = o.get("swing", 155.0)      # past this its inner face would meet the wall
 	var solids: Array = o.get("solids", [])
 	var room: Rect2 = o.get("room", Rect2())
 	var good := 0.0
