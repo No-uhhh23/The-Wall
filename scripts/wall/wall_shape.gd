@@ -14,6 +14,12 @@ var height := 1150.0         ## Mean height of the crest above the plateau.
 var overhang := 135.0        ## How far the crest leans out over the forest.
 var half_extent := 1250.0    ## The face mesh runs from -half_extent to +half_extent.
 var flat_half := 330.0       ## Beyond this the face bends away into the distance.
+var corner := 1500.0         ## How gently it bends there (the outpost's own turns the mountain's corner: 90).
+## Only the columns from build_from to build_to are built here (NAN: all). The outpost's Wall builds its middle
+## when the game loads; its two long wings are baked (tools/wall/bake_wings.gd).
+var build_from := NAN
+var build_to := NAN
+var fine_half := NAN         ## Columns stand near_step apart as far as this, then further (NAN: flat_half).
 var near_step := 2.6          ## Column spacing (m) across the flat part of the face.
 var base_depth := 25.0       ## How far below local y = 0 the face reaches.
 var shaft_xs := PackedFloat32Array()
@@ -158,7 +164,7 @@ func crest(x: float) -> float:
 ## curves back on both sides so it never seems to end).
 func bend(x: float) -> float:
 	var e := maxf(absf(x) - flat_half, 0.0)
-	return -e * e / (420.0 if crags else 1500.0)      # beyond it ends with the mountain, at the rim
+	return -e * e / (420.0 if crags else corner)      # beyond it ends with the mountain, at the rim
 
 
 ## How far the face leans out at height y.
@@ -357,10 +363,10 @@ var carved := false
 var eye_at := Vector2(0, -999)
 
 func sunk(x: float, y: float) -> float:
-	if y < 92.0 or y > 740.0 or absf(x) > 600.0:
+	if y < 92.0 or y > 740.0 or absf(x) > flat_half:
 		return 0.0
 	var wave := _n_strata.get_noise_2d(x * 0.8, y * 0.4 + 700.0)
-	var k := smoothstep(92.0, 122.0, y) * (1.0 - smoothstep(560.0, 700.0, y + wave * 70.0)) * (1.0 - smoothstep(470.0, 580.0, absf(x) + wave * 40.0))
+	var k := smoothstep(92.0, 122.0, y) * (1.0 - smoothstep(560.0, 700.0, y + wave * 70.0)) * (1.0 - smoothstep(flat_half - 130.0, flat_half - 40.0, absf(x) + wave * 40.0))
 	k *= smoothstep(105.0, 150.0, Vector2(x, y).distance_to(eye_at) + wave * 30.0)
 	if fissure_hw0 > 0.0:
 		k *= smoothstep(12.0, 40.0, Vector2(x - fissure_centre(fissure_top), y - fissure_top).length())
@@ -575,12 +581,16 @@ func _in_mouth(x: float, hw: float) -> bool:
 ## exact columns on every shaft edge so the mouths cut cleanly.
 func _columns() -> PackedFloat32Array:
 	var raw: Array[float] = []
-	var x := -half_extent
-	while x < half_extent:
+	var x := -half_extent if is_nan(build_from) else build_from
+	var end := half_extent if is_nan(build_to) else build_to
+	var fine := flat_half if is_nan(fine_half) else fine_half
+	while x < end:
 		raw.append(x)
-		var step := lerpf(near_step, 26.0 if crags else 14.0, smoothstep(flat_half, flat_half + 450.0, absf(x)))
+		var step := lerpf(near_step, 26.0 if crags else (14.0 if is_nan(fine_half) else 9.0), smoothstep(fine, fine + 450.0, absf(x)))
 		x += step
-	raw.append(half_extent)
+	if raw.size() > 1 and end - raw[raw.size() - 1] < 1.0:
+		raw.pop_back()      # (the last column is exactly the end: the next part begins on it)
+	raw.append(end)
 	var hw := shaft_width * 0.5
 	for sx: float in shaft_xs:
 		raw.append(sx - hw)

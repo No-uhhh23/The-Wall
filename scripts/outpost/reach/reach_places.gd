@@ -1,0 +1,75 @@
+@tool
+class_name ReachPlaces
+extends RefCounted
+## Where everything stands on the long ground to both sides of the town: the graveyards in the west (x < 0), the
+## Moorings, the old harbour of Aster's sky-ships, in the east. ReachShape levels the ground for it, the tool paints
+## the paths, Reach builds each place when the player comes near.
+
+## name -> [x, metres from the Long Walk (+ toward the brink), radius kept free of trees, script]
+const SPOTS := {
+	# west
+	"lychgate": [-318.0, 0.0, 9.0], "lodge": [-366.0, 27.0, 15.0],
+	"rows_a": [-480.0, 38.0, 33.0], "rows_b": [-575.0, -44.0, 32.0], "kindled": [-655.0, 46.0, 24.0],
+	"cairns": [-930.0, 74.0, 44.0], "vigil": [-1010.0, -62.0, 20.0],
+	"barrow_0": [-1150.0, 46.0, 21.0], "barrow_1": [-1208.0, -44.0, 21.0], "barrow_2": [-1272.0, 44.0, 21.0], "barrow_3": [-1330.0, -46.0, 21.0], "barrow_4": [-1392.0, 40.0, 21.0],
+	"willows": [-1690.0, 28.0, 38.0], "last_bell": [-2126.0, 6.0, 9.0],
+	# east
+	"harbour_gate": [322.0, 0.0, 10.0], "ropewalk": [395.0, -34.0, 24.0], "sail_loft": [455.0, 40.0, 17.0],
+	"shipyard": [655.0, 54.0, 40.0], "kites": [940.0, 48.0, 30.0],
+	"wreck_a": [1200.0, 52.0, 27.0], "wreck_b": [1330.0, -52.0, 26.0],
+	"mill_a": [1545.0, 34.0, 15.0], "mill_b": [1625.0, -34.0, 15.0], "mill_c": [1700.0, 34.0, 15.0], "beacon": [2118.0, 6.0, 9.0],
+}
+## name -> [radius of the level part, how softly it runs out, how much higher]
+const LEVEL := {
+	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 14.0], "vigil": [12.0, 14.0],
+	"barrow_0": [2.5, 13.0, 6.2], "barrow_1": [2.5, 13.0, 5.4], "barrow_2": [3.0, 14.0, 7.2], "barrow_3": [2.5, 13.0, 5.0], "barrow_4": [2.5, 13.0, 5.8],
+	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
+	"shipyard": [31.0, 18.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [7.0, 14.0, 1.2], "mill_b": [7.0, 14.0, 1.2], "mill_c": [7.0, 14.0, 1.2], "beacon": [6.0, 8.0],
+}
+## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
+const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
+	["barrow_0", 16.0, 0.6], ["barrow_1", 16.0, 0.6], ["barrow_2", 17.0, 0.7], ["barrow_3", 16.0, 0.6], ["barrow_4", 16.0, 0.6], ["willows", 10.0, 0.8],
+	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 24.0, 2.0], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
+	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
+
+static var _pads: Array = []
+
+
+static func at(name: String) -> Vector2:
+	var s: Array = SPOTS[name]
+	return Vector2(s[0], ReachShape.road(s[0]) + float(s[1]))
+
+
+## [x, z, radius of the level part, feather, how much higher]
+static func pads() -> Array:
+	if _pads.is_empty():
+		var out: Array = []
+		for n: String in LEVEL:
+			var c := at(n)
+			var l: Array = LEVEL[n]
+			out.append([c.x, c.y, l[0], l[1], l[2] if l.size() > 2 else 0.0])
+		_pads = out
+	return _pads
+
+
+## A way as points about a metre apart.
+static func way(w: Array) -> PackedVector2Array:
+	var c := at(w[0])
+	var from := Vector2(c.x + 14.0 * (1.0 if c.x < 0.0 else -1.0), 0.0)
+	from.y = ReachShape.road(from.x)
+	var to := c + (from - c).normalized() * float(w[1])
+	var out := PackedVector2Array()
+	var n := maxi(int(from.distance_to(to)), 2)
+	var side := (to - from).orthogonal() * 0.10
+	for i in n + 1:
+		var t := float(i) / n
+		out.append(from.lerp(to, t) + side * sin(t * PI) + side * 0.3 * sin(t * 9.0))
+	return out
+
+
+## Free of trees and tall things here?
+static func clears(p: Vector2, margin := 0.0) -> bool:
+	for n: String in SPOTS:
+		if absf(p.x - float(SPOTS[n][0])) < 60.0 and p.distance_to(at(n)) < float(SPOTS[n][2]) + margin:
+			return true
+	return false

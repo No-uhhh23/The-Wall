@@ -6,6 +6,7 @@ extends SceneTree
 ##     --path . --script res://tests/town_far_shots.gd -- --out=/tmp/far [--size=960x540] [--serve=DIR] [--climb] name:x,z,up,yaw,pitch,hour ...
 ## yaw 0 looks north at the Wall, 180 out over the cliff. up = metres over the ground there (over y 0 if it starts with =).
 ## --serve=DIR stays open: write more views (one a line) to DIR/views.txt, DIR/done appears after them, DIR/quit ends it.
+## --land leaves the town, the wood and the caves out: the land on both sides, the Wall and the view, up in seconds.
 ## Shaders named in DIR/views.txt as "shader=res://..." are read again from disk first.
 
 var cam: Camera3D
@@ -37,6 +38,10 @@ func _run() -> void:
 		var c := full.get_node(n)
 		c.owner = null
 		full.remove_child(c)
+		if n == "Outpost" and "--land" in OS.get_cmdline_user_args():
+			c.free()
+			c = Node3D.new()
+			c.name = "Outpost"
 		world.add_child(c)
 	full.free()
 	(world.get_node("WorldEnvironment") as WorldEnvironment).environment = ArtStyle.environment("outpost_day")
@@ -56,9 +61,23 @@ func _run() -> void:
 	world.add_child(cam)
 	ArtStyle.add_post(cam)
 	cam.make_current()
-	var town: OutpostBuilder = world.get_node("Outpost")
-	while not town.is_built:
-		await process_frame
+	if "--land" in OS.get_cmdline_user_args():
+		var bare := world.get_node("Outpost")
+		var it := Reach.new()
+		bare.add_child(it)
+		var w := TheWall.new()
+		w.carved_foot = true
+		w.winged = true
+		w.fissure_x = 0.0
+		w.fissure_hw0 = WallCavern.HW0
+		w.fissure_top = WallCavern.TOP
+		w.position = Vector3(0, Rise.H, -300)
+		bare.add_child(w)
+		await it.build()
+	else:
+		var town: OutpostBuilder = world.get_node("Outpost")
+		while not town.is_built:
+			await process_frame
 	var vista: CliffVista = world.get_node("Vista")
 	while not vista.is_built() or (vista.front and not vista.front.is_ready):
 		await process_frame
@@ -95,6 +114,12 @@ func _run() -> void:
 func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	var up: String = v.get_slice(":", 1).get_slice(",", 2)
 	var n := v.get_slice(":", 1).replace("=", "").split_floats(",")
+	cam.global_position = Vector3(n[0], n[2] + 30.0, n[1])
+	var reach: Reach = root.find_children("Reach", "", true, false)[0]
+	for i in 3000:      # the land beyond the town is built as someone comes near
+		await create_timer(0.02).timeout
+		if i > 40 and reach.near.stands(Vector2(n[0], n[1]), 1500.0) and not reach._cells.values().has(null):
+			break
 	var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(n[0], 120, n[1]), Vector3(n[0], -50, n[1])))
 	cam.global_position = Vector3(n[0], n[2] + (0.0 if up.begins_with("=") or not hit else hit.position.y), n[1])
 	cam.rotation_degrees = Vector3(n[4], n[3], 0)

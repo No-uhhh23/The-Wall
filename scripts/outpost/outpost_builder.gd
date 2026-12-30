@@ -86,8 +86,11 @@ func build() -> void:
 	LitterMap.clear()
 	_build_ground()
 	await Pace.rest("outpost: ground")
-	await _build_ridges()
-	await Pace.rest("outpost: ridges")
+	_throw_ridge_dice()
+	reach = Reach.new()
+	add_child(reach)
+	await reach.build()
+	await Pace.rest("outpost: reach")
 	await _build_wall_and_shafts()
 	await _build_forest()
 	await _build_trails()
@@ -106,7 +109,7 @@ func build() -> void:
 ## The Wall, its rock and the caves were placed Rise.H higher already.
 func _lift_north() -> void:
 	for c in get_children():
-		if String(c.name) in ["Ground", "Wall", "TunnelRock", "Cavern", "Town"]:
+		if String(c.name) in ["Ground", "Wall", "TunnelRock", "Cavern", "Town", "Reach"]:
 			continue
 		Rise._lift(c)
 		await Pace.rest("outpost: rise")
@@ -128,15 +131,15 @@ func _build_ground() -> void:
 	# and the Wall the top is exactly y = 0. Bottom at y = -300.
 	var town_z0 := TownGround.Z0 + 1.0   # where the town's height field ends (north)
 	var depth := CLIFF_Z - (WALL_Z - 140.0)
-	K.box(g, Vector3(0, -152, CLIFF_Z - depth / 2), Vector3(HALF_WIDTH * 2 + 120, 296, depth), "ground")
+	K.box(g, Vector3(0, -152, CLIFF_Z - depth / 2), Vector3(HALF_WIDTH * 2 + 4, 296, depth), "ground")
 	var nd := town_z0 - (WALL_Z - 140.0)
-	K.box(g, Vector3(0, -2, town_z0 - nd / 2), Vector3(HALF_WIDTH * 2 + 120, 4, nd), "ground")
+	K.box(g, Vector3(0, -2, town_z0 - nd / 2), Vector3(HALF_WIDTH * 2 + 4, 4, nd), "ground")
 	# Darker forest floor so the Wallwood reads as its own place.
 	# The rise toward the Wall (Rise): a ground sheet built flat here and bent
 	# onto the slope with the Wallwood in _lift_north().
 	var pm := PlaneMesh.new()
 	var z0 := TownGround.Z0 + 1.0
-	pm.size = Vector2(HALF_WIDTH * 2 + 120, z0 - (WALL_Z - 30.0))
+	pm.size = Vector2(HALF_WIDTH * 2 + 4, z0 - (WALL_Z - 30.0))
 	pm.subdivide_depth = 48
 	pm.subdivide_width = 2
 	_north_ground = K._place(g, pm, Vector3(0, 0.0, (z0 + WALL_Z - 30.0) / 2), "ground", Vector3.ZERO)
@@ -148,66 +151,16 @@ func _build_ground() -> void:
 	_forest_floor = K._place(g, fm, Vector3(0, 0.02, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), "ground_dark", Vector3.ZERO)
 
 
-func _build_ridges() -> void:
-	var g := K.group(self, "Ridges", Vector3.ZERO)
-	# Craggy rock in the Wall's material, warmer near the cliff and darker as
-	# it nears the Wall, so the plateau reads as held in the Wall's arms.
-	# Collision stays as boxes (cheap, and the ridges are not walkable).
-	var mats: Array[ShaderMaterial] = []
-	for k in 4:
-		var t := k / 3.0
-		# (kin of the Wall's black rock: in a warm brown of their own they looked like another place's cliffs set against it)
-		var rm := TheWall.rock_material(Color(0.30, 0.28, 0.272).lerp(Color(0.20, 0.197, 0.225), t))      # as deep as the Wall beside them
-		rm.set_shader_parameter("face_dir", Vector2(0.0, 1.0))   # ridge faces run along z
-		mats.append(rm)
-	var rock_id := 0
-	for side in [-1.0, 1.0]:
+## Ridges shut the town in on both sides until Dec 30 (Noah: "I want you to remove those"). Their dice are still
+## thrown, so that no tree or trail that came after them moves.
+func _throw_ridge_dice() -> void:
+	for side in 2:
 		var z := CLIFF_Z
-		var i := 0
 		while z > WALL_Z - 60:
-			var seg_len := _rng.randf_range(45, 70)
-			var t := clampf((CLIFF_Z - z) / (CLIFF_Z - WALL_Z), 0.0, 1.0)
-			var h := lerpf(55.0, 230.0, t) + _rng.randf_range(-15, 15)
-			var w := _rng.randf_range(50, 75)
-			var m: ShaderMaterial = mats[mini(int(t * 4.0), 3)]
-			var pos := Vector3(side * (HALF_WIDTH + w / 2 - 6), h / 2 - 30, z - seg_len / 2)
-			var size := Vector3(w, h, seg_len + 10)
-			var main := K.box(g, pos, size, "rock",
-				Vector3(_rng.randf_range(-4, 4), _rng.randf_range(-8, 8), side * _rng.randf_range(2, 7)))
-			# the rock's mesh is pure data: made on a worker while the screen is up
-			var made: Array = []
-			var rs := forest_seed + rock_id
-			# Long enough to grow into the next one: as wide as its box each stood apart, a row of stumps.
-			var bulk := size * Vector3(1.12, 1.12, 1.12 if i == 0 else 1.6)
-			bulk.y *= [1.0, 1.10, 0.94, 1.16, 0.98][(i + (2 if side > 0.0 else 0)) % 5]
-			await Pace.on_worker(func() -> void: made.append(WallProps.crag_mesh(bulk, rs, 0.24)), "outpost: ridge rock mesh")
-			main.mesh = made[0]
-			main.material_override = m
-			await Pace.rest("outpost: ridge rock")
-			if i == 0:
-				# Its foot, down the cliff: seen from the climb the ridge ended in a cut slab hanging in the air.
-				var foot := MeshInstance3D.new()
-				var under: Array = []
-				var deep := Vector3(w * 1.5, 210.0, seg_len + 14.0)
-				await Pace.on_worker(func() -> void: under.append(WallProps.crag_mesh(deep, rs + 500, 0.3)), "outpost: ridge foot mesh")
-				foot.mesh = under[0]
-				foot.material_override = m
-				foot.position = Vector3(pos.x + side * 8.0, -112.0, pos.z)
-				g.add_child(foot)
-			rock_id += 1
-			# a leaning crag on the inner face
-			var crag_size := Vector3(10, h * 0.7, _rng.randf_range(12, 22))
-			var crag := K.box(g, Vector3(side * (HALF_WIDTH - 2), h * 0.4, z - seg_len * 0.4), crag_size, "rock_dark",
-				Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-20, 20), side * _rng.randf_range(6, 14)))
-			var made2: Array = []
-			var cs_seed := forest_seed + rock_id
-			await Pace.on_worker(func() -> void: made2.append(WallProps.crag_mesh(crag_size * Vector3(1.6, 1.08, 1.2), cs_seed, 0.3)), "outpost: ridge crag mesh")
-			crag.mesh = made2[0]
-			crag.material_override = m
-			rock_id += 1
-			z -= seg_len
-			i += 1
-			await Pace.rest("outpost: ridge")
+			var long := _rng.randf_range(45, 70)
+			for k in 9:
+				_rng.randf()
+			z -= long
 
 
 # ---------------------------------------------------------------- wall & shafts
@@ -238,6 +191,7 @@ func _build_wall_and_shafts() -> void:
 	wall.fissure_top = WallCavern.TOP
 	wall.carved_gates = true
 	wall.carved_foot = true
+	wall.winged = true      # out to both ends of the mountain
 	add_child(wall)
 	await Pace.rest("outpost: the Wall")
 	# A solid band just behind the face keeps everyone out of the rock, except
@@ -245,7 +199,7 @@ func _build_wall_and_shafts() -> void:
 	var g := K.group(self, "TunnelRock", Vector3.ZERO)
 	var depth := 60.0
 	var zc := WALL_Z - 0.5 - depth / 2
-	var wall_w := HALF_WIDTH * 2 + 120
+	var wall_w := ReachShape.TIP * 2.0
 	var gap := WallCavern.HW0 + 4.0
 	for side: Array in [[-wall_w / 2, x - gap], [x + gap, wall_w / 2]]:
 		var a: float = side[0]
@@ -367,6 +321,8 @@ func _build_trails() -> void:
 
 ## The town between the cliff and the ring road: see scripts/outpost/town/.
 var town: TownBuilder
+## The land on both sides, out to the ends of the mountain.
+var reach: Reach
 
 
 func _build_town() -> void:
@@ -374,6 +330,7 @@ func _build_town() -> void:
 	town.name = "Town"
 	add_child(town)
 	await town.build(_shaft_xs())
+	reach.town_height = town.ground.height
 
 
 func _build_safe_zone() -> void:
@@ -383,7 +340,7 @@ func _build_safe_zone() -> void:
 	zone.position = Vector3(0, 30, CLIFF_Z - depth / 2)
 	var cs := CollisionShape3D.new()
 	var s := BoxShape3D.new()
-	s.size = Vector3(HALF_WIDTH * 2, 80, depth)
+	s.size = Vector3(ReachShape.TO * 2.0, 80, depth)      # all of it is the outpost, out to both ends
 	cs.shape = s
 	zone.add_child(cs)
 	add_child(zone)
