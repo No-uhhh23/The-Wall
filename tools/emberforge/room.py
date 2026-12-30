@@ -63,7 +63,7 @@ def masonry(k, side, y0, y1, holes, seed, big=1., ragged=False):
 def shell(k):
     def mortar(V):
         V = A(V).reshape(-1, 3); lime = np.clip((V[:, 1:2] - RAIL + .1) * 9, 0, 1) * (V[:, 0:1] < W - .3); n = noise3(V, 91, 1.1)[:, None]; m = noise3(V, 92, 3.1)[:, None]
-        wash = A(.56, .52, .455) * (1 + .10 * n + .07 * m) * (1 - .22 * np.clip(1 - (V[:, 1:2] - RAIL) / .5, 0, 1)); return np.clip(lerp(A(.27, .245, .23), wash, lime) * soot(V), 0, 1)
+        wash = A(.44, .405, .355) * (1 + .10 * n + .07 * m) * (1 - .22 * np.clip(1 - (V[:, 1:2] - RAIL) / .5, 0, 1)); return np.clip(lerp(A(.27, .245, .23), wash, lime) * soot(V), 0, 1)
     for i, s in enumerate(('front', 'back', 'left', 'right')):
         gable = s in ('left', 'right'); R.wall(k, s, openings(s), 'plaster', mortar, step=.22, top=roofline if gable else (lambda u: np.full_like(u, EAVES)))
         if s == 'right': masonry(k, s, FLOOR, 4.18, openings(s), 300 + i)

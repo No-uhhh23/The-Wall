@@ -804,12 +804,12 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			_unzoom(p)
 	tm.pop()
 	p.pop()
-	# the anvil on the ridge, a hammer across it
+	# the gilded anvil on the ridge, a hammer across it
 	var an := Vector3(-side * 1.6, ry - 0.3, 0)
-	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "iron", Vector3.ZERO, false, 1.0, PI / 4)
-	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "iron", Vector3.ZERO, false)
+	tm.lathe(an, [Vector2(0.95, 0), Vector2(0.9, 0.3), Vector2(0.42, 0.55), Vector2(0.4, 0.85), Vector2(0.75, 1.1), Vector2(0, 1.1)], 4, "brass", Vector3.ZERO, false, 1.0, PI / 4)
+	tm.box(an + Vector3(0, 1.3, 0), Vector3(2.0, 0.5, 0.85), "brass", Vector3.ZERO, false)
 	tm.push(Transform3D(Basis(Vector3.BACK, -PI / 2), an + Vector3(0.98, 1.36, 0)))
-	tm.lathe(Vector3.ZERO, [Vector2(0.4, 0), Vector2(0.33, 0.5), Vector2(0.12, 1.1), Vector2(0, 1.2)], 9, "iron", Vector3(-0.14, 0, 0))
+	tm.lathe(Vector3.ZERO, [Vector2(0.4, 0), Vector2(0.33, 0.5), Vector2(0.12, 1.1), Vector2(0, 1.2)], 9, "brass", Vector3(-0.14, 0, 0))
 	tm.pop()
 	# a hammer left lying on it
 	tm.tube([an + Vector3(-1.9, 1.72, 0.25), an + Vector3(0.35, 1.86, -0.05)], [0.09, 0.08], "timber", 6)

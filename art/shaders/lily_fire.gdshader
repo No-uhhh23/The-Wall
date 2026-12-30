@@ -40,7 +40,7 @@ void fragment() {
 	float reach = (0.42 + 0.75 * noise(vec2(x * 3.1 + v_seed * 1.7, t * 0.8))) * (1.0 - pow(min(abs(x), 1.0), 2.6));      // how high the fire stands here just now
 	float lick = noise(vec2(x * 5.0 + v_seed, p.y * 1.6 - t * 2.6)) * 0.6 + noise(vec2(x * 11.0 - v_seed, p.y * 3.4 - t * 4.4)) * 0.4;
 	float d = reach - p.y - (1.0 - lick) * (0.06 + 0.50 * p.y);
-	float a = smoothstep(0.0, 0.12, d) * smoothstep(0.0, 0.26, p.y) * smoothstep(1.0, 0.7, abs(p.x));
+	float a = smoothstep(0.0, 0.12, d) * smoothstep(0.0, 0.26, p.y) * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(1.0, 0.72, p.y);
 	float heat = clamp(d * 1.25, 0.0, 1.0) * (0.72 + 0.28 * lick);
 	vec3 c = mix(vec3(0.95, 0.16, 0.02), vec3(1.0, 0.50, 0.10), smoothstep(0.0, 0.45, heat));
 	c = mix(c, vec3(1.0, 0.86, 0.46), smoothstep(0.45, 0.95, heat));

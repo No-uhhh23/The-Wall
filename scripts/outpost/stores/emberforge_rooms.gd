@@ -160,7 +160,7 @@ func _own_light() -> Array:
 func _alive(delta: float) -> void:
 	_blaze = lerpf(_blaze, blaze, 1.0 - exp(-delta * 5.0))
 	_close = lerpf(_close, close, 1.0 - exp(-delta * 4.0))
-	glow("Coals", COALS * (0.46 + 0.16 * _blaze) * (1.0 - 0.62 * _close))
+	glow("Coals", COALS * (0.36 + 0.14 * _blaze) * (1.0 - 0.62 * _close))
 	glow("Stone", STONE * (0.75 + 0.25 * sin(_t * 0.8)))
 	glow("Hot", iron(heat) * 0.9)
 	_fire.set_shader_parameter("level", (0.75 + 0.3 * _blaze) * (1.0 - 0.4 * _close))

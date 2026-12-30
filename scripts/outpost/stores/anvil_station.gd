@@ -475,7 +475,8 @@ func _stir(boil: float) -> void:
 ## Steam off the water: sheets of wisps that swell up and thin out.
 func _cloud(at: Vector3) -> void:
 	for i in 9:
-		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.065 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.30 + 0.08 * (i % 3), 0.55 + 0.16 * (i % 5)), Color(0.95, 0.90, 0.85), 0.0)
+		var m: ShaderMaterial = rooms.steam(at + Vector3(-0.22 + 0.065 * i, -0.02, 0.10 - 0.08 * (i % 3)), Vector2(0.38 + 0.12 * (i % 3), 0.55 + 0.16 * (i % 5)), Color(0.95, 0.90, 0.85), 0.0)
+		m.set_shader_parameter("below", Vector3(1.0, 0.36, 0.08))
 		var sheet: Node = rooms.get_child(-1)
 		var tw := create_tween()
 		tw.tween_interval(0.05 * i)

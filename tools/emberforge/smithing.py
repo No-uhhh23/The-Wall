@@ -79,20 +79,20 @@ def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
         k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
 
 
-def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.27, .195, .14)):
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.185, .155, .13)):
     """A smith's leather gauntlet shut round a haft that runs along X, its forearm going back to `arm`."""
-    m = 'wax'; g = dict(gloss=.35)
+    m = 'wax'; g = dict(gloss=.25)
     k.ball((x - .004, .000, .034), (.060, .047, .026), m, 3, tint, power=2.7, **g)       # the back of the hand
     k.ball((x + .034, .004, .036), (.022, .043, .020), m, 3, tint * 1.05, power=2.6, **g)      # and its knuckles
     for i in range(4):                                                          # fingers shut round the wood, lying against each other
-        a = np.linspace(np.radians(78), np.radians(-205), 16); q = r + .0145; px = x + .040 - i * .0265; w = [.0145, .0152, .0146, .0128][i]
-        rr = w * (1 + .10 * np.cos(np.linspace(0, 5 * np.pi, 16))); rr[-1] *= .75
-        k.tube(np.c_[np.full(16, px), np.sin(a) * q, np.cos(a) * q], rr, m, 11, n=36, tint=tint * (1.05 - .07 * (i % 2)), tips=True, **g)
+        a = np.linspace(np.radians(78), np.radians(-205), 16); q = r + .0145; px = x + .036 - i * .0215; w = [.0148, .0154, .0150, .0136][i]
+        rr = np.full(16, w); rr[-2:] *= [.95, .75]
+        k.tube(np.c_[np.full(16, px), np.sin(a) * q, np.cos(a) * q], rr, m, 11, n=36, tint=tint * (1.03 - .03 * (i % 2)), tips=True, **g)
     k.tube([(x - .040, .026, .034), (x - .012, .043, .020), (x + .024, .041, -.004), (x + .050, .030, -.020)], [.021, .0195, .017, .0125], m, 11, n=20, tint=tint * 1.08, tips=True, **g)
     k.tube([(x - .034, .030, .052), (x + .000, .010, .0605), (x + .030, -.022, .054)], .0022, 'linen', 5, n=12, tint=(.62, .52, .38))      # a seam across the back
     a, b = A(x - .044, -.002, .034), A(arm); d = b - a
-    k.tube([a, a + d * .10, a + d * .22, a + d * .50], [.036, .035, .044, .064], m, 20, n=14, tint=tint * .92, tips=True, **g); k.tube([a + d * .465, a + d * .505], [.0645, .067], m, 20, n=3, tint=tint * .62, **g)
-    k.tube([a + d * .13, a + d * .165], [.0405, .0425], m, 18, n=3, tint=tint * .5, **g); k.ball(a + d * .15 + [0, .034, .022], (.012, .008, .012), 'metal', 2, BRASS)      # a strap at the wrist
+    k.tube([a, a + d * .08, a + d * .20, a + d * .44], [.037, .036, .050, .072], m, 20, n=14, tint=tint * .92, tips=True, **g); k.tube([a + d * .40, a + d * .45], [.072, .0745], m, 20, n=3, tint=tint * .62, **g)
+    k.tube([a + d * .095, a + d * .13], [.040, .043], m, 18, n=3, tint=tint * .5, **g); k.ball(a + d * .15 + [0, .034, .022], (.012, .008, .012), 'metal', 2, BRASS)      # a strap at the wrist
     k.tube([a + d * .44, a + d * .7, b], [.050, .054, .058], 'linen', 16, n=14, tint=(.52, .47, .40), rough=.05)
 
 
