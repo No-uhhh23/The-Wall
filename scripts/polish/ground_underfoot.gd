@@ -111,7 +111,9 @@ static func _lies_on(n: Node3D, p: Vector3) -> bool:
 
 static func _outpost_ground(body: Node, p: Vector3) -> String:
 	if p.z < OutpostBuilder.FOREST_NEAR_Z:
-		return "dirt" if ForestFloor.is_trail(p.x, p.z) else "forest"
+		if ForestFloor.is_trail(p.x, p.z):
+			return "dirt"
+		return "grass" if p.z > -285.0 and Rise.heath(p.x, p.z) > 0.6 else "forest"
 	var up := body
 	while up and not up is TownBuilder:
 		up = up.get_parent()

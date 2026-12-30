@@ -174,7 +174,7 @@ static func finish(root: Node3D, _h: Callable) -> void:
 		for i in 13:
 			var t := i / 12.0
 			var q := clampf((t - 0.42) / 0.58, 0.0, 1.0)
-			pts.append([Vector3(-0.72 + 1.42 * minf(t / 0.42, 1.0) + 0.4 * q, 0.235 - 0.03 * minf(t / 0.42, 1.0) - 0.7 * q * q, z), half * (1.0 - 0.25 * q), t])
+			pts.append([Vector3(-0.72 + 1.42 * minf(t / 0.42, 1.0) + 0.4 * q, 0.235 - 0.03 * minf(t / 0.42, 1.0) - 1.0 * q * q, z), half * (1.0 - 0.25 * q), t])
 		for i in 12:
 			var a: Array = pts[i]
 			var b: Array = pts[i + 1]
