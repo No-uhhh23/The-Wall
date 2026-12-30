@@ -30,6 +30,11 @@ func row(side: String, index: int, id: StringName, says: Array, make: Callable) 
 	_next.append({"key": "%s %s" % [side, id], "says": says, "side": side, "index": index, "id": id, "node": null, "done": false, "make": make})
 
 
+## The heading of a pile (ItemPiles.Heading): takes the focus, but is none of the goods.
+func heading(pile: String, says: Array, make: Callable) -> void:
+	row("pile", -1, StringName(pile), says, make)
+
+
 ## A heading, or a word where there is nothing.
 func other(make: Callable) -> void:
 	_next.append({"key": str(make.get_method(), make.get_bound_arguments()), "says": [], "side": "", "index": -1, "id": &"", "node": null, "done": false, "make": make})
@@ -102,6 +107,40 @@ func first() -> Dictionary:
 
 func count() -> int:
 	return _rows.reduce(func(n: int, e: Dictionary) -> int: return n + int(e.index >= 0), 0)
+
+
+## Which of the goods in sight this is, counted from the top; -1 when it is not there.
+func place_of(side: String, index: int) -> int:
+	var n := 0
+	for e in _rows:
+		if e.index >= 0:
+			if e.side == side and e.index == index:
+				return n
+			n += 1
+	return -1
+
+
+## The goods next to this one in sight (below, else above), or {}.
+func beside(side: String, index: int) -> Dictionary:
+	var goods := _rows.filter(func(e: Dictionary) -> bool: return e.index >= 0)
+	var at := place_of(side, index)
+	if at < 0 or goods.size() < 2:
+		return {}
+	return goods[at + 1] if at + 1 < goods.size() else goods[at - 1]
+
+
+## The focus to the so-manieth of the goods in sight, else to the first heading.
+func focus_place(n: int) -> bool:
+	var goods := _rows.filter(func(e: Dictionary) -> bool: return e.index >= 0)
+	if not goods.is_empty():
+		var e: Dictionary = goods[clampi(n, 0, goods.size() - 1)]
+		return focus(e.side, e.index)
+	for e in _rows:
+		if e.side != "":
+			_stand(e)
+			e.node.grab_focus()
+			return true
+	return false
 
 
 ## Gives that row the focus; false when there is none.

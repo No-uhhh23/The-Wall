@@ -80,7 +80,7 @@ def sledge(k, l=.44, s=1.25, tint=STEEL, wrap=OX):
         k.block((.031, .002, 0), (.012, .026, .022), 'wood', tint=OAK)
 
 
-def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22)):
+def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22), worn=1.5, sleeve=True):
     """A smith's gauntlet shut round a haft along X (right hand at +Z, fingers under it, thumb over it), modelled as one
     skin: rounded bones melted together, the wrist strapped, a stiff flared cuff, the sleeve going back to `arm`."""
     from skimage.measure import marching_cubes
@@ -109,11 +109,15 @@ def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22)):
     band = np.maximum(np.abs(rad - .0345) - .0042, np.abs(u - .026) - .0085)
     f = np.minimum(np.minimum(hand, melt(cuff, lip, .003)), band); cav = gaussian_filter(laplace(gaussian_filter(f, 1.2)), 1.) / st
     V, F, N, _ = marching_cubes(f, 0., spacing=(st,) * 3); c = np.clip(map_coordinates(cav, (V / st).T, order=1), -.4, .4)[:, None]; V = V + lo; u_ = (V - a) @ d
-    t = A(tint) * (1 + 1.5 * np.clip(-c, -.45, .30)) * np.where(np.abs(u_ - .026) < .0095, .55, 1.)[:, None] * np.where(u_ > .108, 1.35, 1.)[:, None]
+    t = A(tint) * (1 + worn * np.clip(-c, -.45, .30)) * np.where(np.abs(u_ - .026) < .0095, .55, 1.)[:, None] * np.where(u_ > .108, 1.35, 1.)[:, None]
     n = np.abs(N); ax = n.argmax(1); uv = np.where((ax == 0)[:, None], V[:, [2, 1]], np.where((ax == 1)[:, None], V[:, [0, 2]], V[:, [0, 1]]))
     k.add(V, F, uv, 'wax', np.clip(t, 0, 1), flip=None, crease=70., gloss=.30)
     k.ball(a + d * .026 + [0, .036, .010], (.010, .006, .010), 'metal', 2, BRASS)
-    k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
+    if sleeve is False: return a, b, d
+    if sleeve is True: k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
+    else:                                                                       # full cloth, pushed up in folds
+        L = np.linalg.norm(b - a); q = np.linspace(.080, L, 46); g_ = np.linspace(0, 6.283, 33)[:-1]; f_ = .047 + .022 * (q - .08) / L; w_ = np.sin(q[:, None] * 118 + 1.5 * np.sin(g_ + 1) + .9 * np.sin(2 * g_ + q[:, None] * 20)); rr = f_[:, None] + (.0050 * w_ + .0028 * np.sin(q[:, None] * 47 + 3 * np.sin(g_))) * np.exp(-((q[:, None] - .17) / .16) ** 2)
+        k.sweep(a + d * q[:, None], np.stack([rr * np.cos(g_), rr * np.sin(g_)], -1), 'linen', (0, 1, 0), tint=sleeve, crease=80., flip=None)
 
 
 def maul(k, l=1.0, s=1., tint=BLUED, fit=BRASS):

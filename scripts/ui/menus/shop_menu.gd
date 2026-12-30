@@ -109,7 +109,8 @@ func _queue_refresh() -> void:
 		_refresh_queued = false
 		if not is_open:
 			return
-		var had_focus := _root.get_viewport().gui_get_focus_owner() is Button and _root.is_ancestor_of(_root.get_viewport().gui_get_focus_owner())
+		var on := _root.get_viewport().gui_get_focus_owner()
+		var had_focus := on is Button and _root.is_ancestor_of(on) and not on is ItemPiles.Heading      # a heading keeps it by itself
 		_refresh()
 		if had_focus:
 			_focus_selected()).call_deferred()
@@ -128,6 +129,8 @@ func trade(which: Dictionary) -> void:
 
 func open(which: Dictionary) -> void:
 	shop = which
+	_folds = {}
+	_wanted = {}
 	PlayerData.ensure_started()
 	_sel = {}
 	_forging = _has_work() and shop.get("sells", []).is_empty()      # nothing on the counter: straight to the work
@@ -188,7 +191,7 @@ func _input(event: InputEvent) -> void:
 ## A trades one, X the whole stack, the shoulder buttons turn the page, B leaves. A on anything but goods presses it.
 func _pad_input(event: InputEventJoypadButton) -> void:
 	var on := _root.get_viewport().gui_get_focus_owner()
-	var goods := on != null and on.has_meta("side")
+	var goods: bool = on != null and on.has_meta("side") and on.get_meta("side") != "pile"
 	if Controls.leaves(event):
 		close()
 	elif event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] and _pages().size() > 1:
@@ -434,6 +437,10 @@ func _stack_count(side: String, index: int) -> int:
 ## there, otherwise at whatever took its place.
 func _keep_selection() -> void:
 	var list := _side_ids(_sel.side)
+	if _sel.side == "pack" and not _sel.id in list:      # the next one in sight, not the next in the bag
+		var next := _yours.beside("pack", _sel.index)
+		_sel = {} if next.is_empty() or not next.id in list else {"side": "pack", "index": list.find(next.id), "id": next.id}
+		return
 	var i: int = _sel.index if _sel.index < list.size() and list[_sel.index] == _sel.id else list.find(_sel.id)
 	if i < 0:
 		i = mini(_sel.index, list.size() - 1)
@@ -489,15 +496,23 @@ func _refresh_wares() -> void:
 func _refresh_pack() -> void:
 	_pack_due = false
 	var sellable := 0
-	for i in PlayerData.bag.size():
-		var e: Dictionary = PlayerData.bag[i]
-		var it := PlayerData.item(e.id)
-		var price := 0 if PlayerData.is_favorite(it.id) else ShopCatalog.sell_price(shop, it)
-		if price > 0:
-			sellable += 1
-		_line("pack", i, it, int(e.count), price, price > 0, true,
-				"best price" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
-				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else ""))
+	for p: Dictionary in ItemPiles.sort(PlayerData.bag):
+		var prices: Array = p.entries.map(func(e: Array) -> int: return 0 if PlayerData.is_favorite(e[1].id) else ShopCatalog.sell_price(shop, e[1]))
+		var wanted := prices.any(func(n: int) -> bool: return n > 0)
+		if wanted:
+			_wanted[p.pile] = true
+		# What this keeper buys lies open, the rest comes folded; by hand it holds for this visit.
+		var open: bool = _folds.get(p.pile, _wanted.has(p.pile))
+		_yours.heading(p.pile, [open, p.entries.map(func(e: Array) -> Array: return [e[1].id, e[2], PlayerData.is_new(e[1].id)])], _heading.bind(p.pile, p.entries, open))
+		for k in p.entries.size():
+			var it: Dictionary = p.entries[k][1]
+			var price: int = prices[k]
+			if price > 0:
+				sellable += 1
+			if open:
+				_line("pack", p.entries[k][0], it, p.entries[k][2], price, price > 0, true,
+						"best price" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
+						else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else ""))
 	if PlayerData.bag.is_empty():
 		_yours.other(_empty.bind("Your pack is empty."))
 	_yours.lay()
@@ -585,6 +600,22 @@ const BUILD_MS := 3.0          # for new rows, in one frame
 
 var _detail_due := false
 var _pack_due := false                # on opening your side follows a frame later
+
+
+var _folds := {}         # pile -> opened or folded by hand on this visit
+var _wanted := {}        # piles this keeper buys from: they stay open when the last such thing is sold
+
+
+func _heading(pile: String, entries: Array, open: bool) -> Button:
+	var h := ItemPiles.Heading.new()
+	h.show_pile(pile, entries, open, 5)
+	h.set_meta("side", "pile")
+	h.set_meta("index", -1)
+	h.pressed.connect(func() -> void:
+		_folds[pile] = not open
+		UiSfx.play("click")
+		_queue_refresh())
+	return h
 
 
 func _line(side: String, index: int, it: Dictionary, count: int, price: int, ok: bool, show_count: bool, tag := "", faint := false) -> void:
@@ -748,6 +779,8 @@ func _focus_first() -> void:
 			list.focus(e.side, e.index)
 			_select(e.side, e.index, e.id)      # it may have had the focus since the last visit
 			return
+	if not _narrow or _on_pack:      # every pile is folded: the first heading
+		_yours.focus_place(0)
 
 
 # --- Detail -----------------------------------------------------------------

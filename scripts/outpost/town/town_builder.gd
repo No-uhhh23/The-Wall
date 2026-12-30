@@ -47,7 +47,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 36
+const CACHE_VERSION := 40
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -831,15 +831,15 @@ func _building_specs() -> Array:
 		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true, "trade_look": "herbalist"})
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, ink, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue", "trade_look": "scribe", "gable_front": true, "pitch": 1.25, "lean": 0.0, "sag": 0.0, "hood": false, "green": false})
-	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
-		"wall": "boards", "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "yard": 2.6, "green": false, "flowers": false})
+	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 9, "d": 9.5, "old": [8, 7], "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher", "rooms": "goose", "range": true, "ivy": true, "blind_yard": true,
+		"wall": "plaster", "timber": true, "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "lean": 0.0, "sag": 0.0, "yard": 2.6, "green": false, "flowers": false})
 	# --- around the plaza
 	B.append({"name": "LootExchange", "floor_mat": "floor_dark", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
 		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100), "trade_look": "exchange", "hood": false, "green": false, "flowers": false})
 	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
 		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124), "trade_look": "inn", "stack": 1.7, "vane": true, "banners": false, "pitch": 1.15})
 	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nstaffs, rings, amulets", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
-		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
+		"wall": "stone_rune", "turret_wall": "stone_rune", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "rooms": "runesmith", "hall": true, "chimney": false, "floor_mat": "floor_stone", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
 		"wall": "stone_smoked", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "rooms": "emberforge", "floor_mat": "floor_stone", "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
@@ -965,6 +965,12 @@ func _stamp_all(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
+		if s.get("range", false):      # a lane to shoot down, level with the floor, the green rising either side of it
+			var back := Vector2(0, -1).rotated(-deg_to_rad(s.yaw))
+			ground.stamp_pad(c2 + back * 18.6, Vector2(5.0, 13.2), deg_to_rad(s.yaw), s.pos.y, 4.0)
+			for k in 24:
+				var on: Vector2 = c2 + back * (6.5 + k) + Vector2(0.5 * sin(k * 1.7), 0).rotated(-deg_to_rad(s.yaw))
+				ground.stamp_paint(on.x, on.y, 1.5 + 0.4 * sin(k * 2.3), 0, 0.7)
 		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
 		if s.name in GONE:      # the path goes on to the bench
@@ -1885,12 +1891,17 @@ var _stairs_gone: Array[int] = []      # where in footprints the stairs that wer
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
 ## whatever they put where the house stands now goes to `spare`, unused.
+var _lane_at := Vector2.INF     # the house with the range (spec "range") and how it is turned
+var _lane_yaw := 0.0
 var _outgrown: Array = []      # [its plot now, its plot then], each [house, doorstep, yard]
 
 
 func _outgrow(specs: Array) -> void:
 	_outgrown.clear()
 	for s: Dictionary in specs:
+		if s.get("range", false):
+			_lane_at = Vector2(s.pos.x, s.pos.z)
+			_lane_yaw = deg_to_rad(s.yaw)
 		if s.has("old"):
 			var was := s.duplicate()
 			was.w = s.old[0]
@@ -1925,7 +1936,15 @@ func _built_over(p: Vector2, r: float) -> bool:
 
 ## ... or a place that is kept clear of trees and bushes?
 func _taken(p: Vector2, r: float) -> bool:
-	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5))
+	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5)) or _on_lane(p, r)
+
+
+## ... or where the Grey Goose shoots?
+func _on_lane(p: Vector2, r: float) -> bool:
+	if p.distance_squared_to(_lane_at) > 2500.0:
+		return false
+	var q := (p - _lane_at).rotated(_lane_yaw)
+	return preload("res://scripts/outpost/stores/goose_yard.gd").on_lane(q.x, q.y, r)
 
 
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?

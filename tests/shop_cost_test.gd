@@ -33,7 +33,16 @@ func _cost(what: String, f: Callable, times := 1, limit := 14.0) -> void:
 
 
 func _rows(box: Container) -> Array:
-	return box.get_children().filter(func(c: Node) -> bool: return c is Button and c.visible)
+	return box.get_children().filter(func(c: Node) -> bool: return c is Button and c.visible and not c is ItemPiles.Heading)
+
+
+## The places in the bag as the piles lay them out: what this keeper buys, or (at a chest) all.
+func _laid(shop: Dictionary) -> Array:
+	var out := []
+	for p: Dictionary in ItemPiles.sort(PlayerData.bag):
+		if shop.is_empty() or p.entries.any(func(e: Array) -> bool: return ShopCatalog.sell_price(shop, e[1]) > 0):
+			out.append_array(p.entries.map(func(e: Array) -> int: return e[0]))
+	return out
 
 
 func _agree(menu: ShopMenu, what: String) -> void:
@@ -41,10 +50,11 @@ func _agree(menu: ShopMenu, what: String) -> void:
 		await process_frame
 	var bag := PlayerData.bag.map(func(e: Dictionary) -> String: return PlayerData.item(e.id).name)
 	var rows := _rows(menu._pack)
-	var good := rows.size() == bag.size()
+	var laid := _laid(menu.shop)
+	var good := rows.size() == laid.size()
 	for i in rows.size():
 		var label: Label = rows[i].get_child(0).get_child(1).get_child(0)
-		good = good and rows[i].get_meta("index") == i and label.text.begins_with(bag[i])
+		good = good and rows[i].get_meta("index") == laid[i] and label.text.begins_with(bag[laid[i]])
 	ok(good, "%s: your side shows what you have, in order (%d)" % [what, bag.size()])
 	var pressed: Array = _rows(menu._pack) + _rows(menu._wares)
 	pressed = pressed.filter(func(b: Button) -> bool: return b.button_pressed)
@@ -127,17 +137,18 @@ func _chest(world: Node) -> void:
 	for i in 25:
 		Stash.items(Stash.LILY).append({"id": String(ids[i * 3 + 1]), "count": 1})
 	for r in 2:
+		SaveGame.extra["piles"] = {"pack/weapon": true, "pack/armor": true, "stash/weapon": true, "stash/armor": true}
 		var n := "chest %s" % ("cold" if r == 0 else "warm")
 		await _cost(n + ": open", func() -> void: menu.open(Stash.LILY))
 		for i in 60:
 			await process_frame
-		var id := StringName(PlayerData.bag[2].id)
+		var id: StringName = menu._yours._rows[2].id
 		var kept := Stash.used(Stash.LILY)
 		await _cost(n + ": store", func() -> void: menu._yours._rows[2].node.pressed.emit(), 1)
 		ok(menu._pack.get_child(2).has_focus() and Stash.used(Stash.LILY) == kept + 1, "%s: %s is in the chest, the focus stays there" % [n, id])
-		await _cost(n + ": take", func() -> void: menu._kept._rows[0].node.pressed.emit(), 1)
+		await _cost(n + ": take", func() -> void: menu._kept._rows[1].node.pressed.emit(), 1)
 		var rows := _rows(menu._pack)
-		ok(rows.size() == PlayerData.bag.size() and range(rows.size()).all(func(i: int) -> bool: return rows[i].get_meta("index") == i), "%s: your side is whole and in order (%d)" % [n, rows.size()])
+		ok(rows.size() == PlayerData.bag.size() and range(rows.size()).all(func(i: int) -> bool: return rows[i].get_meta("index") == _laid({})[i]), "%s: your side is whole and in order (%d)" % [n, rows.size()])
 		await _cost(n + ": store all loot", func() -> void: menu._store_loot())
 		await _cost(n + ": close", func() -> void: menu.close())
 

@@ -288,12 +288,44 @@ func _run() -> void:
 	main._place_returning_player()
 	await _frames(20)
 	ok(site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2 and not Homestead.going_home and BeyondTravel.last_spawn == &"", "and so does travelling from beyond")
+	# Arriving there by choice: the switch at the gate, coming back through a gate, loading.
+	await _flow(housing.plot_gate.bind(3), [1])
+	ok(Homestead.arrives_home(), "choose to arrive at the manor")
+	for from: StringName in [GateLocks.FIRST_GATE, &""]:
+		player.global_position = site._on(0, 0, 12)
+		BeyondTravel.last_spawn = from
+		main._place_returning_player()
+		await _frames(20)
+		ok(_at_door(site, player) and BeyondTravel.last_spawn == &"", "arrive at your door " + ("after loading" if from == &"" else "through a gate"))
+	await _flow(housing.plot_gate.bind(3), [1])
+	ok(not Homestead.arrives_home(), "and switch it off")
+	BeyondTravel.last_spawn = GateLocks.FIRST_GATE
+	main._place_returning_player()
+	await _frames(5)
+	ok(not _at_door(site, player), "then you step out of the gate again")
+	# The real thing: the town built from nothing with the switch on.
+	Homestead.set_arrival(true)
+	BeyondTravel.last_spawn = &""
+	main.free()
+	main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	while not main.is_built or main.get_node_or_null("Housing") == null or main.get_node("Housing").site == null or main.get_node("Housing").site.home == null:
+		await process_frame
+	site = main.get_node("Housing").site
+	await _built(site)
+	await _frames(60)
+	ok(_at_door(site, main.player) and absf(site.home.to_local(main.player.global_position).y) < 0.6 and main.player.is_on_floor(), "loading the game puts you on the ground at your door (%s)" % site.home.to_local(main.player.global_position))
 	# Compass.
 	var hud: EssentialsHud = main.get_node_or_null("EssentialsHud")
 	if hud:
 		hud._scan()
 		ok(hud._markers.any(func(m): return m.kind == "land" and m.label == "Oathstone Manor"), "compass marks your manor")
 	_done()
+
+
+func _at_door(site: HomesteadSite, player: Node3D) -> bool:
+	return site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2
 
 
 func _build(kind: String, slot: String) -> void:
