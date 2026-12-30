@@ -12,7 +12,7 @@ from skimage.measure import marching_cubes
 
 out_dir = sys.argv[1]
 STEP = .03
-PALM = np.array([.03, 1.21])              # where a hand comes to rest (tour_props.gd PALM), and how wide it is worn
+PALM = np.array([.03, 1.41])              # where a hand comes to rest (tour_props.gd PALM), and how wide it is worn
 WORN = .17
 COL = np.array([.234, .220, .241])                   # the foot's own mean colour
 rng = np.random.default_rng(23)
@@ -104,6 +104,7 @@ w = worn(pos[:, 0], pos[:, 1]) * old
 fresh = .98 + .10 * noise(pos[:, 0] + pos[:, 2], pos[:, 1], .5, 14)
 c = COL * (shade * old + fresh * (1 - old))[:, None]
 o = o * (1 - w) + .70 * w
+c = c * (1 + (np.array([.46, .42, .36]) - 1) * (1 - ss(.22, .62, pos[:, 1] + .10 * noise(pos[:, 0] + pos[:, 2], pos[:, 1], .35, 15)))[:, None])      # damp and soil over the ground (y .2)
 with open(f'{out_dir}/stone.bin', 'wb') as h:
     np.array([len(pos), len(tri)], 'i4').tofile(h)
     for a, t in ((pos, 'f4'), (nm, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)

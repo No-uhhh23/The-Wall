@@ -9,7 +9,9 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BRASS := {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.13, 0.08, 0.03), "high": Color(0.86, 0.70, 0.38), "spot": Color(0.27, 0.19, 0.09), "spots": 0.6, "grain": Vector3.ONE * 70.0, "grain_amount": 0.4, "gloss": 0.6, "metal": 0.6}
 const PLANK := {"base": Color(0.24, 0.155, 0.09), "deep": Color(0.07, 0.04, 0.022), "high": Color(0.38, 0.27, 0.165), "spot": Color(0.15, 0.09, 0.05), "spots": 0.5, "grain": Vector3(4.0, 60.0, 60.0), "grain_amount": 0.7, "gloss": 0.15}
 const STONE := preload("res://scripts/wall/foot/stone.res")      # made by tools/wall/carve_stone.py
-const PALM := Vector3(0.03, 1.21, 0.694)        # the worn place on it
+const Fell := preload("res://scripts/outpost/town/places/fallen_stone.gd")      # the ground it lies in
+const SUNK := 0.2
+const PALM := Vector3(0.03, 1.41, 0.684)        # the worn place on it
 const HOOKS := Vector2i(7, 3)
 const LAST := Vector3(-0.99, -0.52, 0.030)      # the hook by her elbow
 
@@ -146,7 +148,7 @@ func _wall_stone() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 88
 	var face := ((gate - stone_at) * Vector3(1, 0, 1)).normalized()      # you walk up to it from there
-	var lie := Transform3D(Basis(Vector3.UP, atan2(face.x, face.z) + 0.22) * Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.10), stone_at)
+	var lie := Transform3D(Basis(Vector3.UP, Fell.yaw(Vector2(stone_at.x, stone_at.z), Vector2(gate.x, gate.z))) * Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.10), stone_at - Vector3(0, SUNK, 0))
 	var mesh: ArrayMesh = STONE
 	_worn = lie * PALM
 	_worn_out = (lie.basis.z * Vector3(1, 0, 1)).normalized()
@@ -158,13 +160,18 @@ func _wall_stone() -> void:
 	var chips := MultiMesh.new()      # what broke off it when it landed
 	chips.transform_format = MultiMesh.TRANSFORM_3D
 	chips.mesh = STONE.get_meta(&"chip")
-	chips.instance_count = 11
-	for i in 11:
-		var a := TAU * i / 11.0 + dice.randf_range(-0.25, 0.25)
-		var far := dice.randf_range(1.15, 1.75)
-		var size := dice.randf_range(0.05, 0.13)
-		var at := stone_at + Vector3(cos(a) * far, -size * 0.3, sin(a) * far)
-		chips.set_instance_transform(i, Transform3D(Basis(Vector3(dice.randf(), 1, dice.randf()).normalized(), dice.randf() * TAU).scaled(Vector3(size, size * 0.7, size)), at))
+	chips.instance_count = 14
+	for i in 14:      # lying flat, sunk to the middle; the first three are larger and close by
+		var a := TAU * i / 14.0 + dice.randf_range(-0.2, 0.2) if i > 2 else [0.35, 2.75, 4.3][i] as float
+		var size := dice.randf_range(0.05, 0.1) if i > 2 else dice.randf_range(0.15, 0.2)
+		var out := Vector3(cos(a), 0, sin(a)) * (dice.randf_range(1.3, 1.9) if i > 2 else 1.3)
+		if out.z > 0.0 and absf(out.x) < 0.9:      # you stand there
+			out.z = -out.z
+		var p := stone_at + out.rotated(Vector3.UP, lie.basis.get_euler().y)
+		var on := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 2.0))
+		if on:
+			p.y = on.position.y
+		chips.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf_range(-0.2, 0.2), dice.randf() * TAU, dice.randf_range(-0.2, 0.2))).scaled(Vector3(size, size * 0.8, size)), p))
 	var litter := MultiMeshInstance3D.new()
 	litter.name = "WallStoneChips"
 	litter.multimesh = chips

@@ -26,6 +26,7 @@ const LIST := {
 	"walk_east": [preload("res://scripts/outpost/town/places/walk_east.gd"), [[Vector2(58, 34), 6.0], [Vector2(97, 34), 7.0], [Vector2(204, 35), 8.5]],
 		[[58, 32.6, 1.5, 0.65], [55.5, 33.6, 1.1, 0.5], [60.5, 33.6, 1.1, 0.5], [97, 33.0, 1.6, 0.6], [100, 33.4, 1.2, 0.5], [94, 33.2, 1.2, 0.5], [204, 34.2, 1.5, 0.55], [208.5, 34.2, 1.6, 0.7], [207.5, 31.2, 0.9, 0.6]],
 		[]],
+	"fallen_stone": [preload("res://scripts/outpost/town/places/fallen_stone.gd"), [], [[3.4, -177.6, 1.6, 0.95]], [[Vector2(3.4, -177.6), 1.75]]],
 	"lantern_road": [preload("res://scripts/outpost/town/places/lantern_road.gd"), [[Vector2(-1, -186), 9.0], [Vector2(-3, -176), 7.0], [Vector2(-4, -164), 7.0]],
 		[[-5.6, -184.6, 1.7, 0.8], [3.8, -184.6, 1.7, 0.8], [-1, -188.6, 3.2, 0.7], [-6.6, -186.6, 1.3, 0.6], [4.8, -186.6, 1.3, 0.6]], []],
 	"moonwell": [preload("res://scripts/outpost/town/places/moonwell.gd"), [[Vector2(68, -178), 9.0]],

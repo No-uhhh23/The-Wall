@@ -39,7 +39,14 @@ func _initialize() -> void:
 	caster.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shade)
 	mesh.set_meta(&"shade", caster)
 	var chip := ArrayMesh.new()                 # what lies round it: the same block, small and coarse
-	chip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _only(a, _near(im, 660)))
+	var bit := _only(a, _near(im, 660))
+	for i in (bit[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():      # on its back, round its middle
+		var p: Vector3 = bit[Mesh.ARRAY_VERTEX][i] - Vector3(0, 1.05, 0.1)
+		var up: Vector3 = bit[Mesh.ARRAY_NORMAL][i]
+		bit[Mesh.ARRAY_VERTEX][i] = Vector3(p.x, p.z, -p.y)
+		bit[Mesh.ARRAY_NORMAL][i] = Vector3(up.x, up.z, -up.y)
+		bit[Mesh.ARRAY_COLOR][i] = Color(0.19, 0.178, 0.19, 0.62)
+	chip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bit)
 	mesh.set_meta(&"chip", chip)
 	ResourceSaver.save(mesh, OUT, ResourceSaver.FLAG_COMPRESS)
 	print("stone: ", (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, " triangles, to choose from for shade and collision ", range(im.get_surface_lod_count(0)).map(func(i: int) -> int: return im.get_surface_lod_indices(0, i).size() / 3))
