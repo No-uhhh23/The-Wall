@@ -15,8 +15,8 @@ var _seen := 0.0
 
 func _init() -> void:
 	store = "runesmith"
-	warmth_seen = 0.80
-	lamp_strength = 1.9
+	warmth_seen = 0.92
+	lamp_strength = 1.35
 	day_strength = 2.1
 
 
@@ -60,7 +60,7 @@ func _breath() -> float:
 
 func _own_light() -> Array:
 	var f := 1.0 + 0.05 * sin(_t * 8.3) * sin(_t * 4.1) + 0.03 * sin(_t * 13.9)
-	return [FIRE * 1.7 * f, RUNE * 0.75 * _breath()]
+	return [FIRE * 3.0 * f, RUNE * 1.35 * _breath()]
 
 
 func _alive(delta: float) -> void:

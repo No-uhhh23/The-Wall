@@ -717,14 +717,14 @@ static func _runesmith_front(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_raw_shard(tm, hang + Vector3(0, -0.62, 0), 0.09, -0.5, r)
 	b.lights.append([hang + Vector3(0.7, 0.0, 0.3), Color(0.55, 0.74, 1.0), 0.5, 4.5])
 	# staffs still in their bark
-	var cask := Vector3(b.door_x - 3.3, 0, out + 0.55)
+	var cask := Vector3(b.door_x - 3.15, 0, out + 0.12)
 	TownFurniture.barrel(p, cask)
 	for k in 7:
 		var a := TAU * k / 7.0 + r.randf() * 0.5
 		var lean := Vector3(cos(a), 0, sin(a))
 		p.tube([cask + lean * 0.06 + Vector3(0, 0.75, 0), cask + lean * 0.16 + Vector3(0, 1.35, 0), cask + lean * r.randf_range(0.2, 0.34) + Vector3(0, r.randf_range(1.75, 2.15), 0)], [0.026, 0.022, 0.016], ["timber_old", "wood_dark", "timber"][k % 3], 6)
 	# a table with what the miners brought today
-	var at := Vector3(b.door_x - 4.7 + 0.25, 0, out + 0.75)
+	var at := Vector3(b.door_x - 4.45, 0, out + 0.20)
 	_wares_table(p, at, r, 1.5)
 	for k in 4:
 		W.crystal_cluster(p, at + Vector3(-0.54 + k * 0.36, 0.83, r.randf_range(-0.12, 0.12)), r, r.randf_range(0.42, 0.7), ["gem_clear", "crystal"][k % 2])
