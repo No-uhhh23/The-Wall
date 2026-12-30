@@ -486,6 +486,7 @@ After every arrival the land went on building for about a minute: trees and rock
 - `terrain_pbr.gdshader`: everything here works only where `rim_beds == 0.0` (both squares, not the rim). Cliffs lean to the average rock colour round about, read from a blurred step of the biome map
   (`round_about`; the biome maps need their mipmaps, `beyond_terrain_tex.gd`). Noise on steep faces is laid on from the side (`side_on`), or it combs into lines.
 - `beyond_scatter.gd`: `_wood()` gathers trees in woods and clearings, `OUTBREAKS` puts crystals and basalt along veins, stone pillars come in families and keep off trails. Raise `PLAN_VERSION` after changing any of it.
+- Bog pools and frozen ponds: `_settle_pools()` moves each into the nearest hollow that holds it all the way round (`BeyondFeatures.pool_near`, up to 20 m, its own size) and drops it where there is none, so 135 stand where 315 did (277 of those spilled). `tests/pool_test.gd` checks every one (30 s); run it after changing the ground. Pictures: `beyond_gallery.gd -- --only=pool,ice`.
 - Frostfang uses `stone_rime`, Hollowmere `stone_mere` (`beyond_mats.gd`), so they stand out from the snow.
 - Cost: draw calls -8 to +5%, triangles -2 to +9% on the same land. The shader's own cost is not timed on a real card. Not cured: faint rows of spots on the ash mountain south of the Forge (100,1250).
 
