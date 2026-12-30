@@ -18,6 +18,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - The brook starts at the Moonwell: `TownBuilder.spring()`. Rapids: `art/shaders/rapid.gdshader`.
 - Trees and bushes stand where they always did: the dice that place them look at `ground.unclimbed` and at a throwaway
   copy of the old walls and ruins (`_dice_of_old`). Keep that if you reshape the ground again.
+- North of z -200 the land also has swells, a shallow valley to the fissure and ground heaped against the Wall:
+  `Rise.swell(x, z)`, read off `Rise.GRID`, on which both ground sheets lie. Ask `Rise.north(x, z)` there, not `at(z)`.
+  The plants, outcrops, drifts and fallen rock on it: `wallwood_builder.gd` `_dress_heath()`. The Wall's face stands at
+  z -292 to -298, so anything put nearer than wall_z + 6 is inside it.
+- Old bug fixed: `PlantField.settle()`; near trees and ferns were drawn at the old ground, so they sank as one came near.
+- Blind critic, land only: 5.5, 5.5, 6.2, 6.5, 6 of 10, NOT the 8 asked for. Side by side with the old land the new one
+  won all three views (7:5, 6.5:6, 6.5:5.5). Its open wishes: more scree and broken rock where the Wall meets the grass,
+  richer middle distance from the town, the boulder island in the trail. The stick-like shadows on the trail near
+  z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
 - Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 were not seated before, 23 now, the two
   new ones a few cm), town_test. They now ask Rise/ground for heights; write new ones the same way.
 
