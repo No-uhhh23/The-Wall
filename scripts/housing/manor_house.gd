@@ -561,6 +561,9 @@ func _plinth_and_porch() -> void:
 		var right := Vector2(-dir.y, dir.x)
 		var out := right if _sides(w)[0] in have else -right
 		var gaps := [[0.0, a.distance_to(b)]] if w[4] >= 0.0 else [[0.0, 2.55], [4.45, 7.0]]
+		if back != "" and back in [w[0], w[1]] and a.y == -8.0 and b.y == -8.0:      # and none across the back door
+			var u := _back_door().distance_to(a)
+			gaps = [[0.0, u - 0.95], [u + 0.95, a.distance_to(b)]]
 		for g: Array in gaps:
 			var m: Vector2 = a + dir * (float(g[0]) + float(g[1])) * 0.5 + out * (T * 0.5 + 0.03)
 			var long: float = g[1] - g[0]

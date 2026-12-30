@@ -69,6 +69,18 @@ func _look(house: Node3D, who: String) -> void:
 		var into := d.global_transform.affine_inverse()
 		var worst := {}      # side -> [how high it reaches, where]
 		var hits := {}
+		var tops := {}      # side -> how high the leaf reaches, every 5 cm from its hinge
+		for l: Array in d.leaves:
+			var high := PackedFloat32Array()
+			high.resize(40)
+			var f := (d.get_node(l[0] + "/LeafFar") as MeshInstance3D).mesh.get_faces()
+			for k in range(0, f.size(), 3):
+				for j in 21:
+					for e in 3:
+						var p := f[k + e].lerp(f[k + (e + 1) % 3], j / 20.0)
+						var bin := clampi(int(absf(p.x - l[1] * d.half) / 0.05), 0, 39)
+						high[bin] = maxf(high[bin], p.y)
+			tops[l[1]] = high
 		for mi: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
 			if d.is_ancestor_of(mi) or mi.mesh == null:
 				continue
@@ -84,13 +96,14 @@ func _look(house: Node3D, who: String) -> void:
 					for l: Array in d.leaves:
 						var side: float = l[1]
 						var wide := d.half * (1.0 if d.leaves.size() > 1 else 2.0)
-						var a := deg_to_rad(float(l[3]))
-						var box := Transform3D(Basis(Vector3.UP, -side * -a), Vector3(side * d.half, 0, d.hang)).affine_inverse()
-						# leaf space: x along the leaf (towards the middle of the doorway), z its thickness
-						var at := _crosses(box, t, -side, wide, d.headroom())
-						if at != Vector3.INF:
-							hits[side] = hits.get(side, 0) + 1
-							worst[side] = box.affine_inverse() * at
+						for turn: float in [0.3, 0.6, 1.0]:      # on its way, and wide open
+							var box := Transform3D(Basis(Vector3.UP, side * deg_to_rad(float(l[3])) * turn), Vector3(side * d.half, 0, d.hang)).affine_inverse()
+							# leaf space: x along the leaf (towards the middle of the doorway), z its thickness
+							var at := _crosses(box, t, -side, wide, tops[side])
+							if at != Vector3.INF:
+								hits[side] = hits.get(side, 0) + 1
+								worst[side] = box.affine_inverse() * at
+								break
 		if not hits.is_empty():
 			fails += 1
 			for side in hits:
@@ -99,20 +112,20 @@ func _look(house: Node3D, who: String) -> void:
 			await _shoot(d, who)
 
 
-static func _crosses(box: Transform3D, t: Array, s: float, wide: float, high: float) -> Vector3:
+static func _crosses(box: Transform3D, t: Array, s: float, wide: float, tops: PackedFloat32Array) -> Vector3:
 	# where, or INF. Sample the triangle finely enough for a post of 4 cm
 	var q := [box * t[0], box * t[1], box * t[2]]
 	var lo: Vector3 = (q[0] as Vector3).min(q[1]).min(q[2])
 	var hi: Vector3 = (q[0] as Vector3).max(q[1]).max(q[2])
 	var a0 := 0.02 if s > 0.0 else -wide
 	var a1 := wide if s > 0.0 else -0.02
-	if hi.x < a0 or lo.x > a1 or hi.y < 0.2 or lo.y > high - 0.1 or hi.z < -0.02 or lo.z > 0.05:
+	if hi.x < a0 or lo.x > a1 or hi.y < 0.2 or lo.y > 3.2 or hi.z < -0.02 or lo.z > 0.05:
 		return Vector3.INF
 	var n := clampi(ceili(maxf((q[1] - q[0]).length(), (q[2] - q[0]).length()) / 0.03), 1, 80)
 	for i in n + 1:
 		for j in n + 1 - i:
 			var p: Vector3 = q[0] + (q[1] - q[0]) * (float(i) / n) + (q[2] - q[0]) * (float(j) / n)
-			if p.x > a0 and p.x < a1 and p.y > 0.2 and p.y < high - 0.1 and p.z > -0.02 and p.z < 0.05:
+			if p.x > a0 and p.x < a1 and p.y > 0.2 and p.y < tops[clampi(int(absf(p.x) / 0.05), 0, 39)] - 0.02 and p.z > -0.02 and p.z < 0.05:
 				return p
 	return Vector3.INF
 
