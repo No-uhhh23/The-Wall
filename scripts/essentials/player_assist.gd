@@ -2,7 +2,7 @@ class_name PlayerAssist
 extends Node
 ## Rides on the local player (Essentials adds it as a child of the body that
 ## has a PlayerController). Small things the genre expects:
-##   * quick heal (R / D-pad up): uses the best healing item in the pack,
+##   * the quick slot (5 or R / D-pad up): uses the potion in it; F / LB + D-pad right puts the next one in,
 ##   * toggle sprint and toggle block (accessibility options),
 ##   * right-stick camera for controllers,
 ##   * mark a spot on the compass (T / D-pad down),
@@ -10,6 +10,7 @@ extends Node
 ##   * the tips that depend on what happens to you (first fight, low health,
 ##     a pack nearby, death).
 
+const QuickSlot := preload("res://scripts/ui/quick_slot.gd")
 const STICK_SPEED := 2.6      # radians per second at full tilt
 
 var body: Node3D
@@ -68,7 +69,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _playing():
 		return
 	if event.is_action_pressed("quick_heal"):
-		quick_heal()
+		quick_use()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("quick_next"):
+		quick_next()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("mark_spot"):
 		mark_spot()
@@ -128,11 +132,10 @@ func _stick_look(delta: float) -> void:
 	controller._pitch = clampf(controller._pitch - v.y * speed * 0.7 * delta * inv, lo, hi)
 
 
-# --- Quick heal ---------------------------------------------------------------
+# --- The quick slot -----------------------------------------------------------
 
-## Picks the smallest healing item that covers the missing health, or the
-## biggest one if none does, and drinks or eats it (Sip). Returns the health it gives (-1 if nothing is taken).
-func quick_heal() -> float:
+## Drinks or eats what is in the quick slot (Sip). Returns the health or mana it gives (-1 if nothing is taken).
+func quick_use() -> float:
 	var h := Combat.health_of(body)
 	if h == null:
 		return -1.0
@@ -142,46 +145,44 @@ func quick_heal() -> float:
 	if sip.wait_left() > 0.0:
 		Notices.quick("Ready again in %d s." % ceili(sip.wait_left()))
 		return -1.0
-	var missing := h.max_health - h.health
-	if missing < 1.0:
-		Notices.quick("You are not hurt.")
-		return -1.0
-	var best := -1
-	var best_heal := 0.0
-	var cover := -1
-	var cover_heal := INF
-	for i in PlayerData.bag.size():
-		var it := PlayerData.item(PlayerData.bag[i].id)
-		if it.kind != "consumable":
-			continue
-		var amt := float(it.stats.get("heal", 0))
-		if amt <= 0.0:
-			continue
-		if amt > best_heal:
-			best_heal = amt
-			best = i
-		if amt >= missing and amt < cover_heal:
-			cover_heal = amt
-			cover = i
-	var pick := cover if cover >= 0 else best
-	if pick < 0:
-		Notices.quick("Nothing in your pack heals.")
-		if hud:
+	var id := QuickSlot.current(body)
+	if id == &"" or PlayerData.count_of(id) == 0:
+		if id != &"" and not QuickSlot.choices().is_empty():
+			Notices.quick(Controls.fill("None left. {quick_next} changes the quick slot."))
+			return -1.0
+		Notices.quick("Nothing in your pack to drink or eat.")
+		if hud and h.max_health - h.health >= 1.0:
 			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
+		return -1.0
+	var no := sip.no_need(id)
+	if no != "":
+		Notices.quick(no)
 		return -1.0
 	if not sip.swallowed.is_connected(_on_swallowed):
 		sip.swallowed.connect(_on_swallowed)
-	if sip.take(StringName(str(PlayerData.bag[pick].id))) != "":
+	if sip.take(id) != "":
 		return -1.0
-	return minf(best_heal if cover < 0 else cover_heal, missing)
+	if QuickSlot.mana_of(id) > 0.0:
+		return minf(QuickSlot.mana_of(id), sip.combatant.max_mana - sip.combatant.mana)
+	return minf(QuickSlot.heals(id), h.max_health - h.health)
+
+
+## Puts the next potion or food in the quick slot.
+func quick_next() -> void:
+	if QuickSlot.next(body):
+		UiSfx.play("tab")
+	elif QuickSlot.choices().is_empty():
+		Notices.quick("Nothing in your pack to drink or eat.")
+	else:
+		Notices.quick("You carry nothing else for the quick slot.")
+	var caster := body.get_node_or_null("SkillCaster") as SkillCaster
+	if caster and caster.bar:
+		caster.bar.quick.tell()
 
 
 func _on_swallowed(id: StringName, healed: float) -> void:
-	var left := 0
-	for e in PlayerData.bag:
-		if PlayerData.item(e.id).kind == "consumable" and float(PlayerData.item(e.id).stats.get("heal", 0)) > 0.0:
-			left += int(e.count)
-	Notices.quick("%s  +%d health  (%d left)" % [PlayerData.item(id).name, int(round(healed)), left])
+	var mana := QuickSlot.mana_of(id) > 0.0
+	Notices.quick("%s  +%d %s  (%d left)" % [PlayerData.item(id).name, roundi(Sip.of(body).gave_mana if mana else healed), "mana" if mana else "health", PlayerData.count_of(id)])
 
 
 # --- Marking a spot -----------------------------------------------------------

@@ -133,6 +133,11 @@ static func _what_burned(tm: TownMesh, low: Callable) -> void:
 			Stones.block(tm, Vector3((w * 0.5 - part * 0.5) * (1.0 if q else -1.0), 1.8 + row * 0.27, -0.08), Vector3(part - 0.01, 0.28, 0.86 - 0.02 * row), "ancient_cut" if row % 5 != 3 else "stone_dark_cut", Vector3(0, r.randfn(0, 1.5), r.randfn(0, 1.0)), 3, 0.06)
 	Stones.block(tm, Vector3(0, 5.3, -0.08), Vector3(1.24, 0.17, 0.88), "ancient_cut", Vector3(0, 0, 2.0), 4, 0.05)
 	tm.box(Vector3(0, 0.7, -0.4), Vector3(1.4, 1.4, 0.1), "coal", Vector3.ZERO, false)
+	for row in 5:      # the back of it, seen from outside where the wall has come down
+		var part := 0.62 if row % 2 else 0.86
+		for q in 2:
+			var wide := part if q else 1.48 - part
+			Stones.block(tm, Vector3((0.74 - wide * 0.5) * (1.0 if q else -1.0), 0.13 + row * 0.27, -0.49), Vector3(wide - 0.01, 0.28, 0.16), "ancient_cut", Vector3(0, 0, (row - 2) * 0.3), 3, 0.05)
 	Stones.block(tm, Vector3(0, -0.02, 0.62), Vector3(2.4, 0.2, 0.8), "ancient_cut", Vector3.ZERO, 4, 0.04)
 	tm.tube([Vector3(-0.66, 1.25, 0.1), Vector3(0.0, 1.27, 0.12), Vector3(0.66, 1.25, 0.1)], [0.022, 0.022, 0.022], "iron_rust", 6)
 	tm.tube([Vector3(0.1, 1.25, 0.11), Vector3(0.12, 0.85, 0.12)], [0.014, 0.014], "iron_rust", 5)

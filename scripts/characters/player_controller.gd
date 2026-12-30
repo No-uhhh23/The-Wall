@@ -102,7 +102,7 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	var at := body.global_position
 	if body.look and is_instance_valid(body.look):
-		at = body.look.global_position
+		at = body.look.footing()
 	# Height follows softly, so bumps, steps and slopes don't jolt the view;
 	# big changes (jumps, falls, travel) still catch up fast.
 	var gap := at.y - _cam_y
@@ -114,8 +114,8 @@ func _process(delta: float) -> void:
 		_cam_y += gap * (1.0 - exp(-rate * delta))
 	# Over the right shoulder, so your own back is never under the crosshair.
 	var lift := 0.0
-	if body.look and is_instance_valid(body.look) and body.look.seated:
-		lift = body.look.seat_height * 0.75
+	if body.look and is_instance_valid(body.look):
+		lift = body.look.saddle_lift() * 0.75
 	var shoulder := Vector3(at.x, _cam_y + 1.68 + lift, at.z)
 	if lock_lift > 0.005 and body.is_inside_tree():
 		var roof := _arm.ray(body.get_world_3d().direct_space_state, shoulder, shoulder + Vector3.UP * (lock_lift + 0.3))
