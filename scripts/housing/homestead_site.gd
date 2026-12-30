@@ -15,6 +15,7 @@ const Rooms := preload("res://scripts/housing/manor_rooms.gd")
 const Garden := preload("res://scripts/housing/manor_garden.gd")
 const PlotStories := preload("res://scripts/housing/plot_stories.gd")
 const Trophies := preload("res://scripts/housing/trophies.gd")
+const DoorKeeper := preload("res://scripts/outpost/town/doors/door_keeper.gd")
 const FENCE := Homestead.HALF - 0.4
 const GATE_HALF := 1.6
 
@@ -432,6 +433,13 @@ func nearest(what: String) -> Vector3:
 		return NOWHERE
 	var at := home.to_local(me)
 	var here: String = house.room_at(at)
+	if what == "bed":
+		if here == "hall":
+			return BedSide.meets(hosts.player, home.global_transform * Transform3D(Basis(), house.hall_bed), BedSide.SINGLE)
+		var bed: Variant = house.plans.get(here, {}).get("bed")
+		return BedSide.meets(hosts.player, home.global_transform * (bed as Transform3D), BedSide.WIDE) if bed != null else NOWHERE
+	if DoorKeeper.looked_at():
+		return NOWHERE      # a door you look at comes before the things beside it
 	var best := NOWHERE
 	var best_d := INF
 	for s: Array in spots(what, here):
@@ -458,7 +466,7 @@ func spots(what: String, here: String) -> Array:
 			if here == "hall":
 				out.append([house.hall_bed + Vector3(-0.7, 0, -0.3), "", 0])
 			elif plan.has("bed"):
-				out.append([plan.bed, here, 0])
+				out.append([(plan.bed as Transform3D).origin, here, 0])
 		"place":
 			if Homestead.ROOMS.get(Homestead.room(here).get("kind", ""), {}).get("shows", "") != "":
 				for k in plan.places.size():

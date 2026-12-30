@@ -333,7 +333,7 @@ func _bedchamber() -> void:
 		var t: Variant = spot(1.75, true, false, func(u: float, k: int) -> float: return -absf(u - 0.5) + (0.2 if walls[k].len > 7.8 else 0.0))
 		bed = t if t != null else _facing_wall()
 	book(bed.origin, 1.85, true, true, 0.5)
-	p["bed"] = bed * Vector3(0, 0, 1.15)
+	p["bed"] = bed * Transform3D(Basis(), Vector3(0, 0, 1.15))
 	_in(bed, _alcove)
 	F.rug(tm, bed * Vector3(0, 0, 3.2), Vector2(3.2, 1.9), "rug_blue", rad_to_deg(bed.basis.get_euler().y))
 	var fire := _fire(1.8, bed.origin if long < 12.0 else Vector3.ZERO)

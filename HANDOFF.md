@@ -3486,6 +3486,8 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- "Sleep" at any bed: `scripts/housing/bed_side.gd` (`BedSide.meets`): within 0.8 m of the bed and looking at it.
+  In a manor a door you look at comes before the chests and stands beside it (`DoorKeeper.looked_at`).
 - Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
   first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
   back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.

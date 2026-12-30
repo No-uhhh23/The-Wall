@@ -187,7 +187,7 @@ func _register_interactions() -> void:
 		func() -> String:
 			return "Sell loot (%d gold)" % Journey.loot_value() if Journey.loot_value() > 0 else "Talk to %s" % L.ASSESSOR,
 		_talk_assessor, not_intro)
-	add_interaction(func() -> Vector3: return spot("FirstNightBed"), 2.6,
+	add_interaction(_bed_at, 1.5,
 		func() -> String: return "Sleep", _use_bed, not_intro)
 	# doors (scripts/outpost/town/doors/): anybody to talk to comes first
 	add_interaction(func() -> Vector3: return player.global_position if DoorKeeper.at_hand() else Vector3(0, -999, 0), 1.0,
@@ -337,6 +337,18 @@ func _talk_assessor() -> void:
 	if _waypoint_target is Node and _waypoint_target == assessor:
 		set_waypoint(null)
 	toast("+%d gold" % earned)
+
+
+## The bed in Room 1, while you stand by it and look at it.
+func _bed_at() -> Vector3:
+	var side := spot("FirstNightBed")
+	if player.global_position.distance_to(side) > 4.0:
+		return BedSide.NOWHERE
+	var t := town()
+	var inn: Dictionary = t.building_named("LastHearthInn") if t else {}
+	if inn.is_empty():
+		return side
+	return BedSide.meets(player, Transform3D((inn.node as Node3D).global_basis, side) * Transform3D(Basis(), Vector3(0.9, 0, 0)), BedSide.SINGLE)
 
 
 func _use_bed() -> void:
