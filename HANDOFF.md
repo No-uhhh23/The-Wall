@@ -39,6 +39,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   - Hands and other soft shapes: one skin from a distance field (`glove()` in smithing.py, needs scikit-image); separate tubes read as sausages.
   - Critic, Emberforge: 6, 6, 6.7, 6.8, 7, 7, 6.7, 6.5, 6.5. Armory 6.5, 6.5. Stopped there. What it names each time now: the plain fronts (5 to 6:
     no trade sign one can read, no smoke, clean stone, straight onto grass), wood and stone of one glossy finish, midday too like night beside the forge, coals and hands up close.
+  - After new fronts: Emberforge 6.8, Armory 6.5. Left: wood too orange and glossy, midday too like night, window arches of loose wedges, the practice arm's blow not seen landing,
+    cobbles ending hard at the grass.
+  - **`thin.py` between bake and pack** drops every face nobody can see (`python thin.py <bake> <out> x0 x1 z0 z1 y0 y1`, 20 s, needs embreex): 12 % for nothing. Armour suits are simplified in `suit(thin=.42)`.
+  - Fronts: `_smith` and `_armourer` in town_character.gd (`_wares_table`, `_trodden`); weathered walls "stone_keep" and "stone_smoked" in town_mats.gd (grime, streaks, moss are options of any stone).
   - `age(k, soot, path)` in smithing.py lays stains, soot and a trodden path over a whole room. `lamp_curve` in store_rooms.gd: nearer 1 = darker corners, warmer pools.
   - Break walls up (stone below, limewash and timber above): one wall of nothing but stones scored 6 of 10 with the critic, twice.
 - The anvil (`anvil_station.gd`): Holt's forge page has WORK THE ANVIL YOURSELF. The upgrade is made and paid before the first blow, so leaving costs nothing;
