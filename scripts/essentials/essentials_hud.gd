@@ -353,11 +353,12 @@ func _draw_strip() -> void:
 		if edge:
 			while stood.any(func(o: float) -> bool: return absf(o - x) < 27.0):
 				x -= dir * 4.0
-		elif stood.any(func(o: float) -> bool: return absf(o - x) < 20.0):
-			y = h * 0.5 + 9.0      # two the same way: the lesser peeps out below
+		else:      # two the same way: the lesser stands beside, on the side it is really on
+			for o: float in stood:
+				if absf(o - x) < 25.0:
+					x = o + (25.0 if x >= o else -25.0)
 		stood.append(x)
 		MarkSigns.draw(_strip, m.kind, Vector2(x, y), r * (0.85 if edge else 1.0))
-		y = h * 0.5
 		if edge:      # behind you: an arrow says which way to turn
 			var tip := x + dir * 19.0
 			_strip.draw_colored_polygon(PackedVector2Array([Vector2(tip, y), Vector2(tip - dir * 6, y - 6), Vector2(tip - dir * 6, y + 6)]), MarkSigns.STAR if star else MarkSigns.LIGHT)
