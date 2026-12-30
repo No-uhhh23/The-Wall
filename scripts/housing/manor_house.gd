@@ -13,12 +13,16 @@ const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Rooms := preload("res://scripts/housing/manor_rooms.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
+const Dress := preload("res://scripts/housing/manor_dress.gd")
+const Front := preload("res://scripts/housing/manor_front.gd")
+const Sight := preload("res://scripts/housing/manor_sight.gd")
 const T := 0.35              # wall thickness (TownDoor is made for it)
 const FLOOR := 0.06          # top of the ground floor
 const H1 := 3.6              # ceiling downstairs
 const UP := 3.8              # top of the upper floor
 const H2 := 3.2              # height of the upper walls
 const EAVES := UP + H2
+const CEIL := EAVES - 0.24   # the boards one sees upstairs, just under the roof's own
 const DOOR_Z := 0.75         # the doorways into the wings
 const DOOR_X := 1.75         # ... and into the rooms behind the hall
 const STAIR := {"x0": -3.32, "x1": -2.05, "z0": 1.75, "z1": 6.75}      # foot at z0
@@ -41,25 +45,27 @@ const WALLS := [
 const WALLS_UP := [
 	["landing", "up_west", Vector2(-3.5, 8), Vector2(-3.5, -1), 8.0 - DOOR_Z], ["up_east", "landing", Vector2(3.5, 8), Vector2(3.5, -1), 8.0 - DOOR_Z],
 	["up_north", "landing", Vector2(-3.5, -1), Vector2(3.5, -1), 3.5],
-	["landing", "", Vector2(-3.5, 8), Vector2(3.5, 8), 0.0], ["up_west", "", Vector2(-11, 8), Vector2(-3.5, 8), 0.0], ["up_east", "", Vector2(3.5, 8), Vector2(11, 8), 0.0],
+	["landing", "", Vector2(-3.5, 8), Vector2(3.5, 8), -1.0], ["up_west", "", Vector2(-11, 8), Vector2(-3.5, 8), 0.0], ["up_east", "", Vector2(3.5, 8), Vector2(11, 8), 0.0],
 	["", "up_west", Vector2(-11, 8), Vector2(-11, -8), 0.0], ["up_east", "", Vector2(11, 8), Vector2(11, -8), 0.0],
 	["", "up_west", Vector2(-11, -8), Vector2(-3.5, -8), 0.0], ["", "up_north", Vector2(-3.5, -8), Vector2(3.5, -8), 0.0], ["", "up_east", Vector2(3.5, -8), Vector2(11, -8), 0.0],
 	["up_north", "up_west", Vector2(-3.5, -1), Vector2(-3.5, -8), 0.0], ["up_east", "up_north", Vector2(3.5, -1), Vector2(3.5, -8), 0.0],
 ]
 ## How each manor is built once it is more than the cottage.
 const STYLES := {
-	"slate": {"wall": "stone", "upper": "plaster", "roof": "slate_dressed", "shutter": "shutter_slate", "paint": 1},
-	"moss": {"wall": "stone_warm", "upper": "plaster_sage", "roof": "shingle_moss", "shutter": "shutter_moss", "paint": 2},
-	"ochre": {"wall": "stone_warm", "upper": "plaster_ochre", "roof": "shingle_red", "shutter": "shutter_clay", "paint": 0},
+	"slate": {"wall": "stone", "upper": "render_cream", "roof": "slate_dressed", "shutter": "shutter_slate", "paint": 1},
+	"moss": {"wall": "stone_warm", "upper": "render_sage", "roof": "shingle_moss", "shutter": "shutter_moss", "paint": 2},
+	"ochre": {"wall": "stone_warm", "upper": "render_ochre", "roof": "shingle_red", "shutter": "shutter_clay", "paint": 0},
 	"keep": {"wall": "stone", "upper": "stone_warm", "roof": "shingle_ochre", "shutter": "shutter_bare", "paint": 3},
-	"rose": {"wall": "stone_warm", "upper": "plaster_rose", "roof": "shingle_plum", "shutter": "shutter_moss", "paint": 4},
-	"blue": {"wall": "stone", "upper": "plaster_sky", "roof": "shingle_blue", "shutter": "shutter_slate", "paint": 1},
-	"plum": {"wall": "stone_warm", "upper": "plaster", "roof": "shingle_teal", "shutter": "shutter_clay", "paint": 5},
+	"rose": {"wall": "stone_warm", "upper": "render_rose", "roof": "shingle_plum", "shutter": "shutter_moss", "paint": 4},
+	"blue": {"wall": "stone", "upper": "render_sky", "roof": "shingle_blue", "shutter": "shutter_slate", "paint": 1},
+	"plum": {"wall": "stone_warm", "upper": "render_cream", "roof": "shingle_teal", "shutter": "shutter_clay", "paint": 5},
 }
 const COTTAGE := {"wall": "boards_barn", "upper": "boards_barn", "roof": "thatch", "shutter": "shutter_bare", "paint": 0}
 
 var tm := TownMesh.new()          # what the sun sees
-var inside := TownMesh.new()      # floors, wall linings, furniture
+var yard := TownMesh.new()        # small things out of doors that throw no shadow of their own
+var inside := TownMesh.new()      # floors, wall linings, the hall and the landing
+var rooms := {}                   # room -> TownMesh of what stands in it (manor_sight.gd draws those one can see)
 var root: Node3D
 var style: Dictionary
 var have: Array = []              # the ground floor's rooms that stand, "hall" always
@@ -67,6 +73,7 @@ var upper := false
 var lights: Array = []            # [place, colour, energy, range]
 var plans := {}                   # room -> what Rooms.plan() says of it
 var windows := {}                 # room -> [places of its windows on the floor]
+var back := ""                    # the room the back door leads out of
 var hall_bed := Vector3.ZERO
 var hall_trunk := Transform3D.IDENTITY
 var hall_desk := Vector3.ZERO
@@ -78,6 +85,7 @@ func build(p_root: Node3D) -> bool:
 	have = ["hall"] + Homestead.GROUND.filter(func(s: String) -> bool: return Homestead.rooms().has(s))
 	upper = Homestead.has_upper()
 	style = COTTAGE if have.size() == 1 else STYLES[Homestead.plot_info().style]
+	back = _back_room(have, _kind)
 	for w: Array in WALLS:
 		_wall_between(w, have, 0.0, H1, style.wall)
 	await Pace.rest("manor: walls")
@@ -91,7 +99,7 @@ func build(p_root: Node3D) -> bool:
 		for w: Array in WALLS_UP:
 			_wall_between(w, all, UP, H2, style.upper)
 		for r: String in all:
-			_ceiling(CELLS[r], EAVES, false)
+			_ceiling(CELLS[r], CEIL, false)
 		_timber_frame()
 		_stairs()
 		await Pace.rest("manor: upstairs")
@@ -99,14 +107,22 @@ func build(p_root: Node3D) -> bool:
 	_roofs()
 	await Pace.rest("manor: roofs")
 	_plinth_and_porch()
+	if have.size() > 1:
+		Front.dress(self)
+	await Pace.rest("manor: front")
 	_hall()
+	if have.size() > 1:
+		Dress.hall(self, [[hall_bed, 1.0, false], [Vector3(3.3, FLOOR, 3.2), 1.05, true], [hall_trunk.origin, 0.75, false]] + ([[Vector3(-3.3, FLOOR, 2.6), 1.2, true], [Vector3(-3.3, FLOOR, 4.6), 1.2, true], [Vector3(-3.3, FLOOR, 6.4), 1.0, true]] if upper else []))
+	if upper:
+		Dress.landing(self)
 	await Pace.rest("manor: hall")
 	for r: String in have + (Homestead.UPSTAIRS if upper else []):
 		if r == "hall":
 			continue
 		var cell: Rect2 = CELLS[r]
-		plans[r] = Rooms.plan(_kind(r), cell.grow(-T * 0.5), UP if r in Homestead.UPSTAIRS else FLOOR, _doorways(r), windows.get(r, []))
-		Rooms.furnish(self, _kind(r), plans[r], hash(r))
+		plans[r] = Rooms.plan(_kind(r), cell.grow(-T * 0.5), UP if r in Homestead.UPSTAIRS else FLOOR, _doorways(r), windows.get(r, []), [_back_door()] if r == back else [])
+		rooms[r] = TownMesh.new()
+		Rooms.furnish(self, r, _kind(r), plans[r], hash(r))
 		await Pace.rest("manor: room")
 	if not is_instance_valid(root):
 		return false
@@ -114,15 +130,39 @@ func build(p_root: Node3D) -> bool:
 	await tm.commit_paced(root, "Mesh", true, 45.0)
 	if not is_instance_valid(root):
 		return false
-	var mi: MeshInstance3D = await inside.commit_paced(root, "MeshInside", false, 25.0)
+	var garden: MeshInstance3D = await yard.commit_paced(root, "MeshYard", false, 30.0)
 	if not is_instance_valid(root):
 		return false
-	if mi:
-		mi.visibility_range_end = 45.0
+	if garden:
+		garden.visibility_range_end = 60.0
+	var sight := Sight.new()
+	sight.setup(self)
+	for r: String in ["hall"] + rooms.keys():
+		var on := root
+		if r != "hall":
+			on = Node3D.new()
+			on.name = "In_" + r
+			root.add_child(on)
+			sight.parts[r] = on
+		var mi: MeshInstance3D = await (inside if r == "hall" else rooms[r] as TownMesh).commit_paced(on, "MeshInside", false, 25.0)
+		if not is_instance_valid(root):
+			sight.free()
+			return false
+		if mi:
+			mi.visibility_range_end = 45.0
+		if r != "hall":      # behind walls no pot needs a shadow from the sun
+			for g: GeometryInstance3D in on.find_children("*", "GeometryInstance3D", true, false):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(sight)
 	var look := DoorDesigns.look("" if have.size() > 1 else "woodcutter", Homestead.plot_info().name)
 	if have.size() > 1:
 		look.paint = DoorDesigns.PAINTS[style.paint]
 	TownDoor.make(root, "Door", Transform3D(Basis.IDENTITY, Vector3(0, 0, 8.0 + T * 0.5)), look, {"swing": 88.0})
+	if upper:
+		TownDoor.make(root, "BalconyDoor", Transform3D(Basis.IDENTITY, Vector3(0, UP, 8.0 + T * 0.5)), look, {"swing": 88.0, "h": 2.4, "top": 2.5})
+	if back != "":
+		var out := _back_door()
+		TownDoor.make(root, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(out.x, 0, out.y - T * 0.5)), look, {"swing": 88.0})
 	for l: Array in lights:
 		var o := OmniLight3D.new()
 		o.position = l[0]
@@ -139,6 +179,20 @@ func build(p_root: Node3D) -> bool:
 
 static func _kind(slot: String) -> String:
 	return Homestead.room(slot).get("kind", "")
+
+
+## The back door goes to whichever room behind the hall needs its walls least. "": none of them stands.
+static func _back_room(standing: Array, kind: Callable) -> String:
+	var best := ""
+	for r: String in ["northwest", "northeast"]:
+		if r in standing and (best == "" or Rooms.minds_door(kind.call(r)) < Rooms.minds_door(kind.call(best))):
+			best = r
+	return best
+
+
+## In line with the doorway from the hall, so one sees the garden through the house.
+func _back_door() -> Vector2:
+	return Vector2(-DOOR_X if back == "northwest" else DOOR_X, -8.0)
 
 
 ## Which of the house's rooms a spot is in (its own frame), or "".
@@ -175,11 +229,13 @@ func _wall_between(w: Array, standing: Array, y0: float, h: float, mat: String) 
 	var at := Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(-dir.y, 0, dir.x)), Vector3(a.x, y0, a.y))
 	var holes := []
 	if w[4] < 0.0:
-		holes.append([length * 0.5, 1.9, 0.0, 2.75, "front"])
+		holes.append([length * 0.5, 1.9, 0.0, 2.75 if y0 == 0.0 else 2.5, "front"])
 	elif w[4] > 0.0 and not out:
 		holes.append([w[4], 1.3, 0.0, 2.35, "arch"])
 	if out:
 		var inner := left if left != "" else right
+		if inner == back and y0 == 0.0 and a.y == -8.0 and b.y == -8.0:
+			holes.append([_back_door().distance_to(a), 1.9, 0.0, 2.75, "back"])
 		var n := maxi(1, int(length / 2.6))
 		if Rooms.wants_walls(_kind(inner)):
 			n = maxi(1, int(length / 5.0))
@@ -236,9 +292,9 @@ func _skin(at: Transform3D, length: float, h: float, holes: Array, right: String
 			to.box(mid + Vector3(0, 0, side * T * 0.25), Vector3(size.x, size.y, T * 0.5), mat if room == "" else Rooms.wall_of(_kind(room), have.size() == 1), Vector3.ZERO, false)
 			if room != "" and p[2] < 1.0:      # panelling up to the hip, with a rail
 				var top := minf(1.0, p[3])
-				var skip := T * 0.5 + 0.01
-				var q0: float = maxf(x0, skip)
-				var q1: float = minf(x1, length - skip)
+				# short of a wall that crosses here; where this one goes on in line, so does the panelling
+				var q0: float = maxf(x0, T * 0.5 + 0.01 if _in_corner(at.origin, room) else 0.0)
+				var q1: float = minf(x1, length - (T * 0.5 + 0.01 if _in_corner(at * Vector3(length, 0, 0), room) else 0.0))
 				if q1 - q0 > 0.05:
 					var c := (q0 + q1) * 0.5
 					inside.box(Vector3(c, top * 0.5, side * (T * 0.5 + 0.02)), Vector3(q1 - q0, top, 0.04), Rooms.panel_of(_kind(room)), Vector3.ZERO, false)
@@ -246,6 +302,11 @@ func _skin(at: Transform3D, length: float, h: float, holes: Array, right: String
 					if top >= 1.0:
 						inside.box(Vector3(c, 1.02, side * (T * 0.5 + 0.04)), Vector3(q1 - q0, 0.06, 0.08), "wood_dark", Vector3.ZERO, false)
 			to.pop()
+
+
+static func _in_corner(p: Vector3, room: String) -> bool:
+	var c: Rect2 = CELLS[room]
+	return (absf(p.x - c.position.x) < 0.1 or absf(p.x - c.end.x) < 0.1) and (absf(p.z - c.position.y) < 0.1 or absf(p.z - c.end.y) < 0.1)
 
 
 ## out: which side of the wall (local Z) is outdoors.
@@ -298,18 +359,19 @@ func _floor(c: Rect2, y: float, mat: String) -> void:
 
 
 func _upper_floor() -> void:
-	var y := UP - 0.1
+	var y := UP - 0.05      # boards lie under it (_ceiling)
 	for r: String in ["landing"] + Homestead.UPSTAIRS:
 		var c: Rect2 = CELLS[r]
 		var mat: String = Rooms.floor_of(_kind(r)) if _kind(r) != "" else "boards"
 		if r != "landing":
-			inside.box(Vector3(c.get_center().x, y, c.get_center().y), Vector3(c.size.x, 0.2, c.size.y), mat)
+			inside.box(Vector3(c.get_center().x, y, c.get_center().y), Vector3(c.size.x, 0.1, c.size.y), mat)
 			continue
 		var hole := _well()
 		for p: Rect2 in [Rect2(hole.end.x, c.position.y, c.end.x - hole.end.x, c.size.y),
 				Rect2(c.position.x, c.position.y, hole.end.x - c.position.x, hole.position.y - c.position.y),
 				Rect2(c.position.x, hole.end.y, hole.end.x - c.position.x, c.end.y - hole.end.y)]:
-			inside.box(Vector3(p.get_center().x, y, p.get_center().y), Vector3(p.size.x, 0.2, p.size.y), "floor_dark")
+			inside.box(Vector3(p.get_center().x, y, p.get_center().y), Vector3(p.size.x, 0.1, p.size.y), "floor_dark")
+			inside.box(Vector3(p.get_center().x, H1 + 0.05, p.get_center().y), Vector3(p.size.x, 0.1, p.size.y), "boards", Vector3.ZERO, false)
 	# what one sees of it from outside: a beam all round
 	for s: float in [-1.0, 1.0]:
 		tm.box(Vector3(0, UP - 0.1, s * 8.05), Vector3(22.7, 0.3, T + 0.16), "timber", Vector3.ZERO, false)
@@ -323,8 +385,8 @@ static func _well() -> Rect2:
 
 func _ceiling(c: Rect2, y: float, well: bool) -> void:
 	var m := c.get_center()
-	if not (upper and y < H1 + 0.1):
-		inside.box(Vector3(m.x, y + 0.05, m.y), Vector3(c.size.x, 0.1, c.size.y), "boards", Vector3.ZERO, false)
+	if not well:
+		inside.box(Vector3(m.x, y + 0.05, m.y), Vector3(c.size.x, 0.1, c.size.y), "ceiling_boards" if y > UP else "boards", Vector3.ZERO, false)
 	var along := c.size.x >= c.size.y
 	var n := int((c.size.x if along else c.size.y) / 1.5)
 	for k in range(1, n):
@@ -425,7 +487,8 @@ func _timber_frame() -> void:
 			tm.box(Vector3(s * half, H2 * 0.5, z - 0.1), Vector3(0.36, H2, 0.3), "timber", Vector3.ZERO, false)
 			tm.box(Vector3(s * (half - 0.75), 0.62, z), Vector3(0.15, 1.5, 0.08), "timber", Vector3(0, 0, s * 38.0), false)
 		tm.box(Vector3(0, H2 - 0.1, z), Vector3(f[2], 0.22, 0.1), "timber", Vector3.ZERO, false)
-		tm.box(Vector3(0, 0.95, z), Vector3(f[2], 0.14, 0.07), "timber", Vector3.ZERO, false)
+		for run: Vector2 in ([Vector2(-half, -1.1), Vector2(1.1, half)] if f[1] == 0.0 else [Vector2(-half, half)]):      # the balcony's door
+			tm.box(Vector3((run.x + run.y) * 0.5, 0.95, z), Vector3(run.y - run.x, 0.14, 0.07), "timber", Vector3.ZERO, false)
 		for x: float in ([-3.5, 3.5] if half > 9.0 else [-1.0]):
 			tm.box(Vector3(x, H2 * 0.5, z), Vector3(0.24, H2, 0.1), "timber", Vector3.ZERO, false)
 		tm.pop()
@@ -438,7 +501,7 @@ func _roofs() -> void:
 		tm.pop()
 		# a gable over the front door
 		tm.push_at(Vector3(0, 0, 4.2), 90)
-		tm.gable_roof(Vector3.ZERO, 8.35, 7.2, EAVES + 0.1, 1.05, style.roof, 0.6, 0.12, 0.15, 0.22, style.upper)
+		tm.gable_roof(Vector3.ZERO, 8.35, 7.2, EAVES + 0.1, 1.05, style.roof, 0.6, 0.12, 0.15, 0.22, style.upper, true, Vector2(-4.0, 3.55))      # wide eaves only in front of the wall: behind it are rooms
 		tm.pop()
 		tm.box(Vector3(0, EAVES + 1.25, 8.42), Vector3(0.9, 1.0, 0.06), "pane", Vector3.ZERO, false)
 		for s: float in [-1.0, 1.0]:
@@ -508,6 +571,8 @@ func _plinth_and_porch() -> void:
 		F.barrel(tm, Vector3(-2.6, 0, z + 0.55))
 		F.crate(tm, Vector3(2.7, 0, z + 0.55), 0.6, 12.0)
 		return
+	if upper:
+		return      # the balcony is the porch's roof (manor_front.gd)
 	for s: float in [-1.0, 1.0]:
 		tm.hewn(Vector3(s * 1.75, 0.12, z + 1.9), Vector3(0.46, 0.3, 0.46), "stone_big")
 		J.turned(tm, Vector3(s * 1.75, 0.25, z + 1.9), [Vector2(0.15, 0), Vector2(0.15, 0.12), Vector2(0.11, 0.2), Vector2(0.12, 1.2), Vector2(0.1, 2.35), Vector2(0.15, 2.45), Vector2(0.15, 2.62)], 12, "timber")
@@ -540,8 +605,6 @@ func _hall() -> void:
 		F.shelf(inside, Vector3(-3.5 + T * 0.5, y, 4.4), 90.0, 1.6, "jars", r)
 		F.barrel(inside, Vector3(-2.9, y, 7.2))
 	else:
-		F.pot_plant(inside, Vector3(2.9, UP, 7.3))
-		F.bench(inside, Vector3(3.0, UP, 4.3), -90.0, 1.8)
 		F.rug(inside, Vector3(0.7, UP, 3.4), Vector2(2.0, 4.2), "rug_red")
 		F.candle_ring(inside, Vector3(0.7, EAVES - 0.8, 3.4), 0.5)
 		lights.append([Vector3(0.7, EAVES - 0.7, 3.2), Color(1.0, 0.74, 0.45), 1.2, 8.5])

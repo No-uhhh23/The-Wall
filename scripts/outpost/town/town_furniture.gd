@@ -609,6 +609,8 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 		1: TownWares.goblet(tm, Vector3(width * 0.12, 1.6, 0.36))
 		2: TownWares.jar(tm, Vector3(width * 0.14, 1.6, 0.36), "stone_warm", 0.55)
 	tm.add_shape(TownMesh.box_shape(Vector3(width, 1.5, 0.62)), Transform3D(Basis(), Vector3(0, 0.75, 0.31)), "stone")
+	# the hood: without it the camera swings behind the plaster and loses the hero
+	tm.add_shape(TownMesh.box_shape(Vector3(width * 0.84, 1.5, 0.46)), Transform3D(Basis(), Vector3(0, 2.2, 0.23)), "stone")
 	var fire := tm.xf * Vector3(0, 0.6, 0.8)
 	tm.pop()
 	return fire

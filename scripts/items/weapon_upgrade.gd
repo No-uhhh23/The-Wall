@@ -59,13 +59,13 @@ const PARTS := {
 	"smiths_hammer": &"mossback_scute", "war_hammer": &"crab_shell", "runehammer": &"runestone",
 	"lucerne_hammer": &"basilisk_scale", "sovereigns_gavel": &"prism_antler", "thunderclap": &"stormhorn",
 	"stone_maul": &"crag_moss", "iron_maul": &"centipede_plate", "glacier_hammer": &"rime_pelt",
-	"stormcaller_maul": &"stormhorn", "anvilfall": &"glass_scute", "embermaw_maul": &"slag_core",
+	"the_kedge": &"crab_shell", "stormcaller_maul": &"stormhorn", "anvilfall": &"glass_scute", "embermaw_maul": &"slag_core",
 	# maces
 	"knotted_cudgel": &"barkplate", "flanged_mace": &"chitin_plate", "morning_star": &"thorn_tusk",
 	"bloomcrusher": &"spore_sac", "gloommorn": &"gloomsilk", "dawnbringer": &"prism_dust",
 	# polearms
 	"hunting_spear": &"boar_hide", "boar_spear": &"thorn_tusk", "deepwater_trident": &"serpent_scale",
-	"wyrmlance": &"ember_hide", "skypiercer": &"gryphon_feather", "wardens_halberd": &"bramble_pelt",
+	"the_snuffer": &"ember_hide", "wyrmlance": &"ember_hide", "skypiercer": &"gryphon_feather", "wardens_halberd": &"bramble_pelt",
 	"moonglaive": &"dusk_membrane", "oathkeeper": &"aurochs_hide",
 	# staves
 	"apprentice_staff": &"glowmoss", "gnarled_oak_staff": &"glowcap", "staff_of_mirrors": &"shimmer_shard",
@@ -77,7 +77,7 @@ const PARTS := {
 	"starfall_wand": &"wisp_dust",
 	# bows and crossbows
 	"hunters_shortbow": &"briar_pelt", "yew_longbow": &"dusk_membrane", "steppe_recurve": &"carrion_feather",
-	"wyrmbone_bow": &"imp_horn", "stormstring": &"stormhorn", "greywing": &"gryphon_feather",
+	"merrows_rope": &"gloomsilk", "wyrmbone_bow": &"imp_horn", "stormstring": &"stormhorn", "greywing": &"gryphon_feather",
 	"light_crossbow": &"gloomsilk", "arbalest": &"chitin_plate", "gatewatch_arbalest": &"carver_mandible",
 	"dragonmaw": &"ember_hide",
 	# hidden in the castles

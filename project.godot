@@ -66,6 +66,10 @@ turf_sward={
 "type": "sampler2D",
 "value": "res://art/textures/turf/sward.png"
 }
+manor_lawn={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 plant_viewer={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

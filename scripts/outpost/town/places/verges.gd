@@ -52,7 +52,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 
 
 static func _blocked(town: Node3D, p: Vector2, margin: float) -> bool:
-	if town.ground._cell(town.ground.carve, p.x, p.y) > 0.05 or town.in_house(p, margin):
+	if town.ground._cell(town.ground.carve, p.x, p.y) > 0.05 or town.in_house(p, margin) or Homestead.on_land(p, margin):      # nothing wild comes up through a manor's floor
 		return true
 	var k := ((roundi(p.y) - int(TownGround.Z0)) * TownGround.SX + roundi(p.x) - int(TownGround.X0)) * 4
 	return k < 0 or k + 3 >= town.ground.paint.size() or maxi(town.ground.paint[k + 1], town.ground.paint[k + 2]) > 60

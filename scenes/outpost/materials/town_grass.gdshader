@@ -69,14 +69,17 @@ void vertex() {
 		vec3 c;
 		float wood = tp_wood(xz);
 		c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, shade) * (1.0 + 0.15 * wood);
+		float mown = tp_mown(xz);
+		c = tp_lawn_hue(c, xz, mown);
+		patches = mix(patches, 0.3, mown);
 		// in the wood: tussocks with bare leaf litter between them
 		keep *= mix(1.0, smoothstep(0.30, 0.55, sn_noise(xz * 0.75 + 4.0) + patches * 0.35 - shade * 0.5 + fract(CUSTOM0.w * 5.3) * 0.2), wood);
 		Blade b = tl_blade(xz, VERTEX - root, NORMAL, UV.y, patches * (1.0 - wood) * (1.0 - away));
 		v_col = tp_blade_hue(c, b.tone) * b.light;
 		// Long and loose in the pale patches, short in the hollows.
 		float deep = smoothstep(0.30, 0.72, sn_noise(xz * 0.13 + 23.0));      // mown short here, let stand there
-		float tall = keep * mix(0.7, 1.3, patches) * mix(1.0, 0.75, shade) * mix(0.58, 1.5, deep);
-		v_col *= mix(vec3(1.10, 1.05, 0.90), vec3(0.86, 0.96, 0.92), deep);
+		float tall = keep * mix(0.7, 1.3, patches) * mix(1.0, 0.75, shade) * mix(mix(0.58, 1.5, deep), 0.34, mown);      // a manor's lawn: short all over
+		v_col *= mix(mix(vec3(1.10, 1.05, 0.90), vec3(0.86, 0.96, 0.92), deep), vec3(1.0), mown);
 		VERTEX = root + b.rel * tall + b.side * CUSTOM0.z * size * b.width * mix(1.3, 3.0, away) * sqrt(keep);
 		VERTEX = plant_move(VERTEX, root, size, CUSTOM0.w, 0.0, UV.y * 0.5);
 	}
