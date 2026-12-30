@@ -45,6 +45,9 @@ def ss(a, b, x):
     t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
+from scipy.interpolate import PchipInterpolator
+
+
 class Surf:
     """fn(a radians, v) -> points; inner(a, v) -> a point behind the surface (tells outside from inside)."""
     up = False      # v climbs the body (patterns are laid the right way up)
@@ -121,9 +124,29 @@ class Cut:
         c = H.head + .105; hk = H.hk
         s.head = Fit(H.skull, ("head",), col(lambda v: (0., H.head + .004 + v * (.214 * hk), np.where(v < .35, .030 * np.clip(1 - v / .35, 0, 1) ** 1.2, 0) - .004)), (0, 0, 1), (1, 0, 0), 0, .985, .16, .085, .214 * hk, soft=(1.0, 1.6), sym=True)
         s.helm = Fit(H.skull, ("head",), col(lambda v: (0., H.head + .004 + v * (.214 * hk), np.where(v < .35, .030 * np.clip(1 - v / .35, 0, 1) ** 1.2, 0) - .004)), (0, 0, 1), (1, 0, 0), 0, .985, .16, .085, .214 * hk, soft=(4.5, 6.5), sym=True, fill=9)
-        for q in (s.torso, s.head, s.helm): q.up = True
+        s.worn_helm = Fit(H.skull, ("head",), col(lambda v: (0., H.head + s.worn(.004 + v * (.214 * hk)), np.where(v < .35, .030 * np.clip(1 - v / .35, 0, 1) ** 1.2, 0) - .004)), (0, 0, 1), (1, 0, 0), 0, .985, .16, .085, .214 * hk, soft=(4.5, 6.5), sym=True, fill=9)
+        s._round_skull()
+        for q in (s.torso, s.head, s.helm, s.worn_helm): q.up = True
         s.surfs = dict(torso=s.torso, arm=s.arm, leg=s.leg, foot=s.foot, head=s.head)
         s.P = None
+
+    # Helms are worn by the VRoid heads (base_male.vrm, base_female.vrm), whose eyes and brows sit far lower on a
+    # rounder skull than the sculpted ones here. Both are measured in the same box (CharacterLook.SCULPT_HEAD, which
+    # ArmorBuilder.helm_fit stretches over the worn head): shares of its height at chin, mouth, eyes, brow and crown.
+    BOX = (-.049, .254); HALF = (.085, .127, .0955); MID = (0., .078, -.0045); FULL = 2.5
+    FACE = {"male": (0, .20, .44, .60, 1), "female": (0, .145, .36, .58, 1)}
+
+    def worn(s, y):
+        """Height over the head pivot as drawn here -> where that part of the face is on the head that wears it."""
+        lo, tall = s.BOX; t = (np.asarray(y, float) - lo) / tall
+        return np.where((t > 0) & (t < 1), lo + tall * PchipInterpolator((0, .37, .598, .72, 1), s.FACE[s.sex])(np.clip(t, 0, 1)), y)
+
+    def _round_skull(s):
+        """Widens the helms' surface to hold the worn skull (VrmBody.SKULL_FULL draws the hair in to the same shape)."""
+        f = s.worn_helm; V = np.linspace(f.v0, f.v1, f.nv); T = np.linspace(-np.pi, np.pi, f.na, endpoint=False); at = f.axis(V) - [0, s.H.head, 0]
+        d = np.cos(T)[:, None] * f.e0 + np.sin(T)[:, None] * f.e1; r = np.arange(0, .16, .0005)
+        P = np.abs((at[:, None, None] + d[None, :, None] * r[None, None, :, None] - s.MID) / s.HALF) ** s.FULL
+        f.R[:] = np.maximum(f.R, (P.sum(-1) < 1).sum(2) * .0005)
 
     def skin(s, h=.0034):
         """The body mesh and its weights (slow; also what clothes borrow their weights from)."""

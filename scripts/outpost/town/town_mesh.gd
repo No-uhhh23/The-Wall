@@ -249,6 +249,9 @@ static func sides_for(r: float, sides: int) -> int:
 	return sides
 
 
+var _ball := false      # blob() is at work: smooth along the profile too
+
+
 ## Surface of revolution around local Y, starting at base.
 ## profile: Array of Vector2(radius, height). bend: sideways offset applied
 ## at the top, growing with (height fraction)^2 (droopy hats, crooked chimneys).
@@ -287,7 +290,7 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 	var grain := TownMats.is_grain(mat)
 	# Living things are round along the profile too; turned stone keeps its edges.
 	var soft: Array[Vector2] = []
-	if mat in SOFT or rounded:
+	if mat in SOFT or rounded or _ball:
 		for k in profile.size():
 			var q0: Vector2 = profile[maxi(k - 1, 0)]
 			var q1: Vector2 = profile[mini(k + 1, profile.size() - 1)]
@@ -358,7 +361,9 @@ func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 
 		var a := -PI / 2 + PI * float(k) / rings
 		prof.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
 	push(Transform3D(Basis().scaled(Vector3(1, 1, radii.z / maxf(radii.x, 0.001))), c))
+	_ball = true      # round whatever it is made of: flat rings showed as bands of light and shade
 	lathe(Vector3.ZERO, prof, sides, mat)
+	_ball = false
 	pop()
 
 

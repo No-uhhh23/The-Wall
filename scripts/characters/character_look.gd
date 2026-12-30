@@ -448,6 +448,8 @@ func _build_garb(slot: String) -> void:
 	var mi := wear(load(path), holder)
 	mi.name = "Garb"
 	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
+	if garb == "" and class_id == "apothecary" and slot != "hands":
+		mi.material_override = CharacterMaterials.finery_plain()
 	if garb != "":
 		mi.set_instance_shader_parameter(&"dye", garb_dye)
 		if slot == "chest" and (features.get("garb", []) as Array).size() > 2:
@@ -470,6 +472,8 @@ func glove_mesh() -> Mesh:
 var _armor_gloves: Mesh      # set by ArmorBuilder
 
 
+var crown_band := 0.0      # worn crown: how far up the skull its band sits (ArmorBuilder.CROWNS); 0 = none
+var open_faced := false   # worn helm or hood shows the hair at the brow (ArmorBuilder.OPEN_FACED)
 var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
 
 
@@ -481,7 +485,7 @@ func set_covered(slot: String, on: bool) -> void:
 	else:
 		_covered.erase(slot)
 	if _garb.has(slot):
-		(_garb[slot] as Node3D).visible = not on
+		(_garb[slot] as Node3D).visible = not on and not (slot == "head" and crown_band > 0.0)      # one crown at a time
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
 	elif slot == "hands" and has_node("VrmBody"):
