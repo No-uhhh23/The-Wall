@@ -66,6 +66,12 @@ func _run() -> void:
 	var p: CharacterBody3D = main.player
 	p.global_position = life.at(life.Plan.BED_SIDE)
 	ok(life.bed_prompt() == "Lie down", "by day the bed offers a rest")
+	var ctl := p.get_node("PlayerController")
+	var bed_at: Vector3 = life.at(life.Plan.BED)
+	ctl._yaw = atan2(p.global_position.x - bed_at.x, p.global_position.z - bed_at.z)
+	ok(life._bed_at().distance_to(p.global_position) < 1.5, "and only while she looks at it")
+	ctl._yaw += PI
+	ok(life._bed_at().distance_to(p.global_position) > 100.0, "not with her back to it")
 	life.sleep_until(19.0, false)
 	await create_timer(4.0).timeout
 	ok(life.asleep and p.global_position.distance_to(life.at(life.Plan.BED)) < 0.1, "she is in bed")

@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
+
+- `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
+- `Stead.chest` takes degrees, `Wonder.chest`/`BeyondPlace.chest` radians. Before, steads' degrees were read as radians.
+- `LootCache._face_out`: a chest whose front looks into something solid or over an edge turns to open ground, its back to what shelters it. `keep_facing` stops that (hidden places, cave niches).
+- `stash_pieces._bedded` stones lie as measured; turned any way, the stone behind could swallow the chest.
+- Test: `tests/chest_facing_test.gd` (4 min; `--list` names those that turned themselves).
+
 ## The camera always comes back level (Dec 30, thread "Stop camera tilting after bounty board")
 
 - A talk (`TalkView`) turns the player's own camera. `CameraArm._go` only put its distance back, not its turn, so after a talk (worst: Finch, then the
@@ -228,8 +236,9 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
   and on the quest page. Side quests and posters ask for about two levels under their creatures (list: `jobs_test -- --list`). Test: `jobs_test` (seconds).
   From level 12 the dare is two elites together (kind `pair`). A poster whose rogue moved (`was` in `bounty_data.gd`: Sable) stays as it was for whoever had taken it (`moved` in the quest's state).
 - **The visions are shadow plays** (`story/story_vision.gd`, pictures `story/vision_play.gd`, a `ShadowPlay` with the sheet's `crystal` light): the Beacon's five pictures, the Ribs' two; the endings are words on a
-  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` keeps you from harm until the whole
-  `_run` is through, also when the scene is left in the middle (`_shield`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
+  colour for now. A line is one entry of `BEACON`/`RIBS`: picture, step in it, seconds, sound. Any key or button goes on one line, Tab/View ends it. `StoryBeyond.play_vision` holds the
+  world (`WorldHold`) through the vision and the talk after it, and keeps you from harm until 3 s after `_run` is through, also when the scene is left in the middle (`_shield`). Story talks beyond keep you from
+  harm too. The Beacon's guardians are announced first and sent 5 s later (`_lull`). Never shown before the finale: an open eye, or anything glowing in the stone. Tests: `vision_test` (seconds; `--film=DIR` with a window),
   `vision_shots` (single pictures), `story_test` (the quest steps).
 - **Your own crown's castle** (`MobSpawner.garrison_level`, `MainQuest.own_castle`): until you have its Sigil its garrison stands at your level (at least 3, never over what it was); land, other castles and
   everything after the Sigil as before. `MainQuest.danger()` gives the way to the waiting story step in the board's words: on the quest page, and spoken by Odric (`_road_to_castle`; `ODRIC_ROAD`, `_GATE`,
@@ -3487,6 +3496,8 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- "Sleep" at any bed: `scripts/housing/bed_side.gd` (`BedSide.meets`): within 0.8 m of the bed and looking at it.
+  In a manor a door you look at comes before the chests and stands beside it (`DoorKeeper.looked_at`).
 - Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
   first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
   back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.

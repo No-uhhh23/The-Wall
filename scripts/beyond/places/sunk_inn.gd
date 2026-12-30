@@ -219,4 +219,4 @@ func dress() -> void:
 			return
 		_read = true
 		say("Four hundred years of names, all in the same hand. Under today's date: \"One guest, on foot, from the Wall. Will be hungry.\" The bread is warm.", 9.0))
-	chest(Vector3(5.6, k._span(Vector3.ZERO, 21, 21).y + 0.05 + H + 0.3, -YARD - 0.9), 3, 0.0)
+	chest(Vector3(5.75, k._span(Vector3.ZERO, 21, 21).y + 0.05 + H + 0.3, -YARD - 0.25), 3, -90.0)      # at the end of the gallery, looking along it

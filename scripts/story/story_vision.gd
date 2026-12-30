@@ -81,6 +81,7 @@ static func tell(on: Node, lines: Array, plates: Array, colour := Color(0.008, 0
 	v._which = which
 	v._lying = lying
 	v.name = "StoryVision"
+	v.process_mode = Node.PROCESS_MODE_ALWAYS      # the world is held meanwhile (StoryBeyond._hold_world)
 	on.add_child(v)
 	await v._run(lines, plates, colour)
 	v.queue_free()
