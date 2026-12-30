@@ -96,16 +96,18 @@ func _on_pre_draw() -> void:
 		_gpu += g
 		_gpu_n += 1
 	var piece := Pace.last
+	var pipes := _pipelines()
 	var build := (_proc_from - _pf) / 1000.0 if _pf > 0 and _proc_from >= _pf else 0.0
 	var scripts := (_proc_end - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
 	var late := (now - _proc_end) / 1000.0
 	parts = [build, scripts, phys_ms, late, maxf(ms - build - scripts - phys_ms - late, 0.0)]
 	if ms > STALL_MS:
-		print("[stall] %.0f ms in %s%s%s | builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest (drawing, graphics card, OS) %.1f ms%s, objects %d, memory %d MB" % [
+		print("[stall] %.0f ms in %s%s%s | builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest (drawing, graphics card, OS) %.1f ms%s%s, objects %d, memory %d MB" % [
 			ms, _where(), " (loading screen up)" if _loading() else "",
 			"" if get_window().has_focus() else " (window not focused)",
 			build, scripts, phys_ms, late, parts[4],
 			", last piece \"%s\"" % piece if piece != _last_piece and piece != "" else "",
+			pipes,
 			Performance.get_monitor(Performance.OBJECT_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	_last_piece = piece
@@ -114,22 +116,51 @@ func _on_pre_draw() -> void:
 		_summary()
 
 
+## Pipelines the renderer made since the last frame: "draw" ones stop the frame
+## (made on the spot when something is first drawn); the rest are made on workers.
+const _PIPE_KINDS := [
+	["draw", RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW],
+	["specialization", RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION],
+	["surface", RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE],
+	["mesh", RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH],
+	["canvas", RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS]]
+var _pipe_seen := [0, 0, 0, 0, 0]
+var _pipe_draw_sum := 0
+
+
+func _pipelines() -> String:
+	var out := PackedStringArray()
+	for i in _PIPE_KINDS.size():
+		var n := RenderingServer.get_rendering_info(_PIPE_KINDS[i][1])
+		var d: int = n - _pipe_seen[i]
+		_pipe_seen[i] = n
+		if d > 0:
+			out.append("%s %d" % [_PIPE_KINDS[i][0], d])
+			if i == 0:
+				_pipe_draw_sum += d
+	return ", pipelines made: " + ", ".join(out) if out.size() > 0 else ""
+
+
 func _summary() -> void:
 	var sorted := _ms.duplicate()
 	sorted.sort()
 	var total := 0.0
 	var over := 0
+	var over25 := 0
 	for v in _ms:
 		total += v
 		if v > 50.0:
 			over += 1
+		if v > 25.0:
+			over25 += 1
 	var n := sorted.size()
-	print("[frames] %s: %.0f fps, 1%% low %.0f fps, worst %.0f ms, %d frames over 50 ms, gpu %.1f ms, %d draws, %d MB, video memory %d MB, window %s%s" % [
-		_where(), n * 1000.0 / total, 1000.0 / sorted[int(n * 0.99)], sorted[n - 1], over,
+	print("[frames] %s: %.0f fps, 1%% low %.0f fps, worst %.0f ms, %d frames over 25 ms, %d over 50 ms, %d pipelines made while drawing, gpu %.1f ms, %d draws, %d MB, video memory %d MB, window %s%s" % [
+		_where(), n * 1000.0 / total, 1000.0 / sorted[int(n * 0.99)], sorted[n - 1], over25, over, _pipe_draw_sum,
 		_gpu / maxf(_gpu_n, 1), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, _sizes(), " (loading screen up)" if _loading() else ""])
 	_ms.clear()
+	_pipe_draw_sum = 0
 	_gpu = 0.0
 	_gpu_n = 0
 	_t = 0.0
