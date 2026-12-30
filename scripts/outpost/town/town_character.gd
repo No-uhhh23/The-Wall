@@ -756,11 +756,11 @@ static func _smith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var side := signf(b._stack_at.x)
 	var at := Vector3(b._stack_at.x, 0, b._stack_at.y)
 	var ry: float = (b.markers._ridge as Vector3).y
-	at.x += side * 0.55
-	tm.lathe(at, [Vector2(2.0, 0), Vector2(1.9, 2.6), Vector2(1.35, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_dark", Vector3.ZERO, true)
+	at.x += side * 1.0      # clear of the room behind the wall (EmberforgeRooms)
+	tm.lathe(at, [Vector2(1.45, 0), Vector2(1.42, 2.6), Vector2(1.25, 4.4), Vector2(1.0, ry + 1.6), Vector2(1.25, ry + 1.9), Vector2(1.25, ry + 2.3), Vector2(0.85, ry + 2.3), Vector2(0.8, ry + 1.6), Vector2(0, ry + 1.6)], 10, "stone_dark", Vector3.ZERO, true)
 	for y: float in [2.6, 4.4, 6.2, 8.0]:
 		if y < ry + 1.0:
-			var rr := lerpf(1.35, 1.0, clampf((y - 4.4) / (ry - 2.8), 0, 1)) if y >= 4.4 else 1.9
+			var rr := lerpf(1.25, 1.0, clampf((y - 4.4) / (ry - 2.8), 0, 1)) if y >= 4.4 else 1.42
 			tm.cyl(at + Vector3(0, y, 0), rr + 0.05, 0.16, "iron", 10, -1.0, false, false)
 	for k in 3:
 		var a := TAU * k / 3.0

@@ -4,6 +4,8 @@ writes them out for pack.gd.
     python3 tools/lily_house/bake.py [samples] [out dir]      (about 15 minutes)
     python3 tools/lily_house/bake.py like <earlier out dir> [out dir]      (3 minutes)
 
+    HOUSE=emberforge python3 tools/lily_house/bake.py 96 /tmp/ember_bake      (another house: tools/emberforge/room.py)
+
 The second is for small changes of shape: every point takes the light of the
 nearest one in the earlier bake.
 
@@ -29,9 +31,11 @@ SETS = ('lamps', 'sky', 'brew', 'magic')
 LMAX = 8.0            # brightest light kept, as in lily_house_light.gdshaderinc
 CELL = 3.0
 HERE = os.path.dirname(os.path.abspath(__file__))
+HOUSE = os.environ.get('HOUSE', 'lily')      # another folder of tools/ with a room.py (emberforge): one floor, middle at the origin
 
 
 def kits():
+    if HOUSE != 'lily': sys.path.insert(0, os.path.join(HERE, '..', HOUSE)); import room; k = Kit(7); room.make(k); return {'ground': k}
     g, u = Kit(3), Kit(5); ground.make(g); upper.make(u); return {'ground': g, 'upper': u}
 
 
@@ -120,7 +124,7 @@ def main(spp=96, out='/tmp/lily_bake', like=None):
     for f, d in obs.items():
         for (g, s), o in d.items():
             if g in ('QuiltTucked',): o.hide_render = True
-            if g in ('ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
+            if g in ('Hot', 'Hammer', 'ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
     sc.cycles.samples = max(spp // 3, 1); sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.sample_clamp_indirect = 3; sc.cycles.use_adaptive_sampling = False
     b = sc.render.bake; b.target = 'VERTEX_COLORS'; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; sc.world.light_settings.distance = .10
     print('scene %.0f s' % (time.time() - t0), flush=True); res = {}
@@ -207,6 +211,7 @@ def rooms(K, obs, L, out):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('pano', c); sc.collection.objects.link(o); sc.camera = o; o.rotation_euler = (np.pi / 2, 0, 0)
     sc.render.resolution_x, sc.render.resolution_y = 512, 256; sc.cycles.samples = 48; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.view_settings.view_transform = 'Standard'
     for f, p in (('ground', (-.6, 1.65, .9)), ('upper', (-.6, 5.6, .6))):
+        if f not in K: continue
         o.location = B(A(p)).tolist(); R = []
         for s in (('lamps', 'magic'), ('sky',)):
             for q in SETS:

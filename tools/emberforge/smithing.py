@@ -1,0 +1,145 @@
+"""The things a smith makes and works with. Every function takes the Kit first;
+weapons lie along +X (point outward) in XY with their face toward +Z, the
+middle of the grip at the origin."""
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lily_house'))
+from shell import *
+
+STEEL, BLUED, SOOT, BLACK = A(.50, .51, .54), A(.31, .37, .48), A(.27, .26, .26), A(.12, .12, .13)
+OAK, CHAR, HIDE, OX = A(.50, .45, .40), A(.24, .21, .20), A(.38, .27, .18), A(.36, .13, .10)
+EMBER = A(1., .42, .12)
+WRAPS = [HIDE, OX, A(.20, .23, .30), A(.17, .16, .16), A(.27, .30, .20)]
+
+
+def slabwise(k, outline, t, edge, mat='metal', tint=STEEL, z=0., ridge=0., **kw):
+    """A flat forged piece from its outline (x, y; counter-clockwise), thickest inside, thin at its edges."""
+    P = blob(outline, max(36, len(outline) * 7)) if kw.pop('soft', True) else A(outline); c = P.mean(0); n = len(P); rows = []
+    for f, h in ((1., edge), (.86, t * .8), (.5, t), (0., t + ridge)): rows.append(np.c_[c + (P - c) * f, np.full(n, h / 2)])
+    up = np.vstack(rows); F = []
+    for r in range(3):
+        for i in range(n): j = (i + 1) % n; a, b, c_, d = r * n + i, r * n + j, (r + 1) * n + i, (r + 1) * n + j; F += [[a, b, c_], [b, d, c_]]
+    F = np.array(F); dn = up * [1, 1, -1]; m = len(up); G = np.vstack([F, F[:, ::-1] + m, [[i, i + m, (i + 1) % n] for i in range(n)], [[(i + 1) % n, i + m, (i + 1) % n + m] for i in range(n)]])
+    V = np.vstack([up, dn]) + [0, 0, z]; return k.add(V, G, V[:, :2], mat, tint, flip=None, crease=35., **kw)
+
+
+def blade(k, l, w, tip=.16, t=.011, tint=STEEL, curve=0., fuller=True, x0=0., belly=0., emit=0.):
+    """A ground blade with a fuller, from x0 along +X. emit may be a function of 0..1 along it."""
+    n = 26; q = np.r_[np.linspace(0, 1 - tip, 16), 1 - tip + tip * np.sin(np.linspace(0, np.pi / 2, n - 15)[1:])]; n = len(q)
+    s = np.where(q < 1 - tip, 1 - .22 * q + belly * np.sin(np.pi * q), 0); s0 = 1 - .22 * (1 - tip) + belly * np.sin(np.pi * (1 - tip)); s = np.where(q >= 1 - tip, s0 * np.clip((1 - q) / tip, 0, 1) ** .8, s) + .004
+    rows = A([(-1, 0), (-.72, .55), (-.34, 1.), (-.18, .45 if fuller else 1.), (.18, .45 if fuller else 1.), (.34, 1.), (.72, .55), (1, 0)]); m = len(rows)
+    y = curve * l * (q ** 2 - .2 * q)[:, None]; X = np.broadcast_to((x0 + q * l)[:, None], (n, m)); Y = y + rows[None, :, 0] * s[:, None] * w / 2; Z = rows[None, :, 1] * t / 2 * np.sqrt(s)[:, None]
+    up = np.stack([X, Y, Z], -1).reshape(-1, 3); F = quads(n, m); V = np.vstack([up, up * [1, 1, -1]]); e = np.zeros(len(V)) if not callable(emit) else np.tile(np.repeat(emit(q), m), 2)
+    return k.add(V, np.vstack([F, F[:, ::-1] + len(up)]), V[:, :2] * 1.0, 'metal', tint, flip=None, crease=28., emit=e, gloss=1.5)
+
+
+def grip(k, x0, x1, r, tint, guard=BRASS):
+    """A leather-wound grip."""
+    n = int((x1 - x0) / .012); x = np.linspace(x0, x1, n); k.tube(np.c_[x, x * 0, x * 0], r * (1.02 + .10 * np.sin(np.arange(n) * 2.1) - .12 * np.abs(np.linspace(-1, 1, n)) ** 2), 'leather', 12, n=n, tint=tint, flat=.72)
+    for q in (x0, x1): k.tube([(q - .006, 0, 0), (q + .006, 0, 0)], r * 1.22, 'metal', 12, n=3, tint=guard, flat=.8)
+
+
+def sword(k, l=.92, w=.052, style=0, tint=STEEL, fit=BRASS, wrap=HIDE, curve=0.):
+    h = .20 if style != 2 else .30; grip(k, -h / 2, h / 2, .0165, wrap, fit); blade(k, l, w, tint=tint, x0=h / 2 + .02, curve=curve, belly=.12 if style == 3 else 0., tip=.10 if style == 1 else .2)
+    g = {0: [(0, -.105, 0), (.012, -.05, 0), (0, 0, 0), (.012, .05, 0), (0, .105, 0)], 1: [(.055, -.115, 0), (.012, -.075, 0), (0, 0, 0), (.012, .075, 0), (.055, .115, 0)], 2: [(.05, -.15, 0), (.0, -.09, 0), (.008, 0, 0), (0, .09, 0), (.05, .15, 0)], 3: [(-.05, -.075, 0), (.01, -.05, 0), (0, 0, 0), (.01, .05, 0), (.05, .075, 0)]}[style]
+    k.tube([A(q) + [h / 2 + .012, 0, 0] for q in g], [.013, .010, .0145, .010, .013], 'metal', 10, n=26, tint=fit, tips=True, flat=.8)
+    if style == 2: k.tube([(h / 2 + .10, -.05, 0), (h / 2 + .10, .05, 0)], .009, 'metal', 8, n=5, tint=fit, tips=True)
+    k.ball((h / 2 + .012, 0, .010), (.013, .017, .009), 'glaze', 2, k.pick([RED, SKY, HONEY, FERN]), gloss=1.6)
+    if style in (0, 3): k.ball((-h / 2 - .022, 0, 0), (.024, .024, .014), 'metal', 2, fit)
+    else: k.ball((-h / 2 - .026, 0, 0), (.026, .019, .016), 'metal', 2, fit); k.ball((-h / 2 - .050, 0, 0), .007, 'metal', 1, fit)
+
+
+def haft(k, l, r=.017, tint=OAK, wrap=HIDE, x0=-.12):
+    n = 14; x = np.linspace(x0, x0 + l, n); k.tube(np.c_[x, .012 * np.sin(np.linspace(0, 3, n)), x * 0], r * (1 + .14 * np.cos(np.linspace(0, 6.28, n))), 'wood', 12, n=20, tint=tint, tips=True, flat=.8)
+    q = np.arange(int(l * .30 / .011)); k.tube(np.c_[x0 + .03 + q * .011, q * 0, q * 0], r * (1.18 + .10 * np.sin(q * 2.2)), 'leather', 12, n=len(q), tint=wrap, flat=.8)
+
+
+def axe(k, l=.80, s=1., double=False, tint=STEEL, wrap=HIDE):
+    haft(k, l, wrap=wrap); x = l - .20
+    for sg in ((1, -1) if double else (1,)):
+        with k.at((x, 0, 0), roll=0 if sg > 0 else 180):
+            slabwise(k, A([(-.030, .01), (.030, .01), (.048, .07), (.105, .150), (.085, .185), (0, .200), (-.085, .185), (-.105, .150), (-.048, .07)]) * s, .026 * s, .002, tint=tint, gloss=1.4)
+    k.block((x, 0, 0), (.085 * s, .055 * s, .040 * s), 'metal', tint=tint * .7, r=.008, cross=2, step=.03)
+    if not double: k.block((x, -.045 * s, 0), (.05 * s, .06 * s, .034 * s), 'metal', tint=tint * .75, r=.009, cross=2, step=.03)
+    k.ball((l - .115, 0, 0), .019, 'metal', 2, BRASS)
+
+
+def hammer(k, l=.42, s=1., tint=SOOT, wrap=HIDE, face=True):
+    haft(k, l, .014 * s ** .5, wrap=wrap, x0=-l * .32); x = l * .66
+    prof = A([(.0, -.075), (.024, -.075), (.028, -.068), (.024, -.045), (.026, -.02), (.026, .02), (.022, .045), (.015, .065), (.006, .078), (0, .079)]) * s
+    with k.at((x, 0, 0)): k.lathe(prof, 'metal', 8, tint, crease=32., gloss=1.2)
+
+
+def maul(k, l=1.0, s=1., tint=BLUED, fit=BRASS):
+    haft(k, l, .021, wrap=OX); x = l - .19
+    k.block((x, 0, 0), (.13 * s, .25 * s, .13 * s), 'metal', tint=tint, along=1, r=.022, cross=3, step=.05, gloss=1.2)
+    for sg in (-1, 1):
+        k.block((x, sg * .125 * s, 0), (.155 * s, .036 * s, .155 * s), 'metal', tint=fit, along=1, r=.010, cross=3, step=.05)
+        with k.at((x, 0, sg * .068 * s), yaw=0 if sg > 0 else 180): k.ball((0, 0, 0), (.032 * s, .032 * s, .012 * s), 'glaze', 2, hexc('ff8a3c'), emit=.55, gloss=1.5)
+    k.ball((l - .10, 0, 0), .026, 'metal', 2, fit)
+
+
+def mace(k, l=.70, tint=STEEL):
+    haft(k, l, .015, wrap=A(.2, .2, .24)); x = l - .18
+    k.ball((x, 0, 0), (.055, .038, .038), 'metal', 2, tint * .8)
+    for i in range(7): a = i * 2 * np.pi / 7; d = A(0, np.cos(a), np.sin(a)); k.sweep([A(x - .06, 0, 0) + d * .030, A(x - .01, 0, 0) + d * .075, A(x + .06, 0, 0) + d * .030], A([(-.004, -.012), (.004, -.012), (.003, .014), (-.003, .014)]), 'metal', d, tint)
+    k.ball((x + .075, 0, 0), .014, 'metal', 1, BRASS)
+
+
+def tongs(k, l=.55, tint=SOOT, spread=.035, jaw=0):
+    for s in (-1, 1): k.tube([(-l * .62, s * spread * 1.5, 0), (-l * .3, s * spread * 1.15, 0), (0, s * .004, .004 * s), (l * .10, -s * .024, .004 * s), (l * .20, -s * (.028 if jaw else .012), 0), (l * .30, -s * .006, 0)], [.006, .0065, .010, .008, .007, .006], 'metal', 8, n=22, tint=tint, tips=True, flat=.8)
+    k.ball((0, 0, .008), (.013, .013, .008), 'metal', 1, tint * 1.5)
+
+
+def horseshoe(k, r=.062, tint=SOOT):
+    a = np.linspace(np.radians(128), np.radians(412), 22); k.sweep(np.c_[np.cos(a) * r * .92, -np.sin(a) * r * 1.12, a * 0], A([(-.013, -.005), (.013, -.005), (.013, .004), (.009, .005), (-.009, .005), (-.013, .004)]), 'metal', (0, 0, 1), tint, crease=35.)
+
+
+def ingot(k, p, tint, yaw=0., s=1.):
+    with k.at(p, yaw=yaw, scale=s):
+        o = A([(-.10, -.032, 0), (.10, -.032, 0), (.10, .032, 0), (-.10, .032, 0)]); V = []
+        for y, g in ((0, 1.), (.036, .84), (.042, .76)): V.append(np.c_[o[:, 0] * (g + (1 - g) * .55), np.full(4, y), o[:, 1] * g])
+        V = np.vstack(V + [[[0, .040, 0]], [[0, 0, 0]]]); F = [[r * 4 + i, r * 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(2) for i in range(4)] + [[r * 4 + (i + 1) % 4, r * 4 + 4 + (i + 1) % 4, r * 4 + 4 + i] for r in range(2) for i in range(4)] + [[8 + i, 8 + (i + 1) % 4, 12] for i in range(4)] + [[(i + 1) % 4, i, 13] for i in range(4)]
+        k.add(V, F, V[:, [0, 2]] + V[:, 1:2], 'metal', tint, flip=None, crease=20., gloss=1.2)
+
+
+def ingots(k, p, n, tint, yaw=0., s=1.):
+    """A stack, criss-cross, three to a layer."""
+    with k.at(p, yaw=yaw, scale=s):
+        for i in range(n): r, c = divmod(i, 3); ingot(k, ((c - 1) * .072, r * .043, k.u(-.006, .006)) if r % 2 else (k.u(-.006, .006), r * .043, (c - 1) * .072), tint * k.u(.88, 1.1), 90 * (r % 2) + k.u(-4, 4))
+
+
+def chain(k, a, b, r=.016, wire=.0042, tint=SOOT, slack=0.):
+    a, b = A(a), A(b); L = np.linalg.norm(b - a); n = max(2, int(L / (r * 2.6))); t = np.linspace(0, 1, n + 1); C = a + (b - a) * t[:, None] - A(0, 1, 0) * (4 * slack * t * (1 - t))[:, None]
+    for i in range(n):
+        m = (C[i] + C[i + 1]) / 2; d = unit(C[i + 1] - C[i]); s = unit(np.cross(d, (.3, .1, 1) if i % 2 else (1, .1, .2))); th = np.linspace(0, 2 * np.pi, 9)
+        k.tube([m + d * np.cos(q) * r * 1.65 + s * np.sin(q) * r * .85 for q in th], wire, 'metal', 5, n=11, tint=tint, caps=False, flip=None)
+
+
+def strap(k, pts, w=.045, t=.006, tint=BLACK, rivets=0, up=(0, 0, 1)):
+    """An iron band along pts, lying with its face toward `up`, with rivets."""
+    k.sweep(A(pts), A([(-w / 2, 0), (w / 2, 0), (w / 2, t * .7), (w / 2 - t, t), (-w / 2 + t, t), (-w / 2, t * .7)]), 'metal', up, tint, crease=40.)
+    if rivets:
+        P = A(pts); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        for q in np.linspace(.04, .96, rivets): c = A([np.interp(q * L[-1], L, P[:, j]) for j in range(3)]); k.ball(c + unit(A(up)) * t, .0085, 'metal', 1, A(tint) * 1.7)
+
+
+def cask(k, p, r=.24, h=.72, tint=OAK, open_=True, bands=4):
+    with k.at(p, yaw=k.u(0, 360)):
+        n = 15
+        for i in range(n):
+            a = (i + .5) * 2 * np.pi / n; w = 2 * np.pi * r / n; d = A(np.cos(a), 0, np.sin(a)); s = A(-d[2], 0, d[0]); y = np.linspace(0, h, 8); q = r * (.84 + .16 * np.sin(np.pi * y / h)); g = (q / r) * w * .5; tn = tint * k.u(.85, 1.12)
+            C = d * q[:, None] + A(0, 1, 0) * y[:, None]; S = np.stack([A([(-u, -.011), (u, -.011), (u, .008), (u * .8, .011), (-u * .8, .011), (-u, .008)]) for u in g]); k.sweep(C, S, 'wood', d, tn, crease=40., uv=None)
+        for y in np.linspace(.09, .91, bands) * h: q = r * (.84 + .16 * np.sin(np.pi * y / h)) + .012; k.lathe([(q, y - .017), (q + .004, y - .015), (q + .004, y + .015), (q, y + .017), (q - .012, y + .016), (q - .012, y - .016), (q, y - .017)], 'metal', 24, SOOT, flip=None)
+        k.lathe([(0, h * (.93 if not open_ else .10)), (r * .87, h * (.93 if not open_ else .10))], 'walnut', 18, tint * .6, flip=False)
+
+
+def coals(k, c, rx, rz, h, n, glow, r=(.022, .048), tint=A(.09, .08, .08)):
+    """A heap of coal; glow(u): how hot a piece at u (0 middle, 1 rim) is."""
+    for i in range(n):
+        a, u = k.u(0, 6.283), np.sqrt(k.u(0, 1)); q = k.u(*r); y = h * (1 - u ** 2) + k.u(-.012, .012); e = glow(u) * k.u(.35, 1.25)
+        k.ball(A(c) + [np.cos(a) * rx * u, y, np.sin(a) * rz * u], (q, q * k.u(.65, .95), q * k.u(.8, 1.1)), 'stone', 1, lerp(tint, hexc('ff7a2a'), min(1., e * 1.4)), cut=.6, emit=float(np.clip(e, 0, 1)), gloss=.5, sway=k.u(.2, 1.) if e > 0 else 0.)
+
+
+def ore(k, p, r, kind=0):
+    k.ball(p, (r, r * .75, r * .9), 'stone', 2, (A(.34, .24, .19), A(.26, .30, .30), A(.30, .27, .24))[kind], lump=.2, cut=.5)
+    for _ in range(4): d = unit(k.r.normal(size=3) + [0, .8, 0]); k.ball(A(p) + d * r * .78, r * k.u(.16, .30), 'metal', 1, (COPPER * 1.3, A(.45, .52, .60), BRASS * 1.3)[kind], cut=.4, gloss=1.5)

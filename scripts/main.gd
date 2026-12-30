@@ -23,6 +23,10 @@ const ZONE_OUT := 1.2
 
 const ZONE_GRACE := 0.4
 
+const StoreRooms := preload("res://scripts/outpost/stores/store_rooms.gd")
+const EmberforgeRooms := preload("res://scripts/outpost/stores/emberforge_rooms.gd")
+const AnvilStation := preload("res://scripts/outpost/stores/anvil_station.gd")
+
 var _zone_seen := false
 var _zone_still := 0.0
 var _zone_words := ""
@@ -40,6 +44,20 @@ var is_built := false
 func _enter_tree() -> void:
 	_setup_input()
 	ApothecaryHome.LilyRooms.warm()
+	StoreRooms.warm("emberforge")
+
+
+## The insides of the big stores that have rooms of their own (scripts/outpost/stores/).
+func _open_stores() -> void:
+	var forge: Dictionary = outpost.town.building_named("Emberforge")
+	if forge.is_empty():
+		return
+	var rooms := EmberforgeRooms.new()
+	await rooms.setup(forge.node)
+	var station := AnvilStation.new()
+	add_child(station)
+	station.setup(rooms, player)
+	station.add_to_group("anvil_station")
 
 
 ## The middle of the Lookout (TownBuilder space): where every visit starts.
@@ -58,6 +76,7 @@ func _ready() -> void:
 	var home := ApothecaryHome.new()   # Moss & Wildflower: the garden, the bench, the sign
 	add_child(home)
 	await home.build(outpost.town)
+	await _open_stores()
 	spawn_point.global_position = outpost.town.to_global(LOOKOUT_SPAWN)
 	player.get_node("PlayerController")._yaw = PI   # out over the view
 	if ApothecaryHome.lives_here():

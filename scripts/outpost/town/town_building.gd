@@ -67,7 +67,7 @@ var upper := TownMesh.new()       # what is inside the upper floors: a mesh of i
 var flights: Array = []           # one stair for every upper floor (TownStairs.plan)
 var trade := TownMesh.new()       # TownCharacter's props
 var far_panes := TownMesh.new()   # what stands in the open windows from afar
-var _open := false                # spec "rooms": its inside is made elsewhere (Lily's: LilyRooms), and its windows are holes
+var _open := false                # spec "rooms": its inside is made elsewhere (Lily's: LilyRooms; the stores': StoreRooms), and its windows are holes
 var turret_top := 0.0
 var rng := RandomNumberGenerator.new()
 var drng: RandomNumberGenerator   # details only (TownDetails), so they never reshuffle the rest
@@ -201,7 +201,7 @@ var _inner_doors: Array = []     # [name, local spot, yaw, design] of doors betw
 ## The doors that open and shut (doors/town_door.gd), each in its own design.
 ## After the furniture, so they know how far they can swing.
 func _hang_doors() -> void:
-	if _open:      # its rooms bring their own (LilyDoors)
+	if spec.get("rooms", "") == "lily":      # they bring their own (LilyDoors)
 		return
 	var key: String = spec.get("trade_look", "")
 	var solids: Array = tm._shapes
@@ -304,7 +304,7 @@ func _shell() -> void:
 	_ring_walls(0.0, 0.55, hw + 0.08, hd + 0.08, 0.2, "stone_dark", true)
 	# ground floor
 	if _open:
-		_floor_slab(0.0, hw - T, hd - T, "floor", false)
+		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor"), false)
 		var mark := window_spots.size()
 		_windows(0.0, h1, hw, hd, true)
 		_ring_walls(0.0, h1, hw, hd, T, wall, true, _holes(mark, 1.25))
@@ -745,7 +745,7 @@ func _door() -> void:
 		for sx in [-1, 1]:
 			tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
 		tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
-	if _open:      # an oak frame where the stone meets the rooms' own jambs
+	if spec.get("rooms", "") == "lily":      # an oak frame where the stone meets the rooms' own jambs
 		for sx in [-1, 1]:
 			tm.box(Vector3(sx * (DW / 2 + 0.005), (DH - 0.42) / 2, 0.03), Vector3(0.13, DH - 0.42, 0.13), "timber", Vector3(0, 0, sx * 0.3), false)
 		tm.box(Vector3(0, 0.02, 0.02), Vector3(DW + 0.1, 0.09, 0.16), "timber", Vector3.ZERO, false)
@@ -1384,6 +1384,9 @@ func _interior() -> void:
 		iz1 = hw * 0.55
 	var kind: String = spec.get("kind", "home")
 	tm.set_meta("trade", preload("res://scripts/outpost/town/room_art.gd").trade(spec))
+	if _open and spec.rooms != "lily":      # a store with rooms of its own (StoreRooms, which knows where its keeper stands)
+		markers["Shopkeeper"] = preload("res://scripts/outpost/stores/store_rooms.gd").KEEPERS[spec.rooms]
+		return
 	if _open:      # furnished by LilyRooms: only what one stands on is here
 		var rise := h1 + 0.15
 		var ramp := BoxShape3D.new()

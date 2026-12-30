@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 24
+const CACHE_VERSION := 25
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -801,7 +801,7 @@ func _building_specs() -> Array:
 		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
-		"wall": "stone_dark", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
+		"wall": "stone_dark", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "rooms": "emberforge", "floor_mat": "floor_stone", "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
 	B.append({"name": "WallstoneArmory", "title": "Wallstone Armory\nplate, mail & shields", "at": Vector2(-90, -30), "w": 10, "d": 8, "floors": 2, "kind": "armory",
 		"wall": "stone", "upper": "stone", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",

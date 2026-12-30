@@ -326,6 +326,30 @@ func _forge() -> void:
 	_queue_refresh()
 
 
+## The anvil one can work oneself (AnvilStation), if there is one here.
+func _anvil() -> Node:
+	return get_tree().get_first_node_in_group("anvil_station")
+
+
+## The upgrade is made and paid for first, so nothing that happens at the anvil can cost anything.
+func _by_hand() -> void:
+	var list := WeaponUpgrade.owned()
+	var station := _anvil()
+	if station == null or station.is_open or _sel.get("side", "") != "forge" or _sel.index >= list.size():
+		return
+	var entry: Dictionary = list[_sel.index]
+	var needs := WeaponUpgrade.needs(entry.id)
+	var err := WeaponUpgrade.upgrade(entry)
+	if err != "":
+		_say(err, false)
+		UiSfx.play("deny")
+		return
+	ShopCatalog._after_trade()
+	close()
+	_root.visible = false
+	station.work(ItemCatalog.upgraded_id(entry.id, WeaponUpgrade.level_of(entry.id) + 1), needs.items[0].id, int(needs.items[0].count))
+
+
 # --- Trading ----------------------------------------------------------------
 
 func _sell_all_loot() -> void:
@@ -789,7 +813,7 @@ func _write_detail() -> void:
 		OutfitPanel.fill(_detail, shop.outfits, _sel.index, func(): _act(false), _detail_foot)
 		return
 	if _sel.side == "forge":
-		ForgePanel.fill(_detail, _sel.id, func(): _act(false))
+		ForgePanel.fill(_detail, _sel.id, func(): _act(false), _by_hand if shop.get("id", "") == "emberforge" and _anvil() else Callable())
 		return
 
 	# Stats against what you wear in that slot.
