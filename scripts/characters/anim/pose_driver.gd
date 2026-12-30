@@ -74,6 +74,8 @@ var _blade_v := Vector3.ZERO
 var _edge := Vector3(0, 0, -1)
 
 # grips
+const VrmFace := preload("res://scripts/characters/vrm_face.gd")
+const Fallen := preload("res://scripts/characters/anim/fallen.gd")
 const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
 var _ik_l := 0.0
 var _ik_r := 0.0
@@ -209,6 +211,7 @@ func _on_damaged(amount: float, source: Node, info: Dictionary) -> void:
 func _on_died(_killer: Node) -> void:
 	_dead = true
 	_seq = "death"
+	_fallen = null
 	_seq_t = 0.0
 	_adrift = 0.0
 	_drowned = _in_water()
@@ -220,7 +223,15 @@ func _on_died(_killer: Node) -> void:
 func _on_revived() -> void:
 	_dead = false
 	_seq = ""
+	if look and "lain" in look:
+		look.lain = false
 	clear()
+	if _eyes_shut:
+		_eyes_shut = false
+		VrmFace.shut_eyes(body, false)
+	var cloth := look.get_node_or_null("ClothDriver") if look else null
+	if cloth:
+		cloth.lying = 0.0
 	var rig := _rig()
 	if rig and _adrift > 0.0 and _in_water():      # from floating back to treading water
 		create_tween().tween_method(_come_round.bind(rig, rig.transform), 0.0, 1.0, 0.7)
@@ -562,6 +573,8 @@ static func level(rig: Node3D) -> Transform3D:
 
 
 var _adrift := 0.0         # 0..1: how far a dead body in deep water has come up to float
+var _fallen: RefCounted     # Fallen: how this body comes to lie
+var _eyes_shut := false
 var _drowned := false      # killed while swimming: there is no ground to fall on
 
 
@@ -613,15 +626,16 @@ func _do_death(rig: Node3D, delta: float) -> void:
 		_drift(rig, Transform3D.IDENTITY)
 		return
 	# Which way to fall: away from the killing blow.
-	var push := -_seq_dir
-	if push.length_squared() < 0.01:
-		push = Vector3(0, 0, 1)
-	var back := push.z >= -0.3   # pushed back (blow from the front): fall on the back
-	var side := clampf(push.x, -1.0, 1.0)
+	if _fallen == null:
+		_fallen = Fallen.new(-_seq_dir, randf())
+	var hips: Node3D = look.get_slot("hips")
 	var t := _seq_t
 	# 1. Buckle: knees give, torso slumps, arms go limp.
 	var buckle := smoothstep(0.0, DEATH_BUCKLE, t)
+	var back: bool = _fallen.towards.z > -0.3
+	var side: float = _fallen.towards.x
 	var limp := Vector3(0.15, 0, 0)
+	_set_bone("hips", Vector3.ZERO, buckle)
 	_set_bone("spine", Vector3(0.25 if back else -0.45, side * 0.3, -side * 0.2), buckle)
 	_set_bone("chest", Vector3(0.1 if back else -0.25, 0, 0), buckle)
 	_set_bone("head", Vector3(0.45 if back else -0.5, side * 0.5, 0), buckle)
@@ -636,37 +650,14 @@ func _do_death(rig: Node3D, delta: float) -> void:
 	# 2. Fall: accelerate like a toppling plank, bounce once, lie still.
 	var ft := clampf((t - DEATH_BUCKLE * 0.6) / DEATH_FALL, 0.0, 1.0)
 	var fall := ft * ft
+	var after := maxf(t - DEATH_BUCKLE * 0.6 - DEATH_FALL, 0.0)
 	if ft >= 1.0:
-		var after := t - DEATH_BUCKLE * 0.6 - DEATH_FALL
-		fall = 1.0 + sin(minf(after * 14.0, PI)) * 0.06 * exp(-after * 4.0)
-	var lie := smoothstep(0.55, 1.0, ft)
-	if back:
-		_set_bone("thigh_l", Vector3(0.25, 0, -0.18), lie)
-		_set_bone("thigh_r", Vector3(0.05, 0, 0.2), lie)
-		_set_bone("knee_l", Vector3(-0.55, 0, 0), lie)
-		_set_bone("knee_r", Vector3(-0.15, 0, 0), lie)
-		_set_bone("shoulder_l", Vector3(0.4, 0, -1.25), lie)
-		_set_bone("shoulder_r", Vector3(1.2, 0, 0.9), lie)
-		_set_bone("elbow_r", Vector3(0.7, 0, 0), lie)
-		_set_bone("head", Vector3(0.1, 0.6 + side * 0.3, 0), lie)
-	else:
-		_set_bone("thigh_l", Vector3(-0.05, 0, -0.12), lie)
-		_set_bone("thigh_r", Vector3(0.35, 0, 0.18), lie)
-		_set_bone("knee_l", Vector3(-0.2, 0, 0), lie)
-		_set_bone("knee_r", Vector3(-0.9, 0, 0), lie)
-		_set_bone("shoulder_l", Vector3(2.4, 0, -0.5), lie)
-		_set_bone("shoulder_r", Vector3(0.3, 0, 0.6), lie)
-		_set_bone("elbow_l", Vector3(0.9, 0, 0), lie)
-		_set_bone("head", Vector3(-0.2, 1.1, 0), lie)
-	var sink: float = (0.42 * buckle) * (1.0 - fall)
-	# Rotate the whole body about the line under the heels (back) or toes (front).
-	var ang := (PI * 0.5 - 0.04) * fall
-	var axis := Vector3(1, 0, -side * 0.35).normalized()
-	var pivot := Vector3(0, 0, 0.12 if back else -0.14)
-	var b := Basis(axis, ang if back else -ang)
-	# Lying flat the body's back (or chest) is ~0.13 m thick: lift it so nothing sinks in.
-	var lift := Vector3(0, 0.12 * fall, 0)
-	var level := Transform3D(b, pivot - b * pivot + lift + Vector3(0, -sink, 0))
+		fall = 1.0 - sin(minf(after * 14.0, PI)) * 0.05
+	var level: Transform3D = _fallen.body(fall, 0.42 * buckle * (1.0 - ft * ft), hips.position)
+	# 3. Arms, legs and head come down after it and rest on the ground.
+	var lands := smoothstep(0.55, 1.0, ft) * 0.55 + smoothstep(0.0, 0.28, after) * 0.45
+	if lands > 0.0:
+		_fallen.lay(look, rig, level, lands, absf(sin(after * 9.0)) * 0.05 * exp(-after * 6.0))
 	rig.set_meta(&"level", level)
 	var rest: GroundRest = combatant.get("rest") if combatant else null
 	if rest and rest.body.is_inside_tree():      # on a slope: lie along it
@@ -674,6 +665,17 @@ func _do_death(rig: Node3D, delta: float) -> void:
 	rig.transform = level
 	if _adrift > 0.0:
 		_drift(rig, level)
+	# 4. Clothes settle over it, the eyes close.
+	if after > 0.0 and not _eyes_shut:
+		_eyes_shut = true
+		VrmFace.shut_eyes(body, true)
+	var cloth := look.get_node_or_null("ClothDriver")
+	if cloth:
+		cloth.lying = smoothstep(0.0, 0.5, after) * (1.0 - _adrift)
+		var on := look.global_transform * Transform3D(rest.local_tilt(), Vector3(0, rest.local_lift(), 0)) if rest else look.global_transform
+		cloth.ground = Plane(on.basis.y.normalized(), on.origin)
+	# 5. Nothing moves any more.
+	look.lain = after > 2.5 and _adrift <= 0.0 and rest != null and rest.still
 
 
 # --- waking in the Moonwell ---------------------------------------------------

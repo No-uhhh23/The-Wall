@@ -39,6 +39,8 @@ const STRAP_A := &"cloth_strap_a"
 const STRAP_B := &"cloth_strap_b"
 
 var look: CharacterLook
+var lying := 0.0               # somebody on the ground: how far clothes have settled over the body (PoseDriver)
+var ground := Plane(Vector3.UP, 0.0)      # the ground they lie on (world)
 var seat_y := 0.0              # on a bench: the height of its seat (world), so coat tails and cloaks lie on it
 var seat_back := 0.0           # and how far behind the hips its back is; 0 = not on one
 var lean := Vector3.ZERO       # the springs, world space: cloth hangs along DOWN + lean
@@ -144,6 +146,10 @@ func step(dt: float) -> void:
 		var flat := feet.length()
 		most = lerpf(MOST, AFLOAT, flat)
 		goal = goal * (1.0 - 0.6 * flat) + feet * AFLOAT * flat
+	elif lying > 0.0:          # on the ground it lies along the body
+		var feet := -world.basis.y.normalized()
+		most = lerpf(MOST, AFLOAT, lying)
+		goal = goal * (1.0 - lying) + feet * AFLOAT * lying
 	if goal.length_squared() > most * most:
 		goal = goal.normalized() * most
 
@@ -172,6 +178,9 @@ func apply(near: int) -> void:
 	var ripple := clampf(0.22 + _vel.length() * 0.07 + blow * 0.22 + _hem_v.length() * 0.10, 0.0, 1.5)
 	var opened := clampf(absf(_spin) * 0.045, 0.0, 0.5) + clampf(-_vel.y * 0.035, 0.0, 0.3)
 	var up := T.basis.y
+	if lying > 0.0:
+		ripple *= 1.0 - lying
+		opened *= 1.0 - lying
 
 	var clear := near == 2
 	var hl := Vector3.ZERO
@@ -262,6 +271,11 @@ func _keep_clear(g: GeometryInstance3D, up: Vector3, floor_y: float, hl: Vector3
 	g.set_instance_shader_parameter(HIP_R, Vector4(hr.x, hr.y, hr.z, astride))
 	g.set_instance_shader_parameter(KNEE_R, Vector4(kr.x, kr.y, kr.z, seat_y))
 	g.set_instance_shader_parameter(ANKLE_R, Vector4(ar.x, ar.y, ar.z, 0.0))
+	if lying > 0.0:
+		g.set_instance_shader_parameter(BODY, Vector4(up.x, up.y, up.z, ground.d))
+		g.set_instance_shader_parameter(KNEE_L, Vector4(kl.x, kl.y, kl.z, -lying))
+		g.set_instance_shader_parameter(ANKLE_L, Vector4(al.x, al.y, al.z, ground.normal.x))
+		g.set_instance_shader_parameter(ANKLE_R, Vector4(ar.x, ar.y, ar.z, ground.normal.z))
 
 
 func _under_strap(g: GeometryInstance3D, a: Vector3, b: Vector3) -> void:

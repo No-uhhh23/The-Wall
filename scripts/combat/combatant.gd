@@ -1356,6 +1356,10 @@ func _lie(delta: float) -> void:
 	var look: Node3D = body.get("look")
 	if rest == null or look == null or body.get("swimming") == true or not (body.is_on_floor() or rest.lying > 0.0):
 		return
+	if rest.settled():
+		return
+	if look.get("lain"):           # shoved after all
+		look.lain = false
 	var rig := look.get_node_or_null("Rig") as Node3D
 	var spots := PackedVector3Array()
 	if rig:

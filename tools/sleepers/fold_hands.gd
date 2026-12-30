@@ -157,7 +157,7 @@ func _goal(key: String, side: String) -> Array:
 	var up := Vector3(0, 1, 0)
 	var on: Vector3 = bed.quilt_at(0, z)
 	var to := Vector3(-s, 0.22 if upper else 0.10, 1.25).normalized()
-	return [Vector3(s * 0.066, on.y + PALM + (0.016 if key == "wren" else 0.0) + (OVER if upper else 0.0), z), to, up]
+	return [Vector3(s * 0.066, on.y + PALM + (0.026 if key == "wren" else 0.0) + (OVER if upper else 0.0), z), to, up]
 
 
 ## The turns of shoulder, elbow and hand for one arm.
