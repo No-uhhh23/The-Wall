@@ -65,6 +65,7 @@ func _build() -> VBoxContainer:
 		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name.clip_text = true
 		row.add_child(name)
+		row.add_child(UiTheme.pips(String(f.rarity)))
 		row.add_child(UiTheme.label("%s g" % Chronicle.format_stat(f.value, "n"), "Muted"))
 		v.add_child(row)
 	if found.size() > MAX_LINES:

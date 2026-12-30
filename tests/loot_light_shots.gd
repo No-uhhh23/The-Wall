@@ -59,8 +59,8 @@ func _initialize() -> void:
 
 	# 2. Gold, rare, epic, legendary side by side (rarity from the contents).
 	var ids := _ids_by_rarity()
-	var x := -4.5
-	for r in ["common", "rare", "epic", "legendary"]:
+	var x := -6.0
+	for r in ["common", "uncommon", "rare", "epic", "legendary"]:
 		_body(Vector3(x, 0, 0))
 		var b := LootBag.new()
 		b.items = [{"id": ids.get(r, "wolf_pelt"), "count": 1}]
@@ -69,6 +69,15 @@ func _initialize() -> void:
 		world.add_child(b)
 		b.global_position = Vector3(x, 0, 0)
 		x += 3.0
+	var gear := LootBag.new()      # and something better than what is worn: an arrow under its diamonds
+	for id: String in ItemCatalog.ids_where("rarity", "epic"):
+		if GearCompare.beats_worn(StringName(id)):
+			gear.items = [{"id": id, "count": 1}]
+			break
+	gear.appear_delay = 0.0
+	gear.appear_time = 0.05
+	world.add_child(gear)
+	gear.global_position = Vector3(-7.5, 0, -1.5)
 	for i in 30:
 		await process_frame
 	cam.look_at_from_position(Vector3(0, 3.2, 9.5), Vector3(0, 1.0, 0))
