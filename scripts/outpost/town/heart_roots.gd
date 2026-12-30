@@ -64,10 +64,12 @@ static func build(parent: Node3D, base: Vector3) -> Node3D:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.use_custom_data = true
+			mm.use_colors = true      # or the Compatibility renderer draws them white once they come from the cache
 			mm.mesh = Stones.mesh("flat", v, lod)
 			mm.instance_count = at.size()
 			for i in at.size():
 				Strewn.at(mm, i, at[i])
+				Strewn.tint(mm, i, Color.WHITE)
 				Strewn.data(mm, i, Color(num[i], 0.40 + num[i] * 0.3, 1.0, 0.0))
 			var m := MultiMeshInstance3D.new()
 			m.multimesh = mm

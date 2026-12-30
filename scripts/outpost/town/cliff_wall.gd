@@ -227,12 +227,14 @@ func _draw(list: Array, mesh: Mesh, mid: Vector3, from: float, to: float) -> voi
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
+	mm.use_colors = true      # or the Compatibility renderer draws them white once they come from the cache
 	mm.mesh = mesh
 	mm.instance_count = list.size()
 	for i in list.size():
 		var x: Transform3D = list[i][0]
 		x.origin -= mid
 		Strewn.at(mm, i, x)
+		Strewn.tint(mm, i, Color.WHITE)
 		Strewn.data(mm, i, list[i][1])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
