@@ -5,10 +5,12 @@ extends CanvasLayer
 ## you are carrying home while beyond the Wall, and level-up banners.
 
 const VitalBar := preload("res://scripts/ui/vital_bar.gd")
+const QuickSlot := preload("res://scripts/ui/quick_slot.gd")
 const SLOT := 58.0
 const GAP := 10.0
 
 var _xp: VitalBar
+var quick: QuickSlot            # the potion at hand, right of the four
 var caster: SkillCaster
 var _draw: Control
 var _banner: VBoxContainer
@@ -54,6 +56,8 @@ func _ready() -> void:
 	_xp.position = Vector2(12, 22.0 + SLOT + 16.0 - 7.5)
 	_xp.size = _xp.custom_minimum_size
 	_draw.add_child(_xp)
+	quick = QuickSlot.new()
+	_draw.add_child(quick)
 
 	# a point to spend: the key and a few words, still, for as long as it waits
 	_badge = PanelContainer.new()
@@ -63,7 +67,7 @@ func _ready() -> void:
 	_badge.anchor_top = 1.0
 	_badge.anchor_bottom = 1.0
 	_badge.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_badge.offset_left = w * 0.5 - 4.0
+	_badge.offset_left = w * 0.5 + GAP * 2.0 + SLOT - 8.0      # past the quick slot
 	_badge.offset_top = -118.0 + 22.0 + SLOT + 10.0      # clear of the lower edge
 	_badge.offset_bottom = _badge.offset_top
 	_badge.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.C.ink, 0.72), Color(UiTheme.C.gold, 0.5), 1, 4))
@@ -190,15 +194,30 @@ func _process(delta: float) -> void:
 		if _deny[k].t <= 0.0:
 			_deny.erase(k)
 	var c := caster.combatant if caster else null
-	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash()]
-	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c) or _cooling(), c != null and c.arms_away()) * RoadQuiet.much("level")
+	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash(), PlayerData.quick_item, quick._shown, PlayerData.count_of(quick._shown)]
+	_draw.modulate.a = _calm.step(delta, now != _last or quick._tell > 0.0 or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c) or _cooling(), c != null and c.arms_away()) * RoadQuiet.much("level")
 	_show_badge(delta)
 	# Drawn afresh when there is something to see move; else ten times a second is plenty.
 	_redraw -= delta
+	if caster:
+		quick.body = caster.body
+	quick.refresh(delta)
+	_place_quick()
 	if _redraw <= 0.0 or now != _last or not _flash.is_empty() or not _deny.is_empty() or _cooling():
 		_redraw = 0.1
 		_draw.queue_redraw()
 	_last = now
+
+
+## Right of the ability slots. At a large interface size the quest text hangs down to there: then over your
+## health, past the row of weapons (WeaponStrip).
+func _place_quick() -> void:
+	var picture := _draw.get_viewport_rect().size
+	if picture.x >= 900.0:
+		quick.position = Vector2(_draw.size.x - 20.0 + GAP * 2.0, 22.0)
+		return
+	var sets := PlayerData.weapon_sets.size()
+	quick.global_position = Vector2(28.0 + (sets * 47.0 + 20.0 if sets > 1 else 0.0), picture.y - 196.0 - SLOT)
 
 
 func _show_badge(delta: float) -> void:

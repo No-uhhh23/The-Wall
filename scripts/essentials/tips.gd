@@ -17,7 +17,7 @@ const TIPS := {
 	"beyond": ["Beyond the Wall",
 		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest gate you have unlocked: your way home."],
 	"heal": ["Hurt",
-		"Press {quick_heal} to eat or drink the best healing item in your pack."],
+		"Press {quick_heal} to use what is in your quick slot. {quick_next} puts the next potion or food in it."],
 	"no_heal": ["Hurt, and nothing to heal with",
 		"You carry nothing that heals. Health comes back slowly when you stop fighting. The apothecary sells bandages and tonics."],
 	"pack": ["A pack on the ground",
