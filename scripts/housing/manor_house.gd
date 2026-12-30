@@ -292,9 +292,9 @@ func _skin(at: Transform3D, length: float, h: float, holes: Array, right: String
 			to.box(mid + Vector3(0, 0, side * T * 0.25), Vector3(size.x, size.y, T * 0.5), mat if room == "" else Rooms.wall_of(_kind(room), have.size() == 1), Vector3.ZERO, false)
 			if room != "" and p[2] < 1.0:      # panelling up to the hip, with a rail
 				var top := minf(1.0, p[3])
-				var skip := T * 0.5 + 0.01
-				var q0: float = maxf(x0, skip)
-				var q1: float = minf(x1, length - skip)
+				# short of a wall that crosses here; where this one goes on in line, so does the panelling
+				var q0: float = maxf(x0, T * 0.5 + 0.01 if _in_corner(at.origin, room) else 0.0)
+				var q1: float = minf(x1, length - (T * 0.5 + 0.01 if _in_corner(at * Vector3(length, 0, 0), room) else 0.0))
 				if q1 - q0 > 0.05:
 					var c := (q0 + q1) * 0.5
 					inside.box(Vector3(c, top * 0.5, side * (T * 0.5 + 0.02)), Vector3(q1 - q0, top, 0.04), Rooms.panel_of(_kind(room)), Vector3.ZERO, false)
@@ -302,6 +302,11 @@ func _skin(at: Transform3D, length: float, h: float, holes: Array, right: String
 					if top >= 1.0:
 						inside.box(Vector3(c, 1.02, side * (T * 0.5 + 0.04)), Vector3(q1 - q0, 0.06, 0.08), "wood_dark", Vector3.ZERO, false)
 			to.pop()
+
+
+static func _in_corner(p: Vector3, room: String) -> bool:
+	var c: Rect2 = CELLS[room]
+	return (absf(p.x - c.position.x) < 0.1 or absf(p.x - c.end.x) < 0.1) and (absf(p.z - c.position.y) < 0.1 or absf(p.z - c.end.y) < 0.1)
 
 
 ## out: which side of the wall (local Z) is outdoors.
@@ -496,7 +501,7 @@ func _roofs() -> void:
 		tm.pop()
 		# a gable over the front door
 		tm.push_at(Vector3(0, 0, 4.2), 90)
-		tm.gable_roof(Vector3.ZERO, 8.35, 7.2, EAVES + 0.1, 1.05, style.roof, 0.6, 0.12, 0.15, 0.22, style.upper)
+		tm.gable_roof(Vector3.ZERO, 8.35, 7.2, EAVES + 0.1, 1.05, style.roof, 0.6, 0.12, 0.15, 0.22, style.upper, true, Vector2(-4.0, 3.55))      # wide eaves only in front of the wall: behind it are rooms
 		tm.pop()
 		tm.box(Vector3(0, EAVES + 1.25, 8.42), Vector3(0.9, 1.0, 0.06), "pane", Vector3.ZERO, false)
 		for s: float in [-1.0, 1.0]:

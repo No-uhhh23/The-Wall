@@ -366,23 +366,30 @@ func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 
 ## pitch = rise / half-depth. sag pulls the ridge down in the middle, flare
 ## lifts the eave corners: both make it look hand-built.
 func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: String, overhang: float = 0.6,
-		sag: float = 0.15, flare: float = 0.2, thick: float = 0.22, gable_mat: String = "", collide: bool = true) -> float:
+		sag: float = 0.15, flare: float = 0.2, thick: float = 0.22, gable_mat: String = "", collide: bool = true, tuck := Vector2.ZERO) -> float:
+	## tuck: past x = tuck.x the eaves reach only tuck.y out (rooms stand under there).
 	var hw := w / 2 + overhang
 	var hd := d / 2 + overhang
 	var rise := (d / 2) * pitch
-	var segs_x := 8
+	var at := []      # where the columns stand
+	for i in 9:
+		at.append([-hw + 2.0 * hw * i / 8.0, 0.0 if tuck.y == 0.0 or -hw + 2.0 * hw * i / 8.0 < tuck.x else 1.0 - tuck.y / hd])
+	if tuck.y > 0.0:
+		at.append_array([[tuck.x, 0.0], [tuck.x, 1.0 - tuck.y / hd]])
+		at.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0] or p[0] == q[0] and p[1] < q[1])
+	var segs_x := at.size() - 1
 	var segs_s := 5
 	var slope_len := sqrt(hd * hd + (rise + overhang * pitch) * (rise + overhang * pitch))
 	var hull_pts := PackedVector3Array()
 	for side in [-1.0, 1.0]:
 		var grid := []
 		for i in segs_x + 1:
-			var tx := float(i) / segs_x
-			var x := -hw + 2.0 * hw * tx
+			var x: float = at[i][0]
+			var tx := (x + hw) / (2.0 * hw)
 			var ridge_y := y0 + rise - sag * sin(PI * tx)
 			var row := []
 			for j in segs_s + 1:
-				var s := float(j) / segs_s          # 0 at the eave, 1 at the ridge
+				var s := lerpf(at[i][1], 1.0, float(j) / segs_s)          # 0 at the eave, 1 at the ridge
 				var z: float = side * hd * (1.0 - s)
 				var eave_y := y0 - overhang * pitch + flare * pow(absf(tx * 2.0 - 1.0), 3.0)
 				# Slight concave curve: steeper near the ridge, flatter at the eave.
@@ -395,8 +402,10 @@ func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: St
 				var b: Vector3 = grid[i + 1][j]
 				var cc: Vector3 = grid[i + 1][j + 1]
 				var dd: Vector3 = grid[i][j + 1]
-				var u0 := -hw + 2.0 * hw * float(i) / segs_x
-				var u1 := -hw + 2.0 * hw * float(i + 1) / segs_x
+				var u0: float = at[i][0]
+				var u1: float = at[i + 1][0]
+				if u0 == u1:
+					continue
 				var v0 := slope_len * float(j) / segs_s
 				var v1 := slope_len * float(j + 1) / segs_s
 				var up := (b - a).cross(dd - a).normalized()
@@ -410,7 +419,7 @@ func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: St
 		for i in segs_x:
 			var a: Vector3 = grid[i][0]
 			var b: Vector3 = grid[i + 1][0]
-			var out := Vector3(0, 0, side)
+			var out := Vector3(0, 0, side) if at[i][0] != at[i + 1][0] else Vector3.RIGHT
 			quad(a, b, b + Vector3(0, -thick, 0), a + Vector3(0, -thick, 0), "wood_dark", [], [out, out, out, out])
 		for i in [0, segs_x]:
 			for j in segs_s + 1:
