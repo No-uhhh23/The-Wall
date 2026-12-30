@@ -56,7 +56,7 @@ const vec3 GROUND_DRY[12] = vec3[12](
 // Shimmerglass: silver grass on grey soil, cool violet where it is lush, paler where it is dry.
 vec3 shimmer_turf(vec3 land, float dry) {
 	float l = dot(land, vec3(0.3, 0.6, 0.1));
-	return mix(land, l * mix(vec3(1.31, 1.30, 1.42), vec3(1.45, 1.41, 1.43), dry), 0.92);
+	return mix(land, l * mix(vec3(1.90, 1.74, 1.84), vec3(2.1, 1.92, 1.94), dry), 0.92);
 }
 // The Wreckers' Shore: heath burnt by salt wind, grey and rust over dark peat, never a lawn.
 vec3 shore_heath(vec3 land, float dry) {

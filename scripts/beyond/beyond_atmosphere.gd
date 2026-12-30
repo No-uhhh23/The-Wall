@@ -15,6 +15,7 @@ extends Node3D
 ## (-- --no-daynight) it scales the scene's own starting values instead.
 
 const B := BeyondWorldGen.Biome
+const Mist := preload("res://scripts/beyond/ground_mist.gd")
 
 ## Per biome: fog colour, fog density, horizon tint, sun colour, sun energy,
 ## ambient energy, and particle kinds with their share (0..1).
@@ -31,8 +32,8 @@ const MOODS := {
 		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 0.85, "fx": {"fireflies": 1.0}},
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
-	B.SHIMMER: {"fog": Color(0.74, 0.80, 0.90), "density": 0.0005, "horizon": Color(0.82, 0.86, 0.94),
-		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
+	B.SHIMMER: {"fog": Color(0.60, 0.54, 0.88), "density": 0.0007, "horizon": Color(0.80, 0.70, 0.95),
+		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.1, "ambient": 0.95, "fx": {"motes": 1.0}},
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
 	# North of the Hushback Mountains.
@@ -47,6 +48,30 @@ const MOODS := {
 	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0004, "horizon": Color(0.68, 0.72, 0.76),
 		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}, "moonlit": 2.4},
 }
+
+## The mist on the ground of each region (ground_mist.gd), the colour of its sky and how much cloud is in it:
+## "mist" how thick, "thin" how fast it thins with height, "banks" 0 an even veil .. 1 banks with clear air
+## between, "shade" its colour away from the sun (against the hour's own haze), "warm" what the sun makes
+## of it, "own" a light of its own after dark, "zenith" and "cloud" against the plain sky.
+const AIR := {
+	B.VALE: {"mist": 0.010, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
+	B.DEEPWOOD: {"mist": 0.016, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.95, 0.95, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
+	B.FROSTPEAKS: {"mist": 0.011, "thin": 0.16, "banks": 0.9, "shade": Color(0.82, 1.0, 1.20), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.62, 0.86, 1.10), "cloud": 0.9},
+	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
+	B.MIREFEN: {"mist": 0.030, "thin": 0.20, "banks": 0.75, "shade": Color(0.72, 0.92, 0.62), "warm": Color(0.92, 0.88, 0.46), "own": Color(0.03, 0.06, 0.02), "zenith": Color(0.78, 0.86, 0.66), "cloud": 1.35},
+	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.66, 0.58, 0.68), "warm": Color(1.0, 0.42, 0.18), "own": Color(0.10, 0.025, 0.01), "zenith": Color(0.80, 0.50, 0.50), "cloud": 1.45},
+	B.SHIMMER: {"mist": 0.013, "thin": 0.14, "banks": 0.85, "shade": Color(0.92, 0.84, 1.22), "warm": Color(1.0, 0.72, 0.86), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.98, 0.80, 1.16), "cloud": 1.0},
+	B.HIGHLANDS: {"mist": 0.011, "thin": 0.10, "banks": 0.9, "shade": Color(0.82, 0.96, 1.06), "warm": Color(1.0, 0.86, 0.64), "own": Color(0.02, 0.03, 0.04), "zenith": Color(0.76, 0.88, 1.0), "cloud": 1.25},
+	B.EVERFALL: {"mist": 0.013, "thin": 0.11, "banks": 0.8, "shade": Color(0.98, 0.86, 1.0), "warm": Color(1.0, 0.70, 0.40), "own": Color(0.04, 0.02, 0.03), "zenith": Color(0.95, 0.86, 1.0), "cloud": 1.0},
+	B.SALTMIRROR: {"mist": 0.007, "thin": 0.24, "banks": 0.8, "shade": Color(0.98, 0.92, 1.12), "warm": Color(1.0, 0.80, 0.80), "own": Color(0.03, 0.03, 0.05), "zenith": Color(0.90, 0.88, 1.08), "cloud": 0.9},
+	B.NIGHTFOLD: {"mist": 0.012, "thin": 0.17, "banks": 0.85, "shade": Color(0.7, 1.2, 1.3), "warm": Color(0.7, 0.9, 1.0), "own": Color(0.01, 0.07, 0.09), "zenith": Color(1.0, 1.0, 1.0), "cloud": 0.8},
+	B.SHORE: {"mist": 0.012, "thin": 0.10, "banks": 0.7, "shade": Color(0.80, 0.96, 1.02), "warm": Color(0.96, 0.90, 0.78), "own": Color(0.02, 0.03, 0.04), "zenith": Color(0.80, 0.88, 0.90), "cloud": 1.4},
+}
+
+## By day the sun is this much stronger and the light in the shade this much weaker than the hour's
+## plain look: the two were so alike that nothing had a lit side and a dark one.
+const SUN_PUNCH := 1.35
+const SHADE_DEPTH := 1.0
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
 ## the sun rig): a mood equal to this changes nothing.
@@ -66,6 +91,7 @@ var _sample_timer := 0.0
 ## add and its "tint", "sun" and "ambient" multipliers, "cloud" cover, "amount" 0..1,
 ## "veil" and "night_air": how much of the night it fills with air of its own colour.
 var weather: Dictionary = {}
+var mist: MeshInstance3D      # scripts/beyond/ground_mist.gd
 var _lid := -1.0          # the lid of cloud as last set in the sky
 
 
@@ -100,6 +126,8 @@ func _ready() -> void:
 		p.emitting = false
 		add_child(p)
 		_fx[kind] = p
+	mist = Mist.over(gen)
+	add_child(mist)
 	_target = _mood_at(_viewer_pos())
 	_cur = _target.duplicate(true)
 	_apply()
@@ -148,7 +176,8 @@ func _mood_at(pos: Vector3) -> Dictionary:
 			counts[b] = counts.get(b, 0) + 1
 			n += 1
 	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
-		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "moonlit": 0.0, "fx": {}}
+		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "moonlit": 0.0, "fx": {},
+		"mist": 0.0, "thin": 0.0, "banks": 0.0, "cloud": 0.0, "shade": Color(0, 0, 0), "warm": Color(0, 0, 0), "own": Color(0, 0, 0), "zenith": Color(0, 0, 0)}
 	for b in counts:
 		var w := float(counts[b]) / n
 		var m: Dictionary = MOODS[b]
@@ -160,6 +189,9 @@ func _mood_at(pos: Vector3) -> Dictionary:
 		out.ambient += m.ambient * w
 		out.dark += float(m.get("dark", 0.0)) * w
 		out.moonlit += float(m.get("moonlit", 1.0)) * w
+		var a: Dictionary = AIR[b]
+		for key: String in a:
+			out[key] += a[key] * w
 		for kind in m.fx:
 			out.fx[kind] = out.fx.get(kind, 0.0) + m.fx[kind] * w
 	# High ground: thinner air, a little snow on any summit.
@@ -182,6 +214,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 	for key: String in ["fog", "horizon"]:
 		out[key] = (out[key] as Color).lerp(NEUTRAL[key], bare * 0.75)
 	out.ambient *= 1.0 - bare * 0.38
+	out.mist *= (1.0 - lift * 0.5) * (1.0 - bare)
 	# Down in a river or lake: a touch more mist.
 	if pos.y < 6.0:
 		out.density *= 1.25
@@ -226,6 +259,7 @@ func _apply() -> void:
 		_stamp = int(_clock.get("stamp"))
 	# Black sand and red leaves throw little moonlight back: more of it there, at night only.
 	var moonlit := lerpf(1.0, _cur.moonlit, WorldTime.night_amount(WorldTime.hour()))
+	var punch := 1.0 - (maxf(WorldTime.night_amount(WorldTime.hour()), _cur.dark) if _clock else 0.0)
 	_read_env()   # DayNight may have swapped in its own copy
 	var fog_tint := _tint(_cur.fog, NEUTRAL.fog)
 	if not weather.is_empty():
@@ -250,7 +284,11 @@ func _apply() -> void:
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
 		env.fog_aerial_perspective = lerpf(lerpf(0.65, 0.95, night), 0.1, veil)
 		env.fog_sun_scatter = 0.45 * (1.0 - smoothstep(0.0, 0.45, night))
-		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
+		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
+		var by_day := 1.0 - night
+		env.ambient_light_sky_contribution = _put("ambient_sky", _base("ambient_sky", env.ambient_light_sky_contribution), lerpf(1.0, 0.55, by_day))
+		env.ambient_light_color = _put("ambient_tint", _base("ambient_tint", env.ambient_light_color), Color.WHITE.lerp(Color(1.14, 1.05, 0.95), by_day))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")
@@ -259,6 +297,9 @@ func _apply() -> void:
 			var hz2 = sky.get_shader_parameter("haze_color")
 			if hz2 is Color:
 				sky.set_shader_parameter("haze_color", _put("haze", _base("haze", hz2), fog_tint))
+			var top: Variant = sky.get_shader_parameter("zenith_color")
+			if top is Color:
+				sky.set_shader_parameter("zenith_color", _put("zenith", _base("zenith", top), _cur.zenith))
 			var lid := float(weather.get("gloom", 0.0))
 			if lid > 0.0 or lid != _lid:
 				_lid = lid
@@ -267,16 +308,35 @@ func _apply() -> void:
 			var cc: Variant = sky.get_shader_parameter("cloud_coverage")
 			if cc is float:
 				var clear: float = maxf(float(_base("cloud", cc)), 0.05)
+				var usual := minf(clear * float(_cur.cloud), 0.8)
 				sky.set_shader_parameter("cloud_coverage", _put("cloud", clear,
-						lerpf(clear, float(weather.get("cloud", clear)), float(weather.get("amount", 0.0))) / clear))
+						lerpf(usual, float(weather.get("cloud", usual)), float(weather.get("amount", 0.0))) / clear))
 	if sun:
 		sun.light_color = _put("sun", _base("sun", sun.light_color), _tint(_cur.sun, NEUTRAL.sun))
-		sun.light_energy = _put("sun_energy", _base("sun_energy", sun.light_energy), _cur.sun_energy / NEUTRAL.sun_energy * moonlit * float(weather.get("sun", 1.0)))
+		sun.light_energy = _put("sun_energy", _base("sun_energy", sun.light_energy), _cur.sun_energy / NEUTRAL.sun_energy * lerpf(1.0, SUN_PUNCH, punch) * moonlit * float(weather.get("sun", 1.0)))
+	_lay_mist()
 	for kind in _fx:
 		var p: GPUParticles3D = _fx[kind]
 		var r: float = clampf(_cur.fx.get(kind, 0.0), 0.0, 1.0)
 		p.amount_ratio = r
 		p.emitting = r > 0.02
+
+
+## The mist takes the haze's colour of the hour and the sun's or moon's as they are now.
+func _lay_mist() -> void:
+	if mist == null or env == null or sun == null:
+		return
+	var hour := WorldTime.hour()
+	var night := maxf(WorldTime.night_amount(hour), _cur.dark) if _clock else 0.0
+	var haze := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	var shade := Vector3(haze.r * _cur.shade.r, haze.g * _cur.shade.g, haze.b * _cur.shade.b) * lerpf(0.62, 0.9, night)
+	shade += Vector3(_cur.own.r, _cur.own.g, _cur.own.b) * night
+	var light := sun.light_color.srgb_to_linear() * sun.light_energy
+	var warm: Color = (_cur.warm as Color).srgb_to_linear()
+	# Thickest at dawn, thin at noon, back in the evening and through the night.
+	var low := maxf(smoothstep(9.5, 6.0, hour), smoothstep(15.0, 18.5, hour))
+	var thick: float = _cur.mist * lerpf(0.75, 1.35, maxf(low, night)) * (1.0 - 0.6 * clampf(float(weather.get("amount", 0.0)), 0.0, 1.0))
+	mist.paint(thick, _cur.thin, _cur.banks, shade, Vector3(light.r * warm.r, light.g * warm.g, light.b * warm.b) * 0.55, sun.global_basis.z)
 
 
 ## The untinted value of `key`: what is set now, unless that is still the
