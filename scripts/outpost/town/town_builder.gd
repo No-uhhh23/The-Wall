@@ -237,7 +237,6 @@ func build(shaft_xs: Array) -> void:
 func _plan() -> Array:
 	_define_roads()
 	_define_stream()
-	ground.stream = stream_pts
 	_plan_bridges()
 	var specs := _building_specs()
 	_claim_footprints(specs)
@@ -726,6 +725,8 @@ func _define_stream() -> void:
 	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
 	stream_pts = catmull([V.call(68, -176), V.call(78, -160), V.call(88, -140), V.call(82, -118), V.call(92, -98), V.call(108, -80),
 		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 39.9)])
+	if ground:
+		ground.stream = stream_pts
 
 
 ## A bridge wherever a road crosses the stream, its middle over the middle of
@@ -1008,6 +1009,10 @@ func _stamp_all(specs: Array) -> void:
 				ground.stamp_paint(on.x, on.y, 1.2, 0, 0.85)
 	for br: Dictionary in bridges:
 		ground.stamp_abutments(br.a, br.b, br.width / 2)
+		if br.a.y < Rise.Z_START:      # the hillside leans across the road here: level ground to step off onto
+			var over: Vector2 = (br.b - br.a).normalized().orthogonal()
+			for end: Vector2 in [br.a, br.b]:
+				ground.stamp_pad(end, Vector2(br.width / 2 + 0.9, 1.6), atan2(-over.y, over.x), Levels.smooth(end.x, end.y), 4.0, true)
 
 
 ## The worn path from a house door to the road, a point every metre.
@@ -1540,9 +1545,9 @@ func _rapids(tm: TownMesh) -> void:
 		if a.y > Rise.Z_START - 18.0:
 			break      # (hardly a drop any more)
 		# how far down its rapid each end is, a little run-out into the pool below included
-		var t0 := (Rise.RAPID - fposmod((Rise.Z_START - a.y) / Rise.POOL + 0.12, 1.0) + 0.12) / (Rise.RAPID + 0.12)
-		var t1 := t0 + (b.y - a.y) / Rise.POOL / (Rise.RAPID + 0.12)
-		if t1 < 0.0 or t0 > 1.0:
+		var t0 := fposmod(1.04 - (Rise.Z_START - a.y) / Rise.POOL, 1.0) / (Rise.RAPID + 0.16)
+		var t1 := t0 + (b.y - a.y) / Rise.POOL / (Rise.RAPID + 0.16)
+		if t0 > 1.0 or a.y < Rise.SPRING_FOOT:
 			continue
 		var side := (b - a).normalized().orthogonal() * 2.4
 		var q := []

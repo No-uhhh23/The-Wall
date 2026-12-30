@@ -332,6 +332,7 @@ func _step(delta: float) -> void:
 	_grip_layer(delta)
 	_sip_layer(delta)
 	_touch_layer(delta)
+	_push_layer(delta)
 
 
 var _twist := 0.0      # in the saddle: how far chest and arms are turned to the foe
@@ -1124,6 +1125,64 @@ func _touch_layer(delta: float) -> void:
 	var turn := Basis(_touch_out, -up, _touch_out.cross(-up))          # the right palm faces -X, fingers -Y, thumb -Z
 	var wrist := _touch_place + _touch_out * (0.035 * k + 0.12 * (1.0 - _touch_w)) - up * 0.075 * k
 	_place_hand("r", wrist + turn * _seat("r") * k, turn, _touch_w)
+
+
+var _push := {}          # "l"/"r" -> {spot: where the palm goes, w, at and out: the last of them, in the look's space}
+
+
+## A palm goes flat onto something that moves, a door: `spot` answers [where, which way it faces]
+## in the world in every frame. An empty Callable lets go. Both hands at once if need be.
+func push(s: String, spot: Callable) -> void:
+	if spot.is_valid():
+		_push[s] = {"spot": spot, "w": _push[s].w if _push.has(s) else 0.0, "at": Vector3.INF, "out": Vector3.BACK}
+	elif _push.has(s):
+		_push[s].spot = Callable()
+
+
+## Nothing in this hand, and nothing else for it to do.
+func hand_free(s: String) -> bool:
+	if _seq != "" or _dead or _state() != 0 or look.get("seated") == true:
+		return false
+	var sip := _sipping()
+	if sip and sip.side == s:
+		return false
+	return not (_weapon_node("main_hand") and _main_side() == s) and not (s == "l" and _weapon_node("off_hand"))
+
+
+func _push_layer(delta: float) -> void:
+	if _push.is_empty():
+		return
+	var most := 0.0
+	for s: String in _push.keys():
+		var p: Dictionary = _push[s]
+		var on: bool = p.spot.is_valid() and hand_free(s)
+		if on:
+			var now: Array = p.spot.call()
+			on = not now.is_empty()
+			if on:
+				p.at = look.to_local(now[0])
+				p.out = look.global_basis.inverse() * (now[1] as Vector3)
+		p.w = _approach(p.w, 1.0 if on else 0.0, 13.0 if on else 7.0, delta)
+		if (not on and p.w < 0.01) or not (p.at as Vector3).is_finite():
+			if not p.spot.is_valid():
+				_push.erase(s)
+			continue
+		most = maxf(most, p.w)
+	# some of the weight goes into it
+	var spine: Node3D = look.get_slot("spine")
+	if spine:
+		spine.rotation.x -= 0.1 * most
+	var k := _tall()
+	for s: String in _push:
+		var p: Dictionary = _push[s]
+		if p.w < 0.01 or not (p.at as Vector3).is_finite():
+			continue
+		var out := (look.global_basis * (p.out as Vector3)).normalized()
+		var sx := 1.0 if s == "r" else -1.0
+		var up := (Vector3.UP - out * out.y).normalized().rotated(out, 0.2 * sx)
+		var turn := Basis(out * sx, -up, (out * sx).cross(-up))      # the palm faces the door, fingers up
+		var wrist: Vector3 = look.to_global(p.at) + out * 0.03 * k - up * 0.075 * k
+		_place_hand(s, wrist + turn * _seat(s) * k, turn, p.w)
 
 
 var _sip_was: Array[Vector3] = []       # where the hand and head pivots stood last frame, from the feet

@@ -141,13 +141,17 @@ func _feature(what: String) -> void:
 
 
 func _pool(what: String) -> void:
-	for spot: Vector2 in BeyondFeatures.pool_spots(gen, HOME[what], 2):
-		var y := BeyondFeatures.pool_level(gen, spot, 9.0)
+	for spot: Vector2 in BeyondFeatures.pool_spots(gen, HOME[what], 4):
+		var found := BeyondFeatures.pool_near(gen, spot, func(_at: Vector2, _r: float) -> bool: return true)
+		if found.is_empty():
+			print("no hollow that holds water near ", spot)
+			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = BeyondFeatures.pool(81, 9.0 * 1.35, BeyondFeatures.material("ice" if what == "ice" else "murk"), null if what == "ice" else BeyondFeatures.material("flesh"))
-		mi.position = Vector3(spot.x, y, spot.y)
+		mi.position = Vector3(found[0].x, found[2], found[0].y)
+		mi.scale = Vector3.ONE * float(found[1]) / 9.0
 		world.add_child(mi)
-		await _snap("%s_%d" % [what, mi.get_index()], mi.position + Vector3(4, 5, 15), mi.position)
+		await _snap("%s_%d_%d" % [what, spot.x, spot.y], mi.position + Vector3(6, 11, 27), mi.position)
 
 
 func _place(kind: String, region: String) -> void:
@@ -216,7 +220,9 @@ func _stash(kind: String) -> void:
 		node.rotation.y = s.yaw
 		world.add_child(node)
 		var at: Vector3 = await HiddenStashes.raise(node, gen, kind, int(s.region), 99)
-		LootCache.spawn(node, node.global_transform * at, LootTables.theme_of_region(s.region), int(s.tier), s.yaw).settle_from = 0.6
+		var cache := LootCache.spawn(node, node.global_transform * at, LootTables.theme_of_region(s.region), int(s.tier), s.yaw)
+		cache.keep_facing = true
+		cache.settle_from = 0.6
 		for v: Array in [["front", Vector3(1.6, 1.7, 6.0)], ["side", Vector3(-7.0, 2.4, 1.5)], ["back", Vector3(4.5, 2.2, -9.5)]]:
 			var eye: Vector3 = node.transform * (v[1] as Vector3)
 			eye.y = maxf(eye.y, gen.height_at(eye.x, eye.z) + 1.5)

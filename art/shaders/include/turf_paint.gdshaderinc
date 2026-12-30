@@ -93,9 +93,12 @@ float tp_brook(float z) {
 	if (z >= -80.0) {
 		return 0.0;
 	}
-	float u = (-80.0 - z) / 9.0;
+	if (z <= -173.0) {
+		return tp_climb(-173.0) + 0.36 * smoothstep(0.0, 2.5, -173.0 - z);
+	}
+	float u = (-80.0 - z) / 9.3;
 	float k = floor(u);
-	return mix(tp_climb(-80.0 - k * 9.0), tp_climb(-80.0 - (k + 1.0) * 9.0), 0.25 * (u - k) + 0.75 * smoothstep(0.0, 0.24, u - k));
+	return mix(tp_climb(-80.0 - k * 9.3), tp_climb(-80.0 - (k + 1.0) * 9.3), 0.25 * (u - k) + 0.75 * smoothstep(0.76, 1.0, u - k));
 }
 
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.

@@ -598,6 +598,9 @@ func _after_change(slot: String) -> void:
 func _update_cloak() -> void:
 	if _look and is_instance_valid(_look):
 		_look.set_cloak_visible(not _items.has("chest") and (_look.garb == "" or _look.cloak_cut != ""))     # work clothes go without
+		var worn := str(get_item("head").get("set", "")) if _items.has("head") else ""
+		_look.crown_band = float(ArmorBuilder.CROWNS.get(worn, 0.0))
+		_look.open_faced = worn in ArmorBuilder.OPEN_FACED
 		_look.hat_brim = float(ArmorBuilder.HATS.get(get_item("head").get("set", ""), 0.0)) if _items.has("head") else 0.0
 		for slot: String in ARMOR_SLOTS:
 			_look.set_covered(slot, (_items.has(slot) or (slot == "head" and _look.cloak_cut != "")) and not (slot == "head" and ArmorBuilder.keeps_hair(get_item(slot))))

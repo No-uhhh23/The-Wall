@@ -224,6 +224,20 @@ func _run() -> void:
 	ok(_has_interaction(hosts, "Plan building work"), "gate offers building work")
 	ok(_has_interaction(hosts, "Read the sign (Stormlee)"), "other plots no longer for sale to you")
 	ok(await _walk(player, [site._on(3, 0, 16.5), site._on(3, 0, 12), _in(site, 0, 9.4), _in(site, 0, 6.0), _in(site, -1.2, 1.6), _in(site, 0, 0.6)]), "walk through the front door to the trunk")
+	# "Sleep" only beside the bed and looking at it; the door comes first when you look at that.
+	var bed := site.home.global_transform * Transform3D(Basis(), site.house.hall_bed)
+	ok(await _offered(site, bed * Vector3(-1.0, 0, 0), bed.origin) == "Sleep", "beside the bed, looking at it")
+	ok(await _offered(site, bed * Vector3(-1.0, 0, 0), bed * Vector3(-9, 0, 0)) != "Sleep", "not with your back to it")
+	ok(await _offered(site, bed * Vector3(-1.0, 0, -0.6), _in(site, 0, 8.2)) != "Sleep", "nor on the way to the door")
+	ok(await _offered(site, bed * Vector3(-2.0, 0, 0), bed.origin) != "Sleep", "nor from the middle of the room")
+	for z: float in [6.3, 6.9]:
+		var says := await _offered(site, _in(site, 0, z), _in(site, 0, 9))
+		ok(says.ends_with("the door"), "facing the front door you get the door (%s)" % says)
+	var inn: Dictionary = main.outpost.town.building_named("LastHearthInn")
+	var side := hosts.spot("FirstNightBed") as Vector3
+	var into: Vector3 = inn.node.global_basis.x
+	ok(await _offered(site, side, side + into) == "Sleep" and await _offered(site, side, side - into) != "Sleep" and await _offered(site, side - into * 0.8, side + into) != "Sleep", "the same in Room 1 at the inn")
+	player.global_position = _in(site, 0, 0.6)
 	ok(_prompt_here(site, "trunk") and site.prompt("trunk") == "Open your trunk", "trunk in reach")
 	await _flow(housing.use.bind("trunk", 3, "", 0), [])
 	ok(housing.stash_menu.is_open and housing.stash_menu._title.text == "OATHSTONE MANOR", "trunk screen")
@@ -283,6 +297,13 @@ func _run() -> void:
 	var foot := _in(site, -2.68, 1.2)
 	for r: Array in [["up_west", -5, 0.75], ["up_north", 0, -2.4], ["up_east", 5, 0.75]]:
 		ok(await _walk(player, [_in(site, -1.2, 1.0), foot, _in(site, -2.68, 7.2, 3.8), _in(site, 0.2, 7.2, 3.8), _in(site, 0.2, 0.75, 3.8), _in(site, r[1], r[2], 3.8)]) and site.room_at(player.global_position) == r[0], "up the stairs into " + r[0])
+	var up: String = Homestead.rooms().keys().filter(func(s: String) -> bool: return Homestead.room(s).kind == "bedchamber")[0]
+	var wide: Transform3D = site.home.global_transform * (site.house.plans[up].bed as Transform3D)
+	ok(await _offered(site, wide * Vector3(0, 0, 1.6), wide.origin) == "Sleep" and await _offered(site, wide * Vector3(0, 0, 1.6), wide * Vector3(0, 0, 9)) != "Sleep", "the bed in the bedchamber, from its foot")
+	if site.house.back != "":
+		var out: Vector2 = site.house._back_door()
+		var got := await _offered(site, _in(site, out.x, out.y + 1.1), _in(site, out.x, out.y))
+		ok(got.ends_with("the door"), "facing the back door you get the door (%s)" % got)
 	# Something to do in every room.
 	for slot: String in Homestead.SLOTS:
 		ok(site.house.plans[slot].chests.size() == 4, "four places for chests in " + slot)
@@ -353,6 +374,18 @@ func _built(site: HomesteadSite) -> void:
 ## A spot of the house in the world.
 func _in(site: HomesteadSite, x: float, z: float, y := 0.1) -> Vector3:
 	return site.home.global_transform * Vector3(x, y, z)
+
+
+## What E offers to somebody standing here who looks there.
+func _offered(site: HomesteadSite, at: Vector3, there: Vector3) -> String:
+	var p: Node3D = site.hosts.player
+	p.global_position = at + Vector3(0, 0.05, 0)
+	p.velocity = Vector3.ZERO
+	p.get_node("PlayerController")._yaw = atan2(at.x - there.x, at.z - there.z)
+	for k in 24:
+		await physics_frame
+	await process_frame
+	return "" if site.hosts._current.is_empty() else String(site.hosts._current.text.call())
 
 
 func _prompt_here(site: HomesteadSite, what: String) -> bool:

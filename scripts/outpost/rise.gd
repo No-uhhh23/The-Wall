@@ -49,17 +49,20 @@ static func lean(z: float) -> float:
 
 ## The brook comes down the climb in pools and short rapids, not on a tilted
 ## sheet: its level at z (0 where it leaves the climb).
-const POOL := 9.0        ## metres of the way down (along z) from one rapid to the next
-const RAPID := 0.24      ## the share of that the water runs fast
+const POOL := 9.3        ## metres of the way down (along z) from one rapid to the next
+const RAPID := 0.24      ## the share of that the water runs fast, at the upper end: the pools lie into the hill
+const SPRING_FOOT := -173.0   ## north of the last rapid: the pool under the Moonwell's lip
 
 static func brook(z: float) -> float:
 	if z >= Z_START:
 		return 0.0
+	if z <= SPRING_FOOT:
+		return at(SPRING_FOOT) + 0.36 * smoothstep(0.0, 2.5, SPRING_FOOT - z)
 	var u := (Z_START - z) / POOL
 	var k := floorf(u)
 	var low := at(Z_START - k * POOL)
 	var high := at(Z_START - (k + 1.0) * POOL)
-	return lerpf(low, high, 0.25 * (u - k) + 0.75 * smoothstep(0.0, RAPID, u - k))
+	return lerpf(low, high, 0.25 * (u - k) + 0.75 * smoothstep(1.0 - RAPID, 1.0, u - k))
 
 
 ## 0 in the wood, 1 on the open heath that runs up the middle of the climb from

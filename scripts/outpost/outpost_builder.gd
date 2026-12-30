@@ -35,9 +35,7 @@ const SHAFT_DEPTH := 18.0
 ## The 16 shafts start as doorways inside the cavern behind it (WallCavern).
 const FISSURE_X := 0.0
 
-## Shaft names, from the front of the cavern to the back. Each leads to a
-## different spawn in the land beyond, the easy lands near the fissure and
-## the hard ones at the back (EconomyBalance.zone_t).
+## Shaft names, one for each spawn in the land beyond (shaft_name_of).
 const SHAFT_NAMES := [
 	"The Weeping Shaft", "Hollow Crown", "Ashgate", "Thornmouth",
 	"Old Lantern", "Serpent's Throat", "Cold Hearth", "Widow's Door",
@@ -170,6 +168,16 @@ func _shaft_xs() -> Array:
 	return [FISSURE_X]
 
 
+## The name of the shaft that leads to `spawn`: the one the quests, the map, the compass and the
+## spoken lines all use. By the land's place from west to east, whatever order the doorways stand in.
+static func shaft_name_of(spawn: StringName) -> String:
+	var keys: Array = BeyondTravel.SPAWNS.keys()
+	keys.sort_custom(func(a, b) -> bool:
+		return (BeyondTravel.SPAWNS[a]["xz"] as Vector2).x < (BeyondTravel.SPAWNS[b]["xz"] as Vector2).x)
+	var i := keys.find(spawn)
+	return SHAFT_NAMES[i] if i >= 0 else "any shaft"
+
+
 ## Spawns, easiest land first.
 func _spawns_by_level() -> Array:
 	var keys: Array = BeyondTravel.SPAWNS.keys()
@@ -211,7 +219,7 @@ func _build_wall_and_shafts() -> void:
 		mi.visible = false   # behind the face; only there to be solid
 
 	var spawns := _spawns_by_level()
-	var names: Array = SHAFT_NAMES.duplicate()
+	var names: Array = spawns.map(shaft_name_of)
 	var cave := WallCavern.new()
 	cave.name = "Cavern"
 	cave.position.y = Rise.H

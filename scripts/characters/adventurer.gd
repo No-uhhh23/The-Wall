@@ -66,6 +66,7 @@ var in_safe_zone: bool = false
 
 ## Combat hooks, written each frame by the Combatant child (scripts/combat/).
 var move_scale: float = 1.0                 # 0 roots the body (strikes, staggers)
+var door_drag := 1.0                        # below 1 while a door gives under their hand (DoorKeeper)
 var push_velocity: Vector3 = Vector3.ZERO   # dodges, lunges, knockback
 var push_weight: float = 0.0                # 1 = push_velocity replaces walking
 var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the walk direction
@@ -324,10 +325,12 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.5
 	elif is_stepping():
 		speed = minf(speed, STEP_PACE)
+	speed *= door_drag
 	var go := move_intent + _aside * move_intent.length()
 	var target := go.limit_length(minf(move_intent.length(), 1.0)) * speed
-	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	var quick := acceleration * (3.0 if door_drag < 1.0 else 1.0)
+	velocity.x = move_toward(velocity.x, target.x, quick * delta)
+	velocity.z = move_toward(velocity.z, target.z, quick * delta)
 	if push_weight > 0.0:
 		velocity.x = lerpf(velocity.x, push_velocity.x, push_weight)
 		velocity.z = lerpf(velocity.z, push_velocity.z, push_weight)
