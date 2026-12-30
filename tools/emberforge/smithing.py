@@ -113,8 +113,11 @@ def glove(k, x=-.07, r=.017, arm=(-.42, -.13, .10), tint=A(.36, .29, .22), worn=
     n = np.abs(N); ax = n.argmax(1); uv = np.where((ax == 0)[:, None], V[:, [2, 1]], np.where((ax == 1)[:, None], V[:, [0, 2]], V[:, [0, 1]]))
     k.add(V, F, uv, 'wax', np.clip(t, 0, 1), flip=None, crease=70., gloss=.30)
     k.ball(a + d * .026 + [0, .036, .010], (.010, .006, .010), 'metal', 2, BRASS)
-    if not sleeve: return a, b, d
-    k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
+    if sleeve is False: return a, b, d
+    if sleeve is True: k.tube([a + d * .085, a + d * .16, b], [.046, .050, .056], 'linen', 16, n=14, tint=(.50, .455, .39), rough=.05)
+    else:                                                                       # full cloth, pushed up in folds
+        L = np.linalg.norm(b - a); q = np.linspace(.080, L, 46); g_ = np.linspace(0, 6.283, 33)[:-1]; f_ = .047 + .022 * (q - .08) / L; w_ = np.sin(q[:, None] * 118 + 1.5 * np.sin(g_ + 1) + .9 * np.sin(2 * g_ + q[:, None] * 20)); rr = f_[:, None] + (.0050 * w_ + .0028 * np.sin(q[:, None] * 47 + 3 * np.sin(g_))) * np.exp(-((q[:, None] - .17) / .16) ** 2)
+        k.sweep(a + d * q[:, None], np.stack([rr * np.cos(g_), rr * np.sin(g_)], -1), 'linen', (0, 1, 0), tint=sleeve, crease=80., flip=None)
 
 
 def maul(k, l=1.0, s=1., tint=BLUED, fit=BRASS):

@@ -46,7 +46,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Anything done with one's own hands: extend `store_station.gd` (camera, hiding the interface, Esc) and `station_hud.gd` (words, closing ring). Things held in the hand must be
   modelled where they are held, or they carry the dark of the floor they were baked on.
 - Stone and wood of the stores: layers `cutstone` and `oldwood` (textures.py). Windows let sun shafts in (`_sunrays`, store_rays.gdshader).
-- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|goose>`.
+- Pictures: `tests/store_shots.gd -- <dir> <views|all|work> <hour> <emberforge|armory|runesmith|goose>`.
 - **Grey Goose** (`tools/goose/`: `bowyer.py` the shapes, `room.py` the hall; `goose_rooms.gd`; bake 14 min). Its back wall is open over a sill (spec `"range": true`), and
   `goose_yard.gd` makes everything outside: the opening, oak gables, the front with its goose, the lane. `TownBuilder._stamp_all` levels the lane, `_on_lane` keeps trees off it.
 - **Trying a bow there** (`range_station.gd`, `range_hud.gd`; group "range_station", offered by OutpostHosts): ten lent arrows, three butts (10, 17, 24 paces) and a wooden goose on a line.
@@ -55,7 +55,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   Critic on the Goose: 6.6, 6.6 (day 7.1, evening 7.0, front and yard 6.2, range 5.8); merged so, left for a later pass:
   gloves without real fingers, and two forearms crossing when the bow is at rest; the sleeping goose hard to read; wood still one orange, blurry grain (take over Vell's
   less glossy look if it scores better); the back wall bare, its flap and staves thin and black; evening lit too evenly, the door dark under its lanterns; pots, price tags and the counter's feather crude.
-- **To do:** Vell, Needle & Hem the same way.
+- **Vell the Runesmith** (`tools/runesmith/`, `runesmith_rooms.gd`): a hall with a book loft (Vell's bed is up there, `UPSTAIRS`), a shard of the Wall turning over the round table. `room.py` takes the Armory's
+  `room.py` as module `H` (walls, rails, windows) with its own sizes, woods and stones. Spec `turret_wall` = another stone for a corner tower ("stone_rune" in town_mats.gd). `props.book` is set to the light `tome`.
+  Traps: the town's own tower wall stands 1.66 m round the tower's middle and hides anything deeper; the door's leaf opens over the front wall on the right, so nothing stands there; stones of two hues look like a chequerboard
+  under warm lamps (one hue, small steps); red-brown tints on `oldwood` look like plastic. `store_shots.gd` shows no town, so sand outside the door is only in the pictures.
+- **Cutting runes there** (`rune_station.gd`, `rune_hud.gd`; group "rune_station"): three runes, a light runs along the chalk and the point is kept on it (mouse, stick, keys). `rune_charm.gd`: up to +3 % ability
+  damage until home from the next trip, once a day (`SaveGame.extra["rune_charm"]`). Test `tests/rune_slate_test.gd` (walks the stair too), pictures `store_shots.gd -- <dir> work <hour> runesmith`.
+  Critic: 5.5, then 6.5 (composition 7.5, props and activity 7, materials, light and outside 5.5); midday made brighter after that. Left: clean, evenly jointed walls, a flat hanging crystal, grass meeting the front in a hard line,
+  a nearly empty table outside, little dust from the cutting.
+- **To do:** Needle & Hem the same way.
 
 ## The town's map (Dec 25)
 
@@ -3421,6 +3429,9 @@ Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
   table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
 - Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
   anywhere in town, or beyond the Wall while standing at an open gate.
+- Arriving at the manor (`Homestead.arrives_home`, a choice at the gate and the plans table, off at
+  first, from the cottage on): `main.gd` `_place_returning_player` puts you at your door when you come
+  back through a gate or load the game. Whoever dies beyond still wakes in the Moonwell.
 - The ground: `TownGround.level_plots()` levels the plots after everything else.
   `without_plots()` gives the land as it was; terraces and the planting dice look at
   that, so nothing else in town moved. Trees that fell on a plot are thrown away
@@ -5177,3 +5188,13 @@ Do not start over: it works and is fast, but costs GPU in town. Branch claude/ke
 - Why shelved: at the homestead view after a death beyond, GPU was 43 vs 22 ms with identical draws, objects and primitives, over 3+3 alternating runs. Resting SubViewports and GPU particles didn't change it. Cause unknown: something in the kept land costs the GPU without being drawn.
 - Test: load_stall_test --only=keep [--trips=N --town-frames --kinds --names]. PC scripts: tools/perf_pc/run_keep.sh, run_homestead.sh (smoother thread).
 - Dec 23 follow-up: the town after a death beyond is not heavier than after a fresh load. A death wakes you at the homestead facing the whole town, about 4,000 draws against 1,800 at the arrival spot. tests/town_census_test.gd [--draws] is on the prototype branch.
+
+## Seven piles for everything you own (Dec 30, thread "Declutter the inventory with categories")
+- Noah: too much stuff in the bag all the time, pile it into categories. scripts/ui/menus/item_piles.gd sorts every item into Weapons, Armour & jewellery, Supplies, Ore & gems, Herbs & hides, Loot & relics, Maps & keepsakes. Only how things are shown: PlayerData.bag and the stores keep their order and format, so old saves need nothing.
+- The bag, every chest (StashMenu) and your side of a counter (ShopMenu) use the same headings (ItemPiles.Heading). Up to 14 different things lie open, more come folded. What the player folds by hand is kept in SaveGame.extra["piles"]. At a counter the piles that keeper buys from lie open and the rest is folded, anew on each visit.
+- The bag shows the same thing twice as one square with a number, and no empty squares. tab.bag_slots() = squares in sight, tab.reveal(bag_index) = unfolds the pile and gives its square (tests use these).
+- Chests: "Store all" / "Take all" on each heading (X on a controller), Stash.deposit_pile / withdraw_pile. Favourites and quest things stay.
+- A new item category needs a line in ItemPiles (_OF_CATEGORY or _OF_KIND), else it lands in Loot & relics.
+- Rows in RowList no longer follow the bag's order: go by place_of(), beside(), focus_place(), not index + 1.
+- Test: tests/piles_test.gd (headless; with a renderer and `-- --shots` it saves pictures).
+- Failing before this too: outfits_test "stacks, one weapon and the gold", shops_test "the merchant shows up when you come near".

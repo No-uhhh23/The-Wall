@@ -5,24 +5,22 @@ extends MenuTab
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
 const OutfitPanel := preload("res://scripts/ui/menus/outfit_panel.gd")
-const FILTERS := [
-	["all", "All"], ["weapon", "Weapons"], ["armor", "Armour"], ["relic", "Relics"],
-	["loot", "Loot"], ["consumable", "Supplies"],
-]
 const LEFT_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 const RIGHT_SLOTS := ["main_hand", "off_hand", "back", "ring", "amulet"]
 const SHOWN_STATS := [["damage", "Damage"], ["magic", "Spellpower"], ["armor", "Armour"], ["block", "Block"],
 		["health", "Health"], ["stamina", "Stamina"]]
 
-var _filter := "all"
 var _selected_role := ""
 var _selected_key: Variant = null
 
 var _equip_slots: Dictionary = {}
 var _set_slots: Array = []           # weapon slots I to IV: {"main_hand", "off_hand": ItemSlot, "number": Label}
 var _set_hint: Label
-var _grid: GridContainer
-var _chips: Dictionary = {}
+var _scroll: ScrollContainer
+var _piles: Dictionary = {}          # pile -> {"box", "head": ItemPiles.Heading, "grid": GridContainer}
+var _empty_bag: Label
+var _bigger: Button                  # the pack to come: press it to see what it takes
+var _many := false                   # whether the piles came folded, settled when the page opens
 var _weight_bar: ProgressBar
 var _weight_label: Label
 var _count_label: Label
@@ -211,34 +209,47 @@ func _build_bag() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(section("Satchel"))
 
-	var chips := HFlowContainer.new()      # two rows with large letters
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	var group := ButtonGroup.new()
-	for f in FILTERS:
-		var b := UiTheme.button(f[1].to_upper(), "ChipButton")
-		b.toggle_mode = true
-		b.button_group = group
-		b.button_pressed = f[0] == _filter
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(func(): _filter = f[0]; refresh())
-		chips.add_child(b)
-		_chips[f[0]] = b
-	col.add_child(chips)
-
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_take_drops(scroll)
 	col.add_child(scroll)
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.use_top_left = false
-	scroll.add_child(center)
-	_grid = GridContainer.new()
-	_grid.columns = 7
-	_grid.add_theme_constant_override("h_separation", 6)
-	_grid.add_theme_constant_override("v_separation", 6)
-	center.add_child(_grid)
+	_scroll = scroll
+	var list := UiTheme.vbox(4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.mouse_filter = Control.MOUSE_FILTER_PASS
+	scroll.add_child(list)
+	_empty_bag = UiTheme.label("Your satchel is empty.", "Italic")
+	list.add_child(_empty_bag)
+	for pile: String in ItemPiles.ORDER:
+		var box := UiTheme.vbox(4)
+		box.mouse_filter = Control.MOUSE_FILTER_PASS
+		var head := ItemPiles.Heading.new()
+		head.pressed.connect(_fold.bind(pile))
+		_take_drops(head)
+		box.add_child(head)
+		var grid := GridContainer.new()
+		grid.columns = 7
+		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.mouse_filter = Control.MOUSE_FILTER_PASS
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		box.add_child(grid)
+		list.add_child(box)
+		_piles[pile] = {"box": box, "head": head, "grid": grid}
+	_bigger = UiTheme.button("", "ListButton")
+	_bigger.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_bigger.add_theme_color_override("font_color", UiTheme.C.dim)
+	_bigger.pressed.connect(func():
+		_selected_role = "locked"
+		_selected_key = ["pack", Outfitting.level("pack")]
+		_mark_selected()
+		_show_detail({}, false))
+	list.add_child(_bigger)
+	visibility_changed.connect(func():
+		if is_visible_in_tree():
+			_many = _kinds() > ItemPiles.MANY)
 
 	col.add_child(_build_sets())
 
@@ -263,6 +274,50 @@ func _build_bag() -> Control:
 	foot.add_child(sort)
 	col.add_child(foot)
 	return col
+
+
+## How many squares the bag takes: the same thing twice is one.
+static func _kinds() -> int:
+	var seen := {}
+	for e in PlayerData.bag:
+		seen[e.id] = true
+	return seen.size()
+
+
+func _fold(pile: String) -> void:
+	ItemPiles.fold("bag", pile, _many)
+	UiSfx.play("click")
+	refresh()
+
+
+## Worn things can be dropped anywhere on the satchel to take them off.
+func _take_drops(on: Control) -> void:
+	on.set_drag_forwarding(Callable(),
+			func(_at: Vector2, data: Variant) -> bool: return data is Dictionary and data.get("from_role", "bag") != "bag",
+			func(_at: Vector2, data: Variant) -> void: _drop_on_bag(data))
+
+
+## Every square of the bag in sight.
+func bag_slots() -> Array:
+	var out := []
+	for pile: String in _piles:
+		if _piles[pile].box.visible and _piles[pile].grid.visible:
+			out.append_array(_piles[pile].grid.get_children())
+	return out
+
+
+## Shows the square that holds this place of the bag, unfolding its pile. Null when there is none.
+func reveal(bag_index: int) -> ItemSlot:
+	if bag_index < 0 or bag_index >= PlayerData.bag.size():
+		return null
+	var id: StringName = PlayerData.bag[bag_index].id
+	var pile := ItemPiles.of(PlayerData.item(id))
+	if not ItemPiles.is_open("bag", pile, _many):
+		_fold(pile)
+	for s: ItemSlot in _piles[pile].grid.get_children():
+		if s.item.id == id:
+			return s
+	return null
 
 
 ## The weapon slots: each a weapon with its shield or second blade beside it.
@@ -313,13 +368,12 @@ func _set_slot(index: int, hand: String, px: int) -> ItemSlot:
 
 
 func _sort_bag() -> void:
-	var kinds := ["weapon", "armor", "relic", "map", "ammo", "consumable", "loot"]
 	var rar := ["legendary", "epic", "rare", "uncommon", "common"]
 	PlayerData.bag.sort_custom(func(a, b):
 		var ia := PlayerData.item(a.id)
 		var ib := PlayerData.item(b.id)
-		var ka := kinds.find(ia.kind)
-		var kb := kinds.find(ib.kind)
+		var ka := ItemPiles.ORDER.find(ItemPiles.of(ia))
+		var kb := ItemPiles.ORDER.find(ItemPiles.of(ib))
 		if ka != kb:
 			return ka < kb
 		var ra := rar.find(ia.rarity)
@@ -591,7 +645,7 @@ static func _fmt(stat: String, v: float) -> String:
 # --- Refresh and actions ----------------------------------------------------
 
 func refresh() -> void:
-	if _grid == null:
+	if _piles.is_empty():
 		return
 	for slot in _equip_slots:
 		var s: ItemSlot = _equip_slots[slot]
@@ -601,42 +655,7 @@ func refresh() -> void:
 
 	_refresh_sets()
 
-	# Slots are reused, not rebuilt: no blank frame, no lost scroll, and a
-	# refresh costs a few redraws instead of dozens of new nodes.
-	var wanted: Array = []   # [bag index, item, count] or [-1, {}, 0]
-	for i in PlayerData.bag.size():
-		var e: Dictionary = PlayerData.bag[i]
-		var it := PlayerData.item(e.id)
-		if _filter != "all" and it.kind != _filter and not (_filter == "loot" and it.kind == "map"):
-			continue
-		wanted.append([i, it, e.count])
-	if _filter == "all":
-		for i in maxi(PlayerData.bag_capacity - wanted.size(), 0):
-			wanted.append([-1, {}, 0])
-		if not Outfitting.next("pack").is_empty():
-			for i in _grid.columns:      # one row to come: click it to see what opens it
-				wanted.append([-2, {}, 0])
-	while _grid.get_child_count() < wanted.size():
-		var s := ItemSlot.new()
-		s.role = "bag"
-		s.selected.connect(_on_slot_selected)
-		s.activated.connect(_on_slot_activated)
-		s.dropped_on.connect(_on_dropped)
-		_grid.add_child(s)
-	while _grid.get_child_count() > wanted.size():
-		var extra := _grid.get_child(_grid.get_child_count() - 1)
-		_grid.remove_child(extra)
-		extra.queue_free()
-	for n in wanted.size():
-		var s: ItemSlot = _grid.get_child(n)
-		var w: Array = wanted[n]
-		s.key = w[0]
-		s.locked = w[0] == -2
-		s.set_item(w[1], maxi(w[2], 1))
-		s.is_new = not w[1].is_empty() and PlayerData.is_new(w[1].id)
-		s.mark()
-		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() and not s.locked else Control.CURSOR_POINTING_HAND
-		s.is_selected = _selected_role == "bag" and _selected_key == w[0] and w[0] >= 0
+	_refresh_piles()
 
 	var w := PlayerData.carried_weight()
 	_weight_bar.max_value = PlayerData.carry_limit
@@ -666,6 +685,63 @@ func refresh() -> void:
 			PlayerChoice.dress(_preview_look)
 			_preview_look.rebuild()
 		GameMenu.sync_equipment(_preview_pivot)
+
+
+## Slots are reused, not rebuilt: no blank frame, no lost scroll, and a
+## refresh costs a few redraws instead of dozens of new nodes.
+func _refresh_piles() -> void:
+	var by := {}
+	for p: Dictionary in ItemPiles.sort(PlayerData.bag):
+		by[p.pile] = p.entries
+	_empty_bag.visible = by.is_empty()
+	var to_come := Outfitting.next("pack")
+	_bigger.visible = not to_come.is_empty()
+	_bigger.text = "" if to_come.is_empty() else "A bigger pack: %d more spaces" % int(to_come.room)
+	for pile: String in _piles:
+		var box: Control = _piles[pile].box
+		var grid: GridContainer = _piles[pile].grid
+		box.visible = by.has(pile)
+		if not box.visible:
+			_trim(grid, 0)
+			continue
+		var open := ItemPiles.is_open("bag", pile, _many)
+		_piles[pile].head.show_pile(pile, by[pile], open)
+		grid.visible = open
+		if not open:
+			continue
+		# The same thing twice is one square with a number, whether or not it stacks in the bag.
+		var squares := {}      # id -> [bag index, item, count]
+		for e: Array in by[pile]:
+			if squares.has(e[1].id):
+				squares[e[1].id][2] += e[2]
+				if _selected_role == "bag" and _selected_key == e[0]:
+					squares[e[1].id][0] = e[0]
+			else:
+				squares[e[1].id] = e.duplicate()
+		_trim(grid, squares.size())
+		while grid.get_child_count() < squares.size():
+			var s := ItemSlot.new()
+			s.role = "bag"
+			s.selected.connect(_on_slot_selected)
+			s.activated.connect(_on_slot_activated)
+			s.dropped_on.connect(_on_dropped)
+			grid.add_child(s)
+		var n := 0
+		for sq: Array in squares.values():
+			var s: ItemSlot = grid.get_child(n)
+			n += 1
+			s.key = sq[0]
+			s.set_item(sq[1], maxi(sq[2], 1))
+			s.is_new = PlayerData.is_new(sq[1].id)
+			s.mark()
+			s.is_selected = _selected_role == "bag" and _selected_key == sq[0]
+
+
+func _trim(grid: Container, to: int) -> void:
+	while grid.get_child_count() > to:
+		var extra := grid.get_child(grid.get_child_count() - 1)
+		grid.remove_child(extra)
+		extra.queue_free()
 
 
 ## The number shown under Attributes: gear totals, except Health and Stamina,
@@ -716,14 +792,14 @@ func _refresh_sets() -> void:
 
 func _is_selected(s: ItemSlot) -> bool:
 	if _selected_role == "locked":
-		return s.locked and ((s.role == "set" and _selected_key == ["arms", s.key[0] - 1]) or (s.role == "bag" and _selected_key[0] == "pack"))
+		return s.locked and ((s.role == "set" and _selected_key == ["arms", s.key[0] - 1]))
 	return _selected_role == s.role and typeof(_selected_key) == typeof(s.key) and _selected_key == s.key
 
 
 func _on_slot_selected(s: ItemSlot) -> void:
 	if s.locked:
 		_selected_role = "locked"
-		_selected_key = ["arms", s.key[0] - 1] if s.role == "set" else ["pack", Outfitting.level("pack")]
+		_selected_key = ["arms", s.key[0] - 1]
 		_mark_selected()
 		_show_detail({}, false)
 		return
@@ -742,7 +818,7 @@ func _on_slot_selected(s: ItemSlot) -> void:
 
 
 func _mark_selected() -> void:
-	var all: Array = _grid.get_children() + _equip_slots.values()
+	var all: Array = bag_slots() + _equip_slots.values()
 	for e in _set_slots:
 		all.append_array([e.main_hand, e.off_hand])
 	for c: ItemSlot in all:
@@ -782,14 +858,21 @@ func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
 		if target.role == "equip":
 			_switch_to(data.from_key[0])
 		else:
-			_selected_role = "set"
-			_selected_key = data.from_key
-			_empty_selected_set()
+			_drop_on_bag(data)
 	elif target.role == "equip" and data.from_role == "bag":
 		_selected_role = "bag"
 		_selected_key = data.from_key
 		_equip_selected()
-	elif target.role == "bag" and data.from_role == "equip":
+	elif target.role == "bag":
+		_drop_on_bag(data)
+
+
+func _drop_on_bag(data: Dictionary) -> void:
+	if data.from_role == "set":
+		_selected_role = "set"
+		_selected_key = data.from_key
+		_empty_selected_set()
+	elif data.from_role == "equip":
 		PlayerData.unequip(data.from_key)
 		_selected_role = ""
 

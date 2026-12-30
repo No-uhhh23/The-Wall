@@ -14,7 +14,7 @@ extends RefCounted
 ## Builders work overnight: what you order stands at dawn (06:00 the next day, or when you wake).
 ##
 ## Saved in SaveGame.extra["homestead"] = {v: 2, plot, upper, rooms: {slot: {kind, chests, shown: {place: [ids]}}},
-## work: {} or {what: "room" | "upper", slot, kind}, ready_at, owed}. A save from before (four small plots, shed,
+## work: {} or {what: "room" | "upper", slot, kind}, ready_at, owed, arrive}. A save from before (four small plots, shed,
 ## storehouse) is paid back in full (settle_old); what was stored there stays in the home store, and
 ## the Stash House hands it out until there is a manor to keep it in.
 ##
@@ -161,6 +161,16 @@ static func has_chest(where: String) -> bool:
 ## Once the second storey stands: home from the map.
 static func can_travel() -> bool:
 	return has_upper()
+
+
+## You chose to arrive at your own door: when you come home through a gate, and when you load the game.
+## From the first cottage on. (Whoever dies still wakes in the Moonwell.)
+static func arrives_home() -> bool:
+	return owns() and bool(_data().get("arrive", false))
+
+
+static func set_arrival(home: bool) -> void:
+	_data().arrive = home and owns()
 
 
 ## Set when you leave the land beyond for your own front door (main.gd puts you there).

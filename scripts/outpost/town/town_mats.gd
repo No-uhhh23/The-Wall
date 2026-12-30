@@ -22,6 +22,7 @@ const SURFACES := {
 	"stone_keep": [P.MASONRY, Color(0.47, 0.435, 0.375), Color(0.25, 0.225, 0.2), Vector2(0.8, 0.42), {"alt_color": Color(0.34, 0.39, 0.23), "alt_amount": 0.45, "grime": 0.5, "streak_amount": 0.85, "moss_amount": 0.4, "patch_amount": 0.45, "crack_amount": 0.35, "edge_wear": 0.7}],
 	"stone_smoked": [P.MASONRY, Color(0.43, 0.375, 0.325), Color(0.2, 0.18, 0.17), Vector2(0.72, 0.4), {"alt_color": Color(0.24, 0.22, 0.21), "alt_amount": 0.5, "grime": 0.65, "streak_amount": 0.95, "patch_amount": 0.5, "crack_amount": 0.3, "edge_wear": 0.65}],
 	"stone_big": [P.MASONRY, Color(0.6, 0.57, 0.52), Color(0.34, 0.32, 0.3), Vector2(1.1, 0.6), {"alt_color": Color(0.42, 0.5, 0.3), "alt_amount": 0.45}],
+	"stone_rune": [P.MASONRY, Color(0.36, 0.385, 0.43), Color(0.19, 0.205, 0.24), Vector2(0.62, 0.36), {"alt_color": Color(0.30, 0.31, 0.41), "alt_amount": 0.45, "grime": 0.45, "streak_amount": 0.75, "moss_amount": 0.35, "patch_amount": 0.4, "crack_amount": 0.35, "edge_wear": 0.7}],
 	"stone_blue": [P.MASONRY, Color(0.55, 0.555, 0.55), Color(0.3, 0.31, 0.35), Vector2(0.5, 0.3), {}],
 	# the old city (town_terraces.gd, town_ruins.gd): big worn blocks, carved stone gone soft with rain
 	"ancient": [P.MASONRY, Color(0.47, 0.435, 0.37), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09,
