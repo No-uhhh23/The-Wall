@@ -170,9 +170,11 @@ func _tall(mesh: Mesh, mat: Material, a: float, r: float, size: float) -> void:
 	var p := Vector3(cos(a) * r, 0, sin(a) * r)
 	p.y = g(p.x, p.z) - 0.3
 	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), p)
+	var down := BeyondRocks.hang(mesh, xf, g)
+	xf.origin.y -= down
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = mat
+	mi.material_override = BeyondRocks.material("basalt_bare" if mat == BeyondRocks.material("basalt") else "boulder_bare") if down > 0.3 else mat
 	mi.transform = xf
 	mi.visibility_range_end = 800.0
 	add_child(mi)
