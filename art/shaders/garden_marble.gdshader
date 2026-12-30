@@ -147,7 +147,7 @@ void light() {
 	}
 	float ramp = max(lit * mix(0.60, 1.0, smoothstep(0.0, 0.85, ndl)), half_lit);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
-	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.25, 0.75, ATTENUATION) : ATTENUATION;
+	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.25, 0.75, ATTENUATION) * smoothstep(0.02, 0.26, ndl) : ATTENUATION;
 	float amount = ramp * shadow;
 	vec3 lc = LIGHT_COLOR / PI;
 	float bleed = lit * (1.0 - lit) * 4.0;

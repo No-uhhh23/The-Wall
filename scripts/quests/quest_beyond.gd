@@ -603,10 +603,9 @@ func _point() -> void:
 		at = to[0]
 		label = to[1]
 	elif not st.is_empty():
-		var story := beyond.get_node_or_null("StoryBeyond")
-		at = story._nearest_way_back() if story else Vector3.INF
-		if at == Vector3.ZERO:
-			at = Vector3.INF
-		label = "Way back"
+		var gate := GateLocks.nearest_open(get_tree(), player.global_position)
+		if gate:
+			at = gate.global_position
+			label = GateLocks.title(StringName(gate.name))
 	hud.visible = not dialogue.is_open
 	hud.point(at, label, player.global_position)

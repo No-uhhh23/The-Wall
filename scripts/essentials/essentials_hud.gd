@@ -247,25 +247,18 @@ func _scan() -> void:
 	var best_d := INF
 	var best: Node3D = null
 	for s in get_tree().get_nodes_in_group("shafts"):
-		if s is Node3D:
+		if s is ShaftEntrance and GateLocks.is_open(s.spawn):
 			var d: float = (s as Node3D).global_position.distance_to(p)
 			if d < best_d:
 				best_d = d
 				best = s
 	if best and best_d < 400.0:
-		_markers.append({"kind": "shaft", "pos": best.global_position, "label": "Shaft"})
-	# Beyond the Wall: the nearest way home, the beacon, packs and bosses.
-	best_d = INF
-	best = null
-	for m in get_tree().get_nodes_in_group("beyond_spawns"):
-		var wb := (m as Node).get_node_or_null("WayBack") as Node3D
-		if wb:
-			var d := wb.global_position.distance_to(p)
-			if d < best_d:
-				best_d = d
-				best = wb
-	if best:
-		_markers.append({"kind": "home", "pos": best.global_position, "label": "Way home"})
+		_markers.append({"kind": "shaft", "pos": best.global_position, "label": GateLocks.title((best as ShaftEntrance).spawn)})
+	# Beyond the Wall: the nearest open gate home by its name, the beacon, packs and bosses.
+	var gate := GateLocks.nearest_open(get_tree(), p)
+	if gate:
+		var arch := gate.get_node_or_null("WayBack") as Node3D      # far gates are built later
+		_markers.append({"kind": "home", "pos": (arch if arch else gate).global_position, "label": GateLocks.title(StringName(gate.name))})
 	var beacon = scene.get("_beacon")
 	if beacon is Node3D and is_instance_valid(beacon) and not QuestCorner.hidden():
 		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})

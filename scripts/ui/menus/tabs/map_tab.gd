@@ -15,6 +15,8 @@ var _title: Label
 var _subtitle: Label
 var _fresh: Dictionary = {}   # an X just read off a fragment, until the chart is there to draw it on
 var _fresh_text := ""
+var _habitat := ""            # the creature whose country is shown (show_habitat), "" for the plain chart
+var _unfolded := false        # the whole sheet has been laid out for it
 
 
 func _ready() -> void:
@@ -70,6 +72,7 @@ func hints() -> Array:
 
 
 func on_shown() -> void:
+	_habitat = ""
 	var in_beyond := _in_beyond()
 	if _mode == "":
 		_set_mode("beyond" if in_beyond else "outpost")
@@ -98,6 +101,9 @@ func _process(_delta: float) -> void:
 			_status.text = ""
 			_fill_legend()
 	_view.player = _find_player() if (_mode == "beyond") == _in_beyond() else null
+	if _habitat != "" and not _unfolded and _view.texture and _view.size.x > 0.0:
+		_unfolded = true
+		_view.show_all()
 	if not _fresh.is_empty() and _mode == "beyond" and _view.texture and _view.size.x > 0.0:
 		_view.draw_mark(_fresh)
 		_flash(_fresh_text)
@@ -110,6 +116,34 @@ func show_mark(m: Dictionary, text: String) -> void:
 	_view.unfinished = m.key
 	_fresh = m
 	_fresh_text = text
+
+
+## Where this creature lives, from the Creatures page: its country in red ink, its lairs marked, the rest quiet.
+func show_habitat(id: String) -> void:
+	_habitat = id
+	_unfolded = false
+	_set_mode("beyond")
+	if menu:
+		menu._refresh_hints()
+
+
+func _leave_habitat() -> void:
+	_habitat = ""
+	_set_mode("beyond")
+	if menu:
+		menu._refresh_hints()
+
+
+## Back to the creature it was opened from.
+func step_back() -> bool:
+	if _habitat == "" or menu == null:
+		return false
+	menu.show_tab("creatures")
+	return true
+
+
+func back_word() -> String:
+	return "Creatures" if _habitat != "" else "Close"
 
 
 func _flash(text: String) -> void:
@@ -131,6 +165,8 @@ func _flash(text: String) -> void:
 func _set_mode(m: String) -> void:
 	var first := m != _mode
 	_mode = m
+	if m != "beyond":
+		_habitat = ""
 	_mode_buttons[m].button_pressed = true
 	_view.pins.clear()
 	_view.texture = null
@@ -170,6 +206,11 @@ func _fill_legend() -> void:
 	for c in _legend.get_children():
 		c.queue_free()
 	_view.pins.clear()
+	_view.set_habitat(null)
+	if _habitat != "":
+		_habitat_legend()
+		_view.queue_redraw()
+		return
 	_travel_section()
 	if _mode == "beyond":
 		TreasureMaps.sweep()
@@ -187,12 +228,15 @@ func _fill_legend() -> void:
 		_legend_header("Gates")
 		var names: Array = BeyondTravel.SPAWNS.keys()
 		names.sort_custom(func(a, b): return BeyondTravel.SPAWNS[a].title < BeyondTravel.SPAWNS[b].title)
+		var me := _find_player() if _in_beyond() else null
+		var home := GateLocks.nearest_open(get_tree(), me.global_position) if me else null
 		for k in names:
-			if not GateLocks.is_known(k):
-				continue   # gates you haven't found stay off the map
+			if not GateLocks.is_open(k):
+				continue   # gates you haven't unlocked stay off the map
 			var sp: Dictionary = BeyondTravel.SPAWNS[k]
-			var sub := "" if GateLocks.is_open(k) else ("sealed" if GateLocks.is_sealed(k) else "seal broken")
-			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn"})
+			var nearest: bool = home != null and home.name == k
+			var sub := "nearest to you" if nearest else ""
+			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn", "home": nearest})
 			_legend_row(sp.title, sub, sp.xz, "spawn")
 		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
 		# Where you died and left your pack (scripts/combat/fallen_pack.gd).
@@ -224,14 +268,53 @@ func _fill_legend() -> void:
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
-				if not GateLocks.is_known(s.spawn):
-					continue   # unfound shafts stay off the map: players learn where they are
+				if not GateLocks.is_open(s.spawn):
+					continue   # locked shafts stay off the map: players learn where they are
 				var xz := Vector2(s.mouth.x, maxf(s.mouth.z, -292.0))   # inside the cavern: pinned at the fissure on the chart
-				var sub: String = ("to " + s.title) if GateLocks.is_open(s.spawn) else "sealed"
+				var sub: String = "to " + s.title
 				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub})
 				_legend_row(s.name, sub, xz, "shaft")
 	_secret_pins()
 	_view.queue_redraw()
+
+
+func _habitat_legend() -> void:
+	var id := StringName(_habitat)
+	_title.text = String(MobCatalog.MOBS[id].name)
+	var note := Habitats.note(id)
+	_subtitle.text = note if note != "" else "Where it is found. The deeper the red, the likelier."
+	for w: Array in [["Back to creatures", func() -> void: step_back()], ["Show the whole map", _leave_habitat]]:
+		var b := UiTheme.button(w[0], "GhostButton")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(w[1])
+		_legend.add_child(b)
+	var at := {}
+	for r in MapCharts.beyond_regions:
+		at[r.name] = r.xz
+		_view.pins.append({"name": String(r.name).trim_prefix("The ").to_upper(), "xz": r.xz, "kind": "region"})
+	var places := Habitats.places(id)
+	if not places.is_empty() or Habitats.at_first_gate(id):
+		_legend_header("Lives in")
+	if Habitats.at_first_gate(id):
+		_legend_row("Near the first gate", "", BeyondTravel.SPAWNS[GateLocks.FIRST_GATE].xz, "region")
+	for p: Array in places:
+		if at.has(p[0]):
+			var part: float = p[1] / places[0][1]
+			_legend_row(p[0], "often" if part > 0.75 else ("sometimes" if part > 0.35 else "rarely"), at[p[0]], "region")
+	var dens := Habitats.dens(id)
+	if dens.any(func(d: Dictionary) -> bool: return d.main):
+		_legend_header("Lairs" if MobCatalog.MOBS[id].get("boss", false) else "Found at")
+	for d: Dictionary in dens:
+		_view.pins.append({"name": d.name, "xz": d.xz, "kind": "den", "main": d.main})
+		if d.main:
+			_legend_row(d.name, "", d.xz, "den")
+	for k: StringName in BeyondTravel.SPAWNS:      # the ways in that are open to you, and no other
+		if GateLocks.is_open(k):
+			_view.pins.append({"name": BeyondTravel.SPAWNS[k].title, "xz": BeyondTravel.SPAWNS[k].xz, "kind": "spawn"})
+	_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
+	var m := Habitats.mask(id)
+	if m:
+		_view.set_habitat(ImageTexture.create_from_image(m))
 
 
 ## Fast travel (GateLocks): from anywhere in the Outpost to the far side of
@@ -245,7 +328,9 @@ func _travel_section() -> void:
 	if _in_beyond():
 		at = scene.gate_at_player() if scene and scene.has_method("gate_at_player") else &""
 		if at == &"":
-			_legend_note("Stand at an open gate to travel to another. The way home is on foot, through a gate.")
+			var me := _find_player()
+			var gate := GateLocks.nearest_open(get_tree(), me.global_position) if me else null
+			_legend_note("Stand at an open gate to travel to another.%s" % (" The nearest is %s." % GateLocks.title(StringName(gate.name)) if gate else ""))
 			return
 	else:
 		_legend_note("From anywhere in the Outpost, step out of any open gate beyond the Wall.")
@@ -466,6 +551,7 @@ class MapView extends Control:
 	var _drag := false
 	var _unplaced := false             # the chart came before the page had a size
 	var _paper: TextureRect
+	var _wash: TextureRect             # a creature's country, over the paper and under the pins
 	var _overlay: Control
 	var _tw: Tween
 	var unfinished := ""               # key of the X being drawn; hidden until its strokes go down
@@ -496,11 +582,33 @@ class MapView extends Control:
 		m.shader = load(MapTabPaths.PAPER)
 		_paper.material = m
 		add_child(_paper)
+		_wash = TextureRect.new()
+		_wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_wash.stretch_mode = TextureRect.STRETCH_SCALE
+		_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wash.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_wash.material = ShaderMaterial.new()
+		(_wash.material as ShaderMaterial).shader = load("res://scenes/ui/menus/map_habitat.gdshader")
+		_wash.visible = false
+		add_child(_wash)
 		_overlay = Overlay.new()
 		_overlay.view = self
 		_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_overlay)
 		resized.connect(_apply)
+
+	func set_habitat(t: Texture2D) -> void:
+		_wash.texture = t
+		_wash.visible = t != null
+
+	## The whole sheet at once.
+	func show_all() -> void:
+		if _tw:
+			_tw.kill()
+		_unplaced = false
+		_zoom = 0.0
+		_center = world_rect.get_center()
+		_apply()
 
 	func paper_mode(photo: bool) -> void:
 		var m := _paper.material as ShaderMaterial
@@ -567,6 +675,8 @@ class MapView extends Control:
 		_paper.visible = true
 		_paper.position = to_screen(world_rect.position)
 		_paper.size = world_rect.size * _zoom
+		_wash.position = _paper.position
+		_wash.size = _paper.size
 		_overlay.queue_redraw()
 
 	func focus_on(xz: Vector2, name: String) -> void:
@@ -624,9 +734,9 @@ class Overlay extends Control:
 		named.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "robber", "treasure"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "robber", "treasure", "den"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "robber", "treasure", "town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
 		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
@@ -652,14 +762,17 @@ class Overlay extends Control:
 			match p.kind:
 				"region":
 					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
-					_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.6))
+					if view._wash.visible:      # the sheet is darkened: light ink
+						_text_centered(hf, s, p.name, fs, Color(0.97, 0.93, 0.82) if not hl else C.gold_bright, Color(0.1, 0.06, 0.06, 0.75))
+					else:
+						_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.6))
 				"wall":
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
 					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
 				"spawn", "shaft":
 					if p.kind == "shaft" and not hl and z < 3.0:
 						continue      # all of them lie behind the one cave
-					var col: Color = C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12)
+					var col: Color = Color(0.1, 0.36, 0.62) if p.get("home", false) else (C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12))
 					UiTheme.draw_diamond(self, s, 6.5 if hl else 5.0, Color(0.95, 0.88, 0.7))
 					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
 					if hl or z > 1.8 or p.kind == "spawn":
@@ -670,6 +783,15 @@ class Overlay extends Control:
 					draw_circle(s, 6.5, Color(0.95, 0.88, 0.7))
 					UiTheme.draw_diamond(self, s, 5.0, C.crimson)
 					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, C.crimson.darkened(0.25), Color(0.94, 0.88, 0.74, 0.9))
+				"den":
+					var r := 5.0 if p.main else 3.5
+					if hl:
+						r += 2.0
+					draw_circle(s, r + 2.0, Color(0.95, 0.88, 0.7))
+					draw_circle(s, r, C.crimson.darkened(0.35))
+					draw_circle(s, r * 0.4, Color(0.95, 0.88, 0.7))
+					if hl or p.main or z > 1.4:
+						_text_centered(bf, s + Vector2(0, -15), p.name, 14 if not hl else 16, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"fallen":
 					# Pulsing soul-blue ring around a dark pack mark: easy to spot.
 					var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)

@@ -15,6 +15,10 @@ render_mode cull_back, depth_draw_opaque;
 
 // r height, g inlay; one layer per pattern
 uniform sampler2DArray patterns : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+// What it is made of (tools/sculpt/fabrics.py): rg slope, b height, a tone; one layer per stuff.
+// Layers 0 to 3 are the stuff itself (wool, linen, leather, plate), 4 to 6 how it has been worn.
+uniform sampler2DArray fabrics : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform float made : hint_range(0.0, 1.0) = 1.0;      // 0 = bare colour, as Lily's own dress is painted
 uniform vec4 sky_color : source_color = vec4(0.86, 0.93, 1.0, 1.0);
 uniform vec4 horizon_color : source_color = vec4(1.0, 0.95, 0.84, 1.0);
 uniform vec4 ground_color : source_color = vec4(0.46, 0.44, 0.58, 1.0);
@@ -35,10 +39,18 @@ varying vec4 v_more;
 varying float v_gloss;   // highlight tightness
 varying float v_spec;    // highlight strength
 varying float v_rim;
+varying float v_round;   // how much the light turns with the folds
+varying float v_edge;    // how far the cloth itself turns away, whatever its weave does
+varying flat float v_fine;
+varying flat float v_wear;
+varying flat float v_hang;
 
 // metres one tile of each pattern covers, and how deep it is cut (metres)
 const float TILE[10] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16, 0.075, 0.07);
 const float DEEP[10] = float[](0.0, 0.0011, 0.0022, 0.0014, 0.0005, 0.0022, 0.0013, 0.0034, 0.0011, 0.0011);
+
+const float FINE_TILE[4] = float[](0.128, 0.11, 0.12, 0.30);
+const float WEAR_TILE[3] = float[](0.80, 0.60, 0.55);
 
 void vertex() {
 	finery_sway(VERTEX, NORMAL, UV2.y, CUSTOM1.r, MODEL_MATRIX, TIME);
@@ -46,6 +58,22 @@ void vertex() {
 	v_kind = floor(COLOR.a * 8.0 + 0.5);
 	v_trim = CUSTOM0;
 	v_more = CUSTOM1;
+	v_hang = step(16.0, UV2.y + 0.5);
+	v_fine = -1.0;
+	v_wear = v_hang > 0.5 ? 0.0 : 1.0;
+	if (v_kind == 0.0) {
+		v_fine = 3.0;
+		v_wear = -1.0;
+	} else if (v_kind == 2.0) {
+		v_fine = 2.0;
+		v_wear = 2.0;
+	} else if (v_kind == 1.0) {
+		// pale, hardly coloured cloth is linen; everything else is wool
+		float top = max(max(COLOR.r, COLOR.g), COLOR.b);
+		v_fine = top > 0.72 && min(min(COLOR.r, COLOR.g), COLOR.b) > top * 0.62 ? 1.0 : 0.0;
+	} else if (v_kind != 7.0) {
+		v_wear = -1.0;
+	}
 }
 
 // How high the surface stands (metres): the pattern, and the rounded edge band.
@@ -61,6 +89,7 @@ float relief(vec2 uv, float d, float tw, int pat) {
 }
 
 void fragment() {
+	v_edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
 	vec3 base = dark_floor(pow(max(COLOR.rgb, 0.0), vec3(2.2)), 0.065);
@@ -93,7 +122,48 @@ void fragment() {
 			c = mix(c, trim, p.g * clear * 0.55);
 		}
 	}
+	// The stuff: its weave or grain, and what wearing it has done.
+	vec4 fine = vec4(0.5);
+	vec4 worn = vec4(0.5);
+	float lace = 0.0;     // stitches and braid stand up by this slope along the edge
+	float clean = 1.0 - on_trim;
+	if (v_fine >= 0.0 && made > 0.0) {
+		float much = pat == 0 ? 1.0 : (pat == 4 || pat == 5 || pat == 1 ? 0.5 : 0.0);
+		fine = mix(vec4(0.5), texture(fabrics, vec3(UV / FINE_TILE[int(v_fine + 0.5)], v_fine)), much * made * clean);
+	}
+	if (v_wear >= 0.0 && made > 0.0) {
+		worn = mix(vec4(0.5), texture(fabrics, vec3(UV / WEAR_TILE[int(v_wear + 0.5)], v_wear + 4.0)), made * mix(0.35, 1.0, clean));
+	}
+	c *= (1.0 + (fine.a - 0.5) * 1.5) * (1.0 + (worn.a - 0.5) * 1.7);
+	if (kind == 1 || kind == 2) {
+		// a free hem has dragged through the dust
+		float low = made * v_hang * clean * smoothstep(0.10, 0.0, d + (worn.a - 0.5) * 0.12) * smoothstep(0.15, 0.4, v_more.r);
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.95, 0.80, 0.62) + vec3(0.018, 0.013, 0.008), low * 0.55);
+	}
+	// Which way the edge runs, to lay stitches along it.
+	vec2 ux = dFdx(UV);
+	vec2 uy = dFdy(UV);
+	vec2 across = vec2(dFdx(d) * uy.y - dFdy(d) * ux.y, dFdy(d) * ux.x - dFdx(d) * uy.x);
+	float along = abs(across.x) > abs(across.y) ? UV.y : UV.x;
+	float thread = max(fwidth(along), 0.00002);
+	if (made > 0.0 && tw > 0.0025 && (kind == 1 || kind == 2 || kind == 7)) {
+		// a row of thread inside the trim: 7 mm stitches, 3 mm apart
+		float s = abs(fract(along / 0.010) - 0.5) * 0.010;
+		float st = (1.0 - smoothstep(0.0033, 0.0033 + thread, s)) * (1.0 - smoothstep(0.0007, 0.0007 + px, abs(d - tw - 0.0095)));
+		float hole = (1.0 - smoothstep(0.0045, 0.0045 + thread, s)) * (1.0 - smoothstep(0.0016, 0.0016 + px, abs(d - tw - 0.0095)));
+		float seen = near * made * (1.0 - smoothstep(0.004, 0.010, thread));
+		c *= 1.0 - 0.35 * hole * seen;
+		c = mix(c, mix(base, trim, 0.7) * 1.1, st * seen);
+	}
 	if (tw > 0.0005) {
+		if (made > 0.0 && kind != 0) {
+			// The trim is braid: cords laid aslant, dark between them, thread of gold or of wool.
+			float cord = fract(along / 0.0075 + abs(d / tw - 0.5) * 1.1);
+			float far = 1.0 - smoothstep(0.0022, 0.0055, thread);
+			float bump = sin(cord * PI);
+			trim *= mix(1.0, 0.62 + 0.55 * bump, far * made * near);
+			lace = cos(cord * PI) * 0.55 * far * on_trim * made;
+		}
 		// The edge: a raised, rounded band, then a fine dark line.
 		c = mix(c, trim, on_trim);
 		metal = mix(metal, v_more.g, on_trim);
@@ -105,12 +175,17 @@ void fragment() {
 	} else if (kind == 0) {
 		c *= 1.0 + 0.35 * (1.0 - smoothstep(0.0, 0.0018 + px, d));   // a worn, bright edge
 	}
-	if (near > 0.01 && (pat > 0 || d < tw + 0.004)) {
+	if (near > 0.01 && (pat > 0 || d < tw + 0.004 || made > 0.0)) {
 		// Slopes from neighbouring points of the pattern, not of the screen:
 		// screen differences come in 2 x 2 blocks and sparkle.
 		float h0 = relief(UV, d, tw, pat);
 		float hx = (relief(UV + dFdx(UV), d + dFdx(d), tw, pat) - h0) * near;
 		float hy = (relief(UV + dFdy(UV), d + dFdy(d), tw, pat) - h0) * near;
+		// The stuff brings its slopes ready made. Folds count for less on plate and hide.
+		vec2 lean = (fine.rg - 0.5) * 2.0 + (worn.rg - 0.5) * 2.0;
+		lean += (abs(across.x) > abs(across.y) ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) * lace;
+		hx += dot(lean, ux) * near;
+		hy += dot(lean, uy) * near;
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
 		vec3 r1 = cross(dpy, NORMAL);
@@ -130,6 +205,11 @@ void fragment() {
 	v_gloss = 12.0;
 	v_spec = 0.03;
 	v_rim = 0.3;
+	v_round = kind == 1 || kind == 2 || kind == 7 ? made * (1.0 - metal) : 0.0;
+	if (kind == 1) {
+		// the nap of the wool catches light where it turns away
+		c *= 1.0 + 0.35 * fres * fres * v_round;
+	}
 	if (metal > 0.01) {
 		// Sky above, a hot horizon, dark ground: the painted sheen of a sword.
 		float y = wr.y;
@@ -153,8 +233,9 @@ void fragment() {
 		c = c * (0.82 + 0.3 * smoothstep(-0.5, 0.8, wn.y)) + (c + 0.04) * ring * 0.7;
 		v_rim = 0.55;
 	} else if (kind == 2) {
+		// polished on the high places of the grain, dull in its creases and where it is scuffed
 		v_gloss = 26.0;
-		v_spec = 0.16 * (1.0 - metal);
+		v_spec = 0.16 * (1.0 - metal) * mix(1.0, 0.5 + 1.6 * fine.b, made) ;
 		v_spec += 1.2 * metal;
 	} else if (kind == 7) {
 		// Satin: a slow sheen toward the edges.
@@ -183,12 +264,15 @@ void light() {
 	float amount = max(smoothstep(-0.08, 0.08, x), smoothstep(-0.53, -0.37, x) * 0.45);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	amount *= LIGHT_IS_DIRECTIONAL ? smoothstep(0.299, 0.701, ATTENUATION) : ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) amount *= smoothstep(0.02, 0.26, ndl);   // own shade, as in toon_lighting: the shadow map alone leaves a weave of dots
+	// Cloth shades softly round every fold, on top of the drawn edge between light and shade.
+	amount *= mix(1.0, 0.62 + 0.50 * clamp(ndl, 0.0, 1.0), v_round);
 	vec3 lc = LIGHT_COLOR / PI;
 	DIFFUSE_LIGHT += lc * (vec3(amount) + shadow_tint.rgb * 0.25 * fade * (1.0 - amount));
 	float s = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), v_gloss);
 	// Metal, gems and hard leather glint in a crisp shape; cloth only lightens softly.
 	s = mix(s * s * 0.5, smoothstep(0.42, 0.58, s), smoothstep(0.2, 0.5, v_spec)) * v_spec * amount;
-	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim = mix(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), v_edge, v_round);   // or every thread at the rim lights up by itself
 	rim = smoothstep(0.74, 0.88, rim) * mix(fade, amount, 0.7) * v_rim;
 	SPECULAR_LIGHT += lc * (vec3(s) + rim_color.rgb * rim);
 }

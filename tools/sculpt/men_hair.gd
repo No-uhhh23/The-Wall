@@ -190,12 +190,16 @@ func under(az0: float, az1: float, el0: float, el1: float, go: Callable, o: Dict
 		el += 17.0
 
 
+## Where hair starts over the middle of the brow. Was 18: every combed-back style had a tall, bare forehead (Noah, Dec 30).
+const FRONT := 8.0
+
+
 ## How low the hair starts, by angle round the head (degrees up from the equator).
 func hairline(az: float) -> float:
 	var a := absf(az)
 	if a < 44.0:
-		return 18.0 + sin(deg_to_rad(a * 4.0)) * 4.0   # a slight peak in the middle
-	return lerpf(18.0, -8.0, smoothstep(44.0, 86.0, a))
+		return FRONT + sin(deg_to_rad(a * 4.0)) * 3.0   # a slight peak in the middle
+	return lerpf(FRONT, -8.0, smoothstep(44.0, 86.0, a))
 
 
 func d_x(az: float) -> float:
@@ -214,6 +218,7 @@ func _nape(d: Vector3) -> Vector3:
 
 ## Swept back off the brow in thick, wind-blown locks that kick up at the ends.
 func swept() -> void:
+	under(-52, 52, FRONT + 5.0, FRONT + 24.0, func(_d: Vector3) -> Vector3: return Vector3(0, 1.0, -0.4), {"len": 0.07, "w": 0.021, "off": 0.005})      # no skin between the locks over the brow
 	under(-70, 70, 40, 80, func(_d: Vector3) -> Vector3: return BACK, {"len": 0.12, "w": 0.021, "off": 0.006})
 	under(82, 278, -30, 62, _nape, {"len": 0.07, "w": 0.02, "off": 0.005})
 	for k in 13:
@@ -330,7 +335,7 @@ func topknot() -> void:
 	for ring: Array in [[0.0, 30], [20.0, 20]]:
 		for k in int(ring[1]):
 			var a := wrapf(360.0 * k / float(ring[1]) + jit(2), -180, 180)
-			var base := maxf(hairline(a), 14.0)
+			var base := maxf(hairline(a), 5.0)
 			tied(way(a, minf(base + float(ring[0]), 80.0)), knot, 0.006, 0.006, {"w": 0.0125, "tip": 0.5, "root": 0.75, "thick": 0.36})
 	var up := (normal_at(knot) + Vector3.UP * 0.35).normalized()
 	var sx := Vector3.RIGHT
@@ -359,6 +364,7 @@ func topknot() -> void:
 
 ## A lion's mane: thick waves thrown back from the brow and down to the shoulders.
 func mane() -> void:
+	under(-52, 52, FRONT + 5.0, FRONT + 24.0, func(_d: Vector3) -> Vector3: return Vector3(0, 1.0, -0.4), {"len": 0.07, "w": 0.021, "off": 0.005})      # no skin between the locks over the brow
 	under(-70, 70, 40, 80, func(_d: Vector3) -> Vector3: return BACK, {"len": 0.12, "w": 0.022, "off": 0.007})
 	under(82, 278, -28, 62, _nape, {"len": 0.12, "w": 0.022, "off": 0.007})
 	for k in 15:
@@ -383,7 +389,7 @@ func crest() -> void:
 		var n := 15
 		for k in n:
 			var t := (k + (0.5 if absf(row[0]) == 0.45 else 0.0)) / n
-			var ang := deg_to_rad(lerpf(27.0, 196.0, t))
+			var ang := deg_to_rad(lerpf(16.0, 196.0, t))
 			var d := Vector3(float(row[0]) * 0.27, sin(ang), cos(ang)).normalized()
 			var n0 := normal_at(on_skull(d))
 			var tall := (0.066 + 0.018 * sin(t * PI)) * float(row[1]) * lerpf(1.0, 0.75, smoothstep(0.6, 1.0, t))
@@ -424,7 +430,7 @@ func spikes() -> void:
 	for k in 9:   # fringe, falling over the brow
 		var a := lerpf(-60.0, 60.0, k / 8.0)
 		lock(way(a + jit(3), 54), Vector3(d_x(a) * 0.7 + 0.25, -0.6, 1.0),
-			{"len": 0.082 + jit(0.01), "w": 0.0155, "off": 0.013, "vol": 0.012, "flick": 0.006, "thick": 0.42}, Vector3(d_x(a) * 0.5 + 0.35, -1.0, 0.3))
+			{"len": 0.094 + jit(0.01), "w": 0.0155, "off": 0.013, "vol": 0.012, "flick": 0.006, "thick": 0.42}, Vector3(d_x(a) * 0.5 + 0.35, -1.0, 0.3))
 	for s: float in [-1.0, 1.0]:   # and before the ears
 		for k in 2:
 			lock(way(s * (70 + k * 11), 24), Vector3(s * 0.1, -1.0, 0.15 - k * 0.3), {"len": 0.08, "w": 0.012, "off": 0.009, "vol": 0.005, "flick": 0.008})

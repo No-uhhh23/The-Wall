@@ -776,9 +776,11 @@ func _update_waypoint() -> void:
 			p = (_boss as Node3D).global_position
 			label = String(_boss.get("display_name"))
 	elif not c.is_empty() and c["target"].has("npc"):
-		# The next step is back home: point at the nearest way back shaft.
-		p = _nearest_way_back()
-		label = "Way back"
+		# The next step is back home: point at the nearest gate that is open.
+		var gate := GateLocks.nearest_open(get_tree(), player.global_position)
+		if gate:
+			p = gate.global_position
+			label = GateLocks.title(StringName(gate.name))
 	if p == Vector3.ZERO:
 		_waypoint.visible = false
 		return
@@ -809,17 +811,6 @@ func _site_label(site: String) -> String:
 		"ribs": return "Titan's Ribs"
 		"highcrag": return "Highcrag Pass"
 	return ""
-
-
-func _nearest_way_back() -> Vector3:
-	var best := Vector3.ZERO
-	var best_d := INF
-	for m in get_tree().get_nodes_in_group("beyond_spawns"):
-		var d: float = (m as Node3D).global_position.distance_to(player.global_position)
-		if d < best_d:
-			best_d = d
-			best = (m as Node3D).global_position
-	return best
 
 
 ## Thought lines at the bottom of the screen (do not stop the player).
