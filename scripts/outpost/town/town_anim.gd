@@ -2,7 +2,7 @@
 class_name TownAnim
 extends Node
 ## One node that keeps the town's little machines moving: windmill sails,
-## the shrine's rune rings, bobbing sky lanterns. Cheap: a handful of
+## the shrine's rune rings. Cheap: a handful of
 ## transforms per frame.
 
 ## Each entry: { node: Node3D, spin: Vector3 (rad/s, local), bob: float (m), rate: float, phase: float, base: Vector3 }
