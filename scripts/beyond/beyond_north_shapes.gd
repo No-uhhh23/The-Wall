@@ -15,6 +15,7 @@ static func salt_chimney(seed_value: int, mat: Material) -> ArrayMesh:
 	var rose := Color(0.70, 0.54, 0.53)
 	var grey := Color(0.50, 0.50, 0.57)
 	var parts := []
+	var feet := PackedVector3Array()      # as BeyondRocks.Shell.feet
 	for k in 3 + seed_value % 3:
 		var size := 1.0 if k == 0 else rng.randf_range(0.2, 0.6)
 		var h := rng.randf_range(5.0, 9.0) * size
@@ -29,9 +30,15 @@ static func salt_chimney(seed_value: int, mat: Material) -> ArrayMesh:
 			var c := white.lerp(rose, clampf(sin(t * 17.0 + bulge) * 1.6 - 0.7, 0.0, 0.85)).lerp(grey, 0.35 * pow(1.0 - t, 3.0))
 			rings.append([t * h - 0.4, w, c, lean * t])
 		parts.append([BeyondShapes.lathe(rings, 15, seed_value * 5 + k, 0.35, 5, 0.09, true, 0.3), foot, mat])
+		for i in 10:
+			feet.append(foot + Vector3(cos(i * TAU / 10.0) * h * 0.35, -0.3, sin(i * TAU / 10.0) * h * 0.35))
 	# The crust it stands in.
 	parts.append([BeyondShapes.lathe([[-0.5, 3.6, grey], [-0.05, 2.9, white], [0.2, 2.2, white], [0.55, 1.2, white]], 13, seed_value + 77, 0.6, 0, 0.0, false), Vector3.ZERO, mat])
-	return BeyondShapes.compose(parts)
+	for i in 12:
+		feet.append(Vector3(cos(i * TAU / 12.0) * 3.7, -0.4, sin(i * TAU / 12.0) * 3.7))
+	var out := BeyondShapes.compose(parts)
+	out.set_meta("feet", feet)
+	return out
 
 
 ## Where the pan has buckled: broken plates of salt shoved up on edge, leaning
@@ -42,6 +49,7 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var ridge := rng.randf() * TAU
+	var feet := PackedVector3Array()
 	for k in 6 + seed_value % 4:
 		var tall := rng.randf_range(2.6, 5.4) * (1.0 if k < 3 else 0.5)
 		var wide := tall * rng.randf_range(0.7, 1.1)
@@ -76,6 +84,15 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 				st.set_normal(nor)
 				st.set_color(col)
 				st.add_vertex(v)
+		var low := INF
+		for turn_no in 2:      # its lower edge: first how low, then every corner about there
+			for b: Array in bands:
+				for i in n:
+					var p: Vector3 = at.call(b, i)
+					if turn_no == 0:
+						low = minf(low, p.y)
+					elif p.y < low + 0.15:
+						feet.append(p)
 		for i in n:
 			for j in bands.size() - 1:
 				var c: Color = bands[j + 1][2]
@@ -100,7 +117,11 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 					tri.call(a0, a1, b0, c); tri.call(a1, b1, b0, c); tri.call(b0, b1, heart, c)
 	st.index()
 	var crust := BeyondShapes.lathe([[-0.35, 4.4, Color(0.55, 0.53, 0.58)], [0.02, 3.6, Color(0.70, 0.67, 0.67)], [0.16, 2.2, Color(0.72, 0.69, 0.69)], [0.26, 0.8, Color(0.72, 0.69, 0.69)]], 17, seed_value + 5, 0.6)
-	return BeyondShapes.compose([[st.commit(), Vector3.ZERO, mat], [crust, Vector3.ZERO, mat]])
+	for i in 12:
+		feet.append(Vector3(cos(i * TAU / 12.0) * 5.0, -0.18, sin(i * TAU / 12.0) * 5.0))
+	var out := BeyondShapes.compose([[st.commit(), Vector3.ZERO, mat], [crust, Vector3.ZERO, mat]])
+	out.set_meta("feet", feet)
+	return out
 
 
 ## Sea stacks: what the waves left of a cliff, 20 to 34 m tall. A wall of rock seen

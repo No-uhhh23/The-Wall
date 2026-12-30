@@ -55,7 +55,18 @@ static func pebble_for(biome: int, patch: int, n: int) -> int:
 
 # --- Materials ---------------------------------------------------------------
 
+## How far a rock must come down so that every piece of it is in the ground. `ground`: height at (x, z), both in the space of `xf`.
+static func hang(mesh: Mesh, xf: Transform3D, ground: Callable) -> float:
+	var down := 0.0
+	for p: Vector3 in mesh.get_meta("feet", PackedVector3Array()):
+		var w := xf * p
+		down = maxf(down, w.y + 0.05 - float(ground.call(w.x, w.z)))
+	return down
+
+
 ## "pebble", "boulder" or "basalt": the photo rock at the right scale for each.
+## With "_bare" behind it, no soil heaped round its foot: for a mesh of many stones, or one on
+## a slope, whose own ground line is a stripe in mid air.
 static func material(kind: String) -> ShaderMaterial:
 	if not _mats.has(kind):
 		_mats[kind] = NatureMats.rock().duplicate()
@@ -63,7 +74,7 @@ static func material(kind: String) -> ShaderMaterial:
 	BeyondTerrainTex.apply_to(m)   # picks up a biome map baked later
 	m.set_shader_parameter("piece_uv", true)
 	m.set_shader_parameter("own_up", true)
-	match kind:
+	match kind.trim_suffix("_bare"):
 		"pebble":
 			m.set_shader_parameter("rock_tile", 1.3)
 			m.set_shader_parameter("ground_match", 0.65)
@@ -96,6 +107,9 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("lift", 1.7)
 			m.set_shader_parameter("one_rock", true)
 			m.set_shader_parameter("instance_tint", 0.9)   # cooled to grey by BeyondScatter's colour
+	if kind.ends_with("_bare"):
+		m.set_shader_parameter("bury_height", 0.0)
+		m.set_shader_parameter("damp_height", 0.01)
 	return m
 
 
@@ -332,7 +346,7 @@ static func basalt(seed_value: int, mat: Material) -> ArrayMesh:
 				cell = _clip(cell, to.normalized(), to.length() * 0.5)
 				if cell != before:
 					low = minf(low, heights.get(nb, -1.0))
-		_column(m, rng, cell, Transform3D(Basis.IDENTITY, Vector3(here.x, 0.0, here.y)), maxf(low - 0.4, -1.4) if low > 0.0 else -5.5, heights[key])   # the outer ones root deep: slopes fall away
+		_column(m, rng, cell, Transform3D(Basis.IDENTITY, Vector3(here.x, 0.0, here.y)), maxf(low - 0.4, -1.4) if low > 0.0 else -5.5, heights[key], false, low <= 0.0)   # the outer ones root deep: slopes fall away
 	# Fallen drums, half sunk.
 	for k in rng.randi_range(2, 4):
 		var a := rng.randf() * TAU
@@ -362,7 +376,7 @@ static func _clip(poly: PackedVector2Array, n: Vector2, d: float) -> PackedVecto
 
 
 ## One column with outline `cell` from y0 to y1, in drums.
-static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Array, xf: Transform3D, y0: float, y1: float, closed := false) -> void:
+static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Array, xf: Transform3D, y0: float, y1: float, closed := false, outer := true) -> void:
 	# Worn corners: each corner becomes two points. Tiny edges are dropped first.
 	var corners := PackedVector2Array()
 	for k in cell.size():
@@ -430,7 +444,10 @@ static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Arr
 		deep.append(0.2)
 		for k in sides:
 			idx.append_array(PackedInt32Array([(k + 1) % sides, k, pts.size() - 1]))
+	var had := m.feet.size()
 	m.add(pts, idx, deep, rng.randf(), false)
+	if not outer:      # its foot hides behind the columns round it
+		m.feet.resize(had)
 
 
 # --- Mesh building -------------------------------------------------------------
@@ -441,6 +458,9 @@ class Shell:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
+	## The lowest edge of every piece that goes into the ground: BeyondScatter lets the
+	## whole thing down until all of them are under it. Kept on the mesh as "feet".
+	var feet := PackedVector3Array()
 
 	func add(pts: PackedVector3Array, idx: PackedInt32Array, deep: PackedFloat32Array, piece: float, flip: bool) -> void:
 		var base := verts.size()
@@ -462,6 +482,15 @@ class Shell:
 			normals.append(ns[i].normalized() if ns[i].length_squared() > 0.0 else Vector3.UP)
 			uvs.append(Vector2(deep[i], piece))
 		verts.append_array(pts)
+		var low := INF
+		var high := -INF
+		for p in pts:
+			low = minf(low, p.y)
+			high = maxf(high, p.y)
+		if low < 0.0:
+			for p in pts:
+				if p.y < low + 0.02 * (high - low):
+					feet.append(p)
 
 	## `lods` adds coarser versions the engine swaps in with distance.
 	func commit(mat: Material, lods := false) -> ArrayMesh:
@@ -481,4 +510,5 @@ class Shell:
 			out = ArrayMesh.new()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(0, mat)
+		out.set_meta("feet", feet)
 		return out

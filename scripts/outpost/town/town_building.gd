@@ -743,11 +743,11 @@ func _door() -> void:
 	var stone_frame: bool = String(spec.get("wall", "plaster")).begins_with("stone")
 	tm.push_at(Vector3(door_x, 0, hd), 0)
 	if stone_frame:
-		# voussoir arch around the doorway
+		# voussoir arch around the doorway, full in the shoulders so an open door passes under it
 		for i in 9:
 			var a := PI * float(i) / 8.0
 			var r := DW / 2 + 0.18
-			tm.hewn(Vector3(cos(a) * r, DH - 0.55 + sin(a) * 0.75, 0.05), Vector3(0.38, 0.34, 0.2), "stone_big", Vector3(0, 0, rad_to_deg(a) - 90), false)
+			tm.hewn(Vector3(cos(a) * r, DH - 0.55 + pow(maxf(sin(a), 0.0), 0.62) * 0.8, 0.05), Vector3(0.38, 0.34, 0.2), "stone_big", Vector3(0, 0, rad_to_deg(a) - 90), false)
 		for sx in [-1, 1]:
 			for k in 5:    # jamb stones, long and short
 				var jh := (DH - 0.55) / 5.0
@@ -1028,8 +1028,8 @@ func _porch() -> void:
 	tm.box(Vector3(0, 3.05, depth - 0.15), Vector3(width, 0.18, 0.18), "timber", Vector3.ZERO, false)
 	var roof_mat: String = spec.get("roof", "shingle_red")
 	tm.box(Vector3(0, 3.35, depth / 2), Vector3(width + 0.4, 0.14, depth + 0.4), roof_mat, Vector3(-14, 0, 0), false)
-	# bench by the door
-	TownFurniture.bench(tm, Vector3(-width / 2 + 0.7, 0, 0.55), 0, 1.3)
+	# bench by the door, clear of it when it stands open
+	TownFurniture.bench(tm, Vector3(-width / 2 + 0.38, 0, 0.55), 0, 1.0)
 	tm.pop()
 
 

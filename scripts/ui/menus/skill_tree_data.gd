@@ -111,7 +111,7 @@ const TREES := [
 		{"id": &"oath_road", "name": "Oath of the Long Road", "pos": Vector2i(1, 5), "max": 1, "requires": [&"wander_hardened", &"wander_last"],
 			"text": "Move 10% faster, and 8% of blows miss you. You can carry 20 less.", "per_rank": 0, "mods": {"move_speed_pct": 0.1, "evade_chance": 0.08, "carry": -20.0}, "kind": "oath", "capstone": true},
 		{"id": &"oath_hoard", "name": "Oath of the Hoard", "pos": Vector2i(2, 5), "max": 1, "requires": [&"wander_last"],
-			"text": "Monsters drop an extra item 25% of the time, with 30% more gold. You earn 10% less experience.", "per_rank": 0, "mods": {"drop_chance": 0.25, "gold_pct": 0.3, "xp_pct": -0.1}, "kind": "oath", "capstone": true},
+			"text": "Monsters drop an extra item 25% of the time, and those who carry gold drop 30% more. You earn 10% less experience.", "per_rank": 0, "mods": {"drop_chance": 0.25, "gold_pct": 0.3, "xp_pct": -0.1}, "kind": "oath", "capstone": true},
 		{"id": &"oath_night", "name": "Oath of the Night", "pos": Vector2i(3, 5), "max": 1, "requires": [&"wander_moon", &"wander_last"],
 			"text": "At night you deal 22% more. By day you deal 6% less.", "per_rank": 0, "mods": {"night_dmg_pct": 0.22, "day_dmg_pct": -0.06}, "kind": "oath", "capstone": true},
 	]},
