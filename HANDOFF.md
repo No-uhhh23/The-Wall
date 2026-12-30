@@ -6,6 +6,30 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
+
+- Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the
+  horizon from anywhere and the town can watch you hike to it. Replaces the 7 m rise of item 5d below.
+- `scripts/outpost/rise.gd`: starts at z -80, steady 14.5 % from z -120, level at `Rise.H` (23.8 m) from z -276.
+  `Rise.over(h, z)` lays the climb over older ground without a dip; `heath(x, z)` is the open grass by the trail
+  (no trees, few logs); `brook(z)` steps the stream into flat pools and short rapids. Works at any x.
+- THREE COPIES must agree: `rise.gd`, `art/shaders/include/turf_paint.gdshaderinc` (tp_climb, tp_heath, tp_brook),
+  and the pool lines in `town_builder.gd` `_rapids`. North of z -80 ask `ground.water_y(x, z)`, not `WATER_Y`.
+- The brook starts at the Moonwell: `TownBuilder.spring()`. Rapids: `art/shaders/rapid.gdshader`.
+- Trees and bushes stand where they always did: the dice that place them look at `ground.unclimbed` and at a throwaway
+  copy of the old walls and ruins (`_dice_of_old`). Keep that if you reshape the ground again.
+- North of z -200 the land also has swells, a shallow valley to the fissure and ground heaped against the Wall:
+  `Rise.swell(x, z)`, read off `Rise.GRID`, on which both ground sheets lie. Ask `Rise.north(x, z)` there, not `at(z)`.
+  The plants, outcrops, drifts and fallen rock on it: `wallwood_builder.gd` `_dress_heath()`. The Wall's face stands at
+  z -292 to -298, so anything put nearer than wall_z + 6 is inside it.
+- Old bug fixed: `PlantField.settle()`; near trees and ferns were drawn at the old ground, so they sank as one came near.
+- Blind critic, land only: 5.5, 5.5, 6.2, 6.5, 6 of 10, NOT the 8 asked for. Side by side with the old land the new one
+  won all three views (7:5, 6.5:6, 6.5:5.5). Its open wishes: more scree and broken rock where the Wall meets the grass,
+  richer middle distance from the town, the boulder island in the trail. The stick-like shadows on the trail near
+  z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
+- Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
+  pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
@@ -1461,7 +1485,7 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
-   5d. **DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
+   5d. **(Shape replaced Dec 30, see "The land climbs to the fissure" at the top.) DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
       0 south of z -198, S-curve up 7 m (H) by z -276, level to the Wall. OutpostBuilder
       builds the north at y 0, then `_lift_north()` bends everything but Ground/Wall/
       TunnelRock/Cavern onto it (`Rise._lift`: small nodes move whole, big meshes and trimesh

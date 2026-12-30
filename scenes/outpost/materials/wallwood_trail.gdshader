@@ -29,6 +29,9 @@ varying vec3 v_world;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// a hand's breadth nearer to the eye, along its own line of sight: the hill's folds never cut through it
+	vec3 eye = CAMERA_POSITION_WORLD - v_world;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(eye * min(0.12 / max(length(eye), 0.1), 0.2), 0.0)).xyz;
 }
 
 void fragment() {

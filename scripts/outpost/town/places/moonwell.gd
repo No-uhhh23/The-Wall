@@ -13,11 +13,12 @@ const HORN := -PI / 2      # the far side, where the crescent stands
 
 
 static func draw(tm: TownMesh, h: Callable) -> void:
-	tm.push_at(Vector3(AT.x, 0, AT.y))
+	tm.push_at(TownBuilder.spring())
 	_rim(tm)
-	_floor(tm, h)
+	var low := func(x: float, z: float) -> float: return float(h.call(x, z)) - TownBuilder.spring().y      # over the well's own floor
+	_floor(tm, low)
 	_crescent(tm)
-	_lip(tm, h)
+	_lip(tm, low)
 	tm.pop()
 	_mushrooms(tm, h)
 
@@ -173,7 +174,7 @@ static func finish(root: Node3D, _h: Callable) -> void:
 		for i in 13:
 			var t := i / 12.0
 			var q := clampf((t - 0.42) / 0.58, 0.0, 1.0)
-			pts.append([Vector3(-0.72 + 1.42 * minf(t / 0.42, 1.0) + 0.4 * q, 0.235 - 0.03 * minf(t / 0.42, 1.0) - 0.7 * q * q, z), half * (1.0 - 0.25 * q), t])
+			pts.append([Vector3(-0.72 + 1.42 * minf(t / 0.42, 1.0) + 0.4 * q, 0.235 - 0.03 * minf(t / 0.42, 1.0) - 1.0 * q * q, z), half * (1.0 - 0.25 * q), t])
 		for i in 12:
 			var a: Array = pts[i]
 			var b: Array = pts[i + 1]
@@ -191,7 +192,7 @@ static func finish(root: Node3D, _h: Callable) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 70.0
-	mi.transform = Transform3D(Basis(Vector3.UP, -LIP), Vector3(AT.x + cos(LIP) * 4.55, 0.0, AT.y + sin(LIP) * 4.55))
+	mi.transform = Transform3D(Basis(Vector3.UP, -LIP), Vector3(AT.x + cos(LIP) * 4.55, TownBuilder.spring().y, AT.y + sin(LIP) * 4.55))
 	root.add_child(mi)
 
 
@@ -209,7 +210,7 @@ static func _mushrooms(tm: TownMesh, h: Callable) -> void:
 			var d := 0.0 if k == 0 else 0.13 + 0.17 * sqrt(float(k)) * (0.6 + float(f[3]))
 			var tall := float(f[3]) if k == 0 else float(f[3]) * (0.72 if k < 3 else r.randf_range(0.16, 0.42))
 			var foot := Kit.on(h, at.x + cos(a) * d, at.z + sin(a) * d)
-			if foot.y < -0.12:
+			if foot.y < TownBuilder.spring().y - 0.12:
 				continue      # (in the stream)
 			_mushroom(tm, foot, tall, r, 2 if k == 0 else (1 if k < 4 else 0), Vector3(cos(a), 0, sin(a)) * 0.3)
 	# and brackets climbing the shaded side of two of the standing stones
