@@ -266,6 +266,10 @@ func _tour() -> bool:
 				lines += 1
 		await wait(0.05)
 		t += 0.05
+	if director._stage != "bed":      # happened once in 26 tours (Dec 30), after the practice bout, cause not found
+		var g: Node = hosts.brain_of(hosts.guide)
+		print("[playtest] tour stuck: you %s, guide %s (walking %s to %s), stops %s, talk open %s, asked %s, busy %s, mark %s, duel %s, paused %s" % [player().global_position,
+			hosts.guide.global_position, g._moving, g._final, director._stops, talk.is_open, talk._waiting_choice, hosts._busy, hosts._waypoint_target, Combat.duels.size(), paused])
 	if not ok(director._stage == "bed", "the tour ends at the inn (stuck at '%s')" % director._stage):
 		return false
 	ok(lines >= 25, "the tour was spoken (%d lines)" % lines)

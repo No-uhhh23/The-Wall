@@ -27,29 +27,40 @@ func setup(pivots: Dictionary, body: Node3D) -> void:
 		legs[key] = [ps, js]
 
 
-## The length of one whole stride, sculpt units.
+## The length of one whole stride, sculpt units. A heavy lizard goes faster by
+## longer strides, not by whirling its legs: about three a second at most.
 static func stride(speed: float, gallop: float) -> float:
-	return lerpf(clampf(0.7 + speed * 0.12, 0.8, 1.5), 3.3, gallop)
+	return lerpf(clampf(0.7 + speed * 0.24, 0.8, 2.6), 4.4, gallop)
+
+
+## The part of a stride a foot stands: no longer than its reach covers, so it never slides.
+static func duty(speed: float, gallop: float) -> float:
+	return minf(lerpf(0.62, 0.26, gallop), REACH / stride(speed, gallop))
+
+
+## When in the stride a foot comes down (MountSounds).
+static func offset(key: String, gallop: float) -> float:
+	return lerpf(WALK[key], BOUND[key], gallop)
 
 
 func animate(body: Node3D, phase: float, gallop: float, speed: float, airborne: bool, delta: float) -> void:
 	_air = move_toward(_air, 1.0 if airborne else 0.0, delta * 4.0)
 	var amp := clampf(speed / 1.2, 0.0, 1.0)
-	var duty := lerpf(0.62, 0.26, gallop)
-	var travel := minf(stride(speed, gallop) * duty, REACH)
+	var stand := duty(speed, gallop)
+	var travel := stride(speed, gallop) * stand
 	var inv := body.transform.affine_inverse()
 	for key: String in legs:
 		var ps: Array = legs[key][0]
 		var js: Array = legs[key][1]
 		var front := key.begins_with("f")
-		var u := fposmod(phase + lerpf(WALK[key], BOUND[key], gallop), 1.0)
+		var u := fposmod(phase + offset(key, gallop), 1.0)
 		var along := 0.0
 		var up := 0.0
 		var curl := 0.0
-		if u < duty:
-			along = lerpf(0.5, -0.5, u / duty)
+		if u < stand:
+			along = lerpf(0.5, -0.5, u / stand)
 		else:
-			var w := (u - duty) / (1.0 - duty)
+			var w := (u - stand) / (1.0 - stand)
 			along = lerpf(-0.5, 0.5, smoothstep(0.0, 1.0, w))
 			up = sin(w * PI) * lerpf(0.13, 0.24, gallop)
 			curl = sin(w * PI)

@@ -201,7 +201,7 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	var rim := Decal.new()
 	rim.name = "TelegraphRim"
 	rim.texture_albedo = tex
-	rim.modulate = Color(col, 0.38 if col == COL_NORMAL else 0.55)
+	rim.modulate = Color(col, 0.54 if col == COL_NORMAL else 0.55)
 	light_up(rim)
 	var fill := rim.duplicate() as Decal
 	fill.name = "TelegraphFill"
@@ -310,6 +310,9 @@ func _unmark(e: Dictionary) -> void:
 		var tw := (l as Label3D).create_tween()
 		tw.tween_property(l, "modulate:a", 0.0, 0.18)
 		tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.18)
+		for rim: Node in (l as Node).get_children():
+			tw.parallel().tween_property(rim, "modulate:a", 0.0, 0.18)
+			tw.parallel().tween_property(rim, "outline_modulate:a", 0.0, 0.18)
 		tw.tween_callback((l as Label3D).queue_free)
 	e.erase("mark")
 
@@ -327,19 +330,37 @@ func _exit_tree() -> void:
 	_live.clear()
 
 
-## A crimson "!" over the monster's head: this one can't be blocked.
-func _peril_mark(mob: Node3D, cs: Vector2) -> Label3D:
-	var l := Label3D.new()
+static var _bold: FontVariation
+
+
+static func _stroke(l: Label3D, big: float, outline: int, col: Color, edge: Color, order: int) -> void:
+	if _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = ThemeDB.fallback_font
+		_bold.variation_embolden = 1.1
 	l.text = "!"
+	l.font = _bold
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.font_size = 120
-	l.outline_size = 22
-	l.outline_modulate = Color(0.08, 0.02, 0.04)
-	l.modulate = COL_PERIL.lightened(0.15)
-	l.pixel_size = 0.006
+	l.pixel_size = 0.006 * big
+	l.modulate = col
+	l.outline_size = outline
+	l.outline_modulate = edge
+	l.render_priority = order
+	l.outline_render_priority = order - 1
+
+
+## A crimson "!" over the monster's head: this one can't be blocked.
+func _peril_mark(mob: Node3D, cs: Vector2) -> Label3D:
+	var l := Label3D.new()
+	var big := clampf(cs.y / 1.9, 1.0, 2.4)      # a tall one's is as easy to see against it as a wolf's
+	_stroke(l, big, 22, COL_PERIL.lightened(0.15), Color(0.08, 0.02, 0.04), 0)
+	var rim := Label3D.new()      # pale outside the dark: it stands out before a dark monster and a bright sky
+	_stroke(rim, big, 44, Color(1.0, 0.95, 0.86), Color(1.0, 0.95, 0.86), -2)
+	l.add_child(rim)
 	mob.add_child(l)
-	l.position = Vector3(0, (cs.y * 0.5 if (mob.get("flying") == true) else cs.y) + 0.9, 0)
+	l.position = Vector3(0, (cs.y * 0.5 if (mob.get("flying") == true) else cs.y) + 0.45 + 0.45 * big, 0)
 	l.scale = Vector3.ONE * 2.2
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -398,7 +419,13 @@ static func _edge(line: int, inside: float, along: float) -> Vector2:
 		var past := inside - (0.05 + 0.20 * tooth)
 		var flank := smoothstep(-0.03, 0.0, past) * (1.0 - smoothstep(0.035, 0.06, past))
 		return Vector2(maxf(1.0 - smoothstep(-0.025, 0.015, past), 0.85 * flank), 1.0 - flank)
-	return Vector2(1.0 - smoothstep(0.06, 0.12, inside), 1.0)
+	# PLAIN: dark outside its one line, so that ivory shows on snow
+	return Vector2(1.0 - smoothstep(0.10, 0.15, inside), smoothstep(0.045, 0.06, inside))
+
+
+## The line over the ground it takes. A plain mark is laid on stronger for its line's sake, so its ground is fainter.
+static func _over(ground: float, line: int, strong: float) -> float:
+	return lerpf(ground * (0.7 if line == Line.PLAIN else 1.0), 1.0, strong)
 
 
 const TOOTH := 0.21            # along the line, in halves of the picture
@@ -428,7 +455,7 @@ static func _wedge_tex(arc_deg: float, line := Line.PLAIN) -> Texture2D:
 				var edge_r := edge.x
 				ink *= edge.y
 				var edge_a := smoothstep(half - 0.12, half, ang) if arc < 359.0 else 0.0
-				a = 0.32 + 0.68 * maxf(edge_r, edge_a)
+				a = _over(0.32, line, maxf(edge_r, edge_a))
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				a *= smoothstep(0.0, 0.12, r)                     # clear under the monster's feet
 			img.set_pixel(x, y, Color(ink, ink, ink, a))
@@ -450,7 +477,7 @@ static func _disc_tex(line := Line.PLAIN) -> Texture2D:
 			var ink := 1.0 - smoothstep(0.955, 0.965, r)
 			if r <= 1.0:
 				var edge := _edge(line, 1.0 - r, atan2(p.x, -p.y) * 24.0 / TAU)
-				a = 0.3 + 0.7 * edge.x
+				a = _over(0.3, line, edge.x)
 				ink *= edge.y
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				# Faint inner ring at half radius: reads as a target.
@@ -466,7 +493,7 @@ static func _halo_tex(inner: float, line := Line.PLAIN) -> Texture2D:
 		if r > 1.0 or r < inner:
 			return Vector2.ZERO
 		var edge := _edge(line, 1.0 - r, atan2(p.x, -p.y) * 24.0 / TAU)
-		return Vector2(0.32 + 0.68 * maxf(edge.x, 1.0 - smoothstep(inner + 0.02, inner + 0.08, r)), edge.y))
+		return Vector2(_over(0.32, line, maxf(edge.x, 1.0 - smoothstep(inner + 0.02, inner + 0.08, r))), edge.y))
 
 
 ## Lanes running out from the middle, the first one straight ahead.
@@ -483,7 +510,7 @@ static func _spokes_tex(n: int, half: float, line := Line.PLAIN) -> Texture2D:
 			return Vector2.ZERO
 		# as wide as a lane is, its line keeps the same share of it
 		var edge := _edge(line, (half - d) / half * 0.45, r / (half * 1.6))
-		return Vector2(0.35 + 0.65 * edge.x, edge.y))
+		return Vector2(_over(0.35, line, edge.x), edge.y))
 
 
 ## 128 px texture from a function of the point (-1..1, up = forward) -> alpha, brightness.
