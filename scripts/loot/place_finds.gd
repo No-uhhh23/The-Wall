@@ -187,8 +187,11 @@ static func nooks(place: Node3D, radius: float, count: int, chest := true) -> Ar
 				var role := "main" if chest and out.is_empty() else ("hidden" if out.size() == count - 1 else "small")
 				out.append([inv * (f[1] as Vector3), rad_to_deg(float(f[2]) - place.global_rotation.y), role, f[1]])
 		apart *= 0.6
-	if out.is_empty():
-		out.append([Vector3.ZERO, 0.0, "main" if chest else "small", place.global_position])
+	if out.is_empty():      # built up all over (the Giant's Stair): on top of it, not inside
+		var o := place.global_position
+		var top := _ray(place, o + Vector3.UP * 60.0, o + Vector3.DOWN * 4.0)
+		var p: Vector3 = top.position if not top.is_empty() else o
+		out.append([inv * p, 0.0, "main" if chest else "small", p])
 	return out
 
 

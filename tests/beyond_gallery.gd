@@ -216,7 +216,9 @@ func _stash(kind: String) -> void:
 		node.rotation.y = s.yaw
 		world.add_child(node)
 		var at: Vector3 = await HiddenStashes.raise(node, gen, kind, int(s.region), 99)
-		LootCache.spawn(node, node.global_transform * at, LootTables.theme_of_region(s.region), int(s.tier), s.yaw).settle_from = 0.6
+		var cache := LootCache.spawn(node, node.global_transform * at, LootTables.theme_of_region(s.region), int(s.tier), s.yaw)
+		cache.keep_facing = true
+		cache.settle_from = 0.6
 		for v: Array in [["front", Vector3(1.6, 1.7, 6.0)], ["side", Vector3(-7.0, 2.4, 1.5)], ["back", Vector3(4.5, 2.2, -9.5)]]:
 			var eye: Vector3 = node.transform * (v[1] as Vector3)
 			eye.y = maxf(eye.y, gen.height_at(eye.x, eye.z) + 1.5)
