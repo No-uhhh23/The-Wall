@@ -54,6 +54,7 @@ func _run() -> void:
 
 
 func _sheet(out: String) -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(1200, 330)
 	var on := Control.new()
 	on.set_anchors_preset(Control.PRESET_FULL_RECT)

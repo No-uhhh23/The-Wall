@@ -6,6 +6,18 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Compass, minimap and map: told by shape, few at a time (Dec 30)
+Noah is colour-blind: nothing may be told by colour alone, anywhere. `scripts/ui/mark_signs.gd` (MarkSigns) holds one
+cut-out per kind of mark (gate, town, castle, chest, key, pack, skull, mask, flag, heart, ?, X, flame, sack), used by the
+compass, the minimap and the map's pins and list. The tracked quest is the only star and the only gold; nothing else may
+look like it. A new mark: add its shape there and its kind to the marker.
+`scripts/essentials/compass_choice.gd` (CompassChoice) decides which marks the compass shows: none or one mostly, two at
+most when something is near, never more than MOST (5). Beyond with no quest, the gate home stands alone; with a quest the
+star does, and the gate joins it within 300 m or when you are badly hurt. `EssentialsHud._markers` is everything (for the
+minimap), `EssentialsHud.shown` what the compass has. Only the quest tracked in the journal gets the star (`_one_star`).
+On the map and minimap the nearest open gate wears a ring; creature country is hatched, crossed where likeliest.
+Test and picture sheet: `tests/compass_signs_test.gd`. (`hud_agree_test` fails "the rim is red" on main too, older than this.)
+
 ## Chests face the person who finds them (Dec 30, thread "Turn treasure chests the right way")
 
 - `LootCache.spawn(yaw)` is a turn in the **world**. It was set as a local turn, so under a turned parent (hidden places, wonders, hand-made places, caves, castles) it counted twice.
