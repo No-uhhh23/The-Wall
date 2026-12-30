@@ -12,6 +12,7 @@ extends CanvasLayer
 
 const STRIP_W := 560.0
 const STRIP_H := 40.0
+const TOWN_NEAR := 300.0      # m: a town beyond is on the compass only from this near (the map has them all)
 const FIELD := 200.0          # degrees visible across the strip
 const MarkSigns := preload("res://scripts/ui/mark_signs.gd")      # what each mark looks like
 const CompassChoice := preload("res://scripts/essentials/compass_choice.gd")      # which few of them the compass shows
@@ -225,6 +226,8 @@ func _scan() -> void:
 	for n in get_tree().get_nodes_in_group("compass_markers"):
 		if n is Node3D and n.is_inside_tree():
 			var label := String(n.get_meta("compass_label", ""))
+			if n.get_meta("compass_kind", "pin") == "town" and (n as Node3D).global_position.distance_to(p) > TOWN_NEAR:
+				continue
 			if n.get_meta("compass_kind", "pin") == "quest" and QuestCorner.hidden():
 				continue
 			# Two quests through the same gate, or to the same person: one mark will do.
@@ -240,8 +243,9 @@ func _scan() -> void:
 			if d < best_d:
 				best_d = d
 				best = s
-	if best and best_d < 400.0:
-		_markers.append({"kind": "shaft", "pos": best.global_position, "label": GateLocks.title((best as ShaftEntrance).spawn)})
+	# A quest that goes through the same shaft has marked it already.
+	if best and best_d < 400.0 and not _markers.any(func(m: Dictionary) -> bool: return m.label == (best as ShaftEntrance).shaft_name):
+		_markers.append({"kind": "shaft", "pos": best.global_position, "label": (best as ShaftEntrance).shaft_name})
 	# Beyond the Wall: the nearest open gate home by its name, the beacon, packs and bosses.
 	var gate := GateLocks.nearest_open(get_tree(), p)
 	if gate:
