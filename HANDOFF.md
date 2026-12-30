@@ -6,6 +6,13 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
+Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
+31,000 stones laid by `tools/bath/mosaic.py` (`art/textures/bath/`): each part of the drawing gets its own stones, so none
+crosses an edge. Floor, sides and blue band are one grid of glazed tiles in `bath_water.gdshader`; colours are picked per
+tile, whole tiles from wall to wall. The ripples are longer and lower: the old ones tore the band into a wavy line.
+Pictures: `tests/bath_shots.gd` (Vulkan, 1 min). Not timed on a real graphics card.
+
 ## Compass, minimap and map: told by shape, few at a time (Dec 30)
 Noah is colour-blind: nothing may be told by colour alone, anywhere. `scripts/ui/mark_signs.gd` (MarkSigns) holds one
 cut-out per kind of mark (gate, town, castle, chest, key, pack, skull, mask, flag, heart, ?, X, flame, sack), used by the
