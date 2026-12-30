@@ -563,10 +563,10 @@ func _make_meshes() -> void:
 	var candle: Mesh = _flower(rng, Color.WHITE, Color.WHITE, plant, true)
 	for item: int in FLOWERS:
 		for k in FLOWERS[item].size():
-			_meshes[item + VARIANT * k] = _wildflower(FLOWERS[item][k][0], k + item, FLOWERS[item][k][1], plant)
+			_meshes[item + VARIANT * k] = Herbs.dyed(FLOWERS[item][k][0], k + item, FLOWERS[item][k][1], plant)
 		await Pace.rest("ground cover meshes")
 	for k in WEEDS.size():
-		_meshes[Item.WEED + VARIANT * k] = _wildflower(WEEDS[k], k, Color.WHITE, plant)
+		_meshes[Item.WEED + VARIANT * k] = Herbs.dyed(WEEDS[k], k, Color.WHITE, plant)
 	for k in SPROUTS:
 		await Pace.rest("ground cover meshes")
 		var druse := CrystalCluster.build(8100 + k * 13, 0.55, [0.4, 1.0, 0.8][k % 3])
@@ -664,22 +664,6 @@ func _make_turf(land: ShaderMaterial) -> void:
 	_meshes[Item.GRASS] = near
 	_turf_far = TurfMesh.patch(TURF_FAR_BLADES, TURF_BLADES, 1.95, 0.2, 0.46, 0, BeyondWorldGen.SEED)
 	_turf_far.surface_set_material(0, _turf_mat)
-
-
-## A plant from the herb garden with its petals dyed, for the ground's own material.
-static func _wildflower(kind: String, variant: int, tint: Color, mat: Material) -> ArrayMesh:
-	var a := Herbs.mesh(kind, variant).surface_get_arrays(0)
-	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	for i in c.size():
-		var t := c[i].a
-		c[i] = c[i].lightened(0.16 * (1.0 - t))   # out in the sun the greens stand paler
-		c[i] = Color(c[i].r * lerpf(1.0, tint.r, t), c[i].g * lerpf(1.0, tint.g, t), c[i].b * lerpf(1.0, tint.b, t))
-	a[Mesh.ARRAY_COLOR] = c
-	a[Mesh.ARRAY_TEX_UV] = null
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	m.surface_set_material(0, mat)
-	return m
 
 
 ## One tapered, slightly curved blade from `base` leaning toward `lean`.

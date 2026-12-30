@@ -137,6 +137,22 @@ static func mesh(kind: String, variant: int) -> ArrayMesh:
 	return _meshes[key]
 
 
+## A plant from the herb garden with its petals dyed, for a material that knows only vertex colours.
+static func dyed(kind: String, variant: int, tint: Color, mat: Material) -> ArrayMesh:
+	var a := mesh(kind, variant).surface_get_arrays(0)
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		var t := c[i].a
+		c[i] = c[i].lightened(0.16 * (1.0 - t))   # out in the sun the greens stand paler
+		c[i] = Color(c[i].r * lerpf(1.0, tint.r, t), c[i].g * lerpf(1.0, tint.g, t), c[i].b * lerpf(1.0, tint.b, t))
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	return m
+
+
 class Grower:
 	var rng := RandomNumberGenerator.new()
 	var v := PackedVector3Array()
@@ -439,6 +455,50 @@ class Grower:
 				var b := a + j * PI * 0.5
 				for s: float in [0.0, PI]:
 					leaf(o.lerp(top, t), _out(b + s, 0.3 + t * 0.6), Vector3.UP, 0.105 * (1.2 - 0.65 * t), 0.05 * (1.2 - 0.6 * t), _green(t * 0.35), 0.35, 0.4 + 0.4 * t)
+
+	## Tufts of tall grass, bowed outward, some blades gone to straw.
+	func tussock() -> void:
+		heart = Vector3(0, 0.05, 0)
+		for k in 30:
+			_grass_blade(k, 0.05, rng.randf_range(0.26, 0.6), rng.randf_range(0.2, 0.75), rng.randf_range(0.010, 0.018))
+
+	## Oat grass: a small tuft and long stalks bowed under loose ears.
+	func plume() -> void:
+		heart = Vector3(0, 0.05, 0)
+		for k in 15:
+			_grass_blade(k, 0.045, rng.randf_range(0.2, 0.42), rng.randf_range(0.3, 0.8), 0.014)
+		for k in rng.randi_range(5, 7):
+			var a := k * 2.4 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a))
+			var h := rng.randf_range(0.5, 0.85)
+			var bow := h * rng.randf_range(0.15, 0.45)
+			var pts := [d * 0.03, d * (0.03 + bow * 0.25) + Vector3(0, h * 0.55, 0), d * (0.03 + bow * 0.6) + Vector3(0, h * 0.85, 0), d * (0.03 + bow) + Vector3(0, h * 0.96, 0)]
+			var straw := Color(0.72, 0.62, 0.36, 0.0) * rng.randf_range(0.85, 1.1)
+			straw.a = 0.0
+			stem(pts, 0.004, straw * 0.85, 0.9)
+			for j in 9:
+				var t := j / 8.0
+				var p: Vector3 = (pts[1] as Vector3).lerp(pts[2], t * 2.0) if t < 0.5 else (pts[2] as Vector3).lerp(pts[3], t * 2.0 - 1.0)
+				leaf(p, Vector3(cos(a + j * 2.0) * 0.6, -0.7, sin(a + j * 2.0) * 0.6), Vector3.UP, 0.05, 0.014, straw, 0.1, 1.0)
+
+	func _grass_blade(k: int, room: float, h: float, bow: float, w: float) -> void:
+		var a := k * 2.4 + rng.randf() * 0.7
+		var d := Vector3(cos(a), 0, sin(a))
+		var o := d * room * sqrt(k * 0.12) - Vector3(0, 0.02, 0)
+		var side := Vector3(-d.z, 0, d.x) * w
+		var col := _green(rng.randf() * 0.4).lerp(Color(0.68, 0.60, 0.32, 0.0), pow(rng.randf(), 3.0))
+		var was := [o - side, o + side, 0.0]
+		for j in range(1, 4):
+			var t := j / 3.0
+			var mid := o + Vector3(0, h * (t - 0.28 * bow * t * t * t), 0) + d * h * bow * t * t
+			var s := side * float([1.0, 0.95, 0.65, 0.0][j])
+			var up := (d * 0.4 + Vector3.UP).normalized()
+			var quad := [[was[0], was[2]], [was[1], was[2]], [mid + s, t]]
+			if j < 3:
+				quad.append_array([[was[0], was[2]], [mid + s, t], [mid - s, t]])
+			for q: Array in quad:
+				_p(q[0], up, col * Color(0.62 + 0.5 * q[1], 0.62 + 0.5 * q[1], 0.62 + 0.5 * q[1], 1.0), q[1], q[1])
+			was = [mid - s, mid + s, t]
 
 	func _bell(at: Vector3, r: float) -> void:
 		var off := rng.randf()

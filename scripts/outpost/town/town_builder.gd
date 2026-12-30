@@ -74,6 +74,7 @@ const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a m
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
+const Meadow := preload("res://scripts/outpost/town/places/meadow.gd")
 ## Headless Godot forgets where the pieces of a MultiMesh stand, so a town built there is saved without its grass
 ## and cobbles. Such runs (tests) keep a cache of their own and never touch the one that is played.
 static var CACHE_DIR := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
@@ -156,7 +157,9 @@ func build(shaft_xs: Array) -> void:
 		cache_status = "cached"
 		_grow_plants()
 		await Pace.rest("town: plants")
+		var wild := Meadow.begin(self)
 		await Cobbles.lay(self, ground)
+		await Meadow.lay(self, wild)
 		_stalls = _stalls.filter(_standing)
 		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
@@ -217,7 +220,9 @@ func build(shaft_xs: Array) -> void:
 		print_verbose("Town: cache saved in %d ms" % (Time.get_ticks_msec() - t3))
 	await _grow_plants()
 	await Pace.rest("town: plants")
+	var wild := Meadow.begin(self)
 	await Cobbles.lay(self, ground)
+	await Meadow.lay(self, wild)
 	_stalls = _stalls.filter(_standing)
 	await _prepare_nav()
 
@@ -1995,6 +2000,7 @@ func _build_nature() -> void:
 	var list := Node3D.new()
 	list.name = "PlantList"
 	list.set_meta("plants", _plants)
+	list.set_meta("built_on", footprints)      # with the terraces and ruins, which a town read from the cache does not know of (meadow.gd)
 	add_child(list)
 	await _build_grass()
 

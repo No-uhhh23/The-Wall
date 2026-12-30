@@ -60,12 +60,12 @@ func _initialize() -> void:
 	for item: int in BeyondGroundCover.FLOWERS:
 		for k in BeyondGroundCover.FLOWERS[item].size():
 			var f: Array = BeyondGroundCover.FLOWERS[item][k]
-			rows.flower.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._wildflower(f[0], k + item, f[1], plant), true))
+			rows.flower.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(load("res://scripts/plants/herbs.gd").dyed(f[0], k + item, f[1], plant), true))
 	rows.tall = []
 	for kind: String in BeyondGroundCover.TALL:
 		rows.tall.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._tall_grass(rng, kind, plant), true))
 	for kind: String in ["dock", "nettle"]:
-		rows.tall.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._wildflower(kind, 0, Color.WHITE, plant), true))
+		rows.tall.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(load("res://scripts/plants/herbs.gd").dyed(kind, 0, Color.WHITE, plant), true))
 	var gap := {"tall": 0.9, "flower": 0.7, "crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
 	for kind: String in rows:
 		if not only.is_empty() and not only.has(kind):
