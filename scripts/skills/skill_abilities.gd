@@ -164,16 +164,17 @@ static func height_up(sc: SkillCaster) -> float:
 	return minf(60.0, sc.body.global_position.y - Adventurer.water_at(from.x, from.z))
 
 
-## Where the hero aims: level, unless the target lies well above or below.
+## Where the hero aims: level, unless the target lies well above or below. With nobody locked on only a
+## near point below counts: a look into the sky or a far valley must not lift the aim off who stands in front.
 static func aim_dir_steep(sc: SkillCaster) -> Vector3:
 	var level := sc.aim_dir()
+	var chest := sc.body.global_position + Vector3(0, 1.3, 0)
 	var lock := sc.combatant.lock_target
-	var target := sc.combatant.aim_point
+	var d := sc.combatant.aim_point - chest
 	if lock and is_instance_valid(lock):
-		target = Combat.aim_point_of(lock)
-	if not target.is_finite():
+		d = Combat.aim_point_of(lock) - chest
+	elif not d.is_finite() or d.y > 0.0 or d.length() > 40.0:
 		return level
-	var d := target - (sc.body.global_position + Vector3(0, 1.3, 0))
 	return d.normalized() if absf(d.y) > STEEP else level
 
 
