@@ -307,7 +307,10 @@ func _shell() -> void:
 		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor"), false)
 		var mark := window_spots.size()
 		_windows(0.0, h1, hw, hd, true)
-		_ring_walls(0.0, h1, hw, hd, T, wall, true, _holes(mark, 1.25))
+		var holes := _holes(mark, 1.25)
+		if spec.get("range", false):      # the Grey Goose shoots out of its back wall
+			holes.append(GooseYard.OPENING.hole.call(hd))
+		_ring_walls(0.0, h1, hw, hd, T, wall, true, holes)
 	else:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true)
 		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor_stone" if spec.get("stone_floor", false) else "floor"), false)
@@ -564,6 +567,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 			continue
 		if ground and spec.get("blind_yard", false) and f[1] == yard_side() * 90.0:
 			continue      # something hangs or is painted there
+		if ground and spec.get("range", false) and f[1] == 180.0:
+			continue
 		tm.push_at(f[0], f[1])
 		for i in n:
 			var x := -length / 2 + (i + 0.5) * length / n

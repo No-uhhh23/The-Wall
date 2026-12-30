@@ -363,7 +363,7 @@ def goose_bed(k):
     with k.at((-2.72, FL, .72), yaw=28):
         a = np.linspace(0, 2 * np.pi, 49)
         for i in range(5): r = .36 + .018 * i; k.tube(np.c_[np.cos(a) * r * 1.12, .03 + .036 * i + .008 * np.sin(a * 9 + i * np.pi), np.sin(a) * r * .86], .021, 'wicker', 8, n=49, tint=STRAW * k.u(.70, .92), caps=False, flip=None)
-        with k.at((0, .03, 0)): k.cushion(.70, .52, .11, 'linen', GREEN * 1.9, puff=.35)
+        with k.at((0, .03, 0)): k.cushion(.70, .52, .11, 'linen', A(.27, .31, .22), puff=.35)
         for i in range(60): q = k.u(0, 6.283); r = k.u(.2, .38); k.block((np.cos(q) * r, .11 + k.u(0, .03), np.sin(q) * r * .75), (k.u(.08, .16), .004, .005), 'oldwood', yaw=k.u(0, 360), tint=STRAW * k.u(.9, 1.15), cross=0, step=1., r=.001)
         with k.group('Goose', (0, .10, 0)), k.at((0, .095, 0), scale=1.05): sleeping_goose(k)
         k.box((-.42, 0, -.33), (.42, .35, .33)); k.spot('goose', (0, .4, 0))
@@ -447,7 +447,7 @@ def front(k):
     # somewhere to sit and wait, a bow case and hood left on it
     with k.at((-3.72, FL, 3.05), yaw=90):
         k.board((-.62, .43, 0), (.62, .43, 0), .34, .055, 'oldwood', wear=1.9, tint=OAK * .84, cross=3); [k.board((s * .50, 0, z * 1.3), (s * .47, .41, z), .06, .05, 'oldwood', up=(0, 0, 1), tint=OAK * .7) for s in (-1, 1) for z in (-.11, .11)]; k.box((-.62, 0, -.18), (.62, .45, .18))
-        with k.at((-.22, .46, 0)): k.cushion(.42, .32, .08, 'quilt', GREEN * 1.8, puff=.3)
+        with k.at((-.22, .46, 0)): k.cushion(.42, .32, .08, 'quilt', A(.27, .31, .22), puff=.3)
         with k.at((.32, .46, .0), yaw=20): quiver(k, HIDE * .9, PALE, .30, .05, strap_=False) if False else k.cushion(.30, .26, .10, 'linen', RUST * .95, puff=.5)
 
 
