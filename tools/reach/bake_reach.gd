@@ -74,8 +74,8 @@ func _paint(name: String) -> void:
 	for n: String in ["lychgate", "last_bell", "harbour_gate", "beacon", "shipyard"]:
 		var c := ReachPlaces.at(n)
 		if c.x * side > 0.0:
-			for q in 5:
-				stamp.call(c + Vector2.from_angle(q * 1.3) * (18.0 if n == "shipyard" else 2.4), 7.0 if n == "shipyard" else 1.8, 0.62)
+			for q in 22 if n == "shipyard" else 5:
+				stamp.call(c + Vector2.from_angle(q * (2.39996 if n == "shipyard" else 1.3)) * (5.2 * sqrt(q + 0.5) if n == "shipyard" else 2.4), 3.4 + 2.0 * (q % 3) if n == "shipyard" else 1.8, 0.62)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RG8, off), S.LAND + name + "_lane.res", ResourceSaver.FLAG_COMPRESS)
 

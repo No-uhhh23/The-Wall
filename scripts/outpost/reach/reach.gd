@@ -13,6 +13,10 @@ const S := preload("res://scripts/outpost/reach/reach_shape.gd")
 const TILE := 128.0           ## a piece of the solid ground
 const WOODS := 246.0
 const CELL := 48.0            ## a square of grass
+const SEE := 440.0            ## how far a place shows
+const FINE := 85.0            ## and the little things in it
+const West := preload("res://scripts/outpost/reach/places/west.gd")
+const East := preload("res://scripts/outpost/reach/places/east.gd")
 const GRASS_SEEN := 96.0
 const SOWN := 260.5           ## the town's own grass ends here (TownBuilder._build_grass)
 
@@ -82,6 +86,9 @@ func build() -> void:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				land.add_child(mi)
 		await Pace.rest("reach: land up")
+	anim = TownAnim.new()
+	anim.name = "Anim"
+	add_child(anim)
 	near = BuildWhenNear.new()
 	near.name = "Near"
 	add_child(near)
@@ -100,11 +107,28 @@ func build() -> void:
 		for k in n:
 			var mid := side * (S.FROM + WOODS * (k + 0.5))
 			near.add(Vector2(mid, -150.0), 1500.0, _woods.bind(side, k))
+	for n: String in ReachPlaces.SPOTS:
+		near.add(ReachPlaces.at(n), SEE + 60.0, _place.bind(n))
+	# Loaded here, not named: it knows the people and the save, and tools that only want the land have neither.
+	var works: Node3D = (load("res://scripts/outpost/reach/reach_works.gd") as GDScript).new()
+	works.name = "Works"
+	works.set("reach", self)
+	add_child(works)
 	set_process(true)
+
+
+## A thing on a line, leaning about in the wind round where it is tied.
+func sway(n: Node3D, far: float, rate: float) -> void:
+	_swaying.append([n, far, rate])
 
 
 func _process(delta: float) -> void:
 	_look -= delta
+	if not _swaying.is_empty():
+		var t := Time.get_ticks_msec() * 0.001
+		for e: Array in _swaying:
+			var u: float = t * float(e[2])
+			(e[0] as Node3D).rotation = Vector3(sin(u * 1.3) * 0.5, sin(u * 0.37) * 1.4, sin(u) + 0.4 * sin(u * 2.7)) * float(e[1])
 	if near == null or _look > 0.0:
 		return
 	_look = 0.25
@@ -254,6 +278,91 @@ func _brink(side: float, k: int) -> void:
 			(e[0] as Node).add_child(cs)
 	add_child(body, true)
 	add_child(back, true)
+
+
+# ---------------------------------------------------------------- places
+
+signal place_up(name: String, root: Node3D)
+var anim: TownAnim            ## what turns
+var _swaying: Array = []      ## [node, how far, how fast]
+var places := {}              ## name -> its node, once it stands
+var _graves: Array = []       ## the designs of West.stones(), as meshes with coarser versions
+var _turf: ArrayMesh
+
+
+func _place(n: String) -> void:
+	var from: GDScript = West if ReachPlaces.at(n).x < 0.0 else East
+	var root := Node3D.new()
+	root.name = n.to_pascal_case()
+	add_child(root)
+	if from.has_method("draw_" + n):
+		var tm := TownMesh.new()
+		tm.plants = []
+		await Pace.on_worker(func() -> void: from.call("draw_" + n, tm, ReachShape.ground), "reach: " + n)
+		if not is_inside_tree():
+			return
+		await tm.commit_in_squares_paced(root, n, 40.0, SEE, FINE)
+		if is_instance_valid(root) and not (tm.plants as Array).is_empty():
+			TownProps.grow(root, tm.plants, ReachShape.ground)
+	if not is_inside_tree():
+		return
+	if from.has_method("finish_" + n):
+		if from == West and _graves.is_empty() and n in ["rows_a", "rows_b", "kindled"]:
+			await _lay_graves()
+		from.call("finish_" + n, root, self)
+	places[n] = root
+	place_up.emit(n, root)
+
+
+func _lay_graves() -> void:
+	var made: Array = []
+	await Pace.on_worker(func() -> void: made.append_array(West.stones()), "reach: graves")
+	var keep := Node3D.new()
+	for tm: TownMesh in made:
+		var mi := tm.commit(keep, "Grave", false)
+		_graves.append(_with_lods(mi.mesh))
+		await Pace.rest("reach: grave")
+	keep.free()
+	_turf = West.turf()
+
+
+## list: [design, transform] ... Each stands on its own turf, solid from the knee down to its head.
+func set_graves(root: Node3D, list: Array) -> void:
+	var body := StaticBody3D.new()
+	body.name = "GravesSolid"
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 1.6, 0.4)
+	var by := {}
+	for e: Array in list:
+		if not by.has(e[0]):
+			by[e[0]] = []
+		by[e[0]].append(e[1])
+		var cs := CollisionShape3D.new()
+		cs.shape = box
+		cs.transform = (e[1] as Transform3D).orthonormalized().translated_local(Vector3(0, 0.4, -1.05 if int(e[0]) < _graves.size() - 2 else 0.0))
+		body.add_child(cs)
+	root.add_child(body)
+	for k: int in by:
+		_many(root, _graves[k], by[k], 200.0)
+	var mounds: Array = list.filter(func(e: Array) -> bool: return int(e[0]) < _graves.size() - 2).map(func(e: Array) -> Transform3D: return e[1])
+	if not mounds.is_empty():
+		var mmi := _many(root, _turf, mounds, 200.0)
+		mmi.material_override = ground_mats[0]
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _many(root: Node3D, mesh: Mesh, at: Array, see: float) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.visibility_range_end = see
+	root.add_child(mmi)
+	return mmi
 
 
 # ---------------------------------------------------------------- trees
@@ -475,10 +584,12 @@ func _sow(c: Vector2i) -> void:
 	_cells[c] = root
 
 
-## Floors and graves, where no grass grows: [centre, radius], filled by the places.
-static var bald: Array = []
+## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
+const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 3.6]}
 static func bare(p: Vector2) -> bool:
-	for b: Array in bald:
-		if absf(p.x - (b[0] as Vector2).x) < b[1] and p.distance_to(b[0]) < float(b[1]):
+	for n: String in FLOORS:
+		var d := (p - ReachPlaces.at(n)).abs()
+		var f: Array = FLOORS[n]
+		if d.x < f[0] + f[2] and Vector2(maxf(d.x - f[0], 0.0), maxf(d.y - f[1], 0.0)).length() < f[2]:
 			return true
 	return false

@@ -18,6 +18,9 @@ const SPOTS := {
 	"shipyard": [655.0, 54.0, 40.0], "kites": [940.0, 48.0, 30.0],
 	"wreck_a": [1200.0, 52.0, 27.0], "wreck_b": [1330.0, -52.0, 26.0],
 	"mill_a": [1545.0, 34.0, 15.0], "mill_b": [1625.0, -34.0, 15.0], "mill_c": [1700.0, 34.0, 15.0], "beacon": [2118.0, 6.0, 9.0],
+	# wagons (ReachWorks.STOPS)
+	"wagon_w0": [-292.0, 5.6, 5.0], "wagon_w1": [-1238.0, 5.6, 5.0], "wagon_w2": [-2098.0, 6.2, 5.0],
+	"wagon_e0": [292.0, 5.6, 5.0], "wagon_e1": [706.0, 5.6, 5.0], "wagon_e2": [2090.0, 6.2, 5.0],
 }
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {

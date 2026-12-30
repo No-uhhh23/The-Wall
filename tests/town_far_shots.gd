@@ -26,6 +26,7 @@ func _run() -> void:
 		if a.begins_with("--out="): out = a.substr(6)
 		elif a.begins_with("--serve="): serve = a.substr(8)
 		elif a.begins_with("--size="): root.size = Vector2i(int(a.substr(7).get_slice("x", 0)), int(a.substr(7).get_slice("x", 1)))
+		elif a.begins_with("--ship="): SaveGame.extra["reach"] = {"ship": int(a.substr(7)), "paid": 0, "crowns": []}
 		elif not a.begins_with("--"): views.append(a)
 	DirAccess.make_dir_recursive_absolute(out)
 	root.disable_3d = true

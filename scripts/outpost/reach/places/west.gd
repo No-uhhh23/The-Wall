@@ -1,0 +1,540 @@
+extends RefCounted
+## The west: where the outpost lays those who did not come back, from the lychgate at the edge of town to the last
+## bell where the mountain ends. draw_<place>(tm, h) runs on a worker in the world's own frame, finish_<place>(root,
+## reach) puts in what is not masonry. Graves are a handful of designs laid once (stones()) and set again and again.
+
+const Kit := preload("res://scripts/outpost/town/places/kit.gd")
+const J := Kit.J
+const Stones := Kit.Stones
+const W := preload("res://scripts/outpost/town/town_wares.gd")
+const F := preload("res://scripts/outpost/town/town_furniture.gd")
+const Yard := preload("res://scripts/outpost/town/places/churchyard.gd")
+const Towers := preload("res://scripts/outpost/town/places/watchtowers.gd")
+const Old := preload("res://scripts/outpost/town/ruin_stones.gd")
+const Carving := preload("res://scripts/polish/carving.gd")
+
+## What may stand at a grave's head: the churchyard's own markers, then slabs with a sign and a few lines nobody reads.
+const HEADS := ["door", "boots", "helm", "wheel", "hood", "coat", "boat", "cairn"]
+const SLABS := 7
+## The five crowns of Aster, west to east as they were buried. The sign on each door is theirs.
+const CROWNS := [
+	["Orrin the First Lamp", "He lit the road over the mountain. They buried him with the wick still warm."],
+	["Queen Ysolde Tidehand", "She had the lakes counted, and the drowned. There is water under this one; you can hear it."],
+	["Aldermoor the Builder", "He asked how high a wall must be. Nobody told him that it was already there, asleep."],
+	["Merrow and Merrin", "Twins, one crown between them. They took turns, and then they did not."],
+	["Halvard the Last", "The door was closed from the inside."]]
+
+
+# ---------------------------------------------------------------- graves, laid once
+
+## -> [TownMesh...]: heads, then slabs, then two stones for the Kindled. Pure work.
+static func stones() -> Array:
+	var out: Array = []
+	for k in HEADS.size():
+		var tm := TownMesh.new()
+		var r := J.dice(5200 + k)
+		Yard._mound(tm, r, 1.0, k)
+		tm.push_at(Vector3(0, 0, -1.05))
+		Yard._marker(tm, HEADS[k], k, r)
+		tm.pop()
+		out.append(tm)
+	for k in SLABS + 2:
+		var tm := TownMesh.new()
+		var r := J.dice(5300 + k)
+		if k < SLABS:
+			Yard._mound(tm, r, 1.0, k + 3)
+		tm.push(Transform3D(Basis(Vector3.BACK, r.randfn(0, 0.07)) * Basis(Vector3.RIGHT, r.randf_range(-0.13, 0.02)), Vector3(0, -0.12, -1.05 if k < SLABS else 0.0)))
+		var tall: float = [1.25, 0.95, 1.55, 0.8, 1.1, 1.4, 1.0, 0.72, 0.6][k]
+		var wide: float = [0.72, 0.8, 0.62, 0.7, 0.5, 0.78, 0.66, 0.46, 0.42][k]
+		var front := Old.slab(tm, tall, wide, 0.17, k % 3, 5300 + k)
+		Old.cut(tm, front, Old.sign_of((k * 3 + 1) % 11, Vector2(0, tall - 0.3), 0.26), 0.02)
+		for q in (3 if k < SLABS else 1):
+			Old.cut(tm, front, Old.writing(r, -wide * 0.34, wide * 0.34, tall - 0.58 - q * 0.13, 0.08), 0.013)
+		tm.pop()
+		out.append(tm)
+	return out
+
+
+## Turf over a grave, to be worn with the ground's own material.
+static func turf() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 8:
+		for i in 14:
+			for q: Vector2 in [Vector2(i, j), Vector2(i + 1, j + 1), Vector2(i + 1, j), Vector2(i, j), Vector2(i, j + 1), Vector2(i + 1, j + 1)]:
+				var a := TAU * q.x / 14.0
+				var p := Vector2(cos(a), sin(a)) * q.y / 8.0
+				st.set_smooth_group(0)
+				st.add_vertex(Vector3(p.x * 0.6, Yard._turf(1, p) * 0.9, p.y * 1.1))
+	st.index()
+	st.generate_normals()
+	return st.commit()
+
+
+## Rows of graves inside a circle, their feet to the south: [design, transform]. `keep`: free round the middle.
+static func rows(c: Vector2, radius: float, keep: float, seed_value: int, h: Callable) -> Array:
+	var r := J.dice(seed_value)
+	var out: Array = []
+	var z := -radius + 2.0
+	while z < radius - 1.0:
+		var x := -radius + r.randf() * 2.0
+		while x < radius:
+			var p := Vector2(x + r.randfn(0, 0.22), z + 1.6 * sin(x * 0.07) + r.randfn(0, 0.2))
+			x += r.randf_range(2.3, 3.0)
+			if p.length() > radius - 1.5 or p.length() < keep or r.randf() < 0.13 or absf(p.x - 0.25 * p.y) < 1.7:      # (a way through the middle)
+				continue
+			var at := c + p
+			var which: int = HEADS.size() + r.randi() % SLABS if r.randf() < 0.72 else r.randi() % HEADS.size()
+			var up := Vector3(float(h.call(at.x - 1, at.y)) - float(h.call(at.x + 1, at.y)), 2.0, float(h.call(at.x, at.y - 1)) - float(h.call(at.x, at.y + 1))).normalized()
+			var b := Basis(up.cross(Vector3.BACK).normalized(), up, Vector3.BACK).orthonormalized()
+			out.append([which, Transform3D(b * Basis(Vector3.UP, r.randfn(0, 0.07)) .scaled(Vector3.ONE * r.randf_range(0.88, 1.12)), Kit.on(h, at.x, at.y, -0.02))])
+		z += r.randf_range(3.5, 4.1)
+	return out
+
+
+# ---------------------------------------------------------------- the lychgate
+
+static func draw_lychgate(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("lychgate")
+	var turn := -rad_to_deg(atan2(ReachShape.road(c.x + 3.0) - ReachShape.road(c.x - 3.0), 6.0)) + 90.0
+	tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * 1.72), Kit.on(h, c.x, c.y)))
+	var flat := func(_x: float, _z: float) -> float: return 0.0
+	tm.push_at(Vector3(-Yard.GATE, 0, -Yard.HALF.y))
+	Yard._lychgate(tm, flat, J.dice(4700))
+	tm.pop()
+	tm.pop()
+	# a wall runs off from it to both sides, and gives out
+	for s: float in [-1.0, 1.0]:
+		var dir := Vector2(sin(deg_to_rad(turn)), cos(deg_to_rad(turn))).orthogonal() * s
+		_wall(tm, h, c + dir * 3.0, c + dir * 17.0, 4710 + int(s))
+
+
+## Dry wall, five courses at the gate, one stone at the end.
+static func _wall(tm: TownMesh, h: Callable, a: Vector2, b: Vector2, seed_value: int, tall := 5) -> void:
+	var r := J.dice(seed_value)
+	var long := a.distance_to(b)
+	var turn := -rad_to_deg((b - a).angle())
+	for row in tall:
+		var x := -0.12 * (row % 2)
+		var last := long * (1.0 - float(row) / tall * 0.75) * r.randf_range(0.92, 1.0)
+		while x < last:
+			var w := r.randf_range(0.42, 0.9)
+			var p := a.lerp(b, clampf((x + w * 0.5) / long, 0.0, 1.0))
+			Stones.block(tm, Kit.on(h, p.x, p.y, row * 0.27 + 0.05), Vector3(w * 0.98, 0.29, 0.56 - row * 0.04), "stone_cut" if r.randf() < 0.55 else "ancient_cut", Vector3(r.randfn(0, 2.5), turn + r.randfn(0, 3), r.randfn(0, 2.5)), 3, 0.1)
+			x += w
+	for k in int(long / 1.5):
+		var p := a.lerp(b, (k + 0.5) / (long / 1.5))
+		tm.push_at(Kit.on(h, p.x, p.y), turn)
+		tm.add_shape(TownMesh.box_shape(Vector3(1.6, tall * 0.56 * (1.0 - 0.6 * k / (long / 1.5)), 0.5)), Transform3D(), "stone")
+		tm.pop()
+		tm.herb(["ivy", "bells", "trail", "spikes"][r.randi() % 4], Kit.on(h, p.x, p.y + 0.4, -0.03), r.randf_range(0.8, 1.3), r.randf() * TAU, Color(0.8, 0.78, 0.9))
+
+
+static func finish_lychgate(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("lychgate")
+	var at := Vector3(c.x + 7.5, ReachShape.ground(c.x + 7.5, c.y + 4.6), c.y + 4.6)
+	Carving.place(Carving.post(root, at, 72.0, "The Long Rest"), "The Long Rest", Vector3(c.x, at.y, c.y))
+	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 3.2, c.y), Color(1, 0.68, 0.36), 1.4, 12.0)
+
+
+# ---------------------------------------------------------------- the keeper's lodge
+
+## A house half sunk in the hill, turf on its roof, its long side open to the south: bench, stones waiting for names, spades.
+static func draw_lodge(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("lodge")
+	var low := Towers._in(tm, h, c, 14.0)
+	var r := J.dice(4720)
+	for wall: Array in [[Vector2(-3.6, -2.2), Vector2(3.6, -2.2)], [Vector2(-3.6, -2.2), Vector2(-3.6, 2.0)], [Vector2(3.6, -2.2), Vector2(3.6, 2.0)]]:
+		var a: Vector2 = wall[0]
+		var b: Vector2 = wall[1]
+		var long := a.distance_to(b)
+		var turn := -rad_to_deg((b - a).angle())
+		for row in 8:
+			var x := -0.1 * (row % 2)
+			while x < long:
+				var w := r.randf_range(0.45, 0.95)
+				var p := a.lerp(b, clampf((x + w * 0.5) / long, 0, 1))
+				Stones.block(tm, Vector3(p.x, row * 0.3 + 0.05, p.y), Vector3(w * 0.99, 0.31, 0.6), "stone_cut" if r.randf() < 0.6 else "stone_warm_cut", Vector3(r.randfn(0, 1.5), turn + r.randfn(0, 2), r.randfn(0, 1.5)), 3, 0.08)
+				x += w
+		tm.push_at(Vector3((a.x + b.x) * 0.5, 1.2, (a.y + b.y) * 0.5), turn)
+		tm.add_shape(TownMesh.box_shape(Vector3(long, 2.5, 0.55)), Transform3D(), "stone")
+		tm.pop()
+	for x: float in [-3.5, -1.2, 1.2, 3.5]:
+		J.beam(tm, Vector3(x, 0, 1.9), Vector3(x + r.randfn(0, 0.05), 2.35, 1.9), 0.2, 0.2, "timber_old", 60 + int(x * 3), {"arris": 0.03})
+	J.beam(tm, Vector3(-4.0, 2.42, 1.9), Vector3(4.0, 2.46, 1.9), 0.24, 0.22, "timber_old", 71, {"arris": 0.03})
+	J.beam(tm, Vector3(-4.0, 3.5, -0.2), Vector3(4.0, 3.44, -0.2), 0.24, 0.24, "timber_old", 72, {"arris": 0.03})
+	for s: float in [-1.0, 1.0]:      # the roof
+		J.sheet(tm, 22, 10, "shingle_moss", Vector3(0, 1, s), Vector2(8.6, 2.8), func(u: float, v: float) -> Vector3:
+			var x := (u - 0.5) * 8.8
+			return Vector3(x, 3.72 - v * 1.42 - 0.22 * sin(v * PI) - 0.08 * cos(x * 0.8), -0.2 + s * v * (2.75 if s > 0.0 else 2.5)), true)
+	for k in 34:
+		var v := r.randf()
+		tm.herb(["meadow", "daisy", "spikes"][k % 3], Vector3(r.randf_range(-4, 4), 3.66 - v * 1.45 - 0.2 * sin(v * PI), -0.2 + (1.0 if k % 2 else -1.0) * v * 2.4), r.randf_range(0.5, 0.9), r.randf() * TAU, Color(0.93, 0.92, 0.86))
+	F.bench(tm, Vector3(-2.3, 0, -1.2), 0, 2.0)
+	F.barrel(tm, Vector3(3.0, 0, 1.0))
+	W.broom(tm, Vector3(3.15, 0, -1.6), 200, 9)
+	W.pitchfork(tm, Vector3(2.6, 0, -1.75), 10)
+	W.bucket(tm, Vector3(-3.0, 0, 1.2))
+	for k in 4:      # stones with no names on them yet
+		tm.push(Transform3D(Basis(Vector3.RIGHT, -0.22) * Basis(Vector3.UP, r.randfn(0, 0.1)), Vector3(0.4 + k * 0.55, -0.05, -1.5 + k * 0.05)))
+		Old.slab(tm, 0.8 + 0.12 * (k % 3), 0.5, 0.13, k % 3, 4760 + k)
+		tm.pop()
+	F.lantern(tm, Vector3(-1.2, 1.95, 2.05), "lantern", 0.9)
+	W.vase_flowers(tm, Vector3(-2.0, 0.5, -1.2), r)
+	Kit.rubble(tm, h, c + Vector2(6.0, 1.0), 2.0, 9, 0.5, 4770)
+	tm.pop()
+
+
+static func finish_lodge(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("lodge")
+	TownFx.light(root, Vector3(c.x - 1.0, ReachShape.ground(c.x, c.y) + 2.0, c.y + 2.0), Color(1, 0.68, 0.36), 1.3, 9.0)
+
+
+# ---------------------------------------------------------------- the old rows
+
+static func draw_rows_a(tm: TownMesh, h: Callable) -> void:
+	_yew(tm, h, ReachPlaces.at("rows_a"), 1.5, 20.0)
+static func draw_rows_b(tm: TownMesh, h: Callable) -> void:
+	_yew(tm, h, ReachPlaces.at("rows_b"), 1.35, -50.0)
+
+
+static func _yew(tm: TownMesh, h: Callable, c: Vector2, size: float, turn: float) -> void:
+	tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), Kit.on(h, c.x, c.y)))
+	tm.push_at(-Vector3(Yard.YEW.x, 0, Yard.YEW.y))
+	Yard._yew(tm, func(_x: float, _z: float) -> float: return 0.0, J.dice(4800 + int(turn)))
+	tm.pop()
+	tm.pop()
+
+
+static func finish_rows_a(root: Node3D, reach: Reach) -> void:
+	reach.set_graves(root, rows(ReachPlaces.at("rows_a"), 31.0, 5.5, 61, ReachShape.ground))
+	_glow(root, ReachPlaces.at("rows_a"), 14.0)
+static func finish_rows_b(root: Node3D, reach: Reach) -> void:
+	reach.set_graves(root, rows(ReachPlaces.at("rows_b"), 30.0, 5.0, 62, ReachShape.ground))
+	_glow(root, ReachPlaces.at("rows_b"), 14.0)
+
+
+static func _glow(root: Node3D, c: Vector2, radius: float) -> void:
+	var at := Vector3(c.x, ReachShape.ground(c.x, c.y), c.y)
+	root.add_child(TownFx.motes(at + Vector3(0, 1.4, 0), radius, Color(1.0, 0.82, 0.5), 36))
+	TownFx.light(root, at + Vector3(0, 1.6, 0.8), Color(1, 0.7, 0.4), 1.2, 9.0)
+
+
+# ---------------------------------------------------------------- Kindled's Row
+
+## A stone for every time the player died and stood up again, in a widening ring round a flame that never goes out.
+static func draw_kindled(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("kindled")
+	var low := Towers._in(tm, h, c, 0.0)
+	var r := J.dice(4830)
+	for ring in 3:      # a stepped hearth
+		var n := 12 - ring * 2
+		for k in n:
+			var a := TAU * (k + 0.5 * (ring % 2)) / n
+			var rad := 2.1 - ring * 0.62
+			Stones.block(tm, Vector3(cos(a) * rad, 0.08 + ring * 0.3, sin(a) * rad), Vector3(1.12 - ring * 0.05, 0.34, 0.66), "ancient_cut" if k % 4 else "stone_warm_cut", Vector3(0, 90.0 - rad_to_deg(a), 0), 4, 0.07)
+	J.turned(tm, Vector3(0, 0.75, 0), [Vector2(0.0, 0.0), Vector2(0.42, 0.02), Vector2(0.3, 0.2), Vector2(0.24, 0.5), Vector2(0.36, 0.72), Vector2(0.78, 0.94), Vector2(0.86, 1.02), Vector2(0.7, 0.98), Vector2(0.0, 0.86)], 26, "verdigris")
+	tm.flame(Vector3(0, 1.62, 0), 0.62, 1.25)
+	tm.add_shape(TownMesh.cyl_shape(2.2, 1.1), Transform3D(Basis(), Vector3(0, 0.4, 0)), "stone")
+	for k in 9:      # nine tall stones stand round it: the first Kindled
+		var a := TAU * k / 9.0 + 0.2
+		tm.push(Transform3D(Basis(Vector3.UP, -a - PI * 0.5), Vector3(cos(a) * 15.5, float(low.call(cos(a) * 15.5, sin(a) * 15.5)) - 0.2, sin(a) * 15.5)))
+		if k == 2:      # one has gone over
+			tm.push(Transform3D(Basis(Vector3.RIGHT, 1.38), Vector3(0, 0.25, 0.6)))
+		Old.menhir(tm, r.randf_range(2.6, 3.6), 4840 + k, k, k % 3 == 0)
+		if k == 2:
+			tm.pop()
+		tm.pop()
+	tm.pop()
+
+
+static func finish_kindled(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("kindled")
+	var n := clampi(int(Chronicle.stat("deaths")) + 1, 1, 120)
+	var list: Array = []
+	var candles := TownMesh.new()
+	for k in n:
+		var ring := int((sqrt(1.0 + k / 5.0) - 1.0) * 2.0)
+		var a := k * 2.39996
+		var rad := minf(4.6 + ring * 1.7 + 0.5 * sin(k * 2.3), 13.6)
+		var p := c + Vector2.from_angle(a) * rad
+		var at := Vector3(p.x, ReachShape.ground(p.x, p.y) - 0.02, p.y)
+		list.append([HEADS.size() + SLABS + k % 2, Transform3D(Basis(Vector3.UP, -a + PI * 0.5 + PI), at)])
+		W.candle(candles, at + Vector3(cos(a), 0, sin(a)) * -0.4 + Vector3(0, 0.02, 0), 0.08 + 0.05 * (k % 3), false)
+	reach.set_graves(root, list)
+	candles.commit(root, "Candles", false)
+	var from := Vector2(c.x + 12.0, c.y - 13.5)
+	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's Row"), "Kindled's Row", Vector3(c.x, 0, c.y))
+	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 2.8, c.y), Color(1, 0.62, 0.3), 2.6, 18.0)
+
+
+# ---------------------------------------------------------------- the climbers' cairns
+
+static func draw_cairns(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("cairns")
+	var r := J.dice(4860)
+	var tops: Array = []
+	for k in 26:
+		var a := k * 2.39996 + 0.4
+		var rad := 4.0 + sqrt(k / 26.0) * 36.0
+		var p := c + Vector2(cos(a) * rad, sin(a) * rad * 0.7)
+		if ReachShape.edge(p.x) - p.y < 5.5:
+			continue
+		var tall: float = [0.9, 1.5, 1.1, 2.3, 1.3, 0.8, 1.7][k % 7] * (1.6 if k == 0 else 1.0)
+		var y := -0.1
+		var g := tall * 0.62
+		var at := Kit.on(h, p.x, p.y)
+		while g > 0.14:
+			Stones.block(tm, at + Vector3(r.randfn(0, g * 0.05), y + g * 0.16, r.randfn(0, g * 0.05)), Vector3(g * 1.25, g * 0.42, g * 1.05), ["ancient_cut", "stone_dark_cut", "stone_warm_cut", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 3, 0.16)
+			y += g * 0.36
+			g *= r.randf_range(0.82, 0.91)
+		tm.add_shape(TownMesh.cyl_shape(tall * 0.42, y), Transform3D(Basis(), at + Vector3(0, y * 0.5, 0)), "stone")
+		tops.append(at + Vector3(0, y, 0))
+		match k % 5:      # what they climbed with
+			0: W.pickaxe(tm, at + Vector3(tall * 0.62, 0.45, 0.1), r.randf() * 360.0, Vector3(0, 0, 14))
+			1: W.rope_coil(tm, at + Vector3(0.1, 0.02, tall * 0.75), 0.2, 4)
+			2: W.boots(tm, at + Vector3(-tall * 0.7, 0.02, 0.2), r.randf() * 360.0)
+			3: tm.herb("daisy", at + Vector3(0.3, 0, tall * 0.6), 0.8, 0.0, Color(0.95, 0.94, 0.88))
+	# masts of driftwood with strips of cloth, one for every rope that held
+	for k in 5:
+		var p := c + Vector2.from_angle(k * 1.257 + 0.5) * 15.0
+		var foot := Kit.on(h, p.x, p.y, -0.3)
+		var top := foot + Vector3(r.randfn(0, 0.3), 6.2 + r.randf(), r.randfn(0, 0.3))
+		Kit.limb(tm, [foot, foot.lerp(top, 0.5) + Vector3(0.12, 0, 0.05), top], 0.13, 0.06, "timber_old", 4870 + k, 9, 0.15, 0.6)
+		var peak: Vector3 = tops[0] + Vector3(0, 0.15, 0)
+		var line := Kit.rope(tm, top - Vector3(0, 0.2, 0), peak, 1.6, 0.014, "rope", 14)
+		for q in range(1, 13):
+			_strip(tm, line[q], (peak - top).normalized(), ["cloth_rust", "cloth_oat", "cloth_slate", "cloth_moss", "cloth_wine"][(q + k) % 5], 0.42 + 0.2 * r.randf(), r)
+
+
+## A strip of cloth on a line, blown out by the wind that comes up the cliff.
+static func _strip(tm: TownMesh, at: Vector3, along: Vector3, dye: String, long: float, r: RandomNumberGenerator) -> void:
+	var blow := Vector3(0.25, 0, -1.0).normalized()
+	var phase := r.randf() * TAU
+	var side := Vector3(along.x, 0, along.z).normalized() * 0.11
+	J.cloth(tm, 2, 6, dye, 0, Vector2(0.24, long), func(u: float, v: float) -> Vector3:
+		return at + side * (u * 2.0 - 1.0) + Vector3(0, -v * long * 0.75, 0) + blow * (v * long * 0.5 + 0.05 * sin(v * 6.0 + phase)), "lrb")
+
+
+static func finish_cairns(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("cairns")
+	var p := Vector2(c.x + 9.0, c.y - 30.0)
+	Carving.place(Carving.stone(root, Vector3(p.x, ReachShape.ground(p.x, p.y) - 0.05, p.y), 160.0, "Those Who\nNearly Made It"), "Climbers' Cairns", Vector3(c.x, 0, c.y))
+
+
+# ---------------------------------------------------------------- the keeper of the rows
+
+static func draw_vigil(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("vigil")
+	var r := J.dice(4890)
+	for k in 40:      # what people have left at its knees
+		var a := r.randf_range(0.15, PI - 0.15)
+		var rad := r.randf_range(9.6, 13.5)
+		var at := Kit.on(h, c.x + cos(a) * rad, c.y + sin(a) * rad)
+		match k % 4:
+			0, 1: W.candle(tm, at + Vector3(0, 0.01, 0), r.randf_range(0.08, 0.24), false)
+			2: tm.herb(["daisy", "bells", "flowers"][r.randi() % 3], at, r.randf_range(0.7, 1.1), r.randf() * TAU, Color(0.95, 0.9, 0.85))
+			3: Stones.block(tm, at + Vector3(0, 0.06, 0), Vector3(0.4, 0.2, 0.32), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 2, 0.15)
+	for k in 7:
+		var a := PI * (k + 0.5) / 7.0
+		F.lantern(tm, Kit.on(h, c.x + cos(a) * 9.0, c.y + sin(a) * 9.0, 0.35), "lantern", 1.0)
+		Stones.block(tm, Kit.on(h, c.x + cos(a) * 9.0, c.y + sin(a) * 9.0, 0.02), Vector3(0.5, 0.3, 0.5), "ancient_cut", Vector3(0, k * 31.0, 0), 4, 0.08)
+
+
+static func finish_vigil(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("vigil")
+	const SIZE := 5.2
+	var at := Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.5, c.y - 3.0)
+	var mat: ShaderMaterial = preload("res://scripts/beyond/beyond_monuments.gd").stone_material()
+	for e: Array in [["far_keeper0", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SIZE), at)], ["far_keeper_arms0", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * SIZE), at)],
+			["far_keeper_head0", Transform3D(Basis(Vector3.UP, PI) * Basis.from_euler(Vector3(-0.22, 0.1, 0.05)).scaled(Vector3.ONE * SIZE), at + Vector3(0, 3.05, 1.0) * SIZE)]]:
+		var mi := MeshInstance3D.new()
+		mi.name = "Keeper"
+		mi.mesh = load("res://models/beyond/%s.res" % e[0])
+		mi.material_override = mat
+		mi.transform = e[1]
+		root.add_child(mi, true)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(11, 16, 15)
+	cs.shape = box
+	cs.position = at + Vector3(0, 8, -1)
+	body.add_child(cs)
+	root.add_child(body)
+	TownFx.light(root, at + Vector3(0, 1.6, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
+	Carving.place(root, "The Kneeling Keeper", at)
+
+
+# ---------------------------------------------------------------- the five crowns
+
+static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
+	var name := "barrow_%d" % k
+	var c := ReachPlaces.at(name)
+	var south := 1.0 if float(ReachPlaces.SPOTS[name][1]) < 0.0 else -1.0      # its door looks at the Long Walk
+	var r := J.dice(4910 + k)
+	for q in 30:      # the kerb
+		var a := TAU * q / 30.0
+		var p := c + Vector2.from_angle(a) * 14.6
+		if absf(angle_difference(a, PI * 0.5 * south)) < 0.2:
+			continue
+		var g := r.randf_range(0.7, 1.35)
+		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.24), Vector3(1.9, g, 0.8), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 5), 90.0 - rad_to_deg(a) + r.randfn(0, 6), r.randfn(0, 3)), 4, 0.12)
+	# the way in: two leaning uprights, a lintel longer than a cart, and a slab that has not moved
+	var foot := c + Vector2(0, 11.6 * south)
+	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
+	for s: float in [-1.0, 1.0]:
+		tm.push(Transform3D(Basis(Vector3.BACK, s * 0.07), Vector3(s * 1.45, 0, 0)))
+		Old.menhir(tm, 3.0, 4920 + k * 4 + int(s), (k * 2 + 1) % 11, false)
+		tm.pop()
+		for q in 6:      # stone wings hold the turf back
+			Stones.block(tm, Vector3(s * (2.5 + q * 0.75), 0.75 - q * 0.1, -0.4 + q * 0.2), Vector3(0.9, 2.3 - q * 0.32, 0.75), "ancient_cut", Vector3(0, s * -14.0 + r.randfn(0, 3), r.randfn(0, 3)), 6, 0.1)
+		tm.add_shape(TownMesh.box_shape(Vector3(5.6, 2.4, 1.0)), Transform3D(Basis(Vector3.UP, s * -0.26), Vector3(s * 4.0, 0.6, 0.1)), "stone")
+	Stones.block(tm, Vector3(0, 3.05, 0.0), Vector3(4.6, 0.85, 1.25), "ancient_cut", Vector3(r.randfn(0, 1), r.randfn(0, 2), r.randfn(0, 2.5)), 8, 0.06)
+	tm.push(Transform3D(Basis(Vector3.RIGHT, -0.04), Vector3(0.0, -0.1, -0.2)))
+	var front := Old.slab(tm, 2.85, 2.1, 0.34, 0, 4930 + k)
+	Old.cut(tm, front, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.75), 1.1), 0.05, "rune_old" if k == 4 else Old.CUT)
+	Old.cut(tm, front, Old.writing(r, -0.8, 0.8, 0.8, 0.16), 0.024)
+	Old.cut(tm, front, Old.writing(r, -0.8, 0.8, 0.52, 0.16), 0.024)
+	tm.pop()
+	# the crown itself, in bronze gone green, set on the lintel
+	J.turned(tm, Vector3(0, 3.46, 0.0), [Vector2(0.52, 0.0), Vector2(0.56, 0.03), Vector2(0.53, 0.24), Vector2(0.56, 0.27), Vector2(0.49, 0.27), Vector2(0.47, 0.02)], 28, "verdigris")
+	for q in 5 + k:
+		var a := TAU * q / (5.0 + k)
+		var d := Vector3(cos(a), 0, sin(a)) * 0.53
+		var up: float = [0.5, 0.36, 0.6, 0.42, 0.7][k]
+		tm.tube([Vector3(0, 3.68, 0) + d, Vector3(0, 3.68 + up * 0.6, 0) + d * 1.12, Vector3(0, 3.7 + up, 0) + d * 1.06], [0.1, 0.06, 0.012], "verdigris", 7)
+	tm.add_shape(TownMesh.box_shape(Vector3(3.8, 3.6, 0.9)), Transform3D(Basis(), Vector3(0, 1.7, 0)), "stone")
+	for s: float in [-1.0, 1.0]:
+		TownProps.fire_bowl(tm, Vector3(s * 2.6, 0.05, 2.6), 4940 + k, func(_p: Vector3) -> float: return 0.0)
+	tm.pop()
+
+
+static func draw_barrow_0(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 0)
+static func draw_barrow_1(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 1)
+static func draw_barrow_2(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 2)
+static func draw_barrow_3(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 3)
+static func draw_barrow_4(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 4)
+
+
+static func finish_barrow_2(root: Node3D, reach: Reach) -> void:
+	var c := Vector2(-1120.0, ReachShape.road(-1120.0) + 5.0)
+	Carving.place(Carving.stone(root, Vector3(c.x, ReachShape.ground(c.x, c.y) - 0.05, c.y), 90.0, "The Five Crowns"), "The Five Crowns", Vector3(-1272, 0, ReachShape.road(-1272.0)))
+
+
+# ---------------------------------------------------------------- the lantern willows
+
+## Old willows in a hollow, a light in them for each name somebody still says.
+static func willow_spots() -> Array:
+	var c := ReachPlaces.at("willows")
+	return [[c, 1.5], [c + Vector2(-15, -7), 1.1], [c + Vector2(14, -9), 1.2], [c + Vector2(-9, 14), 1.0], [c + Vector2(13, 11), 1.15], [c + Vector2(-25, 6), 0.95], [c + Vector2(26, 2), 0.95]]
+
+
+static func draw_willows(tm: TownMesh, h: Callable) -> void:
+	var r := J.dice(4960)
+	for e: Array in willow_spots():
+		var p: Vector2 = e[0]
+		var s: float = e[1]
+		var foot := Kit.on(h, p.x, p.y, -0.2)
+		var lean := Vector3(r.randfn(0, 0.7), 0, r.randfn(0, 0.7)) * s
+		var fork := foot + lean * 0.7 + Vector3(0, 3.3 * s, 0)
+		Kit.limb(tm, [foot, foot + lean * 0.2 + Vector3(0, 1.4 * s, 0), fork], 0.62 * s, 0.42 * s, "bark", 4961 + int(p.x), 16, 0.3, 0.9, 0.6)
+		tm.add_shape(TownMesh.cyl_shape(0.55 * s, 3.4 * s), Transform3D(Basis(), foot + Vector3(0, 1.7 * s, 0)), "timber")
+		for k in 9:
+			var a := TAU * k / 9.0 + r.randfn(0, 0.15)
+			var d := Vector3(cos(a), 0, sin(a))
+			var reach_out := r.randf_range(3.2, 5.0) * s
+			var peak := fork + d * reach_out * 0.55 + Vector3(0, r.randf_range(1.6, 3.0) * s, 0)
+			var tip := fork + d * reach_out + Vector3(0, r.randf_range(0.6, 1.6) * s, 0)
+			Kit.limb(tm, [fork - Vector3(0, 0.3, 0), fork.lerp(peak, 0.55) + Vector3(0, 0.4 * s, 0), peak, tip], 0.2 * s, 0.04, "bark", 4970 + k, 8, 0.2, 0.7)
+			for q in 9:      # curtains of leaf
+				var t := 0.35 + 0.65 * (q + r.randf()) / 9.0
+				var on := peak.lerp(tip, (t - 0.35) / 0.65) + Vector3(r.randfn(0, 0.5), 0, r.randfn(0, 0.5)) * s
+				var drop := maxf(on.y - float(h.call(on.x, on.z)) - r.randf_range(0.7, 2.0), 0.8)
+				_withy(tm, on, drop, d, r)
+			if k % 2 == 0:
+				var low := tip - Vector3(0, minf(r.randf_range(1.4, 2.6), tip.y - foot.y - 1.9), 0)
+				tm.tube([tip, low + Vector3(0, 0.3, 0)], [0.007, 0.007], "rope", 4)
+				F.lantern(tm, low, ["lantern", "lantern", "lantern_blue", "lantern_rose"][(k / 2 + int(p.x)) & 3], 0.8)
+
+
+## One hanging withy: a thin stem with narrow leaves down its length.
+static func _withy(tm: TownMesh, top: Vector3, drop: float, out: Vector3, r: RandomNumberGenerator) -> void:
+	var sway := out * r.randf_range(0.1, 0.5)
+	var n := maxi(int(drop / 0.16), 4)
+	var side := out.cross(Vector3.UP)
+	for k in n:
+		var t := float(k) / n
+		var p := top + sway * sin(t * 1.8) - Vector3(0, drop * t, 0)
+		for s: float in [-1.0, 1.0]:
+			var turn := r.randf() * TAU
+			var d := (side * cos(turn) + out * sin(turn)) * s * 0.09
+			var a := p + Vector3(0, 0.02, 0)
+			var b := p + d + Vector3(0, -0.2, 0)
+			var w := d.cross(Vector3.UP).normalized() * 0.022
+			tm.tri(a, b, p + d * 0.45 + w + Vector3(0, -0.08, 0), "leaf", [], [])
+			tm.tri(a, p + d * 0.45 + w + Vector3(0, -0.08, 0), b, "leaf", [], [])
+
+
+static func finish_willows(root: Node3D, reach: Reach) -> void:
+	for e: Array in willow_spots().slice(0, 5):
+		var p: Vector2 = e[0]
+		TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.74, 0.44), 1.5, 11.0)
+	var c := ReachPlaces.at("willows")
+	root.add_child(TownFx.motes(Vector3(c.x, ReachShape.ground(c.x, c.y) + 2.0, c.y), 26.0, Color(1.0, 0.86, 0.55), 80))
+	var s := Vector2(c.x + 13.0, ReachShape.road(c.x + 13.0) + 4.4)
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 150.0, "The Lantern Willows"), "The Lantern Willows", Vector3(c.x, 0, c.y))
+
+
+# ---------------------------------------------------------------- the last bell
+
+static func draw_last_bell(tm: TownMesh, h: Callable) -> void:
+	var c := ReachPlaces.at("last_bell")
+	var low := Towers._in(tm, h, c, 90.0)
+	for ring in 2:
+		for k in 14 - ring * 4:
+			var a := TAU * (k + 0.5 * ring) / (14.0 - ring * 4.0)
+			var rad := 3.3 - ring * 0.95
+			Stones.block(tm, Vector3(cos(a) * rad, 0.02 + ring * 0.22, sin(a) * rad), Vector3(1.45, 0.4, 0.98), "ancient_cut", Vector3(0, 90.0 - rad_to_deg(a), 0), 4, 0.06)
+	tm.add_shape(TownMesh.cyl_shape(3.6, 0.5), Transform3D(Basis(), Vector3(0, -0.05, 0)), "stone")
+	tm.box(Vector3(0, 0.12, 0), Vector3(3.6, 0.3, 3.6), "ancient_slab", Vector3.ZERO, true)
+	for s: float in [-1.0, 1.0]:      # whale-backed timbers
+		Kit.limb(tm, [Vector3(s * 2.1, 0.1, 0), Vector3(s * 2.25, 1.8, 0), Vector3(s * 1.75, 3.6, 0), Vector3(s * 0.7, 4.7, 0), Vector3(-s * 0.2, 5.0, 0.05 * s)], 0.3, 0.17, "timber_old", 4990 + int(s), 12, 0.16, 0.8, 0.3)
+		tm.add_shape(TownMesh.cyl_shape(0.3, 3.4), Transform3D(Basis(), Vector3(s * 2.1, 1.7, 0)), "timber")
+		for z: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(s * 2.2, 0.1, z * 1.3), Vector3(s * 2.15, 1.9, z * 0.15), 0.16, 0.16, "timber_old", 4995 + int(s * 2 + z), {"arris": 0.03})
+	J.beam(tm, Vector3(-1.7, 3.75, 0), Vector3(1.7, 3.75, 0), 0.26, 0.28, "timber_old", 4999, {"arris": 0.04})
+	for q: Vector2 in [Vector2(-0.5, 0), Vector2(0.5, 0)]:
+		W._hoop(tm, Vector3(q.x, 3.74, 0), 0.19, 0.07, "iron", 14)
+	J.turned(tm, Vector3(0, 1.62, 0), [Vector2(0.93, 0.0), Vector2(0.99, 0.03), Vector2(0.96, 0.13), Vector2(0.78, 0.42), Vector2(0.66, 0.85), Vector2(0.6, 1.3), Vector2(0.5, 1.58), Vector2(0.28, 1.72), Vector2(0.0, 1.76)], 40, "verdigris")
+	J.turned(tm, Vector3(0, 1.62, 0), [Vector2(0.0, 1.66), Vector2(0.44, 1.5), Vector2(0.54, 1.25), Vector2(0.6, 0.85), Vector2(0.71, 0.42), Vector2(0.88, 0.12), Vector2(0.93, 0.0)], 40, "ancient_dark")
+	for y: float in [0.24, 0.5, 1.34]:
+		W._hoop(tm, Vector3(0, 1.62 + y, 0), 0.9 - y * 0.23, 0.04, "brass", 40)
+	tm.tube([Vector3(0, 3.6, 0), Vector3(0, 3.25, 0)], [0.09, 0.12], "iron", 8)
+	tm.tube([Vector3(0, 3.0, 0), Vector3(0, 1.75, 0)], [0.03, 0.04], "iron", 6)
+	tm.blob(Vector3(0, 1.62, 0), Vector3(0.16, 0.2, 0.16), "iron", 12, 8)
+	Kit.rope(tm, Vector3(0, 1.45, 0), Vector3(0.5, 0.6, 1.2), 0.12, 0.02)
+	tm.pop()
+
+
+static func finish_last_bell(root: Node3D, reach: Reach) -> void:
+	var c := ReachPlaces.at("last_bell")
+	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 2.0, c.y + 2.0), Color(1, 0.72, 0.42), 1.0, 9.0)
+	var s := Vector2(c.x + 12.0, c.y - 2.0)
+	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 90.0, "Land's End"), "Land's End", Vector3(c.x, 0, c.y))
+
+
+# ---------------------------------------------------------------- the wagons that run the length of the walk
+
+const Camps := preload("res://scripts/outpost/town/places/camps.gd")
+static func wagon(tm: TownMesh, h: Callable, name: String, seed_value: int) -> void:
+	var c := ReachPlaces.at(name)
+	var slope := rad_to_deg(atan2(ReachShape.road(c.x + 3.0) - ReachShape.road(c.x - 3.0), 6.0))
+	Camps._wagon(tm, Kit.on(h, c.x, c.y), -slope, "timber", ["cloth_oat", "cloth_rust", "cloth_moss"][seed_value % 3], seed_value, false)
+	var at := Kit.on(h, c.x - 3.6, c.y + 1.4)
+	F.bench(tm, at, 175.0, 1.6)
+
+
+static func draw_wagon_w0(tm: TownMesh, h: Callable) -> void: wagon(tm, h, "wagon_w0", 7003)
+static func draw_wagon_w1(tm: TownMesh, h: Callable) -> void: wagon(tm, h, "wagon_w1", 7004)
+static func draw_wagon_w2(tm: TownMesh, h: Callable) -> void: wagon(tm, h, "wagon_w2", 7005)

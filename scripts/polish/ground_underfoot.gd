@@ -87,6 +87,8 @@ static func surface(b: Node3D, patches: Variant = null) -> String:
 	var path := String(body.get_path()).to_lower()
 	if path.ends_with("/risebody") or path.ends_with("/terrainbody"):
 		return _outpost_ground(body, p)
+	if path.contains("/reach/solid"):      # the long ground on both sides of the town
+		return "dirt" if ReachShape.off_road(p.x, p.z) < 2.2 else "grass"
 	if path.contains("terrain") or path.ends_with("/ground"):
 		return _land(land, p) if land else "grass"
 	for w: Array in PLACES:
