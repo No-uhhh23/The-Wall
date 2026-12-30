@@ -27,8 +27,8 @@ var _eye := Vector3.INF
 ## Everything under `main` but the parts in `keep` (the climb, the vista, the climber).
 func scan(main: Node, keep: Array) -> void:
 	var rows := []
-	for part in main.get_children():
-		if part in keep:
+	for part: Variant in main.get_children():
+		if not is_instance_valid(part) or part in keep:      # something short-lived may go while this waits
 			continue
 		for n: GeometryInstance3D in part.find_children("*", "GeometryInstance3D", true, false):
 			if n.get_viewport() == get_viewport():
