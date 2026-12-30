@@ -8,12 +8,19 @@ const Wayside := preload("res://scripts/intro/climb_wayside.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BRASS := {"base": Color(0.50, 0.36, 0.14), "deep": Color(0.13, 0.08, 0.03), "high": Color(0.86, 0.70, 0.38), "spot": Color(0.27, 0.19, 0.09), "spots": 0.6, "grain": Vector3.ONE * 70.0, "grain_amount": 0.4, "gloss": 0.6, "metal": 0.6}
 const PLANK := {"base": Color(0.24, 0.155, 0.09), "deep": Color(0.07, 0.04, 0.022), "high": Color(0.38, 0.27, 0.165), "spot": Color(0.15, 0.09, 0.05), "spots": 0.5, "grain": Vector3(4.0, 60.0, 60.0), "grain_amount": 0.7, "gloss": 0.15}
+const STONE := preload("res://scripts/wall/foot/stone.res")      # made by tools/wall/carve_stone.py
+const Fell := preload("res://scripts/outpost/town/places/fallen_stone.gd")      # the ground it lies in
+const SUNK := 0.2
+const PALM := Vector3(0.03, 1.41, 0.684)        # the worn place on it
 const HOOKS := Vector2i(7, 3)
 const LAST := Vector3(-0.99, -0.52, 0.030)      # the hook by her elbow
 
 var hosts: OutpostHosts
 ## The boulder by the Wall gate, and where to stand to touch it (INF when there was no room).
 var stone_at := Vector3.INF
+## Where hands have worn it smooth, and which way it faces there.
+var _worn := Vector3.INF
+var _worn_out := Vector3.BACK
 var boot_at := Vector3.INF
 ## What Odric shows on the tour, by the names TOUR (intro_lines.gd) has for them. The view goes there (TalkView).
 var things := {}
@@ -141,116 +148,64 @@ func _wall_stone() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 88
 	var face := ((gate - stone_at) * Vector3(1, 0, 1)).normalized()      # you walk up to it from there
-	var lie := Transform3D(Basis(Vector3.UP, atan2(face.x, face.z) + 0.22) * Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.10), stone_at)
-	var mesh := _fallen_rib(lie.affine_inverse() * (stone_at + face * 0.8 + Vector3(0, 1.28, 0)))
+	var lie := Transform3D(Basis(Vector3.UP, Fell.yaw(Vector2(stone_at.x, stone_at.z), Vector2(gate.x, gate.z))) * Basis(Vector3.BACK, 0.16) * Basis(Vector3.RIGHT, -0.10), stone_at - Vector3(0, SUNK, 0))
+	var mesh: ArrayMesh = STONE
+	_worn = lie * PALM
+	_worn_out = (lie.basis.z * Vector3(1, 0, 1)).normalized()
 	var mi := MeshInstance3D.new()
 	mi.name = "WallStone"
 	mi.mesh = mesh
-	mi.material_override = _wall_rock()
+	mi.material_override = _wall_rock(lie.basis.x)
 	mi.transform = lie
 	var chips := MultiMesh.new()      # what broke off it when it landed
 	chips.transform_format = MultiMesh.TRANSFORM_3D
-	chips.mesh = BeyondRocks.pebble(41, BeyondRocks.Cut.SPLIT, null)
-	chips.instance_count = 11
-	for i in 11:
-		var a := TAU * i / 11.0 + dice.randf_range(-0.25, 0.25)
-		var far := dice.randf_range(1.15, 1.75)
-		var size := dice.randf_range(0.35, 1.05)
-		var at := stone_at + Vector3(cos(a) * far, size * 0.04, sin(a) * far)
-		chips.set_instance_transform(i, Transform3D(Basis(Vector3(dice.randf(), 1, dice.randf()).normalized(), dice.randf() * TAU).scaled(Vector3(size, size * 0.7, size)), at))
+	chips.mesh = STONE.get_meta(&"chip")
+	chips.instance_count = 14
+	for i in 14:      # lying flat, sunk to the middle; the first three are larger and close by
+		var a := TAU * i / 14.0 + dice.randf_range(-0.2, 0.2) if i > 2 else [0.35, 2.75, 4.3][i] as float
+		var size := dice.randf_range(0.05, 0.1) if i > 2 else dice.randf_range(0.15, 0.2)
+		var out := Vector3(cos(a), 0, sin(a)) * (dice.randf_range(1.3, 1.9) if i > 2 else 1.3)
+		if out.z > 0.0 and absf(out.x) < 0.9:      # you stand there
+			out.z = -out.z
+		var p := stone_at + out.rotated(Vector3.UP, lie.basis.get_euler().y)
+		var on := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN * 2.0))
+		if on:
+			p.y = on.position.y
+		chips.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(dice.randf_range(-0.2, 0.2), dice.randf() * TAU, dice.randf_range(-0.2, 0.2))).scaled(Vector3(size, size * 0.8, size)), p))
 	var litter := MultiMeshInstance3D.new()
 	litter.name = "WallStoneChips"
 	litter.multimesh = chips
-	litter.material_override = _wall_rock(false)
+	litter.material_override = mi.material_override
 	litter.visibility_range_end = 60.0
 	add_child(litter)
 	mi.visibility_range_end = 150.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	var shade := MeshInstance3D.new()
+	shade.name = "WallStoneShade"
+	shade.mesh = STONE.get_meta(&"shade")
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = 150.0
+	shade.transform = lie
+	add_child(shade)
 	var body := StaticBody3D.new()
 	body.name = "WallStoneBody"
 	var cs := CollisionShape3D.new()
-	cs.shape = mesh.create_convex_shape(true, true)
+	var solid := ConcavePolygonShape3D.new()
+	solid.set_faces(mesh.get_meta(&"solid"))
+	cs.shape = solid
+	body.transform = lie
 	body.add_child(cs)
 	add_child(body)
-	var pts := (cs.shape as ConvexPolygonShape3D).points
-	for i in pts.size():
-		pts[i] = mi.transform * pts[i]
-	(cs.shape as ConvexPolygonShape3D).points = pts
 
 
-## A piece of the Wall itself, a pillar's worth of its ribs: on the side that was the face they still
-## stand, weathered; the top, the ends and the back are pale and rough where it tore away. Metres,
-## +Z = the old face. `palm`: where hands have worn the ribs smooth.
-static func _fallen_rib(palm: Vector3) -> ArrayMesh:
-	const ROUND := 120
-	const UP := 44
-	const CAP := 9
-	var chunk := FastNoiseLite.new()        # broken rock: flat bits that meet in edges
-	chunk.noise_type = FastNoiseLite.TYPE_CELLULAR
-	chunk.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-	chunk.frequency = 1.15
-	chunk.seed = 12
-	chunk.fractal_octaves = 2
-	var soft := FastNoiseLite.new()
-	soft.seed = 5
-	soft.frequency = 0.8
-	var pts := PackedVector3Array()
-	var cols := PackedColorArray()
-	for j in UP + CAP + 1:
-		for i in ROUND + 1:
-			var an := TAU * (i % ROUND) / ROUND
-			var d := Vector2(cos(an), sin(an))
-			var r := pow(pow(absf(d.x) / 1.22, 3.4) + pow(absf(d.y) / 0.74, 3.4), -1.0 / 3.4)
-			var rim := 2.18 + 0.42 * d.x + 0.45 * absf(chunk.get_noise_2d(d.x * 1.4, d.y * 1.4)) + 0.10 * soft.get_noise_2d(an * 4.0, 0.0)
-			var v := minf(float(j) / UP, 1.0)
-			var into := 1.0 - maxf(float(j - UP) / CAP, 0.0)
-			var y := lerpf(-0.5, rim, v)
-			var p := Vector3(d.x * r, y, d.y * r) * Vector3(into, 1.0, into)
-			p *= Vector3(1.0 - 0.10 * v, 1.0, 1.0 - 0.16 * v)
-			if j > UP:
-				p.y = lerpf(2.28, rim, into) + 0.34 * (chunk.get_noise_2d(p.x * 1.5 + 4.0, p.z * 1.5) + 0.6) * (1.0 - into * into)
-			# how much of the old face is left here: gone past a torn line on one side and along the top
-			var tear := p.x + 0.30 * y + 0.35 * chunk.get_noise_2d(p.y * 1.3, 7.0)
-			var skin := smoothstep(0.10, 0.42, d.y) * smoothstep(1.22, 1.10, tear) * into
-			var bent := p.x * 6.4 + 0.75 * soft.get_noise_2d(p.x * 0.5, y * 0.9) * 2.2 + 0.25 * sin(y * 2.1)
-			var rib := 1.0 - absf(sin(bent))            # sharp crests, round valleys, a finer one between
-			rib = 0.78 * rib + 0.22 * (1.0 - absf(sin(bent * 2.7 + 1.0)))
-			var worn := smoothstep(0.40, 0.08, Vector2(p.x - palm.x, (y - palm.y) * 0.8).length() + 0.05 * soft.get_noise_2d(p.x * 6.0, y * 6.0)) * float(d.y > 0.0)
-			p.z += (rib - 0.35) * 0.27 * skin * (1.0 - 0.6 * worn)
-			var out := Vector3(d.x, 0.0, d.y)
-			p += out * ((chunk.get_noise_3dv(p) + 0.65) * 0.42 + 0.03 * soft.get_noise_3dv(p * 9.0)) * (1.0 - skin) * into - out * 0.05 * (1.0 - skin)
-			pts.append(p)
-			# climb_rock's paint: r = how sheltered, g = paler or darker than its own colour, b = worn
-			var c := Color(0.95 * smoothstep(0.55, 0.05, rib), lerpf(0.30, 0.56, rib), 0.0).lerp(Color(0.10, 0.86 + 0.3 * soft.get_noise_3dv(p * 5.0), 0.0), 1.0 - skin)
-			c = c.lerp(Color(0.0, 1.0, 1.0), worn * 0.8)
-			cols.append(Color(c.r, c.g, c.b, 1.0))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in pts.size():
-		st.set_color(cols[k])
-		st.set_smooth_group(0)
-		st.add_vertex(pts[k])
-	var row := ROUND + 1
-	for j in UP + CAP:
-		for i in ROUND:
-			var a := j * row + i
-			for q: int in [a, a + 1, a + row, a + 1, a + row + 1, a + row]:
-				st.add_index(q)
-	st.generate_normals()
-	return st.commit()
-
-
-## The Wall's grey, with the cracks and grain of rock seen from an arm's length.
-static func _wall_rock(painted := true) -> ShaderMaterial:
-	var m := ClimbScenery.rock_material(false).duplicate() as ShaderMaterial
-	m.set_shader_parameter("stone_a", Color(0.50, 0.425, 0.400))
-	m.set_shader_parameter("stone_b", Color(0.40, 0.34, 0.325))
-	m.set_shader_parameter("stone_c", Color(0.60, 0.52, 0.485))
-	m.set_shader_parameter("stone_d", Color(0.34, 0.285, 0.280))
-	m.set_shader_parameter("moss_amount", 0.0)
-	m.set_shader_parameter("streaks", 0.4)
-	m.set_shader_parameter("bare", 1.0)
-	m.set_shader_parameter("use_vertex_color", painted)
+## The Wall's own material. `along`: which way the old face runs, so its grain lies on it from the front as up there.
+## An arm's length away the grain is finer, and little grows on it: hands, and the road beside it.
+static func _wall_rock(along: Vector3) -> ShaderMaterial:
+	var m := TheWall.rock_material(Color(0.93, 0.93, 0.93))      # out in the open, more sky on it than on the Wall
+	m.set_shader_parameter("face_dir", Vector2(along.x, along.z).normalized())
+	m.set_shader_parameter("near_tile", 4.2)
+	m.set_shader_parameter("ledge_growth", 0.5)
 	return m
 
 
@@ -428,9 +383,32 @@ func lean(heart: Node3D, to: Vector3, f: float) -> void:
 
 ## You step up to the stone and put your palm on it. It takes a moment.
 func lay_a_hand(player: Adventurer) -> void:
-	var to := stone_at - player.global_position
-	to.y = 0.0
 	var ctl := player.get_node_or_null("PlayerController")
-	if ctl and "_yaw" in ctl:
-		ctl._yaw = atan2(-to.x, -to.z)
-	await get_tree().create_timer(0.8, false).timeout
+	var driver: PoseDriver = player.look.get_driver() if player.look and player.look.has_method("get_driver") else null
+	var tall := player.look.scale.y if player.look else 1.0
+	var in_way := -_worn_out
+	var spot := _worn + _worn_out * 0.46 * tall - in_way.cross(Vector3.UP) * 0.17 * tall      # the right shoulder before the worn place
+	if ctl:
+		ctl.set_physics_process(false)
+		ctl._yaw += wrapf(atan2(_worn_out.x, _worn_out.z) + 0.75 - ctl._yaw, -PI, PI)      # past the right arm
+	var left := INF
+	for tick in int(Engine.physics_ticks_per_second * 2.5):
+		var to := (spot - player.global_position) * Vector3(1, 0, 1)
+		if to.length() < 0.07 or to.length() > left + 0.05:
+			break
+		left = minf(left, to.length())
+		player.move_intent = to.normalized() * clampf(to.length() * 1.5, 0.12, 0.45)
+		await get_tree().physics_frame
+		if not is_instance_valid(player):
+			return
+	player.move_intent = Vector3.ZERO
+	var yaw := player.rotation.y + wrapf(atan2(_worn_out.x, _worn_out.z) - player.rotation.y, -PI, PI)
+	create_tween().tween_property(player, "rotation:y", yaw, 0.3).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.25, false).timeout
+	if driver and is_instance_valid(player) and player.global_position.distance_to(spot) < 1.6:      # someone may have stood in the way
+		driver.touch(_worn, _worn_out)
+	await get_tree().create_timer(2.0, false).timeout
+	if driver and is_instance_valid(driver):
+		driver.touch(Vector3.INF)
+	if is_instance_valid(ctl):
+		ctl.set_physics_process(true)

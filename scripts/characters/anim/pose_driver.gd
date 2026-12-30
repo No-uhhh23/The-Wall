@@ -331,6 +331,7 @@ func _step(delta: float) -> void:
 	_additive_layer(delta)
 	_grip_layer(delta)
 	_sip_layer(delta)
+	_touch_layer(delta)
 
 
 var _twist := 0.0      # in the saddle: how far chest and arms are turned to the foe
@@ -1092,6 +1093,37 @@ func _sip_layer(delta: float) -> void:
 	_sip_was = [flat.inverse() * (hand.global_position - look.global_position), flat.inverse() * (head.global_position - look.global_position)]
 	if s and is_instance_valid(s.thing) and off[0] != Vector3.ZERO:
 		s.thing.position = (s.thing.get_meta(&"at") as Vector3) + hand.global_basis.inverse() * (off[0] as Vector3)
+
+
+var _touch_at := Vector3.INF
+var _touch_out := Vector3.BACK
+var _touch_w := 0.0
+
+
+## The right palm goes flat onto something that stands there, fingers up, until told otherwise (INF). `out`: away from it.
+func touch(at: Vector3, out := Vector3.BACK) -> void:
+	if at.is_finite():
+		_touch_out = out.normalized()
+		if _touch_w < 0.01 or not _touch_at.is_finite():
+			_touch_place = at
+	_touch_at = at
+
+
+var _touch_place := Vector3.ZERO
+
+
+func _touch_layer(delta: float) -> void:
+	var on := _touch_at.is_finite() and _seq == "" and not _dead
+	if not on and _touch_w < 0.004:
+		_touch_w = 0.0
+		return
+	_touch_w = _approach(_touch_w, 1.0 if on else 0.0, 4.5 if on else 6.0, delta)
+	var k := _tall()
+	var up := (Vector3.UP - _touch_out * _touch_out.y).normalized()
+	up = up.rotated(_touch_out, 0.25)                                  # a hand laid on a wall leans inward
+	var turn := Basis(_touch_out, -up, _touch_out.cross(-up))          # the right palm faces -X, fingers -Y, thumb -Z
+	var wrist := _touch_place + _touch_out * (0.035 * k + 0.12 * (1.0 - _touch_w)) - up * 0.075 * k
+	_place_hand("r", wrist + turn * _seat("r") * k, turn, _touch_w)
 
 
 var _sip_was: Array[Vector3] = []       # where the hand and head pivots stood last frame, from the feet
