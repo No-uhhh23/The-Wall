@@ -301,7 +301,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 - **Fighting from the saddle.** (item 102) A ridden animal is a long shape (`Mount.edge`). `Combat.stand_in()` gives the edge of it in place of the rider: creatures measure their way and their reach from there (`Mob._at`), and give way when they are inside (`_stand_off`); the rider's reach starts there too, so blows landed and taken stay as on foot. With a melee weapon and a lock the horse keeps a near foe about 41 degrees off its neck on the sword side (`FOE_OFF_NECK`), the rider turns in the saddle (`Combatant.saddle_twist`, `PoseDriver._turn_in_saddle`); without a lock the blow goes where the player looks. New code that asks how far a player is should use `Combat.stand_in`. Test: `tests/saddle_fight_test.gd`; pictures: `/mnt/project-files/overnight/tools/saddle_shots2.gd`.
 - **Powers from the air hit or are kept.** The lance, the spores and the ember breath aim in three dimensions at a target more than 3 m
   higher or lower (`SkillAbilities.aim_dir_steep`; nobody locked on: only at a near point below), with their usual reach. Whatever needs
-  foes round you refuses when you are over 4 m up and nobody is in its reach: `too_high()`, "Too high up.", no mana, no cooldown. A new
+  foes round you refuses when you are over 4 m up and nobody is in its reach: `too_high()`, "Too high up.", no mana, no cooldown. Wingbeat and
+  Charge are leaps: only a rider is refused, on foot they carry you off any ledge. A new
   power that hurts gets a line there. Test: `powers_from_air_test.gd`; on a real griffin over real hills: `overnight/tools/griffin_powers.gd`.
 - **The woken say a word.** Those the ending wakes say one line of their own the first time you talk to them, friend or foe, and a
   second if you sat at their bed: `LongSleep.WOKEN`, said by `people_outpost.gd _talk`, flags `woke` and `sat_with` in Journey. The one

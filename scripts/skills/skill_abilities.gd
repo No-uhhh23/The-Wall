@@ -182,6 +182,8 @@ static func aim_dir_steep(sc: SkillCaster) -> Vector3:
 static func too_high(sc: SkillCaster, id: String) -> bool:
 	if sc.body.is_on_floor() or height_up(sc) <= HIGH:
 		return false
+	if id in ["quicksilver_charge", "wingbeat"] and sc.body.mount == null:      # a leap: on foot it always carries you
+		return false
 	var at := sc.body.global_position
 	var dir := sc.aim_dir()
 	match id:

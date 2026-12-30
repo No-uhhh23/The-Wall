@@ -24,6 +24,12 @@ func _run() -> void:
 					ok(r.hurt > 0.0 and up <= REACH.get(id, 0.0), "%s %.0f m up hurts: %.0f" % [id, up, r.hurt])
 				else:
 					ok(absf(r.paid) < 1.0 and r.wait < 0.05 and not REACH.get(id, 0.0) >= up, "%s %.0f m up is kept and costs nothing (%.0f paid, %.1f s)" % [id, up, r.paid, r.wait])
+	# On foot, off a ledge or in a jump, the two leaps carry the hero, foe or none.
+	for e: Array in [["dragon", "wingbeat"], ["metal", "quicksilver_charge"]]:
+		_learn_all(e[0])
+		var leap: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == e[1])[0]
+		var r := await _cast(e[0], leap, 6.0, Vector3(0, 0.3, 60), false)
+		ok(r.used and r.went > 3.0, "%s on foot in the air carries you %.0f m" % [e[1], r.went])
 	# With somebody beside you up there they work.
 	_learn_all("shadow")
 	var grasp: Dictionary = SkillTreeData.learned_actives().filter(func(d: Dictionary) -> bool: return d.ability.id == "umbral_grasp")[0]
@@ -65,7 +71,7 @@ func _run() -> void:
 
 
 ## Casts at a wolf at `where` from `up` metres.
-func _cast(cls: String, n: Dictionary, up: float, where: Vector3) -> Dictionary:
+func _cast(cls: String, n: Dictionary, up: float, where: Vector3, rides := true) -> Dictionary:
 	await _clear()
 	p = _spawn_player(cls)
 	await physics_frame
@@ -99,10 +105,15 @@ func _cast(cls: String, n: Dictionary, up: float, where: Vector3) -> Dictionary:
 	await physics_frame
 	var had := Vector2(c.mana, c.stamina)
 	sc.reset_cooldown(n.id)
+	var seat := Node3D.new()
+	if up > 4.0 and rides:      # for the asking only: a real griffin is in overnight/tools/griffin_powers.gd
+		(p as Adventurer).mount = seat
 	var used := sc.use_skill(n.id)
+	(p as Adventurer).mount = null
+	seat.free()
 	var paid := had.x - c.mana + had.y - c.stamina
 	var wait := sc.cooldown_left(n.id)
 	for i in 180:
 		hold.call()
 		await physics_frame
-	return {"used": used, "paid": paid, "wait": wait, "hurt": 9e5 - m.health}
+	return {"used": used, "went": Vector2(p.global_position.x, p.global_position.z).length(), "paid": paid, "wait": wait, "hurt": 9e5 - m.health}
