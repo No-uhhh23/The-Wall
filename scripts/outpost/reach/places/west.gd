@@ -233,8 +233,15 @@ static func draw_kindled(tm: TownMesh, h: Callable) -> void:
 			var a := TAU * (k + 0.5 * (ring % 2)) / n
 			var rad := 2.1 - ring * 0.62
 			Stones.block(tm, Vector3(cos(a) * rad, 0.08 + ring * 0.3, sin(a) * rad), Vector3(1.12 - ring * 0.05, 0.34, 0.66), "ancient_cut" if k % 4 else "stone_warm_cut", Vector3(0, 90.0 - rad_to_deg(a), 0), 4, 0.07)
-	J.turned(tm, Vector3(0, 0.75, 0), [Vector2(0.0, 0.0), Vector2(0.42, 0.02), Vector2(0.3, 0.2), Vector2(0.24, 0.5), Vector2(0.36, 0.72), Vector2(0.78, 0.94), Vector2(0.86, 1.02), Vector2(0.7, 0.98), Vector2(0.0, 0.86)], 26, "verdigris")
-	tm.flame(Vector3(0, 1.62, 0), 0.62, 1.25)
+	# a pillar cut from one stone, a ring of writing for every hundred years, and the fire on top for the whole row to see
+	J.turned(tm, Vector3(0, 0.7, 0), [Vector2(0.0, 0.0), Vector2(0.86, 0.0), Vector2(0.84, 0.35), Vector2(0.62, 0.5), Vector2(0.56, 1.5), Vector2(0.63, 1.55), Vector2(0.63, 1.72), Vector2(0.54, 1.78), Vector2(0.49, 2.8), Vector2(0.56, 2.85), Vector2(0.56, 3.0), Vector2(0.47, 3.06), Vector2(0.44, 3.7), Vector2(0.7, 3.95), Vector2(0.7, 4.1), Vector2(0.0, 4.1)], 28, "ancient_cut")
+	tm.add_shape(TownMesh.cyl_shape(0.65, 4.2), Transform3D(Basis(), Vector3(0, 2.8, 0)), "stone")
+	for k in 3:
+		tm.flame(Vector3(cos(k * 2.1) * 1.25, 0.95, sin(k * 2.1) * 1.25), 0.3, 0.5)
+	const TOP := 4.0
+	J.turned(tm, Vector3(0, 0.75 + TOP, 0), [Vector2(0.0, 0.0), Vector2(0.42, 0.02), Vector2(0.3, 0.2), Vector2(0.24, 0.5), Vector2(0.36, 0.72), Vector2(0.78, 0.94), Vector2(0.86, 1.02), Vector2(0.7, 0.98), Vector2(0.0, 0.86)], 26, "verdigris")
+	for k in 2:
+		tm.flame(Vector3(0.18 - k * 0.36, 1.6 + TOP, 0), 0.95, 2.1 + k * 0.3)
 	tm.add_shape(TownMesh.cyl_shape(2.2, 1.1), Transform3D(Basis(), Vector3(0, 0.4, 0)), "stone")
 	for k in 9:      # nine tall stones stand round it: the first Kindled
 		var a := TAU * k / 9.0 + 0.2
@@ -265,7 +272,7 @@ static func finish_kindled(root: Node3D, reach: Reach) -> void:
 	candles.commit(root, "Candles", false)
 	var from := Vector2(c.x + 12.0, c.y - 13.5)
 	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's Row"), "Kindled's Row", Vector3(c.x, 0, c.y))
-	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 2.8, c.y), Color(1, 0.62, 0.3), 2.6, 18.0)
+	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 6.2, c.y), Color(1, 0.62, 0.3), 5.0, 26.0)
 
 
 # ---------------------------------------------------------------- the climbers' cairns
@@ -335,6 +342,20 @@ static func draw_vigil(tm: TownMesh, h: Callable) -> void:
 			0, 1: W.candle(tm, at + Vector3(0, 0.01, 0), r.randf_range(0.08, 0.24), false)
 			2: tm.herb(["daisy", "bells", "flowers"][r.randi() % 3], at, r.randf_range(0.7, 1.1), r.randf() * TAU, Color(0.95, 0.9, 0.85))
 			3: Stones.block(tm, at + Vector3(0, 0.06, 0), Vector3(0.4, 0.2, 0.32), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 2, 0.15)
+	for ring in 2:      # the floor it knelt on, sunk and broken
+		var n := 22 + ring * 8
+		for k in n:
+			if r.randf() < 0.16 + 0.2 * ring:
+				continue
+			var a := TAU * (k + 0.5 * ring) / n + r.randfn(0, 0.02)
+			var rad := 7.6 + ring * 1.9
+			var p := Vector2(c.x + cos(a) * rad, c.y - 3.0 + sin(a) * rad)
+			if a > 1.2 and a < 1.94 and ring == 1:
+				continue
+			Stones.block(tm, Kit.on(h, p.x, p.y, 0.24 - ring * 0.16), Vector3(2.0, 0.8 - ring * 0.2, 1.75), ["ancient_cut", "ancient_cut", "stone_dark_cut"][k % 3], Vector3(r.randfn(0, 5), 90.0 - rad_to_deg(a) + r.randfn(0, 4), r.randfn(0, 6)), 6, 0.12)
+	for k in 9:
+		var a := k * 2.39996
+		Kit.rubble(tm, h, c + Vector2(cos(a) * 9.5, -3.0 + sin(a) * 9.5), 2.0, 9, 0.9, 4895 + k)
 	for k in 7:
 		var a := PI * (k + 0.5) / 7.0
 		F.lantern(tm, Kit.on(h, c.x + cos(a) * 9.0, c.y + sin(a) * 9.0, 0.35), "lantern", 1.0)
@@ -394,7 +415,7 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.24), Vector3(1.9, g, 0.8), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 5), 90.0 - rad_to_deg(a) + r.randfn(0, 6), r.randfn(0, 3)), 4, 0.12)
 	# the way in: two leaning uprights, a lintel longer than a cart, and a slab that has not moved
 	var foot := c + Vector2(0, 11.6 * south)
-	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
+	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 1.5), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
 	for s: float in [-1.0, 1.0]:
 		tm.push(Transform3D(Basis(Vector3.BACK, s * 0.07), Vector3(s * 1.45, 0, 0)))
 		Old.menhir(tm, 3.0, 4920 + k * 4 + int(s), (k * 2 + 1) % 11, false)
@@ -452,19 +473,19 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 		var fork := foot + lean * 0.7 + Vector3(0, 3.3 * s, 0)
 		Kit.limb(tm, [foot, foot + lean * 0.2 + Vector3(0, 1.4 * s, 0), fork], 0.62 * s, 0.42 * s, "bark", 4961 + int(p.x), 16, 0.3, 0.9, 0.6)
 		tm.add_shape(TownMesh.cyl_shape(0.55 * s, 3.4 * s), Transform3D(Basis(), foot + Vector3(0, 1.7 * s, 0)), "timber")
-		for k in 9:
-			var a := TAU * k / 9.0 + r.randfn(0, 0.15)
+		for k in 14:      # nine great boughs and five short ones that fill the crown
+			var a := TAU * k / (9.0 if k < 9 else 5.0) + r.randfn(0, 0.15)
 			var d := Vector3(cos(a), 0, sin(a))
-			var reach_out := r.randf_range(3.2, 5.0) * s
-			var peak := fork + d * reach_out * 0.55 + Vector3(0, r.randf_range(1.6, 3.0) * s, 0)
+			var reach_out := (r.randf_range(3.2, 5.0) if k < 9 else r.randf_range(1.6, 2.6)) * s
+			var peak := fork + d * reach_out * 0.55 + Vector3(0, (r.randf_range(1.6, 3.0) if k < 9 else r.randf_range(2.8, 3.8)) * s, 0)
 			var tip := fork + d * reach_out + Vector3(0, r.randf_range(0.6, 1.6) * s, 0)
 			Kit.limb(tm, [fork - Vector3(0, 0.3, 0), fork.lerp(peak, 0.55) + Vector3(0, 0.4 * s, 0), peak, tip], 0.2 * s, 0.04, "bark", 4970 + k, 8, 0.2, 0.7)
-			for q in 15:      # curtains of leaf, from the crown to the last twig
-				var t := (q + r.randf()) / 15.0
-				var on := (fork.lerp(peak, 0.4 + t * 1.5) + Vector3(0, 0.35 * s, 0) if t < 0.4 else peak.lerp(tip, (t - 0.4) / 0.6)) + Vector3(r.randfn(0, 0.42), 0, r.randfn(0, 0.42)) * s
-				var drop := maxf(on.y - float(h.call(on.x, on.z)) - r.randf_range(0.7, 2.0), 0.8)
+			for q in 22:      # curtains of leaf, from the crown to the last twig
+				var t := (q + r.randf()) / 22.0
+				var on := (fork.lerp(peak, 0.4 + t * 1.5) + Vector3(0, 0.30 * s, 0) if t < 0.4 else peak.lerp(tip, (t - 0.4) / 0.6)) + Vector3(r.randfn(0, 0.07), 0.12, r.randfn(0, 0.07)) * s
+				var drop := maxf(on.y - float(h.call(on.x, on.z)) - r.randf_range(0.25, 1.5), 0.8)
 				_withy(tm, on, drop, d, r)
-			if k % 2 == 0:
+			if k % 2 == 0 and k < 9:
 				var low := tip - Vector3(0, minf(r.randf_range(1.4, 2.6), tip.y - foot.y - 1.9), 0)
 				tm.tube([tip, low + Vector3(0, 0.3, 0)], [0.007, 0.007], "rope", 4)
 				F.lantern(tm, low, ["lantern", "lantern", "lantern_blue", "lantern_rose"][(k / 2 + int(p.x)) & 3], 0.8)
@@ -472,29 +493,36 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 
 ## One hanging withy: a thin stem with narrow leaves down its length.
 static func _withy(tm: TownMesh, top: Vector3, drop: float, out: Vector3, r: RandomNumberGenerator) -> void:
+	var leaf: String = ["leaf_dark", "leaf_dark", "leaf"][r.randi() % 3]
 	var sway := out * r.randf_range(0.1, 0.5)
-	var n := maxi(int(drop / 0.24), 4)
+	var n := maxi(int(drop / 0.27), 5)
 	var side := out.cross(Vector3.UP)
+	# it springs up off the bough and falls over one side of it, so the boughs wear a mane and not a fringe
+	var over := side * r.randf_range(0.25, 1.0) * (1.0 if r.randf() < 0.5 else -1.0) + out * r.randf_range(-0.2, 0.4)
+	var rise := r.randf_range(0.10, 0.34)
+	var way := func(t: float) -> Vector3:
+		var e := 1.0 - exp(-t * 9.0)
+		return top + sway * sin(t * 1.8) + over * e + Vector3(0, rise * sin(minf(t * 9.0, PI)) - drop * t, 0)
 	for w: Vector3 in [side * 0.045, out * 0.045]:      # the switch itself, wide enough to hold together from afar
-		for k in 3:
-			var a := top + sway * sin(k * 0.6) - Vector3(0, drop * k / 3.0, 0)
-			var b := top + sway * sin((k + 1) * 0.6) - Vector3(0, drop * (k + 1) / 3.0, 0)
-			var wa := w * (1.0 - k * 0.28)
-			var wb := w * (0.72 - k * 0.28)
+		for k in 5:
+			var a: Vector3 = way.call([0.0, 0.10, 0.24, 0.48, 0.74][k])
+			var b: Vector3 = way.call([0.10, 0.24, 0.48, 0.74, 1.0][k])
+			var wa := w * (1.0 - k * 0.17)
+			var wb := w * (0.83 - k * 0.17)
 			for flip in 2:
-				tm.tri(a - wa, a + wa, b + wb, "leaf", [], []) if flip == 0 else tm.tri(a + wa, a - wa, b + wb, "leaf", [], [])
-				tm.tri(a - wa, b + wb, b - wb, "leaf", [], []) if flip == 0 else tm.tri(a - wa, b - wb, b + wb, "leaf", [], [])
+				tm.tri(a - wa, a + wa, b + wb, leaf, [], []) if flip == 0 else tm.tri(a + wa, a - wa, b + wb, leaf, [], [])
+				tm.tri(a - wa, b + wb, b - wb, leaf, [], []) if flip == 0 else tm.tri(a - wa, b - wb, b + wb, leaf, [], [])
 	for k in n:
 		var t := float(k) / n
-		var p := top + sway * sin(t * 1.8) - Vector3(0, drop * t, 0)
+		var p: Vector3 = way.call(t)
 		for s: float in [-1.0, 1.0]:
 			var turn := r.randf() * TAU
 			var d := (side * cos(turn) + out * sin(turn)) * s * 0.15
 			var a := p + Vector3(0, 0.02, 0)
 			var b := p + d + Vector3(0, -0.36, 0)
 			var w := d.cross(Vector3.UP).normalized() * 0.055
-			tm.tri(a, b, p + d * 0.45 + w + Vector3(0, -0.14, 0), "leaf", [], [])
-			tm.tri(a, p + d * 0.45 + w + Vector3(0, -0.14, 0), b, "leaf", [], [])
+			tm.tri(a, b, p + d * 0.45 + w + Vector3(0, -0.14, 0), leaf, [], [])
+			tm.tri(a, p + d * 0.45 + w + Vector3(0, -0.14, 0), b, leaf, [], [])
 
 
 static func finish_willows(root: Node3D, reach: Reach) -> void:
