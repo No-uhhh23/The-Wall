@@ -106,6 +106,11 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- People on Market Row (item 121): each place in `market_yard.gd` ERRANDS is [spot, looked at, kind, goods]; `NpcBrain` plays
+  the kind through `TownWork.act` ("look", "pick", "reach", "weigh", "chat"/"answer") and puts the goods in the hand
+  (`goods_*` in town_work.gd). Pairs fill up first and leave together. Three of the nine carry a basket or a sack (`BURDENS`,
+  main.gd). A duel or a fight frees their hands. Test: market_stop_test. Close film of every movement in 1 min:
+  /mnt/project-files/overnight/tools/work_studio.gd. In any such film set `CharacterLook.all_awake`, or people rest unposed.
 - Mist at the Wall's foot (item 120): the sheets (`wall_cloud.gdshader`) fade over 3 m where they near what stands behind them,
   so the ground cuts no line into them, and thin to a fifth within 20 to 38 m of the cave's mouth (`keep_clear`, set in
   `the_wall.gd` `_build_foot_mist`). Pictures: /mnt/project-files/overnight/tools/mist120.gd (whole town, Vulkan).
