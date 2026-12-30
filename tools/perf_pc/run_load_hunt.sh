@@ -8,7 +8,7 @@
 # graphics card's pipeline store (user://vulkan). The difference tells which one is the wait.
 set -u
 GODOT="${GODOT:?set GODOT to the Godot 4.8 exe}"
-OUT="${OUT:-$TEMP/the-wall-load-hunt}"
+OUT="${OUT:-$TEMP/the-wall-load-hunt2}"
 REAL="$APPDATA/Godot/app_userdata/The Wall"
 if tasklist | grep -qi godot; then echo "STOP: a Godot is running"; exit 3; fi
 [ -d "$OUT" ] && { echo "STOP: $OUT exists"; exit 5; }
@@ -19,9 +19,10 @@ rm -rf "$U"/ziva* "$U/logs" "$U/objectdb_snapshots"
 echo "copied: $(du -sh "$U" | cut -f1); top: $(ls "$U" | tr '\n' ' ')"
 ls -la "$U/vulkan" 2>/dev/null | tail -n +2
 hunt() {  # hunt <name>
+	if tasklist | grep -qi godot; then echo "== $1 SKIPPED: a Godot is running"; return; fi
 	local t0=$SECONDS
 	APPDATA="$(cygpath -w "$OUT/ud")" timeout 900 "$GODOT" --path . --rendering-driver vulkan --audio-driver Dummy --verbose \
-		--windowed --resolution 1920x1080 --script res://tests/stop_hunt.gd -- --leg=8 >"$OUT/$1.log" 2>&1
+		--windowed --resolution 1920x1080 --position 12000,12000 --script res://tests/stop_hunt.gd -- --leg=8 >"$OUT/$1.log" 2>&1
 	echo "== $1 (exit $?, $((SECONDS - t0)) s)"
 	grep -a -E '^(SUM|STUCK)|Startup PSO|pipelines cache|Updated PSO' "$OUT/$1.log" | cut -c1-300
 	echo "   shader cache misses: $(grep -a -c 'Shader cache miss' "$OUT/$1.log")"
