@@ -251,17 +251,26 @@ static func _plinth(tm: TownMesh, t: Transform3D) -> void:
 # ---------------------------------------------------------------- what the player put there
 
 ## Chests and shown things of one room, as a node of their own (rebuilt when they change). Await it.
-static func show(root: Node3D, slot: String, p: Dictionary) -> Node3D:
+## The old ones stay until the new ones are ready, so nothing blinks.
+static func show(root: Node3D, slot: String, p: Dictionary) -> void:
 	var old := root.get_node_or_null("Shown_" + slot)
 	if old:
-		root.remove_child(old)
-		old.queue_free()
+		old.name = "Old_" + slot
 	var on := Node3D.new()
 	on.name = "Shown_" + slot
+	on.visible = false
 	root.add_child(on)
+	await _fill(on, slot, p)
+	if is_instance_valid(old):
+		old.queue_free()
+	if is_instance_valid(on):
+		on.visible = true
+
+
+static func _fill(on: Node3D, slot: String, p: Dictionary) -> void:
 	var room := Homestead.room(slot)
 	if room.is_empty():
-		return on
+		return
 	for k in mini(int(room.chests), p.chests.size()):
 		var c := Node3D.new()
 		c.name = "Chest%d" % k
@@ -269,10 +278,10 @@ static func show(root: Node3D, slot: String, p: Dictionary) -> Node3D:
 		on.add_child(c)
 		await chest(c, CHEST_KINDS[room.kind], hash(slot) + k)
 		if not is_instance_valid(on) or not on.is_inside_tree():
-			return on
+			return
 	if room.kind == "trophies":
 		await _heads(on, p)
-		return on
+		return
 	var body: CharacterLook = null
 	if room.kind == "armor" and not room.shown.is_empty():
 		body = _body(on)
@@ -288,10 +297,9 @@ static func show(root: Node3D, slot: String, p: Dictionary) -> Node3D:
 			_only_near(thing)
 		await Pace.rest("manor: a thing on show")
 		if not is_instance_valid(on) or not on.is_inside_tree():
-			return on
+			return
 	if body:
 		body.free()
-	return on
 
 
 ## A chest that opens, with something to bump into.

@@ -282,6 +282,12 @@ func _run() -> void:
 	main.go_home()
 	await _frames(20)
 	ok(site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2, "travel puts you before your door")
+	player.global_position = site._on(0, 0, 12)
+	Homestead.going_home = true      # home from an open gate beyond the Wall
+	BeyondTravel.last_spawn = GateLocks.FIRST_GATE
+	main._place_returning_player()
+	await _frames(20)
+	ok(site.home.to_local(player.global_position).distance_to(Vector3(0, 0, 11.2)) < 1.2 and not Homestead.going_home and BeyondTravel.last_spawn == &"", "and so does travelling from beyond")
 	# Compass.
 	var hud: EssentialsHud = main.get_node_or_null("EssentialsHud")
 	if hud:
