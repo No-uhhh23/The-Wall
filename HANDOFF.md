@@ -1131,7 +1131,6 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
   `scripts/housing/apothecary_home.gd` adds the sign, bench and walled garden in every game, in the shop's own space (+Z = out the front);
   wall and wicket: `garden_wall.gd`. Only Lily the player can pick, brew and get customers.
 - Lily the NPC keeps the shop (`shop_catalog.gd` "apothecary"; she replaced Mother Ysolde). Playing as Lily, `ShopCatalog.away()` removes her.
-- Cliffside Row has all its plots for sale again (Dec 19: Noah wanted the shop in town, not on a house plot).
 - Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
 - Test: `tests/apothecary_test.gd` (start, walk door -> shop -> back door -> field -> garden gate). It WRITES THE SAVE SLOT:
   `tests/lily_keeper_test.gd`: any other class meets her. Point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
@@ -3310,10 +3309,9 @@ magic". Only for a player who is Lily (`ApothecaryHome.lives_here()`).
 
 ## Storage and land (`scripts/housing/`)
 
-Renting at the Stash House until you can afford land, then a plot of your own
-on Cliffside Row. Essentials adds `Housing` to the outpost (in place of the
-old bare stash interaction); nothing else outside scripts/housing/ and the
-stash files was edited, apart from a generic compass hook.
+Renting at the Stash House until you can afford land, then one of seven plots,
+for good, and a manor on it that grows room by room (Dec 30, in place of
+Cliffside Row's four plots). Essentials adds `Housing` to the outpost.
 
 - `StorehouseLease` (static, SaveGame.extra["storehouse"]): tiers shelf / bay /
   strongroom = 15 / 35 / 70 spaces at 6 / 15 / 36 gold a week. First week of a
@@ -3322,33 +3320,36 @@ stash files was edited, apart from a generic compass hook.
   sealed (no in, no out, nothing lost) until you pay what's owed (capped at 14
   days) plus a week. `migrate()` gives old saves with a stash a week that fits.
   `reminder()` toasts once a day on the last day / when sealed.
-- `Stash` now has two stores: `Stash.STASH` (rented, SaveGame.extra["stash"])
-  and `Stash.HOME` (SaveGame.extra["home_store"]). Every call takes an optional
-  `where`; `capacity(where)`, `access_error(where)`, `move_all(from, to)`,
-  `relics(where)`. `Stash.CAPACITY` is now just the ceiling (100).
-- `Homestead` (static, SaveGame.extra["homestead"]): 4 plots (Hillcrest 950,
-  Millside 700, Lanternview 650, Oakshade 800), house centres picked where the
-  town has no trees, rocks, roads or buildings and < 1 m of slope. Stages:
-  fenced plot + strongbox (12), storage shed (+250 gold, 40), storehouse
-  (+650 gold, 100). Builders finish at 06:00 the next day (`update()`).
-- `HomesteadSite` (Node3D "CliffsideRow"): builds each plot with the town kit
-  (TownMesh, TownProps.fence, TownBuilding with kind "stash"): For Sale boards
-  and rope lines, your fence/gate/name board/path, scaffolding while building,
-  a stone footing + terrace + steps (with an invisible ramp, characters don't
-  climb ledges), relics glowing over the storehouse counter. Rebuilds a plot
-  when its state changes. Gate and storage use OutpostHosts.add_interaction.
-- `Housing`: the keeper (Maud Ferrow, placeholder name; body spawned near the
-  StashHouse_Shopkeeper marker), desk dialogue (free week, rent ahead, change
-  size, give it back, ask about land -> waypoint to Cliffside Row, cart it all
-  to my land), plot dialogue (buy, hire builders), opens StashMenu for either
-  store (`stash_menu.visit(Stash.HOME)`).
+- `Stash` stores: `STASH` (rented), `HOME` (the trunk in the hall, 30 spaces,
+  SaveGame.extra["home_store"]) and `"manor/<slot>/<n>"`, a chest you bought (20
+  spaces). Every call takes an optional `where`. `put_away(id)` ignores the limit.
+- `Homestead` (static, SaveGame.extra["homestead"], v 2; rules and prices are at the
+  top of the file): seven 30 x 30 m plots, 900 to 4800 gold. Cottage, four rooms
+  round the hall, second storey, three rooms upstairs; builders finish at 06:00.
+  Eight kinds of room, each once; up to four chests a room; any room can be made
+  into another kind. A save from before is paid back in full (`settle_old`), its
+  goods wait in HOME and Maud hands them out until there is a manor.
+- `manor_house.gd` draws the house (22 x 16 m) from that state: walls between rooms
+  are drawn once (`WALLS`, `WALLS_UP`), so any set of rooms makes a whole house.
+  `manor_rooms.gd` furnishes rooms. `plan()` decides where stands, boards, plinths and
+  chests go; the save keeps shown things by their number there, so changing SPACING or
+  the order of places moves what people put up.
+- `HomesteadSite` (Node3D "Manors") builds land, house, scaffold and shown things as
+  separate nodes and rebuilds only what changed (`refresh()`, `settled()`).
+- `Housing`: Maud's desk, buying, the builders' plans (at the gate and on the hall
+  table), chests, armor stands (swap whole suits), boards and plinths, sleeping.
+- Fast travel once the second storey stands: `map_tab.gd` `_travel_home`, from
+  anywhere in town, or beyond the Wall while standing at an open gate.
+- The ground: `TownGround.level_plots()` levels the plots after everything else.
+  `without_plots()` gives the land as it was; terraces and the planting dice look at
+  that, so nothing else in town moved. Trees that fell on a plot are thrown away
+  (`_taken`). Moving a plot: change `at` and `way` in PLOTS and run housing_test,
+  which lists whatever of the town stands on it.
 - Compass: any Node3D in group `compass_markers` with metas `compass_kind` and
-  `compass_label` shows on the EssentialsHud strip (your land = "land").
-- Tests: `tests/housing_test.gd` (headless, ~40 s, 91 checks incl. walking from
-  every gate to the storage at every stage and overlap checks against the
-  town), `tests/housing_shots.gd` (renderer).
-- If the town layout changes near the west Cliff Walk (x -220..-130,
-  z 0..25), re-run housing_test: it reports overlaps.
+  `compass_label` shows on the EssentialsHud strip (your manor = "land").
+- Tests: `tests/housing_test.gd` (`-- --rules`: 5 s, without the town). Pictures in
+  half a minute: `tests/place_studio.gd -- --only=none --with=plots
+  --manor=<plot id>,<0 to 8>[,work][,full]`, views named `Manor/x` are in the house's frame.
 
 ## Skill trees and leveling (`scripts/skills/`, Skills tab)
 
@@ -3654,8 +3655,8 @@ get rich; other systems call it instead of keeping their own formulas.
   honourable people never). Gifts scale with sqrt(value) (bread ~2, relic up
   to the 18 cap). Peace price x(1 + 0.05 x your level).
 - Targets the numbers were fitted to (tools/economy_sim.py): level 10 at ~4 h,
-  20 at ~9, 30 at ~21, 40 at ~39; tier 2 kit ~2 h, first plot ~4 h, finished
-  storehouse ~8-10 h, tier 3 kit in between. A level 1 kill is worth ~11 gold,
+  20 at ~9, 30 at ~21, 40 at ~39; tier 2 kit ~2 h, first plot ~4 h, a manor's
+  ground floor ~10-15 h, tier 3 kit in between. A level 1 kill is worth ~11 gold,
   a level 40 one ~34.
 - Check: `godot --headless --path . --script res://tests/economy_test.gd`
   (~2 min, 45 checks; `-- --dump` writes user://economy_dump.json), then

@@ -159,7 +159,7 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		# no scrap of old wall before a shop front, through a market stall or across a street (still made, but thrown away, so the dice fall the same for all the rest)
 		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open
 		var stepped := _listed(STEPPED_ENDS, A.p)
-		_left_out = _left_out or stepped
+		_left_out = _left_out or stepped or Homestead.on_land(A.p, 5.0) or Homestead.on_land(B.p, 5.0)
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -198,7 +198,7 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 	_left_out = false
 	for k in n:
 		if info[k].stair and not info[k].open:
-			_left_out = _listed(GONE_STAIRS, info[k].p)      # (made, but thrown away: the dice again)
+			_left_out = _listed(GONE_STAIRS, info[k].p) or Homestead.on_land(info[k].p, 7.0)      # (made, but thrown away: the dice again)
 			_stair(info[k])
 			_left_out = false
 			await Pace.rest("terraces: stair")

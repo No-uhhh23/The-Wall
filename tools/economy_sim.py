@@ -23,8 +23,8 @@ ASSUME = dict(
     hp_per_level=0.08,
     quests=[(120, 0), (260, 40), (340, 60), (480, 90), (520, 70), (650, 0), (800, 110), (1200, 160), (900, 120), (0, 400)],
 )
-SHOPPING = [('tier 2 kit', 400, 5), ('cheapest plot', 900, 1), ('storage shed', 450, 1),
-            ('tier 3 kit', 1770, 12), ('storehouse', 1400, 1)]
+SHOPPING = [('tier 2 kit', 400, 5), ('cheapest plot', 900, 1), ('first two manor rooms', 1250, 1),
+            ('tier 3 kit', 1770, 12), ('ground floor whole', 2300, 1), ('second storey', 3000, 1)]
 
 
 def load(path):
