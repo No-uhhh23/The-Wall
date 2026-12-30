@@ -550,8 +550,8 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 
 
 static func _kite(tm: TownMesh, k: int) -> void:
-	var a: String = ["cloth_red", "cloth_teal", "cloth_orange", "cloth_crimson", "cloth_gold", "cloth_teal", "cloth_red"][k]
-	var b: String = ["cloth_gold", "cloth_orange", "cloth_red", "cloth_gold", "cloth_crimson", "cloth_gold", "cloth_teal"][k]
+	var a: String = ["cloth_cream", "cloth_gold", "cloth_orange", "cloth_gold", "cloth_cream", "cloth_red", "cloth_orange"][k]
+	var b: String = ["cloth_red", "cloth_orange", "cloth_gold", "cloth_red", "cloth_red", "cloth_gold", "cloth_cream"][k]
 	match k % 3:
 		0:      # a bird
 			for s: float in [-1.0, 1.0]:
@@ -841,6 +841,33 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 static func finish_beacon(root: Node3D, _reach: Reach) -> void:
 	var c := ReachPlaces.at("beacon")
 	var y := ReachShape.ground(c.x, c.y)
-	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.62, 0.3), 5.0, 48.0)
+	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.62, 0.3), 9.0, 52.0)
+	# its shine, seen from the far end of the Long Walk
+	var halo := MeshInstance3D.new()
+	halo.name = "Halo"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(17.0, 17.0)
+	halo.mesh = quad
+	var fall := Gradient.new()
+	fall.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 0.68, 1.0])
+	fall.colors = PackedColorArray([Color(1.0, 0.86, 0.58), Color(0.95, 0.55, 0.22), Color(0.36, 0.16, 0.05), Color(0.08, 0.03, 0.01), Color(0, 0, 0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = fall
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	var shine := StandardMaterial3D.new()
+	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shine.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	shine.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	shine.albedo_texture = tex
+	shine.disable_fog = true
+	halo.material_override = shine
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.position = Vector3(c.x, y + 15.5, c.y)
+	root.add_child(halo)
 	var s := Vector2(c.x - 13.0, c.y - 2.0)
 	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon"), "The Far Beacon", Vector3(c.x, 0, c.y))

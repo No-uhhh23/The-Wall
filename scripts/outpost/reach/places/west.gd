@@ -390,7 +390,7 @@ static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	body.add_child(cs)
 	root.add_child(body)
 	TownFx.light(root, at + Vector3(0, 5.2, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
-	for e: Array in [[Vector3(-13, 11, 17), Color(1.0, 0.84, 0.62), 8.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
+	for e: Array in [[Vector3(-13, 11, 17), Color(1.0, 0.84, 0.62), 17.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
 		var o := OmniLight3D.new()
 		o.position = at + e[0]
 		o.light_color = e[1]
@@ -496,7 +496,14 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 		tm.tri(wet, pa, pb, "stream", [], [])
 		var out := Vector3(cos(a), 0, sin(a))
 		var rim := float(shore.call(a)) + 0.25
-		Stones.block(tm, Kit.on(h, wet.x + out.x * rim, wet.z + out.z * rim, 0.08), Vector3(r.randf_range(0.8, 1.15), r.randf_range(0.35, 0.6), r.randf_range(0.6, 0.95)), "ancient_cut" if q % 4 else "stone_dark_cut", Vector3(r.randfn(0, 6), 90.0 - rad_to_deg(a) + r.randfn(0, 12), r.randfn(0, 6)), 5, 0.22)
+		if sin(a * 2.0 + 0.9) < 0.55:
+			Stones.block(tm, Kit.on(h, wet.x + out.x * rim, wet.z + out.z * rim, 0.08), Vector3(r.randf_range(0.8, 1.15), r.randf_range(0.35, 0.6), r.randf_range(0.6, 0.95)), "ancient_cut" if q % 4 else "stone_dark_cut", Vector3(r.randfn(0, 6), 90.0 - rad_to_deg(a) + r.randfn(0, 12), r.randfn(0, 6)), 5, 0.22)
+		if sin(a * 2.0 + 0.9) > 0.1:      # the marshy side: reeds stand out into the water
+			for n in 3:
+				var into := rim - r.randf_range(0.2, 1.9)
+				tm.herb("reeds" if n else "iris", Vector3(wet.x + out.x * into, wet.y - 0.35, wet.z + out.z * into) + Vector3(r.randfn(0, 0.2), 0, r.randfn(0, 0.2)), r.randf_range(1.0, 1.7), r.randf() * TAU, Color(0.95, 0.93, 0.85))
+		if q % 7 == 3:
+			tm.herb("lily", wet + out * (rim * r.randf_range(0.35, 0.75)) + Vector3(0, 0.02, 0), r.randf_range(0.9, 1.4), r.randf() * TAU, Color(0.95, 0.93, 0.9))
 		if q % 2 == 0:
 			var p := Kit.on(h, wet.x + out.x * (rim + 0.8), wet.z + out.z * (rim + 0.8))
 			tm.herb(["bells", "meadow", "spikes", "flowers"][r.randi() % 4], p, r.randf_range(0.9, 1.5), r.randf() * TAU, Color(0.93, 0.92, 0.9))

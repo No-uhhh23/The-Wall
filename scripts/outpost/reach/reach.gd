@@ -677,7 +677,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 				if sp == "fern" and share < 0.3:
 					sp = "heather"
 				list.append([sp, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size * 0.85), at),
-					Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.42, 0.48, 0.22), hue))])
+					Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.80, 0.72, 0.60) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.42, 0.48, 0.22), hue))])
 		a += STEP
 	for t: Array in tufts(side, a0):
 		var c: Vector2 = t[0]
@@ -692,7 +692,7 @@ static func _scatter(side: float, a0: float, list: Array, trunks: Array) -> void
 			var sp := main_kind if q % 4 else ("shrub" if main_kind != "shrub" else "fern")
 			var hue := r.randf()
 			list.append([sp, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.45, 0.95)), Vector3(p.x, S.ground(p.x, p.y) - 0.05, p.y)),
-				Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.93, 0.86, 0.72) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
+				Color(0.58, 0.40, 0.50) if sp == "heather" else (Color(0.80, 0.72, 0.60) if sp == "flower_shrub" else Color(0.27, 0.40, 0.18).lerp(Color(0.46, 0.50, 0.24), hue))])
 
 
 # ---------------------------------------------------------------- grass
