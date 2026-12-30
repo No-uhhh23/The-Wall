@@ -17,8 +17,8 @@ GZ, STX, ST0, ST1 = -1.85, 2.56, 2.95, -1.85
 TOWER = (-4.25, 3.80, 1.90)
 TAB = A(.75, 0, -.30)
 CNT = (-2.02, .42, 1.75, .56, .98)
-PINE, HONEYW, DARKW = A(.60, .54, .47), A(.47, .41, .345), A(.35, .31, .275)       # three woods, none of them red
-LIME, BOARDS = A(.56, .475, .425), A(.33, .42, .40)          # rose limewash; the boards below, painted a grey green
+PINE, HONEYW, DARKW = A(.60, .55, .49), A(.49, .435, .375), A(.44, .40, .36)       # three woods, none of them red
+LIME, BOARDS = A(.47, .395, .345), A(.45, .53, .49)          # rose limewash; the boards below, painted a grey green
 BRASS = BRASS * A(.85, .85, .9)
 STONE = A(.42, .40, .38)
 H.W, H.D, H.WU, H.DU, H.TOP, H.WINDOWS, H.UPPER, H.GZ, H.OAK, H.BRASS = W, D, WU, DU, TOP, WINDOWS, UPPER, GZ, HONEYW, BRASS
@@ -28,14 +28,14 @@ R, U = Room(W, D, 411, FL - .07, UP + .02, bulge=.018, cove=0), Room(WU, DU, 412
 # ------------------------------------------------------------------ walls, floor, rafters
 
 def shell(k):
-    def wash(V): V = A(V).reshape(-1, 3); n = noise3(V, 91, 1.1)[:, None]; m = noise3(V, 92, 3.1)[:, None]; return np.clip(LIME * (1 + .08 * n + .07 * m) * (1 - .14 * np.clip(1 - (V[:, 1:2] - 1.05) / .5, 0, 1)), 0, 1)
+    def wash(V): V = A(V).reshape(-1, 3); n = noise3(V, 91, 1.1)[:, None]; m = noise3(V, 92, 3.1)[:, None]; return np.clip(LIME * (1 + .08 * n + .07 * m) * (1 - .14 * np.clip(1 - (V[:, 1:2] - 1.05) / .5, 0, 1)) * np.where(V[:, 1:2] < .95, .12, 1), 0, 1)
     for i, s in enumerate(('front', 'back', 'left', 'right')):
         h = H.holes(s); R.wall(k, s, h, 'plaster', wash, step=.22); U.wall(k, s, H.holes(s, True), 'plaster', lambda V: wash(V) * 1.04, step=.24); o = R.inward(s); Wx = U.hd if s in ('left', 'right') else U.hw; L = D if s in ('left', 'right') else W
         u = -L                                                                  # painted boards to the window sills, a rail with a groove on them
         while u < L - .01:
             w = min(k.u(.13, .20), L - u); c = u + w / 2; u += w
             if s == 'front' and abs(c) < DW / 2 + .10: continue
-            a = R.pt(s, [c, c], [FL - .02, 1.04], .018); k.board(a[0], a[1], w - .005, .028, 'oldwood', up=o, wear=.8, tint=BOARDS * k.u(.90, 1.10), cross=1, step=.35)
+            a = R.pt(s, [c, c], [FL - .02, 1.04], .018); k.board(a[0], a[1], w - .002, .028, 'oldwood', up=o, wear=.8, tint=BOARDS * k.u(.90, 1.10), cross=1, step=.35)
         for a_, b_ in (((-L, -DW / 2 - .10), (DW / 2 + .10, L)) if s == 'front' else ((-L, L),)):
             for y, w, t in ((1.06, .075, .06), (.14, .16, .045)): a = R.pt(s, [a_, b_], [y] * 2, .03); k.board(a[0], a[1], w, t, 'oldwood', up=o, wear=1.2, tint=BOARDS * .82, cross=2)
         us = {'front': (-1.02 - 1.0, -.85, .85, 2.62), 'back': (-3.55, -2.68, -1.32, 1.32, 2.68, 3.55), 'left': (-3.5, -2.68, -1.32, 1.6), 'right': (-3.5, -1.32, 1.32, 3.5)}[s]
@@ -63,7 +63,7 @@ def floor(k):
     k.block((0, FL - .07, 0), (2 * W + .7, .02, 2 * D + .7), 'oldwood', wear=0, tint=(.10, .09, .08), step=3., cross=0); x = -W - .02
     while x < W:
         w = min(k.u(.17, .27), W + .02 - x); z = -D - .02; c = x + w / 2; x += w
-        while z < D: l = min(k.u(1.4, 2.8), D + .02 - z); k.board((c, FL - .024, z + .002), (c, FL - .024, z + l - .002), w - .005, .045, 'oldwood', wear=1.0, tint=PINE * k.u(.70, .86), step=.28, cross=2, back=False); z += l
+        while z < D: l = min(k.u(1.4, 2.8), D + .02 - z); k.board((c, FL - .024, z + .002), (c, FL - .024, z + l - .002), w - .0015, .045, 'oldwood', wear=1.0, tint=PINE * k.u(.70, .86), step=.28, cross=2, back=False); z += l
     ragrug(k, (TAB[0] - .1, FL + .002, TAB[2] + .35), 1.55); g = k.r
     for i in range(120):
         a, q = g.uniform(0, 6.283), g.uniform(.5, 1.5); p = A(TAB[0] + np.cos(a) * q * 1.1, FL + .024 if q < 1.4 else FL + .004, TAB[2] + .3 + np.sin(a) * q); t = dye(g.random()) * 1.1; b = g.uniform(0, 6.283)
@@ -180,8 +180,8 @@ def table(k):
             with k.at((-.72 + i * .30, .285, -.26), yaw=k.u(-3, 3)): bolt(k, .52, .080, dye(.15 + .17 * i), 'damask' if i % 2 else 'linen')
         with k.at((.80, .20, .02)): basket(k, (0, 0, 0), .15, .17, 'wool')
         # the cloth being cut: from the left edge to the middle, over the front in folds to the floor
-        u = np.linspace(-.92, -.04, 24)[None]; v = np.r_[np.linspace(-.44, .47, 12), .50, .515, .52, .52, .522, .53, .56, .62, .70]; yy = np.r_[np.full(12, .006), .002, -.02, -.10, -.30, -.52, -.70, -.84, -.885, -.89]; fold = np.r_[np.zeros(13), .1, .35, .7, .9, 1, 1, 1, 1]
-        sx = 1 - .16 * fold[:, None]; P = np.stack([-.48 + (u + .48) * sx, h + yy[:, None] + (fold == 0)[:, None] * .004 * noise3(np.stack(np.broadcast_arrays(u, 0 * u, v[:, None]), -1).reshape(-1, 3), 5, 4.).reshape(len(v), 24), v[:, None] + fold[:, None] * .030 * np.sin(u * 34) + 0 * u], -1); k.sheet(P, 'linen', tint=WOAD * 1.35, thick=.006)
+        u = np.linspace(-.92, -.04, 60)[None]; v = np.r_[np.linspace(-.44, .47, 12), .50, .515, .52, .52, .522, .53, .56, .62, .70]; yy = np.r_[np.full(12, .006), .002, -.02, -.10, -.30, -.50, -.66, -.76, -.81, -.83]; fold = np.r_[np.zeros(13), .06, .22, .55, .85, 1, 1.1, 1.15, 1.2]
+        q = u + .035 * np.sin(u * 9 + 1); wave = .034 * np.sin(q * 31) + .016 * np.sin(q * 57 + 2); sx = 1 - .20 * fold[:, None]; P = np.stack([-.48 + (u + .48) * sx + .010 * fold[:, None] * np.cos(q * 31), h + yy[:, None] * (1 + .03 * np.sin(u * 5 + 1)) + (fold == 0)[:, None] * .005 * noise3(np.stack(np.broadcast_arrays(u, 0 * u, v[:, None]), -1).reshape(-1, 3), 5, 4.).reshape(len(v), 60), v[:, None] + fold[:, None] * (.022 + wave) + 0 * u], -1); k.sheet(P, 'linen', tint=WOAD * 1.25, thick=.007)
         chalk = A(.62, .62, .58)                                                # pattern pieces: a sleeve, a bodice, a collar
         for c, s, pts in (((-.70, -.14), 1., [(-.14, -.20), (.10, -.24), (.17, -.05), (.10, .20), (-.02, .24), (-.12, .18), (-.17, -.04)]), ((-.30, -.02), 1., [(-.12, -.28), (.02, -.24), (.13, -.27), (.15, -.02), (.11, .24), (-.12, .25), (-.10, .0)]), ((-.66, .28), .7, [(-.18, -.06), (.18, -.06), (.24, .05), (0, .10), (-.24, .05)])): q = A(pts + pts[:1]) * s + c; [k.tube([(a_[0], y + .013, a_[1]), (b_[0], y + .013, b_[1])], .0021, 'linen', 4, n=3, tint=chalk) for a_, b_ in zip(q[:-1], q[1:])]
         with k.at((-.30, y + .012, .12), yaw=38): shears(k, .34)
@@ -195,10 +195,10 @@ def table(k):
         k.board((.18, y + .035, .285), (.72, y + .035, .285), .05, .04, 'oldwood', tint=HONEYW * .75)
         with k.at(c, pitch=-53):
             k.block((0, 0, -.045), (.60, .40, .030), 'oldwood', tint=HONEYW * .62, r=.008, cross=4); k.block((0, 0, -.022), (.575, .375, .022), 'fleece' if False else 'linen', tint=A(.26, .22, .20), r=.010, cross=4)
-            q = np.linspace(-.262, .262, 45); wd = .072 + .004 * np.cos(q * 22); S = lambda e, z: np.c_[q, wd * e, np.full(45, z)]      # the strap: two layers of thick hide, its edge blackened
-            for z0, z1, g_, t in ((-.012, -.007, 1.05, A(.26, .165, .095)), (-.0065, 0., 1., A(.40, .255, .145))): V = np.concatenate([S(-g_, z0), S(-g_, z1 - .002), S(-g_ * .985, z1), S(g_ * .985, z1), S(g_, z1 - .002), S(g_, z0)]); F = quads(6, 45); k.add(V, F, np.c_[V[:, 0], V[:, 1] + V[:, 2]], 'leather', np.repeat(A([t * .35, t * .45, t, t, t * .45, t * .35]), 45, 0), flip=None, crease=35.)
-            for sx in (-1, 1): k.block((sx * .268, 0, .008), (.026, .30, .022), 'metal', tint=SOOT * 1.7, r=.004, along=1); [k.ball((sx * .268, sy * .115, .021), (.013, .013, .007), 'metal', 2, BRASS) for sy in (-1, 1)]
-            for s in (-1, 1): k.tube([(a, .062 * s + .002 * np.cos(a * 22), .0003) for a in np.linspace(-.24, .24, 25)], .0012, 'leather', 4, n=25, tint=A(.16, .10, .06), caps=False)      # the creased line along each edge
+            q = np.linspace(-.262, .262, 61); t_ = np.clip((q + .212) / .412, 0, 1); wd = .072 + .003 * np.cos(q * 22); seam = .020 * np.sin(t_ * 2 * np.pi) + .015; o = np.ones(61)      # two hides: the darker one runs on under the lighter, the seam holds them (seam_station.gd, hole)
+            for lo, hi, z0, z1, t in ((-wd * .96, wd, -.012, -.0042, A(.17, .115, .080)), (-wd, seam, -.0042, 0., A(.27, .185, .125))): S = lambda y_, z: np.c_[q, y_, z * o]; V = np.concatenate([S(lo, z0), S(lo, z1 - .0016), S(lo + .002, z1), S(hi - .002, z1), S(hi, z1 - .0016), S(hi, z0)]); F = quads(6, 61); k.add(V, F, np.c_[V[:, 0], V[:, 1] + V[:, 2]] * 1.8, 'leather', np.repeat(A([t * .35, t * .45, t, t, t * .45, t * .35]), 61, 0), flip=None, crease=35.)
+            for sx in (-1, 1): k.board((sx * .268, -.155, .008), (sx * .268, .155, .008), .030, .024, 'oldwood', up=(0, 0, 1), wear=1.6, tint=DARKW * .8, cross=3); [k.ball((sx * .268, sy * .115, .021), (.012, .012, .006), 'metal', 2, BRASS) for sy in (-1, 1)]
+            for s in (-1, 1): k.tube([(a, .062 * s + .002 * np.cos(a * 22), .0003 if s < 0 else -.0039) for a in np.linspace(-.24, .24, 25)], .0012, 'leather', 4, n=25, tint=A(.16, .10, .06), caps=False)      # the creased line along each edge
         for i in range(3):
             with k.at((.80 + .0 * i, y + .015, .10 + i * .05), yaw=168 + 6 * i): awl(k, .06 + .02 * i)
 

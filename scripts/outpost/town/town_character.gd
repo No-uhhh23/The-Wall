@@ -368,9 +368,10 @@ static func _tailor(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var long := 3.0 + 0.55 * ((k * 2) % 3)
 		var half := 0.40 / tr
 		var flap := k * 1.7
-		J.cloth(tm, 7, 9, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_blue", "cloth_purple"][k], 0, Vector2(0.80, long), func(u: float, v: float) -> Vector3:
+		J.cloth(tm, 18, 9, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_blue", "cloth_purple"][k], 0, Vector2(0.80, long), func(u: float, v: float) -> Vector3:
 			var a := mid_a - (u - 0.5) * 2.0 * half * (1.0 - 0.10 * v)
-			var rr := tr + 0.07 + 0.10 * v * v + 0.045 * v * sin(u * 8.0 + flap)
+			var fall := 0.35 + 0.65 * smoothstep(0.0, 0.5, v)
+			var rr := tr + 0.10 + 0.10 * v * v + fall * (0.040 * sin(u * 15.0 + flap + 0.6 * v) + 0.022 * sin(u * 31.0 + flap * 2.0))
 			return c + Vector3(cos(a) * rr, high - long * v - 0.05 * sin(u * PI) * v, sin(a) * rr))
 		var bar := []
 		for q in 5:
@@ -378,6 +379,16 @@ static func _tailor(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			bar.append(c + Vector3(cos(a) * (tr + 0.08), high + 0.02, sin(a) * (tr + 0.08)))
 		tm.tube(bar, _even(5, 0.035), "timber_old", 6)
 	_tailor_front(b, r)
+	# the great shears on the upper wall, and a quilt airing out of the window
+	var wall := b.hd + b.jetty
+	var pin := Vector3(b.door_x + 0.15, 4.70, wall + 0.12)
+	for s: float in [-1.0, 1.0]:
+		var way := Vector3(sin(0.30) * s, cos(0.30), 0)
+		var over := Vector3(way.y, -way.x, 0)
+		p.tube([pin - way * 0.15, pin + way * 0.10, pin + way * 0.55, pin + way * 1.05], [0.07, 0.085, 0.06, 0.012], "steel", 6)
+		p.tube([pin, pin - way * 0.30, pin - way * 0.42 - over * s * 0.03], [0.06, 0.045, 0.04], "brass", 7)
+		_hoop(p, pin - way * 0.62 - over * s * 0.05, 0.20, 0.042, "brass", 2, 6, 16)
+	_disc(p, pin + Vector3(0, 0, 0.05), 0.07, 0.05, "brass", 12)
 	# the dye yard behind the turret
 	p.push_at(Vector3(-b.hw, 0, 0), -90.0)
 	tm.push_at(Vector3(-b.hw, 0, 0), -90.0)

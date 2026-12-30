@@ -5,8 +5,10 @@ sys.path[:0] = [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__f
 from smithing import *
 
 MADDER, WOAD, WELD, PLUMC, MOSS, OAT, RUST, TEALC, ROSEC, SLATE = A(.40, .10, .09), A(.10, .17, .32), A(.50, .36, .10), A(.25, .11, .24), A(.18, .27, .14), A(.52, .47, .37), A(.42, .20, .08), A(.10, .27, .28), A(.48, .24, .24), A(.21, .23, .27)
+MADDER, WOAD, WELD, PLUMC, MOSS, OAT, RUST, TEALC, ROSEC, SLATE = [(c * .66 + c.mean() * .34) * .92 for c in (MADDER, WOAD, WELD, PLUMC, MOSS, OAT, RUST, TEALC, ROSEC, SLATE)]      # wool and plants, not paint
 # the shelf of cloth goes round the dyer's wheel: madder to rose to weld to moss to teal to woad to plum
 WHEEL = [A(.30, .06, .07), MADDER, A(.46, .16, .12), ROSEC, RUST, A(.50, .28, .10), WELD, A(.40, .36, .13), MOSS, A(.13, .28, .19), TEALC, A(.12, .25, .36), WOAD, A(.12, .12, .28), PLUMC, A(.36, .16, .30)]
+WHEEL = [(c * .84 + c.mean() * .16) * 1.12 for c in WHEEL]
 def dye(t): t = np.clip(t, 0, 1) * (len(WHEEL) - 1); i = int(min(t, len(WHEEL) - 2)); return lerp(WHEEL[i], WHEEL[i + 1], t - i)
 TAN, PALEHIDE = A(.42, .27, .15), A(.52, .40, .27)
 
@@ -175,7 +177,7 @@ def button(k, p, r=.012, tint=BRASS, mat='glaze', up=(0, 1, 0)):
 def shade(k, p, r=.24, h=.24, tint=ROSEC, power=16, chain_to=None):
     """A lamp under a pleated cloth shade, hanging at p (the shade's middle)."""
     with k.at(p):
-        loft(k, [(h / 2, r * .42, r * .42), (h * .2, r * .66, r * .66), (-h * .3, r * .95, r * .95), (-h / 2, r, r)], 'linen', A(tint) * 1.25, 48, 10, folds=16, deep=lambda q: .022 + 0 * q, emit=.40); loft(k, [(-h / 2, r * .985, r * .985), (h / 2, r * .40, r * .40)], 'linen', A(tint) * 1.6, 48, 2, arc=(6.283, 0), emit=.55)
+        loft(k, [(h / 2, r * .42, r * .42), (h * .2, r * .66, r * .66), (-h * .3, r * .95, r * .95), (-h / 2, r, r)], 'linen', A(tint) * 1.25, 48, 10, folds=16, deep=lambda q: .022 + 0 * q, emit=.17); loft(k, [(-h / 2, r * .985, r * .985), (h / 2, r * .40, r * .40)], 'linen', A(tint) * 1.6, 48, 2, arc=(6.283, 0), emit=.26)
         for y, q in ((h / 2, .42), (-h / 2, 1.)): k.tube(around(r * q, r * q, y, n=33, grow=1.01), .007, 'metal', 6, n=33, tint=BRASS, caps=False, flip=None)
         for i in range(24): a = i / 24 * 6.283; k.ball((np.sin(a) * r, -h / 2 - .022, np.cos(a) * r), (.007, .015, .007), 'linen', 1, WELD)
         for a in (0, 2.094, 4.189): k.tube([(np.sin(a) * r * .42, h / 2, np.cos(a) * r * .42), (0, h / 2 + .06, 0)], .004, 'metal', 5, n=3, tint=BRASS)

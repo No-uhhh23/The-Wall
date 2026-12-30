@@ -171,6 +171,11 @@ func _thread(lit: SurfaceTool, dark: SurfaceTool, i: int, loose: float) -> void:
 	var b := hole(i + 1)
 	var pts := PackedVector2Array()
 	var up := (b - a).orthogonal().normalized() * -1.0
+	var along := (b - a) * 0.10      # each stitch stands by itself, aslant over the edge it holds
+	a += along - up * 0.0026
+	b += up * 0.0026 - along
+	for e: Vector2 in [a, b]:        # where it sinks into the hide
+		_ribbon(dark, PackedVector2Array([e - along * 0.8, e + along * 0.8]), 0.0044, Color(0.05, 0.03, 0.02, 0.55))
 	for q in 15:
 		var t := q / 14.0
 		var bow := maxf(loose, 0.0) * LOOP * 4.0 * t * (1.0 - t)
@@ -186,8 +191,8 @@ func _thread(lit: SurfaceTool, dark: SurfaceTool, i: int, loose: float) -> void:
 				var m := a.lerp(b, e)
 				_ribbon(dark, PackedVector2Array([m + up * s * 0.004, m + up * s * (0.020 + 0.006 * sin(e * 9.0)) + (b - a) * 0.08]), 0.0012, Color(0.05, 0.025, 0.015, 0.7 * deep))
 	_ribbon(dark, low, 0.0032, Color(0.05, 0.03, 0.02, 0.6))
-	_ribbon(lit, pts, 0.0026, THREAD * Color(0.62, 0.58, 0.52))
-	_ribbon(lit, pts, 0.0011, THREAD, 0.0007)
+	_ribbon(lit, pts, 0.0031, THREAD * Color(0.62, 0.58, 0.52))
+	_ribbon(lit, pts, 0.0014, THREAD, 0.0008)
 	for q in range(1, 14):      # the twist in it
 		var d := (pts[q + 1] - pts[q - 1]).normalized()
 		_ribbon(lit, PackedVector2Array([pts[q] - d * 0.0012 - d.orthogonal() * 0.0024, pts[q] + d * 0.0012 + d.orthogonal() * 0.0024]), 0.0004, THREAD * Color(0.42, 0.38, 0.32))
