@@ -47,7 +47,7 @@ const SIGHTS := {
 		["wonder_link", 37.0, -10.1, 5.0, 82.0, Vector2(14, 36), 0.0, 0.8, true],
 		["wonder_link", 40.0, -9.2, 5.0, 24.0, Vector2(80, 6), 0.0, 0.7, true]],
 	# A line of people turned to cinder on their way to the gate. The last one is very large.
-	"ashen": [["place_ash_kneel", 78.0, -15.0, 14.0, 0.0, Vector2(6, 0), 0.10, 0.0],
+	"ashen": [["place_ash_kneel", 66.0, -21.0, 15.0, 0.0, Vector2(6, 0), 0.10, 0.0],
 		["place_ash_trudge", 24.0, 6.6, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_child", 25.5, 8.2, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
 		["place_ash_carry", 30.0, 7.0, 1.7, 14.0, Vector2(3, 2), 0.05, 0.0],
@@ -57,15 +57,15 @@ const SIGHTS := {
 		["place_ash_shield", 53.0, 7.2, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
 		["place_ash_kneel", 61.0, 9.0, 1.7, 20.0, Vector2(0, 0), 0.05, 0.0]],
 	# Broken ground that never fell, a stair of it, and one who climbed to the top and stayed.
-	"shimmer": [["wonder_sky_stone", 40.0, 15.0, 0.85, 30.0, Vector2(4, -7), 0.0, 5.5, true],
-		["wonder_sky_stone", 52.0, 7.5, 1.2, 110.0, Vector2(-3, 5), 0.0, 10.5, true],
-		["wonder_sky_stone", 66.0, -2.0, 1.6, 200.0, Vector2(5, 3), 0.0, 16.5, true],
-		["wonder_sky_stone", 84.0, -12.0, 2.1, 290.0, Vector2(-2, -4), 0.0, 23.0, true],
-		["wonder_sky_stone", 112.0, 6.0, 4.6, 40.0, Vector2.ZERO, 0.0, 31.0, true],
-		["wonder_onlooker2", 112.0, 6.0, 9.5, -4.0, Vector2(2, 0), 0.0, 31.5, true],
-		["wonder_onlooker1", 86.0, -11.0, 1.8, 165.0, Vector2(6, 0), 0.0, 23.2, true],
-		["wonder_sky_stone", 100.0, 48.0, 1.8, 70.0, Vector2(8, 5), 0.0, 24.0, true],
-		["wonder_sky_stone", 128.0, -52.0, 2.6, 160.0, Vector2(-5, 7), 0.0, 38.0, true]],
+	"shimmer": [["wonder_sky_stone", 34.0, 13.0, 0.9, 30.0, Vector2(4, -7), 0.0, 9.0, true],
+		["wonder_sky_stone", 43.0, 6.0, 1.4, 110.0, Vector2(-3, 5), 0.0, 14.0, true],
+		["wonder_sky_stone", 56.0, -5.0, 2.0, 200.0, Vector2(5, 3), 0.0, 20.0, true],
+		["wonder_sky_stone", 74.0, -20.0, 2.8, 290.0, Vector2(-2, -4), 0.0, 27.0, true],
+		["wonder_sky_stone", 98.0, 6.0, 6.4, 40.0, Vector2.ZERO, 0.0, 35.0, true],
+		["wonder_onlooker2", 98.0, 6.0, 14.0, -4.0, Vector2(2, 0), 0.0, 36.0, true],
+		["wonder_onlooker1", 75.0, -19.0, 2.6, 165.0, Vector2(6, 0), 0.0, 27.4, true],
+		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 24.0, true],
+		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 42.0, true]],
 	# Two giants who hold up a doorway with nothing behind it.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 7.0, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hammer", 58.0, 27.0, 6.5, 40.0, Vector2(0, 14), 0.10, 0.0]],
@@ -148,7 +148,7 @@ static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 	var out := []
 	for spawn in all:
 		for p: Array in all[spawn]:
-			if p[1].origin.y - gen.height_at(p[1].origin.x, p[1].origin.z) < 4.0:
+			if p[1].origin.y - gen.height_at(p[1].origin.x, p[1].origin.z) < 14.0:
 				out.append([Vector2(p[1].origin.x, p[1].origin.z), float(p[2]) + 1.5, float(p[2]) * 0.5])
 	return out
 
