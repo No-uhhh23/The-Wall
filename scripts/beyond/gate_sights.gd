@@ -13,7 +13,7 @@ const SEEN := 1500.0        # metres
 const RAISED := 1700.0      # and from where they are built
 
 ## Each piece: [sculpt, metres ahead of the gate, metres to the right, size, turn from facing the gate (degrees),
-## leaning (degrees), sunk (share of its height), lifted off the ground (metres)].
+## leaning (degrees), sunk (share of its height), lifted off the ground (metres), true to stand exactly there].
 const SIGHTS := {
 	# Two robed watchers with bowed heads, and a hand that did not make it out of the hill.
 	"verdant": [["wonder_onlooker0", 70.0, -31.0, 15.0, 16.0, Vector2(2, -3), 0.05, 0.0],
@@ -24,44 +24,46 @@ const SIGHTS := {
 		["wonder_onlooker3", 39.0, -7.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
 		["wonder_onlooker1", 43.0, 9.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
-	"deepwood": [["far_beast_skull", 78.0, 8.0, 2.9, -12.0, Vector2(6, 4), 0.10, 0.0],
-		["wonder_onlooker1", 52.0, -19.0, 2.3, 150.0, Vector2(0, 2), 0.03, 0.0],
-		["wonder_onlooker3", 58.0, -13.0, 2.0, 165.0, Vector2(0, -2), 0.03, 0.0],
-		["wonder_onlooker2", 55.0, 22.0, 2.5, 200.0, Vector2(2, 0), 0.03, 0.0]],
+	"deepwood": [["far_beast_skull", 88.0, 6.0, 5.6, -10.0, Vector2(8, 4), 0.09, 0.0],
+		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
+		["wonder_onlooker3", 60.0, -14.0, 3.1, 165.0, Vector2(0, -2), 0.03, 0.0],
+		["wonder_onlooker2", 54.0, 20.0, 3.9, 200.0, Vector2(2, 0), 0.03, 0.0]],
 	# Swords, one for each of a rank that never came back down.
-	"frost": [["giant_sword", 62.0, -21.0, 6.2, 25.0, Vector2(7, -8), 0.12, 0.0],
-		["giant_sword", 84.0, 17.0, 8.4, -20.0, Vector2(-5, 6), 0.10, 0.0],
-		["giant_sword", 112.0, -14.0, 7.2, 60.0, Vector2(4, 13), 0.16, 0.0],
-		["giant_sword", 138.0, 34.0, 10.5, 5.0, Vector2(-3, -5), 0.08, 0.0]],
+	"frost": [["giant_sword", 58.0, -20.0, 8.0, 25.0, Vector2(7, -8), 0.12, 0.0],
+		["giant_sword", 82.0, 18.0, 9.5, -20.0, Vector2(-5, 6), 0.10, 0.0],
+		["giant_sword", 104.0, -8.0, 8.5, 60.0, Vector2(4, 13), 0.16, 0.0],
+		["giant_sword", 126.0, 36.0, 12.5, 5.0, Vector2(-3, -5), 0.08, 0.0]],
 	# Hands, reaching up out of the fen.
-	"mire": [["giant_hand", 48.0, 17.0, 3.4, 20.0, Vector2(-10, 12), 0.10, 0.0],
-		["giant_hand", 66.0, -20.0, 5.2, -35.0, Vector2(12, -8), 0.14, 0.0],
-		["giant_hand", 88.0, 10.0, 7.4, 70.0, Vector2(-16, -6), 0.12, 0.0],
-		["giant_hand", 74.0, 36.0, 2.6, -80.0, Vector2(22, 4), 0.10, 0.0]],
+	"mire": [["giant_hand", 50.0, 19.0, 6.5, 20.0, Vector2(-10, 12), 0.10, 0.0],
+		["giant_hand", 72.0, -20.0, 11.0, -35.0, Vector2(12, -8), 0.14, 0.0],
+		["giant_hand", 98.0, 12.0, 15.0, 70.0, Vector2(-16, -6), 0.12, 0.0],
+		["giant_hand", 80.0, 46.0, 7.0, -80.0, Vector2(22, 4), 0.10, 0.0]],
 	# A chain nobody could have forged, running off under the sand, and the one who wore it.
-	"sunscar": [["wonder_link", 40.0, -15.0, 6.0, 10.0, Vector2(62, 0), 0.0, 1.4],
-		["wonder_link", 45.0, -13.0, 6.0, 80.0, Vector2(8, 60), 0.0, 1.0],
-		["wonder_link", 50.5, -10.5, 6.0, 20.0, Vector2(70, 10), 0.0, 1.0],
-		["wonder_link", 56.0, -8.0, 6.0, 95.0, Vector2(20, 48), 0.0, 0.6],
-		["place_leviathan_skull", 82.0, 10.0, 6.4, 14.0, Vector2(8, -6), 0.14, 0.0]],
+	"sunscar": [["place_leviathan_skull", 72.0, -6.0, 12.0, 12.0, Vector2(8, -6), 0.10, 0.0],
+		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
+		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
+		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
+		["wonder_link", 34.0, -11.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true],
+		["wonder_link", 37.0, -10.1, 5.0, 82.0, Vector2(14, 36), 0.0, 0.8, true],
+		["wonder_link", 40.0, -9.2, 5.0, 24.0, Vector2(80, 6), 0.0, 0.7, true]],
 	# A line of people turned to cinder on their way to the gate. The last one is very large.
-	"ashen": [["place_ash_kneel", 118.0, 6.0, 11.0, 0.0, Vector2(6, 0), 0.10, 0.0],
-		["place_ash_trudge", 24.0, 6.6, 1.0, 8.0, Vector2(4, 0), 0.05, 0.0],
-		["place_ash_child", 25.5, 8.2, 1.0, -6.0, Vector2.ZERO, 0.05, 0.0],
-		["place_ash_carry", 30.0, 7.0, 1.0, 14.0, Vector2(3, 2), 0.05, 0.0],
-		["place_ash_back", 35.0, 8.4, 1.0, 0.0, Vector2(0, 3), 0.05, 0.0],
-		["place_ash_staff", 40.0, 6.8, 1.0, -9.0, Vector2(5, 0), 0.05, 0.0],
-		["place_ash_ahead", 46.0, 8.6, 1.0, 5.0, Vector2(2, -2), 0.05, 0.0],
-		["place_ash_shield", 53.0, 7.2, 1.0, 0.0, Vector2(4, 0), 0.05, 0.0],
-		["place_ash_kneel", 61.0, 9.0, 1.0, 20.0, Vector2(0, 0), 0.05, 0.0]],
+	"ashen": [["place_ash_kneel", 78.0, -15.0, 14.0, 0.0, Vector2(6, 0), 0.10, 0.0],
+		["place_ash_trudge", 24.0, 6.6, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
+		["place_ash_child", 25.5, 8.2, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
+		["place_ash_carry", 30.0, 7.0, 1.7, 14.0, Vector2(3, 2), 0.05, 0.0],
+		["place_ash_back", 35.0, 8.4, 1.7, 0.0, Vector2(0, 3), 0.05, 0.0],
+		["place_ash_staff", 40.0, 6.8, 1.7, -9.0, Vector2(5, 0), 0.05, 0.0],
+		["place_ash_ahead", 46.0, 8.6, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
+		["place_ash_shield", 53.0, 7.2, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0],
+		["place_ash_kneel", 61.0, 9.0, 1.7, 20.0, Vector2(0, 0), 0.05, 0.0]],
 	# Faces hanging in the air, each looking at whoever comes out.
-	"shimmer": [["place_mask0", 58.0, -22.0, 4.2, 14.0, Vector2(-6, 8), 0.0, 11.0],
-		["place_mask1", 80.0, 15.0, 6.4, -9.0, Vector2(-8, -5), 0.0, 17.0],
-		["place_mask2", 104.0, -12.0, 5.0, 4.0, Vector2(-4, 12), 0.0, 25.0],
-		["place_mask0", 128.0, 40.0, 7.5, -14.0, Vector2(-6, -10), 0.0, 20.0]],
+	"shimmer": [["place_mask0", 56.0, -19.0, 8.5, 14.0, Vector2(-6, 8), 0.0, 15.0],
+		["place_mask1", 78.0, 21.0, 13.0, -9.0, Vector2(-8, -5), 0.0, 22.0],
+		["place_mask2", 110.0, -2.0, 11.0, 4.0, Vector2(-4, 12), 0.0, 34.0],
+		["place_mask0", 124.0, 60.0, 14.0, -14.0, Vector2(-6, -10), 0.0, 28.0]],
 	# Two giants who hold up a doorway with nothing behind it.
-	"stonehorn": [["place_door_frame", 86.0, 0.0, 4.3, 0.0, Vector2(3, 2), 0.05, 0.0],
-		["giant_hammer", 60.0, 24.0, 4.2, 40.0, Vector2(0, 14), 0.10, 0.0]],
+	"stonehorn": [["place_door_frame", 92.0, 4.0, 7.0, 0.0, Vector2(3, 2), 0.05, 0.0],
+		["giant_hammer", 58.0, 27.0, 6.5, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
 
 const FLOATING: Array[String] = ["place_mask0", "place_mask1", "place_mask2"]
@@ -86,7 +88,8 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 		i += 1
 		var size: float = float(p[3]) * ([0.85, 1.2, 1.0][i % 3] if again else 1.0)
 		var wide := size * (3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" else 1.0) + 0.6
-		var spot := _spot(gen, at, at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0)), wide, clear, float(p[7]) > 4.0)
+		var want := at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
+		var spot := Vector3(want.x, gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, float(p[7]) > 4.0, size)
 		if not spot.is_finite():
 			continue
 		var turn := face * Basis(Vector3.UP, PI + deg_to_rad(-float(p[4]) - 6.0 if again else float(p[4]))) * Basis.from_euler(Vector3(deg_to_rad(p[5].x), 0, deg_to_rad(p[5].y)))
@@ -95,10 +98,10 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 
 
 ## The best ground near `want`: level, dry, off the trails and clear of what stands there.
-static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float, clear: Array, floats: bool) -> Vector3:
+static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float, clear: Array, floats: bool, size: float) -> Vector3:
 	var best := Vector3.INF
 	var least := INF
-	for i in 60:
+	for i in 110:
 		var q := want + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i) * clampf(wide * 0.5, 1.0, 3.4)
 		if Vector2(q.x - gate.x, q.z - gate.z).length() < 19.0 + wide:
 			continue
@@ -116,6 +119,13 @@ static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float
 			var d := (c[0] as Vector2).distance_to(Vector2(q.x, q.z))
 			if d < float(c[1]) + wide and (c[0] as Vector2).distance_to(Vector2(gate.x, gate.z)) > 6.0:
 				bad += 60.0
+		if bad < least and size > 2.0:      # a hill between it and the gate would hide it
+			var eye := gate.y + 2.0
+			var steepest := -INF
+			for k in range(1, 9):
+				var f := k / 10.0
+				steepest = maxf(steepest, (gen.height_at(lerpf(gate.x, q.x, f), lerpf(gate.z, q.z, f)) - eye) / f)
+			bad += clampf((steepest + eye - low) / size - 0.6, 0.0, 3.0) * 25.0
 		if bad < least:
 			least = bad
 			best = Vector3(q.x, lerpf(low, gen.height_at(q.x, q.z), 0.4), q.z)
@@ -157,7 +167,17 @@ static func openings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 
 static func _material(what: String, region: String) -> Material:
 	if what in ["giant_sword", "wonder_link", "giant_hammer"]:
-		return Monuments.iron_material({"frost": Color(0.80, 0.86, 0.94), "sunscar": Color(0.72, 0.60, 0.46)}.get(region, Color(0.34, 0.36, 0.26)))
+		if region != "frost":
+			return Monuments.iron_material({"sunscar": Color(0.72, 0.60, 0.46)}.get(region, Color(0.34, 0.36, 0.26)))
+		if not _stones.has("steel"):      # rimed steel: no rust in this cold
+			var steel: ShaderMaterial = Monuments.iron_material().duplicate()
+			steel.set_shader_parameter("base", Color(0.44, 0.50, 0.58))
+			steel.set_shader_parameter("band", Color(0.26, 0.33, 0.42))
+			steel.set_shader_parameter("dust", Color(0.84, 0.91, 0.98))
+			steel.set_shader_parameter("dust_amount", 0.85)
+			steel.set_shader_parameter("buried", 6.0)
+			_stones["steel"] = steel
+		return _stones["steel"]
 	if what in ["far_beast_skull", "place_leviathan_skull"]:
 		return Monuments.bone_material()
 	return stone(region)

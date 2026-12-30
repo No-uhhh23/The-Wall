@@ -7,7 +7,7 @@ extends SceneTree
 ##   --views=out,down,on,back,side   ahead over your shoulder; down at the court; 45 m along; back at the gate; along the crag
 ##   --size=960x540
 ##   --serve=DIR   stays open: reads DIR/jobs.txt, one a line, and writes DIR/done:
-##                 shoot NAME VIEW HOUR | at NAME X,Z,UP,YAW,PITCH HOUR | shader res://... (reads it again) | run /tmp/x.gd (its static run(tree)) | quit
+##                 shoot NAME VIEW HOUR | at NAME X,Z,UP,YAW,PITCH HOUR | gate SPAWN (moves there) | shader res://... (reads it again) | run /tmp/x.gd (its static run(tree)) | quit
 class Land extends Node3D:
 	var gen; var player; var terrain; var rim_land; var scatter; var spawns_root; var ready_to_play := true
 
@@ -20,6 +20,7 @@ var air: BeyondAtmosphere
 var cover: BeyondGroundCover
 var wall: TheWall
 var marker: Marker3D
+var _t: BeyondTerrain
 var _hour := -1.0
 
 
@@ -67,18 +68,42 @@ func go() -> void:
 	land.add_child(lakes)
 	wall = TheWall.attach_back(land, land.gen)
 	wall.finish_now()
+	_t = t
+	await stand_at(StringName(args.gate))
+	DayNight.attach(land)
+	air = BeyondAtmosphere.attach(land)
+	cam = Camera3D.new()
+	cam.far = 6000.0
+	cam.fov = 70.0
+	land.add_child(cam)
+	cam.make_current()
+	ArtStyle.add_post(cam)
+	print("ARRIVE built %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	for hour: String in args.hours.split(","):
+		for v: String in args.views.split(","):
+			await shoot("%s_%s_%s" % [args.gate, v, hour], v, float(hour))
+	if args.has("serve"):
+		await _serve(args.serve)
+	OS.kill(OS.get_process_id())
+
+
+## Builds the gate and what grows round it, and clears away the gate before.
+func stand_at(spawn: StringName) -> void:
+	for old in [marker, land.scatter, cover, land.get_node_or_null("Sights")]:
+		if old:
+			old.free()
+	args.gate = String(spawn)
 	marker = Marker3D.new()
-	var spawn := StringName(args.gate)
 	marker.name = String(spawn)
 	marker.position = land.gen.arrivals[spawn][0]
 	marker.rotation.y = land.gen.arrivals[spawn][1]
 	land.add_child(marker)
-	p.position = marker.position
+	land.player.position = marker.position
 	var arch := BeyondArch.new()
 	arch.position = Vector3(0, 0, BeyondWorldGen.GATE_BACK)
 	arch.rotation.y = PI
 	marker.add_child(arch)
-	await arch.build(spawn, land.gen, t.material)
+	await arch.build(spawn, land.gen, _t.material)
 	var clear := [[Vector2(marker.position.x, marker.position.z), 30.0, 9.5]]
 	var ahead := {spawn: Sights.plan(spawn, land.gen, [])}
 	clear.append_array(Sights.clearings(ahead))
@@ -93,22 +118,7 @@ func go() -> void:
 	land.add_child(things)
 	land.scatter = things
 	await things.build(land.gen, clear + Sights.openings(ahead, land.gen), marker.position)
-	DayNight.attach(land)
-	air = BeyondAtmosphere.attach(land)
 	cover = BeyondGroundCover.attach(land, clear)
-	cam = Camera3D.new()
-	cam.far = 6000.0
-	cam.fov = 70.0
-	land.add_child(cam)
-	cam.make_current()
-	ArtStyle.add_post(cam)
-	print("ARRIVE built %.0f s" % (Time.get_ticks_msec() / 1000.0))
-	for hour: String in args.hours.split(","):
-		for v: String in args.views.split(","):
-			await shoot("%s_%s_%s" % [args.gate, v, hour], v, float(hour))
-	if args.has("serve"):
-		await _serve(args.serve)
-	OS.kill(OS.get_process_id())
 
 
 func ground(x: float, z: float) -> float:
@@ -182,6 +192,8 @@ func _serve(dir: String) -> void:
 					var n := w[2].split_floats(",")
 					var eye := Vector3(n[0], ground(n[0], n[1]) + n[2], n[1])
 					await picture(w[1], eye, eye - Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)).z * 10.0, float(w[3]))
+				"gate":
+					await stand_at(StringName(w[1]))
 				"shader":
 					var sh: Shader = load(w[1])
 					sh.code = FileAccess.get_file_as_string(w[1])

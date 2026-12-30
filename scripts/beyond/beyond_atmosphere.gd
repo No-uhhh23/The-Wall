@@ -33,7 +33,7 @@ const MOODS := {
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
 	B.SHIMMER: {"fog": Color(0.74, 0.80, 0.90), "density": 0.0005, "horizon": Color(0.82, 0.86, 0.94),
-		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
+		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.3, "ambient": 1.5, "fx": {"motes": 1.0}},
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
 	# North of the Hushback Mountains.
@@ -71,7 +71,7 @@ const AIR := {
 ## By day the sun is this much stronger and the light in the shade this much weaker than the hour's
 ## plain look: the two were so alike that nothing had a lit side and a dark one.
 const SUN_PUNCH := 1.35
-const SHADE_DEPTH := 0.72
+const SHADE_DEPTH := 0.86
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
 ## the sun rig): a mood equal to this changes nothing.
@@ -115,6 +115,9 @@ func _ready() -> void:
 		# triangles (Dec 22 count) for shadows smaller than a pixel through the haze.
 		# Splits end at 21, 60, 150 and 300 m, so near shadows stay as sharp as before.
 		sun.directional_shadow_max_distance = 300.0
+		# A sun of any width makes the engine blur shadows by distance with a dither: with the sun low
+		# whole shaded courts turned into speckle, half lit. Tests: arrival_shots --gate=sunscar_mesa.
+		sun.light_angular_distance = 0.0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		sun.directional_shadow_split_1 = 0.07
 		sun.directional_shadow_split_2 = 0.2
