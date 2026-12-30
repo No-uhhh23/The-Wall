@@ -503,30 +503,6 @@ static func _feather(tm: TownMesh, foot: Vector3, reach: Vector3, wide: float, m
 static func _fletcher(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var tm := b.tm
 	var p := b.trade
-	var ry: float = (b.markers._ridge as Vector3).y
-	# the bow lies across the gable, string down, its arrow pointing at the sky
-	var c := Vector3(0, b.top_y + 0.55, b.top_hd + 0.75)
-	var pts := []
-	var rs := []
-	for i in 21:
-		var t := i / 10.0 - 1.0
-		pts.append(c + Vector3(t * 2.55, 1.05 * (1.0 - t * t) + 0.22 * pow(absf(t), 5.0), 0))
-		rs.append(lerpf(0.11, 0.035, absf(t)))
-	tm.tube(pts, rs, "wood_dark", 7)
-	p.tube([(pts[8] as Vector3), (pts[9] as Vector3), (pts[10] as Vector3), (pts[11] as Vector3), (pts[12] as Vector3)], _even(5, 0.125), "leather", 7)
-	var nock := c + Vector3(0, -0.55, 0)
-	p.tube([pts[0], nock, pts[20]], _even(3, 0.015), "rope", 4)
-	var tip := c + Vector3(0, ry - c.y + 0.9, 0)
-	tm.tube([nock, tip], [0.045, 0.045], "wood", 6)
-	tm.lathe(tip - Vector3(0, 0.05, 0), [Vector2(0.05, 0), Vector2(0.17, 0.06), Vector2(0, 0.55)], 4, "steel")
-	for k in 3:
-		p.push_at(nock, k * 60.0)
-		for s: float in [1.0, -1.0]:
-			p.quad(Vector3(0, 0.1, 0), Vector3(0.24 * s, 0.02, 0), Vector3(0.24 * s, 0.5, 0), Vector3(0, 0.72, 0), "feather", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
-			p.quad(Vector3(0, 0.1, 0), Vector3(0.24 * s, 0.02, 0), Vector3(0.24 * s, 0.5, 0), Vector3(0, 0.72, 0), "feather", [], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
-		p.pop()
-	for x: float in [-0.9, 0.9]:
-		tm.box(c + Vector3(x, 0.78, -0.4), Vector3(0.09, 0.09, 0.8), "iron", Vector3.ZERO, false)
 	# the butts, shot full, and barrels of arrows
 	_yard(b, p)
 	for k in 2:
@@ -538,11 +514,13 @@ static func _fletcher(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			W.arrow(p, Vector3(x + r.randf_range(-0.4, 0.4), 1.35 + r.randf_range(-0.35, 0.35), 2.0), Vector3(0, -0.08, -1).normalized(), 0.8, "feather_red" if j == 0 else "feather")
 	p.pop()
 	for sx: float in [-1.0, 1.0]:
-		var at := Vector3(sx * (b.hw - 0.75), 0, b.hd + 0.6)
+		var at := Vector3(sx * (b.hw - 0.42), 0, b.hd + 0.75)
 		F.barrel(p, at)
 		_zoom(p, at + Vector3(0, 0.75, 0), 0, 1.5)
 		W.arrow_sheaf(p, Vector3.ZERO, r, 12, "feather" if sx < 0 else "feather_red")
 		_unzoom(p)
+	preload("res://scripts/outpost/stores/goose_yard.gd").shopfront(p, b.hd, r)
+	_trodden(p, b, r)
 	# goose feathers strung along the eave
 	var l := _line(p, Vector3(-b.hw + 0.2, b.h1 - 0.35, b.hd + 0.12), Vector3(-1.7, b.h1 - 0.35, b.hd + 0.12), 0.1)
 	for k in 7:

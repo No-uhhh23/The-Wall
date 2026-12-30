@@ -16,7 +16,7 @@ const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const RANGE := 38.0             # beyond this the town's lit panes stand in the windows (TownBuilding.ROOMS_RANGE, less a margin)
 ## Where each store's keeper stands (room.py's spot "keeper"), for TownBuilding.
-const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92), "armory": Vector3(-2.72, 0.06, 0.62)}
+const KEEPERS := {"emberforge": Vector3(-2.05, 0.06, 0.92), "armory": Vector3(-2.72, 0.06, 0.62), "goose": Vector3(3.05, 0.06, -0.05)}
 ## Stores with an upper floor: where its owner sleeps and stands, and the way up (Householders).
 const UPSTAIRS := {"armory": {
 	"marks": {"Upstairs": Vector3(3.0, 3.95, -2.6), "OwnerBed": Vector3(-4.47, 3.95, -3.07), "OwnerBedHead": Vector3(-4.47, 3.95, -3.95), "OwnerSpot": Vector3(-3.55, 3.95, -2.45)},
