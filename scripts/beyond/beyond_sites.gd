@@ -755,7 +755,7 @@ func _giants_stair() -> void:
 		await Pace.rest("site: giants_stair")
 		var stair := MeshInstance3D.new()
 		stair.name = "Columns"
-		stair.mesh = c.commit(BeyondRocks.material("basalt"), true)
+		stair.mesh = c.commit(BeyondRocks.material("basalt_bare"), true)
 		root.add_child(stair)
 	# earth has blown into the steps: fern, heather and a few bent trees hold on up there
 	var green := []

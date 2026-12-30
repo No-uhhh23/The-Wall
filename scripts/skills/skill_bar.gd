@@ -317,6 +317,9 @@ func _paint_slot(r: Rect2, i: int, hf: Font, bf: Font) -> void:
 		if not afford:
 			cc = C.bad
 		_text(bf, Vector2(r.position.x + 4, r.end.y - 4), str(int(round(cost))), 11, cc)
+		if not afford:      # crossed out, not only red
+			var wide := bf.get_string_size(str(int(round(cost))), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			_draw.draw_line(Vector2(r.position.x + 2, r.end.y - 5), Vector2(r.position.x + 6 + wide, r.end.y - 11), cc, 1.6, true)
 		var border := acc.lerp(C.gold_bright, 0.3) if ready and afford else Color(C.gold, 0.4)
 		_draw.draw_rect(r, border, false, 1.5)
 		if _flash.has(id):

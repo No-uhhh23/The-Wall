@@ -18,7 +18,7 @@ func _run() -> void:
 		for a: Dictionary in MobCatalog.get_def(mob).attacks:
 			if String(a.kind) in ["melee", "breath", "beam"]:
 				var t := Time.get_ticks_usec()
-				MobTelegraphs._glow_tex(MobTelegraphs._wedge_tex(float(a.arc)), MobTelegraphs._kind_color(a))
+				MobTelegraphs._glow_tex(MobTelegraphs._wedge_tex(float(a.arc), MobTelegraphs._line_of(a)), MobTelegraphs._kind_color(a))
 				worst = maxi(worst, Time.get_ticks_usec() - t)
 	var failed := 0
 	if MobTelegraphs._tex_cache.size() != n:

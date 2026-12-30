@@ -369,7 +369,7 @@ static func _dragon() -> Array:
 		_n("dragon_dragons_blood", "Dragon's Blood", "passive", 5, 1, 3, ["dragon_scaled"],
 			"+{v} maximum health.", 10, {"max_health": 10.0}),
 		_n("dragon_hoard", "Hoard Instinct", "passive", 4, 2, 2, ["dragon_wingbeat", "dragon_dragons_blood"],
-			"Monsters drop {v}% more gold and merchants pay you 5% more per rank.", 10, {"gold_pct": 0.1, "sell_pct": 0.05}),
+			"Foes who carry gold drop {v}% more of it, and merchants pay you 5% more per rank.", 10, {"gold_pct": 0.1, "sell_pct": 0.05}),
 		_n("dragon_skyfall", "Skyfall", "upgrade", 3, 3, 1, ["dragon_hoard"],
 			"Wingbeat carries you further and its landing is twice as wide and knocks foes flat.", 0, {}),
 		_n("dragon_thick_hide", "Thick Hide", "passive", 5, 3, 2, ["dragon_hoard"],

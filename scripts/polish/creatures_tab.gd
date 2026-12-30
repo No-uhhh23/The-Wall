@@ -236,20 +236,20 @@ func _drops(d: Dictionary, felled: int) -> void:
 	elif d.id == &"mimic":
 		more = "Whatever the chest it pretended to be was holding."
 	elif d.get("boss", false):
-		more = "Also gems, elixirs and treasure, and often a weapon or armour."
+		more = "Also gems and elixirs%s, and often a weapon or armour." % (", gold and treasure" if EconomyBalance.has_purse(d.id) else "")
+	elif EconomyBalance.has_purse(d.id):
+		more = "Carries gold. " + more
 	_detail.add_child(UiTheme.label(more, "Italic", true))
 
 
 ## [[item id, chance a kill]], likeliest first: its own parts, and the ore some of them are made of.
 static func drops_of(d: Dictionary) -> Array:
 	var out: Array = []
-	for l: Array in d.get("loot", []):
-		var p := float(l[1])
-		if not d.get("boss", false):
-			p *= EconomyBalance.PART_CHANCE
-		elif String(l[0]).begins_with("relic_"):
-			p = EconomyBalance.RELIC_REPEAT
-		out.append([String(l[0]), p])
+	if d.get("boss", false):
+		for l: Array in d.get("loot", []):
+			out.append([String(l[0]), EconomyBalance.RELIC_REPEAT if String(l[0]).begins_with("relic_") else float(l[1])])
+	else:
+		out = EconomyBalance.part_chances(d.get("loot", []))
 	for l: Array in LootTables.MOB_ORE.get(String(d.id), []):
 		var same := out.filter(func(o: Array) -> bool: return o[0] == l[0])
 		if same.is_empty():
