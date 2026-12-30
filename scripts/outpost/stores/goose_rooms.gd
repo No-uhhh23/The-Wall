@@ -33,6 +33,7 @@ func _furnish() -> void:
 	people_lamp(Vector3(2.2, 2.4, 0.4), 5.0, Color(1.0, 0.76, 0.50), 1.2)
 	people_lamp(Vector3(-0.6, 3.0, 1.8), 6.0, Color(1.0, 0.76, 0.50), 1.1)
 	people_lamp(Vector3(0.4, 2.7, -3.0), 4.5, Color(1.0, 0.78, 0.54), 1.1)
+	((get_node("Flames") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("level", 1.4)
 	motes(80, 5.6, Color(1.0, 0.80, 0.54))
 	TownMesh.Underfoot.patch(self, Transform3D(Basis(), Vector3(0, 0.07, 0)), Vector2(4.1, 4.35), "wood")
 	var out := Node3D.new()
