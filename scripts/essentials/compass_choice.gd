@@ -11,7 +11,7 @@ const CALM := 2
 const GUIDES := ["quest", "pin", "fallen", "robber", "heart"]
 ## Kind -> [nearer than, further than] in metres. In order: the first that fits takes the place.
 const NEAR := {"boss": [220.0, 0.0], "home": [300.0, 0.0], "treasure": [350.0, 0.0], "secret": [350.0, 0.0],
-	"castle": [600.0, 110.0], "town": [600.0, 110.0], "beacon": [600.0, 60.0]}
+	"castle": [600.0, 110.0], "town": [300.0, 110.0], "beacon": [600.0, 60.0]}
 ## In town, and only while nothing guides you.
 const TOWN := {"shaft": [120.0, 0.0], "stash": [150.0, 8.0], "land": [200.0, 25.0]}
 const HURT := 0.35

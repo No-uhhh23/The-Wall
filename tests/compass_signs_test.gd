@@ -31,7 +31,7 @@ func _run() -> void:
 	ok(_kinds(land + [_m("quest", 700)]) == ["quest"], "a quest: its star alone")
 	ok(_kinds(land + [_m("quest", 700)], {"beyond": true, "health": 0.2}) == ["quest", "home"], "badly hurt: the gate too")
 	ok(_kinds([_m("home", 200), _m("quest", 700), _m("castle", 300)]) == ["quest", "home"], "two at most, the gate before a castle")
-	ok(_kinds([_m("home", 900), _m("quest", 700), _m("castle", 300), _m("town", 400)]) == ["quest", "castle"], "a castle near the way")
+	ok(_kinds([_m("home", 900), _m("quest", 700), _m("castle", 300), _m("town", 250)]) == ["quest", "castle"], "a castle near the way")
 	ok(_kinds([_m("quest", 700), _m("castle", 60)]) == ["quest"], "not the one you stand in")
 	var full: Array = []
 	for k: String in Signs.KINDS + ["home", "shaft"]:
