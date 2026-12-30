@@ -170,6 +170,9 @@ func _register_interactions() -> void:
 	for guard: Node in get_tree().get_nodes_in_group("guard_station"):      # the Armory's practice arm
 		add_interaction(guard.spot, 1.3, func() -> String: return "Hold a shield against the practice arm", guard.bout,
 			func() -> bool: return not intro_active and not guard.is_open, -1)
+	for lane: Node in get_tree().get_nodes_in_group("range_station"):       # the Grey Goose's butts
+		add_interaction(lane.spot, 1.4, func() -> String: return "Try a bow on the range", lane.round_,
+			func() -> bool: return not intro_active and not lane.is_open, -1)
 	add_interaction(func() -> Vector3: return guide.global_position if is_instance_valid(guide) else Vector3(0, -999, 0), 3.0,
 		func() -> String: return "Talk to %s" % L.GUIDE, _talk_guide, not_intro)
 	add_interaction(func() -> Vector3: return innkeeper.global_position if is_instance_valid(innkeeper) else Vector3(0, -999, 0), 3.0,

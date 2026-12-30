@@ -57,6 +57,7 @@ const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", 
 const TRADE_RANGE := 150.0
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
+const GooseYard := preload("res://scripts/outpost/stores/goose_yard.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const DW := 1.9          # doorway width
 const DH := 2.75         # doorway height
@@ -309,7 +310,8 @@ func _shell() -> void:
 		_windows(0.0, h1, hw, hd, true)
 		var holes := _holes(mark, 1.25)
 		if spec.get("range", false):      # the Grey Goose shoots out of its back wall
-			holes.append(GooseYard.OPENING.hole.call(hd))
+			holes.append(GooseYard.hole(hd))
+			GooseYard.front(tm, far_panes, hd)
 		_ring_walls(0.0, h1, hw, hd, T, wall, true, holes)
 	else:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true)

@@ -2,9 +2,9 @@ extends SceneTree
 ## Pictures of a big store's inside without the town round it, and of the work one
 ## can do there (about 30 s to load, then a second or two each).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --fixed-fps 60 \
-##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory]
+##     --path . --script res://tests/store_shots.gd -- <out dir> <view,view|all|work> [hour] [emberforge|armory|goose]
 
-const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory"}
+const STORES := {"emberforge": "Emberforge", "armory": "WallstoneArmory", "goose": "Fletcher"}
 const VIEWS := {"emberforge": {
 	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.4, 1.4, -1.0)],
 	"out": [Vector3(0.6, 1.8, 8.2), Vector3(0.4, 1.4, -1.0)],
@@ -30,6 +30,18 @@ const VIEWS := {"emberforge": {
 	"harness": [Vector3(0.0, 1.6, -0.4), Vector3(0.0, 1.35, -3.0)],
 	"gallery": [Vector3(3.2, 5.65, -2.4), Vector3(-3.6, 4.9, -2.9)],
 	"over": [Vector3(-3.4, 5.65, -2.2), Vector3(2.2, 2.2, 2.6)],
+}, "goose": {
+	"door": [Vector3(0.0, 1.75, 4.0), Vector3(0.0, 2.0, -2.0)],
+	"out": [Vector3(0.5, 1.8, 9.2), Vector3(0.0, 2.2, 0.0)],
+	"bows": [Vector3(0.3, 1.75, 1.3), Vector3(4.2, 1.6, -0.7)],
+	"hearth": [Vector3(-0.7, 1.7, 1.7), Vector3(-4.0, 1.1, 0.1)],
+	"bench": [Vector3(-1.3, 1.75, -1.0), Vector3(-4.1, 1.3, -2.7)],
+	"goose": [Vector3(-1.6, 1.1, 1.3), Vector3(-2.75, 0.25, 0.7)],
+	"over": [Vector3(0.9, 1.6, 3.4), Vector3(0.0, 4.3, 0.0)],
+	"back": [Vector3(0.2, 1.7, -2.8), Vector3(0.0, 2.2, 4.2)],
+	"range": [Vector3(0.0, 1.75, -2.2), Vector3(0.0, 1.8, -10.0)],
+	"lane": [Vector3(3.8, 2.2, -29.0), Vector3(0.0, 2.0, -5.0)],
+	"yard": [Vector3(-6.0, 2.6, -13.0), Vector3(0.5, 1.8, -5.0)],
 }}
 
 var out := ""
@@ -89,6 +101,8 @@ func _initialize() -> void:
 		if k == "work":
 			if store == "emberforge":
 				await _work(rooms)
+			elif store == "goose":
+				await _range(rooms)
 			else:
 				await _guard(rooms)
 			continue
@@ -172,3 +186,34 @@ func _guard(rooms: Node3D) -> void:
 			await _save("guard_" + shot)
 			RenderingServer.render_loop_enabled = false
 	print("score ", st.total())
+
+
+## Shoots a round the way a steady arm would, a picture of each part of it.
+func _range(rooms: Node3D) -> void:
+	var st: CanvasLayer = load("res://scripts/outpost/stores/range_station.gd").new()
+	root.add_child(st)
+	st.setup(rooms, null)
+	st.round_()
+	var got := {}
+	RenderingServer.render_loop_enabled = false
+	while st.is_open:
+		await process_frame
+		var shot := ""
+		if st.step == "shoot":
+			st.aim_at(st.shot % 4)
+			st.hold_test = st.state == 0 or st._drawn_for < st.draw_time() + 0.5
+			if st.state == 0 and st._up >= 1.0 and st.shot == 0:
+				shot = "ready"
+			elif st.state == 3 and st._drawn_for > st.draw_time() + 0.3:
+				shot = "drawn_%d" % (st.shot % 4)
+			elif st.shot > 0 and st.judge_t < 0.1 and st.marks.size() == st.shot:
+				shot = "hit_%d" % ((st.shot - 1) % 4)
+		elif st.step == "done" and st.done_t > 1.2:
+			shot = "done"
+			if got.has("done"):
+				st._leave()
+		if shot != "" and not got.has(shot):
+			got[shot] = true
+			await _save("range_" + shot)
+			RenderingServer.render_loop_enabled = false
+	print("points ", st.points, "  ", st.marks)

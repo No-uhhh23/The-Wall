@@ -46,7 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 33
+const CACHE_VERSION := 34
 ## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
 const STALLS := [
 	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
@@ -1844,12 +1844,17 @@ var _stairs_gone: Array[int] = []      # where in footprints the stairs that wer
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send
 ## every tree in town somewhere else. The dice below see the plot as it was, and
 ## whatever they put where the house stands now goes to `spare`, unused.
+var _lane_at := Vector2.INF     # the house with the range (spec "range") and how it is turned
+var _lane_yaw := 0.0
 var _outgrown: Array = []      # [its plot now, its plot then], each [house, doorstep, yard]
 
 
 func _outgrow(specs: Array) -> void:
 	_outgrown.clear()
 	for s: Dictionary in specs:
+		if s.get("range", false):
+			_lane_at = Vector2(s.pos.x, s.pos.z)
+			_lane_yaw = deg_to_rad(s.yaw)
 		if s.has("old"):
 			var was := s.duplicate()
 			was.w = s.old[0]
@@ -1884,7 +1889,15 @@ func _built_over(p: Vector2, r: float) -> bool:
 
 ## ... or a place that is kept clear of trees and bushes?
 func _taken(p: Vector2, r: float) -> bool:
-	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5))
+	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5)) or _on_lane(p, r)
+
+
+## ... or where the Grey Goose shoots?
+func _on_lane(p: Vector2, r: float) -> bool:
+	if p.distance_squared_to(_lane_at) > 2500.0:
+		return false
+	var q := (p - _lane_at).rotated(_lane_yaw)
+	return preload("res://scripts/outpost/stores/goose_yard.gd").on_lane(q.x, q.y, r)
 
 
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
