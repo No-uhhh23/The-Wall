@@ -678,7 +678,7 @@ static func on_death(victim: Node3D, killer: Node) -> void:
 
 
 ## A monster (anything with take_damage and no Health node) died to `killer`.
-## Announces the kill and drops its loot table and some gold as a pack on the
+## Announces the kill and drops its loot table (and gold, if it had any) as a pack on the
 ## ground, which anyone can pick up with E. The local player earns XP.
 static func on_monster_death(mob: Node, killer: Node) -> void:
 	if mob == null or not is_instance_valid(mob) or mob.has_meta("loot_dropped"):

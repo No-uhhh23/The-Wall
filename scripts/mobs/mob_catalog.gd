@@ -573,7 +573,7 @@ const MOBS := {
 			{"id": "seedpod", "anim": "throw", "kind": "projectile", "damage": 7.0, "range": 18.0, "min_range": 5.0,
 				"speed": 16.0, "windup": 0.55, "cooldown": 3.5, "type": &"poison", "projectile": "seed"},
 		],
-		"loot": [["thornkin_twig", 0.8], ["meadow_bloom", 0.3], ["old_coin", 0.25]],
+		"loot": [["thornkin_twig", 0.8], ["meadow_bloom", 0.3]],
 	},
 	&"duskwing_bat": {
 		"name": "Duskwing Bat", "plan": "flyer", "biomes": [1, 4, 7, 8, 10], "size": 0.9,
@@ -817,7 +817,7 @@ const MOBS := {
 				"windup": 0.6, "strike": 0.1, "hold": 0.3, "recover": 0.6, "cooldown": 1.0, "type": &"pierce",
 				"knockback": 11.0, "stagger": true, "follow_only": true},
 		],
-		"loot": [["basilisk_scale", 0.6], ["carver_mandible", 0.5], ["old_coin", 0.3]],
+		"loot": [["basilisk_scale", 0.6], ["carver_mandible", 0.5]],
 	},
 	&"fen_witch": {
 		"name": "Fen Witch", "plan": "biped", "biomes": [4, 10, 8], "size": 1.05,
@@ -924,7 +924,7 @@ const MOBS := {
 			{"id": "swipe", "combo": "smash", "combo_chance": 0.35, "anim": "swipe", "damage": 16.0, "range": 3.3, "arc": 140.0,
 				"windup": 0.65, "cooldown": 2.2, "type": &"blunt", "knockback": 6.0},
 		],
-		"loot": [["sandscale_hide", 0.4], ["sunbleached_skull", 0.25], ["old_coin", 0.5]],
+		"loot": [["sandscale_hide", 0.4], ["sunbleached_skull", 0.25]],
 	},
 	# Basks on the warm flanks of the Ashen lava vents; spits fire, rears its frill.
 	&"ember_salamander": {
@@ -1157,7 +1157,7 @@ const MOBS := {
 			{"id": "dive", "anim": "dive", "damage": 13.0, "range": 7.5, "min_range": 2.0, "lunge": 8.0, "windup": 0.5, "strike": 0.24,
 				"hold": 0.1, "recover": 0.5, "cooldown": 2.6, "type": &"slash", "arc": 120.0},
 		],
-		"loot": [["skua_quill", 0.8], ["old_coin", 0.35]],
+		"loot": [["skua_quill", 0.8]],
 	},
 	&"cloud_ray": {
 		"name": "Cloud Ray", "plan": "flyer", "biomes": [], "size": 2.2,
@@ -1192,7 +1192,7 @@ const MOBS := {
 			{"id": "crush", "anim": "pinch", "damage": 33.0, "range": 3.9, "windup": 1.0, "strike": 0.1, "hold": 0.4, "cooldown": 5.5,
 				"type": &"blunt", "stagger": true, "knockback": 10.0},
 		],
-		"loot": [["wreck_plank", 0.9], ["old_coin", 0.6], ["figurehead", 0.12]],
+		"loot": [["wreck_plank", 0.9], ["figurehead", 0.12]],
 	},
 	&"sunjar_scarab": {
 		"name": "Sunjar Scarab", "plan": "arachnid", "biomes": [], "size": 1.45, "pattern": "none",
