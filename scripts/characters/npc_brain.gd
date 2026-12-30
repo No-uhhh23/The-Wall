@@ -29,7 +29,9 @@ const MARKET_FROM := 8.5
 const MARKET_UNTIL := 18.5
 static var _taken := {}      # place in Yard.ERRANDS -> who has it
 var shopper := false
+var burden := ""             # what they carry all day: "carry" (a basket), "shoulder" (a sack) or nothing
 var _errand := -1
+var _busy := ""              # what their hands do now (TownWork)
 
 ## Somebody waiting for you stands here, walks back after a fight, and minds no kept place.
 var post := Vector3.INF
@@ -90,9 +92,13 @@ static func way_round(p: Vector3, goal: Vector3) -> Vector3:
 
 
 func _ready() -> void:
+	set_process(false)
+	if burden != "":
+		_put_to_work.call_deferred(burden)
 	if _errand >= 0:
 		_target = body.position
-		_browse()
+		_browse.call_deferred()
+		_wait = 1.0
 	else:
 		_pick_target()
 
@@ -221,6 +227,69 @@ func _browse() -> void:
 	_wait = randf_range(20.0, 70.0)
 	var p: Vector2 = Yard.ERRANDS[_errand][1]
 	_stare = Vector3(p.x, body.global_position.y, p.y)
+	_put_to_work(_kind_now())
+	var other := _partner()
+	if other:
+		other._put_to_work(other._kind_now())
+
+
+## What there is to do at this errand; a talk needs somebody to talk to.
+func _kind_now() -> String:
+	if burden != "":
+		return burden
+	var kind: String = Yard.ERRANDS[_errand][2]
+	return "" if kind in ["chat", "answer"] and _partner() == null else kind
+
+
+## Who stands at the other place of a talk, if anybody.
+func _partner() -> NpcBrain:
+	var kind: String = Yard.ERRANDS[_errand][2]
+	if not kind in ["chat", "answer"]:
+		return null
+	var other: Variant = _taken.get(_errand + (1 if kind == "chat" else -1))
+	return other if is_instance_valid(other) and (other as NpcBrain)._wait > 0.0 else null
+
+
+## Their hands take up `kind`, or whatever they were at is over ("").
+func _put_to_work(kind: String) -> void:
+	if kind == _busy:
+		return
+	_busy = kind
+	set_process(kind != "")
+	var fight := body.get_node_or_null("Combatant")
+	if fight:
+		fight.set_process(kind == "")      # at peace it lets go of any pose it didn't ask for
+	if body.has_meta("held"):
+		(body.get_meta("held") as Node).queue_free()
+		body.remove_meta("held")
+	if kind == "":
+		body.remove_meta("work")
+		var d: PoseDriver = body.look.get_driver() if body.look else null
+		if d:
+			d.clear()
+		return
+	body.set_meta("work", kind)
+	body.set_meta("beat", fposmod(get_instance_id() * 0.618, 1.0) * 60.0)
+	var held := TownWork._held(kind, "market" if kind == "carry" else "candlewake") if kind in ["carry", "shoulder"] else null
+	if held:
+		body.add_child(held)
+		body.set_meta("held", held)
+
+
+func _process(_delta: float) -> void:
+	if _busy == "":
+		set_process(false)
+		return
+	var fight := body.get_node_or_null("Combatant")
+	if fight and (fight.in_combat() or fight.state != 0 or Combat.duel_of(body)):      # hands free for that
+		burden = ""
+		_put_to_work("")
+		return
+	if not body.visible or not body.look or not body.look.anim_frame:
+		return
+	var eye := get_viewport().get_camera_3d()
+	if eye == null or eye.global_position.distance_squared_to(body.global_position) < 2500.0:
+		TownWork.act(body, Time.get_ticks_msec() * 0.001, Vector3.INF)
 
 
 func _something_old() -> Vector3:
@@ -237,7 +306,11 @@ func _something_old() -> Vector3:
 func _pick_target() -> void:
 	_path = PackedVector3Array()
 	if _errand >= 0:
+		var left := _partner()
 		_taken.erase(_errand)
+		_put_to_work(burden)
+		if left:      # nobody left to talk to
+			left._put_to_work(left._kind_now())
 	_errand = -1
 	if town != null and is_instance_valid(town):
 		var goal := shaft_point

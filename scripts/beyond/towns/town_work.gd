@@ -154,6 +154,21 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			p["head"] = Vector3(-0.08, 0.35 * sin(t * 0.23), 0)
 		"carry":
 			p.merge({"rh": Vector3(-0.42, 1.02, 0.40), "lh": Vector3(0.42, 1.02, 0.40), "spine": Vector3(0.07, 0, 0)})
+		"look":                             # over a counter: something is picked up, turned in the light, put back
+			var turn := fposmod(t * 0.105, 1.0)
+			var out := smoothstep(0.04, 0.12, turn) * (1.0 - smoothstep(0.17, 0.25, turn)) + smoothstep(0.60, 0.68, turn) * (1.0 - smoothstep(0.73, 0.82, turn))
+			var up := smoothstep(0.17, 0.27, turn) * (1.0 - smoothstep(0.58, 0.68, turn))
+			p.merge({"rh": Vector3(-0.30 + 0.16 * up + 0.10 * sin(t * 0.9) * up, 0.98 + 0.22 * up, 0.40 + 0.14 * out - 0.04 * up), "lh": Vector3(0.36, 0.96 + 0.16 * up, 0.46 - 0.06 * up), "spine": Vector3(-0.10 - 0.16 * out, 0.05 * sin(t * 0.4), 0), "head": Vector3(-0.26 + 0.05 * up, 0.16 * sin(t * 0.55) * (1.0 - up), 0.05 * sin(t * 0.8) * up)})
+		"reach":                            # both hands in a cart or a barrow, shifting what lies there
+			p.merge({"rh": Vector3(-0.26 + 0.12 * s, 0.98 + 0.07 * maxf(c, 0.0), 0.52), "lh": Vector3(0.30 + 0.10 * s, 0.98 + 0.07 * maxf(-c, 0.0), 0.50), "spine": Vector3(-0.26, 0.09 * s, 0), "head": Vector3(-0.24, 0.06 * s, 0)})
+		"weigh":                            # a hand on the pan, eyes on the arm of the scales and down again
+			var up := smoothstep(-0.2, 0.5, sin(t * 0.6))
+			p.merge({"rh": Vector3(-0.16, 0.92 + 0.02 * s, 0.52), "lh": Vector3(0.40, 0.90 + 0.42 * up, 0.30 - 0.05 * up), "spine": Vector3(-0.12 + 0.07 * up, 0, 0), "head": Vector3(-0.26 + 0.58 * up, 0.12 * up, 0)})
+		"chat", "answer":                   # by turns: one tells it with both hands, the other nods, arms folded
+			var telling := smoothstep(-0.25, 0.25, sin(Time.get_ticks_msec() * 0.00045)) * (1.0 if kind == "chat" else -1.0) + (0.0 if kind == "chat" else 1.0)
+			var h := absf(sin(t * 1.9)) * telling
+			p.merge({"rh": Vector3(lerpf(0.10, -0.34, telling), 1.10 + 0.16 * h, lerpf(0.24, 0.40, telling)), "lh": Vector3(lerpf(-0.06, 0.36, telling), 1.05 + 0.12 * absf(sin(t * 1.3)) * telling, lerpf(0.27, 0.38, telling)), "spine": Vector3(-0.02 - 0.04 * telling, 0.06 * sin(t * 0.7) * telling, 0)})
+			p["head"] = Vector3(0.03 - 0.10 * (1.0 - telling) * maxf(sin(t * 2.6), 0.0) * float(fposmod(t, 5.0) < 2.2) + 0.03 * telling * sin(t * 3.1), 0.10 * telling * sin(t * 0.9), 0.05 * (1.0 - telling))
 		"shoulder":
 			p.merge({"rh": Vector3(-0.75, 1.52, 0.27), "spine": Vector3(-0.05, 0, -0.05)})
 	if look_to != Vector3.INF and kind in ["sit", "lap", "fish", "stir", "weave"]:
@@ -313,6 +328,13 @@ static func _make(key: String) -> ArrayMesh:
 				var h := rng.randf_range(0.12, 0.26)
 				var at := Vector3(-0.21 + (i % 5) * 0.105, 0.015, -0.11 + (i / 5) * 0.10) + Vector3(rng.randf_range(-0.015, 0.015), 0, 0)
 				rod.call([at, at + Vector3(0, h * 0.6, 0), at + Vector3(0, h, 0)], [0.029, 0.026, 0.018], WAX.darkened(rng.randf() * 0.15), 8)
+		"carry_market":                     # apples in a basket
+			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.3)], [-0.04, 0.18, REED], [0.05, 0.205, REED.darkened(0.12)], [0.10, 0.21, REED.lightened(0.1)], [0.115, 0.19, REED.darkened(0.2)]], 18, 5, 0.05, 9, 0.03, false), Vector3.ZERO, _paint()])
+			for i in 17:
+				var a := i * 2.4
+				var q := 0.15 * sqrt(i / 17.0)
+				var col := Color(0.62, 0.13, 0.09).lerp(Color(0.55, 0.52, 0.16), pow(rng.randf(), 2.0))
+				parts.append([BeyondShapes.lathe([[-0.030, 0.022, col.darkened(0.25)], [-0.012, 0.042, col], [0.014, 0.042, col.lightened(0.05)], [0.030, 0.022, col.darkened(0.1)]], 9, i, 0.08, 0, 0.0, false), Vector3(cos(a) * q, 0.125 + 0.05 * (1.0 - q / 0.15), sin(a) * q), _paint()])
 		"carry_stillreed":                  # an armful of moss in a basket
 			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.3)], [-0.04, 0.19, REED], [0.05, 0.22, REED.darkened(0.12)], [0.11, 0.225, REED.lightened(0.1)], [0.125, 0.20, REED.darkened(0.2)]], 18, 5, 0.05, 9, 0.03, false, 0.0), Vector3.ZERO, _paint()])
 			for i in 22:

@@ -12,16 +12,18 @@ const Stall := preload("res://scripts/outpost/town/market_stall.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 
 ## Where the guide stops, the gem booth and the boot at its end just behind him.
-const STOP := Vector2(5.5, -45.0)
+const STOP := Vector2(4.5, -45.6)
 const CART := Vector2(-2.9, -48.7)
 const BEAM := Vector2(-3.4, -52.8)
-## Where people stand on an errand, and what they look at: [spot, looked at].
+## Where people stand on an errand, what they face, and what their hands do there (TownWork.act):
+## [spot, looked at, kind]. "chat" and "answer" are neighbours and face each other.
 const ERRANDS := [
-	[Vector2(6.0, -49.6), Vector2(8.8, -49.7)], [Vector2(5.6, -51.2), Vector2(8.4, -50.8)],
-	[Vector2(-1.3, -47.3), Vector2(-2.9, -48.7)], [Vector2(-1.6, -50.8), Vector2(-2.9, -51.5)],
-	[Vector2(1.5, -43.2), Vector2(0.0, -42.0)], [Vector2(2.2, -41.0), Vector2(0.7, -41.4)],
-	[Vector2(10.2, -42.0), Vector2(12.0, -41.6)], [Vector2(9.7, -37.4), Vector2(8.9, -38.6)],
-	[Vector2(1.3, -48.0), Vector2(2.6, -48.5)], [Vector2(2.6, -48.5), Vector2(1.3, -48.0)],
+	[Vector2(7.35, -48.45), Vector2(9.1, -49.0), "look"], [Vector2(6.55, -50.35), Vector2(8.4, -50.9), "look"],
+	[Vector2(1.3, -48.6), Vector2(2.4, -49.3), "chat"], [Vector2(2.4, -49.3), Vector2(1.3, -48.6), "answer"],
+	[Vector2(-2.3, -47.6), Vector2(-2.9, -48.7), "reach"], [Vector2(-2.1, -50.85), Vector2(-2.9, -51.5), "weigh"],
+	[Vector2(1.15, -46.75), Vector2(0.3, -46.1), "reach"], [Vector2(0.9, -42.1), Vector2(0.0, -41.8), "look"],
+	[Vector2(10.6, -42.2), Vector2(12.0, -41.8), "look"],
+	[Vector2(9.0, -36.6), Vector2(8.5, -37.8), "chat"], [Vector2(8.5, -37.8), Vector2(9.0, -36.6), "answer"],
 ]
 
 
