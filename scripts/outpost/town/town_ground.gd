@@ -153,27 +153,39 @@ func finish() -> void:
 			hgt[k] = h - Levels.pit(x, z) - carve[k] * STREAM_DEPTH
 
 
-## Levels a plot for every manor (Homestead.PLOTS) at the mean height of the land there, after finish().
+## Levels a plot for every manor (Homestead.PLOTS) after finish(): between the mean height of the land
+## there and that of the street side, so the way in is never a climb.
 func level_plots() -> void:
 	before = [flat.duplicate(), hgt.duplicate()]
 	for i in Homestead.PLOTS.size():
 		var at: Vector2 = Homestead.PLOTS[i].at
+		var gate := Homestead.frame(i) * Vector3(0, 0, Homestead.HALF + 2.0)
 		var sum := 0.0
 		for k in 121:
 			sum += height(at.x + (k % 11 - 5) * 2.4, at.y + (k / 11 - 5) * 2.4)
-		stamp_pad(at, Vector2.ONE * (Homestead.HALF - 0.5), 0.0, sum / 121.0, 7.0, true)
+		stamp_pad(at, Vector2.ONE * (Homestead.HALF - 0.5), 0.0, lerpf(sum / 121.0, height(gate.x, gate.z), 0.6), 7.0, true)
 	finish()
 
 
 ## relief() and the flat mask at a point, as they were without the manors.
 func before_plots(x: float, z: float) -> Vector2:
+	var now := without_plots()
+	var out := Vector2(_cell(flat, x, z), relief(x, z))
+	with_plots(now)
+	return out
+
+
+## Puts back the land as it was before level_plots(), until with_plots(what this returns).
+func without_plots() -> Array:
 	var now := [flat, hgt]
 	flat = before[0]
 	hgt = before[1]
-	var out := Vector2(_cell(flat, x, z), relief(x, z))
+	return now
+
+
+func with_plots(now: Array) -> void:
 	flat = now[0]
 	hgt = now[1]
-	return out
 
 
 ## The baked grids, kept in user://cache so a normal start skips the stamping.

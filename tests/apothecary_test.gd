@@ -51,12 +51,12 @@ func _run() -> void:
 		if not h.collider is CharacterBody3D and not h.collider is Area3D and not home.is_ancestor_of(h.collider) and h.collider.name != "TerrainBody":
 			bad.append(str(h.collider.get_path()))
 	ok(bad.is_empty(), "nothing else stands in the field %s" % [bad])
-	var site := main.find_child("CliffsideRow", true, false)
-	for i in 600:      # the row goes up piece by piece
+	var site := main.find_child("Manors", true, false)
+	for i in 600:      # the plots go up piece by piece
 		if site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id):
 			break
 		await create_timer(0.05).timeout
-	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oakshade plot is for sale again")
+	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oathstone plot is for sale")
 	for i in 600:   # the other keepers come out a moment after you arrive
 		if get_nodes_in_group("merchants").size() > 3:
 			break

@@ -167,12 +167,13 @@ func _run() -> void:
 	root.get_node("Journey").set("intro_pending", false)
 	change_scene_to_file("res://scenes/main.tscn")
 	var housing: Housing = null
-	for i in 600:
+	for i in 6000:
 		await process_frame
 		var s := current_scene
 		if s and s.get_node_or_null("Housing") and s.get_node("Housing").site:
 			housing = s.get_node("Housing")
-			break
+			if housing._ready_done:
+				break
 	ok(housing != null, "Housing added to the outpost")
 	if housing == null:
 		_done()
@@ -184,6 +185,7 @@ func _run() -> void:
 	ok(_has_interaction(hosts, "Rent storage space"), "keeper offers storage")
 	for i: Dictionary in Homestead.PLOTS:
 		ok(_has_interaction(hosts, "Look at %s (%d gold)" % [i.name, i.price]), "sign of " + i.name)
+	print("[housing] town ready after %d s" % (Time.get_ticks_msec() / 1000))
 	ok(housing.keeper_spot != Vector3.ZERO, "keeper stands behind the Stash House counter")
 	# Free week through the keeper's dialogue, then the screen opens.
 	await _flow(housing.stash_desk, [0])
@@ -366,6 +368,7 @@ func _plot_free(main: Node, site: HomesteadSite, i: int) -> void:
 
 
 func _walk(p: Adventurer, pts: Array) -> bool:
+	p.get_node("PlayerController").set_physics_process(false)      # (a dialogue that ends gives it back)
 	p.global_position = (pts[0] as Vector3) + Vector3(0, 0.6, 0)
 	p.velocity = Vector3.ZERO
 	await _frames(3)

@@ -11,7 +11,7 @@ extends RefCounted
 ##   - a first run beyond the Wall brings home ~80-150 gold; a late one ~400+
 ##     before gear drops and relics
 ##   - a full set of shop gear (tier 2) by hour 2, first plot of land around
-##     hour 4-5, a finished storehouse around hour 8-12, tier 3 kit in between
+##     hour 4-5, a manor with its ground floor whole around hour 10-15, tier 3 kit in between
 ##   - rent is a small, felt fee; land is the bigger goal
 ## Full write-up: HANDOFF.md "Economy and balance".
 

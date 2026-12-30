@@ -178,7 +178,10 @@ func build(shaft_xs: Array) -> void:
 	# the old city under the town: retaining walls with stairs, then the ruins
 	var terraces := Terraces.new()
 	_stairs_gone.clear()
-	for st in await terraces.build(self, ground, _hits_footprint):
+	var levelled := ground.without_plots()      # the walls follow the land as it was; none are drawn on a manor's plot
+	var steps: Array = await terraces.build(self, ground, _hits_footprint)
+	ground.with_plots(levelled)
+	for st: Dictionary in steps:
 		if st.gone:      # kept clear until the trees are planted, or every one of them would stand somewhere else
 			_stairs_gone.append(footprints.size())
 			_stairs_gone.append(footprints.size() + 1)
@@ -186,7 +189,7 @@ func build(shaft_xs: Array) -> void:
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
 	await Pace.rest("town: terraces")
 	var old := Ruins.new()
-	footprints.append_array(await old.build(self, ground, _hits_footprint))
+	footprints.append_array(await old.build(self, ground, func(p: Vector2, r: float) -> bool: return _hits_footprint(p, r) or Homestead.on_land(p, r)))
 	for l in old.lights:
 		TownFx.light(self, l[0], l[1], l[2], l[3])
 	await Pace.rest("town: ruins")
