@@ -1,82 +1,112 @@
-extends SceneTree
-## Holding the shield against the Wallstone Armory's practice arm, in the real town: a good bout sets
-## the straps for the next trip, a bad one doesn't, Esc gives the game back, coming home takes it away.
+extends "res://tests/skills_test.gd"
+## A parry is timed, not hammered: a guard raised again within 0.45 s only blocks (Combatant.GUARD_RESTS_MSEC).
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/guard_test.gd
-
-const Fit := preload("res://scripts/outpost/stores/armory_fit.gd")
-
-var bad: Array = []
+var p: Node3D
+var c: Combatant
 
 
-func _check(ok: bool, what: String) -> void:
-	print("  ", "ok    " if ok else "WRONG ", what)
-	if not ok:
-		bad.append(what)
+func _ticks(sec: float) -> void:
+	for i in roundi(sec * 60.0): await physics_frame
 
 
-func _initialize() -> void:
-	RenderingServer.render_loop_enabled = false
-	await process_frame
-	SaveGame.intro_done = true
-	var world: Node = load("res://scenes/main.tscn").instantiate()
-	root.add_child(world)
-	current_scene = world
-	while get_first_node_in_group("guard_station") == null or world.get_node_or_null("OutpostHosts") == null:
-		await process_frame
-	for i in 100:
-		await process_frame
-	WorldTime.set_time(3, 12.0)
-	var st: Node = get_first_node_in_group("guard_station")
-	var hosts: Node = world.get_node("OutpostHosts")
-	var player: Node3D = world.get_node("Player")
-	player.global_position = st.spot() + Vector3(0, 0.1, 0)
-	for i in 40:
-		await process_frame
-	_check(player.global_position.distance_to(st.spot()) < 0.6, "one can stand at the arm (%.2f m off)" % player.global_position.distance_to(st.spot()))
-	var offers: Array = hosts._interactables.filter(func(e: Dictionary) -> bool: return e.run == Callable(st, "bout"))
-	_check(offers.size() == 1 and offers[0].enabled.call(), "the talk key offers it")
-	SaveGame.extra.erase(Fit.KEY)
-	for how: String in ["miss", "esc", "well"]:
-		st.bout()
-		var frames := 0
-		while st.is_open and frames < 4000:
-			await process_frame
-			frames += 1
-			if how == "esc" and frames == 200:
-				var esc := InputEventKey.new()
-				esc.physical_keycode = KEY_ESCAPE
-				esc.pressed = true
-				Input.parse_input_event(esc)
-			elif how == "well" and st.step == "guard" and not st._settled and st._met == "" and st.left() <= 0.03:
-				st.raise(st.side)
-			if st.step == "done" and st.done_t > 1.0:
-				st.raise("high")
-		_check(frames < 4000, "%s: it ends (%.0f s)" % [how, frames / 60.0])
-		for i in 10:
-			await process_frame
-		var total: float = st.total()
-		var fit: float = Fit.mods().get("armor", 0.0)
-		_check(is_equal_approx(fit, 0.03) if how == "well" else fit == 0.0, "%s: score %.2f, straps worth %.2f" % [how, total, fit])
-		_check(player.look.visible and root.get_camera_3d() != st.cam and not st.rooms.parts.Guard.visible, "camera, body and shield are back")
-		var hands: Node = world.find_child("PlayerController", true, false)
-		_check(hands != null and hands.process_mode == Node.PROCESS_MODE_INHERIT, "the player can move again")
-	var with := SkillRuntime.total("armor")
-	SkillRuntime.on_arrive(true)
-	_check(is_equal_approx(SkillRuntime.total("armor"), with), "it goes along beyond the Wall")
-	SkillRuntime.on_arrive(false)
-	_check(is_equal_approx(SkillRuntime.total("armor"), with - 0.03), "and is gone once home")
-	_check(Fit.settle(1.0).contains("tomorrow") and Fit.mods().is_empty(), "once a day")
-	# up the stair on one's own feet
-	var ctl: Node = world.find_child("PlayerController", true, false)
-	ctl.process_mode = Node.PROCESS_MODE_DISABLED
-	var foot: Vector3 = st.rooms.to_global(st.rooms.spots.stair[0] + Vector3(0, 0.1, 0.35))
-	var head: Vector3 = st.rooms.to_global(st.rooms.spots.stair[1] + Vector3(0, 0, -0.6))
-	player.global_position = foot
-	for i in 420:
-		var to := head - player.global_position
-		to.y = 0.0
-		player.move_intent = to.normalized() if to.length() > 0.25 else Vector3.ZERO
-		await process_frame
-	_check(player.global_position.distance_to(head) < 0.7, "the stair can be walked (%.2f m from its head)" % player.global_position.distance_to(head))
-	print("guard_test: ", "PASS" if bad.is_empty() else "FAIL %s" % [bad])
+func _hero() -> void:
+	await _clear()
+	p = _spawn_player("metal")
+	await physics_frame
+	c = Combat.combatant_of(p)
+	c.equip(WeaponData.make("sword"))
+	var hands := p.get_node_or_null("PlayerCombatInput")
+	if hands: hands.process_mode = Node.PROCESS_MODE_DISABLED
+	await _ticks(0.6)
+
+
+func _press(down: bool, sec: float) -> void:
+	c.want_block = down
+	await _ticks(sec)
+
+
+func _blow() -> Dictionary:
+	var info := {"type": "slash"}
+	Combat.deal_damage(null, p, 5.0, info)
+	return info
+
+
+func _run() -> void:
+	_make_world()
+	await _hero()
+	await _press(true, 0.08)
+	ok(_blow().get("parried", false), "a rested guard parries")
+	ok(_blow().get("parried", false), "and the next foe's blow in the same moment")
+	await _press(false, 0.1)
+	await _press(true, 0.08)
+	ok(_blow().get("parried", false), "a parry clears the wait")
+
+	await _hero()
+	await _press(true, 0.08)
+	await _press(false, 0.1)
+	await _press(true, 0.08)
+	var hit := _blow()
+	ok(hit.get("blocked", false) and not hit.get("parried", false) and hit.get("hasty_guard", false), "pressed twice in nerves: it blocks")
+	await _press(true, 0.2)
+	ok(not _blow().get("hasty_guard", false), "a blow long after the press is an ordinary block")
+	await _press(false, 0.5)
+	await _press(true, 0.08)
+	ok(_blow().get("parried", false), "after a rest it parries again")
+
+	# Held between the blows, let go and raised again for the next one: that is timing too.
+	await _hero()
+	for k in 3:
+		await _press(true, 1.2)
+		await _press(false, 0.1)
+		await _press(true, 0.08)
+		ok(_blow().get("parried", false), "held, let go and raised for blow %d" % (k + 1))
+	await _hero()
+	await _press(true, 0.6)
+	await _press(false, 0.1)
+	await _press(true, 0.5)
+	await _press(false, 0.1)
+	await _press(true, 0.08)
+	ok(not _blow().get("parried", false), "but not twice in a row, blindly")
+
+	# Out from behind the guard with a blow half drawn, and back: the guard never came down.
+	await _hero()
+	await _press(true, 0.5)
+	c.hold_ready = true
+	await _ticks(0.1)
+	c.hold_ready = false
+	await _ticks(0.05)
+	ok(not _blow().get("parried", false), "a blow begun and dropped makes no fresh parry")
+
+	# The guard that draws the weapon out of a walk parries like any other.
+	await _hero()
+	await _press(true, 0.02)
+	c.on_weapon_swap()
+	await _ticks(0.05)
+	ok(_blow().get("parried", false), "the first guard of a fight, with the weapon still coming to the hand")
+
+	# Whoever presses twice in nerves is told why, once.
+	await _hero()
+	var a: Node = load("res://scripts/essentials/player_assist.gd").new()
+	p.add_child(a)
+	var hud := EssentialsHud.new()
+	world.add_child(hud)
+	a.hud = hud
+	await physics_frame
+	EssentialsSettings.set_value("tips", true)
+	Tips._store().erase("hasty_guard")
+	for k in 2:
+		await _press(true, 0.08)
+		_blow() if k > 0 else {}
+		await _press(false, 0.1)
+	ok(Tips.seen("hasty_guard") and hud.tip_visible(), "the tip says why")
+
+	var seen := 0
+	await _hero()
+	for i in 1200:
+		c.want_block = i % 12 < 6
+		await physics_frame
+		if i % 37 == 0 and c.state == Combatant.State.BLOCK:
+			seen += int(_blow().get("parried", false))
+	ok(seen <= 2, "tapping five times a second parries next to nothing (%d)" % seen)
+	print("guard_test: %d checks, %d failed" % [checks, fails.size()])
 	OS.kill(OS.get_process_id())
