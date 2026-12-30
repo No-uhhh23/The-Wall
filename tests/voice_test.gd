@@ -40,7 +40,7 @@ func _initialize() -> void:
 			hits += 1   # quirk prefix splits at the comma
 		print("story/intro lines in the bank: %d / %d" % [hits, total])
 		# merchants rung for at night: recorded, and in a voice that fits the body
-		for shop: Dictionary in ShopCatalog.SHOPS:
+		for shop: Dictionary in ShopCatalog.everybody():
 			var v := PeopleVoice.bank_voice(shop.keeper)
 			if shop.id in OutpostMerchants.NIGHT_OWLS or ShopCatalog.away(shop) or not v.begins_with("stranger_"):
 				continue

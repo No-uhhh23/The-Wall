@@ -8,6 +8,8 @@ extends Node
 ## outpost interactions share one prompt and one key; while the intro runs
 ## (hosts.intro_active) trading waits.
 ##
+## Whoever has nothing to sell (ShopCatalog.FOLK) stands there the same way and talks.
+##
 ## Merchants are full Adventurer bodies, so they only exist while the player
 ## is near (SPAWN_RANGE); the counter itself works from any distance under
 ## TRADE_RANGE.
@@ -18,6 +20,8 @@ const Foley := preload("res://scripts/polish/foley.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
+## The same for those beside the counter, so that they never come before whoever is behind it.
+const STAFF_RANGE := 2.0
 ## How far behind their stall's mark (1.2 m out from its middle) a keeper stands.
 const STALL_STEP := 1.12
 ## Counters close for the night, but a bell on them wakes the keeper: nobody
@@ -59,6 +63,7 @@ func _ready() -> void:
 func _setup() -> void:
 	# The town builds in its own _ready; wait a frame so the markers exist.
 	await get_tree().process_frame
+	await get_tree().physics_frame      # its walls and tables are solid from here on
 	_player = _main.get_node_or_null("Player") as Node3D
 	_find_stands()
 	for i in 120:
@@ -80,10 +85,19 @@ func _find_stands() -> void:
 	if town:
 		for n in get_tree().get_nodes_in_group(Carving.GROUP):
 			signs[String(n.get_meta("place"))] = n
-	for shop in ShopCatalog.SHOPS:
+	for shop in ShopCatalog.everybody():
 		if ShopCatalog.away(shop):
 			continue
-		if shop.has("building"):
+		if shop.get("staff", false):
+			var home := _find_building(town, shop.building)
+			if home.is_empty():
+				continue
+			var spot: Vector3 = (home.node as Node3D).global_transform * (shop.at as Vector3) if shop.has("at") else _free_spot(home)
+			if spot == Vector3.INF:
+				push_warning("no room for %s in %s" % [shop.keeper, shop.building])
+				continue
+			stands.append({"shop": shop, "pos": spot, "yaw": _yaw_to_door(shop.building, spot), "body": null})
+		elif shop.has("building"):
 			var key := "%s_%s" % [shop.building, shop.get("marker", "Shopkeeper")]
 			if not spots.has(key):
 				continue
@@ -100,6 +114,75 @@ func _find_stands() -> void:
 			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * STALL_STEP
 			p.y = _ground(town, p)
 			stands.append({"shop": shop, "pos": p, "yaw": atan2(-toward_street.x, -toward_street.z), "body": null})
+
+
+func _find_building(town: Node, named: String) -> Dictionary:
+	return town.call("building_named", named) if town else {}
+
+
+## Somewhere on the ground floor for one more to stand: nothing solid there, out of the way between the door and
+## the counter, not on top of anybody, and in sight of whoever comes in.
+func _free_spot(home: Dictionary) -> Vector3:
+	var node: Node3D = home.node
+	var marks: Dictionary = node.get_meta("town_markers", {})
+	var door: Vector3 = home.door
+	var taken: Array = stands.map(func(st: Dictionary) -> Vector3: return st.pos)
+	var counter := door
+	for m: String in marks:
+		if m.ends_with("Shopkeeper") or m.ends_with("Appraiser"):
+			counter = marks[m]
+		elif m.begins_with("Tour"):      # Odric and a newcomer stop here
+			taken.append(marks[m])
+	taken.append(counter)
+	var inward := counter - door
+	inward.y = 0.0
+	inward = inward.normalized()
+	var side := inward.cross(Vector3.UP)
+	var customer := counter - inward * 1.6
+	var body := CapsuleShape3D.new()
+	body.radius = 0.42
+	body.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body
+	q.collision_mask = 1
+	var space := node.get_world_3d().direct_space_state
+	var best := Vector3.INF
+	var most := -INF
+	for a in range(3, 26):
+		for b in range(-16, 17):
+			var p := door + inward * (a * 0.4) + side * (b * 0.4)
+			if absf(b * 0.4) < 1.1:
+				continue      # the way in
+			var down := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.6, 0), p - Vector3(0, 0.6, 0), 1)
+			var floor_ := space.intersect_ray(down)
+			if floor_.is_empty() or absf(floor_.position.y - counter.y) > 0.25:
+				continue
+			p.y = floor_.position.y
+			q.transform = Transform3D(Basis(), p + Vector3(0, 0.95, 0))
+			if not space.intersect_shape(q, 1).is_empty() or not _indoors(space, p, door, counter):
+				continue
+			var near := INF
+			for t: Vector3 in taken:
+				near = minf(near, t.distance_to(p))
+			if near < 1.7 or p.distance_to(customer) < 2.2:      # (E is for the counter there)
+				continue
+			# best a step to the side of the counter's front, with nothing hiding them from who comes in
+			var worth := minf(near, 2.4) - 0.5 * p.distance_to(counter - inward * 1.2)
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(door + inward * 1.2 + Vector3(0, 1.5, 0), p + Vector3(0, 1.0, 0), 1)).is_empty():
+				worth -= 3.0
+			if worth > most:
+				most = worth
+				best = p
+	return best
+
+
+## Seen from inside the door or from the counter, over the furniture: not in the street, nor the next room.
+func _indoors(space: PhysicsDirectSpaceState3D, p: Vector3, door: Vector3, counter: Vector3) -> bool:
+	var into := (counter - door).normalized()
+	for from: Vector3 in [door + into * 1.2, counter]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3(0, 1.75, 0), p + Vector3(0, 1.75, 0), 1)).is_empty():
+			return true
+	return false
 
 
 func _find_town() -> Node:
@@ -126,9 +209,15 @@ func _yaw_to_door(building: String, at: Vector3) -> float:
 
 func _register(st: Dictionary) -> void:
 	var shop: Dictionary = st.shop
+	var reach := STAFF_RANGE if shop.get("staff", false) else TRADE_RANGE
+	if shop.has("lines"):
+		hosts.call("add_interaction", func() -> Vector3: return st.pos, reach, func() -> String: return "Talk to %s" % shop.keeper,
+			func() -> void: await talk(st),
+			func() -> bool: return not hosts.get("intro_active") and is_instance_valid(st.body))
+		return
 	hosts.call("add_interaction",
 		func() -> Vector3: return st.pos,
-		TRADE_RANGE,
+		reach,
 		func() -> String:
 			if asleep(st):
 				return "Ring for %s" % shop.keeper
@@ -146,6 +235,18 @@ func open_shop(shop: Dictionary, st: Dictionary = {}) -> void:
 	await shop_menu.trade(shop)
 	if body and is_instance_valid(body):
 		TurnTo.back(body, st.yaw)
+
+
+## Somebody who only talks: the next of their talks each time, round and round.
+func talk(st: Dictionary) -> void:
+	var talks: Array = st.shop.lines
+	var n: int = st.get("talked", 0)
+	st.talked = n + 1
+	if _player:
+		TurnTo.face_point(st.body, _player.global_position)
+	await hosts.dialogue.say((talks[n % talks.size()] as Array).map(func(l: String) -> Array: return [st.shop.keeper, l]))
+	if is_instance_valid(st.body):
+		TurnTo.back(st.body, st.yaw)
 
 
 static func after_hours(shop: Dictionary) -> bool:
@@ -191,6 +292,8 @@ func _unseen(st: Dictionary) -> bool:
 
 ## The closed board and its bell, on the front of the counter.
 func _show_sign(st: Dictionary, on: bool) -> void:
+	if st.shop.has("lines") or st.shop.get("staff", false):      # no counter of their own
+		return
 	var board: Node3D = st.get("sign")
 	if board == null and on:
 		board = _make_sign(st)

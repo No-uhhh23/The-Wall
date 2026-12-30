@@ -229,7 +229,7 @@ func _make(h: Dictionary) -> void:
 	a.sex = says.get("sex", ShopCatalog.keeper_sex(says.who))
 	var shop := {}
 	if _kind(h) == "shop":
-		for s: Dictionary in ShopCatalog.SHOPS:
+		for s: Dictionary in ShopCatalog.everybody():
 			if s.keeper == says.who:
 				shop = s
 		a.class_id = shop.get("class", OutpostMerchants.CLASSES[absi(String(shop.id).hash()) % OutpostMerchants.CLASSES.size()])

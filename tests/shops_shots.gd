@@ -37,7 +37,7 @@ func _run() -> void:
 	var main := current_scene
 	var m = main.get_node("OutpostMerchants")
 	var player: Node3D = main.get_node("Player")
-	for id in ["stall_plate", "emberforge"]:
+	for id in ["stall_cloth", "emberforge"]:
 		var st: Dictionary = {}
 		for s in m.stands:
 			if s.shop.id == id:
@@ -79,7 +79,7 @@ func _plain() -> void:
 	root.add_child(back)
 	var sm := ShopMenu.new()
 	root.add_child(sm)
-	for id in ["stall_plate", "emberforge"]:
+	for id in ["stall_cloth", "emberforge"]:
 		for shop: Dictionary in ShopCatalog.SHOPS:
 			if shop.id != id:
 				continue

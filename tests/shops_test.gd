@@ -83,7 +83,7 @@ func _run() -> void:
 	var pelt := PlayerData.item(&"frostpeak_pelt")
 	var g1 := PlayerData.gold
 	ok(ShopCatalog.sell(barrow, idx, 2) == "", "sell two pelts")
-	ok(PlayerData.gold == g1 + int(floor(pelt.value * 0.8)) * 2, "the barrow pays 80%")
+	ok(PlayerData.gold == g1 + int(floor(pelt.value * 1.0)) * 2, "Old Mags pays full worth")
 	ok(ShopCatalog.sell(ShopCatalog.get_shop("bakery"), 0, 1) != "" or PlayerData.item(PlayerData.bag[0].id).kind == "consumable", "the baker won't buy swords")
 	ok(ShopCatalog.buyback(barrow).size() == 1, "pelts wait on the buy-back shelf")
 	ok(ShopCatalog.buy_back(barrow, 0, 1) == "", "buy one pelt back")
@@ -121,11 +121,17 @@ func _run() -> void:
 	var merchants := main.get_node_or_null("OutpostMerchants")
 	ok(merchants != null, "GameMenu put the merchants in the outpost")
 	if merchants:
-		ok(merchants.stands.size() >= 15, "at least 15 merchants found their counters (%d)" % merchants.stands.size())
+		ok(merchants.stands.size() == ShopCatalog.everybody().size(), "all merchants found their counters (%d)" % merchants.stands.size())
 		var player: Node3D = main.get_node("Player")
 		var st: Dictionary = merchants.stands[0]
 		for s in merchants.stands:
 			print("  %-14s %-16s at %s" % [s.shop.id, s.shop.keeper, s.pos.snapped(Vector3.ONE * 0.1)])
+		var talkers: Array = merchants.stands.filter(func(s): return s.shop.has("lines"))
+		ok(talkers.size() == ShopCatalog.FOLK.size(), "everybody who only talks is there")
+		ok(ShopCatalog.FOLK.all(func(f): return not f.has("sells") and not f.has("buys")), "and none of them trades")
+		for a in merchants.stands:
+			for b in merchants.stands:
+				ok(a == b or a.pos.distance_to(b.pos) > 1.5, "%s and %s have room" % [a.shop.keeper, b.shop.keeper])
 		player.global_position = st.pos + Vector3(0, 0.3, 1.5)
 		for i in 40:
 			await physics_frame

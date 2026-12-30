@@ -23,7 +23,7 @@ func _initialize() -> void:
 	var player: Node3D = world.get_node("Player")
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	var bad: Array = []
-	for shop: Dictionary in ShopCatalog.SHOPS:
+	for shop: Dictionary in ShopCatalog.everybody():
 		if ShopCatalog.away(shop):
 			continue
 		var at: Array = desk.stands.filter(func(st: Dictionary) -> bool: return st.shop.id == shop.id)

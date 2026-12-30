@@ -6,6 +6,20 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Market booths into big stores (Dec 30, thread "Consolidate market booths into main stores")
+- Noah: far too many booths; five or six main stores as rich as Lily's, a few small houses beside them, some booths stay for their
+  looks with somebody to talk to. **No stall sells anything any more.** Five stand (plate, relics, gems, charms, rations);
+  the other nine are in `TownBuilder.STALLS_GONE`: still planned so nothing else moves, `_plant_pitch` puts a seat, tree or crates there.
+- Stores: Emberforge (weapons, ore, upgrades), Wallstone Armory (armour, shields), Grey Goose (bows, spears, arrows), Vell (staffs,
+  wands, rings, amulets), **Needle & Hem is back** (Mirelle: clothes, Gideon: harnesses, Bram: packs), Moss & Wildflower (Linnet sells
+  tonics, also when you are Lily). Old Mags at the Loot Exchange buys piece by piece at full worth. Oswin sells no maps now; Ilse does.
+- `ShopCatalog.SHOPS` = who trades, `ShopCatalog.FOLK` = who only talks (`lines`: one talk each time you ask, in turn),
+  `everybody()` = both. `staff: true` = beside the counter: `OutpostMerchants._free_spot` finds the place (clear, in sight of the door, never where
+  a customer stands), or `at` in the house's frame. Changed words: tools/voices dump + render. A filter's `at_least` keeps a trade on the shelf.
+- Ids still begin with `stall_`: saves and clothes go by them.
+- Pictures: `tests/market_shots.gd` (street and stores with everybody in place). Tests: `shops_test`, `night_town_test`, `apothecary_test`.
+- **To do:** give each store Lily's level of detail and something to do there, Emberforge first as the example for the rest.
+
 ## The town's map (Dec 25)
 
 `scripts/ui/menus/town_chart.gd` draws the town flat, once, from `TownBuilder`'s own plan (roads by width, stream,
@@ -4965,7 +4979,7 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 ## Weapon slots and backpacks (Dec 23, thread "Unlock weapon slots and backpack space")
 - Noah: "You should be able to unlock extra weapon slots, extra backpack space." How they unlock is Claude's choice.
 - `scripts/items/outfitting.gd` holds every step, price and keeper. Harnesses (slots II to IV) are sewn by Gideon at Rope &
-  Climbing Gear, packs (42 to 84 spaces, plus carry weight) by Bram at Furs & Hides. Gold, hides, and for the later
+  Climbing Gear, packs (42 to 84 spaces, plus carry weight) by Bram, both at Needle & Hem since Dec 30. Gold, hides, and for the later
   harnesses beaten bosses. Never lost on death.
 - `PlayerData.weapon_sets` / `active_set`: the worn set lives in `equipment`, its own entry stays `{}`; use `hands_of()`,
   `switch_set()`, `owns()` and `has_room()` instead of reading the arrays. Old saves get one set and the 42 spaces; a bag
@@ -4994,7 +5008,7 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - Noah: arrows have to be bought, about 1 gold each, and count as bolts too for now. The rest here is Claude's choice.
 - Item `PlayerData.ARROW`, kind "ammo" (stacks: `PlayerData.STACKING`). `Combatant.has_arrows()` / `_use_arrow()` spend one per shot, for the
   local player only; rivals, companions and duel partners never run out. Staves and wands use none.
-- Sold by the Grey Goose, Bolts & Strings, Rush & Sole, Kiln & Tongs and the Good Measure. Shift buys 20. No shop buys them back: at 1 gold
+- Sold by the Grey Goose, Rush & Sole, Kiln & Tongs and the Good Measure. Shift buys 20. No shop buys them back: at 1 gold
   each way they would count as gold earned and open the smiths' racks.
 - The first bow or crossbow a character owns brings 30, once (`arrows_given` in the save); older saves with one get them on loading.
 - They stay on you when you die, and don't count as loot in the homecoming tally.

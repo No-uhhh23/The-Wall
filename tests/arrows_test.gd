@@ -69,7 +69,7 @@ func _first_ones() -> void:
 
 func _shops() -> void:
 	_fresh()
-	var sellers: Array = [ShopCatalog.get_shop("fletcher"), ShopCatalog.get_shop("stall_bolts")]
+	var sellers: Array = [ShopCatalog.get_shop("fletcher")]
 	for k: String in ["rush_sole", "kiln_tongs", "good_measure"]:
 		var s: Dictionary = load("res://scripts/beyond/towns/town_folk.gd").SHOPS[k].duplicate()
 		s["id"] = k

@@ -102,7 +102,7 @@ const SAMPLE_ITEMS := {
 
 
 ## Monster loot (scripts/mobs/mob_catalog.gd "loot" ids). Sold at the Loot Exchange,
-## the Loot Barrow and the hide and gem stalls; relics go to the Relic Vault.
+## to Quillon or piece by piece to Old Mags; relics go to the Relic Vault.
 const MOB_LOOT := {
 	&"boar_hide": {"name": "Boar Hide", "kind": "loot", "slot": "", "rarity": "common", "weapon_type": "", "stats": {}, "value": 8, "weight": 1.5,
 		"description": "Coarse, bristled and stiff with mud. The tanner will soften it."},
@@ -163,7 +163,7 @@ const MOB_LOOT := {
 	&"prism_dust": {"name": "Prism Dust", "kind": "loot", "slot": "", "rarity": "common", "weapon_type": "", "stats": {}, "value": 7, "weight": 0.1,
 		"description": "Gets in everything. Sells by the pinch."},
 	&"ram_wool": {"name": "Ram Wool", "kind": "loot", "slot": "", "rarity": "common", "weapon_type": "", "stats": {}, "value": 7, "weight": 0.8,
-		"description": "Thick and warm. Bram at Furs & Hides buys sacks of it."},
+		"description": "Thick and warm. Bram at Needle & Hem buys sacks of it."},
 	&"stonehorn": {"name": "Stonehorn", "kind": "loot", "slot": "", "rarity": "uncommon", "weapon_type": "", "stats": {}, "value": 24, "weight": 1.6,
 		"description": "A horn grown half into rock."},
 	&"runestone": {"name": "Runestone", "kind": "loot", "slot": "", "rarity": "rare", "weapon_type": "", "stats": {}, "value": 40, "weight": 1.0,
@@ -382,7 +382,7 @@ static func add_item(id: StringName, count := 1) -> void:
 			bag.append({"id": id, "count": 1})
 	notifier.changed.emit("items")
 	if it.kind == "weapon" and _first_arrows():
-		Combat.events.notice.emit("%d arrows came with it. More are 1 gold each at the Grey Goose or Bolts & Strings." % FIRST_ARROWS)
+		Combat.events.notice.emit("%d arrows came with it. More are 1 gold each at the Grey Goose." % FIRST_ARROWS)
 
 
 ## Hands out the first arrows once there is something to shoot them with.

@@ -12660,7 +12660,7 @@ pell	39f0b042be2f3b18	The Ledge has been quiet for days.
 pell	435509f49cd15137	Nobody had the heart to tell him he sang flat, and now nobody would mind.
 tam	6baf7ddfd83fd01d	Tam Fennick.
 tam	8744936d186af050	First season.
-tam	c4ed117ad7e9b8ee	His pack is under the bench, buckled twice so nobody can take it again.
+tam	a9b6d5b9d8df4c08	His pack is under the bed, buckled twice so nobody can take it again.
 wren	5dfe445b320f9baf	Ink on her fingers still.
 wren	a3454f29690fb7c5	Somebody has put her last map in her hands, the right way up.
 madge	1ec0f2a0ad90d7ef	Three people have left coins beside her.
@@ -12678,7 +12678,7 @@ ottoline	2c2a737f72a6e48a	She sat up with the others, every night.
 ottoline	7820590f57084876	Now they take turns sitting up with her.
 mordecai	593a82cde168f898	He sold relics for thirty years.
 mordecai	acc3e67f9e6b0b8f	Somebody has put one back.
-grenn	0e43c28e0142824c	He takes up most of the bench.
+grenn	bb3ae9a2ed18c0db	He takes up most of the bed.
 grenn	a970a8e6607471bc	Nobody has asked him to move.
 grenn	fc9be484b6a0d477	Nobody ever did.
 seraphine	f48850a865ae9d09	Her sword is laid beside her, edge out, the way she would have insisted.
@@ -12800,6 +12800,10 @@ pell	8ec0f444eabec392	What do you need?
 pell	a1fb31f3917f057f	If you bled on the step, you're washing it.
 pell	c2336304abda9e64	Coming, coming.
 pell	04222bd048ee93c3	Let me find my other boot.
+stranger_f2	5b4147cc766efa5a	Mind the vats.
+stranger_f2	2f4d67d997fc2516	I dyed a man blue once, coming in without a lamp.
+stranger_f2	b4ad5e53262da20e	I wasn't asleep.
+stranger_f2	7f770a0d4009eb66	I was thinking about red.
 stranger_m0	555b118ecc57c107	...Hm?
 stranger_m0	4f7b50bec76bcf2b	Yes.
 stranger_m0	814292cc8caa1b84	Yes, I'm up.
@@ -12834,27 +12838,106 @@ stranger_m2	8ec0f444eabec392	What do you need?
 stranger_m2	a1fb31f3917f057f	If you bled on the step, you're washing it.
 stranger_m2	c2336304abda9e64	Coming, coming.
 stranger_m2	04222bd048ee93c3	Let me find my other boot.
-stranger_f1	555b118ecc57c107	...Hm?
-stranger_f1	4f7b50bec76bcf2b	Yes.
-stranger_f1	814292cc8caa1b84	Yes, I'm up.
-stranger_f1	e2dd60d6f838a5a4	What is it?
-stranger_f1	7d52e4e0707c70ad	One of these nights I'll take that bell down.
-stranger_f1	2f9b01231b3c1b07	You're alive, then.
-stranger_f1	1271ca34096c1b69	Good.
-stranger_f1	4c399cacec11b798	Make it quick.
-stranger_f1	66c7e503a979fbc7	I was having the dream with the door again.
-stranger_f1	9384eacd8ecdaba2	Thank you for ringing.
-stranger_f1	00f74415fcbb7194	Do you know what hour it is?
-stranger_f1	1bfd7f653591e54b	No.
-stranger_f1	7b4aa0961fd97af1	Nobody does.
-stranger_f1	8ec0f444eabec392	What do you need?
-stranger_f1	a1fb31f3917f057f	If you bled on the step, you're washing it.
-stranger_f1	c2336304abda9e64	Coming, coming.
-stranger_f1	04222bd048ee93c3	Let me find my other boot.
-stranger_f2	5b4147cc766efa5a	Mind the vats.
-stranger_f2	2f4d67d997fc2516	I dyed a man blue once, coming in without a lamp.
-stranger_f2	b4ad5e53262da20e	I wasn't asleep.
-stranger_f2	7f770a0d4009eb66	I was thinking about red.
+stranger_f0	1b696b2f3651344f	These?
+stranger_f0	1859c020be4c9b3f	Not for sale any more.
+stranger_f0	8395078a567e7cb6	I hang them out so people remember what a chest is for.
+stranger_f0	28248b3f5a80d79b	If you want to wear one, Brannoc has the good ones at the Wallstone Armory.
+stranger_f0	4e2146f5459c4df1	See the dent in that helmet?
+stranger_f0	81523cf8ac3bbdac	The man inside walked home and complained about the noise.
+stranger_f0	6b8fd2c9eb8e0b3a	I polish them every morning.
+stranger_f0	5f68e1e430d96dca	The Wall sweats at night, and everything I love goes brown.
+stranger_f0	27462ea6a18b5964	Buy your boots first, then your helmet.
+stranger_f0	ca85f6c642b3fd15	You can run from most things.
+stranger_f0	cf9fc8fcd3853197	You can't run from a rock.
+stranger_m0	f81dbae1c1c3af46	Look all you like.
+stranger_m0	60a6eb7da6228f19	Vell does the selling now, over at the Runesmith's.
+stranger_m0	c146c7f6b420200d	I only keep them company.
+stranger_m0	99c34e58d96d5c92	The skull is not a relic.
+stranger_m0	5fbc3dfab560b179	The skull is Edmund.
+stranger_m0	294dfc95ceaefce2	Say good morning to Edmund.
+stranger_m0	aa0dd4474adb4c93	That orb hums when somebody lies near it.
+stranger_m0	665a3e16cd61a59b	It has never once been quiet in this street.
+stranger_m0	162b29d31b5a606c	Never put on a ring you found in a hand.
+stranger_m0	e62a633bc7ab5afb	Ask me how I know.
+stranger_m0	d81405f3d433fe52	No, don't.
+stranger_f1	7de316a679fdd8da	I stopped selling them.
+stranger_f1	d9c866186e728328	A charm you paid for sulks.
+stranger_f1	011a6c85d97e082a	Vell will sell you a ring, if you don't mind one that sulks.
+stranger_f1	c5d30707efd7a07d	That one keeps wolves away.
+stranger_f1	0e7b99222b42d330	We have had no wolves in this street since I hung it.
+stranger_f1	d437e9282f89b661	You're welcome.
+stranger_f1	499e4b27c82562bd	Knock on the wood before you go through the Wall.
+stranger_f1	b1a5e9860d5e8ac5	Not for luck.
+stranger_f1	4af0351192d74f58	It's just polite.
+stranger_f1	4e0c759ac9802d1b	Somebody asked me for a ward against bad dreams.
+stranger_f1	488f9e77570b5d94	I gave them a warm drink and a blanket.
+stranger_f1	d793402eca04f9bd	It worked.
+stranger_m0	e1a6fbc3af5f0c60	Hold that one up to the light.
+stranger_m0	00c5f2ceb634ffca	There.
+stranger_m0	49592e25cbff0930	Somebody down there was happy once, and it stayed in the stone.
+stranger_m0	b8b55c7acc67655e	Bring your ore to Holt at the Emberforge.
+stranger_m0	ce49fbd5d80e6714	He pays better than anyone, and he doesn't even look at it properly.
+stranger_m0	7208277724ec97ae	The Loot Exchange buys gems by weight.
+stranger_m0	beffed5bce2b94bb	By weight!
+stranger_m0	20b9656cd95544a6	I have to sit down when I think about it.
+stranger_m0	90c49b4a585d2a8d	I'm not a merchant now, I'm a collector.
+stranger_m0	163ba4874fc8318d	The difference is that I never have to say goodbye.
+stranger_m0	b8ab62c6ba0ac858	Hands off the sausages, they're for the look of it.
+stranger_m0	3e9863ddd7801a59	Pell at the bakery packs the trail bread now.
+stranger_m0	7b3da8023eee5eee	Eat before you go in, not after.
+stranger_m0	8080ba4b715b8863	After is a thing you have to earn over there.
+stranger_m0	cdd6323711a2b044	My cheese went beyond the Wall and came back.
+stranger_m0	522fac99fc5bf182	The man carrying it didn't.
+stranger_m0	3d6453bf1ded11a2	I don't know what to tell you.
+stranger_m0	c3207e51db56df25	Smell that?
+stranger_m0	4aef681107086f14	Onion, smoke and a bit of rain.
+stranger_m0	fe2a5456fa2d1fd9	That's home, that is.
+stranger_f2	fc28b030efab13a1	I had my own stall on the street.
+stranger_f2	ba6c2b80cbb30774	Here I have a roof, a fire and Holt.
+stranger_f2	0291299c9ae5cb59	Two out of three is good.
+stranger_f2	09346f030ebefab9	Holt makes them heavy.
+stranger_f2	c408c318a03741f2	I make them sharp.
+stranger_f2	2c99992814dad388	Between us somebody gets home.
+stranger_f2	b2653ebb06cc1cc3	Don't test the edge with your thumb.
+stranger_f2	790e5c644ff2659f	Everybody tests it with their thumb.
+stranger_f2	493a7e71c24cb5bf	I keep a cloth ready.
+stranger_f2	9c119443615d8446	Bring Holt your ore and your old blade, and he'll make it better than it was.
+stranger_f2	8a97fb13b14e8392	Then I get to sharpen it.
+stranger_f0	762d3a0d02a0a531	Every dent's a story.
+stranger_f0	89efdd3b7dc131e9	Every hole's a shorter one.
+stranger_f0	03754729ce493e52	Brannoc lets me choose the shields.
+stranger_f0	4a02b0fe519c0475	He says I have an eye for things that have been hit.
+stranger_f0	04bed56c472353ea	Hold it away from your face.
+stranger_f0	c7d966e34160fbb2	People forget.
+stranger_f0	c82f778adee9e0bc	Then the shield hits them, and I have to hear about it.
+stranger_f0	9c1da66862c7825d	My mother carried that one by the door.
+stranger_f0	87417d2bc25165ff	No, it's not for sale.
+stranger_f0	f7e2766c9fa6aac9	The others are.
+stranger_f1	37f4fbd430b75877	Wenna does the bows.
+stranger_f1	c6e40e63734114a6	I do the strings.
+stranger_f1	3e20e727dfa38129	Nobody ever thanks the string.
+stranger_f1	451702ab33db541c	Take more arrows than you need.
+stranger_f1	bbc6197b5b1f3429	Then take that many again.
+stranger_f1	75eaf64004bb098e	Wet string, dead archer.
+stranger_f1	b2fa8c2604280683	Keep a dry one under your hat.
+stranger_f1	6fc11bc9d5e9524d	I count the arrows people buy and the arrows they bring back.
+stranger_f1	22c84e7526becd8e	I'd like those numbers to be closer.
+stranger_m2	52a94a8d9104ab3f	Ilse draws the land.
+stranger_m2	13c6050c484cad49	I draw the arrows that say don't.
+stranger_m2	361ac4693120ff5d	Every shaft opens somewhere.
+stranger_m2	8282e4af5a614be7	I know a few of the somewheres.
+stranger_m2	f4a2e97b54d50415	If a map has a cross on it, somebody buried something there.
+stranger_m2	acc998203eae992f	If it has two, somebody went to look.
+stranger_m2	6066efd0f15a4339	Sell your maps to Ilse.
+stranger_m2	2bab3b744c98ba01	She pays what they're worth, and then she corrects them.
+stranger_m1	c9e086d82a610eeb	The maps have gone to Ilse at the tower.
+stranger_m1	d2166ba0de052d0d	They never stayed folded.
+stranger_m1	038434761c1a7965	I write letters for people who are going through the Wall.
+stranger_m1	15f197e067081250	Most of them start with sorry.
+stranger_m1	f54ba1383f9cefa1	You may read anything you like.
+stranger_m1	0da849dc34a3d2af	Put it back where it was.
+stranger_m1	ebd1c7291c560f45	I will know.
+stranger_m1	573b6d89ab0f06c2	A book is the only thing in this town that was here before you and will wait for you to come back.
 stranger_m2	fdf399e9aa21efc1	Mind the axe by the door.
 stranger_m2	154b81b028682d4d	Most people knock.
 stranger_m2	975eabd0d744290c	I cut wood for the whole ledge.
@@ -12934,6 +13017,7 @@ stranger_f1	d984788a1406c52b	It creaks for strangers.
 stranger_f1	243bec6b8567ef53	Shame on you, creeping about an old woman's house at night.
 stranger_f1	ee8a040c705f566e	Out, out, out.
 stranger_f1	98d6a505994d8605	And take your cold air with you.
+stranger_f1	1bfd7f653591e54b	No.
 stranger_f1	e312162ca14f2bcc	Go to bed, like decent people.
 stranger_f1	e13db48ae64f0a89	That's better.
 stranger_f1	4457c38a0d3498b2	Manners cost nothing.
