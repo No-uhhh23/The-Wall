@@ -32,7 +32,11 @@ const GREENS := [["tussock", 0.8, 1.9], ["plume", 0.75, 1.4], ["dock", 0.7, 1.6]
 
 ## Works out where everything stands, on a worker, while the paving is laid. Hand the answer to lay().
 static func begin(town: Node3D) -> Dictionary:
-	var job := {"done": false, "plants": {}, "stones": {}}
+	var list := town.get_node_or_null("PlantList")      # nodes may only be asked here, not on the worker
+	var job := {"done": false, "plants": {}, "stones": {}, "set": [], "built": []}
+	if list:
+		job.set = list.get_meta("plants", [])
+		job.built = list.get_meta("built_on", [])
 	if Pace.active:
 		Pace.background(func() -> void:
 			_plan(town, job)
@@ -58,8 +62,7 @@ static func lay(town: Node3D, job: Dictionary) -> void:
 
 
 static func _plan(town: Node3D, job: Dictionary) -> void:
-	var list := town.get_node_or_null("PlantList")
-	var built: Array = list.get_meta("built_on", []) if list else []
+	var built: Array = job.built
 	var r := RandomNumberGenerator.new()
 	r.seed = town.town_seed + 4111
 	var drift := FastNoiseLite.new()
@@ -105,7 +108,7 @@ static func _plan(town: Node3D, job: Dictionary) -> void:
 			else:
 				var g: Array = GREENS[(kind + int(r.randf() < 0.12)) % GREENS.size()]
 				_plant(plants, town, r, g[0], p, lerpf(g[1], g[2], pow(r.randf(), 1.6)), Color(0.74, 0.62, 0.42))
-	for e: Array in (list.get_meta("plants") if list else []):
+	for e: Array in job.set:
 		var at := (e[1] as Transform3D).origin
 		var here := Vector2(at.x, at.z)
 		if e[0] == "stone":
