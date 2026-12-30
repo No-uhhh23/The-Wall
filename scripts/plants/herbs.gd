@@ -339,6 +339,107 @@ class Grower:
 				var hang := p + d.cross(Vector3.UP) * (0.022 if j % 2 else -0.022) - Vector3(0, 0.012, 0)
 				_bell(hang, r)
 
+	## Poppies: a few big silky cups on hairy stems, one of them still nodding shut.
+	func poppy() -> void:
+		_foot_leaves(6, 0.05, 0.19)
+		for k in rng.randi_range(2, 4):
+			var top := _wild_stem(k, 0.3, 0.6)
+			bloom(top[0], top[1], rng.randf_range(0.055, 0.08), 4, 1.0, rng.randf_range(0.5, 0.95))
+		var a := rng.randf() * TAU
+		var o := Vector3(cos(a), 0, sin(a)) * 0.05
+		var h := rng.randf_range(0.26, 0.36)
+		var end := o * 2.2 + Vector3(0, h, 0)
+		stem([o, o * 1.6 + Vector3(0, h * 1.05, 0), end], 0.004, _green(0.2), 1.0)
+		leaf(end + Vector3(0, 0.005, 0), Vector3(0, -1, 0), Vector3(1, 0, 0), 0.045, 0.03, _green(0.1), 0.0, 1.0)
+
+	## Cow parsley: a branching stem that carries flat plates of tiny flowers.
+	func umbel() -> void:
+		_foot_leaves(8, 0.03, 0.26)
+		for k in rng.randi_range(1, 3):
+			var top := _wild_stem(k, 0.42, 0.85)
+			var at: Vector3 = top[0]
+			var wide := rng.randf_range(0.07, 0.12)
+			for j in 8:
+				var a := j * 2.4 + rng.randf() * 0.4
+				var r := wide * sqrt((j + 0.4) / 8.0)
+				var p := at + Vector3(cos(a) * r, 0.075 - r * 0.25, sin(a) * r)
+				stem([at, p], 0.0028, _green(0.25), 1.0)
+				var off := rng.randf() * TAU
+				var white := Color(1, 1, 1, 1) * rng.randf_range(0.82, 1.08)
+				white.a = 1.0
+				for e in 4:
+					var b := off + TAU * e / 4.0
+					for q: Vector3 in [Vector3(0, 0.012, 0), Vector3(cos(b), 0, sin(b)) * 0.034, Vector3(cos(b + 1.1), 0.1, sin(b + 1.1)) * 0.03]:
+						_p(p + q, Vector3.UP, white, 0.8, 1.0)
+
+	## Foxglove, lupin, mullein: one tall candle or two, thick below and in bud at the tip.
+	func spire() -> void:
+		_foot_leaves(8, 0.075, 0.26)
+		for k in rng.randi_range(1, 2):
+			var a := rng.randf() * TAU
+			var o := Vector3(cos(a), 0, sin(a)) * 0.07 * k
+			var h := rng.randf_range(0.6, 1.0) * (1.0 - 0.28 * k)
+			var top := o + Vector3(rng.randf_range(-0.09, 0.09), h, rng.randf_range(-0.09, 0.09))
+			stem([o, o.lerp(top, 0.5) + Vector3(0.01, 0, 0), top], 0.007, _green(0.15), 0.9)
+			for j in 22:
+				var t := j / 21.0
+				var b := j * 2.4 + rng.randf() * 0.3
+				var out := Vector3(cos(b), lerpf(-0.35, 0.9, t), sin(b))
+				var bud := 1.0 - 0.62 * t
+				leaf(o.lerp(top, 0.42 + 0.58 * t), out, Vector3.UP, 0.1 * bud, 0.075 * bud, Color(1, 1, 1, 1) * rng.randf_range(0.8, 1.06) if t < 0.93 else _green(0.3), 0.15, 1.0)
+			for j in 3:
+				leaf(o.lerp(top, 0.1 + 0.1 * j), _out(j * 2.4 + a, 0.6), Vector3.UP, 0.15 - 0.03 * j, 0.045, _green(0.1), 0.3, 0.5)
+
+	## Round heads on bare stems: clover, thrift, knapweed.
+	func globe() -> void:
+		_foot_leaves(9, 0.032, 0.17)
+		for k in rng.randi_range(3, 6):
+			var top := _wild_stem(k, 0.14, 0.42)
+			var at: Vector3 = top[0]
+			var r := rng.randf_range(0.026, 0.042)
+			for j in 13:
+				var y := 1.0 - 1.55 * (j + 0.5) / 13.0
+				var b := j * 2.4
+				var d := Vector3(cos(b) * sqrt(1.0 - y * y), y, sin(b) * sqrt(1.0 - y * y))
+				leaf(at + d * r * 0.3, d, Vector3(0.2, 1, 0.1), r * rng.randf_range(0.85, 1.15), r * 0.55, Color(1, 1, 1, 1) * (0.78 + 0.3 * (y * 0.5 + 0.5)), 0.0, 1.0)
+
+	## A mat of tiny flowers close to the ground: speedwell, thyme, chickweed.
+	func carpet() -> void:
+		heart = Vector3(0, -0.15, 0)
+		for k in 26:
+			var a := k * 2.4 + rng.randf() * 0.5
+			var o := Vector3(cos(a), 0, sin(a)) * 0.062 * sqrt(float(k)) * rng.randf_range(0.8, 1.2)
+			leaf(o - Vector3(0, 0.01, 0), _out(rng.randf() * TAU, rng.randf_range(0.6, 1.6)), Vector3.UP, rng.randf_range(0.06, 0.11), 0.034, _green(0.1), 0.2, 0.3)
+			if k % 5 != 4:
+				bloom(o + Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(0.06, 0.12), rng.randf_range(-0.03, 0.03)), Vector3(cos(a) * 0.4, 1.0, sin(a) * 0.4), rng.randf_range(0.018, 0.029), 4, 0.6, 0.15)
+
+	## No flowers, only leaves. Plantain and dock: broad leaves lying in a ring, a few brown candles.
+	func dock() -> void:
+		heart = Vector3(0, -0.05, 0)
+		for k in 10:
+			var a := k * 2.4 + rng.randf() * 0.5
+			leaf(Vector3(cos(a), 0, sin(a)) * 0.02, _out(a, rng.randf_range(0.25, 1.3)), Vector3.UP, rng.randf_range(0.16, 0.32), rng.randf_range(0.085, 0.13), _green(rng.randf() * 0.25), 0.35, 0.3)
+		for k in rng.randi_range(0, 3):
+			var a := rng.randf() * TAU
+			var top := Vector3(cos(a) * 0.1, rng.randf_range(0.26, 0.42), sin(a) * 0.1)
+			stem([Vector3.ZERO, top * 0.6, top], 0.005, _green(0.3), 0.8)
+			stem([top, top + Vector3(0, 0.07, 0)], 0.012, Color(0.42, 0.29, 0.17, 0.0), 1.0)
+
+	## Nettles and mint: upright stems with pairs of leaves, each pair turned across the last.
+	func nettle() -> void:
+		heart = Vector3(0, 0.12, 0)
+		for k in rng.randi_range(4, 6):
+			var a := k * 2.4 + rng.randf()
+			var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.02, 0.15)
+			var h := rng.randf_range(0.26, 0.56)
+			var top := o * 1.5 + Vector3(0, h, 0)
+			stem([o, top], 0.005, _green(), 0.8)
+			for j in 6:
+				var t := 0.2 + 0.8 * j / 5.0
+				var b := a + j * PI * 0.5
+				for s: float in [0.0, PI]:
+					leaf(o.lerp(top, t), _out(b + s, 0.3 + t * 0.6), Vector3.UP, 0.105 * (1.2 - 0.65 * t), 0.05 * (1.2 - 0.6 * t), _green(t * 0.35), 0.35, 0.4 + 0.4 * t)
+
 	func _bell(at: Vector3, r: float) -> void:
 		var off := rng.randf()
 		for e in 5:

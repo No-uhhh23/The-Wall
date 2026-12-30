@@ -36,9 +36,10 @@ func _initialize() -> void:
 	cam.current = true
 	var rows := {"pebble": [], "boulder": [], "outcrop": [], "stack": [], "basalt": []}
 	for cut in BeyondRocks.Cut.size():
-		for k in BeyondRocks.PER_CUT:
+		for k in BeyondRocks.PEBBLES:
 			rows.pebble.append(BeyondRocks.pebble(500 + cut * 10 + k, cut, BeyondRocks.material("pebble")))
-			rows.boulder.append(BeyondRocks.boulder(140 + cut * 10 + k, cut, BeyondRocks.material("boulder")))
+			if k < BeyondRocks.PER_CUT:
+				rows.boulder.append(BeyondRocks.boulder(140 + cut * 10 + k, cut, BeyondRocks.material("boulder")))
 	for k in 4:
 		rows.outcrop.append(BeyondRocks.outcrop(180 + k, BeyondRocks.material("boulder")))
 	for k in 3:
@@ -57,10 +58,15 @@ func _initialize() -> void:
 		rows.mushroom.append(BeyondGroundCover._mushrooms(rng, plant, k % 3 == 1))
 	rows.flower = []
 	for item: int in BeyondGroundCover.FLOWERS:
-		for k in 3:
+		for k in BeyondGroundCover.FLOWERS[item].size():
 			var f: Array = BeyondGroundCover.FLOWERS[item][k]
 			rows.flower.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._wildflower(f[0], k + item, f[1], plant), true))
-	var gap := {"flower": 0.7, "crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
+	rows.tall = []
+	for kind: String in BeyondGroundCover.TALL:
+		rows.tall.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._tall_grass(rng, kind, plant), true))
+	for kind: String in ["dock", "nettle"]:
+		rows.tall.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._wildflower(kind, 0, Color.WHITE, plant), true))
+	var gap := {"tall": 0.9, "flower": 0.7, "crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
 	for kind: String in rows:
 		if not only.is_empty() and not only.has(kind):
 			continue
@@ -71,7 +77,7 @@ func _initialize() -> void:
 		for i in list.size():
 			var mi := MeshInstance3D.new()
 			mi.mesh = list[i]
-			var per := 5
+			var per := 6 if kind == "flower" else 5
 			mi.position = Vector3((i % per - (mini(per, list.size()) - 1) * 0.5) * g, 0, -(i / per) * g)
 			holder.add_child(mi)
 			print(kind, " ", i, " triangles ", (list[i] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() / 3)
