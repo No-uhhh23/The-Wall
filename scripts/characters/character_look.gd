@@ -448,6 +448,8 @@ func _build_garb(slot: String) -> void:
 	var mi := wear(load(path), holder)
 	mi.name = "Garb"
 	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
+	if garb == "" and class_id == "apothecary" and slot != "hands":
+		mi.material_override = CharacterMaterials.finery_plain()
 	if garb != "":
 		mi.set_instance_shader_parameter(&"dye", garb_dye)
 		if slot == "chest" and (features.get("garb", []) as Array).size() > 2:
