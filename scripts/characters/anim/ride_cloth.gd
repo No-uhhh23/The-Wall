@@ -307,7 +307,9 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 		var f := 1.0 - exp(-10.0 * delta)
 		var was := _vel
 		_vel = _vel.lerp(v, f)
-		_push = _push.lerp(((_vel - was) / delta).limit_length(22.0), 1.0 - exp(-16.0 * delta))
+		var shove := (_vel - was) / delta
+		shove = Vector3(shove.x, 0, shove.z).limit_length(8.0) + Vector3(0, clampf(shove.y, -20.0, 20.0), 0)      # a tight turn at speed is several times their weight: more than cloth shows
+		_push = _push.lerp(shove, 1.0 - exp(-16.0 * delta))
 	_at = F.origin
 	# The steps themselves are done by a worker while the picture is drawn; what it finished last is shown now.
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
