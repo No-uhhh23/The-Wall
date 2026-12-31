@@ -17,6 +17,8 @@ const GATHER_RADIUS := 190.0
 const DISPERSE_RADIUS := 380.0
 const NO_MOBS_BREAK_RADIUS := 25.0
 
+const Bands := preload("res://scripts/net/bands.gd")
+
 var beyond: Node3D
 var spawner: MobSpawner
 ## spawn -> Array[Mob]
@@ -53,13 +55,13 @@ func _process(delta: float) -> void:
 			continue
 		var band: Array = _bands.get(spawn, [])
 		if band.is_empty():
-			if d < GATHER_RADIUS:
+			if d < GATHER_RADIUS and not Bands.taken("w:" + String(spawn)):
 				_bands[spawn] = _gather(m)
 			continue
 		if d > DISPERSE_RADIUS:
 			for mob in band:
 				if is_instance_valid(mob):
-					mob.queue_free()
+					Bands.let_go(mob)
 			_bands.erase(spawn)
 			continue
 		var alive := 0
@@ -80,6 +82,23 @@ func _break(m: Node3D) -> void:
 			seal.break_seal()
 		m.remove_meta("seal")
 	Notices.tell("The seal on %s breaks. Walk through to open it from home." % GateLocks.title(spawn), 0.0, "", &"seal")
+
+
+## The gates whose wardens stand here (scripts/net/shared_mobs.gd).
+func held() -> Array:
+	return _bands.keys().map(func(s: StringName) -> String: return "w:" + String(s))
+
+
+## The other player's game has the band of this gate now, or has seen it beaten: that breaks the seal for both who are there.
+func lose(key: String, beaten: bool) -> void:
+	if not key.begins_with("w:"):
+		return
+	var spawn := StringName(key.substr(2))
+	_bands.erase(spawn)
+	var m := beyond.spawns_root.get_node_or_null(String(spawn)) as Node3D
+	if beaten and m and not GateLocks.state(spawn) in ["broken", "open"] and beyond.player.global_position.distance_to(m.global_position) < GATHER_RADIUS:
+		GateLocks.mark(spawn, "found")
+		_break(m)
 
 
 ## The band for one gate, standing in its forecourt.
@@ -109,6 +128,7 @@ func _gather(m: Node3D) -> Array:
 		mob.rotation.y = atan2(-dir.x, -dir.z)   # mobs face -z: look out over the land
 		mob.home = mob.position
 		mob.stay_put = true
+		mob.set_meta(Bands.BAND, "w:" + String(m.name))
 		if i == 0:
 			var keys := Mob.ELITES.keys()
 			mob.elite = String(keys[rng.randi() % keys.size()])

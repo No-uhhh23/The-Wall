@@ -29,6 +29,8 @@ const GARRISON_RESPAWN := 600.0
 const BOSS_BAR_RANGE := 70.0
 const WORLD_TIME_PATH := "res://scripts/time/world_time.gd"
 
+const Bands := preload("res://scripts/net/bands.gd")
+
 static var _world_time: GDScript = null
 
 var gen: BeyondWorldGen
@@ -142,7 +144,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > ACTIVE_RADIUS:
 				continue
-			if _time < float(_cleared.get(c, -1.0)):
+			if _time < float(_cleared.get(c, -1.0)) or Bands.taken(_cell_key(c)):
 				continue
 			if count() >= MAX_MOBS:
 				break
@@ -152,7 +154,7 @@ func _physics_process(delta: float) -> void:
 		if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS:
 			for m in _cells[c]:
 				if is_instance_valid(m) and not m.is_dead():
-					m.queue_free()
+					Bands.let_go(m)
 			_cells.erase(c)
 		elif _cleared.has(c) and _time >= float(_cleared[c]):
 			_cells.erase(c)      # rested long enough: the next tick refills it
@@ -336,6 +338,7 @@ func _populate(c: Vector2i) -> void:
 		m.rotation.y = rng.randf() * TAU
 		m.home = home
 		m.elite = "" if calm else roll_elite(rng, level, night)
+		m.set_meta(Bands.BAND, _cell_key(c))
 		list.append(m)
 		m.died.connect(_on_died.bind(c))
 	if not round_land.is_empty():
@@ -403,12 +406,13 @@ func _update_bosses(p: Vector3) -> void:
 		var kept: bool = HiddenMounts.LAIRS.has(id)
 		if kept and b == null and not HiddenMounts.at_home(id):
 			continue
-		if near and b == null and _time >= float(_boss_dead_until.get(id, -1.0)):
+		if near and b == null and _time >= float(_boss_dead_until.get(id, -1.0)) and not Bands.taken("b:" + String(id)):
 			b = Mob.create(id, EconomyBalance.boss_level(EconomyBalance.zone_t(Vector2(lair.x, lair.z))))
 			if not _built_lairs.has(id):
 				b.ground_height = gen.height_at
 			b.position = lair + Vector3(0, 0.5, 0)
 			b.home = lair
+			b.set_meta(Bands.BAND, "b:" + String(id))
 			if kept:
 				b.rotation.y = float(HiddenMounts.LAIRS[id].yaw)
 			let_in(b, HiddenMounts.meet.bind(b, get_parent()) if kept else Callable())
@@ -416,7 +420,7 @@ func _update_bosses(p: Vector3) -> void:
 			if not kept:
 				b.died.connect(func(_m: Mob) -> void: _boss_dead_until[id] = _time + BOSS_RESPAWN_TIME)
 		elif not near and b != null and Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS and (kept or not b.is_dead()):
-			b.queue_free()
+			Bands.let_go(b)
 			_bosses.erase(id)
 
 
@@ -438,12 +442,12 @@ func _update_garrisons(p: Vector3) -> void:
 		for m in g.mobs:
 			if is_instance_valid(m) and not m.is_dead():
 				alive += 1
-		if d < GARRISON_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until):
+		if d < GARRISON_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until) and not Bands.taken("g:" + String(g.name)):
 			_fill_garrison(g)
 		elif d > DESPAWN_RADIUS and not (g.mobs as Array).is_empty():
 			for m in g.mobs:
 				if is_instance_valid(m):
-					m.queue_free()
+					Bands.let_go(m)
 			g.mobs = []
 		elif not (g.mobs as Array).is_empty() and alive == 0:
 			g.until = _time + GARRISON_RESPAWN
@@ -487,6 +491,7 @@ func _fill_garrison(g: Dictionary) -> void:
 		m.home = spot
 		RimLife.post(m, c, high, rng)
 		m.stay_put = true
+		m.set_meta(Bands.BAND, "g:" + String(g.name))
 		let_in(m)
 		list.append(m)
 	g.mobs = list
@@ -517,12 +522,12 @@ func _update_pois(p: Vector3) -> void:
 				any = true
 				if not m.is_dead():
 					alive += 1
-		if d < POI_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until) and count() < MAX_MOBS + 12:
+		if d < POI_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until) and count() < MAX_MOBS + 12 and not Bands.taken(_poi_key(g)):
 			_fill_poi(g)
 		elif d > DESPAWN_RADIUS and not (g.mobs as Array).is_empty():
 			for m in g.mobs:
 				if is_instance_valid(m):
-					m.queue_free()
+					Bands.let_go(m)
 			g.mobs = []
 		elif not (g.mobs as Array).is_empty() and alive == 0:
 			g.until = _time + POI_RESPAWN
@@ -600,6 +605,7 @@ func _fill_poi(g: Dictionary) -> void:
 			m.elite = roll_elite(rng, level, night)
 		if String(g.kind) in ["fort_ruin", "watchtower"]:
 			m.stay_put = true
+		m.set_meta(Bands.BAND, _poi_key(g))
 		list.append(m)
 	if String(g.kind) == "camp" and not start and ids.all(func(i: StringName) -> bool: return i == &"sandscale_raider"):
 		RimLife.make_camp(list, c, float(g.radius), gen)
@@ -616,6 +622,54 @@ func poi_sites() -> Array:
 ## Where each castle's garrison stands (for maps and tests).
 func garrison_sites() -> Array:
 	return _garrisons
+
+
+# --- Two players in one land (scripts/net/shared_mobs.gd) ---------------------
+
+static func _cell_key(c: Vector2i) -> String:
+	return "c:%d,%d" % [c.x, c.y]
+
+
+static func _poi_key(g: Dictionary) -> String:
+	return "p:%s@%d,%d" % [g.name, roundi(g.pos.x), roundi(g.pos.z)]
+
+
+## Every band this spawner has out, or knows to be beaten for now.
+func held() -> Array:
+	var out: Array = _cells.keys().map(_cell_key)
+	for id: StringName in _lairs:
+		if _bosses.has(id) or _time < float(_boss_dead_until.get(id, -1.0)):
+			out.append("b:" + String(id))
+	for g: Dictionary in _garrisons:
+		if not (g.mobs as Array).is_empty() or _time < float(g.until):
+			out.append("g:" + String(g.name))
+	for g: Dictionary in _pois:
+		if not (g.mobs as Array).is_empty() or _time < float(g.until):
+			out.append(_poi_key(g))
+	return out
+
+
+## The other player's game has this band now (`beaten`: it fell there). It is not filled here in its place.
+func lose(key: String, beaten: bool) -> void:
+	if key.begins_with("c:"):
+		var n := key.substr(2).split_floats(",")
+		var c := Vector2i(int(n[0]), int(n[1]))
+		_cells.erase(c)
+		if beaten:
+			_cleared[c] = _time + (START_RESPAWN if EconomyBalance.is_start_area(_cell_centre(c)) else RESPAWN_TIME)
+	elif key.begins_with("b:"):
+		var id := StringName(key.substr(2))
+		_bosses.erase(id)
+		if beaten and not HiddenMounts.LAIRS.has(id):
+			_boss_dead_until[id] = _time + BOSS_RESPAWN_TIME
+	for g: Dictionary in _garrisons:
+		if key == "g:" + String(g.name):
+			g.mobs = []
+			g.until = _time + GARRISON_RESPAWN if beaten else -1.0
+	for g: Dictionary in _pois:
+		if key == _poi_key(g):
+			g.mobs = []
+			g.until = _time + POI_RESPAWN if beaten else -1.0
 
 
 # --- Boss health bar ---------------------------------------------------------

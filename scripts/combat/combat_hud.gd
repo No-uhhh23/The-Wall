@@ -40,6 +40,7 @@ var _known_of: Node3D
 var _known_shine := 0.0
 var _marks: FightMarks
 var friends: FriendMarks      # beyond the Wall, with companions
+var other: FriendMarks        # and the other player (scripts/net/traveller_mark.gd)
 
 
 func _ready() -> void:
@@ -344,6 +345,8 @@ func taken() -> Array[Rect2]:
 		out.append(Rect2(_vitals.global_position, Vector2(_wide + 18.0, 112)))
 	if is_instance_valid(friends) and friends.rows.has_area():
 		out.append(friends.rows)
+	if is_instance_valid(other) and other.rows.has_area():
+		out.append(other.rows)
 	out.append_array(Notices.taken())
 	return out
 

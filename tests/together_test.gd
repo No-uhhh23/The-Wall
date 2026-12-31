@@ -75,7 +75,9 @@ func arrive(scene: String) -> bool:
 
 
 func see() -> bool:
-	return ok(await until(func() -> bool: return is_instance_valid(net().body) and net().body.visible, 40.0), "sees the other", true)
+	var n := net()
+	var there := await until(func() -> bool: return is_instance_valid(n.body) and n.body.visible, 40.0)
+	return ok(there, "sees the other" if there else "sees the other (joined %s, place %d here %d, %s, friend %s, me %s, scene %s, %s)" % [n.joined, n.friend_place, n._place(), n.news, n.friend, n._me(), current_scene, n.body._states if is_instance_valid(n.body) else null], true)
 
 
 func _run() -> void:
@@ -105,9 +107,9 @@ func _run() -> void:
 	tell("town")
 	await hear("town")
 	await see()
-	# TOGETHER_PARTS=town,beyond,drop: only some of them, while looking into a failure.
+	# TOGETHER_PARTS=town,beyond,fight,hand,leave,drop: only some of them, while looking into a failure.
 	var parts := OS.get_environment("TOGETHER_PARTS")
-	for part: String in ["town", "beyond", "drop"]:
+	for part: String in ["town", "beyond", "fight", "hand", "leave", "drop"]:
 		if parts == "" or part in parts.split(","):
 			await call("_" + part)
 	for e: String in errors.seen:
@@ -206,16 +208,21 @@ func _town() -> void:
 	ok(not Combat.can_harm(p, b) and not Combat.can_harm(b, p), "nobody can hurt the other")
 
 
-func _beyond() -> void:
+func _cross(word: String) -> void:
 	BeyondTravel.enter(self, GateLocks.FIRST_GATE)
 	await arrive("beyond.tscn")
-	tell("beyond")
-	await hear("beyond")
+	tell(word)
+	await hear(word)
 	await see()
 	var p := player()
 	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
 	Combat.health_of(p).max_health = 100000.0
 	Combat.health_of(p).health = 100000.0
+
+
+func _beyond() -> void:
+	await _cross("beyond")
+	var p := player()
 	await _compare("beyond1")
 	var b := net().body
 	var c := Combat.combatant_of(b)
@@ -273,6 +280,191 @@ func _beyond() -> void:
 		ok(await until(func() -> bool: return b.is_dead(), 6.0), "her fall is seen")
 		await hear("rose")
 		ok(await until(func() -> bool: return not b.is_dead(), 6.0), "and her rising")
+
+
+func _mobs(afar: bool) -> Array:
+	return get_nodes_in_group("mobs").filter(func(m: Node) -> bool: return m is Mob and m.afar == afar and not m.is_dead())
+
+
+## The other's name for one monster, or the monster of that name.
+func _named(title: String) -> Mob:
+	for m in get_nodes_in_group("mobs"):
+		if m is Mob and m.title == title and not m.is_queued_for_deletion():
+			return m
+	return null
+
+
+func _put(kind: StringName, title: String, at: Vector3) -> Mob:
+	var m := Mob.create(kind, 1)
+	m.title = title
+	m.ground_height = current_scene.gen.height_at
+	m.position = Vector3(at.x, current_scene.gen.height_at(at.x, at.z) + 0.3, at.z)
+	m.home = m.position
+	m.ai_enabled = false
+	current_scene.add_child(m)
+	return m
+
+
+func _bags() -> int:
+	return current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is LootBag and n.owner_name.begins_with("Test")).size()
+
+
+## One set of monsters, blows both ways, loot for both, a boss, and a hand up.
+func _fight() -> void:
+	if current_scene.scene_file_path.ends_with("main.tscn"):
+		await _cross("beyond")
+	var p := player()
+	var host := me == "host"
+	var h := Combat.health_of(p)
+	await wait(4.0)
+	# No place filled twice.
+	var bands := {}
+	for m: Mob in _mobs(false):
+		bands[String(m.get_meta("band", ""))] = true
+	tell("bands", bands)
+	var others: Dictionary = await hear("bands")
+	ok(bands.keys().all(func(k: String) -> bool: return k == "" or k.begins_with("s:") or not others.has(k)), "no band stands twice (%d here, %d there)" % [bands.size(), others.size()])
+	print("[together] info %s: %d monsters of its own, %d of the other's" % [me, _mobs(false).size(), _mobs(true).size()])
+	# A boar of the host's.
+	var at: Vector3 = await hear("ground") if not host else p.global_position
+	if host:
+		tell("ground", at)
+	else:
+		p.global_position = at + Vector3(2.5, 0.4, 0)
+	await wait(0.5)
+	if host:
+		var m := _put(&"thornback_boar", "Test Boar", at + Vector3(1.0, 0, 7.0))
+		tell("boar")
+		await hear("hit")
+		ok(await until(func() -> bool: return m.health < m.max_health * 0.8, 3.0), "her blow wounds the host's boar (%d of %d)" % [m.health, m.max_health])
+		m.ai_enabled = true
+		m.target = net().body
+		m._set_state(Mob.State.CHASE)
+		await hear("bitten")
+		m.ai_enabled = false
+	else:
+		await hear("boar")
+		ok(await until(func() -> bool: return _named("Test Boar") != null and _named("Test Boar").is_inside_tree(), 10.0), "sees the host's boar", true)
+		var m := _named("Test Boar")
+		await wait(0.6)
+		ok(m.afar and m.global_position.distance_to(at + Vector3(1.0, 0, 7.0)) < 1.0, "where it stands")
+		Combat.deal_damage(p, m, m.max_health * 0.3, {"type": "slash"})
+		tell("hit")
+		h.health = h.max_health
+		ok(await until(func() -> bool: return h.health < h.max_health, 25.0), "it comes for her and bites (lost %.1f)" % (h.max_health - h.health))
+		tell("bitten")
+	await wait(0.6)
+	# She kills it: loot and experience for both.
+	var xp := PlayerData.xp + PlayerData.carried_xp + PlayerData.level * 100000
+	if host:
+		tell("stood")
+	else:
+		await hear("stood")
+		var m := _named("Test Boar")
+		Combat.deal_damage(p, m, m.max_health * 3.0, {"type": "slash", "true_damage": true})
+	ok(await until(func() -> bool: return _named("Test Boar") == null or _named("Test Boar").is_dead(), 5.0), "it falls in both games")
+	await wait(1.0)
+	ok(_bags() == 1, "its loot lies there for each (%d)" % _bags())
+	ok(PlayerData.xp + PlayerData.carried_xp + PlayerData.level * 100000 > xp, "and each has learned from it")
+	# A boss changes its stage before both.
+	if host:
+		var b := _put(&"rootwarden", "Test Boss", at + Vector3(0, 0, 14.0))
+		await wait(1.5)
+		b.target = p
+		b.ai_enabled = true
+		b._set_state(Mob.State.CHASE)
+		await wait(2.0)
+		var had := b.max_health
+		for i in 12:
+			if b.fight.stage == 1:
+				b.take_damage(had * 0.1, p, {"poise": 0.0})
+		ok(b.fight.stage == 2, "the boss is in its second stage")
+		tell("stage")
+		await hear("stage")
+		Combat.deal_damage(p, b, had * 9.0, {"type": "fire", "true_damage": true})
+		await wait(4.0)
+		if not b.is_dead():
+			Combat.deal_damage(p, b, had * 9.0, {"type": "fire", "true_damage": true})
+	else:
+		await hear("stage")
+		var b := _named("Test Boss")
+		ok(b != null and await until(func() -> bool: return b.fight.stage == 2 and b.fight.engaged, 6.0), "it is for her too, bar and all")
+		var strikes := [0]
+		b.attack_began.connect(func(_a: Dictionary) -> void: strikes[0] += 1)
+		tell("stage")
+	ok(await until(func() -> bool: return _named("Test Boss") == null or _named("Test Boss").is_dead(), 10.0), "and falls in both games")
+
+
+## Down, and helped up.
+func _hand() -> void:
+	if current_scene.scene_file_path.ends_with("main.tscn"):
+		await _cross("beyond")
+	var p := player()
+	var h := Combat.health_of(p)
+	for m: Mob in _mobs(false):      # nobody else mixes in now
+		if m.global_position.distance_to(p.global_position) < 90.0:
+			m.queue_free()
+	await wait(2.0)
+	if me == "host":
+		tell("quiet")
+		await hear("fell")
+		ok(await until(func() -> bool: return net().body.is_down(), 4.0), "she is seen on her knees", true)
+		var r: FriendDown = net().body.get_node("FriendDown")
+		p.global_position = net().body.global_position + Vector3(1.4, 0.3, 0)
+		await wait(0.6)
+		ok(r.can_help(), "he can help her")
+		Input.action_press("interact")
+		r.begin()
+		ok(await until(func() -> bool: return not net().body.is_down(), 6.0), "and has her up again")
+		Input.action_release("interact")
+		await wait(0.3)
+		ok(Combat.combatant_of(p).state == Combatant.State.IDLE, "both stand")
+		tell("up")
+	else:
+		await hear("quiet")
+		h.max_health = 100.0
+		h.health = 100.0
+		h.take_damage(500.0, null, {"true_damage": true})
+		ok(net()._saver.down and not h.dead, "she goes down, and lives")
+		tell("fell")
+		ok(await until(func() -> bool: return not net()._saver.down, 25.0) and h.ratio() > 0.35, "she is helped up (%.2f)" % h.ratio())
+		await hear("up")
+		await wait(2.0)
+		ok(not p.has_meta(Combat.DOWN), "and can be hurt again")
+
+
+## Nobody comes to help: she dies as ever, wakes in town, and what she led goes on with the host.
+func _leave() -> void:
+	if current_scene.scene_file_path.ends_with("main.tscn"):
+		await _cross("beyond")
+	var p := player()
+	var h := Combat.health_of(p)
+	h.invulnerable = me == "host"      # he only stands there, for minutes
+	if me == "guest":
+		_put(&"thornback_boar", "Test Heir", p.global_position + Vector3(0, 0, 8.0))
+		await hear("heir")
+		h.max_health = 100.0
+		h.health = 100.0
+		h.take_damage(500.0, null, {"true_damage": true})
+		net()._saver.left = 0.2
+		ok(await until(func() -> bool: return h.dead, 3.0), "left alone she dies")
+		await arrive("main.tscn")
+		tell("home")
+		await hear("took")
+		await _cross("again")
+		ok(await until(func() -> bool: return _named("Test Heir") != null, 15.0) and _named("Test Heir").afar, "it is the host's now")
+		tell("seen_heir")
+	else:
+		ok(await until(func() -> bool: return _named("Test Heir") != null and _named("Test Heir").is_inside_tree(), 10.0), "sees a boar of hers", true)
+		tell("heir")
+		await hear("home")
+		ok(await until(func() -> bool: return _named("Test Heir") != null and not _named("Test Heir").afar, 5.0), "it stays when she is gone, and is his")
+		tell("took")
+		await hear("again")
+		tell("again")
+		await see()
+		await hear("seen_heir")
+		ok(get_nodes_in_group("mobs").filter(func(m: Node) -> bool: return m is Mob and m.title == "Test Heir").size() == 1, "one of it")
 
 
 ## The line breaks without a word, and comes back; then the host closes the world.
