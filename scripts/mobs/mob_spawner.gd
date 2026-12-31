@@ -193,6 +193,11 @@ func all_in() -> bool:
 	return _waiting.is_empty()
 
 
+## Those on the way in: not in the land yet, so in no group.
+func waiting() -> Array:
+	return _waiting.map(func(w: Array) -> Variant: return w[0])
+
+
 func _let_one_in() -> void:
 	while not _waiting.is_empty():
 		var m = _waiting[0][0]
