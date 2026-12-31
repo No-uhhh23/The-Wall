@@ -123,7 +123,53 @@ def broken_ring(h=.0115):
     return solid(F, [a[0] for a in ax], h, .5)
 
 
-ALL = {"weeper": (weeper, 64000, 700), "broken_ring": (broken_ring, 26000, 500)}
+def dead_city(h=.0105):
+    """Spires standing in a lake, some snapped, some leaning on each other, bridges between them. About 1.4 units tall."""
+    ax = [np.arange(lo, hi + h, h) for lo, hi in ((-1.22, 1.22), (-.12, 1.52), (-.34, .34))]; X, Y, Z = grid(ax); n = noise(ax, 4., 91, 3); n2 = noise(ax, 11., 95, 2)
+    F = np.maximum((np.hypot(X / 1.12, Z / .30) - 1) * .30 + n * .02, Y - .035 - .05 * np.clip(n, 0, 1))                  # the rock and rubble it stands on
+    rng = np.random.default_rng(5)
+    T = [(-.02, .02, 1.42, .118, 0), (.20, -.05, 1.02, .085, 0), (-.24, .06, .90, .090, 1), (.41, .05, .66, .075, 0), (-.46, -.04, 1.16, .068, 0), (-.66, .06, .56, .080, 1), (.63, -.02, .88, .058, 0), (.83, .04, .42, .070, 1), (-.87, 0, .36, .055, 0), (.10, .14, .60, .050, 0),
+         (-.13, -.12, .74, .055, 0), (.31, .16, .40, .06, 1), (-.36, .15, .46, .05, 0), (.52, -.14, .55, .045, 0), (1.0, -.05, .22, .05, 1), (-1.02, .05, .20, .05, 1), (-.56, .16, .30, .05, 0), (.73, .15, .26, .045, 0)]
+    prof = A([(-.2, 1.5), (0, 1.35), (.10, 1.12), (.30, 1.02), (.304, .84), (.54, .76), (.544, .60), (.72, .54), (.735, .66), (.76, .66), (.765, .44), (.80, .40), (1.0, .015), (1.2, .0)])
+    for x, z, t, r, broken in T:
+        lean = rng.uniform(-.03, .03) + (.14 if x == .63 else 0); sl = tuple(slice(max(np.searchsorted(ax[i], c - w), 0), np.searchsorted(ax[i], c + w)) for i, c, w in ((0, x, r * 2.2 + .14), (2, z, r * 2.2)))
+        sl = (sl[0], slice(None), sl[1]); u, y, v = X[sl] - x - lean * Y[sl], Y[sl], Z[sl] - z; th = np.arctan2(v, u) + x * 5; q = np.hypot(u, v)
+        R = r * np.interp(y / t, prof[:, 0], prof[:, 1]); side = np.abs(((th / (2 * np.pi) * 8) % 1) - .5) * 2                            # eight sides, a rib at every corner
+        R = R * (.92 + .10 * side ** 2 + .16 * np.clip(side - .74, 0, 1) * (y / t < .73) * 4 * .5)
+        slit = (side < .30) * (np.abs(((y / t * 9) % 1) - .5) < .33) * (y / t > .08) * (y / t < .72); R = R - slit * r * .16
+        d = (q - R) * .8
+        for k in range(8 if r > .06 else 0):                                                                                            # pinnacles round the first setback
+            a_ = (k + .0) * np.pi / 4 - x * 5 * 0; pu, pv = np.cos(a_) * r * 1.0, np.sin(a_) * r * 1.0; hp = (y / t - .30) * t / (r * 1.5); d = np.minimum(d, np.maximum((np.hypot(u - pu, v - pv) - r * .16 * np.clip(1 - hp, 0, 1)) * .8, .26 * t - y))
+        if broken: d = np.maximum(d, (y - t * .74 + u * 1.3 + n[sl] * .09) * .6)
+        F[sl] = np.minimum(F[sl], d)
+    for x0, x1, y, z in ((-.02, .20, .50, 0), (-.24, -.46, .47, .01), (.20, .41, .36, 0), (.41, .63, .44, .02), (-.46, -.66, .30, .01), (-.02, -.24, .66, .03)):      # bridges, some with the middle gone
+        lo, hi = min(x0, x1), max(x0, x1); w = (X - lo) / (hi - lo); arch = y - .05 * (2 * w - 1) ** 2 - .012; d = np.maximum(np.maximum(np.abs(Z - z) - .014, np.abs(Y - y) - .010), np.maximum(lo - X, X - hi)); under = np.maximum(np.maximum(np.abs(Z - z) - .011, np.maximum(arch - Y - .0 * w, Y - y)), np.maximum(lo - X, X - hi))
+        if y in (.36, .30): d = np.maximum(d, .05 - np.abs(w - .55) * (hi - lo) + n * .03)
+        F = np.minimum(F, d)
+    F = F + np.clip(n - .5, 0, .4) * .07 + n2 * .0016
+    return solid(F, [a[0] for a in ax], h, .35)
+
+
+def broken_stair(h=.10):
+    """Thirty steps of a great stair down a slope, in metres: 9 m down over 18 m, 6 m wide, hollowed by feet, one side fallen away."""
+    ax = [np.arange(lo, hi + h, h) for lo, hi in ((-4.1, 4.1), (-10.9, 1.3), (-1.2, 19.2))]; X, Y, Z = grid(ax)
+    n = noise(ax, .55, 31, 3); fine = noise(ax, 2.4, 33, 3); k = np.clip(np.floor(Z / .6), -1, 30); off = np.sin(k * 7.1) * .05
+    slab = np.floor((X + np.sin(k * 3.7) * .9) / 1.55); tilt = np.sin(slab * 5.3 + k * 2.9); u = (X + np.sin(k * 3.7) * .9) / 1.55 - slab
+    top = -k * .30 + tilt * .035 + (np.abs(tilt) > .93) * -.16 - .10 * np.exp(-(X / 1.3) ** 2) + (u - .5) * tilt * .05
+    edge = np.clip(((Z / .6) % 1) - .82, 0, .18) * .35                                                    # rounded noses
+    F = (Y - top + edge) * .8; F = np.maximum(F, .012 - (np.minimum(u, 1 - u)) * 1.55 + np.clip(top - .12 - Y, 0, 1) * 4) if False else F + np.clip(.035 - np.minimum(u, 1 - u) * 1.55, 0, .035) * 1.6
+    slope = -Z * .5
+    side = np.abs(X + off) - 3.05 - n * .35
+    F = np.maximum(F, side); F = np.maximum(F, slope - 1.5 - Y)
+    for s, gone in ((-1, (-2., 5.2)), (1, (-2., 7.4)), ):                                              # low walls beside it, broken through
+        w = np.maximum(np.abs(X - s * 3.35) - .34 - fine * .03, np.maximum(slope - 1.5 - Y, Y - slope - .42 - .10 * np.sin(np.floor(Z / 1.9) * 4.)))
+        cap = np.maximum(np.abs(X - s * 3.35) - .44, np.abs(Y - slope - .42) - .09); w = np.minimum(w, cap); w = w + np.clip(.05 - np.abs(((Z / 1.9) % 1) - .5) * 0 - np.minimum((Z / 1.9) % 1, 1 - (Z / 1.9) % 1) * 1.9, 0, .05)
+        g = np.minimum(Z - gone[0], gone[1] - Z) + n * .8; w = np.maximum(w, g + 1e-3); F = np.minimum(F, w)
+    F = np.maximum(F, np.maximum(-Z - .9 + n * .3, Z - 18.6 + n * .4)); bite = np.clip(n - .42, 0, .5) * .9; F = F + bite + np.abs(fine) * .022
+    P, N, I, cav = solid(F.astype(np.float32), [a_[0] for a_ in ax], h, .45); return P, N, I, cav
+
+
+ALL = {"weeper": (weeper, 64000, 700), "broken_ring": (broken_ring, 26000, 500), "dead_city": (dead_city, 30000, 200), "broken_stair": (broken_stair, 30000, 200)}
 
 if __name__ == "__main__":      # a picture: every corner drawn as a dot, nearest wins, lit from one side
     from PIL import Image

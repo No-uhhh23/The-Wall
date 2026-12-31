@@ -128,6 +128,8 @@ func stand_at(spawn: StringName) -> void:
 		if float(piece[2]) > most and piece[1].origin.distance_to(marker.position) < 250.0:
 			most = piece[2]
 			_goal = piece[1].origin + Vector3.UP * most * 0.8
+	if Sights.OWN.has(spawn):      # its giant always comes first
+		_goal = ahead[spawn][0][1].origin + Vector3.UP * 26.0
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)

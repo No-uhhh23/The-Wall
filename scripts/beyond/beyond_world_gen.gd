@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 27
+const VERSION := 28
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -353,10 +353,14 @@ func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 ## Before the first gate one enters: a ledge, a deep vale below it with a river of light, and a gap in the
 ## mountains behind, so that the Weeper (gate_sights.gd) stands against the sky. River: metres ahead of the gate and
 ## to its right, and half the water's width; the first two lie about her feet.
-const LIGHT_RIVER: Array[Vector3] = [Vector3(114, 35, 25), Vector3(98, 30, 25), Vector3(77, 20, 9), Vector3(66, 7, 4.5), Vector3(63, -6, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
+const LIGHT_RIVER: Array[Vector3] = [Vector3(108, 51, 25), Vector3(92, 44, 25), Vector3(75, 28, 9), Vector3(66, 11, 4.5), Vector3(63, -5, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
 	Vector3(43, -1, 4.0), Vector3(43, 12, 4.4), Vector3(47, 24, 5.0), Vector3(48, 38, 7.0), Vector3(47, 47, 9.0)]
 const LIGHT_LEVEL := 4.55
-const VALE_TURN := 0.30      # the vale runs this far to the right of straight ahead
+## The vale, and the opening through the ridge to the lake and the mountains behind it: ahead, right, half its width.
+const VALE: Array[Vector3] = [Vector3(30, 6, 22), Vector3(62, 16, 32), Vector3(98, 34, 44), Vector3(150, 40, 34), Vector3(215, 50, 27), Vector3(300, 70, 32), Vector3(400, 94, 44), Vector3(490, 118, 66)]
+## The stair down from the ledge: 30 steps, 9 m down over 18 m (models/beyond/wonder_broken_stair).
+const STAIR_TOP := Vector2(15.5, 2.0)      # (ahead, right)
+const STAIR_TURN := 0.30                    # to the right of straight ahead
 
 ## How far (x, z) is from the river's edge, below 0 in the water.
 func river_edge(x: float, z: float) -> float:
@@ -366,18 +370,25 @@ func river_edge(x: float, z: float) -> float:
 
 
 static func _off_river(p: Vector2) -> float:
-	var least := INF
-	for i in LIGHT_RIVER.size() - 1:
-		var a := Vector2(LIGHT_RIVER[i].x, LIGHT_RIVER[i].y)
-		var ab := Vector2(LIGHT_RIVER[i + 1].x, LIGHT_RIVER[i + 1].y) - a
+	return _off_line(p, LIGHT_RIVER).x
+
+
+## How far a point (ahead, right) is from the edge of a course, below 0 inside it, and how far along it (in its own points).
+static func _off_line(p: Vector2, line: Array[Vector3]) -> Vector2:
+	var least := Vector2(INF, 0)
+	for i in line.size() - 1:
+		var a := Vector2(line[i].x, line[i].y)
+		var ab := Vector2(line[i + 1].x, line[i + 1].y) - a
 		var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-		least = minf(least, p.distance_to(a + ab * t) - lerpf(LIGHT_RIVER[i].z, LIGHT_RIVER[i + 1].z, t))
+		var d := p.distance_to(a + ab * t) - lerpf(line[i].z, line[i + 1].z, t)
+		if d < least.x:
+			least = Vector2(d, i + t)
 	return least
 
 
 func _open_vale(pos: Vector3, yaw: float) -> void:
 	var out := Basis(Vector3.UP, yaw)
-	const REACH := 330.0
+	const REACH := 620.0
 	var n := int(REACH / SPACING)
 	var cx := roundi((pos.x + HALF) / SPACING)
 	var cz := roundi((pos.z + NORTH) / SPACING)
@@ -388,12 +399,19 @@ func _open_vale(pos: Vector3, yaw: float) -> void:
 			if ahead < 13.0:
 				continue
 			var right := w.dot(out.x)
-			var along := Vector2(ahead, right).rotated(-VALE_TURN)
+			var p := Vector2(ahead, right)
+			var off := _off_line(p, VALE)
+			var side := maxf(off.x + 6.0 * sin(ahead * 0.05 + right * 0.03), 0.0)
+			if side > 150.0:
+				continue
+			var gap := smoothstep(2.6, 4.0, off.y)      # past the vale the walls stand steeper, and the floor sinks to the lake
 			var rough := _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7)
-			var side := maxf(absf(along.y + 6.0 * sin(along.x * 0.04)) - 20.0 - minf(maxf(along.x, 0.0) * 0.42, 60.0), 0.0)
 			var bed := pos.y - 9.0 * smoothstep(14.0, 31.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
-			bed += 0.36 * maxf(along.x - 134.0, 0.0) + 1.3 * maxf(along.x - 236.0, 0.0) + 0.30 * side + 0.014 * side * side
-			bed = maxf(bed, LIGHT_LEVEL + 0.45)
+			var steps := (p - STAIR_TOP).rotated(-STAIR_TURN)
+			bed = lerpf(minf(pos.y - 0.45 - 0.5 * clampf(steps.x, 0.0, 18.0), bed + 3.0), bed, smoothstep(3.0, 6.5, absf(steps.y)) if steps.x < 21.0 else 1.0)
+			bed += -3.4 * smoothstep(4.0, 7.0, off.y) + rough * 2.0 * gap
+			bed += lerpf(0.30 * side + 0.014 * side * side, 0.55 * side + 0.030 * side * side, gap)
+			bed = maxf(bed, lerpf(LIGHT_LEVEL + 0.45, 1.6, smoothstep(4.0, 7.0, off.y)))
 			bed = lerpf(LIGHT_LEVEL - 0.75, bed, smoothstep(-2.5, 5.0, _off_river(Vector2(ahead, right))))
 			var i := zi * SIZE + xi
 			heights[i] = minf(heights[i], bed)

@@ -453,7 +453,7 @@ void fragment() {
 			if (rim_beds < 0.5) {
 				float bed = noise4(vec2(sy + (nb.r - 0.5) * 10.0, (p.x + p.z) * 0.12), 260.0).g;
 				float gully = noise4(p.xz + p.y * 0.06, 170.0).r;
-				rf.albedo *= 1.0 + (smoothstep(0.30, 0.70, bed) - 0.5) * 0.13 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
+				rf.albedo *= 1.0 + (smoothstep(0.38, 0.62, bed) - 0.5) * 0.34 + (smoothstep(0.34, 0.62, gully) - 0.6) * 0.55;
 			}
 			if (far >= 1.0) {
 				r = rf;
@@ -522,8 +522,10 @@ void fragment() {
 		vec3 vc = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
 		snow_src = min(vc.r, min(vc.g, vc.b));
 	}
-	float snow = smoothstep(0.66, 0.88, snow_src + (jitter + nb.b - 0.5) * 0.12);
-	snow *= smoothstep(0.45, 0.72, up + jitter * 0.25);
+	// From afar its edge is a soft drift, not a cut-out: torn edges read as camouflage on a mountain.
+	float blown = rim_beds == 0.0 ? smoothstep(70.0, 320.0, dist) : 0.0;
+	float snow = smoothstep(0.66 - 0.26 * blown, 0.88 + 0.08 * blown, snow_src + (jitter + nb.b - 0.5) * 0.12 * (1.0 - 0.6 * blown));
+	snow *= smoothstep(0.45 + 0.10 * blown, 0.72 + 0.14 * blown, up + jitter * 0.25 * (1.0 - 0.75 * blown));
 	if (snow > 0.001) {
 		vec3 soft_n = wn;      // the lie of the land without its ledges
 		if (has_land_normal && is_land) {
