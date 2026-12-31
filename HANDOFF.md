@@ -1374,6 +1374,9 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- What E means (Noah, Dec 31: "who you are aimed at"): `AimedAt` (scripts/essentials/aimed_at.gd). Of all in reach, the one nearest the middle of the
+  view wins, not the nearest one; the prompt holds on to the last a little, so it cannot flicker. `OutpostHosts`, `QuestBeyond`, `Secrets`, `Mount` and
+  `LootBag.meant_by` all ask it, and `AimedAt.first` settles it between them. New prompts must too. Tests must point the camera. Test: `tests/aimed_at_test.gd`.
 - Town: nobody shows a helm in the outpost, the player neither (Noah, Dec 31; setting "bare_heads", on by default). It stays equipped and protects;
   `Equipment.bareheaded()` decides, `call_helm(true)` puts it on anyway (duels, the figure in the bag). With the setting off, townspeople still
   leave face-covering ones off (`ArmorBuilder.covers_face`); meta "story_mask" keeps one. Test and pictures: `tests/helm_rule_test.gd`.

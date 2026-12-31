@@ -151,9 +151,9 @@ static func place_of(ref: WeakRef) -> Vector3:
 	return (n as Node3D).global_position if n is Node3D else Vector3(0, -999, 0)
 
 
-## priority: when several are in reach, the highest priority wins, then the
-## nearest (the main questline uses 1 so "Show the lantern to Ilse Vane"
-## beats "Trade with Ilse Vane" while that step is waiting).
+## When several are in reach, the one the player looks at wins (AimedAt). priority shifts that by PRIORITY each:
+## the main questline uses 1 so "Show the lantern to Ilse Vane" beats "Trade with Ilse Vane" while that step is
+## waiting, but not somebody else you are looking at. Below 0: only when nobody to talk to is about as central.
 ## For someone who can die or leave, capture a weakref (see place_of), not them.
 func add_interaction(where: Callable, radius: float, text: Callable, run: Callable, enabled: Callable = func() -> bool: return true, priority := 0) -> void:
 	_interactables.append({"pos": where, "radius": radius, "text": text, "run": run, "enabled": enabled, "priority": priority})
@@ -190,7 +190,7 @@ func _register_interactions() -> void:
 	add_interaction(_bed_at, 1.5,
 		func() -> String: return "Sleep", _use_bed, not_intro)
 	# doors (scripts/outpost/town/doors/): anybody to talk to comes first
-	add_interaction(func() -> Vector3: return player.global_position if DoorKeeper.at_hand() else Vector3(0, -999, 0), 1.0,
+	add_interaction(DoorKeeper.where, 4.0,
 		DoorKeeper.words, DoorKeeper.use, func() -> bool: return true, -1)
 
 
@@ -207,6 +207,7 @@ func _process(_delta: float) -> void:
 	_update_waypoint()
 
 
+const PRIORITY := 0.2      # radians
 var _look := 0      # frames until the next look at who and what is near
 
 
@@ -214,24 +215,31 @@ func _update_prompt() -> void:
 	if not is_instance_valid(player) or dialogue.is_open or _busy:
 		_current = {}
 		_look = 0
+		AimedAt.first(self, INF)
 		Notices.ask(self, "", "")
 		return
 	_look -= 1
 	if _look > 0:
 		return
 	_look = 4
+	var last := _current
 	_current = {}
 	var best := INF
-	var best_pri := -1
+	var cost := INF      # without what holds on to the last one
 	for it in _interactables:
 		if not it["enabled"].call():
 			continue
-		var d: float = player.global_position.distance_to(it["pos"].call())
-		var pri: int = it.get("priority", 0)
-		if d < it["radius"] and (pri > best_pri or (pri == best_pri and d < best)):
-			best = d
-			best_pri = pri
+		var at: Vector3 = it["pos"].call()
+		if player.global_position.distance_to(at) >= it["radius"]:
+			continue
+		var c := AimedAt.cost(player, at) - PRIORITY * int(it.get("priority", 0))
+		var held := c - (AimedAt.HOLD if is_same(it, last) else 0.0)
+		if held < best:
+			best = held
+			cost = c
 			_current = it
+	if not AimedAt.first(self, cost):
+		_current = {}
 	Notices.ask(self, "interact", "" if _current.is_empty() else String(_current["text"].call()), 2)
 
 
