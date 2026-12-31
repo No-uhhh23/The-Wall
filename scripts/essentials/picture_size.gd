@@ -68,7 +68,7 @@ func _process(delta: float) -> void:
 	if hidden or not get_window().has_focus():
 		_settle = SETTLE       # not the game's own picture
 	else:
-		look(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), delta)
+		look(BigScreen.gpu_ms(get_window()), delta)
 	if wanted != step and may_change(hidden, not hidden and _fighting()):
 		var from := step
 		take()
@@ -182,7 +182,7 @@ static func sizes(whole: int, window := 0) -> Array[int]:
 
 static func _window_lines() -> int:
 	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.size.y if tree else 0
+	return BigScreen.lines(tree.root) if tree else 0
 
 
 func share(at: int) -> float:

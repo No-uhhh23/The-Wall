@@ -332,8 +332,9 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 
 	# Nobody sees the world behind the curtain: not drawing it while it is built
 	# leaves the frame to the toy and to the builders.
-	tree.root.disable_3d = OS.get_environment("LOAD_DRAW") == ""
-	if _peek and tree.root.disable_3d:
+	var unseen := OS.get_environment("LOAD_DRAW") == ""
+	BigScreen.show_land(tree.root, not unseen)
+	if _peek and unseen:
 		_peek.start()
 
 	_phase("curtain up")
@@ -452,7 +453,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	if _peek:
 		await _peek.last_look()
 	await Pace.shaders_compiled()   # the first 3D frame would wait for them, frozen
-	tree.root.disable_3d = false
+	BigScreen.show_land(tree.root, true)
 	if _peek:
 		_peek.stop()
 

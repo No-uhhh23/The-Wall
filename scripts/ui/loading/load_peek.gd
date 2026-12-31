@@ -84,7 +84,7 @@ func _init(with_probe := false) -> void:
 
 ## Draws now and then until stop(), the way the player's screen is set up right now.
 func start() -> void:
-	var root := get_tree().root
+	var root := BigScreen.drawn(get_tree().root)
 	scaling_3d_mode = root.scaling_3d_mode
 	scaling_3d_scale = root.scaling_3d_scale
 	size = Vector2i.ONE * ceili(ACROSS / clampf(scaling_3d_scale, 0.1, 1.0))
