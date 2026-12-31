@@ -108,7 +108,40 @@ def _splinters():
         th = r.uniform(2.0, 3.6) + 2.6 * far * r.random()
         made.append((a, q, 8. + th * r.uniform(3.0, 5.2), th, th * r.uniform(.4, .75), 1. if r.random() < .7 else r.uniform(.55, .8), r.uniform(-.6, .6)))
     return made
+
+def _rows():
+    """The second and the third row behind the giants, smaller and deeper in: they fill the gaps between the first ones."""
+    r = np.random.default_rng(131); made = []; light = []
+    for row, (n, d0, d1, reach, thick, shine) in enumerate([(9, 15., 27., .68, .115, .46), (11, 5., 15., .86, .085, .20)]):
+        for side in (-1, 1):
+            for j in range(n):
+                y = np.interp((j + .5 + r.uniform(-.3, .3)) / n, [0, 1], [2., 134.])
+                h = float(hole_half(np.array([y]))[0]); m = float(hole_mid(np.array([y]))[0])
+                up = np.interp(y, [0, 40, 66, 134], [1.15, .35, -.3, -1.5]) + r.normal(0, .16)
+                a = np.array([m + side * (h + 5.), y - 4. * up, d0])
+                L = max(h, 20.) * reach * r.uniform(.78, 1.15) + 5.
+                q = np.array([-side, up, 0.]); q /= np.linalg.norm(q)
+                q = q * L + np.array([0., 0., d1 - d0]); L = np.linalg.norm(q); q /= L
+                th = L * thick * r.uniform(1.1, 1.6) + .8
+                cut = 1. if r.random() < .75 else r.uniform(.62, .85)
+                made.append((a, q, L, th, th * r.uniform(.5, .75), cut, r.uniform(-.3, .3))); light.append(shine)
+                if r.random() < .6:                               # a slab split off it
+                    made.append((a + np.array([0., r.choice([-1, 1]) * th * .9, -1.5]), q + np.array([0., r.normal(0, .08), 0.]), L * r.uniform(.5, .8), th * .6, th * .4, 1., r.uniform(-.4, .4))); light.append(shine * .85)
+    return made, light
 SPLINTERS = _splinters()
+FIRST = len(SPLINTERS)
+ROWS, SHINE = _rows()
+SPLINTERS += ROWS
+
+def rows_light(pos):
+    """How much light the second and third row catch, at points: 0 where there is none of them."""
+    best = np.zeros(len(pos))
+    for (a, ax, L, th, fl, cut, turn), shine in zip(ROWS, SHINE):
+        p = pos - a; t = p @ ax
+        off = np.linalg.norm(p - t[:, None] * ax, axis=1)
+        t = t / L
+        best = np.maximum(best, shine * ((t > .05) & (t < 1.06) & (off < th * 1.45 * np.maximum(1 - t, 0) ** .72 + 1.3)) * (.35 + .65 * ss(.15, .7, t)))
+    return best
 
 def spikes(x, y, d, near=5.):
     best = np.full(x.shape, 99.)

@@ -501,7 +501,7 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 			var l := clampi(i - 2, 0, nx - 1)
 			var r := clampi(i + 2, 0, nx - 1)
 			c.a = clampf(0.63 + (verts[k].z - (verts[j * nx + l].z + verts[j * nx + r].z) * 0.5) * 0.05, 0.25, 0.95)
-			if carved and not is_nan(fissure_x) and ys[j] < 156.0 and absf(xs[i] - fissure_x) < 50.0:      # at the back of the great maw: as black as that
+			if carved and not is_nan(fissure_x) and ys[j] < 185.0 and absf(xs[i] - fissure_x) < 50.0:      # at the back of the great maw: as black as that
 				c = Color(c.r * 0.14, c.g * 0.14, c.b * 0.14, c.a)
 			pc[o] = c
 			puv[o] = Vector2(xs[i], ys[j])

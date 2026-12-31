@@ -227,11 +227,14 @@ def tile(k):
         ring = np.clip((np.abs(x - maw.hole_mid(y)) - 5.) / np.maximum(maw.hole_half(y) - 3., 3.), 0, 1)      # 0 at the way in, 1 at the brim
         black = (1 - ss(10., 25., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
         throat = (1 - ss(.55, .95, ring)) * (1 - ss(-1., 6., side)) * (1 - ss(140., 158., y)) * (1 - ss(8., 20., d))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
-        c = c * ((1 - .90 * black) * (1 - throat))[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        row = maw.rows_light(pos)                                               # the rows behind: each a step darker, till the dark takes them
+        dim = np.where(row > 0, row, (1 - .90 * black) * (1 - throat))
+        c = c * dim[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
         near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
         spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light
+        spike = np.where(row > 0, 1., spike)
         c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + spike[:, None] * np.array([1.15, 1.0, .72]))
-        o = o * (1 - .6 * black) * (1 - .8 * throat)
+        o = o * np.maximum((1 - .6 * black) * (1 - .8 * throat), row ** .5)
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone
