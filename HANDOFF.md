@@ -6,6 +6,22 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
+
+- Noah: "clearly there are a lot of issues at the far beacon". All in `east.gd` (`draw_beacon`, `_beacon_foot`, `_beacon_shed`).
+- **Foot**: the three rings of big tilted blocks had one low drum for a body, so one sank in to the thighs, and the lean-to,
+  wood, crate and barrel were stuck in them. Now worn flags to walk on, and ten boulders at the back, each solid in its own shape.
+- **Lean-to and wood**: boards that end at the round wall, on rafters, posts and braces; logs stacked with `yard_things.logs`.
+- **Things on the round wall** go by `beacon_face(y)` / `_on_face(angle, y)`: ivy (real `herb` leaves, off the door), mooring
+  rings on eyes, window slits. They had stood up to 0.3 m off it.
+- **Shelter** (`West.hut`) stood across the end of the Long Walk with the sign inside it: both are beside the road now. The hut
+  has gables, a dark core (light showed through its joints), square corners and a footing; the gravekeeper's lodge is the same hut.
+- **Fallen rock** (`Reach._rockfall`) keeps off the Long Walk and out of every place now; near the ends, where the land is
+  narrow, it lay all over the path and in the wood shed. `ReachPlaces.SHELTER` is the hut's ground.
+- `Towers._drum(..., rows)`: 4 = flat-faced stones; the default 2 looks like cushions from near by. The town's and mill's keep 2.
+- `tm.weather()` is on for the whole place. Swept leaves (`folk_things`, "sweep") are a brown heap everywhere, mat `leaf_brown`.
+- Tests: `beacon_solid_test.gd` (what one sees is what one stands on). Not timed on a real graphics card.
+
 ## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
 
 - Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
