@@ -117,12 +117,12 @@ const OWN := {
 		["rim_sisters", 214.0, 176.0, 1.9, 30.0, Vector2(0, -3), 0.0, 34.0, true],
 		["rim_colonnade", 128.0, 104.0, 1.2, 40.0, Vector2(2, -3), 0.0, 12.0, true],
 		["rim_fang", 300.0, -20.0, 1.1, 200.0, Vector2(3, 5), 0.0, 10.0, true],
-		["giant_sword", 58.0, 25.0, 7.6, 24.0, Vector2(8, -10), 0.14, 0.0, true],
+		["giant_sword", 58.0, 25.0, 7.6, 24.0, Vector2(8, -10), 0.24, 0.0, true],
 		["giant_sword", 74.0, 40.0, 10.5, -30.0, Vector2(-6, 12), 0.12, 0.0, true],
 		["giant_sword", 92.0, 22.0, 9.0, 70.0, Vector2(10, 7), 0.18, 0.0, true],
 		["giant_sword", 118.0, 52.0, 14.0, 10.0, Vector2(-4, -8), 0.10, 0.0, true],
 		["giant_sword", 150.0, 30.0, 12.0, -50.0, Vector2(7, 14), 0.14, 0.0, true],
-		["giant_sword", 46.0, -27.0, 5.5, 110.0, Vector2(18, -14), 0.16, 0.0, true],
+		["giant_sword", 46.0, -27.0, 5.5, 110.0, Vector2(18, -14), 0.34, 0.0, true],
 		["giant_hammer", 50.0, 33.0, 5.0, 200.0, Vector2(0, 74), 0.0, 0.8, true],
 		["wonder_link", 83.0, -14.0, 5.6, 84.0, Vector2(12, 40), 0.0, 1.0, true],      # what held him, once
 		["wonder_link", 79.6, -12.6, 5.6, 20.0, Vector2(74, 8), 0.0, 1.0, true],
@@ -432,6 +432,13 @@ static func _material(what: String, region: String) -> Material:
 				king.set_shader_parameter(k[0], k[1])
 			_stones["king"] = king
 		return _stones["king"]
+	if region == "stonehorn" and what == "place_door_frame":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
+		if not _stones.has("door"):
+			var door: ShaderMaterial = stone("stonehorn").duplicate()
+			for k: Array in [["base", Color(0.36, 0.36, 0.40)], ["band", Color(0.24, 0.23, 0.27)], ["deep", Color(0.04, 0.035, 0.05)], ["dust", Color(0.62, 0.66, 0.72)], ["dust_amount", 0.5], ["bed_size", 14.0], ["weathered", 1.0], ["buried", 6.0]]:
+				door.set_shader_parameter(k[0], k[1])
+			_stones["door"] = door
+		return _stones["door"]
 	if region == "stonehorn" and what.begins_with("place_ash"):
 		return stone("ashen")
 	if region == "stonehorn" and what.begins_with("rim_"):      # dark slate beds
@@ -1743,7 +1750,7 @@ func _process(delta: float) -> void:
 	if _moon:
 		_moon.set_shader_parameter("hides", 0.9 * WorldTime.night_amount(WorldTime.hour()))
 	if _halo:
-		_halo.set_shader_parameter("strength", lerpf(1.0, 0.6, WorldTime.night_amount(WorldTime.hour())))
+		_halo.set_shader_parameter("strength", lerpf(1.7, 0.75, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
 	if _skull:      # once round in four minutes

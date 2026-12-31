@@ -72,6 +72,7 @@ void fragment() {
 	// Stone: soft and hard beds, lying level however the piece leans.
 	float by = v_w.y / bed_size + (broad - 0.5) * 2.6 + (mid - 0.5) * 0.5;
 	float beds = smoothstep(0.35, 0.65, sn_noise(vec2(by * 1.1, 3.7)) * 0.7 + sn_noise(vec2(by * 3.1, 9.1)) * 0.3);
+	beds = mix(0.5, beds, smoothstep(0.60, 0.15, px / bed_size));      // beds thinner than a pixel wove a sackcloth over far things
 	vec3 c = mix(base, band, beds * 0.55);
 	c *= 0.78 + 0.34 * mid + (fine - 0.5) * 0.16 + (grit - 0.5) * 0.10;
 	// Iron: dark scale, blotched with rust where water sits.
@@ -227,4 +228,14 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
+	if (cliff > 0.0) {
+		// In the shade every ledge still turns toward the sky or away from it.
+		vec3 turned = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		ALBEDO *= mix(1.0, 0.50 + 1.25 * smoothstep(-0.35, 0.90, dot(turned, vec3(-0.40, 0.80, 0.45))), cliff);
+	}
+	if (tears + cliff > 0.0) {
+		// A crest that turns round within a pixel or two caught the low sun in a line of specks.
+		float sharp = smoothstep(0.22, 0.65, length(fwidth(n)));
+		NORMAL = normalize(mix(NORMAL, VIEW, sharp * 0.9 * clamp(tears + cliff, 0.0, 1.0)));
+	}
 }
