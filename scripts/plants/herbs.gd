@@ -14,7 +14,7 @@ const Strewn := preload("res://scripts/outpost/town/strewn.gd")
 const SHADER := preload("res://art/shaders/herbs.gdshader")
 const FarVersions := preload("res://scripts/essentials/far_versions.gd")
 const VARIANTS := 3
-const RANGE := {"ivy": 140.0, "bush": 110.0, "reeds": 95.0, "iris": 80.0}   # others 70
+const RANGE := {"ivy": 140.0, "ivy_wall": 140.0, "bush": 110.0, "reeds": 95.0, "iris": 80.0}   # others 70
 const SHADE := {"bush": 45.0}      # others 22
 const PETALS := [Color(0.95, 0.62, 0.72), Color(0.98, 0.8, 0.32), Color(0.93, 0.92, 0.86), Color(0.62, 0.5, 0.86),
 	Color(0.9, 0.42, 0.28), Color(0.52, 0.62, 0.92)]
@@ -30,7 +30,7 @@ static func petal(rng: RandomNumberGenerator) -> Color:
 
 
 func add(kind: String, xf: Transform3D, tint := Color(0.95, 0.62, 0.72)) -> void:
-	var v := absi(hash(xf.origin.snapped(Vector3.ONE * 0.01))) % VARIANTS
+	var v := absi(hash(xf.origin.snapped(Vector3.ONE * 0.01))) % (1 if kind == "ivy_wall" else VARIANTS)      # (on a wall patch overlaps patch, so one shape will do)
 	var key := "%s %d" % [kind, v]
 	if not _list.has(key):
 		_list[key] = []
@@ -102,16 +102,21 @@ func commit(parent: Node) -> void:
 			Strewn.at(mm, i, _list[key][i][0])
 			Strewn.tint(mm, i, Color.WHITE)
 			var tint: Color = _list[key][i][1]
-			tint.a = 0.0 if kind == "ivy" else 1.0        # (what climbs a wall doesn't lie down when you pass)
+			tint.a = 0.0 if kind.begins_with("ivy") else 1.0        # (what climbs a wall doesn't lie down when you pass)
 			Strewn.data(mm, i, tint)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = material()
 		mmi.visibility_range_end = RANGE.get(kind, 70.0)
 		mmi.visibility_range_end_margin = 6.0
+		if kind == "ivy_wall":      # its leaves melt into the green painted on the wall behind them
+			mmi.visibility_range_end_margin = 30.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		root.add_child(mmi)
 		# their shadow is only seen from close by
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "ivy_wall":
+			continue      # flat on its wall, with green painted behind it
 		var shade := mmi.duplicate() as MultiMeshInstance3D
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.visibility_range_end = SHADE.get(kind, 22.0) + Strewn.box(mm).size.length() * 0.5
@@ -702,21 +707,28 @@ class Grower:
 	## Half a square metre of ivy on a wall: creeping stems, leaves lying
 	## over each other like scales, all turned to the light.
 	func ivy() -> void:
+		_climber(4, 120, 1.0)
+
+	## The same for a whole castle wall, where patch overlaps patch: fewer and larger leaves.
+	func ivy_wall() -> void:
+		_climber(2, 62, 1.3)
+
+	func _climber(stems: int, leaves: int, large: float) -> void:
 		heart = Vector3(0, 0.2, -0.8)
-		for s in 4:
+		for s in stems:
 			var p := Vector3(rng.randf_range(-0.28, 0.28), -0.42, 0.015)
 			var pts := [p]
 			for k in 7:
 				p += Vector3(rng.randf_range(-0.1, 0.1), 0.1, 0)
 				pts.append(p)
 			stem(pts, 0.007, Color(0.27, 0.22, 0.14, 0.0), 0.0)
-		for k in 120:
+		for k in leaves:
 			var q := Vector2(rng.randfn(0.0, 0.2), rng.randfn(0.0, 0.22))
 			if absf(q.x) > 0.48 or absf(q.y) > 0.52:
 				continue
 			var a := rng.randf_range(-1.1, 1.1)
 			var up := Vector3(rng.randf_range(-0.35, 0.35), 0.35, 1.0)
-			leaf(Vector3(q.x, q.y, 0.03 + rng.randf() * 0.05), Vector3(sin(a), -cos(a), 0.25), up, rng.randf_range(0.1, 0.15), rng.randf_range(0.09, 0.125), _green(rng.randf() * 0.25), 0.0, 0.25)
+			leaf(Vector3(q.x, q.y, 0.03 + rng.randf() * 0.05), Vector3(sin(a), -cos(a), 0.25), up, rng.randf_range(0.1, 0.15) * large, rng.randf_range(0.09, 0.125) * large, _green(rng.randf() * 0.25), 0.0, 0.25)
 
 	## Herbs tied up by the stalks to dry.
 	func bundle() -> void:

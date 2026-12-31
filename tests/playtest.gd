@@ -240,7 +240,7 @@ func _tour() -> bool:
 	var lines := 0
 	var inside := false
 	var t := 0.0
-	var near := INF      # how close to where it is going it has come, and for how long no closer
+	var stood := Vector3.INF      # where it was, and for how long it has walked without getting off that spot
 	var held := 0.0
 	drive(true)
 	while t < 500.0 and director._stage != "bed":
@@ -257,13 +257,13 @@ func _tour() -> bool:
 		to.y = 0.0
 		inside = inside or (door and to.length() < 0.8)
 		player().move_intent = to.normalized() if to.length() > (0.6 if door else 3.0) else Vector3.ZERO
-		held = held + 0.05 if to.length() > 3.0 and to.length() > near - 0.2 else 0.0
-		near = minf(near, to.length()) if held > 0.0 else to.length()
+		held = held + 0.05 if to.length() > 3.0 and not talk.is_open and player().global_position.distance_to(stood) < 0.6 else 0.0
+		if held == 0.0:
+			stood = player().global_position
 		if to.length() > 9.0 or held > 3.0:      # it walks straight on, and can lean on a wall for ever
 			if to.length() <= 9.0:
 				print("[playtest] led round a wall %.1f m from %s at %s" % [to.length(), goal, player().global_position])
 			held = 0.0
-			near = INF
 			put(goal - to.normalized() * 2.5 + Vector3(0, 0.5, 0))
 		if talk.is_open:
 			if talk._waiting_choice:
