@@ -201,6 +201,18 @@ static func lay_out(gen: BeyondWorldGen, clear: Array) -> Dictionary:
 	return all
 
 
+## How far to turn (radians) on arriving at `from`, facing `yaw`, so that the greatest sight stands well in view: a little at most.
+static func turn_to(pieces: Array, from: Vector3, yaw: float) -> float:
+	var most := 5.0
+	var off := 0.0
+	for p: Array in pieces:
+		var to: Vector3 = p[1].origin - from
+		if float(p[2]) > most and Vector2(to.x, to.z).length() < 125.0:
+			most = p[2]
+			off = wrapf(atan2(-to.x, -to.z) - yaw, -PI, PI)
+	return clampf(off * 0.75, -0.42, 0.42)
+
+
 ## Bare ground under the pieces, in the form the trees and the grass want it.
 static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 	var out := []
@@ -388,7 +400,7 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.3 if region == "frost" else 0.6))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.3 if region in ["frost", "ashen"] else 0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:

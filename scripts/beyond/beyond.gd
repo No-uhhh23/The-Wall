@@ -448,10 +448,11 @@ func _place_player(spawn: StringName) -> void:
 	pos.y = gen.height_at(pos.x, pos.z)
 	player.global_position = pos + Vector3(0, 1.2, 0)
 	player.velocity = Vector3.ZERO
-	player.rotation.y = m.rotation.y
+	var facing := m.rotation.y + GateSights.turn_to(_sights.get(spawn, []), pos, m.rotation.y)
+	player.rotation.y = facing
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
-		ctl._yaw = m.rotation.y
+		ctl._yaw = facing
 		if "_pitch" in ctl:
 			ctl._pitch = FIRST_LOOK
 	await terrain.refresh_now(pos)
