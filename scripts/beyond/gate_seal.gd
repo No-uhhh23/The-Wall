@@ -2,6 +2,7 @@ class_name GateSeal
 extends Node3D
 ## A glowing ward across a sealed shaft mouth (GateLocks). It blocks the way
 ## and says why when touched. break_seal() dissolves it and frees it.
+## worn: the old, dull kind in the cave (main.gd).
 ## Local frame: the mouth's floor centre, +z out of the gate, the tunnel to -z.
 
 signal touched
@@ -15,13 +16,16 @@ var _light: OmniLight3D
 var _body: StaticBody3D
 
 
-func build(width: float, height: float, tint := Color(0.45, 0.75, 1.0)) -> void:
+func build(width: float, height: float, tint := Color(0.45, 0.75, 1.0), worn := false) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(width, height)
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("tint", tint)
 	_mat.set_shader_parameter("aspect", width / height)
+	if worn:
+		_mat.set_shader_parameter("worn", 1.0)
+		_mat.set_shader_parameter("old_ward", load("res://art/cave/ward.webp"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = quad
 	mi.material_override = _mat
@@ -30,7 +34,7 @@ func build(width: float, height: float, tint := Color(0.45, 0.75, 1.0)) -> void:
 	add_child(mi)
 	_light = OmniLight3D.new()
 	_light.light_color = tint
-	_light.light_energy = 1.4
+	_light.light_energy = 0.0 if worn else 1.4
 	_light.omni_range = width * 1.2
 	_light.position = Vector3(0, height * 0.4, 1.2)
 	_light.distance_fade_enabled = true

@@ -59,6 +59,14 @@ turf_litter={
 "type": "sampler2D",
 "value": "res://art/textures/turf/litter.png"
 }
+ride_net={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
+}
+ride_backs={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
+}
 litter_map={
 "type": "sampler2D",
 "value": "res://art/textures/turf/none.png"

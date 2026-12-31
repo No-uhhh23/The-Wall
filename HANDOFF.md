@@ -6,27 +6,77 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+
+## Twenty gates carved into the cave (Dec 31, thread "Carve the cave gates into rock", `tools/cave/gates.py`)
+
+Noah: the 16 gates stuck out: they should blend in, be older and dirtier, not brightly coloured, not flat, look carved out
+of the stone, with the name of the land they lead to engraved. And four more: Everfall, Saltmirror, Nightfold, Wreckers' Shore.
+
+- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 35,000 triangles): passage, worn edge, name band, and out until
+  it sinks under the cave's rock. Same shader (`cave_rock.gdshader`, `#define GATE`), same baked light. `field.py` leaves a niche for
+  it. `CarvedDoorway` only holds the place and the measures now; no node, light or material of its own.
+- **Letters, sign, pick marks, cracks, dirt** are in `art/cave/gates.webp` (one picture a gate, the last one tiles in the passages; RG slope,
+  B hollow or edge, A dirt). The shader lights the cut wall that looks down, where the candles are: without that the names look painted.
+- **Rebuild** after a change: `export_plan.gd`, `python3 tools/cave/gates.py` (2 min; also the ward), `tools/cave/build.py 10` (11 min on 4 cores; `build.py 10 repaint`, 2 min, if only the kind of stone changed, not its shape), `pack.gd`,
+  `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
+- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8 (blending 8.5, names 8.5). Left: soft, streaked dripstone texture near the gates; more wear that differs from gate to gate.
+- **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
+  `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
+- **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
+- **Arriving in the north** builds the north behind the curtain (`beyond._build_north_now`); fast travel waits for it only when going there.
+- The far-side trails leave the four gates out (`beyond_trails.gather_places`), so the shipped trail file still fits.
+- Townspeople still speak of sixteen doors: the loading tip says the town counts sixteen and that there are four more.
+- Look: `tests/cave_shots.gd -- <out> g0,n0,s0,i0 11 sealed` in Vulkan (gate 0 from the way, its name, the side, inside). Walk: `tests/cave_walk_test.gd -- 0,6`.
+
+## The great maw round the fissure (Noah's picture, Dec 31)
+The old narrow fissure is gone from sight: no crack above, no slit in the dark. `tools/wall/maw.py` holds the shape: `mass` (great
+columns, up to 40 m out), `steps`/`sink` (the Wall sinks block by block over 90 m), `hole_half` (the opening), `SPIKES` (12 giants,
+split like slate), `_rows` (second and third row behind them, darker each), tufts of teeth low down, `cleft` (the gully at x -95 to the
+Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once behind the brim, `throat`/`black` make it dark.
+`Rockfall.beside/face`, `Rise.scree` and `tp_scree` (turf_paint) follow `mass()`: change them together.
+- After any change: `dump_face.gd` near + high, `carve_foot.py <dir>` / `maw` / `high`, `pack_foot.gd` (as `bake_all.sh`); maw only: about a minute.
+- The cave's own mouth is still the narrow one (WallCavern HW0, TOP). It must not show: cave_rock's `from_town` and wall_stone's `seen`
+  make both pure black from outside. Brighten a picture (gamma 0.4) to check.
+- Mist: `MawBank` sheets (the_wall.gd) at both sides, `MawBreath` (cave_dressing.gd) inside, a 13 s breath. The bone ribs at the entrance are left
+  out (`CaveDressing.ribs()`, `models/cave/ribs.res` are unused).
+- The splinters are no voxels any more: `tools/wall/shards.py` cuts every one from flat slabs with planes (scipy), `carve_foot.py <dir> shards maw` paints them,
+  `pack_foot.gd -- <dir> shards` writes `foot/shard_0/1.res` (20 s in all; UV = metres across and along). `split` in wall_stone.gdshader draws the cracks and blocks.
+- `bank` in the storm sheets' shader: one unbroken bank along the foot (`MawBank0..2`), low at the way in (`keep_clear`). `tp_sombre` (turf_paint): duller grass up there.
+- Critic (blind, against the painting): 5, 6, 6, 6, 6. Another way of making the rock did not move the score, so stopped as agreed. What holds it back: the hole
+  is flat black and wide where the painting has a narrow ragged cleft with dim green rock in it (the cave's old narrow mouth must not show there); the wall beside
+  it is soft, not crisp upright slabs (cutting the columns by planes as shards.py does would be the way); the last steps before it have smooth heaps, not broken rock.
+
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. Three steps were offered to Noah; **step 1, being together, is built**: they see each
-other walk, swim, ride, fight, fall and wear their gear, under one sky. Step 2 (one set of creatures, shared loot, reviving) and step 3 (trading,
-Lily's shop kept by the real Lily, duels, quests) are not begun.
+Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
+Lily's shop kept by the real Lily, duels, quests) is not begun.
 - **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
-  the other or by a lost line. Creatures, townspeople, chests, shops, quests and bought land are each player's own until steps 2 and 3.
+  the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
   24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
   versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
   `SAME_GROUND` files that differ only bring a warning.
 - `traveller.gd`: the other's body, an Adventurer without brain, walls or harm (`Combat.DOWN`, `Combat.AFAR`), 0.11 s behind the truth. `friend_mount.gd`: their
-  animal. In the group "players", so people make way, and "friends", for which doors open; not in "damageable".
+  animal. In the group "players", so people make way, and "friends", for which doors open; monsters hunt it, but what reaches it is settled in its own game.
 - One sky: `WorldTime.shift` moves only `hour()` for the guest; `minutes`, `day()` and all that is saved stay the guest's own. `Weather.follow()`: the host's spells
   come and go for the guest too, each in the kind of the land they stand in. No shift during the guest's intro.
 - The other plays Lily: `Together.lily_is_here`, and OutpostMerchants leaves her place behind the counter empty; the counter still trades.
 - A line that breaks: the guest plays on alone and tries to get back for 3 minutes; the host's door stays open. Somebody silent for 8 s (a long freeze) is taken out
   of the picture until they are heard again.
 - Menus: title, "Play Together" (`together_panel.gd`); in the game, the Friends page opens, closes or leaves a world.
-- Test: `tools/together_test.sh` (two copies on one computer, ~6 min; `TOGETHER_PARTS=town` for one part, `VERBOSE=1` for every check). Pictures: `tests/together_shots.gd`.
-- For step 2: a settings page still holds your own world still (`WorldHold.alone()`), which has to end once creatures are shared; mobs need one owner (the host) and a
-  state like Traveller's; blows go to the owner as deeds with their damage, through `Combat.can_harm`, where `AFAR` now refuses them.
+- **One set of creatures** (`shared_mobs.gd`, child of Together; `friend_mob.gd`). Whichever game spawned a monster leads it; the other shows a `FriendMob`
+  (`Mob.afar`), 0.15 s behind. Each blow is told when it begins (`Mob.attack_began`) and played on both sides. **Whether it lands on you is decided in your own game**,
+  so rolls and parries count as you saw them. Your blows go to the leader as a share of its health, so each fights it at the level the place has for them.
+- `bands.gd`: a name for every lair, camp, squad and warden band, so that the two games never fill the same place twice. A new way to spawn monsters beyond needs one.
+  When both filled a place before they met, the guest's go, those still queued in `MobSpawner.waiting()` too.
+- Monsters change hands (`give`, `take_over`) when their leader goes too far off, pauses for over a second, dies, leaves or the line breaks. So a settings page still
+  holds your own world still (`WorldHold.alone()`), and theirs goes on.
+- Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).
+- `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
+  it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
+- Quest and story monsters are seen and hit by both but count only for their owner.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop` and `=fight,hand,leave`, each under ten minutes, one after the other;
+  `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
+  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`). Never tried yet on two real computers.
 
 ## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
 
@@ -3671,7 +3721,7 @@ rounds of shader patches on a 2.5 m mesh didn't do it, so the rock is now modell
 finely in Python, its light baked with Cycles, and the game only shows it.
 
 - **The plan is still the game's**: `WallCavern` (ROOMS, LINKS, SPURS, `floor_y`, `sdf`,
-  `_try_door`) decides where halls, tunnels, floor and the 16 doorways are.
+  `_try_door`) decides where halls, tunnels, floor and the 20 doorways are.
   `export_plan.gd` writes that down and the modeller follows it. Change the plan ->
   rebuild the model, or doorways end up in rock. `WallCavern.COLUMNS` only matters
   to where doorways go; the columns you see are `layout.COLS`.
@@ -3686,8 +3736,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   3 low teal gallery, 4 violet, 5 red, 6 ice.
 - **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
   `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
-  cave leave the rock out (render layer 20) and light only people and doorways
-  (`LIT_LAYER`, 19; people: next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+  cave leave the rock out (render layer 20) and light only people
+  (next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
 - **People** (`cave_people_light.gd`, Dec 22; Noah saw Lily midnight blue before bright rock): two soft
   lights at the player, mixed from the baked light where they stand (`models/cave/people_light.res`,
   written by `tools/cave/people_light.gd`, which `pack.gd` runs), leave out rock and doorways. The
@@ -3721,7 +3771,7 @@ finely in Python, its light baked with Cycles, and the game only shows it.
      (x0,z0,x1,z1; draft = no pool pictures; about 80 s)
   4. `godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave`, then `--headless --import`
 - **Pictures**: `tests/cave_shots.gd` (views at its top, about a minute, no outpost needed).
-  Walk to all 16 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
+  Walk to all 20 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
   (cave only, 2-3 min; `-- 0,7` = those doors). From town: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
 - **Cost** (cloud, Dec 22): 150,000 to 1,020,000 triangles in view (old cave about 1.4 million), draw calls
   +/-30%. First load 9.9 s instead of 19.8 s (nothing is worked out on arrival any more).
@@ -5186,6 +5236,35 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Riding: the body and the clothes (Dec 31, thread "Make riding and clothes move naturally")
+
+Noah: the rider must bounce with the mount; clothes in the saddle must not stretch, must stay their own size, must not go into the mount, must
+react to the trot and the wind.
+- The body: `scripts/mounts/rider_motion.gd` (RiderMotion). Mount moves its rig first and the rider in the same picture (`_follow_rider`), so nothing
+  lags. Rising trot, two-point seat at a gallop, a spring for bumps and landings, feet held at the stirrups by the knees. It reads `MountRig.seat_now()`,
+  `_phase` and `pace`. A friend's mount (FriendMount) is a Mount, so the second player has all of it.
+- The clothes: `scripts/characters/anim/ride_cloth.gd` (RideCloth), made by ClothDriver from sitting down until well out of the saddle. One net for the skirt
+  (16 x 6), one for the cape (9 x 8), stepped 60 times a second on a worker thread; the main thread only passes numbers, 0.2 to 0.3 ms a rider in the cloud. Up to 8 riders.
+  cloth_flow.gdshaderinc draws every garment through its net (`ride_surface`), adds folds where it is pushed together, and `ride_clear` keeps it out of the mount.
+- Measured things: `models/mounts/backs.res` (every mount's back with its saddle, as rings) and `models/people/cuts.res` (how long and wide every garment is), both
+  by `tools/bake_riding.gd`. **Run it again after a new or re-sculpted mount (`-- backs`, 15 s) or a new or re-cut outfit (`-- cuts`, some minutes)**; without its numbers a mount or a
+  garment simply keeps the cloth of somebody on foot.
+- In front: a gown (wide hem in front) reaches over the thighs; a coat that is cut open there (`open` in cuts.res, column 8 empty) has its two edges untied and falls to
+  both sides, and streams back above 5 to 10 m/s. In the saddle the walking rule "cloth lies along a raised leg" is off for skirts (`seated` in the shader): a level thigh
+  took the cloth at the belt out to the knee, which looked like stiff boards with torn holes.
+- Behind: tails fall behind the seat onto the rump, `_lift` swells the skirt when the hips come down and lets it hang when they go up, `_pin` holds the top ring. Rocks close
+  behind a saddle (Cragback, `_stop`) are a wall: the coat slides down before them (`room`). `tools/bake_riding.gd` `_behind` leaves that gap open.
+- At speed (`fast`, air above 5.5 to 9 m/s) nothing but the cloth holds a skirt's shape: `swell` runs down it, less weight, less spreading. Take stills of the Cragback 7 pictures apart; at 9 every
+  picture catches the same moment of its stride. Blind critics gave 7.3 to 7.6 four times running; what they still name: coats change shape too little at a gallop, a cloak's fold at the hip.
+- Feet: `stirrup` in backs.res is where the tread is; `RiderMotion.foothold` and `PoseDriver._stirrup_layer` keep the feet there and the knees outside the animal. Tideray has none.
+- `saddled()` in finery_sway.gdshaderinc turns the edge light down on cloth over a mount; flat cloth seen from the side lit up white at the waist.
+- **Names in cloth_flow.gdshaderinc must not match any uniform of the cloak shaders** (`rows`, `deep` did: leaf cloak white, water cloak refused, only on the real renderer). After touching it:
+  `godot --headless --script res://tests/shader_compile_test.gd -- characters/materials`.
+- Lily's own skirt (lily_skirt.gd) uses the same backs (`_ridden`).
+- Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
+- Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
+  `frame_post_draw`: after `process_frame` + `force_draw` the mount is drawn a step behind its rider and everything looks torn.
+
 ## What clothes are made of (Dec 30)
 
 Noah: "the clothes are pretty untextured aside from the helmet". Plain cloth and leather were one flat colour.
@@ -5514,9 +5593,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   thin ink goes, past `FACE_FAR` a four-surface face without shapes takes over, and one skin surface (`FaceShade`) throws the face's shadow. A townsperson at
   20 m went from 135,000-265,000 triangles (shadows counted) to 43,000-83,000, at 50 m from 114,000-248,000 to 16,000-31,000. After running men_hair.gd run
   `tools/sculpt/people_lods.gd`. Weights of everything: `tests/cost_list.gd`; near-to-far pictures and counts: `tests/people_far_shots.gd`.
-- Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
-  keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
-  `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
+- Clothes on a mount: see "Riding: the body and the clothes".
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).

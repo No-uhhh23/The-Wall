@@ -102,12 +102,14 @@ const STRIP_PIECE := 2700      # corners of a strip made solid in one frame (thr
 var _built := false
 var _breathers: Array = []   # [GPUParticles3D, phase]
 var _rock_mat: ShaderMaterial
+var _shard_mat: ShaderMaterial      # the splinters of the great maw: flat split stone
 var _stone_mat: ShaderMaterial   # same rock, for loose pieces (falling rocks)
 var _storm: Node3D
 var _rockfall_timer := 8.0
 var _falling: Array = []     # {node, vel, spin}
 var _sync_timer := 0.0
 var _mist_mat: ShaderMaterial
+var _bank_mat: ShaderMaterial
 var _sun: DirectionalLight3D
 ## Every rock_material() in use (the side ridges, the Wallwood): they follow the sun too.
 static var _kin: Array = []
@@ -168,6 +170,12 @@ func build() -> void:
 		_rock_mat.set_shader_parameter("rim_strength", 0.0)
 		_rock_mat.set_shader_parameter("ledge_growth", 0.0)
 		_rock_mat.set_shader_parameter("night_sink", 0.0)
+	_shard_mat = _rock_mat
+	if not is_nan(fissure_x):
+		_shard_mat = rock_material(Color.WHITE, height)
+		for p: Array in [["iron", 0.0], ["bump_strength", 1.5], ["near_tile", 9.0], ["mid_tile", 30.0], ["far_tile", 150.0], ["streak_strength", 0.1],
+				["macro_variation", 0.35], ["rim_strength", 0.0], ["ledge_growth", 0.0], ["split", 1.0]]:
+			_shard_mat.set_shader_parameter(p[0], p[1])
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	_wing_parts.clear()
@@ -187,7 +195,7 @@ func build() -> void:
 		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
 			r[part] = r[part].map(_pack)
 		if with_foot:
-			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k))
+			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k)) + range(4).map(func(k: int) -> ArrayMesh: return load(FOOT + "maw_%d.res" % k)) + range(2).map(func(k: int) -> ArrayMesh: return load(FOOT + "shard_%d.res" % k))
 			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
 		if winged:
 			var face: Resource = load(WINGS + "face.res")
@@ -420,6 +428,8 @@ func sync_with_scene() -> void:
 		from.x = clampf(_sun.global_basis.z.x, -0.8, 0.8)
 	from = (global_basis * from).normalized() if scene_fog else from.normalized()
 	var all := [_rock_mat, _stone_mat]
+	if _shard_mat != _rock_mat:
+		all.append(_shard_mat)
 	var own := all.size() - 1
 	for w: WeakRef in ([] if scene_fog else _kin):
 		all.append(w.get_ref())
@@ -449,6 +459,11 @@ func sync_with_scene() -> void:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
 		_mist_mat.set_shader_parameter("haze_color", haze)
+	if _bank_mat:      # (greyer than that mist: it lies in the great maw's shade)
+		var hue := Color(haze.r, haze.g, haze.b) * (1.0 / maxf(haze.get_luminance(), 0.01))
+		_bank_mat.set_shader_parameter("cloud_color", Color(0.33, 0.37, 0.41).lerp(hue * 0.36, 0.6) * k)
+		_bank_mat.set_shader_parameter("lit_color", Color(0.56, 0.60, 0.63).lerp(hue * 0.59, 0.6) * k)
+		_bank_mat.set_shader_parameter("haze_color", haze)
 	if _storm:
 		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.75 if scene_fog else 0.00035, 0.9 if scene_fog else 0.6, air)
 
@@ -521,11 +536,11 @@ func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Foot" if low else "High"
 	mi.mesh = m
-	mi.material_override = _rock_mat
+	mi.material_override = _shard_mat if m.resource_path.contains("shard_") else _rock_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (as the plain face up there)
 	g.add_child(mi, true)
 	if low:
-		mi.lod_bias = 0.5      # rock hides a coarser step well
+		mi.lod_bias = 1.2 if m.resource_path.contains("maw_") else 0.5      # rock hides a coarser step well (not the maw's sharp edges)
 		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
 		var shade := MeshInstance3D.new()
 		shade.name = "FootShade"
@@ -757,14 +772,50 @@ func _build_foot_mist() -> void:
 	m.set_shader_parameter("near_fade", 12.0)
 	if not is_nan(fissure_x):      # the way into the cave is never lost in it
 		var mouth := to_global(fp(fissure_x, 2.0, 0.0))
-		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z, 20.0, 38.0))
+		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z + 30.0, 26.0, 64.0))
+		m.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:
 		var depth := 3.0 + layer * 7.0
 		var mesh := WallStorm.ribbon(shape, -flat_half - 80.0, flat_half + 80.0, 8.0, -2.0, 9.0 + layer * 4.0, depth, 0.0, 40)
+		if not is_nan(fissure_x):      # before the great columns round the fissure too
+			var arr := mesh.surface_get_arrays(0)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for k in vs.size():
+				vs[k].z += Rockfall.face(vs[k].x) - Rockfall.FACE
+			arr[Mesh.ARRAY_VERTEX] = vs
+			mesh = ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
 		mi.name = "FootMist%d" % layer
 		mi.mesh = mesh
 		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		await Pace.rest("wall: foot mist")
+	if is_nan(fissure_x):
+		return
+	# On both sides of the great maw it lies high and thick, at any hour.
+	_bank_mat = m.duplicate()
+	_bank_mat.set_shader_parameter("density", 0.8)
+	_bank_mat.set_shader_parameter("bank", 1.0)
+	_bank_mat.set_shader_parameter("scale", 0.017)
+	_bank_mat.set_shader_parameter("edge_fade", 0.25)
+	_bank_mat.set_shader_parameter("soft", 9.0)
+	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 10, 12))
+	_bank_mat.set_shader_parameter("near_fade", 45.0)
+	_bank_mat.set_shader_parameter("clear_left", 0.0)
+	for layer in 3:      # (from the outermost, low along the ground, to the highest, against the rock)
+		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -4.0, [22.0, 50.0, 88.0][layer], 0.0, 0.0, 12).surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for k in vs.size():
+			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + [30.0, 16.0, 7.0][layer]
+		arr[Mesh.ARRAY_VERTEX] = vs
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.name = "MawBank%d" % layer
+		mi.mesh = mesh
+		mi.material_override = _bank_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		await Pace.rest("wall: foot mist")

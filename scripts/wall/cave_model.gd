@@ -6,13 +6,12 @@ extends Node3D
 ##
 ## The bake holds three lights, mixed here as time passes: daylight or
 ## moonlight through the roof and the mouth, lanterns (they flicker) and the
-## glow of fungus, crystals and doorways (it breathes). A few small real lights
-## light only the doorways (LIT_LAYER), never the rock; CavePeopleLight gives
-## people the light the rock round them shows.
+## glow of fungus and crystals (it breathes). The gates are rock like the rest,
+## worked and written on (GATE in cave_rock, tools/cave/gates.py); CavePeopleLight
+## gives people the light the rock round them shows.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CAVE_LAYER := 1 << 19
-const LIT_LAYER := 1 << 18      ## things in the cave that take the small real lights (doorways)
 const DIR := "res://models/cave/"
 const MOUTH_Z := -314.0         ## the pieces of rock that end before this stand partly in daylight
 const DAYLIT := &"cave_daylit"
@@ -26,7 +25,6 @@ var _mats: Array[ShaderMaterial] = []
 var _pools: Array[ShaderMaterial] = []
 var _fungus: ShaderMaterial
 var _beams: Array[ShaderMaterial] = []
-var _flames: Array[OmniLight3D] = []
 var _sky_lights: Array[Light3D] = []
 var _t := 0.0
 var _deep: Array[MeshInstance3D] = []
@@ -51,14 +49,19 @@ func build(body: StaticBody3D) -> void:
 	mouth.shader = with_define(rock.shader, "MOUTH")
 	mouth.shader.code = mouth.shader.code.replace("ambient_light_disabled, ", "")      # its outer edge is the Wall's rock and takes the sky's light
 	TheWall.wear_face(mouth)
-	_mats = [rock, mouth, things]
+	var gate := rock.duplicate() as ShaderMaterial
+	gate.shader = with_define(rock.shader, "GATE")
+	gate.set_shader_parameter("carving", preload("res://art/cave/gates.webp"))
+	_mats = [rock, mouth, gate, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))
 	var model: Node3D = (got[0] as PackedScene).instantiate()
 	for mi: MeshInstance3D in model.get_children():
-		mi.material_override = rock if mi.get_meta("surf") == "rock" else things
+		mi.material_override = {"rock": rock, "gate": gate}.get(mi.get_meta("surf"), things)
 		mi.layers = CAVE_LAYER
-		if mi.get_meta("surf") != "rock":
+		if mi.get_meta("surf") == "gate":
+			pass
+		elif mi.get_meta("surf") != "rock":
 			mi.visibility_range_end = 95.0
 		elif mi.get_aabb().end.z > MOUTH_Z:      # daylight reaches these, and they keep it off the floor behind them
 			mi.material_override = mouth
@@ -81,8 +84,6 @@ func build(body: StaticBody3D) -> void:
 		_mushrooms(q)
 	for s: Dictionary in info.shafts:
 		_shaft(s)
-	for l: Dictionary in info.lamps:
-		_small_light(l)
 	_shade(info.box)
 	_people = CavePeopleLight.new()
 	add_child(_people)
@@ -127,7 +128,7 @@ func _fog(cam: Camera3D) -> void:
 	var within := clampf((WallCavern.FACE_Z + 8.0 - cam.global_position.z) / 22.0, 0.0, 1.0)
 	var c := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
 	var f := Vector4(c.r, c.g, c.b, env.fog_density * lerpf(0.25, 1.0, within) if env.fog_enabled else 0.0)
-	for m: ShaderMaterial in _mats.slice(0, 2):      # the rock (none yet while the cave loads)
+	for m: ShaderMaterial in _mats.slice(0, 3):      # the rock (none yet while the cave loads)
 		m.set_shader_parameter("fog", f)
 
 
@@ -146,8 +147,6 @@ func _set_light(t: float, delta := 0.0) -> void:
 		m.set_shader_parameter("sky_light", Vector3(sky.r, sky.g, sky.b))
 	for m in _beams:
 		m.set_shader_parameter("tint", Color(sky.r, sky.g, sky.b))
-	for i in _flames.size():
-		_flames[i].light_energy = 2.0 * flick
 	for l in _sky_lights:
 		l.light_color = sky
 	if delta > 0.0:
@@ -280,22 +279,6 @@ func _shaft(s: Dictionary) -> void:
 	q.material = dm
 	dust.draw_pass_1 = q
 	add_child(dust)
-
-
-## The lamp or glow as a real light, for the doorways (people: CavePeopleLight).
-func _small_light(d: Dictionary) -> void:
-	var l := OmniLight3D.new()
-	l.position = Vector3(d.p[0], d.p[1], d.p[2])
-	var c: Array = d.c
-	l.light_color = Color(c[0], c[1], c[2])
-	l.light_energy = 2.0 if d.kind == "lamp" else 1.2
-	l.omni_range = 9.0 if d.kind == "lamp" else 6.0
-	l.omni_attenuation = 1.2
-	_only_people(l, 32.0)
-	l.light_cull_mask = LIT_LAYER
-	add_child(l)
-	if d.kind == "lamp":
-		_flames.append(l)
 
 
 func _only_people(l: Light3D, far: float) -> void:

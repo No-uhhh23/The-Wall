@@ -237,7 +237,7 @@ func _seal_if_locked(shaft: ShaftEntrance) -> void:
 	seal.name = "Seal"
 	g.add_child(seal)
 	seal.position = Vector3(0, 0, -1.6)
-	seal.build(box.size.x + 0.3, box.size.y, Color(0.95, 0.55, 0.35))
+	seal.build(box.size.x + 0.3, box.size.y, Color(0.80, 0.62, 0.42), true)
 	var known := GateLocks.is_known(shaft.spawn)
 	seal.touched.connect(func() -> void:
 		_flash("%s is sealed. Break its seal from the far side: %s." % [shaft.shaft_name,

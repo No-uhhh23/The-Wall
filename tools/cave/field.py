@@ -219,20 +219,20 @@ def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cre
         d = b + (1 - .55 * ss(-314.0, -301.0, z)) * (carve(x, y, z, b, c)[0] + .25)      # calmer at the mouth, to meet the Wall's face
     for q in roots:                   # where the fangs grow out of the rock
         if abs(x - q[0]) < 6 and abs(y - q[1]) < 6 and abs(z - q[2]) < 6: d = smax(d, q[3] * (1 + .5 * vn(x * .7, y * .5, z * .7, 66)) + .25 * vn(x * 1.9, y * 1.5, z * 1.9, 67) - math.sqrt((x - q[0]) ** 2 + ((y - q[1]) * .75) ** 2 + (z - q[2]) ** 2), 2.4)
-    # doorways: a niche hewn into standing rock, tight round the carved surround
+    # doorways: a niche hewn into standing rock; the gate's own skin (gates.sheet) lies in it and sinks under this rock all round
     hall = 1e9; dk = 1.0
     for q in doors:
         rx = x - q[0]; ry = y - q[1]; rz = z - q[2]
         if abs(rx) > 20 or abs(rz) > 20: continue
         al = rx * q[3] + rz * q[4]; ac = abs(rx * q[4] - rz * q[3])
-        e = (ac if ry < 3.7 else math.hypot(ac, ry - 3.7)) - 4.35
+        e = (ac if ry < 3.7 else math.hypot(ac, ry - 3.7)) - 4.35 + .75 * vn(x * .33, y * .33, z * .33, 57) + .35 * vn(x * .9, y * .9, z * .9, 58)
         o = ss(0.2, 2.6, e); rough = carve(x, y, z, b, -.5)[0] if al > -3 and al < 3.5 and abs(e) < 5 else 0.0
-        f = -.55 + .35 * ss(-.6, .1, e) + 1.15 * o + .42 * rough * ss(.05, 1.6, e)
+        f = -1.1 + .75 * ss(-.1, .9, e) + 1.15 * o + .42 * rough * ss(.05, 1.6, e)
         solid = max(max(al - f, math.hypot(ac / 7.4, max(ry, 0.0) / (11.0 + 1.5 * vn(x * .2, y * .2, z * .2, 53))) * 7.4 - 7.4), -al - 9.0)      # rock all round it
         d = smax(d, -solid, 2.6)
         air = max(max(ac - 6.2 + .35 * max(ry - 5.0, 0.0), ry - 10.0), max(f - al, al - 6.5))
         d = smin(d, air, .8)
-        hall = min(hall, max(max(ac - 3.3, ry - 7.2), max(-15.0 - al, al - .1)))
+        hall = min(hall, max((ac if ry < 3.7 else math.hypot(ac, ry - 3.7)) - 3.35 - 3.2 * ss(-3.5, -9.0, al), max(-13.5 - al, al - .1)))
         dk = min(dk, max(.12, ss(5.0, 11.0, math.hypot(rx, rz))))
     for c in cols:
         q = math.hypot(x - c[0], z - c[1])

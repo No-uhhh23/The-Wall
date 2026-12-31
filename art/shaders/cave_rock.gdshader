@@ -23,6 +23,11 @@ varying float v_paint;
 #include "res://art/shaders/include/wall_look.gdshaderinc"
 #endif
 
+#ifdef GATE      // the gates hewn into it (tools/cave/gates.py): the same rock, worked, with a name cut in it
+uniform sampler2DArray carving : filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec2 v_more;      // which picture, how deep in the dark of the passage
+#endif
+
 const float ROCK = 0.0;
 const float PALE = 1.0;
 const float FLOW = 2.0;
@@ -37,6 +42,9 @@ void vertex() {
 	LIGHT_IN
 #ifdef MOUTH
 	v_out = smoothstep(-313.0, -300.0, VERTEX.z);
+#endif
+#ifdef GATE
+	v_more = UV2;
 #endif
 }
 
@@ -98,12 +106,15 @@ void fragment() {
 	Skin s;
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
+		float was = flow * v_w.b;      // round a gate the hard stone shows through the dripstone, and keeps its colour
+		flow *= 1.0 - 0.80 * smoothstep(0.25, 0.75, v_w.b + (mid.r - 0.5) * 0.5);
 		if (flow < 0.99) {
 			s = wall(v_p, lod, n, real, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
 			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, real, PALE, 3.7), pale);
 			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
 			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, real, MOSSY, 2.9), moss);
+			if (was > 0.01) s.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(0.5, 0.5, FLOW), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, was * 0.8);
 		}
 		if (flow > 0.01) {
 			Skin f = wall(v_p, lod, n, real, FLOW, 3.4);
@@ -125,6 +136,32 @@ void fragment() {
 	float face = smoothstep(-307.5, -301.5, v_p.z + (mid.b - 0.5) * 5.0 + (mid.r - 0.5) * 3.0) * (1.0 - fl);
 	v_face = face;
 #endif
+#ifdef GATE
+	bool within = v_more.x > 19.5;
+	vec4 cut = texture(carving, vec3(UV, round(v_more.x)));
+	if (fwidth(v_more.x) > 0.001 || (!within && (abs(UV.x - 0.5) > 0.495 || UV.y < 0.005 || UV.y > 0.995))) cut = vec4(0.5, 0.5, 0.5, 0.4);      // the one row of points between two pictures, and past the picture's rim
+	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
+	s.bump = s.bump * 0.8 + (normalize(vec3(n.z, 0.0, -n.x) + 1e-5) * slope.x + vec3(0.0, slope.y, 0.0)) * (v_more.x > 19.5 ? 1.1 : 1.7);
+	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
+	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
+	float foot = within ? min(UV.y * 3.5, 16.6 - UV.y * 3.5) - 1.0 : on.y;
+	float edge = (on.y < 3.7 ? on.x : length(on - vec2(0.0, 3.7))) - 2.3;
+	if (fwidth(v_more.x) > 0.001) foot = 9.0;
+	float side = within && UV.x < -0.2 ? 2.6 - abs(UV.y * 3.5) + smoothstep(-0.45, -0.2, UV.x) : 9.0;      // on the passage's floor: how far the wall is
+	float hollow = mix(cut.b, 0.5, fl);
+	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
+	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light
+	col *= mix(vec3(1.0), mix(vec3(0.25, 0.215, 0.18), vec3(1.15, 1.09, 1.0), facet), deep) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
+	float dirty = cut.a * (1.0 - fl);
+	col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.62, 0.56, 0.50), 0.62 * dirty);
+	s.cav *= mix(1.0, mix(0.6, 1.0, facet), deep);
+	col *= 1.0 + 0.40 * (within ? 0.0 : smoothstep(0.42, 0.05, abs(edge - 0.08))) * smoothstep(0.35, 0.65, mid.b * 0.5 + s.cav * 0.6) * (1.0 - fl);      // hands and packs have rubbed the edge
+	// Soil creeps up the foot of the wall, unevenly, and it is dark where they meet.
+	float soil = smoothstep(0.62, 0.10, foot + (mid.r - 0.5) * 0.5 - (s.cav - 0.5) * 0.35) * (1.0 - fl);
+	col = mix(col, vec3(0.115, 0.088, 0.066) * (0.6 + 0.8 * s.cav), 0.85 * soil);
+	s.bump *= 1.0 - 0.5 * soil;
+	s.cav *= mix(1.0, 0.45, max(smoothstep(0.22, 0.0, foot) * (1.0 - fl), smoothstep(0.8, 0.1, side) * fl));
+#endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;
 	vec3 fine = normalize(n + s.bump * mix(1.15, 0.8, wet));
@@ -136,17 +173,26 @@ void fragment() {
 	float rim = pow(1.0 - max(dot(fine, eye), 0.0), 4.0) * gloss;
 	// From the town the fissure is the blackest thing in the Wall. Fully lit it stood
 	// there like a pale wedge leaning on the rock. Walking up, the light inside comes out.
-	float from_town = 1.0 - 0.82 * smoothstep(-272.0, -205.0, CAMERA_POSITION_WORLD.z);
+	float from_town = 1.0 - smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);
 	col *= from_town;
-	lit *= mix(1.0, from_town, 0.6);
+	lit *= from_town;
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(fine, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.35, wet);
-	SPECULAR = 0.3;
+	SPECULAR = 0.3 * from_town;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
 	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
-	FOG = vec4(fog.rgb, 1.0 - exp(-length(VERTEX) * fog.a));
+	FOG = vec4(fog.rgb, (1.0 - exp(-length(VERTEX) * fog.a)) * from_town);
 	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
+#ifdef GATE
+	float gloom = 1.0 - v_more.y;
+	ALBEDO *= gloom;
+	SPECULAR *= gloom;
+	EMISSION *= gloom * (1.0 + 1.1 * smoothstep(0.0, 0.35, v_more.y));      // (one's eyes get used to it: it fades slowly)
+	EMISSION += col * vec3(0.20, 0.135, 0.085) * smoothstep(0.0, 0.25, v_more.y) * (1.0 - smoothstep(0.25, 0.96, v_more.y));      // candle light that has gone from wall to wall: the last of the rock one makes out
+	EMISSION += vec3(0.0070, 0.0052, 0.0038) * smoothstep(0.35, 1.0, v_more.y);      // dusk, not a hole
+	FOG.a *= gloom;
+#endif
 #ifdef MOUTH
 	AO = 0.0;                    // the cave has its light in its points; only the face takes the sky's
 	AO_LIGHT_AFFECT = 0.0;
@@ -155,7 +201,8 @@ void fragment() {
 		vec3 wp = (MODEL_MATRIX * vec4(v_p, 1.0)).xyz;
 		WallLook r = wall_look(wp, normalize(mat3(MODEL_MATRIX) * n), v_p.y, vec4(0.268, 0.251, 0.272, clamp(0.45 + 0.3 * s.cav + 0.25 * (mid.g - 0.5), 0.0, 1.0)), length(VERTEX), CAMERA_POSITION_WORLD);
 		// Round the edge it sinks into the dark, so that the way in stands as wide and black in the Wall as ever.
-		float sink = mix(from_town * 0.8, 1.0, smoothstep(-303.0, -298.3, v_p.z + (mid.b - 0.5) * 2.0));
+		// (It lies at the back of the great maw: tools/wall/carve_foot.py makes that as black.)
+		float sink = mix(0.03, 0.0, smoothstep(20.0, 80.0, length(VERTEX)));
 		r.albedo *= sink;
 		r.emission *= sink;
 		v_paint = r.paint;
@@ -165,6 +212,7 @@ void fragment() {
 		AO = r.ao * face;
 		ROUGHNESS = mix(ROUGHNESS, 0.75, face);
 		SPECULAR = mix(SPECULAR, r.specular, face);
+		r.fog.a *= 1.0 - smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);      // as in wall_stone's dark
 		FOG = mix(FOG, r.fog, face);
 	}
 #endif

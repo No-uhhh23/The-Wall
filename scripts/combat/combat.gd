@@ -245,6 +245,8 @@ static func can_harm(attacker: Node, target: Node) -> bool:
 		return false
 	if attacker == target or (attacker != null and is_instance_valid(attacker) and attacker.has_meta(AFAR)):
 		return false
+	if target.has_meta(AFAR):      # what reaches the other player is settled in their own game
+		return false
 	if target.has_meta(DOWN) or target.has_meta(KEPT) and not is_yours(attacker):
 		return false
 	if attacker == null or not is_instance_valid(attacker):

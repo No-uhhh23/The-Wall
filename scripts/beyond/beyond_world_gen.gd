@@ -273,6 +273,11 @@ const ARRIVE := {
 	&"sunken_fen": [Vector2(1512.000, 1073.000), 0.6918],
 	&"sunscar_mesa": [Vector2(1316.000, 81.000), 1.5093],
 	&"verdant_gate": [Vector2(-1099.000, 420.000), -2.7766],
+	# In the north each looks across a trail that was there before it (BeyondTrails.gather_places leaves them out).
+	&"everfall": [Vector2(-1237.381, -2641.438), 2.2267],
+	&"saltmirror": [Vector2(971.579, -4310.719), -2.3473],
+	&"nightfold": [Vector2(-877.345, -4641.272), -1.4569],
+	&"wreckers_shore": [Vector2(-1482.288, -5017.881), 0.5533],
 }
 
 

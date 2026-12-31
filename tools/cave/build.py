@@ -13,7 +13,7 @@ import numpy as np
 import bpy, mathutils
 from numba import njit
 from scipy.spatial import cKDTree
-import field as F, layout, model
+import field as F, gates, layout, model
 
 OUT = '/tmp/cave'; LMAX = 8.; CHUNK = 24.
 B = lambda q: np.stack([np.asarray(q)[..., 0], -np.asarray(q)[..., 2], np.asarray(q)[..., 1]], -1)
@@ -56,34 +56,48 @@ def lamps(p, A, th):
         y = layout.roof(x + dx, z + dz, *A[1:3], A[11]) - 5; fl = F.floor_at(A[0], x, z); h = y - fl; L.append(dict(kind='sky', p=(x + dx, y, z + dz), to=(x, fl, z), spot=w * 2, e=e * 40. * h * h * 4 * math.pi * .25, r=.7))
     if th.hi[2] > -330:      # the open sky before the mouth
         for y, h in ((12, 26), (38, 26), (64, 26), (92, 30)): c = p['centre'][y]; w = 2 * p['half'][y] + 22; L.append(dict(kind='sky', p=(c, y, -286.), to=(c, y - 6, -330.), w=(w, h), e=w * h * math.pi * (2.2 if y < 20 else 1.5)))
-    for d in p['doors']:
-        q, o = np.array(d['p']), np.array(d['out'])
-        if th.inside(q[0], q[2]): L.append(dict(kind='glow', p=(q - o * .6 + [0, 2.6, 0]).tolist(), c=d['glow'], e=700., r=.6)); L.append(dict(kind='glow', p=(q + o * 1.1 + [0, 4.4, 0]).tolist(), c=d['glow'], e=260., r=.5))
     return L
 
 
 def main(spp=24, area=None, draft=False):
     t0 = time.time(); say = lambda *a: print('%4.0f s ' % (time.time() - t0), *a, flush=True)
-    p, fl = F.load(OUT); A = layout.arrays(p, fl); lo = np.array([-143., -3., -655.]); hi = np.array([118., 47., -294.])
+    p, fl = F.load(OUT); A = layout.arrays(p, fl); lo = np.array([-143., -3., -655.]); hi = np.array([126., 47., -294.])
     if area: lo[[0, 2]], hi[[0, 2]] = area[:2], area[2:]
     boxes = [(lo, hi)]
     if hi[2] > -372:      # the tall crack apart from the low halls; the two grids share a row of cells
         k = math.ceil((-372. - lo[2]) / F.VOX) + 1; q = math.ceil((max(lo[0], -26.) - lo[0]) / F.VOX); top = lo[2] + (k - 1) * F.VOX
         boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 26.), 106., hi[2]]))]
-    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
+    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.candles(p['doors']); th.rubble(p['doors']); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
     T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
+    here = [(i, d) for i, d in enumerate(p['doors']) if th.inside(d['p'][0], d['p'][2])]; S = [gates.sheet(i, d, A) for i, d in here]; S = [(P, N_, np.where((np.einsum('ij,ij->i', np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]]), N_[T_[:, 0]]) < 0).mean() > .5, T_[:, ::-1].T, T_.T).T, uv, wk) for P, N_, T_, uv, wk in S]; say('gates', sum(len(x[2]) for x in S)); nr = len(V)
+    V = np.vstack([V] + [x[0] for x in S]); N = np.vstack([N] + [x[1] for x in S])      # (dressed with the rock, then taken out again)
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
     W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
     damp = np.array([F.vn(x * .13, y * .13, z * .13, 95) for x, y, z in V]); pool = np.array([layout.dry(A[7], x, z) for x, z in V[:, [0, 2]]]); W[:, 3] = np.clip(np.clip(.45 + .9 * damp, 0, 1) * .75 + np.clip(1.5 - pool, 0, .5) * 2 * (low < 1), 0, 1)
     for i, c in enumerate(A[4]): W[:, 0] = np.maximum(W[:, 0], np.clip(1.6 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[1]) / (c[2] * 1.5), 0, 1) * (1 - W[:, 1]))
+    hard = np.zeros(len(V))
+    for d in p['doors']:      # a gate was hewn where the rock is hard: dripstone gives way some metres round it, raggedly
+        o = np.array(d['out'], float); q = V - d['p']; u = np.abs(q @ [o[2], 0, -o[0]]); k = np.flatnonzero((np.abs(q @ o) < 5) & (u < 9) & (q[:, 1] < 13)); r = np.where(q[k, 1] < gates.SPRING, u[k], np.hypot(u[k], q[k, 1] - gates.SPRING)) - gates.HW
+        r += np.array([1.9 * F.vn(x * .45, y * .45, z * .45, 71) + 1.0 * F.vn(x * 1.3, y * 1.3, z * 1.3, 72) for x, y, z in V[k]]); hard[k] = np.maximum(hard[k], gates.ss(4.6, 2.4, r))
+    W[:, 2] = np.maximum(W[:, 2], hard * (1 - W[:, 1]))      # (on walls; on the ground it is how much it is walked)
+    sheets = []
+    for (i, d), (P, N_, T_, uv, wk) in zip(here, S):
+        x = model.Part(P, T_, N_); x.W = W[nr:nr + len(P)]; nr += len(P); x.W[:, 1] = np.where(wk > 1.5, 1., x.W[:, 1] * (wk < .5)); x.W[:, 2] = np.where(wk > 1.5, 1., np.maximum(wk, x.W[:, 2]));      # (on a gate: how much the stone is worked)
+        x.uv = uv; x.uv[uv[:, 2] == 99, 2] = len(p['doors']); x.door = i; sheets.append(x)
+    n = len(V) - sum(len(x[0]) for x in S); V, N, W = V[:n], N[:n], W[:n]
     rock = [model.Part(V, T, N)]; rock[0].W = W; rocky = rock + [x for x in th.parts if x.layer is None]; loose = [x for x in th.parts if x.layer is not None]
     say('dressed'); G = {}
-    for nm, ps in (('rock', rocky), ('things', loose)):
+    for nm, ps in (('rock', rocky), ('things', loose), ('gate', sheets)):
+        if not ps: continue
         o = np.cumsum([0] + [len(x.P) for x in ps]); G[nm] = dict(P=np.vstack([x.P for x in ps]), N=np.vstack([x.N for x in ps]), T=np.vstack([x.F + k for x, k in zip(ps, o)]), W=np.vstack([x.W for x in ps]), tint=np.vstack([x.tint for x in ps]), emit=np.concatenate([x.emit for x in ps]), lay=np.concatenate([np.full(len(x.P), x.layer or 0) for x in ps]), stand=np.concatenate([np.full(len(x.P), x.stand_in) for x in ps]))
+    if sheets: G['gate'].update(uv=np.vstack([x.uv for x in sheets]), door=np.concatenate([np.full(len(x.P), x.door) for x in sheets]))
+    if 'repaint' in sys.argv: return repaint(G)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
     g = G['rock']; c = np.array(COL['rock']) * (1 - g['W'][:, :1]) + np.array(COL['flow']) * g['W'][:, :1]; c = c * (1 - g['W'][:, 1:2]) + np.array(COL['floor']) * g['W'][:, 1:2]
-    add_mesh('rock', g['P'], g['T'], c); s = add_mesh('things', G['things']['P'], G['things']['T'], np.array(COL['wood']) * G['things']['tint']); s.visible_shadow = False      # posts and caps don't black out their own lamp
+    add_mesh('rock', g['P'], g['T'], c)
+    if sheets: add_mesh('gate', G['gate']['P'], G['gate']['T'], np.broadcast_to(np.array(COL['rock']) * .9, G['gate']['P'].shape))
+    s = add_mesh('things', G['things']['P'], G['things']['T'], np.array(COL['wood']) * G['things']['tint']); s.visible_shadow = False      # posts and caps don't black out their own lamp
     L = lamps(p, A, th); say('lamps', len(L)); obs = {k: [light(l) for l in L if l['kind'] == k] for k in SETS}
     P, Nn = (np.vstack([G[k][q] for k in G]) for q in 'PN'); fe = feelers(P, Nn)
     sc.cycles.samples = spp; sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4; sc.cycles.sample_clamp_indirect = 3; sc.cycles.use_adaptive_sampling = False; b = sc.render.bake; b.target = 'VERTEX_COLORS'; b.use_pass_direct = b.use_pass_indirect = True; b.use_pass_color = False; sc.world.light_settings.distance = 1.6
@@ -97,7 +111,7 @@ def main(spp=24, area=None, draft=False):
     D = np.zeros_like(P)
     for l in L:
         v = np.array(l['p']) - P; d2 = (v * v).sum(1) + .3; u = v / np.sqrt(d2)[:, None]; D += u * (l['e'] / d2 * np.clip((u * Nn).sum(1) + .1, 0, 1))[:, None]
-    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); solid(boxes, A, th)
+    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); th.solid += [gates.sheet(i, d, A, True) for i, d in here]; solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
     json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, fungi=th.fungi, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
     for i, q in enumerate([] if draft else pools): pano(q['p'], A, obs, f'{OUT}/pool_{i}.png')
@@ -125,12 +139,25 @@ def write(G, R, D):
         n = len(g['P']); s = slice(done, done + n); done += n; X = np.hstack([R['glow'][s], R['lamp'][s, :1], R['sky'][s, :1], R['ao'][s, None]]); T = g['T']; e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); m = np.bincount(e[:, 0], minlength=n)[:, None] + 1e-9
         av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(6)], 1) / m; X = np.where(m > .5, .5 * X + .5 * av, X)      # calms the grain
         for _ in range(3): av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(3)], 1) / m; X[:, :3] = np.where(m > .5, .5 * X[:, :3] + .5 * av, X[:, :3])
-        c0 = en(X[:, :4]); c1 = np.c_[en(X[:, 4]), octa(D[s]), X[:, 5]]; col = g['W'] if nm == 'rock' else np.c_[g['tint'], g['lay'] / 255.]; c2 = np.c_[g['emit'], np.zeros((n, 3))]
+        c0 = en(X[:, :4]); c1 = np.c_[en(X[:, 4]), octa(D[s]), X[:, 5]]; col = g['W'] if nm != 'things' else np.c_[g['tint'], g['lay'] / 255.]; c2 = np.c_[g['emit'], np.zeros((n, 3))]
         T = T[~g['stand'][T[:, 0]]]; c = g['P'][T].mean(1); cell = ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
+        if nm == 'gate': cell = g['door'][T[:, 0]]      # one piece each
         for k in np.unique(cell):
             t = T[cell == k]; u, inv = np.unique(t, return_inverse=True); t = inv.reshape(-1, 3)[:, ::-1]; head.append(dict(name=f'{nm}_{k}', surf=nm, v=len(u), i=t.size))
-            for a in (g['P'][u].astype('<f4').tobytes(), g['N'][u].astype('<f4').tobytes(), r8(col[u]), r8(c0[u]), r8(c1[u]), r8(c2[u]), t.astype('<i4').tobytes()): f.write(a)
+            for a in (g['P'][u].astype('<f4').tobytes(), g['N'][u].astype('<f4').tobytes(), r8(col[u]), r8(c0[u]), r8(c1[u]), r8(c2[u]), g['uv'][u].astype('<f4').tobytes() if nm == 'gate' else b'', t.astype('<i4').tobytes()): f.write(a)
     f.close(); json.dump(head, open(OUT + '/head.json', 'w')); print('points', sum(h['v'] for h in head), 'triangles', sum(h['i'] for h in head) // 3, 'pieces', len(head), flush=True)
+
+
+def repaint(G):
+    """What the stone is (flow, ground, worked, damp) written anew into a baked cave.bin whose points have not moved: 2 min instead of 10."""
+    b = np.memmap(OUT + '/cave.bin', np.uint8, 'r+'); at = 0
+    for nm, g in G.items():
+        T = g['T']; T = T[~g['stand'][T[:, 0]]]; c = g['P'][T].mean(1); cell = g['door'][T[:, 0]] if nm == 'gate' else ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
+        for k in np.unique(cell):
+            t = T[cell == k]; u = np.unique(t); n = len(u); assert b[at:at + n * 12].tobytes() == g['P'][u].astype('<f4').tobytes(), 'the points have moved: bake again'
+            if nm != 'things': b[at + n * 24:at + n * 28] = (np.clip(g['W'][u], 0, 1) * 255 + .5).astype(np.uint8).ravel()
+            at += n * (24 + 16 + (16 if nm == 'gate' else 0)) + t.size * 4
+    assert at == len(b); b.flush(); print('repainted')
 
 
 def solid(boxes, A, th):
@@ -167,4 +194,4 @@ def pano(q, A, obs, path):
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; main(int(a[0]) if a else 24, [float(v) for v in a[1].split(',')] if len(a) > 1 else None, 'draft' in a)
+    a = [x for x in sys.argv[1:] if x != 'repaint']; main(int(a[0]) if a else 24, [float(v) for v in a[1].split(',')] if len(a) > 1 else None, 'draft' in a)

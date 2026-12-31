@@ -47,7 +47,8 @@ var _duck := 0.0         # how far the head is down for a low door, in metres
 var _duck_to := 0.0
 var _duck_msec := 0
 var seated: bool = false
-var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
+var steed: MountRig                # the animal they sit on, or have just left: their clothes lie on it
+var rides: RiderMotion             # how its stride goes through their body (set by Mount)
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
 var seat_roll: float = 0.0
@@ -1065,6 +1066,8 @@ func _process(delta: float) -> void:
 			legs["thigh_" + s] = Vector3(1.2, 0, side * 0.42)
 			legs["knee_" + s] = Vector3(-1.35, 0, 0)
 			legs["ankle_" + s] = Vector3(0.3, 0, 0)
+		if rides:
+			rides.pose_legs(legs, _d, tall)
 		deficit = 0.0
 		run_drop = 0.0
 
@@ -1155,7 +1158,8 @@ func _process(delta: float) -> void:
 			_pose_bone("shoulder_" + s, Vector3(0.38, 0.34 * side, 0.12 * side))
 			_pose_bone("elbow_" + s, Vector3(1.02, 0, 0))
 			_pose_bone("hand_" + s, Vector3(-0.12, 0, -0.06 * side))
-
+		if rides:
+			rides.pose_body(_bones, armed > 0.0)
 
 	_swim = move_toward(_swim, 1.0 if in_water and not seated else 0.0, delta * 2.5)
 	if _swim > 0.0:
