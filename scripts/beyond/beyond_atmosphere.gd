@@ -32,10 +32,10 @@ const MOODS := {
 		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 1.15, "fx": {"fireflies": 1.0}},
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0021, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
-	B.SHIMMER: {"fog": Color(0.42, 0.42, 0.80), "density": 0.0010, "horizon": Color(0.80, 0.70, 0.95),
-		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.1, "ambient": 0.80, "fx": {"motes": 1.0}},
-	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
-		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
+	B.SHIMMER: {"fog": Color(0.33, 0.45, 0.70), "density": 0.0013, "horizon": Color(0.86, 0.74, 0.74),
+		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.30},
+	B.HIGHLANDS: {"fog": Color(0.44, 0.49, 0.56), "density": 0.0009, "horizon": Color(0.98, 0.72, 0.46),
+		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.48, "fx": {"pollen": 0.25}, "moonlit": 0.45},
 	# North of the Hushback Mountains.
 	B.EVERFALL: {"fog": Color(0.80, 0.74, 0.74), "density": 0.0008, "horizon": Color(0.92, 0.82, 0.74),      # the air is cooler than the leaves, or it is all one orange
 		"sun": Color(1.0, 0.86, 0.66), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}, "moonlit": 1.35},
@@ -60,8 +60,8 @@ const AIR := {
 	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
 	B.MIREFEN: {"mist": 0.030, "thin": 0.20, "banks": 0.75, "shade": Color(0.72, 0.92, 0.62), "warm": Color(0.92, 0.88, 0.46), "own": Color(0.03, 0.06, 0.02), "zenith": Color(0.78, 0.86, 0.66), "cloud": 1.35},
 	B.ASHEN: {"mist": 0.017, "thin": 0.07, "banks": 0.7, "shade": Color(0.66, 0.58, 0.68), "warm": Color(1.0, 0.42, 0.18), "own": Color(0.10, 0.025, 0.01), "zenith": Color(0.80, 0.50, 0.50), "cloud": 1.45},
-	B.SHIMMER: {"mist": 0.009, "thin": 0.16, "banks": 0.95, "shade": Color(0.66, 0.74, 1.26), "warm": Color(1.0, 0.74, 0.86), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.62, 0.50, 0.92), "cloud": 0.55, "veils": 1.0},
-	B.HIGHLANDS: {"mist": 0.011, "thin": 0.10, "banks": 0.9, "shade": Color(0.82, 0.96, 1.06), "warm": Color(1.0, 0.86, 0.64), "own": Color(0.02, 0.03, 0.04), "zenith": Color(0.76, 0.88, 1.0), "cloud": 1.25},
+	B.SHIMMER: {"mist": 0.009, "thin": 0.16, "banks": 0.95, "shade": Color(0.50, 0.80, 1.14), "warm": Color(1.0, 0.80, 0.60), "own": Color(0.06, 0.04, 0.12), "zenith": Color(0.50, 0.52, 0.92), "cloud": 0.55, "veils": 1.0},
+	B.HIGHLANDS: {"mist": 0.011, "thin": 0.10, "banks": 0.9, "shade": Color(0.60, 0.84, 1.04), "warm": Color(1.0, 0.74, 0.44), "own": Color(0.02, 0.03, 0.04), "zenith": Color(0.42, 0.56, 0.74), "cloud": 1.35},
 	B.EVERFALL: {"mist": 0.013, "thin": 0.11, "banks": 0.8, "shade": Color(0.98, 0.86, 1.0), "warm": Color(1.0, 0.70, 0.40), "own": Color(0.04, 0.02, 0.03), "zenith": Color(0.95, 0.86, 1.0), "cloud": 1.0},
 	B.SALTMIRROR: {"mist": 0.007, "thin": 0.24, "banks": 0.8, "shade": Color(0.98, 0.92, 1.12), "warm": Color(1.0, 0.80, 0.80), "own": Color(0.03, 0.03, 0.05), "zenith": Color(0.90, 0.88, 1.08), "cloud": 0.9},
 	B.NIGHTFOLD: {"mist": 0.012, "thin": 0.17, "banks": 0.85, "shade": Color(0.7, 1.2, 1.3), "warm": Color(0.7, 0.9, 1.0), "own": Color(0.01, 0.07, 0.09), "zenith": Color(1.0, 1.0, 1.0), "cloud": 0.8},
@@ -297,7 +297,7 @@ func _apply() -> void:
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
 		env.fog_aerial_perspective = lerpf(lerpf(0.65, 0.95, night), 0.1, veil)
-		env.fog_sun_scatter = 0.45 * (1.0 - smoothstep(0.0, 0.45, night))
+		env.fog_sun_scatter = 0.20 * (1.0 - smoothstep(0.0, 0.45, night))
 		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * lerpf(1.0, SHADE_DEPTH, punch) * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)) * (1.0 + float(weather.get("glow", 0.0)) * night))
 		# Shade by day is cool, not navy: less of the blue sky in it, more of the land's own light.
 		var by_day := 1.0 - night

@@ -59,6 +59,10 @@ static func bone_material() -> ShaderMaterial:
 	return _bone
 
 
+const ROCK := preload("res://art/cave/rock.webp")
+const ROCK_RELIEF := preload("res://art/cave/rock_relief.webp")
+
+
 static func _look(shader: Shader, params: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
@@ -71,7 +75,7 @@ static func _look(shader: Shader, params: Dictionary) -> ShaderMaterial:
 static func stone_material(crowned := false) -> ShaderMaterial:
 	var k := "king" if crowned else "stone"
 	if not _looks.has(k):
-		_looks[k] = _look(SH_MONUMENT, {"crown": crowned})
+		_looks[k] = _look(SH_MONUMENT, {"crown": crowned, "rock": 0.85, "rock_paint": ROCK, "rock_relief": ROCK_RELIEF})
 	return _looks[k]
 
 

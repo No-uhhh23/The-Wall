@@ -23,7 +23,7 @@ void fragment() {
 	vec2 w = here.xz;
 	float r1 = sn_noise(w * 1.7 + vec2(TIME * 0.5, bend)) + 0.5 * sn_noise(w * 4.6 - vec2(TIME * 0.7, bend));
 	float r2 = sn_noise(w * 1.9 + vec2(7.0 - bend, TIME * 0.45)) + 0.5 * sn_noise(w * 5.1 + vec2(bend, TIME * 0.8));
-	vec3 n = normalize(vec3((r1 - 0.75) * 0.10, 1.0, (r2 - 0.75) * 0.10));
+	vec3 n = normalize(vec3((r1 - 0.75) * (0.10 + 0.16 * COLOR.g), 1.0, (r2 - 0.75) * (0.10 + 0.16 * COLOR.g)));
 	float depth = COLOR.r;
 	float near = COLOR.g;      // brightest where it falls in
 	// Threads of light down in it, soft and broken.
@@ -31,7 +31,12 @@ void fragment() {
 	float drift = smoothstep(0.42, 0.80, sn_noise(vec2(q.x * 0.6, q.y * 0.14 - TIME * 0.2) + 4.0));
 	float thread = mix(exp(-abs(a - 0.5) * 26.0), 0.22, far) * drift;
 	float shore = smoothstep(0.0, 0.05, depth) * smoothstep(0.22, 0.05, depth + (r1 - 0.75) * 0.12);
-	vec3 light = colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.35 + thread * 0.55 * (0.4 + near) + shore * 0.30);
+	float froth = near * near * smoothstep(0.55, 0.95, r1 * 0.6 + r2 * 0.4 + near * 0.35);      // foam round the foot of the fall
+	float off = -16.0 * log(max(near, 0.001));      // metres from where it strikes
+	float swell = off * 1.5 - TIME * 2.2 + (sn_noise(w * 0.35) - 0.5) * 5.0;
+	float rings = pow(0.5 + 0.5 * sin(swell), 7.0) * smoothstep(34.0, 6.0, off) * smoothstep(0.30, 0.62, sn_noise(w * 0.8 + vec2(TIME * 0.15, 0.0)));
+	n = normalize(n + vec3(cos(swell) * 0.10, 0.0, cos(swell) * 0.10) * smoothstep(30.0, 4.0, off));
+	vec3 light = vec3(0.75, 0.88, 1.0) * (froth * 0.40 + rings * 0.34) + colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.07 + thread * 0.55 * (0.4 + near) + shore * 0.30);
 	if (she.w > 0.0) {      // her, the light she pours, upside down in the ripples
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
 		vec3 up = reflect(view, n);
@@ -45,7 +50,7 @@ void fragment() {
 		float body = smoothstep(0.03, -0.03, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.95, 1.8, y);
 		float pour = exp(-x * x / 0.006) * smoothstep(1.06, 0.98, y);
 		float fresnel = 0.10 + 0.90 * pow(1.0 - max(dot(-view, n), 0.0), 3.0);
-		light += (vec3(0.30, 0.30, 0.38) * body + vec3(0.72, 0.86, 1.0) * pour * 1.5) * fresnel;
+		light += (vec3(0.26, 0.25, 0.31) * body + vec3(0.72, 0.86, 1.0) * pour * 1.2) * min(fresnel, 0.75) * smoothstep(0.35, 0.75, r1 * 0.5 + r2 * 0.5);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = mix(vec3(0.03, 0.10, 0.18), vec3(0.008, 0.02, 0.06), smoothstep(0.1, 0.75, depth));

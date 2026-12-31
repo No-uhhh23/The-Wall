@@ -287,6 +287,38 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
     one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
   - Not timed on a real graphics card.
+**Dec 31 afternoon UTC, newest state of the first land, going into main (critic 7.7, goal 9).**
+Critic (arrival day / walk / night): 7.6/8.0/8.2 in the morning, then 8.2/8.0/8.3 (pictures: /mnt/project-files/beyond_look/round16/). Noah: at least 9.
+What made the difference, worth copying to the other lands:
+  - `cliff` in `monument.gdshader`: beds, ledges, moss, upright cracks and small lit windows on every `rim_*` piece. They tell its size.
+  - `terrain_pbr.gdshader`: great beds in far rock (all lands), and near the first gate `first` turns steep turf into banded rock with snow on its ledges.
+  - `rock` in `monument.gdshader`: the cave's photo scans (`art/cave/rock.webp`, layers 0 and 1) over every giant, statue and cliff in all lands, at two sizes (`rock_size`).
+    Critics had called the stone clay for days; this was the cure. Only the scan's structure is used, never its hue (divided by its own mean).
+  - Specks along folds: her shadow is cast 0.013 units leaner (`IN_SHADOW_PASS`), and normals that turn within a pixel are laid toward the eye.
+  - `wonder_weeper_fallen`: the fallen queen's head beside the path. Try a pose in Python against the camera first (project the sculpt, z and x negated): guessing cost four pictures.
+  - `sight_glow.gdshader` `hides`: by night the ring is a moon that covers the stars. `arrival_shots.gd` settles a new hour at 0.3 scale (a picture 407 s -> about 250 s).
+  - Never run a second Godot beside the picture server: together they run out of memory and the server is killed.
+  - Detail finer than a few pixels is left out of `monument.gdshader` (`px`, `see_*`): it had broken every giant up into blocks from afar.
+  - Blocks on the Weeper's face came from detail finer than a pixel, not from shadows: `monument.gdshader` fades detail by pixel size (`px`). Her face is a finer sculpt
+    of its own (`weeper_face`). Look at crops of 300 px, enlarged: that is where both faults showed.
+  - `wonder_crag0..2` (tools/sculpt/giants.py): broken blocks for the big stones; `_lanterns` also sets the procession, graves and flames.
+  - `VISION` (gate_sights.gd): pieces further than 235 m from their gate are not solid and fade out as one walks away; before that the far backdrops blocked trails of other places.
+  - Trails (`_cell_weights` in beyond_trails.gd) now go round `GateSights.footing()`, the castles' walls and the crags of the northern gates. The trail at the first gate starts at the foot of the stair.
+Tests of this state: trails baked (VERSION 28), open_land_test PASS, wonders_test 3872 passed. trails_test says "built nothing" on main too (old). Not timed on a real card.
+Second land, Stonehorn Rise, begun (still to do: the stream looks woven, blotches on the great door, a plain dark foreground, a pale sky): OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
+Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
+
+- **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants
+  very different from each other (being, pose, material, scale, what it does).** Plan for the first land, from 7 to 9 (metres ahead / to the right of its gate):
+  - Depth: only the ridge from 200 to 480 m closes the view; behind it, at a bearing of 0.20 to 0.30, lies a low basin with a lake to 1,600 m and mountains of 150 to 450 m behind.
+    Cut it open in `_open_vale` along (150,38) (215,48) (300,68) (400,92) (480,110), 26 to 60 m to each side, floor near -6. Only a trail fork stands there (285,114); bake trails again.
+    MainQuest.CAMP_XZ is at (295,-60): leave it alone. Weeper to (100,48), ring to a bearing of 0.20 with its foot sunk in the opening, so one looks through it.
+  - In the lake, at about 950 m, a dead city of spires (new sculpt, lit windows). Warm light through the ring: a gold glow, false shafts, one shadowed spot light toward the ledge. Darker nights.
+  - `rim_buttress`, `rim_fang`, `rim_sisters` as real cliffs at both sides of the opening; in `terrain_pbr.gdshader` softer snow edges and stronger beds of rock from 100 to 500 m.
+  - A carved broken stair (15,1) to (33,8), 9 m down, in place of the slabs. A whole skeleton by the pool (`place_leviathan_skull`, `vertebra`, pairs of `rib`).
+  - Islands that differ (roots, a dead tree, ruins), and `wonder_leviathan` swimming slowly through the air round her.
+  - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
+    Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
