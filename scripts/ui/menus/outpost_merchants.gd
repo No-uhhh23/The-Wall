@@ -380,6 +380,8 @@ func _process(delta: float) -> void:
 			return
 	var next := {}      # the nearest one who should be there and isn't
 	for st in stands:
+		if RingDuel.holds(st.body):      # fighting you in the Duel Ring, or on the way back
+			continue
 		var d: float = _player.global_position.distance_to(st.pos)
 		if not is_instance_valid(st.body):
 			st.body = null
