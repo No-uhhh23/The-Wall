@@ -274,8 +274,10 @@ func _finish_loading() -> void:
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
 	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
+	Pace.last = "beyond: waiting for the Wall to stand"      # what a stuck loading screen names (LoadingScreen._stuck)
 	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
 		await get_tree().process_frame
+	Pace.last = "beyond: waiting for solid ground"
 	while not terrain.solid:   # nobody falls through the land north of the mountains
 		await get_tree().process_frame
 	if has_node("/root/Secrets"):   # what a map fragment can put an X on (scripts/loot/treasure_maps.gd); all worked out above

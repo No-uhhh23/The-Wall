@@ -106,6 +106,19 @@ static func mark(name: String) -> void:
 		log.append([Time.get_ticks_usec(), name])
 
 
+## Tests only: LOAD_HANG_AT=<piece name> makes that piece never end (once, or
+## every time with LOAD_HANG_ALWAYS=1), to prove the loading screen gets out of it.
+static var _hang := OS.get_environment("LOAD_HANG_AT")
+
+
+static func _hang_here() -> void:
+	print("LOAD HANG: '%s' hangs on purpose" % _hang)
+	if OS.get_environment("LOAD_HANG_ALWAYS") == "":
+		_hang = ""
+	while true:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+
+
 ## True once this frame's share is used up. While the game is played a piece that
 ## took longer than the share is paid back: the next frames build nothing until
 ## the builders are down to their share again (a 20 ms piece used to be followed
@@ -133,6 +146,8 @@ static func rest(name: String = "") -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		return   # work already on a worker (a castle being drawn) has no frames to give
 	mark(name)
+	if _hang != "" and name == _hang:
+		await _hang_here()
 	if closing:   # quitting: nothing more is built
 		await _park()
 	if not active:
@@ -193,6 +208,36 @@ static func shaders_compiled(most_sec := 60.0) -> void:
 			_late.remove_at(i)
 	if record and Time.get_ticks_msec() - since > 50:
 		print("    waited %d ms for shaders to compile" % (Time.get_ticks_msec() - since))
+
+
+## WorkerThreadPool.add_task with a "done" of its own: the pool's is_task_completed()
+## can say "no" for ever (see on_worker), and a loading screen waiting on that never
+## lifts (Noah, Dec 30: 20 minutes on the way beyond). Use with task_done/task_wait.
+static var _flags := {}
+
+
+static func add_task(action: Callable, high := false, description := "") -> int:
+	var done := [false]
+	var id := WorkerThreadPool.add_task(func() -> void:
+		action.call()
+		done[0] = true, high, description)
+	_flags[id] = done
+	return id
+
+
+static func task_done(id: int) -> bool:
+	if _flags.has(id):
+		return _flags[id][0]
+	return WorkerThreadPool.is_task_completed(id)
+
+
+## Waits (holding the thread) until the job is through, like wait_for_task_completion.
+static func task_wait(id: int) -> void:
+	var done: Array = _flags.get(id, [])
+	while not done.is_empty() and not done[0]:
+		OS.delay_usec(100)
+	WorkerThreadPool.wait_for_task_completion(id)   # at most a moment; one "Invalid Task ID" line if the id is gone
+	_flags.erase(id)
 
 
 ## Runs pure data work on a worker and waits for it without holding the frame.

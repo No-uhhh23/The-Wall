@@ -1,5 +1,6 @@
 class_name MapCharts
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Makes the pictures the Map tab draws on.
 ##
 ## The Beyond: a painted survey of the land beyond the Wall, built from
@@ -63,9 +64,9 @@ static func beyond() -> Texture2D:
 			beyond_texture = ImageTexture.create_from_image(_ink_trails(img))
 			return beyond_texture
 	if _beyond_task == -1:
-		_beyond_task = WorkerThreadPool.add_task(_draw_beyond, false, "Draw beyond map")
-	elif WorkerThreadPool.is_task_completed(_beyond_task):
-		WorkerThreadPool.wait_for_task_completion(_beyond_task)
+		_beyond_task = PaceJobs.add_task(_draw_beyond, false, "Draw beyond map")
+	elif PaceJobs.task_done(_beyond_task):
+		PaceJobs.task_wait(_beyond_task)
 		_beyond_task = -1
 		if _beyond_image:
 			beyond_regions = _beyond_regions_new
