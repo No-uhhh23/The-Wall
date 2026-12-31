@@ -109,11 +109,14 @@ func commit(parent: Node) -> void:
 		mmi.material_override = material()
 		mmi.visibility_range_end = RANGE.get(kind, 70.0)
 		mmi.visibility_range_end_margin = 6.0
+		if kind == "ivy_wall":      # its leaves melt into the green painted on the wall behind them
+			mmi.visibility_range_end_margin = 30.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		root.add_child(mmi)
 		# their shadow is only seen from close by
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "ivy_wall":
-			continue      # flat on its wall, with its own dark behind it
+			continue      # flat on its wall, with green painted behind it
 		var shade := mmi.duplicate() as MultiMeshInstance3D
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.visibility_range_end = SHADE.get(kind, 22.0) + Strewn.box(mm).size.length() * 0.5
@@ -706,17 +709,9 @@ class Grower:
 	func ivy() -> void:
 		_climber(4, 120, 1.0)
 
-	## The same for a whole castle wall, where patch overlaps patch: fewer and larger leaves,
-	## and the dark behind them.
+	## The same for a whole castle wall, where patch overlaps patch: fewer and larger leaves.
 	func ivy_wall() -> void:
 		_climber(2, 62, 1.3)
-		var rim: Array[Vector3] = []
-		for k in 9:
-			var r := rng.randf_range(0.24, 0.38)
-			rim.append(Vector3(cos(TAU * k / 9.0) * r, sin(TAU * k / 9.0) * r, 0.0))
-		for k in 9:
-			for p: Vector3 in [Vector3.ZERO, rim[(k + 1) % 9], rim[k]]:
-				_p(p, Vector3(0, 0.3, 0.95), Color(0.15, 0.25, 0.11, 0.0), 0.0, 0.0)
 
 	func _climber(stems: int, leaves: int, large: float) -> void:
 		heart = Vector3(0, 0.2, -0.8)

@@ -1852,10 +1852,11 @@ func _ivy(n: int) -> void:
 		var from := 0.0 if inside else 0.75      # where the buttress ends
 		var y := 0.1
 		var sway := rng.randf() * TAU
+		var corner := rng.randf_range(0.2, 0.7)
 		while y < top:
 			var t := y / top
-			var w := lerpf(3.2, 0.5, pow(t, 0.6)) * rng.randf_range(0.8, 1.15) + 0.5 * sin(sway + y * 0.9) * (1.0 - t)
-			var x := 0.25 * size
+			var w := lerpf(3.2, 0.5, pow(t, 0.6)) * rng.randf_range(0.7, 1.2) + 0.9 * sin(sway + y * 0.9) * (1.0 - t * 0.6)
+			var x := 0.25 * size + maxf(0.0, 0.8 * sin(sway * 2.0 + y * 0.7)) * minf(t * 3.0, 1.0)      # not along a ruler
 			while true:
 				_ivy_patch(post + side * (from + x + rng.randf_range(-0.12, 0.12) * size), y + rng.randf_range(-0.2, 0.2) * size, size * rng.randf_range(0.85, 1.1), inside, 0.0)
 				x += 0.74 * size
@@ -1868,8 +1869,8 @@ func _ivy(n: int) -> void:
 					var small := size * rng.randf_range(0.3, 0.5) * (1.0 - 0.15 * q)
 					_ivy_patch(post + side * (from + reach + rng.randf_range(0.0, 0.1)), y + size * 0.25 + q * small * 0.5, small, inside, 0.0)
 					reach += small * 0.55
-			if not inside and i != 7 and t < 0.65:      # round the corner onto the buttress
-				_ivy_patch(post + side * rng.randf_range(0.05, 0.35), y, size * 0.8, false, 1.2)
+			if not inside and i != 7 and t < corner:      # round the corner onto the buttress
+				_ivy_patch(post + side * (0.2 + 0.35 * sin(sway + y)), y, size * rng.randf_range(0.6, 0.85), false, 1.2)
 				tm.herb("ivy_wall", Vector3(post + side * 0.78, y + 0.3, -T * 0.5 - 0.7), size * 0.8, side * PI * 0.5)
 			y += 0.64 * size
 		for q in 3:      # and up
@@ -1891,7 +1892,14 @@ func _ivy_patch(x: float, y: float, size: float, inside: bool, stands_out: float
 			z -= 0.42                          # the moulding
 	var lean := 13.0 if not inside and y < 3.2 and z < -T * 0.5 - stands_out - 0.03 else 0.0
 	tm.push_at(Vector3(x, y, z), 180.0, Vector3(-lean, 0, 0))
-	tm.herb("ivy_wall", Vector3.ZERO, size, 0.0)
+	# what is left of it from further away than its leaves are drawn
+	var rim: Array[Vector3] = []
+	for k in 14:
+		var r := size * (rng.randf_range(0.34, 0.46) if k % 2 else rng.randf_range(0.22, 0.34))
+		rim.append(Vector3(cos(TAU * k / 14.0) * r, sin(TAU * k / 14.0) * r, 0.05))
+	for k in 14:
+		tm.tri(Vector3(0, 0, 0.05), rim[k], rim[(k + 1) % 14], "ivy")
+	tm.herb("ivy_wall", Vector3(0, 0, 0.05), size, 0.0)
 	tm.pop()
 
 

@@ -176,8 +176,8 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
-- Item 125: castle walls wear real ivy (Herbs "ivy_wall": one shape, fewer and larger leaves, its own dark behind it, no shadow)
-  beside their buttresses, `BeyondCastles._ivy`; before, loose green squares. Draws and triangles at a castle as before. Briars'
+- Item 125: castle walls wear real ivy (Herbs "ivy_wall": one shape, fewer and larger leaves, no shadow), which
+  melt from 120 m on into green patches of the wall mesh itself (never a jump; the first pictures of a run lack the leaves), beside their buttresses, `BeyondCastles._ivy`; before, loose green squares. Draws and triangles at a castle as before. Briars'
   leaves grow on their canes. Only Caer Vel, Hollowmere and Thornwatch have ivy.
 - Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout. Most
   likely the bot leaned on a wall 6 to 9 m from him (overnight/tools or tools/tour_corner.gd); the bot is led round now. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
