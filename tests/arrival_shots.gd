@@ -218,7 +218,13 @@ func picture(nm: String, eye: Vector3, to: Vector3, hour: float) -> void:
 		air._fx[kind].preprocess = air._fx[kind].lifetime
 		air._fx[kind].restart()
 	root.disable_3d = false
-	for i in 4 if hour == _hour else 14:      # the sky's light takes a few frames
+	var full: float = root.scaling_3d_scale
+	if hour != _hour:      # the sky's light takes a few frames: drawn small, they cost little
+		root.scaling_3d_scale = 0.3
+		for i in 10:
+			await process_frame
+		root.scaling_3d_scale = full
+	for i in 4:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, nm], 0.92)

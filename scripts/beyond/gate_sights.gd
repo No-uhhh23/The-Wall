@@ -848,13 +848,13 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	var gate: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var out := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
 	var lies := gate + out * Vector3(17.0, 0, -51.5)
-	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.55
+	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.9
 	var looks := (out * Vector3(-12.5, 1.8, 9.0)).normalized()
 	var fell := MeshInstance3D.new()
 	fell.name = "FallenHead"
 	fell.mesh = look.mesh
 	fell.material_override = look.material_override
-	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.38)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
+	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.7) * Basis(Vector3.RIGHT, 0.6)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
 	fell.visibility_range_end = 300.0
 	add_child(fell)
 	_solid.append_array(fell.transform * (load(DIR % "wonder_weeper_face_shape") as ConcavePolygonShape3D).get_faces())

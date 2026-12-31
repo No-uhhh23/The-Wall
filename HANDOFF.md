@@ -240,7 +240,7 @@ What made the difference, worth copying to the other lands:
   - `cliff` in `monument.gdshader`: beds, ledges, moss, upright cracks and small lit windows on every `rim_*` piece. They tell its size.
   - `terrain_pbr.gdshader`: great beds in far rock (all lands), and near the first gate `first` turns steep turf into banded rock with snow on its ledges.
   - Detail finer than a few pixels is left out of `monument.gdshader` (`px`, `see_*`): it had broken every giant up into blocks from afar.
-  - The Weeper throws no shadow herself; a leaner copy inside her does (`ShadowOfHer`), or the low sun draws blocks on her. Her face is a finer sculpt
+  - Blocks on the Weeper's face came from detail finer than a pixel, not from shadows: `monument.gdshader` fades detail by pixel size (`px`). Her face is a finer sculpt
     of its own (`weeper_face`). Look at crops of 300 px, enlarged: that is where both faults showed.
   - `wonder_crag0..2` (tools/sculpt/giants.py): broken blocks for the big stones; `_lanterns` also sets the procession, graves and flames.
 Before merging: trails bake (VERSION 28, not done yet), open_land_test, wonders_test, full playtest; none run on this state; not timed on a real card.
