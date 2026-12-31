@@ -264,7 +264,7 @@ func _dress() -> void:
 ## The skirt's top ring: in the saddle the cloth leaves the body a little above the hip joints, or it would have to climb
 ## back up over the thighs and show its lining.
 func _pin(c: int) -> Vector3:
-	return _rest(c) + Vector3(0, 0.055 + 0.04 * smoothstep(-0.2, 0.7, cos(TAU * c / ROUND)), 0)
+	return _rest(c) + Vector3(0, 0.050 + 0.008 * smoothstep(-0.2, 0.7, cos(TAU * c / ROUND)), 0)
 
 
 ## A point of the skirt as it hangs on somebody standing: right, up, back from between the hip joints.
@@ -441,6 +441,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 	var blow := air.length()
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
+	var fast := smoothstep(5.5, 9.0, blow)
 	var reach_on := maxf(full, 0.5 * calm if _open < ROWS - 1 else 0.0)      # at speed a coat streams back off the thighs
 	var room := maxf(_stop - 0.10 - (_body_in * _lap - (_back.seat as Vector3)).z, 0.05) if _stop < INF else INF
 	for i in range(ROUND, n):
@@ -454,34 +455,40 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the mount's neck and the rider's own lap keep the wind off the front
 		var fore := cos(TAU * (c - ROUND / 2) / ROUND)
 		var lee := 1.0 - 0.94 * smoothstep(-0.55, 0.75, fore)
-		var u := air * lee - v / STEP
 		var row := i / ROUND
+		if row >= _open:                # a coat's open front lets the wind in
+			lee = maxf(lee, 0.55 * fast)
+		var u := air * lee - v / STEP
 		# little gusts that run down and round the cloth
 		var flap := sin(_t * 9.0 - row * 0.9 + c * 1.5) + 0.7 * sin(_t * 17.3 - row * 1.7 - c * 2.7)
-		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * (0.17 + 0.07 * maxf(row - 2, 0) * (1.0 - calm))) + u * SLIP
+		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * (0.17 + 0.28 * maxf(row - 1, 0) * fast)) + u * SLIP * (1.0 + 1.2 * fast)
 		_skirt_was[i] = p
 		acc += (hang.basis.x.normalized() * sin(TAU * c / ROUND) * 0.8 + Vector3.UP * 0.7) * _lift * 5.0 * row * lee
-		p += v * SKIRT_KEEP + fall + acc * STEP * STEP
+		acc += air / maxf(blow, 0.1) * fast * lee * 5.0 * row      # it streams out behind them
+		p += v * SKIRT_KEEP + fall * (1.0 - 0.35 * fast) + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
 		var aside := sin(a) * _wide[i] * tall * (0.75 if cos(a) < 0.0 else 0.55)
 		if row >= _open and fore > 0.0 and c != ROUND / 2:
 			aside = signf(aside) * maxf(absf(aside), 0.17 * tall * calm)      # an open coat falls to both sides of the pommel
+		# at speed the wind has the tails: slow swells run down them, and nothing but the cloth itself holds their shape
+		var swell := sin(_t * 8.0 - row * 0.95 + c * 0.75 + (1.6 if a > PI else 0.0)) * fast * lee * row / (ROWS - 1.0)
+		aside *= 1.0 + 0.35 * swell - 0.32 * fast * lee * row / (ROWS - 1.0)
 		var off := aside - (p - _lap).dot(_right)
 		if off * signf(aside) > 0.0 or c % (ROUND / 2) == 0:
-			p += _right * off * (0.16 if cos(a) < 0.0 else 0.06)
+			p += _right * off * ((0.16 - 0.09 * fast) if cos(a) < 0.0 else 0.06)
 		if fore > -0.1:                 # and those knees hold it down: it doesn't fly up in their face
 			p.y = minf(p.y, _lap.y + 0.10 * tall)
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
 		if p.y > high:
-			p.y += (high - p.y) * 0.25
+			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
-		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else lerpf(0.085, 0.070 if full > 0.5 else 0.055, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		var least := (1.0 - 0.12 * fast) * (0.10 + (lerpf(0.05, 0.034, full) if fore > 0.0 else lerpf(0.085, 0.070 if full > 0.5 else 0.055, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if fore < 0.0 and _stop < INF:  # rocks close behind: what doesn't fit before them slides down the gap, it doesn't turn up against them
 			least = minf(least, room)
 			if row > 2:
@@ -565,7 +572,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var u := air - v / STEP
 		var row := i / W
 		var flap := sin(_t * 9.0 - row * 1.15 + c * 0.9) + 0.6 * sin(_t * 15.1 - row * 1.8 - c * 1.7)
-		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * blow * 0.09) + u * SLIP
+		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * minf(blow, 8.0) * 0.09) + u * SLIP
 		_cape_was[i] = p
 		p += v * KEEP + fall + acc * STEP * STEP
 		# the end of it trails, it doesn't curl up on what it lies on
@@ -624,7 +631,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				var k := clampf((p - t0).dot(td) * t2, 0.0, 1.0)
 				var d := p - (t0 + td * k)
 				var front := d.dot(back)
-				if front < 0.0 and absf(d.dot(_right)) < tr * 1.35:      # never round to the front
+				if front < 0.0 and (i >= W * 4 or absf(d.dot(_right)) < tr * 1.35):      # never round to the front, or its edges catch between arm and lap
 					d -= back * front
 					p -= back * front
 				var l := d.length()

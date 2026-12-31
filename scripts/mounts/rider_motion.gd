@@ -30,6 +30,7 @@ var _walk := 0.0
 var _trot := 0.0
 var _run := 0.0
 var _air := 0.0
+var _beat_at := 0.0                # where in the stride, radians
 var _swing := 0.0                  # the stride, -1..1
 var _side := 0.0
 var _back := 0.0                   # tilt of the saddle this picture
@@ -88,15 +89,16 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 
 	var post := 0.5 - 0.5 * cos(phase - 0.45 * TAU)          # up on one pair of legs, down on the other
 	var bound := cos(phase - 0.02 * TAU)                      # +1 between two bounds, when nothing is on the ground
-	var riding := _trot * post * 0.095 * quiet + _run * (0.038 + 0.022 * bound * quiet) + _walk * 0.012 * (1.0 + sin(phase * 2.0))
+	var riding := _trot * post * 0.095 * quiet + _run * (0.038 + 0.022 * bound * quiet) + _walk * 0.020 * (1.0 + sin(phase * 2.0))
 	rise = riding + _off
 	squash = clampf(-_off / 0.055, 0.0, 1.0)
 	beat = seat.origin.y + rise
 	_swing = sin(phase)
-	_side = sin(phase) * (1.5 * _walk + 0.35 * _trot)
+	_beat_at = phase
+	_side = sin(phase) * (1.9 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.10 + 0.13 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
+	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.17 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 
@@ -140,7 +142,9 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 	var out := trunk.basis.x * way
 	var on := -trunk.basis.z
 	# the ball of the foot on the tread, the heel a little below it
-	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.085 * tall
+	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.050 * tall
+	# the leathers swing with the stride, and the lower leg with them
+	ankle += on * (0.022 * sin(_beat_at - 0.8 + (0.35 if s == "l" else 0.0)) * (_run + 0.7 * _trot + 0.5 * _walk) - 0.05 * _air) * tall
 	var to := ankle - hip
 	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
 	var n := to.normalized()
@@ -155,7 +159,7 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 			want = try_it
 			break
 	_apart[s] = lerpf(_apart[s], want, 1.0 - exp(-6.0 * delta))
-	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.14 + squash * 0.16 + 0.05 * _run)
+	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.24 + squash * 0.16 + 0.05 * _run)
 	return [ankle, on + out * float(_apart[s]), foot, smoothstep(0.0, 1.0, _held)]
 
 
@@ -170,9 +174,9 @@ func pose_body(bones: Dictionary, armed: bool) -> void:
 	var hips: Node3D = bones["hips"]
 	hips.rotation += Vector3(-fold * 0.34, _swing * 0.07 * (_walk * 1.5 + _trot * 0.6), _side * 0.095)
 	var spine: Node3D = bones["spine"]
-	spine.rotation += Vector3(-fold * 0.40 - _back * 0.30, -_swing * 0.05 * _walk, -_side * 0.085 - _roll * 0.35)
+	spine.rotation += Vector3(-fold * 0.40 - _back * 0.30, -_swing * (0.09 * _walk + 0.07 * _trot + 0.05 * _run), -_side * 0.085 - _roll * 0.35)
 	var chest: Node3D = bones["chest"]
-	chest.rotation += Vector3(-fold * 0.26 - _back * 0.22 - squash * 0.05, 0, -_side * 0.02 - _roll * 0.25)
+	chest.rotation += Vector3(-fold * 0.26 - _back * 0.22 - squash * 0.05, -_swing * (0.05 * _walk + 0.05 * _trot + 0.04 * _run), -_side * 0.02 - _roll * 0.25)
 	# the eyes stay on the way ahead
 	var neck: Node3D = bones["neck"]
 	neck.rotation += Vector3(fold * 0.45 + _back * 0.10 + _nod * 0.5, 0, _roll * 0.1)
@@ -182,5 +186,5 @@ func pose_body(bones: Dictionary, armed: bool) -> void:
 		if s == "r" and armed:
 			continue
 		var way := -1.0 if s == "l" else 1.0
-		(bones["shoulder_" + s] as Node3D).rotation += Vector3(fold * 0.75 + _hand - rise * 1.3, 0, way * (0.10 * _run + 0.10 * squash + 0.04 * _trot))
+		(bones["shoulder_" + s] as Node3D).rotation += Vector3(fold * 0.75 + _hand - rise * 1.3, 0, way * (0.10 * _run + 0.10 * squash + 0.04 * _trot + rise * 1.2))
 		(bones["elbow_" + s] as Node3D).rotation += Vector3(-_hand * 0.7 + rise * 2.0 + squash * 0.10 - 0.18 * _run, 0, 0)
