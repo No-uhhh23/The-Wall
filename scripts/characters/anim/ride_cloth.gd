@@ -140,7 +140,7 @@ func _init(look: CharacterLook, rig: MountRig) -> void:
 				_stop = minf(_stop, r * LONG / (SLICES - 1) - AHEAD)
 	if wall < 0.30:
 		_stop = INF
-	_lee = lerpf(1.0, 0.25, smoothstep(0.12, 0.35, wall))
+	_lee = lerpf(1.0, 0.08, smoothstep(0.12, 0.38, wall))
 	for i in SLOTS:
 		if _taken[i] == null or (_taken[i] as WeakRef).get_ref() == null:
 			slot = i

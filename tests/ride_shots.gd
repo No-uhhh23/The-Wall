@@ -68,6 +68,11 @@ func _run() -> void:
 			w.add_child(m)
 			for i in 10:
 				await physics_frame
+			if wear.begins_with("bare"):       # Lily's skirt on the shared body: her own model is only on Noah's PC
+				p.look.set_cloak_visible(false)
+				var b: Node = p.look.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == load("res://scripts/characters/vrm_body.gd"))[0]
+				b.skirt = load("res://scripts/characters/lily_skirt.gd").on(b.skel, {"hips": "J_Bip_C_Hips", "leftUpperLeg": "J_Bip_L_UpperLeg", "leftLowerLeg": "J_Bip_L_LowerLeg",
+					"leftFoot": "J_Bip_L_Foot", "rightUpperLeg": "J_Bip_R_UpperLeg", "rightLowerLeg": "J_Bip_R_LowerLeg", "rightFoot": "J_Bip_R_Foot"})
 			m._hud.visible = false
 			m.ride(p)
 			for sp: String in String(o.speed).split(","):

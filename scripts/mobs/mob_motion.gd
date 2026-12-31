@@ -271,7 +271,7 @@ func _step(delta: float, reach: float, quick: float) -> void:
 	_stride = minf(_hip * (0.45 + 0.75 * fr) * reach, _hip * longest * reach)
 	if poses and poses.ridden:           # the quicker the bounds, the flatter: no back flies up and down like a hammer
 		var w := TAU * pace * _duty / maxf(_stride, 0.05)
-		_flat = lerpf(_flat, clampf(17.0 / maxf(w * w, 1.0) / (0.10 * _hip * rig.size), 0.12, 1.0), 1.0 - exp(-5.0 * delta))
+		_flat = lerpf(_flat, clampf(10.0 / maxf(w * w, 1.0) / (0.10 * _hip * rig.size), 0.12, 1.0), 1.0 - exp(-5.0 * delta))
 	beat = fposmod(beat + delta * pace * _duty / maxf(_stride, 0.05) * quick, 1.0)
 	rig._phase = beat * TAU
 	var dir := rig.move_dir
