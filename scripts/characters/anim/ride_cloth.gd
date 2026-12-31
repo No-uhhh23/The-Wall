@@ -96,6 +96,7 @@ var _shown_owed := 0.0
 var _body_now := Transform3D()
 var _lap := Vector3.ZERO               # between the hip joints, and which way right is
 var _right := Vector3.RIGHT
+var _fore := Vector3.FORWARD
 var _body := Transform3D()             # the mount's trunk in the travelling frame
 var _body_in := Transform3D()
 
@@ -299,6 +300,7 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 		_body_in = body.affine_inverse()
 		_lap = hang.origin
 		_right = hang.basis.x.normalized()
+		_fore = Vector3.UP.cross(_right).normalized()
 		_lay(hang, C)
 		_owed = STEP
 	_owed = minf(_owed + delta, STEP * 3.0)
@@ -330,6 +332,7 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 			_bars.clear()
 			_lap = hang.origin
 			_right = hang.basis.x.normalized()
+			_fore = Vector3.UP.cross(_right).normalized()
 			_bar(L.origin, KL.origin, 0.100 * tall, 0.076 * tall)
 			_bar(R.origin, KR.origin, 0.100 * tall, 0.076 * tall)
 			_bar(KL.origin, al, 0.076 * tall, 0.064 * tall)
@@ -421,6 +424,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		skirt[c] = hang * _rest(c)
 	var fall := pull * STEP * STEP
 	var blow := air.length()
+	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	for i in range(ROUND, n):
 		var c := i % ROUND
 		var p := skirt[i]
@@ -447,6 +451,11 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			p += _right * off * (0.16 if cos(a) < 0.0 else 0.06)
 		if fore > -0.1:                 # and those knees hold it down: it doesn't fly up in their face
 			p.y = minf(p.y, _lap.y + 0.10 * tall)
+		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
+		var ahead := (p - _lap).dot(_fore) * signf(fore)
+		var least := (0.10 + (0.02 + 0.03 * full if fore > 0.0 else 0.05) * row) * tall * smoothstep(0.3, 0.75, absf(fore))
+		if ahead < least:
+			p += _fore * signf(fore) * (least - ahead) * 0.3
 		skirt[i] = p
 	var touched := PackedByteArray()
 	touched.resize(n)
@@ -457,8 +466,10 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			var d := p - up
 			var l := d.length()
 			var want := _down[i] * tall
-			if l > want or l < want * 0.8:
-				var fix := d * ((clampf(l, want * 0.8, want) - l) / maxf(l, 1e-4))
+			# in front it gathers in the lap and falls away on both sides, or it would stand out over the neck like a board
+			var least := 0.8 - (0.30 - 0.15 * full) * smoothstep(0.2, 0.8, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
+			if l > want or l < want * least:
+				var fix := d * ((clampf(l, want * least, want) - l) / maxf(l, 1e-4))
 				if i < ROUND * 2:
 					p += fix
 				else:
@@ -476,13 +487,13 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 				var above := skirt[i - ROUND * 2]
 				d = p - above
 				l = d.length()
-				want = (_down[i] + _down[i - ROUND]) * tall * 0.72
+				want = (_down[i] + _down[i - ROUND]) * tall * 0.9 * least
 				if l < want:
 					p += d * ((want - l) / maxf(l, 1e-4) * 0.5)
 			skirt[i] = p
 		if turn == TURNS - 1 or turn == 1:
 			for i in range(ROUND, n):
-				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
+				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP + 0.012, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
 				var q := _clear(p, SKIRT_GAP)
 				if q != skirt[i]:
 					touched[i] = 1
@@ -681,7 +692,10 @@ func _draw(S: Transform3D, C: Transform3D, hang: Transform3D, f: float) -> void:
 		var q: Vector3 = hang * _rest(i)
 		if i >= ROUND:              # a net is coarse, cloth isn't: every point gives a little towards those beside it
 			var c := i % ROUND
-			q = a[i].lerp(b[i], f) * 0.6 + (b[i + 1 if c < ROUND - 1 else i + 1 - ROUND] + b[i - 1 if c > 0 else i - 1 + ROUND]) * 0.2 + on * FOLLOW[i / ROUND]
+			var here := a[i].lerp(b[i], f)
+			if i < n - ROUND:       # and bends round a knee, not over an edge
+				here = here * 0.6 + ((b[i - ROUND] if i >= ROUND * 2 else hang * _rest(c) - on) + b[i + ROUND]) * 0.2
+			q = here * 0.6 + (b[i + 1 if c < ROUND - 1 else i + 1 - ROUND] + b[i - 1 if c > 0 else i - 1 + ROUND]) * 0.2 + on * FOLLOW[i / ROUND]
 		q = to * q
 		_texels[o] = q.x
 		_texels[o + 1] = q.y

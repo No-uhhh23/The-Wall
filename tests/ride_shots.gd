@@ -20,6 +20,7 @@ const Motions := preload("res://tests/cloth_motions.gd")
 
 
 func _initialize() -> void:
+	root.mesh_lod_threshold = 0.0 if "--fine" in OS.get_cmdline_user_args() else 1.0
 	_run.call_deferred()
 
 

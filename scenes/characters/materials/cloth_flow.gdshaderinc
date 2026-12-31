@@ -226,6 +226,12 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 		float sum = max(wl + wr, 1.0);
 		fl *= wl / sum;
 		fr *= wr / sum;
+		// In the saddle the net does this: a thigh that lies level would take the cloth at the belt out to the knee.
+		bool sheet = uv.x >= 0.0;
+		int slot = int(cloth_hip_r.w + 0.5) - 1;
+		float seated = slot >= 0 && kind < 1.5 ? ride_info(slot, 0).z : 0.0;
+		fl *= 1.0 - seated;
+		fr *= 1.0 - seated;
 		vec3 lay = ml * fl + mr * fr;
 		ds += (dl + up) * fl + (dr + up) * fr;
 		// Blown inward it meets the body.
@@ -245,8 +251,6 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 		float ride_thick = 0.0;
 		vec3 ride_n = n;
 		vec3 outward = to;
-		bool sheet = uv.x >= 0.0;
-		int slot = int(cloth_hip_r.w + 0.5) - 1;
 		if (slot >= 0) {
 			vec4 info = ride_info(slot, 0);
 			vec4 shape = ride_info(slot, 7);
@@ -278,7 +282,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 				fold_wide = a * TAU / 9.0;
 				ph_r = round_at / float(RIDE_ROUND) * TAU * 9.0 + sin(round_at / float(RIDE_ROUND) * TAU * 3.0 + 1.0) * 0.9;
 				a *= TAU / float(RIDE_ROUND);
-				hang_on = smoothstep(0.4, 2.5, down_at);
+				hang_on = smoothstep(0.4, 2.5, down_at) * (1.0 - 0.85 * smoothstep(0.0, 0.7, -dot(rel, back) / max(ro, 0.01)));      // over the lap there are layers enough
 			}
 			// Pushed together it has cloth to spare: that goes into folds, no wider than what was cut.
 			float full = clamp(length(du) / max(a, 0.001), 0.3, 1.0);
@@ -302,7 +306,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 		// The belt stays put, unless a knee is drawn up against it (a roll).
 		float on = smoothstep(-0.07, 0.02, d);
 		float tuck = max(dot(cloth_knee_l.xyz - cloth_hip_l.xyz, up), dot(cloth_knee_r.xyz - cloth_hip_r.xyz, up));
-		on = max(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free)) * (1.0 - ride);      // a net is clear of them already
+		on = max(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free)) * (1.0 - max(ride, seated));      // a net is clear of them already
 		if (kind > 1.5) {
 			v += cloth_clear(v, outward, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false) * (1.0 - ride);
 		}
