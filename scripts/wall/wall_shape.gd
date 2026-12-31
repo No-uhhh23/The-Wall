@@ -124,8 +124,15 @@ func _plan_crags(rng: RandomNumberGenerator) -> void:
 			w = rng.randf_range(38.0, 66.0)
 			up = rng.randf_range(-260.0, 130.0)
 		x += w * 0.72
+		up -= _worn(x)
 		_crags.append([x, w, height + up, rng.randf_range(-0.5, 0.5), rng.randf_range(20.0, 95.0)])
 		x += w * 0.72
+
+
+## Over its last half mile the far side breaks down, tower by tower, into the haze: cut off at full height its
+## end stood in the sky as a straight edge.
+func _worn(x: float) -> float:
+	return (height - 330.0) * smoothstep(half_extent - 900.0, half_extent - 60.0, absf(x))
 
 
 ## Which crag owns (x, y): [how far its rock stands out, height of its head].
@@ -133,7 +140,7 @@ func _plan_crags(rng: RandomNumberGenerator) -> void:
 func _crag(x: float, y: float) -> Vector2:
 	var wx := x + _n_warp.get_noise_2d(x * 0.8, y * 0.9) * 60.0 + _n_detail.get_noise_2d(x * 0.35, y * 0.3) * 16.0
 	var out := 0.0
-	var top := height - 330.0 + _n_crest.get_noise_1d(x * 0.6) * 90.0
+	var top := height - 330.0 + _n_crest.get_noise_1d(x * 0.6) * 90.0 - _worn(x) * 0.85
 	for c: Array in _crags:
 		var u: float = (wx - float(c[0])) / float(c[1])
 		if absf(u) > 1.25:

@@ -22,15 +22,15 @@ const Mist := preload("res://scripts/beyond/ground_mist.gd")
 const MOODS := {
 	B.VALE: {"fog": Color(0.70, 0.80, 0.93), "density": 0.00032, "horizon": Color(0.74, 0.85, 0.95),
 		"sun": Color(1.0, 0.95, 0.85), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.6}},
-	B.DEEPWOOD: {"fog": Color(0.52, 0.64, 0.56), "density": 0.0011, "horizon": Color(0.66, 0.78, 0.74),
-		"sun": Color(1.0, 0.93, 0.78), "sun_energy": 1.1, "ambient": 0.85, "fx": {"fireflies": 0.7, "pollen": 0.3}},
+	B.DEEPWOOD: {"fog": Color(0.34, 0.50, 0.44), "density": 0.0016, "horizon": Color(0.42, 0.60, 0.55),
+		"sun": Color(0.92, 0.95, 0.80), "sun_energy": 0.95, "ambient": 0.90, "fx": {"fireflies": 0.7, "pollen": 0.3}},
 	B.FROSTPEAKS: {"fog": Color(0.80, 0.87, 0.98), "density": 0.0006, "horizon": Color(0.80, 0.88, 0.98),
 		"sun": Color(0.92, 0.95, 1.0), "sun_energy": 1.35, "ambient": 1.1, "fx": {"snow": 1.0}},
 	B.BADLANDS: {"fog": Color(0.93, 0.79, 0.62), "density": 0.00045, "horizon": Color(0.95, 0.84, 0.70),
 		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.45, "ambient": 1.0, "fx": {"dust": 0.8}},
 	B.MIREFEN: {"fog": Color(0.56, 0.63, 0.55), "density": 0.0019, "horizon": Color(0.64, 0.72, 0.66),
 		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 1.15, "fx": {"fireflies": 1.0}},
-	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
+	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0021, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
 	B.SHIMMER: {"fog": Color(0.60, 0.54, 0.88), "density": 0.0007, "horizon": Color(0.80, 0.70, 0.95),
 		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.1, "ambient": 0.95, "fx": {"motes": 1.0}},
@@ -54,8 +54,8 @@ const MOODS := {
 ## between, "shade" its colour away from the sun (against the hour's own haze), "warm" what the sun makes
 ## of it, "own" a light of its own after dark, "zenith" and "cloud" against the plain sky.
 const AIR := {
-	B.VALE: {"mist": 0.010, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
-	B.DEEPWOOD: {"mist": 0.016, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.95, 0.95, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
+	B.VALE: {"mist": 0.015, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
+	B.DEEPWOOD: {"mist": 0.016, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
 	B.FROSTPEAKS: {"mist": 0.011, "thin": 0.16, "banks": 0.9, "shade": Color(0.82, 1.0, 1.20), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.62, 0.86, 1.10), "cloud": 0.9},
 	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
 	B.MIREFEN: {"mist": 0.030, "thin": 0.20, "banks": 0.75, "shade": Color(0.72, 0.92, 0.62), "warm": Color(0.92, 0.88, 0.46), "own": Color(0.03, 0.06, 0.02), "zenith": Color(0.78, 0.86, 0.66), "cloud": 1.35},
@@ -165,6 +165,10 @@ func _viewer_pos() -> Vector3:
 	return Vector3.ZERO
 
 
+## The land each kind of gate leads to.
+const GATE_LAND := {"verdant": B.VALE, "deepwood": B.DEEPWOOD, "frost": B.FROSTPEAKS, "mire": B.MIREFEN, "sunscar": B.BADLANDS, "ashen": B.ASHEN, "shimmer": B.SHIMMER, "stonehorn": B.HIGHLANDS}
+
+
 ## Mood at a position: biome moods weighted over a small neighbourhood, so
 ## borders blend instead of snapping.
 func _mood_at(pos: Vector3) -> Dictionary:
@@ -175,6 +179,15 @@ func _mood_at(pos: Vector3) -> Dictionary:
 			var b := gen.biome_at(pos.x + dx, pos.z + dz)
 			counts[b] = counts.get(b, 0) + 1
 			n += 1
+	# Before a gate the air is wholly the land's the gate is named for, though its ground may still be the next one's.
+	for s: StringName in gen.arrivals:
+		var near := 1.0 - smoothstep(110.0, 230.0, pos.distance_to(gen.arrivals[s][0]))
+		if near > 0.0:
+			for b in counts:
+				counts[b] *= 1.0 - near
+			var own: int = GATE_LAND[ShaftGate.region_for_spawn(s)]
+			counts[own] = counts.get(own, 0.0) + n * near
+			break
 	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
 		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "moonlit": 0.0, "fx": {},
 		"mist": 0.0, "thin": 0.0, "banks": 0.0, "cloud": 0.0, "shade": Color(0, 0, 0), "warm": Color(0, 0, 0), "own": Color(0, 0, 0), "zenith": Color(0, 0, 0)}

@@ -160,25 +160,38 @@ def conifer(seed):
     return c
 
 def fern(seed):
+    """One frond. Its side leaves are whole blades with toothed edges and clear air between them:
+    leaflets drawn one by one were two pixels wide in the game and read as a sieve of dots."""
     c = Card(seed); r = c.r
-    n = 21
+    n = 15
     for k in range(n):
-        t = k / (n - 1)
-        y = 0.97 - 0.9 * t
-        L = 0.46 * math.sin(math.pi * (0.12 + 0.86 * t) ** 0.8) ** 0.9 + 0.02
+        t = (k + 0.15) / n
+        y0 = 0.93 - 0.86 * t ** 0.92
+        L = 0.44 * math.sin(math.pi * (0.16 + 0.80 * t) ** 0.85) ** 0.85 * (1 - 0.25 * t) + 0.015
         for side in (-1, 1):
-            ang = UP + side * (1.25 - 0.45 * t)
-            bx, by = 0.5 + math.cos(ang) * L, y + math.sin(ang) * L
-            lum = (0.45 + 0.25 * t) * r.uniform(0.9, 1.1)
-            m = max(4, int(L * 34))
-            for j in range(m):
-                u = (j + 0.5) / m
-                px, py = 0.5 + (bx - 0.5) * u, y + (by - y) * u
-                l2 = 0.042 * (1 - u) ** 0.6 + 0.008
-                for s2 in (-1, 1):
-                    c.leaf(px, py, ang + s2 * 1.1, l2, 0.017, lum * (1.05 if s2 > 0 else 0.92), 0.5 + 0.4 * u)
-            c.line((0.5, y), (bx, by), 0.003, 0.0012, lum * 0.8, 0, 0.5)
-    c.line((0.5, 0.999), (0.5, 0.06), 0.008, 0.002, 0.5, 0, 0.6)
+            y = y0 + (0.018 if side > 0 else 0)
+            ang = UP + side * (1.32 - 0.55 * t + r.uniform(-0.07, 0.07))
+            bend = -side * r.uniform(0.25, 0.5)
+            lum = (0.42 + 0.28 * t) * r.uniform(0.85, 1.12)
+            W = (0.030 + 0.030 * L / 0.44) * r.uniform(0.9, 1.08)
+            m = 26
+            mid = []
+            x_, y_ = 0.5, y
+            for q in range(m + 1):
+                a = ang + bend * q / m
+                mid.append((x_, y_, a))
+                x_ += math.cos(a) * L / m; y_ += math.sin(a) * L / m
+            for s2, shade in ((1, 1.12), (-1, 0.84)):
+                edge = []
+                for q, (px, py, a) in enumerate(mid):
+                    u = q / m
+                    w = W * 0.5 * (1 - u ** 2.2) * min(1, 0.45 + u * 5) * (1.0 if q % 3 else 0.62)
+                    a2 = a + s2 * 1.15
+                    edge.append((px + math.cos(a2) * w, py + math.sin(a2) * w))
+                c.poly([(p[0], p[1]) for p in mid] + edge[::-1], lum * shade, 0, 0.5 + 0.35 * t)
+            for q in range(m):
+                c.line(mid[q][:2], mid[q + 1][:2], 0.0022 * (1 - q / m) + 0.0006, 0.0022 * (1 - (q + 1) / m) + 0.0006, lum * 0.72, 0, 0.5)
+    c.line((0.5, 0.999), (0.5, 0.07), 0.009, 0.002, 0.46, 0, 0.6)
     return c
 
 def twigs(seed):

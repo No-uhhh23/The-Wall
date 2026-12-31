@@ -21,6 +21,7 @@ uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark
 uniform float form : hint_range(0.0, 1.0) = 0.0;               // a soft light from the open side, for what always stands with its back to the sun
 uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
 uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
+uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimmer toward the ground, a dark fuller, bright ground edges (giant_sword's own metres)
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -30,6 +31,7 @@ varying vec3 v_o;
 varying float v_ground;
 
 void vertex() {
+	VERTEX.x *= 1.0 - taper * 0.42 * (1.0 - smoothstep(0.0, 1.6, VERTEX.y));
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_m = VERTEX;
@@ -103,6 +105,15 @@ void fragment() {
 		c *= mix(1.0, mix(0.70, 1.15, smoothstep(0.30, 0.68, run)), weathered * (1.0 - abs(n.y)));
 		c *= mix(1.0, 0.86 + 0.26 * chisel, weathered);
 		c *= mix(1.0, smoothstep(0.05, 0.75, cav) * 0.75 + 0.42, weathered);
+	}
+	if (taper > 0.0 && v_m.y < 1.70) {
+		float half_ = 0.245 * (1.0 - 0.42 * taper * (1.0 - smoothstep(0.0, 1.6, v_m.y)));
+		float out_ = abs(v_m.x) / half_;
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.16, 0.30, out_));
+		float keen = smoothstep(0.74, 0.86, out_ + (fine - 0.5) * 0.10);
+		c = mix(c, vec3(0.62, 0.70, 0.80), keen * 0.75);
+		shine = mix(shine, 0.7, keen);
+		rough = mix(rough, 0.34, keen);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
