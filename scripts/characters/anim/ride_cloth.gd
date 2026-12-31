@@ -457,8 +457,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var u := air * lee - v / STEP
 		var row := i / ROUND
 		# little gusts that run down and round the cloth
-		var flap := sin(_t * 11.0 - row * 1.1 + c * 1.9) + 0.7 * sin(_t * 17.3 - row * 1.7 - c * 2.7)
-		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * 0.17) + u * SLIP
+		var flap := sin(_t * 9.0 - row * 0.9 + c * 1.5) + 0.7 * sin(_t * 17.3 - row * 1.7 - c * 2.7)
+		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * (0.17 + 0.07 * maxf(row - 2, 0) * (1.0 - calm))) + u * SLIP
 		_skirt_was[i] = p
 		acc += (hang.basis.x.normalized() * sin(TAU * c / ROUND) * 0.8 + Vector3.UP * 0.7) * _lift * 5.0 * row * lee
 		p += v * SKIRT_KEEP + fall + acc * STEP * STEP
@@ -481,7 +481,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# what has got past the back of the saddle falls down behind it, onto the rump
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
-		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else 0.085) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else lerpf(0.085, 0.050, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if fore < 0.0 and _stop < INF:  # rocks close behind: what doesn't fit before them slides down the gap, it doesn't turn up against them
 			least = minf(least, room)
 			if row > 2:
@@ -571,7 +571,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		# the end of it trails, it doesn't curl up on what it lies on
 		var high := cape[i - W].y + 0.012 * tall
 		if row > 2 and p.y > high:
-			p.y += (high - p.y) * 0.3
+			p.y += (high - p.y) * 0.3 * (1.0 - smoothstep(7.0, 11.0, blow))
 		cape[i] = p
 	var t0: Vector3 = trunk[0]
 	var td: Vector3 = trunk[1] - t0
