@@ -106,6 +106,14 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - The far side of the Wall breaks down over its last 900 m (`WallShape._worn`). Fern card redrawn in `tools/gen_plant_cards.py` (leaflets two pixels wide read as a sieve of dots).
   - What the critic says keeps it from 9: sights larger in the frame and a second wonder far behind, a route down from a ledge in the dark lower third, finer sculpts
     (faces, knuckles, folds), a sky of its own per land, sharper ground.
+- **PAUSED Dec 31: one land to 9 first, the first land one enters (`GateLocks.FIRST_GATE`, Glasswind Steppe).** Copy to the others only once a critic gives it 9;
+  one rebuild and one round of corrections, then stop and report. Only the sculpt is begun: `tools/sculpt/weeper.py` (`python weeper.py out.png` from its folder draws
+  it in 20 s, needs scipy; NOT looked at yet, not baked, not in the game). The plan:
+  - The Weeper, a veiled giant about 80 m tall some 100 m before the gate (size about 42), in place of the small onlooker on the island; the islands hang round her.
+  - Light pours from her cupped hands into a pool at her feet and winds down to you as a shining stream: leading line, light on the ground, an end for the falls.
+  - `_open_view` for this gate falls about 9 m instead of 3.4, so one arrives on a ledge (the ground is level for 130 m, then a mountain wall to +180 m).
+  - A second wonder far behind: a broken ring of stone, 250 m, in the saddle to the right (about 420 m ahead, 140 m right; the ridge there is only +82 m).
+  - Shafts and a rim of light on her, a sky of this land's own, sharper ground by one's feet.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
