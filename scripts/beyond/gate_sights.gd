@@ -80,7 +80,7 @@ const SIGHTS := {
 		["wonder_onlooker1", 92.0, -26.0, 15.0, 22.0, Vector2(5, -2), 0.06, 0.0],
 		["wonder_onlooker3", 98.0, 30.0, 17.0, -20.0, Vector2(4, 3), 0.06, 0.0]],
 	# A ship, whole, with no water for miles.
-	"saltmirror": [["wonder_ship", 86.0, 10.0, 6.0, 65.0, Vector2(3, 11), 0.05, 0.0]],
+	"saltmirror": [["wonder_ship", 86.0, 10.0, 6.0, 65.0, Vector2(3, 11), 0.16, 0.0]],
 	# Something lies on its back in the dark and reaches up.
 	"nightfold": [["giant_hand", 66.0, -16.0, 13.0, 30.0, Vector2(-8, 10), 0.10, 0.0],
 		["giant_head", 82.0, 14.0, 9.0, -30.0, Vector2(-58, 8), 0.12, 0.0]],

@@ -17,8 +17,9 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   it. `CarvedDoorway` only holds the place and the measures now; no node, light or material of its own.
 - **Letters, sign, pick marks, cracks, dirt** are in `art/cave/gates.webp` (one picture a gate, the last one tiles in the passages; RG slope,
   B hollow or edge, A dirt). The shader lights the cut wall that looks down, where the candles are: without that the names look painted.
-- **Rebuild** after a change: `export_plan.gd`, `python3 tools/cave/gates.py` (2 min; also the ward), `tools/cave/build.py 10` (13 min on 4 cores), `pack.gd`,
+- **Rebuild** after a change: `export_plan.gd`, `python3 tools/cave/gates.py` (2 min; also the ward), `tools/cave/build.py 10` (11 min on 4 cores; `build.py 10 repaint`, 2 min, if only the kind of stone changed, not its shape), `pack.gd`,
   `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
+- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8 (blending 8.5, names 8.5). Left: soft, streaked dripstone texture near the gates; more wear that differs from gate to gate.
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
