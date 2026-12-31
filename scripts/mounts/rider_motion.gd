@@ -96,7 +96,7 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_side = sin(phase) * (1.5 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.09 + 0.085 * sin(phase * 2.0)) * _walk + (0.06 + 0.26 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + 0.30 * _air + squash * 0.16 - _lean
+	fold = (0.10 + 0.13 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.17 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 

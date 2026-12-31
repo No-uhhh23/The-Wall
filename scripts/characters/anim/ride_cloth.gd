@@ -481,7 +481,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# what has got past the back of the saddle falls down behind it, onto the rump
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
-		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else lerpf(0.085, 0.050, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else lerpf(0.085, 0.070 if full > 0.5 else 0.055, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if fore < 0.0 and _stop < INF:  # rocks close behind: what doesn't fit before them slides down the gap, it doesn't turn up against them
 			least = minf(least, room)
 			if row > 2:
