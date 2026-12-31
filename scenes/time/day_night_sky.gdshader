@@ -191,7 +191,7 @@ void sky() {
 			float a = smoothstep(0.0, 0.06, up) * exp(-max(up, 0.0) * 2.6) * (0.35 + 1.1 * rays * rays);
 			light += mix(vec3(0.25, 1.0, 0.80), vec3(0.85, 0.35, 1.0), smoothstep(0.0, 0.75, up)) * a * (1.0 - 0.22 * k);
 		}
-		col += light * veils * (1.0 - overcast) * 0.75;
+		col += light * veils * (1.0 - overcast) * 0.6 * smoothstep(0.95, 0.55, h);
 	}
 	COLOR = col;
 }

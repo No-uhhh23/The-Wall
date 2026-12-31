@@ -125,7 +125,7 @@ func stand_at(spawn: StringName) -> void:
 		_pieces = _pieces + [["elder_tree", tree.global_transform, 40.0]]
 	var most := 0.0
 	for piece: Array in ahead[spawn]:
-		if float(piece[2]) > most:
+		if float(piece[2]) > most and piece[1].origin.distance_to(marker.position) < 250.0:
 			most = piece[2]
 			_goal = piece[1].origin + Vector3.UP * most * 0.8
 	var sight := Sights.new()
@@ -149,7 +149,7 @@ func ground(x: float, z: float) -> float:
 func shoot(nm: String, view: String, hour: float) -> void:
 	var ahead := -marker.global_basis.z
 	var at := marker.global_position
-	var look := ahead.rotated(Vector3.UP, Sights.turn_to(_pieces, at + ahead * 14.0, marker.global_rotation.y)) + Vector3.UP * 0.12      # as the player's own camera stands (beyond.gd FIRST_LOOK)
+	var look := ahead.rotated(Vector3.UP, Sights.turn_to(_pieces, at + ahead * 14.0, marker.global_rotation.y)) + Vector3.UP * Sights.first_look(StringName(args.gate))      # as the player's own camera stands
 	var stand := at + ahead * 14.0      # beyond.gd _place_player
 	stand.y = land.gen.height_at(stand.x, stand.z)
 	var eye := stand + Vector3.UP * 1.68 - look * 5.0

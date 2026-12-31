@@ -353,7 +353,7 @@ func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 ## Before the first gate one enters: a ledge, a deep vale below it with a river of light, and a gap in the
 ## mountains behind, so that the Weeper (gate_sights.gd) stands against the sky. River: metres ahead of the gate and
 ## to its right, and half the water's width; the first two lie about her feet.
-const LIGHT_RIVER: Array[Vector3] = [Vector3(106, 33, 25), Vector3(92, 29, 25), Vector3(74, 19, 9), Vector3(66, 7, 4.5), Vector3(63, -6, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
+const LIGHT_RIVER: Array[Vector3] = [Vector3(114, 35, 25), Vector3(98, 30, 25), Vector3(77, 20, 9), Vector3(66, 7, 4.5), Vector3(63, -6, 3.6), Vector3(56, -15, 3.4), Vector3(48, -12, 3.6),
 	Vector3(43, -1, 4.0), Vector3(43, 12, 4.4), Vector3(47, 24, 5.0), Vector3(48, 38, 7.0), Vector3(47, 47, 9.0)]
 const LIGHT_LEVEL := 4.55
 const VALE_TURN := 0.30      # the vale runs this far to the right of straight ahead
@@ -391,7 +391,7 @@ func _open_vale(pos: Vector3, yaw: float) -> void:
 			var along := Vector2(ahead, right).rotated(-VALE_TURN)
 			var rough := _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7)
 			var side := maxf(absf(along.y + 6.0 * sin(along.x * 0.04)) - 20.0 - minf(maxf(along.x, 0.0) * 0.42, 60.0), 0.0)
-			var bed := pos.y - 9.0 * smoothstep(15.0, 40.0, ahead + rough * 3.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
+			var bed := pos.y - 9.0 * smoothstep(14.0, 31.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
 			bed += 0.36 * maxf(along.x - 134.0, 0.0) + 1.3 * maxf(along.x - 236.0, 0.0) + 0.30 * side + 0.014 * side * side
 			bed = maxf(bed, LIGHT_LEVEL + 0.45)
 			bed = lerpf(LIGHT_LEVEL - 0.75, bed, smoothstep(-2.5, 5.0, _off_river(Vector2(ahead, right))))

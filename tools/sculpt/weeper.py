@@ -35,8 +35,9 @@ def weeper(h=.0085):
         add(Rod(at(s * .010, .040, .111), at(s * .064, .036, .088), .0105), .014)                      # brow
     add(Rod(at(0, .034, .110), at(0, -.026, .138), .0095, .0145), .014); add(Ball(at(0, -.032, .128), (.021, .011, .014)), .012)
     add(Rod(at(-.020, -.060, .112), at(.020, -.060, .112), .0085), .008); add(Rod(at(-.016, -.076, .108), at(.016, -.076, .108), .0095), .008)
-    add(Rod(at(-.026, -.068, .118), at(.026, -.068, .118), .0035), .005, True)
+    add(Rod(at(-.026, -.068, .118), at(.026, -.068, .118), .0022), .004, True)
     add(Ball(at(0, -.106, .086), (.026, .020, .024)), .022)
+    add(Ball(at(0, -.072, .086), (.042, .036, .026)), .03)
     # A crown like a broken sun stands behind her head: long rays, some snapped off short.
     for k in range(13):
         th = (k - 6) * .235; ln = (.10, .22, .15, .27, .09, .31, .36, .30, .33, .12, .25, .17, .20)[k]
@@ -92,7 +93,7 @@ def weeper(h=.0085):
         grain = noise(ax, 16, 80, 2) * .0014
         G = G + beds + crack + chip + grain
         d = (X * -.80 + Y * .42 + Z * .10) - .845 + noise(ax, 3.0, 85, 3) * .050                        # her right shoulder has come away
-        G = np.maximum(G, d * .8)
+        G = np.maximum(G, np.where(Y < 1.60, d * .8, -1.))
         return G - F
     return mesh(a, h, (-.60, -.14, -.46), (.60, 2.30, .66), relief, soft=.45)
 

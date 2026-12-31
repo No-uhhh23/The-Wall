@@ -28,7 +28,7 @@ void fragment() {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
 		float fine = sn_noise(q * vec2(14.0, 2.2) + vec2(0.0, TIME * 0.31));
-		float edge = smoothstep(1.0, 0.55, abs(p.x)) * smoothstep(-1.0, -0.6, p.y) * smoothstep(1.0, 0.4, p.y);
+		float edge = smoothstep(1.0, 0.55, abs(p.x)) * smoothstep(-1.0, -0.6, p.y) * smoothstep(1.0, 0.8, p.y);
 		a = (0.25 + 0.75 * smoothstep(0.32, 0.75, fall * 0.7 + fine * 0.3)) * edge;
 	} else {
 		float d = length(p);
