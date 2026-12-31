@@ -25,7 +25,7 @@ const SIGHTS := {
 		["wonder_onlooker3", 39.0, -11.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
 		["wonder_onlooker1", 43.0, 12.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
-	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.35, 0.0],
+	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.27, 0.0],
 		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
 		["wonder_onlooker3", 60.0, -14.0, 3.1, 165.0, Vector2(0, -2), 0.03, 0.0],
 		["wonder_onlooker2", 54.0, 20.0, 3.9, 200.0, Vector2(2, 0), 0.03, 0.0]],
@@ -72,7 +72,7 @@ const SIGHTS := {
 		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 31.9, true]],
 	# Two giants who hold up a doorway with nothing behind it. Something has begun to come through.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
-		["giant_hand", -4.0, -1.5, 14.0, 8.0, Vector2(24, 6), 0.12, 0.0, true, true],      # (metres from the door: something reaches out of the light)
+		["giant_hand", -8.5, -1.5, 13.0, 8.0, Vector2(24, 6), 0.12, 0.0, true, true],      # (metres from the door: something reaches out of the light)
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
 
@@ -80,13 +80,13 @@ const SIGHTS := {
 const GLOWS := {
 	"verdant": {"wonder_onlooker0": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false],
 		"wonder_onlooker2": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false]},
-	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 0.9, false]},
+	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 1.7, false]},
 	"sunscar": {"place_leviathan_skull": [Vector3(0, 1.0, 1.3), Vector2(2.3, 2.3), Color(1.0, 0.80, 0.52), 1.5, false]},
 	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
 	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
 	"shimmer": {"wonder_sky_stone": [Vector3(0.4, -6.3, 0.3), Vector2(0.9, 3.0), Color(0.80, 0.62, 1.0), 0.55, true],
 		"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},
-	"ashen": {"place_ash_kneel": [Vector3(0, 0.95, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
+	"ashen": {"place_ash_kneel": [Vector3(0, 1.12, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
 	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 0.75, true]},
 }
 
@@ -281,7 +281,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "far_beast_skull":      # it has lain there long enough for the wood to start on it
 		if not _stones.has("skull"):
 			var bone: ShaderMaterial = stone("deepwood").duplicate()
-			for k: Array in [["base", Color(0.50, 0.49, 0.38)], ["band", Color(0.39, 0.38, 0.27)], ["dust", Color(0.17, 0.25, 0.09)], ["dust_amount", 0.95]]:
+			for k: Array in [["base", Color(0.34, 0.33, 0.25)], ["band", Color(0.24, 0.24, 0.17)], ["dust", Color(0.12, 0.18, 0.06)], ["dust_amount", 0.95]]:
 				bone.set_shader_parameter(k[0], k[1])
 			_stones["skull"] = bone
 		return _stones["skull"]
@@ -425,7 +425,7 @@ func _bank(on: Transform3D, region: String, gen: BeyondWorldGen) -> void:
 	for k in RINGS:
 		for i in ROUND:
 			var o := k * (ROUND + 1) + i
-			for at: int in [o, o + 1, o + ROUND + 1, o + 1, o + ROUND + 2, o + ROUND + 1]:
+			for at: int in [o, o + ROUND + 1, o + 1, o + 1, o + ROUND + 1, o + ROUND + 2]:
 				st.add_index(at)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()

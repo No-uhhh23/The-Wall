@@ -22,7 +22,7 @@ const Mist := preload("res://scripts/beyond/ground_mist.gd")
 const MOODS := {
 	B.VALE: {"fog": Color(0.70, 0.80, 0.93), "density": 0.00032, "horizon": Color(0.74, 0.85, 0.95),
 		"sun": Color(1.0, 0.95, 0.85), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.6}},
-	B.DEEPWOOD: {"fog": Color(0.34, 0.50, 0.44), "density": 0.0019, "horizon": Color(0.42, 0.60, 0.55),
+	B.DEEPWOOD: {"fog": Color(0.34, 0.50, 0.44), "density": 0.0016, "horizon": Color(0.42, 0.60, 0.55),
 		"sun": Color(0.92, 0.95, 0.80), "sun_energy": 0.95, "ambient": 0.90, "fx": {"fireflies": 0.7, "pollen": 0.3}},
 	B.FROSTPEAKS: {"fog": Color(0.80, 0.87, 0.98), "density": 0.0006, "horizon": Color(0.80, 0.88, 0.98),
 		"sun": Color(0.92, 0.95, 1.0), "sun_energy": 1.35, "ambient": 1.1, "fx": {"snow": 1.0}},
@@ -55,7 +55,7 @@ const MOODS := {
 ## of it, "own" a light of its own after dark, "zenith" and "cloud" against the plain sky.
 const AIR := {
 	B.VALE: {"mist": 0.015, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
-	B.DEEPWOOD: {"mist": 0.021, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
+	B.DEEPWOOD: {"mist": 0.016, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
 	B.FROSTPEAKS: {"mist": 0.011, "thin": 0.16, "banks": 0.9, "shade": Color(0.82, 1.0, 1.20), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.62, 0.86, 1.10), "cloud": 0.9},
 	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},
 	B.MIREFEN: {"mist": 0.030, "thin": 0.20, "banks": 0.75, "shade": Color(0.72, 0.92, 0.62), "warm": Color(0.92, 0.88, 0.46), "own": Color(0.03, 0.06, 0.02), "zenith": Color(0.78, 0.86, 0.66), "cloud": 1.35},
