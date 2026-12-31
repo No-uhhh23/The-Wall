@@ -526,7 +526,8 @@ func _build_round_gate(spawn: StringName) -> void:
 	near.viewer = gate
 	Pace.budget = Pace.BUDGET_USEC
 	var until := Time.get_ticks_msec() + int(GATE_WAIT * 1000.0)
-	while Time.get_ticks_msec() < until and not (rim_ready and north_ready and near.stands(at, ROUND_GATE)):
+	var built := func() -> bool: return north_ready or gate.global_position.z > -BeyondWorldGen.HALF      # the north only matters to who goes there
+	while Time.get_ticks_msec() < until and not (rim_ready and built.call() and near.stands(at, ROUND_GATE)):
 		await get_tree().process_frame
 	while Time.get_ticks_msec() < until + 20000 and not _gate_stands(gate):      # the gate itself in any case
 		await get_tree().process_frame

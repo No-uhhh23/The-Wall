@@ -67,7 +67,7 @@ def main(spp=24, area=None, draft=False):
     if hi[2] > -372:      # the tall crack apart from the low halls; the two grids share a row of cells
         k = math.ceil((-372. - lo[2]) / F.VOX) + 1; q = math.ceil((max(lo[0], -26.) - lo[0]) / F.VOX); top = lo[2] + (k - 1) * F.VOX
         boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 26.), 106., hi[2]]))]
-    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.candles(p['doors']); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
+    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.candles(p['doors']); th.rubble(p['doors']); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
     T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
     here = [(i, d) for i, d in enumerate(p['doors']) if th.inside(d['p'][0], d['p'][2])]; S = [gates.sheet(i, d, A) for i, d in here]; S = [(P, N_, np.where((np.einsum('ij,ij->i', np.cross(P[T_[:, 1]] - P[T_[:, 0]], P[T_[:, 2]] - P[T_[:, 0]]), N_[T_[:, 0]]) < 0).mean() > .5, T_[:, ::-1].T, T_.T).T, uv, wk) for P, N_, T_, uv, wk in S]; say('gates', sum(len(x[2]) for x in S)); nr = len(V)

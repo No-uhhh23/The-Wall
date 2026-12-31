@@ -159,6 +159,23 @@ class Things:
                     if lit: t = f + [b[0], h + .022, b[1]]; tops.append(t); P, T = BALLS[1]; s.parts.append(Part(P * [.008, .026, .008] + t, T, layer=7, tint=(1., .66, .28), emit=1.))
                 if tops: m = np.mean(tops, 0); s.lamps.append(dict(kind='lamp', p=(m + o * .25 + [0, .30, 0]).tolist(), c=(1., .62, .30), e=520., r=.12)); s.flames.append(m.tolist())
 
+    def rubble(s, doors):
+        """What has come off the gates in all that time: chips and lumps heaped against their feet, thinning out to the way."""
+        r = np.random.default_rng(47)
+        for d in doors:
+            q, o = np.array(d['p'], float), np.array(d['out'], float); side = np.array([o[2], 0, -o[0]])
+            for sx in (-1, 1):
+                heaps = r.uniform(2.35, 4.3, 3)
+                for k in range(46):
+                    if k < 34: u, w, z0 = heaps[k % 3] + r.normal() * .38, .25 + abs(r.normal()) * .50, min(.05 + .05 * r.random() ** -.55, .40)
+                    else: u, w, z0 = 2.15 - abs(r.normal()) * .16, -r.uniform(0, 6.5), r.uniform(.03, .10)      # along the foot of the passage
+                    if u < 2.25 and z0 > .10: continue
+                    x, _, z = q + side * sx * u + o * w
+                    if not s.inside(x, z): continue
+                    y = s.ground([(x, z)])[0]
+                    if np.isnan(y) or y > q[1] + 1.2: continue
+                    P, T = boulder(r, z0, 2 if z0 > .16 else 1); s.parts.append(Part(P + [x, y + z0 * .10, z], T, flow=.0, wet=.1 + .2 * r.random()))
+
     def wire(s, a, b, r): P, T = tube([a, (np.array(a) + b) / 2, b], r, 5); s.parts.append(Part(P, T, layer=7))
 
     def fungus(s, L):

@@ -7,6 +7,26 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
+## Twenty gates carved into the cave (Dec 31, thread "Carve the cave gates into rock", `tools/cave/gates.py`)
+
+Noah: the 16 gates stuck out: they should blend in, be older and dirtier, not brightly coloured, not flat, look carved out
+of the stone, with the name of the land they lead to engraved. And four more: Everfall, Saltmirror, Nightfold, Wreckers' Shore.
+
+- **A gate is a skin of the cave's own rock** (`gates.sheet`, about 35,000 triangles): passage, worn edge, name band, and out until
+  it sinks under the cave's rock. Same shader (`cave_rock.gdshader`, `#define GATE`), same baked light. `field.py` leaves a niche for
+  it. `CarvedDoorway` only holds the place and the measures now; no node, light or material of its own.
+- **Letters, sign, pick marks, cracks, dirt** are in `art/cave/gates.webp` (one picture a gate, the last one tiles in the passages; RG slope,
+  B hollow or edge, A dirt). The shader lights the cut wall that looks down, where the candles are: without that the names look painted.
+- **Rebuild** after a change: `export_plan.gd`, `python3 tools/cave/gates.py` (2 min; also the ward), `tools/cave/build.py 10` (13 min on 4 cores), `pack.gd`,
+  `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
+- **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
+  `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
+- **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
+- **Arriving in the north** builds the north behind the curtain (`beyond._build_north_now`); fast travel waits for it only when going there.
+- The far-side trails leave the four gates out (`beyond_trails.gather_places`), so the shipped trail file still fits.
+- Townspeople still speak of sixteen doors: the loading tip says the town counts sixteen and that there are four more.
+- Look: `tests/cave_shots.gd -- <out> g0,n0,s0,i0 11 sealed` in Vulkan (gate 0 from the way, its name, the side, inside). Walk: `tests/cave_walk_test.gd -- 0,6`.
+
 ## The great maw round the fissure (Noah's picture, Dec 31)
 The old narrow fissure is gone from sight: no crack above, no slit in the dark. `tools/wall/maw.py` holds the shape: `mass` (great
 columns, up to 40 m out), `steps`/`sink` (the Wall sinks block by block over 90 m), `hole_half` (the opening), `SPIKES` (12 giants,
@@ -3670,7 +3690,7 @@ rounds of shader patches on a 2.5 m mesh didn't do it, so the rock is now modell
 finely in Python, its light baked with Cycles, and the game only shows it.
 
 - **The plan is still the game's**: `WallCavern` (ROOMS, LINKS, SPURS, `floor_y`, `sdf`,
-  `_try_door`) decides where halls, tunnels, floor and the 16 doorways are.
+  `_try_door`) decides where halls, tunnels, floor and the 20 doorways are.
   `export_plan.gd` writes that down and the modeller follows it. Change the plan ->
   rebuild the model, or doorways end up in rock. `WallCavern.COLUMNS` only matters
   to where doorways go; the columns you see are `layout.COLS`.
@@ -3685,8 +3705,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   3 low teal gallery, 4 violet, 5 red, 6 ice.
 - **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
   `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
-  cave leave the rock out (render layer 20) and light only people and doorways
-  (`LIT_LAYER`, 19; people: next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+  cave leave the rock out (render layer 20) and light only people
+  (next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
 - **People** (`cave_people_light.gd`, Dec 22; Noah saw Lily midnight blue before bright rock): two soft
   lights at the player, mixed from the baked light where they stand (`models/cave/people_light.res`,
   written by `tools/cave/people_light.gd`, which `pack.gd` runs), leave out rock and doorways. The
@@ -3720,7 +3740,7 @@ finely in Python, its light baked with Cycles, and the game only shows it.
      (x0,z0,x1,z1; draft = no pool pictures; about 80 s)
   4. `godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave`, then `--headless --import`
 - **Pictures**: `tests/cave_shots.gd` (views at its top, about a minute, no outpost needed).
-  Walk to all 16 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
+  Walk to all 20 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
   (cave only, 2-3 min; `-- 0,7` = those doors). From town: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
 - **Cost** (cloud, Dec 22): 150,000 to 1,020,000 triangles in view (old cave about 1.4 million), draw calls
   +/-30%. First load 9.9 s instead of 19.8 s (nothing is worked out on arrival any more).

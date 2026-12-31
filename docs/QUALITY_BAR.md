@@ -30,7 +30,7 @@ complain? They play at 4K, third person, camera about 2.75 m behind the characte
    edges where an effect meets the ground.
 10. **It holds up far away.** Far scenery is sharp, not smeared or blocky, and nothing pops in close by.
 11. **No writing where a symbol will do.** No floating words except people's names, small. Signs are one worn slab
-    with carved letters. Gates carry symbols only.
+    with carved letters. Cave gates carry the name of their land engraved in the rock (Noah, Dec 31); far-side gates symbols only.
 
 ## People and creatures
 

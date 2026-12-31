@@ -23,7 +23,9 @@ func build(width: float, height: float, tint := Color(0.45, 0.75, 1.0), worn := 
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("tint", tint)
 	_mat.set_shader_parameter("aspect", width / height)
-	_mat.set_shader_parameter("worn", float(worn))
+	if worn:
+		_mat.set_shader_parameter("worn", 1.0)
+		_mat.set_shader_parameter("old_ward", load("res://art/cave/ward.webp"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = quad
 	mi.material_override = _mat

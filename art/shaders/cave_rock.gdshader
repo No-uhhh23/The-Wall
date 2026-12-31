@@ -108,7 +108,7 @@ void fragment() {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
 #ifdef GATE
 		float was = flow * v_w.b;      // where it was dripstone, the worked stone keeps its colour
-		flow *= 1.0 - smoothstep(0.35, 0.65, v_w.b + (mid.r - 0.5) * 0.4);
+		flow *= 1.0 - 0.72 * smoothstep(0.35, 0.65, v_w.b + (mid.r - 0.5) * 0.4);      // (it still shows through in places: one stone)
 #endif
 		if (flow < 0.99) {
 			s = wall(v_p, lod, n, real, ROCK, 4.6);
@@ -147,7 +147,7 @@ void fragment() {
 	float hollow = mix(cut.b, 0.5, fl);
 	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
 	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light
-	col *= mix(1.0, mix(0.13, 0.95, facet), deep) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
+	col *= mix(vec3(1.0), mix(vec3(0.21, 0.18, 0.15), vec3(1.0, 0.95, 0.88), facet), deep) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
 	float dirty = cut.a * (1.0 - fl);
 	col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.62, 0.56, 0.50), 0.62 * dirty);
 	s.cav *= mix(1.0, mix(0.6, 1.0, facet), deep);

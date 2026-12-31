@@ -112,7 +112,7 @@ def letters(name, S):
 def sign(key, S, side):
     W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (2.05 - LOW) * ppm; k = .50 * ppm
     for l in SIGNS[key]:
-        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.055 * ppm); d.line(q, fill=255, width=w, joint='curve')
+        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.085 * ppm); d.line(q, fill=255, width=w, joint='curve')
         for x, y in (q[0], q[-1]): d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
     return np.asarray(im, np.float32) / 255
 
@@ -129,9 +129,9 @@ def height(door, i, S=2):
     worn = np.clip(.55 + .75 * noise(sh, 1.3 * ppm, s + 1), 0, 1); h = picks(sh, ppm, s + 2) * worked * (1.05 - worn) * 1.25
     h += .009 * noise(sh, .22 * ppm, s + 3, 5) + .010 * np.minimum(noise(sh, .10 * ppm, s + 4, 3) + .15, 0) * worn      # grain, and pits the ages ate into it
     name = door['title'].removeprefix('The ').upper(); side = [-1, 1][(i * 7 // 3) % 2]
-    a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .20); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .04, .30)
-    fade = np.clip(1.15 - .5 * np.clip(noise(sh, .8 * ppm, s + 7), 0, 1), .6, 1); b *= np.clip(1. - 1.1 * np.clip(noise(sh, .45 * ppm, s + 8), 0, 1), .25, 1)      # the name stays readable, the sign has half gone
-    g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .9); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
+    a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .20); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .06, .36)
+    fade = np.clip(1.15 - .95 * np.clip(noise(sh, .5 * ppm, s + 7, 3), 0, 1), .38, 1); b *= np.clip(1. - 1.1 * np.clip(noise(sh, .45 * ppm, s + 8), 0, 1), .25, 1)      # the name stays readable, the sign has half gone
+    g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .72); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
     sp = np.clip(noise(sh, .55 * ppm, s + 9, 5) - .55, 0, 1) * keep * worked; h -= np.minimum(sp * .10, .03)      # flakes fallen off
     h -= cracks(sh, ppm, s + 10, 5) * (.25 + .75 * keep)
     dirt = np.clip(.5 + .8 * noise(sh, .5 * ppm, s + 11, 4, (3.2, 1)), 0, 1) * np.clip((e + .3) / .6, 0, 1); foot = np.clip((1.3 + .5 * noise(sh, .5 * ppm, s + 12) - Y) / 1.1, 0, 1)      # runs of soot and lime down the face, mud at its foot
@@ -153,8 +153,23 @@ def paint(doors, only=None):
 
 def one(q):
     if q is None:      # the passages: only the pick, 4 by 3 metres that tile
-        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.5 + (n - .5) * .5; return encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True)
+        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 2.6 + (n - .5) * .5; return encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True)
     return encode(*height(*q))
+
+
+def ward():
+    """The old ward in a sealed gate (gate_seal.gdshader, worn): two rings of scratched runes, half worn off. R the strokes, G their glow."""
+    r = np.random.default_rng(12); S = 1536; im = Image.new('L', (S, S)); d = ImageDraw.Draw(im); at = lambda a, q: (S / 2 + math.sin(a) * q * S / 2, S / 2 - math.cos(a) * q * S / 2)
+    for q, w in ((.95, 5), (.70, 4), (.52, 4), (.30, 4)):      # thin rings, drawn by hand, broken
+        a = 0.
+        while a < math.tau:
+            ln = r.uniform(.15, .7); L = [at(t, q + .004 * math.sin(t * 9 + q * 40) + .002 * r.normal()) for t in np.arange(a, min(a + ln, math.tau), .02)]; d.line(L, fill=255, width=w, joint='curve') if len(L) > 1 else None; a += ln + r.uniform(.02, .16)
+    for q, n, h in ((.825, 24, .085), (.41, 13, .075)):      # staves with a twig or two
+        for k in range(n):
+            a = (k + r.normal() * .10) / n * math.tau; P = lambda u, v: at(a + u * h / q, q + v * h); d.line([P(0, -1), P(.05 * r.normal(), 1)], fill=255, width=9)
+            for _ in range(int(r.integers(1, 4))): v, e, up = r.uniform(-.6, .8), r.choice([-1, 1]), r.choice([-.45, .45, .7]); d.line([P(0, v), P(e * .5, v + up)], fill=255, width=8)
+    m = np.asarray(im, np.float32) / 255; m = nd.gaussian_filter(m, 1.5); wear = noise((S, S), 60, 5, 4); m = np.clip(m * (1.25 - 1.5 * np.clip(wear + .15, 0, 1)) - .35 * np.clip(noise((S, S), 9, 6, 3), 0, 1), 0, 1); glow = nd.gaussian_filter(m, 26) * 2.2 + nd.gaussian_filter(m, 8) * .5
+    a = np.stack([m, np.clip(glow, 0, 1), m * 0], -1).reshape(S // 3, 3, S // 3, 3, 3).mean((1, 3)); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(ROOT + '/art/cave/ward.webp', quality=92, method=4)
 
 
 # ------------------------------------------------------------------ the rock itself
@@ -207,7 +222,7 @@ def sheet(i, door, A, loose=False):
     if (f[mid] @ o).mean() < 0: T = T[:, [0, 2, 1]]; f = -f
     N = np.zeros_like(sm); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     way = np.r_[0, np.cumsum(np.hypot(np.diff(cx), np.diff(cy)))]; way = np.broadcast_to(way, u.shape); tun = K < 1
-    uv = np.stack([np.where(tun, W / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3., (HIGH + LOW - v) / HIGH), np.where(tun, 99, i), ss(-1.6, -7.5, W)], -1).reshape(-1, 4)
+    uv = np.stack([np.where(tun, W / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3., (HIGH + LOW - v) / HIGH), np.where(tun, 99, i), ss(-2.4, -9.5, W)], -1).reshape(-1, 4)
     worked = np.where(K == 2, ss(2.6, 1.7, r + .5 * vn(u * .8 + k, v * .8, 6.)), 1.).ravel()
     if loose: return P, T
     # the passage's own floor, trodden hollow; it runs out under the ground before the gate
@@ -215,7 +230,7 @@ def sheet(i, door, A, loose=False):
     q[..., 1] = y + .05 + .12 * np.abs(np.linspace(-1, 1, 13)) ** 2.5 + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .02 * vn(FU * 3 + k, FW * 3, 8.) - .22 * ss(-.4, .9, FW); idx = np.arange(q[..., 0].size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
-    uv2 = np.stack([FW / 4., FU / 3., np.full(FU.shape, 99.), ss(-1.6, -7.5, FW)], -1).reshape(-1, 4)
+    uv2 = np.stack([FW / 4., FU / 3., np.full(FU.shape, 99.), ss(-2.4, -9.5, FW)], -1).reshape(-1, 4)
     return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)]      # (2: floor)
 
 
@@ -224,4 +239,4 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:      # one or more alone, lit from the side, to look at
         for a in sys.argv[1:]:
             q = one((doors[int(a)], int(a))) / 255.; nx, ny = q[..., 0] * 2 - 1, q[..., 1] * 2 - 1; nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1)); l = np.clip(nx * -.45 + ny * -.5 + nz * .74, 0, 1) * np.clip(.3 + q[..., 2] * 1.4, 0, 1) * (1 - .35 * q[..., 3]); Image.fromarray((l * 230).astype(np.uint8)).save(f'/tmp/cave/gate_{a}.png')
-    else: paint(doors)
+    else: paint(doors); ward()
