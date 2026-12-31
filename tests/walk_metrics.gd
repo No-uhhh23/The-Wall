@@ -3,7 +3,7 @@ extends SceneTree
 ## and how much the head jerks frame to frame. Headless is fine:
 ##   godot --headless --path . --fixed-fps 60 --script res://tests/walk_metrics.gd
 ## Human reference: walking ~1.8-2.0 steps/s, jogging ~2.6-2.8, sprinting
-## ~3.0-3.3; head bob ~3-6 cm walking, ~6-9 cm running.
+## ~3.0-3.3; head bob ~3-6 cm walking, ~6-9 cm running. The sprint is kept under 3.5 cm on purpose.
 
 const ADV := "res://scenes/characters/adventurer.tscn"
 
@@ -74,9 +74,9 @@ func _initialize() -> void:
 		var spd := Vector2(a.velocity.x, a.velocity.z).length()
 		print("%-15s speed %.1f m/s  steps/s %.2f  hip bob %.1f cm  head bob %.1f cm  peak head accel %.1f m/s2" % [
 				spec[0], spd, sps, (hip_max - hip_min) * 100.0, (head_max - head_min) * 100.0, jerk])
-		if sps > 3.5:
+		if sps > 3.5 or (spec[2] and head_max - head_min > 0.035):      # a sprint glides: Noah, Dec 31
 			fails += 1
 		a.queue_free()
 		await process_frame
-	print("walk metrics: %s" % ("OK" if fails == 0 else "%d gait(s) too fast" % fails))
+	print("walk metrics: %s" % ("OK" if fails == 0 else "%d gait(s) too fast or bobbing" % fails))
 	quit(fails)
