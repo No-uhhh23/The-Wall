@@ -384,7 +384,8 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 ## size: metres across and down. style: its weave (see the shader: 0 plain,
 ## 1 stripes, 2 pairs, 4 checks, 5 a band above the hem). free: which edges are
 ## hems (l, r, t, b); the others run on under something.
-static func cloth(tm: TownMesh, nu: int, nv: int, key: String, style: int, size: Vector2, at: Callable, free := "lrb") -> void:
+## shift: metres to another piece of the bolt, so that neighbours don't share their stains and seams.
+static func cloth(tm: TownMesh, nu: int, nv: int, key: String, style: int, size: Vector2, at: Callable, free := "lrb", shift := 0.0) -> void:
 	var srf := tm._surf("canvas")
 	if not srf.has("c"):
 		srf.c = PackedColorArray()
@@ -412,7 +413,7 @@ static func cloth(tm: TownMesh, nu: int, nv: int, key: String, style: int, size:
 				var k := (j + q.y) * row + i + q.x
 				srf.v.append(p[k])
 				srf.n.append(n[k])
-				srf.uv.append(Vector2(e.x, minf(e.y, 63.0) + style * 64.0))
+				srf.uv.append(Vector2(e.x + shift, minf(e.y, 63.0) + style * 64.0))
 				srf.c.append(Color(dye.r, dye.g, dye.b, edge))
 
 

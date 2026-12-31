@@ -20,9 +20,29 @@ uniform float flutter = 0.018;
 uniform float bump = 1.0;
 uniform float fresh : hint_range(0.0, 1.0) = 0.0;     // new cloth: no bleaching, no tide marks (kites, the sails of the mills)
 
+uniform float billow = 0.0;         // cloth pegged to a line along its top edge, out in the wind: how much of the wind it takes
+uniform vec3 billow_line = vec3(1.0, 0.0, 0.0);     // which way that line runs (level; the mesh itself is not turned)
+global uniform vec4 plant_wind;     // xy = direction, z = strength
+uniform float through : hint_range(0.0, 1.0) = 0.0;     // how much sun one side passes on to the other
+#define TOON_THROUGH through
+
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_pos;
+
+// How far the wind carries a point `down` metres under the line, `along` it: x = out of the cloth's plane, y = up.
+// Each cloth (id) has gusts of its own; ripples run down it and break at the free hem.
+vec2 billowed(float along, float down, float id) {
+	float t = TIME;
+	float gust = 0.5 + 0.30 * sin(t * 0.62 - along * 0.35 + id * 0.9) + 0.20 * sin(t * 1.37 + id * 2.3);
+	float force = billow * clamp(plant_wind.z, 0.15, 1.8);
+	float lean = force * (0.10 + 0.52 * gust * gust) * (0.8 + 0.2 * sin(along * 1.9 + t * 0.9 + id));
+	float loose = down / (down + 0.9);
+	float ripple = 0.13 * sin(down * 3.1 - t * 3.4 + along * 1.3 + id * 1.7) + 0.06 * sin(down * 5.3 - t * 5.6 - along * 3.7 + id * 4.1)
+		+ 0.05 * sin(along * 5.1 + t * 2.3 + id * 3.0);
+	float belly = 0.22 * gust * sin(clamp(down / 2.2, 0.0, 1.0) * PI);
+	return vec2(down * sin(lean) + force * (ripple * loose * (0.45 + 0.55 * gust) + belly), down * (1.0 - cos(lean)));
+}
 
 void vertex() {
 	v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -30,6 +50,22 @@ void vertex() {
 	float loose = (1.0 - COLOR.a) * (1.0 - COLOR.a);
 	float flat_ = abs(normalize(MODEL_NORMAL_MATRIX * NORMAL).y);
 	loose *= UV.y >= 511.9 ? 1.0 - smoothstep(0.05, 0.2, flat_) : 1.0 - smoothstep(0.96, 0.985, flat_);
+	if (billow > 0.0) {
+		vec3 across = normalize(cross(billow_line, vec3(0.0, 1.0, 0.0)));
+		float blow = dot(vec3(plant_wind.x, 0.0, plant_wind.y), across);
+		across *= (blow < 0.0 ? -1.0 : 1.0) * max(abs(blow), 0.55);      // along the line it still finds a way in
+		float along = dot(v_pos, billow_line);
+		float down = mod(UV.y, 64.0);
+		float id = floor(UV.x / 16.0);
+		vec2 here = billowed(along, down, id);
+		vec2 da = (billowed(along + 0.04, down, id) - here) / 0.04;
+		vec2 dd = (billowed(along, down + 0.04, id) - here) / 0.04;
+		vec3 n = cross(billow_line + across * da.x + vec3(0.0, da.y, 0.0), vec3(0.0, dd.y - 1.0, 0.0) + across * dd.x);
+		vec3 flat_n = normalize(cross(billow_line, vec3(0.0, -1.0, 0.0)));
+		float way = dot(NORMAL, flat_n) < 0.0 ? -1.0 : 1.0;
+		NORMAL = normalize(normalize(n) * way + NORMAL - flat_n * way);      // with the folds it was sewn and hung with
+		VERTEX += across * here.x + vec3(0.0, here.y, 0.0);
+	}
 	VERTEX += NORMAL * flutter * loose * (sin(TIME * 1.7 + v_pos.x * 2.1 + v_pos.z * 1.7) + 0.5 * sin(TIME * 3.1 + v_pos.x * 5.3 - v_pos.z * 4.0));
 }
 

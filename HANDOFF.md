@@ -6,6 +6,22 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
+
+- Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.
+- **Cause: `Kit.limb` faced inward** (its normals pointed into the wood, and `TownMesh.tri` turns faces to their normals),
+  so every pole drawn with it, in the whole outpost, was a half shell. Fixed there; its foot is closed too.
+  Test: `tests/round_timber_test.gd` (a second).
+- `Kit.trunk`: a felled log, sawn ends with rings (`log_end.gdshader`). Mats `bark_felled`, `timber_fresh`, `log_end`.
+- `scripts/outpost/reach/places/yard_things.gd`: log piles (each log rests on two others), planks on laths, sawing horses,
+  pole scaffold with a whole floor, casks, crates, chips, the drying line. Everything takes a seed. Use these elsewhere.
+- **Cloth in the wind**: `market_cloth.gdshader` has `billow` (how much wind), `billow_line` (which way its rope runs) and
+  `through` (sun on one side lights the other). It hangs from its top edge, UV.y = metres down; each 16 m of UV.x has gusts
+  and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
+- `Shipwright.hull` takes `beams`: woods to pick each rib from.
+- Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
+
 ## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
 
 - Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
