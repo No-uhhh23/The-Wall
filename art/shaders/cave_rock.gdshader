@@ -106,12 +106,24 @@ void fragment() {
 	Skin s;
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
-		float was = flow * v_w.b;      // round a gate the hard stone shows through the dripstone, and keeps its colour
-		flow *= 1.0 - 0.80 * smoothstep(0.25, 0.75, v_w.b + (mid.r - 0.5) * 0.5);
+		// Round a gate only the plain broken stone, in the colours of what was there: the grain of the
+		// dripstone and of the pale stone looks like bark next to worked rock.
+		float hard = smoothstep(0.10, 0.60, v_w.b + (mid.r - 0.5) * 0.4 * step(0.01, v_w.b));
+		float was = flow * hard;
+		flow *= 1.0 - hard;
 		if (flow < 0.99) {
 			s = wall(v_p, lod, n, real, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
-			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, real, PALE, 3.7), pale);
+			bool plain = hard > 0.5;
+			pale *= smoothstep(0.0, 0.3, abs(hard - 0.5));
+			if (pale > 0.01) {
+				Skin q = wall(plain ? v_p.zyx * vec3(1.0, 1.0, -1.0) + 1.7 : v_p, lod, plain ? n.zyx * vec3(1.0, 1.0, -1.0) : n, plain ? real.zyx : real, plain ? ROCK : PALE, plain ? 3.1 : 3.7);
+				if (plain) {
+					q.c.rgb *= textureLod(surfaces, vec3(0.5, 0.5, PALE), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb;
+					q.bump = q.bump.zyx * vec3(-1.0, 1.0, 1.0);
+				}
+				s = blend(s, q, pale);
+			}
 			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
 			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, real, MOSSY, 2.9), moss);
 			if (was > 0.01) s.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(0.5, 0.5, FLOW), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, was * 0.8);
@@ -141,7 +153,7 @@ void fragment() {
 	vec4 cut = texture(carving, vec3(UV, round(v_more.x)));
 	if (fwidth(v_more.x) > 0.001 || (!within && (abs(UV.x - 0.5) > 0.495 || UV.y < 0.005 || UV.y > 0.995))) cut = vec4(0.5, 0.5, 0.5, 0.4);      // the one row of points between two pictures, and past the picture's rim
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
-	s.bump = s.bump * 0.8 + (normalize(vec3(n.z, 0.0, -n.x) + 1e-5) * slope.x + vec3(0.0, slope.y, 0.0)) * (v_more.x > 19.5 ? 1.1 : 1.7);
+	s.bump = s.bump * 0.8 + (normalize(vec3(n.z, 0.0, -n.x) + 1e-5) * slope.x + vec3(0.0, slope.y, 0.0)) * (v_more.x > 19.5 ? 0.6 : 1.7);
 	// Metres from the foot of the wall, and out from the edge of the way (the measures of tools/cave/gates.py).
 	vec2 on = vec2(abs(UV.x - 0.5) * 10.24, 8.56 - UV.y * 8.96);
 	float foot = within ? min(UV.y * 3.5, 16.6 - UV.y * 3.5) - 1.0 : on.y;
