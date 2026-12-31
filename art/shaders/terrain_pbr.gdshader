@@ -515,8 +515,8 @@ void fragment() {
 			vec4 thin = noise4(vec2(y * 21.0, (p.x - p.z) * 0.5 + 90.0), 420.0);
 			float hard = smoothstep(0.36, 0.64, bed.g * 0.65 + thin.g * 0.35);
 			float much = (0.45 + 0.55 * wb.z) * smoothstep(0.5, 0.95, rockiness) * smoothstep(15.0, 90.0, dist);
-			r.albedo *= mix(vec3(1.0), mix(vec3(0.46, 0.43, 0.52), vec3(1.08, 1.0, 0.94), hard), much);
-			r.albedo *= mix(1.0, 0.72, wb.z * smoothstep(60.0, 200.0, dist));
+			r.albedo *= mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.42), vec3(1.08, 1.0, 0.94), hard), much);
+			r.albedo *= mix(1.0, 0.50, wb.z * smoothstep(60.0, 200.0, dist));
 		}
 		// Between two regions the stone takes the dust of the ground it stands in:
 		// no pale slab of the next land's cliff lying in the sand.
