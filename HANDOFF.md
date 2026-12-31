@@ -19,7 +19,10 @@ of the stone, with the name of the land they lead to engraved. And four more: Ev
   B hollow or edge, A dirt). The shader lights the cut wall that looks down, where the candles are: without that the names look painted.
 - **Rebuild** after a change: `export_plan.gd`, `python3 tools/cave/gates.py` (2 min; also the ward), `tools/cave/build.py 10` (11 min on 4 cores; `build.py 10 repaint`, 2 min, if only the kind of stone changed, not its shape), `pack.gd`,
   `--import`. A quick look at a few gates: `build.py 4 -45,-400,36,-318 draft`. A new name or a changed plan needs all of it.
-- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8 (blending 8.5, names 8.5). Left: soft, streaked dripstone texture near the gates; more wear that differs from gate to gate.
+- **Round a gate only the plain broken stone** (ROCK) is laid, tinted like what was there: the grain of PALE and FLOW looked like bark (`hard` in the
+  shader; how far out: `build.py main`). Each gate has its own broken rim (`gates.sheet`), soot over the candles and damp runs (`gates.height`).
+- Critic, blind, against Elden Ring: 7, 7.5, 7.5, 7, 8, then 7.5 after the streaks were gone. Named every time and still open: the floor of the passages meets the
+  wall in a clean line (it is a sheet of its own; it wants modelled soil and rubble along the foot), no readable chisel work in the arch, and black behind the ward.
 - **Which gates**: `BeyondTravel.SPAWNS`, easiest first. The four northern ones stand in `WallCavern.LATE_DOORS` (three at the end of dead ends:
   `door_spurs`), after the first 16, whose places did not move. In town they are Longfall, Saltway, Blind Door, Drowned Stair.
 - **Sealed gates** show dull runes scratched on the dark (`GateSeal.build(..., worn)`, `art/cave/ward.webp`), not the bright ward of the far side.
