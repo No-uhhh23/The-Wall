@@ -466,6 +466,10 @@ func sync_with_scene() -> void:
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
+		if scene_fog:      # out there the low sun stands on it: rose and gold, not smoke
+			var sky_: Color = air[0]
+			_mist_mat.set_shader_parameter("cloud_color", Color(0.62, 0.58, 0.68).lerp(sky_, 0.45) * k)
+			_mist_mat.set_shader_parameter("lit_color", Color(1.0, 0.95, 0.90).lerp(sky_, 0.4) * minf(k * 1.25, 1.2))
 		_mist_mat.set_shader_parameter("haze_color", haze)
 	if _bank_mat:      # (greyer than that mist: it lies in the great maw's shade)
 		var hue := Color(haze.r, haze.g, haze.b) * (1.0 / maxf(haze.get_luminance(), 0.01))

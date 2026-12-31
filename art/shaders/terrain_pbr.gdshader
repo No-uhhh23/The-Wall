@@ -46,6 +46,9 @@ uniform float land_texel = 4.0;            // metres from one to the next (8 rou
 uniform float land_normal_start = 170.0;   // must end before LOD 1 starts (300 m)
 uniform float land_normal_full = 280.0;
 group_uniforms look;
+uniform vec2 old_way[16];      // the old way from the gate to its sight (gate_sights.gd way_line)
+uniform int way_count = 0;
+
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.28;
 uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
 uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
@@ -110,6 +113,23 @@ vec3 crust_edge(vec2 p) {
 		if (d < edge.z) edge = vec3(dir, d);
 	}
 	return edge;
+}
+
+// Where this spot lies by the old way: metres along it, metres aside (99: far from it).
+vec2 way_at(vec2 xz, float dist) {
+	vec2 at = vec2(0.0, 99.0);
+	if (way_count < 2 || rim_beds > 0.0 || dist > 130.0) return at;
+	vec2 whole = old_way[way_count - 1] - old_way[0];
+	if (distance(xz, old_way[0] + whole * 0.5) > length(whole) * 0.5 + 12.0) return at;
+	float leg = length(whole) / float(way_count - 1);
+	for (int i = 0; i < way_count - 1; i++) {
+		vec2 ab = old_way[i + 1] - old_way[i];
+		float t = clamp(dot(xz - old_way[i], ab) / max(dot(ab, ab), 0.01), 0.0, 1.0);
+		vec2 off_ = xz - old_way[i] - ab * t;
+		float d = length(off_);
+		if (d < abs(at.y)) at = vec2((float(i) + t) * leg, d * (ab.x * off_.y > ab.y * off_.x ? 1.0 : -1.0));
+	}
+	return at;
 }
 
 // How a photo of the ground is laid on: where this pixel is in it, and which way its right and up lie in the world.
@@ -392,6 +412,7 @@ void fragment() {
 		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist)) * smoothstep(0.86, 0.95, up);      // on level ground: down a slope they ran like paint
 	}
 
+	vec2 way_ = way_at(p.xz, dist);
 	float smoulder = 0.0;
 	if (wb.y > 0.05 && rockiness < 0.99) {
 		// The Ashen lands: the crust has split, and it still burns down there.
@@ -589,6 +610,7 @@ void fragment() {
 		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
 		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
+		swept_ += 0.13 * smoothstep(7.5, 3.0, abs(way_.y + (nm.b - 0.5) * 5.0)) * smoothstep(4.0, 12.0, way_.x) * smoothstep(74.0, 58.0, way_.x);
 		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.535, 0.555, swept_) * 0.6);      // the snow's lip stands bright over it
 		float under_lip = smoothstep(0.590, 0.562, swept_);
 		ice *= smoothstep(0.552, 0.590, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
@@ -609,6 +631,18 @@ void fragment() {
 			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
 			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
 			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.42 + 0.20 * smoothstep(0.22, 0.0, split) + 0.30 * smoothstep(0.50, 0.75, nf.b) * smoothstep(0.62, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
+			if (abs(way_.y) < 9.0) {      // deep in it lies something as long as the way itself, whole, ribs and all
+				float a_ = way_.x;
+				float s_ = way_.y - 1.1 * sin(a_ * 0.11);
+				float girth = 5.6 * smoothstep(8.0, 20.0, a_) * smoothstep(66.0, 34.0, a_) + 0.3;
+				float joints = 0.36 + 0.13 * sin(a_ * 5.2);
+				float bone_ = smoothstep(joints + 0.16, joints - 0.06, abs(s_)) * smoothstep(7.0, 10.0, a_) * smoothstep(70.0, 62.0, a_);
+				float rib_ = abs(fract((a_ + 0.055 * s_ * s_) / 2.3) - 0.5) * 2.3;
+				bone_ = max(bone_, smoothstep(0.30, 0.14, rib_) * smoothstep(girth, girth - 0.7, abs(s_)) * 0.9);
+				float dim = 0.62 * (0.6 + 0.8 * nf.g) * (1.0 - 0.7 * smoothstep(0.5, 0.75, nm.g));
+				result.albedo = mix(result.albedo, vec3(0.012, 0.055, 0.105), ice * smoothstep(girth + 1.6, girth - 0.6, abs(s_)) * 0.55 * (1.0 - bone_));
+				result.albedo = mix(result.albedo, vec3(0.50, 0.68, 0.74), ice * bone_ * dim);
+			}
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			wet = max(wet, ice * 0.80);
 		}
@@ -633,6 +667,17 @@ void fragment() {
 		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
 		result = trail_blend(result, earth, trail, p, detail, far);
 		float laid = smoothstep(0.35, 0.75, trail.x) * smoothstep(0.5, 0.9, first) * (1.0 - rockiness) * (1.0 - smoothstep(45.0, 85.0, dist));
+		float aside_ = way_.y;
+		if (aside_ > -50.0 && aside_ < 50.0) {
+			float kept_ = smoothstep(0.30, 0.44, nm.a * 0.6 + nb.b * 0.4);      // here and there it has sunk
+			float trod = smoothstep(2.7, 1.5, abs(aside_) + (nm.r - 0.5) * 1.6) * mix(0.35, 1.0, kept_) * (1.0 - smoothstep(80.0, 125.0, dist));
+			laid = max(laid, trod * (1.0 - 0.65 * wa.z) * (1.0 - smoothstep(0.55, 0.75, 1.0 - up)));
+			if (wb.y > 0.05) {      // the Ashen lands: along it the ground has split, and one follows the fire
+				float vein_ = abs(aside_ + (nm.g - 0.5) * 7.0 + (nf.r - 0.5) * 1.3);
+				float fork = abs(aside_ * 0.6 - 2.2 + (nm.b - 0.5) * 9.0 + (nf.g - 0.5) * 1.1);
+				smoulder = max(smoulder, max(smoothstep(0.24, 0.05, vein_), 0.8 * smoothstep(0.16, 0.03, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
+			}
+		}
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
 			vec2 g2 = p.xz * 1.55 + (nf.rg - 0.5) * 0.35;
 			vec2 cell = floor(g2);
@@ -647,7 +692,7 @@ void fragment() {
 			float rim_ = sqrt(d2) - sqrt(d1);
 			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5) * laid;
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
-			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g);
+			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
 			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, vec3(0.07, 0.095, 0.05), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
 			result.albedo = mix(result.albedo, slab, stone_ * 0.88);
 			result.n = normalize(result.n - vec3(to1.x, 0.0, to1.y) * smoothstep(0.24, 0.05, rim_) * stone_ * 0.9 + vec3(who.x - 0.5, 0.0, who.y - 0.5) * 0.16 * stone_);

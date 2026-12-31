@@ -100,8 +100,8 @@ void fragment() {
 		vec3 hit = here + back * t;
 		float x = dot(hit.xz - she.xz, vec2(-dir.y, dir.x)) / she.w;
 		float y = (hit.y - she.y) / she.w;
-		x += (sn_noise(vec2(p.x * 1.6 + p.y * 1.1, p.y * 13.0 - TIME * 0.35)) - 0.5) * 0.17 + (sn_noise(vec2(p.x * 3.0, p.y * 37.0 + TIME * 0.5)) - 0.5) * 0.07;      // the ripples pull it apart in level strips
-		float strips = mix(0.35, 1.0, smoothstep(0.30, 0.62, sn_noise(vec2(p.x * 1.3 + 8.0, p.y * 19.0 - TIME * 0.3))));
+		x += (sn_noise(vec2(p.x * 1.6 + p.y * 1.1, p.y * 13.0 - TIME * 0.35)) - 0.5) * 0.08 + (sn_noise(vec2(p.x * 3.0, p.y * 37.0 + TIME * 0.5)) - 0.5) * 0.04;      // the ripples pull it apart in level strips
+		float strips = mix(0.78, 1.0, smoothstep(0.20, 0.72, sn_noise(vec2(p.x * 1.3 + 8.0, p.y * 19.0 - TIME * 0.3))));
 		float body = strips * smoothstep(0.10, -0.08, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.98, 1.90, y) * step(0.0, y);
 		body += 0.16 * exp(-dot(vec2(x, y - 1.70), vec2(x, y - 1.70)) * 7.0);      // the glow behind her head
 		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y) * strips;

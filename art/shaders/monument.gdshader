@@ -26,6 +26,7 @@ uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform float molten : hint_range(0.0, 1.0) = 0.0;           // the smith king (his own units, front -z): his beard is running metal
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
+uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
 uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
@@ -209,6 +210,11 @@ void fragment() {
 		}
 		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * (1.0 - smooth_));
 		lean *= rock * (1.0 - smooth_);
+	}
+	if (bark > 0.0) {
+		vec2 q = vec2((v_m.x + v_m.z * 0.8) * 30.0 + 2.6 * sn_noise(v_m.xy * 5.0 + v_m.z * 4.0), v_m.y * 4.5 + v_m.z * 2.0);
+		float furrow = sn_noise(q) * 0.65 + sn_noise(q * vec2(2.3, 1.6) + 5.0) * 0.35 * near + 0.17 * (1.0 - near);
+		c *= mix(1.0, 0.30 + 1.25 * smoothstep(0.24, 0.66, furrow), bark);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
