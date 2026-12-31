@@ -656,6 +656,27 @@ func astride() -> bool:
 	return seated
 
 
+## With the hips held level, a leg that would reach through the ground bends its knee
+## instead: the foot stays where it was along the stride and rests on the ground.
+func _soften_knee(legs: Dictionary, s: String, drop: float, w: float) -> void:
+	var l1: float = _d.thigh[0]
+	var l2: float = _d.shin[0]
+	var thigh: float = legs["thigh_" + s].x
+	var knee: float = legs["knee_" + s].x
+	var down := l1 * cos(thigh) + l2 * cos(thigh + knee)
+	var room := l1 + l2 - drop
+	if down <= room:
+		return
+	var ahead := l1 * sin(thigh) + l2 * sin(thigh + knee)
+	var reach := clampf(Vector2(room, ahead).length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.001)
+	var bend := -acos(clampf((reach * reach - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+	var hip := atan2(ahead, room) - atan2(l2 * sin(bend), l1 + l2 * cos(bend))
+	var was := thigh + knee
+	legs["thigh_" + s].x = lerpf(thigh, hip, w)
+	legs["knee_" + s].x = lerpf(knee, bend, w)
+	legs["ankle_" + s].x += was - legs["thigh_" + s].x - legs["knee_" + s].x      # the sole keeps its angle
+
+
 ## What the camera follows: the feet, without the lean of a vault.
 func footing() -> Vector3:
 	return vault.root if vault else global_position
@@ -1046,8 +1067,6 @@ func _process(delta: float) -> void:
 			legs["ankle_" + s] = Vector3(0.3, 0, 0)
 		deficit = 0.0
 		run_drop = 0.0
-	for k in legs:
-		_pose_bone(k, legs[k])
 
 	# Hips and torso ----------------------------------------------------------------
 	var hips: Node3D = _bones["hips"]
@@ -1055,8 +1074,16 @@ func _process(delta: float) -> void:
 	# Round off the bob: a softer rise and fall around the running average
 	# (people level their head with their knees), and no corners.
 	_drop_avg = lerpf(_drop_avg, drop, 1.0 - exp(-2.0 * delta))
-	drop = _drop_avg + (drop - _drop_avg) * lerpf(0.9, 0.8, r)
+	# The faster the run, the more the knees take up: a sprint glides (_soften_knee).
+	var level := r * smoothstep(5.0, 8.0, _speed)
+	drop = _drop_avg + (drop - _drop_avg) * lerpf(lerpf(0.9, 0.8, r), 0.2, level)
 	_drop_s = lerpf(_drop_s, drop, 1.0 - exp(-40.0 * delta))
+	var soft := level * g * (1.0 - _step) * (1.0 - _climb)
+	if soft > 0.01 and not in_saddle:
+		_soften_knee(legs, "l", _drop_s, soft)
+		_soften_knee(legs, "r", _drop_s, soft)
+	for k in legs:
+		_pose_bone(k, legs[k])
 	drop = _drop_s + still * 0.01 * absf(_shift)
 	hips.position = Vector3(_shift * 0.028 * still, _d.hip_y - drop + breathe * 0.003 * still, 0)
 	var pelvis_roll := sin(_phase) * 0.06 * amp
