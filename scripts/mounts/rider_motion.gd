@@ -142,7 +142,7 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 	var out := trunk.basis.x * way
 	var on := -trunk.basis.z
 	# the ball of the foot on the tread, the heel a little below it
-	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.085 * tall
+	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.050 * tall
 	# the leathers swing with the stride, and the lower leg with them
 	ankle += on * (0.022 * sin(_beat_at - 0.8 + (0.35 if s == "l" else 0.0)) * (_run + 0.7 * _trot + 0.5 * _walk) - 0.05 * _air) * tall
 	var to := ankle - hip
@@ -159,7 +159,7 @@ func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, 
 			want = try_it
 			break
 	_apart[s] = lerpf(_apart[s], want, 1.0 - exp(-6.0 * delta))
-	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.14 + squash * 0.16 + 0.05 * _run)
+	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.24 + squash * 0.16 + 0.05 * _run)
 	return [ankle, on + out * float(_apart[s]), foot, smoothstep(0.0, 1.0, _held)]
 
 

@@ -482,9 +482,9 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.035 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
 		if p.y > high:
-			p.y += (high - p.y) * 0.25
+			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
@@ -572,7 +572,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var u := air - v / STEP
 		var row := i / W
 		var flap := sin(_t * 9.0 - row * 1.15 + c * 0.9) + 0.6 * sin(_t * 15.1 - row * 1.8 - c * 1.7)
-		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * blow * 0.09) + u * SLIP
+		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * minf(blow, 8.0) * 0.09) + u * SLIP
 		_cape_was[i] = p
 		p += v * KEEP + fall + acc * STEP * STEP
 		# the end of it trails, it doesn't curl up on what it lies on
