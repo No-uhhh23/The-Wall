@@ -244,7 +244,7 @@ def tile(k):
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)
-    c = c * (1 - .47 * tone[:, None]) * (1 + tone[:, None] * np.array([-.08, .04, .02])) * (1 + rust[:, None] * np.array([.24, .08, -.18]))
+    c = c * (1 - .47 * tone[:, None]) * (1 + tone[:, None] * np.array([-.05, .06, -.10])) * (1 + rust[:, None] * np.array([.42, .20, -.20]))
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:
@@ -271,9 +271,9 @@ def shards():
     near = maw.steps(x, y) ** 1.3
     front = np.where(L >= 1, .42 + .58 * out, L)
     c = base * .58 * front[:, None] * (1 + np.array([.95, .90, .78]) * (.35 + .65 * ss(4., 34., y))[:, None])
-    c = c * np.where(W > .5, 1.9, .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
+    c = c * np.where(W > .5, 1.7, .90 + .20 * rnd(np.floor(UV[:, 0] * .11) + np.round(N[:, 0] * 7.), 3))[:, None]
     rust = ss(.1, .7, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * (.25 + .75 * ss(4., 34., y))
-    c = c * .60 * np.array([.95, 1.04, 1.03]) * (1 + rust[:, None] * np.array([.24, .08, -.18]))
+    c = c * .66 * np.array([.98, 1.06, .96]) * (1 + rust[:, None] * np.array([.42, .20, -.20]))
     for k, s in enumerate((-1, 1)):
         on = np.repeat(np.sign(T[:, :, 0].mean(1) + 1e-6) == s, 3)
         q = np.concatenate([P, N, c, o[:, None], UV], 1)[on].astype('f4')
