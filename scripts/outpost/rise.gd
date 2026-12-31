@@ -89,7 +89,8 @@ static func _swell(x: float, z: float) -> float:
 	var side := smoothstep(6.0, 34.0, absf(x))
 	var s := 1.2 * sin(x * 0.087 + z * 0.049 + 0.7) + 1.05 * sin(z * 0.118 - x * 0.036 + 2.1)
 	s += 0.42 * sin(x * 0.27 + 1.3 * sin(z * 0.09)) * sin(z * 0.23 + 0.8)
-	return m * (lerpf(0.5, 1.0, side) * s + lerpf(-0.6, 1.8, side)) + heap
+	s += 0.5 * (absf(fposmod(z * 0.115 + 0.5 * sin(x * 0.11), 2.0) - 1.0) - 0.5)      # it climbs by steps and hollows, not up a ramp
+	return m * (lerpf(0.85, 1.0, side) * s + lerpf(-0.6, 1.8, side)) + heap
 
 
 ## The same as the ground sheets draw it: flat between their corners (OutpostBuilder lays both on this
@@ -128,7 +129,7 @@ static func scree(x: float, z: float) -> float:
 	if z > -244.0:
 		return 0.0
 	var front := -289.0 + 25.0 * Rockfall.beside(x) + 12.0 * (0.5 + 0.28 * sin(x * 0.19 + 1.1) + 0.22 * sin(x * 0.083 + 2.0)) + 1.6 * sin(x * 0.71) + 0.8 * sin(x * 1.9 + z * 0.7)
-	return (1.0 - smoothstep(front - 4.0, front + 2.5, z)) * smoothstep(11.5, 16.0, absf(x))
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, z)) * maxf(smoothstep(11.5, 16.0, absf(x)), 0.8 * smoothstep(-261.0, -272.0, z + 2.0 * sin(x * 0.7)))
 
 
 ## The land north of the ring road.

@@ -757,10 +757,19 @@ func _build_foot_mist() -> void:
 	m.set_shader_parameter("near_fade", 12.0)
 	if not is_nan(fissure_x):      # the way into the cave is never lost in it
 		var mouth := to_global(fp(fissure_x, 2.0, 0.0))
-		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z, 20.0, 38.0))
+		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z + 30.0, 26.0, 64.0))
+		m.set_shader_parameter("clear_left", 0.0)
 	for layer in 3:
 		var depth := 3.0 + layer * 7.0
 		var mesh := WallStorm.ribbon(shape, -flat_half - 80.0, flat_half + 80.0, 8.0, -2.0, 9.0 + layer * 4.0, depth, 0.0, 40)
+		if not is_nan(fissure_x):      # before the great columns round the fissure too
+			var arr := mesh.surface_get_arrays(0)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for k in vs.size():
+				vs[k].z += Rockfall.face(vs[k].x) - Rockfall.FACE
+			arr[Mesh.ARRAY_VERTEX] = vs
+			mesh = ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
 		mi.name = "FootMist%d" % layer
 		mi.mesh = mesh

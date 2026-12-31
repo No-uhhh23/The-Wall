@@ -136,7 +136,7 @@ void fragment() {
 	float rim = pow(1.0 - max(dot(fine, eye), 0.0), 4.0) * gloss;
 	// From the town the fissure is the blackest thing in the Wall. Fully lit it stood
 	// there like a pale wedge leaning on the rock. Walking up, the light inside comes out.
-	float from_town = 1.0 - 0.82 * smoothstep(-272.0, -205.0, CAMERA_POSITION_WORLD.z);
+	float from_town = 1.0 - 0.97 * smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);
 	col *= from_town;
 	lit *= mix(1.0, from_town, 0.6);
 	ALBEDO = col;
@@ -145,7 +145,7 @@ void fragment() {
 	SPECULAR = 0.3;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
 	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
-	FOG = vec4(fog.rgb, 1.0 - exp(-length(VERTEX) * fog.a));
+	FOG = vec4(fog.rgb, (1.0 - exp(-length(VERTEX) * fog.a)) * from_town);
 	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
 #ifdef MOUTH
 	AO = 0.0;                    // the cave has its light in its points; only the face takes the sky's
@@ -156,7 +156,7 @@ void fragment() {
 		WallLook r = wall_look(wp, normalize(mat3(MODEL_MATRIX) * n), v_p.y, vec4(0.268, 0.251, 0.272, clamp(0.45 + 0.3 * s.cav + 0.25 * (mid.g - 0.5), 0.0, 1.0)), length(VERTEX), CAMERA_POSITION_WORLD);
 		// Round the edge it sinks into the dark, so that the way in stands as wide and black in the Wall as ever.
 		// (It lies at the back of the great maw: tools/wall/carve_foot.py makes that as black.)
-		float sink = mix(0.15, 0.015, smoothstep(20.0, 80.0, length(VERTEX)));
+		float sink = mix(0.05, 0.012, smoothstep(20.0, 80.0, length(VERTEX)));
 		r.albedo *= sink;
 		r.emission *= sink;
 		v_paint = r.paint;
@@ -166,6 +166,7 @@ void fragment() {
 		AO = r.ao * face;
 		ROUGHNESS = mix(ROUGHNESS, 0.75, face);
 		SPECULAR = mix(SPECULAR, r.specular, face);
+		r.fog.a *= 0.3;      // as in wall_stone's dark
 		FOG = mix(FOG, r.fog, face);
 	}
 #endif

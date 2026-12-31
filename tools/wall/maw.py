@@ -34,19 +34,23 @@ def columns(x, y, wide=13., tall=34., k=0):
     out = (rnd(own + k * 91, 5) * 2 - 1) * .75 + (rnd(n, 6) * 2 - 1) * .38 + (f / h - .5) * (rnd(n, 7) - .35) * .35 + (lean / wide - own - .5) * (rnd(n, 8) - .5) * .5
     return out, 1 - np.minimum(up, .35 + .65 * cross), n
 
-def mass(x, y):
+def mass(x, y, bent=True):
     """How far the great columns stand out before the face: each column its own depth and its own broken top."""
     i = np.floor((x + .035 * y) / 15.)
     top = 186. + 70. * (rnd(i, 21) * 2 - 1) - .45 * np.abs(x)
     side = 1 - np.where(x > 0, ss(66., 142., x + 14. * (rnd(i, 22) - .5)), ss(54., 80., -x + 6. * (rnd(i, 22) - .5) - .22 * np.clip(y - 40., 0, 200)))      # (to the west is the crack with the altar)
     own = 1 - .26 * rnd(i, 23)
-    return 33. * side * own * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
+    return 33. * side * own * (1 - .6 * sink(x, y) * bent) * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
 
 def hole_mid(y): return -1. + 5.5 * np.sin(y * .031 + .4) * ss(20., 90., y) + 2.2 * np.abs(((y / 17.) % 2) - 1) * 2 - 2.2
 def hole_half(y):
-    """The opening at the front: broad, widest a third of the way up, then drawn together into the crack."""
-    q = np.interp(y, [-10, 0, 12, 30, 52, 72, 92, 108, 122, 134, 160, 230], [27, 29, 35, 41, 39, 33, 25, 16, 9, 5.5, 4.2, 3.4])
+    """Where the funnel begins at the front: widest a third of the way up, drawn together slowly into the crack above."""
+    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 120, 145, 175, 210, 262], [32, 34, 42, 49, 47, 40, 32, 24.5, 18, 13.5, 11, 9.5])
     return q + 1.5 * (np.abs((y / 7.3) % 2 - 1) - .5) * ss(0., 20., y)
+
+def sink(x, y):
+    """The face itself bends inward over some thirty metres before the funnel: 0 far off, 1 at its brim."""
+    return 1 - ss(-6., np.where(x > 0, 62., 34.), np.abs(x - hole_mid(y)) - hole_half(y))
 
 # The giants. Base (inside the rock beside the opening), tip, thickness, how flat, how much of it still stands.
 SPIKES = [

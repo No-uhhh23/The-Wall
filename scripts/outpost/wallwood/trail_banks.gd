@@ -41,9 +41,9 @@ static func lay(trails: Array) -> void:
 		var p := Vector2(k % _rect.size.x + _rect.position.x, k / _rect.size.x + _rect.position.y) * STEP
 		var n := lumps.get_noise_2dv(p)
 		var d := near[k] + lumps.get_noise_2dv(p * 3.0 + Vector2(90, 0)) * 0.5
-		var lip := smoothstep(1.0, 2.7, d) * (1.0 - smoothstep(2.6, REACH - 0.4, d))
-		var ends := smoothstep(-202.0, -210.0, p.y) * smoothstep(-286.0, -278.0, p.y)
-		near[k] = maxf(0.0, lip * ends * clampf(0.26 + 0.6 * n, 0.0, 0.6))
+		var lip := smoothstep(0.95, 2.2, d) * (1.0 - smoothstep(2.4, REACH - 0.3, d))
+		var ends := smoothstep(-202.0, -210.0, p.y) * smoothstep(-272.0, -262.0, p.y)
+		near[k] = maxf(0.0, lip * ends * clampf(0.52 + 0.8 * n, 0.08, 1.05))
 	_h = near
 
 

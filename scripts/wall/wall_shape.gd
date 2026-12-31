@@ -298,7 +298,7 @@ func rift(x: float, y: float) -> float:
 	if is_nan(fissure_x) or crags or y < 70.0 or y > 860.0 or absf(x - fissure_x) > 170.0:
 		return 0.0
 	x -= fissure_x
-	var deep := _split(x - _jag(y), lerpf(8.5, 2.6, smoothstep(110.0, 780.0, y)) * (1.0 - smoothstep(760.0, 860.0, y)) * (0.8 + 0.45 * absf(fposmod(y / 23.0, 2.0) - 1.0)), 24.0)
+	var deep := _split(x - _jag(y), lerpf(15.0, 2.6, pow(smoothstep(60.0, 800.0, y), 0.55)) * (1.0 - smoothstep(760.0, 860.0, y)) * (0.8 + 0.45 * absf(fposmod(y / 23.0, 2.0) - 1.0)), 24.0)
 	for b: Array in [[262.0, 120.0, 0.62], [415.0, 150.0, -0.5]]:      # [where it leaves, how high it climbs, which way]
 		var up: float = (y - float(b[0])) / float(b[1])
 		if up > 0.0 and up < 1.0:
@@ -307,7 +307,7 @@ func rift(x: float, y: float) -> float:
 
 
 static func _split(off: float, half: float, deep: float) -> float:
-	return deep * minf(half / 5.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, absf(off) / half)) if half > 0.05 else 0.0
+	return deep * minf(half / 5.0, 1.0) * pow(1.0 - minf(absf(off) / half, 1.0), 0.75) if half > 0.05 else 0.0
 
 
 ## Where that split runs: straight stretches with hard corners, as rock breaks.
@@ -532,6 +532,8 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 			var l := clampi(i - 2, 0, nx - 1)
 			var r := clampi(i + 2, 0, nx - 1)
 			c.a = clampf(0.63 + (verts[k].z - (verts[j * nx + l].z + verts[j * nx + r].z) * 0.5) * 0.05, 0.25, 0.95)
+			if carved and not is_nan(fissure_x) and ys[j] < 128.0 and absf(xs[i] - fissure_x) < 44.0:      # at the back of the great maw: as black as that
+				c = Color(c.r * 0.14, c.g * 0.14, c.b * 0.14, c.a)
 			pc[o] = c
 			puv[o] = Vector2(xs[i], ys[j])
 	var idx := PackedInt32Array()

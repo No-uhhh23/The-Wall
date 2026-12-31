@@ -131,7 +131,7 @@ float tp_scree(vec2 xz) {
 		return 0.0;
 	}
 	float front = -289.0 + 25.0 * (1.0 - (xz.x > 0.0 ? smoothstep(66.0, 142.0, xz.x) : smoothstep(54.0, 80.0, -xz.x))) + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
-	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * smoothstep(11.5, 16.0, abs(xz.x));
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * max(smoothstep(11.5, 16.0, abs(xz.x)), 0.8 * smoothstep(-261.0, -272.0, xz.y + 2.0 * sin(xz.x * 0.7)));
 }
 
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.

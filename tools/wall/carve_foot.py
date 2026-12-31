@@ -125,15 +125,19 @@ def great(x, y, d):
     front = m + piece(x + into, y, False) * ss(0., 9., m) - 3.6 * ss(0., 9., m) - 2.5 * (1 - ss(0., 5., m))
     v = (d - front) * .75
     dd = d - np.clip(at(F, x, y) + .6, 0., 14.)      # before the plain face as it really lies
-    deep = ss(1., 11., dd) ** .8                      # behind the opening a wide dark hollow; the cave's own mouth at its back
-    half = (maw.cave_half(y) + .9) * (1 - deep) + maw.hole_half(y) * deep
-    half = np.where(y > 95., np.where(dd < 5., -4., maw.hole_half(y) * ss(4., 14., dd)), half)
-    mid = maw.cave_mid(np.minimum(y, 95.)) * (1 - deep) + maw.hole_mid(y) * deep
     b, jb, _ = maw.columns(d * 1.1 + 400. + 50. * np.sign(x), y, 9., 15., 3)
     b2, _, _ = maw.columns(x * 1.0 + 700., y, 8., 13., 4)
+    # A funnel: it narrows to the cave's own mouth all the way in, down broken steps no two of which are as deep.
+    u = (dd + b * 3.2 + b2 * 2.6) / 6.5
+    deep = np.clip(6.5 * (np.floor(u) + ss(.45, .95, u - np.floor(u))) / 33., 0., 1.25)
+    join = ss(.5, 6., dd)
+    deep = (deep * .8 + .2 * np.clip(dd / 33., 0., 1.2)) * join
+    shut = -7. * (1 - ss(2., 9., dd)) * ss(88., 97., y)              # over the cave's mouth it closes at the back
+    half = (maw.cave_half(y) + .9) * (1 - np.minimum(deep, 1.)) + maw.hole_half(y) * deep + shut
+    mid = maw.cave_mid(np.minimum(y, 95.)) * (1 - np.minimum(deep, 1.)) + maw.hole_mid(y) * np.minimum(deep, 1.)
     torn = ss(3., 12., d) * ss(-2., 16., y)
-    e = np.abs(x - mid) - half + (b * 3.4 + b2 * 3. - jb * 1.2) * torn
-    v = np.maximum(v, -e * .7)
+    e = np.abs(x - mid) - half + (b * 1.6 + b2 * 1.4 - jb * 1.2) * torn
+    v = np.maximum(v, -e * .6)
     fade = ss(6., 12., d)
     c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
     s = maw.spikes(x, y, d) - (c * .3 - jc * .3) * fade
@@ -150,7 +154,7 @@ def solid(x, y, d):
         return (d - (o * keep + (f - 1.6) * (1 - keep))) * .8
     edge = at(EDGE, x, y)
     top = 110. + 30. * noise(x, y * .25, 58., 7) + 13. * noise(x, y * .4, 15., 8)    # ends in tongues, never along a line
-    buried = 1 - ss(13., 18., maw.mass(x, y))              # behind the maw nobody sees it
+    buried = 1 - ss(13., 18., maw.mass(x, y, False))              # behind the maw nobody sees it
     keep = buried * (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(2228., 2170., np.abs(x) + 6. * noise(x, y, 15., 10))
     o = np.maximum(o, f + .35) * keep + (f - 1.6 - 50 * sunk) * (1 - keep)
     return (d - o) * .8
@@ -217,9 +221,11 @@ def tile(k):
         keep[:] = 1.
         o = .63 + (o - .63) * 1.
         side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
-        black = (1 - ss(9., 25., d)) * (1 - ss(1., 7., side)) * (1 - ss(200., 236., y))
-        c = c * (1 - .86 * black)[:, None] * (.52 + .48 * ss(60., 150., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
-        o = o * (1 - .9 * black)
+        ring = np.clip((np.abs(x - maw.hole_mid(y)) - 5.) / (maw.hole_half(y) - 3.), 0, 1)      # 0 at the way in, 1 at the brim
+        black = (1 - np.clip(.42 * d / 31. + .64 * ring ** 1.25, 0, 1)) * (1 - ss(-2., 12., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
+        throat = (1 - ss(4., 20., np.abs(x))) * (1 - ss(5., 18., d)) * (1 - ss(95., 125., y))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
+        c = c * ((1 - .86 * black) * (1 - .93 * throat))[:, None] * (.52 + .48 * ss(60., 150., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        o = o * (1 - .6 * black) * (1 - .8 * throat)
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:
