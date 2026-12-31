@@ -26,6 +26,13 @@ uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
+// Real rock (photo scans, the cave's own: tools/cave/textures.py) over it at two sizes: great fractures to be seen from afar, grain for close by.
+uniform float rock : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec2 rock_size = vec2(21.0, 4.3);       // metres to a square: the great one, the fine one
+
+varying vec3 v_mn;
 varying vec3 v_w;
 varying vec3 v_n;
 varying vec3 v_m;
@@ -40,12 +47,34 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_m = VERTEX;
+	v_mn = NORMAL;
 	v_o = VERTEX * length(MODEL_MATRIX[0].xyz);
 	v_ground = NODE_POSITION_WORLD.y;
 }
 
 float tri(vec3 p, vec3 w) {
 	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
+}
+
+// One size of it. Returns its shade (1 on the whole), and adds its lean, in the sculpt's own axes.
+vec3 rock_at(vec3 p, vec3 dx, vec3 dy, vec3 b, float layer, vec3 mean, float deep_, inout vec3 lean) {
+	vec3 c = vec3(0.0);
+	if (b.x > 0.02) {
+		c += textureGrad(rock_paint, vec3(p.zy, layer), dx.zy, dy.zy).rgb * b.x;
+		vec2 r = (textureGrad(rock_relief, vec3(p.zy, layer), dx.zy, dy.zy).xy - 0.5) * vec2(2.0, -2.0);
+		lean += vec3(0.0, r.y, r.x) * b.x * deep_;
+	}
+	if (b.y > 0.02) {
+		c += textureGrad(rock_paint, vec3(p.xz, layer), dx.xz, dy.xz).rgb * b.y;
+		vec2 r = (textureGrad(rock_relief, vec3(p.xz, layer), dx.xz, dy.xz).xy - 0.5) * vec2(2.0, -2.0);
+		lean += vec3(r.x, 0.0, r.y) * b.y * deep_;
+	}
+	if (b.z > 0.02) {
+		c += textureGrad(rock_paint, vec3(p.xy, layer), dx.xy, dy.xy).rgb * b.z;
+		vec2 r = (textureGrad(rock_relief, vec3(p.xy, layer), dx.xy, dy.xy).xy - 0.5) * vec2(2.0, -2.0);
+		lean += vec3(r.x, r.y, 0.0) * b.z * deep_;
+	}
+	return clamp(c / (max(b.x + b.y + b.z, 0.01) * mean), vec3(0.22), vec3(2.0));
 }
 
 void fragment() {
@@ -152,6 +181,22 @@ void fragment() {
 		c *= mix(1.0, 0.80 + 0.40 * sn_noise(vec2(floor(row) * 3.7, floor(turn_ / 0.17 + floor(row) * 0.37) * 5.3)), (1.0 - bare) * tears * 0.7);      // no two blocks alike
 		c = mix(c, mix(vec3(0.055, 0.08, 0.055), vec3(0.15, 0.19, 0.10), fine), clamp(damp, 0.0, 1.0) * smoothstep(0.42, 0.60, mid * 0.6 + fine * 0.4) * 0.8 * tears);
 	}
+	vec3 lean = vec3(0.0);
+	if (rock > 0.0) {
+		vec3 b = pow(abs(normalize(v_mn)), vec3(5.0));
+		b /= b.x + b.y + b.z;
+		float smooth_ = tears * smoothstep(1.50, 1.60, v_m.y) * 0.45;      // her face keeps more of its polish
+		vec3 dx = dFdx(v_o);
+		vec3 dy = dFdy(v_o);
+		vec3 great = rock_at(v_o / rock_size.x + 0.31, dx / rock_size.x, dy / rock_size.x, b, 0.0, vec3(0.137, 0.107, 0.088), 1.0, lean);      // (over its own mean: only its structure, never its brown)
+		vec3 small = vec3(1.0);
+		float seen = smoothstep(0.30, 0.12, px * (1.0 + 1.3 * cliff) / rock_size.y * 4.3);
+		if (seen > 0.0) {
+			small = mix(vec3(1.0), rock_at(v_o / rock_size.y + 0.77, dx / rock_size.y, dy / rock_size.y, b, 1.0, vec3(0.227, 0.199, 0.181), 0.8 * near * seen, lean), seen);
+		}
+		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * (1.0 - smooth_));
+		lean *= rock * (1.0 - smooth_);
+	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
@@ -229,6 +274,9 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 + weathered * 1.2) * (1.0 - d * 0.6) * near, det));
+	if (rock > 0.0) {
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * lean / max(length(MODEL_MATRIX[0].xyz), 0.001), 0.0)).xyz * 1.5 * (1.0 - d * 0.5));
+	}
 	if (cliff > 0.0) {
 		// In the shade every ledge still turns toward the sky or away from it.
 		vec3 turned = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

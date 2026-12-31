@@ -10,7 +10,7 @@ uniform float strength = 2.6;
 void fragment() {
 	vec2 q = vec2(UV.x * 0.9, UV.y * 0.55 - TIME * 0.10 * (0.4 + COLOR.r));
 	vec2 bend = vec2(sn_noise(q * 0.9), sn_noise(q * 0.9 + 7.0)) - 0.5;
-	float px = fwidth(UV.y);
+	float px = max(fwidth(UV.x), fwidth(UV.y));      // it may lie across the view as well as along it
 	float a = abs(sn_noise(q * 1.1 + bend * 1.5) - 0.5);
 	float b = abs(sn_noise(q * 2.7 + bend * 2.0 + 11.0) - 0.5);
 	float seam = max(1.0 - smoothstep(0.0, 0.10, a), (1.0 - smoothstep(0.0, 0.07, b)) * 0.7 * smoothstep(0.8, 0.2, px));
@@ -18,6 +18,7 @@ void fragment() {
 	// Seen low and from afar the plates are finer than a pixel: long slow streaks along the flow stand in for them.
 	float far = smoothstep(0.35, 1.5, px);
 	float streak = smoothstep(0.30, 0.75, sn_noise(vec2(UV.x * 0.55, UV.y * 0.035 - TIME * 0.006)));
+	streak = mix(streak, sn_noise(vec2(UV.y * 0.09 - TIME * 0.02, 4.0)), smoothstep(0.4, 1.2, fwidth(UV.x)));
 	float plates = mix(max(seam, skin * 0.8), 0.22 + 0.45 * streak, far);
 	float hot = clamp(plates * (0.25 + 0.75 * COLOR.g) + COLOR.g * COLOR.g * 0.45, 0.0, 1.0) * smoothstep(0.0, 0.35, COLOR.r);
 	float grain = mix(sn_noise(UV * 3.1), 0.5, smoothstep(0.08, 0.3, px));

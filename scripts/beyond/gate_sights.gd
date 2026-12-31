@@ -865,10 +865,10 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	fell.name = "FallenHead"
 	fell.mesh = load(DIR % "wonder_weeper_fallen")
 	var old: ShaderMaterial = stone("shimmer").duplicate()      # dry and chipped: it has lain here far longer than she has stood
-	for v: Array in [["base", Color(0.56, 0.53, 0.54)], ["band", Color(0.40, 0.37, 0.41)], ["deep", Color(0.05, 0.04, 0.05)], ["bed_size", 1.2], ["lichen", 0.7], ["cracked", 1.0], ["weathered", 0.6], ["buried", 1.5], ["dust", Color(0.11, 0.14, 0.08)], ["dust_amount", 0.8]]:
+	for v: Array in [["base", Color(0.56, 0.53, 0.54)], ["band", Color(0.40, 0.37, 0.41)], ["deep", Color(0.05, 0.04, 0.05)], ["bed_size", 1.2], ["rock_size", Vector2(5.0, 1.6)], ["lichen", 0.4], ["cracked", 1.0], ["weathered", 0.6], ["buried", 1.5], ["dust", Color(0.11, 0.14, 0.08)], ["dust_amount", 0.8]]:
 		old.set_shader_parameter(v[0], v[1])
 	fell.material_override = old
-	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.75) * Basis(Vector3.RIGHT, 0.6)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
+	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.42) * Basis(Vector3.RIGHT, 0.62)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
 	fell.visibility_range_end = 300.0
 	add_child(fell)
 	_solid.append_array(fell.transform * (load(DIR % "wonder_weeper_fallen_shape") as ConcavePolygonShape3D).get_faces())
@@ -969,7 +969,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	glow.light_specular = 0.6
 	add_child(glow)
 	glow.look_at_from_position(gate + out * Vector3(92.0, 105.0, -392.0), gate + out * Vector3(10.0, 12.0, -90.0))
-	_by_hour.append([glow, 0.0, 14.0])
+	_by_hour.append([glow, 0.0, 6.0])
 	# Low mist over the banks.
 	for q: Array in [[-1.1, -1.0, 0.75, 0.10], [0.9, -1.3, 0.8, 0.10], [-2.0, -0.4, 0.9, 0.12], [1.5, -0.4, 0.7, 0.10], [-0.2, -1.6, 0.8, 0.08]]:
 		_gleam(she * Vector3(q[0], 0.06, q[1]), size * float(q[2]), Color(0.62, 0.72, 0.95), q[3], true)
