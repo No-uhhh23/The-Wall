@@ -178,21 +178,27 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	qm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # and none in your face
 	qm.distance_fade_min_distance = 2.0
 	qm.distance_fade_max_distance = 12.0
-	var g2 := Gradient.new()
-	g2.set_color(0, Color(1, 1, 1, 1))
-	g2.set_color(1, Color(1, 1, 1, 0))
-	var rt := GradientTexture2D.new()
-	rt.gradient = g2
-	rt.fill = GradientTexture2D.FILL_RADIAL
-	rt.fill_from = Vector2(0.5, 0.5)
-	rt.fill_to = Vector2(0.5, 0.0)
-	rt.width = 64
-	rt.height = 64
+	var rt := _wisp()
 	qm.albedo_texture = rt
 	q.material = qm
 	mist.draw_pass_1 = q
 	mist.skin = qm
 	root.add_child(mist)
+
+
+## A torn wisp, white on nothing.
+static func _wisp() -> ImageTexture:
+	var n := FastNoiseLite.new()
+	n.seed = 5
+	n.frequency = 0.045
+	n.fractal_octaves = 4
+	var im := Image.create_empty(64, 64, true, Image.FORMAT_LA8)
+	for y in 64:
+		for x in 64:
+			var r := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			im.set_pixel(x, y, Color(1, 1, 1, pow(clampf(1.0 - r, 0.0, 1.0), 0.9) * smoothstep(-0.45, 0.5, n.get_noise_2d(x, y * 1.6))))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 
 ## Out for five seconds, still, and thinner again: thirteen seconds a breath. As grey as the hour allows.
@@ -213,7 +219,7 @@ class MawBreath:
 				_day = clampf(w.environment.fog_light_color.srgb_to_linear().get_luminance() * w.environment.fog_light_energy * 2.2, 0.10, 1.0)
 		var breath := pow(0.5 + 0.5 * sin(_t * TAU / 13.0), 1.5)
 		speed_scale = 0.45 + 1.1 * breath
-		skin.albedo_color = Color(0.40 * _day, 0.45 * _day, 0.52 * _day, 0.035 + 0.05 * breath)
+		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.13 + 0.12 * breath)
 
 # ------------------------------------------------------------------ the way in
 

@@ -123,21 +123,24 @@ def great(x, y, d):
     m = maw.mass(x, y)
     into = np.sign(x) * d * .8                      # its sides show the same broken blocks as its front
     front = m + piece(x + into, y, False) * ss(0., 9., m) - 3.6 * ss(0., 9., m) - 2.5 * (1 - ss(0., 5., m))
-    v = (d - front) * .75
+    cl, jl, _ = maw.columns(x + into * .5, y, 15., 36., 9)                # the tall square columns, stacked block on block
+    front = front + (cl * 4.6 - jl * 2.6) * ss(4., 16., m)
+    v = (d - front) * .7
     dd = d - np.clip(at(F, x, y) + .6, 0., 14.)      # before the plain face as it really lies
     b, jb, _ = maw.columns(d * 1.1 + 400. + 50. * np.sign(x), y, 9., 15., 3)
     b2, _, _ = maw.columns(x * 1.0 + 700., y, 8., 13., 4)
     # A funnel: it narrows to the cave's own mouth all the way in, down broken steps no two of which are as deep.
     u = (dd + b * 3.2 + b2 * 2.6) / 6.5
-    deep = np.clip(6.5 * (np.floor(u) + ss(.45, .95, u - np.floor(u))) / 33., 0., 1.25)
-    join = ss(.5, 6., dd)
-    deep = (deep * .8 + .2 * np.clip(dd / 33., 0., 1.2)) * join
+    # Behind the brim it is hollow at once, so that the splinters stand free before the dark.
+    deep = np.clip(6.5 * (np.floor(u) + ss(.45, .95, u - np.floor(u))) / 20., 0., 1.1)
+    deep = np.maximum(deep * .7 + .3 * np.clip(dd / 20., 0., 1.1), 1e-6) ** .4 * ss(.3, 3.5, dd)
     shut = -7. * (1 - ss(2., 9., dd)) * ss(88., 97., y)              # over the cave's mouth it closes at the back
     half = (maw.cave_half(y) + .9) * (1 - np.minimum(deep, 1.)) + maw.hole_half(y) * deep + shut
     mid = maw.cave_mid(np.minimum(y, 95.)) * (1 - np.minimum(deep, 1.)) + maw.hole_mid(y) * np.minimum(deep, 1.)
     torn = ss(3., 12., d) * ss(-2., 16., y)
     e = np.abs(x - mid) - half + (b * 1.6 + b2 * 1.4 - jb * 1.2) * torn
     v = np.maximum(v, -e * .6)
+    v = np.maximum(v, -(maw.cleft(x, y) + b * 2.2 + b2 * 1.4 - jb * .8) * .8 - 30. * (dd < .5))
     fade = ss(6., 12., d)
     c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
     s = maw.spikes(x, y, d) - (c * .3 - jc * .3) * fade
@@ -219,13 +222,20 @@ def tile(k):
     o = .63 + (o - .63) * (.45 + .55 * keep[:, 0])
     if MAW:      # it keeps its own dark at any hour: the deeper in, the blacker
         keep[:] = 1.
-        o = .63 + (o - .63) * 1.
+        o = np.clip(.60 + (o - .63) * 1.35, 0, 1)
         side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
         ring = np.clip((np.abs(x - maw.hole_mid(y)) - 5.) / (maw.hole_half(y) - 3.), 0, 1)      # 0 at the way in, 1 at the brim
-        black = (1 - np.clip(.42 * d / 31. + .64 * ring ** 1.25, 0, 1)) * (1 - ss(-2., 12., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
+        black = (1 - ss(9., 24., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
         throat = (1 - ss(4., 20., np.abs(x))) * (1 - ss(5., 18., d)) * (1 - ss(95., 125., y))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
-        c = c * ((1 - .86 * black) * (1 - .93 * throat))[:, None] * (.52 + .48 * ss(60., 150., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        c = c * ((1 - .95 * black) * (1 - .93 * throat))[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
+        spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light
+        c = c * (1 - .8 * near * (1 - spike))[:, None] * (1 + spike[:, None] * np.array([1.15, 1.0, .72]))
         o = o * (1 - .6 * black) * (1 - .8 * throat)
+    # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
+    tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
+    rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone
+    c = c * (1 - .16 * tone[:, None]) * (1 + tone[:, None] * np.array([-.02, .05, -.10])) * (1 + rust[:, None] * np.array([.30, .10, -.22]))
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:

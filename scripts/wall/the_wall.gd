@@ -108,6 +108,7 @@ var _rockfall_timer := 8.0
 var _falling: Array = []     # {node, vel, spin}
 var _sync_timer := 0.0
 var _mist_mat: ShaderMaterial
+var _bank_mat: ShaderMaterial
 var _sun: DirectionalLight3D
 ## Every rock_material() in use (the side ridges, the Wallwood): they follow the sun too.
 static var _kin: Array = []
@@ -449,6 +450,11 @@ func sync_with_scene() -> void:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
 		_mist_mat.set_shader_parameter("haze_color", haze)
+	if _bank_mat:      # (greyer than that mist: it lies in the great maw's shade)
+		var hue := Color(haze.r, haze.g, haze.b) * (1.0 / maxf(haze.get_luminance(), 0.01))
+		_bank_mat.set_shader_parameter("cloud_color", Color(0.33, 0.37, 0.41).lerp(hue * 0.36, 0.6) * k)
+		_bank_mat.set_shader_parameter("lit_color", Color(0.56, 0.60, 0.63).lerp(hue * 0.59, 0.6) * k)
+		_bank_mat.set_shader_parameter("haze_color", haze)
 	if _storm:
 		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.75 if scene_fog else 0.00035, 0.9 if scene_fog else 0.6, air)
 
@@ -774,6 +780,31 @@ func _build_foot_mist() -> void:
 		mi.name = "FootMist%d" % layer
 		mi.mesh = mesh
 		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		await Pace.rest("wall: foot mist")
+	if is_nan(fissure_x):
+		return
+	# On both sides of the great maw it lies high and thick, at any hour.
+	_bank_mat = m.duplicate()
+	_bank_mat.set_shader_parameter("density", 1.0)
+	_bank_mat.set_shader_parameter("coverage", 0.30)
+	_bank_mat.set_shader_parameter("scale", 0.017)
+	_bank_mat.set_shader_parameter("edge_fade", 0.42)
+	_bank_mat.set_shader_parameter("soft", 9.0)
+	_bank_mat.set_shader_parameter("near_fade", 45.0)
+	for layer in 2:
+		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -14.0, 44.0 + layer * 14.0, 0.0, 0.0, 12).surface_get_arrays(0)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for k in vs.size():
+			vs[k].z += lerpf(Rockfall.face(vs[k].x), Rockfall.face(80.0), smoothstep(110.0, 60.0, absf(vs[k].x))) - Rockfall.FACE + 16.0 - layer * 9.0
+		arr[Mesh.ARRAY_VERTEX] = vs
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.name = "MawBank%d" % layer
+		mi.mesh = mesh
+		mi.material_override = _bank_mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		await Pace.rest("wall: foot mist")

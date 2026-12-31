@@ -15,12 +15,12 @@ static var _set := {}
 
 ## Where the rock stands at x: before the plain face round the fissure, on the great columns (tools/wall/maw.py, mass()).
 static func face(x: float) -> float:
-	return FACE + 27.0 * beside(x)
+	return FACE + 33.0 * beside(x)
 
 
-## 1 at the fissure, 0 where the plain Wall begins: sooner to the west, where the crack with the altar is (Secrets).
+## 1 at the fissure, 0 where the plain Wall begins, and in the gully to the crack with the altar (Secrets; maw.py, cleft()).
 static func beside(x: float) -> float:
-	return 1.0 - (smoothstep(66.0, 142.0, x) if x > 0.0 else smoothstep(54.0, 80.0, -x))
+	return (1.0 - smoothstep(92.0, 148.0, absf(x))) * (1.0 - 0.28 * (1.0 - smoothstep(48.0, 100.0, absf(x)))) * smoothstep(7.0, 12.0, absf(x + 95.0))
 
 
 ## Where it came down, about every 20 m: [[place, size 0..1], ...]. Greatest beside the fissure.

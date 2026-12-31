@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+
+## WIP: the great maw round the fissure (branch claude/project-thread-8ggvvd)
+Third shape, close to Noah's picture: `tools/wall/maw.py` (`mass`, `steps`, `hole_half`, `cleft`, `SPIKES`) and `great()` in
+`carve_foot.py`. The Wall sinks in blocks over 90 m, behind the brim it is hollow and black at once, the splinters stand free.
+`Rockfall.beside/face`, `Rise.scree` and `tp_scree` follow `mass()`: change them together. The gully at x -95 leads to the
+Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dressing.gd. After a change: dump_face, carve_foot
+(maw, foot, high), pack_foot. Not done yet: tests, collision and camera in the hollow, the walk to the altar, critic.
+
 ## Round hills beyond (Dec 31, thread "Build the new giant fissure")
 
 - Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.

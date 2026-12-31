@@ -35,29 +35,39 @@ def columns(x, y, wide=13., tall=34., k=0):
     return out, 1 - np.minimum(up, .35 + .65 * cross), n
 
 def mass(x, y, bent=True):
-    """How far the great columns stand out before the face: each column its own depth and its own broken top."""
+    """How far the great columns stand out before the face: each column its own depth and its own broken top. They
+    stand farthest out some hundred metres to either side, and from there each block lies deeper than the last."""
     i = np.floor((x + .035 * y) / 15.)
-    top = 186. + 70. * (rnd(i, 21) * 2 - 1) - .45 * np.abs(x)
-    side = 1 - np.where(x > 0, ss(66., 142., x + 14. * (rnd(i, 22) - .5)), ss(54., 80., -x + 6. * (rnd(i, 22) - .5) - .22 * np.clip(y - 40., 0, 200)))      # (to the west is the crack with the altar)
-    own = 1 - .26 * rnd(i, 23)
-    return 33. * side * own * (1 - .6 * sink(x, y) * bent) * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
+    top = 196. + 70. * (rnd(i, 21) * 2 - 1) - .4 * np.abs(x)
+    side = 1 - ss(90., 146., np.abs(x) + 12. * (rnd(i, 22) - .5))
+    own = 1 - .20 * rnd(i, 23)
+    return 42. * side * own * (1 - .56 * steps(x, y) * bent) * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
+
+def steps(x, y):
+    """sink(), block by block, so that it goes down in steps."""
+    i = np.floor((x + .035 * y) / 15.); j = np.floor(y / 31. + rnd(i, 24))
+    return .7 * sink((i + .5) * 15. - .035 * y, (j + .5 - rnd(i, 24)) * 31.) + .3 * sink(x, y)
+
+def cleft(x, y):
+    """Below 0: the gully that leads in to the crack with the altar (Secrets, whispering_crack), at x -95."""
+    return np.maximum(np.abs(x + 95. - .12 * np.maximum(y - 8., 0.)) - 10. + .24 * np.maximum(y, 0.), y - 34.)
 
 def hole_mid(y): return -1. + 5.5 * np.sin(y * .031 + .4) * ss(20., 90., y) + 2.2 * np.abs(((y / 17.) % 2) - 1) * 2 - 2.2
 def hole_half(y):
     """Where the funnel begins at the front: widest a third of the way up, drawn together slowly into the crack above."""
-    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 120, 145, 175, 210, 262], [32, 34, 42, 49, 47, 40, 32, 24.5, 18, 13.5, 11, 9.5])
+    q = np.interp(y, [-10, 0, 14, 32, 54, 76, 98, 118, 134, 148, 158, 262], [36, 40, 47, 51, 48, 42, 34, 24, 14, 4.5, -3, -8])
     return q + 1.5 * (np.abs((y / 7.3) % 2 - 1) - .5) * ss(0., 20., y)
 
 def sink(x, y):
-    """The face itself bends inward over some thirty metres before the funnel: 0 far off, 1 at its brim."""
-    return 1 - ss(-6., np.where(x > 0, 62., 34.), np.abs(x - hole_mid(y)) - hole_half(y))
+    """The face itself bends inward over some ninety metres before the funnel: 0 far off, 1 at its brim."""
+    return 1 - np.clip((np.hypot(np.maximum(np.abs(x - hole_mid(y)) - np.maximum(hole_half(y), 0.), 0), .8 * np.maximum(y - 150., 0)) + 2.) / 88., 0, 1)
 
 # The giants. Base (inside the rock beside the opening), tip, thickness, how flat, how much of it still stands.
 SPIKES = [
-    ((-58., 118., 24.), (0., 66., 43.), 19., .6, 1.),
-    ((66., 104., 24.), (9., 58., 45.), 18., .6, 1.),
-    ((-58., 17., 24.), (-6., 47., 45.), 17., .6, 1.),
-    ((74., 4., 24.), (12., 31., 46.), 16., .6, 1.),
+    ((-62., 122., 26.), (0., 66., 50.), 21., .6, 1.),
+    ((68., 108., 26.), (9., 56., 52.), 21., .6, 1.),
+    ((-62., 22., 26.), (-7., 48., 50.), 17., .6, 1.),
+    ((74., 8., 26.), (13., 34., 50.), 16., .6, 1.),
     ((68., 66., 24.), (22., 57., 38.), 12., .65, .62),
     ((-58., 76., 22.), (-19., 77., 36.), 11., .65, .66),
     ((-28., 146., 24.), (-5., 98., 37.), 9., .65, 1.),
@@ -72,6 +82,7 @@ def _splinters():
     """Every giant is a sheaf of slabs split off one another, one longer than the next; small ones bristle round the rim."""
     r = np.random.default_rng(77); made = []
     for a, b, th, flat, cut in SPIKES:
+        th = th * .88      # slim: the dark stands between them
         a, b = np.array(a), np.array(b); ax = b - a; L = np.linalg.norm(ax); ax = ax / L
         v = np.cross(ax, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, ax)
         made.append((a, ax, L, th * .7, th * flat * .7, cut, r.uniform(-.25, .25)))
