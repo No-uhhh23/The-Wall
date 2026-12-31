@@ -56,7 +56,7 @@ static func draw_harbour_gate(tm: TownMesh, h: Callable) -> void:
 			J.cloth(tm, 5, 14, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_cream"][k * 2 + (1 if s > 0.0 else 0)], 0, Vector2(1.1, 3.6), func(u: float, v: float) -> Vector3:
 				return Vector3(x + s * 0.3, tall - 0.25 - u * (1.15 - v * 0.5) - v * v * 1.3, z) + Vector3(s * (0.15 + v * 2.6), 0, 0.30 * sin(v * 7.0 + u + k * 2.0) * v), "rb")
 	# straight on through it: a hulk laid up on the quay, stripped of all but her masts, still flying the harbour's colours
-	var m: Vector3 = tm.xf.affine_inverse() * Kit.on(h, c.x + 27.0, c.y - 14.0)
+	var m: Vector3 = tm.xf.affine_inverse() * Kit.on(h, c.x + 31.0, c.y - 23.0)
 	Kit.limb(tm, [m - Vector3(0, 0.5, 0), m + Vector3(0.1, 9.0, 0), m + Vector3(0.0, 19.0, 0.1), m + Vector3(0.15, 27.0, 0)], 0.62, 0.2, "timber_old", 5060, 14, 0.04, 0.4)
 	tm.add_shape(TownMesh.cyl_shape(0.6, 6.0), Transform3D(Basis(), m + Vector3(0, 2.5, 0)), "timber")
 	for q in 3:
@@ -325,6 +325,38 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 			Kit.limb(tm, [on + Vector3(-1.1, 0.17, 0.2 * q), on + Vector3(0, 0.18, 0), on + Vector3(1.2, 0.17, r.randfn(0, 0.4))], 0.19, 0.18, "timber_old", 5815 + q, 10, 0.05, 0.1)
 		else:
 			J.beam(tm, on + Vector3(-0.45, 0.17, 0), on + Vector3(0.45, 0.17, r.randfn(0, 0.3)), 0.4, 0.34, "timber", 5815 + q, {"arris": 0.06})
+	# the next one: a keel laid and her ribs stood up, shored, under a crane of her own
+	tm.push(Transform3D(Basis(Vector3.UP, 0.5), by.call(-35.0, -27.0) + Vector3(0, 5.1, 0)))
+	Shipwright.hull(tm, r, Transform3D(), 24.0, 7.4, 4.4, {"skin": "", "lining": "", "n": 14, "strakes": 8, "ribs": 15, "sheer": 1.7, "beam": "timber", "rail": 0.17})
+	for q in 6:
+		var z := -8.5 + q * 3.4
+		for s: float in [-1.0, 1.0]:
+			var on := Shipwright.hull_at(z / 12.0, 0.4, s, 24.0, 7.4, 4.4, 1.7)
+			J.beam(tm, Vector3(on.x + s * 2.6, -5.4, z), on, 0.24, 0.24, "timber_old", 5830 + q * 2 + int(s), {"arris": 0.04})
+		Stones.block(tm, Vector3(0, -4.85, z), Vector3(1.3, 0.9, 0.9), "ancient_cut", Vector3(0, q * 3.0, 0), 4, 0.08)
+		tm.add_shape(TownMesh.box_shape(Vector3(4.6, 4.6, 0.5)), Transform3D(Basis(), Vector3(0, -2.6, z)), "timber")
+	for q in 2:      # her first two planks a side
+		for s: float in [-1.0, 1.0]:
+			for n in 8:
+				J.beam(tm, Shipwright.hull_at(-0.84 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), Shipwright.hull_at(-0.63 + n * 0.21, 0.78 - q * 0.12, s, 24.0, 7.6, 4.5, 1.7), 0.5, 0.08, "timber", 5845 + n, {"arris": 0.012})
+	var peak := Vector3(1.0, 8.5, 3.0)
+	for q: Vector3 in [Vector3(8.0, -5.4, -1.0), Vector3(8.0, -5.4, 7.0), Vector3(-7.4, -5.4, 3.0)]:
+		Kit.limb(tm, [q, q.lerp(peak, 0.5), peak], 0.24, 0.15, "timber_old", 5860 + int(q.z), 10, 0.07, 0.2)
+	Kit.rope(tm, peak, peak - Vector3(0, 6.6, 0), 0.0, 0.035)
+	J.beam(tm, peak + Vector3(-1.6, -6.8, 0), peak + Vector3(1.8, -6.7, 0.2), 0.36, 0.3, "timber", 5866, {"arris": 0.05})
+	tm.pop()
+	for q: Vector2 in [Vector2(-46.0, 5.0), Vector2(-16.0, 24.0)]:      # work going on: horses with planks over them, a barrel, a fire with a pitch pot
+		tm.push(Transform3D(Basis(Vector3.UP, q.x), by.call(q.x, q.y)))
+		for z: float in [-1.3, 1.3]:
+			J.beam(tm, Vector3(-0.8, 0.8, z), Vector3(0.8, 0.8, z), 0.14, 0.14, "timber_old", 5870)
+			for s: float in [-1.0, 1.0]:
+				J.beam(tm, Vector3(s * 0.85, -0.2, z + 0.2), Vector3(s * 0.6, 0.8, z), 0.1, 0.1, "timber_old", 5872 + int(s))
+		for n in 3:
+			J.plank(tm, Vector3(-0.5 + n * 0.48, 0.92, r.randfn(0, 0.2)), Vector3(0.42, 0.09, 4.6), "timber", 5875 + n, {"arris": 0.012})
+		F.barrel(tm, Vector3(2.1, 0, 0.6))
+		F.crate(tm, Vector3(2.4, 0, -0.7), 0.8, 20.0)
+		TownProps.campfire(tm, Vector3(-3.4, 0, 0.4))
+		tm.pop()
 	var post: Vector3 = by.call(-27.0, 21.5)
 	Kit.limb(tm, [post - Vector3(0, 0.4, 0), post + Vector3(0, 0.7, 0), post + Vector3(0.05, 1.35, 0)], 0.24, 0.2, "timber_old", 5822, 12, 0.05, 0.2)
 	for q in 4:
@@ -365,6 +397,9 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 
 
 static func finish_shipyard(root: Node3D, reach: Reach) -> void:
+	for q: Vector2 in [Vector2(-46.0, 5.0), Vector2(9.6, 14.5)]:
+		var on := ReachPlaces.at("shipyard") + q
+		root.add_child(TownFx.smoke(Vector3(on.x, ReachShape.ground(on.x, on.y) + 1.2, on.y)))
 	var c := ReachPlaces.at("shipyard")
 	var gate := Vector2(c.x - 15.0, ReachShape.road(c.x - 15.0) + 5.0)
 	Carving.place(Carving.post(root, Vector3(gate.x, ReachShape.ground(gate.x, gate.y) - 0.05, gate.y), 150.0, "The Last Shipyard"), "The Last Shipyard", Vector3(c.x, 0, c.y))
@@ -578,6 +613,10 @@ static func draw_kites(tm: TownMesh, h: Callable) -> void:
 		for q in 3:      # weights on the feet
 			Stones.block(tm, at + Vector3(r.randfn(0, 0.8), 0.12, r.randfn(0, 0.8)), Vector3(0.42, 0.3, 0.36), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 4, 0.15)
 		tm.add_shape(TownMesh.cyl_shape(0.75, 1.1), Transform3D(Basis(), at + Vector3(0, 0.5, 0)), "timber")
+	# a tent, a cart of cane and cloth, a fire: people come out here for the day
+	Camps._patch_awning(tm, Kit.on(h, c.x + 11.0, c.y + 2.0), J.dice(6101))
+	Yard._cart(tm, Kit.on(h, c.x + 14.5, c.y + 7.5), 40.0, J.dice(6102))
+	TownProps.campfire(tm, Kit.on(h, c.x + 7.5, c.y + 0.5))
 	# a line of kites waiting to be mended, between the winches
 	for s: float in [-1.0, 1.0]:
 		var p := Kit.on(h, c.x + s * 3.4, c.y + 5.0, -0.3)
@@ -607,6 +646,10 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 		var face := Basis.looking_at(up.normalized(), Vector3.UP)
 		tm.push(Transform3D((face * Basis(Vector3.RIGHT, 0.5)).scaled_local(Vector3.ONE * (2.5 + 0.35 * (k % 3))), up))
 		_kite(tm, k)
+		var dyes := ["fresh_red", "fresh_gold", "fresh_teal", "fresh_cream", "fresh_orange"]
+		for s in 2:      # and streamers, three times as long as it is wide
+			J.cloth(tm, 2, 26, dyes[(k + s * 2) % 5], 0, Vector2(0.4, 9.0), func(u: float, v: float) -> Vector3:
+				return Vector3((s - 0.5) * 0.5 + (u - 0.5) * 0.34 * (1.0 - 0.5 * v) + 0.7 * sin(v * 6.0 + s + k) * v, -1.2 - v * 7.5, 0.5 + 0.6 * sin(v * 9.0 + k + s * 1.3) * v + v * 1.6), "lrb")
 		tm.pop()
 		var n := Node3D.new()
 		n.name = "Kite%d" % k
@@ -682,6 +725,22 @@ static func _wreck(tm: TownMesh, h: Callable, name: String, lean: float, turn: f
 		var z := 1.2 + k * 1.05
 		var half := absf(Shipwright.hull_at(z / (LONG * 0.5), 0.08, 1.0, LONG, WIDE, DEEP, SHEER).x)
 		J.plank(tm, Vector3(r.randfn(0, 0.1), -0.55 + 0.012 * z * z, z), Vector3(half * 1.95, 0.12, 0.98), "timber", seed_value + 40 + k, {"arris": 0.02})
+	for k in 70:      # the orchard is taking her: ivy up her side from the grass, in tongues
+		var s := -1.0 if k % 2 else 1.0
+		var t := 0.04 + 0.86 * fposmod((k / 14) * 0.618 + 0.13, 1.0) + r.randfn(0, 0.022)
+		var v := 0.86
+		var top := clampf(0.10 + 0.13 * (k / 14 % 3) + absf(r.randfn(0, 0.2)), 0.05, 0.8)
+		while v > top:
+			v -= r.randf_range(0.010, 0.022)
+			t += r.randfn(0, 0.0035)
+			var on := Shipwright.hull_at(clampf(t, -0.05, 0.96), v, s, LONG, WIDE, DEEP, SHEER)
+			for n in 2:
+				var m := on + Vector3(s * r.randf_range(0.04, 0.14), r.randfn(0, 0.08), r.randfn(0, 0.16))
+				var w := r.randf_range(0.09, 0.19)
+				var dye := "ivy_old" if (n + k) % 5 else "ivy"
+				var out := Vector3(s * 0.08, 0, 0)
+				tm.tri(m - Vector3(0, 0, w), m + Vector3(0, w * 0.9, 0) + out, m + Vector3(0, 0, w), dye, [], [])
+				tm.tri(m - Vector3(0, 0, w), m + Vector3(0, 0, w), m - Vector3(0, w * 1.3, 0) + out, dye, [], [])
 	for k in 12:      # torn planks, sprung out from her side
 		var s := -1.0 if k % 2 else 1.0
 		var on := Shipwright.hull_at(-0.02 - 0.03 * (k % 3), 0.12 + 0.13 * (k / 2), s, LONG, WIDE, DEEP, SHEER)
@@ -807,7 +866,7 @@ static func _mill(tm: TownMesh, h: Callable, k: int) -> void:
 static func _field(tm: TownMesh, h: Callable, k: int) -> void:
 	var c := ReachPlaces.at(["mill_a", "mill_b", "mill_c"][k])
 	var r := J.dice(6440 + k)
-	var mid := c + Vector2(23.0, 0.0)
+	var mid := c + Vector2(-25.0, -14.0 * signf(float(ReachPlaces.SPOTS[["mill_a", "mill_b", "mill_c"][k]][1])))      # beside the way up
 	var half := Vector2(11.0, 8.0)
 	for row in 26:
 		for i in 34:
@@ -978,7 +1037,7 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 static func finish_beacon(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("beacon")
 	var y := ReachShape.ground(c.x, c.y)
-	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.60, 0.28), 15.0, 60.0).omni_attenuation = 0.7
+	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.60, 0.28), 9.0, 34.0)
 	# its shine, seen from the far end of the Long Walk
 	var halo := MeshInstance3D.new()
 	halo.name = "Halo"

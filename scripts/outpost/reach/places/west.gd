@@ -326,6 +326,7 @@ static func draw_kindled(tm: TownMesh, h: Callable) -> void:
 	var c := ReachPlaces.at("kindled")
 	var low := Towers._in(tm, h, c, 0.0)
 	var r := J.dice(4830)
+	tm.push(Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3(0, -0.1, 0)))
 	for ring in 3:      # a stepped hearth
 		var n := 12 - ring * 2
 		for k in n:
@@ -338,10 +339,11 @@ static func draw_kindled(tm: TownMesh, h: Callable) -> void:
 	for k in 3:
 		tm.flame(Vector3(cos(k * 2.1) * 1.25, 0.95, sin(k * 2.1) * 1.25), 0.3, 0.5)
 	const TOP := 5.6
-	J.turned(tm, Vector3(0, 0.75 + TOP, 0), [Vector2(0.0, 0.0), Vector2(0.42, 0.02), Vector2(0.3, 0.2), Vector2(0.24, 0.5), Vector2(0.36, 0.72), Vector2(0.78, 0.94), Vector2(0.86, 1.02), Vector2(0.7, 0.98), Vector2(0.0, 0.86)], 26, "verdigris")
+	J.turned(tm, Vector3(0, 0.75 + TOP, 0), [Vector2(0.0, 0.0), Vector2(0.42, 0.02), Vector2(0.3, 0.2), Vector2(0.24, 0.5), Vector2(0.36, 0.72), Vector2(1.05, 0.98), Vector2(1.18, 1.1), Vector2(0.98, 1.04), Vector2(0.0, 0.86)], 26, "verdigris")
 	for k in 2:
-		tm.flame(Vector3(0.18 - k * 0.36, 1.6 + TOP, 0), 0.95, 2.1 + k * 0.3)
+		tm.flame(Vector3(0.30 - k * 0.60, 1.6 + TOP, 0.1 * k), 1.75, 3.6 + k * 0.7)
 	tm.add_shape(TownMesh.cyl_shape(2.2, 1.1), Transform3D(Basis(), Vector3(0, 0.4, 0)), "stone")
+	tm.pop()
 	for k in 13:      # thirteen tall stones stand round it: the first Kindled
 		var a := TAU * k / 13.0 + 0.36
 		tm.push(Transform3D(Basis(Vector3.UP, -a - PI * 0.5), Vector3(cos(a) * 15.5, float(low.call(cos(a) * 15.5, sin(a) * 15.5)) - 0.2, sin(a) * 15.5)))
@@ -371,7 +373,7 @@ static func finish_kindled(root: Node3D, reach: Reach) -> void:
 	candles.commit(root, "Candles", false)
 	var from := Vector2(c.x + 12.0, c.y - 13.5)
 	Carving.place(Carving.stone(root, Vector3(from.x, ReachShape.ground(from.x, from.y) - 0.05, from.y), 140.0, "Kindled's Row"), "Kindled's Row", Vector3(c.x, 0, c.y))
-	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 7.8, c.y), Color(1, 0.62, 0.3), 5.0, 28.0)
+	TownFx.light(root, Vector3(c.x, ReachShape.ground(c.x, c.y) + 11.0, c.y), Color(1, 0.58, 0.26), 15.0, 42.0)
 
 
 # ---------------------------------------------------------------- the climbers' cairns
@@ -441,6 +443,29 @@ static func draw_vigil(tm: TownMesh, h: Callable) -> void:
 			0, 1: W.candle(tm, at + Vector3(0, 0.01, 0), r.randf_range(0.08, 0.24), false)
 			2: tm.herb(["daisy", "bells", "flowers"][r.randi() % 3], at, r.randf_range(0.7, 1.1), r.randf() * TAU, Color(0.95, 0.9, 0.85))
 			3: Stones.block(tm, at + Vector3(0, 0.06, 0), Vector3(0.4, 0.2, 0.32), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 2, 0.15)
+	for k in 130:      # a hundred small lights, thickest right before it
+		var a := PI * 0.5 + r.randfn(0, 0.55)
+		var rad := 9.4 + absf(r.randfn(0, 1.9))
+		W.candle(tm, Kit.on(h, c.x + cos(a) * rad, c.y - 1.0 + sin(a) * rad, 0.01), r.randf_range(0.10, 0.34), false)
+	for k in 9:      # those who came to kneel with it and stayed: cowled figures of the same stone, bowed, a light before each
+		var a: float = PI * 0.5 + [-0.95, -0.62, -0.38, 0.42, 0.66, 0.98, -0.78, 0.30, 0.80][k]
+		var rad: float = [13.0, 15.5, 12.6, 13.2, 16.0, 12.8, 18.5, 17.5, 19.0][k]
+		var p := Vector2(c.x + cos(a) * rad, c.y - 1.0 + sin(a) * rad)
+		tm.push(Transform3D(Basis(Vector3.UP, atan2(c.x - p.x, c.y - 3.0 - p.y)).scaled(Vector3.ONE * r.randf_range(1.25, 1.6)), Kit.on(h, p.x, p.y, -0.08)))
+		tm.push(Transform3D(Basis(Vector3.RIGHT, r.randf_range(0.10, 0.2)), Vector3.ZERO))
+		J.turned(tm, Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.66, 0.0), Vector2(0.64, 0.14), Vector2(0.52, 0.34), Vector2(0.45, 0.62), Vector2(0.43, 0.90), Vector2(0.36, 1.10), Vector2(0.20, 1.22), Vector2(0.0, 1.26)], 18, "ancient_statue")
+		tm.blob(Vector3(0, 0.20, 0.42), Vector3(0.44, 0.24, 0.52), "ancient_statue", 14, 8)      # the knees under the robe
+		tm.blob(Vector3(0, 0.80, 0.34), Vector3(0.36, 0.15, 0.26), "ancient_statue", 12, 7)      # sleeves, the hands in them
+		tm.blob(Vector3(0, 1.32, 0.16), Vector3(0.25, 0.30, 0.31), "ancient_statue", 16, 10)      # the cowl, and the dark in it
+		tm.blob(Vector3(0, 1.26, 0.33), Vector3(0.16, 0.19, 0.16), "ancient_dark", 12, 8)
+		tm.pop()
+		W.candle(tm, Vector3(0.3, 0.05, 1.15), 0.16, false)
+		W.candle(tm, Vector3(-0.2, 0.05, 1.25), 0.10, false)
+		tm.add_shape(TownMesh.cyl_shape(0.55, 1.5), Transform3D(Basis(), Vector3(0, 0.7, 0.1)), "stone")
+		tm.pop()
+	for k in 26:      # the way up to it, worn by knees
+		var p := Vector2(c.x + r.randfn(0, 0.3) + (k % 2 - 0.5) * 1.5, c.y + 11.0 + k * 0.72)
+		Stones.block(tm, Kit.on(h, p.x, p.y, -0.06), Vector3(r.randf_range(1.2, 1.7), 0.24, r.randf_range(0.9, 1.3)), "ancient_cut" if k % 4 else "stone_dark_cut", Vector3(r.randfn(0, 2), r.randfn(0, 9), r.randfn(0, 2)), 4, 0.1)
 	for ring in 2:      # the floor it knelt on, sunk and broken
 		var n := 22 + ring * 8
 		for k in n:
@@ -484,7 +509,7 @@ static func finish_vigil(root: Node3D, reach: Reach) -> void:
 	cs.position = at + Vector3(0, 11.5, -1)
 	body.add_child(cs)
 	root.add_child(body)
-	TownFx.light(root, at + Vector3(0, 5.2, 12.0), Color(1, 0.7, 0.4), 1.8, 14.0)
+	TownFx.light(root, at + Vector3(0, 5.2, 12.0), Color(1, 0.62, 0.32), 6.0, 17.0)
 	for e: Array in [[Vector3(-13, 11, 17), Color(1.0, 0.84, 0.62), 17.0], [Vector3(12, 15, 14), Color(0.70, 0.80, 1.0), 2.6]]:      # what the open sky and the pale road throw back at it: the sun is always behind it
 		var o := OmniLight3D.new()
 		o.position = at + e[0]
@@ -508,13 +533,13 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 	for q in 30:      # the kerb
 		var a := TAU * q / 30.0
 		var p := c + Vector2.from_angle(a) * 14.6
-		if absf(angle_difference(a, PI * 0.5 * south)) < 0.25:
+		if absf(angle_difference(a, PI * 0.5 * south)) < 0.40:
 			continue
 		var g := r.randf_range(0.7, 1.35)
 		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.24), Vector3(1.9, g, 0.8), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 5), 90.0 - rad_to_deg(a) + r.randfn(0, 6), r.randfn(0, 3)), 4, 0.12)
 	# the way in: two leaning uprights, a lintel longer than a cart, three steps up into the dark, and a door that is not quite shut
-	var foot := c + Vector2(0, 16.4 * south)
-	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 1.5), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
+	var foot := c + Vector2(0, 18.6 * south)
+	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 2.1), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
 	for s: float in [-1.0, 1.0]:
 		tm.push(Transform3D(Basis(Vector3.BACK, s * 0.07), Vector3(s * 1.45, 0, 0)))
 		Old.menhir(tm, 3.0, 4920 + k * 4 + int(s), (k * 2 + 1) % 11, false)
@@ -531,7 +556,7 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 		Stones.block(tm, Vector3(0, 0.08 + q * 0.32, -0.35 - q * 0.52), Vector3(2.5, 0.34 + 0.1 * q, 0.62), "ancient_cut", Vector3(0, r.randfn(0, 1.5), 0), 6, 0.06)
 	Stones.block(tm, Vector3(0, 0.75, -1.95), Vector3(2.5, 0.6, 0.7), "stone_dark_cut", Vector3.ZERO, 4, 0.06)
 	tm.box(Vector3(0, 1.7, -2.42), Vector3(2.4, 2.4, 0.08), "ancient_dark", Vector3.ZERO, false)
-	tm.box(Vector3(0.06, 1.85, -2.33), Vector3(0.16, 1.75, 0.06), "window", Vector3.ZERO, false)
+	tm.box(Vector3(0.06, 1.85, -2.33), Vector3(0.26, 1.75, 0.06), "window", Vector3.ZERO, false)
 	for s: float in [-1.0, 1.0]:      # its two leaves, a hand's breadth of light between them
 		tm.push(Transform3D(Basis(Vector3.UP, s * -0.30), Vector3(s * 0.62 + 0.06, 0.98, -2.12)))
 		var leaf := Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s))
@@ -569,10 +594,10 @@ static func draw_barrow_4(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 4)
 static func _door_light(root: Node3D, k: int) -> void:
 	var c := ReachPlaces.at("barrow_%d" % k)
 	var south := 1.0 if float(ReachPlaces.SPOTS["barrow_%d" % k][1]) < 0.0 else -1.0
-	var in_ := c + Vector2(0, 14.3 * south)      # from between the leaves of the door, on the walls of the passage
-	TownFx.light(root, Vector3(in_.x, ReachShape.ground(in_.x, in_.y) + 2.4, in_.y), Color(1, 0.55, 0.22), 0.7, 3.6)
-	var p := c + Vector2(0, 20.4 * south)
-	TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.66, 0.36), 2.2, 9.0)
+	var in_ := c + Vector2(0, 16.0 * south)      # from between the leaves of the door, on the walls of the passage
+	TownFx.light(root, Vector3(in_.x, ReachShape.ground(in_.x, in_.y) + 3.0, in_.y), Color(1, 0.55, 0.22), 2.2, 6.5)
+	var p := c + Vector2(0, 24.0 * south)
+	TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.66, 0.36), 3.0, 14.0)
 
 
 static func finish_barrow_0(root: Node3D, _reach: Reach) -> void: _door_light(root, 0)
@@ -609,9 +634,9 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 		tm.tri(wet, pa, pb, "still", [], [])
 		var out := Vector3(cos(a), 0, sin(a))
 		var rim := float(shore.call(a)) + 0.25
-		if sin(a * 2.0 + 0.9) < 0.55:
+		if sin(a * 2.0 + 0.9) < -0.35:
 			Stones.block(tm, Kit.on(h, wet.x + out.x * rim, wet.z + out.z * rim, 0.08), Vector3(r.randf_range(0.8, 1.15), r.randf_range(0.35, 0.6), r.randf_range(0.6, 0.95)), "ancient_cut" if q % 4 else "stone_dark_cut", Vector3(r.randfn(0, 6), 90.0 - rad_to_deg(a) + r.randfn(0, 12), r.randfn(0, 6)), 5, 0.22)
-		if sin(a * 2.0 + 0.9) > 0.1:      # the marshy side: reeds stand out into the water
+		if sin(a * 2.0 + 0.9) > -0.45:      # the marshy side: reeds stand out into the water
 			for n in 3:
 				var into := rim - r.randf_range(0.2, 1.9)
 				tm.herb("reeds" if n else "iris", Vector3(wet.x + out.x * into, wet.y - 0.35, wet.z + out.z * into) + Vector3(r.randfn(0, 0.2), 0, r.randfn(0, 0.2)), r.randf_range(1.0, 1.7), r.randf() * TAU, Color(0.95, 0.93, 0.85))
@@ -620,6 +645,11 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 		if q % 2 == 0:
 			var p := Kit.on(h, wet.x + out.x * (rim + 0.8), wet.z + out.z * (rim + 0.8))
 			tm.herb(["bells", "meadow", "spikes", "flowers"][r.randi() % 4], p, r.randf_range(0.9, 1.5), r.randf() * TAU, Color(0.93, 0.92, 0.9))
+	for q in 11:      # and lights set afloat, a leaf under each
+		var a := q * 2.39996 + 1.0
+		var on := wet + Vector3(cos(a), 0, sin(a)) * (1.1 + 0.42 * q)
+		tm.herb("lily", on + Vector3(0, 0.02, 0), 1.1, a, Color(0.95, 0.93, 0.9))
+		F.lantern(tm, on + Vector3(0, 0.36, 0), ["lantern", "lantern", "lantern_rose"][q % 3], 0.75)
 	for q in 7:      # lights set down on the stones
 		var a := q * 2.39996
 		F.lantern(tm, Kit.on(h, wet.x + cos(a) * (float(shore.call(a)) + 1.1), wet.z + sin(a) * (float(shore.call(a)) + 1.1), 0.34), ["lantern", "lantern_blue", "lantern_rose"][q % 3], 0.9)
@@ -702,7 +732,9 @@ static func _withy(tm: TownMesh, top: Vector3, drop: float, out: Vector3, r: Ran
 static func finish_willows(root: Node3D, reach: Reach) -> void:
 	for e: Array in willow_spots().slice(0, 5):
 		var p: Vector2 = e[0]
-		TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.74, 0.44), 1.5, 11.0)
+		TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.70, 0.40), 2.6, 12.0)
+	var wet := ReachPlaces.pool()
+	TownFx.light(root, Vector3(wet.x, ReachShape.ground(wet.x, wet.y + 8.0) + 1.3, wet.y), Color(1, 0.68, 0.38), 2.6, 10.0)
 	var c := ReachPlaces.at("willows")
 	root.add_child(TownFx.motes(Vector3(c.x, ReachShape.ground(c.x, c.y) + 2.0, c.y), 26.0, Color(1.0, 0.86, 0.55), 80))
 	var s := Vector2(c.x + 13.0, ReachShape.road(c.x + 13.0) + 4.4)
