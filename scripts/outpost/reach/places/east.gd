@@ -592,7 +592,7 @@ static func draw_kites(tm: TownMesh, h: Callable) -> void:
 		if k % 2 == 0:
 			W.basket(tm, at + Vector3(-1.3, 0.0, 0.8), "cloth", r, 1.2)
 		for q in 3:      # weights on the feet
-			Stones.block(tm, at + Vector3(r.randfn(0, 0.8), 0.12, r.randfn(0, 0.8)), Vector3(0.42, 0.3, 0.36), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 4, 0.15)
+			Stones.block(tm, at + Vector3(r.randfn(0, 0.8), 0.12, r.randfn(0, 0.8)), Vector3(0.42, 0.3, 0.36), "boulder", Vector3(0, r.randf() * 180.0, 0), 4, 0.15)
 		tm.add_shape(TownMesh.cyl_shape(0.75, 1.1), Transform3D(Basis(), at + Vector3(0, 0.5, 0)), "timber")
 	# a tent, a cart of cane and cloth, a fire: people come out here for the day
 	Camps._patch_awning(tm, Kit.on(h, c.x + 11.0, c.y + 2.0), J.dice(6101))

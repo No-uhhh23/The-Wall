@@ -383,7 +383,7 @@ static func _wood_bridge(tm: TownMesh, length: float, width: float, line: Callab
 			Art._beast_head(tm, Transform3D(Basis(Vector3.UP, sx * -PI / 2) * Basis(Vector3.RIGHT, 0.25), Vector3(-sx * 0.42, y + 3.36, ze + sx * 0.09)), 0.42, "timber_old", int(e))
 			for q in 5:
 				var a := TAU * q / 5.0 + sx
-				Stones.block(tm, foot + Vector3(sx * 0.05 + cos(a) * 0.3, 0.02, sin(a) * 0.3), Vector3(0.36, 0.3, 0.28), "ancient_cut", Vector3(r.randfn(0, 9), 90 - rad_to_deg(a), 0), 3, 0.13)
+				Stones.block(tm, foot + Vector3(sx * 0.05 + cos(a) * 0.3, 0.02, sin(a) * 0.3), Vector3(0.36, 0.3, 0.28), "boulder", Vector3(r.randfn(0, 9), 90 - rad_to_deg(a), 0), 3, 0.13)
 			tm.herb("ivy", foot + Vector3(sx * 0.02, 0.5, 0.15 if e > 0.5 else -0.15), 0.8, 0.0 if e > 0.5 else PI)
 		for q in 4:
 			J.turned(tm, Vector3(0, y + 3.36 + q * 0.03, ze), [Vector2(0.1, 0), Vector2(0.13, 0.016), Vector2(0.1, 0.034)], 9, "rope")

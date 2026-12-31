@@ -80,7 +80,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 				if r.randf() < 0.45:
 					var p := at + out * r.randf_range(-0.15, 0.25)
 					var size := r.randf_range(0.35, 0.85)
-					Stones.block(tm, Vector3(p.x, town._gy(p.x, p.y) + size * 0.12, p.y), Vector3(size * 1.25, size * 0.7, size), "ancient_cut", Vector3(r.randfn(0, 10), r.randf() * 360.0, r.randfn(0, 10)), 4, 0.16)
+					Stones.block(tm, Vector3(p.x, town._gy(p.x, p.y) + size * 0.12, p.y), Vector3(size * 1.25, size * 0.7, size), "boulder", Vector3(r.randfn(0, 10), r.randf() * 360.0, r.randfn(0, 10)), 4, 0.16)
 				if r.randf() < 0.3:
 					var p := Vector3(at.x, town._gy(at.x + out.x * 0.5, at.y + out.y * 0.5) - 0.05, at.y) + Vector3(out.x, 0, out.y) * 0.45
 					for q in 3:

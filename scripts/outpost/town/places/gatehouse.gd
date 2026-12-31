@@ -200,5 +200,5 @@ static func _hoist(tm: TownMesh) -> void:
 	for sx: float in [-1.0, 1.0]:
 		tm.tube([c + Vector3(sx * 0.76, 0, 0), c + Vector3(sx * 0.78, 0.4 * sx, 0.1), c + Vector3(sx * 0.8, 0.41 * sx, 0.1), c + Vector3(sx * 1.06, 0.42 * sx, 0.1)], [0.026, 0.024, 0.024, 0.03], "iron", 7)
 	for k in 5:      # stones that hold its feet down
-		Stones.block(tm, c + Vector3(r.randf_range(-0.75, 0.75), -0.9, r.randf_range(-0.6, 0.6)), Vector3(0.34, 0.24, 0.28), "ancient_cut", Vector3(r.randf_range(-8, 8), r.randf() * 360, 6), 4, 0.13)
+		Stones.block(tm, c + Vector3(r.randf_range(-0.75, 0.75), -0.9, r.randf_range(-0.6, 0.6)), Vector3(0.34, 0.24, 0.28), "boulder", Vector3(r.randf_range(-8, 8), r.randf() * 360, 6), 4, 0.13)
 	tm.add_shape(TownMesh.box_shape(Vector3(1.5, 1.4, 1.1)), Transform3D(Basis(), c + Vector3(0, -0.3, 0)), "timber")

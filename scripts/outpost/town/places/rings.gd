@@ -87,7 +87,7 @@ static func _listeners(tm: TownMesh, h: Callable) -> void:
 			var b := r.randf() * TAU
 			var s := r.randf_range(0.25, 0.5)
 			var e := p + Vector3(sin(b), 0, cos(b)) * tall * 0.25
-			Stones.block(tm, Vector3(e.x, float(low.call(e.x, e.z)) + s * 0.1, e.z), Vector3(s * 1.2, s * 0.55, s), "ancient_cut", Vector3(r.randf_range(-14, 14), r.randf() * 360.0, r.randf_range(-14, 14)), 3, 0.12)
+			Stones.block(tm, Vector3(e.x, float(low.call(e.x, e.z)) + s * 0.1, e.z), Vector3(s * 1.2, s * 0.55, s), "boulder", Vector3(r.randf_range(-14, 14), r.randf() * 360.0, r.randf_range(-14, 14)), 3, 0.12)
 	# what they listen to: a round lid of stone in the grass, eight pieces, cracked, with something once let into it
 	for ring: Array in [[2.15, 14, 0.62], [1.42, 9, 0.7], [0.68, 5, 0.66]]:
 		for k in ring[1]:

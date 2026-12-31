@@ -393,7 +393,7 @@ static func draw_cairns(tm: TownMesh, h: Callable) -> void:
 		var g := tall * 0.62
 		var at := Kit.on(h, p.x, p.y)
 		while g > 0.14:
-			Stones.block(tm, at + Vector3(r.randfn(0, g * 0.05), y + g * 0.16, r.randfn(0, g * 0.05)), Vector3(g * 1.25, g * 0.42, g * 1.05), ["ancient_cut", "stone_dark_cut", "stone_warm_cut", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 3, 0.16)
+			Stones.block(tm, at + Vector3(r.randfn(0, g * 0.05), y + g * 0.16, r.randfn(0, g * 0.05)), Vector3(g * 1.25, g * 0.42, g * 1.05), ["boulder", "boulder", "stone_warm_cut", "stone_cut"][r.randi() % 4], Vector3(r.randfn(0, 4), r.randf() * 180.0, r.randfn(0, 4)), 3, 0.16)
 			y += g * 0.36
 			g *= r.randf_range(0.82, 0.91)
 		tm.add_shape(TownMesh.cyl_shape(tall * 0.42, y), Transform3D(Basis(), at + Vector3(0, y * 0.5, 0)), "stone")
@@ -442,7 +442,7 @@ static func draw_vigil(tm: TownMesh, h: Callable) -> void:
 		match k % 4:
 			0, 1: W.candle(tm, at + Vector3(0, 0.01, 0), r.randf_range(0.08, 0.24), false)
 			2: tm.herb(["daisy", "bells", "flowers"][r.randi() % 3], at, r.randf_range(0.7, 1.1), r.randf() * TAU, Color(0.95, 0.9, 0.85))
-			3: Stones.block(tm, at + Vector3(0, 0.06, 0), Vector3(0.4, 0.2, 0.32), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 2, 0.15)
+			3: Stones.block(tm, at + Vector3(0, 0.06, 0), Vector3(0.4, 0.2, 0.32), "boulder", Vector3(0, r.randf() * 180.0, 0), 2, 0.15)
 	for k in 130:      # a hundred small lights, thickest right before it
 		var a := PI * 0.5 + r.randfn(0, 0.55)
 		var rad := 9.4 + absf(r.randfn(0, 1.9))

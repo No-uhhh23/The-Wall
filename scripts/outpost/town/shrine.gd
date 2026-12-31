@@ -73,7 +73,7 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		gems.cluster(at + Vector3(0.6, 0.16, 0.3).rotated(Vector3.UP, a), 0.6)
 		TownFx.light(root, at + Vector3(0, 1.1, 0), Color(0.72, 0.84, 0.86), 0.35, 4.0)
 		await Pace.rest("shrine: druse")
-	rocks.commit(root, "Boulders", _stone(0.45, WATER_Y, Color(0.43, 0.41, 0.365), Color(0.36, 0.35, 0.315)))
+	rocks.commit(root, "Boulders", TownMats.get_mat("river_stone"))
 	gems.commit(root, "Druses", gem)
 	await Pace.rest("shrine: druses")
 

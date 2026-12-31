@@ -12,6 +12,7 @@ extends RefCounted
 ## Trees are procedural (curved trunks, branches, clustered canopies), a few
 ## variants per species, drawn with one MultiMesh per variant. Trunks collide.
 
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const P := preload("res://scripts/wall/wall_props.gd")
 const Block := preload("res://scripts/wall/carved_block.gd")
@@ -89,7 +90,7 @@ func _mat(key: String) -> Material:
 		"bush":
 			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 0.6, 0), "tip_height": 2.0, "sphere_normals": 0.7})
 		"moss_rock":
-			m = Block.mossy_rock()
+			m = OutpostRock.look("wood")
 		"flower":
 			m = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "rim_strength": 0.3})
 	_mats[key] = m

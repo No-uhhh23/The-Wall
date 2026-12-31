@@ -118,7 +118,7 @@ static func _tally(tm: TownMesh, h: Callable) -> void:
 		tm.add_shape(TownMesh.box_shape(Vector3(1.7, tall, 0.95)), Transform3D(Basis(), Vector3(0, tall * 0.5, 0)), "stone")
 		tm.pop()
 		# packing stones, moss, and what is laid down there: candles, a cup, somebody's flowers
-		Kit.rubble(tm, h, Vector2(foot.x, foot.z - 0.2), 1.25, 15, 0.62, 7110 + int(s), "ancient_cut")
+		Kit.rubble(tm, h, Vector2(foot.x, foot.z - 0.2), 1.25, 15, 0.62, 7110 + int(s))
 		Stones.block(tm, foot + Vector3(-s * 0.1, 0.1, 1.05), Vector3(1.9, 0.3, 0.95), "ancient_cut", Vector3(1.5, s * 5.0, 1), 6, 0.06)
 		for k in 9:
 			var c := foot + Vector3(-s * 0.1 + r.randf_range(-0.8, 0.8), 0.25, 1.05 + r.randf_range(-0.3, 0.32))

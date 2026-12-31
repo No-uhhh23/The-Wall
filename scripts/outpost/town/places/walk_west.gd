@@ -222,7 +222,7 @@ static func _shrine(tm: TownMesh, h: Callable) -> void:
 			var a := TAU * k / n + ring * 0.7 + r.randf_range(-0.2, 0.2)
 			var d := rad + r.randf_range(-0.12, 0.12)
 			var s := r.randf_range(0.22, 0.42) * (1.0 - ring * 0.05)
-			Stones.block(tm, at + Vector3(cos(a) * d, ring * 0.17 + 0.05, sin(a) * d), Vector3(s * 1.2, s * 0.72, s), ["ancient_cut", "stone_dark_cut", "ancient_cut"][r.randi() % 3], Vector3(r.randf_range(-16, 16), r.randf() * 360.0, r.randf_range(-16, 16)), 2, 0.14)
+			Stones.block(tm, at + Vector3(cos(a) * d, ring * 0.17 + 0.05, sin(a) * d), Vector3(s * 1.2, s * 0.72, s), ["boulder", "boulder", "boulder"][r.randi() % 3], Vector3(r.randf_range(-16, 16), r.randf() * 360.0, r.randf_range(-16, 16)), 2, 0.14)
 	tm.lathe(at, [Vector2(1.6, -0.1), Vector2(1.3, 0.1), Vector2(0.66, 0.55), Vector2(0.2, 0.9), Vector2(0, 0.95)], 14, "stone_dark_cut")
 	tm.push(Transform3D(Basis(Vector3.UP, PI + 0.3) * (Basis(Vector3.BACK, 0.06) * Basis.from_scale(Vector3.ONE * 1.3)), at + Vector3(0, 0.75, 0)))      # +Z to the road
 	var post := J.beam(tm, Vector3(0, -0.4, -0.06), Vector3(0, 1.5, -0.06), 0.2, 0.18, "timber_old", 500, {"up": Vector3.BACK, "arris": 0.03, "rough": 0.012})
