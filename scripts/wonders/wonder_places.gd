@@ -40,6 +40,10 @@ static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -
 				var off := lerpf(d.off[0], d.off[1], t) * (1.0 if k % 2 == 0 else -1.0)
 				var q := road[i] + side[i] * off
 				var score := near[i] - _unfit(gen, d, q, road, full, gates)
+				if score > best_score:      # two trails may run side by side: never two wonders in one view
+					for o: String in out:
+						if (out[o].xz as Vector2).distance_squared_to(q) < 160.0 * 160.0:
+							score -= CAP
 				if score > best_score:
 					best_score = score
 					best = {"xz": q, "road": road[i], "gap": near[i]}

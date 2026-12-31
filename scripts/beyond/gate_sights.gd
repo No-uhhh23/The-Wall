@@ -346,12 +346,19 @@ static func footing(gen: BeyondWorldGen) -> PackedVector2Array:
 				var a := t * f[i]
 				var b := t * f[i + 1]
 				var c := t * f[i + 2]
-				for q: Vector3 in [a, b, c, (a + b) * 0.5, (b + c) * 0.5, (a + c) * 0.5, (a + b + c) / 3.0]:
-					var cell := Vector2(floorf(q.x / 2.0) * 2.0 + 1.0, floorf(q.z / 2.0) * 2.0 + 1.0)
-					if not seen.has(cell):
-						var up := q.y - gen.height_at(q.x, q.z)
-						if up > -1.0 and up < 4.5:
-							seen[cell] = true
+				# (the triangles of the great ones are as wide as a road: walk over each in steps of a metre and a half)
+				var over := minf(a.y, minf(b.y, c.y)) - gen.height_at((a.x + b.x + c.x) / 3.0, (a.z + b.z + c.z) / 3.0)
+				if over > 25.0:
+					continue
+				var n := clampi(ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 1.5), 1, 60)
+				for u in n + 1:
+					for v in n + 1 - u:
+						var q := a + (b - a) * (float(u) / n) + (c - a) * (float(v) / n)
+						var cell := Vector2(floorf(q.x / 2.0) * 2.0 + 1.0, floorf(q.z / 2.0) * 2.0 + 1.0)
+						if not seen.has(cell):
+							var up := q.y - gen.height_at(q.x, q.z)
+							if up > -1.0 and up < 4.5:
+								seen[cell] = true
 	return PackedVector2Array(seen.keys())
 
 
