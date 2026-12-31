@@ -218,17 +218,12 @@ func generate(passes := true) -> void:
 		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2])
 	_shape_places()
 	_summer_under_the_wave()
-	if passes:
-		_cut_ways()
 	_by_rows(_break_row, "beyond cliffs")
-	_find_arrivals()
 	for k in 4:
 		_by_rows(_round_row, "beyond hills")
-	if passes:      # what was made level stays level, and the ways through stay open
+	if passes:
 		_cut_ways()
-	for s: StringName in arrivals:
-		var at: Vector3 = arrivals[s][0]
-		arrivals[s][0] = Vector3(at.x, height_at(at.x, at.z), at.z)
+	_find_arrivals()
 	if passes:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
@@ -259,9 +254,35 @@ func _even_seams() -> void:
 		heights[xi] = (heights[xi - 1] + heights[xi + 1]) * 0.5
 
 
+## Where one comes out of each gate and which way one looks, as once found by _find_arrivals(). Kept, so that a
+## small change of the hills moves no gate. (Take a line out to have its spot looked for again.)
+const ARRIVE := {
+	&"amber_meadow": [Vector2(953.000, -457.000), 0.4471],
+	&"ashen_verge": [Vector2(1397.000, 503.000), 3.5814],
+	&"cinder_hollow": [Vector2(464.000, -871.000), 5.2701],
+	&"deepwood_hollow": [Vector2(-568.000, -1160.000), -2.9481],
+	&"frostpeak_ledge": [Vector2(-1030.000, -431.000), 0.9127],
+	&"glasswind_steppe": [Vector2(-345.000, -158.000), 0.8795],
+	&"highcrag_pass": [Vector2(-393.000, -1686.000), -3.9598],
+	&"mirefen_shallows": [Vector2(1192.000, -1478.000), 2.4629],
+	&"old_root_grove": [Vector2(24.000, -1718.000), 2.0804],
+	&"redrock_canyon": [Vector2(455.000, 1566.000), -1.2880],
+	&"shimmer_glade": [Vector2(-1215.000, 1564.000), -3.0167],
+	&"southmarch_fields": [Vector2(1591.000, 1680.000), 3.6380],
+	&"stonehorn_rise": [Vector2(-442.000, 439.000), -0.2652],
+	&"sunken_fen": [Vector2(1512.000, 1073.000), 0.6918],
+	&"sunscar_mesa": [Vector2(1316.000, 81.000), 1.5093],
+	&"verdant_gate": [Vector2(-1099.000, 420.000), -2.7766],
+}
+
+
 func _find_arrivals() -> void:
 	arrivals = {}
 	for s: StringName in BeyondTravel.SPAWNS:
+		if ARRIVE.has(s):
+			var at: Vector2 = ARRIVE[s][0]
+			arrivals[s] = [Vector3(at.x, height_at(at.x, at.y), at.y), ARRIVE[s][1]]
+			continue
 		var xz := find_flat(BeyondTravel.SPAWNS[s].xz, 120.0, 2.0)
 		var pos := Vector3(xz.x, height_at(xz.x, xz.y), xz.y)
 		# Facing roughly the heart of the land, turned to suit the ground.
