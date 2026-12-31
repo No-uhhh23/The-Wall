@@ -44,6 +44,9 @@ const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], 
 	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 0.0, 1.7, [Vector2(-104, 0), Vector2(-74, -22), Vector2(-52, 4), Vector2(-33, 20), Vector2(-20, 9)]], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
 	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
 
+## The beacon-keeper's shelter, from the middle of the beacon: beside the end of the Long Walk and not across it.
+const SHELTER := Vector2(-15.5, -9.8)
+
 static var _pads: Array = []
 
 
@@ -105,6 +108,8 @@ static func keep(p: Vector2) -> float:
 static func clears(p: Vector2, margin := 0.0) -> bool:
 	var gate := at("harbour_gate")      # the hulk behind the harbour gate, and the view of it
 	if absf(p.x - gate.x - 20.0) < 24.0 and p.y > gate.y - 28.0 - margin and p.y < gate.y + 3.0:
+		return true
+	if p.x > 2080.0 and p.distance_to(at("beacon") + SHELTER) < 6.5 + margin:
 		return true
 	for n: String in SPOTS:
 		if absf(p.x - float(SPOTS[n][0])) < 60.0 and p.distance_to(at(n)) < float(SPOTS[n][2]) + margin:

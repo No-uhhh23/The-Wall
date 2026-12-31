@@ -427,8 +427,8 @@ func _rockfall(side: float, k: int) -> void:
 	var a1 := minf(S.FROM + WOODS * (k + 1), S.TIP - 24.0) - 4.0
 	if a1 - a0 < 30.0:
 		return
-	var clear := func(p: Vector2, r: float) -> bool:      # nothing may hang over the brink
-		return minf(ReachShape.edge(p.x), ReachShape.edge(p.x + side * r)) - p.y < r + 1.5
+	var clear := func(p: Vector2, r: float) -> bool:      # nothing may hang over the brink, or lie on the road or in a place
+		return ReachPlaces.clears(p, r) or ReachShape.off_road(p.x, p.y) < r + 3.0 or minf(ReachShape.edge(p.x), ReachShape.edge(p.x + side * r)) - p.y < r + 1.5
 	var fallen := Rockfall.sites(minf(side * a0, side * a1), maxf(side * a0, side * a1), 4100 + k + (50 if side > 0.0 else 0), clear)
 	var heaps := Rockfall.cones(fallen, clear)
 	if _grit == null:
@@ -440,7 +440,8 @@ func _rockfall(side: float, k: int) -> void:
 	add_child(root)
 	await Rockfall.build_heaps(root, heaps, _grit, S.ground)
 	if is_instance_valid(root) and root.is_inside_tree():
-		await Rockfall.build(root, fallen, 4100 + k, func(x: float, z: float) -> float: return S.ground(x, z) + Rockfall.heap(heaps, x, z))
+		await Rockfall.build(root, fallen, 4100 + k, func(x: float, z: float) -> float: return S.ground(x, z) + Rockfall.heap(heaps, x, z),
+			func(p: Vector2, r: float) -> bool: return ReachPlaces.clears(p, r) or ReachShape.off_road(p.x, p.y) < r + 2.2)
 
 
 # ---------------------------------------------------------------- flowers
@@ -845,10 +846,14 @@ func _sow(c: Vector2i) -> void:
 
 
 ## Floors, where no grass grows: name -> [how far they reach along x and z, radius]
-const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 3.6]}
+const FLOORS := {"lodge": [2.0, 0.0, 3.4], "ropewalk": [15.0, 1.6, 2.6], "sail_loft": [5.0, 0.0, 4.2], "beacon": [0.0, 0.0, 5.0]}
 static func bare(p: Vector2) -> bool:
 	if absf(p.x - ReachPlaces.pool().x) < 7.6 and p.distance_to(ReachPlaces.pool()) < 7.6:
 		return true
+	if p.x > 2080.0:
+		var in_ := (p - ReachPlaces.at("beacon") - ReachPlaces.SHELTER).abs()
+		if in_.x < 3.9 and in_.y < 2.7:
+			return true
 	for n: String in FLOORS:
 		var d := (p - ReachPlaces.at(n)).abs()
 		var f: Array = FLOORS[n]

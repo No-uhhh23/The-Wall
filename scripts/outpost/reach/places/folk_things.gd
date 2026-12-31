@@ -56,13 +56,18 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 				W.sack(tm, by.call(1.1 + 0.55 * (k % 3), 0.2 + 0.5 * (k / 3)), k * 47.0)
 		"sweep":
 			W.basket(tm, by.call(1.2, 0.9), "herbs", r, 1.3)
-			for k in 60:      # leaves swept together
-				var a := k * 2.39996
-				var p: Vector3 = by.call(-0.9 + cos(a) * 0.05 * sqrt(k) * 1.6, -0.9 + sin(a) * 0.05 * sqrt(k) * 1.6) + Vector3(0, 0.22 * maxf(0.0, 1.0 - k / 45.0) + 0.02, 0)
-				var e := Vector3(cos(k * 1.7), 0.25 * sin(k * 3.1), sin(k * 1.7)) * 0.07
-				var q := Vector3(-e.z, 0.02, e.x) * 0.6
-				tm.tri(p - e, p + q, p + e, "leaf_autumn" if k % 3 else "leaf_gold", [], [])
-				tm.tri(p - e, p + e, p - q, "leaf_autumn" if k % 3 else "leaf_gold", [], [])
+			var heap: Vector3 = by.call(-0.9, -0.9)
+			tm.blob(heap, Vector3(0.42, 0.15, 0.38), "earth", 12, 6)
+			for k in 220:      # leaves swept together, a few of them got away
+				var a := r.randf() * TAU
+				var d := absf(r.randfn(0.0, 0.27))
+				var p := heap + Vector3(cos(a) * d, 0.17 * sqrt(maxf(0.0, 1.0 - d * d / 0.18)) + 0.015, sin(a) * d)
+				var leaf: String = "leaf_brown" if k % 4 else "leaf_autumn"
+				var turn := r.randf() * TAU
+				var e := Vector3(cos(turn), r.randf_range(-0.4, 0.4), sin(turn)) * r.randf_range(0.03, 0.05)
+				var q := Vector3(-e.z, r.randf_range(-0.01, 0.02), e.x) * 0.6
+				tm.tri(p - e, p + q, p + e, leaf, [], [])
+				tm.tri(p - e, p + e, p - q, leaf, [], [])
 		"marvel":
 			if post[0] == "shipyard":
 				_toolbox(tm, by.call(0.9, 0.2), r)
