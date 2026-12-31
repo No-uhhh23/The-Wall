@@ -19,10 +19,11 @@ var _creak := 9.0
 func build() -> void:
 	var lo := minf(minf(g(0, 9.0), g(0, -9.0)), g(0, 0))
 	add_child(_ship)
-	_ship.transform = Transform3D(Basis(Vector3.BACK, -0.20) * Basis(Vector3.RIGHT, 0.035), Vector3(0, lo - SUNK + 0.05, 0))
+	_ship.transform = Transform3D(Basis(Vector3.BACK, -0.20) * Basis(Vector3.RIGHT, 0.012), Vector3(0, lo - SUNK + 0.05, 0))
 	var oak := look("ship", "wonder_ware", {"base": Color(0.27, 0.225, 0.175), "deep": Color(0.075, 0.058, 0.045), "high": Color(0.47, 0.43, 0.37), "spot": Color(0.19, 0.145, 0.105), "spots": 0.55, "grain": Vector3(26.0, 26.0, 1.7), "grain_amount": 0.8, "gloss": 0.10})
 	sculpt("ship", oak, Transform3D(), _ship, 900.0)
 	solid("ship", _ship.transform)
+	_bank()
 	await breathe()
 	# The mast went over the side and took the yard with it.
 	var lies := Transform3D(Basis(Vector3.UP, 1.16), Vector3(-3.9, 0, 0.4))
@@ -59,6 +60,78 @@ func build() -> void:
 	await breathe()
 	chest(Vector3(0.2, g(0.2, 6.9) + 0.02, 6.9), 3, PI)          # aft, in the dark under the deck
 	await boulders([[6.6, -5.0, 0.8], [7.4, -4.1, 0.4], [-6.0, 9.6, 1.0], [5.2, 10.8, 0.55]])
+
+
+## Earth the wind has laid against her, bow and stern and along her sides, up to her planks and not at the hole.
+func _bank() -> void:
+	const STEP := 0.5
+	const WIDE := 15
+	const LONG := 35
+	var n := FastNoiseLite.new()
+	n.seed = 31
+	n.frequency = 0.22
+	var back := _ship.transform.affine_inverse()
+	var up := func(x: float, z: float) -> float:
+		var land := g(x, z)
+		# her keel over the land here, and how far out from it this is (lines() in tools/sculpt/wayside.py)
+		var a := minf(absf(z) / 12.5, 1.0)
+		var keel: float = (_ship.transform * Vector3(0, 2.6 * pow(a, 4.5) + 0.25 * a, z)).y - land
+		var at := back * Vector3(x, land + 0.3, z)
+		var beam := 3.5 * pow(1.0 - pow(a, 2.3 if z < 0.0 else 3.4), 0.75)
+		var ends := smoothstep(5.5, 10.0, absf(z))
+		var high := clampf(keel + 0.35, 0.0, 0.95) * ends + 0.42 * (1.0 - ends)
+		var off := maxf(absf(at.x) - lerpf(minf(beam, 2.3), beam * 0.5, ends), 0.0)
+		off = Vector2(off, maxf(absf(z) - 11.6, 0.0)).length()
+		var out := high * (1.0 - smoothstep(0.0, 1.7 + high * 1.9, off + n.get_noise_2d(x * 2.0, z * 2.0) * 0.7))
+		# never through her planks into the hold
+		if absf(at.x) < beam and absf(z) < 11.0:
+			var s := pow(absf(at.x) / beam, 2.17)
+			var rail := 4.0 + 2.1 * pow(a, 2.2)
+			var plank := (_ship.transform * Vector3(at.x, lerpf(2.6 * pow(a, 4.5) + 0.25 * a, rail, s), z)).y - land
+			out = minf(out, plank + 0.06)
+		out *= 1.0 - smoothstep(3.4, 2.4, absf(z + 0.6)) * smoothstep(0.2, 1.0, at.x)
+		return land + out + n.get_noise_2d(x * 5.0, z * 5.0) * 0.05 * minf(out * 3.0, 1.0) - 0.07
+	var v := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	var side := WIDE * 2 + 1
+	for j in range(-LONG, LONG + 1):
+		for i in range(-WIDE, WIDE + 1):
+			var x := i * STEP
+			var z := j * STEP
+			v.append(Vector3(x, up.call(x, z), z))
+			nrm.append(Vector3(up.call(x - 0.3, z) - up.call(x + 0.3, z), 0.6, up.call(x, z - 0.3) - up.call(x, z + 0.3)).normalized())
+			var w := to_global(Vector3(x, 0, z))
+			c.append((gen.sample(w.x, w.z)[2] as Color).srgb_to_linear() if gen.has_method("sample") else Color(0.2, 0.2, 0.2))
+	var faces := PackedVector3Array()
+	for j in LONG * 2:
+		for i in WIDE * 2:
+			var a := j * side + i
+			for t: Array in [[a, a + 1, a + side], [a + 1, a + side + 1, a + side]]:
+				if t.all(func(q: int) -> bool: return v[q].y < g(v[q].x, v[q].z) - 0.02):
+					continue
+				for q: int in t:
+					idx.append(q)
+					faces.append(v[q])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mi := MeshInstance3D.new()
+	mi.name = "Bank"
+	mi.mesh = ArrayMesh.new()
+	(mi.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.material_override = load("res://art/materials/terrain_beyond.tres")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	add_child(mi)
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	body_of(shape, Transform3D(), self)
 
 
 ## What is left of the sail, thrown over the yard and half buried.

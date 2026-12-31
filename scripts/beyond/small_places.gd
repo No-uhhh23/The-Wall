@@ -185,8 +185,8 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 	const LANDING := 1.2      # the second flight comes up beside the floor, onto a landing this wide
 	const SLOT := 1.2         # as much of the floor is left out over it, or one's head meets the boards
 	for flight in 2:
-		var run: float = [r * 2.0 - 0.7, r * 2.0 - 0.9 - LANDING][flight]
-		var from: Vector3 = [Vector3(r - 0.55, 0, -r + 0.6), Vector3(r - 0.9, 0, r - 0.55)][flight]
+		var run: float = [r * 2.0 - 1.7, r * 2.0 - 1.05 - LANDING][flight]
+		var from: Vector3 = [Vector3(r - 0.55, 0, -r + 0.6), Vector3(r - 1.05, 0, r - 0.55)][flight]
 		var dir: Vector3 = [Vector3(0, 0, 1), Vector3(-1, 0, 0)][flight]
 		var turn := Basis(Vector3.UP, atan2(dir.x, dir.z))
 		for k in 8:
@@ -197,12 +197,33 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 			Stones.block(tm, Vector3.ZERO, Vector3(1.05, 0.24, run / 8.0 + 0.1), key, Vector3(0, rng.randfn(0, 1.5), rng.randfn(0, 0.8)), 2, 0.08)
 			tm.pop()
 		_box_shape(from + dir * run * 0.5 + Vector3(0, floor_y + up * (flight + 0.5) * 0.5, 0), Vector3(1.05, 0.2, sqrt(run * run + up * up * 0.25)), "stone", turn * Basis(Vector3.RIGHT, -atan2(up * 0.5, run)))
+	# an even corner between the two
+	tm.push_at(Vector3(r - 0.55, floor_y + up * 0.5, r - 0.55), 0.0)
+	Stones.block(tm, Vector3.ZERO, Vector3(1.1, 0.24, 1.12), key, Vector3(0, rng.randfn(0, 1.0), 0), 2, 0.08)
+	tm.pop()
+	_box_shape(Vector3(r - 0.55, floor_y + up * 0.5, r - 0.55), Vector3(1.1, 0.2, 1.1), "stone")
+	# broad low stones at the foot, for whoever turns in from the door
+	var rise := up * 0.5 / (r * 2.0 - 1.7)      # of the first flight, for each metre
+	for q: Array in [[-0.1, 0.55, 0.85, 1.1], [0.75, 0.5, 0.55, 0.6], [0.35, 0.95, 0.42, 0.5]]:      # along, out, how wide, how long
+		var high: float = maxf(0.13, rise * maxf(q[0], 0.0) * (1.0 - (q[1] as float) / 1.35))
+		tm.push_at(Vector3(r - 1.05 - q[1] * 0.5, floor_y + high * 0.5, -r + 0.75 + q[0]), rng.randfn(0, 5.0))
+		Stones.block(tm, Vector3.ZERO, Vector3(q[2], high + 0.12, q[3]), key, Vector3.ZERO, 2, 0.09)
+		tm.pop()
+	var ramp := ConvexPolygonShape3D.new()
+	var inner := r - 1.05
+	ramp.points = PackedVector3Array([Vector3(inner - 0.75, 0, -r), Vector3(inner - 0.75, 0, -r + 1.7), Vector3(inner, 0, -r), Vector3(inner, 0, -r + 1.7),
+		Vector3(inner, 0.12, -r), Vector3(inner, 0.12, -r + 0.6), Vector3(inner, 0.1 + rise * 1.1, -r + 1.7), Vector3(r, 0, -r), Vector3(r, 0.12, -r), Vector3(r, 0.12, -r + 0.6)])
+	tm.add_shape(ramp, Transform3D(Basis(), Vector3(0, floor_y, 0)), "stone")
 	# the floor they led to
 	var y := floor_y + up
 	for k in 5:
 		var z := lerpf(-r + 0.35, r - SLOT - 0.1, k / 4.0)
 		var fallen := k == 1
-		pole(Vector3(-r - 0.1, y - 0.27, z), Vector3(r * 0.2, y - 1.7, z + 0.3) if fallen else Vector3(r + 0.1, y - 0.27, z), 0.13, 0.11, "timber_old")
+		pole(Vector3(-r - 0.1, y - 0.27, z), Vector3(r * 0.2, y - 1.7, z + 0.3) if fallen else Vector3(r * 0.36 if k > 2 else r + 0.1, y - 0.27, z), 0.13, 0.11, "timber_old")
+		if k > 2:      # these stop short of the stair, or one walks up through them
+			var foot_at := Vector3(r * 0.33, floor_y - 0.05, z)
+			pole(foot_at, Vector3(r * 0.33, y - 0.36, z), 0.12, 0.11, "timber_old")
+			pole_shape(foot_at, foot_at + Vector3(0, 1.0, 0), 0.12)      # (one brushes past its top on the stair)
 	pole(Vector3(-r + LANDING - 0.12, y - 0.24, r - SLOT - 0.2), Vector3(-r + LANDING - 0.12, y - 0.24, r + 0.1), 0.1, 0.1, "timber_old")
 	var x := -r + 0.05
 	while x < r * 0.3:
@@ -233,8 +254,10 @@ func _tower_fall(r: float) -> void:
 	var a := rng.randf_range(0.2, 2.9)
 	var c := Vector3(cos(a), 0, sin(a)) * (r + 1.9)
 	rubble(c, 3.0, 30, 1.1)
-	rubble(-c, 2.0, 10, 0.35)
-	rubble(Vector3(-c.z, 0, c.x), 2.2, 9, 0.4)
+	var aside := func(p: Vector3) -> Vector3:      # not before the door
+		return Vector3(4.2 if p.x >= 0.0 else -4.2, 0, p.z) if p.z < -1.5 and absf(p.x) < 4.2 else p
+	rubble(aside.call(-c), 2.0, 10, 0.35)
+	rubble(aside.call(Vector3(-c.z, 0, c.x)), 2.2, 9, 0.4)
 	# a piece of wall that came down whole
 	tm.push(Transform3D(Basis.from_euler(Vector3(PI * 0.5 - 0.16, a, 0.12)), _at(c.x * 1.7, c.z * 1.7, 0.18)))
 	for j in 3:
