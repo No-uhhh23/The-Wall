@@ -71,25 +71,118 @@ static func turf() -> ArrayMesh:
 	return st.commit()
 
 
-## Rows of graves inside a circle, their feet to the south: [design, transform]. `keep`: free round the middle.
-static func rows(c: Vector2, radius: float, keep: float, seed_value: int, h: Callable) -> Array:
+## The great tombs of a graveyard: [turn round the yew, which terrace, kind, yaw off].
+const TOMBS := [[0.75, 0, 1], [2.55, 1, 2], [4.0, 0, 0], [5.35, 1, 1], [0.1, 2, 0], [3.35, 2, 1], [1.75, 2, 2]]
+
+
+static func tomb_at(c: Vector2, t: Array, turn: float) -> Vector2:
+	return c + Vector2.from_angle(float(t[0]) + turn) * ((ReachShape.TERRACES[t[1]] as float) + 3.6)
+
+
+## Graves on their terraces, every head toward the yew in the middle: [design, transform].
+static func rows(c: Vector2, turn: float, seed_value: int, h: Callable) -> Array:
 	var r := J.dice(seed_value)
 	var out: Array = []
-	var z := -radius + 2.0
-	while z < radius - 1.0:
-		var x := -radius + r.randf() * 2.0
-		while x < radius:
-			var p := Vector2(x + r.randfn(0, 0.22), z + 1.6 * sin(x * 0.07) + r.randfn(0, 0.2))
-			x += r.randf_range(2.3, 3.0)
-			if p.length() > radius - 1.5 or p.length() < keep or r.randf() < 0.13 or absf(p.x - 0.25 * p.y) < 1.7:      # (a way through the middle)
+	for ring in 7:
+		var rad: float = [6.4, 11.0, 13.9, 17.8, 20.7, 24.6, 27.5][ring]
+		var a := r.randf() * 0.4
+		while a < TAU:
+			var p := Vector2.from_angle(a) * (rad + r.randfn(0, 0.16))
+			var here := a
+			a += r.randf_range(2.0, 2.9) / rad
+			if r.randf() < 0.17 or _on_way(p):
 				continue
 			var at := c + p
+			if TOMBS.any(func(t: Array) -> bool: return tomb_at(c, t, turn).distance_to(at) < 3.5):
+				continue
 			var which: int = HEADS.size() + r.randi() % SLABS if r.randf() < 0.72 else r.randi() % HEADS.size()
-			var up := Vector3(float(h.call(at.x - 1, at.y)) - float(h.call(at.x + 1, at.y)), 2.0, float(h.call(at.x, at.y - 1)) - float(h.call(at.x, at.y + 1))).normalized()
+			var up := Vector3(float(h.call(at.x - 1, at.y)) - float(h.call(at.x + 1, at.y)), 4.0, float(h.call(at.x, at.y - 1)) - float(h.call(at.x, at.y + 1))).normalized()
 			var b := Basis(up.cross(Vector3.BACK).normalized(), up, Vector3.BACK).orthonormalized()
-			out.append([which, Transform3D(b * Basis(Vector3.UP, r.randfn(0, 0.07)) .scaled(Vector3.ONE * r.randf_range(0.88, 1.12)), Kit.on(h, at.x, at.y, -0.02))])
-		z += r.randf_range(3.5, 4.1)
+			out.append([which, Transform3D(b * Basis(Vector3.UP, PI * 0.5 - here + r.randfn(0, 0.08)).scaled(Vector3.ONE * r.randf_range(0.85, 1.25)), Kit.on(h, at.x, at.y, -0.02))])
 	return out
+
+
+static func _on_way(p: Vector2) -> bool:      # (a way through the middle)
+	return absf(p.x - 0.25 * p.y) < 1.7
+
+
+## The kerbs that hold the terraces, steps where the way goes up, and the tombs of those who could pay for stone.
+static func _terraces(tm: TownMesh, h: Callable, c: Vector2, turn: float, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	for q: float in ReachShape.TERRACES:
+		var a := 0.0
+		while a < TAU:
+			var long := r.randf_range(0.9, 1.7)
+			var mid := a + long * 0.5 / q
+			a += long / q
+			var p := Vector2.from_angle(mid) * (q + r.randfn(0, 0.05))
+			if r.randf() < 0.07:      # the turf has come down over it here
+				continue
+			var top := float(h.call(c.x + p.x * (1.0 - 1.4 / q), c.y + p.y * (1.0 - 1.4 / q)))
+			if _on_way(p):
+				for k in 2:
+					var o := p * (1.0 + (0.75 * k - 0.1) / q)
+					Stones.block(tm, Vector3(c.x + o.x, top - 0.12 - 0.27 * k, c.y + o.y), Vector3(1.7, 0.3, 0.8), "ancient_cut", Vector3(0, 90.0 - rad_to_deg(mid), 0), 4, 0.06)
+				continue
+			var high := r.randf_range(0.62, 0.86)
+			Stones.block(tm, Vector3(c.x + p.x, top + 0.10 - high * 0.5 + r.randfn(0, 0.03), c.y + p.y), Vector3(long * 1.02, high, r.randf_range(0.42, 0.62)), ["ancient_cut", "stone_cut", "ancient_cut", "stone_dark_cut"][r.randi() % 4], Vector3(r.randfn(-4, 3), 90.0 - rad_to_deg(mid) + r.randfn(0, 3), r.randfn(0, 2)), 4, 0.12)
+	for k in TOMBS.size():
+		var t: Array = TOMBS[k]
+		var at := tomb_at(c, t, turn)
+		var dir := at - c
+		tm.push(Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Kit.on(h, at.x, at.y, -0.05)))
+		_tomb(tm, int(t[2]), seed_value + 20 + k)
+		tm.pop()
+
+
+## One of the great ones, looking along +z. 0: a table tomb with a tall stone at its head, 1: a standing stone on steps, 2: a stone house with its door ajar.
+static func _tomb(tm: TownMesh, kind: int, seed_value: int) -> void:
+	var r := J.dice(seed_value)
+	match kind:
+		0:
+			Stones.block(tm, Vector3(0, 0.12, 0.2), Vector3(2.5, 0.42, 3.9), "stone_dark_cut", Vector3.ZERO, 4, 0.06)
+			for s: float in [-1.0, 1.0]:
+				for q in 3:
+					Stones.block(tm, Vector3(s * 0.62, 0.78, -0.85 + q * 1.08), Vector3(0.36, 0.95, 1.05), "ancient_cut", Vector3(0, r.randfn(0, 1.5), 0), 4, 0.06)
+			Stones.block(tm, Vector3(0, 0.78, 1.72), Vector3(1.3, 0.92, 0.3), "ancient_cut", Vector3.ZERO, 4, 0.06)
+			Stones.block(tm, Vector3(0.05, 1.42, 0.26), Vector3(2.0, 0.34, 3.5), "ancient_cut", Vector3(0, r.randfn(0, 4), 1.5), 6, 0.05)
+			tm.push_at(Vector3(0, 0.1, -1.95))
+			Old.menhir(tm, 3.7, seed_value, seed_value % 11, false)
+			tm.pop()
+			tm.add_shape(TownMesh.box_shape(Vector3(2.0, 1.6, 3.6)), Transform3D(Basis(), Vector3(0, 0.8, 0.2)), "stone")
+			tm.add_shape(TownMesh.box_shape(Vector3(1.5, 3.6, 0.8)), Transform3D(Basis(), Vector3(0, 1.8, -1.95)), "stone")
+			W.candle(tm, Vector3(-0.5, 1.6, 1.4), 0.2, false)
+		1:
+			for q in 3:
+				var w := 3.3 - q * 0.75
+				Stones.block(tm, Vector3(0, 0.14 + q * 0.36, 0), Vector3(w, 0.38, w), "ancient_cut" if q % 2 else "stone_dark_cut", Vector3(0, r.randfn(0, 2), 0), 6, 0.05)
+			tm.push(Transform3D(Basis(Vector3.BACK, r.randfn(0, 0.04)), Vector3(0, 0.95, 0)))
+			Old.menhir(tm, 4.9, seed_value, seed_value % 11, false)
+			tm.pop()
+			tm.add_shape(TownMesh.box_shape(Vector3(2.6, 1.0, 2.6)), Transform3D(Basis(), Vector3(0, 0.45, 0)), "stone")
+			tm.add_shape(TownMesh.box_shape(Vector3(1.6, 5.0, 0.8)), Transform3D(Basis(), Vector3(0, 3.0, 0)), "stone")
+			for s: float in [-1.0, 1.0]:
+				W.candle(tm, Vector3(s * 1.1, 0.52, 1.25), 0.22, false)
+		2:
+			for row in 5:
+				for s: float in [-1.0, 1.0]:
+					for q in 3:
+						Stones.block(tm, Vector3(s * (1.45 + r.randfn(0, 0.02)), 0.25 + row * 0.52, -1.15 + q * 1.08 + 0.2 * (row % 2)), Vector3(0.55, 0.54, 1.12), "ancient_cut" if (row + q) % 3 else "stone_dark_cut", Vector3(0, r.randfn(0, 2), 0), 4, 0.09)
+					Stones.block(tm, Vector3(s * 0.98, 0.25 + row * 0.52, 1.36), Vector3(0.62, 0.54, 0.5), "ancient_cut", Vector3(0, r.randfn(0, 3), 0), 4, 0.09)
+				Stones.block(tm, Vector3(0, 0.25 + row * 0.52, -1.5), Vector3(2.7, 0.54, 0.4), "ancient_cut", Vector3.ZERO, 4, 0.08)
+			tm.box(Vector3(0, 1.2, 0.72), Vector3(1.6, 2.6, 0.1), "ancient_dark", Vector3.ZERO, false)
+			tm.box(Vector3(0.25, 1.15, 0.80), Vector3(0.16, 2.1, 0.06), "window", Vector3.ZERO, false)
+			tm.push(Transform3D(Basis(Vector3.UP, 0.32), Vector3(-0.2, 0.0, 1.08)))
+			Old.cut(tm, Old.slab(tm, 2.35, 1.0, 0.18, 0, seed_value), Old.sign_of(seed_value % 11, Vector2(0, 1.55), 0.5), 0.03)
+			tm.pop()
+			Stones.block(tm, Vector3(0, 2.86, 1.34), Vector3(3.6, 0.5, 0.75), "ancient_cut", Vector3(0, 0, 0.8), 6, 0.06)
+			for s: float in [-1.0, 1.0]:      # roof slabs, one course over the other
+				for q in 3:
+					Stones.block(tm, Vector3(s * (1.55 - q * 0.52), 3.12 + q * 0.42, -0.05), Vector3(0.95, 0.26, 3.6 - q * 0.05), "stone_dark_cut" if q == 1 else "ancient_cut", Vector3(r.randfn(0, 1), 0, -s * 39.0), 6, 0.07)
+			tm.quad(Vector3(-1.5, 3.05, 1.45), Vector3(1.5, 3.05, 1.45), Vector3(0.1, 4.2, 1.45), Vector3(-0.1, 4.2, 1.45), "ancient_cut")
+			tm.quad(Vector3(1.5, 3.05, -1.5), Vector3(-1.5, 3.05, -1.5), Vector3(-0.1, 4.2, -1.5), Vector3(0.1, 4.2, -1.5), "ancient_cut")
+			Stones.block(tm, Vector3(0, 4.28, -0.05), Vector3(0.5, 0.42, 3.7), "ancient_cut", Vector3.ZERO, 6, 0.1)
+			tm.add_shape(TownMesh.box_shape(Vector3(3.5, 3.2, 3.3)), Transform3D(Basis(), Vector3(0, 1.6, 0)), "stone")
 
 
 # ---------------------------------------------------------------- the lychgate
@@ -198,8 +291,10 @@ static func finish_lodge(root: Node3D, reach: Reach) -> void:
 
 static func draw_rows_a(tm: TownMesh, h: Callable) -> void:
 	_yew(tm, h, ReachPlaces.at("rows_a"), 1.5, 20.0)
+	_terraces(tm, h, ReachPlaces.at("rows_a"), 0.0, 6601)
 static func draw_rows_b(tm: TownMesh, h: Callable) -> void:
 	_yew(tm, h, ReachPlaces.at("rows_b"), 1.35, -50.0)
+	_terraces(tm, h, ReachPlaces.at("rows_b"), 1.9, 6651)
 
 
 static func _yew(tm: TownMesh, h: Callable, c: Vector2, size: float, turn: float) -> void:
@@ -211,10 +306,10 @@ static func _yew(tm: TownMesh, h: Callable, c: Vector2, size: float, turn: float
 
 
 static func finish_rows_a(root: Node3D, reach: Reach) -> void:
-	reach.set_graves(root, rows(ReachPlaces.at("rows_a"), 31.0, 5.5, 61, ReachShape.ground))
+	reach.set_graves(root, rows(ReachPlaces.at("rows_a"), 0.0, 61, ReachShape.ground))
 	_glow(root, ReachPlaces.at("rows_a"), 14.0)
 static func finish_rows_b(root: Node3D, reach: Reach) -> void:
-	reach.set_graves(root, rows(ReachPlaces.at("rows_b"), 30.0, 5.0, 62, ReachShape.ground))
+	reach.set_graves(root, rows(ReachPlaces.at("rows_b"), 1.9, 62, ReachShape.ground))
 	_glow(root, ReachPlaces.at("rows_b"), 14.0)
 
 
@@ -413,12 +508,12 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 	for q in 30:      # the kerb
 		var a := TAU * q / 30.0
 		var p := c + Vector2.from_angle(a) * 14.6
-		if absf(angle_difference(a, PI * 0.5 * south)) < 0.2:
+		if absf(angle_difference(a, PI * 0.5 * south)) < 0.25:
 			continue
 		var g := r.randf_range(0.7, 1.35)
 		Stones.block(tm, Kit.on(h, p.x, p.y, g * 0.24), Vector3(1.9, g, 0.8), "ancient_cut" if q % 5 else "stone_dark_cut", Vector3(r.randfn(0, 5), 90.0 - rad_to_deg(a) + r.randfn(0, 6), r.randfn(0, 3)), 4, 0.12)
-	# the way in: two leaning uprights, a lintel longer than a cart, and a slab that has not moved
-	var foot := c + Vector2(0, 11.6 * south)
+	# the way in: two leaning uprights, a lintel longer than a cart, three steps up into the dark, and a door that is not quite shut
+	var foot := c + Vector2(0, 16.4 * south)
 	tm.push(Transform3D(Basis(Vector3.UP, 0.0 if south > 0.0 else PI).scaled_local(Vector3.ONE * 1.5), Vector3(foot.x, float(h.call(foot.x, foot.y)) - 0.15, foot.y)))
 	for s: float in [-1.0, 1.0]:
 		tm.push(Transform3D(Basis(Vector3.BACK, s * 0.07), Vector3(s * 1.45, 0, 0)))
@@ -428,11 +523,26 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 			Stones.block(tm, Vector3(s * (2.5 + q * 0.75), 0.75 - q * 0.1, -0.4 + q * 0.2), Vector3(0.9, 2.3 - q * 0.32, 0.75), "ancient_cut", Vector3(0, s * -14.0 + r.randfn(0, 3), r.randfn(0, 3)), 6, 0.1)
 		tm.add_shape(TownMesh.box_shape(Vector3(5.6, 2.4, 1.0)), Transform3D(Basis(Vector3.UP, s * -0.26), Vector3(s * 4.0, 0.6, 0.1)), "stone")
 	Stones.block(tm, Vector3(0, 3.05, 0.0), Vector3(4.6, 0.85, 1.25), "ancient_cut", Vector3(r.randfn(0, 1), r.randfn(0, 2), r.randfn(0, 2.5)), 8, 0.06)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, -0.04), Vector3(0.0, -0.1, -0.2)))
-	var front := Old.slab(tm, 2.85, 2.1, 0.34, 0, 4930 + k)
-	Old.cut(tm, front, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.75), 1.1), 0.05, "rune_old" if k == 4 else Old.CUT)
-	Old.cut(tm, front, Old.writing(r, -0.8, 0.8, 0.8, 0.16), 0.024)
-	Old.cut(tm, front, Old.writing(r, -0.8, 0.8, 0.52, 0.16), 0.024)
+	for s: float in [-1.0, 1.0]:      # the passage: a great slab a side, a course on it, its roof under the turf
+		for q in 3:
+			Stones.block(tm, Vector3(s * (1.32 - 0.05 * q), 1.25, -0.75 - q * 0.62), Vector3(0.5, 2.9, 0.68), "stone_dark_cut" if q % 2 else "ancient_cut", Vector3(0, r.randfn(0, 2), s * 2.0), 6, 0.08)
+	for q in 3:
+		Stones.block(tm, Vector3(0, 2.92 - q * 0.05, -0.85 - q * 0.65), Vector3(3.9, 0.6, 0.72), "ancient_cut", Vector3(0, r.randfn(0, 2), 0), 6, 0.08)
+		Stones.block(tm, Vector3(0, 0.08 + q * 0.32, -0.35 - q * 0.52), Vector3(2.5, 0.34 + 0.1 * q, 0.62), "ancient_cut", Vector3(0, r.randfn(0, 1.5), 0), 6, 0.06)
+	Stones.block(tm, Vector3(0, 0.75, -1.95), Vector3(2.5, 0.6, 0.7), "stone_dark_cut", Vector3.ZERO, 4, 0.06)
+	tm.box(Vector3(0, 1.7, -2.42), Vector3(2.4, 2.4, 0.08), "ancient_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0.06, 1.85, -2.33), Vector3(0.16, 1.75, 0.06), "window", Vector3.ZERO, false)
+	for s: float in [-1.0, 1.0]:      # its two leaves, a hand's breadth of light between them
+		tm.push(Transform3D(Basis(Vector3.UP, s * -0.30), Vector3(s * 0.62 + 0.06, 0.98, -2.12)))
+		var leaf := Old.slab(tm, 1.9, 0.98, 0.16, 0, 4930 + k * 2 + int(s))
+		Old.cut(tm, leaf, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.25), 0.55), 0.035, "rune_old")
+		tm.pop()
+		W.candle(tm, Vector3(s * 0.85, 1.05, -1.85), 0.24, false)
+	# the stone that shut it leans where they left it
+	tm.push(Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -0.24), Vector3(3.35, -0.15, 1.35)))
+	var front := Old.slab(tm, 2.5, 1.9, 0.32, 0, 4930 + k)
+	Old.cut(tm, front, Old.sign_of([0, 9, 6, 7, 5][k], Vector2(0, 1.55), 1.0), 0.05, "rune_old" if k == 4 else Old.CUT)
+	Old.cut(tm, front, Old.writing(r, -0.7, 0.7, 0.75, 0.16), 0.024)
 	tm.pop()
 	# the crown itself, in bronze gone green, set on the lintel
 	J.turned(tm, Vector3(0, 3.46, 0.0), [Vector2(0.52, 0.0), Vector2(0.56, 0.03), Vector2(0.53, 0.24), Vector2(0.56, 0.27), Vector2(0.49, 0.27), Vector2(0.47, 0.02)], 28, "verdigris")
@@ -441,9 +551,10 @@ static func _barrow(tm: TownMesh, h: Callable, k: int) -> void:
 		var d := Vector3(cos(a), 0, sin(a)) * 0.53
 		var up: float = [0.5, 0.36, 0.6, 0.42, 0.7][k]
 		tm.tube([Vector3(0, 3.68, 0) + d, Vector3(0, 3.68 + up * 0.6, 0) + d * 1.12, Vector3(0, 3.7 + up, 0) + d * 1.06], [0.1, 0.06, 0.012], "verdigris", 7)
-	tm.add_shape(TownMesh.box_shape(Vector3(3.8, 3.6, 0.9)), Transform3D(Basis(), Vector3(0, 1.7, 0)), "stone")
+	tm.add_shape(TownMesh.box_shape(Vector3(3.8, 3.6, 2.4)), Transform3D(Basis(), Vector3(0, 1.7, -1.0)), "stone")
+	tm.add_shape(TownMesh.box_shape(Vector3(1.9, 2.4, 0.9)), Transform3D(Basis(Vector3.UP, 0.5), Vector3(3.35, 1.0, 1.2)), "stone")
 	for s: float in [-1.0, 1.0]:
-		TownProps.fire_bowl(tm, Vector3(s * 2.6, 0.05, 2.6), 4940 + k, func(_p: Vector3) -> float: return 0.0)
+		TownProps.fire_bowl(tm, Vector3(s * 3.3, 0.05, 2.9), 4940 + k, func(_p: Vector3) -> float: return 0.0)
 	tm.pop()
 
 
@@ -458,8 +569,10 @@ static func draw_barrow_4(tm: TownMesh, h: Callable) -> void: _barrow(tm, h, 4)
 static func _door_light(root: Node3D, k: int) -> void:
 	var c := ReachPlaces.at("barrow_%d" % k)
 	var south := 1.0 if float(ReachPlaces.SPOTS["barrow_%d" % k][1]) < 0.0 else -1.0
-	var p := c + Vector2(0, 16.6 * south)
-	TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.66, 0.36), 4.5, 13.0)
+	var in_ := c + Vector2(0, 14.3 * south)      # from between the leaves of the door, on the walls of the passage
+	TownFx.light(root, Vector3(in_.x, ReachShape.ground(in_.x, in_.y) + 2.4, in_.y), Color(1, 0.55, 0.22), 0.7, 3.6)
+	var p := c + Vector2(0, 20.4 * south)
+	TownFx.light(root, Vector3(p.x, ReachShape.ground(p.x, p.y) + 2.6, p.y), Color(1, 0.66, 0.36), 2.2, 9.0)
 
 
 static func finish_barrow_0(root: Node3D, _reach: Reach) -> void: _door_light(root, 0)

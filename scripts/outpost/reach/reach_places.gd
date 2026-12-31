@@ -17,7 +17,7 @@ const SPOTS := {
 	"harbour_gate": [322.0, 0.0, 10.0], "ropewalk": [395.0, -34.0, 24.0], "sail_loft": [455.0, 40.0, 17.0],
 	"shipyard": [655.0, 54.0, 56.0], "kites": [940.0, 48.0, 30.0],
 	"wreck_a": [1200.0, 52.0, 27.0], "wreck_b": [1330.0, -52.0, 26.0],
-	"mill_a": [1545.0, 34.0, 15.0], "mill_b": [1625.0, -34.0, 15.0], "mill_c": [1700.0, 34.0, 15.0], "beacon": [2118.0, 6.0, 9.0],
+	"mill_a": [1545.0, 34.0, 18.0], "mill_b": [1625.0, -34.0, 18.0], "mill_c": [1700.0, 34.0, 18.0], "beacon": [2118.0, 6.0, 9.0],
 	# wagons (ReachWorks.STOPS)
 	"wagon_w0": [-292.0, 5.6, 5.0], "wagon_w1": [-1238.0, 5.6, 5.0], "wagon_w2": [-2098.0, 6.2, 5.0],
 	"wagon_e0": [292.0, 5.6, 5.0], "wagon_e1": [706.0, 5.6, 5.0], "wagon_e2": [2090.0, 6.2, 5.0],
@@ -33,15 +33,15 @@ const NAMES := {
 }
 ## name -> [radius of the level part, how softly it runs out, how much higher]
 const LEVEL := {
-	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [10.0, 28.0], "rows_b": [10.0, 28.0], "kindled": [15.0, 34.0], "vigil": [12.0, 34.0],
+	"lychgate": [6.0, 10.0], "lodge": [9.0, 12.0], "rows_a": [24.0, 13.0], "rows_b": [24.0, 13.0], "kindled": [15.0, 34.0], "vigil": [12.0, 34.0],
 	"barrow_0": [4.5, 12.5, 9.4], "barrow_1": [4.5, 12.5, 8.6], "barrow_2": [5.0, 13.5, 11.5], "barrow_3": [4.5, 12.5, 8.2], "barrow_4": [4.5, 12.5, 9.0],
 	"willows": [16.0, 20.0, -1.0], "last_bell": [6.0, 8.0], "harbour_gate": [7.0, 10.0], "ropewalk": [14.0, 16.0], "sail_loft": [11.0, 12.0],
-	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [7.0, 14.0, 1.2], "mill_b": [7.0, 14.0, 1.2], "mill_c": [7.0, 14.0, 1.2], "beacon": [6.0, 8.0],
+	"shipyard": [31.0, 55.0], "wreck_a": [14.0, 18.0], "wreck_b": [14.0, 18.0], "mill_a": [8.0, 17.0, 2.6], "mill_b": [8.0, 17.0, 2.6], "mill_c": [8.0, 17.0, 2.6], "beacon": [6.0, 8.0],
 }
 ## Ways off the Long Walk: from the walk beside the place to its edge, [name, how near its middle, half width]
 const WAYS := [["lodge", 8.0, 0.9], ["rows_a", 0.0, 0.9], ["rows_b", 0.0, 0.9], ["kindled", 5.0, 1.0], ["cairns", 12.0, 0.7], ["vigil", 4.0, 0.9],
-	["barrow_0", 16.0, 0.6], ["barrow_1", 16.0, 0.6], ["barrow_2", 17.0, 0.7], ["barrow_3", 16.0, 0.6], ["barrow_4", 16.0, 0.6], ["willows", 19.0, 0.8],
-	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 24.0, 2.0], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
+	["barrow_0", 19.0, 0.9], ["barrow_1", 19.0, 0.9], ["barrow_2", 19.0, 0.9], ["barrow_3", 19.0, 0.9], ["barrow_4", 19.0, 0.9], ["willows", 19.0, 0.8],
+	["ropewalk", 8.0, 1.1], ["sail_loft", 9.0, 1.3], ["shipyard", 0.0, 1.7, [Vector2(-104, 0), Vector2(-74, -22), Vector2(-52, 4), Vector2(-33, 20), Vector2(-20, 9)]], ["kites", 4.0, 0.7], ["wreck_a", 13.0, 0.7], ["wreck_b", 13.0, 0.7],
 	["mill_a", 6.0, 0.9], ["mill_b", 6.0, 0.9], ["mill_c", 6.0, 0.9]]
 
 static var _pads: Array = []
@@ -71,6 +71,16 @@ static func pool() -> Vector2:
 ## A way as points about a metre apart.
 static func way(w: Array) -> PackedVector2Array:
 	var c := at(w[0])
+	if w.size() > 3:      # through points of its own (from the middle), the first of them on the Long Walk
+		var bend := Curve2D.new()
+		var on: Array = w[3]
+		for i in on.size():
+			var p: Vector2 = c + on[i]
+			if i == 0:
+				p.y = ReachShape.road(p.x)
+			var lean: Vector2 = (on[mini(i + 1, on.size() - 1)] - on[maxi(i - 1, 0)]) * 0.17
+			bend.add_point(p, -lean, lean)
+		return bend.tessellate_even_length(5, 1.0)
 	var from := Vector2(c.x + 14.0 * (1.0 if c.x < 0.0 else -1.0), 0.0)
 	from.y = ReachShape.road(from.x)
 	var to := c + (from - c).normalized() * float(w[1])
@@ -93,6 +103,9 @@ static func keep(p: Vector2) -> float:
 
 
 static func clears(p: Vector2, margin := 0.0) -> bool:
+	var gate := at("harbour_gate")      # the hulk behind the harbour gate, and the view of it
+	if absf(p.x - gate.x - 20.0) < 24.0 and p.y > gate.y - 28.0 - margin and p.y < gate.y + 3.0:
+		return true
 	for n: String in SPOTS:
 		if absf(p.x - float(SPOTS[n][0])) < 60.0 and p.distance_to(at(n)) < float(SPOTS[n][2]) + margin:
 			return true

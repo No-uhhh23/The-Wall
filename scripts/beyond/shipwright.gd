@@ -22,6 +22,7 @@ static func hull(m: TownMesh, rng: RandomNumberGenerator, at: Transform3D, long:
 	var lap: float = o.get("lap", wide * 0.012)
 	var thick: float = o.get("thick", wide * 0.02)
 	var shift := rng.randf() * 40.0
+	var torn: float = o.get("torn", -9.0)      # aft of here (-1..1) her planks are gone, torn off one longer than the next
 	m.push(at)
 	for side: float in [-1.0, 1.0]:
 		var out := func(t: float, s: float) -> Vector3:
@@ -38,6 +39,11 @@ static func hull(m: TownMesh, rng: RandomNumberGenerator, at: Transform3D, long:
 			for i in n:
 				var t0 := -1.0 + 2.0 * i / n
 				var t1 := -1.0 + 2.0 * (i + 1) / n
+				if torn > -1.0:
+					var end := torn + 0.34 * absf(sin(k * 2.3 + side * 1.7 + shift)) - 0.10 * k / strakes
+					if t1 <= end:
+						continue
+					t0 = maxf(t0, end)
 				var p := [hull_at(t0, s0, side, long, wide, deep, sheer), hull_at(t1, s0, side, long, wide, deep, sheer), hull_at(t1, s1, side, long, wide, deep, sheer), hull_at(t0, s1, side, long, wide, deep, sheer)]
 				var q := [out.call(t0, s0), out.call(t1, s0), out.call(t1, s1), out.call(t0, s1)]
 				var uv := [Vector2(p[0].z + hue, hue * 0.3), Vector2(p[1].z + hue, hue * 0.3), Vector2(p[2].z + hue, hue * 0.3 + 0.27), Vector2(p[3].z + hue, hue * 0.3 + 0.27)]

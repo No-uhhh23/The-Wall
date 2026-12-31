@@ -55,8 +55,8 @@ static func draw_harbour_gate(tm: TownMesh, h: Callable) -> void:
 				W._hoop(tm, Vector3(x, 1.0 + q * 0.07, z), 0.27, 0.035, "rope", 16)
 			J.cloth(tm, 5, 14, ["cloth_teal", "cloth_gold", "cloth_crimson", "cloth_cream"][k * 2 + (1 if s > 0.0 else 0)], 0, Vector2(1.1, 3.6), func(u: float, v: float) -> Vector3:
 				return Vector3(x + s * 0.3, tall - 0.25 - u * (1.15 - v * 0.5) - v * v * 1.3, z) + Vector3(s * (0.15 + v * 2.6), 0, 0.30 * sin(v * 7.0 + u + k * 2.0) * v), "rb")
-	# straight on through it: the great mooring mast, still flying the harbour's colours
-	var m: Vector3 = tm.xf.affine_inverse() * Kit.on(h, c.x + 36.0, c.y - 12.5)
+	# straight on through it: a hulk laid up on the quay, stripped of all but her masts, still flying the harbour's colours
+	var m: Vector3 = tm.xf.affine_inverse() * Kit.on(h, c.x + 27.0, c.y - 14.0)
 	Kit.limb(tm, [m - Vector3(0, 0.5, 0), m + Vector3(0.1, 9.0, 0), m + Vector3(0.0, 19.0, 0.1), m + Vector3(0.15, 27.0, 0)], 0.62, 0.2, "timber_old", 5060, 14, 0.04, 0.4)
 	tm.add_shape(TownMesh.cyl_shape(0.6, 6.0), Transform3D(Basis(), m + Vector3(0, 2.5, 0)), "timber")
 	for q in 3:
@@ -68,6 +68,44 @@ static func draw_harbour_gate(tm: TownMesh, h: Callable) -> void:
 			Kit.rope(tm, m + Vector3(s * half, y, 0.4), m + Vector3(s * (6.5 + q), -0.1, 3.0 - q * 3.0), 0.5, 0.03)
 			J.cloth(tm, 5, 12, ["cloth_crimson", "cloth_gold", "cloth_teal"][q], 0, Vector2(1.5, 4.2), func(u: float, v: float) -> Vector3:
 				return m + Vector3(s * (half - 0.4 - u * 1.5), y - 0.2 - v * 3.9, 0.45 + 0.35 * sin(v * 4.0 + q + u) * v + v * 0.8), "lrb")
+	var laid := Transform3D(Basis(Vector3.UP, 0.85), m + Vector3(0, 4.9, 0))
+	Shipwright.hull(tm, r, laid, 25.0, 7.0, 4.4, {"skin": "timber_old", "lining": "timber_old", "n": 15, "strakes": 8, "ribs": 9, "sheer": 2.0, "beam": "timber", "rail": 0.17})
+	tm.push(laid)
+	for k in 5:
+		var t := -0.72 + k * 0.36
+		tm.add_shape(TownMesh.box_shape(Vector3(6.2 * (1.0 - 0.4 * absf(t)), 4.4, 5.0)), Transform3D(Basis(), Vector3(0, -2.3, t * 12.5)), "timber")
+	for k in 22:
+		var z := -9.6 + k * 0.92
+		var half := absf(Shipwright.hull_at(z / 12.5, 0.1, 1.0, 25.0, 7.0, 4.4, 2.0).x)
+		J.plank(tm, Vector3(0, -0.75, z), Vector3(half * 1.96, 0.1, 0.88), "timber", 5080 + k, {"arris": 0.012})
+	var stem := Vector3(0, 2.0, 12.4)
+	Kit.limb(tm, [stem + Vector3(0, -2.6, -0.9), stem + Vector3(0, 0.2, 0.5), stem + Vector3(0, 2.0, 1.3), stem + Vector3(0, 3.5, 0.9), stem + Vector3(0, 4.0, 0.0)], 0.38, 0.16, "timber_old", 5110, 14, 0.09, 0.3)
+	Kit.limb(tm, [Vector3(0, 0.6, 11.6), Vector3(0, 3.0, 16.6), Vector3(0, 4.6, 19.6)], 0.24, 0.1, "timber_old", 5111, 10, 0.04, 0.2)      # bowsprit
+	for q in 2:      # her other two masts
+		var z: float = [-7.4, 7.2][q]
+		var tall: float = [15.5, 18.0][q]
+		Kit.limb(tm, [Vector3(0, -3.6, z), Vector3(0.1, tall * 0.5, z), Vector3(0, tall, z - 0.3)], 0.36, 0.14, "timber_old", 5112 + q, 12, 0.04, 0.3)
+		for y in 2:
+			var up := tall * (0.55 + 0.3 * y)
+			var half := 4.2 - y * 1.4
+			J.beam(tm, Vector3(-half, up + 0.15, z + 0.3), Vector3(half, up - 0.1, z + 0.3), 0.24, 0.22, "timber_old", 5116 + q * 2 + y, {"arris": 0.04})
+			if y == 0:      # one sail still bent to each lower yard, half brailed up
+				J.cloth(tm, 9, 8, "cloth_cream" if q else "cloth_oat", 0, Vector2(7.6, 5.0), func(u: float, v: float) -> Vector3:
+					return Vector3((u - 0.5) * half * 1.9 * (1.0 - 0.12 * v), up - 0.1 - v * (2.6 + 2.2 * absf(sin(u * PI * 1.5))), z + 0.35 + 1.1 * sin(v * PI * 0.8)), "lrb")
+			for s: float in [-1.0, 1.0]:
+				Kit.rope(tm, Vector3(s * half, up, z + 0.3), Vector3(0, up + 3.4, z), 0.05, 0.025)
+		for s: float in [-1.0, 1.0]:
+			for d in 3:
+				Kit.rope(tm, Vector3(s * 3.1, 0.1, z - 1.0 + d), Vector3(0, tall * 0.84, z), 0.05, 0.03)
+	Kit.rope(tm, Vector3(0, 4.6, 19.4), Vector3(0, 17.6, 6.9), 0.2, 0.035)
+	Kit.rope(tm, Vector3(0, 17.6, 6.9), Vector3(0, 21.6, 0.0), 0.2, 0.03)
+	Kit.rope(tm, Vector3(0, 21.6, 0.0), Vector3(0, 15.2, -7.7), 0.2, 0.03)
+	for k in 7:      # shored up on both sides
+		var z := -8.7 + k * 2.9
+		for s: float in [-1.0, 1.0]:
+			var on := Shipwright.hull_at(z / 12.5, 0.4, s, 25.0, 7.0, 4.4, 2.0)
+			J.beam(tm, Vector3(on.x + s * 2.4, -5.1, z), on, 0.24, 0.24, "timber_old", 5130 + k * 2 + int(s), {"arris": 0.04})
+	tm.pop()
 	tm.push(Transform3D(Basis(Vector3.UP, PI), Vector3(0, 8.55, -0.35)))
 	StreetArt._beast_head(tm, Transform3D(), 2.6, "timber_old", 1)
 	tm.pop()
@@ -266,6 +304,37 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 		tm.add_shape(TownMesh.box_shape(Vector3(1.6, 1.0, 4.2)), Transform3D(Basis(), Vector3(0, 0.45, 0)), "timber")
 		tm.pop()
 	TownProps.campfire(tm, Vector3(-14.5, 0.0, 9.6))
+	# along the track by which everything comes to her: a sledge of timber, chocks, rollers, a hawser paid out to a post
+	var by := func(wx: float, wz: float) -> Vector3:      # (from how far east and south of her middle)
+		return tm.xf.affine_inverse() * Kit.on(h, c.x + wx, c.y + wz)
+	tm.push(Transform3D(Basis(Vector3.UP, 0.75), by.call(-21.0, 16.2)))
+	for s: float in [-1.0, 1.0]:
+		J.sweep(tm, Kit.curve([Vector3(s * 0.9, 0.12, -3.2), Vector3(s * 0.9, 0.12, 1.8), Vector3(s * 0.9, 0.25, 2.9), Vector3(s * 0.9, 0.85, 3.6)], 4), 0.24, 0.24, "timber_old", 5800 + int(s), {"arris": 0.04})
+	for q in 3:
+		J.beam(tm, Vector3(-1.15, 0.36, -2.4 + q * 2.0), Vector3(1.15, 0.36, -2.4 + q * 2.0), 0.24, 0.22, "timber_old", 5803 + q, {"arris": 0.03})
+	for q in 7:
+		var x := -0.8 + (q % 4) * 0.52 + 0.26 * (q / 4)
+		J.beam(tm, Vector3(x, 0.66 + 0.42 * (q / 4), -3.0 + r.randfn(0, 0.25)), Vector3(x, 0.66 + 0.42 * (q / 4), 2.7 + r.randfn(0, 0.3)), 0.44, 0.36, "timber", 5806 + q, {"arris": 0.04})
+	for z: float in [-1.5, 1.4]:
+		tm.tube([Vector3(-1.1, 0.4, z), Vector3(-1.05, 1.0, z), Vector3(-0.5, 1.36, z), Vector3(0.6, 1.36, z), Vector3(1.05, 0.9, z), Vector3(1.1, 0.4, z)], [0.03, 0.03, 0.03, 0.03, 0.03, 0.03], "rope", 6)
+	tm.add_shape(TownMesh.box_shape(Vector3(2.4, 1.5, 6.4)), Transform3D(Basis(), Vector3(0, 0.7, 0)), "timber")
+	tm.pop()
+	for q in 6:      # rollers and chocks thrown to the side
+		var on: Vector3 = by.call(-33.5 + q * 1.1, 14.6 - q * 0.9 + r.randfn(0, 0.3))
+		if q < 3:
+			Kit.limb(tm, [on + Vector3(-1.1, 0.17, 0.2 * q), on + Vector3(0, 0.18, 0), on + Vector3(1.2, 0.17, r.randfn(0, 0.4))], 0.19, 0.18, "timber_old", 5815 + q, 10, 0.05, 0.1)
+		else:
+			J.beam(tm, on + Vector3(-0.45, 0.17, 0), on + Vector3(0.45, 0.17, r.randfn(0, 0.3)), 0.4, 0.34, "timber", 5815 + q, {"arris": 0.06})
+	var post: Vector3 = by.call(-27.0, 21.5)
+	Kit.limb(tm, [post - Vector3(0, 0.4, 0), post + Vector3(0, 0.7, 0), post + Vector3(0.05, 1.35, 0)], 0.24, 0.2, "timber_old", 5822, 12, 0.05, 0.2)
+	for q in 4:
+		W._hoop(tm, post + Vector3(0, 0.75 + q * 0.08, 0), 0.27, 0.045, "rope", 16)
+	var line: Array = []
+	for q in 15:
+		var p: Vector3 = by.call(lerpf(-27.0, -15.5, q / 14.0), 21.5 - 13.0 * pow(q / 14.0, 1.5) + 0.7 * sin(q * 1.1))
+		line.append(p + Vector3(0, 0.9 if q == 0 else 0.06, 0))
+	tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.055), "rope", 7)
+	W.rope_coil(tm, by.call(-28.2, 20.4), 0.42, 5)
 	# where Marit lives, and what a yard gathers round itself (roadside: +x)
 	Camps._wagon(tm, Vector3(17.5, 0, -19.0), 200.0, "timber", "cloth_rust", 5760, true)
 	Camps._patch_awning(tm, Vector3(16.0, 0, -13.0), J.dice(5761))
@@ -518,7 +587,7 @@ static func draw_kites(tm: TownMesh, h: Callable) -> void:
 	Kit.rope(tm, a0, a1, 0.35, 0.02)
 	for q in 5:
 		var on := a0.lerp(a1, (q + 0.7) / 5.4) - Vector3(0, 0.33, 0)
-		J.cloth(tm, 4, 8, ["cloth_red", "cloth_gold", "cloth_teal", "cloth_orange", "cloth_crimson"][q], 0, Vector2(0.9, 1.4), func(u: float, v: float) -> Vector3:
+		J.cloth(tm, 4, 8, ["fresh_red", "fresh_gold", "fresh_teal", "fresh_orange", "fresh_crimson"][q], 0, Vector2(0.9, 1.4), func(u: float, v: float) -> Vector3:
 			return on + Vector3((u - 0.5) * 0.95 * (1.0 - absf(v - 0.35) * 1.1), -v * 1.35, 0.10 * sin(v * 5.0 + q)), "lrb")
 	F.bench(tm, Kit.on(h, c.x - 6.0, c.y + 8.0), 160.0, 2.2)
 	F.bench(tm, Kit.on(h, c.x + 7.0, c.y + 6.0), 200.0, 2.2)
@@ -544,14 +613,29 @@ static func finish_kites(root: Node3D, reach: Reach) -> void:
 		n.position = Vector3(p.x, ReachShape.ground(p.x, p.y) + 1.0, p.y)
 		root.add_child(n)
 		tm.commit(n, "Kite", false)
+		sunlit(n)
 		reach.sway(n, 0.07 + 0.02 * (k % 3), 0.35 + 0.06 * k)
 	var s := Vector2(c.x - 13.0, ReachShape.road(c.x - 13.0) + 4.5)
 	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), 160.0, "Kite Meadow"), "Kite Meadow", Vector3(c.x, 0, c.y))
 
 
+## Thin new cloth in the wind: the sun comes through it, and no weather has bleached it yet.
+static var _sunlit: ShaderMaterial
+static func sunlit(n: Node) -> void:
+	if _sunlit == null:
+		_sunlit = (TownMats.get_mat("canvas") as ShaderMaterial).duplicate()
+		_sunlit.set_shader_parameter("fresh", 1.0)
+		_sunlit.set_shader_parameter("translucency", 2.0)
+		_sunlit.set_shader_parameter("translucency_color", Color(1.0, 0.95, 0.85))
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			if mi.get_active_material(i) == TownMats.get_mat("canvas"):
+				mi.set_surface_override_material(i, _sunlit)
+
+
 static func _kite(tm: TownMesh, k: int) -> void:
-	var a: String = ["cloth_cream", "cloth_gold", "cloth_orange", "cloth_gold", "cloth_cream", "cloth_red", "cloth_orange"][k]
-	var b: String = ["cloth_red", "cloth_orange", "cloth_gold", "cloth_red", "cloth_red", "cloth_gold", "cloth_cream"][k]
+	var a: String = ["fresh_cream", "fresh_gold", "fresh_orange", "fresh_red", "fresh_cream", "fresh_gold", "fresh_orange"][k]
+	var b: String = ["fresh_red", "fresh_red", "fresh_teal", "fresh_gold", "fresh_orange", "fresh_crimson", "fresh_cream"][k]
 	match k % 3:
 		0:      # a bird
 			for s: float in [-1.0, 1.0]:
@@ -583,34 +667,58 @@ static func _wreck(tm: TownMesh, h: Callable, name: String, lean: float, turn: f
 	var c := ReachPlaces.at(name)
 	var r := J.dice(seed_value)
 	var y := float(h.call(c.x, c.y))
-	# she lies as she came down: the fore part whole, the rest of her ribs in the grass
-	var at := Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, 0.10), Vector3(c.x, y + 1.7, c.y))
-	Shipwright.hull(tm, r, at, 23.0, 6.6, 3.7, {"skin": "timber_old", "lining": "timber_old", "n": 13, "strakes": 8, "ribs": 11, "sheer": 1.2, "beam": "timber_old", "rail": 0.13})
+	# she lies as she came down: her bow and her shoulders whole, high out of the grass, and aft of the tear only ribs
+	var at := Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, -0.11), Vector3(c.x, y + 2.9, c.y))
+	const LONG := 28.0
+	const WIDE := 8.2
+	const DEEP := 4.9
+	const SHEER := 2.3
+	Shipwright.hull(tm, r, at, LONG, WIDE, DEEP, {"skin": "timber_old", "lining": "timber_old", "n": 16, "strakes": 9, "ribs": 17, "sheer": SHEER, "beam": "timber_old", "rail": 0.16, "torn": -0.02})
+	tm.push(at)
+	var bow := Shipwright.hull_at(1.0, 0.0, 1.0, LONG, WIDE, DEEP, SHEER)
+	bow.x = 0.0      # her stem: a swan's neck, its head long gone for firewood
+	Kit.limb(tm, [bow + Vector3(0, -2.4, -1.0), bow + Vector3(0, -0.4, 0.2), bow + Vector3(0, 1.4, 1.1), bow + Vector3(0, 2.9, 1.0), bow + Vector3(0, 3.8, 0.2)], 0.42, 0.2, "timber_old", seed_value + 1, 14, 0.09, 0.3)
+	for k in 9:      # what is left of her deck, broken off over nothing
+		var z := 1.2 + k * 1.05
+		var half := absf(Shipwright.hull_at(z / (LONG * 0.5), 0.08, 1.0, LONG, WIDE, DEEP, SHEER).x)
+		J.plank(tm, Vector3(r.randfn(0, 0.1), -0.55 + 0.012 * z * z, z), Vector3(half * 1.95, 0.12, 0.98), "timber", seed_value + 40 + k, {"arris": 0.02})
+	for k in 12:      # torn planks, sprung out from her side
+		var s := -1.0 if k % 2 else 1.0
+		var on := Shipwright.hull_at(-0.02 - 0.03 * (k % 3), 0.12 + 0.13 * (k / 2), s, LONG, WIDE, DEEP, SHEER)
+		var off := on + Vector3(s * r.randf_range(0.2, 1.3), r.randf_range(-0.7, 0.3), -r.randf_range(1.6, 3.8))
+		J.beam(tm, on + Vector3(0, 0, 1.6), off, 0.46, 0.08, "timber" if k % 3 == 0 else "timber_old", seed_value + 60 + k, {"arris": 0.012})
+	Kit.limb(tm, [Vector3(0, -4.0, 4.6), Vector3(0.2, 1.5, 4.4), Vector3(0.7, 5.6, 4.0)], 0.34, 0.24, "timber_old", seed_value + 2, 12, 0.05, 0.2)      # the stump of her mast
+	for q in 5:
+		tm.tube([Vector3(0.7 + r.randfn(0, 0.12), 5.4, 4.0 + r.randfn(0, 0.12)), Vector3(0.8 + r.randfn(0, 0.25), 6.1 + 0.3 * q, 4.0 + r.randfn(0, 0.2))], [0.09, 0.012], "timber", 5)
+	for s: float in [-1.0, 1.0]:
+		var hold := Shipwright.hull_at(0.32, 0.0, s, LONG, WIDE, DEEP, SHEER)
+		Kit.rope(tm, hold, Vector3(0.7, 5.2, 4.0), 0.5, 0.03)
 	for k in 5:
 		var t := -0.7 + k * 0.35
-		tm.push(at)
-		tm.add_shape(TownMesh.box_shape(Vector3(5.4 * (1.0 - 0.35 * absf(t)), 2.6, 4.2)), Transform3D(Basis(), Vector3(0, -1.9, t * 11.5)), "timber")
-		tm.pop()
-	var other := Transform3D(Basis(Vector3.UP, turn + 0.7) * Basis(Vector3.BACK, -lean * 0.4), Vector3(c.x, y + 1.1, c.y) + Basis(Vector3.UP, turn) * Vector3(9.5, 0, -5.0))
-	Shipwright.hull(tm, r, other, 17.0, 5.4, 3.0, {"skin": "", "lining": "", "n": 10, "strakes": 8, "ribs": 9, "sheer": 0.8, "beam": "timber_old", "rail": 0.12})
-	# her bag still hangs over her, what the birds have left of it
-	for k in 5:
-		var z0 := -7.5 + k * 2.6
-		var hole := r.randf_range(0.55, 1.0)
+		tm.add_shape(TownMesh.box_shape(Vector3(6.6 * (1.0 - 0.35 * absf(t)), 3.6, 5.2)), Transform3D(Basis(), Vector3(0, -2.4, t * LONG * 0.5)), "timber")
+	tm.pop()
+	# her mast, broken off, lies where it fell, and what is left of the bag is caught on her ribs
+	var away := Basis(Vector3.UP, turn) * Vector3(signf(lean) * -9.0, 0, 2.0)
+	var butt := Kit.on(h, c.x + away.x, c.y + away.z, 0.3)
+	var tip := Kit.on(h, c.x + away.x * 1.15 + 7.0 * cos(turn), c.y + away.z - 9.0, 0.35)
+	Kit.limb(tm, [butt, butt.lerp(tip, 0.5), tip], 0.3, 0.16, "timber_old", seed_value + 3, 12, 0.05, 0.2)
+	for k in 3:
+		var z0 := -11.5 + k * 3.3
 		J.cloth(tm, 6, 12, DYES[(k * 2 + seed_value) % DYES.size()], 0, Vector2(2.4, 7.0), func(u: float, v: float) -> Vector3:
-			var x := (v * hole - 0.5) * 8.4
-			var p := at * Vector3(x, 0.25 + 0.2 * sin(u * 5.0 + k), z0 + u * 2.5)
+			var x := (v - 0.15) * 7.6
+			var p := at * Vector3(x, 0.35 - 0.5 * sin(clampf(v * 1.4, 0.0, 1.0) * PI) * (0.4 + 0.6 * sin(u * PI)), z0 + u * 2.5)
 			var g := float(h.call(p.x, p.z)) + 0.06
-			var fall := smoothstep(2.6, 4.0, absf(x))
-			p.y = maxf(lerpf(p.y, g, fall) + 0.10 * sin(v * 11.0 + u * 3.0), g)
+			p.y = maxf(lerpf(p.y, g, smoothstep(3.6, 5.2, absf(x))) + 0.10 * sin(v * 11.0 + u * 3.0), g)
 			return p, "lrb")
 	for k in 9:      # apple trees where her cargo went into the ground
 		var a := k * 2.39996
-		var p := Vector2(c.x, c.y) + Vector2.from_angle(a) * (6.5 + k * 1.75)
-		if ReachShape.edge(p.x) - p.y < 7.0 or absf(p.y - ReachShape.road(p.x)) < 4.5:
+		var p := Vector2(c.x, c.y) + Vector2.from_angle(a) * (11.0 + k * 1.5)
+		if ReachShape.edge(p.x) - p.y < 7.0 or absf(p.y - ReachShape.road(p.x)) < 4.5 or absf(angle_difference((p - Vector2(c.x, c.y)).angle(), PI * 0.5 * signf(ReachShape.road(c.x) - c.y))) < 1.2:      # (none before her on the side one comes from)
 			continue
 		TownProps.tree(tm, Kit.on(h, p.x, p.y, -0.05), r, "blossom", r.randf_range(0.85, 1.3))
-	TownProps.tree(tm, at * Vector3(0.6, -3.2, 2.5), r, "blossom", 1.35)      # and one through her deck
+	var by := Vector2(c.x + 0.8, c.y + 15.0 * signf(ReachShape.road(c.x) - c.y))      # an old one beside the path in
+	TownProps.tree(tm, Kit.on(h, by.x, by.y, -0.05), r, "blossom", 1.3)
+	TownProps.tree(tm, at * Vector3(0.4, -3.9, -7.0), r, "blossom", 1.35)      # and one up through her ribs
 	for k in 3600:      # fallen blossom, in drifts where the wind leaves it
 		var heap := k % 30
 		var p := Vector2(c.x, c.y) + Vector2.from_angle(heap * 2.39996) * (3.5 + heap * 0.72) + Vector2(r.randfn(0, 1.9), r.randfn(0, 1.1))
@@ -629,8 +737,8 @@ static func _wreck(tm: TownMesh, h: Callable, name: String, lean: float, turn: f
 	Kit.rubble(tm, h, c, 11.0, 14, 0.6, seed_value + 5)
 
 
-static func draw_wreck_a(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wreck_a", 0.42, 2.1, 6200)
-static func draw_wreck_b(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wreck_b", -0.5, -0.6, 6210)
+static func draw_wreck_a(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wreck_a", -0.16, 2.24, 6200)
+static func draw_wreck_b(tm: TownMesh, h: Callable) -> void: _wreck(tm, h, "wreck_b", 0.17, -1.3, 6210)
 
 
 static func finish_wreck_a(root: Node3D, _reach: Reach) -> void:
@@ -641,7 +749,7 @@ static func finish_wreck_a(root: Node3D, _reach: Reach) -> void:
 
 # ---------------------------------------------------------------- the cloth mills
 
-const MILL := 1.55
+const MILL := 2.3
 
 static func _mill(tm: TownMesh, h: Callable, k: int) -> void:
 	var c := ReachPlaces.at(["mill_a", "mill_b", "mill_c"][k])
@@ -662,8 +770,36 @@ static func _mill(tm: TownMesh, h: Callable, k: int) -> void:
 	tm.cone_roof(Vector3(0, 8.5, 0), 2.35, 2.5, "shingle_moss", 16, Vector3(0.1, 0, 0.1), 0.3)
 	tm.tube([Vector3(0, 7.6, 0), Vector3(0, 7.75, 3.0)], [0.22, 0.2], "timber_old", 10)
 	tm.pop()
-	F.barrel(tm, Vector3(4.4, float(h.call(c.x + 2.0, c.y + 2.0)) - float(h.call(c.x, c.y)), 2.0))
-	W.sack(tm, Vector3(-3.4, 0, 3.4), 20.0)
+	# a gallery round her shoulders, where the miller walks to turn the cloth in; a door and lit windows to size her by
+	for q in 28:
+		var a := TAU * (q + 0.5) / 28.0
+		var d := Vector3(cos(a), 0, sin(a))
+		J.beam(tm, d * 5.2 + Vector3(0, 6.95, 0), d * 7.7 + Vector3(0, 6.95, 0), 1.45, 0.1, "timber_old" if q % 3 else "timber", 6600 + q, {"arris": 0.02})
+		if q % 2:
+			continue
+		J.beam(tm, d * 5.6 + Vector3(0, 5.0, 0), d * 7.4 + Vector3(0, 6.85, 0), 0.2, 0.2, "timber_old", 6640 + q, {"arris": 0.03})
+		J.beam(tm, d * 7.55 + Vector3(0, 6.9, 0), d * 7.6 + Vector3(0, 8.1, 0), 0.14, 0.14, "timber_old", 6670 + q, {"arris": 0.02})
+		var a2 := TAU * (q + 2.5) / 28.0
+		for y: float in [7.5, 8.05]:
+			J.beam(tm, d * 7.6 + Vector3(0, y, 0), Vector3(cos(a2), 0, sin(a2)) * 7.6 + Vector3(0, y, 0), 0.1, 0.12, "timber_old", 6700 + q + int(y), {"arris": 0.015})
+	tm.push(Transform3D(Basis(), Vector3(0, 0.0, 6.0)))
+	for s: float in [-1.0, 1.0]:
+		Stones.block(tm, Vector3(s * 0.95, 1.2, 0.1), Vector3(0.5, 2.6, 0.7), "stone_warm_cut", Vector3.ZERO, 6, 0.08)
+	Stones.block(tm, Vector3(0, 2.7, 0.1), Vector3(2.7, 0.55, 0.8), "stone_warm_cut", Vector3.ZERO, 6, 0.08)
+	for q in 5:
+		J.beam(tm, Vector3(-0.56 + q * 0.28, -0.05, 0.2), Vector3(-0.56 + q * 0.28, 2.45, 0.16), 0.27, 0.09, "timber", 6740 + q, {"arris": 0.012})
+	tm.pop()
+	for q in 3:
+		var a: float = [0.6, 2.5, 4.3][q]
+		tm.push(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.13), Basis(Vector3.UP, a) * Vector3(0, 11.0 + 2.4 * (q % 2), 4.55 - 0.3 * (q % 2))))
+		tm.box(Vector3.ZERO, Vector3(0.8, 1.3, 0.16), "window", Vector3.ZERO, false)
+		for s: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(s * 0.48, -0.75, 0.06), Vector3(s * 0.48, 0.75, 0.06), 0.18, 0.2, "timber_old", 6750 + q, {"arris": 0.02})
+			J.beam(tm, Vector3(-0.6, s * 0.72, 0.08), Vector3(0.6, s * 0.72, 0.08), 0.18, 0.22, "timber_old", 6756 + q, {"arris": 0.02})
+		J.beam(tm, Vector3(0, -0.7, 0.1), Vector3(0, 0.7, 0.1), 0.07, 0.07, "timber_old", 6760 + q)
+		tm.pop()
+	F.barrel(tm, Vector3(3.4, 0.0, 6.6))
+	W.sack(tm, Vector3(-2.4, 0, 6.8), 20.0)
 	tm.pop()
 
 
@@ -695,7 +831,7 @@ static func _field(tm: TownMesh, h: Callable, k: int) -> void:
 	var cart := mid + Vector2(-o.x - 3.2, 5.0)
 	Yard._cart(tm, Kit.on(h, cart.x, cart.y), 60.0 + 40.0 * k, r)
 	for q in 5:
-		W.sack(tm, Kit.on(h, c.x + 3.4 + 0.5 * (q % 3), c.y - 1.0 + 0.6 * (q / 3)), q * 50.0)
+		W.sack(tm, Kit.on(h, c.x + 7.2 + 0.5 * (q % 3), c.y - 1.0 + 0.6 * (q / 3)), q * 50.0)
 
 
 static func mill_turn(k: int) -> float:
@@ -723,7 +859,7 @@ static func _sails(root: Node3D, reach: Reach, k: int) -> void:
 		var n := Vector3(cos(a + TAU / 8.0), sin(a + TAU / 8.0), 0)
 		J.beam(tm, d * 0.2, d * 5.6, 0.12, 0.12, "timber_old", 6400 + q, {"arris": 0.03})
 		Kit.rope(tm, d * 5.5, n * 5.5, 0.0, 0.02)
-		J.cloth(tm, 5, 8, [["cloth_red", "cloth_cream"], ["cloth_crimson", "cloth_cream"], ["cloth_gold", "cloth_cream"]][k][q % 2], 0, Vector2(2.0, 4.6), func(u: float, v: float) -> Vector3:
+		J.cloth(tm, 5, 8, [["fresh_red", "fresh_cream"], ["fresh_crimson", "fresh_cream"], ["fresh_gold", "fresh_cream"]][k][q % 2], 0, Vector2(2.0, 4.6), func(u: float, v: float) -> Vector3:
 			return d * lerpf(1.0, 5.4, v) + (n * 5.0 * v * 0.42 + d * 0.0) * u * 0.9 - d * u * v * 1.0 + Vector3(0, 0, 0.55 * sin(u * PI * 0.8) * v + 0.06), "rb")
 	Kit.limb(tm, [Vector3(0, 0, 0.5), Vector3(0, 0, 0.9), Vector3(0, 0, 1.6)], 0.2, 0.05, "timber_old", 6420, 9, 0.05, 0.0)
 	for q in 8:
@@ -734,6 +870,7 @@ static func _sails(root: Node3D, reach: Reach, k: int) -> void:
 	hub.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(mill_turn(k))), Vector3(c.x, ReachShape.ground(c.x, c.y) + 7.75 * MILL, c.y)) * Transform3D(Basis.from_scale(Vector3.ONE * MILL), Vector3(0, 0, 3.0 * MILL))
 	root.add_child(hub)
 	tm.commit(hub, "Rotor")
+	sunlit(hub)
 	reach.anim.spin(hub, Vector3(0, 0, -0.35 - 0.05 * k))
 
 
@@ -838,10 +975,10 @@ static func draw_beacon(tm: TownMesh, h: Callable) -> void:
 	tm.pop()
 
 
-static func finish_beacon(root: Node3D, _reach: Reach) -> void:
+static func finish_beacon(root: Node3D, reach: Reach) -> void:
 	var c := ReachPlaces.at("beacon")
 	var y := ReachShape.ground(c.x, c.y)
-	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.62, 0.3), 9.0, 52.0)
+	TownFx.light(root, Vector3(c.x, y + 15.6, c.y), Color(1, 0.60, 0.28), 15.0, 60.0).omni_attenuation = 0.7
 	# its shine, seen from the far end of the Long Walk
 	var halo := MeshInstance3D.new()
 	halo.name = "Halo"
@@ -869,5 +1006,44 @@ static func finish_beacon(root: Node3D, _reach: Reach) -> void:
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	halo.position = Vector3(c.x, y + 15.5, c.y)
 	root.add_child(halo)
+	# and its beam: a mirror of old brass goes round behind the fire, once in a minute and a half
+	var turn := Node3D.new()
+	turn.name = "Mirror"
+	turn.position = Vector3(c.x, y + 15.7, c.y)
+	turn.rotation.y = -2.0
+	root.add_child(turn)
+	var tm := TownMesh.new()
+	tm.push(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -1.35)))
+	J.turned(tm, Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.5, 0.08), Vector2(0.95, 0.32), Vector2(1.0, 0.36), Vector2(0.93, 0.26), Vector2(0.5, 0.0), Vector2(0.0, -0.08)], 24, "brass")
+	tm.pop()
+	tm.commit(turn, "Dish", false)
+	var ray := MeshInstance3D.new()
+	ray.name = "Beam"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 11.0
+	cone.bottom_radius = 0.8
+	cone.height = 120.0
+	cone.radial_segments = 32
+	cone.rings = 6
+	cone.cap_top = false
+	cone.cap_bottom = false
+	ray.mesh = cone
+	var air := ShaderMaterial.new()
+	air.shader = preload("res://art/shaders/light_beam.gdshader")
+	ray.material_override = air
+	ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ray.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 + 0.05), Vector3(0, -3.0, 60.0))
+	turn.add_child(ray)
+	var spot := SpotLight3D.new()
+	spot.rotation = Vector3(-0.10, PI, 0)
+	spot.light_color = Color(1, 0.68, 0.36)
+	spot.light_energy = 26.0
+	spot.spot_range = 110.0
+	spot.spot_angle = 9.0
+	spot.spot_attenuation = 0.6
+	spot.distance_fade_enabled = true
+	spot.distance_fade_begin = 260.0
+	turn.add_child(spot)
+	reach.anim.spin(turn, Vector3(0, 0.07, 0))
 	var s := Vector2(c.x - 13.0, c.y - 2.0)
 	Carving.place(Carving.post(root, Vector3(s.x, ReachShape.ground(s.x, s.y) - 0.05, s.y), -90.0, "The Far Beacon"), "The Far Beacon", Vector3(c.x, 0, c.y))

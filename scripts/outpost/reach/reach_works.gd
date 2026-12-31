@@ -107,7 +107,7 @@ func _by_grave(c: Vector2) -> Vector3:
 
 static func _barrow_door(k: int) -> Vector2:
 	var c := ReachPlaces.at("barrow_%d" % k)
-	return c + (Vector2(c.x, ReachShape.road(c.x)) - c).normalized() * 13.5
+	return c + (Vector2(c.x, ReachShape.road(c.x)) - c).normalized() * 18.0
 
 
 # ---------------------------------------------------------------- the people
