@@ -101,6 +101,15 @@ float tp_brook(float z) {
 	return mix(tp_climb(-80.0 - k * 9.3), tp_climb(-80.0 - (k + 1.0) * 9.3), 0.25 * (u - k) + 0.75 * smoothstep(0.76, 1.0, u - k));
 }
 
+// Stones that came down from the Wall: Rise.scree() (rise.gd), change both together.
+float tp_scree(vec2 xz) {
+	if (xz.y > -268.0 || abs(xz.x) > 2300.0) {
+		return 0.0;
+	}
+	float front = -289.0 + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * smoothstep(11.5, 16.0, abs(xz.x));
+}
+
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
 // Tongues and islands over some ninety metres, so there is no line anywhere.
 float tp_wood(vec2 xz) {

@@ -36,6 +36,17 @@ void fragment() {
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
 	float lie = smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0));
 	c = tp_detail(c, xz, dFdx(xz), dFdy(xz), mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
+	float scree = tp_scree(xz);
+	if (scree > 0.0) {      // grit and broken stone, turf holding on in the hollows of it
+		float g = sn_fbm(xz * 1.1 + 5.0);
+		scree = smoothstep(0.55, 0.85, scree * 0.95 + (g - 0.5) * 1.5) * scree;
+		vec3 stone = mix(vec3(0.060, 0.056, 0.066), vec3(0.270, 0.255, 0.255), smoothstep(0.25, 0.8, sn_noise(xz * 3.1) * 0.5 + sn_noise(xz * 7.3) * 0.5));
+		float h2 = hgt;
+		tp_pebbles(stone, h2, xz, dFdx(xz), dFdy(xz), 1.0 - smoothstep(30.0, 70.0, dist));
+		tp_pebbles(stone, h2, xz.yx * 0.45 + 13.0, dFdx(xz.yx) * 0.45, dFdy(xz.yx) * 0.45, 1.0 - smoothstep(50.0, 110.0, dist));
+		c = mix(c, stone, scree);
+		hgt = mix(hgt, h2, scree);
+	}
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;
 	vec3 dpdx = dFdx(VERTEX);

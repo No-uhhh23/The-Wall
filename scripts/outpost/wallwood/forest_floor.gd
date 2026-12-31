@@ -95,7 +95,7 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 				# drifts of long grass out on the heath, and every tuft lies with the land
 				var drift := smoothstep(-0.05, 0.75, sin(x * 0.21 + 1.7 * sin(z * 0.11)) * sin(z * 0.17 + 0.9 * sin(x * 0.13)) + 0.35 * rng.randf())
 				var open := Rise.heath(x, z)
-				var tall := 1.0 + open * (0.3 + 0.6 * drift)
+				var tall := 1.0 + open * (0.25 + 0.42 * drift)
 				if open > 0.0:
 					var away := 9.0
 					for tx in runs.get(int(floorf(z)), PackedFloat32Array()) as PackedFloat32Array:
@@ -105,9 +105,12 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 				var fall := Rise.slope(x, z)
 				b.x.y += b.x.x * fall.x + b.x.z * fall.y
 				b.z.y += b.z.x * fall.x + b.z.z * fall.y
-				xf.append(Transform3D(b, Vector3(x, 0.01, z)))
+				if rng.randf() < Rise.scree(x, z) * 0.9:
+					continue
+				var y := 0.01 + TrailBanks.over(x, z)
+				xf.append(Transform3D(b, Vector3(x, y, z)))
 				if rng.randf() < open * 0.6:      # thicker out in the light
-					xf.append(Transform3D(b.scaled_local(Vector3(0.9, rng.randf_range(0.6, 1.2), 0.9)) * Basis(Vector3.UP, 0.7), Vector3(x + 0.6, 0.01, z - 0.5)))
+					xf.append(Transform3D(b.scaled_local(Vector3(0.9, rng.randf_range(0.6, 1.2), 0.9)) * Basis(Vector3.UP, 0.7), Vector3(x + 0.6, 0.01 + TrailBanks.over(x + 0.6, z - 0.5), z - 0.5)))
 			if xf.is_empty():
 				continue
 			for far in 2:

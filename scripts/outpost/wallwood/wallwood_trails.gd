@@ -348,13 +348,12 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	var p := Vector3(c.x, 0, c.y)
 	match kind:
 		0:
-			# a great mossy boulder with a spiral carved in it
-			for r: Array in [[0, Vector3(0, 0.2, 0), Vector3(1.8, 1.0, 1.25), 0.3], [2, Vector3(1.7, 0.1, 0.7), Vector3(0.9, 0.6, 0.7), 1.4],
-					[4, Vector3(-1.4, 0.05, 1.0), Vector3(0.65, 0.45, 0.6), 2.6], [1, Vector3(-0.9, 0.1, -1.5), Vector3(0.8, 0.5, 0.6), 4.0]]:
+			# bedrock: the hill's own bones, and the trail goes round them (Rockfall's stone, so it is the Wall's)
+			var mat := TheWall.rock_material(Color(0.40, 0.385, 0.40))
+			for r: Array in [[0, Vector3(0, -0.5, 0.2), Vector3(1.35, 2.1, 1.25), 0.5], [1, Vector3(0.9, -0.35, -1.7), Vector3(1.0, 1.1, 0.8), 1.4], [2, Vector3(-0.8, -0.3, 1.9), Vector3(0.75, 0.8, 0.7), 2.9]]:
 				var mi := MeshInstance3D.new()
-				mi.mesh = Block.boulder(r[0])
-				mi.material_override = Block.mossy_rock()
-				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.16) * Basis.from_scale(r[2]), p + r[1])
+				mi.mesh = BeyondRocks.outcrop(910 + int(r[0]), mat)
+				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.12) * Basis.from_scale(r[2]), p + r[1])
 				_root.add_child(mi)
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:
