@@ -42,10 +42,14 @@ func _run() -> void:
 				ok(false, "%s knows what it is" % b)
 	for p: Dictionary in Explorers.PEOPLE:
 		var first: Array = p.needs.keys().filter(func(id: String) -> bool: return int(Items.RECIPES[id].level) == 1)
-		ok(not first.is_empty() and p.story.size() == 5 and PlayerData.item(StringName(p.gift)).kind == "weapon", "%s has something to ask for on day one" % p.name)
+		var townsfolk: bool = p.has("garb")
+		ok(not first.is_empty() and p.story.size() == (3 if townsfolk else 5) and (PlayerData.item(StringName(p.gift)).kind == "weapon") != townsfolk
+			and PlayerData.item(StringName(p.gift)).description != "Unknown item.", "%s has something to ask for on day one" % p.name)
 		for id: String in p.needs:
 			if not Items.RECIPES.has(id):
 				ok(false, "%s wants %s" % [p.name, id])
+
+	_days(Brewing, Items, Explorers)
 
 	# a player who brews fairly well, day by day
 	var rng := RandomNumberGenerator.new()
@@ -57,10 +61,11 @@ func _run() -> void:
 	for day in 30:
 		var gold := 0
 		var traded := false
-		for n in Brewing.day_limit():
-			var who: Dictionary = Explorers.PEOPLE[rng.randi() % 10]
-			var can: Array = Brewing.known().filter(func(id: String) -> bool: return who.needs.has(id))
-			var id: String = can[-1 if rng.randf() < 0.5 else rng.randi() % can.size()]
+		for n in Brewing.draw_day(rng, Brewing.level(), 7.0, 21.0).size():
+			var id: String = Brewing.likely(Brewing.known(), rng)
+			var able: Array = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return p.needs.has(id))
+			var who: Dictionary = able[rng.randi() % able.size()]
+			Brewing.came_for(who.name, id)
 			var skill := clampf(0.68 + 0.02 * Brewing.level() + 0.02 * Brewing.stars(id) + rng.randf_range(-0.14, 0.14), 0.0, 1.0)
 			for k: String in Items.RECIPES[id].need:
 				if not Brewing.is_herb(k):
@@ -90,3 +95,41 @@ func _run() -> void:
 	ok(silent.is_empty(), "every word said in the shop is recorded, in one take (missing %d: %s)" % [silent.size(), silent.slice(0, 3)])
 	print("RESULT potion_craft: %d failed" % fails)
 	OS.kill(OS.get_process_id())
+
+
+## Mending leads, but never crowds out the rest; and no two days run alike.
+func _days(Brewing: Script, Items: Script, Explorers: Script) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for xp: int in [0, 710, 3700]:
+		Brewing.data().craft = xp
+		var count := {}
+		var twice := 0
+		var last := ""
+		for i in 1000:
+			var id: String = Brewing.likely(Brewing.known(), rng)
+			Brewing.came_for("Nobody", id)
+			count[id] = int(count.get(id, 0)) + 1
+			twice += int(id == last)
+			last = id
+		var most: int = count.values().filter(func(n: int) -> bool: return n != count.mending_draught).max()
+		ok(count.size() == Brewing.known().size() and count.mending_draught > most and count.mending_draught < 330 and twice < 90,
+			"level %d: of 1000 orders %d mend, the next most asked is %d, all %d recipes come up, %d twice running" % [Brewing.level(), count.mending_draught, most, count.size(), twice])
+	Brewing.data().craft = 0
+	Brewing.data().erase("lately")
+	Brewing.data().erase("came_on")
+	for id: String in Items.RECIPES:
+		ok(Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return p.needs.has(id)).size() >= 2, "somebody wants %s" % id)
+	var sizes := {}
+	var rushes := 0
+	var longest := 0.0
+	for i in 300:
+		var d: Array = Brewing.draw_day(rng, 1, 7.0, 21.0)
+		sizes[d.size()] = int(sizes.get(d.size(), 0)) + 1
+		for k in range(1, d.size()):
+			longest = maxf(longest, d[k] - d[k - 1])
+			rushes += int(d[k] - d[k - 1] < 0.23)
+		if d[0] < 7.0 or d[-1] > 20.8:
+			ok(false, "a day kept to its hours: %s" % [d])
+	ok(sizes.size() >= 5 and rushes > 300 and longest > 2.0 and longest < 7.0, "300 days: sizes %s, %d on each other's heels, the longest lull %.1f h" % [sizes, rushes, longest])
+	ok(Brewing.draw_day(rng, 1, 19.5, 21.0).size() <= 1, "an evening is not a whole day")
