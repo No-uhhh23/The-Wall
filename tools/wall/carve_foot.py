@@ -14,6 +14,9 @@ from scipy import ndimage as nd
 from skimage.measure import marching_cubes
 
 src = sys.argv[1]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import maw
+MAW = 'maw' in sys.argv[2:]                  # the great columns and splinters round the fissure (maw.py)
 W, H = 801, 161
 WING = 'wing' in sys.argv[2:]                # the long wings, out to the ends of the mountain: coarser
 HIGH = 'high' in sys.argv[2:]                # the great face over the foot, in pieces two and a half times as big
@@ -25,6 +28,7 @@ else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
     STEP, X0, X1, TILES = 0.62, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
+if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = .85, -115.6, 115.6, 4, -6., 236., -4., 50.
 STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
 if WING:
     wide, STEP, mid, n = (403.2, 3.6, 604.8, 4) if HIGH else (186., 1.55, 372., 10)
@@ -99,13 +103,41 @@ def piece(x, y, tone):
     rough = .45 + .55 * ss(-.4, .5, noise(x, y, 33., 6))        # smooth sheets here, shattered rock there
     o = 3.0 + a * 2.9 + b * 1.6 + (c * .85 + e * .34) * rough + ledge + n1 * .8
     o -= ja * 1.5 + jb * .75 + jc * .3 * rough
+    # round the fissure the rock stands in square columns, broken across into blocks
+    pillar = 1 - ss(150., 330., np.abs(x) + 30. * n1) if not HIGH else 0.
+    if HIGH:
+        X = (x - 900.) * Q
+        pillar = 1 - ss(170., 430., np.abs(X) + 50. * n1)
+    if np.any(pillar > 0):
+        p, jp, own = maw.columns(*((X / 2., (y - 300.) * Q / 2.) if HIGH else (x, y)))
+        o = o * (1 - pillar) + pillar * (3.6 + p * 3.6 + b * .5 + (c * .55 + e * .3) * rough - jp * 1.7 - jc * .3 * rough)
     if not tone: return o
     # every piece broke off at another time and lies in its own bed: its own shade, and damp in the joints between
+    if np.any(pillar > 0):
+        a = a * (1 - pillar) + pillar * (rnd(own, 41) * 2 - 1); ja = ja * (1 - pillar) + pillar * jp; jb = jb * (1 - .7 * pillar)
     shade = 1 + a * .10 + b * .13 + c * .07 * rough + (rnd(i, 2) - .5) * .22 * there
     return shade * (1 - .42 * ja) * (1 - .34 * jb) * (1 - .16 * jc * rough), np.clip(b * .5 + rnd(i, 3) - .5, -1, 1)
 
+def great(x, y, d):
+    """The maw, below 0: rock."""
+    m = maw.mass(x, y)
+    into = np.sign(x) * d * .8                      # its sides show the same broken blocks as its front
+    front = m + piece(x + into, y, False) * ss(0., 9., m) - 3.6 * ss(0., 9., m) - 2.5 * (1 - ss(0., 5., m))
+    v = (d - front) * .75
+    deep = ss(1.5, 24., d) ** .85
+    half = (maw.cave_half(y) + .9) * (1 - deep) + maw.hole_half(y) * deep
+    half = np.where(y > 95., np.where(d < 7., -4., maw.hole_half(y) * ss(4., 22., d)), half)
+    mid = maw.cave_mid(np.minimum(y, 95.)) * (1 - deep) + maw.hole_mid(y) * deep
+    b, jb, _ = maw.columns(d * 1.1 + 400. + 50. * np.sign(x), y, 7., 13., 3)
+    e = np.abs(x - mid) - half + (b * 1.5 - jb * .8) * ss(3., 12., d)
+    v = np.maximum(v, -e * .75)
+    fade = ss(6., 12., d)
+    c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
+    return np.minimum(v, maw.spikes(x, y, d) - (c * .55 - jc * .35) * fade)
+
 def solid(x, y, d):
     """Below 0: rock. d: metres before the smooth face."""
+    if MAW: return great(x, y, d)
     o = out(x, y + .32 * d)
     f = at(F, x, y) - at(S, x, y)
     sunk = at(SUNK, x, y)
@@ -114,18 +146,19 @@ def solid(x, y, d):
         return (d - (o * keep + (f - 1.6) * (1 - keep))) * .8
     edge = at(EDGE, x, y)
     top = 110. + 30. * noise(x, y * .25, 58., 7) + 13. * noise(x, y * .4, 15., 8)    # ends in tongues, never along a line
-    keep = (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(2228., 2170., np.abs(x) + 6. * noise(x, y, 15., 10))
+    buried = 1 - ss(13., 18., maw.mass(x, y))              # behind the maw nobody sees it
+    keep = buried * (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(2228., 2170., np.abs(x) + 6. * noise(x, y, 15., 10))
     o = np.maximum(o, f + .35) * keep + (f - 1.6 - 50 * sunk) * (1 - keep)
     return (d - o) * .8
 
 def boxes(x0, x1):
     r = np.random.default_rng(int(x0) + 9000); made = []
-    if HIGH: return made
+    if HIGH or MAW: return made
     for _ in range(int((x1 - x0) * .42)):
         big = r.random() ** 3
         s = (.5 + 1.9 * big) * np.array([1., r.uniform(.55, .95), r.uniform(.6, 1.)])
         c = np.array([r.uniform(x0, x1), s[1] * r.uniform(-.25, .45), 2.6 + r.random() ** 1.6 * (3.6 + 2.6 * big)])
-        if abs(c[0]) < 25 + 2 * s.max(): continue
+        if abs(c[0]) < 60 + 2 * s.max(): continue
         q, _ = np.linalg.qr(np.eye(3) + r.normal(0, .33, (3, 3)))
         made.append((c, s, q))
     return made
@@ -158,10 +191,11 @@ def tile(k):
     pos = pos * STEP + [xs[0], ys[0], ds[0]]
     # only this piece's own strip, and nothing that lies inside the plain face
     mid = pos[tri].mean(1)
-    f = at(F, pos[:, 0], pos[:, 1]) - at(S, pos[:, 0], pos[:, 1])
+    base2 = at(F if MAW else S, pos[:, 0], pos[:, 1])
+    f = at(F, pos[:, 0], pos[:, 1]) - base2
     hid = pos[:, 2] < f - .9 - 50 * at(SUNK, pos[:, 0], pos[:, 1])
     tri = tri[(mid[:, 0] >= xs[1]) & (mid[:, 0] < xs[-2]) & ~hid[tri].all(1)]
-    pos[:, 2] += at(S, pos[:, 0], pos[:, 1])
+    pos[:, 2] += at(S, pos[:, 0], pos[:, 1]) * (0. if MAW else 1.)
     used = np.unique(tri); back = np.full(len(pos), -1); back[used] = np.arange(len(used))
     face = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
     n = np.stack([np.bincount(tri.ravel(), np.repeat(face[:, a], 3), len(pos)) for a in range(3)], 1)
@@ -170,14 +204,21 @@ def tile(k):
     outward = (face[:, 2].mean() > 0)
     pos, n, o, tri = pos[used], n[used], o[used], back[tri]
     c = np.stack([at(COL[:, :, a], pos[:, 0], pos[:, 1]) for a in range(3)], 1)
-    d = pos[:, 2] - at(S, pos[:, 0], pos[:, 1])
+    d = pos[:, 2] - at(S, pos[:, 0], pos[:, 1]) * (0. if MAW else 1.)
     shade, warm = out(pos[:, 0], pos[:, 1] + .32 * d, True)
     x, y = pos[:, 0], pos[:, 1]
     keep = ss(0., .5, at(SUNK, x, y))[:, None] if HIGH else 1 - ss(62., 126., y + 34. * noise(x, y * .4, 41., 17) + 9. * noise(x, y, 12., 18))[:, None]
     o = .63 + (o - .63) * (.45 + .55 * keep[:, 0])
+    if MAW:      # it keeps its own dark at any hour: the deeper in, the blacker
+        keep[:] = 1.
+        o = .63 + (o - .63) * 1.
+        side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
+        black = (1 - ss(3., 30., d)) * (1 - ss(1., 7., side)) * ss(236., 200., y)
+        c = c * (1 - .965 * black)[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        o = o * (1 - .8 * black)
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
-    with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'foot'}_{k}.bin', 'wb') as h:
+    with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:
         np.array([len(pos), len(tri)], 'i4').tofile(h)
         for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     return len(tri), round(float(pos[:, 2].max()), 1)
