@@ -14,6 +14,7 @@ const AHEAD := 0.2           # s they go on at the same pace when nothing comes
 const JUMP := 6.0            # m between two states: travel, not a step
 const NAME_FULL := 60.0      # m: their name shows much further than a townsperson's
 const NAME_GONE := 90.0
+const BESIDE := 15.0         # m: nearer than this you see them; further off the compass and the map show where they are
 
 const FLOOR := 1
 const SWIMS := 2
@@ -131,8 +132,8 @@ func _ready() -> void:
 	_tag.text = display_name
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_tag.font = _name_label.font
-	_tag.font_size = 40
-	_tag.outline_size = 10
+	_tag.font_size = 64
+	_tag.outline_size = 18
 	_tag.pixel_size = NameTags.TEXT_SIZE
 	_tag.no_depth_test = false
 	add_child(_tag)
@@ -155,7 +156,6 @@ func _build() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	set_meta("compass_kind", "friend")
 	set_meta("compass_label", display_name)
-	add_to_group("compass_markers")
 
 
 ## Taken out of the world. The animal goes with them.
@@ -328,13 +328,19 @@ func _process(_delta: float) -> void:
 	if cam == null or _tag == null or look == null:
 		return
 	var d := cam.global_position.distance_to(global_position)
+	var off := d > BESIDE * (0.8 if is_in_group("compass_markers") else 1.0)
+	if off != is_in_group("compass_markers"):
+		if off:
+			add_to_group("compass_markers")
+		else:
+			remove_from_group("compass_markers")
 	var a := clampf((NAME_GONE - d) / (NAME_GONE - NAME_FULL), 0.0, 1.0)
 	_tag.visible = a > 0.01
 	if not _tag.visible:
 		return
 	_tag.modulate.a = a
 	_tag.outline_modulate.a = a
-	_tag.scale = Vector3.ONE * clampf(d / NAME_NEAR, 0.3, 6.0)      # the same size on the screen from 6 m to 36
+	_tag.scale = Vector3.ONE * clampf(d / NAME_NEAR, 0.4, 6.0)      # the same size on the screen from 6 m to 36
 	_tag.position.y = 2.15 * look.tall + look.saddle_lift() + 0.02 * minf(d, 40.0)
 
 

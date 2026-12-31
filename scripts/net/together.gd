@@ -96,7 +96,7 @@ func open_world() -> String:
 		_ask = null
 	role = Role.HOST
 	set_process(true)
-	_say("Your world is open. Whoever is on the same Wi-Fi can join it from the title screen.")
+	_say_open()
 	return ""
 
 
@@ -155,6 +155,11 @@ func _say(words: String, bad := false) -> String:
 	failed = bad
 	changed.emit()
 	return words if bad else ""
+
+
+func _say_open() -> void:
+	var at := my_addresses()
+	_say("Your world is open. Whoever is on the same Wi-Fi can join it from the title screen%s." % ("; its address is %s" % " or ".join(at.slice(0, 2)) if not at.is_empty() else ""))
 
 
 ## They are gone (or you are): their body, their name, their Lily.
@@ -334,7 +339,7 @@ func _lost() -> void:
 	_peer = null
 	if role == Role.HOST:
 		_part("%s's connection was lost. The door stays open." % who)
-		_say("Your world is open. Whoever is on the same Wi-Fi can join it from the title screen.")
+		_say_open()
 	elif were:
 		_part("")
 		_drop_line()
@@ -400,7 +405,7 @@ func _goodbye() -> void:
 	_peer = null
 	if role == Role.HOST:
 		_part("%s has gone home to their own world." % friend_name())
-		_say("Your world is open. Whoever is on the same Wi-Fi can join it from the title screen.")
+		_say_open()
 	else:
 		var whose := host_name
 		close("%s's world was closed." % whose)

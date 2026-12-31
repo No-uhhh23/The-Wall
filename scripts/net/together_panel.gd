@@ -45,6 +45,12 @@ func _ready() -> void:
 	_typed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_typed.custom_minimum_size.y = 48
 	_typed.text_submitted.connect(func(_t: String) -> void: _join(_typed.text))
+	var box := TitleTheme._box(Color(0, 0, 0, 0.35), Color(TitleTheme.GOLD, 0.45))
+	box.content_margin_left = 12
+	_typed.add_theme_stylebox_override("normal", box)
+	var lit := TitleTheme._box(Color(0, 0, 0, 0), TitleTheme.GOLD_BRIGHT)
+	_typed.add_theme_stylebox_override("focus", lit)
+	_typed.add_theme_color_override("font_color", TitleTheme.IVORY)
 	row.add_child(_typed)
 	_knock = _button(row, "Join", func() -> void: _join(_typed.text))
 	_knock.custom_minimum_size.x = 140

@@ -4,9 +4,6 @@ extends MenuTab
 
 var _lost: Label
 var _holder: Control
-var _net: Node
-var _net_word: Label
-var _net_button: Button
 
 
 func _ready() -> void:
@@ -70,7 +67,6 @@ func _ready() -> void:
 		grid.add_child(UiTheme.label(k[1], "Caption"))
 	right.add_child(grid)
 	right.add_child(UiTheme.spacer())
-	_build_together(right)
 	right.add_child(section("Leave"))
 	right.add_child(UiTheme.label("The world waits while you are here.", "Italic"))
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
@@ -91,30 +87,6 @@ func _ready() -> void:
 	var quit := UiTheme.button("QUIT THE GAME", "GhostButton")
 	quit.pressed.connect(func(): LoadingScreen.quit_safely(get_tree()))
 	right.add_child(quit)
-
-
-## Your world, open to somebody on the same Wi-Fi or not; or whose world you are in.
-func _build_together(to: Control) -> void:
-	_net = get_node_or_null("/root/Together")
-	if _net == null:
-		return
-	to.add_child(section("Play together"))
-	_net_word = UiTheme.label("", "Italic", true)
-	to.add_child(_net_word)
-	_net_button = UiTheme.button("", "GhostButton")
-	to.add_child(_net_button)
-	_net_button.pressed.connect(func() -> void:
-		if _net.role == 0:
-			_net.open_world()
-		else:
-			_net.close("You are alone in your world again."))
-	_net.changed.connect(_show_together)
-	_show_together()
-
-
-func _show_together() -> void:
-	_net_word.text = _net.news if _net.news != "" else "Only you are in this world."
-	_net_button.text = ["OPEN MY WORLD TO THE WI-FI", "CLOSE MY WORLD", "LEAVE THEIR WORLD"][_net.role]
 
 
 ## The controller dropped out: the page came by itself and says why.
