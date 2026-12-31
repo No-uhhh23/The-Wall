@@ -469,6 +469,7 @@ static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false, practice := 
 		var h := health_of(n)
 		if h:
 			h.heal(h.max_health)
+		Equipment.of(n).call_helm(true)
 		var c := combatant_of(n)
 		if c:
 			c.on_duel_started(d)
@@ -505,6 +506,8 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 		var you_won := is_local_player(winner)
 		PlayerData.duel_record += Vector2i(1, 0) if you_won else Vector2i(0, 1)
 	for n in [d.a, d.b]:
+		if is_instance_valid(n):
+			Equipment.of(n).call_helm(false)
 		var c := combatant_of(n)
 		if c and is_instance_valid(c):
 			c.on_duel_ended(d, n == winner)
