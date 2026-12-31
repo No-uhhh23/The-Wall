@@ -47,10 +47,13 @@ void fragment() {
 	vec3 c = mix(earth.rgb, earth_dark.rgb, clamp(depth * 0.7 + (n1 - 0.5) * 0.8, 0.0, 1.0));
 	c *= 0.86 + 0.28 * n2;
 	// two worn ruts and a lighter crown between them
-	float rut = exp(-pow((abs(across) - 0.55) / 0.22, 2.0));
-	c *= 1.0 - rut * 0.12;
-	c = mix(c, c * 1.1 + 0.02, exp(-pow(across / 0.3, 2.0)) * 0.4);
-	float bump = -rut * 0.3;
+	float sway = (sn_noise(vec2(along * 0.35, 3.0)) - 0.5) * 0.35;
+	float rut = exp(-pow((abs(across + sway) - 0.5) / 0.2, 2.0)) * smoothstep(0.2, 0.55, sn_noise(vec2(along * 0.22, across > 0.0 ? 9.0 : 21.0)) + 0.2);
+	c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.12, 1.0, 0.86), 0.35);      // trodden clay, not red earth
+	c *= 1.0 - rut * 0.38;
+	// dry pale patches where feet fall, damp dark ones where water stands
+	c *= mix(0.72, 1.3, smoothstep(0.3, 0.7, sn_fbm(wp * 0.8 + 31.0)));
+	float bump = -rut * 0.6;
 
 	// trodden earth with crumbs and small stones, and leaves blown in from the sides
 	float h0;
@@ -60,9 +63,9 @@ void fragment() {
 	tp_pebbles(c, bump, wp, dFdx(wp), dFdy(wp), 1.0 - smoothstep(20.0, 45.0, dist));
 
 	// the forest floor creeps in over a torn edge
-	float edge = 1.0 - COLOR.a;
+	float edge = max(1.0 - COLOR.a, (1.0 - smoothstep(0.1, 0.42, abs(across + sway))) * smoothstep(0.40, 0.75, sn_fbm(wp * 0.45 + 17.0) + (sn_fbm(wp * 2.6) - 0.5) * 0.8) * 0.8);      // and up the crown between the ruts
 	float blades = tp_sward(wp, dFdx(wp), dFdy(wp)).r;      // the lawn's own blades, lying over the edge
-	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
+	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.55);
 	if (creep > 0.0) {      // the middle of the trail needs none of this
 		float pt;
 		float br;
@@ -78,7 +81,7 @@ void fragment() {
 	// ragged dissolve into the forest floor
 	float a = COLOR.a;
 	float ragged = sn_fbm(wp * 1.6 + 4.0);
-	ALPHA = smoothstep(0.20, 0.40, a + (ragged - 0.5) * 0.7 - (blades - 0.4) * 0.45 * (1.0 - a)) * 0.97;
+	ALPHA = smoothstep(0.20, 0.40, a + (ragged - 0.5) * 1.15 - (blades - 0.4) * 0.45 * (1.0 - a)) * 0.97;
 	// COLOR.r: the trail's ends wear away in patches onto the stones they meet
 	float wear = sn_fbm(wp * 0.9 + 11.0) * 0.7 + sn_noise(wp * 5.0) * 0.3;
 	ALPHA *= smoothstep(0.0, 0.35, COLOR.r * 1.3 - 0.3 + (wear - 0.5) * 0.9);

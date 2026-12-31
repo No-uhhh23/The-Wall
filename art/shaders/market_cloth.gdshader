@@ -18,6 +18,7 @@ uniform vec4 dirt : source_color = vec4(0.27, 0.20, 0.13, 1.0);
 uniform float loom_width = 0.66;    // metres of cloth between two seams
 uniform float flutter = 0.018;
 uniform float bump = 1.0;
+uniform float fresh : hint_range(0.0, 1.0) = 0.0;     // new cloth: no bleaching, no tide marks (kites, the sails of the mills)
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
@@ -99,7 +100,7 @@ void fragment() {
 	// years of sun: whole patches gone pale and dusty
 	float grey = dot(c, vec3(0.3, 0.55, 0.15));
 	vec3 pale = mix(vec3(grey), c, 0.62) * 1.22 + 0.035;
-	c = mix(c, pale, smoothstep(0.36, 0.72, bleach) * 0.75);
+	c = mix(c, pale, smoothstep(0.36, 0.72, bleach) * 0.75 * (1.0 - 0.85 * fresh));
 
 	// loom widths sewn together: each took the dye its own way, a ridge of
 	// folded cloth between them with the stitches showing
@@ -119,10 +120,10 @@ void fragment() {
 	// rain: tide marks round old puddles in the sag, grey-green where it stays damp
 	float wet = sn_fbm(p * 1.35 + 11.0);
 	float tide = smoothstep(0.55, 0.585, wet) * (1.0 - smoothstep(0.585, 0.67, wet));
-	c = mix(c, dirt.rgb, tide * 0.34);
-	c = mix(c, vec3(0.20, 0.21, 0.13), smoothstep(0.64, 0.82, wet) * 0.42);
+	c = mix(c, dirt.rgb, tide * 0.34 * (1.0 - fresh));
+	c = mix(c, vec3(0.20, 0.21, 0.13), smoothstep(0.64, 0.82, wet) * 0.42 * (1.0 - fresh));
 	float spots = smoothstep(0.80, 0.90, sn_noise(p * 7.0 + 31.0)) * sn_noise(p * 40.0);
-	c = mix(c, dirt.rgb, spots * 0.55);
+	c = mix(c, dirt.rgb, spots * 0.55 * (1.0 - fresh));
 
 	// hands, smoke and mud along the edge; then the turned hem and its thread
 	float low = 1.0 - smoothstep(0.0, 0.13 + 0.12 * sn_noise(p * 3.0), edge);
@@ -136,7 +137,7 @@ void fragment() {
 
 	c *= 1.0 + (slub - 1.0) * 0.17 * yarn_fade + weave * 0.05;
 	if (!FRONT_FACING) {
-		c *= vec3(0.74, 0.68, 0.62);     // smoke and lamp black underneath
+		c *= mix(vec3(0.74, 0.68, 0.62), vec3(0.96), fresh);     // smoke and lamp black underneath
 	}
 	float n = sn_fbm(p * 2.1 + 71.0);
 	v_paint = n;

@@ -1,16 +1,17 @@
 extends SceneTree
-## Puts up every ruined watchtower and fort of the land beyond on real ground (headless, about a
+## Puts up every ruined watchtower, fort and stilt hut of the land beyond on real ground (headless, about a
 ## minute) and checks that one can walk in from outside, stand inside and get to what lies there,
 ## and that no stone of it is pulled out of shape.
 ##   godot --headless --path . --script res://tests/tower_way_in_test.gd [-- --verbose]
 
 const STEP := 0.25
-const REACH := 14.0
+const REACH := {"stilt_hut": 19.0}      # (the walk ashore), others 14
 const TALL := 1.85           # the biggest body
 const WIDE := 0.36
 const KERB := 0.55           # Adventurer.KERB, stepped up without stopping
 const SmallPlaces := preload("res://scripts/beyond/small_places.gd")
 
+var reach := 14.0
 var fails := 0
 var checks := 0
 var scene := Node3D.new()
@@ -41,7 +42,7 @@ func _run() -> void:
 	for north: bool in [false, true]:
 		for s: Vector2 in all._choose_spots([], north):
 			var b := gen.biome_at(s.x, s.y)
-			for kind: String in ["watchtower", "fort_ruin"]:
+			for kind: String in ["watchtower", "fort_ruin", "stilt_hut"]:
 				if not kind in BeyondStructures.KINDS[b]:
 					continue
 				n += 1
@@ -58,6 +59,7 @@ func _one(gen: BeyondWorldGen, at: Node3D, b: int, kind: String, seed_value: int
 	var torn := _torn(place.tm)
 	ok(torn == 0, "%s: %d stones pulled out of shape" % [name, torn])
 	await place.finish(at)
+	reach = REACH.get(kind, 14.0)
 	var mid := at.position      # walked round here; a fort's chest lies in its corner tower, off to one side
 	for f: Array in place.finds:
 		if kind == "fort_ruin" and f[2] == "main":
@@ -74,7 +76,7 @@ func _one(gen: BeyondWorldGen, at: Node3D, b: int, kind: String, seed_value: int
 				inside += 1
 		ok(inside >= 40, "%s: only %d places to stand inside" % [name, inside])
 	for f: Array in place.finds:
-		if f[2] == "main" and not (kind == "watchtower" and place.get("round_one") == false):   # a square one keeps it upstairs
+		if f[2] == "main":
 			var d := _near(ground, at.to_global(f[0]))
 			ok(d < 1.6, "%s: its chest is %.1f m from where one can walk" % [name, d])
 	if verbose:
@@ -98,7 +100,7 @@ func _torn(tm: TownMesh) -> int:
 
 func _land(gen: BeyondWorldGen, c: Vector3) -> StaticBody3D:
 	var faces := PackedVector3Array()
-	var n := int(REACH) + 4
+	var n := int(reach) + 4
 	for i in range(-n, n):
 		for j in range(-n, n):
 			var q := []
@@ -131,13 +133,13 @@ func _walk(mid: Vector3, gen: BeyondWorldGen) -> Array[Vector3]:
 	var seen := {}
 	var todo: Array[Vector3] = []
 	for a in 8:
-		var p := mid + Vector3(cos(a * TAU / 8.0), 0, sin(a * TAU / 8.0)) * (REACH - 1.0)
+		var p := mid + Vector3(cos(a * TAU / 8.0), 0, sin(a * TAU / 8.0)) * (reach - 1.0)
 		todo.append(Vector3(p.x, gen.height_at(p.x, p.z), p.z))
 	while not todo.is_empty():
 		var a: Vector3 = todo.pop_back()
 		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 			var to := a + Vector3(d.x, 0, d.y) * STEP
-			if Vector2(to.x - mid.x, to.z - mid.z).length() > REACH:
+			if Vector2(to.x - mid.x, to.z - mid.z).length() > reach:
 				continue
 			var key := Vector3i(roundi((to.x - mid.x) / STEP), roundi(a.y), roundi((to.z - mid.z) / STEP))
 			if seen.has(key):

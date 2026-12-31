@@ -27,6 +27,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
 - Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
   Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
+- Dec 31, second pass on the critic's words: `tp_drift()` (turf_paint) lays drifts of ripe, deep and red grass beyond
+  |x| 268, blades and ground alike; graves lie on terraces (`ReachShape.TERRACES`, `West._terraces`, `_tomb`); a way in
+  `ReachPlaces.WAYS` may carry its own points and gets cart ruts when wide; `Shipwright.hull` takes `torn`; `places/cliff.gd`
+  hangs galleries, waterfalls (`long_falls.gdshader`) and birds on the Wall; `East.sunlit()` is cloth the sun shines
+  through; `light_beam.gdshader` is the beacon's beam. Blind critic: 7 of 10 twice (best 8). What it still wants: large
+  ledges and layers in the cliff itself, stronger light and shade by day, more people and wear round each landmark.
 - Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
   `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
@@ -53,6 +59,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   won all three views (7:5, 6.5:6, 6.5:5.5). Its open wishes: more scree and broken rock where the Wall meets the grass,
   richer middle distance from the town, the boulder island in the trail. The stick-like shadows on the trail near
   z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
+- Dec 31, the critic's wishes: `wallwood/rockfall.gd` (`Rockfall.sites/cones/build_heaps/build`: slabs, scree and earth
+  heaps along the Wall's foot, for any x; `heap()` adds to the height), `wallwood/trail_banks.gd` (turf lips, solid),
+  `Rise.scree()` = `tp_scree()` (change both), rutted trail in `wallwood_trail.gdshader`, loose stones instead of
+  stepping discs, `town/slope_meadow.gd` (drifts north of the houses). Blind critic after two rounds: 5.5 and 5.5, so
+  stopped as agreed. Still wants: a really sunken trail (it is a ribbon laid on the ground), terraces and outcrops on
+  the climb, denser clumped grass, the cobbled road less clean. Nothing done at the fissure's mouth: Noah is choosing a
+  new shape; the four "hero" sites, the 12.5-17 m gap in `heap()` and `Rise.scree` must follow its width.
+  Draws (Vulkan): from town (7,-121) 1402 before, 1460 now; on the trail (-7,-239) 890 before, 1020 now.
 - Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
   pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
 
@@ -208,6 +222,14 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Items 126 and 127: chests one could see and not reach. Square watchtowers: the second flight comes up beside the floor onto a
+  landing, the floor is cut away over it (`_tower_inside`); stilt huts: walls 0.5 m higher, so the eave clears one's head; no nest or
+  arch hangs over a broken wall. All 194 towers, forts and huts: tests/tower_way_in_test.gd (1.5 min). The ship that came overland
+  lies less deep (`SUNK`), her deck is higher, the hole goes down to the ground (tools/sculpt/wayside.py, then
+  `bake_monuments.sh --wonders ship`). Her collision needs its 8,436 triangles: coarser ones put invisible sheets across the hold.
+  Earth is banked against her (`_bank`). Pictures on her own land: overnight/tools/ship_on_land.gd. A real hero up all 55 square
+  towers without a jump: overnight/tools/way_up_tower.gd (it finds what the walking measure cannot: a side one cannot step up).
+  Walks: wonders_test (`_on_foot`), a real hero: overnight/tools/ship_walk.gd. Spires: the last three footholds stand clear of the lip.
 - Item 125: castle walls wear real ivy (Herbs "ivy_wall": one shape, fewer and larger leaves, no shadow), which
   melt from 120 m on into green patches of the wall mesh itself (never a jump; the first pictures of a run lack the leaves), beside their buttresses, `BeyondCastles._ivy`; before, loose green squares. Draws and triangles at a castle as before. Briars'
   leaves grow on their canes. Only Caer Vel, Hollowmere and Thornwatch have ivy.
@@ -1329,6 +1351,7 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
+- Sprint is level on purpose (Noah, Dec 31: no quick bobbing, still not robotic): from 5 to 8 m/s the hips keep only a fifth of their rise and fall, and `CharacterLook._soften_knee` bends the carrying knee so feet stay on the ground. Head bob 2.5 cm (was 8.6); `tests/walk_metrics.gd` fails over 3.5. The camera never bobbed on flat ground.
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
@@ -1871,7 +1894,7 @@ Noah: "openable/closable and decorative, each house door slightly different, Lil
 - `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
 - `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; running at a shut door pushes it open without a stop (see Pushing); townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
-- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit; the planet is our own, its ring clear of any circle so it never reads as a Poké Ball). Sounds: `tools/sfx/doors.py`.
 - Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
 - Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
 - Pushing (Dec 30, Noah: a bit of resistance, no wait, a hand out by the handle): `DoorKeeper._push()` sends the hand out 0.3 s ahead (`PoseDriver.push(side, spot)`, both hands for a pair, none if both are full), opens the door at arm's length (`ARM`), and `Adventurer.door_drag` cuts the pace to `HEAVY` and gives it back over `GIVES` seconds: those two are the resistance. `TownDoor._clear_of()` keeps the leaf an arm ahead however fast they come. Doors that only swing towards you start sooner. Check: `tests/door_push.gd` (15 s; also takes pictures).
@@ -1920,6 +1943,10 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
 - Walking into any arch now returns you by THAT gate's shaft (`_go_home(spawn)`
   sets `last_spawn`) and opens it; the outpost flashes that it is open.
 - `BeyondTravel.enter` refuses sealed gates (sends you to FIRST_GATE).
+- **Since Dec 31 (Noah): travel is chosen on the chart, not from a list of names.** Pins with `"to"` (a gate's
+  spawn, `&""` = your manor) and `"why"` (reason it can't be used now, or "") are clickable in `map_tab.gd`
+  `MapView`: a click within 20 px, a drag never counts; controller / arrow keys step from arch to arch, A goes.
+  Test: `tests/map_travel_test.gd`.
 - Fast travel, map tab "Fast travel" section: in the outpost, any open gate
   (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
   (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,

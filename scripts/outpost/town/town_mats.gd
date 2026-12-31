@@ -335,6 +335,7 @@ const FOLIAGE := {
 	"leaf_gold": [Color(0.78, 0.62, 0.22), Color(0.98, 0.88, 0.45)],
 	"leaf_silver": [Color(0.5, 0.62, 0.55), Color(0.8, 0.9, 0.85)],
 	"ivy": [Color(0.24, 0.42, 0.2), Color(0.42, 0.6, 0.28)],
+	"ivy_old": [Color(0.09, 0.17, 0.08), Color(0.17, 0.27, 0.10)],
 	"hedge": [Color(0.26, 0.44, 0.22), Color(0.5, 0.62, 0.3)],
 }
 
@@ -422,6 +423,7 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("foam_width", 0.05)
 		m.set_shader_parameter("wave_scale", 0.7)
 		m.set_shader_parameter("wave_strength", 0.10)
+		m.set_shader_parameter("mirror", 1.0)
 		m.set_shader_parameter("sparkle", 0.0)
 		m.set_shader_parameter("foam_amount", 0.0)
 		m.set_shader_parameter("depth_range", 1.0)

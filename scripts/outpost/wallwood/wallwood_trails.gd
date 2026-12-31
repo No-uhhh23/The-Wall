@@ -14,7 +14,6 @@ extends RefCounted
 ## fireflies drifting over the path.
 
 const SHADER := preload("res://scenes/outpost/materials/wallwood_trail.gdshader")
-const Block := preload("res://scripts/wall/carved_block.gd")
 const SAMPLE_STEP := 0.8
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
@@ -143,7 +142,7 @@ func build(parent: Node3D, trails: Array, seed_value: int) -> Node3D:
 		var phase := float(ti) * 7.3
 		_ribbon(st, main, phase, true)
 		await Pace.rest("wallwood trail: ribbon")
-		_stepping_stones(main, ti)
+		await _stones_in(main, ti)
 		await Pace.rest("wallwood trail: stones")
 		for f in tr.forks:
 			_ribbon(st, f, phase + 3.0, false)
@@ -164,45 +163,43 @@ func build(parent: Node3D, trails: Array, seed_value: int) -> Node3D:
 	return _root
 
 
-## Flat old stones sunk in the middle of the trail, in stretches, each one a
-## real stone (shared meshes, MultiMesh per trail).
-func _stepping_stones(path: PackedVector2Array, ti: int) -> void:
+## Stones the trail has worn free: broken ones of the Wall's rock, in clusters along its edges with clear earth
+## between, a few of them well sunk in the middle.
+func _stones_in(path: PackedVector2Array, ti: int) -> void:
+	var small: Array = (await Rockfall.shapes()).small
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9100 + ti
 	var lots: Array[Array] = [[], [], []]
-	var s := 0.0
-	var next := 0.0
-	for i in range(1, path.size()):
-		s += path[i].distance_to(path[i - 1])
-		if s < next:
-			continue
-		next = s + rng.randf_range(0.95, 1.25)
-		if sin(s * 0.075 + ti * 1.9) < 0.15 or rng.randf() < 0.12 or path[i].y < wall_z + COURT + 0.8 or path[i].y > forest_z + 2.0:
-			continue
-		var d := (path[i] - path[i - 1]).normalized()
-		var p := path[i] + Vector2(-d.y, d.x) * rng.randf_range(-0.32, 0.32)
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.8, 1.2), 1.0, rng.randf_range(0.8, 1.2)))
-		lots[rng.randi() % 3].append(Transform3D(b, Vector3(p.x, -0.03 + rng.randf_range(-0.012, 0.012), p.y)))
-		if rng.randf() < 0.55:    # a smaller one knocked in beside it
-			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.6, 0.72)
-			lots[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.5, 1.0, 0.45)), Vector3(q.x, -0.05, q.y)))
+	var i := 6
+	while i < path.size() - 6:
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		for k in rng.randi_range(5, 13):
+			var j := clampi(i + int(rng.randfn(0.0, 1.8)), 1, path.size() - 1)
+			if path[j].y < wall_z + COURT + 0.8 or path[j].y > forest_z + 2.0:
+				continue
+			var d := (path[j] - path[j - 1]).normalized()
+			var p := path[j] + Vector2(-d.y, d.x) * (side * absf(rng.randfn(1.25, 0.35)) if k % 5 else rng.randf_range(-0.5, 0.5)) + d * rng.randf_range(-0.4, 0.4)
+			var s := rng.randf_range(0.7, 1.7) if k == 1 else rng.randf_range(0.2, 0.7)
+			lots[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.2, 0.6, 1.0) * s), Vector3(p.x, 0.02 - s * 0.03, p.y)))
+		i += rng.randi_range(3, 9)
 	for k in 3:
 		if lots[k].is_empty():
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _stone_mesh(k)
+		mm.mesh = small[k]
 		mm.instance_count = lots[k].size()
-		for i in lots[k].size():
-			mm.set_instance_transform(i, lots[k][i])
+		for n in lots[k].size():
+			mm.set_instance_transform(n, lots[k][n])
 		var mi := MultiMeshInstance3D.new()
-		mi.name = "Steps%02d_%d" % [ti, k]
+		mi.name = "Stones%02d_%d" % [ti, k]
 		mi.multimesh = mm
-		mi.material_override = _stone_material()
+		mi.visibility_range_end = 90.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(mi)
 
 
+# (flat old stones: the reaches along the Wall lay them)
 static var _stones := {}
 
 
@@ -260,7 +257,7 @@ static func _stone_mesh(k: int) -> ArrayMesh:
 
 
 func _width_at(s: float, phase: float, d_end: float, d_start: float) -> float:
-	var w := 2.7 + 0.55 * sin(s * 0.11 + phase) + 0.35 * sin(s * 0.37 + phase * 2.1)
+	var w := 1.9 + 0.45 * sin(s * 0.11 + phase) + 0.3 * sin(s * 0.37 + phase * 2.1)
 	# flare into the ring road and into the gate forecourt
 	w += smoothstep(14.0, 0.0, d_end) * 3.2
 	w += smoothstep(6.0, 0.0, d_start) * 1.4
@@ -348,13 +345,12 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	var p := Vector3(c.x, 0, c.y)
 	match kind:
 		0:
-			# a great mossy boulder with a spiral carved in it
-			for r: Array in [[0, Vector3(0, 0.2, 0), Vector3(1.8, 1.0, 1.25), 0.3], [2, Vector3(1.7, 0.1, 0.7), Vector3(0.9, 0.6, 0.7), 1.4],
-					[4, Vector3(-1.4, 0.05, 1.0), Vector3(0.65, 0.45, 0.6), 2.6], [1, Vector3(-0.9, 0.1, -1.5), Vector3(0.8, 0.5, 0.6), 4.0]]:
+			# bedrock: the hill's own bones, and the trail goes round them (Rockfall's stone, so it is the Wall's)
+			var mat := TheWall.rock_material(Color(0.40, 0.385, 0.40))
+			for r: Array in [[0, Vector3(0, -0.5, 0.2), Vector3(1.35, 2.1, 1.25), 0.5], [1, Vector3(0.9, -0.35, -1.7), Vector3(1.0, 1.1, 0.8), 1.4], [2, Vector3(-0.8, -0.3, 1.9), Vector3(0.75, 0.8, 0.7), 2.9]]:
 				var mi := MeshInstance3D.new()
-				mi.mesh = Block.boulder(r[0])
-				mi.material_override = Block.mossy_rock()
-				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.16) * Basis.from_scale(r[2]), p + r[1])
+				mi.mesh = BeyondRocks.outcrop(910 + int(r[0]), mat)
+				mi.transform = Transform3D(Basis(Vector3.UP, r[3]) * Basis(Vector3.BACK, 0.12) * Basis.from_scale(r[2]), p + r[1])
 				_root.add_child(mi)
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:

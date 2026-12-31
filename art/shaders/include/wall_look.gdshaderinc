@@ -162,8 +162,9 @@ WallLook wall_look(vec3 wp, vec3 flat_n, float up_y, vec4 painted, float far_off
 	hz = clamp(hz, 0.0, haze_max);
 	vec3 fog_col = mix(haze_color.rgb, air, air_share);
 	if (foot_density > 0.0) {
-		float low = max(wp.y - 6.0 + (broad.b - 0.5) * 34.0, 0.0) / foot_height;
-		float fz = (1.0 - exp(-dist * foot_density)) * exp(-low);
+		float beside = smoothstep(300.0, 520.0, abs(wp.x));      // the air stands deeper over the empty land there
+		float low = max(wp.y - 6.0 + (broad.b - 0.5) * 34.0, 0.0) / (foot_height * mix(1.0, 2.6, beside));
+		float fz = (1.0 - exp(-dist * foot_density * mix(1.0, 2.2, beside))) * exp(-low);
 		vec3 to = normalize(wp - cam);
 		vec3 foot = foot_color.rgb + foot_sun * pow(max(dot(to, foot_sun_dir), 0.0), 8.0);      // the engine's own sum
 		fog_col = mix(fog_col, foot, fz / max(fz + hz * (1.0 - fz), 0.001));
