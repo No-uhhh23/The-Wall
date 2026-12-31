@@ -107,7 +107,7 @@ func _lie_there(delta: float) -> void:
 	if _combatant.state == Combatant.State.IDLE:
 		_combatant.kneel(true, "downed")
 	_gave_up = _gave_up + delta if Input.is_action_pressed("interact") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else 0.0
-	Notices.ask(self, "interact", "hold to give up. %s has %d s to help you up" % [net.friend_name(), ceili(left)], 8)
+	Notices.ask(self, "interact", "hold to give up. %s has %d s left" % [net.friend_name(), ceili(left)], 8)
 	if left <= 0.0 or _gave_up > LET_GO or not _can_be_saved():
 		_dies()
 
