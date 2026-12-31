@@ -559,13 +559,7 @@ func _spare_nearest() -> void:
 
 
 func _pickup() -> void:
-	var best: LootBag
-	var best_d := LootBag.reach_of(body)
-	for b in get_tree().get_nodes_in_group("loot_bags"):
-		var d: float = (b as Node3D).global_position.distance_to(body.global_position)
-		if d <= best_d:
-			best_d = d
-			best = b
+	var best := LootBag.meant_by(body)
 	if best:
 		best.take(body)
 

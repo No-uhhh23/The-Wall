@@ -219,21 +219,13 @@ func generate(passes := true) -> void:
 	_shape_places()
 	_summer_under_the_wave()
 	if passes:
-		_carve_passes()
-		_level_places()
-		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
-		_wave_road(13.0, 0.0)
-		_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
-		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
-			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
+		_cut_ways()
 	_by_rows(_break_row, "beyond cliffs")
 	_find_arrivals()
 	for k in 4:
 		_by_rows(_round_row, "beyond hills")
-	if passes:      # what was made level stays level
-		_level_places()
-		for c: String in CASTLES:
-			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
+	if passes:      # what was made level stays level, and the ways through stay open
+		_cut_ways()
 	for s: StringName in arrivals:
 		var at: Vector3 = arrivals[s][0]
 		arrivals[s][0] = Vector3(at.x, height_at(at.x, at.z), at.z)
@@ -244,6 +236,17 @@ func generate(passes := true) -> void:
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The ways through, and the ground made level for what stands on it.
+func _cut_ways() -> void:
+	_carve_passes()
+	_level_places()
+	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
+	_wave_road(13.0, 0.0)
+	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
+	for c: String in CASTLES:   # no way through may nibble at a castle's own ground
+		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 
 
 ## The ground outside has a height every 8 m: along its seam ours runs straight between those.

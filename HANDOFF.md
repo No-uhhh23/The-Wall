@@ -14,6 +14,21 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   after the rounding, then `bake_beyond_passes.py --mend`, `trails_test -- --bake --no-mobs`, open_land, trails, secrets, wonders
   tests, playtest, pictures. The land outside the squares (`BeyondRim`, 8 m grid) is not rounded yet.
 - The fissure's first shape waits in `/mnt/project-files/giant-fissure/wip-fissure.bundle` (branch wip-fissure, on d194c5c).
+## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
+
+- Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.
+- **Cause: `Kit.limb` faced inward** (its normals pointed into the wood, and `TownMesh.tri` turns faces to their normals),
+  so every pole drawn with it, in the whole outpost, was a half shell. Fixed there; its foot is closed too.
+  Test: `tests/round_timber_test.gd` (a second).
+- `Kit.trunk`: a felled log, sawn ends with rings (`log_end.gdshader`). Mats `bark_felled`, `timber_fresh`, `log_end`.
+- `scripts/outpost/reach/places/yard_things.gd`: log piles (each log rests on two others), planks on laths, sawing horses,
+  pole scaffold with a whole floor, casks, crates, chips, the drying line. Everything takes a seed. Use these elsewhere.
+- **Cloth in the wind**: `market_cloth.gdshader` has `billow` (how much wind), `billow_line` (which way its rope runs) and
+  `through` (sun on one side lights the other). It hangs from its top edge, UV.y = metres down; each 16 m of UV.x has gusts
+  and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
+- `Shipwright.hull` takes `beams`: woods to pick each rib from.
+- Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
 
 ## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")
 - Noah: "the sharp angles in the grass gotta go" and the ring road "should probably all be pretty flat".
@@ -1392,6 +1407,9 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- What E means (Noah, Dec 31: "who you are aimed at"): `AimedAt` (scripts/essentials/aimed_at.gd). Of all in reach, the one nearest the middle of the
+  view wins, not the nearest one; the prompt holds on to the last a little, so it cannot flicker. `OutpostHosts`, `QuestBeyond`, `Secrets`, `Mount` and
+  `LootBag.meant_by` all ask it, and `AimedAt.first` settles it between them. New prompts must too. Tests must point the camera. Test: `tests/aimed_at_test.gd`.
 - Town: nobody shows a helm in the outpost, the player neither (Noah, Dec 31; setting "bare_heads", on by default). It stays equipped and protects;
   `Equipment.bareheaded()` decides, `call_helm(true)` puts it on anyway (duels, the figure in the bag). With the setting off, townspeople still
   leave face-covering ones off (`ArmorBuilder.covers_face`); meta "story_mask" keeps one. Test and pictures: `tests/helm_rule_test.gd`.
