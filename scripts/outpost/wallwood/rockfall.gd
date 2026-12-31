@@ -31,6 +31,11 @@ static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -
 	for hero: Vector2 in [Vector2(-53.0, face(53.0) + 3.0), Vector2(57.0, face(57.0) + 3.5), Vector2(-70.0, face(70.0) + 7.0), Vector2(74.0, face(74.0) + 8.0)]:      # the great ones that came out of the fissure
 		if hero.x > x0 and hero.x < x1 and not keep_clear.call(hero, 4.0):
 			out.append([hero, 1.25 if absf(hero.x) < 60.0 else 0.8])
+	for k in 14:      # smaller ones that rolled out of the opening, beside the way in
+		var side := -1.0 if k % 2 else 1.0
+		var p := Vector2(side * rng.randf_range(17.0, 62.0), rng.randf_range(-258.0, -238.0))
+		if p.x > x0 and p.x < x1 and out.all(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) > 6.0) and not keep_clear.call(p, 3.0):
+			out.append([p, rng.randf_range(0.12, 0.5)])
 	var x := x0
 	while x < x1:
 		var beside := 1.0 - smoothstep(60.0, 110.0, absf(x))
@@ -45,7 +50,7 @@ static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -
 ## The shapes: 0 great, 1 a man's height, 2 to the knee, 3 a fist to a head.
 static func shapes() -> Dictionary:
 	if _set.is_empty():
-		var mat := TheWall.rock_material(Color(0.40, 0.385, 0.40))
+		var mat := TheWall.rock_material(Color(0.41, 0.395, 0.375))
 		var great: Array[ArrayMesh] = []
 		for k in 4:
 			great.append(BeyondRocks.outcrop(910 + k, mat))

@@ -34,7 +34,7 @@ void fragment() {
 	v_paint = r.paint;
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
 	float seen = mix(1.0, smoothstep(0.004, 0.02, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
-	float eyes = mix(1.0, mix(9.0, 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
+	float eyes = mix(1.0, mix(11.0, 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
 	seen *= eyes;
 	ALBEDO = r.albedo * seen;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);
@@ -42,7 +42,7 @@ void fragment() {
 	AO = r.ao;
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.75;
-	SPECULAR = r.specular;
+	SPECULAR = r.specular * min(seen, 1.0);
 	r.fog.a *= mix(0.0, 1.0, smoothstep(0.004, 0.05, max(COLOR.r, COLOR.b)));      // haze would draw the dark pale, and the way in as a slit in it
 	FOG = r.fog;
 }

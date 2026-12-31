@@ -68,8 +68,8 @@ SPIKES = [
     ((68., 108., 26.), (9., 56., 52.), 21., .6, 1.),
     ((-62., 22., 26.), (-7., 48., 50.), 17., .6, 1.),
     ((74., 8., 26.), (13., 34., 50.), 16., .6, 1.),
-    ((68., 66., 24.), (22., 57., 38.), 12., .65, .62),
-    ((-58., 76., 22.), (-19., 77., 36.), 11., .65, .66),
+    ((68., 70., 24.), (27., 56., 41.), 11., .55, 1.),
+    ((-60., 80., 22.), (-25., 70., 40.), 11., .55, 1.),
     ((-28., 146., 24.), (-5., 98., 37.), 9., .65, 1.),
     ((28., 150., 24.), (8., 106., 36.), 8.5, .65, .85),
     ((-48., -16., 30.), (-17., 25., 47.), 10., .65, 1.),
@@ -100,12 +100,13 @@ def _splinters():
         th = r.uniform(1.8, 5.2)
         made.append((a, q, th * r.uniform(3.6, 5.8), th, th * r.uniform(.4, .75), 1. if r.random() < .6 else r.uniform(.5, .8), r.uniform(-.4, .4)))
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
-    for j in range(34):
-        side = 1 if j % 2 else -1
-        far = r.random() ** .8
-        a = np.array([side * (17. + 42. * far) + r.uniform(-3., 3.), r.uniform(-9., -3.), r.uniform(24., 38.) + 6. * far])
-        q = np.array([-side * r.uniform(-.05, .75), 1., r.uniform(-.05, .5)]); q /= np.linalg.norm(q)
-        th = r.uniform(2.0, 3.6) + 2.6 * far * r.random()
+    for j in range(84):                      # (in tufts of six, one tall, the rest leaning away from it)
+        side = 1 if (j // 6) % 2 else -1
+        if j % 6 == 0: far = (j // 12 + r.uniform(.2, .8)) / 7.; hub = np.array([side * (20. + 44. * far), -7., r.uniform(26., 40.) + 6. * far])
+        turn = r.uniform(0, 6.28); tall = j % 6 == 0
+        a = hub + (0. if tall else 1.) * np.array([np.cos(turn) * 4.5, r.uniform(-3., 0.), np.sin(turn) * 4.5])
+        q = np.array([-side * .3 + (0. if tall else .55) * np.cos(turn), 1., .15 + (0. if tall else .5) * np.sin(turn)]); q /= np.linalg.norm(q)
+        th = r.uniform(3.0, 4.4) + 1.0 * far if tall else r.uniform(1.7, 2.8)
         made.append((a, q, 8. + th * r.uniform(3.0, 5.2), th, th * r.uniform(.4, .75), 1. if r.random() < .7 else r.uniform(.55, .8), r.uniform(-.6, .6)))
     return made
 
@@ -160,6 +161,12 @@ def spikes(x, y, d, near=5.):
         # flat faces that meet in edges; the tip lies at one side, as a split stone's does
         q = q - th * .4 * t * (1 if k % 2 else -1)
         notch = .10 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3) * np.minimum(thin * 1.6, 1.)      # broken across, step by step
+        # Split along its length like slate: plate lies on plate, each broken off at its own place, each a little askew.
+        lay = np.floor(w / (fl * .42) + .5); lath = np.floor(q / (th * .62) + .5 + .22 * lay)
+        n = k * 13. + lay * 7. + lath * 31.
+        if th < 5.5: lay = lath = np.zeros(t.shape)      # (small ones are one piece)
+        far = np.where((lay == 0) & (lath == 0), 1.2, .38 + .6 * rnd(n, 41))
+        thin = np.where(t < far, thin, 0.) * np.where((lay == 0) & (lath == 0), 1., .86 + .26 * rnd(n, 42))
         o = np.maximum(np.abs(q) - th * thin + notch, np.abs(w) - fl * thin + notch * .6)
         o = np.maximum(o, (np.abs(q) * .7 + np.abs(w) * .7) - (th + fl) * .7 * thin * .86)
         o = np.maximum(o * .9, (t - cut) * L * .8 + (q * .5 + w * .35) * (cut < 1))

@@ -138,11 +138,11 @@ void fragment() {
 	// there like a pale wedge leaning on the rock. Walking up, the light inside comes out.
 	float from_town = 1.0 - smoothstep(-290.0, -262.0, CAMERA_POSITION_WORLD.z);
 	col *= from_town;
-	lit *= mix(1.0, from_town, 0.6);
+	lit *= from_town;
 	ALBEDO = col;
 	NORMAL = normalize((VIEW_MATRIX * vec4(fine, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.35, wet);
-	SPECULAR = 0.3;
+	SPECULAR = 0.3 * from_town;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
 	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
 	FOG = vec4(fog.rgb, (1.0 - exp(-length(VERTEX) * fog.a)) * from_town);

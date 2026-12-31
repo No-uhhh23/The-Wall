@@ -128,7 +128,7 @@ static func swell(x: float, z: float) -> float:
 static func scree(x: float, z: float) -> float:
 	if z > -244.0:
 		return 0.0
-	var front := -289.0 + 31.0 * Rockfall.beside(x) + 12.0 * (0.5 + 0.28 * sin(x * 0.19 + 1.1) + 0.22 * sin(x * 0.083 + 2.0)) + 1.6 * sin(x * 0.71) + 0.8 * sin(x * 1.9 + z * 0.7)
+	var front := -289.0 + 31.0 * Rockfall.beside(x) + 16.0 * (1.0 - smoothstep(40.0, 84.0, absf(x))) + 12.0 * (0.5 + 0.28 * sin(x * 0.19 + 1.1) + 0.22 * sin(x * 0.083 + 2.0)) + 1.6 * sin(x * 0.71) + 0.8 * sin(x * 1.9 + z * 0.7)
 	return (1.0 - smoothstep(front - 4.0, front + 2.5, z)) * maxf(smoothstep(11.5, 16.0, absf(x)), 0.8 * smoothstep(-261.0, -272.0, z + 2.0 * sin(x * 0.7)))
 
 
