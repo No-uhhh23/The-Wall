@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 		cam.far = camera_far
 
 	# FSR 2 averages frames: give the clouds' grain a new place in each.
-	if get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 or grain_moves:
+	if BigScreen.drawn(get_tree().root).scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 or grain_moves:
 		var g := fposmod(Engine.get_process_frames() * 0.618034, 1.0)
 		for m in _clouds:
 			m.set_shader_parameter("grain", g)

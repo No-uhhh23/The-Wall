@@ -2957,9 +2957,16 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
 never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
-(4K: 1080, 900 or 800; a 5120x2880 screen: always 1080), or FSR 2 leaves combs on every edge;
+(4K: 1080, 900 or 800), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
+
+**Screens bigger than 4K (Dec 31).** `scripts/ui/big_screen.gd`: there the land is drawn by a SubViewport of 4K's pixel count,
+through the game's own camera, and laid smoothly under the interface, which keeps every pixel. Reason: FSR 2 and the finished
+picture cost by the window's pixels; at 5120x2813 an 8 GB card ran out of memory at 1440 lines (47 fps, then 13). Up to 4K
+nothing changes. Never set `root.disable_3d` or read `root.scaling_3d_*` in the game: use `BigScreen.show_land`,
+`BigScreen.drawn(root)`, `BigScreen.gpu_ms(root)`. Settings are now kept as they are chosen (`GameSettings.save_soon`): the in-game
+menu never saved them. Not done: the game's own video memory, about 4 GB at 4K (town meshes stored uncompressed are the biggest part).
 
 **The ground beyond the Wall (Dec 26).**
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
