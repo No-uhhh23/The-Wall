@@ -1624,11 +1624,17 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     is drawn after all the room's glass and the bottle after that (`HUSH_ORDER`), or the shelf bottles show through the empty one.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
     `_hush()` hides the world's bars, clock and quest tracker while it is open or she brews, held every frame because some turn themselves back on.
-  - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
+  - `alchemy_items.gd`: 8 herbs, 22 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
   - `brewing.gd`: the books. Craft XP comes from brewing and serving; levels widen the gold (`steadiness`), raise prices and open recipes;
     stars per recipe (known by heart) do the same for that recipe. A Masterwork needs two stars.
-  - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
+  - **Variety (Dec 31, Noah: "we need more variety ... busy times and light times more random")**: `Brewing.draw_day` draws each day anew (quiet,
+    steady or busy: `Items.DAYS`), a rush or two at any hour, the rest dropped into the longest gaps; `Brewing.plan` holds the hours still to come.
+    Whoever misses her tries later (`put_off`). Four fit in the shop (`ApothecaryHome.stand`). `Brewing.likely` draws the potion first: mending
+    about 27 % of orders (`Items.MENDING`), always the most asked, seldom twice running; what was asked for lately stands back. Then somebody who
+    needs it, whoever has been away longest likelier. A need may hold several problems, told in turn. `townsfolk.gd`: eight people of the town in
+    work clothes (`garb`), three-scene stories, a keepsake for a gift. Test: `tests/potion_craft_test.gd`, `tests/alchemy_test.gd -- --part=rush`.
+  - `explorers.gd`: ten explorers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
     weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
     Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
     `features` and `wear` give each a face and clothes of their own; a chosen `wear` is the whole outfit, gloves too.
@@ -1640,7 +1646,7 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     words run `tools/voices/dump_shop.gd`, then `tools/voices/lily_shop.py`: CAST at its top describes each person in words, their voice is kept in
     `tools/voices/cast/`, a speech recogniser listens back and bad takes are read again. A stopped run goes on where it was. Lily's own romance
     lines are in her pack too, in the same voice. `Explorers.lines_of(person)` lists a guest's words.
-  - `apothecary_work.gd`: who comes, 5 to 7 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
+  - `apothecary_work.gd`: who comes, 4 to 11 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
     `left(name)`, `paused`. A guest needs name, cls, sex, thrift, hello, thanks; missing words come from `Explorers.GUEST` and `NEED`.
   - Sounds: `audio/sfx/alchemy/`, made by `tools/sfx/alchemy.py` (sources in its CREDITS.md).
   - Tests: `tests/potion_craft_test.gd` (seconds: economy, levels, old saves; prints 30 days of takings) and `tests/alchemy_test.gd`

@@ -106,7 +106,7 @@ func _people(group: String) -> Array:
 		"customers":
 			for w: Dictionary in load("res://scripts/alchemy/explorers.gd").PEOPLE:
 				var p := {"name": w.name, "cls": w.cls, "sex": w.sex, "age": w.get("age", 0),
-					"dress": func(a): Wardrobe.regular(a, w.name, String(w.get("wear", "")))}
+					"dress": func(a): Wardrobe.regular(a, w.name, String(w.get("wear", ""))) if not w.has("garb") else Wardrobe.plain(a, RandomNumberGenerator.new(), w.garb[0], w.garb[1])}
 				if w.has("features"):
 					p.features = w.features
 				out.append(p)
