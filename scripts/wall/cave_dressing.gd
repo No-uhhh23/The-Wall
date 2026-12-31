@@ -36,9 +36,6 @@ static func shade_from_sun(cave: WallCavern) -> void:
 	for n: Node in cave.find_children("*", "GeometryInstance3D", true, false):
 		if not cave.get_node("Entrance").is_ancestor_of(n) and not n.is_in_group(CaveModel.DAYLIT):
 			(n as GeometryInstance3D).layers = CAVE_LAYER
-	for d: Node in cave.doors:      # the doorways take the small lights in the cave, never the sun
-		for n: Node in d.find_children("*", "GeometryInstance3D", true, false):
-			(n as GeometryInstance3D).layers = CaveModel.LIT_LAYER
 	var keeper := SunKeeper.new()
 	keeper.name = "SunKeeper"
 	cave.add_child(keeper)
@@ -67,7 +64,7 @@ class SunKeeper:
 		if top == null:
 			return
 		for l: Node in top.find_children("*", "DirectionalLight3D", true, false):
-			(l as DirectionalLight3D).light_cull_mask &= ~(CAVE_LAYER | CaveModel.LIT_LAYER)
+			(l as DirectionalLight3D).light_cull_mask &= ~CAVE_LAYER
 
 
 # ------------------------------------------------------------------ light

@@ -178,7 +178,7 @@ func _set_mode(m: String) -> void:
 	_status.text = ""
 	if m == "beyond":
 		_title.text = "The Beyond"
-		_subtitle.text = "Surveyed by those who came back: sixteen shafts, sixteen ways in, and the long land north of the mountains."
+		_subtitle.text = "Surveyed by those who came back: twenty shafts, twenty ways in, and the long land north of the mountains."
 		var t := MapCharts.beyond()
 		if t:
 			_view.set_chart(t, MapCharts.world_rect(), false)
@@ -727,7 +727,7 @@ class MapView extends Control:
 		if tall() > 1.0:      # a wide land: open on you when you are in it
 			if player and is_instance_valid(player):
 				_center = Vector2(player.global_position.x, player.global_position.z)
-			else:      # looked at from the other side of the Wall: the town, or the sixteen gates
+			else:      # looked at from the other side of the Wall: the town, or the twenty gates
 				_center = Vector2.ZERO if _sides.is_empty() else _main_rect.get_center()
 		_apply()
 

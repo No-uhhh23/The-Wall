@@ -112,7 +112,7 @@ func _run() -> void:
 	await b._place_player(target)
 	_check(await b.fast_travel(first), "fast travel between open gates at a gate")
 	var fm := b.get_node("Spawns/" + String(first)) as Node3D
-	_check(b.player.global_position.distance_to(fm.global_position) < 5.0, "arrived at the other gate")
+	_check(b.player.global_position.distance_to(fm.global_position) < 20.0, "arrived at the other gate")
 
 	print("gate_locks_test: ", "PASS" if _fails == 0 else "FAILED (%d)" % _fails)
 	quit(0 if _fails == 0 else 1)

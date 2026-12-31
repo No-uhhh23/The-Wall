@@ -282,14 +282,17 @@ func _finish_loading() -> void:
 		await get_tree().process_frame
 	if has_node("/root/Secrets"):   # what a map fragment can put an X on (scripts/loot/treasure_maps.gd); all worked out above
 		TreasureMaps.remember(gen, wonders.spots, get_node("/root/Secrets").beyond_spots(gen, landmarks), HiddenStashes.spots(gen, landmarks))
+	if gen.arrivals[spawn_name][0].z < -BeyondWorldGen.HALF:      # through a northern gate: the north has to be there already
+		await _build_north_now(clear)
 	loading.visible = false
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true
 	world_ready.emit()
-	_build_north(clear)
+	if not north_ready:
+		_build_north(clear)
 
 
-## Everything north of the Hushback Mountains. You always arrive south of them,
+## Everything north of the Hushback Mountains. Whoever arrives south of them is
 ## a good minute's run away, so it goes up in thin slices once you are playing.
 func _build_north(clear: Array) -> void:
 	await Pace.lifted()
@@ -337,7 +340,7 @@ func _make_spawns() -> void:
 		marker.position = at[0]
 		marker.rotation.y = at[1]
 		spawns_root.add_child(marker)
-	# The gate you come out of is built behind the curtain; the other fifteen
+	# The gate you come out of is built behind the curtain; the others
 	# are kilometres off and go up in thin slices once you are playing.
 	var here := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
 	if here:
@@ -523,7 +526,8 @@ func _build_round_gate(spawn: StringName) -> void:
 	near.viewer = gate
 	Pace.budget = Pace.BUDGET_USEC
 	var until := Time.get_ticks_msec() + int(GATE_WAIT * 1000.0)
-	while Time.get_ticks_msec() < until and not (rim_ready and near.stands(at, ROUND_GATE)):
+	var built := func() -> bool: return north_ready or gate.global_position.z > -BeyondWorldGen.HALF      # the north only matters to who goes there
+	while Time.get_ticks_msec() < until and not (rim_ready and built.call() and near.stands(at, ROUND_GATE)):
 		await get_tree().process_frame
 	while Time.get_ticks_msec() < until + 20000 and not _gate_stands(gate):      # the gate itself in any case
 		await get_tree().process_frame

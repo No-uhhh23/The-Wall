@@ -166,7 +166,8 @@ func _viewer_pos() -> Vector3:
 
 
 ## The land each kind of gate leads to.
-const GATE_LAND := {"verdant": B.VALE, "deepwood": B.DEEPWOOD, "frost": B.FROSTPEAKS, "mire": B.MIREFEN, "sunscar": B.BADLANDS, "ashen": B.ASHEN, "shimmer": B.SHIMMER, "stonehorn": B.HIGHLANDS}
+const GATE_LAND := {"verdant": B.VALE, "deepwood": B.DEEPWOOD, "frost": B.FROSTPEAKS, "mire": B.MIREFEN, "sunscar": B.BADLANDS, "ashen": B.ASHEN, "shimmer": B.SHIMMER, "stonehorn": B.HIGHLANDS,
+	"everfall": B.EVERFALL, "saltmirror": B.SALTMIRROR, "nightfold": B.NIGHTFOLD, "shore": B.SHORE}
 
 
 ## Mood at a position: biome moods weighted over a small neighbourhood, so
