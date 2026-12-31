@@ -439,6 +439,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
 	var reach_on := maxf(full, 0.5 * calm if _open < ROWS - 1 else 0.0)      # at speed a coat streams back off the thighs
+	var room := maxf(_stop - 0.10 - (_body_in * _lap - (_back.seat as Vector3)).z, 0.05) if _stop < INF else INF
 	for i in range(ROUND, n):
 		var c := i % ROUND
 		var p := skirt[i]
@@ -477,6 +478,10 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
 		var least := (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else 0.085) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		if fore < 0.0 and _stop < INF:  # rocks close behind: what doesn't fit before them slides down the gap, it doesn't turn up against them
+			least = minf(least, room)
+			if row > 2:
+				p.y = minf(p.y, maxf(skirt[i - ROUND].y - 0.02, p.y - 0.03))
 		if ahead < least and (fore < 0.0 or reach_on > 0.0):
 			p += _fore * signf(fore) * (least - ahead) * 0.3
 		skirt[i] = p
