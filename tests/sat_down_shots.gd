@@ -59,7 +59,6 @@ func _run() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://art/shaders/wonder_sitter.gdshader")
 	var look: Dictionary = SatDown.weather(land)
-	look["ground"] = plain.albedo_color
 	look["wool"] = SatDown.WOOL[int(args.turn)]
 	for k: String in look:
 		mat.set_shader_parameter(k, look[k])

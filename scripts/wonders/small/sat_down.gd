@@ -22,7 +22,7 @@ func build() -> void:
 	var wool: Color = mine(WOOL)
 	var under := earth()
 	var land := BeyondWorldGen.Biome.FROSTPEAKS if minf(under.r, minf(under.g, under.b)) > 0.66 else biome      # it snows on the hills of other lands too
-	var worn := look("small_sitter_%s" % id, "wonder_sitter", weather(land).merged({"wool": wool, "ground": under}))
+	var worn := look("small_sitter_%s" % id, "wonder_sitter", weather(land).merged({"wool": wool}))
 	_tilt = sculpt("sitter", worn, Transform3D(face, on(0, 0, 0.0)), null, 150.0)
 	sculpt("sitter_pack", worn, Transform3D(Basis(Vector3.UP, 0.45) * Basis(Vector3.RIGHT, -0.12), on(-0.72, 0.18)), null, 90.0)
 	var st := SurfaceTool.new()
@@ -50,7 +50,7 @@ func build() -> void:
 static func weather(land: int) -> Dictionary:
 	var out := {}
 	for k: String in Remains.LOOK[land]:
-		if k in ["dry", "stain", "growth", "growth_amount", "cover", "cover_amount", "char_amount"]:
+		if k in ["dry", "stain", "soil", "growth", "growth_amount", "cover", "cover_amount", "char_amount"]:
 			out[k] = Remains.LOOK[land][k]
 	out["frost"] = {BeyondWorldGen.Biome.FROSTPEAKS: 1.0, BeyondWorldGen.Biome.SALTMIRROR: 0.7}.get(land, 0.0)      # rime, or a crust of salt
 	return out

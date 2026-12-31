@@ -12,7 +12,7 @@ uniform vec3 leather : source_color = vec3(0.15, 0.085, 0.05);
 uniform vec3 canvas : source_color = vec3(0.25, 0.205, 0.145);
 uniform vec3 dry : source_color = vec3(0.63, 0.56, 0.43);
 uniform vec3 stain : source_color = vec3(0.27, 0.19, 0.12);
-uniform vec3 ground : source_color = vec3(0.2, 0.19, 0.12);          // the land it lies on, right there
+uniform vec3 soil : source_color = vec3(0.11, 0.085, 0.06);
 uniform vec3 growth : source_color = vec3(0.17, 0.23, 0.07);
 uniform float growth_amount : hint_range(0.0, 1.0) = 0.4;
 uniform vec3 cover : source_color = vec3(0.8, 0.84, 0.9);           // snow, sand or ash
@@ -33,6 +33,9 @@ void vertex() {
 	v_o = VERTEX;
 	v_n = NORMAL;
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (COLOR.g > 0.80 && frost < 0.01) {      // only snow and salt heap up against it
+		VERTEX = vec3(0.0);
+	}
 	// what lies on top has some thickness of its own
 	VERTEX.y += 0.007 * cover_amount * smoothstep(0.55, 0.95, v_up.y) * step(COLOR.g, 0.80) * step(0.1, COLOR.g);
 }
@@ -69,7 +72,7 @@ void fragment() {
 if (COLOR.a + (leaf - 0.5) * 0.7 + (fine - 0.5) * 0.3 < 0.5) {      // thins out grain by grain
 			discard;
 		}
-		c = mix(ground * (0.72 + 0.35 * mid + 0.22 * leaf), mix(ground, cover, 0.5) * (0.95 + 0.07 * fine), smoothstep(0.10, 0.35, cover_amount));
+		c = cover * (0.93 + 0.07 * fine);
 		h = mid * 0.004 + fine * 0.001;
 	} else if (kind == 6) {      // old iron
 		c = mix(vec3(0.12, 0.115, 0.11), vec3(0.13, 0.06, 0.03), smoothstep(0.30, 0.65, mid + broad * 0.3));
@@ -132,7 +135,7 @@ if (COLOR.a + (leaf - 0.5) * 0.7 + (fine - 0.5) * 0.3 < 0.5) {      // thins out
 		rough = mix(rough, 0.9, lie);
 		h += lie * 0.004 + rime * 0.0012 * grains;
 		float low = 1.0 - smoothstep(0.0, 0.10, v_o.y + (mid - 0.5) * 0.07 + (broad - 0.5) * 0.06);
-		c = mix(c, mix(ground * (0.55 + 0.6 * mid), cover * 0.92, frost), low * 0.75);
+		c = mix(c, mix(soil * (0.7 + 0.6 * mid), cover * 0.92, frost), low * 0.75);
 	}
 	ALBEDO = c;
 	AO = mix(0.25, 1.0, cav) * (kind == 7 ? 1.0 : mix(0.65, 1.0, smoothstep(0.0, 0.18, v_o.y)));
