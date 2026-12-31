@@ -21,6 +21,7 @@ const HEM_W := 9.0
 const HEM_Z := 0.30
 const DRAG := 0.072            # sideways pull per m/s, in units of the cloth's weight
 const WIND := 0.15             # the same, for a fresh breeze
+const BREEZE := 3.0            # metres a second, a fresh breeze (riders' nets)
 const MOST := 1.1              # lean never beyond about 48 degrees
 const AFLOAT := 2.6            # the same for somebody lying in the water
 const COLLIDE2 := 22.0 * 22.0  # legs, ground and weapons: nearer than this
@@ -54,6 +55,7 @@ var _spin := 0.0
 var _fresh := true
 var _t := 0.0
 var _acc := 0.0
+var ride: RideCloth            # in the saddle: skirt and cape as nets that lie on the mount
 var _far := false             # more than 8 m from the camera
 var _state := -1               # 0 still, 1 swinging, 2 swinging and kept clear
 var _strap_for := 0            # the weapon _strap_* were measured from
@@ -88,7 +90,8 @@ func _process(delta: float) -> void:
 			_rest()
 		return
 	step(dt)
-	apply(near)
+	_ride(dt)
+	apply(2 if ride else near)
 
 
 ## Forget the motion so far (the springs settle at once).
@@ -100,6 +103,31 @@ func settle() -> void:
 	_vel = Vector3.ZERO
 	_spin = 0.0
 	_fresh = true
+	if ride:
+		ride._at = Vector3.INF
+
+
+## Riders' clothes lie on the mount (RideCloth), from the moment they sit until they are well out of the saddle.
+func _ride(dt: float) -> void:
+	var rig: MountRig = look.steed if is_instance_valid(look.steed) else null
+	var on := rig != null and look.astride()
+	if ride and (rig == null or not ride.fits(rig) or (not on and ride.weight <= 0.0)):
+		ride.leave()
+		ride = null
+	if ride == null and on:
+		ride = RideCloth.new(look, rig)
+		if ride.slot < 0:              # more riders than there are blocks: theirs only swing
+			ride = null
+	if ride:
+		var pm := PlantMotion._me
+		var blow := 0.5
+		var angle := 0.32
+		if pm and is_instance_valid(pm):
+			blow = pm.wind
+			angle = pm.wind_angle
+		angle += 0.35 * sin(_t * 0.47)
+		var gust := 0.7 + 0.35 * sin(_t * 0.83) + 0.25 * sin(_t * 2.1 + 1.0)
+		ride.frame(dt, on, Vector3(cos(angle), 0.06, sin(angle)) * BREEZE * blow * gust)
 
 
 ## Moves the springs on by dt seconds.
@@ -201,7 +229,7 @@ func apply(near: int) -> void:
 		kr = B.origin
 		ar = B * (bones["ankle_r"] as Node3D).position
 		_find_strap()
-	var astride := look.seat_width if look.astride() else 0.0
+	var astride := ride.number() if ride else 0.0
 	var on := 1.0 if clear else 0.0
 	var C := T * (bones["spine"] as Node3D).transform * (bones["chest"] as Node3D).transform
 	var S := T if _strap_hip else C   # the strap's bone, in skeleton space
@@ -247,7 +275,7 @@ func apply(near: int) -> void:
 		var g := cloak.get_child(0) as GeometryInstance3D
 		s = _hang(frame * C.basis, lean, Vector3.UP)
 		e = _hang(frame * C.basis, hem, Vector3.UP)
-		if look.vault:      # bent far over the animal: it lies on the back, not through it
+		if look.vault and ride == null:      # bent far over the animal: it lies on the back, not through it
 			s.z = maxf(s.z, 0.04)
 			e.z = maxf(e.z, 0.06)
 		g.set_instance_shader_parameter(SWAY, Vector4(s.x, s.y, s.z, ripple))
@@ -367,6 +395,9 @@ func _find_strap() -> void:
 
 
 func _rest() -> void:
+	if ride:
+		ride.leave()
+		ride = null
 	settle()
 	for g in look._hanging:
 		if is_instance_valid(g):
