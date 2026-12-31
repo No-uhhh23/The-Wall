@@ -19,7 +19,7 @@ void vertex() {
 	vec2 off = VERTEX.xz - origin.xz;
 	float low = 1.0 - smoothstep(0.8, 2.2, VERTEX.y - origin.y);
 	if (low > 0.0) {
-		vec2 part = off * off / max(dot(off, off), 1e-4);
+		vec2 part = abs(off) / max(length(off), 1e-2);      // exact on an even slope, whichever way a root runs
 		float rise = part.x * (off.x > 0.0 ? INSTANCE_CUSTOM.x : INSTANCE_CUSTOM.y) + part.y * (off.y > 0.0 ? INSTANCE_CUSTOM.z : INSTANCE_CUSTOM.w);
 		VERTEX.y += clamp(rise, -1.2, 1.2) * length(off) * low;
 	}
