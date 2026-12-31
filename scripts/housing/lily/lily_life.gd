@@ -133,6 +133,11 @@ func _driver() -> Node:
 	return look.get_node_or_null("PoseDriver") if look else null
 
 
+## Her arms lie at her sides, under the quilt.
+const ARMS_IN := {"shoulder_l": Vector3(-0.02, 0, 0.22), "shoulder_r": Vector3(-0.02, 0, -0.22), "elbow_l": Vector3(0.12, 0, 0), "elbow_r": Vector3(0.12, 0, 0),
+	"hand_l": Vector3.ZERO, "hand_r": Vector3.ZERO}
+
+
 func _lie_down() -> void:
 	var head: Vector3 = home.global_basis * Plan.BED_HEAD
 	player.global_position = at(Plan.BED)
@@ -141,9 +146,11 @@ func _lie_down() -> void:
 	player.reset_physics_interpolation()
 	var d := _driver()
 	if d:
+		d.lie = d.BED_LIE.merged(ARMS_IN, true)
 		d.begin_wake(true)
 	_eyes(1.0)
 	home.get_tree().call_group("lily_bed", "tuck_in", true)
+	_covered(true)
 	_cam = Camera3D.new()
 	_cam.fov = 46.0
 	_cam.near = 0.05
@@ -161,11 +168,20 @@ func _lie_down() -> void:
 			_hid.append(l)
 
 
+## Under the quilt, which is shaped over her legs alone, her wide skirt would come through: it is put away meanwhile.
+func _covered(on: bool) -> void:
+	var look = player.get("look")
+	var worn: Node = look.get_node_or_null("VrmBody") if look else null
+	if worn and worn.skirt:
+		worn.skirt.tucked(on)
+
+
 func _sit_up() -> void:
 	var d := _driver()
 	if d == null:
 		return
 	home.get_tree().call_group("lily_bed", "tuck_in", false)
+	_covered(false)
 	d.release_wake()
 	for i in 240:
 		await get_tree().process_frame
@@ -174,9 +190,11 @@ func _sit_up() -> void:
 
 
 func _get_up() -> void:
+	_covered(false)
 	var d := _driver()
 	if d:
 		d.end_wake()
+		d.lie = d.BED_LIE
 	player.global_position = at(Plan.BED_SIDE)
 	player.reset_physics_interpolation()
 	var into: Vector3 = at(Plan.BED_SIDE) - at(Plan.BED)

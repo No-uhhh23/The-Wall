@@ -232,8 +232,23 @@ static func task_done(id: int) -> bool:
 
 
 ## Waits (holding the thread) until the job is through, like wait_for_task_completion.
+## True while any job of ours is still out (on_worker or add_task).
+static func any_out() -> bool:
+	if jobs > 0 or not _held.is_empty():
+		return true
+	for d: Array in _flags.values():
+		if not d[0]:
+			return true
+	return false
+
+
+static var rescuing := false     # LoadingScreen takes a stuck place away: nobody waits on a job now
+
+
 static func task_wait(id: int) -> void:
 	var done: Array = _flags.get(id, [])
+	if rescuing and not done.is_empty() and not done[0]:
+		return      # it may never end; the place it works in is never freed
 	while not done.is_empty() and not done[0]:
 		OS.delay_usec(100)
 	WorkerThreadPool.wait_for_task_completion(id)   # at most a moment; one "Invalid Task ID" line if the id is gone

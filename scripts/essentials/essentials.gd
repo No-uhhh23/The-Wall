@@ -426,7 +426,7 @@ func _safe_to_save() -> bool:
 	var hosts := _scene.get_node_or_null("OutpostHosts")
 	if hosts and (hosts.get("_busy") or hosts.get("intro_active")):
 		return false
-	if not Combat.duels.is_empty():
+	if not Combat.duels.is_empty() or RingDuel.busy():      # (you may hold another weapon than your own)
 		return false
 	return true
 

@@ -142,6 +142,7 @@ func _make_ground() -> void:
 
 
 var _on_side := -1      # which side of the town the ground is drawn from
+var _next_side := -1    # and which sheet lies beside it
 
 ## Out of town the ground comes from the sheets of the land beside it (MapCharts.capture_sides).
 func _side_ground() -> void:
@@ -151,10 +152,19 @@ func _side_ground() -> void:
 	if absf(x) > 170.0 and MapCharts.side_textures.is_empty():
 		MapCharts.capture_sides(self)
 	var want := -1 if absf(x) < 285.0 or MapCharts.side_textures.is_empty() else int(x > 0.0)
-	if want == _on_side:
+	var next := -1 if MapCharts.side_textures.is_empty() else int(x > 0.0)      # the land's sheet on this side of town
+	if want == _on_side and next == _next_side:
 		return
 	_on_side = want
+	_next_side = next
+	if next >= 0:      # near the seam both show: whichever is not under your feet lies beside it
+		var other: Rect2 = MapCharts.SIDE_RECTS[next] if want < 0 else MiniCharts.outpost_rect
+		_mat.set_shader_parameter("beside", MapCharts.side_textures[next] if want < 0 else MiniCharts.outpost_chart)
+		_mat.set_shader_parameter("beside_level", 1.0 if want < 0 else MiniCharts.outpost_level)
+		_mat.set_shader_parameter("beside_pos", other.position)
+		_mat.set_shader_parameter("beside_size", other.size)
 	var r: Rect2 = MiniCharts.outpost_rect if want < 0 else MapCharts.SIDE_RECTS[want]
+	_mat.set_shader_parameter("out_of_town", want >= 0)
 	_mat.set_shader_parameter("chart", MiniCharts.outpost_chart if want < 0 else MapCharts.side_textures[want])
 	_mat.set_shader_parameter("level", MiniCharts.outpost_level if want < 0 else 1.0)
 	_mat.set_shader_parameter("rect_pos", r.position)

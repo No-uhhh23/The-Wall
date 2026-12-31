@@ -49,7 +49,7 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	var ctl := hud.controller
-	for v: Array in [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4], ["graves", Vector3(-480, 0, -110), 0.0], ["yard", Vector3(655, 0, -70), 0.0]]:
+	for v: Array in [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4], ["graves", Vector3(-480, 0, -110), 0.0], ["yard", Vector3(655, 0, -70), 0.0], ["seam_in", Vector3(278, 0, 0), 0.0], ["seam_out", Vector3(292, 0, 0), 0.0], ["tip", Vector3(2205, 0, -295), -1.4], ["tip_west", Vector3(-2205, 0, -295), 1.4]]:
 		hud.player.process_mode = Node.PROCESS_MODE_DISABLED
 		hud.player.global_position = v[1]
 		ctl._yaw = v[2]

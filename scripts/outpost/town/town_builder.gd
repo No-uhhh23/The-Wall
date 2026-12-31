@@ -145,7 +145,8 @@ func build(shaft_xs: Array) -> void:
 		var g := ground
 		await Pace.on_worker(func() -> void:
 			g.finish()
-			g.level_plots(), "town: level the ground")
+			g.level_plots()
+			_soften_ground(specs), "town: level the ground")
 		await Pace.rest("town: finish ground")
 		if use_cache:
 			DirAccess.make_dir_recursive_absolute(CACHE_DIR)
@@ -276,6 +277,28 @@ func lay_out(shaft_xs: Array) -> void:
 	await _stamp_all(standing_specs)
 	ground.finish()
 	ground.level_plots()
+	_soften_ground(standing_specs)
+
+
+## Grass never folds: where no wall, stair or house holds the ground up, a step in it becomes a bank.
+func _soften_ground(specs: Array) -> void:
+	var levelled := ground.without_plots()      # (the walls follow the land as it was: see build())
+	var held: Array = Terraces.new().holding(self, ground)
+	ground.with_plots(levelled)
+	var ways := []
+	for name in roads:
+		ways.append([roads[name].pts, float(roads[name].w) * 0.5 + 0.3])
+	for s in specs:
+		ways.append([_door_path(s), 1.1])
+	for i: Dictionary in Homestead.PLOTS:
+		var on := PackedVector2Array()
+		for k in range(1, i.way.size()):
+			var n := ceili((i.way[k - 1] as Vector2).distance_to(i.way[k]))
+			for m in n:
+				on.append((i.way[k - 1] as Vector2).lerp(i.way[k], float(m) / n))
+		on.append(i.way[-1])
+		ways.append([on, 1.3])
+	ground.soften(held, ways)
 
 
 ## The streets as a graph, for the townspeople: 80 ms, so on a worker.
@@ -943,7 +966,7 @@ func _stamp_all(specs: Array) -> void:
 	for c in [[Vector2(-58, -112), 18.0, 0], [Vector2(-120, -16), 15.0, 0], [Vector2(-205, -100), 14.0, 0], [Vector2(205, -100), 14.0, 0],
 			[Vector2(68, -178), 9.0, 2], [Vector2(-70, 34), 4.0, 0]]:
 		var cr: float = c[1]
-		ground.stamp_pad(c[0], Vector2(cr, cr) * (1.05 if cr > 17.0 else 0.85), 0.0, Levels.smooth(c[0].x, c[0].y), 8.0)
+		ground.stamp_pad(c[0], Vector2(cr, cr) * (1.05 if cr > 17.0 else 0.85), 0.0, Levels.smooth(c[0].x, c[0].y), 8.0, false, true)
 		ground.stamp_paint(c[0].x, c[0].y, c[1] - 2.0, c[2], 0.6 if c[2] == 0 else 1.0)
 	# The duel ring's floor, wall to wall.
 	ground.stamp_paint(-58, -112, 12.6, 1)
@@ -956,7 +979,7 @@ func _stamp_all(specs: Array) -> void:
 	for lx in range(-9, 8):
 		ground.stamp_paint(lx, 30.5, 2.6, 1)
 	for p in Levels.PITS:
-		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0)
+		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0, false, true)
 		for k in 8:
 			ground.stamp_paint(p.c.x + cos(k * PI / 4) * p.r * 0.45, p.c.y + sin(k * PI / 4) * p.r * 0.45, p.r * 0.5, 2, 0.9)
 	await Pace.rest("town: stamp places")

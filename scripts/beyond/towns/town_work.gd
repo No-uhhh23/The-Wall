@@ -152,6 +152,27 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			else:
 				p.merge({"rh": Vector3(-0.40, 0.58, 0.42), "lh": Vector3(0.40, 0.58, 0.42), "spine": Vector3(-0.06, 0, 0)})
 			p["head"] = Vector3(-0.08, 0.35 * sin(t * 0.23), 0)
+		"mourn":                            # hands folded, the head down; now and then a breath, a look up
+			var up := smoothstep(0.80, 0.86, sin(t * 0.21)) * 0.30
+			p.merge({"rh": Vector3(-0.10, 0.90, 0.27), "lh": Vector3(0.12, 0.93, 0.29), "spine": Vector3(-0.07 - 0.012 * sin(t * 0.9), 0, 0), "head": Vector3(-0.42 + up, 0.05 * sin(t * 0.17), 0.03)})
+		"kneel":                            # on one knee, busy with something small before it
+			p.merge({"thigh_l": Vector3(1.4, 0, -0.1), "knee_l": Vector3(-1.5, 0, 0), "thigh_r": Vector3(0.0, 0, 0.1), "knee_r": Vector3(-1.6, 0, 0), "ankle_r": Vector3(0.6, 0, 0),
+				"rh": Vector3(-0.16 + 0.03 * s, 0.56 + 0.04 * c, 0.44), "lh": Vector3(0.18, 0.55, 0.42), "spine": Vector3(-0.30 - 0.03 * s, 0, 0), "head": Vector3(-0.26, 0.05 * s, 0)})
+		"wind":                             # a crank turned with both hands, a rest every few turns
+			var on := 0.0 if fposmod(t, 13.0) > 10.5 else 1.0
+			var a0 := t * 2.6 * on
+			p.merge({"rh": Vector3(-0.18, 1.00 + 0.17 * sin(a0), 0.48 + 0.10 * cos(a0)), "lh": Vector3(0.18, 1.00 + 0.17 * sin(a0), 0.48 + 0.10 * cos(a0)), "spine": Vector3(-0.20 - 0.08 * cos(a0), 0, 0), "head": Vector3(-0.10, 0, 0)})
+		"fly":                              # a line that pulls, both hands on it, the eyes far up
+			var tug := 0.06 * sin(t * 1.1) + 0.03 * sin(t * 2.7)
+			p.merge({"rh": Vector3(-0.12, 1.12 - tug, 0.36 - tug), "lh": Vector3(0.10, 1.36 + tug, 0.46), "spine": Vector3(0.10 + 0.5 * tug, 0.08 * sin(t * 0.6), 0), "head": Vector3(0.36, 0.22 * sin(t * 0.33), 0)})
+		"marvel":                           # looking up at something great, a hand over the eyes for a while
+			var shade := smoothstep(0.1, 0.3, sin(t * 0.27))
+			p.merge({"head": Vector3(0.30, 0.30 * sin(t * 0.29), 0), "spine": Vector3(0.05, 0.06 * sin(t * 0.29), 0)})
+			if shade > 0.0:
+				p["rh"] = Vector3(-0.30, lerpf(0.86, 1.62, shade), lerpf(0.20, 0.24, shade))
+		"talk":                             # a word, a hand that helps it along
+			var say := smoothstep(0.0, 0.4, sin(t * 0.45))
+			p.merge({"rh": Vector3(-0.30, 0.95 + say * (0.18 + 0.05 * sin(t * 4.1)), 0.30 + 0.05 * say * sin(t * 2.9)), "lh": Vector3(0.20, 0.96, 0.26), "head": Vector3(-0.04 + 0.05 * say * sin(t * 4.7), 0.12 * sin(t * 0.5), 0)})
 		"carry":
 			p.merge({"rh": Vector3(-0.42, 1.02, 0.40), "lh": Vector3(0.42, 1.02, 0.40), "spine": Vector3(0.07, 0, 0)})
 			_browsing(a, p, t)
@@ -185,7 +206,7 @@ static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
 			_browsing(a, p, t)
 			p["spine"] = (p["spine"] as Vector3) * 0.6 + Vector3(-0.05, 0, 0.05)      # bent under it, the head out of its way
 			p["head"] = (p.get("head", Vector3.ZERO) as Vector3) * 0.7 + Vector3(0.03, 0, 0.13)
-	if look_to != Vector3.INF and kind in ["sit", "lap", "fish", "stir", "weave"]:
+	if look_to != Vector3.INF and kind in ["sit", "lap", "fish", "stir", "weave", "talk", "wind"]:
 		var to := a.global_basis.inverse() * (look_to - a.global_position)
 		var yaw := atan2(-to.x, -to.z)
 		if absf(yaw) < 1.5:

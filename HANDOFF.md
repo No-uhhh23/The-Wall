@@ -6,6 +6,78 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
+
+- Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
+  grass edge, floating boulders and a black wedge in the minimap at the far east end).
+- **The brow**: the turf rolls over the brink and hangs down the rock in torn tongues with earth along its edge.
+  `ReachShape.brow / brow_drop / brow_out` give its shape; `bake_reach.gd` `_brow()` bakes it onto the rock's own triangles
+  (meta "brow" of each piece); `scenes/outpost/materials/brink_brow.gdshader` paints and tears it. The rock starts right under
+  the turf and is stained with earth at the top (vertex colour). Grass and the solid ground go down with it.
+- **The cliff under the town** has the same rock and turf now (`land/town_0..4.res`, node group `town_cliff`); before it
+  was the far landscape's smeared picture. `ClimbTrail` hides it while the intro's climb stands, which has its own face.
+  It stays back behind the falls at x 140. Bake: `for s in west east town; ...` (see `bake_reach.gd`).
+- **Far ends** (|x| > 2164): crumbled edge, rubble at the Wall's foot (`Reach.crags_of`), fallen rock never past the brink.
+  The floating boulders were blocks in the carved Wall's own mesh: `tools/wall/trim_tips.gd` takes them out, and
+  `bake_all.sh` now runs it last.
+- `CliffVista._rim_z` lies behind the brink everywhere (it stuck out as a smeared shelf at x 300 to 370); if you move the
+  brink, check that again. `TERRAIN_VERSION` 8.
+- **Minimap**: shows the neighbouring sheet across the town's border (`beside`), and mirrors its last strip past a sheet's end.
+- Tests: reach, cliff_safe, climb_course (run), under_town, town_map_shots. Not timed on a real graphics card.
+
+## Round hills beyond (Dec 31, thread "Build the new giant fissure")
+
+- Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
+- `BeyondWorldGen._round_row` (4 passes after `_break_row`, VERSION 26) spreads the bends on green ground; rock, snow, ash and
+  steep faces keep their edges. Bends over 0.25 fell from 31% to about 7% there. `BeyondRim._round_row` does it outside the squares.
+  Costs a few seconds, once, when the land is first made; nothing while playing.
+- The order is now: break, round, `_cut_ways()` (passes, places, wave, castles), arrivals. So `generate(false)` is exactly
+  what the passes are cut into.
+- `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
+- `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
+## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
+
+- Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
+  boulders on the open land both sides, in the wood, the town, the stream, the shrine and round the gates were smooth colour.
+- `scripts/outpost/outpost_rock.gd` (preload it): `OutpostRock.look("crag" | "boulder" | "wood" | "stream")`. It is
+  `rock_prop_pbr` with the land's photographs (the view off the cliff has them in memory anyway), turned to the Wall's grey
+  (`own_color`, `own_grey`, new in the shader and off elsewhere), moss on top. `damp_height` below 0 now means no damp band.
+- In a TownMesh use the surface `"boulder"` (or `"river_stone"`) for any natural stone: `TownMats.ROCKS` sends both to it.
+  They are drawn by themselves, not in the shared "walls" draw. `"ancient_cut"` is for stone somebody has dressed.
+- `Kit.rubble` is `"boulder"` by default. Not changed: fallen masonry, laid paving, rocks of the land beyond.
+
+## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
+
+- Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.
+- **Cause: `Kit.limb` faced inward** (its normals pointed into the wood, and `TownMesh.tri` turns faces to their normals),
+  so every pole drawn with it, in the whole outpost, was a half shell. Fixed there; its foot is closed too.
+  Test: `tests/round_timber_test.gd` (a second).
+- `Kit.trunk`: a felled log, sawn ends with rings (`log_end.gdshader`). Mats `bark_felled`, `timber_fresh`, `log_end`.
+- `scripts/outpost/reach/places/yard_things.gd`: log piles (each log rests on two others), planks on laths, sawing horses,
+  pole scaffold with a whole floor, casks, crates, chips, the drying line. Everything takes a seed. Use these elsewhere.
+- **Cloth in the wind**: `market_cloth.gdshader` has `billow` (how much wind), `billow_line` (which way its rope runs) and
+  `through` (sun on one side lights the other). It hangs from its top edge, UV.y = metres down; each 16 m of UV.x has gusts
+  and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
+- `Shipwright.hull` takes `beams`: woods to pick each rib from.
+- Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- **Old wood (Dec 31).** Noah: "everything looks too perfect. give it character. have the wood be rough, the fence posts be
+  worn. it should look old. the colors should not be so clean". `tm.weather()` before drawing (and `tm.weather(false)` after)
+  turns all timber into `weathered_wood.gdshader` (silvered, split, mossy, water-stained; `ground_y` per mesh = mud at the
+  foot), beams and boards into `old_wood.gd` (hewn by eye, chipped, some broken off), poles crooked with worn tops, crates
+  and barrels battered, iron rusty. On in the shipyard and the ship only so far: any other place takes that one line.
+  Costs about 1.5 times the triangles there. Sails: `soiled` in `market_cloth.gdshader` (stains, holes, mends).
+- Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
+
+## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")
+- Noah: "the sharp angles in the grass gotta go" and the ring road "should probably all be pretty flat".
+- `TownGround.soften(held, ways)` runs last, after `level_plots()`: whatever is steeper than `BANK` (0.42) becomes a soft
+  bank, except under houses, yards, stalls, manors, the stream, and where `TownTerraces.holding()` says a wall, stair or pit
+  will stand. `_level_ways` lays every road, door path and manor way level from side to side, smooth lengthwise.
+- The first six rows (z < -196) stay as they were: the forest floor meets the town's ground there.
+- `before`/`unclimbed` are not softened, so walls, stairs and planting stand where they stood.
+- Test: `tests/ground_folds_test.gd` (20 s). `props_seated_test`: 20 or so, all old (twigs, hung goods, stream lip, smoke).
+
 ## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
 
 - Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
@@ -38,6 +110,14 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
   its bow, sunlit colour on the kites, more change of colour in the wide turf.
+
+**People and wear (Dec 31).** Noah chose "Add people and wear only". `reach_folk.gd` has everybody: POSTS stand and work,
+WALKS go to and fro, led without physics; they come within 120 m and leave at 150 m. The bake paints worn earth under them, so bake again
+after a change there. `places/folk_things.gd` lays the things of each work round each post. New hands in TownWork: mourn, kneel, wind, fly,
+marvel, talk. `town_far_shots.gd --land` shows them (pictures need CharacterLook.all_awake). Critic 7.0 again: what it still wants is
+light with one bright subject by day, ledges and calm planes in the cliff, softer path edges; it also calls the ruins high on the cliff
+see-through, the beacon's beam solid, the mill's tracks hard-edged and the Barrow's crown a toy. Left alone: outside this choice. Then more clutter
+at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd, town_cost, tools/playtest.sh, merge.
 
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
@@ -1062,6 +1142,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody blocks a doorway (Noah, Dec 31). `scripts/outpost/town/doors/door_way.gd`, asked by DoorKeeper five times a second: whoever is
+  in a doorway (any TownDoor) the player walks at goes out of it and to one side (`Adventurer.make_way`, which goes before their brain),
+  waits, then carries on; nobody lingers in one; where there is no room, or they can't move, the two brush past after 0.6 s.
+  `look.resting` means off camera, not asleep. Test: `tests/doorway_free_test.gd` (25 s; also that Q takes the red lock-on mark away).
 - Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
   (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
   walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
@@ -1367,6 +1451,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- **Lily's look** (Noah, Dec 31: mossy green, cottage, a little of the fairies, long straight blonde hair, no pigtails). Her model file is unchanged;
+  `LilyDress` (scripts/characters/lily_dress.gd) changes it as it is read: `GONE` cloth and the pigtails go, `DYES` recolour the painted bodice and
+  sleeves (`VRM_DYE` in vrm_toon.gdshaderinc), the skin under them is drawn as linen, `HAIR_FILE` made longer is her hair, `_crown` the daisies.
+  The skirt is `lily_skirt.gd`: a 12 x 6 net that hangs by its own weight over her legs (about 0.3 ms a frame in the cloud), no springs, smoothed by
+  lily_skirt.gdshader; its pictures come from tools/lily_dress/paint.py. In her bed it is put away under the quilt (`LilyLife._covered`), and
+  the quilt is drawn taller (`LilyRooms.tuck_in`). Pictures: `tests/lily_look_shots.gd` (Vulkan), her bed: `tests/lily_rooms_shots.gd -- DIR asleep,asleep2 14 lily`.
 - Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
   `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
   the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
@@ -1374,6 +1464,15 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- **Duels in the outpost are fought in the Duel Ring** (Noah, Dec 31). `Combat.answer` hands every accepted duel of yours in the safe zone to `RingDuel`
+  (scripts/combat/ring_duel.gd): a short dark, both on the two round floors facing each other, helms on, `weapon_pick.gd` asks for a weapon (held, other
+  slots, bag), then `Combat.start_duel`. Afterwards your own weapon is back in your hand and the bag as it was; the other walks out and is put back at
+  their post once unseen. `ring_crowd.gd`: up to 14 of the 24 strolling townspeople come (none are added), some there at once, the rest walk in by the
+  gaps; they cheer, clap and leave. Code that looks after a person must skip them while `RingDuel.holds(who)`. Duels beyond the Wall, story duels and the
+  practice bout start on the spot. Test and pictures: `tests/ring_duel_test.gd` (`-- --out=DIR`).
+- What E means (Noah, Dec 31: "who you are aimed at"): `AimedAt` (scripts/essentials/aimed_at.gd). Of all in reach, the one nearest the middle of the
+  view wins, not the nearest one; the prompt holds on to the last a little, so it cannot flicker. `OutpostHosts`, `QuestBeyond`, `Secrets`, `Mount` and
+  `LootBag.meant_by` all ask it, and `AimedAt.first` settles it between them. New prompts must too. Tests must point the camera. Test: `tests/aimed_at_test.gd`.
 - Town: nobody shows a helm in the outpost, the player neither (Noah, Dec 31; setting "bare_heads", on by default). It stays equipped and protects;
   `Equipment.bareheaded()` decides, `call_helm(true)` puts it on anyway (duels, the figure in the bag). With the setting off, townspeople still
   leave face-covering ones off (`ArmorBuilder.covers_face`); meta "story_mask" keeps one. Test and pictures: `tests/helm_rule_test.gd`.
@@ -2887,9 +2986,17 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
-never fewer (a 900-line window: 900 or 720; one under 792 stays whole);
+never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
+(4K: 1080, 900 or 800), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
+
+**Screens bigger than 4K (Dec 31).** `scripts/ui/big_screen.gd`: there the land is drawn by a SubViewport of 4K's pixel count,
+through the game's own camera, and laid smoothly under the interface, which keeps every pixel. Reason: FSR 2 and the finished
+picture cost by the window's pixels; at 5120x2813 an 8 GB card ran out of memory at 1440 lines (47 fps, then 13). Up to 4K
+nothing changes. Never set `root.disable_3d` or read `root.scaling_3d_*` in the game: use `BigScreen.show_land`,
+`BigScreen.drawn(root)`, `BigScreen.gpu_ms(root)`. Settings are now kept as they are chosen (`GameSettings.save_soon`): the in-game
+menu never saved them. Not done: the game's own video memory, about 4 GB at 4K (town meshes stored uncompressed are the biggest part).
 
 **The ground beyond the Wall (Dec 26).**
 - Steep ground: `terrain_pbr` lays soil and grass (not snow) on from the side past ~42 degrees (`Lay`, `lay_side`: the nearest
@@ -4267,6 +4374,18 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
+
+## The traveller who sat down, and loose skulls (Dec 31, `scripts/wonders/small/sat_down.gd`)
+
+- Noah: "this skeleton looks a little worse for wear make it more real looking". Four stand beyond, each in its land's own snow, salt, sand or moss
+  (`weather()`, from `BeyondRemains.LOOK`; snowy ground in any land counts as Frostpeaks).
+- Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
+  The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
+  A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
+- `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
+  a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
+- Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 

@@ -204,7 +204,9 @@ func _put(key: String, to: Variant) -> void:
 		"voice_mode":
 			_voice().set_mode(_voice().MODES[to])
 			_voice().speak(SAMPLE[0], SAMPLE[1])
-		_: GameSettings.set_value(key, to)
+		_:
+			GameSettings.set_value(key, to)
+			GameSettings.save_soon()
 
 
 func _show_page(name: String) -> void:
@@ -247,7 +249,7 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 				row.add_child(state)
 				c.toggled.connect(func(on: bool) -> void:
 					state.text = "On" if on else "Off"
-					GameSettings.set_value(key, on))
+					_put(key, on))
 				_controls[key] = c
 			"option":
 				var o := OptionButton.new()
@@ -264,7 +266,7 @@ func _page(parent: Control, rows: Array) -> VBoxContainer:
 					var also := CheckBox.new()
 					also.text = r[6]
 					also.button_pressed = GameSettings.get_value(r[5])
-					also.toggled.connect(func(on: bool) -> void: GameSettings.set_value(r[5], on))
+					also.toggled.connect(func(on: bool) -> void: _put(r[5], on))
 					row.add_child(also)
 					_controls[r[5]] = also
 				elif r.size() > 4:      # the key that does the same
@@ -367,6 +369,7 @@ func _option_index(key: String) -> int:
 
 func _on_reset() -> void:
 	GameSettings.reset_to_defaults()
+	GameSettings.save_soon()
 	if _voice():
 		_voice().set_mode(_voice().FIRST_MODE)
 		_voice().set_volume(_voice().FIRST_VOLUME)

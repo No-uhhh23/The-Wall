@@ -2005,29 +2005,16 @@ static func rough_ore(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, mat 
 static func skull(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:
 	_at(tm, p, yaw)
 	J.stamp(tm, "skull", Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO), 0, func(t: TownMesh) -> void:
-		J.sheet(t, 24, 16, "bone", Vector3.BACK, Vector2(0.5, 0.4), func(u: float, v: float) -> Vector3:
-			var a := (u * 2.0 - 1.0)
-			a = PI * (0.6 * a + 0.4 * a * a * a)
-			var e := lerpf(-PI * 0.5, PI * 0.5, v)
-			var q := Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
-			var o := Vector3(q.x * 0.07, 0.093 + q.y * 0.062, q.z * 0.088 - 0.008)
-			var front := maxf(q.z, 0.0)
-			if q.y < -0.1:      # cheeks draw in to the teeth
-				o.x *= 1.0 - 0.45 * smoothstep(-0.1, -0.75, q.y) * front
-				o.y -= 0.034 * smoothstep(-0.2, -0.8, q.y) * front
-				o.z += 0.012 * smoothstep(-0.2, -0.8, q.y) * front
-			for sx: float in [-1.0, 1.0]:      # orbits, brow above and cheekbone beneath
-				var d := Vector2((q.x - sx * 0.4) / 0.27, (q.y + 0.1) / 0.27).length()
-				o.z -= 0.034 * front * exp(-pow(d, 4.0))
-				o.z += 0.007 * front * exp(-pow((d - 1.35) / 0.25, 2.0))
-			o.z -= 0.022 * front * exp(-pow(q.x / 0.1, 2.0) - pow((q.y + 0.48) / 0.14, 2.0))
-			return o)
-		for sx: float in [-1.0, 1.0]:
-			t.blob(Vector3(sx * 0.0275, 0.086, 0.052), Vector3(0.0165, 0.0155, 0.007), "void", 10, 5)
-		t.blob(Vector3(0, 0.063, 0.067), Vector3(0.0065, 0.009, 0.006), "void", 7, 4)
-		for k in 7:
-			var x := (k - 3) * 0.0095
-			t.blob(Vector3(x, 0.031, 0.056 - x * x * 14.0), Vector3(0.0045, 0.0085, 0.004), "bone", 5, 3))
+		var made: Resource = load("res://models/beyond/loose_skull.res")      # tools/sculpt/sat_down.py
+		var v: PackedVector3Array = made.get_meta("v")
+		var n: PackedVector3Array = made.get_meta("n")
+		var lit: PackedByteArray = made.get_meta("lit")
+		for i in lit.size():      # deep in the sockets and the nose no light gets in
+			var into := t._surf(["void", "leather_dark", "leather_dark", "bone"][lit[i]])
+			for k in range(i * 3, i * 3 + 3):
+				into.v.append(Vector3(-v[k].x, v[k].y, -v[k].z))
+				into.n.append(Vector3(-n[k].x, n[k].y, -n[k].z))
+				into.uv.append(Vector2(v[k].x, v[k].y)))
 	tm.pop()
 
 

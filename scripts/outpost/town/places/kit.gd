@@ -31,6 +31,15 @@ static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, se
 	var path := curve(pts, 5)
 	var n := path.size()
 	var ph := r.randf() * TAU
+	var old := not tm.aged.is_empty() and TownMats.is_grain(mat)
+	if old:      # grown, not turned: it wanders, and its furrows are deep
+		gnarl = maxf(gnarl, 0.10)
+		var far := minf(path[0].distance_to(path[n - 1]) * 0.006, r0 * 0.4)
+		var way := Vector3(r.randfn(0, 1), r.randfn(0, 0.4), r.randfn(0, 1)) * far
+		var way2 := Vector3(r.randfn(0, 1), r.randfn(0, 0.4), r.randfn(0, 1)) * far * 0.6
+		for k in n:
+			var t := float(k) / (n - 1)
+			path[k] += way * sin(t * PI) + way2 * sin(t * TAU)
 	var lobes := 3 + r.randi() % 2
 	var knots := []
 	for k in 2 + int(r0 * 6.0):
@@ -61,14 +70,23 @@ static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, se
 				f += float(q[2]) * exp(-pow((t - float(q[0])) * total / (rad * 1.1), 2.0) - d * d * 2.4)
 			ring.append(path[k] + (side * cos(a) + up * sin(a)) * rad * f)
 		rings.append(ring)
+	if old:      # weathered off at the top: some of it stands, some of it is long gone
+		var dir := (path[n - 1] - path[n - 2]).normalized()
+		var lean := r.randf() * TAU
+		for i in sides + 1:
+			var a := TAU * (i % sides) / sides
+			rings[n - 1][i] += dir * r1 * (0.7 * sin(a + lean) + 0.35 * sin(a * 3.0 + lean * 2.0) + (0.5 if i % sides % 3 == 0 else -0.1))
+			rings[n - 1][i] = (rings[n - 1][i] as Vector3).lerp(path[n - 1], 0.12)
 	var g := TownMesh.SOLID_WOOD if TownMats.is_grain(mat) else 0.0
+	if old:
+		g += 64.0 * (r.randi() % 40)
 	var nrm := []
 	for k in n:
 		var row := []
 		for i in sides + 1:
 			var du: Vector3 = rings[k][(i + 1) % sides] - rings[k][(i + sides - 1) % sides]
 			var dv: Vector3 = rings[mini(k + 1, n - 1)][i] - rings[maxi(k - 1, 0)][i]
-			row.append(du.cross(dv).normalized())
+			row.append(dv.cross(du).normalized())      # outward: TownMesh turns every face to look the way its normals do
 		nrm.append(row)
 	var around := TAU * (r0 + r1) * 0.5
 	for k in n - 1:
@@ -79,9 +97,72 @@ static func limb(tm: TownMesh, pts: Array, r0: float, r1: float, mat: String, se
 			var uv := [Vector2(sw + along[k], v0), Vector2(sw + along[k], v1), Vector2(sw + along[k + 1], v1), Vector2(sw + along[k + 1], v0)] if g > 0.0 \
 				else [Vector2(v0, along[k]), Vector2(v1, along[k]), Vector2(v1, along[k + 1]), Vector2(v0, along[k + 1])]
 			tm.quad(rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i], mat, uv, [nrm[k][i], nrm[k][i + 1], nrm[k + 1][i + 1], nrm[k + 1][i]])
-	for i in sides:      # a splintered tip
-		tm.tri(rings[n - 1][i], rings[n - 1][i + 1], path[n - 1] + (path[n - 1] - path[n - 2]).normalized() * r1 * 1.6, mat)
+	var tip := path[n - 1] + (path[n - 1] - path[n - 2]).normalized() * r1 * (1.6 if not old else -0.5)
+	var butt := (path[0] - path[1]).normalized()
+	for i in sides:
+		var out: Vector3 = nrm[n - 1][i] + nrm[n - 1][i + 1]
+		tm.tri(rings[n - 1][i], rings[n - 1][i + 1], tip, mat, [], [out, out, out])      # a splintered tip
+		if r0 > 0.03:
+			tm.tri(rings[0][i], rings[0][i + 1], path[0], mat, [], [butt, butt, butt])      # and a foot one can't look into
 	return path
+
+
+## A felled trunk from a (its butt) to b, sawn off at both ends: a little bent, never quite round, stubs where the
+## branches were. mat: "bark_felled", or a wood for one that is peeled.
+static func trunk(tm: TownMesh, a: Vector3, b: Vector3, r0: float, r1: float, mat: String, seed_value: int) -> void:
+	const SIDES := 14
+	const N := 8
+	var r := J.dice(seed_value)
+	var dir := (b - a).normalized()
+	var side := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up := side.cross(dir)
+	var long := a.distance_to(b)
+	var bend := (side * r.randfn(0, 1.0) + up * r.randfn(0, 0.4)) * minf(r0 * 0.16, 0.04)
+	var ph := r.randf() * TAU
+	var grain := TownMats.is_grain(mat)
+	var shift := r.randf() * 30.0 + (TownMesh.SOLID_WOOD if grain else 0.0)
+	var rings := []
+	var nrm := []
+	for k in N + 1:
+		var t := float(k) / N
+		var mid := a.lerp(b, t) + bend * sin(t * PI)
+		var ring := []
+		var out := []
+		for i in SIDES + 1:
+			var g := TAU * (i % SIDES) / SIDES
+			var f := 1.0 + 0.035 * sin(g * 2.0 + ph + t * 1.5) + 0.02 * sin(g * 3.0 - ph + t * 4.0) + 0.02 * sin(t * 9.0 + ph + g)
+			var q := side * cos(g) + up * sin(g)
+			ring.append(mid + q * lerpf(r0, r1, t) * f)
+			out.append(q)
+		rings.append(ring)
+		nrm.append(out)
+	for k in N:
+		for i in SIDES:
+			var v0 := TAU * r0 * i / SIDES
+			var v1 := TAU * r0 * (i + 1) / SIDES
+			var u0 := shift + long * k / N
+			var u1 := shift + long * (k + 1) / N
+			var uv := [Vector2(u0, v0), Vector2(u0, v1), Vector2(u1, v1), Vector2(u1, v0)] if grain else [Vector2(v0, u0), Vector2(v1, u0), Vector2(v1, u1), Vector2(v0, u1)]
+			tm.quad(rings[k][i], rings[k][i + 1], rings[k + 1][i + 1], rings[k + 1][i], mat, uv, [nrm[k][i], nrm[k][i + 1], nrm[k + 1][i + 1], nrm[k + 1][i]])
+	for end: int in [0, N]:      # the sawn faces, their rings round a heart that is never in the middle
+		var out := -dir if end == 0 else dir
+		var rad := r0 if end == 0 else r1
+		var mid := a.lerp(b, float(end) / N)
+		var heart := Vector2(r.randfn(0, 0.12), r.randfn(0, 0.12)) * rad
+		var page := Vector2(16.0 * (1 + r.randi() % 60), 0.0)
+		var flat := func(p: Vector3) -> Vector2: return page + Vector2((p - mid).dot(side), (p - mid).dot(up)) - heart
+		for i in SIDES:
+			var p: Vector3 = rings[end][i]
+			var q: Vector3 = rings[end][i + 1]
+			tm.tri(p, q, mid, "log_end", [flat.call(p), flat.call(q), flat.call(mid)], [out, out, out])
+	for k in r.randi_range(1, 4):      # stubs
+		var t := r.randf_range(0.25, 0.92)
+		var g := r.randf() * TAU
+		var q := (side * cos(g) + up * sin(g)).lerp(dir, 0.35).normalized()
+		var rad := lerpf(r0, r1, t)
+		var on := a.lerp(b, t) + bend * sin(t * PI) + q * rad * 0.7
+		var thick := rad * r.randf_range(0.16, 0.3)
+		tm.tube([on, on + q * rad * r.randf_range(0.4, 0.6)], [thick * 1.3, thick], mat, 7)
 
 
 ## A rope from a to b that hangs through by `sag`.
@@ -98,7 +179,7 @@ static func rope(tm: TownMesh, a: Vector3, b: Vector3, sag: float, thick := 0.01
 
 
 ## Field stones lying as they rolled: big ones first, small ones gathered round them, all of them sunk in.
-static func rubble(tm: TownMesh, h: Callable, at: Vector2, spread: float, n: int, big: float, seed_value: int, key := "ancient_cut") -> void:
+static func rubble(tm: TownMesh, h: Callable, at: Vector2, spread: float, n: int, big: float, seed_value: int, key := "boulder") -> void:
 	var r := J.dice(seed_value)
 	for k in n:
 		var s := big * (1.0 if k == 0 else r.randf_range(0.2, 0.62))

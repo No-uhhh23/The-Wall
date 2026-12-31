@@ -25,7 +25,7 @@ const ALL: Array = [
 	{"script": "knocking_trunk", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.0, "wake": 80.0, "most": 6, "models": ["trunk", "trunk_shape", "trunk_lid"]},
 	{"script": "kite", "regions": [B.VALE, B.HIGHLANDS, B.BADLANDS, B.SALTMIRROR, B.SHORE, B.FROSTPEAKS, B.EVERFALL], "off": [12, 22], "room": 3.0, "rough": 1.8, "wake": 170.0, "far": 260.0, "most": 5},
 	{"script": "whisper_stones", "regions": [B.VALE, B.DEEPWOOD, B.HIGHLANDS, B.EVERFALL, B.NIGHTFOLD, B.ASHEN, B.FROSTPEAKS], "off": [12, 22], "room": 4.5, "rough": 1.6, "wake": 70.0, "most": 5},
-	{"script": "sat_down", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.4, "wake": 60.0, "most": 8, "models": ["sitter"]},
+	{"script": "sat_down", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.4, "wake": 60.0, "most": 8, "models": ["sitter", "sitter_pack"]},
 	{"script": "seed_clocks", "regions": GREEN, "off": [12, 18], "room": 6.0, "rough": 3.0, "wake": 60.0, "most": 5},
 	{"script": "watching_flowers", "regions": GREEN + [B.MIREFEN, B.NIGHTFOLD], "off": [11, 18], "room": 4.5, "rough": 2.0, "wake": 70.0, "most": 6},
 	{"script": "leading_light", "regions": [], "off": [8, 14], "room": 2.0, "rough": 1.2, "wake": 90.0, "most": 7, "models": ["lantern", "crook"]},
