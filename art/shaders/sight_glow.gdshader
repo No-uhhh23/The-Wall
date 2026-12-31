@@ -8,6 +8,7 @@ uniform vec3 colour : source_color = vec3(1.0);
 uniform float strength = 1.0;
 uniform bool veil = false;
 uniform bool mist = false;      // spray, rolling up from where water strikes
+uniform float rays = 0.0;       // breaks the round glow into long rays that turn slowly
 uniform bool ring = false;      // a veil stretched in a round frame
 
 void vertex() {
@@ -37,6 +38,12 @@ void fragment() {
 		float d = length(p);
 		float breath = 0.88 + 0.12 * sin(TIME * 0.9 + NODE_POSITION_WORLD.x);
 		a = (exp(-d * d * 4.0) * 0.45 + exp(-d * d * 30.0) * 1.1) * smoothstep(1.0, 0.6, d) * breath;
+		if (rays > 0.0) {
+			float th = atan(p.y, p.x);
+			vec2 on = vec2(cos(th), sin(th));
+			float beam = smoothstep(0.42, 0.78, sn_noise(on * 7.0 + TIME * 0.015)) * 0.65 + smoothstep(0.45, 0.80, sn_noise(on * 17.0 - TIME * 0.02)) * 0.35;
+			a = mix(a, (exp(-d * d * 7.0) * 0.22 + beam * exp(-d * 1.9) * 0.75) * smoothstep(1.0, 0.5, d) * smoothstep(0.05, 0.25, d), rays);
+		}
 		if (mist) {
 			vec2 q = p * 2.2 + vec2(NODE_POSITION_WORLD.x, TIME * 0.22);
 			float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;

@@ -83,10 +83,10 @@ def weeper(h=.0078):
             add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .006, q[1] - d * .5, q[2] - .030, .024, .026, .026), (q[0] - s * .010, q[1] - d, q[2] - .055, .012, .014, .014)]), .034)
         fw = (W - E) / np.linalg.norm(W - E)
         add(Rod(W - fw * .02, W + fw * .035, .034, .036), .015)
-        # The hands lie open side by side, tipped forward, and the light runs over their hanging fingers.
+        # The hands lie open side by side like a bowl, the fingers curled up at its rim, and the light runs over between them.
         P = A((s * .078, 1.020, .400)); add(Loft([(s * .100, 1.036, .345, .044, .030, .030), (s * .082, 1.022, .405, .070, .024, .048), (s * .074, 1.004, .462, .066, .021, .026)]), .02)
         for i in range(4):
-            ln = (.90, 1.06, 1., .78)[i] * 1.55; o = P + A((s * (-.052 + i * .035), -.012, .060)); m = o + A((s * (-.004 + i * .004), -.018, .036)) * ln; n_ = m + A((s * i * .002, -.044, .012)) * ln; e = n_ + A((0, -.040, -.004)) * ln
+            ln = (.90, 1.06, 1., .78)[i] * 1.30; o = P + A((s * (-.054 + i * .036), -.014, .058)); m = o + A((s * (-.002 + i * .003), -.014, .044)) * ln; n_ = m + A((s * i * .002, .008, .040)) * ln; e = n_ + A((0, .030, .018)) * ln
             add(Rod(o, m, .0185, .0165), .007); add(Rod(m, n_, .0165, .0142), .004); add(Rod(n_, e, .0142, .0095), .004)
             add(Ball(m, (.0200,) * 3), .004); add(Ball(n_, (.0168,) * 3), .003)
         o = P + A((s * .066, .006, -.020)); m = o + A((s * .040, .010, .040)); add(Rod(o, m, .0215, .0180), .012); add(Rod(m, m + A((s * .012, -.028, .040)), .0178, .0110), .005); add(Ball(m, (.0195,) * 3), .004)

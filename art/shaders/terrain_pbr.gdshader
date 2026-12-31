@@ -536,6 +536,10 @@ void fragment() {
 	float blown = rim_beds == 0.0 ? smoothstep(70.0, 320.0, dist) : 0.0;
 	float snow = smoothstep(0.66 - 0.26 * blown, 0.88 + 0.08 * blown, snow_src + (jitter + nb.b - 0.5) * 0.12 * (1.0 - 0.6 * blown));
 	snow *= smoothstep(0.45 + 0.10 * blown, 0.72 + 0.14 * blown, up + jitter * 0.25 * (1.0 - 0.75 * blown));
+	if (rim_beds == 0.0 && wb.z > 0.3 && snow > 0.0) {      // the first land's peaks: snow lies on the ledges and in the gullies, the rock between them is bare
+		float led = noise4(vec2((p.y + (nb.r - 0.5) * 16.0) * 9.0, (p.x + p.z) * 0.6), 420.0).g;
+		snow *= mix(1.0, smoothstep(0.60, 0.86, up + (led - 0.5) * 0.55 + (nm.b - 0.5) * 0.25), smoothstep(0.3, 0.7, wb.z));
+	}
 	if (snow > 0.001) {
 		vec3 soft_n = wn;      // the lie of the land without its ledges
 		if (has_land_normal && is_land) {

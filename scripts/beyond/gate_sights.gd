@@ -383,6 +383,13 @@ static func _material(what: String, region: String) -> Material:
 				dim.set_shader_parameter(k[0], k[1])
 			_stones["mask"] = dim
 		return _stones["mask"]
+	if what == "scree":      # what has come down from the cliffs, cracked and crusted over
+		if not _stones.has("scree"):
+			var fallen: ShaderMaterial = stone("shimmer").duplicate()
+			for k: Array in [["base", Color(0.40, 0.38, 0.42)], ["band", Color(0.30, 0.28, 0.33)], ["dust", Color(0.27, 0.31, 0.29)], ["dust_amount", 0.5], ["bed_size", 2.5], ["buried", 0.5], ["lichen", 0.7], ["weathered", 0.5]]:
+				fallen.set_shader_parameter(k[0], k[1])
+			_stones["scree"] = fallen
+		return _stones["scree"]
 	if what.begins_with("rim_"):      # the cliffs of the opening: the land's rock in great beds
 		if not _stones.has("cliff"):
 			var cliff: ShaderMaterial = stone("shimmer").duplicate()
@@ -493,6 +500,8 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 				light.set_meta("hang", Transform3D(down, mi.position - Vector3.UP * mi.scale.y * (2.9 + long * 0.5)))      # straight down, however the stone leans
 				if long < 9.0:
 					_gleam(Vector3(mi.position.x, foot + 0.6, mi.position.z), mi.scale.x * 2.2, glow[2], 0.7)
+			if p[0] == "wonder_weeper":
+				g.set_shader_parameter("rays", 0.85)
 			if p[0] == "wonder_sky_stone":      # thin and broad ones, breaking up on the way down
 				g.shader = preload("res://art/shaders/light_fall.gdshader")
 				g.set_shader_parameter("thin", 1.0)
@@ -658,7 +667,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	for sheet: Array in [[0.0, 1.0, 0.0, 0.02, -0.505], [0.9, 0.7, 0.3, 0.02, -0.505], [-0.9, 0.7, 0.6, 0.02, -0.505], [0.0, 2.15, 0.45, 0.62, -0.52]]:      # (the last runs over all her fingers)
+	for sheet: Array in [[0.0, 1.0, 0.0, 0.02, -0.560], [0.9, 0.7, 0.3, 0.02, -0.560], [-0.9, 0.7, 0.6, 0.02, -0.560], [0.0, 2.15, 0.45, 0.70, -0.585]]:      # (the last runs over all her fingers)
 		for k in 13:
 			var f := k / 12.0
 			var mid := Vector3(0, lerpf(1.02, sheet[3], f * (0.55 + 0.45 * f)), float(sheet[4]) - 0.06 * f)
@@ -818,7 +827,18 @@ func _lanterns(gen: BeyondWorldGen) -> void:
 		post.material_override = _material("wonder_onlooker0", "shimmer")
 		post.visibility_range_end = 120.0
 		add_child(post, true)
-		_gleam(q + Vector3.UP * 0.6, stands[i].z, Color(1.0, 0.66, 0.30), 1.5)
+		_gleam(q + Vector3.UP * 0.55, stands[i].z * 0.42, Color(1.0, 0.60, 0.24), 2.6)      # the flame
+		_gleam(q + Vector3.UP * 0.6, stands[i].z, Color(1.0, 0.60, 0.28), 0.45)
+		if p.x < 95.0:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(1.0, 0.62, 0.30)
+			lamp.light_energy = 2.4
+			lamp.omni_range = 5.0 + stands[i].z
+			lamp.light_specular = 0.2
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 70.0
+			lamp.position = q + Vector3.UP * 1.1
+			add_child(lamp)
 
 
 ## A sea of long glass grass on the ledge, down its sides and up the slopes, open where one walks and where water lies.
@@ -963,6 +983,14 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		lots[rng.randi() % 5].append(Transform3D(b.scaled_local(Vector3.ONE * size), q))
 	var steps: Array[Vector3] = [Vector3(38.6, 9.4, 1.0), Vector3(40.6, 10.0, 1.15), Vector3(42.7, 9.4, 1.0), Vector3(44.8, 10.1, 1.2), Vector3(46.8, 9.6, 1.0),
 		Vector3(61.6, 9.8, 1.0), Vector3(63.7, 9.2, 1.2), Vector3(65.9, 9.9, 1.05), Vector3(68.0, 9.2, 1.2), Vector3(70.1, 9.8, 1.0)]      # flat stones where one crosses
+	var slabs: Array[Vector3] = []
+	for i in 15:      # and worn slabs in the grass, two abreast, from the crossing to the pool
+		var d := 47.6 + i * 0.95 + 0.25 * sin(i * 5.0)
+		slabs.append(Vector3(d, 8.7 + (d - 47.0) * 0.10 + (0.42 if i % 2 == 0 else -0.42) + 0.14 * sin(i * 2.3), 0.44 + 0.16 * absf(sin(i * 3.7))))
+	for i in slabs.size():
+		var q := at + face * Vector3(slabs[i].y, 0, -slabs[i].x)
+		q.y = gen.drawn_height_at(q.x, q.z) - 0.06
+		lots[i % 5].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(slabs[i].z, 0.11, slabs[i].z)), q))
 	for i in steps.size():
 		var q := at + face * Vector3(steps[i].y, 0, -steps[i].x)
 		q.y = maxf(gen.LIGHT_LEVEL, gen.drawn_height_at(q.x, q.z)) - 0.10
@@ -970,7 +998,7 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 	for k in 5:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), BeyondRocks.material("boulder"))
+		mm.mesh = BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), _material("scree", "shimmer"))
 		mm.instance_count = lots[k].size()
 		for i in lots[k].size():
 			mm.set_instance_transform(i, lots[k][i])

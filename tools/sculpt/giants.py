@@ -41,26 +41,26 @@ def forge_king(h=.0085):
     for i in range(4):
         o = W2 + A((-.030 + i * .036, -.090, .128)); m = o + A((.004, -.062, .012)); add(Rod(o, m, .0215, .019), .008); add(Rod(m, m + A((.004, -.052, -.020)), .0190, .0150), .004); add(Ball(m, (.0215,) * 3), .003)
     # The hammer stands on its head.
-    hx, hf = .455, .470
+    hx, hf = .470, .470
     add(Rod((hx, .20, hf), (hx, 1.050, hf), .030, .027), .004); add(Ball((hx, 1.055, hf), (.050, .032, .050)), .004)
     for y in (.46, .52, .80, .86): add(Rod((hx, y, hf), (hx, y + .022, hf), .037), .003)
     # Neck and mantle: heavy hair laid over the shoulders.
     add(Loft([(0, 1.28, -.06, .20, .13, .13), (0, 1.44, .0, .145, .125, .125), (0, 1.56, .055, .112, .11, .11)]), .05)
     rng = np.random.default_rng(5)
-    for k in range(46):
+    for k in range(120):
         th = -2.6 + 5.2 * ((k * .618) % 1); r = .16 + .16 * ((k * .382) % 1); y = 1.44 - r * .55
         if abs(th) < .42: continue
-        b = A((np.sin(th) * r * 1.35, y, np.cos(th) * r * .72 - .03)); d = A((np.sin(th) * .75, -1.0, np.cos(th) * .42)); d /= np.linalg.norm(d); ln = rng.uniform(.12, .20)
-        add(Loft([(*b, .042, .038, .038), (*(b + d * ln * .55 + A((np.sin(th), .0, np.cos(th))) * .022), .034, .030, .030), (*(b + d * ln), .008, .008, .008)]), .012)
+        b = A((np.sin(th) * r * 1.35, y, np.cos(th) * r * .72 - .03)); d = A((np.sin(th) * .75, -1.0, np.cos(th) * .42)); d /= np.linalg.norm(d); ln = rng.uniform(.13, .24)
+        add(Loft([(*b, .032, .028, .028), (*(b + d * ln * .55 + A((np.sin(th), .0, np.cos(th))) * .026), .026, .022, .022), (*(b + d * ln + A((np.sin(th), .0, np.cos(th))) * .012), .005, .005, .005)]), .007)
     # The ram's head, chin sunk toward his breast.
     add(Ball((0, 1.605, .085), (.112, .112, .125)), .04)
-    add(Loft([(0, 1.625, .120, .092, .088, .085), (0, 1.590, .215, .076, .072, .070), (0, 1.520, .305, .060, .056, .058), (0, 1.455, .365, .052, .044, .045), (0, 1.425, .385, .040, .034, .030)]), .025)
-    add(Loft([(0, 1.530, .140, .062, .050, .06), (0, 1.455, .245, .044, .034, .045), (0, 1.400, .325, .032, .022, .026)]), .016)      # lower jaw
+    add(Loft([(0, 1.625, .120, .104, .092, .090), (0, 1.590, .215, .090, .080, .074), (0, 1.520, .310, .078, .064, .062), (0, 1.455, .372, .070, .050, .050), (0, 1.425, .392, .056, .038, .034)]), .025)
+    add(Loft([(0, 1.530, .140, .076, .055, .06), (0, 1.450, .245, .060, .038, .045), (0, 1.388, .328, .046, .024, .028)]), .016)      # lower jaw
     for s in (-1, 1):
         add(Loft([(*V(s, .030, 1.690, .185), .026, .022, .024), (*V(s, .072, 1.665, .200), .026, .020, .022), (*V(s, .102, 1.625, .150), .018, .018, .020)]), .012)      # brow
-        add(Ball(V(s, .076, 1.622, .222), (.026, .024, .030)), .007, True); add(Ball(V(s, .062, 1.618, .206), (.018, .016, .018)), .003)
+        add(Ball(V(s, .088, 1.622, .226), (.030, .026, .034)), .007, True); add(Ball(V(s, .070, 1.618, .208), (.019, .017, .019)), .003)
         add(Ball(V(s, .062, 1.555, .225), (.026, .034, .046)), .015)                                   # cheekbone
-        add(Ball(V(s, .026, 1.446, .408), (.012, .017, .014)), .005, True)                             # nostril
+        add(Ball(V(s, .034, 1.446, .418), (.015, .021, .016)), .005, True)                             # nostril
         add(Loft([(*V(s, .100, 1.610, .040), .024, .02, .024), (*V(s, .185, 1.560, .045), .036, .018, .03), (*V(s, .255, 1.500, .060), .006, .006, .008)]), .010)      # ear
         # Horn: out, back, down and forward again round the ear, ringed all the way.
         q = []
@@ -91,8 +91,8 @@ def forge_king(h=.0085):
         skin = noise(ax, 4.0, 51, 3) * .012 * (1 - head)
         G = F - folds + skin - (np.abs(np.sin(Y * 95 + n * 5)) - .5) * .0025 * head * (1 - horn)
         # The hammer's head: a block with bevelled faces, cracked, a band round it.
-        hm = box((hx, .165, hf), (.115, .125, .215), .022); hm = np.maximum(hm, (np.abs(X - hx) + np.abs(Y - .165) * .9) - .185)
-        hm = np.minimum(hm, box((hx, .165, hf), (.126, .136, .050), .010)); hm = np.maximum(hm, -(np.abs(np.abs(Z - hf) - .150) - .007 + (np.maximum(np.abs(X - hx) - .098, np.abs(Y - .165) - .108) < 0) * .1))
+        hm = box((hx, .175, hf), (.150, .165, .275), .022); hm = np.maximum(hm, (np.abs(X - hx) + np.abs(Y - .175) * .9) - .245)
+        hm = np.minimum(hm, box((hx, .175, hf), (.162, .177, .060), .010)); hm = np.maximum(hm, -(np.abs(np.abs(Z - hf) - .200) - .008 + (np.maximum(np.abs(X - hx) - .132, np.abs(Y - .175) - .146) < 0) * .1))
         G = np.minimum(G, hm)
         # His seat: an anvil hewn out of the hill, steps before it, a back of broken slabs.
         seat = np.minimum(box((0, .435, -.11), (.44, .105, .26)), box((0, .22, -.13), (.27, .16, .20), .05))
