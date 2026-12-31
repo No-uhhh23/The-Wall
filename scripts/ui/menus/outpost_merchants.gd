@@ -17,6 +17,7 @@ extends Node
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
 const Carving := preload("res://scripts/polish/carving.gd")
 const Foley := preload("res://scripts/polish/foley.gd")
+const TogetherScript := preload("res://scripts/net/together.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
@@ -219,6 +220,8 @@ func _register(st: Dictionary) -> void:
 		func() -> Vector3: return st.pos,
 		reach,
 		func() -> String:
+			if stands_aside(st):
+				return "Trade at %s's counter" % shop.keeper
 			if asleep(st):
 				return "Ring for %s" % shop.keeper
 			return "Trade with %s%s" % [shop.keeper, ", upgrade weapons" if shop.get("forge", false) else ""],
@@ -254,9 +257,15 @@ static func after_hours(shop: Dictionary) -> bool:
 	return (h >= CLOSES or h < OPENS) and not shop.id in NIGHT_OWLS
 
 
+## The other player is Lily (Together): she is out there herself, so nobody plays her behind the counter. It serves
+## you all the same, at any hour.
+static func stands_aside(st: Dictionary) -> bool:
+	return TogetherScript.lily_is_here and st.shop.get("class", "") == "apothecary" and st.shop.keeper == "Lily"
+
+
 ## Closed, and nobody behind the counter.
 func asleep(st: Dictionary) -> bool:
-	return not st.is_empty() and after_hours(st.shop) and not is_instance_valid(st.body)
+	return not st.is_empty() and not stands_aside(st) and after_hours(st.shop) and not is_instance_valid(st.body)
 
 
 func _wake(st: Dictionary) -> void:
@@ -385,6 +394,12 @@ func _process(delta: float) -> void:
 		var d: float = _player.global_position.distance_to(st.pos)
 		if not is_instance_valid(st.body):
 			st.body = null
+		if stands_aside(st):
+			if st.body != null and not shop_menu.is_open:
+				st.body.queue_free()
+				st.body = null
+			_show_sign(st, false)
+			continue
 		var body = st.body
 		var late := after_hours(st.shop)
 		if st.get("awake", false) and (not late or d > 12.0):
@@ -447,7 +462,7 @@ func _put_up(st: Dictionary) -> void:
 	if not is_instance_valid(a) or not a.is_inside_tree():
 		return
 	# Gone again meanwhile, or the bell was rung and they came at once?
-	if is_instance_valid(st.body) or _player == null or not is_instance_valid(_player) or _player.global_position.distance_to(st.pos) > DESPAWN_RANGE:
+	if is_instance_valid(st.body) or stands_aside(st) or _player == null or not is_instance_valid(_player) or _player.global_position.distance_to(st.pos) > DESPAWN_RANGE:
 		a.queue_free()
 		return
 	a.add_to_group("merchants")

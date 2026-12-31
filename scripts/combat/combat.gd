@@ -232,6 +232,8 @@ static func display_name_of(node: Node) -> String:
 const KEPT := &"kept_for_player"
 ## On a companion who is on their knees: nothing hurts them and nothing hunts them (FriendDown).
 const DOWN := &"down"
+## The other player's body (Traveller): their blows are seen here, and land in their own game.
+const AFAR := &"from_afar"
 
 
 static func is_yours(attacker: Node) -> bool:
@@ -241,7 +243,7 @@ static func is_yours(attacker: Node) -> bool:
 static func can_harm(attacker: Node, target: Node) -> bool:
 	if target == null or not is_instance_valid(target) or is_dead(target):
 		return false
-	if attacker == target:
+	if attacker == target or (attacker != null and is_instance_valid(attacker) and attacker.has_meta(AFAR)):
 		return false
 	if target.has_meta(DOWN) or target.has_meta(KEPT) and not is_yours(attacker):
 		return false
