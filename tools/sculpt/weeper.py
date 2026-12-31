@@ -29,8 +29,8 @@ def weeper(h=.0085):
     add(Ball(at(0, .025, -.02), (.096, .118, .120), -p), .05)
     add(Ball(at(0, -.055, .035), (.070, .085, .075), -p), .04)
     for s in (-1, 1):
-        add(Ball(at(s * .042, .014, .104), (.026, .016, .018)), .012, True)                            # sockets
-        add(Ball(at(s * .041, .010, .090), (.021, .013, .014)), .008)                                  # closed eyes
+        add(Ball(at(s * .043, .014, .106), (.031, .021, .030)), .010, True)                            # sockets
+        add(Ball(at(s * .042, .006, .080), (.021, .013, .014)), .008)                                  # closed eyes
         add(Ball(at(s * .050, -.022, .078), (.026, .020, .024)), .022)
         add(Rod(at(s * .010, .040, .111), at(s * .064, .036, .088), .0105), .014)                      # brow
     add(Rod(at(0, .034, .110), at(0, -.026, .138), .0095, .0145), .014); add(Ball(at(0, -.032, .128), (.021, .011, .014)), .012)
@@ -42,7 +42,7 @@ def weeper(h=.0085):
     for k in range(13):
         th = (k - 6) * .235; ln = (.10, .22, .15, .27, .09, .31, .36, .30, .33, .12, .25, .17, .20)[k]
         d = A((np.sin(th), np.cos(th), -.10)); b = A((0, 1.745, .015)) + d * .105
-        add(Rod(b, b + d * (.03 + ln), .0175, .0045 if ln > .13 else .013), .012)
+        add(Rod(b, b + d * (.03 + ln), .0180, .0085 if ln > .13 else .013), .012)
     for k in range(24):                                                                                # the band the rays stand on
         t0, t1 = -1.62 + k * .135, -1.62 + (k + 1) * .135; q = lambda t: A((0, 1.745, .012)) + A((np.sin(t), np.cos(t), -.10)) * .150
         add(Rod(q(t0), q(t1), .0125), .006)
@@ -53,29 +53,30 @@ def weeper(h=.0085):
     add(Loft([(0, 1.76, -.05, .080, .06, .06), (0, 1.55, -.11, .16, .06, .06), (0, 1.15, -.15, .20, .05, .05), (0, .6, -.21, .24, .05, .05), (0, .1, -.33, .28, .05, .05)]), .05)
     # Arms held out, wide sleeves hanging from them; hands cupped together.
     for s in (-1, 1):
-        S, E, W = A((s * .215, 1.405, .02)), A((s * .262, 1.125, .150)), A((s * .078, 1.165, .372))
+        S, E, W = A((s * .215, 1.405, .02)), A((s * .285, 1.110, .120)), A((s * .105, 1.035, .335))
         add(Rod(S, E, .066, .058), .05); add(Rod(E, W, .056, .038), .03)
         for t in np.linspace(0, .92, 9):                                                              # the sleeve, deepest under the elbow
             q = E + (W - E) * t; d = .40 * (1 - t) ** 1.15 + .055
             add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .012, q[1] - d * .5, q[2] - .012, .030, .030, .030), (q[0] + s * .014, q[1] - d, q[2] - .014, .020, .022, .022)]), .034)
         fw = (W - E) / np.linalg.norm(W - E)
         add(Rod(W - fw * .02, W + fw * .035, .034, .036), .015)
-        P = A((s * .058, 1.158, .425)); add(Loft([(s * .070, 1.166, .375, .040, .026, .026), (s * .058, 1.150, .430, .062, .024, .040), (s * .050, 1.158, .478, .058, .020, .026)]), .02)
-        for i in range(4):                                                                             # long fingers, cupped, a little apart
-            ln = (.88, 1., .94, .74)[i] * 1.2; o = P + A((s * (.040 - i * .030), .000, .052)); m = o + A((s * (.010 - i * .004), .004, .050)) * ln; n_ = m + A((-s * .002, .026, .034)) * ln; e = n_ + A((-s * .004, .032, .008)) * ln
-            add(Rod(o, m, .0158, .0140), .007); add(Rod(m, n_, .0140, .0122), .004); add(Rod(n_, e, .0122, .0085), .004)
-            add(Ball(m, (.0168,) * 3), .004); add(Ball(n_, (.0142,) * 3), .003)
-        o = P + A((s * .058, .012, -.010)); m = o + A((s * .020, .044, .032)); add(Rod(o, m, .0185, .0155), .012); add(Rod(m, m + A((-s * .016, .040, .026)), .0152, .0095), .005); add(Ball(m, (.0170,) * 3), .004)
+        # The hands lie open side by side, tipped forward, and the light runs over their hanging fingers.
+        P = A((s * .078, 1.020, .400)); add(Loft([(s * .100, 1.036, .345, .044, .030, .030), (s * .082, 1.022, .405, .070, .024, .048), (s * .074, 1.004, .462, .066, .021, .026)]), .02)
+        for i in range(4):
+            ln = (.90, 1.06, 1., .78)[i] * 1.55; o = P + A((s * (-.052 + i * .035), -.012, .060)); m = o + A((s * (-.004 + i * .004), -.018, .036)) * ln; n_ = m + A((s * i * .002, -.044, .012)) * ln; e = n_ + A((0, -.040, -.004)) * ln
+            add(Rod(o, m, .0185, .0165), .007); add(Rod(m, n_, .0165, .0142), .004); add(Rod(n_, e, .0142, .0095), .004)
+            add(Ball(m, (.0200,) * 3), .004); add(Ball(n_, (.0168,) * 3), .003)
+        o = P + A((s * .066, .006, -.020)); m = o + A((s * .040, .010, .040)); add(Rod(o, m, .0215, .0180), .012); add(Rod(m, m + A((s * .012, -.028, .040)), .0178, .0110), .005); add(Ball(m, (.0195,) * 3), .004)
     def relief(ax, F):
         X, Y, Z = grid(ax); th = np.arctan2(X, Z + .02); n = noise(ax, 2.0, 41, 3); n2 = noise(ax, 5.5, 47, 2)
-        head = np.maximum(ss(1.60, 1.66, Y) * ss(.0, .06, Z), ss(1.70, 1.80, Y)); hands = ss(.35, .39, Z) * ss(1.06, 1.11, Y)
+        head = np.maximum(ss(1.60, 1.66, Y) * ss(.0, .06, Z), ss(1.70, 1.80, Y)); hands = ss(.33, .37, Z) * ss(.76, .80, Y)
         front = ss(-.1, .15, Z)
         down = ss(1.08, .25, Y)
         # Robe: deep pipes that open toward the hem, some dying out, bent by the knee and by the wind.
         ph = th * 9.0 + n * 1.35 + Y * 1.1 + .55 * np.sin(Y * 3.1 + th)
         pipe = np.abs(np.sin(ph)) ** .62 - .66
         small = np.abs(np.sin(ph * 2.35 + 1.1 + n * 1.2)) ** .7 - .6
-        robe = (pipe * .050 + small * .017 * ss(-.2, .4, n)) * down
+        robe = (pipe * .080 + small * .026 * ss(-.2, .4, n)) * down
         # Bodice: cloth drawn in thin swags toward the girdle.
         torso = ss(.98, 1.10, Y) * ss(1.50, 1.38, Y) * ss(.20, .15, np.abs(X))
         swag = np.sin((Y * 52 + 46 * X ** 2 * 6 + n * 2.4)) * .0065 * torso
