@@ -224,8 +224,13 @@ func _behind(rad: PackedFloat32Array) -> PackedFloat32Array:
 	for k in A:
 		if absi(k - A / 2) < A * 0.27:       # only the upper side, some eighty degrees each way
 			continue
+		# Real rocks close behind the saddle are a wall (RideCloth._stop): the gap before them stays open.
+		var wall := 0.0
+		for r in range(roundi((Cloth.AHEAD + 0.4) / step), roundi((Cloth.AHEAD + 1.0) / step)):
+			wall = maxf(wall, rad[r * A + k])
+		var rocks := wall > rad[roundi((Cloth.AHEAD + 0.24) / step) * A + k] + 0.2
 		var top := from
-		for r in range(from, to):
+		for r in range(from, roundi((Cloth.AHEAD + 0.29) / step) if rocks else to):
 			if rad[r * A + k] > rad[top * A + k]:
 				top = r
 		for r in range(from, top):
@@ -235,7 +240,7 @@ func _behind(rad: PackedFloat32Array) -> PackedFloat32Array:
 		for r in range(top, Cloth.SLICES):
 			rad[r * A + k] = minf(rad[r * A + k], most)
 		for r in range(Cloth.SLICES - 2, top, -1):
-			rad[r * A + k] = maxf(rad[r * A + k], rad[(r + 1) * A + k] - step * 0.9)
+			rad[r * A + k] = maxf(rad[r * A + k], rad[(r + 1) * A + k] - step * (4.0 if rocks else 0.9))
 		for r in range(top + 1, Cloth.SLICES):
 			if rad[r * A + k] > 0.0:
 				rad[r * A + k] = maxf(rad[r * A + k], rad[(r - 1) * A + k] - step * 1.6)
