@@ -29,6 +29,30 @@ func _run() -> void:
 				var good := room > 0.55 and room < 1.3
 				print("ok: " if good else "FAIL: ", what, " of ", mat, " lying ", lie, ": ", snappedf(room, 0.01), " m3")
 				fails += int(not good)
+	# the same for wood under weather(): poles that wander, beams and boards rough hewn (old_wood.gd)
+	var J: GDScript = load("res://scripts/outpost/town/joinery.gd")
+	for k in 60:
+		var tm := TownMesh.new()
+		tm.weather()
+		var a := Vector3(3, 2, 1)
+		var b := a + Vector3(sin(k * 1.3), cos(k * 0.7), cos(k * 2.1)).normalized() * (0.5 + (k % 7))
+		var wide := 0.06 + 0.05 * (k % 9)
+		var thick := 0.05 + 0.04 * (k % 5)
+		var due := a.distance_to(b) * wide * thick
+		if k % 4 == 0:
+			Kit.limb(tm, [a, a.lerp(b, 0.5), b], wide * 0.5, wide * 0.4, "timber_old", k)
+			due = a.distance_to(b) * PI * pow(wide * 0.45, 2.0)
+		else:
+			J.beam(tm, a, b, wide, thick, "timber", k)
+		var room := 0.0
+		for key: String in tm._surfaces:
+			var v: PackedVector3Array = tm._surfaces[key].v
+			for i in range(0, v.size(), 3):
+				room -= (v[i] - a).dot((v[i + 1] - a).cross(v[i + 2] - a)) / 6.0
+		var good := room > due * 0.55 and room < due * 1.5
+		if not good:
+			print("FAIL: old wood ", k, ": ", snappedf(room / due, 0.01), " of the room it should take")
+		fails += int(not good)
 	print("round_timber_test: ", "PASS" if fails == 0 else "%d FAILED" % fails)
 	await create_timer(0.2).timeout
 	OS.kill(OS.get_process_id())      # (quit() can wait for ever on what the autoloads started)
