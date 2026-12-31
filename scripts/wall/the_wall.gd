@@ -531,7 +531,7 @@ func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (as the plain face up there)
 	g.add_child(mi, true)
 	if low:
-		mi.lod_bias = 0.5      # rock hides a coarser step well
+		mi.lod_bias = 1.2 if m.resource_path.contains("maw_") else 0.5      # rock hides a coarser step well (not the maw's sharp edges)
 		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
 		var shade := MeshInstance3D.new()
 		shade.name = "FootShade"
@@ -792,8 +792,9 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("scale", 0.017)
 	_bank_mat.set_shader_parameter("edge_fade", 0.42)
 	_bank_mat.set_shader_parameter("soft", 9.0)
+	_bank_mat.set_shader_parameter("keep_clear", (m.get_shader_parameter("keep_clear") as Vector4) + Vector4(0, 0, 10, 12))
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
-	_bank_mat.set_shader_parameter("clear_left", 0.14)
+	_bank_mat.set_shader_parameter("clear_left", 0.0)
 	for layer in 2:
 		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -14.0, 44.0 + layer * 14.0, 0.0, 0.0, 12).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]

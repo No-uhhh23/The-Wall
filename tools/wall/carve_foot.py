@@ -140,7 +140,7 @@ def great(x, y, d):
     torn = ss(3., 12., d) * ss(-2., 16., y)
     e = np.abs(x - mid) - half + (b * 1.6 + b2 * 1.4 - jb * 1.2) * torn
     v = np.maximum(v, -e * .6)
-    v = np.maximum(v, -(maw.cleft(x, y) + b * 2.2 + b2 * 1.4 - jb * .8) * .8 - 30. * (dd < .5))
+    v = np.maximum(v, -(maw.cleft(x, y) + b * 2.2 + b2 * 1.4 - jb * .8) * .8 - 30. * (dd < 3.2))
     fade = ss(6., 12., d)
     c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
     s = maw.spikes(x, y, d) + jc * .12 * fade
@@ -246,7 +246,7 @@ def tile(k):
         o = o * np.maximum((1 - .6 * black) * (1 - .8 * throat), row ** .5)
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
-    rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone
+    rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone * ((.25 + .75 * ss(4., 34., y)) if MAW else 1.)
     c = c * (1 - .28 * tone[:, None]) * (1 + tone[:, None] * np.array([-.02, .05, -.10])) * (1 + rust[:, None] * np.array([.30, .10, -.22]))
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise

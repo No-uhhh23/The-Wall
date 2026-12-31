@@ -7,12 +7,19 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 
-## WIP: the great maw round the fissure (branch claude/project-thread-8ggvvd)
-Third shape, close to Noah's picture: `tools/wall/maw.py` (`mass`, `steps`, `hole_half`, `cleft`, `SPIKES`) and `great()` in
-`carve_foot.py`. The Wall sinks in blocks over 90 m, behind the brim it is hollow and black at once, the splinters stand free.
-`Rockfall.beside/face`, `Rise.scree` and `tp_scree` follow `mass()`: change them together. The gully at x -95 leads to the
-Whispering Crack. Mist: `MawBank` sheets in the_wall.gd, `MawBreath` in cave_dressing.gd. After a change: dump_face, carve_foot
-(maw, foot, high), pack_foot. Not done yet: tests, collision and camera in the hollow, the walk to the altar, critic.
+## The great maw round the fissure (Noah's picture, Dec 31)
+The old narrow fissure is gone from sight: no crack above, no slit in the dark. `tools/wall/maw.py` holds the shape: `mass` (great
+columns, up to 40 m out), `steps`/`sink` (the Wall sinks block by block over 90 m), `hole_half` (the opening), `SPIKES` (12 giants,
+split like slate), `_rows` (second and third row behind them, darker each), tufts of teeth low down, `cleft` (the gully at x -95 to the
+Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once behind the brim, `throat`/`black` make it dark.
+`Rockfall.beside/face`, `Rise.scree` and `tp_scree` (turf_paint) follow `mass()`: change them together.
+- After any change: `dump_face.gd` near + high, `carve_foot.py <dir>` / `maw` / `high`, `pack_foot.gd` (as `bake_all.sh`); maw only: about a minute.
+- The cave's own mouth is still the narrow one (WallCavern HW0, TOP). It must not show: cave_rock's `from_town` and wall_stone's `seen`
+  make both pure black from outside. Brighten a picture (gamma 0.4) to check.
+- Mist: `MawBank` sheets (the_wall.gd) at both sides, `MawBreath` (cave_dressing.gd) inside, a 13 s breath. The bone ribs at the entrance are left
+  out (`CaveDressing.ribs()`, `models/cave/ribs.res` are unused).
+- Critic (blind, against the painting): 5, 6, 6; wishes left: rock still softer than slate close up, brighter by day than the painting.
+
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
 Lily's shop kept by the real Lily, duels, quests) is not begun.
