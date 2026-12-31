@@ -1,0 +1,311 @@
+extends SceneTree
+## Two copies of the game in one world (tools/together_test.sh starts both). One is the host, one the guest who
+## plays Lily. They tell each other where they are through files in TOGETHER_DIR, so that each can check what it
+## sees of the other against the truth.
+
+const Net := preload("res://scripts/net/together.gd")
+
+var fails := 0
+var me := ""
+var dir := OS.get_environment("TOGETHER_DIR")
+var errors := (load("res://tests/playtest.gd") as GDScript).get_script_constant_map()["Errors"].new() as Logger
+
+
+func _initialize() -> void:
+	OS.add_logger(errors)
+	Engine.max_fps = 60
+	me = "host" if "--host" in OS.get_cmdline_user_args() else "guest"
+	_run.call_deferred()
+
+
+func ok(good: bool, what: String, must := false) -> bool:
+	if FileAccess.file_exists(dir.path_join("stop")):
+		OS.kill(OS.get_process_id())
+	print("[together] %s %s: %s" % ["ok   " if good else "FAIL ", me, what])
+	fails += int(not good)
+	if must and not good:      # nothing after this means anything: both stop
+		FileAccess.open(dir.path_join("stop"), FileAccess.WRITE).store_8(1)
+		OS.kill(OS.get_process_id())
+	return good
+
+
+func wait(s: float) -> void:
+	await create_timer(s, true, false, true).timeout
+
+
+func until(done: Callable, limit: float) -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < limit * 1000.0:
+		if FileAccess.file_exists(dir.path_join("stop")):
+			OS.kill(OS.get_process_id())
+		if done.call():
+			return true
+		await process_frame
+	return done.call()
+
+
+## Tells the other copy something, or waits for what it tells.
+func tell(what: String, v: Variant = true) -> void:
+	var f := FileAccess.open(dir.path_join(me + "_" + what + ".part"), FileAccess.WRITE)
+	f.store_var(v)
+	f.close()
+	DirAccess.rename_absolute(dir.path_join(me + "_" + what + ".part"), dir.path_join(me + "_" + what))
+
+
+func hear(what: String, limit := 240.0) -> Variant:
+	var p := dir.path_join(("guest_" if me == "host" else "host_") + what)
+	if not await until(func() -> bool: return FileAccess.file_exists(p), limit):
+		ok(false, "the other never said '%s'" % what, true)
+		return null
+	return FileAccess.open(p, FileAccess.READ).get_var()
+
+
+func net() -> Net:
+	return root.get_node("Together")
+
+
+func player() -> Adventurer:
+	return current_scene.get("player")
+
+
+func arrive(scene: String) -> bool:
+	return ok(await until(func() -> bool:
+		var s := current_scene
+		return s and s.scene_file_path.ends_with(scene) and not root.get_node("Loading").busy and s.get("ready_to_play") != false and s.get("is_built") != false, 300.0), "arrived in " + scene)
+
+
+func see() -> bool:
+	return ok(await until(func() -> bool: return is_instance_valid(net().body) and net().body.visible, 40.0), "sees the other", true)
+
+
+func _run() -> void:
+	await process_frame
+	var lily := me == "guest"
+	SaveGame.new_game("apothecary" if lily else "shadow", "female" if lily else "male", "Lily" if lily else "Kael")
+	root.get_node("Journey").reset_for_new_game()
+	root.get_node("Journey").finish_intro()
+	if me == "host":
+		WorldTime.set_time(9, 12.0)
+		root.get_node("GameClock").store()
+		LoadingScreen.go(self, GameFlow.GAME)      # in pieces, as in play: the line stays alive meanwhile
+		await arrive("main.tscn")
+		ok(net().open_world() == "", "opened the world")
+		tell("open")
+	else:
+		await _meet_an_old_game()
+		await hear("open")
+		net().look_for_worlds(true)
+		ok(await until(func() -> bool: return not net().found.is_empty(), 6.0), "finds the open world by itself: %s" % [net().found])
+		net().look_for_worlds(false)
+		net().join("127.0.0.1")
+		ok(await until(func() -> bool: return net().joined, 16.0), "the door opens", true)
+		LoadingScreen.go(self, GameFlow.GAME)      # in pieces, as in play: the line stays alive meanwhile
+		await arrive("main.tscn")
+	MountCatalog.give("horse" if not MountCatalog.get_mount("horse").is_empty() else MountCatalog.MOUNTS[0].id)
+	tell("town")
+	await hear("town")
+	await see()
+	# TOGETHER_PARTS=town,beyond,drop: only some of them, while looking into a failure.
+	var parts := OS.get_environment("TOGETHER_PARTS")
+	for part: String in ["town", "beyond", "drop"]:
+		if parts == "" or part in parts.split(","):
+			await call("_" + part)
+	for e: String in errors.seen:
+		ok(false, "script error, %d times: %s" % [errors.seen[e], e])
+	print("[together] %s %s" % [me, "PASSED" if fails == 0 else "%d FAILED" % fails])
+	tell("end")
+	await hear("end", 60.0)
+	OS.kill(OS.get_process_id())
+
+
+## The other's game is of another version: told so, in words, and not let in.
+func _meet_an_old_game() -> void:
+	await hear("open")
+	var line := ENetConnection.new()
+	line.create_host(1, 2)
+	var to := line.connect_to_host("127.0.0.1", Net.PORT, 2)
+	var said := []
+	await until(func() -> bool:
+		var e: Array = line.service(0)
+		if e[0] == ENetConnection.EVENT_CONNECT:
+			to.send(0, var_to_bytes([Net.Kind.HELLO, {"protocol": 0}]), ENetPacketPeer.FLAG_RELIABLE)
+			to.send(0, PackedByteArray([1, 2, 3]), ENetPacketPeer.FLAG_RELIABLE)
+			to.send(0, var_to_bytes("rubbish"), ENetPacketPeer.FLAG_RELIABLE)
+		elif e[0] == ENetConnection.EVENT_RECEIVE:
+			said.append(bytes_to_var(to.get_packet()))
+		return not said.is_empty(), 5.0)
+	ok(not said.is_empty() and said[0][0] == Net.Kind.NO and "older" in said[0][1], "an older game is told so: %s" % [said])
+	line.destroy()
+
+
+func _near(a: Vector3, b: Vector3, m: float) -> bool:
+	return a.distance_to(b) < m
+
+
+## Both stand still and compare.
+func _compare(tag: String) -> void:
+	player().move_intent = Vector3.ZERO
+	await wait(1.5)
+	tell(tag, player().global_position)
+	var truth: Variant = await hear(tag)
+	await wait(0.3)
+	var seen: Vector3 = net().body.global_position if is_instance_valid(net().body) else Vector3.INF
+	ok(truth is Vector3 and _near(seen, truth, 0.25), "%s: the other stands where they stand (%s, seen %s)" % [tag, truth, seen])
+
+
+func _town() -> void:
+	var p := player()
+	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	var b := net().body
+	ok(b.look.is_lily == (me == "host") and b.class_id == ("apothecary" if me == "host" else "shadow"), "they look like who they are")
+	if me == "guest":      # out of her door, to the host
+		p.global_position = (await hear("spot")) + Vector3(2.5, 0.3, 0)
+	else:
+		tell("spot", p.global_position)
+		var shops: OutpostMerchants = current_scene.find_children("*", "OutpostMerchants", true, false)[0]
+		var hers: Array = shops.stands.filter(func(st: Dictionary) -> bool: return st.shop.id == "apothecary")
+		ok(hers.size() == 1 and OutpostMerchants.stands_aside(hers[0]), "the world's own Lily steps aside")
+		p.global_position = hers[0].pos + Vector3(0, 0.3, 3)
+		await wait(2.0)
+		ok(hers[0].body == null and not shops.asleep(hers[0]), "nobody behind her counter, and it still serves")
+		p.global_position = current_scene.spawn_point.global_position
+	await wait(1.0)
+	await _compare("town1")
+	b = net().body
+	# Walk: the other's legs move and they come along smoothly.
+	var fastest := 0.0
+	var step := 0.0
+	var last := b.global_position
+	if me == "guest":
+		p.move_intent = Vector3(0, 0, -1)
+	for i in 90:
+		await physics_frame
+		fastest = maxf(fastest, b.velocity.length())
+		step = maxf(step, b.global_position.distance_to(last))
+		last = b.global_position
+	if me == "host":
+		ok(fastest > 3.0 and step < 0.4, "she walks, and never leaps (%.1f m/s, longest step %.2f m)" % [fastest, step])
+	await _compare("town2")
+	# Gear.
+	PlayerData.equipment["chest"] = "wallwarden_chest"
+	Equipment.of(p).equip("wallwarden_chest")
+	Equipment.of(p).equip("arming_sword")
+	ok(await until(func() -> bool: return Equipment.of(b).get_item_id("chest") == "wallwarden_chest" and Equipment.of(b).get_item_id("main_hand") == "arming_sword", 5.0), "wears what they wear")
+	ok(not Equipment.of(b).is_drawn(), "weapons sheathed in town")
+	# One sky, two calendars.
+	if me == "host":
+		WorldTime.set_time(9, 22.0)
+		tell("night")
+		await hear("sky")
+	else:
+		await hear("night")
+		var day := WorldTime.day()
+		ok(await until(func() -> bool: return absf(WorldTime.hour() - 22.0) < 0.3, 12.0), "the guest's sky follows the host's (%.2f)" % WorldTime.hour())
+		ok(WorldTime.day() == day and day < 3, "but not the guest's own calendar (day %d)" % WorldTime.day())
+		tell("sky")
+	ok(not Combat.can_harm(p, b) and not Combat.can_harm(b, p), "nobody can hurt the other")
+
+
+func _beyond() -> void:
+	BeyondTravel.enter(self, GateLocks.FIRST_GATE)
+	await arrive("beyond.tscn")
+	tell("beyond")
+	await hear("beyond")
+	await see()
+	var p := player()
+	p.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
+	Combat.health_of(p).max_health = 100000.0
+	Combat.health_of(p).health = 100000.0
+	await _compare("beyond1")
+	var b := net().body
+	var c := Combat.combatant_of(b)
+	ok(Equipment.of(b).is_drawn(), "weapons in hand beyond")
+	# Blows and rolls are seen.
+	if me == "guest":
+		await hear("watching")
+		Combat.combatant_of(p).want_light = true
+		await wait(1.2)
+		Combat.combatant_of(p).want_dodge = true
+	else:
+		var seen := {}
+		c.state_changed.connect(func(s: int) -> void: seen[s] = true)
+		tell("watching")
+		ok(await until(func() -> bool: return seen.has(Combatant.State.ATTACK) and seen.has(Combatant.State.DODGE), 8.0), "her blow and her roll are seen")
+	# Riding.
+	var mine: Mount = current_scene.get_node("Mount")
+	if me == "guest":
+		mine.call_to(p.global_position)
+		await wait(0.5)
+		mine.ride(p)
+		await wait(2.0)
+		tell("riding", String(mine.info.id))
+		await hear("saw_ride")
+		p.move_intent = -p.global_basis.z
+		await wait(1.0)
+		p.move_intent = Vector3.ZERO
+		mine.dismount()
+		tell("down")
+	else:
+		var id: Variant = await hear("riding")
+		ok(await until(func() -> bool: return b.mount != null and b.look.seated, 5.0) and b.mount.info.id == id, "she is seen riding her %s" % id)
+		tell("saw_ride")
+		await hear("down")
+		ok(await until(func() -> bool: return b.mount == null and not b.look.seated, 5.0), "and getting down")
+	await _compare("beyond2")
+	# Weather.
+	var w: Node = current_scene.get_node("Atmosphere/Weather")
+	if me == "host":
+		w.bring("rain", 200.0)
+		tell("rain")
+	else:
+		await hear("rain")
+		ok(await until(func() -> bool: return w.raging(), 6.0), "the host's storm comes to the guest")
+	# Dying is seen, and costs nobody here anything.
+	if me == "guest":
+		await hear("alive")
+		var h := Combat.health_of(p)
+		h.dead = true
+		await wait(1.5)
+		h.dead = false
+		tell("rose")
+	else:
+		tell("alive")
+		ok(await until(func() -> bool: return b.is_dead(), 6.0), "her fall is seen")
+		await hear("rose")
+		ok(await until(func() -> bool: return not b.is_dead(), 6.0), "and her rising")
+
+
+## The line breaks without a word, and comes back; then the host closes the world.
+func _drop() -> void:
+	tell("before_drop")
+	await hear("before_drop")
+	var gold := PlayerData.gold
+	SaveGame.save()
+	if me == "host":
+		net()._net.destroy()      # as if the Wi-Fi had gone
+		net()._net = null
+		net()._lost()
+		ok(not is_instance_valid(net().body) or net().body.is_queued_for_deletion(), "the guest is out of the picture")
+		await hear("lost")
+		net()._net = ENetConnection.new()
+		ok(net()._net.create_host_bound("*", Net.PORT, 4, 2) == OK, "the line is back")
+		ok(await until(func() -> bool: return net().joined, 60.0), "the guest finds the way back by herself")
+		await see()
+		tell("back")
+		await hear("back")
+		net().close()
+		tell("closed")
+		ok(not Net.lily_is_here, "the world's own Lily may come back")
+	else:
+		net()._peer.set_timeout(8, 500, 1500)
+		ok(await until(func() -> bool: return not net().joined, 30.0), "notices that the line is gone")
+		ok(player() != null and not player().is_dead(), "and plays on")
+		tell("lost")
+		ok(await until(func() -> bool: return net().joined, 60.0), "is back in the host's world")
+		await see()
+		tell("back")
+		await hear("closed")
+		ok(await until(func() -> bool: return net().role == Net.Role.ALONE, 10.0), "told that the world was closed: %s" % net().news)
+		ok(await until(func() -> bool: return WorldTime.shift == 0.0, 30.0), "under their own sky again")
+	ok(PlayerData.gold == gold and SaveGame.load_game(SaveGame.slot), "the save is whole")
+	ok(SaveGame.char_name == ("Kael" if me == "host" else "Lily") and int(SaveGame.extra.clock.minutes) / 1440 == (8 if me == "host" else 0), "with its own name and calendar (minute %d)" % int(SaveGame.extra.clock.minutes))

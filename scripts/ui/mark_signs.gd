@@ -10,7 +10,7 @@ const DARK := Color(0.05, 0.04, 0.07, 0.95)
 const STAR := Color(1.0, 0.80, 0.30)
 ## Other names for the same thing.
 const SAME := {"home": "gate", "shaft": "gate", "spawn": "gate", "den": "boss"}
-const KINDS := ["quest", "gate", "town", "castle", "stash", "land", "fallen", "boss", "robber", "pin", "heart", "secret", "treasure", "beacon", "pack"]
+const KINDS := ["quest", "gate", "town", "castle", "stash", "land", "fallen", "boss", "robber", "pin", "heart", "secret", "treasure", "beacon", "pack", "friend"]
 
 ## Each: the cut-out's pieces, then what is cut away again. Drawn in a box from -10 to 10.
 const SHAPES := {
@@ -37,6 +37,9 @@ const SHAPES := {
 	# A pennant on its pole.
 	"pin": [[[[-6.4, 10], [-6.4, -10], [-3.8, -10], [-3.8, -9], [9.6, -4.4], [-3.8, 0.8], [-3.8, 10]]], []],
 	"heart": [[[[0, 9], [-9, 0], [-9.6, -4.4], [-6.8, -8], [-3, -8], [0, -4.8], [3, -8], [6.8, -8], [9.6, -4.4], [9, 0]]], []],
+	# Two people side by side.
+	"friend": [[[[-7.4, -7.6], [-5, -9.6], [-2.6, -7.6], [-2.6, -4.6], [-5, -2.8], [-7.4, -4.6]], [[2.6, -7.6], [5, -9.6], [7.4, -7.6], [7.4, -4.6], [5, -2.8], [2.6, -4.6]],
+		[[-9.6, 9.6], [-9.2, 0.6], [-7, -1.4], [-3, -1.4], [-0.9, 0.6], [-0.7, 9.6]], [[0.7, 9.6], [0.9, 0.6], [3, -1.4], [7, -1.4], [9.2, 0.6], [9.6, 9.6]]], []],
 	# A flame in a bowl.
 	"beacon": [[[[0, -10.4], [3.8, -4.6], [4, -1], [2, 1.4], [-2, 1.4], [-4, -1], [-3, -4.8]], [[-8, 2.8], [8, 2.8], [4.4, 7.4], [4.4, 9.6], [-4.4, 9.6], [-4.4, 7.4]]], []],
 	# A tied sack.

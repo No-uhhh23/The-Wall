@@ -5,6 +5,7 @@ extends Node3D
 ##   Continue      -> the character played last (only when a save exists)
 ##   Load Journey  -> SavesPanel: every character, to play or erase
 ##   New Journey   -> class select; takes a free save slot, replaces nothing
+##   Play Together -> TogetherPanel: open a world to the Wi-Fi or join one, then pick a character
 ##   Settings      -> SettingsPanel
 ##   Quit
 ##
@@ -12,6 +13,7 @@ extends Node3D
 ## gold marker always shows the current choice.
 
 const SavesPanel := preload("res://scripts/ui/saves_panel.gd")
+const TogetherPanel := preload("res://scripts/net/together_panel.gd")
 const FOOT := 76.0       # the version and the keys, and air over them
 const VERSION_TEXT := "Prototype  ·  December 2026"
 
@@ -22,6 +24,7 @@ var _fade: ColorRect
 var _overlay: Control
 var _busy := false
 var _last_focus: Control
+@onready var _net: Node = get_node("/root/Together")
 
 
 func _ready() -> void:
@@ -31,6 +34,7 @@ func _ready() -> void:
 	GameSettings.load_and_apply()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	WorldHold.let_go()
+	_net.close()      # back here is out of everybody's world
 	var backdrop := TitleBackdrop.new()
 	backdrop.name = "Backdrop"
 	add_child(backdrop)
@@ -156,6 +160,7 @@ func _fill_menu() -> void:
 		_add_entry("Load Journey", _on_load_journey)
 	_add_entry("New Journey", _on_new_journey,
 			"" if not saves.is_empty() else "Climb to the outpost beneath the Wall.")
+	_add_entry("Play Together", _on_together)
 	_add_entry("Settings", _on_settings)
 	if not OS.has_feature("web"):
 		_add_entry("Quit", _on_quit)
@@ -364,6 +369,33 @@ func _game_scripts_ok() -> bool:
 	return true
 
 
+## Two people in one world, over the same Wi-Fi (scripts/net/together.gd).
+func _on_together() -> void:
+	if not _game_scripts_ok():
+		return
+	var p := TogetherPanel.new()
+	_open_overlay(p)
+	p.closed.connect(func() -> void:
+		_net.close()
+		_close_overlay())
+	p.open_mine.connect(func() -> void:
+		var why: String = _net.open_world()
+		if why != "":
+			p._word.text = why
+		else:
+			_pick_for("Whose world will you open?"))
+	p.arrived.connect(func() -> void: _pick_for("Who goes to %s's world? Everything they find and carry stays theirs." % _net.host_name))
+
+
+## Continue asks nothing, so this list comes even with one character; without any, straight to a new one.
+func _pick_for(note: String) -> void:
+	if SaveGame.list().is_empty():
+		_close_overlay()
+		_on_new_journey()
+	else:
+		_open_saves(note)
+
+
 func _on_settings() -> void:
 	var p := SettingsPanel.new()
 	p.apply_own_theme = false
@@ -387,7 +419,9 @@ func _open_saves(note: String) -> void:
 	var p := SavesPanel.new()
 	p.note = note
 	_open_overlay(p)
-	p.closed.connect(_close_overlay)
+	p.closed.connect(func() -> void:
+		_net.close()
+		_close_overlay())
 	p.changed.connect(_fill_menu)
 	p.picked.connect(func(slot: int) -> void:
 		if not _game_scripts_ok():   # replaces this panel with what to do about it

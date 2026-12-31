@@ -24,6 +24,7 @@ Loading="*res://scripts/ui/loading/loading_screen.gd"
 People="*res://scripts/people/people.gd"
 Secrets="*res://scripts/secrets/secrets.gd"
 SideQuests="*res://scripts/quests/side_quests.gd"
+Together="*res://scripts/net/together.gd"
 
 [display]
 
