@@ -25,7 +25,7 @@ const SIGHTS := {
 		["wonder_onlooker3", 39.0, -11.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
 		["wonder_onlooker1", 43.0, 12.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
-	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.09, 0.0],
+	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.20, 0.0],
 		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
 		["wonder_onlooker3", 60.0, -14.0, 3.1, 165.0, Vector2(0, -2), 0.03, 0.0],
 		["wonder_onlooker2", 54.0, 20.0, 3.9, 200.0, Vector2(2, 0), 0.03, 0.0]],
@@ -272,6 +272,13 @@ static func _material(what: String, region: String) -> Material:
 				bone.set_shader_parameter(k[0], k[1])
 			_stones["skull"] = bone
 		return _stones["skull"]
+	if what == "wonder_sky_stone":      # torn out of the ground, its turf still on it
+		if not _stones.has("isle"):
+			var isle: ShaderMaterial = stone("shimmer").duplicate()
+			for k: Array in [["base", Color(0.34, 0.29, 0.36)], ["band", Color(0.22, 0.18, 0.27)], ["dust", Color(0.72, 0.62, 0.86)], ["dust_amount", 1.0], ["buried", 0.0]]:
+				isle.set_shader_parameter(k[0], k[1])
+			_stones["isle"] = isle
+		return _stones["isle"]
 	if region == "ashen" and what in ["place_ash_kneel", "giant_hand", "giant_head"]:      # they burned, and are not quite out
 		if not _stones.has("burnt"):
 			var burnt: ShaderMaterial = stone("ashen").duplicate()
@@ -400,7 +407,7 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.3 if region in ["frost", "ashen"] else 0.6))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", Color(0.34, 0.31, 0.31) if region == "ashen" else (st.stone as Color).darkened(0.3 if region == "frost" else 0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:
