@@ -80,7 +80,7 @@ const SIGHTS := {
 ## Gates with a sight of their own. Before the first gate one enters: the Weeper, who pours light out of her hands
 ## into the river below the ledge (BeyondWorldGen.LIGHT_RIVER), and far behind her the ring it came through.
 const OWN := {
-	&"glasswind_steppe": [["wonder_weeper", 101.0, 48.0, 35.5, -17.0, Vector2.ZERO, 0.0, 0.0, true],
+	&"glasswind_steppe": [["wonder_weeper", 101.0, 48.0, 35.5, -29.0, Vector2.ZERO, 0.0, 0.0, true],
 		["wonder_broken_ring", 392.0, 92.0, 122.0, -4.0, Vector2(-4, -9), 0.0, 66.0, true],
 		["wonder_dead_city", 926.0, 212.0, 325.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
 		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
@@ -648,6 +648,12 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		return
 	var she: Transform3D = pieces[0][1]
 	var size := she.basis.x.length()
+	var look := MeshInstance3D.new()      # her face, finer than the rest of her
+	look.name = "Face"
+	look.mesh = load(DIR % "wonder_weeper_face")
+	look.material_override = _material("wonder_weeper", "shimmer")
+	look.transform = she
+	add_child(look)
 	# The fall: three sheets of it, spreading as they drop.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -677,7 +683,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(fall)
 	_gleam(she * Vector3(0, 1.04, -0.46), size * 0.26, COLOUR, 0.4)
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
-		_gleam(she * Vector3(s * 0.042, 1.685, -0.185), size * 0.045, COLOUR, 1.6)
+		_gleam(she * Vector3(s * 0.0576, 1.6450, -0.2356), size * 0.040, COLOUR, 1.1)
 		var tear := MeshInstance3D.new()
 		tear.name = "Tear"
 		tear.mesh = QuadMesh.new()
@@ -687,7 +693,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		run.set_shader_parameter("seed", 5.0 + s * 3.0)
 		run.set_shader_parameter("strength", 1.9)
 		tear.material_override = run
-		tear.transform = she * Transform3D(Basis(Vector3.UP, PI), Vector3(s * 0.043, 1.405, -0.222))
+		tear.transform = she * Transform3D(Basis(Vector3.UP, PI), Vector3(s * 0.0576, 1.375, -0.2396))
 		tear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tear.visibility_range_end = 700.0
 		add_child(tear, true)
@@ -758,6 +764,21 @@ func _lanterns(gen: BeyondWorldGen) -> void:
 	# And along the way out, over the stones in the river and on toward the city.
 	stands.append_array([Vector3(33, 6.0, 2.0), Vector3(39, 10.5, 2.0), Vector3(47.5, 8.0, 2.2), Vector3(54, 12.6, 2.2), Vector3(61, 7.4, 2.4), Vector3(71.5, 11.6, 2.6), Vector3(80, 7.0, 2.8), Vector3(92, 13.5, 3.0),
 		Vector3(108, 12.0, 3.4), Vector3(126, 21.0, 3.8), Vector3(146, 28.0, 4.2), Vector3(170, 38.0, 4.8), Vector3(198, 44.0, 5.4), Vector3(230, 52.0, 6.2), Vector3(268, 61.0, 7.0)])
+	var graves := MultiMesh.new()      # and those who never reached the door lie beside the way
+	graves.transform_format = MultiMesh.TRANSFORM_3D
+	graves.mesh = load(DIR % "wonder_grave")
+	graves.instance_count = 26
+	for i in 26:
+		var p := way.sample_baked(way.get_baked_length() * (i / 26.0)) + Vector2(3.0 + 2.2 * sin(i * 4.0), 0.0) * (1.0 if i % 2 == 0 else -1.0)
+		var q := at + face * Vector3(p.y, 0, -p.x)
+		q.y = gen.drawn_height_at(q.x, q.z) - 0.1
+		graves.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]) + sin(i * 7.0) * 0.5) * Basis(Vector3.BACK, sin(i * 3.0) * 0.18).scaled(Vector3.ONE * (0.85 + 0.35 * absf(sin(i * 5.0)))), q))
+	var field := MultiMeshInstance3D.new()
+	field.name = "Graves"
+	field.multimesh = graves
+	field.material_override = _material("rim_", "shimmer")
+	field.visibility_range_end = 200.0
+	add_child(field)
 	for i in stands.size():
 		var p := Vector2(stands[i].x, stands[i].y)
 		var q := at + face * Vector3(p.y, 0, -p.x)

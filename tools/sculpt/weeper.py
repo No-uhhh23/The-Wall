@@ -14,6 +14,44 @@ def grid(ax): return np.meshgrid(*ax, indexing='ij')
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
+def head_(add, fine):
+    """Her head, bowed. The body has only its rough form; the face is a finer piece of its own (weeper_face)."""
+    hc = A((0, 1.735, .095)); p = .50; c, s_ = np.cos(p), np.sin(p); H = 1.44 if fine else 1.36
+    at = lambda x, y, f: (x * H, hc[1] + (y * c - f * s_) * H, hc[2] + (f * c + y * s_) * H)               # head's own axes, chin toward the chest
+    b_ = lambda x, y, f, r, k, cut=False: add(Ball(at(x, y, f), tuple(q * H for q in r), -p), k, cut)
+    d_ = lambda u, v, r, k, r1=None, cut=False: add(Rod(at(*u), at(*v), r * H, None if r1 is None else r1 * H), k, cut)
+    b_(0, .025, -.02, (.092, .118, .115), .04); b_(0, -.055, .030, (.064, .088, .072), .035)
+    if not fine: return
+    b_(0, .058, .036, (.072, .046, .062), .035)                                                         # the forehead stands over the eyes
+    for s in (-1, 1):
+        b_(s * .046, -.030, .070, (.033, .030, .029), .026)                                             # cheekbones
+        b_(s * .043, -.074, .086, (.017, .024, .014), .022, True)                                       # and the hollow under them
+        b_(s * .040, .008, .118, (.030, .019, .030), .014, True)                                        # sockets, soft at the rim
+        b_(s * .040, .001, .088, (.0235, .0150, .0165), .004)                                           # closed lids
+        d_((s * .019, -.007, .104), (s * .040, -.013, .105), .0022, .0025, None, True); d_((s * .040, -.013, .105), (s * .060, -.005, .093), .0022, .0025, None, True)      # where they meet
+        d_((s * .015, .040, .0965), (s * .042, .034, .0925), .0095, .020, .0095); d_((s * .042, .034, .0925), (s * .070, .010, .066), .0095, .020, .0060)      # brows drawn up in grief
+        b_(s * .0125, -.031, .119, (.0075, .0070, .010), .005); b_(s * .0070, -.0385, .124, (.0032, .003, .005), .003, True)      # wings of the nose, nostrils
+        d_((s * .021, -.038, .104), (s * .033, -.066, .090), .0055, .014, .0040)                         # from nose to mouth
+    d_((0, .044, .092), (0, .008, .106), .0120, .016, .0095); d_((0, .008, .106), (0, -.024, .122), .0095, .012, .0120); b_(0, -.029, .124, (.0105, .0080, .010), .008)
+    b_(0, -.072, .086, (.034, .026, .024), .018)                                                        # the mouth stands a little forward
+    b_(0, -.0725, .116, (.0155, .0058, .016), .003, True)                                               # just open
+    for s in (-1, 1):
+        d_((s * .027, -.0765, .0975), (s * .009, -.0635, .1085), .0036, .005, .0056); d_((s * .009, -.0635, .1085), (0, -.0655, .1100), .0056, .004, .0046)
+        d_((s * .021, -.0815, .1000), (0, -.0850, .1075), .0040, .005, .0068)
+    b_(0, -.110, .086, (.022, .017, .019), .014)
+
+
+def weeper_face(h=.0034):
+    a = Animal("weeperface"); head_(lambda s, k=.04, cut=False: a.add("b", s, k, mirror=False, cut=cut), True)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 3.0, 41, 3)
+        crack = np.clip(.030 - np.abs(noise(ax, 3.1, 71, 3)), 0, .030) * .10 * ss(.42, .55, noise(ax, 1.7, 75, 2) + .5)
+        chip = np.clip(noise(ax, 9., 77, 2) - .42, 0, .25) * .030
+        run = (np.abs(np.sin(X * 150 + n * 3)) ** .6 - .6) * .0011
+        return crack + chip + run + noise(ax, 34, 80, 2) * .0007
+    return mesh(a, h, (-.18, 1.46, -.06), (.18, 1.95, .36), relief, soft=.45)
+
+
 def weeper(h=.0078):
     a = Animal("weeper"); add = lambda s, k=.04, cut=False: a.add("b", s, k, mirror=False, cut=cut)
     # The robe: narrow at the waist, spread and heavy at the foot, one knee pressing through it.
@@ -22,45 +60,27 @@ def weeper(h=.0078):
     add(Loft([(.09, .95, .06, .08, .08, .08), (.12, .62, .20, .085, .085, .085), (.13, .30, .20, .07, .07, .07), (.13, .0, .20, .06, .06, .06)]), .12)
     for s in (-1, 1): add(Ball((s * .205, 1.435, -.01), (.085, .075, .085)), .07)                    # shoulders
     add(Rod((0, 1.46, .0), (0, 1.63, .045), .062, .056), .05)                                         # neck, bent forward
-    # The head under its veil: brow, nose, cheekbones, lips and chin press through the cloth.
-    hc = A((0, 1.735, .095)); p = .34; c, s_ = np.cos(p), np.sin(p); H = 1.24
-    at = lambda x, y, f: (x * H, hc[1] + (y * c - f * s_) * H, hc[2] + (f * c + y * s_) * H)               # head's own axes, chin toward the chest
-    b_ = lambda x, y, f, r, k, cut=False: add(Ball(at(x, y, f), tuple(q * H for q in r), -p), k, cut)
-    d_ = lambda u, v, r, k, r1=None, cut=False: add(Rod(at(*u), at(*v), r * H, None if r1 is None else r1 * H), k, cut)
-    b_(0, .025, -.02, (.092, .118, .115), .04); b_(0, -.055, .030, (.066, .088, .074), .035)
-    for s in (-1, 1):
-        b_(s * .043, .010, .112, (.032, .024, .034), .008, True)                                        # deep sockets
-        b_(s * .042, .002, .082, (.022, .014, .015), .006)                                              # closed eyes
-        d_((s * .020, -.004, .099), (s * .064, -.002, .083), .0035, .003)                               # lashes
-        b_(s * .054, -.026, .074, (.024, .020, .022), .016)                                             # cheekbones, hollow under them
-        b_(s * .050, -.066, .078, (.018, .026, .018), .012, True)
-        d_((s * .008, .044, .116), (s * .042, .052, .108), .0115, .008); d_((s * .042, .052, .108), (s * .074, .030, .078), .0110, .008)
-        b_(s * .016, -.034, .128, (.010, .008, .011), .006)
-        d_((s * .017, -.030, .116), (s * .034, -.062, .098), .0050, .006)                                # the line from nose to mouth
-    d_((0, .040, .116), (0, -.024, .146), .0090, .010, .0135); b_(0, -.032, .134, (.015, .011, .015), .008)
-    d_((-.024, -.062, .110), (0, -.058, .118), .0075, .005); d_((0, -.058, .118), (.024, -.062, .110), .0075, .005)
-    d_((-.019, -.078, .108), (.019, -.078, .108), .0092, .006); d_((-.028, -.069, .114), (.028, -.069, .114), .0026, .003, None, True)
-    b_(0, -.108, .088, (.026, .020, .022), .018); b_(0, -.092, .108, (.016, .006, .012), .008, True)
+    head_(add, False)
     # A crown like a broken sun stands behind her head: long rays, some snapped off short.
     for k in range(13):
         th = (k - 6) * .235; ln = (.10, .22, .15, .27, .09, .31, .36, .30, .33, .12, .25, .17, .20)[k]
-        d = A((np.sin(th), np.cos(th), -.10)); b = A((0, 1.775, .000)) + d * .125
+        d = A((np.sin(th), np.cos(th), -.10)); b = A((0, 1.775, .000)) + d * .150
         add(Rod(b, b + d * (.03 + ln), .0180, .0085 if ln > .13 else .013), .012)
     for k in range(24):                                                                                # the band the rays stand on
-        t0, t1 = -1.62 + k * .135, -1.62 + (k + 1) * .135; q = lambda t: A((0, 1.775, -.002)) + A((np.sin(t), np.cos(t), -.10)) * .172
+        t0, t1 = -1.62 + k * .135, -1.62 + (k + 1) * .135; q = lambda t: A((0, 1.775, -.002)) + A((np.sin(t), np.cos(t), -.10)) * .198
         add(Rod(q(t0), q(t1), .0125), .006)
-    add(Ball((0, 1.835, .015), (.112, .095, .115)), .05)                                                # the veil, round over her head
+    add(Ball((0, 1.850, .000), (.130, .105, .130)), .05)                                                # the veil, round over her head
     # The veil falls from it over the shoulders and down her back.
     for s in (-1, 1):
-        add(Loft([(s * .070, 1.815, .010, .045, .06, .06), (s * .132, 1.68, -.03, .036, .09, .09), (s * .165, 1.50, -.05, .060, .11, .11), (s * .225, 1.25, -.085, .055, .10, .10), (s * .250, .95, -.11, .045, .085, .085), (s * .262, .66, -.125, .020, .05, .05)]), .045)
+        add(Loft([(s * .088, 1.825, -.005, .045, .06, .06), (s * .155, 1.68, -.04, .036, .09, .09), (s * .165, 1.50, -.05, .060, .11, .11), (s * .225, 1.25, -.085, .055, .10, .10), (s * .250, .95, -.11, .045, .085, .085), (s * .262, .66, -.125, .020, .05, .05)]), .045)
     add(Loft([(0, 1.76, -.05, .080, .06, .06), (0, 1.55, -.11, .16, .06, .06), (0, 1.15, -.15, .20, .05, .05), (0, .6, -.21, .24, .05, .05), (0, .1, -.33, .28, .05, .05)]), .05)
     # Arms held out, wide sleeves hanging from them; hands cupped together.
     for s in (-1, 1):
-        S, E, W = A((s * .222, 1.405, .02)), A((s * .335, 1.120, .115)), A((s * .115, 1.035, .335))
-        add(Rod(S, E, .066, .058), .05); add(Rod(E, W, .056, .038), .03)
-        for t in np.linspace(0, .92, 9):                                                              # the sleeve, deepest under the elbow
-            q = E + (W - E) * t; d = .40 * (1 - t) ** 1.15 + .055
-            add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .012, q[1] - d * .5, q[2] - .012, .030, .030, .030), (q[0] + s * .014, q[1] - d, q[2] - .014, .020, .022, .022)]), .034)
+        S, E, W = A((s * .222, 1.405, .02)), A((s * .365, 1.130, .085)), A((s * .125, 1.040, .350))
+        add(Rod(S, E, .064, .052), .04); add(Rod(E, W, .050, .031), .018); add(Rod(E + (W - E) * .35, W, .024, .020), .02); add(Ball(W + A((s * .018, .012, -.01)), (.020,) * 3), .008)
+        for t in np.linspace(0, .46, 6):                                                              # the sleeve, deepest under the elbow
+            q = E + (W - E) * t; d = .46 * (1 - t / .52) ** .8 + .05
+            add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .006, q[1] - d * .5, q[2] - .030, .024, .026, .026), (q[0] - s * .010, q[1] - d, q[2] - .055, .012, .014, .014)]), .034)
         fw = (W - E) / np.linalg.norm(W - E)
         add(Rod(W - fw * .02, W + fw * .035, .034, .036), .015)
         # The hands lie open side by side, tipped forward, and the light runs over their hanging fingers.
@@ -72,14 +92,14 @@ def weeper(h=.0078):
         o = P + A((s * .066, .006, -.020)); m = o + A((s * .040, .010, .040)); add(Rod(o, m, .0215, .0180), .012); add(Rod(m, m + A((s * .012, -.028, .040)), .0178, .0110), .005); add(Ball(m, (.0195,) * 3), .004)
     def relief(ax, F):
         X, Y, Z = grid(ax); th = np.arctan2(X, Z + .02); n = noise(ax, 2.0, 41, 3); n2 = noise(ax, 5.5, 47, 2)
-        head = np.maximum(ss(1.58, 1.64, Y) * ss(.0, .06, Z), ss(1.70, 1.80, Y)); hands = ss(.33, .37, Z) * ss(.76, .80, Y)
+        head = np.maximum(ss(1.58, 1.64, Y) * ss(.0, .06, Z), ss(1.70, 1.80, Y)); hands = np.maximum(ss(.33, .37, Z) * ss(.76, .80, Y), ss(.17, .22, Z) * ss(.90, .95, Y) * ss(1.25, 1.18, Y) * ss(.05, .09, np.abs(X)))
         front = ss(-.1, .15, Z)
         down = ss(1.08, .25, Y)
         # Robe: deep pipes that open toward the hem, some dying out, bent by the knee and by the wind.
         ph = th * 9.0 + n * 1.35 + Y * 1.1 + .55 * np.sin(Y * 3.1 + th)
         pipe = np.abs(np.sin(ph)) ** .50 - .72
         small = np.abs(np.sin(ph * 2.35 + 1.1 + n * 1.2)) ** .7 - .6
-        robe = (pipe * .095 + small * .034 * ss(-.2, .4, n)) * down
+        robe = (pipe * .115 + small * .044 * ss(-.2, .4, n)) * down
         # Bodice: cloth drawn in thin swags toward the girdle.
         torso = ss(.98, 1.10, Y) * ss(1.50, 1.38, Y) * ss(.20, .15, np.abs(X))
         swag = np.sin((Y * 52 + 46 * X ** 2 * 6 + n * 2.4)) * .0065 * torso
@@ -88,7 +108,7 @@ def weeper(h=.0078):
         hang = ss(.12, .20, np.abs(X)) * ss(.60, .75, Y) * ss(1.70, 1.50, Y) * (1 - hands)
         pull = (np.abs(np.sin(X * 74 + Z * 52 + n * 2.6)) ** .7 - .6) * .013 * hang
         back = (np.abs(np.sin(X * 34 + n * 2.0)) ** .7 - .6) * .022 * ss(-.08, -.16, Z) * ss(1.75, 1.5, Y)
-        face = (np.sin(X * 95 + Y * 14 + n2 * 2.0) * .0011) * head
+        face = 0 * head
         G = F - (robe + swag + pull + back) * (1 - head) * (1 - hands) - girdle + face
         # Age: beds in the stone, cracks, whole flakes gone, one side of her split open.
         beds = noise(ax, 1.2, 63, 2, (.4, 6, .4)) * .0055
@@ -188,7 +208,7 @@ def ring_terrace(h=.045):
     return solid(F.astype(np.float32), [a_[0] for a_ in ax], h, .4)
 
 
-ALL = {"weeper": (weeper, 110000, 700), "broken_ring": (broken_ring, 26000, 500), "dead_city": (dead_city, 30000, 200), "broken_stair": (broken_stair, 30000, 200), "ring_terrace": (ring_terrace, 60000, 200)}
+ALL = {"weeper": (weeper, 110000, 700), "weeper_face": (weeper_face, 60000, 200), "broken_ring": (broken_ring, 26000, 500), "dead_city": (dead_city, 30000, 200), "broken_stair": (broken_stair, 30000, 200), "ring_terrace": (ring_terrace, 60000, 200)}
 
 if __name__ == "__main__":      # a picture: every corner drawn as a dot, nearest wins, lit from one side
     from PIL import Image

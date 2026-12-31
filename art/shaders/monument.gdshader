@@ -120,7 +120,7 @@ void fragment() {
 		float up_ = v_m.y;
 		float strand = sn_noise(vec2(v_m.x * 34.0 + 2.0 * sn_noise(vec2(up_ * 3.0, v_m.x * 6.0)), up_ * 1.1));
 		float under = smoothstep(1.06, 0.92, up_) * smoothstep(0.34, 0.10, abs(v_m.x) - 0.10 * (1.0 - up_));      // below her hands
-		float cheek = smoothstep(0.034, 0.012, abs(abs(v_m.x) - 0.043)) * smoothstep(1.70, 1.66, up_) * step(1.1, up_);
+		float cheek = smoothstep(0.034, 0.012, abs(abs(v_m.x) - 0.058)) * smoothstep(1.66, 1.62, up_) * step(1.1, up_);
 		float front = smoothstep(0.1, -0.05, v_m.z);
 		float soaked = clamp(under * smoothstep(0.30, 0.62, strand) + cheek, 0.0, 1.0) * front * tears;
 		c *= mix(1.0, 0.30, soaked);
