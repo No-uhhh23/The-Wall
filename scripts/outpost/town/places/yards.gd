@@ -304,6 +304,8 @@ static func _stable(tm: TownMesh, low: Callable) -> void:
 	tm.pop()
 	# the farrier's corner, on the west gable
 	tm.push_at(Kit.on(low, -9.4, 0.6), 90.0)
+	var dip := func(x: float, z: float) -> float:      # how the land lies there against the middle of the corner
+		return Kit.on(low, -9.4 + z, 0.6 - x).y - Kit.on(low, -9.4, 0.6).y
 	F.anvil(tm, Vector3(0.9, 0.46, 0.5), 20)
 	tm.cyl(Vector3(0.9, -0.1, 0.5), 0.3, 0.58, "log", 12)
 	for s: float in [-1.4, 1.4]:
@@ -312,11 +314,11 @@ static func _stable(tm: TownMesh, low: Callable) -> void:
 	for s: float in [-0.7, 0.6]:
 		var ring := W._arc_v(Vector3(s, 0.94, 1.99), 0.08, 12)
 		tm.tube(ring, W._radii(13, 0.012, 0.012), "iron", 5)
-	F.stool(tm, Vector3(0.15, 0, 0.75))
-	W.bucket(tm, Vector3(1.6, 0, 0.1))
+	F.stool(tm, Vector3(0.15, dip.call(0.15, 0.75) - 0.02, 0.75))
+	W.bucket(tm, Vector3(1.6, dip.call(1.6, 0.1) - 0.01, 0.1))
 	W.hammer(tm, Vector3(0.9, 0.74, 0.5), 40, Vector3(0, 0, 90), 0.4)
 	for k in 9:
-		W.horseshoe(tm, Vector3(-0.6 + r.randfn(0, 0.13), 0.02 + 0.012 * k, 0.4 + r.randfn(0, 0.1)), r.randf() * 360.0, Vector3(-88, 0, 0))
+		W.horseshoe(tm, Vector3(-0.6 + r.randfn(0, 0.13), 0.02 + 0.012 * k + dip.call(-0.6, 0.4), 0.4 + r.randfn(0, 0.1)), r.randf() * 360.0, Vector3(-88, 0, 0))
 	tm.pop()
 	# shoes nailed along the gable, one for every beast ever shod here
 	tm.push_at(Vector3(-7.012, 0, 0), -90.0)

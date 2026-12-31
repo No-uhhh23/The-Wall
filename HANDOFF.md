@@ -6,6 +6,15 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")
+- Noah: "the sharp angles in the grass gotta go" and the ring road "should probably all be pretty flat".
+- `TownGround.soften(held, ways)` runs last, after `level_plots()`: whatever is steeper than `BANK` (0.42) becomes a soft
+  bank, except under houses, yards, stalls, manors, the stream, and where `TownTerraces.holding()` says a wall, stair or pit
+  will stand. `_level_ways` lays every road, door path and manor way level from side to side, smooth lengthwise.
+- The first six rows (z < -196) stay as they were: the forest floor meets the town's ground there.
+- `before`/`unclimbed` are not softened, so walls, stairs and planting stand where they stood.
+- Test: `tests/ground_folds_test.gd` (20 s). `props_seated_test`: 20 or so, all old (twigs, hung goods, stream lip, smoke).
+
 ## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
 
 - Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
