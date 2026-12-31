@@ -31,7 +31,7 @@ static func grow(town, tm: TownMesh) -> void:
 			var q := c + o.rotated(turn) * wide
 			if not _free(town, q, 1.5):
 				continue
-			var kind: String = [["heather", "fern"], ["fern", "heather"], ["heather", "heather"], ["heather", "flower_shrub"], ["fern", "shrub"]][sort][0 if i % 6 else 1]
+			var kind: String = [["heather", "fern"], ["fern", "heather"], ["heather", "heather"], ["heather", "fern"], ["fern", "fern"]][sort][0 if i % 6 else 1]
 			var s := lerpf(1.05, 0.4, minf(o.length() * 0.45, 1.0)) * rng.randf_range(0.7, 1.15)
 			var tint := Color(0.44, 0.44, 0.28) if kind == "heather" else Color(0.34, 0.47, 0.22)
 			tm.plants.append([kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.85, 1.0) * s), Vector3(q.x, town._gy(q.x, q.y), q.y)), tint.lightened(rng.randf_range(-0.1, 0.12))])

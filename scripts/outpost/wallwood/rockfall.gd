@@ -145,6 +145,10 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) 
 		var c: Vector2 = s[0]
 		var size: float = s[1]
 		var lots := {}
+		var mid := great[1 + 2 * (rng.randi() % 4)]      # one shape of each size in a heap, turned every way: few things to draw
+		var knee := small[rng.randi() % small.size()]
+		var fist := small[rng.randi() % small.size()]
+		var slab := great[rng.randi() % great.size()]
 		var put := func(kind: int, mesh: ArrayMesh, p: Vector2, b: Basis, sunk: float) -> void:
 			var xf := Transform3D(b, Vector3(p.x, height.call(p.x, p.y) - sunk, p.y))
 			(lots.get_or_add([kind, mesh], []) as Array).append(xf)
@@ -167,7 +171,7 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) 
 			var side := 1.0 if k % 2 else -1.0
 			var b2 := big * rng.randf_range(0.4, 0.7)
 			var p := c + Vector2(side * big * rng.randf_range(1.0, 1.6), rng.randf_range(-0.5, 2.6))
-			put.call(0, great[rng.randi() % great.size()], p, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(1.1, rng.randf_range(0.8, 1.3), 0.9) * b2), b2 * 0.3)
+			put.call(0, slab, p, Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(1.1, rng.randf_range(0.8, 1.3), 0.9) * b2), b2 * 0.3)
 		# the fan: narrow at the Wall and wide below, the heaviest stones furthest out
 		var reach := lerpf(6.0, 15.0, size)
 		for k in int(lerpf(60.0, 170.0, minf(size, 1.0))):
@@ -180,11 +184,11 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) 
 			var out := far / reach
 			if r < 0.06 + 0.06 * out:
 				var m := rng.randf_range(0.55, 1.25) * lerpf(0.8, 1.2, size)
-				put.call(1, great[1 + 2 * (rng.randi() % 4)], p, b * Basis.from_scale(Vector3(1.1, 0.8, 0.9) * m), m * 0.2)
+				put.call(1, mid, p, b * Basis.from_scale(Vector3(1.1, 0.8, 0.9) * m), m * 0.2)
 			elif r < 0.4:
-				put.call(2, small[rng.randi() % small.size()], p, b * Basis.from_scale(Vector3(1.2, 0.8, 1.0) * rng.randf_range(1.0, 2.6)), 0.05)
+				put.call(2, knee, p, b * Basis.from_scale(Vector3(1.2, 0.8, 1.0) * rng.randf_range(1.0, 2.6)), 0.05)
 			else:
-				put.call(3, small[rng.randi() % small.size()], p, b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.3, 0.9)), 0.0)
+				put.call(3, fist, p, b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.3, 0.9)), 0.0)
 		for key: Array in lots:
 			var list: Array = lots[key]
 			var mm := MultiMesh.new()
