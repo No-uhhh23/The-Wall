@@ -1,4 +1,5 @@
 extends MeshInstance3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Mist lying in the hollows of the land beyond (art/shaders/ground_mist.gdshader): one full-screen
 ## pass after the finishing pass. BeyondAtmosphere owns it and calls paint() whenever the light changes.
 ## The lakes are drawn after that pass, so their own material takes the same numbers.
@@ -39,10 +40,10 @@ func _read_land(gen: BeyondWorldGen) -> void:
 		var long := int((BeyondWorldGen.ROWS - 1) * BeyondWorldGen.SPACING / CELL)
 		img.resize(wide, long, Image.INTERPOLATE_TRILINEAR)
 		got.append(img)
-	var task := WorkerThreadPool.add_task(work, false, "mist: the lie of the land")
-	while not WorkerThreadPool.is_task_completed(task):
+	var task := PaceJobs.add_task(work, false, "mist: the lie of the land")
+	while not PaceJobs.task_done(task):
 		await Engine.get_main_loop().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	PaceJobs.task_wait(task)
 	if not is_instance_valid(self):
 		return
 	var land := ImageTexture.create_from_image(got[0])

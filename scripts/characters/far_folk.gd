@@ -1,4 +1,5 @@
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Somebody some way off, put together into one mesh. Near by a person is about fifteen pieces (skin, face,
 ## hair, coat, trousers, boots, gloves ...), each drawn once for the picture and again for every shadow:
 ## thirty people across the square were a quarter of all the town's draw calls.
@@ -59,22 +60,22 @@ static func begin(body: Node3D, shade: bool) -> Dictionary:
 	if not at_hand():
 		return {}
 	for i in range(_left.size() - 1, -1, -1):
-		if WorkerThreadPool.is_task_completed(_left[i]):
-			WorkerThreadPool.wait_for_task_completion(_left[i])
+		if PaceJobs.task_done(_left[i]):
+			PaceJobs.task_wait(_left[i])
 			_left.remove_at(i)
 	var instead: Array[MeshInstance3D] = []
 	var parts := _worn(body.look, body, instead, shade)
 	parts.append_array(_body(body, body.look, instead, shade))
 	var job := {"instead": instead, "mesh": ArrayMesh.new(), "shade": shade}
-	job.task = WorkerThreadPool.add_task(_join.bind(parts, job.mesh, shade), false, "somebody far away")
+	job.task = PaceJobs.add_task(_join.bind(parts, job.mesh, shade), false, "somebody far away")
 	return job
 
 
 ## The one mesh for the wearer of `body`, or null while it is still being worked on.
 static func done(job: Dictionary, body: Node3D) -> MeshInstance3D:
-	if not WorkerThreadPool.is_task_completed(job.task):
+	if not PaceJobs.task_done(job.task):
 		return null
-	WorkerThreadPool.wait_for_task_completion(job.task)
+	PaceJobs.task_wait(job.task)
 	var look: CharacterLook = body.look
 	var one := _one(job.mesh, job.shade, body._lineless(CharacterMaterials.finery(), 3))
 	one.skin = _skin(look)

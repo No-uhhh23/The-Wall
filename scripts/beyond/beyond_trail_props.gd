@@ -1,4 +1,5 @@
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## What stands beside the trails of the land beyond (beyond_trails.gd): plank
 ## bridges and stepping-stone fords, cairns, leaning milestones, broken
 ## signposts that still name the next places, wrecked carts, wheels, carcasses (beyond_remains.gd),
@@ -365,10 +366,10 @@ func _build(i: int, aside := false) -> Node3D:
 
 func _raise(root: Node3D, piece: RefCounted, p: Dictionary) -> void:
 	_busy = true
-	var id := WorkerThreadPool.add_task(piece.shape.bind(p), false, "trail prop")
-	while not WorkerThreadPool.is_task_completed(id):
+	var id := PaceJobs.add_task(piece.shape.bind(p), false, "trail prop")
+	while not PaceJobs.task_done(id):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
+	PaceJobs.task_wait(id)
 	_busy = false
 	if is_instance_valid(root) and not root.is_queued_for_deletion():
 		Pace.build_in_play()       # a few milliseconds a frame, not all in one
