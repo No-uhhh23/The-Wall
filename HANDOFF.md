@@ -329,6 +329,13 @@ Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it 
   - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
     Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
+- **The old way**: `GateSights.way_line()` gives 16 points from gate to giant (`way_ends()` says where from and where to); the ground shader paves them (`old_way`, `way_count` in `terrain_pbr.gdshader`), also where no trail lies. Along it the Ashen ground has split and glows, Frostpeak's ice holds a giant skeleton, and `clearings()` keeps the grass off.
+- **`ASIDE`** turns the traveller on arriving so that the giant stands beside them, never behind their back.
+- **`BeyondWorldGen._own_ground()`** gives a gate its own land's ground: the vale's gate had stood on the Shimmer's. It raises VERSION, so the trails must be baked again.
+- The sleeper lies with the face to the gate; the spring's path (`_spring()`) was measured on that front. After a new bake of the sleeper look at the spring again.
+- Toad: eyes are spheres with `toad_eye.gdshader` (eyeballs thin away in the bake), its warts are painted (`throat` in `monument.gdshader`). Molten river: plates of crust, `strength` 1.8.
+- Clouds beyond take the evening's rose by day too (`wall_storm.gd`).
+
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
 31,000 stones laid by `tools/bath/mosaic.py` (`art/textures/bath/`): each part of the drawing gets its own stones, so none

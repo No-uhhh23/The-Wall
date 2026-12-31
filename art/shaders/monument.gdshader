@@ -25,6 +25,7 @@ uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimme
 uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her own units, 2 tall, front -z): wet where the light runs, moss in the damp
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform float molten : hint_range(0.0, 1.0) = 0.0;           // the smith king (his own units, front -z): his beard is running metal
+uniform float knoll : hint_range(0.0, 1.0) = 0.0;            // the sleeper: where COLOR.r is full it is the hill he lies on, grown with grass
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform float bark : hint_range(0.0, 1.0) = 0.0;              // grown, not hewn: furrows along the limbs
 uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
@@ -49,7 +50,7 @@ void vertex() {
 		VERTEX -= NORMAL * 0.006;      // she casts a slightly leaner shadow, or its coarse edge breaks the light along her folds into specks
 	}
 	if (breath > 0.0) {
-		vec3 from = (VERTEX - vec3(0.42, 0.45, -0.1)) / vec3(0.42, 0.35, 0.40);
+		vec3 from = (VERTEX - vec3(-0.30, 0.24, 0.05)) / vec3(0.26, 0.20, 0.22);
 		VERTEX += vec3(0.0, 0.016, -0.010) * breath * exp(-dot(from, from)) * (0.5 + 0.5 * sin(TIME * 0.75));
 	}
 	VERTEX.x *= 1.0 - taper * 0.42 * (1.0 - smoothstep(0.0, 1.6, VERTEX.y));
@@ -239,6 +240,16 @@ void fragment() {
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
+	if (knoll > 0.0) {
+		float grown = smoothstep(0.95, 0.985, COLOR.r) * knoll;
+		float mat_ = smoothstep(0.28, 0.62, n.y + (mid - 0.5) * 0.7 + (sn_noise(v_w.xz * 0.055) - 0.5) * 0.35);      // bare rock shows on the steep
+		vec3 sward = mix(vec3(0.10, 0.20, 0.035), vec3(0.24, 0.31, 0.07), smoothstep(0.30, 0.72, sn_noise(v_w.xz * 0.045 + 3.0) * 0.6 + sn_noise(v_w.xz * 0.21) * 0.4));
+		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
+		float bloom = smoothstep(0.66, 0.74, sn_noise(v_w.xz * 0.11 + 17.0)) * smoothstep(0.50, 0.66, sn_noise(v_w.xz * 0.9 + 5.0));
+		sward = mix(sward, mix(vec3(0.62, 0.10, 0.08), vec3(0.78, 0.66, 0.30), step(0.5, sn_noise(v_w.xz * 0.05 + 40.0))), bloom * 0.55);
+		c = mix(c, sward, grown * mat_);
+		d = mix(d, mat_, grown);
+	}
 	c *= mix(vec3(1.0), (0.42 + 1.30 * smoothstep(-0.55, 0.95, dot(n, vec3(-0.50, 0.62, 0.60)))) * vec3(1.15, 1.0, 0.82), form);
 	ALBEDO = c;
 	METALLIC = shine * (1.0 - d);
