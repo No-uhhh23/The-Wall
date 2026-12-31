@@ -455,6 +455,14 @@ func sync_with_scene() -> void:
 				m.set_shader_parameter("air_horizon", air[0])
 				m.set_shader_parameter("air_zenith", air[1])
 				m.set_shader_parameter("air_share", air[2])
+				# Its foot sinks into the air that lies over the land before it, or the whole Wall seems to hang above the ground.
+				m.set_shader_parameter("foot_color", haze.lerp(air[0], air[2]))
+				m.set_shader_parameter("foot_density", env.fog_density * 1.8)
+				m.set_shader_parameter("foot_height", 75.0)
+				if _sun and _sun.visible:
+					var su := _sun.light_color.srgb_to_linear() * _sun.light_energy * env.fog_sun_scatter
+					m.set_shader_parameter("foot_sun", Vector3(su.r, su.g, su.b))
+					m.set_shader_parameter("foot_sun_dir", _sun.global_basis.z.normalized())
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)

@@ -320,20 +320,18 @@ def fen_toad():
     (Fowler's toad, Model 11, Digital Life.)"""
     P, I = weld(*read(fetch("268e8fe5175e49c38b632329337fd002")))
     T = P[P[:, 1] > .08]; lo, hi = T.min(0), T.max(0); mid = (lo + hi) / 2                                  # the beast alone, without the sand it sat on
-    near = (np.hypot(P[:, 0] - mid[0], P[:, 2] - mid[2]) < .60 * max(hi[0] - lo[0], hi[2] - lo[2])) & (P[:, 1] > .022)
+    near = (np.hypot(P[:, 0] - mid[0], P[:, 2] - mid[2]) < .60 * max(hi[0] - lo[0], hi[2] - lo[2])) & (P[:, 1] > .045)
     P, I = tidy(P, I[near[I].all(1)]); P = P - [mid[0], .022, mid[2]];
     P = P * [-1, 1, -1]
     P = P / P[:, 1].max()
-    # The scan could not see its throat: a sac of skin, drawn tight, folds along its lower edge, warts wherever they fit.
-    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 180, endpoint=False), np.linspace(.02, np.pi - .02, 110)); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3)
-    rng = np.random.default_rng(6); wart = rng.normal(size=(1500, 3)); wart /= np.linalg.norm(wart, axis=1)[:, None]; big = rng.uniform(.014, .040, 1500)
-    lift = sum(b * .55 * np.exp(-((d - w) ** 2).sum(1) / (b * b * .8)) for w, b in zip(wart, big)) - .020 * np.exp(-((d[:, 1] + .38 - .10 * np.sin(d[:, 0] * 2.3)) / .035) ** 2) - .014 * np.exp(-((d[:, 1] + .66 - .07 * np.sin(d[:, 0] * 3.1 + 1)) / .03) ** 2)
-    S = np.array([.12, .50, .42]) + d * (1 + lift)[:, None] * [.42, .34, .37]
-    k = np.arange(180 * 109).reshape(109, 180); r = np.roll(k, -1, 1); J = np.concatenate([np.stack([k, r, k + 180], -1).reshape(-1, 3), np.stack([r, r + 180, k + 180], -1).reshape(-1, 3)])
     u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(.03, np.pi - .03, 26)); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3)
     k = np.arange(48 * 25).reshape(25, 48); r = np.roll(k, -1, 1); K = np.concatenate([np.stack([k, r, k + 48], -1).reshape(-1, 3), np.stack([r, r + 48, k + 48], -1).reshape(-1, 3)])
-    eyes_ = [(np.array(c) + d * .115, K) for c in ((-.06, .855, .640), (.37, .870, .625))]                 # painted by monument.gdshader `throat`
-    return done(*join((crisp(P, I, .7), I), (S, J), *eyes_))
+    P, d = crisp(P, I, .7), d * .115
+    Q = np.concatenate([P, *(np.array(c) + d for c in ((-.040, .875, .600), (.375, .885, .585)))])            # eyes, painted by monument.gdshader `throat`
+    Q[:, 1] -= .30 * ss(.13, .05, Q[:, 1])                                                                  # its belly goes on down into the mud
+    a = .40 * ss(-.55, .35, Q[:, 2]); c, s_ = np.cos(a), np.sin(a); z = Q[:, 2] + .45                          # it bends down over whoever comes: both eyes on them, its mouth open at the water
+    Q = np.stack([Q[:, 0], Q[:, 1] * c - z * s_, z * c + Q[:, 1] * s_ - .45], -1)
+    return done(Q, np.concatenate([I, K + len(P), K + len(P) + len(d)]))
 
 
 def fallen_feathers():
