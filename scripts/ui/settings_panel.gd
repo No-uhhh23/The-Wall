@@ -106,6 +106,7 @@ func _ready() -> void:
 		["option", "render_cap", "Render resolution cap", GameSettings.RENDER_CAP_NAMES],
 		["option", "upscaler", "Upscaling", GameSettings.UPSCALER_NAMES],
 		["option", "ao_quality", "Ambient occlusion", GameSettings.AO_QUALITY_NAMES],
+		["check", "bare_heads", "Helmets off in the outpost"],
 	])
 	_pages["Controls"] = _page(stack, [
 		["slider", "mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.05, "x"],

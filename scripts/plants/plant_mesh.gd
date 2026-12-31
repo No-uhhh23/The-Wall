@@ -25,7 +25,7 @@ const SPECIES := {
 	"poplar": {"roots": "poplar", "h": 11.0, "r": 0.28, "from": 0.16, "n": 16, "len": 0.17, "rise": 2.6, "subs": 2, "card": 1.2, "layer": ROUND, "flex": 0.06, "bark": "oak"},
 	"blossom": {"roots": "blossom", "h": 5.6, "r": 0.28, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.5, "subs": 4, "card": 1.2, "layer": BLOSSOM, "accent": 5, "flex": 0.045, "bark": "oak"},
 	"dead": {"roots": "dead", "h": 7.0, "r": 0.36, "from": 0.35, "n": 6, "len": 0.36, "rise": 0.5, "subs": 2, "card": 1.5, "layer": TWIGS, "flex": 0.015, "bark": "dead"},
-	"mossy": {"roots": "mossy", "h": 7.5, "r": 0.4, "from": 0.35, "n": 8, "len": 0.42, "rise": 0.3, "subs": 2, "card": 1.4, "layer": TWIGS, "moss": true, "flex": 0.02, "bark": "dead"},
+	"mossy": {"roots": "mossy", "h": 7.5, "r": 0.4, "from": 0.35, "n": 8, "len": 0.42, "rise": 0.3, "subs": 2, "card": 1.4, "layer": TWIGS, "moss": true, "flex": 0.02, "bark": "mossy"},
 	"spruce": {"roots": "spruce", "h": 11.0, "r": 0.3, "conifer": true, "whorls": 15, "reach": 2.7, "low": 0.14, "droop": 0.35, "layer": SPRUCE, "flex": 0.04, "bark": "pine"},
 	"fir": {"roots": "fir", "h": 13.0, "r": 0.3, "conifer": true, "whorls": 18, "reach": 2.1, "low": 0.1, "droop": 0.1, "layer": SPRUCE, "flex": 0.045, "bark": "pine"},
 	"pine": {"roots": "pine", "h": 11.5, "r": 0.36, "conifer": true, "whorls": 9, "reach": 2.9, "low": 0.42, "droop": -0.25, "layer": PINE, "flex": 0.035, "bark": "pine"},
@@ -43,20 +43,20 @@ const SPECIES := {
 ## How each kind holds on to the ground (_foot), lengths in trunk radii.
 ## n: main roots, flare: how far the ridges stand out of the trunk, up: how high
 ## they climb it, sharp: 1 = soft swells, 6 = thin fins, reach: how far a root
-## runs, thick: its radius, wander: how much it winds, fork: chance to split,
-## arch: how high it leaves the trunk and spans the air before going down.
+## runs, thick: its radius, wander: how much it winds, fork: chance to split.
+## They lie in the earth (Noah: "make sure they are lower into the ground"): only their backs show.
 const ROOTS := {
-	"oak": {"n": 6, "flare": 1.25, "up": 4.2, "sharp": 2.2, "reach": 7.0, "thick": 0.46, "wander": 0.35, "fork": 0.8, "arch": 0.0},
-	"spreading": {"n": 7, "flare": 1.5, "up": 3.4, "sharp": 2.0, "reach": 8.0, "thick": 0.44, "wander": 0.55, "fork": 0.9, "arch": 0.0},
-	"elm": {"n": 5, "flare": 1.7, "up": 7.0, "sharp": 5.0, "reach": 5.0, "thick": 0.36, "wander": 0.2, "fork": 0.5, "arch": 0.0},
-	"poplar": {"n": 4, "flare": 1.1, "up": 5.5, "sharp": 4.0, "reach": 5.0, "thick": 0.36, "wander": 0.25, "fork": 0.4, "arch": 0.0},
-	"aspen": {"n": 5, "flare": 0.75, "up": 2.6, "sharp": 2.0, "reach": 9.0, "thick": 0.34, "wander": 0.5, "fork": 0.6, "arch": 0.0},
-	"blossom": {"n": 6, "flare": 1.1, "up": 3.2, "sharp": 1.8, "reach": 8.0, "thick": 0.46, "wander": 0.95, "fork": 0.7, "arch": 0.08},
-	"dead": {"n": 6, "flare": 1.0, "up": 3.0, "sharp": 3.0, "reach": 7.5, "thick": 0.36, "wander": 0.8, "fork": 0.7, "arch": 0.12},
-	"mossy": {"n": 8, "flare": 0.7, "up": 4.0, "sharp": 2.6, "reach": 6.5, "thick": 0.32, "wander": 0.45, "fork": 0.5, "arch": 1.5},
-	"spruce": {"n": 8, "flare": 0.65, "up": 1.9, "sharp": 2.6, "reach": 10.0, "thick": 0.32, "wander": 0.4, "fork": 0.75, "arch": 0.0},
-	"fir": {"n": 7, "flare": 0.7, "up": 2.2, "sharp": 2.6, "reach": 8.0, "thick": 0.34, "wander": 0.3, "fork": 0.6, "arch": 0.0},
-	"pine": {"n": 6, "flare": 0.85, "up": 2.2, "sharp": 2.2, "reach": 9.5, "thick": 0.38, "wander": 0.65, "fork": 0.8, "arch": 0.08},
+	"oak": {"n": 6, "flare": 1.25, "up": 4.2, "sharp": 2.2, "reach": 7.0, "thick": 0.46, "wander": 0.35, "fork": 0.8},
+	"spreading": {"n": 7, "flare": 1.5, "up": 3.4, "sharp": 2.0, "reach": 8.0, "thick": 0.44, "wander": 0.55, "fork": 0.9},
+	"elm": {"n": 5, "flare": 1.7, "up": 7.0, "sharp": 5.0, "reach": 5.0, "thick": 0.36, "wander": 0.2, "fork": 0.5},
+	"poplar": {"n": 4, "flare": 1.1, "up": 5.5, "sharp": 4.0, "reach": 5.0, "thick": 0.36, "wander": 0.25, "fork": 0.4},
+	"aspen": {"n": 5, "flare": 0.75, "up": 2.6, "sharp": 2.0, "reach": 9.0, "thick": 0.34, "wander": 0.5, "fork": 0.6},
+	"blossom": {"n": 6, "flare": 1.1, "up": 3.2, "sharp": 1.8, "reach": 8.0, "thick": 0.46, "wander": 0.95, "fork": 0.7},
+	"dead": {"n": 6, "flare": 1.0, "up": 3.0, "sharp": 3.0, "reach": 7.5, "thick": 0.36, "wander": 0.8, "fork": 0.7},
+	"mossy": {"n": 7, "flare": 1.0, "up": 3.4, "sharp": 2.4, "reach": 6.5, "thick": 0.4, "wander": 0.45, "fork": 0.5},
+	"spruce": {"n": 8, "flare": 0.65, "up": 1.9, "sharp": 2.6, "reach": 10.0, "thick": 0.32, "wander": 0.4, "fork": 0.75},
+	"fir": {"n": 7, "flare": 0.7, "up": 2.2, "sharp": 2.6, "reach": 8.0, "thick": 0.34, "wander": 0.3, "fork": 0.6},
+	"pine": {"n": 6, "flare": 0.85, "up": 2.2, "sharp": 2.2, "reach": 9.5, "thick": 0.38, "wander": 0.65, "fork": 0.8},
 }
 
 static var _meshes := {}
@@ -365,7 +365,6 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 	var r: float = sp.r
 	var n: int = int(st.n) + rng.randi_range(-1, 1)
 	var up: float = r * float(st.up) * rng.randf_range(0.85, 1.2)
-	var arch: float = st.arch
 	var ways := PackedFloat32Array()     # where each root points
 	var size := PackedFloat32Array()     # how strong it is
 	var turn := rng.randf() * TAU
@@ -394,7 +393,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 		for k in n:
 			var near := maxf(cos(a - ways[k] - f * 0.25 * float(st.wander)), 0.0)
 			ridge = maxf(ridge, pow(near, float(st.sharp) * 4.0) * size[k])
-		var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * pow(1.0 - f, 2.2) * (1.0 if arch < 1.0 else 0.6)
+		var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * pow(1.0 - f, 2.2)
 		return out * (1.0 + 0.05 * sin(a * 3.0 + y * 4.0 / maxf(r, 0.1) * 0.3 + turn) * (1.0 - f))
 	for q in rings + 1:
 		var f := pow(float(q) / rings, 1.5)            # closer rings near the ground
@@ -407,7 +406,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 			for k in n:
 				var near := maxf(cos(a - ways[k] - f * 0.25 * float(st.wander)), 0.0)
 				ridge = maxf(ridge, pow(near, float(st.sharp) * 4.0) * size[k])
-			var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * swell * (1.0 if arch < 1.0 else 0.6)
+			var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * swell
 			out *= 1.0 + 0.05 * sin(a * 3.0 + y * 4.0 / maxf(r, 0.1) * 0.3 + turn) * (1.0 - f)
 			var d := Vector3(cos(a), 0, sin(a))
 			bark.vert(c + d * out, d, Vector2(-around * s / sides, y + 0.3), 0.0, 0.0, 0.0, lerpf(0.5 + 0.5 * minf(ridge * 1.6, 1.0), 1.0, f), 0, 0, Color.WHITE)
@@ -435,7 +434,6 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 		var way := ways[k]
 		var bend := rng.randf_range(-1.0, 1.0) * float(st.wander)
 		var wave := rng.randf() * TAU
-		var lift := r * arch * rng.randf_range(0.55, 1.25)
 		var steps := 13 if level == 0 else 5
 		var pts := PackedVector3Array()
 		var rad := PackedFloat32Array()
@@ -452,17 +450,15 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 			var fat := maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)) * (1.0 - smoothstep(0.75, 1.0, f)), 0.01)
 			# Down off the trunk, then a back lying in the earth: measured in the
 			# root's own thickness, so no stretch of it ever shows its underside.
-			var y := high * exp(-f * 13.0) + fat * (0.25 - 0.7 * f + 0.25 * sin(f * 10.0 + wave) * smoothstep(0.1, 0.4, f)) - 0.3 * pow(f, 6.0)
-			if arch > 0.0:
-				y += lift * maxf(0.0, 1.0 - pow(f / 0.62, 2.0)) * (1.0 if arch >= 1.0 else sin(PI * clampf(f / 0.62, 0.0, 1.0)))
+			var y := high * exp(-f * 15.0) + fat * (-0.35 - 0.5 * f + 0.2 * sin(f * 10.0 + wave) * smoothstep(0.1, 0.4, f)) - 0.3 * pow(f, 6.0)
 			pts.append(Vector3(at.x, y, at.z))
 			rad.append(fat)
 		var root := bark.v.size()
 		_tube(bark, pts, rad, 8 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
-		if level == 0 and arch < 1.0:
+		if level == 0:
 			_melt(bark, root, 9, pts, rad, way, foot, skin, around, r)
 		if level == 0 and rng.randf() < float(st.fork):
-			var q0 := rng.randi_range(7, 9) if arch < 1.0 else 11      # never in mid-air
+			var q0 := rng.randi_range(5, 7)
 			var from := pts[q0]
 			# It leaves along the root it grew from, then curls away and sinks,
 			# thinning to nothing: no elbow, no cut end.
@@ -478,7 +474,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 				var way_now := go + curl * smoothstep(0.0, 0.55, u) + sin(u * 5.0 + twist) * 0.25 * u
 				p += Vector3(cos(way_now), 0, sin(way_now)) * ln / 8.0
 				var fr := maxf(rad[q0] * 0.8 * pow(1.0 - u, 0.8), 0.008)
-				var lie := fr * (0.3 - 0.6 * u) - 0.12 * pow(u, 5.0)
+				var lie := fr * (-0.3 - 0.5 * u) - 0.12 * pow(u, 5.0)
 				fork.append(Vector3(p.x, lerpf(from.y, lie, smoothstep(0.0, 0.45, u)), p.z))
 				fork_r.append(fr)
 			_tube(bark, fork, fork_r, 7, 0.0, 0.0, 0.0, 1)
@@ -875,6 +871,10 @@ static func _bark_params(m: ShaderMaterial, kind: String) -> void:
 		"birch":
 			m.set_shader_parameter("birch", 1.0)
 			m.set_shader_parameter("moss", 0.15)
+		"mossy":      # its own brown bark under real moss, whatever colour its strands have
+			m.set_shader_parameter("bark_grey", 0.35)
+			m.set_shader_parameter("moss", 0.85)
+			m.set_shader_parameter("moss_color", Color(0.32, 0.36, 0.17))
 		"dead":
 			m.set_shader_parameter("tint_from_instance", true)
 			m.set_shader_parameter("moss", 0.2)

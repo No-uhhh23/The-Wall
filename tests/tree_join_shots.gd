@@ -1,14 +1,17 @@
 extends SceneTree
 ## Where branches and roots leave the trunk, from where the player stands (Vulkan, about a minute).
-##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --path . --script res://tests/tree_join_shots.gd -- --out=<dir> [oak blossom ...]
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --path . --script res://tests/tree_join_shots.gd -- --out=<dir> [--slope=25] [oak blossom ...]
 
 func _initialize() -> void:
 	await process_frame
 	var out := "user://shots"
 	var kinds: Array = []
+	var slope := 0.0      # the ground falls towards the camera of the first view
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		elif a.begins_with("--slope="):
+			slope = deg_to_rad(float(a.substr(8)))
 		else:
 			kinds.append(a)
 	DirAccess.make_dir_recursive_absolute(out)
@@ -30,6 +33,7 @@ func _initialize() -> void:
 	pm.size = Vector2(1400, 300)
 	ground.mesh = pm
 	ground.material_override = ArtStyle.toon(Color(0.30, 0.31, 0.17))
+	ground.rotation.x = slope
 	world.add_child(ground)
 	var cam := Camera3D.new()
 	cam.fov = 60.0
@@ -39,6 +43,7 @@ func _initialize() -> void:
 		kinds = P.ROOTS.keys()
 	var field = load("res://scripts/plants/plant_field.gd").new()
 	field.toon = true
+	field.ground = func(_x: float, z: float) -> float: return -z * tan(slope)
 	world.add_child(field)
 	for k in kinds.size():
 		field.add(kinds[k], Transform3D(Basis(), Vector3(k * 45.0, 0, 0)), Color(0.35, 0.45, 0.2))
@@ -56,6 +61,7 @@ func _initialize() -> void:
 		for v in views.size():
 			cam.fov = 60.0 if v < 3 else 16.0
 			cam.position = views[v][0]
+			cam.position.y -= cam.position.z * tan(slope)
 			cam.look_at(views[v][1])
 			for i in 4:
 				await process_frame
