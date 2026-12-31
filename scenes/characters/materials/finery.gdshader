@@ -44,6 +44,7 @@ varying float v_edge;    // how far the cloth itself turns away, whatever its we
 varying flat float v_fine;
 varying flat float v_wear;
 varying flat float v_hang;
+varying flat float v_saddle;   // cloth over a mount
 
 // metres one tile of each pattern covers, and how deep it is cut (metres)
 const float TILE[10] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16, 0.075, 0.07);
@@ -53,6 +54,7 @@ const float FINE_TILE[4] = float[](0.128, 0.11, 0.12, 0.30);
 const float WEAR_TILE[3] = float[](0.80, 0.60, 0.55);
 
 void vertex() {
+	v_saddle = saddled(UV2.y);
 	finery_sway(VERTEX, NORMAL, UV2.y, CUSTOM1.r, MODEL_MATRIX, TIME);
 	v_pat = mod(floor(UV2.y + 0.5), 16.0);
 	v_kind = floor(COLOR.a * 8.0 + 0.5);
@@ -252,6 +254,8 @@ void fragment() {
 	}
 	c *= mix(vec3(0.24, 0.20, 0.30), vec3(1.0), smoothstep(0.15, 0.95, v_more.a));
 	emit += base * v_more.b * glow_energy * (0.85 + 0.15 * sin(TIME * 2.0 + UV.y * 30.0));
+	// Cloth over a mount lies flat and wide: seen from the side all of it would light up as an edge.
+	v_rim *= 1.0 - 0.85 * v_saddle;
 	ALBEDO = clamp(c, 0.0, 1.0);
 	EMISSION = emit;
 	ROUGHNESS = 1.0;

@@ -31,9 +31,6 @@ var gallop_speed := 14.0
 ## Read by Mount.
 var seat_y := 1.3
 var half_size := Vector3(0.4, 0.8, 1.0)
-## Half the width of the hindquarters, metres before size, measured off the sculpts;
-## a rider's clothes hang over them.
-const RUMP := {"kirin": 0.27, "wolf": 0.27, "ram": 0.32, "griffin": 0.30, "drake": 0.34, "lizard": 0.56, "ray": 0.6}
 var middle := 0.0                  # how far behind the saddle the trunk's middle is, metres
 var saddle_point := Vector3.ZERO   # in rig space, before scale
 
@@ -55,6 +52,7 @@ var _ray: Node3D             # kind "ray": the whole body
 var _reins: MeshInstance3D   # MountReins
 var _beast: Node3D           # kind "beast": the same
 var hooved := false
+var pace := 0.0          # strides a second
 var _phase := 0.0
 var _t := 0.0
 var _trot := 0.0      # between a walk and a gallop, sculpted animals only
@@ -116,6 +114,9 @@ func setup(p_look: Dictionary) -> void:
 			_add_reins(_beast.reins, _beast.rig.pivots, func(k: String) -> Vector3: return rest[k], size)
 		saddle_point = Vector3(0, _beast.seat_at.y, 0)
 		middle = _beast.position.z * size
+		for k: String in ["tail0", "tail1", "tail2"]:
+			if _beast.rig.pivots.has(k):
+				_tail.append(_beast.rig.pivots[k])
 		seat_y = saddle_point.y * size
 		var trunk: Vector3 = _beast.rig.shape.body
 		half_size = Vector3(trunk.x * 1.15, saddle_point.y * 0.5, trunk.z * 1.05) * size
@@ -229,6 +230,10 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 	else:
 		_gait = preload("res://scripts/mounts/mount_gait.gd").new()
 		_gait.setup(_p, _p.body)
+	for k: String in ["tail0", "tail1", "tail2"]:
+		if _p.has(k):
+			_tail.append(_p[k])
+	_home = (_p.body as Node3D).position
 	_follow_bones()
 
 
@@ -254,6 +259,8 @@ func _far_off() -> bool:
 
 
 ## Somebody's weight comes on it or leaves it: metres a second down (-), and radians a second over to its left (+).
+var _home := Vector3.ZERO         # the trunk's pivot at rest, in the rig
+var _tail: Array = []             # the pivots at its root
 var _dip := Vector2.ZERO
 var _dip_v := Vector2.ZERO
 
@@ -310,7 +317,7 @@ func _process(delta: float) -> void:
 	var L: float = P.L
 	_trot = smoothstep(2.5, 5.0, _speed) if _gait else 0.0
 	# Longer strides as it speeds up, not legs that whirl.
-	var stride := L * 1.25 * size * lerpf(lerpf(1.0, clampf(_speed * 0.25, 1.2, 2.1), _trot), 2.1 if _gait == null else clampf(_speed * 0.2, 2.4, 4.4), _gallop)
+	var stride := L * 1.25 * size * lerpf(lerpf(1.0, clampf(_speed * 0.31, 1.2, 2.3), _trot), 2.1 if _gait == null else clampf(_speed * 0.25, 2.4, 5.0), _gallop)
 	if _sprawl:
 		stride = _sprawl.stride(_speed, _gallop) * size
 	_phase = fmod(_phase + delta * _speed / maxf(stride, 0.1), 1000.0)
@@ -338,8 +345,14 @@ func _process(delta: float) -> void:
 	var breath := sin(_t * 1.7)
 
 	# Body: walk sway, gallop rock, flight pitch and bank.
-	var rock := sin(_phase * TAU) * 0.07 * _gallop * moving * ground
-	var bob := absf(sin(_phase * TAU * (1.0 if _gallop > 0.5 else 2.0))) * lerpf(0.02, 0.07, _gallop) * moving * ground
+	# The back is lowest while legs carry it and highest between two landings: twice a stride at a
+	# trot, once at a gallop, when the forehand rises over the hind legs and falls onto the fore legs.
+	pace = lerpf(pace, _speed / maxf(stride, 0.1), 1.0 - exp(-6.0 * delta))
+	var quiet := clampf(2.7 / maxf(pace, 0.1), 0.45, 1.0)      # the faster the legs, the flatter it goes
+	var rock := sin(_phase * TAU) * 0.085 * _gallop * moving * ground * quiet
+	var trots := _trot * (1.0 - _gallop)
+	var bob := ((0.5 - 0.5 * cos((_phase - 0.45) * TAU * 2.0)) * lerpf(0.018, 0.045, trots) * (1.0 - _gallop) \
+			+ (0.5 + 0.5 * cos((_phase - 0.98) * TAU)) * 0.095 * _gallop) * moving * ground * quiet
 	var pitch_goal := clampf(vert_speed * 0.05, -0.45, 0.4) * fw
 	_pitch = lerpf(_pitch, pitch_goal, 1.0 - exp(-3.0 * delta))
 	_bank = lerpf(_bank, clampf(-turn_rate * (0.06 + 0.12 * fw), -0.45, 0.45), 1.0 - exp(-4.0 * delta))
@@ -408,25 +421,40 @@ func _drive_beast(delta: float) -> void:
 	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
 	_gallop = rig.motion._gallop
 	_trot = rig.motion._trot
-	_phase = fmod(_phase + fposmod(rig.motion.beat - fposmod(_phase, 1.0), 1.0), 1000.0)
+	var on := fposmod(rig.motion.beat - fposmod(_phase, 1.0), 1.0)
+	pace = lerpf(pace, on / maxf(delta, 0.001) if on < 0.5 else 0.0, 1.0 - exp(-6.0 * delta))
+	_phase = fmod(_phase + on, 1000.0)
 	_flap = poses._beat
 	_flap_amp = poses._amp
 
 
 ## Where the saddle is now against where it is at rest: metres, and its tilt.
-## Only a beast's back moves enough for its rider to notice.
 func seat_now() -> Transform3D:
 	if _beast:
 		return _beast.seat_now()
-	if _sprawl:
-		var body: Node3D = _p.body
-		return Transform3D(Basis(Vector3.RIGHT, _pitch) * body.basis.orthonormalized(), Vector3(0, body.position.y - float(P.H - P.D), 0) * size)
-	return Transform3D(Basis(Vector3.RIGHT, _pitch))
+	var inv := global_transform.affine_inverse()
+	if _ray:
+		var t := inv * _ray.global_transform
+		return Transform3D(t.basis.orthonormalized(), (t * (saddle_point - Vector3(0, _ray.HOVER, 0)) - saddle_point) * size)
+	var body: Node3D = _p.body
+	var t := inv * body.global_transform
+	return Transform3D(t.basis.orthonormalized(), (t * (saddle_point - _home) - saddle_point) * size)
 
 
-## Whether its back moves enough that the rider has to go with it.
-func carries() -> bool:
-	return _beast != null or _sprawl != null
+## The trunk in the world, metres: what RideCloth's measured backs are fixed to.
+func trunk() -> Transform3D:
+	var body: Node3D = _beast.rig.pivots["body"] if _beast else (_ray if _ray else _p.body)
+	return body.global_transform.orthonormalized()
+
+
+## The first two joints of the tail as bars in the world: [from, to, radius, radius].
+func tail_bars() -> Array:
+	var out := []
+	if _tail.is_empty():
+		return out
+	for i in _tail.size() - 1:
+		out.append([(_tail[i] as Node3D).global_position, (_tail[i + 1] as Node3D).global_position, 0.055 * size, 0.05 * size])
+	return out
 
 
 ## Somebody strokes its neck for a while.
@@ -467,7 +495,7 @@ func _add_reins(way: Dictionary, pivots: Dictionary, rest_of: Callable, scl: flo
 ## Who holds the reins (their look), or null.
 func held_by(look: Node3D) -> void:
 	if look:
-		look.seat_width = minf(_beast.rump * size, 0.6) if _beast else float(RUMP.get(kind, 0.3)) * size
+		look.steed = self
 	if _reins:
 		_reins.held_by(look)
 

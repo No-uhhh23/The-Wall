@@ -255,7 +255,19 @@ func _beyond() -> void:
 	else:
 		var id: Variant = await hear("riding")
 		ok(await until(func() -> bool: return b.mount != null and b.look.seated, 5.0) and b.mount.info.id == id, "she is seen riding her %s" % id)
+		await until(func() -> bool: return b.look.vault == null, 4.0)      # up in the saddle, not on the way
 		tell("saw_ride")
+		var hips := [9.0, -9.0]      # her body goes with the stride and her clothes lie on her mount, here too
+		var clothed := false
+		var strode := false
+		var until_t := Time.get_ticks_msec() + 3000
+		while b.mount != null and Time.get_ticks_msec() < until_t:
+			await process_frame
+			var h: float = (b.look.get_slot("hips") as Node3D).global_position.y - b.global_position.y
+			hips = [minf(hips[0], h), maxf(hips[1], h)]
+			strode = strode or b.look.rides != null
+			clothed = clothed or (b.look.get_node("ClothDriver") as Node).get("ride") != null
+		ok(strode and hips[1] - hips[0] > 0.01 and clothed, "she goes with its stride (%.1f cm), her clothes on its back" % ((hips[1] - hips[0]) * 100.0))
 		await hear("down")
 		ok(await until(func() -> bool: return b.mount == null and not b.look.seated, 5.0), "and getting down")
 	await _compare("beyond2")

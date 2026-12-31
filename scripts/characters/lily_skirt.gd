@@ -37,6 +37,9 @@ var _own: Array[ShaderMaterial] = []
 var _owed := 0.0            # time not worked out yet
 var _dt := 1.0 / 60.0
 var _at := Vector3.INF
+var steed: MountRig          # what she sits on, or null (VrmBody says)
+var _back: Dictionary        # its measured back (RideCloth)
+var _to_back := Transform3D()
 
 
 static func on(sk: Skeleton3D, names: Dictionary) -> MeshInstance3D:
@@ -100,9 +103,34 @@ func step(delta: float) -> void:
 	if moved.length() > 30.0:      # set down somewhere else
 		settle()
 		return
+	if steed:
+		_ridden(delta, moved)
+		return
 	moved.y *= 0.15                # a jump or a fall hardly lifts it
 	_step(minf(delta, 1.0 / 25.0), skel.global_basis.orthonormalized().inverse() * (-moved * TRAIL).limit_length(TRAIL_MOST))
 	_show()
+
+
+## In the saddle: the mount's own back is under it, the ground isn't, and it feels the stride and the wind of the ride.
+func _ridden(delta: float, moved: Vector3) -> void:
+	_back = RideCloth.back_of(String(steed.look.get("id", "")))
+	if not _back.is_empty():
+		_to_back = Transform3D(Basis(), Vector3(0, RideCloth.DEEP, 0) - (_back.seat as Vector3)) * steed.trunk().affine_inverse() * skel.global_transform
+	var t := Time.get_ticks_msec() * 0.001
+	var air := -moved * 0.35 + Vector3(sin(t * 0.8) * 0.5, 0.0, cos(t * 0.6) * 0.5)
+	air += Vector3(sin(t * 9.0), 0.6 * sin(t * 13.0), 0.0) * minf(moved.length(), 14.0) * 0.06
+	_step(minf(delta, 1.0 / 25.0), skel.global_basis.orthonormalized().inverse() * air.limit_length(3.2))
+	_show()
+
+
+func _off_back(p: Vector3) -> Vector3:
+	var q := _to_back * p
+	var out := RideCloth.reach(_back.rad, q.x, q.y, q.z)
+	var r := sqrt(q.x * q.x + q.y * q.y)
+	if out <= 0.0 or r >= out + ROOM:
+		return p
+	var k := (out + ROOM) / maxf(r, 0.001)
+	return _to_back.affine_inverse() * Vector3(q.x * k, q.y * k, q.z)
 
 
 func _turned() -> Transform3D:
@@ -146,6 +174,7 @@ func _step(dt: float, wind: Vector3) -> void:
 		raised.append(smoothstep(0.75, 0.35, -(j[s + 1] - j[s]).normalized().dot(hips.basis.y)))
 	for i in ROUND * PINNED:
 		_net[i] = hips * _rest[i]
+	var riding := steed != null and not _back.is_empty()
 	var ground := PackedFloat32Array()
 	var under: Array[bool] = []              # she lies on this side of it
 	for i in range(ROUND * PINNED, ROUND * ROWS):
@@ -177,13 +206,13 @@ func _step(dt: float, wind: Vector3) -> void:
 		p += speed.limit_length(0.08) + fall
 		var off := want - p
 		var rise := up * off.dot(up)
-		p += (off - rise) * hold
+		p += (off - rise) * hold * (0.45 if riding else 1.0)
 		p += rise * minf(hold * 2.5, 1.0) * high * (1.0 - low * 0.8)      # laid over her lap, and what she sits on
 		_net[i] = p
 		# on the ground the upper side lies on the under side
 		ground.append(0.010 + 0.03 * clampf(out.dot(up) + 0.4, 0.0, 1.0))
 		under.append(out.dot(up) < -0.35)
-	for turn in (1 if ticks < 0.95 else 2):      # often enough, once is as good
+	for turn in (1 if ticks < 0.95 and not riding else 2):      # often enough, once is as good
 		for i in range(ROUND * PINNED, ROUND * ROWS):
 			var p := _net[i]
 			# as long as it was cut, no longer; and never bunched up to much less
@@ -209,7 +238,7 @@ func _step(dt: float, wind: Vector3) -> void:
 					if n >= ROUND * PINNED:
 						_net[n] += give
 			var low := p.dot(up) - ground[i - ROUND * PINNED]          # the ground, or what she lies on
-			if under[i - ROUND * PINNED]:
+			if under[i - ROUND * PINNED] and not riding:
 				_net[i] = p - up * low
 				continue
 			for bar: Array in bars:
@@ -219,6 +248,9 @@ func _step(dt: float, wind: Vector3) -> void:
 				var far := away.length_squared()
 				if far < r * r:
 					p += away * (r / maxf(sqrt(far), 0.0001) - 1.0)
+			if riding:
+				_net[i] = _off_back(p)
+				continue
 			low = p.dot(up) - ground[i - ROUND * PINNED]
 			if low < 0.0:
 				p -= up * low

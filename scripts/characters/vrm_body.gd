@@ -1240,6 +1240,7 @@ func _process(delta: float) -> void:
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
 		if skirt:
+			skirt.steed = look.steed if is_instance_valid(look.steed) and look.astride() else null
 			skirt.step(_since)
 		if on_head:
 			sit_on_head()

@@ -140,6 +140,7 @@ func get_up() -> void:
 
 
 func _ready() -> void:
+	process_priority = -5      # before the rider's look: it sits where the saddle is in this very picture
 	# Between the player's controls (-10) and the body's move (0), so the
 	# flight and climb forces land in the same tick as the keys.
 	process_physics_priority = -5
@@ -444,6 +445,7 @@ func dismount(step_off := true) -> void:
 			who.look.seat_pitch = 0.0
 			who.look.seat_roll = 0.0
 			who.look.seat_shift = Vector3.ZERO
+			who.look.rides = null
 			who.look.seated = false
 			MountVault.stop(who.look)
 			rig.held_by(null)
@@ -467,6 +469,7 @@ func dismount(step_off := true) -> void:
 	rig.fly = 0.0
 	rig.vert_speed = 0.0
 	rig.airborne = false
+	rig.set_process(true)
 	_body.collision_layer = 0 if _under_foot else 1
 	_body.collision_mask = 0 if _under_foot else 1
 	_hint.visible = false
@@ -733,15 +736,13 @@ func _follow_rider(delta: float) -> void:
 	var R := Basis(Vector3.RIGHT, climb_pitch)
 	rig.basis = R.scaled_local(rig.scale)        # turning it must not undo its size
 	rig.position = s - R * s
+	# The animal moves first, then its rider with it, in the same picture.
+	rig.set_process(false)
+	rig._process(delta)
 	if look and is_instance_valid(look):
-		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
-		if rig.carries():          # a big back moves: the rider goes with the saddle
-			var on := rig.seat_now()
-			var lean := on.basis.get_euler()
-			look.seat_height = _seat_height_for(rider) + on.origin.y
-			look.seat_shift = Vector3(on.origin.x, 0.0, on.origin.z)
-			look.seat_pitch = climb_pitch * 0.85 + lean.x * 0.8
-			look.seat_roll = lean.z * 0.85
+		if look.rides == null:
+			look.rides = RiderMotion.new()
+		look.rides.step(look, rig, rider.velocity, climb_pitch, delta)
 
 
 ## The nearest pack you could take without getting down (freed ones count

@@ -5180,6 +5180,33 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Riding: the body and the clothes (Dec 31, thread "Make riding and clothes move naturally")
+
+Noah: the rider must bounce with the mount; clothes in the saddle must not stretch, must stay their own size, must not go into the mount, must
+react to the trot and the wind.
+- The body: `scripts/mounts/rider_motion.gd` (RiderMotion). Mount moves its rig first and the rider in the same picture (`_follow_rider`), so nothing
+  lags. Rising trot, two-point seat at a gallop, a spring for bumps and landings, feet held at the stirrups by the knees. It reads `MountRig.seat_now()`,
+  `_phase` and `pace`. A friend's mount (FriendMount) is a Mount, so the second player has all of it.
+- The clothes: `scripts/characters/anim/ride_cloth.gd` (RideCloth), made by ClothDriver from sitting down until well out of the saddle. One net for the skirt
+  (16 x 6), one for the cape (9 x 8), stepped 60 times a second on a worker thread; the main thread only passes numbers, 0.2 to 0.3 ms a rider in the cloud. Up to 8 riders.
+  cloth_flow.gdshaderinc draws every garment through its net (`ride_surface`), adds folds where it is pushed together, and `ride_clear` keeps it out of the mount.
+- Measured things: `models/mounts/backs.res` (every mount's back with its saddle, as rings) and `models/people/cuts.res` (how long and wide every garment is), both
+  by `tools/bake_riding.gd`. **Run it again after a new or re-sculpted mount (`-- backs`, 15 s) or a new or re-cut outfit (`-- cuts`, some minutes)**; without its numbers a mount or a
+  garment simply keeps the cloth of somebody on foot.
+- In front: a gown (wide hem in front) reaches over the thighs; a coat that is cut open there (`open` in cuts.res, column 8 empty) has its two edges untied and falls to
+  both sides, and streams back above 5 to 10 m/s. In the saddle the walking rule "cloth lies along a raised leg" is off for skirts (`seated` in the shader): a level thigh
+  took the cloth at the belt out to the knee, which looked like stiff boards with torn holes.
+- Behind: tails fall behind the seat onto the rump, `_lift` swells the skirt when the hips come down and lets it hang when they go up, `_pin` holds the top ring. Rocks close
+  behind a saddle (Cragback, `_stop`) are a wall: the coat slides down before them (`room`). `tools/bake_riding.gd` `_behind` leaves that gap open.
+- Feet: `stirrup` in backs.res is where the tread is; `RiderMotion.foothold` and `PoseDriver._stirrup_layer` keep the feet there and the knees outside the animal. Tideray has none.
+- `saddled()` in finery_sway.gdshaderinc turns the edge light down on cloth over a mount; flat cloth seen from the side lit up white at the waist.
+- **Names in cloth_flow.gdshaderinc must not match any uniform of the cloak shaders** (`rows`, `deep` did: leaf cloak white, water cloak refused, only on the real renderer). After touching it:
+  `godot --headless --script res://tests/shader_compile_test.gd -- characters/materials`.
+- Lily's own skirt (lily_skirt.gd) uses the same backs (`_ridden`).
+- Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
+- Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
+  `frame_post_draw`: after `process_frame` + `force_draw` the mount is drawn a step behind its rider and everything looks torn.
+
 ## What clothes are made of (Dec 30)
 
 Noah: "the clothes are pretty untextured aside from the helmet". Plain cloth and leather were one flat colour.
@@ -5508,9 +5535,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   thin ink goes, past `FACE_FAR` a four-surface face without shapes takes over, and one skin surface (`FaceShade`) throws the face's shadow. A townsperson at
   20 m went from 135,000-265,000 triangles (shadows counted) to 43,000-83,000, at 50 m from 114,000-248,000 to 16,000-31,000. After running men_hair.gd run
   `tools/sculpt/people_lods.gd`. Weights of everything: `tests/cost_list.gd`; near-to-far pictures and counts: `tests/people_far_shots.gd`.
-- Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
-  keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
-  `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
+- Clothes on a mount: see "Riding: the body and the clothes".
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).

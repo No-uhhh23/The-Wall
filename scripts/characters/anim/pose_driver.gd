@@ -333,6 +333,7 @@ func _step(delta: float) -> void:
 	_sip_layer(delta)
 	_touch_layer(delta)
 	_push_layer(delta)
+	_stirrup_layer(delta)
 	_vault_layer()
 
 
@@ -1126,6 +1127,22 @@ func _touch_layer(delta: float) -> void:
 	var turn := Basis(_touch_out, -up, _touch_out.cross(-up))          # the right palm faces -X, fingers -Y, thumb -Z
 	var wrist := _touch_place + _touch_out * (0.035 * k + 0.12 * (1.0 - _touch_w)) - up * 0.075 * k
 	_place_hand("r", wrist + turn * _seat("r") * k, turn, _touch_w)
+
+
+## In the saddle the feet stay in the stirrups, whatever the hips do over them (RiderMotion.foothold).
+func _stirrup_layer(delta: float) -> void:
+	var r: RiderMotion = look.get("rides")
+	if r == null or _dead or not look.get("seated"):
+		return
+	var k := _tall()
+	for s: String in ["l", "r"]:
+		var th: Node3D = look.get_slot("thigh_" + s)
+		var an: Node3D = look.get_slot("ankle_" + s)
+		var hold := r.foothold(s, th.global_position, (look.get_slot("knee_" + s) as Node3D).position.length() * k, an.position.length() * k, k, delta)
+		if hold.is_empty():
+			return
+		_solve_leg(s, hold[0], hold[3], hold[1])
+		an.global_basis = an.global_basis.orthonormalized().slerp((hold[2] as Basis).orthonormalized(), hold[3]).scaled(Vector3.ONE * k)
 
 
 ## On the way into a saddle or out of it (MountVault): over everything else.
