@@ -36,7 +36,7 @@ void fragment() {
 		float pits = smoothstep(0.62, 0.74, sn_noise(p * 7.0 + 21.0)) * (1.0 - seas);
 		ALPHA = hides * smoothstep(1.0, 0.985, r) * mix(0.62, 1.0, sky);      // the towers stand dark before its face
 		a = mix(a, a * mix(0.25, 1.0, sky), hides);
-		a += hides * smoothstep(1.0, 0.985, r) * sky * (1.5 + 1.9 * seas - 0.5 * pits) * mix(1.0, 0.72, r * r);
+		a += hides * smoothstep(1.0, 0.985, r) * sky * (0.34 + 0.95 * seas - 0.24 * pits + 0.35 * smoothstep(0.80, 0.98, r)) * mix(1.0, 0.70, r * r);
 	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));

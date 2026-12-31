@@ -1001,10 +1001,10 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	for p: Array in pieces:
 		var t: Transform3D = p[1]
 		if p[0] == "place_leviathan_skull":      # something still looks out of it
-			_gleam(t * Vector3(0, 0.75, 0.2), t.basis.x.length() * 0.6, Color(0.62, 1.0, 0.24), 1.0)
+			_gleam(t * Vector3(0, 0.75, 0.2), t.basis.x.length() * 0.5, Color(0.62, 1.0, 0.24), 0.25)
 			var rim := OmniLight3D.new()
 			rim.light_color = Color(0.72, 0.86, 1.0)
-			rim.light_energy = 2.5
+			rim.light_energy = 0.8
 			rim.omni_range = 26.0
 			rim.distance_fade_enabled = true
 			rim.distance_fade_begin = 200.0
@@ -1015,10 +1015,10 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 				_gleam(t * Vector3(s * 0.045, 1.66, -0.24), 0.42, Color(0.62, 1.0, 0.24), 2.2)
 		if p[0] == "place_mask1" and t.basis.x.length() > 10.0:      # there is something behind the face
 			for s: float in [-1.0, 1.0]:
-				_gleam(t * Vector3(s * 0.28, 0.20, -0.36), t.basis.x.length() * 0.085, Color(0.62, 1.0, 0.24), 0.55)
+				_gleam(t * Vector3(s * 0.28, 0.20, -0.36), t.basis.x.length() * 0.070, Color(0.62, 1.0, 0.24), 0.28)
 			var under := OmniLight3D.new()      # and the river's light climbs over its chin and brows
 			under.light_color = Color(0.55, 0.85, 1.0)
-			under.light_energy = 9.0
+			under.light_energy = 3.5
 			under.omni_range = 46.0
 			under.omni_attenuation = 0.8
 			under.light_specular = 0.1
@@ -1037,7 +1037,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			rake.distance_fade_begin = 260.0
 			add_child(rake)
 			rake.look_at_from_position(t * Vector3(2.4, 1.0, -0.95), t * Vector3(0, -0.1, -0.2))
-			_by_hour.append([rake, 11.0, 3.0])
+			_by_hour.append([rake, 5.5, 1.5])
 		if p[0] == "wonder_dead_city":      # it stands in mist
 			for q: Array in [[-0.5, 0.10, 0.5, 0.30], [0.05, 0.06, 0.6, 0.36], [0.55, 0.10, 0.5, 0.30]]:
 				_vision_lights.append([_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true), float(q[3])])
@@ -1142,7 +1142,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fall.visibility_range_end = 900.0
 	add_child(fall)
-	_gleam(she * Vector3(0.055, 1.215, -0.37), size * 0.20, COLOUR, 0.55)
+	_gleam(she * Vector3(0.055, 1.215, -0.37), size * 0.16, COLOUR, 0.38)
 	_gleam(she * Vector3(-0.41, 0.88, -0.46), size * 0.10, COLOUR, 0.5)
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
 		_gleam(she * Vector3(0.0465 + s * 0.036, 1.676, -0.402), size * 0.030, COLOUR, 1.1)
@@ -1178,7 +1178,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	for q: Array in [[0.0, 0.05, -0.70, 0.36, 0.45], [-0.24, 0.02, -0.60, 0.28, 0.30], [0.26, 0.02, -0.62, 0.28, 0.30], [0.0, 0.10, -0.62, 0.22, 0.34], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
-	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0.05, 1.22, -0.62), 0.9, 4.0, COLOUR], [Vector3(0.05, 0.55, -1.25), 1.5, 5.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
+	for l: Array in [[Vector3(0, 0.16, -0.85), 1.1, 6.0, COLOUR], [Vector3(0.05, 1.22, -0.58), 0.55, 3.0, COLOUR], [Vector3(-0.38, 0.80, -0.75), 0.6, 2.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
 		var lamp := OmniLight3D.new()
 		lamp.position = she * (l[0] as Vector3)
 		lamp.omni_range = float(l[1]) * size
@@ -1862,15 +1862,25 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 	rng.seed = hash(spawn)
 	var lots: Array[Array] = [[], [], []]
 	var d := 0.0
+	var paved := Curve2D.new()      # before the first gate: from the foot of the stair, between the lanterns, down to the water
+	if spawn == &"glasswind_steppe":
+		var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
+		for q: Vector2 in [Vector2(33, 7.8), Vector2(40, 8.6), Vector2(48, 10.4), Vector2(55, 10.2), Vector2(62, 9.6), Vector2(72, 9.0)]:
+			var w := gate + face * Vector3(q.y, 0, -q.x)
+			paved.add_point(Vector2(w.x, w.z))
+		run = paved.get_baked_length()
 	while d < run:
-		d += rng.randf_range(1.0, 1.35)
+		d += rng.randf_range(1.0, 1.35) * (0.85 if paved.point_count > 0 else 1.0)
 		var left := 1.0 - d / run      # how much of it time has left
 		var kept := false
-		if spawn == &"glasswind_steppe" and d < 27.0:      # there it is a stair
-			continue
-		if not kept and sin(d * 0.21 + rng.seed % 7) < -0.35 - left * 0.6:
+		if not kept and paved.point_count == 0 and sin(d * 0.21 + rng.seed % 7) < -0.35 - left * 0.6:
 			continue
 		var mid := from + on * d + over * (sin(d * 0.075) * 5.0 * smoothstep(0.0, 14.0, d) * (1.0 - smoothstep(run - 18.0, run, d)))
+		if paved.point_count > 0:
+			mid = paved.sample_baked(d)
+			on = (paved.sample_baked(minf(d + 0.5, run)) - paved.sample_baked(maxf(d - 0.5, 0.0))).normalized()
+			over = Vector2(-on.y, on.x)
+			left = 0.55
 		for lane in [-1.0, 0.0, 1.0]:
 			if rng.randf() > (0.9 if kept else 0.42 + left * 0.55):
 				continue

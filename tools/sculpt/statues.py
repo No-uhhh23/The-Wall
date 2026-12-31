@@ -168,12 +168,12 @@ def feathers(P, wing):
         for row, (down, long, wide, count) in enumerate(((1.02, .56, .054, 11), (.70, .62, .052, 13), (.42, .46, .046, 14), (.22, .32, .040, 16), (.08, .22, .034, 18), (-.02, .15, .028, 20))):
             for i in range(count):
                 t = (i + .5 * (row % 2) + .25) / count; x = .23 + t * .57; top = np.interp(x, *edge[s])
-                if rng.random() < .05: continue
+                if rng.random() < .09: continue
                 a = -.10 + .46 * t ** 1.4 + rng.normal(0, .035); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .010)
-                L = long * (.72 + .42 * t) * rng.uniform(.93, 1.07); d = np.array([s * np.sin(a), -np.cos(a), 0.])
+                L = long * (.72 + .42 * t) * rng.uniform(.80, 1.14); d = np.array([s * np.sin(a), -np.cos(a), 0.])
                 z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
                 d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
-                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * rng.uniform(.92, 1.1), rng, rng.uniform(.5, .85) if rng.random() < .09 else 1.))
+                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * rng.uniform(.92, 1.1), rng, rng.uniform(.45, .88) if rng.random() < .24 else 1.))
     return join(*out)
 
 

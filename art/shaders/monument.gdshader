@@ -167,7 +167,7 @@ void fragment() {
 		float up_ = v_m.y;
 		float strand = sn_noise(vec2(v_m.x * 34.0 + 2.0 * sn_noise(vec2(up_ * 3.0, v_m.x * 6.0)), up_ * 1.1));
 		float under = smoothstep(1.20, 1.10, up_) * smoothstep(0.15, 0.03, abs(v_m.x - 0.055) - 0.06 * (1.2 - up_));      // below her heart
-		float cheek = smoothstep(0.016, 0.005, abs(abs(v_m.x - 0.0465) - 0.036)) * smoothstep(1.684, 1.669, up_) * step(1.52, up_);
+		float cheek = smoothstep(0.016, 0.005, abs(abs(v_m.x - 0.0465) - 0.036)) * smoothstep(1.684, 1.669, up_) * smoothstep(1.535, 1.575, up_);
 		float front = smoothstep(0.1, -0.05, v_m.z);
 		float soaked = clamp(under * smoothstep(0.30, 0.62, strand) + cheek, 0.0, 1.0) * front * tears;
 		c *= mix(1.0, 0.30, soaked);
@@ -192,6 +192,10 @@ void fragment() {
 	if (rock > 0.0) {
 		vec3 b = pow(abs(normalize(v_mn)), vec3(5.0));
 		b /= b.x + b.y + b.z;
+		c *= mix(1.0, smoothstep(0.08, 0.66, cav) * 0.92 + 0.18, tears);      // heavy stone: black in the depth of every fold
+		float quill = smoothstep(0.27, 0.36, abs(v_m.x)) * smoothstep(0.35, 0.60, up_) * tears;
+		vec2 lie = vec2(floor(abs(v_m.x) * 21.0 + 0.8 * sn_noise(v_m.xy * 5.0)), floor(up_ * 5.0 + sn_noise(v_m.xy * 9.0) * 1.5));
+		c *= mix(1.0, mix(0.62, 1.18, sn_noise(lie * vec2(3.7, 5.3) + 1.3)), quill);      // no two feathers weathered alike
 		float smooth_ = tears * smoothstep(1.50, 1.58, v_m.y) * smoothstep(0.22, 0.17, abs(v_m.x)) * 0.7;      // her face keeps more of its polish
 		c *= mix(1.0, smoothstep(0.15, 0.62, cav) * 0.95 + 0.12, smoothstep(1.46, 1.54, v_m.y) * smoothstep(0.24, 0.18, abs(v_m.x)) * tears);      // eyes, nose and mouth cut deep enough to read from the gate
 		vec3 dx = dFdx(v_o);
@@ -284,7 +288,7 @@ void fragment() {
 		vec2 cell = vec2(along / 4.6, v_w.y / 5.6);
 		vec2 id = floor(cell);
 		vec2 at_ = (fract(cell) - 0.5) * vec2(4.6, 5.6) - (vec2(sn_noise(id * 3.7), sn_noise(id * 5.1 + 9.0)) - 0.5) * vec2(3.0, 2.0);
-		float home = step(0.60, sn_noise(id * 0.21 + 4.0)) * step(0.60, sn_noise(id * 7.7 + 2.0)) * smoothstep(0.92, 0.99, side);
+		float home = step(0.60, sn_noise(id * 0.21 + 4.0)) * step(0.68, sn_noise(id * 7.7 + 2.0)) * smoothstep(0.92, 0.99, side);
 		float arch = max(abs(at_.x) - 0.42, max(-at_.y - 0.8, length(vec2(at_.x, max(at_.y - 0.3, 0.0))) - 0.42));
 		float open_ = (1.0 - smoothstep(0.0, 0.08, arch)) * home * cliff;
 		float lit_ = step(0.52, sn_noise(id * 13.3 + 5.0));

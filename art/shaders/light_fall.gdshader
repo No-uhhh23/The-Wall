@@ -19,7 +19,9 @@ void fragment() {
 	float rope = smoothstep(0.42, 0.66, sn_noise(vec2((x + sway) * 9.0 + seed_ * 2.0, y * 0.8 - TIME * 0.5)));      // it falls in ropes, with the dark robe between them
 	float thread = smoothstep(0.60, 0.86, sn_noise(vec2((x + sway) * 34.0 + seed_, y * 0.7 - TIME * 0.8)));
 	float bead = smoothstep(0.72, 0.90, sn_noise(vec2((x + sway) * 22.0 + seed_, y * 11.0 - TIME * 3.4)));
-	a = a * rope * (0.80 + 0.5 * bead) + thread * (0.34 + 0.5 * bead) * (1.0 - 0.5 * UV.y) + exp(-x * x * 90.0) * 0.12 * (1.0 - UV.y);      // the heart of it
+	float gust = smoothstep(0.22, 0.60, sn_noise(vec2(x * 1.6 + seed_, y * 3.2 - TIME * 1.1)));      // it comes in surges, with rents between them
+	bead *= 0.30;
+	a = a * rope * (0.80 + 0.5 * bead) * mix(1.0, gust, 0.25 + 0.65 * UV.y) + thread * (0.30 + 0.5 * bead) * mix(0.8, gust, UV.y) * (1.0 - 0.5 * UV.y) + exp(-x * x * 90.0) * 0.12 * (1.0 - UV.y);      // the heart of it
 	a *= smoothstep(1.0, 0.45, abs(x)) * smoothstep(0.0, 0.03, UV.y);
 	a *= mix(1.0, smoothstep(0.35 + 0.65 * strand, 0.1, UV.y) * 0.7, UV2.y);      // the short sheet over her fingers frays out
 	if (thin > 0.0) {
