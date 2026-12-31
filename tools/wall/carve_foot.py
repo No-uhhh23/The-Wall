@@ -224,18 +224,18 @@ def tile(k):
         keep[:] = 1.
         o = np.clip(.60 + (o - .63) * 1.35, 0, 1)
         side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
-        ring = np.clip((np.abs(x - maw.hole_mid(y)) - 5.) / (maw.hole_half(y) - 3.), 0, 1)      # 0 at the way in, 1 at the brim
-        black = (1 - ss(9., 24., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
-        throat = (1 - ss(4., 20., np.abs(x))) * (1 - ss(5., 18., d)) * (1 - ss(95., 125., y))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
-        c = c * ((1 - .95 * black) * (1 - .93 * throat))[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        ring = np.clip((np.abs(x - maw.hole_mid(y)) - 5.) / np.maximum(maw.hole_half(y) - 3., 3.), 0, 1)      # 0 at the way in, 1 at the brim
+        black = (1 - ss(10., 25., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
+        throat = (1 - ss(.55, .95, ring)) * (1 - ss(-1., 6., side)) * (1 - ss(140., 158., y)) * (1 - ss(8., 20., d))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
+        c = c * ((1 - .90 * black) * (1 - throat))[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
         near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
         spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light
-        c = c * (1 - .8 * near * (1 - spike))[:, None] * (1 + spike[:, None] * np.array([1.15, 1.0, .72]))
+        c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + spike[:, None] * np.array([1.15, 1.0, .72]))
         o = o * (1 - .6 * black) * (1 - .8 * throat)
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.
     tone = 1 - ss(70., 430., np.hypot(x, .8 * y) + 40. * noise(x, y, 70., 23))
     rust = ss(.05, .6, noise(x, y * .7, 31., 21) + .5 * noise(x, y, 9., 22)) * tone
-    c = c * (1 - .16 * tone[:, None]) * (1 + tone[:, None] * np.array([-.02, .05, -.10])) * (1 + rust[:, None] * np.array([.30, .10, -.22]))
+    c = c * (1 - .28 * tone[:, None]) * (1 + tone[:, None] * np.array([-.02, .05, -.10])) * (1 + rust[:, None] * np.array([.30, .10, -.22]))
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:

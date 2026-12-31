@@ -142,7 +142,7 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	# Cold mist the maw breathes out, slowly: it rolls through the hollow and out between the lowest spikes.
 	var mist := MawBreath.new()
 	mist.name = "Mist"
-	mist.position = Vector3(x0, 2.2, fz + 13.0)
+	mist.position = Vector3(x0, 2.2, fz + 17.0)
 	mist.amount = 40
 	mist.lifetime = 14.0
 	mist.preprocess = 14.0
@@ -219,7 +219,7 @@ class MawBreath:
 				_day = clampf(w.environment.fog_light_color.srgb_to_linear().get_luminance() * w.environment.fog_light_energy * 2.2, 0.10, 1.0)
 		var breath := pow(0.5 + 0.5 * sin(_t * TAU / 13.0), 1.5)
 		speed_scale = 0.45 + 1.1 * breath
-		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.13 + 0.12 * breath)
+		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.24 + 0.18 * breath)
 
 # ------------------------------------------------------------------ the way in
 

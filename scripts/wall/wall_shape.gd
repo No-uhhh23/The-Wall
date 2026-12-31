@@ -249,13 +249,9 @@ func sample(x: float, y: float) -> Vector3:
 	# showed as a comb of spikes: there it breaks into great shoulders instead.
 	var turn := smoothstep(flat_half - 90.0, flat_half + 160.0, absf(x))
 	d = lerpf(d + ledge, d * 0.35 + ledge * 0.5 + (0.5 + _n_big.get_noise_2d(x * 1.6, y * 2.6)) * relief * 2.4, turn)
-	# Claw gouges, and the split that runs up from the fissure into the storm.
+	# Claw gouges. (Over the great maw the Wall is whole: Noah wants no crack there.)
 	var g := gouge(x, y)
-	var split := rift(x, y)
-	d -= maxf(g, split)
-	crack = maxf(crack, clampf(split / 5.0, 0.0, 1.0))
-	if split > g:
-		g = 0.0
+	d -= g
 	# Near the ground: shallow and never behind the base plane (the tunnel
 	# blocks sit right behind it), flat around the shaft frames.
 	var low := smoothstep(22.0, 60.0, y)
@@ -290,33 +286,6 @@ func _sample_crags(x: float, y: float) -> Vector3:
 	var low := smoothstep(22.0, 60.0, y)
 	d = lerpf(clampf(d, 0.35, 3.2), maxf(d, 0.35), low)
 	return Vector3(d, crack, 0.0)
-
-
-## Depth in metres of the jagged split over the fissure: from the top of the great maw (tools/wall/maw.py) up into
-## the clouds, thinner as it climbs, with two side cracks that die out.
-func rift(x: float, y: float) -> float:
-	if is_nan(fissure_x) or crags or y < 70.0 or y > 860.0 or absf(x - fissure_x) > 170.0:
-		return 0.0
-	x -= fissure_x
-	var deep := _split(x - _jag(y), lerpf(5.5, 1.6, pow(smoothstep(60.0, 800.0, y), 0.55)) * (1.0 - smoothstep(760.0, 860.0, y)) * (0.8 + 0.45 * absf(fposmod(y / 23.0, 2.0) - 1.0)), 24.0)
-	for b: Array in [[262.0, 120.0, 0.62], [415.0, 150.0, -0.5]]:      # [where it leaves, how high it climbs, which way]
-		var up: float = (y - float(b[0])) / float(b[1])
-		if up > 0.0 and up < 1.0:
-			deep = maxf(deep, _split(x - _jag(float(b[0])) - (y - float(b[0])) * float(b[2]) - 5.0 * absf(fposmod(y / 14.0, 2.0) - 1.0), 4.6 * (1.0 - up), 13.0))
-	return deep
-
-
-static func _split(off: float, half: float, deep: float) -> float:
-	return deep * minf(half / 5.0, 1.0) * pow(1.0 - minf(absf(off) / half, 1.0), 0.75) if half > 0.05 else 0.0
-
-
-## Where that split runs: straight stretches with hard corners, as rock breaks.
-static func _jag(y: float) -> float:
-	const AT := [[70, -2], [150, -3], [188, 9], [214, 3], [262, 14], [300, -4], [322, 1], [378, -17], [415, -6], [470, -21], [505, -9], [580, -26], [622, -12], [700, -24], [860, -10]]
-	for k in range(1, AT.size()):
-		if y <= AT[k][0]:
-			return lerpf(AT[k - 1][1], AT[k][1], (y - AT[k - 1][0]) / float(AT[k][0] - AT[k - 1][0]))
-	return -10.0
 
 
 ## Depth in metres of the deepest claw groove at (x, y).

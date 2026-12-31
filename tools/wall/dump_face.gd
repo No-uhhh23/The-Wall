@@ -40,7 +40,7 @@ func _dump(s: WallShape, dir: String, name: String, x0: int, x1: int, y0: int, y
 			# metres from the edge of the great fissure
 			out.edge.append(absf(x - s.fissure_centre(y)) - s.fissure_half(y) if y < s.fissure_top else Vector2(x - s.fissure_centre(s.fissure_top), y - s.fissure_top).length())
 			out.sunk.append(s.sunk(x, y))
-			out.claw.append(maxf(s.gouge(x, y), s.rift(x, y)))
+			out.claw.append(s.gouge(x, y))
 			var c := s.color(x, y, p)
 			out.col.append_array([c.r, c.g, c.b])
 	for a: String in out:

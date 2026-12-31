@@ -102,6 +102,8 @@ func _mat(key: String) -> Material:
 func _near_path(p: Vector2, clearance: float) -> bool:
 	if Rockfall.beside(p.x) > 0.0 and p.y < Rockfall.face(p.x) + clearance + 1.0:      # under the great columns round the fissure
 		return true
+	if p.y < -300.0 + 92.0 - 0.012 * p.x * p.x and clearance > 0.8:      # nor before the maw: its lowest splinters stand in sight
+		return true
 	for path in _all_paths:
 		var pts: PackedVector2Array = path
 		if absf(p.x - pts[0].x) > 25.0:
