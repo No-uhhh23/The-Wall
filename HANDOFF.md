@@ -28,6 +28,22 @@ Lily's shop kept by the real Lily, duels, quests) are not begun.
 - For step 2: a settings page still holds your own world still (`WorldHold.alone()`), which has to end once creatures are shared; mobs need one owner (the host) and a
   state like Traveller's; blows go to the owner as deeds with their damage, through `Combat.can_harm`, where `AFAR` now refuses them.
 
+## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
+
+- Noah: "clearly there are a lot of issues at the far beacon". All in `east.gd` (`draw_beacon`, `_beacon_foot`, `_beacon_shed`).
+- **Foot**: the three rings of big tilted blocks had one low drum for a body, so one sank in to the thighs, and the lean-to,
+  wood, crate and barrel were stuck in them. Now worn flags to walk on, and ten boulders at the back, each solid in its own shape.
+- **Lean-to and wood**: boards that end at the round wall, on rafters, posts and braces; logs stacked with `yard_things.logs`.
+- **Things on the round wall** go by `beacon_face(y)` / `_on_face(angle, y)`: ivy (real `herb` leaves, off the door), mooring
+  rings on eyes, window slits. They had stood up to 0.3 m off it.
+- **Shelter** (`West.hut`) stood across the end of the Long Walk with the sign inside it: both are beside the road now. The hut
+  has gables, a dark core (light showed through its joints), square corners and a footing; the gravekeeper's lodge is the same hut.
+- **Fallen rock** (`Reach._rockfall`) keeps off the Long Walk and out of every place now; near the ends, where the land is
+  narrow, it lay all over the path and in the wood shed. `ReachPlaces.SHELTER` is the hut's ground.
+- `Towers._drum(..., rows)`: 4 = flat-faced stones; the default 2 looks like cushions from near by. The town's and mill's keep 2.
+- `tm.weather()` is on for the whole place. Swept leaves (`folk_things`, "sweep") are a brown heap everywhere, mat `leaf_brown`.
+- Tests: `beacon_solid_test.gd` (what one sees is what one stands on). Not timed on a real graphics card.
+
 ## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
 
 - Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
@@ -4396,6 +4412,18 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
+
+## The traveller who sat down, and loose skulls (Dec 31, `scripts/wonders/small/sat_down.gd`)
+
+- Noah: "this skeleton looks a little worse for wear make it more real looking". Four stand beyond, each in its land's own snow, salt, sand or moss
+  (`weather()`, from `BeyondRemains.LOOK`; snowy ground in any land counts as Frostpeaks).
+- Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
+  The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
+  A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
+- `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
+  a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
+- Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 

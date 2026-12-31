@@ -46,7 +46,8 @@ static func _in(tm: TownMesh, h: Callable, at: Vector2, yaw: float) -> Callable:
 # ---------------------------------------------------------------- pieces
 
 ## A round tower of laid stone, thinner as it rises. `way_in`: half the angle left open for a door on +Z.
-static func _drum(tm: TownMesh, y0: float, y1: float, r0: float, r1: float, count: int, key: String, seed_value: int, way_in := 0.0, door_h := 2.3, slits := []) -> void:
+## rows: 4 gives every stone flat faces and worn edges (seen from near by); with 2 they are cushions.
+static func _drum(tm: TownMesh, y0: float, y1: float, r0: float, r1: float, count: int, key: String, seed_value: int, way_in := 0.0, door_h := 2.3, slits := [], rows := 2) -> void:
 	var r := J.dice(seed_value)
 	var y := y0
 	var row := 0
@@ -68,7 +69,7 @@ static func _drum(tm: TownMesh, y0: float, y1: float, r0: float, r1: float, coun
 				continue
 			var proud := r.randf_range(-0.02, 0.03)
 			Stones.block(tm, Vector3(cos(m) * (rad - 0.22 + proud), y + tall * 0.5, sin(m) * (rad - 0.22 + proud)), Vector3(step * rad - 0.015, tall - 0.012, 0.5), key,
-				Vector3(-rad_to_deg(atan2(r0 - r1, y1 - y0)), 90.0 - rad_to_deg(m), r.randfn(0, 0.3)), 2, 0.026)
+				Vector3(-rad_to_deg(atan2(r0 - r1, y1 - y0)), 90.0 - rad_to_deg(m), r.randfn(0, 0.3)), rows, 0.026)
 		y += tall
 		row += 1
 	tm.lathe(Vector3(0, y0, 0), [Vector2(r0 - 0.36, 0), Vector2(r1 - 0.36, y1 - y0), Vector2(0, y1 - y0)], 14, "stone_dark")
