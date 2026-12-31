@@ -143,7 +143,7 @@ def great(x, y, d):
     v = np.maximum(v, -(maw.cleft(x, y) + b * 2.2 + b2 * 1.4 - jb * .8) * .8 - 30. * (dd < .5))
     fade = ss(6., 12., d)
     c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
-    s = maw.spikes(x, y, d) - (c * .12 - jc * .3) * fade
+    s = maw.spikes(x, y, d) + jc * .12 * fade
     return np.minimum(v, np.maximum(s, np.minimum(9. - np.abs(x), 11. - y)))      # the way in stays open
 
 def solid(x, y, d):
@@ -235,12 +235,13 @@ def tile(k):
         black = (1 - ss(10., 25., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
         throat = (1 - ss(.55, .95, ring)) * (1 - ss(-1., 6., side)) * (1 - ss(140., 158., y)) * (1 - ss(8., 20., d))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
         row = maw.rows_light(pos)                                               # the rows behind: each a step darker, till the dark takes them
-        dim = np.where(row > 0, row, (1 - .90 * black) * (1 - throat) + .06)
+        dim = np.where(row > 0, row, (1 - .90 * black) * (1 - throat) + .03 + .13 * (1 - throat) * ss(.45, 1., ring))
         c = c * dim[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        c = c * (1 + (black * (row <= 0))[:, None] * np.array([-.30, .22, .30]))      # what one sees of the dark is cold
         near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
         spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light
         spike = np.where(row > 0, 1., spike)
-        c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + (spike * (.25 + .75 * ss(8., 34., y)))[:, None] * np.array([1.15, 1.0, .72]))
+        c = c * (1 - .70 * near * (1 - spike))[:, None] * (1 + (spike * (.05 + .95 * ss(8., 38., y)))[:, None] * np.array([1.15, 1.0, .72]))
         c = c * (1 + .75 * np.clip(edge, 0, 1) - .55 * np.clip(-edge, 0, 1))[:, None]      # worn pale along its edges, dark in its splits
         o = o * np.maximum((1 - .6 * black) * (1 - .8 * throat), row ** .5)
     # Round the maw the rock is grey rather than blue, with rust in it; it loses that little by little along the Wall.

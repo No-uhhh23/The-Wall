@@ -793,6 +793,7 @@ func _build_foot_mist() -> void:
 	_bank_mat.set_shader_parameter("edge_fade", 0.42)
 	_bank_mat.set_shader_parameter("soft", 9.0)
 	_bank_mat.set_shader_parameter("near_fade", 45.0)
+	_bank_mat.set_shader_parameter("clear_left", 0.14)
 	for layer in 2:
 		var arr := WallStorm.ribbon(shape, fissure_x - 250.0, fissure_x + 250.0, 8.0, -14.0, 44.0 + layer * 14.0, 0.0, 0.0, 12).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]

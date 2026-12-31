@@ -50,7 +50,7 @@ void fragment() {
 		hgt = mix(hgt, h2, scree);
 	}
 	// Before the great maw the ground goes down into its dark, bit by bit.
-	float gloom = smoothstep(-240.0, -286.0, xz.y) * (1.0 - smoothstep(38.0, 66.0, abs(xz.x)));
+	float gloom = smoothstep(-222.0, -286.0, xz.y + 6.0 * sn_noise(xz * 0.09)) * (1.0 - smoothstep(48.0, 110.0, abs(xz.x)));
 	c *= mix(vec3(1.0), vec3(0.34, 0.31, 0.26), gloom);
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;

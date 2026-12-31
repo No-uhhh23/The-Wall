@@ -34,8 +34,8 @@ static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -
 	for k in 14:      # smaller ones that rolled out of the opening, beside the way in
 		var side := -1.0 if k % 2 else 1.0
 		var p := Vector2(side * rng.randf_range(17.0, 62.0), rng.randf_range(-258.0, -238.0))
-		if p.x > x0 and p.x < x1 and out.all(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) > 6.0) and not keep_clear.call(p, 3.0):
-			out.append([p, rng.randf_range(0.12, 0.5)])
+		if p.x > x0 and p.x < x1 and out.all(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) > 6.0) and not keep_clear.call(p, 3.0 if k % 3 else 6.5):
+			out.append([p, rng.randf_range(0.12, 0.5) if k % 3 else rng.randf_range(0.7, 1.0)])
 	var x := x0
 	while x < x1:
 		var beside := 1.0 - smoothstep(60.0, 110.0, absf(x))

@@ -99,6 +99,14 @@ def _splinters():
         q = np.array([-side, up, r.uniform(.05, .7)]); q /= np.linalg.norm(q)
         th = r.uniform(1.8, 5.2)
         made.append((a, q, th * r.uniform(3.6, 5.8), th, th * r.uniform(.4, .75), 1. if r.random() < .6 else r.uniform(.5, .8), r.uniform(-.4, .4)))
+    # Where a giant leaves the Wall the rock round it is cracked into slabs that lean the way it points.
+    for a, b, th, flat, cut in SPIKES[:8]:
+        a, b = np.array(a), np.array(b); ax = (b - a) / np.linalg.norm(b - a)
+        for j in range(6):
+            up = np.array([0., 1. if j % 2 else -1., 0.])
+            q = ax * r.uniform(.5, 1.0) + up * r.uniform(.5, 1.1) + np.array([0., 0., r.uniform(.05, .35)]); q /= np.linalg.norm(q)
+            L = r.uniform(17., 30.); w = r.uniform(5.6, 8.0)
+            made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5)))
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
     for j in range(84):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
@@ -160,7 +168,7 @@ def spikes(x, y, d, near=5.):
         thin = np.maximum(1 - t, 0) ** .72
         # flat faces that meet in edges; the tip lies at one side, as a split stone's does
         q = q - th * .4 * t * (1 if k % 2 else -1)
-        notch = .10 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3) * np.minimum(thin * 1.6, 1.)      # broken across, step by step
+        notch = .045 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3) * np.minimum(thin * 1.6, 1.)      # broken across, step by step
         # Split along its length like slate: plate lies on plate, each broken off at its own place, each a little askew.
         lay = np.floor(w / (fl * .42) + .5); lath = np.floor(q / (th * .62) + .5 + .22 * lay)
         n = k * 13. + lay * 7. + lath * 31.

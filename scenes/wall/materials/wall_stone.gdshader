@@ -33,7 +33,7 @@ void fragment() {
 	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
 	v_paint = r.paint;
 	// Inside the maw (black in COLOR) there is rock to be seen from close by, and less of it from afar.
-	float seen = mix(1.0, smoothstep(0.004, 0.02, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
+	float seen = mix(1.0, smoothstep(0.003, 0.012, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
 	float eyes = mix(1.0, mix(11.0, 1.0, smoothstep(0.0, 0.05, max(COLOR.r, COLOR.b))), 1.0 - smoothstep(18.0, 62.0, length(VERTEX)));      // close by one's eyes grow used to it
 	seen *= eyes;
 	ALBEDO = r.albedo * seen;
