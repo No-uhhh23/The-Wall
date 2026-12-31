@@ -5241,6 +5241,14 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
 
+## Mounts and the ground under them
+- `scripts/mounts/mount_ground.gd` (one per Mount): rays under the four resting feet give a plane, the whole rig is laid along it (`Mount._follow_rider`, riderless `_on_its_own`), less so sideways. While it moves, four more rays look where each foot is in its stride; `MountRig.stand_on` hands every leg how far its ground is off the plane, and MountGait, MountSprawl and MobMotion add that to the foot's goal. Standing still for 40 frames, it looks only every 30th.
+- The rider leans into the hill (`RiderMotion.step(..., ground)`): folded forward uphill, back downhill.
+- No steering in the air: `Adventurer._in_a_leap` keeps the speed and direction of take-off until a mount lands; from a stand the first direction asked for counts, at half speed; wedged for 0.35 s it can be steered out. Flying (gravity_scale 0), swimming and climbing are not touched.
+- In the saddle `floor_snap_length` is 0.45: without it a downhill gallop left the ground at every step.
+- Test: `tests/mount_ground_test.gd` (`--id=`, `--land=flat,up,down,across,steep,bumps`; all 14 take about 7 minutes in a row, so split them by id). Pictures: `tests/ride_shots.gd --slope=24 --way=0|90|180`.
+- A flat test plain (WorldBoundaryShape3D) ends about 1300 m out under Jolt: long gallops fall off it.
+
 ## Riding: the body and the clothes (Dec 31, thread "Make riding and clothes move naturally")
 
 Noah: the rider must bounce with the mount; clothes in the saddle must not stretch, must stay their own size, must not go into the mount, must
