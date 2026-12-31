@@ -584,19 +584,31 @@ void fragment() {
 			float lee = smoothstep(0.80, 0.90, saw) * smoothstep(1.0, 0.92, saw);
 			float broken = smoothstep(0.35, 0.60, nm.b * 0.6 + nf.g * 0.4);
 			result.n = normalize(result.n + vec3(lay.x, 0.0, lay.y) * (lee * 1.1 - 0.16 * ridge) * drift_ * broken);
-			result.albedo *= 1.0 - (0.30 * lee - 0.05 * ridge) * drift_ * broken * vec3(1.0, 0.72, 0.42);
+			result.albedo *= 1.0 - (0.20 * lee - 0.05 * ridge) * drift_ * broken * vec3(1.0, 0.72, 0.42);
 		}
 		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
 		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
 		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.535, 0.555, swept_) * 0.6);      // the snow's lip stands bright over it
 		float under_lip = smoothstep(0.590, 0.562, swept_);
-		ice *= smoothstep(0.556, 0.564, swept_);
+		ice *= smoothstep(0.552, 0.590, swept_ + (nf.b - 0.5) * 0.05);      // powder still lies thin along the edge
 		if (ice > 0.01) {
-			float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.08), abs(nm.b - 0.5 + (nf.b - 0.5) * 0.10));
-			float vein = smoothstep(0.009, 0.001, split) * smoothstep(0.35, 0.65, nf.r + (nm.g - 0.5) * 0.6);
+			float split = 1.0;      // straight splits where great plates met, not the wandering edge of a stain
+			for (int s = 0; s < 2; s++) {
+				vec2 g3 = p.xz * (s == 0 ? 0.17 : 0.43) + (nf.rg - 0.5) * (s == 0 ? 0.10 : 0.16) + (nm.rb - 0.5) * 0.5;
+				vec2 cell3 = floor(g3);
+				float a1 = 9.0; float a2 = 9.0;
+				for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+					vec2 c0 = cell3 + vec2(float(i), float(j));
+					vec2 v = c0 + fract(sin(vec2(dot(c0, vec2(127.1, 311.7)), dot(c0, vec2(269.5, 183.3)))) * 43758.5453) - g3;
+					float d = dot(v, v);
+					if (d < a1) { a2 = a1; a1 = d; } else if (d < a2) a2 = d;
+				}
+				split = min(split, (sqrt(a2) - sqrt(a1)) * (s == 0 ? 1.0 : 1.6));
+			}
+			float vein = smoothstep(0.035, 0.0, split) * smoothstep(0.30, 0.65, nf.r + (nm.g - 0.5) * 0.8);
 			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.55 + 0.22 * smoothstep(0.06, 0.0, split)) * (1.0 - 0.60 * under_lip), ice);
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.42 + 0.20 * smoothstep(0.22, 0.0, split) + 0.30 * smoothstep(0.50, 0.75, nf.b) * smoothstep(0.62, 0.57, swept_)) * (1.0 - 0.22 * under_lip), ice);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			wet = max(wet, ice * 0.80);
 		}

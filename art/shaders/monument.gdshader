@@ -238,6 +238,21 @@ void fragment() {
 		float near_ = smoothstep(0.30, 0.0, abs(v_m.x + 0.06)) * smoothstep(0.80, 1.0, up_) * smoothstep(1.75, 1.55, up_) * smoothstep(0.55, 0.25, cav) * (1.0 - beard);      // the hollows about it glow
 		hot = max(hot, near_ * 0.5) * molten;
 		ALBEDO *= 1.0 - hot;
+		if (up_ < 0.01) {      // the steps under his throne: every riser an arcade of small niches cut in great blocks, soot and old heat inside
+			float wall_ = smoothstep(0.75, 0.45, abs(v_mn.y)) * smoothstep(-0.34, -0.31, up_);
+			float along = abs(v_mn.z) > abs(v_mn.x) ? v_m.x : v_m.z;
+			float t = fract((up_ + 0.31) / 0.103);
+			float tier = floor((up_ + 0.31) / 0.103);
+			float k = along / 0.062 + tier * 0.5;
+			vec2 q = vec2((fract(k) - 0.5) * 0.062, (t - 0.42) * 0.103);
+			float arch_ = max(abs(q.x) - 0.017, q.y > 0.012 ? length(vec2(q.x, q.y - 0.012)) - 0.017 : -0.030 - q.y);
+			float lost = step(0.82, fract(sin(floor(k) * 12.9 + tier * 78.2) * 4375.5));      // some have fallen in
+			float niche = smoothstep(0.003, -0.002, arch_ + (sn_noise(vec2(along, up_) * 160.0) - 0.5) * 0.004) * (1.0 - lost);
+			float rim_ = smoothstep(0.007, 0.002, abs(arch_ - 0.004)) * (1.0 - lost);
+			float joint = max(smoothstep(0.06, 0.02, min(t, 1.0 - t)), smoothstep(0.03, 0.01, abs(fract(along / 0.186 + tier * 0.37) - 0.5)));
+			ALBEDO *= mix(1.0, (1.0 - 0.80 * niche) * (1.0 + 0.45 * rim_ * (1.0 - niche)) * (1.0 - 0.45 * joint), wall_);
+			hot = max(hot, 0.16 * niche * wall_ * smoothstep(0.55, 0.0, abs(v_m.x + 0.04)) * smoothstep(0.010, -0.030, q.y));
+		}
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
 	if (throat > 0.0) {
