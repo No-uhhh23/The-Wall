@@ -151,9 +151,15 @@ float tp_wood(vec2 xz) {
 
 // The ground from the town's lawn to the foot of the Wall, one painting.
 // wood: tp_wood(), shade: hollows in the lawn, bare earth in the wood.
+// Toward the great maw in the Wall the grass is duller and darker, by and by.
+vec3 tp_sombre(vec3 c, vec2 xz) {
+	float k = smoothstep(-176.0, -236.0, xz.y) * (1.0 - smoothstep(70.0, 170.0, abs(xz.x)));
+	return mix(c, mix(c, vec3(dot(c, vec3(0.3, 0.6, 0.1))) * vec3(0.92, 1.03, 0.95), 0.42) * 0.62, k);
+}
+
 vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float patches, out float shade) {
 	if (wood >= 1.0) {
-		return tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), patches, shade);
+		return tp_sombre(tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), patches, shade), xz);
 	}
 	float p2;
 	float s2;
@@ -164,7 +170,7 @@ vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float pa
 		patches = mix(patches, p2, wood);
 		shade = mix(shade, s2, wood);
 	}
-	return c;
+	return tp_sombre(c, xz);
 }
 
 // The grass of the manor that is yours is kept short (homestead_site.gd): x, z, half its side, 1 when there is one.
