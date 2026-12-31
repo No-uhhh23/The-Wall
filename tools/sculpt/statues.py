@@ -307,15 +307,15 @@ def sleeper():
     # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
     h = .07; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
     H = np.full(n, -9.); np.maximum.at(H, (k[:, 0], k[:, 1]), P[:, 1])
-    hole = H < -8; out = nd.distance_transform_edt(hole) * h; F = np.where(hole, 0., H); under = nd.gaussian_filter(np.minimum(nd.minimum_filter(F, 9), nd.gaussian_filter(F, 1.5)), 1.5) - .10
+    hole = H < -8; out = nd.distance_transform_edt(hole) * h; F = np.where(hole, 0., H); under = nd.gaussian_filter(nd.grey_opening(np.minimum(nd.minimum_filter(F, 9), nd.gaussian_filter(F, 1.5)), 19), 1.5) - .10
     rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((6, .4), (16, .8), (34, 1.3)))
     base = lump * .5 * ss(0, 2., out) - .16 * nd.gaussian_filter(out, 10.) ** 1.7
     # Up against his back the turf stands high.
     tall = H > .75; has = np.flatnonzero(tall.any(1)); z0 = np.array([np.flatnonzero(tall[q])[0] for q in has]); top = np.array([H[q, z:z + 15].max() for q, z in zip(has, z0)])
     z0 = nd.gaussian_filter1d(nd.maximum_filter1d(z0, 9).astype(float), 3.); top = nd.gaussian_filter1d(nd.minimum_filter1d(top, 15), 5.) - .10; all_ = np.arange(n[0]); z0 = np.interp(all_, has, z0)[:, None]; top = np.interp(all_, has, top)[:, None]
     away = (z0 + 3 - np.arange(n[1])[None]) * h; ends = np.maximum(np.maximum(has[0] - all_, all_ - has[-1]), 0)[:, None] * h
-    bank = top * ss(2.9, .3, away) * ss(-.25, .12, away) * ss(1.6, 0., ends)
-    H = np.where(away > 0, np.minimum(np.where(hole, 9., under), base + bank), np.where(hole, base, under)); H = np.where(hole & (away > .2), nd.gaussian_filter(H, 2.), H)
+    bank = top * ss(2.9, .3, away) * ss(-.25 - 2.4 * np.minimum(ends, .8), .12, away) * ss(1.6, 0., ends)
+    H = np.where(away > 0, np.minimum(np.where(hole, 9., under), base + bank), np.where(hole, base + bank * (ends > 0), under)); H = np.where(hole & (away > .2), nd.gaussian_filter(H, 2.), H)
     gx, gz = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing='ij'); Q = np.stack([lo[0] + (gx + .5) * h, H, lo[1] + (gz + .5) * h], -1).reshape(-1, 3); m = np.arange(len(Q)).reshape(n)
     a_, b_, c_, d_ = (t.ravel() for t in (m[:-1, :-1], m[:-1, 1:], m[1:, :-1], m[1:, 1:])); J = np.concatenate([np.stack([a_, b_, c_], -1), np.stack([b_, d_, c_], -1)])
     Q, J = tidy(Q, J[(Q[J][:, :, 1] > -4.).any(1)])
