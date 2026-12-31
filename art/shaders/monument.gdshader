@@ -245,8 +245,9 @@ void fragment() {
 		float mat_ = smoothstep(0.28, 0.62, n.y + (mid - 0.5) * 0.7 + (sn_noise(v_w.xz * 0.055) - 0.5) * 0.35);      // bare rock shows on the steep
 		vec3 sward = mix(vec3(0.10, 0.20, 0.035), vec3(0.24, 0.31, 0.07), smoothstep(0.30, 0.72, sn_noise(v_w.xz * 0.045 + 3.0) * 0.6 + sn_noise(v_w.xz * 0.21) * 0.4));
 		sward *= 0.72 + 0.56 * mix(0.5, sn_noise(v_w.xz * 1.3), near);
-		float bloom = smoothstep(0.66, 0.74, sn_noise(v_w.xz * 0.11 + 17.0)) * smoothstep(0.50, 0.66, sn_noise(v_w.xz * 0.9 + 5.0));
-		sward = mix(sward, mix(vec3(0.62, 0.10, 0.08), vec3(0.78, 0.66, 0.30), step(0.5, sn_noise(v_w.xz * 0.05 + 40.0))), bloom * 0.55);
+		float drift = smoothstep(0.52, 0.72, sn_noise(v_w.xz * 0.05 + 17.0));      // flowers in drifts, thick and thin
+		float bloom = drift * smoothstep(0.60, 0.70, sn_noise(v_w.xz * 1.1 + 5.0));
+		sward = mix(sward, mix(vec3(0.60, 0.09, 0.07), vec3(0.80, 0.70, 0.62), smoothstep(0.35, 0.65, sn_noise(v_w.xz * 0.07 + 40.0))), bloom * 0.6);
 		c = mix(c, sward, grown * mat_);
 		d = mix(d, mat_, grown);
 	}

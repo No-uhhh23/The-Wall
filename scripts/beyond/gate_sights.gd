@@ -128,14 +128,14 @@ const OWN := {
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
 	# One who lay down on the plain and was grown over. The hill breathes.
-	&"verdant_gate": [["wonder_sleeper", 185.0, 3.0, 108.0, -14.0, Vector2.ZERO, 0.0, 8.0, true],
+	&"verdant_gate": [["wonder_sleeper", 172.0, 7.0, 108.0, -4.0, Vector2.ZERO, 0.0, 8.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
 	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -66.0, Vector2.ZERO, 0.0, -5.0, true],
 		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
-		["wonder_onlooker1", 46.0, -14.0, 2.6, 150.0, Vector2(0, 2), 0.03, 0.0, true],
-		["wonder_onlooker3", 54.0, -9.0, 2.3, 165.0, Vector2(0, -2), 0.03, 0.0, true],
-		["wonder_onlooker2", 48.0, 15.0, 2.8, 200.0, Vector2(2, 0), 0.03, 0.0, true]],
+		["place_ash_shield", 46.0, -14.0, 2.6, 12.0, Vector2(0, 2), 0.03, 0.0, true],
+		["place_ash_staff", 54.0, -9.0, 2.3, -10.0, Vector2(0, -2), 0.03, 0.0, true],
+		["place_ash_back", 48.0, 15.0, 2.8, -14.0, Vector2(2, 0), 0.03, 0.0, true]],
 	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
 	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 42.0, 30.0, Vector2.ZERO, 0.0, -35.0, true],
 		["place_ash_kneel", 470.0, 262.0, 74.0, -14.0, Vector2(6, 0), 0.0, -22.0, true],
@@ -396,7 +396,7 @@ static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 			var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
 			for i in line.size() - 1:
 				for k in 3:
-					out.append([line[i].lerp(line[i + 1], k / 3.0), 3.4, 2.1])
+					out.append([line[i].lerp(line[i + 1], k / 3.0), 9.0 if spawn == &"sunscar_mesa" else 3.4, 6.5 if spawn == &"sunscar_mesa" else 2.1])
 		if spawn == &"stonehorn_rise":      # nor beside the metal
 			for i in SLAG.size() - 1:
 				for k in 4:
@@ -528,7 +528,7 @@ static func _material(what: String, region: String) -> Material:
 		if not _stones.has(what):
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
-				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["form", 0.8], ["base", Color(0.60, 0.57, 0.50)], ["band", Color(0.46, 0.45, 0.39)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.17, 0.27, 0.06)], ["dust_amount", 0.62], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.35], ["rock_size", Vector2(30.0, 7.0)], ["cracked", 0.35], ["weathered", 0.8], ["breath", 1.0]],
+				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["form", 0.8], ["base", Color(0.60, 0.57, 0.50)], ["band", Color(0.46, 0.45, 0.39)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.17, 0.27, 0.06)], ["dust_amount", 0.62], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.22], ["rock_size", Vector2(30.0, 7.0)], ["cracked", 0.35], ["weathered", 0.8], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.20, 0.155, 0.11)], ["band", Color(0.115, 0.095, 0.075)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 0.8], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
 				"wonder_sand_lion": [["carved", 1.0], ["base", Color(0.66, 0.50, 0.35)], ["band", Color(0.47, 0.25, 0.16)], ["deep", Color(0.10, 0.04, 0.02)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.55], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.6], ["rock_size", Vector2(22.0, 5.5)], ["cracked", 0.6], ["weathered", 0.8]],
 				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.34, 0.29, 0.17)], ["band", Color(0.17, 0.165, 0.09)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.7], ["rock_size", Vector2(12.0, 3.0)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0]]}[what]
@@ -765,7 +765,7 @@ const INNER := {
 	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.07, Color(1.0, 0.42, 0.12), 0.5, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],
 		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(0.4, -0.35, -0.60), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.8, -0.35, -0.55), 0.7, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
-		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 10.0], [Vector3(-1.05, 0.55, -0.60), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.72, 0.42), 34.0],
+		[[Vector3(-0.30, 0.70, -0.75), 1.2, Color(1.0, 0.84, 0.60), 10.0], [Vector3(-1.05, 0.55, -0.60), 0.8, Color(1.0, 0.86, 0.66), 9.0]], Color(1.0, 0.76, 0.50), 48.0],
 	"wonder_sand_lion": [[[Vector3(-0.9, 0.10, -0.7), 1.2, Color(1.0, 0.80, 0.60), 0.08, true]],
 		[[Vector3(-1.0, 0.45, -0.9), 1.1, Color(0.70, 0.72, 1.0), 1.4]], Color(1.0, 0.82, 0.62), 17.0],
 }
@@ -797,7 +797,10 @@ func _inner_light(what: String, it: Transform3D) -> void:
 	low.distance_fade_enabled = true
 	low.distance_fade_begin = 300.0
 	add_child(low)
-	low.look_at_from_position(it * Vector3(-2.4, 1.9, -2.2), it * Vector3(0, 0.8, 0))
+	if what == "wonder_sleeper":      # he lies low
+		low.look_at_from_position(it * Vector3(-1.9, 1.25, -1.7), it * Vector3(-0.25, 0.10, -0.05))
+	else:
+		low.look_at_from_position(it * Vector3(-2.4, 1.9, -2.2), it * Vector3(0, 0.8, 0))
 	_by_hour.append([low, float(INNER[what][3]), 0.0])
 
 

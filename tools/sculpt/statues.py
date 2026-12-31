@@ -298,18 +298,21 @@ def sleeper():
     """Verdant vale: a knight who lay down on a hill, one hand on the sword, and has been grown over. The hill is his now.
     (Wooden effigy of a knight, Southwark Cathedral, about 1280, scanned by nate_sid.)"""
     P, I = weld(*read(fetch("6f7006f3cf5649f5b5b221ba5c0c9f4a"))); P = P - P.min(0)
-    x, y, z = P.T; ok = (x > 1.32) & (x < 18.1) & (z > .72 + .033 * x) & (y < 4.05) & (y > 1.50 + .010 * x) & (z < 4.9 + .035 * x)      # him alone, without the niche and the slab
+    x, y, z = P.T; ok = (x > 1.32) & (x < 18.1) & (z > .72 + .033 * x + .75 * ss(2.9, 1.9, x)) & (y < 4.05) & (y > 1.50 + .010 * x) & (z < 4.9 + .035 * x)      # him alone, without the niche and the slab
     P, I = tidy(P, I[ok[I].all(1)]); P = P - [9.6, 1.40, 3.0]; P[:, 1] -= .010 * (P[:, 0] + 9.6)
-    P = crisp(P / 9.6, I, 1.5) * 9.6; P[:, 1] *= 1.22
+    P = crisp(P / 9.6, I, .75) * 9.6; P[:, 1] *= 1.22
+    # His head is turned a little to whoever comes, and a little larger than life.
+    m = ss(-4.9, -5.9, P[:, 0]); at = np.array([-5.6, 1.1, .1]); a = .30 * m; k = (1 + .24 * m)[:, None]; Q = (P - at) * k; c, s_ = np.cos(a), np.sin(a)
+    P = np.stack([Q[:, 0], Q[:, 1] * c - Q[:, 2] * s_, Q[:, 2] * c + Q[:, 1] * s_], -1) + at + np.array([0, .35, 0]) * m[:, None]
     # The hill under him, which also closes his back where nobody ever scanned him: just below his skin, and falling away on every side.
     h = .07; lo = np.array([-14., -9.]); n = (np.array([28., 17.]) / h).astype(int); k = ((P[:, [0, 2]] - lo) / h).astype(int)
     H = np.full(n, -9.); np.maximum.at(H, (k[:, 0], k[:, 1]), P[:, 1])
-    hole = H < -8; out = nd.distance_transform_edt(hole) * h; F = np.where(hole, 0., H); under = np.minimum(nd.minimum_filter(F, 5), nd.gaussian_filter(F, 1.5)) - .06
+    hole = H < -8; out = nd.distance_transform_edt(hole) * h; F = np.where(hole, 0., H); under = nd.gaussian_filter(np.minimum(nd.minimum_filter(F, 9), nd.gaussian_filter(F, 1.5)), 1.5) - .10
     rng = np.random.default_rng(3); lump = sum(nd.gaussian_filter(rng.standard_normal(n), q, mode='wrap') * q * m for q, m in ((6, .4), (16, .8), (34, 1.3)))
     base = lump * .5 * ss(0, 2., out) - .16 * nd.gaussian_filter(out, 10.) ** 1.7
     # Up against his back the turf stands high.
     tall = H > .75; has = np.flatnonzero(tall.any(1)); z0 = np.array([np.flatnonzero(tall[q])[0] for q in has]); top = np.array([H[q, z:z + 15].max() for q, z in zip(has, z0)])
-    z0 = nd.gaussian_filter1d(nd.maximum_filter1d(z0, 9).astype(float), 3.); top = nd.gaussian_filter1d(nd.minimum_filter1d(top, 9), 4.) - .10; all_ = np.arange(n[0]); z0 = np.interp(all_, has, z0)[:, None]; top = np.interp(all_, has, top)[:, None]
+    z0 = nd.gaussian_filter1d(nd.maximum_filter1d(z0, 9).astype(float), 3.); top = nd.gaussian_filter1d(nd.minimum_filter1d(top, 15), 5.) - .10; all_ = np.arange(n[0]); z0 = np.interp(all_, has, z0)[:, None]; top = np.interp(all_, has, top)[:, None]
     away = (z0 + 3 - np.arange(n[1])[None]) * h; ends = np.maximum(np.maximum(has[0] - all_, all_ - has[-1]), 0)[:, None] * h
     bank = top * ss(2.9, .3, away) * ss(-.25, .12, away) * ss(1.6, 0., ends)
     H = np.where(away > 0, np.minimum(np.where(hole, 9., under), base + bank), np.where(hole, base, under)); H = np.where(hole & (away > .2), nd.gaussian_filter(H, 2.), H)
