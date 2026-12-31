@@ -23,9 +23,13 @@ void fragment() {
 	gold += vec3(1.0, 0.85, 0.35) * smoothstep(0.10, 0.0, abs(length(e / vec2(0.56, narrow)) - 1.10)) * 0.35;      // a bright rim about the slot
 	vec3 skin = vec3(0.035, 0.040, 0.018) * (0.6 + 0.8 * sn_noise(d.xy * 14.0 + d.z * 5.0));
 	float fleck = smoothstep(0.62, 0.72, sn_noise(d.xy * 9.0 + 4.0));
+	float lid = smoothstep(0.30, 0.36, d.y - 0.22 * d.x * d.x + 0.05 * sn_noise(vec2(d.x * 7.0, 2.0)));      // a heavy lid hangs over it, and one lies under
+	lid = max(lid, smoothstep(-0.56, -0.62, d.y + 0.15 * d.x * d.x));
+	iris *= 1.0 - lid;
+	gold *= mix(1.0, 0.35, smoothstep(0.02, 0.32, d.y));      // in its shade
 	vec3 c = mix(skin, gold * (1.0 - 0.45 * fleck), iris) * (1.0 - slot * iris);
 	ALBEDO = c * 0.6;
-	EMISSION = gold * iris * (1.0 - slot) * (1.0 - 0.5 * fleck) * 0.55;
-	ROUGHNESS = 0.10;
+	EMISSION = gold * iris * (1.0 - slot) * (1.0 - 0.5 * fleck) * 0.34;
+	ROUGHNESS = mix(0.10, 0.8, lid);
 	SPECULAR = 0.6;
 }

@@ -308,6 +308,15 @@ Tests of this state: trails baked (VERSION 28), open_land_test PASS, wonders_tes
 Second land, Stonehorn Rise, begun (still to do: the stream looks woven, blotches on the great door, a plain dark foreground, a pale sky): OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
 Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
 
+- **All eight lands have a sight of their own (`OWN`), Dec 31 evening UTC. Work goes on until each has 9 of 10 from a fresh critic (Noah).**
+  Weeper (first land), smith king, mammoth's bones, toad, troll, sleeper, lion, burning horse: from free museum scans, `tools/sculpt/statues.py` (makers in `models/beyond/CREDITS.md`).
+  - Bake: `GODOT=... bash tools/sculpt/bake_monuments.sh --wonders fen_toad`. Preview: `python3 tools/sculpt/statues.py fen_toad out.png`. The bake keeps x and turns z round: a scan's front (+z) is -z in the game.
+  - A smooth ball added to a sculpt is thinned away by the bake. The toad's eyes are therefore put in by `_wake` (`toad_eye.gdshader`).
+  - Sharpened scans (`crisp`) do not thin out into a light collision shape by themselves: `_shape` in bake_monuments.gd then gathers corners into cells.
+  - Look at a giant from the walker's height first: from below the toad was only a chin until it was bent down over the way.
+  - Scale is told by known things beside it: oaks on the sleeper (`_spring`), rows of arches in the king's steps (`monument.gdshader`, `molten`), windows, birds.
+  - The Wall's far side seemed to hang in the air where the haze before it was brighter than its foot: `the_wall.gd` now gives it `foot_*` haze outside too.
+
 - **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants
   very different from each other (being, pose, material, scale, what it does).** Plan for the first land, from 7 to 9 (metres ahead / to the right of its gate):
   - Depth: only the ridge from 200 to 480 m closes the view; behind it, at a bearing of 0.20 to 0.30, lies a low basin with a lake to 1,600 m and mountains of 150 to 450 m behind.

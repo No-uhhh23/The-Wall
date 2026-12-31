@@ -450,6 +450,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			# Match the ground, a touch brighter and greener so tufts read.
 			col = g.lightened(0.12).lerp(Color(0.44, 0.56, 0.28), 0.15)
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
+			if b == B.VALE:      # green right up to the gate, whatever earth lies under it
+				col = col.lerp(Color(0.27, 0.46, 0.13), 0.65)
 			if b == B.SHIMMER:
 				col = Color(0.60, 0.58, 0.62).lerp(Color(0.77, 0.71, 0.75), rng.randf())   # silver sage, gone to seed
 			elif b == B.BADLANDS or b == B.ASHEN:

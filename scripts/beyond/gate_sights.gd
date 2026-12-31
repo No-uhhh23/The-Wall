@@ -894,13 +894,13 @@ func _wake(pieces: Array) -> void:
 		return
 	var it: Transform3D = pieces[0][1]
 	var ball := SphereMesh.new()
-	ball.radius = 0.118
-	ball.height = 0.236
+	ball.radius = 0.108
+	ball.height = 0.216
 	ball.radial_segments = 48
 	ball.rings = 24
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/toad_eye.gdshader")
-	for q: Array in [[Vector3(-0.040, 0.385, -0.905), 0.22], [Vector3(0.375, 0.400, -0.895), -0.22]]:
+	for q: Array in [[Vector3(-0.030, 0.378, -0.880), 0.22], [Vector3(0.362, 0.390, -0.870), -0.22]]:
 		var eye := MeshInstance3D.new()
 		eye.name = "Eye"
 		eye.mesh = ball
