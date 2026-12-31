@@ -6,6 +6,25 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
+
+- Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
+  grass edge, floating boulders and a black wedge in the minimap at the far east end).
+- **The brow**: the turf rolls over the brink and hangs down the rock in torn tongues with earth along its edge.
+  `ReachShape.brow / brow_drop / brow_out` give its shape; `bake_reach.gd` `_brow()` bakes it onto the rock's own triangles
+  (meta "brow" of each piece); `scenes/outpost/materials/brink_brow.gdshader` paints and tears it. The rock starts right under
+  the turf and is stained with earth at the top (vertex colour). Grass and the solid ground go down with it.
+- **The cliff under the town** has the same rock and turf now (`land/town_0..4.res`, node group `town_cliff`); before it
+  was the far landscape's smeared picture. `ClimbTrail` hides it while the intro's climb stands, which has its own face.
+  It stays back behind the falls at x 140. Bake: `for s in west east town; ...` (see `bake_reach.gd`).
+- **Far ends** (|x| > 2164): crumbled edge, rubble at the Wall's foot (`Reach.crags_of`), fallen rock never past the brink.
+  The floating boulders were blocks in the carved Wall's own mesh: `tools/wall/trim_tips.gd` takes them out, and
+  `bake_all.sh` now runs it last.
+- `CliffVista._rim_z` lies behind the brink everywhere (it stuck out as a smeared shelf at x 300 to 370); if you move the
+  brink, check that again. `TERRAIN_VERSION` 8.
+- **Minimap**: shows the neighbouring sheet across the town's border (`beside`), and mirrors its last strip past a sheet's end.
+- Tests: reach, cliff_safe, climb_course (run), under_town, town_map_shots. Not timed on a real graphics card.
+
 ## Round hills beyond (Dec 31, thread "Build the new giant fissure")
 
 - Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
@@ -16,6 +35,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   what the passes are cut into.
 - `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
 - `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
 ## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
 
 - Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
@@ -1122,6 +1142,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody blocks a doorway (Noah, Dec 31). `scripts/outpost/town/doors/door_way.gd`, asked by DoorKeeper five times a second: whoever is
+  in a doorway (any TownDoor) the player walks at goes out of it and to one side (`Adventurer.make_way`, which goes before their brain),
+  waits, then carries on; nobody lingers in one; where there is no room, or they can't move, the two brush past after 0.6 s.
+  `look.resting` means off camera, not asleep. Test: `tests/doorway_free_test.gd` (25 s; also that Q takes the red lock-on mark away).
 - Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
   (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
   walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.

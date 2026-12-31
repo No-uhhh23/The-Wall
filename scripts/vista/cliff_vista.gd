@@ -33,7 +33,7 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 7
+const TERRAIN_VERSION := 8
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -221,7 +221,8 @@ func _make_noise() -> void:
 const TIP := 2236.0
 func _rim_z(ax: float) -> float:
 	var u := clampf((ax - plateau_half_width) / (TIP - plateau_half_width), 0.0, 1.0)
-	return -plateau_depth * pow(u, 1.9) - 55.0 * smoothstep(290.0, 520.0, ax) * (1.0 - smoothstep(0.6, 1.0, u))
+	return -plateau_depth * pow(u, 1.9) - 55.0 * smoothstep(276.0, 420.0, ax) * (1.0 - smoothstep(0.6, 1.0, u)) \
+		- 11.0 * smoothstep(2115.0, 2155.0, ax) * (1.0 - smoothstep(2216.0, TIP, ax))      # (the brink bites in to x 350 and at the ends: this must stay behind it)
 
 
 func _rim(x: float, z: float) -> Vector2:

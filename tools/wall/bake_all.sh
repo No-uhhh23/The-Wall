@@ -8,3 +8,4 @@ grep -i error "$D/dump.log" | head
 python3 tools/wall/carve_foot.py "$D" & python3 tools/wall/carve_foot.py "$D" high & wait
 python3 tools/wall/carve_foot.py "$D" wing & python3 tools/wall/carve_foot.py "$D" wing high & wait
 run res://tools/wall/pack_foot.gd -- "$D" & run res://tools/wall/pack_foot.gd -- "$D" wing & run res://tools/wall/bake_wings.gd & wait
+run res://tools/wall/trim_tips.gd
