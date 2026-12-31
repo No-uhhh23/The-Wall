@@ -6,14 +6,17 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
-## IN PROGRESS, not merged: round hills beyond (Dec 31, thread "Build the new giant fissure")
-- Noah: "see how grassy hills are geometric? we should see if we can round these". Cause: the 4 m height grid bends too sharply.
-- `BeyondWorldGen._round_row` (4 passes, after `_find_arrivals`, VERSION 26) spreads the bends on green ground; sharp bends
-  (over 0.25) fell from 31% to 5%. Costs 2.5 s, once, when the land is first made. `BeyondLandmarks.STANDS` keeps the sites where they were.
-- Left: rounding fills the narrow ways through again (6 walled-in spots, `--mend` never ends). Call `_carve_passes()` once more
-  after the rounding, then `bake_beyond_passes.py --mend`, `trails_test -- --bake --no-mobs`, open_land, trails, secrets, wonders
-  tests, playtest, pictures. The land outside the squares (`BeyondRim`, 8 m grid) is not rounded yet.
-- The fissure's first shape waits in `/mnt/project-files/giant-fissure/wip-fissure.bundle` (branch wip-fissure, on d194c5c).
+## Round hills beyond (Dec 31, thread "Build the new giant fissure")
+
+- Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
+- `BeyondWorldGen._round_row` (4 passes after `_break_row`, VERSION 26) spreads the bends on green ground; rock, snow, ash and
+  steep faces keep their edges. Bends over 0.25 fell from 31% to about 7% there. `BeyondRim._round_row` does it outside the squares.
+  Costs a few seconds, once, when the land is first made; nothing while playing.
+- The order is now: break, round, `_cut_ways()` (passes, places, wave, castles), arrivals. So `generate(false)` is exactly
+  what the passes are cut into.
+- `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
+- `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
 ## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
 
 - Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.
