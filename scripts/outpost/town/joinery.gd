@@ -8,6 +8,7 @@ extends RefCounted
 ## is wanted, which costs a fraction of drawing it: a town has some 200 chairs.
 
 const SOLID := TownMesh.SOLID_WOOD
+const OldWood := preload("res://scripts/outpost/town/old_wood.gd")
 
 static var _pieces := {}      # key -> {material: {v, n, uv}}
 static var _lock := Mutex.new()   # a castle may be drawn on a worker
@@ -74,6 +75,8 @@ static func beam(tm: TownMesh, a: Vector3, b: Vector3, wide: float, thick: float
 ## beam() along any path. Returns its rings (8 corners each), so that whatever is
 ## tied round it can follow the wood (girdle, wind, collar, skin).
 static func sweep(tm: TownMesh, pts: PackedVector3Array, wide: float, thick: float, mat: String, seed_value: int, o := {}) -> Array:
+	if not tm.aged.is_empty() and TownMats.is_grain(mat):
+		return OldWood.sweep(tm, pts, wide, thick, mat, seed_value, o)
 	var r := dice(seed_value)
 	var rings := []
 	var small := minf(wide, thick)

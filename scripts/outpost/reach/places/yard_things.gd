@@ -324,7 +324,7 @@ static func hang(root: Node3D, at: Transform3D, seed_value: int) -> void:
 		_airy = (TownMats.get_mat("canvas") as ShaderMaterial).duplicate()
 		_airy.set_shader_parameter("billow", 1.35)
 		_airy.set_shader_parameter("through", 1.0)      # or every ripple that turns from the sun goes black
-		_airy.set_shader_parameter("fresh", 0.45)      # washed: fainter stains
+		_airy.set_shader_parameter("soiled", 1.0)
 	_airy.set_shader_parameter("billow_line", (at.basis * (((LINE[1] - LINE[0]) as Vector3) * Vector3(1, 0, 1))).normalized())
 	var mi := tm.commit(root, "Sails")
 	mi.extra_cull_margin = 2.0

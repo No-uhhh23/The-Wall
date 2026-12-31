@@ -341,6 +341,13 @@ const FOLIAGE := {
 	"hedge": [Color(0.26, 0.44, 0.22), Color(0.5, 0.62, 0.3)],
 }
 
+const WEATHERED := {
+	"weathered": {},
+	"weathered_dark": {"core": Color(0.30, 0.205, 0.14), "silver": Color(0.40, 0.365, 0.32), "age": 0.85},
+	"weathered_new": {"core": Color(0.47, 0.36, 0.245), "silver": Color(0.52, 0.475, 0.40), "age": 0.6},      # put in a few winters ago
+	"weathered_red": {"paint": Color(0.33, 0.125, 0.095, 0.9)},
+}
+
 static var _cache := {}
 
 
@@ -475,6 +482,12 @@ static func get_mat(key: String) -> Material:
 			pm.set_shader_parameter("glow", Color(0.62, 0.42, 0.2))
 			pm.set_shader_parameter("glow_strength", 0.45)
 		m = pm
+	elif WEATHERED.has(key):      # TownMesh.weather()
+		var wm := ShaderMaterial.new()
+		wm.shader = load("res://art/shaders/weathered_wood.gdshader")
+		for k: String in WEATHERED[key]:
+			wm.set_shader_parameter(k, WEATHERED[key][k])
+		m = wm
 	elif key == "log_end":      # a trunk's sawn face (Kit.trunk)
 		var lm := ShaderMaterial.new()
 		lm.shader = load("res://art/shaders/log_end.gdshader")
@@ -705,7 +718,7 @@ static func carve(m: ShaderMaterial, d: Array) -> void:
 
 ## Wooden surfaces whose grain should follow a beam or post (see TownMesh.box).
 static func is_grain(key: String) -> bool:
-	return SURFACES.has(key) and SURFACES[key][0] == P.PLANKS and not key.begins_with("boards") and not key.begins_with("floor")
+	return WEATHERED.has(key) or SURFACES.has(key) and SURFACES[key][0] == P.PLANKS and not key.begins_with("boards") and not key.begins_with("floor")
 
 
 static func is_cut(key: String) -> bool:

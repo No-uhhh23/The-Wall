@@ -31,6 +31,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
 - `Shipwright.hull` takes `beams`: woods to pick each rib from.
 - Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- **Old wood (Dec 31).** Noah: "everything looks too perfect. give it character. have the wood be rough, the fence posts be
+  worn. it should look old. the colors should not be so clean". `tm.weather()` before drawing (and `tm.weather(false)` after)
+  turns all timber into `weathered_wood.gdshader` (silvered, split, mossy, water-stained; `ground_y` per mesh = mud at the
+  foot), beams and boards into `old_wood.gd` (hewn by eye, chipped, some broken off), poles crooked with worn tops, crates
+  and barrels battered, iron rusty. On in the shipyard and the ship only so far: any other place takes that one line.
+  Costs about 1.5 times the triangles there. Sails: `soiled` in `market_cloth.gdshader` (stains, holes, mends).
 - Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
 
 ## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")

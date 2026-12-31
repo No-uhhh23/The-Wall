@@ -111,7 +111,17 @@ var _dyed := ""          # the cloth drawn last, and its dye
 var _dye := Color.WHITE
 
 
+## What is drawn from here on has stood outside for a lifetime: its wood grey, split and mossy (weathered_wood.gdshader),
+## its beams, boards and poles rough hewn and broken (old_wood.gd, Kit.limb), its iron rusted. Pass false to stop.
+func weather(on := true) -> void:
+	aged = AGED if on else {}
+const AGED := {"timber": "weathered_dark", "timber_old": "weathered", "timber_fresh": "weathered_new", "wood": "weathered", "wood_dark": "weathered_dark", "pole_grey": "weathered", "log": "weathered_new",
+	"paint_red": "weathered_red", "paint_ochre": "weathered", "paint_cream": "weathered_new", "iron": "iron_rust"}
+var aged := {}
+
+
 func _surf(mat: String) -> Dictionary:
+	mat = aged.get(mat, mat)
 	_last_key = mat
 	if not _surfaces.has(mat):
 		_surfaces[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
@@ -704,7 +714,7 @@ func commit_stones(parent: Node, node_name: String, see_to: float) -> void:
 
 ## Shaders whose surfaces can share one shadow: opaque, one-sided, standing still.
 const SOLID := ["town_surface", "town_surfaces", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass", "wares",
-	"great_bark", "heart_bark", "rock_prop_pbr", "cave_rock"]
+	"great_bark", "weathered_wood", "log_end", "heart_bark", "rock_prop_pbr", "cave_rock"]
 
 static func _is_solid(m: Material) -> bool:
 	return m is ShaderMaterial and m.shader != null and m.shader.resource_path.get_file().get_basename() in SOLID
