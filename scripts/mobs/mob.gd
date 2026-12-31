@@ -19,6 +19,7 @@ extends CharacterBody3D
 signal damaged(amount: float, source: Node)
 signal died(mob: Mob)
 signal attack_landed(target: Node, amount: float)
+signal attack_began(attack: Dictionary)
 
 enum State { IDLE, WANDER, ALERT, CHASE, ATTACK, STAGGER, RETURN, DEAD }
 const STATE_NAMES := ["idle", "wander", "alert", "chase", "attack", "stagger", "return", "dead"]
@@ -48,6 +49,8 @@ var ground_height: Callable
 var corpse_time := 8.0
 ## Off = the mob only does what it is told (gallery, cutscenes, tests).
 var ai_enabled := true
+## The other player's game leads it, and here it is only shown (scripts/net/friend_mob.gd).
+var afar := false
 ## Guards (castle garrisons) hold their post instead of wandering, so archers
 ## stay up on the walls until something comes for them.
 var stay_put := false
@@ -1256,6 +1259,7 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 		MobFx.rattle(self, float(a.windup))
 	if def.get("hushed", false) and a.anim == "dive" and _valid_target(target):
 		MobFx.wing_shadow(_fx_root(), target, _ground_y, float(def.shape.span) * rig.size, float(a.windup) + float(a.strike))
+	attack_began.emit(a)
 
 
 ## Runs the attack timeline. Returns the velocity the mob wants this frame.
@@ -2122,7 +2126,7 @@ func _blink(_a: Dictionary) -> void:
 ## A player looks where the camera does, anybody else where they face.
 func _looks_at_me(who: Node3D) -> bool:
 	var ahead := -who.global_basis.z
-	var cam := get_viewport().get_camera_3d() if who.is_in_group("players") else null
+	var cam := get_viewport().get_camera_3d() if who.is_in_group("players") and not who.is_in_group("friends") else null
 	if cam:
 		ahead = -cam.global_basis.z
 	return _flat(ahead).normalized().dot(_flat(global_position - who.global_position).normalized()) > 0.80

@@ -1,10 +1,11 @@
 extends Adventurer
 ## The other player's body, as it is seen here (Together). It walks where they walk, a tenth of a second later, and
 ## strikes when they strike, but it decides nothing: no brain, no feeling for walls, and nothing here can hurt it or
-## be hurt by it (Combat.DOWN, Combat.AFAR). Townspeople step round it and doors open for it.
+## be hurt by it (Combat.AFAR). Townspeople step round it, doors open for it, and beyond the Wall monsters go for it
+## (whether they hurt it is settled in its own game).
 ##
 ## The numbers of a state, as sent (look_at_me) and read (moved):
-##   [msec, place, position, yaw, velocity, flags, mount id, mount position, mount yaw, aim point, gate they came by]
+##   [msec, place, position, yaw, velocity, flags, mount id, mount position, mount yaw, aim point, gate they came by, share of health]
 
 const SCENE := preload("res://scenes/characters/adventurer.tscn")
 const FriendMount := preload("res://scripts/net/friend_mount.gd")
@@ -27,6 +28,9 @@ const RIDES := 128
 const FLIES := 256
 const CLIMBS := 512
 const HIDDEN := 1024
+const DOWN := 2048
+const HELPS := 4096
+const UNSEEN := 8192
 
 var _states: Array = []      # the last few, oldest first, checked
 var _behind := INF           # msec between their clock and this one, at its quickest
@@ -34,6 +38,8 @@ var _wear := {}
 var _fighter_: Combatant
 var _animal: FriendMount
 var _whole := false          # built and dressed
+var life := 1.0              # share of their health
+var _knees := ""             # the pose they are down on their knees in
 var _tag: Label3D
 var _roll := Vector3.ZERO
 var _roll_t := 0.0
@@ -52,6 +58,10 @@ static func look_at_me(me: Adventurer, scene: Node, place: int) -> Array:
 		flags |= DEAD
 	if not me.visible or (me.look and not me.look.visible):
 		flags |= HIDDEN
+	if c and c.state == Combatant.State.YIELD and c.begging:
+		flags |= DOWN if me.has_meta(Combat.DOWN) else HELPS
+	if me.has_meta(Combat.DOWN) or not me.is_in_group("players"):
+		flags |= UNSEEN
 	var aim: Variant = null
 	if c and not c.arms_away():
 		flags |= ARMED
@@ -62,6 +72,7 @@ static func look_at_me(me: Adventurer, scene: Node, place: int) -> Array:
 			aim = c.aim_point
 	var out := [Time.get_ticks_msec(), place, me.global_position, me.rotation.y, me.velocity, flags, "", Vector3.ZERO, 0.0, aim, ""]
 	var m := scene.get_node_or_null("Mount") as Mount
+	out.append(c.health.ratio() if c else 1.0)
 	if m and m.is_inside_tree():
 		out[6] = String(m.info.get("id", ""))
 		out[7] = m.global_position
@@ -128,6 +139,7 @@ func _ready() -> void:
 		remove_child(brain)
 		brain.queue_free()
 	_fighter_ = Combat.combatant_of(self)
+	_fighter_.health.regen_per_second = 0.0
 	_tag = Label3D.new()
 	_tag.text = display_name
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -198,7 +210,7 @@ func wear(worn: Dictionary) -> void:
 # ------------------------------------------------------------------ what comes in
 
 static func _sound(s: Array) -> bool:
-	return s.size() == 11 and s[0] is int and s[2] is Vector3 and s[2].is_finite() and s[3] is float and is_finite(s[3]) \
+	return s.size() == 12 and s[11] is float and is_finite(s[11]) and s[0] is int and s[2] is Vector3 and s[2].is_finite() and s[3] is float and is_finite(s[3]) \
 		and s[4] is Vector3 and s[4].is_finite() and s[5] is int and s[6] is String and s[7] is Vector3 and s[7].is_finite() \
 		and s[8] is float and is_finite(s[8]) and (s[9] == null or (s[9] is Vector3 and s[9].is_finite()))
 
@@ -270,6 +282,11 @@ func _physics_process(delta: float) -> void:
 	elif has_meta(&"planted"):
 		remove_meta(&"planted")
 	in_safe_zone = flags & ARMED == 0
+	life = clampf(b[11], 0.0, 1.0)
+	if flags & (UNSEEN | DEAD | HIDDEN) or b[1] != 2:      # no monster goes for them now
+		set_meta(Combat.DOWN, true)
+	elif has_meta(Combat.DOWN):
+		remove_meta(Combat.DOWN)
 	_fight(flags, b[9])
 	_ride(b, flags)
 	if jumped or not visible:
@@ -290,6 +307,10 @@ func _fight(flags: int, aim: Variant) -> void:
 	if aim is Vector3:
 		_fighter_.aim_point = aim
 	var dead := flags & DEAD != 0
+	var knees := "" if dead else ("downed" if flags & DOWN else ("helps" if flags & HELPS else ""))
+	if knees != _knees and _whole:
+		_knees = knees
+		_fighter_.kneel(knees != "", knees if knees != "" else "yield")
 	if dead == is_dead():
 		return
 	# Only the picture of it: no pack is lost and nobody is told (Combat.on_death), that happened in their own game.
@@ -299,6 +320,11 @@ func _fight(flags: int, aim: Variant) -> void:
 		_fighter_._set_pose(CombatMoves.pose("fallen"), 9.0)
 	else:
 		_fighter_._on_revived()
+
+
+## On their knees, and waiting for a hand.
+func is_down() -> bool:
+	return _knees == "downed"
 
 
 func _ride(s: Array, flags: int) -> void:
