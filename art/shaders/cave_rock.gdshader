@@ -106,24 +106,20 @@ void fragment() {
 	Skin s;
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
-#ifdef GATE
-		float was = flow * v_w.b;      // where it was dripstone, the worked stone keeps its colour
-		flow *= 1.0 - 0.72 * smoothstep(0.35, 0.65, v_w.b + (mid.r - 0.5) * 0.4);      // (it still shows through in places: one stone)
-#endif
+		float was = flow * v_w.b;      // round a gate the hard stone shows through the dripstone, and keeps its colour
+		flow *= 1.0 - 0.80 * smoothstep(0.25, 0.75, v_w.b + (mid.r - 0.5) * 0.5);
 		if (flow < 0.99) {
 			s = wall(v_p, lod, n, real, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
 			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, real, PALE, 3.7), pale);
 			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
 			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, real, MOSSY, 2.9), moss);
+			if (was > 0.01) s.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(0.5, 0.5, FLOW), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, was * 0.8);
 		}
 		if (flow > 0.01) {
 			Skin f = wall(v_p, lod, n, real, FLOW, 3.4);
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
-#ifdef GATE
-		s.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(0.5, 0.5, FLOW), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, was * 0.8);
-#endif
 	}
 	if (fl > 0.01) {
 		Skin g = floor_of(v_p.xz / 2.7, dx.xz / 2.7, dy.xz / 2.7, GRIT);

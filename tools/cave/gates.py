@@ -48,7 +48,7 @@ SIGNS = {      # lines in a square of -1..1, y up
     'mirefen_shallows': [[(x, -.9), (x + b, .5)] for x, b in ((-.3, -.15), (.05, .02), (.4, .2))] + [[(x + d, .5), (x + d, .9)] for x in (-.45, .07, .6) for d in (-.06, .06)] + [wave(-.72, 2)],
     'sunken_fen': [circle(0, .2, .5, 200, 520), wave(-.25), wave(-.52), wave(-.8)],
     'sunscar_mesa': [circle(0, 0, .36)] + turn([[(0, .5), (0, .95)]], 12),
-    'redrock_canyon': flip([[(.95, .8), (.5, .8), (.42, .35), (.28, .3), (.25, -.3), (.12, -.35), (.1, -.9)], [(.7, .5), (.95, .5)], [(.5, 0), (.95, 0)], [(.35, -.6), (.95, -.6)]]),
+    'redrock_canyon': flip([[(.98, .6), (.42, .6), (.3, -.05), (.52, -.12), (.34, -.85)]]) + [[(0, .5), (.12, .2), (-.1, -.15), (.1, -.5), (-.05, -.85)]],
     'ashen_verge': [[(0, -.9), (-.5, -.6), (-.62, -.1), (-.3, .3), (-.28, .75), (.05, .4), (.12, .95), (.42, .45), (.6, 0), (.48, -.6), (0, -.9)], [(0, -.65), (-.2, -.35), (0, .05), (.2, -.35), (0, -.65)]],
     'cinder_hollow': flip([[(0, .55), (.42, .45), (.5, .05), (.3, -.25), (.24, -.75), (0, -.8)], circle(.21, .08, .13), [(.42, .45), (.75, .65), (.8, .98)]]) + [[(0, -.12), (.06, -.28), (-.06, -.28), (0, -.12)]],
     'shimmer_glade': [[(0, .98), (.32, .3), (.2, -.9), (-.2, -.9), (-.32, .3), (0, .98)], [(-.32, .3), (0, .12), (.32, .3)], [(0, .12), (0, -.9)]] + flip([[(.4, -.1), (.7, .3), (.85, -.2), (.6, -.9), (.3, -.9)]]),
@@ -153,7 +153,7 @@ def paint(doors, only=None):
 
 def one(q):
     if q is None:      # the passages: only the pick, 4 by 3 metres that tile
-        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 2.6 + (n - .5) * .5; return encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True)
+        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 2.2 + (n - .5) * .5; q = encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True); q[..., 2] = 128 + (q[..., 2] - 128.) * .3; return q      # (as slopes only: dark, they were a rash of dashes)
     return encode(*height(*q))
 
 
@@ -201,9 +201,10 @@ def sheet(i, door, A, loose=False):
     if loose: deep = deep[::3]; face = face[::4]; arc = arc[::2]
     e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
     E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
-    R = .10 + .30 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5; E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
+    chip = np.clip(vn(U * 1.7 + k, V * 1.7, k + 5) * 2.6 - .35, 0, 1) * np.where(V < SPRING - .3, 1., .22)      # pieces knocked off the edge, fist to head size
+    R = .10 + .30 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5 + .52 * chip; E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
     # nothing here was ever true: the way leans, narrows and swells
-    wob = .10 * vn(U * .45 + k, V * .45, W * .25) + .05 * vn(U * 1.3, V * 1.3 + k, W * .7); dug = ss(-.2, -1.2, W); hew = dug * (.13 * vn(U * .8, V * .8 + k, W * .75) + .10 * np.abs(vn(U * 1.7 + k, V * 1.7, W * 1.5)) + .22 * ss(-2., -9., W) * vn(U * .5, V * .5, W * .4 + k))
+    wob = .15 * vn(U * .45 + k, V * .45, W * .25) + .05 * vn(U * 1.3, V * 1.3 + k, W * .7); dug = ss(-.2, -1.2, W); hew = dug * (.13 * vn(U * .8, V * .8 + k, W * .75) + .10 * np.abs(vn(U * 1.7 + k, V * 1.7, W * 1.5)) + .22 * ss(-2., -9., W) * vn(U * .5, V * .5, W * .4 + k))
     out = E + wob - hew * 1.1 + .06 * dug; bend = [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., W)
     u, v = U + NX * out + bend, V + NY * out
     # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
@@ -227,7 +228,7 @@ def sheet(i, door, A, loose=False):
     if loose: return P, T
     # the passage's own floor, trodden hollow; it runs out under the ground before the gate
     fw = np.r_[np.linspace(-DEEP, -1, 24), np.linspace(-.7, 1.0, 7)]; fu = np.linspace(-1, 1, 13); FU, FW = np.meshgrid(fu * (HW + .45), fw); FU = FU + [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., FW); q = world(FU, np.zeros_like(FU), FW); y = np.array([F.ground(x, z, -5., A[0], A[8], A[7], A[3]) for x, z in q.reshape(-1, 3)[:, [0, 2]]]).reshape(FU.shape)
-    q[..., 1] = y + .05 + .12 * np.abs(np.linspace(-1, 1, 13)) ** 2.5 + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .02 * vn(FU * 3 + k, FW * 3, 8.) - .22 * ss(-.4, .9, FW); idx = np.arange(q[..., 0].size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
+    q[..., 1] = y + .05 + .50 * np.abs(np.linspace(-1, 1, 13)) ** 3.5 * (1 + .8 * vn(FU * .2 + k, FW * .9, 11.)) * ss(.2, -1., FW) + .10 * np.abs(np.linspace(-1, 1, 13)) ** 2.5 + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .02 * vn(FU * 3 + k, FW * 3, 8.) - .22 * ss(-.4, .9, FW); idx = np.arange(q[..., 0].size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
     if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
     N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
     uv2 = np.stack([FW / 4., FU / 3., np.full(FU.shape, 99.), ss(-2.4, -9.5, FW)], -1).reshape(-1, 4)

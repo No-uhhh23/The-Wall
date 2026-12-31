@@ -76,9 +76,14 @@ def main(spp=24, area=None, draft=False):
     W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
     damp = np.array([F.vn(x * .13, y * .13, z * .13, 95) for x, y, z in V]); pool = np.array([layout.dry(A[7], x, z) for x, z in V[:, [0, 2]]]); W[:, 3] = np.clip(np.clip(.45 + .9 * damp, 0, 1) * .75 + np.clip(1.5 - pool, 0, .5) * 2 * (low < 1), 0, 1)
     for i, c in enumerate(A[4]): W[:, 0] = np.maximum(W[:, 0], np.clip(1.6 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[1]) / (c[2] * 1.5), 0, 1) * (1 - W[:, 1]))
+    hard = np.zeros(len(V))
+    for d in p['doors']:      # a gate was hewn where the rock is hard: dripstone gives way some metres round it, raggedly
+        o = np.array(d['out'], float); q = V - d['p']; u = np.abs(q @ [o[2], 0, -o[0]]); k = np.flatnonzero((np.abs(q @ o) < 5) & (u < 9) & (q[:, 1] < 13)); r = np.where(q[k, 1] < gates.SPRING, u[k], np.hypot(u[k], q[k, 1] - gates.SPRING)) - gates.HW
+        r += np.array([1.9 * F.vn(x * .45, y * .45, z * .45, 71) + 1.0 * F.vn(x * 1.3, y * 1.3, z * 1.3, 72) for x, y, z in V[k]]); hard[k] = np.maximum(hard[k], gates.ss(4.6, 2.4, r))
+    W[:, 2] = np.maximum(W[:, 2], hard * (1 - W[:, 1]))      # (on walls; on the ground it is how much it is walked)
     sheets = []
     for (i, d), (P, N_, T_, uv, wk) in zip(here, S):
-        x = model.Part(P, T_, N_); x.W = W[nr:nr + len(P)]; nr += len(P); x.W[:, 1] = np.where(wk > 1.5, 1., x.W[:, 1] * (wk < .5)); x.W[:, 2] = np.minimum(wk, 1.);      # (on a gate: how much the stone is worked)
+        x = model.Part(P, T_, N_); x.W = W[nr:nr + len(P)]; nr += len(P); x.W[:, 1] = np.where(wk > 1.5, 1., x.W[:, 1] * (wk < .5)); x.W[:, 2] = np.where(wk > 1.5, 1., np.maximum(wk, x.W[:, 2]));      # (on a gate: how much the stone is worked)
         x.uv = uv; x.uv[uv[:, 2] == 99, 2] = len(p['doors']); x.door = i; sheets.append(x)
     n = len(V) - sum(len(x[0]) for x in S); V, N, W = V[:n], N[:n], W[:n]
     rock = [model.Part(V, T, N)]; rock[0].W = W; rocky = rock + [x for x in th.parts if x.layer is None]; loose = [x for x in th.parts if x.layer is not None]
@@ -87,6 +92,7 @@ def main(spp=24, area=None, draft=False):
         if not ps: continue
         o = np.cumsum([0] + [len(x.P) for x in ps]); G[nm] = dict(P=np.vstack([x.P for x in ps]), N=np.vstack([x.N for x in ps]), T=np.vstack([x.F + k for x, k in zip(ps, o)]), W=np.vstack([x.W for x in ps]), tint=np.vstack([x.tint for x in ps]), emit=np.concatenate([x.emit for x in ps]), lay=np.concatenate([np.full(len(x.P), x.layer or 0) for x in ps]), stand=np.concatenate([np.full(len(x.P), x.stand_in) for x in ps]))
     if sheets: G['gate'].update(uv=np.vstack([x.uv for x in sheets]), door=np.concatenate([np.full(len(x.P), x.door) for x in sheets]))
+    if 'repaint' in sys.argv: return repaint(G)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
     g = G['rock']; c = np.array(COL['rock']) * (1 - g['W'][:, :1]) + np.array(COL['flow']) * g['W'][:, :1]; c = c * (1 - g['W'][:, 1:2]) + np.array(COL['floor']) * g['W'][:, 1:2]
     add_mesh('rock', g['P'], g['T'], c)
@@ -142,6 +148,18 @@ def write(G, R, D):
     f.close(); json.dump(head, open(OUT + '/head.json', 'w')); print('points', sum(h['v'] for h in head), 'triangles', sum(h['i'] for h in head) // 3, 'pieces', len(head), flush=True)
 
 
+def repaint(G):
+    """What the stone is (flow, ground, worked, damp) written anew into a baked cave.bin whose points have not moved: 2 min instead of 10."""
+    b = np.memmap(OUT + '/cave.bin', np.uint8, 'r+'); at = 0
+    for nm, g in G.items():
+        T = g['T']; T = T[~g['stand'][T[:, 0]]]; c = g['P'][T].mean(1); cell = g['door'][T[:, 0]] if nm == 'gate' else ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
+        for k in np.unique(cell):
+            t = T[cell == k]; u = np.unique(t); n = len(u); assert b[at:at + n * 12].tobytes() == g['P'][u].astype('<f4').tobytes(), 'the points have moved: bake again'
+            if nm != 'things': b[at + n * 24:at + n * 28] = (np.clip(g['W'][u], 0, 1) * 255 + .5).astype(np.uint8).ravel()
+            at += n * (24 + 16 + (16 if nm == 'gate' else 0)) + t.size * 4
+    assert at == len(b); b.flush(); print('repainted')
+
+
 def solid(boxes, A, th):
     """What people bump into: the same rock, coarser, with the big stones and posts."""
     M = [F.mesh(a, b, A, .8) for a, b in boxes]; S = [m[0][m[2]] for m in M] + [P[T] for P, T in th.solid]; S = np.vstack(S).astype('<f4'); S.tofile(OUT + '/solid.f32'); print('solid', len(S), flush=True)
@@ -176,4 +194,4 @@ def pano(q, A, obs, path):
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; main(int(a[0]) if a else 24, [float(v) for v in a[1].split(',')] if len(a) > 1 else None, 'draft' in a)
+    a = [x for x in sys.argv[1:] if x != 'repaint']; main(int(a[0]) if a else 24, [float(v) for v in a[1].split(',')] if len(a) > 1 else None, 'draft' in a)
