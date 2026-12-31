@@ -155,7 +155,8 @@ void fragment() {
 		vec3 wp = (MODEL_MATRIX * vec4(v_p, 1.0)).xyz;
 		WallLook r = wall_look(wp, normalize(mat3(MODEL_MATRIX) * n), v_p.y, vec4(0.268, 0.251, 0.272, clamp(0.45 + 0.3 * s.cav + 0.25 * (mid.g - 0.5), 0.0, 1.0)), length(VERTEX), CAMERA_POSITION_WORLD);
 		// Round the edge it sinks into the dark, so that the way in stands as wide and black in the Wall as ever.
-		float sink = mix(from_town * 0.8, 1.0, smoothstep(-303.0, -298.3, v_p.z + (mid.b - 0.5) * 2.0));
+		// (It lies at the back of the great maw: tools/wall/carve_foot.py makes that as black.)
+		float sink = mix(0.15, 0.015, smoothstep(20.0, 80.0, length(VERTEX)));
 		r.albedo *= sink;
 		r.emission *= sink;
 		v_paint = r.paint;

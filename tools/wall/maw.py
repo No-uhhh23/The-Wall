@@ -35,50 +35,78 @@ def columns(x, y, wide=13., tall=34., k=0):
     return out, 1 - np.minimum(up, .35 + .65 * cross), n
 
 def mass(x, y):
-    """How far the great columns stand out before the face."""
+    """How far the great columns stand out before the face: each column its own depth and its own broken top."""
     i = np.floor((x + .035 * y) / 15.)
-    top = 172. + 56. * (rnd(i, 21) * 2 - 1) - .55 * np.abs(x)
-    side = 1 - ss(42., 104., np.abs(x) + 9. * (rnd(i, 22) - .5))
-    return 31. * side * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
+    top = 186. + 70. * (rnd(i, 21) * 2 - 1) - .45 * np.abs(x)
+    side = 1 - np.where(x > 0, ss(66., 142., x + 14. * (rnd(i, 22) - .5)), ss(54., 80., -x + 6. * (rnd(i, 22) - .5) - .22 * np.clip(y - 40., 0, 200)))      # (to the west is the crack with the altar)
+    own = 1 - .26 * rnd(i, 23)
+    return 33. * side * own * (1 - ss(-34., 30., y - top)) * (1 - .22 * ss(60., 190., y))
 
 def hole_mid(y): return -1. + 5.5 * np.sin(y * .031 + .4) * ss(20., 90., y) + 2.2 * np.abs(((y / 17.) % 2) - 1) * 2 - 2.2
 def hole_half(y):
-    """The opening at the front: broad and low, then drawn up into the crack."""
-    q = np.interp(y, [-10, 0, 14, 34, 56, 78, 96, 112, 130, 160, 230], [21, 22, 26, 29, 25, 18.5, 11, 7, 5.2, 4.2, 3.4])
+    """The opening at the front: broad, widest a third of the way up, then drawn together into the crack."""
+    q = np.interp(y, [-10, 0, 12, 30, 52, 72, 92, 108, 122, 134, 160, 230], [27, 29, 35, 41, 39, 33, 25, 16, 9, 5.5, 4.2, 3.4])
     return q + 1.5 * (np.abs((y / 7.3) % 2 - 1) - .5) * ss(0., 20., y)
 
-# base, tip, thickness, how flat, broken off at (1: whole)
+# The giants. Base (inside the rock beside the opening), tip, thickness, how flat, how much of it still stands.
 SPIKES = [
-    ((-43., 96., 20.), (-5.5, 57., 37.), 12.0, .62, 1.),
-    ((45., 80., 20.), (7.5, 50., 40.), 11.0, .58, 1.),
-    ((-47., 14., 18.), (-8.5, 43., 40.), 10.5, .60, 1.),
-    ((50., 6., 20.), (13.5, 29., 42.), 10.0, .62, 1.),
-    ((-38., 66., 20.), (-10., 74., 34.), 7.5, .7, .55),
-    ((38., 112., 20.), (6., 88., 33.), 8.0, .6, .62),
-    ((40., 40., 18.), (16., 41., 33.), 7.0, .7, .5),
-    ((-33., -8., 30.), (-16.5, 19., 45.), 6.2, .7, 1.),
-    ((34., -8., 32.), (19.5, 13., 47.), 5.6, .7, .8),
-    ((-21., 118., 22.), (-3., 90., 31.), 4.5, .7, 1.),
-    ((-52., -6., 34.), (-38., 12., 46.), 6.0, .8, .7),
-    ((55., -6., 33.), (45., 15., 44.), 6.5, .8, .8),
+    ((-58., 118., 24.), (0., 66., 43.), 19., .6, 1.),
+    ((66., 104., 24.), (9., 58., 45.), 18., .6, 1.),
+    ((-58., 17., 24.), (-6., 47., 45.), 17., .6, 1.),
+    ((74., 4., 24.), (12., 31., 46.), 16., .6, 1.),
+    ((68., 66., 24.), (22., 57., 38.), 12., .65, .62),
+    ((-58., 76., 22.), (-19., 77., 36.), 11., .65, .66),
+    ((-28., 146., 24.), (-5., 98., 37.), 9., .65, 1.),
+    ((28., 150., 24.), (8., 106., 36.), 8.5, .65, .85),
+    ((-48., -16., 30.), (-17., 25., 47.), 10., .65, 1.),
+    ((52., -16., 30.), (23., 19., 48.), 9., .65, 1.),
+    ((-58., -12., 34.), (-37., 21., 49.), 9., .65, .8),
+    ((72., -12., 32.), (47., 25., 48.), 9., .65, .9),
 ]
 
-def spikes(x, y, d, near=6.):
-    best = np.full(x.shape, 99.)
-    for k, (a, b, r, flat, cut) in enumerate(SPIKES):
-        a, b = np.array(a), np.array(b); ax = b - a; L = np.linalg.norm(ax); ax /= L
-        box = (x > min(a[0], b[0]) - r - near) & (x < max(a[0], b[0]) + r + near) & (y > min(a[1], b[1]) - r - near) & (y < max(a[1], b[1]) + r + near)
-        if not box.any(): continue
-        p = np.stack([x[box] - a[0], y[box] - a[1], d[box] - a[2]], -1)
+def _splinters():
+    """Every giant is a sheaf of slabs split off one another, one longer than the next; small ones bristle round the rim."""
+    r = np.random.default_rng(77); made = []
+    for a, b, th, flat, cut in SPIKES:
+        a, b = np.array(a), np.array(b); ax = b - a; L = np.linalg.norm(ax); ax = ax / L
         v = np.cross(ax, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, ax)
+        made.append((a, ax, L, th * .7, th * flat * .7, cut, r.uniform(-.25, .25)))
+        for j in range(8):
+            off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
+            q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
+            made.append((a + off, q / np.linalg.norm(q), L * cut * r.uniform(.42, .9), th * r.uniform(.24, .46), th * flat * r.uniform(.25, .5), 1. if r.random() < .6 else r.uniform(.6, .85), r.uniform(-.4, .4)))
+    for j in range(74):
+        side = 1 if j % 2 else -1
+        y = r.uniform(0., 132.); h = float(hole_half(np.array([y]))[0])
+        if y < 14. and h < 20.: continue
+        a = np.array([side * (h + r.uniform(5., 12.)) + float(hole_mid(np.array([y]))[0]), y + r.uniform(-4., 4.), r.uniform(12., 30.)])
+        up = np.interp(y, [0, 40, 70, 130], [.9, .25, -.35, -1.2]) + r.normal(0, .3)
+        q = np.array([-side, up, r.uniform(.05, .7)]); q /= np.linalg.norm(q)
+        th = r.uniform(1.8, 4.6)
+        made.append((a, q, th * r.uniform(3.6, 5.8), th, th * r.uniform(.4, .75), 1. if r.random() < .6 else r.uniform(.5, .8), r.uniform(-.4, .4)))
+    return made
+SPLINTERS = _splinters()
+
+def spikes(x, y, d, near=5.):
+    best = np.full(x.shape, 99.)
+    lo = np.array([x.min(), y.min(), d.min()]) - near; hi = np.array([x.max(), y.max(), d.max()]) + near
+    for k, (a, ax, L, th, fl, cut, turn) in enumerate(SPLINTERS):
+        b = a + ax * L; m0 = np.minimum(a, b) - th; m1 = np.maximum(a, b) + th
+        if (m1 < lo).any() or (m0 > hi).any(): continue
+        X, Y, Z = x[:, 0, 0], y[0, :, 0], d[0, 0, :]
+        sl = tuple(slice(np.searchsorted(g, m0[e] - near), np.searchsorted(g, m1[e] + near)) for e, g in enumerate((X, Y, Z)))
+        if min(t.stop - t.start for t in sl) <= 0: continue
+        p = np.stack([x[sl] - a[0], y[sl] - a[1], d[sl] - a[2]], -1)
+        v = np.cross(ax, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, ax)
+        v, u = v * np.cos(turn) + u * np.sin(turn), u * np.cos(turn) - v * np.sin(turn)
         t = p @ ax / L; q, w = p @ v, p @ u
-        # split along its length into slabs that end one before another
-        lay = np.floor(q / (r * .42) + .5 + .6 * t); n = lay * 7. + k * 31.
-        end = cut * (1 - .16 * rnd(n, 31) * (np.abs(lay) > 0))
-        size = r * np.maximum(1 - t, 0) ** .82 * (1 - .13 * rnd(n, 32)) + .15
-        step = .07 * r * (np.abs((t * L / (r * .9) + rnd(n, 33)) % 1 - .5) * 2)      # and broken across
-        o = np.maximum(np.maximum(np.abs(q) * 1.0, np.abs(w) / flat), (np.abs(q) + np.abs(w) / flat) * .72) - size + step
-        o = np.maximum(o * .75, (t - end) * L * .8 + (q * .5 + w * .3) * (cut < 1))
-        o = np.maximum(o, -(t + .35) * L)
-        best[box] = np.minimum(best[box], o)
+        thin = np.maximum(1 - t, 0) ** .72
+        # flat faces that meet in edges; the tip lies at one side, as a split stone's does
+        q = q - th * .4 * t * (1 if k % 2 else -1)
+        notch = .10 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3)      # broken across, step by step
+        o = np.maximum(np.abs(q) - th * thin + notch, np.abs(w) - fl * thin + notch * .6)
+        o = np.maximum(o, (np.abs(q) * .7 + np.abs(w) * .7) - (th + fl) * .7 * thin * .86)
+        o = np.maximum(o * .9, (t - cut) * L * .8 + (q * .5 + w * .35) * (cut < 1))
+        o = np.maximum(o, -(t + .1) * L)
+        best[sl] = np.minimum(best[sl], o)
     return best

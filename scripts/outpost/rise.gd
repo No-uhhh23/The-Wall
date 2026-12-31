@@ -125,9 +125,9 @@ static func swell(x: float, z: float) -> float:
 ## How much of the ground is stones that came down from the Wall: 0 turf, 1 scree.
 ## (turf_paint.gdshaderinc has the same sum as tp_scree(): change both together.)
 static func scree(x: float, z: float) -> float:
-	if z > -268.0:
+	if z > -244.0:
 		return 0.0
-	var front := -289.0 + 12.0 * (0.5 + 0.28 * sin(x * 0.19 + 1.1) + 0.22 * sin(x * 0.083 + 2.0)) + 1.6 * sin(x * 0.71) + 0.8 * sin(x * 1.9 + z * 0.7)
+	var front := -289.0 + 25.0 * Rockfall.beside(x) + 12.0 * (0.5 + 0.28 * sin(x * 0.19 + 1.1) + 0.22 * sin(x * 0.083 + 2.0)) + 1.6 * sin(x * 0.71) + 0.8 * sin(x * 1.9 + z * 0.7)
 	return (1.0 - smoothstep(front - 4.0, front + 2.5, z)) * smoothstep(11.5, 16.0, absf(x))
 
 

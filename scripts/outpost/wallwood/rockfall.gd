@@ -13,20 +13,30 @@ const SEE := [420.0, 260.0, 130.0, 60.0]      ## how far each size is drawn
 static var _set := {}
 
 
+## Where the rock stands at x: before the plain face round the fissure, on the great columns (tools/wall/maw.py, mass()).
+static func face(x: float) -> float:
+	return FACE + 27.0 * beside(x)
+
+
+## 1 at the fissure, 0 where the plain Wall begins: sooner to the west, where the crack with the altar is (Secrets).
+static func beside(x: float) -> float:
+	return 1.0 - (smoothstep(66.0, 142.0, x) if x > 0.0 else smoothstep(54.0, 80.0, -x))
+
+
 ## Where it came down, about every 20 m: [[place, size 0..1], ...]. Greatest beside the fissure.
 static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var out: Array = []
-	for hero: Vector2 in [Vector2(-19.5, FACE + 2.5), Vector2(22.0, FACE + 3.0), Vector2(-33.0, FACE + 8.0), Vector2(36.0, FACE + 9.0)]:      # the great ones that came out of the fissure
+	for hero: Vector2 in [Vector2(-53.0, face(53.0) + 3.0), Vector2(57.0, face(57.0) + 3.5), Vector2(-70.0, face(70.0) + 7.0), Vector2(74.0, face(74.0) + 8.0)]:      # the great ones that came out of the fissure
 		if hero.x > x0 and hero.x < x1 and not keep_clear.call(hero, 4.0):
-			out.append([hero, 1.25 if absf(hero.x) < 25.0 else 0.8])
+			out.append([hero, 1.25 if absf(hero.x) < 60.0 else 0.8])
 	var x := x0
 	while x < x1:
-		var beside := 1.0 - smoothstep(20.0, 60.0, absf(x))
+		var beside := 1.0 - smoothstep(60.0, 110.0, absf(x))
 		var size := clampf(rng.randf_range(0.3, 0.8) + 0.4 * beside, 0.0, 1.0)
-		var p := Vector2(x, FACE + rng.randf_range(2.0, 7.5))
-		if absf(x) > 15.5 and out.all(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) > 9.0) and not keep_clear.call(p, 3.0 + size * 4.0):
+		var p := Vector2(x, face(x) + rng.randf_range(2.0, 7.5))
+		if absf(x) > 46.0 and out.all(func(o: Array) -> bool: return (o[0] as Vector2).distance_to(p) > 9.0) and not keep_clear.call(p, 3.0 + size * 4.0):
 			out.append([p, size])
 		x += rng.randf_range(13.0, 27.0) * lerpf(1.0, 0.72, beside)
 	return out
@@ -72,8 +82,8 @@ static func cones(at: Array, keep_clear: Callable) -> Array:
 	for s: Array in at:
 		var c: Vector2 = s[0]
 		for reach: float in [15.0, 12.0, 9.0, 6.0]:
-			if reach < 8.0 + 9.0 * float(s[1]) and not keep_clear.call(Vector2(c.x, FACE + 1.0), reach * 0.8):
-				out.append(Vector3(c.x, FACE + 1.0, reach))
+			if reach < 8.0 + 9.0 * float(s[1]) and not keep_clear.call(Vector2(c.x, face(c.x) + 1.0), reach * 0.8):
+				out.append(Vector3(c.x, face(c.x) + 1.0, reach))
 				break
 	return out
 
@@ -98,13 +108,13 @@ static func build_heaps(parent: Node3D, list: Array, paint: ShaderMaterial, heig
 		var hs := PackedFloat32Array()
 		for j in d:
 			for i in w:
-				hs.append(heap(mine, x0 + i * STEP, FACE - 4.0 + j * STEP))
+				hs.append(heap(mine, x0 + i * STEP, face(x0 + i * STEP) - 4.0 + j * STEP))
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for j in d:
 			for i in w:
 				var x := x0 + i * STEP
-				var z := FACE - 4.0 + j * STEP
+				var z := face(x0 + i * STEP) - 4.0 + j * STEP
 				var h := hs[j * w + i]
 				st.set_color(Color(clampf(h * 1.4, 0.0, 1.0), 0, 0))
 				st.add_vertex(Vector3(x, float(height.call(x, z)) + h - (0.12 if h < 0.02 else 0.02), z))

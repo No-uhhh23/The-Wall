@@ -28,7 +28,7 @@ else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
     STEP, X0, X1, TILES = 0.62, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
-if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = .85, -115.6, 115.6, 4, -6., 236., -4., 50.
+if MAW: STEP, X0, X1, TILES, Y0, Y1, D0, D1 = .85, -156.4, 156.4, 4, -6., 262., -4., 52.
 STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
 if WING:
     wide, STEP, mid, n = (403.2, 3.6, 604.8, 4) if HIGH else (186., 1.55, 372., 10)
@@ -124,16 +124,20 @@ def great(x, y, d):
     into = np.sign(x) * d * .8                      # its sides show the same broken blocks as its front
     front = m + piece(x + into, y, False) * ss(0., 9., m) - 3.6 * ss(0., 9., m) - 2.5 * (1 - ss(0., 5., m))
     v = (d - front) * .75
-    deep = ss(1.5, 24., d) ** .85
+    dd = d - np.clip(at(F, x, y) + .6, 0., 14.)      # before the plain face as it really lies
+    deep = ss(1., 11., dd) ** .8                      # behind the opening a wide dark hollow; the cave's own mouth at its back
     half = (maw.cave_half(y) + .9) * (1 - deep) + maw.hole_half(y) * deep
-    half = np.where(y > 95., np.where(d < 7., -4., maw.hole_half(y) * ss(4., 22., d)), half)
+    half = np.where(y > 95., np.where(dd < 5., -4., maw.hole_half(y) * ss(4., 14., dd)), half)
     mid = maw.cave_mid(np.minimum(y, 95.)) * (1 - deep) + maw.hole_mid(y) * deep
-    b, jb, _ = maw.columns(d * 1.1 + 400. + 50. * np.sign(x), y, 7., 13., 3)
-    e = np.abs(x - mid) - half + (b * 1.5 - jb * .8) * ss(3., 12., d)
-    v = np.maximum(v, -e * .75)
+    b, jb, _ = maw.columns(d * 1.1 + 400. + 50. * np.sign(x), y, 9., 15., 3)
+    b2, _, _ = maw.columns(x * 1.0 + 700., y, 8., 13., 4)
+    torn = ss(3., 12., d) * ss(-2., 16., y)
+    e = np.abs(x - mid) - half + (b * 3.4 + b2 * 3. - jb * 1.2) * torn
+    v = np.maximum(v, -e * .7)
     fade = ss(6., 12., d)
     c, jc = broken(x + d, y, 5., 8., 9, 1.6, .7)
-    return np.minimum(v, maw.spikes(x, y, d) - (c * .55 - jc * .35) * fade)
+    s = maw.spikes(x, y, d) - (c * .3 - jc * .3) * fade
+    return np.minimum(v, np.maximum(s, np.minimum(9. - np.abs(x), 11. - y)))      # the way in stays open
 
 def solid(x, y, d):
     """Below 0: rock. d: metres before the smooth face."""
@@ -213,9 +217,9 @@ def tile(k):
         keep[:] = 1.
         o = .63 + (o - .63) * 1.
         side = np.abs(x - maw.hole_mid(y)) - maw.hole_half(y)
-        black = (1 - ss(3., 30., d)) * (1 - ss(1., 7., side)) * ss(236., 200., y)
-        c = c * (1 - .965 * black)[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
-        o = o * (1 - .8 * black)
+        black = (1 - ss(9., 25., d)) * (1 - ss(1., 7., side)) * (1 - ss(200., 236., y))
+        c = c * (1 - .86 * black)[:, None] * (.52 + .48 * ss(60., 150., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
+        o = o * (1 - .9 * black)
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
     with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'maw' if MAW else 'foot'}_{k}.bin', 'wb') as h:

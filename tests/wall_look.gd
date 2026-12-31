@@ -43,6 +43,15 @@ func _run() -> void:
 	ground.position = Vector3(0, 7.0, -60)
 	ground.material_override = ArtStyle.toon(Color(0.20, 0.24, 0.12))
 	world.add_child(ground)
+	var dark := MeshInstance3D.new()      # the cave is not built here
+	dark.mesh = BoxMesh.new()
+	dark.mesh.size = Vector3(40, 110, 1)
+	dark.position = Vector3(0, 55, OutpostBuilder.WALL_Z - 14.0)
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color(0.004, 0.005, 0.007)
+	dark.material_override = ink
+	world.add_child(dark)
 	var wall := TheWall.new()
 	wall.position = Vector3(0, 7.0, OutpostBuilder.WALL_Z)
 	wall.fissure_x = 0.0

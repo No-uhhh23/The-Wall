@@ -32,9 +32,11 @@ void fragment() {
 	}
 	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
 	v_paint = r.paint;
-	ALBEDO = r.albedo;
+	// Inside the maw (black in COLOR) there is rock to be seen from close by, and nothing at all from afar.
+	float seen = mix(1.0, smoothstep(0.02, 0.09, max(COLOR.r, COLOR.b)), smoothstep(20.0, 80.0, length(VERTEX)));
+	ALBEDO = r.albedo * seen;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);
-	EMISSION = r.emission;
+	EMISSION = r.emission * seen;
 	AO = r.ao;
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.75;

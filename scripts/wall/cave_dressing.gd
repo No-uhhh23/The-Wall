@@ -137,29 +137,8 @@ static func ribs() -> Array:
 static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
 	var fz := WallCavern.FACE_Z
 	var x0 := cave.fx
-	# Ribs of a dead giant arching over the mouth, the biggest nearest the Wall.
 	for k in 16:
 		rng.randf()      # (once drawn for the ribs: what follows stands where it always did)
-	var bone := ShaderMaterial.new()
-	bone.shader = preload("res://art/shaders/cave_bone.gdshader")
-	bone.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
-	bone.set_shader_parameter("ground", Rise.H)
-	var bi := MeshInstance3D.new()
-	bi.name = "GiantRibs"
-	bi.mesh = load("res://models/cave/ribs.res")
-	bi.material_override = bone
-	root.add_child(bi)
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	for r: Dictionary in ribs():
-		var base: Vector3 = (r.path as Curve3D).get_point_position(0)
-		var cs := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.9
-		cyl.height = 6.0
-		cs.shape = cyl
-		cs.position = base + Vector3(0, 3.7, 0)
-		body.add_child(cs)
 	# Cold mist crawling out of the crack.
 	var mist := GPUParticles3D.new()
 	mist.name = "Mist"
