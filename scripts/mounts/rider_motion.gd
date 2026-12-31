@@ -89,16 +89,16 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 
 	var post := 0.5 - 0.5 * cos(phase - 0.45 * TAU)          # up on one pair of legs, down on the other
 	var bound := cos(phase - 0.02 * TAU)                      # +1 between two bounds, when nothing is on the ground
-	var riding := _trot * post * 0.095 * quiet + _run * (0.038 + 0.022 * bound * quiet) + _walk * 0.012 * (1.0 + sin(phase * 2.0))
+	var riding := _trot * post * 0.095 * quiet + _run * (0.038 + 0.022 * bound * quiet) + _walk * 0.020 * (1.0 + sin(phase * 2.0))
 	rise = riding + _off
 	squash = clampf(-_off / 0.055, 0.0, 1.0)
 	beat = seat.origin.y + rise
 	_swing = sin(phase)
 	_beat_at = phase
-	_side = sin(phase) * (1.5 * _walk + 0.35 * _trot)
+	_side = sin(phase) * (1.9 * _walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = (0.10 + 0.13 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
+	fold = (0.11 + 0.17 * sin(phase * 2.0)) * _walk + (0.05 + 0.36 * post) * _trot + (0.40 - 0.18 * bound * quiet) * _run + (0.52 + 0.09 * bound) * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
 	_hand = (0.17 * sin(phase - 0.4) * _run + 0.10 * sin(phase * 2.0 - 0.5) * (_walk + _trot * 0.5)) * quiet
 

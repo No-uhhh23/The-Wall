@@ -264,7 +264,7 @@ func _dress() -> void:
 ## The skirt's top ring: in the saddle the cloth leaves the body a little above the hip joints, or it would have to climb
 ## back up over the thighs and show its lining.
 func _pin(c: int) -> Vector3:
-	return _rest(c) + Vector3(0, 0.055 + 0.04 * smoothstep(-0.2, 0.7, cos(TAU * c / ROUND)), 0)
+	return _rest(c) + Vector3(0, 0.050 + 0.008 * smoothstep(-0.2, 0.7, cos(TAU * c / ROUND)), 0)
 
 
 ## A point of the skirt as it hangs on somebody standing: right, up, back from between the hip joints.
@@ -482,13 +482,13 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.035 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore)) + (0.022 * calm if fore < 0.0 else 0.0)) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift + 0.22 * swell + 0.05 * fast * row * lee) * tall
 		if p.y > high:
 			p.y += (high - p.y) * (0.45 if fore < 0.0 else 0.25)
 		# what has got past the back of the saddle falls down behind it, onto the rump
 		if fore < -0.3 and row > 2:
 			p += fall * 0.8
-		var least := (1.0 - 0.12 * fast) * (0.10 + (lerpf(0.05, 0.012, full) if fore > 0.0 else lerpf(0.085, 0.070 if full > 0.5 else 0.055, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		var least := (1.0 - 0.12 * fast) * (0.10 + (lerpf(0.05, 0.034, full) if fore > 0.0 else lerpf(0.085, 0.070 if full > 0.5 else 0.055, calm)) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if fore < 0.0 and _stop < INF:  # rocks close behind: what doesn't fit before them slides down the gap, it doesn't turn up against them
 			least = minf(least, room)
 			if row > 2:
