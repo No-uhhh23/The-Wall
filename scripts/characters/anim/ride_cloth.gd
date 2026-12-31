@@ -67,6 +67,8 @@ var _back: Dictionary
 var _rad: PackedFloat32Array
 var _wide: PackedFloat32Array          # skirt: rest radius of every point
 var _long := 0.0
+var _lee := 1.0
+var _stop := INF               # rocks so high that cloth comes up against them: this far behind the saddle's middle
 var _cut: PackedVector3Array           # cape: at rest, in the chest's space
 var _shape := Vector4.ZERO             # cape: from, to, top, length (garments)
 var _skirt_was := PackedVector3Array()
@@ -128,6 +130,17 @@ func _init(look: CharacterLook, rig: MountRig) -> void:
 	if _back.is_empty():
 		return
 	_rad = _back.rad
+	# Rocks or folded wings standing up behind the saddle: the air banks up before them and lies still.
+	var wall := 0.0
+	for r in range(int((AHEAD + 0.4) / LONG * SLICES), int((AHEAD + 1.0) / LONG * SLICES)):
+		for k in range(-6, 7):
+			var high := _rad[r * ANGLES + posmod(k, ANGLES)] - DEEP
+			wall = maxf(wall, high)
+			if high > 0.16 and k == 0:
+				_stop = minf(_stop, r * LONG / (SLICES - 1) - AHEAD)
+	if wall < 0.30:
+		_stop = INF
+	_lee = lerpf(1.0, 0.25, smoothstep(0.12, 0.35, wall))
 	for i in SLOTS:
 		if _taken[i] == null or (_taken[i] as WeakRef).get_ref() == null:
 			slot = i
@@ -308,7 +321,7 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 		if _owed >= STEP:
 			var turn := F.basis.transposed()
 			var air := turn * (wind - _vel)
-			air /= 1.0 + air.length() / SHELTER
+			air *= _lee / (1.0 + air.length() / SHELTER)
 			var pull := turn * (Vector3.DOWN * GRAVITY - _push * HEFT)
 			var steps := int(_owed / STEP)
 			_owed -= steps * STEP
@@ -386,6 +399,9 @@ static func reach(rad: PackedFloat32Array, x: float, y: float, z: float) -> floa
 func _clear(p: Vector3, gap: float) -> Vector3:
 	var q := _body_in * p - (_back.seat as Vector3)
 	q.y += DEEP
+	if q.z > _stop - gap:
+		p -= _body.basis.z * (q.z - _stop + gap)
+		q.z = _stop - gap
 	var out := reach(_rad, q.x, q.y, q.z)
 	if out <= 0.0:
 		return p
@@ -412,7 +428,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		_skirt_out[i] = out
 		var v := p - _skirt_was[i]
 		# the mount's neck and the rider's own lap keep the wind off the front
-		var lee := 1.0 - 0.7 * smoothstep(0.0, 0.7, cos(TAU * (c - ROUND / 2) / ROUND))
+		var fore := cos(TAU * (c - ROUND / 2) / ROUND)
+		var lee := 1.0 - 0.94 * smoothstep(-0.55, 0.75, fore)
 		var u := air * lee - v / STEP
 		var row := i / ROUND
 		# little gusts that run down and round the cloth
@@ -426,6 +443,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var off := aside - (p - _lap).dot(_right)
 		if off * signf(aside) > 0.0 or c % (ROUND / 2) == 0:
 			p += _right * off * (0.16 if cos(a) < 0.0 else 0.06)
+		if fore > -0.1:                 # and those knees hold it down: it doesn't fly up in their face
+			p.y = minf(p.y, _lap.y + 0.10 * tall)
 		skirt[i] = p
 	var touched := PackedByteArray()
 	touched.resize(n)
@@ -461,7 +480,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			skirt[i] = p
 		if turn == TURNS - 1 or turn == 1:
 			for i in range(ROUND, n):
-				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP)
+				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
 				var q := _clear(p, SKIRT_GAP)
 				if q != skirt[i]:
 					touched[i] = 1
@@ -472,7 +491,9 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var d := skirt[i] - up
 		var want := _down[i] * tall
 		if d.length_squared() > want * want:
-			skirt[i] = _clear(up + d.normalized() * want, SKIRT_GAP * 0.5)
+			var at := up + d.normalized() * want
+			var out := _clear(at, SKIRT_GAP * 0.5)
+			skirt[i] = at + (out - at).limit_length(want * 0.12)
 		strain = maxf(strain, skirt[i].distance_to(up) / want)
 		if touched[i]:                   # it clings a little to what it lies on
 			_skirt_was[i] = _skirt_was[i].lerp(skirt[i], 0.45)
@@ -562,7 +583,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 					var off := from.dot(_skirt_out[under])
 					if off < OVER and from.length_squared() < 0.03:
 						p += _skirt_out[under] * minf(OVER - off, 0.03)
-				p = _clear(_off_legs(_off_bars(p, CAPE_GAP, 5, 6), CAPE_GAP), CAPE_GAP)
+				p = _clear(_off_bars(p, CAPE_GAP, 0, 6), CAPE_GAP)
 				if p != cape[i]:
 					touched[i] = 1
 				cape[i] = p
@@ -571,7 +592,9 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var d := cape[i] - up
 		var want := _cape_down[i] * tall
 		if d.length_squared() > want * want:
-			cape[i] = _clear(up + d.normalized() * want, CAPE_GAP * 0.7)
+			var at := up + d.normalized() * want
+			var out := _clear(at, CAPE_GAP * 0.7)
+			cape[i] = at + (out - at).limit_length(want * 0.12)
 		strain = maxf(strain, cape[i].distance_to(up) / want)
 		if touched[i]:
 			_cape_was[i] = _cape_was[i].lerp(cape[i], 0.35)
@@ -592,8 +615,12 @@ func _off_bars(p: Vector3, gap: float, first: int, last: int) -> Vector3:
 
 
 ## Cloth lies over the legs, never under a thigh or between a shin and the mount: what is below or inside
-## of them goes out past them. In front it spans the lap.
-func _off_legs(p: Vector3, gap: float) -> Vector3:
+## of them goes out past them. In front it spans the lap. `fore`: 1 the middle of the front .. -1 of the back; each part
+## knows whether it goes over a leg or down beside it, so it can't jump between the two.
+func _off_legs(p: Vector3, gap: float, fore: float) -> Vector3:
+	if fore < -0.5:
+		return _off_bars(p, gap, 0, 3)
+	var lap := fore > 0.6
 	var hand := 1.0 if (p - _lap).dot(_right) > 0.0 else -1.0
 	var out := _right * hand
 	for b: int in ([1, 3] if hand > 0.0 else [0, 2]):
@@ -614,12 +641,16 @@ func _off_legs(p: Vector3, gap: float) -> Vector3:
 			var l := d.length()
 			if l < r:
 				p += d * (r / maxf(l, 0.001) - 1.0)
-		elif b < 2 and d.y > 0.0:                      # on top of the thigh, or on the lap inside it
+		elif b < 2 and lap and d.y > 0.0:              # on top of the thigh, or on the lap inside it
 			if aside < 0.0:
 				d -= out * aside
 			var l := d.length()
 			if l < r:
 				p += Vector3.UP * (sqrt(maxf(r * r - maxf(aside, 0.0) * maxf(aside, 0.0), 0.0)) - d.y) if aside < r * 0.7 else d * (r / maxf(l, 0.001) - 1.0)
+		elif b < 2 and not lap:
+			var round_it := r * sqrt(maxf(1.0 - pow(maxf(d.y, 0.0) / (r * 1.6), 2.0), 0.0))
+			if d.y > -r * 2.5 and aside < round_it:
+				p += out * minf(round_it - aside, 0.05)
 		elif b < 2:
 			if d.y > -0.40:
 				if aside < -0.03 and d.y > -r * 1.5:      # just under the lap: up onto it
@@ -627,8 +658,8 @@ func _off_legs(p: Vector3, gap: float) -> Vector3:
 				elif aside >= -0.03:
 					p += out * (r - aside)
 		else:                                        # the shin: round its front and back it falls away
-			var fore := d - out * aside
-			var f2 := fore.length_squared()
+			var fro := d - out * aside
+			var f2 := fro.length_squared()
 			if f2 < r * r * 1.7:
 				p += out * maxf(r * sqrt(1.0 - f2 / (r * r * 1.7)) - aside, 0.0)
 	return p

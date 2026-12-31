@@ -4,6 +4,18 @@ extends SceneTree
 ##   --id=courser,ram  --wear=garb:metal:male  --speed=0 stand, 1 trot, 2 gallop, 3 flying  --view=x,y,z the camera  --look=height
 ##   --shots=8 pictures --every=4 frames apart, --across=4, --size=480x440, --from=90 frames before the first, --lily=1
 
+## Speaks up once everything has moved. At SceneTree.process_frame the bodies have taken their step but nothing has
+## followed them yet: pictures taken there show the mount a step behind its rider.
+class Late extends Node:
+	signal moved
+
+	func _init() -> void:
+		process_priority = 1000
+
+	func _process(_delta: float) -> void:
+		moved.emit()
+
+
 const Motions := preload("res://tests/cloth_motions.gd")
 
 
@@ -36,6 +48,8 @@ func _run() -> void:
 	ground.mesh = pm
 	ground.material_override = load("res://art/art_style.gd").toon(Color(0.42, 0.5, 0.33))
 	w.add_child(ground)
+	var late := Late.new()
+	w.add_child(late)
 	var cam := Camera3D.new()
 	cam.fov = float(o.fov)
 	w.add_child(cam)
@@ -71,7 +85,7 @@ func _run() -> void:
 				while n < all:
 					if o.turn != "0" and sp != "0":
 						p.move_intent = Vector3(0, 0, -1).rotated(Vector3.UP, n / 60.0 * float(o.turn))
-					await process_frame
+					await late.moved
 					var k: float = maxf(m.seat_y() / 1.45, 0.9) * float(o.far)
 					var at: Vector3 = m.global_position
 					cam.global_position = at + Basis(Vector3.UP, m.rotation.y) * Vector3(v[0], v[1], v[2]) * k + Vector3(0, float(o.look) * m.seat_y() / 1.35, 0)
@@ -85,7 +99,9 @@ func _run() -> void:
 							worst = maxf(worst, cloth.strain)
 							took.append(cloth.cost)
 						if (n - int(o.from)) % int(o.every) == 0 and o.out != "":
-							RenderingServer.force_draw(false)
+							RenderingServer.render_loop_enabled = true      # the frame's own drawing: force_draw() here would come before the moves have reached the renderer
+							await RenderingServer.frame_post_draw
+							RenderingServer.render_loop_enabled = false
 							shots.append(root.get_texture().get_image())
 					n += 1
 				print("%s %s speed %s: hips go %.1f cm up and down, %.2f strides a second, longest thread %.0f%%, %d us a frame" % [id, wear, sp, (hi - lo) * 100.0, m.rig.pace, worst * 100.0, _middle(took)])

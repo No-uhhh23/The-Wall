@@ -179,6 +179,12 @@ func _behind(rad: PackedFloat32Array) -> PackedFloat32Array:
 	var step := Cloth.LONG / (Cloth.SLICES - 1)
 	var from := roundi((Cloth.AHEAD + 0.06) / step)
 	var to := roundi((Cloth.AHEAD + 0.42) / step)
+	# Round the seat itself nothing stands higher than the seat: tufts of a mane and horns do not belong to it.
+	for r in range(roundi((Cloth.AHEAD - 0.10) / step), from + 1):
+		for k in A:
+			var up := cos(TAU * k / A)
+			if up > 0.5:
+				rad[r * A + k] = minf(rad[r * A + k], (Cloth.DEEP + 0.025) / up)
 	for k in A:
 		if absi(k - A / 2) < A * 0.27:       # only the upper side, some eighty degrees each way
 			continue
@@ -193,7 +199,7 @@ func _behind(rad: PackedFloat32Array) -> PackedFloat32Array:
 		for r in range(top, Cloth.SLICES):
 			rad[r * A + k] = minf(rad[r * A + k], most)
 		for r in range(Cloth.SLICES - 2, top, -1):
-			rad[r * A + k] = maxf(rad[r * A + k], rad[(r + 1) * A + k] - step * 0.7)
+			rad[r * A + k] = maxf(rad[r * A + k], rad[(r + 1) * A + k] - step * 0.9)
 		for r in range(top + 1, Cloth.SLICES):
 			if rad[r * A + k] > 0.0:
 				rad[r * A + k] = maxf(rad[r * A + k], rad[(r - 1) * A + k] - step * 1.6)

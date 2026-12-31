@@ -304,7 +304,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 		float tuck = max(dot(cloth_knee_l.xyz - cloth_hip_l.xyz, up), dot(cloth_knee_r.xyz - cloth_hip_r.xyz, up));
 		on = max(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free)) * (1.0 - ride);      // a net is clear of them already
 		if (kind > 1.5) {
-			v += cloth_clear(v, outward, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false);
+			v += cloth_clear(v, outward, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false) * (1.0 - ride);
 		}
 
 		// Twice: a folded leg pushes cloth off the shin into the thigh.
