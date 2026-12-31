@@ -1408,6 +1408,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- **Duels in the outpost are fought in the Duel Ring** (Noah, Dec 31). `Combat.answer` hands every accepted duel of yours in the safe zone to `RingDuel`
+  (scripts/combat/ring_duel.gd): a short dark, both on the two round floors facing each other, helms on, `weapon_pick.gd` asks for a weapon (held, other
+  slots, bag), then `Combat.start_duel`. Afterwards your own weapon is back in your hand and the bag as it was; the other walks out and is put back at
+  their post once unseen. `ring_crowd.gd`: up to 14 of the 24 strolling townspeople come (none are added), some there at once, the rest walk in by the
+  gaps; they cheer, clap and leave. Code that looks after a person must skip them while `RingDuel.holds(who)`. Duels beyond the Wall, story duels and the
+  practice bout start on the spot. Test and pictures: `tests/ring_duel_test.gd` (`-- --out=DIR`).
 - What E means (Noah, Dec 31: "who you are aimed at"): `AimedAt` (scripts/essentials/aimed_at.gd). Of all in reach, the one nearest the middle of the
   view wins, not the nearest one; the prompt holds on to the last a little, so it cannot flicker. `OutpostHosts`, `QuestBeyond`, `Secrets`, `Mount` and
   `LootBag.meant_by` all ask it, and `AimedAt.first` settles it between them. New prompts must too. Tests must point the camera. Test: `tests/aimed_at_test.gd`.
@@ -2924,7 +2930,8 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
-never fewer (a 900-line window: 900 or 720; one under 792 stays whole);
+never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
+(4K: 1080, 900 or 800; a 5120x2880 screen: always 1080), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
 

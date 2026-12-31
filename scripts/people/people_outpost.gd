@@ -145,7 +145,7 @@ func _routine() -> void:
 	var h := WorldTime.hour()
 	for key in npcs:
 		var a: Adventurer = npcs[key]
-		if not is_instance_valid(a) or Combat.is_dead(a) or Combat.duel_of(a):
+		if not is_instance_valid(a) or Combat.is_dead(a) or Combat.duel_of(a) or RingDuel.holds(a):
 			continue
 		if _busy and _talking_to == key:
 			continue
