@@ -187,8 +187,10 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 	var up := clampf(low - sill - 0.6, 3.6, 4.8)
 	var key := Stones.cut_key(look[0])
 	# two flights round the walls, long stones let into the masonry
-	var run := r * 2.0 - 0.7
+	const LANDING := 1.2      # the second flight comes up beside the floor, onto a landing this wide
+	const SLOT := 1.2         # as much of the floor is left out over it, or one's head meets the boards
 	for flight in 2:
+		var run: float = [r * 2.0 - 0.7, r * 2.0 - 0.9 - LANDING][flight]
 		var from: Vector3 = [Vector3(r - 0.55, 0, -r + 0.6), Vector3(r - 0.9, 0, r - 0.55)][flight]
 		var dir: Vector3 = [Vector3(0, 0, 1), Vector3(-1, 0, 0)][flight]
 		var turn := Basis(Vector3.UP, atan2(dir.x, dir.z))
@@ -203,15 +205,18 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 	# the floor they led to
 	var y := floor_y + up
 	for k in 5:
-		var z := lerpf(-r + 0.35, r - 0.35, k / 4.0)
+		var z := lerpf(-r + 0.35, r - SLOT - 0.1, k / 4.0)
 		var fallen := k == 1
 		pole(Vector3(-r - 0.1, y - 0.12, z), Vector3(r * 0.2, y - 1.7, z + 0.3) if fallen else Vector3(r + 0.1, y - 0.12, z), 0.13, 0.11, "timber_old")
+	pole(Vector3(-r + LANDING - 0.12, y - 0.12, r - SLOT - 0.2), Vector3(-r + LANDING - 0.12, y - 0.12, r + 0.1), 0.1, 0.1, "timber_old")
 	var x := -r + 0.05
 	while x < r * 0.3:
 		var w := rng.randf_range(0.24, 0.36)
-		board(Vector3(x + w * 0.5, y + 0.03, r - 1.0 if x > -r + 1.2 else r - 0.05), Vector3(x + w * 0.5 + rng.randfn(0, 0.03), y + 0.03, -r * rng.randf_range(0.2, 1.0)), w, 0.055, Vector3.UP)
+		var kept := x < -r + LANDING + 0.3      # whole where one lands and where the chest stands
+		board(Vector3(x + w * 0.5, y + 0.03, r - 0.05 if x + w < -r + LANDING + 0.1 else r - SLOT), Vector3(x + w * 0.5 + rng.randfn(0, 0.03), y + 0.03, -r + 0.05 if kept else -r * rng.randf_range(0.55, 1.0)), w, 0.055, Vector3.UP)
 		x += w + 0.015
-	_box_shape(Vector3(-r * 0.35, y, 0), Vector3(r * 1.3, 0.14, r * 2.0))
+	_box_shape(Vector3(-r + LANDING * 0.5, y, 0), Vector3(LANDING, 0.14, r * 2.0))
+	_box_shape(Vector3((LANDING - r * 0.7) * 0.5, y, (r * 0.4 - SLOT) * 0.5), Vector3(r * 1.3 - LANDING, 0.14, r * 1.6 - SLOT))
 	# someone kept watch here, long ago
 	TownWares.bedroll(fine, Vector3(-r + 0.9, y + 0.06, 0.4), 70.0, "old_" + String(look[3]))
 	TownFurniture.crate(tm, Vector3(-r + 0.7, floor_y, -r + 0.8), 0.6, 12.0)
@@ -286,11 +291,13 @@ func _round_tower() -> void:
 		var z := lerpf(-1.7, 1.7, k / 3.0)
 		var x := sqrt(R * R - z * z) - 0.3
 		pole(Vector3(-x, floor_y + 5.2, z), Vector3(x if k != 2 else 0.2, floor_y + (5.2 if k != 2 else 3.9), z), 0.13, 0.11, "timber_old")
-	TownFurniture.crate(tm, Vector3(-1.4, floor_y, 1.0), 0.6, 33.0)
-	TownWares.bedroll(fine, Vector3(0.7, floor_y, 1.3), 20.0, "old_" + String(look[3]))
-	fine.pot("jar", Vector3(-0.6, floor_y, 1.9), rng.randi() % 1000, 0.9)
-	finds.append([Vector3(0.1, floor_y, 1.9), 180.0, "main"])
-	finds.append([Vector3(-1.4, floor_y + 0.6, 1.0), 60.0, "small"])
+	var on := func(x: float, z: float) -> Vector3:      # against a steep hill the land comes in over the floor
+		return Vector3(x, maxf(floor_y, _g(x, z)), z)
+	TownFurniture.crate(tm, on.call(-1.4, 1.0), 0.6, 33.0)
+	TownWares.bedroll(fine, on.call(0.7, 1.3), 20.0, "old_" + String(look[3]))
+	fine.pot("jar", on.call(-0.6, 1.9), rng.randi() % 1000, 0.9)
+	finds.append([on.call(0.1, 1.9), 180.0, "main"])
+	finds.append([on.call(-1.4, 1.0) + Vector3(0, 0.6, 0), 60.0, "small"])
 	_tower_fall(R + 0.5)
 	finds.append([_at(cos(2.2) * (R + 0.9), sin(2.2) * (R + 0.9)), 20.0, "hidden"])
 	_flag((ring.call(wrapf(gap + l * 0.5, 0.0, l), high - 0.2) as Transform3D).origin)
@@ -1182,7 +1189,8 @@ func _shed(p: Vector3, yaw: float) -> void:
 func _stilt_hut() -> void:
 	const W := 6.0
 	const D := 4.4
-	const H := 2.55
+	const H := 3.05      # so high that the eave over the porch clears one's head
+	const OVER := 0.55
 	var span := _span(Vector3.ZERO, 7.6, 7.4)
 	var c := Vector3(0, maxf(span.y, 0.0) + 1.9, 0)
 	# piles, braced
@@ -1214,9 +1222,9 @@ func _stilt_hut() -> void:
 	boarding(-hw, hw, 0.0, H, -hd, "boards_grey", [Rect2(-0.6, -0.2, 1.2, 2.25), Rect2(1.3, 1.0, 0.8, 0.8)])
 	for sx: float in [-1.0, 1.0]:
 		tm.push(Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3.ZERO))
-		boarding(-hd, hd, 0.0, func(z: float) -> float: return under_roof(z, D, H, 2.3, 0.8), hw, "boards_grey", [Rect2(-0.4, 1.05, 0.8, 0.75)] if sx > 0.0 else [])
+		boarding(-hd, hd, 0.0, func(z: float) -> float: return under_roof(z, D, H, 2.3, OVER), hw, "boards_grey", [Rect2(-0.4, 1.05, 0.8, 0.75)] if sx > 0.0 else [])
 		tm.pop()
-	roof(W, D, H, 2.3, 0.8, "thatch", Callable(), 0.3)
+	roof(W, D, H, 2.3, OVER, "thatch", Callable(), 0.3)
 	# a hide drawn half across the door, shutters propped with sticks
 	rag(Vector3(-0.6, 2.1, -hd - 0.06), Vector3(-0.1, 2.12, -hd - 0.06), 1.9, "leather", 0.05)
 	pole(Vector3(-0.75, 2.15, -hd - 0.06), Vector3(0.75, 2.17, -hd - 0.06), 0.035, 0.03, "pole_grey", null, 6)
