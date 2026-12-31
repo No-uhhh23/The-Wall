@@ -13,6 +13,7 @@ const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const DIR := "res://models/beyond/%s.res"
 const SEEN := 1500.0        # metres
 const RAISED := 1700.0      # and from where they are built
+const VISION := 235.0       # metres from its gate: what stands further off belongs to the first look alone. Trails and other lands lie there, so it is not solid, and it fades as one walks away
 
 ## Each piece: [sculpt, metres ahead of the gate, metres to the right, size, turn from facing the gate (degrees),
 ## leaning (degrees), sunk (share of its height), lifted off the ground (metres), true to stand exactly there (hanging in the air from 2 m up: measured from the gate)].
@@ -562,6 +563,11 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		mi.transform = p[1]
 		mi.visibility_range_end = SEEN if (p[1] as Transform3D).basis.x.length() > 6.0 else 650.0 if (p[1] as Transform3D).basis.x.length() > 1.6 else 260.0
 		add_child(mi, true)
+		var off := (p[1] as Transform3D).origin - (gen.arrivals[spawn][0] as Vector3)
+		var vision := Vector2(off.x, off.z).length() > VISION
+		if vision:
+			_gate = gen.arrivals[spawn][0]
+			_visions.append(mi)
 		var glow: Array = GLOWS.get(region, {}).get(p[0], [])
 		if not glow.is_empty() and mi.scale.x > (20.0 if p[0] == "wonder_broken_ring" else 1.3 if region == "shimmer" else 3.0):
 			var light := MeshInstance3D.new()
@@ -600,7 +606,10 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 			light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			light.visibility_range_end = SEEN
 			mi.add_child(light)
-		_solid.append_array(got[1])
+			if vision:
+				_vision_lights.append([g, float(glow[3])])
+		if not vision:
+			_solid.append_array(got[1])
 		if BANKS.has(region) and BANKS[region][0] == p[0]:
 			_bank(p[1], region, gen)
 		await Pace.rest("gate sight")
@@ -620,7 +629,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 
 
 ## A soft round light that always faces you.
-func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := false) -> void:
+func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := false) -> ShaderMaterial:
 	var mi := MeshInstance3D.new()
 	mi.name = "Gleam"
 	mi.mesh = QuadMesh.new()
@@ -635,6 +644,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = maxf(650.0, size * 14.0)
 	add_child(mi, true)
+	return g
 
 
 ## The furnace in the smith king's breast, and the metal that runs from his seat down the vale, going cold on its way.
@@ -815,7 +825,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			_by_hour.append([rake, 11.0, 3.0])
 		if p[0] == "wonder_dead_city":      # it stands in mist
 			for q: Array in [[-0.5, 0.10, 0.5, 0.30], [0.05, 0.06, 0.6, 0.36], [0.55, 0.10, 0.5, 0.30]]:
-				_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true)
+				_vision_lights.append([_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true), float(q[3])])
 		if p[0] == "arch" and t.origin.distance_to(line[0]) < 90.0:      # where the lanterns lead: a door with light behind it
 			_gleam(t * Vector3(0, 0.75, 0.25), t.basis.x.length() * 1.1, Color(1.0, 0.62, 0.28), 0.9)
 			var door := OmniLight3D.new()
@@ -1784,8 +1794,11 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 
 
 var _by_hour: Array[Array] = []
+var _visions: Array[MeshInstance3D] = []
+var _gate := Vector3.ZERO
 var _moon: ShaderMaterial
 var _halo: ShaderMaterial
+var _vision_lights: Array[Array] = []
 var _shafts: ShaderMaterial
 var _signs: ShaderMaterial
 var _windows: ShaderMaterial
@@ -1794,14 +1807,24 @@ var _birds: MultiMeshInstance3D
 func _process(delta: float) -> void:
 	for l: Array in _by_hour:      # its lamps by day and by night
 		(l[0] as Light3D).light_energy = lerpf(l[1], l[2], WorldTime.night_amount(WorldTime.hour()))
-	if _windows:
-		_windows.set_shader_parameter("strength", lerpf(1.0, 4.0, WorldTime.night_amount(WorldTime.hour())))
 	if _signs:
 		_signs.set_shader_parameter("strength", lerpf(0.75, 1.5, WorldTime.night_amount(WorldTime.hour())))
 	if _shafts:
 		_shafts.set_shader_parameter("strength", lerpf(0.30, 0.025, WorldTime.night_amount(WorldTime.hour())))
+	var here := 1.0
+	if not _visions.is_empty():
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			here = 1.0 - smoothstep(VISION + 10.0, VISION + 125.0, Vector2(eye.global_position.x - _gate.x, eye.global_position.z - _gate.z).length())
+		for v in _visions:
+			v.visible = here > 0.0
+			v.transparency = 1.0 - here
+		for l: Array in _vision_lights:
+			(l[0] as ShaderMaterial).set_shader_parameter("strength", float(l[1]) * here)
+	if _windows:
+		_windows.set_shader_parameter("strength", here * lerpf(1.0, 4.0, WorldTime.night_amount(WorldTime.hour())))
 	if _moon:
-		_moon.set_shader_parameter("hides", 0.9 * WorldTime.night_amount(WorldTime.hour()))
+		_moon.set_shader_parameter("hides", 0.9 * here * WorldTime.night_amount(WorldTime.hour()))
 	if _halo:
 		_halo.set_shader_parameter("strength", lerpf(1.7, 0.75, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
