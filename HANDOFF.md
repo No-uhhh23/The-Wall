@@ -33,6 +33,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   hangs galleries, waterfalls (`long_falls.gdshader`) and birds on the Wall; `East.sunlit()` is cloth the sun shines
   through; `light_beam.gdshader` is the beacon's beam. Blind critic: 7 of 10 twice (best 8). What it still wants: large
   ledges and layers in the cliff itself, stronger light and shade by day, more people and wear round each landmark.
+- The fallen rock at the Wall's foot runs on beyond |x| 267: `Reach._rockfall` lays it with `Rockfall`, a stretch at a time.
 - Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
   `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
