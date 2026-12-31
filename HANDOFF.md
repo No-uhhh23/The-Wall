@@ -6,6 +6,23 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Every menu in dark violet and iron (Dec 31, thread "Make the menus look finished")
+Noah was shown five looks and picked the layout and colours of the fifth ("crown glass"), with two limits: the title
+screen stays exactly as it was, and nothing may look like stained glass (no leading, no panes, plain smooth violet).
+- `UiTheme` holds all of it: near-black violet panels in an iron frame with a fine line on either side
+  (`UiTheme.FrameBox`, drawn, sharp at any size), lilac headings, gold for names and amounts, violet for what is
+  chosen, crimson with a gold ring for the one thing that matters. Bars fill violet to lilac (`fill_box`).
+- A page is a bar across the top of the screen (panel variation "TopBar") and framed Cards under it. In the game menu
+  `MenuTab.framed(what, width)` makes one. A counter does the same: ShopMenu, StashMenu, MountShop.
+- The bag: figure in a round-headed niche (`inventory_tab.Niche`), five slots on either side, attributes below; bag,
+  weapon slots and weight in the middle; the chosen thing large on the right (`UiTheme.item_banner`).
+- What scrolls goes in `UiTheme.off_bar`, or its words touch the scroll bar.
+- The title screen, its settings and its saves keep `TitleTheme`. In the game the settings page wears both
+  (`settings_panel._letters_changed`).
+- Left as they are because they are things in the world: the potion book and the notice board.
+- Pictures: tests/menus_shots.gd and tests/shops_shots.gd with `-- --plain`, tests/counters_shots.gd (stash, stables,
+  Wallbones, keys, creatures you have met); with `--resolution 1920x1080` they come out full size.
+
 ## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
 
 - Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something

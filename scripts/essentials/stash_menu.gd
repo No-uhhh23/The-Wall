@@ -159,8 +159,8 @@ func _turn(to_gold: bool) -> void:
 func _fit() -> void:
 	var narrow := _root.get_viewport_rect().size.x < ShopMenu.ROOM_FOR_THREE
 	for side in ["left", "right"]:
-		_margins.add_theme_constant_override("margin_" + side, 20 if narrow else 54)
-	_margins.add_theme_constant_override("margin_top", 10 if narrow else 28)
+		_margins.add_theme_constant_override("margin_" + side, 20 if narrow else 26)
+	_margins.add_theme_constant_override("margin_top", 0)
 	_margins.add_theme_constant_override("margin_bottom", 8 if narrow else 14)
 	_subtitle.visible = not narrow
 	_clear_of_bar.add_theme_constant_override("margin_right", 16 if narrow else 0)
@@ -464,17 +464,18 @@ func _build() -> void:
 	_margins = m
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
-		m.add_theme_constant_override("margin_" + side, 54)
-	m.add_theme_constant_override("margin_top", 28)
+		m.add_theme_constant_override("margin_" + side, 26)
+	m.add_theme_constant_override("margin_top", 0)
 	m.add_theme_constant_override("margin_bottom", 14)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(m)
-	var col := UiTheme.vbox(10)
+	var col := UiTheme.vbox(14)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(col)
 
 	var who := UiTheme.vbox(0)
 	_title = UiTheme.label("THE STASH HOUSE", "HeadingLarge")
+	_title.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	who.add_child(_title)
 	_subtitle = UiTheme.label("", "Italic")
 	_subtitle.add_theme_color_override("font_color", UiTheme.C.dim)
@@ -494,8 +495,9 @@ func _build() -> void:
 		_tabs.add_child(tb)
 	_tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_tabs)
-	col.add_child(head)
-	col.add_child(UiTheme.divider())
+	var bar := UiTheme.panel("TopBar")      # along the top of the screen, like the names of the pages in the game menu
+	bar.add_child(head)
+	col.add_child(bar)
 
 	var body := UiTheme.hbox(18)
 	_body = body

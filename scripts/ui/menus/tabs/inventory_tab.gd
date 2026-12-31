@@ -1,6 +1,6 @@
 extends MenuTab
-## Inventory: what you wear (paper doll around a live 3D preview of your
-## character), what you carry (the satchel grid) and a card describing the
+## Inventory: what you wear (slots on either side of an arch your character
+## stands in, live in 3D), what you carry (the satchel grid) and a card describing the
 ## selected item, compared with what you have on.
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
@@ -8,6 +8,7 @@ const QuickSlot := preload("res://scripts/ui/quick_slot.gd")
 const OutfitPanel := preload("res://scripts/ui/menus/outfit_panel.gd")
 const LEFT_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 const RIGHT_SLOTS := ["main_hand", "off_hand", "back", "ring", "amulet"]
+const DOLL_WIDTH := 362.0
 const SHOWN_STATS := [["damage", "Damage"], ["magic", "Spellpower"], ["armor", "Armour"], ["block", "Block"],
 		["health", "Health"], ["stamina", "Stamina"]]
 
@@ -37,7 +38,7 @@ var _dragging := false
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(22)
+	var row := UiTheme.hbox(24)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 	row.add_child(_build_doll())
@@ -70,24 +71,20 @@ func _process(delta: float) -> void:
 # --- Left: paper doll -------------------------------------------------------
 
 func _build_doll() -> Control:
-	var col := UiTheme.vbox(10)
-	col.custom_minimum_size.x = 300
-	col.add_child(section("Equipped"))
+	var col := UiTheme.vbox(0)
+	col.custom_minimum_size.x = DOLL_WIDTH
 
 	var doll := Control.new()
-	doll.custom_minimum_size = Vector2(300, 316)
+	doll.custom_minimum_size = Vector2(DOLL_WIDTH, 5 * 60)
+	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(doll)
 
-	# Pedestal glow behind the figure.
-	var halo := Halo.new()
-	halo.position = Vector2(60, 0)
-	halo.size = Vector2(180, 316)
-	doll.add_child(halo)
+	# The arch the figure stands in, down to the box with the attributes.
+	var niche := Niche.new()
+	doll.add_child(niche)
 
 	var vpc := TextureRect.new()
 	vpc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	vpc.position = Vector2(62, 0)
-	vpc.size = Vector2(176, 316)
 	vpc.mouse_filter = Control.MOUSE_FILTER_STOP
 	vpc.mouse_default_cursor_shape = Control.CURSOR_DRAG
 	vpc.gui_input.connect(_on_preview_input)
@@ -101,23 +98,31 @@ func _build_doll() -> Control:
 	vpc.texture = vp.get_texture()
 	_preview_view = vp
 	_preview_rect = vpc
+	vpc.resized.connect(_fit_preview)
 	visibility_changed.connect(_fit_preview)
 	get_viewport().size_changed.connect(_fit_preview)
 	_fit_preview()
 	_build_preview(vp)
 
-	for i in LEFT_SLOTS.size():
-		_add_equip_slot(doll, LEFT_SLOTS[i], Vector2(0, 4 + i * 62))
-	for i in RIGHT_SLOTS.size():
-		_add_equip_slot(doll, RIGHT_SLOTS[i], Vector2(246, 4 + i * 62))
+	for slot: String in LEFT_SLOTS + RIGHT_SLOTS:
+		_add_equip_slot(doll, slot, Vector2.ZERO)
+	doll.resized.connect(func() -> void:
+		niche.position = Vector2(70, 0)
+		niche.size = Vector2(DOLL_WIDTH - 140, doll.size.y)
+		vpc.position = niche.position + Vector2(7, 14)
+		vpc.size = niche.size - Vector2(14, 16)
+		var step := minf((doll.size.y - 34.0) / 5.0, 70.0)
+		for i in 5:
+			_equip_slots[LEFT_SLOTS[i]].position = Vector2(2, 26 + i * step)
+			_equip_slots[RIGHT_SLOTS[i]].position = Vector2(DOLL_WIDTH - 58, 26 + i * step))
 
-	col.add_child(UiTheme.spacer(2))
-	col.add_child(section("Attributes"))
+	var card := UiTheme.panel("Card")
 	_stats_box = GridContainer.new()
-	_stats_box.columns = 4
-	_stats_box.add_theme_constant_override("h_separation", 12)
-	_stats_box.add_theme_constant_override("v_separation", 2)
-	col.add_child(_stats_box)
+	_stats_box.columns = 2
+	_stats_box.add_theme_constant_override("h_separation", 28)
+	_stats_box.add_theme_constant_override("v_separation", 1)
+	card.add_child(_stats_box)
+	col.add_child(card)
 	return col
 
 
@@ -138,7 +143,7 @@ func _add_equip_slot(parent: Control, slot: String, pos: Vector2) -> void:
 	s.key = slot
 	s.slot_name = slot
 	s.position = pos
-	s.size = Vector2(54, 54)
+	s.size = Vector2(56, 56)
 	s.selected.connect(_on_slot_selected)
 	s.activated.connect(_on_slot_activated)
 	s.dropped_on.connect(_on_dropped)
@@ -185,7 +190,7 @@ func _build_preview(vp: SubViewport) -> void:
 	var cam := Camera3D.new()
 	cam.fov = 30
 	vp.add_child(cam)
-	cam.look_at_from_position(Vector3(0, 1.05, -4.6), Vector3(0, 0.9, 0))
+	cam.look_at_from_position(Vector3(0, 1.08, -4.3), Vector3(0, 0.98, 0))
 	cam.current = true
 
 
@@ -206,9 +211,10 @@ func _on_preview_input(event: InputEvent) -> void:
 # --- Middle: the satchel ----------------------------------------------------
 
 func _build_bag() -> Control:
+	var card := UiTheme.panel("Card")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var col := UiTheme.vbox(10)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(section("Satchel"))
+	card.add_child(col)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -231,11 +237,11 @@ func _build_bag() -> Control:
 		_take_drops(head)
 		box.add_child(head)
 		var grid := GridContainer.new()
-		grid.columns = 7
-		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.columns = 6
+		grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		grid.mouse_filter = Control.MOUSE_FILTER_PASS
-		grid.add_theme_constant_override("h_separation", 6)
-		grid.add_theme_constant_override("v_separation", 6)
+		grid.add_theme_constant_override("h_separation", 4)
+		grid.add_theme_constant_override("v_separation", 5)
 		box.add_child(grid)
 		list.add_child(box)
 		_piles[pile] = {"box": box, "head": head, "grid": grid}
@@ -260,13 +266,12 @@ func _build_bag() -> Control:
 	foot.add_child(wl)
 	_weight_bar = ProgressBar.new()
 	_weight_bar.show_percentage = false
-	_weight_bar.custom_minimum_size = Vector2(120, 4)
+	_weight_bar.custom_minimum_size = Vector2(50, 4)
 	_weight_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_weight_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_weight_bar)
 	_weight_label = UiTheme.label("", "Caption")
 	foot.add_child(_weight_label)
-	foot.add_child(UiTheme.spacer(0, 8))
 	_count_label = UiTheme.label("", "Caption")
 	foot.add_child(_count_label)
 	var sort := UiTheme.button("SORT", "ChipButton")
@@ -274,7 +279,7 @@ func _build_bag() -> Control:
 	sort.pressed.connect(_sort_bag)
 	foot.add_child(sort)
 	col.add_child(foot)
-	return col
+	return card
 
 
 ## How many squares the bag takes: the same thing twice is one.
@@ -337,9 +342,9 @@ func _build_sets() -> Control:
 			var gap := UiTheme.spacer()
 			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(gap)
-		var one := UiTheme.hbox(4)
+		var one := UiTheme.hbox(2)
 		var entry := {}
-		entry["main_hand"] = _set_slot(i, "main_hand", 54)
+		entry["main_hand"] = _set_slot(i, "main_hand", 50)
 		one.add_child(entry.main_hand)
 		var side := UiTheme.vbox(0)
 		side.alignment = BoxContainer.ALIGNMENT_END
@@ -347,7 +352,7 @@ func _build_sets() -> Control:
 		entry.number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		entry.number.custom_minimum_size.y = 18
 		side.add_child(entry.number)
-		entry["off_hand"] = _set_slot(i, "off_hand", 36)
+		entry["off_hand"] = _set_slot(i, "off_hand", 32)
 		side.add_child(entry.off_hand)
 		one.add_child(side)
 		row.add_child(one)
@@ -390,7 +395,7 @@ func _sort_bag() -> void:
 
 func _build_detail() -> Control:
 	var card := UiTheme.panel("Card")
-	card.custom_minimum_size.x = 290
+	card.custom_minimum_size.x = 288
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -399,7 +404,7 @@ func _build_detail() -> Control:
 	col.add_child(scroll)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_detail)
+	scroll.add_child(UiTheme.off_bar(_detail))
 	_detail_actions = UiTheme.vbox(6)
 	col.add_child(_detail_actions)
 	return card
@@ -429,38 +434,23 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_detail.add_child(l)
 		return
-	var rc := UiTheme.rarity_color(it.rarity)
-
-	var head := UiTheme.hbox(12)
-	var icon_bg := PanelContainer.new()
-	icon_bg.theme_type_variation = "Inset"
-	icon_bg.custom_minimum_size = Vector2(64, 64)
-	var glyph := ItemGlyph.new()
-	glyph.item = it
-	glyph.custom_minimum_size = Vector2(46, 46)
-	icon_bg.add_child(glyph)
-	head.add_child(icon_bg)
+	_detail.add_child(UiTheme.item_banner(it))
 	var names := UiTheme.vbox(0)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := UiTheme.label(it.name, "Heading", true)
-	title.add_theme_color_override("font_color", rc.lerp(UiTheme.C.ivory, 0.25))
+	title.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	names.add_child(title)
 	var kind_line: String = it.rarity.capitalize()
 	var wt: String = it.weapon_type
 	kind_line += "  " + (wt.capitalize() if wt != "" else PlayerData.KIND_NAMES.get(it.kind, "Item"))
 	names.add_child(UiTheme.label(kind_line, "Caption"))
-	head.add_child(names)
-	_detail.add_child(head)
+	_detail.add_child(names)
 
 	var slot_line: String = PlayerData.SLOT_NAMES.get(it.slot, "")
 	if slot_line != "":
 		var where := ("Worn  ·  " if equipped else "Fits  ·  ") + slot_line
 		if _selected_role == "set":
 			where = "Weapon slot " + Outfitting.NUMERALS[_selected_key[0]]
-		var sl := UiTheme.label(where, "Subheading")
-		sl.add_theme_color_override("font_color", UiTheme.C.dim)
-		_detail.add_child(sl)
-	_detail.add_child(UiTheme.divider())
+		names.add_child(UiTheme.label(where, "Caption"))
 
 	# Stats, with the difference to what is worn in the same slot.
 	var other: Dictionary = {}
@@ -472,23 +462,15 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		if not k in keys:
 			keys.append(k)
 	if not keys.is_empty():
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 9)
-		grid.add_theme_constant_override("v_separation", 2)
+		var grid := UiTheme.vbox(1)
 		for k in keys:
 			var v: float = float(stats.get(k, 0))
-			var nm := UiTheme.label(PlayerData.STAT_NAMES.get(k, String(k).capitalize()), "Caption")
-			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			grid.add_child(nm)
-			grid.add_child(UiTheme.label(_fmt(k, v), "StatValue"))
-			var diff: Control = UiTheme.label("", "Caption")
+			var diff: Control = null
 			if not other.is_empty():
 				var d := v - float(other.stats.get(k, 0))
 				if absf(d) > 0.001:
-					diff.free()
 					diff = UiTheme.difference(("+" if d > 0 else "") + _fmt(k, d), (d < 0) if k in LOWER_IS_BETTER else (d > 0))
-			grid.add_child(diff)
+			grid.add_child(_stat_row(PlayerData.STAT_NAMES.get(k, String(k).capitalize()), _fmt(k, v), diff))
 		_detail.add_child(grid)
 		if not equipped and _selected_role == "bag" and GearCompare.beats_worn(it.id):
 			var up := UiTheme.label("Better than what you wear" if not other.is_empty() else "You wear nothing there yet", "Caption", true)
@@ -551,10 +533,13 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _read_selected())
 		actions.add_child(b)
-	var star := UiTheme.button("FAVOURITE" if not PlayerData.is_favorite(it.id) else "NOT A FAVOURITE", "GhostButton")
+	if actions.get_child_count() > 0:
+		_detail_actions.add_child(actions)
+	var lesser := UiTheme.hbox(8)
+	var star := UiTheme.button("FAVOURITE" if not PlayerData.is_favorite(it.id) else "NO FAVOURITE", "GhostButton")
 	star.tooltip_text = "No shop or store takes a favourite, and you can't drop it."
 	star.pressed.connect(_star_selected)
-	_detail_actions.add_child(star)
+	lesser.add_child(star)
 	if not equipped and _selected_role == "bag" and not PlayerData.is_favorite(it.id):
 		# Two presses: the first asks, the second leaves it on the ground in a
 		# pack you (or anyone) can pick back up.
@@ -562,7 +547,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		drop.pressed.connect(func():
 			if not drop.has_meta("armed"):
 				drop.set_meta("armed", true)
-				drop.text = "DROP IT?  PRESS AGAIN"
+				drop.text = "PRESS AGAIN"
 				drop.add_theme_color_override("font_color", UiTheme.C.bad)
 				get_tree().create_timer(2.5).timeout.connect(func():
 					if is_instance_valid(drop):
@@ -571,7 +556,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 						drop.remove_theme_color_override("font_color"))
 				return
 			_drop_selected())
-		actions.add_child(drop)
+		lesser.add_child(drop)
 	if _selected_role == "bag" and it.slot in PlayerData.HANDS and PlayerData.weapon_sets.size() > 1:
 		_detail_actions.add_child(_slot_buttons(it.slot))
 	if not equipped and it.value > 0:
@@ -579,7 +564,32 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		UiTheme.letters(worth, 13)
 		if worth.text != "":
 			_detail.add_child(worth)
-	_detail_actions.add_child(actions)
+	_detail_actions.add_child(lesser)
+	for b: Control in actions.get_children() + lesser.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for b: Control in lesser.get_children():
+		UiTheme.letters(b, 12)
+
+
+## One number and what it counts, over a thin line.
+func _stat_row(what: String, value: String, diff: Control = null) -> Control:
+	var v := UiTheme.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := UiTheme.hbox(8)
+	var nm := UiTheme.label(what, "Caption")
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(nm)
+	if diff:
+		h.add_child(diff)
+	var n := UiTheme.label(value, "StatValue")
+	h.add_child(n)
+	v.add_child(h)
+	var line := ColorRect.new()
+	line.color = Color(UiTheme.C.iron_line, 0.35)
+	line.custom_minimum_size.y = 1
+	v.add_child(line)
+	v.set_meta("value", n)
+	return v
 
 
 ## "Keep ready in  II  III": puts the selected bag item in a slot not in hand.
@@ -606,21 +616,10 @@ func _slot_buttons(hand: String) -> Control:
 ## A closed weapon slot or a row the pack doesn't have yet: what opens it.
 func _show_locked(kind: String, index: int) -> void:
 	var step: Dictionary = Outfitting.STEPS[kind][index]
-	var head := UiTheme.hbox(12)
-	var bg := PanelContainer.new()
-	bg.theme_type_variation = "Inset"
-	bg.custom_minimum_size = Vector2(64, 64)
-	var g := ItemGlyph.new()
-	g.item = Outfitting.as_item(kind, index)
-	g.custom_minimum_size = Vector2(46, 46)
-	bg.add_child(g)
-	head.add_child(bg)
+	_detail.add_child(UiTheme.item_banner(Outfitting.as_item(kind, index)))
 	var title := UiTheme.label(step.name, "Heading", true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title.add_theme_color_override("font_color", UiTheme.rarity_color(step.rarity).lerp(UiTheme.C.ivory, 0.25))
-	head.add_child(title)
-	_detail.add_child(head)
+	title.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+	_detail.add_child(title)
 	_detail.add_child(UiTheme.divider())
 	OutfitPanel.fill(_detail, kind, index)
 
@@ -667,19 +666,16 @@ func refresh() -> void:
 	var w := PlayerData.carried_weight()
 	_weight_bar.max_value = PlayerData.carry_limit
 	_weight_bar.value = w
-	_weight_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.bad if w > PlayerData.carry_limit else UiTheme.C.gold, Color(0, 0, 0, 0), 0, 2, Vector4.ZERO))
+	_weight_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.bad, Color(0, 0, 0, 0), 0, 1, Vector4.ZERO) if w > PlayerData.carry_limit else UiTheme.fill_box())
 	_weight_label.text = ("%.1f / %d !" if w > PlayerData.carry_limit else "%.1f / %d") % [w, int(PlayerData.carry_limit)]
-	_count_label.text = "%d / %d slots" % [PlayerData.bag.size(), PlayerData.bag_capacity]
+	_count_label.text = "%d / %d spaces" % [PlayerData.bag.size(), PlayerData.bag_capacity]
 
 	if _stats_box.get_child_count() == 0:
 		for st in SHOWN_STATS:
-			var nm := UiTheme.label(st[1], "Caption")
-			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_stats_box.add_child(nm)
-			_stats_box.add_child(UiTheme.label("", "StatValue"))
+			_stats_box.add_child(_stat_row(st[1], ""))
 	for i in SHOWN_STATS.size():
 		var v := str(roundi(_attribute(SHOWN_STATS[i][0])))
-		var lab: Label = _stats_box.get_child(i * 2 + 1)
+		var lab: Label = _stats_box.get_child(i).get_meta("value")
 		if lab.text != v and lab.text != "":
 			_pulse(lab)   # a number that just changed glows for a moment
 		lab.text = v
@@ -990,19 +986,52 @@ func _flash(text: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## Warm pool of light behind the figure on the paper doll.
-class Halo extends Control:
+## The arch behind the figure: a round-headed niche in an iron frame, plain violet inside with light behind the
+## shoulders and a step to stand on.
+class Niche extends Control:
+	static var _light: GradientTexture2D
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _arch(inset: float) -> PackedVector2Array:
+		var r := size.x * 0.5 - inset
+		var c := Vector2(size.x * 0.5, size.x * 0.5)
+		var pts := PackedVector2Array([Vector2(inset, size.y)])
+		for i in 49:
+			var a := PI + PI * i / 48.0
+			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		pts.append(Vector2(size.x - inset, size.y))
+		return pts
 
 	func _draw() -> void:
-		var c := Vector2(size.x * 0.5, size.y * 0.5)
-		for i in 18:
-			var t := 1.0 - float(i) / 18.0
-			draw_circle(c, size.x * 0.5 * t + 4, Color(UiTheme.C.gold, 0.012))
-		# Floor ellipse.
-		var base := Vector2(size.x * 0.5, size.y - 18)
-		draw_set_transform(base, 0, Vector2(1.0, 0.22))
-		draw_arc(Vector2.ZERO, 64, 0, TAU, 48, Color(UiTheme.C.gold, 0.45), 1.5, true)
-		draw_arc(Vector2.ZERO, 80, 0, TAU, 48, Color(UiTheme.C.gold, 0.15), 1.0, true)
+		if size.x < 40.0 or size.y < size.x:
+			return
+		var C := UiTheme.C
+		var face := _arch(5.0)
+		var cols := PackedColorArray()
+		for p in face:
+			cols.append(Color(0.105, 0.080, 0.205).lerp(Color(0.300, 0.205, 0.560), smoothstep(0.0, 1.0, p.y / size.y)))
+		draw_polygon(face, cols)
+		if _light == null:
+			var g := Gradient.new()
+			g.colors = PackedColorArray([Color(0.62, 0.46, 1.0, 0.50), Color(0.55, 0.38, 1.0, 0.17), Color(0.5, 0.35, 1.0, 0.0)])
+			g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+			_light = GradientTexture2D.new()
+			_light.gradient = g
+			_light.fill = GradientTexture2D.FILL_RADIAL
+			_light.fill_from = Vector2(0.5, 0.5)
+			_light.fill_to = Vector2(1.0, 0.5)
+			_light.width = 256
+			_light.height = 256
+		var w := size.x - 12.0
+		draw_texture_rect(_light, Rect2(6, size.y * 0.47 - w * 0.5, w, w), false)
+		# Where the feet are.
+		draw_set_transform(Vector2(size.x * 0.5, size.y - 22.0), 0, Vector2(1.0, 0.17))
+		for i in 6:
+			draw_circle(Vector2.ZERO, 88.0 - i * 9.0, Color(0.03, 0.02, 0.07, 0.11), true, -1.0, true)
 		draw_set_transform(Vector2.ZERO)
+		draw_polyline(_arch(3.0), C.iron, 5.0, true)
+		draw_polyline(_arch(0.5), C.iron_line, 1.0, true)
+		draw_polyline(_arch(6.0), Color(C.iron_line, 0.75), 1.0, true)

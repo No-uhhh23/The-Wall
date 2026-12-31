@@ -104,25 +104,27 @@ func set_item(it: Dictionary, n := 1) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var C := UiTheme.C
-	var base := Color(0.03, 0.025, 0.05, 0.78)
-	if locked:
-		base.a = 0.34
-	draw_style_box(UiTheme.box(base, Color(1, 1, 1, 0.06), 1, 3), r)
+	var a := 0.42 if locked else 1.0
+	var high: Color = C.slot
+	var low: Color = C.slot_low
+	if is_selected and not locked:
+		high = Color(0.80, 0.68, 1.0)
+		low = Color(0.44, 0.28, 0.86)
+	elif item.is_empty():
+		high = high.lerp(low, 0.5)
+	var face := UiTheme.FrameBox.make(high, low, 2.0, Vector4.ZERO)
+	face.strength = a
+	draw_style_box(face, r)
 	if locked:
 		_draw_lock(size * 0.5, minf(size.x, size.y) * 0.17, Color(C.gold, 0.85 if _hover or is_selected else 0.32))
 	if not item.is_empty():
 		var rc := UiTheme.rarity_color(item.rarity)
-		# Soft rarity light pooling at the bottom of the slot.
-		var steps := 10
-		for i in steps:
-			var t := float(i) / steps
-			var y0 := size.y * (0.45 + 0.55 * t)
-			draw_rect(Rect2(2, y0, size.x - 4, size.y * 0.055 + 1), Color(rc, 0.11 * t), true)
-		draw_style_box(UiTheme.box(Color(0, 0, 0, 0), Color(rc, 0.55 if item.rarity != "common" else 0.18), 1, 3), r)
+		if item.rarity != "common" and not is_selected:
+			draw_rect(Rect2(4.5, size.y - 6.5, size.x - 9, 2), Color(rc, 0.85))
 	if _hover or _drop_ok:
-		draw_style_box(UiTheme.box(Color(C.gold, 0.08), Color(C.gold, 0.8), 1, 3), r)
+		draw_style_box(UiTheme.box(Color(C.lilac, 0.10), C.lilac, 1, 0), r)
 	if is_selected:
-		var sb := UiTheme.box(Color(0, 0, 0, 0), C.gold_bright, 2, 3)
+		var sb := UiTheme.box(Color(0, 0, 0, 0), C.gold_bright, 2, 0)
 		sb.expand_margin_left = 1
 		sb.expand_margin_right = 1
 		sb.expand_margin_top = 1

@@ -88,27 +88,27 @@ class Heading extends Button:
 
 	func _init() -> void:
 		theme_type_variation = "ListButton"
-		custom_minimum_size = Vector2(0, 40)
+		custom_minimum_size = Vector2(0, 32)
 		focus_mode = Control.FOCUS_ALL
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var h := UiTheme.hbox(8)
 		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		h.offset_left = 26
-		h.offset_right = -10
+		h.offset_left = 18
+		h.offset_right = -4
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(h)
 		_name = UiTheme.label("", "Subheading")
 		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(_name)
-		_count = UiTheme.label("", "Caption")
-		_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(_count)
 		_icons = Control.new()
 		_icons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_icons.resized.connect(_lay_icons)
 		_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(_icons)
+		_count = UiTheme.label("", "Caption")
+		_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(_count)
 		_end = UiTheme.hbox(6)
 		_end.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.add_child(_end)
@@ -158,9 +158,9 @@ class Heading extends Button:
 		_end.add_child(b)
 
 	func _draw() -> void:
-		var c := Vector2(14, size.y * 0.5)
+		var c := Vector2(7, size.y * 0.5)
 		var pts := PackedVector2Array([Vector2(-4, -2.5), Vector2(4, -2.5), Vector2(0, 3.5)]) if _open \
 				else PackedVector2Array([Vector2(-2.5, -4), Vector2(3.5, 0), Vector2(-2.5, 4)])
-		draw_colored_polygon(Transform2D(0, c) * pts, UiTheme.C.gold)
+		draw_colored_polygon(Transform2D(0, c) * pts, UiTheme.C.lilac)
 		if _fresh and not _open:
-			draw_circle(Vector2(4, size.y * 0.5), 2.8, UiTheme.C.gold_bright, true, -1.0, true)
+			draw_circle(Vector2(-3, size.y * 0.5), 2.8, UiTheme.C.gold_bright, true, -1.0, true)

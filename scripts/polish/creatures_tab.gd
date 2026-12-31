@@ -25,8 +25,7 @@ func _ready() -> void:
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 	var left := UiTheme.vbox(8)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
+	row.add_child(framed(left))
 	_count = UiTheme.label("", "Subheading")
 	left.add_child(_count)
 	left.add_child(UiTheme.divider(false))
@@ -36,7 +35,7 @@ func _ready() -> void:
 	left.add_child(scroll)
 	_list = UiTheme.vbox(10)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	scroll.add_child(UiTheme.off_bar(_list))
 	var card := UiTheme.panel("Card")
 	card.custom_minimum_size.x = 400
 	row.add_child(card)
@@ -120,7 +119,7 @@ func refresh() -> void:
 		# A grid whose cells share the full width (a flow left a ragged gap
 		# down the right side).
 		var flow := GridContainer.new()
-		flow.columns = 4
+		flow.columns = 3
 		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		flow.add_theme_constant_override("h_separation", 8)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -135,7 +134,7 @@ func _entry(id: String) -> Button:
 	var met := Log.met(id)
 	var b := UiTheme.button(String(d.name) if met else "? ? ?")
 	b.focus_mode = Control.FOCUS_ALL if met else Control.FOCUS_NONE   # pad walks the ones you know
-	b.custom_minimum_size = Vector2(140, 38)
+	b.custom_minimum_size = Vector2(120, 38)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.clip_text = true
 	b.tooltip_text = String(d.name) if met else ""

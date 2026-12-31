@@ -37,7 +37,16 @@ func hints() -> Array:
 	return []
 
 
-## Section title with a gold rule under it.
+## A framed panel round this part of the page.
+func framed(what: Control, wide := 0.0) -> PanelContainer:
+	var p := UiTheme.panel("Card")
+	p.custom_minimum_size.x = wide
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL if wide == 0.0 else Control.SIZE_FILL
+	p.add_child(what)
+	return p
+
+
+## Section title with a fine rule under it.
 func section(text: String) -> VBoxContainer:
 	var v := UiTheme.vbox(2)
 	v.add_child(UiTheme.label(text.to_upper(), "Subheading"))

@@ -128,6 +128,7 @@ func _build() -> void:
 	var v := UiTheme.vbox(10)
 	card.add_child(v)
 	var head := UiTheme.label("KEYS & ACCESSIBILITY", "HeadingLarge")
+	head.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
 	var tabs := UiTheme.hbox(6)
@@ -174,7 +175,7 @@ func _scroll_page(parent: Control) -> VBoxContainer:
 	parent.add_child(scroll)
 	var list := UiTheme.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	scroll.add_child(UiTheme.off_bar(list))
 	return list
 
 
@@ -185,7 +186,6 @@ func _keys_page(parent: Control) -> Control:
 		if a[2] != section:
 			section = a[2]
 			var s := UiTheme.label(section.to_upper(), "Subheading")
-			s.add_theme_color_override("font_color", UiTheme.C.gold)
 			list.add_child(s)
 		var row := UiTheme.hbox(12)
 		var l := UiTheme.label(a[1], "")
@@ -210,8 +210,8 @@ func _keys_page(parent: Control) -> Control:
 		_say("Keys are back to the defaults.", true))
 	list.add_child(UiTheme.spacer(8))
 	list.add_child(reset)
-	list.get_parent().name = "KeysPage"
-	return list.get_parent()
+	list.get_parent().get_parent().name = "KeysPage"
+	return list.get_parent().get_parent()
 
 
 func _access_page(parent: Control) -> Control:
@@ -240,13 +240,12 @@ func _access_page(parent: Control) -> Control:
 	list.add_child(again)
 	_option(list, "autosave_minutes", "Autosave in the outpost", ["Off", "Every 2 minutes", "Every 3 minutes", "Every 5 minutes", "Every 10 minutes"], [0, 2, 3, 5, 10])
 	_check(list, "dynamic_music", "Music follows the action")
-	list.get_parent().name = "AccessPage"
-	return list.get_parent()
+	list.get_parent().get_parent().name = "AccessPage"
+	return list.get_parent().get_parent()
 
 
 func _heading(list: Control, text: String) -> void:
 	var s := UiTheme.label(text.to_upper(), "Subheading")
-	s.add_theme_color_override("font_color", UiTheme.C.gold)
 	list.add_child(s)
 
 

@@ -20,16 +20,16 @@ var _unfolded := false        # the whole sheet has been laid out for it
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(22)
+	var row := UiTheme.hbox(24)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 
 	var left := UiTheme.vbox(10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
-	var frame := UiTheme.panel("Inset")
+	var frame := UiTheme.panel("Card")
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.04, 0.9), UiTheme.C.gold_line, 1, 3, Vector4(4, 4, 4, 4)))
+	frame.add_theme_stylebox_override("panel", UiTheme.FrameBox.make(Color(0.130, 0.105, 0.215), Color(0.075, 0.060, 0.125), 4.0, Vector4(6, 6, 6, 6)))
 	left.add_child(frame)
 	_view = MapView.new()
 	frame.add_child(_view)
@@ -39,8 +39,7 @@ func _ready() -> void:
 	_view.add_child(_status)
 
 	var side := UiTheme.vbox(10)
-	side.custom_minimum_size.x = 260
-	row.add_child(side)
+	row.add_child(framed(side, 310.0))
 	var modes := UiTheme.hbox(4)
 	var group := ButtonGroup.new()
 	for m in [["outpost", "THE OUTPOST"], ["beyond", "THE BEYOND"]]:

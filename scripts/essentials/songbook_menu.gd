@@ -165,6 +165,7 @@ func _build_book() -> void:
 	var v := UiTheme.vbox(3 if wild else 8)      # two songs and two headings more
 	card.add_child(v)
 	var t := UiTheme.label("Songs from Beyond the Wall" if wild else "The Town Songbook", "HeadingLarge")
+	t.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	_now = UiTheme.label("", "Italic")
@@ -426,7 +427,7 @@ class Mark:
 		var pill := StyleBoxFlat.new()
 		pill.set_corner_radius_all(8)
 		pill.set_border_width_all(1)
-		pill.bg_color = Color(UiTheme.C.gold, 0.55) if on else UiTheme.C.inset
+		pill.bg_color = UiTheme.C.chosen.lightened(0.1) if on else UiTheme.C.inset
 		pill.border_color = UiTheme.C.gold_bright if on else UiTheme.C.faint
 		draw_style_box(pill, Rect2(c - Vector2(14, 8), Vector2(28, 16)))
 		draw_circle(c + Vector2(6 if on else -6, 0), 5.5, UiTheme.C.ivory if on else UiTheme.C.dim, true, -1.0, true)

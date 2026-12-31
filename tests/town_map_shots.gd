@@ -70,9 +70,8 @@ func _run() -> void:
 		var tab: Control = root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Control and "_view" in n and "_legend" in n)[0]
 		var view: Control = tab._view
 		var b: Button = menu._tab_buttons.map
-		var line: Control = menu._tab_marker
-		var under := (line.get_global_transform() * Vector2(line.marker_x, 0)).x
-		ok(absf(under - b.get_global_rect().get_center().x) < 3.0, "the diamond lies under the open page's name (%d, %d)" % [under, b.get_global_rect().get_center().x])
+		var lit: Array = menu._tab_buttons.values().filter(func(t: Button) -> bool: return t.button_pressed)
+		ok(lit == [b], "the open page's name is the one that is lit")
 		var over: Control = view._overlay
 		for zoom: float in [1.0, 2.4]:
 			view._zoom = view._min_zoom * view.tall() * zoom

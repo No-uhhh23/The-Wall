@@ -30,8 +30,7 @@ func _ready() -> void:
 	add_child(row)
 
 	var left := UiTheme.vbox(10)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
+	row.add_child(framed(left))
 	var top := UiTheme.hbox(4)
 	var group := ButtonGroup.new()
 	for v in VIEWS:
@@ -56,10 +55,10 @@ func _ready() -> void:
 	left.add_child(scroll)
 	_list = UiTheme.vbox(4)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	scroll.add_child(UiTheme.off_bar(_list))
 
 	var card := UiTheme.panel("Card")
-	card.custom_minimum_size.x = 320
+	card.custom_minimum_size.x = 340
 	row.add_child(card)
 	_detail = UiTheme.vbox(8)
 	card.add_child(_detail)

@@ -25,7 +25,7 @@ var _tree_index := 0
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(18)
+	var row := UiTheme.hbox(14)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 
@@ -38,13 +38,10 @@ func _ready() -> void:
 	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_scroll.add_child(left)
 	var column := UiTheme.vbox(10)
-	column.custom_minimum_size.x = 236
 	column.add_child(side_scroll)
-	row.add_child(column)
-	var lv_card := UiTheme.panel("Card")
-	left.add_child(lv_card)
+	row.add_child(_slim(framed(column, 252.0)))
 	var lv := UiTheme.vbox(4)
-	lv_card.add_child(lv)
+	left.add_child(lv)
 	var pt_row := UiTheme.hbox(12)
 	_points = UiTheme.label("0", "TitleLabel")
 	_points.add_theme_color_override("font_color", UiTheme.C.gold_bright)
@@ -61,8 +58,6 @@ func _ready() -> void:
 	_xpbar.custom_minimum_size = Vector2(0, 6)
 	_xpbar.max_value = 1.0
 	_xpbar.step = 0.0
-	_xpbar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.C.inset, UiTheme.C.gold_line, 1, 2))
-	_xpbar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.gold, Color(0, 0, 0, 0), 0, 2))
 	lv.add_child(_xpbar)
 	_carried = UiTheme.label("", "Muted", true)
 	lv.add_child(_carried)
@@ -92,7 +87,7 @@ func _ready() -> void:
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sheet.add_child(_canvas)
 	_sky.add_child(sheet)
-	row.add_child(_sky)
+	row.add_child(_slim(framed(_sky)))
 	_canvas.walked.connect(_show_star)
 	_sky.resized.connect(_canvas._layout)
 	_sky.draw.connect(_draw_more)
@@ -119,6 +114,15 @@ func _ready() -> void:
 	card_scroll.follow_focus = true
 	card_scroll.add_child(_detail)
 	card.add_child(card_scroll)
+
+
+## Less air inside the frame: the tree needs the room.
+func _slim(p: PanelContainer) -> PanelContainer:
+	var box := UiTheme.get_theme().get_stylebox("panel", "Card").duplicate()
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		box.set_content_margin(side, 13)
+	p.add_theme_stylebox_override("panel", box)
+	return p
 
 
 func hints() -> Array:
@@ -206,7 +210,7 @@ func _build_tree_list(trees: Array) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var spent := SkillTreeData.points_in(t)
 		b.text = ("%s%s   %d" % ["CLASS  ·  " if t.get("is_class", false) else "", String(t.name).to_upper(), spent])
-		b.add_theme_color_override("font_color", (t.accent as Color).lerp(UiTheme.C.ivory, 0.35) if i == _tree_index and not _on_mastery else UiTheme.C.dim)
+		b.add_theme_color_override("font_color", Color.WHITE if i == _tree_index and not _on_mastery else UiTheme.C.dim)
 		if i == _tree_index and not _on_mastery:
 			_mark_selected(b, t.accent)
 		var idx := i
@@ -234,12 +238,10 @@ func _build_tree_list(trees: Array) -> void:
 		(_tree_list.get_child(keep) as Control).grab_focus.call_deferred()
 
 
-## The open tree's button wears a tinted fill and an accent bar on its left,
+## The open tree's button is filled violet with a line in the tree's colour,
 ## so it reads as selected at a glance (not just by its text colour).
 func _mark_selected(b: Button, acc: Color) -> void:
-	var sb := UiTheme.box(Color(acc, 0.14), Color(acc, 0.75), 0, 3)
-	sb.border_width_left = 3
-	sb.content_margin_left = 14
+	var sb := UiTheme.FrameBox.make(UiTheme.C.chosen, UiTheme.C.chosen_low, 2.0, Vector4(14, 8, 14, 8), acc)
 	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		if st == "focus":
 			continue
@@ -395,17 +397,15 @@ class SlotChip extends Button:
 	func _draw() -> void:
 		var C := UiTheme.C
 		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(C.ink, 0.8))
+		draw_style_box(UiTheme.FrameBox.make(C.slot, C.slot_low, 2.0, Vector4.ZERO), r)
 		var n := SkillTreeData.get_node_info(skill) if skill != &"" else {}
-		if n.is_empty():
-			draw_rect(r.grow(-0.5), Color(C.faint, 0.4), false, 1.0)
-		else:
+		if not n.is_empty():
 			var acc: Color = SkillTreeData.tree_of(skill).get("accent", C.gold)
 			draw_rect(r.grow(-2), Color(acc, 0.15))
 			SkillGlyph.draw(self, r.get_center(), size.x * 0.26, String(skill), C.ivory, n.get("kind", ""))
 			draw_rect(r, acc.lerp(C.gold_bright, 0.3), false, 1.5)
 		var fs := UiTheme.least(self)
-		draw_string(UiTheme.font("heading_bold"), Vector2(size.x - fs, size.y - 4), Controls.key("skill_%d" % (index + 1)).get_slice(" + ", 1) if Controls.on_pad else str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C.gold)
+		draw_string(UiTheme.font("heading_bold"), Vector2(size.x - fs - 3, size.y - 6), Controls.key("skill_%d" % (index + 1)).get_slice(" + ", 1) if Controls.on_pad else str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C.gold)
 
 
 ## The selected constellation.
@@ -701,7 +701,7 @@ class SkillCanvas extends Control:
 		for li in lines.size():
 			var nsz := bf.get_string_size(lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			# a dark breath behind it, so the lines between the stars don't cross the letters
-			draw_string_outline(bf, Vector2(c.x - nsz.x * 0.5, ny + li * (fs + 1.0)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0.13, 0.145, 0.185, 0.96))
+			draw_string_outline(bf, Vector2(c.x - nsz.x * 0.5, ny + li * (fs + 1.0)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0.064, 0.056, 0.090, 0.96))
 			draw_string(bf, Vector2(c.x - nsz.x * 0.5, ny + li * (fs + 1.0)), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ncol)
 		if mx > 1:
 			for i in mx:

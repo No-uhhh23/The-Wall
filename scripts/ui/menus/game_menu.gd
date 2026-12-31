@@ -1,7 +1,7 @@
 class_name GameMenu
 extends CanvasLayer
 ## The in-game menu: Inventory, Quests, Skills, Map, Friends and Settings
-## on one sheet of dark glass over the blurred world.
+## in dark violet panels over the blurred world.
 ##
 ## Add it once to any game scene:  add_child(GameMenu.new())
 ## (main.gd does this). It finds the local player's PlayerController and
@@ -71,7 +71,6 @@ var _shut_frame := -10
 var _feels: Health
 var _tabs: Dictionary = {}          # id -> MenuTab (built on first open)
 var _tab_buttons: Dictionary = {}   # id -> Button
-var _tab_marker: Control
 var _hint_box: HBoxContainer
 var _gold_box: HBoxContainer
 var _level_label: Label
@@ -321,9 +320,6 @@ func show_tab(tab_id: String, sound := true) -> void:
 	if _pad_last:
 		_focus_first_in.call_deferred(tab)
 	_refresh_hints()
-	_move_marker(changed)
-	if not changed:
-		_move_marker.call_deferred(false)
 	if changed:
 		tab.modulate.a = 0.0
 		tab.position.y = 6
@@ -351,10 +347,6 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	# The rule's diamond needs laid-out tab buttons; the very first open
-	# happens before layout, so place it once they have a size.
-	if is_open and _tab_marker and (_tab_marker as Rule).marker_x < 0.0:
-		_move_marker(false)
 	if is_open and _hints_for_pad != Controls.on_pad:      # the other thing is in your hands now
 		_refresh_hints()
 
@@ -618,7 +610,7 @@ func _build() -> void:
 	content_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right"]:
-		content_margin.add_theme_constant_override("margin_" + side, 34)
+		content_margin.add_theme_constant_override("margin_" + side, 26)
 	content_margin.add_theme_constant_override("margin_top", 16)
 	content_margin.add_theme_constant_override("margin_bottom", 6)
 	col.add_child(content_margin)
@@ -630,21 +622,21 @@ func _build() -> void:
 
 
 func _build_top_bar() -> Control:
-	var bar := Control.new()
-	bar.custom_minimum_size.y = 66
+	var bar := Panel.new()      # no container: its three parts find their own room (`fit`)
+	bar.add_theme_stylebox_override("panel", UiTheme.get_theme().get_stylebox("panel", "TopBar"))
+	bar.custom_minimum_size.y = 62
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Who you are (left).
-	var who := UiTheme.vbox(1)
-	who.position = Vector2(34, 12)
+	var who := UiTheme.vbox(0)
+	who.position = Vector2(28, 7)
 	_name_label = UiTheme.label("", "Heading")
 	who.add_child(_name_label)
-	var lv := UiTheme.hbox(8)
+	var lv := UiTheme.vbox(1)
 	_level_label = UiTheme.label("", "Caption")
 	lv.add_child(_level_label)
 	_xp_bar = ProgressBar.new()
 	_xp_bar.custom_minimum_size = Vector2(90, 3)
-	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_xp_bar.show_percentage = false
 	lv.add_child(_xp_bar)
 	who.add_child(lv)
@@ -654,7 +646,7 @@ func _build_top_bar() -> Control:
 	var tabs_row := UiTheme.hbox(4)
 	tabs_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_KEEP_SIZE)
 	tabs_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	tabs_row.position.y = 18
+	tabs_row.position.y = 9
 	tabs_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var q := UiTheme.label("", "KeyCap")
 	Controls.say(q, "{page_back}")
@@ -667,6 +659,7 @@ func _build_top_bar() -> Control:
 		b.toggle_mode = true
 		b.button_group = group
 		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = 38
 		b.set_meta("ui_sfx_click", false)   # show_tab plays the page turn
 		b.tooltip_text = "%s   [%s]" % [t.title, _keys_for(t, TABS.find(t) + 1)]
 		b.pressed.connect(show_tab.bind(t.id))
@@ -683,8 +676,8 @@ func _build_top_bar() -> Control:
 	var right := UiTheme.vbox(0)
 	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.offset_right = -34
-	right.offset_top = 12
+	right.offset_right = -28
+	right.offset_top = 7
 	right.alignment = BoxContainer.ALIGNMENT_END
 	_gold_box = UiTheme.hbox(6)
 	_gold_box.alignment = BoxContainer.ALIGNMENT_END
@@ -695,12 +688,20 @@ func _build_top_bar() -> Control:
 	bar.add_child(right)
 	# With a large interface the pages' names need the whole bar: who you are, your gold and the place make way.
 	var fit := func() -> void:
-		var room := bar.size.x - 68.0
+		var room := bar.size.x - 56.0
 		var k := minf(1.0, room / maxf(tabs_row.size.x, 1.0))
 		tabs_row.scale = Vector2(k, k)
-		tabs_row.position.x = (bar.size.x - tabs_row.size.x * k) * 0.5
+		var wide := tabs_row.size.x * k
+		tabs_row.position.x = (bar.size.x - wide) * 0.5
+		var least := who.position.x + _name_label.get_minimum_size().x + 14.0
+		var most := bar.size.x - 28.0 - _gold_box.get_minimum_size().x - 14.0 - wide
+		if least <= most:      # not quite in the middle when that leaves room for your name and your gold
+			tabs_row.position.x = clampf(tabs_row.position.x, least, most)
 		who.visible = tabs_row.position.x > who.position.x + _name_label.get_minimum_size().x + 8.0      # (the rest of it is lower down)
-		right.visible = tabs_row.position.x + tabs_row.size.x * k < bar.size.x - 34.0 - _place_label.get_minimum_size().x
+		var free := bar.size.x - 28.0 - tabs_row.position.x - tabs_row.size.x * k
+		_place_label.visible = free > _place_label.get_minimum_size().x
+		right.visible = free > _gold_box.get_minimum_size().x + 8.0
+		right.offset_top = 7.0 if _place_label.visible else 15.0
 		# Large letters make the page key tall enough to reach the line below the name; the bottom bar has the level then.
 		var key_ends := tabs_row.position.y + (q.position.y + q.size.y) * k
 		lv.visible = right.visible or tabs_row.position.x > who.position.x + _level_label.get_minimum_size().x + 8.0 \
@@ -708,29 +709,19 @@ func _build_top_bar() -> Control:
 		if _motto:
 			_motto.visible = right.visible and who.visible
 			_brief.visible = not _motto.visible
-		_move_marker.call_deferred(false)      # once the names have found their places
 	for c: Control in [bar, tabs_row, who, right]:
 		c.resized.connect(fit)
 	q.item_rect_changed.connect(fit)      # it takes its place in the row after the row has its size
 	for c: Control in [tabs_row, who, right]:      # they shrink again too, when the letters do
 		c.minimum_size_changed.connect(c.reset_size)
-
-	# The long gold rule under the bar, with a diamond under the active tab.
-	var rule := Rule.new()
-	rule.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	rule.offset_top = -10
-	rule.offset_left = 34
-	rule.offset_right = -34
-	bar.add_child(rule)
-	_tab_marker = rule
 	return bar
 
 
 func _build_bottom_bar() -> Control:
 	var bar := MarginContainer.new()
 	bar.custom_minimum_size.y = 40
-	bar.add_theme_constant_override("margin_left", 34)
-	bar.add_theme_constant_override("margin_right", 34)
+	bar.add_theme_constant_override("margin_left", 28)
+	bar.add_theme_constant_override("margin_right", 28)
 	bar.add_theme_constant_override("margin_bottom", 10)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := UiTheme.hbox(18)
@@ -812,17 +803,19 @@ func _flush_changes() -> void:
 func _refresh_header() -> void:
 	var info := ClassCatalog.get_info(PlayerChoice.class_id)
 	_name_label.text = PlayerChoice.display_name().to_upper()
-	_name_label.add_theme_color_override("font_color", UiTheme.C.ivory)
+	_name_label.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	var worn := Chronicle.title_text()
 	_level_label.text = "Level %d   ·   %s%s" % [PlayerData.level, info.get("element", "") if PlayerChoice.char_name == "" else info.get("name", ""), "   ·   " + worn if worn != "" else ""]
 	_xp_bar.max_value = PlayerData.xp_to_next()
 	_xp_bar.value = PlayerData.xp
 	_xp_bar.tooltip_text = "%d / %d experience" % [PlayerData.xp, PlayerData.xp_to_next()]
 	for c in _gold_box.get_children():
+		_gold_box.remove_child(c)
 		c.queue_free()
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 19))
 	_place_label.text = _where_am_i()
 	for c in _brief.get_children():
+		_brief.remove_child(c)
 		c.queue_free()
 	_brief.add_child(UiTheme.gold_amount(PlayerData.gold, 17))
 	_brief.add_child(UiTheme.label("Level %d" % PlayerData.level, "Caption"))
@@ -845,6 +838,7 @@ var _hints_for_pad := false
 func _refresh_hints() -> void:
 	_hints_for_pad = Controls.on_pad
 	for c in _hint_box.get_children():
+		_hint_box.remove_child(c)      # at once: old and new side by side would push the page wider for a moment
 		c.queue_free()
 	var list: Array = []
 	if _tabs.has(current):
@@ -853,51 +847,3 @@ func _refresh_hints() -> void:
 	list.append(["{close}", _tabs[current].back_word() if _tabs.has(current) else "Close"])
 	for h in list:
 		_hint_box.add_child(UiTheme.key_hint(h[0], h[1]))
-
-
-var _marker_tween: Tween
-
-func _move_marker(animate: bool) -> void:
-	if not _tab_buttons.has(current) or _tab_marker == null:
-		return
-	var b: Button = _tab_buttons[current]
-	if b.size.x <= 0.0:
-		return
-	var rule := _tab_marker as Rule
-	var under := func() -> float:
-		return (rule.get_global_transform().affine_inverse() * (b.get_global_transform() * (b.size * 0.5))).x
-	if _marker_tween:
-		_marker_tween.kill()
-	if animate:
-		# (looked up as it goes: the bar may still be finding its place)
-		var from := rule.marker_x
-		_marker_tween = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_marker_tween.tween_method(func(t: float) -> void: rule.marker_x = lerpf(from, under.call(), t), 0.0, 1.0, 0.28)
-	else:
-		rule.marker_x = under.call()
-
-
-## The gold rule under the tab bar. Fades at both ends; a diamond marks the
-## open tab.
-class Rule extends Control:
-	var marker_x := -1.0:
-		set(v):
-			marker_x = v
-			queue_redraw()
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var y := size.y * 0.5
-		var gold: Color = UiTheme.C.gold
-		var n := 48
-		for i in n:
-			var a := float(i) / n
-			var b := float(i + 1) / n
-			var alpha := 0.5 * sin(PI * (a + b) * 0.5)
-			draw_line(Vector2(a * size.x, y), Vector2(b * size.x, y), Color(gold, alpha), 1.0)
-		if marker_x >= 0.0:
-			UiTheme.draw_diamond(self, Vector2(marker_x, y), 5.0, UiTheme.C.ink)
-			UiTheme.draw_diamond(self, Vector2(marker_x, y), 5.0, UiTheme.C.gold_bright, false, 1.2)
-			UiTheme.draw_diamond(self, Vector2(marker_x, y), 2.2, UiTheme.C.gold_bright)

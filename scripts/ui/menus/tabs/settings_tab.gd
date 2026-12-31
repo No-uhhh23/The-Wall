@@ -7,7 +7,7 @@ var _holder: Control
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(26)
+	var row := UiTheme.hbox(24)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 
@@ -28,8 +28,6 @@ func _ready() -> void:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		left.add_child(scroll)
 		var p: Control = panel_script.new()
-		# It keeps its own TitleTheme: same palette, and it styles sliders,
-		# checkboxes and drop-downs that UiTheme does not.
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if "embedded" in p:
@@ -49,8 +47,7 @@ func _ready() -> void:
 		_holder.add_child(l)
 
 	var right := UiTheme.vbox(10)
-	right.custom_minimum_size.x = 300
-	row.add_child(right)
+	row.add_child(framed(right, 350.0))
 	right.add_child(section("Controls"))
 	var grid := GridContainer.new()
 	grid.columns = 4   # two pairs a row: in one column Quit fell off the screen

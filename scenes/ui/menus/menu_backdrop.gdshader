@@ -1,14 +1,14 @@
 shader_type canvas_item;
 // The Wall: backdrop behind the in-game menus. Blurs and darkens whatever
-// the game is showing, cools it toward midnight ink and adds a vignette, so
-// the world stays present but quiet behind the glass.
+// the game is showing to a near-black violet with violet light coming from
+// the left, where the figure stands, so the world stays present but quiet.
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float blur_lod = 3.0;
-uniform float dim : hint_range(0.0, 1.0) = 0.62;
-uniform float desaturate : hint_range(0.0, 1.0) = 0.45;
-uniform vec4 tint : source_color = vec4(0.045, 0.04, 0.075, 1.0);
-uniform vec4 glow : source_color = vec4(0.85, 0.66, 0.30, 1.0);
+uniform float dim : hint_range(0.0, 1.0) = 0.86;
+uniform float desaturate : hint_range(0.0, 1.0) = 0.6;
+uniform vec4 tint : source_color = vec4(0.050, 0.042, 0.075, 1.0);
+uniform vec4 glow : source_color = vec4(0.42, 0.29, 0.86, 1.0);
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
@@ -23,11 +23,10 @@ void fragment() {
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(lum), desaturate * fade);
 	c = mix(c, tint.rgb, dim * fade);
-	// A faint warm breath of light from the top centre, like a lamp.
-	float lamp = 1.0 - smoothstep(0.0, 0.9, length((uv - vec2(0.5, -0.1)) * vec2(0.8, 1.2)));
-	c += glow.rgb * lamp * 0.05 * fade;
 	// Vignette.
 	vec2 d = (uv - 0.5) * vec2(1.15, 1.0);
 	c *= 1.0 - smoothstep(0.3, 0.9, length(d)) * 0.55 * fade;
+	float light = 1.0 - smoothstep(0.0, 0.62, length((uv - vec2(0.17, 0.55)) * vec2(1.25, 0.9)));
+	c += glow.rgb * light * light * 0.34 * fade;
 	COLOR = vec4(c, 1.0);
 }

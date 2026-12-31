@@ -136,52 +136,59 @@ func _build() -> void:
 	add_child(_root)
 	UiTheme.keep_fit(_root)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.03, 0.62)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(GameMenu.BACKDROP_SHADER)
+	dim.material = mat
 	_root.add_child(dim)
 
-	var sheet := UiTheme.panel("Glass")
-	sheet.set_anchors_preset(Control.PRESET_CENTER)
-	sheet.custom_minimum_size = Vector2(1080, 640)
-	sheet.position = -sheet.custom_minimum_size * 0.5
-	sheet.anchor_left = 0.5
-	sheet.anchor_top = 0.5
-	sheet.anchor_right = 0.5
-	sheet.anchor_bottom = 0.5
-	sheet.offset_left = -540
-	sheet.offset_top = -320
-	sheet.offset_right = 540
-	sheet.offset_bottom = 320
+	# Laid out like every counter: a bar along the top, framed panels under it.
+	var sheet := MarginContainer.new()
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "bottom"]:
+		sheet.add_theme_constant_override("margin_" + side, 26)
 	_root.add_child(sheet)
-	var outer := UiTheme.vbox(10)
+	var outer := UiTheme.vbox(16)
 	sheet.add_child(outer)
-	var head := UiTheme.hbox(12)
-	outer.add_child(head)
-	head.add_child(UiTheme.label("The Stables", "HeadingLarge"))
-	head.add_child(UiTheme.spacer())
+	var bar := UiTheme.panel("TopBar")
+	outer.add_child(bar)
+	var head := UiTheme.hbox(16)
+	bar.add_child(head)
+	var who := UiTheme.vbox(0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := UiTheme.label("THE STABLES", "HeadingLarge")
+	title.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+	who.add_child(title)
+	who.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))
+	head.add_child(who)
 	_gold = UiTheme.label("", "StatValue")
+	_gold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gold.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	head.add_child(_gold)
 	var x := UiTheme.button("", "GhostButton")
 	Controls.say_on(x, "Close  ({close})")
 	x.pressed.connect(close)
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(x)
-	outer.add_child(UiTheme.label("Bess Hale sends your mount through after you: it waits by the arch on the far side of whichever shaft you take.", "Italic", true))
-	outer.add_child(UiTheme.divider())
 
-	var row := UiTheme.hbox(16)
+	var row := UiTheme.hbox(20)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(row)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(330, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	row.add_child(scroll)
+	var shelf := UiTheme.panel("Card")
+	shelf.add_child(scroll)
+	row.add_child(shelf)
 	_list = UiTheme.vbox(6)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	scroll.add_child(UiTheme.off_bar(_list))
 
 	var right := UiTheme.vbox(8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
+	var card := UiTheme.panel("Card")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(right)
+	row.add_child(card)
 	var frame := SubViewportContainer.new()
 	frame.stretch = true
 	frame.custom_minimum_size = Vector2(STAGE_SIZE.x, 300)
@@ -202,6 +209,7 @@ func _build() -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(words)
 	_name = UiTheme.label("", "Heading")
+	_name.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	words.add_child(_name)
 	_tag = UiTheme.label("", "Subheading")
 	words.add_child(_tag)
@@ -257,7 +265,7 @@ func _build_stage() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.1, 0.09, 0.08)
+	e.background_color = Color(0.050, 0.038, 0.095)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.52, 0.5)
 	e.ambient_light_energy = 0.6

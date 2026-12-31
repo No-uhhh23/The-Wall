@@ -258,8 +258,8 @@ func _dress_tabs() -> void:
 func _fit() -> void:
 	_narrow = _root.get_viewport_rect().size.x < ROOM_FOR_THREE
 	for side in ["left", "right"]:
-		_margins.add_theme_constant_override("margin_" + side, 20 if _narrow else 54)
-	_margins.add_theme_constant_override("margin_top", 10 if _narrow else 28)
+		_margins.add_theme_constant_override("margin_" + side, 20 if _narrow else 26)
+	_margins.add_theme_constant_override("margin_top", 0)
 	_margins.add_theme_constant_override("margin_bottom", 8 if _narrow else 14)
 	_title.visible = not _narrow
 	_greeting.visible = not _narrow
@@ -820,27 +820,16 @@ func _write_detail() -> void:
 		return
 	var it := PlayerData.item(_sel.id) if _sel.side != "outfit" else Outfitting.as_item(shop.outfits, _sel.index)
 	PlayerData.look_at(it.id)
-	var rc := UiTheme.rarity_color(it.rarity)
-	var head := UiTheme.hbox(12)
-	var bg := PanelContainer.new()
-	bg.theme_type_variation = "Inset"
-	bg.custom_minimum_size = Vector2(70, 70)
-	var g := ItemGlyph.new()
-	g.item = it
-	g.custom_minimum_size = Vector2(52, 52)
-	bg.add_child(g)
-	head.add_child(bg)
+	_detail.add_child(UiTheme.item_banner(it, 70.0 if _narrow else 98.0))
 	var names := UiTheme.vbox(0)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var t := UiTheme.label(it.name, "Heading", true)
-	t.add_theme_color_override("font_color", rc.lerp(UiTheme.C.ivory, 0.25))
+	t.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	names.add_child(t)
 	if _sel.side != "outfit":
 		names.add_child(UiTheme.label(_kind_line(it), "Caption"))
 	if it.get("two_handed", false):
 		names.add_child(UiTheme.label("Two-handed", "Caption"))
-	head.add_child(names)
-	_detail.add_child(head)
+	_detail.add_child(names)
 	_detail.add_child(UiTheme.divider())
 	if _sel.side == "outfit":
 		OutfitPanel.fill(_detail, shop.outfits, _sel.index, func(): _act(false), _detail_foot)
@@ -1051,12 +1040,12 @@ func _build() -> void:
 	_margins = m
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
-		m.add_theme_constant_override("margin_" + side, 54)
-	m.add_theme_constant_override("margin_top", 28)
+		m.add_theme_constant_override("margin_" + side, 26)
+	m.add_theme_constant_override("margin_top", 0)
 	m.add_theme_constant_override("margin_bottom", 14)
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(m)
-	var col := UiTheme.vbox(10)
+	var col := UiTheme.vbox(14)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(col)
 
@@ -1065,6 +1054,7 @@ func _build() -> void:
 	var who := UiTheme.vbox(0)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_keeper = UiTheme.label("", "HeadingLarge")
+	_keeper.add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	who.add_child(_keeper)
 	_title = UiTheme.label("", "Subheading")
 	_title.add_theme_color_override("font_color", UiTheme.C.gold)
@@ -1082,8 +1072,9 @@ func _build() -> void:
 	_gold_box.alignment = BoxContainer.ALIGNMENT_END
 	purse.add_child(_gold_box)
 	head.add_child(purse)
-	col.add_child(head)
-	col.add_child(UiTheme.divider())
+	var bar := UiTheme.panel("TopBar")      # along the top of the screen, like the names of the pages in the game menu
+	bar.add_child(head)
+	col.add_child(bar)
 
 	# Body: wares | detail | pack.
 	var body := UiTheme.hbox(18)

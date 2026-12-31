@@ -16,14 +16,14 @@ var _trips_shown: Variant = null
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(28)
+	var row := UiTheme.hbox(24)
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(row)
 
 	var left := UiTheme.vbox(10)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 1.1
-	row.add_child(left)
+	var ledger := framed(left)
+	ledger.size_flags_stretch_ratio = 1.1
+	row.add_child(ledger)
 	var wear := UiTheme.hbox(12)
 	wear.add_child(UiTheme.label("Title you wear", "Subheading"))
 	_title_pick = OptionButton.new()
@@ -35,7 +35,7 @@ func _ready() -> void:
 	left.add_child(ls)
 	_ledger = GridContainer.new()
 	_ledger.columns = 4
-	_ledger.add_theme_constant_override("h_separation", 24)
+	_ledger.add_theme_constant_override("h_separation", 14)
 	_ledger.add_theme_constant_override("v_separation", 4)
 	left.add_child(_ledger)
 	left.add_child(section("Last trips"))
@@ -48,8 +48,7 @@ func _ready() -> void:
 	tscroll.add_child(_trips)
 
 	var right := UiTheme.vbox(8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
+	row.add_child(framed(right))
 	_count = UiTheme.label("", "Subheading")
 	right.add_child(_count)
 	right.add_child(UiTheme.divider(false))
@@ -59,7 +58,7 @@ func _ready() -> void:
 	right.add_child(scroll)
 	_deeds = UiTheme.vbox(6)
 	_deeds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_deeds)
+	scroll.add_child(UiTheme.off_bar(_deeds))
 
 
 func hints() -> Array:
@@ -78,7 +77,7 @@ func refresh() -> void:
 			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_ledger.add_child(k)
 			var l := UiTheme.label("", "StatValue")
-			l.custom_minimum_size.x = 120
+			l.custom_minimum_size.x = 84
 			_ledger.add_child(l)
 			_numbers[key] = l
 		_numbers[key].text = Chronicle.format_stat(Chronicle.stat(key), e[2])

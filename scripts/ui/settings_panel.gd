@@ -39,11 +39,8 @@ func _ready() -> void:
 		theme = TitleTheme.get_theme()
 	custom_minimum_size = Vector2(560, 420) if embedded else Vector2(760, 640)
 	if embedded:
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.06, 0.055, 0.095, 0.55)
-		bg.border_color = Color(0.85, 0.66, 0.30, 0.22)
-		bg.set_border_width_all(1)
-		bg.set_corner_radius_all(4)
+		_letters_changed()
+		var bg: StyleBox = UiTheme.get_theme().get_stylebox("panel", "Card").duplicate()
 		bg.content_margin_left = 28
 		bg.content_margin_right = 28
 		bg.content_margin_top = 20
@@ -204,6 +201,13 @@ func _put(key: String, to: Variant) -> void:
 			_voice().set_mode(_voice().MODES[to])
 			_voice().speak(SAMPLE[0], SAMPLE[1])
 		_: GameSettings.set_value(key, to)
+
+
+## In the game's menu it wears the menu's look; only the ticks and the sliders' knobs stay the title's.
+func _letters_changed() -> void:
+	if embedded and apply_own_theme:
+		theme = TitleTheme.get_theme().duplicate()
+		theme.merge_with(UiTheme.get_theme(UiTheme.least(self)))
 
 
 func _show_page(name: String) -> void:

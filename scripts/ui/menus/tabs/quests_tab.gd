@@ -24,16 +24,15 @@ var _away: Button        # quests off the screen while you explore
 
 
 func _ready() -> void:
-	var row := UiTheme.hbox(26)
+	var row := UiTheme.hbox(24)
 	add_child(row)
 	_row = row
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit, CONNECT_DEFERRED)      # after the menu itself
 
 	var left := UiTheme.vbox(10)
-	left.custom_minimum_size.x = 340
-	row.add_child(left)
-	_left = left
+	_left = framed(left, 380.0)
+	row.add_child(_left)
 	var head := UiTheme.hbox(8)
 	var s := section("Journal")
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -224,7 +223,6 @@ func refresh() -> void:
 		if qs.is_empty():
 			continue
 		var gl := UiTheme.label(g[1].to_upper(), "Subheading")
-		gl.add_theme_color_override("font_color", UiTheme.C.dim)
 		_list.add_child(UiTheme.spacer(6))
 		_list.add_child(gl)
 		for q in qs:
