@@ -97,6 +97,7 @@ var _shown_cape: Array = [PackedVector3Array(), PackedVector3Array()]
 var _shown_lap := Vector3.ZERO
 var _shown_owed := 0.0
 var _body_now := Transform3D()
+var _lift := 0.0                     # -1..1: they come down and the air gets under the cloth, or they go up and it hangs behind
 var _lap := Vector3.ZERO               # between the hip joints, and which way right is
 var _right := Vector3.RIGHT
 var _open := ROWS                      # from this row down a coat is cut open in front: column 8 is only air there
@@ -342,6 +343,8 @@ func frame(delta: float, on: bool, wind: Vector3) -> void:
 			var steps := int(_owed / STEP)
 			_owed -= steps * STEP
 			_bars.clear()
+			var sink := clampf((_lap.y - hang.origin.y) / (steps * STEP) / 0.55, -1.0, 1.0)
+			_lift = lerpf(_lift, sink, 1.0 - exp(-14.0 * steps * STEP))
 			_lap = hang.origin
 			_right = hang.basis.x.normalized()
 			_fore = Vector3.UP.cross(_right).normalized()
@@ -457,6 +460,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var flap := sin(_t * 11.0 - row * 1.1 + c * 1.9) + 0.7 * sin(_t * 17.3 - row * 1.7 - c * 2.7)
 		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * 0.17) + u * SLIP
 		_skirt_was[i] = p
+		acc += (hang.basis.x.normalized() * sin(TAU * c / ROUND) * 0.8 + Vector3.UP * 0.7) * _lift * 5.0 * row * lee
 		p += v * SKIRT_KEEP + fall + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
@@ -471,7 +475,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
 		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
-		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0)) * tall
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0) + 0.030 * row * _lift) * tall
 		if p.y > high:
 			p.y += (high - p.y) * 0.25
 		# what has got past the back of the saddle falls down behind it, onto the rump
@@ -563,7 +567,12 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 		var flap := sin(_t * 9.0 - row * 1.15 + c * 0.9) + 0.6 * sin(_t * 15.1 - row * 1.8 - c * 1.7)
 		var acc := out * (u.dot(out) * CATCH * 0.9 + flap * blow * 0.09) + u * SLIP
 		_cape_was[i] = p
-		cape[i] = p + v * KEEP + fall + acc * STEP * STEP
+		p += v * KEEP + fall + acc * STEP * STEP
+		# the end of it trails, it doesn't curl up on what it lies on
+		var high := cape[i - W].y + 0.012 * tall
+		if row > 2 and p.y > high:
+			p.y += (high - p.y) * 0.3
+		cape[i] = p
 	var t0: Vector3 = trunk[0]
 	var td: Vector3 = trunk[1] - t0
 	var t2 := 1.0 / td.length_squared()
