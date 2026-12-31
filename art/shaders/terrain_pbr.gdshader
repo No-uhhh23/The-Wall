@@ -392,6 +392,23 @@ void fragment() {
 		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist)) * smoothstep(0.86, 0.95, up);      // on level ground: down a slope they ran like paint
 	}
 
+	float smoulder = 0.0;
+	if (wb.y > 0.05 && rockiness < 0.99) {
+		// The Ashen lands: the crust has split, and it still burns down there.
+		float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.16), abs(nm.b - 0.47 + (nf.g - 0.5) * 0.18) + 0.006);
+		float where = smoothstep(0.50, 0.66, nb.b * 0.65 + nm.g * 0.35) * wb.y * smoothstep(0.84, 0.94, up) * (1.0 - smoothstep(120.0, 300.0, dist));
+		smoulder = smoothstep(0.020, 0.003, split) * where * (0.55 + 0.45 * sin(TIME * 0.5 + nb.r * 50.0 + nm.b * 14.0));
+		g.albedo *= 1.0 - 0.55 * smoothstep(0.075, 0.02, split) * where;
+	}
+	if (wa.w > 0.05 && rockiness < 0.99) {
+		// The badlands: the wind has combed the sand between the tufts, and in the hollows the last water left a cracked skin.
+		float comb = wa.w * (1.0 - rockiness) * (1.0 - smoothstep(14.0, 60.0, dist)) * smoothstep(0.40, 0.58, nm.b * 0.6 + nb.g * 0.4);
+		const vec2 lay = vec2(0.60, 0.80);
+		float ph = dot(p.xz, lay) * 11.0 + nb.r * 70.0 + nm.r * 26.0 + nf.r * 3.0;
+		g.n = normalize(g.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.60 * comb * smoothstep(0.90, 0.98, wn.y));
+		g.albedo = mix(g.albedo, vec3(0.52, 0.27, 0.13), comb * 0.55) * (1.0 + sin(ph) * 0.22 * comb);
+	}
+
 	// Shore sand.
 	// (under trees that never stop shedding, and in the dark, only at the very edge)
 	float beach = shore_height - 2.2 * clamp(wc.x + wc.z, 0.0, 1.0) + 5.5 * wc.w;
@@ -557,6 +574,16 @@ void fragment() {
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
+		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
+		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * smoothstep(0.555, 0.60, nm.g * 0.45 + nb.r * 0.55 + (nf.g - 0.5) * 0.09) * (1.0 - smoothstep(150.0, 360.0, dist));
+		if (ice > 0.01) {
+			float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.08), abs(nm.b - 0.5 + (nf.b - 0.5) * 0.10));
+			float vein = smoothstep(0.012, 0.002, split);
+			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.8 + 0.25 * smoothstep(0.05, 0.0, split)), ice);
+			result.n = normalize(mix(result.n, wn, ice * 0.85));
+			wet = max(wet, ice * 0.80);
+		}
 	}
 
 	// Far mountains keep their ribs and gullies: what the ground does over 4 m against what it
@@ -625,6 +652,7 @@ void fragment() {
 	SPECULAR = mix(0.04, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
+	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
 	if (rain_wet.x > 0.0) {

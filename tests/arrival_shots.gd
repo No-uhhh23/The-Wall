@@ -138,7 +138,7 @@ func stand_at(spawn: StringName) -> void:
 			most = piece[2]
 			_goal = piece[1].origin + Vector3.UP * most * 0.8
 	if Sights.OWN.has(spawn):      # its giant always comes first
-		_goal = ahead[spawn][0][1].origin + Vector3.UP * 26.0
+		_goal = ahead[spawn][0][1].origin + Vector3.UP * (ahead[spawn][0][1].basis.x.length() if ahead[spawn][0][0] in Sights.GIANTS else 26.0)
 	var sight := Sights.new()
 	sight.name = "Sights"
 	land.add_child(sight)
@@ -184,6 +184,7 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye = at + ahead * 47.5 + ahead.cross(Vector3.UP) * 6.5 if args.gate == "glasswind_steppe" else at.lerp(_goal, 0.31)
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = _goal
+			to.y = clampf(to.y, eye.y + eye.distance_to(to) * 0.10, eye.y + eye.distance_to(to) * 0.24)
 			var on := ((_goal - eye) * Vector3(1, 0, 1)).normalized()
 			var by := eye + on * 5.0 + on.cross(Vector3.UP) * -1.3
 			by.y = ground(by.x, by.z)

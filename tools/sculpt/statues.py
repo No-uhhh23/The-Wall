@@ -241,6 +241,11 @@ def king_iron(h=.0075):
     for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
     cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
     cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))])
+    def crag(ax, F):                                                                                       # living rock under the steps, torn on every side
+        X, Y, Z = grid(ax); n = noise(ax, 1.7, 53, 4); d = np.maximum(np.abs(X) - 1.24, np.abs(Z) - 1.20) * .72 + np.hypot(X, Z) * .10 - .14
+        return np.maximum(np.maximum(d - .16 * (-.3 - Y) + n * .13 + np.abs(noise(ax, 4.4, 57, 3)) * .06, Y + .29), -Y - 1.45) - F
+    a_ = Animal("king_crag"); a_.add("b", Ball((0, -4., 0), (.01,) * 3), .01, mirror=False)
+    P, _, I, _ = mesh(a_, h * 3.2, (-1.9, -1.5, -1.9), (1.9, -.24, 1.9), crag, soft=.45); out.append((P, I))
     return out
 
 
@@ -321,7 +326,32 @@ def fen_toad():
     return done(*join((P, I), (S, J)))
 
 
-ALL = {"fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 150000, 3000), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
+def fallen_feathers():
+    """Feathers off her wings, longer than a man, lying where they fell: a quill, barbs in their hundreds, splits, a broken end."""
+    out = []
+    for at, turn, tip, roll, long, wide, cut, seed in (((-.55, .10, -.95), .30, .10, .22, 2.3, .30, 1., 1), ((.62, .02, .75), 2.75, .02, -.16, 1.7, .25, .72, 5), ((.15, .06, .95), -1.9, -.06, .1, .8, .17, .9, 9)):
+        rng = np.random.default_rng(seed); n, m = 61, 260
+        u, t = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, cut, m)); a = np.abs(u)
+        w = wide * np.where(t < .16, (np.maximum(t, 1e-3) / .16) ** .5, 1) * (1 - np.clip((t - .62) / .38, 0, 1) ** 2.2 * .9)
+        slant = t * long - a * w * .9                                                     # the barbs sweep toward the tip
+        split = sum(np.exp(-((slant - c * long) / (.012 * long)) ** 2) * ss(1. - d, 1., a) * (u * q > 0) for c, d, q in zip(rng.uniform(.2, .9, 9), rng.uniform(.3, .8, 9), rng.choice([-1, 1], 9)))
+        edge = 1 - .16 * np.clip(split, 0, 1) - .03 * np.abs(np.sin(slant * 31)) * (a > .97)
+        h = wide * (.30 * (1 - u * u) + .15 * np.exp(-(u * w / (.045 * wide + .004)) ** 2) * (1 - .6 * t)) + .0055 * np.abs(np.sin(slant * 62)) * ss(.05, .16, a) - wide * .10 * np.clip(split, 0, 1) - long * .13 * t * t
+        if cut < 1: h -= .05 * wide * (t > cut * .985) * rng.random(n)[None]
+        end = t * long + (0 if cut == 1 else 1) * ss(cut * .9, cut, t) * .10 * (np.sin(u * 5 + seed) + .5 * np.sin(u * 13)) * wide * 1.2
+        F = np.stack([u * w * edge, h, end], -1).reshape(-1, 3); B = F - [0, wide * .17, 0]; k = np.arange(n * m).reshape(m, n)
+        a_, b_, c_, d_ = (x.ravel() for x in (k[:-1, :-1], k[:-1, 1:], k[1:, :-1], k[1:, 1:]))
+        J = np.concatenate([np.stack([a_, c_, b_], -1), np.stack([b_, c_, d_], -1), np.stack([a_, b_, c_], -1) + n * m, np.stack([b_, d_, c_], -1) + n * m])
+        rim = np.concatenate([k[:, 0], k[-1, 1:], k[-2::-1, -1], k[0, -2:0:-1]]); r = np.roll(rim, -1)
+        J = np.concatenate([J, np.stack([rim, r, rim + n * m], -1), np.stack([r, r + n * m, rim + n * m], -1)])
+        V = np.concatenate([F, B]); c, s_ = np.cos(roll), np.sin(roll); V = np.stack([V[:, 0] * c - V[:, 1] * s_, V[:, 0] * s_ + V[:, 1] * c, V[:, 2]], -1)
+        c, s_ = np.cos(tip), np.sin(tip); V = np.stack([V[:, 0], V[:, 1] * c + V[:, 2] * s_, V[:, 2] * c - V[:, 1] * s_], -1)
+        c, s_ = np.cos(turn), np.sin(turn); V = np.stack([V[:, 0] * c + V[:, 2] * s_, V[:, 1], V[:, 2] * c - V[:, 0] * s_], -1) + at
+        out.append((V, J))
+    return done(*join(*out))
+
+
+ALL = {"fallen_feathers": (fallen_feathers, 24000, 200), "fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 150000, 3000), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image

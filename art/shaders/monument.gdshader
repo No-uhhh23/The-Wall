@@ -26,6 +26,7 @@ uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform float molten : hint_range(0.0, 1.0) = 0.0;           // the smith king (his own units, front -z): his beard is running metal
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
+uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 // Real rock (photo scans, the cave's own: tools/cave/textures.py) over it at two sizes: great fractures to be seen from afar, grain for close by.
@@ -166,7 +167,7 @@ void fragment() {
 		float up_ = v_m.y;
 		float strand = sn_noise(vec2(v_m.x * 34.0 + 2.0 * sn_noise(vec2(up_ * 3.0, v_m.x * 6.0)), up_ * 1.1));
 		float under = smoothstep(1.20, 1.10, up_) * smoothstep(0.15, 0.03, abs(v_m.x - 0.055) - 0.06 * (1.2 - up_));      // below her heart
-		float cheek = smoothstep(0.016, 0.005, abs(abs(v_m.x - 0.038) - 0.036)) * smoothstep(1.735, 1.72, up_) * step(1.57, up_);
+		float cheek = smoothstep(0.016, 0.005, abs(abs(v_m.x - 0.0465) - 0.036)) * smoothstep(1.684, 1.669, up_) * step(1.52, up_);
 		float front = smoothstep(0.1, -0.05, v_m.z);
 		float soaked = clamp(under * smoothstep(0.30, 0.62, strand) + cheek, 0.0, 1.0) * front * tears;
 		c *= mix(1.0, 0.30, soaked);
@@ -232,6 +233,15 @@ void fragment() {
 		hot = max(hot, near_ * 0.5) * molten;
 		ALBEDO *= 1.0 - hot;
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
+	}
+	if (throat > 0.0) {
+		vec3 q = (v_m - vec3(0.12, 0.50, -0.42)) / vec3(0.42, 0.34, 0.37);
+		float sac = smoothstep(1.16, 1.02, length(q)) * smoothstep(0.35, -0.25, v_m.z + 0.42);
+		float veins = 1.0 - smoothstep(0.02, 0.10, abs(sn_noise(vec2(q.x * 3.1 + 2.0, q.y * 3.7) + 0.5 * sn_noise(q.xy * 7.0)) - 0.5));
+		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
+		float through = sac * (0.30 + 0.70 * smoothstep(0.75, 0.0, length(q.xy + vec2(0.0, 0.25)))) * (1.0 - 0.75 * veins) * throat * beat;
+		ALBEDO *= 1.0 - 0.5 * through;
+		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 1.5;
 	}
 	float seam = 0.0;
 	if (embers > 0.0) {
