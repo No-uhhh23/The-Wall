@@ -25,7 +25,6 @@ func setup(look: Dictionary, mats: Dictionary) -> void:
 	rig = MobRig.new()
 	rig.name = "Animal"
 	rig.setup(def)
-	rig.set_process(false)               # drive() does it
 	add_child(rig)
 	poses = rig.motion.poses
 	poses.ridden = true
@@ -50,6 +49,7 @@ func setup(look: Dictionary, mats: Dictionary) -> void:
 
 
 func drive(delta: float) -> void:
+	rig.set_process(false)               # here and not in setup(): getting ready turns it on, and it would run twice as fast
 	rig._process(delta)
 
 

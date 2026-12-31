@@ -26,7 +26,7 @@ static func world(root: Node) -> Node3D:
 static func person(w: Node3D, who: String, motion: String) -> Adventurer:
 	var p := who.split(":")
 	var a: Adventurer = load(ADV).instantiate()
-	a.display_name = ""
+	a.display_name = "Lily" if p[0] == "lily" else ""
 	a.class_id = p[1] if p.size() > 1 else "metal"
 	a.sex = p[2] if p.size() > 2 else "male"
 	w.add_child(a)
@@ -39,7 +39,7 @@ static func person(w: Node3D, who: String, motion: String) -> Adventurer:
 	if p[0].begins_with("folk_"):
 		a.look.set_cloak_visible(false)
 		a.look.set_garb(p[0], Color(0.25, 0.36, 0.56))
-	elif p[0] != "garb":
+	elif not p[0] in ["garb", "lily", "bare"]:
 		for s in CharacterLook.GARB_SLOTS:
 			eq.equip("%s_%s" % [p[0], s])
 	if MOTIONS[motion][2] != "":
