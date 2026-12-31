@@ -249,9 +249,9 @@ func sample(x: float, y: float) -> Vector3:
 	# showed as a comb of spikes: there it breaks into great shoulders instead.
 	var turn := smoothstep(flat_half - 90.0, flat_half + 160.0, absf(x))
 	d = lerpf(d + ledge, d * 0.35 + ledge * 0.5 + (0.5 + _n_big.get_noise_2d(x * 1.6, y * 2.6)) * relief * 2.4, turn)
-	# Claw gouges.
+	# Claw gouges. (Over the great maw the Wall is whole: Noah wants no crack there.)
 	var g := gouge(x, y)
-	d -= g * 1.0
+	d -= g
 	# Near the ground: shallow and never behind the base plane (the tunnel
 	# blocks sit right behind it), flat around the shaft frames.
 	var low := smoothstep(22.0, 60.0, y)
@@ -501,6 +501,8 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 			var l := clampi(i - 2, 0, nx - 1)
 			var r := clampi(i + 2, 0, nx - 1)
 			c.a = clampf(0.63 + (verts[k].z - (verts[j * nx + l].z + verts[j * nx + r].z) * 0.5) * 0.05, 0.25, 0.95)
+			if carved and not is_nan(fissure_x) and ys[j] < 185.0 and absf(xs[i] - fissure_x) < 50.0:      # at the back of the great maw: as black as that
+				c = Color(c.r * 0.14, c.g * 0.14, c.b * 0.14, c.a)
 			pc[o] = c
 			puv[o] = Vector2(xs[i], ys[j])
 	var idx := PackedInt32Array()

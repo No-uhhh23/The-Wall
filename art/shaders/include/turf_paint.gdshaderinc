@@ -127,11 +127,11 @@ float tp_brook(float z) {
 
 // Stones that came down from the Wall: Rise.scree() (rise.gd), change both together.
 float tp_scree(vec2 xz) {
-	if (xz.y > -268.0 || abs(xz.x) > 2300.0) {
+	if (xz.y > -244.0 || abs(xz.x) > 2300.0) {
 		return 0.0;
 	}
-	float front = -289.0 + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
-	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * smoothstep(11.5, 16.0, abs(xz.x));
+	float front = -289.0 + 31.0 * (1.0 - smoothstep(92.0, 148.0, abs(xz.x))) * (1.0 - 0.28 * (1.0 - smoothstep(48.0, 100.0, abs(xz.x)))) * smoothstep(7.0, 12.0, abs(xz.x + 95.0)) + 16.0 * (1.0 - smoothstep(40.0, 84.0, abs(xz.x))) + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * max(smoothstep(11.5, 16.0, abs(xz.x)), 0.8 * smoothstep(-261.0, -272.0, xz.y + 2.0 * sin(xz.x * 0.7)));
 }
 
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.

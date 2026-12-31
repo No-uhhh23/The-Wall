@@ -146,7 +146,7 @@ WallLook wall_look(vec3 wp, vec3 flat_n, float up_y, vec4 painted, float far_off
 	c *= light * mix(0.36, 1.14, smoothstep(0.05, 0.95, open));
 	c *= 1.0 + 0.22 * smoothstep(0.72, 1.0, open);                  // worn edges are paler
 	// Moss and soil lie where something can lie, thickest low down and in the damp: never as a stain on a sheer face.
-	float lies = smoothstep(0.42, 0.80, nw.y + low * 0.5 + (mid.b - 0.5) * 0.35) * ledge_growth;
+	float lies = smoothstep(0.42, 0.80, nw.y + low * 0.5 + (mid.b - 0.5) * 0.35) * ledge_growth * smoothstep(0.01, 0.08, max(painted.r, painted.b));      // (nothing grows in the maw's dark)
 	vec3 soil = mix(vec3(0.052, 0.049, 0.045), mix(vec3(0.034, 0.037, 0.026), vec3(0.075, 0.092, 0.030), smoothstep(0.35, 0.7, mid.r)), smoothstep(520.0, 120.0, up_y));
 	c = mix(c, soil * (0.6 + 0.7 * light), lies);
 	nw = normalize(nw + (along * lean.x + vec3(0.0, lean.y, 0.0) + su * lean2.x - sv * lean2.y) * 2.0 * bump_strength);

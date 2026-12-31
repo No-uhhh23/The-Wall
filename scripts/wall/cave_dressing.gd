@@ -137,47 +137,26 @@ static func ribs() -> Array:
 static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
 	var fz := WallCavern.FACE_Z
 	var x0 := cave.fx
-	# Ribs of a dead giant arching over the mouth, the biggest nearest the Wall.
 	for k in 16:
 		rng.randf()      # (once drawn for the ribs: what follows stands where it always did)
-	var bone := ShaderMaterial.new()
-	bone.shader = preload("res://art/shaders/cave_bone.gdshader")
-	bone.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
-	bone.set_shader_parameter("ground", Rise.H)
-	var bi := MeshInstance3D.new()
-	bi.name = "GiantRibs"
-	bi.mesh = load("res://models/cave/ribs.res")
-	bi.material_override = bone
-	root.add_child(bi)
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	for r: Dictionary in ribs():
-		var base: Vector3 = (r.path as Curve3D).get_point_position(0)
-		var cs := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.9
-		cyl.height = 6.0
-		cs.shape = cyl
-		cs.position = base + Vector3(0, 3.7, 0)
-		body.add_child(cs)
-	# Cold mist crawling out of the crack.
-	var mist := GPUParticles3D.new()
+	# Cold mist the maw breathes out, slowly: it rolls through the hollow and out between the lowest spikes.
+	var mist := MawBreath.new()
 	mist.name = "Mist"
-	mist.position = Vector3(x0, 0.6, fz - 6.0)
-	mist.amount = 28
+	mist.position = Vector3(x0, 2.2, fz + 24.0)
+	mist.amount = 48
 	mist.lifetime = 14.0
 	mist.preprocess = 14.0
-	mist.visibility_aabb = AABB(Vector3(-30, -2, -10), Vector3(60, 10, 50))
+	mist.visibility_aabb = AABB(Vector3(-70, -12, -30), Vector3(140, 50, 90))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(7, 0.4, 3)
+	pm.emission_box_extents = Vector3(38, 2.4, 14)
 	pm.direction = Vector3(0, 0.05, 1)
 	pm.spread = 25.0
-	pm.initial_velocity_min = 0.6
-	pm.initial_velocity_max = 1.3
+	pm.initial_velocity_min = 0.7
+	pm.initial_velocity_max = 2.2
 	pm.gravity = Vector3.ZERO
-	pm.scale_min = 4.0
-	pm.scale_max = 9.0
+	pm.scale_min = 9.0
+	pm.scale_max = 20.0
 	var fade := Gradient.new()
 	fade.set_color(0, Color(1, 1, 1, 0))
 	fade.add_point(0.25, Color(1, 1, 1, 1))
@@ -192,22 +171,56 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.billboard_keep_scale = true      # (or every puff is a metre wide)
 	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = Color(0.4, 0.45, 0.5, 0.05)
-	var g2 := Gradient.new()
-	g2.set_color(0, Color(1, 1, 1, 1))
-	g2.set_color(1, Color(1, 1, 1, 0))
-	var rt := GradientTexture2D.new()
-	rt.gradient = g2
-	rt.fill = GradientTexture2D.FILL_RADIAL
-	rt.fill_from = Vector2(0.5, 0.5)
-	rt.fill_to = Vector2(0.5, 0.0)
-	rt.width = 64
-	rt.height = 64
+	qm.albedo_color = Color(0.4, 0.45, 0.5, 0.06)
+	qm.proximity_fade_enabled = true      # no edge where it lies against rock
+	qm.proximity_fade_distance = 5.0
+	qm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # and none in your face
+	qm.distance_fade_min_distance = 2.0
+	qm.distance_fade_max_distance = 12.0
+	var rt := _wisp()
 	qm.albedo_texture = rt
 	q.material = qm
 	mist.draw_pass_1 = q
+	mist.skin = qm
 	root.add_child(mist)
+
+
+## A torn wisp, white on nothing.
+static func _wisp() -> ImageTexture:
+	var n := FastNoiseLite.new()
+	n.seed = 5
+	n.frequency = 0.045
+	n.fractal_octaves = 4
+	var im := Image.create_empty(64, 64, true, Image.FORMAT_LA8)
+	for y in 64:
+		for x in 64:
+			var r := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			im.set_pixel(x, y, Color(1, 1, 1, pow(clampf(1.0 - r, 0.0, 1.0), 0.9) * smoothstep(-0.95, 0.55, n.get_noise_2d(x, y * 1.6))))
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+## Out for five seconds, still, and thinner again: thirteen seconds a breath. As grey as the hour allows.
+class MawBreath:
+	extends GPUParticles3D
+	var skin: StandardMaterial3D
+	var _t := 0.0
+	var _next := 0.0
+	var _day := 1.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_next -= delta
+		if _next <= 0.0:
+			_next = 1.0
+			var w := get_world_3d()
+			if w and w.environment:
+				_day = clampf(w.environment.fog_light_color.srgb_to_linear().get_luminance() * w.environment.fog_light_energy * 2.2, 0.10, 1.0)
+		var breath := pow(0.5 + 0.5 * sin(_t * TAU / 13.0), 1.5)
+		speed_scale = 0.45 + 1.1 * breath
+		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.10 + 0.09 * breath)
 
 # ------------------------------------------------------------------ the way in
 
