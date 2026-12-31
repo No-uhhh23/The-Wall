@@ -10,7 +10,7 @@ const HERE := 120.0            ## metres: somebody is there from here on
 const GONE := 150.0
 const NEARLY := 1.7            ## who walks stops for you here
 const WOOL := [Color("6c594a"), Color("4a4341"), Color("726551"), Color("5f6f46"), Color("653628"), Color("45566a"), Color("8a7350")]
-const MOURNING := [Color("4a4341"), Color("3f4450"), Color("5a4a42"), Color("565248")]
+const MOURNING := [Color("4d4440"), Color("3a3532"), Color("5a4a42"), Color("565248")]
 const DAY := [6.5, 19.0]
 const LONG := [5.5, 22.5]
 ## [place, where they stand and what they face (metres from its middle, x east, z toward the brink), what they do,
@@ -23,8 +23,11 @@ const POSTS := [
 	["shipyard", Vector2(-46.02, 6.7), Vector2(-46.02, 5.0), "saw", "A Sawyer", "male", "folk_vest", DAY, 0.0],
 	["shipyard", Vector2(-14.6, 23.0), Vector2(-16.0, 24.0), "saw", "A Sawyer", "female", "folk_vest", DAY, 0.0],
 	["shipyard", Vector2(-17.7, 24.9), Vector2(-16.0, 24.0), "hammer", "A Shipwright", "male", "folk_smith", DAY, 0.0],
-	["shipyard", Vector2(-32.6, -28.6), Vector2(-35.0, -27.4), "hammer", "A Shipwright", "female", "folk_smith", DAY, 0.0],
+	["shipyard", Vector2(-25.0, -20.0), Vector2(-35.0, -27.0), "marvel", "A Shipwright", "female", "folk_smith", DAY, 0.0],
 	["shipyard", Vector2(-26.0, 20.6), Vector2(-27.0, 21.5), "wind", "A Rigger", "male", "folk_coat", DAY, 0.0],
+	["harbour_gate", Vector2(-6.4, -3.6), Vector2(-6.4, -5.2), "reach", "A Porter", "male", "folk_vest", DAY, 0.0],
+	["harbour_gate", Vector2(-8.6, 3.9), Vector2(-7.4, 4.6), "talk", "A Harbour-warden", "female", "folk_coat", DAY, 0.0],
+	["harbour_gate", Vector2(-7.3, 4.7), Vector2(-8.6, 3.9), "talk", "A Carter", "male", "folk_smith", DAY, 0.0],
 	["ropewalk", Vector2(14.0, 0.2), Vector2(15.2, 0.2), "wind", "A Ropemaker", "male", "folk_vest", DAY, 0.0],
 	["sail_loft", Vector2(-3.0, 5.4), Vector2(-3.0, 4.0), "kneel", "A Sailmaker", "female", "folk_gown", DAY, 0.0],
 	["sail_loft", Vector2(2.4, 5.6), Vector2(1.6, 4.2), "sew", "A Sailmaker", "male", "folk_vest", DAY, 0.0],
@@ -41,7 +44,7 @@ const POSTS := [
 	["mill_b", Vector2(-32.8, 13.4), Vector2(-31.6, 14.2), "kneel", "A Reaper", "female", "folk_gown", DAY, 0.0],
 	["mill_b", Vector2(-31.0, 17.6), Vector2(-29.0, 18.4), "sweep", "A Reaper", "male", "folk_vest", DAY, 0.0],
 	["mill_b", Vector2(7.6, 1.2), Vector2(7.6, -0.8), "reach", "A Miller", "male", "folk_smith", DAY, 0.0],
-	["beacon", Vector2(-5.6, 3.2), Vector2(-4.4, 2.0), "sweep", "A Beacon-keeper", "female", "folk_coat", LONG, 0.0],
+	["beacon", Vector2(-8.8, 4.6), Vector2(-7.0, 3.0), "sweep", "A Beacon-keeper", "female", "folk_coat", LONG, 0.0],
 	# the Long Rest
 	["lychgate", Vector2(3.4, 4.6), Vector2(4.4, 3.6), "talk", "A Widow", "female", "folk_gown", LONG, 0.0],
 	["lychgate", Vector2(4.5, 3.5), Vector2(3.4, 4.6), "mourn", "A Brother", "male", "folk_coat", LONG, 0.0],
@@ -65,6 +68,7 @@ const POSTS := [
 ## To and fro: [place, points from its middle ([] = along the Long Walk from x to x), what they carry, called, sex, clothes, pace, hours]
 const WALKS := [
 	["shipyard", [Vector2(-41.0, 7.5), Vector2(-30.0, 11.0), Vector2(-19.5, 19.5), Vector2(-9.0, 20.0)], "shoulder", "A Shipwright", "male", "folk_smith", 1.15, DAY],
+	["harbour_gate", [Vector2(-34.0, 1.2), Vector2(-16.0, 1.0), Vector2(0.0, 1.0), Vector2(16.0, 1.0)], "shoulder", "A Porter", "male", "folk_vest", 1.2, DAY],
 	["ropewalk", [Vector2(-14.0, 3.6), Vector2(0.0, 4.2), Vector2(15.0, 3.6)], "", "A Ropemaker", "female", "folk_vest", 0.8, DAY],
 	["mill_b", [Vector2(7.2, 4.4), Vector2(1.0, 11.0), Vector2(-9.0, 26.0)], "shoulder", "A Miller's Hand", "male", "folk_vest", 1.1, DAY],
 	["wreck_a", [Vector2(1.0, -13.0), Vector2(6.0, -20.0), Vector2(8.0, -36.0)], "carry", "An Apple-picker", "female", "folk_vest", 1.1, DAY],
@@ -140,6 +144,25 @@ static func walk(i: int) -> PackedVector2Array:
 		var lean: Vector2 = (on[mini(k + 1, on.size() - 1)] - on[maxi(k - 1, 0)]) * 0.17
 		bend.add_point(ReachPlaces.at(w[0]) + on[k], -lean, lean)
 	return bend.tessellate_even_length(5, 2.0)
+
+
+static var _worn := PackedVector2Array()
+
+## Does somebody stand or walk here (the graves aside: nothing grows between them anyway)?
+static func busy(p: Vector2, within: float) -> bool:
+	if _worn.is_empty():
+		var out := PackedVector2Array()
+		for post: Array in POSTS:
+			if post[1] is Vector2:
+				out.append(ReachPlaces.at(post[0]) + post[1])
+		for i in WALKS.size():
+			if WALKS[i][0] != "":
+				out.append_array(walk(i))
+		_worn = out
+	for q in _worn:
+		if absf(q.x - p.x) < within and q.distance_to(p) < within:
+			return true
+	return false
 
 
 func _where(i: int) -> Vector3:

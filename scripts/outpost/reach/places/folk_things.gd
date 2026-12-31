@@ -64,7 +64,10 @@ static func _round(tm: TownMesh, h: Callable, spot: Transform3D, post: Array, i:
 				tm.tri(p - e, p + q, p + e, "leaf_autumn" if k % 3 else "leaf_gold", [], [])
 				tm.tri(p - e, p + e, p - q, "leaf_autumn" if k % 3 else "leaf_gold", [], [])
 		"marvel":
-			W.basket(tm, by.call(0.7, 0.2), "apples", r, 1.2)
+			if post[0] == "shipyard":
+				_toolbox(tm, by.call(0.9, 0.2), r)
+			else:
+				W.basket(tm, by.call(0.7, 0.2), "apples", r, 1.2)
 		"kneel":
 			if post[4] == "A Reaper":
 				for k in 3:      # corn cut and not yet bound

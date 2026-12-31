@@ -352,7 +352,7 @@ static func tufts(side: float, a0: float) -> Array:
 			z += STEP
 			if rich < 0.22 or ReachShape.edge(p.x) - p.y < 6.0 or absf(p.x) < S.FROM + 6.0:
 				continue
-			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)):
+			if ReachShape.off_road(p.x, p.y) < 5.6 or ReachPlaces.clears(p, -0.6 * ReachPlaces.keep(p)) or ReachFolk.busy(p, 3.4):
 				continue
 			out.append([p, kind, rich])
 		a += STEP
