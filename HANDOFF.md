@@ -6,6 +6,15 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## IN PROGRESS, not merged: round hills beyond (Dec 31, thread "Build the new giant fissure")
+- Noah: "see how grassy hills are geometric? we should see if we can round these". Cause: the 4 m height grid bends too sharply.
+- `BeyondWorldGen._round_row` (4 passes, after `_find_arrivals`, VERSION 26) spreads the bends on green ground; sharp bends
+  (over 0.25) fell from 31% to 5%. Costs 2.5 s, once, when the land is first made. `BeyondLandmarks.STANDS` keeps the sites where they were.
+- Left: rounding fills the narrow ways through again (6 walled-in spots, `--mend` never ends). Call `_carve_passes()` once more
+  after the rounding, then `bake_beyond_passes.py --mend`, `trails_test -- --bake --no-mobs`, open_land, trails, secrets, wonders
+  tests, playtest, pictures. The land outside the squares (`BeyondRim`, 8 m grid) is not rounded yet.
+- The fissure's first shape waits in `/mnt/project-files/giant-fissure/wip-fissure.bundle` (branch wip-fissure, on d194c5c).
+
 ## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")
 - Noah: "the sharp angles in the grass gotta go" and the ring road "should probably all be pretty flat".
 - `TownGround.soften(held, ways)` runs last, after `level_plots()`: whatever is steeper than `BANK` (0.42) becomes a soft

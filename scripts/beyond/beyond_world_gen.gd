@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 25
+const VERSION := 26
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -228,6 +228,15 @@ func generate(passes := true) -> void:
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 	_by_rows(_break_row, "beyond cliffs")
 	_find_arrivals()
+	for k in 4:
+		_by_rows(_round_row, "beyond hills")
+	if passes:      # what was made level stays level
+		_level_places()
+		for c: String in CASTLES:
+			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
+	for s: StringName in arrivals:
+		var at: Vector3 = arrivals[s][0]
+		arrivals[s][0] = Vector3(at.x, height_at(at.x, at.z), at.z)
 	if passes:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
@@ -503,6 +512,32 @@ func _break_row(zi: int, src: PackedFloat32Array) -> void:
 			var rib := 0.42 - absf(_n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.5
 			# On near-walls a ledge would be narrower than the 4 m grid can draw.
 			row[xi] = h + w * (ledge * 0.8 * smoothstep(2.3, 1.5, steep) + rib * 15.0)
+	_rows_lock.lock()
+	_rows[zi] = row
+	_rows_lock.unlock()
+
+
+## Green hills are round: where the ground bends sharply from one 4 m sample to
+## the next (a flat-cut top, a straight edge against the sky) it is spread over
+## the samples round it. Rock, snow and ash keep their edges, and so do faces too steep to walk.
+func _round_row(zi: int, src: PackedFloat32Array) -> void:
+	var o := zi * SIZE
+	var row := src.slice(o, o + SIZE)
+	if zi > 0 and zi < ROWS - 1:
+		for xi in range(1, SIZE - 1):
+			var i := o + xi
+			var b := biome[i]
+			if b == Biome.FROSTPEAKS or b == Biome.BADLANDS or b == Biome.ASHEN:
+				continue
+			var l := src[i - 1]
+			var r := src[i + 1]
+			var u := src[i - SIZE]
+			var d := src[i + SIZE]
+			var pull := (l + r + u + d - 4.0 * src[i]) * 0.125 \
+				+ (src[i - SIZE - 1] + src[i - SIZE + 1] + src[i + SIZE - 1] + src[i + SIZE + 1] - 4.0 * src[i]) * 0.0625
+			var steep := ((r - l) * (r - l) + (d - u) * (d - u)) / 64.0      # squared
+			if steep < 2.25:
+				row[xi] = src[i] + pull * smoothstep(0.0, 0.15, absf(pull)) * smoothstep(2.25, 1.0, steep)
 	_rows_lock.lock()
 	_rows[zi] = row
 	_rows_lock.unlock()
