@@ -20,6 +20,7 @@ extends Node
 
 signal equipment_changed(slot: String, item_id: String)
 signal drawn_changed(drawn: bool)
+signal helm_changed      # the helm came off or went back on (it stays equipped)
 
 const SLOTS := ["main_hand", "off_hand", "head", "chest", "hands", "legs", "feet"]
 const ARMOR_SLOTS := ["head", "chest", "hands", "legs", "feet"]
@@ -61,6 +62,7 @@ func _ready() -> void:
 	# ranged weapons line up with the aim here, on top of the pose.
 	process_priority = 65
 	set_process(true)
+	GameSettings.changed().connect(_on_setting)
 	_bind_look.call_deferred()
 	for id in starting_items:
 		equip(id)
@@ -507,6 +509,55 @@ static func random_loadout(tier: int, rng: RandomNumberGenerator = null) -> Pack
 	return out
 
 
+## The outpost with its cave, not the climb nor the land beyond.
+static func in_outpost(who: Node) -> bool:
+	var n := who   # the scene they stand in (current_scene may still be the loading screen)
+	while n.get_parent() and n.get_parent() != who.get_tree().root:
+		n = n.get_parent()
+	return n.scene_file_path == "res://scenes/main.tscn"
+
+
+## Noah's rule of the outpost: everyone goes bareheaded there, the player too (setting "bare_heads").
+## Only the look: the helm stays equipped and protects. Masks and visors stay off the townspeople even
+## with the setting off, unless the story needs one (meta "story_mask"). In a duel all helms are on.
+func bareheaded() -> bool:
+	var who := get_parent()
+	if not _items.has("head") or helm_called or not who.is_inside_tree() or who.has_meta("story_mask") or not in_outpost(who):
+		return false
+	return bool(GameSettings.get_value("bare_heads")) \
+			or (who.get("_is_npc") == true and ArmorBuilder.covers_face(_items.head))
+
+
+var helm_called := false      # a duel: helms on, also in the outpost
+
+
+func call_helm(on: bool) -> void:
+	helm_called = on
+	refresh_helm()
+
+
+func refresh_helm() -> void:
+	if not _items.has("head") or _look == null or not is_instance_valid(_look):
+		return
+	if bareheaded() == not _armor_nodes.has("head"):
+		return
+	_free_visual("head")
+	_build("head")
+	_update_cloak()
+	helm_changed.emit()
+
+
+func _on_setting(key: String, _value: Variant) -> void:
+	if key != "bare_heads" or not _items.has("head"):
+		return
+	if get_parent().get("_is_npc") == true:      # not the whole town in one frame
+		for i in 1 + get_instance_id() % 20:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+	refresh_helm()
+
+
 # --- internals ---------------------------------------------------------------------------------
 
 func _bind_look() -> void:
@@ -551,6 +602,7 @@ func _clear(slot: String) -> void:
 func _free_visual(slot: String) -> void:
 	for n in _armor_nodes.get(slot, []):
 		if is_instance_valid(n):
+			n.hide()      # or FarFolk, looking before this frame is over, still counts it as worn
 			n.queue_free()
 	_armor_nodes.erase(slot)
 	var w: Node3D = _weapon_nodes.get(slot)
@@ -567,6 +619,8 @@ func _build(slot: String) -> void:
 		return
 	var it := get_item(slot)
 	if it.is_empty():
+		return
+	if slot == "head" and bareheaded():
 		return
 	if it.kind == "armor":
 		var nodes: Array[Node3D] = ArmorBuilder.build(it, _look)
@@ -598,12 +652,16 @@ func _after_change(slot: String) -> void:
 func _update_cloak() -> void:
 	if _look and is_instance_valid(_look):
 		_look.set_cloak_visible(not _items.has("chest") and (_look.garb == "" or _look.cloak_cut != ""))     # work clothes go without
-		var worn := str(get_item("head").get("set", "")) if _items.has("head") else ""
+		var helm := get_item("head") if not bareheaded() else {}
+		var worn := str(helm.get("set", ""))
 		_look.crown_band = float(ArmorBuilder.CROWNS.get(worn, 0.0))
 		_look.open_faced = worn in ArmorBuilder.OPEN_FACED
-		_look.hat_brim = float(ArmorBuilder.HATS.get(get_item("head").get("set", ""), 0.0)) if _items.has("head") else 0.0
+		_look.hat_brim = float(ArmorBuilder.HATS.get(worn, 0.0))
 		for slot: String in ARMOR_SLOTS:
-			_look.set_covered(slot, (_items.has(slot) or (slot == "head" and _look.cloak_cut != "")) and not (slot == "head" and ArmorBuilder.keeps_hair(get_item(slot))))
+			if slot == "head":
+				_look.set_covered(slot, (not helm.is_empty() or _look.cloak_cut != "") and not ArmorBuilder.keeps_hair(helm))
+			else:
+				_look.set_covered(slot, _items.has(slot))
 
 
 ## Hand-space grip shared by bows and crossbows: model +Y (up) across the
