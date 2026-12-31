@@ -89,12 +89,13 @@ void fragment() {
 		vec3 hit = here + back * t;
 		float x = dot(hit.xz - she.xz, vec2(-dir.y, dir.x)) / she.w;
 		float y = (hit.y - she.y) / she.w;
-		float body = smoothstep(0.045, -0.035, abs(x) + 0.03 * sn_noise(vec2(y * 9.0, x * 9.0)) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.98, 1.90, y) * step(0.0, y);
-		float ray = atan(x, y - 1.66);
-		body = max(body, smoothstep(0.55, 0.85, abs(sin(ray * 8.0))) * smoothstep(0.62, 0.50, length(vec2(x, y - 1.70))) * step(1.70, y) * 0.8);
-		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y);
+		x += (sn_noise(vec2(p.x * 1.6 + p.y * 1.1, p.y * 13.0 - TIME * 0.35)) - 0.5) * 0.17 + (sn_noise(vec2(p.x * 3.0, p.y * 37.0 + TIME * 0.5)) - 0.5) * 0.07;      // the ripples pull it apart in level strips
+		float strips = mix(0.35, 1.0, smoothstep(0.30, 0.62, sn_noise(vec2(p.x * 1.3 + 8.0, p.y * 19.0 - TIME * 0.3))));
+		float body = strips * smoothstep(0.10, -0.08, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.98, 1.90, y) * step(0.0, y);
+		body += 0.16 * exp(-dot(vec2(x, y - 1.70), vec2(x, y - 1.70)) * 7.0);      // the glow behind her head
+		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y) * strips;
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-		EMISSION += (mix(vec3(0.62, 0.55, 0.60), vec3(0.30, 0.30, 0.40), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.8;
+		EMISSION += (mix(vec3(0.44, 0.36, 0.40), vec3(0.16, 0.18, 0.28), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.8;
 	}
 	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9;
 	float level = step(0.6, dot(NORMAL, up));

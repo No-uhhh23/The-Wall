@@ -1,7 +1,7 @@
 shader_type spatial;
 // The light in a great sight before a gate (scripts/beyond/gate_sights.gd): inside a skull it is seen
 // through the sockets, behind a figure it is a halo. `veil`: a hanging sheet of it, filling a doorway.
-render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
+render_mode unshaded, blend_premul_alpha, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
 uniform vec3 colour : source_color = vec3(1.0);
@@ -10,6 +10,8 @@ uniform bool veil = false;
 uniform bool mist = false;      // spray, rolling up from where water strikes
 uniform float rays = 0.0;       // breaks the round glow into long rays that turn slowly
 uniform bool ring = false;      // a veil stretched in a round frame
+uniform float hides = 0.0;      // by night the ring is a moon of its own: no stars shine through it
+uniform sampler2D behind : hint_depth_texture, repeat_disable, filter_nearest;
 
 void vertex() {
 	if (!veil) {
@@ -20,6 +22,7 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float a;
+	ALPHA = 0.0;      // only adds light
 	if (ring) {
 		float r = length(p);
 		float th = atan(p.y, p.x);
@@ -28,6 +31,8 @@ void fragment() {
 		// a bright rim that falls off softly inward, and thin threads turning in the clear middle
 		float thread = sn_noise(vec2(r * 16.0 + swirl * 5.0, 3.0)) * sn_noise(vec2(cos(th + r * 3.0 - TIME * 0.02), sin(th + r * 3.0 - TIME * 0.02)) * 4.0);
 		a = (0.05 + 2.6 * exp(-(1.0 - r) * 14.0) + 1.0 * exp(-(1.0 - r) * 4.5) + 0.22 * thread * smoothstep(0.1, 0.8, r) + 0.08 * fine * r) * smoothstep(1.0, 0.985, r);
+		ALPHA = hides * smoothstep(1.0, 0.985, r) * step(textureLod(behind, SCREEN_UV, 0.0).r, 0.0);
+		a += ALPHA * 0.22 * (0.7 + 0.6 * swirl);
 	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
@@ -41,7 +46,8 @@ void fragment() {
 		if (rays > 0.0) {
 			float th = atan(p.y, p.x);
 			vec2 on = vec2(cos(th), sin(th));
-			float beam = smoothstep(0.42, 0.78, sn_noise(on * 7.0 + TIME * 0.015)) * 0.65 + smoothstep(0.45, 0.80, sn_noise(on * 17.0 - TIME * 0.02)) * 0.35;
+			float beam = smoothstep(0.30, 0.90, sn_noise(on * 3.1 + TIME * 0.015)) * 0.75 + smoothstep(0.35, 0.90, sn_noise(on * 8.0 - TIME * 0.02 + d * 0.8)) * 0.35;
+			beam *= 0.35 + 0.9 * sn_noise(p * 2.3 + 5.0 - TIME * 0.03);      // broken by what drifts through it
 			a = mix(a, (exp(-d * d * 7.0) * 0.22 + beam * exp(-d * 1.9) * 0.75) * smoothstep(1.0, 0.5, d) * smoothstep(0.05, 0.25, d), rays);
 		}
 		if (mist) {

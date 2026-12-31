@@ -33,7 +33,7 @@ const MOODS := {
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0021, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
 	B.SHIMMER: {"fog": Color(0.33, 0.45, 0.70), "density": 0.0013, "horizon": Color(0.86, 0.74, 0.74),
-		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.25, "ambient": 0.31, "fx": {"motes": 1.0}, "moonlit": 0.30},
+		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.30},
 	B.HIGHLANDS: {"fog": Color(0.44, 0.49, 0.56), "density": 0.0009, "horizon": Color(0.98, 0.72, 0.46),
 		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.48, "fx": {"pollen": 0.25}, "moonlit": 0.45},
 	# North of the Hushback Mountains.

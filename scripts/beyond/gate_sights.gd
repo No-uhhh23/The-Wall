@@ -547,6 +547,10 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 			light.material_override = g
 			light.position = glow[0]
 			g.set_shader_parameter("ring", p[0] == "wonder_broken_ring")
+			if p[0] == "wonder_broken_ring":
+				_moon = g
+			elif p[0] == "wonder_weeper":
+				_halo = g
 			if p[0] == "wonder_sky_stone":      # its fall reaches the ground, and breaks there
 				var foot: float = maxf(gen.height_at(mi.position.x, mi.position.z), gen.LIGHT_LEVEL if spawn == &"glasswind_steppe" else 0.0)
 				var long := clampf((mi.position.y - foot) / mi.scale.y - 3.2, 1.5, 9.0)
@@ -853,7 +857,10 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	var fell := MeshInstance3D.new()
 	fell.name = "FallenHead"
 	fell.mesh = look.mesh
-	fell.material_override = look.material_override
+	var old: ShaderMaterial = look.material_override.duplicate()      # it has lain here far longer than she has stood
+	for v: Array in [["lichen", 0.8], ["cracked", 1.0], ["buried", 1.3], ["dust", Color(0.10, 0.13, 0.075)], ["dust_amount", 0.85]]:
+		old.set_shader_parameter(v[0], v[1])
+	fell.material_override = old
 	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.7) * Basis(Vector3.RIGHT, 0.6)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
 	fell.visibility_range_end = 300.0
 	add_child(fell)
@@ -917,7 +924,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(warm)
 	_by_hour.append([warm, 0.35, 0.10])
 	# Where it lands it goes up in mist, and lies on the water.
-	for q: Array in [[0.0, 0.10, -0.70, 0.36, 0.50], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
+	for q: Array in [[0.0, 0.10, -0.70, 0.40, 0.75], [-0.24, 0.06, -0.60, 0.32, 0.48], [0.26, 0.05, -0.62, 0.34, 0.48], [0.0, 0.17, -0.62, 0.28, 0.55], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
 	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0, 1.22, -0.75), 0.9, 4.0, COLOUR], [Vector3(0.05, 0.55, -1.25), 1.5, 5.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
@@ -1124,7 +1131,10 @@ static func _tuft(blades: int, wide: float) -> ArrayMesh:
 		for k in 3:
 			var f := k * 0.42
 			var mid := foot + Vector3.UP * tall * f * (1.0 - 0.15 * lean * f) + out * lean * f * f
-			p.append_array([mid - side * (1.0 - f * 0.6), mid + side * (1.0 - f * 0.6)])
+			var w: float = [0.12, 1.0, 0.55][k]      # it springs from a thin foot below the ground
+			if k == 0:
+				mid -= Vector3.UP * 0.16
+			p.append_array([mid - side * w, mid + side * w])
 			v.append_array([f, f])
 		p.append(foot + Vector3.UP * tall * (1.0 - 0.25 * lean) + out * lean)
 		v.append(1.0)
@@ -1714,6 +1724,8 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 
 
 var _by_hour: Array[Array] = []
+var _moon: ShaderMaterial
+var _halo: ShaderMaterial
 var _shafts: ShaderMaterial
 var _signs: ShaderMaterial
 var _windows: ShaderMaterial
@@ -1728,6 +1740,10 @@ func _process(delta: float) -> void:
 		_signs.set_shader_parameter("strength", lerpf(0.75, 1.5, WorldTime.night_amount(WorldTime.hour())))
 	if _shafts:
 		_shafts.set_shader_parameter("strength", lerpf(0.30, 0.025, WorldTime.night_amount(WorldTime.hour())))
+	if _moon:
+		_moon.set_shader_parameter("hides", 0.9 * WorldTime.night_amount(WorldTime.hour()))
+	if _halo:
+		_halo.set_shader_parameter("strength", lerpf(1.0, 0.6, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
 	if _skull:      # once round in four minutes

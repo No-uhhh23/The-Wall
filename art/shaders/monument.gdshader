@@ -33,6 +33,9 @@ varying vec3 v_o;
 varying float v_ground;
 
 void vertex() {
+	if (tears > 0.0 && IN_SHADOW_PASS) {
+		VERTEX -= NORMAL * 0.013;      // she casts a slightly leaner shadow, or its coarse edge breaks the light along her folds into specks
+	}
 	VERTEX.x *= 1.0 - taper * 0.42 * (1.0 - smoothstep(0.0, 1.6, VERTEX.y));
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
