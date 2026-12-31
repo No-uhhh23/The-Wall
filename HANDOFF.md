@@ -6,6 +6,28 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
+Two people on the same Wi-Fi, one the host, one the guest. Three steps were offered to Noah; **step 1, being together, is built**: they see each
+other walk, swim, ride, fight, fall and wear their gear, under one sky. Step 2 (one set of creatures, shared loot, reviving) and step 3 (trading,
+Lily's shop kept by the real Lily, duels, quests) are not begun.
+- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
+  the other or by a lost line. Creatures, townspeople, chests, shops, quests and bought land are each player's own until steps 2 and 3.
+- `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
+  24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
+  versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
+  `SAME_GROUND` files that differ only bring a warning.
+- `traveller.gd`: the other's body, an Adventurer without brain, walls or harm (`Combat.DOWN`, `Combat.AFAR`), 0.11 s behind the truth. `friend_mount.gd`: their
+  animal. In the group "players", so people make way, and "friends", for which doors open; not in "damageable".
+- One sky: `WorldTime.shift` moves only `hour()` for the guest; `minutes`, `day()` and all that is saved stay the guest's own. `Weather.follow()`: the host's spells
+  come and go for the guest too, each in the kind of the land they stand in. No shift during the guest's intro.
+- The other plays Lily: `Together.lily_is_here`, and OutpostMerchants leaves her place behind the counter empty; the counter still trades.
+- A line that breaks: the guest plays on alone and tries to get back for 3 minutes; the host's door stays open. Somebody silent for 8 s (a long freeze) is taken out
+  of the picture until they are heard again.
+- Menus: title, "Play Together" (`together_panel.gd`); in the game, the Friends page opens, closes or leaves a world.
+- Test: `tools/together_test.sh` (two copies on one computer, ~6 min; `TOGETHER_PARTS=town` for one part, `VERBOSE=1` for every check). Pictures: `tests/together_shots.gd`.
+- For step 2: a settings page still holds your own world still (`WorldHold.alone()`), which has to end once creatures are shared; mobs need one owner (the host) and a
+  state like Traveller's; blows go to the owner as deeds with their damage, through `Combat.can_harm`, where `AFAR` now refuses them.
+
 ## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
 
 - Noah: "clearly there are a lot of issues at the far beacon". All in `east.gd` (`draw_beacon`, `_beacon_foot`, `_beacon_shed`).

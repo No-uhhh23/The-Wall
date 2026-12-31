@@ -8,7 +8,7 @@ extends RefCounted
 
 const MOST := 5
 const CALM := 2
-const GUIDES := ["quest", "pin", "fallen", "robber", "heart"]
+const GUIDES := ["quest", "pin", "fallen", "robber", "heart", "friend"]
 ## Kind -> [nearer than, further than] in metres. In order: the first that fits takes the place.
 const NEAR := {"boss": [220.0, 0.0], "home": [300.0, 0.0], "treasure": [350.0, 0.0], "secret": [350.0, 0.0],
 	"castle": [600.0, 110.0], "town": [300.0, 110.0], "beacon": [600.0, 60.0]}

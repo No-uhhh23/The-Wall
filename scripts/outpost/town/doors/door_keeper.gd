@@ -127,7 +127,7 @@ func _look_round() -> void:
 	if _near.is_empty():
 		return
 	var folk: Array = [me]
-	for g in ["npcs", "story_npcs"]:
+	for g in ["npcs", "story_npcs", "friends"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if n is CharacterBody3D and n.visible and n != me and not n in folk:
 				folk.append(n)
