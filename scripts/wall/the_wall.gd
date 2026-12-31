@@ -186,7 +186,7 @@ func build() -> void:
 		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
 			r[part] = r[part].map(_pack)
 		if with_foot:
-			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k))
+			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k)) + range(4).map(func(k: int) -> ArrayMesh: return load(FOOT + "maw_%d.res" % k))
 			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
 		if winged:
 			var face: Resource = load(WINGS + "face.res")

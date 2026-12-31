@@ -7,4 +7,5 @@ for p in near high w0 w1 w2 w3 H0 H1 H2 H3; do echo $p; done | xargs -P 4 -I{} s
 grep -i error "$D/dump.log" | head
 python3 tools/wall/carve_foot.py "$D" & python3 tools/wall/carve_foot.py "$D" high & wait
 python3 tools/wall/carve_foot.py "$D" wing & python3 tools/wall/carve_foot.py "$D" wing high & wait
+python3 tools/wall/carve_foot.py "$D" maw; run res://tools/wall/pack_foot.gd -- "$D" maw &
 run res://tools/wall/pack_foot.gd -- "$D" & run res://tools/wall/pack_foot.gd -- "$D" wing & run res://tools/wall/bake_wings.gd & wait
