@@ -1337,6 +1337,7 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
+- Sprint is level on purpose (Noah, Dec 31: no quick bobbing, still not robotic): from 5 to 8 m/s the hips keep only a fifth of their rise and fall, and `CharacterLook._soften_knee` bends the carrying knee so feet stay on the ground. Head bob 2.5 cm (was 8.6); `tests/walk_metrics.gd` fails over 3.5. The camera never bobbed on flat ground.
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
