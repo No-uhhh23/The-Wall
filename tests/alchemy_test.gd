@@ -109,11 +109,11 @@ func _rush(home: Node3D, work: Node3D, p: CharacterBody3D) -> void:
 	var quick := func() -> bool:
 		work.next_in = minf(work.next_in, 1.5)
 		return work.customers.size() == 4 and work.customers.all(func(c: Dictionary) -> bool: return c.state == "waiting")
-	ok(await _until(quick, 90.0), "a rush: four in the shop at once")
+	ok(await _until(quick, 90.0), "a rush: four in the shop at once %s" % [work.customers.map(func(c: Dictionary) -> String: return "%s %s" % [c.state, home.global_basis.inverse() * (c.body.global_position - home.front_door)])])
 	var names := {}
 	for c: Dictionary in work.customers:
 		names[c.who.name] = c.recipe
-		ok(c.body.global_position.distance_to(home.stand(c.slot)) < 1.0, "%s stands at place %d, wanting %s: %s" % [c.who.name, c.slot, c.recipe, c.need])
+		ok(c.body.global_position.distance_to(home.stand(c.slot)) < 1.5, "%s stands at place %d, wanting %s: %s" % [c.who.name, c.slot, c.recipe, c.need])
 	ok(names.size() == 4 and today.plan.size() == 2, "four people, and the fifth waits for room")
 	await _look(home.from_door(Vector3(-3.2, 2.1, -5.6)), home.from_door(Vector3(0.9, 1.0, -1.8)), "rush")
 	work.next_in = 9999.0

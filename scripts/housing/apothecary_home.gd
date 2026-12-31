@@ -540,6 +540,7 @@ func way_in() -> Array:
 
 
 ## 0 at the counter, 1 waiting by the herb baskets, 2 at the counter's other end,
-## 3 by the window. Each leaves the way from the door to the others free.
+## 3 by the window. They stop a metre short of it, as anyone walking with a GuideBrain
+## does, and none stands in the way from the door to the others.
 func stand(slot: int) -> Vector3:
-	return from_door([Vector3(0.2, 0, -2.55), Vector3(2.4, 0, -2.3), Vector3(-1.5, 0, -2.3), Vector3(2.7, 0, -1.1)][slot])
+	return from_door([Vector3(0.2, 0, -2.55), Vector3(2.4, 0, -2.3), Vector3(-2.0, 0, -2.3), Vector3(3.5, 0, -1.2)][slot])

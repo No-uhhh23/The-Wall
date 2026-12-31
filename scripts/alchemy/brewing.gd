@@ -332,7 +332,7 @@ static func draw_day(rng: RandomNumberGenerator, lvl: int, from: float, closes: 
 		for i in ends.size() - 1:
 			if ends[i + 1] - ends[i] > ends[widest + 1] - ends[widest]:
 				widest = i
-		out.append(lerpf(ends[widest], ends[widest + 1], rng.randf_range(0.25, 0.75)))
+		out.append(lerpf(ends[widest], ends[widest + 1], rng.randf_range(0.35, 0.65)))
 		out.sort()
 	return out
 
@@ -376,7 +376,7 @@ static func likely(ids: Array, rng: RandomNumberGenerator = null) -> String:
 		if can_brew(id) or has_bottle(id):
 			w *= 1.4
 		var back := lately.size() - lately.rfind(id) if lately.has(id) else 99
-		w *= 0.1 if back <= 3 else (0.4 if back <= 6 else 1.0)
+		w *= 0.02 if back == 1 else 0.12 if back <= 3 else (0.4 if back <= 6 else 1.0)
 		odds.append(w)
 	return others[rng.rand_weighted(odds)]
 
