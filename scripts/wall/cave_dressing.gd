@@ -171,6 +171,7 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.billboard_keep_scale = true      # (or every puff is a metre wide)
 	qm.vertex_color_use_as_albedo = true
 	qm.albedo_color = Color(0.4, 0.45, 0.5, 0.06)
 	qm.proximity_fade_enabled = true      # no edge where it lies against rock
@@ -196,7 +197,7 @@ static func _wisp() -> ImageTexture:
 	for y in 64:
 		for x in 64:
 			var r := Vector2(x - 31.5, y - 31.5).length() / 31.5
-			im.set_pixel(x, y, Color(1, 1, 1, pow(clampf(1.0 - r, 0.0, 1.0), 0.9) * smoothstep(-0.45, 0.5, n.get_noise_2d(x, y * 1.6))))
+			im.set_pixel(x, y, Color(1, 1, 1, pow(clampf(1.0 - r, 0.0, 1.0), 0.9) * smoothstep(-0.95, 0.55, n.get_noise_2d(x, y * 1.6))))
 	im.generate_mipmaps()
 	return ImageTexture.create_from_image(im)
 
@@ -219,7 +220,7 @@ class MawBreath:
 				_day = clampf(w.environment.fog_light_color.srgb_to_linear().get_luminance() * w.environment.fog_light_energy * 2.2, 0.10, 1.0)
 		var breath := pow(0.5 + 0.5 * sin(_t * TAU / 13.0), 1.5)
 		speed_scale = 0.45 + 1.1 * breath
-		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.24 + 0.18 * breath)
+		skin.albedo_color = Color(0.42 * _day, 0.47 * _day, 0.53 * _day, 0.075 + 0.075 * breath)
 
 # ------------------------------------------------------------------ the way in
 

@@ -194,6 +194,11 @@ def tile(k):
         r = np.linalg.norm(np.maximum(g, 0), axis=-1) + np.minimum(g.max(-1), 0)
         cut = (np.abs(p / s).sum(-1) - 2.15) * s.min() * .55                    # corners knocked off
         v[sl] = np.minimum(v[sl], np.maximum(r, cut))
+    if MAW:      # no chip hangs in the air
+        lab, n = nd.label(v < 0)
+        size = np.bincount(lab.ravel(), minlength=n + 1); loose = size < 6000; loose[0] = False
+        for e in (lab[0], lab[-1], lab[:, 0], lab[:, -1], lab[:, :, 0], lab[:, :, -1]): loose[np.unique(e)] = False
+        v[loose[lab]] = STEP
     occ = 1 - ss(-.8 * STEP, .8 * STEP, v)
     pos, tri, _, _ = marching_cubes(v[pad:-pad], 0., allow_degenerate=False)
     dark = (nd.gaussian_filter(occ, 2.4) + nd.gaussian_filter(occ, 6.5)) * .5
@@ -228,7 +233,7 @@ def tile(k):
         black = (1 - ss(10., 25., d)) * (1 - ss(-1., 6., side)) * (1 - ss(210., 262., y))      # no line anywhere: it goes darker with every step in
         throat = (1 - ss(.55, .95, ring)) * (1 - ss(-1., 6., side)) * (1 - ss(140., 158., y)) * (1 - ss(8., 20., d))      # round the way in the rock is lost in the dark, so that the cave's own edge never shows
         row = maw.rows_light(pos)                                               # the rows behind: each a step darker, till the dark takes them
-        dim = np.where(row > 0, row, (1 - .90 * black) * (1 - throat))
+        dim = np.where(row > 0, row, (1 - .90 * black) * (1 - throat) + .03)
         c = c * dim[:, None] * (.58 + .42 * ss(50., 160., np.abs(x) + .3 * y))[:, None] * (1.12 - .22 * ss(30., 4., np.abs(side)))[:, None]
         near = maw.steps(x, y) ** 1.3                                            # every step toward it is darker than the last
         spike = np.maximum(ss(19., 27., d) * (1 - ss(-4., 8., side)), .7 * ss(6., 12., d - maw.mass(x, y)))                       # but the splinters catch the light

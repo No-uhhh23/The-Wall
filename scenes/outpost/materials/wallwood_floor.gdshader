@@ -45,9 +45,13 @@ void fragment() {
 		float h2 = hgt;
 		tp_pebbles(stone, h2, xz, dFdx(xz), dFdy(xz), 1.0 - smoothstep(30.0, 70.0, dist));
 		tp_pebbles(stone, h2, xz.yx * 0.45 + 13.0, dFdx(xz.yx) * 0.45, dFdy(xz.yx) * 0.45, 1.0 - smoothstep(50.0, 110.0, dist));
+		stone *= mix(vec3(1.0), vec3(0.80, 0.66, 0.44), smoothstep(-236.0, -256.0, xz.y) * (1.0 - smoothstep(50.0, 90.0, abs(xz.x))));      // in the maw's shade the sky alone made it blue
 		c = mix(c, stone, scree);
 		hgt = mix(hgt, h2, scree);
 	}
+	// Before the great maw the ground goes down into its dark, bit by bit.
+	float gloom = smoothstep(-240.0, -286.0, xz.y) * (1.0 - smoothstep(38.0, 66.0, abs(xz.x)));
+	c *= mix(vec3(1.0), vec3(0.34, 0.31, 0.26), gloom);
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;
 	vec3 dpdx = dFdx(VERTEX);

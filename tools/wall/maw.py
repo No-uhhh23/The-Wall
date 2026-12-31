@@ -159,7 +159,7 @@ def spikes(x, y, d, near=5.):
         thin = np.maximum(1 - t, 0) ** .72
         # flat faces that meet in edges; the tip lies at one side, as a split stone's does
         q = q - th * .4 * t * (1 if k % 2 else -1)
-        notch = .10 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3)      # broken across, step by step
+        notch = .10 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3) * np.minimum(thin * 1.6, 1.)      # broken across, step by step
         o = np.maximum(np.abs(q) - th * thin + notch, np.abs(w) - fl * thin + notch * .6)
         o = np.maximum(o, (np.abs(q) * .7 + np.abs(w) * .7) - (th + fl) * .7 * thin * .86)
         o = np.maximum(o * .9, (t - cut) * L * .8 + (q * .5 + w * .35) * (cut < 1))
