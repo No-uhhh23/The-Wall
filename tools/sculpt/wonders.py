@@ -8,7 +8,7 @@ x right, y up, f forward (the game's -Z).
 import sys
 import monuments
 from monuments import *
-import feast, wayside, small_things, weeper, giants
+import feast, wayside, small_things, weeper, giants, walker
 from feast import Rod
 
 
