@@ -228,7 +228,6 @@ func picture(nm: String, eye: Vector3, to: Vector3, hour: float) -> void:
 		root.scaling_3d_scale = full
 	for i in 4:
 		await process_frame
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)      # the game's own smoothing over time, which one still picture has not
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, nm], 0.92)
 	print("ARRIVE %s %d draws %.1f s" % [nm, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), (Time.get_ticks_msec() - t0) / 1000.0])

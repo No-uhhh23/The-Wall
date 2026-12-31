@@ -326,9 +326,11 @@ def sleeper():
 
 
 def sand_lion():
-    """Sunscar: a lion the size of a mesa, still sitting guard with its paw on a shield nobody can read any more; the desert has it to the haunches.
+    """Sunscar: a lion the size of a mesa, still sitting guard with its paw on a shield nobody can read any more; the desert has it to the breast.
     (Lion before the National Library, Vienna, scanned by www.noe-3d.at.)"""
     P, I = stand("4522a4cdc1c14190bf1a8811fa27da32", .085, turn=1.1); P = crisp(P, I, .6)
+    a = .50 * ss(.95, 1.50, P[:, 1]); c, s_ = np.cos(a), np.sin(a); y = P[:, 1] - 1.05; z = P[:, 2] - .10                  # it bows its head to whoever comes
+    P = np.stack([P[:, 0], y * c - z * s_ + 1.05, z * c + y * s_ + .10], -1)
     return done(P, I)
 
 

@@ -241,6 +241,12 @@ void fragment() {
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
 	if (knoll > 0.0) {
+		// The man himself: moss in his folds and wherever the wet runs down, pale where the rain has washed him, stained under every ledge.
+		float man = (1.0 - step(0.95, COLOR.r)) * knoll;
+		float wet_ = sn_noise(vec2((v_w.x + v_w.z) * 0.16, v_w.y * 0.022)) * 0.6 + sn_noise(vec2((v_w.x - v_w.z) * 0.42, v_w.y * 0.05)) * 0.4;
+		c = mix(c * mix(0.62, 1.38, smoothstep(0.30, 0.68, wet_)), c, 1.0 - man);
+		float moss_ = smoothstep(0.50, 0.66, sn_noise(v_w.xy * 0.085 + v_w.z * 0.06) * 0.50 + sn_noise(v_w.xy * 0.36 + v_w.z * 0.2) * 0.20 + (1.0 - cav) * 0.42 + max(n.y, 0.0) * 0.16);
+		c = mix(c, mix(vec3(0.07, 0.13, 0.03), vec3(0.19, 0.25, 0.06), sn_noise(v_w.xz * 0.5 + v_w.y * 0.3)), moss_ * 0.82 * man);
 		float grown = smoothstep(0.95, 0.985, COLOR.r) * knoll;
 		float mat_ = smoothstep(0.28, 0.62, n.y + (mid - 0.5) * 0.7 + (sn_noise(v_w.xz * 0.055) - 0.5) * 0.35);      // bare rock shows on the steep
 		vec3 sward = mix(vec3(0.10, 0.20, 0.035), vec3(0.24, 0.31, 0.07), smoothstep(0.30, 0.72, sn_noise(v_w.xz * 0.045 + 3.0) * 0.6 + sn_noise(v_w.xz * 0.21) * 0.4));
