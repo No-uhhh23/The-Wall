@@ -388,7 +388,8 @@ static func gather_places(beyond: Node3D) -> Array:
 			continue      # the gates of the north were set beside the trails there are
 		# An arch's crag (beyond_arch.gd) is a horseshoe about 70 m across with
 		# its arms reaching past the spawn: the only way in is from the front.
-		out.append({"xz": _flat(m.transform * Vector3(0, 0, -24)), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
+		# From the first land's ledge a stair leads down (BeyondWorldGen.STAIR_TOP): there the trail starts at its foot.
+		out.append({"xz": _flat(m.transform * (Vector3(8, 0, -35) if m.name == &"glasswind_steppe" else Vector3(0, 0, -24))), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
 			"name": String(m.get_meta("title", m.name)), "kind": "arch", "major": true})
 	for l in beyond.get_node("Landmarks").get_children():
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
@@ -579,6 +580,17 @@ static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) ->
 	var solid := places.duplicate()
 	for a in avoid:
 		solid.append({"centre": a[0], "r": a[1], "kind": "hidden"})
+	for p in places:
+		if p.kind == "castle":      # past its gate, but never through its walls
+			solid.append({"centre": p.centre, "r": 56.0, "kind": "walls"})
+	for k: StringName in world.arrivals:      # the crags of the northern gates, which are no places here
+		var at: Vector3 = world.arrivals[k][0]
+		if at.z < -HALF:
+			solid.append({"centre": _flat(at + Basis(Vector3.UP, float(world.arrivals[k][1])) * Vector3(0, 0, 14)), "r": 36.0, "kind": "arch"})
+	# And the cliffs and giants that stand before a gate, foot by foot.
+	for q: Vector2 in load("res://scripts/beyond/gate_sights.gd").footing(world):
+		var c := _cell_of(q)
+		w[c.y * N + c.x] = maxf(w[c.y * N + c.x], 700.0)
 	for p in solid:
 		var r := float(p.r)
 		var c := _cell_of(p.centre)

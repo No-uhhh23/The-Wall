@@ -102,7 +102,7 @@ const OWN := {
 		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
 		["place_mask1", 129.0, -29.5, 18.0, 14.0, Vector2(10, -7), 0.0, 41.0, true],      # a face, half grown out of the left-hand cliff
 		["rim_sisters", 158.0, 172.0, 1.5, 60.0, Vector2(-4, 5), 0.0, 48.0, true],      # broken crags over the right-hand hill
-		["rim_sisters", 96.0, -96.0, 1.2, 60.0, Vector2(0, -3), 0.0, 22.0, true],
+		["rim_sisters", 124.0, -124.0, 1.45, 60.0, Vector2(0, -3), 0.0, 30.0, true],
 		["rim_buttress", 212.0, 6.0, 0.95, -58.0, Vector2(0, -4), 0.0, 14.0, true],      # cliffs at both sides of the opening
 		["rim_sisters", 214.0, 112.0, 0.85, 35.0, Vector2.ZERO, 0.0, 4.0, true],
 		["rim_fang", 262.0, 8.0, 1.0, 200.0, Vector2(3, 5), 0.0, 24.0, true],
@@ -295,6 +295,29 @@ static func lay_out(gen: BeyondWorldGen, clear: Array) -> Dictionary:
 	for spawn: StringName in gen.arrivals:
 		all[spawn] = plan(spawn, gen, clear)
 	return all
+
+
+## Where the solid pieces of the lands with a sight of their own meet the ground or hang low over it, for the trails to go round.
+static func footing(gen: BeyondWorldGen) -> PackedVector2Array:
+	var seen := {}
+	for spawn: StringName in OWN:
+		var gate: Vector3 = gen.arrivals[spawn][0]
+		for p: Array in plan(spawn, gen, []):
+			var t: Transform3D = p[1]
+			if t.origin.distance_to(gate) > VISION:
+				continue
+			var f: PackedVector3Array = load("res://models/beyond/%s_shape.res" % p[0]).get_faces()
+			for i in range(0, f.size(), 3):
+				var a := t * f[i]
+				var b := t * f[i + 1]
+				var c := t * f[i + 2]
+				for q: Vector3 in [a, b, c, (a + b) * 0.5, (b + c) * 0.5, (a + c) * 0.5, (a + b + c) / 3.0]:
+					var cell := Vector2(floorf(q.x / 2.0) * 2.0 + 1.0, floorf(q.z / 2.0) * 2.0 + 1.0)
+					if not seen.has(cell):
+						var up := q.y - gen.height_at(q.x, q.z)
+						if up > -1.0 and up < 4.5:
+							seen[cell] = true
+	return PackedVector2Array(seen.keys())
 
 
 ## How far up one looks on arriving (radians): out over the land. From the first gate's ledge also down into the vale.
