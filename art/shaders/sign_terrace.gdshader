@@ -29,30 +29,30 @@ vec2 flags(vec2 p) {
 
 float groove(float d, float w) { return 1.0 - smoothstep(w * 0.45, w, abs(d)); }
 
+// One ring of signs, cut round the place where the traveller comes to stand.
 float carving(vec2 p) {
-	vec2 c = p + vec2(0.0, 0.6);
+	const float S = 2.05;
+	vec2 c = (p - vec2(-1.44, 2.20)) * S;
 	float r = length(c);
 	float th = atan(c.y, c.x);
-	float worn = 0.6 + 0.8 * sn_noise(p * 1.9 + 3.0);      // thinner here, deeper there
-	float cut = max(max(groove(r - 4.35, 0.036 * worn), groove(r - 4.22, 0.016 * worn)), max(groove(r - 3.15, 0.034 * worn), groove(r - 1.15, 0.034 * worn)));
-	float k = th / 6.2831853 * 26.0;
+	float worn = 0.75 + 0.5 * sn_noise(p * 2.9 + 3.0);      // thinner here, deeper there
+	float cut = max(max(groove(r - 4.35, 0.066 * worn), groove(r - 4.12, 0.030 * worn)), max(groove(r - 3.05, 0.058 * worn), groove(r - 2.86, 0.026 * worn)));
+	float k = th / 6.2831853 * 18.0;
 	float i = floor(k);
-	vec2 q = vec2((k - i - 0.5) * 6.2831853 / 26.0 * 3.75, r - 3.72);
+	vec2 q = vec2((k - i - 0.5) * 6.2831853 / 18.0 * 3.58, r - 3.58);
 	int n = int(mod(i * 5.0, 7.0));
 	float t = float[7](0.0, 0.8, -0.7, 1.4, 0.3, -1.2, 0.6)[n];
 	float stroke = q.x * cos(t) + q.y * sin(t);
-	float sign_ = max(groove(stroke, 0.024 * worn), max(groove(length(q * vec2(1.3, 1.0)) - 0.24, 0.022 * worn), groove(stroke - 0.16, 0.014) * step(3.0, float(n)))) * step(abs(q.y), 0.40);
-	cut = max(cut, sign_);
-	float ray = abs(fract(th / 6.2831853 * 8.0) - 0.5) * r;
-	cut = max(cut, groove(ray, 0.03 * worn * smoothstep(3.0, 1.3, r)) * step(1.3, r) * step(r, 3.0));
-	return max(cut, groove(p.x + 0.12 * sin(p.y * 1.7), 0.045 * worn) * step(4.4, c.y));      // the channel to the stair
+	float sign_ = max(groove(stroke, 0.050 * worn), max(groove(length(q * vec2(1.3, 1.0)) - 0.23, 0.046 * worn), groove(stroke - 0.19, 0.032) * step(3.0, float(n)))) * step(abs(q.y), 0.36);
+	float gone = smoothstep(0.62, 0.72, sn_noise(p * 2.1 + 41.0) + 0.25 * (sn_noise(p * 9.0) - 0.5));      // worn quite away in places
+	return max(cut, sign_) * smoothstep(0.02, 0.07, flags(p).x) * (1.0 - gone);
 }
 
 float height(vec2 p) {
 	vec2 f = flags(p);
 	float h = smoothstep(0.015, 0.075, f.x) * 0.055;
 	h -= (1.0 - smoothstep(0.0, 0.022, abs(sn_noise(p * 1.3 + 60.0) - 0.5 + 0.10 * (sn_noise(p * 7.0) - 0.5)))) * 0.022 * smoothstep(0.55, 0.65, sn_noise(p * 0.7 + 90.0));      // cracks across
-	h += (sn_fbm(p * 5.0) - 0.5) * 0.020 + (sn_noise(p * 31.0) - 0.5) * 0.0035;
+	h += (sn_fbm(p * 5.0) - 0.5) * 0.020 + (sn_noise(p * 31.0) - 0.5) * 0.0045 + (sn_noise(p * 73.0) - 0.5) * 0.0018;
 	h -= smoothstep(0.55, 0.95, sn_noise(p * 6.5 + 20.0)) * 0.012;      // worn hollows
 	return h - carving(p) * 0.030;
 }
@@ -62,23 +62,23 @@ void fragment() {
 	vec2 f = flags(p);
 	float cut = carving(p);
 	float h = height(p);
-	const float STEP = 0.010;
+	const float STEP = 0.006;
 	vec2 slope = vec2(height(p + vec2(STEP, 0.0)) - h, height(p + vec2(0.0, STEP)) - h) / STEP;
 	float cloud = sn_fbm(p * 0.9);
 	float fine = sn_fbm(p * 6.0 + 2.2 * vec2(sn_fbm(p * 2.0), sn_fbm(p * 2.0 + 7.0)));
-	vec3 stone = mix(vec3(0.125, 0.125, 0.155), vec3(0.22, 0.21, 0.245), f.y * 0.65 + cloud * 0.35) * (0.78 + 0.44 * fine);
+	vec3 stone = mix(vec3(0.125, 0.125, 0.155), vec3(0.22, 0.21, 0.245), f.y * 0.65 + cloud * 0.35) * (0.70 + 0.44 * fine) * (0.80 + 0.40 * sn_noise(p * 47.0)) * (0.88 + 0.24 * sn_noise(p * 110.0));
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
 	stone = mix(stone, mix(vec3(0.045, 0.06, 0.05), vec3(0.11, 0.14, 0.085), fine), smoothstep(0.07, 0.0, f.x + (fine - 0.5) * 0.06) * 0.85);      // moss in the joints
 	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
-	float wet = smoothstep(0.520, 0.528, pool);      // rain stands in the hollows, with a damp edge
-	stone *= mix(1.0, 0.55, smoothstep(0.42, 0.515, pool));
-	float broken = smoothstep(0.55, 0.95, sn_noise(p * 0.8 + 4.0) + 0.45 * sn_noise(p * 5.0));      // it has not all stayed lit
+	float wet = smoothstep(0.512, 0.545, pool);      // rain stands in the hollows, with a damp edge
+	stone *= mix(1.0, 0.55, smoothstep(0.40, 0.51, pool));
+	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
 	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
 	ROUGHNESS = mix(mix(0.85, 0.55, smoothstep(0.42, 0.515, pool)), 0.05, wet);
 	SPECULAR = mix(0.35, 0.8, wet);
-	EMISSION = colour * cut * cut * broken * pulse * strength * step(-0.45, at.y) * mix(0.10, 1.0, smoothstep(-0.8, 3.2, p.y)) * (1.0 - wet);      // it gathers toward the stair
+	EMISSION = colour * (cut * cut + 0.10 * smoothstep(1.4, 0.0, abs(length(p - vec2(-1.44, 2.20)) - 1.78))) * broken * pulse * strength * step(-0.45, at.y);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	if (she.w > 0.0 && wet > 0.01) {
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
