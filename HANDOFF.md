@@ -234,6 +234,16 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
     one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
   - Not timed on a real graphics card.
+**PAUSED Dec 31 09:17 UTC (cap of three), newest state of the first land, NOT merged, on branch claude/project-thread-vl4r8z.**
+Critics so far (arrival day / walk / night): 7/7.8/6.8, 7.3/7.9/6.9, 7.4/8.0/7.6, 7.4/8.0/7.3. The last round (pictures in
+/mnt/project-files/beyond_look/round13/, 1600x900) has not been judged yet. Judge at 1600x900: at 960x540 the stone smears.
+New since main: ring_terrace landing with `sign_terrace.gdshader` (relief, rain and her mirror image are computed there, the mesh
+only tilts the flags), `glass_grass.gdshader` + `_silver_sea`, cliffs (`rim_*`), `place_mask1` in the left cliff, `_lanterns`, lights
+by the hour (`_by_hour`), the traveller drawn in tests/arrival_shots.gd. Next: 1 fresh critic on round13; 2 correct until 9;
+3 before merging: trails bake (VERSION 28, not done yet), open_land_test, wonders_test, full playtest, none run on this state;
+grass and lights not timed on a real graphics card; 4 then Stonehorn (plan just below).
+Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
+
 - **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants
   very different from each other (being, pose, material, scale, what it does).** Plan for the first land, from 7 to 9 (metres ahead / to the right of its gate):
   - Depth: only the ridge from 200 to 480 m closes the view; behind it, at a bearing of 0.20 to 0.30, lies a low basin with a lake to 1,600 m and mountains of 150 to 450 m behind.

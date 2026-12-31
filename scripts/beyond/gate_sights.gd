@@ -85,9 +85,8 @@ const OWN := {
 		["wonder_dead_city", 926.0, 212.0, 195.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
 		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
 		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
-		["place_mask1", 124.0, -28.5, 13.0, 14.0, Vector2(4, -5), 0.0, 37.0, true],      # faces, worn into the left-hand cliff
-		["place_mask2", 97.5, -51.0, 9.5, 30.0, Vector2(-3, 8), 0.0, 26.0, true],
-		["place_mask0", 132.0, -14.5, 6.0, 4.0, Vector2(6, 4), 0.0, 20.0, true],
+		["place_mask1", 129.0, -29.5, 18.0, 14.0, Vector2(10, -7), 0.0, 41.0, true],      # a face, half grown out of the left-hand cliff
+		["rim_sisters", 158.0, 172.0, 1.5, 60.0, Vector2(-4, 5), 0.0, 48.0, true],      # broken crags over the right-hand hill
 		["rim_sisters", 96.0, -96.0, 1.2, 60.0, Vector2(0, -3), 0.0, 22.0, true],
 		["rim_buttress", 212.0, 6.0, 0.95, -58.0, Vector2(0, -4), 0.0, 14.0, true],      # cliffs at both sides of the opening
 		["rim_sisters", 214.0, 112.0, 0.85, 35.0, Vector2.ZERO, 0.0, 4.0, true],
@@ -110,7 +109,7 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
 		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
-		["place_leviathan_skull", 84.0, 11.0, 6.0, -8.0, Vector2(4, 9), 0.02, 0.0, true]],
+		["place_leviathan_skull", 86.0, -8.0, 7.0, 10.0, Vector2(4, 9), 0.02, 0.0, true]],
 }
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
@@ -269,7 +268,7 @@ static func turn_to(pieces: Array, from: Vector3, yaw: float) -> float:
 			off = wrapf(atan2(-to.x, -to.z) - yaw, -PI, PI)
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":      # she stands to the right, the way out through the ring beside the traveller
 		off -= 0.02
-		return off * 0.75 + 0.19
+		return off * 0.75 + 0.25
 	return clampf(off * 0.75, -0.42, 0.42)
 
 
@@ -550,7 +549,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	for p: Array in pieces:
 		var t: Transform3D = p[1]
 		if p[0] == "place_leviathan_skull":      # something still looks out of it
-			_gleam(t * Vector3(0, 0.75, 0.2), t.basis.x.length() * 0.55, Color(1.0, 0.42, 0.30), 0.9)
+			_gleam(t * Vector3(0, 0.75, 0.2), t.basis.x.length() * 0.6, Color(0.62, 1.0, 0.24), 2.4)
 			var rim := OmniLight3D.new()
 			rim.light_color = Color(0.72, 0.86, 1.0)
 			rim.light_energy = 6.0
@@ -559,6 +558,21 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			rim.distance_fade_begin = 200.0
 			rim.position = t.origin + Vector3.UP * 11.0 - (t.basis.z.normalized()) * 9.0
 			add_child(rim)
+		if p[0] == "wonder_onlooker1" and t.origin.distance_to(line[0]) < 45.0 and t.basis.x.length() < 5.0:      # the one who looks back
+			for s: float in [-1.0, 1.0]:
+				_gleam(t * Vector3(s * 0.045, 1.66, -0.16), 0.22, Color(0.62, 1.0, 0.24), 1.6)
+	_lanterns(gen)
+	for l: Array in [[126.0, 78.0, -52.0, 95.0], [104.0, 74.0, 104.0, 85.0]]:      # the lights in the sky touch the cliffs at night
+		var sky := OmniLight3D.new()
+		sky.light_color = Color(0.40, 0.95, 0.78)
+		sky.omni_range = l[3]
+		sky.omni_attenuation = 0.6
+		sky.light_specular = 0.1
+		sky.distance_fade_enabled = true
+		sky.distance_fade_begin = 260.0
+		sky.position = gen.arrivals[&"glasswind_steppe"][0] + Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])) * Vector3(l[2], l[1], -float(l[0]))
+		add_child(sky)
+		_by_hour.append([sky, 0.0, 3.2])
 	_shingle(line, gen)
 	_silver_sea(gen)
 	for i in line.size():
@@ -684,6 +698,29 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 
 
 ## Stones, broken small on the ledge and washed smaller along the water, some of them sunk to their necks.
+## Somebody set lanterns up the right-hand hill, all the way to the hall. Nobody is with them.
+func _lanterns(gen: BeyondWorldGen) -> void:
+	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
+	var way := Curve2D.new()
+	for q: Vector2 in [Vector2(58, 50), Vector2(68, 66), Vector2(76, 78), Vector2(92, 84), Vector2(100, 98), Vector2(118, 104), Vector2(126, 120)]:
+		way.add_point(q)
+	for i in 15:
+		var p := way.sample_baked(way.get_baked_length() * i / 14.0) + Vector2(sin(i * 5.0), cos(i * 3.0)) * 1.5
+		var q := at + face * Vector3(p.y, 0, -p.x)
+		q.y = gen.drawn_height_at(q.x, q.z)
+		var post := MeshInstance3D.new()
+		post.name = "Lantern"
+		post.mesh = load(DIR % "wonder_lantern")
+		var tall := post.mesh.get_aabb()
+		var s := 0.9 / maxf(tall.size.y, 0.1)
+		post.transform = Transform3D(Basis(Vector3.UP, i * 2.0).scaled_local(Vector3.ONE * s), q - Vector3.UP * tall.position.y * s)
+		post.material_override = _material("rim_", "shimmer")
+		post.visibility_range_end = 120.0
+		add_child(post, true)
+		_gleam(q + Vector3.UP * 0.6, 2.4, Color(1.0, 0.66, 0.30), 1.5)
+
+
 ## A sea of long glass grass on the ledge, down its sides and up the slopes, open where one walks and where water lies.
 func _silver_sea(gen: BeyondWorldGen) -> void:
 	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
@@ -853,6 +890,9 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	landing.mesh = load(DIR % "wonder_ring_terrace")
 	var signs := ShaderMaterial.new()
 	signs.shader = preload("res://art/shaders/sign_terrace.gdshader")
+	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":
+		var o: Vector3 = pieces[0][1].origin
+		signs.set_shader_parameter("she", Vector4(o.x, o.y, o.z, (pieces[0][1] as Transform3D).basis.x.length()))
 	landing.material_override = signs
 	landing.transform = stair.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 3.4))
 	landing.visibility_range_end = 200.0

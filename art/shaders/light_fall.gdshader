@@ -4,7 +4,7 @@ render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disable
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
 uniform vec3 colour : source_color = vec3(0.72, 0.86, 1.0);
-uniform float strength = 1.5;
+uniform float strength = 1.15;
 uniform float thin = 0.0;      // from a drifting stone: frays, and is mist before it lands
 uniform float seed = 0.0;
 
