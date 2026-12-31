@@ -517,7 +517,12 @@ void fragment() {
 			vec4 thin = noise4(vec2(y * 21.0, (p.x - p.z) * 0.5 + 90.0), 420.0);
 			float hard = smoothstep(0.36, 0.64, bed.g * 0.65 + thin.g * 0.35);
 			float much = (0.45 + 0.55 * first) * smoothstep(0.35, 0.8, rockiness) * smoothstep(15.0, 90.0, dist);
-			r.albedo *= mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.42), vec3(1.08, 1.0, 0.94), hard), much);
+			r.albedo *= mix(vec3(1.0), mix(vec3(0.48, 0.45, 0.55), vec3(1.08, 1.0, 0.94), hard), much);
+			if (much > 0.02) {      // and broken by fractures as tall as houses, or the beds are stripes painted on dough
+				Surf mt = rock_tri(ROCK_OF[b1], p + vec3(0.0, (nb.r - 0.5) * 12.0, 0.0), dpx, dpy, wn, rock_tile * 15.0, vec2(1.9, 6.3), 1.0, 2.4);
+				r.n = normalize(r.n + (mt.n - wn * dot(mt.n, wn)) * much * 1.3);
+				r.albedo *= mix(1.0, mix(0.42, 1.38, smoothstep(0.22, 0.80, mt.height)), much);
+			}
 			r.albedo *= mix(1.0, 0.50, first * smoothstep(60.0, 200.0, dist));
 		}
 		// Between two regions the stone takes the dust of the ground it stands in:

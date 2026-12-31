@@ -7,6 +7,8 @@ shader_type spatial;
 uniform vec3 colour : source_color = vec3(0.55, 0.80, 1.0);
 uniform float strength = 1.3;
 uniform vec4 she = vec4(0.0);      // the Weeper, whom the rain mirrors: where she stands, and her size
+uniform sampler2DArray rock_paint : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // the photo scans every giant wears (monument.gdshader)
+uniform sampler2DArray rock_relief : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 at;
 varying vec3 here;
 
@@ -67,12 +69,19 @@ void fragment() {
 	float cloud = sn_fbm(p * 0.9);
 	float fine = sn_fbm(p * 6.0 + 2.2 * vec2(sn_fbm(p * 2.0), sn_fbm(p * 2.0 + 7.0)));
 	vec3 stone = mix(vec3(0.125, 0.125, 0.155), vec3(0.22, 0.21, 0.245), f.y * 0.65 + cloud * 0.35) * (0.70 + 0.44 * fine) * (0.80 + 0.40 * sn_noise(p * 47.0)) * (0.88 + 0.24 * sn_noise(p * 110.0));
+	vec2 lies = p / 2.6 + vec2(f.y * 3.7, f.y * 1.9);      // each flag cut from its own piece
+	vec2 lx = dFdx(p) / 2.6;
+	vec2 ly = dFdy(p) / 2.6;
+	vec3 scan = clamp(textureGrad(rock_paint, vec3(lies, 0.0), lx, ly).rgb / vec3(0.137, 0.107, 0.088), vec3(0.2), vec3(2.2));
+	vec3 chips = textureGrad(rock_paint, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).rgb / vec3(0.227, 0.199, 0.181);
+	stone *= pow(scan, vec3(1.25)) * mix(vec3(1.0), chips, 0.6);
+	vec2 rough_ = (textureGrad(rock_relief, vec3(lies, 0.0), lx, ly).xy - 0.5) * vec2(2.0, -2.0) + 0.6 * (textureGrad(rock_relief, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).xy - 0.5) * vec2(2.0, -2.0);
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
 	stone = mix(stone, mix(vec3(0.045, 0.06, 0.05), vec3(0.11, 0.14, 0.085), fine), smoothstep(0.07, 0.0, f.x + (fine - 0.5) * 0.06) * 0.85);      // moss in the joints
 	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
-	float wet = smoothstep(0.512, 0.545, pool);      // rain stands in the hollows, with a damp edge
-	stone *= mix(1.0, 0.55, smoothstep(0.40, 0.51, pool));
+	float wet = smoothstep(0.508, 0.562, pool + (scan.r - 1.0) * 0.012);      // rain stands in the hollows, with a damp edge
+	stone *= mix(1.0, 0.42, smoothstep(0.42, 0.52, pool));
 	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
 	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
@@ -97,7 +106,7 @@ void fragment() {
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
 		EMISSION += (mix(vec3(0.44, 0.36, 0.40), vec3(0.16, 0.18, 0.28), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.8;
 	}
-	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9;
+	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.9 * (1.0 - wet);
 	float level = step(0.6, dot(NORMAL, up));
 	vec3 flat_ = normalize(mix(NORMAL, up, 0.55 * level) + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * level);
 	vec3 rippled = up + 0.012 * (VIEW_MATRIX * vec4(sin(p.x * 7.0 + p.y * 3.0 + TIME), 0.0, sin(p.y * 8.0 - TIME * 1.2), 0.0)).xyz;

@@ -1267,6 +1267,8 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	landing.mesh = load(DIR % "wonder_ring_terrace")
 	var signs := ShaderMaterial.new()
 	signs.shader = preload("res://art/shaders/sign_terrace.gdshader")
+	signs.set_shader_parameter("rock_paint", Monuments.ROCK)
+	signs.set_shader_parameter("rock_relief", Monuments.ROCK_RELIEF)
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":
 		var o: Vector3 = pieces[0][1].origin
 		signs.set_shader_parameter("she", Vector4(o.x, o.y, o.z, (pieces[0][1] as Transform3D).basis.x.length()))
