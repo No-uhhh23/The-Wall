@@ -1,8 +1,8 @@
 extends SceneTree
 ## Bakes the land to both sides of the town from ReachShape and ReachPlaces (about 1 min, both sides at once):
-##   for s in west east; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait
+##   for s in west east town; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait
 ## Writes scripts/outpost/reach/land/: <side>_land.res (heights), <side>_paint.res, <side>_lane.res (the ground shader's maps, 1 m),
-## <side>_<k>.res (one piece's ground, its rock face as meta "rock").
+## <side>_<k>.res (one piece's ground, its rock face as meta "rock", the turf that rolls over it as meta "brow").
 
 var side := -1.0
 var hgt := PackedFloat32Array()
@@ -11,8 +11,11 @@ const S := preload("res://scripts/outpost/reach/reach_shape.gd")
 
 func _initialize() -> void:
 	var name := OS.get_cmdline_user_args()[0]
-	side = 1.0 if name == "east" else -1.0
+	side = -1.0 if name == "west" else 1.0
 	DirAccess.make_dir_recursive_absolute(S.LAND)
+	if name == "town":
+		_town()
+		return
 	ReachShape.pads()
 	ReachShape._noise()
 	hgt.resize(S.NX * S.NZ)
@@ -31,10 +34,30 @@ func _initialize() -> void:
 	_paint(name)
 	for k in S.PIECES:
 		var ground := _ground(k)
-		ground.set_meta("rock", _rock(k))
+		var past := 90.0 if k == S.PIECES - 1 else 0.0      # on under the Wall's corner
+		ground.set_meta("rock", _rock(S.FROM + k * S.PIECE, S.PIECE + past))
+		ground.set_meta("brow", _brow(S.FROM + k * S.PIECE, S.PIECE, S.PIECE + past))
 		ResourceSaver.save(ground, S.LAND + "%s_%d.res" % [name, k], ResourceSaver.FLAG_COMPRESS)
 	print("reach ", name, " done")
 	OS.kill(OS.get_process_id())
+
+
+## The cliff under the town, between the two: the same rock and turf. Its ground is the town's own (TownGround, level at the brink).
+## <town>_<k>.res is the rock, its turf as meta "brow". Not seen while the climb of the first hour stands there (ClimbTrail has its own).
+func _town() -> void:
+	town = true
+	var long := S.FROM * 2.0 / S.TOWN_PIECES
+	for k in S.TOWN_PIECES:
+		var a0 := -S.FROM + long * k
+		var rock := _rock(a0, long)
+		rock.set_meta("brow", _brow(a0, long, long))
+		ResourceSaver.save(rock, S.LAND + "town_%d.res" % k, ResourceSaver.FLAG_COMPRESS)
+	print("reach town done")
+	OS.kill(OS.get_process_id())
+
+
+var town := false
+const STREAM := 140.0      ## where the town's stream leaves the land (StreamLip): the rock stays back behind the falling water
 
 
 func _paint(name: String) -> void:
@@ -90,6 +113,8 @@ func _paint(name: String) -> void:
 
 
 func _at(ax: float, z: float) -> float:
+	if town:
+		return -1.5 * (1.0 - smoothstep(4.2, 6.5, absf(ax - STREAM)))
 	var fx := clampf((ax - S.FROM) / S.STEP, 0.0, S.NX - 1.001)
 	var fz := clampf((z - S.BACK) / S.STEP, 0.0, S.NZ - 1.001)
 	var i := int(fx)
@@ -97,7 +122,7 @@ func _at(ax: float, z: float) -> float:
 	return lerpf(lerpf(hgt[k], hgt[k + 1], fx - i), lerpf(hgt[k + S.NX], hgt[k + S.NX + 1], fx - i), fz - int(fz))
 
 
-## The turf of piece k: rows run from under the Wall to the brink and roll over it.
+## The turf of piece k: rows run from under the Wall to the brink. _brow carries it on, over the rock.
 func _ground(k: int) -> ArrayMesh:
 	var nx := 62
 	var a0 := S.FROM + k * S.PIECE
@@ -105,73 +130,166 @@ func _ground(k: int) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
-	for j in nz + 2:
+	for j in nz + 1:
 		for i in nx + 1:
 			var ax := a0 + S.PIECE * i / nx
 			var e := ReachShape.edge(side * ax)
 			var z := lerpf(S.BACK, e, minf(float(j) / nz, 1.0))
 			var h := _at(ax, z)
-			if j == nz:
-				z += 0.45
-				h -= 0.18
-			elif j > nz:
-				z += 0.8
-				h -= 1.7
 			v.append(Vector3(side * ax, h, z))
-			n.append(Vector3(side * (_at(ax - 2.0, z) - _at(ax + 2.0, z)), 4.0, _at(ax, z - 2.0) - _at(ax, z + 2.0) if j < nz else 3.0).normalized())
+			n.append(Vector3(side * (_at(ax - 2.0, z) - _at(ax + 2.0, z)), 4.0, _at(ax, z - 2.0) - _at(ax, z + 2.0)).normalized())
 			uv.append(Vector2(ax, z))
-	return _mesh(v, n, uv, nx, nz + 1, 40.0)
+	return _mesh(v, n, uv, nx, nz, 40.0)
+
+
+var _big := FastNoiseLite.new()
+var _cell := FastNoiseLite.new()
+var _small := FastNoiseLite.new()
+const DEEP := 345.0
+const HIGH := [0.0, 0.12, 0.35, 0.7, 1.15, 1.7, 2.4, 3.3, 4.4]      ## metres down, the first rows of the rock: close, so that it is round
+
+
+## Metres down of the rock's row j.
+static func _down(j: int) -> float:
+	return HIGH[j] if j < HIGH.size() else DEEP * pow(float(j - HIGH.size() + 4) / 90.0, 1.35) + 0.6
+
+
+const ROWS := 95
+
+
+## The rock's face: `down` metres under the brink at x.
+func _face(ax: float, down: float) -> Vector3:
+	var x := side * ax
+	var e := ReachShape.rim(x) - 2.0
+	var s := (ReachShape.rim(x + 2.0) - ReachShape.rim(x - 2.0)) / 4.0
+	var out := Vector2(-s, 1.0).normalized()
+	var y := -down
+	var o := ReachShape.brow_out(x, down) - 0.15 + maxf(down - 2.0, 0.0) * 0.16 + _big.get_noise_3d(x, y * 0.6, 0.0) * 34.0 * smoothstep(3.0, 70.0, down)
+	o += (_cell.get_noise_3d(x + y * 0.15, y * 0.42, 5.0) * 6.0 * smoothstep(2.0, 24.0, down) + _small.get_noise_3d(x, y * 0.6, 5.0) * 1.9) * smoothstep(0.8, 6.0, down)
+	# beds, tilted: ledges that come and go
+	var bed := (y + x * 0.11 + _big.get_noise_2d(x, 40.0) * 20.0) / 11.0
+	o += (1.0 - smoothstep(0.0, 0.55, bed - floorf(bed))) * 2.2 * smoothstep(3.0, 14.0, down)
+	if town:
+		# (just in front of the vista's own cliff, CliffVista massif)
+		var back := 0.35 + 0.7 * smoothstep(3.0, 12.0, down) + 120.0 * pow(down / 340.0, 1.82)
+		o = lerpf(minf(o, back), o, smoothstep(4.5, 15.0, absf(x - STREAM)))
+	return Vector3(x + out.x * o, _at(minf(ax, S.TO), e) - 0.16 - down, e + out.y * o)
+
+
+func _face_noise() -> void:
+	_big.seed = 5
+	_big.frequency = 1.0 / 90.0
+	_big.fractal_octaves = 4
+	_cell.seed = 9
+	_cell.noise_type = FastNoiseLite.TYPE_CELLULAR
+	_cell.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	_cell.frequency = 1.0 / 26.0
+	_small = _cell.duplicate() as FastNoiseLite
+	_small.frequency = 1.0 / 8.5
 
 
 ## The rock under the brink, down to where the vista's mountain takes over.
-func _rock(k: int) -> ArrayMesh:
-	var a0 := S.FROM + k * S.PIECE
-	var long := S.PIECE + (90.0 if k == S.PIECES - 1 else 0.0)
+func _rock(a0: float, long: float) -> ArrayMesh:
+	_face_noise()
 	var nx := int(long / 2.6)
-	var nz := 90
-	var big := FastNoiseLite.new()
-	big.seed = 5
-	big.frequency = 1.0 / 90.0
-	big.fractal_octaves = 4
-	var cell := FastNoiseLite.new()
-	cell.seed = 9
-	cell.noise_type = FastNoiseLite.TYPE_CELLULAR
-	cell.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
-	cell.frequency = 1.0 / 26.0
-	var small := cell.duplicate() as FastNoiseLite
-	small.frequency = 1.0 / 8.5
-	var point := func(ax: float, t: float) -> Vector3:
-		var x := side * ax
-		var down := 345.0 * pow(t, 1.35)
-		var e := ReachShape.rim(x)
-		var s := (ReachShape.rim(x + 2.0) - ReachShape.rim(x - 2.0)) / 4.0
-		var out := Vector2(-s, 1.0).normalized()
-		var y := -down
-		var o := -1.6 + down * 0.16 + big.get_noise_3d(x, y * 0.6, 0.0) * 34.0 * smoothstep(3.0, 70.0, down)
-		o += (cell.get_noise_3d(x + y * 0.15, y * 0.42, 5.0) * 6.0 * smoothstep(2.0, 24.0, down) + small.get_noise_3d(x, y * 0.6, 5.0) * 1.9) * smoothstep(0.4, 6.0, down)
-		# beds, tilted: ledges that come and go
-		var bed := (y + x * 0.11 + big.get_noise_2d(x, 40.0) * 20.0) / 11.0
-		o += (1.0 - smoothstep(0.0, 0.55, bed - floorf(bed))) * 2.2 * smoothstep(3.0, 14.0, down)
-		return Vector3(x + out.x * o, _at(minf(ax, S.TO), e - 2.0) - 0.9 - down, e + out.y * o)
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
-	for j in nz + 1:
+	var col := PackedColorArray()
+	for j in ROWS + 1:
+		var down := _down(j)
 		for i in nx + 1:
-			v.append(point.call(a0 + long * i / nx, float(j) / nz))
+			v.append(_face(a0 + long * i / nx, down))
 			uv.append(Vector2(v[-1].x, v[-1].y))
+			# earth washed down from the turf: brown and dark at the top, in tongues, gone some metres lower
+			var x := v[-1].x
+			var reach := 7.0 + 9.0 * _big.get_noise_2d(x * 5.0, 700.0) + 4.0 * _big.get_noise_2d(x * 17.0, 900.0)
+			var soil := 1.0 - smoothstep(0.25, 1.0, down / maxf(reach, 2.5))
+			col.append(Color.WHITE.lerp(Color(0.74, 0.56, 0.38), soil * 0.85))
 	var n := PackedVector3Array()
 	n.resize(v.size())
-	for j in nz + 1:
+	for j in ROWS + 1:
+		var down := _down(j)
+		var dd := maxf(0.05, down * 0.02)
 		for i in nx + 1:      # (over the piece's own edge too, so that no seam shows)
 			var ax := a0 + long * i / nx
-			var t := float(j) / nz
-			var u: Vector3 = point.call(ax + 1.3, t) - point.call(ax - 1.3, t)
-			var w: Vector3 = point.call(ax, minf(t + 0.006, 1.0)) - point.call(ax, maxf(t - 0.006, 0.0))
+			var u: Vector3 = _face(ax + 1.3, down) - _face(ax - 1.3, down)
+			var w: Vector3 = _face(ax, down + dd) - _face(ax, maxf(down - dd, 0.0))
 			n[j * (nx + 1) + i] = (w.cross(u) * side).normalized()
-	return _mesh(v, n, uv, nx, nz, 60.0)
+	return _mesh(v, n, uv, nx, ROWS, 60.0, col)
 
 
-func _mesh(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, nx: int, nz: int, angle: float) -> ArrayMesh:
+## The turf carried on over the brink and down the rock, on which it lies. brink_brow.gdshader tears its lower edge.
+## UV: the land unrolled (x, z as if it went on level), so that the painting neither stops nor stretches. UV2: metres down, 0.
+const SPLIT := 3
+const TURF_ROWS := 11      ## how many rows of the rock it covers
+## rock_long: how long the rock under it is, for its rows.
+func _brow(a0: float, long: float, rock_long: float) -> ArrayMesh:
+	var rx := int(rock_long / 2.6)
+	var cell := rock_long / rx
+	var nx := int(ceilf(long / cell)) * SPLIT
+	var nz := (TURF_ROWS - 1) * 2
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	for i in nx + 1:      # one column after the other, then turned
+		var ax := a0 + cell * i / SPLIT
+		var c := floorf(float(i) / SPLIT)
+		var f := float(i) / SPLIT - c
+		var arc := 0.0
+		var last := Vector3.ZERO
+		for j in nz + 1:
+			var r := j / 2
+			var d0 := _down(r)
+			var d1 := _down(r + 1) if j % 2 else d0
+			var p := Vector3.ZERO
+			for q: Array in [[c, d0, (1.0 - f) * 0.5], [c + 1.0, d0, f * 0.5], [c, d1, (1.0 - f) * 0.5], [c + 1.0, d1, f * 0.5]]:
+				if float(q[2]) > 0.0:
+					p += _face(a0 + cell * float(q[0]), q[1]) * float(q[2])      # on the rock's own triangles, not beside them
+			var down := (d0 + d1) * 0.5
+			var x := side * ax
+			var u := _face(ax + 0.6, down) - _face(ax - 0.6, down)
+			var w := _face(ax, down + 0.1) - _face(ax, maxf(down - 0.1, 0.0))
+			var nn := (w.cross(u) * side).normalized()
+			var z0 := ReachShape.edge(x)
+			var flat_n := Vector3(side * (_at(ax - 2.0, z0) - _at(ax + 2.0, z0)), 4.0, _at(ax, z0 - 2.0) - _at(ax, z0 + 2.0)).normalized()
+			# the sod is a hand thick, more in some places
+			p += nn * (0.12 + 0.16 * (0.5 + 0.5 * _small.get_noise_3d(p.x * 5.0, p.y * 6.0, p.z * 5.0))) * smoothstep(0.0, 0.5, down)
+			if j == 0:
+				p = Vector3(x, _at(ax, z0) + (0.012 if town else -0.03), z0 + (0.02 if town else 0.0))      # (the town's ground has a skirt there)
+			arc += p.distance_to(last) if j else 0.0
+			last = p
+			v.append(p)
+			n.append(flat_n.lerp(nn, smoothstep(0.0, 0.9, down)).normalized())
+			uv.append(Vector2(x, z0 + arc))
+			uv2.append(Vector2(down, 0.0))
+	var turn := func(from: Variant) -> Variant:
+		var to: Variant = from.duplicate()
+		for i in nx + 1:
+			for j in nz + 1:
+				to[j * (nx + 1) + i] = from[i * (nz + 1) + j]
+		return to
+	v = turn.call(v)
+	n = turn.call(n)
+	uv = turn.call(uv)
+	uv2 = turn.call(uv2)
+	# a first row a little inside the brink and under the turf: no crack where the two meet
+	var v0 := PackedVector3Array()
+	var uv0 := PackedVector2Array()
+	for i in nx + 1:
+		var z := uv[i].y - 0.8
+		v0.append(Vector3(v[i].x, _at(v[i].x * side, z) - 0.08, z))
+		uv0.append(Vector2(uv[i].x, z))
+	v0.append_array(v)
+	uv0.append_array(uv)
+	var n0 := n.slice(0, nx + 1)
+	n0.append_array(n)
+	var u0 := uv2.slice(0, nx + 1)
+	u0.append_array(uv2)
+	return _mesh(v0, n0, uv0, nx, nz + 1, 40.0, PackedColorArray(), u0)
+
+
+func _mesh(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, nx: int, nz: int, angle: float, col := PackedColorArray(), uv2 := PackedVector2Array()) -> ArrayMesh:
 	var idx := PackedInt32Array()
 	for j in nz:
 		for i in nx:
@@ -186,9 +304,11 @@ func _mesh(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array,
 	arr[Mesh.ARRAY_NORMAL] = n
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
-	var col := PackedColorArray()
-	col.resize(v.size())
-	col.fill(Color.WHITE)
+	if col.is_empty():
+		col.resize(v.size())
+		col.fill(Color.WHITE)
+	if not uv2.is_empty():
+		arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_COLOR] = col
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)

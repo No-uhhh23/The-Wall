@@ -54,8 +54,12 @@ func build() -> void:
 			for part: String in ["paint", "lane"]:
 				got[side + part] = load(S.LAND + "%s_%s.res" % [side, part])
 			for k in S.PIECES:
-				got["%s%d" % [side, k]] = load(S.LAND + "%s_%d.res" % [side, k]), "reach: land")
+				got["%s%d" % [side, k]] = load(S.LAND + "%s_%d.res" % [side, k])
+		for k in S.TOWN_PIECES:
+			got["town%d" % k] = load(S.LAND + "town_%d.res" % k), "reach: land")
 	var rock := TheWall.rock_material(Color(0.30, 0.28, 0.272))
+	var brow := ShaderMaterial.new()
+	brow.shader = preload("res://scenes/outpost/materials/brink_brow.gdshader")
 	var land := Node3D.new()
 	land.name = "Land"
 	add_child(land)
@@ -80,14 +84,28 @@ func build() -> void:
 		grass_mats.append(grass)
 		for k in S.PIECES:
 			var m: ArrayMesh = got["%s%d" % [side, k]]
-			for what: Array in [[m, mat], [m.get_meta("rock"), rock]]:
+			for what: Array in [[m, mat, ""], [m.get_meta("rock"), rock, "_rock"], [m.get_meta("brow"), brow, "_brow"]]:
 				var mi := MeshInstance3D.new()
-				mi.name = "%s_%d%s" % [side, k, "" if what[0] == m else "_rock"]
+				mi.name = "%s_%d%s" % [side, k, what[2]]
 				mi.mesh = what[0]
 				mi.material_override = what[1]
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				land.add_child(mi)
 		await Pace.rest("reach: land up")
+	# the cliff under the town; while the climb of the first hour stands, that has a rock face of its own (ClimbTrail)
+	var under := Node3D.new()
+	under.name = "TownCliff"
+	under.add_to_group(&"town_cliff")
+	under.visible = get_tree().get_nodes_in_group(&"climb_trail").is_empty()
+	land.add_child(under)
+	for k in S.TOWN_PIECES:
+		var m: ArrayMesh = got["town%d" % k]
+		for what: Array in [[m, rock], [m.get_meta("brow"), brow]]:
+			var mi := MeshInstance3D.new()
+			mi.mesh = what[0]
+			mi.material_override = what[1]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			under.add_child(mi)
 	anim = TownAnim.new()
 	anim.name = "Anim"
 	add_child(anim)
@@ -166,7 +184,8 @@ func _solid_tile(side: float, x0: float, c: Vector2) -> void:
 			var e := ReachShape.edge(side * ax) + 1.2
 			for j in n:
 				var jj := j0 + j
-				data[j * n + i] = g[jj * S.NX + ii] / S.STEP if ii < S.NX and jj < S.NZ and S.BACK + jj * S.STEP <= e + S.STEP else NAN
+				var over := ReachShape.brow_drop(side * ax, S.BACK + jj * S.STEP - e + 0.6)      # it goes down with the brow
+				data[j * n + i] = (g[jj * S.NX + ii] - over) / S.STEP if ii < S.NX and jj < S.NZ and S.BACK + jj * S.STEP <= e + S.STEP else NAN
 		var hm := HeightMapShape3D.new()
 		hm.map_width = n
 		hm.map_depth = n
@@ -326,6 +345,18 @@ static func crags_of(side: float, k: int) -> Array:      ## -> [[design, transfo
 				low = minf(low, S.ground(c.x, c.y))
 			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.16), r.randf() * TAU, r.randfn(0, 0.16)))
 			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(p.x, low + 2.6 * s, p.y))])
+	if S.FROM + WOODS * (k + 1) >= S.TIP:      # the last strip: rubble along the Wall's foot, or turf and rock met on a ruled line
+		var a := S.TIP - 78.0
+		while a < S.TIP - 4.0:
+			a += r.randf_range(0.25, 0.95)
+			var x := side * a
+			var off := 5.2 * pow(r.randf(), 1.5)      # most of it close in; the face stands at -297 to -300
+			var p := Vector2(x, -299.4 + off)
+			var s := r.randf_range(0.03, 0.17) * (1.0 - 0.13 * off)
+			if ReachShape.edge(x) - p.y < 0.8 + 6.0 * s:
+				continue
+			var turn := Basis.from_euler(Vector3(r.randfn(0, 0.4), r.randf() * TAU, r.randfn(0, 0.4)))
+			out.append([r.randi() % 4, Transform3D(turn.scaled(Vector3.ONE * s), Vector3(x, S.ground(x, p.y) + r.randf_range(0.4, 2.0) * s, p.y))])
 	for t: Array in tufts(side, S.FROM + WOODS * k):      # a stone or two in the heart of a tuft of scrub
 		var c: Vector2 = t[0]
 		for q in int(t[2] * 4.0):
@@ -392,10 +423,11 @@ func _strew(side: float, k: int) -> void:
 static var _grit: ShaderMaterial
 func _rockfall(side: float, k: int) -> void:
 	var a0 := (S.FROM if k else 267.0) + WOODS * k
-	var a1 := minf(S.FROM + WOODS * (k + 1), S.TIP - 40.0) - 4.0
+	var a1 := minf(S.FROM + WOODS * (k + 1), S.TIP - 24.0) - 4.0
 	if a1 - a0 < 30.0:
 		return
-	var clear := func(_p: Vector2, _r: float) -> bool: return false
+	var clear := func(p: Vector2, r: float) -> bool:      # nothing may hang over the brink
+		return minf(ReachShape.edge(p.x), ReachShape.edge(p.x + side * r)) - p.y < r + 1.5
 	var fallen := Rockfall.sites(minf(side * a0, side * a1), maxf(side * a0, side * a1), 4100 + k + (50 if side > 0.0 else 0), clear)
 	var heaps := Rockfall.cones(fallen, clear)
 	if _grit == null:
@@ -776,11 +808,15 @@ func _sow(c: Vector2i) -> void:
 			var z := c.y * CELL + (i / n + r.randf()) * STEP
 			var yaw := r.randf() * TAU
 			var size := r.randf_range(0.85, 1.25)
-			if absf(x) < SOWN or z > ReachShape.edge(x) - 0.4 or z < S.WALL_Z + 3.0 or absf(x) > S.TIP or bare(Vector2(x, z)):
+			if absf(x) < SOWN or z > ReachShape.edge(x) + 1.5 * ReachShape.brow(x) or z < S.WALL_Z + 3.0 or absf(x) > S.TIP or bare(Vector2(x, z)):
 				continue
+			var past := z - ReachShape.edge(x)
+			var over := ReachShape.brow_drop(x, past) if past > 0.0 else 0.0      # down the brow with the turf
+			if past > 0.0:
+				size *= 0.8
 			var up := Vector3(_level(x - 0.7, z) - _level(x + 0.7, z), 1.4, _level(x, z - 0.7) - _level(x, z + 0.7)).normalized()
 			var side := up.cross(Vector3.FORWARD).normalized()
-			xf.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, _level(x, z) - 0.01, z)))
+			xf.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), Vector3(x, _level(x, z) - 0.01 - over, z)))
 		out[0] = xf, "reach: grass")
 	var root := Node3D.new()
 	root.name = "Grass"
