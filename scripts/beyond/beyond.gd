@@ -373,7 +373,7 @@ func _make_other_gates(here: Marker3D) -> void:
 	Pace.built_in_play()
 
 
-const FIRST_LOOK := 0.13       # radians up: out over the land, not down at the paving as in the town
+const FIRST_LOOK := 0.06       # radians up: out over the land, not down at the paving as in the town
 const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into
 
 
@@ -443,13 +443,16 @@ func _apply_art_style() -> void:
 
 func _place_player(spawn: StringName) -> void:
 	var m := spawns_root.get_node(String(spawn)) as Marker3D
-	var pos := m.global_position
+	# At the court's far lip, where the land falls away: from the gate's own step the paving filled a third of the view.
+	var pos := m.global_position - m.global_basis.z * 14.0
+	pos.y = gen.height_at(pos.x, pos.z)
 	player.global_position = pos + Vector3(0, 1.2, 0)
 	player.velocity = Vector3.ZERO
-	player.rotation.y = m.rotation.y
+	var facing := m.rotation.y + GateSights.turn_to(_sights.get(spawn, []), pos, m.rotation.y)
+	player.rotation.y = facing
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
-		ctl._yaw = m.rotation.y
+		ctl._yaw = facing
 		if "_pitch" in ctl:
 			ctl._pitch = FIRST_LOOK
 	await terrain.refresh_now(pos)

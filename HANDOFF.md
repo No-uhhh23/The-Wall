@@ -68,8 +68,14 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   old paved way), nine circling birds. The rocks hanging in the air at the two Shimmer gates are meant to.
 - The land falls away before every gate: `BeyondWorldGen._open_view` (VERSION 24, trails baked again). `FIRST_LOOK` in `beyond.gd`: you arrive looking
   out over the land, not down at the paving.
-- Blind critic: 5, 5.5, 5.8, 6, 6.8 of 10 over five rounds (fen 8, ash, forest and frost at dusk 7.5). What it still wants: the Wall's far side reads as stretched streaks (Shimmer, Ashen),
-  bare brown hills, more ruins at middle distance. Compare `/mnt/project-files/beyond_look/`.
+- You arrive 14 m past the gate, on the lip (`_place_player`), turned up to 24 degrees toward the greatest sight (`GateSights.turn_to`).
+- The Wall's far side now wears the same rock as the town side (`wall_stone.gdshader`, `iron` smooths the coarse mesh for a low sun). `wall_rock.gdshader`
+  is no longer used; swapping it cut the frame time in software Vulkan by about a quarter at Shimmer.
+- Sights keep off trails with their whole round, avoid hollows and never stand before the first one (`_spot`). `embers` in `monument.gdshader`: fire in the cracks.
+- Pictures: `tests/arrival_shots.gd --plan=FILE` puts the sights where the real game put them (store_var of the land's `_sights`); without it they differ, as trails
+  and landmarks are missing there. At Deepwood Hollow the Elder Tree is the sight, with a light behind it (`beyond_sites.gd`).
+- Blind critics, a fresh one each round: 5, 5.5, 5.8, 6, 6.8, 7.0, 6.7 of 10 (desert 8, fen and frost lowest). They still want: water in the fen,
+  darker woods in Deepwood, snow piled at the swords, a less bare hill behind the meadow. Compare `/mnt/project-files/beyond_look/`.
 - The court's emblem (`ancient_stone.gdshader`, `medal_size`) is measured in metres now; it was one texture stretched over 5 m, the flat green disc.
 - Ground relief from the open sky: `shade_relief` in `terrain_pbr.gdshader`.
 - Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);
