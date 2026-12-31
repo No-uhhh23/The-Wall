@@ -17,6 +17,7 @@ const SEE := 440.0            ## how far a place shows
 const FINE := 85.0            ## and the little things in it
 const West := preload("res://scripts/outpost/reach/places/west.gd")
 const East := preload("res://scripts/outpost/reach/places/east.gd")
+const FolkThings := preload("res://scripts/outpost/reach/places/folk_things.gd")
 const Cliff := preload("res://scripts/outpost/reach/places/cliff.gd")
 const GRASS_SEEN := 96.0
 const SOWN := 260.5           ## the town's own grass ends here (TownBuilder._build_grass)
@@ -503,7 +504,9 @@ func _place(n: String) -> void:
 	if from.has_method("draw_" + n):
 		var tm := TownMesh.new()
 		tm.plants = []
-		await Pace.on_worker(func() -> void: from.call("draw_" + n, tm, ReachShape.ground), "reach: " + n)
+		await Pace.on_worker(func() -> void:
+			from.call("draw_" + n, tm, ReachShape.ground)
+			FolkThings.draw(n, tm, ReachShape.ground), "reach: " + n)
 		if not is_inside_tree():
 			return
 		await tm.commit_in_squares_paced(root, n, 40.0, SEE, FINE)

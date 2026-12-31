@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var views: Array[String] = []
 	var serve := ""
+	CharacterLook.all_awake = true      # people off screen rest unposed
 	root.size = Vector2i(960, 540)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
