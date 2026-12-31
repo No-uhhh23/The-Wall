@@ -406,9 +406,9 @@ func _open_vale(pos: Vector3, yaw: float) -> void:
 				continue
 			var gap := smoothstep(2.6, 4.0, off.y)      # past the vale the walls stand steeper, and the floor sinks to the lake
 			var rough := _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7)
-			var bed := pos.y - 9.0 * smoothstep(14.0, 31.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
+			var bed := pos.y - 9.0 * smoothstep(14.0, 24.0, ahead + rough * 2.0) + rough * 0.8 * smoothstep(16.0, 34.0, ahead)
 			var steps := (p - STAIR_TOP).rotated(-STAIR_TURN)
-			bed = lerpf(minf(pos.y - 0.45 * smoothstep(-0.5, 4.5, steps.x) - 0.5 * clampf(steps.x, 0.0, 18.0), bed + 3.0), bed, smoothstep(3.0, 6.5, absf(steps.y)) if steps.x < 21.0 else 1.0)
+			bed = lerpf(minf(pos.y - 0.45 * smoothstep(-0.5, 4.5, steps.x) - 0.5 * clampf(steps.x, 0.0, 18.0), bed + 3.0), bed, smoothstep(3.2, 7.0, absf(steps.y)) if steps.x < 21.0 else 1.0)
 			bed += -3.4 * smoothstep(4.0, 7.0, off.y) + rough * 2.0 * gap
 			bed += lerpf(0.30 * side + 0.014 * side * side, 0.55 * side + 0.030 * side * side, gap)
 			bed = maxf(bed, lerpf(LIGHT_LEVEL + 0.45, 1.6, smoothstep(4.0, 7.0, off.y)))

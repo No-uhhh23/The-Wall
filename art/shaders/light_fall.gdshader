@@ -18,6 +18,7 @@ void fragment() {
 	float a = smoothstep(0.34, 0.80, strand * 0.62 + fine * 0.38 + 0.18 * (1.0 - UV.y));
 	a += exp(-x * x * 26.0) * 0.55 * (1.0 - 0.5 * UV.y);      // the heart of it
 	a *= smoothstep(1.0, 0.45, abs(x)) * smoothstep(0.0, 0.03, UV.y);
+	a *= mix(1.0, smoothstep(0.35 + 0.65 * strand, 0.1, UV.y) * 0.7, UV2.y);      // the short sheet over her fingers frays out
 	if (thin > 0.0) {
 		float body = 0.30 + 0.70 * UV.y;      // a rope at its lip, a scarf of spray lower down
 		float torn = sn_noise(vec2(x * 3.0 + seed_, UV.y * 5.0 - TIME * 0.7));

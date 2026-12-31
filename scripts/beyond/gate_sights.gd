@@ -80,31 +80,30 @@ const SIGHTS := {
 ## Gates with a sight of their own. Before the first gate one enters: the Weeper, who pours light out of her hands
 ## into the river below the ledge (BeyondWorldGen.LIGHT_RIVER), and far behind her the ring it came through.
 const OWN := {
-	&"glasswind_steppe": [["wonder_weeper", 101.0, 48.0, 39.0, -17.0, Vector2.ZERO, 0.0, 0.0, true],
+	&"glasswind_steppe": [["wonder_weeper", 101.0, 48.0, 37.5, -17.0, Vector2.ZERO, 0.0, 0.0, true],
 		["wonder_broken_ring", 392.0, 92.0, 122.0, -4.0, Vector2(-4, -9), 0.0, 66.0, true],
 		["wonder_dead_city", 926.0, 212.0, 195.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
+		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
+		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
+		["rim_sisters", 96.0, -96.0, 1.2, 60.0, Vector2(0, -3), 0.0, 22.0, true],
 		["rim_buttress", 212.0, 6.0, 0.95, -58.0, Vector2(0, -4), 0.0, 14.0, true],      # cliffs at both sides of the opening
 		["rim_sisters", 214.0, 112.0, 0.85, 35.0, Vector2.ZERO, 0.0, 4.0, true],
 		["rim_fang", 262.0, 8.0, 1.0, 200.0, Vector2(3, 5), 0.0, 24.0, true],
 		["rim_fang", 300.0, 128.0, 0.9, 20.0, Vector2(0, -5), 0.0, 14.0, true],
 		["wonder_sky_stone", 50.0, -16.0, 1.5, 110.0, Vector2(-3, 5), 0.0, 6.0, true],
 		["wonder_sky_stone", 74.0, -34.0, 3.3, 200.0, Vector2(5, 3), 0.0, 24.0, true],
-		["wonder_sky_stone", 128.0, 0.0, 2.2, 290.0, Vector2(-2, -4), 0.0, 33.0, true],
-		["wonder_sky_stone", 190.0, 40.0, 7.0, 40.0, Vector2(4, 3), 0.0, 104.0, true],
-		["wonder_sky_stone", 96.0, 92.0, 4.4, 160.0, Vector2(-5, 7), 0.0, 44.0, true],
+		["wonder_sky_stone", 128.0, 106.0, 5.0, 160.0, Vector2(-5, 7), 0.0, 62.0, true],
 		["arch", 75.0, -34.5, 2.6, 70.0, Vector2(3, -6), 0.0, 24.2, true],
 		["wonder_split_oak", 50.0, -16.0, 1.3, 30.0, Vector2(4, 8), 0.0, 6.1, true],
-		["giant_sword", 190.0, 39.0, 7.5, 30.0, Vector2(9, 12), 0.0, 101.0, true],
-		["wonder_split_oak", 97.0, 93.0, 2.8, 100.0, Vector2(-5, 4), 0.0, 44.0, true],
+		["giant_sword", 128.0, 106.0, 5.5, 30.0, Vector2(9, 12), 0.0, 60.0, true],
 		["wonder_onlooker0", 168.0, 104.0, 12.0, 24.0, Vector2(2, 3), 0.04, 0.0, true],      # they watch from the hill
 		["wonder_onlooker3", 184.0, 124.0, 15.0, 30.0, Vector2(3, -3), 0.04, 0.0, true],
 		["wonder_onlooker1", 196.0, 150.0, 11.0, 36.0, Vector2(0, 2), 0.04, 0.0, true],
-		["place_ash_kneel", 63.0, 25.0, 3.6, 195.0, Vector2(8, 0), 0.03, 0.0, true],      # and these came to drink
-		["place_ash_kneel", 62.0, 33.0, 4.2, 188.0, Vector2(4, 3), 0.03, 0.0, true],
-		["place_ash_kneel", 65.0, 42.0, 3.4, 180.0, Vector2(10, -2), 0.03, 0.0, true],
-		["rim_colonnade", 146.0, 106.0, 0.8, 20.0, Vector2.ZERO, 0.0, 10.0, true],
-		["place_leviathan_skull", 84.0, 11.0, 5.0, -8.0, Vector2(4, 9), 0.02, 0.0, true],
-		["wonder_broken_ring", 23.5, -8.0, 5.2, 48.0, Vector2(6, 192), 0.0, 1.0, true]],
+		["wonder_onlooker3", 62.0, 24.0, 2.6, 150.0, Vector2(8, 0), 0.03, 0.0, true],      # and these came to drink
+		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
+		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
+		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
+		["place_leviathan_skull", 84.0, 11.0, 5.0, -8.0, Vector2(4, 9), 0.02, 0.0, true]],
 }
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
@@ -118,7 +117,7 @@ const GLOWS := {
 	"shimmer": {"wonder_sky_stone": [Vector3(0.4, -6.3, 0.3), Vector2(0.9, 3.0), Color(0.80, 0.62, 1.0), 0.55, true],
 		"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false],
 		"wonder_weeper": [Vector3(0, 1.72, 0.5), Vector2(1.05, 1.05), Color(1.0, 0.72, 0.90), 1.0, false],
-		"wonder_broken_ring": [Vector3.ZERO, Vector2(0.95, 0.95), Color(1.0, 0.72, 0.42), 0.30, true],
+		"wonder_broken_ring": [Vector3.ZERO, Vector2(0.95, 0.95), Color(1.0, 0.72, 0.42), 0.16, true],
 		"wonder_dead_city": [Vector3(0, 0.42, 0.6), Vector2(1.5, 1.1), Color(1.0, 0.62, 0.34), 0.9, false]},
 	"ashen": {"place_ash_kneel": [Vector3(0, 1.12, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
 	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 0.75, true]},
@@ -249,7 +248,7 @@ static func lay_out(gen: BeyondWorldGen, clear: Array) -> Dictionary:
 
 ## How far up one looks on arriving (radians): out over the land. From the first gate's ledge also down into the vale.
 static func first_look(spawn: StringName) -> float:
-	return 0.03 if spawn == &"glasswind_steppe" else 0.12
+	return 0.0 if spawn == &"glasswind_steppe" else 0.12
 
 
 ## How far to turn (radians) on arriving at `from`, facing `yaw`, so that the greatest sight stands well in view: a little at most.
@@ -278,6 +277,8 @@ static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 			for d in range(14, 35, 3):
 				var q := at + Basis(Vector3.UP, float(gen.arrivals[spawn][1])) * Vector3(gen.STAIR_TOP.y + (d - gen.STAIR_TOP.x) * 0.31, 0, -d)
 				out.append([Vector2(q.x, q.z), 7.0, 3.3])
+			var landing := at + Basis(Vector3.UP, float(gen.arrivals[spawn][1])) * Vector3(0.7, 0, -11.4)
+			out.append([Vector2(landing.x, landing.z), 8.0, 5.2])
 	return out
 
 
@@ -368,7 +369,7 @@ static func _material(what: String, region: String) -> Material:
 	if what.begins_with("rim_"):      # the cliffs of the opening: the land's rock in great beds
 		if not _stones.has("cliff"):
 			var cliff: ShaderMaterial = stone("shimmer").duplicate()
-			for k: Array in [["base", Color(0.44, 0.38, 0.42)], ["band", Color(0.25, 0.21, 0.27)], ["dust", Color(0.60, 0.54, 0.66)], ["dust_amount", 0.45], ["bed_size", 7.0], ["buried", 0.0]]:
+			for k: Array in [["base", Color(0.58, 0.50, 0.54)], ["band", Color(0.33, 0.27, 0.35)], ["dust", Color(0.60, 0.54, 0.66)], ["dust_amount", 0.45], ["bed_size", 7.0], ["buried", 0.0]]:
 				cliff.set_shader_parameter(k[0], k[1])
 			_stones["cliff"] = cliff
 		return _stones["cliff"]
@@ -505,7 +506,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 
 
 ## A soft round light that always faces you.
-func _gleam(at: Vector3, size: float, colour: Color, strength: float) -> void:
+func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Gleam"
 	mi.mesh = QuadMesh.new()
@@ -514,6 +515,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float) -> void:
 	g.shader = preload("res://art/shaders/sight_glow.gdshader")
 	g.set_shader_parameter("colour", colour)
 	g.set_shader_parameter("strength", strength)
+	g.set_shader_parameter("mist", mist)
 	mi.material_override = g
 	mi.position = at
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -532,6 +534,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":
 		foot = (pieces[0][1] as Transform3D) * Vector3(0, 0, -0.55)
 	_shingle(line, gen)
+	_silver_sea(gen)
 	for i in line.size():
 		var on := line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]
 		var over := Vector3(-on.z, 0, on.x).normalized()
@@ -567,13 +570,13 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	for sheet: Array in [[0.0, 1.0, 0.0], [0.9, 0.7, 0.3], [-0.9, 0.7, 0.6]]:
+	for sheet: Array in [[0.0, 1.0, 0.0, 0.02, -0.505], [0.9, 0.7, 0.3, 0.02, -0.505], [-0.9, 0.7, 0.6, 0.02, -0.505], [0.0, 2.15, 0.45, 0.62, -0.52]]:      # (the last runs over all her fingers)
 		for k in 13:
 			var f := k / 12.0
-			var mid := Vector3(0, lerpf(1.02, 0.02, f * (0.55 + 0.45 * f)), -0.505 - 0.06 * f)
+			var mid := Vector3(0, lerpf(1.02, sheet[3], f * (0.55 + 0.45 * f)), float(sheet[4]) - 0.06 * f)
 			for s: float in [-1.0, 1.0]:
 				st.set_uv(Vector2(s * 0.5 + 0.5, f))
-				st.set_uv2(Vector2(sheet[2], 0))
+				st.set_uv2(Vector2(sheet[2], 1.0 if sheet[1] > 2.0 else 0.0))
 				st.add_vertex(she * (mid + Vector3(cos(sheet[0]), 0, sin(sheet[0])) * s * (0.088 + 0.035 * f) * float(sheet[1])))
 			if k > 0:
 				for at: int in [n, n + 1, n + 2, n + 1, n + 3, n + 2]:
@@ -609,12 +612,15 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	warm.position = at + Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])) * Vector3(5.0, 5.0, -5.0)
 	warm.omni_range = 34.0
 	warm.omni_attenuation = 0.7
-	warm.light_energy = 1.7
+	warm.light_energy = 0.8
 	warm.light_color = Color(1.0, 0.78, 0.58)
 	warm.distance_fade_enabled = true
 	warm.distance_fade_begin = 150.0
 	warm.distance_fade_length = 40.0
 	add_child(warm)
+	# Where it lands it goes up in mist, and lies on the water.
+	for q: Array in [[0.0, 0.07, -0.66, 0.34, 0.55], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
+		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
 	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0, 1.22, -0.75), 0.9, 4.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
 		var lamp := OmniLight3D.new()
@@ -630,6 +636,91 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 
 
 ## Stones, broken small on the ledge and washed smaller along the water, some of them sunk to their necks.
+## A sea of long glass grass on the ledge, down its sides and up the slopes, open where one walks and where water lies.
+func _silver_sea(gen: BeyondWorldGen) -> void:
+	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
+	var face := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
+	var lots := {}
+	await Pace.on_worker(func() -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		var drift := FastNoiseLite.new()
+		drift.seed = 5
+		drift.frequency = 0.05
+		for i in 40000:
+			var far := i >= 18000
+			var a := rng.randf_range(-4.0, 48.0) if not far else rng.randf_range(20.0, 150.0)
+			var r := rng.randf_range(-30.0, 34.0) if not far else rng.randf_range(-95.0, 120.0)
+			var thick := drift.get_noise_2d(a, r) + 0.22
+			if thick < rng.randf() * 0.35 or (far and a < 48.0 and r > -30.0 and r < 34.0):
+				continue
+			var way := Vector2(a - gen.STAIR_TOP.x, r - gen.STAIR_TOP.y).rotated(-gen.STAIR_TURN)      # along the stair, across it
+			if absf(way.y) < (3.4 if way.x > 1.0 else 4.9) + drift.get_noise_2d(a * 6.0, r * 6.0) * 2.5 and way.x > -9.0 and way.x < 24.0:
+				continue
+			var q := at + face * Vector3(r, 0, -a)
+			if gen.river_edge(q.x, q.z) < 0.7 or gen.normal_at(q.x, q.z).y < 0.62:
+				continue
+			q.y = gen.drawn_height_at(q.x, q.z) - 0.06
+			var tall := rng.randf_range(0.7, 1.4) * (0.75 + thick) * (1.7 if far else 1.0)
+			var key := Vector2i(int(far), 0 if r < 0.0 else 1)
+			if not lots.has(key):
+				lots[key] = []
+			lots[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.15, tall, tall * 1.15)), q)),
+		"gate sight: grass", false, get_instance_id())
+	if not is_inside_tree():
+		return
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/glass_grass.gdshader")
+	for key: Vector2i in lots:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _tuft(6 if key.x == 1 else 10, 0.055 if key.x == 1 else 0.026)
+		mm.instance_count = lots[key].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, lots[key][i])
+			mm.set_instance_color(i, Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.72, 0.82), fmod(i * 0.618, 1.0) * 0.6))
+		var sea := MultiMeshInstance3D.new()
+		sea.name = "GlassGrass"
+		sea.multimesh = mm
+		sea.material_override = m
+		sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sea.visibility_range_end = 260.0
+		add_child(sea, true)
+		await get_tree().process_frame
+
+
+static func _tuft(blades: int, wide: float) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = blades
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in blades:
+		var turn := rng.randf() * TAU
+		var out := Vector3(cos(turn), 0, sin(turn))
+		var side := Vector3(-out.z, 0, out.x).rotated(Vector3.UP, rng.randf_range(-0.8, 0.8)) * wide * rng.randf_range(0.7, 1.3)
+		var foot := out * rng.randf_range(0.02, 0.22)
+		var tall := rng.randf_range(0.55, 1.0)
+		var lean := rng.randf_range(0.08, 0.42)
+		var p: Array[Vector3] = []
+		var v: Array[float] = []
+		for k in 3:
+			var f := k * 0.42
+			var mid := foot + Vector3.UP * tall * f * (1.0 - 0.15 * lean * f) + out * lean * f * f
+			p.append_array([mid - side * (1.0 - f * 0.6), mid + side * (1.0 - f * 0.6)])
+			v.append_array([f, f])
+		p.append(foot + Vector3.UP * tall * (1.0 - 0.25 * lean) + out * lean)
+		v.append(1.0)
+		var chance := rng.randf()
+		for i: int in ([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6] if blades > 6 else [0, 1, 2, 1, 3, 2, 2, 3, 6]):
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(0.5, v[i]))
+			st.set_uv2(Vector2(chance, 0))
+			st.set_color(Color.WHITE)
+			st.add_vertex(p[i])
+	return st.commit()
+
+
 func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -646,6 +737,8 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 			size *= 1.0 + 0.9 * smoothstep(16.0, 24.0, d)
 			size *= 0.7
 			var off := absf((q - at).dot(face * Vector3(cos(0.26), 0, sin(0.26))))      # none in the middle of the view, nor on the way down
+			if off < 6.0 and d < 21.0:      # the landing lies bare
+				continue
 			if off < 3.4 or d < 21.0:
 				size = minf(size, 0.20 if off < 3.4 else 0.45)
 		else:
@@ -679,7 +772,8 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var got: Array[Mesh] = []
 	await Pace.on_worker(func() -> void:
 		for n: String in ["wonder_broken_stair", "vertebra", "rib", "place_leviathan_skull"]:
-			got.append(load(DIR % n)), "gate sight: opening", false, get_instance_id())
+			got.append(load(DIR % n))
+		load(DIR % "wonder_ring_terrace"), "gate sight: opening", false, get_instance_id())
 	if not is_inside_tree() or got.size() < 4:
 		return
 	var stair := MeshInstance3D.new()
@@ -689,6 +783,15 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	stair.transform = Transform3D(face * Basis(Vector3.UP, -gen.STAIR_TURN), here.call(gen.STAIR_TOP.x - 0.9, 0.06, gen.STAIR_TOP.y - 0.28))
 	stair.visibility_range_end = 400.0
 	add_child(stair)
+	var landing := MeshInstance3D.new()
+	landing.name = "Landing"
+	landing.mesh = load(DIR % "wonder_ring_terrace")
+	var signs := ShaderMaterial.new()
+	signs.shader = preload("res://art/shaders/sign_terrace.gdshader")
+	landing.material_override = signs
+	landing.transform = stair.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 3.4))
+	landing.visibility_range_end = 200.0
+	add_child(landing)
 	var ramp := [Vector3(-3.0, 0.0, 0.3), Vector3(3.0, 0.0, 0.3), Vector3(-3.0, -9.3, -18.3), Vector3(3.0, -9.3, -18.3)]      # one walks up it as on a slope
 	for k: int in [0, 1, 2, 1, 3, 2]:
 		_solid.append(stair.transform * (ramp[k] as Vector3))
@@ -741,7 +844,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var beam := SpotLight3D.new()
 	beam.name = "Beam"
 	beam.light_color = GOLD
-	beam.light_energy = 14.0
+	beam.light_energy = 36.0
 	beam.spot_range = 460.0
 	beam.spot_attenuation = 0.35
 	beam.spot_angle = 17.0
@@ -803,7 +906,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		li.visibility_range_end = SEEN
 		add_child(li)
-	_swim(here.call(170.0, 74.0, 90.0), float(gen.arrivals[&"glasswind_steppe"][1]))
+	_swim(here.call(372.0, 84.0, 88.0), float(gen.arrivals[&"glasswind_steppe"][1]))
 
 
 ## What the skeleton by the water was, another of its kind still is: nothing but bones, winding through the air round her.
@@ -815,7 +918,7 @@ var _way := 0.0
 
 func _swim(middle: Vector3, yaw: float) -> void:
 	_swims = middle
-	_way = -yaw + 3.4      # so that it is in sight when one arrives
+	_way = -yaw + 4.0      # so that it is in sight when one arrives
 	for k in 2:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

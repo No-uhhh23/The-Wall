@@ -31,7 +31,8 @@ void fragment() {
 	float drift = smoothstep(0.42, 0.80, sn_noise(vec2(q.x * 0.6, q.y * 0.14 - TIME * 0.2) + 4.0));
 	float thread = mix(exp(-abs(a - 0.5) * 26.0), 0.22, far) * drift;
 	float shore = smoothstep(0.0, 0.05, depth) * smoothstep(0.22, 0.05, depth + (r1 - 0.75) * 0.12);
-	vec3 light = colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.35 + thread * 0.55 * (0.4 + near) + shore * 0.30);
+	float froth = near * near * smoothstep(0.55, 0.95, r1 * 0.6 + r2 * 0.4 + near * 0.35);      // foam round the foot of the fall
+	vec3 light = vec3(0.75, 0.88, 1.0) * froth * 0.8 + colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.35 + thread * 0.55 * (0.4 + near) + shore * 0.30);
 	if (she.w > 0.0) {      // her, the light she pours, upside down in the ripples
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
 		vec3 up = reflect(view, n);

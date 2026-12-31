@@ -7,6 +7,7 @@ render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disable
 uniform vec3 colour : source_color = vec3(1.0);
 uniform float strength = 1.0;
 uniform bool veil = false;
+uniform bool mist = false;      // spray, rolling up from where water strikes
 uniform bool ring = false;      // a veil stretched in a round frame
 
 void vertex() {
@@ -24,6 +25,7 @@ void fragment() {
 		float swirl = sn_noise(vec2(p.x, p.y) * 3.0 + vec2(cos(r * 5.0 - TIME * 0.06), sin(r * 5.0 - TIME * 0.06)) * 1.3);
 		float fine = sn_noise(p * 9.0 + swirl * 2.0);
 		a = (0.16 + 0.5 * smoothstep(0.35, 0.8, swirl * 0.7 + fine * 0.3) + 0.8 * exp(-r * r * 7.0) + 0.5 * smoothstep(0.72, 1.0, r)) * smoothstep(1.0, 0.97, r);
+		a *= mix(0.12, 1.9, smoothstep(0.35, 1.0, r));      // thin in the middle: one sees through
 	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
@@ -34,6 +36,11 @@ void fragment() {
 		float d = length(p);
 		float breath = 0.88 + 0.12 * sin(TIME * 0.9 + NODE_POSITION_WORLD.x);
 		a = (exp(-d * d * 4.0) * 0.45 + exp(-d * d * 30.0) * 1.1) * smoothstep(1.0, 0.6, d) * breath;
+		if (mist) {
+			vec2 q = p * 2.2 + vec2(NODE_POSITION_WORLD.x, TIME * 0.22);
+			float roll = sn_noise(q + sn_noise(q * 1.7 - TIME * 0.1) * 0.9) * 0.65 + sn_noise(q * 2.9 + TIME * 0.12) * 0.35;
+			a = smoothstep(0.25, 0.75, roll) * smoothstep(1.0, 0.1, length(p * vec2(1.0, 1.0 + 0.6 * step(0.0, p.y))));
+		}
 	}
 	ALBEDO = colour * a * strength;
 }
