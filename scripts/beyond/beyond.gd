@@ -157,7 +157,7 @@ func _exit_tree() -> void:
 	LootBag.ashore = Callable()
 	if terrain._body:
 		Ways.clear_land(terrain._body.get_rid())
-	if _thread != null:
+	if _thread != null and not (Pace.rescuing and _thread.is_alive()):   # a stuck load is taken away without waiting
 		_thread.wait_to_finish()
 
 

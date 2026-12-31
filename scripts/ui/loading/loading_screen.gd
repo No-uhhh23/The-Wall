@@ -341,18 +341,23 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	var packed: PackedScene = null
 	if Reads.ask(path, "", true) != OK:
 		push_warning("Loading: threaded load refused for %s, loading directly" % path)
-	var read_since := Time.get_ticks_msec()
+	var read_quiet := 0.0      # ms of frames without progress, at most 1 s a frame (a sleeping PC is not stuck)
 	var read_at := -1.0
+	var read_t := Time.get_ticks_msec()
 	while true:
 		var prog := []
 		var st := ResourceLoader.load_threaded_get_status(path, prog)
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_progress = 0.8 * float(prog[0]) if prog.size() > 0 else _progress
+			var now_ms := Time.get_ticks_msec()
+			read_quiet += minf(now_ms - read_t, 1000.0)
+			read_t = now_ms
 			if _progress != read_at:
 				read_at = _progress
-				read_since = Time.get_ticks_msec()
-			elif Time.get_ticks_msec() - read_since > _stuck_ms():
+				read_quiet = 0.0
+			elif read_quiet > _stuck_ms():
 				_stuck(path, "reading the scene file", null)
+				_back_why = true
 				path = TITLE_SCENE        # that file never comes: back to the title, the save untouched
 				packed = load(TITLE_SCENE) as PackedScene
 				break
@@ -394,7 +399,9 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		# comes) must never keep the player here: after STUCK_SEC without a single
 		# piece it says in the log what it was at, is taken away and built once more,
 		# and if it sticks again the player goes back to the title, the save as it was.
+		var going := _going()
 		for attempt in 3:
+			_going(going)      # the first try took the spawn (BeyondTravel.take_spawn): the next one goes to the same gate
 			var scene := packed.instantiate()
 			await Pace.next("scene: instantiate")
 			tree.root.add_child(scene)
@@ -404,21 +411,25 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 			var expected := float(_pieces.get(path, 400))
 			Pace.pieces = 0
 			var seen := -1
-			var beat := Time.get_ticks_msec()
+			var quiet := 0.0     # ms of frames without a piece, at most 1 s a frame (a sleeping PC is not stuck)
+			var t_ms := Time.get_ticks_msec()
 			var stuck := false
 			var warned := false
 			while is_instance_valid(scene) and scene.is_inside_tree() and not _whole(scene):
 				_progress = 0.12 + 0.83 * minf(Pace.pieces / expected, 1.0)
 				await tree.process_frame
+				var now_ms := Time.get_ticks_msec()
+				quiet += minf(now_ms - t_ms, 1000.0)
+				t_ms = now_ms
 				if Pace.pieces != seen:
 					seen = Pace.pieces
-					beat = Time.get_ticks_msec()
+					quiet = 0.0
 					warned = false
-				elif not warned and Time.get_ticks_msec() - beat > _stuck_ms() / 3.0:
+				elif not warned and quiet > _stuck_ms() / 3.0:
 					warned = true      # only a line: a cold first build can be quiet this long
 					push_warning("Loading: %.0f s without progress building %s. Last piece: '%s', worker jobs %d" % [
 							_stuck_ms() / 3000.0, path, Pace.last, Pace.jobs])
-				elif Time.get_ticks_msec() - beat > _stuck_ms():
+				elif quiet > _stuck_ms():
 					stuck = true
 					break
 			if not stuck:
@@ -431,6 +442,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 			Pace.begin()
 			if attempt == 0:
 				continue
+			_back_why = true
 			path = TITLE_SCENE
 			packed = load(TITLE_SCENE) as PackedScene
 	_arrived = true
@@ -510,6 +522,9 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	busy = false
 	_prepare_next()
 	finished.emit()
+	if _back_why:
+		_back_why = false
+		Notices.tell("That place would not finish loading, so you are back here. Your save is as it was.", 8.0)
 	if not _next.is_empty() and not busy:
 		var n := _next
 		_next = []
@@ -525,6 +540,22 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		quiet = quiet + 1 if Pace.pieces == p0 and Pace.jobs == 0 else 0
 	if not busy:
 		Pace.finish()
+
+
+static var _back_why := false        # the title says why the player is back there
+static var _abandoned: Array = []    # stuck places a job may still be inside: never freed
+
+
+## Where the player was going (BeyondTravel, Homestead, GateLocks), kept for a second try.
+func _going(back: Dictionary = {}) -> Dictionary:
+	if back.is_empty():
+		return {"pending": BeyondTravel.pending_spawn, "last": BeyondTravel.last_spawn,
+				"home": Homestead.going_home, "opened": GateLocks.just_opened}
+	BeyondTravel.pending_spawn = back.pending
+	BeyondTravel.last_spawn = back.last
+	Homestead.going_home = back.home
+	GateLocks.just_opened = back.opened
+	return back
 
 
 func _stuck_ms() -> float:
@@ -562,6 +593,14 @@ static func _whole(scene: Node) -> bool:
 ## are a stall of their own.
 func _take_down(old: Node, stuck := false) -> void:
 	if old == null or not is_instance_valid(old):
+		return
+	if stuck and Pace.any_out():
+		# A job that may never end could still be inside it: taken out, never freed
+		# (freeing would wait for that job, and the whole game with it).
+		Pace.rescuing = true
+		old.get_parent().remove_child(old)
+		Pace.rescuing = false
+		_abandoned.append(old)
 		return
 	old.get_parent().remove_child(old)   # leaves the tree whole, so everyone can still say goodbye
 	await Pace.next("old scene: leave")
