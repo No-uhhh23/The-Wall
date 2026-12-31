@@ -2676,7 +2676,8 @@ in town `tests/story_opening_test.gd -- --only=turn`.
 
 **Automatic picture size (Dec 26).** `scripts/essentials/picture_size.gd`, Display > Render resolution cap > Automatic (the
 default; the old default 1080p turns into it once). Reads the graphics card's time and draws the land at 1080, 900 or 720 lines,
-never fewer (a 900-line window: 900 or 720; one under 792 stays whole);
+never fewer (a 900-line window: 900 or 720; one under 792 stays whole) and never stretched more than 2.7 times
+(4K: 1080, 900 or 800; a 5120x2880 screen: always 1080), or FSR 2 leaves combs on every edge;
 the rules are at the top of the file. Steps are logged as `[picture]`. Off in `--script` runs, so tests measure a fixed size.
 Test: `tests/picture_size_test.gd`.
 

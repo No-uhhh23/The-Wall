@@ -92,7 +92,8 @@ func _initialize() -> void:
 	cf.save(GameSettings.PATH)
 	GameSettings._load()
 	ok(int(GameSettings.get_value("render_cap")) == 1, "1440p chosen long ago stays")
-	for h: int in [480, 648, 720, 760, 900, 1080, 1440, 2160]:
+	for h: int in [480, 648, 720, 760, 900, 1080, 1440, 2160, 2813]:
+		var least: int = {2160: 800, 2813: 1080}.get(h, h if h < 792 else 720)      # never stretched more than 2.7 times
 		root.size = Vector2i(h * 16 / 9, h)
 		GameSettings.set_value("render_cap", GameSettings.AUTOMATIC)
 		p = PictureSize.new()
@@ -101,10 +102,10 @@ func _initialize() -> void:
 		for i in p.lines.size():
 			GameSettings.set_auto_share(p.share(i))
 			seen.append(roundi(root.scaling_3d_scale * h))
-		var good := seen == p.lines and seen[-1] == (h if h < 792 else 720) and seen[0] == mini(h, 1080)
+		var good := seen == p.lines and seen[-1] == least and seen[0] == mini(h, 1080)
 		ok(good, "a window of %d lines: draws %s, as the log says" % [h, seen])
 		r = play(p, 10, func(_t: float) -> float: return 40.0)
-		ok(p.lines[p.step] == (h if h < 792 else 720) and r[0] == signi(p.lines.size() - 1), "   and with a slow card %d, after %d change(s)" % [p.lines[p.step], r[0]])
+		ok(p.lines[p.step] == least and r[0] == signi(p.lines.size() - 1), "   and with a slow card %d, after %d change(s)" % [p.lines[p.step], r[0]])
 	root.size = Vector2i(3840, 2160)
 	GameSettings.set_auto_share(720.0 / 1080.0)
 	GameSettings.set_value("render_cap", 2)

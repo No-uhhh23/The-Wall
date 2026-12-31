@@ -2,7 +2,8 @@ class_name PictureSize
 extends Node
 ## Keeps the game smooth when the graphics card gets slow (Display > Render resolution cap > Automatic).
 ## The land is drawn at 1080, 900 or 720 lines, whichever the card has time for; menus stay sharp. Never fewer
-## than 720: a 900-line window has two sizes, one of 720 lines or less is always drawn whole.
+## than 720: a 900-line window has two sizes, one of 720 lines or less is always drawn whole. And never stretched
+## more than STRETCH times: past that FSR 2 leaves combs on every edge (720 lines in a window of 2813, Dec 31).
 ##   Smaller: the middle graphics time of ten seconds is over the frame's budget.
 ##   Larger again: thirty seconds with clear room. A size that proved too much waits 2 minutes, then 4, 8 ...
 ## A new size rebuilds the engine's pictures, so it comes behind a curtain or a menu, or in play at most once a
@@ -11,6 +12,7 @@ extends Node
 
 const MOST := 1080
 const FEWEST := 720
+const STRETCH := 2.7        # window lines for each line drawn, at most
 const LOOK := 10.0          # seconds in one look
 const LEAST := 120          # frames a look needs
 const CALM := 3             # good looks in a row before the picture grows
@@ -153,7 +155,7 @@ func _clear() -> void:
 
 ## The window or a setting changed: what was learnt no longer holds.
 func _fresh() -> void:
-	lines = sizes(GameSettings.whole_lines())
+	lines = sizes(GameSettings.whole_lines(), _window_lines())
 	step = 0
 	wanted = 0
 	_good = 0
@@ -165,15 +167,22 @@ func _fresh() -> void:
 	GameSettings.set_auto_share(1.0)
 
 
-## The sizes for a picture that is `whole` lines when nothing is saved: five sixths of it, then FEWEST.
-static func sizes(whole: int) -> Array[int]:
+## The sizes for a picture that is `whole` lines when nothing is saved: five sixths of it, then the fewest that
+## a window of `window` lines may have.
+static func sizes(whole: int, window := 0) -> Array[int]:
+	var fewest := maxi(FEWEST, ceili(window / STRETCH))
 	var out: Array[int] = [whole]
 	var middle := roundi(whole * 5.0 / 6.0)
-	if middle >= FEWEST * 1.1:
+	if middle >= fewest * 1.1:
 		out.append(middle)
-	if whole >= FEWEST * 1.1:      # a smaller step saves nothing worth the change
-		out.append(FEWEST)
+	if whole >= fewest * 1.1:      # a smaller step saves nothing worth the change
+		out.append(fewest)
 	return out
+
+
+static func _window_lines() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.size.y if tree else 0
 
 
 func share(at: int) -> float:
