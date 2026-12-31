@@ -18,8 +18,12 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   make both pure black from outside. Brighten a picture (gamma 0.4) to check.
 - Mist: `MawBank` sheets (the_wall.gd) at both sides, `MawBreath` (cave_dressing.gd) inside, a 13 s breath. The bone ribs at the entrance are left
   out (`CaveDressing.ribs()`, `models/cave/ribs.res` are unused).
-- Critic (blind, against the painting): 5, 6, 6, 6, so stopped as agreed. Wishes left: hard facets and long cracks on the giants, teeth low down more
-  angular and fused into rubble, one unbroken bank of mist over the foot, dim inner walls (without the old slit showing), darker rock by day.
+- The splinters are no voxels any more: `tools/wall/shards.py` cuts every one from flat slabs with planes (scipy), `carve_foot.py <dir> shards maw` paints them,
+  `pack_foot.gd -- <dir> shards` writes `foot/shard_0/1.res` (20 s in all; UV = metres across and along). `split` in wall_stone.gdshader draws the cracks and blocks.
+- `bank` in the storm sheets' shader: one unbroken bank along the foot (`MawBank0..2`), low at the way in (`keep_clear`). `tp_sombre` (turf_paint): duller grass up there.
+- Critic (blind, against the painting): 5, 6, 6, 6, 6. Another way of making the rock did not move the score, so stopped as agreed. What holds it back: the hole
+  is flat black and wide where the painting has a narrow ragged cleft with dim green rock in it (the cave's old narrow mouth must not show there); the wall beside
+  it is soft, not crisp upright slabs (cutting the columns by planes as shards.py does would be the way); the last steps before it have smooth heaps, not broken rock.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
