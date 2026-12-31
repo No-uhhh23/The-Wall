@@ -39,6 +39,13 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
   its bow, sunlit colour on the kites, more change of colour in the wide turf.
 
+**People and wear (PAUSED Dec 31, branch claude/project-thread-3ijx01, not merged).** Noah chose "Add people and wear only".
+`reach_folk.gd` has everybody (POSTS who stand, WALKS who go to and fro); the bake paints worn earth under them, so bake
+again after a change there. New hands in TownWork: mourn, kneel, wind, fly, marvel, talk. `town_far_shots.gd --land` shows them.
+Open: in the pictures nobody takes their pose (all stand upright, arms down): find out if that is the picture tool or the game;
+several mourners wear bright blue though MOURNING and WOOL are dull; a prop hides the shipwright at the second hull. Then more clutter
+at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd, town_cost, tools/playtest.sh, merge.
+
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
 - Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the

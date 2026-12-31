@@ -633,7 +633,7 @@ static func draw_kites(tm: TownMesh, h: Callable) -> void:
 
 
 static func kite_peg(k: int) -> Vector2:
-	return ReachPlaces.at("kites") + Vector2.from_angle(k * 2.39996) * (5.0 + k * 3.1)
+	return ReachPlaces.at("kites") + Vector2.from_angle(k * 2.39996) * (5.0 + k * 1.9)
 
 
 static func finish_kites(root: Node3D, reach: Reach) -> void:
