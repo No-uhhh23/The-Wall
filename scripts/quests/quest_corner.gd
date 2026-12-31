@@ -107,9 +107,16 @@ func _fit() -> void:
 
 ## Holds the panel by its right edge: it grows and shrinks to the left. (Never
 ## reset_size() here, that holds the left edge and leaves the key adrift.) Put
-## away, only the key is left, and it goes right up to the edge of the screen.
+## away, only the key is left: centred under the minimap, or up against the edge
+## of the screen where the minimap is switched off.
 func _pin() -> void:
-	var edge := -8.0 if hidden() else -20.0
+	var edge := -20.0
+	var under_map: bool = hidden() and EssentialsSettings.get_value("minimap")
+	if under_map:
+		edge = -Minimap.MARGIN - Minimap.SIZE * 0.5
+	elif hidden():
+		edge = -8.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH if under_map else Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = edge
 	_panel.offset_left = edge
 	_panel.offset_bottom = _panel.offset_top
@@ -121,7 +128,7 @@ func ends() -> float:
 
 
 func _on_setting(key: String, _v: Variant) -> void:
-	if key in ["quests_hidden", "text_contrast", "bindings"]:
+	if key in ["quests_hidden", "text_contrast", "bindings", "minimap"]:
 		_refresh()
 
 
@@ -165,6 +172,7 @@ func _refresh() -> void:
 	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.0 if away else (0.85 if strong else 0.42))
 	_plate.border_color = Color(UiTheme.C.gold, 0.55)
 	_plate.border_width_left = 0 if away else 2
+	_plate.content_margin_left = 0 if away else 12
 	_plate.content_margin_right = 0 if away else 10
 	_pin()
 	_key.text = key_text()
