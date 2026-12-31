@@ -5526,7 +5526,7 @@ Pictures: tests/clean_shots.gd (Vulkan, FSR 2, about a minute).
 ## What creatures drop, and where they live on the map (Dec 30, thread "Show creature drops and map habitats")
 - Noah, after Palworld: the Creatures page lists a creature's drops (icon, name, how often) from the first kill, and has "Show on map" once you have met it (within 28 m, `beast_log.gd`).
 - `scripts/ui/menus/habitats.gd` works it out from what the spawner uses (MobCatalog biomes/lands, RimLife, RimHomes, castles, lairs), so a new or moved creature needs nothing here. One with no country of its own goes in `Habitats.ANYWHERE`.
-- Which land lies where: `MapCharts.life`, a byte per 30 m cell (`Habitats.code_at`), painted with the chart and kept beside it in user://. After changing code_at raise the `_r8` in `MapCharts._cache_path()`; the chart is then drawn once more.
+- Which land lies where: `MapCharts.life`, a byte per 30 m cell (`Habitats.code_at`), painted with the chart and kept beside it in user://. After changing code_at raise the number after `_r` in `MapCharts._cache_path()`; the chart is then drawn once more.
 - The map: `map_tab.show_habitat(id)`, red wash `map_habitat.gdshader`, `_habitat_legend()`. Back (Esc / B) returns to the creature. Only open gates are drawn or named.
 - Test: `tests/habitats_test.gd` (headless; with a renderer and a folder it saves pictures).
 
