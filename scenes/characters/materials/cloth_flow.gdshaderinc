@@ -299,7 +299,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 			}
 			// Pushed together it has cloth to spare: that goes into folds, no wider than what was cut.
 			float full = clamp(length(du) / max(a, 0.001), 0.3, 1.0);
-			float fold_deep = min(fold_wide * full / PI * sqrt(1.0 / full - 1.0), kind > 1.5 ? 0.024 : 0.016) * hang_on;
+			float fold_deep = min(fold_wide * full / PI * sqrt(1.0 / full - 1.0), kind > 1.5 ? 0.024 * smoothstep(0.28, 0.62, full) : 0.016) * hang_on;      // a cloak pressed tight together lies in few soft folds, not in strings
 			vec3 N = normalize(cross(dw, du));
 			vec3 A = normalize(du);
 			at += N * (thick + fold_deep * (1.0 + sin(ph_r)));
