@@ -73,7 +73,7 @@ const SIGHTS := {
 		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 18.2, true],
 		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 31.9, true]],
 	# Two giants who hold up a doorway with nothing behind it. Something has begun to come through.
-	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
+	"stonehorn": [["place_horn_gate", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hand", -8.5, -1.5, 13.0, 8.0, Vector2(24, 6), 0.12, 0.0, true, true],      # (metres from the door: something reaches out of the light)
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
 	# Two mourners over a head the leaves have all but covered.
@@ -165,7 +165,7 @@ const OWN := {
 		["rim_fang", 96.0, -74.0, 1.3, 40.0, Vector2(3, 5), 0.0, -6.0, true],
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true]],
 	&"stonehorn_rise": [["wonder_forge_king", 127.0, -38.0, 38.0, 14.0, Vector2.ZERO, 0.0, 0.0, true],
-		["place_door_frame", 640.0, 150.0, 118.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
+		["place_horn_gate", 640.0, 150.0, 118.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
 		["rim_buttress", 222.0, -62.0, 2.3, -64.0, Vector2(-2, 3), 0.0, 26.0, true],
 		["rim_sisters", 170.0, 138.0, 1.6, 60.0, Vector2(-4, 5), 0.0, 30.0, true],
@@ -203,7 +203,7 @@ const GLOWS := {
 		"wonder_dead_city": [Vector3(0, 0.42, 0.6), Vector2(1.5, 1.1), Color(1.0, 0.62, 0.34), 0.9, false]},
 	"ashen": {"place_ash_kneel": [Vector3(0, 1.12, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
 	"nightfold": {"giant_head": [Vector3(0, 1.4, 0.4), Vector2(2.2, 2.2), Color(0.30, 0.55, 1.0), 1.1, false]},
-	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.50, 0.72, 0.95), 0.17, true]},
+	"stonehorn": {"place_horn_gate": [Vector3(0, 2.0, 0), Vector2(1.28, 2.25), Color(0.50, 0.72, 0.95), 0.17, true]},
 }
 
 ## What lies heaped against the foot of a sight: [which, how wide and how high (of its size), how rough, what its stone is like].
@@ -254,7 +254,7 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 	for p: Array in OWN.get(spawn, SIGHTS[region]):
 		i += 1
 		var size: float = float(p[3]) * ([0.85, 1.2, 1.0][i % 3] if again else 1.0)
-		var round_: float = 3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" or p[0] == "wonder_sky_stone" else 1.4 if p[0] == "place_leviathan_skull" else 1.75 if p[0] in ["giant_head", "arch"] else 0.72 if p[0] == "place_ash_kneel" else 0.6 if p[0] == "wonder_weeper" else 30.0 if String(p[0]).begins_with("rim_") else 1.05
+		var round_: float = 3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_horn_gate" or p[0] == "wonder_sky_stone" else 1.4 if p[0] == "place_leviathan_skull" else 1.75 if p[0] in ["giant_head", "arch"] else 0.72 if p[0] == "place_ash_kneel" else 0.6 if p[0] == "wonder_weeper" else 30.0 if String(p[0]).begins_with("rim_") else 1.05
 		var wide := size * round_ + 0.6
 		if p.size() > 9 and out.is_empty():
 			continue
@@ -550,10 +550,10 @@ static func _material(what: String, region: String) -> Material:
 				king.set_shader_parameter(k[0], k[1])
 			_stones["king"] = king
 		return _stones["king"]
-	if region == "stonehorn" and what == "place_door_frame":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
+	if region == "stonehorn" and what == "place_horn_gate":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
 		if not _stones.has("door"):
 			var door: ShaderMaterial = stone("stonehorn").duplicate()
-			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["cliff", 0.9], ["weathered", 1.0], ["buried", 6.0], ["lichen", 0.0], ["rock_size", Vector2(36.0, 11.0)]]:
+			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["cliff", 0.0], ["weathered", 0.7], ["buried", 6.0], ["lichen", 0.15], ["rock_size", Vector2(36.0, 11.0)]]:
 				door.set_shader_parameter(k[0], k[1])
 			_stones["door"] = door
 		return _stones["door"]
@@ -636,6 +636,10 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		_pour_metal(pieces, gen, spawn)
 	if spawn == &"frostpeak_ledge":
 		_cold_heart(pieces)
+	if spawn == &"old_root_grove":
+		await _overgrow(pieces)
+		if not is_inside_tree():
+			return
 	if spawn == &"verdant_gate":
 		await _spring(pieces)
 		if not is_inside_tree():
@@ -928,6 +932,31 @@ func _spring(pieces: Array) -> void:
 	for i in spots.size():
 		var tall := 0.40 + 0.75 * pow(fposmod(i * 0.618, 1.0), 1.6)
 		wood.add("oak" if i % 3 else "pine", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), he * spots[i] + Vector3.DOWN * 0.7), Color(0.36, 0.44, 0.14) if i % 3 else Color(0.20, 0.29, 0.15))
+	await wood.finish()
+
+
+## Saplings have rooted on the troll's back and on the arm it feels its way with: it has not moved for a long time.
+func _overgrow(pieces: Array) -> void:
+	if pieces.is_empty() or pieces[0][0] != "wonder_moss_troll":
+		return
+	var it: Transform3D = pieces[0][1]
+	var wood := PlantField.new()
+	wood.name = "OnIt"
+	var spots: Array[Vector3] = [Vector3(0.638, 1.923, -0.149), Vector3(0.548, 1.838, -0.139), Vector3(0.816, 1.835, -0.045), Vector3(0.758, 1.828, -0.160), Vector3(0.376, 1.798, -0.220), Vector3(1.293, 1.792, -0.019), Vector3(0.962, 1.799, -0.004), Vector3(0.169, 1.779, -0.116), Vector3(1.234, 1.783, -0.088), Vector3(0.195, 1.764, -0.027), Vector3(0.381, 1.764, -0.120), Vector3(0.161, 1.749, 0.092), Vector3(1.083, 1.765, 0.044), Vector3(0.316, 1.732, -0.023), Vector3(0.082, 1.733, -0.208), Vector3(0.054, 1.744, 0.224), Vector3(-0.289, 1.793, -0.042), Vector3(-0.331, 1.782, -0.100)]
+	wood.ground = func(x: float, z: float) -> float:
+		var near := INF
+		var y := it.origin.y
+		for q in spots:
+			var w := it * q
+			var d := Vector2(w.x - x, w.z - z).length_squared()
+			if d < near:
+				near = d
+				y = w.y
+		return y
+	add_child(wood)
+	for i in spots.size():
+		var tall := 0.20 + 0.26 * pow(fposmod(i * 0.618, 1.0), 1.5)
+		wood.add("pine" if i % 4 == 1 else "oak", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), it * spots[i] + Vector3.DOWN * 0.5), Color(0.20, 0.29, 0.15) if i % 4 == 1 else Color(0.27, 0.38, 0.12))
 	await wood.finish()
 
 

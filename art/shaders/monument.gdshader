@@ -212,10 +212,16 @@ void fragment() {
 		c *= mix(vec3(1.0), pow(great, vec3(1.15)) * pow(small, vec3(0.85)), rock * (1.0 - smooth_));
 		lean *= rock * (1.0 - smooth_);
 	}
+	vec3 tb = pow(abs(normalize(v_mn)), vec3(4.0));
+	tb /= tb.x + tb.y + tb.z;
 	if (bark > 0.0) {
 		vec2 q = vec2((v_m.x + v_m.z * 0.8) * 30.0 + 2.6 * sn_noise(v_m.xy * 5.0 + v_m.z * 4.0), v_m.y * 4.5 + v_m.z * 2.0);
 		float furrow = sn_noise(q) * 0.65 + sn_noise(q * vec2(2.3, 1.6) + 5.0) * 0.35 * near + 0.17 * (1.0 - near);
 		c *= mix(1.0, 0.30 + 1.25 * smoothstep(0.24, 0.66, furrow), bark);
+		// Old bark is never one brown: silver where it is weathered, near black where it stays wet, rust where it has split.
+		float worn_ = tri(v_m * 3.1 + 9.0, tb) * 0.6 + tri(v_m * 9.0, tb) * 0.4;
+		c = mix(c, c * vec3(1.9, 2.0, 2.05) + 0.03, bark * smoothstep(0.52, 0.72, worn_) * 0.75);
+		c = mix(c, c * vec3(0.40, 0.42, 0.40), bark * smoothstep(0.46, 0.28, worn_));
 	}
 	if (throat > 0.0) {      // its hide: warts great and small, pale at the tip and wet and dark between, and broad dark blotches
 		float wart = 0.0;
@@ -240,6 +246,13 @@ void fragment() {
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
+	if (bark > 0.0) {      // moss lies thick on whatever faces up and creeps down the sides in tongues; crusts of pale lichen on the rest
+		float creep = tri(vec3(v_m.x * 9.0, v_m.y * 3.2, v_m.z * 9.0), tb) * 0.55 + tri(v_m * 27.0, tb) * 0.25;
+		float moss_ = smoothstep(0.50, 0.68, creep + n.y * 0.42 + (1.0 - cav) * 0.16) * bark;
+		c = mix(c, mix(vec3(0.045, 0.095, 0.02), vec3(0.20, 0.29, 0.055), tri(v_m * 40.0, tb) * 0.6 + fine * 0.4), moss_ * 0.92);
+		c = mix(c, vec3(0.42, 0.47, 0.36), smoothstep(0.66, 0.74, tri(v_m * 13.0 + 31.0, tb)) * smoothstep(0.42, 0.55, tri(v_m * 60.0, tb)) * (1.0 - moss_) * 0.7 * bark);
+		d = max(d, moss_);
+	}
 	if (knoll > 0.0) {
 		// The man himself: moss in his folds and wherever the wet runs down, pale where the rain has washed him, stained under every ledge.
 		float man = (1.0 - step(0.95, COLOR.r)) * knoll;

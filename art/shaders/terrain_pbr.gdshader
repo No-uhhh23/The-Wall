@@ -649,7 +649,7 @@ void fragment() {
 				result.albedo = mix(result.albedo, vec3(0.50, 0.68, 0.74), ice * bone_ * dim);
 			}
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
-			glaze = ice * (0.55 + 0.45 * smoothstep(0.62, 0.35, nf.b));      // polished here, rimed there
+			glaze = ice * mix(1.0, 0.82, smoothstep(0.45, 0.65, nb.g)) * (1.0 - 0.6 * smoothstep(0.05, 0.0, split));      // one sheet, dull only where it has split
 		}
 	}
 
@@ -700,14 +700,14 @@ void fragment() {
 			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5) * laid;
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
 			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
-			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, vec3(0.07, 0.095, 0.05), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
+			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, mix(vec3(0.07, 0.095, 0.05), vec3(0.030, 0.026, 0.028), wb.y), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
 			float near_ = 1.0 - smoothstep(9.0, 26.0, dist);
 			if (near_ > 0.0) {      // underfoot: chisel marks, pits and hair cracks, each slab cut in its own direction
 				float turn_ = who.x * 6.283;
 				vec2 q2 = mat2(vec2(cos(turn_), sin(turn_)), vec2(-sin(turn_), cos(turn_))) * p.xz;
 				vec4 f1 = noise4(q2 * vec2(1.0, 2.2), 1.9);
 				vec4 f2 = noise4(q2.yx + 7.0, 0.83);
-				float pit_ = smoothstep(0.62, 0.72, f2.r) * 0.55 + smoothstep(0.018, 0.0, abs(f1.g - 0.5)) * 0.60 * step(0.45, who.y);
+				float pit_ = smoothstep(0.60, 0.80, f2.r) * 0.24 + smoothstep(0.018, 0.0, abs(f1.g - 0.5)) * 0.60 * step(0.45, who.y);
 				slab *= mix(1.0, (0.80 + 0.45 * f1.r) * (1.0 - pit_), near_);
 				slab *= 1.0 + 0.55 * near_ * smoothstep(0.10, 0.17, rim_) * smoothstep(0.30, 0.19, rim_);      // edges worn pale
 				result.n = normalize(result.n + vec3(f1.b - 0.5, 0.0, f2.b - 0.5) * 0.55 * near_ * stone_);
@@ -715,6 +715,20 @@ void fragment() {
 			result.albedo = mix(result.albedo, slab, stone_ * 0.88);
 			result.n = normalize(result.n - vec3(to1.x, 0.0, to1.y) * smoothstep(0.24, 0.05, rim_) * stone_ * 0.9 + vec3(who.x - 0.5, 0.0, who.y - 0.5) * 0.16 * stone_);
 		}
+	}
+
+	// The Ashen lands underfoot: cinders and scales of cooled crust, pale ash blown into the hollows, and skin on the fire in the cracks.
+	float cinder = wb.y * (1.0 - rockiness) * (1.0 - smoothstep(16.0, 42.0, dist)) * (1.0 - snow);
+	if (cinder > 0.01) {
+		vec4 k1 = noise4(p.xz, 0.42);
+		vec4 k2 = noise4(p.zx + 3.0, 1.7);
+		float scale_ = smoothstep(0.035, 0.0, abs(k2.r - 0.5 + (k1.g - 0.5) * 0.25));      // edges of the scales
+		vec3 burnt_ = mix(vec3(0.050, 0.043, 0.046), vec3(0.135, 0.105, 0.095), k1.r) * (1.0 - 0.65 * scale_);
+		burnt_ = mix(burnt_, vec3(0.30, 0.275, 0.275), smoothstep(0.56, 0.74, k2.b * 0.55 + k1.b * 0.45) * 0.75);
+		float open_ = cinder * (1.0 - 0.75 * smoothstep(0.35, 0.75, trail.x));
+		result.albedo = mix(result.albedo, burnt_, 0.72 * open_);
+		result.n = normalize(result.n + vec3(k1.g - 0.5, 0.0, k1.a - 0.5) * 0.9 * open_ + vec3(k2.g - 0.5, 0.0, k2.a - 0.5) * 0.5 * open_);
+		way_fire *= 1.0 - 0.80 * cinder * smoothstep(0.48, 0.62, k2.a * 0.6 + k1.r * 0.4);
 	}
 
 	// The vale in flower: past the reach of the real blossoms its meadows still stand in drifts of white, violet and gold.
