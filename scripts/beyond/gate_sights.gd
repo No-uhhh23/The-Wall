@@ -358,6 +358,13 @@ static func _material(what: String, region: String) -> Material:
 				bone.set_shader_parameter(k[0], k[1])
 			_stones["skull"] = bone
 		return _stones["skull"]
+	if what == "wonder_broken_stair":
+		if not _stones.has("stair"):
+			var worn: ShaderMaterial = stone("shimmer").duplicate()
+			for k: Array in [["base", Color(0.52, 0.47, 0.45)], ["band", Color(0.42, 0.37, 0.37)], ["dust_amount", 0.15], ["buried", 0.0], ["cracked", 0.5]]:
+				worn.set_shader_parameter(k[0], k[1])
+			_stones["stair"] = worn
+		return _stones["stair"]
 	if what.begins_with("rim_"):      # the cliffs of the opening: the land's rock in great beds
 		if not _stones.has("cliff"):
 			var cliff: ShaderMaterial = stone("shimmer").duplicate()
@@ -602,8 +609,8 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	warm.position = at + Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])) * Vector3(5.0, 5.0, -5.0)
 	warm.omni_range = 34.0
 	warm.omni_attenuation = 0.7
-	warm.light_energy = 2.6
-	warm.light_color = Color(1.0, 0.70, 0.42)
+	warm.light_energy = 1.7
+	warm.light_color = Color(1.0, 0.78, 0.58)
 	warm.distance_fade_enabled = true
 	warm.distance_fade_begin = 150.0
 	warm.distance_fade_length = 40.0
@@ -671,7 +678,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var here := func(ahead: float, up: float, right: float) -> Vector3: return at + face * Vector3(right, up, -ahead)
 	var got: Array[Mesh] = []
 	await Pace.on_worker(func() -> void:
-		for n: String in ["wonder_broken_stair", "vertebra", "rib", "wonder_leviathan"]:
+		for n: String in ["wonder_broken_stair", "vertebra", "rib", "place_leviathan_skull"]:
 			got.append(load(DIR % n)), "gate sight: opening", false, get_instance_id())
 	if not is_inside_tree() or got.size() < 4:
 		return
@@ -679,7 +686,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	stair.name = "Stair"
 	stair.mesh = got[0]
 	stair.material_override = _material("wonder_broken_stair", "shimmer")
-	stair.transform = Transform3D(face * Basis(Vector3.UP, -gen.STAIR_TURN), here.call(gen.STAIR_TOP.x, 0.05, gen.STAIR_TOP.y))
+	stair.transform = Transform3D(face * Basis(Vector3.UP, -gen.STAIR_TURN), here.call(gen.STAIR_TOP.x - 0.9, 0.06, gen.STAIR_TOP.y - 0.28))
 	stair.visibility_range_end = 400.0
 	add_child(stair)
 	var ramp := [Vector3(-3.0, 0.0, 0.3), Vector3(3.0, 0.0, 0.3), Vector3(-3.0, -9.3, -18.3), Vector3(3.0, -9.3, -18.3)]      # one walks up it as on a slope
@@ -796,20 +803,77 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		li.visibility_range_end = SEEN
 		add_child(li)
-	_swimmer = Node3D.new()
-	_swimmer.name = "Swimmer"
-	_swimmer.position = here.call(170.0, 78.0, 90.0)
-	_swimmer.rotation.y = float(gen.arrivals[&"glasswind_steppe"][1]) + 3.2
-	var beast := MeshInstance3D.new()
-	beast.mesh = got[3]
-	beast.material_override = stone("ashen")
-	beast.transform = Transform3D(Basis(Vector3.UP, 0.0).scaled(Vector3.ONE * 4.6), Vector3(75.0, 0, 0))
-	beast.visibility_range_end = 900.0
-	_swimmer.add_child(beast)
-	add_child(_swimmer)
+	_swim(here.call(170.0, 74.0, 90.0), float(gen.arrivals[&"glasswind_steppe"][1]))
 
 
-var _swimmer: Node3D
+## What the skeleton by the water was, another of its kind still is: nothing but bones, winding through the air round her.
+const JOINTS := 46
+var _bones: Array[MultiMesh] = []
+var _skull: MeshInstance3D
+var _swims := Vector3.ZERO
+var _way := 0.0
+
+func _swim(middle: Vector3, yaw: float) -> void:
+	_swims = middle
+	_way = -yaw + 3.4      # so that it is in sight when one arrives
+	for k in 2:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = load(DIR % ["vertebra", "rib"][k])
+		mm.instance_count = JOINTS * (k + 1)
+		_bones.append(mm)
+		var mi := MultiMeshInstance3D.new()
+		mi.name = ["SwimmerSpine", "SwimmerRibs"][k]
+		mi.multimesh = mm
+		mi.material_override = _material("place_leviathan_skull", "shimmer")
+		mi.position = middle
+		mi.custom_aabb = AABB(Vector3(-115, -40, -115), Vector3(230, 80, 230))
+		mi.visibility_range_end = 700.0
+		add_child(mi)
+	_skull = MeshInstance3D.new()
+	_skull.name = "SwimmerSkull"
+	_skull.mesh = load(DIR % "place_leviathan_skull")
+	_skull.material_override = _material("place_leviathan_skull", "shimmer")
+	_skull.visibility_range_end = 700.0
+	add_child(_skull)
+	for s: float in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		eye.mesh = QuadMesh.new()
+		(eye.mesh as QuadMesh).size = Vector2.ONE * 0.9
+		var g := ShaderMaterial.new()
+		g.shader = preload("res://art/shaders/sight_glow.gdshader")
+		g.set_shader_parameter("colour", Color(0.45, 0.95, 1.0))
+		g.set_shader_parameter("strength", 1.6)
+		eye.material_override = g
+		eye.position = Vector3(s * 0.42, 1.1, -0.35)
+		_skull.add_child(eye)
+	_writhe()
+
+
+func _swim_at(a: float) -> Vector3:
+	var t := Time.get_ticks_msec() * 0.001
+	var r := 76.0 + 9.0 * sin(a * 7.0 - t * 0.5)
+	return Vector3(cos(a) * r, 12.0 * sin(a * 3.0) + 4.5 * sin(a * 11.0 - t * 0.8), sin(a) * r)
+
+
+func _writhe() -> void:
+	const STEP := 0.046
+	var before := _swim_at(_way + STEP)
+	var p := _swim_at(_way)
+	_skull.transform = Transform3D(Basis.looking_at(before - p).scaled(Vector3.ONE * 4.2), _swims + p)
+	for i in JOINTS:
+		var f := float(i) / JOINTS
+		before = p
+		p = _swim_at(_way - STEP * (i + 1) * (1.0 - 0.25 * f))
+		var on := (before - p).normalized()
+		var face := Basis.looking_at(on)
+		var size := lerpf(3.0, 0.7, f * f) * (0.8 + 0.2 * smoothstep(0.0, 0.1, f))
+		_bones[0].set_instance_transform(i, Transform3D(face.scaled(Vector3.ONE * size), p))
+		var tall := 5.2 * sin(clampf(f * 1.25 + 0.12, 0.0, 1.0) * PI) + 0.5
+		for k in 2:      # the ribs hang from it and close below
+			var out := face.x * (1.0 if k == 0 else -1.0)
+			var rib := Basis(on * (1.0 if k == 0 else -1.0), -face.y, -out)
+			_bones[1].set_instance_transform(i * 2 + k, Transform3D(rib.scaled(Vector3.ONE * tall), p + out * tall * 0.62 + face.y * size * 0.2))
 
 
 ## Crystals have grown where the light washes the banks, taller the nearer her feet.
@@ -1084,6 +1148,8 @@ var _birds: MultiMeshInstance3D
 func _process(delta: float) -> void:
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
-	if _swimmer:      # once round her in three and a half minutes
-		_swimmer.rotate_y(delta * 0.03)
-		_swimmer.get_child(0).position.y = sin(_swimmer.rotation.y * 3.0) * 11.0
+	if _skull:      # once round in four minutes
+		_way += delta * 0.026
+		var eye := get_viewport().get_camera_3d()
+		if eye and eye.global_position.distance_to(_swims) < 700.0:
+			_writhe()

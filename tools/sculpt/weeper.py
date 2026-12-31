@@ -153,7 +153,7 @@ def dead_city(h=.0105):
 def broken_stair(h=.10):
     """Thirty steps of a great stair down a slope, in metres: 9 m down over 18 m, 6 m wide, hollowed by feet, one side fallen away."""
     ax = [np.arange(lo, hi + h, h) for lo, hi in ((-4.1, 4.1), (-10.9, 1.3), (-1.2, 19.2))]; X, Y, Z = grid(ax)
-    n = noise(ax, .55, 31, 3); fine = noise(ax, 2.4, 33, 3); k = np.clip(np.floor(Z / .6), -1, 30); off = np.sin(k * 7.1) * .05
+    n = noise(ax, .55, 31, 3); fine = noise(ax, 2.4, 33, 3); k = np.clip(np.floor(Z / .6), 0, 30); off = np.sin(k * 7.1) * .05
     slab = np.floor((X + np.sin(k * 3.7) * .9) / 1.55); tilt = np.sin(slab * 5.3 + k * 2.9); u = (X + np.sin(k * 3.7) * .9) / 1.55 - slab
     top = -k * .30 + tilt * .035 + (np.abs(tilt) > .93) * -.16 - .10 * np.exp(-(X / 1.3) ** 2) + (u - .5) * tilt * .05
     edge = np.clip(((Z / .6) % 1) - .82, 0, .18) * .35                                                    # rounded noses
