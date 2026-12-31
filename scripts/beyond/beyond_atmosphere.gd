@@ -54,7 +54,7 @@ const MOODS := {
 ## between, "shade" its colour away from the sun (against the hour's own haze), "warm" what the sun makes
 ## of it, "own" a light of its own after dark, "zenith" and "cloud" against the plain sky.
 const AIR := {
-	B.VALE: {"mist": 0.010, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
+	B.VALE: {"mist": 0.015, "thin": 0.13, "banks": 0.85, "shade": Color(0.80, 0.95, 1.08), "warm": Color(1.0, 0.86, 0.62), "own": Color(0.02, 0.03, 0.05), "zenith": Color(0.80, 0.92, 1.04), "cloud": 1.1},
 	B.DEEPWOOD: {"mist": 0.021, "thin": 0.07, "banks": 0.6, "shade": Color(0.55, 0.92, 0.82), "warm": Color(0.72, 0.92, 0.55), "own": Color(0.01, 0.05, 0.045), "zenith": Color(0.62, 0.92, 0.88), "cloud": 1.15},
 	B.FROSTPEAKS: {"mist": 0.011, "thin": 0.16, "banks": 0.9, "shade": Color(0.82, 1.0, 1.20), "warm": Color(1.0, 0.90, 0.84), "own": Color(0.03, 0.05, 0.08), "zenith": Color(0.62, 0.86, 1.10), "cloud": 0.9},
 	B.BADLANDS: {"mist": 0.008, "thin": 0.09, "banks": 0.7, "shade": Color(0.88, 0.74, 0.98), "warm": Color(1.0, 0.72, 0.42), "own": Color(0.03, 0.02, 0.02), "zenith": Color(0.95, 0.95, 0.88), "cloud": 0.75},

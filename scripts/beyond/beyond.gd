@@ -379,7 +379,7 @@ func _make_other_gates(here: Marker3D) -> void:
 	Pace.built_in_play()
 
 
-const FIRST_LOOK := 0.06       # radians up: out over the land, not down at the paving as in the town
+const FIRST_LOOK := 0.12       # radians up: out over the land, not down at the paving as in the town
 const GATE_FROM := 1800.0       # metres: from further off a gate is only the crag it is cut into
 
 

@@ -303,7 +303,7 @@ func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 				var bed := -0.6 + 1.7 * _n_detail.get_noise_2d(w.x * 2.6, w.z * 2.6)
 				bed = lerpf(maxf(bed, 0.8), bed, smoothstep(4.0, 9.0, way))
 				var by := maxf(absf(w.dot(out.x)) - 26.0 - minf(ahead * 0.5, 22.0), 0.0)
-				bed = lerpf(pos.y, bed, smoothstep(9.0, 24.0, ahead)) + 0.3 * by + 0.03 * by * by + 0.16 * maxf(ahead - 96.0, 0.0)
+				bed = lerpf(pos.y, bed, smoothstep(13.0, 25.0, ahead)) + 0.3 * by + 0.03 * by * by + 0.16 * maxf(ahead - 96.0, 0.0)
 				heights[zi * SIZE + xi] = minf(heights[zi * SIZE + xi], bed)
 				continue
 			var side := maxf(absf(w.dot(out.x) + 5.0 * sin(ahead * 0.045)) - 9.0 - ahead * 0.32, 0.0)

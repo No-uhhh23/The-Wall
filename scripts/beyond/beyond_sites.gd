@@ -258,13 +258,13 @@ func _heart_hollow(h: float, r: float, lean: Vector3) -> void:
 		var f := (y + 2.0) / h
 		var across := sin(u) * 3.0 * (1.0 + 0.32 * cos(u)) + 0.35 * sin(y * 0.8)      # pointed above, wide below
 		var girth := r * (1.0 - f * 0.62)
-		lip.append(lean * f * f + Vector3(sin(f * 5.0), y, cos(f * 4.0)) * Vector3(0.8, 1, 0.8) + turn * Vector3(across, 0, -sqrt(maxf(girth * girth - across * across, 1.0)) - 1.15))
-		thick.append(1.0 + 0.22 * sin(k * 1.9) + 0.25 * cos(u))
+		lip.append(lean * f * f + Vector3(sin(f * 5.0), y, cos(f * 4.0)) * Vector3(0.8, 1, 0.8) + turn * Vector3(across, 0, -sqrt(maxf(girth * girth - across * across, 1.0)) - 2.0))
+		thick.append(1.35 + 0.25 * sin(k * 1.9) + 0.25 * cos(u))
 	tm.tube(lip, thick, "bark", 9)
 	var second := []
 	for k in SIDES + 1:      # an older ring, sunk half into the bark
 		var u := TAU * k / SIDES
-		second.append((lip[k] as Vector3) + turn * Vector3(sin(u) * 1.35, -cos(u) * 1.5, 0.75))
+		second.append((lip[k] as Vector3) + turn * Vector3(sin(u) * 1.7, -cos(u) * 1.9, 1.1))
 	tm.tube(second, thick, "bark", 8)
 	await Pace.rest("site: elder_tree")
 	var st := SurfaceTool.new()
@@ -287,7 +287,7 @@ func _heart_hollow(h: float, r: float, lean: Vector3) -> void:
 	inside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	inside.visibility_range_end = 900.0
 	root.add_child(inside)
-	for q: Array in [["OldLight", mid + turn * Vector3(0, 0, -2.5), 30.0, 0.8], ["Behind", turn * Vector3(0, 17.0, 11.0), 56.0, 0.6]]:
+	for q: Array in [["OldLight", mid + turn * Vector3(0, 0, -2.5), 30.0, 0.42], ["Behind", turn * Vector3(0, 17.0, 11.0), 56.0, 0.6]]:
 		var halo := MeshInstance3D.new()
 		halo.name = q[0]
 		halo.mesh = QuadMesh.new()

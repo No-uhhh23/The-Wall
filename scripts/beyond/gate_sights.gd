@@ -72,7 +72,7 @@ const SIGHTS := {
 		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 31.9, true]],
 	# Two giants who hold up a doorway with nothing behind it. Something has begun to come through.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
-		["giant_hand", -3.0, -2.6, 6.2, 8.0, Vector2(26, 6), 0.10, 0.0, true, true],      # (metres from the door: something reaches out of the light)
+		["giant_hand", -4.0, -1.5, 14.0, 8.0, Vector2(24, 6), 0.12, 0.0, true, true],      # (metres from the door: something reaches out of the light)
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
 
@@ -298,6 +298,8 @@ static func _material(what: String, region: String) -> Material:
 			burnt.set_shader_parameter("embers", 1.0)
 			_stones["burnt"] = burnt
 		return _stones["burnt"]
+	if region == "stonehorn" and what == "giant_hand":      # black against the light it comes out of
+		return stone("ashen")
 	return stone(region)
 
 
@@ -362,6 +364,9 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 			g.set_shader_parameter("veil", glow[4])
 			light.material_override = g
 			light.position = glow[0]
+			if p[0] == "wonder_sky_stone":      # the falls of light face whoever arrives, never edge on
+				var to: Vector3 = (p[1] as Transform3D).affine_inverse() * (gen.arrivals[spawn][0] as Vector3)
+				light.rotation.y = atan2(to.x, to.z)
 			light.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			light.visibility_range_end = SEEN
 			mi.add_child(light)
@@ -513,6 +518,10 @@ func _grow_elders(pieces: Array, region: String, gen: BeyondWorldGen, spawn: Str
 	body.set_meta("surface", "wood")
 	for t: Array in ELDERS[region]:
 		var at: Vector3 = gate + face * Vector3(t[1], 0, -float(t[0]))
+		for step in 4:      # a trail runs there: the next free ground outward
+			if not Trails.near_trail(at.x, at.z, 3.5):
+				break
+			at += face * Vector3(signf(t[1]) * 2.5, 0, 0)
 		if Trails.near_trail(at.x, at.z, 3.5) or pieces.any(func(p: Array) -> bool:
 				return Vector2(p[1].origin.x - at.x, p[1].origin.z - at.z).length() < float(p[2]) + 1.5 * float(t[2])):
 			continue
