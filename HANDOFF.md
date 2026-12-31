@@ -18,7 +18,8 @@ Whispering Crack). `great()` in `carve_foot.py` makes the rock: hollow at once b
   make both pure black from outside. Brighten a picture (gamma 0.4) to check.
 - Mist: `MawBank` sheets (the_wall.gd) at both sides, `MawBreath` (cave_dressing.gd) inside, a 13 s breath. The bone ribs at the entrance are left
   out (`CaveDressing.ribs()`, `models/cave/ribs.res` are unused).
-- Critic (blind, against the painting): 5, 6, 6; wishes left: rock still softer than slate close up, brighter by day than the painting.
+- Critic (blind, against the painting): 5, 6, 6, 6, so stopped as agreed. Wishes left: hard facets and long cracks on the giants, teeth low down more
+  angular and fused into rubble, one unbroken bank of mist over the foot, dim inner walls (without the old slit showing), darker rock by day.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
 Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
