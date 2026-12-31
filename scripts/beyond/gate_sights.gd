@@ -95,6 +95,8 @@ const OWN := {
 		["wonder_sky_stone", 128.0, 106.0, 5.0, 160.0, Vector2(-5, 7), 0.0, 62.0, true],
 		["wonder_split_oak", 52.0, -27.0, 3.0, 30.0, Vector2(4, 8), 0.02, 0.0, true],
 		["wonder_split_oak", 93.0, 96.0, 4.2, 210.0, Vector2(-6, 9), 0.02, 0.0, true],
+		["rim_buttress", 124.0, 128.0, 0.95, 48.0, Vector2(-3, 2), 0.0, 24.0, true],      # crags stand out of the right-hand hill
+		["rim_colonnade", 96.0, 134.0, 0.6, 60.0, Vector2(2, -3), 0.0, 22.0, true],
 		["arch", 82.0, 82.0, 5.6, -50.0, Vector2(4, 9), 0.05, 0.0, true],      # on the right-hand hill, where the lanterns lead
 		["giant_sword", 128.0, 106.0, 5.5, 30.0, Vector2(9, 12), 0.0, 60.0, true],
 		["wonder_onlooker0", 168.0, 104.0, 12.0, 24.0, Vector2(2, 3), 0.04, 0.0, true],      # they watch from the hill
@@ -104,7 +106,7 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
 		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
-		["place_leviathan_skull", 86.0, -9.0, 6.0, 10.0, Vector2(6, 14), 0.07, 0.0, true]],
+		["place_leviathan_skull", 79.0, -15.0, 7.4, 14.0, Vector2(6, 14), 0.07, 0.0, true]],
 }
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
@@ -249,7 +251,7 @@ static func lay_out(gen: BeyondWorldGen, clear: Array) -> Dictionary:
 
 ## How far up one looks on arriving (radians): out over the land. From the first gate's ledge also down into the vale.
 static func first_look(spawn: StringName) -> float:
-	return 0.04 if spawn == &"glasswind_steppe" else 0.12
+	return 0.065 if spawn == &"glasswind_steppe" else 0.12
 
 
 ## How far to turn (radians) on arriving at `from`, facing `yaw`, so that the greatest sight stands well in view: a little at most.
@@ -263,7 +265,7 @@ static func turn_to(pieces: Array, from: Vector3, yaw: float) -> float:
 			off = wrapf(atan2(-to.x, -to.z) - yaw, -PI, PI)
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":      # she stands to the right, the way out through the ring beside the traveller
 		off -= 0.02
-		return off * 0.75 + 0.25
+		return off * 0.75 + 0.28
 	return clampf(off * 0.75, -0.42, 0.42)
 
 
@@ -566,6 +568,16 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		if p[0] == "place_mask1" and t.basis.x.length() > 10.0:      # there is something behind the face
 			for s: float in [-1.0, 1.0]:
 				_gleam(t * Vector3(s * 0.28, 0.20, -0.36), t.basis.x.length() * 0.085, Color(0.62, 1.0, 0.24), 0.55)
+			var under := OmniLight3D.new()      # and the river's light climbs over its chin and brows
+			under.light_color = Color(0.55, 0.85, 1.0)
+			under.light_energy = 9.0
+			under.omni_range = 46.0
+			under.omni_attenuation = 0.8
+			under.light_specular = 0.1
+			under.distance_fade_enabled = true
+			under.distance_fade_begin = 260.0
+			under.position = t * Vector3(0.75, -1.25, -1.15)
+			add_child(under)
 		if p[0] == "wonder_dead_city":      # it stands in mist
 			for q: Array in [[-0.5, 0.10, 0.5, 0.30], [0.05, 0.06, 0.6, 0.36], [0.55, 0.10, 0.5, 0.30]]:
 				_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true)
@@ -651,7 +663,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fall.visibility_range_end = 900.0
 	add_child(fall)
-	_gleam(she * Vector3(0, 1.04, -0.46), size * 0.26, COLOUR, 0.7)
+	_gleam(she * Vector3(0, 1.04, -0.46), size * 0.26, COLOUR, 0.4)
 	for s: float in [-1.0, 1.0]:      # she weeps it, too
 		_gleam(she * Vector3(s * 0.042, 1.685, -0.185), size * 0.045, COLOUR, 1.6)
 		var tear := MeshInstance3D.new()
@@ -667,7 +679,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		tear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tear.visibility_range_end = 700.0
 		add_child(tear, true)
-	_gleam(she * Vector3(0, 0.05, -0.58), size * 0.42, COLOUR, 1.0)
+	_gleam(she * Vector3(0, 0.05, -0.58), size * 0.42, COLOUR, 0.45)
 	# Warm lamplight out of the gate behind you: the ledge has a lit side against the cold vale.
 	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var warm := OmniLight3D.new()
@@ -766,7 +778,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			var way := Vector2(a - gen.STAIR_TOP.x, r - gen.STAIR_TOP.y).rotated(-gen.STAIR_TURN)      # along the stair, across it
 			if absf(way.y) < (3.4 if way.x > 1.0 else 4.9) + drift.get_noise_2d(a * 6.0, r * 6.0) * 2.5 and way.x > -9.0 and way.x < 24.0:
 				continue
-			var path := Geometry2D.get_closest_point_to_segment(Vector2(a, r), Vector2(33.0, 8.0), Vector2(60.0, 27.0)).distance_to(Vector2(a, r))      # trodden, from the stair to the water
+			var path := Geometry2D.get_closest_point_to_segment(Vector2(a, r), Vector2(33.0, 8.0), Vector2(60.0, 27.0)).distance_to(Vector2(a, r)) - smoothstep(48.0, 60.0, a) * 2.2      # trodden, from the stair to the water
 			if path < 1.5 + drift.get_noise_2d(a * 5.0, r * 5.0) * 1.6:
 				continue
 			var q := at + face * Vector3(r, 0, -a)
@@ -809,8 +821,8 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 ## It stands in patches: silver, rose gone over to seed, blue-green in the damp.
 static func _hue(q: Vector3, i: int) -> Color:
 	var a := sin(q.x * 0.11 + sin(q.z * 0.07) * 2.0) * 0.5 + sin(q.z * 0.17 - q.x * 0.05) * 0.5
-	var c := Color(0.86, 0.90, 0.96)
-	c = c.lerp(Color(0.74, 0.44, 0.52), smoothstep(0.15, 0.7, a)).lerp(Color(0.38, 0.62, 0.66), smoothstep(-0.15, -0.7, a))
+	var c := Color(0.70, 0.78, 0.84)
+	c = c.lerp(Color(0.60, 0.30, 0.36), smoothstep(0.15, 0.7, a)).lerp(Color(0.24, 0.44, 0.44), smoothstep(-0.15, -0.7, a))
 	return c * (0.70 + 0.45 * fmod(i * 0.618, 1.0))
 
 
@@ -948,7 +960,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		var size := lerpf(4.2, 0.9, f * f)
 		p.y = gen.drawn_height_at(p.x, p.z) + size * 0.25
 		bones[0].append(Transform3D(Basis.looking_at(on) * Basis(Vector3.BACK, sin(n * 1.7) * 0.16).scaled(Vector3.ONE * size), p))
-		if n > 0 and f < 0.62 and n != 5:
+		if f > 0.10 and f < 0.62 and n != 5:
 			var tall := 7.6 * sin(clampf(f * 1.5 + 0.16, 0.0, 1.0) * PI) + 2.4
 			for s: float in [-1.0, 1.0]:
 				if n == 3 and s > 0.0:

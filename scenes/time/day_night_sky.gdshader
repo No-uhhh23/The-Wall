@@ -179,19 +179,23 @@ void sky() {
 		}
 	}
 	if (veils > 0.001 && h > 0.0) {
-		float az = atan(d.x, d.z);
+		// Thin folded curtains, gathered layer over layer from their bright foot up into violet; half the sky stays quiet.
 		vec3 light = vec3(0.0);
-		for (int i = 0; i < 3; i++) {
-			float k = float(i);
-			vec2 round_ = vec2(sin(az + k * 2.1), cos(az + k * 2.1));      // no seam behind one's back
-			float wave = sky_noise(round_ * (2.3 + k) + vec2(TIME * 0.012, k * 9.0)) - 0.5;
-			float foot = 0.30 + 0.15 * k + wave * 0.42;
-			float up = (h - foot) / (0.30 + 0.10 * k);
-			float rays = sky_noise(round_ * 22.0 + wave * 9.0 + vec2(TIME * 0.05, 0.0)) * 0.6 + sky_noise(round_ * 60.0 + wave * 20.0) * 0.4;
-			float a = smoothstep(0.0, 0.06, up) * exp(-max(up, 0.0) * 2.6) * (0.35 + 1.1 * rays * rays);
-			light += mix(vec3(0.25, 1.0, 0.80), vec3(0.85, 0.35, 1.0), smoothstep(0.0, 0.75, up)) * a * (1.0 - 0.22 * k);
+		vec2 way = d.xz / (h + 0.16);
+		const vec2 AHEAD = vec2(-0.77, -0.64);      // the greatest of them hangs over the vale before the first gate
+		for (int i = 0; i < 24; i++) {
+			float k = (float(i) + 0.5) / 24.0;
+			vec2 q = way * (1.0 + k * 0.75);
+			vec2 bent = q + (vec2(sky_noise(q * 1.1 + 3.0), sky_noise(q * 1.1 + 17.0)) - 0.5) * 1.1;
+			float side = dot(q, vec2(-AHEAD.y, AHEAD.x));
+			float swing = sin(side * 1.35 + 0.6 + TIME * 0.011) * 0.42 + (sky_noise(vec2(side * 2.1 + TIME * 0.013, 5.0)) - 0.5) * 0.85 + (sky_noise(vec2(side * 6.0, 9.0)) - 0.5) * 0.16;
+			float great = smoothstep(0.085, 0.0, abs(dot(q, AHEAD) - 2.15 - swing));
+			float lone = smoothstep(0.035, 0.0, abs(sky_noise(bent * vec2(0.8, 0.6) + 31.0 + TIME * 0.004) - 0.5)) * smoothstep(0.55, 0.72, sky_noise(way * 0.5 + 7.3)) * 0.6;
+			float rays = 0.35 + 0.9 * sky_noise(vec2(side * 17.0 + TIME * 0.05, 1.0));
+			vec3 hue = mix(vec3(0.20, 1.0, 0.70), vec3(0.62, 0.30, 1.0), smoothstep(0.05, 0.65, k));
+			light += hue * max(great, lone) * rays * exp(-k * 2.3) * smoothstep(0.0, 0.10, k);
 		}
-		col += light * veils * (1.0 - overcast) * 0.6 * smoothstep(0.95, 0.55, h);
+		col += light * 0.26 * veils * (1.0 - overcast) * smoothstep(0.02, 0.16, h);
 	}
 	COLOR = col;
 }

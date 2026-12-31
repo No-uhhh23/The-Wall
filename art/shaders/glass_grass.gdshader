@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
-uniform vec3 foot : source_color = vec3(0.10, 0.10, 0.17);
+uniform vec3 foot : source_color = vec3(0.022, 0.028, 0.045);
 uniform vec3 tip : source_color = vec3(0.72, 0.80, 0.90);
 varying float gust;
 
@@ -25,9 +25,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = mix(foot, tip * (0.72 + 0.5 * gust), pow(UV.y, 1.4));
+	vec3 c = mix(foot, tip * (0.72 + 0.5 * gust), pow(UV.y, 1.9));
 	ALBEDO = c * (0.75 + 0.45 * UV2.x) * COLOR.rgb;
 	ROUGHNESS = 0.9;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	BACKLIGHT = tip * UV.y * 0.55;
+	BACKLIGHT = tip * COLOR.rgb * UV.y * UV.y * 0.5;
 }
