@@ -365,8 +365,9 @@ func _hear_bands(all: Array) -> void:
 	if _net.role != _net.Role.GUEST:
 		return
 	var lost := {}
-	for m: Node in get_tree().get_nodes_in_group("mobs"):
-		if m is Mob and not m.afar and not m.is_dead() and own.has(m.get_meta(Bands.BAND, "")) and not _given.has(m.get_meta(Bands.BAND)):
+	var land := _spawner()
+	for m: Variant in get_tree().get_nodes_in_group("mobs") + (land.waiting() if land else []):
+		if is_instance_valid(m) and m is Mob and not m.afar and not m.is_dead() and own.has(m.get_meta(Bands.BAND, "")) and not _given.has(m.get_meta(Bands.BAND)):
 			lost[m.get_meta(Bands.BAND)] = true
 			m.queue_free()
 	for key: String in lost:

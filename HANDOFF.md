@@ -27,6 +27,7 @@ Lily's shop kept by the real Lily, duels, quests) is not begun.
   (`Mob.afar`), 0.15 s behind. Each blow is told when it begins (`Mob.attack_began`) and played on both sides. **Whether it lands on you is decided in your own game**,
   so rolls and parries count as you saw them. Your blows go to the leader as a share of its health, so each fights it at the level the place has for them.
 - `bands.gd`: a name for every lair, camp, squad and warden band, so that the two games never fill the same place twice. A new way to spawn monsters beyond needs one.
+  When both filled a place before they met, the guest's go, those still queued in `MobSpawner.waiting()` too.
 - Monsters change hands (`give`, `take_over`) when their leader goes too far off, pauses for over a second, dies, leaves or the line breaks. So a settings page still
   holds your own world still (`WorldHold.alone()`), and theirs goes on.
 - Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).

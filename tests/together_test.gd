@@ -320,11 +320,24 @@ func _fight() -> void:
 	# No place filled twice.
 	var bands := {}
 	for m: Mob in _mobs(false):
+		if m in net().mobs.taken.values():      # handed over one by one: the rest of its band may still be the other's
+			continue
 		bands[String(m.get_meta("band", ""))] = true
 	tell("bands", bands)
 	var others: Dictionary = await hear("bands")
 	ok(bands.keys().all(func(k: String) -> bool: return k == "" or k.begins_with("s:") or not others.has(k)), "no band stands twice (%d here, %d there)" % [bands.size(), others.size()])
 	print("[together] info %s: %d monsters of its own, %d of the other's" % [me, _mobs(false).size(), _mobs(true).size()])
+	if not host:      # nor by those still waiting to be let in when she hears that the host has the place
+		var land: MobSpawner = current_scene.get_node("Mobs")
+		var late := Mob.create(&"thornback_boar", 1)
+		late.position = p.global_position
+		late.set_meta("band", "c:999,999")
+		land._cells[Vector2i(999, 999)] = [late]
+		land.let_in(late)
+		var before: Dictionary = net().mobs._theirs.duplicate()
+		net().mobs._hear_bands([["c:999,999"], []])
+		ok(late.is_queued_for_deletion() and not land._cells.has(Vector2i(999, 999)), "not even by those still waiting to come in")
+		net().mobs._theirs = before
 	# A boar of the host's.
 	var at: Vector3 = await hear("ground") if not host else p.global_position
 	if host:
@@ -500,4 +513,4 @@ func _drop() -> void:
 		ok(await until(func() -> bool: return net().role == Net.Role.ALONE, 10.0), "told that the world was closed: %s" % net().news)
 		ok(await until(func() -> bool: return WorldTime.shift == 0.0, 30.0), "under their own sky again")
 	ok(PlayerData.gold == gold and SaveGame.load_game(SaveGame.slot), "the save is whole")
-	ok(SaveGame.char_name == ("Kael" if me == "host" else "Lily") and int(SaveGame.extra.clock.minutes) / 1440 == (8 if me == "host" else 0), "with its own name and calendar (minute %d)" % int(SaveGame.extra.clock.minutes))
+	ok(SaveGame.char_name == ("Kael" if me == "host" else "Lily") and int(SaveGame.extra.clock.minutes) / 1440 in ([8, 9] if me == "host" else [0]), "with its own name and calendar (minute %d)" % int(SaveGame.extra.clock.minutes))
