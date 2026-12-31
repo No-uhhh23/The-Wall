@@ -8,7 +8,7 @@ extends SceneTree
 ## --guard: leave a physics step out while every worker thread is busy (Jolt waits for them).
 ## Run it twice in a row: the second run shows what is left once the pipeline store is warm.
 
-const TOWN := [Vector2(2, 35), Vector2(-16, -67), Vector2(-58, -104), Vector2(3, -100),
+const TOWN := [Vector2(26, -133), Vector2(2, 35), Vector2(-16, -67), Vector2(-58, -104), Vector2(3, -100),
 	Vector2(36, -130), Vector2(24, -161), Vector2(-4, -207), Vector2(3, -353)]
 const BEYOND := [Vector2(-339, -159), Vector2(-346, -276), Vector2(-364, -282),
 	Vector2(-466, -386), Vector2(-570, -639), Vector2(-431, -1065), Vector2(-395, -1651)]
