@@ -36,6 +36,24 @@ const SITES := {
 	"The Old Circle": ["circle", Vector2(-200, 1450)],
 	"The Watchers": ["circle", Vector2(640, 220)],
 }
+## Where the open-ground sites were found (site_spots). Kept, so that a small change of the hills moves none of them:
+## saves, trails and maps know these spots. A new site needs none: it is looked for near its hint.
+const STANDS := {
+	"Beacon of Aster": Vector2(24.000, -96.000),
+	"The Elder Tree": Vector2(-537.489, -1089.938),
+	"The Drowned Temple": Vector2(815.951, -1304.151),
+	"The Geode Crown": Vector2(-369.535, 1242.534),
+	"The Ember Forge": Vector2(1407.073, 294.279),
+	"The Sunken Colossus": Vector2(302.862, 1315.250),
+	"The Frozen Falls": Vector2(-758.657, -0.507),
+	"The Giant's Stair": Vector2(52.095, -1403.013),
+	"Millbrook": Vector2(-882.454, 681.717),
+	"The Sunscar Arch": Vector2(468.000, -698.000),
+	"Titan's Ribs": Vector2(1370.000, -162.000),
+	"The Old Circle": Vector2(-200.000, 1514.000),
+	"The Watchers": Vector2(672.000, 108.000),
+}
+
 
 ## Region (BeyondWorldGen.Biome) -> castle theme.
 const CASTLE_THEMES := ["vale", "highlands", "frost", "badlands", "mire", "ashen", "shimmer", "highlands"]
@@ -52,7 +70,7 @@ var gen: BeyondWorldGen
 var _rng := RandomNumberGenerator.new()
 
 
-const SITES_VERSION := 2
+const SITES_VERSION := 3
 
 
 func build(world: BeyondWorldGen) -> void:
@@ -127,6 +145,8 @@ func site_spots() -> Array:
 		var e: Array = SITES[n]
 		if BeyondWorldGen.CASTLES.has(n):
 			found.append(BeyondWorldGen.CASTLES[n][0])
+		elif STANDS.has(n):
+			found.append(STANDS[n])
 		else:
 			found.append(_find_site(e[1], e[2], found) if e.size() > 2 else gen.find_flat(e[1], 160.0, 3.0))
 	return found

@@ -6,6 +6,16 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Round hills beyond (Dec 31, thread "Build the new giant fissure")
+
+- Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
+- `BeyondWorldGen._round_row` (4 passes after `_break_row`, VERSION 26) spreads the bends on green ground; rock, snow, ash and
+  steep faces keep their edges. Bends over 0.25 fell from 31% to about 7% there. `BeyondRim._round_row` does it outside the squares.
+  Costs a few seconds, once, when the land is first made; nothing while playing.
+- The order is now: break, round, `_cut_ways()` (passes, places, wave, castles), arrivals. So `generate(false)` is exactly
+  what the passes are cut into.
+- `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
+- `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
 ## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
 
 - Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the

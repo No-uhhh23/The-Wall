@@ -56,7 +56,7 @@ const ALL: Array = [
 	{"id": "dark_eyes", "script": "dark_eyes", "name": "The Fire Somebody Left", "lore": "They let it go out. Only for a moment.",
 		"regions": [B.NIGHTFOLD], "off": [16, 45], "room": 8.0, "rough": 2.4, "bare": 1.4, "find": 7.0, "wake": 70.0, "models": ["pack", "bedroll"]},
 	{"id": "audience", "script": "audience", "name": "The Audience", "lore": "There is one seat left.",
-		"regions": [B.SHORE], "off": [9, 120], "room": 8.0, "rough": 6.0, "find": 12.0, "wake": 90.0, "shore": true, "sea": 240, "models": ["chair", "leviathan"]},
+		"regions": [B.SHORE], "off": [9, 200], "room": 8.0, "rough": 6.0, "find": 12.0, "wake": 90.0, "shore": true, "sea": 240, "models": ["chair", "leviathan"]},
 	{"id": "same_letter", "script": "same_letter", "name": "The Same Letter", "lore": "It is always addressed to whoever opens it.",
 		"regions": [B.SHORE], "off": [9, 120], "room": 8.5, "rough": 6.0, "find": 10.0, "wake": 60.0, "shore": true, "models": ["bottle"]},
 	{"id": "barrow", "script": "barrow", "name": "The Long Barrow", "lore": "Somebody keeps the candles lit. Nobody has asked who for.",
