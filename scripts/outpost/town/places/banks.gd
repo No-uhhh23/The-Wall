@@ -17,7 +17,7 @@ static func _edge(town: Node3D, pts: PackedVector2Array, i: int, s: float) -> Ar
 	var out := Vector2(-way.y, way.x) * s
 	for k in 40:
 		var p := pts[i] + out * (1.0 + k * 0.12)
-		if town._gy(p.x, p.y) > TownGround.WATER_Y + 0.02:
+		if town._gy(p.x, p.y) > town.ground.water_y(p.x, p.y) + 0.02:
 			return [p, out]
 	return []
 
@@ -66,13 +66,13 @@ static func lay(root: Node3D, town: Node3D) -> void:
 			elif n < -0.18:      # slack water: reeds standing in it, flags behind them, lilies in front
 				for k in r.randi_range(2, 4):
 					var p := at + out * r.randf_range(-0.55, 0.12) + side * r.randf_range(-0.55, 0.55)
-					tm.herb("reeds", Vector3(p.x, maxf(town._gy(p.x, p.y), TownGround.WATER_Y - 0.4), p.y), r.randf_range(0.85, 1.3), r.randf() * TAU)
+					tm.herb("reeds", Vector3(p.x, maxf(town._gy(p.x, p.y), town.ground.water_y(p.x, p.y) - 0.4), p.y), r.randf_range(0.85, 1.3), r.randf() * TAU)
 				if r.randf() < 0.55:
 					var p := at + out * r.randf_range(0.15, 0.6) + side * r.randf_range(-0.4, 0.4)
 					tm.herb("iris", Vector3(p.x, town._gy(p.x, p.y) - 0.02, p.y), r.randf_range(0.85, 1.15), r.randf() * TAU, [Color(0.95, 0.80, 0.25), Color(0.55, 0.45, 0.85)][int(s > 0.0)])
 				if n < -0.34 and r.randf() < 0.5:
 					var p := at - out * r.randf_range(0.9, 1.5)
-					tm.herb("lily", Vector3(p.x, TownGround.WATER_Y + 0.012, p.y), r.randf_range(0.85, 1.25), r.randf() * TAU, Color(0.96, 0.88, 0.90))
+					tm.herb("lily", Vector3(p.x, town.ground.water_y(p.x, p.y) + 0.012, p.y), r.randf_range(0.85, 1.25), r.randf() * TAU, Color(0.96, 0.88, 0.90))
 			else:      # an eaten bank: sods hang over the edge, roots under them, a stone that has slid
 				if r.randf() < 0.5:
 					var p := at + out * r.randf_range(0.2, 0.5)
@@ -85,7 +85,7 @@ static func lay(root: Node3D, town: Node3D) -> void:
 					var p := Vector3(at.x, town._gy(at.x + out.x * 0.5, at.y + out.y * 0.5) - 0.05, at.y) + Vector3(out.x, 0, out.y) * 0.45
 					for q in 3:
 						var to := p - Vector3(out.x, 0, out.y) * r.randf_range(0.6, 1.0) + Vector3(side.x, 0, side.y) * r.randf_range(-0.5, 0.5)
-						to.y = TownGround.WATER_Y - 0.12
+						to.y = town.ground.water_y(p.x, p.z) - 0.12
 						Kit.limb(tm, [p, p.lerp(to, 0.5) + Vector3(0, 0.12, 0), to], 0.035, 0.012, "bark", 8810 + i * 3 + q, 5, 0.12, 0.6)
 	_tree(tm, town, r)
 	for key: String in chunks:

@@ -12,7 +12,7 @@ extends Node3D
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 15
+const VERSION := 16
 const COLS := 800                    # along the bearing
 const HALF_ANGLE := 104.0            # (past the plateau's own corners: the join must not be seen) degrees to each side of straight out
 const SECTORS := 10

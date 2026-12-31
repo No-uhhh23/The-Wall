@@ -9,8 +9,8 @@ extends RefCounted
 ## in stone terraces, see town_terraces.gd). TownGround blends the two by its
 ## "flat" mask, so a street climbs gently while the ground beside it steps.
 ##
-## Kept at 0: the cliff edge (z > 5), the ring road, the stream valley, the
-## homestead row. To tune: change h / c / r / ramp here; everything placed on
+## Kept at 0: the cliff edge (z > 5), the stream valley south of the plaza, the
+## homestead row. North of the plaza all of it climbs to the Wall (rise.gd). To tune: change h / c / r / ramp here; everything placed on
 ## the ground follows, and the town cache rebuilds itself.
 
 const PLATEAUS := [
@@ -66,7 +66,7 @@ static func inside(i: int, x: float, z: float) -> float:
 
 
 ## Ground level streets and buildings stand on.
-static func smooth(x: float, z: float) -> float:
+static func smooth(x: float, z: float, climb := true) -> float:
 	var h := 0.0
 	for i in PLATEAUS.size():
 		var p: Dictionary = PLATEAUS[i]
@@ -74,11 +74,11 @@ static func smooth(x: float, z: float) -> float:
 			continue
 		var t := clampf(inside(i, x, z) / float(p.ramp) + 0.5, 0.0, 1.0)
 		h += float(p.h) * lerpf(t, t * t * (3.0 - 2.0 * t), 0.6)
-	return h
+	return Rise.over(h, z) if climb else h
 
 
 ## Ground level away from the streets: flat terraces with stone edges.
-static func sharp(x: float, z: float) -> float:
+static func sharp(x: float, z: float, climb := true) -> float:
 	var h := 0.0
 	for i in PLATEAUS.size():
 		var p: Dictionary = PLATEAUS[i]
@@ -87,7 +87,7 @@ static func sharp(x: float, z: float) -> float:
 		var d := inside(i, x, z)
 		for t in p.terr:
 			h += float(p.h) * float(t[1]) * clampf(d - float(t[0]) + 0.5, 0.0, 1.0)
-	return h
+	return Rise.over(h, z) if climb else h
 
 
 ## Pieces of wall round pit p.

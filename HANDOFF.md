@@ -6,6 +6,56 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
+
+- Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
+  creative on the other. The two side ridges are gone. Land goes on to x = -2200 and +2200 (`ReachShape.TIP`).
+- **West, "The Long Rest"**: lychgate, the gravekeeper (Ivo Sallow), rows of graves, Kindled's Row (one stone for each
+  time you died), climbers' cairns, the Kneeling Keeper, five royal barrows, willows round a pool, the last bell.
+- **East, "The Moorings"**, Aster's old sky-ship harbour: gate, ropewalk, sail loft, the last shipyard (Marit Keel),
+  kites, wreck orchard, three mills, the far beacon. Give Marit 300, 800, 1800 and 4000 gold (or parts of beasts) and
+  her ship grows through four stages; then she flies you to the cairns and back. Wagons run between stops.
+- **Code**: `scripts/outpost/reach/`: `reach_shape.gd` (land, road, brink), `reach_places.gd` (where things are: positions,
+  level ground, footpaths, names on the map), `places/west.gd` and `east.gd` (`draw_<place>` on a TownMesh,
+  `finish_<place>` for lights and signs), `reach.gd` (brings pieces in and out round the player, a worker makes them),
+  `reach_works.gd` (ship, wagons, bell, graves, people; saved in `SaveGame.extra["reach"]`; loaded at runtime on
+  purpose, since tools without autoloads compile the rest), `reach_lines.gd` (what the two say, recorded).
+- **After changing ReachShape or ReachPlaces, bake the land again** (15 s, files in `reach/land/`):
+  `for s in west east; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait`.
+  Spoken lines: `tools/voices/dump_lines.gd`, then `tools/voices/render.py`. The Wall is carved full length: `tools/wall/bake_all.sh`.
+- The turf is painted by the town's own `turf_paint.gdshaderinc`; `rise.gd` gives the climb to the Wall here too.
+- Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
+- Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
+  Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
+- Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
+  `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
+- Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
+  its bow, sunlit colour on the kites, more change of colour in the wide turf.
+
+## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
+
+- Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the
+  horizon from anywhere and the town can watch you hike to it. Replaces the 7 m rise of item 5d below.
+- `scripts/outpost/rise.gd`: starts at z -80, steady 14.5 % from z -120, level at `Rise.H` (23.8 m) from z -276.
+  `Rise.over(h, z)` lays the climb over older ground without a dip; `heath(x, z)` is the open grass by the trail
+  (no trees, few logs); `brook(z)` steps the stream into flat pools and short rapids. Works at any x.
+- THREE COPIES must agree: `rise.gd`, `art/shaders/include/turf_paint.gdshaderinc` (tp_climb, tp_heath, tp_brook),
+  and the pool lines in `town_builder.gd` `_rapids`. North of z -80 ask `ground.water_y(x, z)`, not `WATER_Y`.
+- The brook starts at the Moonwell: `TownBuilder.spring()`. Rapids: `art/shaders/rapid.gdshader`.
+- Trees and bushes stand where they always did: the dice that place them look at `ground.unclimbed` and at a throwaway
+  copy of the old walls and ruins (`_dice_of_old`). Keep that if you reshape the ground again.
+- North of z -200 the land also has swells, a shallow valley to the fissure and ground heaped against the Wall:
+  `Rise.swell(x, z)`, read off `Rise.GRID`, on which both ground sheets lie. Ask `Rise.north(x, z)` there, not `at(z)`.
+  The plants, outcrops, drifts and fallen rock on it: `wallwood_builder.gd` `_dress_heath()`. The Wall's face stands at
+  z -292 to -298, so anything put nearer than wall_z + 6 is inside it.
+- Old bug fixed: `PlantField.settle()`; near trees and ferns were drawn at the old ground, so they sank as one came near.
+- Blind critic, land only: 5.5, 5.5, 6.2, 6.5, 6 of 10, NOT the 8 asked for. Side by side with the old land the new one
+  won all three views (7:5, 6.5:6, 6.5:5.5). Its open wishes: more scree and broken rock where the Wall meets the grass,
+  richer middle distance from the town, the boulder island in the trail. The stick-like shadows on the trail near
+  z -245 at midday are real sun shadows, not from the wood or the trail; what casts them was not found.
+- Tests: outpost_test, bridge_test, street_clear_test, props_seated_test (21 not seated before, 23 now: two stable-yard
+  pieces 6-7 cm, and a yard piece near (121, -167) hangs 0.31 m), town_test. They now ask Rise/ground for heights; write new ones the same way.
+
 ## The first look out of a gate beyond (Dec 30, thread "Make the land beyond look stunning")
 Noah: every colour and texture was flat on arriving beyond; it must feel like mystery, horror, wonder.
 - Ground mist: `scripts/beyond/ground_mist.gd` + `art/shaders/ground_mist.gdshader` (`include/ground_mist.gdshaderinc`), one full-screen
@@ -158,6 +208,13 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Odric's tour can't stand still for ever (`IntroDirector._keep_going`): one playtest in 26 got stuck after the bout. Most
+  likely the bot leaned on a wall 6 to 9 m from him (overnight/tools or tools/tour_corner.gd); the bot is led round now. When he hasn't moved for 14 s while you are with him and nobody talks, he is put where he was going; if you are under or
+  over him, you are put beside him. It prints "[intro] ... stood still" with everybody's place. Test: tour_guard_test (3 min).
+- Item 124: nothing hangs beside the gates beyond. The crag reads the land (`BeyondArch.land`): boulders and spurs stand on it
+  (`_laid`), the big masses' feet go down after it (`rooted`). Slates' piles are stacked flat by each stone's own size, the geode's
+  fallen crystal lies on the ground. Test: beyond_arch_test (`_hanging`). Pictures without the whole land, 1.5 min:
+  overnight/tools/studio124.gd.
 - Item 123: the cragback goes faster by longer strides (`MountSprawl.stride`, at most 3.4 a second instead of 4.6), its feet
   sound when they really land (`MountSprawl.offset`), one heavy thump for each pair. The "!" over a perilous attacker grows with
   its height and has a pale edge outside the dark one; the plain attack mark has a dark outer line, so it shows on snow; a
@@ -1467,7 +1524,7 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
-   5d. **DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
+   5d. **(Shape replaced Dec 30, see "The land climbs to the fissure" at the top.) DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
       0 south of z -198, S-curve up 7 m (H) by z -276, level to the Wall. OutpostBuilder
       builds the north at y 0, then `_lift_north()` bends everything but Ground/Wall/
       TunnelRock/Cavern onto it (`Rise._lift`: small nodes move whole, big meshes and trimesh

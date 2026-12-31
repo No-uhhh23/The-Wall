@@ -72,6 +72,35 @@ vec3 tp_forest(vec2 xz, float d, out float patches, out float bare) {
 	return c;
 }
 
+// The open heath up the middle of the climb: the same sum as Rise.heath() (rise.gd), change both together.
+float tp_heath(vec2 xz) {
+	if (xz.y > -140.0 || abs(xz.x) > 60.0) {
+		return 0.0;
+	}
+	float side = sign(xz.x) * 1.7;
+	float wide = 25.0 + 5.0 * sin(xz.y * 0.061 + side) + 3.0 * sin(xz.y * 0.143 + side * 2.3) + 7.0 * (1.0 - smoothstep(-285.0, -235.0, xz.y));
+	return (1.0 - smoothstep(wide, wide + 17.0, abs(xz.x))) * (1.0 - smoothstep(-160.0, -140.0, xz.y));
+}
+
+// How high the land and the brook stand on the climb: Rise.at() and Rise.brook() (rise.gd), change both together.
+float tp_climb(float z) {
+	float u = -80.0 - max(z, -120.0);
+	float v = clamp(-252.0 - z, 0.0, 24.0);
+	return z >= -80.0 ? 0.0 : 0.145 * (u * u / 80.0 + max(-120.0 - max(z, -252.0), 0.0) + v - v * v / 48.0);
+}
+
+float tp_brook(float z) {
+	if (z >= -80.0) {
+		return 0.0;
+	}
+	if (z <= -173.0) {
+		return tp_climb(-173.0) + 0.36 * smoothstep(0.0, 2.5, -173.0 - z);
+	}
+	float u = (-80.0 - z) / 9.3;
+	float k = floor(u);
+	return mix(tp_climb(-80.0 - k * 9.3), tp_climb(-80.0 - (k + 1.0) * 9.3), 0.25 * (u - k) + 0.75 * smoothstep(0.76, 1.0, u - k));
+}
+
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
 // Tongues and islands over some ninety metres, so there is no line anywhere.
 float tp_wood(vec2 xz) {
@@ -80,6 +109,10 @@ float tp_wood(vec2 xz) {
 	}
 	float f = (-146.0 - xz.y) / 92.0;
 	f += (sn_fbm(xz * 0.031 + 50.0) - 0.5) * 1.3 + (sn_noise(xz * 0.21 + 9.0) - 0.5) * 0.28;
+	// (beside the town the trees keep closer to the Wall, and where the mountain ends there is only turf)
+	f -= smoothstep(262.0, 330.0, abs(xz.x)) * mix(0.75, 3.0, smoothstep(1450.0, 1800.0, abs(xz.x)));
+	// (grass all the way up the heath, thinning on the last metres of stony ground before the Wall)
+	f -= tp_heath(xz) * mix(1.5, 0.55, 1.0 - smoothstep(-294.0, -266.0, xz.y));
 	return smoothstep(0.18, 0.82, f) * (1.0 - smoothstep(-136.0, -112.0, xz.y));
 }
 

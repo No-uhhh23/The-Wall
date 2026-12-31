@@ -488,7 +488,7 @@ func _build_outpost(s: Node) -> void:
 				pos.y = _ground_at(x, fz + 9.0)
 				await _clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
 			"moonstone":
-				var sp := Vector3(68, 0, -178)
+				var sp := TownBuilder.spring()
 				var well := Carving.find(get_tree(), "The Moonwell")
 				if well:
 					sp = well.get_meta("anchor")

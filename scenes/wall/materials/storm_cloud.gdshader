@@ -18,6 +18,7 @@ uniform float crest = 1150.0;
 uniform float overhang = 135.0;
 uniform float flat_half = 330.0;
 uniform float half_extent = 1250.0;
+uniform float corner = 1500.0;      // WallShape.corner
 uniform float end_fade = 0.8;           // where along its length the bank starts to thin out
 
 uniform int steps = 32;
@@ -61,7 +62,7 @@ float bank(vec3 p) {
 	vec3 tb = textureLod(table, vec2(p.x / half_extent * 0.5 + 0.5, 0.5), 0.0).rgb;
 	float e = max(abs(p.x) - flat_half, 0.0);
 	float t = clamp((p.y - 110.0) / (crest - 110.0), 0.0, 1.3);
-	float out_d = p.z + e * e / 1500.0 - overhang * t * sqrt(t) * tb.r;
+	float out_d = p.z + e * e / corner - overhang * t * sqrt(t) * tb.r;
 	// A heavy brow: the belly hangs lowest a little way out from the rock.
 	float mid = crest * (0.97 - 0.06 * tb.g) - clamp(out_d, 0.0, 300.0) * 0.16;
 	float dy = p.y - mid;
@@ -76,7 +77,7 @@ float veil(vec3 p) {
 	vec3 tb = textureLod(table, vec2(p.x / half_extent * 0.5 + 0.5, 0.5), 0.0).rgb;
 	float e = max(abs(p.x) - flat_half, 0.0);
 	float t = clamp((p.y - 110.0) / (crest - 110.0), 0.0, 1.3);
-	float out_d = p.z + e * e / 1500.0 - overhang * t * sqrt(t) * tb.r;
+	float out_d = p.z + e * e / corner - overhang * t * sqrt(t) * tb.r;
 	float down = (crest * (0.86 - 0.1 * tb.g) - p.y) / (crest * 0.5);
 	float d = smoothstep(-0.12, 0.06, down) * smoothstep(1.0, 0.1, down);
 	d *= smoothstep(-20.0, 50.0, out_d) * smoothstep(330.0, 140.0, out_d) * smoothstep(1.0, end_fade, abs(p.x) / half_extent);

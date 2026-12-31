@@ -8,10 +8,17 @@ func _initialize() -> void:
 	s.fissure_x = 0.0
 	s.fissure_hw0 = WallCavern.HW0
 	s.fissure_top = WallCavern.TOP
+	TheWall.outpost_shape(s)
 	s.plan()
 	s.eye_at = _eye(s)
-	_dump(s, dir, "", -400, 400, -10, 150, 1)
-	_dump(s, dir, "h_", -680, 680, 60, 780, 2)
+	# (one part a run, so that they can run side by side: near, high, w0..w3, H0..H3)
+	var part := OS.get_cmdline_user_args()[1]
+	var k := int(part.substr(1))
+	match part[0]:
+		"n": _dump(s, dir, "", -400, 400, -10, 150, 1)
+		"h": _dump(s, dir, "h_", -680, 680, 60, 780, 2)
+		"w": _dump(s, dir, "w%d_" % k, -2320 + 1160 * k, -2320 + 1160 * (k + 1), -10, 150, 2)
+		"H": _dump(s, dir, "H%d_" % k, -2400 + 1200 * k, -2400 + 1200 * (k + 1), 60, 780, 4)
 	OS.kill(OS.get_process_id())      # quit() waits for ever
 
 

@@ -416,10 +416,22 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		brook(m)
-	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill", "splash"]:
+	elif key == "still":
+		# a pool no wind reaches: dark, and as smooth as glass
+		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()
+		m.set_shader_parameter("foam_width", 0.05)
+		m.set_shader_parameter("wave_scale", 0.7)
+		m.set_shader_parameter("wave_strength", 0.10)
+		m.set_shader_parameter("sparkle", 0.0)
+		m.set_shader_parameter("foam_amount", 0.0)
+		m.set_shader_parameter("depth_range", 1.0)
+		m.set_shader_parameter("roughness", 0.03)
+		m.set_shader_parameter("shallow_color", Color(0.10, 0.20, 0.17))
+		m.set_shader_parameter("deep_color", Color(0.015, 0.045, 0.05))
+	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill", "splash", "rapid"]:
 		var gm := ShaderMaterial.new()
 		gm.shader = load("res://art/shaders/%s.gdshader" % key)
-		if key in ["spill", "splash"]:
+		if key in ["spill", "splash", "rapid"]:
 			gm.render_priority = 1      # after the pool it falls into, which would cover it
 		elif key == "bath_water":
 			for sheet: String in ["koi_paint", "koi_relief", "glaze"]:

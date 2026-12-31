@@ -2,9 +2,7 @@
 """Carves broken rock for the foot of the Wall on the outpost's side: buttresses, leaning slabs, joints, beds that
 stand out as ledges, fallen blocks along the ground. Eight pieces side by side, from the ground to about 130 m.
 
-  godot --headless --path . --script res://tools/wall/dump_face.gd -- /tmp/wf
-  python3 tools/wall/carve_foot.py /tmp/wf
-  godot --headless --path . --script res://tools/wall/pack_foot.gd -- /tmp/wf
+  tools/wall/bake_all.sh        (dump_face.gd, this, pack_foot.gd, bake_wings.gd, side by side; about 5 min)
 
 The rock stands before the plain face (WallShape) and sinks back into it at its upper edge, its ends and round the
 great fissure, whose own rock belongs to the cave (tools/cave)."""
@@ -17,6 +15,7 @@ from skimage.measure import marching_cubes
 
 src = sys.argv[1]
 W, H = 801, 161
+WING = 'wing' in sys.argv[2:]                # the long wings, out to the ends of the mountain: coarser
 HIGH = 'high' in sys.argv[2:]                # the great face over the foot, in pieces two and a half times as big
 if HIGH:
     GX, GY, G, PRE, Q = 680., -60., 2., 'h_', 2.5
@@ -26,10 +25,21 @@ else:
     GX, GY, G, PRE, Q = 400., 10., 1., '', 1.
     STEP, X0, X1, TILES = 0.62, -372., 372., 8
     Y0, Y1, D0, D1 = -8., 138., -6., 15.
-W, H = int(2 * GX / G) + 1, 361 if HIGH else 161
-def grid(name, *more): return np.fromfile(f'{src}/{PRE}{name}.bin', 'f4').reshape(H, W, *more)
+STARTS = [X0 + k * (X1 - X0) / TILES for k in range(TILES)]
+if WING:
+    wide, STEP, mid, n = (403.2, 3.6, 604.8, 4) if HIGH else (186., 1.55, 372., 10)
+    STARTS = [-mid - wide * (k + 1) for k in range(n)][::-1] + [mid + wide * k for k in range(n)]
+    X0, X1, TILES = 0., wide * 2 * n, 2 * n
+    GX, G, PRE = (2400., 4., 'H') if HIGH else (2320., 2., 'w')
+W, H = int(2 * GX / G) + 1, int((720 if HIGH else 160) / G) + 1
+def grid(name, *more):
+    if WING:
+        w = (W - 1) // 4 + 1
+        q = [np.fromfile(f'{src}/{PRE}{k}_{name}.bin', 'f4').reshape(H, w, *more) for k in range(4)]
+        return np.concatenate([a[:, :-1] for a in q[:3]] + [q[3]], 1)
+    return np.fromfile(f'{src}/{PRE}{name}.bin', 'f4').reshape(H, W, *more)
 F, EDGE, SUNK, CLAW, COL = grid('z').astype('f8'), grid('edge'), grid('sunk'), grid('claw'), grid('col', 3)
-S = nd.gaussian_filter(F + CLAW, (15, 11) if HIGH else (7, 9))            # what the rock is carved on
+S = nd.gaussian_filter(F + CLAW, tuple(q / (2 if WING else 1) for q in ((15, 11) if HIGH else (7, 9))))            # what the rock is carved on
 
 def ss(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
@@ -104,7 +114,7 @@ def solid(x, y, d):
         return (d - (o * keep + (f - 1.6) * (1 - keep))) * .8
     edge = at(EDGE, x, y)
     top = 110. + 30. * noise(x, y * .25, 58., 7) + 13. * noise(x, y * .4, 15., 8)    # ends in tongues, never along a line
-    keep = (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(368., 330., np.abs(x) + 6. * noise(x, y, 15., 10))
+    keep = (1 - ss(0, 1, (y - np.minimum(top - 14., 108.)) / 26.)) * ss(4., 17., edge + 3. * noise(x, y, 9., 9)) * ss(2228., 2170., np.abs(x) + 6. * noise(x, y, 15., 10))
     o = np.maximum(o, f + .35) * keep + (f - 1.6 - 50 * sunk) * (1 - keep)
     return (d - o) * .8
 
@@ -122,7 +132,7 @@ def boxes(x0, x1):
 
 def tile(k):
     w = (X1 - X0) / TILES
-    x0, x1 = X0 + k * w, X0 + (k + 1) * w
+    x0 = STARTS[k]; x1 = x0 + w
     xs = np.arange(round(x0 / STEP) - 1, round(x1 / STEP) + 2) * STEP          # one row over: the pieces meet on the same corners
     ys, ds = np.arange(Y0, Y1 + STEP, STEP), np.arange(D0, D1 + STEP, STEP)
     pad = 14
@@ -131,7 +141,7 @@ def tile(k):
     v = solid(x, y, d)
     base = at(S, xp, np.zeros(len(xp)))[:, None, None]
     # what broke off lies at the foot
-    for c, s, q in [b for j in (k - 1, k, k + 1) for b in boxes(X0 + j * w, X0 + (j + 1) * w)]:
+    for c, s, q in [b for j in (-1, 0, 1) for b in boxes(x0 + j * w, x0 + (j + 1) * w)]:
         i0, i1 = np.searchsorted(xp, [c[0] - s.max() * 1.8, c[0] + s.max() * 1.8]); j1 = np.searchsorted(ys, c[1] + s.max() * 1.8)
         if i1 <= i0: continue
         sl = (slice(i0, i1), slice(0, j1), slice(None))
@@ -167,7 +177,7 @@ def tile(k):
     o = .63 + (o - .63) * (.45 + .55 * keep[:, 0])
     c = c * (1 + (shade[:, None] * (1 + warm[:, None] * np.array([.07, .015, -.07])) - 1) * keep)
     if outward: tri = tri[:, ::-1]                                            # Godot winds clockwise
-    with open(f'{src}/{'high' if HIGH else 'foot'}_{k}.bin', 'wb') as h:
+    with open(f'{src}/{'wing_' if WING else ''}{'high' if HIGH else 'foot'}_{k}.bin', 'wb') as h:
         np.array([len(pos), len(tri)], 'i4').tofile(h)
         for a, t in ((pos, 'f4'), (n, 'f4'), (np.concatenate([c, o[:, None]], 1), 'f4'), (tri, 'i4')): np.ascontiguousarray(a).astype(t).tofile(h)
     return len(tri), round(float(pos[:, 2].max()), 1)

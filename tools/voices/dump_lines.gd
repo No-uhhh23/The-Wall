@@ -15,7 +15,7 @@ const OUT := "res://tools/voices/lines.tsv"
 const MORE := ["res://scripts/quests/quest_data.gd", "res://scripts/quests/bounty_data.gd", "res://scripts/quests/contract_gen.gd",
 	"res://scripts/quests/quest_outpost.gd", "res://scripts/quests/quest_beyond.gd", "res://scripts/quests/quest_rogue.gd",
 	"res://scripts/story/lanternbound.gd", "res://scripts/story/long_sleep.gd", "res://scripts/story/main_quest.gd",
-	"res://scripts/story/story_outpost.gd", "res://scripts/story/story_beyond.gd"]
+	"res://scripts/story/story_outpost.gd", "res://scripts/story/story_beyond.gd", "res://scripts/outpost/reach/reach_lines.gd"]
 
 ## PeopleLines tables that are narration or the player's own choices.
 const PEOPLE_SKIP := ["THEFT", "THEFT_HINT", "TIER_UP", "TIER_DOWN", "SHARE_OPTIONS"]

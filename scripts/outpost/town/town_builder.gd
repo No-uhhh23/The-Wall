@@ -83,7 +83,7 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+const CACHE_HASHED := ["res://scripts/essentials/far_versions.gd", "res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/outpost/town/places/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://scripts/outpost/rise.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
 ## The old city leaves its walls and columns out here, and lamps, trees and
@@ -188,6 +188,7 @@ func build(shaft_xs: Array) -> void:
 	await _build_cliff_edge()
 	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
+	await _dice_of_old()
 	var terraces := Terraces.new()
 	_stairs_gone.clear()
 	var levelled := ground.without_plots()      # the walls follow the land as it was; none are drawn on a manor's plot
@@ -657,7 +658,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in TownMats.JOINED or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in TownMats.JOINED or k in ["bark", "bark_pale", "water", "still_water", "spill", "splash", "rapid", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -724,6 +725,8 @@ func _define_stream() -> void:
 	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
 	stream_pts = catmull([V.call(68, -176), V.call(78, -160), V.call(88, -140), V.call(82, -118), V.call(92, -98), V.call(108, -80),
 		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 39.9)])
+	if ground:
+		ground.stream = stream_pts
 
 
 ## A bridge wherever a road crosses the stream, its middle over the middle of
@@ -1006,6 +1009,10 @@ func _stamp_all(specs: Array) -> void:
 				ground.stamp_paint(on.x, on.y, 1.2, 0, 0.85)
 	for br: Dictionary in bridges:
 		ground.stamp_abutments(br.a, br.b, br.width / 2)
+		if br.a.y < Rise.Z_START:      # the hillside leans across the road here: level ground to step off onto
+			var over: Vector2 = (br.b - br.a).normalized().orthogonal()
+			for end: Vector2 in [br.a, br.b]:
+				ground.stamp_pad(end, Vector2(br.width / 2 + 0.9, 1.6), atan2(-over.y, over.x), Levels.smooth(end.x, end.y), 4.0, true)
 
 
 ## The worn path from a house door to the road, a point every metre.
@@ -1451,10 +1458,14 @@ func _hits_footprint(p: Vector2, r: float) -> bool:
 	return false
 
 
+## The Moonwell's floor: level ground part of the way up the climb.
+static func spring() -> Vector3:
+	return Vector3(68, Levels.smooth(68, -178), -178)
+
+
 func _build_stream() -> void:
 	var tm := TownMesh.new()
 	# water ribbon
-	var y := TownGround.WATER_Y
 	# (wider than its bed, so the banks draw its edge and not the ribbon)
 	var across := func(i: int) -> Vector2:
 		var d := (stream_pts[mini(i + 1, stream_pts.size() - 1)] - stream_pts[maxi(i - 1, 0)]).normalized()
@@ -1471,7 +1482,9 @@ func _build_stream() -> void:
 		var p1 := a - n * w
 		var p2 := b - n1 * w
 		var p3 := b + n1 * w
-		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), Vector3(p3.x, y, p3.y), "stream", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		var y := ground.water_y(a.x, a.y)      # level across, falling along
+		var y1 := ground.water_y(b.x, b.y)
+		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y1, p2.y), Vector3(p3.x, y1, p3.y), "stream", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		# stones and ferns at the waterline, in bunches, so the banks are no ruler
 		if i > 4 and a.y < 36.0 and _rng.randf() < 0.75:
 			var side := -1.0 if _rng.randf() < 0.5 else 1.0
@@ -1492,11 +1505,12 @@ func _build_stream() -> void:
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
 						Color(0.3, 0.42, 0.18).lerp(Color(0.42, 0.48, 0.2), _rng.randf())])
 	await _stream_stones(across)
+	_rapids(tm)
 	for br: Dictionary in bridges:
 		await Pace.rest("town: bridges")
 		TownProps.bridge(tm, Vector3(br.a.x, _gy(br.a.x, br.a.y), br.a.y), Vector3(br.b.x, _gy(br.b.x, br.b.y), br.b.y), br.width, br.stone)
 	# the Moonwell: a ring of standing stones round a glowing pool
-	var sp := Vector3(68, 0, -178)
+	var sp := spring()
 	await preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
 	await Pace.rest("town: moonwell")
 	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
@@ -1518,7 +1532,33 @@ func _build_stream() -> void:
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.66, 0.84, 0.90), 1.9, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.82, 0.93, 0.95), 34))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
-	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
+	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], TownGround.WATER_Y)
+
+
+## White water where the brook drops from one pool to the next, between stones it has rolled there itself.
+func _rapids(tm: TownMesh) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 6120
+	for i in range(4, stream_pts.size() - 3):
+		var a := stream_pts[i]
+		var b := stream_pts[i + 1]
+		if a.y > Rise.Z_START - 18.0:
+			break      # (hardly a drop any more)
+		# how far down its rapid each end is, a little run-out into the pool below included
+		var t0 := fposmod(1.04 - (Rise.Z_START - a.y) / Rise.POOL, 1.0) / (Rise.RAPID + 0.16)
+		var t1 := t0 + (b.y - a.y) / Rise.POOL / (Rise.RAPID + 0.16)
+		if t0 > 1.0 or a.y < Rise.SPRING_FOOT:
+			continue
+		var side := (b - a).normalized().orthogonal() * 2.4
+		var q := []
+		for e: Array in [[a, -1.0], [a, 1.0], [b, 1.0], [b, -1.0]]:
+			var at: Vector2 = e[0] + side * float(e[1])
+			q.append(Vector3(at.x, ground.water_y(e[0].x, e[0].y) + 0.035, at.y))
+		tm.quad(q[0], q[1], q[2], q[3], "rapid", [Vector2(-1, t0), Vector2(1, t0), Vector2(1, t1), Vector2(-1, t1)], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		for k in r.randi_range(1, 3):
+			var on := a + side * r.randf_range(-0.75, 0.75)
+			var big := r.randf_range(0.18, 0.5)
+			TownProps.boulder(tm, Vector3(on.x, _gy(on.x, on.y) + big * 0.35, on.y), Vector3(1.0, 0.75, 0.85) * big, 3300 + i * 4 + k, "river_stone")
 
 
 ## Stones on the bed of the stream, more of them where a bend slows the water,
@@ -1547,7 +1587,7 @@ func _stream_stones(across: Callable) -> void:
 				var at := a.lerp(b, r.randf()) + side * off * 2.7
 				var s := lerpf(0.13, 0.75, pow(r.randf(), 3.0))
 				var y := _gy(at.x, at.y)
-				if y > TownGround.WATER_Y + 0.05:
+				if y > ground.water_y(at.x, at.y) + 0.05:
 					continue
 				var turn := Basis.from_euler(Vector3(r.randf_range(-0.25, 0.25), r.randf() * TAU, r.randf_range(-0.25, 0.25)))
 				lay[r.randi() % 3].append(Transform3D(turn.scaled(Vector3(s, s * r.randf_range(0.8, 1.25), s)), Vector3(at.x, y + s * 0.06, at.y)))
@@ -1867,8 +1907,38 @@ func _outgrow(specs: Array) -> void:
 			_outgrown.append([_plot_of(s) + [_yard_of(s)], _plot_of(was) + [_yard_of(was)]])
 
 
+## The old city's stairs and ruins as they stood before the land climbed to the Wall: made on that land and thrown
+## away again. Trees and bushes are diced against them, so that those south of the climb stand where they always did.
+var _built_before: Array = []
+var _new_plots: Array = []
+
+
+func _dice_of_old() -> void:
+	var now := footprints
+	footprints = footprints.duplicate()
+	var dice := _rng.state
+	var plants := _plants.duplicate()
+	var plots := ground.without_plots()
+	ground.hgt = ground.unclimbed
+	var old_walls := Terraces.new()
+	for st: Dictionary in await old_walls.build(self, ground, _hits_footprint):
+		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
+		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
+	ground.with_plots(plots)
+	var old := Ruins.new()
+	footprints.append_array(await old.build(self, ground, func(p: Vector2, r: float) -> bool: return _hits_footprint(p, r) or Homestead.on_land(p, r)))
+	for named: String in ["Terraces", "Ruins"]:
+		var n := get_node(named)
+		remove_child(n)
+		n.free()
+	_built_before = footprints
+	footprints = now
+	_plants = plants
+	_rng.state = dice
+
+
 func _plots_before() -> Array:
-	return footprints.map(func(f: Array) -> Array:
+	return _built_before.map(func(f: Array) -> Array:
 		for o: Array in _outgrown:
 			var i: int = o[0].find(f)
 			if i >= 0:
@@ -1893,7 +1963,12 @@ func _built_over(p: Vector2, r: float) -> bool:
 
 ## ... or a place that is kept clear of trees and bushes?
 func _taken(p: Vector2, r: float) -> bool:
-	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5)) or _on_lane(p, r)
+	return _built_over(p, r) or Places.clears(p, r) or Homestead.on_land(p, minf(r, 1.5)) or _on_lane(p, r) or _newly_built(p, r)
+
+
+## ... or something of the old city that stands elsewhere since the land climbs?
+func _newly_built(p: Vector2, r: float) -> bool:
+	return p.y < Rise.Z_START + 5.0 and _new_plots.any(func(f: Array) -> bool: return _off_plot(p, f[0], f[1], f[2]) < r * 0.6)
 
 
 ## ... or where the Grey Goose shoots?
@@ -1911,11 +1986,11 @@ func _no_planting(x: float, z: float, most: float) -> bool:
 		var was := ground.before_plots(x, z)
 		return was.x > most or was.y > 1.1
 	if not _built_over(p, 11.0):
-		return ground._cell(ground.flat, x, z) > most or ground.relief(x, z) > 1.1
+		return ground._cell(ground.flat, x, z) > most or ground.old_relief(x, z) > 1.1
 	# beside a grown house: as flat as its old plot and the street would make it
 	var x0 := floorf(x)
 	var z0 := floorf(z)
-	return in_court(p, 11.0) and ground.relief(x, z) > 1.1 or lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
+	return in_court(p, 11.0) and ground.old_relief(x, z) > 1.1 or lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
 
 
 func _flat_before(x: float, z: float) -> float:
@@ -1932,6 +2007,7 @@ func _flat_before(x: float, z: float) -> float:
 
 func _build_nature() -> void:
 	var now := footprints
+	_new_plots = now.filter(func(f: Array) -> bool: return not f in _built_before)
 	footprints = _plots_before()
 	var spare := TownMesh.new()
 	spare.plants = []
@@ -1965,7 +2041,7 @@ func _build_nature() -> void:
 			kind = "blossom" if _rng.randf() < 0.6 else "oak"
 		elif absf(x) > 200:
 			kind = "pine" if _rng.randf() < 0.5 else "autumn"
-		TownProps.tree(spare if _taken(p, 4.0) else tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
+		TownProps.tree(spare if _taken(p, 4.0) or Rise.heath(x, z) > 0.35 else tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
 	await load("res://scripts/outpost/town/wood_edge.gd").grow(self, tm, placed, spare)
 	# bushes, flowers, rocks, mushrooms
 	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
@@ -2187,7 +2263,7 @@ func _build_markers() -> void:
 			_marker(root, k, v[0], group, v[1])
 		else:
 			_marker(root, k, v, group)
-	_marker(root, "TourWallGate", Vector3(0, 0, RING_ROAD_Z + 12), "tour_stops")
+	_marker(root, "TourWallGate", Vector3(0, _gy(0, RING_ROAD_Z + 12), RING_ROAD_Z + 12), "tour_stops")
 
 
 func _marker(root: Node3D, name: String, pos: Vector3, group: String, yaw: float = 0.0) -> void:

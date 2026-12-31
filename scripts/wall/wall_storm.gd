@@ -33,14 +33,15 @@ func setup(p_shape: WallShape) -> void:
 
 func _ready() -> void:
 	var h := shape.height
-	var ends := shape.bend(shape.half_extent)
-	var lo := Vector3(-shape.half_extent, h * (0.3 if shape.crags else 0.56), ends - 230.0)
-	var hi := Vector3(shape.half_extent, h * 1.2, 620.0)
+	var far := minf(shape.half_extent, shape.flat_half + shape.corner)      # past a sharp corner there is no bank
+	var ends := shape.bend(far)
+	var lo := Vector3(-far, h * (0.3 if shape.crags else 0.56), ends - 230.0)
+	var hi := Vector3(far, h * 1.2, 620.0)
 	_mat = ShaderMaterial.new()
 	_mat.shader = SH_STORM
 	_mat.render_priority = -10   # everything else see-through is in front of it
-	var params := {"noise_tex": NOISE, "table": _table(), "box_min": lo, "box_max": hi, "crest": h,
-		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent, "end_fade": 0.8}
+	var params := {"noise_tex": NOISE, "table": _table(far), "box_min": lo, "box_max": hi, "crest": h,
+		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": far, "corner": shape.corner, "end_fade": 0.8}
 	if shape.crags:
 		# Seen from the land beyond, against a light sky and over kilometres:
 		# soft skins, rain hanging from the belly, and ends that thin away.
@@ -114,13 +115,13 @@ static func ribbon(sh: WallShape, x0: float, x1: float, step: float, y0: float, 
 
 ## What changes along the Wall: how far the rock leans, how low the bank sags
 ## and how far out it swells. One row of pixels for the shader.
-func _table() -> ImageTexture:
+func _table(far: float) -> ImageTexture:
 	var n := FastNoiseLite.new()
 	n.seed = shape.seed * 13 + 3
 	n.frequency = 1.0 / 380.0
-	var img := Image.create(256, 1, false, Image.FORMAT_RGBF)
-	for i in 256:
-		var x := (float(i) / 255.0 * 2.0 - 1.0) * shape.half_extent
+	var img := Image.create(512, 1, false, Image.FORMAT_RGBF)
+	for i in 512:
+		var x := (float(i) / 511.0 * 2.0 - 1.0) * far
 		var prow := shape.lean(x, shape.height) / maxf(shape.overhang, 1.0)
 		img.set_pixel(i, 0, Color(prow, clampf(0.5 + n.get_noise_1d(x) * 0.9, 0.0, 1.0), clampf(0.5 + n.get_noise_1d(x + 9000.0) * 0.9, 0.0, 1.0)))
 	return ImageTexture.create_from_image(img)
@@ -200,6 +201,9 @@ func strike() -> void:
 	var x := _rng.randf_range(-700.0, 700.0)
 	if _rng.randf() < 0.45:
 		x = _rng.randf_range(-260.0, 260.0)   # often right over the outpost
+	var cam := get_viewport().get_camera_3d()
+	if cam and not shape.crags:      # wherever along the outpost you are
+		x += clampf(to_local(cam.global_position).x, -1600.0, 1600.0)
 	var top_y := shape.height * _rng.randf_range(1.15, 1.3)
 	var hit_y := shape.crest(x) * _rng.randf_range(0.72, 0.95)
 	var out := _rng.randf_range(15.0, 80.0)

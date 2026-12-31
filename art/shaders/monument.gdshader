@@ -18,6 +18,7 @@ uniform float bed_size = 1.6;     // metres
 uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light caught in the lowest creases
 uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-coloured crusts on old stone
 uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark cracks
+uniform float form : hint_range(0.0, 1.0) = 0.0;               // a soft light from the open side, for what always stands with its back to the sun
 uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
 uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
@@ -109,6 +110,7 @@ void fragment() {
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
+	c *= mix(vec3(1.0), (0.42 + 1.30 * smoothstep(-0.55, 0.95, dot(n, vec3(-0.50, 0.62, 0.60)))) * vec3(1.15, 1.0, 0.82), form);
 	ALBEDO = c;
 	METALLIC = shine * (1.0 - d);
 	ROUGHNESS = mix(rough, 0.95, d);

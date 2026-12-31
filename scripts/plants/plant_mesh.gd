@@ -309,7 +309,15 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 			var at := Vector3(0, h * lerpf(float(sp.low), 0.95, f) + 0.35 * r, 0) + lean * f
 			_card(leaf, at, (out + Vector3.DOWN * 0.42).normalized(), r, r * 1.5, rng.randf_range(-0.3, 0.3), centre, 0.0, 0.12, 0.0, sp, level, SPRUCE, true)
 		return
-	var step := 1 if level == 0 else 2
+	var step := 1
+	if level == 1:
+		# The middle distance keeps every whorl, and the outline the far shape has: with every
+		# other whorl alone a spruce 40 to 130 m off was a bare pole with a few shelves on it.
+		for k in 2:
+			var a := PI * k / 2.0 + rng.randf() * 0.3
+			var w := Vector3(cos(a), 0, sin(a)) * float(sp.reach) * 0.92
+			var y0: float = h * float(sp.low) - 0.3
+			_quad(leaf, Vector3(0, y0, 0) - w, Vector3(0, y0, 0) + w, Vector3(0, h * 1.0, 0) + lean - w, Vector3(0, h * 1.0, 0) + lean + w, centre, 0.0, 0.12, 0.0, 0, CONIFER, 0.9)
 	for i in range(0, whorls, step):
 		var f := float(i) / (whorls - 1)
 		var y := h * lerpf(sp.low, 0.95, pow(f, 0.9))

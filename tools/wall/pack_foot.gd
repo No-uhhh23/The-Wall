@@ -11,9 +11,13 @@ func _initialize() -> void:
 	var dir := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(OUT)
 	var all := 0
-	for k in 14:
-		var high := k >= 8
-		var f := FileAccess.open(dir.path_join("high_%d.bin" % (k - 8) if high else "foot_%d.bin" % k), FileAccess.READ)
+	var wing := OS.get_cmdline_user_args().size() > 1      # any second word: the wings
+	var low := 20 if wing else 8
+	var out := "res://scripts/wall/wings/" if wing else OUT
+	DirAccess.make_dir_recursive_absolute(out)
+	for k in low + (8 if wing else 6):
+		var high := k >= low
+		var f := FileAccess.open(dir.path_join(("wing_" if wing else "") + ("high_%d.bin" % (k - low) if high else "foot_%d.bin" % k)), FileAccess.READ)
 		var n := f.get_32()
 		var t := f.get_32()
 		var pos := f.get_buffer(n * 12).to_vector3_array()
@@ -45,7 +49,7 @@ func _initialize() -> void:
 		mesh.set_meta("solid", strips.keys().map(func(s: int) -> Array: return [s * 24.0 + 12.0, strips[s]]))
 		if not high:
 			mesh.set_meta("shade", _shade(im, pos, norm, t))
-		ResourceSaver.save(mesh, OUT + ("high_%d.res" % (k - 8) if high else "%d.res" % k), ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(mesh, out + ("high_%d.res" % (k - low) if high else "%d.res" % k), ResourceSaver.FLAG_COMPRESS)
 		all += t
 		print(k, ": ", t, " triangles, coarser ones ", range(im.get_surface_lod_count(0)).map(func(i: int) -> int: return im.get_surface_lod_indices(0, i).size() / 3))
 	print("packed ", all)

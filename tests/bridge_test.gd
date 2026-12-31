@@ -21,11 +21,11 @@ func _initialize() -> void:
 			for s: float in [-1.0, 0.0, 1.0]:
 				var p: Vector2 = end + side * s
 				var drop: float = town.ground.height(end.x, end.y) - town.ground.height(p.x, p.y)
-				if absf(drop) > 0.12 or town.ground.height(p.x, p.y) < TownGround.WATER_Y + 0.3:
+				if absf(drop) > 0.12 or town.ground.height(p.x, p.y) < town.ground.water_y((a.x + b.x) / 2, (a.y + b.y) / 2) + 0.3:
 					bad += 1
 					print("  corner %s of the bridge at %s is %.2f m below the road" % [p, (a + b) / 2, drop])
 		var mid := (a + b) / 2
-		if town.ground.height(mid.x, mid.y) > TownGround.WATER_Y - 0.5:
+		if town.ground.height(mid.x, mid.y) > town.ground.water_y(mid.x, mid.y) - 0.5:
 			bad += 1
 			print("  no water under the bridge at ", mid)
 	print("RESULT %d bridges, %d faults" % [town.bridges.size(), bad])
