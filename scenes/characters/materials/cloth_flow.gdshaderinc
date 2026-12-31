@@ -120,6 +120,8 @@ vec3 ride_surface(int slot, bool cape, float u, float w, out vec3 du, out vec3 d
 	vec4 su = ride_slope(u - float(iu));
 	vec4 cw = ride_spline(y - float(iw));
 	vec4 sw = ride_slope(y - float(iw));
+	int open = cape ? 99 : int(ride_info(slot, 11).x + 0.5);
+	bool left = u - floor(u / 16.0) * 16.0 < 8.0;
 	vec4 p = vec4(0.0);
 	du = vec3(0.0);
 	dw = vec3(0.0);
@@ -130,7 +132,16 @@ vec3 ride_surface(int slot, bool cape, float u, float w, out vec3 du, out vec3 d
 		for (int c = 0; c < 4; c++) {
 			int col = iu + c - 1;
 			col = cape ? clamp(col, 0, wide - 1) : (col + wide) % wide;
-			vec4 q = texelFetch(ride_net, ivec2(col, row), 0);
+			vec4 q;
+			if (row - top >= open && (left ? col >= 8 && col < 11 : col <= 8 && col > 5)) {
+				// beyond the edge of a coat that is open in front: straight on from its own side
+				vec4 e = texelFetch(ride_net, ivec2(left ? 7 : 9, row), 0);
+				vec4 f = texelFetch(ride_net, ivec2(left ? 6 : 10, row), 0);
+				q = e + (e - f) * float(left ? col - 7 : 9 - col);
+				q.w = e.w;
+			} else {
+				q = texelFetch(ride_net, ivec2(col, row), 0);
+			}
 			along += q * cu[c];
 			across += q.xyz * su[c];
 		}

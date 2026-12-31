@@ -262,6 +262,10 @@ func _cut(mesh: ArrayMesh, d: Dictionary) -> Dictionary:
 				var c := posmod(roundi(atan2(p.x, p.z) / TAU * Cloth.ROUND), Cloth.ROUND)
 				var r := clampi(roundi(-p.y / long * (Cloth.ROWS - 1)), 0, Cloth.ROWS - 1)
 				wide[r * Cloth.ROUND + c] = maxf(wide[r * Cloth.ROUND + c], Vector2(p.x, p.z).length())
+			var open := Cloth.ROWS          # from this row down it is cut open in front
+			while open > 1 and wide[(open - 1) * Cloth.ROUND + Cloth.ROUND / 2] <= 0.0:
+				open -= 1
+			out["open"] = open
 			var whole := 0
 			for c in Cloth.ROUND:
 				whole += int(wide[(Cloth.ROWS - 2) * Cloth.ROUND + c] > 0.0)
@@ -272,7 +276,7 @@ func _cut(mesh: ArrayMesh, d: Dictionary) -> Dictionary:
 						wide[k] = wide[k - Cloth.ROUND] * 1.06 if r > 0 else 0.15
 			out["skirt"] = wide
 			out["long"] = long
-			print("%s skirt %.2f m, hem %.2f side %.2f back, %d of %d columns" % [mesh.resource_path.get_file(), long, wide[(Cloth.ROWS - 1) * Cloth.ROUND + Cloth.ROUND / 4], wide[(Cloth.ROWS - 1) * Cloth.ROUND], whole, Cloth.ROUND])
+			print("%s skirt %.2f m, hem %.2f side %.2f back, %d of %d columns, open from row %d" % [mesh.resource_path.get_file(), long, wide[(Cloth.ROWS - 1) * Cloth.ROUND + Cloth.ROUND / 4], wide[(Cloth.ROWS - 1) * Cloth.ROUND], whole, Cloth.ROUND, open])
 	if cape.size() > 0:
 		var top := -9.0
 		var low := 9.0

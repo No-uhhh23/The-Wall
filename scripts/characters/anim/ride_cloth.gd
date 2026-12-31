@@ -96,6 +96,7 @@ var _shown_owed := 0.0
 var _body_now := Transform3D()
 var _lap := Vector3.ZERO               # between the hip joints, and which way right is
 var _right := Vector3.RIGHT
+var _open := ROWS                      # from this row down a coat is cut open in front: column 8 is only air there
 var _fore := Vector3.FORWARD
 var _body := Transform3D()             # the mount's trunk in the travelling frame
 var _body_in := Transform3D()
@@ -220,10 +221,12 @@ func _dress() -> void:
 	_wide = PackedFloat32Array()
 	_cut = PackedVector3Array()
 	_long = 0.0
+	_open = ROWS
 	_shape = Vector4.ZERO
 	if not best.is_empty():
 		_wide = best.skirt
 		_long = best.long
+		_open = best.get("open", ROWS)
 		_down.resize(_wide.size())
 		_along.resize(_wide.size())
 		for i in _wide.size():
@@ -425,6 +428,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 	var fall := pull * STEP * STEP
 	var blow := air.length()
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
+	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
+	var reach_on := maxf(full, 0.5 * calm if _open < ROWS - 1 else 0.0)      # at speed a coat streams back off the thighs
 	for i in range(ROUND, n):
 		var c := i % ROUND
 		var p := skirt[i]
@@ -446,6 +451,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
 		var aside := sin(a) * _wide[i] * tall * (0.75 if cos(a) < 0.0 else 0.55)
+		if row >= _open and fore > 0.0 and c != ROUND / 2:
+			aside = signf(aside) * maxf(absf(aside), 0.17 * tall * calm)      # an open coat falls to both sides of the pommel
 		var off := aside - (p - _lap).dot(_right)
 		if off * signf(aside) > 0.0 or c % (ROUND / 2) == 0:
 			p += _right * off * (0.16 if cos(a) < 0.0 else 0.06)
@@ -453,8 +460,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			p.y = minf(p.y, _lap.y + 0.10 * tall)
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
-		var least := (0.10 + (0.02 + 0.03 * full if fore > 0.0 else 0.05) * row) * tall * smoothstep(0.3, 0.75, absf(fore))
-		if ahead < least:
+		var least := (0.10 + 0.05 * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		if ahead < least and (fore < 0.0 or reach_on > 0.0):
 			p += _fore * signf(fore) * (least - ahead) * 0.3
 		skirt[i] = p
 	var touched := PackedByteArray()
@@ -479,7 +486,9 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			d = skirt[j] - p
 			l = d.length()
 			want = _along[i] * tall
-			if l > want or l < want * 0.50:
+			if i / ROUND >= _open and (i % ROUND == ROUND / 2 or i % ROUND == ROUND / 2 - 1):
+				pass                        # the two edges of an open coat go their own ways
+			elif l > want or l < want * 0.50:
 				var fix := d * ((l - clampf(l, want * 0.50, want)) / maxf(l, 1e-4) * 0.5)
 				p += fix
 				skirt[j] -= fix
@@ -695,7 +704,10 @@ func _draw(S: Transform3D, C: Transform3D, hang: Transform3D, f: float) -> void:
 			var here := a[i].lerp(b[i], f)
 			if i < n - ROUND:       # and bends round a knee, not over an edge
 				here = here * 0.6 + ((b[i - ROUND] if i >= ROUND * 2 else hang * _rest(c) - on) + b[i + ROUND]) * 0.2
-			q = here * 0.6 + (b[i + 1 if c < ROUND - 1 else i + 1 - ROUND] + b[i - 1 if c > 0 else i - 1 + ROUND]) * 0.2 + on * FOLLOW[i / ROUND]
+			if i / ROUND >= _open and absi(c - ROUND / 2) < 2:
+				q = here + on * FOLLOW[i / ROUND]
+			else:
+				q = here * 0.6 + (b[i + 1 if c < ROUND - 1 else i + 1 - ROUND] + b[i - 1 if c > 0 else i - 1 + ROUND]) * 0.2 + on * FOLLOW[i / ROUND]
 		q = to * q
 		_texels[o] = q.x
 		_texels[o + 1] = q.y
@@ -728,6 +740,7 @@ func _draw(S: Transform3D, C: Transform3D, hang: Transform3D, f: float) -> void:
 	var ring := Transform3D(Basis(), Vector3(0, DEEP, 0) - (_back.seat as Vector3)) * _body_now.affine_inverse()
 	_rows(o + 4, ring * S)
 	_rows(o + 16, ring * C)
+	_put(o + 44, Vector4(_open, 0, 0, 0))
 	_put(o + 28, _shape)
 	var d: Dictionary = CharacterLook.DIMS[_look.sex]
 	_rows(o + 32, Transform3D(Basis(), Vector3(0, float(d.hip_y) + float(d.spine_y) + float(d.chest_y), 0)) * C.affine_inverse() * S)
