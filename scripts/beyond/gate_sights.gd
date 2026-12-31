@@ -124,6 +124,37 @@ const OWN := {
 		["place_leviathan_skull", 79.0, -15.0, 7.4, 14.0, Vector2(6, 14), 0.07, 0.0, true]],
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
+	# One who lay down on the plain and was grown over. The hill breathes.
+	&"verdant_gate": [["wonder_sleeper", 176.0, -4.0, 54.0, -10.0, Vector2.ZERO, 0.0, -37.0, true],
+		["wonder_split_oak", 540.0, 190.0, 95.0, 30.0, Vector2(2, 3), 0.0, -46.0, true],      # and a tree nobody has reached
+		["wonder_onlooker0", 34.0, -13.0, 4.2, 12.0, Vector2(2, -3), 0.05, 0.0, true],
+		["wonder_onlooker2", 40.0, 15.0, 5.0, -24.0, Vector2(4, 4), 0.07, 0.0, true],
+		["giant_hand", 92.0, 34.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true],
+		["wonder_onlooker3", 27.0, 9.0, 1.6, 75.0, Vector2(-4, 5), 0.05, 0.0, true]],
+	# A troll as tall as the oaks has smelled whoever came through.
+	&"old_root_grove": [["wonder_moss_troll", 90.0, 6.0, 23.0, -44.0, Vector2.ZERO, 0.0, -5.0, true],
+		["far_beast_skull", 172.0, -78.0, 9.0, 30.0, Vector2(8, 4), 0.20, 0.0, true],
+		["wonder_onlooker1", 46.0, -14.0, 2.6, 150.0, Vector2(0, 2), 0.03, 0.0, true],
+		["wonder_onlooker3", 54.0, -9.0, 2.3, 165.0, Vector2(0, -2), 0.03, 0.0, true],
+		["wonder_onlooker2", 48.0, 15.0, 2.8, 200.0, Vector2(2, 0), 0.03, 0.0, true]],
+	# A horse as tall as a tower, burnt black, still trying to climb out of the fire; the people of cinder walk the other way.
+	&"ashen_verge": [["wonder_fire_horse", 116.0, 20.0, 42.0, 30.0, Vector2.ZERO, 0.0, -35.0, true],
+		["place_ash_kneel", 470.0, 150.0, 74.0, -14.0, Vector2(6, 0), 0.0, -22.0, true],
+		["place_ash_trudge", 24.0, 6.6, 1.7, 8.0, Vector2(4, 0), 0.05, 0.0],
+		["place_ash_child", 25.5, 8.2, 1.7, -6.0, Vector2.ZERO, 0.05, 0.0],
+		["place_ash_carry", 30.0, 7.0, 1.7, 14.0, Vector2(3, 2), 0.05, 0.0],
+		["place_ash_back", 35.0, 8.4, 1.7, 0.0, Vector2(0, 3), 0.05, 0.0],
+		["place_ash_staff", 40.0, 6.8, 1.7, -9.0, Vector2(5, 0), 0.05, 0.0],
+		["place_ash_ahead", 46.0, 8.6, 1.7, 5.0, Vector2(2, -2), 0.05, 0.0],
+		["place_ash_shield", 53.0, 7.2, 1.7, 0.0, Vector2(4, 0), 0.05, 0.0]],
+	# A lion the size of a mesa, the serpent still under its paw.
+	&"sunscar_mesa": [["wonder_sand_lion", 104.0, 4.0, 23.0, 18.0, Vector2(2, -2), 0.0, -7.5, true],
+		["giant_head", 330.0, 150.0, 34.0, -30.0, Vector2(10, -14), 0.0, 24.0, true],
+		["place_leviathan_skull", 60.0, 31.0, 6.0, 328.0, Vector2(2, -5), 0.06, 0.0, true],
+		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
+		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
+		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
+		["wonder_link", 34.0, -11.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
 	&"frostpeak_ledge": [["wonder_frost_mammoth", 126.0, 10.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
@@ -134,7 +165,7 @@ const OWN := {
 		["wonder_onlooker0", 52.0, -12.0, 2.6, 24.0, Vector2(2, 3), 0.05, 0.0, true],      # they came to see it, and stayed
 		["wonder_onlooker3", 56.0, -6.5, 2.9, 10.0, Vector2(3, -3), 0.05, 0.0, true],
 		["wonder_onlooker1", 60.0, 5.0, 2.5, -20.0, Vector2(0, 2), 0.05, 0.0, true]],
-	&"stonehorn_rise": [["wonder_forge_king", 121.0, -35.0, 31.0, 10.0, Vector2.ZERO, -0.10, 0.0, true],
+	&"stonehorn_rise": [["wonder_forge_king", 121.0, -35.0, 31.0, 34.0, Vector2.ZERO, -0.10, 0.0, true],
 		["place_door_frame", 640.0, 150.0, 118.0, -8.0, Vector2(2, 3), 0.0, -26.0, true],
 		["rim_buttress", 176.0, -108.0, 2.0, -70.0, Vector2(2, 3), 0.0, 20.0, true],
 		["rim_buttress", 222.0, -62.0, 2.3, -64.0, Vector2(-2, 3), 0.0, 26.0, true],
@@ -477,6 +508,17 @@ static func _material(what: String, region: String) -> Material:
 				fallen.set_shader_parameter(k[0], k[1])
 			_stones["scree"] = fallen
 		return _stones["scree"]
+	if what in ["wonder_sleeper", "wonder_moss_troll", "wonder_sand_lion"]:
+		if not _stones.has(what):
+			var skin: ShaderMaterial = stone(region).duplicate()
+			var of: Array = {
+				"wonder_sleeper": [["base", Color(0.46, 0.45, 0.38)], ["band", Color(0.34, 0.35, 0.27)], ["deep", Color(0.03, 0.045, 0.02)], ["dust", Color(0.20, 0.29, 0.08)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.5], ["buried", 7.0], ["rock", 0.5], ["rock_size", Vector2(30.0, 7.0)], ["cracked", 0.4], ["weathered", 0.8], ["breath", 1.0]],
+				"wonder_moss_troll": [["base", Color(0.25, 0.23, 0.18)], ["band", Color(0.17, 0.16, 0.12)], ["deep", Color(0.012, 0.018, 0.010)], ["dust", Color(0.13, 0.21, 0.06)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.4], ["buried", 1.0], ["rock", 0.8], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
+				"wonder_sand_lion": [["base", Color(0.70, 0.47, 0.28)], ["band", Color(0.52, 0.29, 0.17)], ["deep", Color(0.10, 0.04, 0.02)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.8], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.6], ["rock_size", Vector2(22.0, 5.5)], ["cracked", 0.6], ["weathered", 0.8]]}[what]
+			for k: Array in of:
+				skin.set_shader_parameter(k[0], k[1])
+			_stones[what] = skin
+		return _stones[what]
 	if what == "wonder_frost_mammoth":      # old bone under rime, snow lying on whatever looks up
 		if not _stones.has("bone"):
 			var bone: ShaderMaterial = stone("frost").duplicate()
@@ -528,7 +570,7 @@ static func _material(what: String, region: String) -> Material:
 				isle.set_shader_parameter(k[0], k[1])
 			_stones["isle"] = isle
 		return _stones["isle"]
-	if region == "ashen" and what in ["place_ash_kneel", "giant_hand", "giant_head"]:      # they burned, and are not quite out
+	if region == "ashen" and what in ["place_ash_kneel", "giant_hand", "giant_head", "wonder_fire_horse"]:      # they burned, and are not quite out
 		if not _stones.has("burnt"):
 			var burnt: ShaderMaterial = stone("ashen").duplicate()
 			burnt.set_shader_parameter("embers", 1.0)
@@ -575,6 +617,8 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		_pour_metal(pieces, gen, spawn)
 	if spawn == &"frostpeak_ledge":
 		_cold_heart(pieces)
+	if OWN.has(spawn) and not pieces.is_empty():
+		_inner_light(pieces[0][0], pieces[0][1])
 	if spawn == &"glasswind_steppe":
 		_pour_river(pieces, gen)
 		await _druses(_river(gen, 1.5), gen)
@@ -687,6 +731,49 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 	mi.visibility_range_end = maxf(650.0, size * 14.0)
 	add_child(mi, true)
 	return g
+
+
+## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
+const INNER := {
+	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.040, Color(0.72, 1.0, 0.30), 1.6, false], [Vector3(-0.492, 1.616, -0.290), 0.040, Color(0.72, 1.0, 0.30), 1.6, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.35, 0.75, 0.42), 0.20, true]],
+		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 10.0],
+	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.09, Color(1.0, 0.36, 0.08), 0.9, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true]],
+		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
+	"wonder_sleeper": [[[Vector3(0.3, 0.05, -0.75), 1.0, Color(0.95, 0.92, 0.66), 0.16, true], [Vector3(-0.8, 0.04, -0.7), 0.9, Color(0.95, 0.92, 0.66), 0.14, true]],
+		[[Vector3(0.72, 0.62, -0.62), 0.6, Color(1.0, 0.90, 0.62), 2.5]], Color(1.0, 0.82, 0.55), 18.0],
+	"wonder_sand_lion": [[[Vector3(-0.9, 0.10, -0.7), 1.2, Color(1.0, 0.72, 0.42), 0.22, true]],
+		[[Vector3(-1.0, 0.45, -0.9), 1.1, Color(1.0, 0.66, 0.36), 3.0]], Color(1.0, 0.70, 0.40), 20.0],
+}
+
+func _inner_light(what: String, it: Transform3D) -> void:
+	if not INNER.has(what):
+		return
+	var size := it.basis.x.length()
+	for g: Array in INNER[what][0]:
+		_gleam(it * (g[0] as Vector3), size * float(g[1]), g[2], g[3], g[4])
+	for l: Array in INNER[what][1]:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = l[2]
+		lamp.position = it * (l[0] as Vector3)
+		lamp.omni_range = float(l[1]) * size
+		lamp.omni_attenuation = 0.8
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 300.0
+		lamp.distance_fade_length = 80.0
+		add_child(lamp)
+		_by_hour.append([lamp, float(l[3]), float(l[3]) * 1.8])
+	var low := SpotLight3D.new()      # the low sun rakes over the carving
+	low.light_color = INNER[what][2]
+	low.spot_range = size * 5.5
+	low.spot_attenuation = 0.3
+	low.spot_angle = 26.0
+	low.spot_angle_attenuation = 1.4
+	low.light_specular = 0.2
+	low.distance_fade_enabled = true
+	low.distance_fade_begin = 300.0
+	add_child(low)
+	low.look_at_from_position(it * Vector3(-2.4, 1.9, -2.2), it * Vector3(0, 0.8, 0))
+	_by_hour.append([low, float(INNER[what][3]), 0.0])
 
 
 ## What still burns between the mammoth's ribs: a blue fire that gives no warmth. It lights the ice on every bone from within.

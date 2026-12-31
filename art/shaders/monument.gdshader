@@ -25,6 +25,7 @@ uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimme
 uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her own units, 2 tall, front -z): wet where the light runs, moss in the damp
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform float molten : hint_range(0.0, 1.0) = 0.0;           // the smith king (his own units, front -z): his beard is running metal
+uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 // Real rock (photo scans, the cave's own: tools/cave/textures.py) over it at two sizes: great fractures to be seen from afar, grain for close by.
@@ -43,6 +44,10 @@ varying float v_ground;
 void vertex() {
 	if (tears > 0.0 && IN_SHADOW_PASS) {
 		VERTEX -= NORMAL * 0.006;      // she casts a slightly leaner shadow, or its coarse edge breaks the light along her folds into specks
+	}
+	if (breath > 0.0) {
+		vec3 from = (VERTEX - vec3(0.42, 0.45, -0.1)) / vec3(0.42, 0.35, 0.40);
+		VERTEX += vec3(0.0, 0.016, -0.010) * breath * exp(-dot(from, from)) * (0.5 + 0.5 * sin(TIME * 0.75));
 	}
 	VERTEX.x *= 1.0 - taper * 0.42 * (1.0 - smoothstep(0.0, 1.6, VERTEX.y));
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

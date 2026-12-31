@@ -138,21 +138,62 @@ def done(P, I):
     N = normals(P, I); return P, N, I, hollows(P, I, N)
 
 
+def feather(root, along, side, up, long, wide, rng, cut=1.):
+    """One feather of stone: a cupped blade with a quill down its middle, closed all round. `cut` below 1: its end is broken off."""
+    ts = np.linspace(0, cut, 9); us = np.array([-1., -.55, -.09, 0., .09, .55, 1.]); V = []
+    for back in (0, 1):
+        for t in ts:
+            w = wide * min(1., (t / .16) ** .5 if t < .16 else 1.) * (1 - max(0., (t - .62) / .38) ** 2.2 * .92)
+            for u in us:
+                h = wide * (.34 * (1 - u * u) + (.20 if u == 0 else 0)) * (1 - .4 * t) - long * .10 * t * t - back * wide * .16
+                notch = .012 * np.sin(u * 9 + t * 23) * (abs(u) == 1)
+                V.append(root + along * (t * long) + side * (u * w * (1 + notch * 6)) + up * h)
+    V = np.array(V); n = len(us); m = len(ts); J = []
+    for i in range(m - 1):
+        for j in range(n - 1):
+            q = i * n + j; J += [(q, q + n, q + 1), (q + 1, q + n, q + n + 1)]; q += n * m; J += [(q, q + 1, q + n), (q + 1, q + n + 1, q + n)]
+    rim = [i * n for i in range(m)] + [(m - 1) * n + j for j in range(1, n)] + [i * n + n - 1 for i in range(m - 2, -1, -1)] + list(range(n - 2, 0, -1))
+    for k, q in enumerate(rim): r = rim[(k + 1) % len(rim)]; J += [(q, q + n * m, r), (r, q + n * m, r + n * m)]
+    return V, np.array(J)
+
+
+def feathers(P, wing):
+    """Rows of them over the front of both wings, small ones above, long quills below that reach past the wing's edge. Some are gone, some broken."""
+    rng = np.random.default_rng(3); W = P[wing > .5]; out = []
+    edge = {1: ([.20, .34, .50, .62, .74, .80], [1.50, 1.80, 2.10, 2.16, 1.98, 1.70]), -1: ([.20, .34, .50, .68, .80, .86], [1.50, 1.66, 1.88, 1.98, 1.88, 1.66])}
+    def face(x, y):
+        d = np.hypot(W[:, 0] - x, W[:, 1] - y); k = d < .07
+        return np.percentile(W[k, 2], 90) if k.any() else W[d.argmin(), 2]
+    for s in (1, -1):
+        for row, (down, long, wide, count) in enumerate(((1.02, .56, .054, 11), (.70, .62, .052, 13), (.42, .46, .046, 14), (.22, .32, .040, 16), (.08, .22, .034, 18), (-.02, .15, .028, 20))):
+            for i in range(count):
+                t = (i + .5 * (row % 2) + .25) / count; x = .23 + t * .57; top = np.interp(x, *edge[s])
+                if rng.random() < .05: continue
+                a = -.10 + .46 * t ** 1.4 + rng.normal(0, .035); y = top - down * (.62 + .38 * (top - .55) / 1.5) + rng.normal(0, .010)
+                L = long * (.72 + .42 * t) * rng.uniform(.93, 1.07); d = np.array([s * np.sin(a), -np.cos(a), 0.])
+                z0 = face(s * x, y) + .004 + .0085 * row; e = np.array([s * x, y, 0]) + d * L * .8; z1 = face(e[0], e[1]) + .002 + .0075 * row
+                d[2] = np.clip((z1 - z0) / (L * .8), -.5, .5); d /= np.linalg.norm(d); side = np.cross([0, 0, 1.], d); side /= np.linalg.norm(side); up = np.cross(d, side); up *= np.sign(up[2])
+                out.append(feather(np.array([s * x, y, z0]), d, side, up, L, wide * rng.uniform(.92, 1.1), rng, rng.uniform(.5, .85) if rng.random() < .09 else 1.))
+    return join(*out)
+
+
 def weeper():
     """The mourner before the first gate: her wings drawn out wide, the broken sun behind her head. (Tomb angel, scanned by noe-3d.at.)"""
     P, I = stand("15edd1e0e422482586dd4dd4aebe8d55", .298)
     side = np.sign(P[:, 0]); x = np.abs(P[:, 0])
     wing = ss(.17, .33, x) * ss(.02, -.10, P[:, 2] + .10 * ss(1.3, .8, P[:, 1])) * ss(.44, .62, P[:, 1])
-    P[:, 2] += (P[:, 2] - smooth(P, I, 40)[:, 2]) * 1.5 * wing                                          # her feathers carved deeper, since they are drawn wide
+    P[:, 2] += (P[:, 2] - smooth(P, I, 40)[:, 2]) * .6 * wing                                          # her feathers carved deeper, since they are drawn wide
     P[:, 0] += side * (x - .17) * .85 * wing
     up = P[:, 1] - 1.25; P[:, 1] += np.where(up > 0, up * .45, up * .30) * wing
+    P[:, 2] -= .07 * wing * ss(1.05, .75, P[:, 1])
+    plumes = feathers(P, wing)
     # Her head turned to whoever comes from the gate, and bowed lower.
     w = ss(1.46, 1.66, P[:, 1]) * ss(.27, .20, np.abs(P[:, 0] + .02)) * ss(-.02, .06, P[:, 2] + .25 * ss(1.55, 1.75, P[:, 1])); mid = np.array([-.015, 1.60, .13])
-    a, b = .40 * w, .20 * w; Q = P - mid
+    a, b = .40 * w, .40 * w; Q = P - mid
     Q[:, 1], Q[:, 2] = Q[:, 1] * np.cos(b) - Q[:, 2] * np.sin(b), Q[:, 1] * np.sin(b) + Q[:, 2] * np.cos(b)
     Q[:, 0], Q[:, 2] = Q[:, 0] * np.cos(a) + Q[:, 2] * np.sin(a), -Q[:, 0] * np.sin(a) + Q[:, 2] * np.cos(a)
     P = Q + mid
-    return done(*join((P, I), crown((-.02, 1.76, .02), .16, 1.)))
+    return done(*join((P, I), crown((-.02, 1.76, .02), .16, 1.), plumes))
 
 
 def king_iron(h=.0075):
@@ -241,7 +282,46 @@ def moss_troll():
     return done(*join((P, I), icicles(P, I, 340, 7, .10, .42, .045, hips, face=-.05), icicles(P, I, 420, 8, .06, .36, .035, all_over)))
 
 
-ALL = {"moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
+def sleeper():
+    """Verdant vale: a giant who lay down in the grass and was grown over. A hill now, almost.
+    (Sleeping Ariadne, scanned by davide100.)"""
+    P, I = stand("4fec8a5871284a21a44c202ac97a433b", .17, tall=1.)
+    return done(P, I)
+
+
+def sand_lion():
+    """Sunscar: a lion the size of a mesa, holding down the serpent it was carved to hold; the desert has it to the elbows.
+    (Lion au serpent, A.-L. Barye 1833, scanned by Rigsters.)"""
+    P, I = stand("d5e6b6a11da646f68a5fcba661dcae99", .125)
+    return done(P, I)
+
+
+def fire_horse():
+    """Ashen lands: a horse as tall as a tower rearing out of the lava, black crust with the fire still in it; whoever held its reins burnt with it.
+    (Rossbaendiger, a Viennese horse tamer, scanned by noe-3d.at.)"""
+    P, I = stand("dd74015d1eec43d0a01ada66a8e2ff87", .10)
+    return done(P, I)
+
+
+def fen_toad():
+    """Mirefen: what everyone took for an island. It has not opened its eyes for a hundred years, they say, and it is not asleep.
+    (Fowler's toad, Model 11, Digital Life.)"""
+    P, I = weld(*read(fetch("268e8fe5175e49c38b632329337fd002")))
+    T = P[P[:, 1] > .08]; lo, hi = T.min(0), T.max(0); mid = (lo + hi) / 2                                  # the beast alone, without the sand it sat on
+    near = (np.hypot(P[:, 0] - mid[0], P[:, 2] - mid[2]) < .60 * max(hi[0] - lo[0], hi[2] - lo[2])) & (P[:, 1] > .022)
+    P, I = tidy(P, I[near[I].all(1)]); P = P - [mid[0], .022, mid[2]];
+    P = P * [-1, 1, -1]
+    P = P / P[:, 1].max()
+    # The scan could not see its throat: a sac of skin, drawn tight, folds along its lower edge, warts wherever they fit.
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 180, endpoint=False), np.linspace(.02, np.pi - .02, 110)); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3)
+    rng = np.random.default_rng(6); wart = rng.normal(size=(1500, 3)); wart /= np.linalg.norm(wart, axis=1)[:, None]; big = rng.uniform(.014, .040, 1500)
+    lift = sum(b * .55 * np.exp(-((d - w) ** 2).sum(1) / (b * b * .8)) for w, b in zip(wart, big)) - .020 * np.exp(-((d[:, 1] + .38 - .10 * np.sin(d[:, 0] * 2.3)) / .035) ** 2) - .014 * np.exp(-((d[:, 1] + .66 - .07 * np.sin(d[:, 0] * 3.1 + 1)) / .03) ** 2)
+    S = np.array([.12, .50, .42]) + d * (1 + lift)[:, None] * [.42, .34, .37]
+    k = np.arange(180 * 109).reshape(109, 180); r = np.roll(k, -1, 1); J = np.concatenate([np.stack([k, r, k + 180], -1).reshape(-1, 3), np.stack([r, r + 180, k + 180], -1).reshape(-1, 3)])
+    return done(*join((P, I), (S, J)))
+
+
+ALL = {"fen_toad": (fen_toad, 170000, 2600), "sleeper": (sleeper, 170000, 3000), "sand_lion": (sand_lion, 150000, 3000), "fire_horse": (fire_horse, 170000, 3000), "moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
 if __name__ == "__main__":
     sys.path.insert(0, '/tmp'); import glb
     from PIL import Image
