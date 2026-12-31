@@ -21,7 +21,7 @@ const Mist := preload("res://scripts/beyond/ground_mist.gd")
 ## ambient energy, and particle kinds with their share (0..1).
 const MOODS := {
 	B.VALE: {"fog": Color(0.50, 0.64, 0.86), "density": 0.00032, "horizon": Color(0.98, 0.82, 0.62),
-		"sun": Color(1.0, 0.90, 0.72), "sun_energy": 1.6, "ambient": 0.52, "fx": {"pollen": 0.6}},
+		"sun": Color(1.0, 0.90, 0.72), "sun_energy": 1.6, "ambient": 0.64, "fx": {"pollen": 0.6}},
 	B.DEEPWOOD: {"fog": Color(0.15, 0.30, 0.36), "density": 0.0016, "horizon": Color(0.66, 0.74, 0.56),
 		"sun": Color(1.00, 0.92, 0.66), "sun_energy": 1.35, "ambient": 0.64, "fx": {"fireflies": 0.7, "pollen": 0.3}},
 	B.FROSTPEAKS: {"fog": Color(0.52, 0.70, 0.96), "density": 0.0006, "horizon": Color(1.00, 0.86, 0.78),
