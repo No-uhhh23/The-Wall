@@ -29,7 +29,8 @@ void fragment() {
 	c *= 1.0 - 0.6 * crack * (1.0 - smoothstep(0.004, 0.014, px));
 	float saw = sn_noise(vec2((p.x + p.y * 0.35) * 190.0, p.y * 4.0));
 	c *= 0.93 + 0.14 * saw * (1.0 - smoothstep(0.002, 0.006, px));
-	c = mix(c, grey * (0.85 + 0.3 * saw), (0.15 + 0.45 * sn_hash(vec2(id, 5.0))) * smoothstep(0.3, 0.7, sn_fbm(p * 6.0 + id)));
+	c = mix(c, grey * (0.85 + 0.3 * saw), (0.35 + 0.55 * sn_hash(vec2(id, 5.0))) * smoothstep(0.2, 0.55, sn_fbm(p * 6.0 + id)));
+	c *= 1.0 - 0.45 * smoothstep(0.48, 0.70, sn_fbm(p * 9.0 + id * 3.0 + 40.0));      // mould
 	v_paint = sn_noise(p * 5.0 + id);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;

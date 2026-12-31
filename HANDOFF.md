@@ -6,6 +6,27 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Round hills beyond (Dec 31, thread "Build the new giant fissure")
+
+- Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
+- `BeyondWorldGen._round_row` (4 passes after `_break_row`, VERSION 26) spreads the bends on green ground; rock, snow, ash and
+  steep faces keep their edges. Bends over 0.25 fell from 31% to about 7% there. `BeyondRim._round_row` does it outside the squares.
+  Costs a few seconds, once, when the land is first made; nothing while playing.
+- The order is now: break, round, `_cut_ways()` (passes, places, wave, castles), arrivals. So `generate(false)` is exactly
+  what the passes are cut into.
+- `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
+- `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
+
+- Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
+  boulders on the open land both sides, in the wood, the town, the stream, the shrine and round the gates were smooth colour.
+- `scripts/outpost/outpost_rock.gd` (preload it): `OutpostRock.look("crag" | "boulder" | "wood" | "stream")`. It is
+  `rock_prop_pbr` with the land's photographs (the view off the cliff has them in memory anyway), turned to the Wall's grey
+  (`own_color`, `own_grey`, new in the shader and off elsewhere), moss on top. `damp_height` below 0 now means no damp band.
+- In a TownMesh use the surface `"boulder"` (or `"river_stone"`) for any natural stone: `TownMats.ROCKS` sends both to it.
+  They are drawn by themselves, not in the shared "walls" draw. `"ancient_cut"` is for stone somebody has dressed.
+- `Kit.rubble` is `"boulder"` by default. Not changed: fallen masonry, laid paving, rocks of the land beyond.
+
 ## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
 
 - Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.
@@ -20,6 +41,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   and stains of its own: give `J.cloth` a `shift`. Wind comes from `plant_wind`. Example: `Things.hang`.
 - `Shipwright.hull` takes `beams`: woods to pick each rib from.
 - Pictures of one place in a minute, without the rest of the world: `tests/reach_place_shots.gd` (`name*2:` = two moments).
+- **Old wood (Dec 31).** Noah: "everything looks too perfect. give it character. have the wood be rough, the fence posts be
+  worn. it should look old. the colors should not be so clean". `tm.weather()` before drawing (and `tm.weather(false)` after)
+  turns all timber into `weathered_wood.gdshader` (silvered, split, mossy, water-stained; `ground_y` per mesh = mud at the
+  foot), beams and boards into `old_wood.gd` (hewn by eye, chipped, some broken off), poles crooked with worn tops, crates
+  and barrels battered, iron rusty. On in the shipyard and the ship only so far: any other place takes that one line.
+  Costs about 1.5 times the triangles there. Sails: `soiled` in `market_cloth.gdshader` (stains, holes, mends).
 - Not timed on a real graphics card. The yard draws about 0.1M more triangles than before from its busiest side.
 
 ## Smooth ground and level streets (Dec 31, thread "Build the new giant fissure")

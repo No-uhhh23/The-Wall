@@ -1,0 +1,104 @@
+shader_type spatial;
+// The Wall: wood that has stood outside for a lifetime (TownMesh.weather()). Rain has washed the soft wood out from
+// between the rings, so the grain stands up in ridges; the sun has silvered it in patches; it has split along its length,
+// gone black where water runs and stands, green where it stays damp, and brown shows through where hands and ropes rub.
+// UV.x = metres along the grain (TownMesh.SOLID_WOOD added; each 64 m is another piece of wood), UV.y = metres across.
+render_mode cull_back;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+uniform vec3 core : source_color = vec3(0.35, 0.25, 0.17);      // the wood under the grey
+uniform vec3 silver : source_color = vec3(0.50, 0.47, 0.42);
+uniform vec3 black : source_color = vec3(0.085, 0.070, 0.058);
+uniform vec3 algae : source_color = vec3(0.23, 0.255, 0.15);
+uniform vec3 moss : source_color = vec3(0.16, 0.20, 0.06);
+uniform vec3 mud : source_color = vec3(0.27, 0.205, 0.14);
+uniform float age : hint_range(0.0, 1.0) = 1.0;
+uniform vec4 paint : source_color = vec4(0.4, 0.12, 0.08, 0.0);  // a = how much of an old coat is left
+instance uniform float ground_y = -1000.0;                      // what stands on this is muddy and mossy at the foot
+
+varying vec3 v_w;
+varying vec3 v_wn;
+
+void vertex() {
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	float along = UV.x > 4000.0 ? UV.x - 6144.0 : UV.x;
+	float id = floor(along / 64.0);
+	along -= id * 64.0;
+	vec2 own = vec2(id * 7.31, id * 3.17);
+	float px = max(length(dFdx(UV)), length(dFdy(UV)));
+	float near = 1.0 - smoothstep(0.004, 0.016, px);
+	float fine = 1.0 - smoothstep(0.0012, 0.004, px);
+
+	// a knot now and then, and the grain going round it
+	float cell = floor(along / 0.9);
+	float dice = sn_hash(vec2(cell + id * 13.0, 3.0));
+	float has = step(0.45, dice);
+	vec2 k = vec2(along - (cell + 0.25 + 0.5 * fract(dice * 17.0)) * 0.9, UV.y - 0.30 * fract(dice * 41.0));
+	k.x *= 0.5;
+	float kr = 0.012 + 0.016 * fract(dice * 71.0);
+	float kd = length(k);
+	float swirl = has * exp(-kd * kd / (kr * kr * 9.0));
+	float across = UV.y + 0.035 * (sn_noise(vec2(along * 0.55, UV.y * 2.0) + own) - 0.5) + sign(k.y) * swirl * kr * 0.9;
+
+	// ridges and furrows
+	float r1 = sn_noise(vec2(along * 1.1, across * 46.0) + own);
+	float r2 = sn_noise(vec2(along * 2.6, across * 140.0) + own * 2.0);
+	float r3 = sn_noise(vec2(along * 7.0, across * 420.0));
+	float ridge = r1 * 0.55 + mix(0.5, r2, near) * 0.33 + mix(0.5, r3, fine) * 0.12;
+	// splits: long, dark, opening and closing
+	float line = abs(sn_noise(vec2(along * 0.42, across * 11.0) + own + 20.0) - 0.5);
+	float open_ = smoothstep(0.40, 0.75, sn_noise(vec2(along * 0.8, across * 4.0) + own + 60.0));
+	float split = (1.0 - smoothstep(0.012 * open_, 0.012 * open_ + 0.022 + px * 3.0, line)) * open_ * near;
+	float line2 = abs(sn_noise(vec2(along * 1.2, across * 33.0) + own + 40.0) - 0.5);
+	split = max(split, (1.0 - smoothstep(0.0, 0.05, line2)) * 0.55 * smoothstep(0.5, 0.8, sn_noise(vec2(along * 1.7, across * 9.0) + 90.0)) * near);
+
+	float drift = sn_fbm(v_w.xz * 0.55 + v_w.y * vec2(0.7, 0.45) + own);
+	float spot = sn_fbm(v_w.xz * 2.3 + v_w.y * vec2(1.9, 1.3) + 7.0);
+	float up = clamp(v_wn.y, 0.0, 1.0);
+
+	vec3 c = core * (0.62 + 0.72 * ridge) * (0.80 + 0.40 * sn_hash(vec2(id, 9.0)));
+	float grey = age * smoothstep(0.24, 0.62, drift * 0.75 + up * 0.22 + ridge * 0.35 - 0.08);
+	c = mix(c, silver * (0.42 + 0.92 * ridge) * (0.80 + 0.32 * sn_hash(vec2(id, 5.0))), grey * 0.9);
+	// an old coat of paint, hanging on where the wood is smooth
+	float coat = paint.a * smoothstep(0.44, 0.52, spot * 0.65 + ridge * 0.25 + drift * 0.2) * (1.0 - split);
+	c = mix(c, paint.rgb * (0.72 + 0.4 * drift) * (0.85 + 0.25 * ridge), coat);
+	// water: runs down upright faces, stands on level ones
+	float side = dot(v_w.xz, normalize(vec2(-v_wn.z, v_wn.x) + 1e-4));
+	float run = smoothstep(0.52, 0.80, sn_noise(vec2(side * 6.5, v_w.y * 0.45)) * 0.7 + spot * 0.38) * (1.0 - up);
+	float pool = smoothstep(0.50, 0.68, spot) * up;
+	c = mix(c, c * vec3(0.36, 0.34, 0.33), max(run, pool) * 0.80 * age);
+	// damp: a green film on the shaded side and underneath, moss in the furrows on top
+	float low = 1.0 - smoothstep(0.05, 0.85 + 0.5 * drift, v_w.y - ground_y);
+	low *= step(-900.0, ground_y);
+	float damp = smoothstep(0.47, 0.70, drift * 0.8 + low * 0.35 + max(-v_wn.z, 0.0) * 0.10);
+	c = mix(c, algae * (0.55 + 0.75 * ridge), damp * 0.55 * age);
+	float tuft = smoothstep(0.60, 0.74, spot * 0.75 + up * 0.18 + low * 0.24 + (0.5 - ridge) * 0.35) * age;
+	c = mix(c, moss * (0.6 + 0.8 * sn_noise(v_w.xz * 60.0 + v_w.y * 47.0)), tuft * 0.85);
+	// lichen: pale crusts
+	float crust = smoothstep(0.62, 0.80, sn_noise(v_w.xz * 23.0 + v_w.y * vec2(19.0, 21.0) + 31.0) * 0.7 + r2 * 0.3) * smoothstep(0.5, 0.66, drift);
+	c = mix(c, vec3(0.33, 0.34, 0.25) * (0.7 + 0.5 * r2), crust * 0.5 * age * near);
+	// mud up from the ground
+	c = mix(c, mud * (0.65 + 0.55 * spot), smoothstep(0.35, 0.85, low * 0.95 + (spot - 0.5) * 0.7) * 0.85);
+	// knots, splits
+	float eye = has * (1.0 - smoothstep(kr * 0.55, kr, kd + (r2 - 0.5) * 0.008));
+	c = mix(c, black * 1.5 + 0.10 * core * fract(kd * 330.0), eye * 0.85 * near);
+	c = mix(c, black, split * 0.92);
+
+	v_paint = spot;
+	ALBEDO = clamp(c, 0.0, 1.0);
+	float h = (ridge * 0.010 + coat * 0.0015 - split * 0.014 - eye * 0.003 + tuft * 0.006) * (0.35 + 0.65 * near);
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 a1 = cross(dy, NORMAL);
+	vec3 a2 = cross(NORMAL, dx);
+	float det = dot(dx, a1);
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * sn_tilt(dFdx(h) * a1 + dFdy(h) * a2, det));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}

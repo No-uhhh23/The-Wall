@@ -79,7 +79,7 @@ static func parapet(tm: TownMesh, at: Callable, total: float, broken: float) -> 
 	for k in 6:
 		var p: Vector3 = spot * Vector3(r.randfn(0, 0.7), 0, -r.randf_range(0.55, 1.3))
 		var z := r.randf_range(0.2, 0.5)
-		Stones.block(tm, p + Vector3(0, z * 0.25, 0), Vector3(z * 1.4, z * 0.66, z), "ancient_cut", Vector3(r.randf_range(-14, 14), r.randf() * 360.0, r.randf_range(-14, 14)), 4, 0.1)
+		Stones.block(tm, p + Vector3(0, z * 0.25, 0), Vector3(z * 1.4, z * 0.66, z), "boulder", Vector3(r.randf_range(-14, 14), r.randf() * 360.0, r.randf_range(-14, 14)), 4, 0.1)
 	# a bench all the way round: slabs on stubs, hollowed where people have sat for longest
 	s = 1.0
 	while s < total - 1.2:

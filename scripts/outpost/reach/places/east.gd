@@ -235,6 +235,7 @@ static func ship_frame() -> Transform3D:
 static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	var c := ReachPlaces.at("shipyard")
 	var r := J.dice(5400)
+	tm.weather()
 	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5), Kit.on(h, c.x, c.y)))
 	for k in 7:      # the cradle: blocks and shores of whatever was at hand
 		var z := (k - 3) * 4.3
@@ -371,11 +372,14 @@ static func draw_shipyard(tm: TownMesh, h: Callable) -> void:
 	Things.crates(tm, Vector3(-10.6, 0, -15.4), [[0.0, 0.0, 0.0, 0.95, 12.0], [0.15, 0.0, 1.3, 0.8, -9.0], [-0.05, 0.95, 0.1, 0.62, 40.0], [-1.25, 0.0, 0.5, 0.7, 63.0]])
 	W.rope_coil(tm, Vector3(-9.6, 0, -8.0), 0.5, 8)
 	W.rope_coil(tm, Vector3(-9.0, 0, -10.3), 0.42, 6)
+	tm.weather(false)
 	tm.pop()
 
 
 static func finish_shipyard(root: Node3D, reach: Reach) -> void:
 	var yard := ReachPlaces.at("shipyard")
+	for mi: GeometryInstance3D in root.find_children("*", "MeshInstance3D", true, false):      # mud and moss from here up
+		mi.set_instance_shader_parameter("ground_y", ReachShape.ground(yard.x, yard.y))
 	Things.hang(root, Transform3D(Basis(Vector3.UP, PI * 0.5), Kit.on(ReachShape.ground, yard.x, yard.y)), 5795)
 	for q: Vector2 in [Vector2(-46.0, 5.0), Vector2(9.6, 14.5)]:
 		var on := ReachPlaces.at("shipyard") + q
@@ -401,6 +405,7 @@ static func finish_shipyard(root: Node3D, reach: Reach) -> void:
 ## 0 keel and ribs, a few strakes left on her; 1 planked; 2 decked, railed, a cabin aft; 3 masts, wings and rigging; 4 her cloud-bag up, lanterns lit.
 static func ship(tm: TownMesh, stage: int) -> void:
 	var r := J.dice(5800)
+	tm.weather()
 	var o := {"skin": "", "lining": "", "n": 20, "strakes": 11, "ribs": 19, "sheer": 1.3, "beam": "timber_old", "rail": 0.15,
 		"beams": ["timber_old", "timber_old", "timber", "timber_old", "timber_fresh"]}      # Marit puts new ribs in where the old ones went
 	if stage >= 1:
@@ -592,7 +597,7 @@ static func draw_kites(tm: TownMesh, h: Callable) -> void:
 		if k % 2 == 0:
 			W.basket(tm, at + Vector3(-1.3, 0.0, 0.8), "cloth", r, 1.2)
 		for q in 3:      # weights on the feet
-			Stones.block(tm, at + Vector3(r.randfn(0, 0.8), 0.12, r.randfn(0, 0.8)), Vector3(0.42, 0.3, 0.36), "ancient_cut", Vector3(0, r.randf() * 180.0, 0), 4, 0.15)
+			Stones.block(tm, at + Vector3(r.randfn(0, 0.8), 0.12, r.randfn(0, 0.8)), Vector3(0.42, 0.3, 0.36), "boulder", Vector3(0, r.randf() * 180.0, 0), 4, 0.15)
 		tm.add_shape(TownMesh.cyl_shape(0.75, 1.1), Transform3D(Basis(), at + Vector3(0, 0.5, 0)), "timber")
 	# a tent, a cart of cane and cloth, a fire: people come out here for the day
 	Camps._patch_awning(tm, Kit.on(h, c.x + 11.0, c.y + 2.0), J.dice(6101))

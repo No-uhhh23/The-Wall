@@ -5,6 +5,7 @@ extends Node3D
 ## you stand on, grass, trees, the brink's wall, the places) goes up on helper threads as the player comes near, so
 ## the town pays nothing for it.
 
+const OutpostRock := preload("res://scripts/outpost/outpost_rock.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const PlantField := preload("res://scripts/plants/plant_field.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -366,9 +367,7 @@ func _strew(side: float, k: int) -> void:
 			for q in 4:
 				var m := WallProps.crag_mesh([Vector3(11, 9, 9), Vector3(8, 12, 8), Vector3(14, 7.5, 9), Vector3(9, 10, 12)][q], 930 + q, 0.3, 1.5)
 				made.append([_with_lods(m), m.create_trimesh_shape()]), "reach: crags")
-		_crag_look = preload("res://scripts/beyond/beyond_monuments.gd").stone_material().duplicate()
-		for q: Array in [["base", Color(0.46, 0.45, 0.43)], ["band", Color(0.30, 0.30, 0.31)], ["deep", Color(0.09, 0.09, 0.10)], ["dust", Color(0.33, 0.38, 0.19)], ["dust_amount", 0.95], ["buried", 1.2], ["lichen", 0.6], ["form", 0.6]]:
-			_crag_look.set_shader_parameter(q[0], q[1])
+		_crag_look = OutpostRock.look("crag")
 		_crags = made
 	var list: Array = []
 	await Pace.on_worker(func() -> void: list.append_array(crags_of(side, k)), "reach: where crags lie")

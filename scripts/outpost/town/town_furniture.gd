@@ -548,6 +548,11 @@ static func crate(tm: TownMesh, pos: Vector3, s: float = 0.8, yaw: float = 0.0) 
 	var h := s * 0.5
 	var t := maxf(s * 0.045, 0.022)   # board thickness
 	tm.push_at(pos + Vector3(0, h, 0), yaw)
+	if not tm.aged.is_empty():
+		_old_crate(tm, s, t, r)
+		tm.pop()
+		tm.add_shape(TownMesh.box_shape(Vector3(s, s, s)), Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos + Vector3(0, h, 0)))
+		return
 	tm.box(Vector3.ZERO, Vector3(s - t * 2.2, s - t * 2.2, s - t * 2.2), "wood_dark", Vector3.ZERO, false)
 	var rows := 3 if s < 0.7 else 4
 	var bw := s / rows
@@ -586,6 +591,44 @@ static func crate(tm: TownMesh, pos: Vector3, s: float = 0.8, yaw: float = 0.0) 
 		tm.box(Vector3(0, 0, sz * (h + t * 0.45)), Vector3(s * 1.28, t * 1.5, t * 0.9), "wood_dark", Vector3(0, 0, lean), false)
 	tm.pop()
 	tm.add_shape(TownMesh.box_shape(Vector3(s, s, s)), Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos + Vector3(0, h, 0)))
+
+
+## A crate that has been dropped, sat on and left in the rain (TownMesh.weather()): boards of odd widths, one sprung or
+## split off short, battens that don't meet. Its middle at the origin.
+static func _old_crate(tm: TownMesh, s: float, t: float, r: RandomNumberGenerator) -> void:
+	var h := s * 0.5
+	tm.box(Vector3.ZERO, Vector3.ONE * (s - t * 2.6), "ancient_dark", Vector3.ZERO, false)      # the dark inside
+	var n := r.randi() % 9000
+	for face in 5:
+		var out: Vector3 = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.UP][face]
+		var u: Vector3 = Vector3.BACK if absf(out.x) > 0.5 else Vector3.RIGHT
+		var v := out.cross(u)
+		var y := -h + t * 0.4
+		while y < h - s * 0.1:
+			var w := minf(s * r.randf_range(0.17, 0.31), h - t * 0.3 - y)
+			var sprung := r.randf()
+			var lift := out * (h - t * 0.5 + r.randf_range(-0.004, 0.006))
+			var a := lift + v * (y + w * 0.5) - u * (h - t * r.randf_range(0.6, 1.2))
+			var b := lift + v * (y + w * 0.5 + r.randfn(0, s * 0.012)) + u * (h - t * r.randf_range(0.6, 1.2))
+			if sprung < 0.10:      # one nail left
+				b += out * s * 0.05 - v * s * 0.03
+			elif sprung < 0.19:      # broken off short
+				b = a.lerp(b, r.randf_range(0.5, 0.75))
+			J.beam(tm, a, b, w - r.randf_range(0.008, 0.024), t, "wood" if r.randf() < 0.7 else "wood_dark", n, {"up": out, "broken": 0.9 if sprung < 0.19 and sprung >= 0.10 else 0.1})
+			y += w
+			n += 1
+	for e in 12:
+		var p := 1.0 if e % 2 == 0 else -1.0
+		var q := 1.0 if (e / 2) % 2 == 0 else -1.0
+		var k := h - t * 0.15
+		var c: Vector3 = [Vector3(0, p, q), Vector3(p, 0, q), Vector3(p, q, 0)][e / 4] * k
+		var d: Vector3 = [Vector3.RIGHT, Vector3.UP, Vector3.BACK][e / 4]
+		var up: Vector3 = Vector3.UP if e / 4 != 1 else Vector3.BACK
+		J.beam(tm, c - d * h * r.randf_range(0.95, 1.03), c + d * h * r.randf_range(0.95, 1.03), t * r.randf_range(1.5, 2.1), t * r.randf_range(1.4, 1.9), "wood_dark", n + e, {"up": up})
+	for sz: float in [-1.0, 1.0]:
+		if r.randf() < 0.8:
+			var side := 1.0 if r.randf() < 0.5 else -1.0
+			J.beam(tm, Vector3(-side * h * 0.86, -h * 0.86, sz * (h + t * 0.45)), Vector3(side * h * 0.84, h * 0.86, sz * (h + t * 0.45)), t * 1.8, t * 0.9, "wood_dark", n + 20 + int(sz), {"up": Vector3.BACK * sz})
 
 
 static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0) -> Vector3:

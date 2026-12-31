@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 25
+const VERSION := 26
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -218,15 +218,11 @@ func generate(passes := true) -> void:
 		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2])
 	_shape_places()
 	_summer_under_the_wave()
-	if passes:
-		_carve_passes()
-		_level_places()
-		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
-		_wave_road(13.0, 0.0)
-		_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
-		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
-			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 	_by_rows(_break_row, "beyond cliffs")
+	for k in 4:
+		_by_rows(_round_row, "beyond hills")
+	if passes:
+		_cut_ways()
 	_find_arrivals()
 	if passes:
 		for s: StringName in arrivals:
@@ -235,6 +231,17 @@ func generate(passes := true) -> void:
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The ways through, and the ground made level for what stands on it.
+func _cut_ways() -> void:
+	_carve_passes()
+	_level_places()
+	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
+	_wave_road(13.0, 0.0)
+	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
+	for c: String in CASTLES:   # no way through may nibble at a castle's own ground
+		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 
 
 ## The ground outside has a height every 8 m: along its seam ours runs straight between those.
@@ -247,9 +254,35 @@ func _even_seams() -> void:
 		heights[xi] = (heights[xi - 1] + heights[xi + 1]) * 0.5
 
 
+## Where one comes out of each gate and which way one looks, as once found by _find_arrivals(). Kept, so that a
+## small change of the hills moves no gate. (Take a line out to have its spot looked for again.)
+const ARRIVE := {
+	&"amber_meadow": [Vector2(953.000, -457.000), 0.4471],
+	&"ashen_verge": [Vector2(1397.000, 503.000), 3.5814],
+	&"cinder_hollow": [Vector2(464.000, -871.000), 5.2701],
+	&"deepwood_hollow": [Vector2(-568.000, -1160.000), -2.9481],
+	&"frostpeak_ledge": [Vector2(-1030.000, -431.000), 0.9127],
+	&"glasswind_steppe": [Vector2(-345.000, -158.000), 0.8795],
+	&"highcrag_pass": [Vector2(-393.000, -1686.000), -3.9598],
+	&"mirefen_shallows": [Vector2(1192.000, -1478.000), 2.4629],
+	&"old_root_grove": [Vector2(24.000, -1718.000), 2.0804],
+	&"redrock_canyon": [Vector2(455.000, 1566.000), -1.2880],
+	&"shimmer_glade": [Vector2(-1215.000, 1564.000), -3.0167],
+	&"southmarch_fields": [Vector2(1591.000, 1680.000), 3.6380],
+	&"stonehorn_rise": [Vector2(-442.000, 439.000), -0.2652],
+	&"sunken_fen": [Vector2(1512.000, 1073.000), 0.6918],
+	&"sunscar_mesa": [Vector2(1316.000, 81.000), 1.5093],
+	&"verdant_gate": [Vector2(-1099.000, 420.000), -2.7766],
+}
+
+
 func _find_arrivals() -> void:
 	arrivals = {}
 	for s: StringName in BeyondTravel.SPAWNS:
+		if ARRIVE.has(s):
+			var at: Vector2 = ARRIVE[s][0]
+			arrivals[s] = [Vector3(at.x, height_at(at.x, at.y), at.y), ARRIVE[s][1]]
+			continue
 		var xz := find_flat(BeyondTravel.SPAWNS[s].xz, 120.0, 2.0)
 		var pos := Vector3(xz.x, height_at(xz.x, xz.y), xz.y)
 		# Facing roughly the heart of the land, turned to suit the ground.
@@ -503,6 +536,32 @@ func _break_row(zi: int, src: PackedFloat32Array) -> void:
 			var rib := 0.42 - absf(_n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.5
 			# On near-walls a ledge would be narrower than the 4 m grid can draw.
 			row[xi] = h + w * (ledge * 0.8 * smoothstep(2.3, 1.5, steep) + rib * 15.0)
+	_rows_lock.lock()
+	_rows[zi] = row
+	_rows_lock.unlock()
+
+
+## Green hills are round: where the ground bends sharply from one 4 m sample to
+## the next (a flat-cut top, a straight edge against the sky) it is spread over
+## the samples round it. Rock, snow and ash keep their edges, and so do faces too steep to walk.
+func _round_row(zi: int, src: PackedFloat32Array) -> void:
+	var o := zi * SIZE
+	var row := src.slice(o, o + SIZE)
+	if zi > 0 and zi < ROWS - 1:
+		for xi in range(1, SIZE - 1):
+			var i := o + xi
+			var b := biome[i]
+			if b == Biome.FROSTPEAKS or b == Biome.BADLANDS or b == Biome.ASHEN:
+				continue
+			var l := src[i - 1]
+			var r := src[i + 1]
+			var u := src[i - SIZE]
+			var d := src[i + SIZE]
+			var pull := (l + r + u + d - 4.0 * src[i]) * 0.125 \
+				+ (src[i - SIZE - 1] + src[i - SIZE + 1] + src[i + SIZE - 1] + src[i + SIZE + 1] - 4.0 * src[i]) * 0.0625
+			var steep := ((r - l) * (r - l) + (d - u) * (d - u)) / 64.0      # squared
+			if steep < 2.25:
+				row[xi] = src[i] + pull * smoothstep(0.0, 0.15, absf(pull)) * smoothstep(2.25, 1.0, steep)
 	_rows_lock.lock()
 	_rows[zi] = row
 	_rows_lock.unlock()
