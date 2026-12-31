@@ -44,11 +44,7 @@ var _kerb := 0.0            # a second row of slabs behind the wall, this wide, 
 
 
 func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
-	ground = p_ground
-	blocked = p_blocked
-	in_stall = (town as TownBuilder)._hits_stall
-	in_house = (town as TownBuilder).in_house
-	in_street = (town as TownBuilder).in_street
+	_ask(town, p_ground, p_blocked)
 	rng.seed = 90210
 	_stones.seed = 5150
 	var root := Node3D.new()
@@ -115,6 +111,10 @@ func _solid(p: Vector3, quad: Array) -> void:
 
 
 func _edge(i: int, offset: float, _unused: bool) -> void:
+	await _wall_line(_ring(i, offset), 1.0)
+
+
+func _ring(i: int, offset: float) -> Array:
 	var c: Vector2 = Levels.PLATEAUS[i].c
 	var pts: Array = []
 	var a := 0.0
@@ -122,7 +122,7 @@ func _edge(i: int, offset: float, _unused: bool) -> void:
 		var r := Levels.radius(i, a) - offset
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 		a += 2.0 / r
-	await _wall_line(pts, 1.0)
+	return pts
 
 
 ## Round sunken place: the wall faces inward, two stairs lead down.
@@ -137,8 +137,8 @@ func _pit(p: Dictionary) -> void:
 	_kerb = 0.0
 
 
-## A closed line of wall. side = +1: low ground is on the outside of the loop.
-func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
+## Every point of a line of wall: where, which way the low ground lies, the ground on both sides, stairs, openings.
+func _survey(pts: Array, side: float, forced_stairs: Array) -> Array:
 	var n := pts.size()
 	var info: Array = []
 	for k in n:
@@ -150,6 +150,49 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		info.append({"p": p, "out": out, "hi": ground.height(hi_p.x, hi_p.y), "lo": ground.height(lo_p.x, lo_p.y), "stair": false, "r": rng.randf()})
 	_pick_stairs(info, forced_stairs)
 	_drop_scraps(info)
+	return info
+
+
+## Nothing of the wall is built between these two: a shop front, a stall, a street or a manor's land is here.
+func _gap(A: Dictionary, B: Dictionary) -> bool:
+	return TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open \
+		or _listed(STEPPED_ENDS, A.p) or Homestead.on_land(A.p, 5.0) or Homestead.on_land(B.p, 5.0)
+
+
+## Before anything is built: the spots [middle, radius] where a wall, a stair or a pit will hold the ground up.
+## Everywhere else TownGround.soften() turns the step into a grassy bank.
+func holding(town: Node3D, p_ground: TownGround) -> Array:
+	_ask(town, p_ground, (town as TownBuilder)._hits_footprint)
+	var out: Array = []
+	for i in Levels.PLATEAUS.size():
+		for t in Levels.PLATEAUS[i].terr:
+			var info := _survey(_ring(i, float(t[0])), 1.0, [])
+			for k in info.size():
+				var A: Dictionary = info[k]
+				var B: Dictionary = info[(k + 1) % info.size()]
+				if (A.hi - A.lo >= MIN_WALL or B.hi - B.lo >= MIN_WALL) and not _gap(A, B):
+					out.append([A.p, 2.3])
+					out.append([B.p, 2.3])
+				if A.stair and not A.open:
+					for m in 5:
+						out.append([(A.p as Vector2) + A.out * m * 1.6, 2.6])
+	for p in Levels.PITS:
+		out.append([p.c, float(p.r) + 3.0])
+	return out
+
+
+func _ask(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> void:
+	ground = p_ground
+	blocked = p_blocked
+	in_stall = (town as TownBuilder)._hits_stall
+	in_house = (town as TownBuilder).in_house
+	in_street = (town as TownBuilder).in_street
+
+
+## A closed line of wall. side = +1: low ground is on the outside of the loop.
+func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
+	var n := pts.size()
+	var info := _survey(pts, side, forced_stairs)
 	var run := 0.0
 	var broken := false
 	for k in n:
@@ -157,9 +200,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		var A: Dictionary = info[k]
 		var B: Dictionary = info[(k + 1) % n]
 		# no scrap of old wall before a shop front, through a market stall or across a street (still made, but thrown away, so the dice fall the same for all the rest)
-		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open
+		_left_out = _gap(A, B)
 		var stepped := _listed(STEPPED_ENDS, A.p)
-		_left_out = _left_out or stepped or Homestead.on_land(A.p, 5.0) or Homestead.on_land(B.p, 5.0)
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -403,11 +445,13 @@ func _rubble(at: Vector3, count: int) -> void:
 	var tm := _tm(at)
 	for q in count:
 		var p := at + Vector3(rng.randf_range(-1.4, 1.4), 0, rng.randf_range(-1.4, 1.4))
-		p.y = ground.height(p.x, p.z)
+		p.y = ground.laid(p.x, p.z)
 		var s := rng.randf_range(0.35, 0.9)
 		var turn := Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25))
 		if in_street.call(Vector2(p.x, p.z), s):
 			continue
+		for d: Vector2 in [Vector2(-0.4, 0), Vector2(0.4, 0), Vector2(0, -0.4), Vector2(0, 0.4)]:      # bedded on the low side of a bank
+			p.y = minf(p.y, ground.laid(p.x + d.x * s * 1.5, p.z + d.y * s * 1.5))
 		tm.hewn(p + Vector3(0, s * 0.25, 0), Vector3(s * 1.5, s * 0.9, s), "ancient", turn, s > 0.6)
 
 
