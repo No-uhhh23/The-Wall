@@ -36,9 +36,17 @@ var _back := 0.0                   # tilt of the saddle this picture
 var _roll := 0.0
 var _nod := 0.0
 var _hand := 0.0
+var _rig: MountRig
+var _back_of := {}
+var _held := 0.0                   # 0..1, how surely the feet are in the stirrups
+var _apart := {"l": 0.0, "r": 0.0}      # how far the knees point out, so that they pass the animal's sides
 
 
 func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, delta: float) -> void:
+	if rig != _rig:
+		_rig = rig
+		_back_of = RideCloth.back_of(String(rig.look.get("id", "")))
+	_held = move_toward(_held, 1.0 if look.vault == null else 0.0, delta * 4.0)
 	var seat := rig.seat_now()
 	var tilt := seat.basis.get_euler()
 	var phase := rig._phase * TAU
@@ -119,6 +127,42 @@ func pose_legs(legs: Dictionary, d: Dictionary, tall: float) -> void:
 		legs["knee_" + s] = Vector3(bend, 0, 0)
 		# heels sink as weight comes onto them
 		legs["ankle_" + s] = Vector3(0.15 - (hip + bend) * 0.9 + squash * 0.18 + 0.05 * _run, 0, 0)
+
+
+## For PoseDriver, when everything has moved: where this ankle goes, the way the knee points, how the foot lies, all in
+## the world, and how surely. Empty: a mount without stirrups.
+func foothold(s: String, hip: Vector3, upper: float, lower: float, tall: float, delta: float) -> Array:
+	var iron: Vector3 = _back_of.get("stirrup", Vector3.ZERO)
+	if iron == Vector3.ZERO or _held <= 0.0 or not is_instance_valid(_rig):
+		return []
+	var way := -1.0 if s == "l" else 1.0
+	var trunk := _rig.trunk()
+	var out := trunk.basis.x * way
+	var on := -trunk.basis.z
+	# the ball of the foot on the tread, the heel a little below it
+	var ankle := trunk * Vector3(iron.x * way, iron.y, iron.z) + trunk.basis.y * (0.085 - 0.02 * squash) * tall - on * 0.085 * tall
+	var to := ankle - hip
+	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.995)
+	var n := to.normalized()
+	var a := (upper * upper - lower * lower + d * d) / (2.0 * d)
+	var h := sqrt(maxf(upper * upper - a * a, 0.0))
+	var want := 1.4
+	for k in 8:
+		var try_it := k * 0.2
+		var pole := on + out * try_it
+		var knee := hip + n * a + (pole - n * pole.dot(n)).normalized() * h
+		if _outside(trunk, knee, 0.075 * tall) and _outside(trunk, knee.lerp(hip + n * d, 0.5), 0.065 * tall):
+			want = try_it
+			break
+	_apart[s] = lerpf(_apart[s], want, 1.0 - exp(-6.0 * delta))
+	var foot := trunk.basis * Basis(Vector3.UP, -way * (0.12 + 0.25 * float(_apart[s]))) * Basis(Vector3.RIGHT, 0.14 + squash * 0.16 + 0.05 * _run)
+	return [ankle, on + out * float(_apart[s]), foot, smoothstep(0.0, 1.0, _held)]
+
+
+func _outside(trunk: Transform3D, p: Vector3, thick: float) -> bool:
+	var q := trunk.affine_inverse() * p - (_back_of.seat as Vector3)
+	q.y += RideCloth.DEEP
+	return Vector2(q.x, q.y).length() > RideCloth.reach(_back_of.rad, q.x, q.y, q.z) + thick
 
 
 ## Hips, back, neck and arms, on top of how they sit. `armed`: the right arm is about something else.

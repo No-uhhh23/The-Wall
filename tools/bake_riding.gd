@@ -75,13 +75,49 @@ func _backs() -> void:
 			for k in Cloth.ANGLES:
 				strip.set_pixel(k, layer * Cloth.SLICES + r, Color(rad[r * Cloth.ANGLES + k], 0, 0))
 		ids.append(m.id)
-		out[m.id] = {"layer": layer, "mid": mid, "seat": at, "rad": rad}
+		var irons := _irons(load("res://models/mounts/tack_%s.res" % String(look.beast)) if look.kind == "beast" else load(String(look.model)) if look.has("model") else null, home, size)
+		out[m.id] = {"stirrup": irons, "layer": layer, "mid": mid, "seat": at, "rad": rad}
+		print("%-10s stirrup %s" % [m.id, irons])
 		print("%-10s saddle %.2f above its pivot; back there %.2f, half width behind %.2f" % [m.id, at.y, rad[int(Cloth.AHEAD / Cloth.LONG * (Cloth.SLICES - 1)) * Cloth.ANGLES],
 			rad[int((Cloth.AHEAD + 0.6) / Cloth.LONG * (Cloth.SLICES - 1)) * Cloth.ANGLES + Cloth.ANGLES / 4]])
 	var res := Resource.new()
 	res.set_meta("backs", out)
 	res.set_meta("strip", strip)
 	ResourceSaver.save(res, Cloth.BACKS, ResourceSaver.FLAG_COMPRESS)
+
+
+## The tread of the right stirrup from the body's own pivot, metres: a loose ring of metal low on the side. ZERO = none.
+func _irons(mesh: ArrayMesh, home: Vector3, size: float) -> Vector3:
+	if mesh == null:
+		return Vector3.ZERO
+	var best := Vector3.ZERO
+	for n in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(n)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var up := PackedInt32Array()
+		up.resize(v.size())
+		for i in v.size():
+			up[i] = i
+		var top := func(i: int) -> int:
+			while up[i] != i:
+				up[i] = up[up[i]]
+				i = up[i]
+			return i
+		for k in range(0, idx.size(), 3):
+			var a: int = top.call(idx[k])
+			for q in [1, 2]:
+				up[top.call(idx[k + q])] = a
+		var boxes := {}
+		for i in v.size():
+			var p := (v[i] - home) * size
+			var t: int = top.call(i)
+			boxes[t] = (boxes[t] as AABB).expand(p) if boxes.has(t) else AABB(p, Vector3.ZERO)
+		for b: AABB in boxes.values():
+			if b.size.z > 0.12 and b.size.z < 0.19 and b.size.y > 0.12 and b.size.y < 0.19 and b.size.x < 0.05 and b.get_center().x > 0.2:
+				if best == Vector3.ZERO or b.position.y < best.y:
+					best = Vector3(b.get_center().x, b.position.y + 0.02, b.get_center().z)
+	return best
 
 
 func _home(mesh: ArrayMesh) -> Vector3:
