@@ -121,6 +121,20 @@ func _lift_north() -> void:
 	body.add_child(cs)
 	_north_ground.add_child(body)
 	_sink_under_wood()
+	TrailBanks.build(self, _forest_floor.material_override)
+	await Pace.rest("outpost: trail banks")
+	var trail: PackedVector2Array = _paths[0]
+	var clear := func(p: Vector2, r: float) -> bool:
+		if p.distance_to(Vector2(-95.0, -290.0)) < 13.0 + r:      # the crack with an altar in it (Secrets)
+			return true
+		for q in trail:
+			if q.distance_to(p) < r + 2.5:
+				return true
+		return false
+	var fallen := Rockfall.sites(-HALF_WIDTH + 4.0, HALF_WIDTH - 4.0, forest_seed, clear)
+	var heaps := Rockfall.cones(fallen, clear)
+	await Rockfall.build_heaps(self, heaps, _forest_floor.material_override, Rise.north)
+	await Rockfall.build(self, fallen, forest_seed, func(x: float, z: float) -> float: return Rise.north(x, z) + Rockfall.heap(heaps, x, z))
 	await Pace.rest("outpost: rise ground")
 
 
@@ -250,6 +264,7 @@ func _build_wall_and_shafts() -> void:
 	# (scripts/outpost/wallwood/wallwood_trails.gd).
 	var trail := WallwoodTrails.make_path(x, RING_ROAD_Z, FOREST_NEAR_Z, WALL_Z, _rng)
 	_trails.append(trail)
+	TrailBanks.lay(_trails)
 	_paths.append(WallwoodTrails.coarse(trail["main"]))
 	for f in trail["forks"]:
 		_clear_paths.append(WallwoodTrails.coarse(f))

@@ -2082,6 +2082,7 @@ func _build_nature() -> void:
 	for s in _building_specs():
 		if s.name in GONE:
 			_plant_plot(tm, s)
+	await load("res://scripts/outpost/town/slope_meadow.gd").grow(self, tm)
 	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
