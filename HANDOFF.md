@@ -5179,6 +5179,9 @@ react to the trot and the wind.
 - Measured things: `models/mounts/backs.res` (every mount's back with its saddle, as rings) and `models/people/cuts.res` (how long and wide every garment is), both
   by `tools/bake_riding.gd`. **Run it again after a new or re-sculpted mount (`-- backs`, 15 s) or a new or re-cut outfit (`-- cuts`, some minutes)**; without its numbers a mount or a
   garment simply keeps the cloth of somebody on foot.
+- In front: a gown (wide hem in front) reaches over the thighs; a coat that is cut open there (`open` in cuts.res, column 8 empty) has its two edges untied and falls to
+  both sides, and streams back above 5 to 10 m/s. In the saddle the walking rule "cloth lies along a raised leg" is off for skirts (`seated` in the shader): a level thigh
+  took the cloth at the belt out to the knee, which looked like stiff boards with torn holes.
 - Lily's own skirt (lily_skirt.gd) uses the same backs (`_ridden`).
 - Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
 - Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through

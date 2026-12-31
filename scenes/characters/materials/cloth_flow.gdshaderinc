@@ -109,45 +109,46 @@ vec4 ride_slope(float t) {
 }
 
 // The smooth surface through a net at (u, w) points; a is what the net keeps beside each point.
+// (net_ names: every cloak shader that includes this has uniforms of its own, such as rows and deep, and only the real renderer minds a clash)
 vec3 ride_surface(int slot, bool cape, float u, float w, out vec3 du, out vec3 dw, out float a) {
-	int wide = cape ? RIDE_WIDE : RIDE_ROUND;
-	int rows = cape ? RIDE_LONG : RIDE_ROWS;
-	int top = slot * RIDE_BLOCK + (cape ? RIDE_ROWS : 0);
-	float y = clamp(w, 0.0, float(rows - 1));
-	int iu = cape ? clamp(int(floor(u)), 0, wide - 2) : int(floor(u));
-	int iw = min(int(floor(y)), rows - 2);
+	int net_wide = cape ? RIDE_WIDE : RIDE_ROUND;
+	int net_rows = cape ? RIDE_LONG : RIDE_ROWS;
+	int net_top = slot * RIDE_BLOCK + (cape ? RIDE_ROWS : 0);
+	float y = clamp(w, 0.0, float(net_rows - 1));
+	int iu = cape ? clamp(int(floor(u)), 0, net_wide - 2) : int(floor(u));
+	int iw = min(int(floor(y)), net_rows - 2);
 	vec4 cu = ride_spline(u - float(iu));
 	vec4 su = ride_slope(u - float(iu));
 	vec4 cw = ride_spline(y - float(iw));
 	vec4 sw = ride_slope(y - float(iw));
-	int open = cape ? 99 : int(ride_info(slot, 11).x + 0.5);
-	bool left = u - floor(u / 16.0) * 16.0 < 8.0;
+	int net_open = cape ? 99 : int(ride_info(slot, 11).x + 0.5);
+	bool net_left = u - floor(u / 16.0) * 16.0 < 8.0;
 	vec4 p = vec4(0.0);
 	du = vec3(0.0);
 	dw = vec3(0.0);
 	for (int r = 0; r < 4; r++) {
-		int row = top + clamp(iw + r - 1, 0, rows - 1);
-		vec4 along = vec4(0.0);
-		vec3 across = vec3(0.0);
+		int net_row = net_top + clamp(iw + r - 1, 0, net_rows - 1);
+		vec4 net_along = vec4(0.0);
+		vec3 net_across = vec3(0.0);
 		for (int c = 0; c < 4; c++) {
-			int col = iu + c - 1;
-			col = cape ? clamp(col, 0, wide - 1) : (col + wide) % wide;
+			int net_col = iu + c - 1;
+			net_col = cape ? clamp(net_col, 0, net_wide - 1) : (net_col + net_wide) % net_wide;
 			vec4 q;
-			if (row - top >= open && (left ? col >= 8 && col < 11 : col <= 8 && col > 5)) {
+			if (net_row - net_top >= net_open && (net_left ? net_col >= 8 && net_col < 11 : net_col <= 8 && net_col > 5)) {
 				// beyond the edge of a coat that is open in front: straight on from its own side
-				vec4 e = texelFetch(ride_net, ivec2(left ? 7 : 9, row), 0);
-				vec4 f = texelFetch(ride_net, ivec2(left ? 6 : 10, row), 0);
-				q = e + (e - f) * float(left ? col - 7 : 9 - col);
+				vec4 e = texelFetch(ride_net, ivec2(net_left ? 7 : 9, net_row), 0);
+				vec4 f = texelFetch(ride_net, ivec2(net_left ? 6 : 10, net_row), 0);
+				q = e + (e - f) * float(net_left ? net_col - 7 : 9 - net_col);
 				q.w = e.w;
 			} else {
-				q = texelFetch(ride_net, ivec2(col, row), 0);
+				q = texelFetch(ride_net, ivec2(net_col, net_row), 0);
 			}
-			along += q * cu[c];
-			across += q.xyz * su[c];
+			net_along += q * cu[c];
+			net_across += q.xyz * su[c];
 		}
-		p += along * cw[r];
-		du += across * cw[r];
-		dw += along.xyz * sw[r];
+		p += net_along * cw[r];
+		du += net_across * cw[r];
+		dw += net_along.xyz * sw[r];
 	}
 	a = p.w;
 	return p.xyz + dw * clamp(w - y, 0.0, 0.3);
@@ -185,7 +186,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 		return;
 	}
 	vec3 up = kind < 0.5 ? vec3(0.0, 1.0, 0.0) : cloth_body.xyz;
-	vec3 v_body = v;
+	vec3 v_was = v;
 	vec3 n_body = n;
 	vec3 bend = cloth_hem.xyz - cloth_sway.xyz;
 	vec3 s = cloth_sway.xyz * free + bend * free * free * 0.6;
@@ -274,7 +275,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 			float ph_r;
 			float hang_on;
 			if (kind > 1.5) {
-				vec4 v4 = vec4(v_body, 1.0);      // back to where it was cut, however the chest leans
+				vec4 v4 = vec4(v_was, 1.0);      // back to where it was cut, however the chest leans
 				vec3 cut = vec3(dot(ride_info(slot, 8), v4), dot(ride_info(slot, 9), v4), dot(ride_info(slot, 10), v4));
 				vec2 q = sheet ? uv : vec2((atan(cut.x, cut.z) - shape.x) / max(shape.y - shape.x, 0.1), (shape.z - cut.y) / max(shape.w, 0.1));
 				ride = info.w * smoothstep(0.12, 0.32, q.y);
@@ -297,11 +298,11 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 			}
 			// Pushed together it has cloth to spare: that goes into folds, no wider than what was cut.
 			float full = clamp(length(du) / max(a, 0.001), 0.3, 1.0);
-			float deep = min(fold_wide * full / PI * sqrt(1.0 / full - 1.0), kind > 1.5 ? 0.024 : 0.016) * hang_on;
+			float fold_deep = min(fold_wide * full / PI * sqrt(1.0 / full - 1.0), kind > 1.5 ? 0.024 : 0.016) * hang_on;
 			vec3 N = normalize(cross(dw, du));
 			vec3 A = normalize(du);
-			at += N * (thick + deep * (1.0 + sin(ph_r)));
-			float slope = deep * cos(ph_r) * TAU / max(fold_wide * full, 0.02);
+			at += N * (thick + fold_deep * (1.0 + sin(ph_r)));
+			float slope = fold_deep * cos(ph_r) * TAU / max(fold_wide * full, 0.02);
 			vec3 flat_to = to - up * dot(to, up);
 			flat_to /= max(length(flat_to), 1e-3);
 			vec3 side_to = cross(up, flat_to);
