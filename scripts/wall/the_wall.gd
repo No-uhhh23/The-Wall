@@ -394,7 +394,7 @@ func sync_with_scene() -> void:
 					m.set_shader_parameter("foot_sun", Vector3(su.r, su.g, su.b))
 					m.set_shader_parameter("foot_sun_dir", _sun.global_basis.z.normalized())
 			if scene_fog:
-				m.set_shader_parameter("haze_density", env.fog_density * 0.6)
+				m.set_shader_parameter("haze_density", env.fog_density * 1.0)
 				m.set_shader_parameter("haze_height_boost", 0.0)
 				m.set_shader_parameter("haze_max", 0.8)
 				m.set_shader_parameter("air_horizon", air[0])

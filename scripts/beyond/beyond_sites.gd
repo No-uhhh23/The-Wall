@@ -213,6 +213,20 @@ func _elder_tree() -> void:
 		var l: Array = leaves[i]
 		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.68, 1.0) * float(l[1])), l[0]), tints[i % tints.size()]])
 	await TownProps.grow(root, field)
+	# An old light stands behind the trunk (its -z looks to the gate): what you walk toward out of Deepwood Hollow.
+	var halo := MeshInstance3D.new()
+	halo.name = "OldLight"
+	halo.mesh = QuadMesh.new()
+	(halo.mesh as QuadMesh).size = Vector2(52, 52)
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://art/shaders/sight_glow.gdshader")
+	glow.set_shader_parameter("colour", Color(0.45, 1.0, 0.62))
+	glow.set_shader_parameter("strength", 1.3)
+	halo.material_override = glow
+	halo.position = Vector3(0, 15.0, 11.0)
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.visibility_range_end = 900.0
+	root.add_child(halo)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
 		await Pace.rest("site: elder_tree")

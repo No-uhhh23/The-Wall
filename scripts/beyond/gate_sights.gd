@@ -40,7 +40,7 @@ const SIGHTS := {
 		["giant_hand", 98.0, 12.0, 20.2, 70.0, Vector2(-16, -6), 0.12, 0.0],
 		["giant_hand", 80.0, 46.0, 9.5, -80.0, Vector2(22, 4), 0.10, 0.0]],
 	# A chain nobody could have forged, running off under the sand, and the one who wore it.
-	"sunscar": [["place_leviathan_skull", 74.0, -4.0, 20.4, 12.0, Vector2(4, -7), 0.14, 0.0],
+	"sunscar": [["place_leviathan_skull", 74.0, -4.0, 20.4, 328.0, Vector2(2, -5), 0.03, 0.0],
 		["wonder_link", 24.5, -14.0, 5.0, 84.0, Vector2(12, 40), 0.0, 0.7, true],
 		["wonder_link", 27.7, -13.0, 5.0, 20.0, Vector2(74, 8), 0.0, 0.9, true],
 		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
@@ -61,15 +61,15 @@ const SIGHTS := {
 		["giant_head", 57.0, 21.0, 3.6, -35.0, Vector2(-38, 22), 0.02, 0.0],
 		["arch", 40.0, 22.0, 3.4, 60.0, Vector2(0, 7), 0.03, 0.0]],
 	# Broken ground that never fell, a stair of it, and one who climbed to the top and stayed.
-	"shimmer": [["wonder_sky_stone", 34.0, 13.0, 0.9, 30.0, Vector2(4, -7), 0.0, 9.0, true],
-		["wonder_sky_stone", 43.0, 6.0, 1.4, 110.0, Vector2(-3, 5), 0.0, 14.0, true],
-		["wonder_sky_stone", 56.0, -5.0, 2.0, 200.0, Vector2(5, 3), 0.0, 20.0, true],
-		["wonder_sky_stone", 74.0, -20.0, 2.8, 290.0, Vector2(-2, -4), 0.0, 27.0, true],
-		["wonder_sky_stone", 98.0, 6.0, 6.4, 40.0, Vector2.ZERO, 0.0, 35.0, true],
-		["wonder_onlooker2", 98.0, 6.0, 18.9, -4.0, Vector2(2, 0), 0.0, 36.0, true],
-		["wonder_onlooker1", 75.0, -19.0, 2.6, 165.0, Vector2(6, 0), 0.0, 27.4, true],
-		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 24.0, true],
-		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 42.0, true]],
+	"shimmer": [["wonder_sky_stone", 34.0, 13.0, 0.9, 30.0, Vector2(4, -7), 0.0, 6.8, true],
+		["wonder_sky_stone", 43.0, 6.0, 1.4, 110.0, Vector2(-3, 5), 0.0, 10.6, true],
+		["wonder_sky_stone", 56.0, -5.0, 2.0, 200.0, Vector2(5, 3), 0.0, 15.2, true],
+		["wonder_sky_stone", 74.0, -20.0, 2.8, 290.0, Vector2(-2, -4), 0.0, 20.5, true],
+		["wonder_sky_stone", 98.0, 6.0, 6.4, 40.0, Vector2.ZERO, 0.0, 26.6, true],
+		["wonder_onlooker2", 98.0, 6.0, 18.9, -4.0, Vector2(2, 0), 0.0, 27.6, true],
+		["wonder_onlooker1", 75.0, -19.0, 2.6, 165.0, Vector2(6, 0), 0.0, 20.8, true],
+		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 18.2, true],
+		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 31.9, true]],
 	# Two giants who hold up a doorway with nothing behind it.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
@@ -80,7 +80,7 @@ const GLOWS := {
 	"verdant": {"wonder_onlooker0": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false],
 		"wonder_onlooker2": [Vector3(0, 1.63, -0.05), Vector2(0.13, 0.13), Color(0.80, 1.0, 0.55), 1.3, false]},
 	"deepwood": {"far_beast_skull": [Vector3(0, 1.9, -0.3), Vector2(2.6, 2.6), Color(0.16, 0.85, 0.55), 0.9, false]},
-	"sunscar": {"place_leviathan_skull": [Vector3(0, 0.95, 0.0), Vector2(1.0, 1.0), Color(1.0, 0.44, 0.12), 3.2, false]},
+	"sunscar": {"place_leviathan_skull": [Vector3(0, 1.0, 1.3), Vector2(2.3, 2.3), Color(1.0, 0.80, 0.52), 1.5, false]},
 	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
 	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
 	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},
@@ -249,7 +249,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "place_leviathan_skull":
 		if not _stones.has("horned"):
 			var old: ShaderMaterial = Monuments.stone_material().duplicate()
-			for k: Array in [["base", Color(0.52, 0.41, 0.29)], ["band", Color(0.40, 0.28, 0.18)], ["dust", Color(0.66, 0.42, 0.24)], ["dust_amount", 0.85], ["buried", 7.0], ["weathered", 1.0]]:
+			for k: Array in [["base", Color(0.52, 0.41, 0.29)], ["band", Color(0.40, 0.28, 0.18)], ["dust", Color(0.66, 0.42, 0.24)], ["deep", Color(0.05, 0.025, 0.02)], ["dust_amount", 0.6], ["buried", 5.0], ["weathered", 1.0]]:
 				old.set_shader_parameter(k[0], k[1])
 			_stones["horned"] = old
 		return _stones["horned"]
@@ -382,17 +382,19 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 			var q: Vector2 = mid + over * (lane * 1.25 + rng.randf_range(-0.22, 0.22)) + on * rng.randf_range(-0.3, 0.3)
 			var up := gen.normal_at(q.x, q.y).lerp(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)), 0.05).normalized()
 			var side := up.cross(Vector3.FORWARD).normalized()
-			var size := rng.randf_range(1.15, 1.6)
+			var size := rng.randf_range(0.8, 1.35)
 			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.15, size * rng.randf_range(0.8, 1.1)))
 			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - 0.135, q.y)))      # the shader lifts every stone 11 cm
 	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.6))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", (st.stone as Color).darkened(0.3 if region == "frost" else 0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:
 		m.set_shader_parameter(k, st[k])
+	if region != "frost":
+		m.set_shader_parameter("cover", float(st.cover) * 0.25)      # swept by feet and wind: pale crusts shone like paper in the grass
 	for k in 3:
 		if lots[k].is_empty():
 			continue
