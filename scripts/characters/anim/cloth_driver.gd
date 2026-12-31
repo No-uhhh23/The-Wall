@@ -394,6 +394,12 @@ func _find_strap() -> void:
 	_strap_b.z -= minf(deep, 0.05)
 
 
+## A worker may still be at the cloth when its wearer goes.
+func _exit_tree() -> void:
+	if ride:
+		ride.settle()
+
+
 func _rest() -> void:
 	if ride:
 		ride.leave()

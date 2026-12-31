@@ -63,6 +63,7 @@ func _process(delta: float) -> void:
 	rig.move_speed = lerpf(rig.move_speed, pace, 1.0 - exp(-8.0 * delta)) if pace > 0.05 else 0.0
 	rig.turn_rate = 0.0
 	rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
+	_on_its_own(delta)
 
 
 func _unhandled_input(_event: InputEvent) -> void:
