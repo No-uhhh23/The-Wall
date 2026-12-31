@@ -28,6 +28,15 @@ func _initialize() -> void:
 			var b := f.get_buffer(n * 4)
 			if k < 2 or h.surf == "things":
 				a[Mesh.ARRAY_CUSTOM0 + k] = b
+		if h.surf == "gate":
+			var uv := PackedVector2Array()
+			var more := PackedVector2Array()      # which picture, how deep in the dark
+			var four := f.get_buffer(n * 16).to_vector4_array()
+			for v in four:
+				uv.append(Vector2(v.x, v.y))
+				more.append(Vector2(v.z, v.w))
+			a[Mesh.ARRAY_TEX_UV] = uv
+			a[Mesh.ARRAY_TEX_UV2] = more
 		a[Mesh.ARRAY_INDEX] = f.get_buffer(int(h.i) * 4).to_int32_array()
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, h.surf, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
@@ -73,6 +82,8 @@ func _initialize() -> void:
 	DirAccess.copy_absolute(dir + "/cave.json", ProjectSettings.globalize_path("res://models/cave/cave.json"))
 	DirAccess.copy_absolute(dir + "/plan.bin", ProjectSettings.globalize_path("res://models/cave/plan.bin"))
 	for i in (JSON.parse_string(FileAccess.get_file_as_string(dir + "/cave.json")).pools as Array).size():
+		if not FileAccess.file_exists(dir + "/pool_%d.png" % i):      # (a draft has none)
+			continue
 		var im := Image.load_from_file(dir + "/pool_%d.png" % i)
 		im.save_webp(ProjectSettings.globalize_path("res://art/cave/pool_%d.webp" % i), true, 0.9)
 	OS.kill(OS.get_process_id())

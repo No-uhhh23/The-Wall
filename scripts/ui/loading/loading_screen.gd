@@ -52,6 +52,7 @@ const REGION_OF_SPAWN := {
 	&"ashen_verge": &"ashen", &"cinder_hollow": &"ashen",
 	&"shimmer_glade": &"shimmer", &"glasswind_steppe": &"shimmer",
 	&"stonehorn_rise": &"stonehorn", &"highcrag_pass": &"stonehorn",
+	&"everfall": &"deepwood", &"saltmirror": &"sunscar", &"nightfold": &"mirefen", &"wreckers_shore": &"frostpeaks",
 }
 
 const TITLE_SCENE := "res://scenes/ui/title_menu.tscn"
@@ -73,7 +74,7 @@ const TIPS := [
 	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",
 	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
 	"{menu_keys}",
-	"Sixteen doors stand in the cave in the Wall, each to a different part of the land beyond. All but the first must be unlocked from the far side.",
+	"The town counts sixteen doors in the cave in the Wall. Look further in: there are four more. All but the first must be unlocked from the far side.",
 	"Beasts see best what is in front of them. Walk softly behind one, and don't run.",
 	"Night beyond the Wall is darker and more dangerous. Lanterns help; company helps more.",
 	"Heavy weapons hit hard but leave you open. Know when to roll away.",

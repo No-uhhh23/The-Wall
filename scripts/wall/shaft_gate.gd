@@ -37,6 +37,7 @@ const SPAWN_REGION := {
 	&"ashen_verge": "ashen", &"cinder_hollow": "ashen",
 	&"shimmer_glade": "shimmer", &"glasswind_steppe": "shimmer",
 	&"stonehorn_rise": "stonehorn", &"highcrag_pass": "stonehorn",
+	&"everfall": "everfall", &"saltmirror": "saltmirror", &"nightfold": "nightfold", &"wreckers_shore": "shore",
 }
 
 ## Region looks. motifs: panel motifs (see ancient_stone.gdshader), frieze:
@@ -108,6 +109,39 @@ const STYLES := {
 		"glow": Color(1.0, 0.9, 0.6), "glow_energy": 1.6, "crack_glow": 0.0,
 		"arch": "lintel", "head": "ram", "item": "axe",
 		"fire": Color(1.0, 0.65, 0.3), "veil": Color(0.85, 0.75, 1.0), "title_color": Color(1.0, 0.9, 0.7),
+	},
+	# The four lands of the north.
+	"everfall": {
+		"stone": Color(0.6, 0.5, 0.39), "groove": Color(0.26, 0.17, 0.11), "pigment": Color(0.62, 0.24, 0.1), "pigment_amt": 0.3,
+		"moss": 0.55, "lichen": 0.45, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.6, "cracks": 0.45, "moss_color": Color(0.42, 0.27, 0.1),
+		"motifs": Vector3i(10, 2, 0), "frieze": Vector3i(8, 11, 8), "medal": 10,
+		"glow": Color(1.0, 0.68, 0.3), "glow_energy": 1.4, "crack_glow": 0.0,
+		"arch": "round", "head": "antlers", "item": "staff",
+		"fire": Color(1.0, 0.6, 0.28), "veil": Color(1.0, 0.65, 0.35), "title_color": Color(1.0, 0.82, 0.6),
+	},
+	"saltmirror": {
+		"stone": Color(0.72, 0.68, 0.66), "groove": Color(0.34, 0.29, 0.29), "pigment": Color(0.5, 0.32, 0.34), "pigment_amt": 0.2,
+		"moss": 0.0, "lichen": 0.1, "cover": 0.6, "cover_color": Color(0.88, 0.85, 0.84), "wear": 0.65, "cracks": 0.55,
+		"motifs": Vector3i(6, 4, 0), "frieze": Vector3i(11, 9, 11), "medal": 6,
+		"glow": Color(1.0, 0.86, 0.82), "glow_energy": 1.4, "crack_glow": 0.0,
+		"arch": "corbel", "head": "veil", "item": "orb",
+		"fire": Color(1.0, 0.75, 0.55), "veil": Color(1.0, 0.85, 0.85), "title_color": Color(1.0, 0.92, 0.9),
+	},
+	"nightfold": {
+		"stone": Color(0.27, 0.29, 0.36), "groove": Color(0.07, 0.08, 0.12), "pigment": Color(0.18, 0.3, 0.55), "pigment_amt": 0.3,
+		"moss": 0.4, "lichen": 0.15, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.5, "cracks": 0.5, "moss_color": Color(0.1, 0.2, 0.24),
+		"motifs": Vector3i(7, 0, 5), "frieze": Vector3i(9, 8, 11), "medal": 7,
+		"glow": Color(0.4, 0.75, 1.0), "glow_energy": 2.0, "crack_glow": 0.0,
+		"arch": "pointed", "head": "veil", "item": "lantern",
+		"fire": Color(0.45, 0.75, 1.0), "veil": Color(0.4, 0.65, 1.0), "title_color": Color(0.7, 0.85, 1.0),
+	},
+	"shore": {
+		"stone": Color(0.3, 0.31, 0.32), "groove": Color(0.1, 0.11, 0.11), "pigment": Color(0.45, 0.4, 0.28), "pigment_amt": 0.2,
+		"moss": 0.45, "lichen": 0.5, "cover": 0.15, "cover_color": Color(0.6, 0.62, 0.6), "wear": 0.7, "cracks": 0.55, "moss_color": Color(0.2, 0.26, 0.2),
+		"motifs": Vector3i(5, 1, 9), "frieze": Vector3i(8, 8, 9), "medal": 0,
+		"glow": Color(0.75, 0.95, 0.9), "glow_energy": 1.5, "crack_glow": 0.0,
+		"arch": "lintel", "head": "hood", "item": "lantern",
+		"fire": Color(1.0, 0.7, 0.4), "veil": Color(0.6, 0.85, 0.85), "title_color": Color(0.85, 0.97, 0.95),
 	},
 }
 

@@ -1,6 +1,6 @@
 class_name GateLocks
 extends RefCounted
-## Which of the 16 shaft gates work, and which the player has found.
+## Which of the 20 shaft gates work, and which the player has found.
 ##
 ## A new arrival can only use one gate (FIRST_GATE). Every other gate is
 ## sealed on both sides. Out in the land beyond, each sealed gate is kept by

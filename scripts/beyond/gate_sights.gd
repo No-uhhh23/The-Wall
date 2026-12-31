@@ -75,6 +75,20 @@ const SIGHTS := {
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
 		["giant_hand", -8.5, -1.5, 13.0, 8.0, Vector2(24, 6), 0.12, 0.0, true, true],      # (metres from the door: something reaches out of the light)
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
+	# Two mourners over a head the leaves have all but covered.
+	"everfall": [["giant_head", 74.0, 6.0, 9.0, -24.0, Vector2(-34, 16), 0.10, 0.0],
+		["wonder_onlooker1", 92.0, -26.0, 15.0, 22.0, Vector2(5, -2), 0.06, 0.0],
+		["wonder_onlooker3", 98.0, 30.0, 17.0, -20.0, Vector2(4, 3), 0.06, 0.0]],
+	# A ship, whole, with no water for miles.
+	"saltmirror": [["wonder_ship", 86.0, 10.0, 6.0, 65.0, Vector2(3, 11), 0.05, 0.0]],
+	# Something lies on its back in the dark and reaches up.
+	"nightfold": [["giant_hand", 66.0, -16.0, 13.0, 30.0, Vector2(-8, 10), 0.10, 0.0],
+		["giant_head", 82.0, 14.0, 9.0, -30.0, Vector2(-58, 8), 0.12, 0.0]],
+	# What the wreckers brought in: a bow standing out of the sand, and ribs of others.
+	"shore": [["wonder_ship", 78.0, -10.0, 5.0, 40.0, Vector2(-14, 20), 0.12, 0.0],
+		["rib", 52.0, 18.0, 8.0, 95.0, Vector2(0, 8), 0.05, 0.0],
+		["rib", 60.0, 22.0, 9.0, 98.0, Vector2(0, -5), 0.05, 0.0],
+		["rib", 69.0, 25.0, 7.5, 92.0, Vector2(4, 9), 0.05, 0.0]],
 }
 
 ## Gates with a sight of their own. Before the first gate one enters: the Weeper, who pours light out of her hands
@@ -119,6 +133,7 @@ const GLOWS := {
 		"wonder_weeper": [Vector3(0, 1.72, 0.5), Vector2(1.05, 1.05), Color(1.0, 0.72, 0.90), 1.0, false],
 		"wonder_broken_ring": [Vector3.ZERO, Vector2(0.95, 0.95), Color(0.80, 0.86, 1.0), 0.45, true]},
 	"ashen": {"place_ash_kneel": [Vector3(0, 1.12, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
+	"nightfold": {"giant_head": [Vector3(0, 1.4, 0.4), Vector2(2.2, 2.2), Color(0.30, 0.55, 1.0), 1.1, false]},
 	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 0.75, true]},
 }
 
@@ -135,15 +150,18 @@ const ELDERS := {
 	"mire": [[13.0, 17.5, 2.6], [24.0, -20.0, 3.2], [52.0, 34.0, 3.0]],
 	"ashen": [[13.0, 17.0, 2.6], [30.0, -29.0, 3.0]],
 	"stonehorn": [[13.0, -18.0, 2.2], [22.0, 21.0, 2.7], [44.0, -31.0, 2.5]],
+	"everfall": [[14.0, -18.5, 2.6], [30.0, 30.0, 3.0], [58.0, -36.0, 2.7], [80.0, 46.0, 3.1], [112.0, -10.0, 2.9]],
 }
 const ELDER_KIND := {"deepwood": ["oak", Color(0.17, 0.27, 0.12)], "verdant": ["oak", Color(0.36, 0.44, 0.14)], "mire": ["mossy", Color(0.27, 0.33, 0.12)],
-	"ashen": ["dead", Color(0.12, 0.10, 0.10)], "stonehorn": ["pine", Color(0.20, 0.29, 0.15)]}
+	"ashen": ["dead", Color(0.12, 0.10, 0.10)], "stonehorn": ["pine", Color(0.20, 0.29, 0.15)], "everfall": ["oak", Color(0.56, 0.23, 0.08)]}
 
 ## What stands along the old way, to its left and right: [sculpt, smallest and largest size, how many, sunk (metres)].
 const MARKERS := {
 	"verdant": ["wonder_grave", 0.9, 1.5, 16, 0.05], "deepwood": ["wonder_grave", 0.9, 1.6, 18, 0.1],
 	"mire": ["wonder_grave", 0.9, 1.5, 16, 0.25], "stonehorn": ["wonder_grave", 1.0, 1.7, 14, 0.05],
 	"shimmer": ["wonder_grave", 1.0, 1.6, 14, 0.05], "ashen": ["wonder_grave", 1.0, 1.7, 16, 0.15],
+	"everfall": ["wonder_grave", 0.9, 1.5, 16, 0.08], "nightfold": ["wonder_grave", 1.0, 1.7, 16, 0.1],
+	"saltmirror": ["rib", 1.2, 2.4, 10, 0.25], "shore": ["rib", 1.4, 2.8, 14, 0.3],
 	"frost": ["giant_sword", 0.55, 1.05, 24, 0.3], "sunscar": ["rib", 1.6, 3.2, 18, 0.3],
 }
 
@@ -385,6 +403,10 @@ static func stone(region: String) -> ShaderMaterial:
 			"mire": [Color(0.33, 0.35, 0.29), Color(0.25, 0.27, 0.20), Color(0.17, 0.21, 0.07), 0.9],
 			"ashen": [Color(0.17, 0.16, 0.165), Color(0.12, 0.11, 0.115), Color(0.40, 0.38, 0.37), 0.5],
 			"shimmer": [Color(0.42, 0.38, 0.41), Color(0.28, 0.25, 0.29), Color(0.42, 0.34, 0.50), 0.6],
+			"everfall": [Color(0.44, 0.38, 0.31), Color(0.33, 0.27, 0.22), Color(0.36, 0.17, 0.05), 0.8],
+			"saltmirror": [Color(0.56, 0.52, 0.50), Color(0.45, 0.40, 0.39), Color(0.74, 0.70, 0.69), 0.8],
+			"nightfold": [Color(0.20, 0.22, 0.29), Color(0.14, 0.155, 0.21), Color(0.08, 0.15, 0.19), 0.7],
+			"shore": [Color(0.24, 0.245, 0.255), Color(0.17, 0.175, 0.185), Color(0.17, 0.21, 0.16), 0.7],
 			"stonehorn": [Color(0.47, 0.46, 0.44), Color(0.37, 0.36, 0.35), Color(0.33, 0.35, 0.18), 0.6]}.get(region, [Color(0.5, 0.48, 0.44), Color(0.4, 0.38, 0.35), Color(0.3, 0.3, 0.25), 0.4])
 		m.set_shader_parameter("base", c[0])
 		m.set_shader_parameter("band", c[1])

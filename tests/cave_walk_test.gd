@@ -17,7 +17,7 @@ func _initialize() -> void:
 	shape.fissure_top = WallCavern.TOP
 	var cave := WallCavern.new()
 	world.add_child(cave)
-	await cave.build(OutpostBuilder.FISSURE_X, shape, spawns, OutpostBuilder.SHAFT_NAMES.duplicate())
+	await cave.build(OutpostBuilder.FISSURE_X, shape, spawns)
 	var ground := StaticBody3D.new()      # the forest floor before the mouth
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()

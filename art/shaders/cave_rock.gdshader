@@ -23,6 +23,11 @@ varying float v_paint;
 #include "res://art/shaders/include/wall_look.gdshaderinc"
 #endif
 
+#ifdef GATE      // the gates hewn into it (tools/cave/gates.py): the same rock, worked, with a name cut in it
+uniform sampler2DArray carving : filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec2 v_more;      // which picture, how deep in the dark of the passage
+#endif
+
 const float ROCK = 0.0;
 const float PALE = 1.0;
 const float FLOW = 2.0;
@@ -37,6 +42,9 @@ void vertex() {
 	LIGHT_IN
 #ifdef MOUTH
 	v_out = smoothstep(-313.0, -300.0, VERTEX.z);
+#endif
+#ifdef GATE
+	v_more = UV2;
 #endif
 }
 
@@ -98,6 +106,10 @@ void fragment() {
 	Skin s;
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
+#ifdef GATE
+		float was = flow * v_w.b;      // where it was dripstone, the worked stone keeps its colour
+		flow *= 1.0 - smoothstep(0.35, 0.65, v_w.b + (mid.r - 0.5) * 0.4);
+#endif
 		if (flow < 0.99) {
 			s = wall(v_p, lod, n, real, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
@@ -109,6 +121,9 @@ void fragment() {
 			Skin f = wall(v_p, lod, n, real, FLOW, 3.4);
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
+#ifdef GATE
+		s.c.rgb *= mix(vec3(1.0), textureLod(surfaces, vec3(0.5, 0.5, FLOW), 10.0).rgb / textureLod(surfaces, vec3(0.5, 0.5, ROCK), 10.0).rgb, was * 0.8);
+#endif
 	}
 	if (fl > 0.01) {
 		Skin g = floor_of(v_p.xz / 2.7, dx.xz / 2.7, dy.xz / 2.7, GRIT);
@@ -124,6 +139,16 @@ void fragment() {
 	// Where it comes round the edge it is the Wall's rock: the same colours, grain, light and haze (wall_look).
 	float face = smoothstep(-307.5, -301.5, v_p.z + (mid.b - 0.5) * 5.0 + (mid.r - 0.5) * 3.0) * (1.0 - fl);
 	v_face = face;
+#endif
+#ifdef GATE
+	vec4 cut = texture(carving, vec3(UV, round(v_more.x)));
+	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
+	s.bump = s.bump * 0.8 + (normalize(vec3(n.z, 0.0, -n.x) + 1e-5) * slope.x + vec3(0.0, slope.y, 0.0)) * 1.7;
+	float hollow = mix(cut.b, 0.5, fl);
+	col *= mix(0.22, 1.0, smoothstep(0.14, 0.47, hollow)) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
+	float dirty = cut.a * (1.0 - fl);
+	col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.62, 0.56, 0.50), 0.62 * dirty);
+	s.cav *= mix(0.62, 1.0, smoothstep(0.1, 0.44, hollow));
 #endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;
@@ -147,6 +172,13 @@ void fragment() {
 	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
 	FOG = vec4(fog.rgb, (1.0 - exp(-length(VERTEX) * fog.a)) * from_town);
 	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
+#ifdef GATE
+	float gloom = 1.0 - v_more.y;
+	ALBEDO *= gloom;
+	SPECULAR *= gloom;
+	EMISSION *= gloom * gloom;
+	FOG.a *= gloom;
+#endif
 #ifdef MOUTH
 	AO = 0.0;                    // the cave has its light in its points; only the face takes the sky's
 	AO_LIGHT_AFFECT = 0.0;

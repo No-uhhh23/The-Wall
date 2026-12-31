@@ -362,6 +362,8 @@ func total_length() -> float:
 static func gather_places(beyond: Node3D) -> Array:
 	var out := []
 	for m in beyond.get_node("Spawns").get_children():
+		if m.position.z < -HALF:
+			continue      # the gates of the north were set beside the trails there are
 		# An arch's crag (beyond_arch.gd) is a horseshoe about 70 m across with
 		# its arms reaching past the spawn: the only way in is from the front.
 		out.append({"xz": _flat(m.transform * Vector3(0, 0, -24)), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,

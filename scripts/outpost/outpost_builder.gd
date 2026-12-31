@@ -12,7 +12,7 @@ extends Node3D
 ##   z = -150        Cartographer's tower, Relic vault, Stash house
 ##   z = -190        Ring road along the forest edge, Warden's gate
 ##   z = -195..-298  The Wallwood: dense trees, one winding path per shaft
-##   z = -300        Face of the Wall, 16 shaft mouths across x = -240..240
+##   z = -300        Face of the Wall, the great fissure, the way to the shafts
 ##   x = +-270       Rock ridges close the sides
 ##
 ## It is a @tool script so the outpost shows in the editor too. Nodes made
@@ -32,15 +32,16 @@ const SHAFT_WIDTH := 8.0
 const SHAFT_HEIGHT := 12.0
 const SHAFT_DEPTH := 18.0
 ## The great fissure in the Wall (Noah, Dec 20): the one way into the rock.
-## The 16 shafts start as doorways inside the cavern behind it (WallCavern).
+## The 20 shafts start as doorways inside the cavern behind it (WallCavern).
 const FISSURE_X := 0.0
 
-## Shaft names, one for each spawn in the land beyond (shaft_name_of).
+## Shaft names, one for each spawn in the land beyond (shaft_name_of); the last four are the north's.
 const SHAFT_NAMES := [
 	"The Weeping Shaft", "Hollow Crown", "Ashgate", "Thornmouth",
 	"Old Lantern", "Serpent's Throat", "Cold Hearth", "Widow's Door",
 	"Bellstone", "Ember Gullet", "Moth Gate", "Greywater Run",
 	"Hunter's Notch", "Sleeper's Arch", "Rook Tunnel", "Last Light",
+	"Longfall", "Saltway", "Blind Door", "Drowned Stair",
 ]
 
 @export var forest_seed: int = 1337
@@ -201,11 +202,15 @@ func _shaft_xs() -> Array:
 
 
 ## The name of the shaft that leads to `spawn`: the one the quests, the map, the compass and the
-## spoken lines all use. By the land's place from west to east, whatever order the doorways stand in.
+## spoken lines all use. By the land's place from west to east, whatever order the doorways stand in, and the
+## lands of the north after the rest, so that no older shaft changes its name.
 static func shaft_name_of(spawn: StringName) -> String:
 	var keys: Array = BeyondTravel.SPAWNS.keys()
 	keys.sort_custom(func(a, b) -> bool:
-		return (BeyondTravel.SPAWNS[a]["xz"] as Vector2).x < (BeyondTravel.SPAWNS[b]["xz"] as Vector2).x)
+		var at: Vector2 = BeyondTravel.SPAWNS[a]["xz"]
+		var to: Vector2 = BeyondTravel.SPAWNS[b]["xz"]
+		var north := at.y < -BeyondWorldGen.HALF
+		return at.x < to.x if north == (to.y < -BeyondWorldGen.HALF) else not north)
 	var i := keys.find(spawn)
 	return SHAFT_NAMES[i] if i >= 0 else "any shaft"
 
@@ -256,7 +261,7 @@ func _build_wall_and_shafts() -> void:
 	cave.name = "Cavern"
 	cave.position.y = Rise.H
 	add_child(cave)
-	await cave.build(x, wall.shape, spawns, names)
+	await cave.build(x, wall.shape, spawns)
 	for i in cave.doors.size():
 		_add_shaft(cave.doors[i], names[i], spawns[i])
 

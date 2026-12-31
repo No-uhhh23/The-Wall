@@ -34,9 +34,8 @@ func _initialize() -> void:
 		d.tunnels.append([k.x, k.y, Array(cave.tunnels[k]).map(v)])
 	d.doors = []
 	for i in cave._door_spots.size():
-		var region := ShaftGate.region_for_spawn(spawns[i])
-		var g: Color = ShaftGate.STYLES[region].glow
-		d.doors.append({"p": v.call(cave._door_spots[i][0]), "out": v.call(cave._door_spots[i][1]), "room": cave.door_rooms[i], "region": region, "glow": [g.r, g.g, g.b]})
+		d.doors.append({"p": v.call(cave._door_spots[i][0]), "out": v.call(cave._door_spots[i][1]), "room": cave.door_rooms[i], "spawn": String(spawns[i]), "title": BeyondTravel.SPAWNS[spawns[i]].title,
+			"spur": Array(cave.door_spurs.get(i, PackedVector3Array())).map(v)})
 	d.floor = [X0, Z0, STEP, NX, NZ]
 	var fl := PackedFloat32Array()
 	for j in NZ:

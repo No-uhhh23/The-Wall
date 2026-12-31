@@ -1,0 +1,227 @@
+"""The twenty gates in the cave (Noah, Dec 31): each a round-headed way hewn into the
+standing rock, with a worked band round it that has the name of the land it leads to cut
+into it, and that land's sign on one foot. Old, dirty, chipped, nowhere flat or true.
+
+sheet() models one gate as one skin of rock: out of the dark of its passage, round the worn
+edge, over the band and out until it sinks under the cave's own rock (field.field leaves
+room for it). paint() draws what is too fine for the points, one picture for each gate:
+slope of the stone (RG), hollow or edge (B), dirt (A). The last picture, for the
+passages, is plain pick work and tiles.
+
+    python3 tools/cave/gates.py [door ...]      writes art/cave/gates.webp (needs /tmp/cave/plan.json)
+"""
+import json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from numba import njit, prange
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage as nd
+import field as F
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+HW, SPRING = 2.3, 3.7                    # half width of the way, where its round head starts (CarvedDoorway)
+WIDE, HIGH, LOW = 13., 9.75, -.4         # metres in one picture, and its foot
+PX, PY = 1024, 768
+IN, OUT_ = .34, 1.62                     # the band the name stands in (metres out from the edge)
+NAME_R = HW + .98
+DEEP = 11.
+
+
+# ------------------------------------------------------------------ signs
+
+def circle(x, y, r, a=0, b=360, n=40): t = np.radians(np.linspace(a, b, n)); return [(x + math.cos(q) * r, y + math.sin(q) * r) for q in t]
+def flip(L): return L + [[(-x, y) for x, y in l] for l in L]
+def eye(y=0, w=.95, h=.5): return [[(-w * math.cos(t), y + s * h * math.sin(t)) for t in np.linspace(0, math.pi, 24)] for s in (1, -1)]
+def wave(y, n=3, a=.09): return [(x, y + a * math.sin(x * math.pi * n)) for x in np.linspace(-.9, .9, 50)]
+def turn(L, k): return [[(x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)) for x, y in l] for a in np.arange(k) / k * 2 * math.pi for l in L]
+
+
+SIGNS = {      # lines in a square of -1..1, y up
+    'glasswind_steppe': eye() + [circle(0, 0, .2), circle(0, 0, .42)] + [[(x, .62), (x * 1.25, .92)] for x in (-.5, 0, .5)],
+    'stonehorn_rise': flip([[(.1, -.7), (.12, 0), (.35, .3)] + circle(.5, .05, .38, 110, -200)]) + [[(-.1, -.7), (.1, -.7)]],
+    'frostpeak_ledge': [[(-.95, -.7), (-.35, .5), (-.08, .02), (.25, .85), (.95, -.7), (-.95, -.7)], [(-.52, .16), (-.3, .02), (-.18, .2)], [(-.02, .3), (.2, .4), (.42, .28), (.55, .2)]],
+    'verdant_gate': [[(0, -.95), (0, .8)]] + flip([[(0, y), (.3, y + .1), (.55, y + .38), (.25, y + .32), (0, y)] for y in (-.6, -.2, .2)]) + [[(0, .5), (.12, .75), (0, .98), (-.12, .75), (0, .5)]],
+    'amber_meadow': turn([[(0, .3), (.2, .6), (0, .95), (-.2, .6), (0, .3)]], 6) + [circle(0, 0, .22)],
+    'southmarch_fields': [[(0, -.95), (0, .3)]] + flip([[(0, y), (.26, y + .2), (.2, y + .42), (0, y + .22)] for y in (-.3, -.05, .2, .45)]) + [[(-.8, -.95), (.8, -.95)]],
+    'deepwood_hollow': [[(0, -.9), (0, .95)]] + flip([[(0, y), (w, y - .32)] for y, w in ((.85, .28), (.5, .45), (.12, .62), (-.25, .8))]),
+    'old_root_grove': [[(0, .95), (0, -.1)]] + flip([[(0, .3), (.3, .55), (.6, .6)], [(0, -.1), (.2, -.4), (.15, -.9)], [(0, -.1), (.45, -.35), (.55, -.85)], [(0, -.05), (.65, -.15), (.95, -.55)], [(0, .6), (.25, .9)]]),
+    'mirefen_shallows': [[(x, -.9), (x + b, .5)] for x, b in ((-.3, -.15), (.05, .02), (.4, .2))] + [[(x + d, .5), (x + d, .9)] for x in (-.45, .07, .6) for d in (-.06, .06)] + [wave(-.72, 2)],
+    'sunken_fen': [circle(0, .2, .5, 200, 520), wave(-.25), wave(-.52), wave(-.8)],
+    'sunscar_mesa': [circle(0, 0, .36)] + turn([[(0, .5), (0, .95)]], 12),
+    'redrock_canyon': flip([[(.95, .8), (.5, .8), (.42, .35), (.28, .3), (.25, -.3), (.12, -.35), (.1, -.9)], [(.7, .5), (.95, .5)], [(.5, 0), (.95, 0)], [(.35, -.6), (.95, -.6)]]),
+    'ashen_verge': [[(0, -.9), (-.5, -.6), (-.62, -.1), (-.3, .3), (-.28, .75), (.05, .4), (.12, .95), (.42, .45), (.6, 0), (.48, -.6), (0, -.9)], [(0, -.65), (-.2, -.35), (0, .05), (.2, -.35), (0, -.65)]],
+    'cinder_hollow': flip([[(0, .55), (.42, .45), (.5, .05), (.3, -.25), (.24, -.75), (0, -.8)], circle(.21, .08, .13), [(.42, .45), (.75, .65), (.8, .98)]]) + [[(0, -.12), (.06, -.28), (-.06, -.28), (0, -.12)]],
+    'shimmer_glade': [[(0, .98), (.32, .3), (.2, -.9), (-.2, -.9), (-.32, .3), (0, .98)], [(-.32, .3), (0, .12), (.32, .3)], [(0, .12), (0, -.9)]] + flip([[(.4, -.1), (.7, .3), (.85, -.2), (.6, -.9), (.3, -.9)]]),
+    'highcrag_pass': flip([[(.95, -.8), (.55, .5), (.4, .3), (.12, -.8)]]) + [circle(0, .62, .2)],
+    'everfall': [[(0, -.98), (0, -.4)], [(0, -.4), (.55, -.5), (.45, -.2), (.95, .1), (.7, .2), (.72, .5), (.38, .35), (.25, .5), (0, .95), (-.25, .5), (-.38, .35), (-.72, .5), (-.7, .2), (-.95, .1), (-.45, -.2), (-.55, -.5), (0, -.4)], [(0, -.4), (0, .5)], [(0, -.2), (.42, .12)], [(0, -.2), (-.42, .12)]],
+    'saltmirror': [[(-.95, 0), (.95, 0)], [(-.6, .08), (0, .9), (.6, .08)], [(-.2, .08), (0, .9), (.2, .08)], [(-.6, -.08), (0, -.9), (.6, -.08)], [(-.2, -.08), (0, -.9), (.2, -.08)]],
+    'nightfold': [circle(0, 0, .85, 50, 310), [(.55, .65), (.12, .3), (.12, -.3), (.55, -.65)]] + [turn([[(0, .13), (0, -.13)]], 1)[0]] + [[(.6 + x, y), (.6 - x, -y)] for x, y in ((.14, 0), (0, .14), (.1, .1), (-.1, .1))],
+    'wreckers_shore': [[(-.8, -.15), (-.55, -.55), (.45, -.55), (.85, 0), (-.8, -.15)], [(-.1, -.1), (.12, .9)], [(-.02, .3), (.5, .15)], [(.12, .9), (.55, .2)], wave(-.8)],
+}
+SIGNS['nightfold'].pop(2)
+
+
+# ------------------------------------------------------------------ the fine work, as pictures
+
+def noise(shape, cell, seed, octaves=4, stretch=(1, 1)):
+    """Smooth noise about -1..1, cell in pixels."""
+    r = np.random.default_rng(seed); out = np.zeros(shape); a = 1.
+    for _ in range(octaves):
+        n = [max(int(shape[i] / cell / stretch[i]) + 5, 5) for i in (0, 1)]; g = r.random(n) * 2 - 1; y = np.linspace(1, 1 + shape[0] / cell / stretch[0], shape[0]); x = np.linspace(1, 1 + shape[1] / cell / stretch[1], shape[1])
+        out += a * nd.map_coordinates(g, np.meshgrid(np.minimum(y, n[0] - 2), np.minimum(x, n[1] - 2), indexing='ij'), order=3, mode='nearest'); a *= .5; cell = max(cell / 2, 1.5)
+    return out / 1.6
+
+
+def picks(shape, ppm, seed, wrap=False):
+    """The marks of the pick: short slanting strokes in ragged rows, no two the same."""
+    r = np.random.default_rng(seed); h = np.zeros(shape); n = int(shape[0] * shape[1] / ppm ** 2 * 46); lean = r.uniform(.5, .8)
+    for _ in range(n):
+        x, y = r.random() * shape[1], r.random() * shape[0]; a = lean + r.normal() * .22; ln = r.uniform(.07, .2) * ppm; w = r.uniform(.010, .022) * ppm; d = r.uniform(.004, .013); m = int(ln / 2 + w * 3) + 2; yy, xx = np.mgrid[-m:m + 1, -m:m + 1]
+        u = xx * math.cos(a) + yy * math.sin(a); v = -xx * math.sin(a) + yy * math.cos(a); t = np.clip(1 - np.abs(u) / (ln / 2), 0, 1) ** .5; g = d * t * np.clip(1 - np.abs(v) / (w * 1.6), 0, 1); iy, ix = int(y) + yy, int(x) + xx
+        if wrap: np.maximum.at(h, (iy % shape[0], ix % shape[1]), g)
+        else: ok = (iy >= 0) & (iy < shape[0]) & (ix >= 0) & (ix < shape[1]); np.maximum.at(h, (iy[ok], ix[ok]), g[ok])
+    return -h
+
+
+def cracks(shape, ppm, seed, n):
+    """Long splits that wander down the face and branch: their depth."""
+    r = np.random.default_rng(seed); im = Image.new('L', shape[::-1]); d = ImageDraw.Draw(im)
+    def run(x, y, a, ln, w):
+        while ln > 0 and w > .4:
+            a += r.normal() * .32; s = r.uniform(.05, .16) * ppm; x2, y2 = x + math.cos(a) * s, y + math.sin(a) * s; d.line([(x, y), (x2, y2)], fill=255, width=max(int(w), 1)); x, y = x2, y2; ln -= s; w *= .985
+            if r.random() < .05: run(x, y, a + r.choice([-1, 1]) * r.uniform(.5, 1.1), ln * .45, w * .7)
+    for _ in range(n): run(r.uniform(.2, .8) * shape[1], r.uniform(.05, .5) * shape[0], math.pi / 2 + r.normal() * .5, r.uniform(1.5, 5.) * ppm, r.uniform(.012, .03) * ppm)
+    m = np.asarray(im) > 127; return np.minimum(nd.distance_transform_edt(m) / ppm * 2.5, .05) + .012 * nd.gaussian_filter(m.astype(float), .02 * ppm)
+
+
+def letters(name, S):
+    """The name bent round the arch, as a mask."""
+    W, H = PX * S, PY * S; ppm = W / WIDE; em = 400; font = ImageFont.truetype(ROOT + '/scenes/ui/fonts/Cinzel-Bold.ttf', em); caps = font.getbbox('H'); ch = caps[3] - caps[1]
+    adv = [font.getlength(c) if c != ' ' else em * .34 for c in name]; gap = .10 * em; total = sum(adv) + gap * (len(name) - 1)
+    cap = min(.66, 2 * math.radians(80) * NAME_R / (total / ch)); k = cap * ppm / ch; out = np.zeros((H, W), np.float32); at = -total / 2; r = np.random.default_rng(sum(map(ord, name)))
+    for c, a in zip(name, adv):
+        mid = at + a / 2; at += a + gap
+        if c == ' ': continue
+        th = mid * k / ppm / NAME_R + r.normal() * .006; g = Image.new('L', (em * 2, em * 2)); ImageDraw.Draw(g).text((em, em), c, font=font, fill=255, anchor='mm' if c != "'" else 'mb', stroke_width=9)      # (cut by hand: each a little off)
+        q = k * (1 + r.normal() * .025); rr = NAME_R + r.normal() * .012; cx, cy = W / 2 + math.sin(th) * rr * ppm, H - (SPRING - LOW + math.cos(th) * rr) * ppm; t = th + r.normal() * .02; co, si = math.cos(t) / q, math.sin(t) / q; x0, y0, x1, y1 = [int(v) for v in (cx - cap * ppm, cy - cap * ppm, cx + cap * ppm, cy + cap * ppm)]
+        bb = font.getbbox(c, anchor='mm'); oy = em + (font.getbbox('H', anchor='mm')[1] + font.getbbox('H', anchor='mm')[3]) / 2
+        P = g.transform((x1 - x0, y1 - y0), Image.AFFINE, (co, si, em + co * (x0 - cx) + si * (y0 - cy), -si, co, oy - si * (x0 - cx) + co * (y0 - cy)), Image.BICUBIC); s = out[y0:y1, x0:x1]; np.maximum(s, np.asarray(P, np.float32)[:s.shape[0], :s.shape[1]] / 255, out=s)
+    return out
+
+
+def sign(key, S, side):
+    W, H = PX * S, PY * S; ppm = W / WIDE; im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); cx, cy = W / 2 + side * (HW + .98) * ppm, H - (2.05 - LOW) * ppm; k = .50 * ppm
+    for l in SIGNS[key]:
+        q = [(cx + x * k, cy - y * k) for x, y in l]; w = int(.055 * ppm); d.line(q, fill=255, width=w, joint='curve')
+        for x, y in (q[0], q[-1]): d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
+    return np.asarray(im, np.float32) / 255
+
+
+def cut(mask, ppm, seed, slope, deepest, ragged):
+    """A V cut where the mask is, its edges gone ragged."""
+    m = nd.gaussian_filter(mask, .006 * ppm) + ragged * noise(mask.shape, .07 * ppm, seed, 3); m = m > .5; return np.minimum(nd.distance_transform_edt(m) / ppm * slope, deepest), m
+
+
+def height(door, i, S=2):
+    """The fine relief of one gate in metres, and where dirt lies. Top row = top."""
+    W, H = PX * S, PY * S; ppm = W / WIDE; x = (np.arange(W) + .5) / ppm - WIDE / 2; y = HIGH + LOW - (np.arange(H) + .5) / ppm; X, Y = np.meshgrid(x, y); sh = (H, W); s = 1000 + i * 37
+    e = np.where(Y < SPRING, np.abs(X), np.hypot(X, Y - SPRING)) - HW; worked = np.clip((2.35 + .35 * noise(sh, 1.1 * ppm, s) - e) / .35, 0, 1) * (e > -1)
+    worn = np.clip(.55 + .75 * noise(sh, 1.3 * ppm, s + 1), 0, 1); h = picks(sh, ppm, s + 2) * worked * (1.05 - worn) * 1.25
+    h += .009 * noise(sh, .22 * ppm, s + 3, 5) + .010 * np.minimum(noise(sh, .10 * ppm, s + 4, 3) + .15, 0) * worn      # grain, and pits the ages ate into it
+    name = door['title'].removeprefix('The ').upper(); side = [-1, 1][(i * 7 // 3) % 2]
+    a, m = cut(letters(name, S), ppm, s + 5, 1.5, .085, .20); b, m2 = cut(sign(door['spawn'], S, side), ppm, s + 6, 1.4, .04, .30)
+    fade = np.clip(1.15 - .5 * np.clip(noise(sh, .8 * ppm, s + 7), 0, 1), .6, 1); b *= np.clip(1. - 1.1 * np.clip(noise(sh, .45 * ppm, s + 8), 0, 1), .25, 1)      # the name stays readable, the sign has half gone
+    g = np.maximum(a * fade, b); keep = 1 - np.clip(nd.gaussian_filter(np.maximum(m, 0).astype(np.float32), .05 * ppm) * 2, 0, .9); h = h * (1 - .7 * np.clip(g / .03, 0, 1)) - g
+    sp = np.clip(noise(sh, .55 * ppm, s + 9, 5) - .55, 0, 1) * keep * worked; h -= np.minimum(sp * .10, .03)      # flakes fallen off
+    h -= cracks(sh, ppm, s + 10, 5) * (.25 + .75 * keep)
+    dirt = np.clip(.5 + .8 * noise(sh, .5 * ppm, s + 11, 4, (3.2, 1)), 0, 1) * np.clip((e + .3) / .6, 0, 1); foot = np.clip((1.3 + .5 * noise(sh, .5 * ppm, s + 12) - Y) / 1.1, 0, 1)      # runs of soot and lime down the face, mud at its foot
+    return h, np.clip(nd.gaussian_filter(np.maximum(m * fade, m2 * np.clip(b / .02, 0, 1)).astype(np.float32), .008 * ppm), 0, 1), np.clip(dirt * .75 + foot * .7 + .55 * np.clip(g / .05, 0, 1), 0, 1), ppm
+
+
+def encode(h, inked, dirt, ppm, S=2, wrap=False):
+    mode = 'wrap' if wrap else 'nearest'; gy, gx = np.gradient(nd.gaussian_filter(h, .7, mode=mode)); gx, gy = gx * ppm, -gy * ppm
+    if wrap: gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * ppm / 2; gy = -(np.roll(h, -1, 0) - np.roll(h, 1, 0)) * ppm / 2
+    low = nd.gaussian_filter(h, .045 * ppm, mode=mode); hol = np.clip(.5 + (h - low) * 16 + (h - nd.gaussian_filter(h, .14 * ppm, mode=mode)) * 9, 0, 1); hol = hol * (1 - inked) + np.minimum(hol, .20) * inked; n = 1 / np.sqrt(1 + gx ** 2 + gy ** 2)
+    a = np.stack([.5 - .5 * gx * n, .5 - .5 * gy * n, hol, dirt], -1); a = a.reshape(a.shape[0] // S, S, a.shape[1] // S, S, 4).mean((1, 3)); return (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
+
+
+def paint(doors, only=None):
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as ex: L = list(ex.map(one, [(d, i) for i, d in enumerate(doors)] + [None]))
+    Image.fromarray(np.vstack(L), 'RGBA').save(ROOT + '/art/cave/gates.webp', quality=93, method=4, exact=True, use_sharp_yuv=True)
+
+
+def one(q):
+    if q is None:      # the passages: only the pick, 4 by 3 metres that tile
+        S = 1; ppm = PX / 4.; h = picks((PY, PX), ppm, 5, True); n = nd.gaussian_filter(np.random.default_rng(8).random((PY, PX)), 14, mode='wrap'); h = h * 1.5 + (n - .5) * .5; return encode(h, 0., np.clip(.5 + (nd.gaussian_filter(np.random.default_rng(9).random((PY, PX)), 40, mode='wrap') - .5) * 40, 0, 1), ppm, S, True)
+    return encode(*height(*q))
+
+
+# ------------------------------------------------------------------ the rock itself
+
+@njit(parallel=True, fastmath=True)
+def fronts(P, o, *A):
+    """How far out from each point (along o) the cave's rock stands there, 1.4 m at most."""
+    R = np.empty(len(P))
+    for i in prange(len(P)):
+        t = -1.4
+        while t < 1.4 and F.field(P[i, 0] + o[0] * t, P[i, 1], P[i, 2] + o[2] * t, *A, True) >= 0: t += .1
+        R[i] = t
+    return R
+
+
+ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+_vn = np.vectorize(F.vn, otypes=[float]); vn = lambda x, y, z, s=91: _vn(x, y, z, s); fbm = np.vectorize(F.fbm, otypes=[float])
+
+
+def sheet(i, door, A, loose=False):
+    """One gate: points, normals, triangles, picture place (u, v, layer, gloom), how much is worked stone. loose: a coarse one to bump into."""
+    o = np.array(door['out'], float); at = np.array(door['p'], float); side = np.array([o[2], 0, -o[0]]); k = i * 13.7; step = 3 if loose else 1
+    world = lambda u, v, w: at + u[..., None] * side + v[..., None] * [0, 1, 0] + w[..., None] * o
+    # across: from the left foot over the head to the right foot
+    legs = np.linspace(-.45, SPRING, 34)[:-1]; th = np.linspace(math.pi, 0, 169); cx = np.r_[np.full(33, -HW), np.cos(th) * HW, np.full(33, HW)]; cy = np.r_[legs, SPRING + np.sin(th) * HW, legs[::-1]]; nx = np.r_[np.full(33, -1.), np.cos(th), np.full(33, 1.)]; ny = np.r_[np.zeros(33), np.sin(th), np.zeros(33)]
+    ci = np.unique(np.r_[np.arange(0, len(cx), step), len(cx) - 1]); cx, cy, nx, ny = cx[ci], cy[ci], nx[ci], ny[ci]
+    # outward: up the passage, round the edge, over the face
+    deep = -np.r_[np.linspace(DEEP, 2.2, 18), np.linspace(1.9, .3, 9)]; face = np.r_[np.arange(.30, 1.75, .06), np.arange(1.80, 2.6, .12), np.linspace(2.7, 4.6, 10)]; arc = np.linspace(0, math.pi / 2, 5)
+    if loose: deep = deep[::3]; face = face[::4]; arc = arc[::2]
+    e = np.r_[np.zeros(len(deep)), 1 - np.cos(arc), face]; w = np.r_[deep, -1 + np.sin(arc), np.zeros(len(face))]; kind = np.r_[np.zeros(len(deep)), np.ones(len(arc)), np.full(len(face), 2.)]
+    E, U, V = np.broadcast_arrays(e[:, None], cx[None], cy[None]); W = np.broadcast_to(w[:, None], E.shape).copy(); K = np.broadcast_to(kind[:, None], E.shape); NX, NY = np.broadcast_to(nx, E.shape), np.broadcast_to(ny, E.shape)
+    R = .10 + .30 * np.clip(vn(U * .9 + k, V * .9, k) + .1, 0, 1) ** 1.5; E = np.where(K == 1, E * R, E); W = np.where(K == 1, W * R, W); W = np.where(K == 0, np.minimum(W, -R), W); E = np.where(K == 2, np.maximum(E, R + (E - .3) * (4.3 - R) / 4.3), E)      # the edge is worn round, here more, there less
+    # nothing here was ever true: the way leans, narrows and swells
+    wob = .10 * vn(U * .45 + k, V * .45, W * .25) + .05 * vn(U * 1.3, V * 1.3 + k, W * .7); dug = ss(-.2, -1.2, W); hew = dug * (.13 * vn(U * .8, V * .8 + k, W * .75) + .10 * np.abs(vn(U * 1.7 + k, V * 1.7, W * 1.5)) + .22 * ss(-2., -9., W) * vn(U * .5, V * .5, W * .4 + k))
+    out = E + wob - hew * 1.1 + .06 * dug; bend = [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., W)
+    u, v = U + NX * out + bend, V + NY * out
+    # the face: a sunk band for the name between two worn rolls, then rough-hewn, then the cave
+    r = E; roll = lambda c, s: np.exp(-((r - c) / s) ** 2); gone = np.clip(1.25 * vn(U * .55 + k, V * .55, 3. + k) + .45, 0, 1); bite = np.clip(fbm(U * .8 + NX * r * .8 + k, V * .8 + NY * r * .8, 9., 5, 3) - .16, 0, 1)
+    H = .15 * roll(.20, .09) * (1 - gone * .75) + .19 * roll(1.76, .10) * (1 - gone * .9) - .09 * ss(.27, .36, r) * ss(1.68, 1.57, r) - .10 * roll(1.97, .07) * (1 - gone * .6)
+    H = H - np.minimum(bite * .8, .22) * np.where((r > .36) & (r < 1.56) & (V + NY * r > SPRING), .22, 1.) + .13 * vn(u * .33 + k, v * .33, 1.) + .05 * vn(u * 1.1 + k, v * 1.1, 2.) - .05 * (v - 3) * .3
+    H = H - .22 * ss(2.5, 1.95, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
+    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - H) * ss(2.3, 3.3, r), H)
+    W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.45; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
+    smooth = world(u, v, W)
+    # the picture's letters, in the points as well (soft: the picture has the edges)
+    if not loose:
+        h, _, _, ppm = height(door, i, 1); h = nd.gaussian_filter(np.minimum(h, 0), .028 * ppm); d = nd.map_coordinates(h, [(HIGH + LOW - v) * ppm - .5, (u + WIDE / 2) * ppm - .5], order=1, mode='nearest'); W = W + d * (K == 2) * ss(2.4, 2., r)
+    P = world(u, v, W); n, m = u.shape; idx = np.arange(n * m).reshape(n, m); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]
+    P, sm = P.reshape(-1, 3), smooth.reshape(-1, 3); f = np.cross(sm[T[:, 1]] - sm[T[:, 0]], sm[T[:, 2]] - sm[T[:, 0]]); mid = np.flatnonzero((r[:-1, :-1].ravel() > 1) & (r[:-1, :-1].ravel() < 1.5)); 
+    if (f[mid] @ o).mean() < 0: T = T[:, [0, 2, 1]]; f = -f
+    N = np.zeros_like(sm); [np.add.at(N, T[:, j], f) for j in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    way = np.r_[0, np.cumsum(np.hypot(np.diff(cx), np.diff(cy)))]; way = np.broadcast_to(way, u.shape); tun = K < 1
+    uv = np.stack([np.where(tun, W / 4., (u + WIDE / 2) / WIDE), np.where(tun, way / 3., (HIGH + LOW - v) / HIGH), np.where(tun, 99, i), ss(-1.6, -7.5, W)], -1).reshape(-1, 4)
+    worked = np.where(K == 2, ss(2.6, 1.7, r + .5 * vn(u * .8 + k, v * .8, 6.)), 1.).ravel()
+    if loose: return P, T
+    # the passage's own floor, trodden hollow; it runs out under the ground before the gate
+    fw = np.r_[np.linspace(-DEEP, -1, 24), np.linspace(-.7, 1.0, 7)]; fu = np.linspace(-1, 1, 13); FU, FW = np.meshgrid(fu * (HW + .45), fw); FU = FU + [-1, 1][(i * 5 // 2) % 2] * 2.7 * ss(-4., -11., FW); q = world(FU, np.zeros_like(FU), FW); y = np.array([F.ground(x, z, -5., A[0], A[8], A[7], A[3]) for x, z in q.reshape(-1, 3)[:, [0, 2]]]).reshape(FU.shape)
+    q[..., 1] = y + .05 + .12 * np.abs(np.linspace(-1, 1, 13)) ** 2.5 + .05 * vn(FU * 1.1 + k, FW * 1.1, 7.) + .02 * vn(FU * 3 + k, FW * 3, 8.) - .22 * ss(-.4, .9, FW); idx = np.arange(q[..., 0].size).reshape(FU.shape); a, b, c, d_ = idx[:-1, :-1].ravel(), idx[:-1, 1:].ravel(), idx[1:, 1:].ravel(), idx[1:, :-1].ravel(); T2 = np.r_[np.c_[a, b, c], np.c_[a, c, d_]]; q = q.reshape(-1, 3); f = np.cross(q[T2[:, 1]] - q[T2[:, 0]], q[T2[:, 2]] - q[T2[:, 0]])
+    if f[:, 1].mean() < 0: T2 = T2[:, [0, 2, 1]]; f = -f
+    N2 = np.zeros_like(q); [np.add.at(N2, T2[:, j], f) for j in range(3)]; N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-9
+    uv2 = np.stack([FW / 4., FU / 3., np.full(FU.shape, 99.), ss(-1.6, -7.5, FW)], -1).reshape(-1, 4)
+    return np.vstack([P, q]), np.vstack([N, N2]), np.vstack([T, T2 + len(P)]), np.vstack([uv, uv2]), np.r_[worked, np.full(len(q), 2.)]      # (2: floor)
+
+
+if __name__ == '__main__':
+    doors = json.load(open('/tmp/cave/plan.json'))['doors']
+    if len(sys.argv) > 1:      # one or more alone, lit from the side, to look at
+        for a in sys.argv[1:]:
+            q = one((doors[int(a)], int(a))) / 255.; nx, ny = q[..., 0] * 2 - 1, q[..., 1] * 2 - 1; nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1)); l = np.clip(nx * -.45 + ny * -.5 + nz * .74, 0, 1) * np.clip(.3 + q[..., 2] * 1.4, 0, 1) * (1 - .35 * q[..., 3]); Image.fromarray((l * 230).astype(np.uint8)).save(f'/tmp/cave/gate_{a}.png')
+    else: paint(doors)
