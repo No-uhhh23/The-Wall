@@ -26,7 +26,7 @@ func _initialize() -> void:
 		for c in e.player_reached.get_connections():
 			e.player_reached.disconnect(c["callable"])
 		e.player_reached.connect(func(s: ShaftEntrance) -> void: reached.append(s.shaft_name))
-	# One forest trail leads to the great fissure; the 16 shafts are doorways
+	# One forest trail leads to the great fissure; the 20 shafts are doorways
 	# in the cavern behind it. Walk the trail once, then from the crack to
 	# four doorways (front to back) through the cavern's halls and tunnels.
 	var cave: WallCavern = outpost.get_node("Cavern")
@@ -55,7 +55,7 @@ func _initialize() -> void:
 			seal.free()
 	print("sealed shafts=%d (match GateLocks: %s)" % [sealed, seal_ok])
 	var ok := 0
-	var picks := [0, 5, 10, 15]
+	var picks := [0, 5, 10, 15, 17]
 	for i in picks:
 		p.global_position = crack + Vector3(0, 0.5, 0)
 		p.velocity = Vector3.ZERO
@@ -131,6 +131,7 @@ func _cave_route(cave: WallCavern, door: int) -> PackedVector3Array:
 			seg.reverse()
 		for q in range(1, seg.size()):
 			pts.append(seg[q])
+	pts.append_array(cave.door_spurs.get(door, PackedVector3Array()))      # a doorway at the end of its own dead end
 	var mouth: Vector3 = cave.doors[door].position + cave.doors[door].basis.z * 3.0
 	pts.append(mouth)
 	var world := PackedVector3Array()

@@ -102,7 +102,7 @@ def letters(name, S):
     for c, a in zip(name, adv):
         mid = at + a / 2; at += a + gap
         if c == ' ': continue
-        th = mid * k / ppm / NAME_R + r.normal() * .006; g = Image.new('L', (em * 2, em * 2)); ImageDraw.Draw(g).text((em, em), c, font=font, fill=255, anchor='mm' if c != "'" else 'mb', stroke_width=9)      # (cut by hand: each a little off)
+        th = mid * k / ppm / NAME_R + r.normal() * .006; g = Image.new('L', (em * 2, em * 2)); ImageDraw.Draw(g).text((em, em), c, font=font, fill=255, anchor='mm' if c != "'" else 'mb', stroke_width=15)      # (cut by hand: each a little off)
         q = k * (1 + r.normal() * .025); rr = NAME_R + r.normal() * .012; cx, cy = W / 2 + math.sin(th) * rr * ppm, H - (SPRING - LOW + math.cos(th) * rr) * ppm; t = th + r.normal() * .02; co, si = math.cos(t) / q, math.sin(t) / q; x0, y0, x1, y1 = [int(v) for v in (cx - cap * ppm, cy - cap * ppm, cx + cap * ppm, cy + cap * ppm)]
         bb = font.getbbox(c, anchor='mm'); oy = em + (font.getbbox('H', anchor='mm')[1] + font.getbbox('H', anchor='mm')[3]) / 2
         P = g.transform((x1 - x0, y1 - y0), Image.AFFINE, (co, si, em + co * (x0 - cx) + si * (y0 - cy), -si, co, oy - si * (x0 - cx) + co * (y0 - cy)), Image.BICUBIC); s = out[y0:y1, x0:x1]; np.maximum(s, np.asarray(P, np.float32)[:s.shape[0], :s.shape[1]] / 255, out=s)
@@ -196,7 +196,7 @@ def sheet(i, door, A, loose=False):
     H = .15 * roll(.20, .09) * (1 - gone * .75) + .19 * roll(1.76, .10) * (1 - gone * .9) - .09 * ss(.27, .36, r) * ss(1.68, 1.57, r) - .10 * roll(1.97, .07) * (1 - gone * .6)
     H = H - np.minimum(bite * .8, .22) * np.where((r > .36) & (r < 1.56) & (V + NY * r > SPRING), .22, 1.) + .13 * vn(u * .33 + k, v * .33, 1.) + .05 * vn(u * 1.1 + k, v * 1.1, 2.) - .05 * (v - 3) * .3
     H = H - .22 * ss(2.5, 1.95, r) + ss(1.9, 2.6, r) * (.22 * fbm(u * .9 + k, v * .9, 4., 9, 3) + .10)
-    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - H) * ss(2.3, 3.3, r), H)
+    if r.max() > 2: P0 = world(u, v, np.zeros_like(u)); far = K == 2; far &= r > 1.9; q = np.zeros_like(u); q[far] = fronts(P0[far], o, *A); q = nd.gaussian_filter(q, (0, 1.2), mode='nearest'); H = np.where(far, H + (q - .30 - .7 * ss(3.0, 3.9, r) - H) * ss(2.3, 3.3, r), H)
     W = np.where(K == 0, W + H * ss(-1.2, -.3, W), W + H); W[0] -= .3; mid = u[0].mean(), -.45; u, v = u.copy(), v.copy(); u[0], v[0] = mid      # (the passage ends in the dark)
     smooth = world(u, v, W)
     # the picture's letters, in the points as well (soft: the picture has the edges)

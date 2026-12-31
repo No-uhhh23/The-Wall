@@ -87,7 +87,7 @@ func _run() -> void:
 	var known := 0
 	for k: StringName in BeyondTravel.SPAWNS:
 		known += int(GateLocks.is_open(k))
-	ok(known < 16 and map.gates().size() == known, "only unlocked gates are on it (%d of %d)" % [map.gates().size(), BeyondTravel.SPAWNS.size()])
+	ok(known < BeyondTravel.SPAWNS.size() and map.gates().size() == known, "only unlocked gates are on it (%d of %d)" % [map.gates().size(), BeyondTravel.SPAWNS.size()])
 	for p: Control in get_nodes_in_group(Minimap.GROUP):
 		ok(not p.get_global_rect().intersects(map.get_global_rect()), "%s keeps clear of the minimap" % p)
 	# A marker straight ahead of the camera sits straight up on the map.

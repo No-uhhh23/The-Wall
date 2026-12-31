@@ -145,10 +145,12 @@ void fragment() {
 	vec2 slope = (cut.rg * 2.0 - 1.0) * (1.0 - fl);
 	s.bump = s.bump * 0.8 + (normalize(vec3(n.z, 0.0, -n.x) + 1e-5) * slope.x + vec3(0.0, slope.y, 0.0)) * 1.7;
 	float hollow = mix(cut.b, 0.5, fl);
-	col *= mix(0.22, 1.0, smoothstep(0.14, 0.47, hollow)) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
+	float deep = 1.0 - smoothstep(0.14, 0.47, hollow);
+	float facet = smoothstep(-0.30, 0.42, -slope.y + slope.x * 0.35);      // the candles stand below: of a cut, the wall that looks down has the light
+	col *= mix(1.0, mix(0.13, 0.95, facet), deep) * (1.0 + 0.55 * smoothstep(0.55, 0.9, hollow));      // dirt sits in every cut, edges are rubbed pale
 	float dirty = cut.a * (1.0 - fl);
 	col = mix(col, vec3(dot(col, vec3(0.4))) * vec3(0.62, 0.56, 0.50), 0.62 * dirty);
-	s.cav *= mix(0.62, 1.0, smoothstep(0.1, 0.44, hollow));
+	s.cav *= mix(1.0, mix(0.6, 1.0, facet), deep);
 #endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;

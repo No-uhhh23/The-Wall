@@ -1,5 +1,5 @@
 extends "res://tests/outpost_test.gd"
-## Walks from the mouth of the cave to all 16 doorways, with only the cave
+## Walks from the mouth of the cave to all 20 doorways, with only the cave
 ## loaded (headless, about two minutes; outpost_test does four in the real scene).
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd [-- first,last]
 
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	p.get_node("PlayerController").free()      # the test steers
 	world.add_child(p)
 	await _frames(5)
-	var span := Array(OS.get_cmdline_user_args()[0].split(",")).map(func(s: String) -> int: return int(s)) if OS.get_cmdline_user_args().size() > 0 else [0, 15]
+	var span := Array(OS.get_cmdline_user_args()[0].split(",")).map(func(s: String) -> int: return int(s)) if OS.get_cmdline_user_args().size() > 0 else [0, 19]
 	var ok := 0
 	for i in range(span[0], span[1] + 1):
 		p.global_position = Vector3(cave.fx, 0.5, -293)
