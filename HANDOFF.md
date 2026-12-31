@@ -214,6 +214,14 @@ The menu's top bar shrinks and hides who/gold when the interface is large.
 
 ## Overnight improvements (from Dec 25, thread "Build the overnight improvements")
 
+- Items 126 and 127: chests one could see and not reach. Square watchtowers: the second flight comes up beside the floor onto a
+  landing, the floor is cut away over it (`_tower_inside`); stilt huts: walls 0.5 m higher, so the eave clears one's head; no nest or
+  arch hangs over a broken wall. All 194 towers, forts and huts: tests/tower_way_in_test.gd (1.5 min). The ship that came overland
+  lies less deep (`SUNK`), her deck is higher, the hole goes down to the ground (tools/sculpt/wayside.py, then
+  `bake_monuments.sh --wonders ship`). Her collision needs its 8,436 triangles: coarser ones put invisible sheets across the hold.
+  Earth is banked against her (`_bank`). Pictures on her own land: overnight/tools/ship_on_land.gd. A real hero up all 55 square
+  towers without a jump: overnight/tools/way_up_tower.gd (it finds what the walking measure cannot: a side one cannot step up).
+  Walks: wonders_test (`_on_foot`), a real hero: overnight/tools/ship_walk.gd. Spires: the last three footholds stand clear of the lip.
 - Item 125: castle walls wear real ivy (Herbs "ivy_wall": one shape, fewer and larger leaves, no shadow), which
   melt from 120 m on into green patches of the wall mesh itself (never a jump; the first pictures of a run lack the leaves), beside their buttresses, `BeyondCastles._ivy`; before, loose green squares. Draws and triangles at a castle as before. Briars'
   leaves grow on their canes. Only Caer Vel, Hollowmere and Thornwatch have ivy.
