@@ -6,6 +6,32 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
+
+- Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
+  creative on the other. The two side ridges are gone. Land goes on to x = -2200 and +2200 (`ReachShape.TIP`).
+- **West, "The Long Rest"**: lychgate, the gravekeeper (Ivo Sallow), rows of graves, Kindled's Row (one stone for each
+  time you died), climbers' cairns, the Kneeling Keeper, five royal barrows, willows round a pool, the last bell.
+- **East, "The Moorings"**, Aster's old sky-ship harbour: gate, ropewalk, sail loft, the last shipyard (Marit Keel),
+  kites, wreck orchard, three mills, the far beacon. Give Marit 300, 800, 1800 and 4000 gold (or parts of beasts) and
+  her ship grows through four stages; then she flies you to the cairns and back. Wagons run between stops.
+- **Code**: `scripts/outpost/reach/`: `reach_shape.gd` (land, road, brink), `reach_places.gd` (where things are: positions,
+  level ground, footpaths, names on the map), `places/west.gd` and `east.gd` (`draw_<place>` on a TownMesh,
+  `finish_<place>` for lights and signs), `reach.gd` (brings pieces in and out round the player, a worker makes them),
+  `reach_works.gd` (ship, wagons, bell, graves, people; saved in `SaveGame.extra["reach"]`; loaded at runtime on
+  purpose, since tools without autoloads compile the rest), `reach_lines.gd` (what the two say, recorded).
+- **After changing ReachShape or ReachPlaces, bake the land again** (15 s, files in `reach/land/`):
+  `for s in west east; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait`.
+  Spoken lines: `tools/voices/dump_lines.gd`, then `tools/voices/render.py`. The Wall is carved full length: `tools/wall/bake_all.sh`.
+- The turf is painted by the town's own `turf_paint.gdshaderinc`; `rise.gd` gives the climb to the Wall here too.
+- Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
+- Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
+  Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
+- Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
+  `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
+- Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
+  its bow, sunlit colour on the kites, more change of colour in the wide turf.
+
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
 - Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the
@@ -42,8 +68,14 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   old paved way), nine circling birds. The rocks hanging in the air at the two Shimmer gates are meant to.
 - The land falls away before every gate: `BeyondWorldGen._open_view` (VERSION 24, trails baked again). `FIRST_LOOK` in `beyond.gd`: you arrive looking
   out over the land, not down at the paving.
-- Blind critic: 5, 5.5, 5.8, 6, 6.8 of 10 over five rounds (fen 8, ash, forest and frost at dusk 7.5). What it still wants: the Wall's far side reads as stretched streaks (Shimmer, Ashen),
-  bare brown hills, more ruins at middle distance. Compare `/mnt/project-files/beyond_look/`.
+- You arrive 14 m past the gate, on the lip (`_place_player`), turned up to 24 degrees toward the greatest sight (`GateSights.turn_to`).
+- The Wall's far side now wears the same rock as the town side (`wall_stone.gdshader`, `iron` smooths the coarse mesh for a low sun). `wall_rock.gdshader`
+  is no longer used; swapping it cut the frame time in software Vulkan by about a quarter at Shimmer.
+- Sights keep off trails with their whole round, avoid hollows and never stand before the first one (`_spot`). `embers` in `monument.gdshader`: fire in the cracks.
+- Pictures: `tests/arrival_shots.gd --plan=FILE` puts the sights where the real game put them (store_var of the land's `_sights`); without it they differ, as trails
+  and landmarks are missing there. At Deepwood Hollow the Elder Tree is the sight, with a light behind it (`beyond_sites.gd`).
+- Blind critics, a fresh one each round: 5, 5.5, 5.8, 6, 6.8, 7.0, 6.7 of 10 (desert 8, fen and frost lowest). They still want: water in the fen,
+  darker woods in Deepwood, snow piled at the swords, a less bare hill behind the meadow. Compare `/mnt/project-files/beyond_look/`.
 - The court's emblem (`ancient_stone.gdshader`, `medal_size`) is measured in metres now; it was one texture stretched over 5 m, the flat green disc.
 - Ground relief from the open sky: `shade_relief` in `terrain_pbr.gdshader`.
 - Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);
@@ -1845,7 +1877,7 @@ Noah: "openable/closable and decorative, each house door slightly different, Lil
 - `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
 - `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; running at a shut door pushes it open without a stop (see Pushing); townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
-- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit; the planet is our own, its ring clear of any circle so it never reads as a Poké Ball). Sounds: `tools/sfx/doors.py`.
 - Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
 - Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
 - Pushing (Dec 30, Noah: a bit of resistance, no wait, a hand out by the handle): `DoorKeeper._push()` sends the hand out 0.3 s ahead (`PoseDriver.push(side, spot)`, both hands for a pair, none if both are full), opens the door at arm's length (`ARM`), and `Adventurer.door_drag` cuts the pace to `HEAVY` and gives it back over `GIVES` seconds: those two are the resistance. `TownDoor._clear_of()` keeps the leaf an arm ahead however fast they come. Doors that only swing towards you start sooner. Check: `tests/door_push.gd` (15 s; also takes pictures).

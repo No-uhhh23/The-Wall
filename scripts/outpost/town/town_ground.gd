@@ -202,6 +202,8 @@ func finish() -> void:
 			var h := lvl[k] * f
 			if f < 1.0:
 				h += (Levels.sharp(x, z, climbs) + hills(x, z)) * (1.0 - f)
+			if climbs and absf(x) > 240.0:      # it carries on into the land beyond the town without a step
+				h = lerpf(h, ReachShape.height(signf(x) * ReachShape.FROM, z), smoothstep(240.0, 270.5, absf(x)))
 			hgt[k] = h - Levels.pit(x, z) - carve[k] * STREAM_DEPTH
 
 
@@ -397,8 +399,8 @@ func _cell(grid: PackedFloat32Array, x: float, z: float) -> float:
 func hills(x: float, z: float) -> float:
 	var h := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 2.2
 	h += maxf(_noise.get_noise_2d(x * 2.3 + 100.0, z * 2.3) , 0.0) * 0.8
-	# rising toward the side ridges
-	h += smoothstep(205.0, 268.0, absf(x)) * 9.0
+	# rising a little on both sides, toward the open land
+	h += smoothstep(205.0, 268.0, absf(x)) * 9.0 * (1.0 if not climbs else 0.35)      # (the full height: what the trees were diced on)
 	# an old grassy knoll in the east
 	h += 4.0 * exp(-((x - 200.0) * (x - 200.0) + (z + 120.0) * (z + 120.0)) / 700.0)
 	# fade to 0 at the cliff lip and north of the ring road

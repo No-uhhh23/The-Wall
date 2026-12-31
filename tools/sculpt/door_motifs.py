@@ -3,7 +3,7 @@ one picture each, as a height map) and bands.png (8 running borders, tiling in x
 
     python tools/sculpt/door_motifs.py <icons.json of the npm package @iconify-json/game-icons>
 
-The silhouettes are from game-icons.net (CC BY 3.0, see art/textures/doors/CREDITS.md);
+The silhouettes, all but the planet, are from game-icons.net (CC BY 3.0, see art/textures/doors/CREDITS.md);
 this turns each into something a chisel would leave: a rounded relief with a
 cut trench round it, on a tooled ground. The bands are drawn here.
 Needs numpy, scipy, pillow, cairosvg. The order must match MOTIFS in
@@ -25,7 +25,7 @@ CELL, COLS, ROWS = 384, 8, 6
 MOTIFS = """wheat scissors sunflower quill-ink pocket-bow scales campfire rune-stone
 anvil griffin-shield skeleton-key windmill shirt night-sleep beer-stein lotus
 compass all-seeing-eye heraldic-sun horse-head guarded-tower old-lantern circling-fish flowers
-wood-axe mushrooms bee amphora sewing-string moon-orbit dove candle-light
+wood-axe mushrooms bee amphora sewing-string planet dove candle-light
 shiny-apple mountaintop harp palette gargoyle stag-head cat cuckoo-clock
 acorn oak-leaf owl fruit-tree crossed-swords butterfly star-formation pine-tree""".split()
 rng = np.random.default_rng(11)
@@ -57,16 +57,39 @@ def _span(q):
     return max(n) - min(n)
 
 
-def motif(body, moon_only=False):
-    n = CELL * 2
-    if moon_only:      # the crescent without its Zs: the longest outline
-        d = max(re.findall(r'd="([^"]+)"', body), key=len)
-        body = '<path d="%s"/>' % max(re.findall(r"M[^Mm]+", d), key=lambda q: _span(q))
+def drawn(body, n):
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' + body.replace("currentColor", "#000") + "</svg>"
     pic = Image.open(io.BytesIO(cairosvg.svg2png(svg.encode(), output_width=int(n * 0.82))))
     a = np.zeros((n, n))
     o = (n - pic.height) // 2
     a[o:o + pic.height, o:o + pic.width] = np.asarray(pic)[..., 3] / 255.0
+    return a
+
+
+def planet(n):
+    """Ours: a globe low in a wide, tilted ring. The ring goes behind it above and
+    over it below, with nothing on the line (game-icons' "moon-orbit" has a moon
+    there, and Noah took it for a Poke Ball)."""
+    y, x = (np.mgrid[0:n, 0:n] + 0.5) / n * 2 - 1
+    c, s = np.cos(0.42), np.sin(0.42)
+    u, v = x * c - y * s, x * s + y * c
+    globe = np.hypot(x, y)
+    out, gap = np.hypot(u / 0.86, v / 0.34), np.hypot(u / 0.66, v / 0.185)
+    ring = (out < 1) & (gap > 1)
+    front = v > 0
+    near = (np.hypot(u / 0.91, v / 0.39) < 1) & (np.hypot(u / 0.61, v / 0.135) > 1) & front
+    return ((globe < 0.5) & ~near) | (ring & (front | (globe > 0.55)))
+
+
+def motif(body, moon_only=False):
+    n = CELL * 2
+    if moon_only:      # the crescent without its Zs: the longest outline
+        d = max(re.findall(r'd="([^"]+)"', body), key=len)
+        body = '<path d="%s"/>' % max(re.findall(r"M[^Mm]+", d), key=lambda q: _span(q))
+    if body == "planet":
+        a = planet(n).astype(float)
+    else:
+        a = drawn(body, n)
     # a knife doesn't draw a perfect curve
     yy, xx = np.mgrid[0:n, 0:n].astype(float)
     xx = np.clip(xx + noise(n, n, 26) * 5, 0, n - 1).astype(int)
@@ -169,6 +192,6 @@ icons = json.load(open(sys.argv[1]))["icons"]
 sheet = np.full((CELL * ROWS, CELL * COLS), 0.26)
 for i, name in enumerate(MOTIFS):
     r, c = divmod(i, COLS)
-    sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = motif(icons[name]["body"], name == "night-sleep")
+    sheet[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = motif(name if name == "planet" else icons[name]["body"], name == "night-sleep")
 save(sheet, "motifs.png")
 save(bands(), "bands.png")

@@ -32,7 +32,7 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 6
+const TERRAIN_VERSION := 7
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -214,10 +214,30 @@ func _make_noise() -> void:
 	n_rim = _n(1.0 / 6000.0, 2, FastNoiseLite.FRACTAL_FBM, 10)
 
 
-func _rect_sd(x: float, z: float) -> float:
-	var qx := absf(x) - plateau_half_width
-	var qz := absf(z + plateau_depth * 0.5) - plateau_depth * 0.5
-	return Vector2(maxf(qx, 0.0), maxf(qz, 0.0)).length() + minf(maxf(qx, qz), 0.0)
+## Metres outside the top of the mountain (below 0: on it), and how far along its rim that is. The top is the
+## crescent of ReachShape: 340 m deep at the town, meeting the Wall at TIP, then back along under the Wall's corner.
+## Past the town the rim is drawn in a little: ReachShape's own cliffs stand before it there.
+const TIP := 2236.0
+func _rim_z(ax: float) -> float:
+	var u := clampf((ax - plateau_half_width) / (TIP - plateau_half_width), 0.0, 1.0)
+	return -plateau_depth * pow(u, 1.9) - 55.0 * smoothstep(290.0, 520.0, ax) * (1.0 - smoothstep(0.6, 1.0, u))
+
+
+func _rim(x: float, z: float) -> Vector2:
+	var ax := absf(x)
+	var at := minf(ax, TIP)
+	var d := 0.0
+	for k in 3:      # the nearest spot on the curve
+		var s := (_rim_z(at + 1.0) - _rim_z(at - 1.0)) * 0.5
+		var long := sqrt(1.0 + s * s)
+		d = (z - _rim_z(at) - s * (ax - at)) / long
+		at = clampf(ax + d * s / long, 0.0, TIP + 1.0)
+	if at < TIP:
+		return Vector2(d, at)
+	if z > -plateau_depth:
+		var off := Vector2(ax - TIP, z + plateau_depth)
+		return Vector2(off.length(), TIP + off.angle_to(Vector2(0.3, 1.0)) * 700.0)
+	return Vector2(ax - TIP - sqrt((-plateau_depth - z) * 90.0), TIP + 900.0 + minf(-plateau_depth - z, 6000.0))
 
 
 ## Samples height and surface data at local (x, z). Writes into `o`:
@@ -272,7 +292,8 @@ func _sample(x: float, z: float, o: Array) -> void:
 	# The mountain we stand on: near-vertical cliff then long falling flanks.
 	# Under the town it drops well clear of everything dug into the ground there
 	# (the Sunken Court is 3.1 m deep): tests/under_town_test.gd.
-	var d := _rect_sd(x, z)
+	var rim_at := _rim(x, z)
+	var d := rim_at.x
 	var massif := -2.0 - UNDER_TOWN * smoothstep(0.0, 20.0, -d)
 	if d > 0.0:
 		var nc: float = n_cliff.get_noise_2d(x, z)
@@ -282,7 +303,7 @@ func _sample(x: float, z: float, o: Array) -> void:
 		var d2 := maxf(d - run, 0.0)
 		var bump := smoothstep(0.0, 500.0, d2) * (1.0 - smoothstep(2200.0, 5000.0, d2))
 		# Ridges stretched along the fall line, like real buttresses.
-		var arc := atan2(x, z + plateau_depth * 0.5) * 1500.0
+		var arc := rim_at.y * 1.4 * signf(x)
 		var butt: float = clampf(n_butt.get_noise_2d(arc, d * 0.25) * 0.5 + 0.5, 0.0, 1.0)
 		massif += -2150.0 * (1.0 - exp(-d2 / 1300.0)) + bump * smoothstep(0.3, 0.8, butt) * 420.0
 		# Keep sinking past the foot so the smooth blend only acts near it.

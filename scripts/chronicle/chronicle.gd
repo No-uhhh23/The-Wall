@@ -25,6 +25,8 @@ const DEEDS := {
 	"home_50": ["The Wall Knows You", "Come home alive fifty times.", "Gatewise"],
 	"streak_3": ["Three for Three", "Come home alive three trips in a row.", ""],
 	"streak_10": ["Unbroken", "Come home alive ten trips in a row.", "the Unbroken"],
+	"heron": ["The Heron Flies", "Raise the last of Aster's sky-ships.", "Sky-Captain"],
+	"five_crowns": ["Five Crowns", "Read the doors of all five royal barrows.", ""],
 	"first_blood": ["First Blood", "Fell your first creature beyond the Wall.", ""],
 	"kills_100": ["Hundred Felled", "Fell a hundred creatures.", "Beastbane"],
 	"kills_500": ["Thinning the Wilds", "Fell five hundred creatures.", "Wildsbane"],
