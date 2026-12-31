@@ -90,6 +90,16 @@ def forge_king(h=.0085):
         folds = (np.abs(np.sin(X * 34 + n * 1.6)) ** .6 - .6) * .022 * hide
         skin = noise(ax, 4.0, 51, 3) * .012 * (1 - head)
         G = F - folds + skin - (np.abs(np.sin(Y * 95 + n * 5)) - .5) * .0025 * head * (1 - horn)
+        # Horns ringed like a ram's; the rest of him is plates of iron, beaten to shape and riveted.
+        ring = np.abs(np.sin(np.arctan2(Y - 1.600, Z + .015) * 15 + n * .8)) ** .6
+        G = G - (ring - .55) * .016 * horn
+        body = (1 - horn) * (1 - head) * (1 - hide)
+        a_, b_ = Y * 9.0 + n * .9 + X * 1.2, np.arctan2(np.abs(X) - .16, Z + .02) * 3.0 + n * .7
+        ra, rb = np.abs(a_ - np.round(a_)) / 9.0, np.abs(b_ - np.round(b_)) / 9.0
+        G = G + (np.clip(.0075 - ra, 0, .0075) + np.clip(.0060 - rb, 0, .0060) * .8) * 1.5 * body
+        G = G - .006 * np.sin(np.pi * np.clip(ra * 9.0, 0, .5) * 1.0) * body                               # each plate a little hollow at its rim
+        rv = np.hypot(np.minimum(np.abs(ra - .018), 1.), (b_ * 5 - np.round(b_ * 5)) / 45.0)
+        G = G - np.clip(.0085 - rv, 0, .0085) * .9 * body
         # The hammer's head: a block with bevelled faces, cracked, a band round it.
         hm = box((hx, .175, hf), (.150, .165, .275), .022); hm = np.maximum(hm, (np.abs(X - hx) + np.abs(Y - .175) * .9) - .245)
         hm = np.minimum(hm, box((hx, .175, hf), (.162, .177, .060), .010)); hm = np.maximum(hm, -(np.abs(np.abs(Z - hf) - .200) - .008 + (np.maximum(np.abs(X - hx) - .132, np.abs(Y - .175) - .146) < 0) * .1))

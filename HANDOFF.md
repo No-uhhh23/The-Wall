@@ -234,18 +234,17 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
     one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
   - Not timed on a real graphics card.
-**PAUSED Dec 31 09:46 UTC (the fissure goes first), newest state of the first land, NOT merged, on branch claude/project-thread-vl4r8z.**
-Critics so far (arrival day / walk / night): 7/7.8/6.8, 7.3/7.9/6.9, 7.4/8.0/7.6, 7.4/8.0/7.3, 7.6/8.1/8.0,
-7.6/8.0/8.2 (pictures: /mnt/project-files/beyond_look/round14/, 1600x900). Judge at 1600x900: at 960x540 the stone smears.
-New since main: ring_terrace landing with `sign_terrace.gdshader` (relief, rain and her mirror image are computed there, the mesh
-only tilts the flags), `glass_grass.gdshader` + `_silver_sea`, cliffs (`rim_*`), `place_mask1` in the left cliff, `_lanterns`, lights
-by the hour (`_by_hour`), the traveller drawn in tests/arrival_shots.gd. Next: 1 the last critic's list, biggest first:
-fewer landmarks (thin the rock stacks and dead trees on the right, the skull smaller or gone from the arrival), deep shadow on the left
-cliffs and near ground with one low beam on her head and the water, a larger and fainter city with mist at its foot, sharper stone at one's feet
-with soft wet edges and ONE legible faint ring of signs, ridges and strata on the smooth hills, at night a rim of moonlight and faint
-eyes in the cliff's face, broken-up water with spray, clearly hooded mourners with one turned to the player; 2 fresh critic, until 9;
-3 before merging: trails bake (VERSION 28, not done yet), open_land_test, wonders_test, full playtest, none run on this state;
-grass and lights not timed on a real graphics card; 4 then Stonehorn (plan just below).
+**Dec 31 afternoon UTC, newest state of the first land, NOT merged, on branch claude/project-thread-vl4r8z.**
+Critic (arrival day / walk / night): 7.6/8.0/8.2 in the morning, then 8.2/8.0/8.3 (pictures: /mnt/project-files/beyond_look/round16/). Noah: at least 9.
+What made the difference, worth copying to the other lands:
+  - `cliff` in `monument.gdshader`: beds, ledges, moss, upright cracks and small lit windows on every `rim_*` piece. They tell its size.
+  - `terrain_pbr.gdshader`: great beds in far rock (all lands), and near the first gate `first` turns steep turf into banded rock with snow on its ledges.
+  - Detail finer than a few pixels is left out of `monument.gdshader` (`px`, `see_*`): it had broken every giant up into blocks from afar.
+  - The Weeper throws no shadow herself; a leaner copy inside her does (`ShadowOfHer`), or the low sun draws blocks on her. Her face is a finer sculpt
+    of its own (`weeper_face`). Look at crops of 300 px, enlarged: that is where both faults showed.
+  - `wonder_crag0..2` (tools/sculpt/giants.py): broken blocks for the big stones; `_lanterns` also sets the procession, graves and flames.
+Before merging: trails bake (VERSION 28, not done yet), open_land_test, wonders_test, full playtest; none run on this state; not timed on a real card.
+Second land, Stonehorn Rise, begun: OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
 Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
 
 - **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants

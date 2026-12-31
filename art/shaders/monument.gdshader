@@ -53,7 +53,7 @@ void fragment() {
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(mix(30.0, 60.0, weathered), mix(90.0, 190.0, weathered), dist);
 	// What is finer than a few pixels is left out: up on a giant it only broke her face up into blocks.
-	float px = max(length(dFdx(v_o)), length(dFdy(v_o)));
+	float px = max(length(dFdx(v_o)), length(dFdy(v_o))) / (1.0 + 1.3 * cliff);
 	float see_fine = smoothstep(0.070, 0.020, px);      // details of 0.2 m
 	float see_cut = smoothstep(0.20, 0.050, px);        // of 0.6 m
 	float see_mid = smoothstep(0.45, 0.12, px);         // of 1.2 m
