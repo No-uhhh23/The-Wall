@@ -1,6 +1,6 @@
 extends MenuTab
-## Inventory: what you wear (slots on either side of an arch your character
-## stands in, live in 3D), what you carry (the satchel grid) and a card describing the
+## Inventory: what you wear (slots on either side of a live 3D preview of
+## your character), what you carry (the satchel grid) and a card describing the
 ## selected item, compared with what you have on.
 
 const Outfitting := preload("res://scripts/items/outfitting.gd")
@@ -79,9 +79,9 @@ func _build_doll() -> Control:
 	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(doll)
 
-	# The arch the figure stands in, down to the box with the attributes.
-	var niche := Niche.new()
-	doll.add_child(niche)
+	# Pedestal glow behind the figure.
+	var halo := Halo.new()
+	doll.add_child(halo)
 
 	var vpc := TextureRect.new()
 	vpc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -107,14 +107,16 @@ func _build_doll() -> Control:
 	for slot: String in LEFT_SLOTS + RIGHT_SLOTS:
 		_add_equip_slot(doll, slot, Vector2.ZERO)
 	doll.resized.connect(func() -> void:
-		niche.position = Vector2(70, 0)
-		niche.size = Vector2(DOLL_WIDTH - 140, doll.size.y)
-		vpc.position = niche.position + Vector2(7, 14)
-		vpc.size = niche.size - Vector2(14, 16)
 		var step := minf((doll.size.y - 34.0) / 5.0, 70.0)
+		var tall := (step * 4.0 + 56.0) * 1.046      # the figure reaches a little past the slots, ring and all
+		var top := (doll.size.y - tall) * 0.5
+		vpc.size = Vector2(tall * 0.557, tall)
+		vpc.position = Vector2((DOLL_WIDTH - vpc.size.x) * 0.5, top)
+		halo.position = vpc.position - Vector2(2, 0)
+		halo.size = vpc.size + Vector2(4, 0)
 		for i in 5:
-			_equip_slots[LEFT_SLOTS[i]].position = Vector2(2, 26 + i * step)
-			_equip_slots[RIGHT_SLOTS[i]].position = Vector2(DOLL_WIDTH - 58, 26 + i * step))
+			_equip_slots[LEFT_SLOTS[i]].position = Vector2(2, top + 4 + i * step)
+			_equip_slots[RIGHT_SLOTS[i]].position = Vector2(DOLL_WIDTH - 58, top + 4 + i * step))
 
 	var card := UiTheme.panel("Card")
 	_stats_box = GridContainer.new()
@@ -190,7 +192,7 @@ func _build_preview(vp: SubViewport) -> void:
 	var cam := Camera3D.new()
 	cam.fov = 30
 	vp.add_child(cam)
-	cam.look_at_from_position(Vector3(0, 1.08, -4.3), Vector3(0, 0.98, 0))
+	cam.look_at_from_position(Vector3(0, 1.05, -4.6), Vector3(0, 0.9, 0))
 	cam.current = true
 
 
@@ -986,52 +988,20 @@ func _flash(text: String) -> void:
 	tw.tween_callback(l.queue_free)
 
 
-## The arch behind the figure: a round-headed niche in an iron frame, plain violet inside with light behind the
-## shoulders and a step to stand on.
-class Niche extends Control:
-	static var _light: GradientTexture2D
-
+## Warm pool of light behind the figure on the paper doll.
+class Halo extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-
-	func _arch(inset: float) -> PackedVector2Array:
-		var r := size.x * 0.5 - inset
-		var c := Vector2(size.x * 0.5, size.x * 0.5)
-		var pts := PackedVector2Array([Vector2(inset, size.y)])
-		for i in 49:
-			var a := PI + PI * i / 48.0
-			pts.append(c + Vector2(cos(a), sin(a)) * r)
-		pts.append(Vector2(size.x - inset, size.y))
-		return pts
 
 	func _draw() -> void:
-		if size.x < 40.0 or size.y < size.x:
-			return
-		var C := UiTheme.C
-		var face := _arch(5.0)
-		var cols := PackedColorArray()
-		for p in face:
-			cols.append(Color(0.105, 0.080, 0.205).lerp(Color(0.300, 0.205, 0.560), smoothstep(0.0, 1.0, p.y / size.y)))
-		draw_polygon(face, cols)
-		if _light == null:
-			var g := Gradient.new()
-			g.colors = PackedColorArray([Color(0.62, 0.46, 1.0, 0.50), Color(0.55, 0.38, 1.0, 0.17), Color(0.5, 0.35, 1.0, 0.0)])
-			g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-			_light = GradientTexture2D.new()
-			_light.gradient = g
-			_light.fill = GradientTexture2D.FILL_RADIAL
-			_light.fill_from = Vector2(0.5, 0.5)
-			_light.fill_to = Vector2(1.0, 0.5)
-			_light.width = 256
-			_light.height = 256
-		var w := size.x - 12.0
-		draw_texture_rect(_light, Rect2(6, size.y * 0.47 - w * 0.5, w, w), false)
-		# Where the feet are.
-		draw_set_transform(Vector2(size.x * 0.5, size.y - 22.0), 0, Vector2(1.0, 0.17))
-		for i in 6:
-			draw_circle(Vector2.ZERO, 88.0 - i * 9.0, Color(0.03, 0.02, 0.07, 0.11), true, -1.0, true)
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		for i in 18:
+			var t := 1.0 - float(i) / 18.0
+			draw_circle(c, size.x * 0.5 * t + 4, Color(UiTheme.C.gold, 0.012))
+		# Floor ellipse.
+		var base := Vector2(size.x * 0.5, size.y - 18)
+		var k := size.x / 180.0
+		draw_set_transform(base, 0, Vector2(k, 0.22 * k))
+		draw_arc(Vector2.ZERO, 64, 0, TAU, 48, Color(UiTheme.C.gold, 0.45), 1.5, true)
+		draw_arc(Vector2.ZERO, 80, 0, TAU, 48, Color(UiTheme.C.gold, 0.15), 1.0, true)
 		draw_set_transform(Vector2.ZERO)
-		draw_polyline(_arch(3.0), C.iron, 5.0, true)
-		draw_polyline(_arch(0.5), C.iron_line, 1.0, true)
-		draw_polyline(_arch(6.0), Color(C.iron_line, 0.75), 1.0, true)

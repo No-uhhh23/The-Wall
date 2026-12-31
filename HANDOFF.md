@@ -14,7 +14,8 @@ screen stays exactly as it was, and nothing may look like stained glass (no lead
   chosen, crimson with a gold ring for the one thing that matters. Bars fill violet to lilac (`fill_box`).
 - A page is a bar across the top of the screen (panel variation "TopBar") and framed Cards under it. In the game menu
   `MenuTab.framed(what, width)` makes one. A counter does the same: ShopMenu, StashMenu, MountShop.
-- The bag: figure in a round-headed niche (`inventory_tab.Niche`), five slots on either side, attributes below; bag,
+- The bag: the figure shows as it always did, over the blurred world with a gold ring at its feet (Noah did not want an
+  arch or violet behind it, so the backdrop has no violet light either), five slots on either side, attributes below; bag,
   weapon slots and weight in the middle; the chosen thing large on the right (`UiTheme.item_banner`).
 - What scrolls goes in `UiTheme.off_bar`, or its words touch the scroll bar.
 - The title screen, its settings and its saves keep `TitleTheme`. In the game the settings page wears both
