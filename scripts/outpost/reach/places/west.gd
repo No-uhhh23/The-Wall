@@ -238,7 +238,7 @@ static func draw_lodge(tm: TownMesh, h: Callable) -> void:
 
 
 ## A keeper's hut of field stone with turf and flowers on its roof, open to the side one comes from.
-static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float) -> void:
+static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float, graves := true) -> void:
 	Towers._in(tm, h, c, facing)
 	var r := J.dice(4720)
 	for wall: Array in [[Vector2(-3.6, -2.2), Vector2(3.6, -2.2)], [Vector2(-3.6, -2.2), Vector2(-3.6, 2.0)], [Vector2(3.6, -2.2), Vector2(3.6, 2.0)]]:
@@ -246,18 +246,36 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float) -> void:
 		var b: Vector2 = wall[1]
 		var long := a.distance_to(b)
 		var turn := -rad_to_deg((b - a).angle())
-		for row in 8:
-			var x := -0.1 * (row % 2)
-			while x < long:
+		for row in range(-3, 8):      # from under the turf, for where the ground falls away
+			var x := -0.24 + 0.1 * (row % 2)
+			while x < long + 0.1:
 				var w := r.randf_range(0.45, 0.95)
-				var p := a.lerp(b, clampf((x + w * 0.5) / long, 0, 1))
+				if x + w > long - 0.2:      # the corner stone ends at the corner
+					w = long + 0.26 - x
+				var p := a.lerp(b, (x + w * 0.5) / long)
 				Stones.block(tm, Vector3(p.x, row * 0.3 + 0.05, p.y), Vector3(w * 0.99, 0.31, 0.6), "stone_cut" if r.randf() < 0.6 else "stone_warm_cut", Vector3(r.randfn(0, 1.5), turn + r.randfn(0, 2), r.randfn(0, 1.5)), 3, 0.08)
 				x += w
 		tm.push_at(Vector3((a.x + b.x) * 0.5, 1.2, (a.y + b.y) * 0.5), turn)
 		tm.add_shape(TownMesh.box_shape(Vector3(long, 2.5, 0.55)), Transform3D(), "stone")
+		tm.box(Vector3(0, -0.4, 0), Vector3(long, 2.9, 0.3), "stone_dark", Vector3.ZERO, false)      # so no light shows through its joints
 		tm.pop()
+	for s: float in [-1.0, 1.0]:      # the gables, up to the underside of the roof
+		for row in range(8, 12):
+			var y := row * 0.3 + 0.05
+			var v := 0.0
+			while v < 0.95 and 3.72 - (v + 0.02) * 1.42 - 0.22 * sin((v + 0.02) * PI) > y + 0.2:
+				v += 0.02
+			var z := maxf(-0.2 - v * 2.5, -2.45)
+			var end := minf(-0.2 + v * 2.75, 2.1)
+			while end - z > 0.2:
+				var w := r.randf_range(0.45, 0.9)
+				if z + w > end - 0.3:
+					w = end - z
+				Stones.block(tm, Vector3(s * 3.6, y, z + w * 0.5), Vector3(0.5, 0.31, w * 0.99), "stone_cut" if r.randf() < 0.6 else "stone_warm_cut", Vector3(r.randfn(0, 1.2), r.randfn(0, 2), 0), 3, 0.08)
+				z += w
+	J.beam(tm, Vector3(-3.9, 2.36, -2.2), Vector3(3.9, 2.38, -2.2), 0.3, 0.16, "timber_old", 73, {"arris": 0.03})
 	for x: float in [-3.5, -1.2, 1.2, 3.5]:
-		J.beam(tm, Vector3(x, 0, 1.9), Vector3(x + r.randfn(0, 0.05), 2.35, 1.9), 0.2, 0.2, "timber_old", 60 + int(x * 3), {"arris": 0.03})
+		J.beam(tm, Vector3(x, -0.6, 1.9), Vector3(x + r.randfn(0, 0.05), 2.35, 1.9), 0.2, 0.2, "timber_old", 60 + int(x * 3), {"arris": 0.03})
 	J.beam(tm, Vector3(-4.0, 2.42, 1.9), Vector3(4.0, 2.46, 1.9), 0.24, 0.22, "timber_old", 71, {"arris": 0.03})
 	J.beam(tm, Vector3(-4.0, 3.5, -0.2), Vector3(4.0, 3.44, -0.2), 0.24, 0.24, "timber_old", 72, {"arris": 0.03})
 	for s: float in [-1.0, 1.0]:      # the roof
@@ -270,9 +288,14 @@ static func hut(tm: TownMesh, h: Callable, c: Vector2, facing: float) -> void:
 	F.bench(tm, Vector3(-2.3, 0, -1.2), 0, 2.0)
 	F.barrel(tm, Vector3(3.0, 0, 1.0))
 	W.broom(tm, Vector3(3.15, 0, -1.6), 200, 9)
-	W.pitchfork(tm, Vector3(2.6, 0, -1.75), 10)
 	W.bucket(tm, Vector3(-3.0, 0, 1.2))
-	for k in 4:      # stones with no names on them yet
+	if graves:
+		W.pitchfork(tm, Vector3(2.6, 0, -1.75), 10)
+	else:      # a beacon-keeper's: oil and rope
+		F.barrel(tm, Vector3(1.9, 0, -1.5))
+		F.barrel(tm, Vector3(1.0, 0, -1.6))
+		W.rope_coil(tm, Vector3(0.1, 0.02, -1.4), 0.36, 7)
+	for k in 4 if graves else 0:      # stones with no names on them yet
 		tm.push(Transform3D(Basis(Vector3.RIGHT, -0.22) * Basis(Vector3.UP, r.randfn(0, 0.1)), Vector3(0.4 + k * 0.55, -0.05, -1.5 + k * 0.05)))
 		Old.slab(tm, 0.8 + 0.12 * (k % 3), 0.5, 0.13, k % 3, 4760 + k)
 		tm.pop()

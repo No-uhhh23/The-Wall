@@ -128,7 +128,8 @@ static func build_heaps(parent: Node3D, list: Array, paint: ShaderMaterial, heig
 		mi.add_child(body)
 
 
-static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) -> void:
+## keep_clear, as for sites(): the stones that rolled out also stay off what it names.
+static func build(parent: Node3D, at: Array, seed_value: int, height: Callable, keep_clear := Callable()) -> void:
 	var set: Dictionary = await shapes()
 	var great: Array[ArrayMesh] = set.great
 	var small: Array[ArrayMesh] = set.small
@@ -150,6 +151,8 @@ static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) 
 		var fist := small[rng.randi() % small.size()]
 		var slab := great[rng.randi() % great.size()]
 		var put := func(kind: int, mesh: ArrayMesh, p: Vector2, b: Basis, sunk: float) -> void:
+			if keep_clear.is_valid() and keep_clear.call(p, b.get_scale().x * [1.0, 0.8, 0.3, 0.3][kind]):
+				return
 			var xf := Transform3D(b, Vector3(p.x, height.call(p.x, p.y) - sunk, p.y))
 			(lots.get_or_add([kind, mesh], []) as Array).append(xf)
 			if kind < 2:

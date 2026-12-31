@@ -6,6 +6,63 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
+Two people on the same Wi-Fi, one the host, one the guest. Three steps were offered to Noah; **step 1, being together, is built**: they see each
+other walk, swim, ride, fight, fall and wear their gear, under one sky. Step 2 (one set of creatures, shared loot, reviving) and step 3 (trading,
+Lily's shop kept by the real Lily, duels, quests) are not begun.
+- **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
+  the other or by a lost line. Creatures, townspeople, chests, shops, quests and bought land are each player's own until steps 2 and 3.
+- `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
+  24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
+  versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
+  `SAME_GROUND` files that differ only bring a warning.
+- `traveller.gd`: the other's body, an Adventurer without brain, walls or harm (`Combat.DOWN`, `Combat.AFAR`), 0.11 s behind the truth. `friend_mount.gd`: their
+  animal. In the group "players", so people make way, and "friends", for which doors open; not in "damageable".
+- One sky: `WorldTime.shift` moves only `hour()` for the guest; `minutes`, `day()` and all that is saved stay the guest's own. `Weather.follow()`: the host's spells
+  come and go for the guest too, each in the kind of the land they stand in. No shift during the guest's intro.
+- The other plays Lily: `Together.lily_is_here`, and OutpostMerchants leaves her place behind the counter empty; the counter still trades.
+- A line that breaks: the guest plays on alone and tries to get back for 3 minutes; the host's door stays open. Somebody silent for 8 s (a long freeze) is taken out
+  of the picture until they are heard again.
+- Menus: title, "Play Together" (`together_panel.gd`); in the game, the Friends page opens, closes or leaves a world.
+- Test: `tools/together_test.sh` (two copies on one computer, ~6 min; `TOGETHER_PARTS=town` for one part, `VERBOSE=1` for every check). Pictures: `tests/together_shots.gd`.
+- For step 2: a settings page still holds your own world still (`WorldHold.alone()`), which has to end once creatures are shared; mobs need one owner (the host) and a
+  state like Traveller's; blows go to the owner as deeds with their damage, through `Combat.can_harm`, where `AFAR` now refuses them.
+
+## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
+
+- Noah: "clearly there are a lot of issues at the far beacon". All in `east.gd` (`draw_beacon`, `_beacon_foot`, `_beacon_shed`).
+- **Foot**: the three rings of big tilted blocks had one low drum for a body, so one sank in to the thighs, and the lean-to,
+  wood, crate and barrel were stuck in them. Now worn flags to walk on, and ten boulders at the back, each solid in its own shape.
+- **Lean-to and wood**: boards that end at the round wall, on rafters, posts and braces; logs stacked with `yard_things.logs`.
+- **Things on the round wall** go by `beacon_face(y)` / `_on_face(angle, y)`: ivy (real `herb` leaves, off the door), mooring
+  rings on eyes, window slits. They had stood up to 0.3 m off it.
+- **Shelter** (`West.hut`) stood across the end of the Long Walk with the sign inside it: both are beside the road now. The hut
+  has gables, a dark core (light showed through its joints), square corners and a footing; the gravekeeper's lodge is the same hut.
+- **Fallen rock** (`Reach._rockfall`) keeps off the Long Walk and out of every place now; near the ends, where the land is
+  narrow, it lay all over the path and in the wood shed. `ReachPlaces.SHELTER` is the hut's ground.
+- `Towers._drum(..., rows)`: 4 = flat-faced stones; the default 2 looks like cushions from near by. The town's and mill's keep 2.
+- `tm.weather()` is on for the whole place. Swept leaves (`folk_things`, "sweep") are a brown heap everywhere, mat `leaf_brown`.
+- Tests: `beacon_solid_test.gd` (what one sees is what one stands on). Not timed on a real graphics card.
+
+## The edge of the outpost blends (Dec 31, thread "Blend the edge of the world")
+
+- Noah: "make sure the edge of the world blends" (hard bands of grass, brown and pale stone over the cliff; a ruler-straight
+  grass edge, floating boulders and a black wedge in the minimap at the far east end).
+- **The brow**: the turf rolls over the brink and hangs down the rock in torn tongues with earth along its edge.
+  `ReachShape.brow / brow_drop / brow_out` give its shape; `bake_reach.gd` `_brow()` bakes it onto the rock's own triangles
+  (meta "brow" of each piece); `scenes/outpost/materials/brink_brow.gdshader` paints and tears it. The rock starts right under
+  the turf and is stained with earth at the top (vertex colour). Grass and the solid ground go down with it.
+- **The cliff under the town** has the same rock and turf now (`land/town_0..4.res`, node group `town_cliff`); before it
+  was the far landscape's smeared picture. `ClimbTrail` hides it while the intro's climb stands, which has its own face.
+  It stays back behind the falls at x 140. Bake: `for s in west east town; ...` (see `bake_reach.gd`).
+- **Far ends** (|x| > 2164): crumbled edge, rubble at the Wall's foot (`Reach.crags_of`), fallen rock never past the brink.
+  The floating boulders were blocks in the carved Wall's own mesh: `tools/wall/trim_tips.gd` takes them out, and
+  `bake_all.sh` now runs it last.
+- `CliffVista._rim_z` lies behind the brink everywhere (it stuck out as a smeared shelf at x 300 to 370); if you move the
+  brink, check that again. `TERRAIN_VERSION` 8.
+- **Minimap**: shows the neighbouring sheet across the town's border (`beside`), and mirrors its last strip past a sheet's end.
+- Tests: reach, cliff_safe, climb_course (run), under_town, town_map_shots. Not timed on a real graphics card.
+
 ## Round hills beyond (Dec 31, thread "Build the new giant fissure")
 
 - Noah: "see how grassy hills are geometric? we should see if we can round these". The 4 m height grid bent too sharply.
@@ -16,6 +73,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   what the passes are cut into.
 - `BeyondWorldGen.ARRIVE` and `BeyondLandmarks.STANDS` pin the gates and landmarks: the hills can change and nothing moves.
 - `bake_beyond_passes.py --mend` ends with "still walled in: 2" (354, 1747 and 1524, 921): main had the same two before.
+
 ## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
 
 - Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
@@ -1122,6 +1180,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody blocks a doorway (Noah, Dec 31). `scripts/outpost/town/doors/door_way.gd`, asked by DoorKeeper five times a second: whoever is
+  in a doorway (any TownDoor) the player walks at goes out of it and to one side (`Adventurer.make_way`, which goes before their brain),
+  waits, then carries on; nobody lingers in one; where there is no room, or they can't move, the two brush past after 0.6 s.
+  `look.resting` means off camera, not asleep. Test: `tests/doorway_free_test.gd` (25 s; also that Q takes the red lock-on mark away).
 - Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
   (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
   walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
@@ -4356,6 +4418,18 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
+
+## The traveller who sat down, and loose skulls (Dec 31, `scripts/wonders/small/sat_down.gd`)
+
+- Noah: "this skeleton looks a little worse for wear make it more real looking". Four stand beyond, each in its land's own snow, salt, sand or moss
+  (`weather()`, from `BeyondRemains.LOOK`; snowy ground in any land counts as Frostpeaks).
+- Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
+  The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
+  A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
+- `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
+  a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
+- Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 
