@@ -631,7 +631,7 @@ func _step_cape(C: Transform3D, pull: Vector3, air: Vector3, tall: float, trunk:
 				var k := clampf((p - t0).dot(td) * t2, 0.0, 1.0)
 				var d := p - (t0 + td * k)
 				var front := d.dot(back)
-				if front < 0.0 and absf(d.dot(_right)) < tr * 1.35:      # never round to the front
+				if front < 0.0 and (i >= W * 4 or absf(d.dot(_right)) < tr * 1.35):      # never round to the front, or its edges catch between arm and lap
 					d -= back * front
 					p -= back * front
 				var l := d.length()

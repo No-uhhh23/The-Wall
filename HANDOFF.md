@@ -5184,6 +5184,8 @@ react to the trot and the wind.
   took the cloth at the belt out to the knee, which looked like stiff boards with torn holes.
 - Behind: tails fall behind the seat onto the rump, `_lift` swells the skirt when the hips come down and lets it hang when they go up, `_pin` holds the top ring. Rocks close
   behind a saddle (Cragback, `_stop`) are a wall: the coat slides down before them (`room`). `tools/bake_riding.gd` `_behind` leaves that gap open.
+- At speed (`fast`, air above 5.5 to 9 m/s) nothing but the cloth holds a skirt's shape: `swell` runs down it, less weight, less spreading. Take stills of the Cragback 7 pictures apart; at 9 every
+  picture catches the same moment of its stride. Blind critics gave 7.3 to 7.6 four times running; what they still name: coats change shape too little at a gallop, a cloak's fold at the hip.
 - Feet: `stirrup` in backs.res is where the tread is; `RiderMotion.foothold` and `PoseDriver._stirrup_layer` keep the feet there and the knees outside the animal. Tideray has none.
 - `saddled()` in finery_sway.gdshaderinc turns the edge light down on cloth over a mount; flat cloth seen from the side lit up white at the waist.
 - **Names in cloth_flow.gdshaderinc must not match any uniform of the cloak shaders** (`rows`, `deep` did: leaf cloak white, water cloak refused, only on the real renderer). After touching it:
