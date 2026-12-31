@@ -23,6 +23,7 @@ uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar 
 uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
 uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimmer toward the ground, a dark fuller, bright ground edges (giant_sword's own metres)
 uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her own units, 2 tall, front -z): wet where the light runs, moss in the damp
+uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -161,7 +162,34 @@ void fragment() {
 		EMISSION += mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.46, 0.10), hot) * hot * 2.6;
 	}
 
-	float h = mid * 0.35 - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float ledge = 0.0;
+	if (cliff > 0.0) {
+		float side = 1.0 - smoothstep(0.55, 0.85, abs(n.y));
+		float bent = v_w.y + (broad - 0.5) * 2.6 + (mid - 0.5) * 0.9;
+		float a = bent / 5.2;
+		float each = sn_noise(vec2(floor(a) * 7.3, 2.0));
+		float in_ = fract(a);
+		float lip = smoothstep(0.80, 0.97, in_);                             // the bed above overhangs
+		float under = 1.0 - smoothstep(0.0, 0.22 + 0.25 * each, in_);
+		float thin = smoothstep(0.30, 0.70, sn_noise(vec2(bent * 1.7, (v_o.x + v_o.z) * 0.05)));
+		ledge = (lip * 0.8 - under * 0.4 + thin * 0.35) * side * cliff;
+		ALBEDO *= mix(1.0, (0.62 + 0.75 * each) * (0.80 + 0.35 * thin) * (1.0 - under * 0.45), side * cliff);
+		ALBEDO = mix(ALBEDO, dust * 0.9, lip * side * cliff * 0.35);
+		float moss = smoothstep(0.52, 0.66, broad * 0.4 + mid * 0.4 + fine * 0.2 + n.y * 0.22 + lip * 0.12);
+		ALBEDO = mix(ALBEDO, mix(vec3(0.05, 0.075, 0.075), vec3(0.16, 0.20, 0.15), fine), moss * 0.7 * cliff);
+		// Small windows cut into the rock, in clusters; a few still have a lamp in them.
+		float along = abs(n.x) > abs(n.z) ? v_o.z : v_o.x;
+		vec2 cell = vec2(along / 4.6, v_w.y / 5.6);
+		vec2 id = floor(cell);
+		vec2 at_ = (fract(cell) - 0.5) * vec2(4.6, 5.6) - (vec2(sn_noise(id * 3.7), sn_noise(id * 5.1 + 9.0)) - 0.5) * vec2(3.0, 2.0);
+		float home = step(0.60, sn_noise(id * 0.21 + 4.0)) * step(0.60, sn_noise(id * 7.7 + 2.0)) * smoothstep(0.92, 0.99, side);
+		float arch = max(abs(at_.x) - 0.42, max(-at_.y - 0.8, length(vec2(at_.x, max(at_.y - 0.3, 0.0))) - 0.42));
+		float open_ = (1.0 - smoothstep(0.0, 0.08, arch)) * home * cliff;
+		ALBEDO = mix(ALBEDO, vec3(0.012), open_);
+		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * step(0.52, sn_noise(id * 13.3 + 5.0)) * (0.55 + 0.45 * smoothstep(0.6, -0.8, at_.y)) * 1.5;
+	}
+
+	float h = ledge * 1.6 + mid * 0.35 - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
 	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
