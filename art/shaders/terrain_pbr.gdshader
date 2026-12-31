@@ -298,6 +298,7 @@ void fragment() {
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
 	float first = rim_beds == 0.0 ? max(wb.z, smoothstep(460.0, 300.0, min(distance(p.xz, vec2(-330.0, -200.0)), distance(p.xz, vec2(-400.0, 270.0))))) : 0.0;      // (and Stonehorn Rise)      // the first land, by its map or by where it lies: its borders stray far on cliffs
 	rockiness = max(rockiness, smoothstep(0.88, 0.76, up + jitter * 0.10) * smoothstep(40.0, 110.0, dist) * smoothstep(0.3, 0.7, first));      // the first land's hills show their bones from afar
+	rockiness = max(rockiness, smoothstep(0.93, 0.82, up + jitter * 0.12) * smoothstep(60.0, 130.0, dist) * max(wa.w, wb.y));      // nor are the hills of the desert and of the ashes dunes and nothing else
 	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, bank_up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
@@ -413,6 +414,7 @@ void fragment() {
 	}
 
 	vec2 way_ = way_at(p.xz, dist);
+	float glaze = 0.0;
 	float smoulder = 0.0;
 	float way_fire = 0.0;
 	if (wb.y > 0.05 && rockiness < 0.99) {
@@ -647,7 +649,7 @@ void fragment() {
 				result.albedo = mix(result.albedo, vec3(0.50, 0.68, 0.74), ice * bone_ * dim);
 			}
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
-			wet = max(wet, ice * 0.80);
+			glaze = ice * (0.55 + 0.45 * smoothstep(0.62, 0.35, nf.b));      // polished here, rimed there
 		}
 	}
 
@@ -699,6 +701,17 @@ void fragment() {
 			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
 			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g) * mix(vec3(1.0), vec3(1.65, 1.30, 0.95), wa.w) * (1.0 - 0.45 * wb.y);
 			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, vec3(0.07, 0.095, 0.05), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
+			float near_ = 1.0 - smoothstep(9.0, 26.0, dist);
+			if (near_ > 0.0) {      // underfoot: chisel marks, pits and hair cracks, each slab cut in its own direction
+				float turn_ = who.x * 6.283;
+				vec2 q2 = mat2(vec2(cos(turn_), sin(turn_)), vec2(-sin(turn_), cos(turn_))) * p.xz;
+				vec4 f1 = noise4(q2 * vec2(1.0, 2.2), 1.9);
+				vec4 f2 = noise4(q2.yx + 7.0, 0.83);
+				float pit_ = smoothstep(0.62, 0.72, f2.r) * 0.55 + smoothstep(0.018, 0.0, abs(f1.g - 0.5)) * 0.60 * step(0.45, who.y);
+				slab *= mix(1.0, (0.80 + 0.45 * f1.r) * (1.0 - pit_), near_);
+				slab *= 1.0 + 0.55 * near_ * smoothstep(0.10, 0.17, rim_) * smoothstep(0.30, 0.19, rim_);      // edges worn pale
+				result.n = normalize(result.n + vec3(f1.b - 0.5, 0.0, f2.b - 0.5) * 0.55 * near_ * stone_);
+			}
 			result.albedo = mix(result.albedo, slab, stone_ * 0.88);
 			result.n = normalize(result.n - vec3(to1.x, 0.0, to1.y) * smoothstep(0.24, 0.05, rim_) * stone_ * 0.9 + vec3(who.x - 0.5, 0.0, who.y - 0.5) * 0.16 * stone_);
 		}
@@ -767,6 +780,7 @@ void fragment() {
 	if (rim_beds > 0.0) wet *= smoothstep(-0.3, 0.1, p.y);      // no film of water on the bed of a lake
 	// Dry ground: a low sun must not turn it to wet gravel.
 	wet *= (1.0 - trail.x) * (1.0 - snow);
+	wet = max(wet, glaze * 0.92);      // the old ice shows the sky
 	ROUGHNESS = mix(clamp(result.rough, rim_beds > 0.0 ? 0.2 : 0.62, 1.0), mix(0.05, 0.40, night_amount * wc.y), wet);     // (by night the moon would blind on a mirror; round the lakes the shore is wet: rim_shore)
 	SPECULAR = mix(0.04, 0.6, wet);
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down

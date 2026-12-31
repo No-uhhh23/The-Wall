@@ -326,9 +326,9 @@ def sleeper():
 
 
 def sand_lion():
-    """Sunscar: a lion the size of a mesa, holding down the serpent it was carved to hold; the desert has it to the elbows.
-    (Lion au serpent, A.-L. Barye 1833, scanned by Rigsters.)"""
-    P, I = stand("d5e6b6a11da646f68a5fcba661dcae99", .125); P = crisp(P, I, 1.0)
+    """Sunscar: a lion the size of a mesa, still sitting guard with its paw on a shield nobody can read any more; the desert has it to the haunches.
+    (Lion before the National Library, Vienna, scanned by www.noe-3d.at.)"""
+    P, I = stand("4522a4cdc1c14190bf1a8811fa27da32", .085, turn=1.1); P = crisp(P, I, .6)
     return done(P, I)
 
 
