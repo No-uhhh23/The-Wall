@@ -82,7 +82,7 @@ const SIGHTS := {
 const OWN := {
 	&"glasswind_steppe": [["wonder_weeper", 101.0, 48.0, 35.5, -17.0, Vector2.ZERO, 0.0, 0.0, true],
 		["wonder_broken_ring", 392.0, 92.0, 122.0, -4.0, Vector2(-4, -9), 0.0, 66.0, true],
-		["wonder_dead_city", 926.0, 212.0, 195.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
+		["wonder_dead_city", 926.0, 212.0, 262.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
 		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
 		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
 		["place_mask1", 129.0, -29.5, 18.0, 14.0, Vector2(10, -7), 0.0, 41.0, true],      # a face, half grown out of the left-hand cliff
@@ -92,9 +92,8 @@ const OWN := {
 		["rim_sisters", 214.0, 112.0, 0.85, 35.0, Vector2.ZERO, 0.0, 4.0, true],
 		["rim_fang", 262.0, 8.0, 1.0, 200.0, Vector2(3, 5), 0.0, 24.0, true],
 		["rim_fang", 300.0, 128.0, 0.9, 20.0, Vector2(0, -5), 0.0, 14.0, true],
-		["wonder_sky_stone", 74.0, -34.0, 3.3, 200.0, Vector2(5, 3), 0.0, 24.0, true],
 		["wonder_sky_stone", 128.0, 106.0, 5.0, 160.0, Vector2(-5, 7), 0.0, 62.0, true],
-		["wonder_split_oak", 74.5, -34.0, 3.0, 30.0, Vector2(4, 8), 0.0, 23.6, true],
+		["wonder_split_oak", 52.0, -27.0, 3.0, 30.0, Vector2(4, 8), 0.02, 0.0, true],
 		["wonder_split_oak", 66.0, 74.0, 3.4, 60.0, Vector2(7, 5), 0.02, 0.0, true],      # the right-hand hill: dead trees, ledges, what is left of a hall
 		["wonder_split_oak", 93.0, 96.0, 4.2, 210.0, Vector2(-6, 9), 0.02, 0.0, true],
 		["rim_fang", 104.0, 104.0, 0.42, 130.0, Vector2(4, 6), 0.03, 0.0, true],
@@ -109,7 +108,7 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
 		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
-		["place_leviathan_skull", 86.0, -8.0, 7.0, 10.0, Vector2(4, 9), 0.02, 0.0, true]],
+		["place_leviathan_skull", 86.0, -8.0, 7.6, 10.0, Vector2(6, 14), 0.07, 0.0, true]],
 }
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
@@ -379,7 +378,14 @@ static func _material(what: String, region: String) -> Material:
 				worn.set_shader_parameter(k[0], k[1])
 			_stones["stair"] = worn
 		return _stones["stair"]
-	if what.begins_with("rim_") or what.begins_with("place_mask"):      # the cliffs of the opening: the land's rock in great beds
+	if what.begins_with("place_mask"):      # the face in the cliff keeps to the shadow
+		if not _stones.has("mask"):
+			var dim: ShaderMaterial = _material("rim_", region).duplicate()
+			for k: Array in [["base", Color(0.25, 0.22, 0.26)], ["band", Color(0.15, 0.13, 0.17)], ["dust_amount", 0.1], ["deep", Color(0.01, 0.01, 0.015)]]:
+				dim.set_shader_parameter(k[0], k[1])
+			_stones["mask"] = dim
+		return _stones["mask"]
+	if what.begins_with("rim_"):      # the cliffs of the opening: the land's rock in great beds
 		if not _stones.has("cliff"):
 			var cliff: ShaderMaterial = stone("shimmer").duplicate()
 			for k: Array in [["base", Color(0.43, 0.37, 0.42)], ["band", Color(0.24, 0.20, 0.27)], ["dust", Color(0.60, 0.54, 0.66)], ["dust_amount", 0.35], ["bed_size", 3.6], ["cracked", 0.8], ["buried", 0.0]]:
@@ -389,7 +395,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "wonder_weeper":      # pale stone, darkened by rain in every fold: she shows from afar
 		if not _stones.has("weeper"):
 			var pale: ShaderMaterial = stone("shimmer").duplicate()
-			for k: Array in [["base", Color(0.78, 0.74, 0.74)], ["band", Color(0.52, 0.49, 0.56)], ["deep", Color(0.02, 0.01, 0.04)], ["bed_size", 5.0], ["dust", Color(0.42, 0.40, 0.52)], ["dust_amount", 0.25], ["buried", 1.0], ["cracked", 0.25]]:
+			for k: Array in [["base", Color(0.78, 0.74, 0.74)], ["band", Color(0.52, 0.49, 0.56)], ["deep", Color(0.02, 0.01, 0.04)], ["bed_size", 5.0], ["dust", Color(0.42, 0.40, 0.52)], ["dust_amount", 0.25], ["buried", 1.0], ["cracked", 0.6], ["tears", 1.0]]:
 				pale.set_shader_parameter(k[0], k[1])
 			_stones["weeper"] = pale
 		return _stones["weeper"]
@@ -560,7 +566,17 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			add_child(rim)
 		if p[0] == "wonder_onlooker1" and t.origin.distance_to(line[0]) < 45.0 and t.basis.x.length() < 5.0:      # the one who looks back
 			for s: float in [-1.0, 1.0]:
-				_gleam(t * Vector3(s * 0.045, 1.66, -0.16), 0.22, Color(0.62, 1.0, 0.24), 1.6)
+				_gleam(t * Vector3(s * 0.045, 1.66, -0.16), 0.42, Color(0.62, 1.0, 0.24), 2.2)
+		if p[0] == "arch" and t.origin.distance_to(line[0]) < 90.0:      # where the lanterns lead: a door with light behind it
+			_gleam(t * Vector3(0, 0.75, 0.25), t.basis.x.length() * 1.1, Color(1.0, 0.62, 0.28), 0.9)
+			var door := OmniLight3D.new()
+			door.light_color = Color(1.0, 0.62, 0.30)
+			door.light_energy = 7.0
+			door.omni_range = 24.0
+			door.distance_fade_enabled = true
+			door.distance_fade_begin = 180.0
+			door.position = t * Vector3(0, 0.7, -0.6)
+			add_child(door)
 	_lanterns(gen)
 	for l: Array in [[126.0, 78.0, -52.0, 95.0], [104.0, 74.0, 104.0, 85.0]]:      # the lights in the sky touch the cliffs at night
 		var sky := OmniLight3D.new()
@@ -659,7 +675,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	warm.distance_fade_length = 40.0
 	warm.light_specular = 0.0
 	add_child(warm)
-	_by_hour.append([warm, 0.8, 0.12])
+	_by_hour.append([warm, 0.35, 0.10])
 	# Where it lands it goes up in mist, and lies on the water.
 	for q: Array in [[0.0, 0.07, -0.66, 0.34, 0.55], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
@@ -689,7 +705,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	low.distance_fade_length = 60.0
 	add_child(low)
 	low.look_at_from_position(she * Vector3(-2.6, 2.3, -0.9), she * Vector3(0, 1.45, 0))
-	_by_hour.append([low, 20.0, 0.0])
+	_by_hour.append([low, 30.0, 0.0])
 	# Low mist over the banks.
 	for q: Array in [[-1.1, -1.0, 0.75, 0.10], [0.9, -1.3, 0.8, 0.10], [-2.0, -0.4, 0.9, 0.12], [1.5, -0.4, 0.7, 0.10], [-0.2, -1.6, 0.8, 0.08]]:
 		_gleam(she * Vector3(q[0], 0.06, q[1]), size * float(q[2]), Color(0.62, 0.72, 0.95), q[3], true)
@@ -736,7 +752,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			var far := i >= 18000
 			var a := rng.randf_range(-4.0, 48.0) if not far else rng.randf_range(20.0, 150.0)
 			var r := rng.randf_range(-30.0, 34.0) if not far else rng.randf_range(-95.0, 120.0)
-			var thick := drift.get_noise_2d(a, r) + 0.22
+			var thick := drift.get_noise_2d(a, r) + 0.34
 			if far:      # in drifts, bare between them
 				thick = drift.get_noise_2d(a * 1.6, r * 1.6) * 1.6 + 0.08
 			if thick < rng.randf() * 0.35 or (far and a < 48.0 and r > -30.0 and r < 34.0):
@@ -956,7 +972,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	beam.spot_angle_attenuation = 0.6
 	beam.shadow_enabled = true
 	beam.light_specular = 0.2
-	_by_hour.append([beam, 40.0, 9.0])
+	_by_hour.append([beam, 85.0, 10.0])
 	beam.shadow_bias = 0.2
 	beam.distance_fade_enabled = true
 	beam.distance_fade_begin = 480.0
@@ -1104,6 +1120,8 @@ func _druses(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		var clump := i % 9
 		var d := 9.0 + clump * 2.6 + rng.randfn(0.0, 0.6)
 		var q := at + face * Vector3(d * 0.27 + (1.0 if clump % 2 == 0 else -1.0) * (3.6 + 1.4 * sin(clump * 2.1)) + rng.randfn(0.0, 0.7), 0, -d)
+		if d < 18.5:      # none on the flagstones
+			continue
 		var small := 0.022 + 0.055 * pow(rng.randf(), 2.0)
 		q.y = gen.drawn_height_at(q.x, q.z) - small * 0.6
 		lots[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3.ONE * small), q))

@@ -66,19 +66,19 @@ void fragment() {
 	vec2 slope = vec2(height(p + vec2(STEP, 0.0)) - h, height(p + vec2(0.0, STEP)) - h) / STEP;
 	float cloud = sn_fbm(p * 0.9);
 	float fine = sn_fbm(p * 6.0 + 2.2 * vec2(sn_fbm(p * 2.0), sn_fbm(p * 2.0 + 7.0)));
-	vec3 stone = mix(vec3(0.17, 0.165, 0.20), vec3(0.29, 0.275, 0.31), f.y * 0.65 + cloud * 0.35) * (0.78 + 0.44 * fine);
+	vec3 stone = mix(vec3(0.125, 0.125, 0.155), vec3(0.22, 0.21, 0.245), f.y * 0.65 + cloud * 0.35) * (0.78 + 0.44 * fine);
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
 	stone = mix(stone, mix(vec3(0.045, 0.06, 0.05), vec3(0.11, 0.14, 0.085), fine), smoothstep(0.07, 0.0, f.x + (fine - 0.5) * 0.06) * 0.85);      // moss in the joints
 	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
-	float wet = smoothstep(0.495, 0.505, pool);      // rain stands in the hollows, with a damp edge
+	float wet = smoothstep(0.520, 0.528, pool);      // rain stands in the hollows, with a damp edge
 	stone *= mix(1.0, 0.55, smoothstep(0.42, 0.515, pool));
 	float broken = smoothstep(0.55, 0.95, sn_noise(p * 0.8 + 4.0) + 0.45 * sn_noise(p * 5.0));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
 	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
 	ROUGHNESS = mix(mix(0.85, 0.55, smoothstep(0.42, 0.515, pool)), 0.05, wet);
 	SPECULAR = mix(0.35, 0.8, wet);
-	EMISSION = colour * cut * cut * broken * pulse * strength * step(-0.45, at.y) * mix(0.10, 1.0, smoothstep(-0.8, 3.2, p.y)) * (1.0 - wet * 0.6);      // it gathers toward the stair
+	EMISSION = colour * cut * cut * broken * pulse * strength * step(-0.45, at.y) * mix(0.10, 1.0, smoothstep(-0.8, 3.2, p.y)) * (1.0 - wet);      // it gathers toward the stair
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	if (she.w > 0.0 && wet > 0.01) {
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
@@ -89,10 +89,10 @@ void fragment() {
 		vec3 hit = here + back * t;
 		float x = dot(hit.xz - she.xz, vec2(-dir.y, dir.x)) / she.w;
 		float y = (hit.y - she.y) / she.w;
-		float body = smoothstep(0.06, -0.06, abs(x) + 0.03 * sn_noise(vec2(y * 9.0, x * 9.0)) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.75, 0.8, y) * step(0.0, y);
+		float body = smoothstep(0.06, -0.06, abs(x) + 0.03 * sn_noise(vec2(y * 9.0, x * 9.0)) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.85, 1.5, y) * step(0.0, y);
 		float pour = exp(-x * x / 0.005) * smoothstep(1.06, 0.98, y) * step(0.0, y);
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-		EMISSION += (vec3(0.30, 0.30, 0.38) * body + colour * pour * 1.6) * fresnel * wet;
+		EMISSION += (vec3(0.42, 0.40, 0.48) * body + colour * pour * 1.6) * fresnel * wet;
 	}
 	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9;
 	float level = step(0.6, dot(NORMAL, up));

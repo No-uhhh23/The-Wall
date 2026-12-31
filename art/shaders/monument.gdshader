@@ -22,6 +22,7 @@ uniform float form : hint_range(0.0, 1.0) = 0.0;               // a soft light f
 uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
 uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
 uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimmer toward the ground, a dark fuller, bright ground edges (giant_sword's own metres)
+uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her own units, 2 tall, front -z): wet where the light runs, moss in the damp
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -114,6 +115,20 @@ void fragment() {
 		c = mix(c, vec3(0.62, 0.70, 0.80), keen * 0.75);
 		shine = mix(shine, 0.7, keen);
 		rough = mix(rough, 0.34, keen);
+	}
+	if (tears > 0.0) {
+		float up_ = v_m.y;
+		float strand = sn_noise(vec2(v_m.x * 34.0 + 2.0 * sn_noise(vec2(up_ * 3.0, v_m.x * 6.0)), up_ * 1.1));
+		float under = smoothstep(1.06, 0.92, up_) * smoothstep(0.34, 0.10, abs(v_m.x) - 0.10 * (1.0 - up_));      // below her hands
+		float cheek = smoothstep(0.034, 0.012, abs(abs(v_m.x) - 0.043)) * smoothstep(1.70, 1.66, up_) * step(1.1, up_);
+		float front = smoothstep(0.1, -0.05, v_m.z);
+		float soaked = clamp(under * smoothstep(0.30, 0.62, strand) + cheek, 0.0, 1.0) * front * tears;
+		c *= mix(1.0, 0.30, soaked);
+		rough = mix(rough, 0.28, soaked);
+		float streak = smoothstep(0.55, 0.80, sn_noise(vec2((v_m.x + v_m.z * 0.7) * 21.0, up_ * 0.9 + 5.0)));      // soot-dark runs over shoulders and sleeves
+		c *= mix(1.0, 0.45, streak * smoothstep(1.70, 1.45, up_) * tears);
+		float damp = smoothstep(0.55, 0.05, up_ + (mid - 0.5) * 0.35) + smoothstep(0.45, 0.8, n.y) * smoothstep(0.50, 0.62, broad * 0.5 + mid * 0.5);
+		c = mix(c, mix(vec3(0.055, 0.08, 0.055), vec3(0.15, 0.19, 0.10), fine), clamp(damp, 0.0, 1.0) * smoothstep(0.42, 0.60, mid * 0.6 + fine * 0.4) * 0.8 * tears);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
