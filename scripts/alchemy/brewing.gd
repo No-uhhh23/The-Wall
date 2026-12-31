@@ -303,8 +303,103 @@ static func today() -> Dictionary:
 	return data().day
 
 
-static func day_limit() -> int:
-	return int(Items.DAY_CUSTOMERS[mini((level() - 1) / 2, Items.DAY_CUSTOMERS.size() - 1)])
+## The hours at which people will still come in today, soonest first. Drawn when
+## the day is first asked about: a quiet, a steady or a busy day, with a rush or
+## two at any hour, and the rest dropped into the longest gaps.
+static func plan(h: float, opens: float, closes: float) -> Array:
+	var d := today()
+	if not d.has("plan"):
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		d["plan"] = draw_day(rng, level(), clampf(h, opens, closes), closes)
+	return d.plan
+
+
+static func draw_day(rng: RandomNumberGenerator, lvl: int, from: float, closes: float) -> Array:
+	var kind: Dictionary = Items.DAYS[rng.rand_weighted(PackedFloat32Array(Items.DAYS.map(func(k: Dictionary) -> float: return k.odds)))]
+	var last := closes - 1.0
+	var n := mini(rng.randi_range(kind.people[0], kind.people[1]) + int(lvl >= 7), ceili(maxf(last - from, 0.0) * 2.0))
+	var out := []
+	for r in rng.randi_range(kind.rushes[0], kind.rushes[1]):
+		var at := rng.randf_range(from + 0.2, maxf(last - 0.6, from + 0.2))
+		for i in mini(rng.randi_range(kind.rush[0], kind.rush[1]), n - out.size()):
+			out.append(at)
+			at += rng.randf_range(0.05, 0.22)      # 6 to 26 real seconds
+	out.sort()
+	while out.size() < n:
+		var ends := [from] + out + [last]
+		var widest := 0
+		for i in ends.size() - 1:
+			if ends[i + 1] - ends[i] > ends[widest + 1] - ends[widest]:
+				widest = i
+		out.append(lerpf(ends[widest], ends[widest + 1], rng.randf_range(0.25, 0.75)))
+		out.sort()
+	return out
+
+
+## Whoever should have come before `before` tries again at some later hour.
+static func put_off(h: float, before: float, closes: float) -> void:
+	var p: Array = today().plan
+	var late := p.filter(func(t: float) -> bool: return t < before).size()
+	for i in late:
+		p.pop_front()
+	var last := closes - 1.0
+	for i in mini(late, ceili(maxf(last - h, 0.0) * 2.0) - p.size()):
+		p.append(randf_range(h + 0.05, last))
+	p.sort()
+
+
+static func day_done() -> bool:
+	return today().has("plan") and (today().plan as Array).is_empty()
+
+
+# -------------------------------------------------------------- who wants what
+
+## Draws what the next person wants. Mending is asked for more than anything
+## else; the rest take turns, newer recipes and what she could make now a bit
+## ahead, and whatever was asked for lately stands back.
+static func likely(ids: Array, rng: RandomNumberGenerator = null) -> String:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var lately: Array = data().get("lately", [])
+	var others := ids.filter(func(id: String) -> bool: return id != "mending_draught")
+	if others.is_empty():
+		return "mending_draught"
+	if ids.has("mending_draught") and rng.randf() < (Items.MENDING_AGAIN if not lately.is_empty() and lately[-1] == "mending_draught" else Items.MENDING):
+		return "mending_draught"
+	var odds := PackedFloat32Array()
+	for id: String in others:
+		var w := 1.0
+		if int(Items.RECIPES[id].level) >= level() - 2:
+			w *= 1.6
+		if can_brew(id) or has_bottle(id):
+			w *= 1.4
+		var back := lately.size() - lately.rfind(id) if lately.has(id) else 99
+		w *= 0.1 if back <= 3 else (0.4 if back <= 6 else 1.0)
+		odds.append(w)
+	return others[rng.rand_weighted(odds)]
+
+
+static func came_for(who: String, recipe: String) -> void:
+	var lately: Array = data().get_or_add("lately", [])
+	lately.append(recipe)
+	if lately.size() > 6:
+		lately.pop_front()
+	(data().get_or_add("came_on", {}) as Dictionary)[who] = WorldTime.day()
+
+
+## Days since they last came in, 6 at most.
+static func days_away(who: String) -> int:
+	return clampi(WorldTime.day() - int((data().get("came_on", {}) as Dictionary).get(who, -9)), 0, 6)
+
+
+## Goes round 0..n-1, one step each time it is asked about the same thing.
+static func turn_of(what: String, n: int) -> int:
+	var turns: Dictionary = data().get_or_add("turns", {})
+	var i := int(turns.get(what, 0))
+	turns[what] = i + 1
+	return i % n
 
 
 ## Hands a bottle over. Returns {pay, quality, first_star...} without paying:

@@ -4,12 +4,12 @@ extends SceneTree
 ## itself), handed over and paid for. Then everyone's whole story, to the gift.
 ##   godot --headless --audio-driver Dummy --path . --script res://tests/alchemy_test.gd
 ## Writes the save slot: run it with APPDATA pointed at a scratch folder.
-## "-- --part=day" and "-- --part=stories" are the two halves, about a minute each.
+## "-- --part=day", "-- --part=stories" and "-- --part=rush" are its parts, about a minute each.
 ## With a window and "-- --shots=<dir>" it also saves pictures of each part.
 
 var fails := 0
 var shots := ""
-var part := ""         # "day" or "stories", to run the two halves side by side
+var part := ""         # "day", "stories" or "rush", to run the parts side by side
 var Brewing: Script
 var Items: Script
 
@@ -88,14 +88,44 @@ func _run() -> void:
 	var p: CharacterBody3D = main.player
 	var data: Dictionary = Brewing.data()
 
-	if part != "stories":
+	if part in ["", "rush"]:
+		await _rush(home, work, p)
+	if part in ["", "day"]:
 		await _day(main, home, work, p, data)
-	if part != "day":
+	if part in ["", "stories"]:
 		await _stories(home, work, p, data)
 	if shots != "":
 		await _around(home)
 	print("RESULT alchemy: %d failed" % fails)
 	OS.kill(OS.get_process_id())
+
+
+## Five want to come in at once: four find room, each in a place of their own.
+## Then she is out for the afternoon, and nobody is lost by it.
+func _rush(home: Node3D, work: Node3D, p: CharacterBody3D) -> void:
+	p.global_position = home.station + home.global_basis * Vector3(0.6, 0.3, 0)
+	var today: Dictionary = Brewing.today()
+	today["plan"] = [10.9, 10.9, 10.9, 10.9, 10.9, 18.0]
+	var quick := func() -> bool:
+		work.next_in = minf(work.next_in, 1.5)
+		return work.customers.size() == 4 and work.customers.all(func(c: Dictionary) -> bool: return c.state == "waiting")
+	ok(await _until(quick, 90.0), "a rush: four in the shop at once")
+	var names := {}
+	for c: Dictionary in work.customers:
+		names[c.who.name] = c.recipe
+		ok(c.body.global_position.distance_to(home.stand(c.slot)) < 1.0, "%s stands at place %d, wanting %s: %s" % [c.who.name, c.slot, c.recipe, c.need])
+	ok(names.size() == 4 and today.plan.size() == 2, "four people, and the fifth waits for room")
+	await _look(home.from_door(Vector3(-3.2, 2.1, -5.6)), home.from_door(Vector3(0.9, 1.0, -1.8)), "rush")
+	work.next_in = 9999.0
+	for c: Dictionary in work.customers.duplicate():
+		work.leave(c)
+	ok(await _until(func() -> bool: return work.customers.is_empty(), 40.0), "they all find their way out")
+	p.global_position = home.front_door + Vector3(150, 5, 0)
+	load("res://scripts/time/world_time.gd").set_time(1, 15.0)
+	p.global_position = home.station + home.global_basis * Vector3(0.6, 0.3, 0)
+	for i in 5:
+		await process_frame
+	ok(today.plan.size() == 2 and today.plan[0] > 15.0, "whoever missed her comes later: %s" % [today.plan])
 
 
 func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dictionary) -> void:
@@ -231,7 +261,7 @@ func _stories(home: Node3D, work: Node3D, p: CharacterBody3D, data: Dictionary) 
 			work.customers.erase(v)
 			v.body.queue_free()
 			v.brain.stop()
-		ok(PlayerData.count_of(StringName(who.gift)) == 1 and int(Brewing.memory(who.name).chapter) == 5, "%s tells it all and gives %s (%d visits)" % [who.name, who.gift, Brewing.memory(who.name).visits])
+		ok(PlayerData.count_of(StringName(who.gift)) == 1 and int(Brewing.memory(who.name).chapter) == who.story.size(), "%s tells it all and gives %s (%d visits)" % [who.name, who.gift, Brewing.memory(who.name).visits])
 	ok(goods >= 11, "%d things given or traded over the counter" % goods)
 	ok(heard.size() > 40, "served told %d times" % heard.size())
 	ok(unwritten.is_empty(), "every word said is one to record %s" % [unwritten.keys().slice(0, 6)])

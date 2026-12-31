@@ -539,6 +539,7 @@ func way_in() -> Array:
 	return [to_global(_on(0.0, 9.0)), from_door(Vector3(0, 0, 1.6)), from_door(Vector3(0, 0, -1.3))]
 
 
-## 0 at the counter, 1 waiting by the herb baskets.
+## 0 at the counter, 1 waiting by the herb baskets, 2 at the counter's other end,
+## 3 by the window. Each leaves the way from the door to the others free.
 func stand(slot: int) -> Vector3:
-	return from_door(Vector3(0.2, 0, -2.55) if slot == 0 else Vector3(2.4, 0, -2.3))
+	return from_door([Vector3(0.2, 0, -2.55), Vector3(2.4, 0, -2.3), Vector3(-1.5, 0, -2.3), Vector3(2.7, 0, -1.1)][slot])

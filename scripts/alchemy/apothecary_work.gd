@@ -25,22 +25,25 @@ const NOWHERE := Vector3(0, -999, 0)
 const NEAR := 45.0           # customers only come while she is about
 const OPENS := 6.5
 const CLOSES := 21.0
-const MAX_WAITING := 2
+const MAX_WAITING := 4       # as many as the shop has room for (ApothecaryHome.stand)
 const PATIENCE := 300.0      # seconds before someone nobody has spoken to gives up, kindly
 const HAGGLE := 1.2
+const MISSED := 1.0          # hours: who found her out, or the shop full, tries again later
 
 var home: Node3D
 var hosts: Node
 var player: Node3D
 var menu: CanvasLayer
 var paused := false
-var customers: Array = []    # {who, body, brain, state, recipe, price, slot, left, asked, met, told}
-var next_in := 12.0
+var customers: Array = []    # {who, need, body, brain, state, recipe, price, slot, left, asked, met, told}
+var next_in := 12.0          # seconds before anyone else may come in, whatever the day's plan says
 
 var _near_spot := -1
 var _look_t := 0.0
+var _rng := RandomNumberGenerator.new()
 var _day := -1
-var _recent: Array = []
+var _said_rush := false      # she has remarked on this rush, or this lull
+var _said_lull := true
 var _shelf: Node3D
 var _on_counter: Node3D
 
@@ -109,9 +112,33 @@ func _process(delta: float) -> void:
 	if shut or player.global_position.distance_to(home.front_door) > NEAR:
 		return
 	next_in -= delta
-	if next_in <= 0.0 and customers.size() < MAX_WAITING and int(Brewing.today().came) < Brewing.day_limit():
-		next_in = randf_range(40.0, 80.0)
+	var plan: Array = Brewing.plan(h, OPENS, CLOSES)
+	if not plan.is_empty() and float(plan[0]) < h - MISSED:
+		Brewing.put_off(h, h - MISSED, CLOSES)
+	elif next_in <= 0.0 and not plan.is_empty() and float(plan[0]) <= h and customers.size() < MAX_WAITING:
+		next_in = randf_range(5.0, 12.0)
+		plan.pop_front()
 		come_in()
+	_remark(h, plan)
+
+
+## A word to herself when the shop fills up, and when it has emptied for a while.
+func _remark(h: float, plan: Array) -> void:
+	var n := customers.filter(func(c: Dictionary) -> bool: return c.state in ["waiting", "ordered"]).size()
+	if n >= 3 and not _said_rush:
+		_said_rush = true
+		_said_lull = false
+		_mutter("rush")
+	elif customers.is_empty() and not _said_lull and not plan.is_empty() and float(plan[0]) > h + 1.0:
+		_said_lull = true
+		_said_rush = false
+		_mutter("lull")
+
+
+func _mutter(key: String) -> void:
+	var v := _voice()
+	if v and player.global_position.distance_to(home.counter_spot) < 9.0:
+		v.say_at(Explorers.LILY, _lily(key)[1], player, player)
 
 
 # -------------------------------------------------------------------- the field
@@ -213,8 +240,10 @@ func _words(who: Dictionary, key: String) -> String:
 	return String(who.get(key, Explorers.GUEST[key]))
 
 
+## Why they need it this time: another of their reasons at every visit.
 func _need(who: Dictionary, recipe: String) -> String:
-	return String((who.get("needs", {}) as Dictionary).get(recipe, Explorers.NEED[recipe]))
+	var all: Array = Explorers.problems(who, recipe)
+	return String(all[Brewing.turn_of("%s %s" % [who.name, recipe], all.size())])
 
 
 func _lily(key: String) -> Array:
@@ -239,45 +268,42 @@ func _wants(who: Dictionary) -> Array:
 	return known.filter(func(id: String) -> bool: return not who.has("needs") or who.needs.has(id))
 
 
-## The newer recipes come up more, and so does whatever she could make now.
-func _pick_need(who: Dictionary) -> String:
-	var bag := []
-	for id: String in _wants(who):
-		var n := 1
-		if int(Items.RECIPES[id].level) >= Brewing.level() - 2:
-			n += 2
-		if Brewing.can_brew(id) or Brewing.has_bottle(id):
-			n += 2
-		for i in n:
-			bag.append(id)
-	return bag.pick_random() if not bag.is_empty() else "mending_draught"
-
-
-func _pick_person() -> Dictionary:
+## Who comes next, and for what: [who, recipe]. The potion is drawn first
+## (Brewing.likely), so the mix is right whoever happens to be about; then
+## somebody who needs it, the longer they have been away the likelier.
+func _pick_visit() -> Array:
 	var here := customers.map(func(c: Dictionary) -> String: return c.who.name)
 	var seen: Array = Brewing.today().seen
-	var out: Array = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool:
-		return not here.has(p.name) and not seen.has(p.name) and not _wants(p).is_empty())
-	if out.is_empty():
-		out = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return not here.has(p.name) and not _recent.has(p.name))
-	return out.pick_random()
+	var free: Array = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return not here.has(p.name) and not seen.has(p.name))
+	if free.is_empty():
+		free = Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return not here.has(p.name))
+	var ids: Array = Brewing.known().filter(func(id: String) -> bool:
+		return free.any(func(p: Dictionary) -> bool: return p.needs.has(id)))
+	var recipe := Brewing.likely(ids)
+	var pool: Array = free.filter(func(p: Dictionary) -> bool: return p.needs.has(recipe))
+	var odds := PackedFloat32Array()
+	for p: Dictionary in pool:
+		odds.append(1.0 + Brewing.days_away(p.name))
+	return [pool[_rng.rand_weighted(odds)], recipe]
 
 
 ## Someone turns in off Lantern Way. Returns their record.
 func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
-	var slot := 0 if _at_slot(0).is_empty() else 1
-	if not _at_slot(slot).is_empty():
-		return {}
+	var slot := 0
+	while not _at_slot(slot).is_empty():
+		slot += 1
+		if slot >= MAX_WAITING:
+			return {}
 	if who.is_empty():
-		who = _pick_person()
-	_recent.append(who.name)
-	if _recent.size() > 5:
-		_recent.pop_front()
+		var visit := _pick_visit()
+		who = visit[0]
+		recipe = visit[1]
+	elif recipe == "":
+		recipe = Brewing.likely(_wants(who))
+	Brewing.came_for(who.name, recipe)
 	var today: Dictionary = Brewing.today()
 	today.came = int(today.came) + 1
 	(today.seen as Array).append(who.name)
-	if recipe == "":
-		recipe = _pick_need(who)
 	var a: Adventurer = ADVENTURER.instantiate()
 	a.name = "Customer%s" % String(who.name).to_pascal_case()
 	a.display_name = who.name
@@ -295,8 +321,11 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	brain.watch = player
 	brain.mannered = true
 	brain.stroll = clampf(2.3 - maxf(float(who.get("age", 30)) - 40.0, 0.0) * 0.02, 1.5, 2.2)
-	Wardrobe.regular(a, who.name, String(who.get("wear", "")))
-	var c := {"who": who, "body": a, "brain": brain, "state": "coming", "recipe": recipe, "slot": slot, "left": PATIENCE,
+	if who.has("garb"):
+		Wardrobe.plain(a, _rng, who.garb[0], who.garb[1])
+	else:
+		Wardrobe.regular(a, who.name, String(who.get("wear", "")))
+	var c := {"who": who, "need": _need(who, recipe), "body": a, "brain": brain, "state": "coming", "recipe": recipe, "slot": slot, "left": PATIENCE,
 		"asked": false, "met": false, "told": false, "price": roundi(Brewing.price_for(recipe) * randf_range(0.94, 1.08))}
 	customers.append(c)
 	_walk_in(c)
@@ -364,7 +393,7 @@ func talk(c: Dictionary) -> void:
 		return
 	var who: Dictionary = c.who
 	var box: DialogueBox = hosts.dialogue
-	var says := [who.name, _need(who, c.recipe)]
+	var says := [who.name, c.need]
 	if not c.met:
 		c.met = true
 		var past: Dictionary = Brewing.memory(who.name)
@@ -494,7 +523,6 @@ func _hand_over(c: Dictionary) -> void:
 	Brewing.save()
 	served.emit(who.name, c.recipe, q)
 	leave(c)
-	next_in = minf(next_in, randf_range(16.0, 34.0))
 	if done.level_up:
 		await _level_up(done)
 
