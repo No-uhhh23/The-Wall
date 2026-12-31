@@ -239,6 +239,12 @@ Critic (arrival day / walk / night): 7.6/8.0/8.2 in the morning, then 8.2/8.0/8.
 What made the difference, worth copying to the other lands:
   - `cliff` in `monument.gdshader`: beds, ledges, moss, upright cracks and small lit windows on every `rim_*` piece. They tell its size.
   - `terrain_pbr.gdshader`: great beds in far rock (all lands), and near the first gate `first` turns steep turf into banded rock with snow on its ledges.
+  - `rock` in `monument.gdshader`: the cave's photo scans (`art/cave/rock.webp`, layers 0 and 1) over every giant, statue and cliff in all lands, at two sizes (`rock_size`).
+    Critics had called the stone clay for days; this was the cure. Only the scan's structure is used, never its hue (divided by its own mean).
+  - Specks along folds: her shadow is cast 0.013 units leaner (`IN_SHADOW_PASS`), and normals that turn within a pixel are laid toward the eye.
+  - `wonder_weeper_fallen`: the fallen queen's head beside the path. Try a pose in Python against the camera first (project the sculpt, z and x negated): guessing cost four pictures.
+  - `sight_glow.gdshader` `hides`: by night the ring is a moon that covers the stars. `arrival_shots.gd` settles a new hour at 0.3 scale (a picture 407 s -> about 250 s).
+  - Never run a second Godot beside the picture server: together they run out of memory and the server is killed.
   - Detail finer than a few pixels is left out of `monument.gdshader` (`px`, `see_*`): it had broken every giant up into blocks from afar.
   - Blocks on the Weeper's face came from detail finer than a pixel, not from shadows: `monument.gdshader` fades detail by pixel size (`px`). Her face is a finer sculpt
     of its own (`weeper_face`). Look at crops of 300 px, enlarged: that is where both faults showed.
