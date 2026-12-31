@@ -43,7 +43,7 @@ const VIEWS := {
 	"knocking_trunk#0": [["shut", Vector3(-1.0, 1.6, -2.8), Vector3(0, 0.3, 0), 0.5], ["open", Vector3(0.7, 1.7, -1.7), Vector3(0, 0.35, 0), 1.0]],
 	"kite#0": [["up", Vector3(-6.0, 1.7, -9.0), Vector3(6, 14, 3), 0.2], ["kite", Vector3(0, 1.7, -4.0), Vector3(12, 42, 8), 0.2], ["reeled", Vector3(0.2, 1.7, -2.8), Vector3(0.4, 1.4, 0.2), 6.0]],
 	"whisper_stones#0": [["ring", Vector3(-3.0, 1.8, -7.0), Vector3(0, 0.9, 0), 0.5]],
-	"sat_down#0": [["near", Vector3(-0.9, 1.6, -3.4), Vector3(0, 0.5, 0), 0.2], ["page", Vector3(-0.25, 1.15, -1.35), Vector3(0, 0.55, 0), 0.2]],
+	"sat_down#0": [["near", Vector3(-0.9, 1.6, -3.4), Vector3(0, 0.5, 0), 0.2], ["page", Vector3(-0.25, 1.15, -1.35), Vector3(0, 0.55, 0), 0.2], ["side", Vector3(1.9, 1.3, -1.2), Vector3(0, 0.35, 0), 0.2], ["knee", Vector3(0.1, 0.95, -1.05), Vector3(0.12, 0.27, -0.25), 0.2]],
 	"seed_clocks#0": [["field", Vector3(-2.0, 1.7, -8.0), Vector3(0, 0.6, 0), 0.5], ["burst", Vector3(-1.2, 1.4, -2.6), Vector3(0, 0.9, 0), 0.9, Vector3(0, 0, -0.5)], ["clock", Vector3(0, 1.1, -3.5), Vector3(0, 0.7, -2.0), 0.2, Vector3(0, 0, -9)]],
 	"watching_flowers#0": [["near", Vector3(-1.5, 1.7, -6.0), Vector3(0, 1.3, 0), 4.0], ["heart", Vector3(0, 1.6, -3.9), Vector3(0, 1.4, -2.0), 3.0]],
 	"leading_light#0": [["post", Vector3(-1.3, 1.7, -3.4), Vector3(0.2, 1.5, 0), 0.2], ["leads", Vector3(-1.5, 1.7, -3.4), Vector3(0, 1.0, 6), 2.5, Vector3(0, 0, 2)]],

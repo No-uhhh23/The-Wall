@@ -1,6 +1,6 @@
 """Small things for the quiet stretches of trail (scripts/wonders/small/): a scarecrow, crows,
 a grave with a spade in it, a music box, a trunk with something in it, a dry well's rim, a
-traveller who sat down, a kettle, a wicker cage and what is in it. Used by wonders.py.
+kettle, a wicker cage and what is in it. Used by wonders.py.
 One unit = one metre; drawn facing -Z, as the game has it."""
 from monuments import *
 from feast import Rod, Turned, Slab, bent, maker, cracks2, grid
@@ -126,25 +126,6 @@ def curb():
     return about(mesh(Raw(ax, (F + noise(ax, 6, 9, 3) * .014).astype(np.float32)), h, lo, hi, None, soft=.5))
 
 
-def sitter():
-    """A traveller who sat down to rest a long while ago: hood, cloak and bones, knees up, back to +f. Sits on 0."""
-    a, add = maker("sitter")
-    add(L([(0, .02, .02, .23, .16, .20), (0, .20, .05, .205, .16, .15), (0, .42, .10, .195, .15, .125), (0, .60, .125, .215, .12, .11), (0, .70, .12, .13, .09, .09)]), .06)                                  # the cloak on what is left of a back
-    for s, ky, kf in ((-1, .43, -.36), (1, .30, -.46)):
-        bent(add, [(s * .10, .12, -.02), (s * .125, ky, kf)], [.090, .062], .05); bent(add, [(s * .125, ky, kf), (s * .12, .07, kf - .22 if s < 0 else kf - .36)], [.058, .040], .03)                          # the knees, still in wool
-        add(L([(s * .12, .05, (kf - .19 if s < 0 else kf - .34), .042, .05, .045), (s * .125, .05, (kf - .29 if s < 0 else kf - .44), .044, .04, .04), (s * .13, .035, (kf - .37 if s < 0 else kf - .52), .030, .03, .025)]), .025)
-        add(L([(s * .20, .60, .10, .075, .07, .07), (s * .255, .42, .02, .062, .06, .06), (s * .225, .30, -.12, .052, .05, .05)]), .05)
-        bent(add, [(s * .225, .30, -.12), (s * .165, .30, -.25), (s * .09, .285 if s < 0 else .20, -.30)], [.021, .013, .015], .008); [add(Rod((s * .09, .285 if s < 0 else .20, -.30), (s * (.045 + .016 * k), .262 if s < 0 else .165, -.33 - .012 * k), .0070, .0048), .003) for k in range(4)]
-    add(Ball((0, .795, .055), (.128, .155, .150), -.2), .05); add(Ball((0, .78, -.075), (.092, .122, .10), -.2), .015, True)                                                                                        # the hood
-    add(Ball((.0, .800, -.022), (.066, .078, .078), -.2), .006); add(Ball((0, .735, -.055), (.043, .036, .048), -.2), .012)                                                                                           # and who is in it
-    for s in (-1, 1): add(Ball((s * .026, .792, -.096), (.0185, .020, .026)), .005, True)
-    add(Ball((0, .762, -.102), (.009, .014, .016)), .003, True); [add(Rod((x, .728, -.100), (x, .712, -.098), .0048), .002) for x in np.linspace(-.024, .024, 5)]
-    def relief(ax, F):
-        X, Y, Z = grid(ax); bone = np.sqrt(X ** 2 + (Y - .78) ** 2 + (Z + .04) ** 2) < .098; hand = (np.abs(X) < .23) & (Y < .33) & (Y > .15) & (Z < -.13) & (Z > -.42) & (np.abs(X) < .115)
-        return np.where(bone | hand, noise(ax, 28, 5, 2) * .0014, np.sin((X * 1.1 + Y * .55 + np.abs(Z) * .3) * 58 + noise(ax, 4, 3, 2) * 7) * .0060 + noise(ax, 10, 6, 3) * .010)
-    return about(mesh(a, .0085, (-.36, -.03, -1.03), (.36, .99, .34), relief, soft=.45))
-
-
 def kettle():
     """An iron kettle, sooty, round as an apple. Hangs from its bail; the bottom is at 0."""
     a, add = maker("kettle"); add(Turned((0, 0, 0), [(0, .075), (.012, .098), (.05, .122), (.095, .118), (.13, .090), (.145, .066), (.152, .072), (.160, .064), (.172, .030), (.178, .012), (.190, .016), (.200, .006)]), .008)
@@ -216,4 +197,4 @@ def seat_log():
 
 ALL = {"stump": (stump, 9000, 400), "chime_tree": (chime_tree, 14000, 500), "crook": (crook, 5000, 200), "seat_log": (seat_log, 6000, 200),
        "scarecrow": (scarecrow, 13000, 60), "scare_head": (scare_head, 6500, 40), "crow_sit": (crow_sit, 2600, 30), "crow_fly": (crow_fly, 2200, 30), "grave": (grave, 11000, 120), "spade": (spade, 2600, 30),
-       "music_box": (music_box, 8500, 40), "trunk": (trunk, 7000, 80), "trunk_lid": (trunk_lid, 5000, 60), "curb": (curb, 15000, 500), "sitter": (sitter, 16000, 80), "kettle": (kettle, 4200, 40), "cage": (cage, 12000, 40)}
+       "music_box": (music_box, 8500, 40), "trunk": (trunk, 7000, 80), "trunk_lid": (trunk_lid, 5000, 60), "curb": (curb, 15000, 500), "kettle": (kettle, 4200, 40), "cage": (cage, 12000, 40)}
