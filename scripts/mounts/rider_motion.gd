@@ -96,9 +96,9 @@ func step(look: CharacterLook, rig: MountRig, velocity: Vector3, climb: float, d
 	_side = sin(phase) * (_walk + 0.35 * _trot)
 	_back = tilt.x
 	_roll = tilt.z
-	fold = 0.05 * _walk + (0.13 + 0.10 * post) * _trot + (0.40 - 0.07 * bound * quiet) * _run + 0.30 * _air + squash * 0.16 - _lean
+	fold = 0.05 * _walk + (0.10 + 0.17 * post) * _trot + (0.40 - 0.13 * bound * quiet) * _run + 0.30 * _air + squash * 0.16 - _lean
 	_nod = (0.03 * cos(phase * 2.0) * _trot + 0.06 * sin(phase - 0.6) * _run) * quiet
-	_hand = (0.10 * sin(phase - 0.4) * _run + 0.04 * sin(phase * 2.0) * (_walk + _trot * 0.5)) * quiet
+	_hand = (0.17 * sin(phase - 0.4) * _run + 0.07 * sin(phase * 2.0) * (_walk + _trot * 0.5)) * quiet
 
 	var turn := Basis(Vector3.RIGHT, climb)
 	look.seat_shift = turn * (seat.origin + Vector3(sin(phase * 2.0) * 0.0, rise, -0.035 * _trot * post - 0.04 * _run + 0.012 * _walk * sin(phase * 2.0)))
@@ -168,9 +168,9 @@ func _outside(trunk: Transform3D, p: Vector3, thick: float) -> bool:
 ## Hips, back, neck and arms, on top of how they sit. `armed`: the right arm is about something else.
 func pose_body(bones: Dictionary, armed: bool) -> void:
 	var hips: Node3D = bones["hips"]
-	hips.rotation += Vector3(-fold * 0.34, _swing * 0.05 * (_walk + _trot * 0.5), _side * 0.055)
+	hips.rotation += Vector3(-fold * 0.34, _swing * 0.07 * (_walk + _trot * 0.6), _side * 0.075)
 	var spine: Node3D = bones["spine"]
-	spine.rotation += Vector3(-fold * 0.40 - _back * 0.30, -_swing * 0.05 * _walk, -_side * 0.045 - _roll * 0.35)
+	spine.rotation += Vector3(-fold * 0.40 - _back * 0.30, -_swing * 0.05 * _walk, -_side * 0.065 - _roll * 0.35)
 	var chest: Node3D = bones["chest"]
 	chest.rotation += Vector3(-fold * 0.26 - _back * 0.22 - squash * 0.05, 0, -_side * 0.02 - _roll * 0.25)
 	# the eyes stay on the way ahead
@@ -182,5 +182,5 @@ func pose_body(bones: Dictionary, armed: bool) -> void:
 		if s == "r" and armed:
 			continue
 		var way := -1.0 if s == "l" else 1.0
-		(bones["shoulder_" + s] as Node3D).rotation += Vector3(fold * 0.75 + _hand - rise * 0.8, 0, way * (0.10 * _run + 0.10 * squash + 0.04 * _trot))
-		(bones["elbow_" + s] as Node3D).rotation += Vector3(-_hand * 0.7 + rise * 1.2 + squash * 0.10 - 0.18 * _run, 0, 0)
+		(bones["shoulder_" + s] as Node3D).rotation += Vector3(fold * 0.75 + _hand - rise * 1.3, 0, way * (0.10 * _run + 0.10 * squash + 0.04 * _trot))
+		(bones["elbow_" + s] as Node3D).rotation += Vector3(-_hand * 0.7 + rise * 2.0 + squash * 0.10 - 0.18 * _run, 0, 0)

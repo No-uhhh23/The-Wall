@@ -460,7 +460,11 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			p.y = minf(p.y, _lap.y + 0.10 * tall)
 		# the front lies ahead over the thighs, their belly is behind it, and the back lies behind the seat
 		var ahead := (p - _lap).dot(_fore) * signf(fore)
-		var least := (0.10 + 0.05 * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		# it never stands out like a hoop: each ring lies lower than the one above it, as far as what is under it lets it
+		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0)) * tall
+		if p.y > high:
+			p.y += (high - p.y) * 0.25
+		var least := (0.10 + (lerpf(0.05, 0.042, full) if fore > 0.0 else 0.068) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if ahead < least and (fore < 0.0 or reach_on > 0.0):
 			p += _fore * signf(fore) * (least - ahead) * 0.3
 		skirt[i] = p
@@ -474,7 +478,8 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			var l := d.length()
 			var want := _down[i] * tall
 			# in front it gathers in the lap and falls away on both sides, or it would stand out over the neck like a board
-			var least := 0.8 - (0.30 - 0.15 * full) * smoothstep(0.2, 0.8, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
+			var facing := cos(TAU * (i % ROUND - ROUND / 2) / ROUND)
+			var least := 0.8 - (0.30 + 0.05 * full) * smoothstep(0.2, 0.8, facing) - 0.15 * smoothstep(0.2, 0.8, -facing)
 			if l > want or l < want * least:
 				var fix := d * ((clampf(l, want * least, want) - l) / maxf(l, 1e-4))
 				if i < ROUND * 2:
