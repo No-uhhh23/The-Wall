@@ -324,14 +324,11 @@ def fen_toad():
     P, I = tidy(P, I[near[I].all(1)]); P = P - [mid[0], .022, mid[2]];
     P = P * [-1, 1, -1]
     P = P / P[:, 1].max()
-    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(.03, np.pi - .03, 26)); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3)
-    k = np.arange(48 * 25).reshape(25, 48); r = np.roll(k, -1, 1); K = np.concatenate([np.stack([k, r, k + 48], -1).reshape(-1, 3), np.stack([r, r + 48, k + 48], -1).reshape(-1, 3)])
-    P, d = crisp(P, I, .7), d * .115
-    Q = np.concatenate([P, *(np.array(c) + d for c in ((-.040, .875, .600), (.375, .885, .585)))])            # eyes, painted by monument.gdshader `throat`
+    Q = crisp(P, I, .7)                                                                                    # its eyes are put in by gate_sights.gd (_wake)
     Q[:, 1] -= .30 * ss(.13, .05, Q[:, 1])                                                                  # its belly goes on down into the mud
     a = .40 * ss(-.55, .35, Q[:, 2]); c, s_ = np.cos(a), np.sin(a); z = Q[:, 2] + .45                          # it bends down over whoever comes: both eyes on them, its mouth open at the water
     Q = np.stack([Q[:, 0], Q[:, 1] * c - z * s_, z * c + Q[:, 1] * s_ - .45], -1)
-    return done(Q, np.concatenate([I, K + len(P), K + len(P) + len(d)]))
+    return done(Q, I)
 
 
 def fallen_feathers():

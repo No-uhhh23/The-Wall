@@ -256,18 +256,6 @@ void fragment() {
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
 	if (throat > 0.0) {
-		for (int i = 0; i < 2; i++) {      // its eyes: old gold, a slot for a pupil, awake
-			vec3 d = (v_m - (i == 0 ? vec3(-0.040, 0.397, -0.858) : vec3(0.375, 0.412, -0.848))) / 0.115;
-			float on = smoothstep(1.03, 1.01, length(d)) * smoothstep(0.96, 0.98, length(d));
-			vec3 look = normalize(vec3(i == 0 ? -0.22 : 0.22, -0.10, -1.0));
-			vec2 e = vec2(dot(d, normalize(cross(look, vec3(0.0, 1.0, 0.0)))), d.y - 0.05);
-			float slot = smoothstep(0.05, -0.05, length(e / vec2(0.62, 0.22)) - 1.0);
-			float rays = sn_noise(vec2(atan(e.y, e.x) * 9.0, length(e) * 2.0));
-			vec3 gold = mix(vec3(0.55, 0.30, 0.04), vec3(1.0, 0.72, 0.16), rays) * smoothstep(1.15, 0.35, length(e));
-			ALBEDO = mix(ALBEDO, gold * (1.0 - slot) * 0.5, on);
-			EMISSION += gold * (1.0 - slot) * on * throat * 1.5;
-			ROUGHNESS = mix(ROUGHNESS, 0.12, on);
-		}
 		vec3 q = (v_m - vec3(0.12, -0.08, -0.42)) / vec3(0.46, 0.36, 0.44);      // deep in its open mouth, whatever it swallowed still shines
 		float sac = smoothstep(1.10, 0.55, length(q)) * smoothstep(0.45, 0.0, v_mn.y);
 		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));

@@ -654,6 +654,28 @@ void fragment() {
 		}
 	}
 
+	// The vale in flower: past the reach of the real blossoms its meadows still stand in drifts of white, violet and gold.
+	float bloom_ = wa.x * (1.0 - step(0.001, rim_beds)) * smoothstep(0.86, 0.95, up) * (1.0 - rockiness) * (1.0 - smoothstep(0.05, 0.3, trail.x)) * smoothstep(12.0, 30.0, dist) * (1.0 - smoothstep(320.0, 620.0, dist)) * (1.0 - snow);
+	if (bloom_ > 0.01) {
+		vec4 nw_ = noise_wide(p.xz * 2.7 + 90.0);
+		vec3 lots = smoothstep(vec3(0.50, 0.53, 0.55), vec3(0.62, 0.64, 0.66), vec3(nw_.r, nw_.g, nw_.b) + (nm.rgb - 0.5) * 0.30);
+		vec2 g4 = p.xz * 1.9;
+		vec2 c4 = floor(g4);
+		vec2 h4 = fract(sin(vec2(dot(c4, vec2(127.1, 311.7)), dot(c4, vec2(269.5, 183.3)))) * 43758.5453);
+		float dot_ = smoothstep(0.30, 0.16, length(g4 - c4 - 0.25 - 0.5 * h4)) * step(0.35, h4.x);
+		vec2 g5 = p.xz * 0.42 + (nf.rg - 0.5) * 0.5;      // farther off whole clumps of them, or a drift turns to bare sand
+		vec2 c5 = floor(g5);
+		vec2 h5 = fract(sin(vec2(dot(c5, vec2(269.5, 183.3)), dot(c5, vec2(127.1, 311.7)))) * 43758.5453);
+		float clump_ = smoothstep(0.36, 0.12, length(g5 - c5 - 0.25 - 0.5 * h5)) * step(0.30, h5.x);
+		float seen_ = mix(dot_ * 0.95, mix(clump_ * 0.62, 0.12, smoothstep(150.0, 380.0, dist)), smoothstep(24.0, 70.0, dist));
+		float l_ = dot(result.albedo, vec3(0.3, 0.6, 0.1));
+		result.albedo = mix(result.albedo, l_ * vec3(0.62, 1.28, 0.30), 0.55 * bloom_);      // and the grass between them is June's
+		result.albedo *= 1.0 + 0.35 * (nw_.a - 0.5) - 0.20 * max(lots.x, max(lots.y, lots.z));      // deeper grass between them
+		result.albedo = mix(result.albedo, vec3(0.80, 0.78, 0.70), lots.x * seen_ * bloom_);
+		result.albedo = mix(result.albedo, vec3(0.30, 0.14, 0.62), lots.y * seen_ * bloom_);
+		result.albedo = mix(result.albedo, vec3(0.80, 0.50, 0.06), lots.z * seen_ * bloom_ * 0.8);
+	}
+
 	// Large-scale tonal variation, so a whole valley is never one swatch.
 	vec3 c = result.albedo;
 	c *= 1.0 + (nb.r - 0.5) * 2.0 * macro_variation + (nm.r - 0.5) * macro_variation * 0.5;

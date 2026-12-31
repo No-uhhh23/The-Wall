@@ -1,0 +1,31 @@
+shader_type spatial;
+// The eye of the toad in Mirefen (gate_sights.gd `_wake`): a wet ball of old gold, a slot for a pupil, awake. It looks along -z.
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+varying vec3 v_d;
+
+void vertex() {
+	v_d = normalize(VERTEX);
+}
+
+void fragment() {
+	vec3 d = normalize(v_d);
+	float slow = sn_noise(vec2(TIME * 0.11, 3.0));
+	vec2 e = d.xy - vec2(0.10 * (slow - 0.5), 0.02);
+	float r = length(e);
+	float a = atan(e.y, e.x);
+	float narrow = 0.17 + 0.07 * sn_noise(vec2(TIME * 0.23, 9.0));      // it tightens and widens a little
+	float slot = smoothstep(0.08, -0.05, length(e / vec2(0.56, narrow)) - 1.0);
+	float rays = sn_noise(vec2(a * 13.0, r * 3.0)) * 0.6 + sn_noise(vec2(a * 31.0, r * 6.0 + 7.0)) * 0.4;
+	float iris = (1.0 - smoothstep(0.74, 0.86, r)) * step(d.z, 0.0);
+	vec3 gold = mix(vec3(0.42, 0.17, 0.02), vec3(1.0, 0.66, 0.12), smoothstep(0.25, 0.75, rays)) * (1.15 - 0.85 * r);
+	gold += vec3(1.0, 0.85, 0.35) * smoothstep(0.10, 0.0, abs(length(e / vec2(0.56, narrow)) - 1.10)) * 0.35;      // a bright rim about the slot
+	vec3 skin = vec3(0.035, 0.040, 0.018) * (0.6 + 0.8 * sn_noise(d.xy * 14.0 + d.z * 5.0));
+	float fleck = smoothstep(0.62, 0.72, sn_noise(d.xy * 9.0 + 4.0));
+	vec3 c = mix(skin, gold * (1.0 - 0.45 * fleck), iris) * (1.0 - slot * iris);
+	ALBEDO = c * 0.6;
+	EMISSION = gold * iris * (1.0 - slot) * (1.0 - 0.5 * fleck) * 0.55;
+	ROUGHNESS = 0.10;
+	SPECULAR = 0.6;
+}

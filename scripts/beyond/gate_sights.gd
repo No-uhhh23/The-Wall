@@ -518,7 +518,7 @@ static func _material(what: String, region: String) -> Material:
 		if not _stones.has(what):
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
-				"wonder_sleeper": [["carved", 1.0], ["base", Color(0.31, 0.32, 0.30)], ["band", Color(0.21, 0.24, 0.21)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.13, 0.22, 0.06)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 7.0], ["rock", 0.5], ["rock_size", Vector2(30.0, 7.0)], ["cracked", 0.4], ["weathered", 0.8], ["breath", 1.0]],
+				"wonder_sleeper": [["carved", 1.0], ["base", Color(0.31, 0.32, 0.30)], ["band", Color(0.21, 0.24, 0.21)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.17, 0.27, 0.07)], ["dust_amount", 1.5], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 7.0], ["rock", 0.5], ["rock_size", Vector2(30.0, 7.0)], ["cracked", 0.4], ["weathered", 0.8], ["breath", 1.0]],
 				"wonder_moss_troll": [["carved", 1.0], ["base", Color(0.24, 0.215, 0.16)], ["band", Color(0.155, 0.145, 0.105)], ["deep", Color(0.012, 0.018, 0.010)], ["dust", Color(0.13, 0.21, 0.06)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 0.5], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
 				"wonder_sand_lion": [["carved", 0.9], ["base", Color(0.66, 0.50, 0.35)], ["band", Color(0.47, 0.25, 0.16)], ["deep", Color(0.10, 0.04, 0.02)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.8], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.6], ["rock_size", Vector2(22.0, 5.5)], ["cracked", 0.6], ["weathered", 0.8]],
 				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.24, 0.22, 0.13)], ["band", Color(0.13, 0.14, 0.09)], ["deep", Color(0.012, 0.016, 0.008)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.45], ["rock_size", Vector2(12.0, 3.0)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0]]}[what]
@@ -620,10 +620,15 @@ static func stone(region: String) -> ShaderMaterial:
 func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
 	if spawn == &"mirefen_shallows":
 		_still_water(pieces, gen.arrivals[spawn][0])
+		_wake(pieces)
 	if spawn == &"stonehorn_rise":
 		_pour_metal(pieces, gen, spawn)
 	if spawn == &"frostpeak_ledge":
 		_cold_heart(pieces)
+	if spawn == &"verdant_gate":
+		await _spring(pieces)
+		if not is_inside_tree():
+			return
 	if OWN.has(spawn) and not pieces.is_empty():
 		_inner_light(pieces[0][0], pieces[0][1])
 	if spawn == &"glasswind_steppe":
@@ -743,7 +748,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
 	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, 0.02, -0.80), 0.55, Color(0.80, 1.0, 0.30), 0.07, true], [Vector3(0.0, -0.05, -1.3), 1.0, Color(0.60, 0.85, 0.32), 0.14, true]],
-		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.15, 0.85, -1.35), 0.8, Color(1.0, 0.90, 0.55), 2.5]], Color(1.0, 0.84, 0.50), 20.0],
+		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.55, 0.55, -1.75), 1.1, Color(1.0, 0.86, 0.52), 4.5]], Color(1.0, 0.84, 0.50), 20.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.055, Color(0.72, 1.0, 0.30), 1.9, false], [Vector3(-0.492, 1.616, -0.290), 0.040, Color(0.72, 1.0, 0.30), 1.6, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.35, 0.75, 0.42), 0.20, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.07, Color(1.0, 0.42, 0.12), 0.5, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],
@@ -818,6 +823,91 @@ func _cold_heart(pieces: Array) -> void:
 	add_child(low)
 	low.look_at_from_position(it * Vector3(2.2, 1.9, -1.9), it * Vector3(0, 1.2, -0.2))
 	_by_hour.append([low, 22.0, 0.0])
+
+
+## A spring rises in the hollow of the sleeper's waist and runs down over him, ledge by ledge.
+func _spring(pieces: Array) -> void:
+	if pieces.is_empty() or pieces[0][0] != "wonder_sleeper":
+		return
+	var he: Transform3D = pieces[0][1]
+	var size := he.basis.x.length()
+	var way := Curve3D.new()
+	for q: Vector3 in [Vector3(0.375, 0.600, 0.02), Vector3(0.365, 0.582, -0.04), Vector3(0.358, 0.530, -0.10), Vector3(0.348, 0.492, -0.160), Vector3(0.342, 0.330, -0.205), Vector3(0.330, 0.175, -0.235), Vector3(0.318, 0.122, -0.290), Vector3(0.300, 0.080, -0.345), Vector3(0.285, 0.005, -0.420), Vector3(0.270, -0.01, -0.520)]:
+		way.add_point(q)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var long := way.get_baked_length()
+	var n := 0
+	for sheet: Array in [[1.0, 0.1, 0.012], [0.62, 0.5, 0.020], [1.35, 0.8, 0.008]]:
+		for k in 41:
+			var f := k / 40.0
+			var mid := way.sample_baked(f * long)
+			var on := (way.sample_baked(minf(f * long + 0.02, long)) - way.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
+			var wide := lerpf(0.012, 0.050, f) * float(sheet[0]) * (1.0 + 0.25 * sin(k * 0.7 + float(sheet[1]) * 9.0))
+			for s: float in [-1.0, 1.0]:
+				st.set_uv(Vector2(s * 0.5 + 0.5, f * 0.8))
+				st.set_uv2(Vector2(sheet[1], 0.0))
+				st.add_vertex(he * (mid + Vector3(s * wide, 0, 0) + on.cross(Vector3.RIGHT) * float(sheet[2])))
+			if k > 0:
+				for at: int in [n, n + 1, n + 2, n + 1, n + 3, n + 2]:
+					st.add_index(at)
+				n += 2
+		n += 2
+	var fall := MeshInstance3D.new()
+	fall.name = "Spring"
+	fall.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/light_fall.gdshader")
+	m.set_shader_parameter("colour", Color(0.95, 0.93, 0.98))
+	m.set_shader_parameter("strength", 1.0)
+	fall.material_override = m
+	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fall.visibility_range_end = SEEN
+	add_child(fall)
+	for q: Array in [[Vector3(0.33, 0.15, -0.30), 0.10, 0.30], [Vector3(0.29, 0.04, -0.47), 0.20, 0.34], [Vector3(0.25, 0.02, -0.60), 0.26, 0.20]]:      # spray where it lands
+		_gleam(he * (q[0] as Vector3), size * float(q[1]), Color(0.92, 0.92, 1.0), q[2], true)
+	# Oaks have grown up on him while he slept: beside them you see how large he is.
+	var spots: Array[Vector3] = [Vector3(-0.650, 0.300, -0.020), Vector3(-0.552, 0.302, 0.047), Vector3(-0.520, 0.314, -0.116), Vector3(-0.404, 0.357, -0.021), Vector3(-0.392, 0.472, -0.188), Vector3(-0.313, 0.522, -0.178), Vector3(-0.276, 0.508, -0.093), Vector3(-0.223, 0.346, -0.322), Vector3(-0.193, 0.517, -0.112),
+			Vector3(-0.121, 0.486, -0.057), Vector3(-0.051, 0.465, 0.015), Vector3(0.008, 0.441, -0.054), Vector3(0.063, 0.362, -0.147), Vector3(0.180, 0.416, 0.118), Vector3(0.218, 0.425, -0.001), Vector3(0.480, 0.616, 0.033), Vector3(0.514, 0.546, -0.085), Vector3(0.578, 0.670, 0.054), Vector3(0.599, 0.569, -0.070), Vector3(0.704, 0.496, -0.213), Vector3(0.802, 0.816, -0.090)]
+	var wood := PlantField.new()
+	wood.name = "OnHim"
+	wood.ground = func(x: float, z: float) -> float:
+		var near := INF
+		var y := he.origin.y
+		for q in spots:
+			var w := he * q
+			var d := Vector2(w.x - x, w.z - z).length_squared()
+			if d < near:
+				near = d
+				y = w.y
+		return y
+	add_child(wood)
+	for i in spots.size():
+		var tall := 0.62 + 0.45 * fposmod(i * 0.618, 1.0)
+		wood.add("oak" if i % 4 else "pine", Transform3D(Basis(Vector3.UP, i * 2.4).scaled(Vector3.ONE * tall), he * spots[i] + Vector3.DOWN * 0.7), Color(0.36, 0.44, 0.14) if i % 4 else Color(0.20, 0.29, 0.15))
+	await wood.finish()
+
+
+## Its eyes, too smooth and round to survive the thinning of the sculpt.
+func _wake(pieces: Array) -> void:
+	if pieces.is_empty() or pieces[0][0] != "wonder_fen_toad":
+		return
+	var it: Transform3D = pieces[0][1]
+	var ball := SphereMesh.new()
+	ball.radius = 0.118
+	ball.height = 0.236
+	ball.radial_segments = 48
+	ball.rings = 24
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/toad_eye.gdshader")
+	for q: Array in [[Vector3(-0.040, 0.385, -0.905), 0.22], [Vector3(0.375, 0.400, -0.895), -0.22]]:
+		var eye := MeshInstance3D.new()
+		eye.name = "Eye"
+		eye.mesh = ball
+		eye.material_override = m
+		eye.transform = it * Transform3D(Basis(Vector3.UP, q[1]) * Basis(Vector3.RIGHT, -0.38), q[0])
+		eye.visibility_range_end = SEEN
+		add_child(eye, true)
 
 
 ## The furnace in the smith king's breast, and the metal that runs from his seat down the vale, going cold on its way.
