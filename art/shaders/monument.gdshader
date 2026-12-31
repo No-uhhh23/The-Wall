@@ -147,6 +147,7 @@ void fragment() {
 		float post = abs(fract(turn_ / 0.17 + floor(row) * 0.37 + (mid - 0.5) * 0.12) - 0.5);
 		float bite = 0.6 + 1.6 * smoothstep(0.45, 0.8, broad * 0.4 + fine * 0.6);
 		joint_ = max(smoothstep(0.5 - 0.050 * bite, 0.5, lay), smoothstep(0.5 - 0.030 * bite, 0.5, post)) * (1.0 - bare) * tears;
+		joint_ *= smoothstep(0.36, 0.60, sn_noise(vec2(turn_ * 7.0 + 3.0, up_ * 5.5)) * 0.7 + broad * 0.3);      // most have worn shut; here and there they gape
 		c *= 1.0 - joint_ * 0.55;
 		c *= mix(1.0, 0.80 + 0.40 * sn_noise(vec2(floor(row) * 3.7, floor(turn_ / 0.17 + floor(row) * 0.37) * 5.3)), (1.0 - bare) * tears * 0.7);      // no two blocks alike
 		c = mix(c, mix(vec3(0.055, 0.08, 0.055), vec3(0.15, 0.19, 0.10), fine), clamp(damp, 0.0, 1.0) * smoothstep(0.42, 0.60, mid * 0.6 + fine * 0.4) * 0.8 * tears);
@@ -235,7 +236,7 @@ void fragment() {
 	}
 	if (tears + cliff > 0.0) {
 		// A crest that turns round within a pixel or two caught the low sun in a line of specks.
-		float sharp = smoothstep(0.22, 0.65, length(fwidth(n)));
+		float sharp = smoothstep(mix(0.22, 0.12, tears), mix(0.65, 0.38, tears), length(fwidth(n)));
 		NORMAL = normalize(mix(NORMAL, VIEW, sharp * 0.9 * clamp(tears + cliff, 0.0, 1.0)));
 	}
 }

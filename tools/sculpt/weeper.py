@@ -53,6 +53,34 @@ def weeper_face(h=.0034):
     return mesh(a, h, (-.18, 1.46, -.06), (.18, 1.95, .36), relief, soft=.45)
 
 
+def weeper_fallen(h=.0036):
+    """The head of another like her, broken off at the neck, its crown split. Lies beside the way to the water."""
+    a = Animal("weeperfallen"); add = lambda s, k=.04, cut=False: a.add("b", s, k, mirror=False, cut=cut); head_(add, True)
+    add(Rod((0, 1.66, .055), (0, 1.50, -.030), .078, .092), .03)                                          # what is left of the neck
+    for s in (-1, 1): add(Loft([(s * .096, 1.83, .03, .030, .06, .06), (s * .128, 1.73, .04, .024, .06, .06), (s * .118, 1.60, .03, .022, .05, .05)]), .02)      # and of the veil about her cheeks
+    add(Loft([(0, 1.86, .0, .11, .06, .06), (0, 1.76, -.08, .12, .05, .05), (0, 1.60, -.11, .10, .04, .04)]), .03)
+    p = .50; c, s_ = np.cos(p), np.sin(p); at = lambda x, y, f: A((x * 1.44, 1.735 + (y * c - f * s_) * 1.44, .095 + (f * c + y * s_) * 1.44))      # as in head_
+    on = lambda t, y, r=1.: at(np.sin(t) * .101 * r, y, -.012 + np.cos(t) * .122 * r)                      # a crown round her brow, a piece of it gone
+    for k in range(26):
+        t0, t1 = -2.5 + k * .19, -2.5 + (k + 1) * .19
+        if 20 <= k <= 21: continue
+        add(Rod(on(t0, .066), on(t1, .066), .0135), .004); add(Rod(on(t0, .092, .96), on(t1, .092, .96), .0085), .004)
+    for k in range(11):
+        t = -2.0 + k * .40
+        if k == 9: continue
+        add(Rod(on(t, .075), on(t, .075 + (.10, .05, .12, .04, .09, .055, .11, .03, .075, 0, .06)[k], 1.12), .0150, .0095), .006)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 3.0, 41, 3); face = ss(.10, .15, Z) * ss(.12, .08, np.abs(X))
+        crack = np.clip(.034 - np.abs(noise(ax, 2.3, 71, 3)), 0, .034) * .55 * (1 - .55 * face)
+        chip = np.clip(noise(ax, 7., 77, 2) - .36, 0, .3) * .085 * (1 - .8 * face)
+        cloth = (np.abs(np.sin(X * 120 + Z * 60 + n * 3)) ** .7 - .6) * .0035 * (1 - ss(.05, .11, Z))
+        G = F + crack + chip + cloth + noise(ax, 26, 80, 2) * .0016
+        cut = -(Y - 1.545 + .35 * (Z - .0)) + noise(ax, 5., 91, 3) * .040                                   # the break under the jaw
+        side = (X * .74 + Y * .60 - Z * .30) - 1.150 + noise(ax, 4., 93, 3) * .045                          # one temple is gone
+        return np.maximum(np.maximum(G, cut), side) - F
+    return mesh(a, h, (-.22, 1.42, -.22), (.22, 2.08, .36), relief, soft=.45)
+
+
 def weeper(h=.0078):
     a = Animal("weeper"); add = lambda s, k=.04, cut=False: a.add("b", s, k, mirror=False, cut=cut)
     # The robe: narrow at the waist, spread and heavy at the foot, one knee pressing through it.
@@ -80,9 +108,9 @@ def weeper(h=.0078):
     for s in (-1, 1):
         S, E, W = A((s * .222, 1.405, .02)), A((s * .365, 1.130, .085)), A((s * .125, 1.040, .350))
         add(Rod(S, E, .064, .052), .04); add(Rod(E, W, .050, .031), .018); add(Rod(E + (W - E) * .35, W, .024, .020), .02); add(Ball(W + A((s * .018, .012, -.01)), (.020,) * 3), .008)
-        for t in np.linspace(0, .46, 6):                                                              # the sleeve, deepest under the elbow
-            q = E + (W - E) * t; d = .46 * (1 - t / .52) ** .8 + .05
-            add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .006, q[1] - d * .5, q[2] - .030, .024, .026, .026), (q[0] - s * .010, q[1] - d, q[2] - .055, .012, .014, .014)]), .034)
+        for t in np.linspace(0, .50, 15):                                                             # the sleeve: one hanging sheet, deepest under the elbow, its hem worn uneven
+            q = E + (W - E) * t; d = .43 * (1 - t / .60) ** .75 + .05 + .014 * np.sin(t * 41 + s)
+            add(Loft([(q[0], q[1] + .02, q[2], .034, .034, .034), (q[0] + s * .006, q[1] - d * .5, q[2] - .030, .025, .028, .028), (q[0] - s * .006, q[1] - d, q[2] - .050, .015, .022, .022)]), .030)
         fw = (W - E) / np.linalg.norm(W - E)
         add(Rod(W - fw * .02, W + fw * .035, .034, .036), .015)
         # The hands lie open side by side like a bowl, the fingers curled up at its rim, and the light runs over between them.
@@ -210,7 +238,7 @@ def ring_terrace(h=.045):
     return solid(F.astype(np.float32), [a_[0] for a_ in ax], h, .4)
 
 
-ALL = {"weeper": (weeper, 110000, 700), "weeper_face": (weeper_face, 60000, 200), "broken_ring": (broken_ring, 26000, 500), "dead_city": (dead_city, 30000, 200), "broken_stair": (broken_stair, 30000, 200), "ring_terrace": (ring_terrace, 60000, 200)}
+ALL = {"weeper": (weeper, 110000, 700), "weeper_fallen": (weeper_fallen, 40000, 500), "weeper_face": (weeper_face, 60000, 200), "broken_ring": (broken_ring, 26000, 500), "dead_city": (dead_city, 30000, 200), "broken_stair": (broken_stair, 30000, 200), "ring_terrace": (ring_terrace, 60000, 200)}
 
 if __name__ == "__main__":      # a picture: every corner drawn as a dot, nearest wins, lit from one side
     from PIL import Image

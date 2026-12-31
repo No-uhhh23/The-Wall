@@ -790,7 +790,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			rake.distance_fade_begin = 260.0
 			add_child(rake)
 			rake.look_at_from_position(t * Vector3(2.4, 1.0, -0.95), t * Vector3(0, -0.1, -0.2))
-			_by_hour.append([rake, 11.0, 0.0])
+			_by_hour.append([rake, 11.0, 3.0])
 		if p[0] == "wonder_dead_city":      # it stands in mist
 			for q: Array in [[-0.5, 0.10, 0.5, 0.30], [0.05, 0.06, 0.6, 0.36], [0.55, 0.10, 0.5, 0.30]]:
 				_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true)
@@ -859,19 +859,19 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	var gate: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var out := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
 	var lies := gate + out * Vector3(17.0, 0, -51.5)
-	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.9
-	var looks := (out * Vector3(-12.5, 1.8, 9.0)).normalized()
+	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.8
+	var looks := (out * Vector3(-10.0, 1.8, 10.0)).normalized()
 	var fell := MeshInstance3D.new()
 	fell.name = "FallenHead"
-	fell.mesh = look.mesh
-	var old: ShaderMaterial = look.material_override.duplicate()      # it has lain here far longer than she has stood
-	for v: Array in [["lichen", 0.8], ["cracked", 1.0], ["buried", 1.3], ["dust", Color(0.10, 0.13, 0.075)], ["dust_amount", 0.85]]:
+	fell.mesh = load(DIR % "wonder_weeper_fallen")
+	var old: ShaderMaterial = stone("shimmer").duplicate()      # dry and chipped: it has lain here far longer than she has stood
+	for v: Array in [["base", Color(0.56, 0.53, 0.54)], ["band", Color(0.40, 0.37, 0.41)], ["deep", Color(0.05, 0.04, 0.05)], ["bed_size", 1.2], ["lichen", 0.7], ["cracked", 1.0], ["weathered", 0.6], ["buried", 1.5], ["dust", Color(0.11, 0.14, 0.08)], ["dust_amount", 0.8]]:
 		old.set_shader_parameter(v[0], v[1])
 	fell.material_override = old
-	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.7) * Basis(Vector3.RIGHT, 0.6)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
+	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.75) * Basis(Vector3.RIGHT, 0.6)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
 	fell.visibility_range_end = 300.0
 	add_child(fell)
-	_solid.append_array(fell.transform * (load(DIR % "wonder_weeper_face_shape") as ConcavePolygonShape3D).get_faces())
+	_solid.append_array(fell.transform * (load(DIR % "wonder_weeper_fallen_shape") as ConcavePolygonShape3D).get_faces())
 	# The fall: three sheets of it, spreading as they drop.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -960,6 +960,16 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(low)
 	low.look_at_from_position(she * Vector3(-2.6, 2.3, -0.9), she * Vector3(0, 1.45, 0))
 	_by_hour.append([low, 30.0, 0.0])
+	# By night the great moon in the ring lays its own light along the vale.
+	var glow := SpotLight3D.new()
+	glow.light_color = Color(1.0, 0.66, 0.34)
+	glow.spot_range = 560.0
+	glow.spot_attenuation = 0.25
+	glow.spot_angle = 26.0
+	glow.light_specular = 0.6
+	add_child(glow)
+	glow.look_at_from_position(gate + out * Vector3(92.0, 105.0, -392.0), gate + out * Vector3(10.0, 12.0, -90.0))
+	_by_hour.append([glow, 0.0, 14.0])
 	# Low mist over the banks.
 	for q: Array in [[-1.1, -1.0, 0.75, 0.10], [0.9, -1.3, 0.8, 0.10], [-2.0, -0.4, 0.9, 0.12], [1.5, -0.4, 0.7, 0.10], [-0.2, -1.6, 0.8, 0.08]]:
 		_gleam(she * Vector3(q[0], 0.06, q[1]), size * float(q[2]), Color(0.62, 0.72, 0.95), q[3], true)
@@ -1080,12 +1090,15 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			if gen.river_edge(q.x, q.z) < 0.7 or gen.normal_at(q.x, q.z).y < 0.62:
 				continue
 			q.y = gen.drawn_height_at(q.x, q.z) - 0.06
+			var lip := minf(minf(gen.drawn_height_at(q.x + 0.9, q.z), gen.drawn_height_at(q.x - 0.9, q.z)), minf(gen.drawn_height_at(q.x, q.z + 0.9), gen.drawn_height_at(q.x, q.z - 0.9)))
+			if q.y < gen.LIGHT_LEVEL + 0.12 or (gen.river_edge(q.x, q.z) < 6.0 and lip < gen.LIGHT_LEVEL):      # none hangs over the water from the lip of the bank
+				continue
 			if Vector2(a - 62.5, r - 32.0).length() < 13.0 and a < 70.0:      # low where they stand and drink
 				thick -= 0.55
-			var tall := rng.randf_range(0.7, 1.4) * (0.75 + thick) * (1.7 if far else 1.0)
+			var tall := rng.randf_range(0.7, 1.4) * (0.75 + thick) * (1.7 if far and (a > 84.0 or absf(r - 9.0) > 30.0) else 1.15 if far else 1.0)
 			if tall < 0.3:
 				continue
-			var key := Vector2i(int(far), 0 if r < 0.0 else 1)
+			var key := Vector2i(int(far and (a > 84.0 or absf(r - 9.0) > 30.0)), 0 if r < 0.0 else 1)
 			if not lots.has(key):
 				lots[key] = []
 			lots[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled_local(Vector3(tall * 1.15, tall, tall * 1.15)), q)),
@@ -1098,7 +1111,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _tuft(6 if key.x == 1 else 13, 0.038 if key.x == 1 else 0.017)
+		mm.mesh = _tuft(6 if key.x == 1 else 15, 0.030 if key.x == 1 else 0.012)
 		mm.instance_count = lots[key].size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, lots[key][i])
@@ -1148,7 +1161,7 @@ static func _tuft(blades: int, wide: float) -> ArrayMesh:
 		var chance := rng.randf()
 		for i: int in ([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6] if blades > 6 else [0, 1, 2, 1, 3, 2, 2, 3, 6]):
 			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(0.5, v[i]))
+			st.set_uv(Vector2(0.5 if i == 6 else float(i % 2), v[i]))
 			st.set_uv2(Vector2(chance, 0))
 			st.set_color(Color.WHITE)
 			st.add_vertex(p[i])

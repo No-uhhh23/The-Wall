@@ -26,6 +26,8 @@ void vertex() {
 
 void fragment() {
 	vec3 c = mix(foot, tip * (0.72 + 0.5 * gust), pow(UV.y, 1.9));
+	c *= mix(0.78, 1.16, smoothstep(0.44, 0.56, UV.x));      // folded along its midrib
+	c *= 0.88 + 0.24 * sn_noise(vec2(UV2.x * 90.0 + UV.x * 5.0, UV.y * 2.5));
 	ALBEDO = c * (0.75 + 0.45 * UV2.x) * COLOR.rgb;
 	ROUGHNESS = 0.9;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
