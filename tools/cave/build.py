@@ -78,8 +78,8 @@ def main(spp=24, area=None, draft=False):
     for i, c in enumerate(A[4]): W[:, 0] = np.maximum(W[:, 0], np.clip(1.6 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[1]) / (c[2] * 1.5), 0, 1) * (1 - W[:, 1]))
     hard = np.zeros(len(V))
     for d in p['doors']:      # a gate was hewn where the rock is hard: dripstone gives way some metres round it, raggedly
-        o = np.array(d['out'], float); q = V - d['p']; u = np.abs(q @ [o[2], 0, -o[0]]); k = np.flatnonzero((np.abs(q @ o) < 5) & (u < 9) & (q[:, 1] < 13)); r = np.where(q[k, 1] < gates.SPRING, u[k], np.hypot(u[k], q[k, 1] - gates.SPRING)) - gates.HW
-        r += np.array([1.9 * F.vn(x * .45, y * .45, z * .45, 71) + 1.0 * F.vn(x * 1.3, y * 1.3, z * 1.3, 72) for x, y, z in V[k]]); hard[k] = np.maximum(hard[k], gates.ss(4.6, 2.4, r))
+        o = np.array(d['out'], float); q = V - d['p']; u = np.abs(q @ [o[2], 0, -o[0]]); k = np.flatnonzero((np.abs(q @ o) < 8) & (u < 12) & (q[:, 1] < 16)); r = np.where(q[k, 1] < gates.SPRING, u[k], np.hypot(u[k], q[k, 1] - gates.SPRING)) - gates.HW
+        r += np.array([1.9 * F.vn(x * .45, y * .45, z * .45, 71) + 1.0 * F.vn(x * 1.3, y * 1.3, z * 1.3, 72) for x, y, z in V[k]]); hard[k] = np.maximum(hard[k], gates.ss(7.2, 3.8, r))
     W[:, 2] = np.maximum(W[:, 2], hard * (1 - W[:, 1]))      # (on walls; on the ground it is how much it is walked)
     sheets = []
     for (i, d), (P, N_, T_, uv, wk) in zip(here, S):
