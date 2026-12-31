@@ -276,7 +276,7 @@ void fragment() {
 	// A short steep bank in the old land is level ground to that blur: past 45 degrees it shows its earth all the same.
 	float bank_up = rim_beds > 0.0 ? up : min(up, wn.y + 0.11);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
-	float first = rim_beds == 0.0 ? max(wb.z, smoothstep(460.0, 300.0, distance(p.xz, vec2(-330.0, -200.0)))) : 0.0;      // the first land, by its map or by where it lies: its borders stray far on cliffs
+	float first = rim_beds == 0.0 ? max(wb.z, smoothstep(460.0, 300.0, min(distance(p.xz, vec2(-330.0, -200.0)), distance(p.xz, vec2(-400.0, 270.0))))) : 0.0;      // (and Stonehorn Rise)      // the first land, by its map or by where it lies: its borders stray far on cliffs
 	rockiness = max(rockiness, smoothstep(0.88, 0.76, up + jitter * 0.10) * smoothstep(40.0, 110.0, dist) * smoothstep(0.3, 0.7, first));      // the first land's hills show their bones from afar
 	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, bank_up + jitter * 0.06 + (nf.b - 0.5) * 0.05);

@@ -106,7 +106,6 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
 		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
-		["giant_head", 53.5, 16.2, 2.2, -12.0, Vector2(-16, 30), 0.10, 0.0, true],      # one of hers that fell, in the reeds
 		["place_leviathan_skull", 79.0, -15.0, 7.4, 14.0, Vector2(6, 14), 0.07, 0.0, true]],
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
@@ -429,7 +428,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "wonder_forge_king":      # iron that rusted for an age, black where the heat still reaches it
 		if not _stones.has("king"):
 			var king: ShaderMaterial = Monuments.iron_material(Color(0.20, 0.16, 0.14)).duplicate()
-			for k: Array in [["metal", 0.8], ["base", Color(0.20, 0.19, 0.20)], ["band", Color(0.40, 0.17, 0.07)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
+			for k: Array in [["metal", 0.8], ["base", Color(0.27, 0.27, 0.29)], ["band", Color(0.30, 0.15, 0.08)], ["deep", Color(0.02, 0.012, 0.012)], ["dust_amount", 0.25], ["buried", 1.5], ["bed_size", 6.0], ["weathered", 1.0]]:
 				king.set_shader_parameter(k[0], k[1])
 			_stones["king"] = king
 		return _stones["king"]
@@ -491,6 +490,8 @@ static func stone(region: String) -> ShaderMaterial:
 		m.set_shader_parameter("dust", c[2])
 		m.set_shader_parameter("dust_amount", c[3])
 		m.set_shader_parameter("lichen", 0.22 if region in ["verdant", "stonehorn", "deepwood"] else 0.0)
+		if region == "shimmer":      # its shade is violet, never brown
+			m.set_shader_parameter("deep", Color(0.075, 0.065, 0.10))
 		m.set_shader_parameter("weathered", 1.0)
 		_stones[region] = m
 	return _stones[region]
@@ -625,7 +626,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 	_gleam(king * Vector3(0, 0.99, -0.26), size * 0.46, HOT, 0.55)
 	for s: float in [-1.0, 1.0]:      # and in his eyes
 		_gleam(king * Vector3(s * 0.082, 1.620, -0.232), size * 0.035, Color(1.0, 0.55, 0.16), 1.6)
-	for l: Array in [[Vector3(0, 0.95, -0.42), 1.5, 11.0], [Vector3(0, 0.12, -1.15), 1.3, 9.0], [Vector3(0.05, 1.30, -0.75), 0.9, 5.0]]:
+	for l: Array in [[Vector3(0, 0.95, -0.42), 1.2, 4.0], [Vector3(0, 0.12, -1.15), 1.1, 4.0], [Vector3(0.05, 1.30, -0.75), 0.8, 2.0]]:
 		var lamp := OmniLight3D.new()
 		lamp.light_color = Color(1.0, 0.48, 0.18)
 		lamp.position = king * (l[0] as Vector3)
@@ -635,7 +636,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 		lamp.distance_fade_begin = 260.0
 		lamp.distance_fade_length = 60.0
 		add_child(lamp)
-		_by_hour.append([lamp, float(l[2]), float(l[2]) * 1.6])
+		_by_hour.append([lamp, float(l[2]), float(l[2]) * 2.2])
 	var at: Vector3 = gen.arrivals[spawn][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
 	var line := Curve3D.new()
@@ -843,6 +844,20 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	look.material_override = _material("wonder_weeper", "shimmer")
 	look.transform = she
 	add_child(look)
+	# There was another like her once. Its head lies in the reeds beside the way, looking up at whoever passes.
+	var gate: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
+	var out := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
+	var lies := gate + out * Vector3(17.0, 0, -51.5)
+	lies.y = gen.drawn_height_at(lies.x, lies.z) + 0.55
+	var looks := (out * Vector3(-12.5, 1.8, 9.0)).normalized()
+	var fell := MeshInstance3D.new()
+	fell.name = "FallenHead"
+	fell.mesh = look.mesh
+	fell.material_override = look.material_override
+	fell.transform = Transform3D((Basis.looking_at(looks) * Basis(Vector3.BACK, 0.38)).scaled_local(Vector3.ONE * 9.0), lies) * Transform3D(Basis.IDENTITY, Vector3(0, -1.73, 0.10))
+	fell.visibility_range_end = 300.0
+	add_child(fell)
+	_solid.append_array(fell.transform * (load(DIR % "wonder_weeper_face_shape") as ConcavePolygonShape3D).get_faces())
 	# The fall: three sheets of it, spreading as they drop.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
