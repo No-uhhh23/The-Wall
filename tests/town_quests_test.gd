@@ -262,6 +262,9 @@ func _accept(s: Node, p: Node3D, who: String, id: StringName) -> bool:
 func _go_to(p: Node3D, at: Vector3, off := Vector3(1.2, 0.3, 0.4)) -> void:
 	p.global_position = at + off
 	p.velocity = Vector3.ZERO
+	var cam := root.get_camera_3d()      # E is for what you look at
+	if cam and Vector2(off.x, off.z).length() > 0.05:
+		cam.look_at_from_position(at + off * Vector3(3, 0, 3) + Vector3(0, 2.0, 0), at + Vector3(0, 0.8, 0))
 
 
 func _press(s: Node) -> void:
