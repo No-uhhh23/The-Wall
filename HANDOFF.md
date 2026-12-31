@@ -5182,6 +5182,12 @@ react to the trot and the wind.
 - In front: a gown (wide hem in front) reaches over the thighs; a coat that is cut open there (`open` in cuts.res, column 8 empty) has its two edges untied and falls to
   both sides, and streams back above 5 to 10 m/s. In the saddle the walking rule "cloth lies along a raised leg" is off for skirts (`seated` in the shader): a level thigh
   took the cloth at the belt out to the knee, which looked like stiff boards with torn holes.
+- Behind: tails fall behind the seat onto the rump, `_lift` swells the skirt when the hips come down and lets it hang when they go up, `_pin` holds the top ring. Rocks close
+  behind a saddle (Cragback, `_stop`) are a wall: the coat slides down before them (`room`). `tools/bake_riding.gd` `_behind` leaves that gap open.
+- Feet: `stirrup` in backs.res is where the tread is; `RiderMotion.foothold` and `PoseDriver._stirrup_layer` keep the feet there and the knees outside the animal. Tideray has none.
+- `saddled()` in finery_sway.gdshaderinc turns the edge light down on cloth over a mount; flat cloth seen from the side lit up white at the waist.
+- **Names in cloth_flow.gdshaderinc must not match any uniform of the cloak shaders** (`rows`, `deep` did: leaf cloak white, water cloak refused, only on the real renderer). After touching it:
+  `godot --headless --script res://tests/shader_compile_test.gd -- characters/materials`.
 - Lily's own skirt (lily_skirt.gd) uses the same backs (`_ridden`).
 - Mount bodies of kind "beast" used to be driven twice a frame (`set_process(false)` in setup() is undone when a node gets ready); they now run at half that pace, as meant.
 - Test: `tests/ride_cloth_test.gd` (headless, `--id=` some mounts). Pictures: `tests/ride_shots.gd`; `--wear=bare:metal:female` shows Lily's skirt. Take pictures only through
