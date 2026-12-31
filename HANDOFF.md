@@ -27,6 +27,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
 - Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
   Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
+- Dec 31, second pass on the critic's words: `tp_drift()` (turf_paint) lays drifts of ripe, deep and red grass beyond
+  |x| 268, blades and ground alike; graves lie on terraces (`ReachShape.TERRACES`, `West._terraces`, `_tomb`); a way in
+  `ReachPlaces.WAYS` may carry its own points and gets cart ruts when wide; `Shipwright.hull` takes `torn`; `places/cliff.gd`
+  hangs galleries, waterfalls (`long_falls.gdshader`) and birds on the Wall; `East.sunlit()` is cloth the sun shines
+  through; `light_beam.gdshader` is the beacon's beam. Blind critic: 7 of 10 twice (best 8). What it still wants: large
+  ledges and layers in the cliff itself, stronger light and shade by day, more people and wear round each landmark.
 - Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
   `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
 - Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
