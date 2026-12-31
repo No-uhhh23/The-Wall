@@ -297,7 +297,7 @@ def moss_troll():
 def sleeper():
     """Verdant vale: a giant who lay down in the grass and was grown over. A hill now, almost.
     (Sleeping Ariadne, scanned by davide100.)"""
-    P, I = stand("4fec8a5871284a21a44c202ac97a433b", .17, tall=1.); P = crisp(P, I, 1.3, 18)
+    P, I = stand("4fec8a5871284a21a44c202ac97a433b", .17, tall=1.); P = crisp(P, I, 1.3, 18) * [-1, 1, -1]      # its face to the gate
     return done(P, I)
 
 

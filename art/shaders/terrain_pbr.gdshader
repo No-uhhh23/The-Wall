@@ -414,6 +414,7 @@ void fragment() {
 
 	vec2 way_ = way_at(p.xz, dist);
 	float smoulder = 0.0;
+	float way_fire = 0.0;
 	if (wb.y > 0.05 && rockiness < 0.99) {
 		// The Ashen lands: the crust has split, and it still burns down there.
 		float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.16), abs(nm.b - 0.47 + (nf.g - 0.5) * 0.18) + 0.006);
@@ -637,8 +638,8 @@ void fragment() {
 				float girth = 5.6 * smoothstep(8.0, 20.0, a_) * smoothstep(66.0, 34.0, a_) + 0.3;
 				float joints = 0.36 + 0.13 * sin(a_ * 5.2);
 				float bone_ = smoothstep(joints + 0.16, joints - 0.06, abs(s_)) * smoothstep(7.0, 10.0, a_) * smoothstep(70.0, 62.0, a_);
-				float rib_ = abs(fract((a_ + 0.055 * s_ * s_) / 2.3) - 0.5) * 2.3;
-				bone_ = max(bone_, smoothstep(0.30, 0.14, rib_) * smoothstep(girth, girth - 0.7, abs(s_)) * 0.9);
+				float rib_ = abs(fract((a_ + 0.14 * s_ * s_ + 0.5 * sin(a_ * 1.7)) / 2.1) - 0.5) * 2.1;
+				bone_ = max(bone_, smoothstep(0.32 - 0.03 * abs(s_), 0.15 - 0.02 * abs(s_), rib_) * smoothstep(girth, girth - 0.7, abs(s_)) * 0.9);
 				float dim = 0.62 * (0.6 + 0.8 * nf.g) * (1.0 - 0.7 * smoothstep(0.5, 0.75, nm.g));
 				result.albedo = mix(result.albedo, vec3(0.012, 0.055, 0.105), ice * smoothstep(girth + 1.6, girth - 0.6, abs(s_)) * 0.55 * (1.0 - bone_));
 				result.albedo = mix(result.albedo, vec3(0.50, 0.68, 0.74), ice * bone_ * dim);
@@ -666,6 +667,8 @@ void fragment() {
 		Surf earth = ground_layer(L_DIRT, lay_a, lay_b, over, wn, kg, kf, detail, far);
 		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
 		result = trail_blend(result, earth, trail, p, detail, far);
+	}
+	if (trail.x > 0.01 || abs(way_.y) < 50.0) {
 		float laid = smoothstep(0.35, 0.75, trail.x) * smoothstep(0.5, 0.9, first) * (1.0 - rockiness) * (1.0 - smoothstep(45.0, 85.0, dist));
 		float aside_ = way_.y;
 		if (aside_ > -50.0 && aside_ < 50.0) {
@@ -675,7 +678,7 @@ void fragment() {
 			if (wb.y > 0.05) {      // the Ashen lands: along it the ground has split, and one follows the fire
 				float vein_ = abs(aside_ + (nm.g - 0.5) * 7.0 + (nf.r - 0.5) * 1.3);
 				float fork = abs(aside_ * 0.6 - 2.2 + (nm.b - 0.5) * 9.0 + (nf.g - 0.5) * 1.1);
-				smoulder = max(smoulder, max(smoothstep(0.24, 0.05, vein_), 0.8 * smoothstep(0.16, 0.03, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
+				way_fire = max(way_fire, max(smoothstep(0.62, 0.12, vein_), 0.8 * smoothstep(0.30, 0.05, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
 			}
 		}
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
@@ -711,7 +714,7 @@ void fragment() {
 		vec4 n5 = noise4(p.xz, 7.3);      // farther off they flow together into torn swathes
 		vec4 n6 = noise4(p.xz * mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)), 2.6);
 		float clump_ = smoothstep(0.52, 0.66, n5.r * 0.55 + n6.g * 0.45);
-		float seen_ = mix(dot_ * 0.95, mix(clump_ * 0.50, 0.12, smoothstep(150.0, 380.0, dist)), smoothstep(24.0, 70.0, dist));
+		float seen_ = mix(dot_ * 0.95, mix(clump_ * 0.30, 0.08, smoothstep(150.0, 380.0, dist)), smoothstep(24.0, 70.0, dist));
 		float l_ = dot(result.albedo, vec3(0.3, 0.6, 0.1));
 		result.albedo = mix(result.albedo, l_ * vec3(0.62, 1.28, 0.30), 0.55 * bloom_);      // and the grass between them is June's
 		result.albedo *= 1.0 + 0.35 * (nw_.a - 0.5) - 0.20 * max(lots.x, max(lots.y, lots.z));      // deeper grass between them
@@ -767,6 +770,8 @@ void fragment() {
 	METALLIC = 0.92 * wet * wc.y * (1.0 - 0.55 * night_amount);      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, smoulder)) * smoulder * 2.6 * (1.0 - rockiness) * (1.0 - trail.x);
+	EMISSION += mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.55, 0.14), smoothstep(0.5, 1.0, way_fire)) * way_fire * 2.4 * (1.0 - rockiness);
+	ALBEDO *= 1.0 - 0.6 * way_fire;
 	AO = mix(0.55, 1.0, result.height) * mix(1.0, COLOR.r, rim_carved) * sky;
 	AO_LIGHT_AFFECT = mix(0.3, 0.5, max(rim_carved, rim_beds * 0.6));
 	if (rain_wet.x > 0.0) {

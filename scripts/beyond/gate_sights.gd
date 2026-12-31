@@ -128,7 +128,7 @@ const OWN := {
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
 	# One who lay down on the plain and was grown over. The hill breathes.
-	&"verdant_gate": [["wonder_sleeper", 215.0, -10.0, 98.0, -44.0, Vector2.ZERO, 0.0, -36.0, true],
+	&"verdant_gate": [["wonder_sleeper", 215.0, -10.0, 98.0, 26.0, Vector2.ZERO, 0.0, -34.0, true],
 		["giant_hand", 92.0, 44.0, 9.0, 30.0, Vector2(-14, 9), 0.16, 0.0, true]],
 	# A troll as tall as the oaks has smelled whoever came through.
 	&"old_root_grove": [["wonder_moss_troll", 86.0, 5.0, 24.0, -66.0, Vector2.ZERO, 0.0, -5.0, true],
@@ -359,7 +359,7 @@ static func footing(gen: BeyondWorldGen) -> PackedVector2Array:
 const GIANTS: Array[String] = ["wonder_forge_king", "wonder_frost_mammoth", "wonder_moss_troll", "wonder_fire_horse", "wonder_sand_lion", "wonder_sleeper", "wonder_fen_toad"]
 
 ## How far to the traveller's right it stands on arriving (radians; below 0: to the left).
-const ASIDE := {"wonder_sleeper": -0.10, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.20, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.21, "wonder_frost_mammoth": 0.18}
+const ASIDE := {"wonder_sleeper": -0.10, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.32, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.21, "wonder_frost_mammoth": 0.18}
 
 static func first_look(spawn: StringName) -> float:
 	return 0.065 if spawn == &"glasswind_steppe" else 0.12
@@ -391,6 +391,12 @@ static func clearings(all: Dictionary, gen: BeyondWorldGen) -> Array:
 		for p: Array in all[spawn]:
 			if p[1].origin.y - gen.height_at(p[1].origin.x, p[1].origin.z) < 14.0:
 				out.append([Vector2(p[1].origin.x, p[1].origin.z), float(p[2]) + 1.5, float(p[2]) * 0.5])
+		var ends := way_ends(all[spawn], gen, spawn)
+		if not ends.is_empty() and spawn != &"glasswind_steppe":      # the old way is worn bare
+			var line := way_line(ends[0], ends[1], ends[2], hash(spawn) % 7)
+			for i in line.size() - 1:
+				for k in 3:
+					out.append([line[i].lerp(line[i + 1], k / 3.0), 3.4, 2.1])
 		if spawn == &"stonehorn_rise":      # nor beside the metal
 			for i in SLAG.size() - 1:
 				for k in 4:
@@ -759,7 +765,7 @@ const INNER := {
 	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.07, Color(1.0, 0.42, 0.12), 0.5, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],
 		[[Vector3(0.0, 0.18, -0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.2, 0.30, 0.8), 1.4, Color(1.0, 0.42, 0.12), 9.0], [Vector3(0.55, 1.1, 0.4), 0.9, Color(1.0, 0.5, 0.2), 4.0]], Color(1.0, 0.62, 0.34), 14.0],
 	"wonder_sleeper": [[[Vector3(0.3, 0.05, -0.75), 1.0, Color(0.95, 0.92, 0.66), 0.16, true], [Vector3(-0.8, 0.04, -0.7), 0.9, Color(0.95, 0.92, 0.66), 0.14, true], [Vector3(-0.4, 0.5, 1.6), 2.0, Color(0.74, 0.84, 1.0), 0.40, false], [Vector3(0.7, 0.5, 1.7), 2.0, Color(0.74, 0.84, 1.0), 0.32, false]],
-		[[Vector3(0.45, 1.05, -1.0), 1.1, Color(1.0, 0.84, 0.56), 7.0]], Color(1.0, 0.72, 0.42), 26.0],
+		[[Vector3(-0.45, 1.05, -1.0), 1.1, Color(1.0, 0.84, 0.56), 7.0]], Color(1.0, 0.72, 0.42), 26.0],
 	"wonder_sand_lion": [[[Vector3(-0.9, 0.10, -0.7), 1.2, Color(1.0, 0.80, 0.60), 0.08, true]],
 		[[Vector3(-1.0, 0.45, -0.9), 1.1, Color(0.70, 0.72, 1.0), 1.4]], Color(1.0, 0.82, 0.62), 17.0],
 }
@@ -834,10 +840,10 @@ func _cold_heart(pieces: Array) -> void:
 func _spring(pieces: Array) -> void:
 	if pieces.is_empty() or pieces[0][0] != "wonder_sleeper":
 		return
-	var he: Transform3D = pieces[0][1]
+	var he: Transform3D = (pieces[0][1] as Transform3D) * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)      # (measured from behind)
 	var size := he.basis.x.length()
 	var way := Curve3D.new()
-	for q: Vector3 in [Vector3(0.375, 0.600, 0.02), Vector3(0.365, 0.582, -0.04), Vector3(0.358, 0.530, -0.10), Vector3(0.348, 0.492, -0.160), Vector3(0.342, 0.330, -0.205), Vector3(0.330, 0.175, -0.235), Vector3(0.318, 0.122, -0.290), Vector3(0.300, 0.080, -0.345), Vector3(0.285, 0.005, -0.420), Vector3(0.270, -0.01, -0.520)]:
+	for q: Vector3 in [Vector3(0.360, 0.590, 0.02), Vector3(0.360, 0.560, 0.08), Vector3(0.360, 0.512, 0.14), Vector3(0.355, 0.488, 0.205), Vector3(0.350, 0.380, 0.262), Vector3(0.340, 0.368, 0.325), Vector3(0.330, 0.150, 0.385), Vector3(0.315, 0.010, 0.440), Vector3(0.300, 0.005, 0.540)]:
 		way.add_point(q)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -852,7 +858,7 @@ func _spring(pieces: Array) -> void:
 			for s: float in [-1.0, 1.0]:
 				st.set_uv(Vector2(s * 0.5 + 0.5, f * 0.8))
 				st.set_uv2(Vector2(sheet[1], 0.0))
-				st.add_vertex(he * (mid + Vector3(s * wide, 0, 0) + on.cross(Vector3.RIGHT) * float(sheet[2])))
+				st.add_vertex(he * (mid + Vector3(s * wide, 0, 0) + Vector3.RIGHT.cross(on) * float(sheet[2])))
 			if k > 0:
 				for at: int in [n, n + 1, n + 2, n + 1, n + 3, n + 2]:
 					st.add_index(at)
@@ -869,7 +875,7 @@ func _spring(pieces: Array) -> void:
 	fall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fall.visibility_range_end = SEEN
 	add_child(fall)
-	for q: Array in [[Vector3(0.33, 0.15, -0.30), 0.10, 0.30], [Vector3(0.29, 0.04, -0.47), 0.20, 0.34], [Vector3(0.25, 0.02, -0.60), 0.26, 0.20]]:      # spray where it lands
+	for q: Array in [[Vector3(0.345, 0.38, 0.32), 0.07, 0.26], [Vector3(0.315, 0.04, 0.47), 0.20, 0.34], [Vector3(0.30, 0.02, 0.60), 0.26, 0.20]]:      # spray where it lands
 		_gleam(he * (q[0] as Vector3), size * float(q[1]), Color(0.92, 0.92, 1.0), q[2], true)
 	# Oaks have grown up on him while he slept: beside them you see how large he is.
 	var spots: Array[Vector3] = [Vector3(-0.650, 0.300, -0.020), Vector3(-0.552, 0.302, 0.047), Vector3(-0.520, 0.314, -0.116), Vector3(-0.404, 0.357, -0.021), Vector3(-0.392, 0.472, -0.188), Vector3(-0.313, 0.522, -0.178), Vector3(-0.276, 0.508, -0.093), Vector3(-0.223, 0.346, -0.322), Vector3(-0.193, 0.517, -0.112),
@@ -1937,18 +1943,8 @@ func _bank(on: Transform3D, region: String, gen: BeyondWorldGen) -> void:
 
 ## What is left of the paved way from the court to the greatest of them: broad old slabs, close at first,
 ## then in ones and twos, in the gate's own stone.
-## The old way from the gate to the sight, a corner every few metres (never more than 16, as many as the shader takes).
-static func way_line(from: Vector2, to: Vector2, run: float, salt: int) -> PackedVector2Array:
-	var on := (to - from).normalized()
-	var over := Vector2(-on.y, on.x)
-	var line := PackedVector2Array()
-	for i in 16:
-		var d := run * i / 15.0
-		line.append(from + on * d + over * sin(d * 0.075 + salt * 0.2) * 4.0 * smoothstep(0.0, 14.0, d) * (1.0 - smoothstep(run - 18.0, run, d)))
-	return line
-
-
-func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+## Where the old way begins, what it makes for and how long it is; nothing where there is none.
+static func way_ends(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> Array:
 	var gate: Vector3 = gen.arrivals[spawn][0]
 	var goal := Vector3.INF
 	var most := 0.0
@@ -1963,10 +1959,32 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 		goal = gate + there * (minf(far, 118.0) / far)
 		most = 14.0
 	if not goal.is_finite():
-		return
-	var from := Vector2(gate.x, gate.z) - Vector2(sin(gen.arrivals[spawn][1]), cos(gen.arrivals[spawn][1])) * 9.0
+		return []
+	var from := Vector2(gate.x, gate.z) - Vector2(sin(gen.arrivals[spawn][1]), cos(gen.arrivals[spawn][1])) * (9.0 if spawn == &"glasswind_steppe" else 3.0)
 	var to := Vector2(goal.x, goal.z)
 	var run := from.distance_to(to) - minf(most, 14.0)
+	return [from, to, run]
+
+
+## The old way from the gate to the sight, a corner every few metres (never more than 16, as many as the shader takes).
+static func way_line(from: Vector2, to: Vector2, run: float, salt: int) -> PackedVector2Array:
+	var on := (to - from).normalized()
+	var over := Vector2(-on.y, on.x)
+	var line := PackedVector2Array()
+	for i in 16:
+		var d := run * i / 15.0
+		line.append(from + on * d + over * sin(d * 0.075 + salt * 0.2) * 4.0 * smoothstep(0.0, 14.0, d) * (1.0 - smoothstep(run - 18.0, run, d)))
+	return line
+
+
+func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+	var ends := way_ends(pieces, gen, spawn)
+	if ends.is_empty():
+		return
+	var gate: Vector3 = gen.arrivals[spawn][0]
+	var from: Vector2 = ends[0]
+	var to: Vector2 = ends[1]
+	var run: float = ends[2]
 	var on := (to - from).normalized()
 	var over := Vector2(-on.y, on.x)
 	var rng := RandomNumberGenerator.new()
@@ -1982,7 +2000,7 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 			paved.add_point(Vector2(w.x, w.z))
 		run = paved.get_baked_length()
 	if spawn != &"glasswind_steppe":      # laid by the ground itself (terrain_pbr `way`)
-		_paved = way_line(from, to, run, rng.seed % 7)
+		_paved = way_line(from, to, run, hash(spawn) % 7)
 	while d < run and spawn == &"glasswind_steppe":
 		d += rng.randf_range(1.0, 1.35) * (0.85 if paved.point_count > 0 else 1.0)
 		var left := 1.0 - d / run      # how much of it time has left
