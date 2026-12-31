@@ -276,6 +276,8 @@ void fragment() {
 	// A short steep bank in the old land is level ground to that blur: past 45 degrees it shows its earth all the same.
 	float bank_up = rim_beds > 0.0 ? up : min(up, wn.y + 0.11);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
+	float first = rim_beds == 0.0 ? max(wb.z, smoothstep(460.0, 300.0, distance(p.xz, vec2(-330.0, -200.0)))) : 0.0;      // the first land, by its map or by where it lies: its borders stray far on cliffs
+	rockiness = max(rockiness, smoothstep(0.88, 0.76, up + jitter * 0.10) * smoothstep(40.0, 110.0, dist) * smoothstep(0.3, 0.7, first));      // the first land's hills show their bones from afar
 	rockiness = max(rockiness, rim_carved);      // ledges are rock: rim_cliff greens and dusts them
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, bank_up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
@@ -514,9 +516,9 @@ void fragment() {
 			vec4 bed = noise4(vec2(y * 5.0, (p.x + p.z) * 0.35), 420.0);
 			vec4 thin = noise4(vec2(y * 21.0, (p.x - p.z) * 0.5 + 90.0), 420.0);
 			float hard = smoothstep(0.36, 0.64, bed.g * 0.65 + thin.g * 0.35);
-			float much = (0.45 + 0.55 * wb.z) * smoothstep(0.5, 0.95, rockiness) * smoothstep(15.0, 90.0, dist);
+			float much = (0.45 + 0.55 * first) * smoothstep(0.35, 0.8, rockiness) * smoothstep(15.0, 90.0, dist);
 			r.albedo *= mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.42), vec3(1.08, 1.0, 0.94), hard), much);
-			r.albedo *= mix(1.0, 0.50, wb.z * smoothstep(60.0, 200.0, dist));
+			r.albedo *= mix(1.0, 0.50, first * smoothstep(60.0, 200.0, dist));
 		}
 		// Between two regions the stone takes the dust of the ground it stands in:
 		// no pale slab of the next land's cliff lying in the sand.
@@ -536,9 +538,9 @@ void fragment() {
 	float blown = rim_beds == 0.0 ? smoothstep(70.0, 320.0, dist) : 0.0;
 	float snow = smoothstep(0.66 - 0.26 * blown, 0.88 + 0.08 * blown, snow_src + (jitter + nb.b - 0.5) * 0.12 * (1.0 - 0.6 * blown));
 	snow *= smoothstep(0.45 + 0.10 * blown, 0.72 + 0.14 * blown, up + jitter * 0.25 * (1.0 - 0.75 * blown));
-	if (rim_beds == 0.0 && wb.z > 0.3 && snow > 0.0) {      // the first land's peaks: snow lies on the ledges and in the gullies, the rock between them is bare
+	if (rim_beds == 0.0 && first > 0.3 && snow > 0.0) {      // the first land's peaks: snow lies on the ledges and in the gullies, the rock between them is bare
 		float led = noise4(vec2((p.y + (nb.r - 0.5) * 16.0) * 9.0, (p.x + p.z) * 0.6), 420.0).g;
-		snow *= mix(1.0, smoothstep(0.60, 0.86, up + (led - 0.5) * 0.55 + (nm.b - 0.5) * 0.25), smoothstep(0.3, 0.7, wb.z));
+		snow *= mix(1.0, smoothstep(0.60, 0.86, up + (led - 0.5) * 0.55 + (nm.b - 0.5) * 0.25), smoothstep(0.3, 0.7, first));
 	}
 	if (snow > 0.001) {
 		vec3 soft_n = wn;      // the lie of the land without its ledges
