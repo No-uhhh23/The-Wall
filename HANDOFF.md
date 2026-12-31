@@ -284,7 +284,7 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
     one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
   - Not timed on a real graphics card.
-**Dec 31 afternoon UTC, newest state of the first land, NOT merged, on branch claude/project-thread-vl4r8z.**
+**Dec 31 afternoon UTC, newest state of the first land, going into main (critic 7.7, goal 9).**
 Critic (arrival day / walk / night): 7.6/8.0/8.2 in the morning, then 8.2/8.0/8.3 (pictures: /mnt/project-files/beyond_look/round16/). Noah: at least 9.
 What made the difference, worth copying to the other lands:
   - `cliff` in `monument.gdshader`: beds, ledges, moss, upright cracks and small lit windows on every `rim_*` piece. They tell its size.
@@ -299,8 +299,10 @@ What made the difference, worth copying to the other lands:
   - Blocks on the Weeper's face came from detail finer than a pixel, not from shadows: `monument.gdshader` fades detail by pixel size (`px`). Her face is a finer sculpt
     of its own (`weeper_face`). Look at crops of 300 px, enlarged: that is where both faults showed.
   - `wonder_crag0..2` (tools/sculpt/giants.py): broken blocks for the big stones; `_lanterns` also sets the procession, graves and flames.
-Before merging: trails bake (VERSION 28, not done yet), open_land_test, wonders_test, full playtest; none run on this state; not timed on a real card.
-Second land, Stonehorn Rise, begun: OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
+  - `VISION` (gate_sights.gd): pieces further than 235 m from their gate are not solid and fade out as one walks away; before that the far backdrops blocked trails of other places.
+  - Trails (`_cell_weights` in beyond_trails.gd) now go round `GateSights.footing()`, the castles' walls and the crags of the northern gates. The trail at the first gate starts at the foot of the stair.
+Tests of this state: trails baked (VERSION 28), open_land_test PASS, wonders_test 3872 passed. trails_test says "built nothing" on main too (old). Not timed on a real card.
+Second land, Stonehorn Rise, begun (still to do: the stream looks woven, blotches on the great door, a plain dark foreground, a pale sky): OWN[&"stonehorn_rise"], `_pour_metal`, `SLAG`, `forge_king` (giants.py), `molten_river.gdshader`, `furnace.gdshader`.
 Trap: a sculpt named in OWN without its `_shape.res` stops every piece after it from being built.
 
 - **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants

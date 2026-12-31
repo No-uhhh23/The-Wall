@@ -60,7 +60,7 @@ const ALL: Array = [
 	{"id": "same_letter", "script": "same_letter", "name": "The Same Letter", "lore": "It is always addressed to whoever opens it.",
 		"regions": [B.SHORE], "off": [9, 120], "room": 8.5, "rough": 6.0, "find": 10.0, "wake": 60.0, "shore": true, "models": ["bottle"]},
 	{"id": "barrow", "script": "barrow", "name": "The Long Barrow", "lore": "Somebody keeps the candles lit. Nobody has asked who for.",
-		"regions": [B.DEEPWOOD, B.HIGHLANDS, B.VALE, B.ASHEN], "off": [18, 60], "room": 13.0, "rough": 1.25, "bare": 12.0, "find": 14.0, "wake": 80.0, "far": 480.0, "models": ["barrow", "onlooker3"]},
+		"regions": [B.DEEPWOOD, B.HIGHLANDS, B.VALE, B.ASHEN], "off": [18, 60], "room": 13.0, "rough": 0.85, "bare": 12.0, "find": 14.0, "wake": 80.0, "far": 480.0, "models": ["barrow", "onlooker3"]},
 	{"id": "old_moss", "script": "old_moss", "name": "Old Moss", "lore": "The hill was on the other side of the path this morning.",
 		"regions": [B.VALE, B.HIGHLANDS, B.MIREFEN], "off": [24, 70], "room": 20.0, "rough": 6.0, "find": 22.0, "wake": 170.0, "far": 520.0, "models": ["tortoise", "tortoise_leg", "tortoise_head"]},
 	{"id": "ninepins", "script": "ninepins", "name": "The Giant's Ninepins", "lore": "The hill keeps score.",
