@@ -6,6 +6,32 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The outpost runs along the whole Wall (Dec 30, thread "Open up both sides of the outpost")
+
+- Noah: no side walls; the outpost reaches the edge of the mountain both ways, graveyards on one side, something
+  creative on the other. The two side ridges are gone. Land goes on to x = -2200 and +2200 (`ReachShape.TIP`).
+- **West, "The Long Rest"**: lychgate, the gravekeeper (Ivo Sallow), rows of graves, Kindled's Row (one stone for each
+  time you died), climbers' cairns, the Kneeling Keeper, five royal barrows, willows round a pool, the last bell.
+- **East, "The Moorings"**, Aster's old sky-ship harbour: gate, ropewalk, sail loft, the last shipyard (Marit Keel),
+  kites, wreck orchard, three mills, the far beacon. Give Marit 300, 800, 1800 and 4000 gold (or parts of beasts) and
+  her ship grows through four stages; then she flies you to the cairns and back. Wagons run between stops.
+- **Code**: `scripts/outpost/reach/`: `reach_shape.gd` (land, road, brink), `reach_places.gd` (where things are: positions,
+  level ground, footpaths, names on the map), `places/west.gd` and `east.gd` (`draw_<place>` on a TownMesh,
+  `finish_<place>` for lights and signs), `reach.gd` (brings pieces in and out round the player, a worker makes them),
+  `reach_works.gd` (ship, wagons, bell, graves, people; saved in `SaveGame.extra["reach"]`; loaded at runtime on
+  purpose, since tools without autoloads compile the rest), `reach_lines.gd` (what the two say, recorded).
+- **After changing ReachShape or ReachPlaces, bake the land again** (15 s, files in `reach/land/`):
+  `for s in west east; do godot --headless --path . --script res://tools/reach/bake_reach.gd -- $s & done; wait`.
+  Spoken lines: `tools/voices/dump_lines.gd`, then `tools/voices/render.py`. The Wall is carved full length: `tools/wall/bake_all.sh`.
+- The turf is painted by the town's own `turf_paint.gdshaderinc`; `rise.gd` gives the climb to the Wall here too.
+- Maps: `reach_chart.gd` draws both sides, `town_chart.gd` says where they begin, `map_tab.gd` has a sheet for each.
+- Spruce, fir and pine 38 to 130 m off were bare poles in the whole game: their middle shape now has every whorl.
+  Water without wind: material key `still`. Far snow in the cliff view settles to one calm colour with distance.
+- Tests: `reach_test.gd` (both sides, ship, wagons, bell, graves, saving), `town_map_shots.gd`. Pictures in Vulkan:
+  `town_far_shots.gd -- --land --ship=4` (only the land, ready in 30 s).
+- Critic: 5.5, 6.5, 6.5, 6.5, 7, 7 (statue and pool redone after the last). What they still want: a wreck that reads as a ship from
+  its bow, sunlit colour on the kites, more change of colour in the wide turf.
+
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
 
 - Noah: town as it was, but from just north of the plaza the land goes UP to the Wall, so the fissure is on the

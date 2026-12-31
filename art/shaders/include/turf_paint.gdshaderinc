@@ -109,6 +109,8 @@ float tp_wood(vec2 xz) {
 	}
 	float f = (-146.0 - xz.y) / 92.0;
 	f += (sn_fbm(xz * 0.031 + 50.0) - 0.5) * 1.3 + (sn_noise(xz * 0.21 + 9.0) - 0.5) * 0.28;
+	// (beside the town the trees keep closer to the Wall, and where the mountain ends there is only turf)
+	f -= smoothstep(262.0, 330.0, abs(xz.x)) * mix(0.75, 3.0, smoothstep(1450.0, 1800.0, abs(xz.x)));
 	// (grass all the way up the heath, thinning on the last metres of stony ground before the Wall)
 	f -= tp_heath(xz) * mix(1.5, 0.55, 1.0 - smoothstep(-294.0, -266.0, xz.y));
 	return smoothstep(0.18, 0.82, f) * (1.0 - smoothstep(-136.0, -112.0, xz.y));

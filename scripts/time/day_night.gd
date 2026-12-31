@@ -380,9 +380,10 @@ func _scan_lamps() -> void:
 			stack.append_array(r.get_children())
 	var until := Time.get_ticks_usec() + SCAN_SLICE_USEC
 	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		if not is_instance_valid(n):
+		var next: Variant = stack.pop_back()      # not typed: it may be gone since it was put here
+		if not is_instance_valid(next):
 			continue
+		var n := next as Node
 		stack.append_array(n.get_children())
 		if n is OmniLight3D or n is SpotLight3D:
 			_scan_light(n as Light3D)

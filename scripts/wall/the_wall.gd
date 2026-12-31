@@ -35,6 +35,21 @@ signal built
 @export var flat_half: float = 330.0
 @export var half_extent: float = 1250.0
 @export var near_step: float = 2.6
+@export var corner: float = 1500.0      # WallShape.corner
+## The Wall of the outpost: from one end of the mountain to the other. Its middle (out to WING) is built here,
+## the wings are read from scripts/wall/wings/ (tools/wall/bake_wings.gd).
+@export var winged: bool = false
+const WING := 648.0
+const WINGS := "res://scripts/wall/wings/"
+const END := 2236.0          # where it turns the corner of the mountain (ReachShape.TIP)
+
+
+## The outpost's own Wall: the game and every tool that bakes from it ask here.
+static func outpost_shape(s: WallShape) -> void:
+	s.flat_half = END
+	s.half_extent = END + 330.0
+	s.corner = 90.0
+	s.fine_half = 330.0
 ## How far below the node the face reaches (uneven ground) and how high the
 ## collision goes.
 @export var base_depth: float = 25.0
@@ -77,6 +92,11 @@ var _face_pending := false   # face finished while out of the tree: add it on re
 var _strips_pending: Array = []
 var _collision_body: StaticBody3D
 var _strip_check := 0.0
+## The wings' broken rock: [file, x, seen from, node, mesh]. Read on a thread as the player comes near, let go again far away.
+var _wing_parts: Array = []
+var _wing_check := 0.0
+const LOW_SEEN := 700.0
+const HIGH_SEEN := 1700.0
 const COLLIDE_RANGE := 260.0
 const STRIP_PIECE := 2700      # corners of a strip made solid in one frame (three to a triangle)
 var _built := false
@@ -125,6 +145,11 @@ func build() -> void:
 	shape.flat_half = flat_half
 	shape.half_extent = half_extent
 	shape.near_step = near_step
+	shape.corner = corner
+	if winged:
+		outpost_shape(shape)
+		shape.build_from = -WING
+		shape.build_to = WING
 	shape.crags = crags
 	shape.base_depth = base_depth
 	shape.plan()
@@ -141,6 +166,14 @@ func build() -> void:
 		_rock_mat.set_shader_parameter("night_sink", 0.0)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
+	_wing_parts.clear()
+	if winged:
+		for k in 20:
+			var c := 372.0 + 186.0 * (k % 10 + 0.5)
+			_wing_parts.append([WINGS + "%d.res" % (9 - k if k < 10 else k), c * (-1.0 if k < 10 else 1.0), LOW_SEEN, null, null])
+		for k in 8:
+			var c := 604.8 + 403.2 * (k % 4 + 0.5)
+			_wing_parts.append([WINGS + "high_%d.res" % (3 - k if k < 4 else k), c * (-1.0 if k < 4 else 1.0), HIGH_SEEN, null, null])
 	# The face mesh is ~100k vertices: build it off the main thread.
 	var sh := shape
 	var ct := collide_top
@@ -152,6 +185,13 @@ func build() -> void:
 		if with_foot:
 			r["foot"] = range(8).map(func(k: int) -> ArrayMesh: return load(FOOT + "%d.res" % k))
 			r["high"] = range(6).map(func(k: int) -> ArrayMesh: return load(FOOT + "high_%d.res" % k))
+		if winged:
+			var face: Resource = load(WINGS + "face.res")
+			for part in ["lower", "upper"]:
+				r[part].append_array(face.get_meta(part))
+			for w: Array in _wing_parts:      # what the town sees
+				if absf(w[1]) < 1000.0:
+					w[4] = load(w[0])
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
@@ -322,6 +362,10 @@ func _process(delta: float) -> void:
 		_strip_check -= delta
 		if _strip_check <= 0.0:
 			_add_nearest_strip()
+	_wing_check -= delta
+	if winged and _built and _wing_check <= 0.0:
+		_wing_check = 0.3
+		_stream_wings()
 	var t := Time.get_ticks_msec() / 1000.0
 	for b in _breathers:
 		# Slow breathing: exhale ~3 s of every ~8 s.
@@ -450,27 +494,10 @@ func _add_face() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part == "lower" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.add_child(mi, true)
 	for m: ArrayMesh in _result.get("foot", []):
-		var mi := MeshInstance3D.new()
-		mi.name = "Foot"
-		mi.mesh = m
-		mi.lod_bias = 0.5      # rock hides a coarser step well
-		mi.material_override = _rock_mat
-		g.add_child(mi, true)
-		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var shade := MeshInstance3D.new()
-		shade.name = "FootShade"
-		shade.mesh = m.get_meta("shade")
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		g.add_child(shade, true)
+		_rock_piece(g, m, true)
 		(_result["strips"] as Array).append_array(m.get_meta("solid"))
 	for m: ArrayMesh in _result.get("high", []):
-		var mi := MeshInstance3D.new()
-		mi.name = "High"
-		mi.mesh = m
-		mi.material_override = _rock_mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # as the plain face up there
-		g.add_child(mi, true)
+		_rock_piece(g, m, false)
 	var body := StaticBody3D.new()
 	body.name = "Collision"
 	g.add_child(body)
@@ -479,8 +506,58 @@ func _add_face() -> void:
 	_strip_check = 0.0
 	_result = {}
 	_built = true
+	for w: Array in _wing_parts:
+		if w[4]:
+			_put_wing(w, w[4])
 	Pace.mark("wall: face")
 	built.emit()
+
+
+func _rock_piece(g: Node3D, m: ArrayMesh, low: bool) -> Node3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Foot" if low else "High"
+	mi.mesh = m
+	mi.material_override = _rock_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # (as the plain face up there)
+	g.add_child(mi, true)
+	if low:
+		mi.lod_bias = 0.5      # rock hides a coarser step well
+		# Its shadow is drawn once for every ring round the camera: a coarser step of the same rock does for that.
+		var shade := MeshInstance3D.new()
+		shade.name = "FootShade"
+		shade.mesh = m.get_meta("shade")
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		mi.add_child(shade, true)
+	return mi
+
+
+func _put_wing(w: Array, m: ArrayMesh) -> void:
+	w[4] = null
+	w[3] = _rock_piece(get_node("Face"), m, w[2] == LOW_SEEN)
+	if w[2] == LOW_SEEN and not w.has("solid"):
+		w.append("solid")      # its collision once: strips wait for the player by themselves
+		_strips_pending.append_array(m.get_meta("solid"))
+
+
+## One piece of the wings a look, read on a thread.
+func _stream_wings() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var lx := to_local(cam.global_position).x
+	for w: Array in _wing_parts:
+		var away := absf(float(w[1]) - lx)
+		if w[3]:
+			if away > float(w[2]) + 250.0:
+				(w[3] as Node).queue_free()
+				w[3] = null
+		elif away < float(w[2]):
+			match ResourceLoader.load_threaded_get_status(w[0]):
+				ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+					ResourceLoader.load_threaded_request(w[0])
+				ResourceLoader.THREAD_LOAD_LOADED:
+					_put_wing(w, ResourceLoader.load_threaded_get(w[0]))
+			return
 
 
 ## Adds the collision strip nearest the camera if it is within range (one
@@ -679,7 +756,7 @@ func _build_foot_mist() -> void:
 		m.set_shader_parameter("keep_clear", Vector4(mouth.x, mouth.z, 20.0, 38.0))
 	for layer in 3:
 		var depth := 3.0 + layer * 7.0
-		var mesh := WallStorm.ribbon(shape, -shape.flat_half - 80.0, shape.flat_half + 80.0, 8.0, -2.0, 9.0 + layer * 4.0, depth, 0.0, 40)
+		var mesh := WallStorm.ribbon(shape, -flat_half - 80.0, flat_half + 80.0, 8.0, -2.0, 9.0 + layer * 4.0, depth, 0.0, 40)
 		var mi := MeshInstance3D.new()
 		mi.name = "FootMist%d" % layer
 		mi.mesh = mesh
@@ -715,7 +792,7 @@ func _update_rockfall(delta: float) -> void:
 
 
 func _spawn_rock() -> void:
-	var x := _rng.randf_range(-shape.flat_half + 20.0, shape.flat_half - 20.0)
+	var x := _rng.randf_range(-flat_half + 20.0, flat_half - 20.0)
 	var y := _rng.randf_range(220.0, 620.0)
 	var size := _rng.randf_range(1.5, 4.5)
 	var rock := Node3D.new()

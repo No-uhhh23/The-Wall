@@ -187,7 +187,7 @@ func _set_mode(m: String) -> void:
 		_view.paper_mode(false)
 		if _in_beyond():
 			if MapCharts.outpost_texture:
-				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true)
+				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true, MapCharts.side_textures)
 			else:
 				_status.text = "You have no chart of the Outpost with you."
 		else:
@@ -195,8 +195,12 @@ func _set_mode(m: String) -> void:
 				_status.text = "Sketching the Outpost..."
 				await MapCharts.capture_outpost(self)
 				_status.text = ""
+			if MapCharts.side_textures.is_empty():
+				_status.text = "Sketching the Outpost..."
+				await MapCharts.capture_sides(self)
+				_status.text = ""
 			if _mode == "outpost":
-				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true)
+				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true, MapCharts.side_textures)
 	if _view.texture and first:
 		_view.reset_view()
 	_fill_legend()
@@ -539,6 +543,8 @@ func _outpost_places(outpost: Node) -> Array:
 			if sign == "" and name.begins_with(k):
 				sign = Signs.OPEN_AIR[k]
 		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz, "sign": sign})
+	for n: String in ReachPlaces.NAMES:
+		out.append({"name": ReachPlaces.NAMES[n][0], "sub": ReachPlaces.NAMES[n][1], "xz": ReachPlaces.at(n), "sign": ReachPlaces.NAMES[n][2]})
 	out.sort_custom(func(a, b): return Signs.rank(a.sign) < Signs.rank(b.sign) if a.sign != b.sign else a.xz.y > b.xz.y)
 	return out
 
@@ -565,6 +571,7 @@ func _find_player() -> Node3D:
 class MapView extends Control:
 	var texture: Texture2D
 	var world_rect := Rect2()
+	var _main_rect := Rect2()
 	var pins: Array = []
 	var player: Node3D
 	var highlight := ""
@@ -574,6 +581,7 @@ class MapView extends Control:
 	var _drag := false
 	var _unplaced := false             # the chart came before the page had a size
 	var _paper: TextureRect
+	var _sides: Array[TextureRect] = []      # the land beside the town, laid over its sheet
 	var _wash: TextureRect             # a creature's country, over the paper and under the pins
 	var _overlay: Control
 	var _tw: Tween
@@ -639,11 +647,25 @@ class MapView extends Control:
 		m.set_shader_parameter("posterize", 7.0 if photo else 0.0)
 		m.set_shader_parameter("paper_mix", 0.42 if photo else 0.12)
 
-	func set_chart(t: Texture2D, rect: Rect2, photo: bool) -> void:
+	func set_chart(t: Texture2D, rect: Rect2, photo: bool, sides: Array = []) -> void:
 		texture = t
 		_close = 1.0 if photo else 2.2
 		world_rect = rect
+		_main_rect = rect
 		_paper.texture = t
+		for s in _sides:
+			s.queue_free()
+		_sides.clear()
+		for k in sides.size():
+			var s := _paper.duplicate() as TextureRect
+			s.texture = sides[k]
+			add_child(s)
+			move_child(s, _paper.get_index() + 1)
+			_sides.append(s)
+			world_rect = world_rect.merge(MapCharts.SIDE_RECTS[k])
+		(_paper.material as ShaderMaterial).set_shader_parameter("edge_burn", 0.0 if not sides.is_empty() else 0.55)      # one sheet, not three
+		if not sides.is_empty():      # far wider than it is deep: opened as close as the town alone would be
+			_close = world_rect.size.x / rect.size.x
 		reset_view()
 
 	func reset_view() -> void:
@@ -696,10 +718,13 @@ class MapView extends Control:
 		_center.x = world_rect.get_center().x if lo.x > hi.x else clampf(_center.x, lo.x, hi.x)
 		_center.y = world_rect.get_center().y if lo.y > hi.y else clampf(_center.y, lo.y, hi.y)
 		_paper.visible = true
-		_paper.position = to_screen(world_rect.position)
-		_paper.size = world_rect.size * _zoom
-		_wash.position = _paper.position
-		_wash.size = _paper.size
+		_paper.position = to_screen(_main_rect.position)
+		_paper.size = _main_rect.size * _zoom
+		for k in _sides.size():
+			_sides[k].position = to_screen(MapCharts.SIDE_RECTS[k].position)
+			_sides[k].size = MapCharts.SIDE_RECTS[k].size * _zoom
+		_wash.position = to_screen(world_rect.position)
+		_wash.size = world_rect.size * _zoom
 		_overlay.queue_redraw()
 
 	func focus_on(xz: Vector2, name: String) -> void:

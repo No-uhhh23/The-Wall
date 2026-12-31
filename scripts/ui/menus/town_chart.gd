@@ -103,7 +103,28 @@ func _water() -> void:
 	_line(pts, 1.6, DEEP)
 
 
+## The town's roads run on into the long ground on both sides: from their last bend to where Reach's begin.
+func _ways_out() -> Array:
+	var out: Array = []
+	for side: float in [-1.0, 1.0]:
+		for to: Vector2 in [Vector2(side * 276.0, ReachShape.road(side * 276.0)), Vector2(side * 276.0, ReachShape.wood_path(side * 276.0))]:
+			var best := Vector2.INF
+			for r: String in plan.roads:
+				var pts: PackedVector2Array = plan.roads[r].pts
+				for p: Vector2 in pts:
+					if p.x * side > 195.0 and p.distance_to(to) < best.distance_to(to):
+						best = p
+			if best.is_finite():
+				out.append(PackedVector2Array([best, best.lerp(to, 0.5) + Vector2(0, (to.y - best.y) * 0.12), to]))
+	return out
+
+
 func _ways() -> void:
+	var on := _ways_out()
+	for t: PackedVector2Array in on:
+		_line(t, 5.0, Color(INK, 0.75))
+	for t: PackedVector2Array in on:
+		_line(t, 3.8, DIRT)
 	for h: Dictionary in plan.houses:      # the worn way to every door
 		if (h.path as PackedVector2Array).size() > 1:
 			_line(h.path, 1.5, Color(DIRT, 0.9))
