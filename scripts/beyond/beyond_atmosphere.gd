@@ -20,9 +20,9 @@ const Mist := preload("res://scripts/beyond/ground_mist.gd")
 ## Per biome: fog colour, fog density, horizon tint, sun colour, sun energy,
 ## ambient energy, and particle kinds with their share (0..1).
 const MOODS := {
-	B.VALE: {"fog": Color(0.70, 0.80, 0.93), "density": 0.00032, "horizon": Color(0.74, 0.85, 0.95),
-		"sun": Color(1.0, 0.95, 0.85), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.6}},
-	B.DEEPWOOD: {"fog": Color(0.17, 0.33, 0.29), "density": 0.0016, "horizon": Color(0.70, 0.76, 0.46),
+	B.VALE: {"fog": Color(0.50, 0.64, 0.86), "density": 0.00032, "horizon": Color(0.98, 0.82, 0.62),
+		"sun": Color(1.0, 0.90, 0.72), "sun_energy": 1.6, "ambient": 0.52, "fx": {"pollen": 0.6}},
+	B.DEEPWOOD: {"fog": Color(0.15, 0.30, 0.36), "density": 0.0016, "horizon": Color(0.66, 0.74, 0.56),
 		"sun": Color(1.00, 0.92, 0.66), "sun_energy": 1.35, "ambient": 0.5, "fx": {"fireflies": 0.7, "pollen": 0.3}},
 	B.FROSTPEAKS: {"fog": Color(0.52, 0.70, 0.96), "density": 0.0006, "horizon": Color(1.00, 0.86, 0.78),
 		"sun": Color(1.00, 0.90, 0.78), "sun_energy": 1.7, "ambient": 0.42, "fx": {"snow": 1.0}},
@@ -33,7 +33,7 @@ const MOODS := {
 	B.ASHEN: {"fog": Color(0.27, 0.20, 0.20), "density": 0.0021, "horizon": Color(0.56, 0.44, 0.42),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.45, "ambient": 0.42, "fx": {"ash": 0.9, "embers": 0.6}},
 	B.SHIMMER: {"fog": Color(0.33, 0.45, 0.70), "density": 0.0013, "horizon": Color(0.86, 0.74, 0.74),
-		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.30},
+		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.42},
 	B.HIGHLANDS: {"fog": Color(0.44, 0.49, 0.56), "density": 0.0009, "horizon": Color(0.98, 0.72, 0.46),
 		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.4, "fx": {"pollen": 0.25}, "moonlit": 0.45},
 	# North of the Hushback Mountains.
@@ -313,7 +313,7 @@ func _apply() -> void:
 				sky.set_shader_parameter("haze_color", _put("haze", _base("haze", hz2), fog_tint))
 			var top: Variant = sky.get_shader_parameter("zenith_color")
 			if top is Color:
-				sky.set_shader_parameter("zenith_color", _put("zenith", _base("zenith", top), _cur.zenith))
+				sky.set_shader_parameter("zenith_color", _put("zenith", _base("zenith", top), (_cur.zenith as Color) * Color.WHITE.lerp(Color(1.5, 1.9, 2.3), night * (1.0 - float(_cur.dark)))))
 			var lid := float(weather.get("gloom", 0.0))
 			if lid > 0.0 or lid != _lid:
 				_lid = lid

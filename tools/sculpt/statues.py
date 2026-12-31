@@ -134,6 +134,13 @@ def smooth(P, I, times):
     return Q
 
 
+def crisp(P, I, much=.9, times=14, where=None):
+    """Scans of small bronzes are soft: what stands out stands out more, what lies deep lies deeper (broad forms and fine ones)."""
+    D = (P - smooth(P, I, times)) * much + (P - smooth(P, I, times * 5)) * much * .35
+    far = np.linalg.norm(D, axis=1)[:, None]; D *= np.minimum(1, .022 / np.maximum(far, 1e-9))
+    return P + (D if where is None else D * where(P)[:, None])
+
+
 def done(P, I):
     N = normals(P, I); return P, N, I, hollows(P, I, N)
 
@@ -281,7 +288,7 @@ def frost_mammoth():
 def moss_troll():
     """Deepwood: a troll as tall as the oaks, stooped, feeling its way toward the light. Moss and roots hang from it like a torn coat.
     (Trold der vejrer kristenblod, N. H. Jacobsen 1896, scanned by Rigsters.)"""
-    P, I = stand("beadbdd81d454c02b8876230f6665f06", .372)
+    P, I = stand("beadbdd81d454c02b8876230f6665f06", .372); P = crisp(P, I, 1.1)
     hips = lambda m: ss(.80, .86, m[:, 1]) * ss(1.12, 1.02, m[:, 1]) * (np.abs(m[:, 0] - np.median(m[(m[:, 1] > .85) & (m[:, 1] < 1.05), 0])) < .30)
     all_over = lambda m: ss(.55, .8, m[:, 1]) * ss(1.80, 1.70, m[:, 1]) * ~((m[:, 1] > 1.40) & (m[:, 0] > -.66) & (m[:, 0] < -.18))      # its face stays bare
     return done(*join((P, I), icicles(P, I, 340, 7, .10, .42, .045, hips, face=-.05), icicles(P, I, 420, 8, .06, .36, .035, all_over)))
@@ -290,21 +297,21 @@ def moss_troll():
 def sleeper():
     """Verdant vale: a giant who lay down in the grass and was grown over. A hill now, almost.
     (Sleeping Ariadne, scanned by davide100.)"""
-    P, I = stand("4fec8a5871284a21a44c202ac97a433b", .17, tall=1.)
+    P, I = stand("4fec8a5871284a21a44c202ac97a433b", .17, tall=1.); P = crisp(P, I, 1.3, 18)
     return done(P, I)
 
 
 def sand_lion():
     """Sunscar: a lion the size of a mesa, holding down the serpent it was carved to hold; the desert has it to the elbows.
     (Lion au serpent, A.-L. Barye 1833, scanned by Rigsters.)"""
-    P, I = stand("d5e6b6a11da646f68a5fcba661dcae99", .125)
+    P, I = stand("d5e6b6a11da646f68a5fcba661dcae99", .125); P = crisp(P, I, 1.0)
     return done(P, I)
 
 
 def fire_horse():
     """Ashen lands: a horse as tall as a tower rearing out of the lava, black crust with the fire still in it; whoever held its reins burnt with it.
     (Rossbaendiger, a Viennese horse tamer, scanned by noe-3d.at.)"""
-    P, I = stand("dd74015d1eec43d0a01ada66a8e2ff87", .10)
+    P, I = stand("dd74015d1eec43d0a01ada66a8e2ff87", .10); P = crisp(P, I, .9)
     return done(P, I)
 
 
@@ -323,7 +330,10 @@ def fen_toad():
     lift = sum(b * .55 * np.exp(-((d - w) ** 2).sum(1) / (b * b * .8)) for w, b in zip(wart, big)) - .020 * np.exp(-((d[:, 1] + .38 - .10 * np.sin(d[:, 0] * 2.3)) / .035) ** 2) - .014 * np.exp(-((d[:, 1] + .66 - .07 * np.sin(d[:, 0] * 3.1 + 1)) / .03) ** 2)
     S = np.array([.12, .50, .42]) + d * (1 + lift)[:, None] * [.42, .34, .37]
     k = np.arange(180 * 109).reshape(109, 180); r = np.roll(k, -1, 1); J = np.concatenate([np.stack([k, r, k + 180], -1).reshape(-1, 3), np.stack([r, r + 180, k + 180], -1).reshape(-1, 3)])
-    return done(*join((P, I), (S, J)))
+    u, v = np.meshgrid(np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(.03, np.pi - .03, 26)); d = np.stack([np.sin(v) * np.cos(u), np.cos(v), np.sin(v) * np.sin(u)], -1).reshape(-1, 3)
+    k = np.arange(48 * 25).reshape(25, 48); r = np.roll(k, -1, 1); K = np.concatenate([np.stack([k, r, k + 48], -1).reshape(-1, 3), np.stack([r, r + 48, k + 48], -1).reshape(-1, 3)])
+    eyes_ = [(np.array(c) + d * .115, K) for c in ((-.06, .855, .640), (.37, .870, .625))]                 # painted by monument.gdshader `throat`
+    return done(*join((crisp(P, I, .7), I), (S, J), *eyes_))
 
 
 def fallen_feathers():

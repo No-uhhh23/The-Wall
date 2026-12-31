@@ -26,6 +26,7 @@ uniform float tears : hint_range(0.0, 1.0) = 0.0;             // the Weeper (her
 uniform float cliff : hint_range(0.0, 1.0) = 0.0;             // living rock: level beds with ledges, moss on them, and here and there somebody's window
 uniform float molten : hint_range(0.0, 1.0) = 0.0;           // the smith king (his own units, front -z): his beard is running metal
 uniform float breath : hint_range(0.0, 1.0) = 0.0;           // the sleeper (own units): the breast rises and falls
+uniform float carved : hint_range(0.0, 1.0) = 0.0;            // dark in the depth of every fold, as on the Weeper
 uniform float throat : hint_range(0.0, 1.0) = 0.0;           // the toad (own units, front -z): a light moves in the skin of its throat, slow as breath
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
@@ -192,7 +193,7 @@ void fragment() {
 	if (rock > 0.0) {
 		vec3 b = pow(abs(normalize(v_mn)), vec3(5.0));
 		b /= b.x + b.y + b.z;
-		c *= mix(1.0, smoothstep(0.08, 0.66, cav) * 0.92 + 0.18, tears);      // heavy stone: black in the depth of every fold
+		c *= mix(1.0, smoothstep(0.08, 0.66, cav) * 0.92 + 0.18, max(tears, carved));      // heavy stone: black in the depth of every fold
 		float quill = smoothstep(0.27, 0.36, abs(v_m.x)) * smoothstep(0.35, 0.60, v_m.y) * tears;
 		vec2 lie = vec2(floor(abs(v_m.x) * 21.0 + 0.8 * sn_noise(v_m.xy * 5.0)), floor(v_m.y * 5.0 + sn_noise(v_m.xy * 9.0) * 1.5));
 		c *= mix(1.0, mix(0.62, 1.18, sn_noise(lie * vec2(3.7, 5.3) + 1.3)), quill);      // no two feathers weathered alike
@@ -240,13 +241,25 @@ void fragment() {
 		EMISSION += (mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.7, hot)) * hot + vec3(1.0, 0.75, 0.35) * pow(hot, 4.0) * 0.6) * 2.6;
 	}
 	if (throat > 0.0) {
+		for (int i = 0; i < 2; i++) {      // its eyes: old gold, a slot for a pupil, awake
+			vec3 d = (v_m - (i == 0 ? vec3(-0.06, 0.855, -0.640) : vec3(0.37, 0.870, -0.625))) / 0.115;
+			float on = smoothstep(1.03, 1.01, length(d)) * smoothstep(0.96, 0.98, length(d));
+			vec3 look = normalize(vec3(i == 0 ? -0.22 : 0.22, -0.10, -1.0));
+			vec2 e = vec2(dot(d, normalize(cross(look, vec3(0.0, 1.0, 0.0)))), d.y - 0.05);
+			float slot = smoothstep(0.05, -0.05, length(e / vec2(0.62, 0.22)) - 1.0);
+			float rays = sn_noise(vec2(atan(e.y, e.x) * 9.0, length(e) * 2.0));
+			vec3 gold = mix(vec3(0.55, 0.30, 0.04), vec3(1.0, 0.72, 0.16), rays) * smoothstep(1.15, 0.35, length(e));
+			ALBEDO = mix(ALBEDO, gold * (1.0 - slot) * 0.5, on);
+			EMISSION += gold * (1.0 - slot) * on * throat * 1.5;
+			ROUGHNESS = mix(ROUGHNESS, 0.12, on);
+		}
 		vec3 q = (v_m - vec3(0.12, 0.50, -0.42)) / vec3(0.42, 0.34, 0.37);
 		float sac = smoothstep(1.16, 1.02, length(q)) * smoothstep(0.35, -0.25, v_m.z + 0.42);
 		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));
 		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * smoothstep(0.35, -0.55, q.y) * smoothstep(1.0, 0.1, length(q.xy + vec2(0.0, 0.55))) * (0.75 + 0.5 * cav) * (1.0 - 0.55 * veins) * throat * beat;
+		float through = sac * smoothstep(0.35, -0.55, q.y) * smoothstep(1.0, 0.1, length(q.xy + vec2(0.0, 0.55))) * (0.75 + 0.5 * cav) * (1.0 - 0.22 * veins) * throat * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
-		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.85;
+		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.42;
 	}
 	float seam = 0.0;
 	if (embers > 0.0) {

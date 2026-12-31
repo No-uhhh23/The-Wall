@@ -76,17 +76,19 @@ void fragment() {
 	vec3 chips = textureGrad(rock_paint, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).rgb / vec3(0.227, 0.199, 0.181);
 	stone *= mix(vec3(1.0), scan, 0.75) * mix(vec3(1.0), chips, 0.6);
 	vec2 rough_ = (textureGrad(rock_relief, vec3(lies, 0.0), lx, ly).xy - 0.5) * vec2(2.0, -2.0) + 0.6 * (textureGrad(rock_relief, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).xy - 0.5) * vec2(2.0, -2.0);
+	vec3 close_ = textureGrad(rock_paint, vec3(lies * 6.3, 1.0), lx * 6.3, ly * 6.3).rgb / vec3(0.227, 0.199, 0.181);
+	stone *= mix(vec3(1.0), close_, 0.55);      // grain a hand wide, for the flags at one's feet
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
 	stone = mix(stone, mix(vec3(0.045, 0.06, 0.05), vec3(0.11, 0.14, 0.085), fine), smoothstep(0.07, 0.0, f.x + (fine - 0.5) * 0.06) * 0.85);      // moss in the joints
 	float pool = sn_fbm(p * 0.6 + 12.0) - h * 1.6 - 0.05 * f.y;
-	float wet = smoothstep(0.508, 0.562, pool + (scan.r - 1.0) * 0.012);      // rain stands in the hollows, with a damp edge
+	float wet = smoothstep(0.500, 0.580, pool + (fine - 0.5) * 0.05);      // rain stands in the hollows, with a damp edge
 	stone *= mix(1.0, 0.42, smoothstep(0.42, 0.52, pool));
 	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
 	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
-	ROUGHNESS = mix(mix(0.95, 0.62, smoothstep(0.45, 0.515, pool)), 0.05, wet);
-	SPECULAR = mix(0.12, 0.8, wet);
+	ROUGHNESS = mix(0.95, 0.05, smoothstep(0.55, 0.95, wet));
+	SPECULAR = mix(0.04, 0.8, smoothstep(0.55, 0.95, wet));
 	EMISSION = colour * (cut * cut + 0.10 * smoothstep(1.4, 0.0, abs(length(p - vec2(-1.44, 2.20)) - 1.78))) * broken * pulse * strength * step(-0.45, at.y);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	if (she.w > 0.0 && wet > 0.01) {

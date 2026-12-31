@@ -587,12 +587,16 @@ void fragment() {
 			result.albedo *= 1.0 - (0.30 * lee - 0.05 * ridge) * drift_ * broken * vec3(1.0, 0.72, 0.42);
 		}
 		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
-		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * smoothstep(0.55, 0.64, nm.g * 0.42 + nb.r * 0.48 + nf.g * 0.10 + (nf.b - 0.5) * 0.10) * (1.0 - smoothstep(150.0, 360.0, dist));
+		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * (1.0 - smoothstep(150.0, 360.0, dist));
+		float swept_ = nm.g * 0.46 + nb.r * 0.52 + (nf.g - 0.5) * 0.035;
+		result.albedo = mix(result.albedo, vec3(0.93, 0.95, 1.0), ice * smoothstep(0.535, 0.555, swept_) * 0.6);      // the snow's lip stands bright over it
+		float under_lip = smoothstep(0.590, 0.562, swept_);
+		ice *= smoothstep(0.556, 0.564, swept_);
 		if (ice > 0.01) {
 			float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.08), abs(nm.b - 0.5 + (nf.b - 0.5) * 0.10));
 			float vein = smoothstep(0.009, 0.001, split) * smoothstep(0.35, 0.65, nf.r + (nm.g - 0.5) * 0.6);
 			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.55 + 0.22 * smoothstep(0.06, 0.0, split) + 0.18 * smoothstep(0.55, 0.75, nf.b)), ice);
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.55 + 0.22 * smoothstep(0.06, 0.0, split)) * (1.0 - 0.60 * under_lip), ice);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			wet = max(wet, ice * 0.80);
 		}
@@ -616,6 +620,26 @@ void fragment() {
 		Surf earth = ground_layer(L_DIRT, lay_a, lay_b, over, wn, kg, kf, detail, far);
 		earth.albedo *= mix(vec3(1.0), earth_of(wb, wc), clamp(wc.w + wb.x, 0.0, 1.0));      // dark country: a dark road
 		result = trail_blend(result, earth, trail, p, detail, far);
+		float laid = smoothstep(0.35, 0.75, trail.x) * smoothstep(0.5, 0.9, first) * (1.0 - rockiness) * (1.0 - smoothstep(45.0, 85.0, dist));
+		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
+			vec2 g2 = p.xz * 1.55 + (nf.rg - 0.5) * 0.35;
+			vec2 cell = floor(g2);
+			float d1 = 9.0; float d2 = 9.0; vec2 who = vec2(0.0); vec2 to1 = vec2(0.0);
+			for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+				vec2 c0 = cell + vec2(float(i), float(j));
+				vec2 h2 = fract(sin(vec2(dot(c0, vec2(127.1, 311.7)), dot(c0, vec2(269.5, 183.3)))) * 43758.5453);
+				vec2 v = c0 + 0.18 + 0.64 * h2 - g2;
+				float d = dot(v, v);
+				if (d < d1) { d2 = d1; d1 = d; who = h2; to1 = v; } else if (d < d2) d2 = d;
+			}
+			float rim_ = sqrt(d2) - sqrt(d1);
+			float stone_ = smoothstep(0.05, 0.17, rim_ + (nf.b - 0.5) * 0.12) * step(0.20, who.x + (nm.g - 0.5) * 0.5) * laid;
+			float seam_ = smoothstep(0.20, 0.03, rim_) * laid;
+			vec3 slab = mix(vec3(0.17, 0.155, 0.17), vec3(0.34, 0.30, 0.30), who.y) * (0.72 + 0.56 * nf.g);
+			result.albedo = mix(result.albedo, mix(result.albedo * 0.45, vec3(0.07, 0.095, 0.05), smoothstep(0.42, 0.62, nm.b)), seam_ * 0.75);
+			result.albedo = mix(result.albedo, slab, stone_ * 0.88);
+			result.n = normalize(result.n - vec3(to1.x, 0.0, to1.y) * smoothstep(0.24, 0.05, rim_) * stone_ * 0.9 + vec3(who.x - 0.5, 0.0, who.y - 0.5) * 0.16 * stone_);
+		}
 	}
 
 	// Large-scale tonal variation, so a whole valley is never one swatch.

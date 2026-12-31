@@ -36,7 +36,7 @@ void fragment() {
 	float swell = off * 1.5 - TIME * 2.2 + (sn_noise(w * 0.35) - 0.5) * 5.0;
 	float rings = pow(0.5 + 0.5 * sin(swell), 7.0) * smoothstep(34.0, 6.0, off) * smoothstep(0.30, 0.62, sn_noise(w * 0.8 + vec2(TIME * 0.15, 0.0)));
 	n = normalize(n + vec3(cos(swell) * 0.10, 0.0, cos(swell) * 0.10) * smoothstep(30.0, 4.0, off));
-	vec3 light = vec3(0.75, 0.88, 1.0) * (froth * 0.85 + rings * 0.62) + colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.07 + thread * 0.55 * (0.4 + near) + shore * 0.30);
+	vec3 light = vec3(0.75, 0.88, 1.0) * (froth * 0.85 + rings * 0.62) + colour * (0.045 * smoothstep(0.75, 0.2, depth) + 0.02 + near * 0.07 + thread * 0.14 * (0.4 + near) + shore * 0.30);
 	if (she.w > 0.0) {      // her, the light she pours, upside down in the ripples
 		vec3 view = normalize(here - CAMERA_POSITION_WORLD);
 		vec3 up = reflect(view, n);
