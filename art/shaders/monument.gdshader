@@ -52,13 +52,18 @@ void fragment() {
 	w /= w.x + w.y + w.z;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(mix(30.0, 60.0, weathered), mix(90.0, 190.0, weathered), dist);
+	// What is finer than a few pixels is left out: up on a giant it only broke her face up into blocks.
+	float px = max(length(dFdx(v_o)), length(dFdy(v_o)));
+	float see_fine = smoothstep(0.070, 0.020, px);      // details of 0.2 m
+	float see_cut = smoothstep(0.20, 0.050, px);        // of 0.6 m
+	float see_mid = smoothstep(0.45, 0.12, px);         // of 1.2 m
 	float broad = tri(v_o * 0.17, w);
 	float mid = tri(v_o * 0.8 + 4.0, w);
-	float fine = near > 0.0 ? tri(v_o * 5.0, w) : 0.5;
-	float grit = near > 0.0 ? tri(v_o * 17.0, w) : 0.5;
+	float fine = near * see_fine > 0.0 ? mix(0.5, tri(v_o * 5.0, w), see_fine) : 0.5;
+	float grit = near * see_fine > 0.0 ? mix(0.5, tri(v_o * 17.0, w), smoothstep(0.020, 0.006, px)) : 0.5;
 	float cav = COLOR.r;
 	float line = abs(tri(v_o * vec3(0.5, 0.22, 0.5) + 20.0 + fine * 0.05, w) - 0.5);
-	float chisel = weathered > 0.0 ? abs(tri(v_o * vec3(1.7, 0.5, 1.7) + 7.0, w) - 0.5) * 2.0 : 0.0;
+	float chisel = weathered > 0.0 ? mix(0.35, abs(tri(v_o * vec3(1.7, 0.5, 1.7) + 7.0, w) - 0.5) * 2.0, see_cut) : 0.0;
 	float crack = (1.0 - smoothstep(0.0, 0.022, line)) * smoothstep(0.45, 0.62, broad) * cracked;
 
 	// Stone: soft and hard beds, lying level however the piece leans.
@@ -103,7 +108,7 @@ void fragment() {
 	}
 	if (weathered > 0.0) {
 		// Rain has run down it for an age: dark streaks under every ledge, pale where it washed clean.
-		float run = sn_noise(vec2((v_o.x + v_o.z * 0.8) * 1.9, v_w.y * 0.09)) * 0.65 + sn_noise(vec2((v_o.x - v_o.z) * 5.3, v_w.y * 0.16)) * 0.35;
+		float run = sn_noise(vec2((v_o.x + v_o.z * 0.8) * 1.9, v_w.y * 0.09)) * 0.65 + mix(0.5, sn_noise(vec2((v_o.x - v_o.z) * 5.3, v_w.y * 0.16)), see_fine) * 0.35;
 		c *= mix(1.0, mix(0.70, 1.15, smoothstep(0.30, 0.68, run)), weathered * (1.0 - abs(n.y)));
 		c *= mix(1.0, 0.86 + 0.26 * chisel, weathered);
 		c *= mix(1.0, smoothstep(0.05, 0.75, cav) * 0.75 + 0.42, weathered);
@@ -172,7 +177,9 @@ void fragment() {
 		float lip = smoothstep(0.80, 0.97, in_);                             // the bed above overhangs
 		float under = 1.0 - smoothstep(0.0, 0.22 + 0.25 * each, in_);
 		float thin = smoothstep(0.30, 0.70, sn_noise(vec2(bent * 1.7, (v_o.x + v_o.z) * 0.05)));
-		ledge = (lip * 0.8 - under * 0.4 + thin * 0.35) * side * cliff;
+		float joint = 1.0 - smoothstep(0.0, 0.035, abs(sn_noise(vec2((v_o.x + v_o.z) * 0.16 + each * 9.0, floor(a) * 3.1)) - 0.5));      // upright cracks, bed by bed
+		ledge = (lip * 0.8 - under * 0.4 + thin * 0.35 - joint * 0.7) * side * cliff;
+		ALBEDO *= 1.0 - joint * side * cliff * 0.55;
 		ALBEDO *= mix(1.0, (0.62 + 0.75 * each) * (0.80 + 0.35 * thin) * (1.0 - under * 0.45), side * cliff);
 		ALBEDO = mix(ALBEDO, dust * 0.9, lip * side * cliff * 0.35);
 		float moss = smoothstep(0.52, 0.66, broad * 0.4 + mid * 0.4 + fine * 0.2 + n.y * 0.22 + lip * 0.12);
@@ -185,11 +192,15 @@ void fragment() {
 		float home = step(0.60, sn_noise(id * 0.21 + 4.0)) * step(0.60, sn_noise(id * 7.7 + 2.0)) * smoothstep(0.92, 0.99, side);
 		float arch = max(abs(at_.x) - 0.42, max(-at_.y - 0.8, length(vec2(at_.x, max(at_.y - 0.3, 0.0))) - 0.42));
 		float open_ = (1.0 - smoothstep(0.0, 0.08, arch)) * home * cliff;
+		float lit_ = step(0.52, sn_noise(id * 13.3 + 5.0));
+		float frame = smoothstep(0.34, 0.26, arch) * (1.0 - smoothstep(0.08, 0.0, arch)) * home * cliff;
+		ALBEDO = mix(ALBEDO, base * 1.25, frame * 0.8);
+		EMISSION += vec3(1.0, 0.45, 0.14) * exp(-max(arch, 0.0) * 1.9) * home * cliff * lit_ * 0.16;      // its lamp warms the rock round it
 		ALBEDO = mix(ALBEDO, vec3(0.012), open_);
-		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * step(0.52, sn_noise(id * 13.3 + 5.0)) * (0.55 + 0.45 * smoothstep(0.6, -0.8, at_.y)) * 1.5;
+		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 + mid * 0.35 - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float h = ledge * 1.6 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
 	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

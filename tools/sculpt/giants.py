@@ -108,4 +108,22 @@ def forge_king(h=.0085):
     return mesh(a, h, (-.86, -.18, -.52), (.86, 1.98, .96), relief, soft=.45)
 
 
+def crag(seed, h=.034):
+    """A block come down from a cliff: broken along flat faces, its edges chipped, cracks running in. Radius about one."""
+    rng = np.random.default_rng(seed); ax = [np.arange(-1.3, 1.3 + h, h)] * 3
+    X, Y, Z = grid(ax); F = np.full(X.shape, -9.); n = noise(ax, 1.6, seed, 3); fine = noise(ax, 6., seed + 1, 2)
+    for i in range(13):
+        d = rng.normal(size=3) * (1., .8, 1.); d /= np.linalg.norm(d); r = rng.uniform(.62, .98) * (.72 if abs(d[1]) > .6 else 1.)
+        F = np.maximum(F, X * d[0] + Y * d[1] + Z * d[2] - r + n * .05)
+    t = rng.normal(size=3) * (1., .3, 1.); t /= np.linalg.norm(t); q = X * t[0] + Y * t[1] + Z * t[2]
+    F = F + np.clip(.05 - np.abs(q * .7 + n * .16 - .1), 0, .05) * 2.4                                    # split nearly through
+    F = F + np.clip(.035 - np.abs(noise(ax, 1.5, seed + 3, 3)), 0, .035) * 1.6 + np.maximum(np.abs(np.sin((Y + X * .25) * 11 + n * 5)) - .80, 0) * .10 + fine * .016
+    F = F + np.clip(noise(ax, 3.0, seed + 5, 2) - .35, 0, .3) * .30
+    F = nd.gaussian_filter(F, .5); V, I = nets(F)
+    G = [nd.sobel(F, i) for i in range(3)]; N = np.stack([nd.map_coordinates(g, V.T, order=1) for g in G], 1); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    P = V * h - 1.3; blur = nd.gaussian_filter(F, 3.0); cav = np.clip(.62 + (nd.map_coordinates(F, V.T, order=1) - nd.map_coordinates(blur, V.T, order=1)) * -4.5, 0, 1)
+    return P, N, I, cav
+
+
+ALL.update({"crag%d" % k: ((lambda k: lambda: crag(31 + k * 7))(k), 6000, 160) for k in range(3)})
 ALL.update({"forge_king": (forge_king, 95000, 5200)})

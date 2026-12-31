@@ -386,7 +386,7 @@ static func _material(what: String, region: String) -> Material:
 	if what == "scree":      # what has come down from the cliffs, cracked and crusted over
 		if not _stones.has("scree"):
 			var fallen: ShaderMaterial = stone("shimmer").duplicate()
-			for k: Array in [["base", Color(0.40, 0.38, 0.42)], ["band", Color(0.30, 0.28, 0.33)], ["dust", Color(0.27, 0.31, 0.29)], ["dust_amount", 0.5], ["bed_size", 2.5], ["buried", 0.5], ["lichen", 0.7], ["weathered", 0.5]]:
+			for k: Array in [["base", Color(0.40, 0.38, 0.42)], ["band", Color(0.30, 0.28, 0.33)], ["dust", Color(0.27, 0.31, 0.29)], ["dust_amount", 0.5], ["bed_size", 2.5], ["buried", 0.5], ["lichen", 0.15], ["weathered", 0.5]]:
 				fallen.set_shader_parameter(k[0], k[1])
 			_stones["scree"] = fallen
 		return _stones["scree"]
@@ -476,6 +476,8 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		mi.mesh = got[0]
 		mi.material_override = _material(p[0], region)
 		mi.transform = p[1]
+		if p[0] == "wonder_weeper":      # (_pour_river: ShadowOfHer)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = SEEN if (p[1] as Transform3D).basis.x.length() > 6.0 else 650.0 if (p[1] as Transform3D).basis.x.length() > 1.6 else 260.0
 		add_child(mi, true)
 		var glow: Array = GLOWS.get(region, {}).get(p[0], [])
@@ -501,7 +503,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 				if long < 9.0:
 					_gleam(Vector3(mi.position.x, foot + 0.6, mi.position.z), mi.scale.x * 2.2, glow[2], 0.7)
 			if p[0] == "wonder_weeper":
-				g.set_shader_parameter("rays", 0.85)
+				g.set_shader_parameter("rays", 0.8)
 			if p[0] == "wonder_sky_stone":      # thin and broad ones, breaking up on the way down
 				g.shader = preload("res://art/shaders/light_fall.gdshader")
 				g.set_shader_parameter("thin", 1.0)
@@ -615,7 +617,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	_lanterns(gen)
 	for l: Array in [[126.0, 78.0, -52.0, 95.0], [104.0, 74.0, 104.0, 85.0]]:      # the lights in the sky touch the cliffs at night
 		var sky := OmniLight3D.new()
-		sky.light_color = Color(0.40, 0.95, 0.78)
+		sky.light_color = Color(0.36, 0.74, 0.92)
 		sky.omni_range = l[3]
 		sky.omni_attenuation = 0.6
 		sky.light_specular = 0.1
@@ -623,7 +625,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		sky.distance_fade_begin = 260.0
 		sky.position = gen.arrivals[&"glasswind_steppe"][0] + Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])) * Vector3(l[2], l[1], -float(l[0]))
 		add_child(sky)
-		_by_hour.append([sky, 0.0, 6.5])
+		_by_hour.append([sky, 0.0, 3.6])
 	_shingle(line, gen)
 	_silver_sea(gen)
 	for i in line.size():
@@ -663,6 +665,15 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	look.material_override = _material("wonder_weeper", "shimmer")
 	look.transform = she
 	add_child(look)
+	# The low sun runs along her: her own shadow on herself came out in blocks. A leaner figure inside her throws it instead.
+	var core := MeshInstance3D.new()
+	core.name = "ShadowOfHer"
+	core.mesh = load(DIR % "wonder_weeper")
+	core.transform = she * Transform3D(Basis.from_scale(Vector3(0.86, 0.985, 0.80)), Vector3(0, 0, 0.012))
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	core.visibility_range_end = 900.0
+	add_child(core)
+	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The fall: three sheets of it, spreading as they drop.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -725,7 +736,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	for q: Array in [[0.0, 0.10, -0.70, 0.42, 0.85], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
-	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0, 1.22, -0.75), 0.9, 4.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
+	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0, 1.22, -0.75), 0.9, 4.0, COLOUR], [Vector3(0.05, 0.55, -1.25), 1.5, 5.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
 		var lamp := OmniLight3D.new()
 		lamp.position = she * (l[0] as Vector3)
 		lamp.omni_range = float(l[1]) * size
@@ -948,7 +959,7 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 	rng.seed = 7
 	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
-	var lots: Array[Array] = [[], [], [], [], []]
+	var lots: Array[Array] = [[], [], [], [], [], [], [], []]
 	for i in 1000:
 		var q: Vector3
 		var size := 0.10 + 0.55 * pow(rng.randf(), 3.5)
@@ -980,7 +991,7 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 			size *= 1.8
 		q.y = gen.drawn_height_at(q.x, q.z) - size * 0.2
 		var b := Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
-		lots[rng.randi() % 5].append(Transform3D(b.scaled_local(Vector3.ONE * size), q))
+		lots[rng.randi() % 5 if size < 0.55 else 5 + rng.randi() % 3].append(Transform3D(b.scaled_local(Vector3.ONE * size * (1.0 if size < 0.55 else 1.15)), q))
 	var steps: Array[Vector3] = [Vector3(38.6, 9.4, 1.0), Vector3(40.6, 10.0, 1.15), Vector3(42.7, 9.4, 1.0), Vector3(44.8, 10.1, 1.2), Vector3(46.8, 9.6, 1.0),
 		Vector3(61.6, 9.8, 1.0), Vector3(63.7, 9.2, 1.2), Vector3(65.9, 9.9, 1.05), Vector3(68.0, 9.2, 1.2), Vector3(70.1, 9.8, 1.0)]      # flat stones where one crosses
 	var slabs: Array[Vector3] = []
@@ -995,18 +1006,20 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		var q := at + face * Vector3(steps[i].y, 0, -steps[i].x)
 		q.y = maxf(gen.LIGHT_LEVEL, gen.drawn_height_at(q.x, q.z)) - 0.10
 		lots[i % 5].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(steps[i].z, 0.42, steps[i].z)), q))
-	for k in 5:
+	for k in 8:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), _material("scree", "shimmer"))
+		mm.mesh = load(DIR % ("wonder_crag%d" % (k - 5))) if k > 4 else BeyondRocks.boulder(900 + k, k % BeyondRocks.Cut.size(), _material("scree", "shimmer"))
 		mm.instance_count = lots[k].size()
 		for i in lots[k].size():
 			mm.set_instance_transform(i, lots[k][i])
 			var b: Basis = (lots[k][i] as Transform3D).basis
-			if b.x.length() > b.y.length() * 1.5:      # the flat ones carry one over
+			if b.x.length() > b.y.length() * 1.5 or k > 4:      # the flat ones carry one over
 				_solid.append_array((lots[k][i] as Transform3D) * mm.mesh.get_faces())
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Shingle%d" % k
+		if k > 4:
+			mi.material_override = _material("scree", "shimmer")
 		mi.multimesh = mm
 		mi.visibility_range_end = 150.0
 		add_child(mi)
