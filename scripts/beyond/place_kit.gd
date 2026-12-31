@@ -670,7 +670,7 @@ func finish(root: Node3D) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Rocks"
 		mi.mesh = m[0]
-		mi.material_override = BeyondRocks.material("boulder")
+		mi.material_override = BeyondRocks.material("boulder_bare")
 		mi.visibility_range_end = FAR_RANGE
 		root.add_child(mi)
 	for c: Array in crystals:

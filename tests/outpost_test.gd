@@ -31,7 +31,7 @@ func _initialize() -> void:
 	# four doorways (front to back) through the cavern's halls and tunnels.
 	var cave: WallCavern = outpost.get_node("Cavern")
 	var trail: PackedVector2Array = outpost._paths[0]
-	p.global_position = Vector3(trail[0].x, 1.0, trail[0].y)
+	p.global_position = Vector3(trail[0].x, Rise.at(trail[0].y) + 1.0, trail[0].y)
 	p.velocity = Vector3.ZERO
 	await _frames(5)
 	var route := PackedVector3Array()

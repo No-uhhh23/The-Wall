@@ -125,6 +125,7 @@ func _case(p: Node3D, boss: bool, scale: float, px: Vector2i, who := "") -> void
 		if skills:
 			var d: Control = skills._draw
 			all["ability slots"] = Rect2(d.global_position + Vector2(20, 22), Vector2(d.size.x - 40, 58))
+			all["quick slot"] = Rect2(skills.quick.global_position - Vector2(0, 18), Vector2(58, 76))
 			all["experience"] = skills._xp.get_global_rect()
 		var k := 0
 		for r: Rect2 in Notices.taken():

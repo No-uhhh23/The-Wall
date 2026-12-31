@@ -28,6 +28,33 @@ func _shot(name: String) -> void:
 	root.disable_3d = true
 
 
+## Locked gates are nowhere; the way home has the name of the nearest unlocked one.
+func _gate_names(hud: EssentialsHud) -> void:
+	GateLocks.mark(&"stonehorn_rise", "open")
+	GateLocks.mark(&"verdant_gate", "found")      # seen, still sealed
+	GateLocks.mark(&"frostpeak_ledge", "broken")  # its wardens beaten, not walked through
+	var menu: GameMenu = current_scene.find_children("*", "GameMenu", true, false)[0]
+	for want: Array in [[&"stonehorn_rise", &"verdant_gate"], [&"glasswind_steppe", &"frostpeak_ledge"]]:
+		var near := current_scene.get_node("Spawns/" + String(want[1])) as Node3D      # stand at the locked gate
+		hud.player.global_position = near.global_position + Vector3(0, 2, 0)
+		hud._scan()
+		hud.minimap.rescan()
+		var home: Array = hud._markers.filter(func(m: Dictionary) -> bool: return m.kind == "home")
+		ok(home.size() == 1 and home[0].label == GateLocks.title(want[0]), "at %s the compass names %s: %s" % [want[1], want[0], home.map(func(m: Dictionary) -> String: return m.label)])
+		ok(hud.minimap.gates().size() == 2 and hud.minimap.gates().filter(func(g: Dictionary) -> bool: return g.kind == "home").size() == 1, "the minimap has the two open gates, one of them the way home")
+		menu.open("map")
+		var tab: Node = menu.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.get_script() == load("res://scripts/ui/menus/tabs/map_tab.gd"))[0]
+		for i in 600:
+			await process_frame
+			if tab._view.texture:
+				break
+		var pins: Array = tab._view.pins.filter(func(q: Dictionary) -> bool: return q.kind == "spawn")
+		ok(pins.size() == 2 and pins.filter(func(q: Dictionary) -> bool: return q.home).map(func(q: Dictionary) -> String: return q.name) == [GateLocks.title(want[0])], "the map shows only open gates, nearest %s: %s" % [want[0], pins])
+		await _shot("map_" + String(want[1]))
+		menu.close()
+		await process_frame
+
+
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var beyond := args[0] == "beyond"
@@ -59,8 +86,8 @@ func _run() -> void:
 	ok(map.visible, "it shows in play")
 	var known := 0
 	for k: StringName in BeyondTravel.SPAWNS:
-		known += int(GateLocks.is_known(k))
-	ok(known < 16 and map.gates().size() == known, "only found gates are on it (%d of %d)" % [map.gates().size(), BeyondTravel.SPAWNS.size()])
+		known += int(GateLocks.is_open(k))
+	ok(known < 16 and map.gates().size() == known, "only unlocked gates are on it (%d of %d)" % [map.gates().size(), BeyondTravel.SPAWNS.size()])
 	for p: Control in get_nodes_in_group(Minimap.GROUP):
 		ok(not p.get_global_rect().intersects(map.get_global_rect()), "%s keeps clear of the minimap" % p)
 	# A marker straight ahead of the camera sits straight up on the map.
@@ -79,6 +106,8 @@ func _run() -> void:
 		ctl._yaw = spots[s][1]
 		map.refresh(10.0)
 		await _shot(("beyond_" if beyond else "town_") + s)
+	if beyond:
+		await _gate_names(hud)
 	EssentialsSettings.set_value("minimap", false)
 	await process_frame
 	await process_frame

@@ -25,6 +25,7 @@ uniform vec4 joint_color : source_color = vec4(0.25, 0.22, 0.17, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.26, 0.33, 0.17, 1.0);
 
 #define TOON_NO_RIM
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;

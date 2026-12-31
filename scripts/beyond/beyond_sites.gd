@@ -455,8 +455,10 @@ func _geode() -> void:
 	# one of the great ones came down across the floor and broke in three
 	for q: Array in [[Vector3(-14.0, 0, 6.5), 1.5, 10.0], [Vector3(-3.6, 0, 9.8), 1.35, 7.0], [Vector3(4.6, 0, 12.6), 1.1, 6.5]]:
 		var at: Vector3 = q[0]
-		at.y = _ground(at.x, at.z) + float(q[1]) * 0.55
-		_crystal(at, Vector3(1.0, rng.randf_range(-0.04, 0.10), 0.32), q[1], q[2], "prism_teal")
+		var to: Vector3 = at + Vector3(1.0, 0, 0.32).normalized() * float(q[2])      # it lies along the ground, both ends on it
+		at.y = _ground(at.x, at.z) + float(q[1]) * 0.35
+		to.y = _ground(to.x, to.z) + float(q[1]) * 0.35
+		_crystal(at, to - at, q[1], q[2], "prism_teal")
 	_lights.append([Vector3(0, 6.0, 0), Color(0.84, 0.76, 0.92), 22.0])
 	_lights.append([Vector3(0, 20.0, 0), Color(0.72, 0.86, 0.86), 22.0])
 
@@ -755,7 +757,7 @@ func _giants_stair() -> void:
 		await Pace.rest("site: giants_stair")
 		var stair := MeshInstance3D.new()
 		stair.name = "Columns"
-		stair.mesh = c.commit(BeyondRocks.material("basalt"), true)
+		stair.mesh = c.commit(BeyondRocks.material("basalt_bare"), true)
 		root.add_child(stair)
 	# earth has blown into the steps: fern, heather and a few bent trees hold on up there
 	var green := []

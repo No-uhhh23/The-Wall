@@ -54,7 +54,7 @@ static var _files := {}      # kept, so that the next time costs nothing
 ## Reads and sews what they wear on other threads; built without it, the first one stopped the picture for 57 ms.
 static func read_ahead(tree: SceneTree) -> void:
 	var people := CharacterLook.PEOPLE
-	var need := [people + "body_female.res", people + "head_female.res", LOCKS, Wonder.DIR % "lantern", people + "patterns.res"]
+	var need := [people + "body_female.res", people + "head_female.res", LOCKS, Wonder.DIR % "lantern", people + "patterns.res", people + "fabrics.res"]
 	for slot: String in CharacterLook.GARB_SLOTS:
 		need.append(people + ("folk_%s_female.res" if slot in ["legs", "feet"] else "folk_coat_%s_female.res") % slot)
 	need = need.filter(func(p: String) -> bool: return not _files.has(p) and ResourceLoader.exists(p))

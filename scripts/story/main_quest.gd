@@ -349,13 +349,7 @@ static func sigil_item() -> StringName:
 
 ## The shaft (by name) whose spawn is the given one.
 static func shaft_for(spawn: StringName) -> String:
-	var keys: Array = BeyondTravel.SPAWNS.keys()
-	keys.sort_custom(func(a, b) -> bool:
-		return (BeyondTravel.SPAWNS[a]["xz"] as Vector2).x < (BeyondTravel.SPAWNS[b]["xz"] as Vector2).x)
-	var i := keys.find(spawn)
-	if i < 0 or i >= OutpostBuilder.SHAFT_NAMES.size():
-		return "any shaft"
-	return OutpostBuilder.SHAFT_NAMES[i]
+	return OutpostBuilder.shaft_name_of(spawn)
 
 
 ## The spawn nearest a point in the land beyond (which shaft to recommend).

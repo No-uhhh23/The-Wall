@@ -133,6 +133,7 @@ class Heading extends Button:
 				c.queue_free()
 			for it: Dictionary in best:
 				var g := ItemGlyph.new()
+				g.pips = false      # a glimpse of what lies in the pile
 				g.item = it
 				g.size = Vector2(26, 26)
 				g.mouse_filter = Control.MOUSE_FILTER_IGNORE

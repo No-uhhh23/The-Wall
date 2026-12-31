@@ -745,6 +745,7 @@ func _build_fx() -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 6.0
 		p.max_distance = 45.0
+		p.attenuation_filter_db = -8.0
 		p.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
 		add_child(p)
 		_voices.append(p)
@@ -848,6 +849,8 @@ func _say(sound: String, w: Wader, db: float) -> void:
 		if w.cur.distance_squared_to(_eye) > 30.0 * 30.0:
 			return
 		db -= 5.0
+	if sound in ["step", "wade"]:
+		db -= 8.0      # with the dry steps (Footsteps.LEVEL)
 	_voice(sound, _on(w.cur, w.level), db, 0.8 if w.radius > 0.55 else 1.0)
 
 

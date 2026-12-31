@@ -211,7 +211,7 @@ func _make_side_chests() -> void:
 	var tier := clampi(int(def.tier) - 1, 2, 4)
 	for xf: Transform3D in anchors.side_chests:
 		var g := global_transform * xf
-		LootCache.spawn(self, g.origin, String(def.theme), tier, g.basis.get_euler().y)
+		LootCache.spawn(self, g.origin, String(def.theme), tier, g.basis.get_euler().y).keep_facing = true
 
 
 func _is_empty() -> bool:

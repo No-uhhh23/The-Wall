@@ -24,7 +24,7 @@ const STREAM_DEPTH := 1.4
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const CHUNK := 32   # metres per piece of ground, each with its own fineness
 const JOINED := 3   # so many of them each way are drawn as one mesh (all the ground is only 200,000 triangles)
-const WATER_Y := -0.45
+const WATER_Y := -0.45      # the stream's level south of the plaza; above that see water_y()
 
 var flat := PackedFloat32Array()
 var paint := PackedByteArray()      # RGBA8
@@ -32,6 +32,9 @@ var carve := PackedFloat32Array()   # 0..1 stream carve
 var lvl := PackedFloat32Array()     # street level per cell (ramps and building pads)
 var hgt := PackedFloat32Array()     # final height per cell, filled by finish()
 var before: Array = []              # [flat, hgt] as they were without the manors' plots (level_plots)
+var unclimbed := PackedFloat32Array() # hgt as it was before the land climbed to the Wall: what grows where was diced on it (no_climb)
+var climbs := true
+var stream := PackedVector2Array()  # its middle, from the spring down (set before finish())
 var _pads: Array = []               # [center, half, yaw, level, feather, yields]
 var _noise := FastNoiseLite.new()
 var _fine_chunks := {}              # chunk start -> does it use the 1 m grid?
@@ -132,6 +135,53 @@ func _apply_pads() -> void:
 							lvl[k] = lerpf(lvl[k], pd[3], 1.0 - smoothstep(0.0, feather, d))
 
 
+## Coming down off the climb the brook takes one height from bank to bank, so
+## the water never leans sideways over the hillside.
+func _level_stream() -> void:
+	const REACH := 7.0
+	for q in stream.size():
+		var p := stream[q]
+		if p.y > Rise.Z_START + REACH:
+			break
+		for j in range(maxi(0, int(p.y - 1.0 - Z0)), mini(SZ - 1, int(p.y + 2.0 - Z0)) + 1):
+			for i in range(maxi(0, int(p.x - REACH - 2.0 - X0)), mini(SX - 1, int(p.x + REACH + 2.0 - X0)) + 1):
+				_stream_cells[j * SX + i] = true
+	for k: int in _stream_cells:
+		var x := X0 + k % SX
+		var z := Z0 + k / SX
+		var near := _on_stream(x, z)
+		var f := 1.0 - smoothstep(3.6, REACH, near.x)
+		if f > 0.0 and flat[k] > 0.0:
+			lvl[k] = lerpf(lvl[k], near.y, f)
+	_stream_cells.clear()
+
+
+var _stream_cells := {}
+
+
+## [how far the middle of the stream is, the lie of the land where it is nearest]
+func _on_stream(x: float, z: float) -> Vector2:
+	var at := Vector2(x, z)
+	var best := INF
+	var where := at
+	for i in stream.size() - 1:
+		if absf(stream[i].y - z) > 12.0:
+			continue
+		var c := Geometry2D.get_closest_point_to_segment(at, stream[i], stream[i + 1])
+		var d := c.distance_squared_to(at)
+		if d < best:
+			best = d
+			where = c
+	return Vector2(sqrt(best), Rise.brook(where.y))
+
+
+## How high the stream stands at a spot on or beside it.
+func water_y(x: float, z: float) -> float:
+	if z > Rise.Z_START + 12.0 or stream.is_empty():
+		return WATER_Y
+	return WATER_Y + _on_stream(x, z).y
+
+
 ## Bakes the height grid once every road, pad and stream cell is stamped.
 func finish() -> void:
 	lvl.resize(SX * SZ)
@@ -139,7 +189,9 @@ func finish() -> void:
 	for j in SZ:
 		for i in SX:
 			if flat[j * SX + i] > 0.0:
-				lvl[j * SX + i] = Levels.smooth(X0 + i, Z0 + j)
+				lvl[j * SX + i] = Levels.smooth(X0 + i, Z0 + j, climbs)
+	if climbs:
+		_level_stream()
 	_apply_pads()
 	for j in SZ:
 		var z := Z0 + j
@@ -149,13 +201,16 @@ func finish() -> void:
 			var f := flat[k]
 			var h := lvl[k] * f
 			if f < 1.0:
-				h += (Levels.sharp(x, z) + hills(x, z)) * (1.0 - f)
+				h += (Levels.sharp(x, z, climbs) + hills(x, z)) * (1.0 - f)
+			if climbs and absf(x) > 240.0:      # it carries on into the land beyond the town without a step
+				h = lerpf(h, ReachShape.height(signf(x) * ReachShape.FROM, z), smoothstep(240.0, 270.5, absf(x)))
 			hgt[k] = h - Levels.pit(x, z) - carve[k] * STREAM_DEPTH
 
 
 ## Levels a plot for every manor (Homestead.PLOTS) after finish(): between the mean height of the land
 ## there and that of the street side, so the way in is never a climb.
 func level_plots() -> void:
+	_keep_unclimbed()
 	before = [flat.duplicate(), hgt.duplicate()]
 	for i in Homestead.PLOTS.size():
 		var at: Vector2 = Homestead.PLOTS[i].at
@@ -169,10 +224,46 @@ func level_plots() -> void:
 
 ## relief() and the flat mask at a point, as they were without the manors.
 func before_plots(x: float, z: float) -> Vector2:
-	var now := without_plots()
-	var out := Vector2(_cell(flat, x, z), relief(x, z))
-	with_plots(now)
+	return Vector2(_cell(before[0], x, z), old_relief(x, z))
+
+
+## The land once more without the climb, so that asking it leaves every tree south of it where it always stood.
+func _keep_unclimbed() -> void:
+	var now := hgt.duplicate()
+	var pads := _pads
+	climbs = false
+	_pads = pads.map(func(p: Array) -> Array:
+		var q := p.duplicate()
+		if p[0].y < Rise.Z_START and p[3] > 0.0:      # the pad's own height before: what the climb added is taken off
+			q[3] = _under_climb(p[3], p[0], p[1], p[2])
+		return q)
+	finish()
+	unclimbed = hgt
+	climbs = true
+	_pads = pads
+	hgt = now
+
+
+## A pad's level is the street's before its door, or the land's at its middle.
+func _under_climb(level: float, c: Vector2, half: Vector2, yaw: float) -> float:
+	var best := INF
+	var out := level
+	for k in 9:
+		var p := c + Vector2(0, k * 1.5 + (half.y if k else 0.0)).rotated(-yaw)
+		var off := absf(Levels.smooth(p.x, p.y) - level)
+		if off < best:
+			best = off
+			out = Levels.smooth(p.x, p.y, false)
 	return out
+
+
+## relief() before there were manors, and before the land climbed.
+func old_relief(x: float, z: float) -> float:
+	var now := hgt
+	hgt = unclimbed
+	var r := relief(x, z)
+	hgt = now
+	return r
 
 
 ## Puts back the land as it was before level_plots(), until with_plots(what this returns).
@@ -192,7 +283,7 @@ func with_plots(now: Array) -> void:
 func save_grids(path: String) -> void:
 	var f := FileAccess.open_compressed(path + ".part", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f:
-		f.store_var([flat, carve, paint, hgt, before])
+		f.store_var([flat, carve, paint, hgt, before, unclimbed])
 		f.close()
 		DirAccess.rename_absolute(path + ".part", path)      # whole, or not there
 
@@ -204,13 +295,14 @@ func load_grids(path: String) -> bool:
 	if f == null:
 		return false
 	var v = f.get_var()
-	if not (v is Array) or v.size() != 5 or not (v[3] is PackedFloat32Array) or v[3].size() != SX * SZ:
+	if not (v is Array) or v.size() != 6 or not (v[3] is PackedFloat32Array) or v[3].size() != SX * SZ:
 		return false
 	flat = v[0]
 	carve = v[1]
 	paint = v[2]
 	hgt = v[3]
 	before = v[4]
+	unclimbed = v[5]
 	return true
 
 
@@ -307,8 +399,8 @@ func _cell(grid: PackedFloat32Array, x: float, z: float) -> float:
 func hills(x: float, z: float) -> float:
 	var h := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 2.2
 	h += maxf(_noise.get_noise_2d(x * 2.3 + 100.0, z * 2.3) , 0.0) * 0.8
-	# rising toward the side ridges
-	h += smoothstep(205.0, 268.0, absf(x)) * 9.0
+	# rising a little on both sides, toward the open land
+	h += smoothstep(205.0, 268.0, absf(x)) * 9.0 * (1.0 if not climbs else 0.35)      # (the full height: what the trees were diced on)
 	# an old grassy knoll in the east
 	h += 4.0 * exp(-((x - 200.0) * (x - 200.0) + (z + 120.0) * (z + 120.0)) / 700.0)
 	# fade to 0 at the cliff lip and north of the ring road

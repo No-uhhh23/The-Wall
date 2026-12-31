@@ -248,6 +248,8 @@ var _astray := 0.0
 
 
 func _physics_process(delta: float) -> void:
+	if _stage in ["tour", "inn"]:
+		_keep_going(delta)
 	if _stage != "climb" or trail == null or not trail.is_built:
 		return
 	var p := player.global_position
@@ -400,8 +402,42 @@ func _dist_xz_y(a: Vector3, b: Vector3) -> float:
 
 
 func _wait_near(who: Node3D, dist: float) -> void:
+	_waits_by = who
 	while player.global_position.distance_to(who.global_position) > dist:
 		await get_tree().physics_frame
+	_waits_by = null
+
+
+var _waits_by: Node3D        # the one you are awaited beside
+var _idle := 0.0
+var _idle_at := Vector3.INF
+var _guide_carried := 0      # times it was needed (tests)
+const IDLE_MOST := 14.0          # seconds; his own ways round a wall take up to 7
+
+## The first evening must never stand still. When nobody talks, you are with him and he has not moved for a
+## while, he is put where he was going; and if you are under or over him, you are put beside him.
+func _keep_going(delta: float) -> void:
+	var at := hosts.guide.global_position if is_instance_valid(hosts.guide) else Vector3.INF
+	var who := _waits_by if is_instance_valid(_waits_by) else hosts.guide
+	if not at.is_finite() or not _stage in ["tour", "inn"] or hosts.dialogue.is_open or hosts._busy or at.distance_to(_idle_at) > 1.0 \
+			or GuideBrain._flat(player.global_position - who.global_position).length() > (6.0 if _waits_by else 10.0):
+		_idle = 0.0
+		_idle_at = at
+		return
+	_idle += delta
+	if _idle < IDLE_MOST:
+		return
+	_idle = 0.0
+	var g := hosts.brain_of(hosts.guide)
+	print("[intro] %s stood still at %s (awaited %s, walking %s to %s), you at %s" % [L.GUIDE, at, g.awaited, g._moving, g._final, player.global_position])
+	if g.awaited and _waits_by == null:
+		_guide_carried += 1
+		g.give_up()
+	elif _waits_by and player.global_position.distance_to(who.global_position) > 6.0:
+		_guide_carried += 1
+		var beside := player._free_ground(who.global_position + (who.global_basis.z * -1.6) + Vector3.UP * 0.3)
+		player.global_position = beside if beside.is_finite() else who.global_position + Vector3.UP * 0.5
+		player.velocity = Vector3.ZERO
 
 
 # ------------------------------------------------------------------- tour

@@ -12,8 +12,6 @@ shader_type spatial;
 // UV.y    height along the blade         NORMAL   direction of this edge
 // CUSTOM0 blade root x, z, half width, phase
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx, world_vertex_coords;
-// Marks its pixels, so the finishing pass draws no ink lines on it.
-stencil_mode write, compare_always, 2;
 
 #include "res://art/shaders/include/terrain_common.gdshaderinc"
 #include "res://art/shaders/include/trail_mask.gdshaderinc"
@@ -134,7 +132,7 @@ void fragment() {
 	AO = mix(0.45, 1.0, v_t);
 	AO_LIGHT_AFFECT = 0.4;
 	ROUGHNESS = 0.78;
-	SPECULAR = 0.25;
+	SPECULAR = 0.10;
 	BACKLIGHT = ALBEDO * leaf_glow * v_t;
 	if (v_wet > 0.0) {
 		ALBEDO *= mix(1.0, 0.8, v_wet);

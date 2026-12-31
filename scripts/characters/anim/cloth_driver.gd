@@ -201,7 +201,7 @@ func apply(near: int) -> void:
 		kr = B.origin
 		ar = B * (bones["ankle_r"] as Node3D).position
 		_find_strap()
-	var astride := look.seat_width if look.seated else 0.0
+	var astride := look.seat_width if look.astride() else 0.0
 	var on := 1.0 if clear else 0.0
 	var C := T * (bones["spine"] as Node3D).transform * (bones["chest"] as Node3D).transform
 	var S := T if _strap_hip else C   # the strap's bone, in skeleton space
@@ -247,11 +247,19 @@ func apply(near: int) -> void:
 		var g := cloak.get_child(0) as GeometryInstance3D
 		s = _hang(frame * C.basis, lean, Vector3.UP)
 		e = _hang(frame * C.basis, hem, Vector3.UP)
+		if look.vault:      # bent far over the animal: it lies on the back, not through it
+			s.z = maxf(s.z, 0.04)
+			e.z = maxf(e.z, 0.06)
 		g.set_instance_shader_parameter(SWAY, Vector4(s.x, s.y, s.z, ripple))
 		g.set_instance_shader_parameter(HEM, Vector4(e.x, e.y, e.z, opened * 0.6))
 		if clear:
 			var I := C.affine_inverse()
-			_keep_clear(g, Vector3.UP, floor_y, I * hl, I * kl, I * al, I * hr, I * kr, I * ar, astride)
+			var ckl := I * kl
+			var ckr := I * kr
+			if look.vault:      # a knee drawn up in front would drag the cloak through the chest (cloth_flow's "tuck")
+				ckl.y = minf(ckl.y, (I * hl).y - 0.08)
+				ckr.y = minf(ckr.y, (I * hr).y - 0.08)
+			_keep_clear(g, Vector3.UP, floor_y, I * hl, ckl, I * al, I * hr, ckr, I * ar, astride)
 			if _strap_w > 0.0:
 				_under_strap(g, I * S * _strap_a, I * S * _strap_b)
 			elif _strap_on:

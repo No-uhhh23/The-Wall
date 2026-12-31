@@ -41,7 +41,7 @@ const FIRST_ARROWS := 30
 const STAT_NAMES := {
 	"damage": "Damage", "armor": "Armour", "speed": "Attack speed", "magic": "Spellpower",
 	"range": "Range", "block": "Block", "health": "Health", "stamina": "Stamina",
-	"crit": "Critical", "resist": "Resistance", "heal": "Restores",
+	"crit": "Critical", "resist": "Resistance", "heal": "Restores health", "mana": "Restores mana",
 }
 
 ## Stand-in items until ItemCatalog exists. Same keys as ItemCatalog.
@@ -96,6 +96,10 @@ const SAMPLE_ITEMS := {
 		"stats": {}, "value": 1, "weight": 0.02, "description": "Ash shaft, goose feather, iron point. Fits a bow, and with a little persuasion a crossbow."},
 	&"greater_tonic": {"name": "Greater Tonic", "kind": "consumable", "slot": "", "rarity": "rare", "weapon_type": "",
 		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Lily won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
+	&"minor_mana_vial": {"name": "Minor Mana Vial", "kind": "consumable", "slot": "", "rarity": "uncommon", "weapon_type": "",
+		"stats": {"mana": 50}, "value": 12, "weight": 0.3, "description": "Rain that fell through moonlight, or so the label says. Your fingertips hum for an hour."},
+	&"greater_mana_vial": {"name": "Greater Mana Vial", "kind": "consumable", "slot": "", "rarity": "rare", "weapon_type": "",
+		"stats": {"mana": 100}, "value": 30, "weight": 0.3, "description": "It is heavier than it looks, and the cork is always warm. Drink it before it thinks of something."},
 	&"map_fragment_deepwood": {"name": "Map Fragment: Deepwood", "kind": "map", "slot": "", "rarity": "rare", "weapon_type": "",
 		"stats": {}, "value": 35, "weight": 0.1, "description": "A torn corner of a survey, marking a path through the Deepwood no one has walked twice."},
 }
@@ -212,6 +216,8 @@ static var carried_xp := 0
 static var ability_slots: Array = [&"", &"", &"", &""]
 ## Times the skill trees were unlearned (the first one is free).
 static var respecs := 0
+## The potion picked for the quick slot (scripts/ui/quick_slot.gd); empty: the healing item that fits.
+static var quick_item := ""
 ## Boss kinds slain at least once (first kills give double XP).
 static var bosses_slain: Array = []
 ## [{ "id": StringName, "count": int }] in bag order.
@@ -926,7 +932,7 @@ static func to_dict() -> Dictionary:
 		"skill_points": skill_points, "learned": learned.duplicate(),
 		"mastery": mastery.duplicate(),
 		"carried_xp": carried_xp, "ability_slots": ability_slots.map(func(x): return String(x)),
-		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
+		"quick_item": quick_item, "respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
 		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
 		"arrows_given": arrows_given, "gear_dry": gear_dry, "first_find": first_find, "rival_fought": rival_fought, "first_card": first_card.duplicate(), "looked": looked.duplicate(), "favorites": favorites.duplicate(),
@@ -957,6 +963,7 @@ static func from_dict(d: Dictionary) -> void:
 	var slots: Array = d.get("ability_slots", [])
 	for i in mini(slots.size(), 4):
 		ability_slots[i] = StringName(str(slots[i]))
+	quick_item = str(d.get("quick_item", ""))
 	respecs = int(d.get("respecs", 0))
 	bosses_slain = d.get("bosses_slain", []).duplicate()
 	bag = d.get("bag", []).duplicate(true)
@@ -1006,6 +1013,7 @@ static func _start_fresh(start_gold: int) -> void:
 	friends = []
 	learned = {}
 	mastery = {}
+	quick_item = ""
 	carried_xp = 0
 	ability_slots = [&"", &"", &"", &""]
 	respecs = 0
@@ -1056,6 +1064,7 @@ static func _start_sample() -> void:
 	_seed_quests()
 	_seed_people()
 	learned = {&"martial_edge": 1, &"wander_pack": 1}
+	quick_item = ""
 	carried_xp = 0
 	ability_slots = [&"", &"", &"", &""]
 

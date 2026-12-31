@@ -43,6 +43,7 @@ uniform vec3 glow_color : source_color = vec3(0.0);   // the Moonwell's own ligh
 uniform float glow_energy = 0.0;
 group_uniforms;
 #include "res://art/shaders/include/water_touch.gdshaderinc"
+#include "res://art/shaders/include/ground_mist.gdshaderinc"
 
 varying vec3 v_world_pos;
 
@@ -251,6 +252,13 @@ void fragment() {
 	METALLIC = 0.0;
 	// (0.28 reflects at most two thirds even at a glance: wide water far off stayed dark under a bright sky)
 	SPECULAR = mix(0.28 + 0.14 * sparkle * smoothstep(0.25, 0.7, fres) * smoothstep(300.0, 1500.0, view_dist), 0.1, foam) * (1.0 - hit);      // there the land hides the sky
+	if (mist_amount > 0.0) {      // the mist beyond the Wall lies on the lakes too
+		vec3 way = p - CAMERA_POSITION_WORLD;
+		vec4 mist = ground_mist(CAMERA_POSITION_WORLD, normalize(way), view_dist);
+		ALBEDO *= 1.0 - mist.a;
+		EMISSION = mix(EMISSION, mist.rgb, mist.a);
+		SPECULAR *= 1.0 - mist.a;
+	}
 	// Fade the very edge so the waterline is not a hard cut.
 	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }

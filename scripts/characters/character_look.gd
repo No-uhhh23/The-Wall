@@ -52,6 +52,7 @@ var seat_width := 0.32     # half the width of the mount behind the saddle: clot
 var seat_pitch: float = 0.0
 var seat_roll: float = 0.0
 var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
+var vault: MountVault              # on the way into a saddle or out of it
 var holds_reins := ""              # the hands ("l", "r", "lr") closed on the reins, set by MountReins
 
 ## Body proportions, in metres. The bodies themselves are sculpted
@@ -448,6 +449,8 @@ func _build_garb(slot: String) -> void:
 	var mi := wear(load(path), holder)
 	mi.name = "Garb"
 	mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
+	if garb == "" and class_id == "apothecary" and slot != "hands":
+		mi.material_override = CharacterMaterials.finery_plain()
 	if garb != "":
 		mi.set_instance_shader_parameter(&"dye", garb_dye)
 		if slot == "chest" and (features.get("garb", []) as Array).size() > 2:
@@ -470,6 +473,8 @@ func glove_mesh() -> Mesh:
 var _armor_gloves: Mesh      # set by ArmorBuilder
 
 
+var crown_band := 0.0      # worn crown: how far up the skull its band sits (ArmorBuilder.CROWNS); 0 = none
+var open_faced := false   # worn helm or hood shows the hair at the brow (ArmorBuilder.OPEN_FACED)
 var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
 
 
@@ -481,7 +486,7 @@ func set_covered(slot: String, on: bool) -> void:
 	else:
 		_covered.erase(slot)
 	if _garb.has(slot):
-		(_garb[slot] as Node3D).visible = not on
+		(_garb[slot] as Node3D).visible = not on and not (slot == "head" and crown_band > 0.0)      # one crown at a time
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
 	elif slot == "hands" and has_node("VrmBody"):
@@ -610,7 +615,7 @@ func _follow_smoothly() -> void:
 		_tick_prev = now
 		_tick_cur = now
 	var seat := Vector4(tall, seat_height, seat_pitch, seat_roll)
-	if _tick_prev == _tick_cur and transform == _put and seat == _put_seat and seat_shift == _put_shift:
+	if vault == null and _tick_prev == _tick_cur and transform == _put and seat == _put_seat and seat_shift == _put_shift:
 		return      # standing still, and already there
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
@@ -626,6 +631,41 @@ func _follow_smoothly() -> void:
 	_put_seat = seat
 	_put_shift = seat_shift
 	_put = transform if _tick_prev == _tick_cur else Transform3D()
+	if vault:
+		global_transform = vault.place(global_transform)
+		_put = Transform3D()
+
+
+## Placed somewhere else in this very tick, and nothing to be drawn in between.
+func placed() -> void:
+	_tick_cur = (get_parent() as Node3D).global_transform
+	_tick_prev = _tick_cur
+
+
+## Feet on the ground after a drop (0..1): the knees give.
+func lands(how_hard: float) -> void:
+	_land = maxf(_land, how_hard)
+	if _driver:
+		_driver.land(how_hard * 9.0)
+
+
+## In the saddle, as far as legs and clothes go.
+func astride() -> bool:
+	if vault:
+		return vault.astride()
+	return seated
+
+
+## What the camera follows: the feet, without the lean of a vault.
+func footing() -> Vector3:
+	return vault.root if vault else global_position
+
+
+## How much higher than on foot the saddle lifts the camera.
+func saddle_lift() -> float:
+	if vault:
+		return maxf(vault.root.y - (get_parent() as Node3D).global_position.y, 0.0) * vault.seated()
+	return seat_height if seated else 0.0
 
 
 var _put := Transform3D()         # where _follow_smoothly left somebody who stands still
@@ -779,6 +819,8 @@ func _anim_interval() -> int:
 
 
 func _process(delta: float) -> void:
+	if vault:
+		vault.step(delta)
 	_anim_acc += delta
 	_anim_wait -= 1
 	if _anim_wait > 0:
@@ -831,9 +873,11 @@ func _process(delta: float) -> void:
 	if in_water:   # _pose_swim does the moving, no fall pose
 		on_floor = true
 		vel.y = 0.0
-	if seated:   # the mount does the walking
-		vel = Vector3.ZERO
+	var mounting := vault != null and vault.up
+	if seated or vault:   # the mount does the walking, or the steps are only drawn
+		vel = vault.vel if mounting else Vector3.ZERO
 		on_floor = true
+	var in_saddle := seated and not (mounting and vault.on_foot())
 	var basis := global_basis.orthonormalized()
 	var lv := basis.inverse() * Vector3(vel.x, 0.0, vel.z)   # x right, -z forward
 
@@ -993,7 +1037,7 @@ func _process(delta: float) -> void:
 		deficit = minf(deficit, short)
 		run_drop += short * stance * stance
 
-	if seated:
+	if in_saddle:
 		# Astride: thighs forward and apart over the barrel, shins down the flanks.
 		for side: float in [-1.0, 1.0]:
 			var s := "l" if side < 0 else "r"
@@ -1075,7 +1119,7 @@ func _process(delta: float) -> void:
 		_pose_bone("elbow_" + s, Vector3(ex, 0, 0))
 		_pose_bone("hand_" + s, Vector3(-0.1 - 0.15 * r * moving, 0, 0.05 * side))
 
-	if seated:
+	if in_saddle:
 		# Hands forward low on the reins; a drawn weapon keeps its arm free.
 		for side: float in [-1.0, 1.0]:
 			if side > 0 and armed > 0.0:

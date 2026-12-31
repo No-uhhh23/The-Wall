@@ -367,11 +367,11 @@ func _process(delta: float) -> void:
 	var at := Vector3.INF
 	var label := ""
 	if not st.is_empty() and SideQuests.def(id).has("town"):
-		# All of it happens in a town beyond the Wall: the way there.
+		# All of it happens in a town beyond the Wall: the shaft that leads there, by its own name.
 		var o := BeyondTowns.frame(SideQuests.def(id).town).origin
 		var near: StringName = MainQuest.nearest_open_spawn(Vector2(o.x, o.z))
 		at = story._shaft_waypoint(near) if story else Vector3.INF
-		label = SideQuests.def(id).place
+		label = MainQuest.shaft_for(near)
 	elif st.has("site"):
 		var spawn: StringName = st.site.spawn
 		if not GateLocks.is_open(spawn):   # sealed: the open gate nearest to it

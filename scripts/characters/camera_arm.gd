@@ -150,7 +150,9 @@ func place(delta: float, aside := 0.0) -> void:
 
 func _go(d: float) -> void:
 	length = d
-	camera.position = Vector3(0.0, 0.0, d)
+	# The whole place, not only how far: a talk (TalkView) leaves the camera turned to somebody's face.
+	arm.transform = Transform3D.IDENTITY
+	camera.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, d))
 
 
 ## Critically damped: starts gently, never overshoots.

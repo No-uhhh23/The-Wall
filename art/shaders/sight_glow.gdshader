@@ -1,0 +1,32 @@
+shader_type spatial;
+// The light in a great sight before a gate (scripts/beyond/gate_sights.gd): inside a skull it is seen
+// through the sockets, behind a figure it is a halo. `veil`: a hanging sheet of it, filling a doorway.
+render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disabled, cull_disabled;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+uniform vec3 colour : source_color = vec3(1.0);
+uniform float strength = 1.0;
+uniform bool veil = false;
+
+void vertex() {
+	if (!veil) {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * length(MODEL_MATRIX[0].xyz), INV_VIEW_MATRIX[1] * length(MODEL_MATRIX[1].xyz), INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	}
+}
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float a;
+	if (veil) {
+		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
+		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
+		float fine = sn_noise(q * vec2(14.0, 2.2) + vec2(0.0, TIME * 0.31));
+		float edge = smoothstep(1.0, 0.55, abs(p.x)) * smoothstep(-1.0, -0.6, p.y) * smoothstep(1.0, 0.4, p.y);
+		a = (0.25 + 0.75 * smoothstep(0.32, 0.75, fall * 0.7 + fine * 0.3)) * edge;
+	} else {
+		float d = length(p);
+		float breath = 0.88 + 0.12 * sin(TIME * 0.9 + NODE_POSITION_WORLD.x);
+		a = (exp(-d * d * 4.0) * 0.45 + exp(-d * d * 30.0) * 1.1) * smoothstep(1.0, 0.6, d) * breath;
+	}
+	ALBEDO = colour * a * strength;
+}

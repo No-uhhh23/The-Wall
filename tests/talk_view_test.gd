@@ -179,7 +179,7 @@ func _talk(them: Node3D, what: String, least := 0.95) -> void:
 		_look(them, false)
 	_tell(what, least)
 	var cam := root.get_camera_3d()
-	ok(ctl._yaw == was[0] and ctl._pitch == was[1] and cam.global_position.distance_to(before.origin) < 0.12 and not box._view.is_processing() and absf(cam.fov - float(GameSettings.get_value("fov"))) < 0.1, "%s: the old view is back (%.2f m off, %.0f degrees wide)" % [what, cam.global_position.distance_to(before.origin), cam.fov])
+	ok(ctl._yaw == was[0] and ctl._pitch == was[1] and cam.global_position.distance_to(before.origin) < 0.12 and rad_to_deg(cam.global_basis.get_rotation_quaternion().angle_to(before.basis.get_rotation_quaternion())) < 0.5 and not box._view.is_processing() and absf(cam.fov - float(GameSettings.get_value("fov"))) < 0.1, "%s: the old view is back (%.2f m off, %.0f degrees wide)" % [what, cam.global_position.distance_to(before.origin), cam.fov])
 
 
 func _shot(called: String) -> void:

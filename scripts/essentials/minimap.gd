@@ -3,7 +3,7 @@ extends Control
 ## The round minimap in the top right corner (Noah, Dec 21). It turns with the
 ## camera: up is where you look, the red N on the rim shows north. EssentialsHud
 ## makes it and hands it the compass markers; gates come from GateLocks, so ones
-## you haven't found stay hidden. The ground under it is MiniCharts.
+## you haven't unlocked stay hidden. The ground under it is MiniCharts.
 ##
 ## HUD panels that live in this corner call Minimap.sit_below(panel): they slide
 ## under the minimap while it is on, and back up when it is switched off.
@@ -18,7 +18,7 @@ const RADIUS_TOWN := 65.0
 const RADIUS_CAVE := 48.0
 const RADIUS_BEYOND := 150.0
 ## Markers that wait on the rim when they are too far away to fit.
-const RIM_KINDS := ["quest", "pin", "fallen", "robber", "home", "treasure"]
+const RIM_KINDS := ["quest", "pin", "fallen", "robber", "home", "treasure", "heart"]
 
 var hud: EssentialsHud
 var beyond := false
@@ -141,28 +141,41 @@ func _make_ground() -> void:
 	_ground.visible = true
 
 
+var _on_side := -1      # which side of the town the ground is drawn from
+
+## Out of town the ground comes from the sheets of the land beside it (MapCharts.capture_sides).
+func _side_ground() -> void:
+	if beyond or MiniCharts.outpost_chart == null:
+		return
+	var x := _here().x
+	if absf(x) > 170.0 and MapCharts.side_textures.is_empty():
+		MapCharts.capture_sides(self)
+	var want := -1 if absf(x) < 285.0 or MapCharts.side_textures.is_empty() else int(x > 0.0)
+	if want == _on_side:
+		return
+	_on_side = want
+	var r: Rect2 = MiniCharts.outpost_rect if want < 0 else MapCharts.SIDE_RECTS[want]
+	_mat.set_shader_parameter("chart", MiniCharts.outpost_chart if want < 0 else MapCharts.side_textures[want])
+	_mat.set_shader_parameter("level", MiniCharts.outpost_level if want < 0 else 1.0)
+	_mat.set_shader_parameter("rect_pos", r.position)
+	_mat.set_shader_parameter("rect_size", r.size)
+
+
 ## Called with the compass's own scan, twice a second.
 func rescan() -> void:
+	_side_ground()
 	_gates.clear()
 	if beyond:
-		var p := _here()
-		var home := {}
-		var best := INF
+		var home := GateLocks.nearest_open(get_tree(), hud.player.global_position)
 		for k: StringName in BeyondTravel.SPAWNS:
-			if not GateLocks.is_known(k):
+			if not GateLocks.is_open(k):
 				continue
 			var at: Vector3 = _arrivals[k][0] if _arrivals.has(k) else Vector3.ZERO
 			var xz: Vector2 = Vector2(at.x, at.z) if _arrivals.has(k) else BeyondTravel.SPAWNS[k].xz
-			var g := {"kind": "shaft", "xz": xz}
-			_gates.append(g)
-			if GateLocks.is_open(k) and xz.distance_to(p) < best:
-				best = xz.distance_to(p)
-				home = g
-		if not home.is_empty():
-			home.kind = "home"
+			_gates.append({"kind": "home" if home and home.name == k else "shaft", "xz": xz})
 	else:
 		for s in _shafts:
-			if GateLocks.is_known(s.spawn):
+			if GateLocks.is_open(s.spawn):
 				_gates.append({"kind": "shaft", "xz": Vector2(s.mouth.x, s.mouth.z)})
 	_seen = []
 
@@ -211,20 +224,28 @@ func _draw_over() -> void:
 	var rim_col: Color = UiTheme.C.crimson_bright if _danger else gold
 	_over.draw_arc(c, r, 0, TAU, 96, rim_col, 3.2 if _danger else 1.6, true)
 	_over.draw_arc(c, r - 3.5, 0, TAU, 96, Color(rim_col, 0.3), 1.0, true)
+	if _danger:      # and teeth all round it, for who can't tell the red
+		for i in 24:
+			var d := Vector2.from_angle(TAU * i / 24.0)
+			var n := d.orthogonal() * 3.6
+			_over.draw_colored_polygon(PackedVector2Array([c + d * (r - 1.0) + n, c + d * (r - 8.0), c + d * (r - 1.0) - n]), rim_col)
 	var turn := deg_to_rad(-hud.heading())
 	for i in 4:
 		var d := Vector2(0, -1).rotated(turn + i * PI * 0.5)
 		if i > 0:
 			UiTheme.draw_diamond(_over, c + d * r, 3.0, gold)
 	var p := _here()
+	# The first has the best right to its place (the star), and is drawn last, on top.
+	var signs := []
+	for m: Dictionary in hud._markers:
+		if not m.kind in ["shaft", "home"]:      # _gates has them already
+			_place_mark(signs, Vector2(m.pos.x, m.pos.z) - p, turn, m.kind)
 	for g in _gates:
-		_mark(c, g.xz - p, turn, g.kind)
-	# Last on the list is drawn on top; hud keeps the nearest first.
-	for i in range(hud._markers.size() - 1, -1, -1):
-		var m: Dictionary = hud._markers[i]
-		if m.kind in ["shaft", "home"]:
-			continue   # the compass points at the nearest gate, found or not
-		_mark(c, Vector2(m.pos.x, m.pos.z) - p, turn, m.kind)
+		_place_mark(signs, g.xz - p, turn, g.kind)
+	signs.reverse()
+	for s: Array in signs:
+		# The nearest gate wears a ring, so it is told from the others without its colour.
+		EssentialsHud.MarkSigns.draw(_over, s[0], c + s[1], 8.0 if s[0] == "quest" else 6.5, EssentialsHud.MarkSigns.LIGHT, EssentialsHud.MarkSigns.DARK, s[0] == "home")
 	var font := UiTheme.font("heading_bold")
 	var north := c + Vector2(0, -1).rotated(turn) * r
 	_over.draw_circle(north, 8.5, dark)
@@ -237,18 +258,22 @@ func _draw_over() -> void:
 	_over.draw_polyline(tri, UiTheme.C.ink, 1.4, true)
 
 
-func _mark(c: Vector2, offset: Vector2, turn: float, kind: String) -> void:
+## Where a sign goes. Those that wait on the rim stand side by side, not on one another.
+func _place_mark(signs: Array, offset: Vector2, turn: float, kind: String) -> void:
 	var at := to_map(offset, turn)
 	var rim := SIZE * 0.5 - 9.0
-	var col: Color = EssentialsHud.MARKER_COLORS.get(kind, UiTheme.C.ivory)
-	var s := 5.0
-	if at.length() > rim:
+	var out := at.length() > rim
+	if out:
 		if not kind in RIM_KINDS:
 			return
 		at = at.normalized() * rim
-		s = 4.0
-	if kind == "treasure":
-		TreasureMaps.draw_x(_over, c + at, s + 1.0, col, Color(0.05, 0.04, 0.07, 0.9))
-		return
-	UiTheme.draw_diamond(_over, c + at, s + 2.0, Color(0.05, 0.04, 0.07, 0.9))
-	UiTheme.draw_diamond(_over, c + at, s, col)
+		var way := 1.0
+		for s: Array in signs:
+			if s[2] and s[1].distance_to(at) < 20.0:
+				way = signf(s[1].cross(at)) if s[1].cross(at) != 0.0 else 1.0
+				break
+		for i in 12:
+			if not signs.any(func(s: Array) -> bool: return s[2] and s[1].distance_to(at) < 20.0):
+				break
+			at = at.rotated(way * 0.1)
+	signs.append([kind, at, out])

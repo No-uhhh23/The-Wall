@@ -11,14 +11,23 @@ const BEYOND_RES := 1100             # pixels from west to east: about 10 m each
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
 const TownChart := preload("res://scripts/ui/menus/town_chart.gd")
+const ReachChart := preload("res://scripts/ui/menus/reach_chart.gd")
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
+## The land beside the town, west and east, out past the mountain's ends. Laid over the town's own sheet.
+const SIDE_RECTS := [Rect2(-2270, -330, 2000, 410), Rect2(270, -330, 2000, 410)]
+const SIDE_PX := 1.3                # pixels a metre
 
 static var beyond_texture: Texture2D
 static var beyond_regions: Array = []    # [{ name, xz }]
+static var life: Image                   # which land each cell belongs to, a byte each (Habitats.code_at)
+const LIFE_CELL := 3                     # pixels of the survey to a cell
 static var outpost_texture: Texture2D
+static var side_textures: Array = []     # west, east; empty until capture_sides()
+static var _side_busy := false
 static var outpost_houses: Array = []    # TownChart.read()'s: where each house stands, what it is for
 static var _beyond_task := -1
 static var _beyond_image: Image
+static var _life_new: Image
 static var _beyond_regions_new: Array = []   # written by the worker, swapped in on the main thread
 
 
@@ -33,7 +42,7 @@ static func world_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r7.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r8.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -42,10 +51,12 @@ static func _cache_path() -> String:
 static func beyond() -> Texture2D:
 	if beyond_texture:
 		return beyond_texture
-	if FileAccess.file_exists(_cache_path()) and FileAccess.file_exists(_cache_path() + ".json"):
+	if FileAccess.file_exists(_cache_path()) and FileAccess.file_exists(_cache_path() + ".json") and FileAccess.file_exists(_cache_path() + ".life.png"):
+		life = Image.load_from_file(_cache_path() + ".life.png")
 		var img := Image.load_from_file(_cache_path())
 		var regions = JSON.parse_string(FileAccess.get_file_as_string(_cache_path() + ".json"))
-		if img and regions is Array:
+		if img and life and regions is Array:
+			life.convert(Image.FORMAT_L8)
 			beyond_regions = []
 			for r in regions:
 				beyond_regions.append({"name": r.name, "xz": Vector2(r.x, r.z)})
@@ -60,6 +71,8 @@ static func beyond() -> Texture2D:
 			beyond_regions = _beyond_regions_new
 			_beyond_regions_new = []
 			_beyond_image.save_png(_cache_path())
+			life = _life_new
+			life.save_png(_cache_path() + ".life.png")
 			var out: Array = []
 			for r in beyond_regions:
 				out.append({"name": r.name, "x": r.xz.x, "z": r.xz.y})
@@ -127,6 +140,11 @@ static func _draw_beyond() -> void:
 	from_rim.resize(rows * n)
 	var heights := PackedFloat32Array()
 	heights.resize(rows * n)
+	var kinds := PackedByteArray()
+	kinds.resize(rows * n)
+	var lw := n / LIFE_CELL
+	var lives := PackedByteArray()
+	lives.resize(lw * (rows / LIFE_CELL))
 	var colors := PackedColorArray()
 	colors.resize(rows * n)
 	# Coarse count of each biome (a cell is an eighth of a kilometre), to put each region's name where that
@@ -159,6 +177,7 @@ static func _draw_beyond() -> void:
 				b = s[1]
 				gc = s[2]
 			heights[zi * n + xi] = h
+			kinds[zi * n + xi] = b
 			colors[zi * n + xi] = gc
 			if own and h > 2.0 and h < 300.0:
 				counts[((zi * G / n) * G + (xi * G / n)) * BeyondWorldGen.BIOMES + b] += 1
@@ -200,6 +219,8 @@ static func _draw_beyond() -> void:
 				c = c.lerp(ink, 0.5)
 			var z := sheet.position.y + (zi + 0.5) * step
 			var x := sheet.position.x + (xi + 0.5) * step
+			if zi % LIFE_CELL == 1 and xi % LIFE_CELL == 1 and xi / LIFE_CELL < lw and zi / LIFE_CELL < rows / LIFE_CELL:
+				lives[zi / LIFE_CELL * lw + xi / LIFE_CELL] = Habitats.code_at(gen, x, z, h, kinds[i], nrm.y, edge)
 			# The Wall itself closes the south: a band of dark rock with a ragged back.
 			var into := z - BeyondWorldGen.HALF + 70.0
 			if into > 0.0 and edge > 0.0:
@@ -243,6 +264,7 @@ static func _draw_beyond() -> void:
 	# The map tab reads beyond_regions every frame: replacing it from this
 	# worker could free the array under it. beyond() swaps it in instead.
 	_beyond_regions_new = regions
+	_life_new = Image.create_from_data(lw, rows / LIFE_CELL, false, Image.FORMAT_L8, lives)
 	_beyond_image = img
 
 
@@ -264,13 +286,47 @@ static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
 	_read_for = outpost.get_instance_id()
 	var plan := TownChart.read(outpost)
 	outpost_houses = plan.houses
+	var sheet := TownChart.new()
+	sheet.setup(plan, OUTPOST_RECT, px_width / OUTPOST_RECT.size.x)
+	var img := await _print(host, sheet, Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x)))
+	if img == null:
+		return null
+	outpost_texture = ImageTexture.create_from_image(img)
+	return outpost_texture
+
+
+## Draws the land beside the town, both sides. Nobody needs it before the map is opened or the town is left.
+static func capture_sides(host: Node) -> void:
+	if _side_busy or not side_textures.is_empty() or DisplayServer.get_name() == "headless":
+		while _side_busy and is_instance_valid(host) and host.is_inside_tree():
+			await host.get_tree().process_frame
+		return
+	_side_busy = true
+	var plans := [{}, {}]
+	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
+		for k in 2:
+			plans[k] = ReachChart.read_side(SIDE_RECTS[k], k * 2.0 - 1.0), "map: both sides")
+	var made: Array = []
+	for k in 2:
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			break
+		var sheet := ReachChart.new()
+		sheet.setup_side(plans[k], SIDE_RECTS[k], k * 2.0 - 1.0, SIDE_PX)
+		var img := await _print(host, sheet, Vector2i(SIDE_RECTS[k].size * SIDE_PX))
+		if img == null:
+			break
+		made.append(ImageTexture.create_from_image(img))
+	if made.size() == 2:
+		side_textures = made
+	_side_busy = false
+
+
+static func _print(host: Node, sheet: Control, px: Vector2i) -> Image:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(px_width, int(px_width * OUTPOST_RECT.size.y / OUTPOST_RECT.size.x))
+	vp.size = px
 	vp.disable_3d = true
 	vp.msaa_2d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var sheet := TownChart.new()
-	sheet.setup(plan, OUTPOST_RECT, px_width / OUTPOST_RECT.size.x)
 	vp.add_child(sheet)
 	host.add_child(vp)
 	# Two drawn frames; none are drawn headless or in the hidden window of a game that is closing.
@@ -288,5 +344,4 @@ static func capture_outpost(host: Node, px_width := 2048) -> Texture2D:
 		return null      # headless: nothing was drawn
 	img.convert(Image.FORMAT_RGB8)
 	img.generate_mipmaps()
-	outpost_texture = ImageTexture.create_from_image(img)
-	return outpost_texture
+	return img

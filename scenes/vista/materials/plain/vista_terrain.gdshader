@@ -8,6 +8,7 @@ render_mode fog_disabled, cull_back;
 
 #include "res://scenes/vista/materials/plain/vista_common.gdshaderinc"
 // Same soft toon lighting as the rest of the game (art/STYLE_GUIDE.md rule 9).
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;

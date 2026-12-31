@@ -868,12 +868,12 @@ func _write_detail() -> void:
 			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(nm)
 			grid.add_child(UiTheme.label(_fmt(k, v), "StatValue"))
-			var diff := UiTheme.label("", "Caption")
+			var diff: Control = UiTheme.label("", "Caption")
 			if not worn.is_empty() and worn.id != it.id:
 				var d := v - float(worn.stats.get(k, 0))
 				if absf(d) > 0.001:
-					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
-					diff.add_theme_color_override("font_color", UiTheme.C.good if (d < 0) == (k in InventoryTab.LOWER_IS_BETTER) else UiTheme.C.bad)
+					diff.free()
+					diff = UiTheme.difference(("+" if d > 0 else "") + _fmt(k, d), (d < 0) == (k in InventoryTab.LOWER_IS_BETTER))
 			grid.add_child(diff)
 		_detail.add_child(grid)
 		if not worn.is_empty() and worn.id != it.id:

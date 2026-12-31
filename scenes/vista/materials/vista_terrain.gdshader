@@ -8,6 +8,7 @@ render_mode fog_disabled, cull_back;
 
 #include "res://scenes/vista/materials/vista_common.gdshaderinc"
 // Same soft toon lighting as the rest of the game (art/STYLE_GUIDE.md rule 9).
+#define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;
@@ -148,6 +149,10 @@ void fragment() {
 	float snow = smoothstep(v_params.x - 70.0, v_params.x + 70.0, world_pos.y + (detail - 0.5) * 300.0)
 		* (1.0 - smoothstep(0.17, 0.52, slope + (detail - 0.5) * 0.65 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.25));
 	col = mix(col, snow_color, snow);
+	// Kilometres away single patches of snow and rock are smaller than a dot of the picture and
+	// read as crumpled paper: let a far face settle to one calm colour, its shape kept by the light.
+	vec3 calm = mix(v_rock.rgb * 0.75, snow_color * vec3(0.78, 0.86, 0.97), 0.62 * smoothstep(v_params.x - 420.0, v_params.x + 420.0, world_pos.y));
+	col = mix(col, calm, 0.65 * smoothstep(1500.0, 7000.0, length(world_pos - CAMERA_POSITION_WORLD)) * smoothstep(v_params.x - 500.0, v_params.x, world_pos.y));
 
 	// Thin glowing seams in exposed rock (Glimmerreach only, via v_rock.a).
 	float vein = (1.0 - smoothstep(0.0, 0.008, abs(d1 - 0.5))) * smoothstep(0.55, 0.65, d2) * rockiness;

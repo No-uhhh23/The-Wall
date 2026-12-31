@@ -221,6 +221,7 @@ func _build_one(s: Dictionary, entry: Dictionary, seed_value: int) -> void:
 		return
 	if not "--no-loot" in OS.get_cmdline_user_args():
 		var cache := LootCache.spawn(node, node.global_transform * place, LootTables.theme_of_region(s.region), int(s.tier), s.yaw)
+		cache.keep_facing = true
 		cache.settle_from = 0.6      # under whatever leans over it
 		entry["cache"] = cache
 	if not found_map().has(String(s.key)):

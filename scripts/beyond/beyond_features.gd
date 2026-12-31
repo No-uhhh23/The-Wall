@@ -83,6 +83,7 @@ class Coat extends BeyondRocks.Shell:
 			im.generate_lods(60.0, 25.0, [])
 		var out := im.get_mesh()
 		out.surface_set_material(0, mat)
+		out.set_meta("feet", feet)
 		return out
 
 	## A tapering limb along `pts`. `ribs` > 0 pleats it like a cactus: pale
@@ -808,6 +809,54 @@ static func pool_level(gen: BeyondWorldGen, at: Vector2, radius: float) -> float
 	if level < low + 0.18 or level > low + 2.5:
 		return NAN
 	return level
+
+
+## The same, read all the way round and off the ground as it is drawn: twelve places on the rim miss the dips
+## between them, and there the sheet hung out over the slope and ended in a cut line.
+static func pool_level_true(gen: BeyondWorldGen, at: Vector2, radius: float, places: int) -> float:
+	var rim := INF
+	for k in places:
+		var p := at + Vector2.from_angle(k * TAU / places) * radius * 1.35
+		rim = minf(rim, gen.drawn_height_at(p.x, p.y))
+	return rim - 0.06
+
+
+## How much water (square metres) such a pool shows, 0 where it is too shallow or too little of it wet.
+static func pool_water(gen: BeyondWorldGen, at: Vector2, radius: float, level: float) -> float:
+	var low := INF
+	var wet := 0
+	for k in 40:      # spread evenly over the sheet
+		var p := at + Vector2.from_angle(k * 2.39996) * radius * 1.35 * sqrt((k + 0.5) / 40.0)
+		var h := gen.drawn_height_at(p.x, p.y)
+		low = minf(low, h)
+		if h < level - 0.05:
+			wet += 1
+	return PI * pow(radius * 1.35, 2.0) * wet / 40.0 if wet >= 12 and level > low + 0.25 else 0.0
+
+
+## The best pool the ground holds within 20 m of a spot: [centre, radius, level], or [] if it would run out
+## everywhere. `free` says whether a pool may lie there (centre, radius).
+static func pool_near(gen: BeyondWorldGen, spot: Vector2, free: Callable) -> Array:
+	var best := []
+	var most := 0.0
+	var region := gen.biome_at(spot.x, spot.y)
+	for ring in 6:
+		for k in maxi(ring * 6, 1):
+			var at := spot + Vector2.from_angle(k * TAU / maxi(ring * 6, 1)) * ring * 4.0
+			if gen.biome_at(at.x, at.y) != region:      # no ice in the green vale
+				continue
+			for r: float in [13.0, 10.0, 8.0, 6.5, 5.0, 4.0]:
+				if PI * pow(r * 1.35, 2.0) <= most:      # could not beat it even full
+					break
+				var level := pool_level_true(gen, at, r, 16)      # a quick look first
+				if pool_water(gen, at, r, level) <= most:
+					continue
+				level = pool_level_true(gen, at, r, 360)
+				var water := pool_water(gen, at, r, level)
+				if water > most and free.call(at, r):
+					most = water
+					best = [at, r, level]
+	return best
 
 
 ## A few pool spots in a region, for pictures.

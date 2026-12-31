@@ -49,10 +49,13 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	var ctl := hud.controller
-	for v: Array in [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4]]:
+	for v: Array in [["plaza", Vector3(0, 0, -84), 0.0], ["market", Vector3(4, 0, -10), 0.7], ["wood", Vector3(0, 0, -240), 0.0], ["cliff", Vector3(-150, 0, 20), 2.4], ["graves", Vector3(-480, 0, -110), 0.0], ["yard", Vector3(655, 0, -70), 0.0]]:
 		hud.player.process_mode = Node.PROCESS_MODE_DISABLED
 		hud.player.global_position = v[1]
 		ctl._yaw = v[2]
+		if absf(v[1].x) > 270.0:
+			await MapCharts.capture_sides(hud)
+			hud.minimap.rescan()
 		await _save("corner_" + v[0])
 		var sz: Vector2 = hud.minimap.get_global_rect().size * 1.3
 		var img := Image.load_from_file("%s/corner_%s.png" % [out, v[0]])
@@ -72,7 +75,7 @@ func _run() -> void:
 		ok(absf(under - b.get_global_rect().get_center().x) < 3.0, "the diamond lies under the open page's name (%d, %d)" % [under, b.get_global_rect().get_center().x])
 		var over: Control = view._overlay
 		for zoom: float in [1.0, 2.4]:
-			view._zoom = view._min_zoom * zoom
+			view._zoom = view._min_zoom * view.tall() * zoom
 			view._center = Vector2(5, -70)
 			view._apply()
 			await _save("map_%d_%d" % [int(scale * 100), int(zoom * 10)])
@@ -81,6 +84,11 @@ func _run() -> void:
 				for n: String in ["The Last Hearth", "Shrine of Accord", "The Cave"]:
 					ok(n in names, "%s is named on the whole sheet at size %.1f (%d names)" % [n, scale, names.size()])
 		if scale == 1.0:
+			for v: Array in [["whole", Vector2(0, -130), 1.0], ["west", Vector2(-560, -100), 6.0], ["barrows", Vector2(-1270, -150), 6.0], ["east", Vector2(560, -60), 6.0], ["end", Vector2(2050, -240), 7.0]]:
+				view._zoom = view._min_zoom * v[2]
+				view._center = v[1]
+				view._apply()
+				await _save("land_" + v[0])
 			for h: Dictionary in MapCharts.outpost_houses:
 				var title := String(h.title).get_slice("\n", 0)
 				if title != "":

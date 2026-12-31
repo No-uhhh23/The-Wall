@@ -66,7 +66,7 @@ const TIPS := [
 	"Killed and looted beyond the Wall? Challenge your killer to a duel. Win, and your things come home.",
 	"The arch you arrive by always leads straight back to the outpost. Other arches stay sealed until you beat their wardens.",
 	"Loot only counts once you carry it home alive.",
-	"Press {quick_heal} for a quick heal. A full pack of tonics is worth more than a sharper sword.",
+	"Press {quick_heal} to drink the potion in your quick slot, and {quick_next} to put the next one in. A full pack of tonics is worth more than a sharper sword.",
 	"Press {mark_spot} to mark a spot on your compass, so you can find your way back to it.",
 	"Leave what you can't afford to lose in the Stash House before you head through the Wall.",
 	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",

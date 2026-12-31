@@ -12,7 +12,7 @@ extends Node
 ## fades to black first (died in the outpost itself).
 
 ## The Moonwell's pool in TownBuilder space (town_builder.gd, "the Moonwell").
-const WELL := Vector3(68, 0, -178)
+static var WELL: Vector3 = TownBuilder.spring()
 ## Where you lie: a little off centre, head toward the stones, feet toward town.
 const LIE_AT := Vector3(-0.6, 0.35, -0.9)
 
