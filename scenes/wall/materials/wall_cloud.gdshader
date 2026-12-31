@@ -50,8 +50,8 @@ void fragment() {
 	float ey = smoothstep(0.0, edge_fade, UV.y) * smoothstep(0.0, edge_fade, 1.0 - UV.y);
 	float clear = mix(clear_left, 1.0, smoothstep(keep_clear.z, keep_clear.w, length(v_world.xz - keep_clear.xy)));
 	if (bank > 0.0) {
-		float top = mix(0.30, 1.0, clear) * mix(0.30, 1.25, n);
-		a = smoothstep(top, top * 0.25, UV.y) * density * mix(0.55, 1.0, clear);
+		float top = mix(0.17, 1.0, clear) * mix(0.30, 1.25, n);
+		a = smoothstep(top, top * 0.25, UV.y) * density * mix(0.45, 1.0, clear);
 		ey = 1.0; clear = 1.0;
 	}
 	a *= ex * ey;
