@@ -734,9 +734,9 @@ static func _wreck(tm: TownMesh, h: Callable, name: String, lean: float, turn: f
 			v -= r.randf_range(0.010, 0.022)
 			t += r.randfn(0, 0.0035)
 			var on := Shipwright.hull_at(clampf(t, -0.05, 0.96), v, s, LONG, WIDE, DEEP, SHEER)
-			for n in 2:
-				var m := on + Vector3(s * r.randf_range(0.04, 0.14), r.randfn(0, 0.08), r.randfn(0, 0.16))
-				var w := r.randf_range(0.09, 0.19)
+			for n in 4:
+				var m := on + Vector3(s * r.randf_range(0.04, 0.14), r.randfn(0, 0.08), r.randfn(0, 0.20))
+				var w := r.randf_range(0.05, 0.11)
 				var dye := "ivy_old" if (n + k) % 5 else "ivy"
 				var out := Vector3(s * 0.08, 0, 0)
 				tm.tri(m - Vector3(0, 0, w), m + Vector3(0, w * 0.9, 0) + out, m + Vector3(0, 0, w), dye, [], [])

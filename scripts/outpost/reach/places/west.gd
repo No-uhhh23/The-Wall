@@ -697,7 +697,7 @@ static func draw_willows(tm: TownMesh, h: Callable) -> void:
 
 ## One hanging withy: a thin stem with narrow leaves down its length.
 static func _withy(tm: TownMesh, top: Vector3, drop: float, out: Vector3, r: RandomNumberGenerator) -> void:
-	var leaf: String = ["leaf_dark", "leaf_dark", "leaf"][r.randi() % 3]
+	var leaf: String = ["ivy_old", "leaf_dark", "ivy_old", "leaf_dark", "leaf"][r.randi() % 5]
 	var sway := out * r.randf_range(0.1, 0.5)
 	var n := maxi(int(drop / 0.27), 5)
 	var side := out.cross(Vector3.UP)
