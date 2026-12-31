@@ -575,12 +575,12 @@ void fragment() {
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
 		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
-		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * smoothstep(0.555, 0.60, nm.g * 0.45 + nb.r * 0.55 + (nf.g - 0.5) * 0.09) * (1.0 - smoothstep(150.0, 360.0, dist));
+		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * smoothstep(0.55, 0.64, nm.g * 0.42 + nb.r * 0.48 + nf.g * 0.10 + (nf.b - 0.5) * 0.10) * (1.0 - smoothstep(150.0, 360.0, dist));
 		if (ice > 0.01) {
 			float split = min(abs(nm.r - 0.5 + (nf.r - 0.5) * 0.08), abs(nm.b - 0.5 + (nf.b - 0.5) * 0.10));
-			float vein = smoothstep(0.012, 0.002, split);
+			float vein = smoothstep(0.009, 0.001, split) * smoothstep(0.35, 0.65, nf.r + (nm.g - 0.5) * 0.6);
 			vec3 deep = mix(vec3(0.035, 0.15, 0.24), vec3(0.16, 0.42, 0.52), smoothstep(0.3, 0.7, nf.g * 0.5 + nm.b * 0.5));
-			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.8 + 0.25 * smoothstep(0.05, 0.0, split)), ice);
+			result.albedo = mix(result.albedo, mix(deep, vec3(0.62, 0.78, 0.86), vein * 0.55 + 0.22 * smoothstep(0.06, 0.0, split) + 0.18 * smoothstep(0.55, 0.75, nf.b)), ice);
 			result.n = normalize(mix(result.n, wn, ice * 0.85));
 			wet = max(wet, ice * 0.80);
 		}

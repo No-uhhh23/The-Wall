@@ -193,6 +193,7 @@ void fragment() {
 		vec3 b = pow(abs(normalize(v_mn)), vec3(5.0));
 		b /= b.x + b.y + b.z;
 		float smooth_ = tears * smoothstep(1.50, 1.58, v_m.y) * smoothstep(0.22, 0.17, abs(v_m.x)) * 0.7;      // her face keeps more of its polish
+		c *= mix(1.0, smoothstep(0.15, 0.62, cav) * 0.95 + 0.12, smoothstep(1.46, 1.54, v_m.y) * smoothstep(0.24, 0.18, abs(v_m.x)) * tears);      // eyes, nose and mouth cut deep enough to read from the gate
 		vec3 dx = dFdx(v_o);
 		vec3 dy = dFdy(v_o);
 		vec3 great = rock_at(v_o / rock_size.x + 0.31, dx / rock_size.x, dy / rock_size.x, b, 0.0, vec3(0.137, 0.107, 0.088), 1.0, lean);      // (over its own mean: only its structure, never its brown)
@@ -241,7 +242,7 @@ void fragment() {
 		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
 		float through = sac * (0.30 + 0.70 * smoothstep(0.75, 0.0, length(q.xy + vec2(0.0, 0.25)))) * (1.0 - 0.75 * veins) * throat * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
-		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 1.5;
+		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.85;
 	}
 	float seam = 0.0;
 	if (embers > 0.0) {
