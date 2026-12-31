@@ -136,6 +136,8 @@ func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 		folk.settle()
 		if not folk.making and folk.missing() == 0:
 			break
+	for i in 70 if folk else 0:       # and time to bend to their work
+		await create_timer(0.02).timeout
 	for i in 4:
 		await process_frame
 	wall.sync_with_scene()

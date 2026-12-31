@@ -42,8 +42,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 **People and wear (PAUSED Dec 31, branch claude/project-thread-3ijx01, not merged).** Noah chose "Add people and wear only".
 `reach_folk.gd` has everybody (POSTS who stand, WALKS who go to and fro); the bake paints worn earth under them, so bake
 again after a change there. New hands in TownWork: mourn, kneel, wind, fly, marvel, talk. `town_far_shots.gd --land` shows them.
-Open: in the pictures nobody takes their pose (all stand upright, arms down): find out if that is the picture tool or the game;
-several mourners wear bright blue though MOURNING and WOOL are dull; a prop hides the shipwright at the second hull. Then more clutter
+Open: in the pictures (`--land`, Vulkan) they stand upright and wear undyed blue. Checked: headless, the pose driver does set
+kneel and mourn and `garb` holds the right dull colour, so the drawn body (VrmBody/FarFolk skin) does not follow; waiting longer did
+not help. Next: look at one with tests/folk_shots.gd or the full game to tell the tool from the game. A prop hides the shipwright at
+the second hull. Then more clutter
 at the work places, one critic score, tests/reach_test.gd, tests/people_test.gd, town_cost, tools/playtest.sh, merge.
 
 ## The land climbs to the fissure (Dec 30, thread "Slope the land up to the fissure")
