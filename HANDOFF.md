@@ -224,14 +224,16 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - The far side of the Wall breaks down over its last 900 m (`WallShape._worn`). Fern card redrawn in `tools/gen_plant_cards.py` (leaflets two pixels wide read as a sieve of dots).
   - What the critic says keeps it from 9: sights larger in the frame and a second wonder far behind, a route down from a ledge in the dark lower third, finer sculpts
     (faces, knuckles, folds), a sky of its own per land, sharper ground.
-- **PAUSED Dec 31: one land to 9 first, the first land one enters (`GateLocks.FIRST_GATE`, Glasswind Steppe).** Copy to the others only once a critic gives it 9;
-  one rebuild and one round of corrections, then stop and report. Only the sculpt is begun: `tools/sculpt/weeper.py` (`python weeper.py out.png` from its folder draws
-  it in 20 s, needs scipy; NOT looked at yet, not baked, not in the game). The plan:
-  - The Weeper, a veiled giant about 80 m tall some 100 m before the gate (size about 42), in place of the small onlooker on the island; the islands hang round her.
-  - Light pours from her cupped hands into a pool at her feet and winds down to you as a shining stream: leading line, light on the ground, an end for the falls.
-  - `_open_view` for this gate falls about 9 m instead of 3.4, so one arrives on a ledge (the ground is level for 130 m, then a mountain wall to +180 m).
-  - A second wonder far behind: a broken ring of stone, 250 m, in the saddle to the right (about 420 m ahead, 140 m right; the ridge there is only +82 m).
-  - Shafts and a rim of light on her, a sky of this land's own, sharper ground by one's feet.
+- **One land first, Dec 31: Glasswind Steppe, the first land one enters (`GateLocks.FIRST_GATE`). Critic 7 / 7.5 / 6.5 by night (rebuild alone 6 / 6.5 / 6.5); the aim is 9,
+  so it was not copied to the other lands.** Its sight is its own (`gate_sights.gd` `OWN`), all fixed places, so no `--plan` is needed for pictures.
+  - The Weeper (`tools/sculpt/weeper.py`, 78 m; `python weeper.py out.png` from its folder draws her in 20 s) and the broken ring behind her (270 m wide, 440 m off).
+  - `BeyondWorldGen._open_vale`: a ledge, a vale 9 m below, a gap in the ridge. `LIGHT_RIVER` is the river's course (ahead, right, half width) for the ground, the water,
+    the crystals and what grows; its surface is flat at `LIGHT_LEVEL`. After changing it: VERSION, trails baked again, open_land_test.
+  - `light_river.gdshader` mirrors her by reckoning (uniform `she`), no screen reflections; `light_fall.gdshader` is her fall, her tears and the islands' falls.
+  - `day_night_sky.gdshader` `veils`: curtains of light, driven by `AIR[...]["veils"]`, so any land can have them.
+  - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
+    one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
+  - Not timed on a real graphics card.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about

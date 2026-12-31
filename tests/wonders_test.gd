@@ -107,6 +107,7 @@ func _breathing_hill(w: Wonder) -> void:
 
 func _onlookers(w: Wonder) -> void:
 	_stand(w, Vector3.ZERO)
+	w.camera().global_transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), w.global_position + Vector3.UP * 300.0)      # they move only while nobody looks: look at the sky
 	w.rest()
 	for i in 260:
 		w.tick(0.1, 0.0)
