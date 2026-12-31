@@ -1549,6 +1549,10 @@ where it left the published `main`), not with a plain `git merge`.
       CUSTOM0.a, the trunk's UV in UV2 instead of the sway (`_join`, plant_bark_body). Vertices next
       to a joined one need a valid UV2 too, or the bark streaks. Pines' feet now sit at the right
       height. Triangles about as before. Pictures: tests/tree_join_shots.gd.
+      Lower in the earth (Dec 31, Noah: "make sure they are lower into the ground"): no root arches
+      up any more (mossy trees stood on stilts), only their backs show; roots follow an even slope
+      exactly, whichever way they run. Mossy trees have their own bark ("mossy": brown, moss in
+      patches) instead of the strands' green. Slopes: tree_join_shots.gd -- --slope=28.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
       blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
       (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
