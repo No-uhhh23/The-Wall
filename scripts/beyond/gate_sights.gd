@@ -529,7 +529,7 @@ static func _material(what: String, region: String) -> Material:
 			var skin: ShaderMaterial = stone(region).duplicate()
 			var of: Array = {
 				"wonder_sleeper": [["carved", 1.0], ["knoll", 1.0], ["form", 0.8], ["base", Color(0.60, 0.59, 0.55)], ["band", Color(0.30, 0.33, 0.27)], ["deep", Color(0.012, 0.02, 0.018)], ["dust", Color(0.15, 0.25, 0.05)], ["dust_amount", 1.0], ["bed_size", 8.0], ["lichen", 0.0], ["buried", 0.0], ["rock", 0.45], ["rock_size", Vector2(19.0, 5.0)], ["cracked", 0.85], ["weathered", 0.8], ["breath", 1.0]],
-				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.20, 0.155, 0.11)], ["band", Color(0.115, 0.095, 0.075)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 0.8], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
+				"wonder_moss_troll": [["carved", 1.0], ["bark", 1.0], ["base", Color(0.155, 0.125, 0.095)], ["band", Color(0.085, 0.075, 0.062)], ["deep", Color(0.008, 0.012, 0.008)], ["dust", Color(0.10, 0.24, 0.045)], ["dust_amount", 1.0], ["bed_size", 6.0], ["lichen", 0.0], ["buried", 1.0], ["rock", 0.8], ["rock_size", Vector2(14.0, 3.6)], ["cracked", 0.2], ["weathered", 0.5]],
 				"wonder_sand_lion": [["carved", 1.0], ["base", Color(0.66, 0.50, 0.35)], ["band", Color(0.47, 0.25, 0.16)], ["deep", Color(0.06, 0.022, 0.015)], ["dust", Color(0.80, 0.60, 0.38)], ["dust_amount", 0.40], ["bed_size", 4.5], ["buried", 5.0], ["rock", 0.28], ["rock_size", Vector2(22.0, 5.5)], ["cracked", 0.25], ["weathered", 0.35]],
 				"wonder_fen_toad": [["carved", 1.0], ["base", Color(0.34, 0.29, 0.17)], ["band", Color(0.17, 0.165, 0.09)], ["deep", Color(0.008, 0.010, 0.006)], ["dust", Color(0.15, 0.24, 0.05)], ["dust_amount", 0.9], ["bed_size", 5.0], ["lichen", 0.0], ["buried", 1.5], ["rock", 0.7], ["rock_size", Vector2(12.0, 3.0)], ["cracked", 0.0], ["weathered", 0.6], ["throat", 1.0]]}[what]
 			for k: Array in of:
@@ -553,7 +553,7 @@ static func _material(what: String, region: String) -> Material:
 	if region == "stonehorn" and what == "place_horn_gate":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
 		if not _stones.has("door"):
 			var door: ShaderMaterial = stone("stonehorn").duplicate()
-			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["cliff", 0.0], ["weathered", 0.7], ["buried", 6.0], ["lichen", 0.15], ["rock_size", Vector2(15.0, 5.0)]]:
+			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.5], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.22], ["bed_size", 14.0], ["cliff", 0.0], ["weathered", 0.7], ["buried", 6.0], ["lichen", 0.0], ["rock_size", Vector2(15.0, 5.0)]]:
 				door.set_shader_parameter(k[0], k[1])
 			_stones["door"] = door
 		return _stones["door"]
@@ -764,7 +764,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
-	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, 0.02, -0.80), 0.55, Color(0.80, 1.0, 0.30), 0.07, true], [Vector3(0.0, -0.05, -1.3), 1.0, Color(0.60, 0.85, 0.32), 0.14, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
+	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, 0.0, -0.95), 0.32, Color(0.45, 0.95, 0.62), 0.12, true], [Vector3(0.1, 0.30, 1.5), 1.7, Color(0.95, 0.90, 0.68), 0.34, false]],
 		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.085, Color(0.72, 1.0, 0.30), 2.6, false], [Vector3(-0.492, 1.616, -0.290), 0.070, Color(0.72, 1.0, 0.30), 2.4, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.35, 0.75, 0.42), 0.20, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
@@ -880,7 +880,7 @@ func _spring(pieces: Array) -> void:
 	for sheet: Array in [[1.0, 0.1, 0.012], [0.62, 0.5, 0.020], [1.35, 0.8, 0.008]]:
 		for k in 41:
 			var f := k / 40.0
-			var mid := way.sample_baked(f * long) + Vector3.UP * 0.035 * smoothstep(0.55, 0.75, f)      # on the turf, not under it
+			var mid := way.sample_baked(f * long) + Vector3.UP * 0.062 * smoothstep(0.55, 0.75, f)      # on the turf, not under it
 			var on := (way.sample_baked(minf(f * long + 0.02, long)) - way.sample_baked(maxf(f * long - 0.02, 0.0))).normalized()
 			var wide := lerpf(0.012, 0.050, f) * float(sheet[0]) * (1.0 + 0.25 * sin(k * 0.7 + float(sheet[1]) * 9.0))
 			for s: float in [-1.0, 1.0]:

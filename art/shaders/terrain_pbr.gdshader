@@ -796,13 +796,13 @@ void fragment() {
 	if (snow > 0.05 && wa.z > 0.05) {      // steep snow is never smooth: it slides down in flutes, blue in between, and tears open where it hangs
 		float steep_ = snow * wa.z * smoothstep(0.95, 0.80, up) * smoothstep(0.34, 0.52, up) * (1.0 - rockiness);
 		if (steep_ > 0.01) {
-			vec2 down_ = normalize(wn.xz + 1e-4);
-			float across = dot(p.xz, vec2(-down_.y, down_.x)) + (nm.r - 0.5) * 5.0;
-			float along = p.y + (nb.g - 0.5) * 14.0;
-			float flute = noise_wide(vec2(across * 5.5, along * 0.55)).r * 0.6 + noise_wide(vec2(across * 14.0, along * 1.1)).g * 0.4;
-			float tear = abs(noise_wide(vec2(across * 0.9, along * 4.2) + 40.0).b - 0.5);
-			c = mix(c, c * vec3(0.52, 0.70, 0.92), steep_ * smoothstep(0.56, 0.36, flute) * 0.85);
-			c = mix(c, vec3(0.05, 0.17, 0.29), steep_ * smoothstep(0.022, 0.004, tear) * 0.8);
+			float along = p.y * 0.55 + (nb.g - 0.5) * 8.0;
+			float side_ = smoothstep(0.35, 0.65, wn.x * wn.x / max(wn.x * wn.x + wn.z * wn.z, 1e-4));
+			vec2 fx = noise_wide(vec2(p.x * 5.5, along)).rg * 0.62 + noise_wide(vec2(p.x * 15.0, along * 2.0) + 60.0).rg * 0.38;
+			vec2 fz = noise_wide(vec2(p.z * 5.5, along) + 25.0).rg * 0.62 + noise_wide(vec2(p.z * 15.0, along * 2.0) + 90.0).rg * 0.38;
+			vec2 flute = mix(fx, fz, side_);
+			c = mix(c, c * vec3(0.42, 0.62, 0.88), steep_ * smoothstep(0.56, 0.34, flute.x) * 0.9);
+			c = mix(c, vec3(0.92, 0.95, 1.0), steep_ * smoothstep(0.56, 0.70, flute.x) * 0.55);
 		}
 	}
 	ALBEDO = clamp(c, 0.0, 1.0);
