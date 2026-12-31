@@ -4382,7 +4382,7 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
   The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
   A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
-- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close).
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
 - `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
   a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
 - Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).

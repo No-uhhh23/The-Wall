@@ -36,7 +36,7 @@ func build() -> void:
 	var page := MeshInstance3D.new()
 	page.mesh = st.commit()
 	page.material_override = look("small_page", "wonder_page")
-	page.transform = Transform3D(face, on(0, 0)) * Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 0.2), Vector3(0.125, 0.318, -0.315))
+	page.transform = Transform3D(face, on(0, 0)) * Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 0.2), Vector3(0.125, 0.300, -0.315))
 	page.visibility_range_end = 40.0
 	add_child(page)
 	use_spot(on(0, -0.35, 0.5), 1.9, func() -> String: return "Read the page" if not _read else "", func() -> void:

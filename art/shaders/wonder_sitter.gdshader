@@ -33,7 +33,7 @@ void vertex() {
 	v_o = VERTEX;
 	v_n = NORMAL;
 	v_up = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	if (COLOR.g > 0.80 && frost < 0.01) {      // only snow and salt heap up against it
+	if (COLOR.g > 0.80 && frost < 0.9) {      // only snow heaps up against it
 		VERTEX = vec3(0.0);
 	}
 	// what lies on top has some thickness of its own
