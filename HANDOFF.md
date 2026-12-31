@@ -234,6 +234,17 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
   - What the critic says still keeps it from 9: mountains behind too near and too sharp (wants 3 to 4 paler layers and a far landmark), blotchy two-tone mountain rock and snow,
     one violet hue with weak shadows, a bare brown ledge with slabs that look laid on, islands too alike, figures too small to read.
   - Not timed on a real graphics card.
+- **PAUSED Dec 31 07:02 UTC (cap of three threads), nothing half done in the code. Noah: every land to 9 or higher, one at a time, the first included, and the giants
+  very different from each other (being, pose, material, scale, what it does).** Plan for the first land, from 7 to 9 (metres ahead / to the right of its gate):
+  - Depth: only the ridge from 200 to 480 m closes the view; behind it, at a bearing of 0.20 to 0.30, lies a low basin with a lake to 1,600 m and mountains of 150 to 450 m behind.
+    Cut it open in `_open_vale` along (150,38) (215,48) (300,68) (400,92) (480,110), 26 to 60 m to each side, floor near -6. Only a trail fork stands there (285,114); bake trails again.
+    MainQuest.CAMP_XZ is at (295,-60): leave it alone. Weeper to (100,48), ring to a bearing of 0.20 with its foot sunk in the opening, so one looks through it.
+  - In the lake, at about 950 m, a dead city of spires (new sculpt, lit windows). Warm light through the ring: a gold glow, false shafts, one shadowed spot light toward the ledge. Darker nights.
+  - `rim_buttress`, `rim_fang`, `rim_sisters` as real cliffs at both sides of the opening; in `terrain_pbr.gdshader` softer snow edges and stronger beds of rock from 100 to 500 m.
+  - A carved broken stair (15,1) to (33,8), 9 m down, in place of the slabs. A whole skeleton by the pool (`place_leviathan_skull`, `vertebra`, pairs of `rib`).
+  - Islands that differ (roots, a dead tree, ruins), and `wonder_leviathan` swimming slowly through the air round her.
+  - After it: Stonehorn Rise. A ram-headed king sitting with his hammer, a forge burning in his chest; `place_door_frame` very large on the horizon.
+    Ground: level to 135 m, a pass 0 to 70 m to the right, a drop to a basin at -50 from 400 m on.
 
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
