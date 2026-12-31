@@ -5,8 +5,11 @@ extends Node
 ## Step 1, "be together": each computer still runs its own whole game on its own save. What goes over the wire is
 ## only what the other needs to SEE: where you are, how you move, what you wear and ride, and from the host the hour
 ## and the weather. Nothing that arrives is ever written into a save, so a lost connection can't harm one.
-## The other player's body is a Traveller (traveller.gd). Creatures, loot, shops and quests are each player's own
-## until steps 2 and 3 (HANDOFF.md, "Playing together").
+## The other player's body is a Traveller (traveller.gd).
+##
+## Step 2, "fight together": beyond the Wall there is one set of monsters for both (shared_mobs.gd), and you help each
+## other up (rescue.gd). Shops, townspeople, chests and quests stay each player's own until step 3 (HANDOFF.md,
+## "Playing together").
 ##
 ## Messages are plain [kind, data] arrays (var_to_bytes, never objects) over ENet, not Godot RPCs: two different
 ## versions of the game can then still tell each other so, instead of failing without a word.
@@ -16,9 +19,12 @@ extends Node
 signal changed               # opened, joined, somebody came or went, or a word about how it goes (`news`)
 
 const Traveller := preload("res://scripts/net/traveller.gd")
+const SharedMobs := preload("res://scripts/net/shared_mobs.gd")
+const Rescue := preload("res://scripts/net/rescue.gd")
+const TravellerMark := preload("res://scripts/net/traveller_mark.gd")
 
 ## Raise it whenever a message changes so that an older game would misread it. Two games must agree on it.
-const PROTOCOL := 1
+const PROTOCOL := 2
 const PORT := 24645          # the game itself (UDP)
 const ASK_PORT := 24646      # "whose worlds are open here?" (UDP)
 const APP := "the-wall"
@@ -32,9 +38,10 @@ const PLACES := {"res://scenes/main.tscn": 1, "res://scenes/beyond/beyond.tscn":
 ## Where both must be the same for two people to stand on the same ground. Different: they are told.
 const SAME_GROUND := ["scripts/beyond/beyond_world_gen.gd", "scripts/beyond/beyond_terrain.gd", "scripts/beyond/beyond_rim_land.gd",
 	"scripts/beyond/beyond_travel.gd", "scripts/outpost/town/town_builder.gd", "scripts/outpost/town/town_ground.gd",
-	"scripts/outpost/outpost_builder.gd", "scripts/items/item_catalog.gd", "scripts/mounts/mount_catalog.gd", "scripts/characters/vrm_body.gd"]
+	"scripts/outpost/outpost_builder.gd", "scripts/items/item_catalog.gd", "scripts/mounts/mount_catalog.gd", "scripts/characters/vrm_body.gd",
+	"scripts/mobs/mob_catalog.gd", "scripts/bosses/boss_fight_moves.gd"]
 
-enum Kind { HELLO, WELCOME, NO, WHO, WEAR, STATE, DEED, WORLD }
+enum Kind { HELLO, WELCOME, NO, WHO, WEAR, STATE, DEED, WORLD, MOB_IN, MOB_OUT, MOBS, MOB_ACT, BLOW, MOB_ASK, GIVE, BANDS, WIPED, HELP }
 ## Comes with the end of the line when somebody left on purpose; a lost line has none.
 const GOODBYE := 1
 enum Role { ALONE, HOST, GUEST }
@@ -70,12 +77,16 @@ var _host_minutes := -1.0    # the host's hour, running on here
 var _storm := []             # [on, seconds left] of the host's weather
 var _print := ""
 var _fighter: Combatant      # yours, whose blows are passed on
+var mobs: SharedMobs
+var _saver: Rescue           # on your own body, beyond the Wall
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS      # a settings page holds the world, not the line
 	process_priority = 80
 	set_process(false)
+	mobs = SharedMobs.new(self)
+	add_child(mobs)
 
 
 func _exit_tree() -> void:
@@ -198,7 +209,7 @@ func look_for_worlds(on: bool) -> void:
 		_ask = PacketPeerUDP.new()
 		_ask.set_broadcast_enabled(true)
 		_ask_t = 0.0
-	set_process(on or WorldTime.shift != 0.0)
+	set_process(on or WorldTime.shift != 0.0 or mobs.busy())
 
 
 ## This computer's own addresses on the Wi-Fi, to read out to the other if the list stays empty.
@@ -269,13 +280,19 @@ func _process(delta: float) -> void:
 		if _send_t <= 0.0:
 			_send_t = SEND_EVERY
 			_tell_state()
+			_meet()
+			mobs.beat()
 		_slow_t -= delta
 		if _slow_t <= 0.0:
 			_slow_t = 0.5
 			_tell_rest()
-		_meet()
+	elif mobs.busy():
+		_send_t -= delta
+		if _send_t <= 0.0:
+			_send_t = SEND_EVERY
+			mobs.beat()
 	_follow_sky(delta)
-	if role == Role.ALONE and not _looking and WorldTime.shift == 0.0:
+	if role == Role.ALONE and not _looking and WorldTime.shift == 0.0 and not mobs.busy():
 		set_process(false)
 
 
@@ -399,6 +416,12 @@ func _hear(from: ENetPacketPeer, kind: int, what: Variant) -> void:
 		if (what[0] is float) and is_finite(what[0]):
 			_host_minutes = fposmod(what[0], WorldTime.DAY_MINUTES)
 		_storm = [what[1] == true, float(what[2])] if what[2] is float and what[1] is bool else []
+	elif kind == Kind.HELP:
+		if is_instance_valid(_saver) and _saver.down:
+			_saver.rise(FriendDown.HELPED, true)
+			Notices.tell("%s has you back on your feet." % friend_name())
+	elif kind >= Kind.MOB_IN:
+		mobs.hear(kind, what)
 
 
 func _goodbye() -> void:
@@ -562,14 +585,29 @@ func _moved(s: Array) -> void:
 		body.moved(s)
 
 
+func help_up() -> void:
+	_send(Kind.HELP, true)
+
+
 ## Their body stands wherever you both are.
 func _meet() -> void:
 	var here := _place()
+	if here == 2 and not is_instance_valid(_saver):
+		_saver = Rescue.attach(_me(), self, true)
 	if here == 0 or friend.is_empty() or friend_place != here:
 		_put_away()
 		return
 	if not is_instance_valid(body):
 		body = Traveller.make(get_tree().current_scene, friend, _wear)
+		if here == 2:
+			Rescue.attach(body, self, false)
+			var input := _me().get_node_or_null("PlayerCombatInput") as PlayerCombatInput
+			if input and input.hud:
+				var mark := TravellerMark.new()
+				mark.who = body
+				mark.below = input.hud.friends
+				input.hud.other = mark
+				input.hud.add_child(mark)
 
 
 # ------------------------------------------------------------------ one sky

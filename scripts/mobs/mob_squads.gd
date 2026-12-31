@@ -49,6 +49,8 @@ const ROUND_BANDS := {
 	"The Cinder Horn": [["The Coal Choir", "cinder_wraith", ["cinder_imp", "vent_crawler"], [3, 4], "#d4602a"]],
 }
 
+const Bands := preload("res://scripts/net/bands.gd")
+
 var squads: Array = []
 var trails: Node3D
 var ways: RefCounted = preload("res://scripts/mobs/rim_ways.gd").new()
@@ -222,6 +224,9 @@ func _show(q: Dictionary) -> void:
 			m.elite = String(q.elite)
 			m.set_meta("squad_leader", true)
 		m.set_meta("squad", String(q.name))
+		m.set_meta(Bands.BAND, "s:" + String(q.name))
+		if i == 0:
+			m.set_meta("banner", q.color)
 		var first := i == 0
 		spawner.let_in(m, func() -> void:
 			if first and (String(m.def.get("plan", "")) == "biped" or m.def.get("rags", false)):
@@ -272,7 +277,7 @@ func _hide(q: Dictionary) -> void:
 		if is_instance_valid(m):
 			if not m.is_dead():
 				left.append(m.mob_id)
-			m.queue_free()
+			Bands.let_go(m)
 	q.mobs = []
 	if left.is_empty():
 		q.gone_until = _time + GATHER_SEC
@@ -286,10 +291,14 @@ func _on_died(_m: Mob, q: Dictionary) -> void:
 			return
 	q.mobs = []      # the corpses look after themselves
 	q.gone_until = _time + GATHER_SEC
-	# A whole band is worth more than its parts.
-	var p := spawner.player
-	if is_instance_valid(p) and Vector2(p.global_position.x, p.global_position.z).distance_to(squad_xz(q)) < HIDE:
-		var gold := int(q.strength) * 4 + spawner.level_at(squad_xz(q)) * 2
-		PlayerData.add_gold(gold)
-		Combat.events.notice.emit("%s broken. You take their toll chest: %d gold." % [q.name, gold])
+	toll(q.name, int(q.strength), squad_xz(q))
 	broken.emit(q)
+
+
+## A whole band is worth more than its parts, to everybody who stood there.
+func toll(band: String, strength: int, xz: Vector2) -> void:
+	var p := spawner.player
+	if is_instance_valid(p) and Vector2(p.global_position.x, p.global_position.z).distance_to(xz) < HIDE:
+		var gold := strength * 4 + spawner.level_at(xz) * 2
+		PlayerData.add_gold(gold)
+		Combat.events.notice.emit("%s broken. You take their toll chest: %d gold." % [band, gold])

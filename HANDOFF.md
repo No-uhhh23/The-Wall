@@ -7,26 +7,36 @@ game keeps its own section; update yours when you change it.
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
 ## Playing together (Dec 31, thread "Play together over home Wi-Fi", `scripts/net/`)
-Two people on the same Wi-Fi, one the host, one the guest. Three steps were offered to Noah; **step 1, being together, is built**: they see each
-other walk, swim, ride, fight, fall and wear their gear, under one sky. Step 2 (one set of creatures, shared loot, reviving) and step 3 (trading,
-Lily's shop kept by the real Lily, duels, quests) are not begun.
+Two people on the same Wi-Fi, one the host, one the guest. **Step 1, being together, and step 2, fighting together, are built.** Step 3 (trading,
+Lily's shop kept by the real Lily, duels, quests) is not begun.
 - **Whose is what.** Each computer runs its own whole game on its own save. What arrives is only ever shown, never saved, so neither save can be harmed by
-  the other or by a lost line. Creatures, townspeople, chests, shops, quests and bought land are each player's own until steps 2 and 3.
+  the other or by a lost line. Creatures are shared. Townspeople, rival adventurers, companions, chests, shops, quests and bought land are each player's own.
 - `together.gd`, autoload `Together`: hosting, joining, finding worlds (a question by UDP broadcast on 24646, answered by hosts), the line (ENet on UDP
   24645), who sends what. Asleep (`set_process(false)`) for whoever plays alone. Messages are `[kind, data]` by `var_to_bytes`, not RPCs, so that two
   versions of the game can still say so to each other. **Raise `PROTOCOL` whenever a message changes**: the older game is then turned away in plain words.
   `SAME_GROUND` files that differ only bring a warning.
 - `traveller.gd`: the other's body, an Adventurer without brain, walls or harm (`Combat.DOWN`, `Combat.AFAR`), 0.11 s behind the truth. `friend_mount.gd`: their
-  animal. In the group "players", so people make way, and "friends", for which doors open; not in "damageable".
+  animal. In the group "players", so people make way, and "friends", for which doors open; monsters hunt it, but what reaches it is settled in its own game.
 - One sky: `WorldTime.shift` moves only `hour()` for the guest; `minutes`, `day()` and all that is saved stay the guest's own. `Weather.follow()`: the host's spells
   come and go for the guest too, each in the kind of the land they stand in. No shift during the guest's intro.
 - The other plays Lily: `Together.lily_is_here`, and OutpostMerchants leaves her place behind the counter empty; the counter still trades.
 - A line that breaks: the guest plays on alone and tries to get back for 3 minutes; the host's door stays open. Somebody silent for 8 s (a long freeze) is taken out
   of the picture until they are heard again.
 - Menus: title, "Play Together" (`together_panel.gd`); in the game, the Friends page opens, closes or leaves a world.
-- Test: `tools/together_test.sh` (two copies on one computer, ~6 min; `TOGETHER_PARTS=town` for one part, `VERBOSE=1` for every check). Pictures: `tests/together_shots.gd`.
-- For step 2: a settings page still holds your own world still (`WorldHold.alone()`), which has to end once creatures are shared; mobs need one owner (the host) and a
-  state like Traveller's; blows go to the owner as deeds with their damage, through `Combat.can_harm`, where `AFAR` now refuses them.
+- **One set of creatures** (`shared_mobs.gd`, child of Together; `friend_mob.gd`). Whichever game spawned a monster leads it; the other shows a `FriendMob`
+  (`Mob.afar`), 0.15 s behind. Each blow is told when it begins (`Mob.attack_began`) and played on both sides. **Whether it lands on you is decided in your own game**,
+  so rolls and parries count as you saw them. Your blows go to the leader as a share of its health, so each fights it at the level the place has for them.
+- `bands.gd`: a name for every lair, camp, squad and warden band, so that the two games never fill the same place twice. A new way to spawn monsters beyond needs one.
+  When both filled a place before they met, the guest's go, those still queued in `MobSpawner.waiting()` too.
+- Monsters change hands (`give`, `take_over`) when their leader goes too far off, pauses for over a second, dies, leaves or the line breaks. So a settings page still
+  holds your own world still (`WorldHold.alone()`), and theirs goes on.
+- Loot and experience: each gets their own, for whatever they had a hand in or stood within 80 m of (`rewards`).
+- `rescue.gd`: at zero beyond the Wall you go to your knees while the other can still come (30 s, then 20, then 12; within 250 m). They hold "Talk / use" beside you; hold
+  it yourself to give up. Then you die as always. `traveller_mark.gd`: their name, health and the hand sign on your screen.
+- Quest and story monsters are seen and hit by both but count only for their owner.
+- Tests: `tools/together_test.sh` (two copies on one computer; `TOGETHER_PARTS=town,beyond,drop` and `=fight,hand,leave`, each under ten minutes, one after the other;
+  `VERBOSE=1` for every check). `tests/friend_mob_test.gd`: every kind of monster, one copy, about a minute: run it after a new monster or blow.
+  Pictures: `tests/together_shots.gd` (`-- --town`, `-- --fight`). Never tried yet on two real computers.
 
 ## The Far Beacon mended (Dec 31, thread "Fix the far beacon")
 
