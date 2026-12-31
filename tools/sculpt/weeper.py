@@ -177,13 +177,13 @@ def ring_terrace(h=.045):
     ax = [np.arange(lo, hi + h, h) for lo, hi in ((-7.6, 7.6), (-.75, .75), (-6.4, 4.4))]; X, Y, Z = grid(ax); n = noise(ax, .5, 51, 3); fine = noise(ax, 3., 53, 3); m = noise(ax, 1.2, 55, 2)
     row = np.floor((Z + 20) / 1.25); u = (X + 40 + (row % 2) * .9 + np.sin(row * 5.) * .3) / 1.8; k = np.floor(u); u = u - k; v = (Z + 20) / 1.25 - row; q = np.sin(k * 12.9 + row * 78.2) * 43758.5; q = q - np.floor(q); q2 = np.sin(k * 39.3 + row * 11.1) * 9758.5; q2 = q2 - np.floor(q2)
     top = (q - .5) * .07 + (u - .5) * (q2 - .5) * .10 + (v - .5) * (q - .5) * .08 - (q2 > .90) * .22
-    joint = np.minimum(np.minimum(u, 1 - u) * 1.8, np.minimum(v, 1 - v) * 1.25) + m * .03; top = top - np.clip(.05 - joint, 0, .05) * 2.4
+    joint = np.minimum(np.minimum(u, 1 - u) * 1.8, np.minimum(v, 1 - v) * 1.25) + m * .03; top = top - np.clip(.03 - joint, 0, .03) * 1.0
     r = np.hypot(X, Z + .6); th = np.arctan2(Z + .6, X)
-    for R in (4.35, 3.15, 1.15): top = top - np.clip(.11 - np.abs(r - R), 0, .08) * 1.3
+    for R in (4.35, 3.15, 1.15): top = top - 0
     c = th / (2 * np.pi) * 26; i_ = np.floor(c); a = (c - i_ - .5) * 2 * np.pi / 26 * 3.75; b = r - 3.75; t = np.take(np.array([.0, .8, -.7, 1.4, .3, -1.2, .6]), (i_ * 5 % 7).astype(int)); w = a * np.cos(t) + b * np.sin(t)
-    sign = np.minimum(np.abs(w) - .075, np.abs(np.hypot(a * 1.3, b) - .28) - .07); top = top - np.clip(-sign, 0, .05) * 1.9 * (np.abs(b) < .44)
-    ray = np.abs(((th / (2 * np.pi) * 8) % 1) - .5) * r; top = top - np.clip(.08 - ray, 0, .06) * 1.4 * (r > 1.3) * (r < 3.0)
-    crack = np.clip(.03 - np.abs(noise(ax, .42, 57, 3)), 0, .03) * 5.5; top = top - crack + fine * .012
+    sign = np.minimum(np.abs(w) - .075, np.abs(np.hypot(a * 1.3, b) - .28) - .07); top = top - 0 * (np.abs(b) < .44)
+    ray = np.abs(((th / (2 * np.pi) * 8) % 1) - .5) * r; top = top - 0 * (r > 1.3) * (r < 3.0)
+    crack = 0; top = top - crack + fine * .012
     F = (Y - top) * .8; F = np.maximum(F, np.abs(X) - 7.0 + n * 1.3); F = np.maximum(F, -Z - 5.8 + n * .9); F = np.maximum(F, Z - 3.6 + n * .5 - .55 * np.clip(np.abs(X + 2.) - 3.4, 0, 3) * 0); F = np.maximum(F, -.62 - Y)
     return solid(F.astype(np.float32), [a_[0] for a_ in ax], h, .4)
 

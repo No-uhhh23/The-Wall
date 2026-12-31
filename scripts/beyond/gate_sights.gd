@@ -85,6 +85,9 @@ const OWN := {
 		["wonder_dead_city", 926.0, 212.0, 195.0, -6.0, Vector2.ZERO, 0.0, -17.0, true],
 		["rim_buttress", 150.0, -58.0, 1.7, -72.0, Vector2(2, 3), 0.0, 32.0, true],
 		["rim_buttress", 205.0, -34.0, 2.4, -66.0, Vector2(-2, 3), 0.0, 40.0, true],
+		["place_mask1", 124.0, -28.5, 13.0, 14.0, Vector2(4, -5), 0.0, 37.0, true],      # faces, worn into the left-hand cliff
+		["place_mask2", 97.5, -51.0, 9.5, 30.0, Vector2(-3, 8), 0.0, 26.0, true],
+		["place_mask0", 132.0, -14.5, 6.0, 4.0, Vector2(6, 4), 0.0, 20.0, true],
 		["rim_sisters", 96.0, -96.0, 1.2, 60.0, Vector2(0, -3), 0.0, 22.0, true],
 		["rim_buttress", 212.0, 6.0, 0.95, -58.0, Vector2(0, -4), 0.0, 14.0, true],      # cliffs at both sides of the opening
 		["rim_sisters", 214.0, 112.0, 0.85, 35.0, Vector2.ZERO, 0.0, 4.0, true],
@@ -264,6 +267,9 @@ static func turn_to(pieces: Array, from: Vector3, yaw: float) -> float:
 		if float(p[2]) > most and Vector2(to.x, to.z).length() < 125.0:
 			most = p[2]
 			off = wrapf(atan2(-to.x, -to.z) - yaw, -PI, PI)
+	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":      # she stands to the right, the way out through the ring beside the traveller
+		off -= 0.02
+		return off * 0.75 + 0.19
 	return clampf(off * 0.75, -0.42, 0.42)
 
 
@@ -374,10 +380,10 @@ static func _material(what: String, region: String) -> Material:
 				worn.set_shader_parameter(k[0], k[1])
 			_stones["stair"] = worn
 		return _stones["stair"]
-	if what.begins_with("rim_"):      # the cliffs of the opening: the land's rock in great beds
+	if what.begins_with("rim_") or what.begins_with("place_mask"):      # the cliffs of the opening: the land's rock in great beds
 		if not _stones.has("cliff"):
 			var cliff: ShaderMaterial = stone("shimmer").duplicate()
-			for k: Array in [["base", Color(0.58, 0.50, 0.54)], ["band", Color(0.33, 0.27, 0.35)], ["dust", Color(0.60, 0.54, 0.66)], ["dust_amount", 0.35], ["bed_size", 3.6], ["cracked", 0.8], ["buried", 0.0]]:
+			for k: Array in [["base", Color(0.43, 0.37, 0.42)], ["band", Color(0.24, 0.20, 0.27)], ["dust", Color(0.60, 0.54, 0.66)], ["dust_amount", 0.35], ["bed_size", 3.6], ["cracked", 0.8], ["buried", 0.0]]:
 				cliff.set_shader_parameter(k[0], k[1])
 			_stones["cliff"] = cliff
 		return _stones["cliff"]
@@ -541,6 +547,18 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	var foot := line[0]
 	if not pieces.is_empty() and pieces[0][0] == "wonder_weeper":
 		foot = (pieces[0][1] as Transform3D) * Vector3(0, 0, -0.55)
+	for p: Array in pieces:
+		var t: Transform3D = p[1]
+		if p[0] == "place_leviathan_skull":      # something still looks out of it
+			_gleam(t * Vector3(0, 0.75, 0.2), t.basis.x.length() * 0.55, Color(1.0, 0.42, 0.30), 0.9)
+			var rim := OmniLight3D.new()
+			rim.light_color = Color(0.72, 0.86, 1.0)
+			rim.light_energy = 6.0
+			rim.omni_range = 26.0
+			rim.distance_fade_enabled = true
+			rim.distance_fade_begin = 200.0
+			rim.position = t.origin + Vector3.UP * 11.0 - (t.basis.z.normalized()) * 9.0
+			add_child(rim)
 	_shingle(line, gen)
 	_silver_sea(gen)
 	for i in line.size():
@@ -644,6 +662,23 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		lamp.distance_fade_length = 60.0
 		add_child(lamp)
 		_by_hour.append([lamp, float(l[2]) * 1.5, float(l[2]) * 2.4])
+	# The sun finds one side of her, over the ledge.
+	var low := SpotLight3D.new()
+	low.light_color = Color(1.0, 0.74, 0.46)
+	low.spot_range = 190.0
+	low.spot_attenuation = 0.3
+	low.spot_angle = 17.0
+	low.spot_angle_attenuation = 1.4
+	low.light_specular = 0.2
+	low.distance_fade_enabled = true
+	low.distance_fade_begin = 260.0
+	low.distance_fade_length = 60.0
+	add_child(low)
+	low.look_at_from_position(she * Vector3(-2.6, 2.3, -0.9), she * Vector3(0, 1.45, 0))
+	_by_hour.append([low, 20.0, 0.0])
+	# Low mist over the banks.
+	for q: Array in [[-1.1, -1.0, 0.75, 0.10], [0.9, -1.3, 0.8, 0.10], [-2.0, -0.4, 0.9, 0.12], [1.5, -0.4, 0.7, 0.10], [-0.2, -1.6, 0.8, 0.08]]:
+		_gleam(she * Vector3(q[0], 0.06, q[1]), size * float(q[2]), Color(0.62, 0.72, 0.95), q[3], true)
 	# Pale air behind her, so that she stands clear of the cliffs.
 	_gleam(she * Vector3(-0.5, 0.75, 2.2), size * 2.6, Color(0.80, 0.66, 0.92), 0.20)
 
@@ -672,6 +707,9 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			var way := Vector2(a - gen.STAIR_TOP.x, r - gen.STAIR_TOP.y).rotated(-gen.STAIR_TURN)      # along the stair, across it
 			if absf(way.y) < (3.4 if way.x > 1.0 else 4.9) + drift.get_noise_2d(a * 6.0, r * 6.0) * 2.5 and way.x > -9.0 and way.x < 24.0:
 				continue
+			var path := Geometry2D.get_closest_point_to_segment(Vector2(a, r), Vector2(33.0, 8.0), Vector2(60.0, 27.0)).distance_to(Vector2(a, r))      # trodden, from the stair to the water
+			if path < 1.5 + drift.get_noise_2d(a * 5.0, r * 5.0) * 1.6:
+				continue
 			var q := at + face * Vector3(r, 0, -a)
 			if gen.river_edge(q.x, q.z) < 0.7 or gen.normal_at(q.x, q.z).y < 0.62:
 				continue
@@ -694,11 +732,11 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _tuft(6 if key.x == 1 else 10, 0.055 if key.x == 1 else 0.026)
+		mm.mesh = _tuft(6 if key.x == 1 else 13, 0.038 if key.x == 1 else 0.017)
 		mm.instance_count = lots[key].size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, lots[key][i])
-			mm.set_instance_color(i, Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.72, 0.82), fmod(i * 0.618, 1.0) * 0.6))
+			mm.set_instance_color(i, _hue(lots[key][i].origin, i))
 		var sea := MultiMeshInstance3D.new()
 		sea.name = "GlassGrass"
 		sea.multimesh = mm
@@ -707,6 +745,14 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 		sea.visibility_range_end = 260.0
 		add_child(sea, true)
 		await get_tree().process_frame
+
+
+## It stands in patches: silver, rose gone over to seed, blue-green in the damp.
+static func _hue(q: Vector3, i: int) -> Color:
+	var a := sin(q.x * 0.11 + sin(q.z * 0.07) * 2.0) * 0.5 + sin(q.z * 0.17 - q.x * 0.05) * 0.5
+	var c := Color(0.86, 0.90, 0.96)
+	c = c.lerp(Color(0.74, 0.44, 0.52), smoothstep(0.15, 0.7, a)).lerp(Color(0.38, 0.62, 0.66), smoothstep(-0.15, -0.7, a))
+	return c * (0.70 + 0.45 * fmod(i * 0.618, 1.0))
 
 
 static func _tuft(blades: int, wide: float) -> ArrayMesh:
@@ -898,6 +944,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	m.shader = preload("res://art/shaders/light_shaft.gdshader")
 	m.set_shader_parameter("colour", GOLD)
 	shafts.material_override = m
+	_shafts = m
 	shafts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shafts.extra_cull_margin = 30.0
 	shafts.visibility_range_end = 900.0
@@ -1268,11 +1315,14 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 
 
 var _by_hour: Array[Array] = []
+var _shafts: ShaderMaterial
 var _birds: MultiMeshInstance3D
 
 func _process(delta: float) -> void:
 	for l: Array in _by_hour:      # its lamps by day and by night
 		(l[0] as Light3D).light_energy = lerpf(l[1], l[2], WorldTime.night_amount(WorldTime.hour()))
+	if _shafts:
+		_shafts.set_shader_parameter("strength", lerpf(0.19, 0.025, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
 	if _skull:      # once round in four minutes
