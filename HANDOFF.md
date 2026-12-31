@@ -1158,6 +1158,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody blocks a doorway (Noah, Dec 31). `scripts/outpost/town/doors/door_way.gd`, asked by DoorKeeper five times a second: whoever is
+  in a doorway (any TownDoor) the player walks at goes out of it and to one side (`Adventurer.make_way`, which goes before their brain),
+  waits, then carries on; nobody lingers in one; where there is no room, or they can't move, the two brush past after 0.6 s.
+  `look.resting` means off camera, not asleep. Test: `tests/doorway_free_test.gd` (25 s; also that Q takes the red lock-on mark away).
 - Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
   (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
   walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
@@ -4386,6 +4390,18 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
+
+## The traveller who sat down, and loose skulls (Dec 31, `scripts/wonders/small/sat_down.gd`)
+
+- Noah: "this skeleton looks a little worse for wear make it more real looking". Four stand beyond, each in its land's own snow, salt, sand or moss
+  (`weather()`, from `BeyondRemains.LOOK`; snowy ground in any land counts as Frostpeaks).
+- Sculpt: `tools/sculpt/sat_down.py`, baked by `GODOT=<godot> bash tools/sculpt/bake_sat_down.sh [sitter] [sitter_pack] [loose_skull]` (~30 s).
+  The skeleton is built bone by bone, then trousers, sleeves, coat and hooded cloak are sheets of cloth let fall on it (`fall()`), so they sink in.
+  A tube of cloth creeps off the end of a limb unless its end is pinned and `along` holds it. `keep` < 0 is torn away in the shader, thread by thread.
+- Material: `art/shaders/wonder_sitter.gdshader`, one draw for the body and one for the pack (47,000 and 11,000 triangles up close). Snow heaps against it only in the snow (`frost` 1).
+- `TownWares.skull` (every loose human skull, in town and beyond) is the same skull without its jaw: `models/beyond/loose_skull.res`, plain numbers and not
+  a mesh, because town pieces are drawn on workers, which must not ask the graphics card for one.
+- Pictures: `tests/sat_down_shots.gd` (20 s, Vulkan, any land).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 

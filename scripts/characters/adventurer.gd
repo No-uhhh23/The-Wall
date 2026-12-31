@@ -272,7 +272,7 @@ func _physics_process(delta: float) -> void:
 	if _is_npc:
 		_lod_t += 1
 		# Standing still on the ground: look for the floor again now and then.
-		if move_intent == Vector3.ZERO and push_weight <= 0.0 and not wants_jump and not swimming \
+		if move_intent == Vector3.ZERO and _clear_t <= 0.0 and push_weight <= 0.0 and not wants_jump and not swimming \
 				and velocity.length_squared() < 0.0004 and is_on_floor() and _faces_there():
 			_rest += 1
 			if _rest % 12 != 0:
@@ -318,8 +318,11 @@ func _physics_process(delta: float) -> void:
 	wants_jump = false
 
 	if _is_npc:
-		_unstick(delta)
-		_give_way(delta)
+		if _clear_t > 0.0:
+			_make_way(delta)
+		else:
+			_unstick(delta)
+			_give_way(delta)
 	var speed := (sprint_speed if wants_sprint else walk_speed) * move_scale
 	if swimming:
 		speed *= 0.5
@@ -633,6 +636,43 @@ func _give_way(delta: float) -> void:
 		if _room(right * turn):
 			_aside = right * turn * clampf((PERSONAL - off * -turn) / maxf(near, 0.7), 0.25, 1.4)
 			return
+
+
+var _clear_way: Array = []      # out of a doorway: the points to walk to; see DoorWay
+var _clear_t := 0.0             # seconds they still keep out of it
+
+
+## Walk there and wait, whatever else they were about; after `stay` seconds they go on with it.
+## An empty way: stay out of the way a little longer.
+func make_way(way: Array, stay: float) -> void:
+	if not way.is_empty():
+		_clear_way = way.duplicate()
+		stay += 1.0      # to get there
+	_clear_t = maxf(_clear_t, stay)
+
+
+func is_making_way() -> bool:
+	return _clear_t > 0.0
+
+
+func _make_way(delta: float) -> void:
+	_clear_t -= delta
+	_aside = Vector3.ZERO
+	_detour_t = 0.0
+	_stuck_time = 0.0
+	_stuck_check_t = 0.0
+	_stuck_check_pos = global_position
+	move_intent = Vector3.ZERO
+	wants_sprint = false
+	if not is_calm():
+		_clear_t = 0.0
+		return
+	while not _clear_way.is_empty():
+		var to: Vector3 = (_clear_way[0] - global_position) * Vector3(1, 0, 1)
+		if to.length() > (0.3 if _clear_way.size() > 1 else 0.15):
+			move_intent = to.normalized() * clampf(to.length() * 2.0, 0.35, 1.0)
+			return
+		_clear_way.remove_at(0)
 
 
 ## A step to that side: nothing in the way, and ground under it.
