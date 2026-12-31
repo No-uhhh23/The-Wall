@@ -113,10 +113,19 @@ static func height(x: float, z: float) -> float:
 		var out: float = p[2] + p[3]
 		if d < out:
 			h = lerpf(h, _pad(p), 1.0 - smoothstep(p[2], out, d))
+	for n: String in ["rows_a", "rows_b"]:      # the graves lie on four steps round their yew, a kerb along each (West.TERRACES)
+		var c := ReachPlaces.at(n)
+		if absf(x - c.x) < 48.0:
+			var d := Vector2(x, z).distance_to(c)
+			for q: float in TERRACES:
+				h += 0.55 * (1.0 - smoothstep(q - 0.6, q + 1.0, d))
 	var wet := ReachPlaces.pool()      # the willows' pool lies in a bowl of its own
 	if absf(x - wet.x) < 7.0:
 		h -= 1.15 * (1.0 - smoothstep(3.4, 6.4, Vector2(x, z).distance_to(wet)))
 	return h
+
+
+const TERRACES := [8.6, 15.4, 22.2, 29.0]
 
 
 ## Is there ground here, `margin` metres from the brink?

@@ -17,6 +17,7 @@ const SEE := 440.0            ## how far a place shows
 const FINE := 85.0            ## and the little things in it
 const West := preload("res://scripts/outpost/reach/places/west.gd")
 const East := preload("res://scripts/outpost/reach/places/east.gd")
+const Cliff := preload("res://scripts/outpost/reach/places/cliff.gd")
 const GRASS_SEEN := 96.0
 const SOWN := 260.5           ## the town's own grass ends here (TownBuilder._build_grass)
 
@@ -111,6 +112,8 @@ func build() -> void:
 			var mid := side * (S.FROM + WOODS * (k + 0.5))
 			near.add(Vector2(mid, -150.0), 1500.0, _woods.bind(side, k))
 			near.add(Vector2(mid, -149.0), 1000.0, _strew.bind(side, k))
+	for side: float in [-1.0, 1.0]:
+		near.add(Vector2(side * 1050.0, -240.0), 1500.0, Cliff.build.bind(self, side))
 	for n: String in ReachPlaces.SPOTS:
 		near.add(ReachPlaces.at(n), SEE + 60.0, _place.bind(n))
 	# Loaded here, not named: it knows the people and the save, and tools that only want the land have neither.
