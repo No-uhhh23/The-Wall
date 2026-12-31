@@ -359,7 +359,7 @@ static func footing(gen: BeyondWorldGen) -> PackedVector2Array:
 const GIANTS: Array[String] = ["wonder_forge_king", "wonder_frost_mammoth", "wonder_moss_troll", "wonder_fire_horse", "wonder_sand_lion", "wonder_sleeper", "wonder_fen_toad"]
 
 ## How far to the traveller's right it stands on arriving (radians; below 0: to the left).
-const ASIDE := {"wonder_sleeper": -0.10, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.32, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.21, "wonder_frost_mammoth": 0.18}
+const ASIDE := {"wonder_sleeper": -0.10, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.32, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.30, "wonder_frost_mammoth": 0.18}
 
 static func first_look(spawn: StringName) -> float:
 	return 0.065 if spawn == &"glasswind_steppe" else 0.12
@@ -553,7 +553,7 @@ static func _material(what: String, region: String) -> Material:
 	if region == "stonehorn" and what == "place_door_frame":      # dark as slate, so that what lies beyond it shines; its beds as thick as houses
 		if not _stones.has("door"):
 			var door: ShaderMaterial = stone("stonehorn").duplicate()
-			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["weathered", 1.0], ["buried", 6.0], ["lichen", 0.0], ["rock_size", Vector2(70.0, 17.0)]]:
+			for k: Array in [["base", Color(0.27, 0.27, 0.31)], ["band", Color(0.15, 0.145, 0.18)], ["deep", Color(0.02, 0.018, 0.03)], ["carved", 0.8], ["cracked", 1.0], ["rock", 0.95], ["dust", Color(0.30, 0.36, 0.24)], ["dust_amount", 0.6], ["bed_size", 14.0], ["weathered", 1.0], ["buried", 6.0], ["lichen", 0.0], ["rock_size", Vector2(36.0, 11.0)]]:
 				door.set_shader_parameter(k[0], k[1])
 			_stones["door"] = door
 		return _stones["door"]
@@ -1318,6 +1318,9 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	# Low mist over the banks.
 	for q: Array in [[-1.1, -1.0, 0.75, 0.10], [0.9, -1.3, 0.8, 0.10], [-2.0, -0.4, 0.9, 0.12], [1.5, -0.4, 0.7, 0.10], [-0.2, -1.6, 0.8, 0.08]]:
 		_gleam(she * Vector3(q[0], 0.06, q[1]), size * float(q[2]), Color(0.62, 0.72, 0.95), q[3], true)
+	# And between the cliffs at the left, one behind the other, so that each stands clear of the next.
+	for q: Array in [[116.0, -45.0, 4.0, 62.0, 0.20], [140.0, -30.0, 6.0, 74.0, 0.22], [178.0, -42.0, 26.0, 110.0, 0.20]]:
+		_gleam(gate + out * (Basis(Vector3.UP, -deg_to_rad(q[1])) * Vector3(0.0, q[2], -float(q[0]))), q[3], Color(0.74, 0.66, 0.92), q[4], true)
 	# Pale air behind her, so that she stands clear of the cliffs.
 	_gleam(she * Vector3(-0.5, 0.75, 2.2), size * 2.6, Color(0.80, 0.66, 0.92), 0.20)
 

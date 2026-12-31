@@ -216,6 +216,23 @@ void fragment() {
 		float furrow = sn_noise(q) * 0.65 + sn_noise(q * vec2(2.3, 1.6) + 5.0) * 0.35 * near + 0.17 * (1.0 - near);
 		c *= mix(1.0, 0.30 + 1.25 * smoothstep(0.24, 0.66, furrow), bark);
 	}
+	if (throat > 0.0) {      // its hide: warts great and small, pale at the tip and wet and dark between, and broad dark blotches
+		float wart = 0.0;
+		for (int k = 0; k < 2; k++) {
+			vec3 g = v_m * (k == 0 ? 15.0 : 34.0);
+			vec3 cell = floor(g - 0.5);
+			for (int i = 0; i < 8; i++) {
+				vec3 o = cell + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
+				vec3 h = fract(sin(vec3(dot(o, vec3(12.99, 78.23, 37.72)), dot(o, vec3(39.35, 11.14, 83.16)), dot(o, vec3(73.16, 52.24, 9.15)))) * 4375.5);
+				float big = 0.16 + 0.34 * h.x * h.y;
+				wart = max(wart, (1.0 - smoothstep(0.0, big, length(g - o - 0.3 - 0.4 * h))) * step(0.35, h.z) * (k == 0 ? 1.0 : 0.7));
+			}
+		}
+		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
+		c *= mix(1.0, (0.62 + 1.1 * wart) * (1.0 - 0.45 * blotch), throat);
+		c = mix(c, vec3(0.62, 0.52, 0.27), smoothstep(0.55, 0.95, wart) * 0.45 * throat);
+		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
+	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground

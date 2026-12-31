@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
-uniform float strength = 2.6;
+uniform float strength = 1.8;
 uniform float fall : hint_range(0.0, 1.0) = 0.0;      // poured down something: quicker, drawn out into strands, hardly any crust
 
 vec2 plate_at(vec2 cell) {
@@ -53,9 +53,9 @@ void fragment() {
 	float far = smoothstep(0.35, 1.5, px);
 	float streak = smoothstep(0.30, 0.75, sn_noise(vec2(UV.x * 0.55, UV.y * 0.035 - TIME * 0.006)));
 	streak = mix(streak, sn_noise(vec2(UV.y * 0.09 - TIME * 0.02, 4.0)), smoothstep(0.4, 1.2, fwidth(UV.x)));
-	float plates = mix(max(seam, skin * 0.8), 0.22 + 0.45 * streak, far);
+	float plates = mix(max(seam, skin * mix(0.38, 0.8, fall)), 0.22 + 0.45 * streak, far);
 	plates = mix(plates, 0.12 + 0.88 * smoothstep(0.32, 0.72, 0.6 * sn_noise(vec2(UV.x * 1.6 + 0.6 * sn_noise(vec2(UV.x * 0.8, UV.y * 0.10 - TIME * 0.4)), UV.y * 0.07 - TIME * 0.5)) + 0.4 * sn_noise(vec2(UV.x * 4.2, UV.y * 0.16 - TIME * 0.8))), fall);
-	float hot = clamp(plates * (0.25 + 0.75 * COLOR.g) + COLOR.g * COLOR.g * 0.45 * (1.0 - 0.7 * fall), 0.0, 1.0) * smoothstep(0.16, 0.46, COLOR.r + (sn_noise(UV * 0.8) - 0.5) * 0.30 * (1.0 - fall));      // cooled black along its banks, torn
+	float hot = clamp(plates * (0.25 + 0.75 * COLOR.g) + COLOR.g * COLOR.g * mix(0.10, 0.45, fall) * (1.0 - 0.7 * fall), 0.0, 1.0) * smoothstep(0.16, 0.46, COLOR.r + (sn_noise(UV * 0.8) - 0.5) * 0.30 * (1.0 - fall));      // cooled black along its banks, torn
 	float grain = mix(sn_noise(UV * 3.1), 0.5, smoothstep(0.08, 0.3, px));
 	ALBEDO = mix(vec3(0.045, 0.038, 0.036), vec3(0.10, 0.075, 0.06), grain) * (1.0 - hot);
 	EMISSION = mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.42, 0.07), smoothstep(0.15, 0.75, hot)) * hot * strength + vec3(1.0, 0.75, 0.35) * pow(hot, 5.0) * strength * 0.6;
