@@ -95,6 +95,17 @@ Noah: every colour and texture was flat on arriving beyond; it must feel like my
 - Pictures: `tests/arrival_shots.gd`, any gate and hour, Vulkan. With `--serve=DIR` it stays open and takes jobs (`gate`, `shoot`, `at`, `shader`, `run`);
   about 30 s a picture after the first. No towns, castles or mobs in it: the whole land does not fit in the cloud's memory.
 - Not timed on a real graphics card.
+- **Round three (Dec 31)**. Critic 6.5 (fresh one; side by side with round two five of six views won, one level). `VERSION` 25, trails baked again.
+  - Mirefen Shallows: `_open_view` sinks the ground into the lake there (hummocks; trails on dry banks, read from the baked trails by `_ways_near`), the hands may
+    stand in water, and `GateSights._still_water` gives the lake shader a still black round (`fen`) with the hands' lights as streaks (`fen_lights`).
+  - `BeyondAtmosphere._mood_at`: within 110 m of a gate the air is wholly the gate's own land's (`GATE_LAND`): Deepwood Hollow had half a fen's, Old Root Grove the highlands'.
+  - Elder Tree: `_heart_hollow` (`tree_hollow.gdshader`) faces the arrival at Deepwood Hollow; `Beyond._great_tree` makes you arrive turned to it.
+    WHERE THE TREE STANDS is a search over the ground (`_find_site`): change the land near that gate and it jumps 400 m away. Check it after such changes.
+  - `BANKS`/`_bank`: snow or burning rubble at a sight's foot. `monument.gdshader` `taper`: slimmer blades with a fuller. A sight with ten fields stands relative to the first one.
+  - The far side of the Wall breaks down over its last 900 m (`WallShape._worn`). Fern card redrawn in `tools/gen_plant_cards.py` (leaflets two pixels wide read as a sieve of dots).
+  - What the critic says keeps it from 9: sights larger in the frame and a second wonder far behind, a route down from a ledge in the dark lower third, finer sculpts
+    (faces, knuckles, folds), a sky of its own per land, sharper ground.
+
 ## The tiles in the bath (Dec 30, thread "Make the bath house tiles beautiful")
 Noah: the tiles in the water looked low quality. The round picture (two carp, lotus, wave frame) is now a sheet of about
 31,000 stones laid by `tools/bath/mosaic.py` (`art/textures/bath/`): each part of the drawing gets its own stones, so none
