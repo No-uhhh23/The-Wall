@@ -284,7 +284,7 @@ void fragment() {
 	}
 	if (tears + cliff > 0.0) {
 		// A crest that turns round within a pixel or two caught the low sun in a line of specks.
-		float sharp = smoothstep(mix(0.22, 0.12, tears), mix(0.65, 0.38, tears), length(fwidth(n)));
+		float sharp = smoothstep(0.09, 0.32, length(fwidth(n)));
 		NORMAL = normalize(mix(NORMAL, VIEW, sharp * 0.9 * clamp(tears + cliff, 0.0, 1.0)));
 	}
 }

@@ -24,9 +24,14 @@ def long_walker(h=.0095):
     for n, leg in enumerate(L):
         H_, K, C, F_ = map(A, leg); m = (H_ + K) / 2; hind = n > 1
         add(Loft([(*H_, .070, .11, .11 if hind else .085), (*m, .056, .08, .085 if hind else .06), (*K, .040, .05, .045)]), .045)
-        add(Ball(K, (.044, .050, .046)), .02); add(Rod(K, C, .033, .024), .018); add(Ball(C, (.033, .044, .038)), .015); add(Rod(C, F_ + A((0, .07, 0)), .023, .021), .012)
+        add(Ball(K, (.044, .050, .046)), .02); add(Rod(K, C, .033, .024), .018); add(Ball(C, (.033, .044, .038)), .015); add(Rod(C, F_ + A((0, .05, 0)), .025, .024), .012)
         add(Ball(F_ + A((0, .078, 0)), (.030, .026, .032)), .012)
         for s in (-1, 1): add(Loft([(F_[0] + s * .013, .070, F_[2] + .004, .020, .02, .028), (F_[0] + s * .017, .0, F_[2] + .022, .027, .02, .044)]), .005)      # cloven
+    # The beard and the skirts of its coat, long sheets of it, stiff with ice.
+    g = np.random.default_rng(5)
+    for k in range(40):
+        t = k / 39.; z = .92 - 1.30 * t; top = np.interp(z, [-.40, -.06, .16, .36, .58, .76, .92], [1.40, 1.36, 1.29, 1.28, 1.53, 1.61, 1.65]); ln = (.10 + .16 * g.random()) * (1.25 if z > .3 else .75); x = (g.random() - .5) * (.09 if z > .4 else .17)
+        add(Loft([(x, top + .05, z, .026, .03, .030), (x * 1.1, top - ln * .5, z - .012, .016, .02, .022), (x * 1.1, top - ln, z - .030, .003, .01, .004)]), .022)
     # Antlers: beams with many tines, wider than the beast is long.
     for s in (-1, 1):
         q = lambda x, y, f: A((s * x, y, f))
@@ -44,10 +49,13 @@ def long_walker(h=.0095):
         add(Rod(o, o - A((0, ln, 0)), .0100, .0020), .006)
     def relief(ax, F):
         X, Y, Z = grid(ax); n = noise(ax, 2.4, 41, 3); body = ss(1.02, 1.30, Y) * ss(1.86, 1.78, Y) * ss(.98, .86, Z)
-        # A long coat, hanging in frozen locks from spine, neck and thigh.
-        lock = np.abs(np.sin(Z * 46 + n * 3.4 + Y * 2.2 + X * 9)) ** .6 - .62; tuft = np.abs(np.sin(Z * 103 + X * 20 + n * 6)) ** .7 - .6
-        mane = ss(.30, .55, Z) * ss(1.02, .88, Z)
-        G = F - (lock * (.022 + .018 * mane) + tuft * .008) * body
+        # A long coat, hanging in frozen locks from spine, neck and thigh: tangled, longest under throat and belly.
+        n2 = noise(ax, 6.5, 43, 2); m2 = noise(ax, 1.3, 47, 2)
+        lock = np.abs(np.sin(Z * 21 + n * 9.0 + n2 * 1.6 + Y * 5.0 + X * 7)) ** .7 - .60; tuft = np.abs(np.sin(Z * 57 + X * 23 + n * 12 + n2 * 3)) ** .8 - .55
+        low = ss(1.52, 1.30, Y); mane = ss(.28, .55, Z) * ss(1.02, .88, Z)
+        G = F - (lock * (.010 + .020 * mane + .016 * low) * ss(-.7, .5, m2) + tuft * (.007 + .007 * mane)) * body
+        rib = np.abs(np.sin(Z * 33 + Y * 4)) * ss(.24, .10, Z) * ss(-.34, -.22, Z) * ss(1.34, 1.42, Y) * ss(1.60, 1.52, Y)      # starved: ribs show behind the shoulder
+        G = G - (rib - .5) * .011
         crack = np.clip(.040 - np.abs(noise(ax, 2.1, 71, 3)), 0, .04) * .30; chip = np.clip(noise(ax, 5., 77, 2) - .5, 0, .25) * .05
         rime = noise(ax, 14, 83, 2) * .0030 * ss(.2, .9, noise(ax, 1.6, 85, 2) + .5)
         return G + (crack + chip) * ss(1.88, 1.80, Y) - rime - F

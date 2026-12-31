@@ -1174,7 +1174,7 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var face := Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1]))
 	var lots: Array[Array] = [[], [], [], [], [], [], [], []]
-	for i in 1000:
+	for i in 3400:
 		var q: Vector3
 		var size := 0.10 + 0.55 * pow(rng.randf(), 3.5)
 		if i < 330:      # in drifts on the ledge and down its face, thickest at the sides of the way
@@ -1188,6 +1188,22 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 				continue
 			if off < 3.4 or d < 21.0:
 				size = minf(size, 0.20 if off < 3.4 else 0.45)
+		elif i >= 1000:      # pebbles: trodden out to the sides of the path, washed up along the shore, more here, fewer there
+			size = 0.035 + 0.15 * pow(rng.randf(), 2.6)
+			if i % 3 > 0:
+				var d := rng.randf_range(33.0, 84.0)
+				var beside := (0.7 + absf(rng.randfn(0.0, 0.9))) * (1.0 if rng.randf() < 0.5 else -1.0)
+				if rng.randf() > 0.45 + 0.55 * sin(d * 1.9 + (2.0 if beside > 0.0 else 0.0)):
+					continue
+				if absf(beside) < 0.9:
+					size = minf(size, 0.06)
+				q = at + face * Vector3(lerpf(8.0, 10.0, (d - 33.0) / 49.0) + beside, 0, -d)
+			else:
+				var by := Vector2(rng.randf_range(38.0, 84.0), rng.randf_range(-10.0, 34.0))
+				q = at + face * Vector3(by.y, 0, -by.x)
+				var edge: float = gen.river_edge(q.x, q.z)
+				if edge < -0.3 or edge > 1.7 * rng.randf():
+					continue
 		elif i >= 620:      # fallen from the crags, lying in runs down the two hills
 			var run := rng.randi_range(0, 8)
 			var down := rng.randf()
