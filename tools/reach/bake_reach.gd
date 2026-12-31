@@ -108,6 +108,16 @@ func _paint(name: String) -> void:
 		if c.x * side > 0.0:
 			for q in 22 if n == "shipyard" else 5:
 				stamp.call(c + Vector2.from_angle(q * (2.39996 if n == "shipyard" else 1.3)) * (5.2 * sqrt(q + 0.5) if n == "shipyard" else 2.4), 3.4 + 2.0 * (q % 3) if n == "shipyard" else 1.8, 0.62)
+	for i in ReachFolk.POSTS.size():      # and wherever somebody stands all day
+		var o := ReachFolk.spot(i).origin
+		if o.x * side > 0.0:
+			stamp.call(Vector2(o.x, o.z), 1.5 + 0.5 * (i % 3), 0.72)
+			for q in 4:
+				stamp.call(Vector2(o.x, o.z) + Vector2.from_angle(q * 1.9 + i) * (2.2 + 0.7 * (q % 2)), 0.7, 0.55)
+	for i in ReachFolk.WALKS.size():
+		if ReachFolk.WALKS[i][0] != "" and ReachPlaces.at(ReachFolk.WALKS[i][0]).x * side > 0.0:
+			for p in ReachFolk.walk(i):
+				stamp.call(p, 0.6, 0.7)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RGBA8, paint), S.LAND + name + "_paint.res", ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(Image.create_from_data(w, d, false, Image.FORMAT_RG8, off), S.LAND + name + "_lane.res", ResourceSaver.FLAG_COMPRESS)
 

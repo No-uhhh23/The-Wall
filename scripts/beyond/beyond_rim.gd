@@ -263,6 +263,9 @@ static func colours(b: int, h: float, wobble: float) -> Array:
 ## and along their edges, so both meet to the millimetre.
 func build(gen: BeyondWorldGen, passes := true) -> void:
 	heights = _by_rows(_shape_row.bind(gen), PackedFloat32Array())
+	heights = _by_rows(_join_row.bind(gen), heights)
+	for k in 3:
+		heights = _by_rows(_round_row, heights)
 	if passes:
 		heights = BeyondWorldGen.carved(heights, width, rows, origin, SPACING)
 	for c: String in BeyondWorldGen.CASTLES:      # those that stand out here
@@ -302,6 +305,39 @@ func _shape_row(zi: int, _src: PackedFloat32Array, gen: BeyondWorldGen) -> Packe
 		var x := origin.x + xi * SPACING
 		if not own or absf(x) > BeyondWorldGen.HALF:
 			out[xi] = maxf(gen.against_wall(shape_at(gen, x, z), x, z), DEEPEST)
+	return out
+
+
+## Green hills are round out here as well: see BeyondWorldGen._round_row().
+func _round_row(zi: int, src: PackedFloat32Array) -> PackedFloat32Array:
+	var o := zi * width
+	var out := src.slice(o, o + width)
+	if zi == 0 or zi == rows - 1:
+		return out
+	var z := origin.y + zi * SPACING
+	var own := z >= -BeyondWorldGen.NORTH and z <= BeyondWorldGen.HALF
+	for xi in range(1, width - 1):
+		var x := origin.x + xi * SPACING
+		if own and absf(x) <= BeyondWorldGen.HALF:
+			continue
+		var i := o + xi
+		var h := src[i]
+		if h <= DEEPEST:
+			continue
+		var l := src[i - 1]
+		var r := src[i + 1]
+		var u := src[i - width]
+		var d := src[i + width]
+		var pull := (l + r + u + d - 4.0 * h) * 0.125 \
+			+ (src[i - width - 1] + src[i - width + 1] + src[i + width - 1] + src[i + width + 1] - 4.0 * h) * 0.0625
+		var steep := ((r - l) * (r - l) + (d - u) * (d - u)) / 256.0      # squared
+		if steep >= 2.25 or absf(pull) < 0.05:
+			continue
+		var b := biome_at(x, z)
+		if b == BeyondWorldGen.Biome.FROSTPEAKS or b == BeyondWorldGen.Biome.BADLANDS or b == BeyondWorldGen.Biome.ASHEN \
+				or inside_by(x, z) < 30.0:      # the brink stays sharp
+			continue
+		out[xi] = h + pull * smoothstep(0.0, 0.3, absf(pull)) * smoothstep(2.25, 1.0, steep)
 	return out
 
 

@@ -91,6 +91,30 @@ func _run() -> void:
 		if not n.begins_with("wagon"):
 			ok(reach.places.has(n), "%s stands" % n)
 	ok(is_instance_valid(works._keeper) and is_instance_valid(works._wright), "the gravekeeper and the shipwright are there")
+	# people at their work: every one stands on the ground or on a floor, none in a wall of the Long Walk
+	var folk: ReachFolk = works.get_node("ReachFolk")
+	var eye := Node3D.new()
+	works.add_child(eye)
+	var you := folk.player
+	WorldTime.set_time(2, 11.0)
+	for n: String in ["shipyard", "rows_a"]:
+		var c := ReachPlaces.at(n)
+		eye.global_position = Vector3(c.x, ReachShape.ground(c.x, c.y) + 1.7, c.y)
+		folk.player = eye
+		for i in 1500:
+			folk.settle()
+			await process_frame
+			if folk.missing() == 0 and not folk.making:
+				break
+		var there := folk.folk.filter(func(a: Variant) -> bool: return a != null and a.global_position.distance_to(eye.global_position) < ReachFolk.GONE)
+		ok(folk.missing() == 0 and there.size() >= 3, "%s: %d people at work or on their way" % [n, there.size()])
+	eye.global_position = Vector3(0, 0, 0)
+	for i in 5:
+		folk.settle()
+		await process_frame
+	ok(folk.folk.all(func(a: Variant) -> bool: return a == null), "they are gone when nobody is near")
+	folk.player = you
+	eye.queue_free()
 	for i in 40:
 		await physics_frame
 	for a: Adventurer in [works._keeper, works._wright]:

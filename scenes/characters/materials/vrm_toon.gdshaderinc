@@ -28,6 +28,12 @@ uniform vec4 suit_color : source_color = vec4(0.1, 0.1, 0.12, 1.0);
 uniform float grey = 0.0;
 // Hair dye: the texture's light and shade kept, its colour replaced (alpha = how much).
 uniform vec4 recolor = vec4(0.0);
+#ifdef VRM_DYE
+// Painted cloth in new colours (LilyDress.DYES), its light and shade kept; gold trim and white lace stay.
+uniform vec4 dye_blue : source_color = vec4(1.0);
+uniform vec4 dye_black : source_color = vec4(1.0);
+uniform vec4 dye_brown : source_color = vec4(1.0);
+#endif
 uniform float age_lines = 0.0;
 uniform float stubble = 0.0;
 // a hood's shade over the face, from the eyes up (hood_y, model units)
@@ -129,6 +135,22 @@ void fragment() {
 		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		c.rgb = mix(c.rgb, recolor.rgb * (0.3 + l0 * 1.25), recolor.a);
 	}
+#ifdef VRM_DYE
+	{
+		vec3 k = c.rgb / max(tint.rgb, vec3(0.01));
+		float hi = max(k.r, max(k.g, k.b)), lo = min(k.r, min(k.g, k.b)), l = dot(k, vec3(0.3, 0.55, 0.15));
+		float sat = (hi - lo) / max(hi, 0.001);
+		float yellow = (k.g - k.b) / max(hi - lo, 0.001);           // 0 reddish brown .. 1 gold
+		float black = smoothstep(0.085, 0.045, l) * smoothstep(0.55, 0.35, sat * smoothstep(0.01, 0.04, l));
+		float blue = smoothstep(0.02, 0.12, k.b - k.r) * (1.0 - black);
+		float brown = smoothstep(0.02, 0.07, sat + 0.08 * smoothstep(0.3, 0.15, l)) * smoothstep(0.02, 0.0, k.b - k.r) * smoothstep(0.66, 0.5, yellow) * smoothstep(0.5, 0.34, l) * (1.0 - black);
+		vec3 d = k;
+		d = mix(d, dye_brown.rgb * (0.55 + l * 4.5), brown);
+		d = mix(d, dye_blue.rgb * (0.25 + l * 1.25), blue);
+		d = mix(d, dye_black.rgb * (0.7 + l * 9.0), black);
+		c.rgb = d * tint.rgb;
+	}
+#endif
 	if (grey > 0.0) {
 		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		if (bald_y > 0.0) l *= bald_strands(v_model, bald_z);
