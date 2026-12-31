@@ -23,7 +23,7 @@ void fragment() {
 	vec2 w = here.xz;
 	float r1 = sn_noise(w * 1.7 + vec2(TIME * 0.5, bend)) + 0.5 * sn_noise(w * 4.6 - vec2(TIME * 0.7, bend));
 	float r2 = sn_noise(w * 1.9 + vec2(7.0 - bend, TIME * 0.45)) + 0.5 * sn_noise(w * 5.1 + vec2(bend, TIME * 0.8));
-	vec3 n = normalize(vec3((r1 - 0.75) * 0.10, 1.0, (r2 - 0.75) * 0.10));
+	vec3 n = normalize(vec3((r1 - 0.75) * (0.10 + 0.16 * COLOR.g), 1.0, (r2 - 0.75) * (0.10 + 0.16 * COLOR.g)));
 	float depth = COLOR.r;
 	float near = COLOR.g;      // brightest where it falls in
 	// Threads of light down in it, soft and broken.
@@ -50,7 +50,7 @@ void fragment() {
 		float body = smoothstep(0.03, -0.03, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.95, 1.8, y);
 		float pour = exp(-x * x / 0.006) * smoothstep(1.06, 0.98, y);
 		float fresnel = 0.10 + 0.90 * pow(1.0 - max(dot(-view, n), 0.0), 3.0);
-		light += (vec3(0.46, 0.43, 0.50) * body + vec3(0.72, 0.86, 1.0) * pour * 1.5) * fresnel;
+		light += (vec3(0.26, 0.25, 0.31) * body + vec3(0.72, 0.86, 1.0) * pour * 1.2) * min(fresnel, 0.75) * smoothstep(0.35, 0.75, r1 * 0.5 + r2 * 0.5);
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = mix(vec3(0.03, 0.10, 0.18), vec3(0.008, 0.02, 0.06), smoothstep(0.1, 0.75, depth));

@@ -106,6 +106,7 @@ const OWN := {
 		["wonder_onlooker1", 61.0, 32.0, 3.1, -14.0, Vector2(0, 3), 0.03, 0.0, true],
 		["wonder_onlooker0", 64.0, 41.0, 2.5, 200.0, Vector2(10, -2), 0.03, 0.0, true],
 		["rim_colonnade", 142.0, 114.0, 1.35, 24.0, Vector2(0, 3), 0.0, 8.0, true],
+		["giant_head", 53.5, 16.2, 2.2, -12.0, Vector2(-16, 30), 0.10, 0.0, true],      # one of hers that fell, in the reeds
 		["place_leviathan_skull", 79.0, -15.0, 7.4, 14.0, Vector2(6, 14), 0.07, 0.0, true]],
 	# A smith king of rusted iron, asleep on his seat. The furnace in his breast never went out, and what he melted runs
 	# down the vale. The swords he made stand where they cooled. The door on the horizon is what he made them for.
@@ -136,7 +137,7 @@ const OWN := {
 }
 
 ## Ahead, right, half its width: where the molten metal runs from the smith king's seat.
-const SLAG: Array[Vector3] = [Vector3(88, -28, 5.0), Vector3(78, -20, 3.4), Vector3(66, -17, 2.6), Vector3(56, -9, 2.8), Vector3(48, 3, 2.6), Vector3(49, 16, 3.0), Vector3(60, 27, 3.4), Vector3(78, 29, 3.0), Vector3(100, 38, 4.0), Vector3(126, 40, 6.0), Vector3(150, 48, 9.0)]
+const SLAG: Array[Vector3] = [Vector3(88, -28, 5.0), Vector3(78, -20, 3.4), Vector3(66, -17, 2.6), Vector3(56, -9, 2.8), Vector3(48, 3, 2.6), Vector3(49, 16, 3.0), Vector3(60, 27, 3.4), Vector3(78, 29, 3.0), Vector3(94, 24, 4.0), Vector3(108, 14, 6.0)]
 
 ## The light at the heart of a sight: sculpt -> [middle and half its size, in the sculpt's own metres, colour, strength, a veil?].
 const GLOWS := {
@@ -529,8 +530,6 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		mi.mesh = got[0]
 		mi.material_override = _material(p[0], region)
 		mi.transform = p[1]
-		if p[0] == "wonder_weeper":      # (_pour_river: ShadowOfHer)
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = SEEN if (p[1] as Transform3D).basis.x.length() > 6.0 else 650.0 if (p[1] as Transform3D).basis.x.length() > 1.6 else 260.0
 		add_child(mi, true)
 		var glow: Array = GLOWS.get(region, {}).get(p[0], [])
@@ -656,7 +655,7 @@ func _pour_metal(pieces: Array, gen: BeyondWorldGen, spawn: StringName) -> void:
 			var f := float(k) / LANES * 2.0 - 1.0
 			var p := Vector2(q.x, q.y) + over * f * wide
 			var w := at + face * Vector3(p.y, 0, -p.x)
-			w.y = gen.drawn_height_at(w.x, w.z) + 0.30 * (1.0 - f * f) + 0.04
+			w.y = gen.drawn_height_at(w.x, w.z) + 0.45 * (1.0 - f * f) + 0.12
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(f * wide, i * 1.2))
 			st.set_color(Color(1.0 - absf(f), pow(1.0 - float(i) / rows, 1.3), 0))
@@ -844,15 +843,6 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	look.material_override = _material("wonder_weeper", "shimmer")
 	look.transform = she
 	add_child(look)
-	# The low sun runs along her: her own shadow on herself came out in blocks. A leaner figure inside her throws it instead.
-	var core := MeshInstance3D.new()
-	core.name = "ShadowOfHer"
-	core.mesh = load(DIR % "wonder_weeper")
-	core.transform = she * Transform3D(Basis.from_scale(Vector3(0.86, 0.985, 0.80)), Vector3(0, 0, 0.012))
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	core.visibility_range_end = 900.0
-	add_child(core)
-	look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The fall: three sheets of it, spreading as they drop.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -896,7 +886,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 		tear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tear.visibility_range_end = 700.0
 		add_child(tear, true)
-	_gleam(she * Vector3(0, 0.05, -0.58), size * 0.42, COLOUR, 0.45)
+	_gleam(she * Vector3(0, 0.05, -0.58), size * 0.30, COLOUR, 0.30)
 	# Warm lamplight out of the gate behind you: the ledge has a lit side against the cold vale.
 	var at: Vector3 = gen.arrivals[&"glasswind_steppe"][0]
 	var warm := OmniLight3D.new()
@@ -912,7 +902,7 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(warm)
 	_by_hour.append([warm, 0.35, 0.10])
 	# Where it lands it goes up in mist, and lies on the water.
-	for q: Array in [[0.0, 0.10, -0.70, 0.42, 0.85], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
+	for q: Array in [[0.0, 0.10, -0.70, 0.36, 0.50], [-0.24, 0.06, -0.60, 0.30, 0.30], [0.26, 0.05, -0.62, 0.32, 0.30], [0.0, 0.17, -0.62, 0.26, 0.35], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
 	for l: Array in [[Vector3(0, 0.22, -0.95), 1.9, 9.0, COLOUR], [Vector3(0, 1.22, -0.75), 0.9, 4.0, COLOUR], [Vector3(0.05, 0.55, -1.25), 1.5, 5.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
@@ -1168,6 +1158,9 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 			var on := (line[k + 1] - line[k - 1]) * Vector3(1, 0, 1)
 			q = line[k] + Vector3(-on.z, 0, on.x).normalized() * (line[k].y + rng.randfn(1.2, 1.1)) * (1.0 if rng.randf() < 0.5 else -1.0)
 			size *= 1.8
+			var by := face.inverse() * (q - at)
+			if size > 0.5 and Vector2(-by.z - 47.0, by.x - 10.0).length() < 9.0:      # (nothing lumpish beside the way)
+				continue
 		q.y = gen.drawn_height_at(q.x, q.z) - size * 0.2
 		var b := Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
 		lots[rng.randi() % 5 if size < 0.55 else 5 + rng.randi() % 3].append(Transform3D(b.scaled_local(Vector3.ONE * size * (1.0 if size < 0.55 else 1.15)), q))
@@ -1180,7 +1173,7 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 	for i in slabs.size():
 		var q := at + face * Vector3(slabs[i].y, 0, -slabs[i].x)
 		q.y = gen.drawn_height_at(q.x, q.z) - 0.06
-		lots[i % 5].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(slabs[i].z, 0.11, slabs[i].z)), q))
+		lots[5 + i % 3].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(slabs[i].z, 0.13, slabs[i].z) * 1.25), q))
 	for i in steps.size():
 		var q := at + face * Vector3(steps[i].y, 0, -steps[i].x)
 		q.y = maxf(gen.LIGHT_LEVEL, gen.drawn_height_at(q.x, q.z)) - 0.10
@@ -1297,7 +1290,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 0
-	for s: Array in [[150.0, 96.0, 26.0, 16.0], [118.0, 110.0, 6.0, 11.0], [170.0, 128.0, 62.0, 13.0], [84.0, 84.0, 14.0, 7.0]]:      # shafts: [where each lands, how high it starts, right, how wide]
+	for s: Array in [[150.0, 96.0, 26.0, 16.0], [118.0, 110.0, 6.0, 11.0], [170.0, 128.0, 62.0, 13.0], [84.0, 84.0, 14.0, 7.0], [101.0, 124.0, 49.0, 15.0]]:      # shafts: [where each lands, how high it starts, right, how wide]
 		var from: Vector3 = here.call(380.0, s[1], 92.0 + (float(s[2]) - 24.0) * 0.9)
 		var to: Vector3 = here.call(s[0], -9.0, s[2])
 		for k in 4:
@@ -1719,7 +1712,7 @@ func _process(delta: float) -> void:
 	if _signs:
 		_signs.set_shader_parameter("strength", lerpf(0.75, 1.5, WorldTime.night_amount(WorldTime.hour())))
 	if _shafts:
-		_shafts.set_shader_parameter("strength", lerpf(0.19, 0.025, WorldTime.night_amount(WorldTime.hour())))
+		_shafts.set_shader_parameter("strength", lerpf(0.30, 0.025, WorldTime.night_amount(WorldTime.hour())))
 	if _birds:
 		_birds.rotate_y(delta * 0.22)
 	if _skull:      # once round in four minutes

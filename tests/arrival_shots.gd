@@ -73,6 +73,14 @@ func go() -> void:
 	wall = TheWall.attach_back(land, land.gen)
 	wall.finish_now()
 	_t = t
+	# The trails as they are stored, and the ways inside the sights.
+	const Trails := preload("res://scripts/beyond/beyond_trails.gd")
+	Trails._mask = Trails.draw_mask(Trails.load_stored().get("edges", []))
+	Trails.wear_sight_paths(land.gen, Trails._mask)
+	var worn := Image.create_from_data(Trails.MASK_N, Trails.MASK_NZ, false, Image.FORMAT_RG8, Trails._mask)
+	worn.generate_mipmaps()
+	(t.material as ShaderMaterial).set_shader_parameter("trail_mask", ImageTexture.create_from_image(worn))
+	(t.material as ShaderMaterial).set_shader_parameter("trail_strength", 1.0)
 	await stand_at(StringName(args.gate))
 	DayNight.attach(land)
 	air = BeyondAtmosphere.attach(land)

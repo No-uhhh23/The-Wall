@@ -193,6 +193,7 @@ func build(beyond: Node3D) -> void:
 	edges = _loaded.edges
 	_mask = _loaded.mask
 	_wear_paths(beyond)
+	wear_sight_paths(gen, _mask)
 	_loaded = {"key": key}
 	_index()
 	_map_edges = []
@@ -227,6 +228,27 @@ func _wear_paths(beyond: Node3D) -> void:
 				pts.append(_flat(l.transform * Vector3(p.x, 0, p.y)))
 			for k in pts.size() - 1:
 				_stamp(_mask, pts[k], pts[k + 1], 128 + int(127.0 * float(path[1])))
+
+
+## Trodden ways inside the sights before the gates: [ahead of the gate, to its right].
+const SIGHT_PATHS := {
+	&"glasswind_steppe": [[Vector2(33, 7.6), Vector2(41, 8.0), Vector2(48, 8.6), Vector2(55, 9.6), Vector2(61, 9.8)], [Vector2(55, 9.6), Vector2(58, 18), Vector2(60, 27)], [Vector2(48, 8.6), Vector2(55, 24), Vector2(58, 40), Vector2(62, 54)]],
+	&"stonehorn_rise": [[Vector2(12, 0), Vector2(26, 2), Vector2(38, -5), Vector2(50, -16), Vector2(62, -26), Vector2(72, -30)], [Vector2(26, 2), Vector2(42, 14), Vector2(54, 24)]],
+}
+
+static func wear_sight_paths(world: BeyondWorldGen, mask: PackedByteArray) -> void:
+	for spawn: StringName in SIGHT_PATHS:
+		var at: Vector3 = world.arrivals[spawn][0]
+		var face := Basis(Vector3.UP, float(world.arrivals[spawn][1]))
+		for way: Array in SIGHT_PATHS[spawn]:
+			for k in way.size() - 1:
+				for i in 4:      # never quite straight
+					var ends: Array[Vector2] = []
+					for f: float in [i / 4.0, (i + 1) / 4.0]:
+						var p: Vector2 = (way[k] as Vector2).lerp(way[k + 1], f)
+						p.y += 0.5 * sin(p.x * 0.8)
+						ends.append(_flat(at + face * Vector3(p.y, 0, -p.x)))
+					_stamp(mask, ends[0], ends[1], 128 + 105)
 
 
 static func _store(d: Dictionary) -> void:

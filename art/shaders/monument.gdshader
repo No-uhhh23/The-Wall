@@ -58,7 +58,7 @@ void fragment() {
 	float see_cut = smoothstep(0.20, 0.050, px);        // of 0.6 m
 	float see_mid = smoothstep(0.45, 0.12, px);         // of 1.2 m
 	float broad = tri(v_o * 0.17, w);
-	float mid = tri(v_o * 0.8 + 4.0, w);
+	float mid = mix(tri(v_o * 0.06 + 4.0, w), tri(v_o * 0.8 + 4.0, w), see_mid);
 	float fine = near * see_fine > 0.0 ? mix(0.5, tri(v_o * 5.0, w), see_fine) : 0.5;
 	float grit = near * see_fine > 0.0 ? mix(0.5, tri(v_o * 17.0, w), smoothstep(0.020, 0.006, px)) : 0.5;
 	float cav = COLOR.r;
@@ -108,7 +108,7 @@ void fragment() {
 	}
 	if (weathered > 0.0) {
 		// Rain has run down it for an age: dark streaks under every ledge, pale where it washed clean.
-		float run = sn_noise(vec2((v_o.x + v_o.z * 0.8) * 1.9, v_w.y * 0.09)) * 0.65 + mix(0.5, sn_noise(vec2((v_o.x - v_o.z) * 5.3, v_w.y * 0.16)), see_fine) * 0.35;
+		float run = mix(sn_noise(vec2((v_o.x + v_o.z * 0.8) * 0.12, v_w.y * 0.012)), sn_noise(vec2((v_o.x + v_o.z * 0.8) * 1.9, v_w.y * 0.09)), see_cut) * 0.65 + mix(0.5, sn_noise(vec2((v_o.x - v_o.z) * 5.3, v_w.y * 0.16)), see_fine) * 0.35;
 		c *= mix(1.0, mix(0.70, 1.15, smoothstep(0.30, 0.68, run)), weathered * (1.0 - abs(n.y)));
 		c *= mix(1.0, 0.86 + 0.26 * chisel, weathered);
 		c *= mix(1.0, smoothstep(0.05, 0.75, cav) * 0.75 + 0.42, weathered);
@@ -122,6 +122,7 @@ void fragment() {
 		shine = mix(shine, 0.7, keen);
 		rough = mix(rough, 0.34, keen);
 	}
+	float joint_ = 0.0;
 	if (tears > 0.0) {
 		float up_ = v_m.y;
 		float strand = sn_noise(vec2(v_m.x * 34.0 + 2.0 * sn_noise(vec2(up_ * 3.0, v_m.x * 6.0)), up_ * 1.1));
@@ -134,6 +135,16 @@ void fragment() {
 		float streak = smoothstep(0.55, 0.80, sn_noise(vec2((v_m.x + v_m.z * 0.7) * 21.0, up_ * 0.9 + 5.0)));      // soot-dark runs over shoulders and sleeves
 		c *= mix(1.0, 0.45, streak * smoothstep(1.70, 1.45, up_) * tears);
 		float damp = smoothstep(0.55, 0.05, up_ + (mid - 0.5) * 0.35) + smoothstep(0.45, 0.8, n.y) * smoothstep(0.50, 0.62, broad * 0.5 + mid * 0.5);
+		// She was built, block on block: level joints, the upright ones staggered, their edges bitten. None on her face or hands.
+		float bare = max(smoothstep(1.40, 1.50, up_), smoothstep(-0.24, -0.30, v_m.z) * smoothstep(0.86, 0.94, up_));
+		float turn_ = atan(v_m.x, -v_m.z - 0.02) * 0.30;
+		float row = up_ / 0.105 + (mid - 0.5) * 0.10;
+		float lay = abs(fract(row) - 0.5);
+		float post = abs(fract(turn_ / 0.17 + floor(row) * 0.37 + (mid - 0.5) * 0.12) - 0.5);
+		float bite = 0.6 + 1.6 * smoothstep(0.45, 0.8, broad * 0.4 + fine * 0.6);
+		joint_ = max(smoothstep(0.5 - 0.050 * bite, 0.5, lay), smoothstep(0.5 - 0.030 * bite, 0.5, post)) * (1.0 - bare) * tears;
+		c *= 1.0 - joint_ * 0.55;
+		c *= mix(1.0, 0.80 + 0.40 * sn_noise(vec2(floor(row) * 3.7, floor(turn_ / 0.17 + floor(row) * 0.37) * 5.3)), (1.0 - bare) * tears * 0.7);      // no two blocks alike
 		c = mix(c, mix(vec3(0.055, 0.08, 0.055), vec3(0.15, 0.19, 0.10), fine), clamp(damp, 0.0, 1.0) * smoothstep(0.42, 0.60, mid * 0.6 + fine * 0.4) * 0.8 * tears);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
@@ -148,7 +159,7 @@ void fragment() {
 	ROUGHNESS = mix(rough, 0.95, d);
 	SPECULAR = 0.3;
 	AO = mix(0.35, 1.0, cav);
-	AO_LIGHT_AFFECT = 0.45;
+	AO_LIGHT_AFFECT = mix(0.45, 0.95, tears);      // no stray light deep in her folds
 	if (heat > 0.0) {
 		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
 	}
@@ -178,7 +189,11 @@ void fragment() {
 		float under = 1.0 - smoothstep(0.0, 0.22 + 0.25 * each, in_);
 		float thin = smoothstep(0.30, 0.70, sn_noise(vec2(bent * 1.7, (v_o.x + v_o.z) * 0.05)));
 		float joint = 1.0 - smoothstep(0.0, 0.035, abs(sn_noise(vec2((v_o.x + v_o.z) * 0.16 + each * 9.0, floor(a) * 3.1)) - 0.5));      // upright cracks, bed by bed
-		ledge = (lip * 0.8 - under * 0.4 + thin * 0.35 - joint * 0.7) * side * cliff;
+		float quiet = smoothstep(0.40, 0.62, tri(v_o * 0.055 + 13.0, w));      // whole faces split off clean, with only a crack or two in them
+		lip *= quiet; under *= quiet; thin = mix(0.5, thin, 0.35 + 0.65 * quiet); joint *= mix(0.45, 1.0, quiet);
+		float split = 1.0 - smoothstep(0.0, 0.020, abs(tri(v_o * vec3(0.075, 0.035, 0.075) + 41.0 + mid * 0.05, w) - 0.5));
+		ALBEDO *= 1.0 - 0.7 * split * side * cliff;
+		ledge = (lip * 0.8 - under * 0.4 + thin * 0.35 - joint * 0.7 - split * 0.9) * side * cliff;
 		ALBEDO *= 1.0 - joint * side * cliff * 0.55;
 		ALBEDO *= mix(1.0, (0.62 + 0.75 * each) * (0.80 + 0.35 * thin) * (1.0 - under * 0.45), side * cliff);
 		ALBEDO = mix(ALBEDO, dust * 0.9, lip * side * cliff * 0.35);
@@ -200,7 +215,7 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.52, 0.18) * open_ * lit_ * (0.35 + 0.65 * smoothstep(0.7, -0.7, at_.y)) * 1.0;
 	}
 
-	float h = ledge * 1.6 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float h = ledge * 1.6 - joint_ * 1.1 + mid * 0.35 * see_mid - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
 	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
