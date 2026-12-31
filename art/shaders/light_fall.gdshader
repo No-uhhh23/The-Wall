@@ -15,8 +15,8 @@ void fragment() {
 	float sway = (sn_noise(vec2(UV.x * 2.0 + seed_, y * 2.0 - TIME * 0.5)) - 0.5) * 0.5 * UV.y;
 	float strand = sn_noise(vec2((x + sway) * 5.0 + seed_, y * 1.6 - TIME * 0.9));
 	float fine = sn_noise(vec2((x + sway) * 15.0 + seed_, y * 5.0 - TIME * 2.2));
-	float a = smoothstep(0.34, 0.80, strand * 0.62 + fine * 0.38 + 0.18 * (1.0 - UV.y));
-	a += exp(-x * x * 26.0) * 0.55 * (1.0 - 0.5 * UV.y);      // the heart of it
+	float a = smoothstep(0.40, 0.74, strand * 0.62 + fine * 0.38 + 0.10 * (1.0 - UV.y));
+	a = a * 0.95 + exp(-x * x * 60.0) * 0.30 * (1.0 - 0.7 * UV.y);      // the heart of it
 	a *= smoothstep(1.0, 0.45, abs(x)) * smoothstep(0.0, 0.03, UV.y);
 	a *= mix(1.0, smoothstep(0.35 + 0.65 * strand, 0.1, UV.y) * 0.7, UV2.y);      // the short sheet over her fingers frays out
 	if (thin > 0.0) {

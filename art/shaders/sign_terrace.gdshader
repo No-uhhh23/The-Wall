@@ -43,12 +43,15 @@ void fragment() {
 	cut = max(cut, line(p.x + 0.12 * sin(p.y * 1.7), 0.07) * step(3.1, c.y));      // the channel to the stair
 	float broken = smoothstep(0.45, 0.85, sn_noise(p * 0.9 + 4.0) + 0.35 * sn_noise(p * 4.0));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - r * 1.4);
+	float wet = smoothstep(0.54, 0.60, sn_fbm(p * 0.7 + 12.0) + 0.09 * (sn_fbm(p * 4.0) - 0.5) + 0.05 * smoothstep(0.2, 0.0, joint) - 0.05 * flag) * (1.0 - cut);      // rain stands in the hollows
+	stone = mix(stone * vec3(0.50, 0.50, 0.56), stone * vec3(0.16, 0.17, 0.22), wet);
 	ALBEDO = mix(stone, vec3(0.05, 0.06, 0.09), cut * 0.7);
-	ROUGHNESS = mix(0.75, 0.5, cloud);
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(mix(0.8, 0.6, cloud), 0.06, wet);
+	SPECULAR = mix(0.35, 0.8, wet);
 	EMISSION = colour * cut * broken * pulse * strength * step(-0.4, at.y);
 	vec2 e = vec2(0.03, 0.0);
 	float h0 = sn_fbm(p * 14.0);
-	vec3 bump = vec3(h0 - sn_fbm((p + e.xy) * 14.0), 0.0, -(h0 - sn_fbm((p + e.yx) * 14.0))) * 1.2;
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(bump, 0.0)).xyz * (1.0 - cut));
+	vec3 bump = vec3(h0 - sn_fbm((p + e.xy) * 14.0), 0.0, -(h0 - sn_fbm((p + e.yx) * 14.0))) * 0.8;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	NORMAL = normalize(mix(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(bump, 0.0)).xyz * (1.0 - cut), up + 0.02 * vec3(sin(p.x * 9.0 + TIME), 0.0, sin(p.y * 8.0 - TIME)), wet));
 }

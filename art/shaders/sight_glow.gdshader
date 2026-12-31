@@ -24,8 +24,9 @@ void fragment() {
 		float th = atan(p.y, p.x);
 		float swirl = sn_noise(vec2(p.x, p.y) * 3.0 + vec2(cos(r * 5.0 - TIME * 0.06), sin(r * 5.0 - TIME * 0.06)) * 1.3);
 		float fine = sn_noise(p * 9.0 + swirl * 2.0);
-		a = (0.16 + 0.5 * smoothstep(0.35, 0.8, swirl * 0.7 + fine * 0.3) + 0.8 * exp(-r * r * 7.0) + 0.5 * smoothstep(0.72, 1.0, r)) * smoothstep(1.0, 0.97, r);
-		a *= mix(0.12, 1.9, smoothstep(0.35, 1.0, r));      // thin in the middle: one sees through
+		// a bright rim that falls off softly inward, and thin threads turning in the clear middle
+		float thread = sn_noise(vec2(r * 16.0 + swirl * 5.0, 3.0)) * sn_noise(vec2(cos(th + r * 3.0 - TIME * 0.02), sin(th + r * 3.0 - TIME * 0.02)) * 4.0);
+		a = (0.05 + 2.6 * exp(-(1.0 - r) * 14.0) + 1.0 * exp(-(1.0 - r) * 4.5) + 0.22 * thread * smoothstep(0.1, 0.8, r) + 0.08 * fine * r) * smoothstep(1.0, 0.985, r);
 	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));

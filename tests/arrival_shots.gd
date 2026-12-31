@@ -14,6 +14,7 @@ class Land extends Node3D:
 
 const Sights := preload("res://scripts/beyond/gate_sights.gd")
 
+var who: CharacterLook
 var args := {"gate": "amber_meadow", "hours": "17.3", "out": "/tmp/arrive", "views": "out,down,on,back", "size": "960x540"}
 var land: Land
 var cam: Camera3D
@@ -156,6 +157,13 @@ func shoot(nm: String, view: String, hour: float) -> void:
 	stand.y = land.gen.height_at(stand.x, stand.z)
 	var eye := stand + Vector3.UP * 1.68 - look * 5.0
 	var to := eye + look * 10.0
+	if who == null:      # the traveller stands before the camera, as in the game
+		who = CharacterLook.new()
+		who.class_id = "shadow"
+		land.add_child(who)
+	who.visible = view in ["out", "walk"]
+	who.global_position = stand
+	who.global_basis = Basis.looking_at(Vector3(look.x, 0, look.z))
 	match view:
 		"down":
 			eye += Vector3.UP * 1.2 - ahead * 0.6
@@ -165,9 +173,14 @@ func shoot(nm: String, view: String, hour: float) -> void:
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = eye + ahead.rotated(Vector3.UP, 0.5) * 10.0 + Vector3.DOWN * 0.4
 		"walk":
-			eye = at.lerp(_goal, 0.36)
+			eye = at.lerp(_goal, 0.31)
 			eye.y = ground(eye.x, eye.z) + 1.9
 			to = _goal
+			var on := ((_goal - eye) * Vector3(1, 0, 1)).normalized()
+			var by := eye + on * 5.0 + on.cross(Vector3.UP) * 1.3
+			by.y = ground(by.x, by.z)
+			who.global_position = by
+			who.global_basis = Basis.looking_at(on)
 		"back":
 			eye = at + ahead * 26.0
 			eye.y = ground(eye.x, eye.z) + 2.2
