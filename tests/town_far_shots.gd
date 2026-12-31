@@ -10,6 +10,7 @@ extends SceneTree
 ## Shaders named in DIR/views.txt as "shader=res://..." are read again from disk first.
 
 var cam: Camera3D
+var folk: ReachFolk            # --land: the people of the long ground
 var out := "/tmp/far"
 var world: Node3D
 
@@ -21,6 +22,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var views: Array[String] = []
 	var serve := ""
+	CharacterLook.all_awake = true      # people off screen rest unposed
 	root.size = Vector2i(960, 540)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
@@ -75,6 +77,9 @@ func _run() -> void:
 		w.position = Vector3(0, Rise.H, -300)
 		bare.add_child(w)
 		await it.build()
+		folk = ReachFolk.new()
+		folk.player = cam
+		it.add_child(folk)
 	else:
 		var town: OutpostBuilder = world.get_node("Outpost")
 		while not town.is_built:
@@ -127,6 +132,13 @@ func _shoot(v: String, dn: Node, wall: TheWall, vista: CliffVista) -> void:
 	cam.make_current()
 	WorldTime.set_time(2, n[5])
 	dn.update_now()
+	for i in 900 if folk else 0:      # everybody who belongs here
+		await create_timer(0.02).timeout
+		folk.settle()
+		if not folk.making and folk.missing() == 0:
+			break
+	for i in 70 if folk else 0:       # and time to bend to their work
+		await create_timer(0.02).timeout
 	for i in 4:
 		await process_frame
 	wall.sync_with_scene()

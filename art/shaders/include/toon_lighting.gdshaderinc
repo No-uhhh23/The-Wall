@@ -57,6 +57,9 @@ varying float v_rim;
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
+#ifdef TOON_THROUGH   // thin cloth in the open (0..1): the sun that falls on one side also lights the other
+	if (LIGHT_IS_DIRECTIONAL) ndl = mix(ndl, abs(ndl), TOON_THROUGH);
+#endif
 	float x = ndl + band_offset + (v_paint - 0.5) * band_jitter;
 	float lit = smoothstep(-band_softness, band_softness, x);
 	float half_lit = smoothstep(half_tone_start - band_softness, half_tone_start + band_softness, x) * half_tone;
@@ -77,6 +80,9 @@ void light() {
 	float turned = ndl;
 #endif
 	if (LIGHT_IS_DIRECTIONAL) shadow *= smoothstep(0.02, 0.26, turned);
+#endif
+#ifdef TOON_THROUGH
+	if (LIGHT_IS_DIRECTIONAL) shadow = max(shadow, 0.62 * TOON_THROUGH);
 #endif
 	float amount = ramp * shadow;
 

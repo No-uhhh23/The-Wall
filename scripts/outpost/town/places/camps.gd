@@ -339,7 +339,7 @@ static func _yurt(tm: TownMesh, at: Vector3, yaw: float, rad: float, seed_value:
 			continue
 		var d := Vector3(cos(a), 0, sin(a))
 		tm.tube([d * 0.36 + Vector3(0, peak + 0.06, 0), d * rad * 0.6 + Vector3(0, lerpf(peak, tall, 0.6) + 0.04, 0), d * (rad + 0.2) + Vector3(0, tall - 0.02, 0), d * (rad + 0.2) + Vector3(0, 0.9, 0), d * (rad + 0.5) + Vector3(0, 0.02, 0)], W._radii(5, 0.012, 0.012), "rope", 4)
-		Stones.block(tm, d * (rad + 0.52) + Vector3(0, 0.07, 0), Vector3(0.3, 0.22, 0.24), "ancient_cut", Vector3(r.randfn(0, 8), r.randf() * 360, r.randfn(0, 8)), 3, 0.12)
+		Stones.block(tm, d * (rad + 0.52) + Vector3(0, 0.07, 0), Vector3(0.3, 0.22, 0.24), "boulder", Vector3(r.randfn(0, 8), r.randf() * 360, r.randfn(0, 8)), 3, 0.12)
 	# the crown ring and the smoke hole with its flap
 	tm.tube(W._arc_v(Vector3.ZERO, 0.4, 18).map(func(v: Vector3) -> Vector3: return Vector3(v.x, peak + 0.07, v.y)), W._radii(19, 0.05, 0.05), door, 7)
 	for k in 4:

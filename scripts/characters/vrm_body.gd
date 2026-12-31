@@ -64,13 +64,16 @@ const LEFT_OFF := ["RabbitTail"]
 const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
 const BUST_FLAT := Vector3(0.85, 1.0, 0.2)
 ## Lily's own model, dress and all, the same way (Noah: smaller on every woman).
-const BUST_OWN := Vector3(0.92, 0.95, 0.25)
+## Not too flat: at 0.25 the bodice caved in (Noah, Dec 31).
+const BUST_OWN := Vector3(0.95, 0.97, 0.66)
 ## The bones' roots go this far back into the chest too, in the model's metres
 ## (further under the clothes, or the underside shows through a gown).
 const BUST_BACK := 0.024
-const BUST_BACK_OWN := 0.012
+const BUST_BACK_OWN := 0.003
 const SELF := "res://scripts/characters/vrm_body.gd"
 const VrmFace := preload("res://scripts/characters/vrm_face.gd")
+const LilyDress := preload("res://scripts/characters/lily_dress.gd")
+const LILY := "res://models/lily/lily.vrm"
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
 static var _parsed := {}  # path -> [GLTFState, Node3D] read off the main thread, not yet finished
@@ -82,6 +85,8 @@ var own := true
 var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-only model)
 var grip: RefCounted         # HandGrip: closes the fingers (null on a hair-only model)
 var hair_only := false
+var skirt: MeshInstance3D    # Lily's (lily_skirt.gd)
+var on_head: Node3D          # hair made for another head: the body whose head it is moved onto (LilyDress)
 var skel: Skeleton3D
 var _pairs: Array = []      # [pivot Node3D, bone index, what turns the pivot's basis into the bone's, the bone above, whether that one is among these]
 var _scale := 1.0
@@ -96,6 +101,8 @@ static func warm(path: String) -> void:
 	if not path.ends_with(".vrm") or _cache.has(path) or _tasks.has(path) or not FileAccess.file_exists(path):
 		return
 	_tasks[path] = WorkerThreadPool.add_task(Callable(load(SELF), "_parse").bind(path), false, "VRM " + path.get_file())
+	if path == LILY:
+		warm(LilyDress.HAIR_FILE)
 
 
 static func _parse(path: String) -> void:
@@ -134,6 +141,8 @@ static func _load(path: String) -> Array:
 	for vrm_bone: String in human:
 		names[vrm_bone] = node_name.call(int(human[vrm_bone].get("node", -1)))
 	_toon_materials(scene, state)
+	if path == LILY:
+		LilyDress.refit(scene, names)
 	# The file's hair and bust tip joints come in as BoneAttachment3D nodes with
 	# nothing on them (~60 per person). Each followed its bone every frame:
 	# ~1 ms for the town. Nothing hangs on them, so they go.
@@ -150,6 +159,9 @@ static func _load(path: String) -> Array:
 			continue
 		var first: Dictionary = joints[0]
 		var chain := []
+		var root_name: String = node_name.call(int(first.get("node", -1)))
+		if path == LILY and (root_name.contains("J_Sec_Hair") or root_name.contains("_Skirt")):
+			continue      # her old pigtails and skirt: LilyDress
 		for jt: Dictionary in joints:
 			chain.append(node_name.call(int(jt.get("node", -1))))
 		var tip_node: Dictionary = state.json.get("nodes", [])[int(joints[-1].get("node", 0))]
@@ -477,6 +489,7 @@ static func copy(the_look: CharacterLook, path: String, own := true, hair_only :
 	b.set_meta("look_part", true)
 	b.look = the_look
 	b.own = own
+	b._lily = path == LILY
 	if hair_only and not (got[0] as Node3D).has_meta("hair_only"):
 		_keep_hair(got[0])
 	if not own and not hair_only and not (got[0] as Node3D).has_meta("suit_marked"):
@@ -489,6 +502,7 @@ static func copy(the_look: CharacterLook, path: String, own := true, hair_only :
 
 
 var _parts := []
+var _lily := false
 
 
 func put_on() -> void:
@@ -631,6 +645,8 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 			look._garb.erase("head")
 			cap.queue_free()
 	_apply()
+	if own and names.has("hips") and _lily:
+		LilyDress.dress(self, names)
 
 
 ## One SpringBoneSimulator3D setting per VRoid chain (hair, skirt, ribbons),
@@ -685,7 +701,7 @@ func _add_springs(springs: Array, colliders: Array) -> void:
 const LAP := {"SkirtFront": 1.22, "SkirtSide": 0.8, "SkirtBack": -0.6}
 
 func lap(on: bool) -> void:
-	if skel == null:
+	if skel == null or skirt:      # Lily's falls over her knees by itself
 		return
 	for b in skel.get_bone_count():
 		var bone := skel.get_bone_name(b)
@@ -1196,6 +1212,21 @@ func gloved() -> void:
 				m.set_shader_parameter("finger_plates", plates)
 
 
+var _since := 0.0           # since the last pose
+
+
+## Hair made for another model: moved so that its skull is where this head's is.
+func sit_on_head() -> void:
+	if not is_instance_valid(on_head) or _head_i < 0:
+		return
+	global_position += on_head.skull_at(LilyDress.HER_SKULL[0]) - skull_at(LilyDress.THEIR_SKULL[0])
+
+
+## Where a point of the head at rest (model space) is now, in the world.
+func skull_at(p: Vector3) -> Vector3:
+	return skel.global_transform * (skel.get_bone_global_pose(_head_i) * (skel.get_bone_global_rest(_head_i).affine_inverse() * p))
+
+
 func _process(delta: float) -> void:
 	_far_check -= 1
 	if _far_check <= 0:
@@ -1205,8 +1236,14 @@ func _process(delta: float) -> void:
 		_spring_lod(delta)
 	if face:
 		_face_lod(delta)
+	_since += delta
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
+		if skirt:
+			skirt.step(_since)
+		if on_head:
+			sit_on_head()
+		_since = 0.0
 		if (_bald or not _hat_mats.is_empty()) and _head_i >= 0:
 			var xf := Projection(skel.get_bone_global_rest(_head_i) * skel.get_bone_global_pose(_head_i).affine_inverse())
 			for m: ShaderMaterial in _bald_mats + _hat_mats:

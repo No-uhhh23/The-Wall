@@ -1,5 +1,6 @@
 class_name MapCharts
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Makes the pictures the Map tab draws on.
 ##
 ## The Beyond: a painted survey of the land beyond the Wall, built from
@@ -42,7 +43,7 @@ static func world_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r8.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r9.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -63,9 +64,9 @@ static func beyond() -> Texture2D:
 			beyond_texture = ImageTexture.create_from_image(_ink_trails(img))
 			return beyond_texture
 	if _beyond_task == -1:
-		_beyond_task = WorkerThreadPool.add_task(_draw_beyond, false, "Draw beyond map")
-	elif WorkerThreadPool.is_task_completed(_beyond_task):
-		WorkerThreadPool.wait_for_task_completion(_beyond_task)
+		_beyond_task = PaceJobs.add_task(_draw_beyond, false, "Draw beyond map")
+	elif PaceJobs.task_done(_beyond_task):
+		PaceJobs.task_wait(_beyond_task)
 		_beyond_task = -1
 		if _beyond_image:
 			beyond_regions = _beyond_regions_new
@@ -185,6 +186,14 @@ static func _draw_beyond() -> void:
 	var light := Vector3(-0.6, 0.75, -0.5).normalized()
 	var paper := Color(0.86, 0.78, 0.62)
 	var ink := Color(0.25, 0.17, 0.12)
+	# Where the Wall's rock begins, for every column: spurs that reach out over the land, and coves between
+	# them. Never further back than the foot of the Wall, where the heights already climb it.
+	var brow := PackedFloat32Array()
+	brow.resize(n)
+	for xi in n:
+		var x := sheet.position.x + (xi + 0.5) * step
+		var spur := 0.45 + gen._n_hills.get_noise_2d(x * 0.45, 1310.0) * 0.7 + gen._n_hills.get_noise_2d(x * 1.5, 1710.0) * 0.75
+		brow[xi] = BeyondWorldGen.HALF - 70.0 - maxf(spur, 0.0) * 130.0
 	for zi in rows:
 		for xi in n:
 			var i := zi * n + xi
@@ -221,13 +230,17 @@ static func _draw_beyond() -> void:
 			var x := sheet.position.x + (xi + 0.5) * step
 			if zi % LIFE_CELL == 1 and xi % LIFE_CELL == 1 and xi / LIFE_CELL < lw and zi / LIFE_CELL < rows / LIFE_CELL:
 				lives[zi / LIFE_CELL * lw + xi / LIFE_CELL] = Habitats.code_at(gen, x, z, h, kinds[i], nrm.y, edge)
-			# The Wall itself closes the south: a band of dark rock with a ragged back.
-			var into := z - BeyondWorldGen.HALF + 70.0
+			# The Wall itself closes the south: a band of dark rock, ragged on both sides.
+			var into := z - brow[xi]
 			if into > 0.0 and edge > 0.0:
 				var crag := 0.5 + 0.5 * gen._n_hills.get_noise_2d(x * 3.0, z * 1.2)
-				c = c.lerp(Color(0.33, 0.27, 0.25).lerp(Color(0.52, 0.45, 0.39), crag), smoothstep(0.0, 30.0, into))
-				if into < step * 1.5:
+				c = c.lerp(Color(0.33, 0.27, 0.25).lerp(Color(0.52, 0.45, 0.39), crag), smoothstep(-step, step, into))
+				if into < step * 1.3 or z < maxf(brow[maxi(xi - 1, 0)], brow[mini(xi + 1, n - 1)]):
 					c = c.lerp(ink, 0.7)
+			elif into > -70.0 and edge > 0.0:
+				# its scree and its shadow lie on the land below
+				var strewn := smoothstep(-70.0, 0.0, into + 40.0 * gen._n_hills.get_noise_2d(x * 5.0, z * 5.0))
+				c = c.lerp(Color(0.36, 0.31, 0.26), strewn * 0.55)
 			var past := maxf(-edge, z - BeyondWorldGen.HALF - 130.0 - 90.0 * gen._n_hills.get_noise_2d(x * 1.6, 77.0))
 			if past > 0.0:
 				# Off the mountain: hatched cliffs that sink into cloud.

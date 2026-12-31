@@ -408,6 +408,8 @@ static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false)
 		return "Only adventurers accept duels."
 	if is_dead(challenger) or is_dead(target):
 		return "Not now."
+	if RingDuel.busy() and (RingDuel.holds(challenger) or RingDuel.holds(target)):
+		return "One duel at a time."
 	if duel_of(challenger) or duel_of(target):
 		return "%s is already in a duel." % display_name_of(target if duel_of(target) else challenger)
 	if challenger.global_position.distance_to(target.global_position) > DUEL_OFFER_RANGE:
@@ -442,6 +444,8 @@ static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictiona
 	if not accept or not is_instance_valid(challenger) or not is_instance_valid(target):
 		events.challenge_declined.emit(challenger, target)
 		return {}
+	if RingDuel.begin(challenger, target, offer.reclaim):
+		return {}      # it starts once both stand in the ring
 	return start_duel(challenger, target, offer.reclaim)
 
 
@@ -469,6 +473,7 @@ static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false, practice := 
 		var h := health_of(n)
 		if h:
 			h.heal(h.max_health)
+		Equipment.of(n).call_helm(true)
 		var c := combatant_of(n)
 		if c:
 			c.on_duel_started(d)
@@ -505,6 +510,8 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 		var you_won := is_local_player(winner)
 		PlayerData.duel_record += Vector2i(1, 0) if you_won else Vector2i(0, 1)
 	for n in [d.a, d.b]:
+		if is_instance_valid(n):
+			Equipment.of(n).call_helm(false)
 		var c := combatant_of(n)
 		if c and is_instance_valid(c):
 			c.on_duel_ended(d, n == winner)

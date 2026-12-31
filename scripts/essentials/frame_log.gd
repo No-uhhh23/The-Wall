@@ -91,7 +91,7 @@ func _on_pre_draw() -> void:
 	var ms := (now - _last) / 1000.0
 	_last = now
 	_ms.append(ms)
-	var g := RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+	var g := BigScreen.gpu_ms(get_window())
 	if g > 0.0:
 		_gpu += g
 		_gpu_n += 1
@@ -170,9 +170,11 @@ func _summary() -> void:
 func _sizes() -> String:
 	var full := DisplayServer.window_get_mode()
 	var size := DisplayServer.window_get_size()
+	var share := BigScreen.drawn(get_window()).scaling_3d_scale
+	var made := BigScreen.size_for(size)
 	return "%dx%d %s, 3D at %.0f %% (%dx%d)" % [size.x, size.y,
 		"full screen" if full in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN] else ("maximized" if full == DisplayServer.WINDOW_MODE_MAXIMIZED else "in a window"),
-		get_viewport().scaling_3d_scale * 100.0, roundi(size.x * get_viewport().scaling_3d_scale), roundi(size.y * get_viewport().scaling_3d_scale)]
+		share * 100.0, roundi(made.x * share), roundi(made.y * share)]
 
 
 func _where() -> String:

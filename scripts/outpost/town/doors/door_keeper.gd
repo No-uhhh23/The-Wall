@@ -7,6 +7,7 @@ extends Node
 ##
 ## Lives on the root, made by the first door that needs it.
 
+const DoorWay := preload("res://scripts/outpost/town/doors/door_way.gd")
 const REACH := 2.6               # how close to work a door
 const AWAKE := 55.0              # beyond this doors stand shut and still
 const DIR := "res://audio/sfx/doors/"
@@ -18,6 +19,7 @@ var doors: Array = []
 var _near: Array = []            # doors in AWAKE range
 var _player: Node3D
 var _tick := 0.0
+var _way := DoorWay.new()        # nobody blocks a doorway
 var _lean := 0.0
 var _left := {}                  # door -> seconds since anybody was near
 
@@ -42,6 +44,12 @@ func _leave(door: Node3D) -> void:
 ## The door the player could work now, or null.
 static func at_hand() -> Node3D:
 	return _it._pick() if is_instance_valid(_it) else null
+
+
+## Its middle, or far below the ground.
+static func where() -> Vector3:
+	var d := at_hand()
+	return d.global_transform * Vector3(0, 0, d.hang) if d else Vector3(0, -999, 0)
 
 
 static func words() -> String:
@@ -123,6 +131,8 @@ func _look_round() -> void:
 		for n in get_tree().get_nodes_in_group(g):
 			if n is CharacterBody3D and n.visible and n != me and not n in folk:
 				folk.append(n)
+	if me is Adventurer:
+		_way.mind(me, _near, get_tree().get_nodes_in_group("players").filter(func(n: Node) -> bool: return n is Adventurer and n.visible), 0.2)
 	for d in _near:
 		var middle: Vector3 = d.global_transform * Vector3(0, 0, d.hang)
 		var anybody := false

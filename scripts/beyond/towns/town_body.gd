@@ -1,5 +1,6 @@
 class_name BeyondTownBody
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## One town as it stands: the model from tools/towns/ (models/towns/<id>.scn)
 ## with its light, flames, doors, signs and what its story changed. Its origin
 ## is the middle of the levelled ground, local -Z the way in.
@@ -489,15 +490,15 @@ func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights:
 	add_child(mi)
 	# Worked out beside the game, a tenth of a second for the lot; they swim in when ready.
 	var made := []
-	var task := WorkerThreadPool.add_task(_school.bind(made, n, lengths, orbit, heights, seed_, whale))
+	var task := PaceJobs.add_task(_school.bind(made, n, lengths, orbit, heights, seed_, whale))
 	_hatch(task, made, mesh)
 	return mi
 
 
 func _hatch(task: int, made: Array, mesh: ArrayMesh) -> void:
-	while not WorkerThreadPool.is_task_completed(task):
+	while not PaceJobs.task_done(task):
 		await Engine.get_main_loop().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	PaceJobs.task_wait(task)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made[0])
 
 

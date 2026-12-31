@@ -1,5 +1,6 @@
 class_name CliffVista
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## The view off the cliff: a vast, unreachable land far below the outpost.
 ##
 ## Pure backdrop. Nothing here has collision and the player can never get
@@ -32,7 +33,7 @@ static var fine := true
 
 const CACHE_VERSION := 4
 ## The far terrain's own version (vista_front.gd keeps its file when only this one changes).
-const TERRAIN_VERSION := 7
+const TERRAIN_VERSION := 8
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
 const WATER_SHADER := preload("res://scenes/vista/materials/vista_water.gdshader")
@@ -123,18 +124,18 @@ func _ready() -> void:
 		if mesh:
 			_finish_terrain(mesh)
 			return
-	_task = WorkerThreadPool.add_task(_build_terrain_arrays, false, "CliffVista terrain")
+	_task = PaceJobs.add_task(_build_terrain_arrays, false, "CliffVista terrain")
 
 
 func _exit_tree() -> void:
 	if _task != -1:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 
 
 func _process(delta: float) -> void:
-	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if _task != -1 and PaceJobs.task_done(_task):
+		PaceJobs.task_wait(_task)
 		_task = -1
 		var mesh := ArrayMesh.new()
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
@@ -149,7 +150,7 @@ func _process(delta: float) -> void:
 		cam.far = camera_far
 
 	# FSR 2 averages frames: give the clouds' grain a new place in each.
-	if get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 or grain_moves:
+	if BigScreen.drawn(get_tree().root).scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 or grain_moves:
 		var g := fposmod(Engine.get_process_frames() * 0.618034, 1.0)
 		for m in _clouds:
 			m.set_shader_parameter("grain", g)
@@ -220,7 +221,8 @@ func _make_noise() -> void:
 const TIP := 2236.0
 func _rim_z(ax: float) -> float:
 	var u := clampf((ax - plateau_half_width) / (TIP - plateau_half_width), 0.0, 1.0)
-	return -plateau_depth * pow(u, 1.9) - 55.0 * smoothstep(290.0, 520.0, ax) * (1.0 - smoothstep(0.6, 1.0, u))
+	return -plateau_depth * pow(u, 1.9) - 55.0 * smoothstep(276.0, 420.0, ax) * (1.0 - smoothstep(0.6, 1.0, u)) \
+		- 11.0 * smoothstep(2115.0, 2155.0, ax) * (1.0 - smoothstep(2216.0, TIP, ax))      # (the brink bites in to x 350 and at the ends: this must stay behind it)
 
 
 func _rim(x: float, z: float) -> Vector2:

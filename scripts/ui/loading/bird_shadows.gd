@@ -1,4 +1,5 @@
 extends MultiMeshInstance2D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Birds for the loading vignettes, seen as shadows against the sky.
 ## Every bird is a small jointed body in 3D (shoulder, wrist, spread wing-tip
 ## feathers, neck, tail), flattened to a silhouette, so it reads right from any
@@ -138,10 +139,10 @@ func _init(kind: Dictionary, look_up := 0.45) -> void:
 
 func _make(kind: Dictionary) -> void:
 	if not _made.has(kind):
-		_job = WorkerThreadPool.add_task(_work_out.bind(kind))
-		while not WorkerThreadPool.is_task_completed(_job):
+		_job = PaceJobs.add_task(_work_out.bind(kind))
+		while not PaceJobs.task_done(_job):
 			await (Engine.get_main_loop() as SceneTree).process_frame
-		WorkerThreadPool.wait_for_task_completion(_job)
+		PaceJobs.task_wait(_job)
 		_job = -1
 		var w := _pts.size()
 		var img := Image.create_from_data(w, BEATS + 1, false, Image.FORMAT_RGBAF, _bytes)
@@ -155,7 +156,7 @@ func _make(kind: Dictionary) -> void:
 func _notification(what: int) -> void:
 	# never let the worker outlive the birds it is working for
 	if what == NOTIFICATION_PREDELETE and _job != -1:
-		WorkerThreadPool.wait_for_task_completion(_job)
+		PaceJobs.task_wait(_job)
 
 
 func begin(ink: Color, sky: Color) -> void:

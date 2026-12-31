@@ -1,6 +1,7 @@
 @tool
 class_name TheWall
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## The Wall: the great natural rock jut between the outpost and the land
 ## beyond. It should be the most frightening thing anyone can see.
 ##
@@ -181,7 +182,7 @@ func build() -> void:
 	var sh := shape
 	var ct := collide_top
 	var with_foot := carved_foot
-	_task = WorkerThreadPool.add_task(func() -> void:
+	_task = PaceJobs.add_task(func() -> void:
 		var r := sh.build_arrays(130.0, ct)
 		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
 			r[part] = r[part].map(_pack)
@@ -323,7 +324,7 @@ static func apply_night_preview(scene: Node) -> void:
 ## Blocks until the face mesh exists (tests, tools).
 func finish_now() -> void:
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		PaceJobs.task_wait(_task)
 		_task = -1
 		_add_face()
 	while not _strips_pending.is_empty():
@@ -348,14 +349,14 @@ func _notification(what: int) -> void:
 func _join_task() -> bool:
 	if _task < 0:
 		return false
-	WorkerThreadPool.wait_for_task_completion(_task)
+	PaceJobs.task_wait(_task)
 	_task = -1
 	return true
 
 
 func _process(delta: float) -> void:
-	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
-		WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0 and PaceJobs.task_done(_task):
+		PaceJobs.task_wait(_task)
 		_task = -1
 		_add_face()
 	elif _face_pending:

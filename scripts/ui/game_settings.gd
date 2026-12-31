@@ -50,6 +50,7 @@ const DEFAULTS := {
 	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
 	"invert_y": false,
 	"camera_shake": true,
+	"bare_heads": true,   # nobody shows a helm in the outpost, duels aside (Equipment.bareheaded)
 	"talk_camera": true,  # the camera shows the face of whoever talks to you
 	"aim_first_person": false,  # right mouse with a bow/crossbow/staff: look down the sights
 	"aim_zoom": 1.6,  # how far aiming zooms in (1 = none)
@@ -99,6 +100,21 @@ static func save() -> void:
 		cf.set_value("settings", k, _values[k])
 	cf.set_value("settings", "knows_automatic", true)
 	cf.save(PATH)
+
+
+static var _saving := false
+
+
+## A choice is kept half a second after it was made. The game's menu closes without a word to the settings page,
+## so a picture size chosen there used to be gone the next time.
+static func save_soon() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if _saving or tree == null:
+		return
+	_saving = true
+	tree.create_timer(0.5, true, false, true).timeout.connect(func() -> void:
+		_saving = false
+		save())
 
 
 static func reset_to_defaults() -> void:
@@ -253,7 +269,7 @@ static func automatic_size() -> bool:
 ## Lines the 3D picture has while PictureSize saves nothing.
 static func whole_lines() -> int:
 	var tree := Engine.get_main_loop() as SceneTree
-	return roundi(tree.root.size.y * _whole_scale(tree.root.size.y)) if tree else 1080
+	return roundi(BigScreen.lines(tree.root) * _whole_scale(BigScreen.lines(tree.root))) if tree else 1080
 
 
 static func _whole_scale(h: int) -> float:
@@ -280,22 +296,24 @@ static func _apply_scale() -> void:
 	if not _watching_size:
 		_watching_size = true
 		root.size_changed.connect(_apply_scale)
-	var sc := _whole_scale(root.size.y)
+	BigScreen.fit(root)
+	var view := BigScreen.drawn(root)
+	var sc := _whole_scale(BigScreen.lines(root))
 	if automatic_size():
 		sc *= _auto_share
 	sc = clampf(sc, 0.25, 1.0)
-	if absf(root.scaling_3d_scale - sc) > 0.001:
-		root.scaling_3d_scale = sc
+	if absf(view.scaling_3d_scale - sc) > 0.001:
+		view.scaling_3d_scale = sc
 	# Godot picks a model's level of detail by the window's pixels, not by those really drawn: at 4K,
 	# drawn 1920 wide, everything came twice as fine as the picture can show.
-	root.mesh_lod_threshold = 1.0 / sc
+	view.mesh_lod_threshold = 1.0 / sc
 	var mode := Viewport.SCALING_3D_MODE_BILINEAR
 	if int(_values.get("upscaler", 0)) == 0 and _can_fsr2():
 		mode = Viewport.SCALING_3D_MODE_FSR2   # at full scale too: there it is the edge smoothing
 	elif sc < 0.99:
 		mode = Viewport.SCALING_3D_MODE_FSR
-	if root.scaling_3d_mode != mode:
-		root.scaling_3d_mode = mode
+	if view.scaling_3d_mode != mode:
+		view.scaling_3d_mode = mode
 
 
 ## FSR 2 needs the Forward+ renderer (the cloud tests often run on OpenGL).

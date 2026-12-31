@@ -384,13 +384,13 @@ static func standing_stones(tm: TownMesh, c: Vector3, radius: float) -> void:
 		var tall: float = [2.7, 2.75, 1.9, 3.3, 2.2, 1.2, 2.5][k]
 		var wide := r.randf_range(0.8, 1.15)
 		if k == 5:      # this one lies in the grass, its stump beside it
-			Stones.block(tm, c + out * (radius + 0.5) + Vector3(0, 0.3, 0), Vector3(2.3, 0.72, 0.95), "ancient_cut", Vector3(5, rad_to_deg(-a) + 64.0, 7), 6, 0.13)
+			Stones.block(tm, c + out * (radius + 0.5) + Vector3(0, 0.3, 0), Vector3(2.3, 0.72, 0.95), "boulder", Vector3(5, rad_to_deg(-a) + 64.0, 7), 6, 0.13)
 			tall = 0.8
 		tm.push(Transform3D(Basis(Vector3.UP, PI / 2 - a) * Basis.from_euler(Vector3(r.randf_range(-0.05, 0.05), r.randf_range(-0.2, 0.2) if k > 1 else 0.0, r.randf_range(-0.06, 0.06) if k > 1 else 0.0)), c + out * radius))
-		Stones.block(tm, Vector3(0, tall * 0.5 - 0.3, 0), Vector3(wide, tall + 0.6, r.randf_range(0.55, 0.72)), "ancient_cut", Vector3.ZERO, 8, 0.13, 0.22)
+		Stones.block(tm, Vector3(0, tall * 0.5 - 0.3, 0), Vector3(wide, tall + 0.6, r.randf_range(0.55, 0.72)), "boulder", Vector3.ZERO, 8, 0.13, 0.22)
 		for j in 3:
 			var x := r.randf_range(-0.8, 0.8)
-			Stones.block(tm, Vector3(x, 0.06, 0.45 if j % 2 else -0.45), Vector3(0.45, 0.3, 0.36), "ancient_cut", Vector3(r.randf_range(-12, 12), r.randf() * 90, r.randf_range(-12, 12)), 3, 0.12)
+			Stones.block(tm, Vector3(x, 0.06, 0.45 if j % 2 else -0.45), Vector3(0.45, 0.3, 0.36), "boulder", Vector3(r.randf_range(-12, 12), r.randf() * 90, r.randf_range(-12, 12)), 3, 0.12)
 		tm.pop()
 		tops.append(c + out * radius + Vector3(0, tall, 0))
 		tm.add_shape(TownMesh.box_shape(Vector3(wide, tall, 0.6)), Transform3D(Basis(Vector3.UP, PI / 2 - a), c + out * radius + Vector3(0, tall * 0.5, 0)))
@@ -399,7 +399,7 @@ static func standing_stones(tm: TownMesh, c: Vector3, radius: float) -> void:
 	var b: Vector3 = tops[1]
 	var d := b - a
 	tm.push(Transform3D(Basis(Vector3.UP, atan2(-d.z, d.x)) * Basis(Vector3.BACK, 0.015), (a + b) * 0.5 + Vector3(0, 0.1, 0)))
-	Stones.block(tm, Vector3.ZERO, Vector3(d.length() + 1.3, 0.55, 0.85), "ancient_cut", Vector3(0, 0, 0), 8, 0.12)
+	Stones.block(tm, Vector3.ZERO, Vector3(d.length() + 1.3, 0.55, 0.85), "boulder", Vector3(0, 0, 0), 8, 0.12)
 	tm.pop()
 
 
@@ -409,4 +409,4 @@ static func name_boulder(foot: TownMesh, face: TownMesh) -> void:
 	Stones.block(face, Vector3(0, 0.92, 0), Vector3(3.1, 1.95, 0.36), "ancient_smooth", Vector3(0, 0, 0), 9, 0.02, 0.10)
 	for e: Array in [[Vector3(-1.45, 0.16, 0.12), Vector3(0.95, 0.66, 0.8), 20.0], [Vector3(1.38, 0.12, -0.1), Vector3(1.1, 0.55, 0.85), -14.0], [Vector3(-0.4, 0.02, 0.34), Vector3(0.7, 0.3, 0.46), 6.0],
 			[Vector3(0.55, 0.0, 0.42), Vector3(0.5, 0.26, 0.4), 40.0], [Vector3(0.2, 0.03, -0.4), Vector3(0.9, 0.34, 0.45), -8.0], [Vector3(-1.95, 0.02, -0.15), Vector3(0.42, 0.3, 0.4), 55.0]]:
-		Stones.block(foot, e[0], e[1], "ancient_cut", Vector3(4, e[2], -3), 5, 0.13)
+		Stones.block(foot, e[0], e[1], "boulder", Vector3(4, e[2], -3), 5, 0.13)

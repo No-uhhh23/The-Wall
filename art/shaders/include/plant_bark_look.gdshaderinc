@@ -64,7 +64,11 @@ vec3 bark_color(vec4 a, vec2 uv, vec3 info, vec3 tint, vec3 wn, float detail, ou
 	}
 	// Moss on what faces the sky and around the foot, in the bark's hollows.
 	m = clamp(wn.y * 0.9 + 0.2, 0.0, 1.0) + (1.0 - smoothstep(0.0, 1.6, info.x)) * 0.8;
+	if (moss > 0.5) {      // on a mossy tree it climbs the trunk in patches too
+		m += (moss - 0.5) * (1.9 * bark_noise(vec2(uv.x * 5.0, uv.y * 0.9 + info.z * 31.0), 5.0) + 0.5 * bark_noise(vec2(uv.x * 17.0, uv.y * 4.0), 17.0));
+	}
 	m = smoothstep(0.75, 1.15, m + (0.5 - a.a) * 0.5) * moss;
-	c = mix(c, moss_color * (0.6 + lum), m);
+	float thin = max(moss - 0.5, 0.0);      // where there is this much of it, the bark's ridges and hollows show through
+	c = mix(c, moss_color * mix(0.6 + lum, 0.3 + 1.1 * a.a, min(thin * 2.5, 1.0)), m * (1.0 - 0.7 * thin));
 	return clamp(c * mix(0.6, 1.0, info.y), 0.0, 1.0);
 }

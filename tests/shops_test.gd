@@ -133,6 +133,7 @@ func _run() -> void:
 			for b in merchants.stands:
 				ok(a == b or a.pos.distance_to(b.pos) > 1.5, "%s and %s have room" % [a.shop.keeper, b.shop.keeper])
 		player.global_position = st.pos + Vector3(0, 0.3, 1.5)
+		player.get_node("PlayerController")._yaw = 0.0      # E is for whoever you look at
 		for i in 40:
 			await physics_frame
 		await process_frame

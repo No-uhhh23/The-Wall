@@ -34,7 +34,7 @@ static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -
 		for i: int in order:
 			if near[i] - 0.0 <= best_score:      # nothing further down can win
 				break
-			var tries := 16 if d.get("shore", false) else 6
+			var tries := (48 if d.has("sea") else 16) if d.get("shore", false) else 6
 			for k in tries:
 				var t := (k / 2) / (tries / 2.0 - 1.0)
 				var off := lerpf(d.off[0], d.off[1], t) * (1.0 if k % 2 == 0 else -1.0)
@@ -175,7 +175,7 @@ static func _unfit(gen, d: Dictionary, q: Vector2, road: PackedVector2Array, ful
 		var dir := Vector2(-sin(way), -cos(way))
 		var out := q + dir * 13.0
 		var back := q - dir * 9.0
-		if gen.height_at(out.x, out.y) > -0.7 or gen.height_at(back.x, back.y) > h + 4.0 or gen.height_at(back.x, back.y) < 0.3:
+		if gen.height_at(out.x, out.y) > -0.5 or gen.height_at(back.x, back.y) > h + 4.0 or gen.height_at(back.x, back.y) < 0.3:
 			return INF
 		for a: float in [-0.12, 0.0, 0.12]:          # "sea": this many metres of open water in front
 			for r in range(60, int(d.get("sea", 0)) + 1, 20):

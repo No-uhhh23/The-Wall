@@ -11,6 +11,7 @@ static func hull_at(t: float, s: float, side: float, long: float, wide: float, d
 
 
 ## A clinker-built hull, keel down, its gunwale at y 0 amidships, bow toward +z.
+## beams: woods to pick each rib from, in place of one for all (then no two are quite as thick either)
 ## o: skin (outside), lining (inside), n (pieces along), strakes, ribs, beam (keel and gunwale), sheer
 static func hull(m: TownMesh, rng: RandomNumberGenerator, at: Transform3D, long: float, wide: float, deep: float, o := {}) -> void:
 	var skin: String = o.get("skin", "timber_old")
@@ -67,7 +68,9 @@ static func hull(m: TownMesh, rng: RandomNumberGenerator, at: Transform3D, long:
 			var bow := []
 			for j in 6:
 				bow.append(hull_at(t, j / 5.0, side, long, wide, deep, sheer) - (out.call(t, j / 5.0) as Vector3) * (thick + g * 0.7))
-			m.tube(bow, [g * 1.05, g * 1.2, g * 1.25, g * 1.3, g * 1.4, g * 1.5], beam, 6)
+			var of: Array = o.get("beams", [])
+			var fat_ := 1.0 if of.is_empty() else 0.88 + 0.26 * fposmod(sin(i * 12.9 + side * 4.1 + shift) * 43.7, 1.0)
+			m.tube(bow, [g * 1.05, g * 1.2, g * 1.25, g * 1.3, g * 1.4, g * 1.5].map(func(e: float) -> float: return e * fat_), beam if of.is_empty() else String(of[posmod(hash(Vector2i(i, int(side))) + int(shift), of.size())]), 6)
 	var keel := []
 	var fat := []
 	for j in 5:      # stem, keel and stern post in one sweep

@@ -145,7 +145,7 @@ func _routine() -> void:
 	var h := WorldTime.hour()
 	for key in npcs:
 		var a: Adventurer = npcs[key]
-		if not is_instance_valid(a) or Combat.is_dead(a) or Combat.duel_of(a):
+		if not is_instance_valid(a) or Combat.is_dead(a) or Combat.duel_of(a) or RingDuel.holds(a):
 			continue
 		if _busy and _talking_to == key:
 			continue
@@ -192,7 +192,7 @@ func _spot_for(key: String) -> Vector3:
 		var out := _outward(b, door)
 		var side := Vector3(out.z, 0, -out.x)
 		var jitter := float(absi(key.hash()) % 100) / 100.0 - 0.5
-		_spot_cache[ck] = _ground(door + out * randf_range(2.2, 3.6) + side * jitter * 4.0)
+		_spot_cache[ck] = _ground(door + out * randf_range(2.2, 3.6) + side * (jitter * 2.4 + signf(jitter + 0.001) * 1.5))      # beside the way in, not in it
 	return _spot_cache[ck]
 
 
