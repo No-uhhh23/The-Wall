@@ -7,6 +7,9 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+// Of the mesh's own small bumps, how much is ironed out: a low sun drew them as flames up the far side, whose
+// points stand 7 m and more apart. The rock's grain gives the face its edges instead.
+uniform float iron : hint_range(0.0, 1.0) = 0.0;
 #include "res://art/shaders/include/wall_look.gdshaderinc"
 #define TOON_THIN   // rough rock in a wide soft band: no weave shows, and its own shade would only sharpen the grit
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -22,7 +25,12 @@ void vertex() {
 }
 
 void fragment() {
-	WallLook r = wall_look(v_world_pos, v_world_normal, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
+	vec3 flat_n = normalize(v_world_normal);
+	if (iron > 0.0) {
+		vec3 outward = vec3(-face_dir.y, 0.0, face_dir.x);
+		flat_n = normalize(mix(flat_n, outward * (dot(flat_n, outward) < 0.0 ? -1.0 : 1.0), iron));
+	}
+	WallLook r = wall_look(v_world_pos, flat_n, v_local.y, COLOR, length(VERTEX), CAMERA_POSITION_WORLD);
 	v_paint = r.paint;
 	ALBEDO = r.albedo;
 	NORMAL = normalize((VIEW_MATRIX * vec4(r.normal, 0.0)).xyz);

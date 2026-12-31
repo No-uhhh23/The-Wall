@@ -20,6 +20,8 @@ uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-c
 uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark cracks
 uniform float form : hint_range(0.0, 1.0) = 0.0;               // a soft light from the open side, for what always stands with its back to the sun
 uniform float weathered : hint_range(0.0, 1.0) = 0.0;         // seen from afar and huge: rain streaks, chiselled folds, detail that lasts further
+uniform float embers : hint_range(0.0, 1.0) = 0.0;            // burnt through: fire still lives in the cracks of the crust
+uniform float taper : hint_range(0.0, 1.0) = 0.0;             // a blade: slimmer toward the ground, a dark fuller, bright ground edges (giant_sword's own metres)
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -29,6 +31,7 @@ varying vec3 v_o;
 varying float v_ground;
 
 void vertex() {
+	VERTEX.x *= 1.0 - taper * 0.42 * (1.0 - smoothstep(0.0, 1.6, VERTEX.y));
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_m = VERTEX;
@@ -103,6 +106,15 @@ void fragment() {
 		c *= mix(1.0, 0.86 + 0.26 * chisel, weathered);
 		c *= mix(1.0, smoothstep(0.05, 0.75, cav) * 0.75 + 0.42, weathered);
 	}
+	if (taper > 0.0 && v_m.y < 1.70) {
+		float half_ = 0.245 * (1.0 - 0.42 * taper * (1.0 - smoothstep(0.0, 1.6, v_m.y)));
+		float out_ = abs(v_m.x) / half_;
+		c *= 1.0 - 0.45 * (1.0 - smoothstep(0.16, 0.30, out_));
+		float keen = smoothstep(0.74, 0.86, out_ + (fine - 0.5) * 0.10);
+		c = mix(c, vec3(0.62, 0.70, 0.80), keen * 0.75);
+		shine = mix(shine, 0.7, keen);
+		rough = mix(rough, 0.34, keen);
+	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
 	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
@@ -120,7 +132,21 @@ void fragment() {
 		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
 	}
 
-	float h = mid * 0.35 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	float seam = 0.0;
+	if (embers > 0.0) {
+		// Plates of crust with fire between them: wide seams low down and where it is hollow, dead ones elsewhere.
+		vec3 q = v_o * vec3(0.42, 0.30, 0.42) + (vec3(mid, fine, broad) - 0.5) * 0.55;
+		float a = abs(tri(q, w) - 0.5);
+		float b = abs(tri(q * 2.3 + 11.0, w) - 0.5);
+		float alive = smoothstep(0.40, 0.66, tri(v_o * 0.11 + 31.0, w) + (0.6 - cav) * 0.25);
+		float wide = max(1.0 - smoothstep(0.0, 0.050, a), (1.0 - smoothstep(0.0, 0.045, b)) * 0.7);
+		seam = wide * embers;
+		float hot = pow(wide, 2.5) * alive * embers * (0.75 + 0.25 * sin(TIME * 0.7 + broad * 20.0));
+		ALBEDO = mix(ALBEDO * mix(1.0, 0.75 + 0.6 * sn_noise(v_o.xy * 2.0 + v_o.z), embers), deep * 0.4, seam * 0.9);
+		EMISSION += mix(vec3(0.75, 0.07, 0.01), vec3(1.0, 0.46, 0.10), hot) * hot * 2.6;
+	}
+
+	float h = mid * 0.35 - seam * 0.9 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
 	h += chisel * 0.28 * weathered * near;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);

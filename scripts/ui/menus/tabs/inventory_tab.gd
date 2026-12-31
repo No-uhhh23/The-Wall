@@ -182,6 +182,7 @@ func _build_preview(vp: SubViewport) -> void:
 		PlayerChoice.dress(_preview_look)   # before it is built: once, not a stand-in first
 		_preview_look.set_meta("me", [PlayerChoice.class_id, PlayerChoice.sex, PlayerChoice.features])
 		_preview_pivot.add_child(_preview_look)
+		Equipment.of(_preview_pivot).helm_called = true      # here you see what you wear, also in the outpost
 	var cam := Camera3D.new()
 	cam.fov = 30
 	vp.add_child(cam)

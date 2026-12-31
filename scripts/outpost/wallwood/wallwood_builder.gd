@@ -264,11 +264,10 @@ func _place_undergrowth() -> void:
 ## The open heath: rock breaking through the turf in a few places, all of it leaning one way, with heather, fern
 ## and small stones about it; bushes and flowers in drifts; and what has fallen from the Wall along its foot.
 func _dress_heath() -> void:
+	var shapes: Dictionary = await Rockfall.shapes()      # the Wall's own stone
 	var rocks: Array[ArrayMesh] = []
 	for k in 5:
-		var m := Block.boulder(k).duplicate() as ArrayMesh
-		m.surface_set_material(0, _mat("moss_rock"))
-		rocks.append(m)
+		rocks.append(shapes.great[1 + 2 * k] if k < 4 else shapes.great[0])
 	var flowers := _flower_meshes()
 	var crops: Array[Vector2] = []
 	for tries in 260:
@@ -328,39 +327,16 @@ func _dress_heath() -> void:
 		var q := at + Vector2(_heath.randfn(0.0, 0.7), absf(_heath.randfn(0.0, 1.5))) * reach
 		if Rise.heath(q.x, q.y) > 0.15 and not _near_path(q, 2.2):
 			_rock(rocks[k % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.6, 0.85) * (_heath.randf_range(0.7, 1.2) if k % 10 == 0 else 0.45 * pow(_heath.randf(), 2.0)) + Vector3.ONE * 0.1), -0.04)
-	# the Wall's foot: great pieces against it, smaller ones the further they rolled
-	var blocks: Array[Vector2] = []
-	for tries in 200:
-		var p := Vector2(_heath.randf_range(-66.0, 66.0), wall_z + _heath.randf_range(8.0, 19.0))
-		if blocks.size() >= 14 or absf(p.x) < 14.0 or _near_path(p, 6.0) or blocks.any(func(q: Vector2) -> bool: return q.distance_to(p) < 6.5):
-			continue
-		blocks.append(p)
-		var big := _heath.randf_range(1.8, 3.8)
-		_rock(rocks[_heath.randi() % 5], p, Basis(Vector3.UP, _heath.randf() * TAU) * Basis(Vector3.RIGHT, _heath.randf_range(-0.5, 0.5)) * Basis.from_scale(Vector3(1.15, _heath.randf_range(0.8, 1.15), 0.9) * big), -big * 0.1)
-		for i in 9:
-			var q := p + Vector2.from_angle(_heath.randf() * TAU) * big * _heath.randf_range(1.0, 1.7)
-			if i % 2:
-				_low("fern" if i % 3 else "shrub", q, _heath.randf_range(0.7, 1.3))
-			else:
-				_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis.from_scale(Vector3(1.0, 0.7, 0.85) * _heath.randf_range(0.25, 0.8)), 0.0)
-	for k in 760:
-		var x := _heath.randf_range(-78.0, 78.0) * (1.0 if k % 2 else 0.5)      # (thickest beside the fissure)
-		var fan := 0.5 + 0.5 * sin(x * 0.19 + 1.1) * sin(x * 0.071)      # it lies in fans below the clefts
-		var out := absf(_heath.randfn(0.0, 1.0)) * lerpf(3.5, 10.0, fan)
-		var q := Vector2(x, wall_z + 6.0 + out)
-		if absf(x) < 10.5 or _near_path(q, 3.0) or _heath.randf() > 0.45 + fan:
-			continue
-		if k % 24 == 0:
-			await Pace.rest("wallwood: heath")
-		var big := _heath.randf_range(0.3, 1.0) * lerpf(2.6, 0.4, clampf(out / 11.0, 0.0, 1.0))
-		_rock(rocks[_heath.randi() % 5], q, Basis(Vector3.UP, _heath.randf() * TAU) * Basis(Vector3.RIGHT, _heath.randf_range(-0.4, 0.4)) * Basis.from_scale(Vector3(1.1, 0.8, 0.9) * big), -big * 0.12)
-		if k % 4 == 0:
-			_low("fern" if k % 8 else "shrub", q + Vector2(_heath.randf_range(-1.5, 1.5), big + 0.6), _heath.randf_range(0.6, 1.2))
+	# (what lies along the Wall's foot: Rockfall, laid by OutpostBuilder)
 
 
 ## A rock well down in the turf.
 func _rock(mesh: Mesh, p: Vector2, b: Basis, up: float) -> void:
 	var at := Transform3D(b, Vector3(p.x, up, p.y))
+	if b.get_scale().x < 0.42:      # a small one: the same stone with fewer sides
+		var small: Array = Rockfall.known().small
+		_put(small[int(absf(p.x * 7.0)) % small.size()], at.scaled_local(Vector3.ONE * 4.0))
+		return
 	_put(mesh, at)
 	if b.get_scale().x > 0.8:
 		_solid(Block.hull(mesh, Transform3D(b, Vector3.ZERO)), p.x, at.origin)
@@ -450,8 +426,7 @@ func _place_trail_details() -> void:
 		lamps.append(_take_mesh(tm))
 		await Pace.rest("wallwood: lamp model")
 	var lamp_i := 0
-	var stone := Block.boulder(3).duplicate() as ArrayMesh
-	stone.surface_set_material(0, _mat("moss_rock"))
+	var stone: ArrayMesh = (await Rockfall.shapes()).great[7]
 	for ti in paths.size():
 		await Pace.rest("wallwood: trail details")
 		var pts: PackedVector2Array = paths[ti]

@@ -78,6 +78,7 @@ void vertex() {
 		// Long and loose in the pale patches, short in the hollows.
 		float deep = smoothstep(0.30, 0.72, sn_noise(xz * 0.13 + 23.0));      // mown short here, let stand there
 		float tall = keep * mix(0.7, 1.3, patches) * mix(1.0, 0.75, shade) * mix(mix(0.58, 1.5, deep), 0.34, mown);      // a manor's lawn: short all over
+		tall *= tp_drift(xz).w;
 		v_col *= mix(mix(vec3(1.10, 1.05, 0.90), vec3(0.86, 0.96, 0.92), deep), vec3(1.0), mown);
 		VERTEX = root + b.rel * tall + b.side * CUSTOM0.z * size * b.width * mix(1.3, 3.0, away) * sqrt(keep);
 		VERTEX = plant_move(VERTEX, root, size, CUSTOM0.w, 0.0, UV.y * 0.5);

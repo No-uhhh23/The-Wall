@@ -41,6 +41,10 @@ uniform vec2 wind_dir = vec2(0.8, 0.6);
 group_uniforms glow;
 uniform vec3 glow_color : source_color = vec3(0.0);   // the Moonwell's own light
 uniform float glow_energy = 0.0;
+// Still black water within a round (x, z, radius), and the lights that lie on it as long streaks (gate_sights.gd: the fen).
+uniform vec3 fen = vec3(0.0);
+uniform vec4 fen_lights[4];      // where, how strong
+uniform vec3 fen_light : source_color = vec3(0.62, 1.0, 0.36);
 group_uniforms;
 #include "res://art/shaders/include/water_touch.gdshaderinc"
 #include "res://art/shaders/include/ground_mist.gdshaderinc"
@@ -158,6 +162,8 @@ void fragment() {
 	vec3 touched = touch_at(p.xz, view_dist);
 	slope += touched.xy;
 	float touch_foam = touched.z;
+	float still = fen.z > 0.0 ? 1.0 - smoothstep(fen.z * 0.6, fen.z, distance(p.xz, fen.xy)) : 0.0;
+	slope = slope * mix(1.0, 0.10, still) + touched.xy * still * 0.9;
 	// Little facets a few pixels wide stand for the waves too small to see.
 	vec2 facet = vec2(0.0);
 	float glitter = 0.0;
@@ -171,6 +177,7 @@ void fragment() {
 		float ruffled = smoothstep(0.25, 0.7, vnoise_d(p.xz * 0.0061 + 17.0).x * 0.6 + vnoise_d(p.xz * 0.023 + 3.0).x * 0.4);
 		facet *= glitter * mix(1.0, 0.55 + 0.45 * ruffled, smoothstep(60.0, 300.0, view_dist)) * mix(0.17, 0.22, smoothstep(12.0, 120.0, view_dist)) * smoothstep(1.0, 4.0, view_dist);
 	}
+	facet *= 1.0 - still;
 	vec3 wn = normalize(vec3(-slope.x - facet.x, 1.0, -slope.y - facet.y));
 	if (!FRONT_FACING) wn = -wn;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
@@ -210,6 +217,8 @@ void fragment() {
 	float d01 = clamp(depth / depth_range, 0.0, 1.0);
 	vec3 trans = exp(-absorption * depth * (3.0 / depth_range));
 	vec3 body = mix(shallow_color, deep_color, smoothstep(0.0, 1.0, d01));
+	trans *= mix(vec3(1.0), exp(-vec3(1.6, 1.3, 2.2) * depth), still);      // peat
+	body = mix(body, vec3(0.012, 0.018, 0.008), still);
 	float crest = clamp(slope.x * 0.5 + slope.y * 0.5 + 0.3, 0.0, 1.0);
 
 	// Foam at the shore, pulsing as little waves lap in. It goes by how far down
@@ -229,6 +238,8 @@ void fragment() {
 	float foam = foam_amount * foam_line * clamp(lace * 0.75 + smoothstep(0.55, 0.8, fn.x) * 0.35 * fn3.x, 0.0, 1.0);
 	foam = max(foam, touch_foam * smoothstep(0.32, 0.66, fn.x * 0.35 + fn2.x * 0.5 + touch_foam * 0.35));
 
+	foam *= 1.0 - still * 0.85;
+
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	// The land across the lake stands in it upside down, drawn out by the waves.
 	float hit = 0.0;
@@ -247,6 +258,20 @@ void fragment() {
 	ALBEDO = mix(body * (scatter + crest * 0.25) * (1.0 - trans.g * 0.6), foam_color.rgb, foam);
 	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.25 + crest * 0.4 + veil * 0.9)) * (1.0 - foam);
 	EMISSION += mirror_col * fres * hit;
+	if (still > 0.0) {
+		vec3 way = normalize(p - CAMERA_POSITION_WORLD);
+		vec2 wob = (vnoise_d(p.xz * vec2(1.1, 1.1) + vec2(t * 0.25, -t * 0.2)).yz + vnoise_d(p.xz * 3.7 - t * 0.3).yz * 0.5) * 0.030;
+		vec3 off_ = reflect(way, normalize(vec3(-slope.x - wob.x, 1.0, -slope.y - wob.y)));
+		for (int i = 0; i < 4; i++) {
+			vec3 to = fen_lights[i].xyz - p;
+			float far_ = length(to);
+			to /= far_;
+			// Narrow from side to side, drawn out toward you.
+			float side = dot(normalize(off_.xz), vec2(-to.z, to.x) / max(length(to.xz), 0.01)) * step(0.0, dot(off_.xz, to.xz)) + step(dot(off_.xz, to.xz), 0.0);
+			float up = off_.y - to.y;
+			EMISSION += fen_light * fen_lights[i].w * still * exp(-side * side * 900.0 - up * up * 26.0) * (0.35 + 2.2 * fres) * (1.0 - foam);
+		}
+	}
 	// The small waves lost with distance blur the reflection instead.
 	ROUGHNESS = mix(roughness + 0.14 * (1.0 - glitter) * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;

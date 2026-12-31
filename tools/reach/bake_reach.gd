@@ -71,6 +71,15 @@ func _paint(name: String) -> void:
 		for p in pts:
 			stamp.call(p, v[2], 0.85)
 		stamp.call(pts[pts.size() - 1], v[2] + 0.8, 0.8)
+		if float(v[2]) > 1.5:      # carts go there
+			for q in pts.size() - 1:
+				var along := (pts[q + 1] - pts[q]).normalized()
+				for j in range(int(pts[q].y - S.BACK) - 4, int(pts[q].y - S.BACK) + 6):
+					for i in range(int(absf(pts[q].x) - S.FROM) - 4, int(absf(pts[q].x) - S.FROM) + 6):
+						var rel := Vector2(side * (S.FROM + i), S.BACK + j) - pts[q]
+						if absf(rel.dot(along)) < 1.0 and absf(rel.cross(along)) < 3.6 and i >= 0 and i < w and j >= 0 and j < d:
+							off[(j * w + i) * 2] = clampi(roundi((0.5 + rel.cross(along) / 8.0) * 255.0), 0, 255)
+							off[(j * w + i) * 2 + 1] = 255
 	for n: String in ["lychgate", "last_bell", "harbour_gate", "beacon", "shipyard"]:
 		var c := ReachPlaces.at(n)
 		if c.x * side > 0.0:

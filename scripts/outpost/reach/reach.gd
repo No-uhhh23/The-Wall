@@ -17,6 +17,7 @@ const SEE := 440.0            ## how far a place shows
 const FINE := 85.0            ## and the little things in it
 const West := preload("res://scripts/outpost/reach/places/west.gd")
 const East := preload("res://scripts/outpost/reach/places/east.gd")
+const Cliff := preload("res://scripts/outpost/reach/places/cliff.gd")
 const GRASS_SEEN := 96.0
 const SOWN := 260.5           ## the town's own grass ends here (TownBuilder._build_grass)
 
@@ -111,6 +112,9 @@ func build() -> void:
 			var mid := side * (S.FROM + WOODS * (k + 0.5))
 			near.add(Vector2(mid, -150.0), 1500.0, _woods.bind(side, k))
 			near.add(Vector2(mid, -149.0), 1000.0, _strew.bind(side, k))
+			near.add(Vector2(mid, -290.0), 560.0, _rockfall.bind(side, k))
+	for side: float in [-1.0, 1.0]:
+		near.add(Vector2(side * 1050.0, -240.0), 1500.0, Cliff.build.bind(self, side))
 	for n: String in ReachPlaces.SPOTS:
 		near.add(ReachPlaces.at(n), SEE + 60.0, _place.bind(n))
 	# Loaded here, not named: it knows the people and the save, and tools that only want the land have neither.
@@ -383,6 +387,28 @@ func _strew(side: float, k: int) -> void:
 			cs.transform = t
 			body.add_child(cs)
 	add_child(body, true)
+
+
+## Broken rock along the Wall's foot, the same as before the fissure (Rockfall).
+static var _grit: ShaderMaterial
+func _rockfall(side: float, k: int) -> void:
+	var a0 := (S.FROM if k else 267.0) + WOODS * k
+	var a1 := minf(S.FROM + WOODS * (k + 1), S.TIP - 40.0) - 4.0
+	if a1 - a0 < 30.0:
+		return
+	var clear := func(_p: Vector2, _r: float) -> bool: return false
+	var fallen := Rockfall.sites(minf(side * a0, side * a1), maxf(side * a0, side * a1), 4100 + k + (50 if side > 0.0 else 0), clear)
+	var heaps := Rockfall.cones(fallen, clear)
+	if _grit == null:
+		_grit = ShaderMaterial.new()
+		_grit.shader = preload("res://scenes/outpost/materials/wallwood_floor.gdshader")
+		_grit.set_shader_parameter("mask_rect", Vector4(0, 0, 1, 1))
+	var root := Node3D.new()
+	root.name = "Rockfall%s%d" % ["East" if side > 0.0 else "West", k]
+	add_child(root)
+	await Rockfall.build_heaps(root, heaps, _grit, S.ground)
+	if is_instance_valid(root) and root.is_inside_tree():
+		await Rockfall.build(root, fallen, 4100 + k, func(x: float, z: float) -> float: return S.ground(x, z) + Rockfall.heap(heaps, x, z))
 
 
 # ---------------------------------------------------------------- flowers

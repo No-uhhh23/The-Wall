@@ -47,6 +47,23 @@ vec3 tp_blade_hue(vec3 c, float n) {
 	return mix(c, c * vec3(1.32, 1.12, 0.86), smoothstep(0.90, 0.93, n));
 }
 
+// Out along the Wall, where nobody mows: whole drifts of ripe grass, of deep green and of red sorrel, forty to a hundred
+// metres long and combed one way by the wind. x straw, y deep, z sorrel, w how tall it stands. The town (|x| < 268) has none.
+vec4 tp_drift(vec2 xz) {
+	float wild = smoothstep(268.0, 312.0, abs(xz.x));
+	if (wild <= 0.0) {
+		return vec4(0.0, 0.0, 0.0, 1.0);
+	}
+	vec2 q = vec2(xz.x * 0.86 + xz.y * 0.51, xz.y * 0.86 - xz.x * 0.51) * vec2(0.013, 0.027);
+	float ragged = (sn_noise(xz * 0.19 + 60.0) - 0.5) * 0.12 + (sn_noise(xz * 0.9 + 6.0) - 0.5) * 0.06;
+	float a = sn_noise(q + 31.0) * 0.72 + sn_noise(q * 2.9 + 5.0) * 0.28 + ragged;
+	float b = sn_noise(q * 1.2 - 57.0) * 0.72 + sn_noise(q * 3.3 + 71.0) * 0.28 - ragged;
+	float straw = smoothstep(0.52, 0.64, a) * wild;
+	float sorrel = smoothstep(0.62, 0.72, b) * (1.0 - 0.6 * straw) * wild;
+	float deep = smoothstep(0.50, 0.34, b) * (1.0 - straw) * wild;
+	return vec4(straw, deep, sorrel, mix(mix(mix(1.0, 0.8, wild), 1.35, straw), 1.25, max(sorrel, deep * 0.6)));
+}
+
 // Town lawn: pale dry sweeps, darker hollows. The blades use the same sums.
 vec3 tp_lawn(vec2 xz, vec3 grass, vec3 pale, vec3 shade, out float patches, out float hollow) {
 	patches = smoothstep(0.42, 0.72, sn_fbm(xz * 0.03 + 7.0));
@@ -58,6 +75,13 @@ vec3 tp_lawn(vec2 xz, vec3 grass, vec3 pale, vec3 shade, out float patches, out 
 	float b = sn_noise(xz * 0.83 - 12.0);
 	c *= 0.86 + 0.28 * a;
 	c = mix(c, c * vec3(1.18, 1.02, 0.78), smoothstep(0.55, 0.9, b) * 0.6);
+	if (abs(xz.x) > 268.0) {
+		vec4 d = tp_drift(xz);
+		c = mix(c, c * vec3(0.60, 0.80, 0.86), d.y * 0.85);
+		float lum = dot(c, vec3(0.3, 0.6, 0.1));
+		c = mix(c, vec3(1.72, 1.22, 0.46) * lum * 1.12, d.x * 0.72);
+		c = mix(c, vec3(1.75, 0.86, 0.52) * lum, d.z * 0.58);
+	}
 	return c;
 }
 
@@ -99,6 +123,15 @@ float tp_brook(float z) {
 	float u = (-80.0 - z) / 9.3;
 	float k = floor(u);
 	return mix(tp_climb(-80.0 - k * 9.3), tp_climb(-80.0 - (k + 1.0) * 9.3), 0.25 * (u - k) + 0.75 * smoothstep(0.76, 1.0, u - k));
+}
+
+// Stones that came down from the Wall: Rise.scree() (rise.gd), change both together.
+float tp_scree(vec2 xz) {
+	if (xz.y > -268.0 || abs(xz.x) > 2300.0) {
+		return 0.0;
+	}
+	float front = -289.0 + 12.0 * (0.5 + 0.28 * sin(xz.x * 0.19 + 1.1) + 0.22 * sin(xz.x * 0.083 + 2.0)) + 1.6 * sin(xz.x * 0.71) + 0.8 * sin(xz.x * 1.9 + xz.y * 0.7);
+	return (1.0 - smoothstep(front - 4.0, front + 2.5, xz.y)) * smoothstep(11.5, 16.0, abs(xz.x));
 }
 
 // How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.

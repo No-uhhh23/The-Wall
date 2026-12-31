@@ -33,6 +33,7 @@ func _ready() -> void:
 	left.add_child(frame)
 	_view = MapView.new()
 	frame.add_child(_view)
+	_view.chosen.connect(_on_chosen)
 	_status = UiTheme.label("", "Italic")
 	_status.set_anchors_preset(Control.PRESET_CENTER)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -47,9 +48,11 @@ func _ready() -> void:
 		var b := UiTheme.button(m[1], "TabButton")
 		b.toggle_mode = true
 		b.button_group = group
-		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func(): _set_mode(m[0]))
+		b.pressed.connect(func() -> void:
+			_set_mode(m[0])
+			if menu and menu._pad_last and not _view.doors().is_empty():
+				_view.grab_focus())
 		modes.add_child(b)
 		_mode_buttons[m[0]] = b
 	side.add_child(modes)
@@ -68,7 +71,7 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Wheel", "Zoom"], ["Drag", "Pan"], ["C", "Centre on you"]]
+	return [["Click", "Travel by an arch"], ["Wheel", "Zoom"], ["Drag", "Pan"], ["C", "Centre on you"]]
 
 
 func on_shown() -> void:
@@ -169,6 +172,7 @@ func _set_mode(m: String) -> void:
 		_habitat = ""
 	_mode_buttons[m].button_pressed = true
 	_view.pins.clear()
+	_view.aim = {}
 	_view.texture = null
 	_view.player = _find_player() if (m == "beyond") == _in_beyond() else null
 	_status.text = ""
@@ -241,7 +245,7 @@ func _fill_legend() -> void:
 			var sp: Dictionary = BeyondTravel.SPAWNS[k]
 			var nearest: bool = home != null and home.name == k
 			var sub := "nearest to you" if nearest else ""
-			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn", "home": nearest})
+			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn", "home": nearest, "to": k, "why": _why_not(k)})
 			_legend_row(sp.title, sub, sp.xz, "spawn")
 		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
 		# Where you died and left your pack (scripts/combat/fallen_pack.gd).
@@ -269,7 +273,16 @@ func _fill_legend() -> void:
 			_legend_header("Places")
 			for p in places:
 				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place", "sign": p.sign})
+				if p.sign == "own" and Homestead.can_travel():
+					_view.pins[-1].merge({"to": &"", "why": ""})
 				_legend_row(p.name, p.sub, p.xz, p.sign)
+		elif Homestead.owns():      # from beyond the Wall
+			var own := {"name": Homestead.manor_name(), "xz": Homestead.plot_info().at, "kind": "place", "sign": "own"}
+			if Homestead.can_travel():
+				own.merge({"to": &"", "why": _why_not(&"")})
+			_view.pins.append(own)
+			_legend_header("Places")
+			_legend_row(own.name, "home", own.xz, "own")
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
@@ -277,9 +290,10 @@ func _fill_legend() -> void:
 					continue   # locked shafts stay off the map: players learn where they are
 				var xz := Vector2(s.mouth.x, maxf(s.mouth.z, -292.0))   # inside the cavern: pinned at the fissure on the chart
 				var sub: String = "to " + s.title
-				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub})
+				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub, "to": s.spawn, "why": ""})
 				_legend_row(s.name, sub, xz, "shaft")
 	_secret_pins()
+	_view.focus_mode = Control.FOCUS_NONE if _view.doors().is_empty() else Control.FOCUS_ALL
 	_view.queue_redraw()
 
 
@@ -336,39 +350,68 @@ func _habitat_legend() -> void:
 		_view.set_habitat(ImageTexture.create_from_image(m))
 
 
-## Fast travel (GateLocks): from anywhere in the Outpost to the far side of
-## any open gate; beyond the Wall only while standing at an open gate, to
-## another open gate. Never from beyond back to the Outpost.
+## Fast travel (GateLocks): click a gate's arch, or your manor's sign, on the chart itself (Noah, Dec 31).
+## From anywhere in the Outpost to the far side of any open gate; beyond the Wall only while standing at an
+## open gate, to another open gate. Never from beyond back to the Outpost, but for your own front door.
 func _travel_section() -> void:
-	var scene := get_tree().current_scene
-	var open := GateLocks.open_list()
 	_legend_header("Fast travel")
-	var at: StringName = &""
+	var others := GateLocks.open_list().size() > 1
 	if _in_beyond():
-		at = scene.gate_at_player() if scene and scene.has_method("gate_at_player") else &""
-		if at == &"":
+		if _gate_here() == &"":
 			var me := _find_player()
 			var gate := GateLocks.nearest_open(get_tree(), me.global_position) if me else null
 			_legend_note("Stand at an open gate to travel to another.%s" % (" The nearest is %s." % GateLocks.title(StringName(gate.name)) if gate else ""))
 			return
+		if others:
+			_legend_note("Choose another gate's arch on the map to step out of it.")
+	elif _mode == "beyond":
+		_legend_note("Choose a gate's arch on the map to step out of it.")
 	else:
-		_legend_note("From anywhere in the Outpost, step out of any open gate beyond the Wall.")
+		_legend_note("Turn to The Beyond and choose a gate's arch on the map to step out of it.")
 	if Homestead.can_travel():
-		var h := UiTheme.button("Home to %s" % Homestead.manor_name(), "GhostButton")
-		h.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		h.pressed.connect(_travel_home)
-		_legend.add_child(h)
-	var any := false
-	for k: StringName in open:
-		if k == at:
-			continue
-		any = true
-		var b := UiTheme.button("Travel to %s" % GateLocks.title(k), "GhostButton")
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(_travel.bind(k))
-		_legend.add_child(b)
-	if not any:
+		if _in_beyond() and MapCharts.outpost_texture == null:      # no chart to choose it on
+			var h := UiTheme.button("Home to %s" % Homestead.manor_name(), "GhostButton")
+			h.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			h.pressed.connect(_travel_home)
+			_legend.add_child(h)
+		else:
+			_legend_note("Your manor's sign on the map of the Outpost takes you home.")
+	if not others:
 		_legend_note("No other gate is open yet. Find sealed gates beyond the Wall, beat their wardens and walk through.")
+
+
+## The open gate you stand at, beyond the Wall.
+func _gate_here() -> StringName:
+	var scene := get_tree().current_scene
+	return scene.gate_at_player() if _in_beyond() and scene.has_method("gate_at_player") else &""
+
+
+## Why you can't travel to this gate right now ("" when you can; &"" is your own manor).
+func _why_not(spawn: StringName) -> String:
+	if not _in_beyond():
+		return ""
+	var at := _gate_here()
+	if at == &"":
+		return "Stand at an open gate to travel"
+	return "You are here" if at == spawn else ""
+
+
+## An arch or the manor's sign was chosen on the chart.
+func _on_chosen(pin: Dictionary) -> void:
+	var why := _why_not(pin.to)
+	if why != "":
+		_flash(why)
+		return
+	UiSfx.play("tab")
+	if pin.to == &"":
+		_travel_home()
+	else:
+		_travel(pin.to)
+
+
+## A controller lands on the chart when there is something to choose on it.
+func first_focus() -> Control:
+	return _view if not _view.doors().is_empty() else _mode_buttons.get(_mode)
 
 
 func _legend_note(text: String) -> void:
@@ -569,6 +612,10 @@ func _find_player() -> Node3D:
 ## The chart itself: a paper sheet that can be zoomed and dragged, with pins
 ## and the player's arrow drawn on top.
 class MapView extends Control:
+	signal chosen(pin: Dictionary)     # a pin with "to" (a gate's spawn, or &"" for your manor) was clicked
+	const REACH := 20.0                # px round an arch that count as on it
+	var aim: Dictionary = {}           # the one pointed at, by mouse or controller
+	var _moved := 0.0                  # px dragged since the button went down
 	var texture: Texture2D
 	var world_rect := Rect2()
 	var _main_rect := Rect2()
@@ -677,14 +724,79 @@ class MapView extends Control:
 		_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
 		_zoom = _min_zoom * tall()
 		_center = world_rect.get_center()
-		if tall() > 1.0:      # a wide land: open on you when you are in it, or on the whole sheet
+		if tall() > 1.0:      # a wide land: open on you when you are in it
 			if player and is_instance_valid(player):
 				_center = Vector2(player.global_position.x, player.global_position.z)
-			else:
-				_zoom = _min_zoom
+			else:      # looked at from the other side of the Wall: the town, or the sixteen gates
+				_center = Vector2.ZERO if _sides.is_empty() else _main_rect.get_center()
 		_apply()
 
 	var _close := 1.0
+
+	## What can be chosen on the chart as it is now.
+	func doors() -> Array:
+		return pins.filter(func(p: Dictionary) -> bool: return p.has("to") and (p.kind != "shaft" or shows_shafts() or p.name == highlight))
+
+	## The shafts all lie behind the one cave: only from close by.
+	func shows_shafts() -> bool:
+		return _zoom >= _min_zoom * tall() * 3.0
+
+	func aimed(p: Dictionary) -> bool:
+		return not aim.is_empty() and p.has("to") and p.name == aim.name and p.kind == aim.kind
+
+	func door_at(at: Vector2) -> Dictionary:
+		var best := {}
+		var best_d := REACH
+		for p: Dictionary in doors():
+			var d := to_screen(p.xz).distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = p
+		return best
+
+	func _aim_at(p: Dictionary) -> void:
+		if not aimed(p) or p.is_empty():
+			aim = p
+			_overlay.queue_redraw()
+
+	## Controller and arrow keys: the next arch that way. False when there is none.
+	func _step(way: Vector2) -> bool:
+		var best := {}
+		var best_d := INF
+		var from := to_screen(aim.xz) if not aim.is_empty() else size * 0.5
+		for p: Dictionary in doors():
+			var off := to_screen(p.xz) - from
+			var along := off.dot(way)
+			if along < 1.0 or aimed(p):
+				continue
+			var d := along + absf(off.dot(way.orthogonal())) * 2.0
+			if d < best_d:
+				best_d = d
+				best = p
+		if best.is_empty():
+			return false
+		_choose_by_pad(best)
+		return true
+
+	func _choose_by_pad(p: Dictionary) -> void:
+		_aim_at(p)
+		if not Rect2(Vector2.ZERO, size).grow(-40.0).has_point(to_screen(p.xz)):
+			_center = p.xz
+			_apply()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_FOCUS_ENTER and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			# the nearest to you that leads somewhere, or to the middle of the chart
+			var from := to_world(size * 0.5)
+			if player and is_instance_valid(player):
+				from = Vector2(player.global_position.x, player.global_position.z)
+			var list := doors()
+			list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				return a.xz.distance_to(from) < b.xz.distance_to(from) if (a.why == "") == (b.why == "") else a.why == "")
+			if not list.is_empty():
+				_choose_by_pad(list[0])
+		elif what in [NOTIFICATION_FOCUS_EXIT, NOTIFICATION_MOUSE_EXIT] and _overlay:
+			_aim_at({})
 
 	## How much closer than the whole sheet a chart is opened (1: the whole of it).
 	func tall() -> float:
@@ -742,9 +854,27 @@ class MapView extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		if texture == null:
 			return
+		if has_focus() and not event is InputEventMouse:
+			for w: Array in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]:
+				if event.is_action_pressed(w[0], true):
+					if _step(w[1]) or w[0] != "ui_right":      # past the last one on the right: over to the list
+						accept_event()
+					return
+			if event.is_action_pressed("ui_accept") and not aim.is_empty():
+				accept_event()
+				chosen.emit(aim)
+			return
 		if event is InputEventMouseButton:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				_drag = event.pressed
+				if event.pressed:
+					_moved = 0.0
+				elif _moved < 6.0:      # a click, not a drag
+					var p := door_at(event.position)
+					if not p.is_empty():
+						accept_event()
+						chosen.emit(p)
+						return
 				mouse_default_cursor_shape = Control.CURSOR_DRAG if _drag else Control.CURSOR_ARROW
 			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				var before := to_world(event.position)
@@ -754,8 +884,12 @@ class MapView extends Control:
 				_apply()
 				accept_event()
 		elif event is InputEventMouseMotion and _drag:
+			_moved += event.relative.length()
 			_center -= event.relative / _zoom
 			_apply()
+		elif event is InputEventMouseMotion:
+			_aim_at(door_at(event.position))
+			mouse_default_cursor_shape = Control.CURSOR_ARROW if aim.is_empty() else Control.CURSOR_POINTING_HAND
 
 	func _process(_d: float) -> void:
 		if player and is_visible_in_tree():
@@ -781,10 +915,11 @@ class Overlay extends Control:
 		_taken.clear()
 		named.clear()
 		# Highlighted pin first so its label always wins.
-		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["quest", "fallen", "robber", "treasure", "den"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["quest", "fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
+		var top := func(p: Dictionary) -> bool: return p.name == view.highlight or view.aimed(p)
+		var ordered: Array = view.pins.filter(top)
+		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and p.kind in ["quest", "fallen", "robber", "treasure", "den"]))
+		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and p.kind in ["town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return not top.call(p) and not p.kind in ["quest", "fallen", "robber", "treasure", "den", "town", "spawn", "shaft", "place"]))
 		# what a place is for: signs first, and no name may cover one
 		var signs: Array = view.pins.filter(func(p): return p.get("sign", "") != "")
 		var big := clampf(9.0 * sqrt(z), 9.0, 17.0) * clampf(size.y / 620.0, 0.85, 1.3)
@@ -793,7 +928,7 @@ class Overlay extends Control:
 		var hidden := {}
 		for p in signs:      # (the first are what people look for most)
 			var s: Vector2 = view.to_screen(p.xz)
-			if p.name != view.highlight and stood.any(func(o: Vector2) -> bool: return o.distance_to(s) < big * 1.7):
+			if not top.call(p) and stood.any(func(o: Vector2) -> bool: return o.distance_to(s) < big * 1.7):
 				hidden[p] = true
 				continue
 			stood.append(s)
@@ -806,7 +941,7 @@ class Overlay extends Control:
 				continue      # a whole name or none, never one cut through
 			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
 				continue
-			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ")
+			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ") or view.aimed(p)
 			match p.kind:
 				"region":
 					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
@@ -818,12 +953,16 @@ class Overlay extends Control:
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
 					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
 				"spawn", "shaft":
-					if p.kind == "shaft" and not hl and z < 3.0:
+					if p.kind == "shaft" and not hl and not view.shows_shafts():
 						continue      # all of them lie behind the one cave
 					var near: bool = p.get("home", false)      # the nearest to you is ringed
-					MarkSigns.draw(self, "gate", s, 9.5 if hl else 7.5, SIGN_INK, SIGN_PAPER, near)
+					if view.aimed(p):      # stands up on a round plate of its own
+						_plate(s, 20.0)
+					MarkSigns.draw(self, "gate", s, 12.5 if view.aimed(p) else (9.5 if hl or p.get("why", "-") == "" else 7.5), SIGN_INK, SIGN_PAPER, near and not view.aimed(p))
 					if hl or z > 1.8 or p.kind == "spawn":
-						_text_centered(bf, s + Vector2(0, -23 if near else -17), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+						for y: float in [-30.0 if view.aimed(p) else (-23.0 if near else -19.0), 21.0]:      # over it, or under it where another name stands
+							if _text_centered(bf, s + Vector2(0, y), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85)):
+								break
 				"robber":
 					var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
 					draw_circle(s, 10.0 + 8.0 * beat, Color(C.crimson, 0.28 * (1.0 - beat)))
@@ -853,6 +992,8 @@ class Overlay extends Control:
 						continue
 					if hl:
 						big *= 1.25
+					if view.aimed(p):
+						_plate(s, big + 5.0)
 					Signs.draw(self, p.sign, s, big, hl)
 					_name_by(bf, s, big, p.name, int(clampf(13.0 * sqrt(sqrt(z)), 13, 17)) + (2 if hl else 0), hl or Signs.rank(p.sign) < 4)
 					if hl:
@@ -871,6 +1012,7 @@ class Overlay extends Control:
 				var at: Vector2 = view.to_screen(p.xz)
 				MarkSigns.draw(self, "quest", at, 13.0 if p.name == view.highlight else 11.0)
 		_more_land(hf)
+		_say_travel(bf)
 		var pl: Node3D = view.player
 		if pl and is_instance_valid(pl):
 			var pp := Vector2(pl.global_position.x, pl.global_position.z)
@@ -888,6 +1030,26 @@ class Overlay extends Control:
 				draw_colored_polygon(tri, C.gold_bright)
 				tri.append(tri[0])
 				draw_polyline(tri, C.ink, 1.5, true)
+
+	## The plate under the sign that is pointed at.
+	func _plate(at: Vector2, r: float) -> void:
+		draw_circle(at, r, Color(0.96, 0.9, 0.74), true, -1.0, true)
+		draw_circle(at, r, UiTheme.C.crimson, false, 2.5, true)
+
+	## Under it: where a click takes you, or why it doesn't.
+	func _say_travel(f: Font) -> void:
+		if view.aim.is_empty() or not view.pins.any(view.aimed):
+			return
+		var t: String = view.aim.why if view.aim.why != "" else "Travel to %s" % (view.aim.name if view.aim.kind != "shaft" else String(view.aim.sub).trim_prefix("to "))
+		var fs := maxi(15, UiTheme.least(self))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 20.0
+		var at: Vector2 = view.to_screen(view.aim.xz)
+		var h := fs + 11.0
+		var y := at.y + 26.0 if at.y + 30.0 + h < size.y else at.y - 48.0 - h
+		var box := Rect2(clampf(at.x - w * 0.5, 4.0, maxf(size.x - w - 4.0, 4.0)), y, w, h)
+		draw_style_box(UiTheme.box(Color(0.12, 0.07, 0.08, 0.94), UiTheme.C.gold_line, 1, 3, Vector4.ZERO), box)
+		draw_string(f, box.position + Vector2(10.0, h * 0.5 + fs * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.97, 0.92, 0.8))
+		named.append(t)
 
 	## A long sheet that runs on past the edge says so, and which way.
 	func _more_land(f: Font) -> void:
