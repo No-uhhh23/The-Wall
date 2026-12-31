@@ -578,6 +578,18 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 			under.distance_fade_begin = 260.0
 			under.position = t * Vector3(0.75, -1.25, -1.15)
 			add_child(under)
+			var rake := SpotLight3D.new()      # the low sun slides over its brow and mouth
+			rake.light_color = Color(1.0, 0.66, 0.38)
+			rake.spot_range = 90.0
+			rake.spot_attenuation = 0.4
+			rake.spot_angle = 24.0
+			rake.spot_angle_attenuation = 1.6
+			rake.light_specular = 0.1
+			rake.distance_fade_enabled = true
+			rake.distance_fade_begin = 260.0
+			add_child(rake)
+			rake.look_at_from_position(t * Vector3(2.4, 1.0, -0.95), t * Vector3(0, -0.1, -0.2))
+			_by_hour.append([rake, 26.0, 0.0])
 		if p[0] == "wonder_dead_city":      # it stands in mist
 			for q: Array in [[-0.5, 0.10, 0.5, 0.30], [0.05, 0.06, 0.6, 0.36], [0.55, 0.10, 0.5, 0.30]]:
 				_gleam(t * Vector3(q[0], q[1], -0.7), t.basis.x.length() * float(q[2]), Color(1.0, 0.78, 0.70), q[3], true)
@@ -739,8 +751,15 @@ func _lanterns(gen: BeyondWorldGen) -> void:
 	var way := Curve2D.new()
 	for q: Vector2 in [Vector2(58, 50), Vector2(68, 66), Vector2(76, 78), Vector2(92, 84), Vector2(100, 98), Vector2(118, 104), Vector2(126, 120)]:
 		way.add_point(q)
+	var stands: Array[Vector3] = []      # ahead, right, how large its light
 	for i in 15:
 		var p := way.sample_baked(way.get_baked_length() * i / 14.0) + Vector2(sin(i * 5.0), cos(i * 3.0)) * 1.5
+		stands.append(Vector3(p.x, p.y, 2.4))
+	# And along the way out, over the stones in the river and on toward the city.
+	stands.append_array([Vector3(33, 6.0, 2.0), Vector3(39, 10.5, 2.0), Vector3(47.5, 8.0, 2.2), Vector3(54, 12.6, 2.2), Vector3(61, 7.4, 2.4), Vector3(71.5, 11.6, 2.6), Vector3(80, 7.0, 2.8), Vector3(92, 13.5, 3.0),
+		Vector3(108, 12.0, 3.4), Vector3(126, 21.0, 3.8), Vector3(146, 28.0, 4.2), Vector3(170, 38.0, 4.8), Vector3(198, 44.0, 5.4), Vector3(230, 52.0, 6.2), Vector3(268, 61.0, 7.0)])
+	for i in stands.size():
+		var p := Vector2(stands[i].x, stands[i].y)
 		var q := at + face * Vector3(p.y, 0, -p.x)
 		q.y = gen.drawn_height_at(q.x, q.z)
 		var post := MeshInstance3D.new()
@@ -752,7 +771,7 @@ func _lanterns(gen: BeyondWorldGen) -> void:
 		post.material_override = _material("rim_", "shimmer")
 		post.visibility_range_end = 120.0
 		add_child(post, true)
-		_gleam(q + Vector3.UP * 0.6, 2.4, Color(1.0, 0.66, 0.30), 1.5)
+		_gleam(q + Vector3.UP * 0.6, stands[i].z, Color(1.0, 0.66, 0.30), 1.5)
 
 
 ## A sea of long glass grass on the ledge, down its sides and up the slopes, open where one walks and where water lies.
@@ -778,7 +797,7 @@ func _silver_sea(gen: BeyondWorldGen) -> void:
 			var way := Vector2(a - gen.STAIR_TOP.x, r - gen.STAIR_TOP.y).rotated(-gen.STAIR_TURN)      # along the stair, across it
 			if absf(way.y) < (3.4 if way.x > 1.0 else 4.9) + drift.get_noise_2d(a * 6.0, r * 6.0) * 2.5 and way.x > -9.0 and way.x < 24.0:
 				continue
-			var path := Geometry2D.get_closest_point_to_segment(Vector2(a, r), Vector2(33.0, 8.0), Vector2(60.0, 27.0)).distance_to(Vector2(a, r)) - smoothstep(48.0, 60.0, a) * 2.2      # trodden, from the stair to the water
+			var path := Geometry2D.get_closest_point_to_segment(Vector2(a, r), Vector2(33.0, 8.0), Vector2(82.0, 10.0)).distance_to(Vector2(a, r))      # trodden, from the stair to the water
 			if path < 1.5 + drift.get_noise_2d(a * 5.0, r * 5.0) * 1.6:
 				continue
 			var q := at + face * Vector3(r, 0, -a)
@@ -895,6 +914,12 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		q.y = gen.drawn_height_at(q.x, q.z) - size * 0.2
 		var b := Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5)))
 		lots[rng.randi() % 5].append(Transform3D(b.scaled_local(Vector3.ONE * size), q))
+	var steps: Array[Vector3] = [Vector3(38.6, 9.4, 1.0), Vector3(40.6, 10.0, 1.15), Vector3(42.7, 9.4, 1.0), Vector3(44.8, 10.1, 1.2), Vector3(46.8, 9.6, 1.0),
+		Vector3(61.6, 9.8, 1.0), Vector3(63.7, 9.2, 1.2), Vector3(65.9, 9.9, 1.05), Vector3(68.0, 9.2, 1.2), Vector3(70.1, 9.8, 1.0)]      # flat stones where one crosses
+	for i in steps.size():
+		var q := at + face * Vector3(steps[i].y, 0, -steps[i].x)
+		q.y = maxf(gen.LIGHT_LEVEL, gen.drawn_height_at(q.x, q.z)) - 0.10
+		lots[i % 5].append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3(steps[i].z, 0.42, steps[i].z)), q))
 	for k in 5:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -902,6 +927,9 @@ func _shingle(line: Array[Vector3], gen: BeyondWorldGen) -> void:
 		mm.instance_count = lots[k].size()
 		for i in lots[k].size():
 			mm.set_instance_transform(i, lots[k][i])
+			var b: Basis = (lots[k][i] as Transform3D).basis
+			if b.x.length() > b.y.length() * 1.5:      # the flat ones carry one over
+				_solid.append_array((lots[k][i] as Transform3D) * mm.mesh.get_faces())
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "Shingle%d" % k
 		mi.multimesh = mm
@@ -945,12 +973,12 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var ramp := [Vector3(-3.0, 0.0, 0.3), Vector3(3.0, 0.0, 0.3), Vector3(-3.0, -9.3, -18.3), Vector3(3.0, -9.3, -18.3)]      # one walks up it as on a slope
 	for k: int in [0, 1, 2, 1, 3, 2]:
 		_solid.append(stair.transform * (ramp[k] as Vector3))
-	# Its backbone runs from behind the skull along the bank; the ribs still stand.
+	# Its backbone lies in the grass behind the skull.
 	var spine := Curve3D.new()
 	for q: Vector2 in [Vector2(89, 10), Vector2(101, 1), Vector2(117, -3), Vector2(134, 4), Vector2(148, 18), Vector2(158, 34)]:
 		var w: Vector3 = here.call(q.x, 0.0, q.y)
 		spine.add_point(Vector3(w.x, gen.drawn_height_at(w.x, w.z), w.z), Vector3.ZERO, Vector3.ZERO)
-	var bones: Array[Array] = [[], []]
+	var bones: Array[Array] = [[]]
 	var d := 3.0
 	var n := 0
 	while d < spine.get_baked_length():
@@ -960,18 +988,9 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		var size := lerpf(4.2, 0.9, f * f)
 		p.y = gen.drawn_height_at(p.x, p.z) + size * 0.25
 		bones[0].append(Transform3D(Basis.looking_at(on) * Basis(Vector3.BACK, sin(n * 1.7) * 0.16).scaled(Vector3.ONE * size), p))
-		if f > 0.10 and f < 0.62 and n != 5:
-			var tall := 7.6 * sin(clampf(f * 1.5 + 0.16, 0.0, 1.0) * PI) + 2.4
-			for s: float in [-1.0, 1.0]:
-				if n == 3 and s > 0.0:
-					continue
-				var out := on.cross(Vector3.UP).normalized() * s
-				var foot := p + out * tall * 0.78
-				foot.y = gen.drawn_height_at(foot.x, foot.z) - 0.05 * tall
-				bones[1].append(Transform3D((Basis.looking_at(-out) * Basis(Vector3.BACK, sin(n * 2.3 + s) * 0.10)).scaled(Vector3.ONE * tall), foot))
 		d += size * 1.25
 		n += 1
-	for k in 2:
+	for k in 1:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = got[k + 1]
@@ -1011,7 +1030,7 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 0
-	for s: Array in [[150.0, 96.0, 26.0, 16.0], [118.0, 110.0, 6.0, 11.0], [96.0, 60.0, -14.0, 20.0], [170.0, 128.0, 62.0, 13.0], [84.0, 84.0, 14.0, 7.0]]:      # shafts: [where each lands, how high it starts, right, how wide]
+	for s: Array in [[150.0, 96.0, 26.0, 16.0], [118.0, 110.0, 6.0, 11.0], [170.0, 128.0, 62.0, 13.0], [84.0, 84.0, 14.0, 7.0]]:      # shafts: [where each lands, how high it starts, right, how wide]
 		var from: Vector3 = here.call(380.0, s[1], 92.0 + (float(s[2]) - 24.0) * 0.9)
 		var to: Vector3 = here.call(s[0], -9.0, s[2])
 		for k in 4:
@@ -1043,15 +1062,16 @@ func _opening(pieces: Array, gen: BeyondWorldGen) -> void:
 		var lamps := MultiMesh.new()
 		lamps.transform_format = MultiMesh.TRANSFORM_3D
 		lamps.mesh = QuadMesh.new()
-		lamps.instance_count = 70
-		for i in 70:
-			var tower: Vector3 = [Vector3(-0.02, 1.0, 0.10), Vector3(0.20, 0.72, 0.13), Vector3(-0.24, 0.6, 0.02), Vector3(-0.46, 0.8, 0.10), Vector3(0.41, 0.46, 0.02), Vector3(0.66, 0.6, 0.07), Vector3(-0.66, 0.4, 0.02), Vector3(0.10, 0.4, -0.02)][rng.randi() % 8]
-			var spot := Vector3(tower.x + rng.randf_range(-0.07, 0.07), rng.randf_range(0.03, tower.y), -tower.z - 0.02)
-			lamps.set_instance_transform(i, (p[1] as Transform3D) * Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.022, 0.050)), spot))
+		lamps.instance_count = 110
+		for i in 110:
+			var tower: Array = [[-0.02, 0.02, 1.42, 0.118], [0.20, -0.05, 1.02, 0.085], [-0.24, 0.06, 0.90, 0.090], [0.41, 0.05, 0.66, 0.075], [-0.46, -0.04, 1.16, 0.068], [0.63, -0.02, 0.80, 0.058], [-0.66, 0.06, 0.42, 0.080]][rng.randi() % 7]      # as in the sculpt: x, z, height, radius
+			var spot := Vector3(tower[0] + tower[3] * rng.randf_range(-0.55, 0.55), float(tower[2]) * (floorf(rng.randf_range(1.0, 6.0)) + 0.5) / 9.0, -float(tower[1]) - float(tower[3]) * 1.15)
+			lamps.set_instance_transform(i, (p[1] as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.0, 1.5, 1.0) * rng.randf_range(0.012, 0.022)), spot))
 		var glow := ShaderMaterial.new()
 		glow.shader = preload("res://art/shaders/sight_glow.gdshader")
 		glow.set_shader_parameter("colour", Color(1.0, 0.74, 0.40))
 		glow.set_shader_parameter("strength", 2.2)
+		_windows = glow
 		var li := MultiMeshInstance3D.new()
 		li.name = "Lamps"
 		li.multimesh = lamps
@@ -1347,6 +1367,9 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 		var q := from + on * d + over * side * (4.0 + 11.0 * pow(rng.randf(), 1.6) + sin(d * 0.075) * 5.0 * side * 0.6)
 		if Trails.near_trail(q.x, q.y, 1.5):
 			continue
+		var l: Vector3 = Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])).inverse() * (Vector3(q.x, 0, q.y) - (gen.arrivals[&"glasswind_steppe"][0] as Vector3) * Vector3(1, 0, 1))
+		if (absf(l.x - 9.0) < 6.0 and -l.z > 0.0 and -l.z < 100.0) or (l.length() < 150.0 and gen.river_edge(q.x, q.y) < 1.0):      # none on the way over the stones, none in the water
+			continue
 		var in_ := -over * side      # ribs curve over the way; graves and swords face it any old how
 		var yaw := atan2(-in_.x, -in_.y) + (rng.randf_range(-0.25, 0.25) if what[0] == "rib" else rng.randf_range(-1.2, 1.2))
 		var b := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.2, 0.2)))
@@ -1404,11 +1427,14 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 var _by_hour: Array[Array] = []
 var _shafts: ShaderMaterial
 var _signs: ShaderMaterial
+var _windows: ShaderMaterial
 var _birds: MultiMeshInstance3D
 
 func _process(delta: float) -> void:
 	for l: Array in _by_hour:      # its lamps by day and by night
 		(l[0] as Light3D).light_energy = lerpf(l[1], l[2], WorldTime.night_amount(WorldTime.hour()))
+	if _windows:
+		_windows.set_shader_parameter("strength", lerpf(1.0, 4.0, WorldTime.night_amount(WorldTime.hour())))
 	if _signs:
 		_signs.set_shader_parameter("strength", lerpf(0.75, 1.5, WorldTime.night_amount(WorldTime.hour())))
 	if _shafts:

@@ -46,7 +46,7 @@ void fragment() {
 		float body = smoothstep(0.03, -0.03, abs(x) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.95, 1.8, y);
 		float pour = exp(-x * x / 0.006) * smoothstep(1.06, 0.98, y);
 		float fresnel = 0.10 + 0.90 * pow(1.0 - max(dot(-view, n), 0.0), 3.0);
-		light += (vec3(0.30, 0.30, 0.38) * body + vec3(0.72, 0.86, 1.0) * pour * 1.5) * fresnel;
+		light += (vec3(0.46, 0.43, 0.50) * body + vec3(0.72, 0.86, 1.0) * pour * 1.5) * fresnel;
 	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = mix(vec3(0.03, 0.10, 0.18), vec3(0.008, 0.02, 0.06), smoothstep(0.1, 0.75, depth));

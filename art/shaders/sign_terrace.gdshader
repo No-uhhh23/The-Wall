@@ -89,10 +89,10 @@ void fragment() {
 		vec3 hit = here + back * t;
 		float x = dot(hit.xz - she.xz, vec2(-dir.y, dir.x)) / she.w;
 		float y = (hit.y - she.y) / she.w;
-		float body = smoothstep(0.06, -0.06, abs(x) + 0.03 * sn_noise(vec2(y * 9.0, x * 9.0)) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.85, 1.5, y) * step(0.0, y);
-		float pour = exp(-x * x / 0.005) * smoothstep(1.06, 0.98, y) * step(0.0, y);
+		float body = smoothstep(0.13, -0.10, abs(x) + 0.05 * sn_noise(vec2(y * 9.0, x * 9.0)) - mix(0.44, 0.10, clamp(y / 1.8, 0.0, 1.0))) * smoothstep(1.9, 1.1, y) * step(0.0, y);
+		float pour = exp(-x * x / 0.009) * (0.55 + 0.6 * sn_noise(vec2(x * 40.0, y * 5.0 - TIME * 0.6))) * smoothstep(1.06, 0.98, y) * step(0.0, y);
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
-		EMISSION += (vec3(0.42, 0.40, 0.48) * body + colour * pour * 1.6) * fresnel * wet;
+		EMISSION += (vec3(0.42, 0.40, 0.48) * body + colour * pour * 1.6) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.8;
 	}
 	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9;
 	float level = step(0.6, dot(NORMAL, up));
