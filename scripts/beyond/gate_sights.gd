@@ -25,7 +25,7 @@ const SIGHTS := {
 		["wonder_onlooker3", 39.0, -11.5, 1.8, -80.0, Vector2(3, 9), 0.08, 0.0],
 		["wonder_onlooker1", 43.0, 12.0, 1.6, 85.0, Vector2(20, -8), 0.12, 0.0]],
 	# The skull of what the wood grew over, and those who still come to it.
-	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.20, 0.0],
+	"deepwood": [["far_beast_skull", 88.0, 6.0, 7.3, -10.0, Vector2(8, 4), 0.35, 0.0],
 		["wonder_onlooker1", 50.0, -18.0, 3.6, 150.0, Vector2(0, 2), 0.03, 0.0],
 		["wonder_onlooker3", 60.0, -14.0, 3.1, 165.0, Vector2(0, -2), 0.03, 0.0],
 		["wonder_onlooker2", 54.0, 20.0, 3.9, 200.0, Vector2(2, 0), 0.03, 0.0]],
@@ -70,8 +70,9 @@ const SIGHTS := {
 		["wonder_onlooker1", 75.0, -19.0, 2.6, 165.0, Vector2(6, 0), 0.0, 20.8, true],
 		["wonder_sky_stone", 88.0, 56.0, 2.4, 70.0, Vector2(8, 5), 0.0, 18.2, true],
 		["wonder_sky_stone", 112.0, -62.0, 3.6, 160.0, Vector2(-5, 7), 0.0, 31.9, true]],
-	# Two giants who hold up a doorway with nothing behind it.
+	# Two giants who hold up a doorway with nothing behind it. Something has begun to come through.
 	"stonehorn": [["place_door_frame", 92.0, 4.0, 9.5, 0.0, Vector2(3, 2), 0.05, 0.0],
+		["giant_hand", -3.0, -2.6, 6.2, 8.0, Vector2(26, 6), 0.10, 0.0, true, true],      # (metres from the door: something reaches out of the light)
 		["giant_hammer", 58.0, 27.0, 8.8, 40.0, Vector2(0, 14), 0.10, 0.0]],
 }
 
@@ -83,15 +84,22 @@ const GLOWS := {
 	"sunscar": {"place_leviathan_skull": [Vector3(0, 1.0, 1.3), Vector2(2.3, 2.3), Color(1.0, 0.80, 0.52), 1.5, false]},
 	"mire": {"giant_hand": [Vector3(0, 1.1, -0.55), Vector2(0.55, 0.55), Color(0.62, 1.0, 0.36), 1.6, false]},
 	"frost": {"giant_sword": [Vector3(0, 1.75, 0.25), Vector2(1.5, 1.9), Color(0.26, 0.60, 1.0), 1.3, false]},
-	"shimmer": {"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},
+	"shimmer": {"wonder_sky_stone": [Vector3(0.4, -6.3, 0.3), Vector2(0.9, 3.0), Color(0.80, 0.62, 1.0), 0.55, true],
+		"wonder_onlooker2": [Vector3(0, 1.25, 0.45), Vector2(2.3, 2.3), Color(1.0, 0.55, 0.92), 1.7, false]},
 	"ashen": {"place_ash_kneel": [Vector3(0, 0.95, 0.5), Vector2(1.1, 1.1), Color(1.0, 0.80, 0.55), 1.5, false]},
 	"stonehorn": {"place_door_frame": [Vector3(0, 2.15, 0), Vector2(1.55, 2.35), Color(0.55, 0.80, 1.0), 0.75, true]},
 }
 
+## What lies heaped against the foot of a sight: [which, how wide and how high (of its size), how rough, what its stone is like].
+const BANKS := {
+	"frost": ["giant_sword", 0.85, 0.30, 0.14, [["base", Color(0.80, 0.87, 0.97)], ["band", Color(0.72, 0.81, 0.95)], ["dust", Color(0.86, 0.92, 1.0)], ["deep", Color(0.55, 0.66, 0.86)], ["dust_amount", 1.0], ["cracked", 0.0], ["weathered", 0.0], ["buried", 0.0]]],
+	"ashen": ["place_ash_kneel", 0.85, 0.20, 0.55, [["dust_amount", 0.2], ["buried", 0.0]]],
+}
+
 ## Trees grown out of all measure, framing the view from a gate: [metres ahead, to the right, size], and their kind and leaf.
 const ELDERS := {
-	"deepwood": [[13.0, -17.0, 3.0], [18.0, 17.5, 3.3], [36.0, -25.0, 3.7], [42.0, 26.0, 3.4], [62.0, -38.0, 3.6], [0.0, 24.0, 2.8]],
-	"verdant": [[14.0, -18.5, 2.3], [34.0, 31.0, 2.9]],
+	"deepwood": [[11.0, -13.5, 2.9], [15.0, 14.5, 3.3], [29.0, -20.0, 3.7], [34.0, 22.0, 3.2], [47.0, -30.0, 3.5], [52.0, 31.0, 3.8], [24.0, -34.0, 3.4], [27.0, 37.0, 3.6], [68.0, -40.0, 3.9], [72.0, 40.0, 3.4], [88.0, -30.0, 3.6], [96.0, 28.0, 3.9], [0.0, 24.0, 2.8]],
+	"verdant": [[14.0, -18.5, 2.3], [34.0, 31.0, 2.9], [66.0, -34.0, 2.6], [78.0, 46.0, 3.1], [104.0, -8.0, 2.8], [112.0, 34.0, 3.3], [124.0, 12.0, 2.7], [96.0, -44.0, 3.0]],
 	"mire": [[13.0, 17.5, 2.6], [24.0, -20.0, 3.2], [52.0, 34.0, 3.0]],
 	"ashen": [[13.0, 17.0, 2.6], [30.0, -29.0, 3.0]],
 	"stonehorn": [[13.0, -18.0, 2.2], [22.0, 21.0, 2.7], [44.0, -31.0, 2.5]],
@@ -128,7 +136,9 @@ static func plan(spawn: StringName, gen: BeyondWorldGen, clear: Array) -> Array:
 		var size: float = float(p[3]) * ([0.85, 1.2, 1.0][i % 3] if again else 1.0)
 		var round_: float = 3.2 if p[0] == "far_beast_skull" else 2.7 if p[0] == "place_door_frame" or p[0] == "wonder_sky_stone" else 1.4 if p[0] == "place_leviathan_skull" else 1.75 if p[0] in ["giant_head", "arch"] else 0.72 if p[0] == "place_ash_kneel" else 1.05
 		var wide := size * round_ + 0.6
-		var want := at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
+		if p.size() > 9 and out.is_empty():
+			continue
+		var want: Vector3 = out[0][1].origin + face * Vector3(float(p[2]), 0, -float(p[1])) if p.size() > 9 else at + face * Vector3(-float(p[2]) if again else float(p[2]), 0, -float(p[1]) * (1.12 if again else 1.0))
 		var spot := Vector3(want.x, at.y if float(p[7]) > 2.0 else gen.height_at(want.x, want.z), want.z) if p.size() > 8 else _spot(gen, at, want, wide, clear, size, out[0][1].origin if not out.is_empty() else Vector3.INF)
 		for smaller in 3:      # no room between the trails: a smaller one still fits
 			if spot.is_finite():
@@ -156,6 +166,7 @@ static func _on_way(q: Vector3, wide: float) -> bool:
 static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float, clear: Array, size: float, first := Vector3.INF) -> Vector3:
 	var best := Vector3.INF
 	var least := INF
+	var fen := gate.y < 8.0 and gate.distance_to(gen.arrivals[&"mirefen_shallows"][0]) < 1.0      # there they rise out of the water
 	for i in 110:
 		var q := want + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i) * clampf(wide * 0.5, 1.0, 3.4)
 		if Vector2(q.x - gate.x, q.z - gate.z).length() < 19.0 + wide:
@@ -167,7 +178,7 @@ static func _spot(gen: BeyondWorldGen, gate: Vector3, want: Vector3, wide: float
 			var h := gen.height_at(q.x + cos(k * TAU / 8.0) * r, q.z + sin(k * TAU / 8.0) * r)
 			low = minf(low, h)
 			high = maxf(high, h)
-		if low < 0.6 or _on_way(q, wide + 2.0):
+		if low < (-1.6 if fen else 0.6) or _on_way(q, wide + 2.0):
 			continue
 		var bad := (high - low) / wide * 22.0 + sqrt(i) * 1.2
 		for c: Array in clear:
@@ -251,11 +262,13 @@ static func _material(what: String, region: String) -> Material:
 			return Monuments.iron_material({"sunscar": Color(0.72, 0.60, 0.46)}.get(region, Color(0.34, 0.36, 0.26)))
 		if not _stones.has("steel"):      # rimed steel: no rust in this cold
 			var steel: ShaderMaterial = Monuments.iron_material().duplicate()
-			steel.set_shader_parameter("base", Color(0.44, 0.50, 0.58))
-			steel.set_shader_parameter("band", Color(0.26, 0.33, 0.42))
+			steel.set_shader_parameter("base", Color(0.31, 0.34, 0.38))
+			steel.set_shader_parameter("band", Color(0.27, 0.22, 0.20))
+			steel.set_shader_parameter("metal", 0.7)
 			steel.set_shader_parameter("dust", Color(0.84, 0.91, 0.98))
 			steel.set_shader_parameter("dust_amount", 0.85)
 			steel.set_shader_parameter("buried", 6.0)
+			steel.set_shader_parameter("taper", 1.0)
 			_stones["steel"] = steel
 		return _stones["steel"]
 	if what == "place_leviathan_skull":
@@ -312,6 +325,8 @@ static func stone(region: String) -> ShaderMaterial:
 
 ## Builds them. This node stands at the world's origin.
 func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName) -> void:
+	if spawn == &"mirefen_shallows":
+		_still_water(pieces, gen.arrivals[spawn][0])
 	_lay_way(pieces, region, gen, spawn)
 	await Pace.rest("gate sight: way")
 	if ELDERS.has(region):
@@ -335,7 +350,7 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 		mi.visibility_range_end = SEEN if (p[1] as Transform3D).basis.x.length() > 6.0 else 650.0 if (p[1] as Transform3D).basis.x.length() > 1.6 else 260.0
 		add_child(mi, true)
 		var glow: Array = GLOWS.get(region, {}).get(p[0], [])
-		if not glow.is_empty() and mi.scale.x > 3.0:
+		if not glow.is_empty() and mi.scale.x > (1.3 if region == "shimmer" else 3.0):
 			var light := MeshInstance3D.new()
 			light.name = "Light"
 			light.mesh = QuadMesh.new()
@@ -351,6 +366,8 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 			light.visibility_range_end = SEEN
 			mi.add_child(light)
 		_solid.append_array(got[1])
+		if BANKS.has(region) and BANKS[region][0] == p[0]:
+			_bank(p[1], region, gen)
 		await Pace.rest("gate sight")
 		if not is_inside_tree():
 			return
@@ -365,6 +382,59 @@ func raise(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringName
 	body.set_meta("surface", "stone")
 	body.add_child(cs)
 	add_child(body)
+
+
+## The lake lies black and still about the hands, and their lights lie on it.
+func _still_water(pieces: Array, gate: Vector3) -> void:
+	var lake: ShaderMaterial = load("res://art/materials/water_lake.tres")
+	lake.set_shader_parameter("fen", Vector3(gate.x, gate.z, 210.0))
+	var lights: Array[Vector4] = []
+	var glow: Array = GLOWS.mire.giant_hand
+	for p: Array in pieces.slice(0, 4):
+		var at: Vector3 = (p[1] as Transform3D) * (glow[0] as Vector3)
+		lights.append(Vector4(at.x, at.y, at.z, 1.0))
+	while lights.size() < 4:
+		lights.append(Vector4(gate.x, 40.0, gate.z, 0.0))
+	lake.set_shader_parameter("fen_lights", lights)
+
+
+## Snow, or burnt rubble with fire still under it, blown and fallen against its foot.
+func _bank(on: Transform3D, region: String, gen: BeyondWorldGen) -> void:
+	const ROUND := 40
+	const RINGS := 9
+	var size := on.basis.x.length()
+	var how: Array = BANKS[region]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seed_ := on.origin.x * 0.37
+	for k in RINGS + 1:
+		for i in ROUND + 1:
+			var a := TAU * i / ROUND
+			var f := float(k) / RINGS
+			var lobe := 1.0 + 0.22 * sin(a * 2.0 + seed_) + 0.13 * sin(a * 5.0 + seed_ * 3.0)
+			var q := Vector2(on.origin.x, on.origin.z) + Vector2.from_angle(a) * size * float(how[1]) * lobe * f
+			var up := size * float(how[2]) * pow(1.0 - f, 1.3) * (1.0 + 0.35 * sin(a + seed_ * 2.0) + float(how[3]) * sin(a * 7.0 + f * 9.0 + seed_) * f * (1.0 - f) * 4.0) - 0.35 * f * f
+			st.set_color(Color.WHITE)
+			st.set_smooth_group(0)
+			st.add_vertex(Vector3(q.x, gen.drawn_height_at(q.x, q.y) + up, q.y))
+	for k in RINGS:
+		for i in ROUND:
+			var o := k * (ROUND + 1) + i
+			for at: int in [o, o + 1, o + ROUND + 1, o + 1, o + ROUND + 2, o + ROUND + 1]:
+				st.add_index(at)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Bank"
+	mi.mesh = st.commit()
+	if not _stones.has("bank " + region):
+		var m: ShaderMaterial = (stone(region) if region == "frost" else _material(BANKS[region][0], region)).duplicate()
+		for q: Array in how[4]:
+			m.set_shader_parameter(q[0], q[1])
+		_stones["bank " + region] = m
+	mi.material_override = _stones["bank " + region]
+	mi.visibility_range_end = 650.0
+	add_child(mi, true)
+	_solid.append_array(mi.mesh.get_faces())
 
 
 ## What is left of the paved way from the court to the greatest of them: broad old slabs, close at first,
@@ -407,13 +477,12 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", Color(0.34, 0.31, 0.31) if region == "ashen" else (st.stone as Color).darkened(0.3 if region == "frost" else 0.6))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", Color(0.34, 0.31, 0.31) if region == "ashen" else (st.stone as Color).darkened(0.62 if region == "frost" else 0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:
 		m.set_shader_parameter(k, st[k])
-	if region != "frost":
-		m.set_shader_parameter("cover", float(st.cover) * 0.25)      # swept by feet and wind: pale crusts shone like paper in the grass
+	m.set_shader_parameter("cover", float(st.cover) * (0.4 if region == "frost" else 0.25))      # swept by feet and wind: pale crusts shone like paper in the grass
 	for k in 3:
 		if lots[k].is_empty():
 			continue

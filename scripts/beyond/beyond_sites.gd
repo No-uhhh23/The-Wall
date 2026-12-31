@@ -213,20 +213,7 @@ func _elder_tree() -> void:
 		var l: Array = leaves[i]
 		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.68, 1.0) * float(l[1])), l[0]), tints[i % tints.size()]])
 	await TownProps.grow(root, field)
-	# An old light stands behind the trunk (its -z looks to the gate): what you walk toward out of Deepwood Hollow.
-	var halo := MeshInstance3D.new()
-	halo.name = "OldLight"
-	halo.mesh = QuadMesh.new()
-	(halo.mesh as QuadMesh).size = Vector2(52, 52)
-	var glow := ShaderMaterial.new()
-	glow.shader = preload("res://art/shaders/sight_glow.gdshader")
-	glow.set_shader_parameter("colour", Color(0.45, 1.0, 0.62))
-	glow.set_shader_parameter("strength", 1.3)
-	halo.material_override = glow
-	halo.position = Vector3(0, 15.0, 11.0)
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	halo.visibility_range_end = 900.0
-	root.add_child(halo)
+	await _heart_hollow(h, r, lean)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
 		await Pace.rest("site: elder_tree")
@@ -255,6 +242,66 @@ func _elder_tree() -> void:
 			tm.flame(q + Vector3(0, tall, 0), 0.07, 0.2)
 	_lights.append([sp + Vector3(0, 2.0, -0.8), Color(1.0, 0.74, 0.44), 9.0])
 	_lights.append([Vector3(0, 3.0, -14.0), Color(0.74, 0.86, 0.66), 14.0])
+
+
+## The great wound in the tree's face, its lips healed thick, and the old light that lives in it: what you walk
+## toward out of Deepwood Hollow, so it looks that way.
+func _heart_hollow(h: float, r: float, lean: Vector3) -> void:
+	const SIDES := 28
+	var to: Vector3 = root.global_transform.affine_inverse() * (gen.arrivals[&"deepwood_hollow"][0] as Vector3)
+	var turn := Basis(Vector3.UP, atan2(-to.x, -to.z))
+	var lip := []
+	var thick := []
+	for k in SIDES + 1:
+		var u := TAU * k / SIDES
+		var y := 12.5 - cos(u) * 7.0
+		var f := (y + 2.0) / h
+		var across := sin(u) * 3.0 * (1.0 + 0.32 * cos(u)) + 0.35 * sin(y * 0.8)      # pointed above, wide below
+		var girth := r * (1.0 - f * 0.62)
+		lip.append(lean * f * f + Vector3(sin(f * 5.0), y, cos(f * 4.0)) * Vector3(0.8, 1, 0.8) + turn * Vector3(across, 0, -sqrt(maxf(girth * girth - across * across, 1.0)) - 1.15))
+		thick.append(1.0 + 0.22 * sin(k * 1.9) + 0.25 * cos(u))
+	tm.tube(lip, thick, "bark", 9)
+	var second := []
+	for k in SIDES + 1:      # an older ring, sunk half into the bark
+		var u := TAU * k / SIDES
+		second.append((lip[k] as Vector3) + turn * Vector3(sin(u) * 1.35, -cos(u) * 1.5, 0.75))
+	tm.tube(second, thick, "bark", 8)
+	await Pace.rest("site: elder_tree")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mid := Vector3.ZERO
+	for k in SIDES:
+		mid += (lip[k] as Vector3) / SIDES
+	for k in SIDES:
+		for q: Array in [[mid, Vector2.ZERO], [lip[k + 1], Vector2.from_angle(TAU * (k + 1) / SIDES - PI * 0.5)], [lip[k], Vector2.from_angle(TAU * k / SIDES - PI * 0.5)]]:
+			st.set_normal(Vector3.FORWARD)
+			st.set_uv(q[1])
+			st.add_vertex(turn.inverse() * ((q[0] as Vector3) - mid) + Vector3(0, 0, 0.15))
+	var inside := MeshInstance3D.new()
+	inside.name = "Hollow"
+	inside.mesh = st.commit()
+	inside.transform = Transform3D(turn, mid)
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("res://art/shaders/tree_hollow.gdshader")
+	inside.material_override = glow
+	inside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inside.visibility_range_end = 900.0
+	root.add_child(inside)
+	for q: Array in [["OldLight", mid + turn * Vector3(0, 0, -2.5), 30.0, 0.8], ["Behind", turn * Vector3(0, 17.0, 11.0), 56.0, 0.6]]:
+		var halo := MeshInstance3D.new()
+		halo.name = q[0]
+		halo.mesh = QuadMesh.new()
+		(halo.mesh as QuadMesh).size = Vector2.ONE * float(q[2])
+		var shine := ShaderMaterial.new()
+		shine.shader = preload("res://art/shaders/sight_glow.gdshader")
+		shine.set_shader_parameter("colour", Color(0.45, 1.0, 0.62))
+		shine.set_shader_parameter("strength", q[3])
+		halo.material_override = shine
+		halo.position = q[1]
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.visibility_range_end = 900.0
+		root.add_child(halo)
+	_lights.append([mid + turn * Vector3(0, -2.0, -9.0), Color(0.50, 1.0, 0.62), 34.0])
 
 
 # --- The Drowned Temple ----------------------------------------------------

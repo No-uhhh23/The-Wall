@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 24
+const VERSION := 25
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -231,7 +231,7 @@ func generate(passes := true) -> void:
 	if passes:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
-			_open_view(arrivals[s][0], arrivals[s][1])
+			_open_view(s, arrivals[s][0], arrivals[s][1])
 	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
@@ -280,17 +280,31 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 
 ## The court lies on a lip and the land falls away before it, so that the first look out goes far:
 ## a shallow vale, 70 m of it, opening like a fan. Only ever takes ground away.
-func _open_view(pos: Vector3, yaw: float) -> void:
+func _open_view(spawn: StringName, pos: Vector3, yaw: float) -> void:
 	var out := Basis(Vector3.UP, yaw)
 	const REACH := 130
 	var cx := roundi((pos.x + HALF) / SPACING)
 	var cz := roundi((pos.z + NORTH) / SPACING)
 	var n := int(REACH / SPACING)
+	# In the fen by the lake it sinks right into the water: hummocks, black channels, and the trails on dry banks.
+	var fen := pos.y < 8.0 and spawn == &"mirefen_shallows"
+	var ways := _ways_near(Vector2(pos.x, pos.z), REACH + 20.0) if fen else []
 	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
 		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
 			var w := Vector3(xi * SPACING - HALF - pos.x, 0, zi * SPACING - NORTH - pos.z)
 			var ahead := -w.dot(out.z)
 			if ahead < 12.0:
+				continue
+			if fen:
+				var here := Vector2(w.x + pos.x, w.z + pos.z)
+				var way := INF
+				for e: Array in ways:
+					way = minf(way, Geometry2D.get_closest_point_to_segment(here, e[0], e[1]).distance_to(here))
+				var bed := -0.6 + 1.7 * _n_detail.get_noise_2d(w.x * 2.6, w.z * 2.6)
+				bed = lerpf(maxf(bed, 0.8), bed, smoothstep(4.0, 9.0, way))
+				var by := maxf(absf(w.dot(out.x)) - 26.0 - minf(ahead * 0.5, 22.0), 0.0)
+				bed = lerpf(pos.y, bed, smoothstep(9.0, 24.0, ahead)) + 0.3 * by + 0.03 * by * by + 0.16 * maxf(ahead - 96.0, 0.0)
+				heights[zi * SIZE + xi] = minf(heights[zi * SIZE + xi], bed)
 				continue
 			var side := maxf(absf(w.dot(out.x) + 5.0 * sin(ahead * 0.045)) - 9.0 - ahead * 0.32, 0.0)
 			var floor_ := pos.y - 3.4 * smoothstep(12.0, 38.0, ahead) - 0.035 * maxf(ahead - 38.0, 0.0)
@@ -298,6 +312,19 @@ func _open_view(pos: Vector3, yaw: float) -> void:
 			floor_ += _n_detail.get_noise_2d(w.x * 1.7, w.z * 1.7) * 0.9 * smoothstep(16.0, 34.0, ahead)
 			var i := zi * SIZE + xi
 			heights[i] = minf(heights[i], maxf(floor_, minf(pos.y - 0.5, 4.8)))
+
+
+## The stretches of trail within `reach` of a place, as [from, to].
+static func _ways_near(p: Vector2, reach: float) -> Array:
+	var out := []
+	var stored = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/beyond/beyond_trails_baked.json"))
+	for e: Dictionary in (stored.edges if stored is Dictionary else []):
+		var raw: Array = e.p
+		for i in range(2, raw.size() - 1, 2):      # (tenths of a metre: x, z, x, z ...)
+			var to := Vector2(raw[i], raw[i + 1]) * 0.1
+			if to.distance_to(p) < reach:
+				out.append([Vector2(raw[i - 2], raw[i - 1]) * 0.1, to])
+	return out
 
 
 ## The hill a castle stands on (see CASTLES). only_top: just the level top

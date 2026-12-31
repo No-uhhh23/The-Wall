@@ -116,6 +116,13 @@ func stand_at(spawn: StringName) -> void:
 	clear.append_array(Sights.clearings(ahead, land.gen))
 	_goal = Vector3.INF
 	_pieces = ahead[spawn]
+	if args.has("elder") and spawn == &"deepwood_hollow":      # the Elder Tree: --elder=FILE, [its transform] from the game
+		var tree := Node3D.new()
+		tree.name = "ElderTree"
+		marker.add_child(tree)
+		tree.global_transform = FileAccess.open(args.elder, FileAccess.READ).get_var()[0]
+		await BeyondSites.build(tree, land.gen, "elder_tree", BeyondWorldGen.SEED + 7919 * (BeyondLandmarks.SITES.keys().find("The Elder Tree") + 1))
+		_pieces = _pieces + [["elder_tree", tree.global_transform, 40.0]]
 	var most := 0.0
 	for piece: Array in ahead[spawn]:
 		if float(piece[2]) > most:

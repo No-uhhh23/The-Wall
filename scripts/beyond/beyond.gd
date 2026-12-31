@@ -345,6 +345,12 @@ func _make_spawns() -> void:
 
 
 ## What looms before each gate: the arrival's behind the curtain, the others once one comes near.
+## The Elder Tree looms before Deepwood Hollow like a sight of its own.
+func _great_tree() -> Array:
+	var tree := landmarks.get_node_or_null("TheElderTree") as Node3D if landmarks else null
+	return [["elder_tree", tree.global_transform, 40.0]] if tree else []
+
+
 func _raise_sights() -> void:
 	for spawn: StringName in _sights:
 		var sight := GateSights.new()
@@ -448,7 +454,7 @@ func _place_player(spawn: StringName) -> void:
 	pos.y = gen.height_at(pos.x, pos.z)
 	player.global_position = pos + Vector3(0, 1.2, 0)
 	player.velocity = Vector3.ZERO
-	var facing := m.rotation.y + GateSights.turn_to(_sights.get(spawn, []), pos, m.rotation.y)
+	var facing := m.rotation.y + GateSights.turn_to(_sights.get(spawn, []) + _great_tree(), pos, m.rotation.y)
 	player.rotation.y = facing
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
