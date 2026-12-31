@@ -288,9 +288,10 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, vec2 uv, mat
 			} else {
 				float round_at = atan(dot(rel, right), dot(rel, back)) / TAU * float(RIDE_ROUND);
 				float down_at = dd / max(info.x, 0.05) * float(RIDE_ROWS - 1);
-				ride = info.z * smoothstep(0.0, 0.10, d);
+				ride = info.z * smoothstep(-0.09, 0.03, d);
 				at = ride_surface(slot, false, round_at, down_at, du, dw, a);
-				thick = max(clamp(ro - a, -0.030, 0.015) * 1.7 + 0.030, 0.002);      // what is worn over something else stays over it
+				thick = max(clamp(ro - a, -0.030, 0.015) * 1.7 + 0.030, 0.002);
+				thick -= dot(n, to) < 0.0 ? 0.014 : 0.0;      // the lining stays under the cloth where that bends upward      // what is worn over something else stays over it
 				fold_wide = a * TAU / 9.0;
 				ph_r = round_at / float(RIDE_ROUND) * TAU * 9.0 + sin(round_at / float(RIDE_ROUND) * TAU * 3.0 + 1.0) * 0.9;
 				a *= TAU / float(RIDE_ROUND);

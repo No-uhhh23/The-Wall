@@ -40,7 +40,10 @@ const KEEP := 0.95            # of its speed, each step
 const CATCH := 1.0             # wind: metres a second a second for each metre a second of air, square on
 const SHELTER := 20.0          # the faster the air, the more of it goes round them: here half of it does
 const SLIP := 0.16             # and along the cloth
-const HEFT := 0.75             # how much of the mount's own push it feels
+const SKIRT_KEEP := 0.968        # skirts and coats are heavier stuff than cloaks: they swing longer, and the wind lifts them less
+const SKIRT_CATCH := 0.5
+const SKIRT_WEIGHT := 1.45
+const HEFT := 1.0             # how much of the mount's own push it feels
 const SKIRT_GAP := 0.012
 const OVER := 0.060            # the cape's net over the skirt's
 const CAPE_GAP := 0.058        # over the skirt
@@ -257,6 +260,12 @@ func _dress() -> void:
 				_over[i] = mini(row, ROWS - 1) * ROUND + posmod(roundi(atan2(from_hip.x, from_hip.z) / TAU * ROUND), ROUND)
 
 
+## The skirt's top ring: in the saddle the cloth leaves the body a little above the hip joints, or it would have to climb
+## back up over the thighs and show its lining.
+func _pin(c: int) -> Vector3:
+	return _rest(c) + Vector3(0, 0.055 + 0.04 * smoothstep(-0.2, 0.7, cos(TAU * c / ROUND)), 0)
+
+
 ## A point of the skirt as it hangs on somebody standing: right, up, back from between the hip joints.
 func _rest(i: int) -> Vector3:
 	var a := TAU * (i % ROUND) / ROUND
@@ -377,7 +386,7 @@ func _lay(hang: Transform3D, C: Transform3D) -> void:
 	cape = PackedVector3Array()
 	if _long > 0.0 and not _wide.is_empty():
 		for i in _wide.size():
-			skirt.append(_clear(_spread(hang * _rest(i), hang.origin), SKIRT_GAP) if i >= ROUND else hang * _rest(i))
+			skirt.append(_clear(_spread(hang * _rest(i), hang.origin), SKIRT_GAP) if i >= ROUND else hang * _pin(i))
 	for i in _cut.size():
 		cape.append(_clear(_spread(C * _cut[i], hang.origin + Vector3.UP * 0.1), CAPE_GAP) if i >= CAPE_WIDE * PINNED else C * _cut[i])
 	_skirt_was = skirt.duplicate()
@@ -424,8 +433,8 @@ func _clear(p: Vector3, gap: float) -> Vector3:
 func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) -> void:
 	var n := skirt.size()
 	for c in ROUND:
-		skirt[c] = hang * _rest(c)
-	var fall := pull * STEP * STEP
+		skirt[c] = hang * _pin(c)
+	var fall := pull * STEP * STEP * SKIRT_WEIGHT
 	var blow := air.length()
 	var full := smoothstep(0.25, 0.29, _wide[n - ROUND / 2])      # a gown is wide in front too and covers the thighs, a coat's front is narrow
 	var calm := 1.0 - smoothstep(5.0, 10.0, blow)
@@ -445,9 +454,9 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var row := i / ROUND
 		# little gusts that run down and round the cloth
 		var flap := sin(_t * 11.0 - row * 1.1 + c * 1.9) + 0.7 * sin(_t * 17.3 - row * 1.7 - c * 2.7)
-		var acc := out * (u.dot(out) * CATCH + flap * blow * lee * 0.09) + u * SLIP
+		var acc := out * (u.dot(out) * SKIRT_CATCH + flap * blow * lee * 0.17) + u * SLIP
 		_skirt_was[i] = p
-		p += v * KEEP + fall + acc * STEP * STEP
+		p += v * SKIRT_KEEP + fall + acc * STEP * STEP
 		# each half keeps to its own side of the mount: over the lap it hangs down past both knees
 		var a := TAU * c / ROUND
 		var aside := sin(a) * _wide[i] * tall * (0.75 if cos(a) < 0.0 else 0.55)
@@ -464,7 +473,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 		var high := _lap.y + (0.12 - (0.05 + 0.05 * (1.0 - absf(fore))) * row + (0.03 * row * (1.0 - calm) if fore < 0.0 else 0.0)) * tall
 		if p.y > high:
 			p.y += (high - p.y) * 0.25
-		var least := (0.10 + (lerpf(0.05, 0.042, full) if fore > 0.0 else 0.068) * row) * (reach_on if fore > 0.0 else 1.0) * tall * smoothstep(0.3, 0.75, absf(fore))
+		var least := (0.10 + (lerpf(0.05, 0.042, full) if fore > 0.0 else 0.055) * row) * (reach_on if fore > 0.0 else 1.0 if _stop == INF else 0.35) * tall * smoothstep(0.3, 0.75, absf(fore))
 		if ahead < least and (fore < 0.0 or reach_on > 0.0):
 			p += _fore * signf(fore) * (least - ahead) * 0.3
 		skirt[i] = p
@@ -479,7 +488,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			var want := _down[i] * tall
 			# in front it gathers in the lap and falls away on both sides, or it would stand out over the neck like a board
 			var facing := cos(TAU * (i % ROUND - ROUND / 2) / ROUND)
-			var least := 0.8 - (0.30 + 0.05 * full) * smoothstep(0.2, 0.8, facing) - 0.15 * smoothstep(0.2, 0.8, -facing)
+			var least := 0.8 - (0.30 + 0.05 * full) * smoothstep(0.2, 0.8, facing) - 0.30 * smoothstep(0.2, 0.8, -facing)
 			if l > want or l < want * least:
 				var fix := d * ((clampf(l, want * least, want) - l) / maxf(l, 1e-4))
 				if i < ROUND * 2:
@@ -507,7 +516,7 @@ func _step_skirt(hang: Transform3D, pull: Vector3, air: Vector3, tall: float) ->
 			skirt[i] = p
 		if turn == TURNS - 1 or turn == 1:
 			for i in range(ROUND, n):
-				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP + 0.012, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
+				var p := _off_legs(_off_bars(skirt[i], SKIRT_GAP, 5, 6), SKIRT_GAP + 0.020, cos(TAU * (i % ROUND - ROUND / 2) / ROUND))
 				var q := _clear(p, SKIRT_GAP)
 				if q != skirt[i]:
 					touched[i] = 1
@@ -703,12 +712,12 @@ func _draw(S: Transform3D, C: Transform3D, hang: Transform3D, f: float) -> void:
 	var b: PackedVector3Array = _shown_skirt[1]
 	var n := b.size() if _wide.size() == b.size() else 0
 	for i in n:
-		var q: Vector3 = hang * _rest(i)
+		var q: Vector3 = hang * (_pin(i) if i < ROUND else _rest(i))
 		if i >= ROUND:              # a net is coarse, cloth isn't: every point gives a little towards those beside it
 			var c := i % ROUND
 			var here := a[i].lerp(b[i], f)
 			if i < n - ROUND:       # and bends round a knee, not over an edge
-				here = here * 0.6 + ((b[i - ROUND] if i >= ROUND * 2 else hang * _rest(c) - on) + b[i + ROUND]) * 0.2
+				here = here * 0.6 + ((b[i - ROUND] if i >= ROUND * 2 else hang * _pin(c) - on) + b[i + ROUND]) * 0.2
 			if i / ROUND >= _open and absi(c - ROUND / 2) < 2:
 				q = here + on * FOLLOW[i / ROUND]
 			else:
