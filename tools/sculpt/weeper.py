@@ -37,33 +37,37 @@ def weeper(h=.0085):
     add(Rod(at(-.020, -.060, .112), at(.020, -.060, .112), .0085), .008); add(Rod(at(-.016, -.076, .108), at(.016, -.076, .108), .0095), .008)
     add(Rod(at(-.026, -.068, .118), at(.026, -.068, .118), .0035), .005, True)
     add(Ball(at(0, -.106, .086), (.026, .020, .024)), .022)
-    # A crown of broken points holds the veil.
-    for k in range(9):
-        th = (k - 4) * .40; ln = (.075, .13, .06, .15, .19, .10, .16, .05, .11)[k]
-        b = at(.104 * np.sin(th), .070, .108 * np.cos(th) - .012); t = at(.128 * np.sin(th), .070 + ln, .130 * np.cos(th) - .02)
-        add(Rod(b, t, .0135, .0035), .010)
+    # A crown like a broken sun stands behind her head: long rays, some snapped off short.
+    for k in range(13):
+        th = (k - 6) * .235; ln = (.10, .22, .15, .27, .09, .31, .36, .30, .33, .12, .25, .17, .20)[k]
+        d = A((np.sin(th), np.cos(th), -.10)); b = A((0, 1.745, .015)) + d * .105
+        add(Rod(b, b + d * (.03 + ln), .0175, .0045 if ln > .13 else .013), .012)
+    for k in range(24):                                                                                # the band the rays stand on
+        t0, t1 = -1.62 + k * .135, -1.62 + (k + 1) * .135; q = lambda t: A((0, 1.745, .012)) + A((np.sin(t), np.cos(t), -.10)) * .150
+        add(Rod(q(t0), q(t1), .0125), .006)
+    add(Ball((0, 1.80, .015), (.098, .085, .105)), .05)                                                # the veil, round over her head
     # The veil falls from it over the shoulders and down her back.
     for s in (-1, 1):
-        add(Loft([(s * .062, 1.80, .02, .055, .07, .07), (s * .108, 1.66, -.02, .040, .10, .10), (s * .165, 1.50, -.05, .060, .11, .11), (s * .225, 1.25, -.085, .055, .10, .10), (s * .250, .95, -.11, .045, .085, .085), (s * .262, .66, -.125, .020, .05, .05)]), .045)
-    add(Loft([(0, 1.80, -.05, .085, .06, .06), (0, 1.55, -.11, .16, .06, .06), (0, 1.15, -.15, .20, .05, .05), (0, .6, -.21, .24, .05, .05), (0, .1, -.33, .28, .05, .05)]), .05)
+        add(Loft([(s * .058, 1.775, .015, .045, .06, .06), (s * .108, 1.66, -.02, .040, .10, .10), (s * .165, 1.50, -.05, .060, .11, .11), (s * .225, 1.25, -.085, .055, .10, .10), (s * .250, .95, -.11, .045, .085, .085), (s * .262, .66, -.125, .020, .05, .05)]), .045)
+    add(Loft([(0, 1.76, -.05, .080, .06, .06), (0, 1.55, -.11, .16, .06, .06), (0, 1.15, -.15, .20, .05, .05), (0, .6, -.21, .24, .05, .05), (0, .1, -.33, .28, .05, .05)]), .05)
     # Arms held out, wide sleeves hanging from them; hands cupped together.
     for s in (-1, 1):
         S, E, W = A((s * .215, 1.405, .02)), A((s * .262, 1.125, .150)), A((s * .078, 1.165, .372))
         add(Rod(S, E, .066, .058), .05); add(Rod(E, W, .056, .038), .03)
         for t in np.linspace(0, .92, 9):                                                              # the sleeve, deepest under the elbow
             q = E + (W - E) * t; d = .40 * (1 - t) ** 1.15 + .055
-            add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .012, q[1] - d * .5, q[2] - .012, .030, .030, .030), (q[0] + s * .02, q[1] - d, q[2] - .02, .012, .016, .016)]), .034)
+            add(Loft([(q[0], q[1] + .02, q[2], .036, .034, .034), (q[0] + s * .012, q[1] - d * .5, q[2] - .012, .030, .030, .030), (q[0] + s * .014, q[1] - d, q[2] - .014, .020, .022, .022)]), .034)
         fw = (W - E) / np.linalg.norm(W - E)
-        add(Rod(W - fw * .02, W + fw * .035, .026, .030), .012)
-        P = A((s * .044, 1.160, .420)); add(Ball(P, (.044, .020, .050)), .020)                         # palm
-        for i in range(4):
-            o = P + A((s * (.030 - i * .018), .004, .040)); m = o + A((-s * .003, .016, .036)); e = m + A((-s * .004, .034, .014))
-            add(Rod(o, m, .0115, .0105), .006); add(Rod(m, e, .0105, .0075), .004)
-            add(Ball(m, (.0118,) * 3), .003)
-        o = P + A((s * .044, .010, -.012)); m = o + A((s * .012, .030, .024)); add(Rod(o, m, .0130, .0115), .008); add(Rod(m, m + A((-s * .010, .026, .020)), .0112, .0080), .004)
+        add(Rod(W - fw * .02, W + fw * .035, .034, .036), .015)
+        P = A((s * .058, 1.158, .425)); add(Loft([(s * .070, 1.166, .375, .040, .026, .026), (s * .058, 1.150, .430, .062, .024, .040), (s * .050, 1.158, .478, .058, .020, .026)]), .02)
+        for i in range(4):                                                                             # long fingers, cupped, a little apart
+            ln = (.88, 1., .94, .74)[i] * 1.2; o = P + A((s * (.040 - i * .030), .000, .052)); m = o + A((s * (.010 - i * .004), .004, .050)) * ln; n_ = m + A((-s * .002, .026, .034)) * ln; e = n_ + A((-s * .004, .032, .008)) * ln
+            add(Rod(o, m, .0158, .0140), .007); add(Rod(m, n_, .0140, .0122), .004); add(Rod(n_, e, .0122, .0085), .004)
+            add(Ball(m, (.0168,) * 3), .004); add(Ball(n_, (.0142,) * 3), .003)
+        o = P + A((s * .058, .012, -.010)); m = o + A((s * .020, .044, .032)); add(Rod(o, m, .0185, .0155), .012); add(Rod(m, m + A((-s * .016, .040, .026)), .0152, .0095), .005); add(Ball(m, (.0170,) * 3), .004)
     def relief(ax, F):
         X, Y, Z = grid(ax); th = np.arctan2(X, Z + .02); n = noise(ax, 2.0, 41, 3); n2 = noise(ax, 5.5, 47, 2)
-        head = ss(1.60, 1.66, Y) * ss(.0, .06, Z); hands = ss(.33, .38, Z) * ss(1.08, 1.13, Y)
+        head = np.maximum(ss(1.60, 1.66, Y) * ss(.0, .06, Z), ss(1.70, 1.80, Y)); hands = ss(.35, .39, Z) * ss(1.06, 1.11, Y)
         front = ss(-.1, .15, Z)
         down = ss(1.08, .25, Y)
         # Robe: deep pipes that open toward the hem, some dying out, bent by the knee and by the wind.
@@ -90,14 +94,38 @@ def weeper(h=.0085):
         d = (X * -.80 + Y * .42 + Z * .10) - .845 + noise(ax, 3.0, 85, 3) * .050                        # her right shoulder has come away
         G = np.maximum(G, d * .8)
         return G - F
-    return mesh(a, h, (-.60, -.14, -.46), (.60, 1.98, .60), relief, soft=.45)
+    return mesh(a, h, (-.60, -.14, -.46), (.60, 2.30, .66), relief, soft=.45)
 
 
-ALL = {"weeper": (weeper, 64000, 700)}
+def broken_ring(h=.0115):
+    """A ring of stone that something came through: carved bands and signs, bites out of it, pieces that never fell. One unit in radius."""
+    ax = [np.arange(lo, hi + h, h) for lo, hi in ((-1.26, 1.26), (-1.22, 1.42), (-.15, .15))]
+    X, Y, Z = grid(ax); F = np.full(X.shape, .2); n = noise(ax, 2.4, 11, 3); fine = noise(ax, 9., 15, 3)
+    def bar(x, y, z):
+        r = np.hypot(x, y); th = np.arctan2(y, x); q = np.abs(r - 1)
+        d = np.maximum(q - .105, np.abs(z) - .078)
+        d = np.maximum(d, -np.maximum(np.abs(q - .062) - .009, .064 - np.abs(z)))                  # two grooves round it
+        k = th / (2 * np.pi) * 44; i = np.floor(k); u = (k - i - .5); v = (r - 1) / .05             # a sign cut into every stone
+        a_ = np.take(np.array([.0, .8, -.7, 1.4, .3, -1.2, .6]), (i * 5 % 7).astype(int)); w = u * np.cos(a_) * 2.6 + v * np.sin(a_)
+        cut = np.minimum(np.abs(w) - .12, np.abs(np.hypot(u * 2.2, v * .8) - .55) - .09) * .045
+        d = np.maximum(d, -np.maximum(np.maximum(cut, .060 - np.abs(z)), np.abs(r - 1) - .046))
+        return np.maximum(d, -np.maximum(np.abs(u - np.sign(u) * .5) * .142 - .0035, .066 - np.abs(z))), th
+    base, th = bar(X, Y, Z)
+    def gap(c, w): return (np.abs(np.angle(np.exp(1j * (th - c)))) - w) * np.hypot(X, Y)
+    for c, w in ((1.05, .30), (2.72, .13), (-.25, .10)): base = np.maximum(base, -(gap(c, w) + n * .075 + fine * .02))
+    F = np.minimum(F, base)
+    for c, w, dx, dy, t in ((.90, .075, .07, .09, .3), (1.10, .10, .10, .17, -.25), (1.29, .055, .02, .10, .5), (2.72, .045, -.09, .04, .4), (-.25, .040, .10, -.02, -.5)):   # they hang where they broke away
+        x, y = X - dx, Y - dy; px, py = np.cos(c), np.sin(c); u, v = x - px, y - py; x, y = px + u * np.cos(t) - v * np.sin(t), py + u * np.sin(t) + v * np.cos(t)
+        d, a = bar(x, y, Z); F = np.minimum(F, np.maximum(d, (np.abs(np.angle(np.exp(1j * (a - c)))) - w) + n * .05 + fine * .015))
+    F = F + np.clip(noise(ax, 4., 21, 2) - .45, 0, .3) * .10 + fine * .004
+    return solid(F, [a[0] for a in ax], h, .5)
+
+
+ALL = {"weeper": (weeper, 64000, 700), "broken_ring": (broken_ring, 26000, 500)}
 
 if __name__ == "__main__":      # a picture: every corner drawn as a dot, nearest wins, lit from one side
     from PIL import Image
-    P, N, I, cav = weeper(); H = 1000; s = H / 2.2; W = 620; im = []
+    P, N, I, cav = weeper(); H = 1000; s = H / 2.5; W = 620; im = []
     T = P[I].mean(1); 
     for yaw in (0., .7):
         c, q = np.cos(yaw), np.sin(yaw); pts = np.concatenate([P, T, P[I[:, [0, 1]]].mean(1), P[I[:, [1, 2]]].mean(1)]); nn = np.concatenate([N, N[I[:, 0]], N[I[:, 0]], N[I[:, 1]]]); cc = np.concatenate([cav, cav[I[:, 0]], cav[I[:, 0]], cav[I[:, 1]]])

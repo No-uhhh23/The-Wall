@@ -7,6 +7,7 @@ render_mode unshaded, blend_add, fog_disabled, depth_draw_never, shadows_disable
 uniform vec3 colour : source_color = vec3(1.0);
 uniform float strength = 1.0;
 uniform bool veil = false;
+uniform bool ring = false;      // a veil stretched in a round frame
 
 void vertex() {
 	if (!veil) {
@@ -17,7 +18,13 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float a;
-	if (veil) {
+	if (ring) {
+		float r = length(p);
+		float th = atan(p.y, p.x);
+		float swirl = sn_noise(vec2(p.x, p.y) * 3.0 + vec2(cos(r * 5.0 - TIME * 0.06), sin(r * 5.0 - TIME * 0.06)) * 1.3);
+		float fine = sn_noise(p * 9.0 + swirl * 2.0);
+		a = (0.16 + 0.5 * smoothstep(0.35, 0.8, swirl * 0.7 + fine * 0.3) + 0.8 * exp(-r * r * 7.0) + 0.5 * smoothstep(0.72, 1.0, r)) * smoothstep(1.0, 0.97, r);
+	} else if (veil) {
 		vec2 q = vec2(p.x * 1.6, p.y * 1.1);
 		float fall = sn_noise(q * vec2(5.0, 1.1) + vec2(sn_noise(q * 2.0 + TIME * 0.05) * 1.2, TIME * 0.16));
 		float fine = sn_noise(q * vec2(14.0, 2.2) + vec2(0.0, TIME * 0.31));
