@@ -1427,6 +1427,12 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- **Lily's look** (Noah, Dec 31: mossy green, cottage, a little of the fairies, long straight blonde hair, no pigtails). Her model file is unchanged;
+  `LilyDress` (scripts/characters/lily_dress.gd) changes it as it is read: `GONE` cloth and the pigtails go, `DYES` recolour the painted bodice and
+  sleeves (`VRM_DYE` in vrm_toon.gdshaderinc), the skin under them is drawn as linen, `HAIR_FILE` made longer is her hair, `_crown` the daisies.
+  The skirt is `lily_skirt.gd`: a 12 x 6 net that hangs by its own weight over her legs (about 0.3 ms a frame in the cloud), no springs, smoothed by
+  lily_skirt.gdshader; its pictures come from tools/lily_dress/paint.py. In her bed it is put away under the quilt (`LilyLife._covered`), and
+  the quilt is drawn taller (`LilyRooms.tuck_in`). Pictures: `tests/lily_look_shots.gd` (Vulkan), her bed: `tests/lily_rooms_shots.gd -- DIR asleep,asleep2 14 lily`.
 - Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
   `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
   the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
