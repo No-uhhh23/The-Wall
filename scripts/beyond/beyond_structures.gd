@@ -1,5 +1,6 @@
 class_name BeyondStructures
 extends Node3D
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Smaller places between the big landmarks of the land beyond: ruined
 ## watchtowers, camps, roadside shrines, farmsteads, stilt huts, broken fort
 ## walls, dig sites, lumber camps and cairns. About fifty of them, chosen to
@@ -107,19 +108,19 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 		var now: Array = ahead
 		ahead = _shape_aside(todo[i + 1]) if i + 1 < todo.size() else []
 		var tree := get_tree()
-		while is_inside_tree() and not WorkerThreadPool.is_task_completed(now[1]):
+		while is_inside_tree() and not PaceJobs.task_done(now[1]):
 			await tree.process_frame
 		if not is_inside_tree():   # you left while these were going up: let both jobs end
-			WorkerThreadPool.wait_for_task_completion(now[1])
+			PaceJobs.task_wait(now[1])
 			if not ahead.is_empty():
-				WorkerThreadPool.wait_for_task_completion(ahead[1])
+				PaceJobs.task_wait(ahead[1])
 			return
-		WorkerThreadPool.wait_for_task_completion(now[1])
+		PaceJobs.task_wait(now[1])
 		await _stand(todo[i][0], now[0])
 		await Pace.rest("structure: %s" % todo[i][2])
 		if not is_inside_tree():
 			if not ahead.is_empty():
-				WorkerThreadPool.wait_for_task_completion(ahead[1])
+				PaceJobs.task_wait(ahead[1])
 			return
 	# The far north: only marked out now (the trails, the map and the monsters
 	# need to know), built when you come near.
@@ -254,7 +255,7 @@ func _mark_out(xz: Vector2, kind: String) -> Node3D:
 ## Starts shaping a marked-out place on a worker: [plan, task id].
 func _shape_aside(w: Array) -> Array:
 	var place := SmallPlaces.plan(gen, (w[0] as Node3D).transform, w[1], LOOK[w[1]], w[3])
-	return [place, WorkerThreadPool.add_task(place.shape.bind(w[2]), false, "structure: %s" % w[2])]
+	return [place, PaceJobs.add_task(place.shape.bind(w[2]), false, "structure: %s" % w[2])]
 
 
 func _raise(root: Node3D, b: int, kind: String, seed_value: int) -> void:

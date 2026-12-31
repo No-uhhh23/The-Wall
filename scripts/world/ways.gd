@@ -1,4 +1,5 @@
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Finds people and monsters a way on foot when the straight line fails: round slopes,
 ## out of dips, past rocks and walls. One of these per body, and it does nothing until
 ## that body has got no nearer to where it is going for a moment.
@@ -435,9 +436,9 @@ static func _place_at(p: Vector3) -> Dictionary:
 		if place.map != null:
 			return place
 		if place.task < 0:
-			place.task = WorkerThreadPool.add_task(_unpack.bind(name, place), false, "castle ways")
-		elif WorkerThreadPool.is_task_completed(place.task):
-			WorkerThreadPool.wait_for_task_completion(place.task)
+			place.task = PaceJobs.add_task(_unpack.bind(name, place), false, "castle ways")
+		elif PaceJobs.task_done(place.task):
+			PaceJobs.task_wait(place.task)
 			place.map = place.get("made")
 			if place.map != null:
 				return place

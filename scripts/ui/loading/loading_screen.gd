@@ -39,6 +39,7 @@ const SETTLE_FRAMES := 6       # calm frames in a row before the curtain lifts
 const SMOOTH_MS := 28.0        # what counts as smooth
 const SETTLE_MAX := 2.5        # seconds: after this it lifts anyway (what is left goes on in thin slices)
 const MUST_MAX := 90.0         # seconds: for ground the player needs (Pace.must)
+const STUCK_SEC := 90.0        # seconds without one piece built: the load is stuck (LOAD_STUCK_SEC overrides, for tests)
 const PLAY_GRACE := 1.5        # a player busy with the toy gets this long after their last touch
 
 ## Beyond spawns -> region tag used to pick a fitting vignette.
@@ -340,11 +341,21 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	var packed: PackedScene = null
 	if Reads.ask(path, "", true) != OK:
 		push_warning("Loading: threaded load refused for %s, loading directly" % path)
+	var read_since := Time.get_ticks_msec()
+	var read_at := -1.0
 	while true:
 		var prog := []
 		var st := ResourceLoader.load_threaded_get_status(path, prog)
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_progress = 0.8 * float(prog[0]) if prog.size() > 0 else _progress
+			if _progress != read_at:
+				read_at = _progress
+				read_since = Time.get_ticks_msec()
+			elif Time.get_ticks_msec() - read_since > _stuck_ms():
+				_stuck(path, "reading the scene file", null)
+				path = TITLE_SCENE        # that file never comes: back to the title, the save untouched
+				packed = load(TITLE_SCENE) as PackedScene
+				break
 		elif st == ResourceLoader.THREAD_LOAD_LOADED:
 			packed = ResourceLoader.load_threaded_get(path) as PackedScene
 			_progress = 0.8
@@ -360,7 +371,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# thread, and kept, so nothing has to compile in the middle of a frame.
 	if not _scripts_ready:
 		_start_warm()
-		while _warm and _warm.is_alive() and not _scripts_ready:
+		var warm_since := Time.get_ticks_msec()
+		while _warm and _warm.is_alive() and not _scripts_ready and Time.get_ticks_msec() - warm_since < 30000:
 			await tree.process_frame
 
 	_phase("scene file read, scripts warm")
@@ -378,18 +390,49 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		await tree.process_frame
 	else:
 		await _take_down(old_scene)
-		var scene := packed.instantiate()
-		await Pace.next("scene: instantiate")
-		tree.root.add_child(scene)
-		if not "is_built" in scene and scene.get_parent() == tree.root:
-			tree.current_scene = scene   # the outpost says itself when it is fit to be seen
-		await Pace.rest("scene: add")
-		var expected := float(_pieces.get(path, 400))
-		Pace.pieces = 0
-		while is_instance_valid(scene) and scene.is_inside_tree() and not _whole(scene):
-			_progress = 0.12 + 0.83 * minf(Pace.pieces / expected, 1.0)
-			await tree.process_frame
-		_pieces[path] = maxi(Pace.pieces, 1)
+		# A place that stops building (a builder waiting for something that never
+		# comes) must never keep the player here: after STUCK_SEC without a single
+		# piece it says in the log what it was at, is taken away and built once more,
+		# and if it sticks again the player goes back to the title, the save as it was.
+		for attempt in 3:
+			var scene := packed.instantiate()
+			await Pace.next("scene: instantiate")
+			tree.root.add_child(scene)
+			if not "is_built" in scene and scene.get_parent() == tree.root:
+				tree.current_scene = scene   # the outpost says itself when it is fit to be seen
+			await Pace.rest("scene: add")
+			var expected := float(_pieces.get(path, 400))
+			Pace.pieces = 0
+			var seen := -1
+			var beat := Time.get_ticks_msec()
+			var stuck := false
+			var warned := false
+			while is_instance_valid(scene) and scene.is_inside_tree() and not _whole(scene):
+				_progress = 0.12 + 0.83 * minf(Pace.pieces / expected, 1.0)
+				await tree.process_frame
+				if Pace.pieces != seen:
+					seen = Pace.pieces
+					beat = Time.get_ticks_msec()
+					warned = false
+				elif not warned and Time.get_ticks_msec() - beat > _stuck_ms() / 3.0:
+					warned = true      # only a line: a cold first build can be quiet this long
+					push_warning("Loading: %.0f s without progress building %s. Last piece: '%s', worker jobs %d" % [
+							_stuck_ms() / 3000.0, path, Pace.last, Pace.jobs])
+				elif Time.get_ticks_msec() - beat > _stuck_ms():
+					stuck = true
+					break
+			if not stuck:
+				_pieces[path] = maxi(Pace.pieces, 1)
+				break
+			_stuck(path, "building it (attempt %d of 2)" % (attempt + 1) if attempt < 2 else "building the title", scene)
+			if tree.current_scene == scene:
+				tree.current_scene = null
+			await _take_down(scene, true)
+			Pace.begin()
+			if attempt == 0:
+				continue
+			path = TITLE_SCENE
+			packed = load(TITLE_SCENE) as PackedScene
 	_arrived = true
 	_progress = 0.95
 	Pace.mark("curtain: whole")
@@ -484,6 +527,22 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		Pace.finish()
 
 
+func _stuck_ms() -> float:
+	var e := OS.get_environment("LOAD_STUCK_SEC")
+	return (e.to_float() if e != "" else STUCK_SEC) * 1000.0
+
+
+## Says in the log (godot.log) what a load that stopped moving was at.
+func _stuck(path: String, at: String, scene: Node) -> void:
+	var flags := ""
+	if scene and is_instance_valid(scene):
+		for f in [&"is_built", &"ready_to_play"]:
+			if f in scene:
+				flags += " %s=%s" % [f, scene.get(f)]
+	push_error("Loading: STUCK %.0f s without progress while %s %s. Last piece: '%s', worker jobs %d, must %d, waiting %d%s" % [
+			_stuck_ms() / 1000.0, at, path, Pace.last, Pace.jobs, Pace.must, Pace.waiting, flags])
+
+
 ## With Pace.record on (tests), prints how long each step of a hop took.
 func _phase(what: String) -> void:
 	if Pace.record:
@@ -501,7 +560,7 @@ static func _whole(scene: Node) -> bool:
 
 ## Takes the old scene away a slice at a time: thousands of nodes freed at once
 ## are a stall of their own.
-func _take_down(old: Node) -> void:
+func _take_down(old: Node, stuck := false) -> void:
 	if old == null or not is_instance_valid(old):
 		return
 	old.get_parent().remove_child(old)   # leaves the tree whole, so everyone can still say goodbye
@@ -518,9 +577,12 @@ func _take_down(old: Node) -> void:
 				var k: Node = n.get_child(i)
 				n.remove_child(k)
 				todo.append(k)
+		var held_since := Time.get_ticks_msec()
 		while is_instance_valid(n) and Pace.held(n):      # left while it was still building
+			if stuck and Time.get_ticks_msec() - held_since > 10000:
+				break      # a job that never ends: the node is left as it is, never freed under it
 			await get_tree().process_frame
-		if is_instance_valid(n):
+		if is_instance_valid(n) and not Pace.held(n):
 			n.free()
 		await Pace.rest("old scene: free")
 

@@ -1,5 +1,6 @@
 class_name UiSfx
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Small, quiet interface sounds so menus answer the hand: a tick when the
 ## pointer finds a button, a click when it is pressed, a page turn between
 ## tabs, a soft breath when a menu opens or shuts, a clink when gear goes on.
@@ -31,14 +32,14 @@ static var _last_hover := 0
 static func warm() -> void:
 	if _warm_task != -1:
 		return
-	_warm_task = WorkerThreadPool.add_task(func() -> void:
+	_warm_task = PaceJobs.add_task(func() -> void:
 		for n: String in NAMES:
 			_stream(n), false, "UiSfx warm")
 
 
 static func finish_warm() -> void:
 	if _warm_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_warm_task)
+		PaceJobs.task_wait(_warm_task)
 		_warm_task = -2
 
 
@@ -79,7 +80,7 @@ static func play(name: String, pitch := 1.0) -> void:
 	var stream: AudioStream = _cache.get(name)
 	_mutex.unlock()
 	if stream == null:
-		if _warm_task >= 0 and not WorkerThreadPool.is_task_completed(_warm_task):
+		if _warm_task >= 0 and not PaceJobs.task_done(_warm_task):
 			return   # still warming: skip rather than stall the frame
 		stream = _stream(name)
 		if stream == null:

@@ -1,5 +1,6 @@
 class_name Vesper
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Vesper the Lamplighter, the same person wherever the story meets them: on the ridge above the Beacon,
 ## at the Drowned Temple, at the Shrine, on Highcrag Pass and at the end. A long charcoal cloak edged
 ## in old gold, the hood up, a pale face under ash hair, and a lantern whose flame never moves.
@@ -64,17 +65,17 @@ static func read_ahead(tree: SceneTree) -> void:
 			await tree.process_frame
 		_files[path] = ResourceLoader.load_threaded_get(path)
 	if _hood == null:
-		var id := WorkerThreadPool.add_task(func() -> void: _scarf = _sew_scarf(); _hood = _sew_hood(), false, "vesper's hood")
-		while not WorkerThreadPool.is_task_completed(id):
+		var id := PaceJobs.add_task(func() -> void: _scarf = _sew_scarf(); _hood = _sew_hood(), false, "vesper's hood")
+		while not PaceJobs.task_done(id):
 			await tree.process_frame
-		WorkerThreadPool.wait_for_task_completion(id)
+		PaceJobs.task_wait(id)
 	if _bare.is_empty():
 		var chest: Mesh = _files.get(people + CHEST)
 		if chest:
-			var id := WorkerThreadPool.add_task(func() -> void: _bare[chest] = _without_collar(chest), false, "vesper's coat")
-			while not WorkerThreadPool.is_task_completed(id):
+			var id := PaceJobs.add_task(func() -> void: _bare[chest] = _without_collar(chest), false, "vesper's coat")
+			while not PaceJobs.task_done(id):
 				await tree.process_frame
-			WorkerThreadPool.wait_for_task_completion(id)
+			PaceJobs.task_wait(id)
 	await CloakBuilder.warm("vesper", "female")
 
 

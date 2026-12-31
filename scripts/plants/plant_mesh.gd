@@ -1,4 +1,5 @@
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## Grows the trees: a real trunk and branches, leaves on cards at the twigs.
 ## Every species has three versions of the same tree (near, middle, far) that
 ## PlantField swaps by distance. Vertex layout: see plant_card_body.gdshaderinc.
@@ -198,10 +199,10 @@ static func prepare(kinds: Array, toon: bool) -> void:      # [[species, variant
 		if _meshes.has(key):
 			continue
 		var got := []
-		var id := WorkerThreadPool.add_task(func() -> void: got.append(_shaped(j[0], j[1], j[2])), false, "plants: near shape")
-		while not WorkerThreadPool.is_task_completed(id):
+		var id := PaceJobs.add_task(func() -> void: got.append(_shaped(j[0], j[1], j[2])), false, "plants: near shape")
+		while not PaceJobs.task_done(id):
 			await tree.process_frame
-		WorkerThreadPool.wait_for_task_completion(id)
+		PaceJobs.task_wait(id)
 		if not _meshes.has(key):
 			_meshes[key] = _dress(got[0], j[0], j[2], j[3])
 		await tree.process_frame

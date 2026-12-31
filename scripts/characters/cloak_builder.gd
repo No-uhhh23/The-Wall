@@ -1,5 +1,6 @@
 class_name CloakBuilder
 extends RefCounted
+const PaceJobs := preload("res://scripts/ui/loading/load_pace.gd")   # jobs that say themselves when done
 ## The class starter cloak: one sheet hanging from the back of the shoulders,
 ## in the class's own living material. Everything a cloak owns (particles
 ## included) lives under one "Cloak" node, so hiding that node removes it when
@@ -52,10 +53,10 @@ static func warm(class_id: String, sex: String) -> void:
 		return
 	var p := _cut(class_id, sex)
 	var got := [null]
-	var id := WorkerThreadPool.add_task(func() -> void: got[0] = CharacterMeshes.cloak_sheet(p), false, "cloak " + key)
-	while not WorkerThreadPool.is_task_completed(id):
+	var id := PaceJobs.add_task(func() -> void: got[0] = CharacterMeshes.cloak_sheet(p), false, "cloak " + key)
+	while not PaceJobs.task_done(id):
 		await (Engine.get_main_loop() as SceneTree).process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
+	PaceJobs.task_wait(id)
 	if not _mesh_cache.has(key):
 		_mesh_cache[key] = got[0]
 
