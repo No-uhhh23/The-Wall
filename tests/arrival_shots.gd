@@ -19,7 +19,7 @@ var args := {"gate": "amber_meadow", "hours": "17.3", "out": "/tmp/arrive", "vie
 var land: Land
 var cam: Camera3D
 var air: BeyondAtmosphere
-var cover: BeyondGroundCover
+var cover: Node      # loaded late: its scripts name autoloads, which are not there yet when this one is read
 var wall: TheWall
 var marker: Marker3D
 var _t: BeyondTerrain
@@ -145,12 +145,12 @@ func stand_at(spawn: StringName) -> void:
 	await sight.raise(ahead[spawn], ShaftGate.region_for_spawn(spawn), land.gen, spawn)
 	for piece: Array in ahead[spawn]:
 		print("SIGHT %s %.0f m off" % [piece[0], piece[1].origin.distance_to(marker.position)])
-	var things := BeyondScatter.new()
+	var things: Node3D = load("res://scripts/beyond/beyond_scatter.gd").new()
 	things.name = "Scatter"
 	land.add_child(things)
 	land.scatter = things
 	await things.build(land.gen, clear + Sights.openings(ahead, land.gen), marker.position)
-	cover = BeyondGroundCover.attach(land, clear)
+	cover = load("res://scripts/beyond/beyond_groundcover.gd").attach(land, clear)
 
 
 func ground(x: float, z: float) -> float:

@@ -1,0 +1,249 @@
+"""Giants made from museum scans of real statues: carved robes, faces and wings that no formula gives.
+The scans are free ones (CC BY or CC0) out of the Objaverse collection; models/beyond/CREDITS.md names their makers.
+Each comes from here: cut from its plinth, set two units tall like the other sculpts (x right, y up, f forward), changed, darkened in its hollows.
+
+  bash tools/sculpt/bake_monuments.sh --wonders weeper        (fetches the scan once, into $SCANS or /tmp/scans)
+  python tools/sculpt/statues.py weeper /tmp/w.png             a quick picture
+"""
+import gzip, json, os, struct, sys, urllib.request
+import numpy as np
+from scipy import ndimage as nd
+
+HOME = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/"
+KEEP = os.environ.get("SCANS", "/tmp/scans")
+
+
+def fetch(uid):
+    os.makedirs(KEEP, exist_ok=True)
+    f = os.path.join(KEEP, uid + ".glb")
+    if not os.path.exists(f):
+        paths = os.path.join(KEEP, "paths.json.gz")
+        if not os.path.exists(paths): urllib.request.urlretrieve(HOME + "object-paths.json.gz", paths)
+        urllib.request.urlretrieve(HOME + json.load(gzip.open(paths))[uid], f)
+    return f
+
+
+def read(f):
+    """All triangles of a .glb, its nodes' transforms applied."""
+    b = open(f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[28 + n:]
+    def acc(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]
+        t = {5126: 'f4', 5125: 'u4', 5123: 'u2', 5121: 'u1'}[a['componentType']]; m = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
+        return np.frombuffer(data, '<' + t, a['count'] * m, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, m)
+    P, I, base = [], [], 0
+    def walk(i, T):
+        nonlocal base
+        d = j['nodes'][i]; L = np.eye(4)
+        if 'matrix' in d: L = np.array(d['matrix']).reshape(4, 4).T
+        else:
+            if 'scale' in d: L = np.diag(d['scale'] + [1.])
+            if 'rotation' in d:
+                x, y, z, w = d['rotation']; R = np.eye(4)
+                R[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+                L = R @ L
+            if 'translation' in d: Q = np.eye(4); Q[:3, 3] = d['translation']; L = Q @ L
+        T = T @ L
+        if 'mesh' in d:
+            for p in j['meshes'][d['mesh']]['primitives']:
+                if p.get('mode', 4) != 4: continue
+                v = acc(p['attributes']['POSITION']).astype(float); q = acc(p['indices']).reshape(-1, 3).astype(int) if 'indices' in p else np.arange(len(v)).reshape(-1, 3)
+                P.append(v @ T[:3, :3].T + T[:3, 3]); I.append(q + base); base += len(v)
+        for c in d.get('children', []): walk(c, T)
+    for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4))
+    return np.concatenate(P), np.concatenate(I)
+
+
+def weld(P, I):
+    """Points that a scan's texture seams doubled become one again."""
+    k = np.round(P / (np.ptp(P, 0).max() * 2e-6)).astype(np.int64)
+    _, first, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+    I = inv[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+    return tidy(P[first], I)
+
+
+def tidy(P, I):
+    used = np.unique(I); m = np.zeros(len(P), int); m[used] = np.arange(len(used)); return P[used], m[I]
+
+
+def normals(P, I):
+    a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; w = np.cross(b - a, c - a); N = np.zeros_like(P)
+    for k in range(3): np.add.at(N, I[:, k], w)
+    return N / (np.linalg.norm(N, axis=1)[:, None] + 1e-12)
+
+
+def hollows(P, I, N, n=300):
+    """1 out in the open, toward 0 deep in a fold: how much of the space before each point is stone."""
+    lo = P.min(0); h = np.ptp(P, 0).max() / n; size = np.ceil(np.ptp(P, 0) / h).astype(int) + 9
+    G = np.zeros(size, bool)
+    for a, b in ((0, 0), (1, 0), (0, 1), (.5, .5), (.5, 0), (0, .5), (.33, .33)):
+        q = P[I[:, 0]] * (1 - a - b) + P[I[:, 1]] * a + P[I[:, 2]] * b; k = ((q - lo) / h).astype(int) + 4; G[k[:, 0], k[:, 1], k[:, 2]] = True
+    G = nd.binary_dilation(G); G[:, 3] |= nd.binary_fill_holes(G[:, 4]); G = nd.binary_fill_holes(G); G = nd.binary_erosion(G)
+    out = 0
+    for s, far, part in ((1.4, 2.6, .5), (4., 7., .5)):
+        F = nd.gaussian_filter(G.astype(np.float32), s); v = nd.map_coordinates(F, ((P + N * h * far - lo) / h + 4).T, order=1)
+        out = out + part * np.clip(1.25 - v * 1.7, 0, 1)
+    return out
+
+
+def stand(uid, foot, turn=0., tall=1.93, up='y'):
+    """The scan without its plinth (`foot`: the share of its height that is cut away), feet at 0, turned to face forward."""
+    P, I = weld(*read(fetch(uid)))
+    if up == 'z': P = P[:, [0, 2, 1]] * [1, 1, -1]
+    lo, hi = P.min(0), P.max(0); cut = lo[1] + (hi[1] - lo[1]) * foot
+    P, I = tidy(P, I[(P[I][:, :, 1] > cut).all(1)])
+    c, s = np.cos(turn), np.sin(turn); mid = (np.percentile(P, 1, 0) + np.percentile(P, 99, 0)) / 2
+    P = (P - [mid[0], cut, mid[2]]) @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]).T
+    return P * (tall / P[:, 1].max()), I
+
+
+def eyes(P, *pts):
+    """Where points given on the scan have gone to (nearest corner), for the lights in the game."""
+    return [P[np.argmin(((P - np.array(q)) ** 2).sum(1))] for q in pts]
+
+
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+def crown(at, lean=0., big=1.):
+    """A crown like a broken sun behind the head: long rays, some snapped off short."""
+    from monuments import Animal, mesh, A
+    from feast import Rod
+    a = Animal("sun"); add = lambda s, k: a.add("b", s, k, mirror=False)
+    for k in range(13):
+        th = (k - 6) * .235; ln = (.10, .22, .15, .27, .09, .31, .36, .30, .33, .12, .25, .17, .20)[k]
+        d = A((np.sin(th), np.cos(th), -.10)); b = d * .150; add(Rod(b, b + d * (.03 + ln), .0170, .0075 if ln > .13 else .012), .010)
+    for k in range(24):
+        q = lambda t: A((np.sin(t), np.cos(t), -.10)) * .198
+        add(Rod(q(-1.62 + k * .135), q(-1.62 + (k + 1) * .135), .0120), .006)
+    P, N, I, cav = mesh(a, .0055, (-.60, -.14, -.14), (.60, .60, .06), None, soft=.45)
+    c, s = np.cos(lean), np.sin(lean); R = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    return P @ R.T * big + np.array(at), I
+
+
+def join(*parts):
+    P, I, n = [], [], 0
+    for p, i in parts: P.append(p); I.append(i + n); n += len(p)
+    return np.concatenate(P), np.concatenate(I)
+
+
+def smooth(P, I, times):
+    from scipy.sparse import coo_matrix, diags
+    e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); M = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(P),) * 2).tocsr(); M = M + M.T
+    M = diags(1 / np.maximum(np.asarray(M.sum(1)).ravel(), 1)) @ M; Q = P.copy()
+    for _ in range(times): Q = Q * .4 + (M @ Q) * .6
+    return Q
+
+
+def done(P, I):
+    N = normals(P, I); return P, N, I, hollows(P, I, N)
+
+
+def weeper():
+    """The mourner before the first gate: her wings drawn out wide, the broken sun behind her head. (Tomb angel, scanned by noe-3d.at.)"""
+    P, I = stand("15edd1e0e422482586dd4dd4aebe8d55", .298)
+    side = np.sign(P[:, 0]); x = np.abs(P[:, 0])
+    wing = ss(.17, .33, x) * ss(.02, -.10, P[:, 2] + .10 * ss(1.3, .8, P[:, 1])) * ss(.44, .62, P[:, 1])
+    P[:, 2] += (P[:, 2] - smooth(P, I, 40)[:, 2]) * 1.5 * wing                                          # her feathers carved deeper, since they are drawn wide
+    P[:, 0] += side * (x - .17) * .85 * wing
+    up = P[:, 1] - 1.25; P[:, 1] += np.where(up > 0, up * .45, up * .30) * wing
+    # Her head turned to whoever comes from the gate, and bowed lower.
+    w = ss(1.46, 1.66, P[:, 1]) * ss(.27, .20, np.abs(P[:, 0] + .02)) * ss(-.02, .06, P[:, 2] + .25 * ss(1.55, 1.75, P[:, 1])); mid = np.array([-.015, 1.60, .13])
+    a, b = .40 * w, .20 * w; Q = P - mid
+    Q[:, 1], Q[:, 2] = Q[:, 1] * np.cos(b) - Q[:, 2] * np.sin(b), Q[:, 1] * np.sin(b) + Q[:, 2] * np.cos(b)
+    Q[:, 0], Q[:, 2] = Q[:, 0] * np.cos(a) + Q[:, 2] * np.sin(a), -Q[:, 0] * np.sin(a) + Q[:, 2] * np.cos(a)
+    P = Q + mid
+    return done(*join((P, I), crown((-.02, 1.76, .02), .16, 1.)))
+
+
+def king_iron(h=.0075):
+    """What the smith king wears and sits on: ram's horns, a throne of swords he made and never gave away, his hammer, the steps."""
+    from monuments import Animal, mesh, noise, A
+    from feast import Rod
+    from weeper import Loft, Ball, grid
+    out = []
+    def cast(name, lo, hi, step, make=None, boxes=()):
+        a = Animal("king_" + name)
+        if make: make(lambda s, k=.01: a.add("b", s, k, mirror=False))
+        else: a.add("b", Ball((0, -3., 0), (.01,) * 3), .01, mirror=False)
+        def relief(ax, F):
+            X, Y, Z = grid(ax); G = F
+            for c, b, r in boxes:
+                q = [np.abs(X - c[0]) - b[0], np.abs(Y - c[1]) - b[1], np.abs(Z - c[2]) - b[2]]
+                G = np.minimum(G, np.sqrt(sum(np.maximum(v + r, 0) ** 2 for v in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]) + r, 0) - r)
+            return G + noise(ax, 2.6, 41, 3) * .012 + noise(ax, 9., 47, 2) * .004 - F
+        P, _, I, _ = mesh(a, step, lo, hi, relief, soft=.45); out.append((P, I))
+    hc = A((-.060, 1.800, -.205)); yaw = .48; c, s_ = np.cos(yaw), np.sin(yaw)
+    H = lambda x, y, f: hc + A((x * c + f * s_, y, -x * s_ + f * c))
+    def horns(add):
+        for s in (-1, 1):                                                                                  # horns: out, back, down and forward again
+            q = []
+            for i in range(105):
+                t = i / 104; th = 1.9 - t * 7.2; r = .215 * (1 - t * .55)
+                q.append(H(s * (.075 + .26 * t ** .75 + .05 * np.sin(t * 3.1)), .075 + r * (np.sin(th) - .95), -.03 + r * np.cos(th)))
+            for i in range(104): t = i / 104; add(Rod(q[i], q[i + 1], (.072 * (1 - t) ** .75 + .006) * (1.16, 1.0, .86, 1.0)[i % 4]), .003)
+    cast("horns", (-.62, 1.35, -.62), (.52, 2.12, .22), h, horns)
+    def swords(add):
+        rng = np.random.default_rng(9)
+        for k in range(37):                                                                                # swords, points up, fused behind him
+            x = (k - 18) * .038; ln = 1.70 - .0095 * abs(k - 18) ** 1.62 + rng.uniform(-.20, .20); f = -.640 - .035 * (k % 3); lean = (k - 18) * .0145 + rng.uniform(-.03, .03)
+            b, e = A((x, -.02, f)), A((x + lean * ln, .1 + ln + .30, f - .05)); w = .030 + .014 * (k % 2)
+            add(Loft([(*b, w, .014, .014), (*(b + (e - b) * .82), w * .80, .011, .011), (*(b + (e - b) * .93), w * .52, .008, .008), (*e, .003, .003, .003)]), .004)
+        for y, r in ((.62, .030), (1.10, .026), (1.46, .022)):                                             # bands that hold them
+            add(Rod((-.70, y - .02, -.655), (0, y + .02, -.620), r), .01); add(Rod((0, y + .02, -.620), (.70, y - .02, -.655), r), .01)
+    cast("swords", (-1.15, .0, -.84), (1.15, 2.30, -.55), h * .9, swords)
+    hx, hf = .640, .250
+    def hammer(add):
+        add(Rod((hx, .15, hf), (hx, 1.130, hf - .03), .030, .025), .004); add(Ball((hx, 1.140, hf - .03), (.048, .034, .048)), .004)
+        for y in (.50, .56, .88, .94): add(Rod((hx, y, hf - .012), (hx, y + .022, hf - .012), .037), .003)
+    cast("hammer", (.46, -.05, .0), (.82, 1.22, .50), h, hammer, [((hx, .105, hf), (.115, .125, .190), .014), ((hx, .105, hf), (.128, .035, .203), .014)])
+    seat = [((0, .30, -.45), (.52, .32, .16), .014)]
+    for s in (-1, 1): seat += [((s * .545, .36, -.30), (.055, .400, .330), .014), ((s * .545, .775, -.27), (.078, .030, .380), .014)]
+    cast("seat", (-.70, -.05, -.72), (.70, .86, .16), h * 1.3, None, seat)
+    cast("steps", (-1.32, -.36, -1.30), (1.32, .04, 1.26), h * 1.6, None, [((0, y, -.02), (w, .055, d), .010) for y, w, d in ((-.045, .88, .84), (-.150, 1.06, 1.02), (-.255, 1.26, 1.22))])
+    return out
+
+
+def forge_king():
+    """Stonehorn: the smith king, horned, on a throne of swords. His beard is molten metal (monument.gdshader `molten`).
+    (Moses, cast in bronze after Michelangelo at Augustana University, scanned by Jerry Fisher.)"""
+    P, I = stand("0285f6b21ed545918511f4ee0fcd40ff", .078)
+    return done(*join((P, I), *king_iron()))
+
+
+def icicles(P, I, count, seed, least, most, thick=.055, where=None, face=-.55):
+    """Ice hanging from whatever looks down: cones of seven sides, a little crooked, in clusters."""
+    a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]; n = np.cross(b - a, c - a); area = np.linalg.norm(n, axis=1); n /= area[:, None] + 1e-12
+    mid = (a + b + c) / 3; w = area * (n[:, 1] < face)
+    if where is not None: w = w * where(mid)
+    rng = np.random.default_rng(seed); at = mid[rng.choice(len(mid), count, p=w / w.sum())]; out = []
+    for k, q in enumerate(at):
+        long = rng.uniform(least, most) * (.35 + .65 * rng.random() ** 2); r = long * thick * rng.uniform(.8, 1.3) + .004; sway = rng.uniform(-.05, .05, 2) * long
+        rings = [(0., 1.25), (.10, .95), (.35, .70), (.65, .42), (.90, .16)]; th = np.arange(7) / 7 * 2 * np.pi
+        V = np.concatenate([np.stack([q[0] + sway[0] * t + np.cos(th) * r * g, np.full(7, q[1] + .02 - long * t), q[2] + sway[1] * t + np.sin(th) * r * g], 1) for t, g in rings] + [[[q[0] + sway[0], q[1] + .02 - long, q[2] + sway[1]]]])
+        J = [(i * 7 + j, i * 7 + (j + 1) % 7, i * 7 + 7 + j) for i in range(4) for j in range(7)] + [(i * 7 + (j + 1) % 7, i * 7 + 7 + (j + 1) % 7, i * 7 + 7 + j) for i in range(4) for j in range(7)] + [(28 + j, 28 + (j + 1) % 7, 35) for j in range(7)]
+        out.append((V, np.array(J)))
+    return join(*out)
+
+
+def frost_mammoth():
+    """Frostpeak: a mammoth's bones, tall as a hill, standing where it froze; the trail goes between its legs. Ice hangs from every rib.
+    (Woolly mammoth, Smithsonian Institution, CC0.)"""
+    P, I = stand("229976b3db4646b39c44e57a7e3d8744", .0, tall=2.0)
+    return done(*join((P, I), icicles(P, I, 420, 4, .05, .30, .055, lambda m: m[:, 1] > .42)))
+
+
+def moss_troll():
+    """Deepwood: a troll as tall as the oaks, stooped, feeling its way toward the light. Moss and roots hang from it like a torn coat.
+    (Trold der vejrer kristenblod, N. H. Jacobsen 1896, scanned by Rigsters.)"""
+    P, I = stand("beadbdd81d454c02b8876230f6665f06", .372)
+    hips = lambda m: ss(.80, .86, m[:, 1]) * ss(1.12, 1.02, m[:, 1]) * (np.abs(m[:, 0] - np.median(m[(m[:, 1] > .85) & (m[:, 1] < 1.05), 0])) < .30)
+    all_over = lambda m: ss(.55, .8, m[:, 1]) * ss(1.80, 1.70, m[:, 1]) * ~((m[:, 1] > 1.40) & (m[:, 0] > -.66) & (m[:, 0] < -.18))      # its face stays bare
+    return done(*join((P, I), icicles(P, I, 340, 7, .10, .42, .045, hips, face=-.05), icicles(P, I, 420, 8, .06, .36, .035, all_over)))
+
+
+ALL = {"moss_troll": (moss_troll, 170000, 3000), "frost_mammoth": (frost_mammoth, 160000, 4000), "forge_king": (forge_king, 150000, 2600), "weeper": (weeper, 150000, 2600)}
+if __name__ == "__main__":
+    sys.path.insert(0, '/tmp'); import glb
+    from PIL import Image
+    P, N, I, cav = ALL[sys.argv[1]][0](); print(len(P), len(I), P.min(0), P.max(0))
+    S = [glb.shot(P, I, yaw=y, W=620, H=800) for y in (0, .8)]; W = Image.new('L', (1240, 800)); [W.paste(s, (620 * k, 0)) for k, s in enumerate(S)]; W.save(sys.argv[2])
