@@ -78,14 +78,15 @@ SPIKES = [
     ((72., -12., 32.), (47., 25., 48.), 9., .65, .9),
 ]
 
+KIND = []                                    # what each splinter is (shards.py)
 def _splinters():
     """Every giant is a sheaf of slabs split off one another, one longer than the next; small ones bristle round the rim."""
-    r = np.random.default_rng(77); made = []
+    r = np.random.default_rng(77); made = []; KIND.clear()
     for a, b, th, flat, cut in SPIKES:
         th = th * .88      # slim: the dark stands between them
         a, b = np.array(a), np.array(b); ax = b - a; L = np.linalg.norm(ax); ax = ax / L
         v = np.cross(ax, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, ax)
-        made.append((a, ax, L, th * .7, th * flat * .7, cut, r.uniform(-.25, .25)))
+        made.append((a, ax, L, th * .7, th * flat * .7, cut, r.uniform(-.25, .25))); KIND.extend(['giant'] + ['sheaf'] * 8)
         for j in range(8):
             off = v * th * r.uniform(-.95, .95) + u * th * flat * r.uniform(-.8, .6)
             q = ax + (v * r.normal(0, .07) + u * r.normal(0, .06)) - off / L * .5
@@ -98,7 +99,7 @@ def _splinters():
         up = np.interp(y, [0, 40, 70, 130], [.9, .25, -.35, -1.2]) + r.normal(0, .3)
         q = np.array([-side, up, r.uniform(.05, .7)]); q /= np.linalg.norm(q)
         th = r.uniform(1.8, 5.2)
-        made.append((a, q, th * r.uniform(3.6, 5.8), th, th * r.uniform(.4, .75), 1. if r.random() < .6 else r.uniform(.5, .8), r.uniform(-.4, .4)))
+        made.append((a, q, th * r.uniform(3.6, 5.8), th, th * r.uniform(.4, .75), 1. if r.random() < .6 else r.uniform(.5, .8), r.uniform(-.4, .4))); KIND.append('small')
     # Where a giant leaves the Wall the rock round it is cracked into slabs that lean the way it points.
     for a, b, th, flat, cut in SPIKES[:8]:
         a, b = np.array(a), np.array(b); ax = (b - a) / np.linalg.norm(b - a)
@@ -106,7 +107,7 @@ def _splinters():
             up = np.array([0., 1. if j % 2 else -1., 0.])
             q = ax * r.uniform(.5, 1.0) + up * r.uniform(.5, 1.1) + np.array([0., 0., r.uniform(.05, .35)]); q /= np.linalg.norm(q)
             L = r.uniform(17., 30.); w = r.uniform(5.6, 8.0)
-            made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5)))
+            made.append((a + ax * r.uniform(-4., 10.) + up * th * r.uniform(.3, .9) + np.array([0., 0., r.uniform(-4., 3.)]), q, L, w, w * r.uniform(.4, .6), 1. if r.random() < .5 else r.uniform(.6, .8), r.uniform(-.5, .5))); KIND.append('root')
     # Low down, on both sides of the way in, they stand up out of the ground like broken teeth.
     for j in range(84):                      # (in tufts of six, one tall, the rest leaning away from it)
         side = 1 if (j // 6) % 2 else -1
@@ -115,7 +116,7 @@ def _splinters():
         a = hub + (0. if tall else 1.) * np.array([np.cos(turn) * 4.5, r.uniform(-3., 0.), np.sin(turn) * 4.5])
         q = np.array([-side * .3 + (0. if tall else .55) * np.cos(turn), 1., .15 + (0. if tall else .5) * np.sin(turn)]); q /= np.linalg.norm(q)
         th = r.uniform(3.0, 4.4) + 1.0 * far if tall else r.uniform(1.7, 2.8)
-        made.append((a, q, 9. + th * r.uniform(3.6, 5.6), th * .85, th * r.uniform(.4, .6), 1., r.uniform(-.6, .6)))
+        made.append((a, q, 9. + th * r.uniform(3.6, 5.6), th * .85, th * r.uniform(.4, .6), 1., r.uniform(-.6, .6))); KIND.append('tooth')
     return made
 
 def _rows():
@@ -141,43 +142,4 @@ SPLINTERS = _splinters()
 FIRST = len(SPLINTERS)
 ROWS, SHINE = _rows()
 SPLINTERS += ROWS
-
-def rows_light(pos):
-    """How much light the second and third row catch, at points: 0 where there is none of them."""
-    best = np.zeros(len(pos))
-    for (a, ax, L, th, fl, cut, turn), shine in zip(ROWS, SHINE):
-        p = pos - a; t = p @ ax
-        off = np.linalg.norm(p - t[:, None] * ax, axis=1)
-        t = t / L
-        best = np.maximum(best, shine * ((t > .05) & (t < 1.06) & (off < th * 1.45 * np.maximum(1 - t, 0) ** .72 + 1.3)) * (.35 + .65 * ss(.15, .7, t)))
-    return best
-
-def spikes(x, y, d, near=5.):
-    best = np.full(x.shape, 99.)
-    lo = np.array([x.min(), y.min(), d.min()]) - near; hi = np.array([x.max(), y.max(), d.max()]) + near
-    for k, (a, ax, L, th, fl, cut, turn) in enumerate(SPLINTERS):
-        b = a + ax * L; m0 = np.minimum(a, b) - th; m1 = np.maximum(a, b) + th
-        if (m1 < lo).any() or (m0 > hi).any(): continue
-        X, Y, Z = x[:, 0, 0], y[0, :, 0], d[0, 0, :]
-        sl = tuple(slice(np.searchsorted(g, m0[e] - near), np.searchsorted(g, m1[e] + near)) for e, g in enumerate((X, Y, Z)))
-        if min(t.stop - t.start for t in sl) <= 0: continue
-        p = np.stack([x[sl] - a[0], y[sl] - a[1], d[sl] - a[2]], -1)
-        v = np.cross(ax, [0, 0, 1.]); v /= np.linalg.norm(v); u = np.cross(v, ax)
-        v, u = v * np.cos(turn) + u * np.sin(turn), u * np.cos(turn) - v * np.sin(turn)
-        t = p @ ax / L; q, w = p @ v, p @ u
-        thin = np.maximum(1 - t, 0) ** .72
-        # flat faces that meet in edges; the tip lies at one side, as a split stone's does
-        q = q - th * .4 * t * (1 if k % 2 else -1)
-        notch = .045 * th * (rnd(np.floor(t * L / (th * 1.5) + rnd(k, 5)) + k * 17., 33) - .3) * np.minimum(thin * 1.6, 1.)      # broken across, step by step
-        # Split along its length like slate: plate lies on plate, each broken off at its own place, each a little askew.
-        lay = np.floor(w / (fl * .42) + .5); lath = np.floor(q / (th * .62) + .5 + .22 * lay)
-        n = k * 13. + lay * 7. + lath * 31.
-        if th < 5.5: lay = lath = np.zeros(t.shape)      # (small ones are one piece)
-        far = np.where((lay == 0) & (lath == 0), 1.2, .38 + .6 * rnd(n, 41))
-        thin = np.where(t < far, thin, 0.) * np.where((lay == 0) & (lath == 0), 1., .86 + .26 * rnd(n, 42))
-        o = np.maximum(np.abs(q) - th * thin + notch, np.abs(w) - fl * thin + notch * .6)
-        o = np.maximum(o, (np.abs(q) * .7 + np.abs(w) * .7) - (th + fl) * .7 * thin * .86)
-        o = np.maximum(o * .9, (t - cut) * L * .8 + (q * .5 + w * .35) * (cut < 1))
-        o = np.maximum(o, -(t + .1) * L)
-        best[sl] = np.minimum(best[sl], o)
-    return best
+KIND += ['row'] * len(ROWS)

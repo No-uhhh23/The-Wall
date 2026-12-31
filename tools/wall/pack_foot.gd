@@ -10,6 +10,10 @@ const SOLID_TOP := 15.0      # what somebody could bump into or climb on; over t
 func _initialize() -> void:
 	var dir := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(OUT)
+	if OS.get_cmdline_user_args().has("shards"):
+		_shards(dir)
+		OS.kill(OS.get_process_id())
+		return
 	var all := 0
 	var wing := OS.get_cmdline_user_args().size() > 1      # any second word: the wings
 	var low := 20 if wing else 8
@@ -59,6 +63,41 @@ func _initialize() -> void:
 		print(k, ": ", t, " triangles, coarser ones ", range(im.get_surface_lod_count(0)).map(func(i: int) -> int: return im.get_surface_lod_indices(0, i).size() / 3))
 	print("packed ", all)
 	OS.kill(OS.get_process_id())
+
+
+## The splinters of the great maw (tools/wall/shards.py): hard slabs, no coarser steps (those would round them off).
+func _shards(dir: String) -> void:
+	for k in 2:
+		var f := FileAccess.open(dir.path_join("shard_%d.bin" % k), FileAccess.READ)
+		var n := f.get_32()
+		var t := f.get_32()
+		var h := f.get_32()
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = f.get_buffer(n * 12).to_vector3_array()
+		a[Mesh.ARRAY_NORMAL] = f.get_buffer(n * 12).to_vector3_array()
+		a[Mesh.ARRAY_COLOR] = f.get_buffer(n * 16).to_color_array()
+		a[Mesh.ARRAY_TEX_UV] = f.get_buffer(n * 8).to_vector2_array()
+		a[Mesh.ARRAY_INDEX] = f.get_buffer(t * 12).to_int32_array()
+		var hull := f.get_buffer(h * 36).to_vector3_array()
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		var strips := {}
+		for q in h:
+			var s := floori((hull[q * 3].x + hull[q * 3 + 1].x + hull[q * 3 + 2].x) / 72.0)
+			if not strips.has(s):
+				strips[s] = PackedVector3Array()
+			strips[s].append_array([hull[q * 3], hull[q * 3 + 1], hull[q * 3 + 2]])
+		mesh.set_meta("solid", strips.keys().map(func(s: int) -> Array: return [s * 24.0 + 12.0, strips[s]]))
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
+		b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+		var shade := ArrayMesh.new()
+		shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		mesh.set_meta("shade", shade)
+		ResourceSaver.save(mesh, OUT + "shard_%d.res" % k, ResourceSaver.FLAG_COMPRESS)
+		print("packed shards ", t)
 
 
 ## What casts its shadow: the coarser step with about an eighth of the triangles, nothing but its shape,
