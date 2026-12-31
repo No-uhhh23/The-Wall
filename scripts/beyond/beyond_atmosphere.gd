@@ -23,7 +23,7 @@ const MOODS := {
 	B.VALE: {"fog": Color(0.50, 0.64, 0.86), "density": 0.00032, "horizon": Color(0.98, 0.82, 0.62),
 		"sun": Color(1.0, 0.90, 0.72), "sun_energy": 1.6, "ambient": 0.52, "fx": {"pollen": 0.6}},
 	B.DEEPWOOD: {"fog": Color(0.15, 0.30, 0.36), "density": 0.0016, "horizon": Color(0.66, 0.74, 0.56),
-		"sun": Color(1.00, 0.92, 0.66), "sun_energy": 1.35, "ambient": 0.5, "fx": {"fireflies": 0.7, "pollen": 0.3}},
+		"sun": Color(1.00, 0.92, 0.66), "sun_energy": 1.35, "ambient": 0.64, "fx": {"fireflies": 0.7, "pollen": 0.3}},
 	B.FROSTPEAKS: {"fog": Color(0.52, 0.70, 0.96), "density": 0.0006, "horizon": Color(1.00, 0.86, 0.78),
 		"sun": Color(0.80, 0.93, 1.16), "sun_energy": 1.7, "ambient": 0.42, "fx": {"snow": 1.0}},
 	B.BADLANDS: {"fog": Color(0.88, 0.64, 0.46), "density": 0.00045, "horizon": Color(0.95, 0.84, 0.70),
@@ -35,7 +35,7 @@ const MOODS := {
 	B.SHIMMER: {"fog": Color(0.33, 0.45, 0.70), "density": 0.0013, "horizon": Color(0.86, 0.74, 0.74),
 		"sun": Color(1.0, 0.92, 0.82), "sun_energy": 1.75, "ambient": 0.24, "fx": {"motes": 1.0}, "moonlit": 0.42},
 	B.HIGHLANDS: {"fog": Color(0.44, 0.49, 0.56), "density": 0.0009, "horizon": Color(0.98, 0.72, 0.46),
-		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.4, "fx": {"pollen": 0.25}, "moonlit": 0.45},
+		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.4, "ambient": 0.55, "fx": {"pollen": 0.25}, "moonlit": 0.45},
 	# North of the Hushback Mountains.
 	B.EVERFALL: {"fog": Color(0.80, 0.74, 0.74), "density": 0.0008, "horizon": Color(0.92, 0.82, 0.74),      # the air is cooler than the leaves, or it is all one orange
 		"sun": Color(1.0, 0.86, 0.66), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}, "moonlit": 1.35},

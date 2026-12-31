@@ -359,7 +359,7 @@ static func footing(gen: BeyondWorldGen) -> PackedVector2Array:
 const GIANTS: Array[String] = ["wonder_forge_king", "wonder_frost_mammoth", "wonder_moss_troll", "wonder_fire_horse", "wonder_sand_lion", "wonder_sleeper", "wonder_fen_toad"]
 
 ## How far to the traveller's right it stands on arriving (radians; below 0: to the left).
-const ASIDE := {"wonder_sleeper": 0.07, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.32, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.30, "wonder_frost_mammoth": 0.18}
+const ASIDE := {"wonder_sleeper": 0.07, "wonder_forge_king": -0.17, "wonder_moss_troll": 0.19, "wonder_fire_horse": 0.41, "wonder_sand_lion": 0.17, "wonder_fen_toad": 0.30, "wonder_frost_mammoth": 0.18}
 
 static func first_look(spawn: StringName) -> float:
 	return 0.065 if spawn == &"glasswind_steppe" else 0.12
@@ -759,7 +759,7 @@ func _gleam(at: Vector3, size: float, colour: Color, strength: float, mist := fa
 ## What lives in the other giants: [where (its own units, front -z), how wide, colour, strength, mist?], and lamps [where, reach, colour, by day].
 const INNER := {
 	"wonder_fen_toad": [[[Vector3(-0.07, 0.39, -1.02), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.41, 0.40, -1.00), 0.15, Color(1.0, 0.72, 0.20), 0.40, false], [Vector3(0.10, 0.02, -0.80), 0.55, Color(0.80, 1.0, 0.30), 0.07, true], [Vector3(0.0, -0.05, -1.3), 1.0, Color(0.60, 0.85, 0.32), 0.14, true]],
-		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.75, 0.75, -1.75), 1.4, Color(1.0, 0.84, 0.50), 9.0]], Color(1.0, 0.84, 0.50), 34.0],
+		[[Vector3(0.12, 0.0, -0.75), 0.9, Color(0.75, 1.0, 0.30), 2.4], [Vector3(0.75, 0.75, -1.75), 1.5, Color(1.0, 0.86, 0.56), 16.0]], Color(1.0, 0.84, 0.50), 34.0],
 	"wonder_moss_troll": [[[Vector3(-0.568, 1.552, -0.100), 0.055, Color(0.72, 1.0, 0.30), 1.9, false], [Vector3(-0.492, 1.616, -0.290), 0.040, Color(0.72, 1.0, 0.30), 1.6, false], [Vector3(0.0, 0.35, 0.0), 1.4, Color(0.35, 0.75, 0.42), 0.20, true], [Vector3(-0.3, 1.2, 1.5), 1.6, Color(0.95, 0.92, 0.66), 0.22, false]],
 		[[Vector3(-0.85, 1.35, -0.55), 1.1, Color(0.55, 0.95, 0.45), 3.5], [Vector3(0.1, 0.35, -0.7), 1.4, Color(0.30, 0.75, 0.55), 3.0]], Color(1.0, 0.80, 0.52), 24.0],
 	"wonder_fire_horse": [[[Vector3(0.251, 1.714, 0.335), 0.040, Color(1.0, 0.62, 0.20), 1.8, false], [Vector3(0.36, 1.46, 0.33), 0.07, Color(1.0, 0.42, 0.12), 0.5, false], [Vector3(0.0, 0.12, 0.0), 1.1, Color(1.0, 0.34, 0.08), 0.45, true], [Vector3(0.1, 0.9, 1.6), 2.1, Color(1.0, 0.76, 0.56), 0.42, false]],

@@ -230,8 +230,8 @@ void fragment() {
 			}
 		}
 		float blotch = smoothstep(0.50, 0.64, sn_noise(v_m.xz * 3.4 + v_m.y * 2.1) * 0.75 + fine * 0.25);
-		c *= mix(1.0, (0.62 + 1.1 * wart) * (1.0 - 0.45 * blotch), throat);
-		c = mix(c, vec3(0.62, 0.52, 0.27), smoothstep(0.55, 0.95, wart) * 0.45 * throat);
+		c *= mix(1.0, (0.95 + 1.4 * wart) * (1.0 - 0.40 * blotch), throat);
+		c = mix(c, vec3(0.62, 0.52, 0.27), smoothstep(0.45, 0.9, wart) * 0.65 * throat);
 		rough = mix(rough, 0.42, throat * (1.0 - wart) * 0.7);
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);

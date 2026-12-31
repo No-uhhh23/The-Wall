@@ -428,7 +428,9 @@ void fragment() {
 		const vec2 lay = vec2(0.60, 0.80);
 		float ph = dot(p.xz, lay) * 11.0 + nb.r * 70.0 + nm.r * 26.0 + nf.r * 3.0;
 		g.n = normalize(g.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.60 * comb * smoothstep(0.90, 0.98, wn.y));
-		g.albedo = mix(g.albedo, vec3(0.64, 0.40, 0.23), comb * 0.72) * (1.0 + sin(ph) * 0.22 * comb);
+		g.albedo = mix(g.albedo, vec3(0.66, 0.40, 0.21), 0.30 * wa.w * (1.0 - rockiness));
+		g.albedo = mix(g.albedo, vec3(0.70, 0.43, 0.23), comb * 0.75) * (1.0 + sin(ph) * 0.22 * comb);
+		g.albedo = mix(g.albedo, vec3(1.0, 0.68, 0.36), smoothstep(0.25, 1.0, sin(ph)) * comb * 0.45);      // the low sun on every crest
 	}
 
 	// Shore sand.
@@ -678,7 +680,7 @@ void fragment() {
 			if (wb.y > 0.05) {      // the Ashen lands: along it the ground has split, and one follows the fire
 				float vein_ = abs(aside_ + (nm.g - 0.5) * 7.0 + (nf.r - 0.5) * 1.3);
 				float fork = abs(aside_ * 0.6 - 2.2 + (nm.b - 0.5) * 9.0 + (nf.g - 0.5) * 1.1);
-				way_fire = max(way_fire, max(smoothstep(0.62, 0.12, vein_), 0.8 * smoothstep(0.30, 0.05, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
+				way_fire = max(way_fire, max(smoothstep(0.50, 0.10, vein_), 0.8 * smoothstep(0.30, 0.05, fork)) * wb.y * smoothstep(9.0, 5.0, abs(aside_)));
 			}
 		}
 		if (laid > 0.01) {      // before the first gate somebody paved it, long ago: worn stones, half of them sunk, moss between
