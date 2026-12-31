@@ -167,7 +167,7 @@ const OWN := {
 		["wonder_link", 30.9, -12.0, 5.0, 100.0, Vector2(8, 52), 0.0, 1.0, true],
 		["wonder_link", 34.0, -11.0, 5.0, 14.0, Vector2(66, -6), 0.0, 1.0, true]],
 	# A mammoth's bones, tall as a hill, stand in the gorge where it froze. Something still burns cold between its ribs, and the trail goes under it.
-	&"frostpeak_ledge": [["wonder_frost_mammoth", 126.0, 10.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
+	&"frostpeak_ledge": [["wonder_frost_mammoth", 142.0, 6.0, 56.0, 38.0, Vector2(0, 0), 0.0, -50.0, true],
 		["giant_hand", 430.0, 150.0, 62.0, -30.0, Vector2(6, -8), 0.10, -20.0, true],      # a hand of ice reaches out of the far snow
 		["rim_fang", 96.0, -74.0, 1.3, 40.0, Vector2(3, 5), 0.0, -6.0, true],
 		["rim_buttress", 176.0, 104.0, 1.7, 60.0, Vector2(2, 3), 0.0, -34.0, true],
@@ -1119,14 +1119,14 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
 	for sheet: Array in [[0.0, 0.62, 0.0, 0.02, -0.345, 0.055, 1.205, 0.0], [0.55, 0.46, 0.3, 0.02, -0.350, 0.080, 1.190, 0.0], [-0.5, 0.40, 0.6, 0.02, -0.340, 0.030, 1.195, 0.0], [0.0, 1.05, 0.45, 0.78, -0.350, 0.055, 1.225, 1.0],
-			[0.3, 0.30, 0.8, 0.02, -0.440, -0.412, 0.850, 0.0], [-0.9, 0.24, 0.15, 0.02, -0.440, -0.405, 0.860, 0.0]]:
+			[-0.12, 0.34, 0.8, 0.02, -0.440, -0.410, 0.850, 0.0]]:
 		for k in 13:
 			var f := k / 12.0
 			var mid := Vector3(sheet[5], lerpf(sheet[6], sheet[3], f * (0.55 + 0.45 * f)), float(sheet[4]) - 0.03 * f)
 			for s: float in [-1.0, 1.0]:
 				st.set_uv(Vector2(s * 0.5 + 0.5, f))
 				st.set_uv2(Vector2(sheet[2], sheet[7]))
-				st.add_vertex(she * (mid + Vector3(cos(sheet[0]), 0, sin(sheet[0])) * s * (0.088 + 0.035 * f) * float(sheet[1])))
+				st.add_vertex(she * (mid + Vector3(cos(sheet[0]), 0, sin(sheet[0])) * s * (0.066 + 0.115 * pow(f, 1.4)) * float(sheet[1])))
 			if k > 0:
 				for at: int in [n, n + 1, n + 2, n + 1, n + 3, n + 2]:
 					st.add_index(at)
@@ -1175,10 +1175,10 @@ func _pour_river(pieces: Array, gen: BeyondWorldGen) -> void:
 	add_child(warm)
 	_by_hour.append([warm, 0.35, 0.10])
 	# Where it lands it goes up in mist, and lies on the water.
-	for q: Array in [[0.0, 0.05, -0.70, 0.36, 0.45], [-0.24, 0.02, -0.60, 0.28, 0.30], [0.26, 0.02, -0.62, 0.28, 0.30], [0.0, 0.10, -0.62, 0.22, 0.34], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
+	for q: Array in [[0.0, 0.03, -0.70, 0.30, 0.36], [-0.24, 0.0, -0.60, 0.24, 0.22], [0.26, 0.0, -0.62, 0.24, 0.22], [0.0, 0.06, -0.62, 0.20, 0.28], [-0.5, 0.03, -0.5, 0.34, 0.16], [0.52, 0.03, -0.48, 0.34, 0.16]]:
 		_gleam(she * Vector3(q[0], q[1], q[2]), size * float(q[3]), COLOUR, q[4], true)
 	# What it lights: her from below, the ground about her, the edge of her veil from behind.
-	for l: Array in [[Vector3(0, 0.16, -0.85), 1.1, 6.0, COLOUR], [Vector3(0.05, 1.22, -0.58), 0.55, 3.0, COLOUR], [Vector3(-0.38, 0.80, -0.75), 0.6, 2.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
+	for l: Array in [[Vector3(0, 0.16, -0.85), 1.0, 3.6, COLOUR], [Vector3(0.05, 1.22, -0.58), 0.55, 3.0, COLOUR], [Vector3(-0.38, 0.80, -0.75), 0.6, 2.0, COLOUR], [Vector3(0.1, 1.95, 0.62), 1.3, 8.0, Color(1.0, 0.72, 0.90)]]:
 		var lamp := OmniLight3D.new()
 		lamp.position = she * (l[0] as Vector3)
 		lamp.omni_range = float(l[1]) * size
@@ -1862,6 +1862,7 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 	rng.seed = hash(spawn)
 	var lots: Array[Array] = [[], [], []]
 	var d := 0.0
+	var straight := [on, over, run]
 	var paved := Curve2D.new()      # before the first gate: from the foot of the stair, between the lanterns, down to the water
 	if spawn == &"glasswind_steppe":
 		var face := Basis(Vector3.UP, float(gen.arrivals[spawn][1]))
@@ -1890,10 +1891,10 @@ func _lay_way(pieces: Array, region: String, gen: BeyondWorldGen, spawn: StringN
 			var size := rng.randf_range(0.8, 1.35)
 			var b := Basis(side, up, side.cross(up)) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, 1.15, size * rng.randf_range(0.8, 1.1)))
 			lots[rng.randi() % 3].append(Transform3D(b, Vector3(q.x, gen.drawn_height_at(q.x, q.y) - (0.05 if kept else 0.135), q.y)))      # the shader lifts every stone 11 cm
-	_strew(MARKERS.get(region, []), from, on, over, run, region, gen, rng)
+	_strew(MARKERS.get(region, []), from, straight[0], straight[1], straight[2], region, gen, rng)
 	var st: Dictionary = ShaftGate.STYLES[region]
 	var m: ShaderMaterial = WallwoodTrails._stone_material().duplicate()
-	m.set_shader_parameter("stone", Color(0.15, 0.135, 0.13) if region == "ashen" else (st.stone as Color).darkened(0.62 if region == "frost" else 0.15 if spawn == &"glasswind_steppe" else 0.6))      # trodden, earth in every pore
+	m.set_shader_parameter("stone", Color(0.15, 0.135, 0.13) if region == "ashen" else (st.stone as Color).darkened(0.62 if region == "frost" else 0.66 if spawn == &"glasswind_steppe" else 0.6))      # trodden, earth in every pore
 	m.set_shader_parameter("joint", st.groove)
 	m.set_shader_parameter("moss_color", st.get("moss_color", Color(0.33, 0.44, 0.2)))
 	for k: String in ["moss", "cover_color", "cover"]:
@@ -1957,7 +1958,7 @@ func _strew(what: Array, from: Vector2, on: Vector2, over: Vector2, run: float, 
 	for i in int(what[3]):
 		var side := 1.0 if i % 2 == 0 else -1.0
 		var d := lerpf(5.0, run + 4.0, (i + rng.randf()) / float(what[3]))
-		var q := from + on * d + over * side * (4.0 + 11.0 * pow(rng.randf(), 1.6) + sin(d * 0.075) * 5.0 * side * 0.6)
+		var q := from + on * d + over * side * ((8.0 if region == "sunscar" else 4.0) + 11.0 * pow(rng.randf(), 1.6) + sin(d * 0.075) * 5.0 * side * 0.6)
 		if Trails.near_trail(q.x, q.y, 1.5):
 			continue
 		var l: Vector3 = Basis(Vector3.UP, float(gen.arrivals[&"glasswind_steppe"][1])).inverse() * (Vector3(q.x, 0, q.y) - (gen.arrivals[&"glasswind_steppe"][0] as Vector3) * Vector3(1, 0, 1))

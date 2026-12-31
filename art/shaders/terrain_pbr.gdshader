@@ -406,7 +406,7 @@ void fragment() {
 		const vec2 lay = vec2(0.60, 0.80);
 		float ph = dot(p.xz, lay) * 11.0 + nb.r * 70.0 + nm.r * 26.0 + nf.r * 3.0;
 		g.n = normalize(g.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.60 * comb * smoothstep(0.90, 0.98, wn.y));
-		g.albedo = mix(g.albedo, vec3(0.52, 0.27, 0.13), comb * 0.55) * (1.0 + sin(ph) * 0.22 * comb);
+		g.albedo = mix(g.albedo, vec3(0.64, 0.40, 0.23), comb * 0.72) * (1.0 + sin(ph) * 0.22 * comb);
 	}
 
 	// Shore sand.
@@ -574,6 +574,18 @@ void fragment() {
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
+		// Frostpeaks: the wind has cut the snow into long low ridges, sharp on one side.
+		float drift_ = wa.z * snow * smoothstep(0.88, 0.97, up) * (1.0 - smoothstep(40.0, 150.0, dist));
+		if (drift_ > 0.01) {
+			const vec2 lay = vec2(0.80, 0.60);
+			float ph = dot(p.xz, lay) * 1.7 + nb.r * 34.0 + nm.r * 15.0 + nf.r * 0.9;
+			float saw = fract(ph / 6.2832);
+			float ridge = smoothstep(0.0, 0.80, saw) * smoothstep(1.0, 0.86, saw);
+			float lee = smoothstep(0.80, 0.90, saw) * smoothstep(1.0, 0.92, saw);
+			float broken = smoothstep(0.35, 0.60, nm.b * 0.6 + nf.g * 0.4);
+			result.n = normalize(result.n + vec3(lay.x, 0.0, lay.y) * (lee * 1.1 - 0.16 * ridge) * drift_ * broken);
+			result.albedo *= 1.0 - (0.30 * lee - 0.05 * ridge) * drift_ * broken * vec3(1.0, 0.72, 0.42);
+		}
 		// Frostpeaks: the wind has swept the snow off old ice, blue and split deep down.
 		float ice = wa.z * snow * smoothstep(0.90, 0.97, up) * smoothstep(0.55, 0.64, nm.g * 0.42 + nb.r * 0.48 + nf.g * 0.10 + (nf.b - 0.5) * 0.10) * (1.0 - smoothstep(150.0, 360.0, dist));
 		if (ice > 0.01) {

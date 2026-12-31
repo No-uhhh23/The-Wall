@@ -74,7 +74,7 @@ void fragment() {
 	vec2 ly = dFdy(p) / 2.6;
 	vec3 scan = clamp(textureGrad(rock_paint, vec3(lies, 0.0), lx, ly).rgb / vec3(0.137, 0.107, 0.088), vec3(0.2), vec3(2.2));
 	vec3 chips = textureGrad(rock_paint, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).rgb / vec3(0.227, 0.199, 0.181);
-	stone *= pow(scan, vec3(1.25)) * mix(vec3(1.0), chips, 0.6);
+	stone *= mix(vec3(1.0), scan, 0.75) * mix(vec3(1.0), chips, 0.6);
 	vec2 rough_ = (textureGrad(rock_relief, vec3(lies, 0.0), lx, ly).xy - 0.5) * vec2(2.0, -2.0) + 0.6 * (textureGrad(rock_relief, vec3(lies * 2.7, 1.0), lx * 2.7, ly * 2.7).xy - 0.5) * vec2(2.0, -2.0);
 	stone *= 0.30 + 0.70 * smoothstep(-0.010, 0.045, h);      // dark in every cut and joint
 	stone = mix(stone, vec3(0.36, 0.38, 0.38), smoothstep(0.60, 0.70, sn_fbm(p * 3.1 + 9.0) + (sn_noise(p * 17.0) - 0.5) * 0.18) * 0.38);      // lichen
@@ -85,8 +85,8 @@ void fragment() {
 	float broken = mix(0.16, 1.0, smoothstep(0.42, 0.95, sn_noise(p * 1.3 + 4.0) + 0.35 * sn_noise(p * 5.0)));      // it has not all stayed lit
 	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 - length(p) * 1.4);
 	ALBEDO = mix(stone, vec3(0.018, 0.02, 0.03), wet * 0.85);
-	ROUGHNESS = mix(mix(0.85, 0.55, smoothstep(0.42, 0.515, pool)), 0.05, wet);
-	SPECULAR = mix(0.35, 0.8, wet);
+	ROUGHNESS = mix(mix(0.95, 0.62, smoothstep(0.45, 0.515, pool)), 0.05, wet);
+	SPECULAR = mix(0.12, 0.8, wet);
 	EMISSION = colour * (cut * cut + 0.10 * smoothstep(1.4, 0.0, abs(length(p - vec2(-1.44, 2.20)) - 1.78))) * broken * pulse * strength * step(-0.45, at.y);
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	if (she.w > 0.0 && wet > 0.01) {
@@ -106,7 +106,7 @@ void fragment() {
 		float fresnel = 0.08 + 0.92 * pow(1.0 - max(dot(-view, vec3(0.0, 1.0, 0.0)), 0.0), 3.0);
 		EMISSION += (mix(vec3(0.44, 0.36, 0.40), vec3(0.16, 0.18, 0.28), smoothstep(1.4, 0.2, y)) * body + colour * pour * 2.2) * fresnel * wet * smoothstep(0.15, 0.6, wet) * 0.8;
 	}
-	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.9 * (1.0 - wet);
+	vec3 lean = vec3(-slope.x, 0.0, slope.y) * 0.9 + vec3(rough_.x, 0.0, -rough_.y) * 0.5 * (1.0 - wet);
 	float level = step(0.6, dot(NORMAL, up));
 	vec3 flat_ = normalize(mix(NORMAL, up, 0.55 * level) + (VIEW_MATRIX * MODEL_MATRIX * vec4(lean, 0.0)).xyz * level);
 	vec3 rippled = up + 0.012 * (VIEW_MATRIX * vec4(sin(p.x * 7.0 + p.y * 3.0 + TIME), 0.0, sin(p.y * 8.0 - TIME * 1.2), 0.0)).xyz;

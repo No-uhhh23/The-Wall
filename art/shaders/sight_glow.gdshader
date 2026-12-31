@@ -32,8 +32,8 @@ void fragment() {
 		float thread = sn_noise(vec2(r * 16.0 + swirl * 5.0, 3.0)) * sn_noise(vec2(cos(th + r * 3.0 - TIME * 0.02), sin(th + r * 3.0 - TIME * 0.02)) * 4.0);
 		a = (0.05 + 2.6 * exp(-(1.0 - r) * 14.0) + 1.0 * exp(-(1.0 - r) * 4.5) + 0.22 * thread * smoothstep(0.1, 0.8, r) + 0.08 * fine * r) * smoothstep(1.0, 0.985, r);
 		float sky = step(textureLod(behind, SCREEN_UV, 0.0).r, 0.0);
-		float seas = smoothstep(0.35, 0.68, sn_noise(p * 1.7 + 3.0) * 0.6 + sn_noise(p * 4.3 + 8.0) * 0.28 + sn_noise(p * 11.0) * 0.12);
-		float pits = smoothstep(0.62, 0.74, sn_noise(p * 7.0 + 21.0)) * (1.0 - seas);
+		float seas = smoothstep(0.35, 0.68, sn_noise(p * 3.1 + 3.0) * 0.55 + sn_noise(p * 7.3 + 8.0) * 0.30 + sn_noise(p * 19.0) * 0.15);
+		float pits = smoothstep(0.62, 0.74, sn_noise(p * 13.0 + 21.0)) * (1.0 - seas);
 		ALPHA = hides * smoothstep(1.0, 0.985, r) * mix(0.62, 1.0, sky);      // the towers stand dark before its face
 		a = mix(a, a * mix(0.25, 1.0, sky), hides);
 		a += hides * smoothstep(1.0, 0.985, r) * sky * (0.34 + 0.95 * seas - 0.24 * pits + 0.35 * smoothstep(0.80, 0.98, r)) * mix(1.0, 0.70, r * r);

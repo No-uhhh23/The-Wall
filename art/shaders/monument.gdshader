@@ -193,8 +193,8 @@ void fragment() {
 		vec3 b = pow(abs(normalize(v_mn)), vec3(5.0));
 		b /= b.x + b.y + b.z;
 		c *= mix(1.0, smoothstep(0.08, 0.66, cav) * 0.92 + 0.18, tears);      // heavy stone: black in the depth of every fold
-		float quill = smoothstep(0.27, 0.36, abs(v_m.x)) * smoothstep(0.35, 0.60, up_) * tears;
-		vec2 lie = vec2(floor(abs(v_m.x) * 21.0 + 0.8 * sn_noise(v_m.xy * 5.0)), floor(up_ * 5.0 + sn_noise(v_m.xy * 9.0) * 1.5));
+		float quill = smoothstep(0.27, 0.36, abs(v_m.x)) * smoothstep(0.35, 0.60, v_m.y) * tears;
+		vec2 lie = vec2(floor(abs(v_m.x) * 21.0 + 0.8 * sn_noise(v_m.xy * 5.0)), floor(v_m.y * 5.0 + sn_noise(v_m.xy * 9.0) * 1.5));
 		c *= mix(1.0, mix(0.62, 1.18, sn_noise(lie * vec2(3.7, 5.3) + 1.3)), quill);      // no two feathers weathered alike
 		float smooth_ = tears * smoothstep(1.50, 1.58, v_m.y) * smoothstep(0.22, 0.17, abs(v_m.x)) * 0.7;      // her face keeps more of its polish
 		c *= mix(1.0, smoothstep(0.15, 0.62, cav) * 0.95 + 0.12, smoothstep(1.46, 1.54, v_m.y) * smoothstep(0.24, 0.18, abs(v_m.x)) * tears);      // eyes, nose and mouth cut deep enough to read from the gate
@@ -242,9 +242,9 @@ void fragment() {
 	if (throat > 0.0) {
 		vec3 q = (v_m - vec3(0.12, 0.50, -0.42)) / vec3(0.42, 0.34, 0.37);
 		float sac = smoothstep(1.16, 1.02, length(q)) * smoothstep(0.35, -0.25, v_m.z + 0.42);
-		float veins = 1.0 - smoothstep(0.02, 0.10, abs(sn_noise(vec2(q.x * 3.1 + 2.0, q.y * 3.7) + 0.5 * sn_noise(q.xy * 7.0)) - 0.5));
+		float veins = 1.0 - smoothstep(0.0, 0.07, abs(sn_noise(vec2(q.x * 8.0 + 2.0, q.y * 6.0) + 0.7 * sn_noise(q.xy * 11.0)) - 0.5));
 		float beat = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.55), 2.0);
-		float through = sac * (0.30 + 0.70 * smoothstep(0.75, 0.0, length(q.xy + vec2(0.0, 0.25)))) * (1.0 - 0.75 * veins) * throat * beat;
+		float through = sac * smoothstep(0.35, -0.55, q.y) * smoothstep(1.0, 0.1, length(q.xy + vec2(0.0, 0.55))) * (0.75 + 0.5 * cav) * (1.0 - 0.55 * veins) * throat * beat;
 		ALBEDO *= 1.0 - 0.5 * through;
 		EMISSION += mix(vec3(0.25, 0.50, 0.03), vec3(0.95, 1.0, 0.38), smoothstep(0.2, 0.9, through)) * through * 0.85;
 	}
