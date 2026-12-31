@@ -39,7 +39,7 @@ static func _only_the_door(tm: TownMesh, low: Callable) -> void:
 			var s := r.randf_range(0.09, 0.15)
 			if r.randf() < 0.06:
 				continue      # kicked away
-			tm.blob(Kit.on(low, p.x, p.y, s * 0.25), Vector3(s, s * 0.62, s * 0.8), "ancient_smooth" if k % 5 else "river_stone", 7, 5)
+			tm.blob(Kit.on(low, p.x, p.y, s * 0.25), Vector3(s, s * 0.62, s * 0.8), "boulder" if k % 5 else "river_stone", 7, 5)
 	# the door, very good, in its frame, on its own step
 	tm.push_at(Kit.on(low, 0, 3.6))
 	for s: float in [-1.0, 1.0]:
@@ -159,7 +159,7 @@ static func _what_burned(tm: TownMesh, low: Callable) -> void:
 		J.beam(tm, Kit.on(low, e[0], e[1], e[4]), Kit.on(low, e[2], e[3], e[5]), 0.2, 0.2, "coal" if e[0] > 0 else "timber_old", 8210 + int(e[0] * 3), {"arris": 0.05, "rough": 0.03})
 	for k in 14:
 		var p := Vector2(r.randf_range(-3.2, 2.4), r.randf_range(-1.6, 2.4))
-		Stones.block(tm, Kit.on(low, p.x, p.y, 0.04), Vector3(r.randf_range(0.2, 0.45), 0.2, r.randf_range(0.2, 0.35)), "ancient_cut", Vector3(r.randf_range(-20, 20), r.randf() * 180, r.randf_range(-20, 20)), 3, 0.1)
+		Stones.block(tm, Kit.on(low, p.x, p.y, 0.04), Vector3(r.randf_range(0.2, 0.45), 0.2, r.randf_range(0.2, 0.35)), "boulder", Vector3(r.randf_range(-20, 20), r.randf() * 180, r.randf_range(-20, 20)), 3, 0.1)
 	# the garden went on without them, and has moved in
 	for k in 22:
 		var a := r.randf() * TAU

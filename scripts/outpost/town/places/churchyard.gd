@@ -188,7 +188,7 @@ static func _mound(tm: TownMesh, r: RandomNumberGenerator, s: float, k0: int) ->
 			continue
 		var a := TAU * (k + 0.5) / 11.0
 		var g := r.randf_range(0.2, 0.34) * s
-		Stones.block(tm, Vector3(cos(a) * 0.56 * s, 0.01, sin(a) * 1.06 * s), Vector3(g * 1.3, g * 0.75, g), "ancient_cut" if k % 3 else "stone_warm_cut", Vector3(r.randfn(0, 7), r.randf() * 180.0, r.randfn(0, 7)), 2, 0.16)
+		Stones.block(tm, Vector3(cos(a) * 0.56 * s, 0.01, sin(a) * 1.06 * s), Vector3(g * 1.3, g * 0.75, g), "boulder" if k % 3 else "stone_warm_cut", Vector3(r.randfn(0, 7), r.randf() * 180.0, r.randfn(0, 7)), 2, 0.16)
 	for k in 5:
 		tm.herb(["daisy", "flowers", "meadow", "bells"][r.randi() % 4], _on_turf(k0, Vector2(r.randf_range(-0.6, 0.6), r.randf_range(-0.6, 0.75)), s), r.randf_range(0.45, 0.75), r.randf() * TAU, [Color(0.95, 0.94, 0.88), Color(0.86, 0.5, 0.45), Color(0.6, 0.55, 0.88)][r.randi() % 3])
 
@@ -245,7 +245,7 @@ static func _marker(tm: TownMesh, kind: String, k: int, r: RandomNumberGenerator
 			var y := 0.0
 			for q in 8:
 				var g := 0.62 - q * 0.06
-				Stones.block(tm, Vector3(r.randfn(0, 0.025), y + g * 0.16, r.randfn(0, 0.025)), Vector3(g * 1.2, g * 0.42, g), ["ancient_cut", "stone_dark_cut", "stone_warm_cut"][q % 3], Vector3(r.randfn(0, 3), r.randf() * 180.0, r.randfn(0, 3)), 3, 0.16)
+				Stones.block(tm, Vector3(r.randfn(0, 0.025), y + g * 0.16, r.randfn(0, 0.025)), Vector3(g * 1.2, g * 0.42, g), ["boulder", "boulder", "stone_warm_cut"][q % 3], Vector3(r.randfn(0, 3), r.randf() * 180.0, r.randfn(0, 3)), 3, 0.16)
 				y += g * 0.36
 			W.pickaxe(tm, Vector3(0.44, 0.5, 0.12), 20, Vector3(0, 0, 14))
 			W.hanging_coil(tm, Vector3(-0.2, y * 0.8, 0.26), 0.17)

@@ -78,7 +78,7 @@ static func mend(tm: TownMesh, x: float, half: float, z: float, height: Callable
 		for s: float in [-1.0, 1.0]:
 			var g := r.randf_range(0.26, 0.5)
 			var p: Vector3 = foot.call(x - wide * 0.5 + wide * (q + 0.5) / n + r.randfn(0, 0.06), z + s * r.randf_range(0.32, 0.46))
-			Stones.block(tm, p + Vector3(0, g * 0.24, 0), Vector3(g * 1.35, g * 0.8, g), "ancient_cut" if r.randf() < 0.65 else "stone_dark_cut", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 9)), 3, 0.14)
+			Stones.block(tm, p + Vector3(0, g * 0.24, 0), Vector3(g * 1.35, g * 0.8, g), "boulder" if r.randf() < 0.65 else "river_stone", Vector3(r.randfn(0, 9), r.randf() * 180.0, r.randfn(0, 9)), 3, 0.14)
 	for q in 2 + int(wide):
 		var p: Vector3 = foot.call(x + r.randf_range(-0.5, 0.5) * wide, z - r.randf_range(0.6, 0.8))
 		tm.herb(["bush", "meadow", "spikes"][r.randi() % 3], p, r.randf_range(0.6, 0.95), r.randf() * TAU, tm.Herbs.petal(r))

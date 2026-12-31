@@ -6,6 +6,17 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Every rock in the outpost is photographed stone (Dec 31, thread "Texture all the outpost rocks")
+
+- Noah: "all the rocks in the outpost should be textured". The Wall's own fallen rock (`Rockfall`, the heath) already was; the
+  boulders on the open land both sides, in the wood, the town, the stream, the shrine and round the gates were smooth colour.
+- `scripts/outpost/outpost_rock.gd` (preload it): `OutpostRock.look("crag" | "boulder" | "wood" | "stream")`. It is
+  `rock_prop_pbr` with the land's photographs (the view off the cliff has them in memory anyway), turned to the Wall's grey
+  (`own_color`, `own_grey`, new in the shader and off elsewhere), moss on top. `damp_height` below 0 now means no damp band.
+- In a TownMesh use the surface `"boulder"` (or `"river_stone"`) for any natural stone: `TownMats.ROCKS` sends both to it.
+  They are drawn by themselves, not in the shared "walls" draw. `"ancient_cut"` is for stone somebody has dressed.
+- `Kit.rubble` is `"boulder"` by default. Not changed: fallen masonry, laid paving, rocks of the land beyond.
+
 ## The shipyard: solid timber, sails in the wind (Dec 30, thread "Fix see-through shipyard pieces")
 
 - Noah: things were see-through; make the yard "more realistic and randomized"; the drying sails should billow.

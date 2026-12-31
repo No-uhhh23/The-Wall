@@ -161,7 +161,7 @@ static func rope(tm: TownMesh, a: Vector3, b: Vector3, sag: float, thick := 0.01
 
 
 ## Field stones lying as they rolled: big ones first, small ones gathered round them, all of them sunk in.
-static func rubble(tm: TownMesh, h: Callable, at: Vector2, spread: float, n: int, big: float, seed_value: int, key := "ancient_cut") -> void:
+static func rubble(tm: TownMesh, h: Callable, at: Vector2, spread: float, n: int, big: float, seed_value: int, key := "boulder") -> void:
 	var r := J.dice(seed_value)
 	for k in n:
 		var s := big * (1.0 if k == 0 else r.randf_range(0.2, 0.62))
