@@ -136,7 +136,7 @@ func _watchtower() -> void:
 			holes.append([l * 0.5, 0.85, -1.0, sill + 2.0, true])
 		else:
 			holes.append([l * 0.5 + rng.randf_range(-0.5, 0.5), 0.13, sill + 3.0, sill + 4.5, false])
-			if minf(h0, h1) > 9.0:
+			if [0.35, 0.5, 0.65].all(func(t: float) -> bool: return (rough.call(l * t) as float) > sill + 9.1):      # or its arch hangs in the air
 				holes.append([l * 0.5, 0.42, sill + 7.2, sill + 8.1, true])
 		var way := along(a, b)
 		lay(l, way, T, top, holes)
@@ -146,11 +146,11 @@ func _watchtower() -> void:
 				_corbel(way.call(u, high - 0.75))
 	_tower_inside(foot, sill, hw - T * 0.5, minf(c[1], c[3]))
 	_tower_fall(hw + 0.6)
-	_overgrow(hw + 0.5, foot + sill, high * 0.55)
+	_overgrow(hw + 0.5, foot + sill, high * 0.38)
 	_flag(Vector3(hw - 0.3, foot + high - 0.3, hw - 0.3))
 
 
-## Ivy up the shaded walls, jackdaws' sticks in a gap high up.
+## Ivy up the shaded walls.
 func _overgrow(r: float, foot: float, high: float) -> void:
 	if biome in GREEN:
 		for k in 22:
@@ -160,11 +160,6 @@ func _overgrow(r: float, foot: float, high: float) -> void:
 				tm.herb("ivy", Vector3(r, foot + y, u), rng.randf_range(0.8, 1.7), PI * 0.5)
 			else:
 				tm.herb("ivy", Vector3(u, foot + y, r), rng.randf_range(0.8, 1.7), 0.0)
-	var nest := Vector3(-r * 0.6, foot + high * 1.05, -r)
-	for k in 14:
-		var a := rng.randf() * TAU
-		var d := Vector3(cos(a), rng.randf_range(-0.2, 0.2), sin(a)) * 0.42
-		fine.tube([nest - d + Vector3(0, 0.1 * (k % 3), 0), nest + d], [0.014, 0.008], "pole_grey", 3)
 
 
 func _corbel(xf: Transform3D) -> void:
@@ -207,8 +202,8 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 	for k in 5:
 		var z := lerpf(-r + 0.35, r - SLOT - 0.1, k / 4.0)
 		var fallen := k == 1
-		pole(Vector3(-r - 0.1, y - 0.12, z), Vector3(r * 0.2, y - 1.7, z + 0.3) if fallen else Vector3(r + 0.1, y - 0.12, z), 0.13, 0.11, "timber_old")
-	pole(Vector3(-r + LANDING - 0.12, y - 0.12, r - SLOT - 0.2), Vector3(-r + LANDING - 0.12, y - 0.12, r + 0.1), 0.1, 0.1, "timber_old")
+		pole(Vector3(-r - 0.1, y - 0.27, z), Vector3(r * 0.2, y - 1.7, z + 0.3) if fallen else Vector3(r + 0.1, y - 0.27, z), 0.13, 0.11, "timber_old")
+	pole(Vector3(-r + LANDING - 0.12, y - 0.24, r - SLOT - 0.2), Vector3(-r + LANDING - 0.12, y - 0.24, r + 0.1), 0.1, 0.1, "timber_old")
 	var x := -r + 0.05
 	while x < r * 0.3:
 		var w := rng.randf_range(0.24, 0.36)
@@ -217,6 +212,12 @@ func _tower_inside(foot: float, sill: float, r: float, low: float) -> void:
 		x += w + 0.015
 	_box_shape(Vector3(-r + LANDING * 0.5, y, 0), Vector3(LANDING, 0.14, r * 2.0))
 	_box_shape(Vector3((LANDING - r * 0.7) * 0.5, y, (r * 0.4 - SLOT) * 0.5), Vector3(r * 1.3 - LANDING, 0.14, r * 1.6 - SLOT))
+	# jackdaws' sticks in the corner
+	var nest := Vector3(-r + 0.5, y + 0.1, -r + 0.45)
+	for k in 14:
+		var a := rng.randf() * TAU
+		var d := Vector3(cos(a), rng.randf_range(-0.1, 0.1), sin(a)) * rng.randf_range(0.2, 0.34)
+		fine.tube([nest - d + Vector3(0, 0.05 * (k % 3), 0), nest + d], [0.014, 0.008], "pole_grey", 3)
 	# someone kept watch here, long ago
 	TownWares.bedroll(fine, Vector3(-r + 0.9, y + 0.06, 0.4), 70.0, "old_" + String(look[3]))
 	TownFurniture.crate(tm, Vector3(-r + 0.7, floor_y, -r + 0.8), 0.6, 12.0)

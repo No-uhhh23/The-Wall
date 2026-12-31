@@ -392,6 +392,12 @@ func _procession(w: Wonder) -> void:
 
 
 func _dry_ship(w: Wonder) -> void:
+	var steps := await _on_foot(w, Vector3(9, 0, -0.6), 15.0)
+	for what: Array in [["the bell", w.to_global(Vector3(1.25, 0, 2.6))], ["the chest", (w.find_children("*", "LootCache", true, false)[0] as Node3D).global_position]]:
+		var near := INF
+		for p: Vector3 in steps:
+			near = minf(near, Vector2(p.x - what[1].x, p.z - what[1].z).length())
+		ok("one walks into the hold to " + String(what[0]), near < 1.3, "%.1f m" % near)
 	ok("the bell can be rung", _press(w, "Ring the bell"))
 	_run_for(w, 24.0, 6.0)
 	ok("the shell is yours", w.memory().get("kept", false))
@@ -408,3 +414,42 @@ func _moth_tree(w: Wonder) -> void:
 	ok("the leaves fly off", float(w.get("_flight")) > 0.95)
 	_run_for(w, 10.0, 40.0)
 	ok("and settle again", float(w.get("_flight")) < 0.05)
+
+
+## Every spot the biggest body gets to on foot from `from`, without a jump (the wonder's own space).
+func _on_foot(w: Wonder, from: Vector3, far: float) -> Array[Vector3]:
+	for i in 3:
+		await physics_frame
+	const STEP := 0.2
+	const KERB := 0.45
+	var space := w.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.33
+	cap.height = 1.85 - KERB
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = cap
+	var out: Array[Vector3] = []
+	var seen := {}
+	var start := w.to_global(from)
+	var todo: Array[Vector3] = [Vector3(start.x, scene.gen.height_at(start.x, start.z), start.z)]
+	while not todo.is_empty():
+		var a: Vector3 = todo.pop_back()
+		for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			var to := a + d * STEP
+			var key := Vector2i(roundi((to.x - start.x) / STEP), roundi((to.z - start.z) / STEP))
+			if seen.has(key) or Vector2(to.x - w.global_position.x, to.z - w.global_position.z).length() > far:
+				continue
+			to.y = scene.gen.height_at(to.x, to.z)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(to.x, a.y + 0.7, to.z), Vector3(to.x, a.y - 1.0, to.z))
+			var hit := space.intersect_ray(ray)
+			if not hit.is_empty():
+				to.y = maxf(to.y, hit.position.y)
+			if to.y - a.y > KERB:
+				continue
+			body.transform.origin = to + Vector3.UP * (KERB + cap.height * 0.5)
+			if not space.intersect_shape(body, 1).is_empty():
+				continue
+			seen[key] = true
+			out.append(to)
+			todo.append(to)
+	return out

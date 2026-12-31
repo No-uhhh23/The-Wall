@@ -1095,11 +1095,12 @@ func _spire() -> void:
 		await Pace.rest("secret: spire")
 		var a := k * 0.4
 		var sy := 0.45 + k * 0.75
-		var r: float = radius.call(sy) + 1.15
+		var out: float = [0.25, 0.5, 0.5][k - steps + 3] if k >= steps - 3 else 0.0      # the last ones clear of the platform's lip
+		var r: float = radius.call(sy) + 1.15 + out
 		var d := Vector3(sin(a), 0, cos(a))
 		Stones.block(tm, d * r + Vector3(0, sy - 0.22, 0), Vector3(2.0, 0.45, 1.8), _cut(), Vector3(0, rad_to_deg(a), 0), 3, 0.09)
 		_shape_box(d * r + Vector3(0, sy - 0.22, 0), Vector3(2.0, 0.45, 1.8), a)
-		Stones.block(tm, d * (r - 0.6) + Vector3(0, sy - 0.75, 0), Vector3(1.0, 0.7, 0.9), _cut(), Vector3(0, rad_to_deg(a), 0), 2, 0.12)
+		Stones.block(tm, d * (r - 0.6 - out * 0.5) + Vector3(0, sy - 0.75, 0), Vector3(1.0, 0.7, 0.9 + out), _cut(), Vector3(0, rad_to_deg(a), 0), 2, 0.12)
 	var top := 0.45 + steps * 0.75
 	tm.cyl(Vector3(0, top - 0.7, 0), 3.8, 0.7, st, 18, -1.0, true)
 	_crag(Vector3(0, top - 1.5, 0), Vector3(3.9, 1.2, 3.9), _outcrop_mat(), 0.3, 36, 16)

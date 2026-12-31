@@ -1,5 +1,6 @@
 """More sculpts for the wonders beyond the Wall: the ship on dry land, empty boots,
 a lost pack, a split oak, a bell, a lantern. Used by wonders.py. One unit = one metre."""
+from scipy.ndimage import label
 from monuments import *
 from feast import Rod, Turned, Slab, bent, maker, cracks2, grid
 
@@ -40,13 +41,16 @@ def ship():
     wale = np.maximum(np.abs(Y - rail + .12) - .10, np.maximum(out - .10, -(out + .24))); F = np.minimum(F, wale + n2 * .012)      # the rail
     kl = np.maximum(np.maximum(np.abs(X) - .15, keel - Y - .26), Y - keel - .22); kl = np.maximum(kl, np.abs(Z) - LEN + .15); F = np.minimum(F, kl)
     # Half a deck aft and a scrap of one forward, their edges broken off.
-    dk = rail - 1.55; board = np.clip(.02 - np.abs((X + 20) % .28 - .14 - .13) * .5, 0, .02) * 2
+    dk = rail - 1.05;                                                           # (so high that one can stand in the hold)
+    board = np.clip(.02 - np.abs((X + 20) % .28 - .14 - .13) * .5, 0, .02) * 2
     broken = np.maximum(Z + 3.2 + n1 * 1.9 + 1.2 * np.sin(np.floor((X + 20) / .28) * 2.1), 0) ; fore = np.maximum(7.2 + n1 * 1.4 - Z, 0)
     deck = np.maximum(np.abs(Y - dk) - .06, np.maximum(out + .08, np.minimum(broken, fore))); F = np.minimum(F, deck + board)
-    for z in (-10.2, -7.6, -5.0, -2.6, 1.0, 3.6, 7.8, 9.6): F = np.minimum(F, np.maximum(np.maximum(np.abs(Y - dk + .18) - .11, np.abs(Z - z) - .10), out + .1))        # deck beams
+    for z in (-10.2, -7.6, -5.0, -2.6, 1.0, 3.6, 7.8, 9.6):        # deck beams; the one at the hole broke with her side
+        b = np.maximum(np.maximum(np.abs(Y - dk + (-.16 if z == -2.6 else .18)) - .11, np.abs(Z - z) - .10), out + .1)      # (the bell's lies higher: one walks under it)
+        F = np.minimum(F, np.maximum(b, X + 1.3 + n1 * .5) if z == 1.0 else b)
     # Stove in: a way into the hold, planks splintered round it, and lesser holes.
     def hole(c, r, F, ragged): d = np.sqrt(((X - c[0]) / r[0]) ** 2 + ((Y - c[1]) / r[1]) ** 2 + ((Z - c[2]) / r[2]) ** 2) - 1; return np.maximum(F, -(d * min(r) + ragged * (np.sin(np.floor(row) * 3.3) * .35 + n1 * .5)))
-    F = hole((3.2, 1.55, .6), (2.0, 1.75, 1.9), F, .9); F = hole((-3.0, 2.9, 6.0), (1.2, .7, 1.1), F, .5); F = hole((-3.4, 3.6, -5.5), (1.3, .6, .8), F, .4); F = hole((3.0, 4.6, -7.5), (1.0, 1.3, 1.2), F, .5)
+    F = hole((3.2, 1.7, .6), (2.2, 2.0, 1.9), F, .6); F = hole((-3.0, 2.9, 6.0), (1.2, .7, 1.1), F, .5); F = hole((-3.4, 3.6, -5.5), (1.3, .6, .8), F, .4); F = hole((3.0, 4.6, -7.5), (1.0, 1.3, 1.2), F, .5)
     # Stem and stern posts, the stem with its curl.
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
     def post(F, pts, r):
@@ -55,11 +59,12 @@ def ship():
             sl = tuple(slice(max(np.searchsorted(ax[k], min(pts[i][k], pts[i + 1][k]) - m), 0), np.searchsorted(ax[k], max(pts[i][k], pts[i + 1][k]) + m)) for k in range(3))
             q = np.stack([X[sl], Y[sl], Z[sl]], -1).reshape(-1, 3); d = rod(q).reshape(X[sl].shape); f = F[sl]; g = np.maximum(.10 - np.abs(f - d), 0) / .10; F[sl] = np.minimum(f, d) - g * g * .025
         return F
-    F = post(F, [(0, .2, 10.4), (0, 1.5, 11.9), (0, 3.2, 12.5), (0, 5.2, 12.65), (0, 6.3, 12.35), (0, 6.75, 11.85), (0, 6.6, 11.45), (0, 6.3, 11.5)], [.20, .20, .19, .18, .17, .15, .13, .10])
-    F = post(F, [(0, .2, -10.6), (0, 1.6, -12.0), (0, 3.6, -12.45), (0, 6.3, -12.6)], [.20, .20, .18, .15])
+    F = post(F, [(0, .97, 9.5), (0, 1.75, 11.1), (0, 3.2, 12.5), (0, 5.2, 12.65), (0, 6.3, 12.35), (0, 6.75, 11.85), (0, 6.6, 11.45), (0, 6.3, 11.5)], [.20, .20, .19, .18, .17, .15, .13, .10])
+    F = post(F, [(0, .97, -9.5), (0, 1.75, -11.1), (0, 3.6, -12.45), (0, 6.3, -12.6)], [.20, .20, .18, .15])
     # The mast, snapped off above the deck.
     F = post(F, [(0, .3, 1.4), (0, 4.9, 1.15)], [.25, .22])
     F = F + noise(ax, 9, 9, 2, (1, 1, .1)).astype(np.float32) * .009
+    lab, n = label(F < 0); most = np.argmax(np.bincount(lab.ravel())[1:]) + 1; F[(lab > 0) & (lab != most)] = .05          # no splinter hangs in the air
     return mesh(Raw(ax, F.astype(np.float32)), h, lo, hi, None, soft=.45)
 
 
@@ -288,5 +293,5 @@ def bowl():
     return mesh(a, .030, (-.86, -.86, -.86), (.86, .86, .86), relief, soft=.5)
 
 
-ALL = {"drumhead": (drumhead, 16000, 200), "sky_stone": (sky_stone, 16000, 420), "barrow": (barrow, 60000, 3200), "tortoise": (tortoise, 34000, 700), "tortoise_leg": (tortoise_leg, 7000, 60), "tortoise_head": (tortoise_head, 14000, 100), "ninepin": (ninepin, 5200, 60), "bowl": (bowl, 7000, 60), "swing": (swing, 7000, 40), "bottle": (bottle, 1400, 40), "leviathan": (leviathan, 36000, 200), "split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+ALL = {"drumhead": (drumhead, 16000, 200), "sky_stone": (sky_stone, 16000, 420), "barrow": (barrow, 60000, 3200), "tortoise": (tortoise, 34000, 700), "tortoise_leg": (tortoise_leg, 7000, 60), "tortoise_head": (tortoise_head, 14000, 100), "ninepin": (ninepin, 5200, 60), "bowl": (bowl, 7000, 60), "swing": (swing, 7000, 40), "bottle": (bottle, 1400, 40), "leviathan": (leviathan, 36000, 200), "split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 14000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
        "lantern": (lantern, 4500, 40)}

@@ -4,7 +4,7 @@ extends Wonder
 ## Ring her bell and, for a while, the sea comes back. At night somebody has
 ## lit the lantern at her prow; go closer and somebody has put it out.
 
-const SUNK := 1.35
+const SUNK := 0.65      # no deeper, or nobody can stand in the hold
 
 var _ship := Node3D.new()
 var _bell: Node3D
@@ -39,7 +39,7 @@ func build() -> void:
 	var brass := look("bell", "wonder_ware", {"base": Color(0.22, 0.155, 0.065), "deep": Color(0.07, 0.085, 0.06), "high": Color(0.50, 0.38, 0.18), "spot": Color(0.15, 0.22, 0.17), "spots": 0.75, "grain": Vector3.ONE * 30.0, "grain_amount": 0.35, "gloss": 0.55, "metal": 0.4})
 	_bell = Node3D.new()
 	_ship.add_child(_bell)
-	_bell.position = Vector3(1.25, 2.62, 2.6)
+	_bell.position = Vector3(1.25, 3.4, 2.6)
 	_bell.basis = _ship.basis.inverse()                  # it hangs straight, whatever she does
 	sculpt("bell", brass, Transform3D(Basis.from_scale(Vector3.ONE * 1.25), Vector3(0, -0.62, 0)), _bell, 60.0)
 	tm.tube([Vector3(0, 0.12, 0), Vector3(0.01, -0.02, 0), Vector3(0, -0.20, 0)], [0.014, 0.012, 0.014], "rope", 6)
@@ -57,7 +57,7 @@ func build() -> void:
 	_light = lamp(Vector3(0, 0.15, 0), Color(1.0, 0.62, 0.30), 0.0, 13.0, prow)
 	_light.distance_fade_begin = 260.0
 	await breathe()
-	chest(Vector3(0.35, g(0.35, 8.2) + 0.02, 8.2), 3, PI)          # aft, in the dark under the deck
+	chest(Vector3(0.2, g(0.2, 6.9) + 0.02, 6.9), 3, PI)          # aft, in the dark under the deck
 	await boulders([[6.6, -5.0, 0.8], [7.4, -4.1, 0.4], [-6.0, 9.6, 1.0], [5.2, 10.8, 0.55]])
 
 
