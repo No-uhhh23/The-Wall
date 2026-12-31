@@ -131,7 +131,10 @@ func _lift_north() -> void:
 			if q.distance_to(p) < r + 2.5:
 				return true
 		return false
-	await Rockfall.build(self, Rockfall.sites(-HALF_WIDTH + 4.0, HALF_WIDTH - 4.0, forest_seed, clear), forest_seed, Rise.north)
+	var fallen := Rockfall.sites(-HALF_WIDTH + 4.0, HALF_WIDTH - 4.0, forest_seed, clear)
+	var heaps := Rockfall.cones(fallen, clear)
+	await Rockfall.build_heaps(self, heaps, _forest_floor.material_override, Rise.north)
+	await Rockfall.build(self, fallen, forest_seed, func(x: float, z: float) -> float: return Rise.north(x, z) + Rockfall.heap(heaps, x, z))
 	await Pace.rest("outpost: rise ground")
 
 

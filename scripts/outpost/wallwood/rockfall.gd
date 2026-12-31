@@ -33,7 +33,7 @@ static func sites(x0: float, x1: float, seed_value: int, keep_clear: Callable) -
 
 
 ## The shapes: 0 great, 1 a man's height, 2 to the knee, 3 a fist to a head.
-static func _shapes() -> Dictionary:
+static func shapes() -> Dictionary:
 	if _set.is_empty():
 		var mat := TheWall.rock_material(Color(0.40, 0.385, 0.40))
 		var great: Array[ArrayMesh] = []
@@ -48,10 +48,90 @@ static func _shapes() -> Dictionary:
 	return _set
 
 
+## The same, once they have been cut (shapes() has been waited for).
+static func known() -> Dictionary:
+	return _set
+
+
+## Where the broken stone is heaped against the Wall: cones of it, highest at the face. ground() is the hill with them.
+static func heap(cones: Array, x: float, z: float) -> float:
+	var h := 0.0
+	for c: Vector3 in cones:      # (x, z, reach)
+		var d := Vector2((x - c.x) * 0.85, maxf(0.0, z - c.y) * 1.25).length() / c.z
+		if d < 1.0:
+			h = maxf(h, pow(1.0 - d, 1.35) * c.z * 0.52)
+	if h <= 0.0:
+		return 0.0
+	h += (0.35 * sin(x * 1.1 + z * 0.6) + 0.25 * sin(x * 2.3 - z * 1.7)) * minf(h, 1.0)
+	return maxf(0.0, h) * smoothstep(12.5, 17.0, absf(x))
+
+
+## Heaps for these sites, each as wide as there is room for.
+static func cones(at: Array, keep_clear: Callable) -> Array:
+	var out: Array = []
+	for s: Array in at:
+		var c: Vector2 = s[0]
+		for reach: float in [15.0, 12.0, 9.0, 6.0]:
+			if reach < 8.0 + 9.0 * float(s[1]) and not keep_clear.call(Vector2(c.x, FACE + 1.0), reach * 0.8):
+				out.append(Vector3(c.x, FACE + 1.0, reach))
+				break
+	return out
+
+
+## The heaps themselves: earth and grit under the stones, in `paint` (the forest floor's), and solid.
+static func build_heaps(parent: Node3D, list: Array, paint: ShaderMaterial, height: Callable) -> void:
+	const STEP := 0.75
+	var mat := paint.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("talus", 1.0)
+	for group in 8:      # in stretches of the Wall, so that what is out of sight is not drawn
+		await Pace.rest("rockfall: heaps")
+		var mine := list.filter(func(c: Vector3) -> bool: return clampi(int((c.x + 280.0) / 70.0), 0, 7) == group)
+		if mine.is_empty():
+			continue
+		var x0 := INF
+		var x1 := -INF
+		for c: Vector3 in mine:
+			x0 = minf(x0, c.x - c.z * 1.2)
+			x1 = maxf(x1, c.x + c.z * 1.2)
+		var w := int((x1 - x0) / STEP) + 2
+		var d := int(18.0 / STEP)
+		var hs := PackedFloat32Array()
+		for j in d:
+			for i in w:
+				hs.append(heap(mine, x0 + i * STEP, FACE - 4.0 + j * STEP))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for j in d:
+			for i in w:
+				var x := x0 + i * STEP
+				var z := FACE - 4.0 + j * STEP
+				var h := hs[j * w + i]
+				st.set_color(Color(clampf(h * 1.4, 0.0, 1.0), 0, 0))
+				st.add_vertex(Vector3(x, float(height.call(x, z)) + h - (0.12 if h < 0.02 else 0.02), z))
+		for j in d - 1:
+			for i in w - 1:
+				var k := j * w + i
+				if maxf(maxf(hs[k], hs[k + 1]), maxf(hs[k + w], hs[k + w + 1])) > 0.0:
+					for v: int in [k, k + 1, k + w, k + 1, k + w + 1, k + w]:
+						st.add_index(v)
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.name = "Heap%d" % group
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		cs.shape = mi.mesh.create_trimesh_shape()
+		body.add_child(cs)
+		mi.add_child(body)
+
+
 static func build(parent: Node3D, at: Array, seed_value: int, height: Callable) -> void:
-	var shapes: Dictionary = await _shapes()
-	var great: Array[ArrayMesh] = shapes.great
-	var small: Array[ArrayMesh] = shapes.small
+	var set: Dictionary = await shapes()
+	var great: Array[ArrayMesh] = set.great
+	var small: Array[ArrayMesh] = set.small
 	var root := Node3D.new()
 	root.name = "Rockfall"
 	parent.add_child(root)

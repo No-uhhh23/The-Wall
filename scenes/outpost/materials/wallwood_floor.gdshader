@@ -13,6 +13,7 @@ uniform vec4 grass_light : source_color = vec4(0.54, 0.54, 0.31, 1.0);
 uniform vec4 grass_shade : source_color = vec4(0.23, 0.31, 0.20, 1.0);
 uniform float forest_z = -196.0;
 uniform float wall_z = -300.0;
+uniform float talus = 0.0;      // 1: a heap of broken stone (Rockfall), COLOR.r how thick it lies
 #define TOON_NO_RIM
 #define TOON_THIN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -35,8 +36,8 @@ void fragment() {
 	float hgt;
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
 	float lie = smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0));
-	c = tp_detail(c, xz, dFdx(xz), dFdy(xz), mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
-	float scree = tp_scree(xz);
+	c = tp_detail(c, xz, dFdx(xz), dFdy(xz), mix(mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), vec3(0.135, 0.085, 0.050), trail), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
+	float scree = max(tp_scree(xz), talus * COLOR.r);
 	if (scree > 0.0) {      // grit and broken stone, turf holding on in the hollows of it
 		float g = sn_fbm(xz * 1.1 + 5.0);
 		scree = smoothstep(0.55, 0.85, scree * 0.95 + (g - 0.5) * 1.5) * scree;

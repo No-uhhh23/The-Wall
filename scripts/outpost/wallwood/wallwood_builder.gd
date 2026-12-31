@@ -264,11 +264,10 @@ func _place_undergrowth() -> void:
 ## The open heath: rock breaking through the turf in a few places, all of it leaning one way, with heather, fern
 ## and small stones about it; bushes and flowers in drifts; and what has fallen from the Wall along its foot.
 func _dress_heath() -> void:
+	var shapes: Dictionary = await Rockfall.shapes()      # the Wall's own stone
 	var rocks: Array[ArrayMesh] = []
 	for k in 5:
-		var m := Block.boulder(k).duplicate() as ArrayMesh
-		m.surface_set_material(0, _mat("moss_rock"))
-		rocks.append(m)
+		rocks.append(shapes.great[1 + 2 * k] if k < 4 else shapes.great[0])
 	var flowers := _flower_meshes()
 	var crops: Array[Vector2] = []
 	for tries in 260:
@@ -334,6 +333,10 @@ func _dress_heath() -> void:
 ## A rock well down in the turf.
 func _rock(mesh: Mesh, p: Vector2, b: Basis, up: float) -> void:
 	var at := Transform3D(b, Vector3(p.x, up, p.y))
+	if b.get_scale().x < 0.42:      # a small one: the same stone with fewer sides
+		var small: Array = Rockfall.known().small
+		_put(small[int(absf(p.x * 7.0)) % small.size()], at.scaled_local(Vector3.ONE * 4.0))
+		return
 	_put(mesh, at)
 	if b.get_scale().x > 0.8:
 		_solid(Block.hull(mesh, Transform3D(b, Vector3.ZERO)), p.x, at.origin)
@@ -423,8 +426,7 @@ func _place_trail_details() -> void:
 		lamps.append(_take_mesh(tm))
 		await Pace.rest("wallwood: lamp model")
 	var lamp_i := 0
-	var stone := Block.boulder(3).duplicate() as ArrayMesh
-	stone.surface_set_material(0, _mat("moss_rock"))
+	var stone: ArrayMesh = (await Rockfall.shapes()).great[7]
 	for ti in paths.size():
 		await Pace.rest("wallwood: trail details")
 		var pts: PackedVector2Array = paths[ti]
