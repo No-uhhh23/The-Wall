@@ -1921,6 +1921,10 @@ others beyond the Wall, beat the wardens keeping them, walk through to unlock.
 - Walking into any arch now returns you by THAT gate's shaft (`_go_home(spawn)`
   sets `last_spawn`) and opens it; the outpost flashes that it is open.
 - `BeyondTravel.enter` refuses sealed gates (sends you to FIRST_GATE).
+- **Since Dec 31 (Noah): travel is chosen on the chart, not from a list of names.** Pins with `"to"` (a gate's
+  spawn, `&""` = your manor) and `"why"` (reason it can't be used now, or "") are clickable in `map_tab.gd`
+  `MapView`: a click within 20 px, a drag never counts; controller / arrow keys step from arch to arch, A goes.
+  Test: `tests/map_travel_test.gd`.
 - Fast travel, map tab "Fast travel" section: in the outpost, any open gate
   (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
   (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
